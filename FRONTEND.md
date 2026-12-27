@@ -3813,3 +3813,40 @@ the character select straight to LOADING (fsession.c `weird_start`). Presentatio
   live play does, so clock-timed transitions look as they do live; `$SM_DEMO_STAGE=N` presses A on the stage select N ticks in;
   `$SM_FLOW_DEBUG` logs each frame's phase. `tools/mode_flow_check.py` (ctest `tools_mode_flow_check`) runs a default room left at
   its stage select and then a straight-start room, and fails if any frame shows the old stage select or the view covers the match.
+
+### 5.32 Ultimate follows its data.arc; READY means its fighters load
+
+From a player's report (FIX1227): a data.arc replaced at the same path showed READY with no fighters ("Ultimate's kind 0 is not
+mario in this data.arc"). The start-up path opened the library's source without its preparation, so the fighters had no names.
+- **One rule:** `gamedata_open_game` never opens Ultimate without `ultprep` for that exact data.arc (`ultprep_needed`: the stamps
+  carry the archive's fingerprint). Whoever opens it (the start-up path, a tool, the library's import) runs what's missing first.
+  The library's import still runs it before the open, with its progress on the card.
+- **The fingerprint follows the file:** `sm_cache_fingerprint_file` checks the file's stat identity (size, modification time,
+  device, inode) on every call, so a file dropped over a source while the program runs gets a new fingerprint. `ult_source` is
+  taken when the game opens, as the other games' sources are, so the open copy's keys don't change under it.
+- **A source replaced while the program runs:** adding it again re-checks it (`library_add` compares its fingerprint). If its
+  game is in play, the new copy is prepared and the card says "this data.arc was replaced while the program was running: restart
+  the program to play it".
+- **READY** (`library.c` `to_entry`) needs the game's published part to have it (its fighters and a default stage load).
+  Otherwise the card fails with `gamedata_left_out_why` / `_hint`. Ultimate's loader (`fsession.c` `ult_content_load`) tells the
+  two causes apart: no name for a kind (the label lists are missing: "its fighters can't be named"), or another fighter's name
+  there ("another version of Ultimate, not 13.0.2"). An unknown data.arc is detected as "not Ultimate 13.0.2: this data.arc is
+  another version, or a modified copy".
+- **The Miis' portraits:** Ultimate's Miis wear Smash 4's guest heads when Smash 4 is open, and their bake keys mix in Smash 4's
+  source (`bakeport_key_source`). So `portraitbake --games ultimate` also opens Smash 4, when the player has it and the Miis are
+  being baked, without baking Smash 4's own fighters. Each bake then matches what the app's select screen asks for. With no Smash
+  4, both sides use source 0 and the Miis bake with the blank head (`render/miihead.h`).
+- Test `frontend_ultlibrary`. It uses a scratch cache, and `$ULT_ARC` for the start-up part.
+
+### 5.33 Specialised model programs and constant indexes
+
+A player's RTX 3080 (drivers 610 and 621, the GL backend) failed to link every specialised model program: "error C1068: array
+index out of bounds". A specialised program (mesh_gl.c `mesh_spec_header`) makes each stage's input selector a constant, and
+NVIDIA's compiler folds it through `sin_c` / `sin_a` into the branches that aren't taken as well, where `R[i - 16]` with i = 3 is
+`R[-13]`. Those indexes are clamped to their arrays now: folded, the clamp costs nothing; in the shared program it is a min and
+a max on the branch taken. Pictures are unchanged.
+- **Checking:** `$SM_MESH_DUMP=DIR` writes each specialised program's source as the GL backend compiles it;
+  `tools/dev/glsl_index_check.py DIR` compiles each with glslangValidator, inlines it and folds its constants with spirv-opt
+  without removing dead branches, and lists every constant index out of its array or vector. The ctest
+  `render_mesh_spec_index` runs it on the shared program and on specialised sources whose selectors take every input value.
+- Any new indexing in the model pass's GLSL by something a specialisation makes constant needs the same care.

@@ -39,7 +39,7 @@ u32 au_vadpcm_decode(const AuVadpcmBook *b, const u8 *data, u32 size, s16 hist[A
             const s32 *rh = r + 8 * half;
             const s16 *h = hist + AU_VADPCM_MAX_ORDER - order;   // oldest first
             for (u32 j = 0; j < 8; j++) {
-                s32 acc = rh[j] << 11;
+                s32 acc = rh[j] * 2048;   // rh[j] << 11, as a multiply: rh can be negative (a left shift of it is UB)
                 for (s32 k = 0; k < order; k++) acc += (s32)h[k] * book[k * 8 + (s32)j];
                 for (u32 m = 0; m < j; m++) acc += rh[m] * book[(order - 1) * 8 + (s32)(j - 1 - m)];
                 s[8 * half + j] = clamp16(acc >> 11);

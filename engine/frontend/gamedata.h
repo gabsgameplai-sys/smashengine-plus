@@ -38,6 +38,8 @@ u32 gamedata_open(const GameDataPaths *p, u32 want);
 void gamedata_close(void);
 // Open one game from `path` (gamedata_open's step; the library's import runs it on an importer thread with
 // the game's lock held). 0, or 1 with err. A game already open from another path isn't reopened (1).
+// Ultimate is never opened without its preparation for this very data.arc (ultprep.h: the label lists that name its fighters,
+// the move scripts): whoever opens it (the start-up path, a tool, the library's import) runs what's missing first.
 int gamedata_open_game(s32 game, const char *path, char *err, size_t errlen);
 bool gamedata_is_open(s32 game);
 const char *gamedata_open_path(s32 game);   // NULL when not open
@@ -50,6 +52,11 @@ struct SessionContent;
 struct SessionContent *gamedata_build_part(s32 game, const Manifest *m);   // heap; NULL if not open
 void gamedata_publish_part(s32 game, struct SessionContent *part);       // takes ownership
 const struct SessionContent *gamedata_part(s32 game);
+// Why the game's last part left the game out (a short line: "another version of the game") and what to do about it, "" when it
+// didn't or nothing said. Set by session_content_part_load's game loaders (gamedata_left_out), read by the library's card.
+const char *gamedata_left_out_why(s32 game);
+const char *gamedata_left_out_hint(s32 game);
+void gamedata_left_out(s32 game, const char *why, const char *hint);
 void gamedata_parts(const struct SessionContent *parts[MGAME_COUNT]);   // (the games the mask keeps)
 // The games a content is assembled from (a theme's `games`; ManifestGame bits, 0: all). Every assembly (a local session's, a netplay
 // host's room, the library's rebuilds) goes through gamedata_parts, so it holds for them all; a joining peer offers all its games and

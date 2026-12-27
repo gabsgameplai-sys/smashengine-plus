@@ -11,6 +11,7 @@
 #include "gamedata.h"
 #include "importreport.h"
 #include "datamiss.h"
+#include "sm_cache.h"
 #include "sm_gamefile.h"
 #include "sm_lock.h"
 #include "ultprep.h"
@@ -49,6 +50,7 @@ typedef struct Entry {
     bool busy;           // a job is queued or running for it
     s32 known_game;      // the game it was last seen to be (the saved list's "#game" line, or a detection): a missing source keeps
                          // its game's card, -1 never known
+    u64 fingerprint;     // its main file's at the last detection (0: none): a file dropped over it since is checked again
 } Entry;
 
 struct LibraryJob {
@@ -137,6 +139,7 @@ static void apply_detect(Entry *e, const LibDetect *d)
     if (p->accepted && p->status == LIB_OK && d->status == LIB_UNSUPPORTED)
         snprintf(p->hint, sizeof p->hint, "accepted although unverified: it may behave differently or fail to load");
     snprintf(e->open_path, sizeof e->open_path, "%s", d->open_path);
+    e->fingerprint = d->fingerprint;
     p->progress = 1.0F;
     p->step[0] = 0;
 }
@@ -399,8 +402,10 @@ u32 library_add(const char *path_in, char *err, size_t errlen)
     Entry *e = by_path(path);
     if (e) {
         u32 id = e->pub.id;
-        // Re-check a source that wasn't usable (a key added, the drive plugged in), or one only noted.
-        if (!e->busy && (e->pub.status != LIB_OK || !e->pub.active || e->pub.external)) {
+        // Re-check a source that wasn't usable (a key added, the drive plugged in), one only noted, or one whose file was replaced
+        // at its path since it was detected (another copy dropped over it: its fingerprint, which follows the file's stat).
+        bool replaced = e->pub.status == LIB_OK && e->fingerprint && e->open_path[0] && sm_cache_fingerprint_file(e->open_path) != e->fingerprint;
+        if (!e->busy && (e->pub.status != LIB_OK || !e->pub.active || e->pub.external || replaced)) {
             e->pub.external = false;
             e->pub.status = LIB_CHECKING;
             e->pub.progress = -1.0F;
@@ -464,6 +469,30 @@ const char *library_active_path(s32 game)
         if (!any) any = e->open_path;
     }
     return any;
+}
+
+bool library_open_later(s32 game)
+{
+    if (!L.init) return false;
+    lock();
+    Entry *pick = NULL;
+    for (s32 i = 0; i < L.n && !pick; i++) {   // (library_active_path's choice: the active one, else the first OK one)
+        Entry *e = &L.e[i];
+        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external && e->pub.active) pick = e;
+    }
+    for (s32 i = 0; i < L.n && !pick; i++) {
+        Entry *e = &L.e[i];
+        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external) pick = e;
+    }
+    bool ok = pick && !pick->busy;
+    if (ok) {
+        pick->pub.status = LIB_CHECKING;
+        pick->pub.progress = -1.0F;
+        touch(pick);
+        queue(pick);
+    }
+    unlock();
+    return ok;
 }
 
 void library_note_external(s32 game, const char *path_in)
@@ -559,6 +588,17 @@ static void job_run(LibraryJob *j)
     if (gamedata_is_open(g)) {
         j->standby = strcmp(gamedata_open_path(g), j->det.open_path) != 0;
         j->status = LIB_OK;
+        // Ultimate's copy in play replaced at its path since it opened (its preparation is another data.arc's, or none): the new one
+        // is prepared now, so the next start opens it ready, and the card says what to do. (gamedata_open_game never opens it
+        // unprepared, so a copy in play that still needs it is one that changed under the running program.)
+        if (!j->standby && g == MGAME_ULTIMATE && ultprep_needed(j->det.open_path)) {
+            if (ultprep_run(j->det.open_path, progress, j, j->err, sizeof j->err)) {
+                j->status = LIB_ERROR;
+                return;
+            }
+            snprintf(j->err, sizeof j->err, "this data.arc was replaced while the program was running: restart the program to play it");
+            j->status = LIB_ERROR;
+        }
         return;
     }
     if (g == MGAME_ULTIMATE && ultprep_needed(j->det.open_path)) {
@@ -738,6 +778,21 @@ static const char *const kTitles[MGAME_COUNT] = {
 // The version each game's module targets (DESIGN §1.1): what a placeholder asks for.
 static const char *const kWant[MGAME_COUNT] = { "US 1.0", "NTSC 1.02", "NTSC rev 2", "1.1.7", "13.0.2" };
 
+// Whether the open game's published part has it (its fighters and a default stage load: session_content_part_load). Main thread.
+static bool part_has(s32 game)
+{
+    const SessionContent *c = gamedata_part(game);
+    return c && (c->games & (1u << game));
+}
+
+// An open game its part left out: why (gamedata_left_out_why), in the player's words.
+static void left_out_detail(s32 game, LibraryEntry *o)
+{
+    const char *why = gamedata_left_out_why(game), *hint = gamedata_left_out_hint(game);
+    snprintf(o->detail, sizeof o->detail, "%s", why && *why ? why : "opened, but none of its fighters load");
+    if (hint && *hint) snprintf(o->hint, sizeof o->hint, "%s", hint);
+}
+
 static void to_entry(const Entry *e, LibraryEntry *o)
 {
     const LibrarySource *p = &e->pub;
@@ -756,6 +811,11 @@ static void to_entry(const Entry *e, LibraryEntry *o)
     switch (p->status) {
     case LIB_OK:
         o->state = p->active && p->game >= 0 && gamedata_is_open(p->game) ? LIB_READY : LIB_FOUND;
+        if (o->state == LIB_READY && !part_has(p->game)) {   // (open, but none of its fighters load: never READY)
+            o->state = LIB_FAILED;
+            left_out_detail(p->game, o);
+            break;
+        }
         if (o->state == LIB_READY) {   // (open, but its files can't be read now: sm_gamefile.h)
             char lp[512];
             if (sm_gamefile_is_lost((s32)(p->game + 1), lp, sizeof lp, NULL, 0)) {
@@ -819,7 +879,8 @@ s32 library_list(LibraryEntry *out, s32 cap)
         snprintf(o->title, sizeof o->title, "%s", kTitles[g]);
         const char *path = gamedata_open_path(g) ? gamedata_open_path(g) : gamedata_path(NULL, g);
         snprintf(o->source, sizeof o->source, "%s", path ? path : "");
-        if (gamedata_is_open(g)) o->state = LIB_READY, snprintf(o->version, sizeof o->version, "%s", kWant[g]);
+        if (gamedata_is_open(g) && part_has(g)) o->state = LIB_READY, snprintf(o->version, sizeof o->version, "%s", kWant[g]);
+        else if (gamedata_is_open(g)) o->state = LIB_FAILED, left_out_detail(g, o);
         else snprintf(o->detail, sizeof o->detail, "drop the %s copy here", kWant[g]);
     }
     for (s32 i = 0; i < L.n && n < cap; i++)   // the rest: not a game, standby copies, failed imports

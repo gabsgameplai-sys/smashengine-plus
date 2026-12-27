@@ -684,11 +684,14 @@ static const char *kGLSL =
     "    w ^= 228;\n"
     "    return vec4(t[w & 3], t[(w >> 2) & 3], t[(w >> 4) & 3], t[(w >> 6) & 3]);\n"
     "}\n"
-    // stage program inputs (rmodel.h RM_IN_*)
+    // stage program inputs (rmodel.h RM_IN_*). Every index is clamped to its array: a specialised program makes i a
+    // constant, and NVIDIA's compiler folds it into the branches not taken too and rejects R[-13] there ("error C1068:
+    // array index out of bounds", a link failure). Folded, the clamp costs nothing; in the shared program, a min and a max.
+    // tools/dev/glsl_index_check.py finds such indexes in $SM_MESH_DUMP's sources.
     "vec3 sin_c(int i, vec4 tx, vec4 k) {\n"
-    "    if (i >= 28 && i <= 30) return vec3(g_ras0[i - 28]);\n"
-    "    if (i >= 32) return vec3(R[i - 32].a);\n"
-    "    if (i >= 16) return R[i - 16].rgb;\n"
+    "    if (i >= 28 && i <= 30) return vec3(g_ras0[clamp(i - 28, 0, 2)]);\n"
+    "    if (i >= 32) return vec3(R[clamp(i - 32, 0, 11)].a);\n"
+    "    if (i >= 16) return R[clamp(i - 16, 0, 11)].rgb;\n"
     "    if (i == 1) return vec3(1.0); if (i == 2) return vec3(0.5);\n"
     "    if (i == 3) return tx.rgb; if (i == 4) return vec3(tx.a);\n"
     "    if (i == 5) return g_ras0.rgb; if (i == 6) return vec3(g_ras0.a);\n"
@@ -699,9 +702,9 @@ static const char *kGLSL =
     "    return vec3(0.0);\n"
     "}\n"
     "float sin_a(int i, vec4 tx, vec4 k) {\n"
-    "    if (i >= 28 && i <= 30) return g_ras0[i - 28];\n"
-    "    if (i >= 32) return R[i - 32].a;\n"
-    "    if (i >= 16) return R[i - 16].a;\n"
+    "    if (i >= 28 && i <= 30) return g_ras0[clamp(i - 28, 0, 2)];\n"
+    "    if (i >= 32) return R[clamp(i - 32, 0, 11)].a;\n"
+    "    if (i >= 16) return R[clamp(i - 16, 0, 11)].a;\n"
     "    if (i == 1) return 1.0; if (i == 2) return 0.5;\n"
     "    if (i == 3 || i == 4) return tx.a; if (i == 5 || i == 6) return g_ras0.a;\n"
     "    if (i == 7 || i == 8) return g_ras1.a; if (i == 9 || i == 10) return k.a;\n"
@@ -1542,6 +1545,26 @@ char *mesh_spec_header(const ProgKey *k)
     return src;
 }
 
+// $SM_MESH_DUMP=<folder>: each specialised program's stages as the driver gets them, fs_<key hash>.frag
+// (and the shared vertex stage, mesh.vert), for offline checks (tools/dev/glsl_index_check.py).
+static void prog_dump(const ProgKey *k, const char *src)
+{
+    const char *dir = getenv("SM_MESH_DUMP");
+    if (!dir || !*dir) return;
+    char path[1024];
+    for (int vs = 0; vs < 2; vs++) {
+        if (vs) snprintf(path, sizeof path, "%s/mesh.vert", dir);
+        else snprintf(path, sizeof path, "%s/fs_%016llx.frag", dir, (unsigned long long)mesh_prog_hash(k));
+        FILE *f = fopen(path, "wb");
+        if (!f) {
+            SDL_Log("mesh: SM_MESH_DUMP: can't write %s", path);
+            return;
+        }
+        fprintf(f, "%s%s%s", GFX_GLSL_PRELUDE, vs ? "#define VERTEX 1\n" : "#define FRAGMENT 1\n", vs ? kGLSL : src);
+        fclose(f);
+    }
+}
+
 // A key's fragment source (the specialised header + the body): malloc'd.
 static char *prog_source(const ProgKey *k)
 {
@@ -1553,6 +1576,7 @@ static char *prog_source(const ProgKey *k)
     memcpy(src, hdr, o);
     free(hdr);
     memcpy(src + o, kGLSL, strlen(kGLSL) + 1);
+    prog_dump(k, src);
     return src;
 }
 

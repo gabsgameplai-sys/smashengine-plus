@@ -17,6 +17,7 @@
 #include "ult_game.h"
 #include "ssb64_rom.h"
 #include "sm_importreport.h"
+#include "ultprep.h"
 
 static const struct { const char *env; } kSource[MGAME_COUNT] = {
     [MGAME_SSB64] = { "SSB64_ROM" },
@@ -83,6 +84,16 @@ int gamedata_open_game(s32 game, const char *path, char *err, size_t errlen)
     case MGAME_BRAWL: r = brawl_open(path, err, errlen); break;
     case MGAME_SM4SH: r = sm4sh_open(path, err, errlen); break;
     case MGAME_ULTIMATE: {
+        // Its preparation first (ultprep.h; quick when it's done: stats and the stamps): a data.arc opened without the label lists
+        // can't name its fighters (fsession.c ult_content_load would leave the game out), and one replaced at the same path since
+        // the last preparation needs its own. The library's import has run it already (with its progress on the card).
+        if (ultprep_needed(path)) {
+            char pe[256] = "";
+            if (ultprep_run(path, NULL, NULL, pe, sizeof pe)) {
+                snprintf(err, errlen, "preparing Ultimate failed: %s", pe);
+                break;
+            }
+        }
         // The extraction tree, the label lists and the ACMD default to the import cache's ultimate/ tree;
         // $ULT_EXTRACT_DIR, $ULT_LABELS_DIR and $ULT_ACMD_DIR name others (smcache bench keeps them on the real
         // root while it times a scratch cache).
@@ -170,6 +181,7 @@ SessionContent *gamedata_build_part(s32 game, const Manifest *m)
 {
     if (!gamedata_is_open(game)) return NULL;
     SessionContent *part = malloc(sizeof *part);
+    gamedata_left_out(game, NULL, NULL);
     session_content_part_load(part, m, game);
     return part;
 }
@@ -185,6 +197,16 @@ void gamedata_publish_part(s32 game, SessionContent *part)
 }
 
 const SessionContent *gamedata_part(s32 game) { return game >= 0 && game < MGAME_COUNT ? s_part[game] : NULL; }
+
+static char s_why[MGAME_COUNT][96], s_why_hint[MGAME_COUNT][192];   // (written by the part's build: an importer thread with the game's lock, or start-up)
+const char *gamedata_left_out_why(s32 game) { return game >= 0 && game < MGAME_COUNT ? s_why[game] : ""; }
+const char *gamedata_left_out_hint(s32 game) { return game >= 0 && game < MGAME_COUNT ? s_why_hint[game] : ""; }
+void gamedata_left_out(s32 game, const char *why, const char *hint)
+{
+    if (game < 0 || game >= MGAME_COUNT) return;
+    snprintf(s_why[game], sizeof s_why[game], "%s", why ? why : "");
+    snprintf(s_why_hint[game], sizeof s_why_hint[game], "%s", hint ? hint : "");
+}
 
 u32 gamedata_build_parts(const Manifest *m, u32 games)
 {

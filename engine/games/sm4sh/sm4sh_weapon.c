@@ -311,6 +311,10 @@ void sm4sh_weapon_generate(World *w, Entity *owner, s32 article)
         return;
     }
     if (def < 0 && sm4sh_item_mecha_generate(w, owner, article)) return;   // (Bowser Jr.'s Mechakoopa: an item, sm4sh_item.c)
+    if (def >= 0 && sm4sh_ride_is(&ch->weapons[def]) && src < 0) {   // (Villager's balloons and helmet: sm4sh_art_dhj.c)
+        sm4sh_ride_generate(w, owner, def);
+        return;
+    }
     if (def < 0) {
         if (sim_warn_once(w, S4_WARN_WEAPON | (u32)(article & 0xFF)))
             fprintf(stderr, "sm4sh: %s's article %d isn't loaded\n", ch->base.name, article);
@@ -670,6 +674,10 @@ void sm4sh_weapon_act(World *w, Entity *e)
         entry_weapon_act(w, e);
         return;
     }
+    if (sm4sh_ride_is(d)) {   // (Villager's balloons and helmet: sm4sh_art_dhj.c)
+        sm4sh_ride_act(w, e);
+        return;
+    }
     if (d && d->limb) {
         limb_act(w, e);
         return;
@@ -782,6 +790,10 @@ void sm4sh_weapon_move(World *w, Entity *e)
         return;
     }
     if (d && d->prop == 2) return;   // an entrance weapon stands where it was made
+    if (sm4sh_ride_is(d)) {   // on its owner's joint, or floating off (sm4sh_art_dhj.c)
+        sm4sh_ride_move(w, e);
+        return;
+    }
     if (d && d->art == S4ART_PIKMIN) return;   // a Pikmin's own tick placed it
     if (d && d->art == S4ART_BLADE) {
         blade_move(w, e);
@@ -952,6 +964,10 @@ void sm4sh_weapon_collide(World *w, Entity *e)
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
     if (d && d->prop == 2) {   // an entrance weapon: no stage touch
         x->created = 0;
+        return;
+    }
+    if (sm4sh_ride_is(d)) {   // Villager's balloons and helmet: no stage touch, on their owner's joint (sm4sh_art_dhj.c)
+        sm4sh_ride_collide(w, e);
         return;
     }
     if (d && d->art == S4ART_BLADE) {   // the Metal Blade: its floor is its flight's (blade_move)
@@ -1234,7 +1250,7 @@ void sm4sh_weapon_place(World *w, Entity *e)
     // (a caught weapon's boxes hold where they were: the probe's -29.19 through sp_murabito_n_laser_385 402 .. 420; Gravitational Pull's for its first
     // four ticks in orbit, then they follow it: sp_rosetta_lw_laser 402 .. 405 at -29.19, 406 on its place)
     if (sm4sh_cwext(e)->caught && (!sm4sh_cwext(e)->grav || sm4sh_cwext(e)->caught_n <= GRAV_HOLD)) return;
-    if (d && d->prop == 2) return;   // an entrance weapon has no boxes
+    if ((d && d->prop == 2) || sm4sh_ride_is(d)) return;   // an entrance weapon, Villager's balloons and helmet: no boxes
     if (d && (d->limb || (d->art && d->limb_sk.njoints))) {
         limb_place(w, e);
         return;
@@ -1612,6 +1628,7 @@ void sm4sh_limb_status(World *w, Entity *owner, s32 from, s32 to)
 {
     art_owner_status(w, owner, to);
     held_owner_status(w, owner, to);
+    sm4sh_ride_owner_status(w, owner, to);
     // (a still limb goes when its owner starts another smash: the Wicked Weave arm of her up smash ends (its state 2) at her down smash's
     // AttackLw4Start, sp_bayonetta_smash_hi_lw 480, and is gone at 481, its motion not played out; ours ends it on the change's tick; S4P-G4)
     if (to == S4ST_ATTACK_S4_START || to == S4ST_ATTACK_HI4_START || to == S4ST_ATTACK_LW4_START)
@@ -2642,6 +2659,7 @@ static void art_owner_status(World *w, Entity *owner, s32 to)
         Sm4shWeaponExt *x = sm4sh_wext(e);
         if (!d || !d->art || art_shot(d) || d->stand || x->status != d->first_status || x->gen_status == to) continue;   // (a shot flies on: the water through Greninja's 0x15f, sp_gekkouga_hi 406)
         if (sm4sh_artk_is(d)) continue;   // (Pikachu's cloud and bolts go by their own rules: sm4sh_art_pika.c)
+        if (sm4sh_ride_is(d)) continue;   // (and Villager's balloons and helmet: sm4sh_ride_owner_status)
         if (sm4sh_arti_is(d)) continue;   // (and the captures' star, egg and hat: sm4sh_art_inhale.c)
         if (d->art == S4ART_LEAF) continue;   // (the Leaf Shield stays over him when his special ends: sp_rockman_lw_throw 438 .., its own life ends it)
         if (d->art == S4ART_DEIN_S || d->art == S4ART_SBURST_S) continue;   // (Din's Fire's explosion lives its life out: sp_zelda_s_dein 460 .. 518, Zelda in Wait from 494)
@@ -2782,6 +2800,7 @@ void sm4sh_art_set_status(World *w, Entity *e, s32 status)
 
 bool sm4sh_art_status(World *w, Entity *owner, s32 article, s32 status)
 {
+    if (sm4sh_ride_status(w, owner, article, status)) return true;   // (Villager's balloons let go: sm4sh_art_dhj.c)
     Entity *e = art_of(w, owner, article);
     if (!e) return false;
     status_change(w, e, status);
@@ -2828,7 +2847,7 @@ void sm4sh_trace_items(const World *w, FILE *o)
         // (a ported article's fall is a gravity energy of its own, not the flight energy the probe reads: its y reads 0, sp_dedede_gordo_*;
         // a straight shot's is the flight's, sp_dedede_hi_star 470)
         const Sm4shWeaponDef *wd = sm4sh_weapon_def(w, e);
-        f32 vy = wd && wd->art && wd->art != S4ART_EGG && wd->art != S4ART_BOOMERANG && wd->art != S4ART_SPRING && wd->art != S4ART_RUSH && wd->art != S4ART_ESA && !sm4sh_arts_is(wd) && !sm4sh_artd_is(wd) && wd->art != S4ART_KAMINARI && wd->art != S4ART_SPITSTAR && (!x->straight || wd->art == S4ART_PKFLASH) ? 0.0F : x->speed[1];   // (Rush Coil's fall reads too: -0.05 .. at sp_rockman_hi_air 331)   // (the egg's flight is one energy, a straight shot's is the flight's: their y reads, sp_yoshi_egg_far, sp_dedede_hi_star 470)
+        f32 vy = wd && wd->art && wd->art != S4ART_EGG && wd->art != S4ART_BOOMERANG && wd->art != S4ART_SPRING && wd->art != S4ART_RUSH && wd->art != S4ART_ESA && !sm4sh_arts_is(wd) && !sm4sh_artd_is(wd) && wd->art != S4ART_KAMINARI && wd->art != S4ART_SPITSTAR && !sm4sh_ride_is(wd) && (!x->straight || wd->art == S4ART_PKFLASH) ? 0.0F : x->speed[1];   // (Rush Coil's fall reads too: -0.05 .. at sp_rockman_hi_air 331)   // (the egg's flight is one energy, a straight shot's is the flight's: their y reads, sp_yoshi_egg_far, sp_dedede_hi_star 470)
         if (wd && wd->art == S4ART_WBIKE) vy = sm4sh_artv_trace_vy(w, e);
         fprintf(o, ",\"vel\":[%.9g,%.9g],\"facing\":%d,\"ground\":%s,\"lifetime\":%d,\"hitlag\":%d", wd && wd->art == S4ART_WBIKE ? sm4sh_artv_trace_vx(w, e) : x->speed[0], vy,
                 x->lr, x->situation == 0 ? "true" : "false", wd && (wd->art == S4ART_CAN || wd->art == S4ART_CLAY) ? -1 : x->iint[4], x->stop);   // (the can's life is its MSC's int 4; the probe's field reads -1)
@@ -3261,7 +3280,7 @@ static void grav_catch(World *w, Entity *e)
     Sm4shWeaponExt *x = sm4sh_wext(e);
     if (x->removed || x->caught || x->mitem || x->created) return;
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
-    if (!d || d->prop || d->limb || d->resident || sm4sh_arti_is(d)) return;
+    if (!d || d->prop || d->limb || d->resident || sm4sh_arti_is(d) || sm4sh_ride_is(d)) return;
     const s32 me = entity_index(w, e), cr = article_credit(w, me);
     for (s32 vi = 0; vi < w->nentities; vi++) {
         Entity *v = &w->entities[vi];
@@ -3345,7 +3364,7 @@ void sm4sh_pocket_exec(World *w, Entity *v)
         Entity *e = &w->entities[i];
         if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || sm4sh_wext(e)->caught || article_credit(w, i) == vi) continue;
         const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
-        if (!d || d->prop || d->limb || d->resident) continue;
+        if (!d || d->prop || d->limb || d->resident || sm4sh_ride_is(d)) continue;
         f32 dx = e->posture.pos.x - c.x, dy = e->posture.pos.y - c.y;
         if (dx * dx + dy * dy > r * r) continue;
         Sm4shWeaponExt *x = sm4sh_wext(e);

@@ -102,6 +102,18 @@ static void meta(const char *rel, const char *id, u32 ver)
     write_file(d, x, strlen(x), 0);
 }
 
+// A title's code/app.xml (the version in hex, as the real ones write it).
+static void app(const char *rel, const char *id, u32 ver)
+{
+    char d[512], x[512];
+    snprintf(d, sizeof d, "%s/code", rel);
+    mk(d);
+    snprintf(x, sizeof x, "<?xml version=\"1.0\"?><app><title_id type=\"hexBinary\" length=\"8\">%s</title_id>"
+                          "<title_version type=\"hexBinary\" length=\"2\">%04X</title_version></app>", id, (unsigned)ver);
+    snprintf(d, sizeof d, "%s/code/app.xml", rel);
+    write_file(d, x, strlen(x), 0);
+}
+
 static LibDetect det(const char *rel)
 {
     char p[512];
@@ -260,6 +272,12 @@ static void synthetic(void)
     meta("wiiu_names/Smash Game", "0005000010144F00", 16);
     meta("wiiu_names/Smash Update", "0005000E10144F00", 304);
     expect("wiiu_names", MGAME_SM4SH, LIB_OK, "1.1.7");
+    // An update whose meta/meta.xml carries the base game's id (as the 1.1.7 update's does): its code/app.xml names it.
+    meta("wiiu_appxml/base", "0005000010144F00", 16);
+    app("wiiu_appxml/base", "0005000010144F00", 16);
+    meta("wiiu_appxml/update", "0005000010144F00", 304);
+    app("wiiu_appxml/update", "0005000E10144F00", 304);
+    expect("wiiu_appxml", MGAME_SM4SH, LIB_OK, "1.1.7");
     // ... but not a folder that holds other things too (a folder of games: the library searches it, part 3).
     meta("wiiu_mixed/Smash Game", "0005000010144F00", 16);
     write_file("wiiu_mixed/notes.txt", "x", 1, 0);

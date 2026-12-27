@@ -141,7 +141,8 @@ enum { S4ART_NONE = 0, S4ART_GORDO = 1, S4ART_BINDBALL = 2, S4ART_POT = 3, S4ART
        S4ART_HYDRANT = 62, S4ART_HWATER = 63,   // (Pac-Man's Fire Hydrant and its water: sm4sh_art_more.c, R7-S4-ARTS2)
        S4ART_ASHOOTER = 64, S4ART_HKNUCKLE = 65, S4ART_GRENADE = 66, S4ART_GBOMB = 67,   // (Mega Man's Air Shooter and Hard Knuckle: sm4sh_art_more.c, R8-S4-ARTS3)
        S4ART_SBURST = 68, S4ART_SBURST_S = 69,
-       S4ART_HOOP = 70 };   // (Wii Fit Trainer's Super Hoop: sm4sh_art_more.c, R9-S4-ARTS4)   // (the Mii Gunner's Stealth Burst and its blast: run as Din's Fire, R9-S4-ARTS4)
+       S4ART_HOOP = 70,
+       S4ART_BALLOON = 71, S4ART_HELMET = 72 };   // (Wii Fit Trainer's Super Hoop: sm4sh_art_more.c, R9-S4-ARTS4)   // (the Mii Gunner's Stealth Burst and its blast: run as Din's Fire, R9-S4-ARTS4)
 
 // A weapon entity's Entity.game_ext.
 typedef struct Sm4shWeaponExt {
@@ -352,6 +353,15 @@ bool sm4sh_artd_contact(World *w, Entity *e, const Sm4shWeaponDef *d);
 void sm4sh_artd_after_main(World *w, Entity *e, const Sm4shWeaponDef *d);
 bool sm4sh_artd_resolve(World *w, Entity *e, s32 hitlag);
 bool sm4sh_artd_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
+// Villager's Balloon Trip balloons and helmet (sm4sh_art_dhj.c, claim sm4sh.murabito.balloon-ride): no MSC run, the game's code places them on his
+// joints; made by his generate, let go by his change_status (6, 3) or by his leaving the up special, the helmet gone with it. Their tick's parts.
+bool sm4sh_ride_is(const Sm4shWeaponDef *d);
+void sm4sh_ride_generate(World *w, Entity *owner, s32 def);
+void sm4sh_ride_act(World *w, Entity *e);
+void sm4sh_ride_move(World *w, Entity *e);
+void sm4sh_ride_collide(World *w, Entity *e);
+bool sm4sh_ride_status(World *w, Entity *owner, s32 article, s32 status);   // (false: not one of them)
+void sm4sh_ride_owner_status(World *w, Entity *owner, s32 to);
 // The articles of task R6-S4-ARTS (sm4sh_art_more.c), reached through the sm4sh_artd_* hooks (which forward to these) and the first status of one made
 bool sm4sh_artm_is(const Sm4shWeaponDef *d);
 void sm4sh_art_set_status(World *w, Entity *e, s32 status);   // a ported article's status change, its init and its main

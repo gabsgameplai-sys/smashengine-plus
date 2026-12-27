@@ -279,7 +279,7 @@ bool sm_cache_arg(int argc, char **argv, int *i)
 u64 sm_cache_mix_str(u64 source, const char *s) { return sm_hash64(s, s ? strlen(s) : 0, source ^ 0x534D4353ull); }
 
 #define FP_MEMO 16
-static struct { char path[512]; u64 fp; } s_fp[FP_MEMO];
+static struct { char path[512]; u64 id, fp; } s_fp[FP_MEMO];   // (id: the stat identity it was taken at)
 static int s_nfp;
 
 static bool read_at(FILE *f, u64 off, void *buf, size_t n)
@@ -308,14 +308,8 @@ u64 sm_cache_fingerprint_content(const char *path)
 u64 sm_cache_fingerprint_file(const char *path)
 {
     if (!sm_cache_enabled()) return 0;
-    sm_lock(SM_LOCK_CACHE);
-    for (int i = 0; i < s_nfp; i++)
-        if (!strcmp(s_fp[i].path, path)) {
-            u64 fp = s_fp[i].fp;
-            sm_unlock(SM_LOCK_CACHE);
-            return fp;
-        }
-    sm_unlock(SM_LOCK_CACHE);
+    // The stat identity first, every call: a file replaced at the same path (another copy dropped over it while the program runs)
+    // is fingerprinted again, never answered from the memo of the one it replaced.
     struct stat st;
     if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) return 0;
 #if defined(__APPLE__)
@@ -326,7 +320,20 @@ u64 sm_cache_fingerprint_file(const char *path)
     u64 mt[2] = { (u64)st.st_mtim.tv_sec, (u64)st.st_mtim.tv_nsec };
 #endif
     u64 id[5] = { (u64)st.st_size, mt[0], mt[1], (u64)st.st_dev, (u64)st.st_ino };
-    SmCacheKey k = { "sources", "fingerprint", path, sm_hash64(id, sizeof id, 0x46505354ull), 1 };
+    const u64 idh = sm_hash64(id, sizeof id, 0x46505354ull);
+    int slot = -1;
+    sm_lock(SM_LOCK_CACHE);
+    for (int i = 0; i < s_nfp; i++)
+        if (!strcmp(s_fp[i].path, path)) {
+            if (s_fp[i].id == idh) {
+                u64 fp = s_fp[i].fp;
+                sm_unlock(SM_LOCK_CACHE);
+                return fp;
+            }
+            slot = i;   // (the path's file changed: its slot is taken again below)
+        }
+    sm_unlock(SM_LOCK_CACHE);
+    SmCacheKey k = { "sources", "fingerprint", path, idh, 1 };
     u8 *b;
     size_t n;
     u64 h = 0;
@@ -339,10 +346,8 @@ u64 sm_cache_fingerprint_file(const char *path)
         if (h) sm_cache_put(&k, &h, 8);
     }
     sm_lock(SM_LOCK_CACHE);
-    if (h && s_nfp < FP_MEMO) {
-        snprintf(s_fp[s_nfp].path, sizeof s_fp[0].path, "%s", path);
-        s_fp[s_nfp++].fp = h;
-    }
+    if (h && slot < 0 && s_nfp < FP_MEMO) slot = s_nfp++, snprintf(s_fp[slot].path, sizeof s_fp[0].path, "%s", path);
+    if (h && slot >= 0) s_fp[slot].id = idh, s_fp[slot].fp = h;
     sm_unlock(SM_LOCK_CACHE);
     return h;
 }

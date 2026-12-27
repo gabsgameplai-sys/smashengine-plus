@@ -15,6 +15,7 @@
 
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
+#include "sm4sh_hit.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 #include "sm4sh_msc_fx.h"
@@ -1153,6 +1154,181 @@ void sm4sh_artd_tramp_ride(World *w, Entity *e)
     ox->air_frames = 0;
     ox->end_override = (f32)x->iint[TRAMP_IN_END];
     ox->jump_count = (u8)x->iint[TRAMP_IN_JUMPS];
+}
+
+// --- Villager's Balloon Trip balloons and helmet (claim sm4sh.murabito.balloon-ride) -------------------------------------------------------
+// His up special's MSC makes article 6 twice (the balloons, kind 138, balloon.mscsb) and article 12 once (the helmet, kind 145, a model with no
+// scripts) on its first tick (sp_murabito_hi_ground 387 `20: 2710 6`, `2710 6`, `2710 c`). The game's code holds them on his joints: the balloons'
+// place is his ThrowN's and the helmet's his HeadN's, to 0.0002 over the whole flight (387 .. 468, the sim's pose against the recordings). His
+// landing's MSC lets the balloons go (469 `20: 2714 6 3`): their status 3 (balloon.mscsb script_60) reads its speed from his vl group 20 (row 0:
+// 0 life 120, 1 / 2 the across speed's base 0.2 and random spread 0.7, the first one's negated by its instance int 7, 3 its brake 0.005 a tick to
+// rest, 4 / 5 the rise's base -0.4 and spread 1, 6 its gain 0.03 a tick, 7 its most 4): (-0.592, 0.533) and (0.400, -0.306) at 469 for the
+// draws 0.560 / 0.933 and 0.286 / 0.094, and they float off for their life (gone 588). The helmet stays on his head until the landing ends
+// (gone at 489, his Wait). The balloons' MSC is not run here: what it does on a hit (the pop of sp_murabito_hi_pop, divergence
+// sm4sh.murabito.hi-balloons) is not ported, so they take no hits; their frame counts to their motion's 6 and holds (the inflation's animation).
+enum { BAL_LIFE = 0, BAL_VX = 1, BAL_VX_RAND = 2, BAL_BRAKE = 3, BAL_VY = 4, BAL_VY_RAND = 5, BAL_RISE = 6, BAL_VY_MAX = 7 };
+#define BAL_FRAME_LAST 6.0F   // (the frame the balloons hold: their motion's last, 6, from 393 on)
+#define BAL_FIRST_INT 7        // (instance int 7: the first one made, whose let-go goes the other way across)
+#define BAL_LET_GO 3           // (their status once let go)
+
+bool sm4sh_ride_is(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_BALLOON || d->art == S4ART_HELMET); }
+
+// The up special's statuses (by the fighter's first own status): 0x154 the start, 0x15F the flight, 0x160 the flap, 0x161, 0x162 the landing
+static bool ride_status_in(const World *w, const Entity *o, s32 status)
+{
+    if (!o || o->kind != SM_KIND_FIGHTER || o->game != SM_GAME_SM4SH) return false;
+    const s32 r = status - sm4sh_char(w, o)->msc_first;
+    return r == 2 || (r >= 0xD && r <= 0x10);
+}
+
+static bool ride_owner_in(const World *w, const Entity *o) { return o && ride_status_in(w, o, sm4sh_cext(o)->status); }
+
+// On the owner's joint as he is now; its place from him kept (Sm4shWeaponExt.stuck_off) for the let-go
+static void ride_place(World *w, Entity *e, const Entity *o)
+{
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    Vec3 p = o->posture.pos;
+    if (d && d->hold_joint >= 0) {
+        Mat43 om[SM_MAX_BONES];
+        const u32 nb = sm4sh_pose_world(w, o, om);
+        if ((u32)d->hold_joint < nb) p = v3(om[d->hold_joint].m[3][0], om[d->hold_joint].m[3][1], om[d->hold_joint].m[3][2]);
+    }
+    e->posture.pos = p;
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->stuck_off[0] = p.x - o->posture.pos.x, x->stuck_off[1] = p.y - o->posture.pos.y, x->stuck_off[2] = p.z - o->posture.pos.z;
+}
+
+void sm4sh_ride_generate(World *w, Entity *owner, s32 def)
+{
+    const Sm4shChar *ch = sm4sh_char(w, owner);
+    const Sm4shWeaponDef *d = &ch->weapons[def];
+    bool first = true;   // (no other balloon of his riding yet)
+    for (s32 i = 0; d->art == S4ART_BALLOON && i < w->nentities; i++) {
+        const Entity *v = &w->entities[i];
+        if (!sm4sh_is_weapon(v) || sm4sh_cwext(v)->removed || article_owner(w, v) != owner) continue;
+        const Sm4shWeaponDef *vd = sm4sh_weapon_def(w, v);
+        if (vd && vd->art == S4ART_BALLOON && sm4sh_cwext(v)->status == 0) first = false;
+    }
+    Entity *e = article_spawn(w, &kSm4shGame, owner, d->kind, (*sm4sh_weapon_serial(w))++, 0);
+    if (!e) return;
+    memset(e->game_ext, 0, sizeof e->game_ext);
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->magic = S4_WEAPON_MAGIC;
+    x->def = (u8)def;
+    x->chr = owner->fighter.chr;
+    x->lr = 0;   // (the probe's facing reads 0 throughout)
+    x->situation = 0;   // (0 on the tick it is made, 2 after: 387, 388)
+    x->status = 0;
+    x->prev_status = x->next_status = -1;
+    x->atk_mul = 1.0F;
+    x->motion = d->art == S4ART_BALLOON ? 0 : -1;   // (the helmet has no motion table)
+    x->rate = 1.0F;
+    x->iint[BAL_FIRST_INT] = first;
+    e->posture.facing = 0;
+    e->posture.pos_prev = owner->posture.pos;
+    ride_place(w, e, owner);
+    e->situation = SM_AIR;
+    x->created = 1;   // (is_exist reads it as a live article, sm4sh_art_alive: the helmet's 1 at 483, 0 from 489)
+}
+
+// Let go (status 3): its life and its speed from his group's row, drawn as its MSC draws them (the across speed's first). It stays where it
+// is on him by the pose of his tick's move, before his landing's motion (its place on the landing tick is his old motion's ThrowN at his
+// corrected place: 469 (-57.1811, 13.6077, 0.6254), 1.2 over his ThrowN where his fall left him, his x and z)
+static void balloon_let_go(World *w, Entity *e, const Entity *owner)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    e->posture.pos = v3(owner->posture.pos.x + x->stuck_off[0], owner->posture.pos.y + x->stuck_off[1], owner->posture.pos.z + x->stuck_off[2]);
+    const s32 me = entity_index(w, e);
+    const f32 r0 = (f32)rng_gameplay(w, me, "msc_randf", 1u << 24) * (1.0F / 16777216.0F);
+    const f32 r1 = (f32)rng_gameplay(w, me, "msc_randf", 1u << 24) * (1.0F / 16777216.0F);
+    const f32 vx = sm4sh_art_param(w, e, BAL_VX) + r0 * sm4sh_art_param(w, e, BAL_VX_RAND);
+    x->speed[0] = x->iint[BAL_FIRST_INT] ? -vx : vx;
+    x->speed[1] = sm4sh_art_param(w, e, BAL_VY) + r1 * sm4sh_art_param(w, e, BAL_VY_RAND);
+    x->prev_status = x->status;
+    x->status = BAL_LET_GO;
+    x->status_frame = 0.0F;
+    x->iint[3] = (s32)sm4sh_art_param(w, e, BAL_LIFE);
+    x->iint[4] = x->iint[3] - 1;   // (its main's first count on the tick it is let go: 119 at 469)
+}
+
+static void ride_release(World *w, Entity *owner, bool helmet)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *e = &w->entities[i];
+        if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || article_owner(w, e) != owner) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+        if (d && d->art == S4ART_BALLOON && sm4sh_wext(e)->status == 0) balloon_let_go(w, e, owner);
+        if (helmet && d && d->art == S4ART_HELMET) sm4sh_wext(e)->removed = 1;
+    }
+}
+
+bool sm4sh_ride_status(World *w, Entity *owner, s32 article, s32 status)
+{
+    const Sm4shChar *ch = sm4sh_char(w, owner);
+    bool ride = false;
+    for (u32 i = 0; ch && i < ch->nweapons; i++)
+        if (ch->weapons[i].article == article && sm4sh_ride_is(&ch->weapons[i])) ride = true;
+    if (!ride) return false;
+    if (status == BAL_LET_GO) ride_release(w, owner, false);
+    return true;
+}
+
+// His status changed: out of the up special the balloons still on him are let go and the helmet goes (the landing's end, 489; a hit or the
+// flight's end out of the flight are not recorded: let go the same way)
+void sm4sh_ride_owner_status(World *w, Entity *owner, s32 to)
+{
+    if (!ride_status_in(w, owner, to)) ride_release(w, owner, true);
+}
+
+void sm4sh_ride_act(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    e->posture.pos_prev = e->posture.pos;
+    x->frame += 1.0F;
+    if (d && d->art == S4ART_BALLOON && x->frame > BAL_FRAME_LAST) x->frame = BAL_FRAME_LAST;
+    x->status_frame += 1.0F;
+    x->situation = 2;
+    Entity *o = owner_fighter(w, e);
+    if (d && d->art == S4ART_HELMET && !ride_owner_in(w, o)) x->removed = 1;   // (its owner gone or out of the special without a status change seen)
+    if (x->status == BAL_LET_GO && --x->iint[4] <= 0) x->removed = 1;
+}
+
+// The move phase: a balloon on him keeps its place by his pose as he moved (its let-go's); let go, the across speed brakes to rest and the rise
+// gains to its most
+void sm4sh_ride_move(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
+    if (x->status != BAL_LET_GO) {
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+        Entity *o = owner_fighter(w, e);
+        if (o && d && d->art == S4ART_BALLOON) {
+            const Vec3 keep = e->posture.pos;
+            ride_place(w, e, o);
+            e->posture.pos = keep;
+        }
+        return;
+    }
+    const f32 brake = sm4sh_art_param(w, e, BAL_BRAKE), vmax = sm4sh_art_param(w, e, BAL_VY_MAX);
+    x->speed[0] = x->speed[0] > 0.0F ? (x->speed[0] > brake ? x->speed[0] - brake : 0.0F) : (x->speed[0] < -brake ? x->speed[0] + brake : 0.0F);
+    x->speed[1] += sm4sh_art_param(w, e, BAL_RISE);
+    if (x->speed[1] > vmax) x->speed[1] = vmax;
+    e->posture.pos.x += x->speed[0];
+    e->posture.pos.y += x->speed[1];
+    e->kin.ch[KIN_SELF] = v3(x->speed[0], x->speed[1], 0.0F);
+}
+
+// On his joint (the collide phase, after his own: his ground correction and his status's main, so the helmet on the landing tick's pose, 469):
+// the helmet and the balloons still on him
+void sm4sh_ride_collide(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->created = 0;
+    if (x->removed || x->status == BAL_LET_GO) return;
+    Entity *o = owner_fighter(w, e);
+    if (o) ride_place(w, e, o);
+    else if (x->status != BAL_LET_GO) x->removed = 1;
 }
 
 // --- the hooks ------------------------------------------------------------------------------------------------------------------------------

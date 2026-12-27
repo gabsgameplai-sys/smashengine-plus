@@ -118,8 +118,9 @@ not planned.
 **Formats.** Disc images: WUD (25 GB, no magic; the partition table's signature `CC549EB9` at 0x10000)
 and WUX (a deduplicated WUD: magic `WUX0` + `1099D02E`), both encrypted. Installable title packages: a folder
 of `title.tmd` (plain: title id at 0x18C, version at 0x1DC), `title.tik` and encrypted `.app` contents (+
-`.h3` hash files), one folder per title. Extracted titles: `code/` (app.xml, cos.xml, the .rpx), `content/`
-and `meta/` (meta.xml: title id and version), one folder per title: an emulator's install tree
+`.h3` hash files), one folder per title. Extracted titles: `code/` (app.xml: the title id and version, the version
+in hex; cos.xml, the .rpx), `content/` and `meta/` (meta.xml: the HOME Menu's names and icons, with an id and version
+too, but an update's meta.xml can carry the base game's id: app.xml's is the one read; claim sm4sh.fmt.title-folders), one folder per title: an emulator's install tree
 `mlc01/usr/title/0005000{0,e,c}/<low id>/`, or loose folders under any names. The `.wua` archive (ZArchive:
 zstd blocks, a file tree, a footer magic; claim sm4sh.fmt.wua) packs extracted titles as
 `<title id>_v<version>/` root folders.

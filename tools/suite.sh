@@ -1658,7 +1658,7 @@ for g in "${GAMES[@]}"; do
                 sp_murabito_s_hit) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230') ;;
                 sp_murabito_n_laser_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:402-420') ;;   # (the caught laser's path: sm4sh.murabito.pocket-path; the release's shot hits Fox at 490 since R4-S4-PACPEACH: claim sm4sh.murabito.pocket-release)
                 sp_murabito_s_hold) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230') ;;
-                sp_murabito_hi_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*') ;;   # (Balloon Trip's balloons, articles 6 and 12, are not made: sm4sh.murabito.hi-balloons)
+                sp_murabito_hi_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230') ;;   # (Balloon Trip's balloons and helmet, articles 6 and 12, ride him and float off: claim sm4sh.murabito.balloon-ride; their pop is not ported, sm4sh.murabito.hi-balloons)
                 sp_murabito_pot_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-if 'items.*.pos:state=0' --ignore 'items.*.hitboxes.*.pos') ;;
                 # PB-U-UPB2 (the playtest's "up B twice"): up B in the air, then up B or a held input around the landing. Smash 4 keeps no command alive by a held input (claim
                 # sm4sh.input.no-held-buffer): the stick held up through the special fall's landing lag jumped at its end. The windows are the gaps these moves had before:

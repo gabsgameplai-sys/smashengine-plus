@@ -1899,12 +1899,12 @@ notes = "sm4sh_attack.c appeal_check. Not simulated: held taunts (Snake's box, t
 
 [[claim]]
 id = "sm4sh.fmt.title-folders"
-statement = "A decrypted Wii U title folder (Cemu's mlc01 usr/title/<hi>/<lo>, or a .wua-style '<title id>_v<version>' folder) holds code/, content/ and meta/; meta/meta.xml gives the title's id (<title_id>, 16 hex digits) and version (<title_version>, decimal). US Smash 4 is 00050000-10144F00 (update 0005000E-, DLC 0005000C-), EU 10145000, JP 10110E00"
-value = ""
-source = "Cemu src/Cafe/TitleList/TitleInfo.cpp (meta.xml title_id and title_version; the mlc title path layout); the .wua's own folder names (sm4sh.fmt.wua)"
-status = "unverified"
-tests = ["frontend_library"]
-notes = "sm4sh_disc.c's folder backend and the game library's detection (engine/frontend/libdetect.c). Checked on synthetic folders only; no decrypted folder of the real game was at hand. The EU/JP title ids are community knowledge."
+statement = "An extracted Wii U title folder (Cemu's mlc01 usr/title/<hi>/<lo>, or a .wua-style '<title id>_v<version>' folder) holds code/, content/ and meta/. A title's id and version are code/app.xml's <title_id> (16 hex digits) and <title_version> (hexBinary: 0130 = v304); meta/meta.xml has them too (the version in decimal) but is the HOME Menu's metadata, and the 1.1.7 update's meta.xml carries the base game's id 00050000-10144F00 while its app.xml has 0005000E-10144F00, so app.xml decides. US Smash 4 is 00050000-10144F00 (update 0005000E-, DLC 0005000C-), EU 10145000, JP 10110E00"
+value = "app.xml title_id, title_version (hex)"
+source = "Cemu src/Cafe/TitleList/TitleInfo.cpp (TitleInfo::ParseXmlInfo reads meta.xml, app.xml and cos.xml; GetAppTitleId/GetAppTitleVersion return app.xml's title_id and title_version, the version parsed as hex; the mlc title path is built from GetAppTitleId); the .wua's own folder names (sm4sh.fmt.wua); the US .wua's three titles' app.xml and meta.xml read on 2026-12-27 (the update's meta.xml title_id is the base game's)"
+status = "verified"
+tests = ["frontend_library", "sm4sh_disc_folder"]
+notes = "sm4sh_disc.c's folder backend (title_meta: app.xml, else meta.xml) and the game library's detection (engine/frontend/libdetect.c). Checked on synthetic folders and on folders laid out from the US .wua's own titles (FIX1227 SM4-FOLDER: base, update and DLC open as such, portraitbake bakes from them). The EU/JP title ids are community knowledge. A player's report (2026-12-27): their extracted 1.1.7 update was taken for a second base game before app.xml was read."
 
 [[claim]]
 id = "sm4sh.version-names"
@@ -5391,7 +5391,7 @@ notes = "sm4sh_msc_sys_s4v.c reads it as 'the floor is found within that drop be
 
 [[claim]]
 id = "sm4sh.murabito.article-numbers"
-statement = "Villager's articles by their GENERATE_ARTICLE number and the probe's item kind: 0 flowerpot (130), 1 umbrella (no folder), 6 balloon (138, two of them), 7 clayrocket (139: Lloid Rocket, made at the first tick of SpecialS), 8 seed (140: Timber's seed, made by SpecialLw1's script), 9 sprout (141, made by the seed's planting), 12 a third object of Balloon Trip (kind 145); the water droplets (kind 144) and the tree (kind 142) come from the second and third presses of Timber. The kind 149 / 29 items at ticks 12 / 43 are the stage's, not his."
+statement = "Villager's articles by their GENERATE_ARTICLE number and the probe's item kind: 0 flowerpot (130), 1 umbrella (no folder), 6 balloon (138, two of them), 7 clayrocket (139: Lloid Rocket, made at the first tick of SpecialS), 8 seed (140: Timber's seed, made by SpecialLw1's script), 9 sprout (141, made by the seed's planting), 12 a third object of Balloon Trip (kind 145: the helmet, fighter/murabito/model/helmet, on his HeadN: claim sm4sh.murabito.balloon-ride); the water droplets (kind 144) and the tree (kind 142) come from the second and third presses of Timber. The kind 149 / 29 items at ticks 12 / 43 are the stage's, not his."
 value = "sp_murabito_s_tap, sp_murabito_lw_full, sp_murabito_hi_ground item records and systraces (20: 2710 arguments)"
 source = "Cemu recordings of PB-S4-VILLAGER"
 status = "unverified"
@@ -11783,3 +11783,21 @@ source = "Cemu frames of sp_bayonetta_wt_fsmash 398 .. 590 and sp_bayonetta_wt_m
 status = "verified"
 tests = ["sm4sh.sp_bayonetta_wt_fsmash", "sm4sh.sp_bayonetta_wt_mii", "tools_app_witch_clock"]
 notes = "Tier 3 (read off frames: whether the game sets the rate from the slow or the model is timed some other way is not read; the rule fits both lengths). sm4sh_slow.c asks the clocks with S4CODE_FL_SPAN and the ticks; sm4sh_vfx.c code_request sets the model's rate to its frames over them and shows the fractional frame (FxLive.smooth), and draws it pulled toward the camera (FxLive.front: the house's model_zbias) where the other effect models stay where they are. Before, ours looped the 61 frames at one a tick (the hand went round three times and was near 12 at every check) and stood half inside the fighter."
+
+[[claim]]
+id = "sm4sh.murabito.balloon-ride"
+statement = "Balloon Trip's first tick makes article 6 twice (the balloons, kind 138) and article 12 once (the helmet, kind 145, a model with no scripts and no motion: its frame counts up from 0, its motion reads -1). The game's code holds the balloons at Villager's ThrowN and the helmet at his HeadN (the joints' places, no offset). The landing's change_status (6, 3) lets the balloons go: on that tick they stand at his ThrowN by the flight's pose at his corrected place; status 3 draws the across speed as column 1 + rand x column 2 of his vl group 20 row 0 (0.2, 0.7), negated for the first one made, and the rise as column 4 + rand x column 5 (-0.4, 1); from the next tick the across speed goes by column 3 (0.005) toward 0, stopping there, the rise gains column 6 (0.03) up to column 7 (4), and the place moves by both; their life is column 0 (120), 119 on the let-go tick, and they go at 0. The helmet goes as he leaves the landing. The balloons' frame counts 0 .. 6 and holds (their inflation's last frame); both read situation 0 on the tick they are made and 2 after, facing 0"
+value = "sp_murabito_hi_ground 387 `20: 2710 6`, `2710 6`, `2710 c`; joints against the sim's pose, 388 .. 468: balloons on ThrowN to 0.0001 with no offset (HeadN fits as well with a fixed (7.39, -1.24, 0) in its frame over this flight, whose pose holds the head still on the body), helmet on HeadN to 0.0001; 469 `20: 2714 6 3`, balloon.mscsb status 3: `17: 0 2000001 -> 0.2`, `a: 6 -> 0.5604`, `17: 0 2000002 -> 0.7` .. velocity (-0.5919, 0.5331), (0.4002, -0.3064); 470 (-0.5869, 0.5631); lifetime 119 at 469, gone at 588; helmet gone at 489 (his Wait)"
+source = "PB-S4-VILLAGER's Cemu recordings sp_murabito_hi_ground / _air / _laser and their systraces (FIX1227 VILLAGER-ART)"
+status = "confirmed"
+tests = ["sm4sh.sp_murabito_hi_ground", "sm4sh.sp_murabito_hi_air", "sm4sh.sp_murabito_hi_laser"]
+notes = "sm4sh_art_dhj.c (sm4sh_ride_*), sm4sh_match.c kRideArticles; drawn on the joints in models.c. The balloons' MSC is not run: what it does on a hit (the pop) is divergence sm4sh.murabito.hi-balloons. Which way the first balloon goes when Villager faces left is not recorded (every recording faces right): taken as the world's left. A hit or the flight's time running out while they ride is not recorded: the balloons are let go and the helmet goes as he leaves statuses 0x154, 0x15F .. 0x162."
+
+[[claim]]
+id = "sm4sh.murabito.balloon-draw"
+statement = "While they ride, Villager's two balloons are drawn apart in a V from where their strings meet at his ThrowN (both sim places are the joint's), each turned about 28 degrees in the screen's plane: the first one made to the left, the other to the right; the helmet's model (its only joint TopN) and the balloon's (HaveN, the string's end) are put with that joint on his"
+value = "Cemu frames of sp_murabito_hi_ground 392, 420, 450, 472: two balloons side by side touching above his head, their strings meeting at one point; before the V ours drew both on one place (one balloon seen) and the helmet's TopN, turned a quarter twice at rest, lay in front of his face"
+source = "tools/sidebyside.py sp_murabito_hi_ground 392,420,450,472,500 (FIX1227 VILLAGER-ART)"
+status = "unverified"
+tests = []
+notes = "Tier 3, read off frames: the angle is a fit by eye; the game's draw of it (a joint of the balloon's model, or an offset in its MSC) is not read. models.c sm4sh_draw_articles."

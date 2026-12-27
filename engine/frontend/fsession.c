@@ -27,6 +27,7 @@
 #include "ssb64_game.h"
 #include "ssb64_stage.h"
 #include "sm4sh_model.h"
+#include "gamedata.h"
 #include "ult_fighter.h"
 #include "ult_fighters.h"
 #include "ult_game.h"
@@ -518,8 +519,22 @@ static void ult_content_load(SessionContent *c, const Manifest *m)
         if (ult_kind_from_name(kUltKindNames[k]) != k) {
             importreport_check(false, "Ultimate's kind table (fighter_param_table) is 13.0.2's", "every fighter at its 13.0.2 kind",
                                "%s is kind %d in this data.arc (13.0.2: %d)", kUltKindNames[k], (int)ult_kind_from_name(kUltKindNames[k]), (int)k);
-            fprintf(stderr, "session: Ultimate's kind %d is not %s in this data.arc (another version?); Ultimate left out\n", (int)k,
-                    kUltKindNames[k]);
+            // Two causes, told apart for the library's card: no name for the kind at all (the label lists that name the fighters
+            // aren't in the labels folder: the preparation didn't run for this copy), or another fighter's name there (another
+            // version of the game, whose fighter table isn't 13.0.2's).
+            const UltGame *ug = ult_loader();
+            const char *have = ug && (u32)k < ult_game_nkinds(ug) ? ult_game_kind_name(ug, (u32)k) : NULL;
+            char hint[192];
+            if (!have) {
+                snprintf(hint, sizeof hint, "the label lists in %s are missing or damaged: restart the program to prepare it again",
+                         ult_loader_labels_dir());
+                gamedata_left_out(MGAME_ULTIMATE, "its fighters can't be named", hint);
+            } else {
+                gamedata_left_out(MGAME_ULTIMATE, "another version of Ultimate, not 13.0.2",
+                                  "its fighter table isn't 13.0.2's, so it can't be played: add the romfs (data.arc) of Ultimate 13.0.2");
+            }
+            fprintf(stderr, "session: Ultimate's kind %d is not %s in this data.arc (%s); Ultimate left out\n", (int)k, kUltKindNames[k],
+                    have ? "another version: its table has another fighter there" : "no name for it: the label lists are missing");
             return;
         }
     importreport_check(true, "Ultimate's kind table (fighter_param_table) is 13.0.2's", "every fighter at its 13.0.2 kind", "%d kinds match",

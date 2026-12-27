@@ -10,6 +10,7 @@
 
 #include "sm4sh_wua.h"
 #include "sm_be.h"
+#include "sm_cache.h"
 #include "sm_assets.h"   // SM_GAME_*
 #include "sm_gamefile.h"
 #include "sm_importreport.h"
@@ -115,7 +116,7 @@ static s64 wua_node(const Sm4shDisc *d, Sm4shTitle t, const char *path)
 // --- extracted title folders ----------------------------------------------------------------------
 // A folder holding the extracted titles, as Cemu keeps them: its mlc01 tree (usr/title/0005000{0,e,c}/
 // <low id>/{code,content,meta}), folders named like the .wua's ("<title id>_v<version>"), or one title
-// folder itself. A title's id and version come from its meta/meta.xml.
+// folder itself. A title's id and version come from its code/app.xml, else its meta/meta.xml (title_meta).
 
 static bool is_dir(const char *p)
 {
@@ -123,15 +124,23 @@ static bool is_dir(const char *p)
     return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-// <tag ...>value</tag> from meta.xml as text (first match), "" if absent.
-static void xml_value(const char *x, const char *tag, char *out, size_t n)
+// <tag ...>value</tag> from a title's XML as text (first match), "" if absent; `hex` (when given) set to whether the
+// tag says type="hexBinary".
+static void xml_value(const char *x, const char *tag, char *out, size_t n, bool *hex)
 {
     out[0] = 0;
+    if (hex) *hex = false;
     char open[48];
     snprintf(open, sizeof open, "<%s", tag);
-    const char *p = strstr(x, open);
-    if (!p || !(p = strchr(p, '>'))) return;
-    p++;
+    const char *p = x;
+    while ((p = strstr(p, open)) && p[strlen(open)] != '>' && p[strlen(open)] != ' ') p++;   // (the whole tag name)
+    const char *a = p, *g = p ? strchr(p, '>') : NULL;
+    if (!g) return;
+    if (hex) {
+        const char *t = strstr(a, "hexBinary");
+        *hex = t && t < g;
+    }
+    p = g + 1;
     const char *e = strchr(p, '<');
     if (!e) return;
     size_t k = (size_t)(e - p) < n - 1 ? (size_t)(e - p) : n - 1;
@@ -139,11 +148,11 @@ static void xml_value(const char *x, const char *tag, char *out, size_t n)
     out[k] = 0;
 }
 
-// A title folder's id and version from its meta/meta.xml.
-static bool title_meta(const char *root, u64 *id, u32 *version)
+// A title id and version from one of a title's XML files (rel, under root): false if it has no 16-digit title id.
+static bool title_xml(const char *root, const char *rel, u64 *id, u32 *version)
 {
     char path[1100];
-    snprintf(path, sizeof path, "%s/meta/meta.xml", root);
+    snprintf(path, sizeof path, "%s/%s", root, rel);
     FILE *f = fopen(path, "rb");
     if (!f) return false;
     char buf[16384];
@@ -151,7 +160,8 @@ static bool title_meta(const char *root, u64 *id, u32 *version)
     fclose(f);
     buf[n] = 0;
     char v[64];
-    xml_value(buf, "title_id", v, sizeof v);
+    bool hex;
+    xml_value(buf, "title_id", v, sizeof v, NULL);
     if (strlen(v) != 16) return false;
     u64 x = 0;
     for (int i = 0; i < 16; i++) {
@@ -159,10 +169,20 @@ static bool title_meta(const char *root, u64 *id, u32 *version)
         if (h < 0) return false;
         x = x << 4 | (u64)h;
     }
-    xml_value(buf, "title_version", v, sizeof v);
+    xml_value(buf, "title_version", v, sizeof v, &hex);   // (app.xml writes it in hex, "0130"; meta.xml in decimal, "304")
     *id = x;
-    *version = (u32)strtoul(v, NULL, 10);
+    *version = (u32)strtoul(v, NULL, hex ? 16 : 10);
     return true;
+}
+
+// A title folder's id and version: from its code/app.xml, else its meta/meta.xml. app.xml is the one the system reads
+// to run the title (with cos.xml beside it: the process's own config), and the one Cemu takes a title's id and version
+// from (TitleInfo::GetAppTitleId, GetAppTitleVersion); meta.xml is the HOME Menu's (names, icons), and an update's
+// copy of it can carry the base game's id (Smash 4's 1.1.7 update's does), which made the update look like a second
+// base game.
+static bool title_meta(const char *root, u64 *id, u32 *version)
+{
+    return title_xml(root, "code/app.xml", id, version) || title_xml(root, "meta/meta.xml", id, version);
 }
 
 static void dir_add_title(Sm4shDisc *d, const char *root, int pass)
@@ -266,6 +286,44 @@ static void dir_walk(const char *abs, char *prefix, size_t plen, void (*fn)(cons
         prefix[plen] = 0;
     }
     closedir(dd);
+}
+
+// --- the titles' identity ------------------------------------------------------------------------------------
+
+typedef struct { u64 sum, n; } TreeSum;
+
+static void tree_sum(const char *path, u64 size, bool is_dir, void *user)
+{
+    TreeSum *t = user;
+    u64 h = sm_hash64(path, strlen(path), size ^ (is_dir ? 0x444952ull : 0));
+    t->sum += h, t->n++;   // (a sum: the same for any order the folder lists its files in)
+}
+
+u64 sm4sh_disc_folder_fingerprint(Sm4shDisc *d)
+{
+    if (!d->dir || !sm_cache_enabled()) return 0;
+    // the files the engine reads first (sampled content, as a .wua's fingerprint is: the same bytes give the same
+    // number wherever they are), then every file's name and size
+    static const char *const kSampled[SM4SH_NTITLES][4] = {
+        { "code/app.xml", "content/ls", "content/dt00", "content/dt01" },
+        { "code/app.xml", "content/patch/patchlist", "content/patch/resource", NULL },
+        { "code/app.xml", NULL, NULL, NULL },
+    };
+    u64 h = 0x5734464F4C444552ull;   // "W4FOLDER"
+    for (int t = 0; t < SM4SH_NTITLES; t++) {
+        if (!d->title[t].have || !d->root[t]) continue;
+        h = sm_cache_mix(sm_cache_mix(sm_cache_mix(h, (u64)t), d->title[t].id), d->title[t].version);
+        for (int i = 0; i < 4 && kSampled[t][i]; i++) {
+            char a[2200];
+            snprintf(a, sizeof a, "%s/%s", d->root[t], kSampled[t][i]);
+            h = sm_cache_mix(h, sm_cache_fingerprint_file(a));   // (0 for a file the title lacks)
+        }
+        TreeSum ts = { 0, 0 };
+        char prefix[1024] = { 0 };
+        dir_walk(d->root[t], prefix, 0, tree_sum, &ts);
+        h = sm_cache_mix(sm_cache_mix(h, ts.sum), ts.n);
+    }
+    return h ? h : 1;
 }
 
 // --- open -----------------------------------------------------------------------------------

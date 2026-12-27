@@ -111,6 +111,8 @@ void mesh_frame_end(void);
 // defer(true) (a match being played): mesh_draw builds at most one every 250 ms, for materials actually drawn (a model
 // that arrives mid-match); the rest wait for the next pump. A build takes 6 to 15 ms of the main thread.
 // $SM_MESH_UBER=1 draws everything with the shared program (comparisons).
+// $SM_MESH_DUMP=DIR writes each specialised program's source as the GL backend compiles it (DIR/fs_<key>.frag, DIR/mesh.vert),
+// for tools/dev/glsl_index_check.py.
 void mesh_programs_pump(f64 budget_ms);
 u32 mesh_programs_pending(void);
 void mesh_programs_defer(bool on);

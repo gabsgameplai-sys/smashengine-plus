@@ -36,6 +36,7 @@ static bool s_have_game;
 static char s_acmd_dir[256];     // default: <cache root>/ultimate/acmd (sm_cache.h)
 static char s_labels_dir[256];   // default: <cache root>/ultimate/labels
 static char s_arc_path[1024];    // data.arc as opened ("" without one): the import cache's source identity
+static u64 s_source;             // its fingerprint, taken when it was opened (as the other games' sources)
 
 void ult_set_acmd_dir(const char *dir) { snprintf(s_acmd_dir, sizeof s_acmd_dir, "%s", dir); }
 const char *ult_acmd_dir(void)
@@ -82,6 +83,7 @@ int ult_open(const char *arc, const char *cache, const char *labels, char *err, 
         return 1;
     }
     snprintf(s_arc_path, sizeof s_arc_path, "%s", arc ? arc : "");
+    s_source = s_arc_path[0] ? sm_cache_fingerprint_file(s_arc_path) : 0;
     s_have_game = true;
     return 0;
 }
@@ -90,7 +92,7 @@ const UltGame *ult_loader(void) { return s_have_game ? &s_game : NULL; }
 
 u64 ult_source(void)
 {
-    return s_have_game && s_arc_path[0] ? sm_cache_fingerprint_file(s_arc_path) : 0;
+    return s_have_game ? s_source : 0;   // (the copy that is open: a file dropped over it later doesn't change its keys)
 }
 
 const char *ult_loader_labels_dir(void) { return s_labels_dir; }

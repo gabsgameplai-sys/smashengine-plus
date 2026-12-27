@@ -941,7 +941,9 @@
 // 0x345: MISSING-DATA: a ready frame's cy 1 in LOADING says the match can't load on that machine (its game's files can't be read, a
 //        damaged cache entry): RoomState.load_cant (from its padding), and the room goes back to the character select, still locked, once
 //        the barrier closes; every match that loads runs as before (2026-12-26).
-#define NETPLAY_BUILD_ID 0x534D464E45440345ull
+// 0x346: VILLAGER-ART: Smash 4 Villager's Balloon Trip makes its balloons and helmet (two entities riding his ThrowN, one his HeadN; the
+//        balloons let go at the landing draw two numbers each from the gameplay RNG) (2026-12-27).
+#define NETPLAY_BUILD_ID 0x534D464E45440346ull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.

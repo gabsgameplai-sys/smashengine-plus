@@ -595,6 +595,33 @@ static void player_frame(void)
     free(b.albedo);
 }
 
+// No game open (Smash 4 given as a folder, before the folder had an identity): no key, and the key left all zero, never
+// what the caller's variable held (portraitbake's bake queue read a garbage key's item and crashed).
+static void no_key(void)
+{
+    BakeSpec sp;
+    memset(&sp, 0, sizeof sp);
+    snprintf(sp.motion, sizeof sp.motion, "win1");
+    for (s32 g = 0; g <= 5; g++) {
+        SmCacheKey k;
+        memset(&k, 0xA5, sizeof k);
+        char item[48] = "stale";
+        CHECK(!bakeport_key(g, 3, 0, &sp, 1152u, BAKE_SS, item, sizeof item, &k), "game %d: a key without the game open", (int)g);
+        CHECK(!k.game && !k.kind && !k.item && !k.source && !k.version && !item[0], "game %d: the failed key is cleared", (int)g);
+        memset(&k, 0xA5, sizeof k);
+        CHECK(!bakeport_variant_key(g, 3, 0, &sp, 1152u, BAKE_SS, "theme", 7u, item, sizeof item, &k) && !k.item && !k.source,
+              "game %d: the variant's failed key is cleared", (int)g);
+        memset(&k, 0xA5, sizeof k);
+        CHECK(!bakeport_rel_key(g, 3, 0, &sp, item, sizeof item, &k) && !k.item && !k.source, "game %d: the rel bake's failed key is cleared", (int)g);
+    }
+    SmCacheKey k;
+    memset(&k, 0xA5, sizeof k);
+    char item[48];
+    CHECK(!bakeport_key_source(0, 3, 3, 0, &sp, 1152u, BAKE_SS, item, sizeof item, &k) && !k.item, "source 0: no key, cleared");
+    CHECK(bakeport_key_source(0x1234u, 3, 3, 0, &sp, 1152u, BAKE_SS, item, sizeof item, &k) && k.item == item && k.source,
+          "a source: a key");
+}
+
 int main(int argc, char **argv)
 {
     const SkTaxonomy *t = sk_taxonomy();
@@ -613,6 +640,7 @@ int main(int argc, char **argv)
     flat_framing();
     player_frame();
     pop_pieces();
+    no_key();
     if (!s_fail) printf("uiart_bakeport: ok\n");
     return s_fail;
 }

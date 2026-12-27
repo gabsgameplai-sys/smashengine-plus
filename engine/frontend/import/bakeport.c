@@ -1518,13 +1518,15 @@ static u64 game_source(s32 game)
 bool bakeport_key(s32 game, s32 kind, s32 costume, const BakeSpec *spec, u32 res, u32 ss, char *item, size_t n,
                   SmCacheKey *k)
 {
-    if (game < 0 || game > 4) return false;
+    if (game < 0 || game > 4) return bakeport_key_source(0, game, kind, costume, spec, res, ss, item, n, k);
     return bakeport_key_source(game_source(game), game, kind, costume, spec, res, ss, item, n, k);
 }
 
 bool bakeport_key_source(u64 src, s32 game, s32 kind, s32 costume, const BakeSpec *spec, u32 res, u32 ss, char *item, size_t n,
                          SmCacheKey *k)
 {
+    *k = (SmCacheKey){ 0 };   // (false leaves no key a caller could use by mistake)
+    if (n) item[0] = 0;
     if (game < 0 || game > 4 || !src) return false;
     // a game's own posing version: what its posed fighter looks like changed (only that game's bakes are redone).
     // Smash 4 1: the results faces (the face packs' bones, the _lang material animations, the eyes' UV); 2: the

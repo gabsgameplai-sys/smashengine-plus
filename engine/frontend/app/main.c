@@ -145,6 +145,7 @@
 #include "effects.h"
 #include "libjobs.h"
 #include "library.h"
+#include "ultprep.h"
 #include "importreport.h"
 #include "audioown.h"
 #include "bot.h"
@@ -8470,7 +8471,16 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     // The game library (library.h): the default source of every game no flag or variable names.
     libjobs_init(&a->manifest, library_arg);
     {
-        games = gamedata_open(&paths, want_games);
+        // Ultimate from the library whose preparation must run first (a new or replaced data.arc: ultprep.h): the shell starts
+        // without it and its import job prepares and opens it, with its progress on the GAMES card (gamedata_open_game would
+        // prepare it here, holding the start for as long). A run that needs a session now (a scripted match) opens it here.
+        u32 open_now = want_games;
+        if (!want_session && (want_games & (1u << MGAME_ULTIMATE)) && gamedata_origin(&paths, MGAME_ULTIMATE) == GAMEDATA_FROM_LIBRARY &&
+            ultprep_needed(gamedata_path(&paths, MGAME_ULTIMATE)) && library_open_later(MGAME_ULTIMATE)) {
+            open_now &= ~(1u << MGAME_ULTIMATE);
+            SDL_Log("gamedata: Ultimate: its preparation runs in the library first (a new or replaced data.arc)");
+        }
+        games = gamedata_open(&paths, open_now);
         trophy_melee_register();   // (the games' trophy providers read their data when asked: trophy.h)
         trophy_brawl_register();
         asset_melee_register();   // (the asset catalogue: asset.h; built from the disc's data when first listed)

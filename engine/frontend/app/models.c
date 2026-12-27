@@ -4450,7 +4450,8 @@ static bool sm4sh_koopajr_out(const World *w, const Entity *e, const Sm4shChar *
 static const u8 *s_sm4sh_force;
 // The hold joints of each fighter as its body was last drawn this frame (by entity index): an entrance weapon with a kSm4shPropHold row rides them
 #define S4_HAND_CACHE 64
-static struct { u32 frame; RmMtx34 rhave, lhave, body; u8 ok, body_ok; } s_sm4sh_hands[S4_HAND_CACHE];   // (body: Kirby's BodyBN, his copy hat's joint)
+static struct { u32 frame; RmMtx34 rhave, lhave, body, head, throwj; u8 ok, body_ok, head_ok, throw_ok; } s_sm4sh_hands[S4_HAND_CACHE];   // (body: Kirby's BodyBN, his copy hat's joint;
+                                                                                                                                     // head, throwj: Villager's HeadN and ThrowN, his Balloon Trip's helmet and balloons)
 static u32 s_sm4sh_hands_frame;   // (the next sm4sh_draw_posed's mesh choices: set by sm4sh_draw_entity for its body)
 
 // The suit over a Smash 4 fighter (suitdraw.h): the shell and its details were built on the studio's copy of the model, every
@@ -4892,6 +4893,10 @@ static void sm4sh_draw_entity(Models *m, const World *w, const World *prev, f32 
         const s32 bb = sm4sh_bone_named(&fe->m, "BodyBN");
         s_sm4sh_hands[i].body_ok = bb >= 0;
         if (bb >= 0) s_sm4sh_hands[i].body = world[bb];
+        const s32 hb = sm4sh_bone_named(&fe->m, "HeadN"), tb = sm4sh_bone_named(&fe->m, "ThrowN");
+        s_sm4sh_hands[i].head_ok = hb >= 0, s_sm4sh_hands[i].throw_ok = tb >= 0;
+        if (hb >= 0) s_sm4sh_hands[i].head = world[hb];
+        if (tb >= 0) s_sm4sh_hands[i].throwj = world[tb];
         s_sm4sh_hands[i].frame = s_sm4sh_hands_frame;
     }
     if (e->kind == SM_KIND_FIGHTER && sm4sh_draw_kirby_stone(m, e, c, world, fe, costume, v)) return;   // (the Stone in his place)
@@ -5210,7 +5215,31 @@ static void sm4sh_draw_articles(Models *m, const World *w, const World *prev, f3
                 root.m[2][c] *= sc;
             }
         }
+        // Villager's Balloon Trip helmet and the balloons still on him: on his HeadN and ThrowN as his body was drawn (the sim's places are those
+        // joints' to 0.0002, claim sm4sh.murabito.balloon-ride); let go, a balloon floats upright at its place
+        if (def->art == S4ART_HELMET || (def->art == S4ART_BALLOON && x->status == 0)) {
+            const Entity *oe = article_owner(w, e);
+            const s32 oi = oe ? (s32)(oe - w->entities) : -1;
+            if (oi < 0 || oi >= S4_HAND_CACHE || s_sm4sh_hands[oi].frame != s_sm4sh_hands_frame) continue;
+            const bool head = def->art == S4ART_HELMET;
+            if (!(head ? s_sm4sh_hands[oi].head_ok : s_sm4sh_hands[oi].throw_ok)) continue;
+            // (its top joint on his: the helmet's TopN stands turned a quarter twice in its rest pose, as his HipN; put as the root it lay in front of
+            // his face)
+            const RmMtx34 ig = fe->m.nbones ? mtx34_inverse(&fe->m.bind[0]) : (RmMtx34){ { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 } } };
+            root = mtx34_mul(head ? &s_sm4sh_hands[oi].head : &s_sm4sh_hands[oi].throwj, &ig);
+            if (!head) {
+                // the two stand apart in a V from where their strings meet, each turned about 28 degrees in the screen's plane: the first one made (its
+                // instance int 7) to the left, the other to the right (Cemu frames of sp_murabito_hi_ground 392 .. 469; both sim places are ThrowN's,
+                // the spread is the game's drawing; tier 3, claim sm4sh.murabito.balloon-draw)
+                const f32 ang = (x->iint[7] ? 1.0F : -1.0F) * 0.4887F, cs = cosf(ang), sn = sinf(ang);
+                for (int c = 0; c < 3; c++) {
+                    const f32 a0 = root.m[0][c], a1 = root.m[1][c];
+                    root.m[0][c] = cs * a0 - sn * a1, root.m[1][c] = sn * a0 + cs * a1;
+                }
+            }
+        }
         f32 frame = x->frame + (lerp ? alpha * x->rate : 0.0F);
+        if (def->art == S4ART_BALLOON && frame > 6.0F) frame = 6.0F;   // (the inflation holds its last frame: the sim's frame stops there)
         // an entrance weapon plays its EntryL / EntryR (the single "Entry" of a pipe or a ball) at the fighter's entrance frame (claim sm4sh.entry.weapons)
         s32 clip = def->prop == 2 ? sm4sh_article_entry_motion(&fe->am, x->lr < 0) : sm4sh_article_motion(&fe->am, hash);
         // (an entrance weapon's clip holds its last frame past its end, where a weapon's loops: the entrance runs on after it; S4-ENTRY1)

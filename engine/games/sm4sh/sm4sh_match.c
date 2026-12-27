@@ -51,7 +51,9 @@ int sm4sh_open(const char *img, char *err, size_t errlen)
         s_disc = NULL;
         return 1;
     }
-    s_source = sm_cache_fingerprint_file(img);
+    // The import cache's source identity: a .wua's own fingerprint; a folder of titles', made from the titles' files
+    // (sm_cache_fingerprint_file is 0 for a folder: without this every Smash 4 cache, from the baked portraits on, was off).
+    s_source = sm4sh_disc_is_wua(s_disc) ? sm_cache_fingerprint_file(img) : sm4sh_disc_folder_fingerprint(s_disc);
     return 0;
 }
 
@@ -1600,6 +1602,42 @@ static void msc_articles(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, const Sm4shS
     }
 }
 
+// Villager's Balloon Trip balloons (article 6, kind 138, two of them; parameters vl group 20) and helmet (article 12, kind 145): articles the game's
+// code holds on his joints, their MSC not run (sm4sh_art_dhj.c, claim sm4sh.murabito.balloon-ride). The balloons' motion table is read for their
+// motion's hash (its sound script and its inflation's animation); the helmet has no scripts.
+static const struct { const char *fighter, *weapon; s32 article, kind, pgroup; u8 art; const char *joint; } kRideArticles[] = {
+    { "murabito", "balloon", 6, 138, 20, S4ART_BALLOON, "ThrowN" },
+    { "murabito", "helmet", 12, 145, -1, S4ART_HELMET, "HeadN" },
+};
+
+static void ride_articles(Sm4shChar *c, Sm4shFs *fs, const Sm4shSkeleton *owner_sk)
+{
+    for (u32 i = 0; i < SM_ARRAY_COUNT(kRideArticles); i++) {
+        if (strcmp(kRideArticles[i].fighter, c->base.name)) continue;
+        if (!c->weapons) c->weapons = calloc(SM4SH_WEAPON_DEFS, sizeof *c->weapons);
+        if (c->nweapons >= SM4SH_WEAPON_DEFS) break;
+        Sm4shWeaponDef *d = &c->weapons[c->nweapons++];
+        snprintf(d->name, sizeof d->name, "%s", kRideArticles[i].weapon);
+        d->kind = kRideArticles[i].kind;
+        d->article = kRideArticles[i].article;
+        d->art = kRideArticles[i].art;
+        d->pgroup = (s16)kRideArticles[i].pgroup;
+        d->hold_joint = (s16)(owner_sk ? sm4sh_skeleton_find(owner_sk, kRideArticles[i].joint) : -1);
+        d->shoot_status = d->hit_status = d->drop_status = d->drop_status2 = d->straight_col = -1;
+        d->life_col = -1;
+        d->drop_dmg_mul = 1.0F;
+        char path[256];
+        u32 nm = 0;
+        snprintf(path, sizeof path, "fighter/%s/script/animcmd/weapon/%s/motion.mtable", c->base.name, d->name);
+        u8 *mt = sm4sh_fs_read(fs, path, &nm);
+        d->nmotions = mt ? nm / 4 : 0;
+        d->motion_hash = calloc(d->nmotions ? d->nmotions : 1, sizeof(u32));
+        d->game = calloc(d->nmotions ? d->nmotions : 1, sizeof(ScriptId));
+        for (u32 k = 0; k < d->nmotions; k++) d->motion_hash[k] = be_u32(mt + 4 * k);
+        free(mt);
+    }
+}
+
 // Mega Man's Metal Blade (claims sm4sh.rockman.blade-*): an item of the item module (item/etc/metalblade, the probe's item kind 112), not
 // a weapon of his. His SpecialN's GENERATE_ARTICLE_ENABLE(15) puts it in his hand and SHOOT_EXIST_ARTICLE(15) throws it; it has no MSC
 // (the item's logic is the game's code, sm4sh_weapon.c blade_*), only the item's motion table and scripts under animcmd/item/metalblade/
@@ -2096,6 +2134,7 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     if (!part && f.have_skel) limb_articles(a, c, fs, &f.skel);
     if (!part) sm4sh_tether_load(a, c, fs);
     if (!part) msc_articles(a, c, fs, f.have_skel ? &f.skel : NULL);
+    if (!part) ride_articles(c, fs, f.have_skel ? &f.skel : NULL);
     if (!part) entry_articles(c);   // (a fighter whose specials run on the traced natives, Fox, has no simple_weapons pass: his Arwing, S4-ENTRY1)
     // Fox's bullet in his throws flies from the gun on his RHaveN (claim sm4sh.fox.throw-laser-aim)
     for (u32 k = 0; k < c->nweapons && f.have_skel && !strcmp(c->base.name, "fox"); k++)

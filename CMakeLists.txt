@@ -575,6 +575,9 @@ if(ZLIB_FOUND)
     add_executable(sm4sh_${n} ${t})
     target_link_libraries(sm4sh_${n} PRIVATE sm4sh)
   endforeach()
+  # Smash 4 as folders of extracted titles (engine/games/sm4sh/tests/disc_folder.c): the titles' ids from code/app.xml, the
+  # folder's import-cache identity (sm4sh_disc_folder_fingerprint). A made-up layout: needs no game data.
+  add_test(NAME sm4sh_disc_folder COMMAND sm4sh_disc_folder ${CMAKE_BINARY_DIR}/sm4sh_disc_folder.d)
   # Lab-mode commits to Smash 4's parameters (engine/games/sm4sh/tests/lab_tune.c): needs no game data.
   add_test(NAME sm4sh_lab_tune COMMAND sm4sh_lab_tune)
   # The wide rule in the Smash 4 sim (engine/games/sm4sh/tests/wide.c): SKIPs without the image.
@@ -1447,6 +1450,18 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
   add_executable(render_gfx_dialect engine/render/gputests/dialect.c engine/render/gfx_dialect.c)
   target_include_directories(render_gfx_dialect PRIVATE engine/render)
   add_test(NAME render_gfx_dialect COMMAND render_gfx_dialect)
+  # The model pass's program sources (the shared one, specialised ones over every stage input) through tools/dev/glsl_index_check.py:
+  # no constant array index out of range once a specialisation's constants are folded, in taken branches or not (NVIDIA's
+  # "error C1068" link failure). SKIPs (77) without glslangValidator / spirv-opt / spirv-dis.
+  add_executable(render_mesh_spec_src engine/render/gputests/spec_src.c)
+  target_link_libraries(render_mesh_spec_src PRIVATE smrender)
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME render_mesh_spec_index COMMAND sh -c "rm -rf \"$1\" && mkdir -p \"$1\" && \"$2\" \"$1\" && \"$3\" \"$4\" \"$1\""
+             sh ${CMAKE_BINARY_DIR}/mesh_spec_src $<TARGET_FILE:render_mesh_spec_src> ${Python3_EXECUTABLE}
+             ${CMAKE_SOURCE_DIR}/tools/dev/glsl_index_check.py)
+    set_tests_properties(render_mesh_spec_index PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+  endif()
   if(SM_GPU)
     # The SDL_GPU backend, headless: a device with no window, the shader chain, pipelines with blend / depth / bias, exact
     # pixel readback, the upload budget, the shader disk cache (render/gputests/gpu.c). SKIPs (77) without a GPU device.
@@ -1548,6 +1563,11 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # and $SM_CACHE_DIR unset and an empty library, every game is reported not found and nothing names a developer path (about 2 s)
       add_test(NAME tools_app_nodefaults COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_nodefaults.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_nodefaults PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+      # Quitting with a session open (the character select, a fighter picked, mid-transition, a match): exit 0, no crash at teardown
+      # (2026-12-27's report: the audio freed before the session called its hook). Build with -fsanitize=address to catch a use after
+      # free there; a plain build checks the exit only. SSB64's data, headless, a fresh cache folder (about 30 s; skips without it)
+      add_test(NAME tools_app_quit COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_quit.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_quit PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
       # Game files and cache files going missing (FRONTEND "Game files and cache files going missing"): Melee's image gone or cut short at
       # start, its reads failing at the character select and back again (tools/dev/iofault.c, an interposer that fails a path's opens and
       # reads once a trigger file exists), the cache's files cut short or emptied. Skipped without $MELEE_ISO (each under 30 s).
@@ -1570,6 +1590,10 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
         add_test(NAME tools_app_storage COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_storage.py $<TARGET_FILE:smashengine>
                  $<TARGET_FILE:portraitbake>)
         set_tests_properties(tools_app_storage PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+        # Ultimate's Miis: `portraitbake --games ultimate` (the app's background bake) opens Smash 4 too, so the Miis' bakes are keyed
+        # as the app (both games open) looks them up (FRONTEND §5.32). Its own scratch cache; skipped without $ULT_ARC and $SM4SH_WUA
+        add_test(NAME tools_mii_keys COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_mii_keys.py $<TARGET_FILE:portraitbake>)
+        set_tests_properties(tools_mii_keys PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
       endif()
       add_test(NAME tools_flow_check COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/flow_check.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_flow_check PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)

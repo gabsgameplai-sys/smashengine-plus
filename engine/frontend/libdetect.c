@@ -562,8 +562,9 @@ static void detect_ult(const char *arc, LibDetect *d)
         }
     snprintf(d->version, sizeof d->version, "unknown");
     d->overridable = true;
-    if (bid[0]) snprintf(d->message, sizeof d->message, "Ultimate with an unknown executable (build id %.16s...): not 13.0.2", bid);
-    else snprintf(d->message, sizeof d->message, "Ultimate data.arc that doesn't match a known 13.0.x copy (known: 13.0.2)");
+    // (the card's line says it plainly: the version is the problem, and which one is wanted)
+    if (bid[0]) snprintf(d->message, sizeof d->message, "not Ultimate 13.0.2: another version (its executable's build id is %.16s...)", bid);
+    else snprintf(d->message, sizeof d->message, "not Ultimate 13.0.2: this data.arc is another version, or a modified copy");
     snprintf(d->hint, sizeof d->hint,
              "the engine reads 13.0.2; 13.0.1 and 13.0.3-13.0.5 play the same (their updates changed amiibo and online play), "
              "earlier versions don't: if this is 13.0.x, accept it");

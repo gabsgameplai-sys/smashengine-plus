@@ -1406,7 +1406,13 @@ void app_audio_destroy(AppAudio *a)
         audioown_report();
     }
     hm_report(a);
-    // (the session may already be gone: netplay frees its own; nothing steps it after this)
+    // The session's hook let go of (as app_effects_destroy does): the session can outlive the audio (SDL_AppQuit frees the local
+    // one after this), and its fsession_free calls every hooked presenter's gone. Left hooked, that call read this freed AppAudio:
+    // a player's crash on quitting from the character select (2026-12-27). A session already freed (netplay frees its own) let go
+    // of us itself: a->session is NULL then.
+    if (a->session && a->session->present[FSESSION_PRESENT_AUDIO].user == a)
+        memset(&a->session->present[FSESSION_PRESENT_AUDIO], 0, sizeof a->session->present[0]);
+    a->session = NULL;   // (nothing steps it after this)
     drop_match(a);
     menu_track_drop(a);
     mm_drop(a);

@@ -1,7 +1,7 @@
 // sm4sh_disc.h — read files of a Smash 4 install: a Cemu archive (.wua: base game + update + DLC titles,
 // sm4sh_wua.h) or a folder of extracted titles (Cemu's mlc01 tree usr/title/0005000{0,e,c}/<low id>,
 // folders named "<title id>_v<version>" as in a .wua, or one title folder; each title's id and version
-// from its meta/meta.xml). Disc images (.wud/.wux) are not read (their contents are encrypted).
+// from its code/app.xml, else its meta/meta.xml). Disc images (.wud/.wux) are not read (their contents are encrypted).
 //
 // Titles: the base game (00050000-xxxxxxxx), its update (0005000E-) and its DLC (0005000C-), each a
 // folder "<title id>_v<version>" with code/, content/, meta/; Smash 4's base title is used (else the first one,
@@ -21,6 +21,11 @@ void sm4sh_disc_close(Sm4shDisc *d);
 const char *sm4sh_disc_partition(const Sm4shDisc *d);
 u32 sm4sh_disc_title_version(const Sm4shDisc *d);
 bool sm4sh_disc_is_wua(const Sm4shDisc *d);
+// A folder of titles' identity for the import cache (sm_cache.h: a .wua's is its own sm_cache_fingerprint_file): each
+// title's id and version, the sampled content of the files read first (code/app.xml, the base game's content/ls and
+// dt00/dt01, the update's content/patch/patchlist and resource) and every file's name and size, so it changes when a
+// title's files change and stays the same when the folder moves or is copied. 0 for a .wua or with the cache off.
+u64 sm4sh_disc_folder_fingerprint(Sm4shDisc *d);
 // Titles present (GAME is always there), their title id and version.
 bool sm4sh_disc_has_title(const Sm4shDisc *d, Sm4shTitle t);
 u64 sm4sh_disc_title_id(const Sm4shDisc *d, Sm4shTitle t);

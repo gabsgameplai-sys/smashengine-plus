@@ -148,6 +148,10 @@ void library_request_content_change(void);
 // The path of the active OK source of a game (gamedata's default when no flag or variable names one),
 // NULL if none.
 const char *library_active_path(s32 game);
+// The start-up path's alternative to opening a game itself: its active source's import job is queued (the game is prepared and
+// opened there, its progress on the card; its part arrives as any import's). For Ultimate when its preparation must run first
+// (ultprep_needed), so the shell doesn't hold its start for it. False when there's no such source (or a job is already on it).
+bool library_open_later(s32 game);
 const char *library_list_path(void);   // the list file library_init read (NULL: none)
 // A game the app opened from the command line or the environment: shown as an external entry.
 void library_note_external(s32 game, const char *path);

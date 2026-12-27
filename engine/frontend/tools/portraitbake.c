@@ -138,6 +138,9 @@ static s32 s_nlooks;
 static char s_variant[64];
 static bool s_wear;
 static const char *const kGameNames[] = { "ssb64", "melee", "brawl", "sm4sh", "ultimate" };
+// Why a bake has no key (bakeport_key false): the game's files gave no identity for the import cache, so a bake couldn't be kept.
+static const char *const kNoKey = "no import-cache key: the game's files gave no source identity (the cache is off, or the game "
+                                  "didn't open); nothing could be kept. Check the game in the library, then bake again";
 
 // --- cameras ---------------------------------------------------------------------------------------------------------
 
@@ -1871,8 +1874,11 @@ static s32 relative_main(Models *m, const Job *jobs, s32 njobs)
         BakeSpec spec = bake_spec_resolve(&s_specs, r->game, id, 0);
         if (s_yaw_set) spec.yaw = s_yaw;
         char item[96];
-        SmCacheKey key;
-        if (!bakeport_rel_key(r->game, f->kind, 0, &spec, item, sizeof item, &key)) continue;
+        SmCacheKey key = { 0 };
+        if (!bakeport_rel_key(r->game, f->kind, 0, &spec, item, sizeof item, &key)) {
+            printf("measure %s %s: skipped: %s\n", kGameNames[r->game], id, kNoKey);
+            continue;
+        }
         const SmCacheKey bk = rel_side_key(&key, "bakeport_rel_bounds");
         u8 *bytes = NULL;
         size_t len = 0;
@@ -1963,8 +1969,11 @@ static s32 relative_main(Models *m, const Job *jobs, s32 njobs)
         BakeSpec spec = bake_spec_resolve(&s_specs, jb->game, id, jb->costume);
         if (s_yaw_set) spec.yaw = s_yaw;
         char item[96];
-        SmCacheKey key;
-        if (!bakeport_rel_key(jb->game, f->kind, jb->costume, &spec, item, sizeof item, &key)) continue;
+        SmCacheKey key = { 0 };
+        if (!bakeport_rel_key(jb->game, f->kind, jb->costume, &spec, item, sizeof item, &key)) {
+            printf("%s %s c%d: skipped: %s\n", kGameNames[jb->game], id, (int)jb->costume, kNoKey);
+            continue;
+        }
         size_t len = 0;
         if (!s_rebuild && sm_cache_has(&key, &len)) {
             ncached++;
@@ -2358,8 +2367,20 @@ int main(int argc, char **argv)
     }
     if (!library_copy(src, lib, sizeof lib)) snprintf(lib, sizeof lib, "%s/portraitbake_library.txt", s_out);
     library_init(lib, &s_manifest);
-    u32 games = gamedata_open(&paths, gamedata_parse_games(games_arg)) & 0x1Fu;
-    gamedata_build_parts(&s_manifest, games);
+    // Ultimate's Miis wear Smash 4's guest heads when Smash 4 is open (models.c mii_head_from_sm4sh; without it, the blank head of
+    // render/miihead.h), and their keys fold in Smash 4's source for that reason (bakeport_key_source). So baking them, Smash 4 is
+    // opened beside Ultimate when the player has it, as the app opens it: the bake then looks like, and is keyed as, the picture the
+    // app's select screen asks for (gameprep bakes one game at a time). Its own fighters aren't baked unless --games names it.
+    const u32 want = gamedata_parse_games(games_arg);
+    u32 open_want = want;
+    if ((want & (1u << MGAME_ULTIMATE)) && !(want & (1u << MGAME_SM4SH)) && (listed(fighters_arg, "mii_brawler") || listed(fighters_arg, "mii_swordfighter") ||
+                                                                             listed(fighters_arg, "mii_gunner")) && gamedata_path(&paths, MGAME_SM4SH)) {
+        open_want |= 1u << MGAME_SM4SH;
+        printf("portraitbake: Smash 4 opened too (Ultimate's Miis wear its guest heads)\n");
+    }
+    const u32 opened = gamedata_open(&paths, open_want) & 0x1Fu;
+    u32 games = opened & want;
+    gamedata_build_parts(&s_manifest, opened);
     library_pump();
     if (!games || gamedata_content(&s_content, &s_manifest, 0, err, sizeof err)) {
         fprintf(stderr, "portraitbake: no game data (%s)\n", err);
@@ -2474,7 +2495,7 @@ int main(int argc, char **argv)
     if (measure_arg) s_measure = fopen(measure_arg, "w");
     FILE *sum = s_sum = summary_arg ? fopen(summary_arg, "w") : NULL;
     if (sum) fprintf(sum, "game\tfighter\tcostume\tstatus\tms\tbytes\thead\tpose\tregions\tnote\n");
-    s32 nnoprops = 0, ncached = 0, nfail = 0, nskip = 0, nfallback = 0, nfx_stale = 0;
+    s32 nnoprops = 0, ncached = 0, nfail = 0, nskip = 0, nfallback = 0, nfx_stale = 0, nnokey = 0;
     const f64 t_start = s_t_start = now_ms();
     char fails[512][160];
     s32 nfails_listed = 0;
@@ -2535,10 +2556,18 @@ int main(int argc, char **argv)
             continue;
         }
         char item[96];
-        SmCacheKey key;
+        SmCacheKey key = { 0 };
         bool keyed = bakeport_variant_key(g, f->kind, cos, &spec, s_res, s_ss, s_variant, vhash[g], item, sizeof item, &key);
         BakePortrait bp;
         bool have = false, need_bp = s_dump || sheets || s_measure || s_seed || s_pop_png;
+        if (!keyed && !need_bp) {   // (nothing would keep the bake: not made)
+            pend_flush();
+            nnokey++;
+            printf("[%d/%d] %s %s c%d: skipped: %s\n", (int)j + 1, (int)njobs, kGameNames[g], id, (int)cos, kNoKey);
+            fflush(stdout);
+            if (sum) fprintf(sum, "%s\t%s\t%d\tskipped\t\t\t\t\t\t%s\n", kGameNames[g], id, (int)cos, kNoKey);
+            continue;
+        }
         size_t len = 0;
         if (keyed && !s_rebuild && sm_cache_has(&key, &len)) {
             if (need_bp || !spec.fx) {   // (without the spec's fx: read, to find a bake from before effects were opt-in)
@@ -2643,6 +2672,7 @@ int main(int argc, char **argv)
     if (s_wear) {
         printf("portraitbake: variant \"%s\": %d without props (left to the plain bakes)\n", s_variant, (int)nnoprops);
     }
+    if (nnokey) printf("portraitbake: %d skipped: %s\n", (int)nnokey, kNoKey);
     if (nfx_stale) printf("portraitbake: %d of those baked again: their effects were baked in and their specs don't opt in (fx)\n", (int)nfx_stale);
     for (s32 i = 0; i < nfails_listed; i++) printf("  failed: %s\n", fails[i]);
     if (s_tsv) fclose(s_tsv);
@@ -2658,5 +2688,5 @@ int main(int argc, char **argv)
     library_shutdown();
     gamedata_close();
     SDL_Quit();
-    return nfail ? 1 : 0;
+    return nfail || nnokey ? 1 : 0;
 }
