@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include "sm_cache.h"
+#include "sm_path.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -192,12 +193,30 @@ static RmDraw *open_draw(RmModel *rm, const RmDraw *shade, s32 tex, bool two_sid
 
 typedef struct Face { u32 w, h; u8 hair[3], skin[3]; f32 cx, hw, top, chin; u8 *px; } Face;
 
+// The face asset's file: the player's own, made with tools/import/mii_faces.py, else a shipped package's data/mii_faces
+// (tools/ship/ship.sh puts the faces in the bundles only; the repository has none). Opened for reading, its path in path.
+static FILE *face_open(const char *id, char *path, size_t n)
+{
+    char rel[96];
+    snprintf(rel, sizeof rel, "mii_faces/%s.face", id);
+    FILE *fp = sm_cache_path(path, n, rel) ? fopen(path, "rb") : NULL;
+    if (!fp && snprintf(path, n, "%s/%s", sm_data_dir(), rel) < (int)n) fp = fopen(path, "rb");
+    return fp;
+}
+
+u64 mii_head_face_source(const char *face_id)
+{
+    char path[512];
+    FILE *fp = face_id ? face_open(face_id, path, sizeof path) : NULL;
+    if (!fp) return 0;
+    fclose(fp);
+    return sm_cache_fingerprint_file(path);
+}
+
 static bool face_load(const char *id, Face *f)
 {
-    char rel[96], path[512];
-    snprintf(rel, sizeof rel, "mii_faces/%s.face", id);
-    if (!sm_cache_path(path, sizeof path, rel)) return false;
-    FILE *fp = fopen(path, "rb");
+    char path[512];
+    FILE *fp = face_open(id, path, sizeof path);
     if (!fp) return false;
     u8 hd[4 + 12 + 8 + 16];
     bool ok = fread(hd, 1, sizeof hd, fp) == sizeof hd && !memcmp(hd, "MIIF", 4);

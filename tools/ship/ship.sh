@@ -65,6 +65,11 @@ CONTENT="$(content_dir)"
 # (the music as Opus, WEEB TRASH's photos re-saved: the bundle's copies only; what it did into $WORK/slim-TAG.json for the check)
 stage_common() {
     "${PY[@]}" media "$MEDIA_ROOT" "$1"
+    # (the Mii fighters' faces, the player's tools/import/mii_faces.py output: the bundle's data/mii_faces, read when a player's cache
+    # has none of their own; never in the repository; $SM_SHIP_MII_FACES, default $SM_CACHE_DIR/mii_faces; none there: plain heads)
+    local faces="${SM_SHIP_MII_FACES:-${SM_CACHE_DIR:-}/mii_faces}"
+    if compgen -G "$faces/*.face" >/dev/null; then mkdir -p "$1/mii_faces" && cp "$faces"/*.face "$1/mii_faces/"; log "mii faces: $(ls "$1/mii_faces" | wc -l | tr -d ' ') from $faces"
+    else log "mii faces: none in $faces (the Miis get the plain head)"; fi
     "${PY[@]}" content "$CONTENT" "$2" "$1"
     "${PY[@]}" slim "$1" "$2" "$WORK/slim-$3.json"
 }

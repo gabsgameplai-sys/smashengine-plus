@@ -53,3 +53,6 @@ data/ui_sfx/media/
 # a fallback font the player drops in for Japanese song names (FRONTEND §3.12 "The fallback font"): never committed
 data/fonts/NotoSansJP-*
 data/fonts/NotoSansCJK*
+
+# The Mii fighters' faces (tools/import/mii_faces.py output): the shipped bundles carry them (tools/ship/ship.sh), never the repo
+/data/mii_faces/

@@ -16,6 +16,7 @@
 #include "sm4sh_game.h"
 #include "sm4sh_fighters.h"
 #include "sm_mii.h"
+#include "miihead.h"
 #include "ult_fighters.h"
 #endif
 
@@ -1569,7 +1570,15 @@ bool bakeport_key_source(u64 src, s32 game, s32 kind, s32 costume, const BakeSpe
     // (sm4sh_model.c mii_trophy_head), which Ultimate's Miis wear too when Smash 4 is present (models.c), so theirs fold in Smash 4's source
     if ((game == 3 && sm_mii_class(sm4sh_kind_name(kind) ? sm4sh_kind_name(kind) : "") >= 0) ||
         (game == 4 && sm_mii_class(ult_kind_name(kind) ? ult_kind_name(kind) : "") >= 0))
+    {
         src = sm_cache_mix(sm_cache_mix(src, 0x4D490001u), game == 4 ? game_source(3) : 0);
+        // and the face asset the head draws when no guest head does (render/miihead.h: the player's, else the package's)
+        static const char *const kFace[2][SM_MII_CLASSES] = { { "ssb4_brawler", "ssb4_swordfighter", "ssb4_gunner" },
+                                                             { "ssbu_brawler", "ssbu_swordfighter", "ssbu_gunner" } };
+        const char *name = game == 3 ? sm4sh_kind_name(kind) : ult_kind_name(kind);
+        const s32 cls = sm_mii_class(name ? name : "");
+        if (cls >= 0 && cls < SM_MII_CLASSES) src = sm_cache_mix(src, mii_head_face_source(kFace[game == 4][cls]));
+    }
     const SkTaxonomy *t = sk_taxonomy();
     src = sm_cache_mix(src, bake_spec_hash(spec));
     src = sm_cache_mix(src, t ? t->hash : 0);
