@@ -1,0 +1,12 @@
+# Olimar runs right, flips the stick at 345 and presses grab 3 ticks later (the pivot grab).
+#   probes/cemu/run_probe.py tests/sm4sh/pikmin_pivot_3.txt out.jsonl --ticks 470
+# Recorded for S4-18 (research/sm4sh/status_log.md); the generator is tools/sm4/gen_pikmin_s418.py.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+345 0 - -1 0
+348 0 Z -1 0
+349 0 - 0 0

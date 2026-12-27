@@ -1,0 +1,224 @@
+# Brawl's effect catalogue (engine/games/brawl/brawl_assets_fx.c; research/assets.md Brawl "Effects"): our research notes, no game data.
+# Each effect bank's owner comes from its folder (effect/fighter, final, kirby_cp, enemy, stage, assist, minigame); these lines name them
+# and say what spawns the effects the scripts do not.
+#
+#   fighter <dir or name> | <English>          a fighter's English name (the bank stems' <dir> and the Final Smash / Kirby copy stems' <Name>)
+#   bank <stem> | <owner group> | <why>         a bank whose owner its folder does not say
+#   code <file> <index> | <owner group> | <what group> | <what> | <ref>
+#                                               a graphic (file << 16 | index) the game's code asks for, by the function our code cites: traced
+#   name <stem> <Name>[*] | <owner group> | <what group> | <why>
+#                                               effects of a bank whose emitter name (or prefix) says who owns them: inferred
+#   word <Word>[,<Word>...] | <what group>      a word in an effect's name that says what it is (words of 3 letters or fewer as written, longer ones in any case; the first line that matches): inferred
+
+# --- fighters (the bank stems' folder names; SSBWiki names) ---
+fighter mario | Mario
+fighter donkey | Donkey Kong
+fighter link | Link
+fighter samus | Samus
+fighter yoshi | Yoshi
+fighter kirby | Kirby
+fighter fox | Fox
+fighter pikachu | Pikachu
+fighter luigi | Luigi
+fighter captain | Captain Falcon
+fighter ness | Ness
+fighter koopa | Bowser
+fighter peach | Peach
+fighter zelda | Zelda
+fighter sheik | Sheik
+fighter popo | Ice Climbers
+fighter iceclimber | Ice Climbers
+fighter marth | Marth
+fighter gamewatch | Mr. Game & Watch
+fighter falco | Falco
+fighter ganon | Ganondorf
+fighter wario | Wario
+fighter metaknight | Meta Knight
+fighter pit | Pit
+fighter szerosuit | Zero Suit Samus
+fighter pikmin | Olimar
+fighter lucas | Lucas
+fighter diddy | Diddy Kong
+fighter poketrainer | Pokemon Trainer
+fighter pokelizardon | Charizard
+fighter pokezenigame | Squirtle
+fighter pokefushigisou | Ivysaur
+fighter dedede | King Dedede
+fighter lucario | Lucario
+fighter ike | Ike
+fighter robot | R.O.B.
+fighter purin | Jigglypuff
+fighter toonlink | Toon Link
+fighter wolf | Wolf
+fighter snake | Snake
+fighter sonic | Sonic
+fighter gkoopa | Giga Bowser
+fighter warioman | Wario-Man
+fighter zakoboy | Fighting Alloy Team/Red Alloy
+fighter zakogirl | Fighting Alloy Team/Blue Alloy
+fighter zakochild | Fighting Alloy Team/Yellow Alloy
+fighter zakoball | Fighting Alloy Team/Green Alloy
+
+# --- banks no fighter, stage or item of the game loads (no file number of ours names them; cut content) ---
+bank ef_dixie | Unused fighter banks/Dixie Kong | effect/fighter: no fighter of the game has this ftKind
+bank ef_dr_mario | Unused fighter banks/Dr. Mario | effect/fighter: no fighter of the game has this ftKind
+bank ef_mewtwo | Unused fighter banks/Mewtwo | effect/fighter: no fighter of the game has this ftKind
+bank ef_pra_mai | Unused fighter banks/Plusle and Minun | effect/fighter: no fighter of the game has this ftKind
+bank ef_roy | Unused fighter banks/Roy | effect/fighter: no fighter of the game has this ftKind
+bank ef_toon_sheik | Unused fighter banks/Toon Sheik | effect/fighter: no fighter of the game has this ftKind
+bank ef_toon_zelda | Unused fighter banks/Toon Zelda | effect/fighter: no fighter of the game has this ftKind
+bank ef_nana | Fighters/Ice Climbers/Nana | effect/fighter: Nana's own bank (she runs Popo's moveset)
+bank ef_common | System | effect/ef_common.pac: the shared bank (graphic file 0)
+bank ef_advcommon | Subspace Emissary/Common | effect/ef_advcommon.pac: the adventure's shared bank (graphic file 0x103)
+bank ef_pokemon | Items/Poke Ball Pokemon | effect/ef_pokemon.pac: the Poke Ball Pokemon's shared bank
+bank ef_StgEmblem00 | Stages/Castle Siege/phase 1 | effect/stage/rantou: Castle Siege's first phase
+bank ef_StgEmblem01 | Stages/Castle Siege/phase 2 | effect/stage/rantou: Castle Siege's second phase
+bank ef_StgEmblem | Stages/Castle Siege | effect/stage/rantou
+bank ef_StgHomerun | Stages/Home-Run Contest | effect/stage/rantou
+bank ef_StgStageedit | Stages/Stage Builder | effect/stage/rantou
+bank ef_StgTarget | Stages/Target Smash | effect/stage/rantou
+bank ef_cleargetter | Minigames/Challenges | effect/minigame (the Challenges wall: "clear getter")
+bank ef_coinshooter | Minigames/Coin Launcher | effect/minigame
+bank ef_chararoll | Minigames/chararoll | effect/minigame (not yet understood)
+bank ef_barbara | Items/Assist Trophies/Barbara | effect/assist
+bank ef_customrobo | Items/Assist Trophies/Ray MK III | effect/assist
+bank ef_cyborg | Items/Assist Trophies/Gray Fox | effect/assist
+bank ef_devil | Items/Assist Trophies/Devil | effect/assist
+bank ef_excitebike | Items/Assist Trophies/Excitebike | effect/assist
+bank ef_goroh | Items/Assist Trophies/Samurai Goroh | effect/assist
+bank ef_heririn | Items/Assist Trophies/Helirin | effect/assist
+bank ef_hmbros | Items/Assist Trophies/Hammer Bro | effect/assist
+bank ef_jeff | Items/Assist Trophies/Jeff | effect/assist
+bank ef_joe | Items/Assist Trophies/Knuckle Joe | effect/assist
+bank ef_jugem | Items/Assist Trophies/Lakitu and Spinies | effect/assist
+bank ef_katana | Items/Assist Trophies/Kat and Ana | effect/assist
+bank ef_lin | Items/Assist Trophies/Lyn | effect/assist
+bank ef_littlemac | Items/Assist Trophies/Little Mac | effect/assist
+bank ef_metroid | Items/Assist Trophies/Metroid | effect/assist
+bank ef_nintendogs | Items/Assist Trophies/Nintendog | effect/assist
+bank ef_resetsan | Items/Assist Trophies/Mr. Resetti | effect/assist
+bank ef_robin | Items/Assist Trophies/Isaac | effect/assist (Isaac's Japanese name is Robin)
+bank ef_saki | Items/Assist Trophies/Saki Amamiya | effect/assist
+bank ef_shadow | Items/Assist Trophies/Shadow | effect/assist
+bank ef_stafy | Items/Assist Trophies/Starfy | effect/assist
+bank ef_tank | Items/Assist Trophies/Infantry and Tanks | effect/assist
+bank ef_tingle | Items/Assist Trophies/Tingle | effect/assist
+bank ef_waluigi | Items/Assist Trophies/Waluigi | effect/assist
+bank ef_wright | Items/Assist Trophies/Dr. Wright | effect/assist
+
+# --- graphics the game's code asks for (not a script) ---
+code 0 1 | System | hit sparks | a normal hit's spark (HitNormalA) | soDamageEffectorImpl::reqCommonEffectParam (0x8076B6F0), brawl_hitfx.c
+code 0 2 | System | hit sparks | a weak hit's oriented spark (HitNormalShockWave) | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 3 | System | hit sparks | a fire hit's spark | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 4 | System | hit sparks | an electric hit's spark | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 5 | System | hit sparks | a slash hit's spark | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 6 | System | hit sparks | a slash hit's model (the cut line) | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 16 | System | hit sparks | a strong normal hit's flash | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 81 | System | hit sparks | a weak hit's spark on the effect RNG's coin flip (HitNormalB) | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 63 | System | hit sparks | a freezing hit's spark | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 64 | System | hit sparks | a freezing hit's shock wave | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 87 | System | hit sparks | a coin hit's spark (the coin element) | soDamageEffectorImpl::reqCommonEffectParam, brawl_hitfx.c
+code 0 18 | System | damage and knockdown | the victim's burning body (the body effect script) | soDamageEffectorImpl body effect script, brawl_hitfx.c
+code 0 19 | System | damage and knockdown | the victim's electrified body (at its body points) | soDamageEffectorImpl body effect script, brawl_hitfx.c
+code 0 48 | System | damage and knockdown | the victim's aura body (an aura hit) | soDamageEffectorImpl body effect script, brawl_hitfx.c
+code 0 82 | System | damage and knockdown | the victim's darkness body (a darkness hit) | soDamageEffectorImpl body effect script, brawl_hitfx.c
+code 0 9 | System | damage and knockdown | the ground bounce of a beat-down | soDamageEffectorImpl::reqDamageGroundBeatDownEffect (0x8076BB50), brawl_damage.c brawl_ground_bounce
+code 0 23 | System | KO and revival | the KO burst on the blast line | ftStatusUniqProcessDead::initStatus (0x8087BE28), brawl_damage.c dead_init
+code 0 98 | System | KO and revival | the revival platform (attached to the fighter, scale 1.1) | the rebirth status's initStatus attachEffect, brawl_cliff.c rebirth_init
+code 0 32 | System | shield and dodges | the mark where a hit meets a shield | brawl_guard.c shield_mark (claims brawl.fx.*)
+code 0 20 | System | shield and dodges | the shield bubble (its colour per port) | the guard status, brawl_vfx.c (claim brawl.fx.shield-colour)
+code 0 60 | System | damage and knockdown | the freeze's ice (Freezie) | brawl_ice.c (claim brawl.freeze.fx)
+code 0 62 | System | damage and knockdown | the ice block's model around a frozen fighter | brawl_ice.c (claim brawl.freeze.fx)
+
+# --- the shared bank's item effects (their emitter names; the items' code is not followed) ---
+name ef_common PtcCommonBomb* | Items/explosives | explosions | the Bob-omb's and the other explosives' blasts by name
+name ef_common PtcCommonClacker* | Items/Cracker Launcher | projectiles | the Cracker Launcher (Clacker) by name
+name ef_common PtcCommonStarRod* | Items/Star Rod | projectiles | the Star Rod by name
+name ef_common PtcCommonRayGun* | Items/Ray Gun | projectiles | the Ray Gun by name
+name ef_common PtcCommonDragoon* | Items/Dragoon | items | the Dragoon's parts and shot by name
+name ef_common PtcCommonFireFlower | Items/Fire Flower | fire | the Fire Flower by name
+name ef_common PtcCommonFreezer | Items/Freezie | ice | the Freezie by name
+name ef_common PtcCommonSmokeScreen | Items/Smoke Ball | dust and smoke | the Smoke Ball by name
+name ef_common PtcCommonSmartBomb | Items/Smart Bomb | explosions | the Smart Bomb by name
+name ef_common PtcCommonDeku | Items/Deku Nut | items | the Deku Nut by name
+name ef_common PtcCommonPasaran* | Items/Pitfall | items | the Pitfall (pasaran) by name
+name ef_common PtcCommonBox* | Items/containers | explosions | the boxes' and crates' breaking by name
+name ef_common PtcCommonBarrel* | Items/containers | explosions | the barrel's breaking by name
+name ef_common PtcCommonKusudama | Items/containers | items | the Party Ball (kusudama) by name
+name ef_common PtcCommonWarpStar* | Items/Warp Star | items | the Warp Star by name
+name ef_common PtcCommonSmashBall | Items/Smash Ball | items | the Smash Ball by name
+name ef_common PtcCommonSoccerBall | Items/Soccer Ball | items | the Soccer Ball by name
+name ef_common PtcCommonAssist | Items/Assist Trophy | items | the Assist Trophy by name
+name ef_common PtcCommonMonsterball | Items/Poke Ball | items | the Poke Ball by name
+name ef_common PtcCommonSuperStarFlash | Items/Starman | items | the Starman by name
+name ef_common PtcCommonMatchless | Items/Starman | items | invincibility (matchless) by name
+name ef_common PtcCommonHeartFlash | Items/Heart Container | items | the Heart Container by name
+name ef_common PtcCommonCDGet | Items/CD | items | the CD by name
+name ef_common PtcCommonScrew | Items/Screw Attack | items | the Screw Attack by name
+name ef_common PtcCommonGekikara* | Items/Superspicy Curry | fire | the Superspicy Curry (gekikara) by name
+name ef_common PtcCommonRipStick | Items/Lip's Stick | items | Lip's Stick by name
+name ef_common PtcCommonBadge | Items/Franklin Badge | items | the Franklin Badge by name
+name ef_common PtcCommonSPFlash | Items/Superspicy Curry | items | not yet understood by name (SP)
+name ef_common PtcCommonThunder* | Items/Lightning | electric | the Lightning item by name
+name ef_common PtcCommonItem* | System | items | picking up and dropping items by name
+
+# --- words of an effect's name (inferred) ---
+word Hit | hit sparks
+word Shield,Guard,Reflect,Barrier,Bariyer,Counter | shield and dodges
+word Smoke,Dust,Sand,Suna,Kemuri,Soot | dust and smoke
+word Kiseki,Trace,Orbit,Locus,Sword,Slash,Zan | trails and slashes
+word Bullet,Shot,Beam,Missile,Arrow,Laser,Shell,Bomb,Ball | projectiles
+word Explo,Bakuha,Break,Crash,Burst | explosions
+word Fire,Flame,Honoo,Burn,Moe | fire
+word Elec,Thunder,Spark,Biri,Lightning | electric
+word Water,Splash,Ripple,Drown,Ame,Rain,Mizu,Bubble,Awa,Wave | water
+word Ice,Freez,Frozen,Snow,Yuki,Kori | ice
+word Wind,Tornado,Whirl,Cyclone,Kaze | wind
+word Aura,Glow,Hikari,Kira,Light,Shine,Flash | glows and flashes
+word Dead,Death,Rebirth | KO and revival
+word Entry,Appeal,Win | entrances, taunts and victory poses
+word Charge,Tame,Hold | charging
+word Jump,Landing,Dash,Run,Turn,Walk,Step | movement
+word Heart,Onpu,Kirakira | stars and symbols
+word Eye,Eyes,Face,Mouth | faces and eyes
+word Attack,Punch,Kick,Tail,Claw,Bite,Tackle,Press,Stamp | attacks
+
+# --- graphic file numbers our code does not know and the scan does not learn (inferred) ---
+#   file <number> | <bank> | <why>
+# Kirby's copy banks are numbered 0x105 on, one per copy ability in the fighters' ftKind order: 9 of them are confirmed by the copies' own scripts
+# (FitKirby<Name>.pac: Mario 0x105, Link 0x107, Pikachu 0x10B, Luigi 0x10C, Bowser 0x10F, Peach 0x110, Ice Climbers 0x113, Pit 0x11A, Lucario 0x123),
+# the rest follow the order and agree with the subactions Kirby's own scripts name them in (0x108 SpecialNHold: Samus's charge, 0x111 SpecialN:
+# Zelda's Nayru's Love, 0x119 SpecialNSpin: Meta Knight's Mach Tornado, 0x12A SpecialNSpin: Sonic's, 0x124 SpecialNEnd: Ike's Eruption).
+# ef_KbZelda (0x111) holds the Sheik copy's effects too: FitKirbySheik.pac's scripts use 0x111 and ef_KbSheik (0x112) is an empty list.
+file 0x106 | effect/kirby_cp/ef_KbDonkey.pac | the copy banks' order (above)
+file 0x108 | effect/kirby_cp/ef_KbSamus.pac | the copy banks' order (above)
+file 0x109 | effect/kirby_cp/ef_KbYoshi.pac | the copy banks' order (above)
+file 0x10A | effect/kirby_cp/ef_KbFox.pac | the copy banks' order (above)
+file 0x10D | effect/kirby_cp/ef_KbCaptain.pac | the copy banks' order (above)
+file 0x10E | effect/kirby_cp/ef_KbNess.pac | the copy banks' order (above)
+file 0x111 | effect/kirby_cp/ef_KbZelda.pac | Kirby's Nayru's Love (subaction 620) and the Sheik copy's scripts (above)
+file 0x112 | effect/kirby_cp/ef_KbSheik.pac | the copy banks' order (above)
+file 0x114 | effect/kirby_cp/ef_KbMarth.pac | the copy banks' order (above)
+file 0x115 | effect/kirby_cp/ef_KbGamewatch.pac | the copy banks' order (above)
+file 0x116 | effect/kirby_cp/ef_KbFalco.pac | the copy banks' order (above)
+file 0x117 | effect/kirby_cp/ef_KbGanon.pac | the copy banks' order (above)
+file 0x118 | effect/kirby_cp/ef_KbWario.pac | the copy banks' order (above)
+file 0x119 | effect/kirby_cp/ef_KbMetaknight.pac | the copy banks' order (above)
+file 0x11B | effect/kirby_cp/ef_KbSzerosuit.pac | the copy banks' order (above)
+file 0x11C | effect/kirby_cp/ef_KbPikmin.pac | the copy banks' order (above)
+file 0x11D | effect/kirby_cp/ef_KbLucas.pac | the copy banks' order (above)
+file 0x11E | effect/kirby_cp/ef_KbDiddy.pac | the copy banks' order (above)
+file 0x11F | effect/kirby_cp/ef_KbPokelizardon.pac | the copy banks' order (above)
+file 0x120 | effect/kirby_cp/ef_KbPokezenigame.pac | the copy banks' order (above)
+file 0x121 | effect/kirby_cp/ef_KbPokefushigisou.pac | the copy banks' order (above)
+file 0x122 | effect/kirby_cp/ef_KbDedede.pac | the copy banks' order (above)
+file 0x124 | effect/kirby_cp/ef_KbIke.pac | the copy banks' order (above)
+file 0x125 | effect/kirby_cp/ef_KbRobot.pac | the copy banks' order (above)
+file 0x126 | effect/kirby_cp/ef_KbPurin.pac | the copy banks' order (above)
+file 0x127 | effect/kirby_cp/ef_KbToonlink.pac | the copy banks' order (above)
+file 0x128 | effect/kirby_cp/ef_KbWolf.pac | the copy banks' order (above)
+file 0x129 | effect/kirby_cp/ef_KbSnake.pac | the copy banks' order (above)
+file 0x12A | effect/kirby_cp/ef_KbSonic.pac | the copy banks' order (above)
+# The Pokemon Trainer's Final Smash (Triple Finish): his Final files are FitPokeTrainerFinal0N_en.pac, so the scan's Fit<Name>Final.pac misses it;
+# 0xFA is the one Final Smash number his scripts use, in the Final Smash numbers' run between Diddy Kong's 0xF9 and Lucario's 0xFC.
+file 0xFA | effect/final/ef_FinPokeTrainer.pac | the one Final Smash file number the Pokemon Trainer's scripts use

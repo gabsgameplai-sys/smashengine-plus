@@ -1,0 +1,11 @@
+# Boxing Ring (stage/punchoutsb, punchout_00.lvd; PB-U-STGBX, claim ult.stage.boxing-light): Mario (port 0) is placed at (0, 108.4), just above the
+# hanging light's platform (y 108.224: local to the bone box00 of dyr_light_set), at tick 150 and left standing for 750 ticks: he drops 0.2 units and
+# stays at y 108.234 (the sim's collision stands where the lvd's local y 0 plus the bone's rest height puts it, ult_stage_dyn.c kFixedAt).
+#   probes/switch/run_probe.py tests/ultimate/stage_bx_lamp.txt out.jsonl --ticks 900 --headless
+fighters mario fox
+stage punchoutsb
+items off
+dummy 1
+place 150 0 0 108.4 1
+
+900 0 - 0 0

@@ -1,0 +1,13 @@
+# samusd: up tilt, then down tilt against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_m_tilt_ud.txt out.jsonl --ticks 668
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+446 0 A 0 0.5
+448 0 - 0 0
+506 0 A 0 -0.5
+508 0 - 0 0

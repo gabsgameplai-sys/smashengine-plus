@@ -1,0 +1,12 @@
+# rosetta: Luma Shot from standing (the Luma stays where it lands), then Rosalina runs left past it (short of Fox) and stands: how the free Luma walks back to her, jumps and warps (PT-U-LEFTOVERS2, divergence ult.tico.free-walk). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_pt_freewalk.txt out.jsonl --ticks 1800
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 B 0 0
+342 0 - 0 0
+460 0 - -1 0
+482 0 - 0 0

@@ -1,0 +1,10 @@
+# ken: a dash and run at an idle Fox with A pressed while running (the dash attack). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w46_dashatk.txt out.jsonl --ticks 560
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+402 0 A -1 0
+404 0 - 0 0

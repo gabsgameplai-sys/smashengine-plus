@@ -1,0 +1,15 @@
+# roy: the specials with the stick away from Fox: Dancing Blade (140), Dolphin Slash (280) on the ground, then a full jump and Dolphin Slash away in the air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_roy_back.txt out.jsonl --ticks 760
+fighters roy fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+500 0 B 1 1
+502 0 - 0 0
+640 0 X 0 0
+642 0 - 0 0
+666 0 B 1 1
+668 0 - 0 0

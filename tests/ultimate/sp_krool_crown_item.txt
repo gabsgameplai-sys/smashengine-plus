@@ -1,0 +1,17 @@
+# krool: Crownerang missed: K. Rool runs off and jumps straight up as the crown becomes an item; does he take it on landing, walking to it, or with A.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_crown_item.txt out.jsonl --ticks 960
+fighters krool fox
+stage end
+items off
+dummy 1
+
+480 0 B -1 0
+482 0 - 0 0
+575 0 - 1 0
+596 0 - 0 0
+604 0 X 0 0
+606 0 - 0 0
+700 0 - -0.4 0
+730 0 - 0 0
+800 0 A 0 0
+802 0 - 0 0

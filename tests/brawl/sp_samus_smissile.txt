@@ -1,0 +1,9 @@
+# Brawl specials: Samus, the Super Missile on the ground (stick flicked), whiffed (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+222 0 B -127 0
+226 0 - 0 0
+450 0 - 0 0

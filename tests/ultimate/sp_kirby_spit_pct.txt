@@ -1,0 +1,15 @@
+# kirby: as sp_kirby_inhale_spit (Inhale at Fox, then A: the plain star spit at 450) with Kirby at 40 percent and Fox at 100: the star's speed, life and power by the percents (thrown_star_spd_x_my_damage / _target_damage, thrown_star_life_target_damage). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_spit_pct.txt out.jsonl --ticks 600
+fighters kirby fox
+stage end
+items off
+percent 0 40
+percent 1 100
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0

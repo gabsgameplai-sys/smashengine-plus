@@ -1,0 +1,12 @@
+# reflet (Robin): a dash at a shielding Fox (shield held from 320), then Nosferatu (down special) into the shield: the catch ignores the shield or not. Final Destination, items off.
+# (wave 39d recording; research/ultimate/status_interpreter.md 55d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nosf_shield.txt out.jsonl --ticks 700
+fighters reflet fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+338 0 - 0 0
+342 0 B 0 -1
+344 0 - 0 0

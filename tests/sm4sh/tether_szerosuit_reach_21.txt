@@ -1,0 +1,11 @@
+# tether_szerosuit_reach_21: szerosuit dashes to stop about 21 from an idle Fox (the sim's run), stands, grabs (Z) and holds (R5-S4-TETHERS: the tether's reach)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_szerosuit_reach_21.txt out.jsonl --ticks 560
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+338 0 - 0 0
+380 0 Z 0 0
+381 0 - 0 0

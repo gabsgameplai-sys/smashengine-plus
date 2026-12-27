@@ -1,0 +1,10 @@
+# edge: a dash at Fox, then Octaslash (down B) into him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_octa_hit.txt out.jsonl --ticks 700
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+328 0 B 0 -1
+330 0 - 0 0

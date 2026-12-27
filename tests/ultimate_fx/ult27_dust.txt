@@ -1,0 +1,23 @@
+# ult27: a compact run of the ground dust (short hop and full hop landings, dash start, run, run stop, dash turn, f / d / u smash) for
+# frame comparison with and without the dust effects (round 27).
+#   tools/ult_fxshot.py tests/ultimate/ult27_dust.txt OUT 300-760 --fxlog --run-ticks 780 [--fx-suppress HASHES]
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+360 0 X 0 0
+370 0 - 0 0
+440 0 - 1 0
+470 0 - 0 0
+520 0 - -1 0
+530 0 - 1 0
+545 0 - 0 0
+590 0 A 1 0
+592 0 - 0 0
+650 0 A 0 -1
+652 0 - 0 0
+700 0 A 0 1
+702 0 - 0 0

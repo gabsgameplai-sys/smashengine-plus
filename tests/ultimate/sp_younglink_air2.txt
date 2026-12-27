@@ -1,0 +1,19 @@
+# younglink: an arrow held 30 ticks in the air, a jump toward Fox with the Spin Attack next to him, a jump away from Fox with the Boomerang thrown back. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_air2.txt out.jsonl --ticks 1100
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+324 0 B 0 0
+354 0 - 0 0
+560 0 X -1 0
+562 0 - -1 0
+590 0 B 0 1
+592 0 - 0 0
+800 0 X 1 0
+802 0 - 1 0
+830 0 B 1 0
+832 0 - 0 0

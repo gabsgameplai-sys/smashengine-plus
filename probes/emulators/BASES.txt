@@ -1,0 +1,10 @@
+# name  upstream  base commit (the patch applies to it with `git apply`)
+dolphin  https://github.com/dolphin-emu/dolphin.git  465c652da1dc0b3048089701a1885084821c9574
+cemu  https://github.com/cemu-project/Cemu.git  c717fcab1ccc3e0b0b97499a4d9b04a77084e347
+eden  https://git.eden-emu.dev/eden-emu/eden.git  37fe9119526c03ca064166130cc983c55b9a9e86
+gliden64  https://github.com/gonetz/GLideN64.git  41c7ba273a6c9afb43c0574cf3cf5d139182d070
+mupen64plus-core  https://github.com/mupen64plus/mupen64plus-core.git  b20b27ebf9e5b099a978e86dba609111dc98c837
+mupen64plus-ui-console  https://github.com/mupen64plus/mupen64plus-ui-console.git  c8ac4862a019d7885b24927d9b4db5dd3e42a528
+mupen64plus-rsp-hle  https://github.com/mupen64plus/mupen64plus-rsp-hle.git  8a7a472a7172eb2c8725b305eae26818ed7b51a2
+mupen64plus-input-sdl  https://github.com/mupen64plus/mupen64plus-input-sdl.git  842c39e89749aa3a8d02202b2afddd20b29cdfdb
+mupen64plus-audio-sdl  https://github.com/mupen64plus/mupen64plus-audio-sdl.git  2faed1c7e62c5f292948e7cd2398c184970cf794

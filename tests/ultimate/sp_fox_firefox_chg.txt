@@ -1,0 +1,11 @@
+# fox: Fire Fox from the ground pressed with the stick straight up, the stick moved diagonal (up and toward an idle Fox) 26 ticks into the start: which stick the rush takes. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_firefox_chg.txt out.jsonl --ticks 800
+fighters fox fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 1
+366 0 - -0.7 0.7
+420 0 - 0 0

@@ -1,0 +1,7 @@
+# Mewtwo: corrections over the auto labels.
+version = 1
+
+# the eyelid texture is his skin (it came out as sclera, which costume rules leave alone); it follows his body
+[[texture]]
+name = "eye_mewtwo_001_col"
+label = "body.hide"

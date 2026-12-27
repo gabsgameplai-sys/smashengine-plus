@@ -1,0 +1,12 @@
+# Brawl waveland check: Fox (x=+60) short-hops on 220 drifting left and air-dodges (R) on 250, two ticks before he lands: the
+# landing out of Escape_Air keeps the drift's speed into the landing's slide.
+fighters fox mario
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - -127 0
+250 0 R -127 0
+252 0 - 0 0
+330 0 - 0 0

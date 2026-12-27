@@ -1,0 +1,17 @@
+# Corneria's blast zone and edges (gr/grcorneria.c: the map points ride GObj 0, which follows the Great Fox's root at (0, 250)
+# plus the drift, grCorneria_801E1878 -> Ground_801C39C0): both Foxes run off the tail's tip onto the platform under it and on
+# off its edge; port 1 falls past the bottom blast zone (dat y -99.36, 250 up). The drift moves the real zones by up to 20; ours
+# stay at the base (divergence melee.corneria.range), so a KO tick may differ by a few frames. GO is at tick 123.
+fighters fox fox
+stage corneria
+skip_entry
+items off
+
+130 0 - 127 0
+130 1 - -127 0
+170 0 - 0 0
+170 1 - 0 0
+210 0 - 127 0
+210 1 - -127 0
+300 0 - 0 0
+300 1 - 0 0

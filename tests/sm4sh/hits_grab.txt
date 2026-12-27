@@ -1,0 +1,15 @@
+# Grab and forward throw: Mario stops at x=51.7, 8.3 from a no-input Fox, grabs on tick 400
+# (CatchPull on 405: a "grab" event), holds, and throws forward on tick 420; the throw's
+# damage lands on tick 430 (a "damage" event with source "throw": 8.4%, no hitlag).
+#   probes/cemu/run_probe.py tests/sm4sh/hits_grab.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+354 0 - 0 0
+400 0 Z 0 0
+402 0 - 0 0
+420 0 - 1 0
+425 0 - 0 0

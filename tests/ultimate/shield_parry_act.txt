@@ -1,0 +1,14 @@
+# shield_parry_jab, then Fox presses A at 394 (in the parry's stop) and holds it: when a parry lets him act (claim ult.guard.parry).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_parry_act.txt out.jsonl --ticks 500
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+375 1 R 0 0
+390 0 A 0 0
+390 1 - 0 0
+392 0 - 0 0
+394 1 A 0 0
+420 1 - 0 0

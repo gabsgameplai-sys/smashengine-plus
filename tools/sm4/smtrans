@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""smtrans TRACE.jsonl [--port N] [--from T] [--to T] [--items]: the changes of a fighter's status / motion / hitbox count and
+the other fighters' percent and state in a probe trace or a sim output, one line each (tick, state-frame, motion, status,
+x position, anim frame), for reading a recording without a table of 500 ticks. --items adds the weapon (article) list changes.
+Works on the game's trace and on sm4shsim --out alike (both use the TRACE.md fields)."""
+import argparse
+import json
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("trace")
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--from", dest="t0", type=int, default=0)
+    ap.add_argument("--to", dest="t1", type=int, default=10 ** 9)
+    ap.add_argument("--items", action="store_true")
+    a = ap.parse_args()
+    prev = {}
+    pitems = None
+    for line in open(a.trace):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        t = r.get("tick", 0)
+        if t < a.t0 or t > a.t1:
+            continue
+        for f in r["fighters"]:
+            p = f["port"]
+            xx = f.get("x", {})
+            key = (f.get("state"), xx.get("sm4sh.motion"), (f.get("body", {}).get("x") or {}).get("sm4sh.status"),
+                   len(f.get("hitboxes", [])), round(f.get("percent", 0), 2), f.get("ground"))
+            if p != a.port and prev.get(p, (None,) * 6)[4] == key[4] and prev.get(p, (None,) * 6)[0] == key[0]:
+                continue
+            if prev.get(p) != key and (p == a.port or prev.get(p) is None or prev[p][4] != key[4] or prev[p][0] != key[0]):
+                hb = ""
+                if f.get("hitboxes"):
+                    h = f["hitboxes"][0]
+                    hb = " hb0 dmg=%s r=%.2f" % (h.get("damage"), h.get("size", 0))
+                print("t%-4d p%d state=%-3s mot=%-4s stat=%-4s sf=%s anim=%.2f x=%.2f y=%.2f hb=%d pct=%.2f gnd=%d%s" % (
+                    t, p, key[0], key[1], key[2], f.get("state_frame", "-"), f.get("anim_frame", 0), f["pos"][0], f["pos"][1],
+                    key[3], key[4], 1 if key[5] else 0, hb))
+            prev[p] = key
+        if a.items:
+            its = r.get("items")
+            sig = json.dumps(its, sort_keys=True) if its else None
+            if its and sig != pitems:
+                print("t%-4d items %s" % (t, sig[:300]))
+            pitems = sig
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+# szerosuit: normals script 'nrm_tilts' (utilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_nrm_utilt.txt out.jsonl --ticks 624
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+442 0 - -0.7 0
+454 0 - 0 0
+456 0 A 0 0.6
+458 0 - 0 0

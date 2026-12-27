@@ -1,0 +1,11 @@
+# Brawl specials: Link fires two arrows 40 ticks apart (the first still stuck in the floor when the second is drawn).
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+240 0 - 0 0
+290 0 B 0 0
+310 0 - 0 0
+480 0 - 0 0

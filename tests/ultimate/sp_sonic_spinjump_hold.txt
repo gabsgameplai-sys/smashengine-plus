@@ -1,0 +1,13 @@
+# sonic (PB-U-BUG-MOVE): the jump out of the Spin Dash's charge: side B toward Fox, held; X at the charge's 12th tick (SPECIAL_S_HOLD_JUMP), B held to 340 (the dash in the air).
+# Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spinjump_hold.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 B -1 0
+318 0 B 0 0
+320 0 BX 0 0
+322 0 B 0 0
+340 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Link pulls a Bomb and drops it with a down smash throw (Final Destination).
+# Port 0 presses down-B on tick 220 and A with a flick down on 260.
+# Expect: the bomb going off at his feet and hurting him.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+260 0 A 0 -127
+262 0 - 0 0
+560 0 - 0 0

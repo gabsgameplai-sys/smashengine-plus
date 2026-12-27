@@ -1,0 +1,13 @@
+# Ness's PK Thunder into a standing dummy (itnesspkthunderball.c DmgDealt: the head's hitbox hurts it and the head ends; the trail's pieces share the head's victim records): a run toward it, the head steered right and down at the dummy.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+173 0 B 0 127
+177 0 - 0 127
+195 0 - 127 -127
+300 0 - 0 0

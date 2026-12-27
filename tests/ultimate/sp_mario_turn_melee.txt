@@ -1,0 +1,11 @@
+# mario: Plain melee comparison: Mario dashes up behind Fox (turned away at 300) and dash-attacks him (a grounded tumble at 50 degrees: Fox keeps his facing). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_turn_melee.txt out.jsonl --ticks 520 (task PB-FIREBALL: the victim turns to face the hit at its stop end)
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - -0.5 0
+302 1 - 0 0
+330 0 A -1 0
+332 0 - 0 0

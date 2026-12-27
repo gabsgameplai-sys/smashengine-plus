@@ -1,0 +1,38 @@
+# mario: jump squat and hop height (wave 26b): the X held 1 .. 8 ticks, the stick-up jump at values and hold lengths (jump_flick), ramped flicks.
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_jump_mario.txt out.jsonl --ticks 1341
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0 0 0
+341 0 - 0 0 0 0
+407 0 X 0 0 0 0
+409 0 - 0 0 0 0
+475 0 X 0 0 0 0
+478 0 - 0 0 0 0
+544 0 X 0 0 0 0
+549 0 - 0 0 0 0
+615 0 X 0 0 0 0
+623 0 - 0 0 0 0
+689 0 - 0 0.55 0 0
+692 0 - 0 0 0 0
+758 0 - 0 0.7 0 0
+761 0 - 0 0 0 0
+827 0 - 0 0.8 0 0
+830 0 - 0 0 0 0
+896 0 - 0 1 0 0
+899 0 - 0 0 0 0
+965 0 - 0 1 0 0
+966 0 - 0 0 0 0
+1032 0 - 0 1 0 0
+1034 0 - 0 0 0 0
+1100 0 - 0 1 0 0
+1104 0 - 0 0 0 0
+1170 0 - 0 0.4 0 0
+1171 0 - 0 1 0 0
+1174 0 - 0 0 0 0
+1240 0 - 0 0.6 0 0
+1242 0 - 0 1 0 0
+1245 0 - 0 0 0 0

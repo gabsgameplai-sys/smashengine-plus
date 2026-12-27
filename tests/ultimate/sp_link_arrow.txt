@@ -1,0 +1,11 @@
+# Link arrow (B) twice from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_arrow.txt out.jsonl --ticks 660
+fighters link fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0

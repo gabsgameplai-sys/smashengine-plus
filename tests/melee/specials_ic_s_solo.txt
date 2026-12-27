@@ -1,0 +1,27 @@
+# Squall Hammer with Nana gone (S1, ftPp_SpecialS1_*: no partner): Fox (port 1) knocks Nana out as in ic_nana_ko, then Popo alone side-Bs
+# on the ground and in the air. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 150
+seed 4
+
+130 1 - -127 0
+170 1 - 0 0
+220 1 - 0 0 -127 0
+222 1 - 0 0 0 0
+226 0 R 0 0 0 0 0 255
+229 0 R 0 -127 0 0 0 255
+231 0 - 0 0
+400 0 - 0 0
+430 0 B -127 0
+433 0 - -127 0
+470 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+500 0 B 127 0
+503 0 - 127 0
+520 0 B 127 0
+522 0 - 127 0
+620 0 - 0 0

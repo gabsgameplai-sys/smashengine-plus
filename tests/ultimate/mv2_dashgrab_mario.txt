@@ -1,0 +1,43 @@
+# mario: a run, the stick released, and the grab button d ticks later, d = 0 .. 8 (wave 27a; the dash grab: CATCH from Run in the game, RUN_BRAKE then CATCH_DASH here?)
+# Final Destination, items off, an idle dummy far off (the grab whiffs).
+#   probes/switch/run_probe.py --headless tests/ultimate/mv2_dashgrab_mario.txt out.jsonl --ticks 1550
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0 0 0
+360 0 Z 0 0 0 0
+362 0 - 0 0 0 0
+470 0 - -1 0 0 0
+490 0 - 0 0 0 0
+491 0 Z 0 0 0 0
+493 0 - 0 0 0 0
+600 0 - 1 0 0 0
+620 0 - 0 0 0 0
+622 0 Z 0 0 0 0
+624 0 - 0 0 0 0
+730 0 - -1 0 0 0
+750 0 - 0 0 0 0
+753 0 Z 0 0 0 0
+755 0 - 0 0 0 0
+860 0 - 1 0 0 0
+880 0 - 0 0 0 0
+884 0 Z 0 0 0 0
+886 0 - 0 0 0 0
+990 0 - -1 0 0 0
+1010 0 - 0 0 0 0
+1015 0 Z 0 0 0 0
+1017 0 - 0 0 0 0
+1120 0 - 1 0 0 0
+1140 0 - 0 0 0 0
+1146 0 Z 0 0 0 0
+1148 0 - 0 0 0 0
+1250 0 - -1 0 0 0
+1270 0 - 0 0 0 0
+1277 0 Z 0 0 0 0
+1279 0 - 0 0 0 0
+1380 0 - 1 0 0 0
+1400 0 - 0 0 0 0
+1408 0 Z 0 0 0 0
+1410 0 - 0 0 0 0

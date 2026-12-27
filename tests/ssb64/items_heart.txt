@@ -1,0 +1,19 @@
+# The Heart Container (ref: ftCommonGetCheckInterruptCommon, ftCommonLightGetProcDamage, ftMainProcUpdateInterrupt's
+# damage_heal): the spawner (Hyrule Castle, very high, only the crate, the Maxim Tomato and the Heart: mask 0x31) drops a
+# Heart over Fox, at 50%; his rapid jab, A held, picks it up when it lands (the loop's own pick-up check), and he eats it at
+# the end of LightGet: 999 to heal, a point a frame (with its sound) until he's at 0.
+# --ticks 1400
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 31
+percent 1 50
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1205 1 A 0 0
+1206 1 - 0 0
+1215 1 A 0 0
+1216 1 - 0 0
+1300 1 - 0 0

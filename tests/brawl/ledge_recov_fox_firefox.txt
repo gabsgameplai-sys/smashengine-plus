@@ -1,0 +1,13 @@
+# Brawl ledge recovery: Fox (port 0) runs right off Final Destination's right ledge and Fire Foxes (up-B, aimed
+# up-left) back to it. The catch is tested during the special's own statuses and after; expect Cliff_Catch.
+fighters fox marth
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+234 0 - 0 0
+246 0 B -60 100
+248 0 - -60 100
+290 0 - -127 0
+400 0 - 0 0

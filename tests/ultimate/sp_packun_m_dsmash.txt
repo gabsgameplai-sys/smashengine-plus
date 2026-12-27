@@ -1,0 +1,11 @@
+# Piranha Plant: down smash against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_m_dsmash.txt out.jsonl --ticks 539
+fighters packun fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+416 0 - 0 0
+439 0 A 0 -1
+441 0 - 0 0

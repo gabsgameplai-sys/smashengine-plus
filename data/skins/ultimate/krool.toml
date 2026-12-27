@@ -1,0 +1,7 @@
+# King K. Rool: corrections over the auto labels.
+version = 1
+
+# the red cape: the whole alpha texture came out as scales
+[[texture]]
+name = "alp_krool_001_col"
+label = "clothing.outer"

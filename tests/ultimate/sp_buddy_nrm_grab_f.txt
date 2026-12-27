@@ -1,0 +1,17 @@
+# buddy: normals script 'nrm_grab' (grab_f): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_nrm_grab_f.txt out.jsonl --ticks 676
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+448 0 - -0.35 0
+459 0 - 0 0
+461 0 Z 0 0
+463 0 - 0 0
+491 0 A 0 0
+493 0 - 0 0
+530 0 - -1 0
+536 0 - 0 0

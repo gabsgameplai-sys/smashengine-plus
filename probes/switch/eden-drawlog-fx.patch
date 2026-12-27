@@ -1,0 +1,101 @@
+--- a/src/video_core/renderer_vulkan/vk_rasterizer.cpp
++++ b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
+@@ -233,6 +233,7 @@
+ }
+ 
+ static std::atomic<unsigned long long> g_drawlog_frame{0};
++static unsigned g_drawlog_instances = 0;   // probes: the draw's instance count (Draw's argument; draw_state's is the batching counter)
+ 
+ RasterizerVulkan::~RasterizerVulkan() {
+     scheduler.WaitWorker();
+@@ -273,8 +274,29 @@
+         static const unsigned long long log_every = std::max(1ULL, env_u("EDEN_DRAWLOG_EVERY", 300));
+         static const unsigned long long log_detail = std::max(1ULL, env_u("EDEN_DRAWLOG_DETAIL", log_every));
+         static const unsigned long long log_from = env_u("EDEN_DRAWLOG_FROM", 0), log_to = env_u("EDEN_DRAWLOG_TO", ~0ULL);
++        //   EDEN_DRAWLOG_NINST=K  with EDEN_DRAWLOG_FS: up to K records of each per-instance attribute (default 4; never more than the draw's instances)
++        static const unsigned long long log_ninst = std::max(1ULL, env_u("EDEN_DRAWLOG_NINST", 4));
++        //   EDEN_DRAWLOG_NVERT=K  with EDEN_DRAWLOG_FS: K records of each per-vertex attribute from the draw's base vertex (default 2)
++        static const unsigned long long log_nvert = std::max(1ULL, env_u("EDEN_DRAWLOG_NVERT", 2));
++        //   EDEN_DRAWLOG_TFROM / _TTO  limit the span by the scene clock in ticks (60 x the K line's clock) instead of frames: the frame
++        //                         of a tick differs per boot and with the emulation speed (the first draws of a frame go by the frame before)
++        static const bool log_tspan = std::getenv("EDEN_DRAWLOG_TFROM") != nullptr || std::getenv("EDEN_DRAWLOG_TTO") != nullptr;
++        static const long long log_tfrom = (long long)env_u("EDEN_DRAWLOG_TFROM", 0), log_tto = (long long)env_u("EDEN_DRAWLOG_TTO", 1ULL << 40);
+         const unsigned long long fr = g_drawlog_frame.load();
+-        const bool in_span = fr >= log_from && fr <= log_to;
++        static long long clk_tick = -1;
++        static unsigned long long clk_tick_frame = ~0ULL;
++        if (drawlog && log_tspan && clk_tick_frame != fr) {
++            const auto& cb11 = maxwell3d->state.shader_stages[0].const_buffers[11];
++            if (cb11.enabled && cb11.size >= 512 && pipeline->DrawLogHash(5) != 0) {
++                float clk = 0.0F;
++                gpu_memory->ReadBlockUnsafe(cb11.address + 28 * 4, &clk, 4);
++                if (clk > 0.0F && clk < 1.0e6F) {
++                    clk_tick_frame = fr;
++                    clk_tick = std::llround((double)clk * 60.0);
++                }
++            }
++        }
++        const bool in_span = fr >= log_from && fr <= log_to && (!log_tspan || (clk_tick >= log_tfrom && clk_tick <= log_tto));
+         const bool full_frame = in_span && (fr % log_every) == 0;
+         const bool detail = full_frame && (fr % log_detail) == 0;
+         if (drawlog && (full_frame || (cam_env && (fr % 10) == 0))) {
+@@ -284,7 +306,7 @@
+                 std::fprintf(drawlog, "D f=%llu vs=%016llx vsb=%016llx fs=%016llx n=%u idx=%d inst=%u rt=%ux%u rtaddr=%llx dt=%u dw=%u",
+                          fr, (unsigned long long)pipeline->DrawLogHash(0),
+                          (unsigned long long)pipeline->DrawLogHash(1), (unsigned long long)pipeline->DrawLogHash(5),
+-                         (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count), (int)is_indexed, (unsigned)ds.instance_count,
++                         (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count), (int)is_indexed, g_drawlog_instances,
+                          (unsigned)rg.rt[0].width, (unsigned)rg.rt[0].height, (unsigned long long)rg.rt[0].Address(),
+                          (unsigned)rg.depth_test_enable, (unsigned)rg.depth_write_enabled);
+                 if (detail) {
+@@ -383,7 +405,24 @@
+                 std::fprintf(drawlog, "CBFS %016llx n=%u\n", (unsigned long long)pipeline->DrawLogHash(5), (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count));
+                 // the vertex attributes: stream, per-instance or not, offset, size / type enums, and the first 16 bytes of the first records
+                 // (a per-instance stream: instances 0-3; a per-vertex one: vertices 0-1 from the draw's base)
+-                for (u32 ai = 0; ai < 8; ai++) {
++                // the draw's vertex range (an indexed draw: the lowest and highest index of its index buffer), so the per-vertex records
++                // below are its own vertices, spread evenly over the range when there are more than EDEN_DRAWLOG_NVERT
++                u32 vtx_first = is_indexed ? 0U : ds.vertex_buffer.first, vtx_count = is_indexed ? 0U : ds.vertex_buffer.count;
++                if (is_indexed && ds.inline_index_draw_indexes.empty()) {
++                    const size_t isz = ds.index_buffer.FormatSizeInBytes();
++                    const u32 icount = std::min<u32>(ds.index_buffer.count, 1U << 20);
++                    std::vector<u8> ib((size_t)icount * isz);
++                    gpu_memory->ReadBlockUnsafe(ds.index_buffer.IndexStart(), ib.data(), ib.size());
++                    u32 lo = ~0U, hi = 0;
++                    for (u32 k = 0; k < icount; k++) {
++                        u32 v = 0;
++                        std::memcpy(&v, ib.data() + (size_t)k * isz, isz);
++                        lo = std::min(lo, v), hi = std::max(hi, v);
++                    }
++                    if (icount) vtx_first = lo + ds.base_index, vtx_count = hi - lo + 1;
++                }
++                std::fprintf(drawlog, "VR f=%llu first=%u count=%u\n", fr, vtx_first, vtx_count);
++                for (u32 ai = 0; ai < 16; ai++) {
+                     const auto& va = rg.vertex_attrib_format[ai];
+                     if (va.constant) continue;
+                     const auto& vs = rg.vertex_streams[va.buffer];
+@@ -391,10 +430,13 @@
+                     const bool inst = rg.vertex_stream_instances.IsInstancingEnabled(va.buffer);
+                     std::fprintf(drawlog, "VA f=%llu a=%u b=%u inst=%d off=%u size=%u type=%u stride=%u:", fr, ai, (unsigned)va.buffer.Value(), (int)inst,
+                                  (unsigned)va.offset.Value(), (unsigned)va.size.Value(), (unsigned)va.type.Value(), (unsigned)vs.stride.Value());
+-                    const u32 base = inst ? ds.base_instance : (is_indexed ? 0U : ds.vertex_buffer.first);
+-                    for (u32 k = 0; k < (inst ? 4U : 2U); k++) {
++                    const u32 base = inst ? ds.base_instance : vtx_first;
++                    const u32 nrec = inst ? (u32)std::min<unsigned long long>(std::max(g_drawlog_instances, 1U), log_ninst)
++                                          : (u32)std::min<unsigned long long>(std::max(vtx_count, 1U), log_nvert);
++                    const u32 step = inst || vtx_count <= nrec ? 1U : vtx_count / nrec;
++                    for (u32 k = 0; k < nrec; k++) {
+                         u32 w[4]{};
+-                        gpu_memory->ReadBlockUnsafe(vs.Address() + (u64)(base + k) * vs.stride + va.offset, w, 16);
++                        gpu_memory->ReadBlockUnsafe(vs.Address() + (u64)(base + k * step) * vs.stride + va.offset, w, 16);
+                         std::fprintf(drawlog, " %08x %08x %08x %08x |", w[0], w[1], w[2], w[3]);
+                     }
+                     std::fprintf(drawlog, "\n");
+@@ -423,6 +465,7 @@
+ }
+ 
+ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
++    g_drawlog_instances = instance_count;   // probes: draw log
+     PrepareDraw(is_indexed, [this, is_indexed, instance_count] {
+         const auto& draw_state = maxwell3d->draw_manager.draw_state;
+         const u32 num_instances{instance_count};

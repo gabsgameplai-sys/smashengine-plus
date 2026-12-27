@@ -1,0 +1,14 @@
+# mech_edge_mario_j358: Mario runs at the right edge, jumps at 358 and his neutral air (A at 378) lands with his speed toward the edge (PB-W-S4-MECH6, edge-cancel of the aerial's landing)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_edge_mario_j358.txt out.jsonl --ticks 470
+fighters mario fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+300 1 - -1 0
+330 1 - 0 0
+358 0 X 1 0
+359 0 - 1 0
+378 0 A 0 0
+380 0 - 1 0

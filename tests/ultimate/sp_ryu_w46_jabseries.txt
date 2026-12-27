@@ -1,0 +1,33 @@
+# ryu: a jab series at growing closeness: a run to a far stand-off, then one tap of A, a wait and a walk toward an idle Fox, again (the near-opponent flag chooses the strong jab's motion by the gap). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_w46_jabseries.txt out.jsonl --ticks 849
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+327 0 - 0 0
+367 0 A 0 0
+369 0 - 0 0
+417 0 - -0.5 0
+420 0 - 0 0
+444 0 A 0 0
+446 0 - 0 0
+494 0 - -0.5 0
+497 0 - 0 0
+521 0 A 0 0
+523 0 - 0 0
+571 0 - -0.5 0
+574 0 - 0 0
+598 0 A 0 0
+600 0 - 0 0
+648 0 - -0.5 0
+651 0 - 0 0
+675 0 A 0 0
+677 0 - 0 0
+725 0 - -0.5 0
+728 0 - 0 0
+752 0 A 0 0
+754 0 - 0 0
+802 0 - -0.5 0
+805 0 - 0 0

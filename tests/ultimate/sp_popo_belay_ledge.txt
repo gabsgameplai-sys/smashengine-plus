@@ -1,0 +1,15 @@
+# popo with Nana: a run off the right edge with a jump, then Belay (up B) toward the stage and the ledge. Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_belay_ledge.txt out.jsonl --ticks 800
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - 1 0
+345 0 X 1 0
+347 0 - 1 0
+380 0 - -1 0
+395 0 B -1 1
+397 0 - -1 1
+430 0 - 0 0

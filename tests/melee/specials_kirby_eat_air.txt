@@ -1,0 +1,17 @@
+# The mouthful in the air (ref: ftKb_SpecialAirNCaptureWait_IASA, EatFall): Mario, in the mouth, flicks his stick up
+# and Kirby hops off the floor (EatFall); there B swallows him (SpecialAirNDrink0) and Kirby lands.
+fighters kirby mario
+stage last
+skip_entry
+items off
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 1 - 0 0
+380 1 - 0 127
+382 1 - 0 0
+388 0 B 0 0
+390 0 - 0 0
+640 0 - 0 0

@@ -1,0 +1,27 @@
+# Basic grounded/air movement for Mario; Fox stands still.
+# Go starts at tick 390 on Dream Land with this setup.
+fighters mario fox
+stage pupupu
+skip_entry
+
+# walk right (partial tilt), then full dash/run right
+400 0 - 30 0
+440 0 - 80 0
+500 0 - 0 0
+# turn around and walk left, then release
+520 0 - -40 0
+560 0 - 0 0
+# full jump (hold A... in SSB64 jump is C or stick-up; use C-up), drift right, fast fall
+580 0 U 0 0
+584 0 - 0 0
+600 0 - 60 0
+630 0 - 0 -80
+640 0 - 0 0
+# short hop via stick tap up, double jump, land
+680 0 - 0 80
+682 0 - 0 0
+700 0 U 0 0
+702 0 - 0 0
+# crouch
+760 0 - 0 -80
+790 0 - 0 0

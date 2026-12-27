@@ -1,0 +1,11 @@
+# Half n Half (research/ui/ship_plan.md "Themes"; research/crossgame.md §18 split matches): every player picks TWO fighters on the select
+# screen (one box one and a half times as wide holds both), the room two stages, and the match runs both stages at once, side by side with a
+# moving line between them; you swap to your other fighter when you are hit across the line. Day and night (the player, 2026-12-21). The default flame
+# tinted orange on the left half and blue on the right (the player, 2026-12-23), no music of its own.
+name = "Half n Half"
+group = "special"
+order = 1
+game_mode = "half_n_half"
+description = "Two fighters and two stages each: you swap fighters when hit from the side."
+background = "default@10_flame_tunnel_halves"   # the default flame, its halves tinted orange | blue (split_* in the preset)
+menu_music = "shell"                 # as Default: no song of its own, the shell's song plays on through the room

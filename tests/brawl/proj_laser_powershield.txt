@@ -1,0 +1,16 @@
+# Brawl perfect shield against a projectile (claim brawl.guard.just): Fox's blaster (as proj_laser_hit) on a Fox who
+# presses R just before each bullet arrives (the first two ticks before, the second one tick before). Brawl's perfect shield
+# does not reflect: the bullet ends on the shield (Weapon::notifyEventCollisionAttackCheck reflects only off a reflector part);
+# the shield takes no damage inside the window.
+fighters fox fox
+stage final
+items off
+
+220 0 B 0 0
+222 0 - 0 0
+242 1 R 0 0 0 0 0 255
+262 1 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+323 1 R 0 0 0 0 0 255
+343 1 - 0 0

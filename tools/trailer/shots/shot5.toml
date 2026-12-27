@@ -1,0 +1,22 @@
+# Shot 5: Brawl's top tiers against Melee's top tiers and Ultimate's top-tier newcomers on Brawl's Final Destination (level-9 CPUs).
+title = "Shot 5: Brawl top tiers vs Melee and Ultimate top tiers on Brawl FD"
+about = "Mixed-game level-9 CPU matches on Brawl FD with its normal background: Brawl's Meta Knight, Snake, Diddy Kong, Olimar, Marth, Ice Climbers against Melee's Fox, Falco, Sheik, Falcon, Jigglypuff and Ultimate's newcomers Pyra, Mythra, Kazuya, Steve, Joker, Sephiroth; each clip is cut around a match's best exchange under one of the dynamic cameras."
+prefix = "s5"
+out = "shot5"
+stage = "brawl:fd"
+seed = 505
+
+[[batch]]
+name = "brawl_vs_others"
+kind = "cpu"
+matchups = [
+  ["brawl:meta_knight", "melee:fox"], ["brawl:meta_knight", "ultimate:kazuya"], ["brawl:snake", "melee:falco"],
+  ["brawl:snake", "ultimate:steve"], ["brawl:diddy_kong", "melee:sheik"], ["brawl:diddy_kong", "ultimate:joker"],
+  ["brawl:olimar", "melee:captain_falcon"], ["brawl:olimar", "ultimate:pyra"], ["brawl:marth", "melee:fox"],
+  ["brawl:marth", "ultimate:sephiroth"], ["brawl:ice_climbers", "melee:jigglypuff"], ["brawl:ice_climbers", "ultimate:mythra"],
+]
+seeds = [7]
+search = 5400
+clips = 2
+length = [180, 480]
+cameras = ["orbit", "low", "dolly", "track", "hero", "high"]

@@ -1,0 +1,17 @@
+# tantan: a dash at Fox, a grab (Z), a pummel and the forward throw. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_grab.txt out.jsonl --ticks 800
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 - 0 0
+332 0 Z 0 0
+334 0 - 0 0
+400 0 A 0 0
+402 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0
+470 0 - -1 0
+472 0 - 0 0

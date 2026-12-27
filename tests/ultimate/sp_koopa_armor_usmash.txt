@@ -1,0 +1,17 @@
+# koopa: up smash (DAMAGE_POWER armour 8 from its frame 11) hit by Fox's down tilt (8.0 / 7.0 boxes), then by Fox's forward tilt (6.0), from the same stand-off. Final Destination, items off. PB-ARMOR-U: heavy armour's threshold.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopa_armor_usmash.txt out.jsonl --ticks 760
+fighters koopa fox
+stage end
+items off
+place 200 0 -8 0.01026 1
+place 200 1 6 0.01026 -1
+300 0 - 0 0 0 1
+302 0 - 0 0
+307 1 A 0 -0.6
+309 1 - 0 0
+place 480 0 -8 0.01026 1
+place 480 1 6 0.01026 -1
+560 0 - 0 0 0 1
+562 0 - 0 0
+568 1 A -0.6 0
+570 1 - 0 0

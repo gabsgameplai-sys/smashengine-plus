@@ -1,0 +1,10 @@
+# Brawl specials: Yoshi runs left and presses B on tick 276 (the Egg Lay's tongue at Fox). (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+276 0 B 0 0
+278 0 - 0 0
+560 0 - 0 0

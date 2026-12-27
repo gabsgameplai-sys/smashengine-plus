@@ -1,0 +1,677 @@
+# fighters.toml — the fighter identity manifest (FRONTEND §3.6).
+#
+# Ids, names and per-game aliases only; no art. Extracted art lives in the gitignored cache/
+# (cache/art/<fighter>/<game>/...), keyed by the canonical id used here.
+#
+# Schema, per [fighter.<id>] table:
+#   <id>             canonical id: English snake_case.
+#   name             display name
+#   <game> = { kind = "...", partner = "..." }
+#                    the fighter's internal name in that game, as each importer's cache uses it:
+#                      ssb64: kSSB64Chars (engine/games/ssb64/gen/ssb64_tables.h), nFTKind order
+#                      melee: kMeleeFighters (engine/games/melee/melee_fighters.h)
+#                      brawl: kBrawlFighters (engine/games/brawl/brawl_fighters.h)
+#                    `partner` names a second body that comes with the fighter (Ice Climbers).
+#                    Games: ssb64, melee, brawl, sm4sh (the 1.1.7 kind table, sm4sh_fighters.h),
+#                    ultimate (13.0.2's fighter_param_table, ult_fighters.h).
+#                    `status` says how far the engine runs the fighter in that game, where the
+#                    game module can't tell by itself (the frontend offers only what runs):
+#                      verified    its trace scenarios pass (tests/<game>)
+#                      unverified  runs on its game's generic data (movement, normals, grabs,
+#                                  throws from its own files) and was checked to load, move,
+#                                  hit and be hit sensibly; not trace-checked
+#                      broken      does not load or run (the comment says why); never offered
+#                    Absent: the game module decides (SSB64: the fighters with generated tables).
+#                    `status` is about the common moveset; Melee has no Rebirth yet (FRONTEND
+#                    §3.8 M6).
+#                    `specials` says how far the fighter's special moves are trace-checked:
+#                      verified    every special move's scenarios pass (tests/<game>/specials_*)
+#                      partial     some do (the comment says which)
+#                      approximate they run on approximate template code (not trace-checked, only
+#                                  smoke-tested: tests per game, research/<game>/divergences.toml)
+#                    Absent: none is (the fighter's specials may still run on its generic data,
+#                    or do nothing). The character select marks them on the fighter's panel. Brawl's statuses come from build/frontend_brawl --roster (every
+#                    fighter through movement, normals, a grab, shield, hits and a KO; M6b):
+#                    its specials run on their action scripts with generic stand-ins for the uniq
+#                    processes (brawl_special.c, `approximate`), and no
+#                    fighter but Fox has articles (his blaster; not Pikmin, tethers) yet. Smash 4's come from
+#                    build/frontend_sm4sh --roster (the same sweep: movement, jab, tilts, smashes, a dash
+#                    attack, an aerial with its landing lag, grab and throw, shield, dodges, hits both
+#                    ways, a KO and respawn, restore-and-resim identity; M6e): every fighter runs the
+#                    common moveset on its own motions and ACMD; specials run on the MSC interpreter
+#                    (Fox's neutral and down B traced, the `approximate` ones on guessed natives and
+#                    straight-flying weapons), ledges and most articles aren't simulated, and a move whose motion kind a fighter lacks isn't offered. Ultimate's
+#                    come from build/frontend_ultimate --roster, the same way (M6f).
+#   forms_of         this fighter is a form of another (transform partner, Pokemon Trainer)
+#   echo_of          echo fighter relation (Ultimate onwards)
+#   playable         false for bosses, enemies and test fighters (default true)
+#   portrait_anchor  [x, y] (unused; still parsed so older files load) superseded by
+#                    data/css/portraits.toml, the portrait crops per game and fighter
+#                    (FRONTEND §3.13 "Portrait crops")
+#
+# Order is roughly debut order. A headless test (build/frontend_manifest) checks that every kind
+# each game module knows appears here exactly once.
+
+# ---- the SSB64 twelve ----------------------------------------------------------------------
+
+[fighter.mario]
+name = "Mario"
+ssb64 = { kind = "mario", specials = "verified" }   # every special traced: the Fireball with its bounces and lifetime, Super Jump Punch with the stick lean and turn, Mario Tornado with its B-tap rise (tests/ssb64/specials_mario_*; ssb64_ft_mario.c)
+melee = { kind = "mario", status = "unverified", specials = "verified" }   # hand-ported (melee_ft_mario.c), traced: the Fireball (bounce, ECB), the Cape (reflector, lift, the turn), the Super Jump Punch (turn, tilt, ledge) and the Tornado (B-tap rise, edge); tests/melee/specials_mario_*
+brawl = { kind = "mario", status = "unverified", specials = "verified" }   # all four traced (tests/brawl/sp_mario_*): fireball, Cape (reflect, turn, stall), Super Jump Punch, F.L.U.D.D. (charge, aim, water push)
+sm4sh = { kind = "mario", status = "verified", specials = "partial" }   # S4-26: all four specials equal the game's native calls and traces (Fireball with its bounces, Cape reflect, Super Jump Punch, F.L.U.D.D.); open: the Cape's hit (turn and push), F.L.U.D.D. and the Cape as articles, the Super Jump Punch's hits after the second
+ultimate = { kind = "mario", status = "verified", specials = "partial" }   # Fireball, Cape (reflect, turn), Super Jump Punch (ground, air, ledge) compare over their whole scripts; open: F.L.U.D.D. (its water is an article the sim does not make, sp_mario_fludd_*)
+
+[fighter.donkey_kong]
+name = "Donkey Kong"
+ssb64 = { kind = "donkey", specials = "verified" }   # every special traced: Giant Punch with its stored charge (tests/ssb64/specials_donkey_n*), Spinning Kong (specials_donkey_hi) and Hand Slap with its B-mash loop (specials_donkey_lw*) and the cargo hold (carry, walk, turn, jump, throws, mash-out, hit while carrying; specials_donkey_cargo*)
+melee = { kind = "donkey", status = "unverified", specials = "verified" }   # every special traced on Dolphin: Giant Punch with its stored swings (tests/melee/specials_dk_n*), Headbutt with the bury it inflicts and its mash-out (specials_dk_s*), Spinning Kong ground and air with its multi-hit and ledge (specials_dk_hi*), Hand Slap with its B loop and floor hitboxes (specials_dk_lw*), the cargo hold (carry, walk, turn, hop, four throws on the ground and in the air, mash-out, a hit on DK, walking off the edge: specials_dk_cargo*); untraced: dropping through a platform with the carry, the heavy-item states (ftDk_MS_Heavy*)
+brawl = { kind = "donkey", status = "unverified", specials = "verified" }   # Giant Punch (charge, stored charge, cancel, air, hit), Headbutt (ground, air, bury), Spinning Kong (ground, air drift, hit), Hand Slap (loop, mash, hit; no air one) traced on Dolphin (tests/brawl/sp_donkey_*); not ported: the cargo hold and the Final Smash (brawl.donkey.cargo)
+sm4sh = { kind = "donkey", status = "unverified", specials = "approximate" }
+ultimate = { kind = "donkey", status = "unverified", specials = "partial" }   # Giant Punch (charge, stored), Headbutt (bury), Spinning Kong, Hand Slap traced; open: the cargo hold (not modelled), Giant Punch shield cancel
+
+[fighter.link]
+name = "Link"
+ssb64 = { kind = "link", specials = "verified" }   # every special traced (ssb64_ft_link.c; tests/ssb64/specials_link_n*, _hi*, _lw*): the Boomerang (thrown, slowed, turned, homed, caught, shielded, reflected, bounced off walls), the Spin Attack (ground and air, its weapon) and the Bomb (an item: pulled, held with its fuse, thrown by A, by smash flicks, out of a dash and in the air, hit, picked up, exploding)
+melee = { kind = "link", status = "unverified", specials = "verified" }   # hand-ported (melee_ft_link.c, melee_ft_hookshot.c), traced on Dolphin: the Hero's Bow (charge, arrow flight, stick), the Boomerang (aimed, glance, return, catch, hit), the Spin Attack (ground, air, hit, ledge), the Bomb (pull, hold, throws, fuse, explosion, hits), the Hookshot grab (stand, dash, pull, pummel, throw), the Z-air tether (open air, wall, hold, pull) and the Hylian shield on his back; tests/melee/specials_link_*, tether_link_*; untraced: the arrow stuck in a shield, a bomb sliding off an edge, his taunts and the second forward smash hit (divergences melee.link.*)
+brawl = { kind = "link", status = "unverified", specials = "verified" }   # traced on Brawl: Hero's Bow (charge, full, air, hit), Gale Boomerang (aimed up/down, smash, air, hit), Spin Attack (ground, air, charged, hit), Remote Bomb (held, thrown forward/back/up/smash, dropped, hit, blast), normals and landings, the Clawshot tether grab, the Z-air and the air tether to a ledge (Reach, Hang, Rewind, the chain-end Failure: fitted swing, brawl.link.air-tether) (tests/brawl/sp_link_*, hits_link_*, land_link_*, tether_link_*); every projectile sound matches the probe; untraced: boomerang against walls/shields/reflectors, the Clawshot chain's drawing, Final Smash (divergences brawl.link.*)
+sm4sh = { kind = "link", status = "unverified", specials = "approximate" }   # approximate specials: all four on the approximate natives; the Spin Attack (PB-S4-SPECIALS2), the Hero's Bow, the Gale Boomerang and the bomb (PB-W-S4-LINK) traced
+ultimate = { kind = "link", status = "unverified", specials = "partial" }   # Bow (charge, full, shield, reflector), Remote Bomb pull/throw/hold/explosion, Spin Attack on the ground compare; open: bomb thrown-hit factor, air Boomerang, air Spin Attack
+
+[fighter.samus]
+name = "Samus"
+ssb64 = { kind = "samus", specials = "verified" }   # every special traced: Charge Shot with its stored charge and recoil (tests/ssb64/specials_samus_n), Screw Attack (specials_samus_hi), the bomb with its explosion (specials_samus_lw*)
+melee = { kind = "samus", status = "unverified", specials = "verified" }   # every special traced (melee_ft_samus.c: the Charge Shot item on her stored charge, homing and Super Missiles, the bomb with its bounce, explosion and bomb jump, the Screw Attack's rise, multi-hit, turn, air control and ledge; tests/melee/specials_samus_n, _s, _lw, _hi*); the grapple (her grab) is not simulated
+brawl = { kind = "samus", status = "unverified", specials = "verified" }   # all four traced (brawl_ft_samus.c, brawl_art_samus.c; tests/brawl/sp_samus_*): the Charge Shot (charge, store, cancel, air fire, reflect, shield), homing and Super Missile (homing, reflect, shield), the Screw Attack (ledge) and the Bomb (hop, bounce, blast, bomb jump); normals traced (hits_samus_*, land_samus_*); tether grab (Grapple Beam, fighter-relative tip tables by catch age) traced: stand/dash/pivot whiffs strict, hits approximate (the beam is a ragdoll: tests/brawl/tether_samus_*); Z-air and the air tether to a ledge traced (the swing approximate: brawl.samus.zair-tether); the projectiles' sounds match the probe
+sm4sh = { kind = "samus", status = "unverified", specials = "approximate" }   # approximate specials: all four (the Missile recorded, its article open: PB-S4-SPECIALS2)
+ultimate = { kind = "samus", status = "unverified", specials = "partial" }   # Charge Shot (store, cancel, full, air), Missiles, Screw Attack (ground, air, ledge) compare; open: the grapple (grab box rides the beam), Bomb jump leftovers
+
+[fighter.yoshi]
+name = "Yoshi"
+ssb64 = { kind = "yoshi", specials = "verified" }   # Egg Throw, Yoshi Bomb and Egg Lay hand-ported and traced (ssb64_ft_yoshi.c, tests/ssb64/specials_yoshi_*); the egg lay's victim-in-egg mash and the air tongue catch are not traced beyond the whiff
+melee = { kind = "yoshi", status = "unverified", specials = "verified" }   # hand-ported and traced: double jump with armor, Egg Throw, Yoshi Bomb, Egg Roll, Egg Lay and the egg, the egg shield (melee_ft_yoshi*.c, melee_guard.c); the eggs are not drawn yet; items are not eaten. (Was broken: his ftData.x20 has no shield pose, loading it read a null pointer.)
+brawl = { kind = "yoshi", status = "unverified", specials = "verified" }
+sm4sh = { kind = "yoshi", status = "unverified", specials = "approximate" }
+ultimate = { kind = "yoshi", status = "unverified", specials = "partial" }   # Egg Roll (ground, hop, turn, edge) compares; open: Egg Throw, Egg Lay (special catch), Yoshi Bomb, the roll hit life
+
+[fighter.kirby]
+name = "Kirby"
+ssb64 = { kind = "kirby", specials = "verified" }   # Final Cutter, Stone, Inhale (spit, copy, mash-out) and all eleven copied abilities traced (tests/ssb64/specials_kirby_*)
+melee = { kind = "kirby", status = "unverified", specials = "verified" }   # hand-ported (melee_ft_kirby.c, _copy.c, _sp.c) and traced on Dolphin, 0 differing ticks free and fed: Inhale/Swallow/Spit (ground, air, walk with a mouthful, mash-out), every versus fighter's copy (Ness's PK Flash and Sheik's needles too, PB-M-KIRBY2), the hat lost to a taunt or a hit, Final Cutter with its beam, Stone with its armor, Hammer, his own dash attack off a ledge; the Inhale takes no item in versus (only Adventure enemies: claim melee.kirby.item-inhale-enemies); tests/melee/specials_kirby_*
+brawl = { kind = "kirby", status = "unverified", specials = "verified" }   # Hammer, Final Cutter, Stone (armor) and Inhale (catch, swallow, spit, mouthful walk/jump, escape) traced: brawl_ft_kirby.c, brawl_swallow.c, brawl_art_kirby.c, tests/brawl/sp_kirby_*; no copy abilities (brawl.kirby.copy-ability), air-inhale catch a tick early (brawl.kirby.inhale-air-hit)
+sm4sh = { kind = "kirby", status = "unverified", specials = "approximate" }   # approximate specials: all four (the Stone traced, PB-S4-SPECIALS2)
+ultimate = { kind = "kirby", status = "unverified", specials = "partial" }   # Final Cutter, Stone, Hammer, Inhale (catch, spit) traced (sp_kirby_*); copy abilities only partly (no donors chosen)
+
+[fighter.fox]
+name = "Fox"
+ssb64 = { kind = "fox", specials = "verified" }   # every special traced: blaster and reflector (tests/ssb64/proj_*), Firefox with its surface turns and floor bound (tests/ssb64/specials_fox_hi_*)
+melee = { kind = "fox", status = "verified", specials = "verified" }   # every special traced (tests/melee/specials_fox_*); specials_fox_throw_b one tick off (melee.anim.throwb-frame16)
+brawl = { kind = "fox", status = "verified", specials = "verified" }   # all four hand-ported (brawl_ft_fox.c, brawl_article.c): tests/brawl/proj_*, sp_fox_*; throw lasers too (proj_throw_lasers, claim brawl.fox.throw-lasers)
+sm4sh = { kind = "fox", status = "verified", specials = "partial" }   # specials: all four run from his MSC on natives checked against the Cemu systrace (S4-7, tests/sm4sh/natives/): neutral B (the blaster) and down B (the reflector) traced (tests/sm4sh/proj_*) through the shared code (engine/games/shared/shf_fox.c), up B (Fire Fox) and side B (Illusion) as bytecode, position and state traces equal to the game's for Illusion, the shine and Fire Fox (aimed into the floor and caught at a ledge: S4-14, tests/sm4sh/natives/sp_fox_hi_bound2 / _ledge1..8, equal but the first tick of a catch from the flight); partial because a hit by a moving attacker (Fire Fox, the air shine) lands a tick early (sm4sh.s47.hit-timing, sm4sh.s414.hit-timing-fire-fox)
+# ultimate specials: the blaster and the reflector (tests/ultimate/proj_*), the shared code (shf_fox.c, as Smash 4); side and up special approximate (ult_ft_tmpl.c)
+ultimate = { kind = "fox", status = "verified", specials = "partial" }
+
+[fighter.pikachu]
+name = "Pikachu"
+ssb64 = { kind = "pikachu", specials = "verified" }   # every special traced: Thunder Jolt round the stage's corners, Quick Attack's two zips, Thunder's bolt (tests/ssb64/specials_pikachu_*)
+melee = { kind = "pikachu", status = "unverified", specials = "verified" }   # every special traced (melee_ft_pikachu.c): Thunder Jolt riding its arc round Final Destination, Skull Bash's charge and hit, Quick Attack's two zips (floor and air), Thunder's bolt and burst (tests/melee/specials_pikachu_*)
+brawl = { kind = "pikachu", status = "verified", specials = "verified" }   # all four hand-ported (brawl_ft_pikachu.c; Thunder Jolt and Thunder's cloud and bolts in brawl_article.c on article motions; the jolt's run follows floors, walls and undersides round corners): tests/brawl/sp_pikachu_*; two recorded divergences fail a tick each (the jolt's hit names Fox's part 5, the game 7: brawl.fox.bullet-multi-contact; Skull Bash's knockback 1 ulp off: brawl.float.kb-power-ulp)
+sm4sh = { kind = "pikachu", status = "unverified", specials = "approximate" }
+ultimate = { kind = "pikachu", status = "unverified", specials = "partial" }   # Thunder Jolt, Skull Bash, Quick Attack traced (sp_pikachu_*); open: Thunder's cloud and bolt articles (ult.pikachu.thunder-open)
+
+[fighter.luigi]
+name = "Luigi"
+ssb64 = { kind = "luigi", specials = "verified" }   # every special traced on Mario's code with his own fireball and retargeted animations (tests/ssb64/specials_luigi_*; ssb64_ft_mario.c, translate_scales)
+melee = { kind = "luigi", status = "unverified", specials = "verified" }   # hand-ported (melee_ft_mario.c), traced: the Fireball, the Green Missile (stored charge, smash start, the misfire roll, hits), the Super Jump Punch and the Cyclone; tests/melee/specials_luigi_*
+brawl = { kind = "luigi", status = "unverified", specials = "verified" }   # traced (tests/brawl/sp_luigi_*): Fireball (ground, air, hit), Green Missile (tap, charge, misfire, hits, air, into a wall), Super Jump Punch (ground, air, sweet and late hits, ledge grab), Cyclone (ground, air, mash, hit); not simulated: the missile clinging to an attachable wall (brawl.luigi.wall-attach); approximate: the missile flight 0.99 step, leg pose
+sm4sh = { kind = "luigi", status = "unverified", specials = "approximate" }   # approximate specials: all four (the Super Jump Punch traced, PB-S4-SPECIALS2)
+ultimate = { kind = "luigi", status = "unverified", specials = "partial" }   # Fireball, Super Jump Punch (ledge) compare; open: Green Missile charge damage and misfire, Cyclone rise
+
+[fighter.ness]
+name = "Ness"
+ssb64 = { kind = "ness", specials = "verified" }   # PSI Magnet, PK Fire (spark + pillar), PK Thunder (ball, trail, PK Jibaku) hand-ported and traced (ssb64_ft_ness.c, tests/ssb64/specials_ness_*); PK Thunder reflect, camera follow and the pillar being hit are not modelled
+melee = { kind = "ness", status = "unverified", specials = "verified" }   # all four hand-ported (melee_ft_ness.c) and traced on Dolphin, 0 differing ticks: PSI Magnet, PK Flash (orb, charge, explosion), PK Fire (bolt, pillar), PK Thunder (head, trail, Jibaku), the bat of the forward smash; tests/melee/specials_ness_*, attacks4; PK Thunder 2's rebound and wall hug are ported but not traced
+brawl = { kind = "ness", status = "unverified", specials = "verified" }   # PK Flash, Fire, Thunder (+ PK Thunder 2, wall, ledge catch), PSI Magnet and the yo-yo smashes hand-ported (brawl_ft_ness.c, brawl_art_pk.c) and traced: tests/brawl/sp_ness_* (20); hits_ness_* / land_ness_* (jab, tilts, dash attack, smashes, aerials, throws) pass; hit-part, pillar and yo-yo reach are fitted (brawl.pk.hit-scale, brawl.pk.hurt-part, brawl.pk.pillar-scale, brawl.ness.yoyo-hit-scale); effects and sounds of every sp_ness_* match the probe's spawns and ticks (claims brawl.pk.effects, brawl.pk.sound; left: brawl.pk.fx-left)
+sm4sh = { kind = "ness", status = "unverified", specials = "approximate" }   # approximate specials: all four (PK Flash and PK Thunder's bodies traced, their articles open: PB-S4-SPECIALS2)
+ultimate = { kind = "ness", status = "unverified", specials = "partial" }   # PSI Magnet, PK Flash traced; open: PK Fire and PK Thunder articles are not made, so those compare only to the article's first tick
+
+[fighter.captain_falcon]
+name = "Captain Falcon"
+ssb64 = { kind = "captain", specials = "verified" }   # every special traced (tests/ssb64/specials_captain_*): Falcon Punch ground and air (whiff, hit, the air-to-ground landing), Falcon Dive with its catch and throw, Falcon Kick ground, air, off an edge, into a wall, on a hit and on a shield (the TopN slope tilt is traced on flat floors only)
+melee = { kind = "captain", status = "unverified", specials = "verified" }   # every special traced (tests/melee/specials_falcon_*), Falcon Dive's catch and throw included; on another kind too (specials_falcon_hi_fox, specials_falcon_hiair_fox); the rapid jab (Attack100) traced: tests/melee/hits_falcon_jab100
+brawl = { kind = "captain", status = "unverified", specials = "verified" }   # every special traced (tests/brawl/sp_captain_*): punch ground/air/turn, Raptor Boost, Falcon Dive with catch, throw and ledge, kick ground/air/landing/wall; the cling pose is fitted (brawl.captain.cling-fit)
+sm4sh = { kind = "captain", status = "unverified", specials = "approximate" }
+ultimate = { kind = "captain", status = "unverified", specials = "partial" }   # Falcon Punch, Raptor Boost, Falcon Kick traced (sp_captain_*); open: Falcon Dive's cling and throw (ult.captain.dive-cling), the Punch KO hit stop
+
+[fighter.jigglypuff]
+name = "Jigglypuff"
+ssb64 = { kind = "purin", specials = "verified" }   # every special traced (tests/ssb64/specials_purin_*): Pound ground and air (whiff, hit, landing out of it), Sing (the sleep element: FuraSleep, its length and mashing, a victim in the air), Rest (the sleep is the motion itself)
+melee = { kind = "purin", status = "unverified", specials = "verified" }
+brawl = { kind = "purin", status = "unverified", specials = "verified" }   # Rollout (charge, ground and air roll, turn, hit, off the edge), Pound (ground, air, aimed), Sing (the sleep, mashing), Rest (whiff, air, its flower): tests/brawl/sp_purin_*; Puff Up not ported; walls and the flower item not made (brawl.purin.rollout-wall, brawl.purin.flower-item)
+sm4sh = { kind = "purin", status = "unverified", specials = "partial" }   # S4-15: all four specials run on the recorded natives (the native-call diff equals the game for Pound, Sing and Rest on the ground and in the air, the Rollout up to its roll); Rest equals the trace whole; open: the Rollout's roll (hit-less in the recordings, jostle, the edge), Sing's hitbox sizes, Pound's air flag one tick early (research/sm4sh/status_log.md S4-15)
+ultimate = { kind = "purin", status = "unverified", specials = "partial" }   # Rollout (charge, long, hit), Pound, Sing, Rest (hit) compare; open: Rollout and Rest on a shield
+
+# ---- Melee newcomers --------------------------------------------------------------------------
+
+[fighter.bowser]
+name = "Bowser"
+melee = { kind = "koopa", status = "unverified", specials = "verified" }   # every special traced (melee_ft_koopa.c: Fire Breath with its flame items, fuel and shared victim records, the Koopa Klaw's grab, bite and throws in the air too, the Whirling Fortress, the Bowser Bomb; tests/melee/specials_koopa_*); the Klaw's stick-mash joint shake and a Whirling Fortress ledge catch are untraced (divergences melee.koopa.*)
+brawl = { kind = "koopa", status = "unverified", specials = "verified" }   # brawl_ft_koopa.c: Fire Breath, Flying Slam, Whirling Fortress, Bowser Bomb (sp_bowser_*; Giga Bowser not ported)
+sm4sh = { kind = "koopa", status = "unverified", specials = "approximate" }   # approximate specials: all four (Flying Slam and Whirling Fortress traced, PB-S4-SPECIALS2)
+ultimate = { kind = "koopa", status = "unverified", specials = "approximate" }
+
+[fighter.peach]
+name = "Peach"
+melee = { kind = "peach", status = "unverified", specials = "verified" }   # specials: all four traced: Toad and its spores (specials_peach_n_spores), the parasol, Peach Bomber with its explosion (specials_peach_s_explode), the turnip pull and its throws (items_turnip; held items: melee_helditem.c). Rare pulls (Bob-omb, Mr. Saturn, beam sword: common items) give nothing: melee.peach.veg-rare. Forward smash (club, pan, racket: HSD_Randi(3), never the last again) traced: hits_peach_attacks4
+brawl = { kind = "peach", status = "unverified", specials = "partial" }   # all four traced on Dolphin (tests/brawl/sp_peach_*): Toad (counter, spores hit), Parasol (open, reopen, hit, air), Bomber (ground, air, edge) and Vegetable (pull, throws, drop, catch); the float and its attacks; open: the rare pull (1 in 80: Bob-omb, Mr. Saturn or a Beam Sword) makes nothing (brawl.peach.veg-rare), the spores start at an approximate origin (brawl.peach.spore-origin), the Parasol's later hits on a flying victim (brawl.peach.hi-multihit)
+sm4sh = { kind = "peach", status = "unverified", specials = "approximate" }   # S4-15: N, S and Lw run on the recorded natives (Toad's window, counter and a miss; the Bomber's dash and landing are modelled but its hit is not). PB-W-S4-PEACH: the Parasol (rise, open fall, drift, landing), the float and the Vegetable's turnip (pull, ground and air throws, hit, bounce) pass their recordings whole; the rare items, the turnip's drop and catch and the forward smash's weapon cycle are not simulated
+ultimate = { kind = "peach", status = "unverified", specials = "approximate" }
+
+[fighter.ice_climbers]
+name = "Ice Climbers"
+melee = { kind = "popo", partner = "nana", status = "unverified", specials = "verified" }   # specials: Ice Shot (ground, air, hit, shield, reflect), Squall Hammer (paired ground/air, solo, hit, off the edge), Belay (both climbers, solo Popo, ground/air, ledge, Nana hurt, hit) and Blizzard (both climbers, solo), traced against Dolphin (melee_ft_popo.c); Nana is the follower (tests/melee/ic_*, melee_players.c)
+brawl = { kind = "popo", partner = "nana", status = "unverified", specials = "verified" }   # Nana a partner of her own (brawl_ft_popo.c: link events; brawl_ai_nana.c: her CPU from aiInput::child_update, copy and chase modes; claims brawl.nana.*); traced against Dolphin, every special passes: Ice Shot (ground, air, hit, away, into a shield), Squall Hammer (ground, air, hit, Nana in the swing, off the edge to the KO and the revival), Blizzard (ground, air, hit) and Belay (ground, air, to the ledge); not traced: the Ice Shot's wall bounce (no wall in reach on the traced stages), Nana's acts (Belay alone, her return from off the stage, the Standby pad: the generic follow plays them, divergence brawl.nana.ai-modes), Ottotto at a floor's end (brawl.ottotto); Nana runs her own script set (header words 31..34); normals: jab, dash, throws, ftilt and dtilt pass (dtilt: two knife-edge contacts, brawl.popo.dtilt-contact)
+ultimate = { kind = "popo", partner = "nana", status = "unverified", specials = "approximate" }   # Nana a partner on the generic follow (ult_players.c; divergence ult.nana.follow); both climbers play the approximate specials
+
+[fighter.nana]
+# The second Ice Climber as a body of her own: Melee ships her data separately (PlNn.dat).
+name = "Nana"
+forms_of = "ice_climbers"
+playable = false
+melee = { kind = "nana" }
+brawl = { kind = "nana" }   # ftKind 0x10: Popo's files
+ultimate = { kind = "nana" }
+
+[fighter.zelda]
+name = "Zelda"
+melee = { kind = "zelda", status = "unverified", specials = "verified" }   # specials: Nayru's Love (ground, air, hit, reflect), Din's Fire (steering, growth, release, timeout, floor burst, hit while charging), Farore's Wind (ground, air, edge) and the transformation, all traced against Dolphin (melee_ft_zelda.c, melee_ft_tele.c)
+brawl = { kind = "zelda", status = "unverified", specials = "verified" }   # hand-ported (brawl_ft_zelda.c, brawl_art_zelda.c) and traced on Dolphin: Nayru's Love (ground, air, hit, reflect), Din's Fire (hold, steer, air, floor, hit, life), Farore's Wind (ground, air, diagonal, sideways, floor, hit), Transform into Sheik (ground, air: out-animation, the 63-tick blank, Sheik's in-animation; the blank is left out of the comparison, brawl.zelda.transform-time); the Final Smash is not ported; tests/brawl/sp_zelda_*, hits_zelda_*, land_zelda_*
+sm4sh = { kind = "zelda", status = "unverified", specials = "approximate" }
+ultimate = { kind = "zelda", status = "unverified", specials = "approximate" }
+
+[fighter.sheik]
+name = "Sheik"
+forms_of = "zelda"
+melee = { kind = "seak", status = "unverified", specials = "verified" }   # specials: needles, the Chain (unroll, whip, retract, wall bounce, hitbox riders, hit while out), Vanish (ground, air, edge, the departure burst) and the transformation, all traced against Dolphin (melee_ft_sheik.c, melee_ft_sheik_chain.c, melee_ft_tele.c)
+brawl = { kind = "sheik", status = "unverified", specials = "verified" }   # hand-ported (brawl_ft_sheik.c, brawl_art_sheik.c) and every special traced on Dolphin (tests/brawl/sp_sheik_*, hits_sheik_*, land_sheik_*): Needle Storm (charge, cancel, throw, air, drop when hit), Vanish (ground, air, the departure blast on Fox), Transform into Zelda (ground, air) and Chain (start, swing, hit, air: the states, hits and article match; the rope is a fitted line and the air tether to a ledge swings on a generic arc, the Havok-rope gap of PORTING 9.1: brawl.sheik.chain-rope, chain-ledge); the Final Smash is not ported
+sm4sh = { kind = "sheik", status = "unverified", specials = "approximate" }
+ultimate = { kind = "sheik", status = "unverified", specials = "approximate" }
+
+[fighter.mewtwo]
+name = "Mewtwo"
+melee = { kind = "mewtwo", status = "unverified", specials = "verified" }   # all four hand-ported (melee_ft_mewtwo.c): tests/melee/specials_mewtwo_*; Teleport shares Farore's Wind (melee_ft_tele.c); the forward throw's ball is ported but not traced
+sm4sh = { kind = "mewtwo", status = "unverified", specials = "partial" }   # S4-27: Teleport (ground, air, aimed), Disable (miss, air) and the Shadow Ball owner natives equal the game; open: the articles, Confusion, the air Disable landing (sm4sh.s4p.*)
+ultimate = { kind = "mewtwo", status = "unverified", specials = "approximate" }
+
+[fighter.marth]
+name = "Marth"
+melee = { kind = "mars", status = "verified", specials = "verified" }
+brawl = { kind = "marth", status = "verified", specials = "verified" }   # all four hand-ported (brawl_ft_marth.c): tests/brawl/sp_marth_*; the counter's own sphere is approximated by the body
+sm4sh = { kind = "marth", status = "unverified", specials = "partial" }   # all four specials compare against Cemu recordings (tests/sm4sh/sp_marth_*, native-call diff identical): Shield Breaker (tap, charge to the full charge, ground and air), Dancing Blade (neutral / up / down chains, air), Dolphin Slash (ground, air, hit), Counter (miss, air, on a jab and a laser); open: the counter against a strong hit, later air slashes, the victim's flight after a hit (research/sm4sh/status_log.md S4-12)
+ultimate = { kind = "marth", status = "unverified", specials = "approximate" }
+
+[fighter.young_link]
+name = "Young Link"
+melee = { kind = "clink", status = "unverified", specials = "verified" }   # Link's code with his own attributes and articles (melee_ft_link.c, melee_ft_hookshot.c), traced on Dolphin: the Fire Bow, Boomerang, Spin Attack, Bomb, the Hookshot grab and the Z-air (tests/melee/specials_clink_*, tether_clink_*); his milk (down taunt) is not ported (divergence melee.link.untraced)
+ultimate = { kind = "younglink", status = "unverified", specials = "approximate" }
+
+[fighter.dr_mario]
+name = "Dr. Mario"
+melee = { kind = "drmario", status = "unverified", specials = "verified" }   # Mario's code with his data (melee_ft_mario.c), traced: the Megavitamin (the colour draw, the spinning ECB's bounces), the Super Sheet, the Super Jump Punch and the Dr. Tornado; tests/melee/specials_drmario_*
+sm4sh = { kind = "mariod", status = "unverified", specials = "partial" }   # S4-26: all four specials equal the game's native calls and traces on the measured movement numbers (sm4sh.mariod.movement-params); open: the source of those numbers, Dr. Mario's walk and run accelerations
+ultimate = { kind = "mariod", status = "unverified", specials = "approximate" }
+
+[fighter.falco]
+name = "Falco"
+melee = { kind = "falco", status = "unverified", specials = "verified" }
+brawl = { kind = "falco", status = "unverified", specials = "verified" }   # Fox's uniq processes with Falco's constants and articles (brawl_ft_fox.c): tests/brawl/sp_falco_*
+sm4sh = { kind = "falco", status = "unverified", specials = "approximate" }
+ultimate = { kind = "falco", status = "unverified", specials = "approximate" }
+
+[fighter.pichu]
+name = "Pichu"
+melee = { kind = "pichu", status = "unverified", specials = "verified" }   # Pikachu's code with its own data (melee_ft_pikachu.c) and its scripts' self-damage; the jolt's hit and Thunder traced on Pichu (tests/melee/specials_pichu_n), side and up B on Pikachu's traces
+ultimate = { kind = "pichu", status = "unverified", specials = "approximate" }
+
+[fighter.mr_game_and_watch]
+name = "Mr. Game & Watch"
+melee = { kind = "gamewatch", status = "unverified", specials = "verified" }   # all four hand-ported (melee_ft_gamewatch.c): tests/melee/specials_gamewatch_*; the 7's food needs items on; his normal attacks' articles (greenhouse, manhole, torch, parachute, turtle, sparky) are not simulated
+brawl = { kind = "gamewatch", status = "unverified", specials = "verified" }   # traced (tests/brawl/sp_gnw_*, 22 scenarios + taunts, all pass): Chef (ground, air, held, tapped, hit), Judge (ground, air, hit, three in a row, ten in a row), Fire (ground, air, hit, drift, aerial cancel, landing), Oil Panic (empty, held, air, one / three lasers absorbed, the spill); normals in hits_gnw_* / land_gnw_*; Final Smash (Octopus) not ported
+sm4sh = { kind = "gamewatch", status = "unverified", specials = "approximate" }
+ultimate = { kind = "gamewatch", status = "unverified", specials = "approximate" }
+
+[fighter.ganondorf]
+name = "Ganondorf"
+melee = { kind = "ganon", status = "unverified", specials = "verified" }   # specials traced on Ganondorf: Warlock Punch, Gerudo Dragon, Wizard's Foot (ground) and Dark Dive; the air variants run Captain Falcon's traced code
+brawl = { kind = "ganon", status = "unverified", specials = "verified" }   # traced (tests/brawl/sp_ganon_*, 23 scenarios, all pass): Warlock Punch (ground, air, turn, hit), Wizard's Foot (ground, air, hit, air hits low and high, landing, wall), Dark Dive (ground, air, hit, ledge), Flame Choke (whiffs, ground catch, air catch, high air catch with the fall, against a shield); hurtboxes left out (brawl.captain.leg-pose)
+sm4sh = { kind = "ganon", status = "unverified", specials = "approximate" }
+ultimate = { kind = "ganon", status = "unverified", specials = "approximate" }
+
+[fighter.roy]
+name = "Roy"
+melee = { kind = "emblem", status = "unverified", specials = "verified" }   # every special traced on Roy (Marth's code, Roy's scripts and attributes): tests/melee/specials_roy_*
+sm4sh = { kind = "roy", status = "unverified", specials = "partial" }   # Flare Blade (tap, charge, air), Double-Edge Dance (chains, air) and Counter match the recordings (tests/sm4sh/sp_roy_*); Blazer matches until its first hit: its link angle (366) and set knockback are not modelled, so the victim's launches after it differ
+ultimate = { kind = "roy", status = "unverified", specials = "approximate" }
+
+# ---- Brawl newcomers --------------------------------------------------------------------------
+
+[fighter.wario]
+name = "Wario"
+brawl = { kind = "wario", status = "unverified", specials = "partial" }   # traced on Dolphin (tests/brawl/sp_wario_*): Chomp (bite, bitten victim, mash, throw), Corkscrew (ground, air, aimed, hit), Wario Waft (charge levels 1 to 3, lift, hit) and the Wario Bike (start, drive, turn, wheelie, ledge fall, jump off with the rider's launch, Down, Bump, the dropped bike item, a hit on the rider); open: the landing rebound on a pitched bike, Bump into a wall, picking up / throwing the dropped bike, Chomp eating another item and the scaled-victim rule (brawl.wario.bike-left, bike-item-tilt, chomp-left); the Final Smash is not ported
+sm4sh = { kind = "wario", status = "unverified", specials = "approximate" }   # approximate specials: all four (the Corkscrew traced; the Bike open: PB-S4-SPECIALS2)
+ultimate = { kind = "wario", status = "unverified", specials = "approximate" }   # approximate specials: up and down B
+
+[fighter.wario_man]
+# Wario's Final Smash form (Brawl's own fighter kind), not selectable, like Giga Bowser.
+name = "Wario-Man"
+forms_of = "wario"
+playable = false
+brawl = { kind = "warioman" }
+sm4sh = { kind = "warioman" }
+
+[fighter.meta_knight]
+name = "Meta Knight"
+brawl = { kind = "metaknight", status = "unverified", specials = "verified" }   # all four hand-ported (brawl_ft_metaknight.c, his kinetic types 100-107; Shuttle Loop's glide is the common Glide): tests/brawl/sp_metaknight_* (the cape's slash: cape_attack*); drill_hit matches to tick 345 (edge: divergence brawl.edge.after-jostle); five midair jumps (mk_multijump); the up throw carries the victim (Throw_Kirby, hits_mk_throw_hi: known capture hurtbox / coll-stop divergences)
+sm4sh = { kind = "metaknight", status = "unverified", specials = "partial" }   # S4-27: Shuttle Loop (ground, air, hit) and the ground Dimensional Cape equal the game; open: Mach Tornado spin-down, the air starts, Drill Rush landing (sm4sh.s4p.*). no jab (his is Attack100, the rapid jab, not simulated); tilts and the rest run
+ultimate = { kind = "metaknight", status = "unverified", specials = "approximate" }   # no jab (attack_11 isn't his: his jab is the rapid attack_100, not simulated); tilts and the rest run
+
+[fighter.pit]
+name = "Pit"
+brawl = { kind = "pit", status = "unverified", specials = "verified" }   # Palutena's Bow (tap, charged, full charge, aimed, air, steered arrow, floor, reflected, hit), Angel Ring (ground, air, mash, hit, reflecting a laser), Wings of Icarus (ground, air, steered, aerial cancel, run out), Mirror Shield (ground, air, tilted, hit, reflecting a laser) traced on Dolphin (tests/brawl/sp_pit_*); ground arrow shots start 0.11 off (brawl.pit.arrow-spawn), no wall/ceiling stop for the arrow (brawl.pit.arrow-map), the shield's health pool and capsule are not simulated (brawl.pit.mirror-capsule); not ported: the Final Smash
+sm4sh = { kind = "pit", status = "unverified", specials = "approximate" }
+ultimate = { kind = "pit", status = "unverified", specials = "approximate" }
+
+[fighter.zero_suit_samus]
+name = "Zero Suit Samus"
+forms_of = "samus"
+brawl = { kind = "szerosuit", status = "unverified", specials = "verified" }   # traced (tests/brawl/sp_zss_*, tether_zss_*, hits_zss_*, land_zss_*): Paralyzer (tap, charged, air, hit and stun), Plasma Whip and Wire (ground, air, hits, the air tether to the ledge and out of it: states exact, the swing approximate), Flip Jump (kick, turn, the footstool bounce on Fox), the whip grab (stand, dash, pivot, pull, pummel, throws), jab, tilts, three smashes, dash attack, five aerials and their landings; not: the Final Smash, the held Paralyzer's draw, the footstool on other fighters, ages 10..13 of the grab (research/brawl/divergences.toml brawl.zss.*)
+sm4sh = { kind = "szerosuit", status = "unverified", specials = "approximate" }
+ultimate = { kind = "szerosuit", status = "unverified", specials = "approximate" }
+
+[fighter.olimar]
+name = "Olimar"
+brawl = { kind = "pikmin", status = "unverified", specials = "partial" }   # the Pikmin are articles (queue, pluck, throw, order, the ground Chain, smashes, aerials, grab and throws traced); the air Chain and its ledge grab and the Pikmin dying with him are done (brawl.pikmin.chain-reach, die), a thrown Pikmin hurt or killed by an opponent and the Chain hitting a fighter in the air are traced (brawl.pikmin.hurt, chain-hit-victim); NOT done: a clinging Pikmin's hits to the tick, the colours' immunities, the air Chain's hitbox places, the colours' effects, jostle exact (brawl.pikmin.*)
+sm4sh = { kind = "pikmin", status = "unverified", specials = "approximate" }   # the Pikmin are article entities (PB-S4-OLIMAR, PB-S4-OLIMAR2, sm4sh.pikmin.party): a party of three at most (the game's article limit) in a fitted follow line, the lead's colour picks the colour's hit scripts; his standing and dash grab, pummel, throws and three smashes pass their Cemu recordings (sm4sh.pikmin.*, S4-18) with the first Pikmin's box from tables; Pikmin Throw (flight, landing, return, latch with its 3 ticks of hitlag, the fall out of the stage) equals pk_throw_far / pk_throw_left / pk_pluck_edge on the fighters; Winged Pikmin (lift 1.8, the glide's pull by count, its landing) equals the recordings with one, two and three Pikmin; the Pluck (live < 3, the hop and the walk into the line) and Pikmin Order (B + down out of a stand or a brake) pass their recordings; NOT done: the follow AI's run (pk_run_follow, the turn), the thrown flight's varying speed (sm4sh.pikmin.throw-speed, open), the second and third latched Pikmin's staling (sm4sh.pikmin.latch-stale), hit deaths and ledges, the other Pikmin of a smash or aerial (the first one's box only), the Pikmin's effects (their rotation is not checked), the pivot grab, the aerials' auto-cancel
+ultimate = { kind = "pikmin", status = "unverified" }   # the Pikmin are simulated articles (ult_ft_pikmin_art.inc: the Pluck, the throw, the cling, the grab chain, the smashes' boxes on a Pikmin)
+
+[fighter.lucas]
+name = "Lucas"
+brawl = { kind = "lucas", status = "unverified", specials = "verified" }   # PK Freeze, Fire, Thunder (+ Thunder 2), PSI Magnet traced; normals, aerials, throws and Rope Snake pulls (9 to 25 units) traced (hits_lucas_*, tether_lucas_*); Catch_Dash / Catch_Turn untraced (brawl.lucas.dash-trip); effects and sounds of every sp_lucas_* match the probe's spawns and ticks (claims brawl.pk.effects, brawl.pk.sound, brawl.freeze.sound)
+sm4sh = { kind = "lucas", status = "unverified", specials = "approximate" }   # approximate specials: all four (PK Freeze and PK Thunder's bodies traced, their articles open: PB-S4-SPECIALS2)
+ultimate = { kind = "lucas", status = "unverified", specials = "approximate" }
+
+[fighter.diddy_kong]
+name = "Diddy Kong"
+brawl = { kind = "diddy", status = "unverified", specials = "verified" }   # specials: Peanut Popgun, Monkey Flip (kick and cling), Rocketbarrel Boost (with the charge's armor and the hits that tear the barrels off in the charge and the flight) and Banana Peel traced (tests/brawl/sp_diddy_*); left (accepted): a weak hit in the flight, the barrel clanking with its attacker, fighters picking up / throwing a resting banana, landing mid-charge aim (divergences brawl.diddy.*)
+sm4sh = { kind = "diddy", status = "unverified", specials = "approximate" }
+ultimate = { kind = "diddy", status = "unverified", specials = "approximate" }
+
+[fighter.pokemon_trainer]
+name = "Pokemon Trainer"
+brawl = { kind = "poketrainer", status = "unverified", specials = "partial" }   # plays his Pokemon, Squirtle first: Pokemon Change (down B) swapping them with the ball's time, their stamina, a KO sending out the next one (brawl_players.c, brawl_ft_poke.c; tests/brawl/sp_squirtle_change, sp_squirtle_ko); the Trainer himself isn't a body, Final Smashes not ported (divergences brawl.pokemon.*)
+
+[fighter.squirtle]
+name = "Squirtle"
+forms_of = "pokemon_trainer"
+brawl = { kind = "pokezenigame", status = "unverified", specials = "partial" }   # Water Gun, Withdraw and Waterfall traced (tests/brawl/sp_squirtle_*); Withdraw on a slope traced (sp_squirtle_s_slope, _slope_r); left: the Water Gun's later drops fly a few degrees off (brawl.squirtle.water-aim), the floor's vertex crossing of a slide (brawl.ground.vertex-follow); down B: Pokemon Change to Ivysaur (brawl_players.c: stamina, tired power, the 58-tick wait and the KO handover match the game; the Trainer's body and the ball item are not simulated, brawl.pokemon.trainer)
+ultimate = { kind = "pzenigame", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B; down B: Pokemon Change to Ivysaur (ult_players.c)
+
+[fighter.ivysaur]
+name = "Ivysaur"
+forms_of = "pokemon_trainer"
+brawl = { kind = "pokefushigisou", status = "unverified", specials = "verified" }   # Bullet Seed, Razor Leaf and Vine Whip traced (tests/brawl/sp_ivysaur_*; the reach, blows, tether and Failure match the game in 11 scenarios; the swing on the vine is a template of the probe's catch, the rope gap of PORTING 9.1: brawl.ivysaur.lasso-swing); the pummel and the four throws match; down B: Pokemon Change to Charizard (traced in sp_pokemon_change_chain; the Trainer himself is not a body, brawl.pokemon.trainer); Final Smash not ported
+ultimate = { kind = "pfushigisou", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B; down B: Pokemon Change to Charizard
+
+[fighter.charizard]
+name = "Charizard"
+forms_of = "pokemon_trainer"
+brawl = { kind = "pokelizardon", status = "unverified", specials = "partial" }   # Flamethrower, Rock Smash and Fly traced (tests/brawl/sp_charizard_*); Rock Smash cut by a hit after the rock is taken traced (sp_charizard_s_cut_*); left: the flames' hit timing and part on a victim in hitstun (brawl.charizard.flame-contact, flame-pair); down B: Pokemon Change to Squirtle
+sm4sh = { kind = "lizardon", status = "unverified", specials = "approximate" }   # approximate specials: all four (Flamethrower and Flare Blitz recorded, open: PB-S4-SPECIALS2)
+ultimate = { kind = "plizardon", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B; down B: Pokemon Change to Squirtle
+
+[fighter.king_dedede]
+name = "King Dedede"
+brawl = { kind = "dedede", status = "unverified", specials = "verified" }   # traced on Dolphin (tests/brawl/sp_dedede_*): Inhale (catch, swallow, spit, struggle, walk, jump, turn, air), Super Dedede Jump (ground, air, hit, cancel), Jet Hammer (charge, hold, max, air, hit) and the Waddle Toss (Waddle Dee, Waddle Doo with its beam, the Gordo, picking a minion up with A, hits on the minions incl. his own jab, the cap, cut-off throws); open and recorded (brawl.dedede.*): other fighters' projectiles on a minion and the item-switch Capsule roll (shared gaps), untraced edges of the pick-up reach and the Gordo's second touch; the Final Smash is not ported
+sm4sh = { kind = "dedede", status = "unverified", specials = "approximate" }
+ultimate = { kind = "dedede", status = "unverified", specials = "approximate" }   # approximate specials: side, up and down B (no inhale)
+
+[fighter.lucario]
+name = "Lucario"
+brawl = { kind = "lucario", status = "unverified", specials = "verified" }   # the Aura (hit power by damage), Aura Sphere (charge, put away, shot, air, hit), Force Palm (burst at three ranges, the grab and throw), ExtremeSpeed (aimed, steered, from the floor, off the edge, bound) and Double Team (counter, reappearance, air) traced on Dolphin, 0 differing ticks bar the tail pose (brawl_ft_lucario.c, brawl_art_lucario.c; tests/brawl/sp_lucario_*, hits_lucario_*, land_lucario_*); not ported: Aura Storm, the sphere meeting the stage, the rush clinging to walls (brawl.lucario.*)
+sm4sh = { kind = "lucario", status = "unverified", specials = "partial" }   # S4-27: Extreme Speed, Double Team (miss, air, counter), Force Palm (miss, air) equal the game; open: the articles, the catch, the counter hit (sm4sh.s4p.*)
+ultimate = { kind = "lucario", status = "unverified", specials = "approximate" }
+
+[fighter.ike]
+name = "Ike"
+brawl = { kind = "ike", status = "unverified", specials = "verified" }   # all four hand-ported (brawl_ft_ike.c; Aether's sword is an article): tests/brawl/sp_ike_*, also jab, tilts, dash attack, throws, aerial landings (hits_ike_*, land_ike_*); not the Final Smash
+sm4sh = { kind = "ike", status = "unverified", specials = "approximate" }   # approximate specials: all four (Quick Draw traced, PB-S4-SPECIALS2)
+ultimate = { kind = "ike", status = "unverified", specials = "approximate" }
+
+[fighter.rob]
+name = "R.O.B."
+brawl = { kind = "robot", status = "unverified", specials = "verified" }   # Robo Beam (aim, charge counter, bounce, Super), Arm Rotor (spin, reflector, landing), Robo Burner (fuel, refuel) and Gyro (charge, throw, the item's flight, bounces, spin) traced on Dolphin (brawl_ft_rob.c, brawl_art_rob.c; tests/brawl/sp_rob_*, hits_rob_*, land_rob_*, ledge_rob_*, roll_rob_*); effects, sounds and models (burner flame / smoke, head lamp, beam trail, the Gyro's models) checked against the game's frames; the Gyro is picked up, held and thrown by other fighters (sp_rob_gyro_pickup*, sp_rob_gyro_throw*; the pickup from behind or in the air, an air catch, shield hits and reflection not probed: brawl.rob.gyro-pickup); not ported: the Final Smash (PORTING §9.1, brawl.rob.final)
+sm4sh = { kind = "robot", status = "unverified", specials = "approximate" }
+ultimate = { kind = "robot", status = "unverified", specials = "approximate" }
+
+[fighter.toon_link]
+name = "Toon Link"
+brawl = { kind = "toonlink", status = "unverified", specials = "verified" }   # Link's special classes with Toon's weapons and constants (brawl_ft_link.c kBrawlUniqToonLink): tests/brawl/sp_toonlink_*; Final Smash not traced; tether grab (Clawshot article) traced as Link's, the Z-air and the air tether to a ledge (fitted swing, brawl.link.air-tether) (tests/brawl/tether_toonlink_*)
+sm4sh = { kind = "toonlink", status = "unverified", specials = "approximate" }
+ultimate = { kind = "toonlink", status = "unverified", specials = "approximate" }
+
+[fighter.wolf]
+name = "Wolf"
+brawl = { kind = "wolf", status = "unverified", specials = "verified" }   # Fox's uniq processes with Wolf's constants and articles (brawl_ft_fox.c, kBrawlUniqWolf): tests/brawl/sp_wolf_* (blaster, flash, Fire Wolf ground/air/hit, reflector); not traced: Fire Wolf into a wall, the Final Smash
+ultimate = { kind = "wolf", status = "unverified", specials = "approximate" }
+
+[fighter.snake]
+name = "Snake"
+brawl = { kind = "snake", status = "unverified", specials = "verified" }   # traced (tests/brawl/sp_snake_*): Hand Grenade (tap, hold, cook, walk, dash, air, far, lob), Remote Missile (steer, air), Cypher (cancel, air), C4 (floor, air, slapped on a fighter, detonation), the three smashes' articles (mortar and shell, mine, RPG-7) uncharged and charged (usmash c20/c35/c70, fsmash c40/c70, dsmash c35/c70), normals (jab, tilts, throws, aerials); accepted differences (research/brawl/divergences.toml brawl.snake.*): the crouch's first ticks and the dash back's leg blend (leg IK), the stuck C4's blast box (model constraints), the flying grenade blast's damage 0.4% under; not done: the Final Smash
+ultimate = { kind = "snake", status = "unverified", specials = "approximate" }
+
+[fighter.sonic]
+name = "Sonic"
+brawl = { kind = "sonic", status = "unverified", specials = "verified" }
+sm4sh = { kind = "sonic", status = "unverified", specials = "partial" }   # PB-S4-SONIC: all four on his own MSC; traced (tests/sm4sh/sp_sonic_*): Homing Attack (spin, hover, plain flight, rebound, air; the lock-on flag), Spin Charge (hold, air, tap), Spin Dash (hold, hop, slide to the first contact, jump out, air), Spring Jump (squat, rise, the spring article standing and thrown down in the air); open: the lock-on flight's arc, the Spin Dash after its first hit, Spin Charge's hits, the spring launching a fighter that lands on it (research/sm4sh/divergences.toml sm4sh.sonic.*)
+ultimate = { kind = "sonic", status = "unverified", specials = "approximate" }
+
+# ---- Smash 4 newcomers ------------------------------------------------------------------------
+
+[fighter.mii_brawler]
+name = "Mii Brawler"
+sm4sh = { kind = "miifighter", status = "unverified", specials = "approximate" }   # the head is ours (render/miihead.h: blank; the game builds a Mii's head through the console's Mii library, not used); body c00/c01 = the default outfit (man/woman); default specials on the game's MSC, checked against Cemu recordings (PT-S4-MIIS: Shot Put, Onslaught, the up and down specials; divergences sm4sh.mii.*)
+ultimate = { kind = "miifighter", status = "unverified", specials = "approximate" }   # the default outfit (model/b_normal*_<m|f>/c<colour> and its skeleton); the head is ours (render/miihead.h: blank; the game builds a Mii's head through nn::mii, not used)
+
+[fighter.mii_swordfighter]
+name = "Mii Swordfighter"
+sm4sh = { kind = "miiswordsman", status = "unverified", specials = "approximate" }   # the head is ours (render/miihead.h: blank; the game builds a Mii's head through the console's Mii library, not used); body c00/c01 = the default outfit (man/woman); default specials on the game's MSC, checked against Cemu recordings (PT-S4-MIIS: up B, side B's Airborne Assault, down B's Blade Counter and its counter, Gale Strike's float equal; the Gale Strike tornado is not made)
+ultimate = { kind = "miiswordsman", status = "unverified", specials = "approximate" }   # the default outfit (model/b_normal*_<m|f>/c<colour> and its skeleton); the head is ours (render/miihead.h: blank; the game builds a Mii's head through nn::mii, not used)
+
+[fighter.mii_gunner]
+name = "Mii Gunner"
+sm4sh = { kind = "miigunner", status = "unverified", specials = "approximate" }   # the head is ours (render/miihead.h: blank; the game builds a Mii's head through the console's Mii library, not used); body c00/c01 = the default outfit (man/woman); default specials on the game's MSC, checked against Cemu recordings (PT-S4-MIIS: Charge Blast, Flame Pillar, Lunar Launch, the Reflector equal)
+ultimate = { kind = "miigunner", status = "unverified", specials = "approximate" }   # the default outfit (model/b_normal*_<m|f>/c<colour> and its skeleton); the head is ours (render/miihead.h: blank; the game builds a Mii's head through nn::mii, not used)
+
+[fighter.lucina]
+name = "Lucina"
+echo_of = "marth"
+sm4sh = { kind = "lucina", status = "unverified", specials = "partial" }   # the same four specials as Marth (the recordings show no difference in her scripts or rows): tests/sm4sh/sp_lucina_*; her sword article is not simulated
+ultimate = { kind = "lucina", status = "unverified", specials = "approximate" }
+
+[fighter.dark_pit]
+name = "Dark Pit"
+echo_of = "pit"
+sm4sh = { kind = "pitb", status = "unverified", specials = "approximate" }
+ultimate = { kind = "pitb", status = "unverified", specials = "approximate" }
+
+[fighter.rosalina]
+name = "Rosalina & Luma"
+sm4sh = { kind = "rosetta", status = "unverified", specials = "approximate" }   # approximate specials: all four (Gravitational Pull traced to its capture, PB-S4-SPECIALS); Luma a companion body (sm4sh_tico.c: follows, attacks with her, Luma Shot, KO and revival)
+ultimate = { kind = "rosetta", status = "unverified", specials = "approximate" }   # approximate specials: neutral (Luma Shot), up and down B; Luma a companion body (ult_tico.c: follows, attacks with her, KO and revival)
+
+[fighter.wii_fit_trainer]
+name = "Wii Fit Trainer"
+sm4sh = { kind = "wiifit", status = "unverified", specials = "approximate" }   # approximate specials: all four (Deep Breathing traced, PB-S4-SPECIALS)
+ultimate = { kind = "wiifit", status = "unverified", specials = "approximate" }
+
+[fighter.little_mac]
+name = "Little Mac"
+sm4sh = { kind = "littlemac", status = "unverified", specials = "partial" }   # S4-15: all four specials run (Straight Lunge, Rising Uppercut on the ground, Slip Counter missed and in the air, Jolt Haymaker missed equal the game's native calls and traces; open: the Haymaker's and the Uppercut's hits, the armour, the counter's timing, the air Uppercut)
+ultimate = { kind = "littlemac", status = "unverified", specials = "approximate" }
+
+[fighter.villager]
+name = "Villager"
+sm4sh = { kind = "murabito", status = "unverified", specials = "partial" }   # PB-S4-VILLAGER: the specials run from his MSC, traced against Cemu (tests/sm4sh/sp_murabito_*): Lloid Rocket with its article, flown and ridden, equals the game whole (ground, air, hit, ride; the slowdown's hit a tick early: sm4sh.murabito.rocket-slow-hit), the Timber plant with its seed and sprout (ground, air), the Pocket's catch, pull and store of Fox's laser (four recordings, to the release's shot); open: the watering's droplets, the tree and its chop, the release's shot, Balloon Trip's balloons (sm4sh.murabito.articles-open, pocket-release, hi-balloons); the flowerpot of his dash attack is traced (sp_murabito_pot_*)
+ultimate = { kind = "murabito", status = "unverified", specials = "verified" }   # Pocket (Fox's laser, Mario's fireball, shielded), Timber (plant, water, sprout, tree, chop, fall, stale), Lloid Rocket (ground, air, shield, ridden), Balloon Trip compare over whole scripts; the ridden rocket's air take-off is 0.027 off and its KO a record late (sim window to 784, ult.murabito.ride-air-takeoff)
+
+[fighter.palutena]
+name = "Palutena"
+sm4sh = { kind = "palutena", status = "unverified", specials = "approximate" }   # approximate specials: all four (the Warp traced, PB-S4-SPECIALS)
+ultimate = { kind = "palutena", status = "unverified", specials = "approximate" }
+
+[fighter.robin]
+name = "Robin"
+sm4sh = { kind = "reflet", status = "unverified", specials = "approximate" }   # all four from his MSC, the body traced; articles not made (PB-S4-SPECIALS)
+ultimate = { kind = "reflet", status = "unverified", specials = "approximate" }
+
+[fighter.duck_hunt]
+name = "Duck Hunt"
+sm4sh = { kind = "duckhunt", status = "unverified", specials = "approximate" }
+ultimate = { kind = "duckhunt", status = "unverified", specials = "approximate" }
+
+[fighter.bowser_jr]
+name = "Bowser Jr."
+sm4sh = { kind = "koopajr", status = "unverified", specials = "approximate" }   # approximate specials: all four (Abandon Ship traced, PB-S4-SPECIALS)
+ultimate = { kind = "koopajr", status = "unverified", specials = "approximate" }
+
+[fighter.shulk]
+name = "Shulk"
+sm4sh = { kind = "shulk", status = "unverified", specials = "approximate" }
+ultimate = { kind = "shulk", status = "unverified", specials = "approximate" }   # approximate specials: side, up and down B (no Monado arts)
+
+[fighter.greninja]
+name = "Greninja"
+sm4sh = { kind = "gekkouga", status = "unverified", specials = "approximate" }
+ultimate = { kind = "gekkouga", status = "unverified", specials = "approximate" }
+
+[fighter.pac_man]
+name = "Pac-Man"
+sm4sh = { kind = "pacman", status = "unverified", specials = "partial" }   # the sweep's aerial segment was cut by his long back throw each time; his aerials are the common ones. Specials (PB-S4-PACMAN, native diff against Cemu and 15 suite scenarios): Bonus Fruit's charge, hold, cancel and throw, on the ground and in the air, equal the game's statuses, motions and energies (tests/sm4sh/sp_pacman_n_*), and Fire Hydrant's leap equals it up to the landing. Open: the thrown fruit's flight and hit, the hydrant and its water, the trampoline (Pac-Jump past its apex) and the Power Pellet's chase (research/sm4sh/divergences.toml sm4sh.pacman.*)
+ultimate = { kind = "pacman", status = "unverified", specials = "approximate" }
+
+[fighter.mega_man]
+name = "Mega Man"
+sm4sh = { kind = "rockman", status = "unverified" }   # his jab is the Mega Buster (an article, not simulated); the sweep's grab didn't connect
+ultimate = { kind = "rockman", status = "unverified", specials = "approximate" }
+
+[fighter.ryu]
+name = "Ryu"
+sm4sh = { kind = "ryu", status = "unverified", specials = "partial" }   # jab (a series of three) and tilts: each a light (tap) and a strong (held) motion of his own, chosen by the attack button (sm4sh.ryu.*: hold window, jab series, the third jab's window and the tilts' hit side recorded and equal on Cemu but for the jostle, the tumble's end and two reaction details, S4-18); smashes, dash attack, aerials, grab and throws on the common code; specials (PB-S4-RYU, PB-S4-RYU2): the Hadoken (a ported article, the strength by the hold: W, M, S), Tatsumaki (ground, air, hit), Shoryuken (strength, rise scale, air) and Focus Attack run on his own MSC and equal the Cemu recordings (tests/sm4sh/sp_ryu_*: 56 scenarios, 49 whole and 7 in windows: research/sm4sh/divergences.toml sm4sh.ryu.*); open: the command inputs (no recorded stick motion made the game take one: sm4sh.ryu.command-open), the Shakunetsu Hadoken, special cancels on a hit, the Focus Attack's levels beyond the recordings
+ultimate = { kind = "ryu", status = "unverified", specials = "partial" }   # light/strong normals, command inputs, Hadoken, Shoryuken, Tatsumaki and Focus Attack run on the status interpreter; tests/ultimate/sp_ryu_* (with Ryu's and Ken's 106 together) pass on release 8396d494; open items in research/ultimate/claims.toml (ult.ryu.*) and status_interpreter.md
+
+[fighter.cloud]
+name = "Cloud"
+sm4sh = { kind = "cloud", status = "unverified", specials = "approximate" }
+ultimate = { kind = "cloud", status = "unverified", specials = "approximate" }
+
+[fighter.corrin]
+name = "Corrin"
+sm4sh = { kind = "kamui", status = "unverified", specials = "approximate" }
+ultimate = { kind = "kamui", status = "unverified", specials = "approximate" }
+
+[fighter.bayonetta]
+name = "Bayonetta"
+sm4sh = { kind = "bayonetta", status = "verified", specials = "approximate" }   # verified: movement (tests/sm4sh/movement_bayonetta.txt); her attacks are not trace-checked
+ultimate = { kind = "bayonetta", status = "unverified", specials = "approximate" }
+# ---- Ultimate newcomers and echoes ------------------------------------------------------------
+
+[fighter.inkling]
+name = "Inkling"
+ultimate = { kind = "inkling", status = "unverified", specials = "approximate" }   # the sweep's grab didn't connect (ink and specials aren't simulated)
+
+[fighter.ridley]
+name = "Ridley"
+ultimate = { kind = "ridley", status = "unverified", specials = "approximate" }
+
+[fighter.simon]
+name = "Simon"
+ultimate = { kind = "simon", status = "unverified", specials = "approximate" }
+
+[fighter.richter]
+name = "Richter"
+echo_of = "simon"
+ultimate = { kind = "richter", status = "unverified", specials = "approximate" }
+
+[fighter.king_k_rool]
+name = "King K. Rool"
+ultimate = { kind = "krool", status = "unverified", specials = "approximate" }
+
+[fighter.isabelle]
+name = "Isabelle"
+ultimate = { kind = "shizue", status = "unverified", specials = "partial" }   # Pocket, Lloid Rocket, Balloon Trip and the Fishing Rod (cast, miss, shield, empty reel, ledge) compare whole; open: the rod's catch of a fighter (hook, pull, throw) is fitted to ten recordings with windows on the caught fighter's place, and the close catches are specifications (ult.shizue.rod-open)
+
+[fighter.ken]
+name = "Ken"
+echo_of = "ryu"
+ultimate = { kind = "ken", status = "unverified", specials = "partial" }   # light/strong normals, command inputs, Hadoken, Shoryuken, Tatsumaki and Focus Attack run on the status interpreter; tests/ultimate/sp_ken_* (with Ryu's and Ken's 106 together) pass on release 8396d494; open items in research/ultimate/claims.toml (ult.ken.*) and status_interpreter.md
+
+[fighter.incineroar]
+name = "Incineroar"
+ultimate = { kind = "gaogaen", status = "unverified", specials = "approximate" }
+
+[fighter.piranha_plant]
+name = "Piranha Plant"
+ultimate = { kind = "packun", status = "unverified", specials = "approximate" }   # approximate specials: side, up and down B
+
+[fighter.joker]
+name = "Joker"
+ultimate = { kind = "jack", status = "unverified", specials = "approximate" }
+
+[fighter.hero]
+name = "Hero"
+ultimate = { kind = "brave", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B (no command menu)
+
+[fighter.banjo_and_kazooie]
+name = "Banjo & Kazooie"
+ultimate = { kind = "buddy", status = "unverified", specials = "approximate" }   # approximate specials: side, up and down B
+
+[fighter.terry]
+name = "Terry"
+ultimate = { kind = "dolly", status = "unverified", specials = "approximate" }
+
+[fighter.byleth]
+name = "Byleth"
+ultimate = { kind = "master", status = "unverified", specials = "approximate" }
+
+[fighter.min_min]
+name = "Min Min"
+ultimate = { kind = "tantan", status = "unverified" }   # the arm attacks are simulated articles; her grab's arms and the up special's springs are not yet (claim ult.tantan.arm-articles)
+
+[fighter.steve]
+name = "Steve"
+ultimate = { kind = "pickel", status = "unverified" }
+
+[fighter.sephiroth]
+name = "Sephiroth"
+ultimate = { kind = "edge", status = "unverified", specials = "approximate" }
+
+[fighter.pyra]
+name = "Pyra"
+ultimate = { kind = "eflame", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B; down B: the swap to Mythra (ult_players.c)
+
+[fighter.mythra]
+name = "Mythra"
+forms_of = "pyra"
+ultimate = { kind = "elight", status = "unverified", specials = "approximate" }   # approximate specials: neutral, side and up B; down B: the swap to Pyra
+
+[fighter.kazuya]
+name = "Kazuya"
+ultimate = { kind = "demon", status = "unverified", specials = "approximate" }
+
+[fighter.sora]
+name = "Sora"
+ultimate = { kind = "trail", status = "unverified", specials = "approximate" }
+
+[fighter.dark_samus]
+name = "Dark Samus"
+echo_of = "samus"
+ultimate = { kind = "samusd", status = "unverified", specials = "approximate" }
+
+[fighter.daisy]
+name = "Daisy"
+echo_of = "peach"
+ultimate = { kind = "daisy", status = "unverified", specials = "approximate" }
+
+[fighter.chrom]
+name = "Chrom"
+echo_of = "roy"
+ultimate = { kind = "chrom", status = "unverified", specials = "approximate" }
+# ---- bosses, enemies and test fighters ------------------------------------------------------
+
+[fighter.giga_bowser]
+# Melee: an Adventure/event boss. Brawl: Bowser's Final Smash transformation.
+name = "Giga Bowser"
+playable = false
+melee = { kind = "gkoopa" }
+brawl = { kind = "gkoopa" }
+sm4sh = { kind = "koopag" }
+ultimate = { kind = "koopag" }
+
+[fighter.male_wireframe]
+name = "Male Wireframe"
+playable = false
+melee = { kind = "boy" }
+
+[fighter.female_wireframe]
+name = "Female Wireframe"
+playable = false
+melee = { kind = "girl" }
+
+[fighter.sandbag]
+name = "Sandbag"
+playable = false
+melee = { kind = "sandbag" }
+
+[fighter.master_hand]
+name = "Master Hand"
+playable = false
+melee = { kind = "masterhand" }
+
+[fighter.crazy_hand]
+name = "Crazy Hand"
+playable = false
+melee = { kind = "crazyhand" }
+
+# The Fighting Alloy Team (Brawl's multi-man enemies), each on a veteran's frame.
+[fighter.red_alloy]
+name = "Red Alloy"
+playable = false
+brawl = { kind = "zako_boy" }
+
+[fighter.blue_alloy]
+name = "Blue Alloy"
+playable = false
+brawl = { kind = "zako_girl" }
+
+[fighter.yellow_alloy]
+name = "Yellow Alloy"
+playable = false
+brawl = { kind = "zako_child" }
+
+[fighter.green_alloy]
+name = "Green Alloy"
+playable = false
+brawl = { kind = "zako_ball" }
+
+[fighter.giga_mac]
+# Little Mac's Final Smash form (Smash 4's own fighter kind), not selectable.
+name = "Giga Mac"
+forms_of = "little_mac"
+playable = false
+sm4sh = { kind = "littlemacg" }
+
+[fighter.mega_lucario]
+# Lucario's Final Smash form (Smash 4's own fighter kind), not selectable.
+name = "Mega Lucario"
+forms_of = "lucario"
+playable = false
+sm4sh = { kind = "lucariom" }
+
+[fighter.fighting_mii_brawler]
+# Smash 4's multi-man enemies (the Fighting Mii Team), CPU only.
+name = "Fighting Mii Brawler"
+playable = false
+sm4sh = { kind = "miienemyf" }
+ultimate = { kind = "miienemyf" }
+
+[fighter.fighting_mii_swordfighter]
+name = "Fighting Mii Swordfighter"
+playable = false
+sm4sh = { kind = "miienemys" }
+ultimate = { kind = "miienemys" }
+
+[fighter.fighting_mii_gunner]
+name = "Fighting Mii Gunner"
+playable = false
+sm4sh = { kind = "miienemyg" }
+ultimate = { kind = "miienemyg" }

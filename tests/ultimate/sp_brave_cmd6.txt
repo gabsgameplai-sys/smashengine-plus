@@ -1,0 +1,16 @@
+# brave: command 6 (unrecorded) picked from the menu (wlog @menu @cmd=6 shows it as entry 0): opened 384, decided 539 (the open tick names the command for the sim: 380 + 4 x the recording index), then Hero walks to the idle Fox 72 units away and jabs.
+# Final Destination, items off. (wave 38b recording; research/ultimate/status_interpreter.md 54b)
+#   probes/switch/run_probe.py --headless --wlog "@menu @cmd=6" tests/ultimate/sp_brave_cmd6.txt out.jsonl --ticks 1300
+fighters brave fox
+stage end
+items off
+dummy 1
+
+384 0 B 0 -1
+386 0 - 0 0
+539 0 B 0 0
+541 0 - 0 0
+800 0 - -1 0
+860 0 - 0 0
+1000 0 A 0 0
+1002 0 - 0 0

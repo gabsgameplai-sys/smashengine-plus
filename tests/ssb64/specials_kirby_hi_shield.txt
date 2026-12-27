@@ -1,0 +1,13 @@
+# Kirby's Final Cutter against a shield (ref: wpKirbyCutterProcShield: nothing; the dive's hitbox on a shield):
+# Mario (port 1) holds his shield; Kirby walks up and cuts; the shockwave meets the shield and goes through.
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+
+400 1 Z 0 0
+400 0 - 50 0
+490 0 - 0 0
+500 0 B 0 80
+501 0 - 0 0
+900 0 - 0 0

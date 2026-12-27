@@ -1,0 +1,13 @@
+# Brawl specials: Peach floating, released, then jump again in the air (a second float) (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 X 0 0
+280 0 - 0 0
+300 0 X 0 0
+340 0 - 0 0
+500 0 - 0 0

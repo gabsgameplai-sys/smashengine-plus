@@ -1,0 +1,9 @@
+# Brawl specials: Diddy Kong, Peanut Popgun charged 40 frames (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 0
+280 0 - 0 0
+450 0 - 0 0

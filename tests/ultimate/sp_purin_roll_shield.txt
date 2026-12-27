@@ -1,0 +1,12 @@
+# purin: Rollout (B) charged 40 ticks and released into Fox (port 1) who holds his shield (R, 340 to 600). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_roll_shield.txt out.jsonl --ticks 760
+fighters purin fox
+stage end
+items off
+
+340 0 B 0 0
+340 1 R 0 0
+380 0 - 0 0
+382 0 - -1 0
+440 0 - 0 0
+600 1 - 0 0

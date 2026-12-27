@@ -1,0 +1,17 @@
+# Zelda's Nayru's Love (neutral B, ref: ftzeldaspecialn.c) on Final Destination, away from the dummy: on the ground (the script's
+# cmd_vars[0] = 1 makes the reflector, 2 once it exists, 0 takes it off; the body intangible between), then in the air after a full
+# hop (the entry cuts the x speed by attrs x8, gravity starts after attrs x4 frames, ftCommon_CalcSelfAccel_DeaccelQuickAir), landing
+# out of it in the same move (SpecialAirN -> SpecialN with the reflector carried over). GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+220 0 X 0 0
+223 0 - 0 0
+232 0 B 0 0
+233 0 - 0 0
+330 0 - 0 0

@@ -1,0 +1,12 @@
+# ganon: a dash at Fox, then Warlock Punch (side B) point blank while Fox jabs (port 1, A) into it. Final Destination, items off. (wave 51e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_w51e_punchjab.txt out.jsonl --ticks 700
+fighters ganon fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0
+329 1 A 0 0
+331 1 - 0 0

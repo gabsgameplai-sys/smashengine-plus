@@ -1,0 +1,11 @@
+# pacman: Power Pellet (side B) held 45 ticks (the full charge) toward an idle Fox 72 units away, released (wave 32e). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet_hold.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 B -1 0
+332 0 B 0 0
+376 0 - 0 0

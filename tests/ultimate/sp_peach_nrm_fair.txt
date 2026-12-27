@@ -1,0 +1,14 @@
+# peach: normals script 'nrm_air' (fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_nrm_fair.txt out.jsonl --ticks 559
+fighters peach fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+408 0 - 0 0
+435 0 X 0 0
+437 0 - 0 0
+448 0 - 0 0 -1 0
+450 0 - 0 0
+451 0 - 0 0

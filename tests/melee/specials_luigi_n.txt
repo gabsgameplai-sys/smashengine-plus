@@ -1,0 +1,22 @@
+# Luigi's Fireball (neutral B, ref: ftluigispecialn.c, itluigifireball.c) on Final Destination: a ground
+# fireball (the script's throw flag spawns it at the hand; it flies straight, with no gravity, for its
+# lifetime and ends where it stops), then a full hop and an air fireball, then a run toward the dummy
+# and a fireball into it (the hit ends the item).
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+200 0 X 0 0
+203 0 - 0 0
+215 0 B 0 0
+216 0 - 0 0
+300 0 - 127 0
+335 0 - 0 0
+400 0 B 0 0
+401 0 - 0 0
+480 0 - 0 0

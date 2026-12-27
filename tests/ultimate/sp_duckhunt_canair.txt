@@ -1,0 +1,16 @@
+# duckhunt: a full jump, the Trick Shot in the air and B again to shoot it, then the Clay Pigeon thrown away from Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_canair.txt out.jsonl --ticks 800
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+350 0 B 0 0
+352 0 - 0 0
+540 0 X 0 0
+542 0 - 0 0
+566 0 B 1 0
+568 0 - 0 0

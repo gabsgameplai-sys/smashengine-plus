@@ -1,0 +1,146 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Link's held bow, SpecialN: SpecialNLoop (claim sm4sh.motion.anim-alias-specials)
+game sm4sh
+fighters link link
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 132 0
+place 133 1 0 1 -1
+place 133 0 -12 1 1
+probe 186 0
+place 426 0 12 1 -1
+probe 497 0
+place 498 1 0 1 1
+place 498 0 12 1 -1
+probe 571 0
+place 572 1 0 1 -1
+place 572 0 -87.9000015 -10 1
+probe 1384 0
+place 1454 1 0 1 -1
+place 1454 0 -12 1 1
+probe 1575 0
+place 1576 1 0 1 1
+place 1576 0 12 1 -1
+probe 1687 0
+place 1688 1 0 1 -1
+place 1688 0 -12 1 1
+probe 1779 0
+place 1780 1 0 1 1
+place 1780 0 12 1 -1
+probe 1911 0
+place 2122 1 0 1 -1
+place 2122 0 -87.9000015 -10 1
+probe 2934 0
+place 3004 1 0 1 1
+place 3004 0 87.9000015 -10 -1
+probe 3816 0
+place 3886 1 0 1 1
+place 3886 0 12 1 -1
+probe 3972 0
+place 3973 1 0 1 1
+place 3973 0 12 1 -1
+probe 4094 0
+place 4317 1 0 1 -1
+place 4317 0 -12 1 1
+probe 4378 0
+place 4388 1 0 1 1
+place 4388 0 12 1 -1
+probe 4476 0
+place 4477 1 0 1 1
+place 4477 0 116.900002 -18 -1
+probe 4678 0
+place 4679 1 0 1 1
+place 4679 0 87.9000015 -10 -1
+probe 4761 0
+place 4762 1 0 1 1
+place 4762 0 12 1 -1
+probe 4853 0
+place 4854 1 0 1 1
+place 4854 0 12 1 -1
+probe 4995 0
+place 4996 1 0 1 -1
+place 4996 0 -12 1 1
+probe 5158 0
+place 5398 0 12 1 -1
+probe 5465 0
+place 5705 0 12 1 -1
+probe 5796 0
+place 5846 1 0 1 -1
+place 5846 0 -12 1 1
+probe 5907 0
+place 5908 1 0 1 1
+place 5908 0 87.9000015 -10 -1
+probe 5990 0
+place 6028 1 0 1 1
+place 6028 0 12 1 -1
+probe 6154 0
+place 6394 0 12 1 -1
+probe 6506 0
+place 6524 1 0 1 1
+place 6524 0 12 1 -1
+probe 6625 0
+place 6865 0 -12 1 1
+probe 7026 0
+place 7027 1 0 1 -1
+place 7027 0 -12 1 1
+probe 7108 0
+place 7109 1 0 1 -1
+place 7109 0 -12 1 1
+probe 7270 0
+place 7271 1 0 1 -1
+place 7271 0 -12 1 1
+probe 7338 0
+place 7578 0 12 1 -1
+probe 7659 0
+place 7660 1 0 1 1
+place 7660 0 12 1 -1
+probe 7811 0
+place 7812 1 0 1 -1
+place 7812 0 -12 1 1
+probe 7903 0
+place 7904 1 0 1 -1
+place 7904 0 -12 1 1
+probe 8065 0
+place 8066 1 0 1 -1
+place 8066 0 -12 1 1
+probe 8157 0
+place 8158 1 0 1 -1
+place 8158 0 -12 1 1
+probe 8223 0
+place 8251 1 0 1 1
+place 8251 0 12 1 -1
+probe 8362 0
+place 8602 0 -12 1 1
+probe 8733 0
+place 8734 1 0 1 1
+place 8734 0 87.9000015 -10 -1
+probe 8896 0
+place 8897 1 0 1 1
+place 8897 0 12 1 -1
+probe 8968 0
+place 9208 0 -12 1 1
+probe 9309 0
+place 9549 0 -12 1 1
+probe 9660 0
+place 9824 1 0 1 -1
+place 9824 0 -12 1 1
+probe 9857 0
+place 9882 1 0 1 1
+place 9882 0 12 1 -1
+probe 9973 0
+place 9974 1 0 1 -1
+place 9974 0 -12 1 1
+probe 10156 0
+place 10157 1 0 1 -1
+place 10157 0 -12 1 1
+probe 10218 0
+place 10219 1 0 1 -1
+place 10219 0 -12 1 1
+10275 0 B 0 0 0 0
+end 10331

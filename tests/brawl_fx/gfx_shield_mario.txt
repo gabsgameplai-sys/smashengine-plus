@@ -1,0 +1,9 @@
+# Brawl shield bubble (PB-B-GFX): Mario raises his shield at tick 300 and holds it (neutral stick) to 380, Fox idles.
+# Frames of the held bubble for the game-vs-app comparison.
+fighters mario fox
+stage final
+items off
+
+215 0 - 0 0
+300 0 R 0 0 0 0 0 255
+380 0 - 0 0

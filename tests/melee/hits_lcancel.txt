@@ -1,0 +1,18 @@
+# L-cancel: hits_aerial.txt's short-hopped neutral air (it lands at tick 225), with L pressed
+# four frames before the landing: LandingAirN's lag is shortened (ftCo_LandingAir.c: a shoulder
+# press within ftCommonData.xE4 frames plays the landing at rate xE8).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+196 0 X 0 0
+197 0 - 127 0
+201 0 A 0 0
+202 0 - 127 0
+214 0 - 0 0
+221 0 L 0 0
+222 0 - 0 0

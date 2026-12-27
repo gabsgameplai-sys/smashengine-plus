@@ -1,0 +1,16 @@
+# littlemac: a dash at Fox, Slip Counter (down B) while Fox jabs (port 1, A), twice (the second counter ends before Fox's jab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_counter.txt out.jsonl --ticks 800
+fighters littlemac fox
+stage end
+items off
+
+300 0 - -1 0
+316 0 - 0 0
+320 0 B 0 -1
+322 0 - 0 0
+326 1 A 0 0
+328 1 - 0 0
+480 0 B 0 -1
+482 0 - 0 0
+484 1 A 0 0
+486 1 - 0 0

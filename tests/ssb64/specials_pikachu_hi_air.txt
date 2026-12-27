@@ -1,0 +1,33 @@
+# Pikachu's Quick Attack in the air (ref: ftpikachuspecialhi.c): SpecialAirHiStart (frozen, intangible; gravity
+# 0.8, the drift's friction) then the zip along the stick (ftPikachuSpecialAirHiSetStatus), and what the zip does
+# when it meets the floor (ftPikachuSpecialAirHiProcMap):
+#   1. aimed down-left at 45 degrees: the floor is met within 135 degrees of the zip, so it carries on along the
+#      ground (SpecialHi keeping its frame), then SpecialHiEnd;
+#   2. aimed straight down: more than 135 degrees, the zip ends there (SpecialHiEnd on the ground);
+#   3. off the right edge, aimed left and down at the ledge: the ledge catch.
+# Dream Land, Pikachu 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters pikachu mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. full jump, Quick Attack down-left
+400 0 U 0 0
+401 0 - 0 0
+410 0 B 0 80
+411 0 - -56 -56
+470 0 - 0 0
+# 2. full jump, straight down
+540 0 U 0 0
+541 0 - 0 0
+550 0 B 0 80
+551 0 - 0 -80
+610 0 - 0 0
+# 3. run off the right edge, jump, Quick Attack back at the ledge
+680 0 - 80 0
+760 0 U 80 0
+761 0 - 80 0
+775 0 B 0 80
+776 0 - -60 -50
+840 0 - 0 0
+920 0 - 0 0

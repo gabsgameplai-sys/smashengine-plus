@@ -1,0 +1,12 @@
+# Brawl: Luigi dash attack, effects only (tools/fxrec.sh).
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+270 0 - -127 0
+282 0 A -127 0
+284 0 - 0 0
+400 0 - 0 0

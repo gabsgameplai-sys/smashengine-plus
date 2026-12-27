@@ -1,0 +1,16 @@
+# Brawl hits: clank. Two Marths run at each other symmetrically (port 0 from x=+60 left, port 1 from
+# x=-60 right, released on the same tick) and forward-smash on the same tick, so their hitboxes meet
+# on the same frame. Release ticks 228..232 all clank (not a knife edge); 230 is the middle.
+# Expect: two clank events on tick 310 (one per side, 14.7 each) and both in Rebound_Stop.
+fighters marth marth
+stage final
+items off
+
+215 0 - -127 0
+215 1 - 127 0
+230 0 - 0 0
+230 1 - 0 0
+300 0 - 0 0 -127 0
+300 1 - 0 0 127 0
+302 0 - 0 0 0 0
+302 1 - 0 0 0 0

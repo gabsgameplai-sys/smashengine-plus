@@ -1,0 +1,33 @@
+# The UI themes' "grid": a quiet dark ground, no flames, the HUD garnish (hairlines, crosshairs, dot grids,
+# circuit traces) in cyan, a little cloud for depth.
+spikes = 0
+ribbons = 0
+core_size = 0
+frac_layers = 0
+cloud_amt = 0.35
+cloud_scale = 2.2
+cloud_warp = 0.8
+erase = 0.5
+layer_res = 0.5
+zoom_bg = 0.05
+zoom_fg = 0
+bg0 = #12324a
+bg1 = #03070d
+bg_radius = 1.1
+ink0 = #02060a
+ink1 = #0f2a3d
+ink2 = #6fd8ff
+light = #c8f4ff
+accent = #2fe0ff
+hud = #7fe8ff
+fg = #d8f2ff
+paper = #050d16
+hud_amt = 1
+hud_alpha = 0.8
+bloom = 0.6
+bloom_thresh = 0.8
+vignette = 0.7
+grain = 0.05
+grid_wave = 0.8
+grid_bright_amp = 0
+grid_bright_push = 0

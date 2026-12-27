@@ -1,0 +1,11 @@
+# rockman: the Crash Bomber (side special at 480) against Fox who jumps at 514 (rising, about 6 up when the bomb arrives at 522), to name the point the bomb sticks to
+# (claim ult.rockman.crashbomb-point). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_cb_air1.txt out.jsonl --ticks 700
+fighters rockman fox
+stage end
+items off
+
+480 0 B -1 0
+482 0 - 0 0
+514 1 X 0 0
+516 1 - 0 0

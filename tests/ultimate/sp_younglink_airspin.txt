@@ -1,0 +1,12 @@
+# younglink: a dash at an idle Fox, a jump from the run, and the Spin Attack (up B) in the air next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_airspin.txt out.jsonl --ticks 700
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 X -1 0
+328 0 - -1 0
+346 0 B 0 1
+348 0 - 0 0

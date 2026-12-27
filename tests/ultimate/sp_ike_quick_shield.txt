@@ -1,0 +1,12 @@
+# ike: a run and Quick Draw (side B) at Fox holding his shield (port 1): does the dash end on a shield? Final Destination, items off. (wave 33b)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_quick_shield.txt out.jsonl --ticks 620
+fighters ike fox
+stage end
+items off
+
+300 0 - -1 0
+318 0 - 0 0
+320 1 R 0 0
+322 0 B -1 0
+324 0 - 0 0
+420 1 - 0 0

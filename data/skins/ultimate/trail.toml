@@ -1,0 +1,7 @@
+# Sora: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# his spiky brown hair: the whole texture is hair strands, but came out as a mix of skin and trousers
+[[texture]]
+name = "def_trail_002_col"
+label = "hair.hair"

@@ -1,0 +1,16 @@
+# captain: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_nrm_nair.txt out.jsonl --ticks 646
+fighters captain fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+445 0 - -0.35 0
+456 0 - 0 0
+458 0 X -0.5 0
+460 0 - -0.5 0
+463 0 A 0 0
+465 0 - 0 0
+466 0 - 0 0

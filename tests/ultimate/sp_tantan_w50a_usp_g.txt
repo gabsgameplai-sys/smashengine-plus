@@ -1,0 +1,15 @@
+# tantan (wave 50a): one down special (the right arm's swap), the up special on the ground, then a jump and the up special in the air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w50a_usp_g.txt out.jsonl --ticks 1000
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 B 0 1
+422 0 - 0 0
+620 0 X 0 0
+622 0 - 0 0
+660 0 B 0 1
+662 0 - 0 0

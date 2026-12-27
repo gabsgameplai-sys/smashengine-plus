@@ -1,0 +1,22 @@
+# Mario's Fireball (neutral B, ref: ftmariospecialn.c, itmariofireball.c) on Final Destination, away from the dummy: a ground one
+# (the script's throw flag 0 spawns it at the hand's bone; it flies with the item's gravity and bounces off the
+# floor at ItemAttr.x58 of its speed until it is slower than its attribute or its life ends), a full hop and an
+# air one (SpecialAirN, landing out of it into SpecialN), then a third into the dummy's side.
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+200 0 X 0 0
+203 0 - 0 0
+215 0 B 0 0
+216 0 - 0 0
+300 0 - 127 0
+335 0 - 0 0
+400 0 B 0 0
+401 0 - 0 0
+520 0 - 0 0

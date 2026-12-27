@@ -1,0 +1,18 @@
+# Yoshi's egg shield and roll (ref: ftCommonGuardOnProcUpdate, ftCommonGuardSetStatusFromEscape, ftCommonEscapeProcUpdate,
+# ftCommonGuardCheckInterruptEscape): Yoshi shields (GuardOn, then Guard with his model hidden in the egg), rolls forward
+# holding Z, which takes him straight back into Guard at the roll's end (GuardOn set and replaced in the same tick); he lets go
+# (GuardOff), then shields and rolls back with Z let go mid-roll, which ends in Wait.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110, a dummy. GO at tick ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+420 0 Z 0 0
+470 0 Z 80 0
+474 0 Z 0 0
+540 0 - 0 0
+600 0 Z 0 0
+640 0 Z -80 0
+644 0 Z 0 0
+650 0 - 0 0

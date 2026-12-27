@@ -1,0 +1,9 @@
+# Lylat Cruise (stage/fox_lylatcruise, xstarfox_00.lvd; PB-U-STGBX, research/ultimate/stages.md): Mario (port 0) and Fox (port 1, a CPU
+# held neutral) stand still on their spawns for 1500 ticks: any tilt of the ship shows as the fighters' y and x drifting on their floors.
+#   probes/switch/run_probe.py research/ultimate/stage_scenarios/stage_lylat_idle.txt out.jsonl --ticks 1500 --headless
+fighters mario fox
+stage fox_lylatcruise
+items off
+dummy 1
+
+1500 0 - 0 0

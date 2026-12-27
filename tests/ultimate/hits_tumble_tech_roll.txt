@@ -1,0 +1,15 @@
+# As hits_tumble_tech, but Fox holds the stick toward the stage's middle: a tech roll (PassiveFb).
+# Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_tumble_tech_roll.txt out.jsonl --ticks 760
+fighters mario fox
+stage end
+items off
+
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+505 1 R 1 0
+509 1 - 0 0

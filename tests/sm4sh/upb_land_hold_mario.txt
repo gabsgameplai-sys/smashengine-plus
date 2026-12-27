@@ -1,0 +1,41 @@
+# mario: up B in the air after a full jump, then a button or the stick held through the special fall's landing lag (which
+# commands a held input keeps alive in Smash 4; the playtest note "up B twice", 2026-12-05 152528_ultimate_mewtwo-yoshi note 2).
+# Five trials 260 ticks apart, each pressed 2 records before the landing (88 after the jump) and held 45 ticks: (1) the stick up
+# alone; (2) the jump button (X); (3) the attack button (A); (4) B with the stick neutral; (5) the stick up pressed 8 records
+# before the landing and held. Final Destination, items off, an idle Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/upb_land_hold_mario.txt out.jsonl --ticks 1660
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+345 0 - 0 0
+352 0 B 0 1
+354 0 - 0 0
+426 0 - 0 1
+471 0 - 0 0
+600 0 X 0 0
+605 0 - 0 0
+612 0 B 0 1
+614 0 - 0 0
+686 0 X 0 0
+731 0 - 0 0
+860 0 X 0 0
+865 0 - 0 0
+872 0 B 0 1
+874 0 - 0 0
+946 0 A 0 0
+991 0 - 0 0
+1120 0 X 0 0
+1125 0 - 0 0
+1132 0 B 0 1
+1134 0 - 0 0
+1206 0 B 0 0
+1251 0 - 0 0
+1380 0 X 0 0
+1385 0 - 0 0
+1392 0 B 0 1
+1394 0 - 0 0
+1460 0 - 0 1
+1505 0 - 0 0

@@ -1,0 +1,16 @@
+# Yoshi's Egg Roll turned on the floor (SpecialSLoop_0's IASA -> SpecialSLoop_1: the roll slows against its old way, the lean about z, TopN turning with the speed left; then SpecialSLoop_0 the other way with a new instance of the move, fn_8012EFC0).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+150 0 B 100 0
+151 0 - 100 0
+152 0 - 100 0
+205 0 - -100 0
+206 0 - -100 0
+250 0 - 0 0
+400 0 - 0 0

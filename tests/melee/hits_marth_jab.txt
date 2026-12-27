@@ -1,0 +1,13 @@
+# Marth jab 1 on a standing Marth dummy (Final Destination): Marth's hurtboxes, his sword's
+# hitboxes and his cape's bone dynamics. Marth runs slower than Fox: he releases at tick 175 and
+# stops at x=44.5 (tick 201), then jabs at 210.
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 A 0 0
+212 0 - 0 0

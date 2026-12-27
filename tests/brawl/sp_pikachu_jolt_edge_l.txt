@@ -1,0 +1,14 @@
+# Brawl specials: Pikachu's Thunder Jolt running off Final Destination's left edge (x -86.876, floor 0.64).
+# Port 1 (Pikachu, x=-60, facing right) turns and walks left to about x=-72, then taps B on tick 240; port 0 (Fox, x=+60) is a dummy.
+# Expect: the ball lands, its run hops left to the edge and goes round the corner, down the wall and under the stage
+# (the mirror of sp_pikachu_jolt_edge_r).
+fighters fox pikachu
+stage final
+items off
+dummy 0
+
+215 1 - -60 0
+232 1 - 0 0
+240 1 B 0 0
+242 1 - 0 0
+# --ticks 520

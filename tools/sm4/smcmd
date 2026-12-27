@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""smcmd: the command words of ControlModule (sys 0xE selector 0xA, categories 0..3) the game's MSC reads each tick, against the sim's.
+
+    smcmd sigs GAMEDIR NAME            per input line of tests/sm4sh/[natives/]NAME.txt: the game's words on that tick, each bit with the
+                                       number of ticks it then stays on (a pad sweep's signature table)
+    smcmd tl   GAMEDIR NAME [T0 T1]    a line each time the input or a word changes (input, status, words, flag 0x13)
+    smcmd fit  GAMEDIR NAME... [--sp]  runs sm4shsim on each script (the sim's trace field sm4sh.cmd: the words as the controller update made
+                                       them) and counts the ticks whose four words equal the game's first read of the tick, then the
+                                       differing bits (game-only / sim-only) with examples. --sp: only ticks in Fox's special statuses
+                                       (0x152..0x15f), the ones the sim runs from the bytecode
+
+GAMEDIR holds the Cemu recordings (`<name>.jsonl` and `<name>.jsonl.sys`, probes/cemu/run_probe.py --batch DIR --systrace auto). The
+sim is `$SM4_BUILD/sm4shsim` (default ROOT/build); its output goes to $SM4_OUT (default /tmp/smashengine/smcmd). The pad-sweep scripts are
+written by tools/sm4/gen_s414_scripts.py (tests/sm4sh/natives/cmd_*.txt). Research notes: research/sm4sh/status_log.md S4-14.
+"""
+import collections
+import importlib.machinery
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+_ld = importlib.machinery.SourceFileLoader("smsysdiff", os.path.join(HERE, "smsysdiff"))
+_spec = importlib.util.spec_from_loader("smsysdiff", _ld)
+SD = importlib.util.module_from_spec(_spec)
+_ld.exec_module(SD)
+
+
+def script_path(name):
+    for d in ("tests/sm4sh/natives", "tests/sm4sh"):
+        p = os.path.join(ROOT, d, name + ".txt")
+        if os.path.exists(p):
+            return p
+    sys.exit("smcmd: no script " + name)
+
+
+def load(sys_path, script):
+    recs, stat = SD.load_calls(sys_path, True)
+    ev = []
+    for ln in open(script):
+        f = ln.split("#")[0].split()
+        if len(f) == 5 and f[1] == "0":
+            ev.append((int(f[0]), f[2], float(f[3]), float(f[4])))
+    ev.sort()
+    return recs, stat, ev
+
+
+def words(recs, tick, who="fighter0"):
+    """The first read of each category in the tick (and the flag 0x13): {0..3: word, 'f': flag}."""
+    w = {}
+    for pc, sid, args, res in recs.get((tick, who), []):
+        if sid.lower() != "e" or not args:
+            continue
+        if args[0].lower() == "a" and len(args) > 1:
+            w.setdefault(int(args[1], 16), int(res, 16))
+        elif args[0].lower() == "13":
+            w.setdefault("f", int(res, 16))
+    return w
+
+
+def input_at(ev, t):
+    cur = None
+    for e in ev:
+        if e[0] <= t:
+            cur = e
+    return cur
+
+
+def cmd_sigs(gd, name):
+    recs, stat, ev = load(os.path.join(gd, name + ".jsonl.sys"), script_path(name))
+    W = {t: words(recs, t) for t in set(t for t, _ in recs)}
+    for e in ev:
+        t = e[0]
+        if t not in W or 0 not in W[t]:
+            continue
+        st = stat.get((t - 1, 0))
+        out = []
+        for c in range(4):
+            v = W[t].get(c, 0)
+            parts = []
+            for b in range(32):
+                if v >> b & 1:
+                    u = t
+                    while u + 1 in W and (W[u + 1].get(c, 0) >> b) & 1:
+                        u += 1
+                    parts.append("%#x:%d" % (1 << b, u - t + 1))
+            if parts:
+                out.append("c%d[%s]" % (c, " ".join(parts)))
+        print("%5d %-2s %5g %5g st=%-4s %s" % (t, e[1], e[2], e[3], "%x" % st[0] if st else "?", " ".join(out) or "(none)"))
+
+
+def cmd_tl(gd, name, t0=0, t1=1 << 30):
+    recs, stat, ev = load(os.path.join(gd, name + ".jsonl.sys"), script_path(name))
+    last = None
+    for t in sorted(set(t for t, _ in recs)):
+        if t < t0 or t > t1:
+            continue
+        w = words(recs, t)
+        cur = input_at(ev, t)
+        key = (tuple(w.get(i) for i in range(4)), w.get("f"), cur)
+        if key != last:
+            st = stat.get((t - 1, 0))
+            print("%5d in=%s st=%s c0=%s c1=%s c2=%s c3=%s f=%s" % (t, ("%s %g %g" % cur[1:]) if cur else "-", "%x" % st[0] if st else "?",
+                  *["%x" % v if v is not None else "." for v in key[0]], key[1]))
+        last = key
+
+
+def cmd_fit(gd, names, only_sp):
+    build = os.environ.get("SM4_BUILD", os.path.join(ROOT, "build"))
+    out = os.environ.get("SM4_OUT", "/tmp/smashengine/smcmd")
+    os.makedirs(out, exist_ok=True)
+    tot = collections.Counter()
+    ex = {}
+    for nm in names:
+        g = os.path.join(gd, nm + ".jsonl")
+        n = sum(1 for _ in open(g))
+        o = os.path.join(out, nm + ".jsonl")
+        subprocess.run([os.path.join(build, "sm4shsim"), "--inputs", script_path(nm), "--trace", g, "--out", o, "--ticks", str(n)], capture_output=True)
+        sim, sst = {}, {}
+        for ln in open(o):
+            d = json.loads(ln)
+            f = d["fighters"][0]
+            sim[d["tick"]] = f["x"].get("sm4sh.cmd")
+            sst[d["tick"]] = f["state"]
+        recs, _ = SD.load_calls(g + ".sys", True)
+        ok = bad = 0
+        for t in sorted(set(k[0] for k in recs)):
+            w = words(recs, t)
+            if 0 not in w or sim.get(t) is None:
+                continue
+            if only_sp and not (0x152 <= sst.get(t - 1, 0) <= 0x15F):
+                continue
+            diff = False
+            for c in range(4):
+                gv, sv = w.get(c, 0), sim[t][c]
+                for b in range(32):
+                    if (gv >> b & 1) != (sv >> b & 1):
+                        diff = True
+                        k = (c, b, "game-only" if gv >> b & 1 else "sim-only")
+                        tot[k] += 1
+                        ex.setdefault(k, []).append((nm, t))
+            ok, bad = (ok, bad + 1) if diff else (ok + 1, bad)
+        print("%-24s ticks equal=%d differing=%d" % (nm, ok, bad))
+    for k, n in sorted(tot.items()):
+        print("cat%d bit%-2d (%#10x) %-9s %5d  e.g. %s" % (k[0], k[1], 1 << k[1], k[2], n, ex[k][:3]))
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) < 3 or a[0] not in ("sigs", "tl", "fit"):
+        sys.exit(__doc__)
+    if a[0] == "sigs":
+        cmd_sigs(a[1], a[2])
+    elif a[0] == "tl":
+        cmd_tl(a[1], a[2], *(int(x) for x in a[3:5]))
+    else:
+        cmd_fit(a[1], [x for x in a[2:] if not x.startswith("--")], "--sp" in a)
+
+
+if __name__ == "__main__":
+    main()

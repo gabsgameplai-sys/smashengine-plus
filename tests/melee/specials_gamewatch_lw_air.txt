@@ -1,0 +1,15 @@
+# Oil Panic in the air (ref: ftGw_SpecialAirLw_Enter: x divided by attrs x64, y 0; ftGw_SpecialAirLw_Phys: gravity x6C, terminal x70,
+# friction x68; landing in the move is ftGw_SpecialAirLw_AirToGround with the absorber kept): a jump, down B held at the top, let go and
+# landed. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 127 0
+126 0 - 127 0
+140 0 B 0 -127
+141 0 B 0 0
+220 0 - 0 0
+500 0 - 0 0

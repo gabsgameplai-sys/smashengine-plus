@@ -1,0 +1,27 @@
+# Link's Boomerang (ref: ftlinkspecialn.c, wplinkboomerang.c): special N.
+# The boomerang leaves at the script's flag 0 with speed 85 (tilt) or 114 (smash, the stick flicked to 56 or more
+# with B), angled up or down by the stick up to 30 degrees, slows by 1.4 a frame to 10, turns and returns under a
+# homing toward Link (8 damage on the way back), and Link catches it within 180 units (SpecialNGet).
+#   1. a tilt on the ground, caught
+#   2. a second B while the boomerang is out (SpecialNEmpty)
+#   3. a smash throw angled up
+#   4. an aerial one
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 0
+401 0 - 0 0
+470 0 B 0 0
+471 0 - 0 0
+700 0 - 0 0
+780 0 B 80 30
+781 0 - 80 30
+782 0 - 0 0
+1000 0 - 0 0
+1020 0 U 0 0
+1021 0 - 0 0
+1040 0 B 0 -30
+1041 0 - 0 0
+1300 0 - 0 0

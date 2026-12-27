@@ -1,0 +1,14 @@
+# Kazuya: the 623 + A sword hit (collision_attr_paralyze) on a Fox at 300 percent: the stops of attacker and victim, one more point on the victim's stop against percent (32 / 33 / 34 at 0 / 60 / 120). Final Destination, items off, an idle Fox 72 units away. (wave 39g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w39_hit_p300.txt out.jsonl --ticks 460
+fighters demon fox
+stage end
+items off
+dummy 1
+percent 1 300
+
+300 0 - -1 0
+336 0 - 0 0
+380 0 - -1 0
+383 0 - 0 -1
+386 0 A -1 -1
+389 0 - 0 0

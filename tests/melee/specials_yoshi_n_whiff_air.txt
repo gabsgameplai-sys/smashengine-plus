@@ -1,0 +1,14 @@
+# Egg Lay in the air with nothing in reach (AirN1_0 into Fall at the end of the animation, and landing out of it: AirN1_0's coll back to SpecialN1).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+131 0 - 0 0
+145 0 B 0 0
+146 0 - 0 0
+400 0 - 0 0

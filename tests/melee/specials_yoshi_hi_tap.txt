@@ -1,0 +1,13 @@
+# Yoshi's Egg Throw (up B) with B only tapped, the stick tilted forward and up: the throw's speed and angle at the least charge (ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C: x4 frames of B, the stick's reach xEC/xF0/xF4), and the egg's break on the floor.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+150 0 B 70 127
+151 0 - 70 127
+200 0 - 0 0
+400 0 - 0 0

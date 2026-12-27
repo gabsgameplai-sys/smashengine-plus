@@ -1,0 +1,14 @@
+# Brawl specials: Wolf's side special started next to a dummy (Final Destination).
+# Port 0 (x=+60, facing left) runs left from tick 215 to 279, stops, and presses side-B on tick 299; port 1
+# (x=-60) is a dummy at the dash's start.
+# Expect: the dash's hitboxes (3% at the start, the sweetspot's meteor and sourspot in flight: the afterimage's article 2)
+# connect with the dummy as in the game; the hit's hitlag and knockback match.
+fighters wolf wolf
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+279 0 - 0 0
+299 0 B -100 0
+301 0 - 0 0

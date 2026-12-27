@@ -1,0 +1,11 @@
+# Brawl PictoChat (STGPICTCHAT_en), its base floor alone (no drawing is chosen here: brawl_ground.c). Fox (port 0,
+# spawns at x=+45) dashes right off the floor's right end, falls past its ledge and hangs. Port 1 (Marth) stands
+# still. Inputs from tick 240 (GO).
+fighters fox marth
+stage pictchat
+items off
+dummy 1
+
+250 0 - 127 0
+330 0 - 0 0
+480 0 - 0 0

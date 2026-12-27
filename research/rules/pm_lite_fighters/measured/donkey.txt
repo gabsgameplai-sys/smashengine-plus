@@ -1,0 +1,47 @@
+# donkey: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee donkey movement fullhop=37.8000 shorthop=13.6000 run_speed=1.6000 fall_speed=2.4000 fastfall_speed=2.9600 air_speed=1.0000 slide6=15.2000 slide25=15.2000 hop_vx=0.7480 hop_drift=14.7840 nair_drift=14.7840 fullhop_ticks=55 shorthop_ticks=32 slide6_ticks=19 slide25_ticks=19
+melee donkey jab startup=5 active_end=7 faf=25 iasa=-1 end=25 statuses=44@1,14@25
+melee donkey ftilt startup=8 active_end=11 faf=34 iasa=-1 end=34 statuses=53@1,14@34
+melee donkey utilt startup=6 active_end=11 faf=40 iasa=-1 end=40 statuses=56@1,14@40
+melee donkey dtilt startup=6 active_end=9 faf=23 iasa=23 end=31 statuses=57@1,41@23,14@31
+melee donkey fsmash startup=22 active_end=23 faf=55 iasa=-1 end=55 statuses=60@1,14@55
+melee donkey usmash startup=14 active_end=16 faf=54 iasa=-1 end=54 statuses=63@1,14@54
+melee donkey dsmash startup=10 active_end=13 faf=56 iasa=-1 end=56 statuses=64@1,14@56
+melee donkey dash_attack startup=9 active_end=20 faf=55 iasa=-1 end=55 statuses=50@1,14@55
+melee donkey grab startup=8 active_end=9 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee donkey nair startup=10 active_end=26 faf=39 iasa=39 end=44 landing=20 land_kind=1 fell=0 statuses=65@1,29@44
+melee donkey fair startup=25 active_end=29 faf=60 iasa=-1 end=60 landing=30 land_kind=1 fell=0 statuses=66@1,29@60
+melee donkey bair startup=7 active_end=15 faf=32 iasa=32 end=40 landing=15 land_kind=1 fell=0 statuses=67@1,29@40
+melee donkey uair startup=6 active_end=8 faf=38 iasa=38 end=45 landing=25 land_kind=1 fell=0 statuses=68@1,29@45
+melee donkey dair startup=18 active_end=23 faf=55 iasa=-1 end=55 landing=31 land_kind=1 fell=0 statuses=69@1,29@55
+melee donkey neutral_b startup=-1 active_end=-1 faf=128 iasa=-1 end=128 statuses=369@1,370@8,14@128
+melee donkey side_b startup=20 active_end=21 faf=60 iasa=-1 end=60 statuses=379@1,14@60
+melee donkey up_b startup=3 active_end=58 faf=85 iasa=-1 end=85 statuses=381@1,14@85
+melee donkey down_b startup=19 active_end=31 faf=61 iasa=-1 end=61 statuses=383@1,384@14,385@41,14@61
+melee donkey jumpsquat jumpsquat=5
+brawl donkey movement fullhop=35.8350 shorthop=17.3040 run_speed=1.6220 fall_speed=1.5800 fastfall_speed=2.2120 air_speed=1.0810 slide6=23.3945 slide25=24.4359 hop_vx=0.9864 hop_drift=29.7638 nair_drift=29.7638 fullhop_ticks=63 shorthop_ticks=42 slide6_ticks=26 slide25_ticks=30
+brawl donkey jab startup=5 active_end=7 faf=25 iasa=25 end=30 statuses=Attack@1,Wait@30 p_startup=0x48:4:1:5 p_off=0x48:7:1:8 p_faf=0x48:23:1:24
+brawl donkey ftilt startup=8 active_end=11 faf=34 iasa=34 end=38 statuses=39@1,Wait@38 p_startup=0x50:7:1:8 p_off=0x50:11:1:12 p_faf=0x50:32:1:33
+brawl donkey utilt startup=5 active_end=11 faf=39 iasa=39 end=40 statuses=40@1,Wait@40 p_startup=0x54:4:1:5 p_off=0x54:11:1:12 p_faf=0x54:37:1:38
+brawl donkey dtilt startup=6 active_end=9 faf=23 iasa=23 end=35 statuses=41@1,Squat_Rv@28,Wait@35 p_startup=0x55:5:1:6 p_off=0x55:9:1:10 p_faf=0x55:21:1:22
+brawl donkey fsmash startup=22 active_end=23 faf=55 iasa=-1 end=55 statuses=Attack_S4_Start@1,Attack_S4@15,Wait@55 p_startup=0x58:7:15:22 p_off=0x58:9:15:24 p_faf=0x58:39:15:54
+brawl donkey usmash startup=14 active_end=16 faf=50 iasa=50 end=60 statuses=48@1,50@7,Wait@60 p_startup=0x5d:7:7:14 p_off=0x5d:10:7:17 p_faf=0x5d:42:7:49
+brawl donkey dsmash startup=10 active_end=14 faf=56 iasa=-1 end=56 statuses=45@1,47@3,Wait@56 p_startup=0x60:7:3:10 p_off=0x60:12:3:15 p_faf=0x60:52:3:55
+brawl donkey dash_attack startup=9 active_end=20 faf=55 iasa=-1 end=55 statuses=38@1,Wait@55 p_startup=0x4e:8:1:9 p_off=0x4e:20:1:21 p_faf=0x4e:53:1:54
+brawl donkey grab startup=8 active_end=9 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:7:1:8 p_off=0x6c:9:1:10 p_faf=0x6c:28:1:29
+brawl donkey nair startup=10 active_end=26 faf=39 iasa=39 end=44 landing=15 land_kind=1 fell=0 statuses=51@1,Fall@44 p_startup=0x62:9:1:10 p_off=0x62:26:1:27 p_faf=0x62:37:1:38
+brawl donkey fair startup=25 active_end=29 faf=60 iasa=-1 end=60 landing=30 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x63:24:1:25 p_off=0x63:29:1:30 p_faf=0x63:58:1:59
+brawl donkey bair startup=7 active_end=16 faf=32 iasa=32 end=50 landing=15 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x64:6:1:7 p_off=0x64:16:1:17 p_faf=0x64:30:1:31
+brawl donkey uair startup=6 active_end=9 faf=38 iasa=38 end=52 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@52 p_startup=0x65:5:1:6 p_off=0x65:9:1:10 p_faf=0x65:36:1:37
+brawl donkey dair startup=18 active_end=23 faf=55 iasa=-1 end=55 landing=31 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x66:17:1:18 p_off=0x66:23:1:24 p_faf=0x66:53:1:54
+brawl donkey neutral_b startup=-1 active_end=-1 faf=128 iasa=-1 end=128 statuses=274@1,302@8,Wait@128 p_faf=0x1e5:11:116:127
+brawl donkey side_b startup=20 active_end=21 faf=60 iasa=-1 end=60 statuses=275@1,Wait@60 p_startup=0x1ee:19:1:20 p_off=0x1ee:21:1:22 p_faf=0x1ee:58:1:59
+brawl donkey up_b startup=19 active_end=56 faf=85 iasa=-1 end=85 statuses=276@1,Wait@85 p_startup=0x1f0:18:1:19 p_off=0x1f0:56:1:57 p_faf=0x1f0:83:1:84
+brawl donkey down_b startup=19 active_end=31 faf=61 iasa=-1 end=61 statuses=277@1,305@14,306@41,Wait@61 p_startup=0x1f3:5:14:19 p_off=0x1f3:18:14:32 p_faf=0x1f4:19:41:60
+brawl donkey jumpsquat jumpsquat=6
+melee donkey attr walk_accel_mul=0.100000001 walk_accel_base=0.100000001 walk_max_vel=1.20000005 ground_friction=0.0799999982 dash_initial_velocity=1.60000002 dash_accel_mul=0.0500000007 dash_accel_base=0.0199999996 dash_max_velocity=1.60000002 jump_startup_time=5 jump_h_initial_velocity=1 jump_v_initial_velocity=2.70000005 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.60000002 hop_v_initial_velocity=1.60000002 air_jump_v_multiplier=0.910000026 air_jump_h_multiplier=1 gravity=0.100000001 terminal_velocity=2.4000001 fast_fall_velocity=2.96000004 air_drift_stick_mul=0.0199999996 aerial_drift_base=0.0199999996 air_drift_max=1 aerial_friction=0.0199999996 weight=114
+melee donkey attr_landing landingairn_lag=20 landingairf_lag=30 landingairb_lag=15 landingairhi_lag=25 landingairlw_lag=31
+brawl donkey attr walk_initial_velocity=0.100000001 walk_acceleration=0.100000001 walk_maximum_velocity=1.20000005 stopping_velocity=0.0529000014 dash_and_stopturn_initial_velocity=1.60000002 stopturn_deceleration=0.0666999966 stopturn_acceleration=0.0399999991 run_initial_velocity=1.62199998 jump_startup_time=6 jump_h_initial_velocity=0.949999988 jump_v_initial_velocity=2.45000005 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.60000002 hop_v_initial_velocity=1.71500003 air_jump_v_multiplier=0.939999998 air_jump_h_multiplier_q=1 gravity=0.0810000002 terminal_velocity=1.58000004 fastfall_terminal_velocity=2.21199989 air_mobility=0.0500000007 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=1.08099997 horizontal_momentum_decay=0.0149999997 weight=116
+brawl donkey attr_landing nair_landing_lag=15 fair_landing_lag=30 bair_landing_lag=15 uair_landing_lag=22 dair_landing_lag=31

@@ -1,0 +1,13 @@
+# Kongo Falls (dk_waterfall, dk_waterfall_00.lvd; STAGE-ULT 2026-12-23, claim ult.stage.kongofalls-logs-off): the two log footholds (ColAsibaL / R, obj 1 and
+# 5: small floors at about (-79, -10.7) and (107, -14.8) at the lvd's rest, bound to bones no set holds) at the match's start. Mario (port 0) is placed over
+# the left one (-79.2, -4) at tick 150 and over the right one (107, -8) at tick 1100 (after the rebirth); Fox (port 1, a CPU held neutral) stands on his spawn. Mario standing
+# there says the foothold is solid; falling past it, that it is not.
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_kongofalls_logs.txt out.jsonl --ticks 1500
+fighters mario fox
+stage dk_waterfall
+items off
+dummy 1
+place 150 0 -79.2 -4 1
+place 1100 0 107 -8 1
+
+1500 0 - 0 0

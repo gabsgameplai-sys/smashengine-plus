@@ -1,0 +1,11 @@
+# Brawl specials: Samus, Charge Shot from a jump, tapped (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+245 0 B 0 0
+248 0 - 0 0
+450 0 - 0 0

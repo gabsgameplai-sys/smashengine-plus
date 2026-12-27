@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""smfields DIFF... [--skip REGEX]: summarize tracediff report files (suite output *.diff): per file the differing fields (the
+player and numbers folded to *), the number of ticks and the first/last tick of each, skipping fields matching --skip. For deciding
+which windows a new scenario needs (tools/suite.sh --ignore-ticks) without reading 500 lines."""
+import argparse
+import re
+import sys
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--skip", default=r"hurtboxes")
+    a = ap.parse_args()
+    for f in a.files:
+        d = {}
+        tick = None
+        for line in open(f):
+            m = re.match(r"tick (\d+):", line)
+            if m:
+                tick = int(m.group(1))
+                continue
+            m = re.match(r"\s+(\S+?):", line)
+            if m and tick is not None:
+                k = m.group(1)
+                if re.search(a.skip, k):
+                    continue
+                d.setdefault(k, []).append(tick)
+        name = f.split("/")[-1][:-5]
+        print("%s: %s" % (name, "; ".join("%s %d ticks %d-%d" % (k, len(set(v)), min(v), max(v)) for k, v in sorted(d.items())) or "only " + a.skip))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,22 @@
+# Nana is KO'd on her own (ARCHITECTURE §2.9): the Ice Climbers stand at 150% (the percent directive
+# sets both climbers) and Popo spot-dodges; Fox (port 1) walks in and forward-smashes into Popo's
+# intangible frames, before Nana's spot dodge (six ticks behind his) starts, so only she is hit. She
+# flies out of the blast zone, then sleeps (ftcolanim.c:ftCo_800BFD9C: gm_80167320 for the sub
+# fighter revives nobody while Popo is up) and Popo plays on alone; the player keeps its stock.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 150
+seed 4
+
+130 1 - -127 0
+170 1 - 0 0
+220 1 - 0 0 -127 0
+222 1 - 0 0 0 0
+226 0 R 0 0 0 0 0 255
+229 0 R 0 -127 0 0 0 255
+231 0 - 0 0
+400 0 - 40 0
+430 0 - 0 0

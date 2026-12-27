@@ -1,0 +1,16 @@
+# shizue: Pocket (neutral B) while Fox fires his blaster (port 1 B) at her, twice. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_pocket.txt out.jsonl --ticks 700
+fighters shizue fox
+stage end
+items off
+
+300 0 B 0 0
+302 0 - 0 0
+306 1 B 0 0
+308 1 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+410 1 B 0 0
+412 1 - 0 0
+520 0 B 0 0
+522 0 - 0 0

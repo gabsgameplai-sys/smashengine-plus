@@ -1,0 +1,8 @@
+# lucario presses B down (SpecialLw, Double Team) far from Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_lw_miss.txt out.jsonl --ticks 640
+fighters lucario fox
+stage end
+items off
+
+390 0 B 0 -1
+393 0 - 0 0

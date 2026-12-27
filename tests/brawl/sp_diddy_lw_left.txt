@@ -1,0 +1,14 @@
+# Brawl specials: Diddy Kong walks left, lets go (Wait, sliding on the walk's speed), crouches (Squat, still sliding) and pulls a Banana Peel
+# (down B) while the slide goes on: the special keeps the slide's speed (divergence brawl.diddy.squat-slide) (Final Destination). Port 0 is
+# Diddy (x=+60, facing left), port 1 (Mario) a dummy.
+fighters diddy mario
+stage final
+items off
+dummy 1
+
+215 0 - -30 0
+217 0 - -45 0
+250 0 - 0 0
+251 0 - 0 -127
+254 0 B 0 -127
+256 0 - 0 0

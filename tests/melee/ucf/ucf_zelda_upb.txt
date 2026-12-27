@@ -1,0 +1,21 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-cardinal). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_zelda_upb.vanilla.jsonl and ucf_zelda_upb.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# Zelda's grounded side up B, UCF's exception to the 1.0 cardinals: Farore's Wind on the ground (B with the stick up at 140),
+# the stick at raw (90, 5) from 160 through the travel; again at 320 with (-90, -5) from 340.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+140 0 B 0 127
+141 0 - 0 127
+160 0 - 90 5
+240 0 - 0 0
+320 0 B 0 127
+321 0 - 0 127
+340 0 - -90 -5
+420 0 - 0 0
+480 0 - 0 0

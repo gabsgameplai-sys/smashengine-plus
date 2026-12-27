@@ -1,0 +1,8 @@
+# dedede presses B forward from his spawn (SpecialS, Gordo Throw), 120 from a standing Fox: the Gordo's bounces along the floor until its life or a hit.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_gordo_far.txt out.jsonl --ticks 760
+fighters dedede fox
+stage end
+items off
+
+380 0 B 1 0
+382 0 - 0 0

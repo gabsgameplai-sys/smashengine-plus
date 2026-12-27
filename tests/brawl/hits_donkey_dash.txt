@@ -1,0 +1,9 @@
+# Brawl: Donkey Kong dash attack: runs at the dummy and presses A.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+273 0 A -127 0
+275 0 - 0 0

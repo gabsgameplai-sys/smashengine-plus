@@ -1,0 +1,52 @@
+# Pichu: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# the eye decal and the cheek: yellow fur around them was clothing
+[[region]]
+texture = "d002"
+island = 1
+cluster = 0
+label = "eye.pupil"
+
+[[region]]
+texture = "d002"
+island = 1
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "d002"
+island = 1
+cluster = 2
+label = "body.fur"
+
+[[region]]
+texture = "d002"
+island = 1
+cluster = 3
+label = "body.fur"
+
+[[region]]
+texture = "d002"
+island = 1
+cluster = 4
+label = "eye.pupil"
+
+[[region]]
+texture = "d003"
+island = 1
+cluster = 0
+label = "mark.emblem"
+
+[[region]]
+texture = "d003"
+island = 1
+cluster = 2
+label = "mark.emblem"
+
+[[region]]
+texture = "d003"
+island = 1
+cluster = 3
+label = "body.fur"

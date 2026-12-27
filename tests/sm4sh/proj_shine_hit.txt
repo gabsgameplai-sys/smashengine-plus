@@ -1,0 +1,14 @@
+# Port 0 runs at the no-input port 1, brakes to a stop in front of it and shines: on SpecialLwLoop's
+# frame 2 the status runs the SpecialLwAttack game script (two 2% hitboxes for one frame), which
+# launches Fox. B is released at once, so the loop lasts its 20 frames and ends (SpecialLwEnd).
+#   probes/cemu/run_probe.py tests/sm4sh/proj_shine_hit.txt out.jsonl --ticks 460
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+339 0 - 0 0
+390 0 B 0 -1
+391 0 B 0 0
+394 0 - 0 0

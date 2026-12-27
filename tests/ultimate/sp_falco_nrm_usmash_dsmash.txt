@@ -1,0 +1,17 @@
+# falco: normals script 'nrm_smash' (usmash dsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_nrm_usmash_dsmash.txt out.jsonl --ticks 867
+fighters falco fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+438 0 - -0.35 0
+439 0 - 0 0
+441 0 - 0 0 0 1
+443 0 - 0 0
+557 0 - -1 0
+577 0 - 0 0
+601 0 - 0 0 0 -1
+603 0 - 0 0

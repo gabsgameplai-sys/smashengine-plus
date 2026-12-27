@@ -1,0 +1,21 @@
+# Pikachu: corrections over the auto labels (data/skins/README.md).
+# The yellow ground of the face and ear textures was left unlabelled, so the ears and the patch above the eyes stayed yellow.
+version = 1
+
+# yellow fur ground of the face and ears
+[[region]]
+texture = "j11"
+island = 1
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "j11x1"
+island = 1
+cluster = 0
+label = "body.fur"
+
+# the ear's yellow-to-black gradient strip (was headwear)
+[[texture]]
+name = "j13"
+label = "body.fur"

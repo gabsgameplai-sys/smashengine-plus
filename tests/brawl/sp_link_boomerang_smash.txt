@@ -1,0 +1,12 @@
+# Brawl specials: Link's Gale Boomerang smash-thrown (Final Destination).
+# Port 0 flicks the stick left on tick 219 and presses B on 220 (the stick still fully tilted).
+# Expect: the longer throw.
+fighters link fox
+stage final
+items off
+dummy 1
+
+219 0 - -127 0
+220 0 B -127 0
+222 0 - 0 0
+560 0 - 0 0

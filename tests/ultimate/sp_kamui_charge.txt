@@ -1,0 +1,13 @@
+# kamui: the Dragon Fang Shot charged for 10, 25 and 45 ticks (neutral special held, then let go), 140 ticks apart, with Fox running off to the left from tick 300 so that nothing meets the shots (research/ultimate/status_interpreter.md 20a).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_charge.txt out.jsonl --ticks 800
+fighters kamui fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 0
+350 0 - 0 0
+480 0 B 0 0
+505 0 - 0 0
+620 0 B 0 0
+665 0 - 0 0

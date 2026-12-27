@@ -1,0 +1,24 @@
+# mario: Fox (port 1) fires his blaster four times from 72 units away while Mario's cape (side B toward him) is out at four different offsets; then a cape with the stick away (turns Mario round). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_cape_reflect.txt out.jsonl --ticks 720
+fighters mario fox
+stage end
+items off
+
+340 1 B 0 0
+342 1 - 0 0
+343 0 B -1 0
+345 0 - 0 0
+400 1 B 0 0
+402 1 - 0 0
+407 0 B -1 0
+409 0 - 0 0
+460 1 B 0 0
+462 1 - 0 0
+468 0 B -1 0
+470 0 - 0 0
+520 1 B 0 0
+522 1 - 0 0
+525 0 B -1 0
+527 0 - 0 0
+600 0 B 1 0
+602 0 - 0 0

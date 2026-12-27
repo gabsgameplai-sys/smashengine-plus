@@ -1,0 +1,12 @@
+# Brawl specials: Peach, Toad: Fox's jab lands after the counter window (no counter) (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+268 0 B 0 0
+270 0 - 0 0
+306 1 A 0 0
+308 1 - 0 0
+450 0 - 0 0

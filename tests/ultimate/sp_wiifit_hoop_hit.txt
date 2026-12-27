@@ -1,0 +1,31 @@
+# wiifit: a dash at Fox, then Super Hoop (up B) with B mashed every 6 ticks. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_hoop_hit.txt out.jsonl --ticks 800
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 - 0 0
+330 0 B 0 1
+332 0 - 0 1
+342 0 B 0 0
+345 0 - 0 0
+348 0 B 0 0
+351 0 - 0 0
+354 0 B 0 0
+357 0 - 0 0
+360 0 B 0 0
+363 0 - 0 0
+366 0 B 0 0
+369 0 - 0 0
+372 0 B 0 0
+375 0 - 0 0
+378 0 B 0 0
+381 0 - 0 0
+384 0 B 0 0
+387 0 - 0 0
+390 0 B 0 0
+393 0 - 0 0
+396 0 B 0 0
+399 0 - 0 0

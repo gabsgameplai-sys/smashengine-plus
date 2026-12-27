@@ -1,0 +1,7 @@
+# Kirby: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the feet are part of his body (they came out as shoes, so a skin or body colour left them red)
+[[texture]]
+name = "PlyKirby5KFoot"
+label = "body.main"

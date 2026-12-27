@@ -1,0 +1,15 @@
+# miifighter walks near Fox, down B at 388 while Fox forward-smashes at 391; loadout 1113: Counter Throw
+#   probes/cemu/run_probe.py tests/sm4sh/mii_b_lw3_ctr.txt out.jsonl --ticks 600
+fighters miifighter fox
+loadout 0 1113
+stage end
+items off
+
+300 0 - 1 0
+345 0 - 0 0
+380 1 - -0.4 0
+388 0 B 0 -1
+390 1 - 0 0
+390 0 - 0 0
+391 1 A -1 0
+392 1 - 0 0

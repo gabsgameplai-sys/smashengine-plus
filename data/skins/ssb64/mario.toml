@@ -1,0 +1,32 @@
+# Mario: corrections over the auto labels (data/skins/README.md).
+# His face texture's moustache and eyes came out as clothing, and the hat's white M disc as an eye.
+version = 1
+
+# the moustache and brows (was clothing)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 2
+label = "hair.facial"
+
+# the eye whites (was clothing)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 3
+label = "eye.sclera"
+
+# the irises (was clothing)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 4
+label = "eye.iris"
+
+# the white disc of the hat's M (was an eye)
+[[region]]
+texture = "j12x1"
+island = 1
+cluster = 1
+label = "mark.emblem"
+

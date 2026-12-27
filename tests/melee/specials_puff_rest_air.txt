@@ -1,0 +1,15 @@
+# Jigglypuff's Rest in the air (SpecialAirLwR, ftpurinspeciallw.c) away from the dummy on Final
+# Destination: she jumps back (stick left) and rests near the top of the jump, falls in the rest
+# (ftPr_SpecialAirLw_Phys), lands into the ground rest (ftPr_SpecialLw_8013D19C keeps the frame)
+# and sleeps through the whole animation until Wait.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -40 0
+131 0 - -40 0
+150 0 B 0 -127
+151 0 - 0 0
+460 0 - 0 0

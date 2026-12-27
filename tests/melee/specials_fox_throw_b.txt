@@ -1,0 +1,16 @@
+# Fox's back throw fires blaster shots (ref: ftfoxspecialn.c:ftFx_Throw_Anim): the script
+# draws the gun, and each throw flag b0 fires a state-1 laser (it_8029C6CC) from the thumb along
+# the gun. The approach and grab of hits_grab.txt: port 0 grabs at 200 and throws (stick back) at
+# 230; the thrown Fox is a dummy. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 Z 0 0
+202 0 - 0 0
+230 0 - -127 0
+235 0 - 0 0

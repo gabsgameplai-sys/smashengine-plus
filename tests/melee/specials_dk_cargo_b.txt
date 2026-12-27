@@ -1,0 +1,19 @@
+# Donkey Kong's back cargo throw (ref: ftCo_8009BF3C, ftCo_CargoThrow.c): the carry, then B with the stick back (ThrowFB: DK
+# turns with the throw, the carried fighter is thrown behind him, ThrownFB).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 30
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 Z 0 0
+223 0 - 0 0
+262 0 - 127 0
+264 0 - 0 0
+300 0 B -127 0
+301 0 - 0 0
+500 0 - 0 0

@@ -1,0 +1,37 @@
+# Pikachu's Thunder (ref: ftpikachuspeciallw.c, wppikachuthunder.c). SpecialLwStart's script flag 0 makes the bolt:
+# its head (no hitbox) 500 under the top of the map over joint 11, falling 450 a frame, leaving a trail segment
+# each frame (the hitbox: 10 frames' life, gone under 6; the segments share a group's records, so the bolt hits
+# once). SpecialLwLoop waits for it: the head within 200 across and 800 up or down of Pikachu (225 above its
+# position) strikes him (SpecialLwHit; the air one rises 20), a stage contact or its 40 frames' end tells him
+# it's gone (SpecialLwEnd).
+#   1. at the centre: the head meets the top platform and ends there (SpecialLwEnd);
+#   2. under the left platform, Mario standing on it: the trail hits Mario, the head ends on the platform;
+#   3. on the right of the stage, clear of the platforms: the bolt strikes Pikachu;
+#   4. in the air after a double jump there: SpecialAirLwHit (rising 20, gravity 0.5), landing in SpecialLwHit.
+# Dream Land, Pikachu 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters pikachu mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. at the centre
+400 0 B 0 -80
+401 0 - 0 0
+# 2. walk left under Mario
+480 0 - -50 0
+546 0 - 0 0
+566 0 B 0 -80
+567 0 - 0 0
+# 3. walk right, clear of the platforms
+670 0 - 50 0
+790 0 - 0 0
+810 0 B 0 -80
+811 0 - 0 0
+# 4. a jump and a double jump there, Thunder in the air
+950 0 U 0 0
+951 0 - 0 0
+962 0 U 0 0
+963 0 - 0 0
+975 0 B 0 -80
+976 0 - 0 0
+1080 0 - 0 0

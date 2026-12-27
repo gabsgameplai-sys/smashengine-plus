@@ -1,0 +1,6 @@
+# The match start with three fighters: nobody acts.
+fighters link yoshi captain
+stage pupupu
+dummy 0
+dummy 1
+dummy 2

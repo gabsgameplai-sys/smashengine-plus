@@ -1,0 +1,7 @@
+# Cloud: corrections over the auto labels (data/skins/README.md).
+# The hair-strand atlas had its blond strands labelled skin (hair turned blue under a skin rule).
+version = 1
+
+[[texture]]
+name = "nut_4047003b"
+label = "hair.hair"

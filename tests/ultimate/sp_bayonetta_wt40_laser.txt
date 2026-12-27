@@ -1,0 +1,10 @@
+# bayonetta: standing still; Fox shoots his laser at 340 (it reaches her at 358) and she is already in Witch Time (down B at 346): Bat Within by an article hit with no dodge. Final Destination, items off. 56f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wt40_laser.txt out.jsonl --ticks 520
+fighters bayonetta fox
+stage end
+items off
+
+340 1 B 0 0
+342 1 - 0 0
+346 0 B 0 -1
+348 0 - 0 0

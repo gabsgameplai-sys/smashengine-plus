@@ -1,0 +1,17 @@
+# packun: Long-Stem Strike (down B) charged while Fox hits it with a forward tilt (6.0), then, from the same stand-off, with a forward smash (14.0). Final Destination, items off. PB-ARMOR-U: the charge's armour (set_no_reaction_mode_status with the param 12, set_damage_mul_2nd 0.8).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_armor_lw.txt out.jsonl --ticks 760
+fighters packun fox
+stage end
+items off
+place 200 0 -8 0.01026 1
+place 200 1 4 0.01026 -1
+300 0 B 0 -1
+319 1 A -0.6 0
+321 1 - 0 0
+340 0 - 0 0
+place 480 0 -8 0.01026 1
+place 480 1 4 0.01026 -1
+560 0 B 0 -1
+570 1 A -1 0
+572 1 - 0 0
+600 0 - 0 0

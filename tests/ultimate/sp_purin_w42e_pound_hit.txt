@@ -1,0 +1,13 @@
+# purin: Fox at 40%; a long dash at him, then Pound (side B) out of the run into him, and Pound once more as he lands. Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_w42e_pound_hit.txt out.jsonl --ticks 800
+fighters purin fox
+stage end
+items off
+dummy 1
+percent 1 40
+
+300 0 - -1 0
+352 0 B -1 0
+354 0 - 0 0
+460 0 B -1 0
+462 0 - 0 0

@@ -1,0 +1,14 @@
+# The grab from x=25.8 at tick 215: the tip catches Fox (CatchPull: the beam in state 5 pulls him in as it retracts at x54 a frame, CatchWait), then a forward throw at 265 lets the beam go.
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+180 0 - 0 0
+215 0 Z 0 0
+217 0 - 0 0
+265 0 - 127 0
+270 0 - 0 0
+340 0 - 0 0

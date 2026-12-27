@@ -1,0 +1,11 @@
+# krool: Crownerang thrown, K. Rool walks off so that it misses him; the crown falls, bounds and lies as an item (ITEM_KIND_KROOLCROWN).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_crown_drop.txt out.jsonl --ticks 960
+fighters krool fox
+stage end
+items off
+dummy 1
+
+480 0 B -1 0
+482 0 - 0 0
+575 0 - 1 0
+598 0 - 0 0

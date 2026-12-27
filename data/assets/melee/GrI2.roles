@@ -1,0 +1,22 @@
+stage GrI2 | Mushroom Kingdom II | grinishie2.c
+gobj 0 | logic | map anim / camera-lights holder (no meshes) | traced | grinishie2.c:stageGObj0_OnInit,grInishie2_801FCBC4 | created at match start by grInishie2_801FCCDC(0); on_init only calls Ground_StartMapAnim; 21 joints, 0 meshes
+gobj 1 | moving | flying side-to-side platform (spawned on a timer by gobj 2) | traced | grinishie2.c:grInishie2_801FDE8C,grInishie2_801FDED8,grInishie2_801FD9EC,grInishie2_801FD7A8 | not created at start; gobj 2's timer (yakumono unkC/unkE) creates it; picks a side beyond the blast zone, flies in with anim sets 0/1, may turn around, leaves past the blast zone then gobj 2 re-arms the timer; joint 0 is the moving root, joint 1 the animated child; GrJoint {coll 0, joint 1} carries collision
+joint 1 0 | moving | platform root (translated each frame to spawn position + animated offset) | traced | grinishie2.c:grInishie2_801FD9EC | HSD_JObjSetTranslate from xD8 plus joint 1's animated translation xCC
+joint 1 1 | platform | platform body (collision group 0) | traced | grinishie2.c:grInishie2_801FD9EC | GrJoint {0,1,1}; its animated translation is read back each frame (HSD_JObjGetTranslation) and added to the root
+gobj 2 | geometry | main stage (ground, pipes, vegetation, background animation) and spawn controller | traced | grinishie2.c:grInishie2_801FCE04,grInishie2_801FCFCC | Ground_UpdateMapColl via the proc; starts three looping joint animations (grAnime_801C7FF8 on joints 1, 6, 5 with sets 0, 1, 2); holds the timers that spawn gobj 1, gobj 3, gobj 4 and the Birdo gobj 15; collision groups 2-11 are in the data (GrJoint {3..11,2 -> gobjs 5..14} reference gobjs absent from this file); also switches the music when under 20 s remain
+joint 2 1 | prop | independently animated joint (anim set 0) | traced | grinishie2.c:grInishie2_801FCE04 | grAnime_801C7FF8(gobj, 1, 7, 0, ...); role of the visual not identified from code
+joint 2 6 | prop | independently animated joint (anim set 1) | traced | grinishie2.c:grInishie2_801FCE04 | as above
+joint 2 5 | prop | independently animated joint (anim set 2) | traced | grinishie2.c:grInishie2_801FCE04 | as above
+joint 2 9 | logic | one of six joints handed to Ground_801C4E70 (9,12,8,11,10,13) | unknown | grinishie2.c:grInishie2_801FCE04 | same helper Great Bay uses on its main stage; purpose not followed
+gobj 3 | platform | appearing side platform A (collision group 12, appears and later leaves) | traced | grinishie2.c:grInishie2_801FD198,grInishie2_801FD224,grInishie2_801FD0B4 | created by gobj 2's timer (unk0/unk2); after unk10[0] frames mpJointListAdd(0xC) adds its collision; when its anim set 0 ends it informs gobj 2 (re-arms its timer) and destroys itself; GrJoint {12,3,1}
+gobj 4 | platform | appearing side platform B (collision group 13, appears and later leaves) | traced | grinishie2.c:grInishie2_801FD198,grInishie2_801FD224,grInishie2_801FD0B4 | same code as gobj 3 with map_id 4 (index 1, collision 0xD, timer unk4/unk6); GrJoint {13,4,1}
+moves 1 | flies in from beyond the blast zone, turns at random (unk48/unk4A), exits and is destroyed | grinishie2.c:grInishie2_801FD9EC,grInishie2_801FDED8
+moves 3 | own animation set 0 (appear then disappear) | grinishie2.c:grInishie2_801FD224
+moves 4 | own animation set 0 | grinishie2.c:grInishie2_801FD224
+creates 0 | gobj 2 | match start (grInishie2_801FCBC4 creates gobjs 0 and 2) | grinishie2.c:grInishie2_801FCBC4
+creates 2 | gobj 3 | timer (xC6) in the gobj 2 proc | grinishie2.c:grInishie2_801FD0B4
+creates 2 | gobj 4 | timer (xC8) in the gobj 2 proc | grinishie2.c:grInishie2_801FD0B4
+creates 2 | gobj 1 | timer (xCC) in the gobj 2 proc | grinishie2.c:grInishie2_801FD7A8
+creates 2 | gobj 15 | timer (xCA) creates callback slot 15 (Birdo), which GrI2.dat does not contain | grinishie2.c:grInishie2_801FD3CC
+item - | Birdo (it_802ECD3C) on callback slot 15 / GrJoint {coll 14, gobj 15, joint 0}; its collision joint follows the item position + unk2C | enemy item spawned beyond the blast zone on a random side; slot 15 has no gobj in GrI2.dat (only ids 0-4) | grinishie2.c:grInishie2_801FD4F0,grInishie2_801FD654
+pass 2 | 0 | grinishie2.c:grInishie2_801FCE04 (no b012 write; default)

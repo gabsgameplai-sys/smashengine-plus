@@ -1,0 +1,3233 @@
+// sm4sh_vfx.c — Smash 4's effects over the shared layer (see sm4sh_vfx.h).
+#include "sm4sh_vfx.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "sm4sh_assets.h"
+#include "sm4sh_anim.h"
+#include "sm4sh_artmodel.h"
+#include "sm4sh_efc.h"
+#include "sm4sh_fighter.h"
+#include "sm4sh_fighters.h"
+#include "sm4sh_fs.h"
+#include "sm4sh_game.h"
+#include "sm4sh_hit.h"
+#include "sm4sh_model.h"
+#include "sm4sh_motion.h"
+#include "sm4sh_msc_fx.h"
+#include "sm4sh_nud.h"
+#include "sm4sh_param.h"
+#include "sm4sh_script.h"
+#include "sm4sh_status.h"
+#include "sm4sh_weapon.h"
+#include "sm_sim.h"
+
+enum { MAX_BANKS = 12, MAX_SCRIPT_FILES = 40, MAX_INST = 256, HIST = 64, MAX_TEX = 1024, MAX_TRAILS = 8, TRAIL_N = 16, TRAIL_SUB = 8, MAX_TTEX = 16 };
+enum { VERB_PLACE = S4VFX_VERB_PLACE, VERB_FOLLOW = S4VFX_VERB_FOLLOW, VERB_OFF_KIND = S4VFX_VERB_OFF_KIND, VERB_TRAIL = S4VFX_VERB_TRAIL,
+       VERB_TRAIL_OFF = S4VFX_VERB_TRAIL_OFF, VERB_OVERLAY = S4VFX_VERB_OVERLAY, VERB_OVERLAY_OFF = S4VFX_VERB_OVERLAY_OFF };
+// VERB_OVERLAY's kinds (args[1]): Color_Overlay, Flash_Light_Effect, Change_Overlay, Change_Flash_Light_Color
+enum { OV_COLOR, OV_LIGHT, OV_COLOR_TO, OV_LIGHT_TO };
+enum { FL_TERMINATE = S4VFX_FL_TERMINATE, FL_JOINT_FRAME = S4VFX_FL_JOINT_FRAME, FL_COLOR = S4VFX_FL_COLOR, FL_NO_STOP = S4VFX_FL_NO_STOP,
+       FL_OFF_KILL = S4VFX_FL_OFF_KILL, FL_FLY = 0x100, FL_FLY_AURA = 0x200,
+       FL_ENT_LIFE = 0x400, FL_ART_LIFE = 0x800, FL_TIMED = 0x1000, FL_DETACH_END = 0x2000,
+       FL_ART_ON = 0x4000, FL_GAUGE = 0x8000 };   // (FL_GAUGE: Cloud's Limit gauge, its frame the gauge's value: code_request)   // (FL_ART_ON: ends at once with Shulk's Monado Art, sm4sh_monado.c)   // (FL_DETACH_END: its weapon's end lets it
+                                                 // go to play out, as the weapon's MSC detaches it, instead of the removal's kill)   // (FL_ART_LIFE: ends at once when its fighter's last article is
+                                                 // gone, once it had one; FL_TIMED: ends at once kFighterCode's life on)   // (FL_FLY: the code's tumble smoke, which stops emitting as its fighter's launch slows; FL_FLY_AURA the
+                                                 // flyroll aura, ended at a faster speed; FL_ENT_LIFE: its model runs again
+                                                 // while its weapon lives, Fox's blaster bullet)
+#define PUPPET_ENT 0   // the puppet's requests' entity (no World: sm4sh_vfx_puppet)
+#define COMMON_BANK 0x0100u
+#define S4_SHIELD_K 0.1F   // PtcCommonShield's size per unit of shield radius (shield_step)
+#define S4VFX_STAGE_SEQ0 0x3000u   // the stage's ambient locators (one seq each)
+#define S4VFX_SEQ0 0x2000u   // this adapter's per-entity seqs (the sim's are small, the house's start at 0x4000)
+
+// The common effects the game's code asks for by itself (their entries of effect/common's table: sm4sh_efc.h).
+enum {
+    FX_HIT_NORMAL = 0x00, FX_HIT_NORMAL_SHOCK = 0x01, FX_HIT_FIRE = 0x02, FX_HIT_ELEC = 0x03, FX_HIT_CUT = 0x04, FX_HIT_CUT_SHOCK = 0x05,
+    FX_SHIELD = 0x13, FX_SHIELD_DAMAGE = 0x15, FX_DEAD = 0x16, FX_FLYROLL_SMOKE = 0x0B, FX_JUMP_SMOKE = 0x1A, FX_JUMP_AERIAL = 0x1D, FX_HIT_ICE = 0x3E, FX_HIT_COIN = 0x56,
+    FX_DEAD_FLASH = 0x69, FX_HIT_NORMAL_S = 0x88, FX_HIT_FIRE_S = 0x89, FX_HIT_ELEC_S = 0x8A, FX_HIT_ICE_S = 0x8B, FX_HIT_STING = 0xA0,
+    FX_HIT_MAGIC = 0xAC, FX_HIT_MAGIC_S = 0xAD, FX_SCORE_AURA = 0xC0, FX_FLYROLL_AURA = 0x94, FX_FLYROLL_AURA01 = 0x95, FX_HIT_SWEAT = 0x93,
+};
+// The hit's sweat (claim sm4sh.fx.hit-sweat): one eligible hit in S4_SWEAT_ONE_IN; the observer's verb for an eligible hit (a chance)
+enum { S4_SWEAT_ONE_IN = 5, S4VFX_VERB_CHANCE = 99 };
+// A Smash 4 hitbox's element (its ATTACK argument 12, Hitbox.element) as the house's HIT event carries it (args[7]; args[8] = S4_HIT_NATIVE)
+#define S4_HIT_NATIVE 0x53344E00u
+enum { S4EL_NORMAL = 0, S4EL_CUT = 2, S4EL_ELEC = 3, S4EL_ICE = 4, S4EL_FIRE = 5, S4EL_COIN = 6, S4EL_DARK = 19, S4EL_AURA = 21, S4EL_STING = 25,
+       S4EL_MAGIC = 26 };
+
+typedef struct Bank {
+    char name[24];           // "" the common bank, else the fighter's folder
+    char dir[96];            // its folder ("effect/common"): the entries' models are under <dir>/model/
+    S4Eft *eft;
+    u8 *efc_bytes;
+    Sm4shEfc efc;
+} Bank;
+
+typedef struct ScriptFile {
+    char path[112];
+    u8 *bytes;
+    Sm4shAcmdFile f;
+    u32 nscripts;
+    u32 *hash;
+    const Script **script;   // translated on first use (NULL: not yet; a file's missing script stays NULL)
+    u8 *tried;
+} ScriptFile;
+
+typedef struct TexSlot { const S4Eft *bank; u32 key, handle; } TexSlot;
+
+typedef struct FxLive {
+    u32 handle;              // the particle system's instance, 0 free
+    s32 ent;
+    s32 joint;
+    u32 id, flags;
+    s32 motion;              // the entity's motion when it started (a follow effect that ends with it)
+    s32 status;              // a fighter's status when it started (a Terminate follow effect ends with it)
+    u32 serial;              // an article's spawn serial: a different one on the slot is another article (this one is gone)
+    Mat43 local;             // offset x rotation x size, in the joint's frame
+    bool follow, fading;
+    s32 stage;               // a stage locator's index + 1 (ent -1): placed by the stage's joint, not an entity's
+    u32 ev_tick, ev_seq, ev_kind;   // the event that started it (sm4sh_vfx_live)
+    // the entry's model (FxModel), played beside its emitter set or alone: model index + 1 (0: none), its uploaded copy in the model's
+    // pool (-1: none, headless), its frame, and where it stands (the set's matrix)
+    u16 model;
+    s16 pool;
+    u32 mframe;
+    Mat43 mtx;
+    u16 next;                // another instance the same event started (index + 1; 0: none): a hit's second set, cancelled with it
+    bool world;              // a house event's, placed at a world point (start_at): its model runs through the owner's hitlag
+    u8 kill_in;              // a fading set ended at once this many steps on (0: none): the flyroll aura's particles
+    f32 rate, racc;          // its model's speed (0: 1) and the frames owed
+    bool smooth;             // (S4CODE_FL_SPAN) its model shows the frames owed too: Witch Time's clock hand turning at a third of a frame a tick
+    bool front;              // ... and is drawn pulled toward the camera (VfxView.model_zbias): the clock shows over its fighter's body
+    u32 code_h;              // a status code request's: the handle its native answered (sm4sh_msc_fx.h), 0 none
+    f32 cpos[3], crot[3], csize;   // and its offset, rotation (degrees) and size, which the handle's setters change
+    bool art_seen;           // (FL_ART_LIFE) its fighter has had an article since it began
+    bool world_axes;         // (S4CODE_FL_WORLD_AXES) on its joint's place with the world's axes: Witch Time's clock stands upright
+} FxLive;
+
+// An effect table entry's model folder (claim sm4sh.fx.model): loaded on first use, its CPU side kept (the poses and material tracks), one
+// GPU upload per instance alive at once (each instance's materials move on its own frame: VfxGpu.model_part_material), reused.
+enum { MAX_MODELS = 128, MODEL_POOL = 12 };
+typedef struct FxModel {
+    char dir[128];           // "<bank folder>/model/<name>"
+    bool ok;
+    Sm4shStageModel sm;
+    u32 frames;              // its life in frames (sm4sh_effect_model_import's eff_frames; at least 1)
+    bool loops;
+    s16 *draw_part;          // [sm.rm.nd] each draw's part
+    void *gpu[MODEL_POOL];
+    bool busy[MODEL_POOL];
+} FxModel;
+
+// One of the stage's ambient emitter sets (sm4sh_vfx.h): where it stands and how often it starts.
+typedef struct StageFx {
+    s32 set;                 // the stage bank's emitter set
+    f32 pos[3], rot_deg[3], size;
+    Sm4shStageJoint *joint;  // NULL: a fixed place in the stage's world
+    u32 period;              // ticks between starts; 0: endless, started once
+    char name[64];
+} StageFx;
+
+// A sword trail (Sword_Glow ... Terminate_Sword_Glow; claim sm4sh.fx.trail): the blade's two points sampled each frame the fighter's motion
+// advances, newest first, drawn as a ribbon through them.
+typedef struct Trail {
+    bool on;
+    u8 fade, fade_n, len, n;    // fade: frames since the terminate + 1 (0: drawing); len: the samples kept; n: those held
+    s32 ent, motion;
+    f32 frame;                   // the motion frame of the newest sample (no new sample while it stands: hitlag)
+    s32 b1, b2;
+    f32 o1[3], o2[3];
+    u32 tex[2];
+    f32 s[TRAIL_N][2][3];
+} Trail;
+typedef struct TrailTex { u32 id; u32 handle; char fighter[24]; } TrailTex;
+
+// A fighter's colour overlay (Color_Overlay / Change_Overlay) or flash light (Flash_Light_Effect / Change_Flash_Light_Color): claim sm4sh.fx.overlay.
+typedef struct Overlay {
+    bool on;
+    s32 motion;              // ends with the motion it was set in
+    u32 age, frames;         // display frames since the (last) change, the change's length (0: at once)
+    f32 from[4], to[4];      // rgba 0..1
+    f32 src[2];              // the light's source direction (x along the facing, y up)
+} Overlay;
+
+// A held prop article's rig (sm4sh_match.c kPropArticles: the sim makes no entity for it): its skeleton and animations, posed as the
+// app draws it (models.c sm4sh_draw_props: its animation for the owner's motion at the owner's frame, its joint `attach` on the owner's
+// `hand`), so an effect on its joints (2000 + k) follows it. The table repeats models.c's kSm4shPropHold rows the effects need.
+// (attach NULL: the prop's animations are laid out in the owner's model space and go on his `hand` joint as a whole, as the app draws a prop
+// with no hold row (models.c kSm4shPropHold); `scripts`: the prop's own effect scripts run by the generic derive, the article's motion
+// for the owner's (prop_scripts); the Jet Hammer's are prop_derive's)
+static const struct { const char *fighter, *article, *hand, *attach; bool scripts; } kPropRig[] = {
+    { "dedede", "jethammer", "RHaveN", "HaveN", false },
+    // Zero Suit Samus's Plasma Whip (neutral air, side special, the taunt ...): its effect.bin asks the whip's trails on its joints 2001 ..
+    // 2005 (claim sm4sh.fx.prop-scripts)
+    { "szerosuit", "whip", "TransN", NULL, true },
+};
+enum { MAX_PROPS = 4, PROP_JOINTS = 32 };
+typedef struct PropRig {
+    char fighter[24], article[24];
+    bool ok;
+    Sm4shArticleMotions am;
+    s32 attach, hand;            // the prop's bone on the hand; the owner's hand bone (its VBN index)
+    s16 joint[PROP_JOINTS];      // joint 2000 + k -> the prop's bone (its model.jtb: k 1.. is entry k - 1), -1 none
+    s32 article_bit;             // the owner's article number (Sm4shExt.mw.articles)
+    bool scripts;                // kPropRig.scripts
+} PropRig;
+
+// An entrance weapon's rig (Sm4shWeaponDef.prop 2: Fox's Arwing, the barrels, the Blue Falcon ...): its skeleton and EntryL / EntryR animation
+// posed at its entrance frame on its root as the app draws it (models.c article_root, the clip held at its last frame), so an effect its own
+// script asks on its joints 2000 + k rides it (the Arwing's burner PtcFoxEntry on 2002; claim sm4sh.entry.weapon-joints). Loaded on first use.
+enum { MAX_ENTRY_RIGS = 8 };
+typedef struct EntryRig {
+    char fighter[24], weapon[24];
+    bool ok;
+    Sm4shArticleMotions am;
+    s16 joint[32];               // joint 2000 + k -> the weapon's bone (its model.jtb), -1 none
+} EntryRig;
+
+typedef struct Hist {
+    u64 tick;
+    bool valid;
+    s32 motion[SM_MAX_ENTITIES];
+    f32 frame[SM_MAX_ENTITIES];
+    s32 status[SM_MAX_ENTITIES];   // a fighter's status (-1: not a fighter)
+    u8 stopped[SM_MAX_ENTITIES];   // a fighter stopped in hitlag
+    u32 dmg_hash[SM_MAX_ENTITIES]; // the common element damage script the game's code runs on it (0: none) and the tick it began
+    u64 dmg_t0[SM_MAX_ENTITIES];
+    u8 kind[SM_MAX_ENTITIES];
+    f32 sclock[SM_MAX_ENTITIES];   // a fighter's effect script clock: the motion's frames since it began, on through its loops (script_loops)
+    s8 hit_by[SM_MAX_ENTITIES];    // the fighter last credited with damage on it (-1 none): the score aura's (claim sm4sh.fx.score-aura)
+    u64 fly_t0[SM_MAX_ENTITIES];   // a fighter's last launch into DamageFly (the tick its flyroll smoke was asked; 0: none)
+    u64 fly_in[SM_MAX_ENTITIES];   // the tick its DamageFly status began
+    u64 born[SM_MAX_ENTITIES];     // a weapon's first tick (its code's requests by age, kWeaponCode); a fighter's held prop's (prop_scripts)
+    f32 prop_f0[SM_MAX_ENTITIES];  // a fighter's motion frame as its held prop came out (the prop's clock: the frame since)
+    f32 pos[SM_MAX_ENTITIES][3];   // where each entity stood (a weapon's tail points: joint_at's 10000 + k)
+} Hist;
+
+struct Sm4shVfx {
+    struct Sm4shFs *fs;
+    s32 bank_kind;   // >= 0 while a code request flagged S4CODE_FL_BANK_ID starts: the fighter kind whose bank its id names (bank_of)
+    bool req_world_axes;   // while a code request flagged S4CODE_FL_WORLD_AXES starts
+    u64 last_tick;   // the last tick sm4sh_vfx_derive recorded (hist[last_tick % HIST])
+    VfxGpu gpu;
+    Bank bank[MAX_BANKS];
+    u32 nbanks;
+    ScriptFile sf[MAX_SCRIPT_FILES];
+    u32 nsf;
+    u8 *common_script_bytes;
+    Sm4shAcmdFile common_script;
+    bool have_common_script;
+    S4Ptcl *ptcl;
+    FxLive live[MAX_INST];
+    u32 shield_h[SM_MAX_ENTITIES];   // each fighter's shield bubble set (shield_step), 0: none
+    TexSlot tex[MAX_TEX];
+    u32 ntex;
+    Hist *hist;
+    Sm4shVfxStats stats;
+    FILE *log;
+    u32 h_jump[4], h_jump_aerial[2];
+    u32 h_catch;                 // the common file's effect_catch (claim sm4sh.fx.catch)
+    u32 h_dmg[4][4];             // the common file's element damage scripts: [fire, elec, aura, darkness][2, 4, 8, 12 rounds] (claim sm4sh.fx.damage-element)
+    bool dmg_found;
+    Sm4shVfxSink sink, observe;
+    void *sink_user, *observe_user;
+    VfxDrawList scratch;     // sm4sh_vfx_live's draws
+    // the match's stage (ambient sets)
+    char stage[48];
+    Bank sbank;
+    u8 *sloc_bytes;
+    StageFx *sfx;
+    u32 nsfx;
+    bool st_started;
+    u64 st_t0;               // the session tick the first request was made at: every start is counted from it
+    Trail trail[MAX_TRAILS];
+    Overlay ov[SM_MAX_ENTITIES][2];
+    TrailTex ttex[MAX_TTEX];
+    u32 nttex;
+    FxModel *mdl;            // [MAX_MODELS], allocated on the first model
+    u32 nmdl;
+    PropRig prop[MAX_PROPS];   // the held props' rigs (loaded on their first effect)
+    u32 nprop;
+    EntryRig erig[MAX_ENTRY_RIGS];   // the entrance weapons' rigs (entry_joint)
+    u32 nerig;
+    // the puppet (sm4sh_vfx_puppet): a posed body with no World
+    struct {
+        bool on;
+        char fighter[24];
+        Mat43 *bone;
+        u32 nbones, cap;
+        s16 jstd[SM4SH_JOINT_STD], jextra[SM4SH_JOINT_EXTRA];   // joint number -> the puppet's bone, -1 none
+        u32 njextra;
+        const void *names;   // the bone names the joint map was made for
+        Mat43 root;          // the match's frame of the model facing right (sm4sh_pose_root), its fighter_param size in it
+        s32 motion;          // counts the changes: a Terminate effect / a trail ends when it moves on
+        u32 tick, seq;       // frames since the reset, requests this frame (the requests' seeds)
+    } pup;
+};
+
+static f32 fbits(u32 v) { f32 f; memcpy(&f, &v, 4); return f; }
+static u32 ubits(f32 f) { u32 v; memcpy(&v, &f, 4); return v; }
+
+// --- data -----------------------------------------------------------------------------------------------------------------
+typedef struct FindCtx { const char *ext; char out[160]; } FindCtx;
+static void find_cb(const char *path, u32 size, u32 flags, void *user)
+{
+    FindCtx *c = user;
+    (void)size, (void)flags;
+    size_t n = strlen(path), e = strlen(c->ext);
+    if (!c->out[0] && n > e && !strcmp(path + n - e, c->ext)) snprintf(c->out, sizeof c->out, "%s", path);
+}
+// The one file with extension `ext` right under `dir` (the banks' names carry a version: common.010d0000.ptcl).
+static bool find_file(struct Sm4shFs *fs, const char *dir, const char *stem, const char *ext, char *out, size_t n)
+{
+    char prefix[160];
+    snprintf(prefix, sizeof prefix, "%s/%s.", dir, stem);
+    FindCtx c = { ext, "" };
+    sm4sh_fs_walk_prefix(fs, prefix, find_cb, &c);
+    if (!c.out[0]) return false;
+    snprintf(out, n, "%s", c.out);
+    return true;
+}
+
+// The bank `stem`.*.ptcl / .efc under `dir` into *b.
+static bool bank_open(Sm4shVfx *v, Bank *b, const char *dir, const char *stem)
+{
+    char path[160];
+    u32 n = 0;
+    if (find_file(v->fs, dir, stem, ".ptcl", path, sizeof path)) {
+        u8 *d = sm4sh_fs_read(v->fs, path, &n);
+        b->eft = d ? s4eft_open(d, n) : NULL;
+    }
+    if (b->eft && find_file(v->fs, dir, stem, ".efc", path, sizeof path)) {
+        b->efc_bytes = sm4sh_fs_read(v->fs, path, &n);
+        if (!b->efc_bytes || !sm4sh_efc_parse(b->efc_bytes, n, &b->efc)) {
+            s4eft_close(b->eft);
+            b->eft = NULL;
+        }
+    }
+    return b->eft != NULL;
+}
+
+static Bank *bank_load(Sm4shVfx *v, const char *name)
+{
+    for (u32 i = 0; i < v->nbanks; i++)
+        if (!strcmp(v->bank[i].name, name)) return v->bank[i].eft ? &v->bank[i] : NULL;
+    if (v->nbanks == MAX_BANKS) return NULL;
+    Bank *b = &v->bank[v->nbanks++];
+    memset(b, 0, sizeof *b);
+    snprintf(b->name, sizeof b->name, "%s", name);
+    char dir[96];
+    if (name[0]) snprintf(dir, sizeof dir, "fighter/%s/effect/%s", name, name);
+    else snprintf(dir, sizeof dir, "effect/common");
+    snprintf(b->dir, sizeof b->dir, "%s", dir);
+    return bank_open(v, b, dir, name[0] ? name : "common") ? b : NULL;
+}
+
+static ScriptFile *script_file(Sm4shVfx *v, const char *path)
+{
+    for (u32 i = 0; i < v->nsf; i++)
+        if (!strcmp(v->sf[i].path, path)) return v->sf[i].bytes ? &v->sf[i] : NULL;
+    if (v->nsf == MAX_SCRIPT_FILES) return NULL;
+    ScriptFile *s = &v->sf[v->nsf++];
+    memset(s, 0, sizeof *s);
+    snprintf(s->path, sizeof s->path, "%s", path);
+    u32 n = 0;
+    s->bytes = sm4sh_fs_read(v->fs, path, &n);
+    if (s->bytes && !sm4sh_acmd_open(s->bytes, n, &s->f)) {
+        free(s->bytes);
+        s->bytes = NULL;
+    }
+    if (!s->bytes) return NULL;
+    s->nscripts = s->f.nscripts;
+    s->hash = calloc(s->nscripts ? s->nscripts : 1, sizeof *s->hash);
+    s->script = calloc(s->nscripts ? s->nscripts : 1, sizeof *s->script);
+    s->tried = calloc(s->nscripts ? s->nscripts : 1, 1);
+    for (u32 i = 0; i < s->nscripts; i++) s->hash[i] = sm4sh_acmd_hash_at(&s->f, i);
+    return s;
+}
+
+static const Script *script_get(Sm4shVfx *v, ScriptFile *s, u32 hash)
+{
+    for (u32 i = 0; s && i < s->nscripts; i++) {
+        if (s->hash[i] != hash) continue;
+        if (!s->tried[i]) {
+            Sm4shScriptDiag diag;
+            memset(&diag, 0, sizeof diag);
+            s->script[i] = sm4sh_script_translate(&s->f, v->have_common_script ? &v->common_script : NULL, hash, "effect", &diag);
+            s->tried[i] = 1;
+        }
+        return s->script[i];
+    }
+    return NULL;
+}
+
+// --- the scripts' commands ---------------------------------------------------------------------------------------------------
+typedef Sm4shVfxCmd Cmd;   // (sm4sh_vfx.h)
+
+// One command as a request (false: not an effect request this adapter plays). `a` = the SOP_GAME args: class, opcode, target, params.
+static bool cmd_parse(const u32 *a, u32 na, Cmd *c)
+{
+    memset(c, 0, sizeof *c);
+    if (na < 3) return false;
+    const char *nm = sm4sh_acmd_name(a[1]);
+    const u32 *p = a + 3;
+    u32 np = na - 3;
+    memset(c, 0, sizeof *c);
+    c->size = 1.0F;
+    u32 at = 0;   // the joint's parameter index
+    bool flip = false, rnd = false, color = false, no_stop = false;
+    if (!nm) return false;
+    // (which commands follow: the game's request entry per command, the FX sweep's effect log joined to ours by id: Graphic_Effect4, 5 and
+    // 6 take the follow entry, 4 and EFFECT_FOLLOW_NO_STOP_FLIP without the follow flag 0x8000 the others pass (no hold in hitlag); claim
+    // sm4sh.fx.follow-commands)
+    if (!strcmp(nm, "Graphic_Effect") || !strcmp(nm, "Graphic_Effect2") || !strcmp(nm, "Graphic_Effect3") || !strcmp(nm, "Graphic_Effect7"))
+        c->verb = VERB_PLACE, at = 1, rnd = true;
+    else if (!strcmp(nm, "Graphic_Effect5")) c->verb = VERB_FOLLOW, at = 1, rnd = true;
+    // (DOWN_EFFECT: a lying fighter's dust, DownBound's PtcCommonDownSmoke on the floor; EFFECT_COLOR: Graphic_Effect's form and a colour
+    // (Bayonetta's Heel Slide 0x2A); EFFECT_FOLLOW_NO_STOP_WITH_HANDLE / _SYNC_PARENT: EFFECT_FOLLOW's form, a handle variable after it (Cloud);
+    // the _WORK forms name a work int holding the effect id instead of the id (Cloud's sword flare 0x10000092, read when asked: work_id).
+    // The FX sweep's effect log takes each through the request entry these name: claim sm4sh.fx.more-commands)
+    else if (!strcmp(nm, "DOWN_EFFECT") || !strcmp(nm, "EFFECT_WORK")) c->verb = VERB_PLACE, at = 1, rnd = true;
+    else if (!strcmp(nm, "EFFECT_COLOR")) c->verb = VERB_PLACE, at = 1, rnd = true, color = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_NO_STOP_WITH_HANDLE")) c->verb = VERB_FOLLOW, at = 1, no_stop = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_SYNC_PARENT") || !strcmp(nm, "EFFECT_FOLLOW_WORK") || !strcmp(nm, "EFFECT_FOLLOW_LIGHT")) c->verb = VERB_FOLLOW, at = 1;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_RND_WORK")) c->verb = VERB_FOLLOW, at = 1, rnd = true;
+    else if (!strcmp(nm, "Graphic_Effect4")) c->verb = VERB_FOLLOW, at = 1, no_stop = true;
+    else if (!strcmp(nm, "Graphic_Effect6")) c->verb = VERB_FOLLOW, at = 1;
+    else if (!strcmp(nm, "External_Graphic") || !strcmp(nm, "External_Graphic_Effect2")) c->verb = VERB_FOLLOW, at = 1;
+    // (unk_D4FC6AC3: Corrin's alone, 89 uses (her entrance's scales, the counter's and throws' water): External_Graphic's ten words, a follow
+    // request in the game's log, PtcKamuiWaterSmall on joints 12, 22, 16, 9, 5 at her EntryR's frames 51 / 52; claim sm4sh.fx.kamui-follow-cmd)
+    else if (!strcmp(nm, "unk_D4FC6AC3")) c->verb = VERB_FOLLOW, at = 1;
+    // (unk_524EF3F5: External_Graphic's ten words, a follow request with the game's flag word 0x408000 (no 0x4000: not ended by a status change);
+    // Mewtwo's entrance glow 0x3330006 at y 15, his Teleport, Zelda's and Sheik's up specials, Mega Man's down taunt, Final Smashes: the FX sweep's
+    // fxlog of fly_mewtwo's entrance; claim sm4sh.fx.follow-524ef3f5)
+    else if (!strcmp(nm, "unk_524EF3F5")) c->verb = VERB_FOLLOW, at = 1;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_COLOR")) c->verb = VERB_FOLLOW, at = 1, color = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_NO_STOP_FLIP")) c->verb = VERB_FOLLOW, at = 2, flip = true, no_stop = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_FLIP") || !strcmp(nm, "EFFECT_FOLLOW_FLIP_ALPHA")) c->verb = VERB_FOLLOW, at = 2, flip = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_FLIP_COLOR")) c->verb = VERB_FOLLOW, at = 2, flip = true, color = true;
+    else if (!strcmp(nm, "EFFECT_FOLLOW_FLIP_RND")) c->verb = VERB_FOLLOW, at = 2, flip = true, rnd = true;
+    else if (!strcmp(nm, "EFFECT_FLIP") || !strcmp(nm, "LANDING_EFFECT_FLIP") || !strcmp(nm, "EFFECT_FLIP_ALPHA") || !strcmp(nm, "FOOT_EFFECT_FLIP")) c->verb = VERB_PLACE, at = 2, flip = true, rnd = true;
+    else if (!strcmp(nm, "EFFECT_OFF_KIND") || !strcmp(nm, "EFFECT_DETACH_KIND") || !strcmp(nm, "Terminate_Graphic_Effect") || !strcmp(nm, "EFFECT_OFF_KIND_WORK")
+             || !strcmp(nm, "EFFECT_DETACH_KIND_WORK")) {
+        // (Terminate_Graphic_Effect ends the kind's instances in a body script as in a weapon's: Mario's Super Jump Punch ends its spark at frame 17,
+        // the game's slot running out 30 ticks later; the playtest's "effects stuck after Super Jump Punch", FX sweep stuck 20 -> 6 moves)
+        c->verb = VERB_OFF_KIND, c->id = np ? p[0] : 0;
+        // Its first flag kills them at once (the slot ends on the command's tick: 70 of 77 in the FX sweep, the rest a tick on); clear, they
+        // stop emitting and their particles play out (the slot ends 0 .. 32 ticks on). Claim sm4sh.fx.off-kind-kill.
+        c->flags = (!strstr(nm, "DETACH") && np >= 2 && p[1]) ? FL_OFF_KILL : 0;
+        if (strstr(nm, "DETACH")) c->flags = S4VFX_FL_DETACH;
+        return np >= 1;
+    } else if (!strcmp(nm, "EFFECT_OFF")) {
+        // EFFECT_OFF(flag, kill): the owner's instances asked with that flag word, any id: the module's kill by flag, as a status change
+        // asks it (0x4000, fade). Pit's Attack100End opens with EFFECT_OFF(0x4000, 0): the game's off on that tick, his rapid jab's
+        // EffPitC00Attack100 ending 0 ticks on (the FX sweep); the only two uses, Pit's and Dark Pit's (claim sm4sh.fx.effect-off-detach)
+        if (np < 1 || !(p[0] & 0x4000u)) return false;
+        c->verb = VERB_OFF_KIND, c->id = 0;
+        c->flags = S4VFX_FL_BY_FLAG | ((np >= 2 && p[1]) ? FL_OFF_KILL : 0);
+        return true;
+    } else if (!strcmp(nm, "Sword_Glow")) {
+        // Sword_Glow(tex1, tex2, frames, joint1, x1, y1, z1, joint2, x2, y2, z2, anchored, effect, joint3, ...): the trail's textures (global ids), its
+        // length and the blade's two points (Marth's forward smash: (9, 144, 6, 1002, 0, 0, 0.5, 1002, 0, 0, 12.2, ...))
+        if (np < 11) return false;
+        c->verb = VERB_TRAIL, c->id = c->id_left = p[0], c->id2 = p[1], c->len = p[2], c->joint = (s32)p[3], c->joint2 = (s32)p[7];
+        for (u32 i = 0; i < 3; i++) c->pos[i] = fbits(p[4 + i]), c->rot[i] = fbits(p[8 + i]);
+        return true;
+    } else if (!strcmp(nm, "Color_Overlay") || !strcmp(nm, "Flash_Light_Effect") || !strcmp(nm, "Change_Overlay") || !strcmp(nm, "Change_Flash_Light_Color")) {
+        // the colours are 0..255; Flash_Light_Effect's and Change_Flash_Light_Color's middle two are named blue, green (the command table's order, taken as it is)
+        const bool change = nm[0] == 'C' && nm[1] == 'h', light = strstr(nm, "Flash") != NULL;
+        const u32 o = change ? 1 : 0;
+        if (np < o + 4) return false;
+        c->verb = VERB_OVERLAY, c->id = c->id_left = light ? (change ? OV_LIGHT_TO : OV_LIGHT) : (change ? OV_COLOR_TO : OV_COLOR);
+        c->len = change ? (u32)fbits(p[0]) : 0;
+        f32 rgba[4] = { fbits(p[o]), fbits(p[o + 1]), fbits(p[o + 2]), fbits(p[o + 3]) };
+        if (light) { f32 t = rgba[1]; rgba[1] = rgba[2], rgba[2] = t; }
+        for (u32 i = 0; i < 3; i++) c->color[i] = rgba[i] / 255.0F;
+        c->size = rgba[3] / 255.0F;
+        if (light && !change && np >= 6) c->pos[0] = fbits(p[4]), c->pos[1] = fbits(p[5]);
+        return true;
+    } else if (!strcmp(nm, "Terminate_Overlays")) {
+        c->verb = VERB_OVERLAY_OFF;
+        return true;
+    } else if (!strcmp(nm, "Terminate_Sword_Glow")) {
+        c->verb = VERB_TRAIL_OFF, c->len = np ? p[0] : 4;
+        return true;
+    } else return false;
+    if (np < at + 8) return false;
+    c->id = p[0], c->id_left = flip ? p[1] : p[0], c->joint = (s32)p[at];
+    for (u32 i = 0; i < 3; i++) c->pos[i] = fbits(p[at + 1 + i]), c->rot[i] = fbits(p[at + 4 + i]);
+    c->size = fbits(p[at + 7]);
+    u32 k = at + 8;
+    if (rnd && np >= k + 6) {
+        for (u32 i = 0; i < 3; i++) c->rnd_pos[i] = fbits(p[k + i]), c->rnd_rot[i] = fbits(p[k + 3 + i]);
+        k += 6;
+    }
+    u32 last = np > k ? p[k] : 0;
+    // A follow request's flag ends it with the motion ("Terminate"). A placed one's chooses its offset's frame (claim
+    // sm4sh.fx.place-frame): set, the joint's own axes (Mario's forward smash flame at z 12 on the top joint, the model's
+    // forward); clear, the fighter's facing frame (the jab's impact at x 13.8, the brake's dust at x 7.5: x along the
+    // facing). The set itself always takes the joint's axes (the top joint's: claim sm4sh.fx.top-frame).
+    if (c->verb == VERB_FOLLOW) c->flags = FL_JOINT_FRAME | (last ? FL_TERMINATE : 0) | (no_stop ? FL_NO_STOP : 0);
+    else c->flags = last ? FL_JOINT_FRAME : 0;
+    // A *_FLIP command's word after the flag is its EF_FLIP axis (EFFECT_FLIP (..., flag, 1), EFFECT_FLIP_ALPHA (..., flag, 1, alpha),
+    // EFFECT_FOLLOW_FLIP_COLOR (..., flag, 1, r, g, b)): 1 in 845 of the scripts' 1065 commands, 3 in 39, 4 in 9 (cliff attacks: not mirrored), 0 in
+    // the rest (claim sm4sh.fx.flip-axis). The colour comes after it.
+    if (flip && np > k + 1) c->mirror = p[k + 1] <= 3 ? p[k + 1] : 0;
+    const u32 kc = flip ? k + 1 : k;
+    if (color && np >= kc + 4) {
+        for (u32 i = 0; i < 3; i++) c->color[i] = fbits(p[kc + 1 + i]);
+        c->flags |= FL_COLOR;
+    }
+    // A *_FLIP_ALPHA command's last word is the effect's alpha on 0 .. 255 (10 .. 250 in the scripts; Bowser's Flying Slam swipe 50:
+    // the game's frames show it barely, gfx_left_koopa_s_catch 388 .. 396; claim sm4sh.fx.alpha)
+    if (flip && strstr(nm, "_ALPHA") && np > kc + 1) {
+        const f32 a = fbits(p[kc + 1]) / 255.0F;
+        c->color[0] = a < 0.0F ? 0.0F : a > 1.0F ? 1.0F : a;
+        c->flags |= S4VFX_FL_ALPHA;
+    }
+    return true;
+}
+
+// The requests of `sc` whose time lies in (lo, hi] of the motion's frame clock (lo < 0: from the start). Its IFs read the tests on
+// `e` as the world is now (sm4sh_acmd_peek: the flags, the work values, the facing; claim sm4sh.fx.cond-facing); a test ours cannot
+// read, or no entity, runs the block after the IF (the first branch).
+static u32 scan_script(const Script *sc, const World *w, const Entity *e, f32 lo, f32 hi, Cmd *out, u32 max)
+{
+    u32 pc = 0, n = 0, steps = 0, lsp = 0, sp = 0;
+    bool cond = false, known = false;
+    u32 lpc[SM_SCRIPT_STACK], ret[SM_SCRIPT_STACK];
+    s32 lcount[SM_SCRIPT_STACK];
+    f32 t = 0.0F;
+    while (pc < sc->nwords && steps++ < 4000 && n < max) {
+        u32 w0 = sc->words[pc], op = SM_SCRIPT_OP(w0), na = SM_SCRIPT_NARGS(w0);
+        const u32 *a = &sc->words[pc + 1];
+        u32 next = pc + 1 + na;
+        if (next > sc->nwords) break;
+        switch (op) {
+        case SOP_END: return n;
+        case SOP_WAIT_ABS: if (na && fbits(a[0]) > t) t = fbits(a[0]); break;
+        case SOP_WAIT_REL: t += na ? fbits(a[0]) : 0.0F; break;
+        case SOP_WAIT_LOOP: return n;   // (until the motion wraps: the next scan starts from the top)
+        case SOP_LOOP_BEGIN:
+            if (lsp < SM_SCRIPT_STACK) lpc[lsp] = next, lcount[lsp] = na ? (s32)a[0] : 1, lsp++;
+            break;
+        case SOP_LOOP_END:
+            if (lsp) {
+                if (lcount[lsp - 1] == 0 || --lcount[lsp - 1] > 0) next = lpc[lsp - 1];   // (0: forever; the time bound ends it)
+                else lsp--;
+            }
+            break;
+        case SOP_CALL:
+            if (na && sp < SM_SCRIPT_STACK) ret[sp++] = next, next = a[0];
+            break;
+        case SOP_RETURN:
+            if (!sp) return n;
+            next = ret[--sp];
+            break;
+        case SOP_GOTO: if (na) next = a[0]; break;
+        case SOP_GAME:
+            // WAIT_LOOP_CLR (a looping motion's script: the rest waits for the motion to wrap; the GOTO after it would replay
+            // every command at the same time and ask them all again on this tick)
+            if (a[0] == SM4SH_SOP_LOOP_REST) return n;
+            if (a[0] == SM4SH_SOP_TEST) {
+                known = false;
+                cond = w && e && sm4sh_acmd_peek(w, e, a + 1, na - 1, &known);
+                static int log_on = -1;   // research aid: S4FX_COND_LOG=1 prints the effect scripts' tests near the scan's window
+                if (log_on < 0) log_on = getenv("S4FX_COND_LOG") != NULL;
+                if (log_on && w && e && t <= hi && t > lo - 1.0F)
+                    fprintf(stderr, "fxcond tick %u ent %d t %.0f %s(%08x %08x %08x) -> %d%s\n", (unsigned)w->tick, entity_index(w, e), t,
+                            sm4sh_acmd_name(a[1]), na > 3 ? a[3] : 0, na > 4 ? a[4] : 0, na > 5 ? a[5] : 0, cond, known ? "" : " ?");
+                break;
+            }
+            if (a[0] == SM4SH_SOP_IF) {
+                if (known && !sm4sh_acmd_peek_if(cond, a + 1, na - 1) && na > 2 && a[2] != SM4SH_NO_TARGET) next = a[2];
+                break;
+            }
+            // LAST_EFFECT_SET_RATE(r): the request just made plays at r (871 uses; Sheik's up air's spin winds at 1.5 live 6 ticks, not 9)
+            if (t > lo && t <= hi && n && na > 3 && (out[n - 1].verb == VERB_PLACE || out[n - 1].verb == VERB_FOLLOW)
+                && !strcmp(sm4sh_acmd_name(a[1]), "LAST_EFFECT_SET_RATE")) {
+                out[n - 1].rate = fbits(a[3]);
+                break;
+            }
+            // unk_8F27D612(r, g, b) after a request in an article's script: that request's colour 0 (Bayonetta's Wicked Weave limbs, the only
+            // articles that use it: (0.12, 0.135, 0.132) after the summoning circle, (0.14, 0.16, 0.155) after the sparks). Taken as the
+            // emitters' colour 0 alone: the game's circle shows its hair swirl near black (texture x colour 0, the texture light grey) and
+            // its ring bright; as the whole set's colour the ring went dark too. Tier 4, fitted on sidebyside gfx_s4fx_bayonetta_fsmash
+            // 398 .. 428 (ours' ring stays dimmer than the game's; divergence sm4sh.bayonetta.weave-ring); Cloud's body scripts use the
+            // command too and are left as they were. Claim sm4sh.bayonetta.weave-fx-color.
+            if (t > lo && t <= hi && n && na > 5 && e && e->kind == SM_KIND_ARTICLE && (out[n - 1].verb == VERB_PLACE || out[n - 1].verb == VERB_FOLLOW)
+                && !strcmp(sm4sh_acmd_name(a[1]), "unk_8F27D612")) {
+                for (u32 i = 0; i < 3; i++) out[n - 1].color[i] = fbits(a[3 + i]);
+                out[n - 1].flags |= S4VFX_FL_COLOR0;
+                break;
+            }
+            if (t > lo && t <= hi && (a[0] == SM4SH_SOP_COSMETIC || a[0] == SM4SH_SOP_OTHER) && cmd_parse(a, na, &out[n])) n++;
+            break;
+        default: break;
+        }
+        if (t > hi) return n;
+        pc = next;
+    }
+    return n;
+}
+
+// A script that restarts with its motion's loops: it waits for the wrap (WAIT_LOOP, WAIT_LOOP_CLR) and goes back to the top (Run's
+// steps). One without either runs once on the motion's clock from its start, through the loops (claim sm4sh.fx.script-clock).
+static bool script_loops(const Script *sc)
+{
+    for (u32 pc = 0; pc < sc->nwords;) {
+        u32 w0 = sc->words[pc], op = SM_SCRIPT_OP(w0), na = SM_SCRIPT_NARGS(w0);
+        if (op == SOP_WAIT_LOOP || (op == SOP_GAME && na && sc->words[pc + 1] == SM4SH_SOP_LOOP_REST)) return true;
+        pc += 1 + na;
+    }
+    return false;
+}
+
+// --- placing -------------------------------------------------------------------------------------------------------------
+static void mat_identity(Mat43 *m)
+{
+    memset(m, 0, sizeof *m);
+    m->m[0][0] = m->m[1][1] = m->m[2][2] = 1.0F;
+}
+
+// offset x Rz Ry Rx (degrees) x size
+static void mat_local(Mat43 *m, const f32 pos[3], const f32 rot_deg[3], f32 size)
+{
+    const f32 k = 3.14159265F / 180.0F;
+    f32 sx = sinf(rot_deg[0] * k), cx = cosf(rot_deg[0] * k), sy = sinf(rot_deg[1] * k), cy = cosf(rot_deg[1] * k), sz = sinf(rot_deg[2] * k),
+        cz = cosf(rot_deg[2] * k);
+    f32 R[3][3] = { { cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz },
+                    { cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz },
+                    { -sy, sx * cy, cx * cy } };
+    for (u32 col = 0; col < 3; col++)
+        for (u32 row = 0; row < 3; row++) m->m[col][row] = R[row][col] * size;
+    m->m[3][0] = pos[0], m->m[3][1] = pos[1], m->m[3][2] = pos[2];
+}
+
+// A *_FLIP request made facing left (claim sm4sh.fx.flip-axis, Ultimate's measured rule: claims ult.vfx.flip-proper, ult.vfx.flip-zx): the
+// offset's component on the EF_FLIP axis is negated in the joint's frame, and the effect's frame is the request's turn mirrored on that
+// axis: EF_FLIP_YZ (1) Sx R Sy, the x-mirrored frame with its y turned over as well (a rotation); EF_FLIP_ZX (2) Sy R Sy; EF_FLIP_XY (3)
+// Sz R, the plain mirror. Only for an offset in the joint's frame (the flag set): the facing frame keeps its sides. SM_S4FX_NOFLIP=1: as before.
+static void flip_local(Mat43 *m, u32 mir)
+{
+    static int off = -1;
+    if (off < 0) off = getenv("SM_S4FX_NOFLIP") != NULL;
+    if (off || mir < 1 || mir > 3) return;
+    const u32 a = mir - 1;
+    if (mir != 3)   // (S_fix = Sy on the right: the y axis' image negated)
+        for (u32 i = 0; i < 3; i++) m->m[1][i] = -m->m[1][i];
+    for (u32 col = 0; col < 4; col++) m->m[col][a] = -m->m[col][a];   // (S_a on the left: every axis' and the offset's component a)
+}
+
+// Where joint `joint` of entity `ent` is on world `w`: its position, with the joint's own axes (unit length) or the
+// fighter's facing frame (x along the facing, y up, z toward the camera). False: no such entity.
+// Joint -2 (the common element damage scripts' Graphic_Effect2): taken as the body's middle, joint 2, where the game's code puts the tumble's
+// smoke (tier 4, a guess: what the effect module does with -2 is not read; claim sm4sh.fx.damage-element).
+static s32 joint_alias(s32 joint) { return joint == -2 ? 2 : joint; }
+
+static bool joint_frame(const World *w, s32 ent, s32 joint, bool own_axes, Mat43 *out)
+{
+    joint = joint_alias(joint);
+    if (!w || ent < 0 || ent >= w->nentities) return false;
+    const Entity *e = &w->entities[ent];
+    if (e->game != SM_GAME_SM4SH || (e->kind != SM_KIND_FIGHTER && e->kind != SM_KIND_ARTICLE)) return false;
+    f32 f = e->posture.facing < 0 ? -1.0F : 1.0F;
+    mat_identity(out);
+    out->m[0][0] = f;
+    out->m[3][0] = e->posture.pos.x, out->m[3][1] = e->posture.pos.y, out->m[3][2] = e->posture.pos.z;
+    if (e->kind == SM_KIND_ARTICLE) {
+        if (own_axes) out->m[0][0] = 0.0F, out->m[0][2] = -f, out->m[2][0] = f, out->m[2][2] = 0.0F;   // its z along its flight
+        return true;
+    }
+    const Sm4shChar *c = sm4sh_char(w, e);
+    Mat43 m[SM_MAX_BONES];
+    u32 nb = sm4sh_pose_world(w, e, m);
+    s16 b = c ? sm4sh_joint_bone(c, joint) : -1;
+    const Vec3 lift = sm4sh_entry_lift(w, e);   // (the entrance's root motion, as the model shows it: Kirby's Warp Star ride)
+    out->m[3][0] += lift.x, out->m[3][1] += lift.y, out->m[3][2] += lift.z;
+    for (u32 k = 0; k < nb && (lift.x != 0.0F || lift.y != 0.0F || lift.z != 0.0F); k++)
+        m[k].m[3][0] += lift.x, m[k].m[3][1] += lift.y, m[k].m[3][2] += lift.z;
+    if (b < 0 || (u32)b >= nb) {
+        // the top joint's axes (joint 0, no bone): the model's, z along the facing, x away from the camera facing right (claim
+        // sm4sh.fx.top-frame: Dr. Mario's forward-smash spark at z 15 stands in front of him, Little Mac's jab and forward-smash lines and
+        // Corrin's Dragon Lunge dust run as the game's; gfx_s4fx_mariod_fsmash, gfx_s4fx_littlemac_jab, gfx_s4fx_kamui_lunge). The arcs that
+        // once seemed to want the axes turned half round were the directional polygons' own sides (sm4sh_ptcl.c, claim sm4sh.fx.dir-polygon).
+        // SM_S4FX_TOP_BACK=1: the turned frame (z back against the facing) for an A/B.
+        static int back = -1;
+        if (back < 0) back = getenv("SM_S4FX_TOP_BACK") != NULL;
+        const f32 g = back ? -f : f;
+        if (own_axes) out->m[0][0] = 0.0F, out->m[0][2] = -g, out->m[2][0] = g, out->m[2][2] = 0.0F;
+        return true;
+    }
+    out->m[3][0] = m[b].m[3][0], out->m[3][1] = m[b].m[3][1], out->m[3][2] = m[b].m[3][2];
+    if (own_axes)
+        for (u32 k = 0; k < 3; k++) {
+            f32 *ax = m[b].m[k], l = sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]);
+            if (l > 1e-6F) out->m[k][0] = ax[0] / l, out->m[k][1] = ax[1] / l, out->m[k][2] = ax[2] / l;
+        }
+    return true;
+}
+
+// The puppet's joint `joint` (sm4sh_vfx_puppet), as joint_frame gives an entity's: the puppet stands at the origin facing right.
+static bool puppet_frame(const Sm4shVfx *v, s32 joint, bool own_axes, Mat43 *out)
+{
+    mat_identity(out);
+    s32 b = joint >= 0 && joint < SM4SH_JOINT_STD ? v->pup.jstd[joint] : joint >= 1000 && joint - 1000 < (s32)v->pup.njextra ? v->pup.jextra[joint - 1000] : -1;
+    if (b < 0 || (u32)b >= v->pup.nbones) {
+        if (own_axes) out->m[0][0] = 0.0F, out->m[0][2] = -1.0F, out->m[2][0] = 1.0F, out->m[2][2] = 0.0F;
+        return false;
+    }
+    const Mat43 *m = &v->pup.bone[b];
+    out->m[3][0] = m->m[3][0], out->m[3][1] = m->m[3][1], out->m[3][2] = m->m[3][2];
+    if (own_axes)
+        for (u32 k = 0; k < 3; k++) {
+            const f32 *ax = m->m[k], l = sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]);
+            if (l > 1e-6F) out->m[k][0] = ax[0] / l, out->m[k][1] = ax[1] / l, out->m[k][2] = ax[2] / l;
+        }
+    return true;
+}
+
+// An entity's joint on the World, or the puppet's with no World.
+// The fighter's held-prop rig (kPropRig), loaded on first use; NULL: it has none (or its files are missing).
+static PropRig *prop_rig(Sm4shVfx *v, const Sm4shChar *c)
+{
+    if (!c || !c->base.name || !v->fs) return NULL;
+    for (u32 i = 0; i < v->nprop; i++)
+        if (!strcmp(v->prop[i].fighter, c->base.name)) return v->prop[i].ok ? &v->prop[i] : NULL;
+    u32 r = 0;
+    while (r < SM_ARRAY_COUNT(kPropRig) && strcmp(kPropRig[r].fighter, c->base.name)) r++;
+    if (r == SM_ARRAY_COUNT(kPropRig) || v->nprop >= MAX_PROPS) return NULL;
+    PropRig *p = &v->prop[v->nprop++];
+    memset(p, 0, sizeof *p);
+    snprintf(p->fighter, sizeof p->fighter, "%s", c->base.name);
+    snprintf(p->article, sizeof p->article, "%s", kPropRig[r].article);
+    p->article_bit = -1;
+    for (u32 k = 0; c->weapons && k < c->nweapons; k++)
+        if (c->weapons[k].prop == 1 && !strcmp(c->weapons[k].name, p->article)) p->article_bit = c->weapons[k].article;
+    if (p->article_bit < 0 || p->article_bit >= 32 || !sm4sh_article_motions_load(v->fs, p->fighter, p->article, 0, &p->am) || !p->am.sk)
+        return NULL;
+    p->attach = kPropRig[r].attach ? sm4sh_skeleton_find(p->am.sk, kPropRig[r].attach) : -1;
+    p->scripts = kPropRig[r].scripts;
+    char path[128];
+    u32 n = 0;
+    snprintf(path, sizeof path, "fighter/%s/model/body/c00/model.vbn", p->fighter);
+    u8 *vbn = sm4sh_fs_read(v->fs, path, &n);
+    Sm4shSkeleton osk;
+    p->hand = -1;
+    if (vbn && sm4sh_skeleton_load(vbn, n, &osk)) {
+        p->hand = sm4sh_skeleton_find(&osk, kPropRig[r].hand);
+        sm4sh_skeleton_free(&osk);
+    }
+    free(vbn);
+    for (u32 k = 0; k < PROP_JOINTS; k++) p->joint[k] = -1;
+    snprintf(path, sizeof path, "fighter/%s/model/%s/c00/model.jtb", p->fighter, p->article);
+    u8 *jtb = sm4sh_fs_read(v->fs, path, &n);
+    if (jtb && n >= 4) {   // (the fighters' joint table: u16 standard count, u16 own count, then the bone of joint 1, 2 ..)
+        u32 ns = (u32)jtb[0] << 8 | jtb[1];
+        for (u32 k = 1; k <= ns && k < PROP_JOINTS && 4 + 2 * k <= n; k++) p->joint[k] = (s16)((u32)jtb[4 + 2 * (k - 1)] << 8 | jtb[5 + 2 * (k - 1)]);
+    }
+    free(jtb);
+    p->ok = (p->attach >= 0 || !kPropRig[r].attach) && p->hand >= 0;
+    return p->ok ? p : NULL;
+}
+
+// Joint 2000 + k of a fighter's held prop (its own effect module's joints: the Jet Hammer's 2001 HammerN, 2010 JetTopN), where the app
+// draws it; false when the prop is not out or not posed (the caller then takes the fighter's own frame).
+static bool prop_joint(Sm4shVfx *v, const World *w, s32 ent, s32 k, bool own_axes, Mat43 *out)
+{
+    const Entity *e = &w->entities[ent];
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return false;
+    const Sm4shChar *c = sm4sh_char(w, e);
+    PropRig *p = prop_rig(v, c);
+    const Sm4shExt *x = sm4sh_cext(e);
+    if (!p || k <= 0 || k >= PROP_JOINTS || p->joint[k] < 0 || !((x->mw.articles >> p->article_bit) & 1)) return false;
+    if (x->motion < 0 || (u32)x->motion >= c->nmotions) return false;
+    const s32 clip = sm4sh_article_owner_motion(&p->am, c->motions[x->motion].hash);
+    static RmMtx34 aw[256];
+    Sm4shFighterModel fm;
+    memset(&fm, 0, sizeof fm);
+    fm.nbones = p->am.sk->nbones;
+    if (clip < 0 || fm.nbones > 256 || (u32)p->joint[k] >= fm.nbones || !sm4sh_article_pose(&fm, &p->am, clip, x->frame, aw)) return false;
+    Mat43 pw[SM_MAX_BONES];
+    const u32 nb = sm4sh_pose_world(w, e, pw);
+    if ((u32)p->hand >= nb) return false;
+    // (models.c: root = hand x inverse(the attach joint with its axes' lengths taken out); the joint = root x its pose)
+    Mat43 at, bj, inv, root, j;
+    if (p->attach < 0) {   // (laid out in the owner's model space: the joint = his `hand` joint x its pose)
+        for (u32 a = 0; a < 3; a++)
+            for (u32 i = 0; i < 3; i++) bj.m[a][i] = aw[p->joint[k]].m[i][a];
+        for (u32 i = 0; i < 3; i++) bj.m[3][i] = aw[p->joint[k]].m[i][3];
+        mat43_mul(&j, &pw[p->hand], &bj);
+        goto placed;
+    }
+    for (u32 a = 0; a < 3; a++) {
+        const RmMtx34 *s = &aw[p->attach];
+        const f32 l = sqrtf(s->m[0][a] * s->m[0][a] + s->m[1][a] * s->m[1][a] + s->m[2][a] * s->m[2][a]);
+        for (u32 i = 0; i < 3; i++) at.m[a][i] = l > 1e-6F ? s->m[i][a] / l : s->m[i][a], bj.m[a][i] = aw[p->joint[k]].m[i][a];
+    }
+    for (u32 i = 0; i < 3; i++) at.m[3][i] = aw[p->attach].m[i][3], bj.m[3][i] = aw[p->joint[k]].m[i][3];
+    if (!mat43_invert(&inv, &at)) return false;
+    mat43_mul(&root, &pw[p->hand], &inv);
+    mat43_mul(&j, &root, &bj);
+placed:
+    mat_identity(out);
+    for (u32 i = 0; i < 3; i++) out->m[3][i] = j.m[3][i];
+    if (own_axes)
+        for (u32 a = 0; a < 3; a++) {
+            const f32 *ax = j.m[a], l = sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]);
+            if (l > 1e-6F) out->m[a][0] = ax[0] / l, out->m[a][1] = ax[1] / l, out->m[a][2] = ax[2] / l;
+        }
+    else out->m[0][0] = e->posture.facing < 0 ? -1.0F : 1.0F;
+    return true;
+}
+
+// The joint table of fighter/<f>/model/<article>/c00/model.jtb into jt[0 .. n) (joint 2000 + k -> bone; -1 none).
+static void article_jtb(Sm4shVfx *v, const char *fighter, const char *article, s16 *jt, u32 n)
+{
+    for (u32 k = 0; k < n; k++) jt[k] = -1;
+    char path[128];
+    u32 sz = 0;
+    snprintf(path, sizeof path, "fighter/%s/model/%s/c00/model.jtb", fighter, article);
+    u8 *jtb = sm4sh_fs_read(v->fs, path, &sz);
+    if (jtb && sz >= 4) {   // (the fighters' joint table: u16 standard count, u16 own count, then the bone of joint 1, 2 ..)
+        const u32 ns = (u32)jtb[0] << 8 | jtb[1];
+        for (u32 k = 1; k <= ns && k < n && 4 + 2 * k <= sz; k++) jt[k] = (s16)((u32)jtb[4 + 2 * (k - 1)] << 8 | jtb[5 + 2 * (k - 1)]);
+    }
+    free(jtb);
+}
+
+// Joint 2000 + k of an entrance weapon or a still limb (EntryRig); false when it is not one or the joint is not posed (the caller takes its root).
+static bool entry_joint(Sm4shVfx *v, const World *w, s32 ent, s32 k, bool own_axes, Mat43 *out)
+{
+    const Entity *e = &w->entities[ent];
+    if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_SM4SH || !v->fs || k <= 0 || k >= 32) return false;
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    const Sm4shWeaponExt *x = (const void *)e->game_ext;
+    // (Bayonetta's Wicked Weave arm and leg, the still limbs (Sm4shWeaponDef.limb 2), the same: drawn on the same root (models.c), their
+    // animation for their motion; their effect script asks the summoning circle and its sparks on 2001, RotN, the limb's base, which the game
+    // shows where the arm comes out (above and behind her in the forward smash, on the floor before her in the up smash). On the article's
+    // place the circle stood half sunk in the floor at her feet: sidebyside gfx_s4fx_bayonetta_fsmash 398 .. 428; claim sm4sh.bayonetta.weave-draw)
+    const bool limb = d && d->limb == 2;
+    const CharData *cd = d && (d->prop == 2 || limb) ? world_char(w, x->chr) : NULL;
+    if (!cd || !cd->name) return false;
+    EntryRig *r = NULL;
+    for (u32 i = 0; i < v->nerig && !r; i++)
+        if (!strcmp(v->erig[i].fighter, cd->name) && !strcmp(v->erig[i].weapon, d->name)) r = &v->erig[i];
+    if (!r) {
+        if (v->nerig >= MAX_ENTRY_RIGS) return false;
+        r = &v->erig[v->nerig++];
+        memset(r, 0, sizeof *r);
+        snprintf(r->fighter, sizeof r->fighter, "%s", cd->name);
+        snprintf(r->weapon, sizeof r->weapon, "%s", d->name);
+        r->ok = sm4sh_article_motions_load(v->fs, r->fighter, r->weapon, 0, &r->am) && r->am.sk;
+        article_jtb(v, r->fighter, r->weapon, r->joint, 32);
+    }
+    const u32 mh = limb && x->motion >= 0 && (u32)x->motion < d->nmotions ? d->motion_hash[x->motion] : 0;
+    const s32 clip = !r->ok ? -1 : limb ? (mh ? sm4sh_article_motion(&r->am, mh) : -1) : sm4sh_article_entry_motion(&r->am, x->lr < 0);
+    if (clip < 0 || r->joint[k] < 0 || (u32)r->joint[k] >= r->am.sk->nbones || r->am.sk->nbones > 256) return false;
+    static RmMtx34 aw[256];
+    Sm4shFighterModel fm;
+    memset(&fm, 0, sizeof fm);
+    fm.nbones = r->am.sk->nbones;
+    const f32 len = r->am.clip[clip]->length, f = x->frame < len ? x->frame : len;   // (the clip held at its end: the app's draw)
+    if (!(limb ? sm4sh_article_pose : sm4sh_article_pose_root)(&fm, &r->am, clip, f, aw)) return false;
+    // (models.c's entrance weapon root, the owner's own turn: x' = s z, y' = y, z' = -s x about the weapon's place, s its side)
+    const f32 sd = x->lr < 0 ? -1.0F : 1.0F;
+    const RmMtx34 *b = &aw[r->joint[k]];
+    mat_identity(out);
+    out->m[3][0] = sd * b->m[2][3] + e->posture.pos.x, out->m[3][1] = b->m[1][3] + e->posture.pos.y, out->m[3][2] = -sd * b->m[0][3] + e->posture.pos.z;
+    if (own_axes)
+        for (u32 a = 0; a < 3; a++) {
+            const f32 ax[3] = { sd * b->m[2][a], b->m[1][a], -sd * b->m[0][a] };
+            const f32 l = sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]);
+            if (l > 1e-6F) out->m[a][0] = ax[0] / l, out->m[a][1] = ax[1] / l, out->m[a][2] = ax[2] / l;
+        }
+    else out->m[0][0] = sd;
+    return true;
+}
+
+static bool joint_at(Sm4shVfx *v, const World *w, s32 ent, s32 joint, bool own_axes, Mat43 *out)
+{
+    if (!w && v->pup.on) {
+        puppet_frame(v, joint, own_axes, out);
+        return true;
+    }
+    if (w && ent >= 0 && ent < w->nentities && joint > 2000 && joint < 2000 + PROP_JOINTS && prop_joint(v, w, ent, joint - 2000, own_axes, out))
+        return true;
+    if (w && ent >= 0 && ent < w->nentities && joint > 2000 && joint < 2032 && entry_joint(v, w, ent, joint - 2000, own_axes, out)) return true;
+    // a weapon's tail points, 10000 + k: where it stood 2k ticks ago (PK Thunder's tail, which its code asks on 10000 .. 10005 at the
+    // ages 0, 2, .. 10: the FX sweep's sp_hi 421 .. 431; the game's points are its own, Tier 4: the lag is the request's age)
+    if (w && ent >= 0 && ent < w->nentities && joint >= 10000 && joint < 10000 + HIST / 2 && w->entities[ent].kind == SM_KIND_ARTICLE) {
+        if (!joint_frame(w, ent, 0, own_axes, out)) return false;
+        const u64 lag = 2u * (u64)(joint - 10000);
+        for (u64 d = lag; d > 0; d--) {   // (the oldest recorded point at most that far back: a weapon younger than the lag starts at its first)
+            if (v->last_tick < d) continue;
+            const Hist *h = &v->hist[(v->last_tick - d) % HIST];
+            if (!h->valid || h->tick != v->last_tick - d || h->kind[ent] != SM_KIND_ARTICLE) continue;
+            out->m[3][0] = h->pos[ent][0], out->m[3][1] = h->pos[ent][1], out->m[3][2] = h->pos[ent][2];
+            break;
+        }
+        return true;
+    }
+    return joint_frame(w, ent, joint, own_axes, out);
+}
+
+// An effect's frame on joint `joint` (start_effect, the follow update): the joint's own axes made a rotation. A fighter whose model is
+// mirrored when it faces left (claim sm4sh.anim.flip: Mario, Bowser, Dr. Mario, R.O.B., ...) has left-handed joint matrices; its effects
+// take the joint's x and y with z = x cross y (the z axis' image negated), Ultimate's measured rule (claim ult.vfx.proper-joint-frame;
+// Smash 4's: claim sm4sh.fx.proper-frame). Joint 0 is the facing's turn already (joint_frame). The sword trails keep the joint's matrix
+// (the blade's points). SM_S4FX_MIRRORFRAME=1: the joint's matrix as it is.
+static bool fx_frame(Sm4shVfx *v, const World *w, s32 ent, s32 joint, Mat43 *out)
+{
+    if (!joint_at(v, w, ent, joint, true, out)) return false;
+    static int keep = -1;
+    if (keep < 0) keep = getenv("SM_S4FX_MIRRORFRAME") != NULL;
+    const f32 *a = out->m[0], *b = out->m[1], *c = out->m[2];
+    const f32 det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+    if (det < 0.0F && !keep)
+        for (u32 i = 0; i < 3; i++) out->m[2][i] = -out->m[2][i];
+    return true;
+}
+
+static Bank *bank_of(Sm4shVfx *v, const World *w, s32 ent, u32 id)
+{
+    if ((id >> 16) == COMMON_BANK) return bank_load(v, "");
+    if (v->bank_kind >= 0) {   // (the id's own fighter's bank: Witch Time's effects on the fighter Bayonetta slowed, S4CODE_FL_BANK_ID)
+        const Sm4shKinds *kt = v->fs ? sm4sh_fs_kinds(v->fs) : NULL;
+        return kt && v->bank_kind < kt->n && kt->names[v->bank_kind] ? bank_load(v, kt->names[v->bank_kind]) : NULL;
+    }
+    if (!w && v->pup.on) return v->pup.fighter[0] ? bank_load(v, v->pup.fighter) : NULL;
+    if (!w || ent < 0 || ent >= w->nentities) return NULL;
+    const Entity *e = &w->entities[ent];
+    const CharData *cd = NULL;
+    if (e->kind == SM_KIND_FIGHTER) cd = entity_char(w, e);
+    else if (e->kind == SM_KIND_ARTICLE && sm4sh_weapon_def(w, e)) cd = world_char(w, ((const Sm4shWeaponExt *)(const void *)e->game_ext)->chr);
+    return cd && cd->name ? bank_load(v, cd->name) : NULL;
+}
+
+static bool live_used(const FxLive *l) { return l->handle || l->model; }
+
+static FxLive *live_alloc(Sm4shVfx *v)
+{
+    for (u32 i = 0; i < MAX_INST; i++)
+        if (!live_used(&v->live[i])) return &v->live[i];
+    return NULL;
+}
+
+// --- the entries' models (claim sm4sh.fx.model) -------------------------------------------------------------------------------
+// The game's effect table entry names a model folder beside (or instead of) its emitter set: the dust rings of the landing, dash, run
+// and turn smoke, the knockdown crown, the spin winds, the hit shock waves. Ours plays it on the set's matrix (offset, rotation, size
+// and follow as the request says) through its OMO and MTA from frame 0, and ends it when its animation has run out (a looping one
+// with the request); a fade (the motion changed under a Terminate request, a kill by kind) ends it at once. Tier 4: the effect module's
+// model code is not read; the life rule is the animation's length (the game's slots of model-only entries: EffCommonCrown 19 ticks
+// against 21 frames, research/sm4sh/fx_sweep.md).
+
+// The model folder `name` of bank `b`, imported on first use; NULL when it does not import. *idx: its index + 1.
+static FxModel *model_get(Sm4shVfx *v, const Bank *b, const char *name, u16 *idx)
+{
+    char dir[128];
+    snprintf(dir, sizeof dir, "%s/model/%s", b->dir, name);
+    for (u32 i = 0; i < v->nmdl; i++)
+        if (!strcmp(v->mdl[i].dir, dir)) {
+            *idx = (u16)(i + 1);
+            return v->mdl[i].ok ? &v->mdl[i] : NULL;
+        }
+    if (!v->mdl) v->mdl = calloc(MAX_MODELS, sizeof *v->mdl);
+    if (!v->mdl || v->nmdl == MAX_MODELS) return NULL;
+    FxModel *m = &v->mdl[v->nmdl++];
+    snprintf(m->dir, sizeof m->dir, "%s", dir);
+    char err[192];
+    m->ok = sm4sh_effect_model_import(v->fs, dir, &m->sm, err, sizeof err);
+    if (!m->ok) {
+        if (v->log) fprintf(v->log, "{\"fx_model\":\"%s\",\"error\":\"%s\"}\n", dir, err);
+        sm4sh_stage_model_free(&m->sm);
+        return NULL;
+    }
+    m->frames = m->sm.eff_frames ? m->sm.eff_frames : 1;
+    m->loops = m->sm.eff_loops;
+    m->draw_part = malloc(sizeof *m->draw_part * (m->sm.rm.nd ? m->sm.rm.nd : 1));
+    for (u32 d = 0; d < m->sm.rm.nd; d++) m->draw_part[d] = -1;
+    for (u32 p = 0; p < m->sm.rm.np; p++)
+        for (u32 d = m->sm.rm.p[p].first_draw; d < m->sm.rm.p[p].first_draw + m->sm.rm.p[p].ndraws && d < m->sm.rm.nd; d++) m->draw_part[d] = (s16)p;
+    if (v->gpu.model_warm) v->gpu.model_warm(v->gpu.user, &m->sm.rm);
+    *idx = (u16)(m - v->mdl + 1);
+    return m;
+}
+
+// Start the entry's model `name` on live slot l at matrix mtx (l's other fields set).
+static void model_start(Sm4shVfx *v, FxLive *l, const Bank *b, const char *name, const Mat43 *mtx)
+{
+    l->model = 0, l->pool = -1, l->mframe = 0, l->mtx = *mtx;
+    static int off = -1;   // (dev A/B: $SM_S4FX_NOMODEL plays the sets alone, as before the models)
+    if (off < 0) off = getenv("SM_S4FX_NOMODEL") ? 1 : 0;
+    if (!name || !b || off) return;
+    u16 idx = 0;
+    FxModel *m = model_get(v, b, name, &idx);
+    if (!m) {
+        v->stats.model_fail++;
+        return;
+    }
+    l->model = idx;
+    v->stats.models++;
+    if (!v->gpu.model_create) return;
+    for (s16 k = 0; k < MODEL_POOL; k++) {
+        if (m->busy[k]) continue;
+        if (!m->gpu[k]) m->gpu[k] = v->gpu.model_create(v->gpu.user, &m->sm.rm);
+        if (m->gpu[k]) m->busy[k] = true, l->pool = k;
+        break;
+    }
+}
+
+static void model_end(Sm4shVfx *v, FxLive *l)
+{
+    if (l->model && l->pool >= 0) v->mdl[l->model - 1].busy[l->pool] = false;
+    l->model = 0, l->pool = -1;
+}
+
+// A live effect fades: its emitters stop and fade out, its model ends.
+static void live_fade(Sm4shVfx *v, FxLive *l)
+{
+    if (l->handle) s4ptcl_fade(v->ptcl, l->handle);
+    model_end(v, l);
+    l->fading = true;
+}
+
+static void live_matrix(Sm4shVfx *v, FxLive *l, const Mat43 *m)
+{
+    if (l->handle) s4ptcl_set_matrix(v->ptcl, l->handle, m);
+    l->mtx = *m;
+}
+
+// The model's frame now (its first step shows frame 0).
+static f32 model_frame(const FxLive *l) { return (l->mframe ? (f32)(l->mframe - 1) : 0.0F) + (l->smooth ? l->racc : 0.0F); }
+
+// Live slot l's model posed in the world: the palette (pal[*npal]) and its parts shown now (parts[], returned). The materials' states
+// go to its upload when `g` is given.
+static u32 model_pose(Sm4shVfx *v, const FxLive *l, void *g, Mat43 *pal, u32 cap, u32 *npal, u32 *parts)
+{
+    FxModel *fm = &v->mdl[l->model - 1];
+    f32 fr = model_frame(l);
+    u32 n = 0, nd = 0, non = 0;
+    const Mat43 *p = sm4sh_stage_eval(&fm->sm, fr, &n);
+    if (n > cap) n = cap;
+    for (u32 i = 0; i < n; i++) mat43_mul(&pal[i], &l->mtx, &p[i]);
+    *npal = n;
+    const u8 *on = NULL;
+    const Sm4shStageDraw *sd = sm4sh_stage_mta_eval(&fm->sm, fr, &nd, &on, &non);
+    for (u32 i = 0; g && sd && v->gpu.model_part_material && i < nd; i++) {
+        if (sd[i].draw >= fm->sm.rm.nd || fm->draw_part[sd[i].draw] < 0) continue;
+        RmDraw t = fm->sm.rm.d[sd[i].draw];
+        static const u8 kMap[3] = { 0, 1, 3 };
+        for (int j = 0; j < 3; j++)
+            if (sd[i].mask & (1 << j)) memcpy(t.texmtx[kMap[j]], sd[i].mtx[j], sizeof t.texmtx[0]);
+        if (sd[i].gain_stage && sd[i].gain_stage < RM_STAGES) memcpy(t.stage[sd[i].gain_stage].k, sd[i].k, 4);
+        if (sd[i].tex_slot >= 0 && sd[i].tex_slot < RM_MAPS) t.tex[sd[i].tex_slot] = sd[i].tex;
+        v->gpu.model_part_material(v->gpu.user, g, (u32)fm->draw_part[sd[i].draw], &t);
+    }
+    u32 np = 0;
+    for (u32 i = 0; i < fm->sm.nparts; i++) {
+        u32 q = fm->sm.parts[i];
+        if (!on || q >= non || on[q]) parts[np++] = q;
+    }
+    return np;
+}
+
+static void models_draw(Sm4shVfx *v, const World *w, VfxDrawList *dl)
+{
+    if (!v->gpu.model_create) return;
+    static Mat43 pal[256];
+    static u32 parts[256];
+    for (u32 i = 0; i < MAX_INST; i++) {
+        const FxLive *l = &v->live[i];
+        if (!l->model || l->pool < 0) continue;
+        void *g = v->mdl[l->model - 1].gpu[l->pool];
+        u32 npal = 0, np = model_pose(v, l, g, pal, 256, &npal, parts);
+        if (!np) continue;
+        vfx_dl_model(dl, g, parts, np, pal, npal, NULL);
+        // ($SM_S4FX_LOG) a status code request's model as it is drawn: Witch Time's clocks (tools/test_app_witch_clock.py)
+        if (v->log && l->code_h)
+            fprintf(v->log, "{\"fx_draw\":\"%08X\",\"tick\":%u,\"ent\":%d,\"h\":\"%08X\",\"frame\":%.3f,\"at\":[%.3f,%.3f,%.3f],\"parts\":%u}\n", l->id,
+                    w ? (unsigned)w->tick : 0u, (int)l->ent, l->code_h, (double)model_frame(l), (double)l->mtx.m[3][0], (double)l->mtx.m[3][1],
+                    (double)l->mtx.m[3][2], np);
+        // drawn where it is (no pull toward the camera): the game draws effect models in the effect layer with their z test. Witch Time's
+        // clock is the exception: its hands and pivot show over the slowed fighter's chest in the game's frames (sp_bayonetta_wt_fsmash
+        // 420 .. 580, _mii), where on the bust joint ours stood half inside the body
+        if (!l->front && dl->nop && dl->op[dl->nop - 1].kind == VFX_OP_MODEL) dl->op[dl->nop - 1].mflags |= VFX_MODEL_NO_ZBIAS;
+    }
+}
+
+static u32 mix_seed(const SimEvent *ev) { return (ev->tick * 2654435761u) ^ ((u32)ev->entity * 40503u) ^ (ev->seq * 2246822519u) ^ ev->args[1]; }
+
+// Start effect `id` for entity `ent`. Returns the live slot + 1, 0 when nothing was started.
+static u32 start_effect(Sm4shVfx *v, const World *w, s32 ent, u32 verb, u32 id, s32 joint, const Mat43 *local, u32 flags, u32 seed, const f32 *rgba)
+{
+    v->stats.requests++;
+    // id 0 (bank 0: Peach's item throw, Fox's Fox Illusion, Pit's and Mega Man's throws ask Graphic_Effect(0, ..)) names no bank: the
+    // game's effect module takes the request and starts nothing (claim sm4sh.fx.id-zero: 6 of 6 such requests in the FX sweep)
+    if (!(id >> 16)) {
+        v->stats.unknown_bank++;
+        return 0;
+    }
+    Bank *b = bank_of(v, w, ent, id);
+    if (!b) {
+        v->stats.unknown_bank++;
+        return 0;
+    }
+    Sm4shEfcEntry en = sm4sh_efc_entry(&b->efc, id & 0xFFFF);
+    if (v->log)
+        fprintf(v->log, "{\"fx\":\"%s\",\"ent\":%d,\"id\":\"%08X\",\"set\":\"%s\",\"model\":\"%s\",\"joint\":%d,\"flags\":%u,\"efc\":%u}\n",
+                verb == VERB_FOLLOW ? "follow" : "place", ent, id, en.set >= 0 ? s4eft_set_name(b->eft, (u32)en.set) : "", en.model ? en.model : "", joint, flags, en.flags);
+    if (en.set < 0) {
+        if (!en.model) {
+            v->stats.no_set++;
+            return 0;
+        }
+        v->stats.model_only++;
+    }
+    FxLive *l = live_alloc(v);
+    Mat43 base, m, loc = *local;
+    if (!l) return 0;
+    if (joint == S4CODE_JOINT_WORLD) {   // (the status code's request at a world point: the offset is the place, sm4sh_msc_fx.h)
+        memset(&base, 0, sizeof base);
+        base.m[0][0] = base.m[1][1] = base.m[2][2] = 1.0F;
+    } else if (!fx_frame(v, w, ent, joint, &base)) return 0;
+    if (v->req_world_axes)
+        for (u32 r = 0; r < 3; r++)
+            for (u32 k = 0; k < 3; k++) base.m[r][k] = r == k ? 1.0F : 0.0F;
+    if (!(flags & FL_JOINT_FRAME)) {
+        // (claim sm4sh.fx.place-frame) the offset along the facing, up and toward the camera; the set keeps the joint's axes. A world point's
+        // offset is the place itself, whichever way the requester faces (Witch Time's effects on a fighter of another game, Pac-Man's
+        // pellet dots: they were mirrored to the far side of the stage's centre when their requester faced left)
+        f32 f = w && joint != S4CODE_JOINT_WORLD && w->entities[ent].posture.facing < 0 ? -1.0F : 1.0F;
+        base.m[3][0] += f * loc.m[3][0], base.m[3][1] += loc.m[3][1], base.m[3][2] += loc.m[3][2];
+        loc.m[3][0] = loc.m[3][1] = loc.m[3][2] = 0.0F;
+    }
+    mat43_mul(&m, &base, &loc);
+    u32 h = 0;
+    if (en.set >= 0) {
+        h = s4ptcl_spawn(v->ptcl, b->eft, (u32)en.set, &m, seed);
+        if (!h) return 0;
+        if (rgba) s4ptcl_set_color(v->ptcl, h, rgba);
+    }
+    memset(l, 0, sizeof *l);
+    l->handle = h, l->ent = ent, l->joint = joint, l->id = id, l->flags = flags & 0xFFFFu, l->local = *local, l->follow = verb == VERB_FOLLOW;
+    l->world_axes = v->req_world_axes;
+    if (flags >> 16) {   // (LAST_EFFECT_SET_RATE: steps whole frames at that rate on average, divergence sm4sh.fx.rate-steps)
+        l->rate = (f32)(flags >> 16) / 1000.0F;
+        if (h) s4ptcl_set_rate(v->ptcl, h, l->rate);
+    }
+    model_start(v, l, b, en.model, &m);
+    if (!live_used(l)) return 0;
+    // (an entry with flag 0x10 runs its model again until it is ended: Ike's EffIkeHunkaSwordFlare, 21 frames, stays the 67 ticks of
+    // his Eruption's end to the status change, the game's slots; Pit's rapid jab's EffPitC00Attack100 to its EFFECT_OFF; claim
+    // sm4sh.fx.efc-loop)
+    if (en.model && (en.flags & 0x10)) l->flags |= FL_ENT_LIFE;
+    if (!w) {   // the puppet's
+        l->motion = v->pup.motion;
+        v->stats.started++;
+        return (u32)(l - v->live) + 1;
+    }
+    const Entity *e = &w->entities[ent];
+    l->motion = e->kind == SM_KIND_FIGHTER ? sm4sh_cext(e)->motion : sm4sh_is_weapon(e) ? sm4sh_cwext(e)->motion : -1;
+    l->status = e->kind == SM_KIND_FIGHTER ? (s32)sm4sh_cext(e)->status : -1;
+    l->serial = e->kind == SM_KIND_ARTICLE ? e->link.serial + 1 : 0;
+    v->stats.started++;
+    return (u32)(l - v->live) + 1;
+}
+
+// --- the stage's ambient sets -------------------------------------------------------------------------------------------------
+// (claim sm4sh.stage.ambient-sets, tier 4: which of the stage module's effects run by themselves is its code; the rule is read
+// from the data's names and checked against the game's draw log, research/sm4sh/omega_backgrounds.md)
+
+// "PtcXEmblem_02_always_Kemuri01": the section number between underscores (2); -1 when the name has none.
+static s32 set_section(const char *n)
+{
+    for (const char *p = n; *p; p++)
+        if (p[0] == '_' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9' && p[3] == '_') return (p[1] - '0') * 10 + (p[2] - '0');
+    return -1;
+}
+
+// Ambient sets whose locator names no place: the stage code starts them at the stage's origin (the set's emitters carry the
+// places). Each is a set a game frame's draw count showed running (Boxing Ring: 4 fires + dustA = 5 instanced draws).
+static bool origin_set(const char *name)
+{
+    static const char *const kSets[] = { "PtcPunchOut_00_always_dustA" };
+    for (size_t i = 0; i < sizeof kSets / sizeof *kSets; i++)
+        if (!strcmp(name, kSets[i])) return true;
+    return false;
+}
+
+// Sets that run by themselves though their names do not say so: a bank holding nothing but the scenery's one set (Midgar's factory smoke).
+static bool ambient_named(const char *name) { return !strcmp(name, "PtcMidgarMakoroSmoke"); }
+
+// Ticks between starts of a set: 0 when an emitter never ends (the set runs for the match), else the longest emission plus life.
+static u32 set_period(const S4Eft *eft, u32 set)
+{
+    u32 n = s4eft_set_nemitters(eft, set), per = 0;
+    for (u32 i = 0; i < n; i++) {
+        S4EftEmitterInfo in;
+        if (!s4eft_emitter_info(eft, set, i, &in)) continue;
+        if (in.end >= 0x7FFFFF00 || in.life >= 0x7FFFFF00) return 0;   // (never ends, or its particles never die)
+        s32 e = in.end + in.life + 1;
+        if (e > 0 && (u32)e > per) per = (u32)e;
+    }
+    return per ? per : 1;
+}
+
+static bool stage_add(Sm4shVfx *v, s32 set, const Sm4shLocator *l, u32 *cap)
+{
+    if (v->nsfx == *cap) {
+        *cap = *cap ? *cap * 2 : 16;
+        v->sfx = realloc(v->sfx, sizeof *v->sfx * *cap);
+    }
+    StageFx *f = &v->sfx[v->nsfx++];
+    memset(f, 0, sizeof *f);
+    f->set = set;
+    f->size = 1.0F;
+    snprintf(f->name, sizeof f->name, "%s", s4eft_set_name(v->sbank.eft, (u32)set));
+    f->period = set_period(v->sbank.eft, (u32)set);
+    if (l) {
+        for (u32 k = 0; k < 3; k++) f->pos[k] = l->pos[k], f->rot_deg[k] = l->rot[k] * (180.0F / 3.14159265F);
+        f->size = l->scale[0];
+        if (l->model[0]) {
+            f->joint = sm4sh_stage_joint_open(v->fs, v->stage, l->model, l->joint);
+            if (!f->joint) {   // (the carrier is not there: the set would stand at the wrong place)
+                v->nsfx--;
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static void stage_load(Sm4shVfx *v, const char *folder)
+{
+    snprintf(v->stage, sizeof v->stage, "%s", folder);
+    char dir[160], path[192];
+    sm4sh_stage_dir(folder, dir, sizeof dir);
+    snprintf(path, sizeof path, "%s/effect", dir);
+    if (!bank_open(v, &v->sbank, path, "effect")) return;
+    Sm4shLocator *locs = NULL;
+    u32 nl = 0, nb = s4eft_nsets(v->sbank.eft), cap = 0;
+    bool *placed = calloc(nb ? nb : 1, 1);
+    snprintf(path, sizeof path, "%s/effect/effect_locator.xmb", dir);
+    u32 n = 0;
+    v->sloc_bytes = sm4sh_fs_read(v->fs, path, &n);
+    if (v->sloc_bytes) nl = sm4sh_locators_parse(v->sloc_bytes, n, &locs);
+    for (u32 i = 0; i < nl; i++) {
+        s32 set = s4eft_find(v->sbank.eft, locs[i].effect);
+        if (set < 0) continue;
+        placed[set] = true;
+        const char *nm = locs[i].effect;
+        if (!(strstr(nm, "_always_") || locs[i].type == 1 || ambient_named(nm)) || set_section(nm) > 0) continue;
+        size_t ln = strlen(nm);
+        if (ln > 3 && !strcmp(nm + ln - 3, "_Hi")) continue;   // (the same effect in its other quality: the base set plays)
+        stage_add(v, set, &locs[i], &cap);
+    }
+    for (u32 set = 0; set < nb; set++)
+        if (!placed[set] && origin_set(s4eft_set_name(v->sbank.eft, set))) stage_add(v, (s32)set, NULL, &cap);
+    free(locs);
+    free(placed);
+}
+
+// Where stage locator `f` stands on the stage's clock `tick`, as a particle set's matrix.
+static void stage_matrix(StageFx *f, f32 tick, Mat43 *out)
+{
+    Mat43 b, loc;
+    mat_identity(&b);
+    if (f->joint) sm4sh_stage_joint_eval(f->joint, tick, &b);
+    // the offset in the joint's own frame (its scale included); the set takes the joint's axes at unit length, as a fighter's joint does
+    f32 p[3];
+    for (u32 r = 0; r < 3; r++) p[r] = b.m[0][r] * f->pos[0] + b.m[1][r] * f->pos[1] + b.m[2][r] * f->pos[2] + b.m[3][r];
+    for (u32 k = 0; k < 3; k++) {
+        f32 l = sqrtf(b.m[k][0] * b.m[k][0] + b.m[k][1] * b.m[k][1] + b.m[k][2] * b.m[k][2]);
+        if (l > 1e-6F) b.m[k][0] /= l, b.m[k][1] /= l, b.m[k][2] /= l;
+    }
+    b.m[3][0] = p[0], b.m[3][1] = p[1], b.m[3][2] = p[2];
+    static const f32 kZero[3] = { 0.0F, 0.0F, 0.0F };
+    mat_local(&loc, kZero, f->rot_deg, f->size);
+    mat43_mul(out, &b, &loc);
+}
+
+// The ambient sets start with the stage (the first tick this is asked) and again every period for the finite ones.
+static void stage_derive(Sm4shVfx *v, Vfx *vfx, u64 tick)
+{
+    if (!v->nsfx || !vfx) return;
+    if (!v->st_started) v->st_started = true, v->st_t0 = tick;
+    if (tick < v->st_t0) return;
+    for (u32 i = 0; i < v->nsfx; i++) {
+        const StageFx *f = &v->sfx[i];
+        if (tick != v->st_t0 && (!f->period || (tick - v->st_t0) % f->period)) continue;
+        SimEvent ev;
+        memset(&ev, 0, sizeof ev);
+        ev.tick = (u32)tick, ev.entity = -1, ev.seq = S4VFX_STAGE_SEQ0 + i, ev.game = SM_GAME_SM4SH, ev.kind = S4VFX_EV_STAGE;
+        ev.args[0] = i, ev.nargs = 1;
+        vfx_event(vfx, &ev);
+    }
+}
+
+static u32 start_stage(Sm4shVfx *v, const World *w, u32 idx, u32 seed)
+{
+    v->stats.requests++;
+    if (idx >= v->nsfx) return 0;
+    StageFx *f = &v->sfx[idx];
+    if (v->log)
+        fprintf(v->log, "{\"fx\":\"stage\",\"id\":%u,\"set\":\"%s\",\"model\":\"%s\"}\n", idx, f->name, f->joint ? "joint" : "");
+    FxLive *l = live_alloc(v);
+    if (!l) return 0;
+    Mat43 m;
+    stage_matrix(f, w ? (f32)w->tick : 0.0F, &m);
+    u32 h = s4ptcl_spawn(v->ptcl, v->sbank.eft, (u32)f->set, &m, seed);
+    if (!h) return 0;
+    memset(l, 0, sizeof *l);
+    l->handle = h, l->ent = -1, l->id = idx, l->motion = -1, l->stage = (s32)idx + 1, l->follow = f->joint != NULL;
+    v->stats.started++;
+    return (u32)(l - v->live) + 1;
+}
+
+// --- deriving the requests ------------------------------------------------------------------------------------------------
+// A command as the adapter's request event (the match's and the puppet's).
+static void cmd_event(u64 tick, s32 ent, u32 seq, const Cmd *c, s32 facing, SimEvent *out)
+{
+    SimEvent ev;
+    memset(&ev, 0, sizeof ev);
+    ev.tick = (u32)tick, ev.entity = ent, ev.seq = S4VFX_SEQ0 + seq, ev.game = SM_GAME_SM4SH, ev.kind = S4VFX_EV_EFFECT;
+    ev.args[0] = c->verb, ev.args[1] = facing < 0 ? c->id_left : c->id, ev.args[2] = (u32)c->joint;
+    // (a *_FLIP request made facing left carries its EF_FLIP axis in the verb's top byte: S4VFX_VERB / S4VFX_MIRROR)
+    if (facing < 0 && c->mirror && (c->verb == VERB_PLACE || c->verb == VERB_FOLLOW)) ev.args[0] |= c->mirror << 24;
+    for (u32 i = 0; i < 3; i++) {
+        ev.args[3 + i] = ubits(c->pos[i]), ev.args[6 + i] = ubits(c->rot[i]);
+        ev.args[11 + i] = ubits(c->rnd_pos[i]), ev.args[14 + i] = ubits(c->rnd_rot[i]);
+        ev.args[17 + i] = ubits(c->color[i]);
+    }
+    ev.args[9] = ubits(c->size), ev.args[10] = c->flags & 0xFFFFu;
+    if (c->flags & S4VFX_FL_COLOR0) ev.args[0] |= S4VFX_A0_COLOR0;
+    if ((c->verb == VERB_PLACE || c->verb == VERB_FOLLOW) && c->rate > 0.0F && c->rate != 1.0F)   // (the rate in thousandths, flags' top half)
+        ev.args[10] |= (u32)(c->rate * 1000.0F + 0.5F) << 16;
+    if (c->verb == VERB_TRAIL || c->verb == VERB_TRAIL_OFF) ev.args[2] = (u32)c->joint, ev.args[9] = c->len, ev.args[10] = (u32)c->joint2, ev.args[11] = c->id2;
+    if (c->verb == VERB_OVERLAY) ev.args[12] = c->len;
+    ev.nargs = 20;
+    *out = ev;
+}
+
+// A _WORK command's effect id: the fighter's work int it names (0x10.. instance ints; 0: unset, nothing asked). The game's own code sets
+// these (the MSC never names them): ours takes the values the FX sweep's requests show for costume 0 (claim sm4sh.fx.work-ids: the
+// command's joint, offset, rotation and size joined to the game's request; Bayonetta's Blue sets, Cloud's sword flare out of Limit).
+static const struct { const char *fighter; u32 var, id; } kWorkIds[] = {
+    { "cloud", 0x10000088u, 0x03370000u },     { "cloud", 0x10000089u, 0x0337001Fu },
+    { "bayonetta", 0x10000090u, 0x0338000Cu }, { "bayonetta", 0x10000091u, 0x0338000Du }, { "bayonetta", 0x10000092u, 0x0338000Eu },
+    { "bayonetta", 0x10000093u, 0x0338000Fu }, { "bayonetta", 0x10000097u, 0x0338001Bu }, { "bayonetta", 0x10000098u, 0x0338002Bu },
+    { "bayonetta", 0x10000099u, 0x0338002Fu }, { "bayonetta", 0x1000009Au, 0x03380030u },
+};
+static u32 work_id(const World *w, s32 ent, u32 var)
+{
+    if (!w || ent < 0 || ent >= w->nentities || w->entities[ent].kind != SM_KIND_FIGHTER || w->entities[ent].game != SM_GAME_SM4SH) return 0;
+    const Entity *e = &w->entities[ent];
+    const Sm4shExt *x = sm4sh_cext(e);
+    for (u32 i = 0; i < S4_MSC_IINT; i++)
+        if (x->mw.iint_id[i] == var && x->mw.iint[i]) return (u32)x->mw.iint[i];
+    const Sm4shChar *c = sm4sh_char(w, e);
+    for (u32 i = 0; c && c->base.name && i < sizeof kWorkIds / sizeof kWorkIds[0]; i++)
+        if (kWorkIds[i].var == var && !strcmp(kWorkIds[i].fighter, c->base.name)) return kWorkIds[i].id;
+    return 0;
+}
+
+static void emit(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick, s32 ent, u32 *seq, const Cmd *c, s32 facing)
+{
+    Cmd wc;
+    if ((c->id >> 24) == 0x10) {
+        wc = *c;
+        wc.id = wc.id_left = work_id(w, ent, c->id);
+        if (!wc.id) return;
+        c = &wc;
+    }
+    SimEvent ev;
+    cmd_event(tick, ent, (*seq)++, c, facing, &ev);
+    if (v->sink || v->observe) {   // a census (what the request names, not played) or the sweep's observer (played too)
+        const char *set = "", *model = "";
+        Bank *b = bank_of(v, w, ent, ev.args[1]);
+        if (b) {
+            Sm4shEfcEntry en = sm4sh_efc_entry(&b->efc, ev.args[1] & 0xFFFF);
+            if (en.set >= 0) set = s4eft_set_name(b->eft, (u32)en.set);
+            if (en.model) model = en.model;
+        }
+        if (v->sink) {
+            v->sink(v->sink_user, &ev, set, model);
+            return;
+        }
+        v->observe(v->observe_user, &ev, set, model);
+    }
+    vfx_event(vfx, &ev);
+}
+
+static void record(Hist *h, const World *w, u64 tick)
+{
+    h->tick = tick, h->valid = true;
+    for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++) {
+        const Entity *e = &w->entities[i];
+        h->kind[i] = (u8)e->kind, h->motion[i] = -1, h->frame[i] = 0.0F, h->status[i] = -1, h->stopped[i] = 0, h->dmg_hash[i] = 0, h->dmg_t0[i] = 0, h->sclock[i] = 0.0F, h->hit_by[i] = -1, h->fly_t0[i] = 0, h->fly_in[i] = 0;
+        if (e->game != SM_GAME_SM4SH) {
+            h->kind[i] = SM_KIND_NONE;
+            continue;
+        }
+        h->pos[i][0] = e->posture.pos.x, h->pos[i][1] = e->posture.pos.y, h->pos[i][2] = e->posture.pos.z;
+        if (e->kind == SM_KIND_FIGHTER) h->motion[i] = sm4sh_cext(e)->motion, h->frame[i] = sm4sh_cext(e)->frame, h->status[i] = sm4sh_cext(e)->status,
+                                         h->stopped[i] = sm4sh_cext(e)->stopped || sm4sh_cext(e)->stop_victim > 0;
+        else if (e->kind == SM_KIND_ARTICLE && sm4sh_weapon_def(w, e)) {
+            const Sm4shWeaponExt *x = (const void *)e->game_ext;
+            h->motion[i] = x->motion, h->frame[i] = x->frame;
+        } else h->kind[i] = SM_KIND_NONE;
+    }
+    for (s32 i = w->nentities; i < SM_MAX_ENTITIES; i++) h->kind[i] = SM_KIND_NONE, h->motion[i] = -1, h->hit_by[i] = -1, h->fly_t0[i] = 0, h->fly_in[i] = 0;
+}
+
+// The common file's element damage scripts (claim sm4sh.fx.damage-element): each loops one element's damage set (fire PtcCommonDamageFire
+// 0x11, elec 0x12, aura PtcCommonDamageHadou 0x2F, darkness PtcCommonDamageShien 0x51) with colour flashes, 2, 4, 8 or 12 rounds; found
+// by what they play (their names are not known), told apart by their first loop's count.
+static void dmg_scripts_find(Sm4shVfx *v)
+{
+    v->dmg_found = true;
+    ScriptFile *sf = script_file(v, "fighter/common/script/animcmd/effect.bin");
+    static const u32 kIds[4] = { 0x01000011u, 0x01000012u, 0x0100002Fu, 0x01000051u };
+    // (the electric scripts run 2, 8, 12 or 16 rounds: the common file has no 4-round one; Pikachu's forward smash 16, Ganondorf's jab 12)
+    static const s32 kRounds[4][4] = { { 2, 4, 8, 12 }, { 2, 8, 12, 16 }, { 2, 4, 8, 12 }, { 2, 4, 8, 12 } };
+    for (u32 i = 0; sf && i < sf->nscripts; i++) {
+        const Script *sc = script_get(v, sf, sf->hash[i]);
+        if (!sc) continue;
+        s32 rounds = -1;
+        u32 id = 0;
+        for (u32 pc = 0; pc < sc->nwords;) {
+            u32 w0 = sc->words[pc], op = SM_SCRIPT_OP(w0), na = SM_SCRIPT_NARGS(w0);
+            const u32 *a = &sc->words[pc + 1];
+            if (pc + 1 + na > sc->nwords) break;
+            if (op == SOP_LOOP_BEGIN && rounds < 0) rounds = na ? (s32)a[0] : 1;
+            Cmd c;
+            if (op == SOP_GAME && !id && cmd_parse(a, na, &c) && c.verb == VERB_PLACE) id = c.id;
+            pc += 1 + na;
+        }
+        for (u32 el = 0; el < 4; el++)
+            for (u32 k = 0; k < 4; k++)
+                if (id == kIds[el] && rounds == kRounds[el][k] && !v->h_dmg[el][k]) v->h_dmg[el][k] = sf->hash[i];
+    }
+}
+
+// The element damage script a hit starts on its victim: the hitbox's element (Smash 4's own numbers: 5 fire, 3 elec, 21 aura, 19 darkness)
+// and the launch's class by its knockback (2 rounds below 25, 4 below 55, 8 below 80, 12 from 80, the DamageFly launches; fitted on the FX
+// sweep's hitstun, 0.4 x the knockback). 0: none.
+// A throw's element: its DAMAGE event names no hitbox (sm4sh_damage.c throw_hit builds one from Throw_Specifier's numbers and no element),
+// so read the thrower's motion's game script: the element ("Effect", the 8th parameter) of its Throw_Specifier of id 0, the throw the
+// Throw_Applier lands (Lucario's forward throw: 21, aura; claim sm4sh.fx.throw-element). -1: none.
+static s32 throw_element(const World *w, s32 attacker)
+{
+    if (attacker < 0 || attacker >= w->nentities) return -1;
+    const Entity *a = &w->entities[attacker];
+    if (a->kind != SM_KIND_FIGHTER || a->game != SM_GAME_SM4SH) return -1;
+    const Sm4shChar *c = sm4sh_char(w, a);
+    const s32 m = sm4sh_cext(a)->motion;
+    if (!c || m < 0 || (u32)m >= c->nmotions || !c->motions[m].game) return -1;
+    const Script *sc = world_script(w, c->motions[m].game);
+    for (u32 pc = 0; sc && pc < sc->nwords;) {
+        const u32 w0 = sc->words[pc], op = SM_SCRIPT_OP(w0), na = SM_SCRIPT_NARGS(w0);
+        const u32 *g = &sc->words[pc + 1];
+        if (pc + 1 + na > sc->nwords) break;
+        // (a GRAB-class SOP_GAME: class, opcode, its source, then the parameters; Throw_Specifier and Throw_Specifier2 share the words)
+        if (op == SOP_GAME && na >= 3 + 8 && g[0] == SM4SH_SOP_GRAB && (g[1] == 0xDF057B20u || g[1] == 0xFAA85333u) && g[3] == 0)
+            return (s32)g[3 + 7];
+        pc += 1 + na;
+    }
+    return -1;
+}
+
+static u32 dmg_script(Sm4shVfx *v, const World *w, const HitEvent *d)
+{
+    // (a weapon's hit: the element its HIT event kept, sm4sh_hit.c on_hurt; a hit that despawned it (Mario's Fireball, Ness's PK Fire,
+    // Pikachu's Thunder Jolt) has left no entity to read)
+    s32 elem = -1;
+    for (u32 k = 0; k < w->hitlog.n && k < SM_HIT_EVENTS; k++) {
+        const HitEvent *h = &w->hitlog.ev[k];
+        if (h->kind == SM_HEV_HIT && h->attacker == d->attacker && h->victim == d->victim && h->game[S4_EV_ITEM] > 0) elem = h->game[S4_EV_GHOST_EL];
+    }
+    if (elem < 0 && d->source == SM_HSRC_THROW) elem = throw_element(w, d->attacker);
+    else if (elem < 0) {
+        if (d->attacker < 0 || d->attacker >= w->nentities || d->hitbox < 0 || d->hitbox >= SM_HITBOXES) return 0;
+        const Entity *a = &w->entities[d->attacker];
+        if (a->game != SM_GAME_SM4SH) return 0;
+        elem = a->hit.hb[d->hitbox].element;
+    }
+    u32 el;
+    switch ((u32)elem) {
+    case 5: el = 0; break;
+    case 3: el = 1; break;
+    case 21: el = 2; break;
+    case 19: el = 3; break;
+    default: return 0;
+    }
+    if (!v->dmg_found) dmg_scripts_find(v);
+    const u32 k = d->knockback < 25.0F ? 0 : d->knockback < 55.0F ? 1 : d->knockback < 80.0F ? 2 : 3;
+    return v->h_dmg[el][k];
+}
+
+// A held prop's effects (kPropRig: the sim makes no entity for the prop, so its own effect module's requests are made on its owner, on
+// the prop's joints 2000 + k). Dedede's Jet Hammer (sp_dedede_lw_walk's game effect log, PB-W-S4FX-LIFE; claim sm4sh.dedede.jet-fire):
+//  - its code asks the charge's fire as the hold begins (SpecialLwHold out of the start): EffDededeJetHammerHold (entry 2) on its joint
+//    2010 (JetTopN) and PtcDededeJetHammerHold (11) on 2001 (HammerN), follow, kept through the walk and the turn; at full charge (a
+//    tick into SpecialLwHoldMax) the max pair (3, 12) instead, the first pair ending; out of the hold (the swing, a hit) they end;
+//  - its own ACMD effect scripts play the swing: its motion is SpecialLw(Air)Attack(Max) for the owner's SpecialLw / SpecialAirLw /
+//    SpecialLwMax / SpecialAirLwMax, the script run on the owner's motion frame.
+static void kill_kind(Sm4shVfx *v, s32 ent, u32 id, bool now);
+static bool kind_alive(const Sm4shVfx *v, s32 ent, u32 id);
+#define FLYROLL_AURA_DELAY 3u
+#define FLYROLL_AURA_SPEED 3.95F   // (at the request: a launch of about 4.15, four ticks of Fox's 0.051 decay before; fitted between 4.12 and 4.18)
+#define FLYROLL_AURA_END 3.1F
+#define FLYROLL_AURA_KILL 3
+enum { JET_START, JET_AIRSTART, JET_HOLD, JET_HOLDMAX, JET_WALK, JET_TURN, JET_JUMPSQUAT, JET_JUMP, JET_FALL, JET_LANDING, JET_N };
+static void prop_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick, s32 i, u32 *seq, const Sm4shChar *c, u32 hash, s32 prev_motion,
+                        f32 prev_frame, f32 pf, f32 cf)
+{
+    if (strcmp(c->base.name, "dedede")) return;
+    static u32 h[JET_N], own[4], art[4];
+    if (!h[0]) {
+        static const char *const kMot[JET_N] = { "speciallwstart", "specialairlwstart", "speciallwhold", "speciallwholdmax", "speciallwwalk",
+                                                 "speciallwturn", "speciallwjumpsquat", "speciallwjump", "speciallwfall", "speciallwlanding" };
+        static const char *const kOwn[4] = { "speciallw", "specialairlw", "speciallwmax", "specialairlwmax" };
+        static const char *const kArt[4] = { "speciallwattack", "speciallwairattack", "speciallwattackmax", "speciallwairattackmax" };
+        for (u32 k = 0; k < JET_N; k++) h[k] = sm4sh_crc32_lower(kMot[k]);
+        for (u32 k = 0; k < 4; k++) own[k] = sm4sh_crc32_lower(kOwn[k]), art[k] = sm4sh_crc32_lower(kArt[k]);
+    }
+    const u32 ph = prev_motion >= 0 && (u32)prev_motion < c->nmotions ? c->motions[prev_motion].hash : 0;
+    bool in_hold = false, was_hold = false, was_start = ph == h[JET_START] || ph == h[JET_AIRSTART];
+    for (u32 k = JET_HOLD; k < JET_N; k++) in_hold |= hash == h[k], was_hold |= ph && ph == h[k];
+    const u32 bank = 0x031C0000u;   // (Dedede's bank: the effect ids his scripts ask)
+    Cmd q;
+    memset(&q, 0, sizeof q);
+    q.verb = VERB_FOLLOW, q.flags = FL_JOINT_FRAME, q.size = 1.0F;
+    if (in_hold && was_start) {
+        q.id = q.id_left = bank | 0x02, q.joint = 2010;
+        emit(v, vfx, w, tick, i, seq, &q, 1);
+        q.id = q.id_left = bank | 0x0B, q.joint = 2001;
+        emit(v, vfx, w, tick, i, seq, &q, 1);
+    }
+    if (hash == h[JET_HOLDMAX] && pf < 1.0F && cf >= 1.0F) {
+        kill_kind(v, i, bank | 0x02, false), kill_kind(v, i, bank | 0x0B, false);
+        q.id = q.id_left = bank | 0x03, q.joint = 2010;
+        emit(v, vfx, w, tick, i, seq, &q, 1);
+        q.id = q.id_left = bank | 0x0C, q.joint = 2001;
+        emit(v, vfx, w, tick, i, seq, &q, 1);
+    }
+    if (was_hold && !in_hold)
+        for (u32 k = 0x02; k <= 0x0C; k += k == 0x03 ? 8 : 1)   // (0x02, 0x03, 0x0B, 0x0C)
+            kill_kind(v, i, bank | k, false);
+    for (u32 k = 0; k < 4; k++) {
+        if (hash != own[k]) continue;
+        // (a landing or a run off the edge swaps SpecialLw and SpecialAirLw on the same frame: the article's script goes on, not again)
+        const f32 from = ph == own[k ^ 1u] && prev_frame <= cf ? prev_frame : pf;
+        if (from == cf) continue;
+        char path[112];
+        snprintf(path, sizeof path, "fighter/%s/script/animcmd/weapon/jethammer/effect.bin", c->base.name);
+        const Script *sc = script_get(v, script_file(v, path), art[k]);
+        Cmd cmds[8];
+        const u32 n = sc ? scan_script(sc, w, &w->entities[i], from, cf, cmds, 8) : 0;
+        for (u32 m = 0; m < n; m++) emit(v, vfx, w, tick, i, seq, &cmds[m], w->entities[i].posture.facing);
+    }
+}
+
+// A held prop's own effect scripts (kPropRig.scripts; claim sm4sh.fx.prop-scripts): while the article is out, the script of the prop's
+// motion for the owner's (its effect.bin, keyed by the article motion's name) runs on the article's own clock, from the tick it came out
+// (or the owner's motion changed); its joints 2001 .. are the prop's (prop_joint). As the article goes, its effects end at once (a
+// removed weapon's, claim sm4sh.fx.weapon-removed-kill). Hist.born holds a fighter's prop's first tick (0: none out).
+static void prop_kill_all(Sm4shVfx *v, s32 ent);
+static void prop_scripts(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick, s32 i, u32 *seq, const Sm4shChar *c, Hist *r, const Hist *pv)
+{
+    PropRig *p = prop_rig(v, c);
+    if (!p || !p->scripts) return;
+    const Entity *e = &w->entities[i];
+    const Sm4shExt *x = sm4sh_cext(e);
+    const bool on = ((x->mw.articles >> p->article_bit) & 1) && x->motion >= 0 && (u32)x->motion < c->nmotions;
+    const bool was = pv && pv->born[i] != 0;
+    if (!on) {
+        if (was) prop_kill_all(v, i);
+        r->born[i] = 0;
+        return;
+    }
+    // (the prop's frame is the owner's from where it came out: it stops in his hitlag; the Plasma Whip of the side special, made a frame
+    // into SpecialS, asks its trails a frame after the owner's frame passes the script's, sp_s 395 / 399)
+    const bool restart = !was || pv->motion[i] != r->motion[i];
+    r->born[i] = restart ? tick : pv->born[i];
+    r->prop_f0[i] = restart ? (was ? 0.0F : r->frame[i]) : pv->prop_f0[i];
+    const f32 cf = r->frame[i] - r->prop_f0[i] - 1.0F, pf = restart ? -1.0F : pv->frame[i] - r->prop_f0[i] - 1.0F;
+    const s32 clip = sm4sh_article_owner_motion(&p->am, c->motions[x->motion].hash);
+    if (clip < 0 || !p->am.hash[clip]) return;
+    char path[112];
+    snprintf(path, sizeof path, "fighter/%s/script/animcmd/weapon/%s/effect.bin", c->base.name, p->article);
+    const Script *sc = script_get(v, script_file(v, path), p->am.hash[clip]);
+    Cmd cmds[16];
+    const u32 n = sc ? scan_script(sc, w, e, pf, cf, cmds, 16) : 0;
+    for (u32 m = 0; m < n; m++) emit(v, vfx, w, tick, i, seq, &cmds[m], e->posture.facing);
+}
+
+// A weapon's own code's requests (claim sm4sh.fx.weapon-code): at an age (ticks since it was made: 0 its first tick) or as it enters a
+// motion, on a joint of itself, following it or placed; the FX sweep's effect-module log against the game trace's weapons (their first
+// tick, their motion).
+typedef struct WeaponCode {
+    const char *fighter, *weapon;
+    s32 age, motion;   // one of them (the other -1)
+    u32 id;
+    s32 joint;
+    bool follow;
+    u32 flags;
+    s8 where;          // 1: only when its owner stands on the ground (the air's Thunder Jolt is another weapon in the game, kind 20:
+                       // none), -1: only in the air, 0: either, 2: only while the weapon itself rides a floor (its situation 0)
+    f32 size, z;       // its size (0: 1) and offset along the joint's z
+    f32 y;             // its offset along the joint's y
+    u16 every;         // > 0: asked again every `every` ticks of its age from `age` on (while `where` holds)
+    u16 emit;          // > 0: an endless set that stops emitting this many ticks after the request (emit_life; its id is its bank's own)
+} WeaponCode;
+static const WeaponCode kWeaponCode[] = {
+    { "fox", "blaster_bullet", 0, -1, 0x03090009u, 0, true, FL_ENT_LIFE, 0, 0.0F, 0.0F },   // EffFoxBlasterBullet
+    { "pikachu", "dengekidama", 0, -1, 0x030A0004u, 2002, true, 0, 1, 0.0F, 0.0F },          // Thunder Jolt: its ball (sp_n 395)
+    { "pikachu", "dengekidama", 0, -1, 0x030A0003u, 0, false, 0, 1, 0.0F, 0.0F },            // and its start
+    { "ness", "pkflash", 0, -1, 0x030D0008u, 0, true, FL_TERMINATE, 0, 0.0F, 0.0F },         // PK Flash: its flight, to its fall (sp_n 418 .. 432)
+    { "ness", "pkflash", -1, 4, 0x030D0009u, 0, true, 0, 0, 0.0F, 0.0F },                   // its slow fall (motion 4, 432)
+    { "ness", "pkflash", -1, 8, 0x030D000Au, S4CODE_JOINT_WORLD, false, 0, 0, 0.0F, 0.0F }, // its burst: a world point, where it stands (motion 8, 445)
+    { "ness", "pkthunder", 0, -1, 0x030D0002u, 10000, true, 0, 0, 2.0F, 4.0F },             // PK Thunder: the head and its tail's balls, a point
+    { "ness", "pkthunder", 2, -1, 0x030D0002u, 10001, true, 0, 0, 2.0F, 4.0F },             // every 2 ticks (sp_hi 421 .. 429), the tail's end at 10
+    { "ness", "pkthunder", 4, -1, 0x030D0002u, 10002, true, 0, 0, 2.0F, 4.0F },             // (431); all end with the weapon (539)
+    { "ness", "pkthunder", 6, -1, 0x030D0002u, 10003, true, 0, 0, 2.0F, 4.0F },
+    { "ness", "pkthunder", 8, -1, 0x030D0002u, 10004, true, 0, 0, 2.0F, 4.0F },
+    { "ness", "pkthunder", 10, -1, 0x030D0003u, 10005, true, 0, 0, 2.0F, 4.0F },
+    { "lucario", "auraball", 0, -1, 0x031E0006u, 0, true, 0, 0, 0.0F, 0.0F },               // Aura Sphere: the ball (sp_n 385)
+    // Blade Beam (its MSC's): the ground's (the game's motion 4, 401) and the air's (motion 2, 413); its end detaches them (detach_kind:
+    // they play out 8 ticks)
+    { "cloud", "wave", 0, -1, 0x03370001u, 0, true, FL_DETACH_END, 1, 0.0F, 0.0F },
+    { "cloud", "wave", 0, -1, 0x03370002u, 0, true, FL_DETACH_END, -1, 0.0F, 0.0F },
+    { "dedede", "gordo", -1, 32, 0x031C0011u, S4CODE_JOINT_WORLD, false, 0, 0, 0.0F, 0.0F }, // Gordo's end: a world point where it stands (482)
+    // Fire Breath: each breath weapon's flame (PtcKoopaBreath, 0x00) on its first tick, follow, joint 0, flag 0; the weapon's end (10 ticks on)
+    // lets it go and it plays out (the game's slot restarts under the module's owner and ends 23 ticks later: sp_n 399 .. 409 .. 432)
+    { "koopa", "breath", 0, -1, 0x030F0000u, 0, true, FL_DETACH_END, 0, 0.0F, 0.0F },
+    // The Mii Swordfighter's Gale Strike (tornadoshot, kind 284): its tornado (PtcMiiSwordsmanTornado and its model EffMiiSwordsmanTornado,
+    // 0x12) on itself as it is made, follow, joint 0, flag 0, to its removal (the weapon's off(0x10000, kill): mii_sw_n 422 .. 510, mii_sw_an
+    // 417 .. 505), and while it rides the floor its ground wind (0x19, 4 under it) every 12 ticks from its age 12 (mii_sw_n 434, 446, 458,
+    // 470: none at 482, off the floor's end; none in mii_sw_an, which never lands). His Shuriken of Light (lightshuriken, kind 282): its light
+    // (0x13) on itself as it is made in his hand, to its removal (mii_sw_n2 400 .. 431). The Cemu effect logs of 2026-12-22 (SM4-MIISWORD;
+    // claim sm4sh.mii.sword-weapon-fx)
+    { "miiswordsman", "tornadoshot", 0, -1, 0x03010012u, 0, true, 0, 0, 0.0F, 0.0F, 0.0F, 0 },
+    // (the wind's set, PtcMiiSwordsmanTornadoSmoke, is one endless emitter of 20-frame particles; the game's slots end 25 .. 27 ticks after
+    // the request, no off in the log: ours stops it emitting 9 ticks on and lets the particles play out)
+    { "miiswordsman", "tornadoshot", 12, -1, 0x03010019u, 0, true, 0, 2, 0.0F, 0.0F, -4.0F, 12, 9 },
+    { "miiswordsman", "lightshuriken", 0, -1, 0x03010013u, 0, true, 0, 0, 0.0F, 0.0F, 0.0F, 0 },
+};
+
+// A fighter's own code's requests (not its ACMD, not its MSC: the game's fighter code, the FX sweep's effect-module log by caller), each
+// a follow request as the motion's frame passes `frame` (claim sm4sh.fx.fighter-code; the motions are the game's numbers, as the traces').
+// Terminate rows end at the status change (the game's slot ends with it); the rest live their set out (Tier 4: the game's ends are not
+// all explained, see research/sm4sh/fx_sweep.md).
+typedef struct FighterCode {
+    const char *fighter;
+    s32 motion;
+    f32 frame;
+    u32 id;
+    s32 joint;
+    f32 pos[3], rot[3], size;
+    u32 flags;
+    u32 life;   // (FL_TIMED) its slot's ticks
+} FighterCode;
+static const FighterCode kFighterCode[] = {
+    // Bayonetta's hair twinkle (PtcBayonettaHiarTwinkle) as a smash's hold begins (fsmash 95, usmash 99, dsmash 101: 387)
+    // (an endless set; the game's slots end 124 .. 131 ticks on, past the smash, by no call the log shows: ours 128)
+    { "bayonetta", 95, 0.0F, 0x0338002Eu, 1004, { 1.0F, 0.0F, 0.0F }, { 0.0F, 0.0F, -90.0F }, 1.0F, FL_TIMED, 128 },
+    { "bayonetta", 99, 0.0F, 0x0338002Eu, 1004, { 1.0F, 0.0F, 0.0F }, { 0.0F, 0.0F, -90.0F }, 1.0F, FL_TIMED, 128 },
+    { "bayonetta", 101, 0.0F, 0x0338002Eu, 1004, { 1.0F, 0.0F, 0.0F }, { 0.0F, 0.0F, -90.0F }, 1.0F, FL_TIMED, 128 },
+    // Lucario's Aura Sphere charged full (the hold's max motion 545, its second frame: 489 / 501): the hands' aura
+    { "lucario", 545, 1.0F, 0x031E0007u, 17, { 0 }, { 0 }, 1.0F, 0, 0 },
+    { "lucario", 545, 1.0F, 0x031E0008u, 23, { 0 }, { 0 }, 1.0F, 0, 0 },
+    // Zelda's Phantom (its build motions 593 on the ground, 597 in the air: 433 / 445), to the Phantom's end (its removal's off(0x10000, kill):
+    // 529 / 535)
+    { "zelda", 593, 0.0F, 0x03100021u, 17, { 0 }, { 0 }, 1.0F, FL_ART_LIFE, 0 },
+    { "zelda", 597, 0.0F, 0x03100021u, 17, { 0 }, { 0 }, 1.0F, FL_ART_LIFE, 0 },
+    // Ness's PSI Magnet (its hold, 605 / 621: 411 / 423), to the status change (418 / 430)
+    { "ness", 605, 0.0F, 0x030D000Bu, 1, { 0.0F, 6.5F, 0.0F }, { 0 }, 0.9F, FL_TERMINATE, 0 },
+    { "ness", 621, 0.0F, 0x030D000Bu, 1, { 0.0F, 6.5F, 0.0F }, { 0 }, 0.9F, FL_TERMINATE, 0 },
+    // Mega Man's smash held full (60 ticks into the hold: the up smash's motion 99 at 55, the down smash's 101 at 45; 445): PtcRockmanRadiation
+    // on both hands
+    { "rockman", 99, 55.0F, 0x0332001Bu, 16, { 0 }, { 0 }, 1.0F, 0, 0 },
+    { "rockman", 99, 55.0F, 0x0332001Bu, 22, { 0 }, { 180.0F, 0.0F, 0.0F }, 1.0F, 0, 0 },
+    { "rockman", 101, 45.0F, 0x0332001Bu, 16, { 0 }, { 0 }, 1.0F, 0, 0 },
+    { "rockman", 101, 45.0F, 0x0332001Bu, 22, { 0 }, { 180.0F, 0.0F, 0.0F }, 1.0F, 0, 0 },
+    // Kirby's Stone, its start (741 / 757, the motion's third tick: 399 / 411), an endless set; the game's ends 2 .. 5 ticks into the
+    // stone's next motion (416 / 446): ours at the status change
+    { "kirby", 741, 2.0F, 0x03080007u, 2, { 0 }, { 0 }, 1.0F, FL_TERMINATE, 0 },
+    { "kirby", 757, 2.0F, 0x03080007u, 2, { 0 }, { 0 }, 1.0F, FL_TERMINATE, 0 },
+};
+
+// Shulk's Monado Arts (his own code, sm4sh_monado.c; claim sm4sh.fx.monado): each press shows the art's wheel (0x06 + art: Jump, Speed, Shield,
+// Buster, Smash) on joint 0 at (0, 18, -4), which lives 75 ticks (the sweep's sp_n: 399 .. 474, past the art's start at 444); the art's start
+// asks its glow (0x10 + art) on joints 10 and 6 and, a tick on, its sword model (0x01 + art) on joint 1004, which moves to joint 1000 as the
+// art's pose ends (513); the glow and the model last the art (FL_ART_ON).
+enum { SHULK_ART_STATUS = 0x152, SHULK_WHEEL = 0x032F0006u, SHULK_GLOW = 0x032F0010u, SHULK_MODEL = 0x032F0001u, SHULK_WHEEL_LIFE = 75 };
+
+// The ticks effect `id` emits (kWeaponCode's emit; 0: no limit). (No flag: the upper half of the request's flags is its rate.)
+static u32 emit_life(u32 id)
+{
+    for (u32 k = 0; k < sizeof kWeaponCode / sizeof kWeaponCode[0]; k++)
+        if (kWeaponCode[k].id == id && kWeaponCode[k].emit) return kWeaponCode[k].emit;
+    return 0;
+}
+
+// FL_TIMED: the slot's life of effect `id` (0: none)
+static u32 timed_life(u32 id)
+{
+    for (u32 k = 0; k < sizeof kFighterCode / sizeof kFighterCode[0]; k++)
+        if (kFighterCode[k].id == id && kFighterCode[k].life) return kFighterCode[k].life;
+    if (id >= SHULK_WHEEL && id < SHULK_WHEEL + 5) return SHULK_WHEEL_LIFE;
+    return 0;
+}
+
+static void shulk_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick, s32 i, u32 *seq, const Hist *r, const Hist *pv)
+{
+    const Entity *e = &w->entities[i];
+    const Sm4shExt *x = sm4sh_cext(e);
+    const Hist *pp = tick >= 2 ? &v->hist[(tick - 2) % HIST] : NULL;
+    if (pp && (!pp->valid || pp->tick != tick - 2)) pp = NULL;
+    Cmd c;
+    memset(&c, 0, sizeof c);
+    c.verb = VERB_FOLLOW, c.size = 1.0F, c.flags = FL_JOINT_FRAME;
+    if (x->art_pressing && x->art_press == 1 && x->art_shown >= 0 && x->art_shown < 5) {   // (a press: its tick, as the game's count)
+        Cmd off;
+        memset(&off, 0, sizeof off);
+        off.verb = VERB_OFF_KIND, off.flags = FL_OFF_KILL;
+        for (u32 k = 0; k < 5; k++) {
+            off.id = off.id_left = SHULK_WHEEL + k;
+            emit(v, vfx, w, tick, i, seq, &off, e->posture.facing);
+        }
+        c.id = c.id_left = SHULK_WHEEL + (u32)x->art_shown, c.joint = 0, c.pos[1] = 18.0F, c.pos[2] = -4.0F, c.flags |= FL_TIMED;
+        emit(v, vfx, w, tick, i, seq, &c, e->posture.facing);
+    }
+    if (x->art_on <= 0 || x->art_on > 5) return;
+    const u32 art = (u32)x->art_on - 1;
+    c.pos[1] = c.pos[2] = 0.0F, c.flags = FL_JOINT_FRAME | FL_ART_ON;
+    if (r->status[i] == SHULK_ART_STATUS && (!pv || pv->status[i] != SHULK_ART_STATUS)) {
+        c.id = c.id_left = SHULK_GLOW + art;
+        c.joint = 10, emit(v, vfx, w, tick, i, seq, &c, e->posture.facing);
+        c.joint = 6, emit(v, vfx, w, tick, i, seq, &c, e->posture.facing);
+    }
+    if (r->status[i] == SHULK_ART_STATUS && pv && pv->status[i] == SHULK_ART_STATUS && (!pp || pp->status[i] != SHULK_ART_STATUS)) {
+        c.id = c.id_left = SHULK_MODEL + art, c.joint = 1004;
+        emit(v, vfx, w, tick, i, seq, &c, e->posture.facing);
+    }
+    if (pv && pv->status[i] == SHULK_ART_STATUS && r->status[i] != SHULK_ART_STATUS) {
+        Cmd off;
+        memset(&off, 0, sizeof off);
+        off.verb = VERB_OFF_KIND, off.id = off.id_left = SHULK_MODEL + art, off.flags = FL_OFF_KILL;
+        emit(v, vfx, w, tick, i, seq, &off, e->posture.facing);
+        c.id = c.id_left = SHULK_MODEL + art, c.joint = 1000;
+        emit(v, vfx, w, tick, i, seq, &c, e->posture.facing);
+    }
+}
+
+void sm4sh_vfx_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick)
+{
+    if (!v || (!vfx && !v->sink) || !w) return;
+    stage_derive(v, vfx, tick);
+    Hist *r = &v->hist[tick % HIST];
+    const Hist *pv = tick ? &v->hist[(tick - 1) % HIST] : NULL;
+    if (pv && (!pv->valid || pv->tick != tick - 1)) pv = NULL;
+    record(r, w, tick);
+    v->last_tick = tick;
+    u32 seq[SM_MAX_ENTITIES];
+    memset(seq, 0, sizeof seq);
+    // the element damage scripts: carried on from the last tick, (re)started by this tick's hits (the newest wins)
+    for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++)
+        if (pv && pv->kind[i] == r->kind[i] && r->kind[i] == SM_KIND_FIGHTER)
+            r->dmg_hash[i] = pv->dmg_hash[i], r->dmg_t0[i] = pv->dmg_t0[i], r->hit_by[i] = pv->hit_by[i], r->fly_t0[i] = pv->fly_t0[i], r->fly_in[i] = pv->fly_in[i];
+    for (u32 k = 0; k < w->hitlog.n && k < SM_HIT_EVENTS; k++) {
+        const HitEvent *d = &w->hitlog.ev[k];
+        if (d->kind != SM_HEV_DAMAGE || (d->source != SM_HSRC_HIT && d->source != SM_HSRC_THROW) || d->victim < 0 || d->victim >= SM_MAX_ENTITIES || r->kind[d->victim] != SM_KIND_FIGHTER)
+            continue;
+        if (d->owner >= 0 && d->owner != d->victim) r->hit_by[d->victim] = d->owner;
+        u32 h = dmg_script(v, w, d);
+        if (h) r->dmg_hash[d->victim] = h, r->dmg_t0[d->victim] = tick;
+    }
+    for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++) {
+        if (!r->dmg_hash[i]) continue;
+        const Script *ds = script_get(v, script_file(v, "fighter/common/script/animcmd/effect.bin"), r->dmg_hash[i]);
+        // (its clock runs through the hit's stop: the game's first request one tick after the hit, then one a round, 8 ticks for fire)
+        const f32 cf = (f32)(tick - r->dmg_t0[i]), pf = tick == r->dmg_t0[i] ? -1.0F : cf - 1.0F;
+        Cmd dc[8];
+        u32 nd = ds ? scan_script(ds, w, &w->entities[i], pf, cf, dc, 8) : 0;
+        if (!ds || cf > 240.0F) r->dmg_hash[i] = 0;
+        for (u32 k = 0; k < nd; k++) emit(v, vfx, w, tick, i, &seq[i], &dc[k], w->entities[i].posture.facing);
+    }
+    for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++) {
+        const Entity *e = &w->entities[i];
+        if (r->kind[i] == SM_KIND_NONE || (r->motion[i] < 0 && r->kind[i] == SM_KIND_FIGHTER)) continue;   // (a weapon with no motion: its code's requests only)
+        const bool had = pv && pv->kind[i] == r->kind[i];
+        f32 cf = r->frame[i], pf = had && pv->motion[i] == r->motion[i] && pv->frame[i] <= cf ? pv->frame[i] : -1.0F;
+        const bool started = !had || pv->motion[i] != r->motion[i];
+        u32 hash = 0;
+        char path[112];
+        if (e->kind == SM_KIND_FIGHTER) {
+            const Sm4shChar *c = sm4sh_char(w, e);
+            if (!c || (u32)r->motion[i] >= c->nmotions || !c->base.name) continue;
+            if (sm4sh_cext(e)->motion_changed) pf = -1.0F;
+            // the same motion set again by a new status: still at frame 0 a tick later, its script's frame 0 runs again (claim
+            // sm4sh.fx.motion-reset: Bayonetta's CatchPull -> CatchWait, both motion 117, asks PtcCommonSmashFlashS on each tick)
+            const bool reset = had && !started && r->status[i] != pv->status[i] && cf == 0.0F && pv->frame[i] == 0.0F;
+            if (reset) pf = -1.0F;
+            // a new motion that takes the old one's frame (MotionModule::change_motion_inherit_frame: a landing or a run off an edge in a
+            // special swaps its ground and air motions) starts its scripts at that frame: what lies before it is not asked again (claim
+            // sm4sh.acmd.inherit-skip, the game scripts' rule; sm4sh.fx.inherit-skip: Mario's Fireball landed, 533 -> 529 at frame 28.7,
+            // asks neither SpecialN's shoot flare nor its smoke)
+            const bool inherit = had && started && pv->frame[i] >= 1.0F && cf >= pv->frame[i] && cf - pv->frame[i] <= 2.0F;
+            if (inherit) pf = pv->frame[i];
+            hash = c->motions[r->motion[i]].hash;
+            snprintf(path, sizeof path, "fighter/%s/script/animcmd/body/effect.bin", c->base.name);
+            // what the game's code asks at a jump (no script: claim sm4sh.fx.jump): the smoke under a ground jump, the ring of a midair one
+            if (started) {
+                Cmd j;
+                memset(&j, 0, sizeof j);
+                j.size = 1.0F;
+                for (u32 k = 0; k < 4; k++)
+                    if (hash == v->h_jump[k]) j.id = j.id_left = COMMON_BANK << 16 | FX_JUMP_SMOKE;
+                for (u32 k = 0; k < 2; k++)
+                    if (hash == v->h_jump_aerial[k]) j.id = j.id_left = COMMON_BANK << 16 | FX_JUMP_AERIAL;
+                if (j.id) emit(v, vfx, w, tick, i, &seq[i], &j, 1);
+            }
+            // the launch into DamageFly (the tumble): the game's code asks PtcCommonFlyrollSmoke on joint 2 at (0, -3, 0), follow, flag 0 (no
+            // hold, no end with the status), on the first tick out of the hit's stop; a launch into the lighter damage statuses asks none
+            // (claim sm4sh.fx.flyroll-smoke: 152 of 152 DamageFly launches in the FX sweep, none of 371 others). Never on the status's first
+            // tick: a throw's launch (no stop) asks it on its second (Ness's forward throw: DamageFly from 444, the smoke at 445)
+            if (r->status[i] == S4ST_DAMAGE_FLY && (!had || pv->status[i] != S4ST_DAMAGE_FLY)) r->fly_in[i] = tick;
+            if (r->status[i] == S4ST_DAMAGE_FLY && !r->stopped[i] && had && pv->status[i] == S4ST_DAMAGE_FLY
+                && (pv->stopped[i] || tick == r->fly_in[i] + 1)) {
+                Cmd fr;
+                memset(&fr, 0, sizeof fr);
+                fr.verb = VERB_FOLLOW, fr.id = fr.id_left = COMMON_BANK << 16 | FX_FLYROLL_SMOKE, fr.joint = 2, fr.pos[1] = -3.0F, fr.size = 1.0F;
+                fr.flags = FL_JOINT_FRAME | FL_NO_STOP | FL_TERMINATE | FL_FLY;
+                emit(v, vfx, w, tick, i, &seq[i], &fr, e->posture.facing);
+                r->fly_t0[i] = tick;
+            }
+            // the flyroll aura: 3 ticks after a launch's flyroll smoke, still in that DamageFly and its knockback still 3.95 a frame or faster, the
+            // game's code asks EffCommonFlyrollAura (0x94) and PtcCommonFlyrollAura01 (0x95) where the smoke is (joint 2, (0, -3, 0), follow,
+            // flag 0), and none while its aura is still alive (claim sm4sh.fx.flyroll-aura: 9 of 9 such launches in the FX sweep, none of the
+            // others; Marth's and Pit's up smashes launch at 4.66 / 4.37 and are hit again 2 ticks later)
+            const f32 *kb = sm4sh_cext(e)->en[S4_KE_DAMAGE].speed;
+            if (r->fly_t0[i] && tick == r->fly_t0[i] + FLYROLL_AURA_DELAY && r->status[i] == S4ST_DAMAGE_FLY && !r->stopped[i]
+                && kb[0] * kb[0] + kb[1] * kb[1] >= FLYROLL_AURA_SPEED * FLYROLL_AURA_SPEED && !kind_alive(v, i, COMMON_BANK << 16 | FX_FLYROLL_AURA)) {
+                Cmd fa;
+                memset(&fa, 0, sizeof fa);
+                fa.verb = VERB_FOLLOW, fa.joint = 2, fa.pos[1] = -3.0F, fa.size = 1.0F, fa.flags = FL_JOINT_FRAME | FL_NO_STOP | FL_FLY_AURA;
+                fa.id = fa.id_left = COMMON_BANK << 16 | FX_FLYROLL_AURA;
+                emit(v, vfx, w, tick, i, &seq[i], &fa, e->posture.facing);
+                fa.id = fa.id_left = COMMON_BANK << 16 | FX_FLYROLL_AURA01;
+                emit(v, vfx, w, tick, i, &seq[i], &fa, e->posture.facing);
+            }
+            // the grab's catch: the game's code runs the common file's effect_catch (Graphic_Effect2 PtcCommonCatch on joint 26) on the
+            // grabber as its grab takes hold (claim sm4sh.fx.catch: the tick after the victim's capture status began, every sweep throw)
+            if (r->status[i] == S4ST_CATCH_PULL && (!had || pv->status[i] != S4ST_CATCH_PULL)) {
+                const Script *cs = script_get(v, script_file(v, "fighter/common/script/animcmd/effect.bin"), v->h_catch);
+                Cmd cc[4];
+                u32 nc = cs ? scan_script(cs, w, e, -1.0F, 0.0F, cc, 4) : 0;
+                for (u32 k = 0; k < nc; k++) emit(v, vfx, w, tick, i, &seq[i], &cc[k], e->posture.facing);
+            }
+            // the score aura: as a KO'd fighter's Dead ends (into Standby, the score counted) the game's code asks PtcCommonScoreAura on joint 0,
+            // follow, flag 0, on the fighter credited with the KO (claim sm4sh.fx.score-aura: 89 of 89 KOs in the FX sweep, none without one;
+            // its two-fighter runs show only the other fighter: on a self-destruct, the one never credited, as here when no hit is on record)
+            if (had && pv->status[i] == S4ST_DEAD && r->status[i] == S4ST_STANDBY) {
+                Cmd sa;
+                memset(&sa, 0, sizeof sa);
+                sa.verb = VERB_FOLLOW, sa.id = sa.id_left = COMMON_BANK << 16 | FX_SCORE_AURA, sa.size = 1.0F, sa.flags = FL_JOINT_FRAME;
+                for (s32 k = 0; k < w->nentities && k < SM_MAX_ENTITIES; k++) {
+                    const bool credited = r->hit_by[i] >= 0 ? k == r->hit_by[i] : k != i;
+                    if (!credited || r->kind[k] != SM_KIND_FIGHTER || r->status[k] == S4ST_DEAD || r->status[k] == S4ST_STANDBY) continue;
+                    emit(v, vfx, w, tick, k, &seq[k], &sa, w->entities[k].posture.facing);
+                }
+            }
+            // the fighter's own code's requests (kFighterCode): as the motion's frame passes the row's
+            for (u32 k = 0; k < sizeof kFighterCode / sizeof kFighterCode[0]; k++) {
+                const FighterCode *q = &kFighterCode[k];
+                if (r->motion[i] != q->motion || !(pf < q->frame && cf >= q->frame) || strcmp(c->base.name, q->fighter)) continue;
+                bool swap = false;   // (a landing or a run off an edge swaps the ground and air motions mid-way: the request is not asked again)
+                for (u32 o = 0; o < sizeof kFighterCode / sizeof kFighterCode[0] && had; o++)
+                    swap |= kFighterCode[o].id == q->id && kFighterCode[o].motion == pv->motion[i] && pv->motion[i] != r->motion[i];
+                if (swap) continue;
+                Cmd fc;
+                memset(&fc, 0, sizeof fc);
+                fc.verb = VERB_FOLLOW, fc.id = fc.id_left = q->id, fc.joint = q->joint, fc.size = q->size;
+                memcpy(fc.pos, q->pos, sizeof fc.pos), memcpy(fc.rot, q->rot, sizeof fc.rot);
+                fc.flags = FL_JOINT_FRAME | q->flags;
+                emit(v, vfx, w, tick, i, &seq[i], &fc, e->posture.facing);
+            }
+            if (!strcmp(c->base.name, "shulk")) shulk_derive(v, vfx, w, tick, i, &seq[i], r, had ? pv : NULL);
+            prop_derive(v, vfx, w, tick, i, &seq[i], c, hash, had ? pv->motion[i] : -1, had ? pv->frame[i] : -1.0F, pf, cf);
+            prop_scripts(v, vfx, w, tick, i, &seq[i], c, r, had ? pv : NULL);
+            // the effect script's clock (script_loops): a script with no WAIT_LOOP runs once from the motion's start, on through the
+            // motion's loops (Samus's charge: the light once, the dash smoke every 12 frames of a 9-frame hold)
+            // (a motion that does not loop and goes back to its start was set again by the status: Mega Man's and Pikachu's jab
+            // loops ask their script again each round)
+            const Sm4shMotionDef *md = &c->motions[r->motion[i]];
+            const bool cont = had && !started && !reset && !sm4sh_cext(e)->motion_changed && (md->loops || pv->frame[i] <= cf);
+            f32 d = cont ? cf - pv->frame[i] : 0.0F;
+            if (cont && d < 0.0F) d += md->end;   // (the motion wrapped)
+            r->sclock[i] = cont ? pv->sclock[i] + d : cf;
+            const Script *fs = script_get(v, script_file(v, path), hash);
+            if (fs && !script_loops(fs)) {
+                const f32 lo = cont ? pv->sclock[i] : inherit ? pv->frame[i] : -1.0F;
+                if (lo == r->sclock[i]) continue;
+                Cmd cmds[24];
+                u32 n = scan_script(fs, w, e, lo, r->sclock[i], cmds, 24);
+                for (u32 k = 0; k < n; k++) emit(v, vfx, w, tick, i, &seq[i], &cmds[k], e->posture.facing);
+                continue;
+            }
+        } else {
+            const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+            const Sm4shWeaponExt *x = (const void *)e->game_ext;
+            const CharData *cd = world_char(w, x->chr);
+            if (!d || !cd || !cd->name) continue;
+            r->born[i] = x->created || !had ? tick : pv->born[i];
+            // a weapon's own code's requests (not its ACMD, not its MSC) at its creation and as it enters a motion: the FX sweep's effect-module
+            // log, the requests the weapon module (lr2 0x02B61BB4) or the weapon's own code asks, on the tick our weapon is made or changes
+            // motion (claim sm4sh.fx.weapon-code). Fox's blaster bullet: EffFoxBlasterBullet (0x09) on itself, follow, joint 0, flag 0,
+            // ended with it (the bullet's MSC kills it only by the handle in its work int 7); its 12-frame model runs again while the bullet
+            // flies, the slot as long as the bullet (20 ticks in the neutral special in the air, 3 in the throws that hit at once)
+            for (u32 k = 0; k < sizeof kWeaponCode / sizeof kWeaponCode[0]; k++) {
+                const WeaponCode *q = &kWeaponCode[k];
+                const bool now = x->created || !had;
+                const u64 age = tick - r->born[i];
+                const bool at = q->age >= 0 ? (q->every ? age >= (u64)q->age && (age - (u64)q->age) % q->every == 0 : age == (u64)q->age)
+                                            : (r->motion[i] == q->motion && (now || pv->motion[i] != q->motion));
+                if (!at || strcmp(cd->name, q->fighter) || strcmp(d->name, q->weapon)) continue;
+                if (q->where == 2) {
+                    if (x->situation != 0) continue;
+                } else if (q->where) {
+                    const Entity *own = world_entity((World *)(uintptr_t)w, e->link.owner);
+                    if (!own || (own->situation == SM_GROUND) != (q->where > 0)) continue;
+                }
+                Cmd wb;
+                memset(&wb, 0, sizeof wb);
+                wb.verb = q->follow ? VERB_FOLLOW : VERB_PLACE, wb.id = wb.id_left = q->id, wb.joint = q->joint, wb.size = q->size > 0.0F ? q->size : 1.0F;
+                wb.pos[1] = q->y, wb.pos[2] = q->z;
+                if (q->joint == S4CODE_JOINT_WORLD) wb.pos[0] = e->posture.pos.x, wb.pos[1] = e->posture.pos.y, wb.pos[2] = e->posture.pos.z;
+                wb.flags = FL_JOINT_FRAME | q->flags;
+                emit(v, vfx, w, tick, i, &seq[i], &wb, e->posture.facing);
+            }
+            if ((u32)r->motion[i] >= d->nmotions) continue;
+            if (x->motion_changed || x->created) pf = -1.0F;
+            hash = d->motion_hash[r->motion[i] == 0 && d->fly < d->nmotions ? d->fly : (u32)r->motion[i]];   // (a simple weapon plays its flight motion's scripts from motion 0)
+            snprintf(path, sizeof path, "fighter/%s/script/animcmd/weapon/%s/effect.bin", cd->name, d->name);
+        }
+        if (pf == cf) continue;   // (a stop: no time passed)
+        const Script *sc = script_get(v, script_file(v, path), hash);
+        if (!sc) continue;
+        Cmd cmds[24];
+        u32 n = scan_script(sc, w, e, pf, cf, cmds, 24);
+        for (u32 k = 0; k < n; k++) {
+            emit(v, vfx, w, tick, i, &seq[i], &cmds[k], e->posture.facing);
+        }
+    }
+}
+
+void sm4sh_vfx_loaded(Sm4shVfx *v, const World *w, u64 next_tick)
+{
+    if (v && w && next_tick) record(&v->hist[(next_tick - 1) % HIST], w, next_tick - 1);
+}
+
+
+// --- sword trails (claim sm4sh.fx.trail) ---------------------------------------------------------------------------------------
+// Sword_Glow names its two textures by global ids whose table is the game's code; the pairs the sword fighters' scripts use are read here against
+// the trail folders' names (each pair is a <name>Trace and its <name>TraceAdd; claim sm4sh.fx.trail-tex, inferred).
+static const struct { u32 id; const char *file; } kTrailTex[] = {
+    { 1, "TexLinkSwordTrace" }, { 137, "TexLinkSwordTraceAdd" }, { 3, "TexPitSwordTrace" }, { 140, "TexPitSwordTraceAdd" },
+    { 4, "TexIkeSwordTrace" }, { 143, "TexIkeSwordTraceAdd" }, { 9, "TexMarthSwoadTrace" }, { 144, "TexMarthSwoadTraceAdd" },
+    { 124, "TexToonlinkSwordTrace" }, { 148, "TexToonlinkSwordTraceAdd" }, { 191, "TexlucinaSwoadTrace" }, { 192, "TexlucinaSwoadTraceAdd" },
+    { 238, "TexRoySwoadTrace" }, { 239, "TexRoySwoadTraceAdd" },
+};
+
+// The GPU texture of trail texture `id` for fighter `fighter` (its folder's trail/<file>.nut); 0 when it is not known or not read.
+static u32 trail_tex(Sm4shVfx *v, const char *fighter, u32 id, bool add)
+{
+    if (!v->gpu.tex_create || !fighter) return 0;
+    for (u32 i = 0; i < v->nttex; i++)
+        if (v->ttex[i].id == id && !strcmp(v->ttex[i].fighter, fighter)) return v->ttex[i].handle;
+    if (v->nttex == MAX_TTEX) return 0;
+    TrailTex *t = &v->ttex[v->nttex++];
+    memset(t, 0, sizeof *t);
+    t->id = id;
+    snprintf(t->fighter, sizeof t->fighter, "%s", fighter);
+    char path[160], cap[24];
+    const char *file = NULL;
+    for (u32 i = 0; i < sizeof kTrailTex / sizeof kTrailTex[0]; i++)
+        if (kTrailTex[i].id == id) file = kTrailTex[i].file;
+    snprintf(cap, sizeof cap, "%s", fighter);
+    cap[0] = (char)(cap[0] >= 'a' && cap[0] <= 'z' ? cap[0] - 32 : cap[0]);
+    u32 n = 0;
+    u8 *b = NULL;
+    // (an id not in the table: the fighter's own sword trace, as most sword fighters name it)
+    const char *forms[3] = { file, add ? "Tex%sSwordTraceAdd" : "Tex%sSwordTrace", add ? "Tex%sSwoadTraceAdd" : "Tex%sSwoadTrace" };
+    for (u32 k = 0; k < 3 && !b; k++) {
+        char stem[64];
+        if (!forms[k]) continue;
+        if (k) snprintf(stem, sizeof stem, forms[k], cap);
+        else snprintf(stem, sizeof stem, "%s", forms[k]);
+        snprintf(path, sizeof path, "fighter/%s/effect/%s/trail/%s.nut", fighter, fighter, stem);
+        b = sm4sh_fs_read(v->fs, path, &n);
+    }
+    if (!b) return 0;
+    Sm4shNut nut;
+    char err[96];
+    if (sm4sh_nut_parse(b, n, &nut, err, sizeof err) && nut.ntex) {
+        u8 *px = sm4sh_nut_decode(&nut, 0);
+        if (px) t->handle = v->gpu.tex_create(v->gpu.user, px, nut.tex[0].surf.width, nut.tex[0].surf.height, true);
+        free(px);
+        sm4sh_nut_free(&nut);
+    }
+    free(b);
+    return t->handle;
+}
+
+static void trail_event(Sm4shVfx *v, const World *w, const SimEvent *ev)
+{
+    const s32 ent = ev->entity;
+    const bool pup = !w && v->pup.on;   // (the puppet's: sm4sh_vfx_puppet)
+    if (!pup && (!w || ent < 0 || ent >= w->nentities)) return;
+    const Entity *e = pup ? NULL : &w->entities[ent];
+    if (e && (e->game != SM_GAME_SM4SH || e->kind != SM_KIND_FIGHTER)) return;
+    if (ev->args[0] == VERB_TRAIL_OFF) {
+        // Terminate_Sword_Glow(frames): no new samples; the ribbon runs out over that many frames
+        for (u32 i = 0; i < MAX_TRAILS; i++) {
+            Trail *t = &v->trail[i];
+            if (t->on && t->ent == ent && !t->fade) t->fade = 1, t->fade_n = (u8)(ev->args[9] ? (ev->args[9] > 30 ? 30 : ev->args[9]) : 4);
+        }
+        return;
+    }
+    Trail *t = NULL;
+    for (u32 i = 0; i < MAX_TRAILS && !t; i++)
+        if (v->trail[i].on && v->trail[i].ent == ent && !v->trail[i].fade) t = &v->trail[i];
+    for (u32 i = 0; i < MAX_TRAILS && !t; i++)
+        if (!v->trail[i].on) t = &v->trail[i];
+    if (!t) return;
+    memset(t, 0, sizeof *t);
+    t->on = true, t->ent = ent, t->motion = e ? sm4sh_cext(e)->motion : v->pup.motion, t->frame = -1.0F;
+    t->b1 = (s32)ev->args[2], t->b2 = (s32)ev->args[10];
+    for (u32 q = 0; q < 3; q++) t->o1[q] = fbits(ev->args[3 + q]), t->o2[q] = fbits(ev->args[6 + q]);
+    u32 len = ev->args[9];
+    t->len = (u8)((len < 2 ? 2 : len > TRAIL_N - 1 ? TRAIL_N - 1 : len) + 1);   // (`frames` of ribbon: frames + 1 samples)
+    const CharData *cd = e ? entity_char(w, e) : NULL;
+    const char *fighter = e ? (cd ? cd->name : NULL) : v->pup.fighter;
+    t->tex[0] = trail_tex(v, fighter, ev->args[1], false);
+    t->tex[1] = trail_tex(v, fighter, ev->args[11], true);
+}
+
+// One display frame: a new sample when the fighter's motion moved on (none in hitlag); a terminated ribbon loses its oldest.
+static void trail_step(Sm4shVfx *v, const World *w)
+{
+    for (u32 i = 0; i < MAX_TRAILS; i++) {
+        Trail *t = &v->trail[i];
+        if (!t->on) continue;
+        const Entity *e = w && t->ent >= 0 && t->ent < w->nentities ? &w->entities[t->ent] : NULL;
+        const bool pup = !w && v->pup.on;   // (the puppet's: its motion counts its changes, its frame the steps)
+        if (!pup && (!e || e->game != SM_GAME_SM4SH || e->kind != SM_KIND_FIGHTER)) {
+            t->on = false;
+            continue;
+        }
+        const s32 motion = pup ? v->pup.motion : sm4sh_cext(e)->motion;
+        const f32 frame = pup ? (f32)v->pup.tick : sm4sh_cext(e)->frame;
+        if (!t->fade && motion != t->motion) t->fade = 1, t->fade_n = 4;   // (a new motion ends it as a terminate would)
+        if (t->fade) {
+            if (t->n) t->n--;
+            if (!t->n || ++t->fade > t->fade_n + 1) t->on = false;
+            continue;
+        }
+        // a sample per motion frame passed (the game's ribbon follows the motion's clock: during hitlag, whose motion creeps, it hardly grows)
+        if (t->frame >= 0.0F && frame >= t->frame && floorf(frame) <= floorf(t->frame)) continue;
+        t->frame = frame;
+        Mat43 m1, m2;
+        if (!joint_at(v, w, t->ent, t->b1, true, &m1) || !joint_at(v, w, t->ent, t->b2, true, &m2)) {
+            t->on = false;
+            continue;
+        }
+        memmove(t->s[1], t->s[0], sizeof t->s - sizeof t->s[0]);
+        const Vec3 p1 = mat43_apply(&m1, (Vec3){ t->o1[0], t->o1[1], t->o1[2] }), p2 = mat43_apply(&m2, (Vec3){ t->o2[0], t->o2[1], t->o2[2] });
+        t->s[0][0][0] = p1.x, t->s[0][0][1] = p1.y, t->s[0][0][2] = p1.z;
+        t->s[0][1][0] = p2.x, t->s[0][1][1] = p2.y, t->s[0][1][2] = p2.z;
+        if (t->n < t->len) t->n++;
+        if (v->log)
+            fprintf(v->log, "{\"trail\":%u,\"ent\":%d,\"frame\":%.2f,\"n\":%u,\"tip\":[%.2f,%.2f,%.2f]}\n", i, t->ent, (double)t->frame, t->n, (double)p2.x,
+                    (double)p2.y, (double)p2.z);
+    }
+}
+
+// Catmull-Rom through the samples (newest first) at sample k + f, point `edge`.
+static void trail_cr(const f32 (*s)[2][3], u32 n, u32 k, f32 f, u32 edge, f32 out[3])
+{
+    const u32 k0 = k ? k - 1 : 0, k2 = k + 1 < n ? k + 1 : n - 1, k3 = k + 2 < n ? k + 2 : n - 1;
+    const f32 f2 = f * f, f3 = f2 * f;
+    for (u32 a = 0; a < 3; a++) {
+        const f32 p0 = s[k0][edge][a], p1 = s[k][edge][a], p2 = s[k2][edge][a], p3 = s[k3][edge][a];
+        out[a] = 0.5F * (2.0F * p1 + (-p0 + p2) * f + (2.0F * p0 - 5.0F * p1 + 4.0F * p2 - p3) * f2 + (-p0 + 3.0F * p1 - 3.0F * p2 + p3) * f3);
+    }
+}
+
+// The game's ribbon (Cemu draw log of Marth's forward smash): TRAIL_SUB segments a frame, v 0 at the first point and 1 at the second, u 1 at the
+// newest edge falling 1/80 a segment, the vertex alpha 1 at the newest edge to 0 at the oldest; the fragment adds tex1 x its alpha and tex2 x its
+// alpha, times the vertex alpha, over the scene by 1 - vertex alpha x tex1's alpha: drawn here as tex1 alpha-blended, then tex2 added.
+static void trail_draw(Sm4shVfx *v, VfxDrawList *dl)
+{
+    for (u32 i = 0; i < MAX_TRAILS; i++) {
+        const Trail *t = &v->trail[i];
+        if (!t->on || t->n < 2 || (!t->tex[0] && v->gpu.tex_create)) continue;
+        const u32 segs = (t->n - 1u) * TRAIL_SUB;
+        f32 P[(TRAIL_N - 1) * TRAIL_SUB + 1][2][3];
+        for (u32 j = 0; j <= segs; j++) {
+            const u32 k = j / TRAIL_SUB < t->n - 1u ? j / TRAIL_SUB : t->n - 2u;
+            const f32 f = (f32)j / (f32)TRAIL_SUB - (f32)k;
+            trail_cr((const f32 (*)[2][3])t->s, t->n, k, f, 0, P[j][0]);
+            trail_cr((const f32 (*)[2][3])t->s, t->n, k, f, 1, P[j][1]);
+        }
+        const f32 fade = t->fade ? 1.0F - (f32)(t->fade - 1) / (f32)(t->fade_n + 1) : 1.0F;
+        for (u32 pass = 0; pass < 2; pass++) {
+            if (pass && !t->tex[1]) break;
+            VfxState st = vfx_state_default();
+            st.tex = t->tex[pass];
+            st.blend = pass ? VFX_BLEND_ADD : VFX_BLEND_ALPHA;
+            st.flags = VFX_ZTEST;
+            VfxVert *vv = vfx_dl_tris(dl, &st, segs * 6);
+            u32 o = 0;
+            for (u32 j = 0; j < segs; j++) {
+                const f32 ua = 1.0F - (f32)j / 80.0F, ub = 1.0F - (f32)(j + 1) / 80.0F;
+                const f32 aa = fade * (1.0F - (f32)j / (f32)segs), ab = fade * (1.0F - (f32)(j + 1) / (f32)segs);
+                const f32 *q[6] = { P[j][0], P[j][1], P[j + 1][1], P[j][0], P[j + 1][1], P[j + 1][0] };
+                const f32 uu[6] = { ua, ua, ub, ua, ub, ub }, vc[6] = { 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 0.0F }, al[6] = { aa, aa, ab, aa, ab, ab };
+                for (u32 c = 0; c < 6; c++, o++) {
+                    memset(&vv[o], 0, sizeof vv[o]);
+                    memcpy(vv[o].pos, q[c], sizeof vv[o].pos);
+                    vv[o].uv[0] = uu[c], vv[o].uv[1] = vc[c];
+                    vv[o].prim[0] = vv[o].prim[1] = vv[o].prim[2] = 255;
+                    vv[o].prim[3] = (u8)(al[c] * 255.0F + 0.5F);
+                }
+            }
+        }
+    }
+}
+
+// --- colour overlays and flash lights (claim sm4sh.fx.overlay) -------------------------------------------------------------------
+static void overlay_event(Sm4shVfx *v, const World *w, const SimEvent *ev)
+{
+    const s32 ent = ev->entity;
+    if (!w || ent < 0 || ent >= w->nentities || ent >= SM_MAX_ENTITIES) return;
+    const Entity *e = &w->entities[ent];
+    if (e->game != SM_GAME_SM4SH || e->kind != SM_KIND_FIGHTER) return;
+    if (ev->args[0] == VERB_OVERLAY_OFF) {
+        v->ov[ent][0].on = v->ov[ent][1].on = false;
+        return;
+    }
+    const u32 kind = ev->args[1];
+    if (v->log) fprintf(v->log, "{\"overlay\":%u,\"ent\":%d,\"rgba\":[%.2f,%.2f,%.2f,%.2f],\"frames\":%u}\n", kind, ent, (double)fbits(ev->args[17]), (double)fbits(ev->args[18]), (double)fbits(ev->args[19]), (double)fbits(ev->args[9]), ev->args[12]);
+    Overlay *o = &v->ov[ent][kind == OV_LIGHT || kind == OV_LIGHT_TO];
+    f32 now[4] = { 0.0F, 0.0F, 0.0F, 0.0F };
+    if (o->on) {
+        const f32 k = o->frames && o->age < o->frames ? (f32)o->age / (f32)o->frames : 1.0F;
+        for (u32 c = 0; c < 4; c++) now[c] = o->from[c] + (o->to[c] - o->from[c]) * k;
+    }
+    const f32 to[4] = { fbits(ev->args[17]), fbits(ev->args[18]), fbits(ev->args[19]), fbits(ev->args[9]) };
+    const bool change = kind == OV_COLOR_TO || kind == OV_LIGHT_TO;
+    if (change && !o->on) return;   // (a change with nothing to change)
+    for (u32 c = 0; c < 4; c++) o->from[c] = change ? now[c] : to[c], o->to[c] = to[c];
+    if (!change) {
+        o->src[0] = fbits(ev->args[3]), o->src[1] = fbits(ev->args[4]);
+        o->motion = sm4sh_cext(e)->motion;
+    }
+    o->on = true, o->age = 0, o->frames = change ? ev->args[12] : 0;
+}
+
+static void overlay_step(Sm4shVfx *v, const World *w)
+{
+    for (s32 i = 0; i < SM_MAX_ENTITIES; i++)
+        for (u32 k = 0; k < 2; k++) {
+            Overlay *o = &v->ov[i][k];
+            if (!o->on) continue;
+            const Entity *e = w && i < w->nentities ? &w->entities[i] : NULL;
+            if (!e || e->game != SM_GAME_SM4SH || e->kind != SM_KIND_FIGHTER || sm4sh_cext(e)->motion != o->motion) {
+                o->on = false;
+                continue;
+            }
+            if (o->age < 0xFFFF) o->age++;
+        }
+}
+
+// VfxGame.overlay: the colour overlay mixes the model's colour toward its rgb by its alpha; the flash light adds its rgb x alpha lit from its source
+// direction (the renderer's add term, N.L with that direction: our reading, the game's shader terms are not read).
+static bool s4_overlay(void *self, const World *w, s32 ent, VfxOverlay *out)
+{
+    Sm4shVfx *v = self;
+    if (!w || ent < 0 || ent >= w->nentities || ent >= SM_MAX_ENTITIES) return false;
+    const Entity *e = &w->entities[ent];
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return false;
+    bool any = false;
+    memset(out, 0, sizeof *out);
+    out->dir.y = 1.0F;
+    for (u32 k = 0; k < 2; k++) {
+        const Overlay *o = &v->ov[ent][k];
+        if (!o->on || o->motion != sm4sh_cext(e)->motion) continue;
+        const f32 t = o->frames && o->age < o->frames ? (f32)o->age / (f32)o->frames : 1.0F;
+        f32 c[4];
+        for (u32 q = 0; q < 4; q++) {
+            c[q] = o->from[q] + (o->to[q] - o->from[q]) * t;
+            c[q] = c[q] < 0.0F ? 0.0F : c[q] > 1.0F ? 1.0F : c[q];
+        }
+        if (c[3] <= 0.0F) continue;
+        any = true;
+        if (k == 0) {
+            memcpy(out->col, c, sizeof out->col);
+        } else {
+            for (u32 q = 0; q < 3; q++) out->add[q] = c[q] * c[3];
+            const f32 f = e->posture.facing < 0 ? -1.0F : 1.0F, dx = o->src[0] * f, dy = o->src[1], l = sqrtf(dx * dx + dy * dy + 1.0F);
+            out->dir = (Vec3){ dx / l, dy / l, 1.0F / l };
+        }
+    }
+    return any;
+}
+
+// --- the adapter -------------------------------------------------------------------------------------------------------------
+static bool s4_want(void *self, const SimEvent *ev)
+{
+    (void)self;
+    return ev->game == SM_GAME_SM4SH && (ev->kind == S4VFX_EV_EFFECT || ev->kind == S4VFX_EV_STAGE || ev->kind == S4VFX_EV_COMMON || ev->kind == S4VFX_EV_CODE ||
+                                         (ev->kind >= VFXH_EV_HIT && ev->kind <= VFXH_EV_KO));
+}
+
+static bool s4_same(void *self, const SimEvent *a, const SimEvent *b)
+{
+    (void)self;
+    if (a->kind != b->kind || a->game != b->game) return false;
+    if (a->kind == S4VFX_EV_EFFECT || a->kind == S4VFX_EV_CODE) return !memcmp(a->args, b->args, 3 * sizeof(u32));
+    if (a->kind == S4VFX_EV_STAGE) return a->args[0] == b->args[0];
+    return a->kind != VFXH_EV_HIT || (a->args[0] & 0xFF) == (b->args[0] & 0xFF);
+}
+
+static bool kind_alive(const Sm4shVfx *v, s32 ent, u32 id)
+{
+    for (u32 i = 0; i < MAX_INST; i++)
+        if (live_used(&v->live[i]) && v->live[i].ent == ent && v->live[i].id == id) return true;
+    return false;
+}
+
+// The kind's instances of `ent` fade (their particles play out) or, `now`, end at once.
+static void kill_kind(Sm4shVfx *v, s32 ent, u32 id, bool now)
+{
+    for (u32 i = 0; i < MAX_INST; i++) {
+        FxLive *l = &v->live[i];
+        if (!live_used(l) || l->ent != ent || l->id != id) continue;
+        if (l->code_h & S4CODE_H_OTHER) continue;   // (one asked for another body: its own handle ends it, sm4sh_msc_fx.h)
+        if (now) {
+            if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+            model_end(v, l);
+        } else live_fade(v, l);
+    }
+}
+
+// Every effect on a held prop's joints (2001 ..) of the entity ends at once: the prop went (prop_scripts).
+static void prop_kill_all(Sm4shVfx *v, s32 ent)
+{
+    for (u32 i = 0; i < MAX_INST; i++) {
+        FxLive *l = &v->live[i];
+        if (!live_used(l) || l->ent != ent || l->joint <= 2000 || l->joint >= 2000 + PROP_JOINTS) continue;
+        if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+        model_end(v, l);
+    }
+}
+
+// EFFECT_DETACH_KIND(id, -1): the kind's instances let go of their owner: they stay where they are and no status change ends them;
+// a set that would never end by itself (an endless emitter) stops emitting, the rest play out as they would have (Ultimate's detach;
+// in the sweep the detached sets live as the faded ones did: claim sm4sh.fx.effect-off-detach).
+static void detach_kind(Sm4shVfx *v, s32 ent, u32 id)
+{
+    for (u32 i = 0; i < MAX_INST; i++) {
+        FxLive *l = &v->live[i];
+        if (!live_used(l) || l->ent != ent || l->id != id) continue;
+        l->follow = false;
+        l->flags &= ~(u32)FL_TERMINATE;
+        if (l->handle && s4ptcl_endless(v->ptcl, l->handle) && !l->fading) live_fade(v, l);
+    }
+}
+
+// A hit set of entry `entry` is about to start on `ent`: with two of that kind alive there already, the older ends at once (the game's
+// effect module keeps two hit sets of a kind per owner: the third started kills the oldest's slot on its tick, 89 of 89 such starts of
+// the FX sweep's PtcCommonHit* sets and shock waves, none while one is alive; Fox's jab, Kirby's, Sheik's. Claim sm4sh.fx.hit-cap)
+static void hit_cap(Sm4shVfx *v, s32 ent, u32 entry)
+{
+    const u32 id = COMMON_BANK << 16 | entry;
+    FxLive *old = NULL;
+    u32 n = 0;
+    for (u32 i = 0; i < MAX_INST; i++) {
+        FxLive *l = &v->live[i];
+        if (!live_used(l) || l->ent != ent || l->id != id || !l->world) continue;
+        n++;
+        if (!old || l->ev_tick < old->ev_tick || (l->ev_tick == old->ev_tick && l->ev_seq < old->ev_seq)) old = l;
+    }
+    if (n < 2 || !old) return;
+    if (old->handle) s4ptcl_kill(v->ptcl, old->handle), old->handle = 0;
+    model_end(v, old);
+}
+
+// A house event's place as a request at a world point (no entity frame): pos in this game's units.
+// `size` scales the set's matrix; `pscale` its particles alone (the hit sets' size, claim sm4sh.fx.hit-size); `color` (or NULL) tints it.
+static u32 start_at(Sm4shVfx *v, const World *w, s32 ent, u32 entry, Vec3 pos, const f32 rot_deg[3], f32 size, f32 pscale, u32 seed, const f32 *color)
+{
+    v->stats.requests++;
+    Bank *b = bank_load(v, "");
+    Sm4shEfcEntry en = b ? sm4sh_efc_entry(&b->efc, entry) : (Sm4shEfcEntry){ 0, -1, NULL, 0 };
+    if (v->log && b)
+        fprintf(v->log, "{\"fx\":\"world\",\"ent\":%d,\"id\":\"%08X\",\"set\":\"%s\",\"model\":\"%s\"}\n", ent, COMMON_BANK << 16 | entry,
+                en.set >= 0 ? s4eft_set_name(b->eft, (u32)en.set) : "", en.model ? en.model : "");
+    FxLive *l = live_alloc(v);
+    if ((en.set < 0 && !en.model) || !l) return 0;
+    Mat43 m;
+    f32 p[3] = { pos.x, pos.y, pos.z };
+    mat_local(&m, p, rot_deg, size);
+    u32 h = 0;
+    if (en.set >= 0) {
+        h = s4ptcl_spawn(v->ptcl, b->eft, (u32)en.set, &m, seed);
+        if (!h) return 0;
+        if (pscale != 1.0F) s4ptcl_set_particle_scale(v->ptcl, h, pscale);
+        if (color) {
+            f32 c[4] = { color[0], color[1], color[2], 1.0F };
+            s4ptcl_set_color(v->ptcl, h, c);
+        }
+    }
+    memset(l, 0, sizeof *l);
+    l->handle = h, l->ent = ent, l->id = COMMON_BANK << 16 | entry, l->motion = -1;
+    l->world = true;
+    if (en.model && pscale != 1.0F) mat_local(&m, p, rot_deg, size * pscale);   // (a model has no particles: the hit's size scales its matrix)
+    model_start(v, l, b, en.model, &m);
+    if (!live_used(l)) return 0;
+    // (an entry with flag 0x10 runs its model again until it is ended: Ike's EffIkeHunkaSwordFlare, 21 frames, stays the 67 ticks of
+    // his Eruption's end to the status change, the game's slots; Pit's rapid jab's EffPitC00Attack100 to its EFFECT_OFF; claim
+    // sm4sh.fx.efc-loop)
+    if (en.model && (en.flags & 0x10)) l->flags |= FL_ENT_LIFE;
+    (void)w;
+    v->stats.started++;
+    return (u32)(l - v->live) + 1;
+}
+
+// The status code's requests (sm4sh_msc_fx.h: the MSC's sys 0x1C), and its calls on a request's handle.
+static u32 code_request(Sm4shVfx *v, const World *w, const SimEvent *ev, u32 seed)
+{
+    const u32 *a = ev->args;
+    switch (a[0]) {
+    case S4CODE_PLACE: case S4CODE_FOLLOW: {
+        f32 pos[3], rot[3], size = fbits(a[9]);
+        for (u32 i = 0; i < 3; i++) pos[i] = fbits(a[3 + i]), rot[i] = fbits(a[6 + i]);
+        Mat43 local;
+        mat_local(&local, pos, rot, size);
+        const u32 fl = ((a[10] & S4CODE_FL_JOINT_FRAME) ? FL_JOINT_FRAME : 0) | ((a[10] & S4CODE_FL_TERMINATE) ? FL_TERMINATE : 0);
+        if (a[10] & S4CODE_FL_BANK_ID) v->bank_kind = (s32)((a[1] >> 16) & 0xFFu);
+        v->req_world_axes = (a[10] & S4CODE_FL_WORLD_AXES) != 0;
+        u32 slot = start_effect(v, w, ev->entity, a[0] == S4CODE_FOLLOW ? VERB_FOLLOW : VERB_PLACE, a[1], (s32)a[2], &local, fl, seed, NULL);
+        v->bank_kind = -1, v->req_world_axes = false;
+        if (slot && slot <= MAX_INST) {
+            FxLive *l = &v->live[slot - 1];
+            l->code_h = a[11], l->csize = size, l->world = (s32)a[2] == S4CODE_JOINT_WORLD;
+            // Cloud's Limit gauge (S4P-G4; playtest 2026-12-20, miibrawler-cloud note 1: no gauge while charging): Limit Charge's main asks for
+            // EffCloudLimitgauge on his joint 0 (cloud.mscsb script_2301: sys 0x1C selector 0x31, id 0x3370012, y the vl offset) and hands the
+            // handle to the meter (instance int 0x10000083, the one his init names with float 0x2F, sys 0x21 selector 0x32); the game's own meter
+            // code keeps it. Its model's 101 frames (model.omo / model.mta: 0x65) are the gauge's 0 .. 100, so it shows the gauge's value as its
+            // frame and stays while the charge's status lasts (claim sm4sh.meter.cloud-gauge-model; the meter code itself is not read)
+            if (a[1] == 0x03370012u) l->flags |= FL_GAUGE;
+            if ((a[10] & S4CODE_FL_LOOP) && l->model) l->flags |= FL_ENT_LIFE;   // (its model runs again until it is ended: Witch Time's clock)
+            if ((a[10] & S4CODE_FL_SPAN) && l->model) {   // (its animation once over that many ticks: the clock's hand turns once over the slow)
+                const u32 span = a[10] >> S4CODE_SPAN_SHIFT;
+                l->rate = (f32)v->mdl[l->model - 1].frames / (f32)(span ? span : 1u), l->racc = 0.0F, l->smooth = l->front = true;
+            }
+            memcpy(l->cpos, pos, sizeof pos), memcpy(l->crot, rot, sizeof rot);
+        }
+        return slot;
+    }
+    case S4CODE_OFF_KIND:
+        kill_kind(v, ev->entity, a[1], (a[10] & S4CODE_FL_KILL) != 0);
+        return 0;
+    case S4CODE_HANDLE_OFF: case S4CODE_HANDLE_SET:
+        for (u32 i = 0; i < MAX_INST; i++) {
+            FxLive *l = &v->live[i];
+            if (!live_used(l) || !l->code_h || l->code_h != a[1]) continue;
+            if (a[0] == S4CODE_HANDLE_OFF) {
+                if (a[10] & S4CODE_FL_KILL) {   // (selector 8's kill flag: at once)
+                    if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+                    model_end(v, l);
+                } else if (!l->fading) live_fade(v, l);
+                continue;
+            }
+            for (u32 k = 0; k < 3; k++) {
+                if (a[10] & S4CODE_SET_POS) l->cpos[k] = fbits(a[3 + k]);
+                if (a[10] & S4CODE_SET_ROT) l->crot[k] = fbits(a[6 + k]);
+            }
+            if (a[10] & S4CODE_SET_SIZE) l->csize = fbits(a[9]);
+            mat_local(&l->local, l->cpos, l->crot, l->csize);
+            if (l->world) live_matrix(v, l, &l->local);   // (a world point's: the offset is the place, its model's too; a follower's next step takes it)
+        }
+        return 0;
+    default: return 0;
+    }
+}
+
+static void s4_spawn(void *self, FxInst *fi, const World *w, u32 age)
+{
+    Sm4shVfx *v = self;
+    const SimEvent *ev = &fi->ev;
+    u32 seed = mix_seed(ev), slot = 0;
+    if (ev->kind == S4VFX_EV_STAGE) {
+        slot = start_stage(v, w, ev->args[0], seed);
+    } else if (ev->kind == S4VFX_EV_COMMON) {
+        // the game's code's common effect at a place (the star KO's DeadFlash, sm4sh_damage.c dead_up_exec)
+        const f32 r0[3] = { 0.0F, 0.0F, 0.0F };
+        slot = start_at(v, w, ev->entity, ev->args[0], v3(fbits(ev->args[1]), fbits(ev->args[2]), fbits(ev->args[3])), r0, fbits(ev->args[4]), 1.0F, seed, NULL);
+    } else if (ev->kind == S4VFX_EV_CODE) {
+        slot = code_request(v, w, ev, seed);
+    } else if (ev->kind == S4VFX_EV_EFFECT) {
+        const u32 verb = S4VFX_VERB(ev->args[0]), mir = S4VFX_MIRROR(ev->args[0]);
+        if (verb == VERB_OFF_KIND) {
+            if (ev->args[10] & S4VFX_FL_DETACH) detach_kind(v, ev->entity, ev->args[1]);
+            else if (ev->args[10] & S4VFX_FL_BY_FLAG) {
+                for (u32 k = 0; k < MAX_INST; k++) {
+                    FxLive *l = &v->live[k];
+                    if (live_used(l) && l->ent == ev->entity && (l->flags & FL_TERMINATE)) {
+                        if (!(ev->args[10] & FL_OFF_KILL)) {
+                            if (!l->fading) live_fade(v, l);
+                        } else {
+                            if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+                            model_end(v, l);
+                        }
+                    }
+                }
+            }
+            else kill_kind(v, ev->entity, ev->args[1], (ev->args[10] & FL_OFF_KILL) != 0);
+            return;
+        }
+        if (verb == VERB_TRAIL || verb == VERB_TRAIL_OFF) {
+            trail_event(v, w, ev);
+            return;
+        }
+        if (verb == VERB_OVERLAY || verb == VERB_OVERLAY_OFF) {
+            overlay_event(v, w, ev);
+            return;
+        }
+        // the request's random offsets (uniform in +- the range), from the event's own seed
+        f32 pos[3], rot[3];
+        u32 s = seed;
+        for (u32 i = 0; i < 3; i++) {
+            s = s * 1664525u + 1013904223u;
+            pos[i] = fbits(ev->args[3 + i]) + fbits(ev->args[11 + i]) * ((f32)(s >> 8) * (2.0F / 16777216.0F) - 1.0F);
+            s = s * 1664525u + 1013904223u;
+            rot[i] = fbits(ev->args[6 + i]) + fbits(ev->args[14 + i]) * ((f32)(s >> 8) * (2.0F / 16777216.0F) - 1.0F);
+        }
+        Mat43 local;
+        mat_local(&local, pos, rot, fbits(ev->args[9]));
+        if (mir && (ev->args[10] & FL_JOINT_FRAME)) flip_local(&local, mir);
+        f32 col[4] = { fbits(ev->args[17]), fbits(ev->args[18]), fbits(ev->args[19]), 1.0F };
+        if (col[0] > 1.5F || col[1] > 1.5F || col[2] > 1.5F)   // (0..255 in some scripts, 0..1 in others)
+            for (u32 i = 0; i < 3; i++) col[i] /= 255.0F;
+        if (ev->args[10] & S4VFX_FL_ALPHA) col[3] = col[0], col[0] = col[1] = col[2] = 1.0F;
+        slot = start_effect(v, w, ev->entity, verb, ev->args[1], (s32)ev->args[2], &local, ev->args[10], seed,
+                            ev->args[10] & (FL_COLOR | S4VFX_FL_ALPHA) ? col : NULL);
+        if (slot && (ev->args[0] & S4VFX_A0_COLOR0) && v->live[slot - 1].handle) s4ptcl_set_color0(v->ptcl, v->live[slot - 1].handle, col);
+    } else if (w) {
+        // the house's events arrive in the stage's units: into this game's
+        f32 k = sm_units_to_stage(world_assets(w), SM_GAME_SM4SH, w->rules.xg_size);
+        if (k <= 0.0F) k = 1.0F;
+        Vec3 pos = { fbits(ev->args[1]) / k, fbits(ev->args[2]) / k, fbits(ev->args[3]) / k };
+        u32 el = ev->args[0] & 0xFF;
+        switch (ev->kind) {
+        case VFXH_EV_HIT: {
+            // The game's hit sets (claim sm4sh.fx.hit-sets, traced: the FX sweep's requests on the victim's effect module, its +0x44 entry):
+            // by the hitbox's element a spark set, small below 12.5 damage and large from it, and for normal, cut and sting hits a shock
+            // set (the normal one a set and a model, the cut one a model) beside it, both at the hit's size 0.3 + 0.04 d (claim sm4sh.fx.hit-size).
+            // Darkness and aura hits and hits of no damage ask none (the victim's own damage effect stands for the first two).
+            // The spark sets turn by a random angle about their z axis; the shock sets lie along the hit's angle (sm4sh_vfx_hit_rot, args 10 .. 12).
+            f32 dmg = ev->nargs >= 10 ? fbits(ev->args[9]) : 0.0F;
+            bool big = dmg >= 12.5F;
+            u32 sel = ev->args[8] == S4_HIT_NATIVE ? ev->args[7] : el == VFXH_EL_SLASH ? S4EL_CUT : el == VFXH_EL_ELEC ? S4EL_ELEC
+                    : el == VFXH_EL_ICE ? S4EL_ICE : el == VFXH_EL_FIRE ? S4EL_FIRE : el == VFXH_EL_COIN ? S4EL_COIN : S4EL_NORMAL;
+            if (sel == S4EL_DARK || sel == S4EL_AURA || (ev->nargs >= 10 && dmg <= 0.0F)) break;
+            u32 spark = big ? FX_HIT_NORMAL : FX_HIT_NORMAL_S, shock = FX_HIT_NORMAL_SHOCK;
+            switch (sel) {
+            case S4EL_CUT: spark = FX_HIT_CUT, shock = FX_HIT_CUT_SHOCK; break;
+            case S4EL_STING: spark = FX_HIT_STING, shock = FX_HIT_CUT_SHOCK; break;
+            case S4EL_ELEC: spark = big ? FX_HIT_ELEC : FX_HIT_ELEC_S, shock = 0; break;
+            case S4EL_FIRE: spark = big ? FX_HIT_FIRE : FX_HIT_FIRE_S, shock = 0; break;
+            case S4EL_ICE: spark = big ? FX_HIT_ICE : FX_HIT_ICE_S, shock = 0; break;                     // (not traced: by the table's names)
+            case S4EL_MAGIC: spark = big ? FX_HIT_MAGIC : FX_HIT_MAGIC_S, shock = 0; break;
+            case S4EL_COIN: spark = FX_HIT_COIN, shock = 0; break;
+            default: break;
+            }
+            f32 size = ev->nargs >= 10 ? 0.3F + 0.04F * dmg : 1.0F;
+            // (a coin hit's set is asked at size 1, unturned)
+            f32 rz = sel == S4EL_COIN ? 0.0F : (f32)((seed * 2246822519u) >> 8) * (360.0F / 16777216.0F);
+            const f32 r0[3] = { 0.0F, 0.0F, rz };
+            if (sel != S4EL_COIN) hit_cap(v, ev->entity, spark);   // (Mario's coins keep 4 alive in his Super Jump Punch)
+            slot = start_at(v, w, ev->entity, spark, pos, r0, 1.0F, sel == S4EL_COIN ? 1.0F : size, seed, NULL);
+            if (slot && slot <= MAX_INST) v->live[slot - 1].ev_tick = ev->tick, v->live[slot - 1].ev_seq = ev->seq;
+            if (shock) {
+                // the shock set's frame: the game's for the hit, else unrotated (a sword's cut and a sting lie along the attack's own
+                // direction in the game, a form not read here: divergence sm4sh.fx.hit-dir-joint)
+                f32 r[3] = { 0.0F, 0.0F, 0.0F };
+                if (ev->nargs >= 13)
+                    for (u32 i = 0; i < 3; i++) r[i] = fbits(ev->args[10 + i]) * (180.0F / 3.14159265F);
+                hit_cap(v, ev->entity, shock);
+                u32 s2 = start_at(v, w, ev->entity, shock, pos, r, 1.0F, size, seed + 1, NULL);
+                if (s2 && s2 <= MAX_INST) {
+                    v->live[s2 - 1].ev_tick = ev->tick, v->live[s2 - 1].ev_seq = ev->seq, v->live[s2 - 1].ev_kind = ev->kind;
+                    if (slot && slot <= MAX_INST) v->live[slot - 1].next = (u16)s2;
+                    else slot = s2;
+                }
+            }
+            // The sweat (PtcCommonHitSweat, claim sm4sh.fx.hit-sweat): beside a normal, cut or sting hit's sets on a fighter of flesh, one hit
+            // in five, where the spark stands, turned a quarter about y against the victim's facing, size 1 (the FX sweep: 77 of 396 such
+            // hits, none on any other; Ultimate's lifted rule is the same shape, a draw of the effect RNG against a parameter, claim
+            // ult.vfx.hit-sweat). Ours draws from the hit's seed, not the game's RNG: the sweep compares the game's against our chances.
+            const Entity *ve = ev->entity >= 0 && ev->entity < w->nentities ? &w->entities[ev->entity] : NULL;
+            const CharData *vc = ve && ve->kind == SM_KIND_FIGHTER ? entity_char(w, ve) : NULL;
+            const bool bio = vc && vc->name && strcmp(vc->name, "samus") && strcmp(vc->name, "robot") && strcmp(vc->name, "rockman");
+            if ((sel == S4EL_NORMAL || sel == S4EL_CUT || sel == S4EL_STING) && bio) {
+                if (v->observe) {
+                    SimEvent ce = *ev;
+                    ce.args[0] = S4VFX_VERB_CHANCE, ce.args[1] = COMMON_BANK << 16 | FX_HIT_SWEAT;
+                    v->observe(v->observe_user, &ce, "", "");
+                }
+                if (((seed * 2654435761u) >> 16) % S4_SWEAT_ONE_IN == 0 && !getenv("SM_S4FX_NOSWEAT")) {
+                    const f32 rs[3] = { 0.0F, ve->posture.facing < 0 ? 90.0F : -90.0F, 0.0F };
+                    u32 s3 = start_at(v, w, ev->entity, FX_HIT_SWEAT, pos, rs, 1.0F, 1.0F, seed + 2, NULL);
+                    if (s3 && s3 <= MAX_INST) {
+                        v->live[s3 - 1].ev_tick = ev->tick, v->live[s3 - 1].ev_seq = ev->seq, v->live[s3 - 1].ev_kind = ev->kind;
+                        u32 last = slot;
+                        for (u32 n = 0; n < 2 && last && last <= MAX_INST && v->live[last - 1].next; n++) last = v->live[last - 1].next;
+                        if (last && last <= MAX_INST) v->live[last - 1].next = (u16)s3;
+                        else slot = s3;
+                    }
+                }
+            }
+            break;
+        }
+        case VFXH_EV_SHIELD: slot = start_at(v, w, ev->entity, FX_SHIELD_DAMAGE, pos, (const f32[3]){ 0.0F, 0.0F, 0.0F }, 1.0F, 1.0F, seed, NULL); break;
+        case VFXH_EV_KO: {
+            // a star or screen KO has no blast (msc script_220 asks the blast only in mode 0; claim sm4sh.dead.up-modes)
+            if (ev->entity >= 0 && ev->entity < w->nentities && sm4sh_dead_mode(w, &w->entities[ev->entity]) != S4_DEAD_NORMAL) break;
+            // the blast stands on the line the fighter went out of, its axis the line's inward normal (PB-KOFX, claim sm4sh.fx.ko-blast), in the port's colour
+            f32 dx = ev->nargs >= 10 ? fbits(ev->args[8]) : fbits(ev->args[5]), dy = ev->nargs >= 10 ? fbits(ev->args[9]) : fbits(ev->args[6]);
+            f32 rz = (dx != 0.0F || dy != 0.0F) ? atan2f(-dx, dy) * (180.0F / 3.14159265F) : 0.0F;
+            const f32 r[3] = { 0.0F, 0.0F, rz };
+            static const f32 kPort[4][3] = { { 1.0F, 0.6F, 0.6F }, { 0.6F, 0.7F, 1.0F }, { 1.0F, 0.95F, 0.6F }, { 0.65F, 1.0F, 0.7F } };
+            slot = start_at(v, w, ev->entity, FX_DEAD, pos, r, 1.0F, 1.0F, seed, kPort[ev->args[0] & 3]);
+            start_at(v, w, ev->entity, FX_DEAD_FLASH, pos, r, 1.0F, 1.0F, seed + 1, NULL);
+            break;
+        }
+        default: break;
+        }
+    }
+    fi->user = slot;
+    if (slot && slot <= MAX_INST) v->live[slot - 1].ev_tick = ev->tick, v->live[slot - 1].ev_seq = ev->seq, v->live[slot - 1].ev_kind = ev->kind;
+    (void)age;   // (the system steps every instance together: an effect found late by a rollback starts now, at most VFX_MAX_CATCHUP frames late)
+}
+
+static void s4_cancel(void *self, FxInst *fi)
+{
+    Sm4shVfx *v = self;
+    if (!fi->user || fi->user > MAX_INST) return;
+    FxLive *l = &v->live[fi->user - 1];
+    u32 tick = l->ev_tick, seq = l->ev_seq, kind = l->ev_kind;
+    for (u32 n = 0; n < 4; n++) {   // (the instance and those its event started beside it: a hit's second set)
+        if (live_used(l)) v->stats.cancelled++;
+        if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+        model_end(v, l);
+        u16 nx = l->next;
+        l->next = 0;
+        if (!nx || nx > MAX_INST) break;
+        l = &v->live[nx - 1];
+        if (!live_used(l) || l->ev_tick != tick || l->ev_seq != seq || l->ev_kind != kind) break;   // (that slot has been reused)
+    }
+}
+
+// The shield bubble (claim sm4sh.fx.shield-bubble): the common bank's PtcCommonShield (effect/common's entry 0x13) on each Smash 4 fighter
+// whose shield is up, at the shield's centre and scaled with its radius, ended with the shield. It replaces the house's stand-in bubble
+// (sm4sh_vfx_house_setup). Driven from the World on display, not from events: a rollback or a load needs nothing re-derived.
+static void shield_step(Sm4shVfx *v, const World *w)
+{
+    static f32 kr = -1.0F;   // the set's size per unit of shield radius (fitted to the game's frame; $SM_S4_SHIELDK)
+    if (kr < 0.0F) kr = getenv("SM_S4_SHIELDK") ? (f32)atof(getenv("SM_S4_SHIELDK")) : S4_SHIELD_K;
+    for (s32 i = 0; i < SM_MAX_ENTITIES; i++) {
+        u32 *h = &v->shield_h[i];
+        if (*h && !s4ptcl_alive(v->ptcl, *h)) *h = 0;
+        const Entity *e = w && i < w->nentities ? &w->entities[i] : NULL;
+        const bool on = e && e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_SM4SH && e->hit.shield.active && e->hit.shield.radius > 0.0F;
+        if (!on) {
+            if (*h) s4ptcl_kill(v->ptcl, *h), *h = 0;
+            continue;
+        }
+        Mat43 m;
+        const f32 p[3] = { e->hit.shield.pos.x, e->hit.shield.pos.y, e->hit.shield.pos.z }, r0[3] = { 0.0F, 0.0F, 0.0F };
+        mat_local(&m, p, r0, e->hit.shield.radius * kr);
+        if (*h) {
+            s4ptcl_set_matrix(v->ptcl, *h, &m);
+            continue;
+        }
+        Bank *b = bank_load(v, "");
+        const Sm4shEfcEntry en = b ? sm4sh_efc_entry(&b->efc, FX_SHIELD) : (Sm4shEfcEntry){ 0, -1, NULL, 0 };
+        if (en.set < 0) continue;
+        *h = s4ptcl_spawn(v->ptcl, b->eft, (u32)en.set, &m, 0x5100u + (u32)i);
+    }
+}
+
+static void s4_step(void *self, const World *w)
+{
+    Sm4shVfx *v = self;
+    static int nohold = -1;   // (dev A/B: $SM_S4FX_NOHOLD steps the emitter sets through their fighter's hitlag, as before)
+    if (nohold < 0) nohold = getenv("SM_S4FX_NOHOLD") ? 1 : 0;
+    for (u32 i = 0; i < MAX_INST; i++) {
+        FxLive *l = &v->live[i];
+        if (!live_used(l)) continue;
+        if (l->handle && !s4ptcl_alive(v->ptcl, l->handle)) l->handle = 0;
+        if (l->kill_in && !--l->kill_in && l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+        if (!live_used(l)) continue;
+        // (a following model holds its frame while its fighter is in hitlag; tier 4, from the FX sweep's slots. Bayonetta's down tilt
+        // EffCommonWhirlwindL's 29 ticks across a 7-tick hitlag, once read as a hold, is the entry's extra set: claim sm4sh.fx.efc-extra)
+        const Entity *oe = w && l->ent >= 0 && l->ent < w->nentities ? &w->entities[l->ent] : NULL;
+        // (the hit sets' shock models do not: EffCommonHitCutShockWave's slot lives 11 ticks through any hitlag, the FX sweep's hits)
+        bool stopped = !l->world && !l->stage && oe && oe->kind == SM_KIND_FIGHTER && oe->game == SM_GAME_SM4SH && sm4sh_cext(oe)->stopped;
+        // (a placed model runs on: EffCommonCrown's slot is 19 ticks and the smash impacts' 9 whatever the hitlag, 51 + 6 sweep requests)
+        bool held = l->model && stopped && (l->follow || nohold);
+        // (a following emitter set holds too: a slash's slot outlives its particles by the hitlag, PtcCommonAttackLine 7 + 6 ticks over a
+        // 6-tick stop; the jump smoke's 43 grows by the aerial's hitlag; a placed one runs on: Fox's down smash's SmashFlash and
+        // AttackLine keep 11 and 8 through its 10-tick stop; claim sm4sh.fx.hitlag-hold, the FX sweep's slots against the trace's hitlag)
+        if (l->handle && !nohold) s4ptcl_set_stop(v->ptcl, l->handle, stopped && l->follow && !(l->flags & FL_NO_STOP));
+        u32 adv = 1;
+        if (l->rate > 0.0F) {
+            l->racc += l->rate;
+            adv = (u32)l->racc;
+            l->racc -= (f32)adv;
+        }
+        if (l->flags & FL_GAUGE) {
+            const Entity *ge = w && l->ent >= 0 && l->ent < w->nentities ? &w->entities[l->ent] : NULL;
+            if (!ge || ge->kind != SM_KIND_FIGHTER || ge->game != SM_GAME_SM4SH || (s32)sm4sh_cext(ge)->status != l->status) {
+                if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+                model_end(v, l);
+                l->fading = true;
+                continue;
+            }
+            f32 g = sm4sh_cext(ge)->meter;
+            l->mframe = 1u + (u32)(g < 0.0F ? 0.0F : g > 100.0F ? 100.0F : g);   // (model_frame: mframe - 1)
+            adv = 0;
+        }
+        if (l->model && !held && adv && (l->mframe += adv) >= v->mdl[l->model - 1].frames && !v->mdl[l->model - 1].loops) {
+            if ((l->flags & FL_ENT_LIFE) && !l->fading) l->mframe = 1;
+            else model_end(v, l);
+        }
+        if (!live_used(l) || !l->follow) continue;
+        Mat43 base, m;
+        if (l->stage) {   // a stage locator on a model's bone: where the stage's clock has it
+            if (w && (u32)l->stage <= v->nsfx) {
+                stage_matrix(&v->sfx[l->stage - 1], (f32)w->tick, &m);
+                live_matrix(v, l, &m);
+            }
+            continue;
+        }
+        if (!w && v->pup.on) {   // the puppet's: a Terminate effect ends with its motion (fading on its joint), the rest follow theirs
+            if ((l->flags & FL_TERMINATE) && l->motion != v->pup.motion && !l->fading) live_fade(v, l);
+            puppet_frame(v, l->joint, true, &base);
+            mat43_mul(&m, &base, &l->local);
+            live_matrix(v, l, &m);
+            continue;
+        }
+        const Entity *e = w && l->ent >= 0 && l->ent < w->nentities ? &w->entities[l->ent] : NULL;
+        bool gone = !e || e->game != SM_GAME_SM4SH || (e->kind != SM_KIND_FIGHTER && e->kind != SM_KIND_ARTICLE);
+        if (!gone && l->serial && e->link.serial + 1 != l->serial) gone = true;   // (the slot holds another article now)
+        // (a Terminate follow ends at the fighter's status change: the module's +0xCC kill of flag 0x4000, claim sm4sh.fx.follow-commands;
+        // every change asks it, claim sm4sh.fx.status-change-off)
+        if (!gone && (l->flags & FL_TERMINATE) && e->kind == SM_KIND_FIGHTER && (s32)sm4sh_cext(e)->status != l->status) {
+            // (and a set the status change faded runs on through the hitlag: Kirby's jump smoke, faded at Jump -> AttackAir, keeps its
+            // 43 across his forward air's two stops (ours held it, 52), where a script's fade holds (Ike's Eruption flare, 31 over the
+            // hit's 9-tick stop); claim sm4sh.fx.fade-hold)
+            gone = true;
+            l->flags |= FL_NO_STOP;
+        }
+        if (!gone && (l->flags & FL_TERMINATE) && sm4sh_is_weapon(e) && sm4sh_cwext(e)->motion != l->motion) gone = true;
+        // (a fighter's code request that ends with its article (Zelda's Phantom) or after its slot's life: at once)
+        bool now = false;
+        if (!gone && (l->flags & FL_ART_LIFE)) {
+            bool any = false;
+            for (s32 k = 0; k < w->nentities && !any; k++)
+                any = w->entities[k].kind == SM_KIND_ARTICLE && world_entity((World *)(uintptr_t)w, w->entities[k].link.owner) == e;
+            if (any) l->art_seen = true;
+            else if (l->art_seen) gone = now = true;
+        }
+        if (!gone && (l->flags & FL_TIMED) && timed_life(l->id) && w->tick >= l->ev_tick + timed_life(l->id)) gone = now = true;
+        if (!gone && l->ev_tick && emit_life(l->id) && w->tick >= l->ev_tick + emit_life(l->id)) gone = true;
+        if (!gone && (l->flags & FL_ART_ON) && e->kind == SM_KIND_FIGHTER && sm4sh_cext(e)->art_on <= 0) gone = now = true;
+        if (now) {
+            if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+            model_end(v, l);
+            l->fading = true;
+            continue;
+        }
+        // (a status's MSC that ends an effect by its kind: Bayonetta's Bullet Climax end, 0x15C, its circle (its main's own sys 0x21 0x3F0; the
+        // game's slot ends 4 ticks on, the fade: the FX sweep's bayonetta sp_n 431 / 435, sp_n_air; claim sm4sh.fx.msc-status-kill)
+        if (!gone && e->kind == SM_KIND_FIGHTER && l->id == 0x03380021u) {
+            const Sm4shChar *ec = sm4sh_char(w, e);
+            if (ec->msc_first > 0 && (s32)sm4sh_cext(e)->status == ec->msc_first + 0xA && !strcmp(ec->base.name, "bayonetta")) gone = true;
+        }
+        // (the tumble smoke stops emitting once the launch (the damage energy) is slower than 2 a frame; its particles, 24 frames, play out:
+        // the game's slots end 19.7 +- 4.4 ticks after that speed, 142 sweep launches; the threshold is fitted, claim sm4sh.fx.flyroll-smoke)
+        if (!gone && (l->flags & FL_FLY) && e->kind == SM_KIND_FIGHTER) {
+            const f32 *sp = sm4sh_cext(e)->en[S4_KE_DAMAGE].speed;
+            if (sp[0] * sp[0] + sp[1] * sp[1] < 4.0F) gone = true;
+            // (a new hit stops it the same way: the game detaches the slot on the hit's tick (its owner word loses 0x10000) and the slot
+            // ends as the particles run out, Mario's Super Jump Punch 402 .. 431 over the hit at 406; ours emitted on to the slow-down)
+            if (sm4sh_cext(e)->stopped) gone = true;
+        }
+        // (the flyroll aura ends as the launch falls under 3.1 a frame: its model's slot the tick the speed passes 3.04 .. 3.08 in the sweep's
+        // Ganondorf and Shulk launches, its particles' a few ticks on; claim sm4sh.fx.flyroll-aura, the threshold fitted)
+        if (!gone && (l->flags & FL_FLY_AURA) && e->kind == SM_KIND_FIGHTER) {
+            const f32 *sp = sm4sh_cext(e)->en[S4_KE_DAMAGE].speed;
+            if (sp[0] * sp[0] + sp[1] * sp[1] < FLYROLL_AURA_END * FLYROLL_AURA_END) gone = true;
+        }
+        // (a weapon removed kills its attached effects at once: the game's weapon module asks off(0x10000, kill) as it goes, and 715 of
+        // the 751 slots of that weapon alive then end on that tick in the FX sweep (Zelda's Din, Ness's PK Thunder, Link's arrow ring);
+        // ours faded them; claim sm4sh.fx.weapon-removed-kill)
+        if (gone && l->serial && !(l->flags & FL_DETACH_END) && (!e || (e->kind != SM_KIND_FIGHTER && e->kind != SM_KIND_ARTICLE) || e->link.serial + 1 != l->serial)) {
+            if (l->handle) s4ptcl_kill(v->ptcl, l->handle), l->handle = 0;
+            model_end(v, l);
+            l->fading = true;
+            continue;
+        }
+        if (gone) {
+            // (the aura's particle set ends 3 ticks after its model: the game's 0x95 slots 3 ticks after their 0x94 in 4 of the sweep's 6
+            // single launches, Ganondorf's 7 and 10; ours let the particles play out, 18 .. 24 ticks; claim sm4sh.fx.flyroll-aura)
+            if (!l->fading && (l->flags & FL_FLY_AURA)) l->kill_in = FLYROLL_AURA_KILL;
+            if (!l->fading) live_fade(v, l);
+            l->follow = e && e->kind == SM_KIND_FIGHTER;   // (a fighter's fading effect stays on its joint; a gone article's stays where it was)
+            if (!l->follow || !live_used(l)) continue;
+        }
+        if (fx_frame(v, w, l->ent, l->joint, &base)) {
+            // (the Limit gauge keeps the world's axes: its rotation is set to 0 after the request, sys 0x1C selector 0x18, and the game's frame
+            // shows it face on whichever way Cloud faces; on joint 0's axes it was edge-on)
+            if ((l->flags & FL_GAUGE) || l->world_axes)
+                for (u32 r = 0; r < 3; r++)
+                    for (u32 k = 0; k < 3; k++) base.m[r][k] = r == k ? 1.0F : 0.0F;
+            mat43_mul(&m, &base, &l->local);
+            live_matrix(v, l, &m);
+        }
+    }
+    shield_step(v, w);
+    s4ptcl_step(v->ptcl);
+    trail_step(v, w);
+    overlay_step(v, w);
+    if (v->nsfx) {
+        u32 n = 0;
+        for (u32 i = 0; i < MAX_INST; i++)
+            if (v->live[i].handle && v->live[i].stage) n += s4ptcl_stats(v->ptcl, v->live[i].handle).drawing;
+        v->stats.stage_drawing = n;
+        if (n > v->stats.stage_drawing_peak) v->stats.stage_drawing_peak = n;
+    }
+    S4PtclStats s = s4ptcl_stats(v->ptcl, 0);
+    if (s.particles > v->stats.peak_particles) v->stats.peak_particles = s.particles;
+}
+
+static u32 tex_get(void *user, const S4Eft *bank, u32 set, u32 emitter, u32 slot, u32 slice)
+{
+    Sm4shVfx *v = user;
+    u32 key = s4eft_tex_key(bank, set, emitter, slot, slice);
+    if (!key || !v->gpu.tex_create) return 0;
+    for (u32 i = 0; i < v->ntex; i++)
+        if (v->tex[i].bank == bank && v->tex[i].key == key) return v->tex[i].handle;
+    if (v->ntex == MAX_TEX) return 0;
+    u16 w, h;
+    u8 *px = s4eft_tex_rgba(bank, set, emitter, slot, slice, &w, &h, NULL);
+    u32 handle = px ? v->gpu.tex_create(v->gpu.user, px, w, h, true) : 0;
+    free(px);
+    v->tex[v->ntex++] = (TexSlot){ bank, key, handle };
+    return handle;
+}
+
+static void s4_draw(void *self, const World *w, const VfxView *view, VfxDrawList *dl)
+{
+    Sm4shVfx *v = self;
+    trail_draw(v, dl);
+    models_draw(v, w, dl);
+    s4ptcl_draw(v->ptcl, 0, view, dl, tex_get, v);
+}
+
+static void free_data(Sm4shVfx *v)
+{
+    for (u32 i = 0; i < v->nttex; i++)
+        if (v->ttex[i].handle && v->gpu.tex_destroy) v->gpu.tex_destroy(v->gpu.user, v->ttex[i].handle);
+    for (u32 i = 0; i < v->ntex; i++)
+        if (v->tex[i].handle && v->gpu.tex_destroy) v->gpu.tex_destroy(v->gpu.user, v->tex[i].handle);
+    s4ptcl_destroy(v->ptcl);
+    for (u32 i = 0; i < v->nmdl; i++) {
+        FxModel *m = &v->mdl[i];
+        for (u32 k = 0; k < MODEL_POOL; k++)
+            if (m->gpu[k] && v->gpu.model_destroy) v->gpu.model_destroy(v->gpu.user, m->gpu[k]);
+        if (m->ok) sm4sh_stage_model_free(&m->sm);
+        free(m->draw_part);
+    }
+    free(v->mdl);
+    for (u32 i = 0; i < v->nprop; i++) sm4sh_article_motions_free(&v->prop[i].am);
+    for (u32 i = 0; i < v->nerig; i++) sm4sh_article_motions_free(&v->erig[i].am);
+    for (u32 i = 0; i < v->nsfx; i++) sm4sh_stage_joint_free(v->sfx[i].joint);
+    free(v->sfx);
+    free(v->sloc_bytes);
+    s4eft_close(v->sbank.eft), free(v->sbank.efc_bytes);
+    for (u32 i = 0; i < v->nbanks; i++) s4eft_close(v->bank[i].eft), free(v->bank[i].efc_bytes);
+    for (u32 i = 0; i < v->nsf; i++) {
+        ScriptFile *s = &v->sf[i];
+        for (u32 k = 0; k < s->nscripts && s->script; k++)
+            if (s->script[k]) sm4sh_script_free(s->script[k]);
+        free(s->hash), free(s->script), free(s->tried), free(s->bytes);
+    }
+    free(v->common_script_bytes);
+    free(v->hist);
+    free(v->pup.bone);
+    vfx_dl_free(&v->scratch);
+    free(v);
+}
+
+static void s4_destroy(void *self) { free_data(self); }
+
+static u32 s4_live(void *self)
+{
+    Sm4shVfx *v = self;
+    u32 n = s4ptcl_stats(v->ptcl, 0).sets;
+    for (u32 i = 0; i < MAX_INST; i++) n += v->live[i].model && !v->live[i].handle;   // (a model alone)
+    return n;
+}
+
+Sm4shVfx *sm4sh_vfx_create(const Sm4shVfxSetup *st, const VfxGpu *gpu)
+{
+    struct Sm4shFs *fs = sm4sh_loader_fs();
+    if (!fs) return NULL;
+    Sm4shVfx *v = calloc(1, sizeof *v);
+    v->fs = fs;
+    v->bank_kind = -1;
+    if (gpu) v->gpu = *gpu;
+    v->ptcl = s4ptcl_create();
+    v->hist = calloc(HIST, sizeof *v->hist);
+    if (!bank_load(v, "")) {
+        free_data(v);
+        return NULL;
+    }
+    u32 n = 0;
+    v->common_script_bytes = sm4sh_fs_read(fs, "fighter/common/script/animcmd/effect.bin", &n);
+    v->have_common_script = v->common_script_bytes && sm4sh_acmd_open(v->common_script_bytes, n, &v->common_script);
+    if (st && st->stage && st->stage[0]) stage_load(v, st->stage);
+    for (u32 i = 0; st && i < st->nfighters; i++) {
+        char path[112];
+        if (!st->fighters[i]) continue;
+        bank_load(v, st->fighters[i]);
+        snprintf(path, sizeof path, "fighter/%s/script/animcmd/body/effect.bin", st->fighters[i]);
+        script_file(v, path);
+    }
+    static const char *const kJump[4] = { "jumpf", "jumpb", "jumpfmini", "jumpbmini" }, *const kAerial[2] = { "jumpaerialf", "jumpaerialb" };
+    for (u32 i = 0; i < 4; i++) v->h_jump[i] = sm4sh_crc32_lower(kJump[i]);
+    for (u32 i = 0; i < 2; i++) v->h_jump_aerial[i] = sm4sh_crc32_lower(kAerial[i]);
+    v->h_catch = sm4sh_crc32_lower("effect_catch");
+    return v;
+}
+
+VfxGame sm4sh_vfx_game(Sm4shVfx *v)
+{
+    VfxGame g;
+    memset(&g, 0, sizeof g);
+    g.self = v, g.want = s4_want, g.same = s4_same, g.spawn = s4_spawn, g.cancel = s4_cancel, g.step = s4_step, g.draw = s4_draw;
+    g.overlay = s4_overlay;
+    g.destroy = s4_destroy, g.live = s4_live;
+    return g;
+}
+
+Sm4shVfxStats sm4sh_vfx_stats(const Sm4shVfx *v)
+{
+    Sm4shVfxStats s = v->stats;
+    s.live = s4ptcl_stats(v->ptcl, 0).sets;
+    s.stage_sets = v->nsfx;
+    return s;
+}
+
+// The hit set's frame (claim sm4sh.fx.hit-dir, traced): the game lays a hit's set with its z axis along the hitbox's angle, on the side the
+// attacker faces: rotation (0, pi/2 lr, a lr) for facing lr and angle a (361, Sakurai's, as 0). The draw log of Mario's forward smash
+// (hits_smash_100, angle 361, facing right) shows PtcCommonHitNormal's emitters with z along +x and y up: (0, pi/2, 0). Ultimate's sub_3fc9b0
+// (ult_hitdir.h) is the same rule; its attack-reference-joint form (swords) is not read for Smash 4 (Marth's forward smash logs a tilted
+// frame, divergence sm4sh.fx.hit-dir-joint).
+bool sm4sh_vfx_hit_rot(const World *w, const HitEvent *he, const Entity *atk, const Entity *vic, Vec3 contact, Vec2 launch, f32 out[3])
+{
+    (void)w, (void)vic, (void)contact, (void)launch;
+    if (!he || he->hitbox < 0 || he->hitbox >= SM_HITBOXES) return false;
+    // (a ghost hit, its weapon gone: the event's angle, the side the launch takes)
+    f32 lr = atk ? (atk->posture.facing < 0 ? -1.0F : 1.0F) : launch.x < 0.0F ? -1.0F : 1.0F, a = atk ? (f32)atk->hit.hb[he->hitbox].angle : (f32)he->angle;
+    if (a == 361.0F) a = 0.0F;   // (the FX sweep: 366, the autolink angle, is laid as 366 degrees, as is any other angle)
+    out[0] = 0.0F, out[1] = lr * 1.5707964F, out[2] = lr * a * 0.017453292F;
+    return true;
+}
+
+// A hit's native description for the house's HIT event (VfxHouseSetup.native): the hitbox's element, which picks the game's hit sets.
+static void hit_native(const Entity *atk, s32 hitbox, u32 out[2])
+{
+    out[0] = out[1] = 0;
+    if (hitbox < 0 || hitbox >= SM_HITBOXES) return;
+    out[0] = atk->hit.hb[hitbox].element, out[1] = S4_HIT_NATIVE;
+}
+
+// A weapon's hit that despawned it (Mario's Fireball, Samus's shots, Link's arrow): the hitbox it hit with, kept in its HIT event
+// (sm4sh_hit.c on_hurt, S4_EV_GHOST_*), so its hit sets play as for a live attacker (the FX sweep's hit-set-ids: the game asks
+// them on the victim at the hit's tick, e.g. mario sp_n 411's fire set 0x89)
+static bool sm4sh_vfx_hit_ghost(const HitEvent *he, Vec3 *centre, f32 *radius, u32 native[2])
+{
+    if (!he || he->game[S4_EV_ITEM] <= 0) return false;
+    memcpy(&centre->x, &he->game[S4_EV_GHOST_X], 4), memcpy(&centre->y, &he->game[S4_EV_GHOST_Y], 4), memcpy(&centre->z, &he->game[S4_EV_GHOST_Z], 4);
+    memcpy(radius, &he->game[S4_EV_GHOST_R], 4);
+    if (!(*radius > 0.0F)) return false;
+    native[0] = (u32)he->game[S4_EV_GHOST_EL], native[1] = S4_HIT_NATIVE;
+    return true;
+}
+
+void sm4sh_vfx_house_setup(VfxHouseSetup *hs)
+{
+    hs->ghost[SM_GAME_SM4SH] = sm4sh_vfx_hit_ghost;
+    hs->hit_rot[SM_GAME_SM4SH] = sm4sh_vfx_hit_rot;
+    hs->native[SM_GAME_SM4SH] = hit_native;
+    // the hit sparks, shield hits and KO blasts are the game's sets, played here; the landing and dash dust come from the
+    // fighters' own effect scripts, so the house's are left out
+    hs->redirect[SM_GAME_SM4SH] |= VFXH_OWN(VFXH_EV_HIT) | VFXH_OWN(VFXH_EV_SHIELD) | VFXH_OWN(VFXH_EV_KO);
+    hs->own[SM_GAME_SM4SH] |= VFXH_OWN(VFXH_EV_LAND) | VFXH_OWN(VFXH_EV_DASH);
+    if (!getenv("SM_S4_HOUSEBUBBLE")) hs->own[SM_GAME_SM4SH] |= VFXH_OWN_BUBBLE;   // the game's bubble (shield_step); $SM_S4_HOUSEBUBBLE: the stand-in
+    hs->dead_state[SM_GAME_SM4SH] = S4ST_DEAD;
+}
+
+// --- the puppet (sm4sh_vfx.h) ------------------------------------------------------------------------------------------------
+bool sm4sh_vfx_cmd_parse(const u32 *args, u32 nargs, Sm4shVfxCmd *out) { return cmd_parse(args, nargs, out); }
+
+static s16 bone_named(const char (*names)[64], u32 nb, const char *name)
+{
+    for (u32 b = 0; name && b < nb; b++)
+        if (!strcmp(names[b], name)) return (s16)b;
+    return -1;
+}
+
+// The fighter's model scale (fighter_param.bin's entry for its kind, field SM4SH_FP_SIZE); 1 when it can't be read.
+static f32 puppet_size(Sm4shVfx *v)
+{
+    u32 n = 0;
+    u8 *b = sm4sh_fs_read(v->fs, "param/fighter/fighter_param.bin", &n);
+    Sm4shParams p;
+    f32 sz = 1.0F;
+    if (b && sm4sh_params_parse(b, n, &p)) {
+        const Sm4shKinds *k = p.ngroups ? sm4sh_kinds_for(p.g[0].count) : NULL;
+        for (s32 i = 0; k && i < k->n; i++)
+            if (!strcmp(k->names[i], v->pup.fighter)) {
+                const Sm4shParamValue *pv = sm4sh_param_at(&p, 0, (u32)i, SM4SH_FP_SIZE);
+                if (pv && sm4sh_param_num(pv) > 0.0) sz = (f32)sm4sh_param_num(pv);
+            }
+        sm4sh_params_free(&p);
+    }
+    free(b);
+    return sz;
+}
+
+// The joint numbers onto the puppet's bones: model.jtb's VBN indices (sm4sh_match.c's rule, claim sm4sh.data.joint-numbers), by
+// name from costume 0's VBN onto the posed model's bones (a costume's model may order them otherwise).
+static void puppet_joints(Sm4shVfx *v, const char (*names)[64], u32 nb)
+{
+    for (u32 k = 0; k < SM4SH_JOINT_STD; k++) v->pup.jstd[k] = -1;
+    v->pup.njextra = 0;
+    v->pup.names = names;
+    if (!names || !v->pup.fighter[0]) return;
+    char path[128];
+    u32 jn = 0, vn = 0;
+    snprintf(path, sizeof path, "fighter/%s/model/body/c00/model.jtb", v->pup.fighter);
+    u8 *jtb = sm4sh_fs_read(v->fs, path, &jn);
+    snprintf(path, sizeof path, "fighter/%s/model/body/c00/model.vbn", v->pup.fighter);
+    u8 *vbn = sm4sh_fs_read(v->fs, path, &vn);
+    Sm4shSkeleton sk;
+    memset(&sk, 0, sizeof sk);
+    const bool have_sk = vbn && sm4sh_skeleton_load(vbn, vn, &sk);
+    if (jtb && jn >= 4 && have_sk) {
+        u32 ns = (u32)jtb[0] << 8 | jtb[1], ne = (u32)jtb[2] << 8 | jtb[3];
+        for (u32 k = 0; k < ns && 4 + 2 * k + 2 <= jn; k++) {
+            u32 vi = (u32)jtb[4 + 2 * k] << 8 | jtb[5 + 2 * k];
+            if (k + 1 < SM4SH_JOINT_STD && vi < sk.nbones) v->pup.jstd[k + 1] = bone_named(names, nb, sk.bone[vi].name);
+        }
+        for (u32 k = 0; k < ne && k < SM4SH_JOINT_EXTRA && 4 + 2 * (ns + k) + 2 <= jn; k++) {
+            u32 vi = (u32)jtb[4 + 2 * (ns + k)] << 8 | jtb[5 + 2 * (ns + k)];
+            v->pup.jextra[v->pup.njextra++] = vi < sk.nbones ? bone_named(names, nb, sk.bone[vi].name) : -1;
+        }
+    } else
+        for (s32 k = 0; k < SM4SH_JOINT_STD; k++) v->pup.jstd[k] = bone_named(names, nb, sm4sh_joint_name(k));
+    if (getenv("SM_VICFX_DUMP"))   // (the map, for checks: joint number -> the puppet's bone)
+        for (u32 k = 0; k < SM4SH_JOINT_STD + v->pup.njextra; k++) {
+            s16 b = k < SM4SH_JOINT_STD ? v->pup.jstd[k] : v->pup.jextra[k - SM4SH_JOINT_STD];
+            if (b >= 0) fprintf(stderr, "sm4sh puppet %s: joint %u -> bone %d %s\n", v->pup.fighter, k < SM4SH_JOINT_STD ? k : 1000 + k - SM4SH_JOINT_STD, b, names[b]);
+        }
+    if (have_sk) sm4sh_skeleton_free(&sk);
+    free(vbn), free(jtb);
+}
+
+void sm4sh_vfx_puppet(Sm4shVfx *v, const Sm4shVfxPuppet *p)
+{
+    if (!v || !p) return;
+    const bool other = !v->pup.on || strcmp(v->pup.fighter, p->fighter ? p->fighter : "");
+    v->pup.on = true;
+    if (other) {
+        snprintf(v->pup.fighter, sizeof v->pup.fighter, "%s", p->fighter ? p->fighter : "");
+        if (v->pup.fighter[0]) bank_load(v, v->pup.fighter);   // (read here, with the joints: a command reads nothing but a trail's textures)
+        // ref: sm4sh_skel.c:sm4sh_pose_root, facing right: the model's z along +x, its x along -z, scaled by fighter_param's size
+        const f32 sz = puppet_size(v);
+        memset(&v->pup.root, 0, sizeof v->pup.root);
+        v->pup.root.m[0][2] = -sz, v->pup.root.m[1][1] = sz, v->pup.root.m[2][0] = sz;
+    }
+    if (p->nbones > v->pup.cap) {
+        Mat43 *nb = realloc(v->pup.bone, sizeof *nb * p->nbones);
+        if (!nb) return;
+        v->pup.bone = nb, v->pup.cap = p->nbones;
+    }
+    v->pup.nbones = p->bone ? p->nbones : 0;
+    for (u32 b = 0; b < v->pup.nbones; b++) mat43_mul(&v->pup.bone[b], &v->pup.root, &p->bone[b]);
+    if (other || v->pup.names != (const void *)p->bone_name) puppet_joints(v, p->bone_name, v->pup.nbones);
+}
+
+void sm4sh_vfx_puppet_cmd(Sm4shVfx *v, const Sm4shVfxCmd *c)
+{
+    if (!v || !c || !v->pup.on) return;
+    FxInst fi;
+    memset(&fi, 0, sizeof fi);
+    cmd_event(v->pup.tick, PUPPET_ENT, v->pup.seq++, c, 1, &fi.ev);
+    s4_spawn(v, &fi, NULL, 0);
+}
+
+void sm4sh_vfx_puppet_change(Sm4shVfx *v)
+{
+    if (!v) return;
+    v->pup.motion++;
+    memset(v->ov, 0, sizeof v->ov);
+}
+
+void sm4sh_vfx_puppet_reset(Sm4shVfx *v)
+{
+    if (!v) return;
+    s4ptcl_clear(v->ptcl);
+    for (u32 i = 0; i < MAX_INST; i++) model_end(v, &v->live[i]);
+    memset(v->live, 0, sizeof v->live);
+    memset(v->trail, 0, sizeof v->trail);
+    memset(v->ov, 0, sizeof v->ov);
+    v->pup.motion = 0, v->pup.tick = 0, v->pup.seq = 0;
+}
+
+void sm4sh_vfx_puppet_step(Sm4shVfx *v)
+{
+    if (!v || !v->pup.on) return;
+    s4_step(v, NULL);
+    v->pup.tick++, v->pup.seq = 0;
+}
+
+void sm4sh_vfx_puppet_draw(Sm4shVfx *v, const VfxView *view, VfxDrawList *dl)
+{
+    if (v && view && dl) s4_draw(v, NULL, view, dl);
+}
+
+void sm4sh_vfx_puppet_frame(const Sm4shVfx *v, f32 out[16])
+{
+    memset(out, 0, sizeof(f32) * 16);
+    out[15] = 1.0F;
+    for (u32 c = 0; c < 4; c++)
+        for (u32 r = 0; r < 3; r++) out[c * 4 + r] = v ? v->pup.root.m[c][r] : (c == r ? 1.0F : 0.0F);
+}
+
+bool sm4sh_vfx_puppet_joint(Sm4shVfx *v, s32 joint, f32 out[3])
+{
+    Mat43 m;
+    bool ok = v && puppet_frame(v, joint, false, &m);
+    for (u32 k = 0; k < 3; k++) out[k] = ok ? m.m[3][k] : 0.0F;
+    return ok;
+}
+
+void sm4sh_vfx_set_log(Sm4shVfx *v, void *file) { v->log = file; }
+void sm4sh_vfx_set_sink(Sm4shVfx *v, Sm4shVfxSink fn, void *user) { v->sink = fn, v->sink_user = user; }
+void sm4sh_vfx_set_observer(Sm4shVfx *v, Sm4shVfxSink fn, void *user) { v->observe = fn, v->observe_user = user; }
+
+void sm4sh_vfx_sim_event(Sm4shVfx *v, Vfx *vfx, const World *w, const SimEvent *ev)
+{
+    if (!v || !ev || ev->game != SM_GAME_SM4SH) return;
+    if (ev->kind == S4VFX_EV_CODE && (ev->args[0] == S4CODE_PLACE || ev->args[0] == S4CODE_FOLLOW) && (v->sink || v->observe)) {
+        const char *set = "", *model = "";
+        Bank *b = bank_of(v, w, ev->entity, ev->args[1]);
+        if (b) {
+            Sm4shEfcEntry en = sm4sh_efc_entry(&b->efc, ev->args[1] & 0xFFFF);
+            if (en.set >= 0) set = s4eft_set_name(b->eft, (u32)en.set);
+            if (en.model) model = en.model;
+        }
+        if (v->sink) {
+            v->sink(v->sink_user, ev, set, model);
+            return;
+        }
+        v->observe(v->observe_user, ev, set, model);
+    }
+    if (vfx) vfx_event(vfx, ev);
+}
+
+u32 sm4sh_vfx_live(Sm4shVfx *v, const World *w, const VfxView *view, Sm4shVfxLive *out, u32 max)
+{
+    u32 n = 0;
+    for (u32 i = 0; i < MAX_INST && n < max; i++) {
+        const FxLive *l = &v->live[i];
+        bool ptcl = l->handle && s4ptcl_alive(v->ptcl, l->handle);
+        if (!ptcl && !l->model) continue;
+        Sm4shVfxLive *o = &out[n++];
+        memset(o, 0, sizeof *o);
+        o->ent = l->ent, o->joint = l->joint, o->id = l->id, o->flags = l->flags;
+        o->ev_tick = l->ev_tick, o->ev_seq = l->ev_seq, o->ev_kind = l->ev_kind;
+        o->follow = l->follow, o->fading = l->fading, o->stage = l->stage != 0;
+        o->joint_ok = true;
+        if (w && l->ent >= 0 && l->ent < w->nentities && w->entities[l->ent].kind == SM_KIND_FIGHTER && l->ev_kind == S4VFX_EV_EFFECT) {
+            const Sm4shChar *c = sm4sh_char(w, &w->entities[l->ent]);
+            Mat43 pj;
+            o->joint_ok = l->joint == 0 || (c && sm4sh_joint_bone(c, joint_alias(l->joint)) >= 0) ||
+                          (l->joint > 2000 && l->joint < 2000 + PROP_JOINTS && prop_joint(v, w, l->ent, l->joint - 2000, false, &pj));
+        }
+        if (ptcl) {
+            S4PtclStats st = s4ptcl_stats(v->ptcl, l->handle);
+            o->particles = st.particles, o->drawing = st.drawing;
+            memcpy(o->origin, st.origin, sizeof o->origin), memcpy(o->lo, st.lo, sizeof o->lo), memcpy(o->hi, st.hi, sizeof o->hi);
+        } else {
+            for (u32 k = 0; k < 3; k++) o->origin[k] = l->mtx.m[3][k], o->lo[k] = 1.0F, o->hi[k] = -1.0F;
+        }
+        o->model = l->model != 0;
+        if (view) {
+            VfxDrawList *dl = &v->scratch;
+            dl->nv = dl->nop = dl->nparts = dl->npal = dl->quads = dl->models = 0;
+            if (ptcl) s4ptcl_draw(v->ptcl, l->handle, view, dl, NULL, NULL);
+            if (l->model) {   // the model's shown parts' vertices where its pose puts them (as triangles in the list: only counted)
+                static Mat43 pal[256];
+                static u32 parts[256];
+                const RmModel *rm = &v->mdl[l->model - 1].sm.rm;
+                u32 npal = 0, np = model_pose(v, l, NULL, pal, 256, &npal, parts);
+                for (u32 q = 0; q < np; q++) {
+                    if (parts[q] >= rm->np) continue;
+                    const RmPart *rp = &rm->p[parts[q]];
+                    for (u32 d = rp->first_draw; d < rp->first_draw + rp->ndraws && d < rm->nd; d++) {
+                        const u32 n3 = rm->d[d].count - rm->d[d].count % 3;
+                        if (!n3) continue;
+                        VfxVert *out = vfx_dl_tris(dl, &(VfxState){ 0 }, n3);
+                        for (u32 k = 0; k < n3; k++) {
+                            const RmVertex *rv = &rm->v[rm->d[d].first + k];
+                            Vec3 p = mat43_apply(rv->bone < npal ? &pal[rv->bone] : &l->mtx, v3(rv->pos[0], rv->pos[1], rv->pos[2]));
+                            memset(&out[k], 0, sizeof out[k]);
+                            out[k].pos[0] = p.x, out[k].pos[1] = p.y, out[k].pos[2] = p.z;
+                        }
+                    }
+                }
+            }
+            o->verts = dl->nv;
+            for (u32 k = 0; k < dl->nv; k++) {   // inside the view: the clip position within w on x, y and in front
+                const f32 *p = dl->v[k].pos, *M = view->view_proj;
+                f32 cx = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], cy = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13];
+                f32 cw = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+                if (cw > 0.0F && cx >= -cw && cx <= cw && cy >= -cw && cy <= cw) o->verts_in++;
+            }
+        }
+    }
+    return n;
+}
+
+// --- one bank replayed -------------------------------------------------------------------------------------------------------
+struct Sm4shFxReplay {
+    S4Eft *eft;
+    S4Ptcl *ptcl;
+    VfxGpu gpu;
+    TexSlot tex[256];
+    u32 ntex;
+    u32 set, frame, handle;   // what the system holds now (handle 0: nothing)
+    bool have;
+};
+
+Sm4shFxReplay *sm4sh_fx_replay_open(struct Sm4shFs *fs, const char *ptcl_path, const VfxGpu *gpu)
+{
+    u32 n = 0;
+    u8 *d = fs ? sm4sh_fs_read(fs, ptcl_path, &n) : NULL;
+    S4Eft *eft = d ? s4eft_open(d, n) : NULL;
+    if (!eft) return NULL;
+    Sm4shFxReplay *r = calloc(1, sizeof *r);
+    r->eft = eft, r->ptcl = s4ptcl_create();
+    if (gpu) r->gpu = *gpu;
+    return r;
+}
+
+void sm4sh_fx_replay_close(Sm4shFxReplay *r)
+{
+    if (!r) return;
+    for (u32 i = 0; i < r->ntex; i++)
+        if (r->tex[i].handle && r->gpu.tex_destroy) r->gpu.tex_destroy(r->gpu.user, r->tex[i].handle);
+    s4ptcl_destroy(r->ptcl);
+    s4eft_close(r->eft);
+    free(r);
+}
+
+const S4Eft *sm4sh_fx_replay_bank(const Sm4shFxReplay *r) { return r->eft; }
+
+// Bring the system to `frame` frames of `set` (restarting when the set changed or the frame lies behind).
+static void replay_seek(Sm4shFxReplay *r, u32 set, u32 frame)
+{
+    if (!r->have || r->set != set || frame < r->frame) {
+        s4ptcl_clear(r->ptcl);
+        Mat43 m;
+        mat_identity(&m);
+        r->handle = s4ptcl_spawn(r->ptcl, r->eft, set, &m, 0x5EED0000u + set);
+        r->set = set, r->frame = 0, r->have = true;
+    }
+    while (r->frame < frame && s4ptcl_alive(r->ptcl, r->handle)) s4ptcl_step(r->ptcl), r->frame++;
+    r->frame = frame;
+}
+
+u32 sm4sh_fx_replay_length(Sm4shFxReplay *r, u32 set, u32 cap, u32 *peak, u32 *peak_frame)
+{
+    r->have = false;
+    replay_seek(r, set, 0);
+    u32 f = 0, pk = 0, pf = 0;
+    while (f < cap && s4ptcl_alive(r->ptcl, r->handle)) {
+        s4ptcl_step(r->ptcl);
+        f++;
+        u32 n = s4ptcl_stats(r->ptcl, 0).particles;
+        if (n > pk) pk = n, pf = f;
+    }
+    r->have = false;
+    if (peak) *peak = pk;
+    if (peak_frame) *peak_frame = pf;
+    return f;
+}
+
+static u32 replay_tex(void *user, const S4Eft *bank, u32 set, u32 emitter, u32 slot, u32 slice)
+{
+    Sm4shFxReplay *r = user;
+    u32 key = s4eft_tex_key(bank, set, emitter, slot, slice);
+    if (!key || !r->gpu.tex_create) return 0;
+    for (u32 i = 0; i < r->ntex; i++)
+        if (r->tex[i].key == key) return r->tex[i].handle;
+    if (r->ntex == 256) return 0;
+    u16 w, h;
+    u8 *px = s4eft_tex_rgba(bank, set, emitter, slot, slice, &w, &h, NULL);
+    u32 handle = px ? r->gpu.tex_create(r->gpu.user, px, w, h, true) : 0;
+    free(px);
+    r->tex[r->ntex++] = (TexSlot){ bank, key, handle };
+    return handle;
+}
+
+u32 sm4sh_fx_replay_draw(Sm4shFxReplay *r, u32 set, u32 frame, const f32 *model, const VfxView *view, VfxDrawList *dl)
+{
+    if (set >= s4eft_nsets(r->eft)) return 0;
+    replay_seek(r, set, frame);
+    u32 nv0 = dl->nv;
+    s4ptcl_draw(r->ptcl, 0, view, dl, replay_tex, r);
+    if (model)
+        for (u32 i = nv0; i < dl->nv; i++) {
+            f32 *p = dl->v[i].pos, x = p[0], y = p[1], z = p[2];
+            for (u32 k = 0; k < 3; k++) p[k] = model[k] * x + model[4 + k] * y + model[8 + k] * z + model[12 + k];
+        }
+    return s4ptcl_stats(r->ptcl, 0).particles;
+}
+

@@ -1,0 +1,21 @@
+# Effect ids the game's code spawns from a table or a variable, which the generated effects.roles (calls by number) cannot see.
+# Hand-written from the Melee decomp; names and references only.
+# effect <id hex> | <spawning functions, src-relative> | <label> | <what (the browser group under the owner)>
+# ft/ftcoll.c hit_effect_ids by HitElement (spawnHitEffect in ftColl_8007A06C); it/itcoll.c's own copy (it_80270E30)
+effect 0x3E8 | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (normal, ground, cape) | hit sparks
+effect 0x3E9 | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (electric) | hit sparks
+effect 0x3EA | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (fire) | hit sparks
+effect 0x3EC | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (slash) | hit sparks
+effect 0x479 | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (coin) | hit sparks
+effect 0x3ED | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (ice) | hit sparks
+effect 0x416 | melee/ft/ftcoll.c:ftColl_8007A06C, melee/it/itcoll.c:it_80270E30 | hit spark (darkness) | hit sparks
+# ftColl_800784B4: the strong hit's spark (0x3F3, knockback over ftCommonData x3F0) and the 1-in-n extra spark (0x3EF)
+effect 0x3F3 | melee/ft/ftcoll.c:ftColl_800784B4 | hit spark (strong) | hit sparks
+effect 0x3EF | melee/ft/ftcoll.c:ftColl_800784B4 | hit spark (extra, 1 in x3F4) | hit sparks
+# ft/kinds/ftCommon/ftCo_Guard.c ftCo_80092158(_inline)(gobj, id, the shield joint): the shield bubble
+effect 0x417 | melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_800921DC | shield bubble (GuardOn) | shield
+effect 0x418 | melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80092908 | shield bubble (Guard) | shield
+effect 0x419 | melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80092F2C | shield bubble (GuardSetOff) | shield
+# ft/ft_0D31.c spawnDeadEffect (the Dead states' ftCo_800D3680, ftCo_800D3950, ...): the KO blast, 0x42C for a wireframe player
+effect 0x42B | melee/ft/ft_0D31.c:ftCo_800D3680 | KO blast | KO and blast zone
+effect 0x42C | melee/ft/ft_0D31.c:ftCo_800D3680 | KO blast (wireframes) | KO and blast zone

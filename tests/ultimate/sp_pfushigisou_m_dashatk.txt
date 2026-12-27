@@ -1,0 +1,10 @@
+# Ivysaur: dash attack against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pfushigisou_m_dashatk.txt out.jsonl --ticks 486
+fighters pfushigisou fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 A -1 0
+408 0 - 0 0

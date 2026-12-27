@@ -1,0 +1,10 @@
+# tether_toonlink_dash: toonlink runs at Fox and grabs (Z) in the run 28.3 from him (the dash grab) (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_toonlink_dash.txt out.jsonl --ticks 553
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+353 0 Z 1 0
+354 0 - 0 0

@@ -1,0 +1,13 @@
+# ken: normals script 'nrm_dash' (fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_nrm_fsmash.txt out.jsonl --ticks 559
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+440 0 - -0.35 0
+454 0 - 0 0
+456 0 - 0 0 -1 0
+458 0 - 0 0

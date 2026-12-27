@@ -1,0 +1,21 @@
+# Mario hangs on the right ledge; Fox grabs it too and takes it over (ledge trump).
+#   probes/switch/run_probe.py tests/ultimate/ledge_trump.txt out.jsonl --ticks 960
+# Mario (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (a JUMP: still within the run-off window), lets the stick go and falls onto
+# the ledge, catching it with the back of his catch box (CliffCatch turns him round, tick 396); he
+# can act from CliffWait (tick 415). Final Destination, items off, 2:30 time.
+# Fox (port 1, a scripted CPU) starts at x=-36 facing right; at 470 he walks a little, at 481 dashes
+# right, jumps from the stage at 525 and drifts back left from 538, falling onto the ledge Mario holds.
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+470 1 - 0.4 0
+478 1 - 0 0
+481 1 - 1 0
+525 1 X 0 0
+527 1 - 0 0
+538 1 - -1 0

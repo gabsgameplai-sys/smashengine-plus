@@ -1,0 +1,28 @@
+# Battlefield (stage/battlefield) and Small Battlefield (stage/battlefield_s: the same sets under its own folder, claim ult.stage.bfs-models).
+# The sets the renderer draws are claim ult.stage.bf-models (ult_model.c kStages); research/ultimate/graphics.md rounds 7-20.
+set battlefield/normal bg_skydome_set | sky | day sky dome | traced | claim ult.stage.bf-models | the far backdrop's dome, drawn first; its colour cycles day to night (not imported)
+set battlefield/normal bg_solar_eclipse_set | sky | the sun | traced | claim ult.stage.bf-models | the sun disc and its glow in the far backdrop
+set battlefield/normal bg_solar_eclipse_line_set | light | the sun's light rays | inferred | claim ult.stage.bf-models (left out: the additive light rays) | additive rays from the sun
+set battlefield/normal bg_ground_set | backdrop | landscape | traced | claim ult.stage.bf-models | the land below the island, with the scene fog (claim ult.shader.scene-fog)
+set battlefield/normal bg_falls_set | backdrop | waterfalls | traced | claim ult.stage.bf-models | the falls in the landscape (uv scrolling, claim ult.shader.uv-scroll)
+set battlefield/normal bg_far_skycity_set | backdrop | sky islands | traced | claim ult.stage.bf-models | the floating islands far behind (cut-out cards)
+set battlefield/normal bg_birds_set | moving | birds | inferred | claim ult.stage.bf-models (left out: the birds, animated) | birds crossing the backdrop
+set battlefield/normal bg_effects_set | effect | backdrop effect cards | inferred | name; claim ult.stage.bf-models lists the stage's effect sets apart | effect meshes of the backdrop
+set battlefield/normal ring_nocastshadow_set | geometry | main stage (the ring) | traced | claim ult.stage.bf-models | the island fighters stand on (there is no ring_set); its collision is battlefield_00.lvd
+set battlefield/normal floating_plate_set | platform | the three platforms | traced | claim ult.stage.bf-models | the three floating platforms; static collisions in battlefield_00.lvd
+set battlefield/normal floating_plate_sub_set | platform | hidden platforms | inferred | claim ult.stage.bf-models (left out: the hidden floating_plate_sub_set) | a hidden copy of the platforms
+set battlefield/normal ring_plant_set | prop | plants | traced | claim ult.stage.bf-models | the plants on the island
+set battlefield/normal ring_flag_set | prop | banners | traced | claim ult.stage.bf-models | the banners at rest (their animation isn't imported)
+set battlefield/normal ring_effects_set | effect | the pool | traced | claim ult.stage.bf-models | the island's water (uv scrolling and the stage's cube: claim ult.shader.water-near)
+set battlefield/normal ring_effects_r_set | effect | the pool's reflection | traced | claim ult.stage.bf-models | the water as a reflection (graphics.md round 19a)
+set battlefield_s/normal bg_skydome_set | sky | day sky dome | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal bg_solar_eclipse_set | sky | the sun | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal bg_ground_set | backdrop | landscape | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal bg_falls_set | backdrop | waterfalls | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal bg_far_skycity_set | backdrop | sky islands | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal ring_nocastshadow_set | geometry | main stage (the smaller ring) | traced | claim ult.stage.bfs-models | the island; battlefield_s_00.lvd
+set battlefield_s/normal floating_plate_set | platform | the platforms | traced | claim ult.stage.bfs-models | the floating platform(s)
+set battlefield_s/normal ring_plant_set | prop | plants | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal ring_flag_set | prop | banners | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal ring_effects_set | effect | the pool | traced | claim ult.stage.bfs-models | as Battlefield's
+set battlefield_s/normal ring_effects_r_set | effect | the pool's reflection | traced | claim ult.stage.bfs-models | as Battlefield's

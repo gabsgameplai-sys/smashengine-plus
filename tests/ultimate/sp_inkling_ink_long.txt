@@ -1,0 +1,13 @@
+# Inkling ink held 120 ticks (30 bullets) from about 29 units away, then a tap 200 ticks later: how the ink on Fox builds up, whether it tops out, and whether it wears off. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_ink_long.txt out.jsonl --ticks 840
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+314 0 - 0 0
+380 0 B 0 0
+500 0 - 0 0
+700 0 B 0 0
+704 0 - 0 0

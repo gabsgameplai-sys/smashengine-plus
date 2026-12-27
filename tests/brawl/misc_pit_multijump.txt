@@ -1,0 +1,16 @@
+# Brawl: Pit jumps and presses jump three more times in the air (his midair jumps; glide-free spacing).
+fighters pit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+223 0 - 0 0
+245 0 X 0 0
+247 0 - 0 0
+275 0 X 127 0
+277 0 - 60 0
+300 0 - 0 0
+320 0 X -127 0
+322 0 - 0 0
+400 0 - 0 0

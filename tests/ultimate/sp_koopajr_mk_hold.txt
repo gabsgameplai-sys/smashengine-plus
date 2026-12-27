@@ -1,0 +1,12 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) walking at Fox, who takes it with A (a walking one is picked up) and holds it until it goes off in his hand (the timer starts again at the pickup). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_hold.txt out.jsonl --ticks 700
+fighters koopajr fox
+stage end
+items off
+
+place 380 0 0 0 -1
+place 380 1 -70 0 1
+390 0 B 0 -1
+392 0 - 0 0
+474 1 A 0 0
+475 1 - 0 0

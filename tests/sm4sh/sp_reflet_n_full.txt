@@ -1,0 +1,11 @@
+# Robin taps B (Thunder) and taps it again 220 ticks later: the charge past its last level (Thoron).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_full.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

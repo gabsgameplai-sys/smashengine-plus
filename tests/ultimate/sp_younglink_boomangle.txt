@@ -1,0 +1,14 @@
+# younglink: the Boomerang thrown with the stick up and forward, then down and forward, then tilted slowly, at a Fox that has run off. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_boomangle.txt out.jsonl --ticks 1100
+fighters younglink fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -0.7 0.7
+342 0 - 0 0
+520 0 B -0.7 -0.7
+522 0 - 0 0
+700 0 - -0.6 0
+720 0 B -0.6 0
+722 0 - 0 0

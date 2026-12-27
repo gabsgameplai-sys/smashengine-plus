@@ -1,0 +1,12 @@
+# Brawl specials: Donkey Kong's Spinning Kong in the air (Final Destination).
+# Port 0 full-hops on 220 and presses up-B on 232.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 127
+234 0 - 0 0
+500 0 - 0 0

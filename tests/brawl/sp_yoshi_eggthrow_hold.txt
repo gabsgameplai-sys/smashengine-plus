@@ -1,0 +1,10 @@
+# Brawl specials: Yoshi's Egg Throw with B held for 20 frames (the egg goes further). (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+240 0 - 0 127
+300 0 - 0 0
+460 0 - 0 0

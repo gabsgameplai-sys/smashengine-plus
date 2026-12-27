@@ -1,0 +1,37 @@
+# After "develop:mental": navy edge dissolving into white on one side, blue airbrush smears and
+# fractals, a grid over everything.
+bg0 = #ffffff
+bg1 = #142a70
+bg_radius = 1.2
+ink0 = #06123a
+ink1 = #3b5fbf
+ink2 = #e3ecff
+light = #ffffff
+accent = #7fb0ff
+hud = #dfe8ff
+focus_x = 0.5
+focus_y = 0.38
+spikes = 90
+spike_len = 5
+spike_width = 0.18
+spike_flat = 0.8
+fan = 0.85
+fan_tilt = 10
+needles = 0.3
+core_size = 0.6
+tone_base = 0.3
+metal = 1
+ribbons = 8
+rib_width = 0.2
+rib_tone = 0.7
+frac_layers = 3
+frac_amt = 0.6
+frac_light = 0.4
+cloud_amt = 1.1
+cloud_warp = 2
+zoom_bg = 0.45
+bloom = 0.6
+vignette = 0.2
+hud_amt = 0.9
+hud_alpha = 0.6
+rib_swoop = 0.5

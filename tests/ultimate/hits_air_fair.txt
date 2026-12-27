@@ -1,0 +1,18 @@
+# Mario fair twice against a standing no-input Fox: a short hop with the aerial just after take-off, then a full hop
+# with the aerial near the top (the landing lag). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_air_fair.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+360 0 X 0 0
+362 0 - 0 0
+365 0 A -1 0
+367 0 - 0 0
+480 0 X 0 0
+488 0 - 0 0
+503 0 A -1 0
+505 0 - 0 0

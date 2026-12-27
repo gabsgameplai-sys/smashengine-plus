@@ -1,0 +1,17 @@
+# Brawl specials: Peach, Parasol closed, then the stick up to 52 (0.65, no reopen) and to 53 (0.6625, reopens) (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 B 0 127
+242 0 - 0 0
+320 0 - 0 -127
+324 0 - 0 0
+340 0 - 0 52
+345 0 - 0 0
+350 0 - 0 53
+356 0 - 0 0
+500 0 - 0 0

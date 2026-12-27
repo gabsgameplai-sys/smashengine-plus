@@ -1,0 +1,21 @@
+# Carrying off a ledge and the cargo's ground exits (ref: ftdonkeythrowfwait.c, ftDonkeyThrowFCommonProcMap):
+# DK carries Fox to the edge of the stage and walks off it (ThrowFFall), drifts, and an A press in the fall throws the
+# cargo (ThrowAirFF).
+# Same pickup as specials_donkey_cargo.txt (grab Fox, forward throw). Hyrule Castle; GO at tick ~391.
+fighters donkey fox
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+# turn left and walk off the left side of the stage
+560 0 - -80 0
+# off the left side, then throw the cargo in the fall
+700 0 A 0 0
+701 0 - 0 0
+780 0 - 0 0

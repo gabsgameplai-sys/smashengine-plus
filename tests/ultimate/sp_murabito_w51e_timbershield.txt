@@ -1,0 +1,12 @@
+# murabito: a dash at Fox, who shields from 330 to 480, then Timber (down B) next to him and the chop. Final Destination, items off. (wave 51e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_w51e_timbershield.txt out.jsonl --ticks 800
+fighters murabito fox
+stage end
+items off
+
+300 0 - -1 0
+330 1 R 0 0
+340 0 - 0 0
+344 0 B 0 -1
+346 0 - 0 0
+480 1 - 0 0

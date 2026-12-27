@@ -1,0 +1,14 @@
+# Graphics comparison (tools/melee_gfx.sh): Ganondorf's Wizard's Foot on Final Destination, on the ground
+# (down B at 130) and from a jump (X at 250, down B at 262: the diagonal one), against a standing Fox.
+fighters ganon fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 -100
+133 0 - 0 0
+250 0 X 0 0
+252 0 - 0 0
+262 0 B 0 -100
+265 0 - 0 0
+400 0 - 0 0

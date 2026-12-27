@@ -1,0 +1,13 @@
+# Olimar's party (S4P-G4): a Pikmin latched on Fox when Fox is KO'd. pk_throw_hit's throw latches the lead on Fox; Fox then runs
+# right off Final Destination's edge and falls through the bottom blast zone with it on (playtest 2026-12-20: ours kept it on him after his rebirth).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_latch_ko.txt out.jsonl --ticks 900
+fighters pikmin fox
+stage end
+items off
+
+300 0 - 1 0
+362 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0
+420 1 - 1 0

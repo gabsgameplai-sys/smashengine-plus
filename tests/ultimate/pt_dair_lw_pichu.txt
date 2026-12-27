@@ -1,0 +1,18 @@
+# pichu: the air down special rising in a full hop (5 frames in), then out of a double jump (10 frames in)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_dair_lw_pichu.txt out.jsonl --ticks 820
+fighters pichu fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 80 0 -1
+340 0 X 0 0
+348 0 B 0 -1
+350 0 - 0 0
+place 600 0 -20 0 1
+640 0 X 0 0
+650 0 - 0 0
+670 0 X 0 0
+672 0 - 0 0
+680 0 B 0 -1
+682 0 - 0 0

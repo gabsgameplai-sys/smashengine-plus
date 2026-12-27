@@ -1,0 +1,12 @@
+# Rendering reference (S4P-FX): the FX sweep's koopa sp_n (tools/sm4/s4fxsweep.py), for tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+354 0 - 0 0
+377 0 B 0 0
+380 0 - 0 0
+# --ticks 547

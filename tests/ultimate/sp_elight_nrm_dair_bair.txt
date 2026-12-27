@@ -1,0 +1,24 @@
+# elight: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_nrm_dair_bair.txt out.jsonl --ticks 709
+fighters elight fox
+stage end
+items off
+#! bodies
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+435 0 X 0 0
+437 0 - 0 0
+440 0 - 0 0 0 -1
+442 0 - 0 0
+443 0 - 0 0
+511 0 - -1 0
+527 0 - 0 0
+557 0 - -0.7 0
+562 0 - 0 0
+564 0 X -1 0
+566 0 - -1 0
+573 0 - -1 0 1 0
+575 0 - 0 0
+576 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Pit's Mirror Shield taking a jab once it is up.
+# Port 1 (Fox) runs right from tick 215 to 253 and jabs on tick 300; port 0 holds down-B from tick 270 to 340.
+fighters pit fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+270 0 B 0 -127
+300 1 A 0 0
+302 1 - 0 0
+340 0 - 0 0
+420 0 - 0 0

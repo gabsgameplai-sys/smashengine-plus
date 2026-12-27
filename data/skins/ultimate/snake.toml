@@ -1,0 +1,14 @@
+# Snake: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "skin_snake_001_col"
+island = 4
+cluster = 1
+label = "hair.facial"
+
+[[region]]
+texture = "skin_snake_001_col"
+island = 4
+cluster = 3
+label = "hair.facial"

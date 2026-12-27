@@ -1,0 +1,11 @@
+# ness: a dash up to an idle Fox and PK Flash (neutral B tapped) at point blank, then released stick: the flash meets him at once. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_w42g_flash_close.txt out.jsonl --ticks 700
+fighters ness fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B 0 0
+324 0 - 0 0

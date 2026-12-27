@@ -1,0 +1,11 @@
+# Brawl: Yoshi's double jump (its armor) against Fox's blaster, Final Destination.
+fighters yoshi fox
+stage final
+items off
+216 0 X 0 0
+216 1 B 0 0
+218 0 - 0 0
+218 1 - 0 0
+226 0 X 0 0
+228 0 - 0 0
+420 0 - 0 0

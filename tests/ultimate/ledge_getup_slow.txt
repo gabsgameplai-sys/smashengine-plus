@@ -1,0 +1,17 @@
+# Mario at 150% grabs the right ledge and climbs up (the getup does not slow down in Ultimate).
+#   probes/switch/run_probe.py tests/ultimate/ledge_getup_slow.txt out.jsonl --ticks 700
+# Mario (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (a JUMP: still within the run-off window), lets the stick go and falls onto
+# the ledge, catching it with the back of his catch box (CliffCatch turns him round, tick 396); he
+# can act from CliffWait (tick 415). Final Destination, items off, 2:30 time.
+# Mario is at 150% (the catch's intangibility shrinks with damage). At tick 440 he climbs.
+fighters mario fox
+stage end
+items off
+dummy 1
+percent 0 150
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+440 0 - -1 0
+444 0 - 0 0

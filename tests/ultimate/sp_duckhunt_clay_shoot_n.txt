@@ -1,0 +1,13 @@
+# duckhunt: Clay Shooting (side B) away from an idle Fox behind him, then a plain B (no stick) at 420 after the throw while the clay flies: the shot. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_clay_shoot_n.txt out.jsonl --ticks 600
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+place 320 0 -30 0 1
+place 320 1 -70 0 1
+330 0 B 1 0
+332 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0

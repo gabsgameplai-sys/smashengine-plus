@@ -1,0 +1,99 @@
+# Controls verification (research/ui/controls_plan.md 3, claim brawl.input.buffer-length): the controller log's length. Mario
+# (port 1) spot dodges (shield, then the stick down 8 ticks later: Escape from +8, Wait from +39 with no input, a jab from +33
+# at the earliest: its interrupt); A is pressed for one tick k = 0 .. 14 ticks before +33; which presses still make the jab. Trials:
+# 300: A pressed 0 ticks before the first tick the spot dodge can be interrupted (tick 333)
+# 400: A pressed 1 ticks before the first tick the spot dodge can be interrupted (tick 432)
+# 500: A pressed 2 ticks before the first tick the spot dodge can be interrupted (tick 531)
+# 600: A pressed 3 ticks before the first tick the spot dodge can be interrupted (tick 630)
+# 700: A pressed 4 ticks before the first tick the spot dodge can be interrupted (tick 729)
+# 800: A pressed 5 ticks before the first tick the spot dodge can be interrupted (tick 828)
+# 900: A pressed 6 ticks before the first tick the spot dodge can be interrupted (tick 927)
+# 1000: A pressed 7 ticks before the first tick the spot dodge can be interrupted (tick 1026)
+# 1100: A pressed 8 ticks before the first tick the spot dodge can be interrupted (tick 1125)
+# 1200: A pressed 9 ticks before the first tick the spot dodge can be interrupted (tick 1224)
+# 1300: A pressed 10 ticks before the first tick the spot dodge can be interrupted (tick 1323)
+# 1400: A pressed 11 ticks before the first tick the spot dodge can be interrupted (tick 1422)
+# 1500: A pressed 12 ticks before the first tick the spot dodge can be interrupted (tick 1521)
+# 1600: A pressed 13 ticks before the first tick the spot dodge can be interrupted (tick 1620)
+# 1700: A pressed 14 ticks before the first tick the spot dodge can be interrupted (tick 1719)
+#   --ticks 1820
+fighters fox mario
+stage final
+items off
+dummy 0
+
+300 1 R 0 0
+308 1 R 0 -127
+310 1 - 0 0
+333 1 A 0 0
+334 1 - 0 0
+400 1 R 0 0
+408 1 R 0 -127
+410 1 - 0 0
+432 1 A 0 0
+433 1 - 0 0
+500 1 R 0 0
+508 1 R 0 -127
+510 1 - 0 0
+531 1 A 0 0
+532 1 - 0 0
+600 1 R 0 0
+608 1 R 0 -127
+610 1 - 0 0
+630 1 A 0 0
+631 1 - 0 0
+700 1 R 0 0
+708 1 R 0 -127
+710 1 - 0 0
+729 1 A 0 0
+730 1 - 0 0
+800 1 R 0 0
+808 1 R 0 -127
+810 1 - 0 0
+828 1 A 0 0
+829 1 - 0 0
+900 1 R 0 0
+908 1 R 0 -127
+910 1 - 0 0
+927 1 A 0 0
+928 1 - 0 0
+1000 1 R 0 0
+1008 1 R 0 -127
+1010 1 - 0 0
+1026 1 A 0 0
+1027 1 - 0 0
+1100 1 R 0 0
+1108 1 R 0 -127
+1110 1 - 0 0
+1125 1 A 0 0
+1126 1 - 0 0
+1200 1 R 0 0
+1208 1 R 0 -127
+1210 1 - 0 0
+1224 1 A 0 0
+1225 1 - 0 0
+1300 1 R 0 0
+1308 1 R 0 -127
+1310 1 - 0 0
+1323 1 A 0 0
+1324 1 - 0 0
+1400 1 R 0 0
+1408 1 R 0 -127
+1410 1 - 0 0
+1422 1 A 0 0
+1423 1 - 0 0
+1500 1 R 0 0
+1508 1 R 0 -127
+1510 1 - 0 0
+1521 1 A 0 0
+1522 1 - 0 0
+1600 1 R 0 0
+1608 1 R 0 -127
+1610 1 - 0 0
+1620 1 A 0 0
+1621 1 - 0 0
+1700 1 R 0 0
+1708 1 R 0 -127
+1710 1 - 0 0
+1719 1 A 0 0
+1720 1 - 0 0

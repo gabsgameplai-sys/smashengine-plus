@@ -1,0 +1,13 @@
+# Falco: corrections over the auto labels (data/skins/README.md).
+# The feather atlas (head, hands, tail) came out as headwear, accessory and gloves; it is all feathers.
+version = 1
+
+[[texture]]
+name = "nut_40050014"
+label = "body.feathers"
+
+[[region]]
+texture = "nut_40050014"
+island = 4
+cluster = 2
+label = "mark.emblem"

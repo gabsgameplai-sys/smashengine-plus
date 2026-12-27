@@ -1,0 +1,12 @@
+# Mewtwo's Confusion with nobody in reach (ref: ftmewtwospecials.c): the move plays out on the ground, its reflector on for the middle of
+# the animation (cmd var 1: 1 on, 2 off). GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 127 0
+132 0 - 0 0
+300 0 - 0 0

@@ -1,0 +1,9 @@
+# Brawl specials: King Dedede, Super Dedede Jump steered left (Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - -127 60
+560 0 - 0 0

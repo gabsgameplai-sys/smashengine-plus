@@ -1,0 +1,36 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/brawl/wario_bike_blast.txt
+# Wario's dropped bike fell past the bottom blast line and went only at y -300 (obj_off_blast article kind 96): every article
+# not held on a node goes past the left, right and bottom lines (Weapon::processFixCamera, claim brawl.art.dead-area), 2026-11-20.
+game brawl
+fighters wario wario
+stage FINAL
+seed 1
+opp cpu
+skip_entry
+items off
+place 0 0 42 1.63999999 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 699 0
+place 738 0 -27.5775642 1.63999999 -1
+probe 1384 0
+place 1550 0 26.3463802 1.63999999 -1
+probe 2046 0
+probe 2106 0
+place 2347 1 25 1.63999999 -1
+place 2347 0 -25 1.63999999 1
+place 2348 0 7 1.63999999 1
+probe 2409 0
+place 2410 0 -4.87573814 1.63999999 1
+2632 1 - 127 0 0 0
+2645 1 - -70 0 0 0
+2650 1 - 127 0 0 0
+2663 1 B 127 0 0 0
+2665 1 - 127 0 0 0
+2688 1 - -127 60 0 0
+2695 1 A 100 0 0 0
+2697 1 - 100 0 0 0
+2714 1 - 127 0 0 0
+2726 1 - 0 0 0 0
+end 2917

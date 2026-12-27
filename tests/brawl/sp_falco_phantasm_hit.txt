@@ -1,0 +1,14 @@
+# Brawl specials: Falco's side special through a dummy (Final Destination).
+# Port 0 (x=+60, facing left) runs left from tick 215 to 245, stops, and presses side-B on tick 262; port 1
+# (x=-60) is a dummy in the dash's path.
+# Expect: the first afterimage (article 2, status 0: wnFoxIllusionUtil, a frame behind Falco) sweeps its hitbox
+# along the dash and hits the dummy once; the trail (status 2) has none.
+fighters falco falco
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+245 0 - 0 0
+262 0 B -100 0
+264 0 - 0 0

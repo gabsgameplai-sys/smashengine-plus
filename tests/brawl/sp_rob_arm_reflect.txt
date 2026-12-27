@@ -1,0 +1,11 @@
+# Brawl specials: R.O.B.'s Arm Rotor reflecting a laser (Final Destination).
+# Port 1 (Fox, x=-60, facing right) fires one laser on tick 230; port 0 (R.O.B., x=60) starts the Arm Rotor on tick 232.
+# Expect: the rotor's reflector (a shape on node 46) turning the bullet back (reflect event).
+fighters robot fox
+stage final
+items off
+
+230 1 B 0 0
+232 1 - 0 0
+232 0 B -100 0
+234 0 - 0 0

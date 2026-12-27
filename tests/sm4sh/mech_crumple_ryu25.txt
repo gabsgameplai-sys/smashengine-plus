@@ -1,0 +1,11 @@
+# mech_crumple_ryu25: Ryu dashes to Fox and holds the Focus Attack 25 ticks (PB-W-S4-MECH5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_crumple_ryu25.txt out.jsonl --ticks 640
+fighters ryu fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+350 0 - 0 0
+380 0 B 0 -1
+405 0 - 0 0

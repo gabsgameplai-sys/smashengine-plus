@@ -1,0 +1,24 @@
+# elight: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 942
+fighters elight fox
+stage end
+items off
+#! bodies
+dummy 1
+
+380 0 - -1 0
+396 0 - 0 0
+427 0 A 0 0.6
+429 0 - 0 0
+517 0 - -1 0
+529 0 - 0 0
+560 0 A 0 -0.6
+562 0 - 0 0
+642 0 - -1 0
+658 0 - 0 0
+687 0 A 0 0
+689 0 - 0 0
+703 0 A 0 0
+705 0 - 0 0
+717 0 A 0 0
+719 0 - 0 0

@@ -1,0 +1,232 @@
+# Shot 6: Brawl Meta Knight, mid-fight on Brawl's Final Destination, is launched by SSB64 Pikachu and the stage becomes SSB64's Meta
+# Crystal ("metal cavern") on the hit; the camera goes out to the wide view, two fighters come in from both sides and Pikachu fights
+# them off (TRAILER-D's second half). Four fighters a match: the opener's victim and Meta Knight are parked off-stage (hidden) after the
+# swap and two fighters placed for the approach. The swap moves each body by Meta Crystal's floor centre less FD's (about (+13.2, -3.3)
+# canonical units): the camera's keys jump with them, and the outro centres on Meta Crystal's floor (mid = 13.5), not FD's origin.
+title = "Shot 6: SSB64 Pikachu launches Brawl Meta Knight onto Meta Crystal"
+about = "Scripted, four fighters a match. Brawl Meta Knight (P1) hits a Brawl fighter (the opener), backs off and is launched by SSB64 Pikachu (P2): neutral air (the player's pick), up smash, Thunder or forward smash. The stage swaps from Brawl FD to SSB64's Meta Crystal on the hit (a cut, the hex wipe, an 18-frame cross-dissolve, or the cut with a slowed hit), the look-at goes to Pikachu, the camera pulls out and two fighters come in from both sides; Pikachu fights them off and the clip ends just after the last hit."
+prefix = "s6"
+out = "shot6"
+stage = "brawl:fd"
+seed = 606
+
+[[batch]]
+name = "nair"
+kind = "script"
+transition = { to = "ssb64:metal", styles = ["cut", "hex", "dissolve", "cut_slow"], dissolve = 18 }
+steal = { ticks = 12, also = [0] }
+cameras = ["hero", "low", "orbit", "dolly", "track"]
+seeds = [1]
+players = ["brawl:meta_knight", "ssb64:pikachu", "brawl:snake", "melee:fox"]
+hit = { attacker = 1, victim = 0, after = 190, min_dmg = 5 }
+opener = { attacker = 0, victim = 2, after = 100, min_dmg = 5, lead = 45, keep = 10 }
+window = [-110, 75]
+outro = { ports = [2, 3], at = 14, ease = 45, mid = 13.5 }
+end = { hits = [{ attacker = 1, victim = 3, after = 40, min_dmg = 3 }, { attacker = 1, victim = 2, after = 40, min_dmg = 3 }], post = 14 }
+search = 950
+park = [{ port = 3, x = 0, y = 130, to = 242 }, { port = 0, x = 0, y = 140, from = 250, to = 700 }]
+
+[[batch.variants]]
+label = "fsmash_snake_nair"
+about = "Meta Knight forward-smashes Brawl Snake away, short-hops back toward SSB64 Pikachu, who dashes, jumps and neutral-airs him (the player's pick): the stage becomes SSB64's Meta Crystal on the hit. Melee Fox and Brawl Snake come in from both sides; Pikachu forward-smashes Fox and down-smashes Snake."
+edits = """
+place 100 0 -20 0 1
+place 100 1 -75 0 1
+place 100 2 -2 0 -1
+percent 0 140 105
+percent 2 110 105
+percent 3 110 105
+hide 3 0 242
+hide 0 250 2000
+place 242 2 70 12 -1
+place 242 3 -44 6 1
+percent 2 125 243
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+0 2 - 0 0
+0 3 - 0 0
+140 0 - 0 0 127 0
+143 0 - 0 0
+192 0 X 0 0
+193 0 - -127 0
+240 0 - 0 0
+196 1 - 127 0
+208 1 X 127 0
+209 1 - 127 0
+214 1 A 0 0
+216 1 - 0 0
+0 2 - 0 0
+296 2 - -127 0
+334 2 - 0 0
+262 3 - 127 0
+269 3 - 0 0
+272 1 A -127 0
+274 1 - 0 0
+345 1 A 0 -127
+347 1 - 0 0
+"""
+
+[[batch]]
+name = "usmash"
+kind = "script"
+transition = { to = "ssb64:metal", styles = ["cut", "hex", "dissolve", "cut_slow"], dissolve = 18 }
+steal = { ticks = 12, also = [0] }
+cameras = ["hero", "low", "orbit", "dolly", "track"]
+seeds = [1]
+players = ["brawl:meta_knight", "ssb64:pikachu", "brawl:marth", "ultimate:joker"]
+hit = { attacker = 1, victim = 0, after = 170, min_dmg = 5 }
+opener = { attacker = 0, victim = 2, after = 100, min_dmg = 3, lead = 45, keep = 10 }
+window = [-110, 75]
+outro = { ports = [2, 3], at = 14, ease = 45, mid = 13.5 }
+end = { hits = [{ attacker = 1, victim = 3, after = 40, min_dmg = 3 }, { attacker = 1, victim = 2, after = 40, min_dmg = 3 }], post = 14 }
+search = 950
+park = [{ port = 3, x = 0, y = 130, to = 259 }, { port = 0, x = 0, y = 140, from = 262, to = 700 }]
+
+[[batch.variants]]
+label = "usmash_marth_usmash"
+about = "Meta Knight's up smash juggles Brawl Marth (three hits), he hops back and lands in front of SSB64 Pikachu's up smash. Brawl Marth and Ultimate Joker come in from both sides on Meta Crystal; one down smash takes both (SSB64 Pikachu's down smash hits on both sides)."
+edits = """
+place 100 0 -20 0 1
+place 100 1 -50 0 1
+place 100 2 -9 0 -1
+percent 0 140 105
+percent 2 120 105
+percent 3 110 105
+hide 3 0 259
+hide 0 262 2000
+place 259 2 70 12 -1
+place 259 3 -44 6 1
+percent 2 125 260
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+0 2 - 0 0
+0 3 - 0 0
+140 0 - 0 0 0 127
+143 0 - 0 0
+205 0 X 0 0
+206 0 - -127 0
+260 0 - 0 0
+223 1 A 0 127
+225 1 - 0 0
+274 1 - 127 0
+281 1 - 0 0
+296 3 - 127 0
+307 3 - 0 0
+290 2 - -127 0
+318 2 - 0 0
+322 1 A 0 -127
+324 1 - 0 0
+"""
+
+[[batch]]
+name = "thunder"
+kind = "script"
+transition = { to = "ssb64:metal", styles = ["cut", "hex", "dissolve", "cut_slow"], dissolve = 18 }
+steal = { ticks = 12, also = [0] }
+cameras = ["hero", "low", "orbit", "dolly", "track"]
+seeds = [1]
+players = ["brawl:meta_knight", "ssb64:pikachu", "brawl:diddy_kong", "melee:falco"]
+hit = { attacker = 1, victim = 0, after = 170, min_dmg = 5 }
+opener = { attacker = 0, victim = 2, after = 100, min_dmg = 3, lead = 45, keep = 10 }
+window = [-110, 75]
+outro = { ports = [2, 3], at = 14, ease = 45, mid = 13.5 }
+end = { hits = [{ attacker = 1, victim = 3, after = 40, min_dmg = 3 }, { attacker = 1, victim = 2, after = 40, min_dmg = 3 }], post = 14 }
+search = 950
+park = [{ port = 3, x = 0, y = 130, to = 300 }, { port = 0, x = 0, y = 140, from = 256, to = 700 }]
+
+[[batch.variants]]
+label = "dsmash_diddy_thunder"
+about = "Meta Knight down-smashes Brawl Diddy Kong away, hops back, and SSB64 Pikachu's Thunder (down special) strikes him. Brawl Diddy Kong and Melee Falco come in on Meta Crystal; one down smash takes both."
+edits = """
+place 100 0 -20 0 1
+place 100 1 -52 0 1
+place 100 2 -7 0 -1
+percent 0 140 105
+percent 2 120 105
+percent 3 110 105
+hide 3 0 300
+hide 0 256 2000
+hide 2 200 244
+place 244 2 70 12 -1
+place 300 3 -46 6 1
+percent 2 125 245
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+0 2 - 0 0
+0 3 - 0 0
+140 0 - 0 0 0 -127
+143 0 - 0 0
+185 0 X 0 0
+186 0 - -127 0
+240 0 - 0 0
+191 1 B 0 -127
+193 1 - 0 0
+314 1 - 127 0
+321 1 - 0 0
+336 3 - 127 0
+347 3 - 0 0
+330 2 - -127 0
+358 2 - 0 0
+362 1 A 0 -127
+364 1 - 0 0
+"""
+
+[[batch]]
+name = "fsmash"
+kind = "script"
+transition = { to = "ssb64:metal", styles = ["cut", "hex", "dissolve", "cut_slow"], dissolve = 18 }
+steal = { ticks = 12, also = [0] }
+cameras = ["hero", "low", "orbit", "dolly", "track"]
+seeds = [1]
+players = ["brawl:meta_knight", "ssb64:pikachu", "brawl:falco", "ultimate:wolf"]
+hit = { attacker = 1, victim = 0, after = 190, min_dmg = 5 }
+opener = { attacker = 0, victim = 2, after = 100, min_dmg = 5, lead = 45, keep = 10 }
+window = [-110, 75]
+outro = { ports = [2, 3], at = 14, ease = 45, mid = 13.5 }
+end = { hits = [{ attacker = 1, victim = 3, after = 40, min_dmg = 3 }, { attacker = 1, victim = 2, after = 40, min_dmg = 3 }], post = 14 }
+search = 950
+park = [{ port = 3, x = 0, y = 130, to = 290 }, { port = 0, x = 0, y = 140, from = 254, to = 700 }]
+
+[[batch.variants]]
+label = "fsmash_falco_fsmash"
+about = "Meta Knight forward-smashes Brawl Falco away, hops back into SSB64 Pikachu's forward smash. Brawl Falco and Ultimate Wolf come in from both sides; one down smash takes both."
+edits = """
+place 100 0 -20 0 1
+place 100 1 -57 0 1
+place 100 2 -2 0 -1
+percent 0 140 105
+percent 2 110 105
+percent 3 110 105
+hide 3 0 290
+hide 0 254 2000
+place 254 2 70 12 -1
+place 290 3 -46 6 1
+percent 2 125 255
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+0 2 - 0 0
+0 3 - 0 0
+140 0 - 0 0 127 0
+143 0 - 0 0
+192 0 X 0 0
+193 0 - -127 0
+240 0 - 0 0
+207 1 A 127 0
+209 1 - 0 0
+280 1 - 127 0
+287 1 - 0 0
+316 3 - 127 0
+321 3 - 0 0
+300 2 - -127 0
+350 2 - 0 0
+352 1 A 0 -127
+354 1 - 0 0
+"""

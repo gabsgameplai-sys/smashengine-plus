@@ -1,0 +1,17 @@
+# jack: normals script 'nrm_smash' (usmash dsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_jack_nrm_usmash_dsmash.txt out.jsonl --ticks 873
+fighters jack fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+451 0 - -0.7 0
+459 0 - 0 0
+461 0 - 0 0 0 1
+463 0 - 0 0
+558 0 - -1 0
+568 0 - 0 0
+607 0 - 0 0 0 -1
+609 0 - 0 0

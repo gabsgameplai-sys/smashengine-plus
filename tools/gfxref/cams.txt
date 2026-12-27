@@ -1,0 +1,25 @@
+# The game's match camera at rest (tick 400) per reference scene: <first fighter>_<second>_<stage> eye(x,y,z),target(x,y,z),fov (SM_MATCH_CAMERA).
+# Read from Eden's vertex constant buffer 3 (claim ult.stage.camera; EDEN_DRAWLOG_CAM, probes/switch/NOTES.md): the rest pose depends on the
+# fighters' sizes (Battlefield eye y 44.47 .. 46.55) and pitches down 5 degrees; Smashville's is a narrow 17 degree lens from far away.
+mario_kirby_battlefield 0.0000,44.4703,124.4692,0.0000,43.5987,114.5072,30
+mario_kirby_end 0.0000,19.3496,114.8730,0.0000,18.4781,104.9111,30
+marth_captain_battlefield 0.0000,46.5543,124.4692,0.0000,45.6828,114.5072,30
+marth_captain_end 0.0000,21.4252,114.8730,0.0000,20.5536,104.9111,30
+peach_zelda_battlefield 0.0000,45.8917,124.4692,0.0000,45.0202,114.5072,30
+peach_zelda_end 0.0000,20.7566,114.8730,0.0000,19.8850,104.9111,30
+pikachu_cloud_battlefield 0.0000,45.7994,124.4692,0.0000,44.9278,114.5072,30
+pikachu_cloud_end 0.0000,20.6896,114.8730,0.0000,19.8181,104.9111,30
+pikachu_cloud_smashville 0.0000,13.9176,167.2410,0.0000,13.7883,157.2418,17
+pikachu_cloud_ys 0.2447,49.0548,156.0936,0.2447,48.5314,146.1073,30.000
+pikachu_cloud_kalos -0.0000,22.6531,112.4733,-0.0000,21.6290,102.5259,30
+pikachu_cloud_ps2 0.0000,50.8032,136.4658,0.0000,49.9316,126.5038,30
+pikachu_cloud_town 0.0000,23.6436,184.4491,0.0000,23.1203,174.4628,30
+pikachu_cloud_bfs -0.0000,45.7994,124.4692,-0.0000,44.9278,114.5072,30
+pikachu_cloud_ps1 -0.0000,34.1919,208.4402,-0.0000,33.3204,198.4782,30
+pikachu_cloud_unova -0.0000,11.7833,117.3073,-0.0000,11.6477,107.3082,43.000
+pikachu_cloud_norfair 0.0000,80.1563,256.4238,0.0000,79.4587,246.4482,30.000
+pikachu_cloud_greens -0.0000,46.4527,100.4774,-0.0000,45.5126,90.5217,30.000
+pikachu_cloud_dl -0.0000,50.2270,138.8648,-0.0000,49.3555,128.9029,30.000
+pikachu_cloud_dl_wind 4.5444,52.5027,159.1335,4.7732,51.6311,149.1742,30.000
+fox_pikachu_end 0.0000,20.0190,114.8730,0.0000,19.1475,104.9111,30
+fox_pikachu_battlefield 0.0000,45.1335,124.4692,0.0000,44.2619,114.5072,30

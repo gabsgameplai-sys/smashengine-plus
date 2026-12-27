@@ -1,0 +1,32 @@
+# Rolls into Final Destination's right edge for mario (port 0); fox (port 1, a CPU held neutral by the
+# probe) stands still. Final Destination, items off, 2:30 time.
+#   probes/switch/run_probe.py tests/ultimate/edges_roll_mario.txt out.jsonl --ticks 960
+# Mario starts at x=36 facing left. He walks right to the edge and teeters, then from a shield rolls
+# forward toward the edge (EscapeF ends facing back), rolls backward toward it (EscapeB), walks back
+# left a little and rolls backward into it once more from there: whether a roll stops at the edge or
+# carries the fighter off it.
+fighters mario fox
+stage end
+items off
+dummy 1
+
+# walk right to the edge, let go (teeter)
+300 0 - 0.6 0
+430 0 - 0 0
+# shield, roll forward (right) toward the edge
+470 0 R 0 0
+476 0 R 1 0
+480 0 R 0 0
+482 0 - 0 0
+# now facing left: shield, roll backward (right) toward the edge
+560 0 R 0 0
+566 0 R 1 0
+570 0 R 0 0
+572 0 - 0 0
+# walk left a little, then roll backward into the edge from there
+640 0 - -0.6 0
+656 0 - 0 0
+720 0 R 0 0
+726 0 R 1 0
+730 0 R 0 0
+732 0 - 0 0

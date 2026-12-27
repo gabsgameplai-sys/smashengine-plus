@@ -1,0 +1,18 @@
+# pikmin: a dash at Fox, Pikmin Throw (side B) so the Pikmin clings, then Fox spot-dodges, shields and rolls: what shakes it off. Final Destination, items off. (PT1219 round 4)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_cling_dodge.txt out.jsonl --ticks 700
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0
+380 1 R 0 0
+382 1 R 0 -1
+384 1 - 0 0
+430 1 R 0 0
+470 1 - 0 0
+500 1 R 0 0
+502 1 R 1 0
+504 1 - 0 0

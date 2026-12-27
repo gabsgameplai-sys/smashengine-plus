@@ -1,0 +1,14 @@
+# samusd: back aerial (hop over Fox) against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_m_air_b.txt out.jsonl --ticks 612
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+442 0 X -0.45 0
+444 0 - -0.45 0
+468 0 A 1 0
+470 0 - 0 0
+512 0 - 0 0

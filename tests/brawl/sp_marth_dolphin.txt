@@ -1,0 +1,12 @@
+# Brawl specials: Marth's Dolphin Slash from the ground (Final Destination).
+# Port 0 (Marth, x=+60) presses up-B on tick 220 with the stick up-left held; port 1 (Fox) is a dummy.
+# Expect: SpecialHi (0x114: ground root motion mode 3; the stick tilts the rise by up to IC 4011 degrees past
+# IC 4010), the fall special (LA-Float 0 = IC 4008, 1 = IC 4007) and its landing.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+222 0 - -70 70
+300 0 - 0 0

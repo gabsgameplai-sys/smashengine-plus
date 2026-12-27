@@ -1,0 +1,13 @@
+# Rebirth (ref: ft/ft_0D4D.c): Fox runs off Final Destination's left edge and falls through the
+# bottom blast zone (DeadDown). When the dead timer runs out he comes back on the revival platform
+# (Rebirth: the descent), waits on it with the stick neutral until its time limit ends
+# (RebirthWait), then falls to the stage invincible (ftColl_8007B7A4, ftCommonData x5D8).
+# Port 1 (Fox, at x=+60) stands still.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -127 0
+165 0 - 0 0

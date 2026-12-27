@@ -1,0 +1,14 @@
+# Brawl specials: Zelda's Farore's Wind in the air, steered down into the floor (Final Destination).
+# Port 0 (Zelda, x=+60, facing left) full-hops on tick 220 and presses up-B on tick 250, then swings the stick down and left before the teleport; port 1 (Fox) is a dummy.
+# Expect: the teleport ends against the floor (RA-Bit 18, SpecialHi3) and she lands.
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+250 0 B 0 127
+252 0 B -60 -100
+254 0 - -60 -100
+520 0 - 0 0

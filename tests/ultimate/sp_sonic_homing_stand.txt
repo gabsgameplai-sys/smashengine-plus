@@ -1,0 +1,10 @@
+# sonic: the Homing Attack (B) from a standstill 72 units from an idle Fox (does the search reach him?). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_stand.txt out.jsonl --ticks 540
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+
+318 0 B 0 0
+320 0 - 0 0

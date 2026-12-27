@@ -1,0 +1,13 @@
+# Brawl specials: Ganondorf's Wizard's Foot in the air (Final Destination).
+# Port 0 full-hops on tick 220 and presses down-B on tick 232.
+# Expect: SpecialAirLw, the landing (SpecialAirLwEnd) and its end.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 -127
+234 0 - 0 0
+400 0 - 0 0

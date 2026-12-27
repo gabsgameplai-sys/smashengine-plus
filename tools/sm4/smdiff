@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""smdiff SCENARIO [--player N] [--fields a,b,c] [--around TICK] [--window W] [--open] [--full] [--no-run] [-b BUILD]
+       smdiff SCENARIO --native GAME.sys [--from T] [--to T] [--ctx fighter0] [--max N]
+
+Runs the Smash 4 scenario tests/sm4sh/SCENARIO.txt through tools/suite.sh (so the sim environment and the scenario's
+comparison options are exactly the suite's) and prints, in one answer:
+  1. pass/fail, ticks compared, differing ticks, and the scenario's tracediff options (windows);
+  2. per differing field (player index and record numbers folded to *): first tick, number of ticks, first game|sim values;
+  3. a game|sim table for the earliest differing field's neighbours and the main state fields, ticks first-3 .. first+W.
+--open     rerun tracediff WITHOUT the suite's windows (--to-tick, --ignore-ticks, --ignore-player-ticks, --ignore-if dropped):
+           the first open divergence. (Global --ignore stays: it defines the scenario; --raw drops those too, all but hurtboxes.*.)
+--around T skip the search: table at ticks T-3 .. T+W for the main fields (and --fields).
+--fields   extra fields to show (names as tracediff prints them, e.g. p0.vel.energy1,items.0.pos; p-prefix optional; * globs ok).
+--player N which fighter's fields the table shows (default: the one of the first difference).
+--window W ticks after the first difference (default 5).   --full: no line limit (default ~70 lines).
+--no-run   reuse the last run's output of this scenario (skip suite.sh).   -b BUILD: build dir (default $SM4_BUILD or ROOT/build).
+--native GAME.sys   native-call mode: run sm4shsim on the scenario with --msc-trace and compare the MSC native calls (sys id, args,
+           result, per tick) with the probe's systrace GAME.sys through tools/sm4sh_msc_systrace_diff.py (--from/--to/--ctx/--max
+           are passed on). Needs the stored systrace of a Cemu recording (none is kept in build-sim yet).
+Env: SM_TRACES (expected traces, default as tools/suite.sh), SM4_OUT (run directory, default /tmp/smashengine/smdiff/<root hash>).
+Exit 0 = PASS, 1 = FAIL, 2 = could not run.
+"""
+import argparse, collections, fnmatch, importlib.util, json, os, re, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import smlib
+from smlib import ROOT
+
+ENERGY = [f"vel.energy{i}" for i in range(8)]
+CORE = ["state", "state_frame", "x.sm4sh.prev_state", "body.state", "body.x.sm4sh.status", "x.sm4sh.situation", "x.sm4sh.motion", "x.sm4sh.motion_end_frame",
+        "anim_frame", "anim_rate", "x.sm4sh.kinetic_type", "x.sm4sh.energy_enabled",
+        "pos", "facing"] + ENERGY + ["hitlag", "x.sm4sh.hitlag_victim", "x.sm4sh.hitlag_attack", "hitstun", "percent", "ground", "jumps_used",
+        "hitboxes.count", "body.intangible", "body.invincible"]
+ALWAYS = {"state", "body.state", "body.x.sm4sh.status", "x.sm4sh.motion", "pos", "percent", "hitstun"}
+
+
+def load_td():
+    spec = importlib.util.spec_from_file_location("tracediff", os.path.join(ROOT, "tools", "tracediff.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def fold(k):
+    return re.sub(r"\.\d+(?=\.|$)", ".*", k)
+
+
+def parse_diff(text):
+    """tick -> [(key, expected, got)] from tracediff's report."""
+    d = collections.OrderedDict()
+    cur = None
+    for ln in text.splitlines():
+        m = re.match(r"tick (\d+):$", ln)
+        if m:
+            cur = int(m.group(1))
+            d[cur] = []
+            continue
+        m = re.match(r"  (\S+): expected (.*?)  got (.*)$", ln)
+        if m and cur is not None:
+            d[cur].append((m.group(1), m.group(2), m.group(3)))
+    return d
+
+
+def differs(g, s):
+    """Like tracediff's continuous test (sm4sh abs 0.01): floats within max(0.01, 1%) are equal for display."""
+    if isinstance(g, list) and isinstance(s, list) and len(g) == len(s):
+        return any(differs(x, y) for x, y in zip(g, s))
+    if isinstance(g, (int, float)) and isinstance(s, (int, float)) and not isinstance(g, bool):
+        return abs(g - s) > max(0.01, 0.01 * abs(g))
+    return g != s
+
+
+def short(v):
+    if isinstance(v, float):
+        return "%.5g" % v
+    if isinstance(v, list):
+        return ",".join(short(x) for x in v)
+    return str(v)
+
+
+def native(a, n):
+    """Native-call mode: sim run with --msc-trace, then the existing systrace differ."""
+    if not os.path.exists(a.native):
+        print("no game systrace file", a.native, "(probes/cemu run_probe.py --systrace writes one; S4-4's native-call diff tool supersedes this mode when it lands)")
+        return 2
+    base = f"{smlib.OUT}/{smlib.GAME}/{n}"
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    tr = smlib.trace_path(n)
+    sim = os.path.join(a.build, "sm4shsim")
+    if not os.path.exists(sim):
+        print("no", sim)
+        return 2
+    r = subprocess.run([sim, "--inputs", os.path.join(ROOT, "tests", smlib.GAME, n + ".txt"), "--trace", tr, "--out", base + ".native.jsonl",
+                        "--msc-trace", base + ".sys"], capture_output=True, text=True, cwd=ROOT)
+    if not os.path.exists(base + ".sys") or os.path.getsize(base + ".sys") == 0:
+        print("sim wrote no native-call trace:", (r.stdout + r.stderr)[-400:])
+        return 2
+    cmd = [sys.executable, os.path.join(ROOT, "tools", "sm4sh_msc_systrace_diff.py"), a.native, base + ".sys"]
+    for k in ("from_", "to", "ctx", "max"):
+        v = getattr(a, k)
+        if v is not None:
+            cmd += ["--" + k.rstrip("_"), str(v)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    print((r.stdout + r.stderr).rstrip())
+    return r.returncode
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("scenario")
+    ap.add_argument("--player", type=int)
+    ap.add_argument("--fields", default="")
+    ap.add_argument("--around", type=int)
+    ap.add_argument("--window", type=int, default=5)
+    ap.add_argument("--open", action="store_true")
+    ap.add_argument("--raw", action="store_true", help="with --open: also drop the scenario's global --ignore (all but hurtboxes.*)")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("--no-run", action="store_true")
+    ap.add_argument("-b", "--build", default=smlib.default_build())
+    ap.add_argument("--native", metavar="GAME.sys")
+    ap.add_argument("--from", dest="from_", type=int)
+    ap.add_argument("--to", type=int)
+    ap.add_argument("--ctx")
+    ap.add_argument("--max", type=int)
+    a = ap.parse_args()
+    n = a.scenario
+    if not os.path.exists(os.path.join(ROOT, "tests", smlib.GAME, n + ".txt")):
+        near = [s for s in smlib.scenarios() if n in s][:8]
+        print(f"no scenario tests/sm4sh/{n}.txt" + (f" (containing it: {', '.join(near)})" if near else ""))
+        return 2
+    if a.native:
+        return native(a, n)
+    out = smlib.OUT
+    base = f"{out}/{smlib.GAME}/{n}"
+    if not a.no_run or not os.path.exists(base + ".diffx"):
+        lines, r = smlib.run_suite(a.build, f"^{n}$", out)
+        if not os.path.exists(base + ".diffx"):
+            print("suite.sh produced no result for", n)
+            print("\n".join(lines[-6:]) + (r.stderr or "")[-800:])
+            return 2
+    lines = open(base + ".diffx").read().splitlines()
+    exp_path, opts = lines[0], lines[1:]
+    log = open(base + ".log").read().strip().splitlines()
+    act_path = base + ".jsonl"
+    if a.open:
+        o2 = []
+        i = 0
+        while i < len(opts):
+            if opts[i] in ("--to-tick", "--ignore-ticks", "--ignore-player-ticks", "--ignore-if"):
+                i += 2
+                continue
+            if a.raw and opts[i] == "--ignore" and i + 1 < len(opts) and opts[i + 1] != "hurtboxes.*":
+                i += 2
+                continue
+            o2.append(opts[i])
+            i += 1
+        cmd = [sys.executable, os.path.join(ROOT, "tools/tracediff.py"), "--game", smlib.GAME, "--strict", "--max", "100000"] + o2 + [exp_path, act_path]
+        text = subprocess.run(cmd, capture_output=True, text=True).stdout
+    else:
+        text = open(base + ".diff").read()
+    diffs = parse_diff(text)
+    m = re.search(r"(\d+) ticks compared, (\d+) differing", text)
+    ncmp, nbad = (int(m.group(1)), int(m.group(2))) if m else (0, len(diffs))
+    ok = text.strip().endswith("PASS")
+    wins = [f"{opts[i]} {opts[i+1]}" for i in range(len(opts) - 1) if opts[i].startswith("--") and not opts[i + 1].startswith("--")]
+    L = []
+    P = L.append
+    P(f"smdiff {n}: {'PASS' if ok else 'FAIL'}{' (open: windows removed)' if a.open else ''}  {ncmp} ticks, {nbad} differing"
+      f"  [game {os.path.basename(exp_path)}, sim {act_path}]")
+    if log and "exit" in log[-1].lower():
+        P("  sim log: " + log[-1][:160])
+    if wins and not a.open:
+        P("  windows: " + "; ".join(wins)[:500])
+    first_tick = None
+    first_keys = []
+    if diffs:
+        fields = collections.OrderedDict()
+        for t, lst in diffs.items():
+            for k, e, g in lst:
+                f = fields.setdefault(fold(k), [t, 0, set(), e, g])
+                if t not in f[2]:
+                    f[2].add(t)
+                    f[1] += 1
+        ranked = sorted(fields.items(), key=lambda kv: (kv[1][0], -kv[1][1]))
+        P(f"differing fields: {len(fields)}  (first tick, #ticks; game | sim at the first)")
+        for k, (t, c, _, e, g) in ranked[: (len(ranked) if a.full else 8)]:
+            P(f"  {k:34} {t:>6} x{c:<5} {e[:38]} | {g[:38]}")
+        first_tick = ranked[0][1][0]
+        first_keys = [k for k, *_ in diffs[first_tick]][:8]
+    if a.around is not None:
+        first_tick = a.around
+    if first_tick is None:
+        print("\n".join(L))
+        return 0 if ok else 1
+    td = load_td()
+    lo, hi = first_tick - 3, first_tick + a.window
+    G, S = {}, {}
+    for path, store in ((exp_path, G), (act_path, S)):
+        with open(path) as fh:
+            for ln in fh:
+                m = re.match(r'\{"tick":\s*(\d+)', ln)
+                if m and lo <= int(m.group(1)) <= hi:
+                    store[int(m.group(1))] = td.flatten(json.loads(ln), False, ())
+    ticks = [t for t in range(lo, hi + 1) if t in G and t in S]
+    if not ticks:
+        P("(no overlapping ticks around %d)" % first_tick)
+        print("\n".join(L))
+        return 1
+    pl = a.player
+    if pl is None:
+        mm = re.match(r"p(\d+)\.", first_keys[0]) if first_keys else None
+        pl = int(mm.group(1)) if mm else 0
+    pre = f"p{pl}."
+    keys = []
+
+    def add(k):
+        if k not in keys:
+            keys.append(k)
+    for k in first_keys:
+        add(k)
+    if first_keys:   # the siblings of the first differing key
+        par = first_keys[0].rsplit(".", 1)[0]
+        for k in sorted(set(G[ticks[0]]) | set(S[ticks[0]])):
+            if k.rsplit(".", 1)[0] == par and len(keys) < 12 and any(differs(G[t].get(k), S[t].get(k)) for t in ticks):
+                add(k)
+    for f in a.fields.split(","):
+        if f:
+            for k in sorted(set(G[ticks[0]]) | set(S[ticks[0]]) | set(G[ticks[-1]]) | set(S[ticks[-1]])):
+                if fnmatch.fnmatchcase(k, f) or fnmatch.fnmatchcase(k, pre + f):
+                    add(k)
+    cand = [pre + c for c in CORE] + ["items.count", "events.count"]
+    for i in range(4):
+        cand += [f"items.{i}.kind_name", f"items.{i}.state", f"items.{i}.x.sm4sh.motion", f"items.{i}.pos", f"items.{i}.vel",
+                 f"{pre}hitboxes.{i}.pos", f"{pre}hitboxes.{i}.damage"]
+    for c in cand:
+        if not any(c in G[t] and c in S[t] for t in ticks):   # (a field only one side records is not a comparison)
+            continue
+        if any(differs(G[t].get(c), S[t].get(c)) for t in ticks) or c[len(pre):] in ALWAYS or c == "items.count":
+            add(c)
+    P(f"ticks {ticks[0]}..{ticks[-1]} (first difference {first_tick}), player {pl}; G game, S sim, '*' = differs")
+
+    def cut(v, k):   # a 3-vector whose z is 0 everywhere in the window shows x,y
+        if isinstance(v, list) and len(v) == 3 and all(abs((G[t].get(k) or [0, 0, 0])[2]) < 1e-3 and abs((S[t].get(k) or [0, 0, 0])[2]) < 1e-3
+                                                       for t in ticks if isinstance(G[t].get(k), list) and isinstance(S[t].get(k), list)):
+            return v[:2]
+        return v
+    cells = {k: [(short(cut(G[t].get(k, "-"), k)), short(cut(S[t].get(k, "-"), k))) for t in ticks] for k in keys}
+    w = min(16, max([len(x) for k in keys for c in cells[k] for x in c] + [6]))
+    P(f"{'':35}" + "".join(f"{t:>{w+2}}" for t in ticks))
+    for k in keys:
+        dif = [differs(G[t].get(k), S[t].get(k)) for t in ticks]
+        P(f"{k[:33]:33} G " + "".join(f"{c[0][:w]:>{w+2}}" for c in cells[k]))
+        P(f"{'':33} S " + "".join(f"{(c[1][:w] + ('*' if d else '')):>{w+2}}" for c, d in zip(cells[k], dif)))
+    if not a.full and len(L) > 70:
+        L[:] = L[:69] + [f"... ({len(L) - 69} more lines; --full)"]
+    print("\n".join(L))
+    return 0 if ok else 1
+
+
+sys.exit(main())

@@ -1,0 +1,16 @@
+# Ryu taps the attack button with the stick down: the light down tilt (motion 0x219, status 0x2A), which hits. Smoke
+# scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 42 537
+# expect: percent_gt 1 1
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+389 0 - 0 -0.5
+390 0 A 0 -0.5
+391 0 - 0 -0.5
+410 0 - 0 0

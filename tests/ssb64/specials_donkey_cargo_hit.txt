@@ -1,0 +1,27 @@
+# A hit on DK while he carries (ref: ftcommondamage.c:ftCommonDamageCheckCatchResist / UpdateCatchResist,
+# ftdonkeythrowfdamage.c): a hit under the heavy damage level (a jab) flinches him in place (ThrowFDamage) with Fox
+# still on his shoulder, then he carries on (ThrowFWait); a hit that launches him drops Fox
+# (ftCommonThrownSetStatusDamageRelease) and he is knocked away as usual.
+# Hyrule Castle; GO at tick ~391. Mario (port 2) is the attacker; Fox (port 1) is a dummy.
+fighters donkey fox mario
+stage hyrule
+skip_entry
+dummy 1
+percent 0 100
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+# Mario runs left up to DK and brakes next to him
+560 2 - -80 0
+580 2 - 0 0
+# a jab hits the carrying DK: ThrowFDamage (a flinch in place), Fox still on his shoulder
+620 2 A 0 0
+621 2 - 0 0
+# a forward smash launches him: Fox is dropped (damage release), DK is knocked away
+700 2 A -80 0
+701 2 - 0 0
+820 2 - 0 0

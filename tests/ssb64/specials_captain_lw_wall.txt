@@ -1,0 +1,16 @@
+# Captain Falcon's Falcon Kick into a wall (ref: ftcaptainspeciallw.c ftCaptainSpecialLwBoundCheckGoto): after the
+# script's flag 1 == 1 a ground kick that touches a wall bounces off it into SpecialLwBound (airborne, TransN
+# again), which falls and lands.
+# Hyrule Castle: Falcon (port 3, at x=1500) walks off the right end of the main floor (x=1785), drops onto the
+# lower ground (y=9) beside the wall under that end, turns round and kicks left into the wall.
+fighters - - - captain
+stage hyrule
+skip_entry
+
+400 3 - 60 0
+425 3 - 0 0
+470 3 - -30 0
+472 3 - 0 0
+495 3 B 0 -80
+496 3 - 0 0
+700 3 - 0 0

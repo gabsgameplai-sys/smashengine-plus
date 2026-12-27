@@ -1,0 +1,50 @@
+stage GrKg | Kongo Jungle | grkongo.c
+gobj 0 | logic | map anchors (no meshes) | traced | grkongo.c:grKongo_801D523C,grKongo_801D5340 | 10 joints, no meshes; set up with an empty callbacks entry
+gobj 1 | moving | spawned river raft platform (variant A) | inferred | grkongo.c:grKongo_801D6074,grKongo_801D6198,grKongo_801D7BBC | not created at match start; grKongo_801D7BBC spawns it (random choice of 1 or 2, weighted by unk10*box_rate) on a random timer. Its X is randomised, anim 0 plays in, then collision (StageData GrJoint coll 0 -> joint 0) is added; it stays until landing count > unk88, age > unk8C, or another raft is close behind (grKongo_801D7F78), then anim 1 plays out, collision is removed and the GObj is deleted. Role name inferred from the spawn weighting code shape
+joint 1 0 | platform | raft deck (coll line 0) | traced | grkongo.c:grKg_803E16E0,grKongo_801D6198 | collision linked via the StageData GrJoint table
+gobj 2 | moving | spawned river raft platform (variant B) | inferred | grkongo.c:grKongo_801D6074,grKongo_801D6198,grKongo_801D7BBC | same code as GObj 1; collision line 1 links to joint 2
+joint 2 2 | platform | raft deck (coll line 1) | traced | grkongo.c:grKg_803E16E0,grKongo_801D6198 | collision linked via the StageData GrJoint table
+gobj 3 | backdrop | animated background piece | inferred | grkongo.c:grKongo_801D6038 | on_init only starts anim set 0; no collision, no per-frame logic; what it depicts is not established
+gobj 4 | backdrop | animated background piece (large) | inferred | grkongo.c:grKongo_801D5FA8 | on_init only starts anim set 0; no logic
+gobj 5 | hazard | barrel cannon (tilts, rotates, shoots fighters) | traced | grkongo.c:grKongo_801D55D8,grKongo_801D577C,fn_801D8134,grKongo_801D52FC | joint 1 rotates about Z through random angles (same state machine as the N64 barrel); captures fighters through ftCo_800C0764 / fn_801D8134 and fires them with a hit capsule
+joint 5 1 | hazard | barrel (rotating part) | traced | grkongo.c:grKongo_801D577C | HSD_JObjSetRotationZ; position tracked with Ground_801C4D70
+moves 5 1 | spin state machine with random target angles | grkongo.c:grKongo_801D577C
+gobj 6 | backdrop | animated foreground/mid scenery | inferred | grkongo.c:grKongo_801D5FE4 | anim set 0, draw pass 1; 47 meshes; no logic
+depth 6 | mid
+pass 6 | 1 | grkongo.c:grKongo_801D5FE4
+gobj 7 | prop | passing raft without collision (variant 1) | inferred | grkongo.c:grKongo_801D637C,grKongo_801D64BC,grKongo_801D7BBC | spawned like GObjs 1/2 (the unk10*(1-box_rate) branch picks 7, 8 or 9); anim 0 then Ground_801C4A08 deletes it; X randomised 0..9; no collision links
+gobj 8 | prop | passing raft without collision (variant 2) | inferred | grkongo.c:grKongo_801D637C,grKongo_801D7BBC | same as GObj 7
+gobj 9 | prop | passing raft without collision (variant 3) | inferred | grkongo.c:grKongo_801D637C,grKongo_801D7BBC | same as GObj 7
+gobj 10 | geometry | main stage (sagging plank floor with two tilting platforms) | traced | grkongo.c:grKongo_801D5490,grKongo_801D557C,grKongo_801D7134,grKongo_801D77E0 | StageData GrJoint links coll 2,3,5,6 to joints 19,22,43,44; floor planks (15 joints) are rotated about X to sag under weight and their collision lines are rewritten each frame (mpLib_80056758); two platforms tilt about Z by weight; flags (1<<30)|(1<<31)
+joint 10 19 | platform | left tilting platform (coll line 2) | traced | grkongo.c:grKg_803E16E0,grKongo_801D5490,grKongo_801D77E0 | rotated about Z by the tilt state (xC4) together with joint 13
+joint 10 22 | platform | left tilting platform, second part (coll line 3) | inferred | grkongo.c:grKg_803E16E0 | collision-linked; not addressed individually elsewhere
+joint 10 13 | platform | left tilting platform visual twin | traced | grkongo.c:grKongo_801D5490,grKongo_801D77E0 | kept as taru.keep and rotated about Z with joint 19
+joint 10 43 | platform | right tilting platform (coll line 5) | traced | grkongo.c:grKg_803E16E0,grKongo_801D5490,grKongo_801D77E0 | rotated about Z by xD4 with joint 40
+joint 10 44 | platform | right tilting platform, second part (coll line 6) | inferred | grkongo.c:grKg_803E16E0 | collision-linked; not addressed individually elsewhere
+joint 10 40 | platform | right tilting platform visual twin | traced | grkongo.c:grKongo_801D5490,grKongo_801D77E0 | rotated about Z with joint 43
+joint 10 11 | prop | left floor end piece (pivots with the sag) | inferred | grkongo.c:grKongo_801D7134,grKongo_801D69B0 | rotated about X and Z from plank 2's sag angle
+joint 10 33 | prop | right floor end piece (pivots with the sag) | inferred | grkongo.c:grKongo_801D7134,grKongo_801D69B0 | rotated about X and Z from plank 12's sag angle
+joint 10 8 | geometry | floor plank 1 | traced | grkongo.c:grKongo_801D69B0 | one of 15 planks rotated about X; table grKg_803E188C
+joint 10 9 | geometry | floor plank 2 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 10 | geometry | floor plank 3 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 23 | geometry | floor plank 4 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 24 | geometry | floor plank 5 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 25 | geometry | floor plank 6 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 26 | geometry | floor plank 7 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 27 | geometry | floor plank 8 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 28 | geometry | floor plank 9 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 29 | geometry | floor plank 10 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 30 | geometry | floor plank 11 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 31 | geometry | floor plank 12 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 32 | geometry | floor plank 13 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 7 | geometry | floor plank 14 | traced | grkongo.c:grKongo_801D69B0 | plank
+joint 10 45 | geometry | floor plank 15 | traced | grkongo.c:grKongo_801D69B0 | plank
+moves 10 19 | tilts about Z with fighter weight on the left platform | grkongo.c:grKongo_801D77E0
+moves 10 43 | tilts about Z with fighter weight on the right platform | grkongo.c:grKongo_801D77E0
+moves 10 | planks sag about X with weight; collision lines 0x28.. rewritten per frame | grkongo.c:grKongo_801D7134
+creates 10 | gobj 1 | random timer (unk0-unk4 frames) spawns a raft platform | grkongo.c:grKongo_801D7BBC
+creates 10 | gobj 2 | same spawner | grkongo.c:grKongo_801D7BBC
+creates 10 | gobj 7 | no-collision raft variants | grkongo.c:grKongo_801D7BBC
+creates 10 | gobj 8 | no-collision raft variants | grkongo.c:grKongo_801D7BBC
+creates 10 | gobj 9 | no-collision raft variants | grkongo.c:grKongo_801D7BBC
+item - | box (It_Kind_Box) availability | box availability gates one spawn branch; GObj 11 (not in GrKg.dat's ids 0-10) is created for events 1 and 2 and follows a spline from another file (grKongo_801D651C) | grkongo.c:grKongo_801D7BBC,grKongo_801D651C

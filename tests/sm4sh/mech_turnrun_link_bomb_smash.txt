@@ -1,0 +1,14 @@
+# mech_turnrun_link_bomb_smash: Link pulls a bomb (down special at 300), runs right with it, pushes the stick back part way at 375, lets it go at 377 and flicks it back with A 4 ticks into the turn (the smash command): the item throw out of TurnRun (PB-W-S4-MECH7, the run's turn's item terms)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_turnrun_link_bomb_smash.txt out.jsonl --ticks 480
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+303 0 - 0 0
+330 0 - 1 0
+375 0 - -0.45 0
+377 0 - 0 0
+379 0 A -1 0
+381 0 - 0 0

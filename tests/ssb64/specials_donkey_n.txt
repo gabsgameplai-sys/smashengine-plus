@@ -1,0 +1,38 @@
+# Donkey Kong's Giant Punch (ref: ftdonkeyspecialn.c) and its stored charge (SSB64PassiveVars.donkey, kept
+# in the fighter's passive vars between uses):
+#   1. B starts the wind-up; each round of the loop's animation after the first adds a level; Z (the
+#      shield) stops charging and keeps the level; B again starts from it and the next B punches (the
+#      punch's new hitboxes get 2 damage a level, the ground punch slides 8 units a level);
+#   2. B charged to the full 10 levels: DK stops by himself (the loop at double speed, Wait), and the
+#      next B goes straight through the wind-up to the full punch (SpecialNFull);
+#   3. a roll (the stick tapped back) out of the charge keeps the level too.
+# Dream Land, DK 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters donkey mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. charge, store with Z, charge more, punch
+400 0 B 0 0
+401 0 - 0 0
+470 0 Z 0 0
+471 0 - 0 0
+500 0 B 0 0
+501 0 - 0 0
+540 0 B 0 0
+541 0 - 0 0
+# 2. a full charge, stored, then the full punch at once
+650 0 B 0 0
+651 0 - 0 0
+820 0 B 0 0
+821 0 - 0 0
+# 3. charge, roll away (stick tapped right: back), then charge on and punch with the kept level
+950 0 B 0 0
+951 0 - 0 0
+990 0 - 80 0
+992 0 - 0 0
+1060 0 B 0 0
+1061 0 - 0 0
+1080 0 B 0 0
+1081 0 - 0 0
+1180 0 - 0 0

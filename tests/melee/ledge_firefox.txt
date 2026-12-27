@@ -1,0 +1,33 @@
+# Fox's firefox catching Final Destination's left ledge (ftfoxspecialhi.c: the launch and its end
+# look for ledges on both sides, ft_CheckGroundAndLedge(gobj, CLIFFCATCH_BOTH), then
+# ftCliffCommon_80081298). Fox walks off the left edge, drifts out and firefoxes up-right from below:
+# the launch ends above and left of the ledge, and holding back, the fall after it (SpecialHiFall)
+# catches the ledge. Then Fox lets go (stick down), double jumps back and out, firefoxes again from
+# above and launches down-right into the ledge: the launch itself (SpecialAirHi) catches it. Climb.
+# Port 1 stands still.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -30 0
+230 0 - -70 0
+236 0 - -127 0
+255 0 - 0 0
+256 0 B 0 127
+257 0 - 0 0
+280 0 - 45 127
+326 0 - -127 0
+345 0 - 0 0
+380 0 - 0 -127
+381 0 - 0 0
+386 0 X -60 0
+388 0 - -60 0
+396 0 - 0 0
+410 0 B 0 127
+411 0 - 0 0
+430 0 - 60 -127
+460 0 - 0 0
+490 0 - 127 0
+492 0 - 0 0

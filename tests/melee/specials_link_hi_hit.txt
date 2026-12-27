@@ -1,0 +1,23 @@
+# Link's Spin Attack into Fox (ref: ftlinkspecialhi.c) on Final Destination against a standing Fox at x=60. Link runs up
+# to Fox and spins on the ground (SpecialHi's multi-hit blade, then the launcher), then from a full hop spins in the
+# air through him (SpecialAirHi: the rise and the hits, the fall into helpless landing).
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+207 0 - 0 0
+270 0 B 0 100
+271 0 - 0 0
+560 0 X 0 0
+561 0 - 30 0
+580 0 B 30 100
+581 0 - 30 0
+700 0 - 0 0
+705 0 X 0 0
+706 0 - 0 0
+722 0 B 20 100
+723 0 - 0 0
+950 0 - 0 0

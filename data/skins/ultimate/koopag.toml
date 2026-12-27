@@ -1,0 +1,333 @@
+# Giga Bowser: corrections over the auto labels.
+# His red mane and brows share the body texture and came out as headwear and skin (as Bowser's did); they are hair.
+version = 1
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 5
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 6
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 7
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 8
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 9
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 10
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 13
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 15
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 16
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 19
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 20
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 21
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 22
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 23
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 24
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 25
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 28
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 31
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 32
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 33
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 34
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 35
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 38
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 39
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 40
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 41
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 42
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 43
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 44
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 45
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 46
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 47
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 48
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 49
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 51
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 52
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 53
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 57
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 58
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 59
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 60
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 61
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 62
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 63
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 64
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 65
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 67
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 68
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 69
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 70
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 71
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 72
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 73
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 74
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 75
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 76
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 77
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 78
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 79
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 80
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 81
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 82
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 94
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopag_001_col"
+island = 113
+label = "hair.hair"

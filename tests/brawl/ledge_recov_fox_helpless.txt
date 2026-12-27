@@ -1,0 +1,13 @@
+# Brawl ledge recovery: Fox (port 0) Fire Foxes straight up beside the ledge into the helpless fall (Fall_Special)
+# and drifts in to the ledge from there; expect Cliff_Catch out of the helpless fall.
+fighters fox marth
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+234 0 - 0 0
+246 0 B 0 100
+248 0 - 0 100
+330 0 - -127 0
+450 0 - 0 0

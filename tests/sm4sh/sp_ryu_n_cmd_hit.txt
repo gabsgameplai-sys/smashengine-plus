@@ -1,0 +1,13 @@
+# ryu dashes toward Fox, then the quarter circle and B.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_n_cmd_hit.txt out.jsonl --ticks 680
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 - 0 0
+380 0 - 0 -1
+383 0 - 0.7 -0.7
+386 0 B 1 0
+388 0 - 0 0

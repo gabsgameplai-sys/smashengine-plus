@@ -1,0 +1,12 @@
+# Smash 4 passive shield: Fox (port 0) fires his blaster at Link (port 1) walking toward him. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_passive_link_walk.txt out.jsonl --ticks 420
+# Walk runs script_2329 as Wait does (claim sm4sh.link.passive-shield). The game: the laser meets his shield
+# while he walks (324: 0x157, back to Walk at 331). The sim: hit.
+fighters fox link
+stage end
+items off
+
+290 1 - -0.4 0
+300 0 B 0 0
+301 0 - 0 0
+340 1 - 0 0

@@ -1,0 +1,31 @@
+# Brawl rolls: Fox rolls left (forward) and turns back left with a light tap, four times (Fox's Run_Brake pose is
+# a known gap, so the approach is by rolls), then rolls left (forward, EscapeF, facing left) into the left ledge (x=-86.9):
+# the roll ends at the edge and the fighter must stay on the stage.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+215 0 R 0 0 0 0 0 255
+225 0 R -127 0 0 0 0 255
+228 0 R 0 0 0 0 0 255
+232 0 - 0 0
+270 0 - -40 0
+274 0 - 0 0
+300 0 R 0 0 0 0 0 255
+310 0 R -127 0 0 0 0 255
+313 0 R 0 0 0 0 0 255
+317 0 - 0 0
+355 0 - -40 0
+359 0 - 0 0
+385 0 R 0 0 0 0 0 255
+395 0 R -127 0 0 0 0 255
+398 0 R 0 0 0 0 0 255
+402 0 - 0 0
+440 0 - -40 0
+444 0 - 0 0
+470 0 R 0 0 0 0 0 255
+480 0 R -127 0 0 0 0 255
+483 0 R 0 0 0 0 0 255
+487 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,10 @@
+# donkey: a dash to an idle Fox, then Giant Punch held until it fires itself next to him (fully charged). Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_punchfull.txt out.jsonl --ticks 800
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+378 0 B 0 0

@@ -1,0 +1,144 @@
+# Ultimate's stage folders (stage/<folder>) by their display names, and what each folder is (research/assets.md "Ultimate").
+# Our research notes: the folders' names are the game's (ui_stage_db.prc's stage_place_id names the playable ones), the
+# display names are the stages' public English names. No game data.
+#   stage <folder> | <display name> | <kind>
+# kind: versus (a stage of the stage select), mode (a stage only a mode uses), wol (World of Light and the Spirits modes)
+stage battlefield | Battlefield | versus
+stage battlefield_l | Big Battlefield | versus
+stage battlefield_s | Small Battlefield | versus
+stage end | Final Destination | versus
+stage mario_castle64 | Peach's Castle (64) | versus
+stage dk_jungle | Kongo Jungle | versus
+stage zelda_hyrule | Hyrule Castle | versus
+stage yoshi_story | Super Happy Tree | versus
+stage kirby_pupupu64 | Dream Land (64) | versus
+stage poke_yamabuki | Saffron City | versus
+stage mario_past64 | Mushroom Kingdom (64) | versus
+stage mario_castledx | Princess Peach's Castle | versus
+stage mario_rainbow | Rainbow Cruise | versus
+stage dk_waterfall | Kongo Falls | versus
+stage dk_lodge | Jungle Japes | versus
+stage zelda_greatbay | Great Bay | versus
+stage zelda_temple | Temple | versus
+stage metroid_zebesdx | Brinstar | versus
+stage yoshi_yoster | Yoshi's Island (Melee) | versus
+stage yoshi_cartboard | Yoshi's Story | versus
+stage kirby_fountain | Fountain of Dreams | versus
+stage kirby_greens | Green Greens | versus
+stage fox_corneria | Corneria | versus
+stage fox_venom | Venom | versus
+stage poke_stadium | Pokemon Stadium | versus
+stage mother_onett | Onett | versus
+stage mario_pastusa | Mushroom Kingdom II | versus
+stage metroid_kraid | Brinstar Depths | versus
+stage fzero_bigblue | Big Blue | versus
+stage mother_fourside | Fourside | versus
+stage mario_dolpic | Delfino Plaza | versus
+stage mario_pastx | Mushroomy Kingdom | versus
+stage kart_circuitx | Figure-8 Circuit | versus
+stage wario_madein | WarioWare, Inc. | versus
+stage zelda_oldin | Bridge of Eldin | versus
+stage metroid_norfair | Norfair | versus
+stage metroid_orpheon | Frigate Orpheon | versus
+stage yoshi_island | Yoshi's Island | versus
+stage kirby_halberd | Halberd | versus
+stage fox_lylatcruise | Lylat Cruise | versus
+stage poke_stadium2 | Pokemon Stadium 2 | versus
+stage fzero_porttown | Port Town Aero Dive | versus
+stage fe_siege | Castle Siege | versus
+stage pikmin_planet | Distant Planet | versus
+stage animal_village | Smashville | versus
+stage mother_newpork | New Pork City | versus
+stage ice_top | Summit | versus
+stage icarus_skyworld | Skyworld | versus
+stage mg_shadowmoses | Shadow Moses Island | versus
+stage luigimansion | Luigi's Mansion | versus
+stage zelda_pirates | Pirate Ship | versus
+stage poke_tengam | Spear Pillar | versus
+stage 75m | 75 m | versus
+stage mariobros | Mario Bros. | versus
+stage plankton | Hanenbow | versus
+stage sonic_greenhill | Green Hill Zone | versus
+stage mario_3dland | 3D Land | versus
+stage mario_newbros2 | Golden Plains | versus
+stage mario_paper | Paper Mario | versus
+stage zelda_gerudo | Gerudo Valley | versus
+stage zelda_train | Spirit Train | versus
+stage kirby_gameboy | Dream Land GB | versus
+stage poke_unova | Unova Pokemon League | versus
+stage poke_tower | Prism Tower | versus
+stage fzero_mutecity3ds | Mute City SNES | versus
+stage mother_magicant | Magicant | versus
+stage fe_arena | Arena Ferox | versus
+stage icarus_uprising | Reset Bomb Forest | versus
+stage animal_island | Tortimer Island | versus
+stage balloonfight | Balloon Fight | versus
+stage nintendogs | Living Room | versus
+stage streetpass | Find Mii | versus
+stage tomodachi | Tomodachi Life | versus
+stage pictochat2 | PictoChat 2 | versus
+stage mario_uworld | Mushroom Kingdom U | versus
+stage mario_galaxy | Mario Galaxy | versus
+stage kart_circuitfor | Mario Circuit | versus
+stage zelda_skyward | Skyloft | versus
+stage kirby_cave | The Great Cave Offensive | versus
+stage poke_kalos | Kalos Pokemon League | versus
+stage fe_colloseum | Coliseum | versus
+stage flatzonex | Flat Zone X | versus
+stage icarus_angeland | Palutena's Temple | versus
+stage wario_gamer | Gamer | versus
+stage pikmin_garden | Garden of Hope | versus
+stage animal_city | Town and City | versus
+stage wiifit | Wii Fit Studio | versus
+stage punchoutsb | Boxing Ring | versus
+stage punchoutw | Boxing Ring (World Circuit) | versus
+stage xeno_gaur | Gaur Plain | versus
+stage duckhunt | Duck Hunt | versus
+stage wreckingcrew | Wrecking Crew | versus
+stage pilotwings | Pilotwings | versus
+stage wufuisland | Wuhu Island | versus
+stage sonic_windyhill | Windy Hill Zone | versus
+stage rock_wily | Wily Castle | versus
+stage pac_land | PAC-LAND | versus
+stage mario_maker | Super Mario Maker | versus
+stage sf_suzaku | Suzaku Castle | versus
+stage ff_midgar | Midgar | versus
+stage bayo_clock | Umbra Clock Tower | versus
+stage mario_odyssey | New Donk City Hall | versus
+stage zelda_tower | Great Plateau Tower | versus
+stage spla_parking | Moray Towers | versus
+stage dracula_castle | Dracula's Castle | versus
+stage jack_mementoes | Mementos | versus
+stage brave_altar | Yggdrasil's Altar | versus
+stage buddy_spiral | Spiral Mountain | versus
+stage dolly_stadium | King of Fighters Stadium | versus
+stage fe_shrine | Garreg Mach Monastery | versus
+stage tantan_spring | Spring Stadium | versus
+stage pickel_world | Minecraft World | versus
+stage ff_cave | Northern Cave | versus
+stage xeno_alst | Cloud Sea of Alrest | versus
+stage demon_dojo | Mishima Dojo | versus
+stage trail_castle | Hollow Bastion | versus
+stage sp_edit | Stage Builder | mode
+stage training | Training | mode
+stage homeruncontest | Home-Run Contest | mode
+stage bonusgame | Bonus game (unused) | mode
+stage shamfight | Mob Smash | mode
+stage settingstage | Settings preview stage | mode
+stage resultstage | Results screen | mode
+stage resultstage_edge | Results screen (Sephiroth) | mode
+stage resultstage_jack | Results screen (Joker) | mode
+stage staffroll | Credits | mode
+stage photostage | Photo stage | mode
+stage masterhandgame | Master Hand (Classic Mode) | mode
+stage common | Shared stage pieces | mode
+stage campaignmap | Adventure map stage | wol
+stage spiritsroulette | Spirit Board roulette | wol
+stage bossstage_galleom | Galleom | wol
+stage bossstage_rathalos | Rathalos | wol
+stage bossstage_marx | Marx | wol
+stage bossstage_ganonboss | Ganon | wol
+stage bossstage_dracula | Dracula | wol
+stage bossstage_final1 | Galeem | wol
+stage bossstage_final2 | Dharkon | wol
+stage bossstage_final3 | Galeem and Dharkon | wol

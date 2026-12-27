@@ -1,0 +1,17 @@
+# pickel: a dash at Fox, down special (380), a short walk toward the TNT and a forward smash (470) and a forward tilt (560) at it. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tnt_swing.txt out.jsonl --ticks 760
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+380 0 B 0 -1
+382 0 - 0 0
+440 0 - -0.6 0
+452 0 - 0 0
+470 0 A -1 0
+472 0 - 0 0
+560 0 A -0.5 0
+562 0 - 0 0

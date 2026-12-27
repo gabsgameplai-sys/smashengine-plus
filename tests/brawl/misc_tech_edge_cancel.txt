@@ -1,0 +1,18 @@
+# Brawl edge-cancel check: Fox dashes to Final Destination's right edge (stops at 86.9), short-hops drifting back (left), turns the
+# drift right on 282 and nairs on 283, landing at 84.6 with 0.77 of speed toward the edge in Landing_Attack_Air: does the landing
+# slide off the edge (an edge-cancel) or stop at it?
+fighters fox mario
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+222 0 - 0 0
+270 0 X 0 0
+271 0 - 0 0
+274 0 - -127 0
+282 0 - 127 0
+283 0 A 127 0
+285 0 - 127 0
+312 0 - 0 0
+420 0 - 0 0

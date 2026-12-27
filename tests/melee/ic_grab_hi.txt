@@ -1,0 +1,16 @@
+# The same grab, thrown up and then back: Popo holds Fox and throws up (stick up); Nana, six ticks behind, repeats the inputs: her up throw
+# finds the fighter her partner already launched. A second grab later is thrown back (stick left). GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - 127 0
+196 0 - 0 0
+240 0 Z 0 0
+242 0 - 0 0
+320 0 - 0 127
+322 0 - 0 0
+480 0 - 0 0

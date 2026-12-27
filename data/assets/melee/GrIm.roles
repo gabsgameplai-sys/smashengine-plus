@@ -1,0 +1,28 @@
+stage GrIm | Icicle Mountain | gricemt.c
+gobj 0 | logic | stage anchor holder (no meshes) | traced | gricemt.c:stageGObj0_OnInit | created at init; plays anim 0 and moves joints 18-21 to fixed positions (grIm_803B8220[1..4]); joints are position holders for the vertical scroll/camera setup. No meshes.
+joint 0 18 | logic | position holder A | inferred | gricemt.c:stageGObj0_OnInit | translate set from grIm_803B8220[1]; likewise 19, 20, 21 from [2], [3], [4]
+gobj 1 | moving | scrolling mountain section (field 1) with 2 platforms + ice blocks | traced | gricemt.c:stageGObj1_OnInit,stageGObj1_GObjProc,grIceMt_801FA0BC | one of six vertical stage sections (icemt_field ids 1-6); collision loaded at init (Ground_801C3260) but the GObj is created on demand by setupStageCallbacks(id) as sections scroll in (grIceMt_801FA0BC, 801F9ACC); scrolled down by GObj 9 / 10 procs (JObjAddTranslationY). Collision joints 1 and 2; ice-block items attached at joints 1,2.
+joint 1 1 | platform | collision platform with ice block | traced | gricemt.c:stageGObj1_OnInit,grIceMt_801F8CDC | block model (descriptor 7) added as child and made a material item
+joint 1 2 | platform | collision platform with ice block | traced | gricemt.c:stageGObj1_OnInit,grIceMt_801F8CDC | same
+gobj 2 | moving | scrolling mountain section (field 2) with breaking-ice platforms | traced | gricemt.c:stageGObj2_OnInit,stageGObj2_GObjProc,fn_801F9338,fn_801F9448 | same scroll role as gobj 1; joints 4 and 5 are platforms whose map animation (grAnime_801C7A04/78FC, grIceMt_801FA500) is triggered when a fighter lands (coll flag) and whose collision (mp joints 37/38) is removed at frame 265 and re-added at 638 (grIceMt_801F929C), i.e. they crumble and return. Joints 1,2 carry ice blocks.
+joint 2 4 | platform | breaking platform (crumbles when stood on) | traced | gricemt.c:stageGObj2_OnInit,fn_801F9338,grIceMt_801F929C | coll joint 37; hidden/removed between frames 265 and 638 of its anim
+joint 2 5 | platform | breaking platform (crumbles when stood on) | traced | gricemt.c:stageGObj2_OnInit,fn_801F9448 | coll joint 38; same
+gobj 3 | moving | scrolling mountain section (field 3), four ice-block platforms | traced | gricemt.c:stageGObj3_OnInit,stageGObj3_GObjProc | same scroll role; blocks attached at joints 1-4 (colls 70-73).
+gobj 4 | moving | scrolling mountain section (field 4), ice blocks and a breaking platform | traced | gricemt.c:stageGObj4_OnInit,stageGObj4_GObjProc | same scroll role; blocks at joints 1-4; a platform joint (7, collision 117, callback fn_801F9558) uses the same crumble animation scheme as gobj 2; anim picked at random (r) in OnInit.
+joint 4 7 | platform | breaking platform | traced | gricemt.c:stageGObj4_OnInit,fn_801F9558 | coll joint 117; crumble anim triggered by landing
+gobj 5 | moving | scrolling mountain section (field 5), five ice-block platforms | traced | gricemt.c:stageGObj5_OnInit,stageGObj5_GObjProc | same scroll role; five block joints from grIm_803B825C (colls 147-151).
+gobj 6 | moving | scrolling mountain section (field 6), four ice-block platforms | traced | gricemt.c:stageGObj6_OnInit,stageGObj6_GObjProc | same scroll role; blocks at joints 1-4 (colls 185-188).
+gobj 7 | prop | ice block model (template, never a placed map GObj) | traced | gricemt.c:grIceMt_801F8CDC | its joint tree (archive descriptor 7) is loaded with HSD_JObjLoadJoint and added as a child on each block platform joint; the block becomes a material item that breaks on hit (fn_801F8C64: hides it, spawns effect 0x445, sound, small quake). No stage callback exists for id 7 (callback slot is empty).
+gobj 8 | backdrop | scrolling icy mountain background (far, pass 2) | traced | gricemt.c:stageGObj8_OnInit,stageGObj8_GObjProc | created at init; b012=2; joint 8 translates down by 0.3x the stage scroll speed (set by grIceMt_801F9668) and wraps every 3500 units.
+depth 8 | far
+joint 8 8 | backdrop | wrapping background strip | traced | gricemt.c:stageGObj8_GObjProc | the joint whose Y is scrolled and wrapped
+moves 8 8 | Y -= 0.3 * scroll speed, wrapping at +-1750 scaled units | gricemt.c:stageGObj8_GObjProc
+moves 1 | JObj Y translated by the scroll speed from the GObj 9 (versus) or GObj 10 (adventure) proc | gricemt.c:grIceMt_801F96E0,stageGObj9_GObjProc
+moves 2 | same as gobj 1 | gricemt.c:grIceMt_801F96E0
+moves 3 | same as gobj 1 | gricemt.c:grIceMt_801F96E0
+moves 4 | same as gobj 1 | gricemt.c:grIceMt_801F96E0
+moves 5 | same as gobj 1 | gricemt.c:grIceMt_801F96E0
+moves 6 | same as gobj 1 | gricemt.c:grIceMt_801F96E0
+effect 1 | 0x445 | ice block breaks (fn_801F8C64, applies to every section's blocks) | gricemt.c:fn_801F8C64
+item - | stage 76 (adventure) enemies via grZakoGenerator | in adventure the zako generator spawns enemies (801CAE04/801CAEB0) | gricemt.c:grIceMt_801F7080
+pass 8 | 2 | gricemt.c:stageGObj8_OnInit

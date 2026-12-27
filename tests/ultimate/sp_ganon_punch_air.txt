@@ -1,0 +1,13 @@
+# ganon: a dash at an idle Fox, a full jump toward him and Warlock Punch (neutral B) in the air, the stick released 16 ticks before the B (the game keeps a stick push for about ten ticks). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_punch_air.txt out.jsonl --ticks 520
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+326 0 - 0 0
+342 0 B 0 0
+344 0 - 0 0

@@ -1,0 +1,31 @@
+# Charizard: the orange body, belly and wings are body.scales (the labeller called them clothing); claws and horns stay unrecoloured.
+version = 1
+
+# body, belly, wing membranes
+[[texture]]
+name = "nut_400e0000"
+label = "body.scales"
+
+[[texture]]
+name = "nut_400e0005"
+label = "body.scales"
+
+[[texture]]
+name = "nut_400e0007"
+label = "body.scales"
+
+# claws and horns
+[[region]]
+texture = "nut_400e0000"
+island = 15
+label = "other.other"
+
+[[region]]
+texture = "nut_400e0000"
+island = 17
+label = "other.other"
+
+[[region]]
+texture = "nut_400e0000"
+island = 19
+label = "other.other"

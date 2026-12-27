@@ -1,0 +1,30 @@
+# krool: Crownerang thrown from the middle and missed (K. Rool runs back to the right); the crown lies as an item at x 19; Fox walks to it, picks it up (A) and throws it at K. Rool.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_crown_fox.txt out.jsonl --ticks 900
+fighters krool fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - 1 0
+330 1 - 0 0
+345 0 - 0 0
+400 0 B -1 0
+402 0 - 0 0
+494 0 - 1 0
+530 0 - 0 0
+560 1 - 0.4 0
+600 1 - 0 0
+604 1 A 0 0
+606 1 - 0 0
+610 1 - 0.4 0
+630 1 - 0 0
+634 1 A 0 0
+636 1 - 0 0
+640 1 - 0.4 0
+655 1 - 0 0
+660 1 - 0.4 0
+682 1 - 0 0
+686 1 A 0 0
+688 1 - 0 0
+740 1 A 1 0
+742 1 - 0 0

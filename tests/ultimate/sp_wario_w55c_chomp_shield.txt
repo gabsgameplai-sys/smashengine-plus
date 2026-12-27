@@ -1,0 +1,12 @@
+# wario: a dash at Fox, who holds his shield from 306 to 480, then Chomp (neutral B) at it. Final Destination, items off. (wave 55c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_w55c_chomp_shield.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 0 - -1 0
+306 1 R 0 0
+314 0 - 0 0
+316 0 B 0 0
+318 0 - 0 0
+480 1 - 0 0

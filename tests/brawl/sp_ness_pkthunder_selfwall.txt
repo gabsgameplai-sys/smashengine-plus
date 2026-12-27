@@ -1,0 +1,16 @@
+# Brawl: PK Thunder steered round in a loop back into Ness below the stage's ledge (PK Thunder 2 flies left into the side wall).
+fighters ness fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+234 0 - 0 0
+250 0 - 127 0
+258 0 - 0 0
+262 0 B 0 127
+264 0 - 0 0
+282 0 - -127 127
+286 0 - 127 -127
+301 0 - -127 0
+380 0 - 0 0

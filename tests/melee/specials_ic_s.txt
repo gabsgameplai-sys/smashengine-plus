@@ -1,0 +1,13 @@
+# Squall Hammer (side B, ref: ftpopospecials.c, ftnanaspecials.c) on the ground with Nana near: Popo's S2 and Nana's SpecialS_0 spin
+# together toward Fox (the hammer hits Fox), B presses make them rise (x10 counted against x68). GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 127 0
+133 0 - 127 0
+160 0 - 0 0
+200 0 - 0 0

@@ -1,0 +1,14 @@
+# miigunner walks to 35, full jump at 380, neutral B at 395; loadout 3111: Grenade Launch (recorded again with the probe's early loadout: the variant's weapon is made)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mii_g_an3_art.txt out.jsonl --ticks 700
+fighters miigunner fox
+loadout 0 3111
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 - 0 0
+380 0 X 0 0
+392 0 - 0 0
+395 0 B 0 0
+397 0 - 0 0

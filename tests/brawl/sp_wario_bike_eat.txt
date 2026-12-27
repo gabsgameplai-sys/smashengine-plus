@@ -1,0 +1,18 @@
+# Brawl specials: Wario Bike: the bike falls over on a turn at the slowest speed and is left as an item, then Wario's Chomp eats it (Final Destination).
+# Port 0 is Wario (x=+60, 40%), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+percent 0 40
+
+220 0 B -127 0
+222 0 - -127 0
+262 0 - 127 0
+295 0 - -127 0
+400 0 - 0 0
+430 0 - 40 0
+450 0 - 0 0
+455 0 B 0 0
+457 0 - 0 0
+600 0 - 0 0

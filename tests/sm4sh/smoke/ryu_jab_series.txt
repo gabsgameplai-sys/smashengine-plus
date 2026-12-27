@@ -1,0 +1,21 @@
+# Ryu (port 0) taps the attack button three times at a standing no-input Fox (port 1), Final Destination: the light jab
+# (motion 0x213), then the second (0x51) and third jab (0x52) of the series. A smoke scenario: there is no game trace for it
+# (claims sm4sh.ryu.*), tests/sm4sh/smoke/run.sh runs it on the sim and check.py reads the `expect` lines.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 37 531
+# expect: seen 0 37 81
+# expect: seen 0 37 82
+# expect: percent_gt 1 5
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0
+391 0 - 0 0
+399 0 A 0 0
+400 0 - 0 0
+422 0 A 0 0
+423 0 - 0 0

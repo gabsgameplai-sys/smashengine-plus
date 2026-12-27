@@ -1,0 +1,13 @@
+# Brawl specials: Peach floating, Down aerial (A and down) (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 X 0 0
+275 0 XA 0 -127
+277 0 X 0 0
+330 0 - 0 0
+500 0 - 0 0

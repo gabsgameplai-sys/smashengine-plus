@@ -1,0 +1,16 @@
+# pickel: the up special from a full hop (390, stick up-left), steered down (430), up (470), level (500), up a little (560). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_elytra.txt out.jsonl --ticks 1000
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - 0 0
+390 0 B -1 1
+392 0 - 0 0
+430 0 - -1 -0.7
+470 0 - -1 0.7
+500 0 - -1 0
+560 0 - -1 0.4
+640 0 - 0 0

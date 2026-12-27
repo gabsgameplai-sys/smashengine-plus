@@ -1,0 +1,33 @@
+# Can Fox jump out of his reflector? Not in SSB64: the loop's only interrupt is the turn
+# (ftFoxSpecialLwLoopProcInterrupt -> ftFoxSpecialLwTurnCheckInterruptLoop), the start, hit and
+# end statuses have none, and letting go of B only ends it once the 18-frame release lag is over.
+# Fox shines, then presses jump (C-up) and tilts the stick up during the start, the loop, after
+# letting go of B and in the end motion; none of it jumps. Once back in Wait a jump comes out.
+# Hyrule Castle, Fox 1 a no-input dummy far away. GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 -80
+401 0 B 0 0
+# jump during the start
+404 0 BU 0 0
+405 0 B 0 0
+# jump and stick-up jump during the loop
+416 0 BU 0 0
+417 0 B 0 0
+420 0 B 0 80
+424 0 B 0 0
+# let go of B inside the release lag: the loop waits it out
+425 0 - 0 0
+428 0 U 0 0
+429 0 - 0 0
+# jump during SpecialLwEnd
+436 0 U 0 0
+437 0 - 0 0
+444 0 - 0 80
+446 0 - 0 0
+# back in Wait: this one jumps
+470 0 U 0 0
+471 0 - 0 0

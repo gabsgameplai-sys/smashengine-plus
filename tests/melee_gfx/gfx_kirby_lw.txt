@@ -1,0 +1,10 @@
+# Stone on the ground (ref: ftkirbyspeciallw.c): the start (SpecialLw1), the stone held, and the release (SpecialLwEnd).
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -90
+132 0 - 0 0
+420 0 - 0 0

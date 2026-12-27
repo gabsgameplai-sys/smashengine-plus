@@ -1,0 +1,24 @@
+# Sheik's needles against a Falco that defends: a needle into Falco's (powershielded, then held)
+# shield, one into Falco's reflector (it comes back past Sheik), then Falco runs up and Sheik
+# throws a full charge at him (a needle that hits can glance off and bounce).
+fighters sheik falco
+stage last
+skip_entry
+items off
+
+# Falco shields, Sheik throws one needle into it
+130 1 R 0 0
+130 0 B 0 0
+131 0 - 0 0
+190 1 - 0 0
+# Falco holds the reflector, Sheik throws one into it
+230 1 B 0 -127
+231 1 B 0 0
+236 0 B 0 0
+237 0 - 0 0
+300 1 - 0 0
+# Falco runs up while Sheik charges to full; she throws all six at him
+320 1 - -127 0
+340 0 B 0 0
+384 1 - 0 0
+420 0 - 0 0

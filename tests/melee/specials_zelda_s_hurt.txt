@@ -1,0 +1,12 @@
+# Zelda hit during Din's Fire (ref: ftZd_Init_801393AC / it_802C3D44): Fox's blaster hits her in SpecialSLoop; her take_dmg_cb lets the
+# fireball go (owner and master cleared), it flies on unsteered and ends without an explosion. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+
+130 0 B 100 0
+135 0 B 0 0
+150 1 B 0 0
+151 1 - 0 0
+210 0 - 0 0

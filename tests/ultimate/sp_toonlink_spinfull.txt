@@ -1,0 +1,11 @@
+# toonlink: the Spin Attack (up B) at a Fox that has run off, held B for the charged spin, and the ground spin with the stick leaning away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_toonlink_spinfull.txt out.jsonl --ticks 900
+fighters toonlink fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 1
+400 0 - 0 0
+560 0 B 0.6 1
+562 0 - 0 0

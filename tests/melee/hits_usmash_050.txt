@@ -1,0 +1,14 @@
+# Fox up-smash (C-stick up, uncharged) on a standing Fox dummy at 50%, for knockback scaling.
+# Positioning as in hits_jab.txt; only the victim's starting percent differs across
+# hits_usmash_{000,050,100,150}.txt. Expect one "damage" event whose knockback grows with percent.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 50
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0

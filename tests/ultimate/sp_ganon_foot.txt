@@ -1,0 +1,11 @@
+# ganon: a dash at an idle Fox, then Wizard's Foot (down B) on the ground. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_foot.txt out.jsonl --ticks 700
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl: Popo's down tilt (crawl attack) on the dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+330 0 A 0 -50
+334 0 - 0 0

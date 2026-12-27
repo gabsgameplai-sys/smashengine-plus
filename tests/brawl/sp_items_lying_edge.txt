@@ -1,0 +1,17 @@
+# Brawl items: a lying banana pushed off a soft platform's edge (Battlefield). Diddy Kong (port 0, the right platform, x=+40, facing
+# left) walks left, pulls a banana (down B: it lands on the platform behind him), then walks back right into it and stops: his push
+# takes it off the platform's right edge and it falls to the main floor, where it lies again. Port 1 (Mario) stands still.
+fighters diddy mario
+stage battlefield
+items off
+dummy 1
+
+215 0 - -60 0
+226 0 - 0 0
+250 0 - 0 -30
+252 0 - 0 -50
+255 0 - 0 -60
+256 0 B 0 -70
+258 0 - 0 0
+350 0 - 60 0
+379 0 - 0 0

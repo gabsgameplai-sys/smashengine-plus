@@ -1,0 +1,12 @@
+# Brawl specials: Link's Spin Attack charged on the ground (Final Destination).
+# Port 0 presses up-B on tick 220 and holds B to 250.
+# Expect: SpecialHiHold (the charge), then the spin with its added power.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 B 0 0
+250 0 - 0 0
+460 0 - 0 0

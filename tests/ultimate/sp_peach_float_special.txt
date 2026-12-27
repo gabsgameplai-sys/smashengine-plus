@@ -1,0 +1,25 @@
+# peach: three specials out of the float (jump, jump again held = float): the Parasol (up B), the Bomber (side B toward Fox) and Toad (neutral B). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_float_special.txt out.jsonl --ticks 1100
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 X 0 0
+380 0 - 0 1
+382 0 B 0 1
+384 0 - 0 0
+600 0 X 0 0
+602 0 - 0 0
+630 0 X 0 0
+680 0 - -1 0
+682 0 B -1 0
+684 0 - 0 0
+860 0 X 0 0
+862 0 - 0 0
+890 0 X 0 0
+940 0 - 0 0
+942 0 B 0 0
+944 0 - 0 0

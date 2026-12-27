@@ -1,0 +1,23 @@
+# pickel: Create Block off the stage and the refusals. A 300-tick dig (340 .. 640), a short walk right (660 .. 690), a full hop right toward the stage's edge (700) with the neutral special at the top (723); back with a walk left (880), the down special (TNT, 902), then a full hop over the TNT with the special at its top (963: the cell holds the TNT). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. (wave 37, task 53c; ult.pickel.block-fail / block-cell2)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_blockedge.txt out.jsonl --ticks 1150
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+640 0 - 0 0
+660 0 - 1 0
+690 0 - 0 0
+700 0 X 1 0
+712 0 - 0 0
+723 0 B 0 0
+725 0 - 0 0
+880 0 - -1 0
+900 0 - 0 0
+902 0 B 0 -1
+904 0 - 0 0
+940 0 X 0 0
+942 0 - 0 0
+963 0 B 0 0
+965 0 - 0 0

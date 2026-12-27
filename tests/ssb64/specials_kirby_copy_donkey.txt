@@ -1,0 +1,25 @@
+# Kirby copying Donkey Kong and using the copied special N (the Giant Punch) (ref: ftKirbySpecialNCopy*, ftkirbycopydonkeyspecialn.c): the inhale and the copy as
+# in specials_kirby_n_copy, then the copied special on the ground and again in the air.
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Donkey Kong 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby donkey
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0
+700 0 B 0 0
+701 0 - 0 0
+790 0 B 0 0
+791 0 - 0 0
+900 0 U 0 0
+901 0 - 0 0
+920 0 B 0 0
+921 0 - 0 0
+960 0 B 0 0
+961 0 - 0 0
+1100 0 - 0 0

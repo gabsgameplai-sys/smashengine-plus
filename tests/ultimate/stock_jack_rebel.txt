@@ -1,0 +1,35 @@
+# Joker's Rebellion Gauge in a stock match behind, and the last stock's KO: two humans (Fox's input lines drive the human player 2),
+# three stocks each. Fox's blaster taps into Joker 20 units away even, one stock behind (the gauge from damage x 1.25 at
+# standing -0.25), Joker's second KO (the gauge's restart value x the handicap), the taps again two stocks behind (x 1.5), then his
+# last stock's KO and the match's end (GAME). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --eden-set Controls/player_1_connected=true --eden-set Controls/player_1_type=0 \
+#       --wlog "@watch=f4d" tests/ultimate/stock_jack_rebel.txt out.jsonl --ticks 1560
+#   (PB-W-U-STOCKPROBE; claims ult.info.standing, ult.jack.rebel-handi)
+fighters jack fox
+stage end
+items off
+stocks 3
+human 1
+place 300 0 -16 0 -1
+place 300 1 -36 0 1
+320 1 B 0 0
+322 1 - 0 0
+place 400 0 0 -260 1
+520 0 - 0 -1
+526 0 - 0 0
+place 790 0 -16 0 -1
+place 790 1 -36 0 1
+800 1 B 0 0
+802 1 - 0 0
+840 1 B 0 0
+842 1 - 0 0
+place 900 0 0 -260 1
+1020 0 - 0 -1
+1026 0 - 0 0
+place 1290 0 -16 0 -1
+place 1290 1 -36 0 1
+1300 1 B 0 0
+1302 1 - 0 0
+1340 1 B 0 0
+1342 1 - 0 0
+place 1400 0 0 -260 1

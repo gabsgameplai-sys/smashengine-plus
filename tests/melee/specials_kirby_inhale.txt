@@ -1,0 +1,15 @@
+# Kirby's neutral B (the Inhale, ref: ftkirbyspecialn.c) against a standing Mario dummy: Kirby walks up to him, the
+# mouth opens (SpecialN), the loop's catch box takes him (SpecialNCapture0 / CaptureKirby, drawn to the mouth), the
+# mouthful (Eat, EatWait: Mario CaptureWaitKirby, invisible) and, nobody mashing, Mario's grab timer runs out and both are
+# let go (CatchCut / CaptureCut). GO is at tick 123.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+700 0 - 0 0

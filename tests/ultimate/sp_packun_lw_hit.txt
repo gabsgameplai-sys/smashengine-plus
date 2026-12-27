@@ -1,0 +1,11 @@
+# packun: a dash at an idle Fox, then Piranha Prowler (down B) next to him. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_lw_hit.txt out.jsonl --ticks 700
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+374 0 B 0 -1
+376 0 - 0 0

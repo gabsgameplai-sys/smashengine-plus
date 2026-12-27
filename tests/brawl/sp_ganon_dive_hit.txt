@@ -1,0 +1,13 @@
+# Brawl specials: Ganondorf's Dark Dive catching the dummy (Final Destination).
+# Port 0 runs left from tick 215, brakes short of Fox and presses up-B.
+# Expect: the catch (SpecialHiCatch), the throw (SpecialHiThrow) and the damage.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+298 0 - 0 0
+338 0 B 0 127
+340 0 - 0 0
+520 0 - 0 0

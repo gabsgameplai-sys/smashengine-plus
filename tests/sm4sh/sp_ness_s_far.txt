@@ -1,0 +1,9 @@
+# sp_ness_s_far: Ness's PK Fire on the ground (B forward at 310) far from Fox: the bullet's life (PB-W-S4-MECH6, PK Fire's pillar)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_ness_s_far.txt out.jsonl --ticks 480
+fighters ness fox
+stage end
+items off
+dummy 1
+
+310 0 B 1 0
+313 0 - 0 0

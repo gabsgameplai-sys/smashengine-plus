@@ -1,0 +1,12 @@
+# Final Cutter turned round at the start (ref: ftKb_SpecialHi1_IASA: the stick against his facing within specialhi_reverse_upb_stick_range
+# before the script's cmd_vars[3]).
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 90
+131 0 B -80 90
+134 0 - 0 0
+420 0 - 0 0

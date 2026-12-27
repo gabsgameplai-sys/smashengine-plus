@@ -1,0 +1,11 @@
+# mech_oos_jumpstick: Fox shields from 370 and flicks the stick up at 400 with the shield held: the stick jump out of shield (PB-W-S4-MECH, claim sm4sh.guard.oos)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_oos_jumpstick.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+370 1 R 0 0
+400 1 R 0 1
+403 1 - 0 0

@@ -1,0 +1,12 @@
+# Brawl specials: F.L.U.D.D. on the ground, charged and fired (Final Destination).
+# Port 0 presses down-B on tick 220 (SpecialLwStart 0x115, then SpecialLwHold 0x117 charging LA-Basic 64) and presses
+# B again on tick 290 (SpecialLwShoot 0x118). Expect: the FLUDD article (kind 2) and the water.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0
+290 0 B 0 0
+292 0 - 0 0

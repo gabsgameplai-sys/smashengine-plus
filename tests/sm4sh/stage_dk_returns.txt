@@ -1,0 +1,6 @@
+# Idle on the normal form (dk_returns, PB-S4-STG2): both fighters stand at their spawns (claim sm4sh.stage.wufu-spawns).
+#   probes/cemu/run_probe.py tests/sm4sh/stage_dk_returns.txt out.jsonl --ticks 600
+fighters mario fox
+stage dk_returns
+items off
+dummy 1

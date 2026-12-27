@@ -1,0 +1,12 @@
+# Ness's PK Fire (side B, ref: ftnessspecials.c, itnesspkfire.c) on the ground, thrown into the air: the bolt leaves his right hand along x28 / x2C, lives x0 frames (20) and is gone.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 80 0
+133 0 - 0 0
+300 0 - 0 0

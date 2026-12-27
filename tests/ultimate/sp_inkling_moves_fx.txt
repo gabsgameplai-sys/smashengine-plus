@@ -1,0 +1,56 @@
+# inkling: the normals one after the other for the effect / sound inventory: jab 1 .. 2, forward / up / down tilt,
+# forward / up / down smash, dash attack toward the middle, the five aerials from a jump, the three taunts. Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog tests/ultimate/sp_inkling_moves_fx.txt out.jsonl --ticks 1760
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+340 0 A 0 0
+342 0 - 0 0
+352 0 A 0 0
+354 0 - 0 0
+416 0 - -0.5 0
+420 0 A -0.5 0
+422 0 - 0 0
+496 0 - 0 0.5
+500 0 A 0 0.5
+502 0 - 0 0
+576 0 - 0 -0.5
+580 0 A 0 -0.5
+582 0 - 0 0
+650 0 A -1 0
+652 0 - 0 0
+740 0 A 0 1
+742 0 - 0 0
+830 0 A 0 -1
+832 0 - 0 0
+920 0 - -1 0
+928 0 A -1 0
+930 0 - 0 0
+1010 0 X 0 0
+1012 0 - 0 0
+1016 0 A 0 0
+1018 0 - 0 0
+1090 0 X 0 0
+1092 0 - 0 0
+1096 0 A 1 0
+1098 0 - 0 0
+1170 0 X 0 0
+1172 0 - 0 0
+1176 0 A -1 0
+1178 0 - 0 0
+1250 0 X 0 0
+1252 0 - 0 0
+1256 0 A 0 1
+1258 0 - 0 0
+1330 0 X 0 0
+1332 0 - 0 0
+1336 0 A 0 -1
+1338 0 - 0 0
+1420 0 u 0 0
+1422 0 - 0 0
+1530 0 d 0 0
+1532 0 - 0 0
+1640 0 l 0 0
+1642 0 - 0 0

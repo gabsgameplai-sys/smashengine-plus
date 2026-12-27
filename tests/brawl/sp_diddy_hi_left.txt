@@ -1,0 +1,11 @@
+# Brawl specials: Diddy Kong, Rocketbarrel Boost aimed toward the facing side (stick held during the charge) (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 127
+246 0 B -127 127
+290 0 - -127 0
+291 0 - 0 0
+600 0 - 0 0

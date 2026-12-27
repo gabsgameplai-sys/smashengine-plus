@@ -1,0 +1,11 @@
+# mech_shield_drop: Battlefield: Fox on the right platform shields from 370 and moves the stick to (0, -1) at 400 with the shield held: the drop through (PB-W-S4-MECH, claim sm4sh.guard.pass)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_shield_drop.txt out.jsonl --ticks 520
+fighters mario fox
+stage battlefield
+items off
+dummy 0
+
+370 1 R 0 0
+400 1 R 0 -1
+404 1 R 0 0
+430 1 - 0 0

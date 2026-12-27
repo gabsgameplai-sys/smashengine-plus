@@ -1,0 +1,14 @@
+# Armour (PB-ARMOR-S4, claims sm4sh.armor.*): Olimar at 100% calls the Pikmin; Fox's forward smash lands on whistle frame 9 with a
+# knockback that would launch him: the super armour takes it (no threshold).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_lw_armor_smash.txt out.jsonl --ticks 560
+fighters pikmin fox
+stage end
+items off
+percent 0 100
+
+300 0 - 1 0
+358 0 - 0 0
+387 1 A -1 0
+388 1 - 0 0
+390 0 B 0 -1
+392 0 - 0 0

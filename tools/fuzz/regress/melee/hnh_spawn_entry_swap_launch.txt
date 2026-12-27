@@ -1,0 +1,25 @@
+# Half n Half: Smash 4 Battlefield (side A) against Melee's, Melee Link paired with Ultimate Jigglypuff, side A's players at the odd
+# ports (the playtest's 2026-12-23_105423: "got launched high in the air starting the match"). Link started at (40, 24), past the line,
+# and swapped as his entrance ended; Melee's entrance leaves the collision's last position 10 under the fighter (ft_80082A68's floor
+# probe), so the swap's velocity (this tick's move) was 9.9 a tick up and Jigglypuff rose to 890. A swap's move over
+# SPLIT_SWAP_VMAX is a teleport's and no speed (sm_split.c split_swap_to, research/crossgame.md §18.14).
+# regress: until 2400, expect no hnh_wake_launched
+game melee
+fighters melee:link melee:link
+stage sm4sh:BattleField_f
+seed 1
+opp dummy
+items off
+hnh melee:link+ultimate:purin,melee:link+ultimate:purin,melee:link+ultimate:purin,melee:link+ultimate:purin
+stage2 melee:battle
+hnh_entry
+hnh_homes_flipped
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+0 2 - 0 0 0 0
+0 3 - 0 0 0 0
+place 700 0 -30 -1000 1
+place 820 1 30 -1000 -1
+place 940 2 -30 -1000 1
+place 1060 3 30 -1000 -1
+end 2400

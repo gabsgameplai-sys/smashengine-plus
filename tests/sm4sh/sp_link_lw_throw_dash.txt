@@ -1,0 +1,12 @@
+# sp_link_lw_throw_dash: Link pulls a bomb, dashes right and presses A in the run: the dash item throw (ItemLightThrowDash) or a dash attack (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_lw_throw_dash.txt out.jsonl --ticks 560
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+303 0 - 0 0
+340 0 - 1 0
+372 0 A 1 0
+373 0 - 0 0

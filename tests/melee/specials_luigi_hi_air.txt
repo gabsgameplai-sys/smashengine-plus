@@ -1,0 +1,18 @@
+# Luigi's Super Jump Punch in the air (SpecialAirHi, ref: ftluigispecialhi.c): a full hop, then up B with the stick up and back; the
+# air start (the fall stops, the drift is multiplied by vel_x), the slow fall before the script's cmd_vars[0]
+# (grav and the quick-air deceleration), the climb (TransN times vel_mul, tilted by the stick), the helpless fall
+# and the landing lag.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 0 127
+151 0 - -70 127
+200 0 - 80 0
+260 0 - 0 0
+330 0 - 0 0

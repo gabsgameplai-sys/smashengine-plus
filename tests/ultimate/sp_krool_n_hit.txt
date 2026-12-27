@@ -1,0 +1,11 @@
+# krool: a dash at Fox, then Blunderbuss (neutral B) tapped next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_n_hit.txt out.jsonl --ticks 700
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 0
+386 0 - 0 0

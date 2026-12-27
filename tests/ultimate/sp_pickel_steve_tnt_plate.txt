@@ -1,0 +1,18 @@
+# pickel: the down special (TNT, 340), a second tap (the plate with TNT out, 400), then Fox (port 1, scripted, not a dummy) dashes right at 420 and full-hops over the TNT at 445 to land by the plate: does a fighter on the plate light the TNT? Final Destination, items off; Steve starts at x=36 facing left, Fox at -36. (wave 36, task 52c; ult.pickel.plate-open)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tnt_plate.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+
+340 0 B 0 -1
+342 0 - 0 0
+400 0 B 0 -1
+402 0 - 0 0
+420 1 - 1 0
+445 1 X 1 0
+447 1 - 1 0
+480 1 - 0 0
+600 1 - -0.4 0
+620 1 - 0 0
+700 1 - 0.4 0
+720 1 - 0 0

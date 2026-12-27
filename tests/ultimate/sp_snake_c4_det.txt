@@ -1,0 +1,12 @@
+# snake: a run toward Fox, C4 (down B) put down about 15 units from him (outside the stick search), detonated with a second down B 90 ticks later. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_c4_det.txt out.jsonl --ticks 800
+fighters snake fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+329 0 B 0 -1
+331 0 - 0 0
+420 0 B 0 -1
+422 0 - 0 0

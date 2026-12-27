@@ -1,0 +1,12 @@
+# kirby: runs left from 340 at an idle Fox (port 1, dummy), jumps at 364, jumps again at 394 (X held 2 ticks) with the stick left: the tread-range sweep (54f; claim ult.tread-jump.trigger). Final Destination, items off. 
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_kirby_c.txt out.jsonl --ticks 520
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+364 0 X -1 0
+366 0 - -1 0
+394 0 X -1 0
+396 0 - -1 0

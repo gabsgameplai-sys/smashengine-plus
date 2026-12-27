@@ -1,0 +1,17 @@
+# falco: a full jump with the Blaster (B) twice on the way up and down (the air Blaster's recoil and the shots' lines), then a short hop with it once more, at an idle Fox 72 units away. Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_w42e_blaster_air.txt out.jsonl --ticks 800
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+320 0 B 0 0
+322 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+500 0 X 0 0
+503 0 - 0 0
+512 0 B 0 0
+514 0 - 0 0

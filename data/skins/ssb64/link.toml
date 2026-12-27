@@ -1,0 +1,68 @@
+# Link: corrections over the auto labels (data/skins/README.md).
+# His blond hair texture was skin (it went blue under a skin rule), his irises were hair, the shield's face hair, the boots skin, the sword's handle skin.
+version = 1
+
+# the blond hair (was skin), and the flat colour drawn in its place
+[[texture]]
+name = "j23x3"
+label = "hair.hair"
+
+[[texture]]
+name = "@j23d8"
+label = "hair.hair"
+
+[[texture]]
+name = "@j23t1d8"
+label = "hair.hair"
+
+[[texture]]
+name = "@j23t2d8"
+label = "hair.hair"
+
+[[texture]]
+name = "@j23t3d8"
+label = "hair.hair"
+
+# the irises (was hair)
+[[region]]
+texture = "j23x2"
+island = 1
+cluster = 2
+label = "eye.iris"
+
+# the shield: its blue and gold face (was hair) and its white rim (was eye white and clothing)
+[[texture]]
+name = "j06x1"
+label = "armor.plate"
+
+[[texture]]
+name = "j06"
+label = "armor.metal"
+
+# the boots (was skin)
+[[region]]
+texture = "j27"
+island = 1
+cluster = 1
+label = "clothing.shoes"
+
+# the boots (was clothing)
+[[region]]
+texture = "j27"
+island = 1
+cluster = 2
+label = "clothing.shoes"
+
+# the sword's wooden handle (was skin)
+[[region]]
+texture = "j19"
+island = 1
+cluster = 0
+label = "weapon.handle"
+
+[[region]]
+texture = "j19"
+island = 1
+cluster = 2
+label = "weapon.handle"
+

@@ -1,0 +1,11 @@
+# pzenigame: Squirtle (port 0) runs right off the edge and holds down until he is KO'd; the Trainer sends the next Pokemon, Ivysaur, out on the revival
+# platform, which waits it out and falls onto the stage (PT1219: the KO's hand-over, claim ult.ptrainer.ko-change).
+#   probes/switch/run_probe.py --headless tests/ultimate/rebirth_pzenigame.txt out.jsonl --ticks 960
+#! bodies
+fighters pzenigame fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 - 0 -1
+420 0 - 0 0

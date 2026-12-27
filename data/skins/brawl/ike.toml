@@ -1,0 +1,17 @@
+# Ike: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the crest on the back of his cape (it was clothing)
+[[texture]]
+name = "Fit_Ike06"
+label = "mark.emblem"
+
+# the sword's hilt and guard (it was skin and accessory)
+[[texture]]
+name = "Fit_Ike07"
+label = "weapon.handle"
+
+# the orange scarf-cape (it was top and headwear)
+[[texture]]
+name = "Fit_Ike03"
+label = "clothing.outer"

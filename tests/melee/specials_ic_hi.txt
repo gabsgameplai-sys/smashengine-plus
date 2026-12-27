@@ -1,0 +1,12 @@
+# Belay on the ground with Nana synced (ref: ftpopospecialhi.c, ftnanaspecialhi.c, itclimbersstring.c): Popo throws the rope up to Nana, who
+# flies off it and pulls him, then the rope goes. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 127
+133 0 - 0 100
+250 0 - 0 0

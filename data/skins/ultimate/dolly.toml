@@ -1,0 +1,21 @@
+# Terry: corrections over the auto labels (data/skins/README.md).
+# His mouth texture (the inside of the mouth and two rows of teeth) came out as skin.
+version = 1
+
+# the inside of the mouth
+[[texture]]
+name = "skin_dolly_003_col"
+label = "mouth.inside"
+
+# the teeth (the grey clusters of the two tooth-row islands)
+[[region]]
+texture = "skin_dolly_003_col"
+island = 4
+cluster = 0
+label = "mouth.teeth"
+
+[[region]]
+texture = "skin_dolly_003_col"
+island = 5
+cluster = 0
+label = "mouth.teeth"

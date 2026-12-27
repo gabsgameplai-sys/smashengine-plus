@@ -1,0 +1,22 @@
+stage GrPs | Pokemon Stadium | grpstadium.c
+gobj 0 | logic | camera/light joint holder (no meshes) | traced | grpstadium.c:grStadium_OnInit,grPs_StageCallbacks | created first with null callbacks (nothing runs on it); 24 joints, no meshes
+gobj 1 | prop | big screen (video display) | traced | grpstadium.c:grStadium_801D1290,grStadium_801D1390,grStadium_801D2278,grStadium_801D3138 | anim set 0 plays; its dummy texture (GrdPStadiumBG_OVDummy image desc) is swapped for a live render target / replay content; render_cb fn_801D5074; camera subject state set in fn_801D11E4; draw pass 1; its proc also spawns the random far effect below
+gobj 2 | geometry | stadium arena and form controller | traced | grpstadium.c:grStadium_801D13E0,grStadium_801D1520,grStadium_801D4548 | created in OnInit, draw pass 1; owns the form state machine: waits (yakumono x0..x4 neutral, x8..xC form), picks fire(3)/grass(4)/rock(6)/water(9), loads GrPs1..4.dat, plays sounds 0x75300/0x75301, sinks the old form (scale Y), raises the new one, quakes the camera, then returns to the neutral form 5. Calls Ground_InitMapColl but no StageData joint is bound to it (the lines it owns are not listed), so the model is judged to be the fixed arena body; mesh identity (two mesh joints, 60 meshes) inferred
+gobj 3 | unused | placeholder for the fire form (real model in GrPs1.dat) | inferred | grpstadium.c:grStadium_801D4548,grPs_803E1248 | one empty joint here; the engine's form creation (grStadium_801D10F8(3)) uses the form file's GObj 3; carries lines 1 and 2 via StageData
+gobj 4 | unused | placeholder for the grass form (real model in GrPs2.dat) | inferred | grpstadium.c:grStadium_801D4548,grPs_803E1248 | one empty joint; line 3 via StageData
+gobj 5 | geometry | neutral form (flat main stage with its platforms) | traced | grpstadium.c:grStadium_801D1570,grStadium_801D13E0 | created by GObj 2's init (xDE = 5, the default form); carries collision line 4 (StageData {4,5,0}); anim set 0; when a form arrives it shrinks (scale Y to 0.05) and is deleted, and is rebuilt when the form leaves
+gobj 6 | unused | placeholder for the rock form (real model in GrPs4.dat) | inferred | grpstadium.c:grStadium_801D4548,grPs_803E1248 | one empty joint; line 5 via StageData
+gobj 7 | unused | placeholder for the water form's side piece (real model in GrPs3.dat) | inferred | grpstadium.c:stageGObj7_8_OnInit,grStadium_801D1A38 | one empty joint here
+gobj 8 | unused | placeholder for the water form's other side piece (real model in GrPs3.dat) | inferred | grpstadium.c:stageGObj7_8_OnInit,grStadium_801D1A38 | one empty joint here
+gobj 9 | unused | placeholder for the water form (real model in GrPs3.dat) | inferred | grpstadium.c:grStadium_801D1A38,grPs_803E1248 | one empty joint; the data's own collision link is {line 0, joint 7}; line 7 via StageData
+joint 5 0 | geometry | neutral form root | traced | grpstadium.c:grPs_803E1248 | collision line 4
+pass 1 | 1 | grpstadium.c:grStadium_801D1290
+pass 2 | 1 | grpstadium.c:grStadium_801D13E0
+moves 5 | map animation set 0; shrinks/rises in scale Y during form changes | grpstadium.c:grStadium_801D4548
+creates 2 | gobj 5 | in its init (neutral form) | grpstadium.c:grStadium_801D13E0
+creates 2 | gobj 3 | form change state 4 when fire is picked (file GrPs1.dat) | grpstadium.c:grStadium_801D4548
+creates 2 | gobj 4 | form change when grass is picked (GrPs2.dat) | grpstadium.c:grStadium_801D4548
+creates 2 | gobj 9 | form change when water is picked (GrPs3.dat) | grpstadium.c:grStadium_801D4548
+creates 2 | gobj 6 | form change when rock is picked (GrPs4.dat) | grpstadium.c:grStadium_801D4548
+creates 2 | gobj 5 | form change returning to neutral | grpstadium.c:grStadium_801D4548
+effect 1 | 0x7530 | random far effect: 1 in 200 frames at (+-100..300, -100, -660) behind the stage (crowd/background flash, role of the effect itself not established) | grpstadium.c:grStadium_801D1E20

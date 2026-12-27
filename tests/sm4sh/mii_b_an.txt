@@ -1,0 +1,12 @@
+# miifighter walks to 35, full jump at 380, neutral B at 395
+#   probes/cemu/run_probe.py tests/sm4sh/mii_b_an.txt out.jsonl --ticks 600
+fighters miifighter fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+380 0 X 0 0
+392 0 - 0 0
+395 0 B 0 0
+397 0 - 0 0

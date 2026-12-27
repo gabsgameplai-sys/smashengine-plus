@@ -1,0 +1,11 @@
+# Brawl specials: R.O.B., Robo Burner, tap, land, wait on the ground a little over a second and use it again (the fuel fills IC 4044 a frame on the ground) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+290 0 - 0 0
+400 0 B 0 100
+402 0 - 0 100
+700 0 - 0 0

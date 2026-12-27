@@ -1,0 +1,12 @@
+# mario: a dash off the right edge, the jump back (as ledge_grab) and Super Jump Punch straight up (stick up) from below the ledge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_up_edge_b.txt out.jsonl --ticks 820
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+370 0 X -1 0
+372 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0

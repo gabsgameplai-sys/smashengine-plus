@@ -1,0 +1,17 @@
+# Brawl walls: Mario's double jump into Final Destination's underside: the slanted ceiling under the ledge stops it (Stop_Ceil),
+# he falls along the slanted wall below it (line 11) and wall-jumps off it with a flick of the stick to the right.
+# Port 0 jumps off the right edge, drifts back left under the stage and jumps again toward the ceiling.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+213 0 - 127 0
+226 0 X 127 0
+228 0 - 127 0
+252 0 - -127 0
+262 0 - 0 0
+288 0 - -127 0
+308 0 X -127 0
+310 0 - -127 0
+338 0 - 127 0

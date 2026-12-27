@@ -1,0 +1,15 @@
+# edge: normals script 'nrm_tilts' (utilt dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_nrm_utilt_dtilt.txt out.jsonl --ticks 1113
+fighters edge fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+462 0 A 0 0.6
+464 0 - 0 0
+836 0 - -1 0
+850 0 - 0 0
+907 0 A 0 -0.6
+909 0 - 0 0

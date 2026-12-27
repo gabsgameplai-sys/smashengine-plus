@@ -1,0 +1,17 @@
+# Fox's reflector (special LW) against a Fox beside him. Unlike Melee's shine, SSB64's reflector has
+# no hitbox of its own: the first frame of its start motion carries an ordinary attack from the
+# motion script (5%, angle 0, 75 knockback here), which launches the neighbour; the reflect volume
+# only comes up in the loop. Fox then holds B through the loop and lets go: SpecialLwEnd -> Wait.
+# Hyrule Castle; Fox 0 walks up to Fox 1 (a no-input dummy) first. GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+dummy 1
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 B 0 -80
+461 0 B 0 0
+490 0 - 0 0

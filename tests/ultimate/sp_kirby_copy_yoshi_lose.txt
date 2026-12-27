@@ -1,0 +1,17 @@
+# kirby: the yoshi copy as in sp_kirby_copy_yoshi, then the down taunt (d-pad down) at 500 drops it (the hat leaves), then neutral B at 560: the plain Inhale again. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_yoshi_lose.txt out.jsonl --ticks 760
+fighters kirby yoshi
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+500 0 d 0 0
+502 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0

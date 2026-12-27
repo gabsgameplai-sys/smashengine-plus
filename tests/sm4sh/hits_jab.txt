@@ -1,0 +1,13 @@
+# Mario (port 0) jabs a standing no-input Fox (port 1). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/hits_jab.txt out.jsonl --ticks 480
+# The dash/brake below stops Mario at x=47.68, 12.3 from Fox (x=60). Jab 1 connects on the
+# tick it starts (Fox: 2.625% = 2.5 x 1.05 freshness, 6 frames of hitlag each, 12 hitstun).
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0
+392 0 - 0 0

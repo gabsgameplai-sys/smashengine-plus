@@ -1,0 +1,15 @@
+# Brawl specials: Ganondorf's Dark Dive catching the dummy from a jump (Final Destination).
+# Port 0 runs left, jumps short of Fox and presses up-B in the air.
+# Expect: the air catch, the throw and the landing.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+298 0 - 0 0
+328 0 X 0 0
+338 0 - 0 0
+340 0 B 0 127
+342 0 - 0 0
+540 0 - 0 0

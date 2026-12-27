@@ -1,0 +1,9 @@
+# Inkling ink (neutral B held 40 ticks, released) from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_ink.txt out.jsonl --ticks 700
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+360 0 - 0 0

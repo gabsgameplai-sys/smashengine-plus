@@ -1,0 +1,35 @@
+# A regrab without touching the ground: Mario (port 0) at Final Destination's left ledge and Fox (port 1)
+# at its right one, reached as in ledge_getup; a ledge jump drifting out, then back down onto the ledge.
+# The first catch was intangible; this one isn't (instance flag 0x59 comes back only on the ground). Fox
+# comes back into the catch box while the regrab lockout (common param 115, 54 frames from the jump) still
+# runs and catches on the frame it ends; Mario after it. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/ledge_regrab.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+
+300 0 - -0.6 0
+300 1 - 0.6 0
+400 0 - 0 0
+400 1 - 0 0
+410 0 - 0.4 0
+410 1 - -0.4 0
+411 0 - 0 0
+411 1 - 0 0
+440 0 X -1 0
+440 1 X 1 0
+442 0 - -1 0
+442 1 - 1 0
+460 0 - 1 0
+460 1 - -1 0
+520 0 - 0 0
+520 1 - 0 0
+# a ledge jump drifting away from the stage, then back down onto the ledge
+600 0 X 0 0
+600 1 X 0 0
+602 0 - -1 0
+602 1 - 1 0
+640 1 - -1 0
+650 0 - 1 0
+700 0 - 0 0
+700 1 - 0 0

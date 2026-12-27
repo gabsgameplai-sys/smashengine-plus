@@ -1,0 +1,17 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party and .party-*): Winged Pikmin from a jump: the party gathers on Olimar (54, 55, 56), the lift is the recorded one (apex above 38) and they drop off near the floor (claim sm4sh.pikmin.winged).
+# Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: item_state 54
+# expect: item_state 55
+# expect: item_state 56
+# expect: ymax_gt 0 38
+# expect: items_final 3
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+325 0 B 0 1
+327 0 - 0 0

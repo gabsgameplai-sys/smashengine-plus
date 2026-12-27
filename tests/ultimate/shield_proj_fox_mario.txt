@@ -1,0 +1,14 @@
+# fox's blaster at Mario's shield (taps, then a burst).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_proj_fox_mario.txt out.jsonl --ticks 680
+fighters fox mario
+stage end
+items off
+
+380 1 R 0 0
+400 0 B 0 0
+402 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+450 0 B 0 0
+520 0 - 0 0
+640 1 - 0 0

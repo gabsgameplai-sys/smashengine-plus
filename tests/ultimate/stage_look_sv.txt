@@ -1,0 +1,9 @@
+# animal_village: a short idle run for the stage-look strips (PB-U-STGLOOK-B): tools/sidebyside.py compares the scenery of the game's frame and ours; the
+# fighters stand at their spawns, the trace is only the camera's and the stage's clock.
+#   probes/switch/run_probe.py tests/ultimate/stage_look_sv.txt out.jsonl --ticks 420 --headless
+fighters mario fox
+stage animal_village
+items off
+dummy 1
+
+420 0 - 0 0

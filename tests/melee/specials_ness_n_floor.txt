@@ -1,0 +1,12 @@
+# Ness's PK Flash held until it comes down on the floor (itNesspkflash_UnkMotion0_Coll -> state 2: it fizzles after the explosion delay, no explosion); Ness's hold goes on until the flash is gone.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 0
+300 0 - 0 0
+400 0 - 0 0

@@ -1,0 +1,77 @@
+# Ness: corrections over the auto labels (data/skins/README.md).
+# His shorts shared the shirt's label (top), his backpack, its straps and his belt came out as top too (they are
+# brown leather, not the stripes), and the bat's wood was labelled gloves (it shares def_ness_002's name stem).
+version = 1
+
+# the bat (def_ness_002 is only the bat)
+[[texture]]
+name = "def_ness_002_col"
+label = "weapon.handle"
+
+# the shorts
+[[region]]
+texture = "def_ness_001_col"
+island = 13
+label = "clothing.bottom"
+
+# the backpack, its straps and the belt
+
+[[region]]
+texture = "def_ness_001_col"
+island = 5
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 10
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 11
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 12
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 14
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 15
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 17
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 18
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 24
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 25
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 23
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_ness_001_col"
+island = 35
+label = "clothing.accessory"

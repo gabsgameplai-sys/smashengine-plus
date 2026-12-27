@@ -1,0 +1,13 @@
+# pichu: a dash right off Final Destination's edge, a jump back, then Skull Bash (side B held 30 ticks) toward the stage. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_skull_ledge.txt out.jsonl --ticks 700
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+345 0 B -1 0
+376 0 - -1 0
+378 0 - 0 0

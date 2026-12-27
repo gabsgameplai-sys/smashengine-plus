@@ -1,0 +1,23 @@
+# Link: corrections over the auto labels (data/skins/README.md).
+# The Hylian Shield and the Master Sword came out as clothing (shield, blade) and skin (the sword's grip and guard).
+version = 1
+
+# the shield: plate, with its eagle as a mark
+[[texture]]
+name = "nut_400c003e"
+label = "armor.plate"
+
+[[region]]
+texture = "nut_400c003e"
+island = 8
+label = "mark.emblem"
+
+# the Master Sword: grip and guard, with the blade
+[[texture]]
+name = "nut_400c003c"
+label = "weapon.handle"
+
+[[region]]
+texture = "nut_400c003c"
+island = 1
+label = "weapon.blade"

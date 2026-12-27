@@ -1,0 +1,13 @@
+# master (Byleth): as sp_master_uhit_air with the up special pressed at 358 (a jump at 336): the air whip's catch of Fox near the jump's top. Final Destination, items off. (wave 39m)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_airc.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 X 0 0
+338 0 - 0 0
+358 0 B 0 1
+360 0 - 0 0

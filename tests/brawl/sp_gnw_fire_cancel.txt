@@ -1,0 +1,11 @@
+# Brawl specials: Fire cancelled in the parachute by a neutral aerial (Final Destination).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - 0 0
+290 0 A 0 0
+292 0 - 0 0

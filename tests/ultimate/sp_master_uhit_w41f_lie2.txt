@@ -1,0 +1,14 @@
+# master (Byleth): as sp_master_uhit_w41f_lie, the up special 20 ticks earlier (Fox has just landed). Wave 41f.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_w41f_lie2.txt out.jsonl --ticks 800
+fighters master fox
+stage end
+items off
+percent 1 0
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+370 0 A 0 1
+372 0 - 0 0
+520 0 B 0 1
+522 0 - 0 0

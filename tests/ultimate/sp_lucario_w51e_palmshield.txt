@@ -1,0 +1,12 @@
+# lucario: a dash at Fox, who shields from 330 to 480, then Force Palm (side B) at the shield. Final Destination, items off. (wave 51e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_w51e_palmshield.txt out.jsonl --ticks 700
+fighters lucario fox
+stage end
+items off
+
+300 0 - -1 0
+330 1 R 0 0
+332 0 - 0 0
+336 0 B -1 0
+338 0 - 0 0
+480 1 - 0 0

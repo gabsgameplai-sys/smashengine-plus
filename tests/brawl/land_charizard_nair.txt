@@ -1,0 +1,13 @@
+# Brawl: charizard's nair in a full hop, whiffing, then the landing.
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+231 0 - 0 0
+261 0 X 0 0
+262 0 - 0 0
+270 0 A 0 0
+272 0 - 0 0
+420 0 - 0 0

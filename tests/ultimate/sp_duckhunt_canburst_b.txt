@@ -1,0 +1,11 @@
+# duckhunt: a 12-tick dash toward the idle Fox, then the can: its flight hits him at 383 and it bursts at 384. Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_canburst_b.txt out.jsonl --ticks 600
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 - 0 0
+322 0 B 0 0
+324 0 - 0 0

@@ -1,0 +1,69 @@
+# Fox's ledge options on Final Destination's left ledge (0%: the quick options): each cycle walks to the left edge
+# (teeter), turns to face the stage, short hops, drifts off and catches the ledge facing right
+# (CliffCatch, CliffWait), then takes one option: climb (stick toward the stage), roll (R), attack
+# (A), jump (X), drop (stick down, then a double jump back to the stage). Port 1 stands still.
+# GO is at tick 123; cycles are 260 ticks apart.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# climb
+130 0 - -30 0
+250 0 - 0 0
+260 0 - 40 0
+264 0 - 0 0
+290 0 X 0 0
+292 0 - 0 0
+305 0 - -127 0
+312 0 - 0 0
+340 0 - 127 0
+342 0 - 0 0
+# roll
+390 0 - -30 0
+510 0 - 0 0
+520 0 - 40 0
+524 0 - 0 0
+550 0 X 0 0
+552 0 - 0 0
+565 0 - -127 0
+572 0 - 0 0
+600 0 R 0 0
+601 0 - 0 0
+# attack
+650 0 - -30 0
+770 0 - 0 0
+780 0 - 40 0
+784 0 - 0 0
+810 0 X 0 0
+812 0 - 0 0
+825 0 - -127 0
+832 0 - 0 0
+860 0 A 0 0
+861 0 - 0 0
+# jump
+910 0 - -30 0
+1030 0 - 0 0
+1040 0 - 40 0
+1044 0 - 0 0
+1070 0 X 0 0
+1072 0 - 0 0
+1085 0 - -127 0
+1092 0 - 0 0
+1120 0 X 0 0
+1121 0 - 0 0
+# drop
+1170 0 - -30 0
+1290 0 - 0 0
+1300 0 - 40 0
+1304 0 - 0 0
+1330 0 X 0 0
+1332 0 - 0 0
+1345 0 - -127 0
+1352 0 - 0 0
+1380 0 - 0 -127
+1382 0 - 0 0
+1392 0 X 127 0
+1394 0 - 127 0
+1420 0 - 0 0

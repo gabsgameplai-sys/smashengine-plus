@@ -1,0 +1,12 @@
+# mech_fs_g384: Mario dashes, jumps at 350 and presses jump at 384 over Fox standing (dummy): the footstool's reach in height (PB-W-S4-MECH2, claim sm4sh.tread.contact)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_fs_g384.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+350 0 X 1 0
+353 0 - 1 0
+384 0 X 1 0
+386 0 - 1 0
+400 0 - 0 0

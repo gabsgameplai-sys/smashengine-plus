@@ -1,0 +1,14 @@
+# Peach pulls a vegetable, short hops and drops it in the air with Z at 462 (the Z-drop of a fighter's own item: no speed), far from Fox.
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_peach_turnip_zdrop.txt out.jsonl --ticks 690
+# --ticks 690
+fighters peach fox
+stage end
+items off
+dummy 1
+
+390 0 B 0 -1
+391 0 - 0 0
+450 0 X 0 0
+452 0 - 0 0
+462 0 Z 0 0
+463 0 - 0 0

@@ -1,0 +1,17 @@
+# Brawl projectiles: Fox's reflector (down-B) hitting the other Fox (Final Destination).
+# Both Foxes dash toward each other for 12 frames and brake to x=+-2.7, clear of each other (no
+# jostle); port 0 taps down-B.
+# Expect: SpecialLwStart (0x115) with the body intangible, its two hitboxes on frame 2 (5% and 4%,
+# angle 10, electric) hit port 1 for 5.25% (knockback 66.29): port 0 in 10 frames of hitlag (7 x 1.5,
+# IC 2028), port 1 shaking in DamageElec for those frames with no hitlag counter, then flying; port 0
+# goes on to SpecialLwLoop (0x11A) and, B being released, SpecialLwEnd (0x11C).
+fighters fox fox
+stage final
+items off
+
+212 0 - -127 0
+212 1 - 127 0
+224 0 - 0 0
+224 1 - 0 0
+255 0 B 0 -80
+257 0 - 0 0

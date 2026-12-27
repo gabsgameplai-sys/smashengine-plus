@@ -1,0 +1,16 @@
+# Villager's Timber sprout planted and left alone: its life (param_sprout life) sends it to DISAPPEAR and away; before it stood for the match (PB-U-OBJECTS, claim ult.murabito.sprout-life)
+# expect-none obj_long_lived:* obj_stuck:*
+game ultimate
+fighters murabito mario
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+place 0 0 -30 0.01026 1
+place 0 1 60 0.01026 -1
+100 0 B 0 -127 0 0
+102 0 - 0 0 0 0
+200 0 - -127 0 0 0
+230 0 - 0 0 0 0
+2100 0 - 0 0 0 0

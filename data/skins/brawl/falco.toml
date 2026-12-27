@@ -1,0 +1,100 @@
+# Falco: corrections over the auto labels (data/skins/README.md).
+# His hands' and legs' blue feathers sit in the holster and boots textures, where they came out unlabelled (or as accessory).
+version = 1
+
+# the holster texture's blue panel is the hands' feathers; its leather is restored island by island below
+[[texture]]
+name = "FalcoHolster001"
+label = "body.feathers"
+
+# the boots texture's blue strips are the legs' feathers; the boots are restored island by island below
+[[texture]]
+name = "FalcoBoots001"
+label = "body.feathers"
+
+# FalcoHolster001: the parts that were right
+[[region]]
+texture = "FalcoHolster001"
+island = 1
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 2
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 4
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 6
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 8
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 10
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 13
+label = "clothing.accessory"
+
+[[region]]
+texture = "FalcoHolster001"
+island = 15
+label = "clothing.accessory"
+
+# FalcoBoots001: the parts that were right
+[[region]]
+texture = "FalcoBoots001"
+island = 1
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 2
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 4
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 5
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 6
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 7
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 9
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 10
+label = "clothing.shoes"
+
+[[region]]
+texture = "FalcoBoots001"
+island = 11
+label = "clothing.shoes"

@@ -1,0 +1,12 @@
+# Brawl items: whether R.O.B.'s Gyro spinning on the floor takes part in the item jostle. R.O.B. (port 0, x=+60) charges and fires a Gyro, which rolls
+# to x -38 and spins there; Fox (port 1, x=-60) walks right into it and stands over it without taking it up (Final Destination).
+fighters robot fox
+stage final
+items off
+
+250 0 B 0 -100
+254 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+640 1 - 60 0
+663 1 - 0 0

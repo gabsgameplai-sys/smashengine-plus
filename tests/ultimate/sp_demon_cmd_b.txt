@@ -1,0 +1,18 @@
+# Kazuya: command inputs: forward, neutral, down, down-forward + A (the Electric Wind God Fist), then 236 + A. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_cmd_b.txt out.jsonl --ticks 800
+fighters demon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+380 0 - -1 0
+383 0 - 0 0
+386 0 - 0 -1
+389 0 A -1 -1
+392 0 - 0 0
+560 0 - 0 -1
+563 0 - -1 -1
+566 0 A -1 0
+569 0 - 0 0

@@ -1,0 +1,11 @@
+# The match start's entrance (ref: ft/ft_0C31.c; melee_entry.c): no skip_entry, so both fighters enter as
+# in VS. Mario (port 0, at the stage's middle) waits unseen 5 frames, rises on the trophy stand for 30
+# (EntryStart), sinks with it for 30 (EntryEnd) and falls the 8 units to the stage; Fox (port 1, on the top
+# platform) does the same 5 frames later. No input. The game's own ECB for the entrance (mv.co.entry.x2C)
+# and the hurtboxes squashed by the root's Y scale are not compared there (divergence melee.entry.out-of-play).
+fighters mario fox
+stage battle
+items off
+dummy 1
+
+250 0 - 0 0

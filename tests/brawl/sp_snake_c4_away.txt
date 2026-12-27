@@ -1,0 +1,14 @@
+# Brawl: C4 placed, Snake runs clear of it and detonates it: the blast hits nobody.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+330 0 B 0 -127
+332 0 - 0 0
+372 0 - 127 0
+420 0 - 0 0
+440 0 B 0 -127
+442 0 - 0 0

@@ -1,0 +1,10 @@
+# Graphics comparison (tools/melee_gfx.sh): Falco's Blaster (neutral B tapped at 130: the draw, the shot's muzzle
+# blast) on Final Destination against a standing Fox.
+fighters falco fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+133 0 - 0 0
+220 0 - 0 0

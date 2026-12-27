@@ -1,0 +1,50 @@
+# Yoshi: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the saddle (its shell piece and the rest of it) is not his scales
+[[region]]
+texture = "Yoshi_Face"
+island = 5
+label = "clothing.accessory"
+
+# the boots: cuff, upper, striped sole, toe cap, trim and the strips of the sole
+[[region]]
+texture = "Yoshi_Face"
+island = 6
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 8
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 9
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 11
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 12
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 13
+label = "clothing.shoes"
+
+[[region]]
+texture = "Yoshi_Face"
+island = 14
+label = "clothing.shoes"
+
+# the tongue
+[[region]]
+texture = "Yoshi_Face"
+island = 10
+label = "mouth.tongue"

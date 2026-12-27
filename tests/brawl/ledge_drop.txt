@@ -1,0 +1,18 @@
+# Brawl ledge: Marth catches the right ledge (as ledge_grab.txt) and drops with the stick away from the
+# stage (Fall; the regrab lockout LA-Basic 2 starts), double-jumps straight up at once and falls back onto
+# the ledge, catching it again once the lockout has run out.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 - 127 0
+322 0 - 0 0
+326 0 X 0 0
+330 0 - 0 0
+440 0 - 0 0

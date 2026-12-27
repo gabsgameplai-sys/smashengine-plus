@@ -1,0 +1,23 @@
+# Half n Half: Smash 4's Miiverse (side A) against Brawl's PictoChat, side A's players at the odd ports (as the playtest's lone player in
+# the second slot, 2026-12-23_110002, Brawl Link at Miiverse's point 1, x 60): three of the four start points were past the line, the
+# bodies swapping to their twins at the entrance's end. Now each starts in its own half (sm_split.c start_point, research/crossgame.md §18.14).
+# regress: until 2400, expect no hnh_start_side
+game brawl
+fighters brawl:link brawl:link
+stage sm4sh:end/Miiverse
+seed 1
+opp dummy
+items off
+hnh brawl:link+sm4sh:zelda,brawl:link+sm4sh:zelda,brawl:link+sm4sh:zelda,brawl:link+sm4sh:zelda
+stage2 brawl:PICTCHAT_en
+hnh_entry
+hnh_homes_flipped
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+0 2 - 0 0 0 0
+0 3 - 0 0 0 0
+place 700 0 -30 -1000 1
+place 820 1 30 -1000 -1
+place 940 2 -30 -1000 1
+place 1060 3 30 -1000 -1
+end 2400

@@ -1,0 +1,18 @@
+# Catch (PB-W-S4-ITEMS3): Fox picks up the Beam Sword (A), throws it straight up (grab, the stick flicked up: the up smash throw, as
+# item_sword_throws), stands, and presses A as it comes down past his hand (1314; _b 1316, _c 1318)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_catch_sword_a.txt out.jsonl --ticks 1600
+#   --ticks 1600
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1116 1 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 Z 0 1
+1191 1 - 0 0
+1314 1 A 0 0
+1315 1 - 0 0

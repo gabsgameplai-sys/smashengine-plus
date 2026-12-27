@@ -1,0 +1,30 @@
+# link: forward smash by the stick (A with the stick flicked toward his facing) on Dream Land, A pressed again 16 ticks later: with the stick still held
+# forward (300), held half forward (420), back at neutral (540), and flicked forward again (660): which presses make the second swing.
+# Fox, a neutral CPU, on the other platform.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_fsmash2_stick.txt out.jsonl --ticks 780
+fighters link fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 A -1 0
+301 0 - -1 0
+316 0 A -1 0
+317 0 - -1 0
+360 0 - 0 0
+420 0 A -1 0
+422 0 - -0.5 0
+436 0 A -0.5 0
+437 0 - -0.5 0
+470 0 - 0 0
+540 0 A -1 0
+541 0 - 0 0
+556 0 A 0 0
+557 0 - 0 0
+660 0 A -1 0
+661 0 - -1 0
+674 0 - 0 0
+676 0 A -1 0
+677 0 - -1 0
+700 0 - 0 0
+780 0 - 0 0

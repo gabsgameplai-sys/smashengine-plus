@@ -1,0 +1,18 @@
+# Ness's PK Fire (SpecialN; ref: ftnessspecialn.c, wpnesspkfire.c, itnesspkfire.c): the spark leaves on the script's
+# flag 0 from TopN + (100, 180), at 73 along -3.6 degrees on the ground (95 along -38 in the air); it lasts 20 frames.
+# When it touches a fighter it hurts and becomes the pillar (an item): a flame that stays 100 frames, falls to the
+# stage, hurts whoever stands in it, shrinks as it burns and as it is hit.
+# First a plain PK Fire on the ground with nobody near it, then one in the air off a jump.
+# Hyrule Castle: Ness 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left (a dummy). GO at tick ~391.
+fighters ness mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+520 0 U 0 0
+521 0 - 0 0
+540 0 B 0 0
+541 0 - 0 0
+700 0 - 0 0

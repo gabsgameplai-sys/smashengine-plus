@@ -1,0 +1,21 @@
+# brave: three menus (wlog @menu @cmd=4,6,7: entry 0 of the first is command 4 (cost 37), of the second 6 (cost 30), of the third 7 = Magic Burst, cost 1): Magic Burst cast at 37 of 100 points, the idle Fox in its range.
+# The third point of Fullburst's power line (ult.brave.fullburst-sp: 100 points -> 1.0, 61 -> 0.68). Final Destination, items off. (wave 39d recording; research/ultimate/status_interpreter.md 55d)
+# The first menu opens at 409 (a tick no other recording's first menu uses: the menu lists are keyed by it, kHistMenus).
+#   probes/switch/run_probe.py --headless --wlog "@menu @sp @cmd=4,6,7" tests/ultimate/sp_brave_cmd7_sp33.txt out.jsonl --ticks 1700
+fighters brave fox
+stage end
+items off
+dummy 1
+
+408 0 B 0 -1
+410 0 - 0 0
+563 0 B 0 0
+565 0 - 0 0
+738 0 B 0 -1
+740 0 - 0 0
+893 0 B 0 0
+895 0 - 0 0
+1068 0 B 0 -1
+1070 0 - 0 0
+1223 0 B 0 0
+1225 0 - 0 0

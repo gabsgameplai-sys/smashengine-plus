@@ -1,0 +1,13 @@
+# Brawl specials: R.O.B., Robo Beam in the air aimed down at the floor (bounce) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+250 0 B 0 0
+252 0 - 0 0
+256 0 - 0 -127
+275 0 - 0 0
+420 0 - 0 0

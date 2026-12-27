@@ -1,0 +1,15 @@
+# Brawl specials: Olimar plucks Pikmin (neutral B x3) then throws one (side B) at the Fox dummy (Final Destination).
+fighters pikmin fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+290 0 B 0 0
+292 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 127 0
+432 0 - 0 0
+600 0 - 0 0

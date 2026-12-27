@@ -1,0 +1,13 @@
+# Brawl B-reverse check: Mario (x=+60, facing left) jumps on 220 drifting left and presses B on 232, flicking the stick right on the next
+# tick (233): does the fireball's SpecialAirN turn him round, and does his drift turn with him?
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 X -127 0
+224 0 - -127 0
+232 0 B 0 0
+233 0 - 127 0
+235 0 - 0 0
+330 0 - 0 0

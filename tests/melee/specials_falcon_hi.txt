@@ -1,0 +1,20 @@
+# Captain Falcon's Falcon Dive (ref: ftcaptainspecialhi.c) on Final Destination; port 1 is a
+# standing Falcon dummy at x=60. First a dive from the ground that catches nothing, drifting
+# right: the helpless fall (FallSpecial) and LandingFallSpecial with the dive's landing lag.
+# Then he dashes next to the dummy and dives again: the catch box grabs it on the ground
+# (SpecialHiCatch; Falcon rides the dummy, pinned to its TransN2, while it is in CaptureCaptain),
+# then the throw (SpecialHiThrow) releases and launches it, and Falcon falls helpless.
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 100
+131 0 - 40 0
+200 0 - 0 0
+240 0 - 127 0
+253 0 - 0 0
+285 0 B 0 100
+286 0 - 0 0
+420 0 - 0 0

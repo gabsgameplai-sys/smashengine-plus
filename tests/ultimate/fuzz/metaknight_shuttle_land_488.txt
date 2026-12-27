@@ -1,0 +1,17 @@
+# Meta Knight's air Shuttle Loop landing in SPECIAL_HI: SPECIAL_HI_LOOP (488) starts in the air and plays its motion (was: on the floor with no motion for good, the fuzzer's softlock 488; PB-U-OBJECTS)
+# expect-none softlock:488 frozen:488 stuck_status:488 bind_pose:488
+# expect-status metaknight:LANDING_FALL_SPECIAL:1
+game ultimate
+fighters metaknight mario
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+place 0 0 -30 0.01026 1
+place 0 1 40 0.01026 -1
+100 0 X 0 0 0 0
+102 0 - 0 0 0 0
+130 0 B 0 127 0 0
+132 0 - 0 0 0 0
+1400 0 - 0 0 0 0

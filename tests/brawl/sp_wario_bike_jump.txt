@@ -1,0 +1,12 @@
+# Brawl specials: Wario Bike: ridden left, then jumped off (Final Destination).
+# (--ticks 314: the run ends before what the port leaves out, see divergences brawl.wario.bike-*)
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+300 0 X -127 0
+302 0 - 0 0

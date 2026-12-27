@@ -1,0 +1,20 @@
+# Jigglypuff's Sing (up B, ftpurinspecialhi.c) next to a standing Jigglypuff dummy (port 1,
+# x=+60) on Final Destination: she runs right and stops beside it, sings (SpecialHiR), and the
+# dummy falls asleep (the sleep element: DamageSong, DamageSongWait, ftCo_DamageSong.c) until the
+# timer runs out (DamageSongRv, Wait). Then she sings once more in the air after a jump (SpecialAirHiR)
+# and lands.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+224 0 - 0 0
+255 0 B 0 127
+256 0 - 0 0
+560 0 X 0 0
+561 0 - 0 0
+566 0 B 0 127
+567 0 - 0 0
+720 0 - 0 0

@@ -1,0 +1,15 @@
+# Mario cape (side B) next to a standing Fox, then in the air. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_side.txt out.jsonl --ticks 620
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B -1 0
+382 0 - 0 0
+440 0 X 0 0
+448 0 - 0 0
+470 0 B -1 0
+472 0 - 0 0

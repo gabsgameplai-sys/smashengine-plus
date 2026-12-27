@@ -1,0 +1,11 @@
+# dedede: a dash at Fox, then Jet Hammer (down B) held 110 ticks (a full charge) and released next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_lw_charge.txt out.jsonl --ticks 900
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 -1
+494 0 - 0 0

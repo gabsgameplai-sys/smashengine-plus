@@ -1,0 +1,21 @@
+# Marth's Dancing Blade on the ground (ref: ftmarsspecials.c) on a standing Marth dummy (Final
+# Destination): SpecialS1, then each next swing by pressing B inside the script's window with the
+# stick setting the variant: S2Hi (up), S3S (neutral), S4Lw (down). Each swing is a new attack
+# instance (ftMs_SpecialS_80137A68).
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 127 0
+211 0 - 0 0
+226 0 B 0 127
+227 0 - 0 0
+246 0 B 0 0
+247 0 - 0 0
+268 0 B 0 -127
+269 0 - 0 0
+340 0 - 0 0

@@ -1,0 +1,47 @@
+# samus: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee samus movement fullhop=34.4640 shorthop=22.7500 run_speed=1.4000 fall_speed=1.4000 fastfall_speed=2.3000 air_speed=0.8900 fullhop_ticks=69 shorthop_ticks=55
+melee samus jab startup=3 active_end=4 faf=18 iasa=-1 end=18 statuses=44@1,14@18
+melee samus ftilt startup=6 active_end=8 faf=30 iasa=30 end=32 statuses=53@1,14@32
+melee samus utilt startup=14 active_end=17 faf=35 iasa=35 end=40 statuses=56@1,14@40
+melee samus dtilt startup=6 active_end=8 faf=40 iasa=-1 end=48 statuses=57@1,41@40,14@48
+melee samus fsmash startup=10 active_end=13 faf=44 iasa=-1 end=44 statuses=60@1,14@44
+melee samus usmash startup=12 active_end=29 faf=58 iasa=58 end=60 statuses=63@1,14@60
+melee samus dsmash startup=6 active_end=16 faf=45 iasa=45 end=49 statuses=64@1,14@49
+melee samus dash_attack startup=7 active_end=16 faf=38 iasa=-1 end=38 statuses=50@1,14@38
+melee samus grab startup=18 active_end=36 faf=95 iasa=-1 end=95 statuses=212@1,14@95
+melee samus nair startup=5 active_end=29 faf=40 iasa=40 end=50 landing=15 land_kind=1 fell=0 statuses=65@1,29@50
+melee samus fair startup=4 active_end=31 faf=50 iasa=50 end=56 landing=15 land_kind=1 fell=0 statuses=66@1,29@56
+melee samus bair startup=9 active_end=12 faf=37 iasa=37 end=40 landing=15 land_kind=1 fell=0 statuses=67@1,29@40
+melee samus uair startup=5 active_end=21 faf=39 iasa=39 end=40 landing=15 land_kind=1 fell=0 statuses=68@1,29@40
+melee samus dair startup=18 active_end=22 faf=49 iasa=49 end=55 landing=15 land_kind=1 fell=0 statuses=69@1,29@55
+melee samus neutral_b startup=-1 active_end=-1 faf=141 iasa=-1 end=141 statuses=343@1,344@14,345@133,14@141
+melee samus side_b startup=-1 active_end=-1 faf=50 iasa=-1 end=50 statuses=350@1,14@50
+melee samus up_b startup=4 active_end=29 faf=104 iasa=-1 end=104 statuses=353@1,35@50,43@80,14@104
+melee samus down_b startup=-1 active_end=-1 faf=54 iasa=-1 end=54 statuses=355@1,356@3,355@37,14@54
+melee samus jumpsquat jumpsquat=3
+brawl samus movement fullhop=35.2100 shorthop=17.0400 run_speed=1.4448 fall_speed=1.0700 fastfall_speed=1.4980 air_speed=0.9870 fullhop_ticks=77 shorthop_ticks=50
+brawl samus jab startup=3 active_end=4 faf=18 iasa=18 end=22 statuses=Attack@1,Wait@22 p_startup=0x48:2:1:3 p_off=0x48:4:1:5 p_faf=0x48:16:1:17
+brawl samus ftilt startup=7 active_end=9 faf=32 iasa=32 end=40 statuses=39@1,Wait@40 p_startup=0x50:6:1:7 p_off=0x50:9:1:10 p_faf=0x50:30:1:31
+brawl samus utilt startup=15 active_end=18 faf=40 iasa=40 end=52 statuses=40@1,Wait@52 p_startup=0x54:14:1:15 p_off=0x54:18:1:19 p_faf=0x54:38:1:39
+brawl samus dtilt startup=6 active_end=8 faf=40 iasa=-1 end=47 statuses=41@1,Squat_Rv@40,Wait@47 p_startup=0x55:5:1:6 p_off=0x55:8:1:9 p_faf=0x55:38:1:39
+brawl samus fsmash startup=10 active_end=11 faf=44 iasa=-1 end=44 statuses=Attack_S4_Start@1,Attack_S4@8,Wait@44 p_startup=0x58:2:8:10 p_off=0x58:4:8:12 p_faf=0x58:35:8:43
+brawl samus usmash startup=11 active_end=28 faf=57 iasa=57 end=59 statuses=48@1,50@11,Wait@59 p_startup=0x5d:0:11:11 p_off=0x5d:18:11:29 p_faf=0x5d:45:11:56
+brawl samus dsmash startup=9 active_end=19 faf=52 iasa=52 end=58 statuses=45@1,47@6,Wait@58 p_startup=0x60:3:6:9 p_off=0x60:14:6:20 p_faf=0x60:45:6:51
+brawl samus dash_attack startup=8 active_end=16 faf=38 iasa=38 end=39 statuses=38@1,Wait@39 p_startup=0x4e:7:1:8 p_off=0x4e:16:1:17 p_faf=0x4e:36:1:37
+brawl samus grab startup=17 active_end=30 faf=94 iasa=-1 end=94 statuses=Catch@1,Wait@94 p_startup=0x6c:16:1:17 p_off=0x6c:30:1:31 p_faf=0x6c:92:1:93
+brawl samus nair startup=5 active_end=24 faf=46 iasa=46 end=50 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:4:1:5 p_off=0x62:24:1:25 p_faf=0x62:44:1:45
+brawl samus fair startup=7 active_end=31 faf=56 iasa=56 end=60 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x63:6:1:7 p_off=0x63:31:1:32 p_faf=0x63:54:1:55
+brawl samus bair startup=9 active_end=10 faf=40 iasa=-1 end=40 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x64:8:1:9 p_off=0x64:10:1:11 p_faf=0x64:38:1:39
+brawl samus uair startup=5 active_end=21 faf=40 iasa=40 end=54 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@54 p_startup=0x65:4:1:5 p_off=0x65:21:1:22 p_faf=0x65:38:1:39
+brawl samus dair startup=18 active_end=22 faf=49 iasa=49 end=55 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x66:17:1:18 p_off=0x66:22:1:23 p_faf=0x66:47:1:48
+brawl samus neutral_b startup=-1 active_end=-1 faf=146 iasa=-1 end=146 statuses=279@1,280@14,281@132,Wait@146 p_faf=0x1cf:13:132:145
+brawl samus side_b startup=-1 active_end=-1 faf=60 iasa=-1 end=60 statuses=292@1,Wait@60 p_faf=0x1d6:58:1:59
+brawl samus up_b startup=5 active_end=30 faf=111 iasa=-1 end=111 statuses=276@1,Fall_Special@50,Landing_Fall_Special@87,Wait@111 p_startup=0x1d8:4:1:5 p_off=0x1d8:30:1:31 p_faf=0x33:28.75:87:110
+brawl samus down_b startup=-1 active_end=-1 faf=54 iasa=-1 end=54 statuses=285@1,286@5,285@44,Wait@54 p_faf=0x1da:52:44:53
+brawl samus jumpsquat jumpsquat=4
+melee samus attr walk_accel_mul=0.300000012 walk_accel_base=0.100000001 walk_max_vel=1 ground_friction=0.0599999987 dash_initial_velocity=1.86000001 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=1.39999998 jump_startup_time=3 jump_h_initial_velocity=1 jump_v_initial_velocity=2.0999999 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.29999995 hop_v_initial_velocity=1.70000005 air_jump_v_multiplier=0.899999976 air_jump_h_multiplier=0.899999976 gravity=0.0659999996 terminal_velocity=1.39999998 fast_fall_velocity=2.29999995 air_drift_stick_mul=0.0125000002 aerial_drift_base=0.0199999996 air_drift_max=0.889999986 aerial_friction=0.00999999978 weight=110
+melee samus attr_landing landingairn_lag=15 landingairf_lag=15 landingairb_lag=15 landingairhi_lag=15 landingairlw_lag=15
+brawl samus attr walk_initial_velocity=0.300000012 walk_acceleration=0.100000001 walk_maximum_velocity=1.04999995 stopping_velocity=0.0584999993 dash_and_stopturn_initial_velocity=1.86000001 stopturn_deceleration=0.119999997 stopturn_acceleration=0.0399999991 run_initial_velocity=1.44500005 jump_startup_time=4 jump_h_initial_velocity=0.949999988 jump_v_initial_velocity=2.04999995 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.29999995 hop_v_initial_velocity=1.43499994 air_jump_v_multiplier=0.899999976 air_jump_h_multiplier_q=0.899999976 gravity=0.0579999983 terminal_velocity=1.07000005 fastfall_terminal_velocity=1.49800003 air_mobility=0.0500000007 air_stopping_mobility=0.0399999991 maximum_h_air_velocity=0.986999989 horizontal_momentum_decay=0.00749999983 weight=108
+brawl samus attr_landing nair_landing_lag=9 fair_landing_lag=9 bair_landing_lag=12 uair_landing_lag=9 dair_landing_lag=9

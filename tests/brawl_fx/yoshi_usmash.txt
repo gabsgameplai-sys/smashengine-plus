@@ -1,0 +1,11 @@
+# Brawl: Captain Falcon up smash on the dummy (effects only, tools/fxrec.sh).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+247 0 - 0 0
+287 0 - 0 0 0 127
+291 0 - 0 0 0 0
+380 0 - 0 0

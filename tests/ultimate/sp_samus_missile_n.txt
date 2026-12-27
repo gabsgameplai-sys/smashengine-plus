@@ -1,0 +1,17 @@
+# Samus homing missile (side B with the stick tilted slowly, not smashed) twice, from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_missile_n.txt out.jsonl --ticks 700
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.2 0
+304 0 - -0.35 0
+308 0 - -0.5 0
+312 0 - -0.65 0
+316 0 - -0.7 0
+320 0 B -0.7 0
+322 0 - -0.7 0
+418 0 - -0.7 0
+420 0 B -0.7 0
+422 0 - -0.7 0

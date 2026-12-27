@@ -1,0 +1,11 @@
+# Brawl specials: Bowser, Bowser Bomb from a jump drifting forward (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+215 0 X -127 0
+217 0 - -127 0
+240 0 B 0 -127
+242 0 - 0 0
+520 0 - 0 0

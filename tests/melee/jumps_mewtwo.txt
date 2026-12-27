@@ -1,0 +1,16 @@
+# Mewtwo's double jump on Final Destination (ref: ftMt_JumpAerial_Enter): the rise comes from the
+# animation (TransN), the stick sets the drift. A full hop, a double jump with the stick left
+# (backward: JumpAerialB), drifting; he falls and lands. Port 1 stands still.
+fighters mewtwo mewtwo
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+140 0 - 0 0
+150 0 X -90 0
+152 0 - -90 0
+180 0 - 40 0
+200 0 - 0 0
+240 0 - 0 0

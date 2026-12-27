@@ -1,0 +1,17 @@
+# melee_frankenstein.toml — a hybrid fighter (research/crossgame.md §19): one player, each move from the fighter
+# named for it, everything unnamed the base's. The user's example: "down smash: peach. jump and air state and back
+# air: jigglypuff. forward air: captain falcon. standing and airdodge: luigi (for his long wavedash)."
+#
+# Play it: smashengine --players melee:hybrid=melee_frankenstein,melee:fox
+name = "Frankenstein"
+game = "melee"
+base = "luigi"
+
+[groups]
+dsmash   = "peach"
+jump     = "jigglypuff"       # the squat, the jump and her five air jumps
+air      = "jigglypuff"       # falling and drifting
+bair     = "jigglypuff"
+fair     = "captain_falcon"   # its landing lag is Falcon's (a move owns its follow-ups)
+wait     = "luigi"            # standing
+airdodge = "luigi"            # with its landing: a wavedash slides on Luigi's traction

@@ -1,0 +1,196 @@
+# The hit check's known failures (xgamesim --hits-known; docs/PORTING.md "The hit check", research/crossgame.md §24).
+# One per line: "<attacker GAME:FIGHTER> <move or *> <victim GAME:FIGHTER or *>", then the reason. "open": a cause found, not fixed yet;
+# "known": the victim's own game's rule, accepted (crossgame.md §2). Written 2026-12-21 from xgamesim --hits --hits-all.
+brawl:dedede         inhale_spit  *                open: the swallow waits on the victim's own arrival in the mouth; another game's fighter is held to the boundary's cap and let go
+brawl:diddy          side_b       *                open: Monkey Flip without the kick: the cling's own jump-off is the victim's status flow
+brawl:ganon          side_b       ssb64:mario      known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
+brawl:kirby          inhale_spit  *                open: the swallow waits on the victim's own arrival in the mouth; another game's fighter is held to the boundary's cap and let go
+brawl:koopa          side_b       *                open: the Klaw's launch comes through the victim's own capture statuses; another game's fighter is held, then dropped
+brawl:mario          bair         ultimate:mario   known: the victim's own game's knockback (launch speed / angle outside the band)
+brawl:mario          fair         melee:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+brawl:mario          fair         sm4sh:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+brawl:mario          fair         ultimate:mario   known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+brawl:mario          fsmash       ssb64:mario      open: damage 18.0 (baseline 14.7)
+brawl:mario          grab_bthrow  melee:mario      known: the victim's own game's knockback (launch speed / angle outside the band)
+brawl:mario          grab_fthrow  melee:mario      known: the victim's own game's knockback (launch speed / angle outside the band)
+brawl:mario          grab_uthrow  melee:mario      known: the victim's own game's knockback (launch speed / angle outside the band)
+brawl:mario          side_b       ssb64:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+brawl:mario          side_b_kick  ssb64:mario      open: damage 4.0 (baseline 11.5)
+brawl:mario          side_b_kick  ultimate:mario   open: damage 4.0 (baseline 11.5)
+brawl:mario          up_b         melee:mario      open: damage 8.4 (baseline 12.6); launch angle 0 (baseline 58)
+brawl:mario          up_b         sm4sh:mario      open: damage 8.4 (baseline 12.6); launch angle 0 (baseline 58)
+brawl:mario          up_b         ultimate:mario   open: damage 8.4 (baseline 12.6); launch angle 0 (baseline 58)
+melee:captain        up_b         *                open: melee's special catch takes only its own game's fighters (no route to another game's victim yet)
+melee:ganon          side_b       *                open: melee's special catch takes only its own game's fighters (no route to another game's victim yet)
+melee:kirby          inhale_spit  *                open: melee's special catch takes only its own game's fighters (no route to another game's victim yet)
+melee:koopa          side_b       *                open: melee's special catch takes only its own game's fighters (no route to another game's victim yet)
+melee:mario          down_b       brawl:mario      open: damage 7.5 (baseline 12.0); launch speed 0.95 (baseline 2.31)
+melee:mario          grab_bthrow  ssb64:mario      known: the check's stage: thrown 12 % to SSB64's ledge, it catches it (CliffCatch), never read as actionable (the hold fixed 2026-12-21)
+melee:mario          nair         *                open: damage 12.0 (baseline 8.0)
+melee:mario          side_b       ssb64:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+melee:mario          side_b       ultimate:mario   known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+melee:mario          side_b_kick  ssb64:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+melee:mario          side_b_kick  ultimate:mario   known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+melee:mario          up_b         brawl:mario      open: damage 8.6 (baseline 14.1); launch angle 77 (baseline 46); actionable after 103 ticks (baseline 31)
+melee:mario          up_b         sm4sh:mario      open: damage 8.6 (baseline 14.1); launch angle 77 (baseline 46); actionable after 103 ticks (baseline 31)
+melee:mario          up_b         ultimate:mario   open: damage 8.6 (baseline 14.1); launch angle 77 (baseline 46); actionable after 103 ticks (baseline 31)
+sm4sh:captain        up_b         *                open: Falcon Dive's cling hit (a catch-only box) is not dealt to another game's fighter here; the throw is
+sm4sh:dedede         inhale_spit  *                open: the swallow waits on the victim's own arrival in the mouth; another game's fighter is held to the boundary's cap and let go
+sm4sh:diddy          side_b       *                open: Monkey Flip without the kick: the cling's own jump-off is the victim's status flow
+sm4sh:ganon          side_b       ssb64:mario      known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
+sm4sh:ganon          side_b       brawl:mario      known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
+sm4sh:ganon          side_b       ultimate:mario   known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
+sm4sh:kirby          inhale_spit  *                open: the swallow waits on the victim's own arrival in the mouth; another game's fighter is held to the boundary's cap and let go
+sm4sh:koopa          side_b       *                open: the Klaw's launch comes through the victim's own capture statuses; another game's fighter is held, then dropped
+sm4sh:mario          bair         melee:mario      open: the back air misses Melee's Mario at the check's distance (the back hit's direction fixed 2026-12-21: SSB64's and Brawl's pass)
+sm4sh:mario          bair         ultimate:mario   open: launched slower (0.79 for 1.16; the direction fixed 2026-12-21)
+sm4sh:mario          fsmash       ultimate:mario   open: damage 14.7 (baseline 17.8)
+sm4sh:mario          nair         melee:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+sm4sh:mario          side_b       ssb64:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+sm4sh:mario          side_b_kick  ssb64:mario      open: damage 3.0 (baseline 10.0)
+sm4sh:mario          side_b_kick  ultimate:mario   open: damage 3.0 (baseline 10.0)
+sm4sh:mario          up_b         *                open: launch angle 2 (baseline 59); KO'd (the baseline wasn't)
+sm4sh:yoshi          neutral_b    ssb64:mario      known: the egg is the victim's own game's (SSB64's lasts about three times the others'; crossgame.md §24.6)
+ssb64:captain        up_b         *                open: ssb64's special catch takes only its own game's fighters (no route to another game's victim yet)
+ssb64:kirby          inhale_spit  *                open: ssb64's special catch takes only its own game's fighters (no route to another game's victim yet)
+ssb64:mario          down_b       *                open: damage 10.0 (baseline 1.0)
+ssb64:mario          ftilt        ultimate:mario   known: the victim's own game's knockback (launch speed / angle outside the band)
+ssb64:mario          grab_bthrow  *                open: damage 26.0 (baseline 16.0); not KO'd (the baseline was)
+ssb64:mario          nair         melee:mario      open: damage 11.0 (baseline 14.0); not launched (speed 0.72; baseline 1.41)
+ssb64:mario          nair         ultimate:mario   open: damage 11.0 (baseline 14.0); not launched (speed 0.72; baseline 1.41)
+ssb64:mario          up_b         *                open: damage 7.0 (baseline 11.0)
+ssb64:yoshi          neutral_b    sm4sh:mario      known: the egg is the victim's own game's (SSB64's lasts about three times the others'; crossgame.md §24.6)
+ssb64:yoshi          neutral_b    ultimate:mario   known: the egg is the victim's own game's (SSB64's lasts about three times the others'; crossgame.md §24.6)
+ultimate:captain     up_b         ssb64:mario      open: Falcon Dive's cling hit (a catch-only box) is not dealt to another game's fighter here; the throw is
+ultimate:diddy       side_b       ssb64:mario      known: Monkey Flip's catch misses the smaller SSB64 / Melee Mario at 12 (hits at 18); the scratch-only flip's pummel count differs
+ultimate:diddy       side_b       melee:mario      known: Monkey Flip's catch misses the smaller SSB64 / Melee Mario at 12 (hits at 18); the scratch-only flip's pummel count differs
+ultimate:diddy       side_b_kick  ssb64:mario      known: Monkey Flip's catch misses the smaller SSB64 / Melee Mario at 12 (hits at 18); the scratch-only flip's pummel count differs
+ultimate:diddy       side_b_kick  melee:mario      known: Monkey Flip's catch misses the smaller SSB64 / Melee Mario at 12 (hits at 18); the scratch-only flip's pummel count differs
+ultimate:gaogaen     side_b       *                open: Alolan Whip's rope flight is the victim's own Ultimate statuses; another game's fighter is held, then let go without the hit
+ultimate:mario       bair         ssb64:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+ultimate:mario       bair         melee:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+ultimate:mario       dtilt        *                open: actionable after 36 ticks (baseline 138)
+ultimate:mario       fair         melee:mario      known: a reach / hurtbox size difference: misses at the baseline distance (see 'hits at')
+ultimate:mario       nair         melee:mario      open: damage 5.4 (baseline 8.6)
+ultimate:mario       side_b       ssb64:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       side_b       brawl:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       side_b       sm4sh:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       side_b_kick  ssb64:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       side_b_kick  brawl:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       side_b_kick  sm4sh:mario      known: the victim's own game's hitstun and knockdown timing (actionable outside the band)
+ultimate:mario       up_b         melee:mario      open: damage 11.1 (baseline 13.9)
+ultimate:mario       up_b         brawl:mario      open: damage 11.1 (baseline 13.9)
+ultimate:mario       up_b         sm4sh:mario      open: damage 11.1 (baseline 13.9)
+ultimate:marth       fair         ssb64:mario      open: damage 13.0 (baseline 8.6)
+ultimate:yoshi       neutral_b    ssb64:mario      known: the egg is the victim's own game's (SSB64's lasts about three times the others'; crossgame.md §24.6)
+
+# The defence check (xgamesim --defend, PORTING §9.3): <defender> <source> <attacker> reason (XGAME-HITS2, 2026-12-21)
+brawl:ike            mario.fsmash       melee:mario        open: Melee's forward smash lands through the counter (not countered at any lead)
+brawl:peach          fox.neutral_b      sm4sh:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:peach          fox.neutral_b      ultimate:fox       known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:peach          mario.fsmash       melee:mario        open: Melee's forward smash lands through the counter (not countered at any lead)
+sm4sh:peach          mario.fsmash       melee:mario        open: Melee's forward smash lands through the counter (not countered at any lead)
+ultimate:peach       fox.neutral_b      melee:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:peach       fox.neutral_b      brawl:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:palutena    samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ssb64:fox            link.side_b        melee:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ssb64:fox            link.side_b        ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ssb64:fox            ness.side_b        melee:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:fox            ness.side_b        brawl:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:fox            ness.side_b        sm4sh:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:fox            ness.side_b        ultimate:ness      known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+brawl:fox            samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:fox            link.neutral_b     sm4sh:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:fox            link.neutral_b     ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:fox            samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            link.neutral_b     melee:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            link.side_b        ssb64:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:fox            link.side_b        melee:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:fox            link.side_b        ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:fox            mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            pikachu.neutral_b  melee:pikachu      known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            ness.side_b        ssb64:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            ness.side_b        melee:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:fox            ness.side_b        ultimate:ness      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ultimate:fox         samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:fox         mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:falco          samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:falco          link.side_b        sm4sh:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       link.neutral_b     melee:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       link.neutral_b     sm4sh:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ultimate:falco       link.side_b        brawl:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       link.side_b        sm4sh:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:falco       ness.side_b        ssb64:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           fox.neutral_b      ssb64:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           fox.neutral_b      melee:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           samus.neutral_b    ssb64:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           samus.neutral_b    melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           samus.side_b       ultimate:samus     known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:wolf           link.neutral_b     melee:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:wolf           link.neutral_b     sm4sh:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:wolf           link.neutral_b     ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:wolf           mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        fox.neutral_b      ssb64:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        fox.neutral_b      melee:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        samus.neutral_b    ssb64:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        samus.neutral_b    melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        ness.side_b        ssb64:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:wolf        ness.side_b        brawl:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+melee:mario          link.neutral_b     brawl:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+melee:mario          link.neutral_b     sm4sh:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+melee:mario          link.neutral_b     ultimate:link      known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:mario          samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:mario          samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:mario          link.side_b        ssb64:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:mario          link.side_b        melee:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:mario          link.side_b        ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:mario          ness.side_b        ssb64:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+sm4sh:mario          ness.side_b        melee:ness         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:mario          ness.side_b        ultimate:ness      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ultimate:mario       samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            fox.neutral_b      ssb64:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            fox.neutral_b      melee:fox          known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            samus.neutral_b    ssb64:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            samus.neutral_b    melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            samus.side_b       ultimate:samus     known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            link.neutral_b     melee:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:pit            mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:pit         samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+melee:zelda          link.side_b        ssb64:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+melee:zelda          link.side_b        ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:zelda          samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:zelda          link.neutral_b     sm4sh:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:zelda          link.neutral_b     ultimate:link      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+brawl:zelda          ness.side_b        ssb64:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:zelda          ness.side_b        melee:ness         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+brawl:zelda          ness.side_b        ultimate:ness      open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+sm4sh:zelda          fox.neutral_b      ssb64:fox          open: defended (the baseline: reflect)
+ultimate:zelda       samus.side_b       melee:samus        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:zelda       link.neutral_b     melee:link         known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ultimate:zelda       link.neutral_b     sm4sh:link         open: the reflected shot's own flight (an arrow's fall, the boomerang's return, PK Fire's arc) misses its thrower
+ultimate:zelda       mario.neutral_b    ssb64:mario        known: the shot's own game applies the reflector's multipliers by its own reflect rule (crossgame §12.2)
+ssb64:ness           ness.side_b        melee:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:ness           ness.side_b        brawl:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:ness           ness.side_b        sm4sh:ness         known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+ssb64:ness           ness.side_b        ultimate:ness      known: the check's geometry: this game's PK Fire doesn't reach SSB64's defender at the distances tried
+melee:mario          link.bomb          brawl:link         open: no item pickup across games: a thrown item is caught only by its own game's fighters
+melee:mario          link.bomb          sm4sh:link         open: no item pickup across games: a thrown item is caught only by its own game's fighters
+melee:mario          link.bomb          ultimate:link      open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          peach.turnip       melee:peach        open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          peach.turnip       sm4sh:peach        open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          peach.turnip       ultimate:peach     open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          link.bomb          melee:link         open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          link.bomb          sm4sh:link         open: no item pickup across games: a thrown item is caught only by its own game's fighters
+brawl:mario          link.bomb          ultimate:link      open: no item pickup across games: a thrown item is caught only by its own game's fighters
+# items (XGAME-HITS2, 2026-12-21)
+brawl:snake          grenade      ssb64:mario      open: the grenade's contact hit misses SSB64's Mario; its blast hits (13 for the baseline's 4.3 contact)
+ultimate:snake       grenade      ssb64:mario      open: the grenade's arc lands past another game's Mario at the check's distance (the throw's geometry)
+ultimate:snake       grenade      sm4sh:mario      open: the grenade's arc lands past another game's Mario at the check's distance (the throw's geometry)
+brawl:diddy          banana       *                open: the banana's trip is its own game's reaction; no cross-game trip (an XHit flag and each game's trip status) yet: a plain hit
+ultimate:diddy       banana       *                open: the banana's trip is its own game's reaction; no cross-game trip (an XHit flag and each game's trip status) yet: a plain hit

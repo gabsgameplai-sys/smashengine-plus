@@ -1,0 +1,28 @@
+stage GrFs | Fourside | grfourside.c
+gobj 0 | logic | map anchors (no meshes) | traced | grfourside.c:stageGObj0_OnInit | 19 joints, no meshes; on_init Ground_StartMapAnim
+gobj 1 | moving | crane with a movable iron beam platform | traced | grfourside.c:grFourside_801F3154,grFourside_801F3274,grFourside_UpdateCrane | StageData GrJoint {coll 3, gobj 1, joint 7}: collision follows joint 7; anim set 0 is scrubbed manually (grAnime_801C7B24/7A04) swinging the crane arm for 300 frames in each direction; the iron on joint 4 is raised and lowered by a state machine with yakumono crane_iron_* params
+joint 1 7 | platform | crane platform (collision line 3) | traced | grfourside.c:grFs_803E3CE8 | collision-linked joint, moves with the crane animation
+joint 1 4 | moving | crane iron beam | traced | grfourside.c:grFourside_801F3274 | HSD_JObjSetTranslateY each frame from the iron state machine (speed crane_iron_spd, stop acceleration crane_iron_stop_acl)
+moves 1 | crane arm swings via anim set 0 scrubbed to frame 0 or 400 over 300 frames, then rests crane_iron_wait frames | grfourside.c:grFourside_UpdateCrane
+moves 1 4 | iron beam bobs between crane_iron_up/down min and max heights | grfourside.c:grFourside_801F3274
+gobj 2 | backdrop | city buildings (animated) | inferred | grfourside.c:stageGObj2_OnInit | on_init Ground_StartMapAnim only; no collision links, no per-frame logic; 20 meshes over 22 joints
+depth 2 | mid
+gobj 3 | prop | helicopter fly-by | traced | grfourside.c:grFourside_801F3C40,grFourside_801F3CC8 | root hidden; after heli_wait (+random) shown and animated; plays sounds 0x704E1 / 0x704E2 relative to joint 2 position, hidden again after heli_stay_time; no hit logic
+joint 3 2 | prop | helicopter position joint | traced | grfourside.c:grFourside_801F3CC8 | lb_8000B1CC on joint 2 for the sound/camera trigger
+gobj 4 | sky | moon (sky backdrop; the mesh is the moon, seen in the browser) | traced | grfourside.c:grFourside_801F30F0,grFourside_801F3F74 | draw pass 2; fog off; root rotated about Y at 0.7 times the camera yaw by the main stage's render callback (pseudo-parallax)
+depth 4 | far
+pass 4 | 2 | grfourside.c:grFourside_801F30F0
+gobj 5 | platform | ufo (appears after landings, carries a platform and a camera subject) | traced | grfourside.c:grFourside_801F37FC,grFourside_801F3894,grFourside_801F3B70,grFourside_801F30A0 | StageData GrJoint {coll 4, gobj 5, joint 1}; root hidden until main-stage landing count reaches yakumono ufo_challenge (counted by the main stage joint-0 collision callback); then shown, sounds 0x704E0/0x704E3/0x704E4, stays ufo_stay_time, hides; camera subject follows joint 1 when near the top of the camera bounds
+joint 5 1 | platform | ufo platform (collision line 4) and camera focus | traced | grfourside.c:grFs_803E3CE8,grFourside_801F3B70 | collision follows this joint; its world position also feeds a CmSubject
+moves 5 | anim sets (12 sets) drive entry, hover and exit | grfourside.c:grFourside_801F3894
+gobj 6 | geometry | main stage (city rooftop) | traced | grfourside.c:grFourside_801F2F34,grFourside_801F3078,fn_801F3F74 | StageData GrJoint {coll 0, gobj 6, joint 10}; per-frame UpdateMapColl; custom render callback rotates joints 2 and 3 at 0.2 and 0.4 times the camera yaw (distant building layers) before drawing; flags (1<<30)|(1<<31); pass 1
+pass 6 | 1 | grfourside.c:grFourside_801F2F34
+joint 6 10 | platform | main floor collision joint (coll line 0) | traced | grfourside.c:grFs_803E3CE8 | collision-linked joint of the main stage
+joint 6 2 | backdrop | distant building layer (yaw-parallax, 0.2x camera) | traced | grfourside.c:fn_801F3F74 | HSD_JObjSetRotationY from camera eye vector
+joint 6 3 | backdrop | distant building layer (yaw-parallax, 0.4x camera) | traced | grfourside.c:fn_801F3F74 | HSD_JObjSetRotationY from camera eye vector
+joint 6 4 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument
+joint 6 5 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument
+joint 6 6 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument
+joint 6 7 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument
+joint 6 8 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument
+joint 6 9 | logic | stage_info anchor position | traced | grfourside.c:grFourside_801F2F34 | Ground_801C4E70 argument

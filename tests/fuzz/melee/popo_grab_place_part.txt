@@ -1,0 +1,167 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/melee/popo_grab_place_part.txt
+# Popo holds Roy (CatchWait) when the fuzzer places both apart (sim_place_fighter): the grab's links outlived it, and once Roy
+# hit Popo, Popo stood frozen in DamageFlyTop for good as Roy's hitlag partner (softlock, PB-X-MELEE: melee_split.c part_grab).
+game melee
+fighters emblem popo
+stage pstadium
+seed 3
+opp target
+skip_entry
+items off
+interact all
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 44 1 22 1 -1
+place 44 0 -22 1 1
+probe 245 0
+probe 245 1
+place 254 1 0 1 -1
+place 254 0 -18 1 1
+probe 365 0
+probe 365 1
+place 366 1 0 1 -1
+place 366 0 -18 1 1
+probe 547 0
+place 548 1 0 1 1
+place 548 0 18 1 -1
+probe 669 0
+probe 669 1
+place 670 1 -22 1 1
+place 670 0 22 1 -1
+probe 781 0
+probe 781 1
+place 782 1 0 1 1
+place 782 0 18 1 -1
+probe 913 0
+probe 913 1
+place 914 1 0 1 1
+place 914 0 -39.6940002 27 1
+probe 1035 0
+place 1036 0 -20 1 1
+place 1036 1 76 -10 -1
+probe 1158 0
+place 1398 0 105 -18 -1
+probe 1599 0
+place 1600 1 0 1 1
+place 1600 0 64 1 1
+probe 1661 0
+place 1662 1 0 1 1
+place 1662 0 18 1 -1
+probe 1793 0
+probe 1793 1
+place 1794 1 0 1 -1
+place 1794 0 -18 1 1
+probe 1861 0
+probe 1861 1
+place 1875 1 22 1 -1
+place 1875 0 -22 1 1
+probe 2088 0
+probe 2088 1
+place 2089 1 0 1 -1
+place 2089 0 -18 1 1
+probe 2509 0
+probe 2509 1
+place 2521 1 0 1 -1
+place 2521 0 -18 1 1
+2522 0 A -127 0 0 0
+2522 1 R 0 -127 0 0
+2524 0 - 0 0 0 0
+2525 1 - 0 0 0 0
+2561 1 R 0 -127 0 0
+2565 1 - 0 0 0 0
+probe 2582 0
+probe 2582 1
+place 2589 1 0 1 1
+place 2589 0 0 22 -1
+2590 1 B 0 -127 0 0
+2592 1 - 0 0 0 0
+probe 2696 0
+probe 2696 1
+place 2697 1 0 1 1
+place 2697 0 32.7459984 27 1
+probe 2818 0
+place 2819 1 0 1 -1
+place 2819 0 78.4468994 2 -1
+probe 2910 0
+place 2911 1 0 1 -1
+place 2911 0 -18 1 1
+probe 2992 0
+probe 2992 1
+place 3056 1 0 1 -1
+place 3056 0 -18 1 1
+probe 3177 0
+probe 3177 1
+place 3398 1 0 1 -1
+place 3398 0 -18 1 1
+probe 3559 0
+probe 3559 1
+place 3560 1 0 1 -1
+place 3560 0 75.4337006 2 -1
+probe 3651 0
+place 3652 1 0 1 -1
+place 3652 0 -18 1 1
+probe 3713 0
+probe 3713 1
+place 3714 1 0 1 -1
+place 3714 0 -105 -18 1
+probe 3915 0
+place 3916 1 22 1 -1
+place 3916 0 -22 1 1
+probe 4063 0
+probe 4063 1
+place 4064 1 -22 1 1
+place 4064 0 22 1 -1
+probe 4225 0
+probe 4225 1
+place 4226 1 0 1 1
+place 4226 0 18 1 -1
+probe 4287 0
+probe 4287 1
+place 4310 1 0 1 1
+place 4310 0 18 1 -1
+4324 0 B 0 -127 0 0
+4350 1 Z 0 0 0 0
+4352 1 - 0 0 0 0
+4390 1 Z 0 0 0 0
+4392 1 - 0 0 0 0
+4424 0 - 0 0 0 0
+4430 1 Z 0 0 0 0
+4432 1 - 0 0 0 0
+probe 4451 0
+probe 4451 1
+place 4461 1 30.75 27.0041008 -1
+place 4461 0 -83.7850037 2 -1
+4462 0 A 0 -127 0 0
+4464 0 - 0 0 0 0
+probe 4537 0
+place 4538 1 30.75 27.0041008 1
+place 4538 0 61.75 1.0041008 -1
+4539 0 B -60 110 0 0
+4541 0 - 0 0 0 0
+4543 0 - -100 0 0 0
+4703 0 - 0 0 0 0
+probe 4739 0
+place 4914 1 30.75 27.0041008 -1
+place 4914 0 12.75 27.0041008 1
+probe 5294 0
+probe 5294 1
+place 5301 1 30.75 27.0041008 1
+place 5301 0 48.75 27.0041008 -1
+probe 5372 0
+probe 5372 1
+place 5373 1 30.75 27.0041008 1
+place 5373 0 47.75 27.0041008 1
+probe 5444 0
+place 5445 1 30.75 27.0041008 -1
+place 5445 0 12.75 27.0041008 1
+place 5775 1 55.75 27.0041008 -1
+place 5956 1 55.75 16.2990494 -1
+probe 6074 0
+place 6137 1 25 0.799999952 -1
+place 6137 0 -25 0.799999952 1
+place 6138 1 0 0.799999952 -1
+place 6138 0 -18 0.799999952 1
+probe 6299 0
+probe 6299 1
+end 6300

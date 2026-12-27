@@ -1,0 +1,13 @@
+# Ivysaur: up air (short hop) against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pfushigisou_m_uair.txt out.jsonl --ticks 571
+fighters pfushigisou fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+420 0 - 0 0
+455 0 X 0 0
+457 0 - 0 0
+481 0 A 0 1
+483 0 - 0 0

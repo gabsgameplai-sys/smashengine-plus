@@ -1,0 +1,11 @@
+# wiifit: a full jump and the Header (side B toward Fox) in the air at tick 316 (the ball's height against the Header's hitbox sets its launch angle). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_header_air_a.txt out.jsonl --ticks 800
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+316 0 B -1 0
+318 0 - 0 0

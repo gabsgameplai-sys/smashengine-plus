@@ -1,0 +1,13 @@
+# Brawl specials: Ice Climbers (Popo, x=+60, Nana beside him) Squall Hammer off the stage edge (Final Destination): the swing carries both climbers over the edge, they fall,
+# the hammer's gravity resets at its frame 48, both are KO'd and come back on the revival platform (Popo +3, Nana -3). (This was sp_popo_hi_ledge, which is no Belay;
+# the dash is shorter now so that Nana stops short of the edge: a dash into the edge makes the game enter Ottotto, divergence brawl.ottotto.)
+# Port 0 plays, port 1 (Fox, x=-60) is a dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+219 0 - 0 0
+285 0 B 127 0
+287 0 - 0 0

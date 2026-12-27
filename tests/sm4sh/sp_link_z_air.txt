@@ -1,0 +1,11 @@
+# Link jumps and grabs (Z) in the air.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_z_air.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+314 0 Z 0 0
+315 0 - 0 0

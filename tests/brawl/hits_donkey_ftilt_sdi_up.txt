@@ -1,0 +1,13 @@
+# Brawl hits: smash DI up on the ground. Donkey Kong's forward tilt (the knee, as hits_donkey_ftilt.txt) on Fox at 0%, which
+# keeps him grounded in Damage with 9 frames of hitlag from tick 337; Fox, a live port, flicks the stick straight up on tick 338
+# (a hitlag frame) and holds it, then lets go on 350. Does a grounded victim's SDI lift him off the floor for the hitlag?
+fighters donkey fox
+stage final
+items off
+
+215 0 - -127 0
+268 0 - 0 0
+330 0 A -60 0
+334 0 - 0 0
+338 1 - 0 127
+350 1 - 0 0

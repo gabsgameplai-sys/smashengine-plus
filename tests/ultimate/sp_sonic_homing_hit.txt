@@ -1,0 +1,10 @@
+# sonic: a run at Fox, then the Homing Attack (B) into him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_hit.txt out.jsonl --ticks 800
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 B 0 0
+320 0 - 0 0

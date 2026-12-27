@@ -1,0 +1,16 @@
+# Brawl projectiles: Fox's reflector in the air (Final Destination).
+# Port 0 (x=+60) jumps on tick 220 and holds down-B from tick 226 to 280; port 1 is a dummy.
+# Expect: SpecialLwStart (0x115) in the air (kinetic type 10, the speed / IC 4026), then Fox hangs still
+# while RA-Basic 2 (IC 24010 = 4) counts down (ftFoxStatusUniqProcessReflector::execStatus) and falls at
+# IC 4027 per frame in SpecialLwLoop (0x11A, the reflector up), lands in it (the ground subaction takes
+# over), and ends with SpecialLwEnd (0x11C) when B is let go.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+226 0 B 0 -80
+228 0 B 0 0
+280 0 - 0 0

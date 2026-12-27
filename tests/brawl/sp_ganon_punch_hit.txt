@@ -1,0 +1,13 @@
+# Brawl specials: Ganondorf's Warlock Punch hitting the dummy (Final Destination).
+# Port 0 runs left from tick 215, brakes short of Fox and presses B (the punch's hitbox on the dummy).
+# Expect: the punch's hit and Fox's launch.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+290 0 - 0 0
+330 0 B 0 0
+332 0 - 0 0
+460 0 - 0 0

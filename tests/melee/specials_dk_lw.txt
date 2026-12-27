@@ -1,0 +1,19 @@
+# Donkey Kong's Hand Slap (ref: ftdonkeyspeciallw.c) on Final Destination, nothing to hit: down B (SpecialLwStart), the loop
+# (SpecialLwLoop, its four hitboxes put on the floor by the script's flag), B tapped during the loop plays it again,
+# otherwise SpecialLwEnd0 and Wait. Then a second slap with no tap.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -100
+131 0 - 0 0
+150 0 B 0 0
+151 0 - 0 0
+160 0 B 0 0
+161 0 - 0 0
+300 0 B 0 -100
+301 0 - 0 0
+400 0 - 0 0

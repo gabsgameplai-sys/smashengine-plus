@@ -1,0 +1,13 @@
+# Brawl specials: Ivysaur runs off Final Destination's right edge without jumping and uses Vine Whip (up B, stick -30,127) at tick 272, close below the ledge.
+# Port 0 (pokefushigisou, x=+60, runs right); port 1 (Fox, x=-60, standing).
+fighters pokefushigisou_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+250 0 - 127 0
+272 0 B -30 127
+274 0 - -30 127
+322 0 - -127 0
+662 0 - 0 0

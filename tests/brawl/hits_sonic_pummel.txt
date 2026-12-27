@@ -1,0 +1,18 @@
+# Brawl hits: Sonic grabs a standing Fox dummy and pummels him twice, then throws him forward (Final Destination).
+# Port 0 (Sonic, x=+60) runs left from tick 215 and lets go on tick 248; Z on tick 290, A on 332 and 350 (pummels), forward on 380.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+248 0 - 0 0
+290 0 Z 0 0
+292 0 - 0 0
+332 0 A 0 0
+334 0 - 0 0
+350 0 A 0 0
+352 0 - 0 0
+380 0 - -127 0
+383 0 - 0 0
+560 0 - 0 0

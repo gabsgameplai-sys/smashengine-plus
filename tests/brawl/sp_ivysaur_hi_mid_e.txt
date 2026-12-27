@@ -1,0 +1,14 @@
+# Brawl specials: Ivysaur runs off Final Destination's right edge, jumps (drift 60) and uses Vine Whip (up B, stick -30,127) at tick 320: a mid-distance catch.
+# Port 0 (pokefushigisou, x=+60, runs right, jumps); port 1 (Fox, x=-60, standing).
+fighters pokefushigisou_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+250 0 X 127 0
+252 0 - 60 0
+320 0 B -30 127
+322 0 - -30 127
+370 0 - -127 0
+710 0 - 0 0

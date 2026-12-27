@@ -1,0 +1,24 @@
+# A hit on the fighter DK carries (ref: ftCo_Damage.c:ftCo_8008EC90's held-fighter branch): DK turns round with the carry so the
+# carried Marth (30%) is on the side Fox (port 2) comes from; Fox's jab hits it on the shoulder: it takes the hit and the
+# pair is parted (DK's xDF4[1] on it, ftCo_800DE854 / ftCo_800DCFD4).
+# GO is at tick 123.
+fighters donkey mars fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 30
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 Z 0 0
+223 0 - 0 0
+262 0 - 127 0
+264 0 - 0 0
+300 0 - -127 0
+310 2 - 127 0
+315 0 - 0 0
+326 2 - 0 0
+350 2 A 0 0
+351 2 - 0 0
+600 0 - 0 0

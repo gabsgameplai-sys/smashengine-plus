@@ -1,0 +1,20 @@
+# packun: Ptooie held, then blown by the stick: held 40 ticks then the stick full toward Fox (380); held 40 then the stick half away (620);
+# held 25 then full away (845); held 60 then half toward Fox (1100). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless --soundlog tests/ultimate/sp_packun_blow.txt out.jsonl --ticks 1300
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+380 0 B -1 0
+384 0 - 0 0
+580 0 B 0 0
+620 0 B 0.5 0
+624 0 - 0 0
+820 0 B 0 0
+845 0 B 1 0
+849 0 - 0 0
+1040 0 B 0 0
+1100 0 B -0.5 0
+1104 0 - 0 0

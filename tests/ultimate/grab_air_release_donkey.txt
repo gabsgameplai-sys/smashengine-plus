@@ -1,0 +1,21 @@
+# donkey grabs fox in the air and holds him until the hold runs out (the air release, div ult.grab.air-release). Final Destination,
+# items off, Fox the idle dummy at 0 %. Donkey Kong presses the grab button at each window's 20th tick; Fox is placed in the air in
+# front of him two ticks later, falling into the grab box.
+#   300: on the stage (Donkey Kong at x 0): Fox caught off the floor is pulled down to it; the release
+#   520: at the right edge (Donkey Kong at the edge facing out, x 79.5 kept at the edge's 79.03): Fox is held over the drop; the release
+#   probes/switch/run_probe.py --headless tests/ultimate/grab_air_release_donkey.txt out.jsonl --ticks 740
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+place 300 0 0 0 1
+place 300 1 -40 0 -1
+320 0 Z 0 0
+321 0 - 0 0
+place 322 1 7 6 -1
+place 520 0 79.5 0 1
+place 520 1 30 0 -1
+540 0 Z 0 0
+541 0 - 0 0
+place 542 1 86 6 -1

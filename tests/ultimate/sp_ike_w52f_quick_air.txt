@@ -1,0 +1,12 @@
+# ike: a dash and a jump at an idle Fox, then Quick Draw (side B) in the air. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_w52f_quick_air.txt out.jsonl --ticks 640
+fighters ike fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 X -1 0
+314 0 - -1 0
+330 0 B -1 0
+332 0 - 0 0

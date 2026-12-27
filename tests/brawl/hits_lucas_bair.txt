@@ -1,0 +1,20 @@
+# Brawl: Lucas's bair on a standing Fox dummy in a full hop; he turns away from it first (walked up: Lucas's dash can trip, brawl.lucas.dash-trip).
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+215 0 - -24 0
+218 0 - -40 0
+221 0 - -56 0
+224 0 - -72 0
+227 0 - -88 0
+230 0 - -100 0
+354 0 - 0 0
+362 0 - 30 0
+366 0 - 0 0
+385 0 X 0 0
+387 0 - 0 0
+396 0 - 0 0 -127 0
+398 0 - 0 0 0 0
+565 0 - 0 0

@@ -1,0 +1,10 @@
+# ken: a hop with the stick half way (-0.5) then released in the air (wave 43c: a control speed under the stable speed with a neutral stick). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_w43c_ken_drift_half.txt out.jsonl --ticks 520
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 X -0.5 0
+342 0 - -0.5 0
+356 0 - 0 0

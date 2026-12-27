@@ -1,0 +1,19 @@
+# Pikachu's Thunder (down B, ref: ftpikachuspeciallw.c, itpikachuthunder.c) on Final Destination;
+# port 1 is a standing Pikachu dummy at x=60. On the ground: the bolt's segments
+# (It_Kind_Pikachu_Thunder) come down from above, the bottom one reaches Pikachu (8012765C: within xC4
+# across and xC8 up of him) and he turns into the burst (SpecialLwLoop1, its own hitbox), then the end.
+# Then a full hop and an air Thunder: the burst lifts him (xB4) and falls with xB8.
+# GO is at tick 123.
+fighters pikachu pikachu
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 0
+260 0 X 0 0
+268 0 - 0 0
+272 0 B 0 -127
+273 0 - 0 0
+420 0 - 0 0

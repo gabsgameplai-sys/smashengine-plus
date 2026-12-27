@@ -1,0 +1,14 @@
+# koopajr: the four ground specials of sp_koopajr_ground recorded again with the probe naming the fighter's articles (research/ultimate/status_interpreter.md 22a). Re-recorded as sp_koopajr_art2: the four ground specials again with the probe naming the Kart (0x130), the clown car Abandon Ship leaves (0x131) and Mecha Koopa (item 0x92) (wave 24e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_art2.txt out.jsonl --ticks 960
+fighters koopajr fox
+stage end
+items off
+dummy 1
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

@@ -1,0 +1,12 @@
+# Brawl specials: Wario's Corkscrew hitting a close dummy (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+# Recorded with --ticks 318: the second hit lands on a fighter already flying and the game turns its launch 5.6 degrees (divergence brawl.wario.weaker-hit).
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+306 0 B 0 127
+308 0 - 0 0

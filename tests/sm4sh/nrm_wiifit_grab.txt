@@ -1,0 +1,23 @@
+# wiifit: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_wiifit_grab.txt out.jsonl --ticks 742
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+356 0 - 0 0
+408 0 - 0.35 0
+419 0 - 0 0
+420 0 Z 0 0
+422 0 - 0 0
+429 0 - 1 0
+435 0 - 0 0
+508 0 - 1 0
+510 0 - 0 0
+553 0 - 0.35 0
+565 0 - 0 0
+566 0 Z 0 0
+568 0 - 0 0
+575 0 - 0 -1
+581 0 - 0 0

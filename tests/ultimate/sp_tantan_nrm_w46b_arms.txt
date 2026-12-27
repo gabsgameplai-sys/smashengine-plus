@@ -1,0 +1,29 @@
+# tantan: shield taps (they do not swap arms: the down special does, sp_tantan_w48c_nrm1 / _nrm2) between the ground normals, Fox idle 72 units away: jab, forward tilt, forward smash after each of the first two swaps, then down smash and up smash after the third. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_nrm_w46b_arms.txt out.jsonl --ticks 1300
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+320 0 R 0 0
+322 0 - 0 0
+350 0 A 0 0
+353 0 - 0 0
+420 0 A -0.5 0
+423 0 - 0 0
+520 0 A -1 0
+523 0 - 0 0
+640 0 R 0 0
+642 0 - 0 0
+670 0 A 0 0
+673 0 - 0 0
+740 0 A -0.5 0
+743 0 - 0 0
+840 0 A -1 0
+843 0 - 0 0
+960 0 R 0 0
+962 0 - 0 0
+990 0 A 0 -1
+993 0 - 0 0
+1100 0 A 0 1
+1103 0 - 0 0

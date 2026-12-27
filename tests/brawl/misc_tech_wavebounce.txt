@@ -1,0 +1,12 @@
+# Brawl wavebounce check: Mario (x=+60, facing left) jumps on 220 drifting left and presses B on 232 with the stick a little right (40,
+# short of the side special): the neutral special turns him at its start (claim brawl.status.start-turn); does his drift turn with him?
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 X -127 0
+224 0 - -127 0
+232 0 B 40 0
+234 0 - 0 0
+330 0 - 0 0

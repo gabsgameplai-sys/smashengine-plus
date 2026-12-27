@@ -1,0 +1,10 @@
+# Brawl: fox brake then a C-stick forward smash the other way (left).
+fighters fox fox
+stage final
+items off
+dummy 0
+
+215 1 - 127 0
+248 1 - 0 0
+262 1 - 0 0 -127 0
+263 1 - 0 0 0 0

@@ -1,0 +1,21 @@
+# lucina: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucina_nrm_air2.txt out.jsonl --ticks 615
+fighters lucina fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+344 0 X 0 0
+346 0 - 0 0
+352 0 - 0 0 0 1
+354 0 - 0 0
+423 0 X 0 0
+425 0 - 0 0
+431 0 - 0 0 0 -1
+433 0 - 0 0
+519 0 X 0 0
+521 0 - 0 0
+527 0 - 0 0 1 0
+529 0 - 0 0

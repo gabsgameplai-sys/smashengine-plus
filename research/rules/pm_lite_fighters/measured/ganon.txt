@@ -1,0 +1,47 @@
+# ganon: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee ganon movement fullhop=27.3000 shorthop=16.4000 run_speed=1.3500 fall_speed=2.0000 fastfall_speed=2.6000 air_speed=0.7800 slide6=12.3500 slide25=12.3500 hop_vx=0.4150 hop_drift=4.9500 nair_drift=4.9500 fullhop_ticks=42 shorthop_ticks=33 slide6_ticks=19 slide25_ticks=19
+melee ganon jab startup=3 active_end=5 faf=19 iasa=19 end=22 statuses=44@1,14@22
+melee ganon ftilt startup=9 active_end=11 faf=30 iasa=-1 end=30 statuses=53@1,14@30
+melee ganon utilt startup=81 active_end=83 faf=113 iasa=113 end=115 statuses=56@1,14@115
+melee ganon dtilt startup=10 active_end=12 faf=35 iasa=35 end=46 statuses=57@1,41@36,14@46
+melee ganon fsmash startup=20 active_end=24 faf=60 iasa=60 end=67 statuses=60@1,14@67
+melee ganon usmash startup=21 active_end=29 faf=40 iasa=40 end=55 statuses=63@1,14@55
+melee ganon dsmash startup=19 active_end=32 faf=47 iasa=47 end=50 statuses=64@1,14@50
+melee ganon dash_attack startup=7 active_end=16 faf=38 iasa=38 end=40 statuses=50@1,14@40
+melee ganon grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee ganon nair startup=7 active_end=21 faf=45 iasa=-1 end=45 landing=25 land_kind=1 fell=0 statuses=65@1,29@45
+melee ganon fair startup=14 active_end=19 faf=35 iasa=35 end=45 landing=25 land_kind=1 fell=0 statuses=66@1,29@45
+melee ganon bair startup=10 active_end=15 faf=29 iasa=29 end=36 landing=25 land_kind=1 fell=0 statuses=67@1,29@36
+melee ganon uair startup=6 active_end=16 faf=30 iasa=30 end=34 landing=25 land_kind=1 fell=0 statuses=68@1,29@34
+melee ganon dair startup=16 active_end=20 faf=38 iasa=38 end=45 landing=35 land_kind=1 fell=0 statuses=69@1,29@45
+melee ganon neutral_b startup=70 active_end=72 faf=120 iasa=117 end=120 statuses=347@1,14@120
+melee ganon side_b startup=15 active_end=79 faf=80 iasa=-1 end=80 statuses=349@1,14@80
+melee ganon up_b startup=13 active_end=33 faf=104 iasa=-1 end=104 statuses=353@1,35@65,43@74,14@104
+melee ganon down_b startup=14 active_end=34 faf=78 iasa=-1 end=78 statuses=357@1,358@40,14@78
+melee ganon jumpsquat jumpsquat=6
+brawl ganon movement fullhop=25.4969 shorthop=12.2460 run_speed=1.1601 fall_speed=1.6500 fastfall_speed=2.3100 air_speed=0.8460 slide6=9.3160 slide25=9.3951 hop_vx=0.4470 hop_drift=7.5010 nair_drift=7.5010 fullhop_ticks=46 shorthop_ticks=31 slide6_ticks=17 slide25_ticks=17
+brawl ganon jab startup=8 active_end=9 faf=35 iasa=35 end=40 statuses=Attack@1,Wait@40 p_startup=0x48:7:1:8 p_off=0x48:9:1:10 p_faf=0x48:33:1:34
+brawl ganon ftilt startup=10 active_end=12 faf=40 iasa=40 end=55 statuses=39@1,Wait@55 p_startup=0x50:9:1:10 p_off=0x50:12:1:13 p_faf=0x50:38:1:39
+brawl ganon utilt startup=6 active_end=84 faf=115 iasa=115 end=125 statuses=40@1,Wait@125 p_startup=0x54:5:1:6 p_off=0x54:84:1:85 p_faf=0x54:113:1:114
+brawl ganon dtilt startup=10 active_end=12 faf=36 iasa=36 end=58 statuses=41@1,Squat_Rv@46,Wait@58 p_startup=0x55:9:1:10 p_off=0x55:12:1:13 p_faf=0x55:34:1:35
+brawl ganon fsmash startup=21 active_end=26 faf=60 iasa=60 end=67 statuses=Attack_S4_Start@1,Attack_S4@10,Wait@67 p_startup=0x58:11:10:21 p_off=0x58:17:10:27 p_faf=0x58:49:10:59
+brawl ganon usmash startup=21 active_end=23 faf=42 iasa=42 end=55 statuses=48@1,50@10,Wait@55 p_startup=0x5d:11:10:21 p_off=0x5d:14:10:24 p_faf=0x5d:31:10:41
+brawl ganon dsmash startup=15 active_end=38 faf=64 iasa=64 end=75 statuses=45@1,47@5,Wait@75 p_startup=0x60:10:5:15 p_off=0x60:34:5:39 p_faf=0x60:58:5:63
+brawl ganon dash_attack startup=10 active_end=19 faf=42 iasa=42 end=45 statuses=38@1,Wait@45 p_startup=0x4e:9:1:10 p_off=0x4e:19:1:20 p_faf=0x4e:40:1:41
+brawl ganon grab startup=7 active_end=8 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:6:1:7 p_off=0x6c:8:1:9 p_faf=0x6c:28:1:29
+brawl ganon nair startup=7 active_end=32 faf=45 iasa=45 end=60 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x62:6:1:7 p_off=0x62:32:1:33 p_faf=0x62:43:1:44
+brawl ganon fair startup=14 active_end=19 faf=55 iasa=55 end=60 landing=32 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x63:13:1:14 p_off=0x63:19:1:20 p_faf=0x63:53:1:54
+brawl ganon bair startup=10 active_end=12 faf=36 iasa=36 end=46 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@46 p_startup=0x64:9:1:10 p_off=0x64:12:1:13 p_faf=0x64:34:1:35
+brawl ganon uair startup=6 active_end=16 faf=34 iasa=34 end=44 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@44 p_startup=0x65:5:1:6 p_off=0x65:16:1:17 p_faf=0x65:32:1:33
+brawl ganon dair startup=16 active_end=20 faf=45 iasa=45 end=55 landing=35 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x66:15:1:16 p_off=0x66:20:1:21 p_faf=0x66:43:1:44
+brawl ganon neutral_b startup=70 active_end=71 faf=118 iasa=118 end=120 statuses=274@1,Wait@120 p_startup=0x1ce:69:1:70 p_off=0x1ce:71:1:72 p_faf=0x1ce:116:1:117
+brawl ganon side_b startup=16 active_end=30 faf=60 iasa=-1 end=60 statuses=275@1,Wait@60 p_startup=0x1d2:15:1:16 p_off=0x1d2:30:1:31 p_faf=0x1d2:58:1:59
+brawl ganon up_b startup=14 active_end=36 faf=115 iasa=-1 end=115 statuses=276@1,Fall_Special@65,Landing_Fall_Special@85,Wait@115 p_startup=0x1d8:13:1:14 p_off=0x1d8:36:1:37 p_faf=0x33:29:85:114
+brawl ganon down_b startup=16 active_end=35 faf=77 iasa=77 end=91 statuses=277@1,286@40,Wait@91 p_startup=0x1dc:15:1:16 p_off=0x1dc:35:1:36 p_faf=0x1dd:20.88:40:76
+brawl ganon jumpsquat jumpsquat=7
+melee ganon attr walk_accel_mul=0.0799999982 walk_accel_base=0 walk_max_vel=0.730000019 ground_friction=0.0700000003 dash_initial_velocity=1.29999995 dash_accel_mul=0.0799999982 dash_accel_base=0.00999999978 dash_max_velocity=1.35000002 jump_startup_time=6 jump_h_initial_velocity=0.899999976 jump_v_initial_velocity=2.5999999 ground_to_air_jump_momentum_multiplier=0.75 jump_h_max_velocity=1.79999995 hop_v_initial_velocity=2 air_jump_v_multiplier=0.949999988 air_jump_h_multiplier=1 gravity=0.129999995 terminal_velocity=2 fast_fall_velocity=2.5999999 air_drift_stick_mul=0.0399999991 aerial_drift_base=0.0199999996 air_drift_max=0.779999971 aerial_friction=0.0199999996 weight=109
+melee ganon attr_landing landingairn_lag=25 landingairf_lag=25 landingairb_lag=25 landingairhi_lag=25 landingairlw_lag=35
+brawl ganon attr walk_initial_velocity=0.0799999982 walk_acceleration=0.0299999993 walk_maximum_velocity=0.730000019 stopping_velocity=0.0680000037 dash_and_stopturn_initial_velocity=1.29999995 stopturn_deceleration=0.0962999985 stopturn_acceleration=0.0199999996 run_initial_velocity=1.15999997 jump_startup_time=7 jump_h_initial_velocity=0.899999976 jump_v_initial_velocity=2.33999991 ground_to_air_jump_momentum_multiplier=0.75 jump_h_maximum_velocity=1.79999995 hop_v_initial_velocity=1.63800001 air_jump_v_multiplier=0.949999988 air_jump_h_multiplier_q=1 gravity=0.102700002 terminal_velocity=1.64999998 fastfall_terminal_velocity=2.30999994 air_mobility=0.0299999993 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.846000016 horizontal_momentum_decay=0.0149999997 weight=109
+brawl ganon attr_landing nair_landing_lag=22 fair_landing_lag=32 bair_landing_lag=22 uair_landing_lag=22 dair_landing_lag=35

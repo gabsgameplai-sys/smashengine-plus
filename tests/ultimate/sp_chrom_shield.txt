@@ -1,0 +1,16 @@
+# chrom: a dash at Fox who holds his shield (R, 320 to 780): Shield Breaker (tap), Dancing Blade and Dolphin Slash against the bubble. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_chrom_shield.txt out.jsonl --ticks 820
+fighters chrom fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+322 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 1
+622 0 - 0 0
+780 1 - 0 0

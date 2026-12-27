@@ -1,0 +1,13 @@
+# pickel: a dash at Fox, down special (380, the TNT next to him), down special again (470, the pressure plate) so the blast reaches Fox. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tnt_hit.txt out.jsonl --ticks 760
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+380 0 B 0 -1
+382 0 - 0 0
+470 0 B 0 -1
+472 0 - 0 0

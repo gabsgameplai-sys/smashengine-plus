@@ -1,0 +1,9 @@
+# Pit's arrow into Fox's shield (effects only).
+fighters pit fox
+stage final
+items off
+
+285 0 B 0 0
+287 0 - 0 0
+290 1 R 0 0 0 0 0 255
+440 1 - 0 0

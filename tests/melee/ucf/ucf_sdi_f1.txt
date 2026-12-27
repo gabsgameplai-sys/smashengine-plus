@@ -1,0 +1,23 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-sdi). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_sdi_f1.vanilla.jsonl and ucf_sdi_f1.ucf084.jsonl.
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# UCF's frame-1 SDI (hits_di_in.txt's setup: Fox up-smashes a Fox at 100%, the hit on tick 206): port 1 leaves the deadzone
+# to (30, 0) on tick 206, 1 tick(s) before the first hitlag tick, then pushes on to (127, 0) on 207 (the same side), held to 240.
+# The hit stamps the stick timers, so vanilla takes no SDI on 207; UCF's rule does when the stick left the deadzone at most
+# one tick before (its "true" timer under 2), the hit frame's stick was under the SDI magnitude and the raw stick moved more
+# than 62 units over two polls.
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 100
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+206 1 - 30 0
+207 1 - 127 0
+240 1 - 0 0
+280 1 - 0 0

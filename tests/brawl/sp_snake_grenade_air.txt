@@ -1,0 +1,10 @@
+# Brawl: Hand Grenade in the air (a short hop then B).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 0
+236 0 - 0 0

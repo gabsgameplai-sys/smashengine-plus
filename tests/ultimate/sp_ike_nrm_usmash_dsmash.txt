@@ -1,0 +1,19 @@
+# ike: normals script 'nrm_smash' (usmash dsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_nrm_usmash_dsmash.txt out.jsonl --ticks 1521
+fighters ike fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+453 0 - -0.7 0
+464 0 - 0 0
+466 0 - 0 0 0 1
+468 0 - 0 0
+835 0 - -1 0
+867 0 - 0 0
+904 0 - -0.7 0
+906 0 - 0 0
+908 0 - 0 0 0 -1
+910 0 - 0 0

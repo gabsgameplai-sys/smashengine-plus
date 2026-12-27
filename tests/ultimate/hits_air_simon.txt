@@ -1,0 +1,48 @@
+# Simon (port 0) aerials against a standing no-input Fox: ten full hops, 130 ticks apart, the aerial 14 ticks after take-off with the stick / C-stick at a different place
+# (neutral, forward, back, up, down, forward-up diagonal, half forward, C-stick forward / back / up). Recorded with the natives log (ControlModule::get_attack_air_stick_dir / _x / _y)
+#   probes/switch/run_probe.py --headless --wlog @natives tests/ultimate/hits_air_simon.txt out.jsonl --ticks 1700
+fighters simon fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+314 0 A 0 0 0 0
+316 0 - 0 0
+430 0 X 0 0
+432 0 - 0 0
+444 0 A -1 0 0 0
+446 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+574 0 A 1 0 0 0
+576 0 - 0 0
+690 0 X 0 0
+692 0 - 0 0
+704 0 A 0 1 0 0
+706 0 - 0 0
+820 0 X 0 0
+822 0 - 0 0
+834 0 A 0 -1 0 0
+836 0 - 0 0
+950 0 X 0 0
+952 0 - 0 0
+964 0 A -0.7 0.7 0 0
+966 0 - 0 0
+1080 0 X 0 0
+1082 0 - 0 0
+1094 0 A -0.4 0 0 0
+1096 0 - 0 0
+1210 0 X 0 0
+1212 0 - 0 0
+1224 0 - 0 0 -1 0
+1226 0 - 0 0
+1340 0 X 0 0
+1342 0 - 0 0
+1354 0 - 0 0 1 0
+1356 0 - 0 0
+1470 0 X 0 0
+1472 0 - 0 0
+1484 0 - 0 0 0 1
+1486 0 - 0 0

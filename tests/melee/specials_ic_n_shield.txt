@@ -1,0 +1,15 @@
+# Ice Shot against a shield (ref: it_2725_Logic90_HitShield / itClimbersIce_Logic90_ShieldBounced): Popo and Nana throw their blocks at a
+# shielding Fox; a slow block hits the shield and bounces off it, losing x4 of its life (ending below x8), Nana's behind Popo's.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+
+125 0 - 0 0
+130 0 - 127 0
+130 1 R 0 0 0 0 0 255
+196 0 - 0 0
+240 0 B 0 0
+243 0 - 0 0
+400 0 - 0 0

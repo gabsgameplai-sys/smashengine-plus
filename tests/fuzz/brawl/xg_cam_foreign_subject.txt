@@ -1,0 +1,25 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/brawl/xg_cam_foreign_subject.txt
+# Mixed match on a Brawl stage: Brawl's camera fed only Brawl's fighters (brawl_cam_subjects), so Melee Fox had no camera subject and left the frame (cam_offscreen near tick 810; matchcam.c brawl_tick, 2026-11-21).
+game melee
+fighters melee:fox brawl:mario
+stage brawl:BATTLEFIELD
+seed 2
+opp target
+skip_entry
+items off
+interact all
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 40 1 35 1.20000005 -1
+place 40 0 17 1.20000005 1
+probe 211 0
+probe 211 1
+place 212 1 35 1.20000005 1
+place 212 0 53 1.20000005 -1
+probe 323 0
+probe 323 1
+place 324 1 35 1.20000005 1
+place 324 0 78 -24.7999992 -1
+probe 797 0
+end 811

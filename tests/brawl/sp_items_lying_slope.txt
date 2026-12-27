@@ -1,0 +1,17 @@
+# Brawl items: a lying banana pushed down a slope (Yoshi's Island, Brawl). Diddy Kong (port 0, x=+50, facing left) turns round and walks right,
+# pulls a banana (down B: it lands behind him on the slope that rises to the right, x 34..44), then walks left past where it lay and
+# stops beside it: his push moves it down the slope, along the floor. Port 1 (Mario) stands still.
+fighters diddy mario
+stage crayon
+items off
+dummy 1
+
+215 0 - 60 0
+227 0 - 0 0
+250 0 - 0 -30
+252 0 - 0 -50
+255 0 - 0 -60
+256 0 B 0 -70
+258 0 - 0 0
+350 0 - -60 0
+379 0 - 0 0

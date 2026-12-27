@@ -1,0 +1,12 @@
+# fox's forward smash into Donkey Kong's shield.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_fsmash_fox_donkey.txt out.jsonl --ticks 640
+fighters fox donkey
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+380 1 R 0 0
+420 0 A -1 0
+422 0 - 0 0
+600 1 - 0 0

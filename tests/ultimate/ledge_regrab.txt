@@ -1,0 +1,19 @@
+# Mario grabs the right ledge, drops, jumps and regrabs it.
+#   probes/switch/run_probe.py tests/ultimate/ledge_regrab.txt out.jsonl --ticks 960
+# Mario (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (a JUMP: still within the run-off window), lets the stick go and falls onto
+# the ledge, catching it with the back of his catch box (CliffCatch turns him round, tick 396); he
+# can act from CliffWait (tick 415). Final Destination, items off, 2:30 time.
+# At 420 he drops (stick down), double-jumps back up and falls onto the ledge again (no
+# intangibility on a regrab, the catch animation slows).
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+420 0 - 0 -1
+424 0 - 0 0
+436 0 X 0 0
+438 0 - 0 0

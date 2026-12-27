@@ -1,0 +1,25 @@
+# Yoshi's and Ness's own double jumps (ref: ftcommonjumpaerial.c ftYoshiJumpAerialProcPhysics, ftNessJumpAerialProcPhysics,
+# ftCommonJumpAerialUpdateModelYaw): the rise comes from the motion's TransN (ftPhysicsGetAirVelTransN), Ness's sideways
+# travel too (a velocity of its own plus a drift from TransN); Yoshi's has 140 knockback armour (not tested here: the dummy
+# does not attack) and, with the stick back (under -30), turns him about in 12 frames. Yoshi jumps and double jumps in
+# place, then with the stick forward, then with it back.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left (a dummy). GO ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 U 0 0
+401 0 - 0 0
+430 0 U 0 0
+431 0 - 0 0
+560 0 U 0 0
+561 0 - 40 0
+590 0 U 60 0
+591 0 - 60 0
+680 0 - 0 0
+760 0 U 0 0
+761 0 - -40 0
+790 0 U -70 0
+791 0 - -70 0
+900 0 - 0 0

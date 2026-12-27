@@ -1,0 +1,21 @@
+# Kirby copying Luigi and using the copied special N (the Fireball) (ref: ftKirbySpecialNCopy*, ftkirbycopyluigispecialn.c): the inhale and the copy as
+# in specials_kirby_n_copy, then the copied special on the ground and again in the air.
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Luigi 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby luigi
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0
+700 0 B 0 0
+701 0 - 0 0
+820 0 U 0 0
+821 0 - 0 0
+840 0 B 0 0
+841 0 - 0 0
+1000 0 - 0 0

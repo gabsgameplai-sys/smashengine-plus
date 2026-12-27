@@ -1,0 +1,39 @@
+# Brawl Luigi's Mansion (STGMANSION): the pillars break and the rooms fall (brawl_gimmick.c; research/brawl/stages.md). Four Foxes
+# (the game puts port 3 on the upper floor at x -35, port 0 at x +35, port 1 at x -45 and port 2 at x +45 on the ground floor)
+# down-smash the pillars: the upper ones (25 points, x -46.6 / +46.6) at 260 and 310; at 350 the ground floor's Foxes walk to
+# theirs (x -63 / +63, 35 points: they take damage only once the room above is down: the hit at 400 is a spark only, 450..550
+# break them). Each room falls 10 frames after its pillar breaks (47 / 48 frames of its clip); with all four down the mansion
+# stays down 1200 frames and rebuilds over 120. Inputs from tick 240 (GO).
+fighters fox fox fox fox
+stage mansion
+items off
+
+260 3 - 0 0 0 -127
+262 3 - 0 0 0 0
+266 0 - 0 0 0 -127
+268 0 - 0 0 0 0
+310 3 - 0 0 0 -127
+312 3 - 0 0 0 0
+316 0 - 0 0 0 -127
+318 0 - 0 0 0 0
+350 1 - -40 0
+356 1 - 0 0
+356 2 - 40 0
+362 2 - 0 0
+400 1 - 0 0 0 -127
+402 1 - 0 0 0 0
+406 2 - 0 0 0 -127
+408 2 - 0 0 0 0
+450 1 - 0 0 0 -127
+452 1 - 0 0 0 0
+456 2 - 0 0 0 -127
+458 2 - 0 0 0 0
+500 1 - 0 0 0 -127
+502 1 - 0 0 0 0
+506 2 - 0 0 0 -127
+508 2 - 0 0 0 0
+550 1 - 0 0 0 -127
+552 1 - 0 0 0 0
+556 2 - 0 0 0 -127
+558 2 - 0 0 0 0
+2300 1 - 0 0

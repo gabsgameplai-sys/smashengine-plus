@@ -1,0 +1,10 @@
+# R6-S4-MOVES: R.O.B. holds B down (Gyro) 120 ticks and lets go, far from a standing no-input Fox: the charge (SpecialLwHold / Max) and the
+# top's launch. The systrace shows which status and motion the game starts the special in (the sim's 0x155 reads motion ints 3 / 4 it never set).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_robot_lw_hold.txt out.jsonl --ticks 640
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+500 0 - 0 0

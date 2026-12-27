@@ -1,0 +1,16 @@
+# Yoshi's double jump (ref: ftCo_JumpAerial.c:ftYs_JumpAerial_Enter): a hop, then a double jump against the stick (the turn over x0 frames, TopN's rotation, the facing flipping halfway); the jump's armor, the rise by the animation (TransN).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+140 0 - 0 0
+150 0 X -100 0
+151 0 - -100 0
+175 0 - 0 0
+200 0 - 0 0
+260 0 - 0 0

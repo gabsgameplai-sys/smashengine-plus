@@ -1,0 +1,12 @@
+# kamui: full hop, side special in the air aimed down-forward: the spear sticks in the floor (Dragon Lunge's wall status), then nothing pressed (S4P2-MACCORRIN).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kamui_s_floor.txt out.jsonl --ticks 600
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+376 0 X 0 0
+384 0 - 0 0
+396 0 B 1 0
+398 0 - 1 -1
+420 0 - 0 0

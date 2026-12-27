@@ -1,0 +1,12 @@
+# pacman: Power Pellet (side B) tapped toward the left, the stick held back to the right from its release (the pellet turns round: param_esa add_angle
+# a tick, the full add_angle while the stick is 45 degrees or more off its heading). FT-NOTES, playtest 2026-12-23. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet_back.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 B -1 0
+332 0 - 1 0
+420 0 - 0 0

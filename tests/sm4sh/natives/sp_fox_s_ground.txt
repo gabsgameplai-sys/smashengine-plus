@@ -1,0 +1,12 @@
+# S4-7: Illusion from the ground, stick forward, no target.
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/natives/sp_fox_s_ground.txt   (--ticks 460)
+# The native-call diff (tools/sm4/smsysdiff) is the check: the Cemu systrace of this script against
+# sm4shsim --msc-trace. Start, the rush, the end.
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+302 0 - 1 0
+340 0 - 0 0

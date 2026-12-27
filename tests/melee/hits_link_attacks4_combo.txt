@@ -1,0 +1,15 @@
+# Link's forward smash (C-stick right, uncharged) with its second press at an ordinary timing on a standing Fox dummy
+# (Final Destination): port 0 dashes right and brakes, smashes, then presses A once while the first
+# swing's window is open (script flag up at anim frame ~30, down at 50). Expect AttackS4S then AttackS42 (the second sword swing, ref: ftattacks4combo.c:ftCo_800CECE8) and the hits of both.
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+206 0 - 0 0
+240 0 - 0 0 127 0
+242 0 - 0 0 0 0
+276 0 A 0 0
+278 0 - 0 0

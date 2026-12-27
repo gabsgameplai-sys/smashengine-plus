@@ -1,0 +1,13 @@
+# Marth's Shield Breaker charged but released before the full charge (ref: ftmarsspecialn.c:
+# SpecialNEnd0, damage x4 + frames/30 * x8 set on the hitboxes as they appear) on a standing Marth
+# dummy (Final Destination): B held from tick 205, released at 330 (114 frames of SpecialNLoop).
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+205 0 B 0 0
+330 0 - 0 0

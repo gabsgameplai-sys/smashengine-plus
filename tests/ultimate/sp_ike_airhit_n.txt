@@ -1,0 +1,12 @@
+# ike: a run at an idle Fox, a jump, then Eruption (neutral B) in the air next to him. Final Destination, items off. (wave 33b)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_airhit_n.txt out.jsonl --ticks 620
+fighters ike fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 X -1 0
+320 0 - -1 0
+330 0 B 0 0
+332 0 - 0 0

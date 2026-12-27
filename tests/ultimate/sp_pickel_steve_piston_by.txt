@@ -1,0 +1,17 @@
+# pickel: the forward throw's piston and a bystander (claim ult.pickel.piston): Steve grabs Fox from 12 units (Steve at 12 facing left, Fox at 0) with Mario standing
+# just behind Fox (-7); the piston's box (frame 7 of its throw_f, on its Push joint) meets Fox and Mario. Final Destination, items off, Fox and Mario idle
+# (three players: the 1v1 multiplier is 1.0).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_piston_by.txt out.jsonl --ticks 560
+fighters pickel fox mario
+stage end
+items off
+dummy 1
+dummy 2
+
+place 300 0 12 0 -1
+place 300 1 0 0 1
+place 300 2 -7 0 1
+330 0 Z 0 0
+332 0 - 0 0
+385 0 - -1 0
+390 0 - 0 0

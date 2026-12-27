@@ -1,0 +1,13 @@
+# Robin taps B (Thunder), shields 40 ticks in (the charge kept), then taps B again at 500: the stored level fired.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_store.txt out.jsonl --ticks 760
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0
+420 0 R 0 0
+424 0 - 0 0
+500 0 B 0 0
+502 0 - 0 0

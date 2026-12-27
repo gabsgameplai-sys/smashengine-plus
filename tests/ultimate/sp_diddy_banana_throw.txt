@@ -1,0 +1,17 @@
+# diddy: Diddy turns to face right, places a Banana Peel behind him; once it lies (x -2.8 at 503) he dashes left and stops short of it, picks it up with A and smash-throws it forward at Fox. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_banana_throw.txt out.jsonl --ticks 800
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+330 0 - 0.4 0
+333 0 - 0 0
+360 0 B 0 -1
+362 0 - 0 0
+520 0 - -1 0
+532 0 - 0 0
+570 0 A 0 0
+572 0 - 0 0
+620 0 A -1 0
+622 0 - 0 0

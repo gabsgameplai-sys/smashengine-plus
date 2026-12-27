@@ -1,0 +1,11 @@
+# koopajr: a dash at an idle Fox, then Clown Cannon (neutral B) held 90 ticks. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_nhold.txt out.jsonl --ticks 800
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+366 0 - 0 0
+370 0 B 0 0
+460 0 - 0 0

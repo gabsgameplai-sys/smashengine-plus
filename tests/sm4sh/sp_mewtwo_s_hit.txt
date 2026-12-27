@@ -1,0 +1,10 @@
+# mewtwo dashes 42 ticks from a standing Fox (gap 11.9), then: dashes to a standing Fox and presses B forward (Confusion turns him).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_s_hit.txt out.jsonl --ticks 552
+fighters mewtwo fox
+stage end
+items off
+
+300 0 - 1 0
+342 0 - 0 0
+382 0 B 1 0
+383 0 - 0 0

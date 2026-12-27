@@ -1,0 +1,42 @@
+# The rhythm fight's chart-target test chart (frontend test app_chartfight; research/ui/rhythm_fight.md §10). No song: only its notes are used,
+# as the rhythm studio's takes PREVIEW uses a chart's notes when the fight is on (each note a target for a contact; close notes merged).
+# Its sections, in song time:
+#   2.0-10.0 s   quarter notes at 120 BPM (30 ticks apart), a chord (a lane and CSTICK at once) on each bar's first beat
+#   10.0-13.0 s  eighths at 150 BPM (12 ticks: under the merge gap, so pairs merge)
+#   13.0-14.0 s  sixteenths (6 ticks: three notes a target)
+#   14.0-18.0 s  a rest (four seconds without notes: the conductor's REST)
+#   18.0-24.0 s  every 333.3 ms (20 ticks)
+#   24.0-27.0 s  every 250 ms (15 ticks: exactly the default gap, kept apart)
+#   27.5-30.0 s  near-chords: two notes 8 ms apart (the same tick or the next)
+# Two contest areas (format 4, research/ui/rhythm_fight.md §15): the eighths (finalized at 13.0 s, the blow in the rest at 14.2 s) and the
+# 333 ms run (finalized at 22.0 s, the blow at 23.2 s: the notes in its approach are dropped).
+format = 4
+title = "Rhythm fight test"
+end = "31000ms"
+notes = [
+  "2000.0ms A", "2000.0ms CSTICK", "2500.0ms B", "3000.0ms X", "3500.0ms Y", "4000.0ms A",
+  "4000.0ms CSTICK", "4500.0ms B", "5000.0ms X", "5500.0ms Y", "6000.0ms A", "6000.0ms CSTICK",
+  "6500.0ms B", "7000.0ms X", "7500.0ms Y", "8000.0ms A", "8000.0ms CSTICK", "8500.0ms B",
+  "9000.0ms X", "9500.0ms Y", "10000.0ms A", "10200.0ms B", "10400.0ms A", "10600.0ms B",
+  "10800.0ms A", "11000.0ms B", "11200.0ms A", "11400.0ms B", "11600.0ms A", "11800.0ms B",
+  "12000.0ms A", "12200.0ms B", "12400.0ms A", "12600.0ms B", "12800.0ms A", "13000.0ms STICK",
+  "13100.0ms STICK", "13200.0ms STICK", "13300.0ms STICK", "13400.0ms STICK", "13500.0ms STICK", "13600.0ms STICK",
+  "13700.0ms STICK", "13800.0ms STICK", "13900.0ms STICK", "18000.0ms B", "18333.3ms X", "18666.6ms Y",
+  "18999.9ms A", "19333.2ms B", "19666.5ms X", "19999.8ms Y", "20333.1ms A", "20666.4ms B",
+  "20999.7ms X", "21333.0ms Y", "21666.3ms A", "21999.6ms B", "22332.9ms X", "22666.2ms Y",
+  "22999.5ms A", "23332.8ms B", "23666.1ms X", "24000.0ms A", "24250.0ms X", "24500.0ms A",
+  "24750.0ms X", "25000.0ms A", "25250.0ms X", "25500.0ms A", "25750.0ms X", "26000.0ms A",
+  "26250.0ms X", "26500.0ms A", "26750.0ms X", "27500.0ms A", "27508.0ms STICK", "28000.0ms A",
+  "28008.0ms STICK", "28500.0ms A", "28508.0ms STICK", "29000.0ms A", "29008.0ms STICK", "29500.0ms A",
+  "29508.0ms STICK", "30000.0ms A", "30008.0ms STICK"
+]
+
+[[contest]]
+start = "10000.0ms"
+finalize = "13000.0ms"
+blow = "14200.0ms"
+
+[[contest]]
+start = "18000.0ms"
+finalize = "22000.0ms"
+blow = "23200.0ms"

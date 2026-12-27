@@ -1,0 +1,30 @@
+# Meta Knight: short hops with fair, bair, uair, nair, dair
+# w42d (58d): normals coverage. Final Destination, items off, an idle Fox (Meta Knight dashes toward him and stops).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_aerials.txt out.jsonl --ticks 1060
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+360 0 X 0 0
+362 0 - 0 0
+365 0 A -1 0
+367 0 - 0 0
+500 0 X 0 0
+502 0 - 0 0
+505 0 A 1 0
+507 0 - 0 0
+640 0 X 0 0
+642 0 - 0 0
+645 0 A 0 1
+647 0 - 0 0
+780 0 X 0 0
+782 0 - 0 0
+785 0 A 0 0
+787 0 - 0 0
+920 0 X 0 0
+922 0 - 0 0
+925 0 A 0 -1
+927 0 - 0 0

@@ -1,0 +1,14 @@
+# Pit visuals (effects only): charge the Palutena Bow (nocked arrow on the bow), release, curve the arrow with the stick, then hold the Mirror Shield.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 0
+350 0 - 0 0
+353 0 - 0 70
+380 0 - 0 -70
+400 0 - 0 0
+470 0 B 0 -127
+540 0 - 0 0
+600 0 - 0 0

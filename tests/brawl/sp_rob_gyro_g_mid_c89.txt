@@ -1,0 +1,13 @@
+# Brawl specials: R.O.B., the Gyro's damage grid: run 14, charge 89 (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+229 0 - 0 0
+250 0 B 0 -100
+254 0 - 0 0
+354 0 B 0 0
+356 0 - 0 0
+634 0 - 0 0

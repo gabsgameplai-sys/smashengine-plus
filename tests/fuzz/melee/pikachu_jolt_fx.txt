@@ -1,0 +1,167 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/melee/pikachu_jolt_fx.txt
+# Pikachu's Thunder Jolt spawned against an adjacent fighter ends in its spawn tick; its spark (0x4BD) was drawn free at the stage's origin for good (2026-11-20).
+game melee
+fighters pikachu pikachu
+stage last
+seed 3
+opp dummy
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 45 1 0 1 1
+place 45 0 12 1 -1
+probe 196 0
+place 197 1 0 1 -1
+place 197 0 -12 1 1
+probe 358 0
+place 359 1 0 1 1
+place 359 0 110 -18 -1
+probe 560 0
+place 561 1 0 1 1
+place 561 0 12 1 -1
+probe 802 0
+place 803 1 0 1 -1
+place 803 0 -12 1 1
+probe 844 0
+place 888 1 0 1 -1
+place 888 0 -12 1 1
+probe 979 0
+place 980 1 0 1 -1
+place 980 0 -12 1 1
+probe 1051 0
+place 1052 1 0 1 -1
+place 1052 0 -12 1 1
+probe 1213 0
+place 1214 1 0 1 -1
+place 1214 0 -12 1 1
+probe 1292 0
+place 1293 1 0 1 1
+place 1293 0 12 1 -1
+probe 1384 0
+place 1385 1 0 1 -1
+place 1385 0 -12 1 1
+probe 1566 0
+place 1567 1 0 1 1
+place 1567 0 12 1 -1
+probe 1637 0
+place 1877 0 12 1 -1
+probe 2028 0
+place 2029 1 0 1 1
+place 2029 0 12 1 -1
+probe 2070 0
+place 2091 1 0 1 1
+place 2091 0 12 1 -1
+probe 2122 0
+place 2123 1 0 1 1
+place 2123 0 12 1 -1
+probe 2193 0
+place 2433 0 -12 1 1
+probe 2554 0
+place 2555 1 0 1 -1
+place 2555 0 -12 1 1
+probe 2654 0
+place 2655 1 0 1 1
+place 2655 0 12 1 -1
+probe 2716 0
+place 2956 0 12 1 -1
+probe 3077 0
+place 3112 1 0 1 -1
+place 3112 0 -12 1 1
+probe 3263 0
+place 3264 1 0 1 1
+place 3264 0 12 1 -1
+probe 3395 0
+place 3635 0 12 1 -1
+probe 3796 0
+place 3877 1 0 1 -1
+place 3877 0 -12 1 1
+probe 3994 0
+place 3995 1 0 1 -1
+place 3995 0 0 22 1
+probe 4088 0
+place 4089 1 0 1 -1
+place 4089 0 -12 1 1
+probe 4140 0
+place 4141 1 0 1 1
+place 4141 0 12 1 -1
+probe 4222 0
+place 4223 1 0 1 -1
+place 4223 0 -81 -10 1
+probe 4313 0
+place 4314 1 0 1 1
+place 4314 0 12 1 -1
+probe 4405 0
+place 4406 1 0 1 -1
+place 4406 0 -12 1 1
+probe 4531 0
+place 4533 1 0 1 1
+place 4533 0 12 1 -1
+probe 4625 0
+place 4626 1 0 1 1
+place 4626 0 12 1 -1
+probe 4737 0
+place 4738 1 0 1 -1
+place 4738 0 -81 -10 1
+probe 4858 0
+place 4859 1 0 1 1
+place 4859 0 110 -18 -1
+probe 5060 0
+place 5061 1 0 1 1
+place 5061 0 12 1 -1
+5062 0 R 0 0 0 0
+5073 0 AR 0 0 0 0
+5075 0 - 0 0 0 0
+probe 5245 0
+place 5246 1 0 1 -1
+place 5246 0 -12 1 1
+5247 0 B 0 0 0 0
+5248 0 - 0 0 0 0
+5279 0 B 0 0 0 0
+5281 0 - 0 0 0 0
+probe 5337 0
+place 5338 1 0 1 1
+place 5338 0 12 1 -1
+probe 5491 0
+place 5731 0 -12 1 1
+probe 5792 0
+place 6003 1 0 1 1
+place 6003 0 12 1 -1
+probe 6115 0
+place 6116 1 0 1 -1
+place 6116 0 -12 1 1
+probe 6176 0
+place 6179 1 0 1 -1
+place 6179 0 -12 1 1
+probe 6240 0
+place 6241 1 0 1 1
+place 6241 0 81 -10 -1
+probe 6730 0
+place 6793 1 0 1 -1
+place 6793 0 -12 1 1
+probe 6910 0
+place 7150 0 12 1 -1
+probe 7241 0
+place 7344 1 0 1 -1
+place 7344 0 -81 -10 1
+probe 7843 0
+place 7906 1 0 1 -1
+place 7906 0 -12 1 1
+7907 0 X 0 0 0 0
+7911 0 - 0 0 0 0
+7919 0 - 0 0 -127 0
+7922 0 - 0 0 0 0
+probe 7997 0
+place 7998 1 0 1 -1
+place 7998 0 -12 1 1
+7999 0 X 0 0 0 0
+8003 0 - 0 0 0 0
+8012 0 B 0 -127 0 0
+8015 0 - 0 0 0 0
+probe 8134 0
+place 8374 0 -81 -10 1
+probe 8604 0
+place 8844 0 -81 -10 1
+probe 8959 0
+end 8977

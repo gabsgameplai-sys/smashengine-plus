@@ -1,0 +1,19 @@
+# Luigi's Super Jump Punch catching Final Destination's left ledge (ref: ftmariospecialhi.c / ftluigispecialhi.c
+# SpecialAirHi_Coll: once it falls, ft_800831CC looks for the ledges he faces, then ftCliffCommon_80081298).
+# He walks off the left edge facing left, drifts out, and turns with the stick at the start of the up special to
+# rise toward the stage; falling at its end he catches the ledge, then rolls up (R). The dummy stands still.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+130 0 - -30 0
+240 0 - -70 0
+246 0 - -127 0
+254 0 - 0 0
+278 0 B 60 127
+279 0 - 40 0
+285 0 - 0 0
+350 0 R 0 0
+351 0 - 0 0

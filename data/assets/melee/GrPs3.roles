@@ -1,0 +1,21 @@
+stage GrPs3 | Pokemon Stadium (water form) | grpstadium.c
+gobj 0 | logic | camera/light joint holder (copy of GrPs.dat's, no meshes) | inferred | grpstadium.c:grStadium_OnInit | the live GObj 0 comes from GrPs.dat; 24 joints, no meshes
+gobj 1 | unused | placeholder (big screen lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D1290 | one empty joint
+gobj 2 | unused | placeholder (arena controller lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D13E0 | one empty joint
+gobj 3 | unused | placeholder (fire form lives in GrPs1.dat) | inferred | grpstadium.c:grStadium_801D1840 | one empty joint
+gobj 4 | unused | placeholder (grass form lives in GrPs2.dat) | inferred | grpstadium.c:grStadium_801D1648 | one empty joint
+gobj 5 | unused | placeholder (neutral form lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D1570 | one empty joint
+gobj 6 | unused | placeholder (rock form lives in GrPs4.dat) | inferred | grpstadium.c:grStadium_801D1720 | one empty joint
+gobj 7 | prop | water form side piece A (scale Y follows GObj 9) | traced | grpstadium.c:stageGObj7_8_OnInit,grStadium_801D1A38,grStadium_801D1B48 | created by GObj 9's init (xCC_gobj); Ground_StartMapAnim; its scale Y is set each frame to GObj 9's scale Y (the rising/sinking during form changes); no collision; role of the model (water surface / basin wall) not established from code
+gobj 8 | prop | water form side piece B (scale Y follows GObj 9) | traced | grpstadium.c:stageGObj7_8_OnInit,grStadium_801D1A38,grStadium_801D1B48 | same as GObj 7, stored as xD0_gobj
+gobj 9 | geometry | water form (main stage while the water form is up) | traced | grpstadium.c:grStadium_801D1A38,grStadium_801D1B48,grStadium_801D1D84,grPs_803E1248 | created by the form controller when water is picked; collision line 7 on the root (StageData {7,9,0}) and line 0 on joint 7 (data link {0,-1,7}), line 0 switched on/off by state bits; effect 0x7544 at the origin; creates GObjs 7 and 8; on removal kills the generator, deletes 7 and 8, disables line 7
+joint 9 0 | geometry | water form root | traced | grpstadium.c:grPs_803E1248 | collision line 7
+joint 9 7 | platform | rotating platform | traced | grpstadium.c:grStadium_801D1B48 | spins about Z at -0.5 degrees per frame; carries collision line 0 (data link), enabled by mpJointListAdd(0) / disabled by mpLib_80057BC0(0) as the state bits flip
+moves 9 | map animation set 0; joint 7 spins -0.5 deg per frame about Z | grpstadium.c:grStadium_801D1B48
+moves 9 7 | rotation about Z by -0.5 degrees every frame | grpstadium.c:grStadium_801D1B48
+creates 9 | gobj 7 | in its init | grpstadium.c:grStadium_801D1A38
+creates 9 | gobj 8 | in its init | grpstadium.c:grStadium_801D1A38
+effect 9 | 0x7544 | generator at the origin, started at init, stopped on removal | grpstadium.c:grStadium_801D1A38,grStadium_801D1D84
+pass 7 | 0 | grpstadium.c:stageGObj7_8_OnInit
+pass 8 | 0 | grpstadium.c:stageGObj7_8_OnInit
+pass 9 | 0 | grpstadium.c:grStadium_801D1A38

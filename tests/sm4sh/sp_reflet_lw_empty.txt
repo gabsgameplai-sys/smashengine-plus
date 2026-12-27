@@ -1,0 +1,19 @@
+# Robin presses B down (Nosferatu) six times, 90 ticks apart, away from Fox: the tome's uses run out.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_lw_empty.txt out.jsonl --ticks 1000
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0
+470 0 B 0 -1
+472 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+650 0 B 0 -1
+652 0 - 0 0
+740 0 B 0 -1
+742 0 - 0 0
+830 0 B 0 -1
+832 0 - 0 0

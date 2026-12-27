@@ -1,0 +1,11 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) on Battlefield's floor with Fox idle on the top platform, out of its reach: its walk, its turns at the floor's ends, its timer, the count-down and the blast. Battlefield, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_timer.txt out.jsonl --ticks 900
+fighters koopajr fox
+stage battlefield
+items off
+dummy 1
+
+place 380 0 -40 0 1
+place 380 1 0 47.2 -1
+390 0 B 0 -1
+392 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: Diddy Kong, Rocketbarrel Boost aimed a quarter (stick x -32), released after 30 frames (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 127
+246 0 B -32 127
+276 0 - -32 0
+277 0 - 0 0
+600 0 - 0 0

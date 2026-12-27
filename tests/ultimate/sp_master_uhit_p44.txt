@@ -1,0 +1,12 @@
+# master (Byleth): as sp_master_uhit with Fox at 44 percent: where the catch starts to raise TARGET_HI_DAMAGE (the overtake's THROW kind, claim ult.master.sword-hi-damage). Final Destination, items off. (wave 40d: brackets the percent where the overtake throw changes kind, 40 .. 45)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_p44.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+dummy 1
+percent 1 44
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 B 0 1
+338 0 - 0 0

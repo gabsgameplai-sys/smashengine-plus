@@ -1,0 +1,31 @@
+# Donkey Kong's Spinning Kong (ref: ftdonkeyspecialhi.c): special HI.
+#   1. from the ground: the game enters the air status (SpecialAirHi: no upward speed, jumps spent) and the floor
+#      is still under him, so the same frame's map switches him back to the grounded SpecialHi: a spin along the
+#      floor steered by the stick (accel 0.025 a unit up to 26)
+#   2. a jump and an air Spinning Kong (upward speed 20.3, nearly weightless gravity 0.07 until the script's flag 1,
+#      then full gravity; the stick steers up to 38), steered the other way; the landing before its end carries
+#      the spin on along the ground (SpecialHi)
+#   3. a double jump and a Spinning Kong high enough to end in the air: FallSpecial (drift 1.0, landing lag 0.3),
+#      helpless, landing on the left platform
+# Dream Land, DK 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters donkey mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - 0 80
+406 0 - 60 80
+430 0 - 0 0
+560 0 U 0 0
+561 0 - 0 0
+572 0 B 0 80
+573 0 - -50 80
+620 0 - 0 0
+720 0 U 0 0
+721 0 - 0 0
+742 0 U 0 0
+743 0 - 0 0
+770 0 B 0 80
+771 0 - 0 0
+1000 0 - 0 0

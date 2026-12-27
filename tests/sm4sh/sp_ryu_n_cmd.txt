@@ -1,0 +1,11 @@
+# ryu inputs down, down-forward, forward then B at 3 ticks a step (the Hadoken's command).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_n_cmd.txt out.jsonl --ticks 640
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+320 0 - 0 -1
+323 0 - 0.7 -0.7
+326 0 B 1 0
+328 0 - 0 0

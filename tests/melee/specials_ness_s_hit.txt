@@ -1,0 +1,12 @@
+# Ness's PK Fire into a standing dummy (itnesspkfire.c DmgDealt, itnesspkfirepillar.c): a run toward it, the bolt hits and the pillar rises 3 above it (x4), falls to the floor (the @bug: always the air physics), lives 100 frames shrinking (scale 1 to x8 = 0.5, its hitboxes' offsets with it) and hurts the dummy again at the 12-frame rehit.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+183 0 B 127 0
+186 0 - 0 0
+400 0 - 0 0

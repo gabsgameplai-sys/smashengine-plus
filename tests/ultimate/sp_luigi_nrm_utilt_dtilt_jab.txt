@@ -1,0 +1,27 @@
+# luigi: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1303
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+440 0 - -0.7 0
+448 0 - 0 0
+450 0 A 0 0.6
+452 0 - 0 0
+519 0 - -1 0
+547 0 - 0 0
+571 0 A 0 -0.6
+573 0 - 0 0
+634 0 - -1 0
+658 0 - 0 0
+684 0 - -0.35 0
+690 0 - 0 0
+692 0 A 0 0
+694 0 - 0 0
+708 0 A 0 0
+710 0 - 0 0
+722 0 A 0 0
+724 0 - 0 0

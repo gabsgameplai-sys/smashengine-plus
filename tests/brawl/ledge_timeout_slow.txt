@@ -1,0 +1,14 @@
+# Brawl ledge: as ledge_timeout.txt at 120%: the hang timer at or above 100% is shorter (Damage_Fall after
+# Cliff_Wait's shorter limit); Marth falls to the bottom blast line and revives on the platform.
+fighters marth fox
+stage final
+items off
+dummy 1
+percent 0 120
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+1060 0 - 0 0

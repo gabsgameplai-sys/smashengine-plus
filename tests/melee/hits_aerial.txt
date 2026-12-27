@@ -1,0 +1,16 @@
+# Aerial: port 0 short hops (X tapped) from about 14 units left of the dummy, drifts right and
+# neutral airs into it (the hit at tick 204); it lands in LandingAirN at 225 with the full
+# landing lag (no L press: hits_lcancel.txt has it).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+196 0 X 0 0
+197 0 - 127 0
+201 0 A 0 0
+202 0 - 127 0
+214 0 - 0 0

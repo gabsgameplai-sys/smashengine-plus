@@ -1,0 +1,15 @@
+# Mewtwo's Shadow Ball (neutral B, ref: ftmewtwospecialn.c, itmewtwoshadowball.c) on the ground: B starts the move, cmd var 3 puts the
+# ball in his hand (two HSD_Randf for its wobble), the Loop charges one level every attrs xC + 1 frames; a second B shoots it at the level
+# it has (End), the ball flies forward wobbling (a random bend every x20 frames) until its life ends, and he is pushed back by x4 times
+# the level. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+175 0 B 0 0
+176 0 - 0 0
+400 0 - 0 0

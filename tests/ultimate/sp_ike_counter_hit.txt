@@ -1,0 +1,18 @@
+# ike: a long dash at Fox (Ike runs 1.5 a tick), Counter (down B) while Fox jabs 10 ticks into it; then a second dash and Counter with the jab 16 ticks in. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_counter_hit.txt out.jsonl --ticks 900
+fighters ike fox
+stage end
+items off
+
+300 0 - -1 0
+336 0 - 0 0
+340 0 B 0 -1
+342 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0
+540 0 - -1 0
+552 0 - 0 0
+556 0 B 0 -1
+558 0 - 0 0
+572 1 A 0 0
+574 1 - 0 0

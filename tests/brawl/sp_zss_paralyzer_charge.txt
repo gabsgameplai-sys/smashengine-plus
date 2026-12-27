@@ -1,0 +1,8 @@
+# Brawl: Zero Suit Samus: Paralyzer, held B (charge), then released.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+310 0 - 0 0

@@ -1,0 +1,9 @@
+# peach: the Bomber on the ground with the stick away from the way she faces (she turns around, a smash input). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_bomber_back.txt out.jsonl --ticks 560
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+302 0 - 0 0

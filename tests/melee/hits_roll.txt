@@ -1,0 +1,18 @@
+# Dodges: port 1 shields at tick 185 and spot-dodges (stick smashed down while shielding) at
+# 196; port 0 jabs into the spot dodge's intangible frames. Then port 1 shields again and rolls
+# (stick smashed right) at 240.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+185 1 R 0 0 0 0 0 255
+196 1 R 0 -127 0 0 0 255
+198 1 - 0 0
+200 0 A 0 0
+202 0 - 0 0
+230 1 R 0 0 0 0 0 255
+240 1 R 127 0 0 0 0 255
+242 1 - 0 0

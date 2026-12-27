@@ -1,0 +1,20 @@
+# Zelda <-> Sheik (ARCHITECTURE §2.9: one player, two characters): Zelda (at 30%) transforms on the
+# ground with down B (ftzeldaspeciallw.c: SpecialLw, then ftcommon.c:ftCommon_8007EFC8 hands the
+# player to the sleeping Sheik, who plays SpecialLw2 from ftSeakAttributes.x70), walks, then Sheik
+# transforms back in the air (a full hop, down B: SpecialAirLw, then Zelda's SpecialAirLw2). The
+# damage, position, facing, velocities and jumps carry over. Port 1 stands still. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 0 30
+
+140 0 B 0 -127
+142 0 - 0 0
+300 0 - 50 0
+330 0 - 0 0
+360 0 X 0 0
+368 0 - 0 0
+372 0 B 0 -127
+374 0 - 0 0

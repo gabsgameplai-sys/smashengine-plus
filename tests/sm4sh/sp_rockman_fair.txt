@@ -1,0 +1,12 @@
+# rockman jumps and presses A with the stick forward in the air (AttackAirF) from a standing Fox: the forward aerial, not the
+# neutral one (sys 0xE 0x10, the attack-air kind; R7-S4-UNBOUND).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_fair.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 A 1 0
+332 0 - 0 0

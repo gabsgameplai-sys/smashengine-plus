@@ -1,0 +1,16 @@
+# edge: Wing (up B) flown toward Fox, an attack out of it, and a second Wing flown up and away. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_wing.txt out.jsonl --ticks 1000
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 1
+302 0 - 0 1
+330 0 - -1 0.3
+420 0 A -1 0.3
+422 0 - 0 0
+600 0 B 0.7 0.7
+602 0 - 0.7 0.7
+650 0 B 0.7 0.7
+652 0 - 0 0

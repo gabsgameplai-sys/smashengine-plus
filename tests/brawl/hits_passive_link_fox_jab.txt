@@ -1,0 +1,13 @@
+# Brawl passive shield: Fox's jab on a standing Link dummy (Final Destination).
+# Port 0 (Fox, x=+60) runs left from tick 215, stops short of Link and jabs; port 1 (Link, x=-60) stands in Wait
+# with his shield part up.
+# Expect: the shield part only meets weapons: Fox's jab hits Link as any fighter (claim brawl.link.passive-shield).
+fighters fox link
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+255 0 - 0 0
+320 0 A 0 0
+323 0 - 0 0

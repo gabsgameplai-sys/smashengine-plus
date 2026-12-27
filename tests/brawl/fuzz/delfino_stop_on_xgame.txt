@@ -1,0 +1,10 @@
+# Brawl's Delfino Plaza: a stop whose collision came on was given a speed from where it went off (stop 3: 135, 243 in one tick), and Melee's fighters standing at the platform, whose env meets a floor by its carry, were taken 76 units up onto it (teleport Wait, FUZZ-FIX-A, 2026-12-21)
+# expect-none teleport:*
+game melee
+fighters melee:mario melee:fox
+stage brawl:DOLPIC
+seed 2
+opp dummy
+skip_entry
+items off
+end 3200

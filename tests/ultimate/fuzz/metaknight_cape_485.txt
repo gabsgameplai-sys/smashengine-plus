@@ -1,0 +1,43 @@
+# Meta Knight's Dimensional Cape (485): FighterSpecializer_Metaknight::check_edge_special_lw was missing (PB-FZ-C)
+# expect-none softlock:485
+game ultimate
+fighters metaknight metaknight
+stage fd
+seed 1
+opp cpu
+skip_entry
+items off
+place 0 0 18 1.00025952 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 1279 0
+place 1393 0 20.8619862 1.00025952 -1
+probe 1484 0
+place 1485 0 21.0421848 1.00025952 -1
+1501 0 B 0 -127 0 0
+1501 1 - -127 0 0 0
+1502 1 X 50 0 0 0
+1505 1 - 50 0 0 0
+1517 1 - -70 0 0 0
+1522 1 - 70 0 0 0
+1529 1 - -127 0 0 0
+1536 1 - 70 0 0 0
+1557 1 - -127 0 0 0
+1565 1 - 70 0 0 0
+1580 0 - 0 0 0 0
+1580 1 - 0 0 0 0
+probe 1925 0
+probe 1985 0
+probe 2045 0
+probe 2105 0
+probe 2165 0
+probe 2225 0
+probe 2285 0
+probe 2345 0
+probe 2405 0
+probe 2465 0
+probe 2525 0
+place 2525 1 25.0018501 1.00025952 -1
+place 2525 0 -24.9981499 1.00025952 1
+2525 1 - 70 0 0 0
+end 2546

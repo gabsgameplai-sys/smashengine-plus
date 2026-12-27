@@ -1,0 +1,14 @@
+# Bowser's Fire Breath in the air (SpecialAirNStart / SpecialAirN, ref: ftkoopaspecialn.c): a full hop, B held, so the breath runs on to the landing (SpecialAirN to SpecialN on the floor, the landing keeping the breath) and its end.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+148 0 B 0 0
+149 0 B 0 0
+260 0 - 0 0
+480 0 - 0 0

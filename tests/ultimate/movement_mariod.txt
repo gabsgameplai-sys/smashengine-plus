@@ -1,0 +1,39 @@
+# movement_mario's script for Dr. Mario (port 0); fox (port 1, a CPU held neutral by the probe)
+# stands still. His walk, dash, run and the launch of his short hop and air jump differ from Mario's by param_adjust's move point (ult.adjust.points).
+# Final Destination, items off, 2:30 time.
+#   probes/switch/run_probe.py --headless tests/ultimate/movement_mariod.txt out.jsonl --ticks 960
+# Ticks count from the first frame the fighters exist (tick 0). Sticks are -1..1 (the probe scales
+# them to the Pro Controller's raw range, NOTES.md). With the default seed (0x5EED5EED) player 1
+# starts at x=36 facing left, so the first moves go left.
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+# walk left (partial tilt), then a full dash into a run, release (run brake)
+300 0 - -0.4 0
+340 0 - 0 0
+360 0 - -1 0
+400 0 - 0 0
+# turn around at full tilt: turn dash, dash, run right; release
+450 0 - 1 0
+480 0 - 0 0
+# full hop (jump held 10 ticks), double jump, fast fall, land
+520 0 X 0 0
+530 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+600 0 - 0 -1
+610 0 - 0 0
+# short hop (jump held 2 ticks), land
+660 0 X 0 0
+662 0 - 0 0
+# crouch, stand up
+720 0 - 0 -1
+760 0 - 0 0
+# tap jump with the stick
+800 0 - 0 1
+803 0 - 0 0
+# walk right from standing facing left
+860 0 - 0.4 0
+900 0 - 0 0

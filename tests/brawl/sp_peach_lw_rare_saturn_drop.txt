@@ -1,0 +1,12 @@
+# Brawl specials: Peach, Vegetable pulled with the rare draw (Mr. Saturn) and dropped (down throw) and left to walk (Final Destination). Seeded (seed 186) so that the 1-in-80 lottery picks it; a dummy Fox keeps the draw index of the seed search.
+fighters peach fox
+stage final
+items off
+seed 186
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+300 0 A 0 -127
+302 0 - 0 0
+700 0 - 0 0

@@ -1,0 +1,10 @@
+# rockman presses B with the stick up (SpecialHi, Rush Coil) on the ground: the spring.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_hi.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 1
+400 0 - 0 0

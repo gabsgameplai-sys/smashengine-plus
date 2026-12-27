@@ -1,0 +1,16 @@
+# ike: normals script 'nrm_air2' (dair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_nrm_dair.txt out.jsonl --ticks 576
+fighters ike fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+453 0 - -0.7 0
+454 0 - 0 0
+456 0 X -0.5 0
+458 0 - -0.5 0
+461 0 - -0.5 0 0 -1
+463 0 - 0 0
+464 0 - 0 0

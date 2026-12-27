@@ -1,0 +1,13 @@
+# donkey: a dash and a jump at an idle Fox, then Spinning Kong (up B) in the air. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_w52f_spin_air.txt out.jsonl --ticks 680
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 X -1 0
+328 0 - -1 0
+334 0 - 0 0
+336 0 B 0 1
+338 0 - 0 0

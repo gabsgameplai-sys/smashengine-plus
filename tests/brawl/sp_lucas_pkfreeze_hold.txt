@@ -1,0 +1,10 @@
+# Brawl: PK Freeze with B kept down while steering.
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+260 0 B -127 0
+300 0 B -127 80
+330 0 - 0 0

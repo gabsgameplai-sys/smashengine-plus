@@ -1,0 +1,13 @@
+# Fox (port 0) forward smashes a standing no-input Pichu (port 1) at 80%: Pichu is launched into DAMAGE_FLY (the common
+# status 73: wall reflect checks call GroundModule::get_rhombus). Final Destination, items off. Recorded for the natives log (wave 7):
+#   probes/switch/run_probe.py --headless --wlog @natives tests/ultimate/hits_smash_pichu.txt out.jsonl --ticks 600
+fighters fox pichu
+stage end
+items off
+dummy 1
+percent 1 80
+
+300 0 - -1 0
+322 0 - 0 0
+380 0 A -1 0
+382 0 - 0 0

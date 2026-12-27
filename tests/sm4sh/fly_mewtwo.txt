@@ -1,0 +1,24 @@
+# Air jumps of a fighter whose fighter_param 268 is 2 (status Fly, S4-19: claim sm4sh.fly.multijump), port 0; fox (port 1) stands still.
+# Final Destination, items off. A full hop, then an air jump about every 40 ticks with the stick held left, half left, centred,
+# half right and right (the air drift of each jump), more attempts than any fighter has jumps, a fast fall.
+#   probes/cemu/run_probe.py tests/sm4sh/fly_mewtwo.txt out.jsonl --ticks 780 --systrace auto
+fighters mewtwo fox
+stage end
+items off
+
+300 0 X 0 0
+310 0 - 0 0
+345 0 X -1 0
+347 0 - -1 0
+385 0 X -0.5 0
+387 0 - -0.5 0
+425 0 X 0 0
+427 0 - 0 0
+465 0 X 0.5 0
+467 0 - 0.5 0
+505 0 X 1 0
+507 0 - 1 0
+545 0 X 0 0
+547 0 - 0 0
+600 0 - 0 -1
+640 0 - 0 0

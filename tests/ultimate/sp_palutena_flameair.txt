@@ -1,0 +1,17 @@
+# palutena: a dash at an idle Fox, a jump toward him and Explosive Flame in the air beside him, then a second jump and Warp. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_flameair.txt out.jsonl --ticks 800
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+330 0 X -1 0
+332 0 - 0 0
+352 0 B -1 0
+354 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 0 1
+548 0 - 0 0

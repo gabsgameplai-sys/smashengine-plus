@@ -1,0 +1,20 @@
+# A top KO, the screen KO: as rebirth_star, with Fox at 280%: the game's syUtilsRandFloat() at the KO is
+# under 1/6, so it plays DeadUpFall: the fighter is moved 3000 above and in front of the camera's eye and
+# falls toward the camera's bottom for 180 ticks (the renderer draws that place: the sim keeps the KO
+# point, divergence ssb64.dead.screen-ko-place), hits the screen (quake, blast sound, KO voices) and
+# revives 45 ticks later. ref: ftcommondead.c (ftCommonDeadUpFallProcUpdate).
+# Go starts at tick 390 on Dream Land: Fox (port 0) stands mid-stage, Mario on the left platform.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 0
+percent 0 280
+
+# Mario drops through the left platform and walks up to Fox; up smash
+400 1 - 0 -80
+402 1 - 0 0
+450 1 - 30 0
+460 1 - 80 0
+505 1 - 0 0
+525 1 A 0 80
+526 1 - 0 0

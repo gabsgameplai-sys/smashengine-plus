@@ -1,0 +1,17 @@
+# Brawl projectiles: a laser reflected back into its shooter (Final Destination).
+# Port 1 dashes right from x=-60 for 10 frames and brakes to x=-19.81, then holds down-B (SpecialLw:
+# Start 0x115, Loop 0x11A with the reflector up). Port 0 (x=+60) fires one laser on tick 246.
+# Expect: the reflector (8.5 x 1.08 on TransN + (0, 6.5, 0)) turns the bullet on tick 264: port 1 goes
+# to SpecialLwHit (0x11B), the bullet flies back at +7 with its life reset to 22 x 0.5 = 11 and is now
+# port 1's; it hits port 0 on tick 274 for 2 x 1.5 (the reflector's attack multiplier) x 1.05 = 3.15%.
+fighters fox fox
+stage final
+items off
+
+212 1 - 127 0
+222 1 - 0 0
+240 1 B 0 -80
+242 1 B 0 0
+246 0 B 0 0
+248 0 - 0 0
+300 1 - 0 0

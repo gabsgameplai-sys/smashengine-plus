@@ -1,0 +1,11 @@
+# Brawl specials: Link's Spin Attack on the ground (Final Destination).
+# Port 0 presses up-B on tick 220.
+# Expect: SpecialHi, the spin along the ground.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - 0 0
+420 0 - 0 0

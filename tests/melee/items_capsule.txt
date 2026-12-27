@@ -1,0 +1,14 @@
+# probe: items on (very high), the capsule and the Maxim Tomato; Fox (port 2) walks to the first capsule, takes it and throws it
+# down: it opens on the floor (a tomato, or 1 in 8 an explosion)
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 0 9
+10 0 - 0 0
+240 1 - 45 0
+268 1 - 0 0
+290 1 A 0 0
+291 1 - 0 0
+320 1 A 0 -127
+321 1 - 0 0

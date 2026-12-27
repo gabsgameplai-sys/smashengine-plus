@@ -1,0 +1,289 @@
+diff --git a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
+index b1ac5a3..e65d9da 100644
+--- a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
++++ b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
+@@ -76,6 +76,8 @@ class GraphicsPipeline {
+     static constexpr size_t NUM_STAGES = Tegra::Engines::Maxwell3D::Regs::MaxShaderStage;
+ 
+ public:
++    u64 DrawLogHash(size_t i) const noexcept { return key.unique_hashes[i]; } // probes: draw log
++    const Shader::Info& DrawLogInfo(size_t i) const noexcept { return stage_infos[i]; } // probes: draw log
+     explicit GraphicsPipeline(
+         Scheduler& scheduler, BufferCache& buffer_cache, TextureCache& texture_cache,
+         vk::PipelineCache& pipeline_cache, VideoCore::ShaderNotify* shader_notify,
+diff --git a/src/video_core/renderer_vulkan/vk_rasterizer.cpp b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
+index f43bea1..c6c8ea3 100644
+--- a/src/video_core/renderer_vulkan/vk_rasterizer.cpp
++++ b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
+@@ -5,6 +5,11 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <algorithm>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <cmath>
+ #include <array>
+ #include <memory>
+ #include <mutex>
+@@ -227,11 +232,14 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
+     scheduler.SetQueryCache(query_cache);
+ }
+ 
++static std::atomic<unsigned long long> g_drawlog_frame{0};
++
+ RasterizerVulkan::~RasterizerVulkan() {
+     scheduler.WaitWorker();
+     scheduler.Finish();
+ }
+ 
++
+ template <typename Func>
+ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
+ 
+@@ -253,6 +261,161 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
+ 
+     UpdateDynamicStates();
+ 
++    {   // probes: EDEN_DRAWLOG=<file> logs the draws of selected frames for the graphics research (smashengine probes/switch/NOTES.md)
++        //   EDEN_DRAWLOG_EVERY=N  log frames f % N == 0 (default 300); EDEN_DRAWLOG_FROM / _TO limit the frame span
++        //   EDEN_DRAWLOG_DETAIL=M frames f % M == 0 also get the pipeline state, the bound textures and the constant buffer sizes
++        //                         (default: every logged frame)
++        //   EDEN_DRAWLOG_FS=<hex,...> the constant buffers' words of the draws using those fragment shaders (detail frames)
++        //   EDEN_DRAWLOG_CAM=1    the main camera block every 10th frame
++        static FILE* const drawlog = [] { const char* p = std::getenv("EDEN_DRAWLOG"); return p ? std::fopen(p, "a") : nullptr; }();
++        static const bool cam_env = std::getenv("EDEN_DRAWLOG_CAM") != nullptr;
++        static const auto env_u = [](const char* k, unsigned long long d) { const char* p = std::getenv(k); return p ? std::strtoull(p, nullptr, 10) : d; };
++        static const unsigned long long log_every = std::max(1ULL, env_u("EDEN_DRAWLOG_EVERY", 300));
++        static const unsigned long long log_detail = std::max(1ULL, env_u("EDEN_DRAWLOG_DETAIL", log_every));
++        static const unsigned long long log_from = env_u("EDEN_DRAWLOG_FROM", 0), log_to = env_u("EDEN_DRAWLOG_TO", ~0ULL);
++        const unsigned long long fr = g_drawlog_frame.load();
++        const bool in_span = fr >= log_from && fr <= log_to;
++        const bool full_frame = in_span && (fr % log_every) == 0;
++        const bool detail = full_frame && (fr % log_detail) == 0;
++        if (drawlog && (full_frame || (cam_env && (fr % 10) == 0))) {
++            const auto& ds = maxwell3d->draw_manager.draw_state;
++            const auto& rg = maxwell3d->regs;
++            if (full_frame) {
++                std::fprintf(drawlog, "D f=%llu vs=%016llx vsb=%016llx fs=%016llx n=%u idx=%d inst=%u rt=%ux%u rtaddr=%llx dt=%u dw=%u",
++                         fr, (unsigned long long)pipeline->DrawLogHash(0),
++                         (unsigned long long)pipeline->DrawLogHash(1), (unsigned long long)pipeline->DrawLogHash(5),
++                         (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count), (int)is_indexed, (unsigned)ds.instance_count,
++                         (unsigned)rg.rt[0].width, (unsigned)rg.rt[0].height, (unsigned long long)rg.rt[0].Address(),
++                         (unsigned)rg.depth_test_enable, (unsigned)rg.depth_write_enabled);
++                if (detail) {
++                    // targets: colour count / format of rt 0, depth format and address; depth func; cull; colour mask; blend of rt 0
++                    const u32 nrt = rg.rt_control.count;
++                    std::fprintf(drawlog, " nrt=%u fmt=%x z=%x zaddr=%llx df=%x cull=%x cm=%x", nrt, (unsigned)rg.rt[0].format,
++                                 rg.zeta_enable ? (unsigned)rg.zeta.format : 0U, rg.zeta_enable ? (unsigned long long)rg.zeta.Address() : 0ULL,
++                                 (unsigned)rg.depth_test_func, rg.gl_cull_test_enabled ? (unsigned)rg.gl_cull_face : 0U, (unsigned)rg.color_mask[0].raw);
++                    if (rg.blend.enable[0]) {
++                        if (rg.blend_per_target_enabled) {
++                            const auto& b = rg.blend_per_target[0];
++                            std::fprintf(drawlog, " bl=%x:%x:%x/%x:%x:%x", (unsigned)b.color_op, (unsigned)b.color_source, (unsigned)b.color_dest,
++                                         (unsigned)b.alpha_op, (unsigned)b.alpha_source, (unsigned)b.alpha_dest);
++                        } else {
++                            const auto& b = rg.blend;
++                            std::fprintf(drawlog, " bl=%x:%x:%x/%x:%x:%x", (unsigned)b.color_op, (unsigned)b.color_source, (unsigned)b.color_dest,
++                                         (unsigned)b.alpha_op, (unsigned)b.alpha_source, (unsigned)b.alpha_dest);
++                        }
++                    } else {
++                        std::fprintf(drawlog, " bl=0");
++                    }
++                    // the textures of the vertex and fragment stages: stage, tic index, size, format, address and an FNV-1a hash of
++                    // the first 256 bytes (the swizzled data as the game file stores it, so a file's texture is found by the same hash)
++                    const bool via_header = rg.sampler_binding == Maxwell::SamplerBinding::ViaHeaderBinding;
++                    for (size_t st : {size_t{0}, size_t{4}}) {
++                        const auto& info = pipeline->DrawLogInfo(st);
++                        const auto& cbufs = maxwell3d->state.shader_stages[st].const_buffers;
++                        for (const auto& desc : info.texture_descriptors) {
++                            for (u32 k = 0; k < desc.count && k < 4; k++) {
++                                if (!cbufs[desc.cbuf_index].enabled) continue;
++                                const u32 off = desc.cbuf_offset + (k << desc.size_shift);
++                                u32 raw = gpu_memory->Read<u32>(cbufs[desc.cbuf_index].address + off);
++                                if (desc.has_secondary && cbufs[desc.secondary_cbuf_index].enabled) {
++                                    raw = (raw << desc.shift_left) |
++                                          (gpu_memory->Read<u32>(cbufs[desc.secondary_cbuf_index].address + desc.secondary_cbuf_offset + (k << desc.size_shift))
++                                           << desc.secondary_shift_left);
++                                }
++                                const u32 tic = Tegra::Texture::TexturePair(raw, via_header).first;
++                                Tegra::Texture::TICEntry e{};
++                                gpu_memory->ReadBlockUnsafe(rg.tex_header.Address() + tic * sizeof(Tegra::Texture::TICEntry), &e, sizeof(e));
++                                u8 head[256];
++                                gpu_memory->ReadBlockUnsafe(e.Address(), head, sizeof(head));
++                                unsigned long long h = 1469598103934665603ULL;
++                                for (u8 c : head) { h ^= c; h *= 1099511628211ULL; }
++                                std::fprintf(drawlog, " t%zu=%u:%ux%ux%u:%x:%llx:%016llx", st, tic, e.Width(), e.Height(), e.Depth(), (unsigned)e.format.Value(),
++                                             (unsigned long long)e.Address(), h);
++                            }
++                        }
++                    }
++                    // the bound constant buffers' sizes per stage (vertex 0, fragment 4)
++                    std::fprintf(drawlog, " cb=");
++                    for (size_t st : {size_t{0}, size_t{4}}) {
++                        const auto& cbs = maxwell3d->state.shader_stages[st].const_buffers;
++                        for (size_t ci = 0; ci < cbs.size(); ci++)
++                            if (cbs[ci].enabled && cbs[ci].size) std::fprintf(drawlog, "%zu.%zu:%u,", st, ci, (unsigned)cbs[ci].size);
++                    }
++                }
++                std::fprintf(drawlog, "\n");
++            }
++            if (full_frame) {   // the scene clock once a frame (Ultimate: vertex constant buffer 11 word 28, seconds since the match began; maps frames to ticks)
++                const auto& cb11 = maxwell3d->state.shader_stages[0].const_buffers[11];
++                static unsigned long long last_clk_frame = ~0ULL;
++                if (cb11.enabled && cb11.size >= 512 && last_clk_frame != fr && pipeline->DrawLogHash(5) != 0) {
++                    float clk = 0.0F;   // (the first draw whose buffer holds a clock: the shadow and post passes' buffers 11 are other blocks)
++                    gpu_memory->ReadBlockUnsafe(cb11.address + 28 * 4, &clk, 4);
++                    if (clk > 0.0F && clk < 1.0e6F) {
++                        last_clk_frame = fr;
++                        std::fprintf(drawlog, "K f=%llu clk=%.4f\n", fr, (double)clk);
++                    }
++                }
++            }
++            {   // EDEN_DRAWLOG_CAM=1: the scene constants' camera block (vertex-stage constant buffer 3: view, camera matrix, projection), once a frame
++                const auto& cb3 = maxwell3d->state.shader_stages[0].const_buffers[3];
++                static unsigned long long last_cam_frame = ~0ULL;
++                if (cb3.enabled && cb3.size >= 320 && last_cam_frame != fr && cam_env) {
++                    std::vector<u32> w(80);
++                    gpu_memory->ReadBlockUnsafe(cb3.address, w.data(), 320);
++                    float fw[80];
++                    std::memcpy(fw, w.data(), 320);
++                    // the main camera: a 16:9 perspective projection (the shadow passes' are orthographic or square)
++                    if (fw[48] > 0.5F && fw[48] < 6.0F && fw[53] > 0.5F && std::fabs(fw[53] / fw[48] - 1.7778F) < 0.01F && std::fabs(fw[59] + 1.0F) < 0.01F) {
++                        last_cam_frame = fr;
++                        std::fprintf(drawlog, "CAM f=%llu:", fr);
++                        for (u32 k = 0; k < 80; k++) std::fprintf(drawlog, " %08x", (unsigned)w[k]);
++                        std::fprintf(drawlog, "\n");
++                    }
++                }
++            }
++            static const std::vector<unsigned long long> want_fs = [] {
++                std::vector<unsigned long long> r;
++                const char* p = std::getenv("EDEN_DRAWLOG_FS");   // comma separated hex hashes
++                while (p && *p) { char* e; r.push_back(std::strtoull(p, &e, 16)); if (e == p) break; p = (*e == ',') ? e + 1 : e; }
++                return r;
++            }();
++            if (detail && std::find(want_fs.begin(), want_fs.end(), (unsigned long long)pipeline->DrawLogHash(5)) != want_fs.end()) {
++                std::fprintf(drawlog, "CBFS %016llx n=%u\n", (unsigned long long)pipeline->DrawLogHash(5), (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count));
++                // the vertex attributes: stream, per-instance or not, offset, size / type enums, and the first 16 bytes of the first records
++                // (a per-instance stream: instances 0-3; a per-vertex one: vertices 0-1 from the draw's base)
++                for (u32 ai = 0; ai < 8; ai++) {
++                    const auto& va = rg.vertex_attrib_format[ai];
++                    if (va.constant) continue;
++                    const auto& vs = rg.vertex_streams[va.buffer];
++                    if (!vs.IsEnabled()) continue;
++                    const bool inst = rg.vertex_stream_instances.IsInstancingEnabled(va.buffer);
++                    std::fprintf(drawlog, "VA f=%llu a=%u b=%u inst=%d off=%u size=%u type=%u stride=%u:", fr, ai, (unsigned)va.buffer.Value(), (int)inst,
++                                 (unsigned)va.offset.Value(), (unsigned)va.size.Value(), (unsigned)va.type.Value(), (unsigned)vs.stride.Value());
++                    const u32 base = inst ? ds.base_instance : (is_indexed ? 0U : ds.vertex_buffer.first);
++                    for (u32 k = 0; k < (inst ? 4U : 2U); k++) {
++                        u32 w[4]{};
++                        gpu_memory->ReadBlockUnsafe(vs.Address() + (u64)(base + k) * vs.stride + va.offset, w, 16);
++                        std::fprintf(drawlog, " %08x %08x %08x %08x |", w[0], w[1], w[2], w[3]);
++                    }
++                    std::fprintf(drawlog, "\n");
++                }
++                for (size_t st = 0; st < maxwell3d->state.shader_stages.size(); st++) {
++                    for (size_t ci = 0; ci < maxwell3d->state.shader_stages[st].const_buffers.size(); ci++) {
++                        const auto& cb = maxwell3d->state.shader_stages[st].const_buffers[ci];
++                        if (!cb.enabled || !cb.size) continue;
++                        const u32 n = std::min<u32>(cb.size, 4096) / 4;
++                        std::vector<u32> w(n);
++                        gpu_memory->ReadBlockUnsafe(cb.address, w.data(), n * 4);
++                        std::fprintf(drawlog, "CB f=%llu s=%zu i=%zu size=%u:", fr, st, ci, (unsigned)cb.size);
++                        for (u32 k = 0; k < n; k++) std::fprintf(drawlog, " %08x", (unsigned)w[k]);
++                        std::fprintf(drawlog, "\n");
++                    }
++                }
++            }
++            std::fflush(drawlog);
++        }
++    }
++
+     query_cache.NotifySegment(true);
+     HandleTransformFeedback();
+     query_cache.CounterEnable(VideoCommon::QueryType::ZPassPixelCount64, maxwell3d->regs.zpass_pixel_count_enable);
+@@ -409,6 +572,15 @@ void RasterizerVulkan::Clear(u32 layer_count) {
+     if (!use_color && !use_depth && !use_stencil) {
+         return;
+     }
++    {   // probes: EDEN_DRAWLOG, a clear line on the logged frames (render pass boundaries)
++        static FILE* const drawlog = [] { const char* p = std::getenv("EDEN_DRAWLOG"); return p ? std::fopen(p, "a") : nullptr; }();
++        static const unsigned long long every = [] { const char* p = std::getenv("EDEN_DRAWLOG_EVERY"); return p ? std::max(1ULL, std::strtoull(p, nullptr, 10)) : 300ULL; }();
++        const unsigned long long fr = g_drawlog_frame.load();
++        if (drawlog && fr % every == 0) {
++            std::fprintf(drawlog, "C f=%llu rt=%ux%u rtaddr=%llx c=%d z=%d s=%d\n", fr, (unsigned)regs.rt[0].width, (unsigned)regs.rt[0].height,
++                         (unsigned long long)regs.rt[0].Address(), (int)use_color, (int)use_depth, (int)use_stencil);
++        }
++    }
+ 
+     std::scoped_lock lock{texture_cache.mutex};
+     texture_cache.UpdateRenderTargets(true);
+@@ -891,6 +1063,7 @@ void RasterizerVulkan::FlushCommands() {
+ }
+ 
+ void RasterizerVulkan::TickFrame() {
++    g_drawlog_frame++;
+     draw_counter = 0;
+     guest_descriptor_queue.TickFrame();
+     compute_pass_descriptor_queue.TickFrame();
+diff --git a/src/video_core/vulkan_common/vulkan_instance.cpp b/src/video_core/vulkan_common/vulkan_instance.cpp
+index 7f3d8ed..4085e41 100644
+--- a/src/video_core/vulkan_common/vulkan_instance.cpp
++++ b/src/video_core/vulkan_common/vulkan_instance.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <cstddef>
++#include <cstdlib>
+ #include <future>
+ #include <optional>
+ #include <span>
+@@ -42,6 +43,13 @@ namespace {
+     extensions.reserve(6);
+     switch (window_type) {
+     case Core::Frontend::WindowSystemType::Headless:
++        // probes: EDEN_HEADLESS_VK=1 (smashengine run_probe.py --headless --gpu) renders with no window into a
++        // VK_EXT_headless_surface swapchain, so the real renderer (draw log, screenshots) runs with nothing on screen
++        if (std::getenv("EDEN_HEADLESS_VK") &&
++            AreExtensionsSupported(dld, properties, std::array{VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME})) {
++            extensions.push_back(VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
++            extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
++        }
+         break;
+ #ifdef _WIN32
+     case Core::Frontend::WindowSystemType::Windows:
+diff --git a/src/video_core/vulkan_common/vulkan_surface.cpp b/src/video_core/vulkan_common/vulkan_surface.cpp
+index 8b9dcb4..84517c1 100644
+--- a/src/video_core/vulkan_common/vulkan_surface.cpp
++++ b/src/video_core/vulkan_common/vulkan_surface.cpp
+@@ -4,6 +4,8 @@
+ // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
++
+ #include "common/logging.h"
+ #include "core/frontend/emu_window.h"
+ #include "video_core/vulkan_common/vulkan_surface.h"
+@@ -106,6 +108,19 @@ vk::SurfaceKHR CreateSurface(
+     }
+ #endif
+ 
++    // probes: EDEN_HEADLESS_VK=1, see vulkan_instance.cpp
++    if (!unsafe_surface && window_info.type == Core::Frontend::WindowSystemType::Headless &&
++        std::getenv("EDEN_HEADLESS_VK")) {
++        const VkHeadlessSurfaceCreateInfoEXT headless_ci{
++            VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT, nullptr, 0};
++        const auto vkCreateHeadlessSurfaceEXT = reinterpret_cast<PFN_vkCreateHeadlessSurfaceEXT>(
++            dld.vkGetInstanceProcAddr(*instance, "vkCreateHeadlessSurfaceEXT"));
++        if (!vkCreateHeadlessSurfaceEXT ||
++            vkCreateHeadlessSurfaceEXT(*instance, &headless_ci, nullptr, &unsafe_surface) != VK_SUCCESS) {
++            LOG_ERROR(Render_Vulkan, "Failed to initialize the headless surface");
++            throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);
++        }
++    }
+     if (!unsafe_surface) {
+         LOG_ERROR(Render_Vulkan, "Presentation not supported on this platform");
+         throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);

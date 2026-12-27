@@ -1,0 +1,14 @@
+# Ice Shot at close range on a standing Fox (ref: itclimbersice.c): the blocks hit Fox, slide, bounce off him and (Popo's, Nana's) clank
+# or end. Popo walks right then throws from a few units away. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - 60 0
+180 0 - 0 0
+200 0 B 0 0
+203 0 - 0 0
+330 0 - 0 0

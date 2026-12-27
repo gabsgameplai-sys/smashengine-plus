@@ -1,0 +1,14 @@
+# lucario dashes 59 ticks from a standing Fox (gap 11.5), then: presses B down as Fox (walked toward him) jabs 4 ticks before it (Double Team's window).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_lw_jab_early.txt out.jsonl --ticks 569
+fighters lucario fox
+stage end
+items off
+
+300 0 - 1 0
+359 0 - 0 0
+389 1 - -0.4 0
+395 1 A 0 0
+396 1 - 0 0
+399 0 B 0 -1
+399 1 - 0 0
+402 0 - 0 0

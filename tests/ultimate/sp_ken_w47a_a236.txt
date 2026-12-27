@@ -1,0 +1,19 @@
+# ken: wave 47a, 236 + A, 214 + A and 623 + A (the attack button with the quarter circles), 140 ticks apart. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w47a_a236.txt out.jsonl --ticks 798
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 -1
+343 0 - -1 -1
+346 0 A -1 0
+348 0 - 0 0
+480 0 - 0 -1
+483 0 - 1 -1
+486 0 A 1 0
+488 0 - 0 0
+620 0 - -1 0
+623 0 - 0 -1
+626 0 A -1 -1
+628 0 - 0 0

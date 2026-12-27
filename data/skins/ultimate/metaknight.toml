@@ -1,0 +1,8 @@
+# Meta Knight: corrections over the auto labels.
+version = 1
+
+# his round blue body: it came out as a shirt (the wings were already body)
+[[region]]
+texture = "def_metaknight_001_col"
+island = 1
+label = "body.main"

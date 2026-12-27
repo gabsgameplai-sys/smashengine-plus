@@ -1,0 +1,53 @@
+--- a/engine/render/mesh_gl.c	2026-11-28 21:26:18
++++ b/engine/render/mesh_gl.c	2026-11-28 21:26:18
+@@ -542,6 +542,7 @@
+     "uniform vec2 u_lku;\n"
+     MESHLOOK_GLSL
+     "vec3 g_famb = vec3(0.0);\n"     // the ambient at the normal (the rim's colour)
++    "float g_nora = 1.0, g_prmr = 0.0;\n"  // AOV-DEBUG
+     "float g_knl = 0.0;\n"           // the first light's N.L
+     "vec3 amb_at(vec3 ne) {\n"       // the stage ambient for an eye-space direction
+     "    vec3 upv = normalize(mat3(u_view) * vec3(0.0, 1.0, 0.0));\n"
+@@ -706,6 +707,7 @@
+     "    if (u_pmap.x >= 0) {\n"
+     "        vec4 nt = texture(u_ntex, slot_tc(u_pmap.x));\n"
+     "        vec2 xy = nt.rg * 2.0 - 1.0;\n"
++    "        g_nora = nt.a;\n"
+     "        if (u_pbr.w > 0.5) {\n"
+     "            float pk = u_pbr.w - 1.0;\n"
+     "            vec3 gm = vec3(floor(pk / 65536.0), mod(floor(pk / 256.0), 256.0), mod(pk, 256.0)) / 255.0;\n"
+@@ -721,7 +723,7 @@
+     "    }\n"
+     "    if (u_s4 != 0) { s4_light(n); return; }\n"
+     "    vec4 prm = u_pmap.y >= 0 ? texture(u_ptex, slot_tc(u_pmap.y)) : vec4(u_pbr.y, u_pbr.x, 1.0, u_pbr.z);\n"
+-    "    g_metal = prm.r, g_rough = clamp(prm.g, 0.05, 1.0), g_ao = prm.b, g_sp = prm.a;\n"
++    "    g_metal = prm.r, g_rough = clamp(prm.g, 0.05, 1.0), g_ao = prm.b, g_sp = prm.a;\n    g_prmr = prm.r;\n"
+     "    float sss = 0.0;\n"
+     "    bool sssg = false;\n"
+     "    if (u_sss.a > 0.0) sss = prm.r * u_sss.a, g_metal = 0.0, g_sss = sss, sssg = u_sss2.y > 0.5 && u_amode.y != 0;\n"
+@@ -1007,6 +1009,16 @@
+     "        if ((u_flags & 65536) != 0) n = g_n;\n"
+     "        else if ((u_flags & (16384 | 1)) != 0) n = normalize(v_en) * (gl_FrontFacing ? 1.0 : -1.0);\n"
+     "        else n = normalize(cross(dFdx(v_eye), SM_DFDY(v_eye)));\n"   // no normal: the face's
++    "        if (u_cap >= 10) {\n"   // AOV-DEBUG
++    "            vec3 nw = normalize(g_n * mat3(u_view)), ngw = normalize(normalize(v_en) * (gl_FrontFacing ? 1.0 : -1.0) * mat3(u_view));\n"
++    "            if (u_cap == 10) o_col = vec4(nw * 0.5 + 0.5, 1.0);\n"
++    "            else if (u_cap == 11) o_col = vec4(ngw * 0.5 + 0.5, 1.0);\n"
++    "            else if (u_cap == 12) o_col = vec4(g_alb, 1.0);\n"
++    "            else if (u_cap == 13) o_col = vec4(g_prmr, g_rough, g_ao, 1.0);\n"
++    "            else if (u_cap == 14) o_col = vec4(g_shp4, g_sp, g_nora, 1.0);\n"
++    "            else o_col = vec4(g_env * 0.25, 1.0);\n"
++    "            return;\n"
++    "        }\n"
+     "        if (u_cap == 2) o_col = vec4(n, 1.0);\n"
+     "        else if (u_cap == 3 || u_cap == 6) o_col = vec4(v_eye, 1.0);\n"
+     "        else if (u_cap == 4) o_col = vec4(float(g_rid), 0.0, 0.0, 1.0);\n"
+@@ -1915,7 +1927,7 @@
+     glUniform4fv(p->u_skyc, 1, v->sky_glow);
+     glUniform3f(p->u_iblr, v->ibl ? v->ibl_k[0] : 0.0F, v->ibl_k[1], v->ibl ? 1.0F : 0.0F);
+     glUniformMatrix4fv(p->u_tproj, 1, GL_FALSE, v->tex_proj);
+-    glUniform1i(p->u_cap, g_msh.capture);
++    glUniform1i(p->u_cap, getenv("SM_AOV") ? atoi(getenv("SM_AOV")) : g_msh.capture);   // AOV-DEBUG
+     // the look (mesh_set_look; never in a capture)
+     const MeshLook *lk = &g_msh.look;
+     const bool lon = lk->on && !g_msh.capture;

@@ -1,0 +1,16 @@
+# pikmin: a dash at Fox, Pikmin Throw (side B) so the Pikmin clings, then Fox's Reflector (down B) three times: its weak body box on the clinging Pikmin (HP 6), the damage and the knock-off. Final Destination, items off. (PT1219 round 4)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_cling_reflect.txt out.jsonl --ticks 700
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0
+380 1 B 0 -1
+386 1 - 0 0
+440 1 B 0 -1
+446 1 - 0 0
+500 1 B 0 -1
+506 1 - 0 0

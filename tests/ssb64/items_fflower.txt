@@ -1,0 +1,26 @@
+# The Fire Flower (ref: ftCommonFireFlowerShootProcAccessory, itFFlowerWeaponFlame*): the spawner (mask 1000, only the
+# flower) drops it with 60 fuel; Fox picks it up and holds A for 60 frames (the stream: a flame every 8 frames sweeping
+# its 5 angles, the pose held while A is), taps A once (at least 5 flames), shoots in the air (the neutral aerial) and
+# drops it (Z with A).
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 1000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 A 0 0
+1300 1 - 0 0
+1330 1 A 0 0
+1331 1 - 0 0
+1400 1 - 0 80
+1402 1 - 0 0
+1406 1 A 0 0
+1440 1 - 0 0
+1480 1 AZ 0 0
+1481 1 - 0 0
+1600 1 - 0 0

@@ -1,0 +1,32 @@
+# brave: magic points from hits: Magic Burst (command 7 as the first menu's entry 0, opened at 413) empties the gauge with Fox out of its reach; then Fox placed in front of Hero for a jab, away for Zap (side special, the weak box with the few points the hit gave), in front for a forward tilt, away for Zap (the strong box), in front for a forward tilt into his shield, away for Zap. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@menu @sp @cmd=7 @watch=f53" tests/ultimate/sp_brave_mp_hits.txt out.jsonl --ticks 1400
+#   (PB-U-METERS; claim ult.brave.sp-hit-gain)
+fighters brave fox
+stage end
+items off
+
+place 300 1 -40 0 1
+412 0 B 0 -1
+414 0 - 0 0
+567 0 B 0 0
+569 0 - 0 0
+place 770 1 24 0 1
+790 0 A 0 0
+792 0 - 0 0
+place 820 1 -60 0 1
+830 0 B -1 0
+832 0 - 0 0
+place 900 1 24 0 1
+920 0 A -0.5 0
+922 0 - 0 0
+place 990 1 -60 0 1
+1000 0 B -1 0
+1002 0 - 0 0
+place 1080 1 24 0 1
+1090 1 R 0 0
+1100 0 A -0.5 0
+1102 0 - 0 0
+1140 1 - 0 0
+place 1190 1 -60 0 1
+1200 0 B -1 0
+1202 0 - 0 0

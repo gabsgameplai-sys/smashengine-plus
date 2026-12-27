@@ -1,0 +1,46 @@
+# brave: the command menu opened 8 times (300, 630 .. 2610, 330 apart) and the entries (0, 3, 3, 0, 0, 0, 0, 1) taken: Deathball, weak Flash, Deathball, Fire sword, strong Explosion, Attack Up (refused: not enough magic points), Fire sword, Various (Steel).
+# Final Destination, items off, an idle Fox 72 units away (wave 14d recording; the menu lists were logged by the probe's @menu hook, research/ultimate/status_interpreter.md 30d).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_m16.txt out.jsonl --ticks 3500
+fighters brave fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+302 0 - 0 0
+455 0 B 0 0
+457 0 - 0 0
+630 0 B 0 -1
+632 0 - 0 0
+770 0 - 0 1
+772 0 - 0 0
+785 0 B 0 0
+787 0 - 0 0
+960 0 B 0 -1
+962 0 - 0 0
+1100 0 - 0 1
+1102 0 - 0 0
+1115 0 B 0 0
+1117 0 - 0 0
+1290 0 B 0 -1
+1292 0 - 0 0
+1445 0 B 0 0
+1447 0 - 0 0
+1620 0 B 0 -1
+1622 0 - 0 0
+1775 0 B 0 0
+1777 0 - 0 0
+1950 0 B 0 -1
+1952 0 - 0 0
+2105 0 B 0 0
+2107 0 - 0 0
+2280 0 B 0 -1
+2282 0 - 0 0
+2435 0 B 0 0
+2437 0 - 0 0
+2610 0 B 0 -1
+2612 0 - 0 0
+2750 0 - 0 -1
+2752 0 - 0 0
+2765 0 B 0 0
+2767 0 - 0 0

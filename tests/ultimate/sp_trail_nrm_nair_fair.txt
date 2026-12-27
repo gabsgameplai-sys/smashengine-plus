@@ -1,0 +1,21 @@
+# trail: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_nrm_nair_fair.txt out.jsonl --ticks 725
+fighters trail fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+452 0 X 0 0
+454 0 - 0 0
+461 0 A 0 0
+463 0 - 0 0
+464 0 - 0 0
+543 0 - -1 0
+567 0 - 0 0
+606 0 X 0 0
+608 0 - 0 0
+611 0 - 0 0 -1 0
+613 0 - 0 0
+614 0 - 0 0

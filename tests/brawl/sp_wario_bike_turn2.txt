@@ -1,0 +1,12 @@
+# Brawl specials: Wario Bike: turned round, and the stick pushed back as the bike starts off again (a turn at the slowest speed) (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+262 0 - 127 0
+295 0 - -127 0
+400 0 - 127 0

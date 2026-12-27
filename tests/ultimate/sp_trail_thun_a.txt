@@ -1,0 +1,13 @@
+# trail (Sora): Fire (hits the idle Fox), a run toward him (stick released at 418), then Thunder (cloud + three bolts) with a bolt over Fox. Wave 35a.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_thun_a.txt out.jsonl --ticks 640
+fighters trail fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+400 0 - -1 0
+418 0 - 0 0
+424 0 B 0 0
+426 0 - 0 0

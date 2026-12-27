@@ -1,0 +1,13 @@
+# packun: a dash toward Fox (340 .. 358), then Ptooie held 40 ticks and blown toward him with the stick (440): the ball flies over Fox and bounces.
+# Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless --soundlog tests/ultimate/sp_packun_shootfwd.txt out.jsonl --ticks 700
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+358 0 - 0 0
+400 0 B 0 0
+440 0 B -1 0
+444 0 - 0 0

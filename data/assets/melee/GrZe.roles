@@ -1,0 +1,33 @@
+stage GrZe | Brinstar | grzebes.c
+gobj 0 | logic | camera/position holder (no meshes) | inferred | grzebes.c:grZebes_801D84A4 | created at init with no callbacks (callback slot is empty); 14 joints, no meshes, no collision.
+gobj 1 | backdrop | foreground/mid scenery that reacts to acid level (3 anim sets) | inferred | grzebes.c:grZebes_801D9F30,grZebes_801D9F84 | created at init, pass 1; idle anim 0; when the acid level (Ground_801C4368 slope) rises above -20 it plays anim 1, above 5 anim 2 (once, with sound 0x61A85) then returns to idle. What the 22 meshes depict is not named by code, so the role name is a description of behaviour.
+gobj 2 | unused | never created | traced | grzebes.c:grZe_callbacks,grZebes_801D84A4 | callback slot 2 is empty and no function calls grZebes_801D8558(2); grep of the file shows no other creation.
+gobj 3 | effect | acid bubble (spawned per bubble) | traced | grzebes.c:grZebes_801DAE70 | created on demand by grZebes_801D8558(3) for each bubble slot except 0 and 6 (those two are collision-only); positioned and scaled to the bubble's size; part of the 20-entry bubble state that also drives the sloped bubble collision line.
+gobj 4 | prop | animated attachment following stage joint (pod / growth) | inferred | grzebes.c:grZebes_801D9508,grZebes_801D95B8 | created at init; every frame copies the translate of GObj 6 joint 14; toggles anim 0 / anim 1 on a 3000-3600 frame timer. Identity of the mesh (61 joints, 26 dobjs) is not given by code; no collision, no hitbox.
+gobj 5 | effect | acid splash (spawned when something enters the acid) | traced | grzebes.c:grZebes_801DA3F4,grZebes_801D9410,grZebes_801DA4FC | created on demand (max 10) at a given position; Y pinned to the current acid surface (Ground_801C4368); freed when its anim ends. Has a shape animation.
+gobj 6 | geometry | main stage with sloped bubble-ramp collision and hit-reactive pillar | traced | grzebes.c:grZebes_801D8644,grZebes_801D881C | created at init; Ground_InitMapColl; collision joints (coll 1 -> joint 21, coll 4 -> joint 14, coll 3 -> joint 1); creates GObj 7; item/material at joint 30 reacts to hits (see joint line); also owns the bubble system, the bubble-ramp collision line (mpVtxSetPos of 6 vertices between joint 14 and GObj 7 joint 1), and a zako generator with 10 points.
+joint 6 1 | geometry | main stage body (collision 3) | traced | grzebes.c:grZe_803E1A10 | GrJoint { 3, 6, 1 }
+joint 6 14 | platform | bubble ramp upper end / moving platform (collision 4) | traced | grzebes.c:grZe_803E1A10,grZebes_801D881C | GrJoint { 4, 6, 14 }; anim set 0xE on this joint is played when bubbles erupt; its world position is the top anchor of the six-vertex collision slope and the spot light position; GObj 4 follows it
+joint 6 21 | geometry | stage body part (collision 1) | traced | grzebes.c:grZe_803E1A10 | GrJoint { 1, 6, 21 }
+joint 6 30 | platform | hit-reactive part: sways when hit, breaks after enough damage and returns | inferred | grzebes.c:grZebes_801D8644,grZebes_801DA528,fn_801DA9D8 | material item (grMaterial_801C8CFC) on this joint; hits add damage and push velocity; X is moved by spring offset; over threshold plays the break anim (set 0x1C / 0x15), rumble and sound 0x61A86, then a random wait before it returns. The identity "breakable pillar" is inferred from the state machine shape; joint 32 is moved with it.
+joint 6 32 | platform | companion of joint 30 (moved with it) | inferred | grzebes.c:grZebes_801D8644,grZebes_801DA528 | X translate set equal to joint 30's
+gobj 7 | geometry | second stage part (right side) with collision and a hit-reactive part | traced | grzebes.c:grZebes_801D8644,grZebes_801D9100,grZebes_801D925C | created by GObj 6's on_init; collision joints (coll 2 -> joint 6, coll 5 -> joint 1); joint 1 is the bottom anchor of the bubble-ramp line; joint 15 carries a hit-reactive material identical in logic to GObj 6 joint 30 (joint 17 moved along); its own 4-point zako generator.
+joint 7 1 | geometry | bubble ramp lower end (collision 5) | traced | grzebes.c:grZe_803E1A10,grZebes_801D881C | GrJoint { 5, 7, 1 }
+joint 7 6 | geometry | stage body part (collision 2) | traced | grzebes.c:grZe_803E1A10 | GrJoint { 2, 7, 6 }
+joint 7 15 | platform | hit-reactive part (see GObj 6 joint 30) | inferred | grzebes.c:grZebes_801D9100,grZebes_801D925C | material item at joint 15; joint 17 moved with it
+gobj 8 | hazard | acid (rising and falling liquid) | traced | grzebes.c:grZebes_801D9798,grZebes_801D9758,grZebes_801DCBFC | created at init, pass 1; joint 0 translate Y = acid level from the yakumono level table; a callback (ftCo_800C07F8 grZebes_801DCBFC) detects fighters whose Y is below the surface, plays splash sounds 0x61A82 and spawns splash GObj 5.
+joint 8 0 | hazard | acid surface | traced | grzebes.c:grZebes_801D9798 | Y set to level
+gobj 9 | unused | never created | traced | grzebes.c:grZe_callbacks | callback slot empty, no creation anywhere; 3 joints, no meshes.
+moves 8 0 | Y follows the scripted level table (rises and falls) | grzebes.c:grZebes_801D9798
+moves 4 | translate copied each frame from GObj 6 joint 14 | grzebes.c:grZebes_801D95B8
+moves 6 30 | X spring offset after a hit | grzebes.c:grZebes_801DA528
+creates 6 | gobj 7 | at stage init | grzebes.c:grZebes_801D8644
+creates 6 | gobj 3 | each bubble slot except 0 and 6 | grzebes.c:grZebes_801DAE70
+creates 8 | gobj 5 | fighter or object enters acid (grZebes_801DA3F4) | grzebes.c:grZebes_801DA3F4
+effect 6 | 0x7530 | bubble pop effect (id 30) at bubble position | grzebes.c:grZebes_801DB088
+effect 6 | 0xBA | zako generator point effect for GObj 6 (index < 9) | grzebes.c:grZebes_801DCB64
+effect 6 | 0xBB | zako generator point effect for GObj 6 (index >= 9) | grzebes.c:grZebes_801DCB64
+effect 7 | 0xBA | zako generator point effect for GObj 7 (index < 3) | grzebes.c:grZebes_801DCBB0
+effect 7 | 0xBB | zako generator point effect for GObj 7 (index >= 3) | grzebes.c:grZebes_801DCBB0
+pass 1 | 1 | grzebes.c:grZebes_801D9F30
+pass 8 | 1 | grzebes.c:grZebes_801D9798

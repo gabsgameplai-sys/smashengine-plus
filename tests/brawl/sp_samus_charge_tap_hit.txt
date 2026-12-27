@@ -1,0 +1,11 @@
+# Brawl specials: Samus, a tapped Charge Shot at Fox after a short run (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+300 0 - 0 0
+310 0 B 0 0
+314 0 - 0 0
+500 0 - 0 0

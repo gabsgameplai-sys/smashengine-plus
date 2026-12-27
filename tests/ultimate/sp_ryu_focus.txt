@@ -1,0 +1,12 @@
+# ryu: Focus Attack (down B) held 50 ticks while Fox (port 1) dashes in and jabs him (the armour takes the hit), then released. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_focus.txt out.jsonl --ticks 700
+fighters ryu fox
+stage end
+items off
+
+330 1 - 1 0
+340 0 B 0 -1
+348 1 - 0 0
+356 1 A 0 0
+358 1 - 0 0
+390 0 - 0 0

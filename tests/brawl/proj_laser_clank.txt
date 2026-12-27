@@ -1,0 +1,12 @@
+# Brawl projectiles: two Foxes fire at each other on the same tick (Final Destination).
+# The bullets meet at x=0 on tick 236 at the same height. Brawl's Fox bullets have no clank bits
+# (setOff 0: they neither cancel each other nor clank with attacks), so they pass through each
+# other and both hit (2.1% each on tick 245, the port 1 bullet's hit logged first).
+fighters fox fox
+stage final
+items off
+
+220 0 B 0 0
+220 1 B 0 0
+222 0 - 0 0
+222 1 - 0 0

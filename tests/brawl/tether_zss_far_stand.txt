@@ -1,0 +1,8 @@
+# Brawl tether: zerosuit grabs with nothing in reach: the standing whip (Catch).
+fighters szerosuit marth
+stage final
+items off
+dummy 1
+
+220 0 Z 0 0
+222 0 - 0 0

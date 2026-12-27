@@ -1,0 +1,17 @@
+# Armour (PB-ARMOR-S4, claim sm4sh.ryu.focus-armor): Ryu runs close to Fox and holds the Focus Attack (down B, the stick let go) 80 ticks; Fox jabs him on
+# its frame 10 and, after the jab has ended, with a forward tilt: the Focus Attack's armour takes the first hit (half its damage, twice its stop), the
+# second is a plain hit.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_ryu_lw_armor_twice.txt out.jsonl --ticks 600
+fighters ryu fox
+stage end
+items off
+
+300 0 - 1 0
+355 0 - 0 0
+390 0 B 0 -1
+391 0 B 0 0
+400 1 A 0 0
+401 1 - 0 0
+437 1 A -0.5 0
+438 1 - 0 0
+470 0 - 0 0

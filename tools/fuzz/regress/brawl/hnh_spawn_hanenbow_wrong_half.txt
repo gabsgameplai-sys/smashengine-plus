@@ -1,0 +1,24 @@
+# Half n Half: Brawl Toon Link on Hanenbow (side A) against Ultimate's WarioWare: the third player's Hanenbow start point, (15, 72), is
+# past the line (-6.2, the halves' start points' centre), so the body swapped to its twin at once and woke over the other half's ground
+# (the playtest's Toon Link swapped to Wii Fit over no floor at the entrance's end and fell: 2026-12-23_110115). A body now starts at the
+# nearest start point or safe ground of its own half (sm_split.c start_point, research/crossgame.md §18.14); hand-written, idle players,
+# each KO'd once (place) for the revival check.
+# regress: until 2400, expect no hnh_start_side
+game brawl
+fighters brawl:toonlink brawl:toonlink
+stage brawl:PLANKTON
+seed 1
+opp dummy
+items off
+hnh brawl:toonlink+ultimate:wiifit,brawl:toonlink+ultimate:wiifit,brawl:toonlink+ultimate:wiifit,brawl:toonlink+ultimate:wiifit
+stage2 ultimate:warioware
+hnh_entry
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+0 2 - 0 0 0 0
+0 3 - 0 0 0 0
+place 700 0 -30 -1000 1
+place 820 1 30 -1000 -1
+place 940 2 -30 -1000 1
+place 1060 3 30 -1000 -1
+end 2400

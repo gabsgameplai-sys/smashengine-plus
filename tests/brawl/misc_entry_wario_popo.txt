@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of wario (port 0, from tick 0) and popo (port 1, from 89, facing right: its EntryL clip); nobody acts (research/entrances.md).
+fighters wario popo
+stage final
+items off
+
+260 0 - 0 0

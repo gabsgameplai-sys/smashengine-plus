@@ -1,0 +1,12 @@
+# Brawl specials: Luigi's Super Jump Punch connecting on its first frames (the sweetspot, power 25, Fox flies).
+# Port 0 dashes left, releases the stick on tick 272 so that the brake ends 10 units from Fox, and presses up-B on tick 313.
+# (sp_luigi_jump_hit's up-B is out of reach: it checks the move alone.)
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+272 0 - 0 0
+313 0 B 0 100
+315 0 - 0 0

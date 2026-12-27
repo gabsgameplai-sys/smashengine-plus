@@ -1,0 +1,14 @@
+# rockman jumps, presses B (Metal Blade) at the jump's height, and holds the stick forward through the throw: whether he drifts in the air.
+# The 2026-12-20 playtest's "the neutral special doesn't move sideways in the air" (S4P2-MEGASHULK).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_n_air_drift.txt out.jsonl --ticks 420
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+312 0 B 0 0
+314 0 - 0 0
+318 0 - 0.9 0
+380 0 - 0 0

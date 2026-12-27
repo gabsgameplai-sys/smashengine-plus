@@ -1,0 +1,11 @@
+# Brawl specials: Yoshi runs left and throws the egg forward at Fox (the egg bursts on him). (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+250 0 B -100 120
+252 0 - -100 120
+300 0 - 0 0
+460 0 - 0 0

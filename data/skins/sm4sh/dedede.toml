@@ -1,0 +1,19 @@
+# King Dedede: corrections over the auto labels (data/skins/README.md).
+# His red coat's sleeves/shoulders came out as body, and the hammer's wooden barrel as body too.
+version = 1
+
+# the coat (red robe)
+[[region]]
+texture = "nut_40010008"
+island = 6
+label = "clothing.outer"
+
+# the barrel
+[[texture]]
+name = "nut_4001000b"
+label = "weapon.handle"
+
+[[region]]
+texture = "nut_4001000b"
+island = 5
+label = "mark.emblem"

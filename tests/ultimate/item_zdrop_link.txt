@@ -1,0 +1,17 @@
+# link: the Z-drop: the Remote Bomb pulled (down B), a full hop, the grab button (Z) at the hop's top (sub_AIRChkDropItemImm: the air
+# lasso / ITEM_LIGHT_DROP_AIR command with an item held drops it, MA_MSC_CMD_ITEM_THROW_DROP_ITEM). Final Destination, items off, an idle
+# dummy far away.
+#   probes/switch/run_probe.py --headless tests/ultimate/item_zdrop_link.txt out.jsonl --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+place 300 0 -20 0 1
+place 300 1 -80 0 1
+340 0 B 0 -1
+342 0 - 0 0
+400 0 X 0 0
+412 0 - 0 0
+425 0 Z 0 0
+426 0 - 0 0

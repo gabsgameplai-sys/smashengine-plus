@@ -1,0 +1,17 @@
+# Brawl specials: Ganondorf's ground Flame Choke catching Fox at the left ledge (Final Destination).
+# Fox walks left to x -78.8 (short of the edge: no teeter, brawl.toonlink.teeter); Ganondorf runs left, full-hops on tick 300, lands near the
+# edge and presses side-B (tick 342).
+# Expect: the ground catch (0x118 / Catched_Ganon) next to the edge; the released Fox's Damage_Fall goes off the stage and grabs the ledge.
+fighters ganon fox
+stage final
+items off
+
+215 0 - -127 0
+215 1 - -40 0
+247 1 - 0 0
+300 0 X -127 0
+304 0 - -127 0
+342 0 B -127 0
+344 0 - -127 0
+346 0 - 0 0
+560 0 - 0 0

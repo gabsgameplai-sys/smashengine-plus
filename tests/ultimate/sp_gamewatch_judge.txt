@@ -1,0 +1,23 @@
+# gamewatch: the side special (Judge) eight times 100 ticks apart, the stick toward Fox, Fox 72 units away: the numbers the hammer rolls (the trace carries the RNG state). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_judge.txt out.jsonl --ticks 1300
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - 0 0
+440 0 B -1 0
+442 0 - 0 0
+540 0 B -1 0
+542 0 - 0 0
+640 0 B -1 0
+642 0 - 0 0
+740 0 B -1 0
+742 0 - 0 0
+840 0 B -1 0
+842 0 - 0 0
+940 0 B -1 0
+942 0 - 0 0
+1040 0 B -1 0
+1042 0 - 0 0

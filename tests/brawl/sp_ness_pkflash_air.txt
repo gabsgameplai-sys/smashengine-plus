@@ -1,0 +1,12 @@
+# Brawl: PK Flash in the air (full hop, then B).
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0
+262 0 - 0 -100
+290 0 - -100 0

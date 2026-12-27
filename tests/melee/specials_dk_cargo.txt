@@ -1,0 +1,28 @@
+# Donkey Kong's cargo hold (ref: ftDk_MS_ThrowF*, ftCo_Cargo*.c, ftCo_Shouldered.c): grab a standing Marth dummy (Z), forward
+# throw: the lift (ThrowF) ends in the carry (ThrowFWait0, the dummy in ShoulderedWait on his shoulder). Then the carry
+# walks (ThrowFWalk*, the dummy's shouldered walks), turns around (ThrowFTurn), hops (ThrowFKneebend, ThrowFJump,
+# ThrowFFall, ThrowFLanding) and throws forward with A (ThrowFF: the dummy is thrown, ThrownFF).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 30
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 Z 0 0
+223 0 - 0 0
+262 0 - 127 0
+264 0 - 0 0
+340 0 - 127 0
+360 0 - 0 0
+370 0 - -127 0
+385 0 - 0 0
+400 0 - 0 0
+410 0 X 0 0
+411 0 - 0 0
+460 0 A 127 0
+461 0 - 0 0
+600 0 - 0 0

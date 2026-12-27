@@ -1,0 +1,12 @@
+# Brawl specials: Yoshi Bomb from a jump. (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+236 0 B 0 -127
+238 0 - 0 -127
+280 0 - 0 0
+460 0 - 0 0

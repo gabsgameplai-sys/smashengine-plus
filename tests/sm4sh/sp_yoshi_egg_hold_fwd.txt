@@ -1,0 +1,11 @@
+# yoshi presses B up from his spawn (SpecialHi, Egg Throw), holds B until 400 and the stick forward from 384: the egg's speed and angle with both.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_yoshi_egg_hold_fwd.txt out.jsonl --ticks 560
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 B 0 0
+384 0 B 1 0
+400 0 - 0 0

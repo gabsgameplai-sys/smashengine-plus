@@ -1,0 +1,13 @@
+# fox: a jump to the right toward the stage edge, then the air Fox Illusion (B with the stick forward) over the ledge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_illusion_airedge.txt out.jsonl --ticks 700
+fighters fox fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+356 0 X 1 0
+358 0 - 1 0
+384 0 B 1 0
+386 0 - 1 0
+390 0 - 0 0

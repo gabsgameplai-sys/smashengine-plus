@@ -1,0 +1,11 @@
+# sonic: a 22 tick run that carries him past Fox, then the Homing Attack (Fox behind or below). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_past.txt out.jsonl --ticks 540
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+
+300 0 - -1 0
+322 0 B 0 0
+324 0 - 0 0

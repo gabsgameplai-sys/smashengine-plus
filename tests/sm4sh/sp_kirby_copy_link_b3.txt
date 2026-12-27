@@ -1,0 +1,21 @@
+# Kirby swallows the standing link (as sp_kirby_n_copy_fox_b: down in the hold, the Drink) and uses the copy three times: B at 530, 650
+# and 770 (the copied neutral special: its motions, the copied fighter's game script, its article; claims sm4sh.kirby.copy-*).
+#   S4P-KIRBY, Cemu 1.1.7
+# --ticks 900
+fighters kirby link
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0
+470 0 - 0 -1
+474 0 - 0 0
+530 0 B 0 0
+533 0 - 0 0
+650 0 B 0 0
+653 0 - 0 0
+770 0 B 0 0
+773 0 - 0 0

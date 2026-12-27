@@ -1,0 +1,11 @@
+# pit: up tilt against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_m_tilt_u.txt out.jsonl --ticks 623
+fighters pit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+433 0 A 0 0.5
+435 0 - 0 0

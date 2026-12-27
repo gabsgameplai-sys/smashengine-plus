@@ -1,0 +1,12 @@
+# Wolf reflector (down B) held 30 ticks while Fox (port 1) fires his laser at him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_reflector.txt out.jsonl --ticks 620
+fighters wolf fox
+stage end
+items off
+
+
+300 1 B 0 0
+302 1 - 0 0
+318 0 B 0 -1
+320 0 B 0 0
+350 0 - 0 0

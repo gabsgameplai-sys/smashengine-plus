@@ -1,0 +1,12 @@
+# Brawl ledge from behind: Marth runs right off Final Destination's right edge (facing away from the stage,
+# Fall from tick 232), holds the stick back toward the stage and catches the ledge with his back to it on
+# tick 247 (the catch turns him to face the stage), then hangs.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+233 0 - -127 0
+262 0 - 0 0
+340 0 - 0 0

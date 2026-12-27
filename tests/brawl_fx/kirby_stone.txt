@@ -1,0 +1,8 @@
+# Brawl effects only: Kirby Stone (down-B) on Final Destination: PtcKirbyStoneStart uses the newton field (curve kind 35).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0

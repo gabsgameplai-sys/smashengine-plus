@@ -1,0 +1,11 @@
+# King Dedede Gordo throw (side B) twice, from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_gordo.txt out.jsonl --ticks 800
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+322 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0

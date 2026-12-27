@@ -1,0 +1,14 @@
+# ridley: neutral air against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ridley_m_air_n.txt out.jsonl --ticks 557
+fighters ridley fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+402 0 - 0 0
+425 0 X 0 0
+427 0 - 0 0
+427 0 A 0 0
+429 0 - 0 0
+467 0 - 0 0

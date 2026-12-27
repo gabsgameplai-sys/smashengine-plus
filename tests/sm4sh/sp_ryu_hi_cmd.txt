@@ -1,0 +1,11 @@
+# ryu inputs forward, down, down-forward then B (the true Shoryuken command), 3 ticks a step.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_hi_cmd.txt out.jsonl --ticks 680
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+320 0 - 1 0
+323 0 - 0 -1
+326 0 B 0.7 -0.7
+328 0 - 0 0

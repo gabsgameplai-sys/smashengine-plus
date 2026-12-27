@@ -1,0 +1,13 @@
+# pit: up smash, then down smash against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_m_smash_ud.txt out.jsonl --ticks 695
+fighters pit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+435 0 A 0 1
+437 0 - 0 0
+525 0 A 0 -1
+527 0 - 0 0

@@ -1,0 +1,14 @@
+# Fox jab 1 on a standing Fox dummy (Final Destination). Port 0 dashes right and brakes to
+# about 12 units from port 1, then jabs once. Expect: a "hit" event, a "damage" event (4%,
+# hitlag on both), then port 1 in a DamageN state with hitstun.
+# GO is at tick 123 (see fox_movement.txt).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 A 0 0
+202 0 - 0 0

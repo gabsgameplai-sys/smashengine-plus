@@ -1,0 +1,12 @@
+# pickel: the side special (the minecart) away from Fox, the stick held back to slow it, then no input: the cart coming to a stop with Steve in it, and what follows. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_cart_coast.txt out.jsonl --ticks 900
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+304 0 B 1 0
+306 0 - 0 0
+312 0 - -1 0
+340 0 - 0 0

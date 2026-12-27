@@ -1,0 +1,20 @@
+# Peach's Toad (ref: ftpeachspecialn.c) whiffed on Final Destination; port 1 stands still.
+# A ground Toad (SpecialN: the counter bubble, ftColl_8007B1B8 front-only, is up for its window
+# and nothing hits it), then from a full hop two air Toads (SpecialAirN): the first gives her the
+# small rise (specialairn_used), the second none; she lands out of the second into SpecialN
+# (the air-to-ground switch) and it ends in Wait.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+220 0 X 0 0
+226 0 - 0 0
+232 0 B 0 0
+233 0 - 0 0
+300 0 B 0 0
+301 0 - 0 0
+400 0 - 0 0

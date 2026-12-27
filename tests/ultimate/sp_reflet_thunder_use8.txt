@@ -1,0 +1,23 @@
+# reflet (Robin): Thunder tapped eight times, 60 ticks apart, an idle Fox 72 away (the tome points, the book running out). Wave 32g.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_thunder_use8.txt out.jsonl --ticks 900
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0
+500 0 B 0 0
+502 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0
+680 0 B 0 0
+682 0 - 0 0
+740 0 B 0 0
+742 0 - 0 0

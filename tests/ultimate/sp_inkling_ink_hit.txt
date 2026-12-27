@@ -1,0 +1,16 @@
+# Inkling ink (neutral B held 40 ticks, released; twice) from about 30 units away so the ink reaches Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_ink_hit.txt out.jsonl --ticks 760
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+# dash left, release (run brake) to stop near Fox
+300 0 - -1 0
+330 0 - 0 0
+# hold the ink 40 ticks
+380 0 B 0 0
+420 0 - 0 0
+# a short tap of it
+480 0 B 0 0
+484 0 - 0 0

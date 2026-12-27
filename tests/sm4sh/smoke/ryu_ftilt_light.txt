@@ -1,0 +1,15 @@
+# Ryu taps the attack button with the stick forward, standing: the light forward tilt (motion 0x215, status 0x28). Smoke
+# scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 40 533
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+388 0 - 0.4 0
+390 0 A 0.5 0
+391 0 - 0.5 0
+410 0 - 0 0

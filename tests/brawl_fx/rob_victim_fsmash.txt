@@ -1,0 +1,11 @@
+# Brawl effects: Fox's forward smash on R.O.B. (the dummy): R.O.B.'s own body under a hit (knockback turn, hurt flash, tumble). Final Destination.
+fighters fox robot
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+266 0 - 0 0 -127 0
+268 0 - 0 0 0 0
+450 0 - 0 0

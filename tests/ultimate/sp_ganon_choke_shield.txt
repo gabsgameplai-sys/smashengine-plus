@@ -1,0 +1,11 @@
+# ganon: a dash at a shielding Fox, then Flame Choke (side B) on the ground into the shield. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_choke_shield.txt out.jsonl --ticks 640
+fighters ganon fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0

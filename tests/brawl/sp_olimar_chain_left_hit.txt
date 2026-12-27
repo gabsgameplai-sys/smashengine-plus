@@ -1,0 +1,19 @@
+# Brawl specials: Olimar (port 1, x=-60) hangs from the left ledge by the Pikmin Chain (up B at tick 252, falling) and Fox (port 0, x=+60) dashes over and hits him with a down air: the tether cut off.
+# Port 0 (Fox, runs left, jumps off the ledge); port 1 (pikmin).
+fighters fox pikmin
+stage final
+items off
+
+216 0 - -127 0
+216 1 - -127 0
+252 1 B 30 127
+254 1 - 30 127
+272 0 X -127 0
+274 0 - -127 0
+296 1 - 127 0
+300 0 - -127 -127
+300 1 - 0 0
+301 0 A -127 -127
+303 0 - -127 -127
+330 0 - 0 0
+700 1 - 0 0

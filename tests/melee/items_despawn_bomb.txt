@@ -1,0 +1,13 @@
+# A bomb's explosion ends without a poof (ref: itlinkbomb.c: it_8027518C at the explosion sets xDCF.b2, so Item_8026A8EC skips
+# ItemSwitch although ItemAttr.destroy_gfx is 0x421). Young Link on Final Destination against a standing Fox at x=60: a bomb
+# pulled and left to burn out in his hand, as specials_clink_lw.
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 -100
+133 0 B 0 -100
+134 0 - 0 0
+600 0 - 0 0

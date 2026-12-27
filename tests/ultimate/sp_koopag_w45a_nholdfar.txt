@@ -1,0 +1,11 @@
+# koopag: Giga Bowser: a short dash at an idle Fox (released early so Fox stays ~57 units away), then Fire Breath (neutral B) held 90 ticks (the sp_koopa_w45a_nholdfar script; wave 45a). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopag_w45a_nholdfar.txt out.jsonl --ticks 800
+fighters koopag fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+344 0 - 0 0
+348 0 B 0 0
+438 0 - 0 0

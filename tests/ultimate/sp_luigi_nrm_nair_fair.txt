@@ -1,0 +1,23 @@
+# luigi: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_nrm_nair_fair.txt out.jsonl --ticks 736
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+438 0 X -0.5 0
+440 0 - -0.5 0
+443 0 A 0 0
+445 0 - 0 0
+446 0 - 0 0
+538 0 - -1 0
+570 0 - 0 0
+599 0 - -0.35 0
+606 0 - 0 0
+608 0 X 0 0
+610 0 - 0 0
+613 0 - 0 0 -1 0
+615 0 - 0 0
+616 0 - 0 0

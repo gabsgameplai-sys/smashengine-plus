@@ -1,0 +1,14 @@
+# the skin studio's review progress (data/skins/README.md): ok = the auto labels looked right, fix = they needed overrides
+# 2026-11-21: reviewed by the skin-label agents (im_blue / pink_natural renders)
+captain = "ok"
+donkey = "ok"
+fox = "ok"
+kirby = "ok"
+link = "fix"
+luigi = "fix"
+mario = "fix"
+ness = "ok"
+pikachu = "fix"
+purin = "ok"
+samus = "ok"
+yoshi = "ok"

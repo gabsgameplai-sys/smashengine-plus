@@ -1,0 +1,11 @@
+# gekkouga (Greninja): the cling of sp_gekkouga_cling_hold; at 312 the stick away from the wall (WALL_JUMP out of ATTACH_WALL, or DETACH_WALL out of the
+# wait), back toward the wall at 330. PB-U-WALLCLING.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gekkouga_cling_off.txt out.jsonl --ticks 760
+fighters gekkouga fox
+stage yoshi_cartboard
+items off
+dummy 1
+place 300 0 -74 -40 1
+301 0 - 1 0
+312 0 - -1 0
+330 0 - 1 0

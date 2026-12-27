@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""ultfit SCENARIO [--build-dir D] [--also A,B,C] [--family PATTERN] [--table]
+
+One call for the edit-build-run-compare cycle:
+  1. rebuilds the ultimatesim target in D (default ROOT/build) if sources changed; silent when it builds, else the first 15 error lines;
+  2. runs `ultdiff SCENARIO` (the suite's own options) and prints its summary: result, differing ticks, the earliest differing fields;
+  3. prints the delta against the previous ultfit run of this scenario (differing ticks and first differing tick, before -> after;
+     state in /tmp/smashengine/ultfit/);
+  --also A,B,C   then runs those scenarios through the suite and prints PASS/FAIL for each (regression watch);
+  --family PAT   then runs SUITE_ONLY=PAT (an extended regex on scenario names) and prints only the failures and the summary line;
+  --table        also print ultdiff's game|sim table (default: the summary only).
+Exit 0 = SCENARIO passes, 1 = fails, 2 = build error.
+"""
+import argparse, hashlib, json, os, re, subprocess, sys
+
+ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", ".."))
+STATE = "/tmp/smashengine/ultfit"
+
+
+def suite(build, only, jobs="3"):
+    out = f"/tmp/smashengine/ultdiff/{hashlib.md5(ROOT.encode()).hexdigest()[:8]}"
+    env = dict(os.environ, SUITE_ONLY=only, SUITE_DIFFS="1")
+    r = subprocess.run([os.path.join(ROOT, "tools/suite.sh"), "-j", jobs, "-b", build, "-o", out, "ultimate"], env=env, capture_output=True, text=True, cwd=ROOT)
+    return r.stdout.splitlines()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("scenario")
+    ap.add_argument("--build-dir", default=os.path.join(ROOT, "build"))
+    ap.add_argument("--also", default="")
+    ap.add_argument("--family", default="")
+    ap.add_argument("--table", action="store_true")
+    a = ap.parse_args()
+    b = subprocess.run(["cmake", "--build", a.build_dir, "--target", "ultimatesim", "-j6"], capture_output=True, text=True)
+    if b.returncode != 0:
+        errs = [l for l in (b.stdout + b.stderr).splitlines() if "error" in l.lower() or "Error" in l]
+        print(f"ultfit: BUILD FAILED ({len(errs)} error lines); first 15:")
+        print("\n".join(l[:200] for l in (errs or (b.stdout + b.stderr).splitlines()[-15:])[:15]))
+        return 2
+    rebuilt = "Linking" in b.stdout
+    d = subprocess.run([os.path.join(ROOT, "tools/ult/ultdiff"), a.scenario, "-b", a.build_dir], capture_output=True, text=True)
+    lines = d.stdout.splitlines()
+    if d.returncode == 2:
+        print(d.stdout[-1500:])
+        return 2
+    head = lines if a.table else [l for l in lines if not l.startswith(("ticks ", " ")) or l.startswith("  ")][:14]
+    if not a.table:
+        cut = next((i for i, l in enumerate(lines) if l.startswith("ticks ")), len(lines))
+        head = lines[:cut]
+    print(("ultfit: rebuilt\n" if rebuilt else "ultfit: build up to date\n") + "\n".join(head if not a.table else lines))
+    m = re.search(r"(\d+) ticks, (\d+) differing", lines[0] if lines else "")
+    bad = int(m.group(2)) if m else -1
+    ft = next((int(x.group(1)) for l in lines for x in [re.match(r"  \S+\s+(\d+) x\d+", l)] if x), None)
+    os.makedirs(STATE, exist_ok=True)
+    sf = os.path.join(STATE, hashlib.md5(ROOT.encode()).hexdigest()[:8] + "_" + a.scenario + ".json")
+    try:
+        prev = json.load(open(sf))
+    except (OSError, ValueError):
+        prev = None
+    now = {"bad": bad, "first": ft, "ok": d.returncode == 0}
+    json.dump(now, open(sf, "w"))
+    if prev:
+        fmt = lambda s: "PASS" if s["ok"] else f"{s['bad']} differing, first tick {s['first']}"
+        mark = "same" if prev == now else ("better" if (now["ok"] or now["bad"] < prev["bad"]) else "WORSE")
+        print(f"delta vs previous run: {fmt(prev)}  ->  {fmt(now)}   [{mark}]")
+    else:
+        print("delta: first ultfit run of this scenario (no previous state)")
+    if a.also:
+        names = [x for x in a.also.split(",") if x]
+        res = suite(a.build_dir, "^(" + "|".join(names) + ")$")
+        print("also: " + "; ".join(re.sub(r"^ultimate ", "", l)[:90] for l in res if l.startswith("ultimate ")))
+    if a.family:
+        res = suite(a.build_dir, a.family)
+        for l in res:
+            if ": FAIL" in l or l.startswith("== "):
+                print(l[:200])
+    return 0 if d.returncode == 0 else 1
+
+
+sys.exit(main())

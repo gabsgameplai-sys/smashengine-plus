@@ -1,0 +1,11 @@
+# Bowser's Koopa Klaw on nothing, away from the dummy (SpecialSStart: the grab hitboxes then the damaging ones, no catch, the animation's end into Wait).
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+131 0 - 0 0
+400 0 - 0 0

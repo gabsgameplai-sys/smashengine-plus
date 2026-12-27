@@ -1,0 +1,14 @@
+# Food: Fox at 50 percent eats it (A)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_food_fox.txt out.jsonl --ticks 1400
+#   --ticks 1400
+fighters mario fox
+stage end
+time 10
+items only 12
+percent 1 50
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1116 1 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0

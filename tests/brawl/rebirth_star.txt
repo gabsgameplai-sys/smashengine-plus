@@ -1,0 +1,17 @@
+# Brawl's top KO: Bowser's up smash (as hits_bowser_usmash) sends the Fox dummy at 250% through the top blast line.
+# Fighter::checkDead's top line, then ftStatusUniqProcessDead::initStatus puts the fighter on the line (0.01 past it,
+# its x inside the camera's range) and picks the KO's Dead_Mode: the star (1), or in camera modes 2, 3 and 12 the
+# screen KO (2) when randi(100) + 1 is at most IC 23099. The star flies toward the camera's range top and into the
+# background, twinkles (effect 106, sound 88) and ends Dead; Standby waits its own revival wait (IC 43026's), then
+# the revival platform.
+fighters koopa fox
+stage final
+items off
+dummy 1
+percent 1 250
+
+215 0 - -127 0
+289 0 - 0 0
+320 0 - 0 0 0 127
+322 0 - 0 0 0 0
+450 0 - 0 0

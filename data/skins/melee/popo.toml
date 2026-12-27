@@ -1,0 +1,12 @@
+# Popo: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# mittens and boot soles, taken for skin
+[[texture]]
+name = "d007"
+label = "clothing.gloves"
+
+[[texture]]
+name = "d008"
+label = "clothing.shoes"

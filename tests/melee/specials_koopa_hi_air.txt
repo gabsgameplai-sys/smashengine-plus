@@ -1,0 +1,14 @@
+# Bowser's Whirling Fortress in the air (SpecialAirHi, ref: ftkoopaspecialhi.c): a full hop, then up B with the stick up and forward; the air start (self_vel.y = x54, the drift), the slow fall before the script's cmd_vars[0] (x58/x5C, DriftSimple x6C/x64), the rise by the animation, the shell hurtboxes (cmd_vars[1]), the end into FallSpecial (x7C) and the landing.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 40 127
+151 0 - 40 0
+260 0 - 0 0
+480 0 - 0 0

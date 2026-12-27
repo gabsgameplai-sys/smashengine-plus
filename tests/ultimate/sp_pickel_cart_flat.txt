@@ -1,0 +1,14 @@
+# pickel: the minecart on a long flat stretch with Steve in it, coming to a stop on the floor (sp_pickel_cart_coast ran off the edge first): Fox runs left out of the cart's way, Steve dashes left from his place (36) into the side special, holds the stick back to slow the cart, then lets go and waits. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_cart_flat.txt out.jsonl --ticks 1000
+fighters pickel fox
+stage end
+items off
+
+300 1 - -1 0
+316 1 - 0 0
+330 0 - -1 0
+334 0 B -1 0
+336 0 - -1 0
+338 0 - 0 0
+340 0 - 1 0
+400 0 - 0 0

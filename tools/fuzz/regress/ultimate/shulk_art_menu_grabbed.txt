@@ -1,0 +1,68 @@
+# Shulk opened the Monado Arts menu and was grabbed by K. Rool before it closed: its close put him in SPECIAL_N_ACTION out of CAPTURE_WAIT, and K. Rool
+# stood in CATCH_WAIT holding no one (catch_orphan krool 60; FUZZ-FIX-B, 2026-12-21; claim ult.shulk.menu-held).
+# regress: until 700, expect no catch_orphan
+game ultimate
+fighters shulk krool
+stage unova:end
+seed 1
+opp target
+skip_entry
+items off
+interact all
+place 0 1 0.00185012817 1.00025952 -1
+place 0 0 -17.9981499 1.00025952 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+1 0 X 0 0 0 0
+1 1 B 0 0 0 0
+2 1 - 0 0 0 0
+5 0 - 0 0 0 0
+15 0 R 90 -90 0 0
+18 0 - 0 0 0 0
+30 1 B 0 0 0 0
+32 1 - 0 0 0 0
+60 1 B 0 0 0 0
+62 1 - 0 0 0 0
+probe 91 0
+probe 91 1
+place 146 1 0.00185012817 1.00025952 -1
+place 146 0 -17.9981499 1.00025952 1
+147 0 X 0 0 0 0
+147 1 B 0 -127 0 0
+151 0 - 0 0 0 0
+159 0 B 0 0 0 0
+162 0 - 0 0 0 0
+256 1 - 0 0 0 0
+probe 260 0
+probe 260 1
+place 261 1 0.00185012817 1.00025952 1
+place 261 0 18.0018501 1.00025952 -1
+262 0 X 0 0 0 0
+263 0 - 0 0 0 0
+264 0 - 0 0 0 127
+267 0 - 0 0 0 0
+probe 331 0
+probe 331 1
+place 346 1 0.00185012817 1.00025952 1
+place 346 0 18.0018501 1.00025952 -1
+347 0 B 0 0 0 0
+347 1 Z 0 0 0 0
+348 0 - 0 0 0 0
+348 1 - 0 0 0 0
+378 0 B 0 0 0 0
+380 0 - 0 0 0 0
+386 1 Z 0 0 0 0
+388 1 - 0 0 0 0
+426 1 Z 0 0 0 0
+428 1 - 0 0 0 0
+probe 448 0
+probe 448 1
+place 688 0 -17.9981499 1.00025952 1
+689 0 - 127 0 0 0
+689 1 B 0 127 0 0
+691 1 - 0 0 0 0
+place 785 1 22.0018501 1.00025952 -1
+place 785 0 -21.9981499 1.00025952 1
+place 1021 1 0.00185012817 1.00025952 1
+place 1021 0 18.0018501 1.00025952 -1
+end 700

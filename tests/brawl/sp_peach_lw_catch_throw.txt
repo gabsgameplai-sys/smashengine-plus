@@ -1,0 +1,16 @@
+# Brawl specials: Peach throws a Vegetable at Fox, who stands in its way and presses A as it comes: he catches it in the air (Item_Get, the item his), holds it and throws it back at her (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+236 1 - 0 0
+240 0 B 0 -127
+242 0 - 0 0
+300 0 A -127 0
+302 0 - 0 0
+319 1 A 0 0
+320 1 - 0 0
+400 1 A 60 0
+402 1 - 0 0
+520 0 - 0 0

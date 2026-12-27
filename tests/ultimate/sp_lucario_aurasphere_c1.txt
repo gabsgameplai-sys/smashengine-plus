@@ -1,0 +1,13 @@
+# Lucario's ball charged for a different time (neutral B at 380, then B again at 396), from a short distance so the ball reaches Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_aurasphere_c1.txt out.jsonl --ticks 700
+fighters lucario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+396 0 B 0 0
+400 0 - 0 0

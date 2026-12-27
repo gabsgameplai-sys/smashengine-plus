@@ -1,0 +1,17 @@
+# Squall Hammer off the edge (ref: ftPp_SpecialS1_Coll / S2_Coll, ftnanaspecials.c): the pair dashes toward Final Destination's left edge and spins
+# off it: the ground hammer goes on in the air (ft_80082888 false), Nana in her air state, B presses lift them. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - -127 0
+141 0 - 0 0
+175 0 B -127 0
+178 0 - -127 0
+200 0 B -127 0
+202 0 - -127 0
+330 0 - 0 0
+460 0 - 0 0

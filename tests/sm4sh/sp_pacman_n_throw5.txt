@@ -1,0 +1,10 @@
+# pacman presses B and again at 447 (five charge steps): the fruit's throw.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_n_throw5.txt out.jsonl --ticks 640
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+447 0 B 0 0
+449 0 - 0 0

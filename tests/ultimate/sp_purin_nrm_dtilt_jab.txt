@@ -1,0 +1,21 @@
+# purin: normals script 'nrm_tilts' (dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_nrm_dtilt_jab.txt out.jsonl --ticks 660
+fighters purin fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+435 0 - -0.7 0
+441 0 - 0 0
+443 0 A 0 -0.6
+445 0 - 0 0
+509 0 - -1 0
+537 0 - 0 0
+559 0 A 0 0
+561 0 - 0 0
+575 0 A 0 0
+577 0 - 0 0
+589 0 A 0 0
+591 0 - 0 0

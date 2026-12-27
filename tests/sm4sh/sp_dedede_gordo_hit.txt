@@ -1,0 +1,10 @@
+# dedede walks 40 ticks toward a standing Fox, then presses B forward (SpecialS, Gordo Throw): the Gordo's flight, bounce and hit.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_gordo_hit.txt out.jsonl --ticks 640
+fighters dedede fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+380 0 B 1 0
+382 0 - 0 0

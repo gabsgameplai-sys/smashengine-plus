@@ -1,0 +1,11 @@
+# lucario dashes 51 ticks from a standing Fox (gap 26.7), then: dashes to a standing Fox, presses B up and steers forward (the rush hits him).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_hi_hit.txt out.jsonl --ticks 611
+fighters lucario fox
+stage end
+items off
+
+300 0 - 1 0
+351 0 - 0 0
+391 0 B 0 1
+393 0 - 1 0
+411 0 - 0 0

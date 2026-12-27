@@ -1,0 +1,26 @@
+# The Home-Run Bat (ref: ftCommonItemSwingSetStatus, BatSwing4's anim speed 75%, dFTCommonMoveset_BatSwing*): the spawner
+# (mask 100, only the bat) drops it at x -750; Fox picks it up and his smash (BatSwing4) sends Mario, at 0%, off the top
+# (DeadUpStar); then A, a tilt and, turned round, a dash attack. Sounds: the swings', the home-run hit (Fox's random
+# smash voice and the crowd excepted).
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 100
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 A 80 0
+1242 1 - 0 0
+1330 1 A 0 0
+1331 1 - 0 0
+1400 1 - 50 0
+1401 1 A 50 0
+1402 1 - 0 0
+1480 1 - -80 0
+1495 1 A -80 0
+1497 1 - 0 0
+1600 1 - 0 0

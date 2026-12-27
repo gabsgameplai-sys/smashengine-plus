@@ -1,0 +1,15 @@
+# Corrin's forward smash: the spearhand article's box hits Fox for 12.6 (12 x 1.05; the body's own box alone deals 11.55). Smoke
+# scenario (claims sm4sh.kamui.limb-*), the inputs of sp_kamui_fsmash.txt.
+# base: hits/hits_jab.jsonl
+# expect: percent_gt 1 12.5
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+378 0 - 0.7 0
+388 0 - 0 0
+393 0 A 1 0
+395 0 - 0 0

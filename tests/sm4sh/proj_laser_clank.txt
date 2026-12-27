@@ -1,0 +1,16 @@
+# Both Foxes fire on tick 300: the two lasers pass through each other (a blaster bullet's hitbox
+# doesn't clank: its Extended_Special_Hitbox has Clang 0) and each hits the other Fox. Port 0
+# fires again on 348 and port 1 jabs into that laser: it passes through the jab too and hits.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_laser_clank.txt out.jsonl --ticks 420
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 0
+300 1 B 0 0
+301 0 - 0 0
+301 1 - 0 0
+348 0 B 0 0
+349 0 - 0 0
+370 1 A 0 0
+372 1 - 0 0

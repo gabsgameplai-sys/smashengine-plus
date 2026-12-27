@@ -1,0 +1,13 @@
+# Brawl specials: Luigi's Green Missile charged about 32 ticks, flying right (side-B toward +x, away from Fox: no hit; the
+# hits are sp_luigi_missile_hit_charged / _misfire).
+# Port 0 runs left, brakes short of Fox and charges side-B from tick 306 to 340.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+306 0 B 100 0
+308 0 B 0 0
+340 0 - 0 0

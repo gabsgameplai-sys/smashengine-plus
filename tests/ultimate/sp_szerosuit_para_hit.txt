@@ -1,0 +1,13 @@
+# szerosuit: a dash toward an idle Fox, then the Paralyzer (neutral B) held to the full charge and let go, and a tap shot later. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_para_hit.txt out.jsonl --ticks 800
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 - 0 0
+330 0 B 0 0
+420 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0

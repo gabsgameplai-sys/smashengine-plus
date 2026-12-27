@@ -1,0 +1,16 @@
+# gaogaen: a dash at Fox, Revenge (down B) while Fox jabs (port 1, A), twice (the second Revenge ends before Fox's jab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_counter.txt out.jsonl --ticks 800
+fighters gaogaen fox
+stage end
+items off
+
+300 0 - -1 0
+346 0 - 0 0
+348 0 B 0 -1
+350 0 - 0 0
+354 1 A 0 0
+356 1 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+564 1 A 0 0
+566 1 - 0 0

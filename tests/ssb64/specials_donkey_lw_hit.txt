@@ -1,0 +1,20 @@
+# Donkey Kong's Hand Slap and Spinning Kong connecting (ref: ftdonkeyspeciallw.c, ftdonkeyspecialhi.c): the
+# slaps' multi-hit rehit timing on a standing Mario (a no-input dummy) with B mashed, then the Spinning Kong
+# through him (ground-entered: slid along the floor, its hits taking the hitlag).
+# Hyrule Castle: DK 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters donkey mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 B 0 -80
+481 0 - 0 0
+500 0 B 0 0
+501 0 - 0 0
+520 0 B 0 0
+521 0 - 0 0
+700 0 B 0 80
+701 0 - 20 80
+900 0 - 0 0

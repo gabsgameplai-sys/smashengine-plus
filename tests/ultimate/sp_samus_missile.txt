@@ -1,0 +1,11 @@
+# Samus missile (side B) twice, from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_missile.txt out.jsonl --ticks 700
+fighters samus fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+322 0 - 0 0
+420 0 B -1 0
+422 0 - 0 0

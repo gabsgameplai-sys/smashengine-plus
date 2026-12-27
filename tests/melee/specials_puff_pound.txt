@@ -1,0 +1,19 @@
+# Jigglypuff's Pound (side B, ftpurinspecials.c) on Final Destination against a standing
+# Jigglypuff dummy (port 1, x=+60): she runs right and stops short of it, Pounds into it on the
+# ground (SpecialS), then jumps and Pounds in the air with the stick tilted up (SpecialAirS: the
+# lunge's angle, ftPr_SpecialAirS_Phys), turned back toward the launched dummy, falls and lands.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+215 0 - 0 0
+245 0 B 127 0
+246 0 - 0 0
+345 0 X 0 0
+346 0 - 0 0
+353 0 B -127 60
+354 0 - 0 0
+450 0 - 0 0

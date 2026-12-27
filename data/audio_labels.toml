@@ -1,0 +1,28 @@
+# The sounds' labels, corrected by hand (engine/audio/au_label.h; research/ui/audio_labels.md).
+#
+# Every game sound gets a rough label and element from what started it (the fighter's state, the hit, the projectile), its
+# name and its loudness. Where that is wrong, a line here wins. One table per game; the key is the sound's id as the label
+# log ($SM_AU_LABEL_LOG) prints it (decimal or 0x hex: SSB64's FGM id, Melee's sound id, Brawl's RSAR index, Smash 4's
+# asked id (row << 16 | entry), Ultimate's label hash low word) or its name (Brawl, Smash 4, Ultimate); the value is a label,
+# optionally with an element after a comma. tools/audio_labels.py report writes the table of what played, to skim.
+#
+# Labels: other, hit_small, hit_big, shield_hit, shield_break, clank, item_hit, explosion, charge, fire, swing, projectile,
+#   step, land, jump, dodge, ledge, ko, final_smash, hit_extra, voice, voice_attack, voice_hurt, voice_ko, voice_taunt,
+#   narrator, crowd, stage, item, ui ("small" and "big" for the hits too).
+# Elements: none, physical, slash, fire, electric, ice, water, magic (dark, psi, aura), wind, grass (flower), explosive.
+
+[ssb64]
+
+[melee]
+
+[brawl]
+"snd_se_common_GuardOn" = "other"
+"snd_se_common_GuardOff" = "other"
+
+[sm4sh]
+"snd_se_common_GuardOn" = "other"
+"snd_se_common_GuardOff" = "other"
+
+[ultimate]
+"se_common_offset" = "clank"            # (the clank's own sound: "offset" is the game's word for it)
+"se_common_stage_fall" = "ko"           # (falling past the blast line)

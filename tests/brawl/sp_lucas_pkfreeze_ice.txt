@@ -1,0 +1,13 @@
+# Brawl: PK Freeze's bang catches the dummy, who jumps up into it (Final Destination): it freezes him.
+fighters lucas fox
+stage final
+items off
+
+215 0 - -24 0
+218 0 - -40 0
+221 0 - -56 0
+414 0 - 0 0
+429 0 B 0 0
+431 0 - 0 0
+459 1 X 0 0
+461 1 - 0 0

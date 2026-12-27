@@ -1,0 +1,12 @@
+# Mewtwo's Confusion on the standing Fox: the box takes him (0x153 -> 0x15A, Fox in 0x137), the eight hits on the held Fox and the drop into
+# DamageFall (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters mewtwo, scenario sp_s), Cemu 1.1.7
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 - 0 0
+395 0 B 1 0
+398 0 - 0 0

@@ -1,0 +1,14 @@
+# Yoshi's Egg Roll into a standing dummy (the roll's hitbox: damage by the speed, the group's toggle, fn_8012EFF4 on a hit: the roll loses xD0 frames and speed).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+240 0 B 100 0
+241 0 - 100 0
+242 0 - 100 0
+420 0 - 0 0

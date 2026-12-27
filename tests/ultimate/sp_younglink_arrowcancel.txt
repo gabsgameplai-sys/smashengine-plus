@@ -1,0 +1,12 @@
+# younglink: the Fire Arrow charged 40 ticks and cancelled with the shield, then a tap arrow. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_arrowcancel.txt out.jsonl --ticks 700
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+380 0 R 0 0
+384 0 - 0 0
+450 0 B 0 0
+452 0 - 0 0

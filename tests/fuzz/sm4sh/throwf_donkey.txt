@@ -1,0 +1,58 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Donkey Kong's forward throw: the cargo carry (sm4sh_cargo.c; it went straight into ThrowFF before PB-S-CARRY), the held fighter never left held by nobody
+game sm4sh
+fighters donkey donkey
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 133 0
+place 134 1 0 1 -1
+place 134 0 -12 1 1
+probe 176 0
+place 177 1 0 1 1
+place 177 0 12 1 -1
+probe 248 0
+place 249 1 0 1 1
+place 249 0 12 1 -1
+probe 327 0
+place 328 1 0 1 -1
+place 328 0 -87.9000015 -10 1
+probe 709 0
+place 1137 1 25 1 -1
+place 1137 0 -25 1 1
+place 1138 1 0 1 -1
+place 1138 0 -12 1 1
+probe 1259 0
+place 1476 1 0 1 1
+place 1476 0 12 1 -1
+probe 1587 0
+place 1588 1 0 1 -1
+place 1588 0 -12 1 1
+probe 1679 0
+place 1680 1 0 1 1
+place 1680 0 12 1 -1
+probe 1811 0
+place 1812 1 0 1 -1
+place 1812 0 -87.9000015 -10 1
+probe 2193 0
+place 2621 1 25 1 -1
+place 2621 0 -25 1 1
+place 2622 1 0 1 1
+place 2622 0 87.9000015 -10 -1
+probe 3431 0
+place 3501 1 0 1 1
+place 3501 0 12 1 -1
+probe 3592 0
+place 3808 1 0 1 1
+place 3808 0 12 1 -1
+3809 0 Z 0 0 0 0
+3810 0 - 0 0 0 0
+3825 0 - -127 0 0 0
+3829 0 - 0 0 0 0
+probe 3929 0
+end 4041

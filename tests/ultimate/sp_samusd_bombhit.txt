@@ -1,0 +1,13 @@
+# samusd: a dash at an idle Fox, then the Bomb (down B) next to him and a second press. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_bombhit.txt out.jsonl --ticks 800
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0

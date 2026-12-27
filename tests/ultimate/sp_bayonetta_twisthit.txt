@@ -1,0 +1,11 @@
+# bayonetta: a dash at Fox, then Witch Twist (up B) next to him (the kicks hit). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_twisthit.txt out.jsonl --ticks 700
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+334 0 B 0 1
+336 0 - 0 0

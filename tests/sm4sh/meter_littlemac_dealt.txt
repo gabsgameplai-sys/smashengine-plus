@@ -1,0 +1,11 @@
+# The meter filled by damage dealt (PB-W-S4-METERS, claim sm4sh.meter.littlemac-fill): littlemac's dash attack on a standing Fox (Little Mac 0.3, Cloud
+# 0.4 x the damage).
+#   probes/cemu/run_probe.py tests/sm4sh/meter_littlemac_dealt.txt out.jsonl --ticks 520
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+345 0 A 1 0
+347 0 - 0 0

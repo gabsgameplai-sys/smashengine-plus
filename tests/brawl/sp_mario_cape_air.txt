@@ -1,0 +1,14 @@
+# Brawl specials: Mario's Cape in the air (the stall, once per airtime).
+# Port 0 jumps on tick 220, capes on tick 232 and again on tick 267.
+# Expect: SpecialAirS (0x113) holding his height on the first cape and not on the second (LA-Bit 61).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+224 0 - 0 0
+232 0 B -100 0
+234 0 - 0 0
+267 0 B -100 0
+269 0 - 0 0

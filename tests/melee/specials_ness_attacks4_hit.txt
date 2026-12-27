@@ -1,0 +1,13 @@
+# Ness's forward smash into a standing dummy (ftNs_AttackS4_*): a run toward it, a stop, then the C-stick forward; the bat's hit and the dummy's launch; the bat item for the move's length.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+186 0 - 0 0
+222 0 - 0 0 127 0
+224 0 - 0 0 0 0
+400 0 - 0 0

@@ -1,0 +1,13 @@
+# mech_ledge_back_360: Mario jumps off FD's left edge facing away, double jumps away and drifts back from 360 at full speed: the reach behind him and its heights (PB-W-S4-MECH3, claim sm4sh.cliff.catch-back)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ledge_back_360.txt out.jsonl --ticks 460
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 X -1 0
+315 0 - -1 0
+330 0 X -1 0
+333 0 - -1 0
+360 0 - 1 0

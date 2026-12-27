@@ -1,0 +1,22 @@
+# Effects comparison (Kirby's move effects) on Dream Land: Fox (port 0, no input) stands at the centre;
+# Kirby (port 1) drops from the left platform, walks up to him and uses Final Cutter (up B: the blade's
+# trail; it hits Fox at tick 552 and Kirby lands on the top platform), then a forward smash there (no
+# hit). GO is at tick ~391.
+fighters fox kirby
+stage pupupu
+skip_entry
+dummy 0
+percent 0 50 470
+
+# drop through the left platform
+400 1 - 0 -80
+407 1 - 0 0
+# walk right to Fox, stop
+440 1 - 40 0
+520 1 - 0 0
+# Final Cutter
+530 1 B 0 80
+531 1 - 0 0
+# forward smash
+640 1 A 80 0
+641 1 - 0 0

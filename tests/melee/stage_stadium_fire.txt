@@ -1,0 +1,17 @@
+# Pokemon Stadium's fire form (seed 4 draws fire): the Foxes drop off the neutral platforms and walk
+# to flat ground (port 0 to the main stage's left edge, port 1 to x 32); the fire form rises under
+# them (its lines carry them up: remap), stands for 1200..1800 frames, and shrinks back into neutral.
+fighters fox fox
+stage pstadium
+skip_entry
+items off
+seed 4
+
+130 0 - 0 -127
+130 1 - 0 -127
+134 0 - 0 0
+134 1 - 0 0
+170 0 - -127 0
+170 1 - -60 0
+176 0 - 0 0
+178 1 - 0 0

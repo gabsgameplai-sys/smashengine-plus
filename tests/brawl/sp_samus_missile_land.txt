@@ -1,0 +1,12 @@
+# Brawl specials: Samus, the homing Missile started in a short hop and landed during the move (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+222 0 - -60 0
+226 0 B -60 0
+230 0 - 0 0
+450 0 - 0 0

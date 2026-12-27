@@ -1,0 +1,17 @@
+# Young Link's dash grab (ref: ftCo_0D8E.c fn_800D9228, CatchDash) on Final Destination against a standing Fox at x=60: he dashes
+# at him and grabs (Z): the chain goes out from the dash grab's counters and the tip's grabbox draws Fox in, then a pummel
+# and a back throw.
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+195 0 Z 127 0
+197 0 - 0 0
+330 0 A 0 0
+331 0 - 0 0
+360 0 - -127 0
+364 0 - 0 0
+700 0 - 0 0

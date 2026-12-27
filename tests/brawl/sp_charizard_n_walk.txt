@@ -1,0 +1,12 @@
+# Brawl specials: Charizard's Flamethrower (neutral B held) against Fox (port 1) who walks into the stream (a walk is slower than the run of sp_charizard_n_run: the flames
+# reach him at smaller steps, brawl.charizard.flame-contact).
+# Port 0 (pokelizardon, x=+60, facing left); port 1 (Fox, x=-60, walks right).
+fighters pokelizardon_solo fox
+stage final
+items off
+
+216 1 - 64 0
+220 0 B 0 0
+380 0 - 0 0
+400 1 - 0 0
+600 0 - 0 0

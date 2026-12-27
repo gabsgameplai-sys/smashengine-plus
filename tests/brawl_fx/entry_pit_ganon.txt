@@ -1,0 +1,6 @@
+# Brawl: the match start's entrances of pit (port 0, ticks 0-120) and ganon (port 1, from 89); nobody acts (research/entrances.md).
+fighters pit ganon
+stage final
+items off
+
+225 0 - 0 0

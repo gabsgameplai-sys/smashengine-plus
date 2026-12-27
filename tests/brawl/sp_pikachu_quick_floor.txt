@@ -1,0 +1,12 @@
+# Brawl specials: Pikachu's Quick Attack along the floor (Final Destination).
+# Port 0 (Pikachu, x=+60) presses up-B on tick 220 with the stick up, then turns it left on tick 232, before the
+# zip; port 1 (Fox) is a dummy.
+# Expect: the zip (0x117) runs along the floor (the stick more than 90 degrees from its normal) at 0.999 x 4 + 7.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+232 0 - -100 0
+245 0 - 0 0

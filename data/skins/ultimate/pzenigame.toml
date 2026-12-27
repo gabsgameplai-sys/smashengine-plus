@@ -1,0 +1,8 @@
+# Squirtle: corrections over the auto labels (data/skins/README.md).
+# His shell and plastron (a texture of their own) came out as body.hide, so a skin rule turned them the body's colour.
+version = 1
+
+# the shell, its rim and the plastron
+[[texture]]
+name = "skin_pzenigame_002_col"
+label = "body.shell"

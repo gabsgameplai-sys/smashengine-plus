@@ -1,0 +1,85 @@
+# Playtest marks (docs/PLAYTEST.md "place"): where every fighter stands when the router's "place" command arrives
+# (the chord L+R+Z + Start, `padrouter place`, F8 in the app). BOTH sides use these numbers: our app (engine/frontend/
+# marks.c) and the emulators' probes (tools/emu_match.py resolves them and passes `--marks "x,y,facing;..."`).
+#
+# Per game, in THAT GAME'S OWN world units (the units its fighters' positions are in: Melee's and Brawl's usual ones,
+# SSB64's raw floats, 30 to a Melee unit), for the players in the match, lane = port (P1 first):
+#   x       each player's X                          y       the floor's Y under it (a number, or one per player)
+#   facing  +1 faces right, -1 left (toward the centre); omit it and it follows the X (x < 0 faces right)
+# A [game] table is the game's default; [game.stage] (the game's own stage name, lower case: the names tools/emu_match.py
+# and the inventory use) overrides what it sets for that stage. [alias.game] maps other spellings to a stage name.
+# The format is a TOML subset the C reader (marks.c) parses: tables, numbers, arrays of numbers, strings, # comments.
+#
+# Measured 2026-10-19: each stage's floor under each X from the engine's own imported collision (xgamesim --stage G:S
+# --dump-stage, the Stage the sim runs on); Melee's also against a fighter standing at the mark in Dolphin
+# (research/melee/claims.toml melee.playtest.place). 1v1 is P1 and P2 at +-30 (SSB64 +-900), P3 and P4 closer in at
+# +-10 (+-300), so a 4-player match doesn't stack anyone.
+
+[alias.melee]
+battlefield = "battle"
+bf = "battle"
+final_destination = "last"
+fd = "last"
+yoshis_story = "story"
+fountain_of_dreams = "izumi"
+fod = "izumi"
+
+[alias.brawl]
+bf = "battlefield"
+final_destination = "final"
+fd = "final"
+
+[alias.ssb64]
+dream_land = "pupupu"
+peachs_castle = "castle"
+hyrule_castle = "hyrule"
+
+# --- Melee ---
+[melee]
+x = [-30.0, 30.0, -10.0, 10.0]
+y = 0.0
+
+[melee.battle]
+y = 0.0
+
+[melee.last]
+y = 0.0
+
+[melee.story]
+y = 0.0
+
+[melee.izumi]
+y = 0.0
+
+# --- Brawl (floor y = where a fighter standing in Wait is in Dolphin, 2026-10-19: battlefield 0.21, final 0.65;
+#     tools/test_emu_place.py --game brawl) ---
+[brawl]
+x = [-30.0, 30.0, -10.0, 10.0]
+y = 0.21
+
+[brawl.battlefield]
+y = 0.21
+
+[brawl.final]
+y = 0.65
+
+# --- SSB64 (its units: 30 per Melee unit) ---
+[ssb64]
+x = [-900.0, 900.0, -300.0, 300.0]
+y = 0.0
+
+[ssb64.pupupu]
+y = 0.0
+
+[ssb64.castle]
+y = 124.0
+
+[ssb64.hyrule]
+y = 1022.0
+
+# --- Ultimate (its own units; floor y = where a fighter standing in Wait is in Eden, 2026-11-21: Final Destination and
+#     Battlefield both 0.01026, research/ultimate/claims.toml ult.playtest.place-marks; another stage needs its own table
+#     with its floor's y: the probe stands the fighter at the mark as given) ---
+[ultimate]
+x = [-30.0, 30.0, -10.0, 10.0]
+y = 0.01026

@@ -1,0 +1,9 @@
+# Brawl specials: King Dedede, Jet Hammer tapped (down B), no charge (Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+420 0 - 0 0

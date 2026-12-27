@@ -1,0 +1,12 @@
+# littlemac: a dash at an idle Fox, a full jump toward him and Rising Uppercut (up B) in the air. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_w42g_upair_hit.txt out.jsonl --ticks 700
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+342 0 B 0 1
+344 0 - 0 0

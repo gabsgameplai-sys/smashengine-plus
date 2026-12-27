@@ -1,0 +1,17 @@
+# The standing among three humans with two stocks each, and an eliminated player: Link's KO (one stock behind: +-0.375 at n = 3 with the
+# gap under two stocks halving it), the drop off the revival platform, his second KO (out: still counted, so the others go on toward +0.75 and
+# Link toward -0.75), then Fox's KO (Fox toward 0). Final Destination, items off; players 2 and 3 are human entries driven by their script lines.
+#   probes/switch/run_probe.py --headless --eden-set Controls/player_1_connected=true --eden-set Controls/player_1_type=0 \
+#       --eden-set Controls/player_2_connected=true --eden-set Controls/player_2_type=0 tests/ultimate/stock_three_standing.txt out.jsonl --ticks 2000
+#   (PB-W-U-STOCKEND; claim ult.info.standing)
+fighters mario fox link
+stage end
+items off
+stocks 2
+human 1
+human 2
+place 400 2 0 -260 1
+520 2 - 0 -1
+526 2 - 0 0
+place 1100 2 0 -260 1
+place 1700 1 0 -260 1

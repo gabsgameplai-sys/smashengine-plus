@@ -1,0 +1,12 @@
+# Brawl specials: Meta Knight's Shuttle Loop in the air (Final Destination).
+# Port 0 (Meta Knight, x=+60) full-hops on tick 220 and presses up-B on tick 228; port 1 (Fox) is a dummy.
+# Expect: SpecialAirHi, the loop and its end.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+226 0 - 0 0
+228 0 B 0 100
+230 0 - 0 0

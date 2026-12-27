@@ -1,0 +1,17 @@
+# Brawl ledge: Marth catches the right ledge (as ledge_grab.txt) and jumps from it (X: Cliff_Jump1, then
+# the airborne Cliff_Jump2), drifts in and lands on the stage (stick released before landing).
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 X 0 0
+323 0 - 0 0
+336 0 - -127 0
+380 0 - 0 0
+460 0 - 0 0

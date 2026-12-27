@@ -1,0 +1,13 @@
+# peach: up smash facing left, then facing right (C-stick up), for its effects' frame (EFFECT_FOLLOW_FLIP, EF_FLIP_ZX). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/fxs_peach_usmash_flip.txt out.jsonl --ticks 520
+fighters peach fox
+stage end
+items off
+dummy 1
+place 330 0 0 0 -1
+place 330 1 60 0 -1
+340 0 - 0 0 0 1
+343 0 - 0 0 0 0
+place 430 0 0 0 1
+440 0 - 0 0 0 1
+443 0 - 0 0 0 0

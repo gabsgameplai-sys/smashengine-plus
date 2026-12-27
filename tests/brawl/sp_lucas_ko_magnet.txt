@@ -1,0 +1,17 @@
+# Brawl: Lucas walks off Final Destination, jumps and holds PSI Magnet in the air until he is KO'd, comes back on the revival platform and uses PSI Magnet again.
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+215 0 - 24 0
+218 0 - 40 0
+221 0 - 56 0
+224 0 - 72 0
+227 0 - 100 0
+300 0 - 100 0
+301 0 X 100 0
+303 0 - 100 0
+330 0 B 0 -127
+332 0 B 0 0
+900 0 - 0 0

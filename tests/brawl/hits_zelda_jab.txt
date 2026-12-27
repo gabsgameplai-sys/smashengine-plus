@@ -1,0 +1,15 @@
+# Brawl: Zelda's jab chain on a standing Fox dummy: three A taps.
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+289 0 - 0 0
+345 0 A 0 0
+348 0 - 0 0
+353 0 A 0 0
+356 0 - 0 0
+361 0 A 0 0
+364 0 - 0 0
+405 0 - 0 0

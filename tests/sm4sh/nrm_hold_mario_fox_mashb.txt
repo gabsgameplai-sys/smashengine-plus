@@ -1,0 +1,72 @@
+# nrm_mario_grab: the hold's own time-out, Fox mashes A (every 2 ticks from 20 ticks into the hold) (S4-22, claim sm4sh.catch.hold-time); grab at 406, the grabber's pad is idle after it
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_hold_mario_fox_mashb.txt out.jsonl --ticks 826
+fighters mario fox
+stage end
+items off
+
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 Z 0 0
+408 0 - 0 0
+426 1 A 0 0
+428 1 - 0 0
+430 1 A 0 0
+432 1 - 0 0
+434 1 A 0 0
+436 1 - 0 0
+438 1 A 0 0
+440 1 - 0 0
+442 1 A 0 0
+444 1 - 0 0
+446 1 A 0 0
+448 1 - 0 0
+450 1 A 0 0
+452 1 - 0 0
+454 1 A 0 0
+456 1 - 0 0
+458 1 A 0 0
+460 1 - 0 0
+462 1 A 0 0
+464 1 - 0 0
+466 1 A 0 0
+468 1 - 0 0
+470 1 A 0 0
+472 1 - 0 0
+474 1 A 0 0
+476 1 - 0 0
+478 1 A 0 0
+480 1 - 0 0
+482 1 A 0 0
+484 1 - 0 0
+486 1 A 0 0
+488 1 - 0 0
+490 1 A 0 0
+492 1 - 0 0
+494 1 A 0 0
+496 1 - 0 0
+498 1 A 0 0
+500 1 - 0 0
+502 1 A 0 0
+504 1 - 0 0
+506 1 A 0 0
+508 1 - 0 0
+510 1 A 0 0
+512 1 - 0 0
+514 1 A 0 0
+516 1 - 0 0
+518 1 A 0 0
+520 1 - 0 0
+522 1 A 0 0
+524 1 - 0 0
+526 1 A 0 0
+528 1 - 0 0
+530 1 A 0 0
+532 1 - 0 0
+534 1 A 0 0
+536 1 - 0 0
+538 1 A 0 0
+540 1 - 0 0
+542 1 A 0 0
+544 1 - 0 0
+546 1 - 0 0

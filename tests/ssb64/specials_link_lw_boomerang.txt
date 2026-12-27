@@ -1,0 +1,16 @@
+# A weapon hitting Link's Bomb (ref: itProcessSearchHitWeapon, itProcessUpdateDamageStatWeapon, itLinkBombCommonProcDamage): a bomb
+# thrown gently lies on the floor; Link's boomerang, thrown angled down, hits it (the boomerang's damage is over the bomb's 7 of health: it
+# goes off) and turns back with the hit.
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+470 0 A 0 0
+471 0 - 0 0
+540 0 B 55 -11
+541 0 - 55 -11
+570 0 - 0 0
+900 0 - 0 0

@@ -1,0 +1,12 @@
+# mario's forward smash (uncharged) into Donkey Kong's shield.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_fsmash_mario_donkey.txt out.jsonl --ticks 640
+fighters mario donkey
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+370 1 R 0 0
+400 0 A -1 0
+402 0 - 0 0
+600 1 - 0 0

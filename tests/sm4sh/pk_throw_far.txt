@@ -1,0 +1,12 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party): Pikmin Throw with nothing in range (Olimar stays at his start 120 units from Fox): flight, landing, return
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_throw_far.txt out.jsonl --ticks 640
+# Final Destination, Fox (dummy) stands still, items off. Olimar runs from tick 300 to the stand-off (13 units) unless the script says otherwise.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0

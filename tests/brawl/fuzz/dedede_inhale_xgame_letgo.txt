@@ -1,0 +1,200 @@
+# Dedede's Inhale on an SSB64 Pikachu: SpecialNSwallow (0x119) waits for the victim to reach his mouth, which another game's fighter never does; when its game lets it go (the carry cap here) he goes to Wait (brawl_xg_let_go)
+# expect-none softlock:281 frozen:281
+game brawl
+fighters brawl:dedede ssb64:pikachu
+stage melee:pstadium
+seed 7
+opp target
+skip_entry
+items off
+interact all
+cycle ssb64:pupupu 512 0
+place 0 1 0 29.9999981 -1
+place 0 0 -105 -18 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 805 0
+place 834 1 0 29.9999981 -1
+place 834 0 -18 1 1
+probe 1174 0
+probe 1174 1
+place 1236 1 0 29.9999981 -1
+place 1236 0 -18 1 1
+probe 1327 0
+probe 1327 1
+place 1342 1 -899.999939 29.9999981 1
+place 1342 0 -40 26 -1
+probe 1443 0
+place 1444 1 0 29.9999981 -1
+place 1444 0 79.4885025 2 -1
+probe 1535 0
+place 1776 1 749.999939 29.9999981 -1
+place 1776 0 -25 1 1
+place 1777 1 0 29.9999981 -1
+place 1777 0 -18 1 1
+probe 1928 0
+probe 1928 1
+place 1929 1 0 29.9999981 1
+place 1929 0 265.000031 40 -1
+probe 2130 0
+place 2184 1 0 29.9999981 1
+place 2184 0 64 1 1
+probe 2347 0
+place 2548 1 0 29.9999981 1
+place 2548 0 78 -25 -1
+probe 2980 0
+place 3038 1 0 29.9999981 -1
+place 3038 0 -18 1 1
+probe 3091 0
+probe 3091 1
+place 3112 1 0 29.9999981 1
+place 3112 0 18 1 -1
+probe 3241 0
+probe 3241 1
+place 3242 1 0 29.9999981 1
+place 3242 0 18 1 -1
+probe 3783 0
+probe 3783 1
+place 3812 1 0 29.9999981 -1
+place 3812 0 -18 1 1
+probe 3979 0
+probe 3979 1
+place 3980 1 0 29.9999981 -1
+place 3980 0 -18 1 1
+probe 4071 0
+probe 4071 1
+place 4072 1 -659.999939 29.9999981 1
+place 4072 0 22 1 -1
+probe 4301 0
+probe 4301 1
+place 4302 1 0 29.9999981 1
+place 4302 0 64 1 1
+probe 4380 0
+place 4381 1 -659.999939 29.9999981 1
+place 4381 0 22 1 -1
+probe 4582 0
+probe 4582 1
+place 4583 1 0 29.9999981 -1
+place 4583 0 -18 1 1
+probe 4644 0
+probe 4644 1
+place 4671 1 0 29.9999981 -1
+place 4671 0 -18 1 1
+probe 4742 0
+probe 4742 1
+place 4743 1 0 29.9999981 1
+place 4743 0 18 1 -1
+probe 4864 0
+place 4865 1 0 29.9999981 -1
+place 4865 0 -18 1 1
+probe 4986 0
+probe 4986 1
+place 5198 1 0 29.9999981 1
+place 5198 0 18 1 -1
+probe 5359 0
+probe 5359 1
+place 5360 1 0 29.9999981 1
+place 5360 0 78 -25 -1
+probe 5561 0
+place 5562 1 0 29.9999981 1
+place 5562 0 42.3580017 27 1
+probe 5863 0
+place 5864 1 0 29.9999981 1
+place 5864 0 18 1 -1
+probe 5959 0
+place 6199 0 18 1 -1
+probe 6360 0
+probe 6360 1
+place 6361 1 0 29.9999981 1
+place 6361 0 18 1 -1
+probe 6422 0
+probe 6422 1
+place 6423 1 0 29.9999981 1
+place 6423 0 18 1 -1
+probe 6656 0
+place 6897 1 749.999939 29.9999981 -1
+place 6897 0 -25 1 1
+place 6898 1 -659.999939 29.9999981 1
+place 6898 0 22 1 -1
+probe 7009 0
+probe 7009 1
+place 7010 1 0 29.9999981 -1
+place 7010 0 -18 1 1
+probe 7085 0
+probe 7085 1
+place 7316 1 0 29.9999981 -1
+place 7316 0 -18 1 1
+probe 7433 0
+probe 7433 1
+place 7440 1 0 29.9999981 -1
+place 7440 0 -18 1 1
+probe 7628 0
+place 7680 1 0 29.9999981 1
+place 7680 0 18 1 -1
+probe 7751 0
+probe 7751 1
+place 7752 1 0 29.9999981 1
+place 7752 0 18 1 -1
+probe 7813 0
+probe 7813 1
+place 7817 1 0 29.9999981 -1
+place 7817 0 -18 1 1
+probe 7978 0
+probe 7978 1
+place 7979 1 0 29.9999981 -1
+place 7979 0 -18 1 1
+probe 8152 0
+place 8153 1 0 29.9999981 -1
+place 8153 0 -85.2666702 -25 1
+probe 8612 0
+place 8684 1 0 29.9999981 1
+place 8684 0 -48.4780006 27 1
+probe 8775 0
+place 8776 1 0 29.9999981 1
+place 8776 0 18 1 -1
+probe 8867 0
+probe 8867 1
+place 8868 1 0 29.9999981 1
+place 8868 0 18 1 -1
+probe 9009 0
+probe 9009 1
+place 9022 1 0 29.9999981 1
+place 9022 0 65.2666702 -72 1
+probe 9193 0
+place 9284 1 0 29.9999981 -1
+place 9284 0 -18 1 1
+probe 10051 0
+probe 10051 1
+place 10052 1 -659.999939 29.9999981 1
+place 10052 0 22 1 -1
+10053 0 B 0 127 0 0
+10053 1 B 0 -127 0 0
+10055 0 - 0 0 0 0
+10055 1 - 0 0 0 0
+10112 1 B 0 -127 0 0
+10115 1 - 0 0 0 0
+10172 1 B 0 -127 0 0
+10175 1 - 0 0 0 0
+probe 10213 0
+probe 10213 1
+probe 10273 1
+place 10279 1 0 29.9999981 -1
+place 10279 0 -18 1 1
+10280 0 B 0 0 0 0
+10280 1 B 0 -127 0 0
+10282 1 - 0 0 0 0
+10295 0 - 0 0 0 0
+probe 10729 0
+probe 10789 0
+probe 10849 0
+probe 10909 0
+probe 10969 0
+probe 11029 0
+probe 11089 0
+probe 11149 0
+probe 11209 0
+probe 11269 0
+probe 11329 0
+place 11329 1 749.999939 29.9999981 -1
+place 11329 0 -25 1 1
+end 11330

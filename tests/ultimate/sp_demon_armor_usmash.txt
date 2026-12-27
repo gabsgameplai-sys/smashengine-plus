@@ -1,0 +1,18 @@
+# demon: up smash (DAMAGE_POWER armour 6 from its frame 9) hit by Fox's jab (1.8), then, from the same stand-off, by Fox's forward tilt (6.0). Final Destination, items off. PB-ARMOR-U: heavy armour's threshold.
+# (Kazuya is placed on the right, facing Fox: placed on the left, the place's Wait turned him round in the sim, the opponent still on his old side; the game re-enters the status with the place)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_armor_usmash.txt out.jsonl --ticks 760
+fighters demon fox
+stage end
+items off
+place 200 0 8 0.01026 -1
+place 200 1 -4 0.01026 1
+300 0 - 0 0 0 1
+302 0 - 0 0
+308 1 A 0 0
+310 1 - 0 0
+place 480 0 8 0.01026 -1
+place 480 1 -4 0.01026 1
+560 0 - 0 0 0 1
+562 0 - 0 0
+564 1 A 0.6 0
+566 1 - 0 0

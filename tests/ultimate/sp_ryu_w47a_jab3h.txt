@@ -1,0 +1,17 @@
+# ryu: wave 47a, jab, jab, then the third jab with A held 40 ticks. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_w47a_jab3h.txt out.jsonl --ticks 682
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+440 0 - 0 0
+442 0 A 0 0
+444 0 - 0 0
+458 0 A 0 0
+460 0 - 0 0
+472 0 A 0 0
+512 0 - 0 0

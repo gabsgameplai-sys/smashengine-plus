@@ -1,0 +1,17 @@
+# Brawl specials: Diddy Kong, Banana Peel thrown behind him onto Fox (Final Destination).
+fighters diddy fox
+stage final
+items off
+
+215 0 - -127 0
+238 0 - 0 0
+262 0 - 40 0
+265 0 - 0 0
+278 0 - 0 -30
+280 0 - 0 -50
+283 0 - 0 -60
+284 0 B 0 -70
+286 0 - 0 0
+345 1 - 127 0
+372 1 - 0 0
+600 0 - 0 0

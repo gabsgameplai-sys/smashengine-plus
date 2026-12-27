@@ -1,0 +1,8 @@
+# Brawl: Snake's taunt (D-pad u).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+240 0 u 0 0
+246 0 - 0 0

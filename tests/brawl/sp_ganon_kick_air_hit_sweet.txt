@@ -1,0 +1,16 @@
+# Brawl specials: Ganondorf's Wizard's Foot in the air hitting the dummy, a higher kick (the sweetspot, more damage) (Final Destination).
+# Port 0 runs left, full-hops toward Fox with the stick held and presses down-B (tick 342).
+# Expect: the kick's air hit and Fox's launch, then the landing.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+290 0 - 0 0
+322 0 X -127 0
+326 0 - -127 0
+342 0 B -90 -127
+344 0 - -90 0
+348 0 - 0 0
+470 0 - 0 0

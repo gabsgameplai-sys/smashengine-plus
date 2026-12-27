@@ -1,0 +1,17 @@
+# samus: the same run, turn and back jump, the stick left from 424 to 440, and Z (the grapple beam in the air) at 452 about 6 below the floor and 24 out: the beam against the ledge. No input after. PB-T-TETHER.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_tether.txt out.jsonl --ticks 760
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+424 0 - -1 0
+440 0 - 0 0
+452 0 Z 0 0
+454 0 - 0 0

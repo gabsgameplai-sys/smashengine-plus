@@ -1,0 +1,10 @@
+# fox: Fire Fox from the ground aimed up and toward an idle Fox (stick held diagonal through the start), then a landing. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_firefox_dir.txt out.jsonl --ticks 800
+fighters fox fox
+stage end
+items off
+dummy 1
+
+340 0 B -0.7 0.7
+342 0 - -0.7 0.7
+420 0 - 0 0

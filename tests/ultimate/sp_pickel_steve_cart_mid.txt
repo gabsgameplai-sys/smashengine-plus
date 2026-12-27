@@ -1,0 +1,11 @@
+# pickel: the side special (Minecart) after a 12-tick dash toward Fox (340 .. 352), cast at 368 with the stick toward Fox: the cart's contact speed between sp_pickel_steve_cart and _cart_near. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_cart_mid.txt out.jsonl --ticks 520
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+352 0 - 0 0
+368 0 B -1 0
+370 0 - 0 0

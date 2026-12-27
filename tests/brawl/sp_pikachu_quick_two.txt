@@ -1,0 +1,13 @@
+# Brawl specials: Pikachu's Quick Attack, two zips (Final Destination).
+# Port 0 (Pikachu, x=+60) presses up-B on tick 220 with the stick up; on tick 237, during the first zip, the stick
+# turns left; port 1 (Fox) is a dummy.
+# Expect: the first zip up, then in SpecialHiEnd (RA-Basic 4 = 1) a second zip (0x117 again: the stick past
+# qa(0x30), more than qa(0x4C) = 38 degrees from the first) to the left at qa(0x3C) = 0.9 x the speed.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+237 0 - -100 0
+260 0 - 0 0

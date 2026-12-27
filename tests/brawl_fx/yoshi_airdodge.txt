@@ -1,0 +1,11 @@
+# Brawl effects: Yoshi's airdodge (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+236 0 L -80 0
+240 0 - 0 0
+400 0 - 0 0

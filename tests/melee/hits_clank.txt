@@ -1,0 +1,13 @@
+# Clank: both Foxes jab on the same tick, facing each other about 14 units apart. Expect a
+# "clank" event and "rebound" handling instead of damage (grounded jabs have the rebound flag).
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 A 0 0
+200 1 A 0 0
+202 0 - 0 0
+202 1 - 0 0

@@ -1,0 +1,11 @@
+# Young Link's taunt (D-pad up at 130; ref: ftCLink/ftclinkappeals.c ftCl_AppealS_Anim, itclinkmilk.c): his own AppealSR (342), the
+# milk (It_Kind_CLink_Milk) made when the script raises cmd_vars[1] to 1, attached to his left thumb, shown by that variable and
+# gone at 2 (or the end of the taunt). Final Destination, a standing Fox. Recorded on Dolphin.
+fighters clink fox
+stage last
+skip_entry
+items off
+
+130 0 u 0 0
+131 0 - 0 0
+330 0 - 0 0

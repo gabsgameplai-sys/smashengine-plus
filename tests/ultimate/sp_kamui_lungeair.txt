@@ -1,0 +1,12 @@
+# kamui: a short hop toward an idle Fox, then the Dragon Lunge in the air. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_lungeair.txt out.jsonl --ticks 640
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+360 0 - 0 0
+372 0 B -1 0
+374 0 - 0 0

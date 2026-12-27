@@ -1,0 +1,13 @@
+# kamui: the Dragon Fang Shot charged for 10, 25 and 45 ticks at an idle Fox 72 units away, 140 ticks apart (the paralysis of each hit: damage 4 .. 11 and the stop it gives Fox; research/ultimate/status_interpreter.md 20a).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_chargehit.txt out.jsonl --ticks 800
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+350 0 - 0 0
+480 0 B 0 0
+505 0 - 0 0
+620 0 B 0 0
+665 0 - 0 0

@@ -1,0 +1,15 @@
+# Sheik needles: a lone needle (B, B 12 ticks later) twice, 240 ticks apart, so the first needle has gone from the stage when the second hits. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_needle_late.txt out.jsonl --ticks 800
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+332 0 B 0 0
+334 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+572 0 B 0 0
+574 0 - 0 0

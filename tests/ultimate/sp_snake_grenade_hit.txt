@@ -1,0 +1,12 @@
+# snake: a run at Fox, the Hand Grenade pulled (B) and thrown (B again) at him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_grenade_hit.txt out.jsonl --ticks 800
+fighters snake fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 B 0 0
+336 0 - 0 0
+350 0 B -1 0
+352 0 - 0 0

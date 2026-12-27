@@ -1,0 +1,24 @@
+# rosetta: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1359
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+380 0 - -1 0
+412 0 - 0 0
+456 0 - -0.35 0
+461 0 - 0 0
+463 0 - 0 0 0 1
+465 0 - 0 0
+559 0 - -1 0
+591 0 - 0 0
+631 0 - -0.7 0
+635 0 - 0 0
+637 0 - 0 0 0 -1
+639 0 - 0 0
+1172 0 - 1 0
+1192 0 - 0 0
+1236 0 A 0.5 0
+1238 0 - 0 0

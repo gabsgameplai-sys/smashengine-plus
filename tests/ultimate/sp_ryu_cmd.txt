@@ -1,0 +1,21 @@
+# ryu: the command inputs, 140 ticks apart: 236B (down, down-forward, forward + B), 214B (down, down-back, back + B), 623B (forward, down, down-forward + B), then B held for 60 ticks. Final Destination, items off, an idle Fox 72 units away (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_cmd.txt out.jsonl --ticks 960
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 -1
+343 0 - -1 -1
+346 0 B -1 0
+348 0 - 0 0
+480 0 - 0 -1
+483 0 - 1 -1
+486 0 B 1 0
+488 0 - 0 0
+620 0 - -1 0
+623 0 - 0 -1
+626 0 B -1 -1
+628 0 - 0 0
+760 0 B 0 0
+820 0 - 0 0

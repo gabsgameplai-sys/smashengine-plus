@@ -1,0 +1,11 @@
+# yoshi jumps from his spawn and presses B up in the air (SpecialAirHi, Egg Throw): the air throw's egg and Yoshi's fall.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_yoshi_egg_air.txt out.jsonl --ticks 560
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0

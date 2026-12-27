@@ -1,0 +1,15 @@
+# Samus's Z-air tether to the wall at the lip of Final Destination's left side, followed through: a backward hop off the edge (facing the stage), the Z-air at 184: the beam's tip sticks under the ledge (AirCatchHit, the beam in states 6 then 8: she hangs and swings, it_802BA5DC); A at 240 pulls her up the beam (it_802BA3BC) and the pull's end takes the ledge (ftCo_800C3A14) or hops (ftCo_8009B390).
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -127 0
+131 0 - -127 0
+184 0 Z -127 0
+186 0 - -127 0
+215 0 - 0 0
+240 0 A 0 0
+242 0 - 0 0
+420 0 - 0 0

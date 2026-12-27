@@ -1,0 +1,16 @@
+# lucas: a dash at an idle Fox, PK Thunder (up B) aimed at him, then a second after a dash. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucas_uphit.txt out.jsonl --ticks 900
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B 0 1
+324 0 - -1 0
+340 0 - 0 0
+520 0 - -1 0
+540 0 - 0 0
+546 0 B 0 1
+548 0 - 0 0

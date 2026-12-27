@@ -1,0 +1,20 @@
+# Dr. Mario's Dr. Tornado (ftmariospeciallw.c (Dr. Mario runs it)) off the stage's edge: a dash to the left edge, down B with the stick left; the spin on the
+# ground goes over the edge (its own box: ft_80082888 no longer finds the floor) into the air state (ftMr_SpecialLw
+# doPhys: the cap on the fall speed, SpecialAirLw), where B taps rise (the charge) and the end falls.
+# GO is at tick 123.
+fighters drmario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -127 0
+145 0 B -90 -127
+146 0 - -90 -127
+150 0 - -90 0
+170 0 B -90 0
+171 0 - -90 0
+190 0 B -90 0
+191 0 - -90 0
+250 0 - 0 0
+# --ticks 230

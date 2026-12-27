@@ -1,0 +1,11 @@
+# Brawl specials: Pikachu's Thunder on the ground (Final Destination).
+# Port 0 (Pikachu, x=+60) presses down-B on tick 220; port 1 (Fox) is a dummy.
+# Expect: SpecialThunder (0x115): the cloud above and the bolt coming down; it strikes Pikachu (SpecialThunderHit,
+# 0x11D).
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0

@@ -1,0 +1,14 @@
+# Rendering reference (S4P2-MACCORRIN): Corrin's down smash (the legs' spears, the effects on joint 0 and 18) and what stays after it, for
+# tools/sidebyside.py. A jab at 320 warms up. Fox walks slowly toward her (the frames are placed by the positions). Look at 400 ..
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 520
+fighters kamui fox
+stage end
+items off
+
+320 0 A 0 0
+322 0 - 0 0
+390 1 - -0.3 0
+400 0 A 0 -1
+401 0 - 0 0
+470 1 - 0 0

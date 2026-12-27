@@ -1,0 +1,21 @@
+# mech_wall_fox_weak: Fox (150%) hangs from FD's right ledge, Mario back-hops off it and his neutral air (A at 461) knocks Fox into the wall under the ledge; the late hit (A at 461), no input from Fox (PB-W-S4-MECH4, wall tech / bounce)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_wall_fox_weak.txt out.jsonl --ticks 640
+fighters mario fox
+stage end
+items off
+human 1
+percent 1 150
+
+300 0 - 1 0
+300 1 - 1 0
+316 1 - -1 0
+340 1 - 0 0
+384 0 - 0 0
+400 0 - -0.4 0
+403 0 - 0 0
+420 0 X 1 0
+421 0 - 1 0
+427 0 - -1 0
+440 0 - 0 0
+461 0 A 0 0
+463 0 - 0 0

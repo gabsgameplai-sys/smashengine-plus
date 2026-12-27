@@ -1,0 +1,12 @@
+# probe: items on (very high), only the Maxim Tomato; Fox (port 2, 80%) walks to the first one and eats it
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 9
+percent 1 80
+10 0 - 0 0
+240 1 - 45 0
+268 1 - 0 0
+290 1 A 0 0
+291 1 - 0 0

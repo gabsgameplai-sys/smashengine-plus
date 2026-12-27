@@ -1,0 +1,32 @@
+# pikmin: a dash at Fox, Pikmin Throw (side B) so the Pikmin clings, then Fox's single jabs every 24 ticks: each a 1-HP hit on the clinging Pikmin and its knock-off roll. Final Destination, items off. (PT1219 round 4)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_cling_jabs.txt out.jsonl --ticks 700
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0
+380 1 A 0 0
+382 1 - 0 0
+404 1 A 0 0
+406 1 - 0 0
+428 1 A 0 0
+430 1 - 0 0
+452 1 A 0 0
+454 1 - 0 0
+476 1 A 0 0
+478 1 - 0 0
+500 1 A 0 0
+502 1 - 0 0
+524 1 A 0 0
+526 1 - 0 0
+548 1 A 0 0
+550 1 - 0 0
+572 1 A 0 0
+574 1 - 0 0
+596 1 A 0 0
+598 1 - 0 0
+620 1 A 0 0
+622 1 - 0 0

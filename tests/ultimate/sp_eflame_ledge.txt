@@ -1,0 +1,14 @@
+# Pyra: a run to the stage edge away from Fox, a jump off it and the up special (the stage to the left of her) toward the ledge. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_eflame_ledge.txt out.jsonl --ticks 700
+fighters eflame fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - 1 0
+345 0 X 1 0
+347 0 - 1 0
+375 0 - 1 0
+400 0 B -0.7 0.7
+402 0 - 0 0

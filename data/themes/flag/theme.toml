@@ -1,0 +1,5 @@
+# Flag: the select screens in the menu's own look: its torn banner and insects behind, a dark ground, and every hexagon's outline
+# drawn as one of the menu's buttons is (strands that weave and part, fray, insects).
+name = "Flag"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "flag"

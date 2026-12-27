@@ -1,0 +1,9 @@
+# Robin presses B forward (Arcfire), Fox standing 120 away: the fireball's flight and its pillar on the floor.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_s_tap.txt out.jsonl --ticks 600
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

@@ -1,0 +1,19 @@
+# Captain Falcon's air Falcon Punch connecting (ref: ftcaptainspecialn.c ftCaptainSpecialAirNProcPhysics): a full
+# jump towards Mario and an air punch aimed down with the stick held down (the script's flag 1 launches him along
+# -30 degrees at 65 a frame), its hitboxes damaging 32 at the sweet spot with a 361 angle, hitlag and a launch;
+# then he lands out of the rest of the move (SpecialAirN lands into SpecialN at the same frame).
+# Mario jumps (a full hop) so that he is in the air in reach of the punch.
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+
+400 0 - 50 0
+452 0 - 0 0
+462 0 U 0 0
+474 0 - 0 0
+477 0 B 0 0
+478 0 - 0 -80
+501 1 U 0 0
+513 1 - 0 0
+720 0 - 0 0

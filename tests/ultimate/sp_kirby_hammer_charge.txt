@@ -1,0 +1,11 @@
+# kirby: a dash at an idle Fox, then Hammer Flip (side B) held for 60 ticks (the charge and its release) toward him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_hammer_charge.txt out.jsonl --ticks 800
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+376 0 B -1 0
+436 0 - 0 0

@@ -1,0 +1,15 @@
+# Melee Trophy Rain: Melee's trophies falling slowly behind the home screen and the select screens, a few at a
+# time, lit and turning gently, with Melee's trophy lottery music; both read from your own Melee files when shown
+# (engine/frontend/app/backdrop_trophy_rain.c, app/gamesong.c; tools/themes/make_samples.py). Offered only in a room
+# that has Melee; without its files, the default background and no music.
+name = "Melee Trophy Rain"
+group = "default"
+order = 6
+background = "trophy_rain:melee"
+menu_music = "game:melee:menu02"
+requires = ["melee"]
+
+[[song]]
+file = "game:melee:menu02"
+title = "Lottery"
+artist = "Super Smash Bros. Melee"

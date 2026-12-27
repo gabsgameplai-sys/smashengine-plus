@@ -1,0 +1,20 @@
+# Pikachu: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# the tail (the lightning bolt and its brown base), taken for clothing
+[[texture]]
+name = "d001"
+label = "body.fur"
+
+[[texture]]
+name = "d003"
+label = "body.fur"
+
+[[texture]]
+name = "d007"
+label = "body.fur"
+
+[[texture]]
+name = "d008"
+label = "body.fur"

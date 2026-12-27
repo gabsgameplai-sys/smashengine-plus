@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Aether taking a Thunder Jolt on its super armor (Final Destination).
+# Port 0 (Ike, x=+60) presses up-B on tick 288; port 1 (Pikachu, x=-60) fires Thunder Jolt on tick 235, the jolt reaching
+# Ike on frame 9 of SpecialHi2 (its armor, PSA 1E 00 kind 1, holds frames 0 to 21).
+# Expect: the hit's 6.3 taken and its 3 frames of hitlag, no flinch, no damage event, Ike stays in SpecialHi2.
+fighters ike pikachu
+stage final
+items off
+
+235 1 B 0 0
+237 1 - 0 0
+288 0 B 0 127
+290 0 - 0 0

@@ -1,0 +1,11 @@
+# Kazuya: a jab (A at 380, tick 382 released), then a back flick (stick x = +1 for 3 ticks; he faces left) starting at 402, 1 ticks before the jab's cancel opens at 403 (the sim cancels the jab into the back dash from there on) (wave 41d: how long do the TURN / TURN_DASH commands live: TURN 15 and TURN_DASH 4 measured in 39l, the sim buffers 8; with the command / term log). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w41d_turn_402.txt out.jsonl --ticks 480 --wlog "@dbg=395-450"
+fighters demon fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 0
+382 0 - 0 0
+402 0 - 1 0
+405 0 - 0 0

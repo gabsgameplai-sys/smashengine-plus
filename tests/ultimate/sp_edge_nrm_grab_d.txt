@@ -1,0 +1,19 @@
+# edge: normals script 'nrm_x_grab_d' (grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_nrm_grab_d.txt out.jsonl --ticks 725
+fighters edge fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+470 0 - -0.35 0
+483 0 - 0 0
+485 0 Z 0 0
+487 0 - 0 0
+515 0 A 0 0
+517 0 - 0 0
+547 0 A 0 0
+549 0 - 0 0
+579 0 - 0 -1
+585 0 - 0 0

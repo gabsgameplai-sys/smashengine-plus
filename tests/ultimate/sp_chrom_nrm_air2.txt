@@ -1,0 +1,21 @@
+# chrom: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_chrom_nrm_air2.txt out.jsonl --ticks 577
+fighters chrom fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 - 0 0
+334 0 X 0 0
+336 0 - 0 0
+342 0 - 0 0 0 1
+344 0 - 0 0
+428 0 X 0 0
+430 0 - 0 0
+436 0 - 0 0 0 -1
+438 0 - 0 0
+501 0 X 0 0
+503 0 - 0 0
+509 0 - 0 0 1 0
+511 0 - 0 0

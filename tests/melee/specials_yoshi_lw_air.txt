@@ -1,0 +1,15 @@
+# Yoshi Bomb in the air (ftYs_SpecialAirLw_Enter: the drop at once, its fall speed x114 at least): a jump, then down B at the top.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+140 0 - 0 0
+170 0 B 40 -127
+171 0 - 40 -127
+220 0 - 0 0
+420 0 - 0 0

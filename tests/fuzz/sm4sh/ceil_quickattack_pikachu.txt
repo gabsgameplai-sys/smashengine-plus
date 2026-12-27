@@ -1,0 +1,213 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Pikachu's Quick Attack under FD's edge went up through the stage's slanted underside: the ceiling sweep started from the fixed 16-unit body, already inside the line; it now starts from last tick's posed body (sm4sh_env.c, PB-SM4-FIX 2026-11-21)
+game sm4sh
+fighters pikachu gekkouga
+stage End_f
+seed 1
+opp target
+skip_entry
+items off
+interact all
+place 0 1 0 1 -1
+place 0 0 -18 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 115 0
+probe 115 1
+place 116 1 0 1 -1
+place 116 0 -18 1 1
+probe 227 0
+probe 227 1
+place 228 1 0 1 1
+place 228 0 18 1 -1
+probe 302 0
+probe 302 1
+place 303 1 0 1 1
+place 303 0 18 1 -1
+probe 445 0
+probe 445 1
+place 448 1 0 1 -1
+place 448 0 -18 1 1
+probe 509 0
+probe 509 1
+place 584 1 22 1 -1
+place 584 0 -22 1 1
+probe 788 0
+probe 788 1
+place 789 1 0 1 1
+place 789 0 18 1 -1
+probe 950 0
+probe 950 1
+place 998 1 0 1 1
+place 998 0 18 1 -1
+probe 1129 0
+probe 1129 1
+place 1130 1 0 1 1
+place 1130 0 18 1 -1
+probe 1201 0
+probe 1201 1
+place 1202 1 0 1 1
+place 1202 0 75.9000015 1 1
+probe 1263 0
+place 1264 1 0 1 1
+place 1264 0 18 1 -1
+probe 1417 0
+probe 1417 1
+place 1420 1 -22 1 1
+place 1420 0 22 1 -1
+probe 1541 0
+probe 1541 1
+place 1589 1 0 1 1
+place 1589 0 18 1 -1
+probe 1752 0
+probe 1752 1
+place 1755 1 0 1 -1
+place 1755 0 -18 1 1
+probe 1829 0
+place 2069 0 87.9000015 -10 -1
+probe 2889 0
+place 2959 1 0 1 -1
+place 2959 0 -18 1 1
+probe 3074 0
+probe 3074 1
+place 3075 1 0 1 -1
+place 3075 0 11.1056442 2 -1
+probe 3186 0
+place 3187 1 0 1 -1
+place 3187 0 -18 1 1
+probe 3238 0
+probe 3238 1
+place 3239 0 -20 1 1
+place 3239 1 87.9000015 -10 -1
+place 3240 0 89.9000015 -4 -1
+probe 3421 0
+probe 3421 1
+place 3661 0 -18 1 1
+probe 3842 0
+probe 3842 1
+place 3844 1 0 1 1
+place 3844 0 75.9000015 1 1
+probe 3935 0
+place 3936 1 0 1 -1
+place 3936 0 -18 1 1
+probe 3997 0
+probe 3997 1
+place 3998 1 0 1 -1
+place 3998 0 -18 1 1
+probe 4159 0
+probe 4159 1
+place 4170 1 0 1 1
+place 4170 0 -2.06387329 2 1
+probe 4471 0
+place 4472 1 22 1 -1
+place 4472 0 -22 1 1
+probe 4673 0
+probe 4673 1
+place 4720 1 0 1 1
+place 4720 0 0 22 -1
+probe 4827 0
+probe 4827 1
+place 4828 1 0 1 -1
+place 4828 0 15.9213638 2 -1
+probe 4934 0
+place 4935 1 0 1 1
+place 4935 0 18 1 -1
+probe 5137 0
+place 5138 1 0 1 1
+place 5138 0 0 150 -1
+probe 5399 0
+place 5400 0 20 1 -1
+place 5400 1 -87.9000015 -10 1
+place 5401 0 -73.9000015 1 -1
+probe 5472 0
+probe 5472 1
+place 5712 0 -15.823082 2 -1
+probe 5833 0
+place 6073 0 -18 1 1
+probe 6164 0
+probe 6164 1
+place 6184 1 0 1 -1
+place 6184 0 -18 1 1
+probe 6245 0
+probe 6245 1
+place 6275 1 0 1 -1
+place 6275 0 -18 1 1
+probe 6335 0
+probe 6335 1
+place 6336 1 -22 1 1
+place 6336 0 22 1 -1
+probe 6537 0
+probe 6537 1
+place 6538 1 0 1 -1
+place 6538 0 -18 1 1
+probe 6629 0
+probe 6629 1
+place 6630 1 0 1 -1
+place 6630 0 -18 1 1
+probe 6791 0
+place 6792 1 22 1 -1
+place 6792 0 -22 1 1
+probe 6903 0
+probe 6903 1
+place 6904 1 22 1 -1
+place 6904 0 -22 1 1
+probe 7025 0
+probe 7025 1
+place 7049 0 -20 1 1
+place 7049 1 87.9000015 -10 -1
+place 7050 0 89.9000015 -4 -1
+probe 7231 0
+probe 7231 1
+place 7471 0 18 1 -1
+probe 7622 0
+place 7862 0 -106.900002 -65 1
+probe 8316 0
+place 8386 1 0 1 1
+place 8386 0 75.9000015 1 1
+probe 8818 0
+place 8888 1 0 1 -1
+place 8888 0 -75.9000015 1 -1
+probe 9049 0
+place 9050 1 0 1 -1
+place 9050 0 -75.9000015 1 -1
+probe 9121 0
+place 9122 1 0 1 1
+place 9122 0 18 1 -1
+probe 9221 0
+probe 9221 1
+place 9222 1 -22 1 1
+place 9222 0 22 1 -1
+probe 9452 0
+probe 9452 1
+place 9454 1 0 1 1
+place 9454 0 18 1 -1
+probe 9565 0
+probe 9565 1
+place 9590 1 0 1 1
+place 9590 0 18 1 -1
+probe 9704 0
+probe 9704 1
+place 9705 1 0 1 -1
+place 9705 0 -87.9000015 -10 1
+probe 9880 0
+place 9882 1 22 1 -1
+place 9882 0 -22 1 1
+9942 1 B 0 -127 0 0
+9945 1 - 0 0 0 0
+9974 0 B 127 0 0 0
+9977 0 - 0 0 0 0
+10002 1 B 0 -127 0 0
+10005 1 - 0 0 0 0
+10062 1 B 0 -127 0 0
+10065 1 - 0 0 0 0
+probe 10083 0
+probe 10083 1
+probe 10143 1
+place 10144 1 0 1 1
+place 10144 0 89.9000015 -25 -1
+10145 0 B -127 0 0 0
+10147 0 - 0 0 0 0
+10149 0 - -127 0 0 0
+10189 0 - 0 0 0 0
+10207 0 B -100 127 0 0
+10210 0 - -100 0 0 0
+end 10224

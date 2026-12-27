@@ -1,0 +1,11 @@
+# chrom: a dash at an idle Fox, then Flare Blade (neutral B) held to the full charge and released. Final Destination, items off. Recorded for the critical cut-in of the full Flare Blade (claim ult.hit.critical-cutin).
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_chrom_w39b_flare_max.txt out.jsonl --ticks 800
+fighters chrom fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 0
+600 0 - 0 0

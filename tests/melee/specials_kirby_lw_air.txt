@@ -1,0 +1,12 @@
+# Stone from the air: the fall as a stone, the landing, the release.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+132 0 - 0 0
+150 0 B 0 -90
+152 0 - 0 0
+420 0 - 0 0

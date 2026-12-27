@@ -1,0 +1,25 @@
+# robot: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_nrm_dair_bair.txt out.jsonl --ticks 763
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.7 0
+441 0 - 0 0
+443 0 X 0 0
+445 0 - 0 0
+452 0 - 0 0 0 -1
+454 0 - 0 0
+455 0 - 0 0
+549 0 - -1 0
+581 0 - 0 0
+604 0 - -0.35 0
+616 0 - 0 0
+618 0 X -1 0
+620 0 - -1 0
+627 0 - -1 0 1 0
+629 0 - 0 0
+630 0 - 0 0

@@ -1,0 +1,14 @@
+# Brawl rolls: Mario runs left and brakes, then rolls left (forward, EscapeF, facing left) into the left ledge (x=-86.9):
+# the roll ends at the edge and the fighter must stay on the stage.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+285 0 - 0 0
+340 0 R 0 0 0 0 0 255
+350 0 R -127 0 0 0 0 255
+353 0 R 0 0 0 0 0 255
+357 0 - 0 0
+450 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl specials: Samus, the Bomb on the ground with the stick pushed left while she is a ball (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+224 0 - -127 0
+300 0 - 0 0
+560 0 - 0 0

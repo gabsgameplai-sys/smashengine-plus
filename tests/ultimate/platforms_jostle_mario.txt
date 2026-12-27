@@ -1,0 +1,23 @@
+# Battlefield's platforms and the fighter push for mario (port 0); fox (port 1, a CPU held neutral by
+# the probe) stands on a side platform. Battlefield, items off, 2:30 time.
+#   probes/switch/run_probe.py tests/ultimate/platforms_jostle_mario.txt out.jsonl --ticks 960
+# With the default seed Mario starts on the right platform (spawn 1: x=40, y=24.13) facing left, Fox on
+# the left one (x=-40). Mario drops through his platform (a flick down: Squat, Pass) to the main floor,
+# runs left, walks slowly left under Fox's platform, then walks back right: two grounded fighters on
+# different floors, apart in height, whose push boxes overlap along x (whether they push each other).
+fighters mario fox
+stage battlefield
+items off
+dummy 1
+
+# drop through the platform to the main floor
+300 0 - 0 -1
+306 0 - 0 0
+# run left, then walk slowly left under Fox's platform
+360 0 - -1 0
+385 0 - 0 0
+420 0 - -0.4 0
+500 0 - 0 0
+# walk back right under him
+600 0 - 0.4 0
+680 0 - 0 0

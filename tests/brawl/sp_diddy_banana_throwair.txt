@@ -1,0 +1,22 @@
+# Brawl specials: the banana Mario holds thrown forward in a jump (A, stick forward) (Final Destination; Diddy Kong makes the banana, Mario is port 1).
+fighters diddy mario
+stage final
+items off
+
+215 0 - -127 0
+238 0 - 0 0
+262 0 - 40 0
+265 0 - 0 0
+278 0 - 0 -30
+280 0 - 0 -50
+283 0 - 0 -60
+284 0 B 0 -70
+286 0 - 0 0
+345 1 - 60 0
+372 1 - 0 0
+397 1 A 0 0
+399 1 - 0 0
+436 1 X 0 0
+437 1 - 0 0
+456 1 A 60 0
+458 1 - 60 0

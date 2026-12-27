@@ -1,0 +1,17 @@
+# pacman: Bonus Fruit thrown away from an idle Fox behind him at the bell, then a full charge to the key thrown. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_fruit_d.txt out.jsonl --ticks 760
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+place 320 0 -40 0 1
+place 320 1 -75 0 1
+330 0 B 0 0
+332 0 - 0 0
+448 0 B 0 0
+450 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+700 0 B 0 0
+702 0 - 0 0

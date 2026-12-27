@@ -1,0 +1,306 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hex Flow</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0e18; color: #e1e1ee; font: 13px -apple-system, system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; right: 12px; bottom: 12px; background: #0a0a12e8; border: 1px solid #3a3a52; border-radius: 8px; padding: 10px 12px; width: 290px; }
+  #ui label { display: grid; grid-template-columns: 100px 1fr 42px; align-items: center; gap: 6px; margin: 4px 0; color: #8282a0; }
+  #ui input[type=range] { width: 100%; }
+  #ui .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  #ui button, #ui select { background: #26263a; color: #e1e1ee; border: 1px solid #44445e; border-radius: 5px; padding: 3px 8px; font: inherit; }
+  #ui .v { color: #e1e1ee; text-align: right; font-variant-numeric: tabular-nums; }
+  #hint { color: #8282a0; margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <label>band slide<input id="band" type="range" min="0" max="3" step="0.01" value="1.4"><span class="v" id="bandv"></span></label>
+  <label>band count<input id="nband" type="range" min="1" max="6" step="1" value="3"><span class="v" id="nbandv"></span></label>
+  <label>band edge<input id="sharp" type="range" min="1" max="9" step="2" value="5"><span class="v" id="sharpv"></span></label>
+  <label>column slide<input id="col" type="range" min="0" max="3" step="0.01" value="0.0"><span class="v" id="colv"></span></label>
+  <label>swirl<input id="swirl" type="range" min="0" max="3" step="0.01" value="0.5"><span class="v" id="swirlv"></span></label>
+  <label>speed<input id="speed" type="range" min="0.1" max="3" step="0.01" value="1"><span class="v" id="speedv"></span></label>
+  <label>flow time<input id="dur" type="range" min="2" max="30" step="0.5" value="9"><span class="v" id="durv"></span></label>
+  <label>cell size<input id="size" type="range" min="25" max="90" step="1" value="52"><span class="v" id="sizev"></span></label>
+  <label>magnify<input id="mag" type="range" min="1" max="5" step="0.05" value="2.4"><span class="v" id="magv"></span></label>
+  <label>lens radius<input id="lens" type="range" min="120" max="2400" step="10" value="520"><span class="v" id="lensv"></span></label>
+  <div class="row">
+    <select id="mode">
+      <option value="rewind">flow, then rewind into the grid</option>
+      <option value="endless">flow forever</option>
+    </select>
+    <button id="pause">pause</button>
+    <button id="reseed">reseed</button>
+  </div>
+  <div id="hint">space: pause · r: reset · h: hide panel</div>
+</div>
+<script type="module">
+import { Delaunay } from "https://cdn.jsdelivr.net/npm/d3-delaunay@6/+esm";
+
+// Every cell is a point carried by an incompressible flow on a torus slightly bigger than the
+// screen; the cells drawn are the points' Voronoi diagram, so the tiling never has a gap, and on a
+// hex lattice the Voronoi cells are exactly the hexes. Points leaving one edge come back at the
+// other (the torus), and "rewind" plays the flow backwards so everything reassembles.
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const N = 216;
+const SRC = [["#8a6a44", 12], ["#4a6a9a", 14], ["#6a4a9a", 13], ["#3f8078", 19], ["#9a4a5e", 31], ["#6a6a86", 127]];
+const TINT = SRC.flatMap(([c, n]) => Array(n).fill(c));
+const PC = ["#e8413c", "#3c78e8", "#f0c030", "#3cc060"];
+const S = {};
+const keys = ["band", "nband", "sharp", "col", "swirl", "speed", "dur", "size", "mag", "lens"];
+
+// The lens: a radial fisheye (Sarkar-Brown) around the cursor, applied to the tessellation's
+// vertices after the Voronoi. It's continuous and monotonic in the radius, so the tiling stays
+// gapless: cells near the cursor grow by up to `mag`, the ring out to the lens radius shrinks to
+// pay for it, and nothing beyond the radius moves.
+const mouse = { x: -1e9, y: -1e9, in: false };
+const lens = { x: 0, y: 0, d: 0 };
+addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; });
+document.addEventListener("mouseleave", () => mouse.in = false);
+function warp(x, y) {
+  if (lens.d <= 0.001) return [x, y];
+  const dx = x - lens.x, dy = y - lens.y, r = Math.hypot(dx, dy), L = S.lens;
+  if (r >= L || r < 1e-6) return [x, y];
+  const t = r / L, s = ((lens.d + 1) * t / (lens.d * t + 1)) / t;
+  return [lens.x + dx * s, lens.y + dy * s];
+}
+function localScale(x, y) {
+  const [a, b] = warp(x, y), [c, d] = warp(x + 1, y), [e, f] = warp(x, y + 1);
+  return Math.sqrt(Math.abs((c - a) * (f - b) - (d - b) * (e - a)));   // sqrt of the area change
+}
+function inside(poly, x, y) {
+  let r = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+  }
+  return r;
+}
+function read() { for (const k of keys) { S[k] = parseFloat($(k).value); $(k + "v").textContent = S[k]; } S.mode = $("mode").value; }
+read();
+
+let W, H, DPR, Lx, Ly, X0, Y0, R, pts, home, who, n, modes, seed = 7;
+let clock = 0, phase = "flow", phaseT = 0, hist = [], paused = false, last = performance.now(), flowT = 0;
+
+function rng() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+function reseedModes() {
+  modes = [];
+  for (let i = 0; i < 6; i++) {
+    const kx = 1 + Math.floor(rng() * 2), ky = 1 + Math.floor(rng() * 2);
+    modes.push({ kx: rng() < 0.5 ? kx : -kx, ky, a: 0.5 + rng(), ph: rng() * 6.283, w: 0.2 + rng() * 0.4 });
+  }
+}
+function build() {
+  DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  R = S.size;
+  const th = 10 * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+  const rot = (x, y) => [x * c - y * s, x * s + y * c];
+  const a1 = rot(Math.sqrt(3) * R, 0), a2 = rot(Math.sqrt(3) * R / 2, 1.5 * R);
+  const m = 2.5 * R;                      // the torus seam sits off screen
+  X0 = -m; Y0 = -m; Lx = W + 2 * m; Ly = H + 2 * m;
+  const MW = Math.round(W * 0.13), ox = MW + (W - MW) / 2, oy = H / 2, K = Math.ceil(Math.max(Lx, Ly) / R) + 4;
+  const P = [];
+  for (let j = -K; j <= K; j++) for (let i = -2 * K; i <= 2 * K; i++) {
+    const x = ox + i * a1[0] + j * a2[0], y = oy + i * a1[1] + j * a2[1];
+    if (x < X0 || x >= X0 + Lx || y < Y0 || y >= Y0 + Ly) continue;
+    // a roster cell: fully on screen, clear of the player column
+    const full = x - R >= MW + 6 && x + R <= W - 2 && y - R >= 2 && y + R <= H - 2;
+    P.push({ x, y, j, i, full });
+  }
+  P.sort((a, b) => a.j - b.j || a.i - b.i);
+  n = P.length; pts = new Float64Array(2 * n); home = new Float64Array(2 * n); who = new Int32Array(n);
+  let k = 0;
+  P.forEach((p, q) => { pts[2 * q] = home[2 * q] = p.x; pts[2 * q + 1] = home[2 * q + 1] = p.y; who[q] = p.full && k < N ? k++ : -1; });
+  hist = []; phase = "flow"; phaseT = 0; flowT = 0;
+}
+
+// the flow: velocity from a stream function (divergence-free, so cells keep their area), periodic on the torus
+function vel(x, y, t, env) {
+  let u = 0, v = 0;
+  const tx = (x - X0) / Lx * 6.283185, ty = (y - Y0) / Ly * 6.283185;
+  // horizontal bands (a square wave in y from odd harmonics): whole rows of cells slide and wrap
+  if (S.band > 0) {
+    const kb = S.nband;
+    for (let h = 1; h <= S.sharp; h += 2) u += (4 / (Math.PI * h)) * Math.sin(h * (kb * ty + 0.35 * t));
+    u *= S.band * R * 2.4;
+  }
+  // vertical columns the same way
+  if (S.col > 0) {
+    let c = 0;
+    for (let h = 1; h <= S.sharp; h += 2) c += (4 / (Math.PI * h)) * Math.sin(h * (2 * tx - 0.3 * t));
+    v += c * S.col * R * 2.4;
+  }
+  // swirls: a few low Fourier modes of the stream function drifting in phase
+  if (S.swirl > 0) {
+    for (const md of modes) {
+      const th = md.kx * tx + md.ky * ty + md.ph + md.w * t;
+      const sn = Math.sin(th) * md.a * S.swirl * R * 0.55;
+      u += -sn * md.ky * (6.283185 / Ly) * Ly / 6.283185;
+      v += sn * md.kx * (6.283185 / Lx) * Lx / 6.283185 * (Ly / Lx);
+    }
+  }
+  return [u * env, v * env];
+}
+const wrapX = x => X0 + ((((x - X0) % Lx) + Lx) % Lx);
+const wrapY = y => Y0 + ((((y - Y0) % Ly) + Ly) % Ly);
+
+function step(dt) {
+  // envelope: ramps up and back down within one flow, so the rewind starts and ends at rest
+  const D = S.dur;
+  const env = S.mode === "endless" ? Math.min(1, flowT / 2) : Math.sin(Math.PI * Math.min(1, flowT / D)) ** 2;
+  const t = flowT * S.speed, h = dt * S.speed;
+  for (let q = 0; q < n; q++) {
+    const x = pts[2 * q], y = pts[2 * q + 1];
+    const [u1, v1] = vel(x, y, t, env);
+    const [u2, v2] = vel(x + u1 * h * 0.5, y + v1 * h * 0.5, t + h * 0.5, env);   // midpoint (RK2)
+    pts[2 * q] = wrapX(x + u2 * h); pts[2 * q + 1] = wrapY(y + v2 * h);
+  }
+  flowT += dt;
+}
+
+function tick(dt) {
+  phaseT += dt;
+  if (S.mode === "endless") { step(dt); return; }
+  if (phase === "flow") {
+    hist.push(pts.slice()); step(dt);
+    if (flowT >= S.dur) { phase = "hold"; phaseT = 0; }
+  } else if (phase === "hold") {
+    if (phaseT > 1.2) { phase = "rewind"; phaseT = 0; }
+  } else if (phase === "rewind") {
+    for (let r = 0; r < 2 && hist.length; r++) pts.set(hist.pop());   // 2x speed back
+    if (!hist.length) { pts.set(home); phase = "rest"; phaseT = 0; flowT = 0; }
+  } else if (phase === "rest") {
+    if (phaseT > 1.5) { phase = "flow"; phaseT = 0; }
+  }
+}
+
+function figure(x, y, h, col) {
+  cx.fillStyle = col;
+  const r = h * 0.09;
+  cx.beginPath(); cx.arc(x, y + r, r, 0, 7); cx.fill();
+  cx.fillRect(x - h * 0.13, y + 2.2 * r, h * 0.26, h * 0.4);
+  cx.fillRect(x - h * 0.11, y + h * 0.6, h * 0.09, h * 0.4);
+  cx.fillRect(x + h * 0.02, y + h * 0.6, h * 0.09, h * 0.4);
+}
+
+function draw() {
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.fillStyle = "#0e0e18"; cx.fillRect(0, 0, W, H);
+  // periodic Voronoi: the points plus ghost copies across each torus edge
+  const G = 3 * R, xs = [], ids = [];
+  for (let q = 0; q < n; q++) {
+    const x = pts[2 * q], y = pts[2 * q + 1];
+    for (const dx of [-Lx, 0, Lx]) for (const dy of [-Ly, 0, Ly]) {
+      const gx = x + dx, gy = y + dy;
+      if (gx < X0 - G || gx > X0 + Lx + G || gy < Y0 - G || gy > Y0 + Ly + G) continue;
+      xs.push(gx, gy); ids.push(q);
+    }
+  }
+  const vor = new Delaunay(Float64Array.from(xs)).voronoi([X0 - G, Y0 - G, X0 + Lx + G, Y0 + Ly + G]);
+  const marks = [], cells = [];
+  let hover = null;
+  for (let c = 0; c < ids.length; c++) {
+    const px = xs[2 * c], py = xs[2 * c + 1];
+    if (px < -2 * R || px > W + 2 * R || py < -2 * R || py > H + 2 * R) continue;
+    const raw = vor.cellPolygon(c);
+    if (!raw) continue;
+    // subdivide the edges so they bend with the lens, then warp every vertex
+    const poly = [];
+    for (let k = 0; k < raw.length - 1; k++) {
+      const [x0, y0] = raw[k], [x1, y1] = raw[k + 1];
+      for (let s = 0; s < 4; s++) poly.push(warp(x0 + (x1 - x0) * s / 4, y0 + (y1 - y0) * s / 4));
+    }
+    let mx = 0, my = 0;
+    for (const [x, y] of poly) { mx += x; my += y; }
+    mx /= poly.length; my /= poly.length;
+    const ins = poly.map(([x, y]) => [mx + (x - mx) * 0.92, my + (y - my) * 0.92]);
+    const [wx, wy] = warp(px, py), sc = localScale(px, py);
+    const cell = { ins, wx, wy, sc, w: who[ids[c]] };
+    cells.push(cell);
+    if (mouse.in && inside(poly, mouse.x, mouse.y)) hover = cell;
+  }
+  // small cells first, so the magnified ones draw on top of their neighbours' strokes
+  cells.sort((a, b) => a.sc - b.sc);
+  const path = ins => { cx.beginPath(); ins.forEach(([x, y], k) => k ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); };
+  for (const cl of cells) {
+    path(cl.ins);
+    if (cl.w >= 0) {
+      cx.fillStyle = TINT[cl.w]; cx.fill();
+      cx.save(); cx.clip(); figure(cl.wx, cl.wy - R * 0.62 * cl.sc, R * 1.25 * cl.sc, "#00000055"); cx.restore();
+      const p = { 40: 0, 3: 1, 77: 2, 150: 3 }[cl.w];
+      if (p !== undefined) marks.push([p, cl]);
+    } else {
+      cx.fillStyle = "#2c2c40"; cx.fill(); cx.strokeStyle = "#44445e"; cx.lineWidth = 1.5; cx.stroke();
+    }
+  }
+  if (hover) {
+    path(hover.ins);
+    cx.strokeStyle = "#ffffff"; cx.lineWidth = 3.5; cx.stroke();
+    if (hover.w >= 0) {
+      cx.fillStyle = "#ffffff"; cx.font = `600 ${Math.round(11 * hover.sc)}px system-ui`;
+      const label = `FIGHTER #${hover.w + 1}`, tw = cx.measureText(label).width;
+      cx.fillText(label, hover.wx - tw / 2, hover.wy + R * 0.78 * hover.sc);
+    }
+  }
+  for (const [p, cl] of marks) {
+    const r = R * 0.45 * cl.sc;
+    cx.fillStyle = PC[p]; cx.strokeStyle = "#000"; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(cl.wx + r, cl.wy + r, 9, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = "#000"; cx.font = "bold 12px system-ui"; cx.fillText(p + 1, cl.wx + r - 4, cl.wy + r + 4);
+  }
+  const pad = 10, MW = Math.round(W * 0.13), ph = (H - pad * 5) / 4;
+  ["FOX", "MARIO", "PIKACHU", "KIRBY"].forEach((nm, p) => {
+    const y = pad + p * (ph + pad);
+    cx.fillStyle = "#1e1e2e"; cx.fillRect(pad, y, MW - 2 * pad, ph);
+    cx.strokeStyle = PC[p]; cx.lineWidth = 3; cx.strokeRect(pad, y, MW - 2 * pad, ph);
+    figure(pad + (MW - 2 * pad) / 2, y + ph * 0.1, ph * 0.62, "#3a3a52");
+    cx.fillStyle = "#0a0a12e0"; cx.fillRect(pad, y + ph - 34, MW - 2 * pad, 34);
+    cx.fillStyle = PC[p]; cx.font = "18px system-ui"; cx.fillText("P" + (p + 1), pad + 8, y + 24);
+    cx.fillStyle = "#e1e1ee"; cx.font = "16px system-ui"; cx.fillText(nm, pad + 8, y + ph - 11);
+  });
+  cx.fillStyle = "#8282a0"; cx.font = "12px system-ui";
+  cx.fillText(`${phase}  ${flowT.toFixed(1)} s`, MW + 12, H - 12);
+}
+
+let dirty = true;
+for (const k of keys) $(k).addEventListener("input", () => { read(); if (k === "size") dirty = true; });
+$("mode").addEventListener("change", () => { read(); dirty = true; });
+const pause = () => { paused = !paused; $("pause").textContent = paused ? "play" : "pause"; };
+$("pause").onclick = pause;
+$("reseed").onclick = () => { reseedModes(); dirty = true; };
+addEventListener("keydown", e => {
+  if (e.key === " ") { pause(); e.preventDefault(); }
+  if (e.key === "r") dirty = true;
+  if (e.key === "h") $("ui").style.display = $("ui").style.display === "none" ? "" : "none";
+});
+addEventListener("resize", () => dirty = true);
+reseedModes();
+
+const Q = new URLSearchParams(location.search), jump = parseFloat(Q.get("t")) || 0;
+if (Q.get("mx")) { mouse.x = +Q.get("mx"); mouse.y = +Q.get("my"); mouse.in = true; }
+function frame(now) {
+  const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+  if (dirty) {
+    build(); dirty = false;
+    for (let s = 0; s < jump * 60; s++) tick(1 / 60);
+  }
+  if (!paused) tick(dt);
+  // the lens eases after the mouse and fades in and out with it (not in the player column)
+  const on = mouse.in && mouse.x > Math.round(W * 0.13);
+  const k = Math.min(1, dt * 10);
+  if (lens.d < 0.01 && on) { lens.x = mouse.x; lens.y = mouse.y; }
+  lens.x += (mouse.x - lens.x) * k; lens.y += (mouse.y - lens.y) * k;
+  lens.d += ((on ? S.mag - 1 : 0) - lens.d) * Math.min(1, dt * 6);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

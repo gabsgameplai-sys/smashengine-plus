@@ -1,0 +1,10 @@
+# Brawl: Ness's up smash (the yo-yo over his head), uncharged.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 - 0 0
+262 0 - 0 0 0 127
+264 0 - 0 0 0 0

@@ -1,0 +1,12 @@
+# Yoshi's standing grab (Z, ftCo_Catch) on a standing dummy, held for 70 ticks (up to the tick before the grab times out: the release's pose blend and the throw out of Yoshi's mouth are divergences melee.yoshi.grab-release). Yoshi's tongue: CatchPull starts at the frame the tongue retracts from (ftCo_CatchPull.c:fn_800D9CE8, yattrs x124/x128/x12C), and the held fighter is hidden in his mouth with the egg hurtbox pinned to his TransN2 (ftCo_CaptureWait.c:fn_800DB5D8 / fn_800DB6C8). GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+184 0 - 0 0
+220 0 Z 0 0
+222 0 - 0 0
+# --ticks 313

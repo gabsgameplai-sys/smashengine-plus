@@ -1,0 +1,24 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Ike's Aether froze at its top: KineticUtility::clear_unable_energy on gravity outlived the fall status's kinetic type (claim sm4sh.msc.wide-kutil-clear)
+game sm4sh
+fighters ike ike
+stage End_f
+seed 1
+opp cpu
+skip_entry
+items off
+place 0 0 18 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 99 0
+place 100 0 -92.9000015 -10 1
+126 1 - -127 0 0 0
+130 0 X 30 0 0 0
+133 0 - 0 0 0 0
+138 1 - 0 0 0 0
+141 0 B 0 127 0 0
+143 1 - -127 0 0 0
+144 0 - 0 0 0 0
+145 0 - 80 0 0 0
+154 0 - 0 0 0 0
+154 1 - 0 0 0 0
+end 429

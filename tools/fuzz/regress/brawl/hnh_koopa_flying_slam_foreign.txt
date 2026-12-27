@@ -1,0 +1,293 @@
+# Half n Half: Brawl Bowser's Flying Slam holding a Melee Luigi (and later an Ultimate Isabelle). The landing's throw was dealt to a
+# Brawl victim only, so another game's stayed held through the bounce and was carried 50 units off by ThrowN (xhold_bad "too far" at
+# 10230 and 10699; FUZZ-HNH 2026-12-22). The landing now throws any game's held fighter (brawl_ft_koopa.c held_any).
+# regress: until 10700, expect no xhold_bad
+game brawl
+fighters brawl:marth melee:luigi
+stage brawl:FINAL
+seed 41
+opp mash
+skip_entry
+items off
+hnh brawl:marth+brawl:koopa,melee:luigi+sm4sh:mewtwo,ultimate:murabito+ssb64:pikachu
+stage2 brawl:MANSION
+place 0 2 -2.46552753 1.63999999 1
+place 0 0 6.78710938 1.63999999 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+0 2 - 0 0 0 0
+place 160 0 134.872009 -80.5 -1
+probe 520 2
+place 555 0 -134.872009 -80.5 1
+probe 645 1
+probe 645 2
+probe 705 1
+probe 705 2
+probe 765 1
+probe 765 2
+probe 825 1
+probe 825 2
+probe 885 1
+probe 885 2
+probe 945 2
+place 991 0 -24.1662598 1.63999999 1
+place 991 1 7.50170898 1 -1
+probe 1101 0
+probe 1101 2
+probe 1161 2
+place 1168 1 5.85360479 1 -1
+place 1168 2 -125.784554 29.9999981 1
+probe 1318 2
+probe 1378 0
+probe 1438 0
+probe 1498 0
+probe 1558 0
+probe 1618 0
+probe 1678 0
+probe 1738 0
+probe 1798 0
+probe 1858 0
+place 1894 0 31.8225079 1 -1
+place 1894 2 -3.32309198 1.63999999 1
+probe 2014 0
+place 2026 0 1.50561905 1.63999999 -1
+place 2026 2 -5.69016647 1.63999999 1
+probe 2146 2
+place 2188 1 38.3828735 1 -1
+place 2188 0 29.8261414 1 1
+probe 2248 1
+probe 2308 1
+place 2313 1 1.96214485 1 -1
+place 2313 2 -253.047745 29.9999981 1
+probe 2483 2
+probe 2543 2
+probe 2603 1
+probe 2603 2
+place 2655 0 2.30246019 1.63999999 -1
+place 2655 2 -9.69540405 1.63999999 1
+probe 2735 0
+place 2767 2 3.21634746 1.63999999 1
+place 2767 0 13.9410057 1.63999999 -1
+probe 2907 1
+probe 2967 0
+probe 3027 0
+probe 3027 2
+probe 3087 0
+probe 3087 1
+probe 3087 2
+probe 3147 0
+probe 3147 1
+probe 3147 2
+probe 3207 1
+probe 3207 2
+place 3219 1 24.9863625 1 -1
+place 3219 0 15.5711403 1 1
+probe 3339 0
+probe 3339 2
+probe 3399 0
+probe 3459 0
+probe 3459 2
+probe 3519 0
+probe 3519 2
+probe 3579 2
+place 3709 2 -126.875999 -80.3079987 1
+probe 3889 0
+place 3919 0 1.22826552 1 1
+place 3919 1 13.1313267 1 -1
+probe 3989 0
+probe 3989 1
+place 4034 0 0.140507221 1 1
+place 4034 2 262.80954 29.9999981 -1
+place 4204 0 -1.83916509 1 -1
+place 4204 2 -279.990723 29.9999981 1
+probe 4354 2
+probe 4414 2
+probe 4474 2
+probe 4534 2
+probe 4594 0
+probe 4594 2
+probe 4654 0
+probe 4654 2
+probe 4714 0
+probe 4714 2
+probe 4774 0
+probe 4774 2
+probe 4834 2
+probe 4894 2
+probe 4954 2
+place 5001 0 -12.5120134 1.63999999 1
+place 5001 1 17.3545036 1 -1
+probe 5061 2
+probe 5121 1
+probe 5121 2
+probe 5262 0
+probe 5262 1
+place 5297 2 -37.8179512 1.63999999 -1
+place 5297 0 -49.4359322 1 1
+probe 5417 2
+place 5448 0 2.04844809 1.63999999 1
+place 5448 1 7.36707592 1.63999999 -1
+probe 5598 1
+place 5635 2 -19.715992 1.63999999 1
+place 5635 1 9.53358173 1 -1
+place 5755 0 -0.884232759 1 1
+place 5755 2 306.06076 29.9999981 -1
+probe 5965 0
+probe 5965 2
+probe 6025 0
+probe 6025 2
+probe 6085 0
+probe 6085 2
+probe 6145 0
+probe 6145 2
+probe 6205 0
+probe 6205 1
+probe 6205 2
+probe 6265 1
+probe 6325 1
+probe 6385 1
+probe 6445 1
+probe 6505 1
+probe 6565 1
+probe 6625 1
+probe 6685 1
+probe 6745 1
+place 6751 1 -19.1689072 1.63999999 1
+place 6751 0 20.0243301 1 -1
+place 6851 1 2.24836683 1 -1
+place 6851 2 -331.148712 29.9999981 1
+probe 6971 2
+place 7016 2 153.077789 29.9999981 1
+place 7016 0 11.0731287 1 -1
+probe 7096 0
+place 7124 0 9.41131783 1 1
+place 7124 2 456.059448 29.9999981 -1
+probe 7274 2
+probe 7334 1
+place 7357 1 2.46888852 1 -1
+place 7357 2 -328.618134 29.9999981 1
+place 7437 1 2.1394639 1 1
+place 7437 2 11.5169964 1.63999999 -1
+probe 7527 2
+place 7537 2 27.4907684 29.9999981 -1
+place 7537 1 -10.3744373 1 1
+probe 7687 0
+probe 7687 2
+place 7697 1 -126.875999 -80.3079987 1
+probe 7907 0
+probe 7967 0
+probe 8027 0
+probe 8087 0
+probe 8147 0
+probe 8207 0
+probe 8267 0
+probe 8327 0
+probe 8387 0
+place 8407 1 25.4320087 1.63999999 1
+place 8407 0 38.6879044 1 -1
+probe 8527 0
+probe 8587 0
+probe 8587 2
+probe 8647 0
+probe 8647 2
+probe 8707 0
+probe 8707 2
+place 8733 2 1286.15063 29.9999981 -1
+place 8733 0 33.8319244 1 1
+probe 8883 0
+probe 8943 0
+probe 8943 1
+probe 9003 0
+probe 9123 0
+probe 9183 0
+probe 9243 1
+probe 9303 0
+probe 9303 1
+probe 9363 0
+probe 9363 1
+probe 9423 0
+probe 9423 1
+place 9461 2 3.59987593 1.63999999 1
+place 9461 1 15.930479 1 -1
+probe 9591 0
+place 9601 0 -33.8914223 1.63999999 -1
+place 9601 2 -1321.43005 29.9999981 1
+probe 9851 2
+place 9902 1 8.52191067 1 1
+place 9902 2 17.7241955 1.63999999 -1
+probe 10012 0
+probe 10012 1
+probe 10072 0
+place 10077 0 1.5557034 1.63999999 1
+place 10077 1 8.45776653 1.63999999 -1
+probe 10207 0
+10230 2 R 0 0 0 0
+place 10242 0 22.2350311 1 -1
+place 10242 1 11.2719269 1 1
+10243 0 B 0 0 0 0
+10243 1 R 14 -26 0 0
+10243 2 - 0 0 0 0
+10244 0 - 0 0 0 0
+10249 1 A -113 -127 0 0
+10250 1 - -113 -127 0 0
+10266 1 R -28 1 0 0
+10276 1 A 53 101 0 0
+10277 1 - 53 101 0 0
+10295 1 - 0 0 0 0
+10308 1 A 81 -59 0 0
+10309 1 - 81 -59 0 0
+probe 10312 0
+probe 10312 1
+10312 1 - 0 0 0 0
+10314 1 Z -102 122 0 0
+10315 1 - -102 122 0 0
+10332 1 - -84 49 0 0
+place 10340 1 1.75883269 1 -1
+place 10340 2 -181.103546 29.9999981 1
+10340 1 - 0 0 0 0
+10341 1 A -127 0 0 0
+10341 2 X 0 0 0 0
+10343 1 - 0 0 0 0
+10344 2 - 0 0 0 0
+place 10410 2 -1.54680252 1.63999999 1
+place 10410 0 9.98926926 1 -1
+10411 1 R 0 0 0 0
+10411 2 X 0 0 0 0
+10412 0 Z 0 0 0 0
+10414 0 - 0 0 0 0
+10415 2 - 0 0 0 0
+10422 2 B 127 0 0 0
+10425 2 - 0 0 0 0
+probe 10520 0
+10520 0 - -67 52 0 0
+10524 0 A 0 0 0 0
+10525 0 - 0 0 0 0
+10538 0 - 122 48 0 0
+10542 0 - -72 2 0 0
+10555 0 d 0 0 0 0
+10556 0 - 0 0 0 0
+probe 10580 1
+10581 1 - 0 0 0 0
+place 10582 0 10.7300606 1 -1
+place 10582 1 -15.785778 1.63999999 1
+10582 2 R 0 0 0 0
+10583 0 B -127 0 0 0
+10583 1 - 0 0 -127 0
+10584 1 - 0 0 0 0
+10595 1 - 0 0 0 127
+10596 1 - 0 0 0 0
+10611 1 A 90 3 0 0
+10612 1 - 90 3 0 0
+10620 1 - 38 70 0 0
+10626 1 A 0 0 0 0
+10627 1 - 0 0 0 0
+10644 1 u -21 73 0 0
+10645 1 - -21 73 0 0
+10659 1 A 0 0 0 0
+10660 1 - 0 0 0 0
+10670 1 r -22 5 0 0
+10671 1 - -22 5 0 0
+10682 0 - -110 0 0 0
+10682 1 - 86 47 0 0
+10695 1 - 2 -98 0 0
+end 10700

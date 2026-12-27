@@ -1,0 +1,11 @@
+# captain: a dash at an idle Donkey Kong (heavy), then the Falcon Punch. Final Destination, items off. Recorded to see whether the critical cut-in's stop cut needs a knock-out (claim ult.hit.critical-cutin).
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_captain_w39b_punch_donkey.txt out.jsonl --ticks 700
+fighters captain donkey
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0

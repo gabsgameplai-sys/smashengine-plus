@@ -1,0 +1,31 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/melee/xg_ult_hit_foreign_nobox.txt
+# Mixed match on Smash 4's Punch-Out stage: a contact of Melee's Captain Falcon on Ultimate Pichu with no hitbox and no
+# cross-game record reached ult_damage.c resolve_victim, which read hb[-1] (crash at tick 128, PB-X-MELEE).
+game ultimate
+fighters ultimate:pichu melee:captain
+stage sm4sh:end/PunchOut
+seed 6
+opp dummy
+skip_entry
+items off
+place 0 1 0 1.53979874 1
+place 0 0 92.9000015 -9.46020126 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+11 0 X 0 0 0 0
+14 0 - 0 0 0 0
+probe 111 0
+place 112 1 0 1.53979874 1
+place 112 0 12 1.53979874 -1
+113 0 A 127 0 0 0
+115 0 - 0 0 0 0
+probe 173 0
+place 175 1 0 1.53979874 1
+place 175 0 12 1.53979874 -1
+176 0 X 0 0 0 0
+180 0 - 0 0 0 0
+187 0 B 0 0 0 0
+190 0 - 0 0 0 0
+end 18386
+200 0 - 0 0 0 0

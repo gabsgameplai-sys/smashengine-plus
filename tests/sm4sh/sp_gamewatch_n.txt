@@ -1,0 +1,11 @@
+# Mr. Game & Watch cooks with Chef (B), then presses B again to toss more (S4P-G3, the 2026-12-20 playtest: nothing came out in ours).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_gamewatch_n.txt out.jsonl --ticks 560
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0
+410 0 B 0 0
+412 0 - 0 0

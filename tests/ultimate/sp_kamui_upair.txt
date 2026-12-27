@@ -1,0 +1,13 @@
+# kamui: a dash toward an idle Fox, a jump, then Draconic Ascent in the air above him. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_upair.txt out.jsonl --ticks 640
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+366 0 - 0 0
+374 0 X 0 0
+376 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0

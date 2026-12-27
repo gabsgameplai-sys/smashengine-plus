@@ -1,0 +1,12 @@
+# Ganondorf's Dark Dive on the standing Fox: the box takes him (0x154 -> 0x15C, Fox in 0xB8), the four 1.2 % hits on the held Fox,
+# the throw (0x15D, 9 %) launches him (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters ganon, scenario sp_hi), Cemu 1.1.7
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+378 0 - 0 0
+401 0 B 0 1
+404 0 - 0 0

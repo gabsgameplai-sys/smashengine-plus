@@ -1,0 +1,24 @@
+# murabito: Timber standing as sp_murabito_chop, every press 41 ticks later: plant, water, then chops of the grown tree until it falls; which wood items (ITEM_KIND_WOOD 0x93) the fall leaves (a native random count: the four takes shift the draw). Final Destination, items off, an idle Fox 72 units away (R4-U-ITEMS, divergence ult.murabito.wood).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_pt_wood_c.txt out.jsonl --ticks 1200
+fighters murabito fox
+stage end
+items off
+dummy 1
+361 0 B 0 -1
+363 0 - 0 0
+501 0 B 0 -1
+503 0 - 0 0
+621 0 B 0 -1
+623 0 - 0 0
+686 0 B 0 -1
+688 0 - 0 0
+751 0 B 0 -1
+753 0 - 0 0
+816 0 B 0 -1
+818 0 - 0 0
+881 0 B 0 -1
+883 0 - 0 0
+946 0 B 0 -1
+948 0 - 0 0
+1011 0 B 0 -1
+1013 0 - 0 0

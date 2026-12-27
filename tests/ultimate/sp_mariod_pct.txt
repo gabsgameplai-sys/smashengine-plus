@@ -1,0 +1,10 @@
+# Dr. Mario capsule (B) twice from 72 units away at 80% (does the capsule's damage depend on the victim's percent?). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_pct.txt out.jsonl --ticks 620
+fighters mariod fox
+stage end
+items off
+dummy 1
+percent 1 80
+
+320 0 B 0 0
+322 0 - 0 0

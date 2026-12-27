@@ -1,0 +1,25 @@
+# Effects comparison (electric element, Pikachu's move effects) on Dream Land: Fox (port 0, no input)
+# stands at the centre; Pikachu (port 1) drops from the left platform, walks in, forward smashes Fox
+# (electric spark), then uses Thunder (down B: the cloud and the bolt) and Thunder Jolt (neutral B).
+# GO is at tick ~391.
+fighters fox pikachu
+stage pupupu
+skip_entry
+dummy 0
+percent 0 30 470
+
+# drop through the left platform
+405 1 - 0 -80
+412 1 - 0 0
+# walk right to Fox, stop
+440 1 - 40 0
+490 1 - 0 0
+# forward smash
+500 1 A 80 0
+501 1 - 0 0
+# Thunder
+580 1 B 0 -80
+581 1 - 0 0
+# Thunder Jolt
+680 1 B 0 0
+681 1 - 0 0

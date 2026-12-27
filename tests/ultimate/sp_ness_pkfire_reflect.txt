@@ -1,0 +1,14 @@
+# ness: PK Fire (side B) twice toward Fox (port 1) who uses his reflector (down B) at two offsets. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_pkfire_reflect.txt out.jsonl --ticks 700
+fighters ness fox
+stage end
+items off
+
+340 0 B -1 0
+342 0 - 0 0
+346 1 B 0 -1
+368 1 - 0 0
+440 0 B -1 0
+442 0 - 0 0
+458 1 B 0 -1
+480 1 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: R.O.B., the Super Robo Beam: the charge counter is full (1200 frames) when it is fired, and the beam fired at once again is the weak one (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+1180 0 B 0 0
+1182 0 - 0 0
+1250 0 B 0 0
+1252 0 - 0 0
+1400 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl: Lucas's PK Freeze on the ground: B tap, the stick steers the shot.
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+250 0 - 0 100
+280 0 - 100 0
+310 0 - 0 0

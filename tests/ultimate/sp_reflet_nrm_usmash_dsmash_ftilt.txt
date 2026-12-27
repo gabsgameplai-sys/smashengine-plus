@@ -1,0 +1,21 @@
+# reflet: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1688
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+442 0 - -0.7 0
+456 0 - 0 0
+458 0 - 0 0 0 1
+460 0 - 0 0
+816 0 - -1 0
+832 0 - 0 0
+851 0 - 0 0 0 -1
+853 0 - 0 0
+1445 0 - 1 0
+1461 0 - 0 0
+1482 0 A 0.5 0
+1484 0 - 0 0

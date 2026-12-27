@@ -1,0 +1,940 @@
+diff --git a/src/Cafe/CMakeLists.txt b/src/Cafe/CMakeLists.txt
+index b509e72..1f0c7b1 100644
+--- a/src/Cafe/CMakeLists.txt
++++ b/src/Cafe/CMakeLists.txt
+@@ -46,6 +46,8 @@ add_library(CemuCafe
+   HW/Espresso/Debugger/GDBStub.cpp
+   HW/Espresso/Debugger/GDBBreakpoints.cpp
+   HW/Espresso/Debugger/GDBBreakpoints.h
++  HW/Espresso/Debugger/Probe.cpp
++  HW/Espresso/Debugger/Probe.h
+   HW/Espresso/EspressoISA.h
+   HW/Espresso/Interpreter/PPCInterpreterALU.hpp
+   HW/Espresso/Interpreter/PPCInterpreterFPU.cpp
+@@ -107,6 +109,8 @@ add_library(CemuCafe
+   HW/Latte/Core/LatteCommandProcessor.cpp
+   HW/Latte/Core/LatteConst.h
+   HW/Latte/Core/LatteDraw.h
++  HW/Latte/Core/LatteDrawLog.cpp
++  HW/Latte/Core/LatteDrawLog.h
+   HW/Latte/Core/LatteGSCopyShaderParser.cpp
+   HW/Latte/Core/Latte.h
+   HW/Latte/Core/LatteIndices.cpp
+diff --git a/src/Cafe/CafeSystem.cpp b/src/Cafe/CafeSystem.cpp
+index 6e6504a..7918bc1 100644
+--- a/src/Cafe/CafeSystem.cpp
++++ b/src/Cafe/CafeSystem.cpp
+@@ -5,6 +5,7 @@
+ #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
+ #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
+ #include "Cafe/HW/Espresso/Debugger/Debugger.h"
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
+ #include "Cafe/OS/RPL/rpl_symbol_storage.h"
+ #include "audio/IAudioAPI.h"
+ #include "audio/IAudioInputAPI.h"
+@@ -643,6 +644,8 @@ namespace CafeSystem
+ 		iosu::odm::Initialize();
+ 		// init hardware register interfaces
+ 		HW_SI::Initialize();
++		// external test harness (CEMU_PROBE), needs memory_base
++		probe_init();
+ 	}
+ 
+ 	void SetImplementation(SystemImplementation* impl)
+@@ -909,7 +912,8 @@ namespace CafeSystem
+ 			module->TitleStart();
+ 		cemu_initForGame();
+ 		// enter scheduler
+-		if ((ActiveSettings::GetCPUMode() == CPUMode::MulticoreRecompiler || LaunchSettings::ForceMultiCoreInterpreter()) && !LaunchSettings::ForceInterpreter())
++		// a probe relies on one host thread running all PPC cores (deterministic interleaving, safe hooks)
++		if ((ActiveSettings::GetCPUMode() == CPUMode::MulticoreRecompiler || LaunchSettings::ForceMultiCoreInterpreter()) && !LaunchSettings::ForceInterpreter() && !probe_active())
+ 			coreinit::OSSchedulerBegin(3);
+ 		else
+ 			coreinit::OSSchedulerBegin(1);
+diff --git a/src/Cafe/HW/Espresso/Debugger/Probe.cpp b/src/Cafe/HW/Espresso/Debugger/Probe.cpp
+new file mode 100644
+index 0000000..d36d3eb
+--- /dev/null
++++ b/src/Cafe/HW/Espresso/Debugger/Probe.cpp
+@@ -0,0 +1,184 @@
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
++#include "Cafe/HW/Espresso/PPCState.h"
++#include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
++#include "Cafe/HW/MMU/MMU.h"
++#include "Cafe/OS/RPL/rpl_structs.h"
++#include "Cafe/OS/RPL/rpl_symbol_storage.h"
++#include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
++
++#include <dlfcn.h>
++#include <mutex>
++#include <unordered_map>
++
++void PPCInterpreterSlim_executeInstructionWithOpcode(PPCInterpreter_t* hCPU, uint32 opcode);
++
++namespace
++{
++	struct
++	{
++		bool active = false;
++		cemu_probe_host host{};
++		cemu_probe_module_loaded_fn moduleLoaded = nullptr;
++		cemu_probe_hook_fn hook = nullptr;
++		cemu_probe_vpad_fn vpad = nullptr;
++		std::mutex mtx;
++		std::unordered_map<uint32, uint32> originalOpcode; // hooked address -> displaced instruction
++	} s_probe;
++
++	int host_add_hook(uint32_t addr)
++	{
++		std::unique_lock _l(s_probe.mtx);
++		if (s_probe.originalOpcode.contains(addr))
++			return 0;
++		s_probe.originalOpcode[addr] = memory_readU32(addr);
++		memory_writeU32(addr, CEMU_PROBE_TW);
++		PPCRecompiler_invalidateRange(addr, addr + 4);
++		return 0;
++	}
++
++	int host_remove_hook(uint32_t addr)
++	{
++		std::unique_lock _l(s_probe.mtx);
++		auto it = s_probe.originalOpcode.find(addr);
++		if (it == s_probe.originalOpcode.end())
++			return -1;
++		memory_writeU32(addr, it->second);
++		s_probe.originalOpcode.erase(it);
++		PPCRecompiler_invalidateRange(addr, addr + 4);
++		return 0;
++	}
++
++	void host_invalidate_code(uint32_t addr, uint32_t size)
++	{
++		PPCRecompiler_invalidateRange(addr, addr + size);
++	}
++
++	void host_quit(int code)
++	{
++		fflush(nullptr);
++		_exit(code);
++	}
++
++	PPCInterpreter_t* cpu(cemu_probe_cpu* c) { return (PPCInterpreter_t*)c; }
++	uint32_t host_get_gpr(cemu_probe_cpu* c, int i) { return cpu(c)->gpr[i & 31]; }
++	void host_set_gpr(cemu_probe_cpu* c, int i, uint32_t v) { cpu(c)->gpr[i & 31] = v; }
++	double host_get_fpr(cemu_probe_cpu* c, int i) { return cpu(c)->fpr[i & 31].fp0; }
++	void host_set_fpr(cemu_probe_cpu* c, int i, double v) { cpu(c)->fpr[i & 31].fp0 = v; }
++
++	uint32_t host_get_spr(cemu_probe_cpu* c, int which)
++	{
++		switch (which)
++		{
++		case CEMU_PROBE_SPR_PC: return cpu(c)->instructionPointer;
++		case CEMU_PROBE_SPR_LR: return cpu(c)->spr.LR;
++		case CEMU_PROBE_SPR_CTR: return cpu(c)->spr.CTR;
++		}
++		return 0;
++	}
++
++	void host_set_spr(cemu_probe_cpu* c, int which, uint32_t v)
++	{
++		switch (which)
++		{
++		case CEMU_PROBE_SPR_PC: cpu(c)->instructionPointer = v; break;
++		case CEMU_PROBE_SPR_LR: cpu(c)->spr.LR = v; break;
++		case CEMU_PROBE_SPR_CTR: cpu(c)->spr.CTR = v; break;
++		}
++	}
++
++	uint32_t host_current_thread() { return MEMPTR<OSThread_t>(coreinit::OSGetCurrentThread()).GetMPTR(); }
++	int host_core_index(cemu_probe_cpu* c) { return (int)PPCInterpreter_getCoreIndex(cpu(c)); }
++
++	int host_for_each_symbol(void (*cb)(uint32_t, const char*, const char*, void*), void* ctx)
++	{
++		int n = 0;
++		auto& map = rplSymbolStorage_lockSymbolMap();
++		for (auto& [addr, sym] : map)
++		{
++			for (RPLStoredSymbol* s = sym; s; s = s->previous, n++)
++				cb(s->address, (const char*)s->libName, (const char*)s->symbolName, ctx);
++		}
++		rplSymbolStorage_unlockSymbolMap();
++		return n;
++	}
++}
++
++void probe_init()
++{
++	const char* path = getenv("CEMU_PROBE");
++	if (!path || !*path)
++		return;
++	void* lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
++	if (!lib)
++	{
++		fprintf(stderr, "cemu probe: cannot load %s: %s\n", path, dlerror());
++		_exit(2);
++	}
++	auto init = (cemu_probe_init_fn)dlsym(lib, "cemu_probe_init");
++	if (!init)
++	{
++		fprintf(stderr, "cemu probe: %s has no cemu_probe_init\n", path);
++		_exit(2);
++	}
++	s_probe.moduleLoaded = (cemu_probe_module_loaded_fn)dlsym(lib, "cemu_probe_module_loaded");
++	s_probe.hook = (cemu_probe_hook_fn)dlsym(lib, "cemu_probe_hook");
++	s_probe.vpad = (cemu_probe_vpad_fn)dlsym(lib, "cemu_probe_vpad");
++	cemu_probe_host& h = s_probe.host;
++	h.abi = CEMU_PROBE_ABI;
++	h.membase = memory_base;
++	h.add_hook = host_add_hook;
++	h.remove_hook = host_remove_hook;
++	h.invalidate_code = host_invalidate_code;
++	h.quit = host_quit;
++	h.get_gpr = host_get_gpr;
++	h.set_gpr = host_set_gpr;
++	h.get_fpr = host_get_fpr;
++	h.set_fpr = host_set_fpr;
++	h.get_spr = host_get_spr;
++	h.set_spr = host_set_spr;
++	h.current_thread = host_current_thread;
++	h.core_index = host_core_index;
++	h.for_each_symbol = host_for_each_symbol;
++	const char* args = getenv("CEMU_PROBE_ARGS");
++	if (init(&h, args ? args : "") != 0)
++	{
++		fprintf(stderr, "cemu probe: init failed\n");
++		_exit(2);
++	}
++	s_probe.active = true;
++}
++
++bool probe_active()
++{
++	return s_probe.active;
++}
++
++void probe_notifyModuleLoaded(RPLModule* module)
++{
++	if (!s_probe.active || !s_probe.moduleLoaded)
++		return;
++	s_probe.moduleLoaded(module->moduleName.c_str(), module->regionMappingBase_text.GetMPTR(), module->regionSize_text,
++						 module->regionMappingBase_data, module->regionSize_data, module->patchCRC);
++}
++
++void probe_handleTrap(PPCInterpreter_t* hCPU)
++{
++	uint32 addr = hCPU->instructionPointer;
++	if (s_probe.hook && s_probe.hook(addr, (cemu_probe_cpu*)hCPU) != 0)
++		return; // the probe redirected execution
++	uint32 opcode;
++	{
++		std::unique_lock _l(s_probe.mtx);
++		auto it = s_probe.originalOpcode.find(addr);
++		opcode = it != s_probe.originalOpcode.end() ? it->second : memory_readU32(addr); // removed from inside the hook
++	}
++	// run the displaced instruction without restoring it in memory, so no other core or the
++	// recompiler's worker thread can ever observe the unhooked code
++	PPCInterpreterSlim_executeInstructionWithOpcode(hCPU, opcode);
++}
++
++void probe_filterVPAD(int channel, void* status)
++{
++	if (s_probe.active && s_probe.vpad)
++		s_probe.vpad(channel, (uint8_t*)status);
++}
+diff --git a/src/Cafe/HW/Espresso/Debugger/Probe.h b/src/Cafe/HW/Espresso/Debugger/Probe.h
+new file mode 100644
+index 0000000..d875311
+--- /dev/null
++++ b/src/Cafe/HW/Espresso/Debugger/Probe.h
+@@ -0,0 +1,64 @@
++#pragma once
++// Probe: lets an external test harness (a dylib/so named by the CEMU_PROBE environment variable)
++// observe and drive a game from inside the emulation thread, deterministically and unattended.
++//
++// The probe gets raw access to guest memory, installs code hooks (trap instructions that call it
++// synchronously on the PPC thread that executes them), may override VPAD samples, and can end
++// emulation. The C ABI below is mirrored by the harness (smashengine probes/cemu/cemu_probe.h);
++// bump CEMU_PROBE_ABI when it changes.
++//
++//   CEMU_PROBE       path of the probe library
++//   CEMU_PROBE_ARGS  free-form argument string handed to cemu_probe_init()
++
++#include <cstdint>
++
++#define CEMU_PROBE_ABI 1
++#define CEMU_PROBE_TW 0x7C030008 // tw 0, r3, r0: never traps architecturally; Cemu routes rA=3 to the probe
++
++extern "C"
++{
++	typedef struct cemu_probe_cpu cemu_probe_cpu; // opaque (PPCInterpreter_t)
++
++	typedef struct cemu_probe_host
++	{
++		uint32_t abi;
++		uint8_t* membase; // guest address 0 in host memory; guest data is big-endian
++		int (*add_hook)(uint32_t addr);	   // 0 on success
++		int (*remove_hook)(uint32_t addr); // 0 on success
++		void (*invalidate_code)(uint32_t addr, uint32_t size); // call after writing guest code
++		void (*quit)(int exit_code); // flushes stdio and terminates the process
++		uint32_t (*get_gpr)(cemu_probe_cpu* cpu, int i);
++		void (*set_gpr)(cemu_probe_cpu* cpu, int i, uint32_t v);
++		double (*get_fpr)(cemu_probe_cpu* cpu, int i); // ps0
++		void (*set_fpr)(cemu_probe_cpu* cpu, int i, double v);
++		uint32_t (*get_spr)(cemu_probe_cpu* cpu, int which); // CEMU_PROBE_SPR_*
++		void (*set_spr)(cemu_probe_cpu* cpu, int which, uint32_t v);
++		uint32_t (*current_thread)(void); // guest OSThread pointer of the running thread
++		int (*core_index)(cemu_probe_cpu* cpu);
++		// calls cb for every symbol Cemu knows (module symtabs, exports); returns the count
++		int (*for_each_symbol)(void (*cb)(uint32_t addr, const char* lib, const char* name, void* ctx), void* ctx);
++	} cemu_probe_host;
++
++	enum
++	{
++		CEMU_PROBE_SPR_PC = 0,
++		CEMU_PROBE_SPR_LR = 1,
++		CEMU_PROBE_SPR_CTR = 2,
++	};
++
++	// Exported by the probe library. Only init is required.
++	typedef int (*cemu_probe_init_fn)(const cemu_probe_host* host, const char* args);
++	// After a module is loaded, relocated and linked (hooks must be installed from here on).
++	typedef void (*cemu_probe_module_loaded_fn)(const char* name, uint32_t text, uint32_t text_size, uint32_t data, uint32_t data_size, uint32_t crc);
++	// A hook was hit. Return 0 to execute the hooked instruction and continue, 1 if the probe set PC
++	// itself (e.g. to lr, to skip a function) and the hooked instruction must not run.
++	typedef int (*cemu_probe_hook_fn)(uint32_t addr, cemu_probe_cpu* cpu);
++	// Called after VPADRead filled a sample (VPADStatus, 0xAC bytes, big-endian, guest memory).
++	typedef void (*cemu_probe_vpad_fn)(int channel, uint8_t* status);
++}
++
++void probe_init();
++bool probe_active();
++void probe_notifyModuleLoaded(struct RPLModule* module);
++void probe_handleTrap(struct PPCInterpreter_t* hCPU);
++void probe_filterVPAD(int channel, void* status);
+diff --git a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp b/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp
+index 547472a..71779a9 100644
+--- a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp
++++ b/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp
+@@ -2,6 +2,7 @@
+ #include "PPCInterpreterHelper.h"
+ #include "Cafe/HW/Espresso/Debugger/Debugger.h"
+ #include "Cafe/HW/Espresso/Debugger/GDBStub.h"
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
+ 
+ class PPCItpCafeOSUsermode
+ {
+@@ -1257,6 +1258,30 @@ void PPCInterpreterSlim_executeInstruction(PPCInterpreter_t* hCPU)
+ 	PPCInterpreterContainer<PPCItpCafeOSUsermode>::executeInstruction(hCPU);
+ }
+ 
++// Slim interpreter that executes a given opcode in place of the one at the current address.
++// Used by the probe (Debugger/Probe.cpp) to run the instruction displaced by a hook.
++class PPCItpProbeReplay : public PPCItpCafeOSUsermode
++{
++public:
++	static inline thread_local uint32 s_replayAddress = 0;
++	static inline thread_local uint32 s_replayOpcode = 0;
++
++	inline static uint32 memory_readCodeU32(PPCInterpreter_t* hCPU, uint32 address)
++	{
++		if (address == s_replayAddress)
++			return s_replayOpcode;
++		return PPCItpCafeOSUsermode::memory_readCodeU32(hCPU, address);
++	}
++};
++
++void PPCInterpreterSlim_executeInstructionWithOpcode(PPCInterpreter_t* hCPU, uint32 opcode)
++{
++	PPCItpProbeReplay::s_replayAddress = hCPU->instructionPointer;
++	PPCItpProbeReplay::s_replayOpcode = opcode;
++	PPCInterpreterContainer<PPCItpProbeReplay>::executeInstruction(hCPU);
++	PPCItpProbeReplay::s_replayAddress = 0xFFFFFFFF;
++}
++
+ // Full interpreter, supports most PowerPC features
+ // Used when emulator runs in LLE mode
+ void PPCInterpreterFull_executeInstruction(PPCInterpreter_t* hCPU)
+diff --git a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterOPC.hpp b/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterOPC.hpp
+index 9bfcd53..15abfb2 100644
+--- a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterOPC.hpp
++++ b/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterOPC.hpp
+@@ -75,4 +75,6 @@ static void PPCInterpreter_TW(PPCInterpreter_t* hCPU, uint32 opcode)
+ 	    debugger_enterTW(hCPU);
+     else if (rA == DEBUGGER_BP_T_GDBSTUB)
+         g_gdbstub->HandleTrapInstruction(hCPU);
++    else if (rA == 3) // CEMU_PROBE_TW
++        probe_handleTrap(hCPU);
+ }
+diff --git a/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp b/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
+index de67772..03ac1bc 100644
+--- a/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
++++ b/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
+@@ -10,6 +10,7 @@
+ #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+ #include "Cafe/HW/Latte/Core/LattePM4.h"
+ #include "Cafe/HW/Latte/Core/LatteSurfaceCopy.h"
++#include "Cafe/HW/Latte/Core/LatteDrawLog.h"
+ 
+ #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
+ #include "Cafe/OS/libs/TCL/TCL.h" // TCL currently handles the GPU command ringbuffer
+@@ -79,6 +80,7 @@ public:
+ 		{
+ 			g_renderer->draw_execute(baseVertex, baseInstance, numInstances, count, MPTR_NULL, Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE::AUTO, m_drawcallContext);
+ 		}
++		LatteDrawLog_Draw(count, isAutoIndex, physIndices);
+ 		performanceMonitor.cycle[performanceMonitor.cycleIndex].drawCallCounter++;
+ 		if (!m_drawcallContext.isFirst)
+ 			performanceMonitor.cycle[performanceMonitor.cycleIndex].fastDrawCallCounter++;
+diff --git a/src/Cafe/HW/Latte/Core/LatteDrawLog.cpp b/src/Cafe/HW/Latte/Core/LatteDrawLog.cpp
+new file mode 100755
+index 0000000..22da086
+--- /dev/null
++++ b/src/Cafe/HW/Latte/Core/LatteDrawLog.cpp
+@@ -0,0 +1,248 @@
++// LatteDrawLog.cpp: see LatteDrawLog.h.
++#include "Cafe/HW/Latte/Core/LatteDrawLog.h"
++#include "Cafe/HW/Latte/ISA/RegDefines.h"
++#include "Cafe/HW/Latte/ISA/LatteReg.h"
++#include "Cafe/HW/Latte/Core/LatteShader.h"
++#include "Cafe/HW/Latte/Core/FetchShader.h"
++#include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompiler.h"
++#include "Cafe/HW/Latte/Renderer/Renderer.h"
++#include "Cafe/HW/MMU/MMU.h"
++
++Latte::E_GX2SURFFMT LatteTexture_ReconstructGX2Format(const Latte::LATTE_SQ_TEX_RESOURCE_WORD1_N& texUnitWord1, const Latte::LATTE_SQ_TEX_RESOURCE_WORD4_N& texUnitWord4);
++
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <sys/stat.h>
++
++namespace
++{
++	struct DrawLogState
++	{
++		bool init = false;
++		bool on = false;
++		std::string dir, trigger;
++		long start = 0, frames = 1, step = 1;
++		bool draws = true;
++		long tvFrame = 0;     // TV frames since boot
++		long firstFrame = -1; // TV frame the window starts at
++		FILE* f = nullptr;    // draws of the frame being logged
++		long drawIndex = 0;
++	} s;
++
++	void init()
++	{
++		if (s.init)
++			return;
++		s.init = true;
++		const char* d = getenv("CEMU_DRAWLOG_DIR");
++		if (!d || !*d)
++			return;
++		s.on = true;
++		s.dir = d;
++		mkdir(s.dir.c_str(), 0755);
++		mkdir((s.dir + "/shaders").c_str(), 0755);
++		if (const char* t = getenv("CEMU_DRAWLOG_TRIGGER")) s.trigger = t;
++		if (const char* v = getenv("CEMU_DRAWLOG_START")) s.start = atol(v);
++		if (const char* v = getenv("CEMU_DRAWLOG_FRAMES")) s.frames = std::max(1L, atol(v));
++		if (const char* v = getenv("CEMU_DRAWLOG_STEP")) s.step = std::max(1L, atol(v));
++		if (const char* v = getenv("CEMU_DRAWLOG_NODRAWS")) s.draws = atoi(v) == 0;
++	}
++
++	uint64 fnv(const uint8* p, size_t n)
++	{
++		uint64 h = 0xcbf29ce484222325ull;
++		for (size_t i = 0; i < n; i++)
++			h = (h ^ p[i]) * 0x100000001b3ull;
++		return h;
++	}
++
++	const char* typeName(LatteConst::ShaderType t)
++	{
++		return t == LatteConst::ShaderType::Vertex ? "vs" : t == LatteConst::ShaderType::Pixel ? "ps" : "gs";
++	}
++
++	bool validAddr(MPTR a) { return a >= 0x01000000 && a < 0x50000000; }
++
++	void logUniforms(FILE* f, LatteDecompilerShader* sh, uint32 aluBase, uint32 blockRegBase)
++	{
++		const char* tn = typeName(sh->shaderType);
++		if (LatteGPUState.contextNew.SQ_CONFIG.get_DX9_CONSTS())
++		{
++			// uniform registers (host-order words)
++			uint32* base = LatteGPUState.contextRegister + mmSQ_ALU_CONSTANT0_0 + aluBase;
++			for (auto& e : sh->list_remappedUniformEntries_register)
++			{
++				const float* v = (const float*)(base + e.indexOffset / 4);
++				fprintf(f, "  %s.reg[%u] %g %g %g %g\n", tn, e.indexOffset / 16, v[0], v[1], v[2], v[3]);
++			}
++			return;
++		}
++		// uniform blocks (raw guest words, as the GPU reads them)
++		auto dumpBlock = [&](uint32 id, uint32 maxBytes) {
++			MPTR a = LatteGPUState.contextRegister[blockRegBase + id * 7 + 0];
++			uint32 size = LatteGPUState.contextRegister[blockRegBase + id * 7 + 1] + 1;
++			size = std::min(size, maxBytes);
++			fprintf(f, "  %s.ub%u @%08x size %u:", tn, id, a, size);
++			if (validAddr(a))
++				for (uint32 i = 0; i + 4 <= size; i += 4)
++					fprintf(f, " %08x", *(uint32*)(memory_base + a + i));
++			fputc('\n', f);
++		};
++		if (sh->uniformMode == LATTE_DECOMPILER_UNIFORM_MODE_FULL_CBANK)
++		{
++			for (const auto& b : sh->list_quickBufferList)
++				dumpBlock(b.index, std::min<uint32>(b.size, 1024));
++		}
++		else
++		{
++			for (auto& g : sh->list_remappedUniformEntries_bufferGroups)
++			{
++				MPTR a = LatteGPUState.contextRegister[blockRegBase + g.kcacheBankIdOffset / 4];
++				fprintf(f, "  %s.ub%u @%08x:", tn, g.bufferId, a);
++				if (validAddr(a))
++					for (auto& e : g.entries)
++					{
++						const uint32* w = (const uint32*)(memory_base + a + e.indexOffset);
++						fprintf(f, " [%u]%08x,%08x,%08x,%08x", e.indexOffset / 16, w[0], w[1], w[2], w[3]);
++					}
++				fputc('\n', f);
++			}
++		}
++	}
++
++	void logTextures(FILE* f, LatteDecompilerShader* sh, _LatteRegisterSetTextureUnit* regs, const char* tn)
++	{
++		for (sint32 z = 0; z < sh->textureUnitListCount; z++)
++		{
++			sint32 unit = sh->textureUnitList[z];
++			const auto& r = regs[unit];
++			MPTR addr = r.word2.get_BASE_ADDRESS() << 8;
++			uint32 w = r.word0.get_WIDTH() + 1, h = r.word1.get_HEIGHT() + 1;
++			uint32 pitch = (r.word0.get_PITCH() + 1) << 3;
++			uint32 fmt = (uint32)LatteTexture_ReconstructGX2Format(r.word1, r.word4);
++			uint64 hash = validAddr(addr) ? fnv(memory_base + addr, 4096) : 0;
++			fprintf(f, "  %s.t%d @%08x %ux%u pitch %u fmt %04x tile %u dim %u swizzle %08x mip %08x hash %016llx\n", tn, unit, addr, w, h,
++					pitch, fmt, (uint32)r.word0.get_TILE_MODE(), (uint32)r.word0.get_DIM(), (uint32)r.word4.getRawValue(),
++					(uint32)(r.word3.get_MIP_ADDRESS() << 8), (unsigned long long)hash);
++		}
++	}
++}
++
++void LatteDrawLog_ShaderSource(LatteDecompilerShader* shader, const char* src)
++{
++	init();
++	if (!s.on || !shader || !src)
++		return;
++	char path[512];
++	snprintf(path, sizeof path, "%s/shaders/%016llx_%016llx_%s.glsl", s.dir.c_str(), (unsigned long long)shader->baseHash,
++			 (unsigned long long)shader->auxHash, typeName(shader->shaderType));
++	if (FILE* f = fopen(path, "wb"))
++	{
++		fputs(src, f);
++		fclose(f);
++	}
++}
++
++void LatteDrawLog_Draw(uint32 count, bool isAutoIndex, MPTR physIndices)
++{
++	if (!s.f)
++		return;
++	uint32* reg = LatteGPUState.contextRegister;
++	LatteDecompilerShader* vs = LatteSHRC_GetActiveVertexShader();
++	LatteDecompilerShader* ps = LatteSHRC_GetActivePixelShader();
++	FILE* f = s.f;
++	fprintf(f, "d %ld prim %u count %u inst %u idx %s", s.drawIndex++, reg[mmVGT_PRIMITIVE_TYPE], count,
++			LatteGPUState.contextNew.VGT_DMA_NUM_INSTANCES.get_NUM_INSTANCES(),
++			isAutoIndex ? "auto" : (LatteGPUState.contextNew.VGT_DMA_INDEX_TYPE.get_INDEX_TYPE() == Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE::U16_BE ? "u16" : "u32"));
++	if (vs) fprintf(f, " vs %016llx_%016llx", (unsigned long long)vs->baseHash, (unsigned long long)vs->auxHash);
++	if (ps) fprintf(f, " ps %016llx_%016llx", (unsigned long long)ps->baseHash, (unsigned long long)ps->auxHash);
++	fprintf(f, " rt0 %08x size %08x info %08x mask %08x blend0 %08x cc %08x depth %08x bcol %g,%g,%g,%g alphatest %08x\n",
++			reg[mmCB_COLOR0_BASE] << 8, reg[mmCB_COLOR0_SIZE], reg[mmCB_COLOR0_INFO], reg[Latte::REGADDR::CB_TARGET_MASK],
++			reg[Latte::REGADDR::CB_BLEND0_CONTROL], reg[Latte::REGADDR::CB_COLOR_CONTROL], reg[Latte::REGADDR::DB_DEPTH_CONTROL],
++			*(float*)&reg[Latte::REGADDR::CB_BLEND_RED], *(float*)&reg[Latte::REGADDR::CB_BLEND_RED + 1],
++			*(float*)&reg[Latte::REGADDR::CB_BLEND_RED + 2], *(float*)&reg[Latte::REGADDR::CB_BLEND_RED + 3], reg[Latte::REGADDR::SX_ALPHA_TEST_CONTROL]);
++	const float* vp = (const float*)&reg[Latte::REGADDR::PA_CL_VPORT_XSCALE];
++	fprintf(f, "  vp %g %g %g %g %g %g\n", vp[0], vp[1], vp[2], vp[3], vp[4], vp[5]);
++	if (!isAutoIndex && validAddr(physIndices))
++	{
++		fprintf(f, "  idx @%08x:", physIndices);
++		for (uint32 i = 0; i < std::min<uint32>(count, 12); i++)
++			fprintf(f, " %04x", _swapEndianU16(*(uint16*)(memory_base + physIndices + i * 2)));
++		fputc('\n', f);
++	}
++	if (LatteFetchShader* fs = LatteSHRC_GetActiveFetchShader())
++		for (auto& g : fs->bufferGroups)
++		{
++			uint32 rb = mmSQ_VTX_ATTRIBUTE_BLOCK_START + g.attributeBufferIndex * 7;
++			MPTR a = reg[rb + 0];
++			uint32 stride = g.getCurrentBufferStride(reg);
++			fprintf(f, "  vb%u @%08x stride %u attribs", g.attributeBufferIndex, a, stride);
++			for (sint32 i = 0; i < g.attribCount; i++)
++				fprintf(f, " [sem %u off %u fmt %u]", g.attrib[i].semanticId, g.attrib[i].offset, (uint32)g.attrib[i].format);
++			fputc(':', f);
++			if (validAddr(a))
++				for (uint32 i = 0; i < std::min<uint32>(stride * std::max<uint32>(count, 1), 2048); i += 4)
++					fprintf(f, " %08x", _swapEndianU32(*(uint32*)(memory_base + a + i)));
++			fputc('\n', f);
++		}
++	if (vs)
++	{
++		logUniforms(f, vs, 0x400, mmSQ_VTX_UNIFORM_BLOCK_START);
++		logTextures(f, vs, LatteGPUState.contextNew.SQ_TEX_START_VS, "vs");
++	}
++	if (ps)
++	{
++		logUniforms(f, ps, 0, mmSQ_PS_UNIFORM_BLOCK_START);
++		logTextures(f, ps, LatteGPUState.contextNew.SQ_TEX_START_PS, "ps");
++	}
++}
++
++void LatteDrawLog_TVFrame()
++{
++	init();
++	if (!s.on)
++		return;
++	if (s.f)
++	{
++		fclose(s.f);
++		s.f = nullptr;
++	}
++	const long frame = s.tvFrame++;
++	if (s.firstFrame < 0)
++	{
++		if (!s.trigger.empty())
++		{
++			struct stat st;
++			if ((frame & 7) == 0 && stat(s.trigger.c_str(), &st) == 0)
++				s.firstFrame = frame + 1;
++		}
++		else
++			s.firstFrame = s.start;
++	}
++	// this swap presents frame `frame`: take its picture if it is in the window
++	auto inWindow = [](long fr) {
++		long k = fr - s.firstFrame;
++		return s.firstFrame >= 0 && k >= 0 && k < s.frames * s.step && k % s.step == 0;
++	};
++	if (inWindow(frame))
++	{
++		std::string path = s.dir + "/frame_" + std::to_string(frame - s.firstFrame) + ".ppm";
++		g_renderer->RequestScreenshot([path](const std::vector<uint8>& rgb, int w, int h, bool) -> std::optional<std::string> {
++			if (FILE* f = fopen(path.c_str(), "wb"))
++			{
++				fprintf(f, "P6\n%d %d\n255\n", w, h);
++				fwrite(rgb.data(), 1, rgb.size(), f);
++				fclose(f);
++			}
++			return std::nullopt;
++		});
++	}
++	// the draws that follow belong to the next frame
++	if (s.draws && inWindow(frame + 1))
++	{
++		std::string path = s.dir + "/draws_" + std::to_string(frame + 1 - s.firstFrame) + ".txt";
++		s.f = fopen(path.c_str(), "wb");
++		s.drawIndex = 0;
++	}
++}
+diff --git a/src/Cafe/HW/Latte/Core/LatteDrawLog.h b/src/Cafe/HW/Latte/Core/LatteDrawLog.h
+new file mode 100755
+index 0000000..a518194
+--- /dev/null
++++ b/src/Cafe/HW/Latte/Core/LatteDrawLog.h
+@@ -0,0 +1,22 @@
++#pragma once
++// LatteDrawLog: a per-draw log of the guest's GPU state for a window of TV frames, plus the game's own TV frame for each
++// logged frame (research tooling; off unless CEMU_DRAWLOG_DIR is set, so ordinary runs are unchanged).
++//
++//   CEMU_DRAWLOG_DIR=dir        turn it on; files go here (draws_<k>.txt, frame_<k>.ppm, shaders/*.glsl)
++//   CEMU_DRAWLOG_TRIGGER=path   start with the first TV frame after this file exists (checked every 8 frames);
++//                               without it, at TV frame CEMU_DRAWLOG_START (default 0) after boot
++//   CEMU_DRAWLOG_FRAMES=n       frames to log (default 1); CEMU_DRAWLOG_STEP=s: every s-th frame (default 1)
++//   CEMU_DRAWLOG_NODRAWS=1      frames only (no draws_<k>.txt)
++//
++// Per draw: primitive, count, instances, the vertex / pixel shaders by hash (their GLSL saved once under shaders/), the
++// pixel shader's textures (address, size, format, tile mode, a hash of the first 4 KiB of guest data), blend / depth /
++// colour-control registers, the render target, the viewport, the draw's vertex data (up to 2 KiB per buffer) and the uniforms the shaders
++// read (registers or uniform blocks, raw guest words).
++#include "Cafe/HW/Latte/Core/Latte.h"
++
++class LatteTextureView;
++struct LatteDecompilerShader;
++
++void LatteDrawLog_Draw(uint32 count, bool isAutoIndex, MPTR physIndices);
++void LatteDrawLog_TVFrame();
++void LatteDrawLog_ShaderSource(LatteDecompilerShader* shader, const char* src);
+diff --git a/src/Cafe/HW/Latte/Core/LatteRenderTarget.cpp b/src/Cafe/HW/Latte/Core/LatteRenderTarget.cpp
+index f1556f8..2db71de 100644
+--- a/src/Cafe/HW/Latte/Core/LatteRenderTarget.cpp
++++ b/src/Cafe/HW/Latte/Core/LatteRenderTarget.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "Cafe/HW/Latte/Core/Latte.h"
+ #include "Cafe/HW/Latte/Core/LatteDraw.h"
++#include "Cafe/HW/Latte/Core/LatteDrawLog.h"
+ #include "Cafe/HW/Latte/Core/LatteShader.h"
+ #include "Cafe/HW/Latte/Core/LatteOverlay.h"
+ #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+@@ -1008,6 +1009,8 @@ void LatteRenderTarget_itHLECopyColorBufferToScanBuffer(MPTR colorBufferPtr, uin
+ 
+ 	bool showDRC = swkbd_hasKeyboardInputHook() == false && (isDRCPrimary ^ altScreenRequested);
+ 
++	if (renderTarget & RENDER_TARGET_TV)
++		LatteDrawLog_TVFrame();
+ 	if ((renderTarget & RENDER_TARGET_DRC) && g_renderer->IsPadWindowActive())
+ 		LatteRenderTarget_copyToBackbuffer(texView, true);
+ 	if (((renderTarget & RENDER_TARGET_TV) && !showDRC) || ((renderTarget & RENDER_TARGET_DRC) && showDRC))
+diff --git a/src/Cafe/HW/Latte/Core/LatteShader.cpp b/src/Cafe/HW/Latte/Core/LatteShader.cpp
+index 6b38b3e..2899c0d 100644
+--- a/src/Cafe/HW/Latte/Core/LatteShader.cpp
++++ b/src/Cafe/HW/Latte/Core/LatteShader.cpp
+@@ -3,6 +3,7 @@
+ #include "Cafe/HW/Latte/ISA/RegDefines.h"
+ #include "Cafe/HW/Latte/ISA/LatteReg.h"
+ #include "Cafe/HW/Latte/Core/LatteShader.h"
++#include "Cafe/HW/Latte/Core/LatteDrawLog.h"
+ #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompiler.h"
+ #include "Cafe/HW/Latte/Core/FetchShader.h"
+ #include "Cafe/HW/Latte/Core/LattePerformanceMonitor.h"
+@@ -454,6 +455,7 @@ void LatteShader_CleanupAfterCompile(LatteDecompilerShader* shader)
+ {
+ 	if (shader->strBuf_shaderSource)
+ 	{
++		LatteDrawLog_ShaderSource(shader, shader->strBuf_shaderSource->c_str());
+ 		delete shader->strBuf_shaderSource;
+ 		shader->strBuf_shaderSource = nullptr;
+ 	}
+diff --git a/src/Cafe/OS/RPL/rpl.cpp b/src/Cafe/OS/RPL/rpl.cpp
+index 4d33e5f..2dcb19c 100644
+--- a/src/Cafe/OS/RPL/rpl.cpp
++++ b/src/Cafe/OS/RPL/rpl.cpp
+@@ -7,6 +7,7 @@
+ #include "Cafe/OS/RPL/rpl_symbol_storage.h"
+ #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
+ #include "Cafe/HW/Espresso/Debugger/Debugger.h"
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
+ #include "Cafe/GraphicPack/GraphicPack2.h"
+ #include "util/ChunkedHeap/ChunkedHeap.h"
+ 
+@@ -1882,6 +1883,7 @@ void RPLLoader_Link()
+ 		module->isLinked = true; // mark as linked
+ 		GraphicPack2::NotifyModuleLoaded(module);
+ 		g_debuggerDispatcher.NotifyModuleLoaded(module);
++		probe_notifyModuleLoaded(module);
+ 	}
+ }
+ 
+diff --git a/src/Cafe/OS/libs/vpad/vpad.cpp b/src/Cafe/OS/libs/vpad/vpad.cpp
+index dc6b6ad..8eae8f5 100644
+--- a/src/Cafe/OS/libs/vpad/vpad.cpp
++++ b/src/Cafe/OS/libs/vpad/vpad.cpp
+@@ -1,6 +1,7 @@
+ #include "Cafe/OS/common/OSCommon.h"
+ #include "Cafe/HW/Espresso/PPCCallback.h"
+ #include "Cafe/OS/libs/vpad/vpad.h"
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
+ #include "audio/IAudioAPI.h"
+ #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
+ #include "config/ActiveSettings.h"
+@@ -217,7 +218,17 @@ namespace vpad
+ 		*sensitivity = g_vpad.controller_data[channel].acc_param.sensitivity;
+ 	}
+ 
+-	sint32 VPADRead(sint32 channel, VPADStatus* status, uint32 length, sint32be* error) 
++	sint32 VPADRead_impl(sint32 channel, VPADStatus* status, uint32 length, sint32be* error);
++
++	sint32 VPADRead(sint32 channel, VPADStatus* status, uint32 length, sint32be* error)
++	{
++		sint32 r = VPADRead_impl(channel, status, length, error);
++		if (r > 0)
++			probe_filterVPAD(channel, status);
++		return r;
++	}
++
++	sint32 VPADRead_impl(sint32 channel, VPADStatus* status, uint32 length, sint32be* error)
+ 	{
+ 		//printf("VPADRead(%d,0x%08X,%d,0x%08x)\n", hCPU->gpr[3], hCPU->gpr[4], hCPU->gpr[5], hCPU->gpr[6]);
+ 		/*ppcDefineParamU32(channel, 0);
+diff --git a/src/gui/wxgui/CemuApp.cpp b/src/gui/wxgui/CemuApp.cpp
+index 98a3fc4..d76372e 100644
+--- a/src/gui/wxgui/CemuApp.cpp
++++ b/src/gui/wxgui/CemuApp.cpp
+@@ -199,6 +199,10 @@ void CemuApp::DeterminePaths(std::set<fs::path>& failedWriteAccess) // for MacOS
+ 		cache_path = standardPaths.GetUserDir(wxStandardPaths::Dir::Dir_Cache).ToStdString();
+ 		cache_path /= appName.ToStdString();
+ 	}
++	// CEMU_CONFIG_DIR: settings.xml and controllerProfiles/ from another directory; the rest of the user folder,
++	// mlc01 and the caches stay where they are
++	if (const char* config_dir = std::getenv("CEMU_CONFIG_DIR"); config_dir && *config_dir)
++		config_path = fs::path(config_dir);
+ 	ActiveSettings::SetPaths(isPortable, exePath, user_data_path, config_path, cache_path, data_path, failedWriteAccess);
+ }
+ #endif
+@@ -261,8 +265,37 @@ std::string TranslationCallback(std::string_view msgId)
+ 	return wxGetTranslation(wxString::FromUTF8(msgId)).utf8_string();
+ }
+ 
++// smashengine probe runs (CEMU_PROBE_PARK_WINDOW=1): make the app a background (accessory / prohibited) app so neither wx's own
++// activate calls at launch nor a window or dialog can bring it to the front (ShowWithoutActivating alone no longer kept it out
++// of the foreground). Through the Objective-C runtime, so no .mm file is needed.
++#if BOOST_OS_MACOS
++#include <objc/runtime.h>
++#include <objc/message.h>
++static bool ProbeParked()
++{
++	const char* park = std::getenv("CEMU_PROBE_PARK_WINDOW");
++	return park && *park && *park != '0';
++}
++static void ProbeKeepInBackground()
++{
++	if (!ProbeParked())
++		return;
++	id app = ((id(*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_getUid("sharedApplication"));
++	if (!app)
++		return;
++	long policy = 2;   // NSApplicationActivationPolicyProhibited; CEMU_PROBE_PARK_WINDOW=accessory: 1
++	if (const char* p = std::getenv("CEMU_PROBE_PARK_WINDOW"); p && !strcmp(p, "accessory"))
++		policy = 1;
++	((BOOL(*)(id, SEL, long))objc_msgSend)(app, sel_getUid("setActivationPolicy:"), policy);
++	((void(*)(id, SEL, id))objc_msgSend)(app, sel_getUid("deactivate"), nil);
++}
++#else
++static void ProbeKeepInBackground() {}
++#endif
++
+ bool CemuApp::OnInit()
+ {
++	ProbeKeepInBackground();
+ #if __WXGTK__
+ 	GTKSuppressDiagnostics(G_LOG_LEVEL_MASK & ~G_LOG_FLAG_FATAL);
+ #endif
+@@ -378,7 +411,16 @@ bool CemuApp::OnInit()
+ 	HotkeySettings::Init(m_mainFrame);
+ 
+ 	SetTopWindow(m_mainFrame);
+-	m_mainFrame->Show();
++	// smashengine probe runs (CEMU_PROBE_PARK_WINDOW=1): the window exists for the renderer but is never seen (opacity 0)
++	// and never activates the app or takes the focus
++	if (const char* park = std::getenv("CEMU_PROBE_PARK_WINDOW"); park && *park && *park != '0')
++	{
++		m_mainFrame->SetTransparent(0);
++		m_mainFrame->ShowWithoutActivating();
++		ProbeKeepInBackground();   // (again: wx may have reset the policy while making the frame)
++	}
++	else
++		m_mainFrame->Show();
+ 
+ #if ( BOOST_OS_LINUX || BOOST_OS_BSD ) && HAS_WAYLAND
+ 	if (wxWlIsWaylandWindow(m_mainFrame))
+diff --git a/src/gui/wxgui/MainWindow.cpp b/src/gui/wxgui/MainWindow.cpp
+index db4dfbe..fa1a848 100644
+--- a/src/gui/wxgui/MainWindow.cpp
++++ b/src/gui/wxgui/MainWindow.cpp
+@@ -1639,7 +1639,8 @@ void MainWindow::CreateCanvas()
+ 	m_game_panel->GetSizer()->Add(m_render_canvas, 1, wxEXPAND, 0, nullptr);
+ 
+ 	GetSizer()->Layout();
+-	m_render_canvas->SetFocus();
++	if (const char* park = std::getenv("CEMU_PROBE_PARK_WINDOW"); !(park && *park && *park != '0'))   // probe runs: no focus (CemuApp.cpp)
++		m_render_canvas->SetFocus();
+ 
+ 	if (m_padView)
+ 		m_padView->InitializeRenderCanvas();
+diff --git a/src/input/InputManager.cpp b/src/input/InputManager.cpp
+index 42b1db2..e8923df 100644
+--- a/src/input/InputManager.cpp
++++ b/src/input/InputManager.cpp
+@@ -41,7 +41,9 @@ InputManager::InputManager()
+ 	create_provider<DSUControllerProvider>();
+ #endif
+ #if defined(HAS_GAMECUBE) && HAS_GAMECUBE && defined(HAS_LIBUSB)
+-	create_provider<GameCubeControllerProvider>();
++	// CEMU_NO_GC_ADAPTER: leave the GameCube adapter alone (the provider claims it at startup)
++	if (!std::getenv("CEMU_NO_GC_ADAPTER"))
++		create_provider<GameCubeControllerProvider>();
+ #endif
+ #if HAS_WIIMOTE
+ 	create_provider<WiimoteControllerProvider>();
+diff --git a/src/input/api/SDL/SDLControllerProvider.cpp b/src/input/api/SDL/SDLControllerProvider.cpp
+index 3aa146a..50832d5 100644
+--- a/src/input/api/SDL/SDLControllerProvider.cpp
++++ b/src/input/api/SDL/SDLControllerProvider.cpp
+@@ -3,9 +3,18 @@
+ #include "input/api/SDL/SDLController.h"
+ #include "util/helpers/TempState.h"
+ 
++#include <cstdlib>
+ #include <SDL3/SDL.h>
+ #include <boost/functional/hash.hpp>
+ 
++// SMASH_NO_HID=1: never initialise SDL's joystick/HID layer (probe runs need no controller, and a
++// wedged macOS game-controller daemon would hang SDL_hid_init forever). Nothing changes unless set.
++static bool NoHid()
++{
++	const char* v = std::getenv("SMASH_NO_HID");
++	return v && *v && *v != '0';
++}
++
+ struct SDL_JoystickGUIDHash
+ {
+ 	std::size_t operator()(const SDL_GUID& guid) const
+@@ -58,6 +67,8 @@ SDLControllerProvider::~SDLControllerProvider()
+ std::vector<std::shared_ptr<ControllerBase>> SDLControllerProvider::get_controllers()
+ {
+ 	std::vector<std::shared_ptr<ControllerBase>> result;
++	if (NoHid())
++		return result;
+ 
+ 	std::unordered_map<SDL_GUID, size_t, SDL_JoystickGUIDHash> guid_counter;
+ 
+@@ -85,6 +96,8 @@ int SDLControllerProvider::get_index(size_t guid_index, const SDL_GUID& guid) co
+ {
+ 	size_t index = 0;
+ 	int gamepad_count = 0;
++	if (NoHid())
++		return -1;
+ 	TempState lock(SDL_LockJoysticks, SDL_UnlockJoysticks);
+ 	SDL_JoystickID *gamepad_ids = SDL_GetGamepads(&gamepad_count);
+ 	if (gamepad_ids)
+@@ -115,6 +128,8 @@ MotionSample SDLControllerProvider::motion_sample(SDL_JoystickID diid)
+ 
+ void SDLControllerProvider::InitSDL()
+ {
++	if (NoHid())
++		return;
+ 	SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+ 	SDL_SetHint(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, "1");
+ 	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4, "1");
+@@ -141,6 +156,8 @@ void SDLControllerProvider::InitSDL()
+ 
+ void SDLControllerProvider::ShutdownSDL()
+ {
++	if (NoHid())
++		return;
+ 	SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC);
+ }
+ 
+diff --git a/src/input/api/Wiimote/hidapi/HidapiWiimote.cpp b/src/input/api/Wiimote/hidapi/HidapiWiimote.cpp
+index 629425c..6f3b097 100644
+--- a/src/input/api/Wiimote/hidapi/HidapiWiimote.cpp
++++ b/src/input/api/Wiimote/hidapi/HidapiWiimote.cpp
+@@ -1,5 +1,6 @@
+ #include "HidapiWiimote.h"
+ #include <SDL3/SDL.h>
++#include <cstdlib>
+ #include <cwchar>
+ 
+ static constexpr uint16 WIIMOTE_VENDOR_ID = 0x057e;
+@@ -27,6 +28,8 @@ std::optional<std::vector<uint8>> HidapiWiimote::read_data() {
+ 
+ std::vector<WiimoteDevicePtr> HidapiWiimote::get_devices() {
+     std::vector<WiimoteDevicePtr> wiimote_devices;
++    if (const char* no_hid = std::getenv("SMASH_NO_HID"); no_hid && *no_hid && *no_hid != '0')
++        return wiimote_devices; // SMASH_NO_HID: no HID layer at all
+     SDL_hid_init();
+     const auto device_enumeration = SDL_hid_enumerate(WIIMOTE_VENDOR_ID, 0x0);
+ 

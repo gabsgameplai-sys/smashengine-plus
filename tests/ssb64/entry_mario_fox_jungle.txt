@@ -1,0 +1,6 @@
+# The match start on Congo Jungle: the probe's draw there is the first focus variant (a step of 22 ticks, ticks 112 and 134;
+# the other stages the probe has drawn are the third, 150 and 210). Nobody acts.
+fighters mario fox
+stage jungle
+dummy 0
+dummy 1

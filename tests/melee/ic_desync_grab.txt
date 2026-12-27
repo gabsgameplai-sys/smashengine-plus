@@ -1,0 +1,18 @@
+# Nana's CPU AI after a grab breaks the sync (melee.nana.cpu-ai): Fox dashes up to the Ice Climbers, stops and grabs Popo (Popo in
+# CaptureWait: ftCo_0A01.c:ftCo_800B0CA8 keeps the pair out of sync), holds him, then throws him forward. Popo is at 100%,
+# so Nana's AI runs at level 5 (ftCo_800B101C: Popo's percent / 20): the target is Fox, her attacks come from PlCo.dat's
+# tables and command scripts (ftcpuattack.c:ftCo_800B8A9C, ftCo_800B658C), and after the throw she walks back to Popo
+# (ftCo_800A7AAC) until both stand and the resync takes (ftCo_800B0E98). Port 0's pad stays neutral. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 100
+
+130 1 - -127 0
+168 1 - 0 0
+190 1 Z 0 0
+192 1 - 0 0
+270 1 - 127 0
+272 1 - 0 0
+600 1 - 0 0

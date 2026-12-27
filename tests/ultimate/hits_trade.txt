@@ -1,0 +1,15 @@
+# Trade: Mario (port 0) stops 8.6 from Fox (port 1) as in hits_jab and they jab on ticks 389 (Mario)
+# and 390 (Fox: a CPU port's input acts a tick earlier), so both jabs start on the same frame. They
+# don't clank: each jab hits the other fighter on tick 391 ("hit" and "damage" both ways).
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_trade.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+389 0 A 0 0
+390 1 A 0 0
+391 0 - 0 0
+392 1 - 0 0

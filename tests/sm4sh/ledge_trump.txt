@@ -1,0 +1,26 @@
+# Ledge trumping: Mario (port 0) takes Final Destination's left ledge as in ledge_getup; Fox (port 1)
+# walks to the same edge, turns, back-jumps off and catches the ledge Mario holds (after Mario's catch
+# intangibility ran out). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/ledge_trump.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+
+# Mario to the left ledge; Fox walks to the same edge after Mario has left it, teeters, turns,
+# back-jumps and drifts back to the ledge
+300 0 - -0.6 0
+330 1 - -0.6 0
+400 0 - 0 0
+410 0 - 0.4 0
+411 0 - 0 0
+440 0 X -1 0
+442 0 - -1 0
+460 0 - 1 0
+520 0 - 0 0
+540 1 - 0 0
+550 1 - 0.4 0
+551 1 - 0 0
+580 1 X -1 0
+582 1 - -1 0
+600 1 - 1 0
+660 1 - 0 0

@@ -1,0 +1,14 @@
+# Link holds B 80 ticks at spawn (past the full charge): when the held arrow goes (playtest 2026-12-08, claim sm4sh.weapon.held-charge).
+# Smoke scenario (see ryu_jab_series.txt) on its own Cemu recording, build-sim/sm4sh/sp_link_n_full.jsonl (+ .sys), made from these inputs with
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/smoke/charge_link_n_full.txt sp_link_n_full.jsonl --ticks 520
+# The held shot: the game: made 300, held through the full charge (353), flies 380 as B is let go.
+# base: sp_link_n_full.jsonl
+# expect: item_made 0 300
+# expect: item_flies 0 380
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+380 0 - 0 0

@@ -1,0 +1,11 @@
+# Kazuya: the Rage state. Kazuya at 130 percent dashes at Fox and is jabbed by him (the damage callback is what starts the rage in the game); nothing else. Final Destination, items off. (wave 38g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w38_rage_hit.txt out.jsonl --ticks 800
+fighters demon fox
+stage end
+items off
+percent 0 130
+
+300 0 - -1 0
+336 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0

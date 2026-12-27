@@ -1,0 +1,11 @@
+# Brawl specials: Samus, the Super Missile at Fox after a run (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+240 0 - 0 0
+256 0 B -127 0
+260 0 - 0 0
+450 0 - 0 0

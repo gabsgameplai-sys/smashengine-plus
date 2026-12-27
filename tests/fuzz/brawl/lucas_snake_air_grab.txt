@@ -1,0 +1,62 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/brawl/lucas_snake_air_grab.txt
+# Lucas's Rope Snake made by his air grab (status 127) outlived it at the origin (obj_long_lived kind 82 near tick 2496): it goes with the grab's statuses as Samus's beam does (brawl_article.c brawl_art_owner_status, 2026-11-21).
+game brawl
+fighters lucas lucas
+stage FINAL
+seed 2
+opp mash
+skip_entry
+items off
+place 0 1 0 1.63999999 -1
+place 0 0 -82.8759995 -9.35999966 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 82 0
+place 83 1 0 1.63999999 -1
+place 83 0 -18 1.63999999 1
+probe 190 0
+place 191 1 0 1.63999999 1
+place 191 0 18 1.63999999 -1
+probe 302 0
+place 330 1 0 1.63999999 -1
+place 330 0 -82.8759995 -9.35999966 1
+probe 471 0
+place 472 1 0 1.63999999 1
+place 472 0 18 1.63999999 -1
+551 1 - 118 -53 0 0
+563 1 A 79 75 0 0
+564 1 - 79 75 0 0
+575 1 B 71 -3 0 0
+576 1 - 71 -3 0 0
+585 1 A -4 116 0 0
+586 1 - -4 116 0 0
+589 1 - 60 -32 0 127
+590 1 - 60 -32 0 0
+601 1 - -25 -110 0 0
+620 1 - -123 -25 127 0
+621 1 - -123 -25 0 0
+635 1 u 0 0 0 0
+636 1 - 0 0 0 0
+653 1 A 0 0 0 0
+654 1 - 0 0 0 0
+666 1 - -10 59 0 0
+681 1 X 0 0 0 0
+682 1 - 0 0 0 0
+696 1 Z 0 0 0 0
+697 1 - 0 0 0 0
+probe 976 0
+place 1217 1 25 1.63999999 -1
+place 1217 0 -25 1.63999999 1
+place 1218 1 0 1.63999999 -1
+place 1218 0 -18 1.63999999 1
+probe 1668 0
+place 1964 1 25 1.63999999 -1
+place 1964 0 -25 1.63999999 1
+place 1965 1 0 1.63999999 -1
+place 1965 0 -18 1.63999999 1
+probe 2056 0
+place 2156 1 0 1.63999999 -1
+place 2156 0 -82.8759995 -9.35999966 1
+2496 1 - 46 -27 0 0
+end 2497

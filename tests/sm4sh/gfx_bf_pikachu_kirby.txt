@@ -1,0 +1,18 @@
+# Rendering reference (PB-RENDER-S4, research/sm4sh/graphics.md 2026-12): Pikachu and Kirby (the soft-lit materials) on
+# Battlefield's side platforms, standing, then Thunder Jolt, Final Cutter, Thunder, Hammer Flip (held) and Pikachu's forward smash.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (tools/sidebyside.py does).
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_bf_pikachu_kirby.txt out.jsonl --ticks 700
+fighters pikachu kirby
+stage battlefield
+items off
+
+400 0 B 0 0
+401 0 - 0 0
+420 1 B 0 1
+422 1 - 0 0
+450 0 B 0 -1
+452 0 - 0 0
+520 1 B -1 0
+560 1 - 0 0
+570 0 A 1 0
+572 0 - 0 0

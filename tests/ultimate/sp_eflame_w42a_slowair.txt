@@ -1,0 +1,16 @@
+# Pyra: a full jump, then Prominence Revolt in the air with the stick eased out to 0.7 (no flick) toward Fox. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_eflame_w42a_slowair.txt out.jsonl --ticks 800
+fighters eflame fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 X 0 0
+342 0 - 0 0
+350 0 - -0.3 0
+354 0 - -0.5 0
+358 0 - -0.7 0
+372 0 B -0.7 0
+374 0 - -0.7 0
+376 0 - 0 0

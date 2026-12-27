@@ -1,0 +1,12 @@
+# krool: a dash at Fox, who shields from 340 to 520, then the Blunderbuss (neutral B) held 46 ticks and fired at the shield. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_w53d_n_hold_shield.txt out.jsonl --ticks 700
+fighters krool fox
+stage end
+items off
+
+340 1 R 0 0
+341 0 - -1 0
+382 0 - 0 0
+384 0 B 0 0
+430 0 - 0 0
+520 1 - 0 0

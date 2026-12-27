@@ -1,0 +1,9 @@
+# Brawl: Brawl's own character-select backdrop in its own colours (the fighters' cells backed in black: look.toml) behind the home screen and the select screens, and the game's
+# menu music on the character and stage selects, both from your Brawl files (tools/themes/make_samples.py). The stages
+# play their own music. Offered only in a room that has Brawl.
+name = "Brawl"
+group = "default"
+order = 3
+background = "brawl_css"
+menu_track = "brawl:X02"
+requires = ["brawl"]

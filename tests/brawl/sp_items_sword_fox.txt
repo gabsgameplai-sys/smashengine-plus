@@ -1,0 +1,35 @@
+# Brawl items: Peach pulls a Beam Sword (rare draw, seed 2363) and throws it with Z; Fox runs over, picks it up with A and swings it (Final Destination). Peach starts on the right.
+fighters peach fox
+stage final
+items off
+seed 2363
+
+240 0 B 0 -127
+242 0 - 0 0
+300 0 Z 0 0
+302 0 - 0 0
+310 1 - 127 0
+345 1 - 0 0
+440 1 - 30 0
+442 1 - 50 0
+444 1 - 64 0
+466 1 - 0 0
+480 1 A 0 0
+482 1 - 0 0
+505 1 - -30 0
+507 1 - -50 0
+509 1 - -64 0
+520 1 - 0 0
+540 1 A 0 0
+542 1 - 0 0
+590 1 - -30 0
+592 1 - -50 0
+594 1 A -70 0
+596 1 - 0 0
+650 1 A -127 0
+652 1 - 0 0
+720 1 - -127 0
+745 1 A -127 0
+747 1 - -127 0
+760 1 - 0 0
+900 1 - 0 0

@@ -1,0 +1,985 @@
+# series.toml — the fighter SERIES SYMBOLS of every game (tools/art/series_symbols.py writes it; the PNGs live in the import cache, never in the repo).
+#
+# [series.<id>]            the canonical series (ids are Ultimate's ui_series_db names): `name`, `order` (Ultimate's disp_order, where it has one:
+#                          the order its character select groups them), `dlc` (a DLC series in Ultimate)
+# [<game>]                 per game: `source` (where the fighter -> series table comes from and how sure that is), `files` (where the symbols live in the game)
+# [<game>.symbol.<id>]     the symbol the game has for that series: `variants` (which designs exist: Ultimate series_0 = 256 px, series_1 = 512 px; Smash 4
+#                          mark_00 red 128 px, 30, 60 black on white 256 px; Brawl / Melee / SSB64 have one), and the game's own texture or sprite id
+# [<game>.fighter]         canonical fighter id (data/fighters.toml) -> series id; a fighter not listed has no symbol in that game
+# [<game>.guess]           `fighters`: entries of the table above that are an inference (a form, or a game whose own table was not decoded) rather than that game's data
+#
+# The extracted PNGs: <cache>/series_symbols/<game>/<series id>[_<variant>].png, alpha kept, as stored (white or one colour: the games tint them).
+
+[series.mario]
+name = "Super Mario"
+order = 1
+
+[series.donkeykong]
+name = "Donkey Kong"
+order = 2
+
+[series.zelda]
+name = "The Legend of Zelda"
+order = 3
+
+[series.metroid]
+name = "Metroid"
+order = 4
+
+[series.yoshi]
+name = "Yoshi"
+order = 5
+
+[series.kirby]
+name = "Kirby"
+order = 6
+
+[series.starfox]
+name = "Star Fox"
+order = 7
+
+[series.pokemon]
+name = "Pokemon"
+order = 8
+
+[series.mother]
+name = "EarthBound / Mother"
+order = 9
+
+[series.fzero]
+name = "F-Zero"
+order = 10
+
+[series.iceclimber]
+name = "Ice Climber"
+order = 11
+
+[series.fireemblem]
+name = "Fire Emblem"
+order = 12
+
+[series.gamewatch]
+name = "Game & Watch"
+order = 13
+
+[series.palutena]
+name = "Kid Icarus"
+order = 14
+
+[series.wario]
+name = "Wario"
+order = 15
+
+[series.metalgear]
+name = "Metal Gear"
+order = 16
+
+[series.sonic]
+name = "Sonic the Hedgehog"
+order = 17
+
+[series.pikmin]
+name = "Pikmin"
+order = 18
+
+[series.famicomrobot]
+name = "R.O.B."
+order = 19
+
+[series.doubutsu]
+name = "Animal Crossing"
+order = 20
+
+[series.rockman]
+name = "Mega Man"
+order = 21
+
+[series.wiifit]
+name = "Wii Fit"
+order = 22
+
+[series.punchout]
+name = "Punch-Out!!"
+order = 23
+
+[series.pacman]
+name = "Pac-Man"
+order = 24
+
+[series.xenoblade]
+name = "Xenoblade Chronicles"
+order = 25
+
+[series.duckhunt]
+name = "Duck Hunt"
+order = 26
+
+[series.streetfighter]
+name = "Street Fighter"
+order = 27
+
+[series.finalfantasy]
+name = "Final Fantasy"
+order = 28
+
+[series.bayonetta]
+name = "Bayonetta"
+order = 29
+
+[series.splatoon]
+name = "Splatoon"
+order = 30
+
+[series.castlevania]
+name = "Castlevania"
+order = 31
+
+[series.persona]
+name = "Persona"
+order = 32
+dlc = true
+
+[series.dragonquest]
+name = "Dragon Quest"
+order = 33
+dlc = true
+
+[series.banjokazooie]
+name = "Banjo-Kazooie"
+order = 34
+dlc = true
+
+[series.fatalfury]
+name = "Fatal Fury"
+order = 35
+dlc = true
+
+[series.arms]
+name = "ARMS"
+order = 36
+dlc = true
+
+[series.minecraft]
+name = "Minecraft"
+order = 37
+dlc = true
+
+[series.tekken]
+name = "Tekken"
+order = 38
+dlc = true
+
+[series.kingdomhearts]
+name = "Kingdom Hearts"
+order = 39
+dlc = true
+
+[series.mii]
+name = "Mii"
+order = 97
+
+[series.smashbros]
+name = "Super Smash Bros."
+order = 98
+
+[series.etc]
+name = "Other"
+order = 99
+
+[series.crazyhand]
+name = "Crazy Hand"
+
+[series.masterhand]
+name = "Master Hand"
+
+[series.balloonfight]
+name = "Balloon Fight"
+
+[series.lightplane]
+name = "Pilotwings"
+
+[series.mariokart]
+name = "Mario Kart"
+
+[series.miiplaza]
+name = "StreetPass Mii Plaza"
+
+[series.miiverse]
+name = "Miiverse"
+
+[series.mymusic]
+name = "My Music"
+dlc = true
+
+[series.nintendogs]
+name = "Nintendogs"
+
+[series.none]
+name = "None (the ellipsis)"
+
+[series.plankton]
+name = "Plankton"
+
+[series.tomodachi]
+name = "Tomodachi Life"
+
+[series.touch]
+name = "Touch! Generations"
+
+[series.wreckingcrew]
+name = "Wrecking Crew"
+
+[series.wuhuisland]
+name = "Wuhu Island"
+
+[ssb64]
+source = "game data (decomp): mnPlayers1PTrainingMakeNameAndEmblem's emblem_offsets by nFTKind (mn/mnplayers/mnplayers1ptraining.c, 1pgame, 1pbonus, vs); the in-game damage meter reads FTSprites.emblem per fighter (if/ifcommon.c ifCommonPlayerDamageInitInterface)"
+files = "reloc file 20 FTEmblemSprites (the ROM's file table), ten 64x48 sprites, grey (the game tints them by the player's colour)"
+
+[ssb64.symbol.mario]
+sprite = 0
+
+[ssb64.symbol.donkeykong]
+sprite = 1
+
+[ssb64.symbol.metroid]
+sprite = 2
+
+[ssb64.symbol.starfox]
+sprite = 3
+
+[ssb64.symbol.kirby]
+sprite = 4
+
+[ssb64.symbol.zelda]
+sprite = 5
+
+[ssb64.symbol.yoshi]
+sprite = 6
+
+[ssb64.symbol.fzero]
+sprite = 7
+
+[ssb64.symbol.pokemon]
+sprite = 8
+
+[ssb64.symbol.mother]
+sprite = 9
+
+[ssb64.fighter]
+captain_falcon = "fzero"
+donkey_kong = "donkeykong"
+fox = "starfox"
+jigglypuff = "pokemon"
+kirby = "kirby"
+link = "zelda"
+luigi = "mario"
+mario = "mario"
+ness = "mother"
+pikachu = "pokemon"
+samus = "metroid"
+yoshi = "yoshi"
+
+[melee]
+source = "INFERRED: the fighter's series from Ultimate's ui_chara_db; the symbol a Melee character shows is the DmgMrk TexAnim frame gm_80168B34(ckind) (gm/gm_1601.c) whose keyframes were not decoded; the wiki and the visual match agree"
+files = "IfAll.usd: the DmgMrk texture animation's image table (TexAnim at data offset 0x6364), 16 images 80x64 I4 (white on transparent)"
+
+[melee.symbol.fzero]
+texture = "IfAll.usd TexAnim 0x6364 image 0"
+
+[melee.symbol.donkeykong]
+texture = "IfAll.usd TexAnim 0x6364 image 1"
+
+[melee.symbol.starfox]
+texture = "IfAll.usd TexAnim 0x6364 image 2"
+
+[melee.symbol.gamewatch]
+texture = "IfAll.usd TexAnim 0x6364 image 3"
+
+[melee.symbol.kirby]
+texture = "IfAll.usd TexAnim 0x6364 image 4"
+
+[melee.symbol.mario]
+texture = "IfAll.usd TexAnim 0x6364 image 5"
+
+[melee.symbol.fireemblem]
+texture = "IfAll.usd TexAnim 0x6364 image 6"
+
+[melee.symbol.pokemon]
+texture = "IfAll.usd TexAnim 0x6364 image 7"
+
+[melee.symbol.mother]
+texture = "IfAll.usd TexAnim 0x6364 image 8"
+
+[melee.symbol.iceclimber]
+texture = "IfAll.usd TexAnim 0x6364 image 9"
+
+[melee.symbol.metroid]
+texture = "IfAll.usd TexAnim 0x6364 image 10"
+
+[melee.symbol.yoshi]
+texture = "IfAll.usd TexAnim 0x6364 image 11"
+
+[melee.symbol.zelda]
+texture = "IfAll.usd TexAnim 0x6364 image 12"
+
+[melee.symbol.smashbros]
+texture = "IfAll.usd TexAnim 0x6364 image 13"
+
+[melee.symbol.masterhand]
+texture = "IfAll.usd TexAnim 0x6364 image 14"
+
+[melee.symbol.crazyhand]
+texture = "IfAll.usd TexAnim 0x6364 image 15"
+
+[melee.fighter]
+bowser = "mario"
+captain_falcon = "fzero"
+crazy_hand = "crazyhand"
+donkey_kong = "donkeykong"
+dr_mario = "mario"
+falco = "starfox"
+fox = "starfox"
+ganondorf = "zelda"
+giga_bowser = "mario"
+ice_climbers = "iceclimber"
+jigglypuff = "pokemon"
+kirby = "kirby"
+link = "zelda"
+luigi = "mario"
+mario = "mario"
+marth = "fireemblem"
+master_hand = "masterhand"
+mewtwo = "pokemon"
+mr_game_and_watch = "gamewatch"
+nana = "iceclimber"
+ness = "mother"
+peach = "mario"
+pichu = "pokemon"
+pikachu = "pokemon"
+roy = "fireemblem"
+samus = "metroid"
+sheik = "zelda"
+yoshi = "yoshi"
+young_link = "zelda"
+zelda = "zelda"
+
+[melee.guess]
+fighters = ["crazy_hand", "giga_bowser", "ice_climbers", "master_hand", "nana"]
+
+[brawl]
+source = "INFERRED: the fighter's series from Ultimate's ui_chara_db (no Brawl decomp; the MenSelchrMark index per fighter was not read from the menu tables)"
+files = "disc info/Info_en.brres textures MenSelchrMark.01..20 (48x48, white on transparent)"
+
+[brawl.symbol.mario]
+texture = "MenSelchrMark.01"
+
+[brawl.symbol.donkeykong]
+texture = "MenSelchrMark.02"
+
+[brawl.symbol.zelda]
+texture = "MenSelchrMark.03"
+
+[brawl.symbol.metroid]
+texture = "MenSelchrMark.04"
+
+[brawl.symbol.yoshi]
+texture = "MenSelchrMark.05"
+
+[brawl.symbol.kirby]
+texture = "MenSelchrMark.06"
+
+[brawl.symbol.starfox]
+texture = "MenSelchrMark.07"
+
+[brawl.symbol.pokemon]
+texture = "MenSelchrMark.08"
+
+[brawl.symbol.fzero]
+texture = "MenSelchrMark.09"
+
+[brawl.symbol.mother]
+texture = "MenSelchrMark.10"
+
+[brawl.symbol.iceclimber]
+texture = "MenSelchrMark.11"
+
+[brawl.symbol.wario]
+texture = "MenSelchrMark.12"
+
+[brawl.symbol.palutena]
+texture = "MenSelchrMark.13"
+
+[brawl.symbol.pikmin]
+texture = "MenSelchrMark.14"
+
+[brawl.symbol.fireemblem]
+texture = "MenSelchrMark.15"
+
+[brawl.symbol.famicomrobot]
+texture = "MenSelchrMark.16"
+
+[brawl.symbol.metalgear]
+texture = "MenSelchrMark.17"
+
+[brawl.symbol.gamewatch]
+texture = "MenSelchrMark.18"
+
+[brawl.symbol.sonic]
+texture = "MenSelchrMark.19"
+
+[brawl.symbol.smashbros]
+texture = "MenSelchrMark.20"
+
+[brawl.fighter]
+bowser = "mario"
+captain_falcon = "fzero"
+charizard = "pokemon"
+diddy_kong = "donkeykong"
+donkey_kong = "donkeykong"
+falco = "starfox"
+fox = "starfox"
+ganondorf = "zelda"
+giga_bowser = "mario"
+ice_climbers = "iceclimber"
+ike = "fireemblem"
+ivysaur = "pokemon"
+jigglypuff = "pokemon"
+king_dedede = "kirby"
+kirby = "kirby"
+link = "zelda"
+lucario = "pokemon"
+lucas = "mother"
+luigi = "mario"
+mario = "mario"
+marth = "fireemblem"
+meta_knight = "kirby"
+mr_game_and_watch = "gamewatch"
+nana = "iceclimber"
+ness = "mother"
+olimar = "pikmin"
+peach = "mario"
+pikachu = "pokemon"
+pit = "palutena"
+pokemon_trainer = "pokemon"
+rob = "famicomrobot"
+samus = "metroid"
+sheik = "zelda"
+snake = "metalgear"
+sonic = "sonic"
+squirtle = "pokemon"
+toon_link = "zelda"
+wario = "wario"
+wario_man = "wario"
+wolf = "starfox"
+yoshi = "yoshi"
+zelda = "zelda"
+zero_suit_samus = "metroid"
+
+[brawl.guess]
+fighters = ["giga_bowser", "ice_climbers", "nana", "pokemon_trainer", "wario_man"]
+
+[sm4sh]
+source = "INFERRED: the series from Ultimate's ui_chara_db; Smash 4's own tables are param/ui/ui_character_db.bin and ui_mark_db.bin (not decoded)"
+files = ".wua content ui/replace/mark/mark_00|30|60|70/mark_<nn>_<series>.nut, the DLC series under ui/replace/append/mark/"
+variants = { "00" = "128x128 red on transparent", "30" = "256x256 red on transparent", "60" = "256x256 black with a white outline", "70" = "Pokemon / Super Smash Bros. only" }
+other_marks = ["braintraining", "cd", "cs_all", "cs_equip", "cs_miibody", "cs_miiparts", "cs_special", "figure", "fs_item", "mb", "money", "soft", "stage", "sticket"]   # (UI marks that are not series: discs, equipment, figures, money, ...)
+
+[sm4sh.symbol.balloonfight]
+variants = ["30", "60"]
+
+[sm4sh.symbol.bayonetta]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.donkeykong]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.doubutsu]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.duckhunt]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.etc]
+variants = ["00", "30"]
+
+[sm4sh.symbol.famicomrobot]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.finalfantasy]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.fireemblem]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.fzero]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.gamewatch]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.kirby]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.lightplane]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.mario]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.metroid]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.miiplaza]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.miiverse]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.mother]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.nintendogs]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.pacman]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.palutena]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.pikmin]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.pokemon]
+variants = ["00", "30", "60", "70"]
+
+[sm4sh.symbol.punchout]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.rockman]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.smashbros]
+variants = ["00", "30", "60", "70"]
+
+[sm4sh.symbol.sonic]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.starfox]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.streetfighter]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.tomodachi]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.touch]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.wario]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.wiifit]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.wreckingcrew]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.wuhuisland]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.xenoblade]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.yoshi]
+variants = ["00", "30", "60"]
+
+[sm4sh.symbol.zelda]
+variants = ["00", "30", "60"]
+
+[sm4sh.fighter]
+bayonetta = "bayonetta"
+bowser = "mario"
+bowser_jr = "mario"
+captain_falcon = "fzero"
+charizard = "pokemon"
+cloud = "finalfantasy"
+corrin = "fireemblem"
+dark_pit = "palutena"
+diddy_kong = "donkeykong"
+donkey_kong = "donkeykong"
+dr_mario = "mario"
+duck_hunt = "duckhunt"
+falco = "starfox"
+fighting_mii_brawler = "smashbros"
+fighting_mii_gunner = "smashbros"
+fighting_mii_swordfighter = "smashbros"
+fox = "starfox"
+ganondorf = "zelda"
+giga_bowser = "mario"
+giga_mac = "punchout"
+greninja = "pokemon"
+ike = "fireemblem"
+jigglypuff = "pokemon"
+king_dedede = "kirby"
+kirby = "kirby"
+link = "zelda"
+little_mac = "punchout"
+lucario = "pokemon"
+lucas = "mother"
+lucina = "fireemblem"
+luigi = "mario"
+mario = "mario"
+marth = "fireemblem"
+mega_lucario = "pokemon"
+mega_man = "rockman"
+meta_knight = "kirby"
+mewtwo = "pokemon"
+mii_brawler = "smashbros"
+mii_gunner = "smashbros"
+mii_swordfighter = "smashbros"
+mr_game_and_watch = "gamewatch"
+ness = "mother"
+olimar = "pikmin"
+pac_man = "pacman"
+palutena = "palutena"
+peach = "mario"
+pikachu = "pokemon"
+pit = "palutena"
+rob = "famicomrobot"
+robin = "fireemblem"
+rosalina = "mario"
+roy = "fireemblem"
+ryu = "streetfighter"
+samus = "metroid"
+sheik = "zelda"
+shulk = "xenoblade"
+sonic = "sonic"
+toon_link = "zelda"
+villager = "doubutsu"
+wario = "wario"
+wario_man = "wario"
+wii_fit_trainer = "wiifit"
+yoshi = "yoshi"
+zelda = "zelda"
+zero_suit_samus = "metroid"
+
+[sm4sh.guess]
+fighters = ["giga_bowser", "giga_mac", "mega_lucario", "wario_man"]
+
+[ultimate]
+source = "data.arc ui/param/database/ui_series_db.prc (series list, disp_order) and ui_chara_db.prc (each fighter's ui_series_id): game data"
+files = "data.arc ui/replace/series/series_0|1/series_<n>_<series>.bntx, DLC series under ui/replace_patch/series/series_0|1/"
+variants = { "0" = "256x256 white on transparent (series_0)", "1" = "512x512 white on transparent (series_1)" }
+
+[ultimate.symbol.none]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_none.bntx"
+
+[ultimate.symbol.mymusic]
+variants = [0]
+file = "ui/replace_patch/series/series_<n>/series_<n>_mymusic.bntx"
+
+[ultimate.symbol.plankton]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_plankton.bntx"
+
+[ultimate.symbol.touch]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_touch.bntx"
+
+[ultimate.symbol.nintendogs]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_nintendogs.bntx"
+
+[ultimate.symbol.miiplaza]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_miiplaza.bntx"
+
+[ultimate.symbol.tomodachi]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_tomodachi.bntx"
+
+[ultimate.symbol.wreckingcrew]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_wreckingcrew.bntx"
+
+[ultimate.symbol.wuhuisland]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_wuhuisland.bntx"
+
+[ultimate.symbol.lightplane]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_lightplane.bntx"
+
+[ultimate.symbol.balloonfight]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_balloonfight.bntx"
+
+[ultimate.symbol.mariokart]
+variants = [0]
+file = "ui/replace/series/series_<n>/series_<n>_mariokart.bntx"
+
+[ultimate.symbol.mario]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_mario.bntx"
+
+[ultimate.symbol.donkeykong]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_donkeykong.bntx"
+
+[ultimate.symbol.zelda]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_zelda.bntx"
+
+[ultimate.symbol.metroid]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_metroid.bntx"
+
+[ultimate.symbol.yoshi]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_yoshi.bntx"
+
+[ultimate.symbol.kirby]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_kirby.bntx"
+
+[ultimate.symbol.starfox]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_starfox.bntx"
+
+[ultimate.symbol.pokemon]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_pokemon.bntx"
+
+[ultimate.symbol.mother]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_mother.bntx"
+
+[ultimate.symbol.fzero]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_fzero.bntx"
+
+[ultimate.symbol.iceclimber]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_iceclimber.bntx"
+
+[ultimate.symbol.fireemblem]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_fireemblem.bntx"
+
+[ultimate.symbol.gamewatch]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_gamewatch.bntx"
+
+[ultimate.symbol.palutena]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_palutena.bntx"
+
+[ultimate.symbol.wario]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_wario.bntx"
+
+[ultimate.symbol.metalgear]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_metalgear.bntx"
+
+[ultimate.symbol.sonic]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_sonic.bntx"
+
+[ultimate.symbol.pikmin]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_pikmin.bntx"
+
+[ultimate.symbol.famicomrobot]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_famicomrobot.bntx"
+
+[ultimate.symbol.doubutsu]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_doubutsu.bntx"
+
+[ultimate.symbol.rockman]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_rockman.bntx"
+
+[ultimate.symbol.wiifit]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_wiifit.bntx"
+
+[ultimate.symbol.punchout]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_punchout.bntx"
+
+[ultimate.symbol.pacman]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_pacman.bntx"
+
+[ultimate.symbol.xenoblade]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_xenoblade.bntx"
+
+[ultimate.symbol.duckhunt]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_duckhunt.bntx"
+
+[ultimate.symbol.streetfighter]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_streetfighter.bntx"
+
+[ultimate.symbol.finalfantasy]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_finalfantasy.bntx"
+
+[ultimate.symbol.bayonetta]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_bayonetta.bntx"
+
+[ultimate.symbol.splatoon]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_splatoon.bntx"
+
+[ultimate.symbol.castlevania]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_castlevania.bntx"
+
+[ultimate.symbol.mii]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_mii.bntx"
+
+[ultimate.symbol.smashbros]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_smashbros.bntx"
+
+[ultimate.symbol.etc]
+variants = [0, 1]
+file = "ui/replace/series/series_<n>/series_<n>_etc.bntx"
+
+[ultimate.symbol.persona]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_persona.bntx"
+
+[ultimate.symbol.dragonquest]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_dragonquest.bntx"
+
+[ultimate.symbol.banjokazooie]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_banjokazooie.bntx"
+
+[ultimate.symbol.fatalfury]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_fatalfury.bntx"
+
+[ultimate.symbol.arms]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_arms.bntx"
+
+[ultimate.symbol.minecraft]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_minecraft.bntx"
+
+[ultimate.symbol.tekken]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_tekken.bntx"
+
+[ultimate.symbol.kingdomhearts]
+variants = [0, 1]
+file = "ui/replace_patch/series/series_<n>/series_<n>_kingdomhearts.bntx"
+
+[ultimate.fighter]
+banjo_and_kazooie = "banjokazooie"
+bayonetta = "bayonetta"
+bowser = "mario"
+bowser_jr = "mario"
+byleth = "fireemblem"
+captain_falcon = "fzero"
+charizard = "pokemon"
+chrom = "fireemblem"
+cloud = "finalfantasy"
+corrin = "fireemblem"
+daisy = "mario"
+dark_pit = "palutena"
+dark_samus = "metroid"
+diddy_kong = "donkeykong"
+donkey_kong = "donkeykong"
+dr_mario = "mario"
+duck_hunt = "duckhunt"
+falco = "starfox"
+fighting_mii_brawler = "smashbros"
+fighting_mii_gunner = "smashbros"
+fighting_mii_swordfighter = "smashbros"
+fox = "starfox"
+ganondorf = "zelda"
+giga_bowser = "mario"
+greninja = "pokemon"
+hero = "dragonquest"
+ice_climbers = "iceclimber"
+ike = "fireemblem"
+incineroar = "pokemon"
+inkling = "splatoon"
+isabelle = "doubutsu"
+ivysaur = "pokemon"
+jigglypuff = "pokemon"
+joker = "persona"
+kazuya = "tekken"
+ken = "streetfighter"
+king_dedede = "kirby"
+king_k_rool = "donkeykong"
+kirby = "kirby"
+link = "zelda"
+little_mac = "punchout"
+lucario = "pokemon"
+lucas = "mother"
+lucina = "fireemblem"
+luigi = "mario"
+mario = "mario"
+marth = "fireemblem"
+mega_man = "rockman"
+meta_knight = "kirby"
+mewtwo = "pokemon"
+mii_brawler = "smashbros"
+mii_gunner = "smashbros"
+mii_swordfighter = "smashbros"
+min_min = "arms"
+mr_game_and_watch = "gamewatch"
+nana = "iceclimber"
+ness = "mother"
+olimar = "pikmin"
+pac_man = "pacman"
+palutena = "palutena"
+peach = "mario"
+pichu = "pokemon"
+pikachu = "pokemon"
+piranha_plant = "mario"
+pit = "palutena"
+richter = "castlevania"
+ridley = "metroid"
+rob = "famicomrobot"
+robin = "fireemblem"
+rosalina = "mario"
+roy = "fireemblem"
+ryu = "streetfighter"
+samus = "metroid"
+sephiroth = "finalfantasy"
+sheik = "zelda"
+shulk = "xenoblade"
+simon = "castlevania"
+snake = "metalgear"
+sonic = "sonic"
+sora = "kingdomhearts"
+squirtle = "pokemon"
+steve = "minecraft"
+terry = "fatalfury"
+toon_link = "zelda"
+villager = "doubutsu"
+wario = "wario"
+wii_fit_trainer = "wiifit"
+wolf = "starfox"
+yoshi = "yoshi"
+young_link = "zelda"
+zelda = "zelda"
+zero_suit_samus = "metroid"

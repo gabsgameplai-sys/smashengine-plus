@@ -1,0 +1,13 @@
+# elight: a dash at Fox, who holds his shield from 330 to 440, then Photon Edge (side B) into the shield. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_w50e_shield.txt out.jsonl --ticks 640
+fighters elight fox
+stage end
+items off
+#! bodies
+
+300 0 - -1 0
+313 0 - 0 0
+318 0 B -1 0
+320 0 - 0 0
+330 1 R 0 0
+440 1 - 0 0

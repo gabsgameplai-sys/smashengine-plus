@@ -1,0 +1,14 @@
+# simon: back aerial (hop over Fox) against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_m_air_b.txt out.jsonl --ticks 607
+fighters simon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+437 0 X -0.45 0
+439 0 - -0.45 0
+463 0 A 1 0
+465 0 - 0 0
+507 0 - 0 0

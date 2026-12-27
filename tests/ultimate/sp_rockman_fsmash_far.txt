@@ -1,0 +1,12 @@
+# rockman: the forward smash tapped 72 units from Fox (the shot dies short of him), then held 36 frames: it hits at 574 for 17.10. Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_fsmash_far.txt out.jsonl --ticks 800
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 0 -1 0
+342 0 - 0 0
+500 0 A -1 0
+502 0 A 0 0
+545 0 - 0 0

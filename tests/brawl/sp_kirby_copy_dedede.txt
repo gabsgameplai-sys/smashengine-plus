@@ -1,0 +1,24 @@
+# Brawl specials: Kirby inhales King Dedede, swallows him (the hat), turns and uses the copied Inhale on him: the catch, the mouthful, the spat star; then an
+# Inhale in the air (Final Destination).
+fighters kirby dedede
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+280 0 - 0 0
+284 0 B 0 0
+340 0 - 0 0
+380 0 B 0 0
+384 0 - 0 0
+450 0 - 60 0
+452 0 - 0 0
+470 0 B 0 0
+500 0 - 0 0
+570 0 B 0 0
+572 0 - 0 0
+720 0 X 0 0
+722 0 - 0 0
+740 0 B 0 0
+744 0 - 0 0
+860 0 - 0 0

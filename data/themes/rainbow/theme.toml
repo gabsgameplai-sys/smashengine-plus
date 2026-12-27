@@ -1,0 +1,4 @@
+# Rainbow: a built-in background and nothing else.
+name = "Rainbow"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "rainbow"

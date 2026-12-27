@@ -1,0 +1,11 @@
+# samusd: a dash at an idle Fox, then the Missile (side B, smash input) at point blank. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_hit.txt out.jsonl --ticks 700
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B -1 0
+324 0 - 0 0

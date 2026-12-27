@@ -1,0 +1,19 @@
+# pickel: a dash at Fox, then jab (390), forward tilt (440), up tilt (500), down tilt (560, the fire) and down smash (640, the lava). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tilts.txt out.jsonl --ticks 760
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+390 0 A 0 0
+392 0 - 0 0
+440 0 A -0.5 0
+442 0 - 0 0
+500 0 A 0 1
+502 0 - 0 0
+560 0 A 0 -0.5
+562 0 - 0 0
+640 0 A 0 -1
+642 0 - 0 0

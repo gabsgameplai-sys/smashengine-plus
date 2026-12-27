@@ -1,0 +1,29 @@
+# Kazuya: five full hops, each with an aerial at the top: neutral, forward (toward Fox), back, up, down. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_aerials.txt out.jsonl --ticks 1100
+fighters demon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+340 0 X 0 0
+342 0 - 0 0
+364 0 A 0 0
+366 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+504 0 A -0.6 0
+506 0 - 0 0
+620 0 X 0 0
+622 0 - 0 0
+644 0 A 0.6 0
+646 0 - 0 0
+760 0 X 0 0
+762 0 - 0 0
+784 0 A 0 0.6
+786 0 - 0 0
+900 0 X 0 0
+902 0 - 0 0
+924 0 A 0 -0.6
+926 0 - 0 0

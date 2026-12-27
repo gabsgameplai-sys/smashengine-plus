@@ -1,0 +1,12 @@
+# Graphics comparison (tools/melee_gfx.sh): Samus's Grapple Beam grab on Final Destination (Catch 215, the tip catches Fox at 242, the pull, CatchWait 248).
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+180 0 - 0 0
+215 0 Z 0 0
+217 0 - 0 0
+340 0 - 0 0

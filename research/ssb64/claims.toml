@@ -1,0 +1,1602 @@
+# SSB64 claims. Format: research/README.md.
+# The decomp is the specification for SSB64 (DESIGN §3). These entries record the community
+# statements the hit tests check against it and against the probe traces. Test ids are
+# tests/ssb64/hits_*.txt; ssb64sim reproduces each one (tools/tracediff.py --strict).
+
+[[claim]]
+id = "ssb64.kb.formula"
+statement = "Knockback = (((((p/10 + p*d/20) * w * 1.4) + 18) * s) + b) * r, where p = the victim's percent after the hit, d = damage, w = the weight multiplier (lighter fighters have a larger w), s = knockback growth/100, b = base knockback, r = damage ratio"
+value = "decomp: ((((p*0.1 + p*d*0.05) * w * 1.4) + 18) * kbg*0.01 + bkb) * ratio*0.01 * handicap terms, p = percent_damage + damage_queue; wkb != 0 uses (1 + 10*wkb*0.05) in place of the percent terms; capped at 2500"
+source = "https://www.ssbwiki.com/Knockback; decomp src/ft/ftparam.c:ftParamGetCommonKnockback"
+status = "confirmed"
+tests = ["ssb64.hits_jab", "ssb64.hits_smash_000", "ssb64.hits_smash_050", "ssb64.hits_smash_100", "ssb64.hits_smash_150", "ssb64.hits_stale", "ssb64.hits_aerial"]
+notes = "ssb64sim's knockback (engine/games/ssb64/ssb64_hit.c:ssb64_knockback) equals the traced damage events' knockback bit for bit in every test. ssbwiki's form leaves out the handicap terms, and they are not 1 at the default setting: handicap 9 selects the table row {1.09, 0.9174312} (US), whose product is 1 only up to rounding. d is the unstaled damage; p already includes the staled damage."
+
+[[claim]]
+id = "ssb64.kb.crouch"
+statement = "Crouching (Squat/SquatWait) multiplies received knockback by 0.67"
+value = "decomp: x 2/3, and hitlag x 2/3 (ftMainProcParams, ftParamGetHitLag)"
+source = "https://www.ssbwiki.com/Knockback; decomp src/ft/ftmain.c:ftMainProcParams"
+status = "confirmed"
+tests = ["ssb64.hits_crouch"]
+notes = "Fox at 60% in SquatWait, Mario's ftilt (13%): knockback_raw 104.65, applied 69.7667 = 104.65 * 2/3; victim hitlag 6 = trunc(9 * 2/3) while the attacker's is 9. The exact factor is 2/3, not 0.67."
+
+[[claim]]
+id = "ssb64.hitstun"
+statement = "Hitstun frames = knockback / 1.875, truncated, minimum 1"
+value = ""
+source = "decomp src/ft/ftparam.c:ftParamGetHitStun, src/ft/ftcommon/ftcommondamage.c:ftCommonDamageInitDamageVars"
+status = "from-decomp"
+tests = ["ssb64.hits_jab", "ssb64.hits_smash_000", "ssb64.hits_smash_150", "ssb64.hits_crouch", "ssb64.hits_aerial"]
+notes = "Confirmed as well: the damage events' hitstun equals this for every hit in the tests, and ssb64sim reproduces it."
+
+[[claim]]
+id = "ssb64.hitlag"
+statement = "Hitlag frames = trunc(damage/3 + 5) (US; +4 in JP), x1.5 for electric, x2/3 when crouching; same for attacker and victim"
+value = ""
+source = "decomp src/ft/ftparam.c:ftParamGetHitLag"
+status = "from-decomp"
+tests = ["ssb64.hits_jab", "ssb64.hits_smash_000", "ssb64.hits_clank", "ssb64.hits_shield", "ssb64.hits_crouch"]
+notes = "damage = the tick's accumulated damage (victim), attack damage (attacker) or shield push (shield/clank). Confirmed as well: 10 for 17%, 9 for 13%, 8 for 9% (clank), 6 for a crouching victim of 13%."
+
+[[claim]]
+id = "ssb64.stale"
+statement = "A move found in the attacker's last-hit queue does less damage: 0.75/0.82/0.89/0.96 of its damage when it is the newest/2nd/3rd/4th entry; the queue holds the last 5 hits, and repeated hits of the same move instance count once"
+value = "decomp: dFTParamStaleTable {0.75, 0.82, 0.89, 0.96}; queue SCPlayerData.stale_info[5] of (attack id, motion count); damage = trunc(damage * stale + 0.999)"
+source = "https://www.ssbwiki.com/Stale-move_negation; decomp src/ft/ftparam.c:ftParamGetStale, ftParamGetStaledDamage, ftParamUpdate1PGameAttackStats"
+status = "confirmed"
+tests = ["ssb64.hits_stale"]
+notes = "Mario's fsmash (17%) into a fresh queue deals 17, the next use deals 13 = ceil(17 * 0.75). A hit on oneself isn't queued. Community pages often describe a 9-entry queue (Melee's); SSB64's has 5 slots and a 4-entry factor table. Only the newest entry is exercised by a trace so far."
+
+[[claim]]
+id = "ssb64.sdi"
+statement = "Smash DI: during hitlag each new stick flick moves the victim by the stick value times 2.1 (US; 1.5 in JP)"
+value = "decomp: ftCommonDamageCommonProcLagUpdate: a fresh tap (|stick| >= 53 on an axis, not held last frame) adds stick * FTCOMMON_DAMAGE_SMASH_DI_RANGE_MUL on that axis; grounded victims only take the x part"
+source = "https://www.ssbwiki.com/Smash_directional_influence; decomp src/ft/ftcommon/ftcommondamage.c:ftCommonDamageCommonProcLagUpdate"
+status = "confirmed"
+tests = ["ssb64.hits_sdi"]
+notes = "Fox flicks up (80) then left (-80) during 10 frames of hitlag: +168 in y, then -168 in x, 168 = 80 * 2.1. Held stick values don't repeat it."
+
+[[claim]]
+id = "ssb64.shield.stun"
+statement = "Shield stun lasts damage * 1.62 + 4 frames after the hitlag (US; 1.75 in JP), and the same value (with the damage as push) is the rebound time for a clank"
+value = "decomp: FTCOMMON_GUARD_SETOFF_MUL 1.62, + 4 (ftCommonGuardSetOffSetStatus); rebound = push * 1.62 + 4 (ftCommonReboundWaitSetStatus)"
+source = "https://www.ssbwiki.com/Shieldstun; decomp src/ft/ftcommon/ftcommonguard.c:ftCommonGuardSetOffSetStatus, ftcommonrebound.c"
+status = "confirmed"
+tests = ["ssb64.hits_shield", "ssb64.hits_clank"]
+notes = "Fsmash (17%) on a shield: GuardSetOff for 41 ticks = 10 hitlag + trunc(17 * 1.62 + 4) = 10 + 31. Clank: rebound 25.06 = 13 * 1.62 + 4 for Mario and 18.58 = 9 * 1.62 + 4 for Fox."
+
+[[claim]]
+id = "ssb64.shield.health"
+statement = "Shields have 55 HP; a hit takes its damage plus the hitbox's shield damage; the shield decays 1 HP every 16 frames while held and regenerates while not; at 0 or less it breaks and the fighter is launched upward, then dizzy; the shield comes back at 30 HP"
+value = "decomp: 55 at spawn; health -= shield_damage_total (damage + hitbox shield_damage); break at <= 0 (ftCommonShieldBreakFlySetStatus), health reset to 30 on FuraFura"
+source = "https://www.ssbwiki.com/Shield; decomp src/ft/ftmain.c:ftMainProcParams, src/ft/ftcommon/ftcommonshieldbreakfly.c, ftcommonfurafura.c"
+status = "confirmed"
+tests = ["ssb64.hits_shield", "ssb64.hits_shieldbreak"]
+notes = "Three fsmashes (17 each) on Fox's shield: 53->36, 34->17, 14->break (ShieldBreakFly, then Fall/DownU/StandU, then FuraFura); the event shows the reset 30. Hold decay and regeneration between the hits match tick for tick."
+
+[[claim]]
+id = "ssb64.dizzy"
+statement = "After a shield break the fighter is dizzy for 400 - percent frames (at least 0) + 90; each button press or new stick direction takes off 4 frames"
+value = "decomp: FTCOMMON_FURAFURA_BREAKOUT_WAIT, _MIN 90; ftCommonFuraFuraProcUpdate"
+source = "decomp src/ft/ftcommon/ftcommonfurafura.c"
+status = "from-decomp"
+tests = ["ssb64.hits_shieldbreak"]
+notes = "The trace enters FuraFura at tick 763 (Fox 0%) and stays past tick 900; no mashing is exercised yet."
+
+[[claim]]
+id = "ssb64.tech"
+statement = "A tumbling fighter who presses Z within 20 frames before hitting the ground techs (in place, or rolls with the stick held left/right) instead of bouncing"
+value = "decomp: ftCommonPassiveCheckInterruptDamage / ftCommonPassiveStandCheckInterruptDamage: the Z tap counter < FTCOMMON_PASSIVE_BUFFER_FRAMES_MAX (20); stick |x| >= 20 picks PassiveStandF/B by facing"
+source = "https://www.ssbwiki.com/Tech; decomp src/ft/ftcommon/ftcommonpassive.c, ftcommonpassivestand.c"
+status = "confirmed"
+tests = ["ssb64.hits_tech", "ssb64.hits_techroll", "ssb64.hits_smash_000"]
+notes = "Z six frames before the landing gives Passive, with the stick held back PassiveStandB; without Z the same tumble lands in DownBounceU (hits_smash_000)."
+
+[[claim]]
+id = "ssb64.clank"
+statement = "Two ground hitboxes clank when their damages are within 10 of each other: both attacks stop and both fighters rebound"
+value = "decomp: gmCollisionCheckFighterAttacksCollide, then ftMainUpdateAttackStatFighter: a hitbox is cancelled when its damage minus 10 is less than the other's"
+source = "https://www.ssbwiki.com/Priority; decomp src/ft/ftmain.c:ftMainUpdateAttackStatFighter"
+status = "confirmed"
+tests = ["ssb64.hits_clank"]
+notes = "Mario's ftilt (13%) against Fox's ftilt (9%): both cancel, rebound 25.06/18.58 frames, hitlag 9 and 8."
+
+[[claim]]
+id = "ssb64.throw.release"
+statement = "Throws launch with the thrower's throw hitbox values; the thrown fighter's hitbox (a thrown body) can hit others; a back throw turns the thrower around"
+value = "decomp: ftCommonThrownReleaseThrownUpdateStats; the thrown status comes from the thrower's thrown_status table (ThrownMarioBStart then ThrownMarioB for Mario's back throw)"
+source = "decomp src/ft/ftcommon/ftcommonthrown.c, ftcommonthrow.c"
+status = "from-decomp"
+tests = ["ssb64.hits_grab_throw", "ssb64.hits_throw_back"]
+notes = "Mario's back throw deals 16 at tick 525 and sends Fox into DamageFlyRoll (the RNG call at 80141298 picks Roll vs the other fly states), landing in DownBounceU at 575."
+
+# --- ledge and revival (tests/ssb64/ledge_*.txt, rebirth_*.txt; probe traces in build-sim/ssb64_ledge) ---
+
+[[claim]]
+id = "ssb64.ledge.options"
+statement = "SSB64's ledge options are climb (stick up or toward the stage), ledge attack (A or B), ledge roll (Z) and let go (stick down or away); there is no ledge jump. The stick must return to neutral after the catch before it does anything"
+value = "CliffWait interrupt order: attack, escape, climb-or-fall, then the hang timer; climb when the stick angle > 50 deg, or > -50 deg and pointing toward the stage; range min 20"
+source = "decomp src/ft/ftcommon/ftcommoncliffcatchwait.c:ftCommonCliffWaitProcInterrupt, ftcommoncliffclimb.c:ftCommonCliffClimbOrFallCheckInterruptCommon"
+status = "from-decomp"
+tests = ["ssb64.ledge_drop", "ssb64.ledge_slow", "ssb64.ledge"]
+notes = "ledge_drop holds the fast-fall's down through the catch: nothing happens until neutral, then down lets go."
+
+[[claim]]
+id = "ssb64.ledge.slow"
+statement = "At 100% or more, ledge getups are the slow versions (CliffSlow, then CliffClimbSlow, CliffAttackSlow or CliffEscapeSlow)"
+value = "FTCOMMON_CLIFF_DAMAGE_HIGH = 100 (percent_damage >= 100)"
+source = "https://www.ssbwiki.com/Edge; decomp src/ft/ftcommon/ftcommoncliffclimb.c:ftCommonCliffQuickOrSlowSetStatus"
+status = "confirmed"
+tests = ["ssb64.ledge_slow"]
+notes = "Mario at 120%: CliffSlow 29 ticks then Climb/Attack/EscapeSlow1 10 ticks (CliffQuick is 14 then 5 at 0%). ssb64sim matches the trace bit for bit (--exact-all)."
+
+[[claim]]
+id = "ssb64.ledge.hang-time"
+statement = "A fighter hanging from the ledge lets go on its own after a time, shorter at high damage, falling in DamageFall"
+value = "CliffWait fall_wait: 1080 ticks below 100%, 480 at 100% or more (read when CliffWait begins); then the 30-tick regrab lockout"
+source = "https://www.ssbwiki.com/Edge; decomp src/ft/ftcommon/ftcommoncliffcatchwait.c:ftCommonCliffWaitSetStatus, ftCommonCliffWaitCheckFall"
+status = "confirmed"
+tests = ["ssb64.ledge_timeout", "ssb64.ledge"]
+notes = "ledge_timeout: at 120% CliffWait 657 -> DamageFall 1136 (479 records), at 0% 1213 -> 2292. The percent is the one at CliffWait's start: ledge_timeout lowers it to 0 during the regrab's jump."
+
+[[claim]]
+id = "ssb64.ledge.intangible"
+statement = "Catching the ledge makes the fighter intangible for a while"
+value = "67 ticks from the catch (CliffCatch's 7, then the first 60 of CliffWait), from the motion scripts' hit-status events; hits pass through"
+source = "probe traces (body.state); the CliffCatch and CliffWait motion scripts (ROM data)"
+status = "confirmed"
+tests = ["ssb64.ledge_hit", "ssb64.ledge_timeout"]
+notes = "ledge_hit: a down smash on the hanging fighter's arm during the window makes no contact (ssb64sim with intangibility ignored makes contact there); the same smash after it hits (tick 607)."
+
+[[claim]]
+id = "ssb64.ledge.hit"
+statement = "A fighter hit while holding the ledge is first put just off it, then launched, and can't regrab for 30 ticks"
+value = "proc_damage ftCommonCliffCommonProcDamage: collision sweep from (edge.x - (width + 30) * lr, edge.y - center) to the hang position; ftCommonDamageGotoDamageStatus sets cliffcatch_wait = 30 when is_cliff_hold"
+source = "decomp src/ft/ftcommon/ftcommoncliffcatchwait.c:ftCommonCliffCommonProcDamage, src/ft/ftparam.c:ftParamStopVoiceRunProcDamage, src/ft/ftcommon/ftcommondamage.c:ftCommonDamageGotoDamageStatus"
+status = "confirmed"
+tests = ["ssb64.ledge_hit"]
+notes = "Fox hanging at x -2378 is at -2450.76 on the hit's tick. ssb64sim ran no proc_damage before (and never set is_cliff_hold): only that one position differed."
+
+[[claim]]
+id = "ssb64.ledge.regrab"
+statement = "After letting go of (or being knocked or timed off) the ledge, a fighter can't grab a ledge again for 30 frames"
+value = "FTCOMMON_CLIFF_CATCH_WAIT = 30; the catch test runs only while cliffcatch_wait == 0"
+source = "https://www.ssbwiki.com/Edge; decomp src/mp/mpcommon.c:mpCommonRunFighterSpecialCollisions, src/ft/ftmain.c (cliffcatch_wait--)"
+status = "confirmed"
+tests = ["ssb64.ledge_drop", "ssb64.ledge_timeout"]
+notes = "ledge_drop: after letting go, the falling catch point crosses the ledge inside the lockout; ssb64sim with a 1-tick lockout regrabs there and fails the trace."
+
+[[claim]]
+id = "ssb64.ledge.occupancy"
+statement = "Only one fighter can hold a ledge; another can't grab it while it's held"
+value = "per corner: the catch fails while another fighter with is_cliff_hold has the same cliff line and the same facing (lr); is_cliff_hold is set in CliffCatch, CliffWait, CliffQuick/Slow and the first half of each getup"
+source = "https://www.ssbwiki.com/Edge-hogging; decomp src/mp/mpcommon.c:mpCommonRunFighterSpecialCollisions"
+status = "confirmed"
+tests = ["ssb64.ledge_occupied", "ssb64.ledge"]
+notes = "ledge_occupied: Mario falls past the left ledge Fox holds (a control run without Fox catches it at tick 593), then holds the right ledge while Fox holds the left one."
+
+[[claim]]
+id = "ssb64.rebirth"
+statement = "After a KO the fighter returns on a revival platform above the stage, which it leaves by moving or when the platform's time runs out, and is invincible for 2 seconds after leaving"
+value = "Dead* 45 ticks; RebirthDown (halo lowered over 90 ticks from map_bound_top), RebirthStand at 75, RebirthWait; the platform lasts 390 ticks from RebirthDown; any grounded action in RebirthWait (ftCommonGroundCheckInterrupt) leaves it; 120 ticks of timed invincibility either way (hits connect, no damage)"
+source = "https://www.ssbwiki.com/Revival_platform; decomp src/ft/ftcommon/ftcommondead.c, ftcommonrebirth.c"
+status = "confirmed"
+tests = ["ssb64.rebirth_wait", "ssb64.rebirth_leave", "ssb64.rebirth_jump", "ssb64.rebirth_held", "ssb64.hits_smash_150"]
+notes = "The platform is floor line -2, no floor: walking or jumping off it is Fall on that tick (rebirth_leave, rebirth_jump). Input held before RebirthWait acts on its first tick (rebirth_held). A jab during the invincibility logs a hit (hitstatus 2) with no damage event (rebirth_wait, rebirth_leave)."
+
+# --- animation data ---
+
+[[claim]]
+id = "ssb64.anim.figatree-header"
+statement = "A fighter figatree starts with one stream pointer per joint of the fighter's joint tree for that motion (TopN's first child's subtree, in tree order); the header's length is not marked, and other data can sit between it and the first stream"
+value = "Samus's RollF/RollB figatrees (files 0x3F5, 0x3F6) have 24 entries, then a TraI curve (SYInterpDesc, its points, keyframes and quartic table) at 0x60..0x12F, then the streams. Reading the header up to the first stream took the curve's floats (0x42BBADBE, ...) for stream pointers."
+source = "decomp src/lb/lbcommon.c:lbCommonAddFighterPartsFigatree, src/ft/ftmain.c:ftMainSetStatus"
+status = "confirmed"
+tests = ["ssb64.samus_roll"]
+notes = "The importer bounds the header by the motion's tree size (ssb64_skel_stream_count). Several figatrees' headers are longer than the tree that plays them (Mario/Luigi 0x215, Kirby 0x593, Purin 0x5CE, trailing NULLs elsewhere); the extra streams drive no joint and don't change any clip's length."
+
+[[claim]]
+id = "ssb64.anim.trai"
+statement = "A TraI (translate-interpolate) animation track moves a joint along a spline: the track's value, clamped to [0, 1], is an arc-length fraction along the SYInterpDesc curve the stream's SetTranslateInterp names, and sets the joint's whole translation"
+value = "syInterpCubic(translate, aobj->interpolate, clamp(value)): syInterpGetFracFrame (bisection on a Simpson's-rule arc length over the quartic table) then syInterpCubicSplineTimeFrac (kinds linear, Bezier-S3, B-spline, Catmull-Rom)"
+source = "decomp src/sys/objanim.c:gcPlayDObjAnimJoint, src/ft/ftanim.c:ftAnimParseDObjFigatree (nGCAnimEvent16SetTranslateInterp), src/sys/interp.c"
+status = "confirmed"
+tests = ["ssb64.samus_roll"]
+notes = "Among the 12 fighters' figatrees only Samus's EscapeF/EscapeB use it, on TransN: their root motion, including a depth (z) excursion of up to 122 units mid-roll. tests/ssb64/samus_roll.txt (probe trace, 600 ticks) matches bit for bit under tracediff --exact-all; without the TraI track Samus doesn't move at all during a roll."
+
+[[claim]]
+id = "ssb64.anim.animjoint"
+statement = "Motions flagged FTANIM_FLAG_ANIMJOINT play AObjEvent32 animation streams (gcParseDObjAnimJoint), not event16 figatrees"
+value = "every fighter's AppearR/AppearL (and Captain Falcon's AppearRStart..AppearLEnd) entry motions"
+source = "decomp src/ft/ftparam.c:ftParamUpdateAnimKeys, src/ft/ftdata.c motion tables"
+status = "from-decomp"
+tests = []
+notes = "Parsed as figatrees they ran to lengths of 30000-150000 frames and set bits read as TraI tracks: that was the importer's 'anim file 633/634/777/778... uses TraI (spline) tracks' message. No implemented status plays them (entry animations aren't implemented), so the importer skips them."
+
+# --- presentation: models, menus and art (FRONTEND §3.6, M5). Render-side, tier 2 (DESIGN §1.1). ---
+
+[[claim]]
+id = "ssb64.art.portraits"
+statement = "The VS character select's cell portraits are libultra Sprites in reloc file llMNPlayersPortraitsFileID (19), one per fighter (45x43), and their bitmaps are stored with odd rows' 32-bit words already swapped (TMEM layout), because the game loads them with a zero-dxt LoadBlock"
+value = "sprite offsets llMNPlayersPortraits<Name>Sprite (ELF symbols); decode: odd rows XOR byte offset 4"
+source = "decomp src/mn/mnplayers/mnplayersvs.c:mnPlayersVSMakePortrait, src/lb/lbcommon.c:lbCommonDrawSObjBitmap"
+status = "confirmed"
+tests = []
+notes = "ssb64modeltool --png cache/ssb64/ui decodes all twelve; without the row swap every other row is sheared by 4 bytes. The same holds for the stage wallpapers (MPGroundData.wallpaper) and the CSS stone wallpaper."
+
+[[claim]]
+id = "ssb64.art.costume"
+statement = "A fighter's costume is its costume material animation evaluated at frame = costume index (palette ids and primitive colours step once a frame), on the high-detail model parts"
+value = "lbCommonAddMObjForFighterPartsDObj(dobj, mobjsubs, costume_matanim_joints, NULL, costume)"
+source = "decomp src/lb/lbcommon.c:lbCommonAddMObjForFighterPartsDObj, src/ft/ftmanager.c:ftManagerMakeFighter"
+status = "confirmed"
+tests = []
+notes = "Mario costume 1 renders yellow and purple (the Wario colours) in the frontend."
+
+[[claim]]
+id = "ssb64.art.modelpart-flags"
+statement = "A fighter part's draw form (FTParts.flags & 0xF: 0 one display list, 1 a pair drawn before and after the joint's matrix) comes from FTCommonPart.flags for the DObjDescs' lists, and from the model part's own FTModelPart.flags once a model part is set; the two can differ within one fighter"
+value = "Yoshi: FTCommonPart.flags 1, his head's (joint 7) model parts 0 and 1 flags 0; Smash Remix's Bowser, Giga Bowser, Birdo, J Yoshi (joint 7) and Mewtwo (joints 7, 12, 18) the same"
+source = "decomp src/ft/ftparam.c:ftParamSetModelPartID, ftParamResetModelPartAll (parts->flags = modelpart->flags), src/ft/ftmanager.c:ftManagerMakeFighter, src/ft/ftdisplaymain.c:ftDisplayMainDrawDefault; the ROM's and the Remix image's FTModelPart tables (ssb64modeltool)"
+status = "confirmed"
+tests = ["engine/games/ssb64/tests/models.c"]
+notes = "Reading every model part as a two-list pair decoded Yoshi's head list's first GBI words as list pointers: the head imported no draws (headless Yoshi, Bowser, Giga Bowser, Birdo, J Yoshi, Mewtwo in portraits, the select screen and matches)."
+
+[[claim]]
+id = "ssb64.art.css_fighter"
+statement = "The VS character select shows each port's fighter as a live model: TopN at x = port*840 - 1250, y = -850, scaled by dSCSubsysFighterScales; one camera at (0,0,5000) with fovy 30 over the (10,10)-(310,230) viewport; hovering turns it 2 degrees a frame, picking spins it 20 a frame to the front and plays the fighter's 'selected' demo status"
+value = "Fox/Samus Win4; DK/Luigi/Link/Falcon Win1; Yoshi/Jigglypuff/Ness Win2; Mario/Kirby Win3"
+source = "decomp src/mn/mnplayers/mnplayersvs.c:mnPlayersVSMakeFighter, mnPlayersVSMakeFighterCamera, mnPlayersVSFighterProcUpdate, mnPlayersVSGetStatusSelected"
+status = "from-decomp"
+tests = []
+notes = "Our CSS layout is 16:9 with a stage strip, so each panel shows the window of the game's camera around its fighter (engine/frontend/app/models.c)."
+
+[[claim]]
+id = "ssb64.art.results"
+statement = "The VS results screen places fighters by player count, column and place (x from pos_x_Np[column][spot], y/z from pos_yz[spot]), the lone winner moved toward the middle column, losers turned to face the winner; camera at (0,0,1800), fovy 30; the winner plays a random Win1..Win3 (Kirby Win1..Win2), everyone else Lose; START is accepted from tic 370 in stock mode"
+value = "pos_yz = {(-350,0), (-450,-2000), (-700,-5000), (-900,-9000)}"
+source = "decomp src/mn/mnvsmode/mnvsresults.c:mnVSResultsSetFighterPosition, mnVSResultsGetPlayerDistanceID, mnVSResultsFaceWinner, mnVSResultsGetStatusWin, mnVSResultsFuncRun"
+status = "from-decomp"
+tests = ["frontend.results"]
+notes = "The winner's random pose is drawn from the match seed (deterministic across peers), not the game's RNG."
+
+# --- projectiles: weapons, Fox's blaster and reflector (tests/ssb64/proj_*.txt) ----------------
+
+[[claim]]
+id = "ssb64.wp.blaster"
+statement = "Fox's blaster bolt: 6 damage, radius 20, angle 10, knockback growth 100 with weight-set knockback 1 and no base, shield damage 1, priority 1, one hitbox at the bolt's origin; it can hop off shields, be reflected, absorbed and shielded, and can't clank (can_setoff 0). It flies 160 units a frame and stretches (scale x += 16/3 up to 160/3)."
+value = "WPAttributes at llFoxSpecial1BlasterWeaponAttributes (file llFoxSpecial1FileID): size 40, angle 10, knockback_scale 100, damage 6, element 0, knockback_weight 1, shield_damage 1, attack_count 1, can_setoff 0, priority 1, can_hop/reflect/absorb/shield 1, knockback_base 0; WPBLASTER_VEL_X 160"
+source = "ROM data through the decomp's layout (tools/ssb64_gen.py WPAttributes); decomp src/wp/wpfox/wpfoxblaster.c, src/wp/wpvars.h"
+status = "confirmed"
+tests = ["ssb64.proj_laser_hit", "ssb64.proj_laser_clank", "ssb64.proj_laser_shield"]
+notes = "ssbwiki's 3% is not the US game's value: the bolt deals 6 (5 staled), 11 reflected. The blaster never sets its lifetime: a bolt lives until it hits, touches the stage or leaves the map bounds."
+
+[[claim]]
+id = "ssb64.wp.blaster-flinch"
+statement = "A blaster bolt only flinches: its weight-set knockback makes every hit 20.1 knockback at angle 10 (DamageN1/Hi1/Lw1 by the hurtbox's placement), hitstun 10, hitlag 7 at 6%"
+value = "knockback = ((1 + 10*1*0.05) * weight * 1.4 + 18) * 1.0 * 1.09 * 0.9174 (default handicaps)"
+source = "decomp src/ft/ftparam.c:ftParamGetCommonKnockback with the blaster's attributes"
+status = "confirmed"
+tests = ["ssb64.proj_laser_hit", "ssb64.proj_laser_air"]
+notes = ""
+
+[[claim]]
+id = "ssb64.wp.no-clank"
+statement = "Blaster bolts never clank: two bolts fired at each other pass through and both hit, and a bolt meeting a fighter's attack goes through it to the attacker"
+value = "WPAttackColl.can_setoff 0: wpProcessProcSearchHitWeapon skips the bolt, and ftMainSearchHitWeapon's setoff test requires can_setoff"
+source = "decomp src/wp/wpprocess.c:wpProcessProcSearchHitWeapon, src/ft/ftmain.c:ftMainSearchHitWeapon; the ROM's attributes"
+status = "confirmed"
+tests = ["ssb64.proj_laser_clank"]
+notes = ""
+
+[[claim]]
+id = "ssb64.wp.frame"
+statement = "A weapon made in a fighter's status update (pass 5) moves in the same frame: its first wpProcessProcWeaponMain runs that frame (priority 3), so it is detected swept from its spawn point on its first frame. Weapons run each pass after the fighters (link order)."
+value = "gcAddGObjProcess(weapon, wpProcessProcWeaponMain, 3), wpProcessProcSearchHitWeapon 1, wpProcessProcHitCollisions 0"
+source = "decomp src/wp/wpmanager.c:wpManagerMakeWeapon; research/survey/ssb64.md A.1-A.2"
+status = "confirmed"
+tests = ["ssb64.proj_laser_hit"]
+notes = "The first traced record of a bolt has pos = spawn + velocity and pos_prev = the spawn point."
+
+[[claim]]
+id = "ssb64.wp.reflect"
+statement = "A reflected weapon takes the reflector's owner, team and port, keeps its move identity (so its hits stale the reflector's queue with the original move: the US oversight), turns to fly away from the reflector (wpMainReflectorSetLR against the reflector's new facing), and its damage becomes damage * 1.8 + 0.99 (US; JP 1.5), at most 100, unless is_static_damage"
+value = "6 -> 11 -> 20 -> 36 -> 65"
+source = "decomp src/wp/wpprocess.c:wpProcessProcHitCollisions, src/wp/wpdef.h WEAPON_REFLECT_*, src/ft/ftmain.c:ftMainUpdateReflectorStatWeapon"
+status = "confirmed"
+tests = ["ssb64.proj_reflect", "ssb64.proj_reflect_break"]
+notes = "The reflector turns toward the side the bolt was on when detected (reflect_lr, from positions): a bolt detected past the reflector's centre keeps flying the way it was going (proj_reflect's second bolt)."
+
+[[claim]]
+id = "ssb64.fox.reflector"
+statement = "Fox's reflector is a sphere of 350 (joint space) at (0, 60, 0) on joint 4, up in SpecialLwLoop, Hit and Turn only (not the start); it turns weapons of up to 50 damage (damage_resist) and a stronger one breaks it (ShieldBreakFly). Reflecting costs Fox no hitlag."
+value = "FTSpecialColl at llFoxMainMotionLwReflectorFTSpecialColl: kind 0, joint 4, offset (0,60,0), size (350,350,350), damage_resist 50"
+source = "ROM data (tools/ssb64_gen.py FTSpecialColl); decomp src/ft/ftchar/ftfox/ftfoxspeciallw.c, src/ft/ftmain.c:ftMainProcParams (reflect_damage, reflect_lr branches)"
+status = "confirmed"
+tests = ["ssb64.proj_reflect", "ssb64.proj_reflect_break", "ssb64.proj_shine_air"]
+notes = "Two reflecting Foxes rally a bolt 6 -> 11 -> 20 -> 36 -> 65; the 65 breaks the next reflector."
+
+[[claim]]
+id = "ssb64.fox.reflector-hitbox"
+statement = "SSB64's reflector has no hitbox of its own, but SpecialLwStart's motion script makes an ordinary hitbox on its first frame (5%, angle 0), which launches a fighter beside Fox (75 knockback at 0%)"
+value = ""
+source = "the motion script (Fox's main motion file); traced"
+status = "confirmed"
+tests = ["ssb64.proj_shine_hit"]
+notes = ""
+
+[[claim]]
+id = "ssb64.fox.reflector-no-cancel"
+statement = "Fox can't jump (or do anything else) out of his reflector: the loop's only interrupt is the turn (stick back), the other statuses have none, and letting go of B ends it only after the 18-frame release lag, through SpecialLwEnd"
+value = "FTFOX_REFLECTOR_RELEASE_LAG 18; ftFoxSpecialLwLoopProcInterrupt -> ftFoxSpecialLwTurnCheckInterruptLoop"
+source = "decomp src/ft/ftchar/ftfox/ftfoxspeciallw.c, ftfoxstatus.h"
+status = "confirmed"
+tests = ["ssb64.proj_shine_jump"]
+notes = "Jump presses in the start, the loop and the end are ignored; the first jump comes out of Wait."
+
+[[claim]]
+id = "ssb64.fox.firefox"
+statement = "Fox's Firefox: SpecialHiStart (ground speed halves; in the air the fall stops and the drift halves), then SpecialHiHold for 35 frames (in the air 15 frames' hover, then gravity 0.5), then the flight: 115 units a frame along the angle, slowing 3.0357 a frame from its second frame, for 30 frames, then SpecialHiEnd / SpecialAirHiEnd and FallSpecial (drift 1.0, accelerating fall, landing lag speed 0.34 when it lands at vel y < -20, else Wait). On the ground the stick decides: |x| + |y| >= 45 and at 90 degrees or more from the floor's normal (and not on a platform) flies along the floor; anything else takes off, at the stick's angle (straight up below 45); |x| >= 11 turns Fox to the stick."
+value = "FTFOX_FIREFOX_LAUNCH_DELAY 35, GRAVITY_DELAY 15, DECELERATE_DELAY 2, DECELERATE_VEL 3.03571438789, DECELERATE_END 1.5, TRAVEL_TIME 30, VEL 115, ANGLE_STICK_THRESHOLD 45, MODEL_STICK_THRESHOLD 11, AIR_DRIFT 1.0, LANDING_LAG 0.34"
+source = "decomp src/ft/ftchar/ftfox/ftfoxspecialhi.c, ftfox.h"
+status = "confirmed"
+tests = ["ssb64.specials_fox_hi_up", "ssb64.specials_fox_hi_ground", "ssb64.specials_fox_hi_air", "ssb64.specials_fox_hi_hit"]
+notes = "A ground flight that runs off its floor carries on in the air with its frame count and speed (ftFoxSpecialAirHiSetStatus); specials_fox_hi_ground. The flight passes up through platforms, and for its first 15 frames down through them too (ftFoxSpecialHiProcPass)."
+
+[[claim]]
+id = "ssb64.fox.firefox-surfaces"
+statement = "A Firefox flight that newly meets a surface whose line it runs within 20 degrees of (lbCommonCheckAdjustSim2D) is turned along it at its speed, Fox facing along the new flight; a floor met any other way ends it: SpecialAirHiBound (its motion's TransN carries Fox) when the flight is more than 110 degrees from the floor's normal, SpecialHiEnd on the ground otherwise. A wall or ceiling met more steeply only blocks the body, the flight going on."
+value = "FTFOX_FIREFOX_BOUND_ANGLE 20 degrees; bound at syVectorAngleDiff3D(floor normal, velocity) > 110 degrees"
+source = "decomp ftfoxspecialhi.c:ftFoxSpecialAirHiProcMap, src/lb/lbcommon.c:lbCommonCheckAdjustSim2D / lbCommonSim2D"
+status = "confirmed"
+tests = ["ssb64.specials_fox_hi_air", "ssb64.specials_fox_hi_ceil", "ssb64.specials_fox_hi_wall"]
+notes = "lbCommonSim2D divides the dot product by the sum of the two vectors' lengths, not their product (|normal| = 1, so about 0.99 of the cosine at 115 units/frame); reproduced as written. A flight turned along a flat floor stays airborne over it for the rest of its travel, then lands in SpecialHiEnd (specials_fox_hi_air)."
+
+[[claim]]
+id = "ssb64.capture.framework"
+statement = "A grabbing status sets its catch parameters (ftParamSetCatchParams: is_catchstatus, an FTCATCHKIND mask, proc_catch, proc_capture); its attack colls are then grab boxes, a fighter whose capture_immune_mask has the mask's bit can't be taken, and the search's nearest victim runs the grabber's proc_catch and then the grabber's proc_capture on the victim. The kinds' bits: Yoshi N 0x1, Kirby N 0x2, the barrel cannon 0x4, the twister 0x8, the common grab 0x10, Falcon Dive 0x20."
+value = "FTCATCHKIND_MASK_* = 1 << nFTCatchKind*"
+source = "decomp src/ft/ftparam.c:ftParamSetCatchParams, src/ft/ftmain.c (ftMainSearchFighterCatch and the proc_catch / proc_capture calls), src/ft/ftdef.h"
+status = "confirmed"
+tests = ["ssb64.hits_grab_throw", "ssb64.specials_captain_hi_catch", "ssb64.specials_captain_hi_air"]
+notes = "engine/games/ssb64/ssb64_capture.c dispatches the procs by id; every capture starts the same way (ssb64_capture_begin) but CaptureCaptain's doesn't make the victim's holder let go."
+
+[[claim]]
+id = "ssb64.captain.falcondive"
+statement = "Falcon Dive: the ground dive leaves the ground at once; SpecialHi's TransN carries it and the stick's drift (air speed limited to 0.8 of his, acceleration 1.1) is added on top; the script's flag 1 lets |stick x| > 18 turn him; rising only a ledge is caught, falling the first 15 frames skim floors, then a ledge or a landing (Wait or Landing). Uncaught it ends in FallSpecial (drift 0.72, accelerating, always landing, LandingFallSpecial at 0.65 without interrupts). A catch (CAPTAINSPECIALHI) takes the victim into CaptureCaptain (frame 4, anim speed 0): a grounded victim stays and Falcon is pulled to it, an airborne one is pulled to him, at most 180 units a frame, between Falcon's joint 29 and the victim's TopN raised by its kind's offset; at the catch motion's end (or its flag 0) SpecialHiThrow releases the victim with the dive's throw desc (no thrown proc_status) and Falcon falls, not helpless."
+value = "FTCAPTAIN_FALCONDIVE_UNK_TIMER 15, TURN_STICK_RANGE_MIN 18, FALLSPECIAL_DRIFT 0.72, AIR_ACCEL_MUL 1.1 (US; 1.2 JP), AIR_SPEED_MAX_MUL 0.8 (US; 0.84 JP), LANDING_LAG 0.65; offsets llCaptainMainMotionSpecialHiVec2h (Mario 30,70; Fox 40,40; DK 100,250; Samus 80,210; ...)"
+source = "decomp src/ft/ftchar/ftcaptain/ftcaptainspecialhi.c, ftcaptain.h, src/ft/ftcommon/ftcommoncapturecaptain.c, src/relocData/235_CaptainMainMotion.c"
+status = "confirmed"
+tests = ["ssb64.specials_captain_hi_catch", "ssb64.specials_captain_hi_air", "ssb64.specials_captain_hi_whiff"]
+notes = "The catcher's status vars hold its flags where the victim's hold the capture flag; the game's proc_catch writes NOUPDATE through that view (ssb64_ft_captain.c CaptainHiVars). The release passes is_proc_status FALSE to ftCommonThrownReleaseThrownUpdateStats, so the launched victim carries no thrown-body hitbox (a common throw's does)."
+
+[[claim]]
+id = "ssb64.fallspecial"
+statement = "FallSpecial (helpless): drift = air_speed_max_x * the special's drift, the air speed clamped to it on entry; fast fall, else gravity with the base terminal speed (is_fall_accelerate) or the fast one; the stick drifts within the clamp (min range 8); a platform is dropped through with the stick below -44; the ledge can be caught; landing goes to LandingFallSpecial at the special's anim speed when is_goto_landing or vel y < -20, else Wait; LandingFallSpecial's interrupts are Landing's when is_allow_interrupt."
+value = "FTCOMMON_FALLSPECIAL_PASS_STICK_RANGE_MIN -44, FTCOMMON_FALLSPECIAL_SKIPLANDING_VEL_Y_MAX -20"
+source = "decomp src/ft/ftcommon/ftcommonfallspecial.c, ftcommonlanding.c"
+status = "confirmed"
+tests = ["ssb64.specials_fox_hi_up", "ssb64.specials_fox_hi_air", "ssb64.specials_fox_hi_wall"]
+notes = "ssb64_states.c ssb64_fallspecial_set; the approximate templates use it too (always landing with lag, no landing interrupts)."
+
+[[claim]]
+id = "ssb64.script.forward"
+statement = "A status entered part-way (ftMainSetStatus with frame_begin != 0) fast-forwards its motion script to that frame without its hitbox events (MakeAttackColl, Scaled, ClearAttackColl*, SetAttackColl{Offset,Damage,Size,SoundLevel}, RefreshAttackCollID), air-jump counters, sounds, flags or colour animations; the rest (waits, gotos, loops, hurtbox states, effects) runs."
+value = ""
+source = "decomp src/ft/ftmain.c:ftMainUpdateMotionEventsForward"
+status = "confirmed"
+tests = ["ssb64.specials_fox_hi_ground"]
+notes = "Seen when Firefox runs off a floor mid-flight: SpecialAirHi starts at the ground flight's frame and has no hitbox until its script's loop makes one again (3 frames)."
+
+[[claim]]
+id = "ssb64.fox.blaster-refire"
+statement = "Fox's blaster fires 23 frames into SpecialN (54 frames long); pressing B again once the motion script sets flag 1 restarts it as a new move instance (ftParamSetMotionID), so the next bolt is staled against the last"
+value = ""
+source = "decomp src/ft/ftchar/ftfox/ftfoxspecialn.c"
+status = "confirmed"
+tests = ["ssb64.proj_laser_hit", "ssb64.proj_laser_air"]
+notes = ""
+
+[[claim]]
+id = "ssb64.wp.hop"
+statement = "An airborne weapon that can hop bounces off a shield when the angle between its sweep and the contact point is under 135 degrees: its velocity turns about the contact axis by twice (angle - 90 degrees, at least 0); otherwise it ends on the shield (the blaster's proc_shield)"
+value = "WEAPON_HOP_ANGLE_DEFAULT 135 degrees"
+source = "decomp src/wp/wpprocess.c:wpProcessProcHitCollisions, src/gm/gmcollision.c:gmCollisionTestSphere (kind 1), src/wp/wpfox/wpfoxblaster.c:wpFoxBlasterProcHop"
+status = "confirmed"
+tests = ["ssb64.proj_laser_shield"]
+notes = "A short-hop bolt fired on the way down grazes a standing shield's top and hops off upward; ground shots meet it head on and end."
+
+[[claim]]
+id = "ssb64.env.teeter-z"
+statement = "The teeter snap puts the body on the edge point, depth included: a fighter jostled off z = 0 is back at z = 0 when it teeters"
+value = "*translate = edge_pos"
+source = "decomp src/mp/mpcommon.c:mpCommonCheckSetFighterCliffEdge"
+status = "confirmed"
+tests = ["ssb64.proj_reflect"]
+notes = "Found by proj_reflect (a Fox runs through the reflecting one, jostled to z = -33, and teeters)."
+
+# --- port priority (research/port_priority.md): ties settled by list order; the tiebreak rule's faithful mode ---
+
+[[claim]]
+id = "ssb64.port.ko-place"
+statement = "Fighters eliminated on the same frame are placed in list order: each elimination takes the next worse place, so the lower port places lower (a last-stock double KO goes to the higher port; SSBWiki: P4 1st .. P1 4th)"
+value = "sIFCommonBattlePlace-- per elimination"
+source = "decomp src/if/ifcommon.c:ifCommonBattleUpdateScoreStocks (via ftcommondead.c); src/mn/mnvsmode/mnvsresults.c; https://www.ssbwiki.com/Port_priority"
+status = "from-decomp"
+tests = []
+notes = "engine/frontend/fsession.c:track_kos orders same-tick eliminations the same way (faithful); the tiebreak rule draws the order."
+
+[[claim]]
+id = "ssb64.port.grab"
+statement = "Two fighters whose grabs reach each other on the same frame: the first in the list grabs (its capture's status change clears the other's is_catchstatus before its search runs); a second grabber skips a victim already captured (capture_immune_mask); equidistant victims go to the first (strict <)"
+value = ""
+source = "decomp src/ft/ftmain.c:ftMainProcSearchCatch, ftMainSearchFighterCatch"
+status = "from-decomp"
+tests = []
+notes = "Untraced (hits_grab* have one grabber). Ours: ssb64_hit.c rules_grab in the Grab phase; the tiebreak rule draws the phase's order."
+
+[[claim]]
+id = "ssb64.port.trajectory"
+statement = "Of several hits on one victim in a frame, the strongest by knockback decides the reaction (angle, element, direction, damage player); on equal knockback the first in the hit log (fighters in list order, then items, then weapons)"
+value = "if (knockback < knockback_temp) j = i"
+source = "decomp src/ft/ftmain.c:ftMainProcessHitCollisionStatsMain, ftMainProcSearchHitAll"
+status = "from-decomp"
+tests = []
+notes = "Ours: ssb64_hit.c process_hit_stats. Untraced (every hits_* scenario has one attacker)."
+
+[[claim]]
+id = "ssb64.port.ledge"
+statement = "A ledge corner is exclusive: a catch is refused while another fighter holds the same cliff line facing the same way; on a same-frame catch the earlier fighter's map proc takes it first (the lower port)"
+value = ""
+source = "decomp src/mp/mpcommon.c (is_cliff_hold, cliff_id, lr)"
+status = "from-decomp"
+tests = ["tests/ssb64/ledge_occupied.txt"]
+notes = "ledge_occupied checks occupancy, not the same-frame case."
+
+[[claim]]
+id = "ssb64.port.jostle"
+statement = "Two grounded fighters exactly level (d == 0) are pushed apart by list order: the earlier one -x (6.75) and -z (3), the later one +x and +z"
+value = "is_check_self"
+source = "decomp src/ft/ftmain.c:ftMainProcUpdateInterrupt (jostle)"
+status = "from-decomp"
+tests = []
+notes = "Ours: ssb64_game.c jostle (self_seen). The decomp's is_check_self is also set by a captured fighter, which ours skips without setting it (only matters for d == 0 with 3+ fighters)."
+
+# --- sound (research/survey/audio.md §2 SSB64; engine/games/ssb64/ssb64_sound.c, ssb64_audio.c) ------
+
+[[claim]]
+id = "ssb64.audio.fgm-ops"
+statement = "The FGM script (fgm.ucd) op 0xD3 sets the player's priority and 0xDE its exclusion group: a player entering a group stops every other player of it whose priority is not higher than its own, or itself when one is"
+value = "0xDE: if ((self.prio & 0x7F) >= (other.prio & 0x7F)) other stops; else self stops"
+source = "decomp src/libultra/n_audio/n_env.c:func_80026B90_27790 (the decomp's MUSIC_AND_SFX_DISCOVERIES.md and tools/extract_fgm.py name them otherwise)"
+status = "from-decomp"
+tests = ["engine/audio/tests/ssb64_render.c (5: two crowd chants of group 4)"]
+notes = "0xDE is the first op of every script (695 of 695), before 0xD3, so a new player compares with the default priority (unk_alsound_0x4C) and gives way to a playing one of the group with a higher priority (the crowd chants: 127)."
+
+[[claim]]
+id = "ssb64.audio.hit-fgm-kinds"
+statement = "A fighter's hit sound is dFTMainHitCollisionFGMs[fgm_kind][fgm_level], 8 kinds by 3 levels: punch, kick, coin, burn, shock, slash, fan (harisen), bat; coin and fan have one sound for every level, and bat's first two levels are punch M and L"
+value = "punch 40/38/37, kick 34/32/31, coin 216, burn 28/27/25, shock 24/23/22, slash 263/262/261, fan 51, bat 38/37/52 (FGM ids)"
+source = "decomp src/ft/ftmain.c:dFTMainHitCollisionFGMs (ftMainPlayHitSFX)"
+status = "from-decomp"
+tests = ["engine/core/tests/xhit_sound.c (the routing; the ids through build-fe/hitloud)"]
+notes = "The kinds are the shared cross-game hit sound kinds' SSB64 side (research/crossgame.md §2.13). SSB64 has no level above L and no clank sound of its own."
+
+[[claim]]
+id = "ssb64.audio.fgm-tick"
+statement = "The FGM player runs every 184 samples of the synth's 32 kHz output (5.75 ms), and its LFO periods count those ticks"
+value = "unk_alsound_0x44 = 184000000 / outputRate (us); func_800293A8 is the synth's sound-player client"
+source = "decomp src/libultra/n_audio/n_env.c:func_80026204_26E04, func_800293A8_29FA8, func_80027460_28060"
+status = "from-decomp"
+tests = []
+notes = "Ours: a mixer ticker every 276 frames at 48 kHz (ssb64_audio.c FGM_TICK)."
+
+[[claim]]
+id = "ssb64.audio.vadpcm-scale12"
+statement = "A VADPCM frame header's scale 12 shifts its residuals by 12 (the full 16-bit range); it is not silence"
+value = "residual = (nibble << 12) >> (12 - scale), no shift when scale >= 12"
+source = "mupen64plus-rsp-hle src/alist.c:adpcm_predict_frame_4bits (the RSP's decoder); the decomp's tools/audio_codec.py zeroes such frames"
+status = "unverified"
+tests = ["engine/audio/tests/ssb64_data.c"]
+notes = "153 of B1_sounds2's 322 waves have scale-12 frames (the loud ones). The HLE plugin is the emulator's reading of the RSP microcode, tier 4 for the hardware; zeroing them would silence the loudest frames of those waves (the encoder emits scale 12 for its largest steps)."
+
+[[claim]]
+id = "ssb64.audio.pan-from-x"
+statement = "A positional sound's balance is 64 - clamp((s32)(x / 8000 * 60), -60, 60), and the synth's pan 0 is the left channel, so a sound at positive x (the stage's right) is panned left"
+value = "lbCommonMakePositionFGM: balance = 64 - clamp(x/8000*60); n_env.c: em_cvolL = volume * n_eqpower[pan]"
+source = "decomp src/lb/lbcommon.c:lbCommonMakePositionFGM, src/libultra/n_audio/n_env.c (n_eqpower[0] = 32767 on the left)"
+status = "from-decomp"
+tests = ["engine/audio/tests/ssb64_render.c (1: balance 124 plays on the right)"]
+notes = "Ours reproduces it (the hit sounds). The mirror is unexpected; it is worth confirming on the emulator's audio before calling it the game's behaviour (open question)."
+
+[[claim]]
+id = "ssb64.vfx.elements"
+statement = "A hitbox's element (Hitbox.element): 0 normal, 1 fire, 2 electric, 3 slash, 4 coin, 5 freezing, 6 sleep"
+value = ""
+source = "decomp src/gm/gmdef.h nGMHitElement*"
+status = "from-decomp"
+tests = []
+notes = "Cosmetic: the house effects colour a hit's spark by it (effects.c house_element)."
+
+[[claim]]
+id = "ssb64.stage.animation"
+statement = "A stage layer (MPGroundDesc {dobjdesc, anim_joints, p_mobjsubs, p_matanim_joints}) with streams gets gcAddAnimAll at frame 0 and gcPlayAnimAll once at setup, then once a frame as its process (layer 1: mpCollisionPlayYakumonoAnim, which moves its collision too). AObjEvent32 words are opcode:7 flags:10 payload:15; joint tracks 1-10 (RotX-Z, TraI, TraX-Z, ScaX-Z), material tracks 13-22 (texture id, TraU/V, ScaU/V, next texture id, ScrU/V, LOD fraction, palette id) and 37-41 (prim, env, blend, light colours); a track's value is linear, cubic (Hermite with rates) or a step by its interpolation kind, its length advancing one a frame"
+value = ""
+source = "decomp src/gr/grdisplay.c:grDisplayMakeGeometryLayer, dGRDisplayDescs; src/sys/objanim.c:gcAddAnimAll, gcParseDObjAnimJoint, gcPlayDObjAnimJoint, gcParseMObjMatAnimJoint, gcPlayMObjMatAnim; src/sys/objdef.h AObjEvent32Kind, AObjTrackKind"
+status = "from-decomp"
+tests = []
+notes = "ssb64_model.c ssb64_stage_eval replays them render-side (layer 1's joints left at rest: the sim's stage is static). The material streams' continuous tracks are not played; texture and palette swaps are imported as variant parts."
+
+[[claim]]
+id = "ssb64.stage.light-angle"
+statement = "MPGroundData.light_angle (0x60, degrees x and y) is the fighters' light direction on the stage: gMPCollisionLightAngleX/Y, used by ftDisplayLightsDrawReflect (dir = (sin x cos y, sin y, cos x cos y))"
+value = "Peach's Castle 20 45, Sector Z 0 90, Congo Jungle 0 120, Planet Zebes 0 -60, Hyrule Castle 80 25, the rest 20 45"
+source = "decomp src/mp/mptypes.h MPGroundData; src/mp/mpcollision.c (gMPCollisionLightAngleX/Y); src/ft/ftdisplaylights.c:ftDisplayLightsDrawReflect; src/ft/ftdisplaymain.c"
+status = "from-decomp"
+tests = []
+notes = "models.c lights an SSB64 stage's scene from it (light_view)."
+
+[[claim]]
+id = "ssb64.stage.wallpaper"
+statement = "The stage's wallpaper sprite (MPGroundData.wallpaper, 300 x 220) is placed every frame from the battle camera: grWallpaperCalcPersp scales it by 20000 / (the eye-to-interest distance + 8000), clamped to 1.004..2, and moves it by the camera's angles (x = its yaw / 180 deg x width - (width - 320) / 2, clamped to [310 - width, 10]; y the same with minus the pitch and 230 - height). Yoshi's Island (and its small variant) leaves it still at scale 1 (grWallpaperMakeStatic); Sector Z scales it by 20000 / (distance + 10000) about its centre (grWallpaperCalcSector, at 10 - 300 (s - 1) / 2)."
+value = "8000, 1.004..2; Sector 10000"
+source = "decomp src/gr/grwallpaper.c grWallpaperCalcPersp, grWallpaperCalcSector, grWallpaperMakeDecideKind"
+status = "from-decomp"
+tests = []
+notes = "models.c wallpaper_draw; checked against m64probe --offscreen frames on the eight stages (MSSB64-LOOK). Before it the wallpaper filled the view unscaled: Peach's Castle's castle was small and sharp where the game shows it large and soft."
+
+[[claim]]
+id = "ssb64.stage.map-objects"
+statement = "Some stages draw objects of their own beside the four MPGroundDesc layers, from a file whose head is MPGroundData.map_nodes minus the object's MapHead offset: Dream Land's Whispy eyes (0x10F0) and mouth (0x1770) and its two flower rows (0x2A80 on DL link 4 with layer 0, 0x31F8 on DL link 16, drawn before layer 3), Planet Zebes' acid (0x0B08, DL link 12: after the fighters, Z-buffered, starting at y -3600) and Yoshi's Island's three clouds (the tree at 0x0100 placed at each cloud yakumono, a cloud DObj 0x0580 / 0x04B8 under each of its children, made visible by llGRYosterMapCloudSolidMatAnimJoint 0x0670). DObjDLLink lists send each list to its own DL head (gSYTaskmanDLHeads[list_id]); the heads run one after another, so every object's head-0 lists draw before any head-1 list and the RDP state carries over within a head only."
+value = ""
+source = "decomp src/gr/grcommon/grpupupu.c grPupupuInitAll / grPupupuMakeMapGObj, grzebes.c grZebesMakeAcid, gryoster.c grYosterInitAll / grYosterUpdateCloudAnim; src/sys/objdisplay.c gcDrawDObjDLLinks; src/sys/taskman.c gSYTaskmanDLHeads; symbol offsets from the decomp's map file"
+status = "from-decomp"
+tests = []
+notes = "ssb64_model.c kStageExtras. Billboard DObjs (nGCMatrixKind 48) are drawn facing +z; Whispy's blink and wind, the acid's rise and the clouds' sinking and evaporating are not played (divergence ssb64.stage.map-objects-static). G_MODIFYVTX (where 0x14 ST, 0x10 RGBA), which the front flower row's stems use, is implemented in ssb64_gbi.c."
+
+# --- Smash Remix (+EXTRA) mod packs (engine/games/ssb64/ssb64mods.c) -------------------------------
+
+[[claim]]
+id = "ssb64.mod.file-table"
+statement = "Smash Remix keeps vanilla's file table at ROM 0x1AC870 (lLBRelocTableAddr) and grows it; its end is the first entry after vanilla's count whose four u16 fields are all zero, as vanilla's terminating entry"
+value = "Remix 2.0.1 +EXTRA 0.6.0: 0x1D8C files (vanilla 0x854)"
+source = "the patched ROM; decomp src/lb/lbreloc.c (the table and its extra bounding entry)"
+status = "confirmed"
+tests = ["engine/patch/tests/packs.c"]
+notes = "ssb64_rom_load_mod. Every character's files load through the vanilla loader (VPK0, internal and external relocations) unchanged."
+
+[[claim]]
+id = "ssb64.remix.character-structs"
+statement = "Remix grows dFTManagerDataFiles (ROM 0x92610: one FTData * per character id) in place to 116 ids; vanilla's FTData structs and motion arrays stay in their overlay (ROM = RAM - 0x80084800), Remix's are in its expansion-pak segment (ROM = RAM - 0x80400000 + 0x3800000); vanilla's submotion arrays are in a scene overlay not mapped this way"
+value = ""
+source = "the patched ROM (vanilla's 12 structs give kSSB64Chars' files and attribute offsets); decomp src/ft/fttypes.h FTData"
+status = "confirmed"
+tests = ["engine/patch/tests/packs.c"]
+notes = "FTData +0x00 main file, +0x04 main-motion file, +0x60 FTAttributes offset, +0x64 main motion descs (12 bytes: anim file, script offset with 0x80000000 none, FTAnimDesc), +0x68 submotion descs, +0x6C main motion count. The art index's Python reader (tools/mod_art/n64_melee.py) used the same mapping."
+
+[[claim]]
+id = "ssb64.remix.names"
+statement = "Remix's character names are a table of string pointers into its expansion segment followed by a byte table of the same length giving each name's character id (the training-mode order: Mario, Fox, ... then +EXTRA's, the variants, the polygons)"
+value = "Remix 2.0.1 +EXTRA 0.6.0: 113 names at ROM 0x3915FF8, ids at 0x39161C0"
+source = "the patched ROM"
+status = "confirmed"
+tests = ["engine/patch/tests/packs.c"]
+notes = "ssb64mods.c read_names finds it by its first two names and ids, not by address."
+
+[[claim]]
+id = "ssb64.remix.extra-ids"
+statement = "+EXTRA 0.6.0 inserts its 19 character ids at 0x4D..0x5F, after Remix 2.0.1's Lanky Kong (0x4C), moving Remix's own polygon variants to 0x60..0x73"
+value = "Birdo 0x4D ... Young Zelda 0x5F"
+source = "the patched ROM's name table (ssb64.remix.names)"
+status = "confirmed"
+tests = ["engine/patch/tests/packs.c"]
+notes = "The art index's script assumed +EXTRA appended after 0x60 (tools/mod_art/n64_melee.py first_extra); its portraits were matched by order, so they're unaffected."
+
+[[claim]]
+id = "ssb64.remix.costumes"
+statement = "A Remix character's costumes are its stock icon's palettes (FTAttributes.sprites' LUT array, counted while distinct), each a frame of its costume material animation as in vanilla; Remix's FTCostume table (dFTParamCostumeIDs, grown to 116 ids at ROM 0x38AC830) names fewer for some"
+value = "Remix 2.0.1: 44 characters, 262 costumes (the art index's count); +EXTRA: 94"
+source = "the patched ROM; decomp src/ft/ftparam.c dFTParamCostumeIDs"
+status = "unverified"
+tests = ["engine/patch/tests/packs.c"]
+notes = "Whether Remix's select screen offers every palette (vanilla Pikachu has a fifth it never uses) isn't checked. Kazuya's last three render alike."
+
+[[claim]]
+id = "ssb64.remix.portraits"
+statement = "Smash Remix's select-screen portraits are 32x32 Sprites (a 1-pixel frame round 28x28 of art) in file 0xA05 (File.CHARACTER_PORTRAITS), reached through a table of u32 file offsets indexed by character id (CharacterSelect.asm portrait_offsets laid out per id, +EXTRA's characters included)"
+value = "Remix 2.0.1 +EXTRA 0.6.0: the table at ROM 0x3957168, 116 entries"
+source = "the patched ROM; Smash Remix's File.asm and CharacterSelect.asm (tools/mod_art/n64_melee.py)"
+status = "unverified"
+tests = []
+notes = "ssb64mods.c ssb64mods_portrait_load finds the table as the longest run of words that each point at a valid Sprite header in file 0xA05 (width and height 1..512, scale 1.0, 1..64 bitmaps), at least 48 long with 24 different values: the address moves between builds. Checked by eye: all 45 new characters' portraits are theirs. (Metal Mario's, 0x0D, is a chrome face full of reflections: its own art.)"
+
+[[claim]]
+id = "ssb64.art.portrait-name"
+statement = "SSB64's CSS portraits (file 0x13, 45x43 RGBA32 Sprites) have the fighter's name baked in along the top (rows 1..9) and a 1-pixel frame (column 0, row 0, column 44)"
+value = ""
+source = "the sprites themselves (US ROM); ref: src/mn/mnplayers/mnplayersvs.c:mnPlayersVSMakePortrait"
+status = "confirmed"
+tests = []
+notes = "models.c cellart_build crops them to x 1..43, y 10..42 and enlarges them 4x by pixel replication for the select screen's cells (which print the name themselves)."
+
+[[claim]]
+id = "ssb64.remix.music-table"
+statement = "Remix grows the music table that ROM 0x3D768 points at: u16 at +2 is the track count, then (offset, size) u32 pairs; ids 0x00-0x2E are vanilla's 47 and Remix's src/midi.asm inserts its MIDIs from 0x2F in source order"
+value = "Remix 2.0.1 + EXTRA 0.6.0: 417 tracks (table at ROM 0x3282DF0); the public source (master, 2026-10-01) inserts 328 (0x2F-0x176), each one's size equal to the ROM entry's; the 42 after (0x177-0x1A0) are +EXTRA's"
+source = "the patched ROM; github JSsixtyfour/smashremix src/midi.asm (insert_midi, MUSIC_TABLE)"
+status = "confirmed"
+tests = ["tools/inventory/inv_ssb64.py"]
+notes = "Checked by comparing every inserted file's size (src/music/*.bin, case-insensitive) with the ROM entry's: 328 of 328 equal. tools/inventory reads titles from the ROM (ssb64.remix.bgm-titles), so +EXTRA's tracks are titled though the source doesn't list them."
+
+[[claim]]
+id = "ssb64.remix.bgm-titles"
+statement = "Remix's BGM.string_table holds, per BGM id, two RAM pointers (game title, track title; 0 = untitled) in its expansion segment (RAM 0x80400000 = ROM 0x3800000)"
+value = "Remix 2.0.1 + EXTRA 0.6.0: at ROM 0x38A5BE0, 417 rows; 53 of the 370 non-vanilla ids untitled (victory themes, menu songs and 14 of +EXTRA's)"
+source = "the patched ROM; github JSsixtyfour/smashremix src/BGM.asm string_table"
+status = "confirmed"
+tests = ["tools/inventory/inv_ssb64.py"]
+notes = "Found by its first rows (Kirby Super Star / Dream Land, row 3 Mushroom Kingdom (Hurry Up!)), not by a fixed address."
+
+[[claim]]
+id = "ssb64.remix.stage-tables"
+statement = "Remix's stage ids 0x00-0x28 are vanilla's ground kinds; Stages.asm add_stage appends ids from 0x29 (in source order) to its string, class, default-music (u16 track+1, 0 = the stage file's bgm_id), alternate-music (3 u16 + pad per id, 0xFFFF none) and icon-offset (u32: file index << 24 | Sprite offset in File.STAGE_ICONS 0xA04) tables; 0xDE is id.RANDOM"
+value = "Remix 2.0.1 + EXTRA 0.6.0: 233 names (0x29-0xD7 Remix's 175, equal to the source's; 0xD8-0xE8 +EXTRA's 16 around RANDOM)"
+source = "the patched ROM; github JSsixtyfour/smashremix src/Stages.asm (add_stage, string_table, class_table, default_music_track_table, alternate_music_table, icon_offset_table)"
+status = "confirmed"
+tests = ["tools/inventory/inv_ssb64.py"]
+notes = "The ROM tables are found by rows the source fixes (vanilla classes, Deku Tree's and First Destination's songs, the first icon offsets). +EXTRA's stages carry their tracks and icons in the same tables."
+
+[[claim]]
+id = "ssb64.metal.vs"
+statement = "Meta Crystal (nGRKindMetal, the 1P game's Metal Mario stage) plays as a VS stage: its ground file has spawn points for players 1..4, a revival point, a ledge at the right end, blast zones and camera bounds, and no stage objects (grMainSetupMakeGround makes none past the VS kinds)"
+value = "file 0x10D: spawns (-960, 135) (-330, 45) (525, 30) (1545, 315), revival (0, 1710), blast -10000 / 10000 / 9000 / -4200, top platform line 0 (pass-through, y 948)"
+source = "the ROM's ground file (engine/games/ssb64/ssb64_stage.c); ssb64 src/gr/grmainsetup.c"
+status = "confirmed"
+tests = ["tests/ssb64/rebirth_metal.txt"]
+notes = "The probe sets gkind 13 through the VS scene like the eight VS stages and the match runs (unlike Final Destination, DESIGN §6); ssb64sim matches the 800-tick trace, a fall past the bottom blast line and the revival included."
+
+[[claim]]
+id = "ssb64.remix.ram-scripts"
+statement = "A Smash Remix character's FTMotionDesc script field is one of: 0x80000000 (none), an offset into its main-motion file (vanilla's convention; Remix's clones may share another's file: Falco's is Fox's, 0xD0), or a RAM address in Remix's expansion-pak segment (0x80400000.., ROM = RAM - 0x80400000 + 0x3800000) where Remix keeps its own move scripts; the jumps, subroutines, parallel streams and SetThrow descs inside those scripts are RAM addresses in the same segment"
+value = "Remix 2.0.1 +EXTRA 0.6.0: Falco (0x1D) has 65 of 219 motions' scripts in RAM (its attacks)"
+source = "the patched ROM's motion descs (research scratch rx.py); Smash Remix source src/moveset.asm (its macros write the pointers as dw {address}), https://github.com/JSsixtyfour/smashremix"
+status = "unverified"
+tests = []
+notes = "ssb64_script.c (ssb64_script_ram) reads such scripts from the pack's ROM while a mod character is built; SetThrow's FTThrowHitDesc is copied into the match arena. Checked by the sweep (31 of 45 Remix characters pass), not by a trace."
+
+[[claim]]
+id = "ssb64.remix.commands"
+statement = "Smash Remix adds motion-script commands 0xD0..0xDC (the command's top byte; the vanilla parser's opcodes stop at 51): 0xD0 frame speed multiplier, 0xD1 armour, 0xD2 hitbox direction, 0xD3 TopN translation multiplier, 0xD4 Y velocity, 0xD5 fast fall, 0xD6 random SFX (8 bytes), 0xD7 kinetic state, 0xD8 hitbox FGM, 0xD9 env colour (8 bytes), 0xDA switch direction, 0xDB go to moveset file (jump to the character's main-motion file + the low 16 bits), 0xDC voice SFX (8 bytes); the others are 4 bytes"
+value = ""
+source = "Smash Remix source src/command.asm (command_table, each command's COMMAND_LENGTH), https://github.com/JSsixtyfour/smashremix"
+status = "unverified"
+tests = []
+notes = "ssb64_script.c: 0xDB is translated as a jump; the others are skipped by their lengths (divergence ssb64.mods.remix-code)."
+
+# --- texture labels for the themes' recolour (2026-10-02; engine/render/skinbuild.c, engine/games/ssb64/ssb64_skin.c) ---
+
+[[claim]]
+id = "ssb64.skins.costumes"
+statement = "An SSB64 fighter's costumes are its material animation at frame = costume: colour-indexed textures' palettes swapped and the materials' primitive colours changed (Mario: cap and shirt PRIM ff0000 -> ffe700 in costume 1); textured draws are TEXEL0 x SHADE under a white environment, untextured ones PRIM x SHADE; the model's parts keep their order across costumes"
+value = "texture key = the first part drawing it (j<joint>[m][t][x<n>]); flats @<part>d<draw>"
+source = "the four costumes of each fighter dumped (draw combiners, prim/env colours, texture keys) and labelled with ssb64modeltool --labels all (2026-10-02)"
+status = "unverified"
+tests = ["render_skins", "frontend_skins"]
+notes = "Presentation only (FRONTEND §3.18): hints the labeller weighs against colour, the zones and the costumes' variance; overrides in data/skins/ssb64/ correct the rest."
+
+# --- the match start (engine/core/sm_start.c) -------------------------------------------------------------------------
+
+[[claim]]
+id = "ssb64.start.countdown"
+statement = "The VS start: the fighters are made at frame 0 with their control locked (ftParamLockPlayerControl, game_status Wait); ifCommonEntryAllThread sleeps 90 frames, then ifCommonCountdownThread slides the traffic light in for 60 frames and counts 120: Three (FGM 470) at ~210, Two (469) ~270, One (467) ~330; at ~390 ifCommonAnnounceGoSetStatus unlocks every fighter's control, sets game_status Go and plays Go (490); the GO sprite stays 60 frames"
+value = "3 at 210, 2 at 270, 1 at 330, GO at 390"
+source = "ssb64 src/if/ifcommon.c:ifCommonEntryAllThread, ifCommonCountdownThread, ifCommonAnnounceGoSetStatus; ft/ftparam.c:ftParamLockPlayerControl; gm/gmsound.h (US ids)"
+status = "from-decomp"
+tests = ["frontend_countdown"]
+notes = "+-1 frame for the threads' start. GameSet is FGM 488, TimeUp 527, SuddenDeath 514, NoContest 502, WinnerIs 534."
+
+# --- the narrator's name calls (SM_CALL_NAME; sysaudio names/, tools/announcers.py for the mod packs) ---------------
+
+[[claim]]
+id = "ssb64.mod.remix-names"
+statement = "Smash Remix's characters' name calls: a u32 FGM id per character id in the table at ROM 0x38ACF70 (a u16 table at 0x39562DC agrees but for Sandbag); the sound settings at 0x3D750 point at Remix's relocated bank and FGM tables (1924 scripts, 1516 waves), whose end fields still give vanilla's lengths: an entry past that length resolves into a relocated block found by anchoring vanilla's data. Each new call is one VADPCM wave played at note 13, cents -1200 (vanilla's calls' setting: 16 kHz)"
+value = "43 of the 45 new characters have their own call (FGMs 709..1905); Metal Mario plays vanilla's 462; Sandbag's entry is Marth's (864). The narrator itself (3-2-1, GO, GAME, the winner is, the twelve names) is vanilla's waves"
+source = "the patched ROM (remix-2.0.1-extra-0.6.0), reversed; Smash Remix's source isn't in hand (tier 4)"
+status = "unverified"
+tests = []
+notes = "tools/announcers.py renders them; the engine's ssb64_audio reads vanilla's fixed offsets and sizes, so it can't play a Remix ROM's sounds yet."
+
+# --- the menus' sounds (a UI sound map for the engine's own menus; US FGM ids, gm/gmsound.h, numbered with -DREGION_US) ---
+
+[[claim]]
+id = "ssb64.ui.css-hover-fgm"
+statement = "The VS character select plays no sound when the cursor moves onto a new fighter's portrait: mnPlayersVSUpdateCursorNoRecall / mnPlayersVSAdjustCursor call no FGM"
+value = "none"
+source = "ssb64 src/mn/mnplayers/mnplayersvs.c (every func_800269C0_275C0 call in the file read)"
+status = "from-decomp"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.ui.css-select-fgm"
+statement = "Dropping a held puck on a fighter (mnPlayersVSSelectFighterPuck -> mnPlayersVSAnnounceFighter) plays FGM 121 (nSYAudioFGMMarioDash, a short tap) and the narrator's name call; picking a puck up (mnPlayersVSSetCursorGrab) plays FGM 127 (nSYAudioFGMSamusDash). A costume change on C (mnPlayersVSUpdateCostume) plays FGM 164 (nSYAudioFGMMenuScroll2); a taken costume or an empty drop plays 165 (nSYAudioFGMMenuDenied)"
+value = "select 121 (+ name call), grab 127, costume 164, denied 165"
+source = "ssb64 src/mn/mnplayers/mnplayersvs.c:mnPlayersVSAnnounceFighter, mnPlayersVSSetCursorGrab, mnPlayersVSUpdateCostume, mnPlayersVSSelectFighter"
+status = "from-decomp"
+tests = []
+notes = "The enum names (MarioDash, SamusDash) are the decomp's guesses at the FGMs' other uses; what they sound like in the CSS is untested."
+
+[[claim]]
+id = "ssb64.ui.confirm-fgm"
+statement = "START on a ready VS character select plays FGM 618 (nSYAudioVoicePublicCheer, the crowd cheer), then the scene leaves 30 ticks later; START when not ready plays 165 (nSYAudioFGMMenuDenied)"
+value = "618; denied 165"
+source = "ssb64 src/mn/mnplayers/mnplayersvs.c:mnPlayersVSFuncRun"
+status = "from-decomp"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.ui.stage-move-fgm"
+statement = "Moving the stage select's cursor (any direction) plays FGM 164 (nSYAudioFGMMenuScroll2)"
+value = "164"
+source = "ssb64 src/mn/mnmaps/mnmaps.c:mnMapsFuncRun"
+status = "from-decomp"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.ui.stage-select-fgm"
+statement = "A or START on the stage select plays FGM 159 (nSYAudioFGMStageSelect); B returns to the CSS silently"
+value = "159"
+source = "ssb64 src/mn/mnmaps/mnmaps.c:mnMapsFuncRun"
+status = "from-decomp"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.ui.forward-back-fgm"
+statement = "The generic menus (mode select, VS mode, VS options) play FGM 158 (nSYAudioFGMMenuSelect) on A, FGM 164 (nSYAudioFGMMenuScroll2) on a vertical cursor move, FGM 163 (nSYAudioFGMMenuScroll1) on a left/right value change, and nothing on B (back is silent)"
+value = "forward 158, move 164, value 163, back none"
+source = "ssb64 src/mn/mncommon/mnmodeselect.c:mnModeSelectFuncRun; src/mn/mnvsmode/mnvsmode.c:mnVSModeMain; src/mn/mnvsmode/mnvsoptions.c"
+status = "from-decomp"
+tests = []
+notes = "The CSS's on-screen Back button (mnPlayersVSCursorProcUpdate) plays 164; holding B 40 ticks (mnPlayersVSDetectBack) leaves silently."
+
+[[claim]]
+id = "ssb64.vfx.particle-banks"
+statement = "A particle bank is a script file (.scb: count, file-relative offsets, 0x30-byte LBScript headers then bytecode) and a texture file (.txb: count, offsets, LBTexture {count, fmt, siz, w, h, flags, image offsets, palette offsets}); efcommon (bank 0 in a match, efDisplayInitAll) has 119 scripts and 47 textures; the opcodes are lbParticleUpdateStruct's 0x80-0xFF, waits below 0x80"
+value = "ROM: efcommon_scb 0xAC7340-0xAC9DE0, efcommon_txb 0xAC9DE0-0xB16C80 (US)"
+source = "decomp src/lb/lbparticle.c:lbParticleSetupBankID, lbParticleUpdateStruct; src/ef/efparticle.c:efParticleGetLoadBankID; PARTICLE_BANK_DISCOVERIES.md; the matching ELF's *_scb/_txb ROM_START/END"
+status = "from-decomp"
+tests = ["engine/games/ssb64/fxtests/banks.c"]
+notes = "ssb64_ptcl.c reads every bank from the ROM; the test checks each bank's counts and runs every efcommon script."
+
+[[claim]]
+id = "ssb64.vfx.efdesc"
+statement = "The effect manager's model effects are EFDesc {flags (0x1 own root DObj, 0x4 a DObjDesc tree), dl_link, file, transform kinds x2, update, display, offsets of DObjDesc, MObjSubs, AnimJoint, MatAnimJoint in the file}; the tree's DObjs take MObjs and streams by tree index; kinds 79/80 copy a fighter joint's matrix / position, 68 Sca+Tra, 69 RotSca, 33-50 and 70 billboards"
+value = "gen/ssb64_efx_table.h (tools/ssb64_efx_gen.py)"
+source = "decomp src/ef/efmanager.c:efManagerMakeEffect and its EFDesc initializers; src/sys/objdisplay.c:gcPrepDObjMatrix; src/lb/lbcommon.c:dLBCommonFuncMatrixList"
+status = "from-decomp"
+tests = ["engine/games/ssb64/fxtests/adapter.c"]
+notes = "Every desc builds from the ROM's files but the three of the items' common file (not loaded: no items)."
+
+[[claim]]
+id = "ssb64.vfx.colanim-scripts"
+statement = "The colour animations (dGMColScriptsDescs: {script, priority, is_unlocked}, 86 entries in the US build) and their scripts are overlay 2's data, at ROM = address - 0x800D6490 + 0x51C90; their effect events (gmColEvent 13/14) have the motion scripts' 4-word layout and go through ftParamMakeEffect"
+value = "dGMColScriptsDescs at 0x8012DBD0 (ROM 0xA93D0)"
+source = "decomp src/gm/gmcolscripts.c, src/ft/ftmain.c:ftMainUpdateColAnim, ftparam.c:ftParamCheckSetColAnimID; the matching ELF's ovl2_VRAM / ovl2_ROM_START"
+status = "from-decomp"
+tests = ["engine/games/ssb64/fxtests/adapter.c"]
+notes = "ssb64_vfx.c runs them from the ROM's bytes (the burn's flames, the electric shocks, the charge sparkle)."
+
+[[claim]]
+id = "ssb64.vfx.display-modes"
+statement = "The effects' display links (15, 18) draw with efDisplayCLDProcDisplay's modes (G_RM_CLD_SURF, the Z-buffer off, alpha threshold 8) unless an effect's lists or display set their own; particles likewise (efDisplayZPerspCLDProcDisplay)"
+value = ""
+source = "decomp src/ef/efdisplay.c; the emulator's frames (tools/ssb64fx_compare.sh fx_shield: the shield bubble covers its fighter whole)"
+status = "unverified"
+tests = []
+notes = "Which of efDisplayMakeCLD / MakeXLU's displays last sets the modes before the effects depends on the display priority order, which we took from the emulator's frames, not the code."
+
+[[claim]]
+id = "ssb64.passive.charge"
+statement = "A fighter's passive vars (FTStruct.passive_vars) are set only when the fighter is made (ftManagerMakeFighter): DK's and Samus's stored charge survives the statuses between uses and a lost stock. A hit during the charging statuses empties it (their proc_damage), firing or punching takes it. mpCommonSetFighterLandingParams, run on every landing (not a floor projection) and ledge catch, resets Samus's air-shot count, Mario's and Luigi's tornado flag, Captain Falcon's and Jigglypuff's air counters."
+value = "SSB64PassiveVars in Entity.sm.inst (ssb64_states.h)"
+source = "decomp src/ft/ftmanager.c:ftManagerMakeFighter, src/mp/mpcommon.c:mpCommonSetFighterLandingParams, mpCommonRunFighterSpecialCollisions"
+status = "confirmed"
+tests = ["ssb64.specials_donkey_n", "ssb64.specials_samus_n"]
+notes = "Melee's equivalent (Fighter.u) is reset by each kind's OnDeath; SSB64 has no such reset."
+
+[[claim]]
+id = "ssb64.donkey.giantpunch"
+statement = "Giant Punch: each time the loop's animation comes round (anim_frame in [0, anim_speed)) after the first, a level is added, up to 10; the tenth plays the loop at double speed and stops the charging (Wait or Fall). B or A punches (the start takes them too); Z stores the charge; on the ground a sideways stick tap rolls (ftCommonEscapeCheckInterruptSpecialNDonkey). The punch takes the stored level (SpecialNFull at 10): the ground punch slides 8 units a level, and the uncharged-to-partial punch's new hitboxes get 2 damage a level."
+value = "FTDONKEY_GIANTPUNCH_CHARGE_MAX 10, CHARGE_DAMAGE_MUL 2, CHRAGE_ANIM_SPEED 2.0, VEL_MUL 8.0"
+source = "decomp src/ft/ftchar/ftdonkey/ftdonkeyspecialn.c, ftdonkey.h"
+status = "confirmed"
+tests = ["ssb64.specials_donkey_n", "ssb64.specials_donkey_n_hit"]
+notes = "A level-1 punch on Mario dealt 20 (specials_donkey_n_hit)."
+
+[[claim]]
+id = "ssb64.samus.chargeshot"
+statement = "Charge Shot: the start's speed is 1 - 0.16 * level / 7; the ground loop holds the shot in the cannon (joint 16, 180 along it; a weapon without a hitbox) and adds a level every 20 frames, up to 7, where the shot is put away and Samus stands (Wait); B or A fires (SpecialNEnd), a sideways roll or Z stores. In the air the start always fires. At the end's flag 0 the held shot is fired (moved to the cannon, swept from Samus) or a new one made; per level (0..7) speed 60..74, damage 3, 6, 9, 12, 15, 18, 21, 26, hitbox size 100..260, priority 2 at full. Recoil: ground speed -(2(level+1) + 10); in the air x = (2(level+1) + 10) away from the facing and y at least level+1 + 20 - 10 * air shots since landing."
+value = "FTSAMUS_CHARGE_MAX 7, CHARGE_INT 20, CHARGE_OFF_X 180, CHARGE_RECOIL_BASE 10, _MUL 2, _ADD 20; dWPSamusChargeShotWeaponAttributes"
+source = "decomp src/ft/ftchar/ftsamus/ftsamusspecialn.c, ftsamus.h, src/wp/wpsamus/wpsamuschargeshot.c"
+status = "confirmed"
+tests = ["ssb64.specials_samus_n"]
+notes = "The loop's escape passes no item-throw buffer to ftCommonEscapeSetStatus (undefined in the game); with items off it is never read. The shot's sprite size and spin are presentation."
+
+[[claim]]
+id = "ssb64.ness.psimagnet"
+statement = "PSI Magnet: SpecialLwStart (the air one halves the drift and stops the fall; 4 frames' hover then gravity 0.8), then SpecialLwHold with the absorber up (is_absorb with llNessMainMotionLwAbsorbFTSpecialColl, the same sphere test as a reflector). A weapon that can be absorbed and meets it is taken (its proc_absorb, usually its end) and heals Ness by twice its staled damage (percent kept at 0 or more), unless can_not_heal; the fighter's absorb branch (ftNessSpecialLwProcAbsorb) turns Ness toward it and plays SpecialLwHit, back to the hold at the script's flag 1. B let go ends it after a 30-frame release lag (SpecialLwEnd). The ground and air statuses switch keeping the frame and the absorber."
+value = "FTNESS_PSYCHICMAGNET_RELEASE_LAG 30, GRAVITY_DELAY 4; air gravity 0.8"
+source = "decomp src/ft/ftchar/ftness/ftnessspeciallw.c, ftness.h, src/ft/ftmain.c (ftMainUpdateAbsorbStatWeapon, ftMainProcParams)"
+status = "confirmed"
+tests = ["ssb64.specials_ness_lw"]
+notes = "Two of Fox's bolts (6 each) healed Ness from 30% to 18% and then 6%. The absorber is also the core Reflector in SM_RFL_ABSORB mode, so other games' projectiles can be absorbed (sm_article.c)."
+
+[[claim]]
+id = "ssb64.pikachu.quickattack"
+statement = "Quick Attack: SpecialHiStart / SpecialAirHiStart hold the motion's first frame (anim speed 0) for 20 frames, intangible (colanim 0x39; the air one falls at gravity 0.8). The zip (SpecialHi / SpecialAirHi, also frozen, 5 frames) takes the stick: a magnitude (clamped to 80) of 60 or more at 90 degrees or more from the floor's normal, not on a platform, zips along the ground at 3 * mag + 90; anything else goes through the air along the stick (more than 60), else straight up at full speed (mag 80). The body joint pitches along the flight, scaled (0.8, 0.8, 1.2). The end (SpecialHiEnd / SpecialAirHiEnd) keeps a fifth of the zip's speed; its script's flag 1 is a one-frame window where a stick of 60 or more turned more than 42 degrees from the first zip's zips again at 0.9 of the speed (once). Until the window the air end eases its rise (y -= y / 9); after it, gravity and a halved drift. The air zip passes platforms for 2 frames; a floor met more than 135 degrees from the zip ends it there (SpecialHiEnd), a shallower one carries it along the ground; a ceiling or wall met that way ends it in the air. The air end goes helpless (FallSpecial: drift 0.4, landing 0.4)."
+value = "FTPIKACHU_QUICKATTACK_*: START_TIME 20, ZIP_TIME 5, VEL_BASE 3, VEL_ADD 90, VEL_MUL 0.9, STICK_RANGE_MIN 60, ANGLE_DIFF_MIN 42 deg, HALT_ANGLE 135 deg, VEL_BAK_MUL 0.2, VEL_Y_DIV 9, PASS_BUFFER_MAX 2"
+source = "decomp src/ft/ftchar/ftpikachu/ftpikachuspecialhi.c, ftpikachu.h, ftpikachustatus.h; src/ft/ftdata.c dFTPikachuMotionDescs (its last row, SpecialAirHiEnd's, is written without braces)"
+status = "confirmed"
+tests = ["ssb64.specials_pikachu_hi_ground", "ssb64.specials_pikachu_hi_air"]
+notes = "The zips' motions run at speed 0 (frozen), not only the start's. tools/ssb64_tables.py missed the brace-less motion row, so SpecialAirHiEnd had no animation until 2026-10-11."
+
+[[claim]]
+id = "ssb64.pikachu.thunder"
+statement = "Thunder: SpecialLwStart's script flag 0 makes the bolt (else SpecialLwLoop's set-up does): its head, a weapon with no hitbox, 500 under the map's top bound over joint 11, falling 450 a frame for at most 40 frames, scaled 0.5, in a new weapon group (wpManagerGetGroupID). Each frame the head makes a trail segment where it is (WEAPON_FLAG_PARENT_WEAPON: the head's owner, player, lr, staleness; the head's group and attack records), the bolt's hitbox, which pierces and lives until its lifetime (10) drops under 6. Weapons of a group share their attack records (wpProcessUpdateHitInteractStats), so the bolt hits a fighter once. The loop strikes Pikachu when the head is within 200 across and 800 up or down of his position (the head's y + 225): SpecialLwHit (the air one sets vel y 20, gravity 0.5), the head ends; the head's stage contact, its 40 frames' end or its fall past the map bounds (proc_dead) set the owner's is_thunder_destroy, and the loop goes to SpecialLwEnd. The loop's proc_damage (ftPikachuSpecialLwProcDamage) is set before ftMainSetStatus clears it, so it never runs."
+value = "FTPIKACHU_THUNDER_*: SPAWN_JOINT 11, SPAWN_OFF_Y 500, VEL_Y -450, COLL_OFF_Y 225, COLLIDE_X 200, COLLIDE_Y 800, HIT_GRAVITY 0.5, HITVEL_Y 20; WPPIKACHUTHUNDER_SPAWN_LIFETIME 40, TRAIL_LIFETIME 10, EXPIRE 6"
+source = "decomp src/ft/ftchar/ftpikachu/ftpikachuspeciallw.c, ftpikachu.h; src/wp/wppikachu/wppikachuthunder.c; src/wp/wpmanager.c (WEAPON_FLAG_PARENT_WEAPON, wpManagerGetGroupID); src/wp/wpprocess.c (wpProcessUpdateHitInteractStats, proc_dead at the map bounds)"
+status = "confirmed"
+tests = ["ssb64.specials_pikachu_lw"]
+notes = "Traced on Dream Land: the head ending on the top platform, the trail hitting Mario on the left platform, the strike on the ground and in the air (after a double jump). The heads and trail segments match the probe's weapons (59 head and 244 segment frames). A segment made in a slot before its head's runs its weapon main at once (the game appends it to the weapon link, so it runs later in the same pass)."
+
+[[claim]]
+id = "ssb64.pikachu.thunderjolt"
+statement = "Thunder Jolt: SpecialN / SpecialAirN's proc_accessory (after the map; also run by ftMainSetStatus for a status change made between the update and the map) makes the air jolt when the script's flag 0 is set: from joint 11, 40 a frame at -45 degrees forward (WEAPON_FLAG_COLLPROJECT), 100 frames' life (US), gravity 0 and a 50 fall cap. A floor (wpMapTestAllCheckFloor) or a wall (its y clamped to the wall's ends) makes a ground jolt there (COLLPROJECT | PARENT_WEAPON: the air jolt's life and line ids, its map run at once, its result unused). The ground jolt runs at 55 along its line (rotate.z = atan2(-n.x, n.y) of the line's normal; on a floor x by lr, on a wall up for lr 2, down for lr 3): its map keeps it on the line (the distance across added) and, off the line's end, takes the line linked there (a floor's prev / next, a wall's next up / prev down): a wall or floor round the corner (placed at its end; a turn over 100 degrees ends it), else, unless crossing onto a wall from a floor or onto a floor from a wall this frame (mpCollisionCheck*LineCollisionDiff, not the line linked at its own end), it ends. A wall jolt meeting a ceiling ends. Its hit, shield, setoff and absorb end it; a reflect resets its life."
+value = "WPPIKACHUJOLT_VEL 55, LIFETIME 100 (US; 120 elsewhere), TVEL 50 (US), GRAVITY 0, ROTATE_ANGLE_MAX 100 deg; FTPIKACHU_THUNDERJOLT_SPAWN_JOINT 11, SPAWN_ANGLE -45 deg, VEL 40"
+source = "decomp src/ft/ftchar/ftpikachu/ftpikachuspecialn.c; src/wp/wppikachu/wppikachuthunderjolt.c; src/wp/wpvars.h; src/ft/ftmain.c (proc_accessory in ftMainProcPhysicsMap and ftMainSetStatus); src/mp/mpcollision.c (the edge and line queries)"
+status = "confirmed"
+tests = ["ssb64.specials_pikachu_n"]
+notes = "Traced on Dream Land: jolts left and right off the main stage's ends and down its walls, from a jump, one hitting Mario on its first frame, one running off a platform's end. Its animation (pushed at frame 7.5 at speed 0.5) only times the effect; libultra's cosf for the speed is the engine's __cosf. The line queries are the core's (sm_env.h env_line_*); a moving line's start isn't carried in the crossing test (mpCollision*LineCollisionDiff adds the line's speed)."
+
+[[claim]]
+id = "ssb64.mario.fireball"
+statement = "Fireball: SpecialN / SpecialAirN's proc_accessory (after the map, as for Pikachu's jolt) makes the ball when the script's flag 0 is set, from joint 16's origin (WEAPON_FLAG_COLLPROJECT): speed vel_base along the launch angle (-5 degrees for Mario on the ground and in the air, 0 for Luigi) by the facing, the lifetime 140 (Luigi 80, US). Each frame the lifetime counts down (expiry ends it with a dust puff), then gravity (1.2; Luigi's 0) under a 55 cap on the speed's length (the x and y scaled by the cap over their length), and the model spins. Its map (wpMapTestAll, then wpMapCheckAllRebound over the floor, ceiling and walls newly touched this frame) turns the velocity about each surface normal it is heading into (the dot product over the sum of the two lengths under 0), in the order left wall, right wall, ceiling, floor, then scales the whole velocity once by 0.85; a bounce that leaves it slower than 30 ends it. Its hit, shield, setoff and absorb end it; the shield hop turns it by twice the contact angle; a reflect resets the lifetime."
+value = "dWPMarioFireballWeaponAttributes: Mario {140, 55, 30, 1.2, 0.85, 20 deg, -5, -5, 50}, Luigi {80 (US), 55, 30, 0, 0.85, 25 deg, 0, 0, 36}; FTMARIO_FIREBALL_SPAWN_JOINT 16"
+source = "decomp src/ft/ftchar/ftmario/ftmariospecialn.c; src/wp/wpmario/wpmariofireball.c; src/wp/wpmap.c (wpMapCheckAllRebound); src/lb/lbcommon.c (lbCommonSim2D, lbCommonReflect2D)"
+status = "confirmed"
+tests = ["ssb64.specials_mario_n", "ssb64.specials_mario_n_hit", "ssb64.specials_luigi_n", "ssb64.specials_luigi_n_hit"]
+notes = "Traced on Dream Land (the ball bouncing along the floor and off its ends, from the ground and a jump, to the right after a turn) and Hyrule Castle (three hits on a standing fighter). The ball's position and velocity match the probe's weapons tick for tick. Luigi's ball is flat and slower. The hit's effects are presentation."
+
+[[claim]]
+id = "ssb64.mario.superjump"
+statement = "Super Jump Punch: both statuses enter with flags 1 and 2 clear. The motion's TransN carries the rise (ftPhysicsApplyAirVelTransNAll once the script's SetAirJumpMax has made him airborne; a ground status before it uses the ground TransN); until the script sets flag 1 the stick leans the flight: past 50 (clamped, then 0.6 degrees a unit past it, negated) it sets the TransN joint's z rotation, which only ever grows in magnitude, and the rise follows it. The script's flag 2 turns the model (and lr) toward the stick when it is past 20 on that frame (so a stick pushed only after it leaves the facing as it was). From flag 1 the physics is the motion's TransN scaled by 0.95 a frame. The motion's end is helpless (FallSpecial: drift 0.6 of the air speed, a fall that does not accelerate, a landing always laggy at 0.28 of the landing animation). In the air with flag 1 set and falling, the stage is a landing (LandingFallSpecial at 0.28) or a ledge; a platform is passed through only while the stick is below -44; otherwise it only touches the stage. The air status zeroes the fall and divides the drift by 1.5 first."
+value = "FTMARIO_SUPERJUMP_*: TURN_STICK_THRESHOLD 50, TURN_MODEL_THRESHOLD 20, AIR_DRIFT 0.6, LANDING_LAG 0.28, STICK_Y_UNK -44; fall gravity 0.5, deceleration 0.95"
+source = "decomp src/ft/ftchar/ftmario/ftmariospecialhi.c, ftmario.h; src/relocData/202_MarioMainMotion.c (dMarioMainMotion_SuperJumpPunchAir_0x16CC)"
+status = "confirmed"
+tests = ["ssb64.specials_mario_hi", "ssb64.specials_luigi_hi"]
+notes = "Traced on Dream Land: the lean (a stick pushed after the take-off), the turn, a pass through two platforms, an air one, and the helpless fall onto a platform. ftMarioSpecialHiProcPass's constant is unnamed in the decomp (-44). The decomp's TransN joint rotation is the engine's SSB64Ext.transn_rot_z, which the motion's own rotate-z track (none for Mario's) would overwrite."
+
+[[claim]]
+id = "ssb64.mario.tornado"
+statement = "Mario Tornado: from the ground (ftMarioSpecialLwSetStatus) the game enters the air status (SpecialAirLw, 228) with him airborne and the fall set to -7; the first frame's script sets flag 3 (a B tap lifts), and the B press that started the move counts as that tap, so the first tornado of an air time starts at -7 + 22 minus a frame's gravity. From the air (ftMarioSpecialAirLwSetStatus) the speed is 15 - 22 the first time (15 - 0 once the tornado flag, passive var is_expend_tornado, is set by the script's flag 2 at the move's end). A B tap while flag 3 is set and the tornado is not spent adds 22 to the rise (clamped at 40); the air physics is gravity then the stick at 0.03 a unit up to 17; the stick drifts the ground one at 0.025 a unit, and from the script's flag 1 the speed limit shrinks by 2 more each frame (the friction status var). Landing carries the move on along the ground (SpecialLw, 227; a ground B tap lifts again, switching to the air status). mpCommonSetFighterLandingParams (a landing or ledge catch) clears is_expend_tornado."
+value = "FTMARIO_TORNADO_*: VEL_X_GROUND 0.025, VEL_X_AIR 0.03, VEL_X_CLAMP 17, VEL_Y_CLAMP 40, VEL_Y_BASE 15, VEL_Y_TAP 22; start fall -7"
+source = "decomp src/ft/ftchar/ftmario/ftmariospeciallw.c, ftmario.h; src/mp/mpcommon.c (mpCommonSetFighterLandingParams)"
+status = "confirmed"
+tests = ["ssb64.specials_mario_lw", "ssb64.specials_luigi_lw"]
+notes = "Traced from the ground (status 228 at once, rising 12.6 on the first frame) and from a jump, each steered and tapped, landing into the ground status. The tornado's dust effects (a timer in the status vars) are presentation and not simulated."
+
+[[claim]]
+id = "ssb64.luigi.translate-scales"
+statement = "Luigi has no animation files of his own for most motions: the game plays Mario's, retargeted onto his taller skeleton. FTAttributes.translate_scales (29 Vec3f, one per joint, identity but y on joints 3, 7, 11, 12 and 13: 1.1379, 1.1618, 1.2488, 2.886, 1.1618) multiplies the translation tracks of every joint (lbCommonPlayTranslateScaledDObjAnim) while fp->is_have_translate_scale: set when the fighter is made, and by ftMainSetStatus for each motion that loads an animation, off when the motion's FTAnimDesc has is_have_translate_scale (0x4: Luigi's own animations) and on otherwise. Without it his head and the hitboxes on joints 11 and 12 sit about 44 units low."
+value = "dLuigiMain_translate_scales; FTAnimDesc bit 0x00000004"
+source = "decomp src/relocData/221_LuigiMain.c, src/lb/lbcommon.c, src/ft/ftparam.c (ftParamUpdateAnimKeys), src/ft/ftmain.c (ftMainSetStatus)"
+status = "confirmed"
+tests = ["ssb64.specials_luigi_hi", "ssb64.specials_luigi_n", "ssb64.specials_luigi_lw"]
+notes = "Found by the Luigi Super Jump Punch trace: the hitbox on joint 12 sat (-37, 10, -26) off, and a dummy Luigi's head hurtbox 44 low. Applied in ssb64_skel_animate and to the TransN joint's tracks."
+
+[[claim]]
+id = "ssb64.donkey.spinningkong"
+statement = "Spinning Kong: both gates enter the air status (SpecialAirHi, 231) from either situation: the ground one with him airborne and the fall zeroed, the air one with an upward speed of 20.3 (US; 18 elsewhere); the horizontal speed is clamped to 38, the jumps spent and flag 1 cleared. On the ground the floor is still under him on that frame, so the map switches him back to the ground status (SpecialHi, 230) at once: a slide along the floor steered by the stick (0.025 a unit, up to 26). In the air gravity is the attribute's times 0.07 until the script's flag 1, then 1.0, and the stick drifts him at 0.05 a unit up to 38. The air motion's end is helpless (FallSpecial: drift 1.0, an accelerating fall, no forced landing lag, 0.3 of the landing animation, interruptible); landing earlier continues as the ground status, a ledge is caught."
+value = "FTDONKEY_SPINNINGKONG_*: GROUND_ACCEL 0.025, GROUND_VEL_MAX 26, AIR_VEL_Y 20.3 (US), AIR_ACCEL 0.05, AIR_VEL_MAX 38, START_GRAVITY_MUL 0.07, END_GRAVITY_MUL 1.0, FALLSPECIAL_DRIFT 1.0, LANDING_LAG 0.3"
+source = "decomp src/ft/ftchar/ftdonkey/ftdonkeyspecialhi.c, ftdonkey.h, ftdonkeystatus.h"
+status = "confirmed"
+tests = ["ssb64.specials_donkey_hi", "ssb64.specials_donkey_lw_hit"]
+notes = "Traced from the ground (state 230 from the first tick, sliding 2225 units), from a jump (231, landing into 230) and from a double jump high enough to end helpless."
+
+[[claim]]
+id = "ssb64.donkey.handslap"
+statement = "Hand Slap: SpecialLwStart plays out into SpecialLwLoop; in the loop, each time the animation comes round (frame in [0, anim speed)) a B tap seen since the last round (is_loop, set in the interrupt) is spent and the slapping goes on, else SpecialLwEnd begins; the end returns to Wait. The statuses are ground-only (DK has no air down special): the map is the common fall on a lost edge."
+value = "none (is_loop)"
+source = "decomp src/ft/ftchar/ftdonkey/ftdonkeyspeciallw.c, ftdonkeystatus.h"
+status = "confirmed"
+tests = ["ssb64.specials_donkey_lw", "ssb64.specials_donkey_lw_hit"]
+notes = "Traced with four taps spread over the rounds, none, and one in the first round (the loop lasts the taps' rounds plus one); the slaps' multi-hit on a dummy."
+
+[[claim]]
+id = "ssb64.samus.screwattack"
+statement = "Screw Attack: the ground status SpecialHi (227) is entered on the floor with flag 1 clear; the motion's script makes her airborne (SetAirJump) and flag 1 pushes her forward once (vel x = lr * 10). In the air the TransN gives the y and z velocity each frame (ftPhysicsApplyAirVelTransNYZ) and the stick drifts her at 0.5 a unit up to 20; the air status (228, entered with an upward speed of 62 and the jumps spent) is gravity plus that drift. Both end helpless (FallSpecial: drift 0.66, an accelerating fall, a forced landing lag of 0.4). Rising only touches the stage; falling lands (LandingFallSpecial at 0.4) or catches a ledge, passing a platform only with the stick below -44."
+value = "FTSAMUS_SCREWATTACK_*: PASS_STICK_RANGE_MIN -44, DRIFT_MUL 0.5, DRIFT_CLAMP 20, VEL_X_BASE 10, VEL_Y_BASE 62, FALLSPECIAL_DRIFT 0.66, LANDING_LAG 0.4"
+source = "decomp src/ft/ftchar/ftsamus/ftsamusspecialhi.c, ftsamus.h, ftsamusstatus.h"
+status = "confirmed"
+tests = ["ssb64.specials_samus_hi", "ssb64.specials_samus_lw_hit"]
+notes = "Traced from the ground (227, airborne from the script), from a jump (228) with a platform pass, and through a dummy (multi-hit)."
+
+[[claim]]
+id = "ssb64.samus.bomb"
+statement = "Bomb: the script's flag 0 (checked in the update, both statuses) drops it 60 above Samus's origin (joint TopN's matrix, her size applied), with an upward speed of 10 and a lifetime of 100. It falls at gravity 1.0 under a 50 cap on the speed's length, spinning (20 degrees a frame in the air, 10 on the floor, against its facing); its map turns it off the walls and ceiling (the fireball's reflection, 0.9 of the speed) and bounces it off the floor (the velocity reflected about the floor's normal, times 0.6; under 8 it lands and rolls at its x speed by its facing, the ground transfer each frame, until the floor ends). A hit, a shield hit, a clank or its lifetime's end makes it explode: the same weapon with its size set to 180 (not halved), no velocity, its shield hop off and its update the only proc kept (and the absorb), for 6 frames. A reflect resets the countdown (and turns it by the reflector in the air, or faces it on the floor); the shield hop turns it by twice the contact angle. Samus on the ground: flag 3 lets the stick walk her (0.66 of the walk speed); a ground status that finds her airborne becomes the air status with an upward speed of 40; from the air gate the air status (230) carries 30 up (40 - 10) with the drift clamped to 0.66 of the air speed; the air physics is gravity and the 0.66 drift."
+value = "FTSAMUS_BOMB_*: OFF_Y 60, VEL_Y_BASE 40, VEL_Y_SUB 10, DRIFT 0.66; WPSAMUSBOMB_*: EXPLODE_LIFETIME 6, EXPLODE_SIZE 180, WAIT_LIFETIME 100, WAIT_VEL_Y 10, WAIT_COLLIDE_MOD_VEL 0.9, WAIT_GRAVITY 1.0, WAIT_TVEL 50, floor factor 0.6, roll threshold 8"
+source = "decomp src/ft/ftchar/ftsamus/ftsamusspeciallw.c; src/wp/wpsamus/wpsamusbomb.c; src/wp/wpvars.h"
+status = "confirmed"
+tests = ["ssb64.specials_samus_lw", "ssb64.specials_samus_lw_hit"]
+notes = "Traced on Dream Land (a bomb dropped on the floor and rolling, one in the air exploding at the end of its 100 frames) and Hyrule Castle (a bomb exploding on a standing fighter). The bomb's blinking texture is presentation. The weapon's procs are swapped when it explodes (SSB64Weapon.phase, ssb64_weapon_desc_of), as the game replaces WPStruct.proc_*."
+
+# --- the camera quake and the match-start check (ssb64_vfx.c quake_*, hud.c draw_ssb64_light) -----------------------
+
+[[claim]]
+id = "ssb64.vfx.quake"
+statement = "efManagerQuakeMakeEffect(magnitude 0..3) is the game's only screen shake: a one-DObj effect that plays the effect file's QuakeMag0..3AnimJoint (file llEFCommonEffects1, offsets 0xCBC0 / 0xCC20 / 0xCCF0 / 0xCDC0) and each frame sets gmCameraSetVelAt to (translate.z, translate.y), times |at - eye| / 6500 when the camera is farther than 6500 from its target; gmCameraApplyVel adds that velocity to the camera's look-at after gmCameraPan has pulled the look-at toward its target by func_ovl2_8010C4D0's rate (0.05 to 0.1). Several quakes' velocities overwrite one another (the last proc to run wins)"
+value = "the look-at displacement d(t+1) = d(t) * (1 - ~0.075) + vel(t), vel from the QuakeMag stream"
+source = "ssb64 src/ef/efmanager.c:efManagerQuakeMakeEffect, efManagerQuakeProcUpdate; src/gm/gmcamera.c:gmCameraSetVelAt, gmCameraApplyVel, gmCameraDefaultFuncCamera, func_ovl2_8010C4D0; tools/relocFileDescriptions.txt (QuakeMag offsets)"
+status = "from-decomp"
+tests = ["ssb64fx_adapter"]
+notes = "The pan rate is taken as its middle value (0.075) because our debug camera has no target_dist; the displacement is the look-at's, applied to the framing (frontend render), never to a World. A hit has no shake of its own: no damage-level quake exists in ftmain.c / ftcommondamage.c (hitlag shakes the fighter itself, which the sim has)."
+
+[[claim]]
+id = "ssb64.vfx.quake-sites"
+statement = "The quakes the game makes: magnitude 2 at a KO (ftCommonDeadInitStatusVars and again when DeadUp starts), a wall or ceiling bounce (ftCommonWallDamageSetStatus), a Kirby-swallowed fighter's bounce (ftCommonCaptureKirby), Ness's PK Thunder rebound (ftNessSpecialAirHiJibakuBoundSetStatus) and Yoshi's egg explosion; magnitude 0 at the floor bounce of a launched fighter (ftCommonDamage: ImpactWave + QuakeMag0), Zebes' acid (grzebes), Dream Land's whispy (grpupupu), Kabigon and Iwark; magnitude 1 at Captain Falcon's Falcon Dive hit (ftcaptainspecialhi), Pikachu's thunder reaching the stage, and the items that explode or break (box, bomb, egg, capsule, bob-omb, barrel, link bomb, marumine, tarubomb); magnitude 3 at the Power Block"
+value = "ftparam.c:ftParamMakeEffect nEFKindQuakeMag0/1/2 (32/33/34) for the motion scripts' own"
+source = "ssb64 grep efManagerQuakeMakeEffect over src/ (28 call sites)"
+status = "from-decomp"
+tests = ["ssb64fx_adapter"]
+notes = "Emitted by our sim as SSB64_EFX_QUAKE / SSB64_EFK_QUAKE_MAG*: KO, Falcon Dive, Pikachu's thunder, Yoshi's egg, the floor bounce. Not emitted yet: wall and ceiling bounces and Kirby's (those statuses aren't in the sim), Ness's PK Thunder rebound, stage hazards, items, the Power Block."
+
+[[claim]]
+id = "ssb64.start.trace"
+statement = "In the emulator traces (the probe counts gcRunAll calls from the battle scene's first) game_status leaves Wait for Go at tick 390 in every scenario, which is ifCommonCountdownThread's GO at 90 + 60 + 240 frames; the first number (Three) is 180 frames before it"
+value = "GO at tick 390 (traced), Three at 210 (from the decomp)"
+source = "build-sim/movement_basic.exp.jsonl (game_status 0 to 1 at tick 390); ssb64 src/if/ifcommon.c"
+status = "confirmed"
+tests = ["frontend_countdown"]
+notes = "Our timing table (sm_start.c) equals this: the countdown is not delayed past the game's. What the game shows in those frames and we don't yet: the fighters' Appear entrances (ifCommonEntryFocusThread, from tick 105), which is why the first 210 frames looked empty; the traffic light now slides in at 90 (hud.c)."
+
+[[claim]]
+id = "ssb64.donkey.cargo"
+statement = "Cargo hold: DK's forward throw is the pickup. ThrowF's end (animation done) puts the victim in Shouldered (the status after ThrownDonkeyF; its breakout counter (percent * 0.08 + 14) as an integer, 8 damage staled) and DK in ThrowFWait (235). The victim hangs from DK's heavy-item joint every frame (ThrownProcPhysics). Carrying (ThrowFWait / ThrowFWalkSlow / Middle / Fast / ThrowFTurn / ThrowFKneeBend / ThrowFFall / ThrowFLanding), the exits are, in this order: A or B (ThrowFF, or ThrowAirFF in the air; with the stick at least 20 against his facing in the air he first turns round over 6 frames and throws that way), a jump (a stick up or a C button: the squat counts its own frames, the jump's velocity from the stick or the button's force), a drop through a platform (ThrowFFall at frame 1), a turn (stick against his facing), a walk (stick 8 or more with him, the speed status by the stick). The squat and the fall hold their animation (speed 0); a landing from a vy of -20 or less costs ThrowFLanding, which lasts a frame (its counter starts at 1 and ends at 4 or less). The throw's script event releases the cargo (SetThrow, flag 2) forward through the throw desc; walking off an edge falls (ThrowFFall) and a landing during the throw carries on as ThrowFF. Mashing (A, B, Z, or a new stick direction past 40) counts the breakout down; at zero DK is knocked back (361 degrees, scale 100, weight 30, base 0, on his percent) and the victim too (scale 80, base 20, weight 0). A hit that does not launch him (damage level under 3) flinches him in place in ThrowFDamage with the victim kept; ThrowFDamage ends in ThrowFFall or ThrowFWait; a stronger hit drops the victim through the common damage release. There is no auto-throw timer."
+value = "FTCOMMON_THROWFF_TURN_STICK_RANGE_MIN 20, FTCOMMON_THROWFF_TURN_FRAMES 6, FTCOMMON_THROWFFALL_SKIPLANDING_VEL_Y_MAX -20, breakout 0.08 * percent + 14 (US), mash stick range 40, shouldered damage 8, release knockbacks dFTCommonCaptureKnockbackCatch {361,100,30,0} and Capture {361,80,0,20}"
+source = "decomp src/ft/ftchar/ftdonkey/ftdonkeythrowf*.c, ftdonkeystatus.h; src/ft/ftcommon/ftcommonthrow.c, ftcommoncapture.c, ftcommondamage.c (CheckCatchResist, UpdateCatchResist)"
+status = "confirmed"
+tests = ["ssb64.specials_donkey_cargo", "ssb64.specials_donkey_cargo_air", "ssb64.specials_donkey_cargo_airf", "ssb64.specials_donkey_cargo_mash", "ssb64.specials_donkey_cargo_walkoff", "ssb64.specials_donkey_cargo_hit", "ssb64.specials_donkey_cargo_pass", "ssb64.specials_donkey_cargo_back"]
+notes = "Eight emulator traces, 0 differing ticks each (the carry's walks, turn, jumps, landing, both throws, the walk off a ledge, the mash-out, a jab and a smash on the carrier, the drop through a platform, the ordinary back throw); the carry with each of the other eleven fighters as the victim matched too. The model's turn during the air back throw is presentation (the status keeps the facing flipped)."
+
+# --- weapons drawn (ssb64_wpmodel.c, models.c ssb64_draw_weapons) --------------------------------------------------
+
+[[claim]]
+id = "ssb64.vfx.weapon-display"
+statement = "A weapon is drawn from its WPAttributes: WPAttributes.data is its display list (one DObj; with WEAPON_FLAG_DOBJDESC a DObjDesc tree whose nodes' translate / rotate / scale are the rest pose, and with WEAPON_FLAG_DOBJLINKS each list is a DObjDLLink array ended by list_id = 4), p_mobjsubs[node] its MObjs, anim_joints[node] its joint streams and p_matanim_joints its material streams. wpDisplayMain draws it with no z-buffer in G_RM_AA_XLU_SURF (wpDisplayDrawNormal) while its attack_state is Off or the display mode is Master. The DObj's matrix kinds come from the kind's WPDesc.transform_types: Tra + 0x2E (46: Samus's charge shot, Pikachu's air jolt, Ness's PK Fire; Yoshi's egg adds TraRotRpyRSca) is a camera-facing sprite turned by rotate.z and scaled by scale x / y; Tra + 0x46 (the bomb: lbcommon.c func_ovl0_800CA194) and Tra + 0x47 (the fireball: func_ovl0_800CA5C8) put the model's axes on the camera's, turned by rotate.z, or by rotate.x then rotate.y; TraRotRpyRSca (the blaster, the thunder's head and trail, the ground jolt, the boomerang, the spin attack, the cutter) is the model's own roll / pitch / yaw and row scale"
+value = "kinds 46 / 70 / 71 build MVP = R * P with R in camera space (sys/objdisplay.c case 46, lbcommon.c dLBCommonFuncMatrixList entries 4 and 5 of the 66+ list); lists in kinds 70 / 71 are drawn at the DObj's translate"
+source = "ssb64 src/wp/wpmanager.c:wpManagerMakeWeapon, src/wp/wpdisplay.c:wpDisplayMain / wpDisplayDLHead1 / wpDisplayDObjDLLinks, src/sys/objanim.c:gcSetupCustomDObjs, src/sys/objdisplay.c:gcPrepDObjMatrix (case 46), src/lb/lbcommon.c:func_ovl0_800CA194 / func_ovl0_800CA5C8 / dLBCommonFuncMatrixList, each src/wp/wp*/*.c WPDesc"
+status = "from-decomp"
+tests = ["ssb64fx_wpmodel"]
+notes = "Before this the app drew none of SSB64's weapons (only a few effect sparks at their ends and hits; the playtests' Luigi, Samus and Mario 'not drawn'). Pose and import are presentation (ssb64_wpmodel.c, models.c ssb64_draw_weapons: read from the World, nothing synced). Where the files hold them: Mario's fireball llMarioSpecial1FileID + 0, Luigi's llLuigiSpecial1FileID + 0, the blaster llFoxSpecial1FileID + 0, the charge shot llSamusSpecial1FileID + 0, the bomb llSamusMainFileID + 0xC, the jolts llPikachuSpecial1FileID + 0 / 0x34, the thunder llPikachuMainFileID + 0xC / 0x40, the boomerang llLinkSpecial1FileID + 0, the spin attack llLinkMainFileID + 0xC, the cutter llKirbyMainFileID + 8, PK Fire llNessSpecial1FileID + 0, the egg llYoshiMainFileID + 0xC."
+
+[[claim]]
+id = "ssb64.vfx.weapon-variants"
+statement = "The weapons' run-time looks: the fireball's MObj palette_id is set at its make to the owner's anim_frame (Mario 0, Luigi 1: Luigi's is the green palette, wpMarioFireballMakeWeapon), its rotate.x advances 20 / 25 degrees a frame and rotate.y is +-90 degrees by the heading (wpMainVelSetModelPitch); the Samus bomb swaps its MObj palette between 0 and 1 each time bomb_blink_timer (8, then 8 / 5 / 3 by the life left: more than 40 / more than 20 / less) reaches 0, spins rotate.z by 20 degrees a frame in the air (10 on the ground) and loses its list (DObj.dl = NULL) when it explodes; the charge shot's DObj scale x = y is the level's gfx_size / 30 (150, 230, 280, 340, 410, 490, 600, 700) from its make (held or fired) and rotate.z -= 18 degrees * lr each update; the egg's DObj scale is the default 1 (nothing in wpyoshieggthrow.c sets it; an earlier 0.5 here was a guess, the egg was drawn too small) and its display sets the environment colour to 0; the blaster's scale.x grows to its clamp and rotate.z is the heading"
+value = "fireball palette Mario 0 / Luigi 1; bomb blink 8, 8/5/3; charge shot scale gfx_size / 30"
+source = "ssb64 src/wp/wpmario/wpmariofireball.c, src/wp/wpsamus/wpsamusbomb.c, src/wp/wpsamus/wpsamuschargeshot.c (dWPSamusChargeShotWeaponAttributes.gfx_size, wpSamusChargeShotProcUpdate), src/wp/wpvars.h (WPCHARGESHOT_*, WPSAMUSBOMB_*), src/wp/wpyoshi/wpyoshieggthrow.c (wpYoshiEggThrowProcDisplay)"
+status = "from-decomp"
+tests = ["ssb64fx_wpmodel"]
+notes = "The frontend draws them from the sim's own weapon state (SSB64Weapon.rotate / scale / vars). The charge shot's scale and spin and the bomb's blink phase are not kept by the sim (presentation): the renderer derives them (the level from the weapon's vars, the spin from the tick, the blink by replaying the decomp's timer from the lifetime). Our sim's bomb vars blink thresholds are 60 / 30 where the decomp's constants are 40 / 20 (ssb64_ft_samus.c, nothing reads the timer)."
+
+[[claim]]
+id = "ssb64.audio.bgm-volume"
+statement = "The music (BGM) of a VS match plays on the one BGM sequence player gSYAudioCSPlayers[0] (SYAUDIO_BGMPLAYERS_NUM 1); its overall volume is the s16 N_ALCSPlayer.vol (+0x3A), which scales every note the sequencer starts and which n_alCSPSetVol (syAudioSetBGMVolume / syAudioSetBGMVolumeFade end in it) sets through the player's event queue. The VS battle never sets it (the scene restores 0x7800 only after the battle), so it keeps the value the last scene left; sound effects run on the FGM players and are independent of it"
+value = "n_alCSPSetVol 0x8002FC10 (a1 = s16 vol, max 0x7800 = 30720); n_alCSPPlay 0x8002FDB0; gSYAudioCSPlayers 0x8009D960; N_ALCSPlayer.vol +0x3A"
+source = "ssb64 src/sys/audio.c:syAudioSetBGMVolume / syAudioSetBGMVolumeFade (symbols_us.txt: 0x80020B38, 0x80020BC0), src/libultra/n_audio/n_cspsetvol.c, n_seqplayer.c (AL_SEQP_VOL_EVT), include/n_audio/n_libaudio.h (N_ALCSPlayer), src/sc/sccommon/scvsbattle.c; the probe (m64probe --play --no-music) with the audio plugin's output captured through SDL's disk driver"
+status = "confirmed"
+tests = ["tools_emu_music"]
+notes = "Tier 3 (addresses of the US ROM, the decomp's symbols). Tier 4 reading: forcing the field to 0 at every game loop pass, at n_alCSPPlay and at every n_alCSPSetVol removes the music and keeps the effects (captured, Falcon vs CPU Pikachu on Hyrule, 33 s: RMS per second 20 to 205 in the four seconds without a hit with the music off, 1800 to 2600 in the same seconds with it on; hit seconds 6500 to 7200 both ways). Presentation only: the audio thread's player state is not read by the simulation. m64probe --no-music is play mode only (tools/emu_match.py --music off, the default); trace runs keep the player untouched."
+
+# --- Captain Falcon's Falcon Punch and Falcon Kick, Jigglypuff's Pound, Sing and Rest (ssb64_ft_captain.c, ssb64_ft_purin.c) ---
+
+[[claim]]
+id = "ssb64.captain.falconpunch"
+statement = "Falcon Punch: the ground punch (SpecialN) moves on the motion's TransN (ground physics), stops at an edge instead of falling (mpCommonProcFighterOnEdge: if it cannot stop it switches to SpecialAirN at the same animation frame, airborne, its x speed clamped); the air punch (SpecialAirN) is launched by the script's flag 1 along the stick's angle, ftCaptainSpecialNGetAngle (|stick y| capped at 50, minus a dead zone of 10, times 30 / 40 degrees, negative for a stick below), at 65 a frame; the script's flag 2 then picks the slow-down: 0 air friction (gravity and x friction), 1 both speeds times 0.92, 2 the ordinary drift with fast fall; landing (mpCommonProcFighterLanding) switches to the ground status at the same frame; the end of the air motion is an ordinary fall (not helpless). The air punch counts falcon_punch_unk, reset at a landing; nothing reads it"
+value = "FTCAPTAIN_FALCONPUNCH_VEL_BASE 65, VEL_MUL 0.92, angle 30 degrees * (|stick y| - 10, 0..40) / 40"
+source = "decomp src/ft/ftchar/ftcaptain/ftcaptainspecialn.c, ftcaptain.h, src/relocData/235_CaptainMainMotion.c (dCaptainMainMotion_FalconPunchGround / Air)"
+status = "confirmed"
+tests = ["ssb64.specials_captain_n", "ssb64.specials_captain_n_hit", "ssb64.specials_captain_n_airhit"]
+notes = "Three emulator traces, 0 differing ticks each: the ground punch (lunge 370 units), the air punch with the stick up and down, a full jump's air punch landing into the ground status, hits on a standing and a jumping Mario. The punch's effect (UpdateEffect) is presentation."
+
+[[claim]]
+id = "ssb64.captain.falconkick"
+statement = "Falcon Kick: the ground kick (SpecialLw, proc_status zeroes flags 0-3, scale_apply_timer and sets vel_scale 1) moves on TransN with the TopN joint tilted to the floor slope; its velocity (vel_air; the ground speed is not scaled) is multiplied by vel_scale every frame. proc_hit and proc_shield (set only by the ground status's SetStatus, cleared by every status change) halve vel_scale, the first six times. The map: grounded, the script's flag 3 set => stop at the edge (mpCommonProcFighterOnEdge), else run off it (OnFloor); either only sets the fighter airborne (jumps_used 1) and keeps the status; airborne a landing only sets it grounded. Then: flag 1 == 1 and a wall touched => SpecialLwBound (airborne, TransN, ends in a fall or a WaitOrLanding); flag 1 == 2 and airborne => SpecialLwAir (frame 0 of the air-continuation motion, TransN rotation kept, effect kept; its physics are the ground kick's, flag 0 => air friction else TransN, still scaled by the vel_scale it holds); flag 1 reset to 0 either way. The aerial kick (SpecialAirLw) is TransN only, no slowing, and a landing starts SpecialLwLanding (a two-hitbox frame, then Wait). Ends: ground kick => Wait, air => Fall"
+value = "FTCAPTAIN_FALCONKICK_VEL_SCALE_APPLY_TIME 6, VEL_SCALE_DIV 2.0"
+source = "decomp src/ft/ftchar/ftcaptain/ftcaptainspeciallw.c, ftcaptain.h, src/relocData/235_CaptainMainMotion.c (dCaptainMainMotion_DownSpecial, VelocityXDownSpecialAir, LandingDownSpecial)"
+status = "confirmed"
+tests = ["ssb64.specials_captain_lw", "ssb64.specials_captain_lw_edge", "ssb64.specials_captain_lw_wall", "ssb64.specials_captain_lw_hit", "ssb64.specials_captain_lw_shield"]
+notes = "Five emulator traces, 0 differing ticks each: a whiffed ground kick (800 units on the floor, 2800 when it hits nothing), an aerial kick and its landing, the kick running off the stage edge into SpecialLwAir, into the wall below Hyrule's right end (SpecialLwBound), a hit that runs off the left edge with the speed scale halved, and a shield contact. The slope tilt is traced on flat floors only (divergence ssb64.captain.kick-slope)."
+
+[[claim]]
+id = "ssb64.stopedge.depth"
+statement = "A fighter stopped at a floor's end (mpCommonCheckSetFighterEdge, MAP_PROC_TYPE_STOPEDGE) is put on the edge point by `*translate = edge_pos`, depth included: a body jostled off the z = 0 plane (a pair of fighters pushing each other in z) lands at z = 0 in that step, as the teeter snap does"
+value = "pos.z = 0 at the stop"
+source = "decomp src/mp/mpcommon.c:mpCommonCheckSetFighterEdge (setground label), mpCommonCheckSetFighterCliffEdge"
+status = "confirmed"
+tests = ["ssb64.specials_captain_lw_shield"]
+notes = "Found by the Falcon Kick on a shield: the kick (flag 3) stops at the left edge with z -0.375 left over from the jostle; the game's z is 0 at the stop, ours halved to -0.1875 until ssb64_env_ground zeroed it for SM_EDGE_STOP."
+
+[[claim]]
+id = "ssb64.purin.specials"
+statement = "Jigglypuff's Pound (SpecialN / SpecialAirN) is Falcon Punch's structure: the ground pound on TransN, stopping at an edge; the air pound launched by script flag 1 along the stick's angle (up to 20 degrees, ftPurinSpecialNGetAngle) at 65 a frame, then flag 2 friction / x0.92 / drift; landing and edge switches keep the frame. Sing (SpecialHi / SpecialAirHi, the air one reuses the ground motion) has the ground friction on the ground and air friction in the air and switches at the same frame keeping its hitbox (PRESERVE_HIT); a ground Sing stops at an edge. Rest (SpecialLw / SpecialAirLw) is the motion's script alone (a one-frame hitbox, hit status 3 while she sleeps, 1 again about 60 frames in, ends after about 250 frames in Wait / Fall); it runs off an edge (OnFloor) into the air status. There is no status of her own for the sleep"
+value = "FTPURIN_POUND_VEL_BASE 65, FTPURIN_POUND_VEL_MUL 0.92, angle 20 degrees * (|stick y| - 10, 0..40) / 40"
+source = "decomp src/ft/ftchar/ftpurin/ftpurinspecialn.c, ftpurinspecialhi.c, ftpurinspeciallw.c, ftpurin.h, ftpurinstatus.h, src/relocData/232_PurinMainMotion.c"
+status = "confirmed"
+tests = ["ssb64.specials_purin_n", "ssb64.specials_purin_n_hit", "ssb64.specials_purin_n_airhit", "ssb64.specials_purin_hi", "ssb64.specials_purin_hi_mash", "ssb64.specials_purin_hi_air", "ssb64.specials_purin_lw", "ssb64.specials_purin_lw_hit"]
+notes = "Eight emulator traces, 0 differing ticks each. Her five air jumps are not specials (ftPurinStatusJumpAerialF*) and were not part of this."
+
+[[claim]]
+id = "ssb64.furasleep"
+statement = "A hit of the sleep element (Sing's hitbox: element 6, 0 damage, 361 degrees) puts the victim in FuraSleep (status 165) through ftCommonDamageGotoDamageStatus, whatever its knockback; it sleeps 300 - percent (at least 0) + 75 (US; 40 JP) frames, and each mash (A, B or Z; a new stick direction past 40) takes 4 frames off (the status's update counts one, the mash code the other three). It ends in Wait (FuraSleep is a ground status: an airborne victim falls on at the next map step, mpCommonSetFighterFallOnGroundBreak). A held fighter (a catch) is released, as for any hit. The damage event reports hitlag 0"
+value = "FTCOMMON_FURASLEEP_BREAKOUT_WAIT_DEFAULT 300, _MIN 75 (US), colanim 0x26"
+source = "decomp src/ft/ftcommon/ftcommonfurasleep.c, ftcommondamage.c (ftCommonDamageGotoDamageStatus, ftCommonDamageCheckCatchResist), src/ft/ftcommon.h"
+status = "confirmed"
+tests = ["ssb64.specials_purin_hi", "ssb64.specials_purin_hi_mash", "ssb64.specials_purin_hi_air"]
+notes = "Sleep length 375 frames at 0% (497 -> 872), 235 at 80% with 15 mashes (295 - 60), both matching the emulator."
+
+# --- Ness and Yoshi specials (ssb64_ft_ness.c, ssb64_ft_yoshi.c) -----------------------------------------------------
+
+[[claim]]
+id = "ssb64.yoshi.star-offset"
+statement = "Yoshi Bomb's stars spawn 100 units above the fighter's TopN, where the decomp's WPYOSHISTAR offset constant reads 20"
+value = "100"
+source = "mupen64plus trace tests/ssb64/specials_yoshi_lw (star weapon pos.y - fighter pos.y at its first tick); ssb64 src/wp/wpyoshi/wpyoshistar.c"
+status = "confirmed"
+tests = ["ssb64_specials"]
+notes = "The decomp constant is used on a different joint than the one we spawn from; the traced value is what the sim uses."
+
+[[claim]]
+id = "ssb64.yoshi.egglay"
+statement = "Egg Lay: the victim in the egg (CaptureYoshi, YoshiEgg) breaks out after breakout_wait ticks (250 on US) reduced by 12 per mash input and 4 per damage point of a hit on the egg (minimum input threshold 750); the egg effect plays Wait loops 40 frames, Break 10, Throw 16 (speed 5 when mashed); the escaped victim falls intangible for 12 ticks; Yoshi lays 5 staled damage"
+value = "250 / 12 / 4 / 750 / 40,10,16 / 12"
+source = "ssb64 src/ft/ftyoshi/ftyoshispecialn.c, src/ft/ftcommon/ftcommoncaptureyoshi.c, relocData/339_YoshiSpecial3.c; mupen64plus traces specials_yoshi_n and _n_mash"
+status = "confirmed"
+tests = ["ssb64_specials"]
+notes = "Effect animation lengths read from the effect file, REGION_US values used."
+
+[[claim]]
+id = "ssb64.ness.pkthunder"
+statement = "PK Thunder: the head is steered by the stick (a weapon, kind 0x0E), its trail is four weapons (kind 0x0F) following the head's recorded positions; hitting Ness with the head starts PK Jibaku (ground/air, bounce on wall/floor, pass-through the first 3 frames); the head hitting others is a plain projectile hit"
+value = "head kind 0x0E, trail 0x0F x4"
+source = "ssb64 src/ft/ftness/ftnessspecialhi.c, src/wp/wpness/wpnesspkthunder.c; mupen64plus traces specials_ness_hi, _hi_jibaku, _hi_hit"
+status = "confirmed"
+tests = ["ssb64_specials"]
+notes = "FallSpecial after the jibaku is called with (0.6, true, true, 0.17, false)."
+
+[[claim]]
+id = "ssb64.ness.pkfire-item"
+statement = "PK Fire's pillar is an item (nITKind PKFire, ITAttributes in llNessSpecial1FileID + 0x34), made when the spark touches a fighter or the stage; the probe numbers items with the weapon serial and kind = 0x20 + nITKind (pillar = 52); the pillar lives 100 ticks"
+value = "kind 52, lifetime 100"
+source = "ssb64 src/it/itness/itnesspkfire.c, src/ft/ftness/ftnessspecialn.c; mupen64plus trace specials_ness_n; probes/TRACE.md"
+status = "confirmed"
+tests = ["ssb64_specials"]
+notes = ""
+
+[[claim]]
+id = "ssb64.ness-yoshi.jumpaerial"
+statement = "Ness's and Yoshi's second jump have their own physics (ftNessJumpAerialProcPhysics via TransN plus drift; ftYoshiJumpAerialProcPhysics, with a 140 knockback resist and a 12-frame back-turn)"
+value = "see ssb64_states.c jumpaerial_*"
+source = "ssb64 src/ft/ftness/ftnessjumpaerial*.c, src/ft/ftyoshi/ftyoshijumpaerial*.c; mupen64plus trace specials_yoshi_jumpaerial"
+status = "confirmed"
+tests = ["ssb64_specials"]
+notes = ""
+
+[[claim]]
+id = "ssb64.gbi.clamp-mask"
+statement = "A G_SETTILE with the clamp bit set clamps at the tile window (SetTileSize sl..sh) first, then wraps or mirrors at the mask: mirror + clamp with a mask smaller than the window (Mario's cap emblem: the M's left half, 16 texels, in a 32-wide window) shows the mirrored image once and the edge texel beyond, not repeated copies. Many fighters store symmetric faces and emblems this way (cms 3); Luigi's L is a full-width clamped texture, so it never showed the bug."
+value = "cms/cmt & 2 => clamp the window, image = window read through mask and mirror"
+source = "N64 RDP tile coordinate unit (clamp, then mask/mirror); ssb64 dumps of Mario's draws (cms 3, masks 4, uls 244..368)"
+status = "confirmed"
+tests = ["ssb64_allchars"]
+notes = "Tier 3: derived from the DL data and hardware behaviour, checked on the emblem in screenshots."
+
+[[claim]]
+id = "ssb64.vfx.thunderjolt-ground-anim"
+statement = "The ground Thunder Jolt plays ThunderJoltBAnimJoint at anim speed 0.5 (gcSetAllAnimSpeed); its six bolt DObjs are hidden and shown by the stream's SetFlags (DOBJ_FLAG_HIDDEN, bit 1) and flip textures through ThunderJoltBMatAnimJoint; the animation restarts at anim_frame 7.5 (wpPikachuThunderJoltGroundAddAnim)."
+value = "speed 0.5, restart 7.5, 16 poses"
+source = "ssb64 src/wp/wppikachu/wppikachuthunderjolt.c, src/sys/objanim.c gcParseDObjAnimJoint (SetFlags); file 342 + 0x1A20 / 0x1AE0"
+status = "confirmed"
+tests = ["ssb64fx_wpmodel"]
+notes = ""
+
+[[claim]]
+id = "ssb64.vfx.colanim-draw"
+statement = "A fighter's colour animation (GMColAnim) is drawn through the fog colour of the fighter's G_RM_FOG_PRIM_A pass: the body is mixed toward color1.rgb by color1.a (SetColor1/BlendColor1, ClearColorAll). FallSpecial (id 7) alternates a black 0x5A overlay and none every 2 frames; the electric damage scripts (ids 0x14.. + level) alternate black 0xFF flashes with SetSkeletonID 1 frames, where the fighter draws FTAttributes.skeleton[id][joint] lists instead of its body."
+value = "ids 7, 0x10..0x1F; skeleton ids 1..3"
+source = "ssb64 src/ft/ftdisplaymain.c ftDisplayMainDrawAll / DrawSkeleton / CalcFogColor, src/ft/ftmain.c ftMainUpdateColAnim, src/ft/ftcommon/ftcommonfallspecial.c"
+status = "confirmed"
+tests = []
+notes = "color2 (environment colour) and SetLight are not drawn: divergence ssb64.vfx.colanim-env."
+
+[[claim]]
+id = "ssb64.vfx.musicnote"
+statement = "The sleeping fighter's music notes (nEFKindMusicNote, the motion scripts' effect) are particle scripts 0x40, 0x41 or 0x42 of the effect bank, chosen at random of three."
+value = "0x40..0x42"
+source = "ssb64 src/ef/efmanager.c dEFManagerMusicNoteScriptIDs, efManagerMusicNoteMakeEffect"
+status = "confirmed"
+tests = []
+notes = "Ours had 0x6A / 0x6B (white squares)."
+
+[[claim]]
+id = "ssb64.model.texpart-ids"
+statement = "Fighters' texture parts take ids up to 11 (Jigglypuff's closed eyes are 4..6), and Fox, Link, Yoshi, Pikachu and Jigglypuff keep both eyes as two texture parts on one joint (two MObjs of it), each set separately by SetTexturePartID."
+value = "ids 0..11, pair per joint"
+source = "ssb64 relocData *MainMotion SetTexturePartID values; src/ft/ftparam.c ftParamSetTexturePartID"
+status = "confirmed"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.link.boomerang"
+statement = "Boomerang: the throw's smash test (|stick x| >= 56 with the stick's x held under 8 frames) is made at the status's start; the script's flag 0 makes the weapon 150 ahead of and 290 above TopN, with speed 85 (tilt, 160 frames) or 114 (smash, 190), angled by the stick's height (atan2(y, |x|) clamped to 30 degrees, dead zone 10). Out, it loses 1.4 a frame to 10, then turns (default_angle - 180, homing 0.75 degrees); a hit on the way out (-5 speed), a shield or a clank turns it with 1.5 degrees; a wall or the ceiling touched within 30 degrees of its surface bounces it (reflected about the normal), a head-on touch turns it. Back, it gains 1 a frame to 90 and homes toward the point 290 above Link's origin by at most its homing angle for 140 frames (the forward timer), for 8 damage; within 180 of that point it is caught if Link can act (is_special_interrupt: SpecialNGet / SpecialAirNReturn) and is gone. While it is out his special N is SpecialNEmpty / SpecialAirNEmpty (no throw, can still be caught). A reflect makes it REFLECT (straight, 100 frames, flies away from the reflector's 250-high point). A KO destroys it."
+value = "WPBOOMERANG_*: OFF_X 150, OFF_Y 290, HOMING_ANGLE_MAX 1.5, _MIN 0.75, VEL_SMASH 114, VEL_TILT 85, RETURN_DAMAGE 8, LIFETIME_SMASH 190, _TILT 160, _REFLECT 100, ANGLE_STICK_THRESHOLD 10; FTLINK_BOOMERANG_SMASH_BUFFER 8, _STICK_MIN 56"
+source = "decomp src/wp/wplink/wplinkboomerang.c; src/ft/ftchar/ftlink/ftlinkspecialn.c, ftlink.h; src/wp/wpvars.h"
+status = "confirmed"
+tests = ["ssb64.specials_link_n", "ssb64.specials_link_n_hit", "ssb64.specials_link_n_shield", "ssb64.specials_link_n_wall", "ssb64.specials_link_n_reflect", "ssb64.specials_link_lw_boomerang"]
+notes = "Traced out and caught on the ground and in the air, thrown at a dummy (hit, then returns), a shield, Fox's reflector, a wall (head on) and the floor (a bounce), angled up and down, and at a resting bomb. The off-camera test (wpLinkBoomerangCheckOffCamera, after the first 130 frames) is not simulated: divergence ssb64.link.boomerang-offcamera."
+
+[[claim]]
+id = "ssb64.link.spinattack"
+statement = "Spin Attack: ground SpecialHi (226) plays its motion, then SpecialHiEnd (227); leaving the floor it goes on as SpecialAirHi (228) at the same frame, keeping the weapon and the hit records. The script's flag 0 starts the effect and, on the ground only, the weapon (80 above TopN, lifetime 100, two hitboxes at +-40 that spread by a velocity of 28 at 10 degrees losing 0.4 a frame, hitbox off at first); the script's flag 2 turns the hitbox on at size 0/120/100/80 (1..4) or off (13); the weapon follows Link's origin three updates late, truncated to whole units, 80 up; it waits out his hitlag; a hit on him (or the end of the move, or touching a ceiling/ledge/floor in the air) destroys it. The air status rises at 69 (jumps used), gravity x0.23 until the script's flag 1, drift at half; its end is FallSpecial (drift 0.6, accelerating, landing lag 0.65); landing from it plays SpecialHiEnd. A cliff is caught in the air."
+value = "FTLINK_SPINATTACK_*: FLAG_SIZE_2 120, _3 100, _4 80, GRAVITY_MUL 0.23, AIR_DRIFT_MUL 0.5, AIR_VEL_Y 69, FALLSPECIAL_DRIFT 0.6, LANDING_LAG 0.65; WPSPINATTACK_*: LIFETIME 100, VEL 28, VEL_CLAMP 0.4, OFF_X 40, OFF_Y 80, ANGLE 10 degrees (REGION_US)"
+source = "decomp src/ft/ftchar/ftlink/ftlinkspecialhi.c, ftlink.h; src/wp/wplink/wplinkspinattack.c; src/wp/wpvars.h"
+status = "confirmed"
+tests = ["ssb64.specials_link_hi", "ssb64.specials_link_hi_hit", "ssb64.specials_link_hi_damage", "ssb64.specials_link_hi_edge"]
+notes = "The UB in ftLinkSpecialHiUpdateWeaponAttack (wpProcessUpdateHitPositions given the fighter's GObj) reads 0 as the fighter's attack count: no effect, so none is made. The weapon's own hits are untraced beyond the ground spin on a dummy (the sword's hitboxes hit first)."
+
+[[claim]]
+id = "ssb64.link.bomb"
+statement = "Bomb: SpecialLw (235 / 236 in the air) makes the item at the script's flag 0 at TopN's origin and puts it in Link's hand (item_gobj; the item's DObj is a child of the itemlight joint, so the trace reads its constant local translate); with a bomb in hand the special is LightThrowF4 (on the ground) or LightThrowAirF4. A bomb is a light, Throw-type item (any A press throws it) of 300 frames of fuse that swells in its last 96, goes off in the hand at 0 (released, owner cleared, so it hurts him). Thrown, it leaves the joint with the throw's speed x the fighter's itemthrow_vel_scale x 0.6 and is Thrown (hit status normal, its owner may hit it): gravity 1.2 (terminal 100), rebounding off walls and ceiling at 0.4; any touch ends the flight and sets it off if it was faster than 36 across or 25 down; its damage is (2 + a tenth of its speed) x the throw's multiplier; on a fighter it goes off when fast, else bounces off him (8 across, 20 up). Falling (Fall), it bounces off the floor at 0.3 (first landing: a thrown item vanishes with 1 in 4, always after four throws), lies still (Wait) after the second landing. Dropped (a hit made him let go): the same for ten frames deaf to hits. A hit on its damage collision (a 100-wide box, scaled by the swell) of 7 or more sets it off, a smaller one knocks it away. The explosion is a 6-frame hitbox of radius 300, 230, 150 (events at 0, 2, 4), 5 damage, fire, angle 361, hitting everyone including its maker once, and the weapon hides."
+value = "ITLINKBOMB_*: HEALTH 7, LIFETIME 300, EXPLODE_LIFETIME 6, BLOAT_BEGIN 96, SCALE_INT 4, GRAVITY 1.2, TVEL 100, MAP_REBOUND_COMMON 0.4, _GROUND 0.3, EXPLODE_THRESHOLD_VEL_X 36, _Y 25, HIT_RECOIL_VEL_X 8, _Y 20, DAMAGE_RECOIL_VEL_X 20, _Y 18; ITEM_LANDING_DESPAWN_CHECK 1, _NUM_MAX 2, ITEM_THROW_NUM_MAX 4, DESPAWN_RANDOM 4; llLinkMainBombItemAttributes (REGION_US: damage 2, knockback 20 base 60, angle 80), llLinkMainBombAttackEvents (5 damage; 300 / 230 / 150)"
+source = "decomp src/it/itfighter/itlinkbomb.c, src/it/itmain.c, itmap.c, itprocess.c, itmanager.c, itvars.h, src/relocData/225_LinkMain.c, src/ft/ftchar/ftlink/ftlinkspeciallw.c, src/ft/ftcommon/ftcommonitemthrow.c"
+status = "confirmed"
+tests = ["ssb64.specials_link_lw", "ssb64.specials_link_lw_fuse", "ssb64.specials_link_lw_air", "ssb64.specials_link_lw_hit", "ssb64.specials_link_lw_damage", "ssb64.specials_link_lw_shield", "ssb64.specials_link_lw_reflect", "ssb64.specials_link_lw_boomerang"]
+notes = "Traced: the pull on the ground and in the air, the fuse running out in the hand, a thrown bomb on the floor (explodes), a gentle one (bounces twice, rests), on a dummy, a shield (rebound), Fox's reflector (changes hands, x flipped), a forward smash (sets it off), the boomerang (sets it off). The Dropped status (a hit knocks it out of the hand) follows the decomp but its 1-in-(60/damage) roll was not seen to succeed in the real game: untraced."
+
+[[claim]]
+id = "ssb64.item.light-throw"
+statement = "A held light Throw-type item is thrown by A in every ground status that makes the grab/attack check (the catch gate first: the stick picks LightThrowF4/B4 (|x| >= 56 flicked within 8 frames), Hi4 (y >= 53 within 4 + the kneebend length), Lw4 (y <= -53 within 4), F/B (|x| >= 20 and within 50 degrees of flat), Hi/Lw (20, beyond 50 degrees) or F), from a dash or run (LightThrowDash), out of a shield (LightThrowF, or Dash during the slide) and out of a roll, and in the air by A (AirF/B/Hi/Lw or the smash versions with the stick flicked). The throw's status plays its motion; the script sets flag 2 (speed % << 12 | angle), flag 1 (damage %) and flag 0 (release): the velocity is the desc's vel_scale x the script's x the fighter's itemthrow_vel_scale (% each), at the desc's angle unless the script gives one, toward the facing."
+value = "dFTCommonDataItemThrowDescs (US), FTCOMMON_LIGHTTHROW_*"
+source = "decomp src/ft/ftcommon/ftcommonitemthrow.c, ftcommoncatch1.c, ftcommonattack1.c, attacks3.c, attacks4.c, attackhi3.c, attacklw3.c, attackhi4.c, attacklw4.c, attackdash.c, attackair.c, guard1.c, escape.c; src/ft/ftcommondata.c"
+status = "confirmed"
+tests = ["ssb64.specials_link_lw_throws", "ssb64.specials_link_lw_throws4", "ssb64.specials_link_lw_throwdash", "ssb64.specials_link_lw_air"]
+notes = "Traced: A (F), a turn then F, A with the stick down (Lw), smash flicks forward / back / up (F4, B4, Hi4), a dash and A, the shield and A, and the air F4. The B-throws out of a roll and the aerial A variants are untraced."
+
+[[claim]]
+id = "ssb64.item.pickup"
+statement = "An attack that is about to start (the jabs, the forward tilt, the down tilt) first looks for a resting light item (is_allow_pickup) on the fighter's floor line within its reach (pickup_offset_light ahead of him and pickup_range_light, widened by the item's map box) and picks the nearest up instead (LightGet): the script's flag 1 puts it in his hand, the item's maker, player and credit become his."
+value = "FTAttributes.item_pickup (light)"
+source = "decomp src/ft/ftcommon/ftcommonget.c, ftcommonattack1.c, attacks3.c, attacklw3.c; src/it/itmain.c itMainSetFighterHold"
+status = "confirmed"
+tests = ["ssb64.specials_link_lw_pickup", "ssb64.specials_link_lw_mario"]
+notes = "Traced for Link and for Mario picking up Link's bomb, and (R11) Fox picking up the crate, barrel and shells. The heavy items: ssb64.item.heavy. There is no Z pick-up and no dash pick-up in SSB64: ssb64.item.no-z-dash-pickup."
+
+[[claim]]
+id = "ssb64.gbi.light-colours"
+statement = "Parts with a shade-only combiner (SHADE alone, G_LIGHTING on) take their colour from the lights: gSPLightColor(LIGHT_1) is the directional light (G_MW_LIGHTCOL word offset 0x00), LIGHT_2 the ambient (0x18). A MObj sets them with MOBJ_FLAG_LIGHT1 (1 << 12) / LIGHT2 (1 << 13) from MObjSub.light1color / light2color (+0x60 / +0x64), a display list with MOVEWORDs (Yoshi's red spikes). Mario's shoes (diffuse 832714), Yoshi's feet and spikes (ff0000), DK's mouth (4c1919) and PK Fire's spark (ffff00) are these; they were drawn white or black. The renderer tints the shade by a coloured directional light only; white ones (every other part, with ambients 4c..cc) keep the view's lighting. Yoshi's egg lay effect (efManagerYoshiEggLay: file 0x153, DObjDesc 0x960, anims Throw 0xB90, Wait 0xDB0, Break 0x9F0) is drawn on the victim, who is hidden (fp->is_invisible). Yoshi's, Ness's and Kirby's particle banks are particles_unk2 / unk1 / unk0 (ftdata.c); Yoshi's script 3 is the egg's burst, Ness's script 0 the PK Fire pillar's flame."
+value = "LIGHT_1 0x00, LIGHT_2 0x18"
+source = "ssb64 src/sys/objdisplay.c:gcDrawMObjForDObj, src/ef/efmanager.c, src/ft/ftdata.c; screenshots"
+status = "confirmed"
+tests = []
+notes = ""
+
+[[claim]]
+id = "ssb64.kirby.finalcutter-scale"
+statement = "ftKirbySpecialAirHiProcPhysics sets TopN's scale to 0.8 around the air Final Cutter's TransN read and then to 1.0, not back to the fighter's size (0.91): after an air Final Cutter Kirby's hitbox offsets and TransN run unscaled for the rest of the match."
+value = "TopN scale 0.91 -> 1.0"
+source = "ssb64 src/ft/ftchar/ftkirby/ftkirbyspecialhi.c ftKirbySpecialAirHiProcPhysics; traced: specials_kirby_hi (hitbox offsets (200, 100) in the air against (182, 91) on the ground)"
+status = "confirmed"
+tests = ["ssb64.specials_kirby_hi"]
+notes = "The same trace showed the weapon spawn: wpManagerMakeWeapon's COLLPROJECT sweeps from the parent's position by the parent's bottom to the spawn by the weapon's own bottom and mpProcessSetCollideFloor lifts it by that bottom (the shockwave comes up 220 to rest on the floor); ssb64_weapon_coll_project."
+
+[[claim]]
+id = "ssb64.kirby.stone"
+statement = "Stone resists 38% damage (damage_resist, set when the script's flag 1 says it has formed) for up to 160 frames, released by B after 18 (while forming) or at any time once held; on the ground it slides by the slope (at most 25 degrees, 36 a frame, clamped at 30) with traction x 1.15; the overflow of the last resisted hit is taken."
+value = "38, 160, 18"
+source = "ssb64 src/ft/ftchar/ftkirby/ftkirbyspeciallw.c, ftkirby.h FTKIRBY_STONE_*"
+status = "confirmed"
+tests = ["ssb64.specials_kirby_lw", "ssb64.specials_kirby_lw_hit"]
+notes = "Under Mario's three forward smashes the first two did nothing and the third broke it with 17% (traced)."
+
+[[claim]]
+id = "ssb64.kirby.inhale"
+statement = "Inhale: SpecialNStart/Loop (the catch box, at least 40 frames, then while B is held), the victim is pulled at most (28, 36) a frame to 160 in front and 100 up and eaten within 32 units (CaptureKirby -> CaptureWaitKirby, hidden and intangible, 500 mash count, each input counting 5; breaking out throws Kirby { 361, 100, 90, 0 } and the victim { 80, 100, 60, 0 }); A spits it as a star for 10% (staled), B or stick down below -40 copies for 6% and shoots the copy star at 75 degrees and 100; a heavy hit loses the copy with 1 in 12 and a taunt always."
+value = "40, 10, 6, 1/12"
+source = "ssb64 src/ft/ftchar/ftkirby/ftkirbyspecialn.c, src/ft/ftcommon/ftcommoncapturekirby.c, ftkirby.h FTKIRBY_VACUUM_*"
+status = "confirmed"
+tests = ["ssb64.specials_kirby_n", "ssb64.specials_kirby_n_copy", "ssb64.specials_kirby_n_air", "ssb64.specials_kirby_n_mash", "ssb64.specials_kirby_n_wiggle"]
+notes = "The lose-copy draw is untraced (no scenario draws a level 3 hit on a copied Kirby)."
+
+[[claim]]
+id = "ssb64.kirby.copies"
+statement = "Kirby's copied special N is his own statuses on the copied fighter's weapon (Mario's and Luigi's fireball by the ability, Fox's blaster, Samus's charge shot, Pikachu's air jolt, Ness's PK Fire spark) or move (Giant Punch, Falcon Punch, Pound, Egg Lay); Donkey Kong's and Samus's are the same code as theirs on Kirby's ids (+20 / +15) and passive vars. His charges are not reset on landing."
+value = "ids 231..302"
+source = "ssb64 src/ft/ftchar/ftkirby/ftkirbycopy*specialn.c"
+status = "confirmed"
+tests = ["ssb64.specials_kirby_copy_mario", "ssb64.specials_kirby_copy_luigi", "ssb64.specials_kirby_copy_fox", "ssb64.specials_kirby_copy_samus", "ssb64.specials_kirby_copy_donkey", "ssb64.specials_kirby_copy_yoshi", "ssb64.specials_kirby_copy_captain", "ssb64.specials_kirby_copy_pikachu", "ssb64.specials_kirby_copy_purin", "ssb64.specials_kirby_copy_ness"]
+notes = "Each scenario inhales and copies the fighter, then uses the ability on the ground and in the air (Yoshi's on a third fighter)."
+
+[[claim]]
+id = "ssb64.kirby.copy-link"
+statement = "Kirby with Link's ability (copy_id 5) throws Link's Boomerang with the same code on statuses 287..292 (CopyLinkSpecialN, Get, Empty, AirN, AirNReturn, AirNEmpty); his boomerang handle is passive_vars.kirby.copylink_boomerang_gobj, the weapon uses Link's attributes, and a KO destroys it."
+value = "statuses 287..292 = Link's 229..234 + 58"
+source = "decomp src/ft/ftchar/ftkirby/ftkirbycopylinkspecialn.c; traced: specials_kirby_copy_link"
+status = "confirmed"
+tests = ["ssb64.specials_kirby_copy_link"]
+notes = "Traced: the copy, the throw, its return and catch, B again while it is out (Empty) and an aerial throw."
+
+[[claim]]
+id = "ssb64.playtest.speed"
+statement = "mupen64plus slows a running game with M64CMD_CORE_STATE_SET M64CORE_SPEED_FACTOR (whole percent, so 0.125x is 12%; the core's VI limiter sleeps to the factor) and only while the speed limiter is on (m64probe --headless turns it off unless it has a router subscription). gcRunAll (the game tick the probe counts) runs once per VI at 60 Hz: 60.0 / 30.1 / 15.0 / 7.2 ticks per second at 100 / 50 / 25 / 12 percent. A pause holds the debugger callback at the gcRunAll breakpoint (the CPU stopped there, the window's events pumped through the core's SDL), one step lets one gcRunAll through. The core's own pause / M64CMD_ADVANCE_FRAME is not used: it steps a video interrupt, not a game tick."
+value = "M64CORE_SPEED_FACTOR 100 / 50 / 25 / 12; M64CORE_AUDIO_MUTE while not 100"
+source = "emulator measurement (tools/test_emu_speed.py --game ssb64, tools_emu_speed_ssb64); mupen64plus-core src/main/main.c apply_speed_limiter, pause_loop"
+status = "confirmed"
+tests = ["tools_emu_speed_ssb64"]
+notes = "Not verified in a window (headless only)."
+
+[[claim]]
+id = "ssb64.entry.flow"
+statement = "At the match's first tick every SSB64 fighter is made in the Entry status (status 5: invisible, ghost, no shadow or tag, not moving). ifCommonEntryAllThread sleeps 90 ticks; ifCommonEntryFocusThread, with a focus variant drawn at random from 0..2 (dIFCommonEntryFocusSleepTics 22 / 15 / 60; variant 1 first sleeps 90 more), then gives each fighter in port order ftCommonAppearSetStatus, a step apart (with fewer than three fighters the first waits one step first). The fighter faces 0 during its Appear status, at its spawn point plus the TransN joint of the motion (Captain Falcon's left-facing car entrance: minus, turned 180 degrees), a ghost; the motion ends at 120 ticks (Ness: AppearStart 40, AppearWait 50, AppearEnd 30; Captain Falcon: Start 90, End 30), then its facing, position and floor line come back and it is in Wait."
+value = "ticks 112/134 (variant 0), 195/210 (variant 1), 150/210 (variant 2), two fighters; 90/150 and 90/112/134/156 with three or four; 120 ticks each; GO at 390"
+source = "ssb64 src/if/ifcommon.c ifCommonEntryAllThread, ifCommonEntryFocusThread; src/ft/ftcommon/ftcommonentry.c; traced: tests/ssb64/entry_*.txt (all 12 fighters, both port orders, variants 0 and 2)"
+status = "confirmed"
+tests = ["ssb64.entry_mario_fox", "ssb64.entry_fox_mario", "ssb64.entry_donkey_samus", "ssb64.entry_samus_donkey", "ssb64.entry_link_yoshi", "ssb64.entry_yoshi_link", "ssb64.entry_captain_kirby", "ssb64.entry_kirby_captain", "ssb64.entry_pikachu_purin", "ssb64.entry_purin_pikachu", "ssb64.entry_ness_luigi", "ssb64.entry_luigi_ness", "ssb64.entry_3p", "ssb64.entry_4p", "ssb64.entry_mario_fox_jungle", "ssb64.entry_4p_jungle"]
+notes = "The probe's draw is variant 2 on most stages and variant 0 on Congo Jungle, Hyrule and Planet Zebes; variant 1 (the 15-tick step, first fighter at 195 with two) has not been drawn there: read from the decomp only."
+
+[[claim]]
+id = "ssb64.entry.hidden-model"
+statement = "The Appear motions of Mario, Luigi, Fox, Donkey Kong, Samus and Yoshi are AObjEvent32 streams whose stream 1 (the model's root joint) sets DObj flag HIDDEN at frame 0 and clears it later (25, 25, 60, 60, 20 and 61): the fighter is not drawn until its entrance effect has brought it (the pipe, the Arwing, the barrel, the capsule, the egg)."
+value = "SetFlags 0x2 at 0, 0x0 at 25 / 25 / 60 / 60 / 20 / 61"
+source = "ssb64 src/sys/objanim.c gcParseDObjAnimJoint (nGCAnimEvent32SetFlags); the Appear streams of the ROM (ssb64_clip_load_animjoint)"
+status = "confirmed"
+tests = ["ssb64_entry"]
+notes = "Frames of the game and of the app agree (Mario leaves his pipe at frame 25, Fox shows over the Arwing's cockpit at 60)."
+
+[[claim]]
+id = "ssb64.entry.sounds"
+statement = "The sounds of the entrance are the Appear scripts' (in frames of the Appear motion: Mario and Luigi FGM 214 at 30, Fox 191 at 30, Donkey Kong 59 at 56, Samus 251 at 1, Link 211 at 30 and 264 at 87, Yoshi 257 at 60, Pikachu and Jigglypuff 139 at 40, Captain Falcon 180 and 290 at 0 and 181 at 90 (his AppearEnd), Kirby 201 at 30, Ness 222 at 20 and 25 when AppearWait starts at 40) plus the altitude warning (FGM 153, ftMainProcPhysicsMap) when a fighter's entrance crosses the stage's alt_warning height downwards (Pikachu's ball, Captain Falcon's car)."
+value = "the probe's per-tick sfx lists equal ours on every tick but the altitude warning"
+source = "traced with SSB64_PROBE_SFX=1 (m64probe) against ssb64sim --sfx-out; ssb64 src/ft/ftchar/*/ *MainMotion Appear scripts"
+status = "confirmed"
+tests = []
+notes = "The altitude warning is not emitted (no alt_warning in the sim, in play either): divergence ssb64.entry.alt-warning."
+
+[[claim]]
+id = "ssb64.entry.dl-heads"
+statement = "A DL-link effect (gcDrawDObjTreeDLLinksForGObj: Fox's entrance Arwing, Captain Falcon's car) puts each DObj's lists in the camera's heads by list id, and a camera starts head 0 and 2 in G_RM_AA_ZB_OPA_SURF and 1 and 3 in G_RM_AA_ZB_XLU_SURF with G_ZBUFFER on (src/sys/objdisplay.c func_80016338), so the lists are Z-tested: the Arwing's opaque hull (list 0) hides the burners' glow sprites (list 1: the camera-facing recalculated kind 44) that sit behind it, which only a pink halo round the body shows."
+value = "entry_fox_mario frames 198 .. 216: the glow is visible only outside the hull; entry_captain_kirby 210: the hood is black with its vents, the 7 decal in front"
+source = "ssb64 src/sys/objdisplay.c func_80016338, gcDrawDObjTreeDLLinks; frames of mupen64plus (m64probe --frames) against ssb64fxshot --entry"
+status = "confirmed"
+tests = []
+notes = "Only the two entrance models take it (ssb64_vfx.c Mtmpl.zb): the other DL-link effects were matched in the effect default state in earlier frames (shield bubble over its fighter) and were not rechecked."
+
+[[claim]]
+id = "ssb64.entry.lit-shade"
+statement = "A lit effect draw's shade is the light colours its material sets (gSPLightColor from MObjSub.light1color / light2color: LIGHT_1 the diffuse, LIGHT_2 the ambient) with the normal turned by the node's matrix: ambient + diffuse x max(0, n . L). The Falcon car's hood (its untextured shade-only draws) has black lights (diffuse 000000, ambient 000000; one draw 4C4C4C / 191919) and is black in the game; the vents' draws 4C4C4C / 4C4C4C-ish dark greys; the Arwing's hull has diffuse FFFFFF, ambient 808080."
+value = "hood draw 10 lights 000000 / 000000, draw 12 4C4C4C / 191919 (black in frames of entry_captain_kirby 200 .. 220); hull FFFFFF / 808080"
+source = "ssb64 src/sys/objdisplay.c gcDrawMObjForDObj; frames of the game"
+status = "inferred"
+tests = []
+notes = "The light's direction is the stand-in's (0, 0.5, 0.866) in world space, not read from the game's lights (G_MOVEMEM is ignored), so the hull's shade is approximate."
+
+
+[[claim]]
+id = "ssb64.hud.damage-display"
+statement = "The match HUD's damage panel per player (src/if/ifcommon.c): at x = 55, 125, 195, 265 by port (dIFCommonPlayerDamagePositionOffsetsX, fixed places: ports 1 and 3 of a two-player match use the first and third), y = 210 of the 320x240 screen. The damage (stock_damage_all, capped at 999) and '%' are the damage characters of file llIFCommonPlayerDamageFileID (gGMCommonFiles[2]), laid right to left about that point by dIFCommonPlayerDamageDigitWidths {14, 9, 15, 14, 15, 13, 15, 14, 15, 15, 17 '%', 20 'HP'}, each centred on its slot and scaled about its centre; shown from the countdown's GO (ifCommonPlayerDamageSetShowInterface at the thread's timer 300). Colour: the port's (dIFCommonPlayerDamageDigitColors P1 FFF0F0, P2 F0FFF0, P3 F0F0FF, P4 FFFFFF) times k = max(0, 1 - damage / 300) plus (100, 20, 20) times (1 - k), truncated. A rise d: scale 1 + d / 300, the characters drawn flat white for that frame (color_id 4 with the (0,0,0,PRIMITIVE, 0,0,0,TEXEL0) combiner), the scale held while pos_adjust_wait (4) counts down (the hit frame and three more), then minus 0.05 a frame to 1; a fall snaps it to 1. At 1x the characters' positions are truncated to whole pixels."
+value = "reproduced in engine/frontend/app/hudgame_ssb64.c; strips /tmp/smashengine/hud_ssb64/captures/hit_strip.png and ramp.png (not committed)"
+source = "ssb64 src/if/ifcommon.c ifCommonPlayerDamageUpdateDigits, ifCommonPlayerDamageProcDisplay, ifCommonPlayerDamageSetDigitPositions, ifCommonCountdownThread"
+status = "inferred"
+tests = []
+notes = "Read from the decomp; not compared with frames of the game (sidebyside.py has no SSB64 capture: m64probe --frames needs a window)."
+
+[[claim]]
+id = "ssb64.hud.break-anim"
+statement = "At a KO (ftCommonDeadUpdateScore -> ifCommonPlayerDamageStartBreakAnim) every damage character gets x speed syUtilsRandFloat() * 2 - 1 and y speed -10; ifCommonPlayerDamageUpdateAnim then, on break frames 0, 6, 12, 18 (while break_anim_frame < 19), sets one random still character moving, and each frame adds 1 to every moving character's y speed and moves it by its speed (y down). The characters stay those of the KO until ftCommonRebirth's ifCommonPlayerDamageStopBreakAnim (scale 1.04, then the digits update again). After the last stock the panel keeps running the break for dead_stopupdate_wait = 180 frames, then draws no digits; the emblem (the gobj's first SObj, drawn before the show test) stays."
+value = "reproduced (the random picks a hash of the port and its KO count, not the game's RNG); strip /tmp/smashengine/hud_ssb64/captures/ko_strip.png"
+source = "ssb64 src/if/ifcommon.c ifCommonPlayerDamageStartBreakAnim, ifCommonPlayerDamageUpdateAnim, ifCommonPlayerDamageProcUpdate, ifCommonPlayerDamageProcDisplay; src/ft/ftcommon/ftcommondead.c, ftcommonrebirth.c"
+status = "inferred"
+tests = []
+
+[[claim]]
+id = "ssb64.hud.emblem-cpu-colour"
+statement = "The panel's emblem (FTAttributes.sprites->emblem, the series emblem) is centred 3 px right and 3 px up of the panel's point and lit in gMPCollisionGroundData->emblem_colors[players.color]; the VS select sets color to the port for a human and to GMCOMMON_PLAYERS_MAX (4) for a CPU (mnplayersvs.c), so a CPU's colour is the bytes after the four entries: MPGroundData's next word (0xDCDCDC00 on Dream Land, Peach's Castle, Yoshi's Island, Saffron, Hyrule; 0xC8C8C800 on Zebes, Congo Jungle, Sector Z), a light grey. The colours are each stage's own (Dream Land P1 FFA0A0, P2 B4B4FF, P3 E6E678, P4 A0FFA0)."
+value = "read from the stage's MPGroundData at emblem_colors (0x50) + 3 x colour; colour 4 grey on every VS stage"
+source = "ssb64 src/if/ifcommon.c ifCommonPlayerDamageInitInterface; src/mn/mnplayers/mnplayersvs.c (players[i].color); src/relocData/2xx_GR*Map.c"
+status = "inferred"
+tests = []
+
+[[claim]]
+id = "ssb64.hud.stocks"
+statement = "The stock icons (ifCommonPlayerStockMultiProcDisplay): FTAttributes.sprites->stock_sprite drawn in the palette stock_luts[costume]; stock_count + 1 of them when that is at most 6, the i-th centred at x = panel - 24 + 10 i, top at 210 - (s32)(h / 2) - 20; past 6, one icon centred at panel + 4 - 22, the cross (llIFCommonDigitsCrossSprite) centred at panel + 4 - 10.5 and the count in the small digits (file llIFCommonDigitsFileID) centred at panel + 4 + 8 i, all centred on y = 190. None once out (stock_count -1)."
+value = "reproduced; the past-six layout written but not captured (the sessions' stock count can't be set past the default from the command line)"
+source = "ssb64 src/if/ifcommon.c ifCommonPlayerStockMultiProcDisplay, dIFCommonPlayerStocksIconOffsetsX, dIFCommonPlayerStocksDigitOffsetsX"
+status = "inferred"
+tests = []
+
+[[claim]]
+id = "ssb64.magnify.look"
+statement = "The off-screen magnifier: a fighter (Man, Com or GameKey, not invisible, not reviving, not in DeadUpStar / DeadUpFall, not is_magnify_ignore) whose TopN + attr->cam_offset_y (pulled toward the camera's interest by cam_offset_y) projects outside the camera viewport gets is_magnify_show, magnify_pos = the projection of TopN + 300. The bubble's centre is where the ray from the screen's centre to magnify_pos leaves the rectangle inset 20 x magnify_scale (+5 at the sides) from the viewport (ifCommonPlayerMagnifyGetPosition); the frame is the 32 x 32 IA texture llIFCommonPlayerMagnifyFrameImage drawn 32 x magnify_scale pixels across, first into the Z-buffer as the window's mask, then in colour as prim = the stage's fog colour blended to env = the player's colour by the texel (G_CC_BLENDPEDECALA); the fighter is drawn through the magnify camera (an ortho 900 units across, looking at 300 over TopN) in an 18 x magnify_scale viewport at the bubble; the display list llIFCommonPlayerMagnifyDisplayList is drawn over it at scale magnify_scale x 0.5, turned atan2(y, x) - 90 degrees toward the fighter, prim = the player's colour. magnify_scale = the screen height of 600 units at the camera's eye distance / 18, at most 3 (gmCameraPlayerMagnifyFuncMatrix). Colours by color index: (EF,0D,17), (00,00,FF), (FF,E1,00), (00,FF,00), (FF,FF,FF)."
+value = "frame 32 x scale px of 240, inset 20 x scale (+5), picture 900 units over 18 x scale px, scale <= 3"
+source = "decomp src/if/ifcommon.c:ifCommonPlayerMagnifyGetPosition, ifCommonPlayerMagnifyUpdateRender, ifCommonPlayerMagnifyUpdateViewport, ifCommonPlayerMagnifyProcDisplay, dIFCommonPlayerMagnifyColorsR/G/B; src/ft/ftdisplaymain.c (is_magnify_show); src/gm/gmcamera.c:gmCameraPlayerMagnifyFuncMatrix, gmCameraCheckTargetInBounds"
+status = "from-decomp"
+tests = []
+notes = "Tier 1 (decomp). Presentation (engine/frontend/app/magnify.c). The frame texture's ring width is not read from the data: ours draws a ring 0.16 of the radius over a fixed inside (divergence ssb64.magnify.frame)."
+
+[[claim]]
+id = "ssb64.magnify.sound"
+statement = "While any fighter's magnifier is on a side (|magnify_pos.x| > |magnify_pos.y|, the side arrows' flags), nSYAudioFGMMagnify (FGM 0x10F = 271) plays when the wait is 0, the wait is set to 30 and counts down one a frame; with no fighter at a side the wait is 0 (so the first frame at a side plays it). A bubble at the top or the bottom alone is silent. No damage over time: no code reads is_magnify_show for damage."
+value = "FGM 271 every 30 frames while a fighter is off a side"
+source = "decomp src/if/ifcommon.c:ifCommonPlayerArrowsFuncRun, sIFCommonPlayerMagnifySoundWait; src/gm/gmsound.h nSYAudioFGMMagnify"
+status = "from-decomp"
+tests = []
+notes = "Tier 1 (decomp). Played by the frontend (magnify_take_sound -> app_audio_hud_clip ssb64 fgm/fgm_271), stepped on the World's ticks."
+
+[[claim]]
+id = "ssb64.entry.camera"
+statement = "With entry focus variant 2 (syUtilsRandIntRange(3) == 2) ifCommonEntryFocusThread zooms on each fighter 30 ticks after its Appear (gmCameraSetStatusPlayerZoom: the fighter's position + cam_offset_y, distance closeup_camera_zoom, fov 28, pan scale 0.1: the interest, the eye and the fov each move 10 % of the way a tick) until the next fighter's zoom, and 60 ticks after the last one's zoom gmCameraSetStatusDefault; variants 0 and 1 never move the camera"
+value = "cam_offset_y / closeup_camera_zoom: Mario 250 / 1600, Fox 250 / 1600, DK 250 / 2000, Samus 250 / 1850, Luigi 250 / 1700, Link 250 / 1700, Yoshi 250 / 2000, Captain Falcon 250 / 1850, Kirby 160 / 1570, Pikachu 150 / 1650, Jigglypuff 160 / 1600, Ness 140 / 1600"
+source = "ssb64 src/if/ifcommon.c ifCommonEntryFocusThread; src/gm/gmcamera.c gmCameraSetStatusPlayerZoom, gmCameraUpdatePlayerZoom, gmCameraPan, func_ovl2_8010C5C0, gmCameraAdjustFOV; src/relocData/2NN_<Name>Main.c"
+status = "confirmed"
+tests = []
+notes = "Tier 1. entrycam.c (the generic framing camera's box: divergence ssb64.entry.camera). No SSB64 frame capture headless (m64probe's video plugin needs its window)."
+
+[[claim]]
+id = "ssb64.link.no-passive-shield"
+statement = "SSB64 has no passive shield: Link's code (src/ft/ftchar/ftlink) never raises a shield collision, and FTStruct.is_shield is set only by the guard statuses (ftcommonguard1.c, ftcommonguard2.c). A projectile meets a standing Link's hurtboxes as any fighter's."
+value = "no is_shield = TRUE outside ftcommonguard1/2"
+source = "decomp src/ft/ftcommon/ftcommonguard1.c, ftcommonguard2.c (every is_shield = TRUE), src/ft/ftchar/ftlink (no shield)"
+status = "from-decomp"
+tests = []
+notes = "Checked for PB-X-PASSIVESHIELD (the Links' passive shield across the games): nothing to implement for SSB64."
+
+# --- controls verification (PB-CTL-VERIFY, research/ui/controls_plan.md 4.1; mupen64plus traces build-sim/ssb64/controls/) ---
+
+[[claim]]
+id = "ssb64.input.smash-tap-window"
+statement = "A smash attack needs A tapped while the stick is past the smash range and the stick's tap count is small: side |x| >= 56 with tap_stick_x < 3, up y >= 53 / down y <= -53 with tap_stick_y < 4, where the count is 1 on the tick the axis passes 20 from inside it and grows by 1 a tick while it stays past 20. From Wait: the stick snapped to 80 with A on the same tick, or (30, 0) then (60, 0) with A, makes the forward smash; (30, 0), (45, 0), (60, 0) with A on the third tick a forward tilt; (55, 0) with A a forward tilt. Up and down: the A on the tick the stick passes 20 or 2 ticks later a smash, 3 ticks later a tilt. A stick snapped to 80 alone starts a Dash (and a Turn when it points back), whose own start takes A as a forward smash 1 or 2 ticks later"
+value = "FTCOMMON_ATTACKS4_STICK_RANGE_MIN 56, _BUFFER_TICS_MAX 3; ATTACKHI4 / LW4 53, 4"
+source = "decomp src/ft/ftmain.c (tap_stick_x / tap_stick_y), ftcommon/ftcommonattacks4.c (ftCommonAttackS4CheckInterruptCommon), ftcommon.h; mupen64plus traces ctl_smash_side (side, no turn) and ctl_smash_grab 900 .. 1503 (up, down)"
+status = "confirmed"
+tests = ["ssb64/controls/ctl_smash_side", "ssb64/controls/ctl_smash_grab", "ssb64/controls/ctl_cstick_smash", "frontend_ssb64ctl"]
+notes = "The C-stick smash (built 2026-12-07, ssb64_game.c cstick_smash) relies on it: the stick snapped past the range with A on the same tick (count 1) is exactly a stick smash from any state that takes one; from Dash / Turn the game's own windows apply (ctl_smash_grab's side trials, which alternate and pass through Turn, take a smash 2 ticks after the press: Turn's own check). ctl_cstick_smash makes the three tap-1 trials with the C-stick and matches the recording."
+
+[[claim]]
+id = "ssb64.input.grab-macro"
+statement = "The grab is Z held with A tapped (ftCommonCatchCheckInterruptCommon), and the R button adds A and Z to the held buttons before anything reads them (ftMainProcUpdateInterrupt), so R pressed is a grab on its first tick and R held is then the shield: R tapped grabs (Catch); Z held (shield) and A tapped 10 ticks later grabs out of the shield; Z and A on one tick grab; R held 40 ticks grabs, then shields from the catch's end (GuardOn) until R is let go; A then Z a tick later starts a jab and the grab on the next tick (Attack11, Catch)"
+value = ""
+source = "decomp src/ft/ftmain.c (R_TRIG -> A_BUTTON | Z_TRIG), ftcommon/ftcommoncatch1.c; mupen64plus trace ctl_smash_grab 1620 .. 2116"
+status = "confirmed"
+tests = ["ssb64/controls/ctl_smash_grab", "frontend_ssb64ctl"]
+notes = "The GameCube layout (built 2026-12-07, ssb64_game.c input_from_pad) maps the GameCube Z onto the N64 R (the A + Z macro), not onto Z (the N64 Z is the shield); frontend_ssb64ctl checks Z tapped and held against R."
+
+[[claim]]
+id = "ssb64.damage.wall-bounce"
+statement = "A tumbling fighter launched into a wall or ceiling bounces off it (no tech in SSB64)"
+value = "decomp: the damage statuses' map proc (mpCommonProcFighterDamage) bounces off a wall or ceiling the body runs into when the frame's move is longer than 30, more than 110 degrees against the surface's normal, and the status didn't touch that surface the frame before; WallDamage takes the speed (own + knockback) reflected about the normal and scaled by 0.8 as knockback, hitstun = its length / 1.875 (no minimum), faces away from the new flight, 15 frames intangible; the motion plays at speed 2 and the bounce's hitstun ends in DamageFall"
+source = "decomp src/mp/mpcommon.c:mpCommonProcFighterDamage, src/ft/ftcommon/ftcommonwalldamage.c"
+status = "confirmed"
+tests = ["ssb64.hits_wallbounce", "ssb64.hits_ceilbounce"]
+notes = "Traced in mupen64plus (2026-12-08): Fox at 137% off the wall of Hyrule's left step on the first tumble frame, then DamageFall and a KO; Fox at 169% off the tent's ceiling on Hyrule's lower floor, then DownBounce off the floor (WallDamage's map proc lands like the tumble's). Both match tick for tick."
+
+[[claim]]
+id = "ssb64.guard.tilt"
+statement = "The shield can be tilted with the control stick"
+value = "decomp: ftCommonGuardUpdateShieldAngle takes the stick's angle (forward 0, up 90; clamped to 359) as octant angle_i = angle / 45 and angle_f = the degrees into it, and the lean as |stick| / 80 (at most 1); the joints from XRotN play the attributes' shield_anim_joints[angle_i] (an AObjEvent32 stream per joint) at frame angle_f and are blended toward the dobj_lookup pose by the lean (ftCommonGuardInitJoints: every joint, Guard and GuardSetOff, which keeps the last angle; ftCommonGuardUpdateJoints: YRotN only, GuardOn and GuardOff). The shield is a sphere in YRotN's space, so it moves with the tilt; the fighter's anim_frame is angle_f."
+source = "decomp src/ft/ftcommon/ftcommonguard1.c:ftCommonGuardUpdateShieldAngle, ftCommonGuardInitJoints, ftCommonGuardUpdateJoints"
+status = "confirmed"
+tests = ["ssb64.hits_shield_tilt"]
+notes = "Traced in mupen64plus (2026-12-08): Fox leans forward-down, then sweeps round to back-up, and Mario's forward smash hits the shield each time. anim_frame follows angle_f every tick, and the second smash meets the tilted shield with its outer hitbox (1), where a shield left at the rest pose takes the inner one (0). The probe doesn't print hurtbox positions while the shield is up, so the body's pose is checked only through the shield."
+
+[[claim]]
+id = "ssb64.dead.top-ko"
+statement = "A fighter past the top blast line goes into DeadUpFall (the screen KO) when syUtilsRandFloat() < 1/6, else DeadUpStar (the star KO); both play DamageFall. Their update starts a tick after the KO (wait 1), then 180 ticks of flight (FTCOMMON_DEADUP_WAIT), then 45 (FTCOMMON_DEAD_WAIT) before RebirthDown: 226 ticks from the KO to the revival against the side and bottom KOs' 45. The star rises toward 0.6 of camera_bound_top (vel_air.y = (0.6 top - y) / 180) and into the background (vel_air.z FTCOMMON_DEADUPSTAR_VEL_Z, -83.333336), then stops, sparkles (efManagerSparkleWhiteDeadMakeEffect, 5.0) and plays nSYAudioFGMDeadUpStar (12) as it disappears. The screen KO is moved to the camera's eye x, eye y + 3000 (at most map_bound_top) and eye z - 3000 (at least 2000), falls by (camera_bound_bottom - y at the KO) / 180 a tick (stopping below map_bound_bottom), then the quake, nSYAudioFGMDeadExplodeL and the KO voices. Both play attr->deadup_sfx at the KO."
+value = "rebirth_star: DeadUpStar 556 .. 781, RebirthDown 782 (Dream Land: vel_air (0, -33.5371, -83.3333)); rebirth_screen: DeadUpFall 557 .. 782 (roll 1869 / 65536), RebirthDown 783"
+source = "decomp src/ft/ftcommon/ftcommondead.c (ftCommonDeadCheckInterruptCommon, ftCommonDeadUpStarSetStatus / ProcUpdate, ftCommonDeadUpFallSetStatus / ProcUpdate), src/ft/ftcommon/ftcommonstatus.h (their DamageFall motion), src/ft/ftcommon.h"
+status = "confirmed"
+tests = ["tests/ssb64/rebirth_star.txt", "tests/ssb64/rebirth_screen.txt"]
+notes = "ssb64_damage.c dead_up_set / dead_up_star_update / dead_up_fall_update. The roll's probe site is 8013cefc (ssb64sim's oracle rng.dead_up). The screen KO's place is the camera's: divergence ssb64.dead.screen-ko-place. The camera frames the KO point held at camera_bound_top (gmCameraSetDeadUpStarPosition: debug_world.c), the star's fade toward the stage's fog colour (colanim.color1, alpha 128 - wait * 128 / 180) is drawn by models.c."
+
+[[claim]]
+id = "ssb64.item.spawner"
+statement = "With items on, the appear actor waits rate_min + RandIntRange(rate_max - rate_min) frames (very high: 600..629, very low: 1800..1889) counting only while the game status isn't Wait (from Go), then, when fewer than 16 items exist, draws a kind from the toggled kinds weighted by the stage's MPItemWeights (one RandIntRange(sum)), an item map object (RandIntRange(count)), makes the item there at rest with the ItemSpawn1 FGM (58), and draws the next wait."
+value = "dITManagerAppearanceRatesMin {0, 1800, 1500, 1200, 900, 600}, Max {0, +90, +75, +60, +45, +30}; RNG sites 8017309c (kind), 8016ebd4 (spot), 8016eb3c (wait)"
+source = "decomp src/it/itmanager.c itManagerMakeAppearActor, itManagerSetItemSpawnWait, itManagerAppearActorProcUpdate; src/it/itmain.c itMainGetWeightedItemKind"
+status = "confirmed"
+tests = ["ssb64.items_spawn"]
+notes = "Traced on Hyrule Castle at very high with every kind but the Star, the Motion-Sensor Bomb and the Bob-omb (mask 0x33FBF): nine spawns of seven kinds over 6000 ticks, the first wait 602 at tick 0 (drawn before the trace starts: fed from the trace), Go at 390. The traced first item falls from tick 990."
+
+[[claim]]
+id = "ssb64.item.containers"
+statement = "The crate (health 15) and barrel (10) break when their percent reaches their health, the capsule and the egg on any hit and when thrown and touching the map; the crate then draws a kind from the drop table (the utility kinds toggled, plus a Pokemon block of a tenth of their weights, at least 1, that drops nothing), RandIntRange(5) for the count (1, 2 or 3) and RandIntRange(32) == 0 for identical items, the others one item at the container's container velocity; a draw on the Pokemon's block explodes the container instead (fire, its attack events, ExplodeL as the hit FGM, the white multi-sparkle and a quake)."
+value = "ITBOX_HEALTH_MAX 15, ITTARU_HEALTH_MAX 10; dITBoxItemSpawnVelocities; attack events at llITCommonData Box 0x614, Taru 0x67C, Capsule 0x98 (the egg's explosion reads the capsule's)"
+source = "decomp src/it/itcommon/itbox.c, ittaru.c, itcapsule.c, itegg.c; src/it/itmanager.c itManagerSetupContainerDrops; src/it/itmain.c itMainMakeContainerItem"
+status = "confirmed"
+tests = ["ssb64.items_box", "ssb64.items_capsule"]
+notes = "Traced: a capsule thrown and exploding on landing (mask 0xF, no drop kinds), two stacked crates down-smashed open and exploding (mask 0x11). A crate breaking into two Hearts (mask 0x31, tick 4225 of a Hyrule run) was seen to drop them (count draw at 80179490, identical at 801794d4, the second kind at 8017309c), but the emulator then stopped presenting frames: the game ran on without reaching its next frame (no RNG, FGM or frame breakpoint for minutes), so that run has no trace past 4226 and the drop's flight is untraced."
+
+[[claim]]
+id = "ssb64.item.consume"
+statement = "A Maxim Tomato (heal 100) or Heart Container (999) picked up is eaten at the end of LightGet (ftCommonLightGetProcDamage); the fighter heals a point a frame (PlayerHeal FGM 274 each) until the heal is spent or he is at 0."
+value = "ITTOMATO_DAMAGE_HEAL 100, ITHEART_DAMAGE_HEAL 999; nITTypeConsume = 5"
+source = "decomp src/ft/ftcommon/ftcommonget.c; src/ft/ftmain.c ftMainProcUpdateInterrupt; src/ft/ftparam.c ftParamSetHealDamage"
+status = "confirmed"
+tests = ["ssb64.items_heart"]
+notes = "Traced: Fox at 50% picks a Heart up with the rapid jab's own pick-up check (ftCommonAttack100StartSetStatus and the loop's flag 1 both make it) and heals 50 points over 50 frames, the 50 heal sounds on the game's ticks."
+
+[[claim]]
+id = "ssb64.item.swing"
+statement = "A held Swing-type item (Beam Sword, Home-Run Bat, Fan, Star Rod) swings in place of the jab, the forward tilt, the forward smash and the dash attack (ItemSwing statuses 126..141: 126 + item * 4 + swing), at the anim speeds of dFTCommonDataItemSwingAnimSpeeds (the bat's smash 75%, the fan's jab, tilt and smash 200%); the hitboxes are the fighter's common swing scripts on the item hand's joint. Every swing's proc_hit swells the held fan to 1.5 for 2 frames. The Star Rod's script flags make its star from 200 above the hand (flag 0 = 1: the tilt's, 80 a frame; else the smash's, 120 a frame; 30 frames; 20 per rod) or, empty, a puff of dust, and its swing sound (StarRodEmpty 66 when empty). With Z held or a Throw-type item, A throws (LightThrowF, the smashes LightThrowF4/B4); Z with A and nothing else drops; an empty shooter's smash throws it; the aerial with no direction and Z drops a non-Throw item and makes no aerial."
+value = "statuses 126..141; anim speeds 100 except Bat Swing4 75, Harisen Swing1/3/4 200; FTCOMMON_HARISENSWING_SCALE_HIT 1.5, _RESET_WAIT 2; ITSTARROD_AMMO_MAX 20, star vel 80 / 120, lifetime 30; FGM SwordSwing 67-69, StarRodSwing 63-65, StarRodEmpty 66, BatHit 52, HarisenHit 51"
+source = "decomp src/ft/ftcommon/ftcommonitemswing.c, ftcommonattack1.c, ftcommonattacks3.c, ftcommonattacks4.c, ftcommonattackdash.c, ftcommonattackair.c, ftcommonitemthrow.c; src/it/itcommon/itsword.c, itbat.c, itharisen.c, itstarrod.c"
+status = "confirmed"
+tests = ["ssb64.items_sword", "ssb64.items_bat", "ssb64.items_harisen", "ssb64.items_starrod"]
+notes = "Traced (R10-SSB64-ITEMS2, Fox against Mario on Hyrule, each item alone in the spawner): every swing of the four items, the bat's smash a home run (Mario DeadUpStar), the rod's tilt star hitting and its smash star flying its 30 frames, multi 20 -> 18; all 1700 ticks match and every item sound plays on the game's tick."
+
+[[claim]]
+id = "ssb64.item.shoot"
+statement = "A held Shoot-type item (Ray Gun, Fire Flower) fires in place of the jab, the forward tilt, the forward smash (with ammo) and the neutral and forward aerials (LGunShoot / Air 142-143, FireFlowerShoot / Air 144-145; the switch between ground and air keeps the frame, the flower's its anim speed too). The gun's script flag 0 makes a shot (300 a frame, from (0, 60, 180) on the item hand, scaled by 1/size; 16 per gun) or, empty, a click (LGunEmpty 62) and a puff. The flower, once its flag is up, holds the pose (anim speed 0) and makes a flame every 8 frames (the first costs 2 fuel, the rest 1; 60 per flower; lifetime 30, speed 30 at the angles of llITCommonDataFFlowerFlameAngles, index 0..4 and back), a sound and dust every 12 frames (BurnE 26, or FireFlowerBurn 48 with no fuel), until at least 5 flames are out, A is up and 20 frames have passed since the last A tap. A flame hitting pops (ExplodeS 0) and goes on; a shot hitting goes. An empty shooter thrown or dropped is gone where it lands."
+value = "ITLGUN_AMMO_MAX 16, ITLGUN_AMMO_VEL_X 300, scale.x +10 up to 160/3; ITFFLOWER_AMMO_MAX 60, _LIFETIME 30, _VEL 30; FTCOMMON_FIREFLOWERSHOOT_EFFECT_SPAWN_INT 12, _RELEASE_LAG 20, _AMMO_INDEX_MAX 8, _LOOP 5; llITCommonDataFFlowerFlameAngles 0x360; FGM LGunShoot 61"
+source = "decomp src/ft/ftcommon/ftcommonitemshoot.c, ftcommonattackair.c; src/it/itcommon/itlgun.c, itfflower.c"
+status = "confirmed"
+tests = ["ssb64.items_lgun", "ssb64.items_fflower"]
+notes = "Traced (R10-SSB64-ITEMS2): the gun's two ground shots, its aerial shot and its smash shot hitting Mario, the drop; the flower's 60-frame stream (Mario 3% a flame), a tapped stream, an aerial one and the drop. All 1700 ticks match and every sound plays on the game's tick, BurnE every 24 frames as traced."
+
+[[claim]]
+id = "ssb64.item.damage-drop"
+statement = "A fighter holding an item and hit with knockback (unless still in hitlag with paused knockback under the stack's 30) lets it go (ftSetupDropItem) when the damage beats syUtilsRandIntRange(60), or, holding an empty shooter, when a second draw RandIntRange(2) is 0; a Donkey Kong keeps a heavy item. The first draw is made on every such hit (site 800ea360)."
+value = "range 60; range 2 for an empty shooter"
+source = "decomp src/ft/ftparam.c ftParamUpdateDamage; src/ft/ftmain.c (its call after the knockback resistance)"
+status = "confirmed"
+tests = ["ssb64.items_hitdrop"]
+notes = "Traced (R10-SSB64-ITEMS2): Fox holding the Beam Sword jabbed twice (2% against draws 36 and 38: kept) and up-smashed (19% against 17: dropped at 1281, the sword's map collide sound at 1282 and 1323). The dropped sword's hitbox then clanks with the up smash and Mario rebounds (ReboundWait, 11 frames hitlag), as in ours."
+
+[[claim]]
+id = "ssb64.item.no-z-dash-pickup"
+statement = "SSB64 has no Z pick-up and no dash pick-up: a fighter picks an item up only through ftCommonGetCheckInterruptCommon, called at the start of the jab (Attack11, 12, 13), the forward tilt, the down tilt and the rapid jab (two call sites), and Link through his down special's bomb (itlinkbomb.c). itMainSetFighterHold has no other caller; Z in the ground statuses is a shield, and the dash attack with an item only throws (Z or a Throw-type item) or swings."
+value = "7 get-check call sites + Link's bomb"
+source = "decomp src/it/itmain.c itMainSetFighterHold (callers: src/ft/ftcommon/ftcommonget.c, src/it/itfighter/itlinkbomb.c); ftcommonattack1.c, ftcommonattacks3.c, ftcommonattacklw3.c, ftcommonattack100.c, ftcommonattackdash.c"
+status = "confirmed"
+tests = ["ssb64.items_taru", "ssb64.items_gshell"]
+notes = "Read off the decomp's callers (R11-SSB64-ITEMS3); ours has the same seven gates and nothing more. A test for an absence: none of the traced scenarios that dash or shield near a resting item pick it up."
+
+[[claim]]
+id = "ssb64.item.heavy"
+statement = "The crate and the barrel are heavy (ITAttributes weight): the same get check finds them within pickup_offset_heavy / pickup_range_heavy and enters HeavyGet (status 101), on the heavy hand joint (joint_itemheavy_id); its end goes to LiftWait (102; Donkey Kong: his ThrowFWait), where the stick turns him (LiftTurn, 103: rotate.y -= 180/8 a frame, the facing and ground speed flipped at frame 4) and A or B throws (HeavyThrowF / B / F4 / B4, 122..125, desc speeds 70/70/90/90 at 60/60/20/20 degrees; Donkey Kong's own 246..249). A hit in HeavyGet drops it. The thrown barrel lands (vy >= 90: broken; vy < 30: rolling on its side, rotate.x 90 degrees; else it bounces at 0.2) and rolls 360 frames (1.4 x the slope term, spin 0.0045 x its speed), blinking for the last 60, breaking against a wall and falling off the floor's end."
+value = "ITTARU_LIFETIME 360, ITTARU_DESPAWN_FLASH_START 60, ITTARU_MUL_VEL_X 1.4, roll rotate 0.0045"
+source = "decomp src/ft/ftcommon/ftcommonget.c, ftcommonliftwait.c, ftcommonliftturn.c, ftcommonitemthrow.c; src/ft/ftchar/ftdonkey/ftdonkeyspecialheavythrow*.c; src/it/itcommon/ittaru.c, itbox.c"
+status = "confirmed"
+tests = ["ssb64.items_taru", "ssb64.items_taru_hit", "ssb64.items_box_lift", "ssb64.items_taru_dk"]
+notes = "Traced (R11-SSB64-ITEMS3): Fox lifting, turning and throwing the barrel (its roll, blink and despawn), thrown into Mario (the explosion credited to Fox), the crate lifted and thrown, Donkey Kong lifting the barrel and throwing it from his ThrowFWait. Positions, speeds and sounds match tick for tick."
+
+[[claim]]
+id = "ssb64.item.gshell"
+statement = "The Green Shell: thrown or dropped it lands and, faster than 12 along x, spins (at most 90, the dust every 8 frames, BombHeiWalkStart, gone after 240 frames, its sender spared for 32); resting, a hit sets its x speed to 8 x the damage away from the hitter (spinning past 12, now the hitter's), spinning, adds 3 x; what it hits sends it up at 38 and back at RandFloat x 1/8 of its speed with a health of RandIntRange(4) (0: gone where it lands); off a wall it turns at 0.2 with no owner; off the floor's end it falls (Fall, its hitbox off)."
+value = "ITGSHELL_* (itvars.h); oracle sites 80178c88 (health), 80178ca0 (rebound)"
+source = "decomp src/it/itcommon/itgshell.c"
+status = "confirmed"
+tests = ["ssb64.items_gshell", "ssb64.items_gshell_throw"]
+notes = "Traced (R11-SSB64-ITEMS3): Fox's down smash kicking the resting shell into Mario (spin at 1316, hit at 1336, rest at 1430) and the shell thrown into him."
+
+[[claim]]
+id = "ssb64.item.rshell"
+statement = "The Red Shell: thrown or dropped it loses its owner 16 frames later and lands spinning (at most 70; sent back (lr x -8 - 10) x 0.7 at the landing); spinning on the ground it pulls 1.2 a frame toward the nearest fighter (x and y distance), clamped to 70 its own way, its hitbox back once it slows to 8, turning at its floor's ends and off walls; each hit it makes or takes spends one of 24 (gone at 0); what it hits makes it recoil ((-vx - 8 x hit_lr) x 0.7) with a health of RandIntRange(4); resting, a hit sends it at 10 x the damage, spinning adds 2 x; a reflector turns it away at +60; 480 frames and it is gone."
+value = "ITRSHELL_* (itvars.h); oracle site 8017ae84 (health)"
+source = "decomp src/it/itcommon/itrshell.c"
+status = "confirmed"
+tests = ["ssb64.items_rshell"]
+notes = "Traced (R11-SSB64-ITEMS3): Fox throws it at Mario; it hits him, then Fox, and chases them along Hyrule's floor, turning at the ends, until it is gone at 1758. Hit by an attack while resting or spinning and a reflector are untraced."
+
+# --- the pause camera and the pause sound (frontend pausecam.h, FRONTEND §3.10) ---------------------------------------------
+
+[[claim]]
+id = "ssb64.pause.camera"
+statement = "Pausing a VS match zooms the camera on the pauser (gmCameraSetStatusPlayerZoom: the fighter's position + its cam_offset_y, at its closeup_camera_zoom, fov 29, pan scale 0.1) unless it is out of the camera bounds; the stick (dead at 8) turns it by stick x 0.000333 rad a frame, clamped to +-50 degrees across and +-20 up / down; nothing zooms, pans or picks another fighter; unpausing eases the angles back over 20 frames (0.1 a frame)"
+value = ""
+source = "ssb64 src/if/ifcommon.c:ifCommonBattleGoUpdateInterface, ifCommonBattlePauseUpdateInterface, ifCommonBattlePauseRestoreInterfaceAll; src/gm/gmcamera.c:gmCameraUpdatePlayerZoom"
+status = "confirmed"
+tests = ["headless captures (PAUSE-CAM, 2026-12-20)"]
+
+[[claim]]
+id = "ssb64.pause.sound"
+statement = "Pausing plays FGM nSYAudioFGMGamePause (id 278); resuming plays none"
+value = "fgm_278"
+source = "ssb64 src/if/ifcommon.c:ifCommonBattlePauseInitInterface; src/gm/gmsound.h (the enum's position)"
+status = "confirmed"
+tests = ["frontend_uisnd", "sysaudio --ui-only (pause/fgm_278.wav, 0.21 s, peak 0.39)"]
+
+[[claim]]
+id = "ssb64.item.bombhei"
+statement = "The Bob-omb: resting on the floor it waits 180 frames, then walks (24 a frame, its WalkLeft / WalkRight list) toward the side with more fighters (a tie: RandIntRange(2)), turning at its floor's ends and off walls, with BombHeiWalkStart; touching a fighter (or hit, or thrown into one) it explodes (ExplodeL, a 1.4-scaled explosion with its own hitbox from BombHeiAttackEvents); after 480 frames of walking it blinks, smokes every 4 frames and explodes 90 frames later (ExplodeWait). Thrown it explodes on what it hits."
+value = "ITBOMBHEI_WALK_WAIT 180, ITBOMBHEI_WALK_VEL_X 24, ITBOMBHEI_FLASH_WAIT 480, ITBOMBHEI_EXPLODE_WAIT 90, ITBOMBHEI_SMOKE_WAIT 4, ITBOMBHEI_EXPLODE_SCALE 1.4"
+source = "decomp src/it/itcommon/itbombhei.c; itvars.h"
+status = "confirmed"
+tests = ["ssb64.items_bombhei", "ssb64.items_bombhei_throw"]
+notes = "Traced (R12-SSB64-ITEMS4): the first walks at 1316 (181 frames after it rests at 1135) into Fox at 1324 (the explosion's 30%); the second on the tower walks at 1830, smokes from 2310 and explodes at 2400; thrown into Mario at 1250 it explodes on both. Every item sound matches per tick."
+
+[[claim]]
+id = "ssb64.item.msbomb"
+statement = "The Motion-Sensor Bomb: thrown or dropped it sticks to the first surface it meets (its line, MSBombAttach) or, through its hitbox, to the fighter it hits after a rebound; attached it shows its armed model and, from 100 frames on, explodes (1.2 scale) when a fighter is within 400 of it."
+value = "ITMSBOMB_DETECT_FIGHTER_DELAY 100, ITMSBOMB_DETECT_FIGHTER_RADIUS 400, ITMSBOMB_EXPLODE_SCALE 1.2, MSBombAttackEvents 0x404"
+source = "decomp src/it/itcommon/itmsbomb.c"
+status = "confirmed"
+tests = ["ssb64.items_msbomb"]
+notes = "Traced (R12-SSB64-ITEMS4): thrown at Mario it rebounds at 1250, attaches at 1286 and explodes at 1387 on both fighters."
+
+[[claim]]
+id = "ssb64.item.nbumper"
+statement = "The bumper: thrown, a hit bounces it back in the air (-400, 200); landing it sets itself on the floor (its Wait list and MObjSub); set, a fighter that touches it is knocked back at the bumper angle 362 (ftMainGetBumperDamageAngle: away from it, at the arctangent of the fighter's centre's height over the x distance), the bumper swelling and lit for its hit animation; it goes after its lifetime (ITBUMPER_LIFETIME 360, then a 60-frame despawn)."
+value = "ITBUMPER_* (itvars.h); damage angle 362"
+source = "decomp src/it/itcommon/itnbumper.c; src/ft/ftmain.c ftMainGetBumperDamageAngle"
+status = "confirmed"
+tests = ["ssb64.items_nbumper"]
+notes = "Traced (R12-SSB64-ITEMS4): its HitAir at 1250 (-400, 200), set at x -1849.56 at 1272, Fox knocked back at 1366 (angle -13 for the traced positions) sliding to -2549.56, Disappear at 1633. Sounds 21/21."
+
+[[claim]]
+id = "ssb64.item.hammer"
+statement = "The hammer: its pickup (LightGet's end, as a Consume item) sets hammer_tics 720 and plays the Hammer BGM (ftParamTryPlayItemMusic: the longer of the two item musics wins); the fighter goes to HammerWait (146) and has only HammerWalk, HammerTurn (12 frames), HammerKneeBend (its jump: the common jump's force without the stick minimum), HammerFall (no air jump, no aerial, no special; A or B leaves DamageFall into it) and HammerLanding (back to HammerWait on its first frame; a landing faster than -20 down, straight to HammerWait); from Wait or Walk the next hammer status carries the motion's frame and hitboxes on. ftHammerUpdateStats (not in LightGet) counts it down; at 0 the hammer is gone, the music is updated and a hammer status ends in Wait or Fall. A dropped or thrown hammer updates the music before it leaves the hand, so the Hammer BGM plays on."
+value = "ITHAMMER_TIME 720; FTCOMMON_HAMMER_TURN_FRAMES 12, FTCOMMON_HAMMER_SKIPLANDING_VEL_Y_MAX -20; motions HammerWait 132, HammerWalk 133"
+source = "decomp src/ft/fthammer.c, src/ft/ftcommon/ftcommonhammer*.c, ftcommonget.c, src/it/itcommon/ithammer.c, src/ft/ftparam.c"
+status = "confirmed"
+tests = ["ssb64.items_hammer"]
+notes = "Traced (R12-SSB64-ITEMS4): Fox picks it up (HammerWait at 1202), hits Mario at 1211, walks, jumps onto the tower (HammerLanding 1361), turns, walks off (HammerFall 1531) and at 1922 the hammer is gone. 2050 ticks, 0 differing; sounds match. The BGM isn't in the probe's trace."
+
+[[claim]]
+id = "ssb64.item.star"
+statement = "The Starman: made moving 8 a frame away from the camera's look-at x and 50 up, it hops 50 up from every floor (StarMapCollide, a global FGM, with the item's own map collide sound) and turns off walls; its hitbox comes on after 16 frames and touches only fighters. Touched (a Touch item: no damage), the fighter gets star_hitstatus Invincible and star_invincible_tics 600 (hits connect with hitlag but no damage), the Star BGM and StarGet; at 120 left the music is updated, at 0 the layer is Normal again. Death clears the tics (not the layer, which the rebirth's init resets)."
+value = "ITSTAR_INVINCIBLE_TIME 600, ITSTAR_WARN_BEGIN_FRAME 120, ITSTAR_INTERACT_DELAY 16, ITSTAR_VEL_X 8, ITSTAR_BOUNCE_Y 50"
+source = "decomp src/it/itcommon/itstar.c; src/ft/ftmain.c ftMainUpdateDamageStatItem, ftMainProcUpdateInterrupt; src/ft/ftparam.c ftParamSetStarHitStatusInvincible"
+status = "confirmed"
+tests = ["ssb64.items_star", "ssb64.items_star_hit"]
+notes = "Traced (R12-SSB64-ITEMS4): two Stars bouncing across Hyrule; on Dream Land one bounces into Mario at 1241 (StarGet, the hit event with damage 1) and Fox's jab and forward smash then connect without damage. The camera's interest x in the trace is the fighters' middle while they stand still."
+
+[[claim]]
+id = "ssb64.item.music"
+statement = "The items' music (ftParamGetItemMusicLength: the Star BGM counts 20, the hammer's 10, as the constants are crossed in the game; 0 the stage's): ftParamTryPlayItemMusic plays one if it is at least as long as what plays; ftParamTryUpdateItemMusic plays the longest wanted by any fighter (a held hammer, a Star with more than 120 frames left), the stage's if none."
+value = "nSYAudioBGMHammer 45, nSYAudioBGMStar 46; ITHAMMER_BGM_DURATION 20, ITSTAR_BGM_DURATION 10"
+source = "decomp src/ft/ftparam.c, src/gm/gmsound.h, src/it/itvars.h"
+status = "confirmed"
+tests = []
+notes = "Not in the probe's trace (it logs FGMs, not BGM changes); read from the decomp."
+
+[[claim]]
+id = "ssb64.item.damage-drop-empty"
+statement = "ftParamUpdateDamage's held-item drop draws RandIntRange(60) (site 800ea360) and, only when that fails and the item is an empty shooter, RandIntRange(2) (site 800ea394): 0 drops it."
+value = "oracle sites 800ea360, 800ea394"
+source = "decomp src/ft/ftparam.c ftParamUpdateDamage"
+status = "confirmed"
+tests = ["ssb64.items_lgun_empty_drop"]
+notes = "Traced (R12-SSB64-ITEMS4): two 2% jabs on Fox with the empty Ray Gun: 18 then 1 (kept), 22 then 0 (dropped at 1968)."
+
+# --- SHADOWS (2026-12-21): the fighters' floor shadow ---
+
+[[claim]]
+id = "ssb64.shadow.quad"
+statement = "A fighter's shadow (ftShadowProcDisplay) is a textured quad on the floor line below it: x = the fighter's x +- shadow_size (200; Donkey Kong's three kinds 350; Master Hand 800), z +-200, bent along the line's vertices and cut at its ends with the texture cut to match; s across z (2048ths: z +200 -> 0, -200 -> 1984), t along x, gsSPTexture scale 0.5 over a 16 x 16 I4 texture mirrored to 32 (the common effects file 0x54 at 0x3A68, peak 9 / 15); colour black, alpha 0xA0 (team battles: the team's colour at 0xB4), G_CC_MODULATEIA_PRIM, no Z buffer, drawn on DL link 7: after ground layer 1 (link 6) and before the fighters (link 9), which cover it; link 13 is its GObj link (and ground layer 2's DL link). It does not change with height. None while is_invisible or is_shadow_hide (the entrance, the KO, the revival platform), or when a wall lies between the fighter and the floor."
+value = "size 200 / 350 / 800; alpha 0xA0 (0.63) x the texture's 9 / 15 at the centre"
+source = "decomp src/ft/ftshadow.c ftShadowProcDisplay, ftcommondata.c; ftShadowMakeShadow (gcAddGObjDisplay on DL link 7; GObj link 13, src/sys/objdef.h); src/gr/grdisplay.c (layers on DL links 4, 6, 13, 17); src/gm/gmcamera.c (the main camera draws links 6, 7, 9..12 in that order: gcCaptureCameraGObj walks the mask from bit 0); the texture read from the user's ROM"
+status = "confirmed"
+tests = []
+notes = "models.c ssb64_shadows_draw / ssb64_shadow_texels (read from the ROM at run time, a radial stand-in without it). Another game's fighter on an SSB64 stage takes height x 0.62 (Mario 200 / 320, Donkey Kong 350 / 500 = 0.70). SHADOWS task. SSB64-SHADOW (2026-12-21): the draw order corrected (it was drawn after the fighters, darkening their feet); checked against mupen64plus frames (m64probe --offscreen) on Dream Land, Peach's Castle and Hyrule: same darkening (about 0.38 at the centre), size and shape on the floor, a platform and in the air."
+
+[[claim]]
+id = "ssb64.rom.us-crc"
+statement = "The unmodified US 1.0 ROM (NALE, version byte 0, 16 MB) has the header checksums CRC1 0x916B8B5B and CRC2 0x780B85A4 (big-endian at 0x10 and 0x14)"
+value = "916B8B5B 780B85A4"
+source = "the decomp's baserom (smashbrothers.us.yaml sha1 e2929e10fccc0aa84e5776227e798abc07cedabf): the player's ROM, whose SHA-1 is that, has these header words"
+status = "verified"
+tests = ["frontend_library"]
+notes = "libdetect.c detect_n64: a US ROM of 16 MB whose header CRCs differ is named a modified ROM (unsupported, overridable). The CRCs cover the boot code's checksummed region (the first 1 MB after the boot code), so a hack that re-signs its ROM shows; one that changes only data past that region without re-signing would not, and it is still accepted as US 1.0. IMPORT-AUDIT 2026-12-23."

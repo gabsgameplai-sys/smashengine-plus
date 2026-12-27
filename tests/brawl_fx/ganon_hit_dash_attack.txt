@@ -1,0 +1,10 @@
+# Brawl: Ganondorf dash attack on Fox on Final Destination, effects only (tools/fxrec.sh).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 A -127 0
+265 0 - 0 0
+400 0 - 0 0

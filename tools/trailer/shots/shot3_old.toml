@@ -1,0 +1,22 @@
+# Shot 3: Melee's top tiers against Ultimate's on Ultimate's Final Destination (mixed-game matches, level-9 CPUs).
+# (The first take, kept: its clips are in TRAILER/shot3_old/; shot3.toml is the newcomers take since TRAILER-E.)
+title = "Shot 3: Melee top tiers vs Ultimate top tiers on Ultimate FD"
+about = "Mixed-game level-9 CPU matches (each fighter plays by its own game's rules) on Ultimate FD with its normal background; each clip is cut around a match's best exchange under one of the dynamic cameras."
+prefix = "s3"
+out = "shot3_old"
+stage = "ultimate:fd"
+seed = 303
+
+[[batch]]
+name = "melee_vs_ult"
+kind = "cpu"
+matchups = [
+  ["melee:fox", "ultimate:steve"], ["melee:marth", "ultimate:pyra"], ["melee:falco", "ultimate:joker"],
+  ["melee:sheik", "ultimate:sonic"], ["melee:captain_falcon", "ultimate:wolf"], ["melee:jigglypuff", "ultimate:palutena"],
+  ["melee:peach", "ultimate:peach"], ["melee:fox", "ultimate:snake"], ["melee:marth", "ultimate:rob"],
+]
+seeds = [5]
+search = 5400
+clips = 2
+length = [180, 480]
+cameras = ["low", "orbit", "hero", "dolly", "high", "track"]

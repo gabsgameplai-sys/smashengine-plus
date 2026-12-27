@@ -1,0 +1,16 @@
+# falco: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_nrm_nair.txt out.jsonl --ticks 613
+fighters falco fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+438 0 - -0.7 0
+451 0 - 0 0
+453 0 X 0 0
+455 0 - 0 0
+462 0 A 0 0
+464 0 - 0 0
+465 0 - 0 0

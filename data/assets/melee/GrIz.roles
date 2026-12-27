@@ -1,0 +1,29 @@
+stage GrIz | Fountain of Dreams | grizumi.c
+gobj 0 | logic | camera, lights and map animation holder | traced | grizumi.c:grIzumi_801CBDD4 | on_init only starts map animation set 0; no meshes
+gobj 1 | backdrop | surrounding scenery | inferred | grizumi.c:grIzumi_801CBE10 | pass 1 (not the far pass), animation set 0, no collision, no logic; meshes sit at z -29 to -366; exact scenery content is not named in code
+depth 1 | mid
+pass 1 | 1 | grizumi.c:grIzumi_801CBE10
+gobj 2 | reflection | platform mirror copies for the reflection camera | traced | grizumi.c:grIzumi_801CCA64,grIzumi_801CC0D4 | created by GObj 3 on_init; re-linked to GX link 2 (pass 2 call, unlike the normal link 3) so only the reflection camera draws it; joints 2 and 3 are hidden at start, then copy the platforms' translation each frame
+joint 2 2 | reflection | left platform mirror copy | traced | grizumi.c:grIzumi_801CCA64,grIzumi_801CC0D4 | base at x -47; translation copied from GObj 3 joint 1 (left platform); hidden while that platform's y < 0 (sunk below the water)
+joint 2 3 | reflection | right platform mirror copy | traced | grizumi.c:grIzumi_801CCA64,grIzumi_801CC0D4 | base at x +47; translation copied from GObj 3 joint 2 (right platform); hidden while that platform's y < 0
+joint 2 1 | reflection | top platform mirror copy | inferred | grizumi.c:grIzumi_801CCA64 | at (0, 55.5), the same offset as GObj 3 joint 3 (the top platform); no code touches it, so static
+gobj 3 | geometry | main stage with water surface and side platforms | traced | grizumi.c:grIzumi_801CBE64,grIz_803E0D60 | the only GObj with collision: StageData GrJoints {0,3,1} {1,3,2} {2,3,3} = line groups 0,1,2 on joints 1,2,3; its tree holds the TObj that shows the reflection image (grIzumi_801CD090 searches this tree; render_cb copies the mirror matrix into it); pass 1; on_init creates GObj 2, two copies of GObj 4, the reflection camera GObj and the star field (separate joint tree GrdIzumiStar_TopN_joint, drawn in pass 2 with point size 18, not a map GObj)
+pass 3 | 1 | grizumi.c:grIzumi_801CBE64
+joint 3 1 | platform | left side platform (moves) | traced | grizumi.c:grIz_803E0D60,grIzumi_801CBE64,grIzumi_801CC358 | collision line group 0; base at x -47; its Y translation is rewritten by the left water column (pillar 0, start height yakumono x0); GObj 3 proc mirrors it into GObj 2 joint 2
+joint 3 2 | platform | right side platform (moves) | traced | grizumi.c:grIz_803E0D60,grIzumi_801CBE64,grIzumi_801CC358 | collision line group 1; base at x +47; driven by the right water column (pillar 1, start height yakumono x8)
+joint 3 3 | platform | top platform (static) | inferred | grizumi.c:grIz_803E0D60 | collision line group 2 on this joint; nothing writes its translation, so it stays put; its subtree is a single soft platform at (0, 55.5) above the main body (seen in the browser: a platform mesh like joints 1 and 2), so the top platform, not the main body
+joint 3 4 | logic | left water column anchor | traced | grizumi.c:grIzumi_801CBE64 | at (-47,-3); its world position is where the first pillar GObj 4 (left platform) is placed
+joint 3 6 | logic | right water column anchor | traced | grizumi.c:grIzumi_801CBE64 | at (+47,-3); world position where the second pillar GObj 4 (right platform) is placed
+joint 3 5 | logic | centre anchor | unknown | grizumi.c:grIzumi_801CBE64 | at (0,-3) between the two anchors; no code reads it
+moves 3 1 | Y translation set by the left water column proc (state machine in grIzumi_801CC358: rise yakumono x28 per frame, fall x2C per frame, random target between x24 and x20, home x0C); collision group 0 is refreshed with mpLib_80055E9C | grizumi.c:grIzumi_801CC358
+moves 3 2 | same state machine on the right column (pillar 1); collision group 1 | grizumi.c:grIzumi_801CC358
+creates 3 | gobj 2 | at on_init (grIzumi_801CBCE8(2)), the reflection copy GObj | grizumi.c:grIzumi_801CBE64
+creates 3 | gobj 4 | twice at on_init (grIzumi_801CCBDC), one water column per side platform | grizumi.c:grIzumi_801CBE64,grIzumi_801CCBDC
+effect 3 | 0x7534 | spawned at the origin at stage start (grLib_801C96F8) | grizumi.c:grIzumi_801CBE64
+effect 3 | 0x7536 | spawned at (0,1,-27) times stage scale at stage start | grizumi.c:grIzumi_801CBE64
+gobj 4 | moving | water column under a side platform (two instances) | traced | grizumi.c:grIzumi_801CC33C,grIzumi_801CC358,grIzumi_801CCBDC | no collision of its own; not created by the match-start list, created twice by GObj 3 (once per platform); proc runs the column state machine; root joint carries one mesh, child joint 1 is the column body (Y scale = height/xD8, X scale 0.5*f+0.5); in state 3 (platform sunk below the water) the column is hidden and its animation removed
+joint 4 1 | moving | column body, scaled to the platform height | traced | grizumi.c:grIzumi_801CC358 | child of the root at y 40; its scale is set on every frame that moves
+joint 4 2 | logic | column top reference point | traced | grizumi.c:grIzumi_801CCBDC | child of joint 1 at y 5; its world height above the root gives the column unit height (xD8, fallback 45)
+moves 4 | placed at the water column anchor (GObj 3 joint 4 or 6); scaled with the platform height; animation set 7 replays when it comes back from the hidden state | grizumi.c:grIzumi_801CC358,grIzumi_801CCBDC
+root GrdIzumiStar_TopN_joint | sky | star field (point sprites) | traced | grizumi.c:grIzumi_801CCB18,grIzumi_801CCB90 | loaded by name by the main stage's init and drawn at pass 2 (far background) as points of size 18; not a map GObj
+depthroot GrdIzumiStar_TopN_joint | far

@@ -1,0 +1,9 @@
+# Duck Hunt calls the Wild Gunman (B down) at spawn.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_duckhunt_lw_miss.txt out.jsonl --ticks 640
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+301 0 - 0 0

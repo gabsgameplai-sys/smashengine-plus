@@ -1,0 +1,10 @@
+# Brawl specials: Peach, Peach Parasol on Fox (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+280 0 B 0 127
+282 0 - 0 0
+650 0 - 0 0

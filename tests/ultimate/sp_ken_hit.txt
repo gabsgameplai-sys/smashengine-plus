@@ -1,0 +1,11 @@
+# ken: a dash at an idle Fox, then Tatsumaki Senpukyaku (side B toward him) through him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_hit.txt out.jsonl --ticks 700
+fighters ken fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B -1 0
+324 0 - 0 0

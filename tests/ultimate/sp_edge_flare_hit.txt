@@ -1,0 +1,10 @@
+# edge: a dash at Fox, then Flare (neutral B) tapped next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_flare_hit.txt out.jsonl --ticks 700
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 B 0 0
+328 0 - 0 0

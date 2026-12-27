@@ -1,0 +1,12 @@
+# mech_trip_wario_f: As mech_trip_wario, Fox holds the stick right from 432 in the trip's wait (PB-W-S4-MECH5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_trip_wario_f.txt out.jsonl --ticks 620
+fighters wario fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+351 0 A 1 0
+353 0 - 0 0
+432 1 - 1 0
+450 1 - 0 0

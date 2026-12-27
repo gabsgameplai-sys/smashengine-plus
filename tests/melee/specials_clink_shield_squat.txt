@@ -1,0 +1,14 @@
+# Melee passive shield: Fox's blaster at a crouching Young Link (Final Destination).
+# Port 1 (Young Link) crouches from tick 124 and holds it; port 0 (Fox) fires a grounded laser at 150.
+# Expect: SquatWait raises the shield bubble as Wait does (ftCl_Init_8014919C), about 5.3 up in front of him (the
+# probe's shield.x.melee.pos, which the sim's matches); the laser (7.7 up) passes it and hits him
+# (claim melee.link.passive-shield).
+fighters fox clink
+stage last
+skip_entry
+items off
+
+124 1 - 0 -127
+150 0 B 0 0
+152 0 - 0 0
+260 1 - 0 0

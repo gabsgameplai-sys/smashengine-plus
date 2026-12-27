@@ -1,0 +1,10 @@
+# R6-S4-MOVES: Cloud taps B down with an empty Limit gauge, far from a standing no-input Fox: Limit Charge's loop (0x15C) fills the gauge 0.25 a
+# frame to 100 and ends itself (SpecialLwEnd, 0x15D): longer than the sim's 300-frame cap on an approximate special (claim sm4sh.meter.cloud-limit).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_cloud_lw_charge.txt out.jsonl --ticks 900
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0

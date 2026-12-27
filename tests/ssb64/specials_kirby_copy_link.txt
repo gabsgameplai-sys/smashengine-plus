@@ -1,0 +1,22 @@
+# Kirby copying Link and using the copied special N (the Boomerang) (ref: ftKirbySpecialNCopy*, ftkirbycopylinkspecialn.c, wplinkboomerang.c):
+# the inhale and the copy as in specials_kirby_n_copy, then the copied special on the ground (thrown, homed back, caught), a
+# second B while it is out (CopyLinkSpecialNEmpty), and an aerial one.
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Link 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby link
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0
+660 0 B 0 0
+661 0 - 0 0
+900 0 U 0 0
+901 0 - 0 0
+930 0 B 0 0
+931 0 - 0 0
+1300 0 - 0 0

@@ -1,0 +1,26 @@
+# cloud: Limit Break (down B) held 150 ticks, then a dash at an idle Fox and the Limit Cross Slash with its follow-up presses (Finishing Touch). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_cloud_limit_hit.txt out.jsonl --ticks 1000
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 -1
+490 0 - 0 0
+540 0 - -1 0
+560 0 - 0 0
+564 0 B -1 0
+566 0 - 0 0
+582 0 B 0 0
+584 0 - 0 0
+590 0 B 0 0
+592 0 - 0 0
+598 0 B 0 0
+600 0 - 0 0
+606 0 B 0 0
+608 0 - 0 0
+614 0 B 0 0
+616 0 - 0 0
+622 0 B 0 0
+624 0 - 0 0

@@ -1,0 +1,10 @@
+# dedede turns away from Fox and presses B toward the left edge (SpecialS, Gordo Throw): the Gordo bounces off the stage and falls or sticks to its side.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_gordo_miss.txt out.jsonl --ticks 760
+fighters dedede fox
+stage end
+items off
+
+300 0 - -1 0
+302 0 - 0 0
+380 0 B -1 0
+382 0 - 0 0

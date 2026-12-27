@@ -1,0 +1,10 @@
+# lucario dashes 36 ticks from a standing Fox (sim hit), then: dashes to a standing Fox and taps B (the sphere flies at him).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_n_tap_hit.txt out.jsonl --ticks 566
+fighters lucario fox
+stage end
+items off
+
+300 0 - 1 0
+336 0 - 0 0
+376 0 B 0 0
+377 0 - 0 0

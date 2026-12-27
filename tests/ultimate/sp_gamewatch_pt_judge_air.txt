@@ -1,0 +1,13 @@
+# gamewatch: a jump with the stick toward Fox, Judge (side B) in the air 10 ticks later with the stick still held: the carried speed through the move. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_pt_judge_air.txt out.jsonl --ticks 600
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+320 0 - -1 0
+330 0 X -1 0
+332 0 - -1 0
+340 0 B -1 0
+342 0 - -1 0
+420 0 - 0 0

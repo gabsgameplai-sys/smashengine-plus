@@ -1,0 +1,23 @@
+# Brawl: Sonic runs off Final Destination's right edge, charges Spin Charge in the air and falls into the blast zone with it held; after the rebirth he charges
+# again on the stage (the charge state and its effects reset at the KO). Effects/regression only, not in the suite.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+262 0 X 127 0
+264 0 - 127 0
+290 0 B 0 -127
+292 0 - 0 -127
+300 0 B 0 -127
+302 0 - 0 -127
+310 0 B 0 -127
+312 0 - 0 -127
+330 0 - 0 -127
+700 0 - 0 0
+720 0 B 0 -127
+722 0 - 0 -127
+740 0 B 0 -127
+742 0 - 0 -127
+780 0 - 0 0

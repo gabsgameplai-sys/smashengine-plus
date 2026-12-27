@@ -1,0 +1,24 @@
+# Link's Boomerang in the air (ref: ftlinkspecials.c, itlinkboomerang.c) on Final Destination against a standing Fox at
+# x=60. A tilted side B from a short hop (SpecialAirS1; Link lands into SpecialS1 midway) and is caught by it in
+# SpecialS2, then a smash side B from a double jump (Link lands during the throw).
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 20 0
+134 0 - 58 0
+138 0 B 58 0
+139 0 - 58 0
+170 0 - 0 0
+420 0 X 0 0
+421 0 - 0 0
+440 0 X 0 0
+441 0 - 0 0
+455 0 - 0 0
+464 0 B 127 0
+465 0 - 127 0
+495 0 - 0 0
+820 0 - 0 0

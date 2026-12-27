@@ -1,0 +1,10 @@
+# zelda dashes 57 ticks toward a standing Fox, then taps B down (SpecialLw, Phantom Slash): the uncharged Phantom's (article 2) push and slash on Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_hit.txt out.jsonl --ticks 640
+fighters zelda fox
+stage end
+items off
+
+300 0 - 1 0
+357 0 - 0 0
+397 0 B 0 -1
+398 0 - 0 0

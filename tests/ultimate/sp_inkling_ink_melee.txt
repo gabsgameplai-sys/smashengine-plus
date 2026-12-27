@@ -1,0 +1,20 @@
+# inkling: ink from melee hits: Fox placed 10 units in front each time; a down smash, a jab, an up smash, a jab (the ink each leaves, logged, and the jabs' damage with it). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=ink" tests/ultimate/sp_inkling_ink_melee.txt out.jsonl --ticks 900
+#   (PB-U-METERS; claims ult.inkling.ink-melee, ult.inkling.ink-fade)
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+place 300 1 26 0 1
+320 0 - 0 0 0 -1
+323 0 - 0 0
+place 420 1 26 0 1
+440 0 A 0 0
+442 0 - 0 0
+place 500 1 26 0 1
+520 0 - 0 0 0 1
+523 0 - 0 0
+place 620 1 26 0 1
+640 0 A 0 0
+642 0 - 0 0

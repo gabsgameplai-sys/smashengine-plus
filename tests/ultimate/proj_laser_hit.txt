@@ -1,0 +1,27 @@
+# Fox's blaster (neutral special) hitting a standing Fox: Fox (port 0) starts at x=36 facing left, the
+# other Fox (port 1, a no-input CPU) at x=-36 facing right. Single shots on the ground at 300 and 360,
+# a mashed volley from 420 (the loop re-arms from its LOOP_ACCEPT window), a short hop and an air shot
+# at 520. Ultimate's laser has no knockback: the hits add damage with no flinch.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/proj_laser_hit.txt out.jsonl --ticks 660
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+302 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+435 0 B 0 0
+437 0 - 0 0
+510 0 X 0 0
+512 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

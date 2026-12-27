@@ -1,0 +1,11 @@
+# Robin's Thunder (neutral B tapped, then held 30 ticks) from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_thunder.txt out.jsonl --ticks 760
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+420 0 B 0 0
+450 0 - 0 0

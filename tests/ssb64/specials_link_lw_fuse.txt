@@ -1,0 +1,16 @@
+# Link's Bomb going off in his hand (ref: itLinkBombHoldProcUpdate, itMainSetFighterRelease, itLinkBombExplodeInitVars):
+# after 300 frames the fuse is out; the bomb swells in its last 96 (the model's scale), lets go of the hand and explodes
+# there with no owner, so it hurts him (5 damage, launched). He walks and jumps with it meanwhile.
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+460 0 - 40 0
+520 0 U 40 0
+521 0 - 40 0
+580 0 - -40 0
+650 0 - 0 0
+900 0 - 0 0

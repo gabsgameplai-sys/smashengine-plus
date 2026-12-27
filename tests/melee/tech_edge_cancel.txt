@@ -1,0 +1,17 @@
+# Melee edge-cancel check: Fox walks slowly left into Final Destination's left edge and teeters (as fox_edges), short-hops on 205 drifting
+# right (onto the stage), pulls the drift back left on 210 and forward-airs on 211, landing at -84.85 with his speed toward the edge in
+# LandingAirF: the landing slides off the edge after two frames (the edge-cancel: Fall on 231, as ours).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -30 0
+205 0 X 0 0
+206 0 - 127 0
+210 0 - -127 0
+211 0 A -127 0
+213 0 - -127 0
+240 0 - 0 0
+330 0 - 0 0

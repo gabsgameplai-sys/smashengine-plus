@@ -1,0 +1,17 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party and .party-*): Pikmin Throw at Fox 13 units away: the lead is thrown (20), latches on the first flight tick (23: the game shows no state 21 there) and hits him every 32 ticks (1.155 each, claim sm4sh.pikmin.throw).
+# Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: item_state 20
+# expect: item_state 23
+# expect: percent_between 1 1 5
+# expect: items_final 3
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0

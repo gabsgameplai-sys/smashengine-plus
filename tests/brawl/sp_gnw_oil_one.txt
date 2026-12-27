@@ -1,0 +1,10 @@
+# Brawl specials: Oil Panic held for one laser then released (Final Destination).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters gamewatch fox
+stage final
+items off
+
+296 1 B 0 0
+298 1 - 0 0
+300 0 B 0 -127
+360 0 - 0 0

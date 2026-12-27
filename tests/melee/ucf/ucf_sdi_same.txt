@@ -1,0 +1,20 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-sdi). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_sdi_same.vanilla.jsonl and ucf_sdi_same.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# As ucf_sdi.txt with the SDI the same way as the hit frame's stick: port 1 holds (30, 0) from 203 through the hit tick (206),
+# then (127, 0) on 207, the first hitlag tick, held to 240 (no deadzone crossing between the two).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 100
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+203 1 - 30 0
+207 1 - 127 0
+240 1 - 0 0
+280 1 - 0 0

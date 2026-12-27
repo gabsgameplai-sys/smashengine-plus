@@ -1,0 +1,15 @@
+# ken: a walk to Fox, a jump and an up air (A with the stick up). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w46_uair.txt out.jsonl --ticks 560
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+443 0 - 0 0
+445 0 X 0 0
+447 0 - 0 0
+450 0 A 0 1
+452 0 - 0 0

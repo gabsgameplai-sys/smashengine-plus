@@ -1,0 +1,14 @@
+# duckhunt: the Trick Shot thrown and shot at once and later (neutral B, B again), twice, 72 units from Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_shoot.txt out.jsonl --ticks 900
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+320 0 B 0 0
+322 0 - 0 0
+345 0 B 0 0
+347 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0

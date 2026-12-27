@@ -1,0 +1,15 @@
+# probe: items on (very high), party balls and Maxim Tomatoes; Fox (port 2) picks up the first party ball and smash-throws it
+# back: it lands, floats up, opens and drops tomatoes
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 4 9
+10 0 - 0 0
+225 1 - 60 0
+237 1 - 0 0
+245 1 A 0 0
+246 1 - 0 0
+290 1 A -127 0
+291 1 - 0 0
+300 1 - 0 0

@@ -1,0 +1,9 @@
+# Brawl specials: Peach, Peach Bomber turned around on the ground (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 127 0
+242 0 - 0 0
+450 0 - 0 0

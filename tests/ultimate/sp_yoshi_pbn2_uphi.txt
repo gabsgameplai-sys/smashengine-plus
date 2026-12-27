@@ -1,0 +1,34 @@
+# yoshi: Egg Throw (up B) on Dream Land's right platform: on the ground (300), in the first jump's rise (386), near the double jump's apex (512)
+# and again in the same air time (575), early in the double jump (700), and falling after it (845); the stick at rest but for the press.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_pbn2_uphi.txt out.jsonl --ticks 960
+fighters yoshi fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 B 0 1
+302 0 - 0 0
+380 0 X 0 0
+381 0 - 0 0
+386 0 B 0 1
+388 0 - 0 0
+480 0 X 0 0
+481 0 - 0 0
+492 0 X 0 0
+493 0 - 0 0
+512 0 B 0 1
+514 0 - 0 0
+575 0 B 0 1
+577 0 - 0 0
+680 0 X 0 0
+681 0 - 0 0
+692 0 X 0 0
+693 0 - 0 0
+700 0 B 0 1
+702 0 - 0 0
+800 0 X 0 0
+801 0 - 0 0
+812 0 X 0 0
+813 0 - 0 0
+845 0 B 0 1
+847 0 - 0 0

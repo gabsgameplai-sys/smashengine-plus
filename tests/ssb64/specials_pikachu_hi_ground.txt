@@ -1,0 +1,30 @@
+# Pikachu's Quick Attack from the ground (ref: ftpikachuspecialhi.c). SpecialHiStart: 20 frames frozen on its
+# first frame, intangible; then ftPikachuSpecialHiSetStatus decides the zip from the stick:
+#   1. the stick right (90 degrees from the floor's normal, 60 or more): a ground zip (SpecialHi, ground speed
+#      3 * 80 + 90 for 5 frames), SpecialHiEnd keeping a fifth of it; the stick turned up in the end's window
+#      (the script's flag 1, over 42 degrees from the first zip's) zips again, through the air at 0.9 of the
+#      speed (SpecialAirHi), then SpecialAirHiEnd (the rise eased a ninth a frame), FallSpecial and the landing;
+#   2. no stick: straight up at full speed (SpecialAirHi), the stick left in the window: the second zip left;
+#   3. from the left platform, the stick down-right: no ground zip from a platform, so an air zip down through
+#      it (platforms pass for its first 2 frames), SpecialAirHiEnd landing helpless (LandingFallSpecial).
+# Dream Land, Pikachu 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters pikachu mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. right along the ground, then up
+400 0 B 0 80
+401 0 - 80 0
+424 0 - 0 80
+470 0 - 0 0
+# 2. straight up, then left
+560 0 B 0 80
+561 0 - 0 0
+584 0 - -80 0
+640 0 - 0 0
+# 3. down-right from the platform
+740 0 B 0 80
+741 0 - 70 -40
+800 0 - 0 0
+860 0 - 0 0

@@ -1,0 +1,12 @@
+# gamewatch: a dash at an idle Fox, then the Chef (neutral B) next to him, twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_chef.txt out.jsonl --ticks 800
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+300 0 - -1 0
+318 0 - 0 0
+322 0 B 0 0
+324 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

@@ -1,0 +1,23 @@
+# Pummels (ref: ftCo_CatchAttack.c fn_800DA4FC) and the held fighter's CaptureDamage (ftCo_0DC2.c ftCo_800DC3A4, entered from
+# the no-reaction hit, ftCo_Damage.c ftCo_8008E9D0): port 0 (peach) walks to a standing Fox, grabs (Z) at 240, pummels (A) three
+# times (the second press falls inside the first pummel); at 0% the grab runs out in CaptureWait at 327, before the
+# forward throw input. GO is at tick 123.
+fighters peach fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+207 0 - 0 0
+240 0 Z 0 0
+242 0 - 0 0
+254 0 A 0 0
+255 0 - 0 0
+282 0 A 0 0
+283 0 - 0 0
+308 0 A 0 0
+309 0 - 0 0
+340 0 - 127 0
+344 0 - 0 0
+440 0 - 0 0

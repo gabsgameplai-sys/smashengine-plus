@@ -1,0 +1,13 @@
+# Brawl specials: Jigglypuff's Rest on the ground onto a Bowser dummy (Final Destination); the flower item on a victim hit from the ground
+# (Fox is jostled out of her reach, the wide Bowser is not); it ends before Bowser's get-up, whose pose is a few tenths off in hurtbox 13.
+# Port 0 is Jigglypuff (x=+60), port 1 (Bowser) a dummy.
+# --ticks 720
+fighters purin koopa
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+320 0 - 0 0
+338 0 B 0 -100
+340 0 - 0 0

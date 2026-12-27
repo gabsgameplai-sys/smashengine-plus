@@ -1,0 +1,11 @@
+# Brawl: Sheik's down smash (C-stick) on a standing Fox dummy.
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+258 0 - 0 0
+345 0 - 0 0 0 -127
+348 0 - 0 0 0 0
+425 0 - 0 0

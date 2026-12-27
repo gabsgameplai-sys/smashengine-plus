@@ -1,0 +1,11 @@
+# littlemac: a dash at an idle Fox, then Jolting Haymaker (side B held 60 ticks, released) into him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_side_long.txt out.jsonl --ticks 700
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+314 0 - 0 0
+318 0 B -1 0
+378 0 - 0 0

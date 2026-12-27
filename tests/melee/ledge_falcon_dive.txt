@@ -1,0 +1,22 @@
+# Captain Falcon's Falcon Dive catching Final Destination's left ledge (ftcaptainspecialhi.c
+# doAirColl: once the dive may end (mv x2_b1), ft_CheckGroundAndLedge(gobj, 0) looks both ways and
+# ftCliffCommon_80081298 catches the ledge; the game then enters CliffCatch a second time,
+# ftCliffCommon_80081370). Falcon walks off the left edge facing left, drifts out, dives and turns
+# toward the stage with the stick when the dive lets him (x2_b1); he comes down on the ledge, then
+# climbs with an attack (A). Port 1 (Fox) stands still.
+fighters captain fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -30 0
+240 0 - -70 0
+246 0 - -127 0
+264 0 - 0 0
+266 0 B 0 127
+267 0 - 0 0
+276 0 - 127 0
+279 0 - 0 0
+350 0 A 0 0
+351 0 - 0 0

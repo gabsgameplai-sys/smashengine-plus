@@ -1,0 +1,9 @@
+# dedede: Inhale (neutral B) held 90 ticks with Fox out of reach, then released. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_inhale_miss.txt out.jsonl --ticks 800
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+430 0 - 0 0

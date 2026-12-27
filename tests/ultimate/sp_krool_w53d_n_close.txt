@@ -1,0 +1,11 @@
+# krool: a dash at an idle Fox, then the Blunderbuss (neutral B) tapped next to him. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_w53d_n_close.txt out.jsonl --ticks 700
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 0
+386 0 - 0 0

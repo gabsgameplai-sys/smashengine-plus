@@ -1,0 +1,20 @@
+# Villager: the face texture was labelled hair, so the face never took a skin colour.
+version = 1
+
+# face
+[[region]]
+texture = "nut_403d0017"
+island = 1
+label = "skin.skin"
+
+# nose
+[[region]]
+texture = "nut_403d0017"
+island = 3
+label = "skin.lips"
+
+# arm skin
+[[region]]
+texture = "nut_403d0020"
+island = 1
+label = "skin.skin"

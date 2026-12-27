@@ -1,0 +1,20 @@
+# Captain Falcon's Falcon Punch connecting (ref: ftcaptainspecialn.c): the ground punch hits a standing Mario
+# (damage 25 at the sweet spot, a 361 angle knockback with growth 120) and launches him across the stage; then an
+# air punch from a full jump (whiffing: Mario is far away; the connecting air punch is specials_captain_n_airhit).
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+# walk right close to Mario, stop; the ground punch (the lunge carries him into Mario at the hitboxes' frames)
+400 0 - 50 0
+490 0 - 0 0
+500 0 B 0 0
+501 0 - 0 0
+# a full jump and an air punch with the stick up a little
+700 0 U 0 0
+712 0 - 0 0
+715 0 B 0 0
+716 0 - 0 20
+900 0 - 0 0

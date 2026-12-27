@@ -1,0 +1,13 @@
+# mario: runs left from 340, jumps at 356, jumps again at 388 with the stick left onto Fox, who full-hops at 352 (X held to 392) and is on his way down: a stomp on a fighter in the air (TREAD_DAMAGE_AIR; claim ult.tread-jump.victim-air). Final Destination, items off. 55f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_mario_air.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+
+340 0 - -1 0
+352 1 X 0 0
+356 0 X -1 0
+358 0 - -1 0
+388 0 X -1 0
+390 0 - -1 0
+392 1 - 0 0

@@ -1,0 +1,92 @@
+# Pikachu: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 6
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 6
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 6
+cluster = 2
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 7
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 7
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 8
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 8
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 9
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 9
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 16
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 16
+cluster = 1
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 17
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 18
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 19
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "pikachu_facial_03_col"
+island = 19
+cluster = 1
+label = "body.fur"

@@ -1,0 +1,12 @@
+# Pikachu's Thunder in the air: a full hop at 400, down B at 425 (the bolt hits him in the air).
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_pikachu_lw_air.txt out.jsonl --ticks 600
+# --ticks 600
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+410 0 - 0 0
+425 0 B 0 -1
+427 0 - 0 0

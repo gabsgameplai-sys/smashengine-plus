@@ -1,0 +1,36 @@
+# Young Link: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# hair the labeller took for skin
+[[texture]]
+name = "d010"
+label = "hair.hair"
+
+[[texture]]
+name = "d011"
+label = "hair.hair"
+
+
+# mouths (taken for hair)
+[[texture]]
+name = "d008"
+label = "mouth.inside"
+
+[[texture]]
+name = "d009"
+label = "mouth.inside"
+
+
+# belt and buckle
+[[texture]]
+name = "d054"
+label = "armor.metal"
+
+[[texture]]
+name = "d055"
+label = "clothing.top"
+
+[[texture]]
+name = "d056"
+label = "clothing.top"

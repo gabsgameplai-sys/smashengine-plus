@@ -1,0 +1,25 @@
+# Catching a thrown turnip in the air (ref: ftCo_Attack100.c:ftCo_800D7100 / fn_800D6F58, in the aerial states'
+# IASA lists: Z is A with a shield button held; with no item held and a light item in reach (the air_light_offset
+# box of ftData.x40) the fighter takes it at once, with no motion change, and the air catch (x2224_b1) is spent
+# until a ground motion). Port 0 throws a turnip at port 1, who full-hops and presses Z at 772 (a Z at 770 or 771
+# is still out of reach); she throws it from the air (LightThrowAirF) and lands. A Z in the air with nothing in
+# reach is an aerial (nair): ftCo_800D705C comes after the aerial's gate, which takes every A press first.
+fighters peach peach
+stage last
+skip_entry
+items off
+
+600 0 - 127 0
+664 0 - 0 0
+710 0 B 0 -127
+711 0 - 0 0
+752 1 X 0 0
+753 1 - 0 0
+760 0 A 0 0
+761 0 - 0 0
+772 1 Z 0 0
+773 1 - 0 0
+790 1 A 0 0
+791 1 - 0 0
+900 0 - 0 0
+1000 0 - 0 0

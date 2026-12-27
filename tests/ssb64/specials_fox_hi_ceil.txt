@@ -1,0 +1,18 @@
+# Fox's Firefox under the stage, into its underside: Fox runs off the right edge, falls well below
+# the ledge and flies left and 14 degrees up under the stage. The ceiling is met within 20 degrees of
+# running along it (lbCommonCheckAdjustSim2D), so the flight turns along it at its speed (Fox facing
+# along it, ftFoxSpecialAirHiProcMap coll_end); it ends in the air past the stage's left side,
+# helpless (FallSpecial), and falls to the bottom blast zone.
+# Dream Land, Fox 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+# run right off the edge, drift back left
+400 0 - 80 0
+442 0 - -80 0
+# Firefox well below the ledge, the stick left and a little up through the launch
+480 0 B 0 80
+481 0 - -80 20
+560 0 - 0 0

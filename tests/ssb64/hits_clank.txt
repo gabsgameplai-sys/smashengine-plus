@@ -1,0 +1,23 @@
+# Clank: Mario and Fox forward-tilt into each other, timed so both
+# hitboxes come out on the same tick. SSB64 cancels a hitbox
+# whose damage is less than 10 above the other's (ftMainUpdateAttackStatFighter), so equal-ish
+# tilts cancel both, and grounded attackers rebound (ftMainSetHitRebound).
+# Fox turns to face Mario first (stick tapped left at tick 440).
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+
+# Mario runs right, brakes, then walks up to Fox: Mario ends at x~-1326 facing right, Fox at x~-1103
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+440 1 - -30 0
+442 1 - 0 0
+450 0 - 0 0
+# both forward tilt (half stick forward + A). Mario's is active from its 7th frame, Fox's from
+# its 5th, so Fox starts 2 ticks later and both hitboxes come out on the same tick.
+460 0 A 40 0
+461 0 - 0 0
+462 1 A -40 0
+463 1 - 0 0

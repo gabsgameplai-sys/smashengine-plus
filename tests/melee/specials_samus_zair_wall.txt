@@ -1,0 +1,13 @@
+# Samus's Z-air from a backward hop off the left side of Final Destination (facing the stage, drifting away): the tip hits the stage's wall at the ledge's lip (AirCatchHit, the beam in state 6, then 8: she hangs from it). The trace stops at the first swing frames; the swing and the pull to the ledge (the ledge catch ~1 tick early, positions within ~0.5) are not exact (research/melee/divergences.toml melee.samus.grapple-swing).
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -127 0
+131 0 - -127 0
+184 0 Z -127 0
+186 0 - -127 0
+215 0 - 0 0
+400 0 - 0 0

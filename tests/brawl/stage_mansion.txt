@@ -1,0 +1,17 @@
+# Brawl Luigi's Mansion (STGMANSION), whole (its pillars and rooms don't break here: brawl_ground.c). Fox (port 0,
+# spawns at x=+45) full-hops right onto the right ghost floor (x 77.5..90.8, y 20.7), drops through it, then dashes
+# right off the main floor's right end (x 94.87, the wall below it), falls past the ledge and hangs. Port 1 (Marth)
+# stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage mansion
+items off
+dummy 1
+
+250 0 X 60 0
+254 0 - 60 0
+300 0 - 0 0
+340 0 - 0 -127
+346 0 - 0 0
+400 0 - 127 0
+440 0 - 0 0
+560 0 - 0 0

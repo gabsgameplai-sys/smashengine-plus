@@ -1,0 +1,19 @@
+# daisy: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_nrm_smash.txt out.jsonl --ticks 1148
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+329 0 - 0 0
+343 0 - 0 0 0 1
+345 0 - 0 0
+413 0 - -1 0
+414 0 - 0 0
+428 0 - 0 0 0 -1
+430 0 - 0 0
+1028 0 - 1 0
+1029 0 - 0 0
+1043 0 A 0.5 0
+1045 0 - 0 0

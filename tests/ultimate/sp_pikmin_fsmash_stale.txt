@@ -1,0 +1,19 @@
+# pikmin: three forward smashes on Fox, both placed 16 apart before each (PT1219 round 4: is the Pikmin's 0.91 Olimar's staleness or the 'another Pikmin out' factor? stale: 1.05, 0.91, 0.825; the factor: 1.05, 0.91, 0.91). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_fsmash_stale.txt out.jsonl --ticks 760
+fighters pikmin fox
+stage end
+items off
+dummy 1
+place 300 0 0 0 1
+place 300 1 16 0 -1
+place 470 0 0 0 1
+place 470 1 16 0 -1
+place 640 0 0 0 1
+place 640 1 16 0 -1
+
+310 0 A 1 0
+312 0 - 0 0
+480 0 A 1 0
+482 0 - 0 0
+650 0 A 1 0
+652 0 - 0 0

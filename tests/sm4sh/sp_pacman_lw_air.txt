@@ -1,0 +1,10 @@
+# pacman short hops and taps B down in the air (SpecialAirLw).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_lw_air.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 -1
+394 0 - 0 0

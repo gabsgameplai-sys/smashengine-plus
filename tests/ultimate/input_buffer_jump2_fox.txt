@@ -1,0 +1,47 @@
+# input buffer wiki claims (wave 26a, 42a): a short hop's landing with an aerial pressed d ticks before it; forward smash held in freefall, fox, 10 trials
+#   probes/switch/run_probe.py --headless tests/ultimate/input_buffer_jump2_fox.txt out.jsonl --ticks 2460
+fighters fox mario
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+402 0 - 0 0
+427 0 A 0 0
+429 0 - 0 0
+600 0 X 0 0
+602 0 - 0 0
+626 0 A 0 0
+628 0 - 0 0
+800 0 X 0 0
+802 0 - 0 0
+825 0 A 0 0
+827 0 - 0 0
+1000 0 X 0 0
+1002 0 - 0 0
+1023 0 A 0 0
+1025 0 - 0 0
+1200 0 X 0 0
+1202 0 - 0 0
+1220 0 A 0 0
+1222 0 - 0 0
+1400 0 X 0 0
+1402 0 - 0 0
+1416 0 A 0 0
+1418 0 - 0 0
+1600 0 X 0 0
+1602 0 - 0 0
+1626 0 B 0 0
+1628 0 - 0 0
+1800 0 X 0 0
+1802 0 - 0 0
+1822 0 B 0 0
+1824 0 - 0 0
+2000 0 X 0 0
+2002 0 - 0 0
+2026 0 R 0 0
+2028 0 - 0 0
+2200 0 X 0 0
+2202 0 - 0 0
+2222 0 R 0 0
+2224 0 - 0 0

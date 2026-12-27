@@ -1,0 +1,12 @@
+# gaogaen: a dash at Fox, who shields from 340 to 520, then Alolan Whip (side B) at the shield. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_shield.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+
+300 0 - -1 0
+340 1 R 0 0
+346 0 - 0 0
+348 0 B -1 0
+350 0 - 0 0
+520 1 - 0 0

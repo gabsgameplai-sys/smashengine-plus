@@ -1,0 +1,13 @@
+# mario_vs_purin: normals script 'nrm_grab' (grab_f): the fighter walks/dashes to the stand-off the move needs, attacks an idle Purin and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_mario_vs_purin_grab.txt out.jsonl --ticks 561
+fighters mario purin
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 Z 0 0
+408 0 - 0 0
+415 0 - 1 0
+421 0 - 0 0

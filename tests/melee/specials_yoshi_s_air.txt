@@ -1,0 +1,15 @@
+# Yoshi's Egg Roll in the air (ftYs_SpecialAirS_Enter, SpecialAirSStart_1): a jump, B with the stick forward at the top, the fall's steering (Loop_2/Loop_3: xE0) and the bounces on the floor.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+140 0 - 0 0
+160 0 B 100 0
+161 0 - 100 0
+162 0 - 60 0
+400 0 - 0 0

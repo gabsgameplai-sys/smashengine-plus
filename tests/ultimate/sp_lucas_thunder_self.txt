@@ -1,0 +1,15 @@
+# lucas: PK Thunder (up B) steered back into himself (PK Thunder 2: the head up, then down onto him), twice. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucas_thunder_self.txt out.jsonl --ticks 1000
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 1
+360 0 - 0 -1
+380 0 - 0 0
+560 0 B 0 1
+562 0 - 1 1
+580 0 - 1 -1
+600 0 - 0 0

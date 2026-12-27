@@ -1,0 +1,12 @@
+# link: a run toward an idle Fox released at 356, a vertical jump (X at 400) and the air hookshot (Z) at 425, at the top of the jump: the whole flight. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_zair.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+400 0 X 0 0
+402 0 - 0 0
+425 0 Z 0 0
+427 0 - 0 0

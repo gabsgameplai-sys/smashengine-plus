@@ -1,0 +1,50 @@
+stage GrNBr | Big Blue (route, Adventure F-Zero) | grbigblueroute.c
+gobj 0 | logic | general point holder (camera range, checkpoints, track points) | inferred | grbigblueroute.c:grBigBlueRoute_8020B89C,grBigBlueRoute_8020BABC | created at init, pass 2, anim 0 started; 21 joints and no meshes; the route code reads general points (127-130, 148, 5-7) that are not part of any mesh GObj
+gobj 1 | backdrop | demo-mode scenery (replaces the course) | inferred | grbigblueroute.c:grBigBlueRoute_8020B864,grBigBlueRoute_8020BB68 | created only in the on_demo_init path right after GObj 31 is destroyed; joints 3-8 go to Ground_801C4E70; 80 joints, 143 meshes
+gobj 2 | unused | unreferenced model | inferred | grbigblueroute.c:grBigBlueRoute_8020B89C | not created, callbacks NULL, not in the car table, no lookup of this id
+gobj 3 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 4 | prop | f-zero car root (30 cars plus one special car on road splines) | traced | grbigblueroute.c:grBigBlueRoute_8020C140,grBigBlueRoute_8020C85C,grBigBlueRoute_8020CD20 | created on stage reset (callback registered by GObj 31); 30 car bodies are hidden children, spawned on a timer and driven along 3 road splines
+gobj 5 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 6 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 7 | unused | unreferenced model | inferred | grbigblueroute.c:grBigBlueRoute_8020B89C | not created, callbacks NULL, not in the car table, no lookup of this id
+gobj 8 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 9 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 10 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 11 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 12 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 13 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 14 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 15 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 16 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 17 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 18 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 19 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 20 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 21 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 22 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 23 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 24 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 25 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 26 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 27 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 28 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 29 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 30 | effect | car engine glow model (animated) | traced | grfzerocar.c:setup_car_child | grFZeroCar_801CAFBC is called with count 30; that descriptor is loaded and animated on each car's child joints
+gobj 31 | backdrop | route course scenery (main visible course) | inferred | grbigblueroute.c:grBigBlueRoute_8020BC68,grBigBlueRoute_8020BF38 | created on_init; its proc follows player 1 (camera clamp, checkpoint counter stage_info.x6DC, moves 3 track points with the fighter); 42 joints, 170 meshes, no collision link in the data, so fighters stand on static map-head lines, not on this tree
+gobj 32 | prop | animated scenery piece | inferred | grbigblueroute.c:grBigBlueRoute_8020BB10 | created on_init; anim set 0 plus a looping joint-0 animation; 1 joint with 21 meshes; no code touches it afterwards
+gobj 33 | logic | road spline holder (3 lane splines) | inferred | grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; Ground_801C247C(33,0..2) fetches 3 splines of the map head for car driving; no meshes, 4 joints
+gobj 34 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 35 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 36 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+gobj 37 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grbigblueroute.c:grBigBlueRoute_8020C140 | never created as a GObj; descriptor listed in grBb_Route_carJObjIds and hung under the car root
+pass 0 | 2 | grBigBlueRoute_8020BABC
+moves 31 | proc follows the player-1 fighter: 3 track points offset to the fighter's x/y, camera clamped | grBigBlueRoute_8020BF38
+moves 4 | each car runs along the lane splines with speed and lane randomness | grBigBlueRoute_8020CD20
+creates - | gobj 0 | on_init | grBigBlueRoute_8020B89C
+creates - | gobj 32 | on_init | grBigBlueRoute_8020B89C
+creates - | gobj 31 | on_init | grBigBlueRoute_8020B89C
+creates 31 | gobj 4 | callback registered with Ground_801C10B8 (stage reset list) recreates the car root | grBigBlueRoute_8020BC34
+creates - | gobj 1 | on_demo_init; GObj 31 is destroyed first | grBigBlueRoute_8020B864
+item 4 | f-zero car stage item (grMaterial_801C8CFC) | each ordinary car gets a stage item with a sound callback; the special 31st car gets none; camera quake while a car passes within range | grBigBlueRoute_SpawnRoute,grBigBlueRoute_8020CD20
+effect 4 | 0x77A11 | sound id (not a particle) when the special car passes the fighter; 0x77A13-0x77A16 are other pass-by sounds | grBigBlueRoute_8020CD20
+item - | adventure zako generator | on_start asks the zako generator to spawn with a random gate | grBigBlueRoute_8020B95C

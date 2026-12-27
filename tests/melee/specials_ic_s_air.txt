@@ -1,0 +1,17 @@
+# Squall Hammer in the air with Nana beside: the climbers hover and rise on B presses (ftPp_SpecialAirS2_Phys), the ground one lands. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+132 0 - 0 0
+150 0 B -127 0
+153 0 - -127 0
+175 0 B -127 0
+177 0 - -127 0
+200 0 B -127 0
+202 0 - -127 0
+240 0 - 0 0

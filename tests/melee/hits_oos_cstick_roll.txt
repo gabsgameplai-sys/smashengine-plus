@@ -1,0 +1,21 @@
+# The C-stick rolls out of shield (ftCo_8009917C: the main stick smashed sideways first, else ftCo_800DF8B0, the C-stick's
+# |x| at x31C, with no timer; claim melee.input.cstick-oos-roll). Port 0 shields with the main stick neutral: the C-stick
+# forward at 215 (two ticks), back at 315, then held forward with the shield held from 415 to 470 (a level test: the roll
+# repeats while it is held). Sticks are raw PADStatus values. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+200 0 R 0 0 0 0 0 255
+215 0 R 0 0 127 0 0 255
+217 0 - 0 0
+300 0 R 0 0 0 0 0 255
+315 0 R 0 0 -127 0 0 255
+317 0 - 0 0
+400 0 R 0 0 0 0 0 255
+415 0 R 0 0 127 0 0 255
+470 0 - 0 0
+540 0 - 0 0

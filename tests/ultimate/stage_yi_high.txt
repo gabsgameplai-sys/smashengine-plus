@@ -1,0 +1,11 @@
+# Yoshi's Island (stage/yoshi_island, xcrayon_00.lvd; PB-U-STGBX, claim ult.stage.dyn-static-offset): Mario (port 0) is placed on the high platform
+# (0, 27.4) at tick 150 and left standing for 750 ticks: the platform's collision stands at y 27.194 (local 2.1279 + the dynamic offset 25.0664), so he
+# stays at y 27.204; Fox (port 1, a CPU held neutral) stands on the floor at spawn 1.
+#   probes/switch/run_probe.py tests/ultimate/stage_yi_high.txt out.jsonl --ticks 900 --headless
+fighters mario fox
+stage yoshi_island
+items off
+dummy 1
+place 150 0 0 27.4 1
+
+900 0 - 0 0

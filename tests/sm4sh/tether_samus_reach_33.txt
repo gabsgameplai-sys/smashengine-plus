@@ -1,0 +1,11 @@
+# tether_samus_reach_33: samus dashes to stop about 33 from an idle Fox (the sim's run), stands, grabs (Z) and holds (R5-S4-TETHERS: the tether's reach)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_samus_reach_33.txt out.jsonl --ticks 560
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+346 0 - 0 0
+380 0 Z 0 0
+381 0 - 0 0

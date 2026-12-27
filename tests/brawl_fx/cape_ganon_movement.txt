@@ -1,0 +1,38 @@
+# Brawl: Marth basic movement on Final Destination; port 1 (Marth) stands still.
+# Brawl has no entrance skip here: fighters play Entry (port 0 from tick 0, port 1 from tick 89),
+# and the scripted fighters take input from tick 211 (GO). Port 0 spawns at x=+60 facing left.
+# Sticks are raw GameCube values (-128..127).
+fighters ganon ganon
+stage final
+items off
+
+# walk left: slow tilt, then a medium tilt, release
+220 0 - -30 0
+235 0 - -55 0
+250 0 - 0 0
+# dash left from neutral into Run, release (brake)
+265 0 - -127 0
+285 0 - 0 0
+# smash right from standing, run right, flip left mid-run (TurnRun), release
+310 0 - 127 0
+340 0 - -127 0
+346 0 - 0 0
+# full jump (X held), double jump with drift, fast-fall after the apex, land
+380 0 X 0 0
+388 0 - 0 0
+410 0 X 0 0
+412 0 - -40 0
+440 0 - 0 -127
+447 0 - 0 0
+# crouch, hold, stand up
+480 0 - 0 -127
+510 0 - 0 0
+# short hop (X released during jumpsquat)
+530 0 X 0 0
+531 0 - 0 0
+# tap jump (stick up), release; then walk right. Marth's short hop stays airborne ~45 ticks,
+# so these come later than in the Fox script.
+610 0 - 0 127
+615 0 - 0 0
+670 0 - 45 0
+700 0 - 0 0

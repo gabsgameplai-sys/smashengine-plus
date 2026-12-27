@@ -1,0 +1,43 @@
+# Captain Falcon: corrections over the auto labels (data/skins/README.md).
+# The leather belt straps and buckles on his suit came out as shoes (brown); they are accessories.
+version = 1
+
+[[region]]
+texture = "def_captain_001_col"
+island = 1
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 24
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 36
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 3
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 16
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 9
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 23
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_captain_001_col"
+island = 25
+label = "clothing.accessory"

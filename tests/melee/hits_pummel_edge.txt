@@ -1,0 +1,19 @@
+# The held fighter in the air (CaptureDamageHi, ref: ftCo_0DC2.c ftCo_800DC284): Fox (port 1) walks to the right edge of
+# Final Destination and stops there; port 0's Fox runs up behind him and grabs (Z), the pull leaves him past the edge
+# (CapturePulledLw, then CaptureWaitHi), and the pummels (A) flinch him in the air. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+130 1 - 80 0
+143 1 - 0 0
+184 0 - 0 0
+215 0 Z 0 0
+217 0 - 0 0
+229 0 A 0 0
+230 0 - 0 0
+257 0 A 0 0
+258 0 - 0 0
+315 0 - 0 0

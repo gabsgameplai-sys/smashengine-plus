@@ -1,0 +1,13 @@
+# ult27: Mario's f / d / u smash on the ground, close together (the ground dust of the smash attacks, round 27), then a dash stop.
+#   tools/ult_fxshot.py tests/ultimate/ult27_smash.txt OUT 300-470 --fxlog --run-ticks 480
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 A 1 0
+302 0 - 0 0
+360 0 A 0 -1
+362 0 - 0 0
+420 0 A 0 1
+422 0 - 0 0

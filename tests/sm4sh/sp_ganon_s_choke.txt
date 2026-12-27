@@ -1,0 +1,12 @@
+# Ganondorf's Flame Choke on the standing Fox: the box takes him (0x153 -> 0x158, Fox in 0xBC), the slam's Throw_Applier (12 %, no launch),
+# Fox's motion end into DamageFall and the bound (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters ganon, scenario sp_s), Cemu 1.1.7
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+378 0 - 0 0
+401 0 B 1 0
+404 0 - 0 0

@@ -1,0 +1,17 @@
+# dolly: Power Geyser mirrored: 236214 + B. Final Destination, items off, Terry at 130 percent, an idle Fox. Facing left, forward is x = -1. (wave 48a)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_w48a_geyser_r.txt out.jsonl --ticks 520
+fighters dolly fox
+stage end
+items off
+percent 0 130
+dummy 1
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 - 0 -1
+349 0 - -1 -1
+352 0 - -1 0
+355 0 - 0 -1
+358 0 - 1 -1
+361 0 B 1 0
+363 0 - 0 0

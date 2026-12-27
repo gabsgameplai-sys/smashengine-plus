@@ -1,0 +1,23 @@
+# Randall (Yoshi's Story, gr/grstory.c: map GObj 2, joint 1's path animation over 1200 frames,
+# collision joint 0): Fox (port 1) walks off the platform's slope-free part, drops through it, then
+# jumps and double-jumps onto Randall as it rises on the right side (~595) and rides it (the line's
+# movement carries him, mpGetSpeed) as it turns left toward the stage; the stage's wall pushes him
+# off and he catches the right ledge (CliffCatch at ~688), hangs, and ledge-jumps back onto the
+# right platform at 1000.
+fighters fox fox
+stage story
+skip_entry
+items off
+
+130 1 - -40 0
+142 1 - 0 0
+160 1 - 0 -127
+164 1 - 0 0
+509 1 X 127 0
+514 1 - 127 0
+550 1 X 127 0
+554 1 - 127 0
+565 1 - 0 0
+1000 1 X 0 0
+1004 1 - -80 0
+1030 1 - 0 0

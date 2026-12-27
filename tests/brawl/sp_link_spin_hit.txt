@@ -1,0 +1,13 @@
+# Brawl specials: Link's ground Spin Attack hitting the dummy (Final Destination).
+# Port 0 runs left from tick 216, stops short of Fox and presses up-B on 280.
+# Expect: the hits and Fox's launch.
+fighters link fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+287 0 - 0 0
+305 0 B 0 127
+307 0 - 0 0
+500 0 - 0 0

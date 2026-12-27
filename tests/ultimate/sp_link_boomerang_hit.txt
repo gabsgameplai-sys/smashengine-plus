@@ -1,0 +1,11 @@
+# link: a dash at an idle Fox and the boomerang (side B) thrown point blank, out and back. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_boomerang_hit.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B -1 0
+368 0 - 0 0

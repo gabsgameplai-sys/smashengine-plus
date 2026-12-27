@@ -1,0 +1,12 @@
+# Mr. Game & Watch's Chef (neutral B, ref: ftgamewatchspecialn.c, itgamewatchchef.c) on the ground: B tapped, the pan flips sausages out of
+# his thumb (cmd var 0 at the animation's flips: each picks one of five arcs by HSD_Randi, never the last two used), up to attrs x1C per
+# use; the sausages fly in their arcs, bounce off walls and burn out on the floor. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+300 0 - 0 0

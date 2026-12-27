@@ -1,0 +1,12 @@
+# robot: a dash at Fox, then the Gyro (down B held) thrown at him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_gyro_hit.txt out.jsonl --ticks 800
+fighters robot fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 B 0 0
+380 0 - 0 0

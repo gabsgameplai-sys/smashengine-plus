@@ -1,0 +1,12 @@
+# Brawl specials: King Dedede runs up to Fox and tosses a Waddle at him with the stick up: the thrown minion's own hit, from a steeper throw (Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+250 0 - 0 0
+272 0 B -127 0
+274 0 - -127 0
+278 0 - -127 70
+310 0 - 0 0

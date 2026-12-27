@@ -1,0 +1,12 @@
+# pacman dashes 30 ticks toward a standing Fox, presses B and again at 392: the fruit of that charge hits him.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_n_lv0.txt out.jsonl --ticks 680
+fighters pacman fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0

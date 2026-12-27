@@ -1,0 +1,15 @@
+# ryu: a dash and run at an idle Fox, then a jab string (three taps, 12 ticks apart). Final Destination, items off (ryu's jab and tilts are his own light / strong motion kinds).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_jab.txt out.jsonl --ticks 700
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+345 0 A 0 0
+347 0 - 0 0
+357 0 A 0 0
+359 0 - 0 0
+369 0 A 0 0
+371 0 - 0 0

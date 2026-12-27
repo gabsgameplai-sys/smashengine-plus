@@ -1,0 +1,20 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Rosalina's Luma guarding: FollowGuard plays its Shield (claim sm4sh.motion.anim-alias-specials)
+game sm4sh
+fighters rosetta rosetta
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 126 0
+place 127 1 0 1 -1
+place 127 0 -12 1 1
+probe 191 0
+place 210 1 0 1 1
+place 210 0 12 1 -1
+214 0 R 0 0 0 0
+end 218

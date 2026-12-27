@@ -1,0 +1,3 @@
+fighters mario fox
+stage pupupu
+skip_entry

@@ -1,0 +1,127 @@
+# smashengine stage select: the stacks the stage select shows, in screen order (FRONTEND §3.12 "The stacks"; picks.h StageList).
+# The reasoning, and the stages still to come, are in research/ui/stage_select.md.
+#
+# A stack is one stage as several games have it. Each key is "<game>:<id>": the game is ssb64, melee, brawl, sm4sh or ultimate,
+# the id the one data/picks.toml uses (the inventory's; case and punctuation ignored). Within a stack the oldest game comes first;
+# for now a stack's tile picks the first of its games the match can be played on (the stacked choice comes later). A stage the
+# engine doesn't play yet, or of a game the room doesn't have, is left out; a stack with nothing left isn't shown.
+# Smash 4 adds eight stages (the player, 2026-12-21: "lets limit it to these stages for simplicity"): Battlefield, Final Destination
+# and the Omega forms of Flat Zone X, Miiverse, Boxing Ring, Kongo Jungle 64, Wuhu Island and Jungle Hijinxs ("<Folder>Omega" where
+# the normal form exists too, else the folder).
+# Ultimate's out of rotation (the player, 2026-12-21; the engine still plays them, scenarios and --stage reach them): Flat Zone X,
+# Boxing Ring, Small Battlefield, Pokémon Stadium, Green Greens, Norfair, Peach's Castle, Kongo Jungle, Hyrule Castle, Saffron City,
+# Unova Pokémon League, Mushroom Kingdom, Kongo Falls, Town and City.
+
+version = 1
+
+# --- the competitive staples ------------------------------------------------------------------------------------------------------
+
+[[stack]]   # Battlefield
+stages = ["melee:battle", "brawl:BATTLEFIELD", "sm4sh:BattleField_f", "ultimate:battle_field"]
+
+[[stack]]   # Final Destination
+stages = ["melee:last", "brawl:FINAL", "sm4sh:End_f", "ultimate:end"]
+
+[[stack]]   # Dream Land (64): SSB64's, Melee's Past Stages copy, Ultimate's
+stages = ["ssb64:Pupupu", "melee:oldpupupu", "ultimate:kirby_pupupu64"]
+
+[[stack]]   # Pokémon Stadium
+stages = ["melee:pstadium", "brawl:DXPSTADIUM"]
+
+[[stack]]   # Pokémon Stadium 2
+stages = ["brawl:STADIUM", "ultimate:poke_stadium2"]
+
+[[stack]]   # Smashville
+stages = ["brawl:VILLAGE", "ultimate:animal_village"]
+
+[[stack]]   # Yoshi's Story
+stages = ["melee:story", "ultimate:yoshi_cartboard"]
+
+[[stack]]   # Fountain of Dreams
+stages = ["melee:izumi", "ultimate:kirby_fountain"]
+
+[[stack]]   # Lylat Cruise
+stages = ["brawl:STARFOX", "ultimate:fox_lylatcruise"]
+
+[[stack]]   # Kalos Pokémon League
+stages = ["ultimate:poke_kalos"]
+
+# --- SSB64 -----------------------------------------------------------------------------------------------------------------------
+
+[[stack]]   # Peach's Castle
+stages = ["ssb64:Castle"]
+
+[[stack]]   # Congo Jungle (Kongo Jungle 64)
+stages = ["ssb64:Jungle", "sm4sh:64JungleOmega"]
+
+[[stack]]   # Hyrule Castle
+stages = ["ssb64:Hyrule"]
+
+[[stack]]   # Yoshi's Island (64) / Super Happy Tree
+stages = ["ssb64:Yoster", "ultimate:yoshi_story"]
+
+[[stack]]   # Saffron City
+stages = ["ssb64:Yamabuki"]
+
+[[stack]]   # Sector Z
+stages = ["ssb64:Sector"]
+
+[[stack]]   # Planet Zebes
+stages = ["ssb64:Zebes"]
+
+# --- Melee -----------------------------------------------------------------------------------------------------------------------
+
+[[stack]]   # Kongo Jungle (Melee) / Kongo Falls
+stages = ["melee:kongo"]
+
+[[stack]]   # Jungle Japes
+stages = ["melee:garden"]
+
+[[stack]]   # Corneria
+stages = ["melee:corneria"]
+
+[[stack]]   # Poké Floats
+stages = ["melee:pura"]
+
+# --- Brawl -----------------------------------------------------------------------------------------------------------------------
+
+[[stack]]   # Yoshi's Island (Brawl)
+stages = ["brawl:CRAYON", "ultimate:yoshi_island"]
+
+[[stack]]   # WarioWare, Inc.
+stages = ["brawl:MADEIN", "ultimate:wario_madein"]
+
+[[stack]]   # Norfair
+stages = ["brawl:NORFAIR"]
+
+[[stack]]   # Delfino Plaza
+stages = ["brawl:DOLPIC"]
+
+[[stack]]   # Luigi's Mansion
+stages = ["brawl:MANSION"]
+
+[[stack]]   # Green Hill Zone
+stages = ["brawl:GREENHILL"]
+
+[[stack]]   # Hanenbow
+stages = ["brawl:PLANKTON"]
+
+[[stack]]   # PictoChat
+stages = ["brawl:PICTCHAT"]
+
+# --- Smash 4 (its own stages, a handful) -----------------------------------------------------------------------------------------
+
+[[stack]]   # Jungle Hijinxs
+stages = ["sm4sh:DKReturnsOmega"]
+
+[[stack]]   # Wuhu Island
+stages = ["sm4sh:WufuOmega"]
+
+[[stack]]   # Miiverse
+stages = ["sm4sh:Miiverse"]
+
+[[stack]]   # Flat Zone X
+stages = ["sm4sh:Gw3"]
+
+[[stack]]   # Boxing Ring
+stages = ["sm4sh:PunchOut"]

@@ -1,0 +1,19 @@
+# daisy: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_nrm_tilts.txt out.jsonl --ticks 1101
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+347 0 A 0 0.6
+349 0 - 0 0
+696 0 A 0 -0.6
+698 0 - 0 0
+1013 0 A 0 0
+1015 0 - 0 0
+1025 0 A 0 0
+1027 0 - 0 0
+1037 0 A 0 0
+1039 0 - 0 0

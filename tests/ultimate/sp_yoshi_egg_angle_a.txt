@@ -1,0 +1,16 @@
+# yoshi: Egg Throw (up B) three times with the stick toward Fox at 0.3, then 0.55, then centred (y 0): the angle of the egg for the stick values the first recording did not hold. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_egg_angle_a.txt out.jsonl --ticks 800
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 B 0.3 1
+342 0 - 0.3 0
+380 0 - 0 0
+470 0 B 0.55 1
+472 0 - 0.55 0
+510 0 - 0 0
+600 0 B 0 1
+602 0 - 0 0
+640 0 - 0 0

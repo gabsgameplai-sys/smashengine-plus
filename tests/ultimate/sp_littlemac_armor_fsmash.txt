@@ -1,0 +1,17 @@
+# littlemac: forward smash (super armour, DAMAGE_NO_REACTION_MODE_ALWAYS, frames 8 .. 15) hit by Fox's forward smash (14.0), then by Fox's jab (1.8), from the same stand-off. Final Destination, items off. PB-ARMOR-U: super armour.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_armor_fsmash.txt out.jsonl --ticks 760
+fighters littlemac fox
+stage end
+items off
+place 200 0 -8 0.01026 1
+place 200 1 6 0.01026 -1
+302 1 A -1 0
+303 0 - 0 0 1 0
+304 1 - 0 0
+305 0 - 0 0
+place 480 0 -8 0.01026 1
+place 480 1 6 0.01026 -1
+560 0 - 0 0 1 0
+562 0 - 0 0
+570 1 A 0 0
+572 1 - 0 0

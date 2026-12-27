@@ -1,0 +1,37 @@
+# cloud: the Limit Gauge from damage and the charge: Cloud set to 85 percent at 305 (the probe adds the damage without the game's damage event: the gauge stays 0), a jab into Fox in front (the gauge from damage dealt: x 1.2 x limit_gauge_attack_add 0.667), Fox's blaster from 60 units behind every 40 ticks (from damage taken: x limit_gauge_damage_add 1), a run to the right, idle, and the down special from 1640 (the charge's limit_gauge_add 0.3 a frame, held to the end of the recording). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,b200000e0,b200000e2,i100000c5,b200000e8,b200000eb" tests/ultimate/sp_cloud_limit_fill.txt out.jsonl --ticks 1800
+#   (PB-W-U-METERS; claims ult.cloud.limit-*)
+fighters cloud fox
+stage end
+items off
+percent 0 85 305
+
+place 300 0 -20 0 1
+place 300 1 -4 0 -1
+310 0 A 0 0
+312 0 - 0 0
+350 0 A 0 0
+352 0 - 0 0
+place 400 1 -60 0 1
+420 1 B 0 0
+422 1 - 0 0
+460 1 B 0 0
+462 1 - 0 0
+500 1 B 0 0
+502 1 - 0 0
+540 1 B 0 0
+542 1 - 0 0
+580 1 B 0 0
+582 1 - 0 0
+620 1 B 0 0
+622 1 - 0 0
+660 1 B 0 0
+662 1 - 0 0
+place 700 0 -40 0 1
+place 700 1 80 0 -1
+710 0 - 1 0
+750 0 - 0 0
+place 800 0 -20 0 1
+place 800 1 60 0 -1
+1640 0 B 0 -1
+1700 0 - 0 0

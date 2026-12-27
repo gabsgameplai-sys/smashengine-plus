@@ -1,0 +1,24 @@
+# shizue: R6-U-ARTS: the forward and back air's slingshot pellet at an idle Fox 30 units off, then the dash attack's pot. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_r6_sling_pot.txt out.jsonl --ticks 760
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+place 380 0 -20 0 1
+place 380 1 10 0 -1
+390 0 X 0 0
+392 0 - 0 0
+396 0 - 0 0 1 0
+398 0 - 0 0
+place 500 0 -20 0 -1
+place 500 1 10 0 -1
+510 0 X 0 0
+512 0 - 0 0
+516 0 - 0 0 1 0
+518 0 - 0 0
+place 620 0 -10 0 1
+place 620 1 12 0 -1
+630 0 - 1 0
+636 0 A 1 0
+638 0 - 0 0

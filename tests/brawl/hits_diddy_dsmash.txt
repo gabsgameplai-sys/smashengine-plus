@@ -1,0 +1,11 @@
+# Brawl hits: Diddy Kong's down smash on a standing Fox dummy (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+266 0 - 0 0
+297 0 - 0 0 0 -127
+299 0 - 0 0 0 0
+427 0 - 0 0

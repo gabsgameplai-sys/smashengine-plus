@@ -1,0 +1,21 @@
+# Final Destination's right edge for fox (port 0); mario (port 1, a CPU held neutral by the probe)
+# stands still. Final Destination, items off, 2:30 time.
+#   probes/switch/run_probe.py tests/ultimate/edges_fox.txt out.jsonl --ticks 960
+# Fox starts at x=36 facing left (default seed). He walks right into the edge (where the stage's
+# floor ends and whether Walk stops there), stands, dashes off it, double-jumps back while drifting
+# left and lands on the stage.
+fighters fox mario
+stage end
+items off
+dummy 1
+
+# walk right (turns first) until well past where the edge must be, then let go
+300 0 - 0.6 0
+430 0 - 0 0
+# dash right off the edge
+470 0 - 1 0
+478 0 - 0 0
+# double jump back, drifting left, and land
+482 0 X -1 0
+486 0 - -1 0
+560 0 - 0 0

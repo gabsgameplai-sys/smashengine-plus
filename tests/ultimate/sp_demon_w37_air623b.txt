@@ -1,0 +1,13 @@
+# Kazuya: a jump, then 623 + B in the air. Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1. (wave 37g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w37_air623b.txt out.jsonl --ticks 520
+fighters demon fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+352 0 - -1 0
+353 0 - 0 -1
+354 0 B -1 -1
+356 0 - 0 0

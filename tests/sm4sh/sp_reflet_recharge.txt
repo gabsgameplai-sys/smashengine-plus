@@ -1,0 +1,50 @@
+# Robin spends Arcfire's six uses (B forward, 100 ticks apart), Nosferatu's four (B down, 90 apart) and the Levin Sword's eight (up smashes,
+# 80 apart), away from Fox, then waits: the tomes and the sword come back over time (the game's recharge). At the end he uses each once more.
+#   probes/cemu/run_probe.py --systrace auto --raw RAW tests/sm4sh/sp_reflet_recharge.txt out.jsonl --ticks 4900
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+480 0 B 1 0
+482 0 - 0 0
+580 0 B 1 0
+582 0 - 0 0
+680 0 B 1 0
+682 0 - 0 0
+780 0 B 1 0
+782 0 - 0 0
+880 0 B 1 0
+882 0 - 0 0
+1000 0 B 0 -1
+1002 0 - 0 0
+1090 0 B 0 -1
+1092 0 - 0 0
+1180 0 B 0 -1
+1182 0 - 0 0
+1270 0 B 0 -1
+1272 0 - 0 0
+1400 0 A 0 1
+1402 0 - 0 0
+1480 0 A 0 1
+1482 0 - 0 0
+1560 0 A 0 1
+1562 0 - 0 0
+1640 0 A 0 1
+1642 0 - 0 0
+1720 0 A 0 1
+1722 0 - 0 0
+1800 0 A 0 1
+1802 0 - 0 0
+1880 0 A 0 1
+1882 0 - 0 0
+1960 0 A 0 1
+1962 0 - 0 0
+4600 0 B 1 0
+4602 0 - 0 0
+4700 0 A 0 1
+4702 0 - 0 0
+4780 0 B 0 -1
+4782 0 - 0 0

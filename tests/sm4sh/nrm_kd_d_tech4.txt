@@ -1,0 +1,15 @@
+# nrm_roy_down: Fox presses shield 4 ticks before the floor (507), no stick (S4-22, claim sm4sh.damage.down-inputs)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_kd_d_tech4.txt out.jsonl --ticks 820
+fighters roy fox
+stage end
+items off
+
+
+300 0 - 1 0
+350 0 - 0 0
+372 0 - 0.35 0
+379 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0
+503 1 R 0 0
+505 1 - 0 0

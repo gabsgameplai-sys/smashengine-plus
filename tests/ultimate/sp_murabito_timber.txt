@@ -1,0 +1,13 @@
+# murabito: down B three times standing (a tree planted 72 units from Fox, watered, chopped). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_timber.txt out.jsonl --ticks 800
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 -1
+322 0 - 0 0
+460 0 B 0 -1
+462 0 - 0 0
+580 0 B 0 -1
+582 0 - 0 0

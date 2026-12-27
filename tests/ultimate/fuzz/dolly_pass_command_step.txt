@@ -1,0 +1,16 @@
+# Terry drops through a platform (PASS): his own PASS main asks special_command_236236_step and its siblings; unbound, it faulted every frame and he hung on the platform for good (PB-W-I1)
+# expect-none softlock:116 frozen:116 stuck_status:116
+game ultimate
+fighters dolly dolly
+stage battlefield
+seed 50
+opp dummy
+skip_entry
+items off
+place 0 0 -42.1 24.2 1
+place 0 1 40 1.00025952 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+20 0 - 0 -127 0 0
+40 0 - 0 0 0 0
+end 1500

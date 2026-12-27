@@ -1,0 +1,14 @@
+# Rendering reference (S4P-FX): the FX sweep's mariod fair (tools/sm4/s4fxsweep.py), for tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+401 0 X 0 0
+403 0 - 0 0
+413 0 A 1 0
+415 0 - 0 0
+# --ticks 571

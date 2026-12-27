@@ -1,0 +1,11 @@
+# zelda: a dash at an idle Fox, then Din's Fire (side B toward him) next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_dein_hit.txt out.jsonl --ticks 700
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 B -1 0
+340 0 - 0 0

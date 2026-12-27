@@ -1,0 +1,16 @@
+# Ness's PK Thunder in the air (ftNs_SpecialAirHiStart / Hold / End), no steering: a full hop and a double jump, the head straight up for its life (120 frames) and the loop timers after it (x40, x44), then the end and the helpless fall; his hover (x48 frames without gravity), his fall at x50, the landing out of the hold if he reaches the floor first.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+140 0 - 0 0
+150 0 X 0 0
+158 0 - 0 0
+164 0 B 0 127
+168 0 - 0 127
+380 0 - 0 0

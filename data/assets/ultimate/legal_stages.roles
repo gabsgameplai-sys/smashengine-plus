@@ -1,0 +1,56 @@
+# The other stages the renderer draws, from their claims (ult_model.c kStages; research/ultimate/graphics.md rounds 7-20, stage_exe.md 11).
+# Yoshi's Story (stage/yoshi_cartboard, claim ult.stage.ys-models)
+set yoshi_cartboard/normal bg1_set | backdrop | cardboard backdrop (near) | traced | claim ult.stage.ys-models | one of the two cardboard backdrop layers
+set yoshi_cartboard/normal bg2_set | backdrop | cardboard backdrop (far) | traced | claim ult.stage.ys-models | the far cardboard layer, drawn first
+set yoshi_cartboard/normal ground_set | geometry | main stage | traced | claim ult.stage.ys-models | the ground fighters stand on
+set yoshi_cartboard/normal floatingfloor_set | platform | floating platforms | traced | claim ult.stage.ys-models | the floating platforms at rest
+set yoshi_cartboard/normal tosanzo_set | prop | stop sign | traced | claim ult.stage.ys-models | the stop sign, at its rest pose
+set yoshi_cartboard/normal heiho_set | prop | Shy Guy | traced | claim ult.stage.ys-models | the Shy Guy, at its rest pose
+# Kalos Pokemon League (stage/poke_kalos, claim ult.stage.kalos-models)
+set poke_kalos/normal stc_b00_bighall_bg_set | backdrop | the big hall | traced | claim ult.stage.kalos-models | the room a match starts in
+set poke_kalos/normal stc_b00_battlering_bighall_set | geometry | the ring | traced | claim ult.stage.kalos-models | the battle ring of the big hall
+set poke_kalos/normal stc_b00_bighall_blend_buffer_set | effect | blend cards | traced | claim ult.stage.kalos-models | the hall's blend cards
+# Pokemon Stadium 2 (stage/poke_stadium2, claim ult.stage.ps2-models)
+set poke_stadium2/normal stc_nightsky_set | sky | night sky | traced | claim ult.stage.ps2-models | the sky over the stadium
+set poke_stadium2/normal studiumdoom_set | backdrop | the stadium dome | traced | claim ult.stage.ps2-models | the stadium around the field
+set poke_stadium2/normal stc_audience_set | prop | the crowd | traced | claim ult.stage.ps2-models | the audience
+set poke_stadium2/normal stc_auroravision_set | prop | the big screen | traced | claim ult.stage.ps2-models | the stadium's screen (its video isn't imported)
+set poke_stadium2/normal studiumlight_set | light | stadium lights | traced | claim ult.stage.ps2-models | the floodlights
+set poke_stadium2/normal stc_ring_set | geometry | main stage | traced | claim ult.stage.ps2-models | the normal form's field
+set poke_stadium2/normal stc_st_ashibal_set | platform | left platform | traced | claim ult.stage.ps2-models | the normal form's left platform
+set poke_stadium2/normal stc_st_ashibar_set | platform | right platform | traced | claim ult.stage.ps2-models | the normal form's right platform
+# Town and City (stage/animal_city, claim ult.stage.town-models)
+set animal_city/normal stc_sky_04_set | sky | sky | traced | claim ult.stage.town-models | the village phase's sky
+set animal_city/normal dyr_bg_village_set | backdrop | the village | traced | claim ult.stage.town-models | the village behind the stage
+set animal_city/normal dyr_ring_village_set | geometry | main stage | traced | claim ult.stage.town-models | the village phase's stage
+set animal_city/normal stc_ring_fighter_set | geometry | the stage's floor | traced | claim ult.stage.town-models | the part of the stage fighters stand on
+set animal_city/normal stc_ring_fighter_light_set | light | the stage's glow | traced | claim ult.stage.town-models | the light on the floor
+set animal_city/normal dyr_light_05_set | light | the village's lights (phase 05) | traced | claim ult.stage.town-models | one of five light layers over the village backdrop (dyr_light_01..05: per time of day); the renderer draws 05
+# Pokemon Stadium (stage/poke_stadium, claim ult.stage.ps1-models)
+set poke_stadium/normal bg_set | backdrop | the stadium | traced | claim ult.stage.ps1-models | the stands around the field
+set poke_stadium/normal stadium_set | backdrop | the stadium structure | traced | claim ult.stage.ps1-models | the stadium itself
+set poke_stadium/normal stage_set | geometry | main stage | traced | claim ult.stage.ps1-models | the normal form's field
+set poke_stadium/normal normaltype_set | platform | normal form platforms | traced | claim ult.stage.ps1-models | the normal form's two platforms
+# Unova Pokemon League (stage/poke_unova, claim ult.stage.unova-models)
+set poke_unova/normal s13_a | backdrop | the castle | traced | claim ult.stage.unova-models | the castle's hall
+set poke_unova/normal s13_g | geometry | main stage | traced | claim ult.stage.unova-models | the floor fighters stand on
+set poke_unova/normal s13_siro_hole | backdrop | the castle's opening | traced | claim ult.stage.unova-models | the hole in the castle (siro: castle)
+# Green Greens (stage/kirby_greens, claim ult.stage.greens-models)
+set kirby_greens/normal enkei_set | backdrop | distant view | traced | claim ult.stage.greens-models | the backdrop (enkei: distant view)
+set kirby_greens/normal ground_set | backdrop | the island | traced | claim ult.stage.greens-models | the island under the stage
+set kirby_greens/normal ring_set | geometry | main stage | traced | claim ult.stage.greens-models | the ring fighters stand on (its top: claim ult.stage.greens-top)
+set kirby_greens/normal whispy_set | prop | Whispy Woods | traced | claim ult.stage.greens-models | Whispy, in the middle (he blows: a hazard the renderer doesn't play)
+set kirby_greens/normal plant_set | prop | plants | traced | claim ult.stage.greens-models | the plants
+# Norfair (stage/metroid_norfair, claim ult.stage.norfair-models)
+set metroid_norfair/normal stc_background_set | backdrop | the cavern | traced | claim ult.stage.norfair-models | the backdrop
+set metroid_norfair/normal dys_magma_set | hazard | lava | traced | claim ult.stage.norfair-models | the lava (rises in the match: a hazard; claim ult.stage.norfair-lavafall)
+set metroid_norfair/normal dyr_magma_b_set | hazard | lava columns | traced | claim ult.stage.norfair-models | the lava falls (claim ult.stage.norfair-lavafall)
+set metroid_norfair/normal stc_waterfall_set | backdrop | lava falls far | traced | claim ult.stage.norfair-models | the far lava falls
+set metroid_norfair/normal dyr_ring_set | geometry | main stage | traced | claim ult.stage.norfair-models | the floor fighters stand on
+# Dream Land (N64) (stage/kirby_pupupu64, claim ult.stage.dl-models; research/ultimate/stage_exe.md section 11)
+set kirby_pupupu64/normal stc_bg_set | sky | sky and clouds | traced | claim ult.stage.dl-models | the sky plane, a camera billboard (claim ult.stage.dl-billboard)
+set kirby_pupupu64/normal stc_stars_set | prop | stars on the tree | traced | claim ult.stage.dl-models | the stars on Whispy's crown
+set kirby_pupupu64/normal stc_ring_set | geometry | main stage | traced | claim ult.stage.dl-models | the island with Whispy's trunk and crown (pupupuland64_f00.lvd's main body, claim ult.stage.dl-collision)
+set kirby_pupupu64/normal stc_surinuke_set | platform | the three platforms | traced | claim ult.stage.dl-models | the drop-through platforms (surinuke: pass-through)
+set kirby_pupupu64/normal dyr_pupupuwispyanim_topn_set | hazard | Whispy's face | traced | claim ult.stage.dl-whispy | the face: kirby_pupupu64.stdat whispy_animation_sections play its turns, blinks and blows (the wind: claim ult.stage.dl-wind)
+set kirby_pupupu64/normal dys_wispyanim_flower_set | prop | flowers | traced | claim ult.stage.dl-models | the flowers, on Whispy's clip

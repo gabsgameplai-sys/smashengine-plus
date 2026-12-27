@@ -1,0 +1,44 @@
+# luigi: a full jump toward Fox, the Cyclone (down B) in the air and mashed with B every 3 ticks. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_cyclone_air.txt out.jsonl --ticks 800
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+343 0 - -1 0
+365 0 - 0 0
+372 0 B 0 -1
+374 0 B 0 0
+377 0 - 0 0
+380 0 B 0 0
+383 0 - 0 0
+386 0 B 0 0
+389 0 - 0 0
+392 0 B 0 0
+395 0 - 0 0
+398 0 B 0 0
+401 0 - 0 0
+404 0 B 0 0
+407 0 - 0 0
+410 0 B 0 0
+413 0 - 0 0
+416 0 B 0 0
+419 0 - 0 0
+422 0 B 0 0
+425 0 - 0 0
+428 0 B 0 0
+431 0 - 0 0
+434 0 B 0 0
+437 0 - 0 0
+440 0 B 0 0
+443 0 - 0 0
+446 0 B 0 0
+449 0 - 0 0
+452 0 B 0 0
+455 0 - 0 0
+458 0 B 0 0
+461 0 - 0 0
+464 0 B 0 0
+467 0 - 0 0
+470 0 - 0 0

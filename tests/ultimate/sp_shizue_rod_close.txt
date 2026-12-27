@@ -1,0 +1,11 @@
+# shizue: a longer dash at an idle Fox (stick released at 336), then side B at 340: the Fishing Rod at about 16 units; named articles (wave 35e). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_close.txt out.jsonl --ticks 700
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+340 0 B -1 0
+342 0 - 0 0

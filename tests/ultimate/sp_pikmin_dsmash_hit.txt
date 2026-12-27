@@ -1,0 +1,13 @@
+# pikmin: a dash toward Fox, down smash twice (the Pikmin's down smash states 18 / 19), the first from a short dash. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_dsmash_hit.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 A 0 -1
+340 0 - 0 0
+520 0 A 0 -1
+522 0 - 0 0

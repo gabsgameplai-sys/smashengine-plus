@@ -1,0 +1,12 @@
+# Brawl tether: Lucas walks left to about 9 units from the dummy and grabs with Rope Snake (Z standing): the pull's length and steps by distance.
+fighters lucas mario
+stage final
+items off
+dummy 1
+
+215 0 - -24 0
+218 0 - -40 0
+221 0 - -56 0
+403 0 - 0 0
+428 0 Z 0 0
+430 0 - 0 0

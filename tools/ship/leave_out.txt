@@ -1,0 +1,35 @@
+# leave_out.txt — what a shipped bundle (tools/ship/ship.sh) leaves out, beyond tools/package_exclude.py's list.
+# One entry a line: KIND VALUE, then an optional "# why". Kinds:
+#   chart KEY   a Rhythm Game chart of the content folder: rhythm/KEY.toml (and the studio's rhythm/KEY.takes) stay out, so the
+#               song select never lists it. The chart's song (`song = "song:<id>"`) goes too, but only when nothing else in the
+#               bundle uses it: a stage pool (songs.toml `stages`), the night playlist, a theme (menu, music, victory song) or a
+#               night variation's jingle list. Otherwise the song stays and only the chart is left out.
+#   data PATH   a path under the repo's data/ (a folder ends in "/") that never ships, tracked or not.
+#   content GLOB  a file or folder of the content folder that never ships (fnmatch on its path relative to the folder; a
+#               pattern without "/" matches the name at any depth).
+
+# The Rhythm Game's charts that are not done (2026-12-24)
+chart song_capirinha                    # Capirinha
+chart song_ytpmv_circle_of_beauty       # Circle of Beauty (YTPMV)
+chart song_boroboro                     # BoroBoro
+chart song_song                         # bonosan's song (ゆずこ「クリスマス唯ちゃんち…」)
+
+# The victory screen's old media: the night images and jingles, the stock pictures (no longer used)
+data victory/night/images/
+data victory/night/jingles/
+data victory/stock/
+
+# The content folder's scratch and caches: its backup history, the studio's takes, the theme player's loudness cache, backups
+content .git
+content .gitignore
+content *.takes
+content .studio_song
+content gain
+content *.before_*
+content *.bak
+content *~
+content .DS_Store
+
+# Unused (the player, 2026-12-26)
+data victory/voice/Fred/                # the night narrator's fallback voice: off by default; MLG's narrator is Daniel
+content heyeayeayea                     # a content-folder theme the player doesn't ship

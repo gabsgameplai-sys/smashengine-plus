@@ -1,0 +1,58 @@
+# probe: items on (very high), Ray Guns only; Fox (port 2) picks the first up, turns and shoots it at Fox (port 1): eight shots
+# standing, two in the air (the second landing mid-shot), then standing until it is empty (the empty clicks); then a smash throw
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 16
+10 0 - 0 0
+225 1 - 60 0
+243 1 - 0 0
+310 1 A 0 0
+311 1 - 0 0
+330 1 - -40 0
+336 1 - 0 0
+360 1 A 0 0
+361 1 - 0 0
+390 1 A 0 0
+391 1 - 0 0
+420 1 A 0 0
+421 1 - 0 0
+450 1 A 0 0
+451 1 - 0 0
+480 1 A 0 0
+481 1 - 0 0
+510 1 A 0 0
+511 1 - 0 0
+540 1 A 0 0
+541 1 - 0 0
+570 1 A 0 0
+571 1 - 0 0
+600 1 X 0 0
+601 1 - 0 0
+608 1 A 0 0
+609 1 - 0 0
+650 1 X 0 0
+651 1 - 0 0
+668 1 A 0 0
+669 1 - 0 0
+720 1 A 0 0
+721 1 - 0 0
+750 1 A 0 0
+751 1 - 0 0
+780 1 A 0 0
+781 1 - 0 0
+810 1 A 0 0
+811 1 - 0 0
+840 1 A 0 0
+841 1 - 0 0
+870 1 A 0 0
+871 1 - 0 0
+900 1 A 0 0
+901 1 - 0 0
+930 1 A 0 0
+931 1 - 0 0
+960 1 A 0 0
+961 1 - 0 0
+1000 1 A 127 0
+1001 1 - 0 0

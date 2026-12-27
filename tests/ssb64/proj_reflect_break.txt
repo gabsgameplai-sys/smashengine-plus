@@ -1,0 +1,21 @@
+# Two reflectors rally one blaster bolt until it breaks one. Each reflect takes the bolt over and
+# rescales its damage (x 1.8 + 0.99, US): 6 -> 11 -> 20 -> 36 -> 65. Fox's reflector turns anything
+# up to its damage_resist (50, FTSpecialColl); a stronger bolt breaks it
+# (ftMainUpdateReflectorStatWeapon: reflect_damage; ftMainProcParams: ShieldBreakFlyReflector)
+# and ends there (hit_normal_damage -> proc_hit).
+# Hyrule Castle: Fox 0 at x=-2400 facing right; Fox 1 runs from x=-1110 to the far end of the upper
+# floor (~x=1600), then fires back with its stick turned (special N's SetStickLR). GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+
+395 1 - 80 0
+440 1 - 0 0
+480 1 B -80 0
+481 1 - 0 0
+# Fox 0 reflects from before the bolt arrives and holds the reflector
+490 0 B 0 -80
+491 0 B 0 0
+# Fox 1 reflects once its blaster status is over, and holds it too
+536 1 B 0 -80
+537 1 B 0 0

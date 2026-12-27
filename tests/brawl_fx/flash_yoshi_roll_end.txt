@@ -1,0 +1,11 @@
+# Brawl effects: Yoshi's Egg Roll cancelled by a second press of B (the End status), Final Destination.
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+330 0 B 0 0
+332 0 - 0 0
+400 0 - 0 0

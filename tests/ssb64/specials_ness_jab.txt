@@ -1,0 +1,21 @@
+# Ness's jab chain (ref: ftcommonattack1.c, Attack11 -> Attack12 -> Attack13 (his status 220)): A tapped once, twice and three times.
+# Hyrule Castle: Ness 0 at x=-2400, Mario 1 a dummy at x=-1110. GO ~391.
+fighters ness mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+490 0 - 0 0
+500 0 A 0 0
+501 0 - 0 0
+640 0 A 0 0
+641 0 - 0 0
+654 0 A 0 0
+655 0 - 0 0
+800 0 A 0 0
+801 0 - 0 0
+818 0 A 0 0
+819 0 - 0 0
+836 0 A 0 0
+837 0 - 0 0

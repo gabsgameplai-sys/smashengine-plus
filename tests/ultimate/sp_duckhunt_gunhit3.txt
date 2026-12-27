@@ -1,0 +1,12 @@
+# duckhunt: as sp_duckhunt_gunhit2, Fox stopping a little later (stick released at 350) and hitting the Gunman with an up smash (tick 366) instead of the jab. Final Destination, items off (wave 35e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_gunhit3.txt out.jsonl --ticks 700
+fighters duckhunt fox
+stage end
+items off
+
+322 0 B 0 -1
+324 0 - 0 0
+326 1 - 1 0
+350 1 - 0 0
+364 1 A 0 1
+366 1 - 0 0

@@ -1,0 +1,11 @@
+# luigi: a run at Fox, who holds his shield from 330 to 480, then the Green Missile (side B) tapped into it. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_w53d_side_shield.txt out.jsonl --ticks 700
+fighters luigi fox
+stage end
+items off
+
+300 0 - -1 0
+330 1 R 0 0
+332 0 B -1 0
+334 0 - 0 0
+480 1 - 0 0

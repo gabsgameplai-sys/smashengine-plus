@@ -1,0 +1,20 @@
+stage GrGr | Green Greens | grgreens.c
+gobj 0 | logic | animation/position holder (no meshes) | inferred | grgreens.c:grGreens_8021360C | created at init; plays anim 0 each init; when the stage is re-inited (grGr_804D6AAC) the translates of map GObjs 0-3 are reset from grLib_801C9A70. No meshes, no collision.
+gobj 1 | prop | block model, normal-block type (spawned per block) | inferred | grgreens.c:grGreens_80215358,stageGObj1_OnInit | not created at init; grGreens_80213524(1) is called when a block of type 1 (arg3==1) is placed; model is translated to the block cell and its map anim started. Visual twin of the collision slot joint in GObj 6. Which visual is the bomb type is inferred from x1_1 handling.
+gobj 2 | sky | far background (clouds/sky, pass 2) | traced | grgreens.c:grGreens_802138BC | created at init, b012=2 (far pass), anim 0 looped; 47 meshes, no collision.
+gobj 3 | prop | block model, type-3 block (spawned per block) | inferred | grgreens.c:grGreens_80215358,stageGObj3_OnInit | created by grGreens_80213524(3) when arg3==2 (the x1_1 flagged block, which is hidden and handed to it_80275414 and effect 1039 on hit, i.e. the explosive kind).
+gobj 4 | logic | whispy animation companion (no meshes) | inferred | grgreens.c:grGreens_80213988,grGreens_80213C10 | created at init; proc 80213C10 of Whispy (GObj 5) starts the same animation set number on this GObj (grAnime_801C8138(bg_gobj,...)) in lockstep; 17 anim sets match GObj 5. No meshes: carries joint motion only.
+gobj 5 | hazard | whispy woods (tree, wind, apples) | traced | grgreens.c:grGreens_802139C4,grGreens_80213C10,fn_80213B1C | created at init; picks random anim sets (grGr_803E777C table, facing by opponent direction), blows wind that pushes fighters (ftCo_800C06E8 callback fn_80213B1C, in a region from yakumono params), and drops apples (it_802EE200 at random x with z=-40).
+gobj 6 | geometry | main stage with 30 breakable block slots | traced | grgreens.c:grGreens_80214674,grGreens_80214FA8,grGreens_80215358 | on_init Ground_InitMapColl; collision of the 38 joints listed; joints 5..34 are hidden at init and un-hidden per block that spawns.
+joint 6 0 | geometry | stage root | inferred | grgreens.c:grGreens_80214674 | root of GObj 6 tree
+joint 6 1 | geometry | main stage body part | inferred | - | mesh joint (data); not singled out by code
+joint 6 2 | geometry | main stage body part | inferred | - | mesh joint (data); not singled out by code
+joint 6 3 | geometry | main stage body part | inferred | - | mesh joint (data); not singled out by code
+joint 6 5 | moving | breakable block slot 0 (joints 5..34 are slots 0..29) | traced | grgreens.c:grGreens_80214FA8,grGreens_80215358,grGr_803E7840 | each of the 30 joints 5..34 is a hidden-by-default block mesh with its own collision joint (coll 0..29, via mpJointSetCb2); shown, moved and given a collision when a block is placed. Same for joints 6-34.
+moves 6 5 | block placed falls/descends from above to its grid cell (translate set from the 5x6 grid, y from blast-zone top for arg4==1) and is hidden again when broken | grgreens.c:grGreens_80215358,grGreens_802166C4
+effect 6 | 0x40F | spawned on a type-3 block hit (1039) at the block position | grgreens.c:grGreens_802159B8
+effect 6 | 0x408 | spawned on a normal block hit (1032) with camera quake and sound 430007 | grgreens.c:grGreens_802159B8
+item 5 | apple (it_802EE200) | Whispy drops apples at random positions at z=-40 | grgreens.c:grGreens_80213C10
+creates 6 | gobj 1 | block placed (type 1) | grgreens.c:grGreens_80215358
+creates 6 | gobj 3 | block placed (type 3) | grgreens.c:grGreens_80215358
+pass 2 | 2 | grgreens.c:grGreens_802138BC

@@ -1,0 +1,26 @@
+# Brawl Battlefield: dropping through a soft platform (Pass, action 0x72). Fox (port 0) starts on the right
+# platform (x=40, y 24.385). A slow press down (half way, then all the way 7 frames later: past the flick window,
+# IC 23046) crouches without dropping; a tap down from Wait crouches and drops (Squat's exec arms RA-Basic 0,
+# the action's term takes Pass, its script ignores the platform line), landing on the main floor; a full hop
+# back up through the platform lands on it again (the ignored line was let go), and a second tap drops
+# through it again. Port 1 (Marth) stands still. (A drop out of a walk: stage_pass_walk.)
+#   probes/dolphin/run_probe.py --iso brawl.iso --inputs tests/brawl/stage_pass.txt --out stage_pass.exp.jsonl
+fighters fox marth
+stage battlefield
+items off
+dummy 1
+
+# held, not flicked: crouch only
+245 0 - 0 -40
+252 0 - 0 -127
+270 0 - 0 0
+# tap down from Wait: drop through, land on the main floor
+300 0 - 0 -127
+306 0 - 0 0
+# full hop back up through the platform, land on it
+360 0 X 0 0
+372 0 - 0 0
+# tap down again: drop through the platform landed on
+430 0 - 0 -127
+436 0 - 0 0
+500 0 - 0 0

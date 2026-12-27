@@ -1,0 +1,14 @@
+# Brawl: PK Thunder shot from below the stage, steered left into the side wall (the head ends on the wall).
+fighters ness fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+234 0 - 0 0
+250 0 - 127 0
+280 0 - 0 0
+286 0 B 0 127
+288 0 - 0 0
+310 0 - -127 8
+380 0 - 0 0

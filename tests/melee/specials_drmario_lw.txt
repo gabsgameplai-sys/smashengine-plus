@@ -1,0 +1,26 @@
+# Dr. Mario's Dr. Tornado (ftmariospeciallw.c (Dr. Mario runs it)) from the ground, away from the dummy: down B (it starts in the air state, rising by
+# vel_y less the tap's speed), the stick steering it (CalcSelfAccel_DriftSimple_NoFriction) and B taps rising while
+# the script's cmd_vars[2] allows it (ftCommon_Ascend, once charged: x2234 / x222C), its landing back on the
+# floor on its own box (ft_800824A0), the ground spin steered by the stick, and the end.
+# GO is at tick 123.
+fighters drmario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 -127
+136 0 - 60 -127
+150 0 B 60 0
+151 0 - 60 0
+160 0 B 60 0
+161 0 - 60 0
+170 0 B 60 0
+171 0 - 60 0
+180 0 B 60 0
+181 0 - 60 0
+190 0 B 60 0
+191 0 - 60 0
+230 0 - 0 0
+330 0 - 0 0

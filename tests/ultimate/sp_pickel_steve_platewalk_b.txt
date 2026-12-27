@@ -1,0 +1,13 @@
+# pickel: the down special (TNT, 340; the plate appears beside him as the status ends), then Steve walks away from the plate slowly (right, behind him, 380 .. 410) and back onto it (left, 420 .. 480): where the plate's range ends on the side behind the pressing fighter (leaving 0 -> 1, entering 1 -> 2, the hop and the blast). Fox idle 72 units away. Final Destination, items off. (wave 39, task 55i; ult.pickel.plate-state)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_platewalk_b.txt out.jsonl --ticks 560
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 - 0.35 0
+410 0 - 0 0
+420 0 - -0.35 0
+480 0 - 0 0

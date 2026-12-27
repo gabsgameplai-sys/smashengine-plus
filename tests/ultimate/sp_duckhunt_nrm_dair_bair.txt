@@ -1,0 +1,25 @@
+# duckhunt: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_nrm_dair_bair.txt out.jsonl --ticks 759
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+437 0 - -0.35 0
+450 0 - 0 0
+452 0 X 0 0
+454 0 - 0 0
+457 0 - 0 0 0 -1
+459 0 - 0 0
+460 0 - 0 0
+548 0 - -1 0
+580 0 - 0 0
+601 0 - -0.7 0
+612 0 - 0 0
+614 0 X -1 0
+616 0 - -1 0
+623 0 - -1 0 1 0
+625 0 - 0 0
+626 0 - 0 0

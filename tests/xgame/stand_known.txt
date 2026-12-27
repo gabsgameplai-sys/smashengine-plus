@@ -1,0 +1,13 @@
+# The standing check's known failures (xgamesim --stand-known; docs/PORTING.md "The standing check"): fighters of another game
+# that don't stand where the stage's own game's fighter stands, investigated and left for now. One per line:
+# "<stage key as data/stage_select.toml writes it> <the stage's line> <fighter game>", then the reason.
+melee:story 0 ssb64                    Randall (the cloud) carries the SSB64 fighter under the stage's left edge, whose wall stops its taller collision box: scraped off (2026-12-21)
+melee:story 0 brawl                    the same for Brawl's fighters, whose body is as wide (Kirby, Donkey Kong)
+ultimate:yoshi_cartboard 0 ssb64       the same on Ultimate's Yoshi's Story: the SSB64 fighter is held back by the edge's wall while the cloud goes on
+ultimate:yoshi_cartboard 0 brawl       the same for Brawl's fighters (Kirby, Donkey Kong, Ganondorf: held about 4 short of the native fighter's ride)
+ultimate:yoshi_cartboard 0 melee       the same for Melee's Ganondorf, whose wider body meets the wall sooner, so the cloud's end passes under him (the native Ganondorf is held by the same wall, 4.5 further on)
+# Not faults: the fighter's own game's ledge catch reaching a ledge over the sampled floor on the way down (2026-12-21)
+brawl:DXPSTADIUM 52 ultimate           Ultimate's big fighters (Donkey Kong, Ganondorf) catch the ledge of the floor 23 over this small one (line 92's end at (-74.8, 69)): their cliff_hang_data box (DK's 30 x 15, 12 .. 27 over the feet) reaches it (ult_cliff.c find_ledge)
+brawl:DXPSTADIUM 53 ultimate           the same
+ultimate:yoshi_island 8 brawl          Brawl's Pikachu catches the ledge of the drop-through platform 5 over the floor (its end at x -11.25), a platform the stage's data gives ledges
+ultimate:yoshi_island 10 brawl         the same on the right

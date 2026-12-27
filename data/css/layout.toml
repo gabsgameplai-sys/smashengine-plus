@@ -1,0 +1,35 @@
+# layout.toml — the select screen's layout tunes by game set (engine/frontend/app/csslayout.h; the pose studio's layout lab
+# writes it). One table per set of games, their keys joined by "+"; a key left out keeps its default.
+
+[melee]
+aspect = 0.72
+r_max = 30
+center = 0
+frame_y = 0.1
+
+[ssb64+melee+brawl+sm4sh+ultimate]
+wing_h = 51
+wing_view_h = 67.7
+center = 0
+
+[team.brawl]
+poke_a_x = -0.4
+poke_a_z = -0.4
+poke_a_yaw = 15
+poke_b_x = 0.34
+poke_b_z = -0.9
+poke_b_yaw = -15
+trainer_x = 0.02
+trainer_z = -1.6
+trainer_yaw = 0
+
+[team.ultimate]
+partner_x = 0.2
+partner_z = -0.6
+partner_yaw = -8
+poke_a_x = -0.3
+poke_a_z = -0.4
+poke_a_yaw = 20
+poke_b_x = 0.3
+poke_b_z = -0.9
+poke_b_yaw = -20

@@ -1,0 +1,7 @@
+# Lucario: corrections over the auto labels (data/skins/README.md).
+# He wears nothing: the arm and leg texture (the dark legs, feet and the blue wrist fur) came out as top and shoes.
+version = 1
+
+[[texture]]
+name = "LucarioArmLeg"
+label = "body.fur"

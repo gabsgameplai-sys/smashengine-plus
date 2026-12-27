@@ -1,0 +1,12 @@
+# Fountain of Dreams (kirby_fountain, kirby_fountain_00.lvd; STAGE-ULT 2026-12-23, claim ult.stage.lvd-zero-normal): the main body's floor, whose 30
+# segments have zero normals in the lvd. Mario (port 0) is placed over the middle (0, 10) at tick 150 and over the left end (-70, 6) at tick 600;
+# Fox (port 1, a CPU held neutral) stands on his spawn on the right floating floor. Mario's rest height is the floor's (0.36 in the middle, 0.88 at the ends).
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_fountain_floor.txt out.jsonl --ticks 1100
+fighters mario fox
+stage kirby_fountain
+items off
+dummy 1
+place 150 0 0 10 1
+place 600 0 -70 6 1
+
+1100 0 - 0 0

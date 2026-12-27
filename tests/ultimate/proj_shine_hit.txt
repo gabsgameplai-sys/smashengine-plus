@@ -1,0 +1,18 @@
+# Fox's reflector (down special) hitting the other Fox: port 0 (x=36 facing left) dashes left and brakes
+# near port 1 (a no-input CPU at x=-36 facing right), then down specials on the ground at 345 (a tap:
+# the reflector ends as B is let go). At 420 port 0 short hops and down specials in the air.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/proj_shine_hit.txt out.jsonl --ticks 600
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+345 0 B 0 -1
+347 0 - 0 0
+420 0 X 0 0
+422 0 - 0 0
+426 0 B 0 -1
+428 0 - 0 0

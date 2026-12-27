@@ -1,0 +1,12 @@
+# Samus's Screw Attack from the ground with the stick up and back, away from the dummy: the IASA turn (cmd_vars[1], x4C: the facing turns once when the stick is past it).
+# GO is at tick 123.
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - -100 127
+175 0 - 0 0
+330 0 - 0 0

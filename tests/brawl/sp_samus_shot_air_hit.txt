@@ -1,0 +1,16 @@
+# Brawl specials: Samus, a stored full Charge Shot fired from a jump, at Fox (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+240 0 - 0 0
+250 0 B 0 0
+254 0 - 0 0
+394 0 X 0 0
+396 0 - 0 0
+414 0 B 0 0
+418 0 - 0 0
+520 0 - 0 0
+# --ticks 490

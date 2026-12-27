@@ -1,0 +1,14 @@
+# Luigi's Green Missile misfiring (ftLg_SpecialS_SetVars: HSD_Randi(x44) == 0, 1 in 8; the roll is the game's, fed
+# per call site as rng.misfire): the roll at this tick is a 0, so the launch is SpecialSMisfire (a hop of its
+# own: the attributes' misfire speeds, no hitbox damage set), then the flight and its end.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+171 0 B 60 0
+174 0 - 0 0
+400 0 - 0 0
+# --ticks 290

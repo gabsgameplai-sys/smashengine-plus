@@ -1,0 +1,12 @@
+# ike: a dash at Fox, who holds his shield from 320 to 470, then Eruption (neutral B) tapped into it. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_w52f_erupt_shield.txt out.jsonl --ticks 600
+fighters ike fox
+stage end
+items off
+
+300 0 - -1 0
+318 0 - 0 0
+320 1 R 0 0
+322 0 B 0 0
+324 0 - 0 0
+470 1 - 0 0

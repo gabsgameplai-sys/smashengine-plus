@@ -1,0 +1,12 @@
+# Yoshi's Egg Lay on the standing Fox: the tongue takes him (Fox in 0xEC), pulls him in and lays him as an egg (0xED), the egg's fall and break
+# (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters yoshi, scenario sp_n), Cemu 1.1.7
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+346 0 - 0 0
+389 0 B 0 0
+392 0 - 0 0

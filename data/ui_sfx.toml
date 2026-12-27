@@ -1,0 +1,51 @@
+# ui_sfx.toml: the high-level UI's sounds (the shell, the home screen, the room's pages; engine/frontend/app/uisfx.h).
+#
+# Each section is an event: `file` is a name in data/ui_sfx/media/ (the player's own files, gitignored; tools/sfx/ui_sfx_import.py fills
+# the folder from a source folder) and `gain` the level over the EFFECTS volume (0..2). Swap a sound by changing its file; "" or a gain of 0
+# silences the event; a missing file is silent too. SETTINGS > AUDIO > MENU SOUNDS turns them all off ($SM_UI_SFX=0 does for one run).
+# A frame plays one event at most: when several happen the later of this list wins (a back press that is also a button press plays the back sound).
+
+[click]      # any other shell button
+file = "UI_29.wav"
+gain = 0.25
+
+[daynight]   # the DAY / NIGHT buttons and the theme rows beside them
+file = "UI_24.wav"
+gain = 0.43
+
+[back]       # backing out of a screen, a popup or a card (the BACK buttons, B, Esc)
+file = "UI_30.wav"
+gain = 0.23
+
+[play]       # PLAY LOCAL, and JOIN on the online pages
+file = "UI_18.wav"
+gain = 0.23
+
+[leave]      # STOP GAME, LEAVE ROOM, CLOSE ROOM
+file = "UI_17.wav"
+gain = 0.41
+
+[warning]    # the night popup's warning appears (it replaces the DAY / NIGHT sound of the press that opened it)
+file = "UI_35.wav"
+gain = 0.48
+
+# The loading sound, looped while a game imports (it fades in when an import starts and out when the last one ends).
+# The file is cut into a loop when the app starts (tools/sfx/ui_loop_audition.py renders the variants below to listen to):
+#   start_ms, end_ms   the part of the file used (end_ms 0: to its end)
+#   snap_ms            move both cut points up to this far to where the sound already continues across the wrap (0: cut as given)
+#   seam_ms            crossfade this much of the end into the start so the wrap is continuous (0: a hard wrap)
+#   gap_ms             silence after each repeat (0: a seamless loop; more: it pulses)
+# UI_40.wav as it comes ends in 25 ms of near silence and then starts loud: looped whole it drops out every 0.78 s (a 15.7 dB step at
+# the wrap). Measured on the variants (jump = the wrap's sample jump over the typical sample step; step = loudness change across it):
+#   whole file, hard           jump 0.00  step 15.7 dB       0..765 ms, hard            jump 0.92  step -0.8 dB
+#   whole, seam 30             jump 0.01  step -0.5 dB       160..700, snap 8, seam 80  jump 0.36  step  0.6 dB  <- this one
+[import_loop]
+file = ""   # none for now: UI_40.wav did not loop well (the cut below was its best variant)
+gain = 0.57
+start_ms = 160
+end_ms = 700
+snap_ms = 8
+seam_ms = 80
+gap_ms = 0
+fade_in_ms = 40
+fade_out_ms = 250

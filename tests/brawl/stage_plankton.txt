@@ -1,0 +1,20 @@
+# Brawl Hanenbow (STGPLANKTON): its collision and spawns, and a leaf turned by hits. Fox (port 0, spawns at x = +80 on the
+# right-hand bottom leaf, its stem at x 43.66) down-smashes five times on the spot: each hit (under 30 damage) turns the leaf
+# 8 degrees, tip up, carrying him round the stem; past +24 it is held there and the next hit turns it back down; 180 frames
+# after the last hit it steps back 2 degrees. Port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage plankton
+items off
+dummy 1
+
+260 0 - 0 0 0 -127
+262 0 - 0 0 0 0
+310 0 - 0 0 0 -127
+312 0 - 0 0 0 0
+360 0 - 0 0 0 -127
+362 0 - 0 0 0 0
+410 0 - 0 0 0 -127
+412 0 - 0 0 0 0
+460 0 - 0 0 0 -127
+462 0 - 0 0 0 0
+700 0 - 0 0

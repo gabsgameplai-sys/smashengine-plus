@@ -1,0 +1,10 @@
+# R6-S4-MOVES: Charizard holds B (Flamethrower) 340 ticks and lets go, far from a standing no-input Fox: whether the hold lasts past 300 frames
+# while B is down (the fuel, instance float 0x30, runs low; sp_lizardon_n_hold held it 60).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lizardon_n_long.txt out.jsonl --ticks 820
+fighters lizardon fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+720 0 - 0 0

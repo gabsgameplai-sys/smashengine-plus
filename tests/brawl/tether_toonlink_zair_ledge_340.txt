@@ -1,0 +1,17 @@
+# Brawl Toon Link: the air tether (the Clawshot): a full hop out past Final Destination's right ledge drifting back (facing the stage), the
+# ledge caught, let go with the stick away (320); Z at 340, 27 under the ledge: AirCatch, Reach 3 frames, Hang on a 20-node chain, Rewind, Cliff_Wait.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+226 0 - 0 0
+227 0 - 127 0
+260 0 - -127 0
+270 0 - 0 0
+320 0 - 127 0
+322 0 - 0 0
+340 0 Z 0 0
+342 0 - 0 0
+560 0 - 0 0

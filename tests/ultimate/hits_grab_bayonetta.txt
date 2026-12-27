@@ -1,0 +1,18 @@
+# Bayonetta grabs a no-input Bayonetta: the inputs of hits_grab (walk in, stop, Z on tick 390, forward throw on tick 420)
+# with both fighters Bayonetta. Her catch box (top joint, y 6.6, radius 3.3) reaches the dummy only at the hips and legs,
+# collision part body_legs: the game catches at 397 (claim ult.grab.arm-hurtboxes: only part etc, the arms, is left out;
+# the 2026-12-20 move audit's Bayonetta throws never caught a Bayonetta). The holder's high capture motions
+# (capture_pulled_hi) from 397.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_grab_bayonetta.txt out.jsonl --ticks 480 --headless
+fighters bayonetta bayonetta
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+420 0 - -1 0
+425 0 - 0 0

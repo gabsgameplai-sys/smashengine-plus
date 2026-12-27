@@ -1,0 +1,9 @@
+# Brawl tether: toonlink at the stage edge grabs with nothing in reach: the standing tip trajectory (Catch).
+fighters toonlink marth
+stage final
+items off
+dummy 1
+
+215 0 - 0 0
+220 0 Z 0 0
+222 0 - 0 0

@@ -1,0 +1,15 @@
+# Brawl specials: F.L.U.D.D.'s water reaching the dummy at the end of its range (a flinchless wind box, no damage).
+# Port 0 runs left from tick 215 and brakes about 52 units from Fox, charges down-B from tick 270 and shoots on tick 300.
+# Expect: the drops (kind 72) flying 26 frames; the fifth hits Fox's foot on tick 330 for 0 damage: he stays in Wait and slides
+# on the damage energy (the launch of knockback 20 + 35 x the charge, x only on the ground).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+248 0 - 0 0
+270 0 B 0 -100
+272 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0

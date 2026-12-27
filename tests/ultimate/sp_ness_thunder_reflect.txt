@@ -1,0 +1,11 @@
+# ness: PK Thunder (up B) steered at Fox (port 1) who holds his reflector (down B) from 380 to 470. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_thunder_reflect.txt out.jsonl --ticks 760
+fighters ness fox
+stage end
+items off
+
+340 0 B 0 1
+342 0 - -1 0
+380 1 B 0 -1
+440 0 - 0 0
+470 1 - 0 0

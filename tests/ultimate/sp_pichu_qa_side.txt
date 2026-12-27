@@ -1,0 +1,12 @@
+# pichu: a dash at an idle Fox, then Quick Attack toward him (up B with the stick left and a little up, then held left for the second part). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_qa_side.txt out.jsonl --ticks 600
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0.3
+328 0 - -1 0
+360 0 - 0 0

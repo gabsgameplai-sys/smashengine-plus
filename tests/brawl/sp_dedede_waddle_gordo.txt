@@ -1,0 +1,10 @@
+# Brawl specials: King Dedede, Waddle Dee Toss on the ground, seeded so that the roll draws the Gordo (the third kind, IC 4017) and thrown at Fox, who is hit by it (Final Destination).
+fighters dedede fox
+stage final
+items off
+seed 59
+dummy 1
+
+220 0 B 127 0
+222 0 - 0 0
+440 0 - 0 0

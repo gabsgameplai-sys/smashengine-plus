@@ -1,0 +1,13 @@
+# sheik: a run to the stage edge away from Fox, a jump off it and Vanish aimed back up-left toward the stage. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_ledge.txt out.jsonl --ticks 900
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+345 0 X 1 0
+347 0 - 1 0
+375 0 - 1 0
+400 0 B -0.7 0.7
+402 0 - 0 0

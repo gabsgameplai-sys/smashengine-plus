@@ -1,0 +1,10 @@
+# Brawl specials: Sheik's Chain on the ground with the stick let go as soon as it starts (Final Destination): the line is shot out, held, swung
+# with no input and taken up. Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60). Claim brawl.sheik.chain-rope.
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0
+480 0 - 0 0

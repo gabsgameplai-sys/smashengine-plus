@@ -1,0 +1,11 @@
+# Mario's Super Jump Punch into the standing Fox: the coin hits, the autolink box (angle 365) launching Fox at Mario's own speed (claim sm4sh.hit.autolink-365).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters mario, scenario sp_hi), Cemu 1.1.7
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+348 0 - 0 0
+393 0 B 0 1
+396 0 - 0 0

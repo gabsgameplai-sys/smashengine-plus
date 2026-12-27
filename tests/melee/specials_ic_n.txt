@@ -1,0 +1,14 @@
+# Ice Climbers' Ice Shot (neutral B, ref: ftpopospecialn.c, itclimbersice.c) on the ground: Popo throws an
+# ice block (accessory4 cmd 1 spawns, cmd 2 releases it) and Nana, six ticks behind on the follow queue, throws her own.
+# Fox (port 1) stands far to the right and is hit by the blocks as they slide.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 0
+133 0 - 0 0
+300 0 - 0 0

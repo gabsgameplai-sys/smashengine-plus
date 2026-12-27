@@ -1,0 +1,25 @@
+# The menus' sounds (FRONTEND §3.19), the shipped default: Brawl's own menu set, the one game whose every action
+# was read from its menu code (research/brawl/claims.toml brawl.ui.*). A ui_sounds.toml in your content folder
+# (next to songs.toml) goes over this one action by action; data/README.md has the format and every game's
+# candidates are listed, with a page to listen to them, by `sysaudio` (<cache>/<game>/sysaudio/ui/).
+version = 1
+volume = 1.0
+players = "all"
+
+[sounds]
+css_hover = "brawl:snd_se_system_cursor"         # the held coin onto another fighter
+css_select = ["brawl:snd_se_system_Plate_Off", "name"]   # the coin placed, and the narrator names the fighter
+                                                 # ("name": its own game's narrator, as Brawl's select screen does)
+css_costume = "brawl:snd_se_system_cursor"       # a colour change
+css_ready = "brawl:snd_se_select_r2f"            # the Ready to Fight banner
+confirm = ["brawl:snd_se_system_fixed", "brawl:snd_se_audience_suddendeath"]   # the banner pressed, and the crowd
+                                                 # (layers: up to 4, each "<sound>" or { sound, volume, delay })
+stage_move = "brawl:snd_se_system_cursor"        # the pointed stage changes
+stage_select = ["brawl:SND_SE_SYSTEM_FIXED_L", "brawl:snd_se_audience_suddendeath"]   # a stage picked, the crowd
+stage_pick = "brawl:SND_SE_SYSTEM_FIXED_L"       # a stage picked that opens the music choice: the crowd waits for
+                                                 # the music's pick (that popup's confirm)
+forward = "brawl:snd_se_system_fixed"
+back = "brawl:snd_se_system_cancel"
+cursor = "brawl:snd_se_system_cursor"
+# pause, unpause: left unset, the paused match's own game plays its own (SSB64 fgm_278, Melee sfx_177, Brawl and Smash 4
+# snd_se_system_Pause, Ultimate se_system_pause; resuming is silent). Set them here to play one sound in every game.

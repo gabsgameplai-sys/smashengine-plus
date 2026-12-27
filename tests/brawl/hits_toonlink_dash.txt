@@ -1,0 +1,11 @@
+# Brawl hits: Toon Link's dash attack on a standing Fox dummy (Final Destination).
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 A -127 0
+270 0 - -127 0
+275 0 - 0 0
+450 0 - 0 0

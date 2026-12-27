@@ -1,0 +1,11 @@
+# Brawl specials: Bowser, Fire Breath aimed at the floor with the stick down, then up (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+238 0 B 0 -127
+262 0 B 0 127
+300 0 - 0 0
+420 0 - 0 0

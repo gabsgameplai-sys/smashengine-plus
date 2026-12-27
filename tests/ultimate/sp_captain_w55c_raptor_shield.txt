@@ -1,0 +1,12 @@
+# captain: a dash at Fox, who holds his shield from 310 to 480, then the Raptor Boost (side B) into it. Final Destination, items off. (wave 55c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_w55c_raptor_shield.txt out.jsonl --ticks 700
+fighters captain fox
+stage end
+items off
+
+300 0 - -1 0
+310 1 R 0 0
+312 0 - 0 0
+316 0 B -1 0
+318 0 - 0 0
+480 1 - 0 0

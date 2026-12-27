@@ -1,0 +1,13 @@
+# purin: Rollout (B) charged 40 ticks standing, released toward Fox, the stick flicked away at 440 and back at 470 (turning in the roll). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_roll_turn.txt out.jsonl --ticks 720
+fighters purin fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+380 0 - 0 0
+382 0 - -1 0
+440 0 - 1 0
+470 0 - -1 0
+520 0 - 0 0

@@ -1,0 +1,76 @@
+# Controls verification (research/ui/controls_plan.md 4.5, claim ult.input.dj-aerial-dir): metaknight. A double-jump aerial
+# buffered out of an aerial: a jump with the aerial pressed in its squat (a short hop), then jump + A pressed during it and held (both commands
+# live to the aerial's cancel), the stick moved after the press: which aerial the double jump makes. Placed at x 40 facing
+# right 20 ticks before each trial.
+#   probes/switch/run_probe.py --headless tests/ultimate/controls/ctl_dj_metaknight.txt out.jsonl --ticks 2020
+# trials (tick: what):
+#   400: jump, nair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick forward on the press tick only
+#   600: jump, nair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral on the press, forward the 2 ticks after, neutral again
+#   800: jump, nair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral on the press, forward from the next tick on
+#   1000: jump, nair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral throughout
+#   1200: jump, uair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick forward on the press tick only
+#   1400: jump, uair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral on the press, forward the 2 ticks after, neutral again
+#   1600: jump, uair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral on the press, forward from the next tick on
+#   1800: jump, uair pressed 3 ticks later (in the squat: a short hop), jump + A 11 ticks after that held 40 ticks, the stick neutral throughout
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+place 380 0 40 0 1
+400 0 X 0 0
+403 0 A 0 0
+405 0 - 0 0
+414 0 AX 1 0
+415 0 AX 0 0
+454 0 - 0 0
+place 580 0 40 0 1
+600 0 X 0 0
+603 0 A 0 0
+605 0 - 0 0
+614 0 AX 0 0
+615 0 AX 1 0
+617 0 AX 0 0
+654 0 - 0 0
+place 780 0 40 0 1
+800 0 X 0 0
+803 0 A 0 0
+805 0 - 0 0
+814 0 AX 0 0
+815 0 AX 1 0
+854 0 - 0 0
+place 980 0 40 0 1
+1000 0 X 0 0
+1003 0 A 0 0
+1005 0 - 0 0
+1014 0 AX 0 0
+1054 0 - 0 0
+place 1180 0 40 0 1
+1200 0 X 0 0
+1203 0 A 0 1
+1205 0 - 0 0
+1214 0 AX 1 0
+1215 0 AX 0 0
+1254 0 - 0 0
+place 1380 0 40 0 1
+1400 0 X 0 0
+1403 0 A 0 1
+1405 0 - 0 0
+1414 0 AX 0 0
+1415 0 AX 1 0
+1417 0 AX 0 0
+1454 0 - 0 0
+place 1580 0 40 0 1
+1600 0 X 0 0
+1603 0 A 0 1
+1605 0 - 0 0
+1614 0 AX 0 0
+1615 0 AX 1 0
+1654 0 - 0 0
+place 1780 0 40 0 1
+1800 0 X 0 0
+1803 0 A 0 1
+1805 0 - 0 0
+1814 0 AX 0 0
+1854 0 - 0 0
+2000 0 - 0 0

@@ -1,0 +1,19 @@
+# pickel: the down special (TNT, 340), then a forward smash at it (420), a forward tilt (520), an up smash (600) and a down air from a full hop (700, the anvil) with Steve in place at x=36 facing left and Fox idle 72 units away (no dash at Fox: no jostle). The TNT's launch and what the hits do to it. Final Destination, items off. (wave 37, task 53c; ult.pickel.tnt-fire)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tntfar_smash.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 A -1 0
+422 0 - 0 0
+520 0 A -0.5 0
+522 0 - 0 0
+600 0 A 0 1
+602 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+730 0 A 0 -1
+732 0 - 0 0

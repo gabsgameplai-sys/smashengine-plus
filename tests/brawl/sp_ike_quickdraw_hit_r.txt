@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Quick Draw hitting a standing dummy, facing right (Final Destination).
+# Port 1 (Ike, x=-60, facing right) runs right from tick 215 to 245, then taps side-B on tick 285; port 0 (Fox, x=+60) is a dummy.
+# Expect: as sp_ike_quickdraw_hit mirrored: the search sphere on the facing side, the dash's hit and end.
+fighters fox ike
+stage final
+items off
+dummy 0
+
+215 1 - 127 0
+245 1 - 0 0
+285 1 B 127 0
+287 1 - 0 0

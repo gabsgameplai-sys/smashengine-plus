@@ -1,0 +1,15 @@
+# Brawl ledge recovery: Mario (port 0) runs right, full-hops off the right ledge, drifts out and Super Jump Punches
+# (up-B, tilted a little toward the stage) back at it; the catch is tested during and after the special.
+fighters mario marth
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+226 0 X 127 0
+230 0 - 127 0
+278 0 - 0 0
+284 0 B -30 100
+286 0 - -30 100
+322 0 - -127 0
+460 0 - 0 0

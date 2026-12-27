@@ -1,0 +1,15 @@
+# Mewtwo's Confusion (side B, ref: ftmewtwospecials.c, ftCo_CaptureMewtwo.c) on a dummy in reach: the catch box (element 8, mask 0x40) takes
+# the dummy into ThrownMewtwo (Mewtwo's own pose), cmd var 0 at the end of the move throws it (the throw hit, ftCo_800DE2A8) and it falls
+# (DamageFall). GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+190 0 - 0 0
+240 0 B 127 0
+241 0 - 127 0
+242 0 - 0 0
+400 0 - 0 0

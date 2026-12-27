@@ -1,0 +1,8 @@
+# mariod presses B with the stick forward (SpecialS, Cape) far from Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mariod_s_miss.txt out.jsonl --ticks 620
+fighters mariod fox
+stage end
+items off
+
+390 0 B 1 0
+391 0 - 0 0

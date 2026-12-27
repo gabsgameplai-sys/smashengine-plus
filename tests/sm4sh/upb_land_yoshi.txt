@@ -1,0 +1,29 @@
+# yoshi: Egg Throw (up B) in the air, then up B again as he comes back down (the playtest note "up B twice": 2026-12-05
+# 152528_ultimate_mewtwo-yoshi note 2, its inputs 14164 .. 14263, Ultimate's; the player saw the same in Smash 4). Three trials
+# 260 ticks apart: (1) the note's timing, a short hop, up B 23 ticks later, up B again 76 ticks after that; (2) a full jump and
+# up B pressed 3 ticks before the landing (the throw meets the floor); (3) the same with up B pressed again on the landing.
+# Final Destination, items off, an idle Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/upb_land_yoshi.txt out.jsonl --ticks 1120
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+341 0 - 0 0
+363 0 B 0 1
+365 0 - 0 1
+368 0 - 0 0
+439 0 B 0 1
+441 0 - 0 1
+446 0 - 0 0
+600 0 X 0 0
+605 0 - 0 0
+672 0 B 0 1
+674 0 - 0 0
+860 0 X 0 0
+865 0 - 0 0
+932 0 B 0 1
+934 0 - 0 0
+936 0 B 0 1
+938 0 - 0 0

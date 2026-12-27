@@ -1,0 +1,49 @@
+# WEEB TRASH: every fighter wearing an anime character's picture (the decal tee), and the same character's picture in the character select's box.
+# The pictures are third-party and never committed: tools/themes/weeb_import.py PLAN MALDIR copies them into media/ (gitignored) and writes
+# media/art.toml. One picture per fighter costume, used for the partner (or the shirt) and the box alike; a costume with no entry takes the fighter's others,
+# a fighter with none has no partner and shows no picture. Each picture on screen is an attribution card: the character, the series and
+# the character's MyAnimeList page.
+name = "WEEB TRASH"
+group = "weird"
+order = 2
+night_only = true
+description = "Everyone wearing their anime character."
+background = "media/bg.png"         # your own picture (media/ is never shipped), tinted a pink-purple tritone; missing: the default background
+# No stage select, like the other weird themes: Final Destination (the first of these the match's fighters' game has), drawn as a
+# silhouette with a pink rim over the picture.
+stage = "melee:last"
+stage_alt = ["ultimate:end", "brawl:final", "sm4sh:endf", "ssb64:metal"]
+# The songs are library songs (your own files, imported into the content folder's songs.toml): one menu song, and the set
+# stage's music drawn from these each match. Without them, the shell's song and the stage's own music.
+menu_music = "song:weeb_menu_tbfwkmrftjm"
+music = ["song:weeb_6scqybchedg", "song:weeb_8qg7ceuuqmc", "song:weeb_kmdquwjws84", "song:weeb_r5ruvjcsttk"]
+wide = 1.6                           # the wide rule (research/ui/weeb_wide.md): every skeleton stretched 1.6x on x and z, the head kept; sim, hitboxes and drawing
+# Its own night victory screen (app/weeb_victor.h, FRONTEND.md "The WEEB TRASH dance"): the winner dancing the opening of their taunt, forward and
+# back, on the song's beat, before a sage-green wall with a hard shadow. The song is a library song; its tempo and first beat were measured once
+# with the engine's beat tracker (app/rhythm_beats.h: 85.5 BPM, a beat every 701.5 ms, the first at 70 ms).
+victory_screen = "dance"
+victory_song = "song:capirinha"
+victory_bpm = 85.5
+victory_beat = 0.07
+victory_pass = 0.5                     # a forward pass of the dance is half a beat (about 350 ms): the player's marked notes
+
+[stage_mod]
+silhouette = true
+rim = "#ff8ad8"
+sfx_pitch = 0.8                      # the games' sounds (voices, hits, swings, steps, the stage's own) played at 0.8x on the set stage (about four semitones lower, a little slower); the music as it is
+
+[[props]]
+kind = "shirt"                       # the picture printed on each fighter's body (app/suitdraw.c); the same media/art.toml gives the select box's picture
+art = "media"
+mode = "decal"                       # the picture on the body (data/suits/README.md "The decal tee", corrected in the prop studio), not the shell tee
+mask = "upper"                       # from the crotch up, the sleeves to the elbows
+
+[[props]]
+kind = "glasses"                     # round rimmed glasses on every fighter, at the same eyeline anchor as MLG's sunglasses (data/anchors/)
+style = "round"
+
+# The partner (the character floating beside each fighter, app/partner.c): this block in place of the one above.
+# [[props]]
+# kind = "partner"
+# art = "media"
+# look = "scene"                     # its compositing: plain, scene, glow, graded, shadow, fog, ghost, sticker (data/suits/README.md "The partner")

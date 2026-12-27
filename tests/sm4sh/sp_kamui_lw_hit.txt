@@ -1,0 +1,14 @@
+# kamui: down special (Counter Surge) against Fox's forward smash: SpecialLw, then SpecialLwHit with the waterdragon article 3.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_kamui_lw_hit.txt out.jsonl --ticks 520
+fighters kamui fox
+stage end
+items off
+
+300 0 - 1 0
+352 0 - 0 0
+378 0 - 0.7 0
+400 0 - 0 0
+405 1 A -1 0
+407 1 - 0 0
+408 0 B 0 -1
+409 0 - 0 0

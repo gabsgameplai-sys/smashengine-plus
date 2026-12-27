@@ -1,0 +1,23 @@
+# pikmin (wave 36e): the three Pikmin are thrown away from Fox (side B, the stick away), two are plucked (white, then purple), a dash at Fox, and both are thrown at him (their colours' bites). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_colors.txt out.jsonl --ticks 1100
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+540 0 B 1 0
+542 0 - 0 0
+640 0 B 0 0
+642 0 - 0 0
+740 0 B 0 0
+742 0 - 0 0
+820 0 - -1 0
+850 0 - 0 0
+856 0 B -1 0
+858 0 - 0 0
+960 0 B -1 0
+962 0 - 0 0

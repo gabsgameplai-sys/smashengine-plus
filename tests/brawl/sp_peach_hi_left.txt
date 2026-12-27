@@ -1,0 +1,13 @@
+# Brawl specials: Peach, Peach Parasol, steered left, then dropped (down) during the fall (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 B 0 127
+242 0 - -127 0
+330 0 - 0 -127
+345 0 - 0 0
+650 0 - 0 0

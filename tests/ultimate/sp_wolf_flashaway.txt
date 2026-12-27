@@ -1,0 +1,13 @@
+# wolf: Wolf Flash away from Fox, then toward him, then a Wolf Flash toward him from a dash. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_flashaway.txt out.jsonl --ticks 700
+fighters wolf fox
+stage end
+items off
+dummy 1
+320 0 B 1 0
+322 0 - 0 0
+460 0 B -1 0
+462 0 - 0 0
+600 0 - -1 0
+610 0 B -1 0
+612 0 - 0 0

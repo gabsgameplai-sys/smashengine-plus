@@ -1,0 +1,19 @@
+# Controls: Smash 4's tap jump (research/ui/controls_plan.md 4.4, claim sm4sh.input.tap-jump-option). Mario (port 0) flicks the
+# stick up on the ground at 390 and again at 430, then presses X at 470. Tap jump on (the game's default): the flick jumps at 390 (JumpSquat 10) and the second makes the air jump at 430 (JumpAerial 12).
+# A smoke scenario (no game trace): tests/sm4sh/smoke/run.sh runs it on the sim, check.py reads the `expect` lines.
+# base: hits/hits_jab.jsonl
+# expect: state_first 0 10 390
+# expect: state_first 0 12 430
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 0 0
+389 0 - 0 0
+390 0 - 0 1
+400 0 - 0 0
+430 0 - 0 1
+440 0 - 0 0
+470 0 X 0 0
+471 0 - 0 0

@@ -1,0 +1,45 @@
+version = 1
+# Sonic (Smash 4)
+
+# the blue fur, labelled as clothing (the torso texture's whole body, the head and back quills)
+[[texture]]
+name = "nut_40260000"
+label = "body.fur"
+
+[[region]]
+texture = "nut_40260001"
+island = 1
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "nut_40260001"
+island = 4
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "nut_40260001"
+island = 6
+cluster = 0
+label = "body.fur"
+
+# the white gloves, labelled fur
+[[region]]
+texture = "nut_40260001"
+island = 8
+cluster = 0
+label = "clothing.gloves"
+
+# the white shoe cuffs, labelled fur
+[[region]]
+texture = "nut_40260001"
+island = 18
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_40260001"
+island = 22
+cluster = 0
+label = "clothing.shoes"

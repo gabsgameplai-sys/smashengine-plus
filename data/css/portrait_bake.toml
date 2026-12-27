@@ -1,0 +1,2446 @@
+# The baked portraits' parameters (prototype; engine/frontend/import/bakeport.h, research/ui/baked_portraits.md).
+# [global], [<game>], [<game>.<id>], [<game>.<id>.c<N>], each overriding the one before field by field. <id> is the
+# fighter's manifest id (bare: [melee.fox]), or a mod pack's new fighter's "<pack key>:<name>", quoted
+# ([ssb64."remix:wolf"], [brawl."rex:alph"]): a base id never holds ":", so the two never collide. A pack's
+# costume of a base fighter is that fighter's c<N>, numbered as the content has it (it depends on the packs on).
+#   pose = "motion@frame"   face = "motion@frame"   yaw = degrees   fov = degrees
+#   anchor = "face" | "body"   zoom = 1.0   offset = [x, y]   costumes = [0, 1]   skip = true
+#   head = [x0, y0, x1, y1] (the head marked by hand in the bake's square, for the face anchor)
+#   crop_zoom = 1.0   crop_offset = [x, y]: the globals ([global], [<game>]), x every cell's zoom and + its offset;
+#   unlike every other key they compose down the chain ([global] x [<game>] x ...) instead of overriding.
+#   The crop keys (anchor, zoom, offset, head, crop_*) are composite-time: no re-bake; the pose studio edits them all.
+#   props = ["wariobike x=0.8 z=-0.35 yaw=150 scale=0.75 motion=wait frame=0"]: objects beside the fighter (Wario's bike, Olimar's Pikmin), each
+#   "article key=value ..." (x y z in the body's size from its middle and its feet, yaw, scale, motion, frame; FRONTEND §3.13 "Props beside a
+#   fighter"). Smash 4 / Ultimate: a weapon model of the fighter's folder ("wariobike"; Olimar "r" "y" "b" "w" "v"); Brawl: a results prop
+#   ("bike", "pikmin_win1".."3", with motion = the results motion whose clip lays it out). Reaches the bake and its framing: re-bake.
+#   popout = ["HeadN"] (bones by name, each with its subtree), popout_add / popout_remove = ["hair", "mark.*"] (recolour regions):
+#   the parts that stand past the cell's hexagon (FRONTEND §3.13 "The pop-out"; the pose studio's B); composite-time too. A fighter
+#   with one ignores its `expand` (kept as the fallback for a bake without the bone layer); `popout = []` is none.
+# The pose studio's (--pose-studio; FRONTEND §3.13 "The pose studio", engine/frontend/import/bakeseq.h): still (= pose),
+#   camera = [x, y, z, yaw, pitch, dist]   still_play = frames | "end"   idle = "motion"   select = "motion"
+#   select_frames = [from, to]   select_idle = "motion" | "" (back to idle)
+#   blend = [still>idle (and a release>idle), idle>select, select>select_idle] (frames)   spin = true | false
+#   idle_frames = [from, to] (the part that loops)   idle_loop = "wrap" | "pingpong" | "hold"   idle_seam = frames
+#   (wrap's crossfade of the end into the start); select_idle_frames, select_idle_loop, select_idle_seam the same
+# Motion names: every animation of the fighter, the game's own names made readable ("Win2Wait" -> "win2_wait",
+#   Melee's "PlyFox5K_Share_ACTION_Wait1_figatree" -> "wait1", SSB64's by the decomp's motion names, Ultimate's
+#   motion kinds), and the shared short names ("wait", "selected", "win1", "win1_wait", "lose", "appeal_hi", ...)
+#   for each game's results / select-screen motions.
+# Defaults (bake_spec_resolve): Brawl, Smash 4 and Ultimate are posed in "win1_wait@0" (Melee in "wait@0": its
+# win1_wait is another animation than the win's end); the still's own motion loops from there (idle unset = the
+# still's motion); a press plays "win1", then back to that same loop (older notes below: no select_idle by default);
+# a press cuts into "win1", which runs on into the "win1_wait" loop while the fighter stays locked in (blends
+# [12, 0, 0]). SSB64 keeps its own select screen's: the wait, "selected" on a press, then back to the wait.
+# A frame < 0 counts from the motion's end (-1: its last frame). Presentation only: nothing here reaches the sim or
+# the session. The bakes live in the import cache (portraitbake writes them; the select screen reads them).
+
+[global]
+fov = 20
+spin = false   # SSB64's turntable on the select screen's live fighter
+crop_zoom = 0.677
+crop_offset = [0, 0.046]   # (moved from look.toml tile.face_zoom/face_y)
+
+# SSB64's wait is turned a little toward the viewer.
+[ssb64]
+yaw = 30
+
+[ssb64.captain_falcon]
+zoom = 1.06
+offset = [0.0083, 0.0711]
+expand = [0, 0.3]
+popout = ["joint11", "joint8"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.donkey_kong]
+camera = [34.1106, 260.387, 45.2506, 3.3, -2.4, 2006.1853]
+zoom = 0.497
+offset = [-0.0135, 0.1636]
+player_zoom = 0.9709
+popout = ["joint6"]
+
+[ssb64.fox]
+zoom = 0.7473
+offset = [-0.0105, 0.2041]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["joint11"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.jigglypuff]
+zoom = 0.8396
+offset = [-0.0101, -0.025]
+head = [0.3339, 0.2188, 0.6875, 0.5773]
+flat_zoom = 0.865
+flat_offset = [0, -0.096]
+player_zoom = 0.7014
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint6"]
+
+# The prototype's set (costume 0 and an alternate or two). zoom and offset move the cell's crop (no re-bake: the
+# composite crops); the automatic crop centres on the head (its eyes, or its bones' zone) and misses Bowser's snout.
+[ssb64.mario]
+camera = [3.6049, 245.8, 44.0745, 15, 12, 1587.3943]
+zoom = 1
+offset = [0.0244, 0.2239]
+costumes = [0, 2]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint11"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.kirby]
+still = "selected@119.5"
+idle_frames = [119.5, 120]
+idle_loop = "pingpong"
+idle_speed = 0.02
+select = ""
+select_frames = [0, 119.5]
+select_idle_link = true
+anchor = "body"
+zoom = 1.3382
+offset = [0.019, -0.0192]
+flat_offset = [0, -0.106]
+costumes = [0, 3]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["joint0"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.8626
+player_offset = [0, -0.0048]
+
+[ssb64.link]
+zoom = 1.4185
+offset = [-0.034, 0.0231]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint22"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.luigi]
+still = "selected@120"
+camera = [-6.9314, 216.1668, 118.7415, 3.6, -3.6, 1532.9612]
+idle_frames = [118.5, 120]
+idle_speed = 0.01
+select_idle_link = true
+zoom = 1.1236
+offset = [-0.0144, 0.1242]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint11"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.ness]
+camera = [34.2777, 248.3048, 60.3862, 55.5, -1.2, 1621.6293]
+zoom = 0.9434
+offset = [0.1187, 0.2]
+player_zoom = 0.9426
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint11"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64.pikachu]
+camera = [-92.2729, 242.7245, 44.3516, 32.1, -1.8, 1876.958]
+zoom = 1.3382
+offset = [-0.021, 0.2605]
+flat_zoom = 0.84
+flat_offset = [0, -0.078]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint6"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ssb64."remix:cloud"]
+zoom = 2.6928
+offset = [0.0191, -0.4628]
+
+[ssb64."remix:conker"]
+camera = [-260.28, 290.8689, -69.9546, 0, 0, 2320.8037]
+zoom = 0.8396
+offset = [0, 0.0227]
+head = [0.5985, 0.202, 0.8168, 0.4153]
+
+[ssb64."remix:crash"]
+zoom = 1.4185
+offset = [0.0488, -0.0464]
+
+[ssb64."remix:dark_samus"]
+zoom = 1.5036
+offset = [0, -0.1605]
+
+[ssb64."remix:dr_luigi"]
+zoom = 1.3382
+offset = [-0.0129, -0.0493]
+
+[ssb64."remix:dr_mario"]
+camera = [34.6918, 173.0587, 141.9462, 52.2, -0.3, 1292.7416]
+zoom = 1.3382
+offset = [-0.0028, -0.0403]
+
+[ssb64."remix:dragon_king"]
+zoom = 1.06
+offset = [-0.0275, 0.1222]
+
+[ssb64."remix:falco"]
+zoom = 1.191
+offset = [-0.0033, 0.0504]
+
+[ssb64."remix:ganondorf"]
+zoom = 2.2609
+offset = [0.0636, -0.3786]
+
+[ssb64."remix:goemon"]
+zoom = 1
+offset = [-0.0153, 0.1788]
+
+[ssb64."remix:kazuya"]
+camera = [1.6741, 325.4196, 62.0879, 0, 0, 2603.748]
+zoom = 0.8396
+offset = [0.0106, 0.1033]
+head = [0.4145, 0.1173, 0.5513, 0.2459]
+
+[ssb64."remix:ken"]
+camera = [104.2848, 403.9541, 12.6741, 29.4, 2.1, 2569.2383]
+zoom = 1
+offset = [0.0213, 0.1265]
+head = [0.4292, 0.2215, 0.5383, 0.3355]
+
+[ssb64."remix:king_dedede"]
+zoom = 1.5036
+offset = [0.3081, 0.1353]
+
+[ssb64."remix:knuckles"]
+camera = [-56.6799, 272.7034, 26.7595, 80.7, -3.6, 1874.0996]
+zoom = 1.3382
+offset = [-0.0658, -0.1018]
+
+[ssb64."remix:lanky_kong"]
+still = "selected@0"
+camera = [85.7833, 250.5501, 145.4199, 0.9, 1.8, 1790.1671]
+idle_frames = [0, 0.5]
+idle_loop = "pingpong"
+idle_speed = 0.01
+zoom = 1.5938
+offset = [-0.0178, -0.2243]
+
+[ssb64."remix:lucas"]
+zoom = 0.8396
+offset = [-0.0394, 0.2527]
+
+[ssb64."remix:mad_piano"]
+camera = [-3.2832, 149.7241, -5.1359, -32.4, 70.5, 2015.3573]
+zoom = 1.3382
+offset = [-0.0142, -0.0822]
+
+[ssb64."remix:marth"]
+zoom = 1.5938
+offset = [0.0662, -0.1529]
+
+[ssb64."remix:meta_knight"]
+zoom = 0.3118
+offset = [-0.0485, 0.0374]
+head = [0.4707, 0.3029, 0.5814, 0.4332]
+
+[ssb64."remix:metal_mario"]
+zoom = 0.9434
+offset = [0.0087, 0.031]
+head = [0.3827, 0.1547, 0.6189, 0.4169]
+
+[ssb64."remix:mr_game_and_watch"]
+zoom = 1.5036
+offset = [0.0151, -0.1143]
+
+[ssb64."remix:peach"]
+camera = [-4.0203, 240.9846, -5.3188, 30.3, 0.6, 1595.0178]
+zoom = 0.8396
+offset = [-0.0031, 0.0615]
+
+[ssb64."remix:peppy"]
+zoom = 1.191
+offset = [0.0702, 0.117]
+
+[ssb64."remix:roy"]
+camera = [132.2526, 327.8363, -75.2649, 39.9, 1.2, 2230.9839]
+zoom = 0.9434
+offset = [0.0281, 0.0071]
+head = [0.434, 0.1466, 0.5562, 0.2752]
+
+[ssb64."remix:ryu"]
+camera = [14.2698, 406.9054, 12.6741, 48, 1.8, 2000.635]
+zoom = 4.2919
+offset = [-0.0145, -0.5677]
+
+[ssb64."remix:sandbag"]
+camera = [22.6707, 338.4908, 70.4635, 110.7, -4.2, 2209.6196]
+zoom = 0.5584
+offset = [0.0258, 0.2463]
+
+[ssb64."remix:sheik"]
+zoom = 0.6274
+offset = [-0.0081, -0.0469]
+
+[ssb64."remix:snake"]
+zoom = 0.6651
+offset = [-0.0368, 0.0154]
+head = [0.4682, 0.1515, 0.5464, 0.2248]
+
+[ssb64."remix:sonic"]
+zoom = 1
+offset = [0.0703, -0.0315]
+
+[ssb64."remix:spider_man"]
+zoom = 0.497
+offset = [-0.0583, -0.2453]
+head = [0.465, 0.5244, 0.6197, 0.6971]
+
+[ssb64."remix:super_sonic"]
+zoom = 0.497
+offset = [-0.0507, 0.0682]
+
+[ssb64."remix:young_zelda"]
+camera = [3.6832, 228.6531, 6.4869, 0, 0, 1231.2839]
+zoom = 0.89
+offset = [-0.0207, 0.0166]
+head = [0.456, 0.1156, 0.6564, 0.2899]
+
+[ssb64.samus]
+still = "selected@40.5"
+camera = [113.8661, 351.5285, 24.7678, -0.6, -4.5, 2101.9531]
+idle_frames = [34.5, 44.5]
+idle_loop = "pingpong"
+idle_speed = 0.05
+zoom = 2.0122
+offset = [0.2134, -0.0561]
+expand = [0, 0.3]
+popout = ["joint13"]
+
+[ssb64.yoshi]
+still = "selected@118"
+camera = [21.1779, 257.8798, 37.5515, 76.5, -4.5, 1756.3356]
+idle = "selected"
+idle_frames = [116.5, 120]
+idle_loop = "pingpong"
+idle_seam = 0
+idle_speed = 0.05
+select_idle_link = true
+zoom = 1.5038
+offset = [-0.0242, -0.0205]
+expand = [0, 0.3, 1, 0.3, 2, 0.3, 5, 0.3]
+popout = ["joint0"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.8626
+
+[melee."ace:blastoise"]
+still = "win1@-5"
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+zoom = 1.3382
+offset = [0.0092, 0.0123]
+
+[melee."ace:blood_falcon"]
+still = "win1@-5"
+camera = [-0.3631, 7.3922, 2.0782, -94.8, -1.5, 52.539]
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+zoom = 2.3966
+offset = [-0.1777, -0.4062]
+
+[melee."ace:charizard"]
+zoom = 0.9434
+offset = [0.0208, -0.0119]
+head = [0.1954, 0.1954, 0.4658, 0.4528]
+
+[melee."ace:chun_li"]
+zoom = 1.5036
+offset = [-0.0506, -0.1555]
+
+[melee."ace:daisy"]
+still = "win3@-5"
+idle = "win3"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win3"
+select_frames = [0, -5]
+zoom = 1.2625
+offset = [0.0279, -0.0879]
+
+[melee."ace:diddy_kong"]
+zoom = 1.8983
+offset = [0.0946, -0.2018]
+
+[melee."ace:dr_luigi"]
+zoom = 1.06
+offset = [0.0096, 0.0161]
+
+[melee."ace:fay"]
+zoom = 1.5036
+offset = [-0.0339, -0.1187]
+
+[melee."ace:king_dedede"]
+zoom = 0.89
+offset = [0, 0.1576]
+
+[melee."ace:knuckles"]
+zoom = 1
+offset = [0.0432, 0.0075]
+
+[melee."ace:lucas"]
+zoom = 0.8396
+offset = [0.0027, 0.1783]
+
+[melee."ace:lucina"]
+zoom = 1.7908
+offset = [-0.0647, -0.2402]
+
+[melee."ace:meta_knight"]
+still = "win1@93.5"
+idle_frames = [93.5, 101]
+idle_loop = "pingpong"
+idle_speed = 0.05
+select = "win1"
+select_frames = [0, -1]
+select_idle_link = false
+select_idle = "win1"
+select_idle_frames = [119.5, 120]
+select_idle_loop = "pingpong"
+select_idle_seam = 0
+select_idle_speed = 0.01
+zoom = 1.1236
+offset = [0, -0.1383]
+head = [0.3738, 0.2834, 0.6963, 0.5879]
+
+[melee."ace:ninten"]
+zoom = 0.7921
+offset = [0.0408, 0.1034]
+
+[melee."ace:raichu"]
+still = "win1@-5"
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+zoom = 1
+offset = [0.3374, -0.0468]
+head = [0.4104, 0.3094, 0.6889, 0.544]
+
+[melee."ace:shadow"]
+zoom = 1
+offset = [-0.0283, 0.0889]
+
+[melee."ace:shadow_mewtwo"]
+zoom = 1.5938
+offset = [0.3212, 0.0928]
+
+[melee."ace:skull_kid"]
+still = "win2@99"
+idle_frames = [99, 100]
+idle_loop = "pingpong"
+idle_speed = 0.02
+select = "win2"
+select_frames = [0, 99]
+
+[melee."ace:sonic"]
+zoom = 0.9434
+offset = [-0.2379, 0.078]
+
+[melee."ace:tails"]
+zoom = 1.8983
+offset = [0.0043, -0.1379]
+
+[melee."ace:toad"]
+still = "win3@-5"
+idle = "win3"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win3"
+select_frames = [0, -5]
+zoom = 1
+offset = [0.0083, 0.2057]
+
+[melee."ace:wolf"]
+zoom = 2.3966
+offset = [-0.0104, -0.4128]
+
+[melee."ace:zero"]
+still = "win3@-5"
+idle = "win3"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win3"
+select_frames = [0, -5]
+zoom = 0.9434
+offset = [-0.0128, 0.0597]
+
+[melee.mario]
+still = "win3@104.5"
+idle_frames = [104.5, 119.5]
+idle_loop = "pingpong"
+idle_speed = 0.25
+select = "win3"
+select_frames = [0, 96.5]
+zoom = 1.1236
+offset = [0.0071, 0.1017]
+costumes = [0, 3]
+expand = [0, 0.3, 5, 0.3]
+popout = ["joint22", "joint29"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.kirby]
+still = "win1@-5"
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+anchor = "body"
+zoom = 1.3383
+offset = [0.0281, -0.1421]
+flat_zoom = 0.9615
+flat_offset = [-0.0291, -0.026]
+player_zoom = 0.8885
+costumes = [0, 3]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["joint30", "joint6", "joint25"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[melee.bowser]
+still = "win3@116.5"
+idle = "win3"
+idle_frames = [117, 120]
+idle_loop = "pingpong"
+idle_speed = 0.05
+select = "win3"
+select_frames = [0, 116.5]
+zoom = 1.8937
+offset = [0.1719, -0.2305]
+costumes = [0, 2]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint46"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.captain_falcon]
+still = "win1@-5"
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+zoom = 1.5938
+offset = [-0.0672, -0.0431]
+expand = [0, 0.3, 2, 0.3]
+popout = ["joint18"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.donkey_kong]
+still = "win3@120"
+idle = "win3"
+idle_frames = [118, 120]
+idle_loop = "pingpong"
+idle_speed = 0.04
+select = "win3"
+select_frames = [0, 117.5]
+zoom = 2.5404
+offset = [-0.029, -0.272]
+expand = [0, 0.3]
+popout = ["joint44"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[melee.dr_mario]
+zoom = 0.9434
+offset = [-0.0111, 0.1246]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint22", "joint33"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.falco]
+zoom = 1.2625
+offset = [-0.0554, 0.0376]
+expand = [0, 0.3]
+popout = ["joint39", "joint49"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.fox]
+zoom = 1.8984
+offset = [0.0358, -0.1877]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint40"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.ganondorf]
+still = "win3@-5"
+camera = [-0.0645, 10.871, 0.3985, 3, 0.3, 79.1274]
+idle = "win3"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win3"
+select_frames = [0, -5]
+zoom = 2.8544
+offset = [-0.0357, -0.3465]
+player_zoom = 1.2463
+expand = [0, 0.42, 1, 0.31]
+expand_on = true
+popout = ["joint22", "joint54", "joint66"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.ice_climbers]
+bodies = [-0.3, 0, 1, 0, 0]
+still = "win2@-5"
+idle = "win2"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win2"
+select_frames = [0, -5]
+zoom = 1.3382
+offset = [0.0102, -0.0772]
+player_zoom = 1
+cell_bodies = [-0.0052, -0.0139, 1, 0, 0]
+popout = ["joint5"]
+
+[melee.jigglypuff]
+zoom = 1
+offset = [0.0191, -0.0224]
+head = [0.3371, 0.2166, 0.6498, 0.5586]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint5"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.681
+flat_zoom = 0.8548
+flat_offset = [-0.0194, -0.1015]
+
+[melee.link]
+zoom = 2.2609
+offset = [-0.0567, -0.2134]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint39", "joint71"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.luigi]
+zoom = 1.191
+offset = [-0.0718, -0.0684]
+player_zoom = 0.5067
+player_offset = [0.0769, -0.0433]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["joint22"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.marth]
+still = "win1@-5"
+idle = "win1"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win1"
+select_frames = [0, -5]
+zoom = 4.5493
+offset = [0.504, -0.9715]
+flat_offset = [-0.0679, 0.1624]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint59"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.mewtwo]
+zoom = 1.7908
+offset = [-0.0272, -0.2194]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint42"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.mr_game_and_watch]
+still = "win2@73.5"
+camera = [3.4912, 7.6483, 1.1442, -80.4, 6, 70.3434]
+idle = "win2"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win2"
+select_frames = [0, -5]
+zoom = 0.6651
+offset = [0.0816, -0.1511]
+head = [0.2681, 0.3181, 0.562, 0.6193]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["joint5"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.ness]
+still = "win2@99.5"
+still_play = 0
+idle_frames = [99.5, 100]
+idle_loop = "pingpong"
+idle_speed = 0.01
+select = "win2"
+select_frames = [0, -1]
+zoom = 1.8983
+offset = [-0.0056, -0.1199]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint23"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.peach]
+idle = "win1"
+idle_frames = [136, 136]
+idle_loop = "pingpong"
+idle_speed = 0.5
+select = ""
+select_frames = [0, 136]
+zoom = 1.5939
+offset = [-0.0348, -0.0789]
+player_zoom = 0.9709
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint86"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[melee.pichu]
+zoom = 0.7473
+offset = [-0.0265, -0.0396]
+head = [0.3485, 0.3046, 0.6156, 0.601]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint0"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+flat_zoom = 0.889
+flat_offset = [0, -0.1218]
+
+[melee.pikachu]
+silhouette_outline = false
+zoom = 1
+offset = [0.0447, 0.1734]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint5"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.9151
+
+[melee.roy]
+still = "win2@-5"
+idle = "win2"
+idle_frames = [-5, -1]
+idle_loop = "pingpong"
+idle_speed = 0.1
+select = "win2"
+select_frames = [0, -5]
+zoom = 2.3966
+offset = [-0.0909, -0.2453]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint61"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.samus]
+zoom = 2.1329
+offset = [-0.0335, -0.2714]
+expand = [0, 0.27, 1, 0.18, 2, 0.12]
+popout = ["joint21"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[melee.sheik]
+zoom = 1.7908
+offset = [-0.0002, -0.0166]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint35", "joint43"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.yoshi]
+still = "win1@90"
+camera = [0.3587, 8.8488, 3.0923, 20.1, -3.9, 60.7573]
+zoom = 0.5268
+offset = [0.0221, 0.2759]
+expand = [0, 0.2, 1, 0.23, 5, 0.25]
+popout = ["joint37", "joint59", "joint58"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+idle_frames = [90, 90]
+
+[melee.young_link]
+zoom = 3.2071
+offset = [-0.0116, -0.6038]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint41", "joint75"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[melee.zelda]
+zoom = 1.8983
+offset = [-0.0477, -0.1002]
+expand = [0, 0.3, 1, 0.3]
+popout = ["joint88"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.mario]
+zoom = 1.4185
+offset = [0.0653, 0.0171]
+costumes = [0, 3]
+expand = [0, 0.3, 1, 0.3]
+popout = ["BustN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.kirby]
+anchor = "body"
+zoom = 1.1236
+offset = [0.02, -0.0813]
+costumes = [0, 2]
+expand = [0, 0.3, 1, 0.3]
+player_zoom = 0.8626
+
+[brawl.bowser]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+select_frames = [0, -1]
+zoom = 2.2554
+offset = [0.0381, 0.0118]
+costumes = [0, 2]
+expand = [0, 0.3, 4, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.captain_falcon]
+zoom = 0.89
+offset = [0.0068, 0.1928]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.charizard]
+zoom = 2.3966
+offset = [0.2279, -0.032]
+
+[brawl.diddy_kong]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.2625
+offset = [0.1917, -0.0178]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.donkey_kong]
+zoom = 0.8396
+offset = [-0.0128, 0.1047]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.falco]
+zoom = 1.5037
+offset = [0.0646, 0.0532]
+expand = [0, 0.3]
+popout = ["WaistN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.fox]
+zoom = 2.2609
+offset = [0.0316, -0.2295]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.ganondorf]
+zoom = 1
+offset = [-0.1175, 0.1537]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+player_zoom = 1.1941
+
+[brawl.ice_climbers]
+zoom = 1.4185
+offset = [0.0031, -0.0685]
+popout = ["WaistN"]
+
+[brawl.ike]
+zoom = 1.3382
+offset = [0.0797, 0.0048]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.ivysaur]
+zoom = 0.9434
+offset = [0.0052, -0.1062]
+
+[brawl.jigglypuff]
+zoom = 1.5036
+offset = [0.011, -0.066]
+expand = [0, 0.3, 1, 0.3]
+popout = ["BodyN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.7224
+
+[brawl.king_dedede]
+zoom = 1.06
+offset = [-0.0053, 0.1231]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.9426
+player_offset = [-0.1346, 0]
+
+[brawl.link]
+zoom = 1.191
+offset = [0.1277, 0.0661]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.lucario]
+camera = [-0.2536, 8.6457, -5.6482, 0, 0, 102.5451]
+zoom = 0.7921
+offset = [0.0556, 0.0432]
+head = [0.4577, 0.1857, 0.5603, 0.3029]
+expand = [0, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+flat_zoom = 0.9246
+flat_offset = [-0.0765, 0]
+
+[brawl.lucas]
+zoom = 1.8982
+offset = [-0.0156, -0.0276]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.luigi]
+camera = [0.1355, 7.6919, 2.9573, 22.5, 0.3, 51.9399]
+zoom = 1.4185
+offset = [-0.0485, -0.0011]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.marth]
+zoom = 1.1236
+offset = [-0.0078, 0.1523]
+expand = [0, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl."meme:amaterasu"]
+zoom = 0.8396
+offset = [-0.004, -0.0365]
+head = [0.3876, 0.2052, 0.5896, 0.3762]
+
+[brawl."meme:chun_li"]
+zoom = 0.6651
+offset = [0.0271, 0.0979]
+
+[brawl."meme:deadpool"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.8396
+offset = [0.0507, 0.0125]
+
+[brawl."meme:hatsune_miku"]
+zoom = 1.3382
+offset = [0, -0.0991]
+
+[brawl."meme:kid_buu"]
+zoom = 1.5036
+offset = [-0.0076, 0.0391]
+
+[brawl."meme:marcianito"]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 0.89
+offset = [0.0037, 0.0144]
+
+[brawl."meme:skull_kid"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.2625
+offset = [0.144, 0.0801]
+
+[brawl."meme:spider_man"]
+zoom = 0.6651
+offset = [0.0082, 0.1211]
+
+[brawl."meme:vegeta"]
+zoom = 1.6895
+offset = [-0.0047, -0.0367]
+
+[brawl."meme:viewtiful_joe"]
+zoom = 0.89
+offset = [0.0986, 0.0649]
+
+[brawl.meta_knight]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 0.7472
+offset = [-0.0085, 0.0425]
+head = [0.3941, 0.298, 0.645, 0.5033]
+expand = [0, 0.3, 1, 0.3]
+popout = ["MantbaseN", "LShoulderArmorN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.7014
+
+[brawl.mr_game_and_watch]
+still = "win1_wait@30.5"
+zoom = 1.2625
+offset = [-0.0289, -0.0926]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["BodyN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.ness]
+zoom = 1.191
+offset = [0.032, 0.0567]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.olimar]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.3256
+offset = [0.2336, 0.0786]
+head = [0.3177, 0.3317, 0.7078, 0.6209]
+expand = [0, 0.1, 2, 0.32]
+expand_on = true
+popout = []
+
+[brawl.peach]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+select_frames = [0, -1]
+zoom = 1.5938
+offset = [-0.0163, 0.0462]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.pikachu]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1
+offset = [0.0032, -0.0132]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.9151
+
+[brawl.pit]
+zoom = 1.5938
+offset = [-0.0355, -0.0107]
+expand = [0, 0.3]
+popout = ["HeadN", "Lwing03N", "Lwing02N"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.pokemon_trainer]
+zoom = 1.7908
+offset = [-0.1495, -0.0714]
+bodies = [0.3, 0, 1, 0.25, -10, -0.42, 0, 1, -0.15, 20, 0.5, 0, 1, -0.5, -15]
+cell_bodies = [0.1249, 0.0286, 1, 0.25, -10,  0.2372, 0.5406, 1, -0.15, 20,  0.5149, -0.0255, 1, -0.5, -15]
+
+[brawl."rex:alph"]
+still = "win2@22"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.5036
+offset = [0.0025, 0.086]
+
+[brawl."rex:alucard"]
+zoom = 1.5938
+offset = [-0.0418, -0.2166]
+
+[brawl."rex:bandana_dee"]
+zoom = 1.4185
+offset = [0.0526, 0.3528]
+
+[brawl."rex:black_knight"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 0.705
+offset = [0.052, 0.068]
+head = [0.4495, 0.1694, 0.5293, 0.2573]
+
+[brawl."rex:black_shadow"]
+zoom = 1.5938
+offset = [-0.0069, 0.1063]
+
+[brawl."rex:blaziken"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.06
+offset = [-0.026, -0.0109]
+head = [0.5081, 0.1808, 0.6547, 0.3127]
+
+[brawl."rex:blood_falcon"]
+zoom = 1
+offset = [-0.007, 0.0291]
+
+[brawl."rex:bomberman"]
+zoom = 1.2625
+offset = [-0.0171, -0.0545]
+
+[brawl."rex:daisy"]
+zoom = 1.191
+offset = [0.0163, 0.0713]
+
+[brawl."rex:dark_pit"]
+zoom = 1.191
+offset = [-0.0439, 0.0548]
+
+[brawl."rex:deathborn"]
+zoom = 2.8543
+offset = [0.3168, -0.5778]
+
+[brawl."rex:dragon_king"]
+zoom = 0.497
+offset = [-0.0534, 0.0945]
+head = [0.487, 0.1759, 0.6547, 0.3192]
+
+[brawl."rex:dry_bowser"]
+zoom = 1.6895
+offset = [-0.0032, 0.0217]
+
+[brawl."rex:fierce_deity"]
+zoom = 1.191
+offset = [-0.0161, 0.0004]
+
+[brawl."rex:geno"]
+zoom = 0.8396
+offset = [-0.0075, 0.0511]
+
+[brawl."rex:isaac"]
+zoom = 1.191
+offset = [-0.0056, -0.0263]
+
+[brawl."rex:knuckle_joe"]
+zoom = 0.6274
+offset = [0.0051, 0.0466]
+head = [0.3664, 0.3046, 0.5961, 0.5049]
+
+[brawl."rex:kumatora"]
+zoom = 1.4185
+offset = [-0.0081, -0.0319]
+
+[brawl."rex:louie"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.3382
+offset = [-0.0996, 0.0895]
+
+[brawl."rex:lyn"]
+zoom = 1
+offset = [0.0377, 0.0553]
+
+[brawl."rex:master_chief"]
+zoom = 0.7921
+offset = [0.0512, 0.05]
+
+[brawl."rex:mega_man"]
+zoom = 1.2625
+offset = [0.111, -0.0309]
+
+[brawl."rex:mega_man_x"]
+zoom = 0.7473
+offset = [-0.0046, -0.104]
+head = [0.4495, 0.2264, 0.5684, 0.3567]
+
+[brawl."rex:metal_face"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.1236
+offset = [-0.0261, 0.0542]
+
+[brawl."rex:metal_sonic"]
+zoom = 1.4185
+offset = [-0.0036, -0.0455]
+
+[brawl."rex:navarre"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.8396
+offset = [-0.0498, 0.0794]
+
+[brawl."rex:ninten"]
+zoom = 1.2625
+offset = [0, 0.0121]
+
+[brawl."rex:phantom_ganon"]
+zoom = 2.0122
+offset = [-0.0052, 0.0303]
+
+[brawl."rex:pichu"]
+zoom = 1.5036
+offset = [-0.0297, -0.121]
+
+[brawl."rex:primid"]
+zoom = 1.191
+offset = [-0.0193, 0.1058]
+
+[brawl."rex:red_alloy"]
+zoom = 2.0122
+offset = [-0.0288, -0.3246]
+
+[brawl."rex:ridley"]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 3.0256
+offset = [0.1302, 0.0088]
+
+[brawl."rex:rock"]
+zoom = 0.89
+offset = [-0.0299, 0.0628]
+
+[brawl."rex:sandbag"]
+zoom = 1.191
+offset = [0.0682, -0.0893]
+
+[brawl."rex:sceptile"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.4185
+offset = [-0.0659, -0.0351]
+
+[brawl."rex:shadow"]
+zoom = 1.3382
+offset = [0.0068, -0.0236]
+
+[brawl."rex:shovel_knight"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.89
+offset = [-0.0266, 0.1288]
+
+[brawl."rex:silver"]
+zoom = 1.5036
+offset = [-0.0396, -0.0265]
+
+[brawl."rex:squall"]
+zoom = 0.7921
+offset = [-0.0088, 0.0825]
+
+[brawl."rex:sub_zero"]
+zoom = 2.8543
+offset = [-0.0068, -0.2135]
+
+[brawl."rex:sukapon"]
+still = "win1_wait@0"
+fov = 20
+camera = [-3.17, 6.785, 0.784, 0.6, 1.2, 88.2869]
+idle = "win1_wait"
+select = "win1"
+zoom = 0.8636
+offset = [-0.0993, 0.0007]
+head = [0.0229, 0.0373, 1.0277, 0.9807]
+
+[brawl."rex:tails"]
+zoom = 1.1236
+offset = [0.0178, 0.0057]
+
+[brawl."rex:toad"]
+zoom = 1.06
+offset = [0.0523, -0.0256]
+
+[brawl."rex:toon_zelda"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.1236
+offset = [0.0431, -0.004]
+
+[brawl."rex:vectorman"]
+zoom = 0.6651
+offset = [0.0117, 0.0578]
+
+[brawl."rex:young_link"]
+zoom = 0.9434
+offset = [0.035, 0.034]
+
+[brawl."rex:zack"]
+zoom = 1.191
+offset = [0, 0.0088]
+
+[brawl."rex:zeraora"]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 2.5403
+offset = [-0.2488, -0.4467]
+
+[brawl."rex:zero"]
+zoom = 0.5584
+offset = [-0.0348, 0.2193]
+
+[brawl.rob]
+still = "win3_wait@0"
+camera = [0, 9.157, 1.1273, 44.1, 3, 64.7902]
+idle = "win3_wait"
+select = "win3"
+zoom = 2.2609
+offset = [-0.0405, -0.3041]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN", "Lhand2M", "R1stM", "L2ndM"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.samus]
+zoom = 0.5919
+offset = [0.0387, 0.3121]
+expand = [0, 0.3, 1, 0.3]
+popout = ["HeadN"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.sheik]
+zoom = 1.2625
+offset = [0.0528, 0.0397]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_offset = [0.0817, 0.0048]
+
+[brawl.snake]
+silhouette_outline = false
+zoom = 1.5036
+offset = [-0.13, 0.1074]
+expand = [0, 0.3, 1, 0.3]
+expand_on = true
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[brawl.sonic]
+zoom = 1.4185
+offset = [-0.0741, 0.0893]
+expand = [0, 0.3, 1, 0.3, 2, 0.3, 5, 0.3]
+popout = ["WaistN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.squirtle]
+zoom = 0.89
+offset = [-0.0652, 0.0573]
+
+[brawl.toon_link]
+zoom = 1.06
+offset = [0.0375, 0.092]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["WaistN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.wario]
+props = ["bike x=1.15 z=0 scale=0.75 motion=win2"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.7865
+offset = [0.0517, 0.0787]
+expand = [1, 0.3]
+popout = ["LShoulderN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.9151
+
+[brawl.wolf]
+zoom = 1.6895
+offset = [0.1469, -0.0052]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.yoshi]
+zoom = 0.7921
+offset = [0.0588, 0.2149]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["WaistN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.zelda]
+zoom = 0.9434
+offset = [0.0259, 0.1685]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[brawl.zero_suit_samus]
+still = "win3_wait@0"
+camera = [-1.9591, 10.0843, 1.2586, 27.6, -6.3, 57.354]
+idle = "win3_wait"
+select = "win3"
+zoom = 1.5938
+offset = [0.0675, 0.1211]
+expand = [0, 0.3, 1, 0.3]
+popout = ["NeckN"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[sm4sh.mario]
+still = "win2_wait@10.5"
+camera = [-1.4587, 6.8846, 3.5931, -25.2, -6.6, 48.4513]
+select = "win2"
+select_frames = [0, -1]
+zoom = 1.35
+offset = [-0.0096, -0.0331]
+costumes = [0, 4]
+popout = ["LFingerBaseN", "HeadN", "BustN"]
+
+[sm4sh.kirby]
+anchor = "body"
+zoom = 1.06
+offset = [0.0156, -0.0927]
+costumes = [0, 4]
+player_zoom = 0.7441
+
+[sm4sh.bowser]
+zoom = 1.1391
+offset = [0.0228, 0.0354]
+costumes = [0, 2]
+popout = ["HeadN"]   # (his head over his lean, as in the other games; Smash 4 had no expand)
+
+[sm4sh.bowser_jr]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 0.7921
+offset = [-0.0356, 0.1308]
+popout = ["HeadN"]
+
+[sm4sh.captain_falcon]
+zoom = 1.2625
+offset = [0.051, -0.0203]
+popout = ["HeadN"]
+
+[sm4sh.cloud]
+zoom = 1.5037
+offset = [-0.0374, 0.0063]
+costumes = [0, 1]
+popout = ["HeadN"]
+
+[sm4sh.corrin]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 0.7473
+offset = [0.0273, 0.1957]
+popout = ["HeadN"]
+
+[sm4sh.dark_pit]
+still = "win2_wait@0"
+camera = [-0.7872, 8.8051, 8.9301, 34.8, 2.4, 63.4294]
+idle = "win2_wait"
+select = "win2"
+zoom = 1.4185
+offset = [0.0606, 0.0136]
+popout = ["HeadN"]
+
+[sm4sh.diddy_kong]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 2.0123
+offset = [0.0747, -0.064]
+popout = ["HeadN"]
+
+[sm4sh.donkey_kong]
+zoom = 2.0122
+offset = [-0.0769, -0.1663]
+popout = ["HeadN"]
+
+[sm4sh.dr_mario]
+zoom = 1.1236
+offset = [0.1419, 0.0041]
+popout = ["HeadN"]
+
+[sm4sh.duck_hunt]
+zoom = 0.6274
+offset = [0.0794, 0.0996]
+popout = ["HeadN", "DuckHeadN"]
+
+[sm4sh.falco]
+zoom = 0.705
+offset = [0.0283, 0.1002]
+popout = ["HeadN"]
+
+[sm4sh.fox]
+zoom = 1.3382
+offset = [0.0258, 0.0082]
+popout = ["HeadN"]
+
+[sm4sh.ganondorf]
+zoom = 0.7921
+offset = [-0.0016, 0.1191]
+popout = ["HeadN"]
+player_zoom = 1.1255
+
+[sm4sh.ike]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.9434
+offset = [0.0324, 0.0926]
+popout = ["HeadN"]
+
+[sm4sh.king_dedede]
+zoom = 2.133
+offset = [-0.0044, 0.0549]
+popout = ["HeadN"]
+player_zoom = 1.1593
+
+[sm4sh.link]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 1
+offset = [-0.0014, 0.0806]
+popout = ["HeadN"]
+
+[sm4sh.little_mac]
+zoom = 2.2609
+offset = [-0.0766, 0.0087]
+popout = ["HeadN"]
+
+[sm4sh.lucina]
+camera = [2.34, 9.5619, 2.2901, -2.1001, 7.2, 66.6157]
+zoom = 0.9434
+offset = [0.0245, 0.1242]
+popout = ["HeadN"]
+
+[sm4sh.luigi]
+zoom = 0.9434
+offset = [-0.0054, 0.0367]
+popout = ["HatN"]
+
+[sm4sh.marth]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 4.5493
+offset = [0.6865, -1.9136]
+popout = ["HeadN"]
+player_offset = [-0.0721, 0]
+flat_offset = [-0.1339, 0.3703]
+
+[sm4sh.mega_man]
+zoom = 2.1329
+offset = [-0.0358, -0.2939]
+popout = []
+
+[sm4sh.meta_knight]
+still = "win2_wait@0"
+camera = [-0.1785, 6.237, 5.2244, 18.9, -2.1, 58.4145]
+idle = "win2_wait"
+select = "win2"
+zoom = 1.7908
+offset = [-0.1363, -0.1757]
+player_zoom = 0.8375
+
+[sm4sh.palutena]
+still = "win3_wait@0"
+camera = [0.3318, 10.4308, 3.7802, 5.7, 3.6, 69.0555]
+idle = "win3_wait"
+select = "win3"
+zoom = 1.1236
+offset = [0.0657, 0.0607]
+expand = [0, 0.3]
+expand_on = true
+popout = []
+player_zoom = 1.0927
+
+[sm4sh.peach]
+zoom = 1.4185
+offset = [-0.0162, -0.1071]
+popout = ["HeadN"]
+
+[sm4sh.pikachu]
+zoom = 0.497
+offset = [-0.0176, 0.0199]
+popout = ["HeadN"]
+
+[sm4sh.pit]
+zoom = 1.1236
+offset = [-0.119, 0.0285]
+popout = ["HeadN", "RFingerBaseN", "RMiddle2N"]
+
+[sm4sh.rob]
+zoom = 2.2609
+offset = [-0.0729, -0.4141]
+popout = ["Head1N", "R1stNa", "LArm1J"]
+
+[sm4sh.rosalina]
+zoom = 1.2625
+offset = [-0.0935, 0.0234]
+popout = ["HeadN"]
+
+[sm4sh.roy]
+still = "win2_wait@0"
+camera = [0.865, 9.7147, -4.2171, 7.2, -1.5, 61.9104]
+idle = "win2_wait"
+select = "win2"
+zoom = 2.6928
+offset = [-0.0155, -0.4417]
+popout = ["HeadN"]
+flat_offset = [-0.0096, 0.0901]
+
+[sm4sh.samus]
+zoom = 0.5584
+offset = [-0.0171, 0.1588]
+popout = ["HeadN"]
+
+[sm4sh.sheik]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 1
+offset = [0.0451, 0.071]
+popout = ["HeadN"]
+player_offset = [0.0865, -0.0096]
+
+[sm4sh.shulk]
+zoom = 1.06
+offset = [0.0117, 0.0333]
+popout = ["HeadN"]
+
+[sm4sh.sonic]
+zoom = 1.2625
+offset = [-0.114, -0.0234]
+popout = ["HeadN"]
+
+[sm4sh.toon_link]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.5938
+offset = [-0.0182, 0.015]
+popout = ["HeadN"]
+
+[sm4sh.villager]
+zoom = 1.7909
+offset = [-0.0022, -0.2204]
+popout = ["HeadN"]
+
+[sm4sh.wario]
+zoom = 1.2506
+offset = [0.0551, -0.0521]
+popout = ["HeadN"]
+
+[sm4sh.wii_fit_trainer]
+zoom = 0.89
+offset = [0.0622, 0.1179]
+popout = ["HeadN"]
+
+[sm4sh.yoshi]
+still = "win3_wait@0"
+camera = [0.3972, 8.7097, 2.8269, 8.1, 3.6, 53.6402]
+idle = "win3_wait"
+select = "win3"
+zoom = 0.705
+offset = [-0.0185, 0.1604]
+popout = ["HeadN"]
+
+[sm4sh.zelda]
+zoom = 1.06
+offset = [-0.1212, 0.1353]
+expand = [0, 0.3]
+expand_on = true
+popout = []
+
+[sm4sh.zero_suit_samus]
+zoom = 1
+offset = [-0.0486, 0.046]
+popout = ["HeadN"]
+
+[ultimate.banjo_and_kazooie]
+still = "win2_wait@0"
+camera = [0.5095, 11.1249, 2.3345, -0.9, -3, 79.1821]
+idle = "win2_wait"
+select = "win2"
+zoom = 1.8983
+offset = [-0.0428, -0.0659]
+popout = ["Head", "K_Head"]
+
+[ultimate.bayonetta]
+zoom = 0.8396
+offset = [-0.0363, 0.0862]
+popout = ["HaveL"]
+
+[ultimate.mario]
+camera = [0.6112, 6.7388, 5.0358, 6.6, -9.6, 46.714]
+zoom = 1.5169
+offset = [0.0298, 0.0106]
+costumes = [0, 3, 6]
+expand = [0, 0.3, 5, 0.3]
+popout = ["Neck", "ClavicleR"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.kirby]
+anchor = "body"
+zoom = 1.2625
+offset = [-0.1096, -0.0508]
+costumes = [0, 2]
+popout = ["ArmR", "ArmL"]
+player_zoom = 0.7894
+player_offset = [-0.0913, -0.024]
+flat_offset = [0.0287, -0.1001]
+
+[ultimate.bowser]
+still = "win_3_wait@0"
+idle = "win_3_wait"
+select = "win_3"
+select_frames = [0, -1]
+zoom = 1.8809
+offset = [-0.0835, 0.0751]
+costumes = [0, 4]
+expand = [1, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.bowser_jr]
+zoom = 1.191
+offset = [-0.2407, -0.1579]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.7894
+player_offset = [0.0144, -0.0144]
+
+[ultimate.byleth]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 1
+offset = [0, 0.097]
+popout = ["Head"]
+
+[ultimate.captain_falcon]
+zoom = 0.7473
+offset = [0.0534, 0.2556]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["ClavicleL", "Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.charizard]
+zoom = 1.3382
+offset = [0.1465, 0.0637]
+
+[ultimate.cloud]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.5939
+offset = [-0.0865, -0.1358]
+costumes = [0, 1]
+expand = [0, 0.3, 1, 0.13, 2, 0.19]
+expand_on = false
+popout = ["Head"]
+
+[ultimate.corrin]
+zoom = 1
+offset = [-0.0097, 0.163]
+popout = ["ArmL", "Head"]
+
+[ultimate.daisy]
+zoom = 1.5938
+offset = [-0.0444, -0.0192]
+expand = [1, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.dark_pit]
+still = "win1_wait@0"
+camera = [3.3426, 14.1224, 4.595, 4.5, 3.6, 70.4128]
+idle = "win1_wait"
+select = "win1"
+zoom = 1.4185
+offset = [0.0113, 0.0242]
+popout = ["Head"]
+player_zoom = 1
+player_offset = [0.0048, -0.0096]
+
+[ultimate.dark_samus]
+zoom = 0.9434
+offset = [0.0296, 0.1179]
+popout = ["Head"]
+
+[ultimate.diddy_kong]
+zoom = 1.4185
+offset = [0.0786, 0.0147]
+expand = [0, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.donkey_kong]
+still = "win_3_wait@0"
+select = "win_3"
+select_frames = [0, -1]
+zoom = 1.4075
+offset = [-0.1083, 0.0929]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.dr_mario]
+zoom = 1.1699
+offset = [0.0708, 0.1303]
+expand = [0, 0.3, 1, 0.3, 2, 0.3, 5, 0.3]
+popout = ["Waist"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.duck_hunt]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 0.5919
+offset = [0.0039, 0.022]
+
+[ultimate.falco]
+zoom = 1.5938
+offset = [0.0723, 0.0227]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_offset = [-0.0721, 0]
+
+[ultimate.fox]
+zoom = 1.191
+offset = [0.0043, 0.1345]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Neck", "H_ArmtwistL"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.ganondorf]
+zoom = 1.06
+offset = [0.007, 0.1182]
+expand = [0, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+player_zoom = 1.2299
+
+[ultimate.greninja]
+zoom = 1.4185
+offset = [-0.1542, 0.0054]
+
+[ultimate.hero]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.06
+offset = [0.0076, 0.079]
+popout = ["Head"]
+
+[ultimate.ice_climbers]
+zoom = 1.4185
+offset = [0.0064, -0.0444]
+still = "win_1@9"
+idle = "win1_wait"
+select = "win1"
+popout = ["Waist"]
+bodies = [1.1153, 0, 1, 0, 0]
+
+[ultimate.ike]
+zoom = 1.06
+offset = [0.0327, 0.1568]
+popout = ["Head"]
+
+[ultimate.incineroar]
+zoom = 1.3383
+offset = [-0.0225, -0.0158]
+popout = ["Head"]
+
+[ultimate.inkling]
+zoom = 1.3382
+offset = [-0.0414, 0.048]
+expand = [0, 0.3, 1, 0.3]
+expand_on = true
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.isabelle]
+zoom = 1.2625
+offset = [0.0033, 0.1452]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.jigglypuff]
+zoom = 1.06
+offset = [0.008, -0.0519]
+popout = ["ShoulderR", "Body", "ArmL"]
+
+[ultimate.joker]
+still = "appeal_hi_r@40"
+idle = "wait"
+select = "appeal_hi_r"
+zoom = 1
+offset = [-0.0916, 0.1318]
+popout = ["ShoulderL"]
+
+[ultimate.kazuya]
+zoom = 0.5268
+offset = [0.0855, 0.2116]
+popout = ["Head"]
+flat_offset = [-0.1243, -0.04]
+
+[ultimate.ken]
+zoom = 1
+offset = [0.0605, 0.0844]
+popout = ["Head"]
+
+[ultimate.king_dedede]
+camera = [-3.0433, 11.8422, -0.3558, 5.0999, -0.3, 94.5648]
+zoom = 1.06
+offset = [-0.0051, 0.0915]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.king_k_rool]
+zoom = 1.2625
+offset = [-0.0419, 0.1434]
+expand = [0, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.link]
+zoom = 1.1937
+offset = [0.0984, 0.0775]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.little_mac]
+zoom = 3.2071
+offset = [0.0152, 0.0617]
+expand = [5, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+player_offset = [-0.0721, -0.0048]
+
+[ultimate.lucario]
+zoom = 1.4185
+offset = [0.0541, -0.0025]
+popout = ["Head"]
+
+[ultimate.lucas]
+zoom = 1.5938
+offset = [-0.0755, -0.0724]
+
+[ultimate.lucina]
+zoom = 1
+offset = [-0.0241, 0.0883]
+expand = [0, 0.3, 1, 0.3]
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.luigi]
+still = "win_3_wait@-1"
+select = "win_3"
+select_frames = [0, -1]
+zoom = 1.2625
+offset = [0.0519, 0.0936]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.marth]
+still = "win1_wait@0"
+camera = [0.5966, 10.2904, -0.6394, 43.8, -4.8, 44.3332]
+idle = "win1_wait"
+select = "win1"
+zoom = 1.06
+offset = [0.0263, 0.1309]
+player_offset = [0.0048, -0.0144]
+expand = [0, 0.3]
+popout = ["Head"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.mega_man]
+zoom = 1.4185
+offset = [-0.0097, -0.0626]
+popout = ["Head"]
+
+[ultimate.meta_knight]
+zoom = 1.8982
+offset = [0.0744, -0.2121]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["ClavicleL", "LegL"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_zoom = 0.9426
+player_offset = [-0.0048, 0]
+
+[ultimate.mewtwo]
+still = "win1_wait@0"
+camera = [-0.2665, 9.8297, 2.5193, 9.6, -5.7, 67.3274]
+idle = "win1_wait"
+select = "win1"
+zoom = 1.5939
+offset = [-0.0617, -0.005]
+popout = ["Head", "ShoulderR"]
+
+[ultimate.mii_brawler]
+zoom = 1
+offset = [-0.0095, 0.0645]
+popout = ["Miihead"]
+
+[ultimate.mii_gunner]
+zoom = 1
+offset = [-0.0338, 0.0472]
+popout = ["Miihead", "ArmR"]
+
+[ultimate.mii_swordfighter]
+zoom = 0.9434
+offset = [-0.0054, 0.0709]
+popout = ["Miihead"]
+
+[ultimate.min_min]
+zoom = 1.6895
+offset = [0.0117, -0.0543]
+popout = ["Head"]
+
+[ultimate.mr_game_and_watch]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.191
+offset = [-0.0078, -0.0348]
+head = [0.2368, 0.1431, 0.5691, 0.3914]
+popout = ["Head"]
+
+[ultimate.mythra]
+still = "win1_wait@0"
+camera = [1.0636, 6.4793, -1.3393, -7.5, -9.9, 54.0502]
+idle = "win1_wait"
+select = "win1"
+zoom = 1.1236
+offset = [0.0538, 0.0137]
+
+[ultimate.ness]
+zoom = 1.1616
+offset = [-0.0284, 0.0008]
+
+[ultimate.olimar]
+zoom = 0.9292
+offset = [-0.1308, -0.0855]
+props = ["r x=-0.32 z=0.2 scale=0.6 motion=wait", "b x=-0.46 z=-0.05 scale=0.6 motion=wait", "y x=-0.22 z=-0.2 scale=0.6 motion=wait"]
+player_offset = [0.1635, -0.0144]
+
+[ultimate.pac_man]
+zoom = 0.5268
+offset = [-0.0091, 0.1741]
+popout = ["Bust"]
+flat_offset = [-0.0191, -0.0801]
+
+[ultimate.palutena]
+zoom = 1.4185
+offset = [-0.0112, -0.016]
+
+[ultimate.peach]
+still = "win_3@139"
+camera = [-0.6624, 9.0012, 1.4807, 12.3, 0, 58.6764]
+idle = "win_3_wait"
+select = "win_3"
+select_frames = [0, -1]
+zoom = 1.5036
+offset = [0.0564, 0.0358]
+expand = [0, 0.3]
+expand_on = true
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.pichu]
+zoom = 1.4185
+offset = [-0.0081, -0.149]
+popout = ["Head"]
+player_zoom = 0.9151
+
+[ultimate.pikachu]
+zoom = 0.7583
+offset = [0.0229, 0.0227]
+popout = ["Head"]
+
+[ultimate.piranha_plant]
+zoom = 1.5036
+offset = [0.0503, 0.0281]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.pit]
+still = "win1_wait@0"
+camera = [2.5886, 8.4932, 4.874, 46.2, -6, 49.1748]
+idle = "win1_wait"
+select = "win1"
+zoom = 2.1329
+offset = [0.0749, -0.0172]
+popout = ["Head"]
+
+[ultimate.pyra]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 4.2918
+offset = [0.2128, -0.6806]
+popout = []
+bodies = [0.2991, -0.0199, 1, -0.3, 0]
+expand = [0, 0.14, 1, 0.3, 2, 0.02]
+expand_on = true
+cell_bodies = [0.0785, 0.3189, 1, -0.3, 0]
+flat_offset = [-0.0383, 0.06]
+
+[ultimate.richter]
+zoom = 1.06
+offset = [-0.0186, 0.1207]
+popout = ["Head"]
+
+[ultimate.ridley]
+still = "win1_wait@0"
+camera = [-2.8346, 16.5182, 2.9458, -113.4003, -13.5, 73.4724]
+idle = "win1_wait"
+select = "win1"
+zoom = 4.8225
+offset = [0.0494, 0.0224]
+expand = [3, 0.3]
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+player_zoom = 1.9161
+player_offset = [0.1154, 0]
+
+[ultimate.rob]
+zoom = 0.3504
+offset = [0.0599, 0.1568]
+popout = ["Waist6"]
+
+[ultimate.robin]
+zoom = 1.06
+offset = [-0.0817, 0.0516]
+popout = ["FingerR10"]
+
+[ultimate.rosalina]
+zoom = 1.6894
+offset = [-0.0224, 0.0827]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_offset = [0.0865, -0.0144]
+
+[ultimate.roy]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 1.5938
+offset = [0.0849, 0.0984]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.ryu]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 2.5404
+offset = [0, 0.0709]
+popout = ["Head"]
+player_zoom = 1.1941
+
+[ultimate.samus]
+still = "win_2_wait@-1"
+select = "win_2"
+select_frames = [0, -1]
+zoom = 0.7921
+offset = [0.0032, 0.1185]
+expand = [0, 0.3, 1, 0.3, 2, 0.3, 5, 0.3]
+popout = ["Waist"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+player_offset = [0.0192, -0.0096]
+
+[ultimate.sephiroth]
+zoom = 0.89
+offset = [-0.0282, 0.1483]
+expand = [0, 0.3]
+expand_on = true
+popout = []
+
+[ultimate.sheik]
+zoom = 1.191
+offset = [-0.0662, 0.0936]
+expand = [0, 0.3, 1, 0.3]
+expand_on = true
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.shulk]
+zoom = 1
+offset = [0.0473, 0.0413]
+
+[ultimate.simon]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 2.133
+offset = [0.1009, 0.056]
+popout = ["Head"]
+player_offset = [-0.1298, -0.0096]
+
+[ultimate.snake]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 1
+offset = [-0.0048, 0.1148]
+popout = ["Head"]
+
+[ultimate.sonic]
+zoom = 1.3382
+offset = [-0.1012, -0.0766]
+
+[ultimate.sora]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.3382
+offset = [-0.0296, 0.0266]
+popout = ["Head"]
+
+[ultimate.steve]
+zoom = 0.89
+offset = [-0.009, -0.0192]
+
+[ultimate.terry]
+still = "win3_wait@0"
+idle = "win3_wait"
+select = "win3"
+zoom = 2.5404
+offset = [-0.1327, -0.3873]
+popout = ["Hat"]
+
+[ultimate.toon_link]
+zoom = 1
+offset = [0.0595, 0.13]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate."usp:akaza"]
+zoom = 1
+offset = [-0.005, 0.026]
+
+[ultimate."usp:alucard"]
+zoom = 0.89
+offset = [-0.0564, 0.0737]
+
+[ultimate."usp:armstrong"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.06
+offset = [-0.0848, 0.0028]
+
+[ultimate."usp:blaziken"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.6895
+offset = [-0.0332, -0.1652]
+
+[ultimate."usp:bomberman"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 0.6274
+offset = [-0.0525, -0.0385]
+
+[ultimate."usp:brolyz"]
+zoom = 1.06
+offset = [0.026, 0.1481]
+
+[ultimate."usp:chaos"]
+zoom = 1.5036
+offset = [-0.0655, -0.0274]
+
+[ultimate."usp:cuphead"]
+zoom = 0.9434
+offset = [-0.003, -0.0248]
+
+[ultimate."usp:gogeta"]
+zoom = 3.0256
+offset = [-0.0043, -0.5758]
+
+[ultimate."usp:goku"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.6895
+offset = [0.0348, 0.0224]
+
+[ultimate."usp:goku_mastaklo"]
+zoom = 1
+offset = [0.0547, 0.0382]
+
+[ultimate."usp:herobrine"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+
+[ultimate."usp:ichiban"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 3.8197
+offset = [0.0203, 0.0236]
+
+[ultimate."usp:jiren"]
+zoom = 0.7921
+offset = [-0.0084, 0.0608]
+
+[ultimate."usp:knight"]
+zoom = 2.8543
+offset = [-0.0441, -0.5504]
+
+[ultimate."usp:knuckles"]
+zoom = 1.6895
+offset = [0.0464, -0.1011]
+
+[ultimate."usp:lati"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+
+[ultimate."usp:mecha"]
+zoom = 1.2625
+offset = [0.0205, -0.0022]
+
+[ultimate."usp:megumin"]
+still = "win2_wait@0"
+camera = [-1.2736, 10.7668, 0.3484, 3.6, 9, 44.3037]
+idle = "win2_wait"
+select = "win2"
+zoom = 1.5938
+offset = [-0.043, 0.0144]
+head = [0.4837, 0.1254, 0.6759, 0.3355]
+
+[ultimate."usp:meiling"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+
+[ultimate."usp:mewtwod"]
+zoom = 1.191
+offset = [0, -0.0199]
+
+[ultimate."usp:rayman"]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 1.3382
+offset = [0.0055, -0.0251]
+
+[ultimate."usp:rockmanx"]
+still = "win1_wait@0"
+camera = [-16.6427, 13.5393, 3.6371, -81.3, -2.7, 107.6636]
+idle = "win1_wait"
+select = "win1"
+zoom = 2.8543
+offset = [-0.0353, 0.0355]
+
+[ultimate."usp:shadow"]
+zoom = 1.6895
+offset = [0.032, -0.1064]
+
+[ultimate."usp:silver"]
+zoom = 1.8983
+offset = [0.2782, -0.4028]
+
+[ultimate."usp:spidey"]
+still = "win1_wait@0"
+camera = [-2.261, 5.7868, -1.3977, -82.5, 4.5, 46.8035]
+idle = "win1_wait"
+select = "win1"
+zoom = 1
+offset = [-0.0236, 0.0309]
+
+[ultimate."usp:tails"]
+zoom = 1.1236
+offset = [-0.0031, 0.0674]
+
+[ultimate."usp:tetris"]
+camera = [0.1971, 31.9292, 27.4253, -67.5, -1.5, 221.3449]
+
+[ultimate."usp:vegeta"]
+still = "win2_wait@0"
+camera = [-1.0171, 7.7359, -1.034, -59.1, -6.6, 58.32]
+idle = "win2_wait"
+select = "win2"
+zoom = 2.0122
+offset = [0.1463, -0.0682]
+
+[ultimate."usp:vegito"]
+still = "win1_wait@0"
+idle = "win1_wait"
+select = "win1"
+zoom = 1.2625
+offset = [-0.0063, -0.0535]
+
+[ultimate."usp:witcher"]
+zoom = 0.89
+offset = [-0.0062, 0.0336]
+
+[ultimate.villager]
+zoom = 1.06
+offset = [0.0722, 0.0784]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.wario]
+zoom = 0.7322
+offset = [0.0852, 0.0778]
+expand = [0, 0.3, 1, 0.3, 2, 0.3]
+popout = ["ClavicleL", "Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[ultimate.wii_fit_trainer]
+camera = [-0.2047, 9.8677, 0.0962, -46.8, -2.1, 67.4901]
+zoom = 1
+offset = [0.0385, 0.1799]
+expand = [0, 0.3]
+popout = ["Neck"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.yoshi]
+zoom = 0.7437
+offset = [0.0838, 0.1773]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["Bust"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.young_link]
+zoom = 1.1236
+offset = [-0.0253, 0.118]
+expand = [0, 0.3, 1, 0.3]
+popout = ["Neck", "FingerR10"]   # (seeded from its expand: portraitbake --popout-seed; the expand stays its fallback)
+
+[ultimate.zelda]
+camera = [0.7114, 9.1534, -0.3234, 25.2, -2.1, 62.1636]
+zoom = 1.2625
+offset = [-0.0242, 0.1363]
+expand = [0, 0.3, 1, 0.06]
+expand_on = true
+popout = []   # (seeded from its expand, picked by the review: the expand stays its fallback)
+player_offset = [-0.1106, -0.0096]
+
+[ultimate.zero_suit_samus]
+still = "win1_wait@0"
+camera = [-1.8616, 10.0773, -0.677, 18.9, 4.8, 43.3066]
+idle = "win1_wait"
+select = "win1"
+zoom = 1
+offset = [-0.0097, 0.1041]
+expand = [0, 0.3, 1, 0.3, 5, 0.3]
+popout = ["Head"]   # (seeded from its expand, picked by the review: the expand stays its fallback)
+
+[sm4sh.bayonetta]
+zoom = 1.1236
+offset = [-0.03, -0.0298]
+popout = []
+
+[sm4sh.charizard]
+zoom = 4.0489
+offset = [0.0111, -0.3932]
+popout = ["HeadN"]
+
+[sm4sh.greninja]
+zoom = 1.2625
+offset = [-0.0717, 0.0121]
+popout = ["HeadN"]
+
+[sm4sh.jigglypuff]
+zoom = 1.3382
+offset = [-0.0068, -0.1947]
+player_zoom = 0.681
+
+[sm4sh.lucario]
+zoom = 3.0256
+offset = [-0.0807, -0.5475]
+popout = ["HeadN"]
+
+[sm4sh.lucas]
+zoom = 1.5938
+offset = [-0.0105, -0.022]
+popout = ["HeadN"]
+
+[sm4sh.mewtwo]
+zoom = 1.4185
+offset = [0.0588, -0.0159]
+popout = ["HeadN"]
+
+[sm4sh.mii_brawler]
+zoom = 1
+offset = [0.0069, 0.0718]
+head = [0.3463, 0.1524, 0.5976, 0.3663]
+popout = ["LFootJ", "HeadN"]
+
+[sm4sh.mii_gunner]
+zoom = 1.4185
+offset = [-0.0257, -0.0683]
+head = [0.365, 0.1684, 0.6992, 0.492]
+popout = ["RHandN", "HeadN"]
+
+[sm4sh.mii_swordfighter]
+zoom = 1.6895
+offset = [0.2216, 0.0532]
+head = [0.4184, 0.2086, 0.7045, 0.4973]
+popout = ["HeadN"]
+
+[sm4sh.mr_game_and_watch]
+zoom = 0.9434
+offset = [-0.1171, 0.0539]
+head = [0.2955, 0.1578, 0.6805, 0.5267]
+flat_offset = [0.1148, -0.02]
+
+[sm4sh.ness]
+zoom = 1.191
+offset = [-0.0471, 0.0149]
+popout = ["HeadN"]
+
+[sm4sh.olimar]
+still = "win2_wait@0"
+idle = "win2_wait"
+select = "win2"
+zoom = 2.0122
+offset = [0.1493, -0.3207]
+props = ["r x=-0.5 z=0.2 scale=0.4 motion=wait", "b x=-0.65 z=-0.05 scale=0.4 motion=wait", "y x=-0.42 z=-0.2 scale=0.4 motion=wait"]
+player_zoom = 0.8885
+
+[sm4sh.pac_man]
+zoom = 0.8396
+offset = [-0.0091, -0.0599]
+popout = ["RArmJ"]
+
+[sm4sh.robin]
+zoom = 1.06
+offset = [-0.032, 0.0864]
+popout = ["HeadN"]
+
+[sm4sh.ryu]
+zoom = 0.5584
+offset = [-0.0131, 0.2405]
+popout = ["HeadN"]
+
+[ultimate.squirtle]
+zoom = 2.6928
+offset = [-0.0245, 0.0522]
+popout = []
+bodies = [-0.5, 0, 0.9, -0.8, 14, 0.5, 0, 0.8, -1.6, -14]
+cell_bodies = [1.4312, -0.0593, 0.9, -0.8, 14,  0.2035, 0.0359, 0.8, -1.6, -14]
+
+[ultimate.wolf]
+zoom = 1.8983
+offset = [0, -0.0538]
+popout = ["Head"]
+player_offset = [0.0577, -0.0096]

@@ -1,0 +1,9 @@
+# gekkouga (Greninja): placed in the air beside Yoshi's Story's left wall (x -66.3, from y -14.9 down) at (-74, -40) facing right, the stick held toward the wall
+# from 301 to the end: the wall cling (ATTACH_WALL, ATTACH_WALL_WAIT) until its time limit, then the fall. PB-U-WALLCLING.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gekkouga_cling_hold.txt out.jsonl --ticks 760
+fighters gekkouga fox
+stage yoshi_cartboard
+items off
+dummy 1
+place 300 0 -74 -40 1
+301 0 - 1 0

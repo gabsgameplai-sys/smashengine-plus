@@ -1,0 +1,17 @@
+# A reflected fireball of Luigi's (ref: itluigifireball.c itLuigiFireball_Logic89_Reflected = it_80273030): port 0
+# (Luigi, x=-60) runs up and throws a fireball at port 1 (Fox, x=+60), who holds his reflector (down B) as it
+# arrives. The fireball turns round, flies straight back and hits Luigi.
+# GO is at tick 123.
+fighters luigi fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+175 0 - 0 0
+215 0 B 0 0
+216 0 - 0 0
+225 1 B 0 -127
+226 1 B 0 0
+300 1 - 0 0
+# --ticks 400

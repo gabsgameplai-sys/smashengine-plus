@@ -1,0 +1,20 @@
+# Captain Falcon's Falcon Dive catching nothing (ref: ftcaptainspecialhi.c): from the ground, the stick
+# held back so the dive turns him around when its script allows it (flag 1: |stick x| > 18), drifting
+# with the stick (air speed limited to 0.8 of his, acceleration 1.1); falling, the first 15 frames skim
+# the floor (mpCommonProcFighterProject), then FallSpecial (drift 0.72) and LandingFallSpecial at anim
+# speed 0.65. Then an air dive off a full jump, ending helpless with a long fall and landing.
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - -60 0
+416 0 - 0 0
+# a full jump and the air dive, drifting right
+560 0 U 0 0
+561 0 - 0 0
+570 0 B 0 80
+571 0 - 40 0
+660 0 - 0 0

@@ -1,0 +1,25 @@
+# peach: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_nrm_dair_bair.txt out.jsonl --ticks 1053
+fighters peach fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+448 0 - 0 0
+450 0 X 0 0
+452 0 - 0 0
+459 0 - 0 0 0 -1
+461 0 - 0 0
+462 0 - 0 0
+841 0 - -1 0
+873 0 - 0 0
+899 0 - -0.35 0
+902 0 - 0 0
+904 0 X -1 0
+906 0 - -1 0
+917 0 - -1 0 1 0
+919 0 - 0 0
+920 0 - 0 0

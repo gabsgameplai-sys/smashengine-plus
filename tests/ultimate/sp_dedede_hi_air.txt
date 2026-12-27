@@ -1,0 +1,11 @@
+# dedede: a jump at Fox, then Super Dedede Jump (up B) in the air toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_hi_air.txt out.jsonl --ticks 800
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+380 0 B -1 1
+382 0 - 0 0

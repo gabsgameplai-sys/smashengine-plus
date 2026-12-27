@@ -1,0 +1,28 @@
+# Ness's PSI Magnet absorbing Fox's blaster bolts (ref: ftnessspeciallw.c; ftmain.c ftMainUpdateAbsorbStatWeapon
+# and the absorb branch of ftMainProcParams). Ness at 30% holds down and B: SpecialLwStart, then SpecialLwHold
+# with the absorber up (his FTSpecialColl llNessMainMotionLwAbsorbFTSpecialColl). Each bolt that meets it is
+# taken (the weapon's proc_absorb ends it) and heals Ness by twice its damage; Ness turns toward it and plays
+# SpecialLwHit, back to the hold at its script's flag 1. B let go ends the magnet once its 30-frame release
+# lag is over (SpecialLwEnd). Then an air magnet off a jump: the hover, the light fall, landing in the hold.
+# Hyrule Castle: Ness 0 at x=-2400 facing right, Fox 1 at x=-1110 facing left. GO at tick ~391.
+fighters ness fox
+stage hyrule
+skip_entry
+percent 0 30
+
+400 0 B 0 -80
+401 0 B 0 0
+404 1 B 0 0
+405 1 - 0 0
+420 1 B 0 0
+421 1 - 0 0
+470 0 - 0 0
+# the air magnet, held through the landing
+540 0 U 0 0
+541 0 - 0 0
+548 0 B 0 -80
+549 0 B 0 0
+560 1 B 0 0
+561 1 - 0 0
+640 0 - 0 0
+720 1 - 0 0

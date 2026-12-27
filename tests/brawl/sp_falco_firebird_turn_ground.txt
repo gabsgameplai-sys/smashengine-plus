@@ -1,0 +1,11 @@
+# Brawl specials: falco up special on the ground, B pressed in the same tick as the stick toward his back.
+# Port 0 (x=+60, facing left) presses up-B on tick 220 with the stick up-right (past the turn threshold), releases it
+# on tick 222. Expect: the turn happens at the start of SpecialHiHold (rule in the game: see claim brawl.fox.fire-turn).
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 B 40 100
+222 0 - 0 0
+300 0 - 0 0

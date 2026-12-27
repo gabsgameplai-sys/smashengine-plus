@@ -1,0 +1,18 @@
+# Brawl specials: Ganondorf's Wizard's Foot into the stage's side wall (Final Destination).
+# Port 0 runs right off the edge, jumps and presses down-B toward the wall.
+# Expect: the kick meeting the wall and what it does.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+243 0 - 0 0
+270 0 B -60 100
+272 0 - -60 100
+300 0 - 0 0
+340 0 - 0 -127
+342 0 - 0 0
+358 0 B -30 -127
+360 0 - 0 0
+520 0 - 0 0

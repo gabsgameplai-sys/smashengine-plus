@@ -1,0 +1,11 @@
+# Brawl specials: Wario Bike: ridden left, then jumped off (X at 300): the rider's launch, the bike's Down and the dropped bike item (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+270 0 X -127 0
+272 0 - 0 0

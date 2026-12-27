@@ -1,0 +1,23 @@
+# sheik: the four specials in the air, each after a full jump, 220 ticks apart (Needle Storm, Burst Grenade toward Fox, Bouncing Fish, Vanish). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_air.txt out.jsonl --ticks 1260
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B -1 0
+548 0 - 0 0
+740 0 X 0 0
+742 0 - 0 0
+766 0 B 0 -1
+768 0 - 0 0
+960 0 X 0 0
+962 0 - 0 0
+986 0 B 0 1
+988 0 - 0 0

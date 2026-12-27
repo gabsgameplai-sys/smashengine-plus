@@ -1,0 +1,7 @@
+# Launch Day: the Ultimate poster select (character_select = "ultimate_launch"): every fighter a tall rectangle of
+# the game's own art over a gradient of its average colour. `games` makes its rooms Ultimate-only.
+name = "Launch Day"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "night"
+character_select = "ultimate_launch"
+games = ["ultimate"]                  # a room on this theme loads Ultimate only

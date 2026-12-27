@@ -1,0 +1,39 @@
+# Luigi: corrections over the auto labels (data/skins/README.md).
+# His face (and the alternates') was labelled headwear/clothing, so it never recoloured as skin; moustache and irises as clothing/hair.
+version = 1
+
+# the face (was headwear)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+# the face of an alternate (was clothing)
+[[region]]
+texture = "j12t2"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+# the moustache and brows (was clothing)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 1
+label = "hair.facial"
+
+# the irises (was hair)
+[[region]]
+texture = "j12"
+island = 1
+cluster = 4
+label = "eye.iris"
+
+# the white disc of the hat's L (was headwear)
+[[region]]
+texture = "j12x1"
+island = 1
+cluster = 0
+label = "mark.emblem"
+

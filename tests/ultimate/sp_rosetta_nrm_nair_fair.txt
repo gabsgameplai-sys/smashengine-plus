@@ -1,0 +1,24 @@
+# rosetta: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_nrm_nair_fair.txt out.jsonl --ticks 806
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+380 0 - -1 0
+412 0 - 0 0
+456 0 - -0.35 0
+470 0 - 0 0
+472 0 X 0 0
+474 0 - 0 0
+485 0 A 0 0
+487 0 - 0 0
+488 0 - 0 0
+596 0 - -1 0
+624 0 - 0 0
+665 0 X -0.5 0
+667 0 - -0.5 0
+670 0 - -0.5 0 -1 0
+672 0 - 0 0
+673 0 - 0 0

@@ -1,0 +1,23 @@
+# edge (Sephiroth) at 150%: One-Winged Angel's wing and effects for the effect / sound inventory: standing, three
+# jumps (the wing's extra jump), a neutral air, a forward smash, a Flare, the up taunt. Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog tests/ultimate/sp_edge_owa_fx.txt out.jsonl --ticks 1100
+fighters edge fox
+stage end
+items off
+dummy 1
+percent 0 150
+
+420 0 X 0 0
+422 0 - 0 0
+450 0 X 0 0
+452 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+486 0 A 0 0
+488 0 - 0 0
+640 0 A -1 0
+642 0 - 0 0
+760 0 B 0 0
+762 0 - 0 0
+900 0 u 0 0
+902 0 - 0 0

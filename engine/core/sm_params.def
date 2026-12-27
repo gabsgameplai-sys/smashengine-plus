@@ -1,0 +1,127 @@
+// sm_params.def — the engine and cross-game tunable parameters (sm_param.h). One line each:
+//   SM_P(SYMBOL, "dotted.name", "Group", "Label", default, min, max, SM_PW_LIVE | SM_PW_MATCH)
+// The name is the parameter's identity (its hash is the id): never rename one that has shipped. The default is the value
+// the code used before the entry existed, so adding an entry changes no behaviour. Keep the list grouped by subsystem.
+// Entry 0 is a reserved sentinel (a table with no entries would not compile, and 0 is no parameter).
+SM_P(SM_P_NONE, "none", "", "", 0.0F, 0.0F, 0.0F, SM_PW_LIVE)
+
+// --- cross-game grabs: the generic grab timer for a held fighter whose holder's game has none (xg_hold_timer_generic) ---
+// Owner: the pair (holder's game, held fighter's game).
+SM_P(SM_P_XG_HOLD_BASE,        "xg.hold.base_frames",   "Cross-game grabs", "Hold: base frames",           90.0F,  0.0F,   600.0F, SM_PW_LIVE)
+SM_P(SM_P_XG_HOLD_MAX,         "xg.hold.max_frames",    "Cross-game grabs", "Hold: longest (frames)",      300.0F, 1.0F,   1200.0F, SM_PW_LIVE)
+SM_P(SM_P_XG_HOLD_DEC,         "xg.hold.decay",         "Cross-game grabs", "Hold: timer drain per frame", 1.0F,   0.0F,   10.0F,  SM_PW_LIVE)
+SM_P(SM_P_XG_HOLD_MASH,        "xg.hold.mash_decay",    "Cross-game grabs", "Hold: drain per mash",        6.0F,   0.0F,   60.0F,  SM_PW_LIVE)
+SM_P(SM_P_XG_HOLD_MASH_STICK,  "xg.hold.mash_stick",    "Cross-game grabs", "Hold: stick flick that mashes (raw)", 40.0F, 1.0F, 127.0F, SM_PW_LIVE)
+
+// --- match: the engine's own placement and follow rules (owner SM_PARAM_COMMON) ---
+SM_P(SM_P_XG_REVIVAL_ROOM,     "xg.revival.room",       "Stages", "Revival headroom under the blast zone (canonical units)", 20.0F, 0.0F, 100.0F, SM_PW_LIVE)
+SM_P(SM_P_PARTNER_BEHIND,      "match.partner.behind",  "Partners", "Partner spawns behind its leader (canonical units)",    10.0F, 0.0F, 60.0F, SM_PW_MATCH)
+SM_P(SM_P_FOLLOW_DESYNC,       "match.follow.desync",   "Partners", "Partner drops out of sync beyond (canonical units)",    30.0F, 5.0F, 200.0F, SM_PW_LIVE)
+SM_P(SM_P_FOLLOW_RESYNC,       "match.follow.resync",   "Partners", "Partner rejoins within (canonical units)",              12.0F, 1.0F, 100.0F, SM_PW_LIVE)
+
+// --- SSB64 hit formulas the game's data does not carry (ssb64_hit.c, ssb64_damage.c); owner SM_PARAM_COMMON ---
+SM_P(SM_P_SSB64_KB_ADD,        "ssb64.kb.add",          "SSB64 hits", "Knockback: flat term",            18.0F,       0.0F,  100.0F, SM_PW_LIVE)
+SM_P(SM_P_SSB64_KB_WEIGHT_MUL, "ssb64.kb.weight_mul",   "SSB64 hits", "Knockback: weight multiplier",    1.4F,        0.0F,  5.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_KB_CAP,        "ssb64.kb.cap",          "SSB64 hits", "Knockback: cap",                  2500.0F,     100.0F, 10000.0F, SM_PW_LIVE)
+SM_P(SM_P_SSB64_HITLAG_PER_DAMAGE, "ssb64.hitlag.per_damage", "SSB64 hits", "Hitlag: frames per damage", 0.33333334F, 0.0F,  2.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_HITLAG_ADD,    "ssb64.hitlag.add",      "SSB64 hits", "Hitlag: flat frames",             5.0F,        0.0F,  30.0F,  SM_PW_LIVE)
+SM_P(SM_P_SSB64_HITLAG_CROUCH, "ssb64.hitlag.crouch_mul", "SSB64 hits", "Hitlag: crouching victim",      0.6666667F,  0.0F,  2.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_HITSTUN_DIV,   "ssb64.hitstun.div",     "SSB64 hits", "Hitstun: knockback divisor",      1.875F,      0.25F, 5.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_STALE_1,       "ssb64.stale.1",         "SSB64 hits", "Staling: newest use",             0.75F,       0.0F,  1.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_STALE_2,       "ssb64.stale.2",         "SSB64 hits", "Staling: 2nd newest use",         0.82F,       0.0F,  1.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_STALE_3,       "ssb64.stale.3",         "SSB64 hits", "Staling: 3rd newest use",         0.89F,       0.0F,  1.0F,   SM_PW_LIVE)
+SM_P(SM_P_SSB64_STALE_4,       "ssb64.stale.4",         "SSB64 hits", "Staling: 4th newest use",         0.96F,       0.0F,  1.0F,   SM_PW_LIVE)
+
+// --- Smash 4 hit formulas (sm4sh_damage.c); owner SM_PARAM_COMMON ---
+SM_P(SM_P_SM4SH_KB_STALE_SHARE, "sm4sh.kb.stale_share", "Smash 4 hits", "Knockback: share of staling in damage", 0.3F, 0.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_SM4SH_KB_WEIGHT_MUL, "sm4sh.kb.weight_mul",   "Smash 4 hits", "Knockback: weight multiplier",   1.4F,       0.0F, 5.0F,   SM_PW_LIVE)
+SM_P(SM_P_SM4SH_KB_ADD,        "sm4sh.kb.add",          "Smash 4 hits", "Knockback: flat term",           18.0F,      0.0F, 100.0F, SM_PW_LIVE)
+SM_P(SM_P_SM4SH_HITLAG_ELEC_MUL, "sm4sh.hitlag.elec_mul", "Smash 4 hits", "Hitlag: electric hits",        1.5F,       0.0F, 5.0F,   SM_PW_LIVE)
+SM_P(SM_P_SM4SH_HITLAG_PER_DAMAGE, "sm4sh.hitlag.per_damage", "Smash 4 hits", "Hitlag: frames per damage", 0.3846154F, 0.0F, 2.0F,   SM_PW_LIVE)
+SM_P(SM_P_SM4SH_HITLAG_ADD,    "sm4sh.hitlag.add",      "Smash 4 hits", "Hitlag: flat frames",            5.0F,       0.0F, 30.0F,  SM_PW_LIVE)
+SM_P(SM_P_SM4SH_HITLAG_MAX,    "sm4sh.hitlag.max",      "Smash 4 hits", "Hitlag: longest (frames)",       30.0F,      0.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_SM4SH_TUMBLE_KB,     "sm4sh.tumble.kb",       "Smash 4 hits", "Tumble from knockback",          80.0F,      0.0F, 300.0F, SM_PW_LIVE)
+
+// --- Brawl hit formulas the IC-Basic table does not carry (brawl_damage.c, brawl_hit.c); owner SM_PARAM_COMMON ---
+SM_P(SM_P_BRAWL_KB_WEIGHT_MUL, "brawl.kb.weight_mul",   "Brawl hits", "Knockback: weight multiplier",     1.4F,       0.0F,  5.0F,   SM_PW_LIVE)
+SM_P(SM_P_BRAWL_KB_ADD,        "brawl.kb.add",          "Brawl hits", "Knockback: flat term",             18.0F,      0.0F,  100.0F, SM_PW_LIVE)
+SM_P(SM_P_BRAWL_KB_CAP,        "brawl.kb.cap",          "Brawl hits", "Knockback: cap",                   2500.0F,    100.0F, 10000.0F, SM_PW_LIVE)
+SM_P(SM_P_BRAWL_STALE_FRESH,   "brawl.stale.fresh",     "Brawl hits", "Staling: freshness bonus",         1.05F,      1.0F,  1.5F,   SM_PW_LIVE)
+
+// --- Ultimate (ult_damage.c); the attacker's rule: an Ultimate fighter's 1v1 damage taken, counted over every game's fighters ---
+SM_P(SM_P_ULT_1V1_MUL,         "ult.damage.1v1_mul",    "Ultimate hits", "Damage multiplier in a 1v1",    1.2F,       0.5F,  3.0F,   SM_PW_MATCH)
+// the short-hop aerial's damage multiplier (common.prc mini_jump_attack_mul, claim ult.attack.power-mul; research/ui/controls_plan.md §4.5: a lab
+// parameter, not a controls option). The damage dealt only, the knockback keeps the move's damage; Olimar's Pikmin carry it to their hits
+SM_P(SM_P_ULT_MINI_JUMP_ATTACK_MUL, "ult.attack.mini_jump_mul", "Ultimate hits", "Short-hop aerial damage x", 0.85F,     0.0F,  2.0F,   SM_PW_LIVE)
+
+// --- per-pair multipliers at the cross-game hit boundary (sm_xhit.c xg_pair_scale; research/param_census_engine.md
+// "Per-pair multipliers (as built)"). Owner: the pair (attacker's game, victim's game). 1.0 = no change, bit-identical;
+// only hits between two different games are scaled (a same-game pair never crosses the boundary but in loopback tests) ---
+SM_P(SM_P_XG_HIT_DAMAGE_MUL,   "xg.hit.damage_mul",     "Cross-game hits", "Damage dealt (percent added) x",       1.0F, 0.0F, 10.0F, SM_PW_LIVE)
+SM_P(SM_P_XG_HIT_KB_MUL,       "xg.hit.kb_mul",         "Cross-game hits", "Knockback x (growth and base)",         1.0F, 0.0F, 10.0F, SM_PW_LIVE)
+SM_P(SM_P_XG_HIT_HITLAG_MUL,   "xg.hit.hitlag_mul",     "Cross-game hits", "Hitlag x (both fighters)",              1.0F, 0.0F, 5.0F,  SM_PW_LIVE)
+SM_P(SM_P_XG_HIT_SHIELD_MUL,   "xg.hit.shield_damage_mul", "Cross-game hits", "Shield damage (extra on shields) x", 1.0F, 0.0F, 10.0F, SM_PW_LIVE)
+
+// --- mechanic rules (research/rules/knobs.md): a game's own rule, turned by a pack (a Project M-style Brawl, a Melee with
+// Brawl's ledge rules). The owner is the game the rule applies to (SM_PARAM_GAME_*; "rule.x@brawl" in a pack, no owner:
+// every game). Each default is the sentinel "the game's own" (-1 for a count or a value, 0 for a mode, 1 for a
+// multiplier), so a build with these entries and no pack plays every game exactly as before. Read with sm_rule_f / _i. ---
+SM_P(SM_P_RULE_LCANCEL_WINDOW,   "rule.lcancel.window",      "Rules: landing", "L-cancel: window before landing (frames; 0 off; -1 the game's own)", -1.0F, -1.0F, 30.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_LCANCEL_LAG_MUL,  "rule.lcancel.lag_mul",     "Rules: landing", "L-cancel: landing lag x (-1 the game's own: Melee's 1/2)",          -1.0F, -1.0F, 1.0F,  SM_PW_LIVE)
+SM_P(SM_P_RULE_LANDING_LAG_MUL,  "rule.landing.lag_mul",     "Rules: landing", "Aerial landing lag x (1 the game's own)",                            1.0F,  0.0F,  3.0F,  SM_PW_LIVE)
+SM_P(SM_P_RULE_HITSTUN_CANCEL_AERIAL,   "rule.hitstun.cancel_aerial",   "Rules: hitstun and DI", "Aerial cancels tumble from frame (-1 the game's own)",   -1.0F, -1.0F, 1000.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_HITSTUN_CANCEL_AIRDODGE, "rule.hitstun.cancel_airdodge", "Rules: hitstun and DI", "Air dodge cancels tumble from frame (-1 the game's own)", -1.0F, -1.0F, 1000.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_DI_NON_TUMBLE,    "rule.di.non_tumble",       "Rules: hitstun and DI", "DI on non-tumble hits (0 off, 1 on; -1 the game's own)",      -1.0F, -1.0F, 1.0F,  SM_PW_LIVE)
+SM_P(SM_P_RULE_TECH_WINDOW,      "rule.tech.window",         "Rules: hitstun and DI", "Tech: input window (frames; -1 the game's own)",              -1.0F, -1.0F, 60.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_TECH_LOCKOUT,     "rule.tech.lockout",        "Rules: hitstun and DI", "Tech: lockout after a press (frames; -1 the game's own)",     -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_TRIP_CHANCE,      "rule.trip.chance",         "Rules: movement", "Random trip chance per dash or run turn (0 off; -1 the game's own)", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_TRIP_HIT_CHANCE,  "rule.trip.hit_chance",     "Rules: movement", "Base trip chance on a grounded hit (0 off; -1 the game's own)",   -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_AIRDODGE_MODE,    "rule.airdodge.mode",       "Rules: movement", "Air dodge (0 the game's own, 1 Brawl's in place, 2 Melee's directional)", 0.0F, 0.0F, 2.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_AIRDODGE_LAND_LAG, "rule.airdodge.land_lag",  "Rules: movement", "Directional air dodge: landing lag (frames; -1 Melee's 10)",       -1.0F, -1.0F, 60.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_SHIELD_STUN_MODE, "rule.shield.stun_mode",    "Rules: shield", "Shieldstun formula (0 the game's own, 1 Brawl's, 2 Melee's)",       0.0F,  0.0F,  2.0F,  SM_PW_LIVE)
+SM_P(SM_P_RULE_SHIELD_DROP_FRAMES, "rule.shield.drop_frames", "Rules: shield", "Shield release: frames (-1 the game's own)",                       -1.0F, -1.0F, 60.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_LEDGE_REGRAB_FRAMES, "rule.ledge.regrab_frames", "Rules: ledge", "Regrab lockout after letting go (frames; -1 the game's own)",      -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_LEDGE_INTANGIBLE_FRAMES, "rule.ledge.intangible_frames", "Rules: ledge", "Intangibility on a ledge catch (frames; -1 the game's own)", -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_LEDGE_REGRAB_LIMIT, "rule.ledge.regrab_limit", "Rules: ledge", "Catches per airtime that give intangibility (-1 no limit)",          -1.0F, -1.0F, 30.0F, SM_PW_LIVE)
+// part 2 (PB-RULES2): the meteor cancel, ledge occupancy and Group 2 (movement and defence)
+SM_P(SM_P_RULE_METEOR_START,     "rule.meteor_cancel.start",     "Rules: hitstun and DI", "Meteor cancel: frames after the hit before it may cancel (-1 the game's own)", -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_METEOR_LOCKOUT,   "rule.meteor_cancel.lockout",   "Rules: hitstun and DI", "Meteor cancel: a press too soon after the last refuses it (0 off, 1 on; -1 the game's own)", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_METEOR_ANGLE_MIN, "rule.meteor_cancel.angle_min", "Rules: hitstun and DI", "Meteor: lowest launch angle that counts (degrees; -1 the game's own)",  -1.0F, -1.0F, 360.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_METEOR_ANGLE_MAX, "rule.meteor_cancel.angle_max", "Rules: hitstun and DI", "Meteor: highest launch angle that counts (degrees; -1 the game's own)", -1.0F, -1.0F, 360.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_LEDGE_OCCUPANCY,  "rule.ledge.occupancy",         "Rules: ledge", "Ledge actions keep the ledge taken until half way (0 off, 1 on; -1 the game's own)", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_TRACTION_MUL,     "rule.traction.mul",            "Rules: movement", "Traction (ground friction) x (1 the game's own)", 1.0F, 0.0F, 4.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_DASH_TURN_WINDOW, "rule.dash.turn_window",        "Rules: movement", "Dash: frames a stick flick stays a smash for the dash's turn (-1 the game's own)", -1.0F, -1.0F, 30.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_DASH_DANCE_WINDOW,"rule.dash.dance_window",       "Rules: movement", "Dash: frames at its start a smash back turns it (dash dance; -1 the game's own)", -1.0F, -1.0F, 60.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_JUMP_MOMENTUM_MUL,"rule.jump.dash_momentum_mul",  "Rules: movement", "Jump: ground speed kept into the jump x (1 the game's own)", 1.0F, 0.0F, 2.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_POWERSHIELD_WINDOW,"rule.shield.powershield_window", "Rules: shield", "Powershield: frames at the shield's start that reflect (-1 the game's own)", -1.0F, -1.0F, 30.0F, SM_PW_LIVE)
+// part 3 (PB-RHYTHM-FIGHT2): acting out of lag. Each is the frame of the status (frames since entering it, hitlag included) from which a NEW
+// input (a button or trigger pressed, a stick leaving its deadzone) leaves it for any action Wait (ground) or Fall (air) allows, the gates the
+// status's own IASA runs once it ends (Melee: ftCo_Damage_IASA -> ftCo_Wait_IASA / ftCo_Fall_IASA_Inner). Set by the rhythm fight's mode only.
+SM_P(SM_P_RULE_ACT_HITSTUN,     "rule.act.hitstun",    "Rules: acting out", "Hitstun: a new input leaves it from frame (-1 the game's own)",              -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_ACT_SHIELDSTUN,  "rule.act.shieldstun", "Rules: acting out", "Shield (stun, release, held): a new input leaves it from frame (-1 the game's own)", -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_ACT_LANDING,     "rule.act.landing",    "Rules: acting out", "Landing lag: a new input leaves it from frame (-1 the game's own)",          -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_ACT_DODGE,       "rule.act.dodge",      "Rules: acting out", "Spot dodge and roll: a new input leaves them from frame (-1 the game's own)", -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_ACT_GETUP,       "rule.act.getup",      "Rules: acting out", "Down, getup and tech: a new input leaves them from frame (-1 the game's own)", -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_ACT_REBOUND,     "rule.act.rebound",    "Rules: acting out", "Clank rebound: a new input leaves it from frame (-1 the game's own)",        -1.0F, -1.0F, 120.0F, SM_PW_LIVE)
+// part 4 (PB-RHYTHM-FIGHT3): the rhythm fight's air exchanges. A scale on the knockback of every hit (before the game's cap; the hitstun that
+// comes from it scales with it), so launches stay short enough to chase. Set by the rhythm fight's mode only (its air params' other parts, extra
+// jumps and air speed, are lab commits of the fighters' attributes).
+SM_P(SM_P_RULE_KB_MUL,          "rule.kb.mul",         "Rules: hitstun and DI", "Knockback x (1 the game's own)",                                   1.0F, 0.0F, 4.0F, SM_PW_LIVE)
+// PB-B-NODELAY: Brawl's one-tick physics delay (docs/porting/brawl-facts.md item 6). A speed a new status sets (a jump's, the fast
+// fall's, the directional air dodge's) moves the fighter from the next tick in Brawl; 0 moves it on the tick the status starts, as
+// Project+'s physics fix does (research/brawl/physics_delay.md). Brawl only: Melee, SSB64 and the later games have no such delay.
+SM_P(SM_P_RULE_PHYSICS_DELAY,    "rule.physics.delay",  "Rules: movement", "Physics delay: a new status's speed moves the fighter the next frame (0 off: the frame it starts; 1 on; -1 the game's own)", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+// PB-M-PMLRULES: gravity on a ground jump's first rising frame. Brawl takes it (the jump's first rise is its speed less a frame of
+// gravity); Melee's Jump skips gravity on its first physics frame (ftCo_Jump_Phys_Inner), so its first rise is the full jump speed and
+// the same jump attributes give a higher hop. 0 takes Melee's order; aerial jumps keep their own (Melee's take gravity at once too).
+SM_P(SM_P_RULE_TAKEOFF_GRAVITY,  "rule.physics.takeoff_gravity", "Rules: movement", "Jump takeoff: gravity on a ground jump's first rising frame (0 off: it rises by the full jump speed, as in Melee; 1 on; -1 the game's own)", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+// PB-W-PML-DRAG: three Brawl movement rules Melee does differently (research/rules/knobs.md). A ground jump's x speed: Brawl clamps it to
+// the air top speed IC 3029 at takeoff (the control energy's reset); Melee keeps it up to jump_h_max_velocity (IC 3015) and air friction
+// wears it down (ftCo_800CB110). The ground friction: Brawl's stop energy (mode 0) picks traction x IC 3119 once, at its reset, and its
+// standing / landing / jump squat brake (the motion energy's mode 2) is traction alone; Melee doubles traction while the speed is over
+// the walk's top speed, chosen each frame (ft_80084F3C). The dash's stop: Brawl keeps IC 3125 (0.3) of a dash's speed when the dash
+// ends in anything but a run or a jump (ftStatusUniqProcessDash::exitStatus) and starts a run brake at most at the dash's start speed
+// IC 3005; Melee keeps both speeds. Brawl only.
+SM_P(SM_P_RULE_JUMP_KEEP_SPEED,  "rule.jump.keep_speed", "Rules: movement", "Ground jump x speed: 1 keeps it up to the jump's top x speed, as in Melee; 0 clamps it to the air top speed (Brawl); -1 the game's own", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_FRICTION_RECHECK, "rule.friction.recheck", "Rules: movement", "Ground friction: 1 doubles traction while faster than the walk, chosen each frame, as in Melee; 0 Brawl's (chosen once, or traction alone); -1 the game's own", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)
+SM_P(SM_P_RULE_DASH_KEEP_SPEED,  "rule.dash.keep_speed", "Rules: movement", "Dash and run stops: 1 keep their speed, as in Melee; 0 a dash stopped keeps 0.3 of it and a run brake starts at most at the dash's start speed (Brawl); -1 the game's own", -1.0F, -1.0F, 1.0F, SM_PW_LIVE)

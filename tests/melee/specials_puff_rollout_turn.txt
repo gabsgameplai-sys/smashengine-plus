@@ -1,0 +1,17 @@
+# Jigglypuff's Rollout fully charged (SpecialNFull) on Final Destination, turned: she charges past
+# full (the charge caps at xA4), rolls right, turns with the stick back (SpecialNTurn: the ball
+# slows on x1C until it rolls back, a new attack instance) and rolls left off the stage's edge
+# (SpecialAirNChargeRelease), where the roll's time runs out (SpecialAirNEndL) and she falls to a
+# KO (DeadLeft at tick 310; the trace stops before the rebirth, which the engine lacks). The dummy
+# (port 1) stays out of reach.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+200 0 - 0 0
+210 0 - -100 0
+215 0 - 0 0
+300 0 - 0 0

@@ -1,0 +1,17 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) hops off Fox's shield; Fox takes it from the floor (A) and smash-throws it back at Bowser Jr. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_catch.txt out.jsonl --ticks 700
+fighters koopajr fox
+stage end
+items off
+
+place 380 0 0 0 -1
+place 380 1 -40 0 1
+390 0 B 0 -1
+392 0 - 0 0
+425 1 R 0 0
+458 1 - 0 0
+place 476 1 -30 0 1
+480 1 A 0 0
+481 1 - 0 0
+500 1 A 1 0
+502 1 - 0 0

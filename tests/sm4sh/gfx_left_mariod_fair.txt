@@ -1,0 +1,17 @@
+# Rendering reference (S4P-FX, the 2026-12-20 Smash 4 playtest): Dr. Mario's forward air facing left (EFFECT_FOLLOW_FLIP, EF_FLIP_YZ).
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (tools/sidebyside.py does).
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_left_mariod_fair.txt out.jsonl --ticks 560
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+380 0 - -0.4 0
+383 0 - 0 0
+401 0 X 0 0
+403 0 - 0 0
+413 0 A -1 0
+415 0 - 0 0
+# --ticks 560

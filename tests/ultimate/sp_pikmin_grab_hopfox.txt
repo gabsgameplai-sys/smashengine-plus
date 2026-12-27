@@ -1,0 +1,16 @@
+# pikmin (wave 38e): Fox hops at 330 (airborne when the Chain's boxes would reach him: the Chain against a foe in the air), a second Z at 450 against the landed Fox, the forward throw. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_hopfox.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+330 1 X 0 0
+332 1 - 0 0
+332 0 - 0 0
+336 0 Z 0 0
+338 0 - 0 0
+450 0 Z 0 0
+452 0 - 0 0
+560 0 - -1 0
+562 0 - 0 0

@@ -1,0 +1,12 @@
+# littlemac dashes to Fox, presses B forward; Fox jabs 14 ticks after (the Haymaker's active frames).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_littlemac_s_armor_late.txt out.jsonl --ticks 674
+fighters littlemac fox
+stage end
+items off
+
+300 0 - 1 0
+329 0 - 0 0
+374 0 B 1 0
+375 0 - 0 0
+388 1 A 0 0
+389 1 - 0 0

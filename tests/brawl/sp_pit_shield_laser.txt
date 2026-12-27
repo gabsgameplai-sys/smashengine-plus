@@ -1,0 +1,10 @@
+# Brawl specials: Pit's Mirror Shield reflecting Fox's laser.
+# Port 0 holds down-B from tick 286 to 330; port 1 fires on tick 290.
+fighters pit fox
+stage final
+items off
+
+286 0 B 0 -127
+290 1 B 0 0
+292 1 - 0 0
+330 0 - 0 0

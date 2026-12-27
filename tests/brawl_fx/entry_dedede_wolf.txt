@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of dedede (port 0) and wolf (port 1, from 89); nobody acts (research/entrances.md).
+fighters dedede wolf
+stage final
+items off
+
+225 0 - 0 0

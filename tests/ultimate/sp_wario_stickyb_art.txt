@@ -1,0 +1,27 @@
+# wario: the side special, then the stick pushed up by small steps around 0.5 while the bike drives (where the wheelie starts) (wave 12a; research/ultimate/status_interpreter.md 28a). Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_stickyb_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+366 0 - 0 0.505
+368 0 - 0 0
+371 0 - 0 0.51
+373 0 - 0 0
+376 0 - 0 0.515
+378 0 - 0 0
+381 0 - 0 0.52
+383 0 - 0 0
+386 0 - 0 0.525
+388 0 - 0 0
+391 0 - 0 0.53
+393 0 - 0 0
+396 0 - 0 0.535
+398 0 - 0 0
+401 0 - 0 0.54
+403 0 - 0 0
+406 0 - 0 0.545
+408 0 - 0 0

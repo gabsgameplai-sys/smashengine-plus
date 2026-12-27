@@ -1,0 +1,15 @@
+# Jigglypuff's Rollout from the air on Final Destination: a full hop, the roll started in the air
+# (SpecialAirNStartR, its own gravity), a short charge (SpecialAirNChargeLoop) released before
+# landing (SpecialAirNChargeRelease: too slow for its hitbox, ftPr_SpecialS_8013D8E4), the ball
+# bouncing on landing until slow enough to roll on (SpecialNRelease), until the roll's time runs out
+# (SpecialNEndR) and she stands. The dummy (port 1) stays out of reach.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+140 0 B 0 0
+160 0 - 0 0
+330 0 - 0 0

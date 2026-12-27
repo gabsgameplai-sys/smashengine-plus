@@ -1,0 +1,27 @@
+# Fox's reflector (special LW) turns the other Fox's blaster bolt back. The reflector is only up in
+# the loop (SpecialLwLoop, after the 11-frame start); a bolt it meets changes hands
+# (wpProcessProcHitCollisions: owner, player), flies back (wpMainReflectorSetLR) with damage
+# 6 * 1.8 + 0.99 = 11 (US), and Fox plays SpecialLwHit facing it (reflect_lr). The reflected bolt
+# hits its maker and scores for the reflector.
+# Then the reflecting Fox turns around in the loop (SpecialLwTurn: stick back, 4 frames of 45
+# degrees) and a second bolt, fired from behind, is reflected too. Releasing B ends the reflector
+# after its 18-frame release lag (SpecialLwEnd).
+# Hyrule Castle: Fox 0 at x=-2400 facing right, Fox 1 at x=-1110 facing left; GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+
+400 1 B 0 0
+401 1 - 0 0
+405 0 B 0 -80
+406 0 B 0 0
+# Fox 1 walks round behind Fox 0 (jostling past it) ...
+470 1 - -80 0
+# (Fox 0 turns in the loop to face it)
+478 0 B -80 0
+479 0 B 0 0
+486 1 - 0 0
+# ... turns back to face Fox 0 and fires
+560 1 B 80 0
+561 1 - 0 0
+660 0 - 0 0

@@ -1,0 +1,18 @@
+# Roy's Blazer in the air: Marth's code with Roy's scripts and attributes, as Marth's Dolphin Slash (ref: ftmarsspecialhi.c SpecialAirHi) on Final Destination,
+# away from the dummy: a full hop, then up-B with the stick up-back, turning him around on the
+# script's turn frame (throw flag 3) and angling the climb; FallSpecial drifting right (the
+# drift limited to x28 of his air speed), LandingFallSpecial, then a Turn with the stick held.
+fighters roy roy
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+140 0 - 0 0
+150 0 B -70 100
+153 0 - -70 100
+170 0 - 0 0
+200 0 - 80 0
+260 0 - 0 0
+330 0 - 0 0

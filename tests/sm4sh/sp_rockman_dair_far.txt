@@ -1,0 +1,11 @@
+# rockman full-hops from his spawn and down-airs (AttackAirLw: Hard Knuckle, article 5, made on frame 22): the fist's flight, far from Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_dair_far.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+392 0 - 0 0
+394 0 A 0 -1
+396 0 - 0 0

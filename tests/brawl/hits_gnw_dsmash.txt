@@ -1,0 +1,11 @@
+# Brawl hits: Game & Watch's down smash on a standing Fox dummy (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 - 0 0 0 -127
+367 0 - 0 0 0 0
+480 0 - 0 0

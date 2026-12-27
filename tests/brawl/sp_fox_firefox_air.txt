@@ -1,0 +1,16 @@
+# Brawl specials: Fox's up special in the air (Final Destination).
+# Port 0 (x=+60, facing left) full-hops on tick 220 and presses up-B on tick 232, then holds the stick
+# up-left through the charge; port 1 is a dummy.
+# Expect: SpecialHiHold (0x114: the stop energy keeps speed / IC 4015, gravity held while RA-Basic 0 counts,
+# then -IC 4017), SpecialHi (0x117) launched along the stick at IC 4020 (ftFoxStatusUniqProcessFire),
+# the fall special and its landing.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 100
+234 0 - -70 70
+300 0 - 0 0

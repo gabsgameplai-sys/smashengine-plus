@@ -1,0 +1,6 @@
+# Brawl: the match start's entrances of toonlink (port 0, ticks 0-120) and snake (port 1, from 89); nobody acts (research/entrances.md).
+fighters toonlink snake
+stage final
+items off
+
+225 0 - 0 0

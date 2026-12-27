@@ -1,0 +1,13 @@
+# Ness's forward smash with the baseball bat (ftNs_AttackS4_*, ref: ftnessattacks4.c): the bat's reflector (xB8_BASEBALL_BAT, up while the script's flag 0 is) sends Fox's laser back; the bat item (itnessbat.c) is in his hand for the move.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+
+125 0 - 0 0
+125 1 - 0 0
+132 1 B 0 0
+134 1 - 0 0
+142 0 - 0 0 127 0
+144 0 - 0 0 0 0

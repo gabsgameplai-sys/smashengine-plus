@@ -1,0 +1,21 @@
+# kirby: the mario copy as in sp_kirby_copy_mario_lose (the swallow at 425, the star, the down taunt at 500 drops the copy), then a dash back at the mario
+# (545 .. 557) and the plain Inhale at 560: the fighter spat out once is caught again (the star's end let it go), held in the mouth until the mouthful
+# runs out (CAPTURE_CUT / CATCH_CUT). Final Destination, items off. (PB-U-KIRBY: playtest 2026-12-05, a swallowed fighter stayed held for good.)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_mario_again.txt out.jsonl --ticks 900
+fighters kirby mario
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+500 0 d 0 0
+502 0 - 0 0
+545 0 - 1 0
+557 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0

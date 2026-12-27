@@ -1,0 +1,9 @@
+# Wolf Fire Wolf (up B) from the stage toward the upper left. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_firewolf.txt out.jsonl --ticks 620
+fighters wolf fox
+stage end
+items off
+dummy 1
+
+320 0 B -0.7 0.7
+322 0 - 0 0

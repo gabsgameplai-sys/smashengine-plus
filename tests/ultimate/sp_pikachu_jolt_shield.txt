@@ -1,0 +1,12 @@
+# pikachu: Pikachu Thunder Jolt (B) twice at Fox (port 1) who holds his shield (R, 330 to 640). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_jolt_shield.txt out.jsonl --ticks 700
+fighters pikachu fox
+stage end
+items off
+
+330 1 R 0 0
+340 0 B 0 0
+342 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0
+640 1 - 0 0

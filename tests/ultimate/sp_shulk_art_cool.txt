@@ -1,0 +1,17 @@
+# shulk: the Monado Arts' length and cooldown: B tapped at 340 (the Jump art, active_time_jump 6 s, then unavailable_time_jump 18 s), tapped again at 800 (Jump unavailable: which art the tap gives), at 1400 and at 1900, standing with an idle Fox far away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=i100000c4,i100000d5,i100000d6,i100000d7,i100000d8,i100000d9,i100000da,i100000db,i100000dc,i100000dd,i100000de,i100000df,i100000e0" tests/ultimate/sp_shulk_art_cool.txt out.jsonl --ticks 2000
+#   (PB-W-U-METERS2; claim ult.shulk.art-cooldown)
+fighters shulk fox
+stage end
+items off
+
+place 300 0 -40 0 1
+place 300 1 60 0 -1
+340 0 B 0 0
+342 0 - 0 0
+800 0 B 0 0
+802 0 - 0 0
+1400 0 B 0 0
+1402 0 - 0 0
+1900 0 B 0 0
+1902 0 - 0 0

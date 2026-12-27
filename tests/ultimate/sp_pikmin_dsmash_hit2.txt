@@ -1,0 +1,13 @@
+# pikmin: a long dash to Fox, down smash, the Pikmin on both sides. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_dsmash_hit2.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+342 0 - 0 0
+346 0 A 0 -1
+348 0 - 0 0
+520 0 A 0 -1
+522 0 - 0 0

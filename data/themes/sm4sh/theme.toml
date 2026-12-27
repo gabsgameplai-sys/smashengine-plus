@@ -1,0 +1,11 @@
+# Smash 4: Smash 4's own character-select sky behind the home screen and the select screens, its flame inside the
+# select screen's fighter cells (backed in black: look.toml), and the game's
+# menu music on the character and stage selects, both from your Smash 4 files (tools/themes/make_samples.py). The stages
+# play their own music. Offered only in a room that has Smash 4.
+name = "Smash 4"
+group = "default"
+order = 4
+background = "sm4sh_sky"
+cell_window = "sm4sh_flame"
+menu_track = "sm4sh:CRS01_Menu"
+requires = ["sm4sh"]

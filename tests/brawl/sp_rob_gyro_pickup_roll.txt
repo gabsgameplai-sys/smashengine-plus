@@ -1,0 +1,14 @@
+# Brawl specials: R.O.B.'s Gyro as an item another fighter uses: Fox takes the Gyro up while it rolls (state 4) (Final Destination).
+fighters robot fox
+stage final
+items off
+
+250 0 B 0 -100
+254 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+385 1 - 60 0
+397 1 - 0 0
+406 1 A 0 0
+408 1 - 0 0
+470 1 - 0 0

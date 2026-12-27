@@ -1,0 +1,14 @@
+# Brawl: Donkey Kong up tilt on the standing dummy (the stick eased up before A).
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+270 0 - 0 0
+306 0 - 0 40
+312 0 - 0 55
+320 0 A 0 55
+323 0 - 0 55
+330 0 - 0 0
+420 0 - 0 0

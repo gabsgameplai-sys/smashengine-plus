@@ -1,0 +1,23 @@
+# luigi: the Green Missile (side B) tapped eight times, 80 ticks apart, toward an idle Fox: looking for a misfire. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_missile_series.txt out.jsonl --ticks 1060
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - 0 0
+420 0 B -1 0
+422 0 - 0 0
+500 0 B -1 0
+502 0 - 0 0
+580 0 B -1 0
+582 0 - 0 0
+660 0 B -1 0
+662 0 - 0 0
+740 0 B -1 0
+742 0 - 0 0
+820 0 B -1 0
+822 0 - 0 0
+900 0 B -1 0
+902 0 - 0 0

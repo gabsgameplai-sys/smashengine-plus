@@ -1,0 +1,17 @@
+# tether_pikmin_air_high: pikmin back-jumps off Final Destination's left ledge facing the stage and grabs (Z) in the air at (-91.8, 16.2): the air tether to the ledge (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_pikmin_air_high.txt out.jsonl --ticks 687
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.6 0
+400 0 - 0 0
+410 0 - 0.4 0
+411 0 - 0 0
+440 0 X -1 0
+442 0 - -1 0
+448 0 - 1 0
+458 0 - 0 0
+467 0 Z 0 0
+468 0 - 0 0

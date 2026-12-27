@@ -1,0 +1,12 @@
+# pichu: a dash at an idle Fox, then Skull Bash (side B held 30 ticks, released) into him (the dash ends two ticks earlier than sp_pikachu_skull_hit's). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_skull_hit.txt out.jsonl --ticks 600
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 - 0 0
+324 0 B -1 0
+354 0 - -1 0
+356 0 - 0 0

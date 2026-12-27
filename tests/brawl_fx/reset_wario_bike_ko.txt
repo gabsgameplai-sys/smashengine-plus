@@ -1,0 +1,14 @@
+# Brawl: Wario rides his bike off Final Destination's right edge and is KO'd with it; back on the stage he calls a new bike (the bike article of a KO'd rider
+# is gone on the Dead tick; the side special makes another). Effects/regression only, not in the suite: the bike's fall off the edge ends the sim's
+# KO three ticks after the game's (divergence brawl.wario.bike-left). Claim brawl.fx.ko-articles.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B 127 0
+222 0 - 127 0
+360 0 - 0 0
+900 0 B -127 0
+902 0 - -127 0
+1000 0 - 0 0

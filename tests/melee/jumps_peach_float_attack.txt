@@ -1,0 +1,25 @@
+# Peach's float-cancelled aerials on Final Destination (ref: ftpeachfloatattack.c); port 1
+# stands still. 1) A full hop with X held floats at the top; a neutral air during the float
+# (FloatAttackAirN), X released during it, so she falls when it ends and lands with the normal
+# Landing. 2) A short hop, a double jump, then X held: she floats after the double jump
+# (JumpAerial's ftPe_8011BAD8) and does a forward air in the float with X still held, which
+# goes back into the float at its end; then she lets go and lands.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+175 0 XA 0 0
+177 0 X 0 0
+185 0 - 0 0
+280 0 X 0 0
+281 0 - 0 0
+295 0 X 0 0
+296 0 - 0 0
+300 0 X 0 0
+370 0 XA 90 0
+372 0 X 0 0
+440 0 - 0 0
+520 0 - 0 0

@@ -1,0 +1,15 @@
+# pikmin: Winged Pikmin (up B) held to its end: a jump, the double jump, then up B in mid air over Final Destination with the special button held to 700 (the flight climbs
+# at its top speed until its time limit: SPECIAL_HI_WAIT -> SPECIAL_HI_END; PT1219, ult.pikmin.wing-time), the three Pikmin of the start in the party. Items off, an idle Fox far away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_wing_long.txt out.jsonl --ticks 900
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+350 0 B 0 1
+352 0 B 0 0
+700 0 - 0 0

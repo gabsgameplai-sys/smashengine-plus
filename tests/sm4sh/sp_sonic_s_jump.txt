@@ -1,0 +1,10 @@
+# Sonic Spin Dashes (30 ticks of charge) and jumps out of the dash with X.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_jump.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+
+380 0 B 1 0
+410 0 - 0 0
+430 0 X 0 0
+433 0 - 0 0

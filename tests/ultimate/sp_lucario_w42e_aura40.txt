@@ -1,0 +1,18 @@
+# lucario at 40 percent: a dash at Fox, Aura Sphere charged about 32 ticks from about 30 units away, then Force Palm point blank (the aura damage scaling at a middle percent). Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_w42e_aura40.txt out.jsonl --ticks 800
+fighters lucario fox
+stage end
+items off
+dummy 1
+percent 0 40
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+560 0 - -1 0
+580 0 - 0 0
+590 0 B -1 0
+592 0 - 0 0

@@ -1,0 +1,13 @@
+# popo with Nana: a jump toward an idle Fox and the air Squall Hammer into him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_hammer_air_hit.txt out.jsonl --ticks 700
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+320 0 X -1 0
+322 0 - -1 0
+345 0 B -1 0
+347 0 - 0 0

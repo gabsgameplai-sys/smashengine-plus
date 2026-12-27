@@ -1,0 +1,30 @@
+# mech_ceil4_d458j494a1: Peach (150%) drops through Battlefield's left platform, hangs from the left ledge, drops at 410 and floats from 436 under the stage's flat underside (line 3, y -24.32); Fox runs to the ledge after she has left it, drops at 458, double-jumps at 494 and up-airs at 495, sending her up into it: the ceiling bounce (0x4A); no tech (PB-W-S4-MECH9)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ceil4_d458j494a1.txt out.jsonl --ticks 640
+fighters peach fox
+stage battlefield
+items off
+human 1
+percent 0 150
+
+300 0 - 0 -1
+300 1 - 0 -1
+304 0 - 0 0
+304 1 - 0 0
+340 0 - -1 0
+360 1 - -1 0
+370 0 - 1 0
+385 0 - 0 0
+410 0 - 0 -1
+411 0 - 0.6 0
+415 1 - 1 0
+430 1 - 0 0
+436 0 X 0 -1
+439 0 X 1 0
+458 1 - 0 -1
+459 1 - 1 0
+461 0 X -1 0
+467 0 X 0 0
+494 1 X 0 0
+495 1 - 0 0
+495 1 A 0 1
+497 1 - 0 0

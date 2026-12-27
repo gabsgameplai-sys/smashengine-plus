@@ -1,0 +1,10 @@
+# Brawl: Ganondorf's down taunt on Final Destination (he plants his sword: article 1, its shine). Port 0 (x=+60, facing left) taps the
+# D-pad down on tick 220; port 1 (Fox) is a dummy. Playtest 2026-12-03 (the sword and its shine were missing).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 d 0 0
+224 0 - 0 0
+360 0 - 0 0

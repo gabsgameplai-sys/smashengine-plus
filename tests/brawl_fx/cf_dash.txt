@@ -1,0 +1,10 @@
+# Brawl: Captain Falcon dash attack on the dummy (effects only, tools/fxrec.sh).
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+236 0 A -127 0
+239 0 - 0 0
+360 0 - 0 0

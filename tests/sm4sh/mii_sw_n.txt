@@ -1,0 +1,10 @@
+# miiswordsman walks to 35, neutral B at 400 (Gale Strike)
+#   probes/cemu/run_probe.py tests/sm4sh/mii_sw_n.txt out.jsonl --ticks 600
+fighters miiswordsman fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0

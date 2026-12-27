@@ -1,0 +1,19 @@
+# Tech in place: port 1 first dashes left toward the middle of the stage (it stops near x=16);
+# port 0 up-smashes it at 20% and it tumbles back down, landing at tick 261; four frames before
+# the landing port 1 presses L: Passive (a shoulder press within ftCommonData's tech window,
+# ftCo_DownAttack.c:ftCo_8009872C).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 20
+
+126 1 - -127 0
+130 0 - 127 0
+134 1 - 0 0
+146 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+257 1 L 0 0
+258 1 - 0 0
+320 1 - 0 0

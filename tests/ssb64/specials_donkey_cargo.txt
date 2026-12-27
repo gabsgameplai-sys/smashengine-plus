@@ -1,0 +1,40 @@
+# Donkey Kong's cargo hold (ref: ftdonkeythrowf*.c, ftcommonthrow.c:ftCommonThrowProcUpdate,
+# ftcommoncapture.c:ftCommonCaptureShoulderedSetStatus).
+# DK grabs Fox (a no-input dummy) and throws him forward: that is the pickup, ThrowF, whose end shoulders Fox
+# (Shouldered, hung on DK's heavy-item joint, 8% staled) and puts DK in ThrowFWait. Carrying, DK walks at the three
+# speeds (ThrowFWalkSlow / Middle / Fast), turns round (ThrowFTurn), jumps with the stick (ThrowFKneeBend,
+# ThrowFFall) and lands, jumps with a C button, and A throws the cargo forward on the ground (ThrowFF).
+# Hyrule Castle; GO at tick ~391.
+fighters donkey fox
+stage hyrule
+skip_entry
+dummy 1
+
+# walk right up to Fox, stop
+400 0 - 50 0
+470 0 - 0 0
+# grab, and the pickup (forward throw)
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+# carrying: slow walk, middle, fast, stop
+565 0 - 30 0
+585 0 - 50 0
+605 0 - 80 0
+625 0 - 0 0
+# turn round and walk back
+640 0 - -60 0
+680 0 - 0 0
+# stick jump (the squat, then the fall, then the landing)
+700 0 - 0 80
+703 0 - 0 0
+800 0 - 0 0
+# C-up jump with the stick forward
+820 0 U 40 0
+823 0 - 0 0
+920 0 - 0 0
+# throw the cargo forward
+940 0 A 0 0
+941 0 - 0 0
+1060 0 - 0 0

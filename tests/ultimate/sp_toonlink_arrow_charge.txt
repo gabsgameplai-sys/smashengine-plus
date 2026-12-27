@@ -1,0 +1,9 @@
+# Toon Link arrow with the B held 40 ticks, from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_toonlink_arrow_charge.txt out.jsonl --ticks 640
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+362 0 - 0 0

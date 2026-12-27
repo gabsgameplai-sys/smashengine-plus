@@ -1,0 +1,13 @@
+# pikmin (wave 41c): the queue of three Pikmin at the entrance's places (behind him, to the right) while Olimar dashes AWAY from them to the right (a start facing the other way: they turn round, TURN_WAIT then TURN), stops, and dashes back left through them (the z swerve), stops again, and walks right. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_follow_dashturn.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+380 0 - 0 0
+440 0 - -1 0
+480 0 - 0 0
+560 0 - 0.5 0
+600 0 - 0 0

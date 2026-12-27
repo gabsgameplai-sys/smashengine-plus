@@ -1,0 +1,13 @@
+# wiifit: Deep Breathing (down B) at 60 percent, twice, the second with B held. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_breath_hit.txt out.jsonl --ticks 900
+fighters wiifit fox
+stage end
+items off
+percent 0 60
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+560 0 B 0 -1
+562 0 B 0 0
+620 0 - 0 0

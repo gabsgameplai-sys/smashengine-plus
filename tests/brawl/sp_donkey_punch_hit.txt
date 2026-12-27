@@ -1,0 +1,14 @@
+# Brawl specials: Donkey Kong's Giant Punch hitting the dummy (Final Destination).
+# Port 0 runs left from 216, brakes, presses B on 270 and again on 300. Expect: the punch's hit and Fox's launch.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+240 0 - 0 0
+270 0 B 0 0
+272 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+520 0 - 0 0

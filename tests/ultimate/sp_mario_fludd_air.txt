@@ -1,0 +1,14 @@
+# mario: F.L.U.D.D. charged to the full on the ground (down B held 100), then a full jump toward an idle Fox (port 1) and the water shot in the air (down B held 45, stick tilted down). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_fludd_air.txt out.jsonl --ticks 800
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+440 0 - 0 0
+470 0 X -1 0
+472 0 - -1 0
+490 0 - 0 0
+496 0 B 0 -1
+541 0 - 0 0

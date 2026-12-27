@@ -1,0 +1,11 @@
+# Brawl specials: Jigglypuff's Rollout reversed with the stick while charging (Final Destination).
+# Port 0 is Jigglypuff (x=+60), port 1 (Fox) a dummy.
+fighters purin fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+223 0 B 127 0
+227 0 B 0 0
+270 0 - 0 0

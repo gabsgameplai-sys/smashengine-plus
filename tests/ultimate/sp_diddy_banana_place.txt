@@ -1,0 +1,15 @@
+# diddy: Banana Peel (down B) on the ground facing left, nobody near; a second down B at 480 while the first banana lies (special_lw_banana_num_max 1), then a jump and an air down B at 666. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_banana_place.txt out.jsonl --ticks 900
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+480 0 B 0 -1
+482 0 - 0 0
+640 0 X 0 0
+642 0 - 0 0
+666 0 B 0 -1
+668 0 - 0 0

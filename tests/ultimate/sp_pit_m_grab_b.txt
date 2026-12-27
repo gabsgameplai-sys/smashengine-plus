@@ -1,0 +1,13 @@
+# pit: grab, back throw against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_m_grab_b.txt out.jsonl --ticks 632
+fighters pit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+409 0 - 0 0
+432 0 Z 0 0
+434 0 - 0 0
+467 0 - 1 0
+472 0 - 0 0

@@ -1,0 +1,59 @@
+# Oracle input (research/crossgame.md §16): not traced on the console. tests/sm4sh/shf/oracle.sh runs it from
+# platforms_fox's start state through the shared code and through Fox's own MSC bytecode and wants the same bytes.
+# base: platforms_fox.jsonl
+# Fox (port 0) on Battlefield's left platform: an air reflector held (the stall, its turn with the stick held
+# back and forward again, a landing mid-loop), a grounded one let go at once (held to its keep frame), two air
+# reflectors in one airtime (Smash 4 stalls both), a drop through the platform into an air reflector turned in
+# the air, and one let go as it lands.
+fighters fox mario
+stage battlefield
+items off
+dummy 1
+
+300 0 X 0 0
+304 0 - 0 0
+306 0 B 0 -1
+307 0 B 0 0
+312 0 B -1 0
+316 0 B 1 0
+318 0 B 0 0
+360 0 - 0 0
+400 0 B 0 -1
+401 0 B 0 0
+404 0 - 0 0
+440 0 X 0 0
+444 0 - 0 0
+447 0 B 0 -1
+448 0 - 0 0
+470 0 X 0 0
+471 0 - 0 0
+474 0 B 0 -1
+475 0 - 0 0
+560 0 - 0 -1
+566 0 - 0 0
+570 0 B 0 -1
+571 0 B 0 0
+575 0 B -1 0
+580 0 B 0 0
+600 0 - 0 0
+660 0 X 0 0
+661 0 - 0 0
+664 0 B 0 -1
+665 0 B 0 0
+700 0 - 0 0
+780 0 X 0 0
+782 0 - 0 0
+785 0 B 0 -1
+786 0 - 0 0
+812 0 X 0 0
+813 0 - 0 0
+815 0 B 0 -1
+816 0 - 0 0
+860 0 X 0 0
+872 0 - 0 0
+874 0 B 0 -1
+875 0 - 0 0
+912 0 X 0 0
+913 0 - 0 0
+915 0 B 0 -1
+916 0 - 0 0

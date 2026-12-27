@@ -1,0 +1,54 @@
+# jack: the normals one after the other for the effect / sound inventory: jab, forward / up / down tilt,
+# forward / up / down smash, dash attack, the five aerials from a jump, the three taunts. Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog tests/ultimate/sp_jack_moves_fx.txt out.jsonl --ticks 1500
+fighters jack fox
+stage end
+items off
+dummy 1
+
+340 0 A 0 0
+342 0 - 0 0
+396 0 - -0.5 0
+400 0 A -0.5 0
+402 0 - 0 0
+456 0 - 0 0.5
+460 0 A 0 0.5
+462 0 - 0 0
+518 0 - 0 -0.5
+522 0 A 0 -0.5
+524 0 - 0 0
+580 0 A -1 0
+582 0 - 0 0
+650 0 A 0 1
+652 0 - 0 0
+720 0 A 0 -1
+722 0 - 0 0
+790 0 - 1 0
+798 0 A 1 0
+800 0 - 0 0
+870 0 X 0 0
+872 0 - 0 0
+876 0 A 0 0
+878 0 - 0 0
+940 0 X 0 0
+942 0 - 0 0
+946 0 A 1 0
+948 0 - 0 0
+1010 0 X 0 0
+1012 0 - 0 0
+1016 0 A -1 0
+1018 0 - 0 0
+1080 0 X 0 0
+1082 0 - 0 0
+1086 0 A 0 1
+1088 0 - 0 0
+1150 0 X 0 0
+1152 0 - 0 0
+1156 0 A 0 -1
+1158 0 - 0 0
+1230 0 u 0 0
+1232 0 - 0 0
+1320 0 d 0 0
+1322 0 - 0 0
+1410 0 l 0 0
+1412 0 - 0 0

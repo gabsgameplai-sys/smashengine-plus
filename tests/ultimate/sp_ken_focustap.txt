@@ -1,0 +1,13 @@
+# ken: a dash at an idle Fox, then his down special tapped (Focus Attack, released at once: level 1), and held 20 ticks once (level 2). Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_focustap.txt out.jsonl --ticks 760
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+380 0 B 0 -1
+382 0 - 0 0
+520 0 B 0 -1
+540 0 - 0 0

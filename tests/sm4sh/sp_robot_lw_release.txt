@@ -1,0 +1,9 @@
+# R7-S4-ARTS2: R.O.B.'s Gyro, B let go in the charge, 40 ticks in, far from a standing no-input Fox. Which status the game takes, and the flag 0x21000010 the start reads.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_robot_lw_release.txt out.jsonl --ticks 640
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+420 0 - 0 0

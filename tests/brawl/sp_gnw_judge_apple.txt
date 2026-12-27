@@ -1,0 +1,15 @@
+# Brawl specials: Judge 7 hits Fox and drops an apple (food: itKind 64, variation 0); Fox walks to it and eats it (Final Destination).
+# Game & Watch dashes to Fox first; 404 is a press tick on which the game draws a 7 (searched). The apple heals Fox 4% (14.7 -> 10.7).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) at x=-60, an idle player (no CPU dummy: he walks and presses A).
+fighters gamewatch fox
+stage final
+items off
+
+215 0 - -127 0
+350 0 - 0 0
+404 0 B -127 0
+406 0 - 0 0
+455 1 - 60 0
+462 1 - 0 0
+466 1 A 0 0
+468 1 - 0 0

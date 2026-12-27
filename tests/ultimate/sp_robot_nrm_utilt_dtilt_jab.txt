@@ -1,0 +1,27 @@
+# robot: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1263
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+450 0 - 0 0
+452 0 A 0 0.6
+454 0 - 0 0
+532 0 - -1 0
+564 0 - 0 0
+587 0 A 0 -0.6
+589 0 - 0 0
+639 0 - -1 0
+659 0 - 0 0
+683 0 - -0.35 0
+689 0 - 0 0
+691 0 A 0 0
+693 0 - 0 0
+707 0 A 0 0
+709 0 - 0 0
+721 0 A 0 0
+723 0 - 0 0

@@ -1,0 +1,16 @@
+# Brawl specials: Wolf's up special along the floor through a dummy (Final Destination).
+# Port 0 (x=+60, facing left) runs left from tick 215 to 279, stops, and presses up-B on tick 299, then holds the stick
+# forward and a little down (more than 90 degrees from the floor normal, so the flight follows the floor); port 1 (x=-60)
+# is a dummy in its path.
+# Expect: the flight's multi-hit (ftFoxStatusUniqProcessFire: Fire Wolf's hits 1..8, the ending's), the dummy's hitlag and
+# knockback as in the game.
+fighters wolf wolf
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+279 0 - 0 0
+299 0 B 0 100
+301 0 - -100 -25
+380 0 - 0 0

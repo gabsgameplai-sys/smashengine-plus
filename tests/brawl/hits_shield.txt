@@ -1,0 +1,16 @@
+# Brawl hits: Marth forward smash into Fox's shield, then Fox spot-dodges out of shield.
+# Same approach as hits_jab.txt. Fox holds R (digital + full analog) from tick 300.
+# Expect: shield event on tick 329 (14.7 damage; shield 41.3 -> 31.03), Guard_Damage with 10 frames
+# of hitlag for Fox and 7 for Marth, shieldstun pushback; then Escape from tick 360 with the body
+# intangible on its frames 2-20.
+fighters marth fox
+stage final
+items off
+
+215 0 - -127 0
+262 0 - 0 0
+300 1 R 0 0 0 0 0 255
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+360 1 R 0 -128 0 0 0 255
+363 1 - 0 0

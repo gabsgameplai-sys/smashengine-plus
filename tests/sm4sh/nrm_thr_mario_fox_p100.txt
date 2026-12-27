@@ -1,0 +1,15 @@
+# nrm_mario_grab (grab, forward throw) with Fox at 100 percent: the throw's rate by percent (S4-22)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_thr_mario_fox_p100.txt out.jsonl --ticks 540
+fighters mario fox
+stage end
+items off
+dummy 1
+
+percent 1 100
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 Z 0 0
+408 0 - 0 0
+415 0 - 1 0
+421 0 - 0 0

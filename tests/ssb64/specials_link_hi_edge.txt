@@ -1,0 +1,14 @@
+# Link's Spin Attack across the stage's edge (ref: ftLinkSpecialAirHiProcMap): he runs off the floor's left end, spins up in
+# the air with the stick toward the stage and comes down on the floor again before the spin is over, which lands him
+# in SpecialHiEnd (the spin's weapon gone) on the ground.
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 - -80 0
+412 0 - 0 0
+414 0 B 80 80
+415 0 - 80 80
+560 0 - 80 0
+800 0 - 0 0

@@ -1,0 +1,11 @@
+# Meta Knight presses B at 390 and holds the stick forward from 393 to 450 (Mach Tornado's travel) (S4P-G2).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_metaknight_n_drift.txt out.jsonl --ticks 600
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+390 0 B 0 0
+391 0 - 0 0
+393 0 - 1 0
+450 0 - 0 0

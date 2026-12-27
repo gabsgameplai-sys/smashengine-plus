@@ -1,0 +1,79 @@
+# MLG 420 BLAZE IT: a weird theme (data/themes/README.md "MLG 420 BLAZE IT"), night only. No stage select: every match goes straight
+# to Final Destination (or the nearest flat stage of the fighters' game), drawn as a silhouette against the theme's own
+# background, everyone in sunglasses, with a sound pack of clips layered over the games' sounds and a cinematic final blow.
+# All media is yours: `python3 tools/themes/mlg_import.py SRC` fills media/ from your own files (never shipped). Anything missing
+# from media/ is simply left out (the log says which).
+name = "MLG 420 BLAZE IT"
+group = "weird"
+order = 4
+background = "mlg"
+night_only = true
+menu_music = "media/music/edm_sucks.ogg"
+stage = "melee:last"
+stage_alt = ["ultimate:end", "brawl:final", "sm4sh:endf", "ssb64:metal"]
+# the six stage tracks (a set stage takes up to 8): one is drawn each match
+music = ["media/music/only_thing_they_fear.ogg", "media/music/holdin_on.ogg", "media/music/it_has_to_be_this_way.ogg", "media/music/can_can_remix.ogg", "media/music/sandstorm.ogg", "media/music/im_back_to_rise.ogg"]
+ko_cinematic = "mlg"
+sound_pack = "pack.toml"
+# the narrator: macOS's "Daniel" voice instead of the games' announcers (tools/voice/render_voice.py --voice Daniel; presentation only)
+narrator = "Daniel"
+
+[stage_mod]
+silhouette = true
+
+[[props]]
+kind = "sunglasses"
+
+# The menus' track starts at 1:30.
+
+[[song]]
+file = "media/music/edm_sucks.ogg"
+title = "EDM Sucks!"
+artist = "Kore-G"
+art = "art/edm_sucks.jpg"
+start = 90
+
+[[song]]
+file = "media/music/only_thing_they_fear.ogg"
+title = "The Only Thing They Fear Is You"
+artist = "Mick Gordon"
+art = "media/img/song_only_thing_they_fear.jpg"
+
+[[song]]
+file = "media/music/holdin_on.ogg"
+title = "Holdin' On (Skrillex & Nero Remix)"
+artist = "MONSTA"
+art = "media/img/song_holdin_on.jpg"
+start = 24.1
+
+[[song]]
+file = "media/music/it_has_to_be_this_way.ogg"
+title = "It Has to Be This Way (Platinum Mix)"
+artist = "Jamie Christopherson"
+art = "media/img/song_it_has_to_be_this_way.jpg"
+
+[[song]]
+file = "media/music/can_can_remix.ogg"
+title = "MLG CAN CAN"
+artist = "Ancient Reality"
+art = "art/can_can_remix.png"
+
+[[song]]
+file = "media/music/sandstorm.ogg"
+title = "Sandstorm"
+artist = "Darude"
+art = "media/img/song_sandstorm.jpg"
+
+[[song]]
+file = "media/music/im_back_to_rise.ogg"
+title = "I'm Back (to Rise)"
+artist = "Mick Gordon (feat. Omega Sparx)"
+art = "art/im_back_to_rise.jpg"
+start = 7.9
+
+# The match's hectic, edited look (app/mlgchaos.h; presentation only): the shaky camera, the rainbow on a hit fighter and the games'
+# own explosions behind every hit, each 0..2 (1 as made, 0 off).
+[chaos]
+shake = 1
+hue = 1
+blasts = 1

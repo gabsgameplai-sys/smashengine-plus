@@ -1,0 +1,19 @@
+# marth: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_marth_nrm_smash.txt out.jsonl --ticks 1515
+fighters marth fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+336 0 - 0 0 0 1
+338 0 - 0 0
+699 0 - 1 0
+719 0 - 0 0
+733 0 - 0 0 0 -1
+735 0 - 0 0
+1280 0 - -1 0
+1281 0 - 0 0
+1295 0 A -0.5 0
+1297 0 - 0 0

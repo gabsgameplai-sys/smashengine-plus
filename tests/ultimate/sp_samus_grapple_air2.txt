@@ -1,0 +1,16 @@
+# samus: as air1 but the grab (Z) at 410, with Fox rising to the top of his short hop. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_grapple_air2.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+385 1 X 0 0
+387 1 - 0 0
+410 0 Z 0 0
+412 0 - 0 0
+480 0 A 0 0
+482 0 - 0 0
+520 0 - -1 0
+522 0 - 0 0

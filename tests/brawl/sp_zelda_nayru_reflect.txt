@@ -1,0 +1,11 @@
+# Brawl specials: Zelda's Nayru's Love turning Fox's laser (Final Destination).
+# Port 0 (Zelda, x=+60, facing left); port 1 (Fox, x=-60).
+fighters zelda fox
+stage final
+items off
+
+220 1 B 0 0
+222 1 - 0 0
+226 0 B 0 0
+228 0 - 0 0
+420 0 - 0 0

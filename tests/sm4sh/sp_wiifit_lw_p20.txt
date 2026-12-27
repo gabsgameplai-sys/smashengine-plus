@@ -1,0 +1,11 @@
+# Wii Fit Trainer presses B down (Deep Breathing) and B again 20 ticks later: the second press early in the ring.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_wiifit_lw_p20.txt out.jsonl --ticks 640
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0

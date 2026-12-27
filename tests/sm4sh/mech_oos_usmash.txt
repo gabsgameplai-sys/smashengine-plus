@@ -1,0 +1,12 @@
+# mech_oos_usmash: Fox shields from 370, jumps at 400 and presses attack with the stick up at 401: up smash out of shield (PB-W-S4-MECH, claim sm4sh.guard.oos)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_oos_usmash.txt out.jsonl --ticks 500
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+370 1 R 0 0
+400 1 RX 0 0
+401 1 A 0 1
+403 1 - 0 0

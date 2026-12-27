@@ -1,0 +1,15 @@
+# ryu: wave 47a, 632 + A with A held 44 ticks. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_w47a_c632h.txt out.jsonl --ticks 693
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+440 0 - 0 0
+450 0 - -1 0
+453 0 - -1 -1
+456 0 A 0 -1
+500 0 - 0 0

@@ -1,0 +1,13 @@
+# pickel: a dash left at Fox released at tick 374, a short hop at 390 and the neutral special (Create Block) in the air at 412 with the stick toward Fox: the block lands near Fox at another distance. Wave 45, task 45b (ult.pickel.block-fail / block-cell2). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_w45b_blockfox_r374.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+374 0 - 0 0
+390 0 X 0 0
+392 0 - 0 0
+412 0 B -1 0
+414 0 - 0 0

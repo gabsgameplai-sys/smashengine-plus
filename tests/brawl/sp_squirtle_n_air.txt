@@ -1,0 +1,12 @@
+# Brawl specials: Squirtle's neutral B in the air after a jump (Final Destination).
+# Port 0 (pokezenigame, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokezenigame_solo fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+240 0 B 0 0
+242 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,12 @@
+# Kazuya: command inputs, 623 + A, the press four ticks after the df. Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_cmdw_a_late4.txt out.jsonl --ticks 520
+fighters demon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+383 0 - 0 -1
+386 0 - -1 -1
+390 0 A -1 -1
+392 0 - 0 0

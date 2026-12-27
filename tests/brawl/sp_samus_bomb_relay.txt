@@ -1,0 +1,13 @@
+# Brawl specials: Samus, the Bomb dropped from a jump, then B again as she lands (the ground morph hops at once) (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+235 0 B 0 -127
+239 0 - 0 0
+283 0 B 0 -127
+287 0 - 0 0
+440 0 - 0 0

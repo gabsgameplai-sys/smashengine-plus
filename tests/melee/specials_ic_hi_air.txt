@@ -1,0 +1,13 @@
+# Belay in the air (ftPp_SpecialAirHiStart_0 ...), the stick leaning right while Popo climbs. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+132 0 - 0 0
+148 0 B 60 127
+151 0 - 60 100
+330 0 - 0 0

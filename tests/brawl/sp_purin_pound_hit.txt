@@ -1,0 +1,11 @@
+# Brawl specials: Jigglypuff's Pound hitting a close dummy (Final Destination).
+# Port 0 is Jigglypuff (x=+60), port 1 (Fox) a dummy.
+fighters purin fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+300 0 - 0 0
+322 0 B -100 0
+324 0 - 0 0

@@ -1,0 +1,15 @@
+# Brawl Norfair (STGNORFAIR): its collision, spawns and platforms, hazards off. Fox (port 0, spawns on the right upper
+# platform at x = +95) runs left off it, over the lower right platform (y 25) and onto the main platform, through its middle
+# (the escape capsule's collision, objects 3 and 4, is not there at the start: the game's Fox runs through), full-hops there
+# and lands. Port 1 (Marth) stands still.
+# Port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage norfair
+items off
+dummy 1
+
+250 0 - -127 0
+322 0 - 0 0
+360 0 X 0 0
+362 0 - 0 0
+480 0 - 0 0

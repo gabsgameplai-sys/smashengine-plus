@@ -1,0 +1,9 @@
+# Brawl specials: Kirby, Inhale on the ground, tapped (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+223 0 - 0 0
+380 0 - 0 0

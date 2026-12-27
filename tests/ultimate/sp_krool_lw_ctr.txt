@@ -1,0 +1,12 @@
+# krool: a dash at Fox, Belly Armor (down B) while Fox jabs (port 1); the hit lands in the armor. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_lw_ctr.txt out.jsonl --ticks 800
+fighters krool fox
+stage end
+items off
+
+340 0 - -1 0
+382 0 - 0 0
+386 0 B 0 -1
+388 0 - 0 0
+398 1 A 0 0
+400 1 - 0 0

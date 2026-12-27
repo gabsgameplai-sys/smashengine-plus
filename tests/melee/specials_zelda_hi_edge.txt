@@ -1,0 +1,14 @@
+# Farore's Wind along the floor off the edge (ref: ftZd_SpecialHiStart_1_Coll: ft_80082708 lost the floor): up B, then the stick flat to
+# the left when the wind-up ends; the ground travel runs off the left edge of Final Destination and goes on in the air
+# (SpecialAirHiStart_1, ftCommon_8007D60C), ends there and falls helpless. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - 0 127
+150 0 - -127 0
+200 0 - 0 0
+# --ticks 280

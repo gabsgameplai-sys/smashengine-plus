@@ -1,0 +1,15 @@
+# pit: Palutena Bow held 10 ticks and released, the stick pushed up while the arrow flies (the arrow steers by control_angle), then the same pushed down. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_steer.txt out.jsonl --ticks 800
+fighters pit fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+352 0 - 0 0
+362 0 - 0 0.5
+392 0 - 0 0
+560 0 B 0 0
+572 0 - 0 0
+582 0 - 0 -0.5
+612 0 - 0 0

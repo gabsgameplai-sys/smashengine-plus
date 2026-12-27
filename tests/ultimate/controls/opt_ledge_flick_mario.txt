@@ -1,0 +1,14 @@
+# Ultimate's tap jump option at the ledge (research/ui/controls_plan.md 4.5): ledge_jump's set-up (Mario dashes off Final Destination's right
+# edge, jumps back and catches the ledge, CliffWait from tick 415), then the stick flicked up at 440 in place of X. Not recorded: a sim-only
+# script for tools/test_ult_ctlin.py, run against ledge/ledge_jump's trace (the harness's set-up). The ledge's input check
+# (sub_cliff_common_input) reads the flick without asking is_enable_flick_jump, so the flick is CliffJump with tap jump on or off
+# (claim ult.input.tap-jump-option).
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+440 0 - 0 1
+446 0 - 0 0

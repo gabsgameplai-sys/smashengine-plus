@@ -1,0 +1,13 @@
+# Wario rides the Bike (B forward), jumps off it (X), lands, then rides again (S4P-G3, the 2026-12-20 playtest: the second ride froze him in a walk in ours).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_wario_s_twice.txt out.jsonl --ticks 760
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+420 0 X 0 0
+422 0 - 0 0
+540 0 B 1 0
+542 0 - 0 0

@@ -1,0 +1,12 @@
+# Mythra: a dash at Fox, a spot dodge (down + shield) at 346 and Fox's jab (port 1, A) at 350: the hit meets the dodge at its fourth frame, before the intangibility: Foresight (PB-SLOWMO, claim ult.elight.foresight). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_fs_spot4.txt out.jsonl --ticks 600
+fighters elight fox
+stage end
+items off
+
+300 0 - -1 0
+320 0 - 0 0
+346 0 R 0 -1
+348 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0

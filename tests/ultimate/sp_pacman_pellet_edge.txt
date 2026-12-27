@@ -1,0 +1,10 @@
+# pacman: a run to the right edge of Final Destination, then Power Pellet (side B) off the stage: the chase leaves the floor (wave 32e). Items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet_edge.txt out.jsonl --ticks 800
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+325 0 B 1 0
+327 0 - 0 0

@@ -1,0 +1,13 @@
+# Chef with B held (ref: ftGw_SpecialN_IASA / _Anim: past attrs x18 the loop restarts while B is held and fewer than x1C sausages are
+# out): a long run of sausages in the five arcs, and a dummy in their way. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+160 0 - 0 0
+200 0 B 0 0
+340 0 - 0 0
+600 0 - 0 0

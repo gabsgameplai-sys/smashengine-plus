@@ -1,0 +1,36 @@
+# brave: m18's menu path (six menus on the ground, entries 0, 0, 0, 0, 0 and the sixth taken with an up press: Fullburst, int 7) with Fox scripted to run up to Hero from 2040, so the blast at 2128 hits him. Final Destination, items off.
+# (wave 16f recording; research/ultimate/status_interpreter.md 32f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_fullburst.txt out.jsonl --ticks 2600
+fighters brave fox
+stage end
+items off
+
+300 0 B 0 -1
+300 1 - 0 0
+302 0 - 0 0
+455 0 B 0 0
+457 0 - 0 0
+630 0 B 0 -1
+632 0 - 0 0
+785 0 B 0 0
+787 0 - 0 0
+960 0 B 0 -1
+962 0 - 0 0
+1115 0 B 0 0
+1117 0 - 0 0
+1290 0 B 0 -1
+1292 0 - 0 0
+1445 0 B 0 0
+1447 0 - 0 0
+1620 0 B 0 -1
+1622 0 - 0 0
+1775 0 B 0 0
+1777 0 - 0 0
+1950 0 B 0 -1
+1952 0 - 0 0
+2040 1 - 1 0
+2062 1 - 0 0
+2090 0 - 0 1
+2092 0 - 0 0
+2105 0 B 0 0
+2107 0 - 0 0

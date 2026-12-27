@@ -1,0 +1,23 @@
+# murabito: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1366
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+440 0 - -0.7 0
+453 0 - 0 0
+455 0 - 0 0 0 1
+457 0 - 0 0
+829 0 - 1 0
+847 0 - 0 0
+875 0 - 0 0 0 -1
+877 0 - 0 0
+1098 0 - 1 0
+1130 0 - 0 0
+1156 0 - 0.35 0
+1166 0 - 0 0
+1168 0 A 0.5 0
+1170 0 - 0 0

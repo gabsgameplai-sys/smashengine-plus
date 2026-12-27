@@ -1,0 +1,21 @@
+# Fox's Firefox (special HI) from the ground with the stick let go: SpecialHiStart, SpecialHiHold
+# (35 frames' launch delay), then the take-off straight up (ftFoxSpecialHiDecideSetStatus: no stick
+# angle -> ftFoxSpecialAirHiSetStatusFromGround at 90 degrees, 115 units/frame slowing 3.04 a frame),
+# rising through the top platform (passed through for 15 frames; it only stops bodies from above),
+# SpecialAirHiEnd, FallSpecial (drift 1.0, accelerating fall) and the landing on the top platform:
+# vel y < -20, so LandingFallSpecial at anim speed 0.34.
+# Then a second Firefox from the top platform with the stick held right: a platform can't be flown
+# along (MAP_VERTEX_COLL_PASS), so it takes off level (angle 0), facing right, and Fox, helpless,
+# falls past the stage to the bottom blast zone and respawns.
+# Dream Land, Fox 0 at the centre, Mario 1 a no-input dummy on the left platform. GO at tick ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - 0 0
+# second Firefox from the top platform, stick right through the launch
+620 0 B 0 80
+621 0 - 80 0
+700 0 - 0 0

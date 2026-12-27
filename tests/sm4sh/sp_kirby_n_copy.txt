@@ -1,0 +1,13 @@
+# Kirby's inhale on the standing Fox (as sp_kirby_n_eat), then down in the hold: the swallow, Kirby copies Fox's neutral special (claims sm4sh.inhale.*).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_kirby_n_copy.txt out.jsonl --ticks 600
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0
+470 0 - 0 -1
+474 0 - 0 0

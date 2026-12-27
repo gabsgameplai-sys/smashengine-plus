@@ -1,0 +1,30 @@
+# Donkey Kong: corrections over the auto labels (data/skins/README.md), made in the skin studio.
+# His tie shares his skin's texture and came out as skin, though his alternates recolour it (7 of 7) as clothing.
+version = 1
+
+# the tie's DK logo (it was fur)
+[[region]]
+texture = "skin_donkey_001_col"
+island = 1
+label = "mark.logo"
+
+# the tie
+[[region]]
+texture = "skin_donkey_001_col"
+island = 10
+label = "clothing.accessory"
+
+[[region]]
+texture = "skin_donkey_001_col"
+island = 11
+label = "clothing.accessory"
+
+[[region]]
+texture = "skin_donkey_001_col"
+island = 12
+label = "clothing.accessory"
+
+[[region]]
+texture = "skin_donkey_001_col"
+island = 14
+label = "clothing.accessory"

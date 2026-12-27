@@ -1,0 +1,12 @@
+# Brawl specials: Wolf's reflector next to a dummy (Final Destination).
+# Port 0 (x=+60, facing left) runs left from tick 215 to 279, stops, and presses down-B on tick 299; port 1 (x=-60) is a dummy.
+# Expect: SpecialLwStart's startup hitbox hits the dummy (3%), the loop, SpecialLwEnd (ftWolfStatusUniqProcessReflectorImpl).
+fighters wolf wolf
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+279 0 - 0 0
+299 0 B 0 -100
+301 0 - 0 0

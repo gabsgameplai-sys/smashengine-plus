@@ -1,0 +1,11 @@
+# Brawl specials: Bowser, Fire Breath in a jump, held and released (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+235 0 B 0 0
+265 0 - 0 0
+420 0 - 0 0

@@ -1,0 +1,14 @@
+# master (Byleth): as sp_master_uhit_airfa with the dash two ticks shorter (Byleth starts the whip a little farther from Fox): the air catch, pull and overtake at another distance (claim ult.master.sword-air-pull). Final Destination, items off. (wave 40d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_airfd.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+
+300 0 - -1 0
+332 0 - 0 0
+334 0 X 0 0
+335 1 X 0 0
+336 0 - 0 0
+337 1 - 0 0
+338 0 B 0 1
+340 0 - 0 0

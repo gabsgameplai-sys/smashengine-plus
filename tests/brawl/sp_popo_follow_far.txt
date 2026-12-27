@@ -1,0 +1,11 @@
+# Brawl: Nana when Popo runs far (past her desync distance) and back (Final Destination).
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+260 0 - 0 0
+330 0 - -127 0
+380 0 - 0 0
+# --ticks 335 (Popo falls off the stage after this; Nana's own recovery is not simulated)

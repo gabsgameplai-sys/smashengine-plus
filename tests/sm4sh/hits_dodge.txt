@@ -1,0 +1,15 @@
+# Intangibility: Fox spot dodges (guard on 380, down on 383) and Mario's jab (tick 390, the
+# jab that connects in hits_jab on tick 391) passes through him: body.state "intangible" and
+# no hit.
+#   probes/cemu/run_probe.py tests/sm4sh/hits_dodge.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+380 1 R 0 0
+383 1 R 0 -1
+386 1 - 0 0
+390 0 A 0 0
+392 0 - 0 0

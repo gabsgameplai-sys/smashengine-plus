@@ -1,0 +1,11 @@
+# dolly: a dash at Fox, a stop, then Power Wave (neutral B) point blank. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_wave_near.txt out.jsonl --ticks 700
+fighters dolly fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 B 0 0
+348 0 - 0 0

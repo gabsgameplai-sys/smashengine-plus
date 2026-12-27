@@ -1,0 +1,11 @@
+# inkling: Splat Bomb (down B) held 60 ticks from standing (a full charge: special_lw_max), then one held 16 ticks (special_lw_middle past charge_frame_to_low 20), toward an idle Fox 72 units away. Final Destination, items off. (R6-U-MOVES)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_r6_bombhold.txt out.jsonl --ticks 1000
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 -1
+380 0 - 0 0
+680 0 B 0 -1
+696 0 - 0 0

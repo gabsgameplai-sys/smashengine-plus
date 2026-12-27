@@ -1,0 +1,14 @@
+# Young Link's arrow stuck in the floor (ref: itlinkarrow.c:itLinkarrow_UnkMotion4_Anim): when the stuck arrow's life runs out
+# it_802787B4(gobj, 0x421) puffs once, the model is hidden and xDCF.b2 is set, so the destroy 300 frames later is silent. Two taps
+# (the shortest charge) on Final Destination against a standing Fox at x=60; the arrows land short of him.
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+133 0 - 0 0
+200 0 B 0 0
+203 0 - 0 0
+700 0 - 0 0

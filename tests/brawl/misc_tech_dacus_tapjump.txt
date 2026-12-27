@@ -1,0 +1,14 @@
+# Brawl DACUS check, the main stick: Snake (x=+60) runs left from 215, presses A on 250 (the dash attack), lets go on 251 and presses A
+# with the stick flicked up on 252: with tap jump on (0x8000 held, the probe's default) requirement 0x2725 keeps Attack_Dash's up smash
+# term out, and the dash attack plays out (misc_tech_dacus: the C-stick's press does cancel it).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 A -127 0
+251 0 - 0 0
+252 0 A 0 127
+254 0 - 0 0
+400 0 - 0 0

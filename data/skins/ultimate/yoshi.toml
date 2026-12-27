@@ -1,0 +1,69 @@
+# Yoshi: corrections over the auto labels (data/skins/README.md).
+# His shoes and saddle share the body texture and came out as scales.
+version = 1
+
+# the orange/red shoes, their soles and the saddle strap (all of these islands are not green)
+[[region]]
+texture = "body_yoshi_001_col"
+island = 8
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 15
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 17
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 18
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 19
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 20
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 21
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 22
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 23
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 24
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 25
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 26
+label = "clothing.shoes"
+
+[[region]]
+texture = "body_yoshi_001_col"
+island = 27
+label = "clothing.shoes"

@@ -1,0 +1,11 @@
+# ganon: a dash at an idle Fox, then Flame Choke (side B) with the stick pushed away from him (the turn before the grab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_w42g_choke_back.txt out.jsonl --ticks 800
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+340 0 B 1 0
+342 0 - 0 0

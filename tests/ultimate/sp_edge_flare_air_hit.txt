@@ -1,0 +1,15 @@
+# Sephiroth: a hop toward Fox and the neutral special in the air, then the Wing. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_flare_air_hit.txt out.jsonl --ticks 800
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+380 0 X -1 0
+382 0 - 0 0
+404 0 B -1 0
+406 0 - 0 0
+560 0 B 0 1
+562 0 - 0 0

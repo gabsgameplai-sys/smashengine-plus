@@ -1,0 +1,17 @@
+# Brawl Green Hill Zone (STGGREENHILL): its collision and spawns, and a hit on the crumbling pieces. Fox (port 0, spawns
+# on the right slope at x = +60) jumps twice to the left, lands on the middle piece (flat, away from its seams) and down-smashes: the hit lands on
+# the pieces as the game logs it (the attacker, its hitbox, the damage; no victim, no hitlag). Port 1 (Marth) stands still.
+# Inputs from tick 240 (GO).
+fighters fox marth
+stage greenhill
+items off
+dummy 1
+
+250 0 X -127 0
+252 0 - -127 0
+268 0 X -127 0
+270 0 - -127 0
+290 0 - 0 0
+380 0 - 0 0 0 -127
+382 0 - 0 0 0 0
+520 0 - 0 0

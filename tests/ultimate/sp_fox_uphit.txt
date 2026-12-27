@@ -1,0 +1,11 @@
+# fox: a dash at an idle Fox, then Fire Fox (up B) straight up next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_uphit.txt out.jsonl --ticks 700
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+323 0 - 0 0
+327 0 B 0 1
+329 0 - 0 0

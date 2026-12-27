@@ -1,0 +1,12 @@
+# Mythra: Lucent Star (neutral B) held 70 ticks at an idle Fox 72 units away, released, then tapped. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_hold.txt out.jsonl --ticks 800
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 B 0 0
+410 0 - 0 0
+500 0 B 0 0
+502 0 - 0 0

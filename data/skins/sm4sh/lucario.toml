@@ -1,0 +1,36 @@
+# Lucario: the whole atlas is fur (chest, ears, legs, paws were labelled clothing); the mouth stays a mouth.
+version = 1
+
+[[texture]]
+name = "nut_400f000a"
+label = "body.fur"
+
+[[region]]
+texture = "nut_400f000a"
+island = 3
+label = "mouth.inside"
+
+# the eye texture (it was labelled headwear)
+[[region]]
+texture = "nut_400f0009"
+island = 1
+cluster = 0
+label = "eye.pupil"
+
+[[region]]
+texture = "nut_400f0009"
+island = 1
+cluster = 1
+label = "eye.iris"
+
+[[region]]
+texture = "nut_400f0009"
+island = 1
+cluster = 2
+label = "eye.iris"
+
+[[region]]
+texture = "nut_400f0009"
+island = 1
+cluster = 3
+label = "eye.sclera"

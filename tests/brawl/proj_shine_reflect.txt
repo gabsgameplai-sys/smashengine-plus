@@ -1,0 +1,14 @@
+# Brawl projectiles: Fox's reflector turning the other Fox's laser (Final Destination).
+# Port 0 (x=+60) fires one laser; port 1 (x=-60) holds down-B from tick 234 to 270.
+# Expect: the reflector is up in SpecialLwLoop (0x11A) and SpecialLwHit (0x11B) only (not in Start
+# 0x115 or End 0x11C). The bullet meets it on tick 244: SpecialLwHit for 19 frames, the bullet now port
+# 1's, flying right at +7 with 11 frames of life, and it runs out before reaching port 0 (tick 255).
+fighters fox fox
+stage final
+items off
+
+220 0 B 0 0
+222 0 - 0 0
+234 1 B 0 -80
+236 1 B 0 0
+270 1 - 0 0

@@ -1,0 +1,12 @@
+# Brawl specials: Meta Knight's Mach Tornado in the air (Final Destination).
+# Port 0 (Meta Knight, x=+60) full-hops on tick 220 and presses B on tick 228; port 1 (Fox) is a dummy.
+# Expect: SpecialAirNStart and the spin in the air, falling.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+226 0 - 0 0
+228 0 B 0 0
+230 0 - 0 0

@@ -1,0 +1,13 @@
+stage GrSt | Yoshi's Story | grstory.c
+gobj 0 | logic | camera, lights and map animation holder | traced | grstory.c:grStory_801E3030 | callbacks row 0 is empty ({ 0 }); the GObj is created first but no on_init runs
+gobj 1 | backdrop | background scenery | traced | grstory.c:grStory_801E31C0 | pass 2 (far), animation set 0, colour-overlay material on joint 1 (grMaterial_801C8858 0x20000000); no collision or logic; 25 joints, 92 meshes
+pass 1 | 2 | grstory.c:grStory_801E31C0
+depth 1 | far
+joint 1 1 | backdrop | tinted background part | traced | grstory.c:grStory_801E31C0 | the joint that receives the colour overlay
+gobj 2 | moving | Randall the cloud (moving platform) | traced | grstory.c:grStory_801E3370,grStory_801E33E0,grStory_801E366C | created last; one collision link in the data (group 0 on joint 1); on_init runs InitMapColl and animation set 0 (its route); proc updates collision each frame and spawns puff effect 0x2C at joint 1 every 10-29 frames
+joint 2 1 | platform | cloud platform body (moves) | traced | grstory.c:grStory_801E3370 | collision group 0; at (-136.8,-55) base; carries the route animation; effect anchor for the puffs (stored as gp->u.randall.jobj)
+joint 2 3 | prop | second cloud mesh | unknown | grstory.c:grStory_801E3370 | at (75,-101.5) with the instance flag; code never addresses it
+moves 2 1 | animation set 0 (Randall's route) | grstory.c:grStory_801E3370
+effect 2 1 | 0x2C | puff at Randall, timer reloads to 10-29 frames; spawned with grLib_801C97DC | grstory.c:grStory_801E366C
+gobj 3 | geometry | main stage with Shy Guy spawner | traced | grstory.c:grStory_801E3234,grStory_801E3334,grStory_801E3418 | on_init InitMapColl (static collision, no links in the data), starts animation sets 0 and 5 (channel 1); proc spawns Shy Guy (It_Kind_Heiho) groups only when none are on screen: timer 120 frames, then a pattern from 6 (x -292 for 0-2, +304 for 3-5, y from yakumono vpos), 1 or 3-6 Shy Guys each 25 frames apart with +-3 y jitter; pass 0 front; 21 joints, 102 meshes
+item 3 | It_Kind_Heiho | Shy Guys walking in from the left or right edge; spawned with it_802D8618(i, pos, variant 0-2, delay 25*i) | grstory.c:grStory_801E3418

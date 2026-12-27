@@ -1,0 +1,154 @@
+version = 1
+# Dark Pit (Smash 4)
+
+# the gold ornaments, wrongly skin
+[[region]]
+texture = "nut_40310009"
+island = 1
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310009"
+island = 3
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 1
+cluster = 1
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 1
+cluster = 2
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 1
+cluster = 3
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 2
+cluster = 1
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 2
+cluster = 2
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310016"
+island = 5
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310002"
+island = 6
+cluster = 1
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310002"
+island = 6
+cluster = 2
+label = "armor.metal"
+
+[[region]]
+texture = "nut_4031000e"
+island = 1
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_4031000e"
+island = 5
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_4031000e"
+island = 6
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310012"
+island = 2
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310012"
+island = 2
+cluster = 1
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310022"
+island = 1
+cluster = 2
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310022"
+island = 6
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "nut_40310022"
+island = 10
+cluster = 4
+label = "armor.metal"
+
+# the bare skin of the face, arms, hands, legs and feet, labelled shoes, bottom, top, gloves and headwear
+[[region]]
+texture = "nut_40310004"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 1
+cluster = 4
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 2
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 6
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 7
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 11
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40310004"
+island = 9
+cluster = 0
+label = "skin.skin"

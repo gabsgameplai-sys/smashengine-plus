@@ -1,0 +1,13 @@
+# kirby: a dash at an idle Fox, Inhale tapped at him (the catch), then A (the star spit, 70 ticks later). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_inhale_spit.txt out.jsonl --ticks 800
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0

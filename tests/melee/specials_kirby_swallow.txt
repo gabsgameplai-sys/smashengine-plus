@@ -1,0 +1,16 @@
+# The Swallow (ref: ftKb_SpecialNDrink_Anim): after the Inhale has Mario in the mouth, B in EatWait swallows him
+# (SpecialNDrink0: the throw hitbox's 8% and Mario's ThrownCopyStar: the Copy Star, invisible, flying out) and Kirby takes
+# his ability; Mario falls out of the star (ThrownKirby, Fall).
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+640 0 - 0 0

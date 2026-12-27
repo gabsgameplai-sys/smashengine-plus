@@ -1,0 +1,13 @@
+# Ness's PK Flash into a standing dummy (itNessPKFlashExplode: the hitbox sized and damaged by the charge, element 2, the same hit once): a run toward it, the flash held and steered right until it hangs over the dummy, then released.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+175 0 B 0 0
+215 0 B 100 0
+292 0 - 0 0
+500 0 - 0 0

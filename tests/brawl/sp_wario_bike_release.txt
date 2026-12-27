@@ -1,0 +1,10 @@
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+# (--ticks 311: the run ends before what the port leaves out, see divergences brawl.wario.bike-*)
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+250 0 - 0 0

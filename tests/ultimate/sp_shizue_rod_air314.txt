@@ -1,0 +1,13 @@
+# shizue: a dash at an idle Fox, a jump at 314 with the stick held, side B in the air 26 ticks on: the Fishing Rod in the air (wave 37a). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_air314.txt out.jsonl --ticks 520
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+
+300 0 - -1 0
+314 0 X -1 0
+316 0 - -1 0
+340 0 B -1 0
+342 0 - 0 0

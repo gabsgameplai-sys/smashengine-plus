@@ -1,0 +1,12 @@
+# robot: sp_robot_burner_hit with R.O.B.'s percent set to 25 at tick 330, and the damage module dumped (--rdump) to find where the percent lives and who adds the 1.2 at the fuel's end (wave 35d; ult.robot.burner-damage-open).
+#   probes/switch/run_probe.py --headless --rdump tests/ultimate/sp_robot_burner_dmg.rdump tests/ultimate/sp_robot_burner_dmg.txt out.jsonl --ticks 560
+fighters robot fox
+stage end
+items off
+dummy 1
+percent 0 25 330
+
+300 0 - -1 0
+330 0 - 0 0
+334 0 B 0 1
+460 0 - 0 0

@@ -1,0 +1,17 @@
+# kirby: the mario copy as in sp_kirby_copy_mario, then A and B pressed together at 520 (does it drop the copy?), neutral B at 600 (a fireball means the ability is still there, the plain Inhale that it is gone). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_mario_ab.txt out.jsonl --ticks 700
+fighters kirby mario
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+520 0 AB 0 0
+523 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

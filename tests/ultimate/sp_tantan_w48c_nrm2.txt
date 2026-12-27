@@ -1,0 +1,21 @@
+# tantan (wave 48c): two down specials, then the jab, forward tilt, forward smash, down smash and up smash on an idle Fox 72 units away (the stand-offs of sp_tantan_nrm_w46b_arms). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w48c_nrm2.txt out.jsonl --ticks 1460
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+500 0 B 0 -1
+502 0 - 0 0
+730 0 A 0 0
+733 0 - 0 0
+800 0 A -0.5 0
+803 0 - 0 0
+900 0 A -1 0
+903 0 - 0 0
+1160 0 A 0 -1
+1163 0 - 0 0
+1270 0 A 0 1
+1273 0 - 0 0

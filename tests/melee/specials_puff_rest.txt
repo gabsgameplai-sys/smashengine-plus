@@ -1,0 +1,14 @@
+# Jigglypuff's Rest (down B, ftpurinspeciallw.c) on a standing Jigglypuff dummy (port 1, x=+60)
+# on Final Destination: she runs into it and rests (SpecialLwR): the sleep hitbox launches the
+# dummy (it is KOd at tick 394: the trace stops before the rebirth, which the engine lacks).
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+232 0 - 0 0
+258 0 B 0 -127
+259 0 - 0 0
+330 0 - 0 0

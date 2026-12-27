@@ -1,0 +1,19 @@
+# The Star as a weapon (ref: ftCo_800BDB58: the thrown fighter's hitbox 0 takes ftCo_DatAttrs.kirby_b_star_damage; the
+# fighter is thrown by Kirby, ftColl_8007B8CC): Kirby inhales Fox (port 2, in front of him), walks up to Mario and spits him at him, who
+# takes the Star's hit; Fox keeps flying.
+fighters kirby mario fox
+stage last
+skip_entry
+items off
+dummy 1
+dummy 2
+
+130 0 - 60 0
+166 0 - 0 0
+168 0 B 0 0
+170 0 - 0 0
+225 0 - 80 0
+330 0 - 0 0
+334 0 A 0 0
+336 0 - 0 0
+560 0 - 0 0

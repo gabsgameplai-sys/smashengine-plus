@@ -1,0 +1,16 @@
+# Mario's side taunt (appeal_s_l / appeal_s_r, motion list flag `turn`) on Dream Land, at both facings: he starts on the right
+# platform facing left and taunts with the d-pad left at 300; a two-tick half tilt to the right at 400 turns him; the d-pad right
+# taunts again at 440 facing right. Fox (port 1, a CPU held neutral) stands on the left platform. Items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/appeal_s_mario.txt out.jsonl --ticks 600
+fighters mario fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 l 0 0
+302 0 - 0 0
+400 0 - 0.5 0
+402 0 - 0 0
+440 0 r 0 0
+442 0 - 0 0
+600 0 - 0 0

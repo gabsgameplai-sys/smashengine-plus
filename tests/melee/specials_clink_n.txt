@@ -1,0 +1,22 @@
+# Young Link's bow (neutral B, ref: ftlinkspecialn.c, itlinkbow.c, itlinkarrow.c) on
+# Final Destination against a standing Fox at x=60. A tap draws and fires the arrow at its shortest
+# charge (SpecialNStart -> SpecialNEnd: the arrow's speed and damage by the frames charged), a held B
+# charges through SpecialNStart into SpecialNLoop (fully charged) and fires on release, and a short
+# hop's air bow (SpecialAirNStart ... SpecialAirNEnd) fires at the top.
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+133 0 - 0 0
+200 0 B 0 0
+275 0 - 0 0
+360 0 B 0 0
+400 0 - 0 0
+480 0 X 0 0
+481 0 - 0 0
+490 0 B 0 0
+495 0 - 0 0
+640 0 - 0 0

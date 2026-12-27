@@ -1,0 +1,19 @@
+# pzenigame: normals script 'nrm_tilts' (utilt dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pzenigame_nrm_utilt_dtilt.txt out.jsonl --ticks 798
+fighters pzenigame fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+443 0 - -0.35 0
+448 0 - 0 0
+450 0 A 0 0.6
+452 0 - 0 0
+523 0 - -1 0
+555 0 - 0 0
+581 0 - -0.7 0
+590 0 - 0 0
+592 0 A 0 -0.6
+594 0 - 0 0

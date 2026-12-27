@@ -1,0 +1,17 @@
+# Donkey Kong's air Spinning Kong hitting a standing Marth dummy (ref: ftdonkeyspecialhi.c SpecialAirHi): DK jumps next to
+# it and spins on the way up; the multi-hit connects in the air, DK falls helpless and lands (the move's landing lag).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 20
+
+130 0 - 127 0
+196 0 - 0 0
+226 0 X 0 0
+227 0 - 0 0
+240 0 B 0 100
+241 0 - 0 0
+600 0 - 0 0

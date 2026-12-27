@@ -1,0 +1,12 @@
+# peach: a dash at Fox, who holds his shield from 320 to 480, then Parasol (up B) next to him. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_w52f_parasol_shield.txt out.jsonl --ticks 640
+fighters peach fox
+stage end
+items off
+
+300 0 - -1 0
+335 0 - 0 0
+335 1 R 0 0
+339 0 B 0 1
+341 0 - 0 0
+480 1 - 0 0

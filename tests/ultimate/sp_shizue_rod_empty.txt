@@ -1,0 +1,10 @@
+# shizue: the side special (the Fishing Rod) cast away from Fox with nothing hooked and no input after it: SPECIAL_S_REEL's delay and the line reeled in. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_empty.txt out.jsonl --ticks 760
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+304 0 B 1 0
+306 0 - 0 0

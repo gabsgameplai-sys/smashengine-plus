@@ -1,0 +1,12 @@
+# The dash grab (CatchDash, frame xAC on) at tick 188 while running: the tip catches Fox on the way (CatchDashPull).
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+188 0 Z 127 0
+190 0 - 127 0
+215 0 - 0 0
+330 0 - 0 0

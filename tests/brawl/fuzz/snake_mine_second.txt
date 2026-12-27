@@ -1,0 +1,19 @@
+# Snake's second down smash with his first mine still planted: the eject took the planted mine (older, still his article 0) and the new one stayed in his hand at the origin for good (PB-W-J, 2026-11-20)
+# expect-none obj_stuck:*
+game brawl
+fighters snake snake
+stage FINAL
+seed 1
+opp dummy
+skip_entry
+items off
+place 0 1 80 1.64 -1
+place 0 0 30 1.64 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+5 0 - 0 0 0 -127
+7 0 - 0 0 0 0
+place 100 0 72 1.64 1
+105 0 - 0 0 0 -127
+107 0 - 0 0 0 0
+end 800

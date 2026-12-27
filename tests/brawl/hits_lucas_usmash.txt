@@ -1,0 +1,16 @@
+# Brawl: Lucas's up smash (C-stick) on a standing Mario dummy (walked up: Lucas's dash can trip, brawl.lucas.dash-trip).
+fighters lucas mario
+stage final
+items off
+dummy 1
+
+215 0 - -24 0
+218 0 - -40 0
+221 0 - -56 0
+224 0 - -72 0
+227 0 - -88 0
+230 0 - -100 0
+354 0 - 0 0
+410 0 - 0 0 0 127
+413 0 - 0 0 0 0
+490 0 - 0 0

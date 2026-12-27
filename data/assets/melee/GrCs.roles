@@ -1,0 +1,67 @@
+stage GrCs | Princess Peach's Castle | grcastle.c
+gobj 0 | logic | map anim / camera-lights holder (no meshes) | traced | grcastle.c:grCastle_801CD37C | StageCallbacks[0] is all NULL; created at match start by grCastle_801CD4D0(0); 20 joints, 0 meshes
+gobj 1 | hazard | explosion at the end of a flying hazard's flight (hitbox + camera subject) | traced | grcastle.c:grCastle_801CE8E8,grCastle_801CE9E8,grCastle_801CE578 | spawned at the flight end position of gobj 8-16; attaches a hitbox (grMaterial_801C8CFC kind 4), camera subject, sound 0x53024; removes itself when its anim set 0 ends
+gobj 2 | logic | quake / timed animation driver (no meshes) spawned shortly before the flying hazard lands | traced | grcastle.c:grCastle_801CE7E8,grCastle_801CE860 | steps through anim sets 0..3 on timers (yakumono x12C) while requesting a loop camera quake; 0 meshes; no collision link
+gobj 3 | geometry | main stage (castle, grounds, moat, flags) | traced | grcastle.c:grCastle_801CD658,grCastle_801CD8A8 | owns the map collision (UpdateMapColl each frame); also the logic owner: spawns satellites 18-20 at start and the flying hazard gobjs 8-16 on a random timer; four joints carry cloth-flag dynamics
+joint 3 66 | prop | waving flag (cloth dynamics) | traced | grcastle.c:grCastle_801CD658 | grLib_801C9B20 with dynamicsdata_flag6 (table grCs_803B7EA8); ticked in the stage proc
+joint 3 76 | prop | waving flag (cloth dynamics) | traced | grcastle.c:grCastle_801CD658 | same table, entry 2
+joint 3 85 | prop | waving flag (cloth dynamics) | traced | grcastle.c:grCastle_801CD658 | same table, entry 3
+joint 3 94 | prop | waving flag (cloth dynamics) | traced | grcastle.c:grCastle_801CD658 | same table, entry 4
+joint 3 14 | logic | satellite attach point | traced | grcastle.c:grCastle_PickSatellite | grCs_803B7EFC target table {gobj 3: joints 14..22}; a satellite follows this joint (also used as fly-by target); joints 14,15,16,17,18,19,20,21,22 are all in the table
+joint 3 18 | logic | satellite attach point | traced | grcastle.c:grCastle_PickSatellite | in the same target table
+joint 3 22 | logic | satellite attach point | traced | grcastle.c:grCastle_PickSatellite | in the same target table
+gobj 4 | backdrop | background scenery (sky and distant land) | inferred | grcastle.c:grCastle_801CD5BC | starts anim set 0; pass 2 (far); 17 meshes, no collision
+depth 4 | far
+gobj 5 | prop | pop-up item block set A (2 blocks), paired with satellite 18 | traced | grcastle.c:grCastle_801CEACC,grCastle_801CF0F4 | map id 5 = the 'Gr_Kind_Garden' case of the shared init; starts hidden; shown by satellite 18's death; each block hops (y offsets 4,6,7,6,4) and drops an item; blocks vanish on the stage-end timer
+joint 5 1 | prop | block 0 body | traced | grcastle.c:grCastle_801CEACC | jobjs[0]; joints 2/3 are its two visual states (effect_a hidden, effect_b revealed on hop)
+joint 5 4 | prop | block 1 body | traced | grcastle.c:grCastle_801CEACC | jobjs[1]; joints 5,6 are its effect pair
+depth 5 | near
+gobj 6 | platform | pair of platforms that rise when stood on and sink when released | traced | grcastle.c:grCastle_801CDA0C,grCastle_801CDC44 | GrJoint {coll 4: joint 1, coll 5: joint 4}; state machine per platform moves Y between yakumono x10 and x14
+joint 6 1 | platform | left platform (soft, moves up/down) | traced | grcastle.c:grCastle_801CDA0C,grCastle_801CF750 | plat[0]; collision 4; Y driven by wind accumulated in the joint collision callback (joint_id 4)
+joint 6 4 | platform | right platform (soft, moves up/down) | traced | grcastle.c:grCastle_801CDA0C,grCastle_801CF750 | plat[1]; collision 5; also hidden by grCastle_801CD338 (stage hook called with a bool)
+joint 6 2 | logic | satellite attach point | traced | grcastle.c:grCastle_PickSatellite | grCs_803B7EFC entry {6,2}
+joint 6 5 | logic | satellite attach point | traced | grcastle.c:grCastle_PickSatellite | grCs_803B7EFC entry {6,5}
+gobj 7 | prop | pop-up item block set B (5 blocks), paired with satellite 19 | traced | grcastle.c:grCastle_801CEACC,grCastle_801CF0F4 | map id 7 = the 'Gr_Kind_Shrine' case; joint 7 permanently hidden, mpLib joint 8 enabled
+joint 7 1 | prop | block 0 body | traced | grcastle.c:grCastle_801CEACC | jobjs[0]
+joint 7 4 | prop | block 1 body | traced | grcastle.c:grCastle_801CEACC | jobjs[1]
+joint 7 10 | prop | block 3 body | traced | grcastle.c:grCastle_801CEACC | jobjs[3]
+joint 7 11 | prop | block 4 body | traced | grcastle.c:grCastle_801CEACC | jobjs[4]
+gobj 8 | hazard | flying hazard projectile, path 0 of 9 | inferred | grcastle.c:grCastle_801CE260,grCastle_801CE578 | one of nine same-code variants chosen at random by gobj 3 (never repeating the last 3); follows an animated path, a hitbox (grMaterial kind 3) rides joint 0, camera follows it; code does not name it (probably a Bullet Bill)
+gobj 9 | hazard | flying hazard projectile, path 1 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 10 | hazard | flying hazard projectile, path 2 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 11 | hazard | flying hazard projectile, path 3 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 12 | hazard | flying hazard projectile, path 4 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 13 | hazard | flying hazard projectile, path 5 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 14 | hazard | flying hazard projectile, path 6 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 15 | hazard | flying hazard projectile, path 7 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 16 | hazard | flying hazard projectile, path 8 of 9 | inferred | grcastle.c:grCastle_801CE260 | same code as gobj 8
+gobj 17 | prop | pop-up item block set C (4 blocks), paired with satellite 20 | traced | grcastle.c:grCastle_801CEACC,grCastle_801CF0F4 | map id 17 = the 'Gr_Kind_Pura' case; 4 blocks at joints 1,4,7,8
+joint 17 1 | prop | block 0 body | traced | grcastle.c:grCastle_801CEACC | jobjs[0]
+joint 17 4 | prop | block 1 body | traced | grcastle.c:grCastle_801CEACC | jobjs[1]
+joint 17 7 | prop | block 2 body | traced | grcastle.c:grCastle_801CEACC | jobjs[2]
+joint 17 8 | prop | block 3 body | traced | grcastle.c:grCastle_801CEACC | jobjs[3]
+gobj 18 | hazard | satellite (hovering shape-anim target, blinks, hittable) A -> reveals block set A (gobj 5) | traced | grcastle.c:grCastle_801CF0F4,grCastle_801CF308 | scaled 1.5; follows its attach joint; blink table; hitbox kind 1 touched -> ftLib_80086A4C and state 4; then triggers gobj 5
+gobj 19 | hazard | satellite B -> reveals block set B (gobj 7) | traced | grcastle.c:grCastle_801CF0F4,grCastle_801CF308 | same code, init case map id 19 -> gobj 7
+gobj 20 | hazard | satellite C -> reveals block set C (gobj 17) | traced | grcastle.c:grCastle_801CF0F4,grCastle_801CF308 | same code, init case map id 20 -> gobj 17
+moves 3 | flags: dynamics; satellites chosen by weighted random timer (yakumono x0/x2) | grcastle.c:grCastle_801CF868
+moves 6 1 | wind from joint collision callback; rise after x38 frames, sink after x3C | grcastle.c:grCastle_801CDC44
+moves 6 4 | same as joint 1 (plat[1]) | grcastle.c:grCastle_801CDC44
+moves 8 | animated flight path (anim set 0) with camera subject following joint 0 | grcastle.c:grCastle_801CE578
+moves 18 | follows the attached target joint each frame (lb_8000B1CC on xD4), blink table | grcastle.c:grCastle_801CF308
+creates 0 | gobj 4 | on_init at match start creates gobjs 0,4,3,6 in that order | grcastle.c:grCastle_801CD37C
+creates 3 | gobj 18 | at gobj 3 proc start (3 satellites) | grcastle.c:grCastle_801CF7B0
+creates 3 | gobj 19 | at gobj 3 proc start | grcastle.c:grCastle_801CF7B0
+creates 3 | gobj 20 | at gobj 3 proc start | grcastle.c:grCastle_801CF7B0
+creates 3 | gobj 8 | random timer picks one of gobj 8..16 (9 projectile variants), sound 0x53021 | grcastle.c:grCastle_801CE19C
+creates 8 | gobj 2 | when its start delay (entries[].x0) runs out, sound 0x53026 | grcastle.c:grCastle_801CE578
+creates 8 | gobj 1 | at the flight end, placed at joint 0 position with a camera shake | grcastle.c:grCastle_801CE578
+creates 18 | gobj 5 | satellite 18 destroyed -> its block set starts (xD0) | grcastle.c:grCastle_801CF0F4,grCastle_801CF308
+creates 19 | gobj 7 | satellite 19 destroyed | grcastle.c:grCastle_801CF0F4
+creates 20 | gobj 17 | satellite 20 destroyed | grcastle.c:grCastle_801CF0F4
+effect 3 | 0x7536 | one-off ambient effect at (-257,13.5,-252) scaled by stage scale, on gobj 3 init | grcastle.c:grCastle_801CD658
+effect - | 0x7530 | water splash at y=14 when a fighter falls through the surface (fighter hook), size from fall speed | grcastle.c:grCastle_801D0A9C,grCastle_801D09B8
+item 5 | random item drop (it_8026F7C8 itdrop) | block hop at idx 3 spawns a dropped item above its effect joint | grcastle.c:grCastle_801D02B8
+item 7 | random item drop (it_8026F7C8) | same code | grcastle.c:grCastle_801D02B8
+item 17 | random item drop (it_8026F7C8) | same code | grcastle.c:grCastle_801D02B8
+pass 3 | 0 | grcastle.c:grCastle_801CD4D0 (no b012 write seen; default)
+pass 4 | 2 | grcastle.c:grCastle_801CD5BC

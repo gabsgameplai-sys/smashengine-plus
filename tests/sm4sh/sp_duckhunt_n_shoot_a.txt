@@ -1,0 +1,11 @@
+# Duck Hunt throws the can and shoots it (B again) 20 ticks later.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_duckhunt_n_shoot_a.txt out.jsonl --ticks 560
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+301 0 - 0 0
+320 0 B 0 0
+321 0 - 0 0

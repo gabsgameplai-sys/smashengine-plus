@@ -1,0 +1,16 @@
+# dedede: Inhale Fox (as sp_dedede_inhale_hit), then turn round with him inside: the stick back at 480 and 560 (FIGHTER_DEDEDE_STATUS_KIND_SPECIAL_N_EAT_TURN; the 2026-12-19
+# playtest's kingdedede-fox note 2: the turn snapped back). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_inhale_turn.txt out.jsonl --ticks 700
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 0
+469 0 - 0 0
+480 0 - 1 0
+486 0 - 0 0
+560 0 - -1 0
+566 0 - 0 0

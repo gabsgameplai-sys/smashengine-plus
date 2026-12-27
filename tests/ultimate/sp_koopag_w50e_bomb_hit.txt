@@ -1,0 +1,11 @@
+# koopag: a dash at an idle Fox, then Bowser Bomb (down B) next to him. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopag_w50e_bomb_hit.txt out.jsonl --ticks 800
+fighters koopag fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 -1
+368 0 - 0 0

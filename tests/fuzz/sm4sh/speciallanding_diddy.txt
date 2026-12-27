@@ -1,0 +1,35 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Diddy Kong's SpecialSLanding: its own file, not Fox's alias (sm4sh_motion.c kAlias)
+game sm4sh
+fighters diddy diddy
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 136 0
+place 137 1 0 1 -1
+place 137 0 -12 1 1
+probe 180 0
+place 195 1 0 1 1
+place 195 0 12 1 -1
+probe 266 0
+place 267 1 0 1 1
+place 267 0 12 1 -1
+probe 354 0
+place 355 1 0 1 -1
+place 355 0 -87.9000015 -10 1
+probe 1165 0
+place 1232 1 0 1 -1
+place 1232 0 -12 1 1
+probe 1353 0
+place 1569 1 0 1 1
+place 1569 0 12 1 -1
+1570 0 X 0 0 0 0
+1574 0 - 0 0 0 0
+1582 0 B 127 0 0 0
+1585 0 - 0 0 0 0
+end 1616

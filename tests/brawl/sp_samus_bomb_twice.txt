@@ -1,0 +1,11 @@
+# Brawl specials: Samus, two Bombs dropped one after the other (both fall and blast) (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+224 0 - 0 0
+300 0 B 0 -127
+304 0 - 0 0
+640 0 - 0 0

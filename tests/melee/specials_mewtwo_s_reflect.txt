@@ -1,0 +1,17 @@
+# Mewtwo's Confusion reflecting (ref: ftMt_SpecialS_ReflectThink: cmd var 1 turns ftColl_CreateReflectHit on, with ReflectDesc at
+# ftMewtwoAttributes.x1C, and x2218_b4, which keeps the item's owner: the laser turns round but stays Fox's): Fox's laser (port 1,
+# x=60) flies at Mewtwo, who has the reflector on when it arrives; it goes back (damage and speed times the reflector's) and hits Fox,
+# a second laser later arrives after the move and hits Mewtwo. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+
+135 1 B 0 0
+136 1 - 0 0
+150 0 B 127 0
+151 0 - 127 0
+152 0 - 0 0
+240 1 B 0 0
+241 1 - 0 0
+330 0 - 0 0

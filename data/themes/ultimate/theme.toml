@@ -1,0 +1,12 @@
+# Ultimate: Ultimate's own character-select backdrop (its gradient, sun rays and streaks; not its top bar and dark band: ultimate_open,
+# data/css/bg/ultimate_open.bgp, and the fighters' cells backed in black instead, look.toml) behind the home screen and the select screens, with its own character-select
+# flame (the yellow and blue mist) showing through the character select's hexagons as windows (cell_window), and the game's
+# menu music on the character and stage selects, all from your Ultimate files (tools/themes/make_samples.py). The stages
+# play their own music. Offered only in a room that has Ultimate.
+name = "Ultimate"
+group = "default"
+order = 5
+background = "ultimate_css@ultimate_open"
+cell_window = "ultimate_flame"
+menu_track = "ultimate:crs2_01_menu"
+requires = ["ultimate"]

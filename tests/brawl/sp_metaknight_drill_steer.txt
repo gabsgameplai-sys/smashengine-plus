@@ -1,0 +1,13 @@
+# Brawl specials: Meta Knight's Drill Rush steered up (Final Destination).
+# Port 0 (Meta Knight, x=+60) presses side-B (left) on tick 220, holds the stick up from tick 236 to 260; port 1
+# (Fox) is a dummy.
+# Expect: the drill pitching by -stick y x IC 4020 a frame (Posture rot x).
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 - 0 0
+236 0 - 0 100
+260 0 - 0 0

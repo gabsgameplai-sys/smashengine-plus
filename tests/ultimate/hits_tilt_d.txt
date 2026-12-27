@@ -1,0 +1,11 @@
+# Mario down tilt (A with the stick down) on a standing no-input Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_tilt_d.txt out.jsonl --ticks 460
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 -0.6
+382 0 - 0 0

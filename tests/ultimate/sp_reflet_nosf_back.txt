@@ -1,0 +1,16 @@
+# reflet (Robin) at 60 percent: a dash at the idle Fox, a jump over him, a turn, then Nosferatu from about 12 units behind him (both fighters face the same way): the back-attack heal factor special_lw_back_attack_recovery 1.25 (claim ult.reflet.nosferatu-heal). Wave 40d.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nosf_back.txt out.jsonl --ticks 640
+fighters reflet fox
+stage end
+items off
+percent 0 60
+dummy 1
+
+300 0 - -1 0
+329 0 X -1 0
+331 0 - -1 0
+338 0 - 0 0
+392 0 - 0.4 0
+394 0 - 0 0
+410 0 B 0 -1
+412 0 - 0 0

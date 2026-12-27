@@ -1,0 +1,13 @@
+# Armour (PB-ARMOR-S4, claims sm4sh.armor.*): Olimar stops closer and calls the Pikmin; Fox grabs him on whistle frame ~7, in the
+# armour's frames: a grab takes an armoured fighter.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_lw_armor_grab.txt out.jsonl --ticks 600
+fighters pikmin fox
+stage end
+items off
+
+300 0 - 1 0
+362 0 - 0 0
+390 0 B 0 -1
+392 0 - 0 0
+392 1 Z 0 0
+394 1 - 0 0

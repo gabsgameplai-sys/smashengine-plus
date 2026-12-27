@@ -1,0 +1,23 @@
+# Brawl meteor cancel's lockout: misc_meteor_cancel.txt's meteor, but Fox presses jump twice: on tick 395 (too early:
+# the delay is still running) and on tick 413 (after it). The second press came less than IC 23053 (40) frames after
+# the first, which the cancel's terms refuse (IC-Basic 21014, the jump button's count before its last press, must be
+# at least IC 23053), so Fox keeps falling in Damage_Fly / Damage_Fall to his KO.
+fighters ganon fox
+stage final
+items off
+
+215 0 - -127 0
+215 1 - -60 0
+234 1 - 0 0
+326 1 X 0 0
+334 1 - -127 0
+338 0 X -127 0
+344 0 - -127 0
+350 1 - 0 0
+352 0 - -127 0 0 -127
+354 0 - -127 0
+395 1 X 0 0
+397 1 - 0 0
+413 1 X 0 0
+415 1 - 0 0
+520 0 - 0 0

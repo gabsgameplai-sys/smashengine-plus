@@ -1,0 +1,14 @@
+# As down_hold_pre (Mario up-smashes Fox at 70 %, no tech; Fox is in DamageFall from 474 to the landing at 513), but Fox presses the jump button at 500: does the game jump out of the tumble?
+# Final Destination, items off. (wave 26c, research/ultimate/status_interpreter.md 42c)
+#   probes/switch/run_probe.py --headless tests/ultimate/tumble2_xjump.txt out.jsonl --ticks 600
+fighters mario fox
+stage end
+items off
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+500 1 X 0 0
+504 1 - 0 0

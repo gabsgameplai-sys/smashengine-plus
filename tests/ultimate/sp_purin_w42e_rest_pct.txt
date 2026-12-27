@@ -1,0 +1,11 @@
+# purin: Fox at 90%; a long dash at him, then Rest (down B) out of the run into him (the launch at a high percent). Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_w42e_rest_pct.txt out.jsonl --ticks 800
+fighters purin fox
+stage end
+items off
+dummy 1
+percent 1 90
+
+300 0 - -1 0
+350 0 B 0 -1
+352 0 - 0 0

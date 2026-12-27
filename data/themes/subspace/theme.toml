@@ -1,0 +1,14 @@
+# Subspace Army (a special mode's theme, day and night (the player, 2026-12-21); research/ui/ship_plan.md "Themes"): the Subspace Emissary's last level
+# behind the home screen and the select screens, its swirl, lightning and tornados playing, drawn from your Brawl files
+# (engine/frontend/app/backdrop_brawl_subspace.c). Offered only in a room that has Brawl. A match here is the PvE mode
+# (game_mode = "subspace", research/brawl/subspace.md section 30): waves of the Subspace Emissary's enemies come at the
+# players on Brawl's Final Destination (a flat stage with room for the waves), until every player is out of stocks.
+name = "Subspace Army"
+group = "special"
+order = 2
+background = "brawl_subspace"
+menu_music = "game:brawl:Y04"           # "Step: Subspace" (sound/strm/Y04.brstm) on the select screen
+requires = ["brawl"]
+game_mode = "subspace"
+stage = "brawl:final"
+stage_alt = ["melee:last", "ultimate:end", "sm4sh:endf"]

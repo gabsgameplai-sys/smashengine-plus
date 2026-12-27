@@ -1,0 +1,15 @@
+# Brawl projectiles: Fox's blaster in the air (Final Destination).
+# Port 0 (x=+60) jumps on tick 220 and taps B on tick 228, rising; port 1 is a dummy.
+# Expect: SpecialN (0x112) in the air: kinetic type 10 (gravity keeps the jump's vertical speed, the stop
+# energy the horizontal), subactions 465-467 (SpecialAirNStart / Loop / End); the bullet starts at RHaveN
+# + (0, IC 4003, IC 4002) on tick 236 and flies over the dummy (y 27.97); Fox lands during SpecialAirNEnd
+# and goes to Landing_Light, ending the status (and the gun).
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+228 0 B 0 0
+230 0 - 0 0

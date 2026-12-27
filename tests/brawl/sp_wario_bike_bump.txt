@@ -1,0 +1,11 @@
+# Brawl specials: Wario Bike: jumped off early (X at 240) with the bike at its slowest: the riderless bike (Down) rolls on along the floor, bumps (Bump) and is left as an item (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+240 0 X -127 0
+242 0 - 0 0

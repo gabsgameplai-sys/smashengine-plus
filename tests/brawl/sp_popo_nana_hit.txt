@@ -1,0 +1,11 @@
+# Brawl: Fox's jab hits Popo before Nana (Final Destination). Popo (port 0, x=+60) runs toward Fox (port 1, x=-60, standing) and is hit at 285; Nana's
+# copy of his pad is five frames late, so she is a few units behind him and is hit four ticks after him. Her CPU takes over (aiInput::child_update).
+fighters popo fox
+stage final
+items off
+percent 0 30
+
+215 0 - -127 0
+284 1 A 0 0
+286 1 - 0 0
+# --ticks 420

@@ -1,0 +1,15 @@
+# Shield break: port 1 holds a full shield (digital R and full analog) from tick 185 and never
+# lets go; port 0 up-smashes the shield at tick 200. The shield drains (ftCommonData.x278 per
+# frame) until it breaks: ShieldBreakFly, ShieldBreakFall, ShieldBreakDown, ShieldBreakStand,
+# then Furafura (dizzy) until its timer runs out.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+185 1 R 0 0 0 0 0 255
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+700 1 R 0 0 0 0 0 255

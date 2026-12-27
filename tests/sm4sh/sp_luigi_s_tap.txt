@@ -1,0 +1,9 @@
+# sp_luigi_s_tap: Luigi's Green Missile tapped (B forward, let go at once): its launch toward Fox (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_luigi_s_tap.txt out.jsonl --ticks 520
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+301 0 - 0 0

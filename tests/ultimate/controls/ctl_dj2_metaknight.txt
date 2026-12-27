@@ -1,0 +1,76 @@
+# Controls verification (research/ui/controls_plan.md 4.5, claim ult.input.dj-aerial-dir): metaknight. As ctl_dj_metaknight.txt (whose
+# aerial, pressed in the jump squat, made every jump a short hop) from a full hop: X held through the squat, the aerial 5
+# ticks after the jump, then jump + A pressed 11 ticks into it and held; the stick moved after the press. Placed at x 40
+# facing right 20 ticks before each trial.
+#   probes/switch/run_probe.py --headless tests/ultimate/controls/ctl_dj2_metaknight.txt out.jsonl --ticks 2020
+# trials (tick: what):
+#   400: full hop, nair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick forward on the press tick only
+#   600: full hop, nair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral on the press, forward the 2 ticks after, neutral again
+#   800: full hop, nair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral on the press, forward from the next tick on
+#   1000: full hop, nair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral throughout
+#   1200: full hop, uair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick forward on the press tick only
+#   1400: full hop, uair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral on the press, forward the 2 ticks after, neutral again
+#   1600: full hop, uair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral on the press, forward from the next tick on
+#   1800: full hop, uair 5 ticks after the jump, jump + A 11 ticks later held 40 ticks, the stick neutral throughout
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+place 380 0 40 0 1
+400 0 X 0 0
+405 0 A 0 0
+407 0 - 0 0
+416 0 AX 1 0
+417 0 AX 0 0
+456 0 - 0 0
+place 580 0 40 0 1
+600 0 X 0 0
+605 0 A 0 0
+607 0 - 0 0
+616 0 AX 0 0
+617 0 AX 1 0
+619 0 AX 0 0
+656 0 - 0 0
+place 780 0 40 0 1
+800 0 X 0 0
+805 0 A 0 0
+807 0 - 0 0
+816 0 AX 0 0
+817 0 AX 1 0
+856 0 - 0 0
+place 980 0 40 0 1
+1000 0 X 0 0
+1005 0 A 0 0
+1007 0 - 0 0
+1016 0 AX 0 0
+1056 0 - 0 0
+place 1180 0 40 0 1
+1200 0 X 0 0
+1205 0 A 0 1
+1207 0 - 0 0
+1216 0 AX 1 0
+1217 0 AX 0 0
+1256 0 - 0 0
+place 1380 0 40 0 1
+1400 0 X 0 0
+1405 0 A 0 1
+1407 0 - 0 0
+1416 0 AX 0 0
+1417 0 AX 1 0
+1419 0 AX 0 0
+1456 0 - 0 0
+place 1580 0 40 0 1
+1600 0 X 0 0
+1605 0 A 0 1
+1607 0 - 0 0
+1616 0 AX 0 0
+1617 0 AX 1 0
+1656 0 - 0 0
+place 1780 0 40 0 1
+1800 0 X 0 0
+1805 0 A 0 1
+1807 0 - 0 0
+1816 0 AX 0 0
+1856 0 - 0 0
+2000 0 - 0 0

@@ -1,0 +1,18 @@
+# Copy Marth in the air: the charge begun in the air (MsSpecialAirN*), the landing carrying it to the ground states.
+fighters kirby mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 X 0 0
+432 0 - 0 0
+440 0 B 0 0
+500 0 - 0 0
+700 0 - 0 0

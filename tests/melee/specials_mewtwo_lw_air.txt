@@ -1,0 +1,15 @@
+# Mewtwo's Disable in the air (ref: ftMt_SpecialAirLw_Enter: the fall stops, then his own gravity x78 and terminal speed x7C; the state
+# returns to the ground state when he lands): a jump and the move at its top with the dummy in reach. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+160 0 X 127 0
+161 0 - 127 0
+190 0 B 0 -127
+191 0 - 0 -127
+192 0 - 0 0
+500 0 - 0 0

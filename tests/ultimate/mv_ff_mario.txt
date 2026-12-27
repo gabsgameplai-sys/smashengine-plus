@@ -1,0 +1,46 @@
+# mario: fast fall (wave 26b): the down flick at -0.5 .. -1.0 on the way down, ramped presses, a 1-tick tap, down held from the rise.
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_ff_mario.txt out.jsonl --ticks 1106
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0 0 0
+345 0 - 0 0 0 0
+379 0 - 0 -0.5 0 0
+381 0 - 0 0 0 0
+421 0 X 0 0 0 0
+426 0 - 0 0 0 0
+460 0 - 0 -0.6 0 0
+462 0 - 0 0 0 0
+502 0 X 0 0 0 0
+507 0 - 0 0 0 0
+541 0 - 0 -0.7 0 0
+543 0 - 0 0 0 0
+583 0 X 0 0 0 0
+588 0 - 0 0 0 0
+622 0 - 0 -0.8 0 0
+624 0 - 0 0 0 0
+664 0 X 0 0 0 0
+669 0 - 0 0 0 0
+703 0 - 0 -1 0 0
+705 0 - 0 0 0 0
+745 0 X 0 0 0 0
+750 0 - 0 0 0 0
+784 0 - 0 -0.3 0 0
+787 0 - 0 -1 0 0
+789 0 - 0 0 0 0
+829 0 X 0 0 0 0
+834 0 - 0 0 0 0
+868 0 - 0 -0.5 0 0
+871 0 - 0 -1 0 0
+873 0 - 0 0 0 0
+913 0 X 0 0 0 0
+918 0 - 0 0 0 0
+952 0 - 0 -1 0 0
+953 0 - 0 0 0 0
+994 0 X 0 0 0 0
+999 0 - 0 0 0 0
+1006 0 - 0 -1 0 0
+1066 0 - 0 0 0 0

@@ -1,0 +1,8 @@
+# pacman taps B down from his spawn (SpecialLw, Fire Hydrant): the hydrant and its water.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_lw.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 -1
+382 0 - 0 0

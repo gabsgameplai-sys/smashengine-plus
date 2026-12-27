@@ -1,0 +1,14 @@
+# lucina: normals script 'nrm_dash' (dash fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucina_nrm_dash.txt out.jsonl --ticks 900
+fighters lucina fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 A -1 0
+322 0 - 0 0
+532 0 - 1 0
+533 0 - 0 0
+547 0 A 1 0
+549 0 - 0 0

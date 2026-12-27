@@ -1,0 +1,1199 @@
+[miifighter]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[miiswordsman]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[miigunner]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[mario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+tee_hem = 0.55
+
+[donkey]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_Dnek01__swing"]
+hide = []
+skirt = false
+tee_hem = 0.6
+
+[link]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SayaN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BHem0__swing", "SWG_BagA0__swing", "SWG_BagB0__swing", "SWG_FHem1__swing", "SWG_LBHem0__swing", "SWG_LFHem1__swing", "SWG_LSHem1__swing", "SWG_RBHem0__swing", "SWG_RFHem1__swing", "SWG_RSHem1__swing", "SWG_sodeLa01__swing", "SWG_sodeLb01__swing", "SWG_sodeRa01__swing", "SWG_sodeRb01__swing"]
+hide = ["Gamemodel#1"]
+skirt = false
+
+[samus]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.2, 1.0]
+
+[yoshi]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "SpineN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[kirby]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.41 of its height
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.410
+cut_below = 0.100
+skirt = false
+tee_band = [0.08, 0.55]
+
+[fox]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailNa", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[pikachu]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailN", "HLP_NeckJb"]
+hide = []
+skirt = false
+tee_hem = 0.7
+
+[luigi]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+tee_hem = 0.55
+
+[captain]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Scarf0__swing"]
+hide = []
+skirt = false
+
+[ness]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[peach]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+hide = ["fullhands#0", "fullhands#6", "fullhands#7"]
+skirt = true
+
+[koopa]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailNa", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.3, 0.9]
+tee_hem = 0.5
+
+[zelda]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BSkirt0__swing", "SWG_FMaedare0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+hide = ["skirt_VIS_O_OBJ16#0", "group128_O_OBJ", "full_hand#2"]
+skirt = true
+
+[sheik]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[marth]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LBHip0__swing", "SWG_LFLeg0__swing", "SWG_LMant0__swing", "SWG_RBHip0__swing", "SWG_RFLeg0__swing", "SWG_RMant0__swing"]
+hide = ["Gamemodel#2", "Gamemodel#6", "Gamemodel#7"]
+skirt = false
+
+[gamewatch]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "BodyHaveN"]
+hide = []
+skirt = false
+
+[ganon]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_CMant0__swing", "SWG_LKoshi0__swing", "SWG_LMant0__swing", "SWG_RKoshi0__swing", "SWG_RMant0__swing"]
+hide = ["KosiR_O_OBJ#0", "KosiR_O_OBJ#1", "KosiL_O_OBJ#0", "KosiL_O_OBJ#1", "Gamemodel#1", "Gamemodel#4"]
+skirt = false
+tee_front = [0.0, -0.15, 1.0]
+
+[falco]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailNa"]
+hide = []
+skirt = false
+
+[wario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CJacketBNa_01__swing", "SWG_LJacketBNa_01__swing", "SWG_LJacketFNa_01__swing", "SWG_LJacketNa_01__swing", "SWG_RJacketBNa_01__swing", "SWG_RJacketFNa_01__swing", "SWG_RJacketNa_01__swing"]
+hide = ["Gamemodel#1", "Gamemodel#6"]
+skirt = false
+
+[metaknight]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+pants = []
+none = []
+hide = ["Mantle_VIS_O_OBJ"]
+cut_above = 0.200
+cut_below = 0.100
+skirt = false
+tee_band = [0.05, 0.5]
+
+[pit]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Lwing01N", "Rwing01N", "SWG_LBKoshinuno0__swing", "SWG_LFKoshinuno0__swing", "SWG_LKata0__swing", "SWG_LSKoshinuno0__swing", "SWG_RBKoshinuno0__swing", "SWG_RKata0__swing"]
+hide = ["Gamemodel#3", "Gamemodel#5"]
+skirt = false
+
+[szerosuit]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = true
+tee_hem = 0.3
+
+[pikmin]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.35, 0.9]
+
+[diddy]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN"]
+hide = []
+skirt = false
+tee_hem = 0.6
+tee_front = [0.0, -0.3, 0.9]
+
+[dedede]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.44 of its height
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+pants = []
+none = []
+hide = ["dedede_normal_VIS_O_OBJ#0", "dedede_normal_VIS_O_OBJ#1", "dedede_normal_VIS_O_OBJ#2"]
+cut_above = 0.443
+cut_below = 0.100
+skirt = false
+tee_front = [0.0, 0.0, 1.0, 0]
+
+[ike]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_0_uwagitop__swing", "SWG_1_uwagitop__swing", "SWG_4_uwagitop__swing", "SWG_7_uwagitop__swing", "SWG_8_uwagitop__swing", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing", "SWG_Tare1__swing"]
+hide = ["moyou_O_OBJ_O_SORTBIAS10_", "mantle_ura2_O_OBJ_O_SORTEACHNODE"]
+skirt = false
+
+[lucario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailbaseN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[robot]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["Waist6N"]
+pants = ["HipN"]
+none = ["LHand1N", "RHand1N", "NeckN"]
+hide = []
+skirt = false
+
+[toonlink]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SayaN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[lizardon]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingN", "TailJ"]
+hide = []
+skirt = false
+tee_hem = 0.6
+
+[sonic]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_LFinN__swing", "SWG_RFinN__swing", "SWG_TailN__swing"]
+hide = []
+skirt = false
+
+[purin]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.27 of its height
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.270
+cut_below = 0.100
+skirt = false
+tee_band = [0.08, 0.55]
+
+[mariod]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_LBCoat0__swing", "SWG_LCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSBCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSBCoat0__swing", "SWG_RSCoat0__swing", "SWG_chosin1N__swing"]
+hide = ["stethoscope_VIS_O_OBJ#0", "stethoscope_VIS_O_OBJ#1"]
+skirt = false
+tee_hem = 0.55
+tee_front = [0.0, -0.2, 0.9]
+
+[lucina]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing", "SWG_Bhem_0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+tee_front = [0.0, -0.15, 0.95]
+
+[pitb]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Lwing01N", "Rwing01N", "SWG_LBKoshinuno0__swing", "SWG_LFKoshinuno0__swing", "SWG_LKata0__swing", "SWG_LSKoshinuno0__swing", "SWG_RBKoshinuno0__swing", "SWG_RKata0__swing"]
+hide = ["fullhand#3", "fullhand#4", "fullhand#6"]
+skirt = false
+
+[rosetta]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_Hair__shit", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+hide = ["polySurface159_O_OBJ_O_SORTEACHNODE", "skirt_VIS_O_OBJ#0", "skirt_VIS_O_OBJ#1", "skirt_VIS_O_OBJ#2", "fullhand#0", "fullhand#6", "fullhand#8", "fullhand#9"]
+skirt = true
+
+[wiifit]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_WiiFit002neck__shit"]
+hide = []
+skirt = true
+tee_hem = 0.3
+
+[littlemac]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.25, 0.9]
+
+[murabito]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BShirt0__swing", "SWG_FShirt0__swing", "SWG_LFShirt0__swing", "SWG_LPants0__swing", "SWG_LShirt0__swing", "SWG_RFShirt0__swing", "SWG_RPants0__swing", "SWG_RShirt0__swing"]
+hide = []
+skirt = false
+
+[palutena]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "ShieldN", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_LSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RSSkirt0__swing", "SWG_RSkirt0__swing"]
+hide = ["Gamemodel#1", "Gamemodel#2", "Gamemodel#3", "Gamemodel#7"]
+skirt = true
+
+[reflet]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_footL__shit", "SWG_footR__shit", "SWG_BCoat0__swing", "SWG_LBCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSCoat0__swing"]
+hide = ["fullhands#3", "fullhands#4"]
+skirt = false
+
+[duckhunt]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "DuckBustN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailNa", "DuckNeckN", "DuckLHanda", "DuckLHandb", "DuckRHanda", "DuckRHandb", "DuckLFootJ", "DuckRFootJ", "DuckTailN", "HLP_Lcape", "HLP_Rcape"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.15, 1.0]
+
+[koopajr]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "ClownLShoulderJ", "ClownRShoulderJ"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "ClownLEyeJ1", "ClownLHandJ", "ClownREyeJ1", "ClownRHandJ", "ClownTongueJ1"]
+hide = []
+skirt = false
+
+[shulk]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_LBvest0__swing", "SWG_LSvest0__swing", "SWG_Lvest0__swing", "SWG_RBvest0__swing", "SWG_RSvest0__swing", "SWG_Rvest0__swing", "SWG_necklace0__swing"]
+hide = ["headGamemodel#2", "headGamemodel#3"]
+skirt = false
+
+[gekkouga]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_LLegB_01__swing", "SWG_Lwater01__swing", "SWG_RLegB_01__swing", "SWG_Rwater01__swing"]
+hide = ["Gamemodel#2"]
+skirt = false
+tee_front = [0.0, -0.3, 0.9]
+tee_hem = 0.5
+
+[pacman]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.51 of its height
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.505
+cut_below = 0.100
+skirt = false
+tee_front = [0.0, 0.0, 1.0, 0]
+
+[rockman]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN"]
+hide = []
+skirt = false
+
+[mewtwo]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_TaiNa__swing"]
+hide = []
+skirt = false
+
+[ryu]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_LObi1__swing", "SWG_RObi1__swing", "SWG_BDogiG1__swing", "SWG_FDogiA1__swing", "SWG_FDogiAa__swing", "SWG_FDogiAb__swing", "SWG_LDogiB1__swing", "SWG_LDogiC1__swing", "SWG_LDogiD1__swing", "SWG_LDogiE1__swing", "SWG_Lleg1__swing", "SWG_RDogiH1__swing", "SWG_RDogiI1__swing", "SWG_RDogiJ1__swing", "SWG_RDogiK1__swing", "SWG_Rleg1__swing"]
+hide = ["group299_O_OBJ_O_SORTEACHNODE", "group300_O_OBJ_O_SORTBIASm2__O_SORTEACHNODE", "Gamemodel#3"]
+skirt = false
+tee_front = [0.0, -0.2, 1.0]
+
+[lucas]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[roy]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing", "SWG_LFoot1__swing", "SWG_RFoot1__swing", "SWG_belt1__swing"]
+hide = ["mant_O_OBJ_O_SORTEACHNODE#0", "mant_O_OBJ_O_SORTEACHNODE#1"]
+skirt = false
+
+[cloud]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+hide = []
+skirt = false
+
+[bayonetta]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingbaseN", "SWG_LArm0__swing", "SWG_LBArm0__swing", "SWG_LFArm0__swing", "SWG_LFSBust0__swing", "SWG_RArm0__swing", "SWG_RBArm0__swing", "SWG_RFArm0__swing", "SWG_RFSBust0__swing"]
+hide = ["gun_arm_l_VIS_O_OBJ#0", "gun_arm_l_VIS_O_OBJ#1", "gun_arm_r_VIS_O_OBJ#0", "gun_arm_r_VIS_O_OBJ#1", "charm_arm_l_VIS_O_OBJ", "charm_arm_r_VIS_O_OBJ", "charm_leg_l_O_OBJ", "charm_leg_r_O_OBJ"]
+skirt = true
+tee_hem = 0.3
+
+[kamui]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "LWingNa", "RWingNa", "SWG_BNuno0__swing", "SWG_CMant0__swing", "SWG_CNuno0__swing", "SWG_HNuno0__swing", "SWG_LMant0__swing", "SWG_LNuno0__swing", "SWG_RMant0__swing", "SWG_SNuno0__swing"]
+hide = ["kamui_Mantle_VIS_O_OBJ"]
+skirt = false
+
+[koopag]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailNa"]
+hide = []
+skirt = false
+
+[warioman]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMantN_1__swing", "SWG_LMantN_1__swing", "SWG_RMantN_1__swing"]
+hide = []
+skirt = false
+
+[littlemacg]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN"]
+hide = []
+skirt = false
+
+[lucariom]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "TailbaseN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_TailbaseN1__swing"]
+hide = []
+skirt = false
+
+[miifighter.c04]
+# c04: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_0_hairtop__swing"]
+
+[miifighter.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_0_hairtop__swing"]
+
+[miifighter.c12]
+# c12: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CBSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+
+[miifighter.c13]
+# c13: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CBSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+
+[miifighter.c18]
+# c18: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_0_hairtop__swing"]
+
+[miifighter.c19]
+# c19: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_0_hairtop__swing"]
+
+[miiswordsman.c04]
+# c04: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN", "SWG_hip_C01__shit"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BHip0__swing", "SWG_FHip0__swing", "SWG_LBLeg0__swing", "SWG_LFLeg0__swing", "SWG_RBLeg0__swing", "SWG_RFLeg0__swing"]
+
+[miiswordsman.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN", "SWG_hip_C01__shit"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BHip0__swing", "SWG_FHip0__swing", "SWG_LBLeg0__swing", "SWG_LFLeg0__swing", "SWG_RBLeg0__swing", "SWG_RFLeg0__swing"]
+
+[miiswordsman.c10]
+# c10: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing"]
+
+[miiswordsman.c11]
+# c11: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing"]
+hide = ["gamemodel#2"]
+
+[miiswordsman.c14]
+# c14: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_Lmant", "HLP_RTekubiJb", "HLP_Rmant", "SWG_CMant0__swing"]
+
+[miiswordsman.c15]
+# c15: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_Lmant", "HLP_RTekubiJb", "HLP_Rmant", "SWG_CMant0__swing"]
+
+[miigunner.c02]
+# c02: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CBcoat0__swing", "SWG_LBcoat0__swing", "SWG_LFScoat0__swing", "SWG_LFcoat0__swing", "SWG_LScoat0__swing", "SWG_RBcoat0__swing", "SWG_RFScoat0__swing", "SWG_RFcoat0__swing", "SWG_RScoat0__swing"]
+
+[miigunner.c03]
+# c03: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CBcoat0__swing", "SWG_LBcoat0__swing", "SWG_LFScoat0__swing", "SWG_LFcoat0__swing", "SWG_LScoat0__swing", "SWG_RBcoat0__swing", "SWG_RFScoat0__swing", "SWG_RFcoat0__swing", "SWG_RScoat0__swing"]
+
+[miigunner.c10]
+# c10: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN", "SWG_hip_C01__shit"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BHip0__swing", "SWG_LFLeg0__swing", "SWG_RFLeg0__swing"]
+
+[miigunner.c11]
+# c11: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN", "SWG_hip_C01__shit"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BHip0__swing", "SWG_LFLeg0__swing", "SWG_RFLeg0__swing"]
+
+[miigunner.c13]
+# c13: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+
+[miigunner.c16]
+# c16: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_FSkirt0__swing"]
+
+[marth.c06]
+# c06: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LBHip0__swing", "SWG_LFLeg0__swing", "SWG_LMant0__swing", "SWG_RBHip0__swing", "SWG_RFLeg0__swing", "SWG_RMant0__swing"]
+hide = ["Gamemodel#7", "Gamemodel#8"]
+
+[purin.c01]
+# c01: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.200
+cut_below = 0.100
+
+[purin.c02]
+# c02: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.21 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.213
+cut_below = 0.100
+
+[purin.c03]
+# c03: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.200
+cut_below = 0.100
+
+[purin.c04]
+# c04: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.23 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.233
+cut_below = 0.100
+
+[purin.c05]
+# c05: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.200
+cut_below = 0.100
+
+[purin.c06]
+# c06: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.200
+cut_below = 0.100
+
+[purin.c07]
+# c07: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.200
+cut_below = 0.100
+
+[lucina.c01]
+# c01: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c02]
+# c02: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c03]
+# c03: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c04]
+# c04: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c06]
+# c06: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[lucina.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_Bhem_0__swing", "SWG_CMant0__swing", "SWG_LBShem_0__swing", "SWG_LFhem_0__swing", "SWG_LMant0__swing", "SWG_LShem_0__swing", "SWG_RBShem_0__swing", "SWG_RFhem_0__swing", "SWG_RMant0__swing", "SWG_RShem_0__swing", "SWG_belt0__swing"]
+hide = ["handFalchion_VIS_O_OBJ", "full_hands#2"]
+skirt = true
+
+[rosetta.c01]
+# c01: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_Hair__shit", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+hide = ["polySurface159_O_OBJ_O_SORTEACHNODE", "skirt_VIS_O_OBJ#0", "skirt_VIS_O_OBJ#1", "skirt_VIS_O_OBJ#2", "Gamemodel#5", "Gamemodel#7", "Gamemodel#8", "Gamemodel#9"]
+skirt = true
+
+[rosetta.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_Hair__shit", "SWG_BSkirt0__swing", "SWG_FSkirt0__swing", "SWG_LBSkirt0__swing", "SWG_LFSkirt0__swing", "SWG_LSSkirt0__swing", "SWG_RBSkirt0__swing", "SWG_RFSkirt0__swing", "SWG_RSSkirt0__swing"]
+hide = ["polySurface159_O_OBJ_O_SORTEACHNODE", "skirt_VIS_O_OBJ#0", "skirt_VIS_O_OBJ#1", "skirt_VIS_O_OBJ#2", "Gamemodel#5", "Gamemodel#7", "Gamemodel#8", "Gamemodel#9"]
+skirt = true
+
+[littlemac.c08]
+# c08: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c09]
+# c09: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c10]
+# c10: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c11]
+# c11: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c12]
+# c12: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c13]
+# c13: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c14]
+# c14: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[littlemac.c15]
+# c15: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb"]
+
+[koopajr.c03]
+# c03: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "ClownLShoulderJ", "ClownRShoulderJ"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "ClownLEyeJ1", "ClownLHandJ", "ClownREyeJ1", "ClownRHandJ", "ClownTongueJ1", "SWG_Lring01__swing", "SWG_Rring01__swing"]
+hide = ["Gamemodel#6"]
+
+[pacman.c07]
+# c07: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.51 of its height)
+how = "auto"
+body = "band"
+shirt = ["TransN"]
+cut_above = 0.505
+cut_below = 0.100
+
+[roy.c08]
+# c08: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "Saya01N", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CMant0__swing", "SWG_LMant0__swing", "SWG_RMant0__swing", "SWG_LFoot1__swing", "SWG_RFoot1__swing", "SWG_belt1__swing"]
+
+[cloud.c01]
+# c01: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_R_Hifoot__swing", "SWG_R_Lowfoot__swing", "SWG_R_eri__swing", "SWG_epron_a3__swing", "SWG_epron_b3__swing", "SWG_epron_c3__swing", "SWG_epron_d1__swing", "SWG_epron_e1__swing", "SWG_epron_ff1__swing", "SWG_holster1__swing", "SWG_l_Hifoot__swing", "SWG_l_Lowfoot__swing", "SWG_l_eri__swing", "SWG_ribon__swing", "SWG_waistA1__swing", "SWG_waistB1__swing", "SWG_wolf__swing"]
+hide = ["AC_Shol_O_OBJ#0", "sword_folder1_O_OBJ#0", "sword_folder1_O_OBJ#1", "sword_folder1_O_OBJ#2", "group126_O_OBJ#0", "group126_O_OBJ#1", "group126_O_OBJ#2", "sword_folder6_O_OBJ#0", "sword_folder6_O_OBJ#1", "sword_folder6_O_OBJ#2", "group127_O_OBJ#0", "group127_O_OBJ#1", "group127_O_OBJ#2", "Gamemodel#7"]
+
+[cloud.c03]
+# c03: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_R_Hifoot__swing", "SWG_R_Lowfoot__swing", "SWG_R_eri__swing", "SWG_epron_a3__swing", "SWG_epron_b3__swing", "SWG_epron_c3__swing", "SWG_epron_d1__swing", "SWG_epron_e1__swing", "SWG_epron_ff1__swing", "SWG_holster1__swing", "SWG_l_Hifoot__swing", "SWG_l_Lowfoot__swing", "SWG_l_eri__swing", "SWG_ribon__swing", "SWG_waistA1__swing", "SWG_waistB1__swing", "SWG_wolf__swing"]
+hide = ["AC_Shol_O_OBJ#0", "sword_folder1_O_OBJ#0", "sword_folder1_O_OBJ#1", "sword_folder1_O_OBJ#2", "group126_O_OBJ#0", "group126_O_OBJ#1", "group126_O_OBJ#2", "sword_folder6_O_OBJ#0", "sword_folder6_O_OBJ#1", "sword_folder6_O_OBJ#2", "group127_O_OBJ#0", "group127_O_OBJ#1", "group127_O_OBJ#2", "Gamemodel#7"]
+
+[cloud.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_R_Hifoot__swing", "SWG_R_Lowfoot__swing", "SWG_R_eri__swing", "SWG_epron_a3__swing", "SWG_epron_b3__swing", "SWG_epron_c3__swing", "SWG_epron_d1__swing", "SWG_epron_e1__swing", "SWG_epron_ff1__swing", "SWG_holster1__swing", "SWG_l_Hifoot__swing", "SWG_l_Lowfoot__swing", "SWG_l_eri__swing", "SWG_ribon__swing", "SWG_waistA1__swing", "SWG_waistB1__swing", "SWG_wolf__swing"]
+hide = ["AC_Shol_O_OBJ#0", "sword_folder1_O_OBJ#0", "sword_folder1_O_OBJ#1", "sword_folder1_O_OBJ#2", "group126_O_OBJ#0", "group126_O_OBJ#1", "group126_O_OBJ#2", "sword_folder6_O_OBJ#0", "sword_folder6_O_OBJ#1", "sword_folder6_O_OBJ#2", "group127_O_OBJ#0", "group127_O_OBJ#1", "group127_O_OBJ#2", "Gamemodel#7", "Gamemodel#8"]
+
+[cloud.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_R_Hifoot__swing", "SWG_R_Lowfoot__swing", "SWG_R_eri__swing", "SWG_epron_a3__swing", "SWG_epron_b3__swing", "SWG_epron_c3__swing", "SWG_epron_d1__swing", "SWG_epron_e1__swing", "SWG_epron_ff1__swing", "SWG_holster1__swing", "SWG_l_Hifoot__swing", "SWG_l_Lowfoot__swing", "SWG_l_eri__swing", "SWG_ribon__swing", "SWG_waistA1__swing", "SWG_waistB1__swing", "SWG_wolf__swing"]
+hide = ["AC_Shol_O_OBJ#0", "sword_folder1_O_OBJ#0", "sword_folder1_O_OBJ#1", "sword_folder1_O_OBJ#2", "group126_O_OBJ#0", "group126_O_OBJ#1", "group126_O_OBJ#2", "sword_folder6_O_OBJ#0", "sword_folder6_O_OBJ#1", "sword_folder6_O_OBJ#2", "group127_O_OBJ#0", "group127_O_OBJ#1", "group127_O_OBJ#2", "Gamemodel#7", "Gamemodel#8"]
+
+[bayonetta.c04]
+# c04: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingbaseN", "SWG_LBArm0__swing", "SWG_LFArm0__swing", "SWG_LFSArm0__swing", "SWG_RBArm0__swing", "SWG_RFArm0__swing", "SWG_RFSArm0__swing"]
+hide = ["gun_arm_l_VIS_O_OBJ#0", "gun_arm_l_VIS_O_OBJ#1", "gun_arm_r_VIS_O_OBJ#0", "gun_arm_r_VIS_O_OBJ#1", "charm_arm_l_VIS_O_OBJ", "charm_arm_r_VIS_O_OBJ", "charm_leg_l_O_OBJ", "charm_leg_r_O_OBJ"]
+skirt = true
+
+[bayonetta.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingbaseN", "SWG_LBArm0__swing", "SWG_LFArm0__swing", "SWG_LFSArm0__swing", "SWG_RBArm0__swing", "SWG_RFArm0__swing", "SWG_RFSArm0__swing"]
+hide = ["gun_arm_l_VIS_O_OBJ#0", "gun_arm_l_VIS_O_OBJ#1", "gun_arm_r_VIS_O_OBJ#0", "gun_arm_r_VIS_O_OBJ#1", "charm_arm_l_VIS_O_OBJ", "charm_arm_r_VIS_O_OBJ", "charm_leg_l_O_OBJ", "charm_leg_r_O_OBJ"]
+skirt = true
+
+[bayonetta.c06]
+# c06: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingbaseN", "SWG_LBArm0__swing", "SWG_LFArm0__swing", "SWG_LFSArm0__swing", "SWG_RBArm0__swing", "SWG_RFArm0__swing", "SWG_RFSArm0__swing"]
+hide = ["gun_arm_l_VIS_O_OBJ#0", "gun_arm_l_VIS_O_OBJ#1", "gun_arm_r_VIS_O_OBJ#0", "gun_arm_r_VIS_O_OBJ#1", "charm_arm_l_VIS_O_OBJ", "charm_arm_r_VIS_O_OBJ", "charm_leg_l_O_OBJ", "charm_leg_r_O_OBJ"]
+skirt = true
+
+[bayonetta.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names; skirt (the default list))
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "WingbaseN", "SWG_LBArm0__swing", "SWG_LFArm0__swing", "SWG_LFSArm0__swing", "SWG_RBArm0__swing", "SWG_RFArm0__swing", "SWG_RFSArm0__swing"]
+hide = ["gun_arm_l_VIS_O_OBJ#0", "gun_arm_l_VIS_O_OBJ#1", "gun_arm_r_VIS_O_OBJ#0", "gun_arm_r_VIS_O_OBJ#1", "charm_arm_l_VIS_O_OBJ", "charm_arm_r_VIS_O_OBJ", "charm_leg_l_O_OBJ", "charm_leg_r_O_OBJ"]
+skirt = true
+
+[reflet.c01]
+# c01: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_footL__shit", "SWG_footR__shit", "SWG_BCoat0__swing", "SWG_LBCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSCoat0__swing"]
+hide = ["fullhands#2", "fullhands#6"]
+
+[reflet.c03]
+# c03: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_footL__shit", "SWG_footR__shit", "SWG_BCoat0__swing", "SWG_LBCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSCoat0__swing"]
+hide = ["fullhands#2", "fullhands#6"]
+
+[reflet.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_footL__shit", "SWG_footR__shit", "SWG_BCoat0__swing", "SWG_LBCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSCoat0__swing"]
+hide = ["fullhands#2", "fullhands#6"]
+
+[reflet.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_footL__shit", "SWG_footR__shit", "SWG_BCoat0__swing", "SWG_LBCoat0__swing", "SWG_LFCoat0__swing", "SWG_LSCoat0__swing", "SWG_RBCoat0__swing", "SWG_RFCoat0__swing", "SWG_RSCoat0__swing"]
+hide = ["fullhands#2", "fullhands#6"]
+
+[wario.c04]
+# c04: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CJacketBNa_01__swing", "SWG_LJacketBNa_01__swing", "SWG_LJacketFNa_01__swing", "SWG_LJacketNa_01__swing", "SWG_RJacketBNa_01__swing", "SWG_RJacketFNa_01__swing", "SWG_RJacketNa_01__swing"]
+
+[wario.c05]
+# c05: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CJacketBNa_01__swing", "SWG_LJacketBNa_01__swing", "SWG_LJacketFNa_01__swing", "SWG_LJacketNa_01__swing", "SWG_RJacketBNa_01__swing", "SWG_RJacketFNa_01__swing", "SWG_RJacketNa_01__swing"]
+
+[wario.c06]
+# c06: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CJacketBNa_01__swing", "SWG_LJacketBNa_01__swing", "SWG_LJacketFNa_01__swing", "SWG_LJacketNa_01__swing", "SWG_RJacketBNa_01__swing", "SWG_RJacketFNa_01__swing", "SWG_RJacketNa_01__swing"]
+
+[wario.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "HLP_Waist"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "HLP_LTekubiJb", "HLP_RTekubiJb", "SWG_CJacketBNa_01__swing", "SWG_LJacketBNa_01__swing", "SWG_LJacketFNa_01__swing", "SWG_LJacketNa_01__swing", "SWG_RJacketBNa_01__swing", "SWG_RJacketFNa_01__swing", "SWG_RJacketNa_01__swing"]
+
+[shulk.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "RHandN", "NeckN", "SWG_LBvest0__swing", "SWG_LSvest0__swing", "SWG_Lvest0__swing", "SWG_RBvest0__swing", "SWG_RSvest0__swing", "SWG_Rvest0__swing", "SWG_necklace0__swing"]

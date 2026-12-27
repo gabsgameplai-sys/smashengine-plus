@@ -1,0 +1,14 @@
+# Mythra: a dash at Fox, a jump and Photon Edge (side B) in the air next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_w42a_airhit.txt out.jsonl --ticks 800
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+313 0 - 0 0
+314 0 X -1 0
+316 0 - 0 0
+336 0 B -1 0
+338 0 - 0 0

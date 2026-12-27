@@ -1,0 +1,9 @@
+# Brawl specials: Kirby, Hammer on the ground, whiffed (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0
+450 0 - 0 0

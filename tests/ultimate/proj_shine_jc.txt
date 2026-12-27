@@ -1,0 +1,29 @@
+# Jumping out of the reflector: port 0 (x=36 facing left) down specials at 300 and presses jump at 305,
+# 310 and 320 while B is held (the loop takes no jump); at 400 a reflector that reflects nothing, jump
+# pressed at 404; at 480 port 1 (a scripted CPU at x=-36 facing right) shoots as port 0 holds his
+# reflector, and port 0 jumps out of the reflect's SPECIAL_LW_HIT at 503 (it takes the jump).
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/proj_shine_jc.txt out.jsonl --ticks 600
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 -1
+301 0 B 0 0
+305 0 BX 0 0
+306 0 B 0 0
+310 0 BX 0 0
+311 0 B 0 0
+320 0 BX 0 0
+321 0 - 0 0
+400 0 B 0 -1
+401 0 - 0 0
+404 0 X 0 0
+405 0 - 0 0
+480 0 B 0 -1
+480 1 B 0 0
+481 0 B 0 0
+482 1 - 0 0
+503 0 BX 0 0
+505 0 B 0 0
+530 0 - 0 0

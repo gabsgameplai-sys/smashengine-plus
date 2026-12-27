@@ -1,0 +1,15 @@
+# ken: normals script 'nrm_tilts' (utilt dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_nrm_utilt_dtilt.txt out.jsonl --ticks 640
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+408 0 - 0 0
+436 0 A 0 0.6
+438 0 - 0 0
+503 0 - -1 0
+527 0 - 0 0
+553 0 A 0 -0.6
+555 0 - 0 0

@@ -1,0 +1,18 @@
+# Mewtwo stores a Shadow Ball (ref: ftMt_SpecialNLoop_IASA: a shield button enters Cancel, which drops the ball in his hands but keeps the
+# charge in x2234) and uses it later: B, charge a while, L (SpecialNCancel), wait, B again (the Start state makes the ball with the stored
+# charge, no release lag), B shoots it at that level. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+210 0 L 0 0
+212 0 - 0 0
+300 0 B 0 0
+301 0 - 0 0
+330 0 B 0 0
+331 0 - 0 0
+600 0 - 0 0

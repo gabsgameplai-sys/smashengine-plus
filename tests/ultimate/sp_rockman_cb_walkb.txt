@@ -1,0 +1,10 @@
+# rockman: the Crash Bomber (side special at 480) against Fox who walks AWAY from Mega Man from 485 (stick -0.4: he turns and walks; the bomb catches him in the walk loop). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_cb_walkb.txt out.jsonl --ticks 700
+fighters rockman fox
+stage end
+items off
+
+480 0 B -1 0
+482 0 - 0 0
+485 1 - -0.4 0
+640 1 - 0 0

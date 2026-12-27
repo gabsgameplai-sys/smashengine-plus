@@ -1,0 +1,11 @@
+# Brawl specials: Lucario's ExtremeSpeed aimed to the left (the stick turned in its start) (Final Destination).
+# Port 0 (Lucario, x=+60, facing left); port 1 (Fox, x=-60) is a dummy.
+fighters lucario fox
+stage final
+items off
+dummy 1
+
+236 0 B 0 127
+238 0 - 0 127
+255 0 - -127 0
+460 0 - 0 0

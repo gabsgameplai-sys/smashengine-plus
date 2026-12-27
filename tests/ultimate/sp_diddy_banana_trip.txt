@@ -1,0 +1,12 @@
+# diddy: Diddy turns to face right (a light tilt back), places a Banana Peel behind him (toward Fox); Fox walks into it from tick 420 and trips; nobody moves after 500. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_banana_trip.txt out.jsonl --ticks 800
+fighters diddy fox
+stage end
+items off
+
+330 0 - 0.4 0
+333 0 - 0 0
+360 0 B 0 -1
+362 0 - 0 0
+420 1 - 0.6 0
+500 1 - 0 0

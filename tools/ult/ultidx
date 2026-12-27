@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""ultidx [--rebuild]
+
+Prints a table of contents of research/ultimate/status_interpreter.md: line range, section number, heading, how many
+scenarios (tests/ultimate/*) the section names, and the first two. The last line says how many sections there are and
+notes duplicate or out-of-order section numbers. The index is cached in /tmp/smashengine/ultinfo/ (rebuilt when a source
+changes); `ultinfo --toc` prints the same table. Read a section with: sed -n 'START,ENDp' research/ultimate/status_interpreter.md
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import ultlib
+
+if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+    print(__doc__)
+    sys.exit(0)
+idx = ultlib.build_index() if "--rebuild" in sys.argv else ultlib.index()
+print("\n".join(ultlib.toc_lines(idx)))

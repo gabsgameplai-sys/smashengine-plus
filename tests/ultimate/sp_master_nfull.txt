@@ -1,0 +1,11 @@
+# master: a dash at an idle Fox, then Failnaught held 100 ticks (fully charged, fires by itself or on release) next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_nfull.txt out.jsonl --ticks 800
+fighters master fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 B 0 0
+436 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: R.O.B., Robo Beam fired to the right, away from the dummy (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+219 0 - 0 0
+250 0 B 0 0
+252 0 - 0 0
+420 0 - 0 0

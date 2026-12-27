@@ -1,0 +1,11 @@
+# Brawl hits: Wario's dash attack on a standing Fox dummy (Final Destination).
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+285 0 A -127 0
+287 0 - -127 0
+292 0 - 0 0
+450 0 - 0 0

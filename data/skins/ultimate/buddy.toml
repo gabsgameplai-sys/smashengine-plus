@@ -1,0 +1,7 @@
+# Banjo & Kazooie: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# Kazooie has a texture of her own, named like clothing ("def_partner"): she is a bird, all feathers.
+[[texture]]
+name = "def_partner_001_col"
+label = "body.feathers"

@@ -1,0 +1,17 @@
+# Brawl Samus: the air tether recovery: she full-hops out past Final Destination's right ledge without turning (facing the stage), catches it, lets go
+# with the stick away (320) and presses Z at 322: AirCatch, Air_Lasso_Reach / Hang / Rewind, the ledge hang.
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 - 127 0
+322 0 - 0 0
+322 0 Z 0 0
+324 0 - 0 0
+520 0 - 0 0

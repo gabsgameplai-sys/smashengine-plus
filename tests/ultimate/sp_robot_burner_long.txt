@@ -1,0 +1,11 @@
+# robot: the Robo Burner held until the fuel runs out (up B at 340, held 400 ticks), then a second burner. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_burner_long.txt out.jsonl --ticks 1100
+fighters robot fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+740 0 - 0 0
+900 0 B 0 1
+930 0 - 0 0

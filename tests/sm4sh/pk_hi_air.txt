@@ -1,0 +1,12 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party): Winged Pikmin from a jump with 3 Pikmin: the lift, the Pikmin's flight, the fall
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_hi_air.txt out.jsonl --ticks 640
+# Final Destination, Fox (dummy) stands still, items off. Olimar runs from tick 300 to the stand-off (13 units) unless the script says otherwise.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+325 0 B 0 1
+327 0 - 0 0

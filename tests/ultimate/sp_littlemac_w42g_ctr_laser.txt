@@ -1,0 +1,11 @@
+# littlemac: Slip Counter (down B) held while Fox fires his blaster (port 1 B) at him: does a projectile trigger the counter. Final Destination, items off, Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_w42g_ctr_laser.txt out.jsonl --ticks 600
+fighters littlemac fox
+stage end
+items off
+
+340 1 B 0 0
+342 1 - 0 0
+350 0 B 0 -1
+352 0 - 0 -1
+420 0 - 0 0

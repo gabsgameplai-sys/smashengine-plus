@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Counter in the air, missed (Final Destination).
+# Port 0 (Ike) full-hops on tick 220 and presses down-B on tick 232; port 1 (Fox) is a dummy.
+# Expect: the air SpecialLw (stop energy mode 6 from the speed x IC 4021, gravity -IC 4023 up to IC 4024), its end.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 -100
+234 0 - 0 0

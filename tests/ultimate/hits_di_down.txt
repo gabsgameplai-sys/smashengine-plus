@@ -1,0 +1,16 @@
+# DI: Mario's forward smash hits Fox (port 1, 50%) on tick 405 (15 frames of hitlag, 405-419) and
+# launches him (tumble) away to the left. Fox holds the stick down from the tick after the hit, all
+# through hitlag, until well after launch. Compare the launch vectors of hits_di_none/up/down/in/out
+# (the "di" event at the end of hitlag). Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_di_down.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+percent 1 50
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A -1 0
+392 0 - 0 0
+406 1 - 0 -1
+450 1 - 0 0

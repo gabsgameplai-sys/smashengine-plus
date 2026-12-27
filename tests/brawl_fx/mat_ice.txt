@@ -1,0 +1,13 @@
+# Brawl: Mario's dust effects on Summit (ICE), whose floors are material 14 (the SCLA entry that adds ef_common 128 IceLanding to the landing
+# smoke) and 22 (default): a full jump and landing, a forward smash (effects check, tools/fxrec.sh; claims brawl.fx.material-effects, brawl.fx.material-table).
+# (The Summit's moving platforms are not in step with the game's in the sim: the landing comes later than the game's.)
+fighters mario fox
+stage ice
+items off
+dummy 1
+
+240 0 X 0 0
+248 0 - 0 0
+330 0 - 0 0 127 0
+336 0 - 0 0 0 0
+400 0 - 0 0 0 0

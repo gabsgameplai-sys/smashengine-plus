@@ -1,0 +1,12 @@
+# Brawl: Ness runs off the right edge and holds PSI Magnet in the air until he is KO'd; after the rebirth he uses it again on the stage (the dome and the
+# Magnet's state must not carry over). Effects/regression only, not in the suite. Claim brawl.fx.ko-articles.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+290 0 B 127 -127
+400 0 - 0 0
+600 0 B 0 -127
+660 0 - 0 0

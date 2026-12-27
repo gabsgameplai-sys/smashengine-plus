@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of falco (port 0, from tick 0) and fox (port 1, from 89, facing right: its EntryL clip); nobody acts (research/entrances.md).
+fighters falco fox
+stage final
+items off
+
+260 0 - 0 0

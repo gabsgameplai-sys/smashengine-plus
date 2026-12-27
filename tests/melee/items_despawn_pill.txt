@@ -1,0 +1,20 @@
+# The break sound of a pill (ItemAttr.x7C = 90033, played by it_8027327C in Item_8026A8EC when a hit ends the pill, destroy_type
+# 2; the break gfx is 0x41C, a hit spark's id): Dr. Mario's Megavitamin on Final Destination as specials_drmario_n, away from the
+# dummy and then into its side (the hit at tick 449 plays 90033 as well as the pill's own 90030).
+fighters drmario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+200 0 X 0 0
+203 0 - 0 0
+215 0 B 0 0
+216 0 - 0 0
+300 0 - 127 0
+335 0 - 0 0
+400 0 B 0 0
+401 0 - 0 0
+520 0 - 0 0

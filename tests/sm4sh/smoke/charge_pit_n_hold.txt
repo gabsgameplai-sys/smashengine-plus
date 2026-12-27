@@ -1,0 +1,14 @@
+# Pit holds B 30 ticks at spawn (Palutena's Arrow charges while held) and lets go: the arrow flies (playtest 2026-12-08, claim sm4sh.weapon.held-charge).
+# Smoke scenario (see ryu_jab_series.txt) on its own Cemu recording, build-sim/sm4sh/sp_pit_n_hold.jsonl (+ .sys), made from these inputs with
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/smoke/charge_pit_n_hold.txt sp_pit_n_hold.jsonl --ticks 520
+# The held shot: the game: made 306, flies 335.
+# base: sp_pit_n_hold.jsonl
+# expect: item_made 0 306
+# expect: item_flies 0 335
+fighters pit fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+330 0 - 0 0

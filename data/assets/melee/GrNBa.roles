@@ -1,0 +1,19 @@
+stage GrNBa | Battlefield | grbattle.c
+gobj 0 | logic | camera, lights and map animation holder | traced | grbattle.c:grBattle_GObj0_Callback0 | starts map animation set 0; in a demo fight it also moves the four spawn-point joints to the demo positions (grLib_801C9A70)
+gobj 1 | sky | background variant (initial, scene A) | traced | grbattle.c:grBattle_80219D84,grBattle_GObj1_Callback0,grBattle_BG_Callback2 | created at match start (ordinary matches); tinted (grMaterial_801C94D8), pass 2, animation set 0; later swapped out by the background controller (GObj 3); ids 1, 2, 4 are the three variants the controller cycles between
+pass 1 | 2 | grbattle.c:grBattle_GObj1_Callback0
+depth 1 | far
+gobj 2 | sky | background variant B | traced | grbattle.c:grBattle_GObj2_Callback0,grBattle_BG_Callback2 | not created at start; created by GObj 3's controller when chosen (grBattle_80219D84(curr)); tinted, pass 2, animation set 0
+pass 2 | 2 | grbattle.c:grBattle_GObj2_Callback0
+depth 2 | far
+gobj 3 | effect | background transition overlay and controller | traced | grbattle.c:grBattle_BG_Callback0,grBattle_BG_Callback2 | hidden pass-2 GObj whose proc waits 2400-3600 frames, unhides and plays animation set 0 (the crossfade); at its end it picks a different variant from {1,2,4}, tints the old one with bg_prev_color_overlay and the new with bg_curr_color_overlay (grMaterial_801C9604), creates the new variant, and once the old one's tint finishes deletes it and hides itself
+creates 3 | gobj 2 | at the end of the crossfade animation when chosen as the next background | grbattle.c:grBattle_BG_Callback2
+creates 3 | gobj 4 | at the end of the crossfade animation when chosen as the next background | grbattle.c:grBattle_BG_Callback2
+pass 3 | 2 | grbattle.c:grBattle_BG_Callback0
+gobj 4 | sky | background variant C | traced | grbattle.c:grBattle_GObj4_Callback0,grBattle_BG_Callback2 | same as variant B; created only by the controller
+pass 4 | 2 | grbattle.c:grBattle_GObj4_Callback0
+depth 4 | far
+gobj 5 | sky | fixed background for demo / special matches | traced | grbattle.c:grBattle_OnInit,grBattle_GObj5_Callback0 | created instead of GObjs 3 and 1 when gm_8016B3D8() is true or the stage id is 273 or 245; pass 2; InitMapCollAndAnim (no collision links in the data) and no cycling
+pass 5 | 2 | grbattle.c:grBattle_GObj5_Callback0
+depth 5 | far
+gobj 6 | geometry | main stage (floor and platforms) | traced | grbattle.c:grBattle_GObj6_Callback0,grBattle_GObj6_Callback2 | Ground_InitMapCollAndAnim + Ground_UpdateMapColl each frame; the data holds no collision links and the StageData none, so collision is static; default pass 0

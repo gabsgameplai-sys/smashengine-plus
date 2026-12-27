@@ -1,0 +1,16 @@
+# Brawl specials: Lucario jumps back off Final Destination's right edge (still facing left), and from below the floor's level shoots an
+# Aura Sphere into the stage's side: the ball ends on the stage (its action's requirement 0x0C). Divergence brawl.lucario.ball-stage.
+# Port 0 (Lucario, x=+60, facing left); port 1 (Fox, x=-60) is a dummy.
+fighters lucario fox
+stage final
+items off
+dummy 1
+
+230 0 X 127 0
+232 0 - 127 0
+252 0 - 0 0
+290 0 B 0 0
+292 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+420 0 - 0 0

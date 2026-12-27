@@ -1,0 +1,13 @@
+# Mario up-smashes a standing no-input Fox at 70 %: a launch straight up, the fall (DamageFall) back onto Final Destination's
+# floor, the down bounce (Down), lying (DownWait) and the get-up (DownStand). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_tumble_land.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+dummy 1
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0

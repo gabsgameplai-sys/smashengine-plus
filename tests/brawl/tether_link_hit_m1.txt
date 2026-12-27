@@ -1,0 +1,10 @@
+# Brawl tether: link runs left toward a Marth dummy, lets go of the stick at tick 274 and grabs at 325.
+fighters link marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+274 0 - 0 0
+325 0 Z 0 0
+327 0 - 0 0

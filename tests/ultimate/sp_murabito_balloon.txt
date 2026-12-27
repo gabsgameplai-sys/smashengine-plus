@@ -1,0 +1,13 @@
+# murabito: up B on the ground, then a second one in the air after a jump. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_balloon.txt out.jsonl --ticks 900
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 1
+322 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+580 0 B 0 1
+582 0 - 0 0

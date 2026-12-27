@@ -1,0 +1,11 @@
+# Brawl specials: Pikachu's Skull Bash charged (Final Destination).
+# Port 0 (Pikachu, x=+60) holds side-B from tick 220 to 300; port 1 (Fox) is a dummy.
+# Expect: SpecialSkullBash, SpecialSkullBashHold (0x119) charging, then the attack (0x11B) and its end.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 B 0 0
+300 0 - 0 0

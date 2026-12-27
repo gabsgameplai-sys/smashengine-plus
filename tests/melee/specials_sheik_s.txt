@@ -1,0 +1,15 @@
+# Sheik's Chain (side B, ref: ftseakspecials.c, itseakchain.c) on Final Destination, away from the dummy: B + side starts SpecialSStart,
+# whose script makes the hitboxes and at frame 22 the chain item is made at her hand (L3rdNa, attrs x1C); the next frame it is thrown
+# (x50 forward) and its 20 links unroll behind the tip until the chain is out (item state 1, then 3: the whip); SpecialS holds at least
+# attrs x14 frames and until B is let go (the stick whips it: its speed and the hit windows follow the links' movement), SpecialSEnd
+# pulls it in (state 4 at attrs x24) and ends it (x28). GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+131 0 B 0 0
+185 0 - 0 0
+# --ticks 330

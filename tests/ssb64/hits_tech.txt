@@ -1,0 +1,17 @@
+# Techs: Mario forward-smashes Fox (0%) into a tumble that lands at tick ~503 (hits_smash_000).
+# Fox presses Z six frames before the landing: a tech in place (Passive; a Z press within 20
+# frames, ftCommonPassiveCheckInterruptDamage).
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+percent 1 0
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 A 80 0
+461 0 - 0 0
+497 1 Z 0 0
+498 1 - 0 0

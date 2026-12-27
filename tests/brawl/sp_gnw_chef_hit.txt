@@ -1,0 +1,11 @@
+# Brawl specials: Chef from close range on a standing dummy (Final Destination).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 B 0 0
+367 0 - 0 0

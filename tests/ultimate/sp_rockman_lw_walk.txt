@@ -1,0 +1,12 @@
+# rockman: the Leaf Shield held to 380, then the stick forward 385 .. 430 through the shoot (it turns him at its end). Final Destination, items off, an idle Fox 72 units away. Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_lw_walk.txt out.jsonl --ticks 600
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 0
+380 0 - 0 0
+385 0 - 0.6 0
+430 0 - 0 0

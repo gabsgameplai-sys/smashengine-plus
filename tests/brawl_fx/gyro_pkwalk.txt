@@ -1,0 +1,14 @@
+# R.O.B.'s Gyro lies on the floor; Fox walks into it holding the stick and presses A on the way (LightWalkGet) (Final Destination).
+fighters robot fox
+stage final
+items off
+
+250 0 B 0 -100
+254 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+640 1 - 60 0
+655 1 A 20 0
+657 1 - 20 0
+675 1 - 0 0
+780 1 - 0 0

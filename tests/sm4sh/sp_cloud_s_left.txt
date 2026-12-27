@@ -1,0 +1,15 @@
+# sp_cloud_s_left: Cloud turns left (300) and does Cross Slash facing left (B with the stick left at 310, B again at 322 and 334 for the second and third strikes): the game script's Float_Compare(0, 4, 0) picks the left facing's boxes (PB-W-S4-MECH7, the game scripts' facing test)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_cloud_s_left.txt out.jsonl --ticks 400
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.5 0
+303 0 - 0 0
+310 0 B -1 0
+313 0 - 0 0
+322 0 B 0 0
+324 0 - 0 0
+334 0 B 0 0
+336 0 - 0 0

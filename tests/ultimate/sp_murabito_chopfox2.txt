@@ -1,0 +1,28 @@
+# murabito: as sp_murabito_chopfox, but Fox runs toward the tree for 10 ticks from 332 (and stays under its fall). Final Destination, items off (wave 35e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_chopfox2.txt out.jsonl --ticks 1100
+fighters murabito fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+332 1 - 1 0
+342 1 - 0 0
+440 0 B 0 -1
+442 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+625 0 B 0 -1
+627 0 - 0 0
+690 0 B 0 -1
+692 0 - 0 0
+755 0 B 0 -1
+757 0 - 0 0
+820 0 B 0 -1
+822 0 - 0 0
+885 0 B 0 -1
+887 0 - 0 0
+950 0 B 0 -1
+952 0 - 0 0

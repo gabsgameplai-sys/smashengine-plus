@@ -1,0 +1,29 @@
+# Lucario's aura in a stock match, even, one stock behind and two behind: a jab into Fox at each. Two humans (the standing is
+# kept between human players only: claim ult.info.standing), three stocks each; Lucario is placed below the blast zone for
+# his KOs and drops off the revival platform. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --eden-set Controls/player_1_connected=true --eden-set Controls/player_1_type=0 \
+#       --wlog "@watch=f4c" tests/ultimate/stock_lucario_aura.txt out.jsonl --ticks 1400
+#   (PB-W-U-STOCKPROBE; claims ult.info.standing, ult.lucario.aura-stock)
+fighters lucario fox
+stage end
+items off
+stocks 3
+human 1
+place 290 1 -36 0 1
+place 290 0 -26 0 -1
+300 0 A 0 0
+303 0 - 0 0
+place 400 0 0 -260 1
+520 0 - 0 -1
+526 0 - 0 0
+place 790 1 -36 0 1
+place 790 0 -26 0 -1
+800 0 A 0 0
+803 0 - 0 0
+place 900 0 0 -260 1
+1020 0 - 0 -1
+1026 0 - 0 0
+place 1290 1 -36 0 1
+place 1290 0 -26 0 -1
+1300 0 A 0 0
+1303 0 - 0 0

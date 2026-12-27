@@ -1,0 +1,19 @@
+# Link's Z-air (ref: ftCo_AirCatch.c, itlinkhookshot.c) on Final Destination against a standing Fox at x=60: a jump and a
+# Z-air into the open air (the chain goes out, falls short, comes back), then a second jump and Z-air from close by
+# (the tip's grabbox hits Fox).
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+132 0 - 0 0
+150 0 Z 0 0
+152 0 - 0 0
+330 0 - 127 0
+385 0 X 127 0
+387 0 - 127 0
+405 0 Z 127 0
+407 0 - 0 0
+700 0 - 0 0

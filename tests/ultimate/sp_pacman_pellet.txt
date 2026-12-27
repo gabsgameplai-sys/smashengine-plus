@@ -1,0 +1,10 @@
+# pacman: a dash at Fox, then Power Pellet (side B) toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 B -1 0
+332 0 - 0 0

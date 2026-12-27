@@ -1,0 +1,12 @@
+# gaogaen: a dash at Fox, Revenge (down B) while Fox forward-tilts (port 1; the revenge rate on a bigger hit than the jab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_ctr_ftilt.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+
+300 0 - -1 0
+346 0 - 0 0
+348 0 B 0 -1
+350 0 - 0 0
+353 1 A 0.5 0
+355 1 - 0 0

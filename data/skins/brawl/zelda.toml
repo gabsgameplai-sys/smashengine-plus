@@ -1,0 +1,56 @@
+# Zelda: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the gold jewellery (shoulder pads, pectoral, circlet and belt ornaments) is not skin
+[[region]]
+texture = "ZeldaTexA"
+island = 1
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 3
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 16
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 31
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 34
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 37
+label = "armor.metal"
+
+# the belly and chest ornaments' purple-blue stones and metal
+[[region]]
+texture = "ZeldaTexA"
+island = 5
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 14
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 2
+cluster = 3
+label = "armor.metal"
+
+[[region]]
+texture = "ZeldaTexA"
+island = 33
+cluster = 4
+label = "armor.metal"

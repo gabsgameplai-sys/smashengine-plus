@@ -1,0 +1,25 @@
+# daisy: normals script 'nrm_grab2' (grab:u grab:b): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_nrm_grab2.txt out.jsonl --ticks 929
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+329 0 - 0 0
+343 0 Z 0 0
+345 0 - 0 0
+369 0 A 0 0
+371 0 - 0 0
+379 0 A 0 0
+381 0 - 0 0
+403 0 - 0 1
+409 0 - 0 0
+778 0 Z 0 0
+780 0 - 0 0
+804 0 A 0 0
+806 0 - 0 0
+814 0 A 0 0
+816 0 - 0 0
+838 0 - 1 0
+844 0 - 0 0

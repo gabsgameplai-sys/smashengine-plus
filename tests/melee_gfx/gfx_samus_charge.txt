@@ -1,0 +1,9 @@
+# Graphics comparison (tools/melee_gfx.sh): Samus charging the Charge Shot on Final Destination, B held
+# from tick 130 (full charge about tick 300), against a standing Fox.
+fighters samus fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+420 0 - 0 0

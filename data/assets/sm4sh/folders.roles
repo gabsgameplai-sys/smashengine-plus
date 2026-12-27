@@ -1,0 +1,22 @@
+# Smash 4 stage folders the stage names (ui/message/melee.msbt MmelStageN_<folder>) don't cover: their display name and,
+# where it differs from the folder's kind, their top-level group in the asset browser (sm4sh_assets.h).
+#   folder <kind>/<folder> | <display name> | <top-level group>
+# The Final Smash scenes are stage/final/<fighter folder>: the fighter's own cinematic Final Smash (the fighter folder names
+# are the game's, fighter/<name>).
+folder final/bayonetta | Bayonetta (Infinite Climax)
+folder final/captain | Captain Falcon (Blue Falcon)
+folder final/duckhunt | Duck Hunt (NES Zapper Posse)
+folder final/gekkouga | Greninja (Secret Ninja Attack)
+folder final/kamui | Corrin (Torrential Roar)
+folder final/rockman | Mega Man (Mega Legends)
+folder final/shulk | Shulk (Chain Attack)
+# The mode stages (stage/other) keep their folder name in the display name: the mode is read from the name only.
+folder other/fig_disp_f | Trophies (fig_disp_f)
+folder other/fig_get | Trophies (fig_get)
+folder other/fig_photo1 | Photo Studio 1 (fig_photo1)
+folder other/fig_photo2 | Photo Studio 2 (fig_photo2)
+folder other/fig_photo3 | Photo Studio 3 (fig_photo3)
+folder other/fig_photo4 | Photo Studio 4 (fig_photo4)
+folder other/Allstar_f | All-Star (Allstar_f)
+folder other/Allstar_f_append | All-Star, DLC (Allstar_f_append)
+folder other/StageEdit | Stage Builder (StageEdit)

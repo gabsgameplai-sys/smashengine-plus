@@ -1,0 +1,11 @@
+# Brawl specials: Wario's Wario Waft after about 63 seconds of charge (level 2: power x1.07 and a lift) on a close dummy (Final Destination). Recorded with --ticks 4300.
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+3900 0 B 0 -127
+3902 0 - 0 0

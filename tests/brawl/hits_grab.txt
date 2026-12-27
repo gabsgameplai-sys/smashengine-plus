@@ -1,0 +1,15 @@
+# Brawl hits: Marth grabs a Fox dummy (Z) and forward-throws it (stick toward facing).
+# Marth runs left and brakes to x=-46.2, 13.8 units from Fox (release at 264..268 all grab).
+# Expect: grab event on tick 325, Catch -> Catch_Wait, Throw from tick 350; the throw's hit and damage
+# events on tick 362 (4.2%, knockback 79.01, "source": "throw").
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+266 0 - 0 0
+320 0 Z 0 0
+322 0 - 0 0
+350 0 - -127 0
+353 0 - 0 0

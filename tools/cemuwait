@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""cemuwait DONEFILE [--timeout S]   |   cemuwait --lock [--timeout S]   |   cemuwait --status
+
+ONE blocking call, no polling output in between (the Cemu twin of tools/ult/edenwait).
+  cemuwait DONEFILE   waits until DONEFILE exists (and is non-empty), then prints its last 5 lines. Default timeout 580 s
+                      (under the 600 s tool limit); on timeout prints one line and exits 2: repeat the same call.
+  cemuwait --lock     waits (up to the timeout) for /tmp/smashengine/cemu.lock.d to be absent AND no Cemu process to run;
+                      prints the lock's age and owner. Exits 0 when free, 2 on timeout.
+  cemuwait --status   one line: lock state and Cemu PIDs; exit 0 when both are free, 1 otherwise.
+The lock is taken by probes/cemu/run_probe.py and dev.py (tools/cemulock.py), never by hand.
+"""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cemulock  # noqa: E402
+
+
+def state():
+    held = os.path.exists(cemulock.LOCK)
+    pids = cemulock.cemu_processes()
+    s = "cemu.lock.d " + (cemulock.info() if held else "free")
+    if pids:
+        s += "; Cemu running, pid " + " ".join(map(str, pids))
+    return held or bool(pids), s
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or "-h" in args or "--help" in args:
+        print(__doc__)
+        return 0
+    timeout = 580.0
+    if "--timeout" in args:
+        i = args.index("--timeout")
+        timeout = float(args[i + 1])
+        del args[i:i + 2]
+    t0 = time.time()
+    if args[0] == "--status":
+        busy, s = state()
+        print(s)
+        return 1 if busy else 0
+    if args[0] == "--lock":
+        busy, s = state()
+        if not busy:
+            print("free")
+            return 0
+        print(s)
+        while time.time() - t0 < timeout:
+            if cemulock._clear_stale():
+                pass
+            busy, s = state()
+            if not busy:
+                print(f"free after {int(time.time() - t0)}s")
+                return 0
+            time.sleep(5)
+        print(f"timeout after {int(timeout)}s; still " + state()[1])
+        return 2
+    path = args[0]
+    while time.time() - t0 < timeout:
+        if os.path.exists(path) and os.path.getsize(path) > 0:
+            time.sleep(0.5)
+            print(f"{path} after {int(time.time() - t0)}s:")
+            print("".join(open(path, errors="replace").readlines()[-5:]).rstrip())
+            return 0
+        time.sleep(3)
+    print(f"timeout after {int(timeout)}s: {path} not there yet (repeat the same call)")
+    return 2
+
+
+sys.exit(main())

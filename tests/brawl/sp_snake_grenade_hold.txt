@@ -1,0 +1,8 @@
+# Brawl: Hand Grenade held (cooked) for 70 frames after the pull, then released: a throw.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+300 0 - 0 0

@@ -1,0 +1,24 @@
+# Ray Gun (PB-W-S4-ITEMS3): Fox picks it up (A), turns away from Mario (the stick tilted right), fires twice into the open (A: a shot's
+# life with no hit), then a forward smash input (the stick flicked, A: fire or throw?)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_raygun_miss.txt out.jsonl --ticks 1600
+#   --ticks 1600
+fighters mario fox
+stage end
+time 10
+items only 31
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1100 0 - 1 0
+1116 1 - 0 0
+1140 0 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1170 1 - 0.3 0
+1173 1 - 0 0
+1190 1 A 0 0
+1191 1 - 0 0
+1250 1 A 0 0
+1251 1 - 0 0
+1320 1 A 1 0
+1321 1 - 0 0

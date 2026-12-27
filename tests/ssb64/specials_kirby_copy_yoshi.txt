@@ -1,0 +1,22 @@
+# Kirby copying Yoshi and using Egg Lay (ref: ftkirbycopyyoshispecialn.c): the inhale and the copy as in
+# specials_kirby_n_copy (Yoshi, port 1, is the one inhaled, and falls out of the copy star far to the left); then
+# the copied Egg Lay on Mario (port 2, who stands at the centre: a no-input dummy) whom the tongue catches, hides and lays
+# as an egg behind Kirby; then the same in the air that whiffs.
+# Hyrule Castle: Kirby 0 at x=-2400, Yoshi 1 and Mario 2. GO at tick ~391.
+fighters kirby yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+dummy 2
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0
+700 0 - 50 0
+778 0 - 0 0
+790 0 B 0 0
+791 0 - 0 0
+1000 0 - 0 0

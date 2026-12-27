@@ -1,0 +1,13 @@
+# Brawl: Ivysaur grabs a standing Fox dummy and throws down (the stick 0 -127 at tick 375); the four throws, compared in full.
+fighters pokefushigisou_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+289 0 - 0 0
+345 0 Z 0 0
+347 0 - 0 0
+375 0 - 0 -127
+377 0 - 0 0
+600 0 - 0 0

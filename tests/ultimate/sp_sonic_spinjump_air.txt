@@ -1,0 +1,12 @@
+# sonic (PB-U-BUG-MOVE): the jump out of the Spin Dash's hop: side B toward Fox held 20 ticks, X in the hop (SPECIAL_S_DASH in the air: JUMP_AERIAL with Sonic's own kinetic type).
+# Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spinjump_air.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 B -1 0
+320 0 - 0 0
+325 0 X 0 0
+327 0 - 0 0

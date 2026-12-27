@@ -1,0 +1,14 @@
+# elight: a jump, the down special in the air (the swap), then the other form's up special in the air and a landing. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_air.txt out.jsonl --ticks 700
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 X 0 0
+342 0 - 0 0
+365 0 B 0 -1
+367 0 - 0 0
+470 0 B 0 1
+472 0 - 0 0

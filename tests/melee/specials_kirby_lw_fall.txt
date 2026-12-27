@@ -1,0 +1,14 @@
+# Stone's fall onto Mario (the stone's own hitboxes, SpecialAirLw, then the landing as stone).
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+300 0 X 60 0
+302 0 - 60 0
+318 0 B 0 -90
+320 0 - 0 0
+520 0 - 0 0

@@ -1,0 +1,15 @@
+# Samus's Screw Attack in the air (SpecialAirHi, ref: ftsamusspecialhi.c): a full hop, then up B with the stick up and back; self_vel.y = x44 at the start, the x velocity clamped to x40, the drift (x3C/x40), the helpless fall and the landing lag.
+# GO is at tick 123.
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 0 127
+151 0 - -70 127
+200 0 - 80 0
+260 0 - 0 0
+330 0 - 0 0

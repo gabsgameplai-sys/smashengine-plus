@@ -1,0 +1,17 @@
+# pickel: a dash right released at 366 (Steve slides to about 8 units short of the stage's right edge), a short hop and the neutral special (Create Block) in the air in place at 404, then a second hop with the special in place at 582: the block's cell next to the ledge. Wave 45, task 45b (ult.pickel.block-fail / block-cell2). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_w45b_blockledge.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+366 0 - 0 0
+382 0 X 0 0
+384 0 - 0 0
+404 0 B 0 0
+406 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+582 0 B 0 0
+584 0 - 0 0

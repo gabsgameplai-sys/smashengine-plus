@@ -1,0 +1,8 @@
+# mech_shield_break_koopa: Koopa (port 1) holds the shield from 370 until it breaks: the break's launch for another weight (PB-W-S4-MECH, claim sm4sh.guard.break-launch)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_shield_break_koopa.txt out.jsonl --ticks 840
+fighters fox koopa
+stage end
+items off
+
+370 1 R 0 0
+900 1 - 0 0

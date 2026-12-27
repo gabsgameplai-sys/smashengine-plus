@@ -1,0 +1,27 @@
+# Copy Mewtwo (ref: ftkirbyspecialmewtwo.c): Kirby swallows Mewtwo and takes the Shadow Ball (MtSpecialN*: the charge, a shot part
+# charged; then a charge stored with the shield, picked up again with B and fired).
+fighters kirby mewtwo
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0
+540 0 B 0 0
+542 0 - 0 0
+600 0 L 0 0
+602 0 - 0 0
+660 0 B 0 0
+662 0 - 0 0
+690 0 B 0 0
+692 0 - 0 0
+820 0 - 0 0

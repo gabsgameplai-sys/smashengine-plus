@@ -1,0 +1,53 @@
+# The glide toss (ref: ftCo_Escape_IASA -> ftCo_ItemThrow.c:ftCo_8009563C) and the dash's first frames (ftCo_Dash_IASA's
+# x4 branch: ftCo_80094E54 -> LightThrowF4, ftCo_80099264) on Final Destination, Peach against a standing Peach.
+# A roll out of the stick smashed sideways starts with the x324 timer: while it runs, A throws the held item as the
+# forward (EscapeF) or back (EscapeB) smash throw. Port 0 pulls a turnip, shields, rolls forward and presses A a tick
+# later (the glide toss: LightThrowF4); pulls another, rolls back and presses A ten ticks in (past the window: nothing);
+# dashes and presses A two ticks in (the dash's smash throw, LightThrowF4); turns into a dash and holds R (GuardOn: a dash
+# out of a turn has no x4); pulls a third, rolls (now facing left, forward) and presses A three ticks in (the glide toss);
+# then dashes from Wait and holds R the next tick: the dash's held-shield roll (EscapeF, ftCo_80099264).
+# Sticks are raw PADStatus values. GO is at tick 123.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+# pull, shield, roll forward, A a tick later
+130 0 B 0 -127
+131 0 - 0 0
+200 0 R 0 0 0 0 0 255
+215 0 R 127 0 0 0 0 255
+217 0 RA 127 0 0 0 0 255
+218 0 R 0 0 0 0 0 255
+219 0 - 0 0
+# pull, shield, roll back, A ten ticks in
+280 0 B 0 -127
+281 0 - 0 0
+340 0 R 0 0 0 0 0 255
+355 0 R -127 0 0 0 0 255
+365 0 RA -127 0 0 0 0 255
+366 0 R 0 0 0 0 0 255
+367 0 - 0 0
+# dash right, A two ticks in
+460 0 - 127 0
+462 0 A 127 0
+463 0 - 127 0
+464 0 - 0 0
+# dash left, R two ticks in
+560 0 - -127 0
+562 0 R -127 0 0 0 0 255
+564 0 - 0 0
+# pull, shield, roll back, A three ticks in
+640 0 B 0 -127
+641 0 - 0 0
+700 0 R 0 0 0 0 0 255
+715 0 R -127 0 0 0 0 255
+718 0 RA -127 0 0 0 0 255
+719 0 R 0 0 0 0 0 255
+720 0 - 0 0
+# dash right, R the next tick
+800 0 - -127 0
+801 0 R -127 0 0 0 0 255
+803 0 - 0 0
+900 0 - 0 0

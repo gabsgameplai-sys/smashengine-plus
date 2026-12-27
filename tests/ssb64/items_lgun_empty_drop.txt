@@ -1,0 +1,56 @@
+# --ticks 2050
+# The empty shooter knocked out of the hand (ref: ftParamUpdateDamage's second draw): Fox takes the Ray Gun (mask 0x800),
+# turns and fires all 16 shots and a click to the left; Mario walks over and jabs him twice: at 1951 both draws keep it
+# (RandIntRange(60) 18 over the 2 damage, RandIntRange(2) 1), at 1968 the second draw is 0 and he drops it.
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 800
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1205 1 - -40 0
+1207 1 - 0 0
+1240 1 A 0 0
+1241 1 - 0 0
+1280 1 A 0 0
+1281 1 - 0 0
+1320 1 A 0 0
+1321 1 - 0 0
+1360 1 A 0 0
+1361 1 - 0 0
+1400 1 A 0 0
+1401 1 - 0 0
+1440 1 A 0 0
+1441 1 - 0 0
+1480 1 A 0 0
+1481 1 - 0 0
+1520 1 A 0 0
+1521 1 - 0 0
+1560 1 A 0 0
+1561 1 - 0 0
+1600 1 A 0 0
+1601 1 - 0 0
+1640 1 A 0 0
+1641 1 - 0 0
+1680 1 A 0 0
+1681 1 - 0 0
+1720 1 A 0 0
+1721 1 - 0 0
+1760 1 A 0 0
+1761 1 - 0 0
+1800 1 A 0 0
+1801 1 - 0 0
+1840 1 A 0 0
+1841 1 - 0 0
+1880 1 A 0 0
+1881 1 - 0 0
+1900 0 - -40 0
+1942 0 - 0 0
+1950 0 A 0 0
+1951 0 - 0 0
+1966 0 A 0 0
+1967 0 - 0 0

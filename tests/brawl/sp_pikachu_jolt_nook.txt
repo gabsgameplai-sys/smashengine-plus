@@ -1,0 +1,16 @@
+# Brawl specials: Pikachu's Thunder Jolt round Battlefield's stage body: off the right edge, down the slanted wall,
+# along the underside, and up the wall of the nook (the underside steps down at x 25 to a chimney at x 15.6).
+# Port 0 (Pikachu) drops through the right platform and walks right along the main floor to about x=66, then taps B; port 1 (Marth) is a dummy.
+# Expect: the jolt's run follows the stage's outside: floor, rwall, ceiling, the nook's slant and wall (tests/brawl/sp_pikachu_jolt_edge_r).
+fighters pikachu marth
+stage battlefield
+items off
+dummy 1
+
+215 0 - 0 -127
+221 0 - 0 0
+250 0 - 60 0
+280 0 - 0 0
+288 0 B 0 0
+290 0 - 0 0
+# --ticks 520

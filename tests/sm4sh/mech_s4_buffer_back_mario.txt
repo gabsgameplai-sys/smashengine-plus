@@ -1,0 +1,15 @@
+# AttackS4Start's turn follows its command's side, not the stick's at the start (S4P-G2, playtest 2026-12-20: Peach's second C-stick-left
+# forward smash, buffered, turned right on the stick's rest drift; claim sm4sh.attack.s4-start-turn). Mario faces right; a forward smash at
+# 300; at 342, before its cancel frame, the stick flicks LEFT with A (the next smash, buffered); from 343 the stick holds +0.05 (forward)
+# as the buffered smash starts at 347: it turns left.
+#   probes/cemu/run_probe.py tests/sm4sh/mech_s4_buffer_back_mario.txt out.jsonl --ticks 440
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 A 1 0
+302 0 - 0 0
+342 0 A -1 0
+343 0 - 0.05 0
+420 0 - 0 0

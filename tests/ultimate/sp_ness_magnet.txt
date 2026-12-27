@@ -1,0 +1,13 @@
+# ness: PSI Magnet (down B) held while Fox fires his blaster (port 1 B) at him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_magnet.txt out.jsonl --ticks 700
+fighters ness fox
+stage end
+items off
+
+300 0 B 0 -1
+302 0 B 0 0
+310 1 B 0 0
+312 1 - 0 0
+340 1 B 0 0
+342 1 - 0 0
+390 0 - 0 0

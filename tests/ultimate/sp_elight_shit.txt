@@ -1,0 +1,12 @@
+# Mythra: a dash at an idle Fox, then Photon Edge (side B) next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_shit.txt out.jsonl --ticks 800
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+313 0 - 0 0
+318 0 B -1 0
+320 0 - 0 0

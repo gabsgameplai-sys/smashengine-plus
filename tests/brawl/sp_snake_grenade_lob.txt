@@ -1,0 +1,9 @@
+# Brawl: Hand Grenade thrown with the stick back on the release frame (the short lob).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+270 0 - 127 0
+273 0 - 0 0

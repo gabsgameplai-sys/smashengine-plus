@@ -1,0 +1,8 @@
+# Zero Suit Samus: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "def_szerosuit_001_col"
+island = 8
+cluster = 0
+label = "clothing.gloves"

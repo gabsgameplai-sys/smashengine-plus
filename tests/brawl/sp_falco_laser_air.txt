@@ -1,0 +1,12 @@
+# Brawl specials: Falco's blaster in the air (Final Destination).
+# Port 0 (x=+60, facing left) full-hops on tick 220 and taps B on tick 230; port 1 is a dummy.
+# Expect: SpecialAirN with one bullet from the air node offset.
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+228 0 - 0 0
+230 0 B 0 0
+232 0 - 0 0

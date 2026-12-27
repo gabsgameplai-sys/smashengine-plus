@@ -1,0 +1,10 @@
+# tantan (wave 52e): the special button pressed in a walk toward Fox with the stick (-0.3, -1) (ult.tantan.arm-swap-open: where the walk press turns from the swap into an arm; wave 50a saw the swap at -0.15 and an arm at -0.5). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w52e_walk30.txt out.jsonl --ticks 520
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 - -0.5 0
+360 0 B -0.3 -1
+362 0 - 0 0

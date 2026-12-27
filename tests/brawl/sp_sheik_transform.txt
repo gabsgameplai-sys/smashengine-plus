@@ -1,0 +1,11 @@
+# Brawl specials: Sheik's Transform into Zelda on the ground (Final Destination).
+# Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60).
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+224 0 - 0 -127
+226 0 - 0 0
+440 0 - 0 0

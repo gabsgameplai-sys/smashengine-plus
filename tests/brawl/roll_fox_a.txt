@@ -1,0 +1,20 @@
+# Brawl rolls: Fox (port 0, x=+60 facing left on Final Destination) shields and rolls left (forward,
+# EscapeF: the roll turns it round part-way), then right, then left again.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+215 0 R 0 0 0 0 0 255
+225 0 R -127 0 0 0 0 255
+228 0 R 0 0 0 0 0 255
+232 0 - 0 0
+280 0 R 0 0 0 0 0 255
+290 0 R 127 0 0 0 0 255
+293 0 R 0 0 0 0 0 255
+297 0 - 0 0
+350 0 R 0 0 0 0 0 255
+360 0 R -127 0 0 0 0 255
+363 0 R 0 0 0 0 0 255
+367 0 - 0 0
+420 0 - 0 0

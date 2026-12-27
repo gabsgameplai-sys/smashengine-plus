@@ -1,0 +1,20 @@
+# Judgement in the air (ref: ftGw_SpecialAirS_Enter: the horizontal speed divided by attrs x20; ftGw_SpecialAirS_Phys: the script's cmd var 0
+# lifts him once per airtime by attrs x28, then his own gravity x2C / terminal x30 and the friction x24; x2234 stops a second lift until
+# he lands): a jump with the move at its top, then a second jump and move after landing. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 127 0
+126 0 - 127 0
+140 0 B 127 0
+141 0 - 127 0
+142 0 - 0 0
+330 0 X -127 0
+331 0 - -127 0
+345 0 B -127 0
+346 0 - -127 0
+347 0 - 0 0
+600 0 - 0 0

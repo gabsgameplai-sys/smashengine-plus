@@ -1,0 +1,12 @@
+# mario: runs left from 340, jumps at 363 (between h362, a stomp, and h364, none), jumps again at 386 with the stick left: the backward edge of the tread range. Final Destination, items off. 55f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_mario_h363.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+363 0 X -1 0
+365 0 - -1 0
+386 0 X -1 0
+388 0 - -1 0

@@ -1,0 +1,16 @@
+# Beam Sword: Fox picks it up, rolls (R + stick) and throws out of the roll (A): the glide toss
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_sword_glide.txt out.jsonl --ticks 1500
+#   --ticks 1500
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1116 1 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 R -1 0
+1192 1 RA -1 0
+1193 1 - 0 0

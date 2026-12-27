@@ -1,0 +1,9 @@
+# rockman presses B (SpecialN, Metal Blade) from his spawn, 120 from a standing Fox, the stick neutral: the blade thrown straight ahead (article 0).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_n_fwd.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0

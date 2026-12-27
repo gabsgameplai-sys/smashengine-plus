@@ -1,0 +1,17 @@
+# Brawl specials: Wario's Chomp biting a close dummy, A pressed twice during the bite so that the sped-up bite wraps its loop at rate 4
+# (37 -> 2) and plays on at rate 1: the script's Frame Clear (00 03) after the loop's rest restarts its clock at 0, so the second bite's
+# Offensive Collision at frame 20 comes at the motion's frame 22 (claim brawl.psa.frame-clear) (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+306 0 B 0 0
+308 0 - 0 0
+330 0 A 0 0
+332 0 - 0 0
+337 0 A 0 0
+339 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Captain Falcon's Falcon Punch reversed on the ground (Final Destination).
+# Port 0 (x=+60, facing left) presses B on tick 220 and holds the stick back (right) from tick 223.
+# Expect: SpecialNTurn (0x117), facing flipped.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+223 0 - 127 0
+232 0 - 0 0
+400 0 - 0 0

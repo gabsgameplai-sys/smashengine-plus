@@ -1,0 +1,17 @@
+# shizue: the Fishing Rod in the air (side special toward the stage). The sp_samus_tether approach: the run, turn and back jump off the right edge, the stick left from 424, the move at 452. No input after. PB-U-TETHER2.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_tether_s.txt out.jsonl --ticks 760
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+424 0 - -1 0
+440 0 - 0 0
+452 0 B -1 0
+454 0 - 0 0

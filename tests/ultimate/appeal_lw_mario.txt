@@ -1,0 +1,11 @@
+# Mario's down taunt (appeal_lw_l, facing left) on Dream Land: the d-pad down at 300 (the pad word's 0x1000, claim ult.input.appeal-bits); he starts on the
+# right platform facing left. Fox (port 1, a CPU held neutral) stands on the left platform. Items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/appeal_lw_mario.txt out.jsonl --ticks 420
+fighters mario fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 d 0 0
+302 0 - 0 0
+420 0 - 0 0

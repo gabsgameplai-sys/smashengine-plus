@@ -1,0 +1,41 @@
+# Kirby: corrections over the auto labels.
+version = 1
+
+# the blush cheek in the expression frames: it came out as an iris (kept), but it follows his body colour
+[[region]]
+texture = "melee_eye_kirby_c_col"
+island = 3
+cluster = 1
+label = "body.main"
+
+[[region]]
+texture = "melee_eye_kirby_d_col"
+island = 1
+cluster = 1
+label = "body.main"
+
+# the mouth pieces of the expression frames (dark red): they came out as iris and pupil
+[[region]]
+texture = "melee_eye_kirby_c_col"
+island = 7
+label = "mouth.inside"
+
+[[region]]
+texture = "melee_eye_kirby_c_col"
+island = 8
+label = "mouth.inside"
+
+[[region]]
+texture = "melee_eye_kirby_d_col"
+island = 7
+label = "mouth.inside"
+
+[[region]]
+texture = "melee_eye_kirby_b2_col"
+island = 11
+label = "mouth.inside"
+
+[[region]]
+texture = "melee_eye_kirby_b2_col"
+island = 12
+label = "mouth.inside"

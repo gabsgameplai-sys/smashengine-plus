@@ -1,0 +1,9 @@
+# Toon Link holds B 45 ticks at spawn (the charged arrow).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_toonlink_n_charge.txt out.jsonl --ticks 640
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+345 0 - 0 0

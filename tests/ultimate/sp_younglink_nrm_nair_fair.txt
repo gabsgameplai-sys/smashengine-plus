@@ -1,0 +1,23 @@
+# younglink: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_nrm_nair_fair.txt out.jsonl --ticks 801
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+430 0 - -0.35 0
+444 0 - 0 0
+446 0 X 0 0
+448 0 - 0 0
+451 0 A 0 0
+453 0 - 0 0
+454 0 - 0 0
+541 0 - -1 0
+563 0 - 0 0
+579 0 X 0 0
+581 0 - 0 0
+592 0 - 0 0 -1 0
+594 0 - 0 0
+595 0 - 0 0

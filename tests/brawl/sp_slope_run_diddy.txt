@@ -1,0 +1,21 @@
+# Brawl ground movement on slopes (Yoshi's Island, Brawl; divergence brawl.ground.slope-walk). Diddy Kong (port 0, x=+50, facing left)
+# dashes (the control energy) and runs (the motion energy) left down the stage's gentle slope and brakes (the stop energy) through the
+# dip, dashes back right up it and brakes, walks right up the slope to the flat and back down it, then crouches. Port 1 (Mario)
+# stands still.
+fighters diddy mario
+stage crayon
+items off
+dummy 1
+
+215 0 - -127 0
+240 0 - 0 0
+262 0 - 127 0
+280 0 - 0 0
+300 0 - 30 0
+302 0 - 45 0
+340 0 - 0 0
+360 0 - -30 0
+362 0 - -45 0
+400 0 - 0 0
+410 0 - 0 -127
+440 0 - 0 0

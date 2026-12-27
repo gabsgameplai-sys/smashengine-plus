@@ -1,0 +1,15 @@
+# samusd: the Homing Missile (side B with the stick tilted slowly, no flick), then a jump and the same in the air at an idle Fox 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_homing.txt out.jsonl --ticks 900
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+330 0 - -0.6 0
+350 0 B -0.6 0
+352 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 - -0.6 0
+556 0 B -0.6 0
+558 0 - 0 0

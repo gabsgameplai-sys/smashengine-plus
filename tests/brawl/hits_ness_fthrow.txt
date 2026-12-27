@@ -1,0 +1,14 @@
+# Brawl: Ness grabs the dummy, pummels once and throws it (fthrow).
+fighters ness fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+280 0 - 0 0
+370 0 Z 0 0
+372 0 - 0 0
+410 0 A 0 0
+412 0 - 0 0
+452 0 - -127 0
+455 0 - 0 0

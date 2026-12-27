@@ -1,0 +1,17 @@
+# gamewatch: a dash at Fox, Oil Panic (down B) while Fox jabs (port 1, A), then B again to spit; twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_oilhit.txt out.jsonl --ticks 900
+fighters gamewatch fox
+stage end
+items off
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+332 1 A 0 0
+334 1 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+564 1 A 0 0
+566 1 - 0 0

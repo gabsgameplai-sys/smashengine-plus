@@ -1,0 +1,13 @@
+# samus: the same jump (a run released at 356, X at 400) with the air grapple (Z) late, at 445, 3 above the floor: the hook, the landing during it and the fall back. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_zair_low.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 - 0 0
+400 0 X 0 0
+402 0 - 0 0
+445 0 Z 0 0
+447 0 - 0 0

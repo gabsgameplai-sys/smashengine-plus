@@ -1,0 +1,11 @@
+# peach: a dash at an idle Fox, then a forward smash (A with a snapped stick). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_smash.txt out.jsonl --ticks 700
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+380 0 A -1 0
+382 0 - 0 0

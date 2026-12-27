@@ -1,0 +1,11 @@
+# robot: a dash at Fox, then the Robo Burner (up B) held next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_burner_hit.txt out.jsonl --ticks 800
+fighters robot fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+334 0 B 0 1
+460 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Wario Bike: ridden left, then jumped off (Final Destination).
+# (Wario's bike left behind: it becomes an item; --ticks given by the runner)
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+300 0 X -127 0
+302 0 - 0 0
+1000 0 - 0 0

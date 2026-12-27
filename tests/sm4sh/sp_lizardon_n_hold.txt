@@ -1,0 +1,9 @@
+# Charizard holds B (Flamethrower) 60 ticks and lets go.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lizardon_n_hold.txt out.jsonl --ticks 640
+fighters lizardon fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+440 0 - 0 0

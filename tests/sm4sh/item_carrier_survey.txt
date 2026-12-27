@@ -1,0 +1,11 @@
+# Containers (PB-W-S4-ITEMS3): the containers switch alone (4: the crates, the barrel, the capsule, the party ball) at the highest frequency,
+# both fighters idle: which containers the spawner makes, when and where (the first is the Rolling Crate, item_carrier_fox)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_carrier_survey.txt out.jsonl --ticks 4200
+#   --ticks 4200
+fighters mario fox
+stage end
+time 10
+items only 4
+items freq 5
+
+300 0 - 0 0

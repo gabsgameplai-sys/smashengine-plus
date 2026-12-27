@@ -1,0 +1,15 @@
+# The last stock lost to a hit (PB-W-GAMEEND; claim sm4sh.rules.last-stock-end): one stock each, Fox (a dummy, 150%) up smashed
+# by Mario through the top blast line (as ko_up_blast), then the match's end. Final Destination, items off.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/stock_last_hit.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+stocks 1
+time 8
+dummy 1
+percent 1 150
+
+300 0 - 1 0
+350 0 - 0 0
+394 0 A 0 1
+396 0 - 0 0

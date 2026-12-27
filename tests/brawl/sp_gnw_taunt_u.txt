@@ -1,0 +1,9 @@
+# Brawl specials: Game & Watch u taunt (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+240 0 u 0 0
+246 0 - 0 0
+420 0 - 0 0

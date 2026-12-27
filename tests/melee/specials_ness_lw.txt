@@ -1,0 +1,28 @@
+# Ness's PSI Magnet (down B, ref: ftnessspeciallw.c) on Final Destination against Fox's blaster. Port 0
+# (Ness, at x=-60) holds the magnet (SpecialLwStart -> SpecialLwHold, its absorber: ftColl_CreateAbsorbHit
+# with x98_PSI_MAGNET_ABSORPTION); port 1 (Fox, at x=60, facing him) fires two single lasers, which the
+# magnet takes: Ness's OnAbsorb (ftNs_AbsorbThink_DecideAction) heals him and plays SpecialLwHit, then the
+# hold again; he lets go of B (SpecialLwEnd). Then a short hop and a magnet in the air (no shots), which
+# lands in the hold.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+percent 0 30
+
+125 0 - 0 0
+125 1 - 0 0
+130 0 B 0 -127
+131 0 B 0 0
+140 1 B 0 0
+142 1 - 0 0
+195 1 B 0 0
+197 1 - 0 0
+240 0 - 0 0
+300 0 X 0 0
+301 0 - 0 0
+305 0 B 0 -127
+306 0 B 0 0
+330 0 - 0 0
+430 0 - 0 0

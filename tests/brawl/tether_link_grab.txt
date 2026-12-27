@@ -1,0 +1,11 @@
+# Brawl tether: Link runs left toward a Marth dummy (about 22 units apart when he stops) and grabs
+# with the Clawshot (Z standing): the hook reaches Fox, Catch -> Catch_Pull -> Catch_Wait.
+fighters link marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+279 0 - 0 0
+325 0 Z 0 0
+327 0 - 0 0

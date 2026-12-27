@@ -1,0 +1,134 @@
+# select_sounds.toml: the sound(s) a fighter makes when it is picked on the character select screen.
+#
+# Written by tools/sounds/clippicker.py's page (python3 tools/sounds/clippicker.py build, then serve). The engine reads it
+# at start (engine/frontend/uisound/selpicks.c) and plays a fighter's picks when it is locked in on the character select,
+# instead of the css_select layers of ui_sounds.toml (FRONTEND 3.19). The content folder's select_sounds.toml
+# (--ui-sounds-dir) goes over this file fighter by fighter. A clip is extracted from the game's data into the import cache
+# when the cache lacks it (or ahead of time: sysaudio --picks); restart the app after changing this file.
+#
+# Version 2. One table per game and fighter, [<game>.<fighter>]: the games are ssb64, melee, brawl, sm4sh, ultimate;
+# the fighter is its canonical id in data/fighters.toml (captain_falcon, dr_mario, ...). `sounds` is the list of
+# picks, in the order picked (the first is the main one); each is an inline table:
+#   id     the clip: "name"            the announcer's call of the fighter's name, as the game's own select screen plays it
+#                    "<game>:<sound>"  a sound of a game, named as ui_sounds.toml and the sysaudio extraction name it
+#                                      (FRONTEND 3.19): ssb64 "ssb64:fgm_<FGM id>", melee "melee:sfx_<sound id>" (bank *
+#                                      10000 + index), brawl "brawl:<RSAR sound name>", sm4sh "sm4sh:<nus3bank tone name>",
+#                                      ultimate "ultimate:<nus3audio entry name>" (the entry names are the tonelabel's labels)
+#   at     seconds (0 .. 20; default 0) after the announcer's call ends. The engine plays the fighter's announcer call
+#          ("name") at once whatever is picked, and each pick starts when that call ends, plus its `at` (the call's length is
+#          its decoded duration; a fighter without a call: at once; UIPLAYER_PICK_GAP in uiplayer.h adds a gap, 0 now): with a
+#          0.8 s call, a pick at 0.35 sounds 1.15 s after the lock-in. A pick "name" adds nothing (the call is already first).
+#          The clip picker's preview shows the same
+#   gain   linear volume, 0 .. 1; default 1
+#   pitch  semitones, -24 .. 24 (playback speed 2^(pitch/12), so the length changes with it); default 0
+# Top-level keys (optional, before the tables; the content folder's file goes over this one):
+#   source = "victory"   the default when absent: a locked fighter plays its select motion's own sounds, the voice lines
+#                        and effects its victory pose's (or taunt's) script fires, at their frames (extracted from the
+#                        game's data into <cache>/<game>/sysaudio/victory/: sysaudio --victory, or the app on its own;
+#                        docs/ui/victory_sounds.md). A fighter whose motion plays nothing (or wasn't extracted) plays its
+#                        picks below, else the css_select layers of ui_sounds.toml
+#   source = "picks"     the picks below only (as before), else the layers
+#   victory_start = "lock"         the default when absent: the victory sounds start at the lock-in with the
+#                        announcer's call, as the live model's select motion does (SSB64's own select screen); the picks
+#                        still start after the call (+ their `at`)
+#   victory_start = "after_call"   opts the victory timeline into the picks' shift: it starts when the call ends, and
+#                        the live model's select motion waits for it, so the two stay together
+# The clip picker's page keeps these keys when it saves.
+# A fighter's own game's clips are the usual choice; a clip of another game works too. Version 1 files (a table
+# [<game>] with `fighter = ["id", ...]`, each pick at = 0) are still read by the page and the server.
+#
+# Example:
+#   [melee.fox]
+#   sounds = [
+#     { id = "name", at = 0.0 },
+#     { id = "melee:sfx_110058", at = 0.6, gain = 0.8 },
+#   ]
+
+version = 2
+
+[ssb64.captain_falcon]
+sounds = [
+  { id = "ssb64:fgm_343", at = 0.0 },
+]
+
+[ssb64.donkey_kong]
+sounds = [
+  { id = "ssb64:fgm_327", at = 0.0 },
+]
+
+[ssb64.fox]
+sounds = [
+  { id = "ssb64:fgm_368", at = 0.0 },
+]
+
+[ssb64.jigglypuff]
+sounds = [
+  { id = "ssb64:fgm_557", at = 0.0 },
+]
+
+[ssb64.kirby]
+sounds = [
+  { id = "ssb64:fgm_377", at = 0.0 },
+]
+
+[ssb64.link]
+sounds = [
+  { id = "ssb64:fgm_402", at = 0.0 },
+]
+
+[ssb64.luigi]
+sounds = [
+  { id = "ssb64:fgm_419", at = 0.0 },
+]
+
+[ssb64.mario]
+sounds = [
+  { id = "ssb64:fgm_437", at = 0.0 },
+]
+
+[ssb64.ness]
+sounds = [
+  { id = "ssb64:fgm_442", at = 0.0 },
+]
+
+[ssb64.pikachu]
+sounds = [
+  { id = "ssb64:fgm_536", at = 0.0 },
+]
+
+[ssb64.samus]
+sounds = [
+  { id = "ssb64:fgm_103", at = 0.0 },
+  { id = "ssb64:fgm_002", at = 0.47 },
+]
+
+[ssb64.yoshi]
+sounds = [
+  { id = "ssb64:fgm_583", at = 0.0 },
+]
+
+[melee.bowser]
+sounds = [
+  { id = "melee:sfx_150011", at = 0.0 },
+]
+
+[melee.captain_falcon]
+sounds = [
+  { id = "melee:sfx_60004", at = 0.0 },
+]
+
+[melee.luigi]
+sounds = [
+  { id = "melee:sfx_170032", at = 0.0 },
+  { id = "melee:sfx_170035", at = 1.09 },
+]
+
+[melee.mario]
+sounds = [
+  { id = "melee:sfx_180049", at = 0.0 },
+]
+
+[melee.peach]
+sounds = [
+  { id = "melee:sfx_220001", at = 0.0 },
+]

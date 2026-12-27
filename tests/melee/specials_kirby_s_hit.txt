@@ -1,0 +1,12 @@
+# Hammer into Mario.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 90 0
+297 0 - 0 0
+420 0 - 0 0

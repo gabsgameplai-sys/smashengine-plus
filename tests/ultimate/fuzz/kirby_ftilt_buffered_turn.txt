@@ -1,0 +1,20 @@
+# Kirby's forward tilt, A pressed again tilted back and down 6 ticks before its cancel frame: the buffered press begins a new forward tilt (angled down) turned toward the stick (claim ult.attack.stick-lr); the oracle took it for a facing flip (PB-W-I1)
+# expect-none facing_flip:42
+game ultimate
+fighters kirby kirby
+stage fd
+seed 2
+opp dummy
+skip_entry
+items off
+place 0 0 -16 1.00025952 -1
+place 0 1 -60 1.00025952 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+20 0 - -63 -1 0 0
+29 0 A -63 -1 0 0
+30 0 - -63 -1 0 0
+46 0 A 50 -46 0 0
+47 0 - 50 -46 0 0
+90 0 - 0 0 0 0
+end 200

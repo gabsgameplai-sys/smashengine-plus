@@ -1,0 +1,24 @@
+# The games' own odds for each stage's picked tracks (FRONTEND §3.12 "Music (2026-12-23)"; format in engine/frontend/picks.h "the game
+# songs' odds"). A match plays the stage's game music: its picked tracks by these odds (a stage whose tracks lack odds: equal
+# shares), at night half the time a song of the night playlist instead. Ids and numbers only: no game data. Written by hand.
+#
+# [<game>.<stage id>]   the stage as data/picks.toml names it; each key a picked track (picks.toml stage_tracks):
+#   odds = N            the game's own odds for the track, relative to the stage's other picked tracks (all of them need odds, else
+#                       they share equally)
+# (`weight`, `day`, `night` and a "*" key, the per-stage pool of 2026-12-22, are read and ignored.)
+#
+# Melee: the alternate song's chance is the stage's grGroundParam row (rule 6 on these three: chance 12 %, the unlock assumed;
+# ref: melee src/melee/gr/ground.c:Ground_801C24F8; claim melee.audio.alt-song-chance). The main song takes the rest.
+version = 1
+
+[melee.battle]
+sp_zako = { odds = 88 }
+hyaku = { odds = 12 }
+
+[melee.last]
+sp_end = { odds = 88 }
+hyaku2 = { odds = 12 }
+
+[melee.pstadium]
+pstadium = { odds = 88 }
+pokesta = { odds = 12 }

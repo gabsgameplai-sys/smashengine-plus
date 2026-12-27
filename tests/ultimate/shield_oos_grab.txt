@@ -1,0 +1,14 @@
+# mario jabs Fox's shield (hit 392); Fox presses Z at 398 (out of the shield).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_oos_grab.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+370 1 R 0 0
+390 0 A 0 0
+392 0 - 0 0
+398 1 RZ 0 0
+400 1 R 0 0
+460 1 - 0 0

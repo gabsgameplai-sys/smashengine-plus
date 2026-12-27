@@ -1,0 +1,8 @@
+# Sonic holds B right (Spin Dash) for the full charge (80 ticks) and lets go.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_long.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+
+380 0 B 1 0
+460 0 - 0 0

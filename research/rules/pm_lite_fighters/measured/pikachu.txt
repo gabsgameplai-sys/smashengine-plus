@@ -1,0 +1,47 @@
+# pikachu: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee pikachu movement fullhop=32.0400 shorthop=14.0000 run_speed=1.8000 fall_speed=1.9000 fastfall_speed=2.7000 air_speed=0.8500 slide6=17.1000 slide25=17.1000 hop_vx=0.9980 hop_drift=29.3300 nair_drift=28.6620 fullhop_ticks=50 shorthop_ticks=34 slide6_ticks=19 slide25_ticks=19
+melee pikachu jab startup=2 active_end=3 faf=22 iasa=-1 end=22 statuses=44@1,14@22
+melee pikachu ftilt startup=5 active_end=14 faf=30 iasa=-1 end=30 statuses=53@1,14@30
+melee pikachu utilt startup=7 active_end=14 faf=24 iasa=-1 end=24 statuses=56@1,14@24
+melee pikachu dtilt startup=7 active_end=9 faf=19 iasa=19 end=30 statuses=57@1,41@22,14@30
+melee pikachu fsmash startup=16 active_end=23 faf=50 iasa=-1 end=50 statuses=60@1,14@50
+melee pikachu usmash startup=8 active_end=17 faf=41 iasa=41 end=44 statuses=63@1,14@44
+melee pikachu dsmash startup=7 active_end=25 faf=51 iasa=51 end=55 statuses=64@1,14@55
+melee pikachu dash_attack startup=5 active_end=16 faf=50 iasa=-1 end=50 statuses=50@1,14@50
+melee pikachu grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee pikachu nair startup=3 active_end=28 faf=40 iasa=-1 end=40 landing=15 land_kind=1 fell=0 statuses=65@1,29@40
+melee pikachu fair startup=10 active_end=24 faf=40 iasa=-1 end=40 landing=20 land_kind=1 fell=0 statuses=66@1,29@40
+melee pikachu bair startup=4 active_end=37 faf=60 iasa=-1 end=60 landing=30 land_kind=1 fell=0 statuses=67@1,29@60
+melee pikachu uair startup=3 active_end=8 faf=28 iasa=-1 end=28 landing=26 land_kind=1 fell=0 statuses=68@1,29@28
+melee pikachu dair startup=14 active_end=26 faf=48 iasa=48 end=58 landing=40 land_kind=1 fell=0 statuses=69@1,29@58
+melee pikachu neutral_b startup=-1 active_end=-1 faf=58 iasa=-1 end=58 statuses=341@1,14@58
+melee pikachu side_b startup=18 active_end=52 faf=98 iasa=-1 end=98 statuses=343@1,347@14,350@18,346@53,14@98
+melee pikachu up_b startup=13 active_end=18 faf=91 iasa=-1 end=91 statuses=353@1,357@14,358@19,43@67,14@91
+melee pikachu down_b startup=40 active_end=48 faf=109 iasa=-1 end=109 statuses=359@1,360@18,361@40,362@73,14@109
+melee pikachu jumpsquat jumpsquat=3
+brawl pikachu movement fullhop=34.1180 shorthop=16.4540 run_speed=1.7686 fall_speed=1.5000 fastfall_speed=2.3790 air_speed=0.9118 slide6=21.2052 slide25=18.8749 hop_vx=0.9043 hop_drift=31.7890 nair_drift=32.3933 fullhop_ticks=60 shorthop_ticks=40 slide6_ticks=20 slide25_ticks=25
+brawl pikachu jab startup=2 active_end=3 faf=22 iasa=-1 end=22 statuses=Attack@1,Wait@22 p_startup=0x48:1:1:2 p_off=0x48:3:1:4 p_faf=0x48:20:1:21
+brawl pikachu ftilt startup=5 active_end=10 faf=30 iasa=-1 end=30 statuses=39@1,Wait@30 p_startup=0x50:4:1:5 p_off=0x50:10:1:11 p_faf=0x50:28:1:29
+brawl pikachu utilt startup=7 active_end=13 faf=24 iasa=24 end=36 statuses=40@1,Wait@36 p_startup=0x54:6:1:7 p_off=0x54:13:1:14 p_faf=0x54:22:1:23
+brawl pikachu dtilt startup=7 active_end=9 faf=19 iasa=19 end=30 statuses=41@1,Squat_Rv@22,Wait@30 p_startup=0x55:6:1:7 p_off=0x55:9:1:10 p_faf=0x55:17:1:18
+brawl pikachu fsmash startup=15 active_end=22 faf=50 iasa=-1 end=50 statuses=Attack_S4_Start@1,Attack_S4@14,Wait@50 p_startup=0x58:1:14:15 p_off=0x58:9:14:23 p_faf=0x58:35:14:49
+brawl pikachu usmash startup=9 active_end=16 faf=44 iasa=-1 end=44 statuses=48@1,50@5,Wait@44 p_startup=0x5d:4:5:9 p_off=0x5d:12:5:17 p_faf=0x5d:38:5:43
+brawl pikachu dsmash startup=6 active_end=24 faf=55 iasa=-1 end=55 statuses=45@1,47@5,Wait@55 p_startup=0x60:1:5:6 p_off=0x60:20:5:25 p_faf=0x60:49:5:54
+brawl pikachu dash_attack startup=5 active_end=16 faf=50 iasa=-1 end=50 statuses=38@1,Wait@50 p_startup=0x4e:4:1:5 p_off=0x4e:16:1:17 p_faf=0x4e:48:1:49
+brawl pikachu grab startup=6 active_end=7 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl pikachu nair startup=3 active_end=25 faf=40 iasa=-1 end=40 landing=25 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x62:2:1:3 p_off=0x62:25:1:26 p_faf=0x62:38:1:39
+brawl pikachu fair startup=10 active_end=26 faf=40 iasa=-1 end=40 landing=15 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x63:9:1:10 p_off=0x63:26:1:27 p_faf=0x63:38:1:39
+brawl pikachu bair startup=4 active_end=37 faf=60 iasa=-1 end=60 landing=30 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x64:3:1:4 p_off=0x64:37:1:38 p_faf=0x64:58:1:59
+brawl pikachu uair startup=3 active_end=8 faf=28 iasa=-1 end=28 landing=24 land_kind=1 fell=0 statuses=51@1,Fall@28 p_startup=0x65:2:1:3 p_off=0x65:8:1:9 p_faf=0x65:26:1:27
+brawl pikachu dair startup=14 active_end=26 faf=48 iasa=48 end=58 landing=40 land_kind=1 fell=0 statuses=51@1,Fall@58 p_startup=0x66:13:1:14 p_off=0x66:26:1:27 p_faf=0x66:46:1:47
+brawl pikachu neutral_b startup=-1 active_end=-1 faf=59 iasa=-1 end=59 statuses=274@1,Wait@59 p_faf=0x1ce:57:1:58
+brawl pikachu side_b startup=18 active_end=52 faf=91 iasa=91 end=97 statuses=275@1,283@14,284@53,Wait@97 p_startup=0x1d3:4:14:18 p_off=0x1d4:0:53:53 p_faf=0x1d4:37:53:90
+brawl pikachu up_b startup=15 active_end=19 faf=91 iasa=-1 end=91 statuses=276@1,279@15,280@20,Landing_Fall_Special@61,Wait@91 p_startup=0x1db:12:15:15 p_off=0x1dc:0:20:20 p_faf=0x33:29:61:90
+brawl pikachu down_b startup=43 active_end=45 faf=79 iasa=-1 end=79 statuses=277@1,285@43,Wait@79 p_startup=0x1de:0:43:43 p_off=0x1de:3:43:46 p_faf=0x1de:35:43:78
+brawl pikachu jumpsquat jumpsquat=4
+melee pikachu attr walk_accel_mul=0.150000006 walk_accel_base=0.100000001 walk_max_vel=1.24000001 ground_friction=0.0900000036 dash_initial_velocity=1.79999995 dash_accel_mul=0.0799999982 dash_accel_base=0.0199999996 dash_max_velocity=1.79999995 jump_startup_time=3 jump_h_initial_velocity=0.800000012 jump_v_initial_velocity=2.5999999 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.79999995 hop_v_initial_velocity=1.70000005 air_jump_v_multiplier=1 air_jump_h_multiplier=0.800000012 gravity=0.109999999 terminal_velocity=1.89999998 fast_fall_velocity=2.70000005 air_drift_stick_mul=0.0299999993 aerial_drift_base=0.0199999996 air_drift_max=0.850000024 aerial_friction=0.00999999978 weight=80
+melee pikachu attr_landing landingairn_lag=15 landingairf_lag=20 landingairb_lag=30 landingairhi_lag=26 landingairlw_lag=40
+brawl pikachu attr walk_initial_velocity=0.150000006 walk_acceleration=0.100000001 walk_maximum_velocity=1.24000001 stopping_velocity=0.0595999993 dash_and_stopturn_initial_velocity=1.79999995 stopturn_deceleration=0.0912000015 stopturn_acceleration=0.0399999991 run_initial_velocity=1.76499999 jump_startup_time=4 jump_h_initial_velocity=0.779999971 jump_v_initial_velocity=2.48000002 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.79999995 hop_v_initial_velocity=1.73599994 air_jump_v_multiplier=1 air_jump_h_multiplier_q=0.800000012 gravity=0.0869999975 terminal_velocity=1.5 fastfall_terminal_velocity=2.37899995 air_mobility=0.0900000036 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.911800027 horizontal_momentum_decay=0.00749999983 weight=79
+brawl pikachu attr_landing nair_landing_lag=25 fair_landing_lag=15 bair_landing_lag=30 uair_landing_lag=24 dair_landing_lag=40

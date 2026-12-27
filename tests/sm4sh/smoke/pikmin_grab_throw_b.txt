@@ -1,0 +1,17 @@
+# Olimar grabs Fox and throws him backward (ThrowB, 0x79: the Pikmin script's 7.2%). See pikmin_grab_throw_f.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 53 114
+# expect: state_seen 1 63
+# expect: seen 0 62 121
+# expect: percent_gt 1 6.5
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+390 0 Z 0 0
+391 0 - 0 0
+440 0 - -1 0
+441 0 - 0 0

@@ -1,0 +1,23 @@
+# Yoshi's Egg Throw connecting and in the air (ref: wpYoshiEggThrowProcHit, wpYoshiEggThrowProcMap,
+# ftYoshiSpecialAirHiProcMap): Yoshi walks up to Mario (a dummy) and throws a flat egg with the stick forward that
+# bursts on him in the air, then one that lands short and bursts on the stage (the 340 burst lasts 10 frames and
+# catches him), then one thrown with the stick back off a jump (the air throw: no landing until the egg is thrown).
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+440 0 - 0 0
+460 0 B 80 80
+470 0 - 80 80
+471 0 - 0 0
+620 0 B 30 80
+648 0 - 0 0
+800 0 U 0 0
+801 0 - 0 0
+812 0 B -50 80
+830 0 - -50 0
+831 0 - 0 0
+1000 0 - 0 0

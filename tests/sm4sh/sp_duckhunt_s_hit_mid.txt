@@ -1,0 +1,11 @@
+# Duck Hunt dashes to 55 from Fox and uses Clay Shooting.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_duckhunt_s_hit_mid.txt out.jsonl --ticks 640
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+324 0 - 0 0
+374 0 B 1 0
+375 0 - 0 0

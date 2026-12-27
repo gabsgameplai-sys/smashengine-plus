@@ -1,0 +1,10 @@
+# Brawl specials: Peach, Toad taking Fox's blaster from across the stage (Final Destination).
+fighters peach fox
+stage final
+items off
+
+240 0 B 0 0
+242 0 - 0 0
+245 1 B 0 0
+247 1 - 0 0
+400 0 - 0 0

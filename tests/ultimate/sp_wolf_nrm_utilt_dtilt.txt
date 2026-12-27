@@ -1,0 +1,15 @@
+# wolf: normals script 'nrm_tilts' (utilt dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_nrm_utilt_dtilt.txt out.jsonl --ticks 680
+fighters wolf fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+438 0 A 0 0.6
+440 0 - 0 0
+527 0 - -1 0
+559 0 - 0 0
+584 0 A 0 -0.6
+586 0 - 0 0

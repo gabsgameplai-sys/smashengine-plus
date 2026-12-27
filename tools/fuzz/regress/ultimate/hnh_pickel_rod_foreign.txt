@@ -1,0 +1,75 @@
+# Half n Half: Steve's fishing rod (CATCH_PULL) hooks SSB64's Captain Falcon, and the line's length was taken from the
+# victim's 'rot' joint read as an Ultimate skeleton: a heap overflow past SSB64's joints (crash, signal 10, at 755; FUZZ-HNH
+# 2026-12-22). Another game's victim is now measured by its position in Ultimate's units.
+# regress: until 900, expect no crash
+game ssb64
+fighters ssb64:captain ultimate:pickel
+stage sm4sh:end/Skyward
+seed 1
+opp cpu
+skip_entry
+items off
+hnh ssb64:captain+ssb64:captain,ultimate:pickel+melee:mars
+stage2 brawl:DOLPIC
+place 0 0 1410.32178 49.1999779 -1
+place 0 1 39.8703613 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+1 0 X 0 0 0 0
+2 1 Z 0 0 0 0
+4 1 - 0 0 0 0
+5 0 - 0 0 0 0
+12 0 A 0 0 0 0
+14 0 - 0 0 0 0
+90 1 l 99 -43 0 0
+91 1 - 99 -43 0 0
+place 100 1 48.8800774 1.63999939 1
+place 100 0 1797.22766 49.1999779 -1
+100 1 - 0 0 0 0
+101 1 Z 0 0 0 0
+102 0 A 0 0 0 0
+102 1 - 0 0 0 0
+104 0 - 0 0 0 0
+119 1 - -127 0 0 0
+123 1 - 0 0 0 0
+place 230 1 12.2912025 1.63999939 -1
+place 230 0 -37.1382484 29.9999981 1
+231 1 B 0 -127 0 0
+232 0 A 0 0 0 0
+233 1 - 0 0 0 0
+234 0 - 0 0 0 0
+probe 330 0
+330 0 - 97 -85 0 0
+333 0 A 101 88 0 0
+334 0 - 101 88 0 0
+338 0 - -72 22 0 0
+344 0 X -117 -22 0 0
+345 0 - -117 -22 0 0
+359 0 - 8 39 0 -127
+360 0 - 8 39 0 0
+366 0 A 112 -35 0 0
+367 0 - 0 0 0 0
+probe 390 0
+place 447 0 302.547089 49.1999779 -1
+place 447 1 0.085849762 1.63999939 1
+448 0 X 0 0 0 0
+452 0 - 0 0 0 0
+460 0 B 0 127 0 0
+463 0 - 0 0 0 0
+place 607 0 857.771118 49.1999779 -1
+place 607 1 19.9894066 1.63999939 1
+608 0 Z 0 0 0 0
+609 0 - 0 0 0 0
+625 0 - 127 0 0 0
+629 0 - 0 0 0 0
+727 1 - 99 13 0 0
+740 1 X 0 0 0 0
+741 1 - 0 0 0 0
+place 742 1 37.8392754 1 -1
+place 742 0 948.89917 49.1999779 1
+743 0 - -67 -36 0 0
+743 1 Z 0 0 0 0
+744 1 - 0 0 0 0
+749 0 Z -53 125 0 0
+750 0 - -53 125 0 0
+end 900

@@ -1,0 +1,12 @@
+# shizue: a dash at Fox, who shields from 336 to 520, side B (the Fishing Rod) at the shield (wave 40h). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_shield.txt out.jsonl --ticks 700
+fighters shizue fox
+stage end
+items off
+
+300 0 - -1 0
+326 0 - 0 0
+330 0 B -1 0
+332 0 - 0 0
+336 1 R 0 0
+520 1 - 0 0

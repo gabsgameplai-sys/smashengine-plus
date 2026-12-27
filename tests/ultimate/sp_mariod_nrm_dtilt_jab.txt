@@ -1,0 +1,21 @@
+# mariod: normals script 'nrm_tilts' (dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_nrm_dtilt_jab.txt out.jsonl --ticks 1188
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 - -0.7 0
+451 0 - 0 0
+453 0 A 0 -0.6
+455 0 - 0 0
+526 0 - -1 0
+550 0 - 0 0
+580 0 A 0 0
+582 0 - 0 0
+596 0 A 0 0
+598 0 - 0 0
+610 0 A 0 0
+612 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl: marth brake then a C-stick forward smash the other way (left).
+fighters fox marth
+stage final
+items off
+dummy 0
+
+215 1 - 127 0
+248 1 - 0 0
+260 1 - 0 0 -127 0
+261 1 - 0 0 0 0

@@ -1,0 +1,32 @@
+# Waveshine and multishine: they follow from the reflector's states and interrupts (the jump
+# out of SpecialLwLoop, the air dodge out of the jump, the air shine landing as a ground shine).
+# Port 0 dashes in, shines port 1 (the startup hit), jumps out of the shine and air dodges down
+# and back at once (a wavedash out of the shine). Later it multishines: shine, jump, shine on the
+# first airborne frame (SpecialAirLwStart lands into SpecialLwStart), twice.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+# shine, jump-cancel, air dodge down-back
+200 0 B 0 -127
+201 0 - 0 0
+206 0 X 0 0
+207 0 - 0 0
+209 0 R -80 -80
+210 0 - -80 -80
+212 0 - 0 0
+# multishine
+260 0 B 0 -127
+261 0 - 0 0
+266 0 X 0 0
+267 0 - 0 0
+269 0 B 0 -127
+270 0 - 0 0
+275 0 X 0 0
+276 0 - 0 0
+278 0 B 0 -127
+279 0 - 0 0

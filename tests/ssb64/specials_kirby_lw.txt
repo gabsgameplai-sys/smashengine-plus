@@ -1,0 +1,20 @@
+# Kirby's Stone (ref: ftkirbyspeciallw.c): the ground Stone held for its minimum time and released with B, then a held
+# Stone that runs out its 160 frames, then an air Stone (falls fast, lands in AirLwLanding, then ends).
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 0 0
+420 0 B 0 -80
+421 0 - 0 -80
+440 0 B 0 0
+441 0 - 0 0
+600 0 - 0 -80
+601 0 - 0 0
+900 0 U 0 0
+912 0 - 0 0
+930 0 B 0 -80
+931 0 - 0 0
+1200 0 - 0 0

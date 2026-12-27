@@ -1,0 +1,19 @@
+# Fox's Firefox into the wall under the stage (the recovery): Fox runs off the right edge, falls below
+# the ledge and flies left and 14 degrees up into the stage's slanted side wall. The wall is met more
+# than 20 degrees off running along it (lbCommonCheckAdjustSim2D), so the flight isn't turned: the
+# wall holds Fox against it while the flight slows (the collision pushes him out along its normal),
+# then SpecialAirHiEnd, FallSpecial and a fall to the bottom blast zone. The ceiling case is
+# specials_fox_hi_ceil.txt.
+# Dream Land, Fox 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+# run right off the edge, drift back left
+400 0 - 80 0
+442 0 - -80 0
+# Firefox below the ledge, the stick left and a little up through the launch
+470 0 B 0 80
+471 0 - -80 20
+560 0 - 0 0

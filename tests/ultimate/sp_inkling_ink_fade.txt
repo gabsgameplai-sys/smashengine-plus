@@ -1,0 +1,14 @@
+# inkling: the ink's fade: a partial coat (B held 40 ticks, about 10 bullets) from about 29 units away, then nothing for 1300 ticks (the ink on Fox logged every tick), then one tap. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=ink" tests/ultimate/sp_inkling_ink_fade.txt out.jsonl --ticks 1900
+#   (PB-U-METERS; claim ult.inkling.ink-fade)
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+314 0 - 0 0
+380 0 B 0 0
+420 0 - 0 0
+1750 0 B 0 0
+1754 0 - 0 0

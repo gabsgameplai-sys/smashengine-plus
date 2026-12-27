@@ -1,0 +1,22 @@
+# Hits on a buried fighter (ref: ftCo_Bury.c, x2220_b3): Donkey Kong runs close to a standing Marth dummy (40%), buries it
+# with the Headbutt, then jabs it and slaps it with the Hand Slap while it is sunk: it takes the damage and stays buried
+# (no reaction), and a second Headbutt (Ground element again) neither shortens nor restarts the burial.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 40
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 B 127 0
+223 0 - 0 0
+285 0 A 0 0
+286 0 - 0 0
+312 0 B 0 -100
+313 0 - 0 0
+372 0 B 127 0
+373 0 - 0 0
+600 0 - 0 0

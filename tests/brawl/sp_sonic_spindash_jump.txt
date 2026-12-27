@@ -1,0 +1,12 @@
+# Brawl specials: Sonic's Spin Dash (side B) and a jump out of it (Final Destination).
+# Port 0 (Sonic, x=+60) presses side-B (stick left) on tick 285, jumps out of the dash with X on tick 338 and holds left.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+285 0 B -127 0
+287 0 - -127 0
+338 0 X -127 0
+340 0 - 0 0
+500 0 - 0 0

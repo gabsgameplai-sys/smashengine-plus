@@ -1,0 +1,9 @@
+# rockman presses B with the stick forward (SpecialS, Crash Bomber) from his spawn, 120 from a standing Fox: the bomb's flight.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_s_far.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

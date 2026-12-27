@@ -1,0 +1,12 @@
+# mario: Mario dashes toward Fox (who turned away at 300), stops, fireball from close range.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_turn_close.txt out.jsonl --ticks 520 (task PB-FIREBALL: the victim turns to face the hit at its stop end)
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - -0.5 0
+302 1 - 0 0
+325 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0

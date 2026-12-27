@@ -1,0 +1,16 @@
+# Zero Suit Samus: down smash, up smash, forward smash (no charge)
+# w42d (58d): normals coverage. Final Destination, items off, an idle Fox (Zero Suit Samus dashes toward him and stops).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_smashes.txt out.jsonl --ticks 780
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 -1
+382 0 - 0 0
+480 0 A 0 1
+482 0 - 0 0
+600 0 A -1 0
+602 0 - 0 0

@@ -1,0 +1,13 @@
+# duckhunt: the Wild Gunman (down B) from where he stands, an idle Fox 72 units away (the shot flies past nothing), then the can (neutral B) and a second Gunman that kicks it (wave 33e). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_gunman_far.txt out.jsonl --ticks 800
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+450 0 B 0 0
+452 0 - 0 0
+520 0 B 0 -1
+522 0 - 0 0

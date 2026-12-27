@@ -1,0 +1,11 @@
+# rockman presses B (Metal Blade), then holds the stick down: the blade thrown down at the floor.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_n_down.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+381 0 B 0 -1
+382 0 - 0 -1
+400 0 - 0 0

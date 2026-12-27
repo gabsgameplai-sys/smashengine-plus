@@ -1,0 +1,172 @@
+# Shot 3: Melee's top tiers against Ultimate's top-tier newcomers on Ultimate's Final Destination (mixed-game matches, level-9 CPUs).
+# (TRAILER-E, 2026-12-23: the player's "do the ultimate shots with ultimate's newcomers that are top tiers like pyra/mythra and kazuya";
+# the first take, with Ultimate's veterans too, is shot3_old.toml, its clips in shot3_old/.) The newcomers were checked first: each one's
+# smashes and specials against a standing Fox and a 60-s CPU match (Pyra, Mythra, Kazuya, Steve, Joker, Min Min, Sephiroth all play).
+title = "Shot 3: Melee top tiers vs Ultimate's top-tier newcomers on Ultimate FD"
+about = "Mixed-game level-9 CPU matches (each fighter plays by its own game's rules) on Ultimate FD with its normal background: Melee's Fox, Falco, Marth, Sheik, Falcon, Jigglypuff, Peach against Ultimate's newcomers Pyra, Mythra, Kazuya, Steve, Joker, Min Min, Sephiroth; each clip is cut around a match's best exchange under one of the dynamic cameras."
+prefix = "s3"
+out = "shot3"
+stage = "ultimate:fd"
+seed = 313
+
+[[batch]]
+name = "melee_vs_newcomers"
+kind = "cpu"
+matchups = [
+  ["melee:fox", "ultimate:pyra"], ["melee:marth", "ultimate:mythra"], ["melee:falco", "ultimate:kazuya"],
+  ["melee:sheik", "ultimate:steve"], ["melee:captain_falcon", "ultimate:joker"], ["melee:jigglypuff", "ultimate:min_min"],
+  ["melee:fox", "ultimate:sephiroth"], ["melee:marth", "ultimate:kazuya"], ["melee:falco", "ultimate:pyra"],
+  ["melee:sheik", "ultimate:sephiroth"], ["melee:peach", "ultimate:joker"], ["melee:fox", "ultimate:kazuya"],
+]
+seeds = [7]
+search = 5400
+clips = 2
+length = [180, 480]
+cameras = ["low", "orbit", "hero", "dolly", "high", "track"]
+
+# The Aegis switching mid-clip (the CPU never takes the swap: three scripted exchanges, each rendered under two cameras). Ports 0-based:
+# P1 Pyra / Mythra (0), P2 Melee Fox (1); ticks from GO; timed with `trailer.py shot3.toml --only aegis --probe 10`.
+[[batch]]
+name = "aegis"
+kind = "script"
+hit = { attacker = 0, victim = 1, after = 160, min_dmg = 6 }
+focus = 0
+cameras = ["hero", "orbit", "low", "dolly", "track", "high"]
+cameras_n = 2
+search = 640
+seeds = [1]
+
+[[batch.variants]]
+label = "aegis_blazing_swap_dash"
+about = "Pyra throws Blazing End through Fox's lasers, swaps to Mythra (down special) and Mythra's dash attack KOs him."
+window = [-120, 75]
+players = ["ultimate:pyra", "melee:fox"]
+edits = """
+place 100 0 -30 0 1
+place 100 1 14 0 -1
+percent 1 95 100
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+101 1 B 0 0
+103 1 - 0 0
+106 1 B 0 0
+108 1 - 0 0
+111 1 B 0 0
+113 1 - 0 0
+112 0 B 127 0
+115 0 - 0 0
+170 0 B 0 -127
+173 0 - 0 0
+200 0 - 127 0
+214 0 - 0 0 127 0
+218 0 - 0 0
+"""
+[[batch.variants]]
+label = "aegis_blazing_swap_photon"
+about = "Pyra's Blazing End, the swap to Mythra, and Mythra's Photon Edge dashes through Fox for the KO."
+window = [-150, 75]
+players = ["ultimate:pyra", "melee:fox"]
+edits = """
+place 100 0 -12 0 1
+place 100 1 30 0 -1
+percent 1 95 100
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+101 1 B 0 0
+103 1 - 0 0
+106 1 B 0 0
+108 1 - 0 0
+111 1 B 0 0
+113 1 - 0 0
+112 0 B 127 0
+115 0 - 0 0
+170 0 B 0 -127
+173 0 - 0 0
+196 0 B 127 0
+199 0 - 0 0
+"""
+[[batch.variants]]
+label = "aegis_buster_swap_fsmash"
+about = "Mythra's Lightning Buster on Fox as he dashes in, the swap to Pyra, and Pyra runs in for a forward smash KO."
+window = [-190, 70]
+players = ["ultimate:mythra", "melee:fox"]
+edits = """
+place 100 0 -22 0 1
+place 100 1 2 0 -1
+percent 1 45 100
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+104 1 - -127 0
+110 1 - 0 0
+104 0 B 0 0
+107 0 - 0 0
+192 0 B 0 -127
+195 0 - 0 0
+226 0 - 127 0
+262 0 - 0 0
+264 0 - 0 0 127 0
+268 0 - 0 0
+"""
+
+# Kazuya's electric and his rage (scripted: the CPU rarely shows them): P1 Kazuya at 110% (rage), P2 Melee Fox. Timed with --probe.
+[[batch]]
+name = "kazuya"
+kind = "script"
+hit = { attacker = 0, victim = 1, after = 100, min_dmg = 6 }
+focus = 0
+cameras = ["low", "hero", "orbit", "track", "dolly", "high"]
+cameras_n = 2
+search = 600
+seeds = [1]
+
+[[batch.variants]]
+label = "kazuya_ewgf"
+about = "Kazuya (in rage, 110%) meets Fox's dash with an Electric Wind God Fist (the command input: forward, neutral, down, down-forward + A)."
+window = [-40, 80]
+players = ["ultimate:kazuya", "melee:fox"]
+edits = """
+place 100 0 -24 0 1
+place 100 1 34 0 -1
+percent 1 95 100
+percent 0 110 100
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+104 1 - -127 0
+114 1 - 0 0
+115 1 A 0 0
+117 1 - 0 0
+108 0 - 127 0
+110 0 - 0 0
+111 0 - 0 -127
+113 0 A 90 -90
+116 0 - 0 0
+"""
+[[batch.variants]]
+label = "kazuya_armor_fsmash"
+about = "Fox dashes in and attacks; Kazuya (in rage) takes it on his forward smash's armour and KOs him."
+window = [-50, 75]
+players = ["ultimate:kazuya", "melee:fox"]
+edits = """
+place 100 0 -24 0 1
+place 100 1 40 0 -1
+percent 1 110 100
+percent 0 110 100
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+104 1 - -127 0
+112 1 - 0 0
+117 1 A 0 0
+119 1 - 0 0
+112 0 - 0 0 127 0
+116 0 - 0 0
+"""

@@ -1,0 +1,17 @@
+# sheik: Vanish aimed (the stick up-right on the ground, then up-left after a full jump, then straight up from a short hop). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_vanish_dir.txt out.jsonl --ticks 1000
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+340 0 B 0.7 0.7
+342 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B -0.7 0.7
+548 0 - 0 0
+760 0 X 0 0
+762 0 - 0 0
+768 0 B 0 1
+770 0 - 0 0

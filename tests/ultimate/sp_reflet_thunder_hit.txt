@@ -1,0 +1,11 @@
+# reflet (Robin): a dash at the idle Fox, then Thunder (neutral special) next to him. Wave 32g.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_thunder_hit.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+338 0 - 0 0
+342 0 B 0 0
+344 0 - 0 0

@@ -1,0 +1,14 @@
+# Bayonetta's Bullet Climax tapped at the standing Fox: SpecialNFireH (no file of its own) ends at 29 and the loop status 0x15B leaves for its end
+# 0x15C there (claim sm4sh.bayonetta.fire-end). Fox is left out after her first shot's hit: two of her four shots hit him in the game, all four in the sim
+# (divergence sm4sh.bayonetta.fire-shots).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters bayonetta, scenario sp_n), Cemu 1.1.7
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+387 0 B 0 0
+390 0 - 0 0
+# --ticks 557

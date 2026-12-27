@@ -1,0 +1,29 @@
+# The item damage layer (melee.item.damage-layer, melee_itemhit.c): items hitting items. Sheik
+# throws single needles at Fox while Fox fires his blaster back: a laser whose hitbox hits items
+# (x42_b7) meets a needle's hurtbox (it_802706D0 -> it_802706D0_sub3): the laser takes the
+# hit as dealt (its dmg_dealt ends it) and the needle as damage (xCA0, its DmgReceived: a glance
+# or its end, HSD_Randi(3)). Then Fox walks in and forward-tilts a needle in flight
+# (it_802703E8: a fighter's hitbox against an item's hurtbox, the attacker's hitlag, dmg.x1914).
+fighters sheik fox
+stage last
+skip_entry
+items off
+
+# a needle, then Fox's laser after it
+130 0 B 0 0
+131 0 - 0 0
+140 1 B 0 0
+142 1 - 0 0
+# again, the laser first
+200 1 B 0 0
+202 1 - 0 0
+204 0 B 0 0
+205 0 - 0 0
+# Fox walks toward Sheik, then forward tilts as a needle comes
+260 1 - -60 0
+290 1 - 0 0
+300 0 B 0 0
+301 0 - 0 0
+306 1 A -90 0
+307 1 - 0 0
+400 0 - 0 0

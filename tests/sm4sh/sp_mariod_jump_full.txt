@@ -1,0 +1,10 @@
+# mariod full hop (X held), an air jump (X again) and the fall back to the floor: the jump speeds the specials' air scenarios start from (S4-26: a short hop's launch is 1.504 here, 1.705 for Mario).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mariod_jump_full.txt out.jsonl --ticks 640
+fighters mariod fox
+stage end
+items off
+
+390 0 X 0 0
+410 0 - 0 0
+430 0 X 0 0
+432 0 - 0 0

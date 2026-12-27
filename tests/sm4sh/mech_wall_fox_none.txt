@@ -1,0 +1,21 @@
+# mech_wall_fox_none: Fox (150%) hangs from FD's right ledge, Mario back-hops off it and his neutral air (A at 464) knocks Fox into the wall under the ledge; no input from Fox (PB-W-S4-MECH4, wall tech / bounce)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_wall_fox_none.txt out.jsonl --ticks 640
+fighters mario fox
+stage end
+items off
+human 1
+percent 1 150
+
+300 0 - 1 0
+300 1 - 1 0
+316 1 - -1 0
+340 1 - 0 0
+384 0 - 0 0
+400 0 - -0.4 0
+403 0 - 0 0
+420 0 X 1 0
+421 0 - 1 0
+427 0 - -1 0
+440 0 - 0 0
+464 0 A 0 0
+466 0 - 0 0

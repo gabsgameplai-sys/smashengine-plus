@@ -1,0 +1,10 @@
+# yoshi: Egg Roll (side special toward Fox) with the stick held half forward (-0.5) for the whole roll. Final Destination, items off, an idle Fox 72 units away. Fresh recording for the stop-speed rule (wave 7).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_roll_b.txt out.jsonl --ticks 700
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 B -0.5 0
+342 0 - -0.5 0
+560 0 - 0 0

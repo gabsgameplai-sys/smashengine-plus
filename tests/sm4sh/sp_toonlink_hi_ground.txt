@@ -1,0 +1,9 @@
+# sp_toonlink_hi_ground: Toon Link's Spin Attack on the ground (B up, let go) (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_toonlink_hi_ground.txt out.jsonl --ticks 560
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 1
+301 0 - 0 0

@@ -1,0 +1,29 @@
+# Sheik's needles (neutral B) against a Fox dummy 120 units away. Port 0 charges on the ground,
+# cancels with the shield (the charge is stored), taps B to throw the stored needles (they hit
+# port 1), charges to full (6), cancels, jumps and throws them in the air (down at an angle),
+# then throws a single uncharged needle from the ground.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# charge, shield-cancel with some stored
+130 0 B 0 0
+160 0 BR 0 0
+161 0 - 0 0
+# tap: throw the stored needles
+200 0 B 0 0
+201 0 - 0 0
+# charge to full, cancel
+260 0 B 0 0
+330 0 BR 0 0
+331 0 - 0 0
+# jump, throw them in the air
+370 0 X 0 0
+372 0 - 0 0
+378 0 B 0 0
+379 0 - 0 0
+# one uncharged needle from the ground
+470 0 B 0 0
+471 0 - 0 0

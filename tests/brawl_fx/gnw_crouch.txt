@@ -1,0 +1,8 @@
+# Brawl: Mr. Game & Watch crouches (Final Destination)
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+230 0 - 0 -127
+300 0 - 0 0

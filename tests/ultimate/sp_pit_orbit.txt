@@ -1,0 +1,13 @@
+# pit: a dash at an idle Fox, then Guardian Orbitars (down B) next to him, twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_orbit.txt out.jsonl --ticks 900
+fighters pit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+500 0 B 0 -1
+502 0 - 0 0

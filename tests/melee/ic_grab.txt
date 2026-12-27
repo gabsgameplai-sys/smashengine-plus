@@ -1,0 +1,16 @@
+# Grabs and throws with Nana copying (ARCHITECTURE §2.9): Popo dashes up to Fox (as in ic_attacks), grabs (Z) and throws forward after a
+# while; Nana repeats each input six ticks later (her grab finds Fox already held, her throw acts on nobody). GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - 127 0
+196 0 - 0 0
+240 0 Z 0 0
+242 0 - 0 0
+300 0 - 127 0
+302 0 - 0 0
+460 0 - 0 0

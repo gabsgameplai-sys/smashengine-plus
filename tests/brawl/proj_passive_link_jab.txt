@@ -1,0 +1,12 @@
+# Brawl passive shield: Fox's blaster reaching Link during his jab (Final Destination).
+# Port 0 (Fox, x=+60) taps B at 220; port 1 (Link, x=-60) jabs at 232, before the bullet arrives.
+# Expect: the status change clears LA-Bit 65, so the shield part is down through the jab and the bullet hits Link;
+# it is up again from his next Wait (claim brawl.link.passive-shield).
+fighters fox link
+stage final
+items off
+
+220 0 B 0 0
+222 0 - 0 0
+232 1 A 0 0
+234 1 - 0 0

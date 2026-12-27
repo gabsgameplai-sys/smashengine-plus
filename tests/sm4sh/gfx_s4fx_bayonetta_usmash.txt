@@ -1,0 +1,12 @@
+# Rendering reference (S4P-FX): the FX sweep's bayonetta usmash (tools/sm4/s4fxsweep.py), for tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+387 0 A 0 1
+389 0 - 0 0
+# --ticks 557

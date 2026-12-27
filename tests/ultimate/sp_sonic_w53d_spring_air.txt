@@ -1,0 +1,12 @@
+# sonic: a run and a jump at an idle Fox, then the Spring Jump (up B) in the air. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_w53d_spring_air.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 X -1 0
+314 0 - -1 0
+328 0 B 0 1
+330 0 - 0 0

@@ -1,0 +1,13 @@
+# Kongo Jungle's spawner (gr/grkongo.c grKongo_801D7BBC): 1200..2400 frames after GO (fn_801D542C)
+# something comes down the falls: a log with collision (GObjs 1 and 2, collision joints 0 and 1:
+# grKongo_801D6198), a float that only drifts by (7, 8, 9), or the Klaptrap (left out: its roll is
+# drawn, nothing comes). Both Foxes wait on the bridge; the rolls are the game's HSD_Rand draws (fed).
+# Hurtboxes 9 and 11 (Fox's left thigh and shin) on a sloped floor follow the leg IK (ft_80089B08, melee_leg_ik):
+# the Wait and Landing scripts' op 0x34 bends the leg so the ankle follows the floor under it.
+# Stage state: x.melee.stage (the platforms' joints, a log's while it floats).
+fighters fox fox
+stage kongo
+skip_entry
+items off
+
+200 0 - 0 0

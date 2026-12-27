@@ -1,0 +1,10 @@
+# Brawl specials: R.O.B., Robo Burner in the air, B held until the fuel is gone (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+260 0 B 0 100
+480 0 - 0 0

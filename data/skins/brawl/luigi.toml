@@ -1,0 +1,104 @@
+# Luigi: corrections over the auto labels (data/skins/README.md).
+# His face (island 1, the left of the body texture) came out as headwear, and its small features got no label at all.
+version = 1
+
+# the mustache (dark strip: islands 14, 15, 20) is hair, added after the restored islands
+# the whole body texture starts as skin; the cap, shirt, gloves and shoes are restored island by island below
+[[texture]]
+name = "FitLuigi_body"
+label = "skin.skin"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 1
+label = "skin.skin"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 2
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 3
+label = "clothing.headwear"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 4
+label = "clothing.headwear"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 6
+label = "clothing.top"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 7
+label = "clothing.top"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 8
+label = "clothing.headwear"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 13
+label = "skin.skin"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 16
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 17
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 18
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 19
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 21
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 22
+label = "clothing.shoes"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 23
+label = "clothing.shoes"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 14
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 15
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 20
+label = "hair.hair"
+
+[[region]]
+texture = "FitLuigi_body"
+island = 5
+label = "clothing.headwear"

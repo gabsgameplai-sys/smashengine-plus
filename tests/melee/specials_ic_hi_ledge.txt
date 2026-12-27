@@ -1,0 +1,17 @@
+# Belay up to the ledge (ref: ftPp_SpecialAirHiThrow2_Coll, ftCliffCommon_80081298): the pair runs off Final Destination's left edge, jumps and
+# climbs back with the up special (stick up-right), Popo pulled after Nana, catching the ledge or landing helpless. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - -127 0
+190 0 - 0 0
+196 0 X -60 0
+198 0 - -60 0
+232 0 B 70 127
+235 0 - 70 100
+330 0 - 0 0
+460 0 - 0 0

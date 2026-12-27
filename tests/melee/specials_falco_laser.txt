@@ -1,0 +1,18 @@
+# Falco's blaster (neutral B) on Final Destination against a standing Fox dummy at x=+60.
+# Port 0 fires one grounded laser (B tap) that hits port 1: unlike Fox's, Falco's shot has
+# knockback, so port 1 flinches (a damage state with hitstun). Then a short-hopped laser.
+# GO is at tick 123 (see fox_movement.txt).
+fighters falco fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# grounded single shot
+130 0 B 0 0
+132 0 - 0 0
+# short hop, laser at the top (it lands with SpecialAirN's landing)
+230 0 X 0 0
+231 0 - 0 0
+234 0 B 0 0
+236 0 - 0 0

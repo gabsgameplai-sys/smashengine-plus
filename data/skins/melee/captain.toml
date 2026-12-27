@@ -1,0 +1,46 @@
+# Captain Falcon: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# bare skin: his arms and the V of the neck
+[[texture]]
+name = "d016"
+label = "skin.skin"
+
+[[region]]
+texture = "d009"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "d009"
+island = 1
+cluster = 3
+label = "skin.skin"
+
+
+# the eagle on the helmet
+[[region]]
+texture = "d020"
+island = 1
+cluster = 1
+label = "mark.emblem"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 2
+label = "mark.emblem"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 3
+label = "mark.emblem"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 4
+label = "mark.emblem"

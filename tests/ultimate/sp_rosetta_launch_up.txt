@@ -1,0 +1,14 @@
+# rosetta: a dash toward an idle Fox, then Launch Star (up B) on the floor with the stick pushed up from tick 330 through the jump. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_launch_up.txt out.jsonl --ticks 480
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 1
+328 0 - 0 1
+330 0 - 0 1
+420 0 - 0 0

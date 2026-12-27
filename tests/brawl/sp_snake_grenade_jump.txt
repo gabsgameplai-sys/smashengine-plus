@@ -1,0 +1,10 @@
+# Brawl: Hand Grenade held (cooked) through a jump (the item jump squat, the air hold, the landing), then thrown.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+262 0 BX 0 0
+265 0 B 0 0
+340 0 - 0 0

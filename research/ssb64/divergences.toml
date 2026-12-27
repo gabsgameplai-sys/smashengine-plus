@@ -1,0 +1,478 @@
+# SSB64 behaviour we deliberately don't reproduce (DESIGN §2.1). Format: research/README.md.
+
+[[divergence]]
+id = "ssb64.env.floor-edge-r-adjust"
+behaviour = "mpProcessFloorEdgeRAdjust overwrites its probe start before sweeping, so the right-side floor/wall-corner adjust never hits (the left side, mpProcessFloorEdgeLAdjust, works)."
+ours = "The right side mirrors the left side (engine/core/sm_env.c floor-edge adjust)."
+reason = "latent bug (glitch policy); asymmetric left/right behaviour"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.env.stale-values"
+behaviour = "Some mpprocess paths read a stale global or an uninitialized floor distance when no line was hit."
+ours = "The resolver uses a defined value (no hit / zero distance)."
+reason = "UB-dependent (glitch policy)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.env.occupied-ledge-bits"
+behaviour = "When a ledge is occupied, the cliff-catch check fails but the cliff contact bits stay set in the collision mask."
+ours = "The cliff contact bits are cleared when ledge occupancy blocks the catch (EnvRules.ledge_occupancy)."
+reason = "cleaner contract for states; no known observable difference"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.env.line-scan-early-exit"
+behaviour = "Line scans stop early within a group, assuming the lines are sorted by position."
+ours = "Every candidate line is tested. Identical on sorted stages (Dream Land is sorted); differs only on unsorted data."
+reason = "robustness for imported/modded stages; no cost worth saving"
+scenarios = []
+
+# --- hits (DESIGN §5 step 3) ---
+
+[[divergence]]
+id = "ssb64.hit.float-order"
+behaviour = "The game builds joint matrices and launch velocities with its own operation order (guMtx paths, the render matrix for a holder's hand, sin/cos from its tables)."
+ours = "ssb64sim places hitboxes by chaining joint matrices one at a time, which is bit-exact on every hit trace but two. It differs by 1 ULP in the thrown fighter's position in hits_grab_throw (30 ticks, and the hitboxes placed from it), and by < 1e-6 relative in hits_throw_back's damage_air velocity (4 ticks). Both are far inside DESIGN §2.1's tolerances."
+reason = "float quirk (accuracy threshold); matching them would mean copying the game's matrix code"
+scenarios = ["tests/ssb64/hits_grab_throw.txt", "tests/ssb64/hits_throw_back.txt"]
+
+[[divergence]]
+id = "ssb64.hit.status-names"
+behaviour = "Statuses from 220 up are each fighter's own. The probe names them from the common list (Mario's 220 Attack13 prints as SpecialStart)."
+ours = "ssb64sim names them from the fighter's table (Attack13), so hits_jab's state_name differs on 30 ticks under --exact-all. The ids are the same."
+reason = "trace naming only; the probe's name table has no per-fighter part"
+scenarios = ["tests/ssb64/hits_jab.txt"]
+
+[[divergence]]
+id = "ssb64.dead.screen-ko-place"
+behaviour = "The screen KO (DeadUpFall) moves the fighter to the camera's eye x, eye y + 3000 and eye z - 3000 (ftCommonDeadUpFallProcUpdate) and stops its fall where that place goes below map_bound_bottom."
+ours = "The sim has no camera: the fighter keeps the KO point and falls from it at the game's speed (the stop below map_bound_bottom never comes from there); the renderer draws it moved to its own camera's eye (models.c ssb64_draw_entity). The timing, status and speeds are the game's."
+reason = "the camera is presentation; the fighter is a ghost (no hits, no KO check) for the whole status"
+scenarios = ["tests/ssb64/rebirth_screen.txt"]
+
+[[divergence]]
+id = "ssb64.dead.top-ko-count"
+behaviour = "A top KO is scored (ftCommonDeadUpdateScore: the stock lost, the stock icon's break) when the star twinkles or the fighter hits the screen, 181 ticks after the KO; the screen flash (ifScreenFlashSetColAnimID) of the screen KO."
+ours = "The stock rules count the KO on its first tick, as a side KO (the last stock's GAME call comes that much earlier); no screen flash."
+reason = "the stock count and the match's end are the rules stand-in's (divergence ssb64.rules.stock-flow); the screen flash isn't drawn for any KO"
+scenarios = ["tests/ssb64/rebirth_star.txt", "tests/ssb64/rebirth_screen.txt"]
+
+[[divergence]]
+id = "ssb64.damage.wall-ceiling"
+behaviour = "A wall or ceiling that bounces a tumbling fighter (WallDamage, mpCommonProcFighterDamage) ends the collision sweep at the sub-step that touched it (is_coll_end); a frame's move over 250 is split into sub-steps."
+ours = "The bounce is decided after the frame's whole sweep, from the walls and ceiling it touched: the same whenever the move is one sub-step (250 or less a frame, every traced bounce); a faster bounce can end farther along the move or meet a floor first."
+reason = "a per-contact hook in the core's sweep isn't worth adding for launches over 250 a frame (the fighter is past the blast zone within a few frames); traced: tests/ssb64/hits_wallbounce (a wall), hits_ceilbounce (a ceiling, then the floor)"
+scenarios = ["tests/ssb64/hits_wallbounce.txt", "tests/ssb64/hits_ceilbounce.txt"]
+
+[[divergence]]
+id = "ssb64.damage.landing-steepness"
+behaviour = "In tumble the game decides per floor contact, during the sweep, whether the landing is steep enough (more than 110 degrees between the motion and the floor normal) to bounce or tech."
+ours = "The same test runs once before the sweep, against the floor under the body (or flat). This is identical on flat floors and differs only when the landing floor's slope differs from the one below."
+reason = "our resolver lands on any floor crossed; a per-contact hook is not worth adding until a sloped-landing trace needs it"
+scenarios = ["tests/ssb64/hits_smash_000.txt", "tests/ssb64/hits_tech.txt"]
+
+[[divergence]]
+id = "ssb64.hit.character-code"
+behaviour = "Some attack statuses are fighter code: Luigi's, Captain Falcon's, Link's and Ness's Attack13 and rapid jabs, and the item branches of the attack gates (Starman invincibility and hammer included)."
+ours = "They aren't implemented: an attempt to enter them holds the previous status and logs it (ssb64_set_status). The gates take the item branches of the throws, the swings (Beam Sword, Bat, Fan, Star Rod) and the shooters (Ray Gun, Fire Flower) and skip the hammer's and the Starman's (ssb64.item.scope). (Specials: Fox's are hand-ported, the rest run approximate templates, ssb64.specials.approximate.)"
+reason = "scope: the hits aspect covers the common attack states; fighter specials and items are later aspects"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.anim.trai-sampled"
+behaviour = "A TraI track is evaluated at whatever animation time the joint reaches (gcPlayDObjAnimJoint), running the spline and arc-length solve every frame."
+ours = "The importer evaluates it with the game's own spline code at every whole frame and stores sampled TraX/TraY/TraZ tracks, linear between frames (engine/games/ssb64/ssb64_anim.c bake_trai). Identical at whole frames, which is every frame at anim speed 1 (Samus's rolls, the only users, run at 1)."
+reason = "the core has no spline track form; a speed-changed roll would differ only between frames, well inside tolerance"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.rules.stock-flow"
+behaviour = "A KO takes the stock in the Dead status's entry (ftCommonDeadInitStatusVars -> ftCommonDeadUpdateScore), and after the 45 ticks of Dead a fighter with no stocks left goes to Sleep (ftCommonDeadCheckRebirth) and stays in the match, hidden."
+ours = "The core's stock rules (sim_rules_enable) count the KO at the end of the tick the game's check enters Dead (GameModule.ko / respawn / reviving hand it to SSB64's own Dead and Rebirth statuses, ssb64_game.c), and a fighter on its last stock is out of the match at once (its entity stops simulating) instead of in Dead then Sleep."
+reason = "the stock rules are the core's stand-in for each game's match rules (sm_sim.h); ssb64sim replays traces with them off, so no trace checks them"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.wp.second-hitbox-transfer"
+behaviour = "wpProcessUpdateHitPositions steps the weapon's attack state inside its per-hitbox loop: a new two-hitbox weapon's first hitbox takes New -> Transfer, so its second takes the Transfer branch on its first update and copies its uninitialised pos_curr (whatever the recycled WPStruct held) into pos_prev."
+ours = "The same branches, with the second hitbox's pos_curr zeroed at the spawn (a fresh entity), so its first sweep starts from the origin instead of from memory garbage."
+reason = "depends on uninitialised memory (glitch policy); no weapon traced so far has two hitboxes (the blaster has one)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.wp.unmodelled"
+behaviour = "Weapons with a group_id share their victim records (wpProcessUpdateHitInteractStats: PK Thunder's trail); a weapon's proc_dead runs at the map bounds; a hit by a bumper (angle 362) sets the direction from positions (ftMainGetBumperDamageAngle); the 1P game's stat flags follow a reflect (reflect_stat_flags); WPStruct.lifetime is left uninitialised by kinds that never set it."
+ours = "Not implemented: every weapon here has group_id 0 and no proc_dead (the blaster), no weapon has angle 362, the 1P stats aren't modelled, and Article.life stays 0 for the blaster (the probe logs the game's lifetime only in x, uncompared)."
+reason = "scope: only Fox's blaster is a weapon so far; each lands with the first weapon that needs it"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.wp.slots"
+behaviour = "The game allocates 32 WPStructs (WEAPON_ALLOC_MAX) for the whole match."
+ours = "ssb64sim keeps 16 entity slots for weapons (SSB64_WEAPON_SLOTS) and the frontend FSESSION_ITEM_SLOTS (24), shared with other games' articles; a weapon past them isn't made (it still takes its serial, so later ids line up with the game's)."
+reason = "the entity cap is a fixed snapshot size; two Foxes can't have more than a handful of bolts in flight (the frontend test's most is 3)"
+scenarios = []
+
+# --- sound (engine/games/ssb64/ssb64_sound.c, ssb64_audio.c; research/survey/audio.md) ----------------
+# Audio is tier 2 (DESIGN §1.1). Only the rng entry touches the sim; the rest are presentation.
+
+[[divergence]]
+id = "ssb64.audio.smash_voice_rng"
+behaviour = "The smash voice (motion op 20, nFTMotionEventPlaySmashVoice) picks attr->smash_sfx[syUtilsRandIntRange(3)] (ftmain.c:ftMainParseMotionEvent): a gameplay RNG draw that advances the stream later gameplay draws read (DamageFlyRoll, the top KO's pick)."
+ours = "The pick draws World.rng.cosmetic (rng_cosmetic) and SSB64_EV_SFX carries the chosen id, so a resim re-emits the same event and it confirms. The gameplay stream no longer sees the draw. Trace tests feed gameplay draws by call site (ssb64sim oracle_rng), so every scenario is unaffected (62/62, byte-identical traces with and without a sound sink). Against the probe's FGM log (SSB64_PROBE_SFX) the 20 smash voices of the 39 scenarios fall on the game's tick, with another of the three ids where the draws differ."
+reason = "ARCHITECTURE §4.6: cosmetic draws are a separate stream; coupling presentation to gameplay RNG is not reproduced (glitch policy: it depends on which sounds happened to play)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.audio.not-modelled"
+behaviour = "The crowd (ftpublic.c: the cheers, gasps and chants, nSYAudioVoicePublic*), the announcer beyond the match start's and end's calls (ifcommon.c's timer and results calls), the altitude warning (ftmain.c: crossing MPGroundData.alt_warning), the stages' own sounds (Whispy's wind), the colour animations' sound events (gmColEvent PlayFGM), the items' sounds, the 1P mode's mute (fp->is_muted), the synth's aux (reverb) send and its 5.75 ms volume ramps, the menus' sound players, and the music (S1_music.sbk on B1_sounds1)."
+ours = "None of them play (the countdown's Three, Two, One, Go and the GAME call do: sm_start.h, ssb64_audio_call_fgm). Of the game's 482 FGM starts in the 39 probe-logged scenarios, 156 are the countdown's announcer, 9 the crowd, 3 the altitude warning and 1 Whispy's wind; every other one (313) plays on the game's tick. Volume and pan changes apply at once on the FGM tick; output is dry."
+reason = "Tier 2 (DESIGN §1.1): not needed for play; each is presentation only (the altitude warning needs the stage's alt_warning line in the sim's stage) and can be added without touching the sim's state"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.audio.level"
+behaviour = "The FGM player drives the synth near full scale: level = articulation volume x script volume x caller volume (up to ~0.98 of full per voice), so a KO's blast with a voice and a hit sound reaches RMS ~0.37 and saturates; the N64 leaves loudness to the TV."
+ours = "The same product, trimmed by 0.6 (ssb64_audio.c MIX_TRIM, about -4.4 dB) so SSB64 sits near the other games' mixes and clear of the shared mixer's limiter."
+reason = "Presentation level across games is ours to set (DESIGN §1.1 'Ours'); the relative levels inside SSB64 are the game's"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.specials.ness-yoshi"
+behaviour = "Ness's PK Fire / PK Thunder and Yoshi's Egg Lay / Egg Throw / Yoshi Bomb as the decomp runs them."
+ours = "Traced against mupen64plus and matching tick for tick (tests/ssb64/specials_ness_n, _n_shield, _hi, _hi_jibaku, _hi_hit, specials_yoshi_hi, _hi_hit, _lw, _lw_hit, _n_whiff, _jumpaerial) except: the PK Fire pillar takes no hits (the original's damage_coll shrinks it; ours ignores them), PK Thunder is not reflected (wpNessPKReflectHead*) and its camera follow (is_camera_follow) is not kept, the PK Thunder wall/ceiling bound is untraced, the egg lay (specials_yoshi_n, _n_mash) differs in one tick (502) on Yoshi's hurtbox joint 15/16 position, which the probe prints only when the game's cached joint matrix is valid, so it is a probe artifact of the matrix cache and not a state difference (ignored in the suite), the air egg catch is untraced, the Yoshi Bomb stars start 100 above TopN where the decomp's constant says 20 (traced value used). The fighter inside the egg is hidden and the egg effect drawn (throw, wait, break; the mash's faster wiggle is not)."
+reason = "DESIGN 2.1: the effect/cosmetic parts and the reflect/camera interactions are not worth the complexity before a playtest asks for them"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.specials.approximate"
+behaviour = "Every fighter's special moves as its ft<name>special*.c status code runs them."
+ours = """Approximate templates (engine/games/ssb64/ssb64_ft_tmpl.c: phases of the fighter's own statuses and motions, a physics mode, an end condition), not trace-checked; smoke-tested by ssb64_specials. Fox's, Pikachu's, Mario's, Luigi's, Donkey Kong's, Samus's, Captain Falcon's, Jigglypuff's and Link's specials are all hand-ported and traced (ssb64_ft_fox.c, ssb64_ft_pikachu.c, ssb64_ft_mario.c, ssb64_ft_donkey.c, ssb64_ft_samus.c, ssb64_ft_captain.c, ssb64_ft_purin.c, ssb64_ft_link.c). Rough edges per fighter:
+kirby: hand-ported and traced (ssb64_ft_kirby.c; Link's copy in ssb64_ft_link.c);
+captain, purin, ness and yoshi: none (hand-ported and traced: ssb64_ft_captain.c, ssb64_ft_purin.c, ssb64_ft_ness.c, ssb64_ft_yoshi.c; see ssb64.specials.ness-yoshi)."""
+reason = "breadth over accuracy: approximate specials for every fighter before any trace work on them"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.captain.kick-slope"
+behaviour = "Falcon Kick's ground physics set TopN's rotate.z to the floor's slope every frame (-atan2 of the floor normal), the air kick that follows a ground kick carries that tilt as TransN's rotate.z, so its TransN velocity leaves along the slope; the model leans on slopes (SetSlopeContour, mpCommonUpdateFighterSlopeContour)."
+ours = "The tilt is kept (posture.rot.z, then transn_rot_z at the switch to the air status) but every trace is on a flat floor, so the slope case is untraced; the model's slope contour (the foot IK) is not modelled in the sim."
+reason = "presentation for the contour (DESIGN §1.1 tier 2); the velocity tilt is ported from the decomp but unchecked on a slope"
+scenarios = ["specials_captain_lw", "specials_captain_lw_edge"]
+
+[[divergence]]
+id = "ssb64.taunt.input"
+behaviour = "The taunt is the N64 pad's L (ftCommonAppealCheckInterruptCommon, button_mask_l); entering it Kirby drops his copy (ftKirbySpecialNLoseCopy)."
+ours = "The frontend's GameCube mapping gives L to Z (the shield), so D-pad up is the taunt (ssb64_game.c input_from_pad sets L with it); Kirby keeps his copy."
+reason = "a pad mapping (ours); the taunt does drop the copy in the sim (ssb64_kirby_lose_copy_appeal)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.mods.remix-code"
+behaviour = "A Smash Remix character runs Remix's assembly: its specials and weapons, its custom motion-script commands (ssb64.remix.commands: frame speed, armour, velocities, hitbox direction ...), and Remix's engine-wide changes (its jab, grab, tech, ledge and other common-behaviour hooks; its per-character tables mapping its characters onto the base game's per-kind tables)."
+ours = "The WIP level (status unverified, ssb64_modfighter.h): its common statuses run SSB64's generic code on its own attributes, hurtboxes, motions and scripts (those in RAM read from its ROM); B does nothing, it has no weapons, Remix's custom commands other than 0xDB are skipped, every match plays under vanilla SSB64's rules, and the tables keyed by nFTKind (thrown statuses by victim, thrown scripts by thrower) take Mario's row."
+reason = "code mods can't be imported generically (DESIGN §2); the sweep checks the rest"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.entry.none"
+behaviour = "Each fighter starts hidden in Entry and appears in its own Appear status (ftCommonAppearSetStatus: Mario's pipe, Fox's Arwing, Kirby's Warp Star ...) when ifCommonEntryFocusThread reaches it, the effect of its entrance with it, then Wait on the animation's end"
+ours = "The fighters stand at their spawn points through the countdown (no entrance); the countdown and the control lock are the game's"
+reason = "the Appear motions are ANIMJOINT clips the importer doesn't load yet (ssb64_game.c gives them no clip), and their effects aren't modelled"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.rng"
+behaviour = "The effects draw their random numbers from the gameplay RNG (syUtilsRandFloat / syUtilsRandIntRange): a script effect's scatter (ftParamMakeEffect), the sparks' speeds and angles, the 1-in-4 orbs and sparks of a hit (efManagerDamageSpawn*RandomMakeEffect), the particles' bytecode (lbParticleUpdateStruct), so every effect advances the sequence the gameplay reads."
+ours = "The sim draws nothing for effects, nor for Pikachu's Thunder trail's texture (wpPikachuThunderTrailProcUpdate's syUtilsRandIntRange); the presentation (ssb64_vfx.c, ssb64_ptcl.c) draws from its own RNG. The gameplay sequence diverges from the game's wherever an effect drew in it (the traces feed the RNG from the oracle, so they're unaffected)."
+reason = "rollback and determinism (ARCHITECTURE §2.1 rule 3: cosmetic events never touch sim state)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.dust-interval"
+behaviour = "A launched fighter trails dust (ftCommonDamageUpdateDustEffect, DustExpandLarge) at an interval its speed picks, counted down in its status variables (the first puff on the next frame)."
+ours = "The interval is taken from the state's frame and the current speed, with no countdown (no sim state added for a cosmetic): the puffs come at close to the same rate but not on the same frames."
+reason = "cosmetic events must not add or write sim state"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.presentation"
+behaviour = "The effect manager's pools (112 particles, 24 generators, 80 transforms, efParticleInitAll; the EFStruct pool) drop effects when full; Quake effects shake the battle camera (efManagerQuakeMakeEffect, gmCameraSetVelAt); a fighter's damage colour animations tint its model (GMColAnim colours, the electric skeleton); the effects' effect_joint cycle (fp->effect_joint_array_id) is fighter state."
+ours = "Pools 4x the game's (no budget drops); no camera shake (our SSB64 camera isn't the game's); the colour animations run only for their effect events (ssb64_vfx.c col_step), the model tint isn't applied; the effect-joint cycle is the presentation's."
+reason = "graphics are tier 2 (DESIGN §1.1); the camera and the fighter tints are the renderer's, outside the effects"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.drawing"
+behaviour = "Model effects are display lists drawn by the RDP with the effect's combiner and render modes; particles are texture rectangles (lbParticleDrawTextures)."
+ours = "Model effects' lists are interpreted once per DObj and material state (ssb64_gbi.c) and their triangles posed and coloured on the CPU into the shared draw list: the two-cycle combiner reduced to mix(env, prim, texture) per vertex (exact for combines affine in TEXEL0, linearised otherwise), shade from the vertex colour (lit materials a fixed light), the XObj billboard kinds as camera-facing frames. No dithering, coverage, fog or noise (its mean)."
+reason = "graphics are tier 2 (DESIGN §1.1)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.render.modelpart0"
+behaviour = "A fighter spawns drawing each joint's DObjDesc lists with FTCommonPart.flags (ftManagerMakeFighter); model part 0's FTModelPart lists replace them only after a motion script sets another part and then part 0 or a reset (ftParamSetModelPartID, ftParamResetModelPartAll). For most joints the two are the same list."
+ours = "Model part 0 is imported from the FTModelPart table when the joint has one (each part with its own flags), the DObjDesc's lists otherwise: one import for both states. Where they differ: Yoshi's head (a two-list pair against a one-list head, the same look) and Smash Remix's Peach and Young Zelda joint 17 (Young Zelda's left hand: the model part's is gloved, the DObjDesc's bare)."
+reason = "graphics are tier 2 (DESIGN §1.1); one import per part id. Taking the DObjDesc's for part 0 would be the spawn state (the select screen, portraits) but the post-reset state would then differ instead."
+scenarios = []
+
+[[divergence]]
+id = "ssb64.specials.mario-samus-presentation"
+behaviour = "Mario's Tornado times dust effects (ftMarioSpecialLwProcUpdate: a status var counting to the puffs), the fireball and the bomb each have texture animations (the fireball's palette frame, the bomb's blinking by its lifetime), and the specials set FTStruct.stat_flags.ga (ftMarioSpecialLwSetStatus, ftDonkeySpecialHiSetStatusFlagGA) which only the 1P bonus statistics read."
+ours = "None of them are simulated: the Tornado's puffs and the texture frames are presentation (the bomb's blink timer is kept in its vars but drives nothing), and stat_flags.ga has no reader."
+reason = "Tier 2 (DESIGN §1.1): presentation and bonus statistics; none of them affects the match's state"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.quake-camera"
+behaviour = "A quake moves the battle camera's look-at (gmCameraSetVelAt) and the camera pans back at func_ovl2_8010C4D0's rate, scaled by the camera's distance."
+ours = "The frontend displaces the debug camera's centre by the quake's displacement (d = d * 0.925 + vel from the QuakeMag stream, scaled past 6500 by the distance our framing implies), for any match on an SSB64 stage; not the game's camera, so the shake's length differs a little with the zoom. Wall and ceiling bounces, Kirby's, Ness's PK Thunder rebound, stage hazards, items and the Power Block make no quake (their statuses or objects aren't in the sim)."
+reason = "the camera is presentation, not sim state; the shake rides the effects' display clock (rollback cancels a mispredicted one)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.start.entrance"
+behaviour = "The fighters wait invisible in the Entry status and make their Appear entrances (Mario's pipe, Fox's Arwing, ...) from frame ~105 while the camera focuses each one; the traffic light slides in at 90."
+ours = "The fighters stand in Wait from tick 0 with no entrance; the countdown's numbers come at the game's frames (210, 270, 330, 390) and a stand-in traffic light slides in at 90. The entrances' effects (efManager*Entry*) aren't made."
+reason = "the entrances are a status per fighter (ftCommonAppear*) and an effect each; the match timing is the same without them"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.donkey.cargo-items"
+behaviour = "Donkey Kong's cargo statuses start with ftCommonHeavyThrowCheckInterruptCommon (a heavy item in his hands is thrown instead of the cargo), and the cargo code also serves Giant Donkey Kong and the 1P Donkey Kong kinds (nFTKindNDonkey, nFTKindGDonkey)."
+ours = "There are no items in this module, so the heavy-throw check is left out; only nFTKindDonkey carries (a mod fighter built on Donkey Kong's kind does). A fighter of another game held by DK is thrown by the ordinary cross-game throw at ThrowF, not shouldered (sm_xhit.h has no carry)."
+reason = "Items are not built (the capture start already drops a held item for the same reason); the 1P kinds are not fighters of this module; the cross-game hold has no carry rule."
+scenarios = []
+
+[[divergence]]
+id = "ssb64.donkey.cargo-presentation"
+behaviour = "Shouldered's damage plays the hit's colour animation and a rumble pulse; ThrowFF's air turn rotates the model's TopN over six frames."
+ours = "The colour animation is played; the rumble is a presentation event nobody reads; the turn's rotation is set on the posture (rot.y) each frame as the game does, and the sim keeps the facing flipped from the first frame."
+reason = "Tier 2 (DESIGN §1.1): presentation."
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.weapon-models"
+behaviour = "Each weapon is a DObj (or tree) whose joint and material animations (gcAddAnimAll) advance with the weapon's own frame count, and the Charge Shot / bomb / fireball / egg set their DObj rotate and scale in their update procs."
+ours = "Weapons draw from their display lists with the sim's rotate / scale where the sim keeps them (fireball, bomb, blaster, jolts); the charge shot's spin, its level's scale and the bomb's blinking palette are derived by the renderer (from the tick and the weapon's vars), a tree's joint animation (boomerang spin, ground jolt, spin attack, cutter) is tabulated for 48 frames and indexed by the match tick, not the weapon's age (so its phase differs), material animations (PK Fire's and the air jolt's flipbook frames) are not played (frame 0), Ness's PK Fire and the egg take their turn from the velocity / a constant, and PK Thunder, the Kirby template weapon draws approximately as its template moves."
+reason = "presentation only (DESIGN §1.1): nothing is read back by the sim; the sim keeps no weapon age or animation frame, and adding one would change the netplay state"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.colanim-env"
+behaviour = "A colour animation's color2 sets the environment colour of the body's combiner, SetLight turns the body's light, and ftParamResetStatUpdateColAnim restores the hit-status colour animations when one ends."
+ours = "Only color1 (the fog-colour flash) and the skeleton id are drawn; color2 and the light angles are ignored, and the hit-status (intangible / invincible) colour animations are only played where the sim emits them."
+reason = "presentation only (DESIGN §1.1)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vfx.groundjolt-frame"
+behaviour = "The ground Thunder Jolt's animation restarts also on line changes (AddAnim at corners)."
+ours = "The pose follows the sim's JoltVars.anim_frame, which restarts at 7.5 only; a corner restarts it one frame differently. The air jolt's own joint animation (a single-node list) and the other weapons' material animations are still not played."
+reason = "presentation only (DESIGN §1.1)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.link.boomerang-offcamera"
+behaviour = "After its first 130 frames a Boomerang checks every ninth frame whether it left the screen (its projection against the camera's viewport plus 40) and is destroyed if so (wpLinkBoomerangCheckOffCamera)."
+ours = "Not simulated: the camera is not sim state. A boomerang off screen lives out its lifetime (160 / 190 frames) or is caught."
+reason = "Tier 2 (DESIGN section 1.1): the check only matters in the last 30 frames of a tilt throw; a smash throw that leaves the screen is the one case; the camera framing differs per client"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.item.scope"
+behaviour = "SSB64's items: containers, usable items, Pokemon, the hammer; every fighter's item pick-up, hold, swing, shoot and throw statuses; the items' spawning and the match's item rules."
+ours = "Built (engine/games/ssb64/ssb64_item.c): the appear actor (rate 1..5 from MatchRules.items, the stage's item weights and item map objects, the spawn wait, the 16-item cap), every common kind falling, resting and vanishing after its pickup wait with its own gravity and rebounds, the crate / barrel / capsule / egg broken open (the crate and barrel past their health, the capsule and egg by any hit or a thrown landing) with their drop (the drop table with the Pokemon's block, the crate's one to three items) or their fire explosion, the light items picked up (A in the jabs, tilts and the rapid jab), thrown and dropped, the heavy items (crate, barrel) lifted (HeavyGet, LiftWait, LiftTurn), thrown (HeavyThrowF/B/F4/B4, Donkey Kong's own) and the barrel's roll, the Maxim Tomato and Heart Container eaten at the end of LightGet and healed a point a frame, the swing items (Beam Sword, Bat, Fan, Star Rod: the jab, tilt, forward smash and dash swings, the fan's swell, the rod's stars), the shooters (Ray Gun, Fire Flower: on the ground, in the neutral and forward aerials and as the forward smash, their shots, the empty click and puff) with the attack gates' item branches (Z with A drops; the empty shooter's smash throws it), the Green and Red Shells (thrown, kicked, spinning, the red one chasing), a held item knocked out by a hit (ftParamUpdateDamage: damage over RandIntRange(60), an empty shooter's second draw RandIntRange(2)), the Bob-omb (resting, walking toward the side with more fighters, the fuse and the explosion on a touch, its smoke), the Motion-Sensor Bomb (thrown, it sticks to the surface or fighter it meets, arms and explodes at a fighter), the bumper (thrown, it sets itself on the floor, knocks fighters back at its own angle 362, ftMainGetBumperDamageAngle,, lit as it hits, and gone at the end of its ITBUMPER_LIFETIME), the hammer (its pickup with hammer_tics 720, the fighter's HammerWait/Walk/Turn/KneeBend/Fall/Landing and the common statuses' hammer branches, its end), the Starman (its hops toward the camera's side, the touch: 600 frames of star_hitstatus Invincible) and the items' music (the Hammer and Star BGM, ftParamTryPlayItemMusic / ftParamTryUpdateItemMusic: SSB64_EV_BGM), an item's hitbox on another item's damage collision (itProcessSearchHitItem's damage half; its clanks between items are not here, and no trace of ours shows it: the one recorded diverges first at Whispy's wind). SSB64 has no Z or dash pick-up (ssb64.item.no-z-dash-pickup). Not built: the Poke Ball and its Pokemon (a falling, resting, vanishing body that does nothing else; a local match toggles only the built kinds, ssb64_item_toggles_default). The live spawner draws from our RNG, the traced one from the game's."
+reason = "scope: built in the order of the port plan (the spawner, the containers, pick-up / throw / food, the swing items, the shooters, the heavy items, the shells); the rest, by item, is the list above"
+scenarios = ["items_spawn", "items_capsule", "items_box", "items_heart", "items_sword", "items_bat", "items_harisen", "items_starrod", "items_lgun", "items_fflower", "items_hitdrop", "items_taru", "items_taru_hit", "items_box_lift", "items_taru_dk", "items_gshell", "items_gshell_throw", "items_rshell", "items_bombhei", "items_bombhei_throw", "items_msbomb", "items_nbumper", "items_hammer", "items_star", "items_star_hit", "items_lgun_empty_drop", "specials_link_lw_pickup", "specials_link_lw_mario"]
+
+[[divergence]]
+id = "ssb64.item.held-draw"
+behaviour = "A held common item is a DObj under a holder DObj that follows the hand's joint (itMainSetFighterHold): it turns with the hand and sits at its DObjDesc's offset from it."
+ours = "Drawn the game's way (models.c, ssb64_wpmodel_pose_held): the hand joint's world matrix without its scale as the holder, the item's DObjs under it with their DObjDescs shifted by one (gcSetDObjTransformsForGObj gives the holder the first). Our headless frames show the sword, bat, fan, rod and gun in the hand and turning with the swings; the game's frames weren't compared (SSB64 has no windowless capture), and the holder's item-specific shuffle offset (matrix kind 0x52's second word) is left out."
+reason = "Tier 2 (DESIGN section 1.1): presentation"
+scenarios = ["items_sword", "items_starrod", "items_lgun"]
+
+[[divergence]]
+id = "ssb64.item.probe-item-clank"
+behaviour = "An item's hitbox meeting a fighter's (ftMainUpdateAttackStatItem, itProcessUpdateAttackStatFighter) is a clank like a weapon's: the fighter's attack rebounds."
+ours = "The same clank and rebound; our trace logs the clank event, the probe's doesn't (it hooks the weapon functions, not the item ones), so the scenario ignores the events of that tick (tools/suite.sh)."
+reason = "a probe gap, not a sim difference: the rebound, hitlag and both fighters' states match"
+scenarios = ["items_hitdrop", "items_lgun_empty_drop"]
+
+[[divergence]]
+id = "ssb64.item.starrod-smash-attr"
+behaviour = "itStarRodMakeStar points the shared WPDesc's attributes at the smash star's (llITCommonDataStarRodSmashWeaponAttributes) on the first smash star and never points them back: every later tilt star of the match is made with the smash star's attributes (its hitbox), though still at the tilt's speed."
+ours = "Each star takes its own attributes (the tilt's for a tilt star, the smash's for a smash star)."
+reason = "a quirk of shared static data that lasts the rest of the match; the scenario (one tilt star, then one smash star) matches either way"
+scenarios = ["items_starrod"]
+
+[[divergence]]
+id = "ssb64.item.cosmetic-draws"
+behaviour = "The game draws syUtilsRandIntRange(250) for the height of each Star Rod spark and syUtilsRandUShort for which way a new Ray Gun lies (rotate.y +-90), from its one RNG."
+ours = "Both come from the cosmetic RNG (rng_cosmetic): they only place a spark and turn a model. The game's RNG sequence after them differs from ours, which matters only without the trace oracle (live matches draw from our own RNG anyway)."
+reason = "Tier 2 (DESIGN section 1.1): presentation"
+scenarios = ["items_starrod", "items_lgun"]
+
+[[divergence]]
+id = "ssb64.item.stage-hazards"
+behaviour = "Yoshi's Island's clouds (gryoster.c: their lines sink, evaporate and come back) and Dream Land's Whispy (his wind) move items and fighters."
+ours = "Neither is simulated: an item over a Yoshi's Island cloud falls through it, and Whispy's wind doesn't blow. The item scenarios are on Hyrule Castle, whose tornado (from 1600 ticks after Go) only sounds in most of them; in items_bombhei it takes Fox at 2209 (the scenario ignores his state and the events from there). items_star_hit (Dream Land) ends before Whispy's first wind at 1405; the Bob-ombs' hit on each other recorded there (2311) is past it, so it isn't a scenario."
+reason = "scope: stage gimmicks, outside the items task"
+scenarios = ["items_bombhei", "items_star_hit"]
+
+[[divergence]]
+id = "ssb64.item.crowd"
+behaviour = "The crowd's reactions (ftPublicPlayCommon, the FGM 625 when a hit launches) and the Hyrule tornado's sound (FGM 283) are heard in the item scenarios."
+ours = "Not played (no crowd or stage sounds in SSB64's sim): the scenarios' only sound differences, with Fox's random smash voice (ssb64.audio.smash_voice_rng)."
+reason = "scope"
+scenarios = ["items_box", "items_spawn", "items_bat"]
+
+[[divergence]]
+id = "ssb64.item.presentation"
+behaviour = "A held, thrown or exploding bomb: its model spins in flight (itVisualsUpdateSpin, rotate.z), swells on a ramp of 0.8..1.8 and flashes with a colour animation in its last 96 frames, makes the item-get swirl and sounds (get, throw, smash throw, map collide, explosion FGMs), a sparkle on a throw (SparkleWhiteScale) and, exploding, a scaled (1.3) multi-sparkle and a camera quake."
+ours = "The sim keeps what the game keeps (the swell as the DObj scale its damage collision is tested through; no spin); the explosion's sparkle is at the default scale and the throw's sparkle, the colour animation, the swirl and the item sounds are not made. (The common items, ssb64_item.c, make their sounds, spin, swirl, sparkles, explosion effects and the heal colour animation.)"
+reason = "Tier 2 (DESIGN section 1.1): presentation"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.kirby.inhale-vfx"
+behaviour = "The inhale's wind (efManagerKirbyInhaleWindMakeEffect), the star a swallowed fighter flies as (efManagerCaptureKirbyStarMakeEffect), the star a lost ability leaves (efManagerLoseKirbyStarMakeEffect), the swallowed fighter shrinking as it is pulled in (the TransN joint's scale) and the colour animation of the copy."
+ours = "The sim emits the effects (SSB64_EFX_KIRBY_INHALE_WIND, _CAPTURE_STAR, _LOSE_STAR) and sets the pulled-in shrink on the pose, and the star splash is played; the wind, capture star and lose star are not drawn yet. The swallowed fighter, hidden (is_invisible), is not drawn; Kirby's hat is the copied fighter's model part."
+reason = "presentation only (DESIGN §1.1)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.entry.camera"
+behaviour = "During the entrances the camera follows each fighter (nFTCameraModeEntry), and with focus variant 2 zooms in on each fighter in turn (gmCameraSetStatusPlayerZoom at the fighter's closeup_camera_zoom) before going back to the default."
+ours = "Variant 2's zoom is reproduced in the app's generic framing camera (entrycam.c, claim ssb64.entry.camera): a box around each fighter + its cam_offset_y, its closeup_camera_zoom at 28 degrees, approached 10 % a tick, on the schedule's ticks; the camera's eye, pitch and fov curve are not the game's (the generic camera looks straight on), and the default camera between and after is ours."
+reason = "presentation only (DESIGN section 1.1): the camera is not sim state"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.entry.alt-warning"
+behaviour = "A fighter whose Y crosses the stage's alt_warning height downwards gets the altitude-warning sound (FGM 153, ftMainProcPhysicsMap): the Poke Ball's flight and Captain Falcon's car entrance do."
+ours = "No altitude warning anywhere (the sim has no alt_warning: Stage has no field for it)."
+reason = "presentation only, a shared gap (it matters in play as much as in the entrance)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.entry.presentation"
+behaviour = "The entrance effects are model effects of the effect manager (a DObj tree each); efManagerSortZNeg / SortZPos only move the effect's GObj between two display links (behind or in front of the fighters, by its z), and each DObj's own display lists go to the camera's heads (head 0 / 2 G_RM_AA_ZB_OPA_SURF, 1 / 3 ..._XLU_SURF), Z-buffered, so Fox's Arwing hull hides its burner glows behind it; the Poke Ball switches display link at z > 1000."
+ours = "The same models and streams play (frames of the game next to ours: Mario, Luigi, Donkey Kong, Samus, Link, Yoshi, Kirby, Pikachu, Jigglypuff, Ness agree; Fox's Arwing and Captain Falcon's car agree since PB-POLISH: the heads' Z state and the materials' light colours, claims ssb64.entry.dl-heads and ssb64.entry.lit-shade). Not matched: the other DL-link effects (slash, swirl, the Link wave and beam, the Poke Ball rays, ...) still draw in the effect default state (alpha blended, no depth: not checked against frames for the heads' state), the lit shade of every effect but the two models keeps the fixed stand-in light, the Arwing hull's shade is a little greyer than the game's (the light's direction is the stand-in's), and the stage's own picture differs."
+reason = "presentation only (DESIGN section 1.1)"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.vicfx.puppet-attributes"
+behaviour = "The select and results screens' demo fighter runs its demo motion's script through ftMainPlayAnimEventsAll: ftParamMakeEffect reads the fighter's FTAttributes (joint_itemlight_id for joint -2, size for MakeEffectItemHold's offset, effect_joint_ids for the damage and flame kinds), and colour animations, HideItem and the sword trail run as in a match."
+ours = "The victory effects' puppet (ssb64_vfx_puppet, app/vicfx_ssb64.c) reads no FTAttributes: joint -2 and the effect joints are joint 0, the size 1; colour animations, HideItem and the sword trail are listed in the index and not played. No demo script uses any of them (gen/ssb64_demo_events.h: only MakeEffect 38 with explicit joints, model and texture parts). The demo fighter's facing is taken as +1 (dFTManagerDefaultFighterDesc)."
+reason = "presentation only; nothing in the shipped demo scripts reaches the difference"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.end.freeze"
+behaviour = "At the game's end ifCommonAnnounceEndMessage -> ifCommonBattleSetInterface pauses every gobj but the interface (the match freezes under the 'GAME SET' letters) and, after restore_wait 90 frames, asks for the results scene (ifCommonBattleSetUpdateInterface: syTaskmanSetLoadScene)."
+ours = "The GAME! window (ui/vtrans.h): the sim runs on for the victory lap (VT_LAP_END ticks) before the transition freezes or covers the frame, and the results open after 133 ticks. The 'GAME SET' letters (app/readygo.c) stand from the deciding tick until the results open."
+reason = "presentation only: the shared match end (FRONTEND §3.10 'The victory screen') is the same for every game; changing the sim's end timing is the coordinator's decision"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.guard.yoshi-egg-shield"
+behaviour = "Yoshi has no shield bubble: GuardOn makes his hurtboxes invincible (ftCommonGuardOnSetHitStatusYoshi), Guard intangible (ftCommonGuardSetHitStatusYoshi) with the egg effect drawn and his model hidden (ftParamHideModelPartAll); the egg's size does not shrink with shield health (ftCommonGuardUpdateShieldCollision scale_mul 1)."
+ours = "His egg is the common shield (Hits.shield active from GuardOn, the trace's shield.active / size) instead of the hurtbox states; the statuses, timings, shield health, the roll back into Guard (ftCommonGuardSetStatusFromEscape) and the hidden model match (tests/ssb64/specials_yoshi_guard, compared without hurtboxes.* and shield.*)."
+reason = "found while fixing the egg shield's look (PB-ACC-S-FIX); how hits on the egg differ between the two models is not traced, and reworking it into hurtbox states is a separate gameplay task"
+scenarios = ["specials_yoshi_guard"]
+
+[[divergence]]
+id = "ssb64.magnify.frame"
+behaviour = "The magnifier's frame is the 32 x 32 IA texture llIFCommonPlayerMagnifyFrameImage (its alpha a mask in the Z-buffer, its intensity the blend between the stage's fog colour and the player's colour) with the magnify display list drawn over it; the picture is the fighter's low-poly model (the magnify camera); the side arrows flash while a fighter is off a side"
+ours = "A drawn circle: the inside a fixed dark blue-grey (not the stage's fog colour), a ring 0.16 of the radius in the player's colour, a small triangle on the ring toward the fighter; no side arrows; the picture the fighter's full model (engine/frontend/app/magnify.c). The size, placement, magnify_scale, colours and the tick sound are the decomp's"
+reason = "presentation detail (PORTING §9.1): the frame texture and the stage's fog colour aren't loaded into the HUD; the full model by design"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.input.gamecube-layout"
+behaviour = "The game reads an N64 pad: Z shields, R grabs (R adds A and Z), the C-buttons jump; there is no C-stick."
+ours = "By default a player's canonical (GameCube) pad plays the GameCube layout: L / R shield, Z is the N64 R (the grab), X / Y jump, the C-stick makes directional smashes (the stick at 80 with A on the push's tick; aerials in the air) (research/ui/controls_plan.md section 4.1). The classic N64 layout is a per-player option, and the trace harnesses pin it (sm_inopts_pin_recorded); the trace scenarios feed N64 input as it is."
+reason = "a player's choice (the player's decision, 2026-12-06), like the other games' controls; the game as it shipped stays one option away"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.end.ko-predict"
+behaviour = "SSB64 has no KO prediction: the game does not know a hit's outcome before the victim crosses a blast line"
+ours = "GameModule.ko_predict (sm_kopredict.h) flies the victim on a scratch copy of the sim with every pad neutral and answers the tick its port loses a stock; no answer when the flight touches the stage after leaving the ground (a bounce, a landing, a tech), and when the victim can act again (its hitstun, or Brawl's earliest hitstun cancel) a recovery (steer toward the stage, jump, air dodge, up special on timers) must still fail. DI, SDI, the tech and the player's own recovery are not modelled (the presentation's final-blow cinematic is the only reader)"
+reason = "a presentation cue for the MLG theme's cinematic, not game behaviour; conservative on purpose (a miss only costs the show), measured in engine/frontend/tests/laststock.c"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "ssb64.item.taru-tornado"
+behaviour = "Hyrule's tornado (grHyruleTwister) picks up items as well as fighters."
+ours = "Our tornado doesn't take items; items_taru stops at 2150, before the tornado reaches the rolling barrel's spot at 2185."
+reason = "scope: the stage hazard's item branch; the barrel's own behaviour is traced up to it"
+scenarios = ["items_taru"]
+
+[[divergence]]
+id = "ssb64.item.shell-spin-anim"
+behaviour = "A spinning shell plays its spin AnimJoint and MatAnimJoint (itGShellSpinAddAnim / itRShellSpinAddAnim), cleared when it rests."
+ours = "The shells are drawn in their colours (the shared model's palette, green 1 and red 0) with the dust every 8 frames, but without the spin animation."
+reason = "Tier 2 (DESIGN section 1.1): presentation"
+scenarios = ["items_gshell", "items_rshell"]
+
+[[divergence]]
+id = "ssb64.pause.camera"
+behaviour = "The pause camera only turns (claim ssb64.pause.camera); a pauser out of the camera bounds gets no zoom"
+ours = "The shared pause camera's X / Y zoom (3 % a tick, 0.4..2.5 x the closeup distance) and L / R to another fighter are added (the player's request); the out-of-bounds case still zooms Since 2026-12-21 no turn limit applies (the player's request): all the way round, up or down to 85 degrees."
+reason = "one pause camera for every game, the player's controls"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "ssb64.item.star-camera"
+behaviour = "itStarMakeItem sends the Star away from the battle camera's look-at x (CObj vec.at.x: +8 if it spawns left of it, -8 otherwise)."
+ours = "The battle camera isn't simulated: the middle of the fighters' x (the lowest and highest of those in play) stands in for the look-at. The traced camera's interest x is that middle when the fighters stand still (-1755 for -2400 and -1110; -601.95 for -107.4 and -1096.5) and lags behind it while they move, so a Star spawned near the middle of moving fighters may leave the other way."
+reason = "the camera is presentation everywhere else in the sim; one sign of one spawn"
+scenarios = ["items_star"]
+
+[[divergence]]
+id = "ssb64.item.item-colanims"
+behaviour = "Items flash with colour animations: the hammer's in its last 120 frames (itHammerCommonSetColAnim, nGMColAnimItemHammerEnd), the Bob-omb's critical blink before it explodes, the Motion-Sensor Bomb's; the Bob-omb's walk plays its feet's MatAnimJoint."
+ours = "Item colour animations aren't drawn (the sim emits none for items); the Bob-omb walks with its WalkLeft / WalkRight lists but without the feet's texture animation."
+reason = "Tier 2 (DESIGN section 1.1): presentation"
+scenarios = ["items_hammer", "items_bombhei"]
+
+[[divergence]]
+id = "ssb64.item.r12-draw-unverified"
+behaviour = "The game's look of the Bob-omb (walking left and right), the Motion-Sensor Bomb (unarmed cube, armed disc), the bumper (thrown, set, lit when it hits), the hammer in the hand and the Star."
+ours = "Drawn from the game's display lists (models.c, ssb64_wpmodel.c variants) and checked only in our own headless captures (ssb64fxshot): SSB64 has no windowless capture of the game to compare. In ours the held hammer shows only its head, about a handle's length from the hand: the handle may be missing."
+reason = "Tier 2 (DESIGN section 1.1): presentation, unverified"
+scenarios = ["items_bombhei", "items_msbomb", "items_nbumper", "items_hammer", "items_star_hit"]
+
+# --- SHADOWS (2026-12-21) ---
+
+[[divergence]]
+id = "ssb64.shadow.wall-and-team"
+behaviour = "ftShadowProcDisplay skips the shadow when a wall line lies between the fighter and its floor, and colours it by team (red / blue / green at alpha 0xB4) in a team battle."
+ours = "Always the black 0xA0 shadow on the floor below (models.c ssb64_shadows_draw); no wall test."
+reason = "presentation only; MatchDesc carries no SSB64 team colours and the wall case is a ledge corner for a frame or two. SHADOWS"
+scenarios = []
+status = "accepted"
+
+# --- MSSB64-LOOK (2026-12-21) ---
+
+[[divergence]]
+id = "ssb64.stage.map-objects-static"
+behaviour = "Whispy blinks and blows (grPupupuUpdateWhispyStatus), Zebes' acid rises and falls on a random schedule (grZebesAcid*), Yoshi's Island's clouds sink under a fighter and evaporate (grYosterUpdateCloud*), and the background actors of efground (Yoshi's Island's fruit and Shy Guys, Dream Land's Bronto Burt, Sector Z's Arwings, Kongo Jungle's barrel motion and others) come and go."
+ours = "The Whispy face, the flower rows, the acid and the clouds are drawn at rest (the acid at its start height, below the screen; the clouds solid at their yakumono's place); the efground actors are not drawn. The acid's collision and damage are the sim's (ssb64_stage.c) and unchanged."
+reason = "presentation (tier 2); the RNG-driven parts would need the sim's stage state passed to the renderer. MSSB64-LOOK"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "ssb64.yoshi.xg-egg-length"
+behaviour = "SSB64's YoshiEgg lasts about three times the other games' eggs (its breakout counter and mash, ftCommonYoshiEgg)."
+ours = "Kept: an SSB64 fighter laid by another game's Yoshi is free after its own game's egg (about 260 ticks unmashed), and another game's fighter laid by SSB64's Yoshi after its own (80 to 90 in Smash 4 and Ultimate). The hit check lists these rows as known."
+reason = "the victim's own game's rule (crossgame.md §2): the egg is the laid fighter's status"
+scenarios = []

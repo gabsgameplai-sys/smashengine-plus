@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of donkey (port 0) and diddy (port 1, from 89); nobody acts (research/entrances.md).
+fighters donkey diddy
+stage final
+items off
+
+225 0 - 0 0

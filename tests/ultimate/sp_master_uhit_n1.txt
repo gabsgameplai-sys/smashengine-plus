@@ -1,0 +1,12 @@
+# master: as sp_master_uhit but the dash goes 3 ticks longer (Byleth nearer the idle Fox): the first box meets Fox earlier or higher. Final Destination, items off.
+# (wave 39d recording; research/ultimate/status_interpreter.md 55d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_n1.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+339 0 B 0 1
+341 0 - 0 0

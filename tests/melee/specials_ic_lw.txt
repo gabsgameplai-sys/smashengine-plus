@@ -1,0 +1,15 @@
+# Blizzard (down B, ref: ftpopospeciallw.c, itclimbersblizzard.c) on the ground close to Fox: both climbers blow the cold air (Nana a pull behind
+# Popo's, ftCo_800B0AF4 inlineJ0 turns her around), the pieces hit Fox. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - 60 0
+180 0 - 0 0
+200 0 B 0 -127
+203 0 - 0 -127
+260 0 - 0 0
+330 0 - 0 0

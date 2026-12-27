@@ -1,0 +1,21 @@
+# donkey: a dash and a grab (Z) at an idle Fox, the forward throw input starts the cargo hold; carry, walk, turn, jump, then the forward throw (A with the stick toward Fox). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_cargo_walk.txt out.jsonl --ticks 680
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+360 0 Z -1 0
+362 0 - -1 0
+366 0 - 0 0
+392 0 - -1 0
+398 0 - 0 0
+425 0 - -1 0
+455 0 - 1 0
+475 0 - 0 0
+485 0 X 0 0
+487 0 - 0 0
+520 0 A -1 0
+522 0 - 0 0
+540 0 - 0 0

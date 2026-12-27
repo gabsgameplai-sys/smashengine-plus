@@ -1,0 +1,15 @@
+# wolf: a dash at Fox, then the reflector (down B) while Fox jabs (port 1, A), twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_reflhit.txt out.jsonl --ticks 700
+fighters wolf fox
+stage end
+items off
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+332 1 A 0 0
+334 1 - 0 0
+500 0 B 0 -1
+502 0 - 0 0
+504 1 A 0 0
+506 1 - 0 0

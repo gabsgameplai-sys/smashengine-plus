@@ -1,0 +1,23 @@
+# Kirby's air jumps (ref: ftCommonJumpAerialCheckInterruptCommon, nFTKirbyStatusJumpAerialF1..F5: five mid-air jumps, 0.8 of the height
+# each) and his jab loop (Attack100), on Hyrule Castle: a jump and five air jumps in a row, a landing, a double tap of A (jab and its
+# repeat), then a forward throw of Mario (a no-input dummy at the centre, ThrowF with Kirby's own statuses).
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 U 0 0
+404 0 - 0 0
+425 0 U 0 0
+426 0 - 0 0
+445 0 U 0 0
+446 0 - 0 0
+465 0 U 0 0
+466 0 - 0 0
+485 0 U 0 0
+486 0 - 0 0
+505 0 U 0 0
+506 0 - 0 0
+525 0 U 0 0
+526 0 - 0 0
+700 0 - 0 0

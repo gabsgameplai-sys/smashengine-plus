@@ -1,0 +1,13 @@
+# Brawl specials: Mario pumps F.L.U.D.D. (down B), jumps out of the hold and runs off Final Destination's right edge: KO'd with the pack out. The pack
+# (article 2) is gone when Standby begins (the tick after Dead). Revived on the platform, he waits. Claim brawl.fx.ko-articles.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0
+300 0 X 80 0
+302 0 - 80 0
+500 0 - 0 0
+1100 0 - 0 0

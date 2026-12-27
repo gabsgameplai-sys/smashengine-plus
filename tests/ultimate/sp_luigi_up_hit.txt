@@ -1,0 +1,10 @@
+# luigi: a run at Fox, then the Super Jump Punch (up B) next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_up_hit.txt out.jsonl --ticks 700
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+332 0 B 0 1
+334 0 - 0 0

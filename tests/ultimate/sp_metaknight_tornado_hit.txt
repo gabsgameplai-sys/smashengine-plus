@@ -1,0 +1,11 @@
+# metaknight: a dash at Fox, then the Mach Tornado (neutral B) held 60 ticks toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_tornado_hit.txt out.jsonl --ticks 800
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+374 0 B -1 0
+434 0 - 0 0

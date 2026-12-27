@@ -1,0 +1,33 @@
+# Min Min: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# her blond hair texture came out as skin (it is hair strands)
+[[texture]]
+name = "def_tantan_002b_col"
+label = "hair.hair"
+
+# the skin-toned islands of that texture (her bare lower legs) really are skin
+[[region]]
+texture = "def_tantan_002b_col"
+island = 2
+label = "skin.skin"
+
+[[region]]
+texture = "def_tantan_002b_col"
+island = 4
+label = "skin.skin"
+
+[[region]]
+texture = "def_tantan_002b_col"
+island = 5
+label = "skin.skin"
+
+[[region]]
+texture = "def_tantan_002b_col"
+island = 6
+label = "skin.skin"
+
+[[region]]
+texture = "def_tantan_002b_col"
+island = 7
+label = "skin.skin"

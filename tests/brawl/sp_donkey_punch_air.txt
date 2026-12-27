@@ -1,0 +1,14 @@
+# Brawl specials: Donkey Kong's Giant Punch started in the air and thrown (Final Destination).
+# Port 0 full-hops on 220, presses B on 232 and again on 262. Expect: SpecialAirNStart / Loop / the air punch, landing.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0
+250 0 B 0 0
+252 0 - 0 0
+500 0 - 0 0

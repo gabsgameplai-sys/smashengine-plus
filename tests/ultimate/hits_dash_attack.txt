@@ -1,0 +1,10 @@
+# Mario dash attack (A during the dash) against a standing no-input Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_dash_attack.txt out.jsonl --ticks 460
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 A -1 0
+324 0 - 0 0

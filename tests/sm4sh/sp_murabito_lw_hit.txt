@@ -1,0 +1,17 @@
+# murabito walks to a standing Fox and presses B down three times (the tree falls on him), then once more.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_lw_hit.txt out.jsonl --ticks 1100
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+380 0 B 0 -1
+381 0 - 0 0
+470 0 B 0 -1
+471 0 - 0 0
+560 0 B 0 -1
+561 0 - 0 0
+760 0 B 0 -1
+761 0 - 0 0

@@ -1,0 +1,2412 @@
+[mario]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.0581898, 11.9483, 2.24525]
+fwd = [-0.0713961, -0.131195, 0.988782]
+up = [-0.0139744, 0.991346, 0.130526]
+width = 1.55
+drift = 0.0003
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[mario.c06]
+slot = 507
+pos = [-7.45058e-07, 11.9259, 2.1597]
+fwd = [-7.45058e-07, -0.0297956, 0.999556]
+up = [0.0227697, 0.999297, 0.0297879]
+width = 1.55458
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[mario.c07]
+slot = 0
+pos = [-7.45058e-07, 11.9259, 2.1597]
+fwd = [-7.45058e-07, -0.0297956, 0.999556]
+up = [0.0227697, 0.999297, 0.0297879]
+width = 1.55458
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[donkey]
+slot = 10
+pos = [-0.010199, 25.6504, 8.50491]
+fwd = [-0.0413656, 0.456107, 0.888963]
+up = [-0.0802901, 0.88533, -0.457979]
+width = 8.21808
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0226401, -0.00481046, 0.0310035]
+rot = [13.0745, 0, -3.58962]
+scale = 0.36
+
+[link]
+slot = 0
+pos = [-0.00138587, 17.3781, 1.62112]
+fwd = [-0.0123098, 0.196472, 0.980432]
+up = [-0.0463768, 0.979339, -0.196835]
+width = 3.74888
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.000348116, -0.0121332, 0.0348659]
+rot = [0, 0, 1.47732]
+scale = 0.312709
+
+[link.c03]
+slot = 0
+pos = [-0.0013873, 17.3342, 1.61827]
+fwd = [-0.012322, 0.196472, 0.980432]
+up = [-0.0463768, 0.979339, -0.196835]
+width = 3.74888
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0.03, 0.05]
+
+[link.c07]
+slot = 0
+pos = [-0.00137925, 17.359, 1.62336]
+fwd = [-0.0122493, 0.196475, 0.980432]
+up = [-0.0463768, 0.979339, -0.196835]
+width = 3.74888
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0.03, 0.05]
+
+[samus]
+slot = 412
+pos = [0.131861, 1.18821, 0.0028277]
+fwd = [0.2147, 0.97641, 0.022978]
+up = [0.974401, -0.215746, 0.0632131]
+width = 4.10156
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00555902, 0.0174668, 0.0565769]
+rot = [0, 0, 7.33802]
+scale = 0.340745
+
+[yoshi]
+slot = 818
+pos = [5.44496, 1.78501, -0.00396311]
+fwd = [0.122366, 0.992452, -0.00811431]
+up = [0.991812, -0.12258, -0.0358194]
+width = 3.28683
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0380421, -0.014358, 0.187205]
+rot = [0, 0, 0]
+scale = 0.780771
+
+[kirby]
+slot = 1413
+pos = [2.3345, 4.16893, -4.09931e-05]
+fwd = [0.101507, 0.994835, -3.4988e-05]
+up = [0.994835, -0.101507, 7.46568e-09]
+width = 1.74509
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0766174, -0.586794, 0.162182]
+rot = [0, 0, 0]
+scale = 1.69659
+
+[fox]
+slot = 1093
+pos = [-1.44541e-06, 12.8764, 2.05591]
+fwd = [-2.08617e-07, 0.203889, 0.978994]
+up = [0.0551173, 0.977506, -0.203579]
+width = 1.69288
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.046423, -0.0615655, 0.251302]
+rot = [0, 0, 0]
+scale = 1.10788
+
+[pikachu]
+slot = 84
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.0197299, -0.0272893, 0.109479]
+rot = [0, 0, 0]
+scale = 0.85
+
+[pikachu.c01]
+slot = 0
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c02]
+slot = 85
+pos = [1.10269e-06, 8.53546, 3.26276]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c03]
+slot = 0
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c04]
+slot = 0
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c05]
+slot = 0
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c06]
+slot = 1
+pos = [1.2219e-06, 8.53546, 3.26277]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[pikachu.c07]
+slot = 136
+pos = [1.10269e-06, 8.54029, 3.31208]
+fwd = [-1.2219e-06, 0.0975666, 0.995229]
+up = [-0.0355624, 0.9946, -0.097505]
+width = 2.71442
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[luigi]
+slot = 832
+pos = [-2.38419e-07, 14.1714, 1.50345]
+fwd = [-6.85454e-07, 0.0972054, 0.995264]
+up = [-0.00272312, 0.995261, -0.097205]
+width = 1.31103
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00741419, -0.0292606, 0.109482]
+rot = [0, 0, 0]
+scale = 1.07091
+
+[ness]
+slot = 588
+pos = [3.8743e-07, 10.5689, 2.24853]
+fwd = [-4.17232e-07, 0.0799398, 0.9968]
+up = [-0.0135053, 0.996709, -0.0799325]
+width = 1.8398
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.00102978, -0.0191044, 0.146327]
+rot = [0, 0, 0]
+scale = 1.17529
+
+[captain]
+slot = 978
+pos = [0.437634, 19.4188, 2.66596]
+fwd = [-0.472851, 0.157874, 0.866884]
+up = [-0.264974, 0.912804, -0.31077]
+width = 2.2
+drift = 0.3193
+eyes = 0
+how = "manual"
+off = [-0.484295, 0.110297, -0.519916]
+rot = [6.96926, -334.67, -16.4197]
+scale = 0.637228
+
+[purin]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 14
+pos = [0.0859807, 5.59443, 5.38309]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 4.50659
+drift = 0.0504
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[purin.c01]
+slot = 14
+pos = [-0.000137713, 5.83662, 4.94514]
+fwd = [-0.000326991, 0.113772, 0.993507]
+up = [0.0224305, 0.993258, -0.113736]
+width = 3.84174
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0.35]
+scale = 0.465
+
+[purin.c06]
+slot = 14
+pos = [-0.000131514, 5.83449, 4.92652]
+fwd = [-0.000326991, 0.113772, 0.993507]
+up = [0.0224305, 0.993258, -0.113736]
+width = 3.92827
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0.35]
+scale = 0.465
+
+[peach]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.0271397, 15.6687, 1.81326]
+fwd = [1.13687e-13, 4.47035e-08, 1]
+up = [-4.26326e-14, 1, -4.47035e-08]
+width = 1.18081
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[koopa]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 153
+pos = [-0.102254, 25.4099, 9.5408]
+fwd = [-5.68434e-14, -5.96047e-08, 1]
+up = [1.7053e-13, 1, 5.96047e-08]
+width = 4.59999
+drift = 0.0014
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[popo]
+slot = 1
+pos = [0.0015021, 10.1553, 2.8146]
+fwd = [0.00734802, -0.0284303, 0.999569]
+up = [-0.0439006, 0.998623, 0.0287262]
+width = 6.81088
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 0.425
+
+[sheik]
+slot = 1
+pos = [0.0120032, 17.8404, 1.56146]
+fwd = [1.13687e-13, -1.49009e-08, 1]
+up = [-1.6941e-21, 1, 1.49009e-08]
+width = 1.49157
+drift = 0.0007
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 0.589328
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[zelda]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.0302774, 17.2714, 1.57225]
+fwd = [-1.42109e-13, -1.49012e-08, 1]
+up = [2.11757e-21, 1, 1.49012e-08]
+width = 0.909074
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[mariod]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 621
+pos = [-0.0112259, 11.9059, 2.50029]
+fwd = [2.73115e-14, 2.98023e-08, 1]
+up = [-4.9738e-14, 1, -2.98023e-08]
+width = 1.85647
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pichu]
+slot = 0
+pos = [5.28991e-07, 7.19816, 3.48752]
+fwd = [-2.08616e-07, 0.0397504, 0.99921]
+up = [-0.00415763, 0.999201, -0.03975]
+width = 3.37871
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0.25]
+rot = [0, 0, 0]
+scale = 0.68
+
+[pichu.c01]
+slot = 513
+pos = [2.79964, 3.45374, 5.45755e-07]
+fwd = [0.0397622, 0.999209, -2.08616e-07]
+up = [0.999201, -0.0397619, -0.00415764]
+width = 3.37871
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0.25]
+scale = 0.64
+
+[falco]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 479
+pos = [0.00268303, 14.72, 2.63153]
+fwd = [-2.84217e-14, -8.94072e-08, 1]
+up = [-5.68434e-14, 1, 8.94072e-08]
+width = 1.61121
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[marth]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 1
+pos = [-0.0476487, 18.0911, 1.17965]
+fwd = [1.13687e-13, -2.98028e-08, 1]
+up = [5.08223e-21, 1, 2.98028e-08]
+width = 1.08975
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[younglink]
+slot = 2088
+pos = [0.807517, 1.6457, -1.2489e-06]
+fwd = [0.00596118, 0.999982, -1.017e-06]
+up = [0.999958, -0.00596103, -0.00702007]
+width = 1.23626
+drift = 0.0000
+eyes = 2
+how = "auto"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[ganon]
+slot = 3
+pos = [0.0114408, 23.0842, 1.81011]
+fwd = [-7.10543e-15, 2.84217e-14, 1]
+up = [5.68434e-14, 1, -2.84217e-14]
+width = 1.53682
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0101898, -0.49403, 0.0708236]
+rot = [0, 0, 0]
+scale = 0.670966
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[mewtwo]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.0757471, 16.8442, 3.29603]
+fwd = [0, 1.49012e-08, 1]
+up = [-2.84217e-14, 1, -1.49012e-08]
+width = 2.13898
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[roy]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.0319798, 18.0078, 1.30405]
+fwd = [1.13687e-13, -2.98028e-08, 1]
+up = [5.08223e-21, 1, 2.98028e-08]
+width = 0.96051
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[gamewatch]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 70
+pos = [-0.190001, 12.55, 1.82]
+fwd = [-2.84217e-14, 1.11022e-16, 1]
+up = [3.85186e-34, 1, -1.11022e-16]
+width = 2.04
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[metaknight]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 255
+pos = [0.133053, 6.04449, 5.47229]
+fwd = [-2.77607e-09, -1.381e-08, 1]
+up = [-4.47017e-10, 1, 1.381e-08]
+width = 4.30587
+drift = 0.1634
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[metaknight.c06]
+slot = 674
+pos = [0.856555, 5.40807, -1.82633]
+fwd = [0.0811851, 0.739629, -0.6681]
+up = [0.992568, -0.120959, -0.0132956]
+width = 1.8
+drift = 0.0000
+eyes = 0
+how = "manual"
+
+[pit]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 1179
+pos = [-0.0493382, 16.5626, 1.36739]
+fwd = [-2.13163e-14, -5.96044e-08, 1]
+up = [-1.69406e-21, 1, 5.96044e-08]
+width = 1.43
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[szerosuit]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 322
+pos = [-3.41419e-06, 17.47, 1.04]
+fwd = [-5.68434e-14, -5.96045e-08, 1]
+up = [-1.13687e-13, 1, 5.96045e-08]
+width = 1.07566
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[szerosuit.c06]
+slot = 0
+pos = [0.00487161, 17.4647, 1.02961]
+fwd = [0.0441867, 0.230749, 0.97201]
+up = [0.160957, 0.958605, -0.234884]
+width = 3.6703
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[szerosuit.c07]
+slot = 0
+pos = [0.00487161, 17.4647, 1.02961]
+fwd = [0.0441867, 0.230749, 0.97201]
+up = [0.160957, 0.958605, -0.234884]
+width = 3.6703
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[wario]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.149016, 11.3641, 3.34988]
+fwd = [-5.68434e-14, -1.49009e-08, 1]
+up = [1.13687e-13, 1, 1.49009e-08]
+width = 3.09901
+drift = 0.0005
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[wario.c01]
+slot = 565
+pos = [-1.49012e-06, 11.6446, 2.9502]
+fwd = [1.19209e-07, 0.0763675, 0.99708]
+up = [0.0584486, 0.995375, -0.076237]
+width = 2.6007
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[wario.c03]
+slot = 565
+pos = [-1.49012e-06, 11.6446, 2.9502]
+fwd = [1.19209e-07, 0.0763675, 0.99708]
+up = [0.0584486, 0.995375, -0.076237]
+width = 2.6007
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[wario.c05]
+slot = 565
+pos = [-1.49012e-06, 11.6446, 2.9502]
+fwd = [1.19209e-07, 0.0763675, 0.99708]
+up = [0.0584486, 0.995375, -0.076237]
+width = 2.6007
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[wario.c07]
+slot = 565
+pos = [-1.49012e-06, 11.6446, 2.9502]
+fwd = [1.19209e-07, 0.0763675, 0.99708]
+up = [0.0584486, 0.995375, -0.076237]
+width = 2.6007
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[snake]
+slot = 1257
+pos = [0.984741, 1.1331, 0.00122172]
+fwd = [0.231184, 0.972796, 0.0148903]
+up = [0.970785, -0.231663, 0.0625262]
+width = 2.73106
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00961561, -0.0433537, 0.0805794]
+rot = [0, 0, 5.34918]
+scale = 0.321332
+
+[ike]
+slot = 665
+pos = [0.0165452, 18.3608, 1.35964]
+fwd = [1.49214e-13, -4.09774e-08, 1]
+up = [1.7053e-13, 1, 4.09775e-08]
+width = 1.2856
+drift = 0.0297
+eyes = 1
+how = "manual"
+off = [-0.00901557, 0.024354, -0.00298955]
+rot = [0, 0, 0]
+scale = 0.618053
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[ike.c01]
+slot = 593
+pos = [0.00545835, 18.5296, 1.10214]
+fwd = [0.060795, 0.183708, 0.981099]
+up = [0.109097, 0.975805, -0.189477]
+width = 2.9945
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[ike.c03]
+slot = 593
+pos = [0.00545835, 18.5296, 1.10214]
+fwd = [0.060795, 0.183708, 0.981099]
+up = [0.109097, 0.975805, -0.189477]
+width = 2.9945
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[ike.c05]
+slot = 593
+pos = [0.00545835, 18.5296, 1.10214]
+fwd = [0.060795, 0.183708, 0.981099]
+up = [0.109097, 0.975805, -0.189477]
+width = 2.9945
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[ike.c07]
+slot = 593
+pos = [0.00545835, 18.5296, 1.10214]
+fwd = [0.060795, 0.183708, 0.981099]
+up = [0.109097, 0.975805, -0.189477]
+width = 2.9945
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pzenigame]
+slot = 1272
+pos = [1.02363, 2.87691, 8.9407e-08]
+fwd = [0.0913987, 0.995814, -4.17233e-07]
+up = [0.995287, -0.0913503, 0.0325322]
+width = 3.1104
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00504528, -0.0423751, 0.21907]
+rot = [0, 0, 0]
+scale = 0.832827
+
+[pfushigisou]
+slot = 475
+pos = [0.00355449, 4.63314, 4.51484]
+fwd = [0.00458253, -0.0104815, 0.999935]
+up = [-0.0163245, 0.999811, 0.010555]
+width = 2.25144
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0471518, 0.0479963, 0.222815]
+rot = [0, 0, 0]
+scale = 1.51812
+
+[plizardon]
+slot = 1
+pos = [-0.0678771, 17.6522, 10.417]
+fwd = [3.55271e-14, 1.67099e-13, 1]
+up = [5.68434e-14, 1, -1.67099e-13]
+width = 2.58614
+drift = 0.0134
+eyes = 0
+how = "manual"
+off = [0.0315323, 2.45568e-15, -0.0118689]
+rot = [0, 0, 0]
+scale = 0.793844
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[diddy]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 95
+pos = [-0.0919126, 12.7652, 4.20033]
+fwd = [-7.10543e-15, -1.20118e-13, 1]
+up = [-1.42109e-14, 1, 1.20118e-13]
+width = 2.3765
+drift = 0.0073
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[lucas]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.0643862, 10.45, 2.50111]
+fwd = [-6.03961e-14, -2.98034e-08, 1]
+up = [-1.33227e-15, 1, 2.98034e-08]
+width = 2.03219
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[sonic]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 274
+pos = [-0.0233378, 11.9604, 2.7825]
+fwd = [0, 5.32907e-14, 1]
+up = [0, 1, -5.32907e-14]
+width = 2.42884
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[sonic.c01]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c02]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c03]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c04]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c05]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c06]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[sonic.c07]
+slot = 274
+pos = [-2.17557e-06, 12.251, 2.36835]
+fwd = [-4.02331e-07, 0.163142, 0.986603]
+up = [0.0169852, 0.98646, -0.163119]
+width = 1.61534
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[dedede]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 80
+pos = [-0.0115205, 16.2762, 5.52739]
+fwd = [8.52651e-14, -2.98023e-08, 1]
+up = [5.68434e-14, 1, 2.98023e-08]
+width = 3.23047
+drift = 0.0034
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikmin]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 504
+pos = [-0.100403, 8.56307, 3.20075]
+fwd = [-3.55271e-15, 4.99968e-14, 1]
+up = [-2.82829e-14, 1, -4.99968e-14]
+width = 2.50714
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[lucario]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-1.49518e-06, 13.7102, 1.27064]
+fwd = [1.86263e-08, 0.0150513, 0.999887]
+up = [-0.0110164, 0.999826, -0.0150504]
+width = 1.83773
+drift = 0.0337
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[robot]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.0863166, 16.9003, 5.05001]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.1705
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[toonlink]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-1.61373e-06, 11.02, 2.01]
+fwd = [-2.84217e-14, 7.45063e-09, 1]
+up = [2.84217e-14, 1, -7.45063e-09]
+width = 2.06
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[wolf]
+slot = 52
+pos = [-0.776932, 12.7286, 1.49675]
+fwd = [-0.52282, 0.261323, 0.8114]
+up = [0.206129, 0.962361, -0.177124]
+width = 1.96055
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.478753, -0.0090611, -0.0323419]
+rot = [14.2361, 36.1131, 4.76135]
+scale = 0.592961
+
+[murabito]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 22
+pos = [0.0116502, 10.1482, 3.62253]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.96646
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[murabito.c01]
+slot = 22
+pos = [-0.240507, 10.1469, 3.20797]
+fwd = [-0.0420327, 0.0980744, 0.994291]
+up = [-0.0126342, 0.995039, -0.0986822]
+width = 2.74908
+drift = 0.0577
+eyes = 2
+how = "auto"
+
+[murabito.c02]
+slot = 22
+pos = [-0.240507, 10.1469, 3.20797]
+fwd = [-0.0420327, 0.0980744, 0.994291]
+up = [-0.0126342, 0.995039, -0.0986822]
+width = 2.74908
+drift = 0.0577
+eyes = 2
+how = "auto"
+
+[murabito.c03]
+slot = 22
+pos = [-0.240507, 10.1469, 3.20797]
+fwd = [-0.0420327, 0.0980744, 0.994291]
+up = [-0.0126342, 0.995039, -0.0986822]
+width = 2.74908
+drift = 0.0577
+eyes = 2
+how = "auto"
+
+[murabito.c06]
+slot = 22
+pos = [-0.240507, 10.1469, 3.20797]
+fwd = [-0.0420327, 0.0980744, 0.994291]
+up = [-0.0126342, 0.995039, -0.0986822]
+width = 2.74908
+drift = 0.0577
+eyes = 2
+how = "auto"
+
+[rockman]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.00211797, 12.0685, 2.31493]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.87543
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[wiifit]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 513
+pos = [0.0259098, 18.2458, 1.34438]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 0.821315
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[wiifit.c01]
+slot = 1006
+pos = [0.00643987, 18.3565, 1.33631]
+fwd = [0.000347853, 0.0778669, 0.996964]
+up = [0.00548197, 0.996949, -0.0778677]
+width = 0.832963
+drift = 0.0041
+eyes = 2
+how = "auto"
+
+[wiifit.c03]
+slot = 1006
+pos = [0.00643987, 18.3565, 1.33631]
+fwd = [0.000347853, 0.0778669, 0.996964]
+up = [0.00548197, 0.996949, -0.0778677]
+width = 0.832963
+drift = 0.0041
+eyes = 2
+how = "auto"
+
+[wiifit.c05]
+slot = 1006
+pos = [0.00643987, 18.3565, 1.33631]
+fwd = [0.000347853, 0.0778669, 0.996964]
+up = [0.00548197, 0.996949, -0.0778677]
+width = 0.832963
+drift = 0.0041
+eyes = 2
+how = "auto"
+
+[wiifit.c07]
+slot = 1006
+pos = [0.00643987, 18.3565, 1.33631]
+fwd = [0.000347853, 0.0778669, 0.996964]
+up = [0.00548197, 0.996949, -0.0778677]
+width = 0.832963
+drift = 0.0041
+eyes = 2
+how = "auto"
+
+[rosetta]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 14
+pos = [0.0243943, 18.0166, 1.27192]
+fwd = [2.84217e-14, -1.49011e-08, 1]
+up = [-5.72875e-14, 1, 1.49011e-08]
+width = 1.5609
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[littlemac]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 138
+pos = [0.578341, 1.33461, 0.0182275]
+fwd = [7.52508e-07, 1, -5.94074e-08]
+up = [1, -7.52508e-07, 4.8453e-09]
+width = 0.855565
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[littlemac.c05]
+slot = 138
+pos = [0.621662, 1.06342, -0.000996828]
+fwd = [0.555071, 0.83173, -0.0110591]
+up = [0.831507, -0.555179, -0.0193352]
+width = 2.98365
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[gekkouga]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 264
+pos = [-0.0203462, 15.0715, 3.45437]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.79104
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[palutena]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 771
+pos = [-0.00533456, 18.2036, 1.76385]
+fwd = [0.00483853, 0.0415957, 0.999123]
+up = [0.016556, 0.998994, -0.0416705]
+width = 0.74332
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 721
+pos = [1.1637, 4.87177, -0.0542351]
+fwd = [0, 1, 0]
+up = [1, 0, 0]
+width = 3.53169
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c01]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pacman.c02]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pacman.c03]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pacman.c04]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pacman.c05]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[pacman.c06]
+slot = 721
+pos = [1.51174, 4.5615, -6.12729e-05]
+fwd = [0.000193244, 1, -0.000147283]
+up = [1, -0.000193222, 0.000153116]
+width = 3.38625
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[reflet]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 28
+pos = [-0.00721192, 16.763, 1.05448]
+fwd = [-1.19209e-07, 0.0182759, 0.999833]
+up = [-0.00949955, 0.999788, -0.0182751]
+width = 0.860337
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[reflet.c01]
+slot = 1224
+pos = [1.16796, 1.20108, -0.000631288]
+fwd = [0.0182821, 0.999833, 3.8892e-05]
+up = [0.999788, -0.0182809, -0.00948647]
+width = 0.85652
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[reflet.c03]
+slot = 1224
+pos = [1.16796, 1.20108, -0.000631288]
+fwd = [0.0182821, 0.999833, 3.8892e-05]
+up = [0.999788, -0.0182809, -0.00948647]
+width = 0.85652
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[reflet.c05]
+slot = 1224
+pos = [1.16796, 1.20108, -0.000631288]
+fwd = [0.0182821, 0.999833, 3.8892e-05]
+up = [0.999788, -0.0182809, -0.00948647]
+width = 0.85652
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[reflet.c07]
+slot = 1224
+pos = [1.16796, 1.20108, -0.000631288]
+fwd = [0.0182821, 0.999833, 3.8892e-05]
+up = [0.999788, -0.0182809, -0.00948647]
+width = 0.85652
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[shulk]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 571
+pos = [0.0132105, 17.6036, 1.14212]
+fwd = [-2.84217e-14, -2.98022e-08, 1]
+up = [-5.68434e-14, 1, 2.98022e-08]
+width = 1.02184
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[shulk.c07]
+slot = 0
+pos = [0.00102037, 17.6203, 1.10472]
+fwd = [0.0110067, 0.154571, 0.98792]
+up = [0.0200946, 0.987747, -0.154768]
+width = 3.0472
+drift = 0.0000
+eyes = 1
+how = "auto"
+# Bowser Jr. himself, not the clown car.
+
+[koopajr]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 43
+pos = [0.00999848, 16.67, 3.99]
+fwd = [5.68434e-14, 2.98023e-08, 1]
+up = [-8.52651e-14, 1, -2.98023e-08]
+width = 1.9
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[koopajr.c01]
+slot = 392
+pos = [2.08932, 1.86889, -0.0710431]
+fwd = [0.309378, 0.935545, -0.170414]
+up = [0.945076, -0.322362, -0.0539778]
+width = 1.58988
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, -0.4, 0]
+scale = 1.15
+inherit = false
+
+[koopajr.c02]
+slot = 178
+pos = [1.64749, 3.75969, 3.57628e-07]
+fwd = [0.322833, 0.946456, 1.49012e-07]
+up = [0.945076, -0.322362, -0.0539778]
+width = 2.79055
+drift = 0.0000
+eyes = 2
+how = "manual"
+inherit = false
+
+[koopajr.c03]
+slot = 107
+pos = [1.85131, 2.46668, -5.96046e-07]
+fwd = [0.322833, 0.946456, -3.8743e-07]
+up = [0.945076, -0.322362, -0.0539778]
+width = 2.05443
+drift = 0.0000
+eyes = 2
+how = "manual"
+inherit = false
+
+[koopajr.c04]
+slot = 167
+pos = [1.83972, 2.52678, -0.00159299]
+fwd = [0.321809, 0.946616, -0.0188838]
+up = [0.945076, -0.322363, -0.0539778]
+width = 2.81799
+drift = 0.0000
+eyes = 1
+how = "manual"
+inherit = false
+
+[koopajr.c05]
+slot = 133
+pos = [1.73201, 3.6648, -0.00600708]
+fwd = [0.322186, 0.946598, -0.0121798]
+up = [0.945076, -0.322362, -0.0539778]
+width = 0.655662
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 3.2
+inherit = false
+
+[koopajr.c06]
+slot = 135
+pos = [2.42693, 1.84606, -0.114227]
+fwd = [0.308241, 0.933959, -0.180852]
+up = [0.945076, -0.322362, -0.0539778]
+width = 1.179
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, -0.25, 0]
+scale = 1.7
+inherit = false
+
+[koopajr.c07]
+slot = 203
+pos = [1.30166, 3.07505, -0.000175357]
+fwd = [0.322823, 0.946459, -0.000189722]
+up = [0.945076, -0.322362, -0.0539778]
+width = 2.04273
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0.35]
+inherit = false
+
+[duckhunt]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 1870
+pos = [0.0387231, 14.7288, 1.94553]
+fwd = [0, -1.74083e-13, 1]
+up = [0, 1, 1.74083e-13]
+width = 2.55411
+drift = 0.0057
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[ryu]
+slot = 0
+pos = [-0.021278, 18.1461, 1.34348]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.20355
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.0262972, 0.0152681, -0.015761]
+rot = [0, 0, 0]
+scale = 0.743991
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[cloud]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 628
+pos = [0.0077223, 18.0575, 1.24572]
+fwd = [0, -1.49012e-08, 1]
+up = [-5.68434e-14, 1, 1.49012e-08]
+width = 0.861559
+drift = 0.0017
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[cloud.c01]
+slot = 1338
+pos = [0.648122, 1.07006, 9.02414e-05]
+fwd = [0.406087, 0.91383, 0.00294393]
+up = [0.913806, -0.406097, 0.00662394]
+width = 2.95156
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[cloud.c03]
+slot = 1338
+pos = [0.648122, 1.07006, 9.02414e-05]
+fwd = [0.406087, 0.91383, 0.00294393]
+up = [0.913806, -0.406097, 0.00662394]
+width = 2.95156
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[cloud.c05]
+slot = 1357
+pos = [0.648122, 1.07006, 9.02414e-05]
+fwd = [0.406087, 0.91383, 0.00294393]
+up = [0.913806, -0.406097, 0.00662394]
+width = 2.95156
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[cloud.c07]
+slot = 1357
+pos = [0.648122, 1.07006, 9.02414e-05]
+fwd = [0.406087, 0.91383, 0.00294393]
+up = [0.913806, -0.406097, 0.00662394]
+width = 2.95156
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[kamui]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.00541336, 16.9809, 1.24241]
+fwd = [-0.0209484, -0.017336, 0.99963]
+up = [0.0272449, 0.999469, 0.0179042]
+width = 0.800242
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[bayonetta]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.0193762, 18.4223, 1.13486]
+fwd = [2.84217e-14, -2.43361e-13, 1]
+up = [-1.13687e-13, 1, 2.43361e-13]
+width = 0.729325
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[inkling]
+slot = 4
+pos = [-0.0507666, 13.2133, 2.01416]
+fwd = [-0.010463, 0.23919, 0.970916]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.10508
+drift = 0.0352
+eyes = 2
+how = "manual"
+off = [-0.00488711, 0.00433177, 0.0559246]
+rot = [0, 0, 0]
+scale = 1
+
+[inkling.c01]
+slot = 0
+pos = [-0.0393015, 13.2461, 2.01202]
+fwd = [-0.00764965, 0.239216, 0.970936]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.04859
+drift = 0.0271
+eyes = 2
+how = "auto"
+
+[inkling.c02]
+slot = 4
+pos = [-0.0393119, 13.2464, 2.01333]
+fwd = [-0.00764965, 0.239216, 0.970936]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.04859
+drift = 0.0271
+eyes = 2
+how = "auto"
+
+[inkling.c03]
+slot = 0
+pos = [-0.0393595, 13.2479, 2.01936]
+fwd = [-0.00764965, 0.239216, 0.970936]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.04859
+drift = 0.0271
+eyes = 2
+how = "auto"
+
+[inkling.c04]
+slot = 4
+pos = [-0.0393119, 13.2464, 2.01333]
+fwd = [-0.00764965, 0.239216, 0.970936]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.04859
+drift = 0.0271
+eyes = 2
+how = "auto"
+
+[inkling.c05]
+slot = 0
+pos = [-0.0400088, 13.2682, 2.10178]
+fwd = [-0.00764965, 0.239216, 0.970936]
+up = [-0.00725685, 0.970926, -0.23927]
+width = 2.04859
+drift = 0.0271
+eyes = 2
+how = "auto"
+
+[ridley]
+slot = 60
+pos = [-0.0140743, 32.094, 2.46491]
+fwd = [-0.11438, 0.191971, 0.974713]
+up = [0.00928125, 0.981315, -0.192182]
+width = 4.10167
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00246178, -0.115238, 0.161513]
+rot = [0, 0, 0]
+scale = 0.983106
+
+[simon]
+slot = 937
+pos = [-0.00204492, 18.5204, 1.21027]
+fwd = [-0.0258557, 0.281685, 0.959159]
+up = [-0.0523313, 0.957782, -0.282692]
+width = 2.63583
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00414409, -0.0537531, 0.130339]
+rot = [0, 0, -3.11642]
+scale = 0.32353
+
+[krool]
+slot = 35
+pos = [-0.415107, 24.5099, 2.10588]
+fwd = [0.366363, 0.076018, 0.927362]
+up = [-0.12284, 0.991885, -0.0327782]
+width = 2.8
+drift = 0.0159
+eyes = 2
+how = "manual"
+off = [-0.12109, 0.0665131, 0.872339]
+rot = [0, -4.64177, 0]
+scale = 1
+
+[shizue]
+slot = 464
+pos = [3.01003e-06, 10.2144, 2.74119]
+fwd = [1.78814e-07, 0.116882, 0.993146]
+up = [0.0146654, 0.993039, -0.11687]
+width = 2.55999
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00650805, 0.0584756, 0.0346103]
+rot = [0, 0, 0]
+scale = 1
+
+[shizue.c01]
+slot = 538
+pos = [3.01003e-06, 10.2144, 2.74119]
+fwd = [1.78814e-07, 0.116882, 0.993146]
+up = [0.0146654, 0.993039, -0.11687]
+width = 2.55999
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[shizue.c03]
+slot = 538
+pos = [3.01003e-06, 10.2144, 2.74119]
+fwd = [1.78814e-07, 0.116882, 0.993146]
+up = [0.0146654, 0.993039, -0.11687]
+width = 2.55999
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[shizue.c05]
+slot = 538
+pos = [3.01003e-06, 10.2144, 2.74119]
+fwd = [1.78814e-07, 0.116882, 0.993146]
+up = [0.0146654, 0.993039, -0.11687]
+width = 2.55999
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[shizue.c07]
+slot = 538
+pos = [3.01003e-06, 10.2144, 2.74119]
+fwd = [1.78814e-07, 0.116882, 0.993146]
+up = [0.0146654, 0.993039, -0.11687]
+width = 2.55999
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[gaogaen]
+slot = 1311
+pos = [-0.00853419, 18.3006, 2.51006]
+fwd = [-0.0482953, 0.411598, 0.910085]
+up = [-0.126929, 0.901232, -0.41433]
+width = 5.89
+drift = 0.0019
+eyes = 1
+how = "manual"
+off = [0.0141682, -0.0381141, 0.0517271]
+rot = [0, 0, -4.10938]
+scale = 0.258387
+
+[packun]
+slot = 317
+pos = [-5.9574, 24.5714, -1.86783]
+fwd = [-0.975185, 0.130156, -0.179091]
+up = [0.115551, -0.390785, -0.913201]
+width = 2.9
+drift = 0.0244
+eyes = 0
+how = "manual"
+off = [1.38513, 0.41688, -1.77722]
+rot = [5.7, 73.5, 4.3]
+scale = 1.835
+# Piranha Plant: on the spotted head above the lips (the slot the head's surface moves with; 678 was skewed and slid off)
+
+[packun.c01]
+slot = 317
+pos = [-5.9574, 24.5714, -1.86783]
+fwd = [-0.975185, 0.130156, -0.179091]
+up = [0.115551, -0.390785, -0.913201]
+width = 2.9
+drift = 0.0244
+eyes = 0
+how = "manual"
+
+[packun.c03]
+slot = 317
+pos = [-5.9574, 24.5714, -1.86783]
+fwd = [-0.975185, 0.130156, -0.179091]
+up = [0.115551, -0.390785, -0.913201]
+width = 2.9
+drift = 0.0244
+eyes = 0
+how = "manual"
+
+[packun.c05]
+slot = 317
+pos = [-5.9574, 24.5714, -1.86783]
+fwd = [-0.975185, 0.130156, -0.179091]
+up = [0.115551, -0.390785, -0.913201]
+width = 2.9
+drift = 0.0244
+eyes = 0
+how = "manual"
+
+[packun.c07]
+slot = 317
+pos = [-5.9574, 24.5714, -1.86783]
+fwd = [-0.975185, 0.130156, -0.179091]
+up = [0.115551, -0.390785, -0.913201]
+width = 2.9
+drift = 0.0244
+eyes = 0
+how = "manual"
+
+[jack]
+slot = 2
+pos = [0.576162, 0.846095, 0.00398833]
+fwd = [0.328845, 0.944378, 0.00335509]
+up = [0.94375, -0.328752, 0.0354746]
+width = 0.871407
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00540996, -0.0405902, 0.182113]
+rot = [0, 0, 0]
+scale = 1
+
+[jack.c06]
+slot = 2
+pos = [0.577478, 0.849874, 0.00400168]
+fwd = [0.328845, 0.944378, 0.00335509]
+up = [0.94375, -0.328752, 0.0354746]
+width = 0.871407
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[jack.c07]
+slot = 2
+pos = [0.577478, 0.849874, 0.00400168]
+fwd = [0.328845, 0.944378, 0.00335509]
+up = [0.94375, -0.328752, 0.0354746]
+width = 0.871407
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[brave]
+slot = 0
+pos = [-5.96046e-08, 17.4339, 1.36758]
+fwd = [-2.68221e-07, 0.113934, 0.993488]
+up = [-0.0566903, 0.991891, -0.11375]
+width = 1.03613
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.0031538, -0.045258, 0.087524]
+rot = [0, 0, 0]
+scale = 1
+
+[brave.c01]
+slot = 266
+pos = [-0.000851035, 17.259, 1.44694]
+fwd = [-8.9407e-07, 0.113933, 0.993488]
+up = [-0.0566903, 0.991891, -0.11375]
+width = 1.03014
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[brave.c02]
+slot = 1899
+pos = [2.98023e-07, 17.306, 1.45848]
+fwd = [0, 0.113934, 0.993488]
+up = [-0.0566903, 0.991891, -0.11375]
+width = 0.980664
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[brave.c05]
+slot = 266
+pos = [-0.000851035, 17.259, 1.44694]
+fwd = [-8.9407e-07, 0.113933, 0.993488]
+up = [-0.0566903, 0.991891, -0.11375]
+width = 1.03014
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[brave.c06]
+slot = 1899
+pos = [2.98023e-07, 17.306, 1.45848]
+fwd = [0, 0.113934, 0.993488]
+up = [-0.0566903, 0.991891, -0.11375]
+width = 0.980664
+drift = 0.0000
+eyes = 2
+how = "auto"
+# Banjo (the bear); Kazooie rides the backpack. Slot 20 chosen by hand: the auto slots all drifted.
+
+[buddy]
+slot = 2
+pos = [2.67266, 14.188, 2.32945]
+fwd = [0.703269, 0.0241901, 0.710512]
+up = [0.00224786, 0.99934, -0.0362485]
+width = 1.6
+drift = 0.0070
+eyes = 2
+how = "manual"
+off = [-1.81703, -0.0379418, -0.479765]
+rot = [0, -39.8001, 0]
+scale = 0.934689
+# Banjo (Kazooie rides in the backpack): on Banjo's eyes, the skull slot
+
+[dolly]
+slot = 256
+pos = [-0.00214612, 18.7397, 1.01593]
+fwd = [-0.0281098, 0.480864, 0.876345]
+up = [-0.0513785, 0.874837, -0.481685]
+width = 2.63708
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00815637, -0.0720722, 0.0348123]
+rot = [21.2, 0, 0.939479]
+scale = 0.285
+
+[dolly.c06]
+slot = 256
+pos = [-0.00214612, 18.7397, 1.01593]
+fwd = [-0.0281098, 0.480864, 0.876345]
+up = [-0.0513785, 0.874837, -0.481685]
+width = 2.63708
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[master]
+slot = 26
+pos = [0.808956, 1.03208, -0.000994205]
+fwd = [0.0772993, 0.996895, 0.0149856]
+up = [0.995882, -0.0779174, 0.0463457]
+width = 2.84136
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00520131, -0.0188463, 0.0285735]
+rot = [0, 0, 0]
+scale = 0.296638
+
+[master.c01]
+slot = 3
+pos = [0.00147402, 17.1565, 0.855098]
+fwd = [0.013874, 0.077352, 0.996907]
+up = [0.0463457, 0.995882, -0.0779174]
+width = 3.54183
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[master.c03]
+slot = 3
+pos = [0.00147402, 17.1565, 0.855098]
+fwd = [0.013874, 0.077352, 0.996907]
+up = [0.0463457, 0.995882, -0.0779174]
+width = 3.54183
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[master.c05]
+slot = 3
+pos = [0.00147402, 17.1565, 0.855098]
+fwd = [0.013874, 0.077352, 0.996907]
+up = [0.0463457, 0.995882, -0.0779174]
+width = 3.54183
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[master.c07]
+slot = 3
+pos = [0.00147402, 17.1565, 0.855098]
+fwd = [0.013874, 0.077352, 0.996907]
+up = [0.0463457, 0.995882, -0.0779174]
+width = 3.54183
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[tantan]
+slot = 3063
+pos = [0.772533, 1.04155, -0.00450581]
+fwd = [0.209738, 0.976929, -0.0402344]
+up = [0.970369, -0.213026, -0.114035]
+width = 3.73223
+drift = 0.0002
+eyes = 1
+how = "manual"
+off = [0.00264756, -0.0131326, 0.0151424]
+rot = [0, 0, -7.40432]
+scale = 0.274641
+
+[pickel]
+slot = 5
+pos = [-2.12132, 14.001, 2.54559]
+fwd = [-0.707106, 0, 0.707107]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0199
+eyes = 0
+how = "manual"
+off = [0.540116, -0.156487, -0.751234]
+rot = [0, 45.4168, 0]
+scale = 1
+
+[pickel.c05]
+slot = 5
+pos = [-2.12132, 14.001, 2.54559]
+fwd = [-0.707106, 0, 0.707107]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0000
+eyes = 0
+how = "manual"
+
+[pickel.c06]
+slot = 2
+pos = [-2.12132, 14.001, 2.54559]
+fwd = [-0.707106, 0, 0.707107]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0000
+eyes = 0
+how = "manual"
+
+[pickel.c07]
+slot = 4
+pos = [-2.12132, 14.001, 2.54559]
+fwd = [-0.707106, 0, 0.707107]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0000
+eyes = 0
+how = "manual"
+
+[demon]
+slot = 0
+pos = [5.96046e-07, 18.5256, 1.18634]
+fwd = [8.64268e-07, 0.320274, 0.947325]
+up = [0.100776, 0.942502, -0.318643]
+width = 0.765783
+drift = 0.0020
+eyes = 2
+how = "manual"
+off = [0.0188228, -0.11147, 0.27846]
+rot = [18.6137, 0, 3.98946]
+scale = 1
+
+[trail]
+slot = 0
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00654663, -0.0276157, 0.0306688]
+rot = [0, 0, -6.45741]
+scale = 0.255609
+
+[trail.c01]
+slot = 0
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[trail.c02]
+slot = 10
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[trail.c03]
+slot = 19
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[trail.c04]
+slot = 28
+pos = [-0.0128119, 16.166, 0.856233]
+fwd = [-0.0469036, 0.279289, 0.959061]
+up = [-0.10729, 0.953155, -0.282816]
+width = 2.98954
+drift = 0.0308
+eyes = 1
+how = "auto"
+
+[trail.c05]
+slot = 0
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[trail.c06]
+slot = 10
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[trail.c07]
+slot = 19
+pos = [-0.00336063, 16.3346, 0.880729]
+fwd = [-0.0316076, 0.281044, 0.959174]
+up = [-0.10729, 0.953155, -0.282816]
+width = 3.54377
+drift = 0.0000
+eyes = 1
+how = "auto"
+
+[eflame]
+slot = 0
+pos = [2.47359e-06, 15.5264, 0.300241]
+fwd = [3.13222e-05, 0.22177, 0.975099]
+up = [-0.0418304, 0.974246, -0.221575]
+width = 0.835967
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0230882, -0.0474119, 0.181903]
+rot = [0, 0, -2.0052]
+scale = 1
+
+[elight]
+slot = 37
+pos = [0.00105691, 15.4861, 0.269663]
+fwd = [6.60122e-05, 0.0907093, 0.995878]
+up = [-0.0916899, 0.991683, -0.0903211]
+width = 0.845863
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0296825, -0.0224965, 0.211763]
+rot = [0, 0, -6.69636]
+scale = 0.90501
+
+[edge]
+slot = 0
+pos = [-8.4877e-05, 19.6008, 1.01585]
+fwd = [-0.00120288, 0.390693, 0.92052]
+up = [-0.0348325, 0.919946, -0.390494]
+width = 0.7398
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.03, -0.106, 0.14882]
+rot = [33, -4.2, -0.579543]
+scale = 1
+
+[edge.c06]
+slot = 0
+pos = [-8.84533e-05, 19.602, 1.01854]
+fwd = [-0.00120288, 0.390693, 0.92052]
+up = [-0.0348325, 0.919946, -0.390494]
+width = 0.7398
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[edge.c07]
+slot = 0
+pos = [-8.84533e-05, 19.602, 1.01854]
+fwd = [-0.00120288, 0.390693, 0.92052]
+up = [-0.0348325, 0.919946, -0.390494]
+width = 0.7398
+drift = 0.0000
+eyes = 2
+how = "auto"
+
+[miifighter]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 1381
+pos = [0.104211, 13.6064, 2.37913]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.07902
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[miifighter.c01]
+slot = 1322
+pos = [-2.64087, 15.6586, 1.66667]
+fwd = [-0.758534, 0.0883716, 0.645614]
+up = [-0.0657605, 0.975322, -0.210764]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, -0.85, 0.1]
+scale = 0.75
+
+[miifighter.c03]
+slot = 1322
+pos = [-2.64087, 15.6586, 1.66667]
+fwd = [-0.758534, 0.0883716, 0.645614]
+up = [-0.0657605, 0.975322, -0.210764]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, -0.85, 0.1]
+scale = 0.75
+
+[miiswordsman]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 961
+pos = [0.0499747, 13.5036, 2.3289]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08902
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[miiswordsman.c01]
+slot = 1059
+pos = [-1.28956, 14.4702, 4.46319]
+fwd = [-0.773775, 0.12161, 0.621678]
+up = [-0.0347573, 0.97177, -0.233355]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+scale = 0.75
+
+[miiswordsman.c03]
+slot = 1059
+pos = [-1.28956, 14.4702, 4.46319]
+fwd = [-0.773775, 0.12161, 0.621678]
+up = [-0.0347573, 0.97177, -0.233355]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+scale = 0.75
+
+[miigunner]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 1562
+pos = [0.0699653, 13.5136, 2.3289]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08902
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[miigunner.c01]
+slot = 1894
+pos = [-1.46594, 13.7708, 3.7553]
+fwd = [-0.792397, 0.104576, 0.600975]
+up = [-0.0223181, 0.979566, -0.199883]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+scale = 0.75
+
+[miigunner.c03]
+slot = 1894
+pos = [-1.46594, 13.7708, 3.7553]
+fwd = [-0.792397, 0.104576, 0.600975]
+up = [-0.0223181, 0.979566, -0.199883]
+width = 2
+drift = 0.0000
+eyes = 0
+how = "manual"
+scale = 0.75
+
+[samusd]
+slot = 0
+pos = [0.00548315, 20.1002, 1.03161]
+fwd = [0.043145, 0.449588, 0.892193]
+up = [0.0886872, 0.887776, -0.451651]
+width = 4.23526
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.00967376, 0.0184464, 0.0623742]
+rot = [23.0504, -2.64648, 8.84946]
+scale = 0.30391
+
+[daisy]
+slot = 0
+pos = [-2.98023e-08, 15.4694, 1.60618]
+fwd = [-5.36441e-07, 0.0131816, 0.999913]
+up = [-0.00603882, 0.999895, -0.0131814]
+width = 1.31707
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0230773, -0.0202522, 0.0684316]
+rot = [0, 0, 0]
+scale = 1
+
+[lucina]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [-0.0450035, 18.153, 1.17078]
+fwd = [1.13687e-13, -2.98027e-08, 1]
+up = [5.08223e-21, 1, 2.98027e-08]
+width = 0.849998
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[chrom]
+slot = 1615
+pos = [0.000128575, 18.1833, 1.05829]
+fwd = [8.94071e-08, 0.173468, 0.98484]
+up = [0.0172602, 0.984693, -0.173442]
+width = 0.828108
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0166066, -0.069717, 0.0943059]
+rot = [0, 0, 0]
+scale = 1
+
+[pitb]
+slot = 905
+pos = [-4.77475e-06, 16.51, 1.15]
+fwd = [-2.13163e-14, -5.96044e-08, 1]
+up = [1.69407e-21, 1, 5.96044e-08]
+width = 1.54
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00733644, -0.0195637, 0.0286968]
+rot = [0, 0, 0]
+scale = 0.770305
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+
+[ken]
+slot = 0
+pos = [0.00303742, 18.2411, 1.2035]
+fwd = [0.0356924, 0.420068, 0.90679]
+up = [0.0534852, 0.905265, -0.421467]
+width = 2.84464
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.0140997, -0.0272355, 0.0592169]
+rot = [23.7522, 0, 6.36687]
+scale = 0.306349
+
+[richter]
+slot = 1817
+pos = [0.424462, 1.17057, -0.00195402]
+fwd = [0.281752, 0.95917, -0.0246884]
+up = [0.957782, -0.282691, -0.0523407]
+width = 2.63779
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, -0.034, 0.066]
+rot = [18.8, 0, 0]
+scale = 0.315624
+
+[koopag]
+# carried from Smash 4 at the bind pose (smashengine --eye-xfer sm4sh:ultimate, tools/anchors_xfer_apply.py)
+slot = 0
+pos = [0.400585, 12.1519, -7.22422e-06]
+fwd = [3.27826e-07, 1, 0]
+up = [1, -3.27826e-07, 0]
+width = 5.2
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[kamui.c01]
+slot = 2991
+pos = [0.705238, 1.05629, -0.00029707]
+fwd = [-0.0176317, 0.999372, -0.0307464]
+up = [0.999364, 0.0166612, -0.0315392]
+width = 1.67613
+drift = 0.0013
+eyes = 1
+how = "manual"
+off = [0.1, -0.2, 0.05]
+scale = 0.7
+inherit = false
+
+[kamui.c03]
+slot = 2991
+pos = [0.705238, 1.05629, -0.00029707]
+fwd = [-0.0176317, 0.999372, -0.0307464]
+up = [0.999364, 0.0166612, -0.0315392]
+width = 1.67613
+drift = 0.0013
+eyes = 1
+how = "manual"
+off = [0.1, -0.2, 0.05]
+scale = 0.7
+inherit = false
+
+[kamui.c05]
+slot = 2991
+pos = [0.705238, 1.05629, -0.00029707]
+fwd = [-0.0176317, 0.999372, -0.0307464]
+up = [0.999364, 0.0166612, -0.0315392]
+width = 1.67613
+drift = 0.0013
+eyes = 1
+how = "manual"
+off = [0.1, -0.2, 0.05]
+scale = 0.7
+inherit = false
+
+[kamui.c07]
+slot = 2991
+pos = [0.705238, 1.05629, -0.00029707]
+fwd = [-0.0176317, 0.999372, -0.0307464]
+up = [0.999364, 0.0166612, -0.0315392]
+width = 1.67613
+drift = 0.0013
+eyes = 1
+how = "manual"
+off = [0.1, -0.2, 0.05]
+scale = 0.7
+inherit = false
+
+[ridley.c01]
+slot = 1175
+pos = [-0.65533, 2.8544, -0.0143501]
+fwd = [0.153288, 0.981472, -0.114962]
+up = [0.988145, -0.153243, 0.00928126]
+width = 4.1
+drift = 0.0281
+eyes = 2
+how = "manual"
+inherit = false
+
+[ridley.c07]
+slot = 1175
+pos = [-0.65533, 2.8544, -0.0143501]
+fwd = [0.153288, 0.981472, -0.114962]
+up = [0.988145, -0.153243, 0.00928126]
+width = 4.1
+drift = 0.0281
+eyes = 2
+how = "manual"
+inherit = false
+
+[brave.c03]
+slot = 225
+pos = [0.610966, 1.25263, 0.00177974]
+fwd = [0.113459, 0.993508, -0.00833404]
+up = [0.991891, -0.11375, -0.0566903]
+width = 1.89075
+drift = 0.0014
+eyes = 1
+how = "manual"
+off = [0.25, 0, 0]
+scale = 0.75
+inherit = false
+
+[brave.c07]
+slot = 225
+pos = [0.610966, 1.25263, 0.00177974]
+fwd = [0.113459, 0.993508, -0.00833404]
+up = [0.991891, -0.11375, -0.0566903]
+width = 1.89075
+drift = 0.0014
+eyes = 1
+how = "manual"
+off = [0.25, 0, 0]
+scale = 0.75
+inherit = false
+
+[littlemac.c06]
+slot = 365
+pos = [-0.358014, 14.8496, 1.63511]
+fwd = [-0.346404, 0.515317, 0.78387]
+up = [-0.0193352, 0.831507, -0.555178]
+width = 1.67127
+drift = 0.9406
+eyes = 0
+how = "manual"
+inherit = false

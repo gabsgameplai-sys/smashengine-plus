@@ -1,0 +1,9 @@
+# Brawl presentation: Snake's down taunt (the cardboard box thrown), run long enough to see the box fly and bounce (Final Destination).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+240 0 d 0 0
+246 0 - 0 0
+560 0 - 0 0

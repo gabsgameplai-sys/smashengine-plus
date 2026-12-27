@@ -1,0 +1,9 @@
+# tantan (wave 52e): the special button pressed standing with the stick (-1, 0): the game's command flags (--wlog @dbg=357-366, wl.cc) for the special commands of Min Min (ult.tantan.arm-swap-open; claim ult.w52e.special-stick). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w52e_cal_s.txt out.jsonl --ticks 520
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+360 0 B -1 0
+362 0 - 0 0

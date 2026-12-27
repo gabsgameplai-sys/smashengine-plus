@@ -1,0 +1,16 @@
+# Olimar's Winged Pikmin with two Pikmin (PB-S4-OLIMAR2, claims sm4sh.pikmin.winged-count, .death): Final Destination, Olimar runs to the left edge, throws the lead off the stage (it falls out),
+# then jumps and uses the up special with two in the party
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/pk_hi_two.txt --ticks 700
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 - 0 0
+350 0 B -1 0
+353 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+505 0 B 0 1
+507 0 - 0 0

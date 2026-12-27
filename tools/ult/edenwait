@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""edenwait DONEFILE [--timeout S]   |   edenwait --lock [--timeout S]   |   edenwait --slots
+
+ONE blocking call, no polling output in between.
+  edenwait DONEFILE   waits until DONEFILE exists (and is non-empty), then prints its last 5 lines. Default timeout 580 s
+                      (under the 600 s tool limit); on timeout prints one line and exits 2: repeat the same call.
+  edenwait --lock     waits (up to the timeout) for /tmp/smashengine/eden.lock.d to be absent; prints its age and the owner
+                      (the 'owner'/'pid'/first file inside, when recorded). Exits 0 when free, 2 on timeout. If it is
+                      absent at once it prints "free" and exits 0. That lock guards the SHARED Eden profile only (--bg,
+                      windowed, --shared runs); run_probe.py --headless takes an isolated slot by itself and needs no lock.
+  edenwait --slots    one line per isolated Eden slot lock (/tmp/smashengine/eden.slot<n>.lock.d: owner pid, Eden pid, note);
+                      no waiting (run_probe.py --headless waits for a free slot itself).
+"""
+import os, sys, time
+
+LOCK = "/tmp/smashengine/eden.lock.d"
+
+
+def lock_info():
+    st = os.stat(LOCK)
+    age = int(time.time() - st.st_mtime)
+    own = ""
+    try:
+        for f in sorted(os.listdir(LOCK))[:4]:
+            try:
+                own += f" {f}={open(os.path.join(LOCK, f), errors='replace').read().strip()[:60]!r}"
+            except OSError:
+                pass
+    except OSError:
+        pass
+    return f"held, age {age}s ({age // 60} min){own}"
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or "-h" in args or "--help" in args:
+        print(__doc__)
+        return 0
+    timeout = 580.0
+    if "--timeout" in args:
+        i = args.index("--timeout")
+        timeout = float(args[i + 1])
+        del args[i:i + 2]
+    t0 = time.time()
+    if args[0] == "--slots":
+        import glob
+        locks = sorted(glob.glob("/tmp/smashengine/eden.slot*.lock.d"))
+        for lock in locks:
+            info = []
+            for f in ("pid", "eden", "owner"):
+                try:
+                    info.append(f"{f}=" + open(os.path.join(lock, f), errors="replace").read().strip().splitlines()[0][:80])
+                except (OSError, IndexError):
+                    pass
+            print(os.path.basename(lock), f"age {int(time.time() - os.stat(lock).st_mtime)}s", " ".join(info))
+        print(f"{len(locks)} slot(s) taken (EDEN_SLOTS={os.environ.get('EDEN_SLOTS', '3')})")
+        return 0
+    if args[0] == "--lock":
+        if not os.path.exists(LOCK):
+            print("free")
+            return 0
+        print("eden.lock.d " + lock_info())
+        while time.time() - t0 < timeout:
+            if not os.path.exists(LOCK):
+                print(f"free after {int(time.time() - t0)}s")
+                return 0
+            time.sleep(5)
+        print(f"timeout after {int(timeout)}s; still " + (lock_info() if os.path.exists(LOCK) else "free"))
+        return 2
+    path = args[0]
+    while time.time() - t0 < timeout:
+        if os.path.exists(path) and os.path.getsize(path) > 0:
+            time.sleep(0.5)
+            print(f"{path} after {int(time.time() - t0)}s:")
+            print("".join(open(path, errors="replace").readlines()[-5:]).rstrip())
+            return 0
+        time.sleep(3)
+    print(f"timeout after {int(timeout)}s: {path} not there yet (repeat the same call)")
+    return 2
+
+
+sys.exit(main())

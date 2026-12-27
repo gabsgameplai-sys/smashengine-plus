@@ -1,0 +1,11 @@
+# lucas: a longer dash at an idle Fox (Lucas about 8 units closer than in sp_lucas_hit), then PK Fire (side B), recorded with the hit loop's pair log over the pillar's first records (wave 46d: the pillar's hit sphere and scale). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucas_w46d_pkfire_near.txt out.jsonl --ticks 700 --pair 344-372-2
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+324 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0

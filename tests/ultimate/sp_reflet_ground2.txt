@@ -1,0 +1,15 @@
+# reflet: the four ground specials one after the other (Thunder, Arcfire toward Fox, Nosferatu, Elwind), 140 ticks apart, an idle Fox 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_ground2.txt out.jsonl --ticks 960
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

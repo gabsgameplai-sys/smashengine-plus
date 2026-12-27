@@ -1,0 +1,23 @@
+# Pummels (ref: ftCo_CatchAttack.c fn_800DA4FC) and the held fighter's CaptureDamage (ftCo_0DC2.c ftCo_800DC3A4, entered from
+# the no-reaction hit, ftCo_Damage.c ftCo_8008E9D0): port 0 (marth) walks to a standing Fox, grabs (Z) at 230, pummels (A) three
+# times; at 0% the grab runs out during the flinches (it breaks on the first CaptureWait frame after one), before the
+# forward throw input. GO is at tick 123.
+fighters marth fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+230 0 Z 0 0
+232 0 - 0 0
+244 0 A 0 0
+245 0 - 0 0
+272 0 A 0 0
+273 0 - 0 0
+298 0 A 0 0
+299 0 - 0 0
+330 0 - 127 0
+334 0 - 0 0
+430 0 - 0 0

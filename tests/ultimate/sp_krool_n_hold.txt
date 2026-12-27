@@ -1,0 +1,11 @@
+# krool: Blunderbuss held 100 ticks and released, then tapped. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_n_hold.txt out.jsonl --ticks 900
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+440 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0

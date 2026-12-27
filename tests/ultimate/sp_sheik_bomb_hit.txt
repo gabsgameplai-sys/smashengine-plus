@@ -1,0 +1,11 @@
+# sheik: a dash at an idle Fox, then the Burst Grenade (side B toward him) next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_bomb_hit.txt out.jsonl --ticks 800
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+328 0 - 0 0
+332 0 B -1 0
+334 0 - 0 0

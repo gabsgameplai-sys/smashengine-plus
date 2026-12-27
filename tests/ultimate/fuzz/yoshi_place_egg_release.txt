@@ -1,0 +1,19 @@
+# A playtest place out of Yoshi's egg lets it go: his next Egg Lay catches Fox again (status 243, CAPTURE_YOSHI; divergence ult.playtest.place-capture-stale, PB-U-OBJECTS)
+# expect-status fox:243:2
+game ultimate
+fighters yoshi fox
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+place 200 0 21.4 0.01026 1
+place 200 1 30 0.01026 -1
+260 0 B 0 0 0 0
+262 0 - 0 0 0 0
+place 300 0 -30 0.01026 1
+place 300 1 30 0.01026 -1
+place 360 0 21.4 0.01026 1
+400 0 B 0 0 0 0
+402 0 - 0 0 0 0
+760 0 - 0 0 0 0

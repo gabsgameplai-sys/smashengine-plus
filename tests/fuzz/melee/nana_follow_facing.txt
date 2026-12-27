@@ -1,0 +1,22 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/melee/nana_follow_facing.txt
+# Nana takes Popo's queued facing in Wait after the fuzzer's place turns him (ftCo_800B0AF4, by design): the facing_flip oracle now lets a partner take its leader's facing (2026-11-20).
+game melee
+fighters popo popo
+stage last
+seed 1
+opp cpu
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 46 0 47.2088852 1 -1
+probe 348 0
+place 416 0 -81 -10 1
+probe 1188 0
+place 1255 0 -21.6685219 1 1
+probe 1316 0
+place 1332 0 -64.7326202 1 1
+probe 2182 0
+place 2250 0 5.01182365 1 1
+end 2256

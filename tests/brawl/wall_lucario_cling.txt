@@ -1,0 +1,17 @@
+# Brawl walls: Lucario's wall cling on Yoshi's Island's right wall (line 39, upright, under the stage's edge).
+# Port 0 jumps off the right edge, takes the ledge, drops from it (stick down: a fast fall) and holds the stick toward the wall below: Attach_Wall,
+# Attach_Wall_Wait for its 180 frames, then Fall.
+fighters lucario fox
+stage crayon
+items off
+dummy 1
+
+215 0 - 127 0
+217 0 X 127 0
+219 0 - 127 0
+240 0 - 0 0
+256 0 - -127 0
+320 0 - 0 0
+330 0 - 0 -127
+332 0 - 0 0
+334 0 - -127 0

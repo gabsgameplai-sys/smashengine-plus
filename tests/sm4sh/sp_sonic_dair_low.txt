@@ -1,0 +1,16 @@
+# R6-S4-MOVES: Sonic dashes up to a standing no-input Fox, short hops and down airs into him: the stomp's first hit comes as it starts down,
+# just above the floor, and the attacker's stop creeps him under the floor's line before he lands (the sweep from the stop's place).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_dair_low.txt out.jsonl --ticks 520
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 0
+345 0 - 0.5 0
+366 0 X 0.5 0
+368 0 - 0.5 0
+372 0 A 0.5 -1
+374 0 - 0 0
+375 0 - 0 0

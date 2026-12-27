@@ -1,0 +1,16 @@
+# Brawl specials: Ganondorf's Flame Choke reaching the dummy from the air (Final Destination).
+# Port 0 full-hops left toward Fox and presses side-B in the air.
+# Expect: the air contact (meteor strike / air grab) and what follows.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+290 0 - 0 0
+322 0 X 0 0
+324 0 - 0 0
+334 0 B -127 0
+336 0 - -127 0
+340 0 - 0 0
+460 0 - 0 0

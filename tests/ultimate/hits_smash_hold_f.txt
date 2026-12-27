@@ -1,0 +1,12 @@
+# Mario f smash held about 30 ticks then released, against a standing no-input Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_smash_hold_f.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A -1 0
+392 0 A 0 0
+422 0 - 0 0

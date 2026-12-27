@@ -1,0 +1,10 @@
+# Brawl specials: Ike's Aether on the ground (Final Destination).
+# Port 0 (Ike, x=+60) presses up-B on tick 285; port 1 (Fox) is a dummy.
+# Expect: SpecialHi1..SpecialHi4 (0x114, 0x11E, 0x11F, 0x120): the sword throw and catch, the jump, the fall and landing.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 127
+287 0 - 0 0

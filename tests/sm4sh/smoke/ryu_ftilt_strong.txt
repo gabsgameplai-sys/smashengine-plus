@@ -1,0 +1,16 @@
+# Ryu holds the attack button with the stick forward: the strong forward tilt (motion 0x216, two hits), and it hits. Smoke
+# scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 40 534
+# expect: absent 0 40 533
+# expect: percent_gt 1 8
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+388 0 - 0.4 0
+390 0 A 0.5 0
+410 0 - 0 0

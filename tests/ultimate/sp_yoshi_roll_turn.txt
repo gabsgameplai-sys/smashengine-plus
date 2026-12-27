@@ -1,0 +1,12 @@
+# yoshi: Egg Roll (side B toward Fox), the stick flicked away at 380 and back at 420 (turning in the roll). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_roll_turn.txt out.jsonl --ticks 700
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - -1 0
+380 0 - 1 0
+420 0 - -1 0
+470 0 - 0 0

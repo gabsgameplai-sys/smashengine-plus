@@ -1,0 +1,17 @@
+# simon: the up air's whip (the stick up). The sp_samus_tether approach: the run, turn and back jump off the right edge, the stick left from 424, the move at 452. No input after. PB-U-TETHER3.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_tether_hi.txt out.jsonl --ticks 760
+fighters simon fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+424 0 - -1 0
+440 0 - 0 0
+452 0 A 0 1
+454 0 - 0 0

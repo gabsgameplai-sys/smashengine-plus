@@ -1,0 +1,19 @@
+# Cross-game claims (per-game claims live in research/<game>/claims.toml). Format: research/README.md.
+
+[[claim]]
+id = "units.scale"
+statement = "Melee, Brawl, Smash 4 and Ultimate share one distance unit (~0.1 m); SSB64's unit is 1/3 cm, so 1 modern unit = 30 SSB64 units"
+value = "scale_to_modern: ssb64 = 1/30, others = 1.0"
+source = "https://www.ssbwiki.com/Distance_unit"
+status = "unverified"
+tests = []
+notes = "Sanity check: SSB64 Mario's collision diamond is 320 units tall = 10.7 modern units. Confirm by comparing imported geometry across games (character heights, Final Destination width)."
+
+[[claim]]
+id = "mods.patch.xdelta"
+statement = "Smash Remix 2.0.1 +EXTRA 0.6.0 and ACE 2.0 ship their images as xdelta3 (VCDIFF, RFC 3284) patches with no secondary compression and the default code table: header indicator 0x04 (an application header only), every window VCD_SOURCE with xdelta3's VCD_ADLER32 checksum"
+value = "Remix: 10 windows, 80421504 bytes out, md5 823DFA34... (the mod's own mupen64plus.ini); ACE: 206 windows, 1721545024 bytes out"
+source = "the patches themselves (engine/patch/pt_vcdiff.c decodes them); https://www.rfc-editor.org/rfc/rfc3284"
+status = "confirmed"
+tests = ["engine/patch/tests/vcdiff.c", "engine/patch/tests/packs.c"]
+notes = "Both outputs are byte-identical to the real xdelta3's (the mod_art scratch copies, cmp) and every window's Adler-32 checks. The decoder refuses secondary compressors (DJW/FGK/LZMA) and custom code tables: a future patch that uses them needs them added."

@@ -1,0 +1,14 @@
+# Mewtwo's Confusion in the air (ref: ftMt_SpecialAirS_Enter: the first use in the air lifts him by attrs x18, x223C stops a second one until
+# he lands; the catch box is hitbox 0 only, air = 1) with nobody in reach: a jump, the move at its top. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 0 0
+126 0 - 0 0
+140 0 B 127 0
+141 0 - 127 0
+142 0 - 0 0
+400 0 - 0 0

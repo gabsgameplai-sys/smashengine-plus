@@ -1,0 +1,27 @@
+# Staleness through shield hits: Fox (port 1) holds guard from tick 350; Mario (port 0), stopped 8.6
+# from him as in hits_jab, jabs the shield six times (30 ticks apart; Ultimate queues shield hits too),
+# Fox drops the shield on 560 and Mario's seventh jab (590) hits him: its damage shows the queue.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_stale.txt out.jsonl --ticks 660
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+350 1 R 0 0
+390 0 A 0 0
+392 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0
+480 0 A 0 0
+482 0 - 0 0
+510 0 A 0 0
+512 0 - 0 0
+540 0 A 0 0
+542 0 - 0 0
+560 1 - 0 0
+590 0 A 0 0
+592 0 - 0 0

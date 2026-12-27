@@ -1,0 +1,11 @@
+# buddy: a dash at an idle Fox, then Wonderwing (down B) through him; B pressed again later in the move. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_wonder.txt out.jsonl --ticks 800
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B 0 -1
+324 0 - 0 0

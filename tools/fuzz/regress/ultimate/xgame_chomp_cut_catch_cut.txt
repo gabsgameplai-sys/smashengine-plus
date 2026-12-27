@@ -1,0 +1,115 @@
+# Ultimate Wario's Chomp on a Smash 4 fighter that broke free put him in CATCH_CUT, which neither the interpreter nor a hand port
+# runs for him: he stood in it for good (FUZZ-NEW, xpath family, 2026-12-21). ult_xg_let_go now falls back as the plain grab's release does.
+# regress: until 6100, expect no softlock
+game sm4sh
+fighters sm4sh:gekkouga ultimate:wario
+stage sm4sh:End_f
+seed 2
+opp target
+skip_entry
+items off
+interact xpath
+place 0 1 22 1 -1
+place 0 0 -22 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 161 0
+probe 161 1
+place 209 1 0 1 1
+place 209 0 18 1 -1
+probe 689 0
+probe 689 1
+place 705 1 0 1 -1
+place 705 0 -18 1 1
+probe 1083 0
+probe 1083 1
+place 1084 1 0 1 1
+place 1084 0 18 1 -1
+probe 1245 0
+probe 1245 1
+place 1246 1 0 1 1
+place 1246 0 18 1 -1
+probe 1427 0
+probe 1427 1
+place 1433 1 0 1 -1
+place 1433 0 -18 1 1
+probe 1607 0
+probe 1607 1
+place 1608 1 -22 1 1
+place 1608 0 22 1 -1
+probe 1749 0
+probe 1749 1
+place 1750 1 0 1 -1
+place 1750 0 -18 1 1
+probe 2001 0
+probe 2001 1
+place 2002 1 22 1 -1
+place 2002 0 -22 1 1
+probe 2173 0
+probe 2173 1
+place 2211 1 22 1 -1
+place 2211 0 -22 1 1
+probe 2392 0
+probe 2392 1
+place 2420 1 0 1 -1
+place 2420 0 -18 1 1
+probe 2850 0
+place 2881 1 -22 1 1
+place 2881 0 22 1 -1
+probe 3052 0
+probe 3052 1
+probe 3112 1
+place 3131 1 22 1 -1
+place 3131 0 -22 1 1
+probe 3292 0
+probe 3292 1
+place 3301 1 0 1 -1
+place 3301 0 -18 1 1
+probe 3422 0
+probe 3422 1
+place 3447 1 22 1 -1
+place 3447 0 -22 1 1
+probe 3618 0
+probe 3618 1
+place 3656 1 0 1 1
+place 3656 0 18 1 -1
+probe 3691 0
+probe 3691 1
+place 3712 1 0 1 -1
+place 3712 0 -18 1 1
+probe 3937 0
+probe 3937 1
+place 3938 1 22 1 -1
+place 3938 0 -22 1 1
+probe 4507 0
+place 4568 1 0 1 1
+place 4568 0 18 1 -1
+probe 4689 0
+probe 4689 1
+place 4690 1 0 1 1
+place 4690 0 18 1 -1
+probe 4831 0
+probe 4831 1
+place 4851 1 22 1 -1
+place 4851 0 -22 1 1
+probe 4993 0
+probe 4993 1
+place 5013 1 0 1 -1
+place 5013 0 -18 1 1
+5133 1 B 0 0 0 0
+5135 1 - 0 0 0 0
+probe 5263 0
+probe 5263 1
+probe 5323 1
+probe 5383 1
+probe 5443 1
+probe 5503 1
+probe 5563 1
+probe 5623 1
+probe 5683 1
+probe 5743 1
+probe 5803 1
+probe 5863 1
+place 5863 1 25 1 -1
+place 5863 0 -25 1 1
+end 6100

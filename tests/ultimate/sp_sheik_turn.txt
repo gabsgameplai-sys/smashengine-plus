@@ -1,0 +1,16 @@
+# sheik: specials with the stick flicked backward right after the press (Needle Storm, Vanish, Bouncing Fish), 200 ticks apart. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_turn.txt out.jsonl --ticks 900
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+341 0 B 1 0
+344 0 - 0 0
+540 0 B 0 1
+541 0 B 1 1
+544 0 - 0 0
+740 0 B 0 -1
+741 0 B 1 -1
+744 0 - 0 0

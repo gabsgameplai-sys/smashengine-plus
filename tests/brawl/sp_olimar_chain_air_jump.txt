@@ -1,0 +1,14 @@
+# Brawl specials: Olimar jumps off Final Destination's right edge and uses the Pikmin Chain (up B, stick up-left) back toward the ledge (air tether).
+# Port 0 (pikmin, x=+60, runs right, jumps); port 1 (Fox, x=-60, standing).
+fighters pikmin fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+250 0 X 127 0
+252 0 - 127 0
+275 0 B -30 127
+277 0 - -30 127
+319 0 - -127 0
+620 0 - 0 0

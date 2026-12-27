@@ -1,0 +1,16 @@
+# murabito: Pocket (neutral B) while Fox (port 1, no dummy) fires his blaster (neutral B) at him, then the take-out (wave 40h: Fox's laser in the Pocket). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_pocket_laser.txt out.jsonl --ticks 700
+fighters murabito fox
+stage end
+items off
+
+300 0 B 0 0
+302 0 - 0 0
+306 1 B 0 0
+308 1 - 0 0
+330 1 B 0 0
+332 1 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

@@ -1,0 +1,16 @@
+# Mario's Cape reflecting Sheik's needle (ref: ftmariospecials.c reflect: ftColl_CreateReflectHit with the
+# attributes' cape_reflection, no reflect callback; up while the script's cmd_vars[1] is set). Sheik throws
+# one needle at Mario across Final Destination; the cape's reflector sends it back (owner, damage and
+# speed per the desc), and it flies back toward Sheik until its life runs out. The reflector's centre follows Mario's bone: it is computed
+# again each frame by its first test (ftColl_8007AEF8 clears reflect_hit.skip_update_pos).
+# Sheik is port 0 (x=-60, facing right), Mario port 1 (x=+60, facing left). GO is at tick 123.
+fighters sheik mario
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+132 0 - 0 0
+140 1 B -127 0
+141 1 - 0 0
+260 1 - 0 0

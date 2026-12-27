@@ -1,0 +1,23 @@
+# pickel: the neutral special in the air (the block): in place (365), with the stick down (505), toward Fox (645) and up (785). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_block.txt out.jsonl --ticks 960
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+365 0 B 0 0
+367 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+505 0 B 0 -1
+507 0 - 0 0
+620 0 X -1 0
+622 0 - 0 0
+645 0 B -1 0
+647 0 - 0 0
+760 0 X 0 0
+762 0 - 0 0
+785 0 B 0 1
+787 0 - 0 0

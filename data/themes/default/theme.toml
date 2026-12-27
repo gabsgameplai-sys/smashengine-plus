@@ -1,0 +1,7 @@
+# Default: the shipped theme (tools/themes/make_samples.py): the character select's default background (the
+# 10_flame_tunnel preset) and nothing else. Make your own in the content folder (tools/music: the theme editor).
+name = "Default"
+group = "default"
+order = 0                            # first: the fallback a room moves to when it loses its theme's game
+background = "default"
+menu_music = "shell"                 # no song of its own: the shell's song plays on, uninterrupted, through the room

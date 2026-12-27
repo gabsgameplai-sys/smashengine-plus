@@ -1,0 +1,16 @@
+# samus: a run toward an idle Fox released at 356, Fox short-hops at 385 and Samus grabs (Z) at 388 while he is just off the floor, two pummels (A) and the forward throw. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_grapple_air1.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+385 1 X 0 0
+387 1 - 0 0
+388 0 Z 0 0
+390 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0
+500 0 - -1 0
+502 0 - 0 0

@@ -1,0 +1,12 @@
+# popo with Nana on the floor, Popo (150%) knocked up by Fox's up smash (so Nana cannot copy a press of his): the far case of her follow AI (claim ult.nana.far-ai). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_far_usmash.txt out.jsonl --ticks 800
+fighters popo fox
+stage end
+items off
+percent 0 150
+#! bodies
+
+300 1 - 1 0
+330 1 - 0 0
+380 1 A 0 1
+382 1 - 0 0

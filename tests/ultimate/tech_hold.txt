@@ -1,0 +1,14 @@
+# As hits_tumble_tech, shield pressed 8 ticks early and held through the landing (60 ticks).
+# Final Destination, items off. (wave 25c, research/ultimate/status_interpreter.md 41c)
+#   probes/switch/run_probe.py --headless tests/ultimate/tech_hold.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+505 1 R 0 0
+565 1 - 0 0

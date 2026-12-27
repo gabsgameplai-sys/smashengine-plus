@@ -1,0 +1,23 @@
+# pikmin (wave 38e): three Pikmin thrown away, a white one plucked and thrown away, a purple one plucked and thrown at an idle Fox at 0% (a second sample of the purple flight hit's knockback, ult.pikmin.purple-knockback). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_purple_hit.txt out.jsonl --ticks 1200
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+540 0 B 1 0
+542 0 - 0 0
+640 0 B 0 0
+642 0 - 0 0
+740 0 B 1 0
+742 0 - 0 0
+840 0 B 0 0
+842 0 - 0 0
+940 0 - -1 0
+970 0 - 0 0
+976 0 B -1 0
+978 0 - 0 0

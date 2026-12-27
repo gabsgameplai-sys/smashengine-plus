@@ -1,0 +1,112 @@
+# Fox: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# face textures the labeller took for the hat
+[[texture]]
+name = "d015"
+label = "body.fur"
+
+[[texture]]
+name = "d016"
+label = "body.fur"
+
+[[texture]]
+name = "d018"
+label = "body.fur"
+
+[[texture]]
+name = "d019"
+label = "body.fur"
+
+[[texture]]
+name = "d022"
+label = "body.fur"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "d021"
+island = 1
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "d021"
+island = 1
+cluster = 1
+label = "body.fur"
+
+
+# headset (grey)
+[[region]]
+texture = "d014"
+island = 1
+cluster = 0
+label = "armor.metal"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 2
+label = "armor.metal"
+
+[[region]]
+texture = "d020"
+island = 1
+cluster = 4
+label = "armor.metal"
+
+[[region]]
+texture = "d021"
+island = 1
+cluster = 3
+label = "armor.metal"
+
+
+# grey boots and leg guards
+[[texture]]
+name = "d005"
+label = "armor.metal"
+
+[[texture]]
+name = "d010"
+label = "armor.metal"
+
+[[texture]]
+name = "d011"
+label = "armor.metal"
+
+
+# gloves
+[[texture]]
+name = "d024"
+label = "clothing.gloves"
+
+[[texture]]
+name = "d033"
+label = "clothing.gloves"
+
+
+# the jacket
+[[texture]]
+name = "d025"
+label = "clothing.top"
+
+[[texture]]
+name = "d028"
+label = "clothing.top"
+
+[[texture]]
+name = "d029"
+label = "clothing.top"
+
+# a flat grey leg piece
+[[texture]]
+name = "@d004"
+label = "armor.metal"
+

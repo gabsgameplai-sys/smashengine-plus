@@ -1,0 +1,16 @@
+# bayonetta: sp_bayonetta_wt40_smash and a second Witch Time (down B at 500) against a second forward smash (port 1 at 506): the second slow is short (the per-use cost and its slow recovery; PB-SLOWMO, claim ult.bayonetta.witch-time-duration). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtx_stale.txt out.jsonl --ticks 700
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 B 0 -1
+348 0 - 0 0
+352 1 A 1 0
+354 1 - 0 0
+500 0 B 0 -1
+502 0 - 0 0
+506 1 A 1 0
+508 1 - 0 0

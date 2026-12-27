@@ -1,0 +1,16 @@
+# mewtwo: the Shadow Ball charged 40 ticks and cancelled with the shield, then charged again and fired in the air after a jump. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mewtwo_shadowball_cancel.txt out.jsonl --ticks 600
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+302 0 - 0 0
+340 0 R 0 0
+350 0 - 0 0
+420 0 X 0 0
+422 0 - 0 0
+446 0 B 0 0
+448 0 - 0 0
+500 0 B 0 -1

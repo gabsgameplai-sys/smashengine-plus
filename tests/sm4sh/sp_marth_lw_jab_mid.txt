@@ -1,0 +1,14 @@
+# marth dashes to 11.4 from a standing Fox and presses B down at 390 while Fox (walked to 58.8) jabs at 393 (the jab hits on the tick after): the counter's window.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_marth_lw_jab_mid.txt out.jsonl --ticks 560
+fighters marth fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+380 1 - -0.4 0
+390 1 - 0 0
+390 0 B 0 -1
+393 0 - 0 0
+393 1 A 0 0
+394 1 - 0 0

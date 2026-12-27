@@ -1,0 +1,9 @@
+# Robin holds B (Thunder) 80 ticks and lets go: what the hold and the release do to the charge level.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_hold.txt out.jsonl --ticks 700
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+460 0 - 0 0

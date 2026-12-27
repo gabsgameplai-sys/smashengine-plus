@@ -1,0 +1,18 @@
+# Mario jabs a standing no-input Fox: A at 380 (jab 1), then 396, 414 and 432 (each one press, after the previous jab's
+# hitlag), the chain jab 1, 2, 3. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_jab_chain_late.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 0
+381 0 - 0 0
+396 0 A 0 0
+397 0 - 0 0
+414 0 A 0 0
+415 0 - 0 0
+432 0 A 0 0
+433 0 - 0 0

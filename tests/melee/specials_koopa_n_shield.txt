@@ -1,0 +1,15 @@
+# Bowser's Fire Breath into a shielding dummy (ref: itkoopaflame.c: Logic111_ShieldBounced, HitShield): port 1 holds R from tick 225; the flames hit the shield (shield health, the flame mirrored off it) and the flames after the first one share the stream's victim records.
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+168 0 - 0 0
+225 1 R 0 0 0 0 0 255
+232 0 B 0 0
+233 0 B 0 0
+300 0 - 0 0
+300 1 - 0 0 0 0 0 0
+560 0 - 0 0

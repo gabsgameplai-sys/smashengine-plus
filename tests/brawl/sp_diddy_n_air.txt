@@ -1,0 +1,11 @@
+# Brawl specials: Diddy Kong, Peanut Popgun in the air (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0
+450 0 - 0 0

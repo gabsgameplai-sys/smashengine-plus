@@ -1,0 +1,11 @@
+# koopag: Giga Bowser: a dash at an idle Fox, then Fire Breath (neutral B) held 90 ticks (the sp_koopa_nhold script; wave 45a: the loop shape of the giant breath). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopag_w45a_nhold.txt out.jsonl --ticks 800
+fighters koopag fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 0
+456 0 - 0 0

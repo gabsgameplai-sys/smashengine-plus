@@ -1,0 +1,59 @@
+# Brawl: the generic footstool: Fox runs at the standing dummy and slides to a stop on him, full-hops and double-jumps straight up, then
+# presses jump every other frame on the way down onto his head (with no midair jump left a press does nothing until his tread area meets
+# the dummy's): Tread_Jump on Fox, Tread_Damage then Tread_Damage_Rv on the dummy.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+290 0 X 0 0
+298 0 - 0 0
+300 0 X 0 0
+302 0 - 0 0
+336 0 X 0 0
+337 0 - 0 0
+338 0 X 0 0
+339 0 - 0 0
+340 0 X 0 0
+341 0 - 0 0
+342 0 X 0 0
+343 0 - 0 0
+344 0 X 0 0
+345 0 - 0 0
+346 0 X 0 0
+347 0 - 0 0
+348 0 X 0 0
+349 0 - 0 0
+350 0 X 0 0
+351 0 - 0 0
+352 0 X 0 0
+353 0 - 0 0
+354 0 X 0 0
+355 0 - 0 0
+356 0 X 0 0
+357 0 - 0 0
+358 0 X 0 0
+359 0 - 0 0
+360 0 X 0 0
+361 0 - 0 0
+362 0 X 0 0
+363 0 - 0 0
+364 0 X 0 0
+365 0 - 0 0
+366 0 X 0 0
+367 0 - 0 0
+368 0 X 0 0
+369 0 - 0 0
+370 0 X 0 0
+371 0 - 0 0
+372 0 X 0 0
+373 0 - 0 0
+374 0 X 0 0
+375 0 - 0 0
+376 0 X 0 0
+377 0 - 0 0
+378 0 X 0 0
+379 0 - 0 0
+380 0 - 0 0

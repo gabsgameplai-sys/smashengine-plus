@@ -1,0 +1,14 @@
+# Brawl hits: Kirby's forward smash on a standing Fox dummy (Final Destination).
+fighters kirby fox
+stage final
+items off
+percent 1 999
+dummy 1
+
+215 0 - -127 0
+284 0 - 0 0
+304 0 - -50 0
+312 0 - 0 0
+322 0 - 0 0 -127 0
+324 0 - 0 0 0 0
+462 0 - 0 0

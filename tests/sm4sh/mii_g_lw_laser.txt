@@ -1,0 +1,12 @@
+# miigunner walks to 35, down B at 396 while Fox fires his blaster at 398 (Reflector)
+#   probes/cemu/run_probe.py tests/sm4sh/mii_g_lw_laser.txt out.jsonl --ticks 600
+fighters miigunner fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+396 0 B 0 -1
+398 1 B 0 0
+399 1 - 0 0
+420 0 - 0 0

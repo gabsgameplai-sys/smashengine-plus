@@ -1,0 +1,25 @@
+# zelda: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_nrm_dair_bair.txt out.jsonl --ticks 712
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+448 0 - -0.7 0
+452 0 - 0 0
+454 0 X -0.5 0
+456 0 - -0.5 0
+459 0 - -0.5 0 0 -1
+461 0 - 0 0
+462 0 - 0 0
+549 0 - -1 0
+563 0 - 0 0
+588 0 - -0.7 0
+589 0 - 0 0
+591 0 X -0.5 0
+593 0 - -0.5 0
+596 0 - -0.5 0 1 0
+598 0 - 0 0
+599 0 - 0 0

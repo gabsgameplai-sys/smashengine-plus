@@ -1,0 +1,36 @@
+# The Miiverse stage's posts (Smash 4; engine/games/sm4sh/sm4sh_miiverse.h). Our own, written for this project:
+# the service is gone, so the game's community posts can't be fetched. One post a line: "nickname | message".
+# "{name}" in a message is a player of the match ("P1 FOX"). Lines starting with # are comments.
+# Presentation only: each machine draws its own file, nothing is synced.
+Kenji | GO {name}!! You got this!
+Mia | Omega stages are the only stages. Fight me.
+Rosa | Just got home from school, time for Smash!
+Tobi | {name} pls stop camping the ledge
+Lucas | 3 stocks, no items, Final Destination. The way it was meant to be.
+Ayla | I drew Kirby eating the whole Miiverse. He's still hungry.
+Dario | Anyone else hear the crowd cheer when you get a star KO?
+Hana | {name} is my main and I'm still bad at them lol
+Felix | Who wants to play For Glory tonight? Add me!
+Noor | Shoutout to everyone who still writes posts by hand
+Ollie | My brother says Fox is easy. He is wrong.
+Sven | That edgeguard by {name} was beautiful
+Ines | Day 47 of trying to land a Falcon Punch
+Ryo | I love how this stage shows our posts. Hi everyone!
+Paula | Little Mac on Omega stages = no recovery problems... right?
+Wen | {name} just went from 0 to KO and I blinked
+Marco | Friendly reminder: hydrate between matches
+Liv | Is it a spike or a meteor? Asking for a friend.
+Aiden | I perfect shielded once. I tell everyone about it.
+Yuki | {name}, I believe in you!!!
+Bram | 8 player Smash at my house, nobody can see anything
+Celia | The Miiverse stage is so cozy. Grey squares forever.
+Theo | Teaching my grandma to play. She already beats me.
+Nadia | {name} is playing like the final round of a tournament
+Gus | Pikachu just looked at me. I think it knows.
+Rin | When you finally get the timing on a short hop... chef's kiss
+Emil | GG everyone, see you on Battlefield
+Sofia | Taunting after a KO should be illegal (I do it every time)
+Kai | Rate my Mii: 10/10 mustache
+Lena | {name}, that recovery was unreal
+Pip | Why does every match end with me falling off the side
+Ozan | Shout out to the person who drew a Duck Hunt dog yesterday!

@@ -1,0 +1,12 @@
+# zelda: a dash and a jump at an idle Fox, then Nayru's Love (neutral B) next to him in the air. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_w53d_nayru_air.txt out.jsonl --ticks 640
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+338 0 B 0 0
+340 0 - 0 0

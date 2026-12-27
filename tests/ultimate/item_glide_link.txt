@@ -1,0 +1,16 @@
+# link: the glide toss: the Remote Bomb pulled (down B), then a forward roll (R with the stick flicked forward) with A pressed in its
+# first frames (status_EscapeF's main takes ITEM_THROW on the attack trigger within escape_throw_item_frame while an item is held).
+# Final Destination, items off, an idle dummy far away.
+#   probes/switch/run_probe.py --headless tests/ultimate/item_glide_link.txt out.jsonl --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+place 300 0 -20 0 1
+place 300 1 -80 0 1
+340 0 B 0 -1
+342 0 - 0 0
+400 0 R 1 0
+402 0 A 1 0
+404 0 - 0 0

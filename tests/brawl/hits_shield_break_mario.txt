@@ -1,0 +1,29 @@
+# Brawl shield break: Marth's forward smashes into mario's held shield until it breaks, then the whole sequence
+# (ShieldBreakFly, Fall, landing, Down, Stand, FuraFura, recovery). mario holds R (digital + full analog) throughout.
+fighters marth mario
+stage final
+items off
+
+215 0 - -127 0
+262 0 - 0 0
+300 1 R 0 0 0 0 0 255
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+380 0 - 0 0 -127 0
+382 0 - 0 0 0 0
+440 0 - 0 0 -127 0
+442 0 - 0 0 0 0
+500 0 - 0 0 -127 0
+502 0 - 0 0 0 0
+560 0 - 0 0 -127 0
+562 0 - 0 0 0 0
+620 0 - 0 0 -127 0
+622 0 - 0 0 0 0
+680 0 - 0 0 -127 0
+682 0 - 0 0 0 0
+740 0 - 0 0 -127 0
+742 0 - 0 0 0 0
+800 0 - 0 0 -127 0
+802 0 - 0 0 0 0
+860 0 - 0 0 -127 0
+862 0 - 0 0 0 0

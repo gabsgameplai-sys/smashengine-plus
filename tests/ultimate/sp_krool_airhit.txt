@@ -1,0 +1,15 @@
+# krool: a jump at Fox, Crownerang in the air next to him, and later a jump, Propellerpack toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_airhit.txt out.jsonl --ticks 1000
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+380 0 B -1 0
+382 0 - 0 0
+560 0 X -1 0
+562 0 - -1 0
+590 0 B -1 1
+630 0 - 0 0

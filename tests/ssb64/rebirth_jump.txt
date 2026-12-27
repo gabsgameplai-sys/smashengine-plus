@@ -1,0 +1,23 @@
+# KO and revival, leaving the platform with a jump: as in rebirth_leave, Mario's forward smash KOs
+# Fox (200%) and Fox comes back on the revival platform; in RebirthWait he presses jump (C-up):
+# KneeBend starts, with 120 ticks of invincibility, but the platform is no floor (floor line -2),
+# so he is in Fall by the end of the tick, not JumpF, and drifts down onto the top platform.
+# ref: ftCommonRebirthWaitProcInterrupt -> ftCommonGroundCheckInterrupt.
+# Go starts at tick 390 on Dream Land: Fox (port 0) stands mid-stage, Mario on the left platform.
+fighters fox mario
+stage pupupu
+skip_entry
+percent 0 200
+
+# Mario drops through the left platform and walks up to Fox; forward smash
+400 1 - 0 -80
+402 1 - 0 0
+450 1 - 30 0
+460 1 - 80 0
+505 1 - 0 0
+520 1 A 80 0
+521 1 - 0 0
+# Fox presses jump on the revival platform, then drifts right
+760 0 U 0 0
+764 0 - 30 0
+800 0 - 0 0

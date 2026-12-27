@@ -1,0 +1,17 @@
+# Donkey Kong's Spinning Kong off the stage and back to the ledge (ref: ftDk_SpecialAirHi_Coll: falling, ft_CheckGroundAndLedge
+# looks for the ledges on either side, ftCliffCommon_80081298 / 80081370 catch one): DK runs off Final Destination's right
+# edge, falls below the stage, spins steering left, and on the way down catches the ledge (CliffCatch).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+190 0 - 0 0
+230 0 - 127 0
+256 0 - 0 0
+280 0 B -100 100
+281 0 - -127 0
+500 0 - 0 0

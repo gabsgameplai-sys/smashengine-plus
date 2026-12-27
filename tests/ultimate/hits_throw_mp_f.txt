@@ -1,0 +1,13 @@
+# w17b (33b): mario grabs peach and throws forward (thrown_offset of another pair): the hits_grab inputs. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_throw_mp_f.txt out.jsonl --ticks 480
+fighters mario peach
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+420 0 - -1 0
+425 0 - 0 0

@@ -1,0 +1,34 @@
+# mewtwo: up B in the air after a full jump, then up B again around the landing out of the special fall (the playtest note
+# "up B twice": 2026-12-05 152528_ultimate_mewtwo-yoshi note 2). Four trials 260 ticks apart: up B pressed so it is read on the
+# landing record, two records before it, two before and held 45 ticks, eight before (alive in the buffer at the landing).
+# Final Destination, items off, an idle fox.
+#   probes/cemu/run_probe.py tests/sm4sh/upb_land_mewtwo.txt out.jsonl --ticks 1400
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+345 0 - 0 0
+352 0 B 0 1
+354 0 - 0 0
+457 0 B 0 1
+459 0 - 0 0
+600 0 X 0 0
+605 0 - 0 0
+612 0 B 0 1
+614 0 - 0 0
+715 0 B 0 1
+717 0 - 0 0
+860 0 X 0 0
+865 0 - 0 0
+872 0 B 0 1
+874 0 - 0 0
+975 0 B 0 1
+1020 0 - 0 0
+1120 0 X 0 0
+1125 0 - 0 0
+1132 0 B 0 1
+1134 0 - 0 0
+1229 0 B 0 1
+1231 0 - 0 0

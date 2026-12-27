@@ -1,0 +1,13 @@
+# reflet: normals script 'nrm_grab' (grab_f): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_reflet_grab.txt out.jsonl --ticks 609
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+390 0 - 0 0
+427 0 Z 0 0
+429 0 - 0 0
+437 0 - 1 0
+443 0 - 0 0

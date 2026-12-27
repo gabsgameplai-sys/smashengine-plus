@@ -1,0 +1,9 @@
+# Train (relative scale), a test of the train layout (data/themes/train) with every fighter at its true size: the
+# relative-scale bakes (engine/frontend/import/bakeport.h, made by `portraitbake --relative`), each fighter in its wait
+# through one shared camera, drawn at one scale for the whole screen (the roster's biggest fighter as tall as a row's
+# figure, Kirby beside Bowser as small as he is in a match). Without those bakes the figures are placeholders.
+name = "Train (relative scale)"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "night"
+character_select = "train"
+train_scale = "relative"

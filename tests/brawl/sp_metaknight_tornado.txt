@@ -1,0 +1,11 @@
+# Brawl specials: Meta Knight's Mach Tornado, not mashed (Final Destination).
+# Port 0 (Meta Knight, x=+60) presses B on tick 220; port 1 (Fox) is a dummy.
+# Expect: SpecialNStart, SpecialNSpin (0x117: the motion rate falling by IC 4014 a frame, the spin energies of
+# kinetic type 100/101) and SpecialNEnd.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0

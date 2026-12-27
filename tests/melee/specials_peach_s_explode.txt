@@ -1,0 +1,16 @@
+# Peach Bomber's explosion (ref: ftpeachspecials.c doPostEnd -> itpeachexplode.c it_802BD158 /
+# it_802BD248) on Final Destination: specials_peach_s_hit's run and side B into a standing dummy,
+# traced past the touch. The touch spawns the explosion item (It_Kind_Peach_Explode) at her hip;
+# its state script's hitbox hits the dummy (the damage of the move), and it ends after
+# ItemCommonData.xF8 frames (it_8027518C).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+187 0 - 0 0
+220 0 B 127 0
+221 0 - 0 0
+400 0 - 0 0

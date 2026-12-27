@@ -1,0 +1,14 @@
+# Brawl: Donkey Kong grabs the dummy, pummels once and throws it (bthrow).
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+320 0 Z 0 0
+322 0 - 0 0
+360 0 A 0 0
+362 0 - 0 0
+380 0 - 127 0
+383 0 - 0 0

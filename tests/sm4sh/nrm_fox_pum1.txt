@@ -1,0 +1,16 @@
+# fox: pummel recording (tools/sm4/smpummel) from nrm_fox_grab: grab at 389, one pummel at 403, the forward throw at 455
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_fox_pum1.txt out.jsonl --ticks 553
+fighters fox fox
+stage end
+items off
+dummy 1
+
+
+300 0 - 1 0
+344 0 - 0 0
+389 0 Z 0 0
+391 0 - 0 0
+403 0 A 0 0
+405 0 - 0 0
+455 0 - 1 0
+461 0 - 0 0

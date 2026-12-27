@@ -1,0 +1,14 @@
+# Sheik's needle charge cancelled by a light analog shield press (no digital L/R; the game's
+# HSD_PAD_LR is set by the analog trigger past the deadzone, so the charge is stored as with a full press).
+# Columns after the buttons: lx ly cx cy l r.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+160 0 B 0 0 0 0 0 60
+161 0 - 0 0
+200 0 B 0 0
+201 0 - 0 0

@@ -1,0 +1,16 @@
+# Brawl ledge: Fox (port 1, x -60 facing right) full-hops left off Final Destination, drifts back right and
+# catches the left ledge (x -86.876) facing it on tick 455; after Cliff_Catch he climbs up with the stick
+# toward the stage. Marth (port 0) stands still.
+fighters marth fox
+stage final
+items off
+dummy 0
+
+400 1 X 0 0
+404 1 X -127 0
+410 1 - -127 0
+440 1 - 127 0
+455 1 - 0 0
+500 1 - 127 0
+503 1 - 0 0
+560 1 - 0 0

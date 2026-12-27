@@ -1,0 +1,11 @@
+# Brawl specials: Ike's Eruption tapped on the ground (Final Destination).
+# Port 0 (Ike, x=+60) taps B on tick 285; port 1 (Fox) is a dummy.
+# Expect: SpecialNStart (0x112: the stop energy keeps the speed x IC 4000, braking IC 4001), SpecialNEnd with its
+# hitboxes powered IC 24001 + (RA-Basic 0 / 30) x IC 24002.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 0
+287 0 - 0 0

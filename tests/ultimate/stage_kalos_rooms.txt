@@ -1,0 +1,13 @@
+# Kalos Pokemon League (poke_kalos, kalos_00.lvd; STAGE-ULT 2026-12-23, claim ult.stage.kalos-rooms-off): which of the rooms' collisions stand in the big
+# hall a match opens in. Mario (port 0) is placed over the Steel room's sword floor (0, 32: the lvd's floor at 23.92 over x -15.5 .. 15.5) at tick 150,
+# then over the Water room's platform, the Fire room's and the Dragon room's ledge (-45, 40: 35, 30 and about 24.5 in the lvd) at tick 600; Fox (port 1,
+# a CPU held neutral) stands on his spawn. Where Mario comes to rest is the collision that is there.
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_kalos_rooms.txt out.jsonl --ticks 1100
+fighters mario fox
+stage poke_kalos
+items off
+dummy 1
+place 150 0 0 32 1
+place 600 0 -45 40 1
+
+1100 0 - 0 0

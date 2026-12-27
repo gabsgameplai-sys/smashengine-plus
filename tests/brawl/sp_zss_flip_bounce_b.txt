@@ -1,0 +1,12 @@
+# Brawl: Zero Suit Samus: Flip Jump at the dummy from close, jump pressed at 322: the bounce off him.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+243 0 - 0 0
+280 0 B 0 -127
+282 0 - 0 0
+322 0 X 0 0
+324 0 - 0 0

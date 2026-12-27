@@ -1,0 +1,38 @@
+# Fox basic movement on Final Destination; port 1 (Fox, at x=+60) stands still.
+# No entrance: both spawn in Fall ~10 units up and land by tick ~10. GO is at tick 123
+# (match_frame 1 at tick 124); input before that is ignored.
+# Sticks are raw GameCube values (-128..127); the game clamps to radius 80 itself.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+# walk right: slow tilt, then a medium tilt, release
+130 0 - 30 0
+145 0 - 55 0
+160 0 - 0 0
+# dash right from neutral (smash) into Run, release (RunBrake)
+175 0 - 127 0
+195 0 - 0 0
+# smash left from standing, run left, then flip right mid-run (TurnRun), release
+220 0 - -127 0
+250 0 - 127 0
+256 0 - 0 0
+# full jump (X held through jumpsquat), double jump with drift, fast-fall after the apex, land
+290 0 X 0 0
+298 0 - 0 0
+320 0 X 0 0
+322 0 - 40 0
+345 0 - 0 -127
+352 0 - 0 0
+# crouch, hold, stand up
+380 0 - 0 -127
+410 0 - 0 0
+# short hop (X released during jumpsquat)
+430 0 X 0 0
+431 0 - 0 0
+# tap jump (stick up), then release; then walk left
+470 0 - 0 127
+474 0 - 0 0
+520 0 - -45 0
+550 0 - 0 0

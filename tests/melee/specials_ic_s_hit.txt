@@ -1,0 +1,18 @@
+# Squall Hammer into Fox with Nana beside (ref: ftpopospecials.c, ftnanaspecials.c): Popo dashes up to Fox and spins, Nana joins his place
+# (ftNn_Init_80123954) and spins with him; the hammer hits Fox, both climbers' hits staling the one shared queue, and the linked fighters share
+# the hitlag (Fighter.x1A5C). B presses lift the pair. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 - 127 0
+196 0 - 0 0
+240 0 B 127 0
+243 0 - 127 0
+262 0 B 127 0
+264 0 - 127 0
+300 0 - 0 0
+420 0 - 0 0

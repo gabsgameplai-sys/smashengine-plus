@@ -1,0 +1,16 @@
+# Yoshi's Egg Lay (SpecialN; ref: ftyoshispecialn.c, ftcommoncaptureyoshi.c): the tongue (a catch box,
+# FTCATCHKIND_MASK_YOSHISPECIALN) takes Mario (a no-input dummy) into CaptureYoshi, Yoshi goes to SpecialNCatch and
+# SpecialNRelease, and on the script's flags Mario (invisible) is put in an egg (YoshiEgg) that Yoshi lays; nobody
+# mashes, so the egg breaks by itself (breakout_wait 210 frames, then the egg-lay effect's break animation) and Mario
+# falls out intangible for 12 frames. Then the same from the ground at a distance where the tongue whiffs.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left (a dummy). GO at tick ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+447 0 - 0 0
+460 0 B 0 0
+461 0 - 0 0
+900 0 - 0 0

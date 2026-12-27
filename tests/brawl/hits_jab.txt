@@ -1,0 +1,14 @@
+# Brawl hits: Marth jab 1 on a standing Fox dummy (Final Destination).
+# No entrance skip: fighters play Entry and take input from tick 211 (GO). Marth (port 0) spawns at
+# x=+60 facing left, runs left and brakes to x=-39.44, 20.6 units from Fox at x=-60.
+# Expect: hit on tick 324 (hitbox 0, 4 x 1.05 fresh = 4.2%), knockback 30.01, 4 frames hitlag each,
+# hitstun 12.005, Fox slides in Damage (angle 361 on the ground = 0 degrees).
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 A 0 0
+323 0 - 0 0

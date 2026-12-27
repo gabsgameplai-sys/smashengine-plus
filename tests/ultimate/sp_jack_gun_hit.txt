@@ -1,0 +1,13 @@
+# jack: the Gun (neutral B) tapped three times at an idle Fox. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_jack_gun_hit.txt out.jsonl --ticks 700
+fighters jack fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+350 0 B 0 0
+352 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0

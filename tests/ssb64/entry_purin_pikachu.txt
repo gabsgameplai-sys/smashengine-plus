@@ -1,0 +1,6 @@
+# The match start (research/entrances.md): purin (port 0) and pikachu (port 1) on Dream Land, nobody acts. The trace starts at the
+# match's first tick (no skip_entry): the Entry status, each fighter's Appear motion with its entrance, then Wait before GO (tick ~391).
+fighters purin pikachu
+stage pupupu
+dummy 0
+dummy 1

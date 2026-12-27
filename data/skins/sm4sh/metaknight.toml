@@ -1,0 +1,35 @@
+# Meta Knight: the mask and armour pieces are metal, not body; his boots stay recolourable.
+version = 1
+
+# mask, pauldrons, armour trim
+[[texture]]
+name = "nut_40130008"
+label = "armor.metal"
+
+# boots
+[[region]]
+texture = "nut_40130008"
+island = 10
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_40130008"
+island = 15
+label = "clothing.shoes"
+
+# helmet plume
+[[region]]
+texture = "nut_40130002"
+island = 2
+label = "armor.metal"
+
+# gauntlets
+[[region]]
+texture = "nut_40130002"
+island = 4
+label = "armor.plate"
+
+[[region]]
+texture = "nut_40130002"
+island = 8
+label = "armor.plate"

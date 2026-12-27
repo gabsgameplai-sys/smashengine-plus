@@ -1,0 +1,17 @@
+# tantan: shield taps between neutral B presses (a tap kicks) and a side special. The shield taps do not swap arms: the down special does (sp_tantan_w48c_*, claim ult.tantan.arm-swap). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_swap.txt out.jsonl --ticks 900
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+400 0 R 0 0
+402 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0
+520 0 R 0 0
+522 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0

@@ -1,0 +1,10 @@
+# rockman: the Leaf Shield with the special button held 140 ticks: SPECIAL_LW leaves to WAIT and the shield stays, then the hold's 40th update throws it (SHOOT at 416). Final Destination, items off, an idle Fox 72 units away. Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_lw_hold.txt out.jsonl --ticks 1300
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 0
+480 0 - 0 0

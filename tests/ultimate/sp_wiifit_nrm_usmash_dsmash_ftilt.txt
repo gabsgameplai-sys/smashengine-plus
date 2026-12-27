@@ -1,0 +1,21 @@
+# wiifit: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1347
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+457 0 - 0 0 0 1
+459 0 - 0 0
+555 0 - -1 0
+575 0 - 0 0
+619 0 - 0 0 0 -1
+621 0 - 0 0
+1159 0 - 1 0
+1191 0 - 0 0
+1236 0 - 0.35 0
+1249 0 - 0 0
+1251 0 A 0.5 0
+1253 0 - 0 0

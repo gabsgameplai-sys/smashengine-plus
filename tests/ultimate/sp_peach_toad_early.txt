@@ -1,0 +1,12 @@
+# peach: Peach uses Toad (neutral B) after a dash and Fox jabs one tick too early for the counter (Toad frame 4). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_toad_early.txt out.jsonl --ticks 520
+fighters peach fox
+stage end
+items off
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 B 0 0
+340 0 - 0 0
+342 1 A 0 0
+344 1 - 0 0

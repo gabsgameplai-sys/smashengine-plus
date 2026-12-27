@@ -1,0 +1,14 @@
+# bayonetta: Fox short hops at 350 and attacks in the air (A at 366) while she stands in Witch Time (down B at 346): Bat Within against an aerial. Final Destination, items off. 56f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wt40_air.txt out.jsonl --ticks 600
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 B 0 -1
+348 0 - 0 0
+350 1 X 1 0
+352 1 - 1 0
+366 1 A 1 0
+368 1 - 0 0

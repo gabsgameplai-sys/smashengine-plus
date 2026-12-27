@@ -1,0 +1,41 @@
+# Pyra: corrections over the auto labels (data/skins/README.md).
+# Her face-and-skin texture came out as clothing, so skin rules never touched her; her hair (def_flame_002_col) is headwear,
+# and the mouth textures she shares with Mythra are skin.
+# NOTE: her region table fills up (SK_MAX_REGIONS) on def_flame_001b_col before the skin textures are reached, so the skin
+# and mouth entries below do not take effect yet: those textures all fall into the last region, clothing.top. They are
+# right once the labeller reserves room for later textures.
+version = 1
+
+# the face, arms and legs (everything but the dark stocking band, island 17)
+[[texture]]
+name = "skin_flame_001b_col"
+label = "skin.skin"
+
+[[region]]
+texture = "skin_flame_001b_col"
+island = 17
+label = "clothing.bottom"
+
+# the hair
+[[texture]]
+name = "def_flame_002_col"
+label = "hair.hair"
+
+# the inside of the mouth and the teeth (the two grey tooth-row islands)
+[[texture]]
+name = "skin_flame_003_col"
+label = "mouth.inside"
+
+[[texture]]
+name = "skin_flame_002_col"
+label = "mouth.inside"
+
+[[region]]
+texture = "skin_flame_002_col"
+island = 4
+label = "mouth.teeth"
+
+[[region]]
+texture = "skin_flame_002_col"
+island = 5
+label = "mouth.teeth"

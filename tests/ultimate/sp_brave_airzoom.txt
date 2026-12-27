@@ -1,0 +1,38 @@
+# brave: four menus opened in the air (jump at 300 + 330 k; open 12 ticks later; pick 28 ticks after it), entries 3, 2, 0, 0: the third (int 3) hits Fox, the fourth is Zoom (int 15) cast in the air. Final Destination, items off, idle Fox 72 units away.
+# (wave 16f recording; research/ultimate/status_interpreter.md 32f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_airzoom.txt out.jsonl --ticks 2000
+fighters brave fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+312 0 B 0 -1
+314 0 - 0 0
+334 0 - 0 1
+336 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+630 0 X 0 0
+632 0 - 0 0
+642 0 B 0 -1
+644 0 - 0 0
+658 0 - 0 -1
+660 0 - 0 0
+664 0 - 0 -1
+666 0 - 0 0
+670 0 B 0 0
+672 0 - 0 0
+960 0 X 0 0
+962 0 - 0 0
+972 0 B 0 -1
+974 0 - 0 0
+1000 0 B 0 0
+1002 0 - 0 0
+1290 0 X 0 0
+1292 0 - 0 0
+1302 0 B 0 -1
+1304 0 - 0 0
+1330 0 B 0 0
+1332 0 - 0 0

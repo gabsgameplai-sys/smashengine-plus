@@ -1,0 +1,11 @@
+# mario: the same dash, release and jump as mv_w43c_ken_drift_dash (wave 43c: the control for Ken's air drift; Mario's neutral-stick air brake equals the game's elsewhere). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_w43c_mario_drift_dash.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+366 0 - 0 0
+374 0 X 0 0
+376 0 - 0 0

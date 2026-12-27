@@ -1,0 +1,73 @@
+# the night victory screen's variations (nightvar.c): how often each shows (its weight against the others; 0 never) and the
+# jingles it may play (none listed: any switched-on one; a name ending in * names every one it starts: "song:victory_*").
+# default: the variation every match shows when it can (its replay is there, nothing forces another); "weights": the draw
+
+default = "wire_closeup"
+
+[picture]
+weight = 45
+jingle = "song:bump_0053"
+jingle = "song:bump_0055"
+jingle = "song:bump_0116"
+
+[scenes]
+weight = 45
+jingle = "song:bump_0010"
+jingle = "song:bump_0016"
+jingle = "song:bump_0022"
+jingle = "song:bump_0061"
+
+[void]
+weight = 2
+
+[ant]
+weight = 2
+jingle = "song:bump_0058"
+
+[rewind]
+weight = 2
+jingle = "song:bump_0010"
+jingle = "song:bump_0070"
+
+[solitaire]
+weight = 2
+
+[sphere]
+weight = 2
+jingle = "song:bump_0074"
+
+[flat]
+weight = 2
+
+[shadow]
+weight = 2
+jingle = "song:bump_0064"
+
+[cutout]
+weight = 2
+jingle = "song:bump_0005"
+
+[netstats]
+weight = 2
+jingle = "song:bump_0032"
+jingle = "song:bump_0041"
+jingle = "song:bump_0091"
+
+[nearmiss]
+weight = 2
+jingle = "song:bump_0063"
+
+[streak]
+weight = 2
+jingle = "song:bump_0066"
+
+[scenes_wire]
+weight = 0
+jingle = "song:bump_0010"
+jingle = "song:bump_0016"
+jingle = "song:bump_0022"
+jingle = "song:bump_0061"
+
+[wire_closeup]
+weight = 0
+jingle = "song:victory_*"

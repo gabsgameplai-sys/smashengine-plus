@@ -1,0 +1,9 @@
+# Rosalina presses B down (Gravitational Pull) with Fox 120 away and nothing to pull.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rosetta_lw.txt out.jsonl --ticks 560
+fighters rosetta fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0

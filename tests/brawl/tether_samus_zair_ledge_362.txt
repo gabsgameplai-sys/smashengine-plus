@@ -1,0 +1,17 @@
+# Brawl Samus: Z-air far under Final Destination's right ledge (out of the move's ledge box): she lets go of the ledge with the stick away (320) and
+# presses Z at 362: AirCatch to the bottom line, the KO on her position (her beam does not hold her, unlike Link's Clawshot).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 - 127 0
+322 0 - 0 0
+362 0 Z 0 0
+364 0 - 0 0
+520 0 - 0 0

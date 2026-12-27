@@ -1,0 +1,16 @@
+# Yoshi's Egg Throw into a standing dummy (ityoshieggthrow.c: DmgDealt breaks the egg into its break state, keeping the hitbox's victims): a run toward it and a short charge.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+240 0 B 60 127
+241 0 B 60 127
+242 0 B 60 127
+243 0 B 60 127
+244 0 - 60 127
+380 0 - 0 0

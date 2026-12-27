@@ -1,0 +1,17 @@
+# sheik: Needle Storm in the air at the top of a full jump (B pressed 8 ticks after the jump), then the charge held to its end after a second jump and cancelled by a shield. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_needle_air.txt out.jsonl --ticks 900
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+530 0 B 0 0
+532 0 - 0 0
+570 0 R 0 0
+580 0 - 0 0

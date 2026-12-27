@@ -1,0 +1,13 @@
+# Sonic's Homing Attack at the standing Fox: the hit status (0x15D) begins inside the hit's stop and its rise (kinetic 0x67)
+# (claims sm4sh.sonic.stop-change, sm4sh.sonic.homing-hit).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters sonic, scenario sp_n), Cemu 1.1.7
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 0
+359 0 B 0 0
+362 0 - 0 0
+# --ticks 529

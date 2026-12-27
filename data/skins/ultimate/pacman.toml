@@ -1,0 +1,37 @@
+# Pac-Man: corrections over the auto labels (data/skins/README.md).
+# An object, so all of him was body.main; his gloves and boots are separate colours in the alternates.
+version = 1
+
+
+# the gloves
+[[region]]
+texture = "skin_pacman_001_col"
+island = 13
+label = "clothing.gloves"
+
+[[region]]
+texture = "skin_pacman_001_col"
+island = 17
+label = "clothing.gloves"
+
+[[region]]
+texture = "skin_pacman_001_col"
+island = 18
+label = "clothing.gloves"
+
+
+# the boots
+[[region]]
+texture = "skin_pacman_001_col"
+island = 14
+label = "clothing.shoes"
+
+[[region]]
+texture = "skin_pacman_001_col"
+island = 16
+label = "clothing.shoes"
+
+[[region]]
+texture = "skin_pacman_001_col"
+island = 19
+label = "clothing.shoes"

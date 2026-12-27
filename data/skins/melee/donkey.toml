@@ -1,0 +1,32 @@
+# Donkey Kong: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# the bare skin of his feet, hands and face (taken for shoes, gloves and a hat)
+[[texture]]
+name = "d009"
+label = "skin.skin"
+
+[[texture]]
+name = "d010"
+label = "skin.skin"
+
+[[texture]]
+name = "d011"
+label = "skin.skin"
+
+[[texture]]
+name = "d012"
+label = "skin.skin"
+
+[[texture]]
+name = "d014"
+label = "skin.skin"
+
+[[texture]]
+name = "d017"
+label = "skin.skin"
+
+[[texture]]
+name = "d019"
+label = "skin.skin"

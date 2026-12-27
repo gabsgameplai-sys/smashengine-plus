@@ -1,0 +1,14 @@
+# Brawl specials: Toon Link's air Spin Attack steered left (Final Destination).
+# Port 0 jumps on tick 220, presses up-B on 232 and holds left from 238.
+# Expect: the air drift of the spin.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 127
+234 0 - 0 0
+238 0 - -127 0
+390 0 - 0 0

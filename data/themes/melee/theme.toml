@@ -1,0 +1,21 @@
+# Melee: Melee's own main-menu backdrop behind the home screen and the select screens, and the game's
+# menu music (the main menu's and its alternate, drawn per visit) on the character and stage selects, both from your Melee files (tools/themes/make_samples.py). The stages
+# play their own music. Offered only in a room that has Melee.
+name = "Melee"
+group = "default"
+order = 2
+background = "melee_menu"
+menu_music = "game:melee:menu01"     # the main menu's song, or, one visit to the select screen in two, its alternate
+menu_alt = "game:melee:menu3"
+menu_alt_chance = 0.5
+requires = ["melee"]
+
+[[song]]
+file = "game:melee:menu01"
+title = "Menu"
+artist = "Super Smash Bros. Melee"
+
+[[song]]
+file = "game:melee:menu3"
+title = "Menu Alternate"
+artist = "Super Smash Bros. Melee"

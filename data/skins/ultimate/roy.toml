@@ -1,0 +1,332 @@
+# Roy: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 1
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 1
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 2
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 3
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 3
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 4
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 5
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 6
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 7
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 8
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 8
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 9
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 9
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 9
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 10
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 11
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 12
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 13
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 14
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 15
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 15
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 15
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 16
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 17
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 18
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 19
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 20
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 21
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 22
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 23
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 24
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 25
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 26
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 27
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 28
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 29
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 30
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 31
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 32
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 33
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 34
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 35
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 36
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 37
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 38
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 39
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 40
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 41
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 42
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 43
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 44
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 45
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 46
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 47
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "alp_roy_002_col"
+island = 48
+cluster = 0
+label = "hair.hair"

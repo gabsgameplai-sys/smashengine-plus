@@ -1,0 +1,12 @@
+# littlemac dashes to Fox, presses B down; Fox jabs 4 ticks after (the counter's window).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_littlemac_lw_jab_early.txt out.jsonl --ticks 684
+fighters littlemac fox
+stage end
+items off
+
+300 0 - 1 0
+339 0 - 0 0
+384 0 B 0 -1
+385 0 - 0 0
+388 1 A 0 0
+389 1 - 0 0

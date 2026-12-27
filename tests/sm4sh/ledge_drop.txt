@@ -1,0 +1,37 @@
+# Letting go of the ledge (the stick down from CliffWait: Fall), then the double jump right away, back
+# up past the ledge inside the regrab lockout (common param 115, 54 frames): Mario (port 0), from Final
+# Destination's left ledge, lands on the stage; Fox (port 1), from its right one, falls too fast for his
+# jump to bring him back and is KO'd through the bottom (Dead, Standby, the rebirth platform). Reached as
+# in ledge_getup. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/ledge_drop.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+
+300 0 - -0.6 0
+300 1 - 0.6 0
+400 0 - 0 0
+400 1 - 0 0
+410 0 - 0.4 0
+410 1 - -0.4 0
+411 0 - 0 0
+411 1 - 0 0
+440 0 X -1 0
+440 1 X 1 0
+442 0 - -1 0
+442 1 - 1 0
+460 0 - 1 0
+460 1 - -1 0
+520 0 - 0 0
+520 1 - 0 0
+# drop, then the double jump toward the stage
+600 0 - 0 -1
+600 1 - 0 -1
+604 0 - 0 0
+604 1 - 0 0
+608 0 X 1 0
+608 1 X -1 0
+610 0 - 1 0
+610 1 - -1 0
+660 0 - 0 0
+660 1 - 0 0

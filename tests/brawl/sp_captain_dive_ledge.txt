@@ -1,0 +1,14 @@
+# Brawl specials: Captain Falcon's Falcon Dive recovering to the ledge (Final Destination).
+# Port 0 runs right off the edge, jumps and presses up-B toward the stage.
+# Expect: the rise, the ledge snap (Cliff_Catch) after the dive.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+234 0 - 0 0
+246 0 B -60 100
+248 0 - -60 100
+276 0 - 0 0
+460 0 - 0 0

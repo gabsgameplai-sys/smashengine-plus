@@ -1,0 +1,11 @@
+# gamewatch: a jump, then Oil Panic (down B) held in the air from the jump's rise: his height through the move. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_pt_oil_air.txt out.jsonl --ticks 600
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+330 0 X 0 0
+332 0 - 0 0
+340 0 B 0 -1
+400 0 - 0 0

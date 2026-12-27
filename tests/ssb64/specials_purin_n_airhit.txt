@@ -1,0 +1,16 @@
+# Jigglypuff's air Pound connecting and landing (ref: ftpurinspecialn.c): a full jump (the button held) and an air
+# pound on the way down, aimed down with the stick held down, hits Mario (a dummy) at the end of its launch; she
+# lands out of the rest of the move (SpecialAirN lands into SpecialN at the same animation frame).
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+460 0 - 0 0
+520 0 U 0 0
+532 0 - 0 0
+585 0 B 0 0
+586 0 - 0 -80
+760 0 - 0 0

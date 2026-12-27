@@ -1,0 +1,11 @@
+# mario: placed in the air beside Yoshi's Story's left wall at (-72, -40) facing right, the stick toward the wall from 301 and flicked away at 314 (the wall
+# jump, WALL_JUMP: wall_jump_type, no cling), held away to 330. PB-U-WALLCLING.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_walljump.txt out.jsonl --ticks 760
+fighters mario fox
+stage yoshi_cartboard
+items off
+dummy 1
+place 300 0 -72 -40 1
+301 0 - 1 0
+314 0 - -1 0
+330 0 - 0 0

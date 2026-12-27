@@ -1,0 +1,10 @@
+# Brawl specials: Sheik's Needle Storm charged to the full six needles and thrown (Final Destination).
+# Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60).
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+360 0 - 0 0
+560 0 - 0 0

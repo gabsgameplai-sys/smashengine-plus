@@ -1,0 +1,11 @@
+# Brawl: Pit's forward smash (C-stick) on the standing dummy.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+274 0 - 0 0
+320 0 - 0 0 -127 0
+324 0 - 0 0 0 0
+440 0 - 0 0

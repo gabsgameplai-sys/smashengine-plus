@@ -1,0 +1,47 @@
+# Controls verification (research/ui/controls_plan.md 4.5, claim ult.input.held-guard): Mario. Is the shield after a cancel
+# taken from a buffered command or from the button held at the cancel? A back roll (R at +0, the stick back at +6; the roll's
+# cancel is at record +41), R released, then R tapped (2 ticks) inside the 10-tick command life before the cancel, or pressed
+# and held. Placed at x 40 facing right 20 ticks before each trial.
+#   probes/switch/run_probe.py --headless tests/ultimate/controls/ctl_shield_tap_mario.txt out.jsonl --ticks 1170
+# trials (tick: what):
+#   400: R tapped at +36 .. +37
+#   550: R tapped at +38 .. +39
+#   700: R tapped at +39 .. +40
+#   850: R pressed at +36, held 30
+#   1000: R pressed at +40, held 30
+fighters mario fox
+stage end
+items off
+dummy 1
+
+place 380 0 40 0 1
+400 0 R 0 0
+406 0 R -1 0
+408 0 - 0 0
+436 0 R 0 0
+438 0 - 0 0
+place 530 0 40 0 1
+550 0 R 0 0
+556 0 R -1 0
+558 0 - 0 0
+588 0 R 0 0
+590 0 - 0 0
+place 680 0 40 0 1
+700 0 R 0 0
+706 0 R -1 0
+708 0 - 0 0
+739 0 R 0 0
+741 0 - 0 0
+place 830 0 40 0 1
+850 0 R 0 0
+856 0 R -1 0
+858 0 - 0 0
+886 0 R 0 0
+916 0 - 0 0
+place 980 0 40 0 1
+1000 0 R 0 0
+1006 0 R -1 0
+1008 0 - 0 0
+1040 0 R 0 0
+1070 0 - 0 0
+1150 0 - 0 0

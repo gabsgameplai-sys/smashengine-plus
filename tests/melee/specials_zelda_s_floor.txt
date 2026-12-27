@@ -1,0 +1,11 @@
+# Din's Fire steered into the floor on the ground: the fireball dives, bursts where it touches (the contact test follows its velocity)
+# and the explosion hits nobody; B is held on after. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+136 0 B 0 -100
+215 0 - 0 0

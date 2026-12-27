@@ -1,0 +1,13 @@
+# Brawl specials: Zelda's Transform into Sheik in the air (Final Destination).
+# Port 0 (Zelda, x=+60, facing left); port 1 (Fox, x=-60).
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+240 0 B 0 -127
+244 0 - 0 -127
+246 0 - 0 0
+440 0 - 0 0

@@ -1,0 +1,13 @@
+# tether_lucas_pivot: lucas runs to 15.0 from Fox, runs away from him, flips the stick at 414 and grabs (Z) a tick later (the pivot grab) (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_lucas_pivot.txt out.jsonl --ticks 614
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+358 0 - 0 0
+398 0 - -1 0
+414 0 - 1 0
+415 0 Z 1 0
+416 0 - 0 0

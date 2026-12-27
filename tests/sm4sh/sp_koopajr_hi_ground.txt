@@ -1,0 +1,9 @@
+# Bowser Jr. presses B up (Abandon Ship) on the ground: the jump out of the Clown Car, the car's fall and blast, Jr.'s fall.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopajr_hi_ground.txt out.jsonl --ticks 720
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0

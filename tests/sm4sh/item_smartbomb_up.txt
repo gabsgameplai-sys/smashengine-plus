@@ -1,0 +1,25 @@
+# Smart Bomb (PB-W-S4-ITEMS3): Fox picks it up (A) and throws it straight up (the stick tilted up, under the smash threshold, then A: the light
+# up throw, 2.883 a tick); meeting nothing, it goes off 35 ticks after the throw, high in the air, and its blast stays 240 ticks. (Recorded as a
+# catch attempt: the A at 1258 is a jab under the blast.)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_smartbomb_up.txt out.jsonl --ticks 1600
+#   --ticks 1600
+fighters mario fox
+stage end
+time 10
+items only 56
+tapjump off 1
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1100 0 - 1 0
+1116 1 - 0 0
+1140 0 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1184 1 - 0 0.2
+1186 1 - 0 0.45
+1190 1 A 0 0.45
+1191 1 - 0 0.45
+1194 1 - 0 0
+1258 1 A 0 0
+1259 1 - 0 0

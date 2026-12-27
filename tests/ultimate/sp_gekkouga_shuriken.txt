@@ -1,0 +1,15 @@
+# gekkouga: a dash at Fox, Water Shuriken (neutral B) tapped twice, then held to its full charge. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gekkouga_shuriken.txt out.jsonl --ticks 900
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+560 0 B 0 0
+700 0 - 0 0

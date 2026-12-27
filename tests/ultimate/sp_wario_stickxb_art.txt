@@ -1,0 +1,25 @@
+# wario: the side special, then the stick pushed back by small amounts while the bike drives (where the turn starts; sp_wario_stickx_art turned at the 0.26 rung) (wave 12a; research/ultimate/status_interpreter.md 28a). Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_stickxb_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+366 0 - 0.02 0
+368 0 - 0 0
+371 0 - 0.05 0
+373 0 - 0 0
+376 0 - 0.08 0
+378 0 - 0 0
+381 0 - 0.11 0
+383 0 - 0 0
+386 0 - 0.14 0
+388 0 - 0 0
+391 0 - 0.17 0
+393 0 - 0 0
+396 0 - 0.2 0
+398 0 - 0 0
+401 0 - 0.23 0
+403 0 - 0 0

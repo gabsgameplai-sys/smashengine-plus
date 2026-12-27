@@ -1,0 +1,62 @@
+stage GrMc | Mute City | grmutecity.c
+gobj 0 | logic | general point holder (camera range, blast zones) | inferred | grmutecity.c:grMuteCity_801EFC6C | created at init with all callbacks NULL; 16 joints, no meshes
+gobj 1 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 2 | prop | f-zero car root and car 0 (30 cars racing on splines, hittable and wreckable) | traced | grmutecity.c:grMuteCity_801F044C,grMuteCity_801F1A34 | created by GObj 30's init; cars run along the left/right car splines; each gets a stage item with a hurtbox when near the stage; damage ages it to smoke then to a wreck model
+gobj 3 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 4 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 5 | prop | car wreck model | traced | grmutecity.c:grMuteCity_801F1A34 | Ground_801C13D0(5,0) loaded as the car's child once its damage age passes the wreck threshold
+gobj 6 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 7 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 8 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 9 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 10 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 11 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 12 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 13 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 14 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 15 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 16 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 17 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 18 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 19 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 20 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 21 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 22 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 23 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 24 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 25 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 26 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 27 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 28 | effect | car engine glow model (animated) | traced | grfzerocar.c:setup_car_child | grFZeroCar_801CAFBC called with count 0x1C (28); that descriptor is loaded and animated on each car's child joints
+gobj 29 | geometry | main platform (tilting road deck) | traced | grmutecity.c:grMuteCity_801F01B4,grMuteCity_801F0290 | carries the stage collision (GrJoint 6/7/8 on joints 6/8/9 plus data lines 0-3,5); joint 6 rotates (tilt scaled by xD0, target set by the script); joints hidden/shown by the script; looping animation 0-3600
+gobj 30 | backdrop | track and city scenery with the stage script driver | traced | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0120,grMuteCity_801F04B8 | created at init; 38 joints/158 meshes; a 0x84-entry script (grMc_803E34E0) drives animations, platform on/off, camera/blast bounds, lights, sounds; joints 5 and 9 hold the car splines; also creates GObj 29 and 2
+gobj 31 | unused | unreferenced model | inferred | grmutecity.c:grMuteCity_801EFC6C | not created, callbacks NULL, not in the car table or any lookup
+gobj 32 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 33 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 34 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 35 | prop | f-zero car body model | traced | grfzerocar.c:grFZeroCar_801CAFBC,grmutecity.c:grMuteCity_801F044C | never created as a GObj; descriptor listed in grMc_803E34A4 and hung under the car root
+gobj 36 | unused | unreferenced model | inferred | grmutecity.c:grMuteCity_801EFC6C | callbacks exist (start map anim) but nothing calls grMuteCity_801EFD0C with this id; only ids 0, 0x1E, 0x1D and 2 are created
+gobj 37 | unused | unreferenced model | inferred | grmutecity.c:grMuteCity_801EFC6C | callbacks exist (start map anim) but nothing calls grMuteCity_801EFD0C with this id; only ids 0, 0x1E, 0x1D and 2 are created
+gobj 38 | unused | unreferenced model | inferred | grmutecity.c:grMuteCity_801EFC6C | not created, callbacks NULL, not in the car table or any lookup
+depth 30 | far
+moves 29 | joint 6 tilts (Z rotation scaled by xD0 toward a script target); looping base animation | grMuteCity_801F0290
+moves 2 | cars follow the left/right spline pair with per-car speed and lane factor, bumping each other | grMuteCity_801F1A34,grMuteCity_801F1328,grMuteCity_801F106C
+creates - | gobj 0 | on_init | grMuteCity_801EFC6C
+creates - | gobj 30 | on_init | grMuteCity_801EFC6C
+creates 30 | gobj 29 | during GObj 30 init | grMuteCity_801EFDF8
+creates 30 | gobj 2 | during GObj 30 init | grMuteCity_801EFDF8
+effect 2 | 0x11A | impact effect at a car's position when two cars collide (flag bits 2 and 8) | grMuteCity_801F1A34
+effect 2 | 0xE3 | explosion at a car when its damage age passes the wreck threshold, then the wreck model is swapped in | grMuteCity_801F1A34
+effect 2 | 0x116 | smoke generator on a damaged car (age above smoke threshold) | grMuteCity_801F1A34,grMuteCity_801F2AB0
+effect 2 | 0x119 | fire generator on a wrecked car while it is in view | grMuteCity_801F1A34,grMuteCity_801F2AB0
+item 2 | f-zero car stage item with a hurtbox (radius 15) | created per car while within +-200 x/y and z -100..50; a fighter hit adds damage age via grMc_803E3C6C[car]; no damaging hitbox seen in this file | grMuteCity_801F1A34,grMuteCity_801F173C
+joint 29 6 | geometry | tilting deck joint | traced | grmutecity.c:grMuteCity_801F01B4,grMuteCity_801F0290 | collision line group 6; Z rotation multiplied by xD0 each frame
+joint 29 8 | geometry | collision joint (line group 7) | traced | grmutecity.c:grMc_803E30B0 | GrJoint {7,29,8}
+joint 29 9 | geometry | collision joint (line group 8) | traced | grmutecity.c:grMc_803E30B0 | GrJoint {8,29,9}
+joint 30 5 | logic | left car spline carrier | traced | grmutecity.c:grMuteCity_801EFDF8 | xDC; spline used by the cars and by the moving line-group-4 platform
+joint 30 9 | logic | right car spline carrier | traced | grmutecity.c:grMuteCity_801EFDF8 | xE0; spline used by the cars and by the moving line-group-4 platform
+joint 30 12 | platform | track ramp piece for the script-driven line group 4 platform | inferred | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0D20,grMuteCity_801F2C10 | five joints (12-16) get a pass-through test against the slope between the two spline points; line group 4 is added/removed by script commands 9/8
+joint 30 13 | platform | track ramp piece for the script-driven line group 4 platform | inferred | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0D20,grMuteCity_801F2C10 | five joints (12-16) get a pass-through test against the slope between the two spline points; line group 4 is added/removed by script commands 9/8
+joint 30 14 | platform | track ramp piece for the script-driven line group 4 platform | inferred | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0D20,grMuteCity_801F2C10 | five joints (12-16) get a pass-through test against the slope between the two spline points; line group 4 is added/removed by script commands 9/8
+joint 30 15 | platform | track ramp piece for the script-driven line group 4 platform | inferred | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0D20,grMuteCity_801F2C10 | five joints (12-16) get a pass-through test against the slope between the two spline points; line group 4 is added/removed by script commands 9/8
+joint 30 16 | platform | track ramp piece for the script-driven line group 4 platform | inferred | grmutecity.c:grMuteCity_801EFDF8,grMuteCity_801F0D20,grMuteCity_801F2C10 | five joints (12-16) get a pass-through test against the slope between the two spline points; line group 4 is added/removed by script commands 9/8

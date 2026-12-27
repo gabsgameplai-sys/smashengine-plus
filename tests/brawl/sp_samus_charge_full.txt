@@ -1,0 +1,9 @@
+# Brawl specials: Samus, Charge Shot held to full charge (170 ticks) and released, whiffed (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+390 0 - 0 0
+560 0 - 0 0

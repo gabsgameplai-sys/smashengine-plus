@@ -1,0 +1,15 @@
+# Brawl specials: Captain Falcon's Raptor Boost reaching the dummy from the air (Final Destination).
+# Port 0 full-hops left toward Fox and presses side-B in the air.
+# Expect: the air contact (meteor strike / air grab) and what follows.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+236 0 X -127 0
+238 0 - -127 0
+250 0 B -127 0
+252 0 - -127 0
+256 0 - 0 0
+460 0 - 0 0

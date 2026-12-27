@@ -1,0 +1,19 @@
+# Brawl projectiles: Fox's blaster fired again during SpecialNLoop (Final Destination).
+# Port 0 (x=+60) presses B on ticks 220, 228, 236, 244 and 252; port 1 (x=-60) is a dummy out of range.
+# Expect: SpecialNStart, then SpecialNLoop restarts on a B press (the loop's 0C 1C / its own terms), one
+# bullet per shot.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+228 0 B 0 0
+230 0 - 0 0
+236 0 B 0 0
+238 0 - 0 0
+244 0 B 0 0
+246 0 - 0 0
+252 0 B 0 0
+254 0 - 0 0

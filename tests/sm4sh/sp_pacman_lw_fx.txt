@@ -1,0 +1,8 @@
+# pacman taps B down from his spawn (SpecialLw, Fire Hydrant): the hydrant and its water. (recorded again with the probe's fxlog for the hydrant's and its water's sounds, R8-S4-ARTS3)
+#   probes/cemu/run_probe.py --fxlog auto tests/sm4sh/sp_pacman_lw_fx.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 -1
+382 0 - 0 0

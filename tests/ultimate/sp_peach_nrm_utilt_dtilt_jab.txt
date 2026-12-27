@@ -1,0 +1,29 @@
+# peach: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1402
+fighters peach fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+447 0 - 0 0
+449 0 A 0 0.6
+451 0 - 0 0
+794 0 - -1 0
+826 0 - 0 0
+850 0 - -0.7 0
+864 0 - 0 0
+866 0 A 0 -0.6
+868 0 - 0 0
+1179 0 - -1 0
+1189 0 - 0 0
+1215 0 - -0.7 0
+1217 0 - 0 0
+1219 0 A 0 0
+1221 0 - 0 0
+1235 0 A 0 0
+1237 0 - 0 0
+1249 0 A 0 0
+1251 0 - 0 0

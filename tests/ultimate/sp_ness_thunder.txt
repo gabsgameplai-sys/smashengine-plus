@@ -1,0 +1,13 @@
+# ness: PK Thunder (up B) on the ground steered toward Fox with the stick, then again steered the other way. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_thunder.txt out.jsonl --ticks 800
+fighters ness fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 1
+322 0 - -1 0
+380 0 - 0 0
+500 0 B 0 1
+502 0 - 1 0
+560 0 - 0 0

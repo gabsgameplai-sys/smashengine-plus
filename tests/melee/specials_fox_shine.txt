@@ -1,0 +1,27 @@
+# Fox's reflector (down B, the shine). Port 0 dashes to about 12 units from a Fox dummy (as
+# hits_jab.txt) and shines: the startup hitbox launches port 1. Port 0 holds B through the loop,
+# releases (SpecialLwEnd after the release lag); shines again and turns round in the loop
+# (SpecialLwTurn), jump-cancels it (KneeBend from SpecialLwLoop), and shines in the air.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+# ground shine: B with the stick down, held
+200 0 B 0 -127
+201 0 B 0 0
+220 0 - 0 0
+# shine again, turn round in the loop, then jump out of it
+250 0 B 0 -127
+251 0 B 0 0
+258 0 B -127 0
+260 0 B 0 0
+272 0 X 0 0
+273 0 - 0 0
+# air shine near the top of the jump, released
+282 0 B 0 -127
+283 0 B 0 0
+290 0 - 0 0

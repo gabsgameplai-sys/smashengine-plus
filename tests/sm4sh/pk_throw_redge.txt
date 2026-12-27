@@ -1,0 +1,12 @@
+# Olimar's Pikmin Throw to the right off the right edge (PB-S4-OLIMAR2, claims sm4sh.pikmin.throw-speed, .death): runs right to the edge, throws the lead off the stage
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/pk_throw_redge.txt --ticks 560
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 1 0
+345 0 - 0 0
+400 0 B 1 0
+403 0 - 0 0

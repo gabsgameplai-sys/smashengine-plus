@@ -1,0 +1,12 @@
+# Brawl specials: Ice Climbers (Popo, x=+60, Nana beside him) Belay from off the stage edge to the ledge (Final Destination): Popo's rope hooks the ledge (Ground.isStCliff),
+# Nana is thrown to it (statuses 0x11D / 0x11E / 0x11F, link event 1113, kinetic types 114+), and both hang from it.
+# Port 0 plays, port 1 (Fox, x=-60) is a dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+246 0 - 0 0
+268 0 B -60 127
+270 0 - 0 0

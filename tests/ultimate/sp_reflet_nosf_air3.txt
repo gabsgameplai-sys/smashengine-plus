@@ -1,0 +1,13 @@
+# reflet (Robin): a dash at the idle Fox, a jump at 330 and Nosferatu 3 ticks later, lower still (the air catch box meets the standing Fox). Final Destination, items off.
+# (wave 39d recording; research/ultimate/status_interpreter.md 55d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nosf_air3.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 X -1 0
+332 0 - -1 0
+333 0 B 0 -1
+335 0 - 0 0

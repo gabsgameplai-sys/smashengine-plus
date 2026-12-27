@@ -1,0 +1,11 @@
+# Brawl hits: Samus's forward smash on a standing Fox dummy (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+297 0 - 0 0 -127 0
+299 0 - 0 0 0 0
+450 0 - 0 0

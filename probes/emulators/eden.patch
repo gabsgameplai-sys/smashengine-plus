@@ -1,0 +1,1291 @@
+diff --git a/src/audio_core/sink/null_sink.h b/src/audio_core/sink/null_sink.h
+index 556456c..fc4f1ed 100644
+--- a/src/audio_core/sink/null_sink.h
++++ b/src/audio_core/sink/null_sink.h
+@@ -6,61 +6,156 @@
+ 
+ #pragma once
+ 
++#include <algorithm>
++#include <chrono>
++#include <memory>
+ #include <string>
+ #include <string_view>
++#include <thread>
+ #include <vector>
+ 
++#include "audio_core/common/common.h"
+ #include "audio_core/sink/sink.h"
+ #include "audio_core/sink/sink_stream.h"
++#include "common/polyfill_thread.h"
++#include "common/thread.h"
+ 
+ namespace Core {
+ class System;
+ } // namespace Core
+ 
+ namespace AudioCore::Sink {
++
++/**
++ * A sink stream that plays into nothing, at the device's rate.
++ *
++ * probes branch: the upstream null stream dropped every buffer and never reported a sample as
++ * played, so audio-out buffers were never released and a game that waits on them (Super Smash
++ * Bros. Ultimate while it loads a match) stalled for good. This one queues buffers like a real
++ * device and a thread of its own consumes them at TargetSampleRate of wall-clock time, as SDL's
++ * dummy driver does, so the audio renderer and audio out are paced as with real hardware and
++ * nothing is ever sent to the host's audio system.
++ */
+ class NullSinkStreamImpl final : public SinkStream {
+ public:
+-    explicit NullSinkStreamImpl(Core::System& system_, StreamType type_)
+-        : SinkStream{system_, type_} {}
+-    ~NullSinkStreamImpl() override {}
+-    void AppendBuffer(SinkBuffer&, std::span<s16>) override {}
+-    std::vector<s16> ReleaseBuffer(u64) override {
+-        return {};
++    explicit NullSinkStreamImpl(Core::System& system_, u32 system_channels_, StreamType type_)
++        : SinkStream{system_, type_} {
++        system_channels = system_channels_;
++        device_channels = 2;
++    }
++
++    ~NullSinkStreamImpl() override {
++        Finalize();
++    }
++
++    void Finalize() override {
++        Stop();
++    }
++
++    void Start(bool resume = false) override {
++        if (!paused) {
++            return;
++        }
++        paused = false;
++        worker = std::jthread([this](std::stop_token stop_token) { Consume(stop_token); });
++    }
++
++    void Stop() override {
++        if (paused) {
++            return;
++        }
++        SignalPause();
++        if (worker.joinable()) {
++            worker.request_stop();
++            worker.join();
++        }
+     }
++
++private:
++    void Consume(std::stop_token stop_token) {
++        Common::SetCurrentThreadName("NullSinkStream");
++        using Clock = std::chrono::steady_clock;
++        // one renderer frame (TargetSampleCount samples, 5 ms) per pull; after a host stall at most
++        // a few frames at once, as a real device's ring would hold
++        constexpr u64 max_frames = TargetSampleCount * 4;
++        const std::size_t channels = GetDeviceChannels();
++        std::vector<s16> buffer;
++        auto last = Clock::now();
++        u64 owed_ns = 0;
++        while (!stop_token.stop_requested()) {
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++            const auto now = Clock::now();
++            owed_ns += static_cast<u64>(
++                std::chrono::duration_cast<std::chrono::nanoseconds>(now - last).count());
++            last = now;
++            u64 frames = owed_ns * TargetSampleRate / 1'000'000'000ULL;
++            if (frames == 0) {
++                continue;
++            }
++            owed_ns -= frames * 1'000'000'000ULL / TargetSampleRate;
++            frames = (std::min)(frames, max_frames);
++            buffer.assign(frames * channels, 0);
++            if (type == StreamType::In) {
++                ProcessAudioIn(buffer, frames);
++            } else {
++                ProcessAudioOutAndRender(buffer, frames);
++            }
++        }
++    }
++
++    std::jthread worker;
+ };
+ 
+ /**
+- * A no-op sink for when no audio out is wanted.
++ * A sink for when no audio out is wanted: every stream plays into nothing (NullSinkStreamImpl).
+  */
+ class NullSink final : public Sink {
+ public:
+-    explicit NullSink(std::string_view) {}
++    explicit NullSink(std::string_view) {
++        device_channels = 2;
++    }
+     ~NullSink() override = default;
+ 
+-    SinkStream* AcquireSinkStream(Core::System& system, u32, const std::string&,
++    SinkStream* AcquireSinkStream(Core::System& system, u32 system_channels_, const std::string&,
+                                   StreamType type) override {
+-        if (null_sink == nullptr) {
+-            null_sink = std::make_unique<NullSinkStreamImpl>(system, type);
+-            null_sink->SetDeviceVolume(device_volume);
++        SinkStreamPtr& stream = sink_streams.emplace_back(
++            std::make_unique<NullSinkStreamImpl>(system, system_channels_, type));
++        stream->SetDeviceVolume(device_volume);
++        return stream.get();
++    }
++
++    void CloseStream(SinkStream* stream) override {
++        for (std::size_t i = 0; i < sink_streams.size(); i++) {
++            if (sink_streams[i].get() == stream) {
++                sink_streams.erase(sink_streams.begin() + static_cast<std::ptrdiff_t>(i));
++                break;
++            }
+         }
+-        return null_sink.get();
+     }
+ 
+-    void CloseStream(SinkStream*) override {}
+-    void CloseStreams() override {}
++    void CloseStreams() override {
++        sink_streams.clear();
++    }
++
+     f32 GetDeviceVolume() const override {
+         return device_volume;
+     }
++
+     void SetDeviceVolume(f32 volume) override {
+         device_volume = volume;
+-        if (null_sink != nullptr) {
+-            null_sink->SetDeviceVolume(volume);
++        for (auto& stream : sink_streams) {
++            stream->SetDeviceVolume(volume);
++        }
++    }
++
++    void SetSystemVolume(f32 volume) override {
++        for (auto& stream : sink_streams) {
++            stream->SetSystemVolume(volume);
+         }
+     }
+-    void SetSystemVolume(f32 volume) override {}
+ 
+ private:
+-    SinkStreamPtr null_sink{};
++    std::vector<SinkStreamPtr> sink_streams;
+ };
+ 
+ } // namespace AudioCore::Sink
+diff --git a/src/core/arm/dynarmic/arm_dynarmic_64.cpp b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+index 894857a..8ff4f36 100644
+--- a/src/core/arm/dynarmic/arm_dynarmic_64.cpp
++++ b/src/core/arm/dynarmic/arm_dynarmic_64.cpp
+@@ -163,6 +163,11 @@ bool DynarmicCallbacks64::CheckMemoryAccess(u64 addr, u64 size, Kernel::DebugWat
+     }
+ 
+     if (!m_memory.IsValidVirtualAddressRange(addr, size)) {
++        // probes branch: with the GDB stub on, keep the stub-less behaviour for unmapped accesses (the game makes a few,
++        // harmlessly: they read zero) when memory aborts are ignored, so a watchpoint run gets to its match
++        if (Settings::values.cpuopt_ignore_memory_aborts.GetValue()) {
++            return true;
++        }
+         LOG_CRITICAL(Core_ARM, "Stopping execution due to unmapped memory access at {:#x}",
+                         addr);
+         m_parent.m_jit->HaltExecution(PrefetchAbort);
+diff --git a/src/input_common/drivers/gc_adapter.cpp b/src/input_common/drivers/gc_adapter.cpp
+index 25df839..6ca9fe8 100644
+--- a/src/input_common/drivers/gc_adapter.cpp
++++ b/src/input_common/drivers/gc_adapter.cpp
+@@ -4,6 +4,7 @@
+ // SPDX-FileCopyrightText: 2014 Dolphin Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include <fmt/ranges.h>
+ #include <libusb.h>
+ 
+@@ -221,6 +222,11 @@ void GCAdapter::AdapterScanThread(std::stop_token stop_token) {
+     Common::SetCurrentThreadName("ScanGCAdapter");
+     usb_adapter_handle = nullptr;
+     pads = {};
++    // EDEN_NO_GC_ADAPTER: leave the GameCube adapter alone (it is claimed as soon as it is found)
++    if (std::getenv("EDEN_NO_GC_ADAPTER")) {
++        LOG_INFO(Input, "EDEN_NO_GC_ADAPTER set: not scanning for a GC adapter");
++        return;
++    }
+     while (!Setup() && Common::StoppableTimedWait(stop_token, std::chrono::seconds{2})) {
+     }
+ }
+@@ -266,6 +272,13 @@ bool GCAdapter::Setup() {
+ 
+ bool GCAdapter::CheckDeviceAccess() {
+     s32 kernel_driver_error = libusb_kernel_driver_active(usb_adapter_handle->get(), 0);
++#ifdef __APPLE__
++    // macOS: detaching the HID driver needs root or an entitlement and always fails (-3, access), so the
++    // adapter was never opened. Like Dolphin (GCAdapter.cpp), don't detach; claim and read it as it is.
++    if (kernel_driver_error == 1) {
++        kernel_driver_error = 0;
++    }
++#endif
+     if (kernel_driver_error == 1) {
+         kernel_driver_error = libusb_detach_kernel_driver(usb_adapter_handle->get(), 0);
+         if (kernel_driver_error != 0 && kernel_driver_error != LIBUSB_ERROR_NOT_SUPPORTED) {
+diff --git a/src/input_common/drivers/joycon.cpp b/src/input_common/drivers/joycon.cpp
+index fb2d75e..5f4a4c3 100644
+--- a/src/input_common/drivers/joycon.cpp
++++ b/src/input_common/drivers/joycon.cpp
+@@ -4,6 +4,7 @@
+ // SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include <fmt/ranges.h>
+ 
+ #include "common/param_package.h"
+@@ -17,7 +18,16 @@
+ 
+ namespace InputCommon {
+ 
++static bool NoHid() {
++    const char* v = std::getenv("SMASH_NO_HID");
++    return v && *v && *v != '0';
++}
++
+ Joycons::Joycons(const std::string& input_engine_) : InputEngine(input_engine_) {
++    // SMASH_NO_HID=1: no HID layer at all (see SDLDriver)
++    if (NoHid()) {
++        return;
++    }
+     // Avoid conflicting with SDL driver
+     if (!Settings::values.enable_joycon_driver && !Settings::values.enable_procon_driver) {
+         return;
+@@ -32,6 +42,9 @@ Joycons::Joycons(const std::string& input_engine_) : InputEngine(input_engine_)
+ }
+ 
+ Joycons::~Joycons() {
++    if (NoHid()) {
++        return;
++    }
+     Reset();
+ }
+ 
+diff --git a/src/input_common/drivers/sdl_driver.cpp b/src/input_common/drivers/sdl_driver.cpp
+index 9158906..bbd9f55 100644
+--- a/src/input_common/drivers/sdl_driver.cpp
++++ b/src/input_common/drivers/sdl_driver.cpp
+@@ -4,6 +4,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <array>
++#include <cstdlib>
+ #include <numbers>
+ #include "common/logging.h"
+ #include "common/math_util.h"
+@@ -641,6 +642,13 @@ void SDLDriver::CloseJoysticks() {
+ }
+ 
+ SDLDriver::SDLDriver(std::string input_engine_) : InputEngine(std::move(input_engine_)) {
++    // SMASH_NO_HID=1: no joystick/HID layer at all (probe runs need no controller, and a wedged
++    // macOS game-controller daemon hangs SDL's HID init forever). Nothing changes unless set.
++    if (const char* no_hid = std::getenv("SMASH_NO_HID"); no_hid && *no_hid && *no_hid != '0') {
++        start_thread = false;
++        LOG_INFO(Input, "SMASH_NO_HID set: SDL joystick init skipped");
++        return;
++    }
+     // Set our application name. Currently passed to DBus by SDL and visible to the user through
+     // their desktop environment.
+     SDL_SetHint(SDL_HINT_APP_NAME, "Eden");
+diff --git a/src/qt_common/qt_common.cpp b/src/qt_common/qt_common.cpp
+index b9b8caf..68b1ffd 100644
+--- a/src/qt_common/qt_common.cpp
++++ b/src/qt_common/qt_common.cpp
+@@ -83,6 +83,14 @@ Core::Frontend::WindowSystemType GetWindowSystemType() {
+ 
+ Core::Frontend::EmuWindow::WindowSystemInfo GetWindowSystemInfo(QWindow* window) {
+     Core::Frontend::EmuWindow::WindowSystemInfo wsi;
++    // probes: QT_QPA_PLATFORM=offscreen (smashengine run_probe.py --headless --qt) has no native window: winId() is
++    // not an NSView, and sending it "layer" crashed. Nothing is drawn there (Null renderer), so no surface.
++    if (QGuiApplication::platformName() == QLatin1String("offscreen")) {
++        wsi.type = Core::Frontend::WindowSystemType::Headless;
++        wsi.render_surface = nullptr;
++        wsi.render_surface_scale = 1.0f;
++        return wsi;
++    }
+     wsi.type = GetWindowSystemType();
+ 
+ #if defined(WIN32)
+diff --git a/src/video_core/renderer_opengl/gl_shader_cache.cpp b/src/video_core/renderer_opengl/gl_shader_cache.cpp
+index df69eb9..14d7dcf 100644
+--- a/src/video_core/renderer_opengl/gl_shader_cache.cpp
++++ b/src/video_core/renderer_opengl/gl_shader_cache.cpp
+@@ -351,7 +351,8 @@ void ShaderCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading,
+         });
+         ++state.total;
+     }};
+-    LoadPipelines(stop_loading, shader_cache_filename, CACHE_VERSION, load_compute, load_graphics);
++    LoadPipelines(stop_loading, shader_cache_filename, CACHE_VERSION, sizeof(ComputePipelineKey),
++                  sizeof(GraphicsPipelineKey), load_compute, load_graphics);
+ 
+     LOG_INFO(Render_OpenGL, "Total Pipeline Count: {}", state.total);
+ 
+diff --git a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
+index b1ac5a3..e65d9da 100644
+--- a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
++++ b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
+@@ -76,6 +76,8 @@ class GraphicsPipeline {
+     static constexpr size_t NUM_STAGES = Tegra::Engines::Maxwell3D::Regs::MaxShaderStage;
+ 
+ public:
++    u64 DrawLogHash(size_t i) const noexcept { return key.unique_hashes[i]; } // probes: draw log
++    const Shader::Info& DrawLogInfo(size_t i) const noexcept { return stage_infos[i]; } // probes: draw log
+     explicit GraphicsPipeline(
+         Scheduler& scheduler, BufferCache& buffer_cache, TextureCache& texture_cache,
+         vk::PipelineCache& pipeline_cache, VideoCore::ShaderNotify* shader_notify,
+diff --git a/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp b/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
+index 642b9fa..7882522 100644
+--- a/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
++++ b/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
+@@ -610,10 +610,14 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
+     }
+     pipeline_cache_filename = base_dir / "vulkan.bin";
+ 
++    size_t loaded_vulkan_cache_size = 0;
+     if (use_vulkan_pipeline_cache) {
+         vulkan_pipeline_cache_filename = base_dir / "vulkan_pipelines.bin";
+         vulkan_pipeline_cache =
+             LoadVulkanPipelineCache(vulkan_pipeline_cache_filename, CACHE_VERSION);
++        if (vulkan_pipeline_cache && Common::FS::Exists(vulkan_pipeline_cache_filename)) {
++            vulkan_pipeline_cache.Read(&loaded_vulkan_cache_size, nullptr);
++        }
+     }
+ 
+     struct {
+@@ -697,8 +701,9 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
+         });
+         ++state.total;
+     }};
+-    VideoCommon::LoadPipelines(stop_loading, pipeline_cache_filename, CACHE_VERSION, load_compute,
+-                               load_graphics);
++    VideoCommon::LoadPipelines(stop_loading, pipeline_cache_filename, CACHE_VERSION,
++                               sizeof(ComputePipelineCacheKey), sizeof(GraphicsPipelineCacheKey),
++                               load_compute, load_graphics);
+ 
+     LOG_INFO(Render_Vulkan, "Total Pipeline Count: {}", state.total);
+ 
+@@ -710,10 +715,14 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
+     workers.WaitForRequests(stop_loading);
+ 
+     if (use_vulkan_pipeline_cache) {
+-        SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
+-                                     CACHE_VERSION);
+         size_t size = 0;
+         vulkan_pipeline_cache.Read(&size, nullptr);
++        // probes branch: a driver cache that building the stored pipelines left as it was loaded (every pipeline was
++        // already in it: the usual boot) is not written again; Smash Ultimate's is 89 MB, rewritten on every boot
++        if (size != loaded_vulkan_cache_size) {
++            SerializeVulkanPipelineCache(vulkan_pipeline_cache_filename, vulkan_pipeline_cache,
++                                         CACHE_VERSION);
++        }
+         last_cache_size.store(size, std::memory_order_relaxed);
+         last_flush = std::chrono::steady_clock::now();
+     }
+@@ -1021,34 +1030,47 @@ std::unique_ptr<ComputePipeline> PipelineCache::CreateComputePipeline(
+ void PipelineCache::SerializeVulkanPipelineCache(const std::filesystem::path& filename,
+                                                  const vk::PipelineCache& pipeline_cache,
+                                                  u32 cache_version) try {
+-    std::ofstream file(filename, std::ios::binary);
+-    file.exceptions(std::ifstream::failbit);
+-    if (!file.is_open()) {
+-        LOG_ERROR(Common_Filesystem, "Failed to open Vulkan driver pipeline cache file {}",
+-                  Common::FS::PathToUTF8String(filename));
+-        return;
++    // probes branch: written to a temporary file that then replaces the old one, so a process killed while writing
++    // (the probe runs end Eden with SIGKILL; a force quit) leaves the previous cache intact rather than a truncated one
++    auto temp = filename;
++    temp += ".tmp";
++    {
++        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
++        file.exceptions(std::ifstream::failbit);
++        if (!file.is_open()) {
++            LOG_ERROR(Common_Filesystem, "Failed to open Vulkan driver pipeline cache file {}",
++                      Common::FS::PathToUTF8String(temp));
++            return;
++        }
++        file.write(VULKAN_CACHE_MAGIC_NUMBER.data(), VULKAN_CACHE_MAGIC_NUMBER.size())
++            .write(reinterpret_cast<const char*>(&cache_version), sizeof(cache_version));
++
++        size_t cache_size = 0;
++        std::vector<char> cache_data;
++        if (pipeline_cache) {
++            pipeline_cache.Read(&cache_size, nullptr);
++            cache_data.resize(cache_size);
++            pipeline_cache.Read(&cache_size, cache_data.data());
++        }
++        file.write(cache_data.data(), cache_size);
++        file.close();   // (flushes; a failed write throws here rather than leaving a short file to rename)
+     }
+-    file.write(VULKAN_CACHE_MAGIC_NUMBER.data(), VULKAN_CACHE_MAGIC_NUMBER.size())
+-        .write(reinterpret_cast<const char*>(&cache_version), sizeof(cache_version));
+-
+-    size_t cache_size = 0;
+-    std::vector<char> cache_data;
+-    if (pipeline_cache) {
+-        pipeline_cache.Read(&cache_size, nullptr);
+-        cache_data.resize(cache_size);
+-        pipeline_cache.Read(&cache_size, cache_data.data());
++    std::error_code ec;
++    std::filesystem::rename(temp, filename, ec);
++    if (ec) {
++        LOG_ERROR(Common_Filesystem, "Failed to replace Vulkan driver pipeline cache file {}: {}",
++                  Common::FS::PathToUTF8String(filename), ec.message());
++        std::filesystem::remove(temp, ec);
++        return;
+     }
+-    file.write(cache_data.data(), cache_size);
+ 
+     LOG_INFO(Render_Vulkan, "Vulkan driver pipelines cached at: {}",
+              Common::FS::PathToUTF8String(filename));
+ 
+ } catch (const std::ios_base::failure& e) {
+     LOG_ERROR(Common_Filesystem, "{}", e.what());
+-    if (!Common::FS::RemoveFile(filename)) {
+-        LOG_ERROR(Common_Filesystem, "Failed to delete Vulkan driver pipeline cache file {}",
+-                  Common::FS::PathToUTF8String(filename));
+-    }
++    std::error_code ec;
++    std::filesystem::remove(filename.string() + ".tmp", ec);
+ }
+ 
+ vk::PipelineCache PipelineCache::LoadVulkanPipelineCache(const std::filesystem::path& filename,
+diff --git a/src/video_core/renderer_vulkan/vk_rasterizer.cpp b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
+index f43bea1..6a50e6d 100644
+--- a/src/video_core/renderer_vulkan/vk_rasterizer.cpp
++++ b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
+@@ -5,6 +5,11 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <algorithm>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <cmath>
+ #include <array>
+ #include <memory>
+ #include <mutex>
+@@ -227,11 +232,15 @@ RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra
+     scheduler.SetQueryCache(query_cache);
+ }
+ 
++static std::atomic<unsigned long long> g_drawlog_frame{0};
++static unsigned g_drawlog_instances = 0;   // probes: the draw's instance count (Draw's argument; draw_state's is the batching counter)
++
+ RasterizerVulkan::~RasterizerVulkan() {
+     scheduler.WaitWorker();
+     scheduler.Finish();
+ }
+ 
++
+ template <typename Func>
+ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
+ 
+@@ -253,6 +262,202 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
+ 
+     UpdateDynamicStates();
+ 
++    {   // probes: EDEN_DRAWLOG=<file> logs the draws of selected frames for the graphics research (smashengine probes/switch/NOTES.md)
++        //   EDEN_DRAWLOG_EVERY=N  log frames f % N == 0 (default 300); EDEN_DRAWLOG_FROM / _TO limit the frame span
++        //   EDEN_DRAWLOG_DETAIL=M frames f % M == 0 also get the pipeline state, the bound textures and the constant buffer sizes
++        //                         (default: every logged frame)
++        //   EDEN_DRAWLOG_FS=<hex,...> the constant buffers' words of the draws using those fragment shaders (detail frames)
++        //   EDEN_DRAWLOG_CAM=1    the main camera block every 10th frame
++        static FILE* const drawlog = [] { const char* p = std::getenv("EDEN_DRAWLOG"); return p ? std::fopen(p, "a") : nullptr; }();
++        static const bool cam_env = std::getenv("EDEN_DRAWLOG_CAM") != nullptr;
++        static const auto env_u = [](const char* k, unsigned long long d) { const char* p = std::getenv(k); return p ? std::strtoull(p, nullptr, 10) : d; };
++        static const unsigned long long log_every = std::max(1ULL, env_u("EDEN_DRAWLOG_EVERY", 300));
++        static const unsigned long long log_detail = std::max(1ULL, env_u("EDEN_DRAWLOG_DETAIL", log_every));
++        static const unsigned long long log_from = env_u("EDEN_DRAWLOG_FROM", 0), log_to = env_u("EDEN_DRAWLOG_TO", ~0ULL);
++        //   EDEN_DRAWLOG_NINST=K  with EDEN_DRAWLOG_FS: up to K records of each per-instance attribute (default 4; never more than the draw's instances)
++        static const unsigned long long log_ninst = std::max(1ULL, env_u("EDEN_DRAWLOG_NINST", 4));
++        //   EDEN_DRAWLOG_NVERT=K  with EDEN_DRAWLOG_FS: K records of each per-vertex attribute from the draw's base vertex (default 2)
++        static const unsigned long long log_nvert = std::max(1ULL, env_u("EDEN_DRAWLOG_NVERT", 2));
++        //   EDEN_DRAWLOG_TFROM / _TTO  limit the span by the scene clock in ticks (60 x the K line's clock) instead of frames: the frame
++        //                         of a tick differs per boot and with the emulation speed (the first draws of a frame go by the frame before)
++        static const bool log_tspan = std::getenv("EDEN_DRAWLOG_TFROM") != nullptr || std::getenv("EDEN_DRAWLOG_TTO") != nullptr;
++        static const long long log_tfrom = (long long)env_u("EDEN_DRAWLOG_TFROM", 0), log_tto = (long long)env_u("EDEN_DRAWLOG_TTO", 1ULL << 40);
++        const unsigned long long fr = g_drawlog_frame.load();
++        static long long clk_tick = -1;
++        static unsigned long long clk_tick_frame = ~0ULL;
++        if (drawlog && log_tspan && clk_tick_frame != fr) {
++            const auto& cb11 = maxwell3d->state.shader_stages[0].const_buffers[11];
++            if (cb11.enabled && cb11.size >= 512 && pipeline->DrawLogHash(5) != 0) {
++                float clk = 0.0F;
++                gpu_memory->ReadBlockUnsafe(cb11.address + 28 * 4, &clk, 4);
++                if (clk > 0.0F && clk < 1.0e6F) {
++                    clk_tick_frame = fr;
++                    clk_tick = std::llround((double)clk * 60.0);
++                }
++            }
++        }
++        const bool in_span = fr >= log_from && fr <= log_to && (!log_tspan || (clk_tick >= log_tfrom && clk_tick <= log_tto));
++        const bool full_frame = in_span && (fr % log_every) == 0;
++        const bool detail = full_frame && (fr % log_detail) == 0;
++        if (drawlog && (full_frame || (cam_env && (fr % 10) == 0))) {
++            const auto& ds = maxwell3d->draw_manager.draw_state;
++            const auto& rg = maxwell3d->regs;
++            if (full_frame) {
++                std::fprintf(drawlog, "D f=%llu vs=%016llx vsb=%016llx fs=%016llx n=%u idx=%d inst=%u rt=%ux%u rtaddr=%llx dt=%u dw=%u",
++                         fr, (unsigned long long)pipeline->DrawLogHash(0),
++                         (unsigned long long)pipeline->DrawLogHash(1), (unsigned long long)pipeline->DrawLogHash(5),
++                         (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count), (int)is_indexed, g_drawlog_instances,
++                         (unsigned)rg.rt[0].width, (unsigned)rg.rt[0].height, (unsigned long long)rg.rt[0].Address(),
++                         (unsigned)rg.depth_test_enable, (unsigned)rg.depth_write_enabled);
++                if (detail) {
++                    // targets: colour count / format of rt 0, depth format and address; depth func; cull; colour mask; blend of rt 0
++                    const u32 nrt = rg.rt_control.count;
++                    std::fprintf(drawlog, " nrt=%u fmt=%x z=%x zaddr=%llx df=%x cull=%x cm=%x", nrt, (unsigned)rg.rt[0].format,
++                                 rg.zeta_enable ? (unsigned)rg.zeta.format : 0U, rg.zeta_enable ? (unsigned long long)rg.zeta.Address() : 0ULL,
++                                 (unsigned)rg.depth_test_func, rg.gl_cull_test_enabled ? (unsigned)rg.gl_cull_face : 0U, (unsigned)rg.color_mask[0].raw);
++                    if (rg.blend.enable[0]) {
++                        if (rg.blend_per_target_enabled) {
++                            const auto& b = rg.blend_per_target[0];
++                            std::fprintf(drawlog, " bl=%x:%x:%x/%x:%x:%x", (unsigned)b.color_op, (unsigned)b.color_source, (unsigned)b.color_dest,
++                                         (unsigned)b.alpha_op, (unsigned)b.alpha_source, (unsigned)b.alpha_dest);
++                        } else {
++                            const auto& b = rg.blend;
++                            std::fprintf(drawlog, " bl=%x:%x:%x/%x:%x:%x", (unsigned)b.color_op, (unsigned)b.color_source, (unsigned)b.color_dest,
++                                         (unsigned)b.alpha_op, (unsigned)b.alpha_source, (unsigned)b.alpha_dest);
++                        }
++                    } else {
++                        std::fprintf(drawlog, " bl=0");
++                    }
++                    // the textures of the vertex and fragment stages: stage, tic index, size, format, address and an FNV-1a hash of
++                    // the first 256 bytes (the swizzled data as the game file stores it, so a file's texture is found by the same hash)
++                    const bool via_header = rg.sampler_binding == Maxwell::SamplerBinding::ViaHeaderBinding;
++                    for (size_t st : {size_t{0}, size_t{4}}) {
++                        const auto& info = pipeline->DrawLogInfo(st);
++                        const auto& cbufs = maxwell3d->state.shader_stages[st].const_buffers;
++                        for (const auto& desc : info.texture_descriptors) {
++                            for (u32 k = 0; k < desc.count && k < 4; k++) {
++                                if (!cbufs[desc.cbuf_index].enabled) continue;
++                                const u32 off = desc.cbuf_offset + (k << desc.size_shift);
++                                u32 raw = gpu_memory->Read<u32>(cbufs[desc.cbuf_index].address + off);
++                                if (desc.has_secondary && cbufs[desc.secondary_cbuf_index].enabled) {
++                                    raw = (raw << desc.shift_left) |
++                                          (gpu_memory->Read<u32>(cbufs[desc.secondary_cbuf_index].address + desc.secondary_cbuf_offset + (k << desc.size_shift))
++                                           << desc.secondary_shift_left);
++                                }
++                                const u32 tic = Tegra::Texture::TexturePair(raw, via_header).first;
++                                Tegra::Texture::TICEntry e{};
++                                gpu_memory->ReadBlockUnsafe(rg.tex_header.Address() + tic * sizeof(Tegra::Texture::TICEntry), &e, sizeof(e));
++                                u8 head[256];
++                                gpu_memory->ReadBlockUnsafe(e.Address(), head, sizeof(head));
++                                unsigned long long h = 1469598103934665603ULL;
++                                for (u8 c : head) { h ^= c; h *= 1099511628211ULL; }
++                                std::fprintf(drawlog, " t%zu=%u:%ux%ux%u:%x:%llx:%016llx", st, tic, e.Width(), e.Height(), e.Depth(), (unsigned)e.format.Value(),
++                                             (unsigned long long)e.Address(), h);
++                            }
++                        }
++                    }
++                    // the bound constant buffers' sizes per stage (vertex 0, fragment 4)
++                    std::fprintf(drawlog, " cb=");
++                    for (size_t st : {size_t{0}, size_t{4}}) {
++                        const auto& cbs = maxwell3d->state.shader_stages[st].const_buffers;
++                        for (size_t ci = 0; ci < cbs.size(); ci++)
++                            if (cbs[ci].enabled && cbs[ci].size) std::fprintf(drawlog, "%zu.%zu:%u,", st, ci, (unsigned)cbs[ci].size);
++                    }
++                }
++                std::fprintf(drawlog, "\n");
++            }
++            if (full_frame) {   // the scene clock once a frame (Ultimate: vertex constant buffer 11 word 28, seconds since the match began; maps frames to ticks)
++                const auto& cb11 = maxwell3d->state.shader_stages[0].const_buffers[11];
++                static unsigned long long last_clk_frame = ~0ULL;
++                if (cb11.enabled && cb11.size >= 512 && last_clk_frame != fr && pipeline->DrawLogHash(5) != 0) {
++                    float clk = 0.0F;   // (the first draw whose buffer holds a clock: the shadow and post passes' buffers 11 are other blocks)
++                    gpu_memory->ReadBlockUnsafe(cb11.address + 28 * 4, &clk, 4);
++                    if (clk > 0.0F && clk < 1.0e6F) {
++                        last_clk_frame = fr;
++                        std::fprintf(drawlog, "K f=%llu clk=%.4f\n", fr, (double)clk);
++                    }
++                }
++            }
++            {   // EDEN_DRAWLOG_CAM=1: the scene constants' camera block (vertex-stage constant buffer 3: view, camera matrix, projection), once a frame
++                const auto& cb3 = maxwell3d->state.shader_stages[0].const_buffers[3];
++                static unsigned long long last_cam_frame = ~0ULL;
++                if (cb3.enabled && cb3.size >= 320 && last_cam_frame != fr && cam_env) {
++                    std::vector<u32> w(80);
++                    gpu_memory->ReadBlockUnsafe(cb3.address, w.data(), 320);
++                    float fw[80];
++                    std::memcpy(fw, w.data(), 320);
++                    // the main camera: a 16:9 perspective projection (the shadow passes' are orthographic or square)
++                    if (fw[48] > 0.5F && fw[48] < 6.0F && fw[53] > 0.5F && std::fabs(fw[53] / fw[48] - 1.7778F) < 0.01F && std::fabs(fw[59] + 1.0F) < 0.01F) {
++                        last_cam_frame = fr;
++                        std::fprintf(drawlog, "CAM f=%llu:", fr);
++                        for (u32 k = 0; k < 80; k++) std::fprintf(drawlog, " %08x", (unsigned)w[k]);
++                        std::fprintf(drawlog, "\n");
++                    }
++                }
++            }
++            static const std::vector<unsigned long long> want_fs = [] {
++                std::vector<unsigned long long> r;
++                const char* p = std::getenv("EDEN_DRAWLOG_FS");   // comma separated hex hashes
++                while (p && *p) { char* e; r.push_back(std::strtoull(p, &e, 16)); if (e == p) break; p = (*e == ',') ? e + 1 : e; }
++                return r;
++            }();
++            if (detail && std::find(want_fs.begin(), want_fs.end(), (unsigned long long)pipeline->DrawLogHash(5)) != want_fs.end()) {
++                std::fprintf(drawlog, "CBFS %016llx n=%u\n", (unsigned long long)pipeline->DrawLogHash(5), (unsigned)(is_indexed ? ds.index_buffer.count : ds.vertex_buffer.count));
++                // the vertex attributes: stream, per-instance or not, offset, size / type enums, and the first 16 bytes of the first records
++                // (a per-instance stream: instances 0-3; a per-vertex one: vertices 0-1 from the draw's base)
++                // the draw's vertex range (an indexed draw: the lowest and highest index of its index buffer), so the per-vertex records
++                // below are its own vertices, spread evenly over the range when there are more than EDEN_DRAWLOG_NVERT
++                u32 vtx_first = is_indexed ? 0U : ds.vertex_buffer.first, vtx_count = is_indexed ? 0U : ds.vertex_buffer.count;
++                if (is_indexed && ds.inline_index_draw_indexes.empty()) {
++                    const size_t isz = ds.index_buffer.FormatSizeInBytes();
++                    const u32 icount = std::min<u32>(ds.index_buffer.count, 1U << 20);
++                    std::vector<u8> ib((size_t)icount * isz);
++                    gpu_memory->ReadBlockUnsafe(ds.index_buffer.IndexStart(), ib.data(), ib.size());
++                    u32 lo = ~0U, hi = 0;
++                    for (u32 k = 0; k < icount; k++) {
++                        u32 v = 0;
++                        std::memcpy(&v, ib.data() + (size_t)k * isz, isz);
++                        lo = std::min(lo, v), hi = std::max(hi, v);
++                    }
++                    if (icount) vtx_first = lo + ds.base_index, vtx_count = hi - lo + 1;
++                }
++                std::fprintf(drawlog, "VR f=%llu first=%u count=%u\n", fr, vtx_first, vtx_count);
++                for (u32 ai = 0; ai < 16; ai++) {
++                    const auto& va = rg.vertex_attrib_format[ai];
++                    if (va.constant) continue;
++                    const auto& vs = rg.vertex_streams[va.buffer];
++                    if (!vs.IsEnabled()) continue;
++                    const bool inst = rg.vertex_stream_instances.IsInstancingEnabled(va.buffer);
++                    std::fprintf(drawlog, "VA f=%llu a=%u b=%u inst=%d off=%u size=%u type=%u stride=%u:", fr, ai, (unsigned)va.buffer.Value(), (int)inst,
++                                 (unsigned)va.offset.Value(), (unsigned)va.size.Value(), (unsigned)va.type.Value(), (unsigned)vs.stride.Value());
++                    const u32 base = inst ? ds.base_instance : vtx_first;
++                    const u32 nrec = inst ? (u32)std::min<unsigned long long>(std::max(g_drawlog_instances, 1U), log_ninst)
++                                          : (u32)std::min<unsigned long long>(std::max(vtx_count, 1U), log_nvert);
++                    const u32 step = inst || vtx_count <= nrec ? 1U : vtx_count / nrec;
++                    for (u32 k = 0; k < nrec; k++) {
++                        u32 w[4]{};
++                        gpu_memory->ReadBlockUnsafe(vs.Address() + (u64)(base + k * step) * vs.stride + va.offset, w, 16);
++                        std::fprintf(drawlog, " %08x %08x %08x %08x |", w[0], w[1], w[2], w[3]);
++                    }
++                    std::fprintf(drawlog, "\n");
++                }
++                for (size_t st = 0; st < maxwell3d->state.shader_stages.size(); st++) {
++                    for (size_t ci = 0; ci < maxwell3d->state.shader_stages[st].const_buffers.size(); ci++) {
++                        const auto& cb = maxwell3d->state.shader_stages[st].const_buffers[ci];
++                        if (!cb.enabled || !cb.size) continue;
++                        const u32 n = std::min<u32>(cb.size, 4096) / 4;
++                        std::vector<u32> w(n);
++                        gpu_memory->ReadBlockUnsafe(cb.address, w.data(), n * 4);
++                        std::fprintf(drawlog, "CB f=%llu s=%zu i=%zu size=%u:", fr, st, ci, (unsigned)cb.size);
++                        for (u32 k = 0; k < n; k++) std::fprintf(drawlog, " %08x", (unsigned)w[k]);
++                        std::fprintf(drawlog, "\n");
++                    }
++                }
++            }
++            std::fflush(drawlog);
++        }
++    }
++
+     query_cache.NotifySegment(true);
+     HandleTransformFeedback();
+     query_cache.CounterEnable(VideoCommon::QueryType::ZPassPixelCount64, maxwell3d->regs.zpass_pixel_count_enable);
+@@ -260,6 +465,7 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
+ }
+ 
+ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
++    g_drawlog_instances = instance_count;   // probes: draw log
+     PrepareDraw(is_indexed, [this, is_indexed, instance_count] {
+         const auto& draw_state = maxwell3d->draw_manager.draw_state;
+         const u32 num_instances{instance_count};
+@@ -409,6 +615,15 @@ void RasterizerVulkan::Clear(u32 layer_count) {
+     if (!use_color && !use_depth && !use_stencil) {
+         return;
+     }
++    {   // probes: EDEN_DRAWLOG, a clear line on the logged frames (render pass boundaries)
++        static FILE* const drawlog = [] { const char* p = std::getenv("EDEN_DRAWLOG"); return p ? std::fopen(p, "a") : nullptr; }();
++        static const unsigned long long every = [] { const char* p = std::getenv("EDEN_DRAWLOG_EVERY"); return p ? std::max(1ULL, std::strtoull(p, nullptr, 10)) : 300ULL; }();
++        const unsigned long long fr = g_drawlog_frame.load();
++        if (drawlog && fr % every == 0) {
++            std::fprintf(drawlog, "C f=%llu rt=%ux%u rtaddr=%llx c=%d z=%d s=%d\n", fr, (unsigned)regs.rt[0].width, (unsigned)regs.rt[0].height,
++                         (unsigned long long)regs.rt[0].Address(), (int)use_color, (int)use_depth, (int)use_stencil);
++        }
++    }
+ 
+     std::scoped_lock lock{texture_cache.mutex};
+     texture_cache.UpdateRenderTargets(true);
+@@ -891,6 +1106,7 @@ void RasterizerVulkan::FlushCommands() {
+ }
+ 
+ void RasterizerVulkan::TickFrame() {
++    g_drawlog_frame++;
+     draw_counter = 0;
+     guest_descriptor_queue.TickFrame();
+     compute_pass_descriptor_queue.TickFrame();
+diff --git a/src/video_core/shader_environment.cpp b/src/video_core/shader_environment.cpp
+index 4d5db7e..c2ddcb3 100644
+--- a/src/video_core/shader_environment.cpp
++++ b/src/video_core/shader_environment.cpp
+@@ -478,13 +478,28 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
+         .read(reinterpret_cast<char*>(&read_highest), sizeof(read_highest))
+         .read(reinterpret_cast<char*>(&viewport_transform_state), sizeof(viewport_transform_state))
+         .read(reinterpret_cast<char*>(&stage), sizeof(stage));
++    // probes branch: sizes read from a torn or damaged cache file are not trusted with an allocation
++    constexpr u64 max_code_size = 64ULL << 20;
++    constexpr u64 max_entries = 1ULL << 20;
++    if (!file || code_size > max_code_size || num_texture_types > max_entries ||
++        num_texture_pixel_formats > max_entries || num_cbuf_values > max_entries ||
++        num_cbuf_replacement_values > max_entries) {
++        file.setstate(std::ios::failbit);
++        return;
++    }
+     code.resize(Common::DivCeil(code_size, sizeof(u64)));
+     file.read(reinterpret_cast<char*>(code.data()), code_size);
++    if (!file) {
++        return;
++    }
+     for (size_t i = 0; i < num_texture_types; ++i) {
+         u32 key;
+         Shader::TextureType type;
+         file.read(reinterpret_cast<char*>(&key), sizeof(key))
+             .read(reinterpret_cast<char*>(&type), sizeof(type));
++        if (!file) {
++            return;
++        }
+         texture_types.emplace(key, type);
+     }
+     for (size_t i = 0; i < num_texture_pixel_formats; ++i) {
+@@ -492,6 +507,9 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
+         Shader::TexturePixelFormat format;
+         file.read(reinterpret_cast<char*>(&key), sizeof(key))
+             .read(reinterpret_cast<char*>(&format), sizeof(format));
++        if (!file) {
++            return;
++        }
+         texture_pixel_formats.emplace(key, format);
+     }
+     for (size_t i = 0; i < num_cbuf_values; ++i) {
+@@ -499,6 +517,9 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
+         u32 value;
+         file.read(reinterpret_cast<char*>(&key), sizeof(key))
+             .read(reinterpret_cast<char*>(&value), sizeof(value));
++        if (!file) {
++            return;
++        }
+         cbuf_values.emplace(key, value);
+     }
+     for (size_t i = 0; i < num_cbuf_replacement_values; ++i) {
+@@ -506,6 +527,9 @@ void FileEnvironment::Deserialize(std::ifstream& file) {
+         Shader::ReplaceConstant value;
+         file.read(reinterpret_cast<char*>(&key), sizeof(key))
+             .read(reinterpret_cast<char*>(&value), sizeof(value));
++        if (!file) {
++            return;
++        }
+         cbuf_replacements.emplace(key, value);
+     }
+     if (stage == Shader::Stage::Compute) {
+@@ -594,7 +618,13 @@ std::optional<Shader::ReplaceConstant> FileEnvironment::GetReplaceConstBuffer(u3
+ 
+ void SerializePipeline(std::span<const char> key, std::span<const GenericEnvironment* const> envs,
+                        const std::filesystem::path& filename, u32 cache_version) try {
+-    std::ofstream file(filename, std::ios::binary | std::ios::ate | std::ios::app);
++    // probes branch: the entry is buffered whole and reaches the file in one write when the stream closes, so a process
++    // killed meanwhile (the probe runs end Eden with SIGKILL) leaves no half-written entry behind; LoadPipelines also cuts a
++    // torn tail off instead of failing on it
++    std::vector<char> buffer(4 << 20);
++    std::ofstream file;
++    file.rdbuf()->pubsetbuf(buffer.data(), static_cast<std::streamsize>(buffer.size()));
++    file.open(filename, std::ios::binary | std::ios::ate | std::ios::app);
+     file.exceptions(std::ifstream::failbit);
+     if (!file.is_open()) {
+         LOG_ERROR(Common_Filesystem, "Failed to open pipeline cache file {}",
+@@ -626,21 +656,25 @@ void SerializePipeline(std::span<const char> key, std::span<const GenericEnviron
+ 
+ void LoadPipelines(
+     std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
++    size_t compute_key_size, size_t graphics_key_size,
+     Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
+-    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) try {
++    Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics) {
++    // probes branch: no stream exceptions here. An entry is handed to the loaders only when it is complete (its key fits
++    // in what is left of the file); a torn tail (the process killed while appending) is cut off the file and the entries
++    // before it are kept. Before, the loader's key read threw past the end of the file and nothing caught it on macOS
++    // (std::terminate at every boot until the file was deleted by hand), and other read failures deleted the whole cache.
+     std::ifstream file(filename, std::ios::binary | std::ios::ate);
+     if (!file.is_open()) {
+         return;
+     }
+-    file.exceptions(std::ifstream::failbit);
+-    const auto end{file.tellg()};
++    const std::streamoff end{file.tellg()};
+     file.seekg(0, std::ios::beg);
+ 
+-    std::array<char, 8> magic_number;
+-    u32 cache_version;
++    std::array<char, 8> magic_number{};
++    u32 cache_version{};
+     file.read(magic_number.data(), magic_number.size())
+         .read(reinterpret_cast<char*>(&cache_version), sizeof(cache_version));
+-    if (magic_number != MAGIC_NUMBER || cache_version != expected_cache_version) {
++    if (!file || magic_number != MAGIC_NUMBER || cache_version != expected_cache_version) {
+         file.close();
+         if (Common::FS::RemoveFile(filename)) {
+             if (magic_number != MAGIC_NUMBER) {
+@@ -656,28 +690,55 @@ void LoadPipelines(
+         }
+         return;
+     }
+-    while (file.tellg() != end) {
++    std::streamoff good{file.tellg()};
++    while (good < end) {
+         if (stop_loading.stop_requested()) {
+             return;
+         }
+         u32 num_envs{};
+         file.read(reinterpret_cast<char*>(&num_envs), sizeof(num_envs));
++        if (!file || num_envs == 0 || num_envs > 5) {
++            break;
++        }
+         std::vector<FileEnvironment> envs(num_envs);
+         for (FileEnvironment& env : envs) {
+             env.Deserialize(file);
++            if (!file) {
++                break;
++            }
++        }
++        if (!file) {
++            break;
+         }
+-        if (envs.front().ShaderStage() == Shader::Stage::Compute) {
++        const bool compute{envs.front().ShaderStage() == Shader::Stage::Compute};
++        const std::streamoff at{file.tellg()};
++        const auto key_size{static_cast<std::streamoff>(compute ? compute_key_size : graphics_key_size)};
++        if (at < 0 || end - at < key_size) {
++            break;
++        }
++        if (compute) {
+             load_compute(file, std::move(envs.front()));
+         } else {
+             load_graphics(file, std::move(envs));
+         }
++        if (!file) {
++            break;
++        }
++        good = at + key_size;
++        file.seekg(good);
+     }
+-
+-} catch (const std::ios_base::failure& e) {
+-    LOG_ERROR(Common_Filesystem, "{}", e.what());
+-    if (!Common::FS::RemoveFile(filename)) {
+-        LOG_ERROR(Common_Filesystem, "Failed to delete pipeline cache file {}",
+-                  Common::FS::PathToUTF8String(filename));
++    if (good < end) {
++        file.close();
++        std::error_code ec;
++        std::filesystem::resize_file(filename, static_cast<std::uintmax_t>(good), ec);
++        if (ec) {
++            LOG_ERROR(Common_Filesystem, "Pipeline cache {}: torn entry at byte {} of {}, not cut off: {}",
++                      Common::FS::PathToUTF8String(filename), good, end, ec.message());
++        } else {
++            LOG_WARNING(Common_Filesystem,
++                        "Pipeline cache {}: torn entry at byte {} of {} cut off, the entries before it kept",
++                        Common::FS::PathToUTF8String(filename), good, end);
++        }
+     }
+ }
+ 
+diff --git a/src/video_core/shader_environment.h b/src/video_core/shader_environment.h
+index 924e61e..9379180 100644
+--- a/src/video_core/shader_environment.h
++++ b/src/video_core/shader_environment.h
+@@ -226,6 +226,7 @@ void SerializePipeline(const Key& key, const Envs& envs, const std::filesystem::
+ }
+ 
+ void LoadPipelines(std::stop_token stop_loading, const std::filesystem::path& filename, u32 expected_cache_version,
++    size_t compute_key_size, size_t graphics_key_size,
+     Common::UniqueFunction<void, std::ifstream&, FileEnvironment> load_compute,
+     Common::UniqueFunction<void, std::ifstream&, std::vector<FileEnvironment>> load_graphics);
+ 
+diff --git a/src/video_core/vulkan_common/vulkan_instance.cpp b/src/video_core/vulkan_common/vulkan_instance.cpp
+index 7f3d8ed..4085e41 100644
+--- a/src/video_core/vulkan_common/vulkan_instance.cpp
++++ b/src/video_core/vulkan_common/vulkan_instance.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include <cstddef>
++#include <cstdlib>
+ #include <future>
+ #include <optional>
+ #include <span>
+@@ -42,6 +43,13 @@ namespace {
+     extensions.reserve(6);
+     switch (window_type) {
+     case Core::Frontend::WindowSystemType::Headless:
++        // probes: EDEN_HEADLESS_VK=1 (smashengine run_probe.py --headless --gpu) renders with no window into a
++        // VK_EXT_headless_surface swapchain, so the real renderer (draw log, screenshots) runs with nothing on screen
++        if (std::getenv("EDEN_HEADLESS_VK") &&
++            AreExtensionsSupported(dld, properties, std::array{VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME})) {
++            extensions.push_back(VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
++            extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
++        }
+         break;
+ #ifdef _WIN32
+     case Core::Frontend::WindowSystemType::Windows:
+diff --git a/src/video_core/vulkan_common/vulkan_surface.cpp b/src/video_core/vulkan_common/vulkan_surface.cpp
+index 8b9dcb4..84517c1 100644
+--- a/src/video_core/vulkan_common/vulkan_surface.cpp
++++ b/src/video_core/vulkan_common/vulkan_surface.cpp
+@@ -4,6 +4,8 @@
+ // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
++
+ #include "common/logging.h"
+ #include "core/frontend/emu_window.h"
+ #include "video_core/vulkan_common/vulkan_surface.h"
+@@ -106,6 +108,19 @@ vk::SurfaceKHR CreateSurface(
+     }
+ #endif
+ 
++    // probes: EDEN_HEADLESS_VK=1, see vulkan_instance.cpp
++    if (!unsafe_surface && window_info.type == Core::Frontend::WindowSystemType::Headless &&
++        std::getenv("EDEN_HEADLESS_VK")) {
++        const VkHeadlessSurfaceCreateInfoEXT headless_ci{
++            VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT, nullptr, 0};
++        const auto vkCreateHeadlessSurfaceEXT = reinterpret_cast<PFN_vkCreateHeadlessSurfaceEXT>(
++            dld.vkGetInstanceProcAddr(*instance, "vkCreateHeadlessSurfaceEXT"));
++        if (!vkCreateHeadlessSurfaceEXT ||
++            vkCreateHeadlessSurfaceEXT(*instance, &headless_ci, nullptr, &unsafe_surface) != VK_SUCCESS) {
++            LOG_ERROR(Render_Vulkan, "Failed to initialize the headless surface");
++            throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);
++        }
++    }
+     if (!unsafe_surface) {
+         LOG_ERROR(Render_Vulkan, "Presentation not supported on this platform");
+         throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);
+diff --git a/src/yuzu/main.cpp b/src/yuzu/main.cpp
+index e34f8f8..3e533fa 100644
+--- a/src/yuzu/main.cpp
++++ b/src/yuzu/main.cpp
+@@ -98,8 +98,11 @@ int main(int argc, char* argv[]) {
+         return 0;
+     }
+ 
++    // probes branch: EDEN_TRACE_FAST=1 (smashengine trace runs, null renderer) spawns no Vulkan check child
++    const char* trace_fast = std::getenv("EDEN_TRACE_FAST");
++    const bool skip_vulkan_check = trace_fast && *trace_fast && *trace_fast != '0';
+     if (StartupChecks(argv[0], &has_broken_vulkan,
+-                      Settings::values.perform_vulkan_check.GetValue())) {
++                      Settings::values.perform_vulkan_check.GetValue() && !skip_vulkan_check)) {
+         return 0;
+     }
+ 
+diff --git a/src/yuzu/main_window.cpp b/src/yuzu/main_window.cpp
+index e2807e8..a7aa2bb 100644
+--- a/src/yuzu/main_window.cpp
++++ b/src/yuzu/main_window.cpp
+@@ -356,6 +356,18 @@ inline static bool isDarkMode() {
+ }
+ #endif // _WIN32
+ 
++// probes branch (smashengine trace runs): EDEN_TRACE_FAST=1 runs the game for a probe that needs no
++// picture, sound or controller. No Vulkan probe, SDL video or game list scan at startup, and at boot
++// the null renderer, the null audio sink (which still consumes buffers at the device's rate) and no
++// frame limiter, whatever the config says.
++static bool TraceFast() {
++    static const bool on = [] {
++        const char* v = std::getenv("EDEN_TRACE_FAST");
++        return v && *v && *v != '0';
++    }();
++    return on;
++}
++
+ MainWindow::MainWindow(bool has_broken_vulkan)
+     : ui{std::make_unique<Ui::MainWindow>()},
+       input_subsystem{std::make_shared<InputCommon::InputSubsystem>()}, user_data_migrator{this} {
+@@ -430,7 +442,22 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+ 
+     UpdateWindowTitle();
+ 
++    // Probe hook (smashengine playtests' warm pool, docs/PLAYTEST.md "Warm pool"): with EDEN_PROBE_PARK_WINDOW set the window
++    // is shown invisible and inert: opacity 0, transparent for mouse input, never focused or activated, and ordered behind
++    // every other window. It still exists and presents (Eden hidden or minimized stalls its first frame), unlike a window
++    // moved off screen, which macOS keeps partly on a display. The probe timer below makes it an ordinary window on
++    // "window.req" "show".
++    const bool probe_park_window = std::getenv("EDEN_PROBE_PARK_WINDOW") != nullptr;
++    if (probe_park_window) {
++        setWindowOpacity(0.0);
++        setAttribute(Qt::WA_ShowWithoutActivating);
++        setWindowFlags(windowFlags() | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
++    }
++
+     show();
++    if (probe_park_window) {
++        lower();
++    }
+ 
+ #ifdef ENABLE_UPDATE_CHECKER
+     if (UISettings::values.check_for_updates) {
+@@ -458,7 +485,9 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+     if (Settings::values.use_dev_keys.GetValue()) {
+         Core::Crypto::KeyManager::Instance().ReloadKeys();
+     }
+-    game_list->PopulateAsync(UISettings::values.game_dirs);
++    if (!TraceFast()) {
++        game_list->PopulateAsync(UISettings::values.game_dirs);
++    }
+ 
+     // Set up game list mode checkboxes.
+     SetGameListMode(UISettings::values.game_list_mode.GetValue());
+@@ -489,12 +518,14 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+         UpdateAPIText();
+         renderer_status_button->setDisabled(true);
+         renderer_status_button->setChecked(false);
+-    } else {
++    } else if (!TraceFast()) {
+         VkDeviceInfo::PopulateRecords(vk_device_records, this->window()->windowHandle());
+     }
+ 
+ #if !defined(_WIN32)
+-    SDL_InitSubSystem(SDL_INIT_VIDEO);
++    if (!TraceFast()) {
++        SDL_InitSubSystem(SDL_INIT_VIDEO);
++    }
+ 
+     // Set a screensaver inhibition reason string. Currently passed to DBus by SDL and visible to
+     // the user through their desktop environment.
+@@ -511,6 +542,99 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+ 
+     SetupPrepareForSleep();
+ 
++    // Probe hook (smashengine probes/switch): with EDEN_PROBE_DIR set, a file named
++    // "shot.req" in that directory requests a screenshot of the emulated screen, saved to
++    // "shot.png" there. Lets a script watch the game without capturing the host desktop.
++    if (const char* probe_dir = std::getenv("EDEN_PROBE_DIR"); probe_dir && *probe_dir) {
++        auto* probe_timer = new QTimer(this);
++        const QString dir = QString::fromUtf8(probe_dir);
++        connect(probe_timer, &QTimer::timeout, this, [this, dir] {
++            const QString req = dir + QStringLiteral("/shot.req");
++            if (!emulation_running || !QFile::exists(req)) {
++                return;
++            }
++            QFile::remove(req);
++            render_window->CaptureScreenshot(dir + QStringLiteral("/shot.png"));
++        });
++        // Probe hook (smashengine playtests, docs/PLAYTEST.md "Sound"): "mute.req" holding "1" mutes the audio, "0"
++        // unmutes it (the audio_muted setting, as the Mute button does), live, with or without a game running; the
++        // request is deleted and the state applied written to "mute.state". Lets tools/padrouter mute this side of a
++        // playtest without the window's focus.
++        connect(probe_timer, &QTimer::timeout, this, [this, dir] {
++            const QString req = dir + QStringLiteral("/mute.req");
++            if (!QFile::exists(req)) {
++                return;
++            }
++            QFile in(req);
++            QByteArray want;
++            if (in.open(QIODevice::ReadOnly)) {
++                want = in.readAll().trimmed();
++                in.close();
++            }
++            QFile::remove(req);
++            if (want != "0" && want != "1") {
++                LOG_WARNING(Frontend, "probe: mute.req: expected 0 or 1");
++                return;
++            }
++            Settings::values.audio_muted = want == "1";
++            UpdateVolumeUI();
++            LOG_INFO(Frontend, "probe: audio {} (mute.req)", want == "1" ? "muted" : "unmuted");
++            QFile out(dir + QStringLiteral("/mute.state"));
++            if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
++                out.write(want + "\n");
++                out.close();
++            }
++        });
++        // Probe hook (smashengine playtests' warm pool, docs/PLAYTEST.md "Warm pool"): with EDEN_PROBE_PARK_WINDOW set the
++        // main window was shown invisible and inert (see the constructor's show() above: opacity 0, transparent for input,
++        // never focused, ordered behind every other window) at its restored geometry, so an Eden booted ahead of time draws and
++        // presents as usual but is never seen. "window.req" holding "show" makes it an ordinary window again (opaque, takes
++        // input and focus, Eden's own hide / flags / show sequence of HideFullscreen) at that geometry, raised and activated,
++        // and writes "window.state".
++        if (std::getenv("EDEN_PROBE_PARK_WINDOW")) {
++            const QRect home = geometry();
++            LOG_INFO(Frontend, "probe: window parked invisible (EDEN_PROBE_PARK_WINDOW), home {},{} {}x{}", home.x(),
++                     home.y(), home.width(), home.height());
++            connect(probe_timer, &QTimer::timeout, this, [this, dir, home] {
++                const QString req = dir + QStringLiteral("/window.req");
++                if (!QFile::exists(req)) {
++                    return;
++                }
++                QFile in(req);
++                QByteArray want;
++                if (in.open(QIODevice::ReadOnly)) {
++                    want = in.readAll().trimmed();
++                    in.close();
++                }
++                QFile::remove(req);
++                if (want != "show") {
++                    LOG_WARNING(Frontend, "probe: window.req: expected show");
++                    return;
++                }
++                hide();
++                setWindowFlags(windowFlags() & ~(Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus));
++                setAttribute(Qt::WA_ShowWithoutActivating, false);
++                setWindowOpacity(1.0);
++                setGeometry(home);
++                showNormal();
++                raise();
++                activateWindow();
++                LOG_INFO(Frontend, "probe: window shown (window.req)");
++                QFile out(dir + QStringLiteral("/window.state"));
++                if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
++                    out.write(QStringLiteral("shown %1 %2 %3 %4\n")
++                                  .arg(geometry().x())
++                                  .arg(geometry().y())
++                                  .arg(geometry().width())
++                                  .arg(geometry().height())
++                                  .toUtf8());
++                    out.close();
++                }
++            });
++        }
++        probe_timer->start(250);
++    }
++
+     // Some moron added a race condition to the status bar
+     // so now we have to make this completely unnecessary call
+     // to prevent the UI from blowing up.
+@@ -1923,6 +2047,13 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
+         QtCommon::system->ApplySettings();
+     }
+ 
++    if (TraceFast()) {   // probes branch: see TraceFast()
++        Settings::values.renderer_backend.SetValue(Settings::RendererBackend::Null);
++        Settings::values.sink_id.SetValue(Settings::AudioEngine::Null);
++        Settings::values.use_speed_limit.SetValue(false);
++        LOG_INFO(Frontend, "EDEN_TRACE_FAST: null renderer, null audio sink, no frame limiter");
++    }
++
+     Settings::LogSettings();
+ 
+     if (UISettings::values.select_user_on_boot && !user_flag_cmd_line) {
+diff --git a/src/yuzu_cmd/emu_window/emu_window_sdl3.cpp b/src/yuzu_cmd/emu_window/emu_window_sdl3.cpp
+index 950e001..2195b5d 100644
+--- a/src/yuzu_cmd/emu_window/emu_window_sdl3.cpp
++++ b/src/yuzu_cmd/emu_window/emu_window_sdl3.cpp
+@@ -34,7 +34,16 @@ EmuWindow_SDL3::EmuWindow_SDL3(InputCommon::InputSubsystem* input_subsystem_, Co
+         auto* this_ = (EmuWindow_SDL3*)userdata;
+         auto const results = this_->system.GetAndResetPerfStats();
+         auto const title = fmt::format("{} | {}-{} | FPS: {:.0f} ({:.0f}%)", Common::g_build_fullname, Common::g_scm_branch, Common::g_scm_desc, results.average_game_fps, results.emulation_speed * 100.0f);
+-        SDL_SetWindowTitle(this_->render_window, title.c_str());
++        // probes: AppKit only allows window changes on the main thread; this timer runs on
++        // SDL's timer thread, which threw an NSException on macOS.
++        struct TitleUpdate { SDL_Window* window; std::string title; };
++        SDL_RunOnMainThread([](void* p) {
++            auto* u = static_cast<TitleUpdate*>(p);
++            SDL_SetWindowTitle(u->window, u->title.c_str());
++            delete u;
++        }, new TitleUpdate{this_->render_window, title}, false);
++        if (std::getenv("EDEN_CLI_PERF"))
++            std::fprintf(stderr, "[perf] game_fps=%.1f speed=%.0f%%\n", results.average_game_fps, results.emulation_speed * 100.0f);
+         return 2000;
+     }, this);
+     mouse_timer = SDL_AddTimer(100, [](void *userdata, SDL_TimerID, Uint32) -> Uint32 {
+diff --git a/src/yuzu_cmd/yuzu.cpp b/src/yuzu_cmd/yuzu.cpp
+index 473a5b1..70f70c8 100644
+--- a/src/yuzu_cmd/yuzu.cpp
++++ b/src/yuzu_cmd/yuzu.cpp
+@@ -33,6 +33,7 @@
+ #include "core/hle/service/filesystem/filesystem.h"
+ #include "core/loader/loader.h"
+ #include "frontend_common/config.h"
++#include "frontend_common/content_manager.h"
+ #include "input_common/main.h"
+ #include "network/network.h"
+ #include "sdl_config.h"
+@@ -159,11 +160,15 @@ static void OnStatusMessageReceived(const Network::StatusMessageEntry& msg) {
+ 
+ struct SdlState {
+     Core::System system{};
++    // probes: owned here, not as an SDL_AppInit local; the window keeps a pointer to it.
++    std::unique_ptr<InputCommon::InputSubsystem> input_subsystem;
+     std::unique_ptr<EmuWindow_SDL3> emu_window;
+ };
+ 
+ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+     SdlState* state = new SdlState();
++    // probes: SDL passes this back to AppIterate/AppEvent/AppQuit; it was never set.
++    *appstate = state;
+ 
+ #ifdef _WIN32
+     if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+@@ -195,6 +200,19 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+ 
+     Core::ApplyLaunchParams(lp);
+ 
++    // probes: EDEN_CLI_INSTALL=<file.nsp> installs the package (base game, update or DLC) into
++    // the user NAND and exits. The Qt frontend does this from a menu; the CLI had no way to.
++    if (const char* install = std::getenv("EDEN_CLI_INSTALL")) {
++        state->system.Initialize();
++        state->system.SetContentProvider(std::make_unique<FileSys::ContentProviderUnion>());
++        state->system.SetFilesystem(std::make_shared<FileSys::RealVfsFilesystem>());
++        state->system.GetFileSystemController().CreateFactories(*state->system.GetFilesystem());
++        const auto res = ContentManager::InstallNSP(state->system, *state->system.GetFilesystem(),
++                                                    install, [](size_t, size_t) { return false; });
++        std::fprintf(stderr, "install %s: result %d\n", install, int(res));
++        std::_Exit(res == ContentManager::InstallResult::Failure ? 1 : 0);
++    }
++
+     if (lp.filepath.empty()) {
+         LOG_CRITICAL(Frontend, "Failed to load ROM: No ROM specified");
+         return SDL_APP_FAILURE;
+@@ -202,7 +220,8 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+ 
+     state->system.Initialize();
+ 
+-    InputCommon::InputSubsystem input_subsystem{};
++    state->input_subsystem = std::make_unique<InputCommon::InputSubsystem>();
++    auto& input_subsystem = *state->input_subsystem;
+ 
+     // Apply the command line arguments
+     state->system.ApplySettings();
+@@ -295,7 +314,7 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+ 
+     // QLaunch launched applications (should) now reload shader cache.
+     static std::mutex shader_cache_reload_mutex;
+-    state->system.RegisterApplicationChangedCallback([&state](u64 changed_program_id) {
++    state->system.RegisterApplicationChangedCallback([state](u64 changed_program_id) {
+         if (!Settings::values.use_disk_shader_cache.GetValue()) {
+             return;
+         }
+@@ -319,7 +338,8 @@ extern "C" SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
+     void(state->system.Run());
+     if (state->system.DebuggerEnabled())
+         state->system.InitializeDebugger();
+-    return SDL_APP_SUCCESS;
++    // probes: SDL_APP_SUCCESS here (and from AppEvent) tells SDL3 to quit immediately.
++    return SDL_APP_CONTINUE;
+ }
+ extern "C" SDL_AppResult SDL_AppIterate(void *appstate) {
+     SdlState *state = (SdlState *)appstate;
+@@ -328,10 +348,12 @@ extern "C" SDL_AppResult SDL_AppIterate(void *appstate) {
+ extern "C" SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
+     SdlState *state = (SdlState *)appstate;
+     state->emu_window->OnEvent(*event);
+-    return SDL_APP_SUCCESS;
++    return SDL_APP_CONTINUE;
+ }
+ extern "C" void SDL_AppQuit(void *appstate, SDL_AppResult result) {
+     SdlState *state = (SdlState *)appstate;
++    if (!state)
++        return;
+     state->system.DetachDebugger();
+     void(state->system.Pause());
+     state->system.ShutdownMainProcess();

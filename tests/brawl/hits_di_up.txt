@@ -1,0 +1,14 @@
+# Brawl hits: DI up. As hits_di_none.txt, with Fox holding the stick up from tick 331 (inside the
+# 7-frame hitlag that starts on tick 330) until 345. Also shows SDI: the first hitlag frame with a new
+# stick direction moves Fox 6 units.
+fighters marth fox
+stage final
+items off
+percent 1 100
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+331 1 - 0 127
+345 1 - 0 0

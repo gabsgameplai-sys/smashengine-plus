@@ -1,0 +1,11 @@
+# Brawl: Remote Missile steered with the stick (down, then up).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+280 0 - -127 -100
+320 0 - -127 100
+360 0 - -127 0

@@ -1,0 +1,11 @@
+# tether_link_grab: link runs to 26.6 from Fox, stands, grabs (Z) and holds until the hold runs out (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_link_grab.txt out.jsonl --ticks 598
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+358 0 - 0 0
+398 0 Z 0 0
+399 0 - 0 0

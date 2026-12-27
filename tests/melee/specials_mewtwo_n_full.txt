@@ -1,0 +1,14 @@
+# Mewtwo's Shadow Ball held to its full charge (ref: ftMt_SpecialNLoop_Anim): after attrs x0 = 7 cycles of xC + 1 frames the Loop becomes
+# LoopFull (the charge is x0, the cycle stops), a B press then shoots it (End, the strongest ball, pushed back by x4 times 7), which
+# flies at the dummy. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+300 0 B 0 0
+301 0 - 0 0
+600 0 - 0 0

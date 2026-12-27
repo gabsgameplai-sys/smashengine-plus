@@ -1,0 +1,13 @@
+# roy: a dash at Fox, a jump, then Blazer in the air next to him (up B). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_roy_airuphit.txt out.jsonl --ticks 700
+fighters roy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 X 0 0
+328 0 - 0 0
+345 0 B 0 1
+347 0 - 0 0

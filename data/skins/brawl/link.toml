@@ -1,0 +1,46 @@
+# Link: corrections over the auto labels (data/skins/README.md).
+# His blond hair strands (in the BodyB texture) came out as headwear, his green sleeve cloth as headwear, and his brows too.
+# The Hylian shield's red crest still takes a clothing colour: it shares BodyB's leather clusters.
+version = 1
+
+# the hair strands
+[[region]]
+texture = "FitLink00_BodyB"
+island = 2
+label = "hair.hair"
+
+[[region]]
+texture = "FitLink00_BodyB"
+island = 3
+label = "hair.hair"
+
+[[region]]
+texture = "FitLink00_BodyB"
+island = 7
+label = "hair.hair"
+
+[[region]]
+texture = "FitLink00_BodyB"
+island = 10
+label = "hair.hair"
+
+# the green cloth sleeve
+[[texture]]
+name = "FitLink00_BodyC"
+label = "clothing.top"
+
+# the face's brows
+[[region]]
+texture = "FitLink00_Face"
+island = 8
+label = "hair.eyebrow"
+
+[[region]]
+texture = "FitLink00_Face"
+island = 9
+label = "hair.eyebrow"
+
+[[region]]
+texture = "FitLink00_Face"
+island = 4
+label = "skin.skin"

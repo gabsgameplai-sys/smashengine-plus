@@ -1,0 +1,18 @@
+# wiifit: a dash at Fox, then a jump with neutral air, and a second jump with down air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_aerial.txt out.jsonl --ticks 900
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+324 0 X 0 0
+326 0 - 0 0
+336 0 A 0 0
+338 0 - 0 0
+520 0 - -1 0
+540 0 X -1 0
+542 0 - -1 0
+552 0 A 0 -1
+554 0 - 0 0

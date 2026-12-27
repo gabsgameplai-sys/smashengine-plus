@@ -1,0 +1,12 @@
+# Brawl rolls: Mario (port 0, x=+60 facing left) rolls right (backward, EscapeB) toward the right ledge (x=+86.9);
+# the roll is longer than the 27 units left, so the ground correction must hold it at the edge.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 R 0 0 0 0 0 255
+225 0 R 127 0 0 0 0 255
+228 0 R 0 0 0 0 0 255
+232 0 - 0 0
+420 0 - 0 0

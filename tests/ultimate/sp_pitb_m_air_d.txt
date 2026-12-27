@@ -1,0 +1,14 @@
+# pitb: down aerial against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pitb_m_air_d.txt out.jsonl --ticks 596
+fighters pitb fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+403 0 - 0 0
+426 0 X 0 0
+428 0 - 0 0
+448 0 A 0 -1
+450 0 - 0 0
+496 0 - 0 0

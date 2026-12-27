@@ -1,0 +1,16 @@
+# kirby: Fox copied, then the side taunt, then B: the copied Blaster or Kirby's own Inhale (is the copy gone?)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_kirby_taunt_s.txt out.jsonl --ticks 820
+fighters kirby fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 0 0 -1
+330 0 B 0 0
+332 0 - 0 0
+385 0 B 0 0
+387 0 - 0 0
+500 0 r 0 0
+502 0 - 0 0
+640 0 B 0 0
+642 0 - 0 0

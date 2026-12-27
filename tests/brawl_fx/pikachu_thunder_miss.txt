@@ -1,0 +1,13 @@
+# Brawl: Pikachu's Thunder on the ground, knocked away before the bolt arrives (Final Destination): the bolt strikes the floor.
+# Port 0 (Pikachu, x=+60) presses down-B on tick 245; port 1 (Fox, x=-60) runs up to him and forward-smashes him on tick 262.
+# Playtest 2026-12-03: the strike on the floor lacked a small explosion. Effects only (tools/fxrec.sh): Fox takes the bolt in the game, which the sim does not follow.
+fighters pikachu fox
+stage final
+items off
+
+215 1 - 127 0
+245 0 B 0 -100
+247 0 - 0 0
+262 1 A 127 0
+264 1 - 0 0
+420 0 - 0 0

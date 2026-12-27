@@ -1,0 +1,14 @@
+# yoshi: normals script 'nrm_x_bair' (bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_nrm_bair.txt out.jsonl --ticks 565
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+443 0 X -0.5 0
+445 0 - -0.5 0
+456 0 - -0.5 0 1 0
+458 0 - 0 0
+459 0 - 0 0

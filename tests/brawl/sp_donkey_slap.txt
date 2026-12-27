@@ -1,0 +1,10 @@
+# Brawl specials: Donkey Kong's Hand Slap on the ground, whiffed (Final Destination).
+# Port 0 presses down-B on tick 220 and holds B (mash is the loop). Expect: SpecialLwStart (0x115), SpecialLwLoop, End.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+450 0 - 0 0

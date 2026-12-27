@@ -1,0 +1,25 @@
+# Jigglypuff's Pound (ref: ftpurinspecialn.c): special N, whiffing.
+#   1. on the ground: the lunge is the motion's TransN (SpecialN: ground physics)
+#   2. a full jump and an air pound with the stick up a little: the script's flag 1 launches her along the stick's
+#      angle (65 a frame, 0..20 degrees from a stick of 10..50), flag 2 = 0 slows her with air friction and gravity,
+#      then 1 (x0.92 a frame), then 2 (the ordinary drift); the air pound ends in a fall
+#   3. a second air pound with the stick held down, from the top of a jump (see specials_purin_n_airhit for landing
+#      out of one into SpecialN at the same animation frame)
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+520 0 U 0 0
+532 0 - 0 0
+535 0 B 0 0
+536 0 - 0 35
+700 0 - 0 0
+720 0 U 0 0
+732 0 - 0 0
+760 0 B 0 0
+761 0 - 0 -80
+900 0 - 0 0

@@ -1,0 +1,338 @@
+# specials_corrections.toml — hand corrections to the specials table (tools/specials.py; research/ui/specials.md).
+#
+# The table is measured in our own sim (tools/specials/smspecials.c) and classified by tools/specials.py; this file is
+# applied last, when the table is built (`tools/specials.py build`). Keep it small: a correction is for what the measuring
+# can't see (a mechanic with no hitbox it could meet, a move the engine models with an object the classifier takes for a
+# projectile), never for a number the sim gets wrong (fix the sim, or record the divergence in research/<game>/).
+#
+# [thresholds.<game>]: the strength classes by launch score (the knockback the move's strongest hit gives a weight-100
+# victim at 100%, Melee's formula: tools/specials.py launch_score). Below `weak` WEAK, below `medium` MEDIUM, below `strong`
+# STRONG, else KILL. Each game's are set at about its own quartiles of the specials' scores (2026-12-20 table: the WEAK
+# class is the bottom quarter, KILL about the top quarter), so a class means the same thing within a game; the scores
+# themselves compare across games.
+#
+# [[fix]]: game, fighter (the game's kind name, as in data/fighters.toml), special (n s u d; absent: every one), air
+# (absent: both); `set` replaces fields of the entry (a table merges into the entry's table); `note` says why.
+
+[thresholds.default]
+weak = 85
+medium = 125
+strong = 175
+
+[thresholds.ssb64]
+weak = 75
+medium = 120
+strong = 200
+
+[thresholds.melee]
+weak = 85
+medium = 125
+strong = 180
+
+[thresholds.brawl]
+weak = 80
+medium = 120
+strong = 165
+
+[thresholds.sm4sh]
+weak = 90
+medium = 135
+strong = 170
+
+[thresholds.ultimate]
+weak = 95
+medium = 140
+strong = 175
+
+# --- second presses that are a follow-up, not a charge (the press sweep saw the later press do more: a combo's next part, a
+# throw's, a vehicle's): smspecials' press-again test can't tell a follow-up from a release when the tap alone leaves the
+# fighter in a long status of the move's
+[[fix]]
+game = "ultimate"
+fighter = "edge"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Blade Dash's second press is its follow-up, not a release"
+
+[[fix]]
+game = "ultimate"
+fighter = "ganon"
+special = "u"
+set = { charge = { kind = "command_grab" } }
+note = "Dark Dive: the press sweep's later presses land the grab's explosion; a command grab, no charge"
+
+[[fix]]
+game = "ultimate"
+fighter = "koopajr"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Clown Kart Dash: a second press hops off the kart"
+
+[[fix]]
+game = "ultimate"
+fighter = "koopajr"
+special = "u"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Abandon Ship!: a second press is the mid-air attack"
+
+[[fix]]
+game = "ultimate"
+fighter = "miifighter"
+special = "u"
+set = { charge = { kind = "none", follow_up = true } }
+note = "the loadout's up special takes a second press for its second part"
+
+[[fix]]
+game = "ultimate"
+fighter = "popo"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Squall Hammer: presses rise, they don't charge"
+
+[[fix]]
+game = "brawl"
+fighter = "popo"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Squall Hammer: presses rise, they don't charge"
+
+[[fix]]
+game = "ultimate"
+fighter = "reflet"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Arcfire: no charge (the sweep's second fire is another cast)"
+
+[[fix]]
+game = "ultimate"
+fighter = "duckhunt"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Clay Shooting: the second press shoots the pigeon"
+
+[[fix]]
+game = "sm4sh"
+fighter = "duckhunt"
+special = "n"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Trick Shot: a second press kicks the can"
+
+[[fix]]
+game = "sm4sh"
+fighter = "diddy"
+special = "s"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Monkey Flip: the second press is the kick"
+
+[[fix]]
+game = "ultimate"
+fighter = "sonic"
+special = "n"
+set = { charge = { kind = "none", follow_up = true } }
+note = "Homing Attack: its lock-on loop, not a charge"
+
+[[fix]]
+game = "ultimate"
+fighter = "brave"
+special = "d"
+set = { kind = "other", charge = { kind = "stance" } }
+note = "Command Selection: a menu of spells (the table can't pick one); a director treats it as a stance"
+
+# --- no hitbox the measuring could meet
+[[fix]]
+game = "melee"
+fighter = "ness"
+special = "d"
+set = { kind = "reflector", charge = { kind = "reflector", held = true }, tags = ["absorber"] }
+note = "PSI Magnet absorbs projectiles (Melee's absorber isn't the shared reflector the run watches)"
+
+# --- mechanics with no hitbox the run could meet: counters whose probe jab wasn't taken, command grabs that didn't catch the
+# dummy, stances and pockets (see research/ui/specials.md "What can't be measured")
+[[fix]]
+game = "sm4sh"
+fighter = "ike"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Counter: the counter probe's jab wasn't taken (no hitbox until struck)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "lucario"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Double Team: a counter (no hitbox until struck)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "palutena"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Counter (the default down special): no hitbox until struck"
+
+[[fix]]
+game = "sm4sh"
+fighter = "peach"
+special = "n"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Toad: a counter (no hitbox until struck)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "gekkouga"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Substitute: a counter (no hitbox until struck)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "bayonetta"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Witch Time: a counter that slows the attacker"
+
+[[fix]]
+game = "sm4sh"
+fighter = "shulk"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Vision: a counter (no hitbox until struck)"
+
+[[fix]]
+game = "ultimate"
+fighter = "gekkouga"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Substitute: a counter (no hitbox until struck)"
+
+[[fix]]
+game = "ultimate"
+fighter = "bayonetta"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Witch Time: a counter that slows the attacker"
+
+[[fix]]
+game = "ultimate"
+fighter = "jack"
+special = "d"
+air = false
+set = { kind = "counter", charge = { kind = "counter" }, tags = ["counter"] }
+note = "Rebel's Guard: a counter that fills the gauge (no hitbox)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "ganon"
+special = "s"
+air = false
+set = { kind = "grab", charge = { kind = "command_grab" }, tags = ["grab"] }
+note = "Flame Choke: a command grab (the dummy wasn't caught in the run)"
+
+[[fix]]
+game = "ultimate"
+fighter = "ganon"
+special = "s"
+air = false
+set = { kind = "grab", charge = { kind = "command_grab" }, tags = ["grab"] }
+note = "Flame Choke: a command grab (the dummy wasn't caught in the run)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "yoshi"
+special = "n"
+air = false
+set = { kind = "grab", charge = { kind = "command_grab" }, tags = ["grab"] }
+note = "Egg Lay: a command grab"
+
+[[fix]]
+game = "ultimate"
+fighter = "yoshi"
+special = "n"
+air = false
+set = { kind = "grab", charge = { kind = "command_grab" }, tags = ["grab"] }
+note = "Egg Lay: a command grab"
+
+[[fix]]
+game = "sm4sh"
+fighter = "shulk"
+special = "n"
+air = false
+set = { kind = "other", charge = { kind = "stance" } }
+note = "Monado Arts: a stance"
+
+[[fix]]
+game = "ultimate"
+fighter = "shulk"
+special = "n"
+air = false
+set = { kind = "other", charge = { kind = "stance" } }
+note = "Monado Arts: a stance"
+
+[[fix]]
+game = "sm4sh"
+fighter = "cloud"
+special = "d"
+air = false
+set = { kind = "other", charge = { kind = "stance" } }
+note = "Limit Charge: fills the limit gauge (a stance for the next special)"
+
+[[fix]]
+game = "ultimate"
+fighter = "cloud"
+special = "d"
+air = false
+set = { kind = "other", charge = { kind = "stance" } }
+note = "Limit Charge: fills the limit gauge (a stance for the next special)"
+
+[[fix]]
+game = "sm4sh"
+fighter = "murabito"
+special = "n"
+air = false
+set = { kind = "reflector", charge = { kind = "reflector" }, tags = ["reflector"] }
+note = "Pocket: takes a projectile in to throw it back later"
+
+[[fix]]
+game = "ultimate"
+fighter = "murabito"
+special = "n"
+air = false
+set = { kind = "reflector", charge = { kind = "reflector" }, tags = ["reflector"] }
+note = "Pocket: takes a projectile in to throw it back later"
+
+[[fix]]
+game = "ultimate"
+fighter = "shizue"
+special = "n"
+air = false
+set = { kind = "reflector", charge = { kind = "reflector" }, tags = ["reflector"] }
+note = "Pocket: takes a projectile in to throw it back later"
+# --- the dummy held by a state that isn't a grab (Melee's split classes count a buried, asleep or disabled fighter as held)
+[[fix]]
+game = "melee"
+fighter = "donkey"
+special = "s"
+set = { kind = "melee", charge = { kind = "none" }, tags = ["melee"] }
+note = "Headbutt buries; it doesn't grab"
+
+[[fix]]
+game = "melee"
+fighter = "mewtwo"
+special = "d"
+set = { kind = "melee", charge = { kind = "none" }, tags = ["melee"] }
+note = "Disable stuns; it doesn't grab"
+
+[[fix]]
+game = "melee"
+fighter = "purin"
+special = "u"
+set = { kind = "melee", charge = { kind = "none" }, tags = ["melee"] }
+note = "Sing puts the target to sleep; it doesn't grab"

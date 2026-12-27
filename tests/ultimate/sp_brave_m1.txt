@@ -1,0 +1,13 @@
+# brave: the command menu opened at 1500, one stick-down press at 1640, then B at 1650. Final Destination, items off, an idle Fox 72 units away (wave 10 recording, research/ultimate/status_interpreter.md 26d).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_m1.txt out.jsonl --ticks 1800
+fighters brave fox
+stage end
+items off
+dummy 1
+
+1500 0 B 0 -1
+1502 0 - 0 0
+1640 0 - 0 -1
+1642 0 - 0 0
+1650 0 B 0 0
+1652 0 - 0 0

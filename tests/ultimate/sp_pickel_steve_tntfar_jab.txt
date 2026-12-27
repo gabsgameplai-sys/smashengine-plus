@@ -1,0 +1,27 @@
+# pickel: the down special (TNT, 340) and single jab taps at it every 40 ticks (420 .. 740), Steve in place at x=36 facing left, Fox idle 72 units away (no dash at Fox: no jostle). How many sword hits launch the TNT, what its flight does, and whether it blasts. Final Destination, items off. (wave 37, task 53c; ult.pickel.tnt-fire / plate-open)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tntfar_jab.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+460 0 A 0 0
+462 0 - 0 0
+500 0 A 0 0
+502 0 - 0 0
+540 0 A 0 0
+542 0 - 0 0
+580 0 A 0 0
+582 0 - 0 0
+620 0 A 0 0
+622 0 - 0 0
+660 0 A 0 0
+662 0 - 0 0
+700 0 A 0 0
+702 0 - 0 0
+740 0 A 0 0
+742 0 - 0 0

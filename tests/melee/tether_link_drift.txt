@@ -1,0 +1,19 @@
+# Link's Z-air tether to the ledge (ref: itlinkhookshot.c it_802A3828, ftCo_800C3A14, ftCliffCommon_80081370) on Final Destination: he
+# catches the ledge, lets go and Z-airs under it while drifting away from the stage: the tip hits the stage wall near the ledge,
+# the chain goes taut, A pulls him up and the ledge test (the snap box grown by 5) catches the ledge.
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -127 0
+132 0 - -127 0
+165 0 - 0 0
+200 0 - -127 0
+210 0 Z -127 0
+212 0 - -127 0
+218 0 - 0 0
+245 0 A 0 0
+247 0 - 0 0
+500 0 - 0 0

@@ -1,0 +1,441 @@
+# Shot 8: the reversal. SSB64 Pikachu attacks a fighter drawn as a dark silhouette on SSB64's Meta Crystal ("metal cavern"); the attack
+# meets Smash 4 Bayonetta's Witch Time: Pikachu slows to 1/8, she is revealed and the stage becomes Smash 4's Final Destination on that
+# tick; she rolls behind him and down-smashes him (and taunts, in two of the orders). The slow is the sim's (TRAILER-F: Smash 4's Witch
+# Time on a fighter of another game, Fighter.xslow): a foreign fighter steps one of its own frames every 8 ticks, so Pikachu moves in
+# steps where a Smash 4 fighter would creep smoothly.
+title = "Shot 8: Pikachu's attack meets Smash 4 Bayonetta's Witch Time"
+about = "Scripted, two fighters: SSB64 Pikachu (P1) dashes in and attacks a dark silhouette (P2, Smash 4 Bayonetta in her Witch Time stance) on SSB64's Meta Crystal. His hitbox meets the stance's search sphere: Witch Time, as the sim runs it (Pikachu at 1/8 for 180 ticks: one of his frames every 8 ticks). On that tick the silhouette fades off (6 ticks), the stage swaps to Smash 4 FD (a cut, the hex wipe, an 18-frame cross-dissolve, or the cut with the trailer's own violet Witch Time grade over the slow: _cut_grade, not the game's effect), and the camera's look-at goes to Bayonetta. She rolls behind him and down-smashes him while he is slowed: his hitlag runs at 1/8 too, so he hangs at the hit until the slow ends and then flies. Orders: roll and down smash; roll, down smash, then a taunt while he hangs and flies; the player's order (a taunt first: her taunts are 142+ ticks, so the slow ends during it and the roll and down smash land on a Pikachu back at full speed); and his aerial frozen in the air with the roll under him."
+prefix = "s8"
+out = "shot8"
+stage = "ssb64:metal"
+seed = 808
+
+[[batch]]
+name = "wt_bayonetta"
+kind = "script"
+players = ["ssb64:pikachu", "sm4sh:bayonetta"]
+transition = { to = "sm4sh:fd", styles = ["cut", "hex", "dissolve", "cut_grade"], dissolve = 18 }
+# the main event is the Witch Time trigger: the tick Pikachu (P1, port 0) is slowed by Bayonetta (port 1)
+hit = { slowed = 0, attacker = 1, after = 300 }
+reveal = { port = 1, fade = 6 }
+grade = { fade = 10 }
+window = [-90, 200]
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 10 }], post = 80 }
+steal = { ticks = 12, also = [0] }
+cameras = ["hero", "low", "orbit", "dolly", "track", "low", "hero", "orbit", "dolly", "low", "track", "hero", "orbit", "low", "dolly", "hero", "track", "orbit", "low", "dolly"]
+search = 1100
+seeds = [1]
+# ticks from GO (Meta Crystal's GO); ports 0-based: P1 Pikachu (0), P2 Bayonetta (1). Pikachu at 120% for the launch. His dash (6 ticks)
+# brakes to a stop at about -8, his up smash's hitbox reaches her at about 386 (the trigger); her down special 3 ticks after his
+# input, so its window (frames 4 .. 20) is open when it does. The swap moves both bodies by (-13.2, +1.9) canonical units (the two
+# stages' origins): the camera's keys jump with them.
+
+[[batch.variants]]
+label = "usmash_roll_dsmash"
+about = "Pikachu dashes in, stops and up-smashes the silhouette: Witch Time. Bayonetta steps in, rolls behind him and down-smashes him (two hits) while he is slowed; he hangs in his slowed hitlag until the slow ends, then flies off the top right."
+edits = """
+place 330 0 -32.3 0 1
+place 330 1 2 0 -1
+percent 0 120 335
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+350 0 - 127 0
+356 0 - 0 0
+376 0 A 0 127
+378 0 - 0 0
+379 1 B 0 -127
+381 1 - 0 0
+452 1 - -35 0
+460 1 - 0 0
+462 1 R 0 0
+463 1 R -127 0
+466 1 - 0 0
+496 1 - 0 0 0 -127
+499 1 - 0 0
+"""
+
+[[batch.variants]]
+label = "usmash_roll_dsmash_taunt"
+about = "As usmash_roll_dsmash, then she taunts (side taunt) while he hangs and flies off."
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 10 }], post = 110 }
+edits = """
+place 330 0 -32.3 0 1
+place 330 1 2 0 -1
+percent 0 120 335
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+350 0 - 127 0
+356 0 - 0 0
+376 0 A 0 127
+378 0 - 0 0
+379 1 B 0 -127
+381 1 - 0 0
+452 1 - -35 0
+460 1 - 0 0
+462 1 R 0 0
+463 1 R -127 0
+466 1 - 0 0
+496 1 - 0 0 0 -127
+499 1 - 0 0
+574 1 r 0 0
+576 1 - 0 0
+"""
+
+[[batch.variants]]
+label = "usmash_taunt_roll_dsmash"
+about = "The player's order: Witch Time, she taunts (side taunt, 142 ticks: Witch Time ends during it, the slow is 180), then steps in, rolls behind Pikachu and down-smashes him at full speed."
+window = [-90, 330]
+edits = """
+place 330 0 -32.3 0 1
+place 330 1 2 0 -1
+percent 0 120 335
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+350 0 - 127 0
+356 0 - 0 0
+376 0 A 0 127
+378 0 - 0 0
+379 1 B 0 -127
+381 1 - 0 0
+451 1 r 0 0
+453 1 - 0 0
+596 1 - -35 0
+616 1 - 0 0
+618 1 R 0 0
+619 1 R -127 0
+622 1 - 0 0
+652 1 - 0 0 0 -127
+655 1 - 0 0
+"""
+end = { hits = [{ attacker = 1, victim = 0, after = 200, min_dmg = 10 }], post = 50 }
+
+[[batch.variants]]
+label = "aerial_roll_dsmash"
+about = "Pikachu jumps at the silhouette with an aerial: Witch Time holds him in the air, drifting in steps. Bayonetta rolls under him and her down smash's heel catches him in the air."
+edits = """
+place 330 0 -12 0 1
+place 330 1 2 0 -1
+percent 0 120 335
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 40 0
+376 0 A 40 0
+378 0 - 40 0
+406 0 - 0 0
+377 1 B 0 -127
+379 1 - 0 0
+448 1 R 0 0
+449 1 R -127 0
+452 1 - 0 0
+482 1 - 0 0 0 -127
+485 1 - 0 0
+"""
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 8 }], post = 80 }
+
+# The player's second script (2026-12-24, TRAILER-G): "the camera is first focused on pikachu and he nairs at bayo who quickly appears
+# in the frame but then pika is in witch time with the effect and frozen in the air and the camera focuses on bayo who rolls behind him
+# and does her uptaunt before using up smash". Rendered alone into its own folder:
+#   tools/trailer/trailer.py tools/trailer/shots/shot8.toml --only wt_nair --shot-dir $SM_CACHE_DIR/TRAILER/shot8_b
+# Pikachu's neutral air (A with the stick neutral, on his first airborne tick) meets her Witch Time early in her window (her stance's
+# frame 4-6: the full 180 ticks; a later meeting is her Bat Within, 120, or his nair hits her). His jump has 4 ticks of the stick
+# forward, then the stick back for 35 ticks (the slow's first 4 of his own frames) and neutral: he hangs at one place, ~22 units up,
+# rising to his jump's apex at 1/8 for the whole slow. She can act 65 ticks after the trigger; her forward roll (44 ticks, 34 units)
+# ends ~10 units behind his back, facing it. Her up smash hits 19-22 ticks after its input (from that far its arc's later frames)
+# and launches him from 120%.
+# The timing (ticks): trigger H, she acts at H+65, the roll ends at H+109, her up taunt is 212 ticks, the slow ends at H+180. Roll +
+# up taunt + up smash startup = 44 + 212 + 22 = 278 after H+65: the up smash would land at H+343, 163 after the slow ends (and he lands
+# at H+196). What fits: the up smash's input at most H+158 (its hit at H+180), so at most ~48 ticks of the taunt. The `_tauntcut`
+# variants show the taunt's first ~40 ticks and cut (`splice`: the frames from the cut out of a second run, the same match with the
+# up smash input at the cut instead of the taunt going on) to the up smash; the jump is in her pose only, Pikachu's frames run on.
+[[batch]]
+name = "wt_nair"
+prefix = "s8b"
+title = "Shot 8 (second script): Pikachu's neutral air meets Witch Time; frozen in the air, Bayonetta rolls behind him, taunts, up smash"
+about = "Scripted, two fighters: SSB64 Pikachu (P1) on SSB64's Meta Crystal, the camera on him alone; he jumps at a dark silhouette (P2, Smash 4 Bayonetta) coming into the frame and neutral-airs; his nair meets her Witch Time: he hangs ~22 units up at 1/8 (one of his frames every 8 ticks) for 180 ticks, the trailer's own violet grade over the slow (_grade: not the game's effect, the engine draws none), the silhouette off and the stage Smash 4 FD on that tick (a cut, the hex wipe or an 18-frame dissolve), the camera's look-at panned to her over 30 ticks (70% of the two-body framing kept so he stays in). She rolls behind him, up-taunts and up-smashes him while he is still slowed: her up taunt is 212 ticks and the slow 180, so the taunt is cut short (_tauntcut: a splice of two runs at the cut, her pose jumps from the taunt to the up smash's start). Also the uncut takes: the roll straight into the up smash, and the whole taunt (the slow long over: he has landed and stands)."
+kind = "script"
+players = ["ssb64:pikachu", "sm4sh:bayonetta"]
+transition = { to = "sm4sh:fd", styles = ["cut_grade", "hex_grade", "dissolve_grade"], dissolve = 18 }
+hit = { slowed = 0, attacker = 1, after = 300 }
+reveal = { port = 1, fade = 6 }
+grade = { fade = 10 }
+solo = true
+window = [-90, 200]
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 10 }], post = 40 }
+steal = { ticks = 30, keep = 0.7 }
+cameras = ["hero", "low", "orbit", "dolly", "track", "low", "hero", "orbit", "track", "dolly", "hero", "low", "orbit", "track", "dolly"]
+search = 1300
+seeds = [1]
+
+[[batch.variants]]
+label = "nair_tauntcut"
+about = "Pikachu stands, jumps at her from 18 units and neutral-airs at once: Witch Time on his jump's 4th frame, her stance's 4th (H = 377 after GO, 180 ticks). She rolls (H+65 .. H+109), up-taunts (from H+111), and at H+151 the clip cuts to the up smash (its hit at H+171, 9 ticks of the slow left); he flies when the slow ends."
+steal = { ticks = 30, keep = 0.7, also = [12] }
+edits = """
+place 300 0 -16 0 1
+place 300 1 2 0 -1
+percent 0 120 305
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+487 1 u 0 0
+489 1 - 0 0
+"""
+splice = { at = 528, pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+528 1 - 0 0 0 127
+531 1 - 0 0
+""" }
+
+[[batch.variants]]
+label = "dash_nair_tauntcut"
+about = "Pikachu dashes in from off the frame (from -50) and jumps out of the dash at her, neutral-airing at once: Witch Time at H = 354 after GO, his jump's 4th frame. She rolls (H+65 .. H+109), up-taunts (from H+112), and at H+151 the cut to the up smash (its hit at H+171)."
+styles = ["cut_grade", "hex_grade", "dissolve_grade", "cut"]
+edits = """
+place 300 0 -50 0 1
+place 300 1 2 0 -1
+percent 0 120 305
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+330 0 - 127 0
+347 0 X 127 0
+348 0 - 127 0
+351 0 A 0 0
+352 0 - -127 0
+387 0 - 0 0
+349 1 B 0 -127
+351 1 - 0 0
+418 1 R 0 0
+419 1 R -127 0
+422 1 - 0 0
+465 1 u 0 0
+467 1 - 0 0
+"""
+splice = { at = 505, pads = """
+0 0 - 0 0
+0 1 - 0 0
+330 0 - 127 0
+347 0 X 127 0
+348 0 - 127 0
+351 0 A 0 0
+352 0 - -127 0
+387 0 - 0 0
+349 1 B 0 -127
+351 1 - 0 0
+418 1 R 0 0
+419 1 R -127 0
+422 1 - 0 0
+505 1 - 0 0 0 127
+508 1 - 0 0
+""" }
+
+[[batch.variants]]
+label = "nair_tauntcut_late"
+about = "As nair_tauntcut with the longest taunt that fits: the cut at H+157 (46 ticks of the taunt), the up smash's hit at H+177, 3 ticks before the slow ends."
+styles = ["cut_grade", "hex_grade"]
+edits = """
+place 300 0 -16 0 1
+place 300 1 2 0 -1
+percent 0 120 305
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+487 1 u 0 0
+489 1 - 0 0
+"""
+splice = { at = 534, pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+534 1 - 0 0 0 127
+537 1 - 0 0
+""" }
+
+[[batch.variants]]
+label = "nair_roll_usmash"
+about = "Uncut, no taunt: the roll straight into the up smash (input H+133, hit H+153), well inside the slow."
+styles = ["cut_grade"]
+edits = """
+place 300 0 -16 0 1
+place 300 1 2 0 -1
+percent 0 120 305
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+510 1 - 0 0 0 127
+513 1 - 0 0
+"""
+
+[[batch.variants]]
+label = "nair_fulltaunt"
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 10 }], post = 30 }
+about = "Uncut, the whole up taunt (212 ticks): the slow ends during it (H+180), Pikachu falls and lands (H+196) and stands; her up smash after the taunt (input H+325) hits him on the ground at full speed (H+343). The sim's own timing, for reference."
+styles = ["cut_grade"]
+window = [-90, 400]
+edits = """
+place 300 0 -16 0 1
+place 300 1 2 0 -1
+percent 0 120 305
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+370 0 X 0 0
+371 0 - 127 0
+374 0 A 0 0
+375 0 - -127 0
+410 0 - 0 0
+372 1 B 0 -127
+374 1 - 0 0
+440 1 R 0 0
+441 1 R -127 0
+444 1 - 0 0
+487 1 u 0 0
+489 1 - 0 0
+702 1 - 0 0 0 127
+705 1 - 0 0
+"""
+
+# The player's note on TRAILER-G's takes (2026-12-25, TRAILER-H): "for shot 8, have the entire taunt play out". Roll (H+65 .. H+109) + the
+# whole up taunt (212 ticks) + the up smash (its hit 19-22 ticks after the input) is H+343, past the game's 180-tick slow, so this batch
+# lengthens Witch Time for the trailer: `params` commits Bayonetta's vl group 15 column 9 (the slow's ticks) into the World before the
+# match's first tick (trailer.c `param`, the lab's commit; never in normal play or netplay). Rendered alone into its own folder:
+#   tools/trailer/trailer.py tools/trailer/shots/shot8.toml --only wt_fulltaunt --shot-dir $SM_CACHE_DIR/TRAILER/shot8_c
+[[batch]]
+name = "wt_fulltaunt"
+prefix = "s8c"
+title = "Shot 8 (the whole taunt): Pikachu's neutral air meets Witch Time; frozen in the air, Bayonetta rolls behind him, does her whole up taunt, up smash"
+about = "Scripted, two fighters: SSB64 Pikachu (P1) on SSB64's Meta Crystal, the camera on him alone; he neutral-airs at a dark silhouette (P2, Smash 4 Bayonetta); his nair meets her Witch Time and he hangs in the air at 1/8 under Witch Time's clock (the game's effect: its glowing purple hands turn once over the slow) and its purple slow, the trailer's violet grade over the slow, the stage Smash 4 FD from that tick (the hex wipe, a cut or an 18-frame dissolve), the look-at panned to her. She rolls behind him, does her whole up taunt (212 ticks, uncut) and up-smashes him while he is still slowed. Witch Time lengthened for the trailer: the game's slow is 180 ticks, these clips' is longer (`params`, each clip's note)."
+kind = "script"
+players = ["ssb64:pikachu", "sm4sh:bayonetta"]
+transition = { to = "sm4sh:fd", styles = ["hex_grade", "cut_grade", "dissolve_grade"], dissolve = 18 }
+hit = { slowed = 0, attacker = 1, after = 450 }
+reveal = { port = 1, fade = 6 }
+grade = { fade = 10 }
+solo = true
+window = [-90, 420]
+end = { hits = [{ attacker = 1, victim = 0, after = 60, min_dmg = 10 }], post = 40 }
+steal = { ticks = 30, keep = 0.7 }
+cameras = ["low", "track", "orbit", "low", "track", "orbit"]
+search = 1500
+seeds = [1]
+params = { "sm4sh.vl.15.9@bayonetta" = 360, "sm4sh.vl.15.8@bayonetta" = 16 }
+params_note = "Witch Time lengthened for the trailer"
+
+[[batch.variants]]
+label = "nair_fulltaunt360"
+about = "Pikachu stands, jumps at her from 18 units and neutral-airs at once: Witch Time on his jump's 4th frame (H = 527 after GO). She rolls (H+65 .. H+109), up-taunts from H+110 to its end, up-smashes at H+323."
+edits = """
+place 450 0 -16 0 1
+place 450 1 2 0 -1
+percent 0 120 455
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+520 0 X 0 0
+521 0 - 127 0
+524 0 A 0 0
+525 0 - -127 0
+595 0 - 0 0
+522 1 B 0 -127
+524 1 - 0 0
+590 1 R 0 0
+591 1 R -127 0
+594 1 - 0 0
+637 1 u 0 0
+639 1 - 0 0
+850 1 - 0 0 0 127
+853 1 - 0 0
+"""
+
+[[batch.variants]]
+label = "dash_nair_fulltaunt360"
+about = "Pikachu dashes in from off the frame (from -50) and jumps out of the dash at her, neutral-airing at once: Witch Time at H = 504 after GO. She rolls (H+64 .. H+108), up-taunts from H+111 to its end, up-smashes at H+323."
+edits = """
+place 450 0 -50 0 1
+place 450 1 2 0 -1
+percent 0 120 455
+"""
+pads = """
+0 0 - 0 0
+0 1 - 0 0
+480 0 - 127 0
+497 0 X 127 0
+498 0 - 127 0
+501 0 A 0 0
+502 0 - -127 0
+572 0 - 0 0
+499 1 B 0 -127
+501 1 - 0 0
+568 1 R 0 0
+569 1 R -127 0
+572 1 - 0 0
+615 1 u 0 0
+617 1 - 0 0
+827 1 - 0 0 0 127
+830 1 - 0 0
+"""

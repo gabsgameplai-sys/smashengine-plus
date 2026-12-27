@@ -1,0 +1,15 @@
+# koopajr: normals script 'nrm_grab' (grab_f): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_nrm_grab_f.txt out.jsonl --ticks 658
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+442 0 Z 0 0
+444 0 - 0 0
+476 0 A 0 0
+478 0 - 0 0
+512 0 - -1 0
+518 0 - 0 0

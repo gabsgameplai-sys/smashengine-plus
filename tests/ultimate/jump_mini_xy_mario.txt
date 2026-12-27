@@ -1,0 +1,31 @@
+# mario: the short hop by the two jump buttons (X and Y pressed together and held; the audit's "short hop with both jump buttons").
+# Final Destination, items off, an idle dummy far away. Mario is placed at x 0 facing right before each window.
+#   300: X held 12 ticks (a full hop, the control)
+#   440: X and Y pressed on the same tick and held 12 ticks
+#   580: X, then Y a tick later, both held 12 ticks
+#   720: X and Y on the same tick, Y let go after one tick, X held 12 ticks
+# Recorded: 300 a full hop; 440, 580 and 720 short hops (claim ult.jump.mini-button). The button word shows 0x40 while both are held.
+#   probes/switch/run_probe.py --headless tests/ultimate/jump_mini_xy_mario.txt out.jsonl --ticks 860
+fighters mario fox
+stage end
+items off
+dummy 1
+
+place 300 0 0 0 1
+place 300 1 -60 0 1
+320 0 X 0 0
+332 0 - 0 0
+place 440 0 0 0 1
+place 440 1 -60 0 1
+460 0 XY 0 0
+472 0 - 0 0
+place 580 0 0 0 1
+place 580 1 -60 0 1
+600 0 X 0 0
+601 0 XY 0 0
+613 0 - 0 0
+place 720 0 0 0 1
+place 720 1 -60 0 1
+740 0 XY 0 0
+741 0 X 0 0
+752 0 - 0 0

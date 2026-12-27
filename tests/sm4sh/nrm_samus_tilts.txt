@@ -1,0 +1,23 @@
+# samus: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_samus_tilts.txt out.jsonl --ticks 1191
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+360 0 - 0 0
+379 0 A 0 0.6
+381 0 - 0 0
+447 0 - 1 0
+449 0 - 0 0
+470 0 A 0 -0.6
+472 0 - 0 0
+1037 0 - -1 0
+1063 0 - 0 0
+1083 0 A 0 0
+1085 0 - 0 0
+1099 0 A 0 0
+1101 0 - 0 0
+1113 0 A 0 0
+1115 0 - 0 0

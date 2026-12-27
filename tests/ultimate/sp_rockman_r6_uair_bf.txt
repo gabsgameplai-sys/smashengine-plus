@@ -1,0 +1,19 @@
+# rockman: R6-U-ARTS: the up air's Air Shooter from a short hop under an idle Fox standing on Battlefield's left platform, facing right, then left. Battlefield, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_r6_uair_bf.txt out.jsonl --ticks 740
+fighters rockman fox
+stage battlefield
+items off
+dummy 1
+
+place 380 0 -41 0 1
+place 380 1 -39 24.2 -1
+390 0 X 0 0
+392 0 - 0 0
+396 0 - 0 0 0 1
+398 0 - 0 0
+place 560 0 -39 0 -1
+place 560 1 -41 24.2 1
+570 0 X 0 0
+572 0 - 0 0
+576 0 - 0 0 0 1
+578 0 - 0 0

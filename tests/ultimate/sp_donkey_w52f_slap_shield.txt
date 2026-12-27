@@ -1,0 +1,16 @@
+# donkey: a dash at Fox, who holds his shield from 320 to 520, then Hand Slap (down B) with two more presses. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_w52f_slap_shield.txt out.jsonl --ticks 700
+fighters donkey fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+322 1 R 0 0
+326 0 B 0 -1
+328 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+356 0 B 0 0
+358 0 - 0 0
+520 1 - 0 0

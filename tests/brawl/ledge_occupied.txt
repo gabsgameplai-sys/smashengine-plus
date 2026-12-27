@@ -1,0 +1,27 @@
+# Brawl ledge occupancy: Marth (port 0) runs left, turns, full-hops off the left edge and catches Final
+# Destination's left ledge (x -86.876) facing right on tick 360. Fox (port 1, at x -60 facing right) then
+# makes the approach that catches the free ledge on tick 455 (tests/brawl scenario development: Fox alone
+# with these inputs catches it), while Marth still hangs: the ledge is taken, so Fox falls past it
+# (no trump), double-jumps back and lands on the stage (stick released before landing).
+fighters marth fox
+stage final
+items off
+
+215 0 - -127 0
+270 0 - 0 0
+295 0 - 40 0
+297 0 - 0 0
+305 0 X 0 0
+309 0 - 0 0
+312 0 - -127 0
+345 0 - 127 0
+360 0 - 0 0
+400 1 X 0 0
+404 1 X -127 0
+410 1 - -127 0
+440 1 - 127 0
+455 1 - 0 0
+462 1 X 127 0
+466 1 - 127 0
+480 1 - 0 0
+600 0 - 0 0

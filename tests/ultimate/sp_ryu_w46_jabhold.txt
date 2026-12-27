@@ -1,0 +1,11 @@
+# ryu: a dash and run at an idle Fox, then the jab with A held for 28 ticks (the strong version). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_w46_jabhold.txt out.jsonl --ticks 560
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+345 0 A 0 0
+373 0 - 0 0

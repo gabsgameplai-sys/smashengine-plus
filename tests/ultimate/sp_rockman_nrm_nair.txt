@@ -1,0 +1,16 @@
+# rockman: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_nrm_nair.txt out.jsonl --ticks 634
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+435 0 - -0.7 0
+446 0 - 0 0
+448 0 X -0.5 0
+450 0 - -0.5 0
+453 0 A 0 0
+455 0 - 0 0
+456 0 - 0 0

@@ -1,0 +1,18 @@
+# Link's Spin Attack connecting (ref: ftlinkspecialhi.c, wplinkspinattack.c; ftLinkSpecialHiProcDamage): a ground spin
+# beside a standing Mario (a no-input dummy; the weapon's own hits and the body's, 11 damage and a fresh-hit rule),
+# then an air spin beside him, and Link hit out of his spin by a second Link's boomerang (the weapon goes with it).
+# Hyrule Castle: Link 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters link mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 80 0
+408 0 - 0 0
+470 0 B 0 80
+471 0 - 0 0
+600 0 U 0 0
+601 0 - 0 0
+615 0 B 30 80
+616 0 - 0 0
+900 0 - 0 0

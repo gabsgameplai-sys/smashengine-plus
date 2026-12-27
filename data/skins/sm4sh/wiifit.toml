@@ -1,0 +1,87 @@
+version = 1
+# Wii Fit Trainer (Smash 4)
+
+# the white skin of the face, arms, hands, legs and feet, labelled eyes, gloves, shoes or clothing
+[[region]]
+texture = "nut_402b0003"
+island = 2
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 14
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 16
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 18
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 19
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 9
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 16
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 17
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 18
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 5
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0003"
+island = 17
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0014"
+island = 3
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_402b0016"
+island = 1
+cluster = 0
+label = "skin.skin"

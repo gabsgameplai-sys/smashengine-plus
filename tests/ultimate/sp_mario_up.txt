@@ -1,0 +1,11 @@
+# Mario up special (B with the stick up) on the ground next to Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_up.txt out.jsonl --ticks 620
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 1
+382 0 - 0 0

@@ -1,0 +1,14 @@
+# Mario's Super Jump Punch (ftmariospecialhi.c) from the ground with the stick up and back, away from the dummy: the script's turn frame
+# (throw flag 3) turns him round (ftCommon_UpdateFacing, ftPartSetRotY) when the stick is past reverse_stick_range,
+# the climb is tilted back, and the fall that follows drifts (FallSpecial) down onto the floor.
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - -100 127
+175 0 - 0 0
+330 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl hits: Yoshi's dtilt on a standing Fox dummy (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+268 0 - 0 0
+300 0 A 0 -60
+304 0 - 0 0
+420 0 - 0 0

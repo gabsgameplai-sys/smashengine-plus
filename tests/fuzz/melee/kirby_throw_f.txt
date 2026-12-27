@@ -1,0 +1,23 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/melee/kirby_throw_f.txt
+# Kirby's forward throw lifts him (its script's air state); with gravity in place of the root motion's speed he never
+# left the ground and stopped at the release frame for good, his victim too (frozen ThrowF / ThrownF, 2026-11-19).
+game melee
+fighters kirby kirby
+stage last
+seed 1
+opp cpu
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+23 1 - -127 0 0 0
+place 46 0 11.0875072 1 1
+47 0 R 0 0 0 0
+47 1 - -70 0 0 0
+53 1 Z 0 0 0 0
+55 1 - 0 0 0 0
+67 1 - -127 0 0 0
+69 0 - 0 0 0 0
+69 1 - 0 0 0 0
+end 280

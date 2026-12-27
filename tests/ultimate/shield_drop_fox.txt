@@ -1,0 +1,14 @@
+# fox shields, lets go at 400 and attacks (A) at 401; again, lets go at 500 and presses Z at 501.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_drop_fox.txt out.jsonl --ticks 640
+fighters fox mario
+stage end
+items off
+
+340 0 R 0 0
+400 0 - 0 0
+401 0 A 0 0
+403 0 - 0 0
+480 0 R 0 0
+500 0 - 0 0
+501 0 Z 0 0
+503 0 - 0 0

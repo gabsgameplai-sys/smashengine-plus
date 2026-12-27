@@ -1,0 +1,11 @@
+# murabito: the forward smash's bowling ball (PT-S4-PACVILL): the stand-off of nrm_murabito_smash, a forward smash at an idle Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_murabito_x_fsmash.txt out.jsonl --ticks 640
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+374 0 - 0 0
+409 0 A 1 0
+411 0 - 0 0

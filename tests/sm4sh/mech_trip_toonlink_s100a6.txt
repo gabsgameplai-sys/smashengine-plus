@@ -1,0 +1,13 @@
+# mech_trip_toonlink_s100a6: mech_trip_toonlink mirrored (this seed puts Toon Link on the right, Fox on the left) under the RNG seed 0x100a6: the hit's three draws of state 0 are the match's 5th to 7th (claim sm4sh.damage.slip-draw) (PB-W-S4-MECH10)
+#   probes/cemu/run_probe.py --seed 0x100a6 --systrace auto tests/sm4sh/mech_trip_toonlink_s100a6.txt out.jsonl --ticks 600
+fighters toonlink fox
+stage end
+items off
+human 1
+
+300 0 - -1 0
+350 0 - 0 0
+400 0 - 0 -1
+404 0 A 0 -1
+406 0 - 0 -1
+440 0 - 0 0

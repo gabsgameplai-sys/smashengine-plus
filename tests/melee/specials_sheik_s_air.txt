@@ -1,0 +1,16 @@
+# The Chain in the air (ref: ftSk_SpecialAirS_*): a full hop, side B (SpecialAirSStart: gravity after the script's flag, the air
+# states' physics), whipped down so the links drop to the floor as she falls, her landing out of SpecialAirS into SpecialAirSEnd
+# (ftSk_SpecialS_80111EB4) and then the ground End. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+152 0 B 100 0
+153 0 B 0 0
+190 0 B 0 -100
+196 0 B 0 0
+215 0 - 0 0

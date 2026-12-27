@@ -1,0 +1,13 @@
+# Brawl specials: F.L.U.D.D. in the air.
+# Port 0 jumps on tick 220, down-B on tick 232 and B again on tick 262.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+224 0 - 0 0
+232 0 B 0 -100
+234 0 - 0 0
+262 0 B 0 0
+264 0 - 0 0

@@ -1,0 +1,12 @@
+# Luigi jumps and presses B down (Luigi Cyclone) in the air at 405, no mash (the air Cyclone's own kinetic type 0x6A).
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_luigi_lw_air.txt out.jsonl --ticks 600
+# --ticks 600
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+405 0 B 0 -1
+407 0 - 0 0

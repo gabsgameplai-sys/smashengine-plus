@@ -1,0 +1,17 @@
+# Brawl hits: Kirby's Kirby's jab on a standing Fox dummy (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+284 0 - 0 0
+304 0 - -50 0
+312 0 - 0 0
+322 0 A 0 0
+325 0 - 0 0
+334 0 A 0 0
+337 0 - 0 0
+346 0 A 0 0
+382 0 - 0 0
+432 0 - 0 0

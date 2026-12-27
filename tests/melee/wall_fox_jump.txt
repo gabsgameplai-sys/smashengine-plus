@@ -1,0 +1,19 @@
+# Fox wall jumps off Final Destination's right wall (ftWallJump_8008169C): he runs off the right edge, drifts back,
+# double jumps into the wall under the edge and flicks the stick away from it as he meets it (PassiveWallJump: a
+# freeze, then the jump), then a neutral air out of the wall jump (its IASA) and the fall. Port 1 stands still.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# dash and run right off the edge, drift back toward the wall under the edge
+130 0 - 127 0
+200 0 - -127 0
+# double jump back into the wall
+214 0 X -127 0
+# the wall jump: the stick flicked away from the wall as he meets it
+216 0 - 127 0
+# after the freeze: a neutral air, drifting back toward the stage, into Fall
+223 0 A 0 0
+225 0 - -127 0

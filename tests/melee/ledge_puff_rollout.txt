@@ -1,0 +1,24 @@
+# Jigglypuff's Rollout catching Final Destination's left ledge (ftpurinspecialn.c:
+# ftPr_SpecialAirNChargeRelease_Coll: the ball's air move looks for ledges the way it rolls,
+# ft_8008239C(gobj, x34.x, ...), and a catch restores the model's scale and facing and enters
+# CliffCatch a second time). Jigglypuff walks to the left edge, turns to face the stage, full hops
+# back off it, charges Rollout in the air facing the stage and releases it: the ball rolls back
+# toward the stage while falling and catches the ledge. Then she climbs. Port 1 (Fox) stands still.
+fighters purin fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -30 0
+250 0 - 0 0
+260 0 - 40 0
+264 0 - 0 0
+290 0 X -127 0
+298 0 - -127 0
+300 0 - 0 0
+318 0 B 40 0
+320 0 B 0 0
+345 0 - 0 0
+390 0 - 127 0
+392 0 - 0 0

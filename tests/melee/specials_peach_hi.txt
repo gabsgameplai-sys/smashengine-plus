@@ -1,0 +1,26 @@
+# Peach's up-B parasol (ref: ftpeachspecialhi.c, ftCo_ItemParasolOpen.c,
+# ftCo_ItemParasolFallSpecial.c) on Final Destination; port 1 stands still at x=60.
+# 1) Ground up-B next to the dummy (the rising hits), angled right with the stick, into her
+#    ItemParasolOpen/ItemParasolFall; stick down closes the parasol (FallSpecial), she drifts and
+#    lands in LandingFallSpecial.
+# 2) After walking back, a short hop and an air up-B without a hit, the parasol open all the way
+#    down, landing out of ItemParasolFall.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+178 0 - 0 0
+205 0 B 0 127
+206 0 - 60 0
+260 0 - 0 -127
+264 0 - -30 0
+360 0 - -127 0
+380 0 - 0 0
+420 0 X 0 0
+421 0 - 0 0
+428 0 B 0 127
+429 0 - 0 0
+600 0 - 0 0

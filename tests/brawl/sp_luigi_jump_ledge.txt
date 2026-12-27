@@ -1,0 +1,13 @@
+# Brawl specials: Luigi's Super Jump Punch from off the ledge, then the ledge grab from Fall_Special.
+# Port 0 runs off the right ledge and presses up-B on tick 243 (straight up: it ends above where it started), then
+# steers back toward the stage on tick 316. Expect SpecialAirHi (0x114), Fall_Special, Cliff_Catch.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+240 0 - 0 0
+243 0 B 0 100
+245 0 - 0 0
+316 0 - -127 0

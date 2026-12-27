@@ -1,0 +1,13 @@
+# buddy: a run to the right edge of Final Destination, then the side special (Beak Bomb) off the stage, B pressed again later. Items off, an idle Fox 72 units away (wave 32e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_beak_edge.txt out.jsonl --ticks 800
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 B 1 0
+332 0 - 1 0
+334 0 - 0 0
+420 0 B 1 0
+422 0 - 0 0

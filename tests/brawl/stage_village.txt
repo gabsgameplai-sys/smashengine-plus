@@ -1,0 +1,23 @@
+# Brawl Smashville: the moving platform (STGVILLAGE_00_en, StgVillageFuyuuAshiba's CHR0 moves its root,
+# collision object 2 rides bone "ashiba"). Fox (port 0, spawns at x=+50) full-hops onto the platform as it
+# passes over him going right, rides it to the right end, through the pause and the whole way back left
+# (the second animation cycle: checks the loop length), short-hops on it while it moves (the ground
+# movement energy carries into the air and brakes), lands back on it, then dashes off its right end onto
+# the main stage, letting go of the stick before landing. (Dropping through it, Pass, isn't simulated
+# yet, nor is walking from a standstill: Fox's walk start is off in the legs and tail on any stage, the
+# brawl.anim leg-IK / tail physics divergences.) Port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage village
+items off
+dummy 1
+
+# full hop up onto the platform (lands ~tick 675, the platform centred near x=50)
+640 0 X 0 0
+654 0 - 0 0
+# ride right, pause, ride left; short hop while it moves left fast
+1100 0 X 0 0
+1102 0 - 0 0
+# dash right off the platform's right end (it is over the main stage's left half), land on the stage
+1300 0 - 127 0
+1322 0 - 0 0
+1420 0 - 0 0

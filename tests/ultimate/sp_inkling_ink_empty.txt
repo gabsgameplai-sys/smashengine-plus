@@ -1,0 +1,15 @@
+# Inkling ink held 480 ticks (120 bullets: the tank of 150 runs dry at 100), released, then B again on the empty tank and held 200 ticks: the charge status and how the tank refills (shots again after). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_ink_empty.txt out.jsonl --ticks 1300
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+314 0 - 0 0
+380 0 B 0 0
+860 0 - 0 0
+900 0 B 0 0
+1100 0 - 0 0
+1140 0 B 0 0
+1148 0 - 0 0

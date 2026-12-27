@@ -1,0 +1,15 @@
+# pikmin (wave 41c): as sp_pikmin_grab_yfront (the YELLOW Pikmin leads the Chain, the blue one behind) with ONE pummel (at 560): how a pummel re-times the hold with two Pikmin out. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_y2pum1.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+440 0 - -1 0
+472 0 - 0 0
+476 0 Z 0 0
+478 0 - 0 0
+560 0 A 0 0
+562 0 - 0 0

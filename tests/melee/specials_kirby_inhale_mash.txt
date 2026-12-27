@@ -1,0 +1,43 @@
+# The Inhale with the held Mario mashing A (ref: ftCo_CaptureWaitKirby_IASA: ftCommon_GrabMash takes the
+# inhale_resistance off his grab timer per press): he breaks out of the mouthful early (CaptureCut / CatchCut).
+fighters kirby mario
+stage last
+skip_entry
+items off
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 1 A 0 0
+362 1 - 0 0
+364 1 A 0 0
+366 1 - 0 0
+368 1 A 0 0
+370 1 - 0 0
+372 1 A 0 0
+374 1 - 0 0
+376 1 A 0 0
+378 1 - 0 0
+380 1 A 0 0
+382 1 - 0 0
+384 1 A 0 0
+386 1 - 0 0
+388 1 A 0 0
+390 1 - 0 0
+392 1 A 0 0
+394 1 - 0 0
+396 1 A 0 0
+398 1 - 0 0
+400 1 A 0 0
+402 1 - 0 0
+404 1 A 0 0
+406 1 - 0 0
+408 1 A 0 0
+410 1 - 0 0
+412 1 A 0 0
+414 1 - 0 0
+416 1 A 0 0
+418 1 - 0 0
+420 1 - 0 0
+560 0 - 0 0

@@ -1,0 +1,21 @@
+# Donkey Kong's Spinning Kong hitting (ref: ftdonkeyspecialhi.c): a standing Marth dummy at 20% in the spin's reach. The
+# ground spin (SpecialHi, the stick steering the ground speed) hits it several times (the multi-hit's rehit interval is
+# the script's) and launches it with the last hit; then an air spin from a jump next to it, DK falls helpless.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 20
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 B 0 100
+223 0 - 20 0
+330 0 - 0 0
+360 0 X 0 0
+361 0 - 60 0
+382 0 B 0 100
+383 0 - 30 0
+600 0 - 0 0

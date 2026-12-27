@@ -1,0 +1,22 @@
+# The suits' detail sets (data/suits/README.md): a set picks a picture from details/ for each decal slot by file name.
+# Slots: shirt_front, shirt_back, pants_front, cuff (both wrists), belt, skirt_hem. `color` is the suit's own colour
+# (default near black, "#1e1e22"). "plain" (no details) is always there; the studio's suit tab, --suit-set NAME and a
+# theme's [[props]] kind = "suit", set = "NAME" pick one.
+
+[set.plain]
+
+# The WEEB TRASH theme's t-shirt (a theme's [[props]] kind = "shirt"): white; the picture on it is each fighter's own.
+[set.tee]
+color = "#f2f0ea"
+
+[set.tux]
+shirt_front = "bowtie_red.png"
+cuff = "cuff_white.png"
+
+[set.business]
+shirt_front = "tie_black.png"
+cuff = "cuff_white.png"
+belt = "belt_buckle.png"
+
+[set.buttons]
+shirt_front = "buttons_white.png"

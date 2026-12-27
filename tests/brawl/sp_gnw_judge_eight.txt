@@ -1,0 +1,12 @@
+# Brawl specials: Judge from close range on a standing dummy, seeded so that the draw is hammer 8 (the freezing one).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters gamewatch fox
+stage final
+items off
+seed 131773
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 B -127 0
+367 0 - 0 0

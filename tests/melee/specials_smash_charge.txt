@@ -1,0 +1,14 @@
+# Mario's forward smash charged (A held from the flick, the stick held forward) and released at the full charge on Final
+# Destination, against a standing Fox: the charge's flashing body colour (colour animation 0x77) and its particles
+# (ref: ft_0DF0.c:ftCo_800DF0D0, ftCo_800DEF38; the script command 0x38).
+fighters mario fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+199 0 - 0 0
+200 0 A 127 0
+201 0 A 100 0
+300 0 - 0 0

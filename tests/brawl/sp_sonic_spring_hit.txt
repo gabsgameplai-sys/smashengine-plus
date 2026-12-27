@@ -1,0 +1,13 @@
+# Brawl specials: Sonic's Spring Jump from a hop over Fox, the falling spring hits him (Final Destination).
+# Port 0 (Sonic, x=+60) runs left from tick 215, jumps on tick 247 and presses up-B above the dummy (port 1, Fox, x=-60) on tick 263.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+247 0 X -127 0
+249 0 - -127 0
+263 0 B 0 127
+265 0 - 0 0
+560 0 - 0 0

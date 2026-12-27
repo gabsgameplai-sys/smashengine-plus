@@ -1,0 +1,11 @@
+# Brawl: Ganondorf bair (full hop) on Final Destination, effects only (tools/fxrec.sh).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+235 0 - 0 0 127 0
+238 0 - 0 0 0 0
+380 0 - 0 0

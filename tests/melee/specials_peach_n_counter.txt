@@ -1,0 +1,18 @@
+# Peach's Toad countering a hit (ref: ftpeachspecialn.c onUnkHit) on Final Destination. Port 1
+# (Fox) runs in from the right, brakes, and forward-tilts into Toad's front-only counter bubble
+# (tick 205): Peach goes into SpecialNHit from frame 9 and Fox takes the bubble's hitlag
+# (shield_unk0 = xA8). The spores that hit Fox back from tick 211 are an item
+# (It_Kind_Peach_ToadSpore; specials_peach_n_spores traces them): recorded with --ticks 211, so the
+# trace stops before them.
+fighters peach fox
+stage last
+skip_entry
+items off
+
+130 1 - -127 0
+165 1 - 0 0
+195 0 B 0 0
+196 0 - 0 0
+200 1 A -50 0
+202 1 - 0 0
+300 1 - 0 0

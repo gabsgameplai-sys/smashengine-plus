@@ -1,0 +1,12 @@
+# Brawl specials: Pit's Mirror Shield in the air.
+# Port 0 full-hops on tick 220 and holds down-B from tick 245 to 290.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+245 0 B 0 -127
+290 0 - 0 0
+420 0 - 0 0

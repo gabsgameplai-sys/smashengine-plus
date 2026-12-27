@@ -1,0 +1,15 @@
+# Ness's PK Flash in the air (ftNs_SpecialAirN*): a hop, the flash steered left and released after 45 frames; his fall during the move (x8 frames without gravity, then x14), the air end (the helpless fall, x1C landing lag).
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+131 0 - 0 0
+146 0 B 0 0
+160 0 B -100 0
+191 0 - 0 0
+400 0 - 0 0

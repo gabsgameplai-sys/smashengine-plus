@@ -1,0 +1,11 @@
+# miiswordsman walks to 35, up B at 400 on the ground; loadout 1121: Skyward Slash Dash
+#   probes/cemu/run_probe.py tests/sm4sh/mii_sw_hi2.txt out.jsonl --ticks 600
+fighters miiswordsman fox
+loadout 0 1121
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+400 0 B 0 1
+402 0 - 0 0

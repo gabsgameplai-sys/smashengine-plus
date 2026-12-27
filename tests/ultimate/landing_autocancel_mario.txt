@@ -1,0 +1,45 @@
+# mario: aerials landed inside and outside their auto-cancel windows (the landing flags the interpreted aerials set; the audit's
+# "auto-cancel landings" check). Final Destination, items off, an idle dummy far away. Mario is placed at x 0 facing right before each window.
+# Recorded: the aerial's landing status in each window is the sim's (LANDING_ATTACK_AIR 0x18 with its lag, or the plain LANDING 0x16 after the
+# aerial's auto-cancel frame).
+#   300: short hop (X one tick), neutral air 20 ticks into the hop: lands inside the attack (LANDING_ATTACK_AIR, 364)
+#   460: full hop (X held), neutral air at once: lands after its auto-cancel frame (LANDING, 540)
+#   620: short hop, forward air at once: lands in the attack (LANDING_ATTACK_AIR, 684)
+#   780: full hop, back air at once: the attack ends in the air (FALL 859, LANDING 860)
+#   940: full hop, up air 19 ticks before the landing: past its auto-cancel frame (LANDING, 1020)
+#   probes/switch/run_probe.py --headless tests/ultimate/landing_autocancel_mario.txt out.jsonl --ticks 1100
+fighters mario fox
+stage end
+items off
+dummy 1
+
+place 300 0 0 0 1
+place 300 1 -60 0 1
+320 0 X 0 0
+321 0 - 0 0
+345 0 A 0 0
+347 0 - 0 0
+place 460 0 0 0 1
+place 460 1 -60 0 1
+480 0 X 0 0
+492 0 - 0 0
+493 0 A 0 0
+495 0 - 0 0
+place 620 0 0 0 1
+place 620 1 -60 0 1
+640 0 X 0 0
+641 0 - 0 0
+645 0 A 1 0
+647 0 - 0 0
+place 780 0 0 0 1
+place 780 1 -60 0 1
+800 0 X 0 0
+812 0 - 0 0
+813 0 A -1 0
+815 0 - 0 0
+place 940 0 0 0 1
+place 940 1 -60 0 1
+960 0 X 0 0
+972 0 - 0 0
+1000 0 A 0 1
+1002 0 - 0 0

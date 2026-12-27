@@ -1,0 +1,770 @@
+# Link: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "def_link_002_col"
+island = 1
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 1
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 2
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 2
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 3
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 3
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 4
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 4
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 5
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 5
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 6
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 7
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 7
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 8
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 8
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 9
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 10
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 11
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 11
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 12
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 12
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 13
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 13
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 14
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 15
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 15
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 16
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 17
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 17
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 18
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 19
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 19
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 20
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 20
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 21
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 21
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 22
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 22
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 23
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 24
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 24
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 25
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 25
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 26
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 26
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 27
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 27
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 28
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 28
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 29
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 29
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 30
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 30
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 31
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 31
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 32
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 32
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 33
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 34
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 34
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 34
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 35
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 36
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 36
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 37
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 37
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 38
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 38
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 38
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 39
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 39
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 40
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 40
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 41
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 41
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 42
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 42
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 43
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 44
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 45
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 46
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 46
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 47
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 47
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 47
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 48
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 48
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 49
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 50
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 50
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 50
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 51
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 51
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 51
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 52
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 52
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 53
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 53
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 54
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 54
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 55
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 55
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 55
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 56
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 56
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 57
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 57
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 57
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 58
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 58
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 59
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 60
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 60
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 60
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 61
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 61
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 61
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 62
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 63
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 63
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 63
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 64
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 64
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 64
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 65
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 66
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 67
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "def_link_002_col"
+island = 67
+cluster = 1
+label = "hair.hair"

@@ -1,0 +1,14 @@
+# pichu: the four ground specials of sp_pichu_ground recorded again with the probe naming the fighter's articles (research/ultimate/status_interpreter.md 22a).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_art.txt out.jsonl --ticks 960
+fighters pichu fox
+stage end
+items off
+dummy 1
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

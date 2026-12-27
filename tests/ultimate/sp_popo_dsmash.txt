@@ -1,0 +1,15 @@
+# popo with Nana: a down smash facing left, a turn, a down smash facing right (Nana's turn in the move: FIGHTER_POPO_STATUS_ATTACK_LW4_FLAG_NANA_START_TURN,
+# FighterSpecializer_Popo::start_partner_turn; the owner's note of 2026-11-21). Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_dsmash.txt out.jsonl --ticks 640
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 A 0 -1
+342 0 - 0 0
+460 0 - 1 0
+463 0 - 0 0
+500 0 A 0 -1
+502 0 - 0 0

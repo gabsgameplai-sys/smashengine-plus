@@ -1,0 +1,10 @@
+# Brawl specials: Wolf's reflector facing right (Final Destination), the mirror case of sp_wolf_reflector.
+# Port 1 (x=-60, facing right) presses down-B on tick 244 and holds the stick down; port 0 (x=+60, facing left) stands.
+# Expect: SpecialLw (0x115) as in sp_wolf_reflector; its Start effect (ef_wolf entry 2, PtcWolfReflectorStart) drawn for a
+# right-facing Wolf (divergence brawl.wolf.reflector-look: which way its crescents turn).
+fighters wolf wolf
+stage final
+items off
+
+244 1 B 0 -100
+246 1 - 0 0

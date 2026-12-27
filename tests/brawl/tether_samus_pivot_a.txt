@@ -1,0 +1,12 @@
+# Brawl tether: samus dashes left, flicks back at tick 223 and grabs at 224 toward a Marth running at it (a pivot grab that can hit).
+fighters marth marth samus
+stage final
+items off
+dummy 0
+
+215 1 - -127 0
+215 2 - -127 0
+223 2 - 127 0
+224 2 Z 127 0
+226 2 - 0 0
+240 1 - 0 0

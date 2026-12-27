@@ -1,0 +1,14 @@
+# peach: a turnip pulled (down B), a short hop, the C-stick forward in the air: the game throws the held item (ours did the aerial)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_peach_item_cs.txt out.jsonl --ticks 820
+fighters peach fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 60 0 -1
+340 0 B 0 -1
+342 0 - 0 0
+420 0 X 0 0
+421 0 - 0 0
+430 0 - 0 0 1 0
+432 0 - 0 0 0 0

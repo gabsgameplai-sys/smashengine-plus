@@ -1,0 +1,10 @@
+# Hammer (side B, ftkirbyspecials.c) on the ground.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 90 0
+132 0 - 0 0
+420 0 - 0 0

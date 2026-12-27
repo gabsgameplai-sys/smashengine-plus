@@ -1,0 +1,11 @@
+# sonic: a 13 tick run toward Fox, then the Homing Attack; Fox idle. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_mid.txt out.jsonl --ticks 540
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+
+300 0 - -1 0
+313 0 B 0 0
+315 0 - 0 0

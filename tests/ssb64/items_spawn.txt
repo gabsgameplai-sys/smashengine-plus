@@ -1,0 +1,11 @@
+# The random item spawner (ref: itManagerMakeAppearActor, itManagerAppearActorProcUpdate, itMainGetWeightedItemKind): every
+# common item but the three that move by themselves (the Star, the Motion-Sensor Bomb, the Bob-omb: mask 0x33FBF) at the
+# very high rate on Hyrule Castle; nobody moves. The appear actor's first wait (drawn before tick 0) comes
+# from the trace (oracle point "item.rules"); each spawn draws the kind (the stage's weights), the item map object and the next
+# wait. The items fall, rest and vanish after their pickup wait (itProcessProcItemMain).
+# --ticks 6000
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 33fbf
+5990 0 - 0 0

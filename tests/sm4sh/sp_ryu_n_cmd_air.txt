@@ -1,0 +1,13 @@
+# ryu short hops and inputs the quarter circle and B in the air.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_n_cmd_air.txt out.jsonl --ticks 680
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+320 0 X 0 0
+322 0 - 0 0
+328 0 - 0 -1
+330 0 - 0.7 -0.7
+332 0 B 1 0
+334 0 - 0 0

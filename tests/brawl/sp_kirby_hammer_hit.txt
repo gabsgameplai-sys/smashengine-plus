@@ -1,0 +1,10 @@
+# Brawl specials: Kirby, Hammer hitting Fox on the ground (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+284 0 B -127 0
+286 0 - 0 0
+480 0 - 0 0

@@ -1,0 +1,33 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-shielddrop). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_shielddrop_ground.vanilla.jsonl and ucf_shielddrop_ground.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# The same Axe / Sung motion on solid ground (Final Destination), four trials 130 ticks apart from 200: notches
+# (59, -53), (55, -58), (51, -61), (62, -50). UCF 0.84 changes the platform case only.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+200 0 R 0 0 0 0 0 255
+210 0 R 30 0 0 0 0 255
+220 0 R 80 0 0 0 0 255
+235 0 R 59 -53 0 0 0 255
+250 0 - 0 0
+330 0 R 0 0 0 0 0 255
+340 0 R 30 0 0 0 0 255
+350 0 R 80 0 0 0 0 255
+365 0 R 55 -58 0 0 0 255
+380 0 - 0 0
+460 0 R 0 0 0 0 0 255
+470 0 R 30 0 0 0 0 255
+480 0 R 80 0 0 0 0 255
+495 0 R 51 -61 0 0 0 255
+510 0 - 0 0
+590 0 R 0 0 0 0 0 255
+600 0 R 30 0 0 0 0 255
+610 0 R 80 0 0 0 0 255
+625 0 R 62 -50 0 0 0 255
+640 0 - 0 0
+720 0 - 0 0

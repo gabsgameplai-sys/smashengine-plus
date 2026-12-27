@@ -1,0 +1,53 @@
+# data/css/portraits.toml - the character select's portrait crops (FRONTEND 3.13 "Portrait crops",
+# engine/frontend/import/portraitparams.h). Numbers only; written by the portrait studio (--portrait-studio).
+#
+# Empty: every layer is the crop found in the game's render (the defaults: zoom 1, offset 0, no overrides).
+# Tables, all optional:
+#   [global]                 zoom, offset_y         every game
+#   [<game>]                 zoom, offset_y         melee, brawl, sm4sh, ultimate (with [global]: zooms multiply, offsets add)
+#   [<game>.<id>]            anchor, rect, offset, zoom, globals   one fighter (canonical id, or a pack fighter's quoted)
+#   [<game>.<id>.c<N>]       the same, costume N only
+
+[global]
+zoom = 0.6
+offset_y = 0.065
+
+[melee.bowser]
+offset = [-0.233, 0.3496]
+zoom = 1
+
+[melee.donkey_kong]
+offset = [0.0938, 0.3321]
+zoom = 1.204
+
+[melee.ice_climbers]
+offset = [-0.0081, 0.0878]
+zoom = 0.904
+
+[melee.jigglypuff]
+offset = [-0.2192, 0.2464]
+zoom = 0.668
+
+[melee.kirby]
+offset = [-0.322, -0.0385]
+zoom = 1
+
+[melee.ness]
+offset = [-0.2025, 0.0157]
+zoom = 1
+
+[melee.pichu]
+offset = [-0.0323, 0.2833]
+zoom = 0.742
+
+[melee.pikachu]
+offset = [-0.1587, 0.3623]
+zoom = 0.642
+
+[sm4sh.fox]
+offset = [-0.3182, 0.0737]
+zoom = 1
+
+[ultimate.jigglypuff]
+offset = [0.0044, -0.0923]
+zoom = 1

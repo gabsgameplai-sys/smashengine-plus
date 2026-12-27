@@ -1,0 +1,8 @@
+# pacman taps B up from his spawn (SpecialHi, Pac-Jump): the trampoline and the first bounce.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_hi.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 1
+382 0 - 0 0

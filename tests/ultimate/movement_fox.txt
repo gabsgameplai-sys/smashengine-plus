@@ -1,0 +1,38 @@
+# Basic grounded/air movement for fox (port 0); mario (port 1, a CPU held neutral by the probe)
+# stands still. Final Destination, items off, 2:30 time.
+#   probes/switch/run_probe.py tests/ultimate/movement_fox.txt out.jsonl --ticks 960
+# Ticks count from the first frame the fighters exist (tick 0). Sticks are -1..1 (the probe scales
+# them to the Pro Controller's raw range, NOTES.md). With the default seed (0x5EED5EED) Fox starts
+# at x=36 facing left, so this is movement_mario.txt mirrored, with a shorter run (Fox runs 2.4/tick).
+fighters fox mario
+stage end
+items off
+dummy 1
+
+# walk left (partial tilt), then a full dash into a run, release (run brake)
+300 0 - -0.4 0
+340 0 - 0 0
+360 0 - -1 0
+390 0 - 0 0
+# turn around at full tilt: turn dash, dash, run right; release
+450 0 - 1 0
+480 0 - 0 0
+# full hop (jump held 10 ticks), double jump, fast fall, land (Fox's full hop lasts ~36 ticks)
+520 0 X 0 0
+530 0 - 0 0
+540 0 X 0 0
+542 0 - 0 0
+575 0 - 0 -1
+585 0 - 0 0
+# short hop (jump held 2 ticks), land
+660 0 X 0 0
+662 0 - 0 0
+# crouch, stand up
+720 0 - 0 -1
+760 0 - 0 0
+# tap jump with the stick
+800 0 - 0 1
+803 0 - 0 0
+# walk right from standing facing left
+860 0 - 0.4 0
+900 0 - 0 0

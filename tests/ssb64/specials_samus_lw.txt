@@ -1,0 +1,23 @@
+# Samus's Bomb (ref: ftsamusspeciallw.c, wpsamusbomb.c): special LW.
+# The bomb is dropped 60 above her origin on the script's flag 0 (upward speed 10), falls under gravity 1.0
+# (terminal speed 50), spins, bounces off the floor at 0.6 (and rolls once a bounce is slower than 8), turns off
+# walls and ceilings at 0.9, and after 100 frames, or when anything touches it, becomes a 180-size explosion
+# that lasts 6 frames.
+#   1. on the ground: the script's flag 3 lets the stick walk her (0.66 of the walk speed) while she places it
+#   2. a jump and an air bomb (an upward speed of 30, the drift at 0.66)
+#   3. a bomb dropped on the left platform's edge so it rolls on the floor and falls off
+# Dream Land, Samus 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters samus mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 -80
+401 0 - -50 0
+460 0 - 0 0
+600 0 U 0 0
+601 0 - 0 0
+615 0 B 30 -80
+616 0 - 30 0
+700 0 - 0 0
+900 0 - 0 0

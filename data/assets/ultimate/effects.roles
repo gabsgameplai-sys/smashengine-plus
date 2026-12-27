@@ -1,0 +1,38 @@
+# Ultimate's effect packages that are neither a fighter's nor a stage's: who owns each (effect/<kind>/<owner>/ef_<owner>.eff),
+# for the effect catalogue (research/assets.md "Ultimate", "Effects"). Our research notes: the folders are the archive's, the
+# display names the public English names of the bosses, enemies and screens. No game data. Assist Trophies and Poke Ball
+# Pokemon take their names from ui_item_db.prc, the fighters from fighters.roles.
+#   fxowner <kind>/<owner> | <group> | <display name> | <what it is>
+fxowner system/common | System | common effects | ef_common: the effects every fighter and the match's own code share (hits, dust, shields, KOs, items' arrival)
+fxowner system/item | Items | items | ef_item: the items' own effects
+fxowner boss/masterhand | Bosses | Master Hand | the boss of Classic Mode and World of Light
+fxowner boss/crazyhand | Bosses | Crazy Hand | Master Hand's partner boss
+fxowner boss/galleom | Bosses | Galleom | a World of Light and Classic Mode boss
+fxowner boss/ganonboss | Bosses | Ganon | Ganondorf's boss form (Classic Mode, World of Light)
+fxowner boss/dracula | Bosses | Dracula (first form) | the Castlevania boss's human form
+fxowner boss/dracula2 | Bosses | Dracula (second form) | the Castlevania boss's monster form
+fxowner boss/lioleusboss | Bosses | Rathalos | the Monster Hunter boss
+fxowner boss/marx | Bosses | Marx | the Kirby boss
+fxowner boss/kiila | Bosses | Galeem | World of Light's light boss
+fxowner boss/darz | Bosses | Dharkon | World of Light's dark boss
+fxowner enemy/metalface | Enemies | Metal Face | an enemy of the spirit battles and Classic Mode
+fxowner enemy/nabbit | Enemies | Nabbit | an enemy of the spirit battles
+fxowner enemy/yellowdevil | Enemies | Yellow Devil | an enemy of the spirit battles and Classic Mode
+fxowner enemy/subetenoyaminoou | Enemies | subetenoyaminoou | an enemy folder (its name: "king of all darkness"); not yet understood
+fxowner campaign/map | World of Light | the adventure map | ef_map: the World of Light map's own effects (the map stage's are under its stage package)
+fxowner ending/staffroll | Credits | the credits | ef_staffroll: the staff roll's effects
+fxowner ui/cleargetter | Menus | Challenger's approach and unlocks | a menu screen's effects (named by its folder)
+fxowner ui/compe | Menus | tournament | a menu screen's effects (named by its folder)
+fxowner ui/edgechallenge | Menus | edge challenge | a menu screen's effects (named by its folder)
+fxowner ui/matchup | Menus | match-up screen | a menu screen's effects (named by its folder)
+fxowner ui/melee | Menus | versus menus | a menu screen's effects (named by its folder)
+fxowner ui/menu | Menus | main menu | a menu screen's effects (named by its folder)
+fxowner ui/nfp | Menus | online (nfp) | a menu screen's effects (named by its folder)
+fxowner ui/raise | Menus | spirit training | a menu screen's effects (named by its folder)
+fxowner ui/result | Menus | results screen | a menu screen's effects (named by its folder)
+fxowner ui/result_kumite | Menus | results screen (Mob Smash) | a menu screen's effects (named by its folder)
+fxowner ui/return | Menus | return screen | a menu screen's effects (named by its folder)
+fxowner ui/spirits | Menus | spirits | a menu screen's effects (named by its folder)
+fxowner ui/spiritsboard | Menus | Spirit Board | a menu screen's effects (named by its folder)
+fxowner ui/standard | Menus | standard | a menu screen's effects (named by its folder)
+fxowner ui/summon | Menus | spirit summon | a menu screen's effects (named by its folder)

@@ -1,0 +1,10 @@
+# Brawl items: the life of a food item. Judge 7 hits Fox and drops an apple (food: itKind 64, variation 0; the press tick of sp_gnw_judge_apple),
+# which nobody takes: it lies until its life runs out and it goes (Final Destination). Port 0 is Game & Watch (x=+60), port 1 (Fox) at x=-60, idle.
+fighters gamewatch fox
+stage final
+items off
+
+215 0 - -127 0
+350 0 - 0 0
+404 0 B -127 0
+406 0 - 0 0

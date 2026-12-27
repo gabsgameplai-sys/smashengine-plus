@@ -1,0 +1,16 @@
+# Ice Shot into Fox's reflector (ref: itClimbersIce_Logic90_Reflected: it_80273030): Popo throws at Fox from close, Fox shines as the block comes
+# and holds it; the block turns round (it is Fox's now), flies back and hits Popo. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+
+125 0 - 0 0
+130 0 - 127 0
+196 0 - 0 0
+240 0 B 0 0
+243 0 - 0 0
+262 1 B 0 -127
+263 1 B 0 0
+300 1 - 0 0
+400 0 - 0 0

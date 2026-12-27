@@ -1,0 +1,11 @@
+# Brawl specials: Ice Climbers (Popo, x=+60, Nana beside him) Blizzard against the dummy (run in, then down B) (Final Destination).
+# Port 0 plays, port 1 (Fox, x=-60) is a dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+265 0 - 0 0
+270 0 B 0 -127
+272 0 - 0 0

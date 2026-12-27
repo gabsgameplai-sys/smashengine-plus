@@ -1,0 +1,15 @@
+# Brawl specials: Pit steering his arrow with the stick (in the air, where the arrow's start is exact).
+# Port 0 full-hops on tick 220, taps B on tick 245, then holds the stick up from tick 270 to 285 and down to 305.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+245 0 B 0 0
+247 0 - 0 0
+270 0 - 0 127
+285 0 - 0 -127
+305 0 - 0 0
+420 0 - 0 0

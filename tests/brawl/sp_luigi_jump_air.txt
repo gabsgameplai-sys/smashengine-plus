@@ -1,0 +1,11 @@
+# Brawl specials: Luigi's Super Jump Punch from the air.
+# Port 0 runs off the ledge and presses up-B on tick 262.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+244 0 - 0 0
+262 0 B 0 100
+264 0 - 0 0

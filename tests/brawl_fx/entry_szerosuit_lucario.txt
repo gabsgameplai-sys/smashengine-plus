@@ -1,0 +1,6 @@
+# Brawl: the match start's entrances of szerosuit (port 0, ticks 0-120) and lucario (port 1, from 89); nobody acts (research/entrances.md).
+fighters szerosuit lucario
+stage final
+items off
+
+225 0 - 0 0

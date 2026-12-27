@@ -1,0 +1,13 @@
+# Brawl specials: Falco's up special on the ground along the floor (Final Destination).
+# Port 0 (x=+60, facing left) presses up-B on tick 220, then holds the stick forward and a little down (more
+# than 90 degrees from the floor normal) through the charge; port 1 is a dummy out of reach.
+# Expect: SpecialHi (0x117) starts on the ground and slides along the floor (Fire.initStatus's ground
+# branch: the stop energy along the floor at IC 4020, the x angle from the touch normal).
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+222 0 - -100 -25
+300 0 - 0 0

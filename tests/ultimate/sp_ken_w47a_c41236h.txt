@@ -1,0 +1,15 @@
+# ken: wave 47a, 41236 + A with A held 44 ticks. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w47a_c41236h.txt out.jsonl --ticks 699
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+450 0 - 1 0
+453 0 - 1 -1
+456 0 - 0 -1
+459 0 - -1 -1
+462 0 A -1 0
+506 0 - 0 0

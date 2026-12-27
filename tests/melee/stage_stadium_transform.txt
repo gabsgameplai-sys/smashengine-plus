@@ -1,0 +1,14 @@
+# Pokemon Stadium's transformation cycle (gr/grpstadium.c grStadium_801D4548) from the neutral form:
+# the timer starts at GO (3600 + HSD_Randi(200), fed), the form is drawn (rock with this seed), its
+# file loads (the frames fed from the trace: stage.ps_load), the display counts down (300 frames),
+# the neutral form shrinks (its root's scale Y) and waits 60 frames, rock grows from 10 below over
+# 120 frames while neutral sinks, and 1200..1800 frames later it all runs back to neutral. Both Foxes
+# stand on the neutral platforms, ride them down as they shrink, get pushed by rock's rising walls and
+# lifted onto its platform (the moving lines' remap), and ride rock down again on the way back.
+fighters fox fox
+stage pstadium
+skip_entry
+items off
+
+0 0 - 0 0
+0 1 - 0 0

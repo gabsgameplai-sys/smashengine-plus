@@ -1,0 +1,313 @@
+# faces.toml — where the face is in the official artwork (import/artfaces.h), edited by the art studio (--art-studio).
+[global]
+target = [0.5, 0.3]
+layers = ["yoshi", "kirby"]
+
+[banjo_and_kazooie]
+face = [0.403, 0.3419]
+zoom = 1.3093
+
+[bayonetta]
+face = [0.4748, 0.3816]
+zoom = 1.1025
+
+[bowser]
+face = [0.645, 0.4395]
+zoom = 1.6237
+
+[byleth]
+face = [0.5613, 0.2921]
+zoom = 1.0448
+
+[captain_falcon]
+face = [0.499, 0.2504]
+zoom = 1.1329
+
+[chrom]
+face = [0.3718, 0.2855]
+zoom = 1.2731
+
+[cloud]
+face = [0.2122, 0.3497]
+zoom = 1.2763
+
+[corrin]
+face = [0.687, 0.3082]
+zoom = 0.995
+
+[daisy]
+face = [0.3965, 0.3258]
+zoom = 1.097
+
+[dark_pit]
+face = [0.5945, 0.3644]
+zoom = 1.3401
+
+[dark_samus]
+face = [0.6123, 0.3028]
+zoom = 1.0474
+
+[diddy_kong]
+face = [0.5653, 0.313]
+zoom = 1.0395
+
+[donkey_kong]
+face = [0.5824, 0.3012]
+
+[dr_mario]
+face = [0.3855, 0.26]
+zoom = 1.0997
+
+[duck_hunt]
+face = [0.4044, 0.3688]
+zoom = 1.2155
+
+[falco]
+face = [0.6091, 0.3291]
+zoom = 1.2095
+
+[fox]
+face = [0.4261, 0.2816]
+zoom = 1.1576
+
+[ganondorf]
+face = [0.4559, 0.2642]
+zoom = 1.4775
+
+[greninja]
+face = [0.3466, 0.3374]
+zoom = 1.2702
+
+[hero]
+face = [0.3514, 0.3146]
+
+[ice_climbers]
+face = [0.4916, 0.2197]
+zoom = 0.889
+
+[ike]
+face = [0.3908, 0.2921]
+zoom = 1.1576
+
+[incineroar]
+face = [0.3971, 0.3151]
+
+[inkling]
+face = [0.4916, 0.2687]
+zoom = 1.0997
+
+[isabelle]
+face = [0.5559, 0.3203]
+zoom = 1.0372
+
+[jigglypuff]
+face = [0.5441, 0]
+zoom = 0.6213
+
+[joker]
+face = [0.3809, 0.3291]
+
+[kazuya]
+face = [0.4822, 0.3499]
+
+[king_dedede]
+face = [0.5609, 0.3183]
+zoom = 1.1518
+
+[king_k_rool]
+face = [0.5546, 0.2852]
+zoom = 1.2587
+
+[kirby]
+face = [0.4492, 0.1601]
+zoom = 0.8104
+
+[link]
+face = [0.5911, 0.4062]
+zoom = 1.3401
+
+[little_mac]
+face = [0.3887, 0.2667]
+zoom = 1.2155
+
+[lucario]
+face = [0.4294, 0.3307]
+
+[lucas]
+face = [0.6051, 0.2809]
+zoom = 1.0447
+
+[lucina]
+face = [0.5189, 0.2428]
+zoom = 1.1576
+
+[luigi]
+face = [0.6745, 0.2944]
+zoom = 0.995
+
+[mario]
+face = [0.2606, 0.3694]
+zoom = 1.1954
+
+[marth]
+face = [0.5177, 0.3136]
+zoom = 1.1025
+
+[mega_man]
+face = [0.2866, 0.2953]
+zoom = 1.2155
+
+[meta_knight]
+face = [0.5464, 0.1974]
+zoom = 0.834
+
+[mewtwo]
+face = [0.645, 0.2477]
+zoom = 1.2763
+
+[mr_game_and_watch]
+face = [0.3803, 0.2625]
+zoom = 1.022
+
+[ness]
+face = [0.5144, 0.2616]
+zoom = 1.0422
+
+[olimar]
+face = [0.4811, 0.2586]
+zoom = 0.95
+
+[pac_man]
+face = [0.3908, 0.3104]
+zoom = 1.0474
+
+[palutena]
+face = [0.4979, 0.4264]
+zoom = 1.6801
+
+[peach]
+face = [0.6047, 0.3612]
+zoom = 1.0834
+
+[pichu]
+face = [0.3214, 0.0547]
+zoom = 0.6661
+
+[pikachu]
+face = [0.3382, 0.2297]
+zoom = 0.8935
+
+[piranha_plant]
+face = [0.6225, 0.2809]
+zoom = 1.0226
+
+[pit]
+face = [0.441, 0.374]
+zoom = 1.3401
+
+[pyra]
+face = [0.508, 0.2665]
+zoom = 1.3036
+
+[richter]
+face = [0.5525, 0.4333]
+zoom = 1.3371
+
+[ridley]
+face = [0.2794, 0.4231]
+zoom = 1.5281
+
+[rob]
+face = [0.6621, 0.2456]
+zoom = 1.1099
+
+[robin]
+face = [0.5693, 0.3474]
+zoom = 1.3401
+
+[rosalina]
+face = [0.334, 0.3016]
+zoom = 1.3401
+
+[roy]
+face = [0.2983, 0.3311]
+zoom = 1.2094
+
+[samus]
+face = [0.4831, 0.3882]
+zoom = 1.1463
+
+[sephiroth]
+face = [0.5205, 0.3788]
+zoom = 1.5214
+
+[sheik]
+face = [0.4517, 0.3229]
+zoom = 1.2004
+
+[shulk]
+face = [0.2689, 0.4005]
+zoom = 1.6252
+
+[simon]
+face = [0.4412, 0.2796]
+zoom = 1.2155
+
+[snake]
+face = [0.8193, 0.3163]
+zoom = 1.05
+
+[sonic]
+face = [0.5587, 0.2681]
+zoom = 1.0997
+
+[sora]
+face = [0.4666, 0.305]
+zoom = 1.0196
+
+[squirtle]
+face = [0.3636, 0.2641]
+
+[steve]
+face = [0.5093, 0.2472]
+zoom = 0.9476
+
+[terry]
+face = [0.4282, 0.3178]
+zoom = 1.3371
+
+[toon_link]
+face = [0.4463, 0.3162]
+zoom = 1.0587
+
+[villager]
+face = [0.3389, 0.3644]
+zoom = 1.1576
+
+[wario]
+face = [0.4773, 0.26]
+zoom = 1.0344
+
+[wii_fit_trainer]
+face = [0.7844, 0.2376]
+zoom = 1.2679
+
+[wolf]
+face = [0.5885, 0.2263]
+zoom = 1.4677
+
+[yoshi]
+face = [0.5975, 0.2787]
+zoom = 1.0161
+
+[young_link]
+face = [0.6235, 0.297]
+zoom = 1.1432
+
+[zelda]
+face = [0.5049, 0.2648]
+zoom = 1.1025
+
+[zero_suit_samus]
+face = [0.522, 0.2745]
+zoom = 1.2094

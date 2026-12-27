@@ -1,0 +1,9 @@
+# KO scratch: pikachu runs off the edge of Final Destination.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+300 0 - 0 0
+900 0 - 0 0

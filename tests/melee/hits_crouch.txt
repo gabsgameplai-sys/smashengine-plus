@@ -1,0 +1,16 @@
+# Crouch cancel: port 1 crouches (stick held down from tick 150, SquatWait) and takes Fox's
+# up-smash at 30%. Knockback is scaled by ftCommonData.kb_squat_mul and the hitlag by x1A0
+# (ftCo_Damage_CalcKnockback, ftCommon_CalcHitlag); the held stick is also down DI and SDI.
+# Positioning as in hits_jab.txt.
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 30
+
+130 0 - 127 0
+150 1 - 0 -127
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+240 1 - 0 0

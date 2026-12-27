@@ -1,0 +1,18 @@
+# Mario wall jumps off Final Destination's right wall a few frames after meeting it (the wall jump's window counting up,
+# ftWallJump_8008169C): he runs off the right edge, double jumps back into the wall's vertical part under the edge,
+# keeps drifting into it, then flicks the stick away. Port 1 stands still.
+fighters mario fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# dash and run right off the edge, drift back
+130 0 - 127 0
+229 0 - -127 0
+# double jump back into the wall
+250 0 X -127 0
+252 0 - -127 0
+# the stick flicked away from the wall on his second frame against it
+256 0 - 127 0
+258 0 - 0 0

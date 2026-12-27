@@ -1,0 +1,12 @@
+# sonic: Spring Jump (up B) on the floor, a drift left onto the floor away from the spring, then up B again while it stands (playtest 2026-12-19, sonic-fox note 2). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_pt_spring2.txt out.jsonl --ticks 720
+fighters sonic fox
+stage end
+items off
+
+300 0 B 0 1
+302 0 - 0 0
+330 0 - -1 0
+420 0 - 0 0
+480 0 B 0 1
+482 0 - 0 0

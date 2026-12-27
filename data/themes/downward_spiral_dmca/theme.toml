@@ -1,0 +1,45 @@
+# Downward Spiral DMCA: a weird theme (data/themes/README.md "Downward Spiral DMCA"), night only. No stage select: every match goes
+# straight to Final Destination (the first of these stages the match can be played on: its fighters' game's), drawn as a flat
+# silhouette with a sickly green rim in front of the theme's own background, a toxic green and purple vortex that drains toward a
+# dark eye while pictures of fan games and the news of their takedowns are pulled into it. Everyone wears a black business suit and
+# sunglasses.
+# All media is yours: `python3 tools/themes/dmca_import.py SRC` fills media/ from your own files (never shipped). Anything missing
+# is left out (the log says which): without the pictures the vortex runs alone, without a song the room plays the other (or, with
+# neither, the stage's own music).
+name = "Downward Spiral DMCA"
+group = "weird"
+order = 1
+background = "dmca"
+night_only = true
+# The menu music, drawn once per visit to the character select from the room's synced state (so every player hears the same song):
+# "DMCA" 4 times in 5, "Dust Devil" 1 in 5 (one alternative and its chance: the one number the room needs to agree on). A match
+# plays the same song straight through from the select screen and LOADING, without a break (music = ["menu"]).
+menu_music = "media/music/dmca.ogg"
+menu_alt = "media/music/dust_devil.ogg"
+menu_alt_chance = 0.2
+stage = "melee:last"
+stage_alt = ["ultimate:end", "brawl:final", "sm4sh:endf", "ssb64:metal"]
+music = ["menu"]
+
+[stage_mod]
+silhouette = true
+rim = "#8dff2e"
+
+[[props]]
+kind = "suit"
+set = "business"
+
+[[props]]
+kind = "sunglasses"
+
+[[song]]
+file = "media/music/dmca.ogg"
+title = "DMCA — /v/ the Musical IV"
+artist = "kiwimannen"
+art = "media/img/song_dmca.jpg"
+
+[[song]]
+file = "media/music/dust_devil.ogg"
+title = "Dust Devil"
+artist = "D-Code"
+art = "media/img/song_dust_devil.jpg"

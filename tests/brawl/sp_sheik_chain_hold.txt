@@ -1,0 +1,11 @@
+# Brawl specials: Sheik's Chain with B held for 480 ticks and the stick at rest (Final Destination): the swing lasts as long as B is held and
+# the line stays out (it once vanished after 130 ticks). Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60). Claim brawl.sheik.chain-hold.
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+224 0 B 0 0
+700 0 - 0 0
+900 0 - 0 0

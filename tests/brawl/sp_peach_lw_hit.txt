@@ -1,0 +1,12 @@
+# Brawl specials: Peach, Vegetable pulled and thrown at Fox (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+247 1 - 0 0
+300 0 B 0 -127
+302 0 - 0 0
+350 0 A -127 0
+352 0 - 0 0
+500 0 - 0 0

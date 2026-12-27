@@ -1,0 +1,12 @@
+# fox: a turn to the right (away from an idle Fox), then Fire Fox aimed up and to the right (stick held through the start): the aim of a rush facing right. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_firefox_dirr.txt out.jsonl --ticks 800
+fighters fox fox
+stage end
+items off
+dummy 1
+
+330 0 - 1 0
+335 0 - 0 0
+380 0 B 0.7 0.7
+382 0 - 0.7 0.7
+460 0 - 0 0

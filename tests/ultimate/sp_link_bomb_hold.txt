@@ -1,0 +1,17 @@
+# link: the Remote Bomb pulled (down B) and held until it goes off in the hands, then another pulled and thrown back (stick away, A) and a third thrown down. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_bomb_hold.txt out.jsonl --ticks 1000
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0
+640 0 A 1 0
+642 0 - 0 0
+760 0 B 0 -1
+762 0 - 0 0
+800 0 A 0 -1
+802 0 - 0 0

@@ -1,0 +1,17 @@
+# Mario's Mario Tornado (ftmariospeciallw.c) spun into a standing dummy: a run up to it, then down B with the stick forward; the spin's
+# hitboxes (the script's multi-hit: bones 10, 33 and 0), the ground speed from the stick (CalcGroundAccel_AccelToLStickX,
+# falling by friction_end after the script's cmd_vars[0]) and the spin's end back on the floor.
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+190 0 - 0 0
+245 0 B 90 -127
+246 0 - 90 -127
+253 0 - 90 0
+365 0 - 0 0
+# --ticks 345

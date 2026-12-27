@@ -1,0 +1,15 @@
+# bayonetta: sp_bayonetta_wt_fsmash with Fox at 100%: the slow's length against an attacker with damage (PB-SLOWMO, claim sm4sh.bayonetta.witch-time-duration).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_bayonetta_wt_pct.txt out.jsonl --ticks 800
+fighters bayonetta fox
+stage end
+items off
+percent 1 100
+
+300 0 - 1 0
+350 0 - 0 0
+380 1 - -0.4 0
+390 1 - 0 0
+390 0 B 0 -1
+391 1 A -1 0
+392 1 - 0 0
+393 0 - 0 0

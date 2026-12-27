@@ -1,0 +1,16 @@
+# ness: PSI Magnet (down B) in the air after a full jump while Fox fires his blaster twice, Ness at 40 percent. Final Destination, items off, Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_magnet_air.txt out.jsonl --ticks 700
+fighters ness fox
+stage end
+items off
+percent 0 40
+
+300 0 X 0 0
+302 0 - 0 0
+316 1 B 0 0
+318 1 - 0 0
+322 0 B 0 -1
+324 0 B 0 0
+346 1 B 0 0
+348 1 - 0 0
+420 0 - 0 0

@@ -1,0 +1,20 @@
+# Copy Ganondorf: the Warlock Punch (GnSpecialN, GnSpecialAirN aimed down by the stick; Kirby's Ganondorf hat uses the Captain attributes).
+fighters kirby ganon
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+540 0 X 0 0
+542 0 - 0 0
+560 0 B 0 -70
+562 0 - 0 0
+800 0 - 0 0

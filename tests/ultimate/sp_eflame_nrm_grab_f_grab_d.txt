@@ -1,0 +1,30 @@
+# eflame: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_eflame_nrm_grab_f_grab_d.txt out.jsonl --ticks 955
+fighters eflame fox
+stage end
+items off
+#! bodies
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+441 0 - -0.7 0
+449 0 - 0 0
+451 0 Z 0 0
+453 0 - 0 0
+481 0 A 0 0
+483 0 - 0 0
+518 0 - -1 0
+524 0 - 0 0
+601 0 - -1 0
+633 0 - 0 0
+661 0 - -0.35 0
+671 0 - 0 0
+673 0 Z 0 0
+675 0 - 0 0
+703 0 A 0 0
+705 0 - 0 0
+740 0 A 0 0
+742 0 - 0 0
+777 0 - 0 -1
+783 0 - 0 0

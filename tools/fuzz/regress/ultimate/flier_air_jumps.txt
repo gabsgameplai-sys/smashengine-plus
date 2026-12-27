@@ -1,0 +1,18 @@
+# Banjo & Kazooie jump and take both air jumps (FLY, then FLY again): the second used to be JUMP_AERIAL, whose jump_aerial_f / _b they have no clip of
+# regress: until 200, expect no bind_pose (tools/fuzz/fuzz.py --regress ultimate)
+game ultimate
+fighters buddy fox
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+30 0 X 0 0 0 0
+32 0 - 0 0 0 0
+50 0 X 0 0 0 0
+52 0 - 0 0 0 0
+70 0 X -60 0 0 0
+72 0 - 0 0 0 0
+90 0 X 0 0 0 0
+92 0 - 0 0 0 0
+200 0 - 0 0 0 0

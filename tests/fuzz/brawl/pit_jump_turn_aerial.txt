@@ -1,0 +1,104 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/brawl/pit_jump_turn_aerial.txt
+# Pit's multi-jump with the stick back turns him on its table through the aerial out of it (as metaknight_jump_turn_aerial; 2026-11-20).
+game brawl
+fighters pit pit
+stage BATTLEFIELD
+seed 50
+opp mash
+skip_entry
+items off
+place 0 1 35 1.20000005 1
+place 0 0 53 1.20000005 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 166 0
+place 407 1 60 1.20000005 -1
+place 407 0 10 1.20000005 1
+place 408 1 35 1.20000005 1
+place 408 0 53 1.20000005 -1
+probe 479 0
+place 554 1 35 1.20000005 -1
+place 554 0 -6 -9.80000019 1
+probe 1000 0
+place 1116 1 35 1.20000005 1
+place 1116 0 53 1.20000005 -1
+probe 1357 0
+place 1361 1 35 1.20000005 1
+place 1361 0 53 1.20000005 -1
+probe 1991 0
+place 2046 1 35 1.20000005 -1
+place 2046 0 17 1.20000005 1
+probe 2167 0
+place 2196 1 35 1.20000005 1
+place 2196 0 53 1.20000005 -1
+probe 2697 0
+place 3067 1 60 1.20000005 -1
+place 3067 0 10 1.20000005 1
+place 3073 1 35 1.20000005 1
+place 3073 0 53 1.20000005 -1
+probe 3184 0
+place 3185 1 35 1.20000005 1
+place 3185 0 53 1.20000005 -1
+probe 3366 0
+place 3384 1 35 1.20000005 1
+place 3384 0 53 1.20000005 -1
+probe 3495 0
+place 3624 1 35 1.20000005 -1
+place 3624 0 17 1.20000005 1
+probe 3735 0
+place 3754 1 35 1.20000005 -1
+place 3754 0 -6 -9.80000019 1
+probe 4200 0
+place 4290 1 35 1.20000005 -1
+place 4290 0 17 1.20000005 1
+probe 4650 0
+place 4707 1 35 1.20000005 -1
+place 4707 0 17 1.20000005 1
+probe 4868 0
+place 4937 1 35 1.20000005 1
+place 4937 0 53 1.20000005 -1
+probe 4998 0
+place 5046 1 35 1.20000005 1
+place 5046 0 53 1.20000005 -1
+probe 5569 0
+place 5627 1 35 1.20000005 -1
+place 5627 0 -6 -9.80000019 1
+probe 6073 0
+place 6128 1 35 1.20000005 -1
+place 6128 0 17 1.20000005 1
+probe 6200 0
+place 6282 1 35 1.20000005 -1
+place 6282 0 17 1.20000005 1
+probe 6363 0
+6386 1 - -89 8 0 0
+place 6390 1 35 1.20000005 -1
+place 6390 0 17 1.20000005 1
+6391 0 A 0 -127 0 0
+6393 0 A 0 0 0 0
+6393 1 - 13 117 0 0
+6401 1 - -61 -121 127 0
+6402 1 - -61 -121 0 0
+6408 1 Z 101 108 0 0
+6409 1 - 101 108 0 0
+6425 1 - 71 102 127 0
+6426 1 - 71 102 0 0
+6440 1 - 125 -107 -127 0
+6441 1 - 125 -107 0 0
+6448 1 - 0 0 0 0
+6453 0 - 0 0 0 0
+6472 1 B 68 103 0 0
+6473 1 - 68 103 0 0
+6489 1 d -27 94 0 0
+6490 1 - -27 94 0 0
+probe 6501 0
+6508 1 - -89 37 0 0
+6524 1 - 0 53 0 0
+6534 1 A -114 85 0 0
+6535 1 - -114 85 0 0
+6551 1 - -56 112 0 0
+6563 1 A 56 31 0 0
+6564 1 - 56 31 0 0
+6572 1 X 108 69 0 0
+6573 1 - 108 69 0 0
+end 6578

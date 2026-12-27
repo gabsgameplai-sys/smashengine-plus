@@ -1,0 +1,12 @@
+# Brawl tether: link grabs a Marth dummy (stops at tick 285) and then presses - with the stick at (0, 127) at tick 385.
+fighters link marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+285 0 - 0 0
+325 0 Z 0 0
+327 0 - 0 0
+385 0 - 0 127
+388 0 - 0 0

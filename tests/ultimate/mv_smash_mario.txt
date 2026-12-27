@@ -1,0 +1,47 @@
+# mario: tilt or smash from the stick position when A is pressed on the same tick (wave 26b), forward / up / down.
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_smash_mario.txt out.jsonl --ticks 1228
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 A -0.3 0 0 0
+342 0 - -0.3 0 0 0
+348 0 - 0 0 0 0
+406 0 A 0.6 0 0 0
+408 0 - 0.6 0 0 0
+414 0 - 0 0 0 0
+472 0 A -0.7 0 0 0
+474 0 - -0.7 0 0 0
+480 0 - 0 0 0 0
+538 0 A 0.75 0 0 0
+540 0 - 0.75 0 0 0
+546 0 - 0 0 0 0
+604 0 A -0.8 0 0 0
+606 0 - -0.8 0 0 0
+612 0 - 0 0 0 0
+670 0 A 0.9 0 0 0
+672 0 - 0.9 0 0 0
+678 0 - 0 0 0 0
+736 0 A -1 0 0 0
+738 0 - -1 0 0 0
+744 0 - 0 0 0 0
+802 0 A 0 0.6 0 0
+804 0 - 0 0.6 0 0
+810 0 - 0 0 0 0
+868 0 A 0 0.8 0 0
+870 0 - 0 0.8 0 0
+876 0 - 0 0 0 0
+934 0 A 0 1 0 0
+936 0 - 0 1 0 0
+942 0 - 0 0 0 0
+1000 0 A 0 -0.6 0 0
+1002 0 - 0 -0.6 0 0
+1008 0 - 0 0 0 0
+1066 0 A 0 -0.8 0 0
+1068 0 - 0 -0.8 0 0
+1074 0 - 0 0 0 0
+1132 0 A 0 -1 0 0
+1134 0 - 0 -1 0 0
+1140 0 - 0 0 0 0

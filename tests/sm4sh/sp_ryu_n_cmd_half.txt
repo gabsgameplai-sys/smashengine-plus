@@ -1,0 +1,13 @@
+# ryu inputs back, down-back, down, down-forward, forward then B at 3 ticks a step (the Shakunetsu command).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_n_cmd_half.txt out.jsonl --ticks 660
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+320 0 - -1 0
+323 0 - -0.7 -0.7
+326 0 - 0 -1
+329 0 - 0.7 -0.7
+332 0 B 1 0
+334 0 - 0 0

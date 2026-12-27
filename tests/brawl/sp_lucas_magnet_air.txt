@@ -1,0 +1,12 @@
+# Brawl: Lucas's PSI Magnet in the air.
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+
+236 0 B 0 -127
+238 0 B 0 0
+280 0 - 0 0

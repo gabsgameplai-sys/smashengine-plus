@@ -1,0 +1,12 @@
+# Fox fires his blaster at 380; murabito presses B at 393 (Pocket catches the laser if its window is open), and again at 470 (lets go of what it holds).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_n_laser_393.txt out.jsonl --ticks 640
+fighters murabito fox
+stage end
+items off
+
+380 1 B 0 0
+381 1 - 0 0
+393 0 B 0 0
+394 0 - 0 0
+470 0 B 0 0
+471 0 - 0 0

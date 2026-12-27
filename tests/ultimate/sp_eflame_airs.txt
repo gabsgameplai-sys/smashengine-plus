@@ -1,0 +1,20 @@
+# Pyra: the three air specials after full jumps, 220 ticks apart (neutral B, side B away from Fox, up B). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_eflame_airs.txt out.jsonl --ticks 1000
+fighters eflame fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 1 0
+548 0 - 0 0
+740 0 X 0 0
+742 0 - 0 0
+766 0 B 0 1
+768 0 - 0 0

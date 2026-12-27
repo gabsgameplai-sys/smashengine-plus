@@ -1,0 +1,16 @@
+# lucario: a jump toward Fox, Force Palm in the air next to him; then a jump and Aura Sphere (tap) down onto him. Final Destination, items off. (wave 33c) Re-recorded in wave 43e with the probe naming the Force Palm burst (lucario_qigong).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_w43e_palmair.txt out.jsonl --ticks 800
+fighters lucario fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 X -1 0
+302 0 - -1 0
+330 0 B -1 0
+332 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+540 0 B 0 -1
+542 0 - 0 0

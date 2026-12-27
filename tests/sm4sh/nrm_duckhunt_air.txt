@@ -1,0 +1,14 @@
+# duckhunt: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_duckhunt_air.txt out.jsonl --ticks 488
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+348 0 - 0 0
+384 0 X 0.5 0
+386 0 - 0.5 0
+389 0 A 0 0
+391 0 - 0 0
+392 0 - 0 0

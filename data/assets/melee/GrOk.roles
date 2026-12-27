@@ -1,0 +1,14 @@
+stage GrOk | Kongo Jungle (N64) | groldkongo.c
+gobj 0 | logic | map anchors (no meshes) | traced | groldkongo.c:stageGObj0_OnInit | 25 joints, no meshes; on_init Ground_StartMapAnim
+gobj 1 | hazard | barrel cannon (rotates, travels, shoots fighters) | traced | groldkongo.c:stageGObj1_OnInit,stageGObj1_GObjProc,grOldKongo_80210454 | joint 1 spins about Z to random 45-degree targets; anim set 0 playback speed (grAnime_801C7A04) moves it along its path; a fighter within range is captured (ftCo_800C0764) and later fired with a hit capsule along the barrel angle
+joint 1 1 | hazard | barrel (rotating part) | traced | groldkongo.c:stageGObj1_GObjProc | HSD_JObjSetRotationZ each frame; Ground_801C4D70 tracks its position and angle for capture
+moves 1 1 | spin state machine: accelerate, hold, settle on a random direction chosen by the rrate_barrel_* weights | groldkongo.c:stageGObj1_GObjProc,grOldKongo_80210650
+moves 1 | path animation speed ramps up and down between stops | groldkongo.c:stageGObj1_GObjProc
+effect 1 | 0x405 | efSync_Spawn at the captured fighter when entering the barrel | groldkongo.c:grOldKongo_80210454
+item - | barrel hit capsule | damage/angle/knockback from yakumono params, fired at barrel angle plus 90 degrees | groldkongo.c:stageGObj1_GObjProc
+gobj 2 | prop | bird flying across the background | traced | groldkongo.c:stageGObj2_OnInit,stageGObj2_GObjProc | root hidden; after a random wait sets Y (about 70 plus or minus range), Z=-200, X just outside the camera on a random side, shows joint 1 (from the left) or joint 3 (from the right) and plays anim 0; hides when done
+joint 2 1 | prop | left-entering bird | traced | groldkongo.c:stageGObj2_GObjProc | unhidden when the spawn side is left
+joint 2 3 | prop | right-entering bird | traced | groldkongo.c:stageGObj2_GObjProc | unhidden when the spawn side is right
+gobj 3 | geometry | main stage with two collision-linked parts | traced | groldkongo.c:stageGObj3_OnInit,stageGObj3_GObjProc,grOk_803E6580 | StageData GrJoint table links coll 0 to joint 1 and coll 1 to joint 2 of this GObj; per-frame UpdateMapColl; flags (1<<30)|(1<<31); the remaining meshes are the stage body and scenery
+joint 3 1 | platform | collision-linked part (coll line 0) | traced | groldkongo.c:grOk_803E6580 | collision follows this joint; nothing in code moves it beyond its animation
+joint 3 2 | platform | collision-linked part (coll line 1) | traced | groldkongo.c:grOk_803E6580 | same

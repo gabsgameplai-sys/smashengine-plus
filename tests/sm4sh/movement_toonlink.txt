@@ -1,0 +1,41 @@
+# Basic grounded/air movement for toonlink (port 0); fox (port 1, a CPU whose input the probe
+# overrides every tick) stands still. Final Destination, items off. The inputs of
+# movement_mario.txt plus a second, quicker walk (S4-17: the common movement statuses on a
+# fighter whose own Wait / Walk / Dash / Run lines or parameters differ, research/sm4sh/common_audit.md).
+#   probes/cemu/run_probe.py tests/sm4sh/movement_toonlink.txt out.jsonl --ticks 1000 --systrace auto
+# Ticks count from the first tick the fighters exist. Input starts at 300. Sticks are the game's own floats.
+fighters toonlink fox
+stage end
+items off
+
+# walk right (partial tilt), then a full dash into a run, release (run brake)
+300 0 - 0.4 0
+340 0 - 0 0
+360 0 - 1 0
+420 0 - 0 0
+# turn around at full tilt: turn dash, dash, run left; release
+450 0 - -1 0
+480 0 - 0 0
+# full hop (jump held 10 ticks), double jump, fast fall, land
+520 0 X 0 0
+530 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+600 0 - 0 -1
+610 0 - 0 0
+# short hop (jump held 2 ticks), land
+660 0 X 0 0
+662 0 - 0 0
+# crouch, stand up
+720 0 - 0 -1
+760 0 - 0 0
+# tap jump with the stick
+800 0 - 0 1
+803 0 - 0 0
+# walk left from standing facing right
+860 0 - -0.4 0
+900 0 - 0 0
+
+# a quicker walk (below the dash threshold), release
+920 0 - 0.65 0
+960 0 - 0 0

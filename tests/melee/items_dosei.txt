@@ -1,0 +1,20 @@
+# probe: items on (very high), Mr. Saturns only; Fox (port 2) picks the first up as it walks by and smash-throws it into the
+# next one falling from its spawn (it is knocked away, stands up and walks to the edge, where it turns); Fox (port 1) picks that
+# one up and holds it; a third rests where it landed, turns from the screen and walks off
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 7
+10 0 - 0 0
+410 1 - 60 0
+418 1 - 0 0
+425 1 A 0 0
+426 1 - 0 0
+460 1 A -127 0
+461 1 - 0 0
+620 1 - 0 0
+740 0 - -60 0
+746 0 - 0 0
+775 0 A 0 0
+776 0 - 0 0

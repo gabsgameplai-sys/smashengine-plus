@@ -1,0 +1,16 @@
+# Brawl specials: Ike's Quick Draw in the air towards a standing dummy, air_land (Final Destination).
+# Port 0 (Ike, x=+60) runs left from tick 215 to 262, full-hops on tick 285 and presses side-B (stick left) on tick 312; port 1 (Fox,
+# x=-60) is a dummy.
+# Expect: the air start landing at the end of its motion: the ground dash starts the same tick (claim brawl.anim.carried-end),
+# its search finds the dummy and SpecialSAttack hits him.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+285 0 X 0 0
+287 0 - 0 0
+312 0 B -127 0
+314 0 - 0 0

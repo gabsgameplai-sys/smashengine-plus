@@ -1,0 +1,12 @@
+# Brawl specials: Mario's fireball on the ground (Final Destination).
+# Port 0 (Mario, x=+60, facing left) presses B on tick 220; port 1 (Fox, x=-60) is a dummy.
+# Expect: SpecialN (0x112), the fireball article (wnMarioFireball, kind 0) leaving his hand, arcing and bouncing along the
+# floor (speed 75 frames of life) and expiring before it reaches Fox.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+300 0 - 0 0

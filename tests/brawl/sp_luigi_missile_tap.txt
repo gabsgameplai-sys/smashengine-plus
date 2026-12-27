@@ -1,0 +1,10 @@
+# Brawl specials: Luigi's Green Missile tapped (the shortest charge).
+# Port 0 presses side-B on tick 220 and releases on tick 224. Expect: SpecialSStart (0x113), SpecialSHold (0x117),
+# SpecialS (0x118) launched straight ahead, then SpecialSEnd (0x119).
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+220 0 B 100 0
+224 0 - 0 0

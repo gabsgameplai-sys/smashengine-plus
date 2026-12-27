@@ -1,0 +1,11 @@
+# Brawl specials: Olimar walks up to the Fox dummy and throws a Pikmin (side B) at it (Final Destination).
+fighters pikmin fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+255 0 - 0 0
+300 0 B -127 0
+302 0 - 0 0
+500 0 - 0 0

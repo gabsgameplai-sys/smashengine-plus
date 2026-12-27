@@ -1,0 +1,24 @@
+# Mario's Mario Tornado in the air (SpecialAirLw, ref: ftmariospeciallw.c): a full hop, down B, B tapped to rise (the first
+# tap's lift charges it, a second airtime tap does nothing more), the stick steering, the end (a fall, or the
+# landing lag of the attributes if they have one), then a second down B after landing.
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+145 0 B 0 -127
+146 0 - 50 -127
+152 0 B 50 0
+153 0 - 50 0
+160 0 B 50 0
+161 0 - 50 0
+168 0 B 50 0
+169 0 - 50 0
+176 0 B 50 0
+177 0 - 50 0
+260 0 - 0 0
+330 0 - 0 0

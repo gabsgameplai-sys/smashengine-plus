@@ -1,0 +1,27 @@
+# gamewatch: Judge (side B) five times with Fox 12 units in front (placed before each), the stick toward Fox: the hammer's hit on Fox. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_pt_judge_near.txt out.jsonl --ticks 1000
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+place 320 0 10 0 -1
+place 320 1 -2 0 1
+330 0 B -1 0
+332 0 - 0 0
+place 450 0 10 0 -1
+place 450 1 -2 0 1
+460 0 B -1 0
+462 0 - 0 0
+place 580 0 10 0 -1
+place 580 1 -2 0 1
+590 0 B -1 0
+592 0 - 0 0
+place 710 0 10 0 -1
+place 710 1 -2 0 1
+720 0 B -1 0
+722 0 - 0 0
+place 840 0 10 0 -1
+place 840 1 -2 0 1
+850 0 B -1 0
+852 0 - 0 0

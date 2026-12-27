@@ -1,0 +1,10 @@
+# mariod dashes 57 ticks from a standing Fox (sim hit), then: dashes to a standing Fox and presses B up (the punch's hits).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mariod_hi_hit.txt out.jsonl --ticks 617
+fighters mariod fox
+stage end
+items off
+
+300 0 - 1 0
+357 0 - 0 0
+397 0 B 0 1
+400 0 - 0 0

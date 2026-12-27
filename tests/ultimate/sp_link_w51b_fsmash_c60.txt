@@ -1,0 +1,14 @@
+# link: a charged forward smash (A held 70 ticks) at an idle Fox, the sword beam's scale / life / speed / power at that charge (wave 51b, ult.w51b.beam-charge). Final Destination, items off. The walk and stand-off are sp_link_nrm_fsmash's.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_w51b_fsmash_c60.txt out.jsonl --ticks 720
+fighters link fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+433 0 - -0.35 0
+438 0 - 0 0
+465 0 A -1 0
+467 0 A 0 0
+535 0 - 0 0

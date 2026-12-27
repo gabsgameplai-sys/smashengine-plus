@@ -1,0 +1,13 @@
+# simon: up tilt, then down tilt against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_m_tilt_ud.txt out.jsonl --ticks 670
+fighters simon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+417 0 - 0 0
+448 0 A 0 0.5
+450 0 - 0 0
+508 0 A 0 -0.5
+510 0 - 0 0

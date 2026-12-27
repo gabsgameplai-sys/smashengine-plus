@@ -1,0 +1,23 @@
+# ryu: wave 47a, 41236 + A with 4 ticks a step (span 16) and 6 ticks a step (span 24), after a run to the jab stand-off. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_w47a_slow41236.txt out.jsonl --ticks 776
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+440 0 - 0 0
+450 0 - 1 0
+454 0 - 1 -1
+458 0 - 0 -1
+462 0 - -1 -1
+466 0 A -1 0
+468 0 - 0 0
+600 0 - 1 0
+606 0 - 1 -1
+612 0 - 0 -1
+618 0 - -1 -1
+624 0 A -1 0
+626 0 - 0 0

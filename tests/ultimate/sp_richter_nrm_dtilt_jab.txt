@@ -1,0 +1,23 @@
+# richter: normals script 'nrm_tilts' (dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_richter_nrm_dtilt_jab.txt out.jsonl --ticks 871
+fighters richter fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+441 0 - -0.7 0
+451 0 - 0 0
+453 0 A 0 -0.6
+455 0 - 0 0
+533 0 - -1 0
+563 0 - 0 0
+588 0 - -0.7 0
+592 0 - 0 0
+594 0 A 0 0
+596 0 - 0 0
+610 0 A 0 0
+612 0 - 0 0
+624 0 A 0 0
+626 0 - 0 0

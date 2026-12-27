@@ -1,0 +1,13 @@
+# mech_shield_drop_slow: Battlefield: Fox on the right platform shields from 370 and moves the stick down slowly (-0.3 at 400 to -0.9 at 406) with the shield held (PB-W-S4-MECH2, claim sm4sh.guard.pass)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_shield_drop_slow.txt out.jsonl --ticks 520
+fighters mario fox
+stage battlefield
+items off
+dummy 0
+370 1 R 0 0
+400 1 R 0 -0.3
+402 1 R 0 -0.5
+404 1 R 0 -0.7
+406 1 R 0 -0.9
+420 1 R 0 0
+430 1 - 0 0

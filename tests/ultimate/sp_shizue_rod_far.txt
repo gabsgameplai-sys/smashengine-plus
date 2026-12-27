@@ -1,0 +1,11 @@
+# shizue: side B toward an idle Fox 72 units away (the rod misses), twice: standing (340) and after a short step (500). The articles are named (wave 35e). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_far.txt out.jsonl --ticks 800
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - 0 0
+500 0 B -1 0
+502 0 - 0 0

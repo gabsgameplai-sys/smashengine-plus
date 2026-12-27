@@ -1,0 +1,15 @@
+# Sonic's short Spin Dash from a jump: the hop hits Fox, the slide lands slower and runs off FD's right end
+# (claims sm4sh.sonic.dash-hop-hit, sm4sh.sonic.dash-edge).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters sonic, scenario sp_s_air), Cemu 1.1.7
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 0
+359 0 X 0 0
+361 0 - 0 0
+371 0 B 1 0
+374 0 - 0 0
+# --ticks 529

@@ -1,0 +1,25 @@
+# krool: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_nrm_dair_bair.txt out.jsonl --ticks 715
+fighters krool fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+449 0 - -0.7 0
+453 0 - 0 0
+455 0 X 0 0
+457 0 - 0 0
+464 0 - 0 0 0 -1
+466 0 - 0 0
+467 0 - 0 0
+531 0 - -1 0
+563 0 - 0 0
+595 0 - -0.7 0
+596 0 - 0 0
+598 0 X -1 0
+600 0 - -1 0
+607 0 - -1 0 1 0
+609 0 - 0 0
+610 0 - 0 0

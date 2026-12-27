@@ -1,0 +1,15 @@
+# Brawl specials: Captain Falcon's Falcon Punch reversed in the air (Final Destination).
+# Port 0 full-hops on tick 220, presses B on tick 232 and holds the stick back (right) from tick 235.
+# Expect: SpecialAirNTurn, the air momentum flipped with the facing (FalconPunchTurn.execStatus).
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0
+235 0 - 127 0
+244 0 - 0 0
+400 0 - 0 0

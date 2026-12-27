@@ -1,0 +1,12 @@
+# simon: a dash and a jump at an idle Fox, then the Cross (side B) thrown in the air. Final Destination, items off. (wave 55c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_w55c_cross_air.txt out.jsonl --ticks 700
+fighters simon fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 X -1 0
+358 0 - -1 0
+372 0 B -1 0
+374 0 - 0 0

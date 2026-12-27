@@ -1,0 +1,15 @@
+stage GrPs4 | Pokemon Stadium (rock form) | grpstadium.c
+gobj 0 | logic | camera/light joint holder (copy of GrPs.dat's, no meshes) | inferred | grpstadium.c:grStadium_OnInit | the live GObj 0 comes from GrPs.dat; 24 joints, no meshes
+gobj 1 | unused | placeholder (big screen lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D1290 | one empty joint
+gobj 2 | unused | placeholder (arena controller lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D13E0 | one empty joint
+gobj 3 | unused | placeholder (fire form lives in GrPs1.dat) | inferred | grpstadium.c:grStadium_801D1840 | one empty joint
+gobj 4 | unused | placeholder (grass form lives in GrPs2.dat) | inferred | grpstadium.c:grStadium_801D1648 | one empty joint
+gobj 5 | unused | placeholder (neutral form lives in GrPs.dat) | inferred | grpstadium.c:grStadium_801D1570 | one empty joint
+gobj 6 | geometry | rock form (main stage while the rock form is up) | traced | grpstadium.c:grStadium_801D1720,stageGObj6_GObjProc,grStadium_801D1808,grPs_803E1248 | created by the form controller when rock is picked; carries collision line 5 (StageData {5,6,0}); anim set 0; effect 0x7546 at the origin; removal kills the generator and disables line 5
+gobj 7 | unused | placeholder (water side piece lives in GrPs3.dat) | inferred | grpstadium.c:stageGObj7_8_OnInit | one empty joint
+gobj 8 | unused | placeholder (water side piece lives in GrPs3.dat) | inferred | grpstadium.c:stageGObj7_8_OnInit | one empty joint
+gobj 9 | unused | placeholder (water form lives in GrPs3.dat) | inferred | grpstadium.c:grStadium_801D1A38 | one empty joint; same data collision link {line 0, joint 7} as the other files
+joint 6 0 | geometry | rock form root | traced | grpstadium.c:grPs_803E1248 | collision line 5
+moves 6 | map animation set 0 (rise/sink scale Y by the controller) | grpstadium.c:grStadium_801D1720,grStadium_801D4548
+effect 6 | 0x7546 | generator at the origin, started at init, stopped on removal | grpstadium.c:grStadium_801D1720,grStadium_801D1808
+pass 6 | 0 | grpstadium.c:grStadium_801D1720

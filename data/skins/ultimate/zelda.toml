@@ -1,0 +1,8 @@
+# Zelda: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "alp_zelda_002_col"
+island = 1
+cluster = 0
+label = "hair.eyebrow"

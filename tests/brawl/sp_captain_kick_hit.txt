@@ -1,0 +1,13 @@
+# Brawl specials: Captain Falcon's Falcon Kick hitting the dummy (Final Destination).
+# Port 0 runs left, brakes short of Fox and presses down-B.
+# Expect: the kick's hit and Fox's launch.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+247 0 - 0 0
+287 0 B 0 -127
+289 0 - 0 0
+380 0 - 0 0

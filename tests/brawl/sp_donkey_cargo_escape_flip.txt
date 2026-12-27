@@ -1,0 +1,14 @@
+# Brawl: Donkey Kong carries the dummy that flips its stick right then left.
+fighters donkey fox
+stage final
+items off
+
+215 0 - -127 0
+268 0 - 0 0
+320 0 Z 0 0
+322 0 - 0 0
+360 0 - -127 0
+372 0 - 0 0
+385 1 - 127 0
+388 1 - -127 0
+400 1 - 0 0

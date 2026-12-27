@@ -1,0 +1,26 @@
+# Fox's blaster (neutral B) on Final Destination against a standing Fox dummy at x=+60.
+# Port 0 fires one grounded laser (B tap) that crosses the stage and hits port 1 (no hitstun:
+# Fox's laser hitbox has no knockback growth), then holds B for a looped volley, then short hops
+# and fires in the air (SpecialAirN, its landing lag).
+# GO is at tick 123 (see fox_movement.txt).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# grounded single shot
+130 0 B 0 0
+132 0 - 0 0
+# grounded volley: B pressed again during the loop keeps it going
+190 0 B 0 0
+192 0 - 0 0
+196 0 B 0 0
+198 0 - 0 0
+202 0 B 0 0
+204 0 - 0 0
+# short hop, laser at the top
+260 0 X 0 0
+261 0 - 0 0
+264 0 B 0 0
+266 0 - 0 0

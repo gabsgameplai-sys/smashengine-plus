@@ -1,0 +1,66 @@
+# Mashing out of Yoshi's egg (ref: ftcommoncaptureyoshi.c ftCommonYoshiEggProcPhysics): Mario (port 1, not a dummy) taps
+# A, then moves the stick across, while he is in the egg: every input takes 12 off the egg's 250-count (and counts the
+# effect's break animation at speed 5 on the frame it is mashed), so the egg breaks after about 21 inputs instead of
+# 250 frames. Then a second egg that Mario mashes out of with the stick alone, and a third where the mashing stops
+# one input short, so the egg breaks by itself.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+
+400 0 - 50 0
+447 0 - 0 0
+460 0 B 0 0
+461 0 - 0 0
+# mashing A from tick 520, every other frame
+520 1 A 0 0
+521 1 - 0 0
+522 1 A 0 0
+523 1 - 0 0
+524 1 A 0 0
+525 1 - 0 0
+526 1 A 0 0
+527 1 - 0 0
+528 1 A 0 0
+529 1 - 0 0
+530 1 A 0 0
+531 1 - 0 0
+532 1 A 0 0
+533 1 - 0 0
+534 1 A 0 0
+535 1 - 0 0
+536 1 A 0 0
+537 1 - 0 0
+538 1 A 0 0
+539 1 - 0 0
+540 1 A 0 0
+541 1 - 0 0
+542 1 A 0 0
+543 1 - 0 0
+544 1 A 0 0
+545 1 - 0 0
+546 1 A 0 0
+547 1 - 0 0
+548 1 A 0 0
+549 1 - 0 0
+550 1 A 0 0
+551 1 - 0 0
+552 1 A 0 0
+553 1 - 0 0
+554 1 A 0 0
+555 1 - 0 0
+556 1 A 0 0
+557 1 - 0 0
+558 1 A 0 0
+559 1 - 0 0
+560 1 A 0 0
+561 1 - 0 0
+562 1 A 0 0
+563 1 - 0 0
+564 1 A 0 0
+565 1 - 0 0
+566 1 A 0 0
+567 1 - 0 0
+568 1 A 0 0
+569 1 - 0 0
+700 1 - 0 0

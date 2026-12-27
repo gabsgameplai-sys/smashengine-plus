@@ -1,0 +1,20 @@
+# Donkey Kong's Spinning Kong (ref: ftdonkeyspecialhi.c) on Final Destination, nothing to hit. On the ground (SpecialHi:
+# the stick steers the ground speed up to the grounded velocity, mobility x5C) with the stick held right, back to Wait;
+# then from a full jump with the stick right (SpecialAirHi: slow gravity until the script says, the drift capped at x58),
+# which ends in the helpless landing (FallSpecial, the move's landing lag); then up B in the air toward the ledge
+# (ft_CheckGroundAndLedge: it grabs the ledge falling).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 100
+131 0 - 100 0
+200 0 - 0 0
+260 0 X 0 0
+261 0 - 0 0
+285 0 B 0 100
+286 0 - 60 0
+500 0 - 0 0

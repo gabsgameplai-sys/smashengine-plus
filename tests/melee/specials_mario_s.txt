@@ -1,0 +1,20 @@
+# Mario's Cape (side B, ref: ftmariospecials.c) on a standing Mario dummy (Final Destination). Its hit
+# has the cape element (HitElement_Cape): the dummy isn't launched but turned (ftCo_8008EC90 ->
+# ftCo_800C3598): frozen as in hitlag for x648 frames (dmg.x1954) while its TransN turns half a circle,
+# then its facing flips (ftCo_800C37A0), pushed away by the cape's fixed speed; it takes the damage.
+# Then a second cape turns it back. The cape item only takes an item serial (presentation).
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+# run up to the dummy, stop
+130 0 - 127 0
+192 0 - 0 0
+230 0 B 127 0
+231 0 - 0 0
+300 0 B 127 0
+301 0 - 0 0
+400 0 - 0 0

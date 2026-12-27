@@ -1,0 +1,18 @@
+# K. Rool's spit (SPECIAL_N_SPIT 0x1E5) threw from a special catch, whose hit keeps the victim held: it stayed in SWALLOWED_DRINK (234) for good: frozen 234 (FUZZ-RERUN, 2026-12-21)
+game ultimate
+fighters krool krool
+stage fd
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0.00185012817 1.00025952 1
+place 0 0 12.0018501 1.00025952 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+1 0 B 0 0 0 0
+10 0 - 0 0 0 0
+40 0 B 0 0 0 0
+50 0 - 0 0 0 0
+probe 151 0
+end 316

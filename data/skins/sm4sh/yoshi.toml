@@ -1,0 +1,52 @@
+version = 1
+# Yoshi (Smash 4)
+
+# the hands, labelled gloves
+[[region]]
+texture = "nut_402c0004"
+island = 1
+cluster = 0
+label = "body.scales"
+
+# the orange shoes and their soles, labelled body
+[[region]]
+texture = "nut_402c0004"
+island = 20
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 21
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 26
+cluster = 1
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 26
+cluster = 2
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 24
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 25
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_402c0004"
+island = 17
+cluster = 0
+label = "clothing.shoes"

@@ -1,0 +1,25 @@
+# Ness's PK Thunder (SpecialHi; ref: ftnessspecialhi.c, wpnesspkthunder.c): SpecialHiStart, then SpecialHiHold
+# makes the ball at joint 12 going up at 60 (WPPKTHUNDER_VEL); it is steered by the stick (45 or more across and up
+# turns it 6 degrees a frame, or a seventh of the difference when under 45) while Ness holds, and leaves a trail
+# (the head makes trail segment 0 at lifetime 158, each segment the next one; the segments follow the head's
+# recorded places). The ball ends at 160 frames, on the stage, or by a hit; when it ends Ness goes to SpecialHiEnd
+# (30 frames after the ball's end; FallSpecial from the air). No hit here: the ball is left to fly straight up, then
+# (a second PK Thunder) is steered right and round, away from Ness.
+# Hyrule Castle: Ness 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left (a dummy). GO at tick ~391.
+fighters ness mario
+stage hyrule
+skip_entry
+dummy 1
+
+# up B on the ground, the stick left forward-up for a while, then neutral (the ball flies straight up)
+400 0 B 0 80
+401 0 - 0 80
+420 0 - 0 0
+# a second one, steered round to the right then down
+600 0 B 0 80
+601 0 - 0 80
+640 0 - 70 40
+680 0 - 70 -50
+720 0 - 0 -80
+760 0 - 0 0
+1000 0 - 0 0

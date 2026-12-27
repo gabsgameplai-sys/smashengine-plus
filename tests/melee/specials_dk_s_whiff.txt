@@ -1,0 +1,17 @@
+# Donkey Kong's Headbutt on the ground with nothing to hit (SpecialS to Wait), then from a jump in the air (SpecialAirS:
+# its gravity starts when the script says, its drift decays) down to a landing that carries the move on (the air to
+# ground switch), then a headbutt started on the ground that slides off the ledge into the air state.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 0 0
+220 0 X 0 0
+221 0 - 0 0
+240 0 B 127 0
+241 0 - 0 0
+400 0 - -127 0

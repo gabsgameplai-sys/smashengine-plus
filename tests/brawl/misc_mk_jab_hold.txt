@@ -1,0 +1,10 @@
+# Brawl misc: Meta Knight's held jab (Attack100, the rapid loop) in front of a standing Fox dummy (Final Destination): the blade trails
+# of the loop (playtest 2026-12-03: ours faded quickly). Port 0 holds A from tick 220 to 300.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 A 0 0
+300 0 - 0 0
+380 0 - 0 0

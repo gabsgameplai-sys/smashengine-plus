@@ -1,0 +1,9 @@
+# sp_link_s_back: Link throws the Gale Boomerang behind him (B with the stick back): he turns and throws it left, away from Fox; it misses and comes back (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_s_back.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B -1 0
+301 0 - 0 0

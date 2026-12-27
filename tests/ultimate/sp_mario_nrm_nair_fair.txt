@@ -1,0 +1,23 @@
+# mario: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_nrm_nair_fair.txt out.jsonl --ticks 731
+fighters mario fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+445 0 - -0.7 0
+454 0 - 0 0
+456 0 X -0.5 0
+458 0 - -0.5 0
+461 0 A 0 0
+463 0 - 0 0
+464 0 - 0 0
+545 0 - -1 0
+567 0 - 0 0
+598 0 X 0 0
+600 0 - 0 0
+607 0 - 0 0 -1 0
+609 0 - 0 0
+610 0 - 0 0

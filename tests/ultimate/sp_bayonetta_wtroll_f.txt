@@ -1,0 +1,12 @@
+# bayonetta: a dash at Fox, a forward roll (shield + stick left) at 346 and Fox jabbing at 350: Bat Within by a roll. Final Destination, items off. 54f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtroll_f.txt out.jsonl --ticks 520
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 R -1 0
+348 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0

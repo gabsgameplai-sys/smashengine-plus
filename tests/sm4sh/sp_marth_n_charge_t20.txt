@@ -1,0 +1,10 @@
+# marth dashes to 11.4 from a standing Fox (as hits_jab), holds B from 390 to 420 and lets go (SpecialN charged for 30 ticks): the charge's power.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_marth_n_charge_t20.txt out.jsonl --ticks 640
+fighters marth fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 0 0
+420 0 - 0 0

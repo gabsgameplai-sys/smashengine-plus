@@ -1,0 +1,12 @@
+# rockman: the Leaf Shield held to 380: the update after the let-go throws it (SHOOT at 381); a B at 395 comes in the shoot. Final Destination, items off, an idle Fox 72 units away. Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_lw_letgo.txt out.jsonl --ticks 600
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 0
+380 0 - 0 0
+395 0 B 0 0
+397 0 - 0 0

@@ -1,0 +1,15 @@
+# Sheik (facing away) hit during the Chain (ref: ftSk_Init_80110198 -> ftSk_SpecialS_CheckAndDestroyChain, itseakchain.c it_802BB20C): Fox runs at her
+# and hits her with a dash attack while the chain is out; the chain is destroyed (its links freed, her hitboxes as they are) and she goes
+# into hitstun. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+
+130 0 B -100 0
+130 1 - -127 0
+131 0 B 0 0
+178 1 A -127 0
+179 1 - -127 0
+200 1 - 0 0
+240 0 - 0 0

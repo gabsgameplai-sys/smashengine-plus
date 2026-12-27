@@ -1,0 +1,23 @@
+# Peach's forward smash (ref: ftpeachattacks4.c:ftPe_AttackS4_Enter) on a standing Peach dummy (Final
+# Destination): each one draws HSD_Randi(3) for the weapon (golf club, frying pan, tennis racket),
+# drawing again while it repeats the last one. Peach runs to x=45, then smashes five times (stick and
+# A on the same tick): racket, club, pan, club, racket in the game. The racket launches the dummy off
+# the stage (12%); the later swings whiff while it revives, so their hitboxes are checked in place.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+206 0 - 0 0
+240 0 A 127 0
+241 0 - 0 0
+320 0 A 127 0
+321 0 - 0 0
+420 0 A 127 0
+421 0 - 0 0
+520 0 A 127 0
+521 0 - 0 0
+620 0 A 127 0
+621 0 - 0 0

@@ -1,0 +1,9 @@
+# Wii Fit Trainer presses B down (Deep Breathing) once and never again: the miss.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_wiifit_lw_tap.txt out.jsonl --ticks 640
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0

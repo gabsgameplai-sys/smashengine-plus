@@ -1,0 +1,117 @@
+# Koopa Jr.: corrections over the auto labels.
+version = 1
+
+# the orange hair tuft and brows (the whole texture came out as scales)
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 1
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 5
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 6
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 7
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 8
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 9
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 10
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 15
+label = "hair.hair"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 2
+cluster = 0
+label = "hair.hair"
+
+# the painted bib
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 31
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 46
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 47
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 50
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 51
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 52
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 53
+label = "clothing.accessory"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 54
+label = "clothing.accessory"
+
+# the mouth: lips, tongue, and the teeth
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 14
+label = "mouth.inside"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 24
+cluster = 0
+label = "mouth.inside"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 24
+cluster = 3
+label = "mouth.inside"
+
+[[region]]
+texture = "def_koopajr_001_col"
+island = 16
+cluster = 0
+label = "mouth.teeth"

@@ -1,0 +1,10 @@
+# Brawl specials: Falco's up special straight up from the ground (Final Destination).
+# Port 0 (x=+60) presses up-B on tick 220 with the stick up and keeps it there; port 1 is a dummy.
+# Expect: SpecialHi leaves the ground (Situation set to air, Ground.setCorrect 5), flies up at IC 4020.
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+300 0 - 0 0

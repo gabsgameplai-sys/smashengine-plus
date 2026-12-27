@@ -1,0 +1,14 @@
+# nrm_mario_vs_koopa_grab: the hold's own time-out, Mario holds koopa at 0 percent (S4-22, claim sm4sh.catch.hold-time); grab at 423, the grabber's pad is idle after it
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_hold_mario_koopa_p0.txt out.jsonl --ticks 843
+fighters mario koopa
+stage end
+items off
+dummy 1
+
+
+300 0 - 1 0
+368 0 - 0 0
+411 0 - 0.35 0
+422 0 - 0 0
+423 0 Z 0 0
+425 0 - 0 0

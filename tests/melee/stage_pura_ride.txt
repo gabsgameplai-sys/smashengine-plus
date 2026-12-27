@@ -1,0 +1,21 @@
+# Poke Floats (gr/grpura.c): GObj 4's animation carries the balloons (collision joint i follows its
+# joint i + 1, hidden by its BRANCH tracks: mpLib_80055E9C), and 41 vertices come from the balloon
+# models' joints (grPura_80213030). Both Foxes ride the first balloons as they drift and hop to keep
+# on them. The camera is the stage's fixed one (grGroundParam x4C: Camera_SetModeToFixed, eye (0, 70, 310));
+# the balloons' CmSubjects (grPura_80212EF4) don't move it (build-fe/meleecam checks it: within 0.13).
+# Hurtboxes 9 and 11 (Fox's left thigh and shin) on a sloped floor follow the leg IK (ft_80089B08, melee_leg_ik):
+# the Wait and Landing scripts' op 0x34 bends the leg so the ankle follows the floor under it.
+# Stage state: x.melee.stage (every shown joint's vertices).
+fighters fox fox
+stage pura
+skip_entry
+items off
+
+400 0 X 0 0
+404 0 - 0 0
+600 1 X 0 0
+604 1 - 0 0
+800 0 X 0 0
+804 0 - 0 0
+1000 1 X 0 0
+1004 1 - 0 0

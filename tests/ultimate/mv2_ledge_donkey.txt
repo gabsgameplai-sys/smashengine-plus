@@ -1,0 +1,62 @@
+# donkey: the ledge climb with the stick toward the stage / up at partial values and the other options (wave 27a), as mv_ledge_mario.
+# Final Destination, items off; a dash right off the edge, a jump back, the ledge, the option, repeated.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv2_ledge_donkey.txt out.jsonl --ticks 2146
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0 0 0
+330 0 X -1 0 0 0
+332 0 - 0 0 0 0
+440 0 - -0.3 0 0 0
+442 0 - -0.3 0 0 0
+446 0 - 0 0 0 0
+514 0 - 1 0 0 0
+520 0 X -1 0 0 0
+522 0 - 0 0 0 0
+634 0 - -0.55 0 0 0
+636 0 - -0.55 0 0 0
+640 0 - 0 0 0 0
+708 0 - 1 0 0 0
+714 0 X -1 0 0 0
+716 0 - 0 0 0 0
+828 0 - -1 0 0 0
+830 0 - -1 0 0 0
+834 0 - 0 0 0 0
+902 0 - 1 0 0 0
+908 0 X -1 0 0 0
+910 0 - 0 0 0 0
+1022 0 - 0 0.6 0 0
+1024 0 - 0 0.6 0 0
+1028 0 - 0 0 0 0
+1096 0 - 1 0 0 0
+1102 0 X -1 0 0 0
+1104 0 - 0 0 0 0
+1216 0 - 0 1 0 0
+1218 0 - 0 1 0 0
+1222 0 - 0 0 0 0
+1290 0 - 1 0 0 0
+1296 0 X -1 0 0 0
+1298 0 - 0 0 0 0
+1410 0 R 0 0 0 0
+1412 0 - 0 0 0 0
+1416 0 - 0 0 0 0
+1484 0 - 1 0 0 0
+1490 0 X -1 0 0 0
+1492 0 - 0 0 0 0
+1604 0 A 0 0 0 0
+1606 0 - 0 0 0 0
+1610 0 - 0 0 0 0
+1678 0 - 1 0 0 0
+1684 0 X -1 0 0 0
+1686 0 - 0 0 0 0
+1798 0 X 0 0 0 0
+1800 0 - 0 0 0 0
+1804 0 - 0 0 0 0
+1872 0 - 1 0 0 0
+1878 0 X -1 0 0 0
+1880 0 - 0 0 0 0
+1992 0 X -0.6 0 0 0
+1994 0 - -0.6 0 0 0
+1998 0 - 0 0 0 0

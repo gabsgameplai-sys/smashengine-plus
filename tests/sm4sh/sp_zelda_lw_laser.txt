@@ -1,0 +1,33 @@
+# zelda taps B down (SpecialLw, Phantom Slash) from her spawn while Fox fires his blaster at her from his: the uncharged Phantom (article 2)
+# slides into the lasers.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_laser.txt out.jsonl --ticks 640
+fighters zelda fox
+stage end
+items off
+
+380 0 B 0 -1
+381 0 - 0 0
+388 1 B 0 0
+389 1 - 0 0
+392 1 B 0 0
+393 1 - 0 0
+396 1 B 0 0
+397 1 - 0 0
+400 1 B 0 0
+401 1 - 0 0
+404 1 B 0 0
+405 1 - 0 0
+408 1 B 0 0
+409 1 - 0 0
+412 1 B 0 0
+413 1 - 0 0
+416 1 B 0 0
+417 1 - 0 0
+420 1 B 0 0
+421 1 - 0 0
+424 1 B 0 0
+425 1 - 0 0
+428 1 B 0 0
+429 1 - 0 0
+432 1 B 0 0
+433 1 - 0 0

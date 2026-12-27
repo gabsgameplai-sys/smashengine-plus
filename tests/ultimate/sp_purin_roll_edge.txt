@@ -1,0 +1,11 @@
+# purin: Rollout (B) charged 20 ticks, released away from Fox: the roll runs off the right edge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_roll_edge.txt out.jsonl --ticks 720
+fighters purin fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+360 0 - 0 0
+362 0 - 1 0
+420 0 - 0 0

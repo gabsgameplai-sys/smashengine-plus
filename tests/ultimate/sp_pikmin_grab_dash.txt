@@ -1,0 +1,13 @@
+# pikmin: a dash grab (Z during the run) into Fox, then the back throw. Final Destination, items off, an idle Fox 72 units away (Olimar starts at +36 and runs toward -36).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_dash.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 Z -1 0
+370 0 - -1 0
+380 0 - 0 0
+560 0 - 1 0
+562 0 - 0 0

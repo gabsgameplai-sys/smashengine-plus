@@ -1,0 +1,7 @@
+# Ivysaur (pokefushigisou): corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the plant (bud, leaves, vines) is one thing: it was half body hide, half clothing
+[[texture]]
+name = "FitPokeFushigisou_Grass"
+label = "clothing.top"

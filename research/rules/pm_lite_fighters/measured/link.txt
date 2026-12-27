@@ -1,0 +1,47 @@
+# link: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee link movement fullhop=29.6700 shorthop=10.9900 run_speed=1.3000 fall_speed=2.1300 fastfall_speed=3.0000 air_speed=1.0000 slide6=7.8000 slide25=7.8000 hop_vx=0.4750 hop_drift=13.2000 nair_drift=13.2000 fullhop_ticks=49 shorthop_ticks=32 slide6_ticks=12 slide25_ticks=12
+melee link jab startup=6 active_end=8 faf=20 iasa=20 end=25 statuses=44@1,14@25
+melee link ftilt startup=16 active_end=19 faf=40 iasa=-1 end=40 statuses=53@1,14@40
+melee link utilt startup=9 active_end=15 faf=30 iasa=-1 end=30 statuses=56@1,14@30
+melee link dtilt startup=14 active_end=16 faf=32 iasa=32 end=48 statuses=57@1,41@40,14@48
+melee link fsmash startup=15 active_end=18 faf=50 iasa=-1 end=50 statuses=60@1,14@50
+melee link usmash startup=11 active_end=43 faf=52 iasa=52 end=61 statuses=63@1,14@61
+melee link dsmash startup=9 active_end=23 faf=42 iasa=42 end=50 statuses=64@1,14@50
+melee link dash_attack startup=7 active_end=12 faf=40 iasa=40 end=54 statuses=50@1,14@54
+melee link grab startup=11 active_end=17 faf=86 iasa=-1 end=86 statuses=212@1,14@86
+melee link nair startup=4 active_end=39 faf=36 iasa=36 end=40 landing=15 land_kind=1 fell=0 statuses=65@1,29@40
+melee link fair startup=14 active_end=33 faf=56 iasa=-1 end=56 landing=15 land_kind=1 fell=0 statuses=66@1,29@56
+melee link bair startup=6 active_end=23 faf=30 iasa=30 end=40 landing=15 land_kind=1 fell=0 statuses=67@1,29@40
+melee link uair startup=5 active_end=49 faf=60 iasa=60 end=70 landing=30 land_kind=1 fell=0 statuses=68@1,29@70
+melee link dair startup=13 active_end=64 faf=80 iasa=80 end=90 landing=50 land_kind=1 fell=0 statuses=69@1,29@90
+melee link neutral_b startup=-1 active_end=-1 faf=43 iasa=-1 end=43 statuses=344@1,346@18,14@43
+melee link side_b startup=-1 active_end=-1 faf=46 iasa=-1 end=46 statuses=350@1,14@46
+melee link up_b startup=8 active_end=41 faf=80 iasa=-1 end=80 statuses=356@1,14@80
+melee link down_b startup=-1 active_end=-1 faf=40 iasa=-1 end=40 statuses=358@1,14@40
+melee link jumpsquat jumpsquat=6
+brawl link movement fullhop=27.5750 shorthop=13.2770 run_speed=1.3346 fall_speed=1.6000 fastfall_speed=2.6660 air_speed=0.8084 slide6=13.1200 slide25=13.8513 hop_vx=0.6490 hop_drift=21.2700 nair_drift=21.2700 fullhop_ticks=52 shorthop_ticks=35 slide6_ticks=20 slide25_ticks=21
+brawl link jab startup=7 active_end=8 faf=20 iasa=20 end=28 statuses=Attack@1,Wait@28 p_startup=0x48:6:1:7 p_off=0x48:8:1:9 p_faf=0x48:18:1:19
+brawl link ftilt startup=15 active_end=18 faf=40 iasa=-1 end=40 statuses=39@1,Wait@40 p_startup=0x50:14:1:15 p_off=0x50:18:1:19 p_faf=0x50:38:1:39
+brawl link utilt startup=8 active_end=12 faf=36 iasa=36 end=42 statuses=40@1,Wait@42 p_startup=0x54:7:1:8 p_off=0x54:12:1:13 p_faf=0x54:34:1:35
+brawl link dtilt startup=13 active_end=14 faf=32 iasa=32 end=47 statuses=41@1,Squat_Rv@40,Wait@47 p_startup=0x55:12:1:13 p_off=0x55:14:1:15 p_faf=0x55:30:1:31
+brawl link fsmash startup=15 active_end=17 faf=49 iasa=49 end=50 statuses=Attack_S4_Start@1,Attack_S4@10,Wait@50 p_startup=0x58:5:10:15 p_off=0x58:8:10:18 p_faf=0x58:38:10:48
+brawl link usmash startup=10 active_end=45 faf=70 iasa=70 end=82 statuses=48@1,50@6,Wait@82 p_startup=0x5d:4:6:10 p_off=0x5d:40:6:46 p_faf=0x5d:63:6:69
+brawl link dsmash startup=9 active_end=22 faf=50 iasa=50 end=55 statuses=45@1,47@5,Wait@55 p_startup=0x60:4:5:9 p_off=0x60:18:5:23 p_faf=0x60:44:5:49
+brawl link dash_attack startup=8 active_end=11 faf=40 iasa=40 end=54 statuses=38@1,Wait@54 p_startup=0x4e:7:1:8 p_off=0x4e:11:1:12 p_faf=0x4e:38:1:39
+brawl link grab startup=12 active_end=19 faf=85 iasa=-1 end=85 statuses=Catch@1,Wait@85 p_startup=0x6c:11:1:12 p_off=0x6c:19:1:20 p_faf=0x6c:83:1:84
+brawl link nair startup=7 active_end=27 faf=40 iasa=-1 end=40 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x62:6:1:7 p_off=0x62:27:1:28 p_faf=0x62:38:1:39
+brawl link fair startup=14 active_end=27 faf=51 iasa=-1 end=51 landing=10 land_kind=1 fell=0 statuses=51@1,Fall@51 p_startup=0x63:13:1:14 p_off=0x63:27:1:28 p_faf=0x63:49:1:50
+brawl link bair startup=6 active_end=23 faf=31 iasa=31 end=50 landing=10 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x64:5:1:6 p_off=0x64:23:1:24 p_faf=0x64:29:1:30
+brawl link uair startup=11 active_end=40 faf=60 iasa=60 end=70 landing=30 land_kind=1 fell=0 statuses=51@1,Fall@70 p_startup=0x65:10:1:11 p_off=0x65:40:1:41 p_faf=0x65:58:1:59
+brawl link dair startup=14 active_end=64 faf=80 iasa=80 end=90 landing=50 land_kind=1 fell=0 statuses=51@1,Fall@90 p_startup=0x66:13:1:14 p_off=0x66:64:1:65 p_faf=0x66:78:1:79
+brawl link neutral_b startup=-1 active_end=-1 faf=47 iasa=-1 end=47 statuses=274@1,Wait@47 p_faf=0x1d0:28:18:46
+brawl link side_b startup=-1 active_end=-1 faf=46 iasa=-1 end=46 statuses=275@1,Wait@46 p_faf=0x1d4:44:1:45
+brawl link up_b startup=11 active_end=43 faf=83 iasa=-1 end=83 statuses=276@1,280@8,Wait@83 p_startup=0x1db:3:8:11 p_off=0x1db:36:8:44 p_faf=0x1db:74:8:82
+brawl link down_b startup=-1 active_end=-1 faf=40 iasa=-1 end=40 statuses=277@1,Wait@40 p_faf=0x1de:38:1:39
+brawl link jumpsquat jumpsquat=7
+melee link attr walk_accel_mul=0.200000003 walk_accel_base=0.100000001 walk_max_vel=1.20000005 ground_friction=0.100000001 dash_initial_velocity=1.29999995 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=1.29999995 jump_startup_time=6 jump_h_initial_velocity=1 jump_v_initial_velocity=2.5 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.20000005 hop_v_initial_velocity=1.5 air_jump_v_multiplier=0.879999995 air_jump_h_multiplier=1 gravity=0.109999999 terminal_velocity=2.13000011 fast_fall_velocity=3 air_drift_stick_mul=0.0399999991 aerial_drift_base=0.0199999996 air_drift_max=1 aerial_friction=0.00499999989 weight=104
+melee link attr_landing landingairn_lag=15 landingairf_lag=15 landingairb_lag=15 landingairhi_lag=30 landingairlw_lag=50
+brawl link attr walk_initial_velocity=0.200000003 walk_acceleration=0.100000001 walk_maximum_velocity=1.20000005 stopping_velocity=0.064000003 dash_and_stopturn_initial_velocity=1.29999995 stopturn_deceleration=0.1197 stopturn_acceleration=0.0399999991 run_initial_velocity=1.32799995 jump_startup_time=7 jump_h_initial_velocity=0.949999988 jump_v_initial_velocity=2.25999999 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.20000005 hop_v_initial_velocity=1.58200002 air_jump_v_multiplier=0.899999976 air_jump_h_multiplier_q=1 gravity=0.0890000015 terminal_velocity=1.60000002 fastfall_terminal_velocity=2.66599989 air_mobility=0.0399999991 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.808399975 horizontal_momentum_decay=0.00380000006 weight=104
+brawl link attr_landing nair_landing_lag=9 fair_landing_lag=10 bair_landing_lag=10 uair_landing_lag=30 dair_landing_lag=50

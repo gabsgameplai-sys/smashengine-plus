@@ -1,0 +1,12 @@
+# sp_captain_s_air_hit: Captain Falcon runs at Fox, jumps at 330 and his air Raptor Boost (B forward at 342) hits Fox standing (PB-W-S4-MECH9)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_captain_s_air_hit.txt out.jsonl --ticks 520
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 X 1 0
+332 0 - 0 0
+342 0 B 1 0
+345 0 - 0 0

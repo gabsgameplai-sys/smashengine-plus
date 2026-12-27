@@ -1,0 +1,116 @@
+# PK Thunder meeting Mario (ref: wpNessPKThunderHeadProcHit, wpNessPKThunderTrailProcHit, wpNessPKThunderHeadProcMap):
+# the stick sends the ball (up, then pursuing Mario) onto him. The ball hurts and goes (the trail segments after it, which
+# hurt too and carry on until the head's end takes them with it); Ness's hold ends 30 frames after the ball. Then the
+# same at Mario holding his shield (proc_shield: the ball goes, the shield takes the hit), and a ball steered into the stage
+# (proc_map: it ends on the floor; Ness goes on to SpecialHiEnd 30 frames later).
+# Hyrule Castle: Ness 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters ness mario
+stage hyrule
+skip_entry
+
+400 0 B 0 80
+401 0 - 0 80
+423 0 - 80 -5
+424 0 - 80 -9
+425 0 - 79 -13
+426 0 - 78 -16
+427 0 - 77 -20
+428 0 - 76 -24
+429 0 - 75 -27
+430 0 - 74 -31
+431 0 - 72 -34
+432 0 - 71 -37
+433 0 - 69 -40
+434 0 - 67 -44
+435 0 - 65 -46
+436 0 - 63 -49
+437 0 - 61 -52
+438 0 - 59 -55
+439 0 - 56 -57
+440 0 - 54 -59
+441 0 - 51 -61
+442 0 - 49 -63
+443 0 - 46 -65
+444 0 - 43 -67
+445 0 - 40 -69
+446 0 - 37 -71
+447 0 - 33 -73
+448 0 - 29 -75
+449 0 - 24 -76
+450 0 - 17 -78
+451 0 - 9 -79
+453 0 - 0 0
+700 1 R 0 0
+701 1 R 0 0
+720 0 B 0 80
+721 0 - 0 80
+743 0 - 80 -5
+744 0 - 80 -9
+745 0 - 79 -13
+746 0 - 78 -16
+747 0 - 77 -20
+748 0 - 76 -24
+749 0 - 75 -27
+750 0 - 74 -31
+751 0 - 72 -34
+752 0 - 71 -37
+753 0 - 69 -40
+754 0 - 67 -44
+755 0 - 65 -46
+756 0 - 63 -49
+757 0 - 61 -52
+758 0 - 59 -55
+759 0 - 56 -57
+760 0 - 54 -59
+761 0 - 51 -61
+762 0 - 49 -63
+763 0 - 46 -65
+764 0 - 43 -67
+765 0 - 40 -69
+766 0 - 37 -71
+767 0 - 33 -73
+768 0 - 29 -75
+769 0 - 24 -76
+770 0 - 17 -78
+771 0 - 9 -79
+773 0 - 0 0
+960 1 - 0 0
+980 1 - 80 0
+1000 0 B 0 80
+1001 0 - 0 80
+1023 0 - 76 -26
+1024 0 - 74 -30
+1025 0 - 73 -33
+1026 0 - 71 -37
+1027 0 - 69 -40
+1028 0 - 67 -43
+1029 0 - 65 -46
+1030 0 - 63 -49
+1031 0 - 61 -52
+1032 0 - 58 -55
+1033 0 - 56 -57
+1034 0 - 53 -60
+1035 0 - 50 -62
+1036 0 - 48 -64
+1037 0 - 45 -66
+1038 0 - 42 -68
+1039 0 - 38 -70
+1040 0 - 35 -72
+1041 0 - 32 -73
+1042 0 - 29 -74
+1043 0 - 26 -76
+1044 0 - 23 -77
+1045 0 - 20 -77
+1046 0 - 17 -78
+1047 0 - 14 -79
+1048 0 - 11 -79
+1049 0 - 7 -80
+1050 0 - 4 -80
+1051 0 - 0 -80
+1052 0 - -4 -80
+1053 0 - -9 -80
+1054 0 - -14 -79
+1055 0 - -20 -77
+1057 0 - 0 0
+1100 1 - 0 0
+1400 0 - 0 0

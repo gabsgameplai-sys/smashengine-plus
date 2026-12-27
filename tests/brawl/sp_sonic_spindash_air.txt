@@ -1,0 +1,13 @@
+# Brawl specials: Sonic's Spin Dash (side B) from a hop (Final Destination).
+# Port 0 (Sonic, x=+60) jumps on tick 215 and presses side-B (stick left) in the air on tick 240.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 B -127 0
+242 0 - -127 0
+300 0 - 0 0
+520 0 - 0 0

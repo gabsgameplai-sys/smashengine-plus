@@ -1,0 +1,7 @@
+# The match start with four fighters on Congo Jungle (the first focus variant: ticks 90, 112, 134, 156).
+fighters pikachu ness captain kirby
+stage jungle
+dummy 0
+dummy 1
+dummy 2
+dummy 3

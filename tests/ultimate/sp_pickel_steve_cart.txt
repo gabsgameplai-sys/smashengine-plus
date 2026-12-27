@@ -1,0 +1,9 @@
+# pickel: the side special (Minecart) toward Fox from the start spot (340). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. Recorded to see the cart's own hitboxes (the probe names the trolley, 0x231) and its hit on Fox (ult.pickel.cart-hit-power).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_cart.txt out.jsonl --ticks 760
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - 0 0

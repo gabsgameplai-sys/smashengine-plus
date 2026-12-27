@@ -1,0 +1,17 @@
+# Beam Sword: Fox picks it up and smash-throws it at Mario (grab with the stick flicked forward)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_sword_smash.txt out.jsonl --ticks 1500
+#   --ticks 1500
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1100 0 - 1 0
+1116 1 - 0 0
+1140 0 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 Z -1 0
+1191 1 - 0 0

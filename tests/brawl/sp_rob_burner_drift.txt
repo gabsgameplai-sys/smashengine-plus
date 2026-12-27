@@ -1,0 +1,9 @@
+# Brawl specials: R.O.B., Robo Burner steered sideways (stick left) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+232 0 B -127 100
+420 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl: Snake fsmash (stick flick, then A) with A held 40 ticks (charge), then released.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+329 0 - -127 0
+330 0 A -127 0
+370 0 - 0 0

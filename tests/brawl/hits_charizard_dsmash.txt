@@ -1,0 +1,11 @@
+# Brawl: charizard's down smash (C-stick) on a standing Fox dummy.
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+289 0 - 0 0
+345 0 - 0 0 0 -127
+348 0 - 0 0 0 0
+425 0 - 0 0

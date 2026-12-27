@@ -1,0 +1,17 @@
+# Samus's Grapple Beam grab (ref: ftCo_0D95.c fn_800D9558, itsamusgrapple.c) on Final Destination against a standing Fox at x=60: she runs and stops (x 6), grabs (Z) at 200:
+# the tip flies out its 30 links and finds nothing, the chain falls limp (state 3) and is taken back in. The tip's grab hitbox is the script's bone 139.
+# Grab and forward throw: port 0 approaches, standing grab (Z) at tick 200, then forward throw
+# (stick right) at tick 230 from CatchWait. Expect a "grab" event, port 1 in CapturePulled/
+# CaptureWait, then the throw's "damage" event on release.
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 Z 0 0
+202 0 - 0 0
+230 0 - 127 0
+235 0 - 0 0

@@ -1,0 +1,25 @@
+# toonlink: normals script 'nrm_air2' (uair dair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_toonlink_nrm_uair_dair.txt out.jsonl --ticks 1019
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 - -0.7 0
+452 0 - 0 0
+454 0 X -0.5 0
+456 0 - -0.5 0
+459 0 - -0.5 0 0 1
+461 0 - 0 0
+462 0 - 0 0
+565 0 - 1 0
+597 0 - 0 0
+624 0 - 0.35 0
+630 0 - 0 0
+632 0 X 0.5 0
+634 0 - 0.5 0
+641 0 - 0.5 0 0 -1
+643 0 - 0 0
+644 0 - 0 0

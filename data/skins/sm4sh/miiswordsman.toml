@@ -1,0 +1,12 @@
+# Mii Swordfighter: the gauntlet and the boots were labelled skin.
+version = 1
+
+# gauntlet
+[[texture]]
+name = "nut_4015000e"
+label = "clothing.gloves"
+
+# boots
+[[texture]]
+name = "nut_40150000"
+label = "clothing.shoes"

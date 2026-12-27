@@ -1,0 +1,14 @@
+# S4-7: Illusion in the air (full hop, B forward).
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/natives/sp_fox_s_air.txt   (--ticks 480)
+# The native-call diff (tools/sm4/smsysdiff) is the check: the Cemu systrace of this script against
+# sm4shsim --msc-trace. SpecialAirS: the air start, the rush, the fall.
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+310 0 - 0 0
+330 0 B 1 0
+332 0 - 1 0
+380 0 - 0 0

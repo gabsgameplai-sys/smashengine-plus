@@ -1,0 +1,23 @@
+# Kongo Jungle's logs (gr/grkongo.c grKongo_801D6198): the roll at 2430 (grKongo_801D7BBC: HSD_Randi(2)
+# 0, GObj 2) sends a log down the falls (GObj 2's animation 0, 249 frames, its x 9 randf from
+# grKongo_801D6074); at its end the log's collision joint 1 goes on where the animation left it (right
+# of the rock, x ~104..114). Fox (port 0) runs off the bridge's right end, jumps and double-jumps onto it;
+# standing on it 60 frames in a row (fn_801D7E60 counts them, the joint's callback from mpCollEnd) sinks
+# it (animation 1, joint 1 off). Port 0's hop at 300 only makes the game's rolls come out this way.
+# Hurtboxes 9 and 11 (Fox's left thigh and shin) on a sloped floor follow the leg IK (ft_80089B08, melee_leg_ik):
+# the Wait and Landing scripts' op 0x34 bends the leg so the ankle follows the floor under it.
+# Stage state: x.melee.stage (joint 1 while the log floats).
+fighters fox fox
+stage kongo
+skip_entry
+items off
+
+300 0 X 0 0
+304 0 - 0 0
+2680 0 - 127 0
+2688 0 X 127 0
+2692 0 - 127 0
+2712 0 X 127 0
+2716 0 - 127 0
+2748 0 - -127 0
+2762 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: Ice Climbers' Ice Shot sent away from the dummy, toward the stage edge (Final Destination).
+# Port 0 (Popo, x=+60, Nana beside him) walks right a step to face that way, then presses B on tick 285: the shots slide off the edge and fall.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+215 0 - 60 0
+219 0 - 0 0
+285 0 B 0 0
+287 0 - 0 0

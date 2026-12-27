@@ -1,0 +1,9 @@
+# tether_samus_miss: samus grabs (Z) at the spawn, Fox out of reach: the tether's whole flight (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_samus_miss.txt out.jsonl --ticks 420
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 Z 0 0
+301 0 - 0 0

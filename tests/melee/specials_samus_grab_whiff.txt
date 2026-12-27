@@ -1,0 +1,12 @@
+# The grab from x=14.6 at tick 210: the tip reaches Fox's side at its full length but the grab hitbox is gone (the chain is out, state 3) before it touches him.
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+172 0 - 0 0
+210 0 Z 0 0
+212 0 - 0 0
+290 0 - 0 0

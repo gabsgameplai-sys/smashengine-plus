@@ -1,0 +1,14 @@
+# Link pulls a bomb at 300, short hops at 340 and drops it in the air with Z at 352 (the Z-drop of a fighter's own item: no speed).
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_link_bomb_zdrop.txt out.jsonl --ticks 600
+# --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+301 0 - 0 0
+340 0 X 0 0
+342 0 - 0 0
+352 0 Z 0 0
+353 0 - 0 0

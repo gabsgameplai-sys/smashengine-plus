@@ -1,0 +1,1171 @@
+# Melee behaviour we deliberately don't reproduce (DESIGN §2.1). Format: research/README.md.
+# None of these fails a scenario at the §2.1 tolerances; the float ones account for every
+# difference tools/tracediff.py --exact-all reports on tests/melee/*.txt (fed and unfed).
+
+[[divergence]]
+id = "melee.float.floor-normal"
+behaviour = "Floor normals are normalized with PSVECNormalize (an frsqrte estimate refined by one Newton step, dolphin mtx/vec.c), called from mplib.c:mpLib_8004DD90_Floor. A level floor's normal comes out as (-0, 0.99999994), and grounded self velocity is ground speed times that normal (ftcommon.c:ftCommon_SetSelfMovementFromGroundedMovement), so it is one ulp short of the ground speed."
+ours = "Exact unit normals (engine/core/sm_env.c seg_normal): a level floor's is (0, 1), so grounded self velocity equals ground speed and positions drift from the game's by up to ~1e-5 units over a scenario. Forcing n.y = 0.99999994 on level floors makes every vel.self and pos difference in the traced scenarios vanish (checked, not kept)."
+reason = "PowerPC reciprocal-square-root estimate: reproducing it means emulating frsqrte (float quirk not worth the cost)"
+scenarios = []
+
+[[divergence]]
+id = "melee.float.bone-transforms"
+behaviour = "Bone world matrices are built with MWCC's fused multiply-adds and paired singles: HSD_MtxSRT and MSL sinf/cosf (fused), PSMTXConcat, PSMTXQuat (fres estimate), and the blend slerp's lbtrigf acosf (frsqrte). The ECB is the box of six bones' world positions (mpcoll.c:mpColl_LoadECB_JObj)."
+ours = "The same formulas in f32 without fusing, C_MTXQuat, and a correctly rounded square root (engine/games/melee/melee_skel.c, melee_math.c). ECB points differ from the game's by at most 7.7e-6 units in the traced scenarios."
+reason = "PowerPC fused multiply-add and estimate instructions (float quirk not worth the cost; DESIGN §2 rules out FMA)"
+scenarios = []
+
+[[divergence]]
+id = "melee.env.resolver"
+behaviour = "Map collision is mpcoll.c's own resolver: wall checks with a swept quad unless the ECB is tiny, squeezing the ECB between two walls or a floor and a ceiling (mpCollSqueezeHorizontal/Vertical, re-run until stable), a swept-box ledge search with line-of-sight checks (mpColl_80044164/800443C4), a second link set per line (id1, preferred when enabled and within 2 units), dynamic lines reclassified by slope, and collision joints that move with stage animation (mpRemap2d, platform carry)."
+ours = "The core swept-diamond resolver (engine/core/sm_env.c) with Melee's EnvRules (melee_env.h): 6-unit sub-steps counting the ECB's change, the ECB interpolated per sub-step, walls tested left/right twice, floor chains followed with 0.1 slop and a 0.0001 floor offset, landings on the origin while the ECB bottom is raised, a ceiling check on the ground, the ledge box sweep (melee_env_ledge), the second link set (EnvRules.line_link), moving collision joints with the first sub-step's moves remapped by each line's movement (EnvRules.remap) and the platform carry (melee_ground.c), dynamic lines switched by slope, and the grounded sweep from the previous ECB's middle (ground_cross_mid). Floors, edges, walls, ledges and every moving part of the competitive stages match the traces. Not yet reproduced: squeezes, the ledge probe's line-of-sight tests (melee.ledge.joint-los)."
+reason = "ARCHITECTURE §8.1: one parameterized resolver, split per game only when a trace forces it; the unreproduced parts are unverified by any trace so far"
+scenarios = []
+
+[[divergence]]
+id = "melee.float.knockback-velocity"
+behaviour = "Launch velocities and their per-frame decay (ftCo_Damage.c:ftCo_8008DCE0, ft_0877 decay with atan2f/cosf/sinf) and the knockback formula (ftcoll.c:ftColl_80079AB0) compile to fused multiply-adds and MSL trig."
+ours = "The same expressions in f32 without fusing (engine/games/melee/melee_hit.c, melee_damage.c); vel.knockback differs from the game's by at most 1e-6 over the traced launches, knockback magnitudes agree to the logged precision."
+reason = "PowerPC fused multiply-add (float quirk not worth the cost; DESIGN §2 rules out FMA)"
+scenarios = []
+
+[[divergence]]
+id = "melee.float.bone-dynamics"
+behaviour = "The dynamics chains (lb_00F9.c:lb_8001044C) use MSL sqrtf (frsqrte plus three Newton steps, not correctly rounded), lbtrigf acosf/atan2f, and fused multiply-adds in the vector and matrix helpers (lbvector.c, PSMTX*)."
+ours = "The same algorithm in f32 without fusing and a correctly rounded square root (engine/games/melee/melee_dyn.c). Kept from the game: sqrtf of a negative returns its argument, and the quintic sin/cos range tests run in double. A tail hurtbox end drifts from the game's by at most 0.0017 units across the traced scenarios (tolerance 0.01)."
+reason = "PowerPC estimate instructions and fused multiply-add (float quirk not worth the cost)"
+scenarios = []
+
+[[divergence]]
+id = "melee.peach.parasol-timer-order"
+behaviour = "Fighter_procAnim counts Peach's parasol timer (x2104) before the animation step"
+ours = "Counted in ItemParasolOpen/Fall's update after it; on expiry the new FallSpecial is stepped and updated to make up for it (engine/games/melee/melee_ft_peach.c)"
+reason = "Per-fighter code has no pre-animation hook; the same frame's outcome. Untraced (no fall reached the timeout)"
+scenarios = []
+
+[[divergence]]
+id = "melee.peach.parasol-item-lifetime"
+behaviour = "The parasol item is destroyed by its own anim callback when Peach leaves the up-B/parasol/FallSpecial states, or in LandingFallSpecial once its motion-2 frame reaches 16 (it_802BDC38)"
+ours = "The same rule (melee_ft_peach.c parasol_in_use, after ftPe_SpecialHi_NotActive): the parasol stays through those states and folds in LandingFallSpecial, gone at frame 16 of its motion 2. It is dropped at her motion change (on_motion) rather than by the item's own anim callback in the item pass of the same tick, and in LandingFallSpecial the renderer stops drawing it at frame 16 while the flag clears at her next motion change (nothing reads it there). Before 2026-12-01 it was dropped at any ground motion change: the parasol vanished on landing instead of folding, and an air state out of the up-B (a hit) kept it"
+reason = "Item not simulated (no hitbox); the same tick's outcome"
+scenarios = ["tests/melee/specials_peach_hi", "tests/melee/specials_peach_hi_air"]
+
+[[divergence]]
+id = "melee.ganon.darkdive-ground-release-z"
+behaviour = "After a grounded Dark Dive catch (Ganondorf's XRotN pinned to the victim's TransN2), at the throw's release the game keeps Ganondorf's hurtboxes continuous in z (-1.6045 before and after)"
+ours = "Every hurtbox sits 2.1356 higher in world z for 20 ticks after the release (position, ECB and states match); the same code for Captain Falcon matches the trace"
+reason = "Unexplained, not a deliberate choice: suspect the restored XRotN translation (x2174) or Ganondorf's model_scaling != 1. The scenario is kept out of the suite; the airborne catch is tested instead. Re-checked 2026-10-12 on a grounded Fox (Ganondorf dashing to x=45.7, Dark Dive at tick 315): states, positions, damage (17.38%) and the launch match the trace; only Ganondorf's hurtboxes are 1.9 off in z through SpecialHiThrow, as on a Ganondorf"
+scenarios = []
+
+# --- items (specials part A) ---
+
+[[divergence]]
+id = "melee.item.cosmetic"
+behaviour = "Some items are presentation only: Fox's and Falco's blaster guns (74, 75) while the blaster is out, Sheik's held needles (80) and her vanish effect (86), Peach's up-B parasol (103: its motion is kept on Peach, claim melee.peach.parasol-status), Mario's cape and Dr. Mario's sheet (83, 84: an item attached to the thumb during side B; the hit and the reflector are Mario's own). They take item serials, have no hitboxes and nothing reads them."
+ours = "Not spawned; melee_item_take_serial still counts their serials so later item ids match. tracediff's melee profile ignores these kinds (ignore_items)."
+reason = "No sim effect; spawning them would only cost slots"
+scenarios = ["tests/melee/specials_fox_laser", "tests/melee/specials_falco_laser", "tests/melee/ledge_peach_parasol", "tests/melee/specials_mario_s"]
+
+[[divergence]]
+id = "melee.dyn.wind-pool"
+behaviour = "Dynamics winds live in one match-wide pool of 8 (lb_804D63B0), a new one evicting by priority."
+ours = "Each fighter keeps up to 2 winds in its MeleeDyn (so a fighter's rollback state holds them), summed across fighters newest first by a match-wide sequence number. Identical while fewer than 8 winds exist at once, which a 4-player match with reflectors can't exceed (each wind lasts 120 frames, one per reflect)."
+reason = "Rollback: per-entity state instead of a global list"
+scenarios = ["tests/melee/specials_fox_reflect"]
+
+[[divergence]]
+id = "melee.item.laser-map"
+behaviour = "The laser ends when mpCheckAllRemap finds its segment (last to current position) crossing any floor, ceiling or wall, including moving collision joints."
+ours = "The segment against the stage's static lines, each from its open side (melee_ft_fox.c stage_segment_hit). No traced shot has hit the stage yet; static stages only."
+reason = "Moving collision isn't modelled (melee.env.resolver); unverified by a trace"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.unverified-outcomes"
+behaviour = "Item outcomes the scenarios don't reach: a laser bouncing off a powershield (Item_BounceRayOffShield), absorbers (Ness's PSI Magnet, Mewtwo's none), items hitting items, clanks between an item and a fighter's hitbox, and the Item_8026A294 hitlag an item takes."
+ours = "Implemented from the decomp (melee_item.c, melee_hit.c item_contact / on_item_* ) but not checked against a trace; absorb is not implemented (no fighter here has an absorber)."
+reason = "Not yet exercised"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.damage-layer"
+behaviour = "Items have hurtboxes and take hits: fighters' hitboxes with x42_b7 against item hurtboxes (it_802703E8), items against items (it_802706D0: clanks, hits, inert touches), and the item's own damage, knockback and hitlag (Item_8026A294's dmg_received branch, it_80270E30). An item hurtbox sits on its root JObj or a bone of its dynamic-bone table (it_8027163C); a fighter's inert hitbox touching an item sets fighter->unk_gobj to the item; a hitbox with x41_b4 records an item it hits for a limited time (it_8026FAC4 mode 8); team battles skip teammates (gm_8016B168)."
+ours = "Simulated (melee_itemhit.c, 2026-10-12): every path but these. Hurtboxes on the root or on bone 1 (taken at its rest translation with the root's rotation and scale, as bone-1 hitboxes already are); deeper dynamic bones are not kept. A fighter's inert hitbox touching an item is not recorded (unk_gobj names fighters here: Peach Bomber's touch reads it). x41_b4 records are untimed (no fighter item here sets the bit). No team battles."
+reason = "Each left-out case belongs to an item or mode none of the simulated fighters' items reach; the items that do (Sheik's needles, Fox's and Falco's lasers, Peach's turnip) are traced"
+scenarios = ["items_needle_laser"]
+
+# --- the ledge ---
+
+[[divergence]]
+id = "melee.ledge.joint-los"
+behaviour = "The ledge probe's line-of-sight tests (mpcoll.c:mpColl_80044164 / 800443C4: mpCheckMultiple from the ECB's top, and from 2 below its bottom, to the ledge) reject a ledge when a line of another collision joint is in the way (mpJointFromLine)"
+ours = "Not run: the stages keep their collision joints now (melee_ground.c) but the ledge probe doesn't test lines of other joints for line of sight"
+reason = "Only matters where a separate joint's line lies between a fighter and a ledge: a Pokemon Stadium form's line under the main stage's ledges, Randall under Yoshi's Story's; no traced catch has one (stage_story_randall's catch is clear)"
+scenarios = []
+
+[[divergence]]
+id = "melee.ledge.stopceil"
+behaviour = "A fighter on the ledge or climbing from it whose air move hugs a ceiling goes to StopCeil (ftCo_StopCeil.c:ftCo_8009EF68; from CliffCatch/CliffWait with the ledge cooldown)"
+ours = "Not simulated (StopCeil isn't); warned once"
+reason = "Needs a ceiling right above a ledge; no legal stage traced has one"
+scenarios = []
+
+[[divergence]]
+id = "melee.walljump.pow"
+behaviour = "Each wall jump after the first in one airtime scales its vertical speed by powf(ftCommonData.passive_wall_vel_y_base, the wall jumps before it) (ftCo_PassiveWall_Anim)."
+ours = "The same power as a product of whole factors (melee_wall.c wall_anim: no libm in the sim); it can differ from powf in the last bit from the third wall jump on."
+reason = "One float step (PORTING 9.1); the traced wall jumps (wall_fox_jump, wall_mario_jump) are first ones, where the factor is 1"
+scenarios = []
+
+[[divergence]]
+id = "melee.damage.flyreflect"
+behaviour = "An airborne DownDamage (ftCo_DownDamage_Coll's air branch) can wall tech (ftCo_800C1D38) or bounce off a wall or ceiling (ftCo_800C17CC)."
+ours = "DownDamage runs its ground branch only (it leaves for the fall at an edge). The bounces themselves are built (claim melee.damage.flyreflect)."
+reason = "DownDamage is entered on the ground; the air branch needs one carried into the air, which no scenario reaches"
+scenarios = []
+
+[[divergence]]
+id = "melee.env.ground-wall-flags"
+behaviour = "The grounded move (mpColl_8004ACE4) also reports the walls it meets in CollData.env_flags (Collide_*WallPush / Hug: the trace shows 0x840 on a fighter standing or landing against Corneria's fin)."
+ours = "Only the airborne move reports the wall and ceiling flags (melee_env.c resolve_air, from the core's SM_COLL_*WALL_HUG / SM_COLL_CEIL_HUG); a grounded move reports the floor and edge flags. The wall jump and the techs read airborne flags only, so their traces match."
+reason = "No ported grounded state reads the wall flags yet (ftCo_8009EDA4's stop at walls would); env_flags is not a traced field"
+scenarios = ["tests/melee/wall_tech_corneria.txt"]
+[[divergence]]
+id = "melee.rebirth.stock-rules"
+behaviour = "The game counts a KO when its own blast-zone test puts the fighter in a Dead state (ftCo_800D3158: past the top line only on the ground or with upward knockback speed over x4F0) and, with no stock left, keeps the fighter asleep (gm_80167320)."
+ours = "Under the stock-rules stand-in (sim_rules_enable) the core counts a KO from the position alone (its box test, inclusive). Melee's own test runs first in the same frame, so the two agree except above the top line without the game's condition, where GameModule.respawn forces the Dead state the position points to (DeadUpStar, melee_dead_force) instead of letting the fighter fall back. A fighter with no stock left is removed by the core rather than put to Sleep."
+reason = "Stock rules are a core stand-in until each game's match rules land; no traced scenario uses them"
+scenarios = []
+
+[[divergence]]
+id = "melee.rebirth.unmodelled"
+behaviour = "Fighter_Spawn also runs every kind's ftData_OnDeath (Kirby's draws HSD_Randi(5) for his hat; others clear item and effect handles), revives the Ice Climbers' partner with the leader, and the revival draws the platform, flashes the fighter and moves the camera."
+ours = "OnDeath is modelled for the kinds whose vars the sim keeps (Sheik, Marth/Roy, Peach: MeleeSpecials.on_death); Kirby's RNG draw on revival is not made, so a revived Kirby would miss one gameplay draw. No sub fighter (Nana) exists. The platform model, colour animation and camera are presentation."
+reason = "Not yet implemented (Kirby and the Ice Climbers' second body aren't simulated)"
+scenarios = []
+
+[[divergence]]
+id = "melee.camera.presentation"
+behaviour = "The standard camera (cm/camera.c Camera_8002B3D4) also shakes on quakes (Camera_UpdateQuakes / Camera_ApplyQuake: a translation from the stage's quake model, added to the CObj's eye and interest; KOs and strong hits request them, and stage hazards), has pause, fixed-camera, 1P zoom (x2BC, the C-stick zoom) and debug modes, a fighter-z check (Camera_80030AF8), and frames items' and stage objects' subjects on the stages and items that make them. It renders for a 4:3 CObj of aspect 1.2173."
+ours = "Standard mode and the stages' fixed mode (grGroundParam x4C: Poke Floats, Camera_8002DDC4, taken at once), fighters' subjects and Poke Floats' balloons' (melee_ground_cam_subjects, MCAM_BOX_FIXED, which its fixed camera doesn't use) only, the quake translation is the frontend's (melee_quake.h, melee_vfx.c: PB-M-FX, claims melee.camera.quake-*) with the fighters' and articles' own requests and the scripts' effect command, not the stages' (the Loop quake of Zebes, Pokemon Stadium and others, nor the stage items'), nor the wall and Ice bounces (not simulated) and the Shield Break's thud; the view keeps the game's vertical fov and widens with the window (16:9 shows more at the sides than the game's 4:3), near/far 1 / 20000 (game 0.1 / 16384). "
+reason = "Presentation (tier 2): the other modes aren't reachable in our matches yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.camera.match-start"
+behaviour = "The match-start snap (Camera_8002F3AC) runs at the scene's start, from the fighters where they spawned, before the first frame."
+ours = "The frontend snaps on the first tick it shows, from that tick's fighters (a tick late, off by at most 0.25 units, gone within a few ticks); meleecam snaps from the first record less its move, as meleesim spawns, and matches the game's first tick"
+reason = "The frontend has no World before tick 0"
+scenarios = []
+
+# --- stages (melee_ground.c) ---
+
+[[divergence]]
+id = "melee.stadium.load-time"
+behaviour = "Pokemon Stadium's controller waits in state 1 until the form's file (GrPs1..4.dat) has loaded from the disc (grStadium_801D4548 startLoad / waitLoad, lbFile_80016580): the frames depend on the disc; Dolphin's traces show 9, 11 and 12."
+ours = "The files are loaded at match setup and the wait is a fixed 11 frames in play; meleesim feeds the traced count (oracle point stage.ps_load), so every later transformation tick matches the trace."
+reason = "Disc timing isn't game logic (the form, its timing after the load and everything the fighters meet follow the game)"
+scenarios = []
+
+[[divergence]]
+id = "melee.story.shyguys"
+behaviour = "Yoshi's Story spawns flying Shy Guys (It_Kind_Heiho, 210) every 120 frames while none is left (grStory_801E3418, its HSD_Rand draws for the pattern and count), with items off too; they take hits (hitlag for the attacker)."
+ours = "Not simulated; tracediff's melee profile skips item kind 210. The Randi / Randf draws they make go unconsumed."
+reason = "Items taking hits aren't simulated yet (melee.item.damage-layer); no stage scenario hits one"
+scenarios = []
+
+[[divergence]]
+id = "melee.oldpupupu.wind"
+behaviour = "Dream Land N64's Whispy blows fighters left or right on a random timer (grOldPupupu_8021119C: ftCo_800C06E8 registers fn_802112F4, which adds a wind velocity in ftColl_GetWindOffsetVec for fighters inside its boxes)"
+ours = "Not simulated (Dream Land's collision is static and right; its wind is not)"
+reason = "Not yet implemented; the Dream Land scenarios (rebirth_shared, camera_dreamland) end before Whispy blows"
+scenarios = []
+
+[[divergence]]
+id = "melee.anim.slope-ik"
+behaviour = "Standing on a sloped floor, a fighter's legs are bent to the floor by an IK pass (Fighter_procIK -> ft_0899.c:ft_80089B08 with the floor normal and the neighbouring line's; lbBgFlash_80021410 / 80020E38)"
+ours = "Not simulated: the legs keep their animated pose. Fox's leg hurtboxes (bones 6 and 7) are up to ~0.4 off on a slope (Yoshi's Story's edges, Pokemon Stadium's fire and grass forms); flat floors are exact"
+reason = "Not yet implemented; the stage scenarios keep their fighters on flat ground"
+scenarios = []
+
+[[divergence]]
+id = "melee.float.remap"
+behaviour = "mpRemap2d (the platform carry and the moving-line tests), mpLineIntersection and mpLineIntersectionH compute in double"
+ours = "f32 (melee_ground.c melee_ground_speed, melee_dyn.c line_cross)"
+reason = "Double-precision intermediate (float quirk not worth the cost; DESIGN §2 keeps sim math f32)"
+scenarios = []
+
+# --- sound (engine/games/melee/melee_sound.c, melee_audio.c; research/survey/audio.md) ----------------
+# Audio is tier 2 (DESIGN §1.1). Only the rng entries touch the sim; the rest are presentation.
+
+[[divergence]]
+id = "melee.audio.rng"
+behaviour = "Sound picks draw the gameplay RNG (HSD_Randi): the smash voice and the damage voices (ft_0881.c:ft_800889F4, from subaction 0x12 and ftCo_DamageFall.c:ftCo_80090718), the random sound command (ftaction.c:ftAction_80071FC8, 0x26), ft_PlaySFX's pitch roll on ids 332-370 (ft_0877.c), the sweep direction of a sound object started with direction 0 (lbaudio_ax.c:fn_80025FAC, from 0x27), the sword clank's pick of 107-109 (ftcoll.c:ftColl_800784B4) and the stage music's alternate-song roll (gr/ground.c:Ground_801C24F8). Each draw advances the stream gameplay then reads (DamageFlyRoll, the screen-KO roll, idle animations, Sheik's needles)."
+ours = "The same picks draw World.rng.cosmetic (rng_cosmetic) and the event carries the chosen id, pitch or roll, so a resim re-emits the same event and it confirms. The gameplay stream no longer sees these draws: where the game's sound picks shift a later gameplay draw, ours doesn't. In trace tests the gameplay draws are fed by call site (meleesim oracle_rng), so every scenario is unaffected (192/192 free and --feed hits, as before)."
+reason = "ARCHITECTURE §4.6: cosmetic draws are a separate stream; coupling presentation to gameplay RNG is not reproduced (glitch policy: it depends on which sounds happened to play)"
+scenarios = []
+
+[[divergence]]
+id = "melee.audio.footstep-pitch"
+behaviour = "A footstep or landing whose floor material gives its own sound (ft_081B.c:ft_80084A80 -> mpLib_803BF248) plays it through ftAction_80071B50, and ft_PlaySFX rolls a pitch (HSD_Randi) for ids 332-370."
+ours = "The material's id is resolved by the presentation (melee_audio.c melee_audio_step_ids), which rolls that pitch from a hash of the event's key (stable under resimulation), since the sim doesn't know the material table."
+reason = "The table is presentation data (main.dol); a presentation-local roll keyed by the event is deterministic and never affects gameplay"
+scenarios = []
+
+[[divergence]]
+id = "melee.audio.bgm-unlocks"
+behaviour = "The alternate stage song needs its unlock for rules 3-7 (Ground_801C24F8: gm_IsCKindUnlocked(Mars / CLink), Toy_803048C0, gm_80164ABC, gm_80164600), and holding L or R at the stage select forces it (gmvs.c)."
+ours = "Every unlock is taken as done (a fully unlocked save), and the stage select's L/R isn't read: the roll alone decides (melee_audio_bgm_for_roll)."
+reason = "There is no save data in the engine; the unlocked behaviour is what competitive setups run"
+scenarios = []
+
+[[divergence]]
+id = "melee.audio.not-modelled"
+behaviour = "The driver's aux sends (the .sem ops 16-21: reverb and chorus on AX aux buses, AXDriverExec 0x80, HSD_AudioSFXSetMixGroup), the giant, tiny and metal voice variants and Nana's and Kirby's copy id remaps (ft_80087D0C), the crowd (sfx/crowdsfx.c) and the announcer's other calls (nr_* banks: the timer's, the players' eliminations, the results' winner), the per-channel volume groups and the music's ducking under the star and hammer (lbAudioAx_80027DF8)."
+ours = "Dry output: no reverb; ids as the scripts give them (the engine has no giant/tiny/metal states); no crowd; of the announcer only the match start's and end's calls (melee_audio_call_id: Ready, GO!, GAME!); one SFX level (0.88 of full, channel 7's) and the local volumes; music at a constant level."
+reason = "Tier 2 (DESIGN §1.1): not needed for play; each is presentation only and can be added without touching the sim"
+scenarios = []
+
+[[divergence]]
+id = "melee.audio.timing"
+behaviour = "A sound starts on the AX frame (5 ms) after HSD_AudioSFXStartParam, with the DSP's own resampling and its volume envelope ramps (HSD_SynthSFXVolumeEnvelope)."
+ours = "The .sem scripts run on the mixer's own 5 ms ticker (au_mix tickers), linear resampling to 48 kHz, output about 50 ms ahead of the display (the SDL push queue). Key-off fades are the envelope's (at most 3200/32767 per AX frame); a misprediction's cancel is 2 ms."
+reason = "Presentation timing: the event's tick is exact (tools/sfxdiff.py), the sample-level onset is not reproduced"
+scenarios = []
+
+[[divergence]]
+id = "melee.anim.throwb-frame16"
+behaviour = "Fox's ThrowB at animation frame 15.9999981 (rate 1.3333): the game's pose (ECB top 6.864, every hurtbox) lies between its neighbours' (tick 241 of specials_fox_throw_b). It isn't the shots: with the laser spawn disabled the sim's pose is the same."
+ours = "The pose at that frame dips (ECB top 6.698) and is back on the next frame; one differing tick in 400, free and --feed hits. Likely the curve's key at frame 16: HSD's FObj keeps its own time, which may reach 16.0 where the fighter's frame is 15.9999981."
+reason = "not investigated (animation, outside the projectile work); a float-accumulation quirk if the hypothesis holds. The same one-tick pose step shows in Fox's LightThrowB4 at frame 10.0 (rate 0.8333, the arm's capsule 0.6 off at tick 1011 of items_lgun, tick 1471 of items_sscope)."
+scenarios = ["specials_fox_throw_b", "items_lgun", "items_sscope"]
+
+[[divergence]]
+id = "melee.nana.cpu-ai"
+behaviour = "Out of sync with Popo (ftCo_0A01.c:ftCo_800B101C: Popo on the ledge, teetering, grabbed, reviving, in his up special, more than 25 units away, or Nana in a state without MotionState.x9_b0), Nana is driven by the CPU AI (ftCo_800B0760, ftCo_800ADE48 and the command runner ftCo_800B2790: recovery, following, attacking with the level set from Popo's percent), until ftCo_800B0E98 resyncs her; with Popo asleep, the AI alone (ftCo_800AEFB8)."
+ours = "The AI is the game's (engine/games/melee/melee_cpu.c; claim melee.nana.cpu-ai): the bookkeeping, target, destination, the behaviour pick and the behaviours Nana reaches (go, recover, wait, get up, ledge, tumble, mash, DI, the attacks from PlCo.dat's tables and command scripts, the jump at a target on a ledge), the command scripts and its random draws by call site; ftCo_CpuShouldAct is the AI's in the resync test. Not ported: the throw once she holds someone (behaviour 9 returns at once), items (behaviours 7, 13, 14, the item and weapon tables), the barrel (17), the stage detour table ftCo_803C6594 and the ignored floors of Big Blue, Mushroom Kingdom, Corneria and Venom, the destination riding a moving floor (mpGetSpeed), Corneria's fin (xFA_b6), the taunt after a KO (x88: gm_8016C75C), and the AI alone while Popo sleeps (ftCo_800AEFB8: a trace feeds her pad, oracle point partner.cpu; neutral in play). Islands (mpIsland) are rebuilt from the stage's floors as they are, not kept from the stage's load."
+reason = "the parts not ported are unreached in a match without items on the stages traced, or brief (Popo asleep: Nana is taken out with him when his KO ends)"
+scenarios = ["ic_ledge", "ic_nana_ko", "ic_popo_ko", "ic_grab", "ic_desync_grab", "ic_desync_hit", "ic_desync_spotdodge"]
+status = "approximate"
+
+[[divergence]]
+id = "melee.nana.specials"
+behaviour = "The Ice Climbers' specials (Ice Shot, Squall Hammer, Belay, Blizzard: ftPopo/ftNana special files and their items) and the queue's special cases for them: Popo's down B pulls a synced Nana into hers facing away (ftCo_800B0AF4 inlineJ0), their up specials break the sync (xFB_b0)."
+ours = "All four are hand-ported (engine/games/melee/melee_ft_popo.c) and traced against Dolphin for both climbers and for Popo alone, with inlineJ0 in melee_players.c. Not simulated: the Belay's rope is a cosmetic item (it takes its serial; the string's own states and links are never read), the hammer's model joint show/hide (ftPp_SpecialS_8011F720), the effects and sounds beyond the ice's two, and Fighter.x21F8 (a reversing hit's turn, as for every fighter here)."
+reason = "the rope is presentation (no hitbox, its far end only follows Nana's hand); tracediff leaves item kind 113 out"
+scenarios = ["specials_ic_n", "specials_ic_n_air", "specials_ic_n_hit", "specials_ic_n_shield", "specials_ic_n_reflect", "specials_ic_s", "specials_ic_s_air", "specials_ic_s_solo", "specials_ic_s_hit", "specials_ic_s_edge", "specials_ic_hi", "specials_ic_hi_air", "specials_ic_hi_solo", "specials_ic_hi_hit", "specials_ic_hi_ledge", "specials_ic_hi_nana_hurt", "specials_ic_lw", "specials_ic_lw_air", "specials_ic_lw_solo", "ic_grab", "ic_grab_hi"]
+
+[[divergence]]
+id = "melee.climbers.pummel-victim"
+behaviour = "A fighter held in a grab that is hit (the holder's pummel, or the other climber's jab) enters CaptureDamageHi / Lw (ftCo_0DC2.c) and plays its pummel reaction."
+ours = "matched since 2026-12-01 (commit 39e831103): CaptureDamageHi / Lw are ported (melee_catch.c melee_capturedamage_try, ref ftCo_0DC2.c); traced by hits_pummel_*. Record closed by R5-BASE3's triage (2026-12-20)"
+reason = "found while porting the Ice Climbers (a Popo pummel in tests/melee/ic_grab's first version); belongs to the common grab states"
+scenarios = []
+status = "closed"
+
+[[divergence]]
+id = "melee.climbers.blizzard-drift"
+behaviour = "In a Blizzard that is hitting a victim, Popo (with Nana trailing within half a unit of him) slides 0.025 units per frame backwards for 36 frames; neither velocity channel nor the nudge shows it (traced from a scenario with Fox in reach, 0.9 units in all)."
+ours = "He stays put."
+reason = "cause not found (not the nudge, wind, TransN or the hitlag link); it only shows in hurtbox positions and was left out of the committed scenarios"
+scenarios = []
+
+[[divergence]]
+id = "melee.nana.lerp-double"
+behaviour = "Nana's 5% pull toward the queued position (ftCo_800B0AF4: 0.95 * cur_pos + 0.05 * queued) is computed in double precision and stored as float."
+ours = "f32 (DESIGN §2: sim math is f32); positions differ below 1e-5 units in the traced scenarios."
+reason = "float precision quirk not worth reproducing"
+scenarios = []
+
+[[divergence]]
+id = "melee.transform.partner"
+behaviour = "Only Zelda and Sheik transform, and a player has at most one of each."
+ours = "A partner copy of Zelda or Sheik (the --partner testbed, not a Melee thing) plays the out-animation of its down B, has no other form to hand over to, and goes to Wait (Fall in the air) at its end."
+reason = "The testbed is ours (ARCHITECTURE §2.9); a real double-fruit item would decide what a copy's transformation does"
+scenarios = []
+
+[[divergence]]
+id = "melee.luigi.cyclone-ub"
+behaviour = "Luigi's Cyclone (down special) can start 'charged' in a match: x222C_cycloneCharge is read by ftluigispeciallw.c before anything sets it, never cleared by ftLg_Init_OnDeath/OnLoad, and Fighter_Create's HSD_ObjAlloc returns an uncleared block, so its first value is whatever the heap held (it depends on allocation history)."
+ours = "The fighter's state starts zeroed (world_reset_entity), so the Cyclone starts uncharged, whatever the tiebreak rule (melee_ft_mario.c: Luigi's vars; research/port_priority.md)."
+reason = "uninitialized memory (glitch policy, DESIGN §2.1)"
+scenarios = []
+
+[[divergence]]
+id = "melee.vfx.rng"
+behaviour = "The effect code draws the global RNG (HSD_Randf/HSD_Randi): the particle system, a script GFX command's random range (ftCo_8009F834, three draws), the hit spark's variant (HSD_Randi(8), ftColl_80078538's extra spark), random Z rotations."
+ours = "The presentation's own random stream (melee_vfx.c, melee_ptcl.c); the sim draws nothing for effects. A trace's RNG oracle still serves the game's draws by call site."
+reason = "effects are presentation (ARCHITECTURE §2.1 rule 3); coupling them to gameplay RNG would make a cosmetic change a sim change"
+scenarios = []
+
+[[divergence]]
+id = "melee.vfx.spark-frame"
+behaviour = "In the emulator's frames the hit pipeline's sparks (hit, tink, clank, shield) are one particle update further on at the hit's tick than a spawn at that tick gives."
+ours = "Those effects are stepped once more when they spawn (melee_vfx.c v_spawn), which lines the jab's spark phases up frame for frame (hits_jab, specials_falcon_s). Where the game's extra update comes from is not traced."
+reason = "timing matched empirically; graphics are tier 2"
+scenarios = []
+
+[[divergence]]
+id = "melee.vfx.approx"
+behaviour = "Particles with DispLighting are lit by the scene's lights and fog (psdisp.c setupChanCtrl/HSD_FogSet); texture forms (psNumCmdList) give stage particles custom shapes; point particles are GX points and lines; efLib_PauseAll is set by a state's hitlag callbacks; the floor's angle turns landing and tech rings; a few ids play special code (loops of models, part-bound multi-effects: 0x427, 0x494, 0x4CF, 0x4D0, 0x4E1)."
+ours = "Unlit, unfogged billboards; forms draw as the square billboard; points and lines as screen-sized quads; pausing only through MELEE_EV_GFX_PAUSE (not emitted yet); flat floors (angle 0); the special ids are skipped."
+reason = "tier 2; recorded for the next pass"
+scenarios = []
+
+[[divergence]]
+id = "melee.vfx.shield"
+behaviour = "The shield bubble (0x417-0x419) sets its TEV konst alpha each frame from the light shield (efLib_Cb_ApplyStoredAlpha), and in the emulator's frames it covers the shielding fighter's body."
+ours = "The konst alpha is patched to 255 in the colour variant and the stored alpha multiplies the instance's tint instead (exact when the material's alpha is konst times the rest). The bubble and the shine's hexagon are depth tested against the fighter as their materials say (z compare on, HSD mkBillBoardMtx geometry), and lose to the body where the emulator shows them over it; the cause is not found yet (hits_shield, specials_fox_shine)."
+reason = "tier 2; recorded for the next pass"
+scenarios = ["hits_shield", "specials_fox_shine"]
+
+[[divergence]]
+id = "melee.vfx.colanim"
+behaviour = "A fighter's colour animations (lb_013B.c, ftcolanim.c) are Fighter state the game steps in Fighter_procAnim and at a motion change (ftCo_800C0408), started by script commands, by code (ftCo_800BFFD0 call sites) and by the hit-status and timed-invincibility setters; their scripts also play sounds and set the model's vibration (ft_800BFF34: 22, 23); a light without x7C_light_enable joins the scene's lights (ftCo_8009F5AC) under the material; the cloak item's slot (x508) and the poison, stamina and item re-applies (resetColAnimX408, ftCo_800C0134) exist."
+ours = "Presentation only (melee_colanim.c, melee_vfx.c): the scripts' commands and the code's starts arrive as cosmetic events (MELEE_EV_COLANIM: Shield Breaker's charge, the damage element flashes; more call sites to come), the hit status, timed invincibility and the revival are read off the World on display once a tick, and the slots step on the display clock (once a frame, not again at a motion change). A colour script's GFX command plays; its sounds and vibration don't. The non-alpha light is drawn as the material's colour times (1 + light N.L) (mesh.h MeshOverlay); the cloak, poison, stamina and item re-applies aren't drawn. The smash charge's colour animation (x2128) is not emitted yet."
+reason = "graphics are tier 2 and must stay out of the sim (ARCHITECTURE §2.1 rule 3)"
+scenarios = []
+
+[[divergence]]
+id = "melee.specials.approximate"
+behaviour = "Each fighter's special moves run their own state functions (ref: melee src/melee/ft/kinds/ftXx/ftxxspecial*.c): attribute-driven speeds, stick angles, charge storing, articles with their own item logic, command grabs, reflectors and absorbers."
+ours = "Template states (engine/games/melee/melee_ft_tmpl.c, rows in melee_ft_tmpl_rows.c) on the decomp's msids, submotions and move ids, so the fighter's own animations and hitbox scripts play; motion is TransN or a fixed velocity, ends are Wait/Fall/FallSpecial with rough landing lags, shots are straight or falling items on the article's own hitbox script. Every fighter's specials are hand-ported now (data/fighters.toml); the template rows remain the fallback for a kind without a row."
+reason = "breadth first: the specials come out, move the fighter plausibly, hit with their scripts' hitboxes and end in sensible states (smoke-tested: engine/games/melee/tests/specials.c), not trace-checked"
+scenarios = []
+
+[[divergence]]
+id = "melee.mario.presentation"
+behaviour = "The Mario family's specials start effects and callbacks that only show: the fireball's and the missile's efSync_Spawn / efAsync_Spawn (spawn, bounce, charge glow), their sounds, the cyclone's spin effect, hitlag callbacks (Fighter_SetEffectHitlagCallbacks) and its take-damage callback that resets TopN's X rotation; Luigi's missile also sets x2070's count_thrown_items bit when a smash input starts it, and its flight sets x21F8 = ftCommon_8007F76C (the turn of a fighter a reversing hit meets)."
+ours = "Not simulated: effects and sounds are presentation (ARCHITECTURE §2.1 rule 3); the tilt of TopN to the floor in the cyclone (cmd_vars[3]) is applied, its reset on damage isn't; x2070's bit and x21F8 are left out, as for Skull Bash (melee_ft_pikachu.c)."
+reason = "presentation, and a hit that reverses a missile in flight isn't in the traced scenarios"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.shield-bounce-3d"
+behaviour = "lbVector_Mirror mirrors x and y only (the shield normal's z is ignored), so an item bounced off a shield keeps its z velocity."
+ours = "melee_ft_mario.c's fireballs do the same; the older item files (Fox's laser, Samus's shots and bomb, Peach's turnip, Sheik's needles) mirror the three components, which only differs when the shield's normal has a z part."
+reason = "the older ports were traced on shields whose normal has no z; making them 2D is a follow-up, with scenarios that bounce"
+scenarios = ["tests/melee/specials_mario_n_shield"]
+
+[[divergence]]
+id = "melee.taunt.kinds"
+behaviour = "ftCo_800DEA28: Young Link and Dr. Mario taunt in their own states (342/343, 341/342, the same subactions), Ganondorf's taunt adds an effect, Kirby drops his copy, Fox and Falco check their own taunt first (ftFx_AppealS_CheckInput), and the taunt counts for the player's stats (pl_80040120)."
+ours = "Everyone enters AppealSR / AppealSL (264 / 265) with the common callbacks (melee_attack.c melee_gate_appeal); none of the rest."
+reason = "the taunt is for play and for hearing the fighters' sounds; not traced"
+scenarios = []
+
+[[divergence]]
+id = "melee.kongo.left-out"
+behaviour = "Kongo Jungle's barrel cannon (map GObj 5: grKongo_801D55D8 / 801D577C, it rotates, catches fighters and fires them, ftCo_800C0764) and the spawner's kinds 1 and 2 (the Klaptrap and an item barrel, GObj 11) are part of the stage. The barrel's init and proc draw from the global HSD_Rand (2 at the start, more as it turns)."
+ours = "Left out, at the user's request (data/picks.toml: 'can leave out interactive stuff like the barrel and klaptrap'). Kinds 1 and 2 are rolled and make nothing (as GObj 11's absence makes them in the game, melee.kongo.klaptrap-gobj); the barrel isn't drawn and draws nothing from the sim's RNG."
+reason = "user's choice: interactive hazards left out"
+scenarios = []
+
+[[divergence]]
+id = "melee.kongo.plank-speeds"
+behaviour = "The bridge's plank table (grKg_803E188C) is static data: grKongo_801D69B0 resets each plank's angle but not its speed, so a match on Kongo Jungle starts with the speeds the last one left."
+ours = "Every match starts with the planks still (MeleeKgState is the World's, zeroed at match setup)."
+reason = "state carried across matches (memory layout dependent): dropped as a glitch (DESIGN §2.1)"
+scenarios = []
+
+[[divergence]]
+id = "melee.kongo.shared-log-joint"
+behaviour = "Two logs of the same GObj (a second spawned while the first floats) share one collision joint: the newer one's Ground_InitMapColl takes it, and the older one sinking switches it off (mpLib_80057BC0), taking the newer log's collision with it."
+ours = "Only the log that placed the joint last switches it off; up to six floats at once (a float lasts at most ~2300 frames, a roll comes every 1200..2400)."
+reason = "spawn-order glitch dropped (DESIGN §2.1)"
+scenarios = []
+
+[[divergence]]
+id = "melee.kongo.float-math"
+behaviour = "grkongo.c computes in double where its constants are doubles (rad_compare_b's 0.99, the planks' 37.8 tanf, grKongo_calc_angle's pi/4, the floats' 45.0 randf - 15.0) and MSL tanf (sinf / cosf)."
+ours = "f32 throughout with the ported MSL sinf / cosf (melee_math.c): differences in the last bits of the plank heights."
+reason = "f32 sim math (DESIGN §2)"
+scenarios = ["tests/melee/stage_kongo_bridge.txt"]
+
+[[divergence]]
+id = "melee.pura.dynamic-kind"
+behaviour = "Collision joint 24's 17 dynamic lines are reclassified every frame by their slope (mpLib_80055E24 -> mpJointUpdateDynamics): a line can turn from floor to wall to ceiling as the balloon deforms."
+ours = "Each keeps the kind it was loaded with and is off while its slope says another kind (melee_ground.c pu_place): the core's lines have fixed kinds."
+reason = "the core's Stage has a fixed kind per line; no trace has shown the difference yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.pura.sky"
+behaviour = "Poke Floats' sky (GObj 1, stageGObj1_OnInit / GObjProc) fades between four colours picked with the global HSD_Randi (two at the start, one every 3600 frames)."
+ours = "The colours are the render side's own (melee_stagegfx.c pu_sky, seeded by the match); the sim draws nothing for them."
+reason = "presentation: the draws only pick colours (as the other stages' background draws, melee_stagegfx.c rt_rand)"
+scenarios = []
+
+[[divergence]]
+id = "melee.ground.appear-carry"
+behaviour = "A collision joint that comes on or shows again at a new place (a Kongo Jungle log floating, a Poke Floats balloon shown again: mpLib_80055E9C after mpJointListAdd / mpJointUnhide) moves from where its vertices last were, and mpCheckFloorRemap / mpRemap2d carry the bodies inside its bounding box (mpBoundingCheck2: joints whose box misses the move are TooFar) by that jump."
+ours = "Such an object carries nothing on the frame it comes on (MeleeGrState.was_off: its last transform is taken as its current one, Kongo Jungle and Poke Floats only); the core keeps no joint bounding boxes, and without this every body anywhere was carried by the jump."
+reason = "no bounding boxes in the core resolver; the jump's carry inside the box is a spawn-order glitch (DESIGN §2.1)"
+scenarios = ["tests/melee/stage_kongo_log.txt"]
+
+[[divergence]]
+id = "melee.kongo.tilt-threshold"
+behaviour = "The trees' platforms jerk when a tree turns by more than 1 degree in a frame and settle to rest below 0.04 degrees (grKongo_801D7134 / 801D77E0), computed from the planks' heights in double where the constants are doubles."
+ours = "f32 (melee.kongo.float-math): the planks drift from the game's by about 1e-3 over a few hundred frames after a landing, which can flip a threshold a frame early or late; the platforms then differ by up to ~0.5 units for about 60 frames before both settle (stage_kongo_log: ticks 494..540)."
+reason = "f32 sim math (DESIGN §2): a knife-edge threshold on accumulated float differences"
+scenarios = ["tests/melee/stage_kongo_log.txt"]
+
+[[divergence]]
+id = "melee.mods.mex-code"
+behaviour = "An m-ex fighter (ACE 2.0's new fighters) runs its own compiled code from its files (ftFunction: its specials, its articles, OnLoad, and any common state it overrides with a function of its own), and m-ex's engine patches."
+ours = "The WIP level (status unverified, melee_modfighter.h): its common action states run Melee's generic code on its own subactions, attributes, hurtboxes and skeleton; B does nothing (no specials row), it has no articles, its switchable models stay at their defaults, its camera box is its own ftData.x3C, and Melee's per-kind rules keyed by FighterKind (the Ice Climbers', Peach's, Yoshi's ...) never apply to it."
+reason = "code mods can't be imported generically (DESIGN §2); the sweep checks the rest"
+scenarios = []
+
+[[divergence]]
+id = "melee.entry.stand"
+behaviour = "The entrance's trophy stand (PlCo.dat pData[16], an accessory: ftCommon_SetAccessory) is drawn in the fighter's pass, with the players' lights"
+ours = "The stand, effect 0x43E (its pink ring too since PB-X-MELEE: its texture animation's TEV colour tracks) and colour animation 0x75 are drawn, the stand through the effects' model path but with Melee's fighter lights (VFX_MODEL_FIGHTER_LIGHT, PB-M-ROY; the revival platform too) and its normals read right (claim melee.hsd.nbt-order): orange-gold as in the game's frames. Its bump TObj (TEX_BUMP, GX indirect texturing) is dropped, so the surface is smooth"
+reason = "presentation detail (tier 2): the bump map's emboss"
+scenarios = []
+
+[[divergence]]
+id = "melee.entry.out-of-play"
+behaviour = "During the entrance the game collides the fighter with its own ECB whose bottom is the stand's height (mv.co.entry.x2C, ftCo_EntryStart_Coll), and its hurtboxes follow the root's Y scale (0.01 in Entry, growing through EntryStart)"
+ours = "The position is set as the game sets it, but the ECB is the normal one and the hurtboxes are unsquashed; Fox's tail (hurtbox 12) then swings up to 0.4 off for 27 ticks after the fall starts"
+reason = "the fighter is out of play (x2219_b1) and invisible-or-rising through all of it: nothing collides with it; the tail is the pose-blend family"
+scenarios = ["entry_battle"]
+
+[[divergence]]
+id = "melee.peach.veg-rare"
+behaviour = "1 in 128 pulls (HSD_Randi(x14) == 0) gives a common item instead of a turnip: a Bob-omb, Mr. Saturn or a beam sword (pickVeg's odds 2:3:1), held and thrown like any item"
+ours = "The draws are made (fed from the trace) and the item serial taken, but common items (ItCo.dat) aren't loaded: she holds nothing (a warning names the kind)"
+reason = "Common items are tier 3 (DESIGN 1.1) and not built; the pull itself is right"
+scenarios = []
+
+[[divergence]]
+id = "melee.peach.turnip-ecb"
+behaviour = "A thrown turnip collides through its item CollData (it_8026DAA8: mpColl_800471F8 with ItemAttr.x40's fixed ECB, turned with the item's spin, then the wall and ceiling flags)"
+ours = "The ECB's points (at least 3 across, mpColl_LoadECB's rule) are swept over the move against the stage's lines (melee_item_map_segment), unturned; a wall or ceiling bounce mirrors the speed off the line and goes to state 1 without it_80276D9C's 1.5 push"
+reason = "Floors end turnips, and every traced throw ends on the floor on the game's tick; the spin's turn of a 4x3 box and the bounce's push are left until a scenario needs them"
+scenarios = ["items_turnip"]
+
+[[divergence]]
+id = "melee.item.held-gaps"
+behaviour = "Held items also cover heavy items (HeavyGet / HeavyThrow*, the second slot x1978), the swing and shoot items' attacks (ItemAttr.x0_78 2 / 3), items attached by bone tables, the catch window of an air dodge (ftCo_800D705C) and the effect items a pick-up uses at once (ftpickupitem_8009447C: hearts, food, a hammer ...)"
+ours = "Partly simulated. The catch of a light, thrown item (melee.item.catch-ground / catch-air), the heavy items (the capsule, box and barrel: HeavyGet / HeavyThrow*), the effect items eaten at pick-up (the heart, the tomato), the swing items (the bat, the sword, the fan, the Star Rod, the Lip's Stick) and the shooters (the Ray Gun's LGunShoot, the Fire Flower's FireFlowerShoot, the Super Scope's sixteen ItemScope states) run, and the light items the Green and Red Shells (with a fighter landing on them), Mr. Saturn and the Freezie. The other common items are not loaded yet (the parasol and its ItemParasol states, the Bob-omb, the Motion-Sensor Bomb, the Poke Ball and its Pokemon, the Hammer, the Screw Attack, the Warp Star, the Bunny Hood, the Metal Box, the Cloaking Device, the Super / Poison Mushroom, the Flipper, the food); a shoot gate on a kind not ported warns and falls through to the fighter's own attack. The air dodge's window is ported but no trace covers it"
+reason = "The remaining common items are each their own port (tier 3), done item by item against a trace"
+scenarios = ["items_catch_ground", "items_catch_air", "items_catch_self", "items_bat", "items_sword", "items_harisen", "items_starrod", "items_lipstick", "items_lgun", "items_fflower", "items_sscope", "items_gshell", "items_rshell", "items_dosei", "items_freeze"]
+
+[[divergence]]
+id = "melee.pikachu.thunder-property"
+behaviour = "ftPk_SpecialLw_CheckProperty reads the owner's move word nibble (x2070.x2071_b0_3): when the bottom bolt lands or goes, the owner's motion var at 4 is set to 3 (Loop0 ends) unless that nibble is 1, 2 or 4..13, whatever state the owner is in by then."
+ours = "Pikachu's and Pichu's own states have nibble 0, as the game's; in any common state we answer 'busy' (no write), so the bolt never writes into another state's motion vars."
+reason = "writing an unrelated state's motion vars is layout-dependent aliasing; dropped as a glitch (DESIGN §2.1). Only reachable when the bolt lands after Pikachu left the move."
+scenarios = []
+
+[[divergence]]
+id = "melee.pikachu.bolt-shared-records"
+behaviour = "The Thunder's segments share one hit group (Item.xAC4_ignoreItemID): a segment that touches a fighter records it in every segment at once (it_8026FAC4), so the bolt hits a fighter once."
+ours = "The record is copied to the other segments in the hitting segment's resolution (dmg_dealt); two segments touching the same fighter in the same frame both count."
+reason = "the shared record lives in the item hit core (melee_item.c / melee_hit.c), which another batch is changing; not traced yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.pikachu.bolt-ground"
+behaviour = "The bottom bolt segment stops on the floor by its own item collision (it_8026DA70: mpColl_800471F8 with the ItemAttr x20 box)."
+ours = "The box's bottom point crossing a floor line between frames (melee_ft_pikachu.c bolt_ground)."
+reason = "the item environment collision isn't simulated; the traced Thunders stop on Pikachu, not the floor"
+scenarios = []
+
+[[divergence]]
+id = "melee.pikachu.zip-flags"
+behaviour = "Quick Attack's zips set x2223_b4 (the stage-hazard damage check ft_80081A00 skipped) and x21F8 = ftPk_SpecialHi_UpdateVel; Skull Bash's flight sets x21F8 = ftCommon_8007F76C (a reversing hit's turn). The arc's reflect (it_2725_Logic107_Reflected) reads bone 4's live rotation."
+ours = "Neither callback nor the hazard flag is simulated (no stage hazards; the turn callback x21F8 is not simulated anywhere, melee_hit.c). The reflected arc takes bone 4's rotation from its animation at the current frame."
+reason = "hazards and reversing hits on these moves are outside the traced set"
+scenarios = []
+
+[[divergence]]
+id = "melee.samus.bomb-jump-model"
+behaviour = "The bomb jump starts SpecialAirLw at frame x0 when Fighter.x5F4_arr[0].idx == 2 (her morph-ball model shown, set by the model-state script commands), else at frame 0"
+ours = "Model states aren't simulated: x0 when she is in one of her down-B states (341, 342, 355, 356), else 0"
+reason = "Model visibility is presentation; the ball model shows in those states. A jump caught right as a down-B state ends or begins could start on the other frame"
+scenarios = ["tests/melee/specials_samus_lw"]
+
+[[divergence]]
+id = "melee.samus.items-stage"
+behaviour = "Samus's items meet the stage through their CollData ECB (mpColl_800471F8 / mpColl_8004B108: the floor followed, slopes, ledges, links)"
+ours = "The ECB's four points swept over the frame's move against single lines (melee_item_map_segment, as the turnip): a floor stops and bounces them; a lying bomb stays where it landed (no floor following: the bomb has no x speed); the knocked bomb's state (2) has no collision of its own"
+reason = "Enough for Melee's static stages and the bombs and shots as fired; moving platforms and knocked bombs aren't covered"
+scenarios = ["tests/melee/specials_samus_lw", "tests/melee/specials_samus_n"]
+
+[[divergence]]
+id = "melee.samus.grapple-swing"
+behaviour = "Samus's Z-air on a wall (AirCatchHit, the beam's states 6, 7, 8): the tip stops where mpColl_800471F8 leaves its 1.5 ECB (a diamond, the tail link's mpColl_SetECBSource_Fixed); she hangs from the chain and swings (it_802BA5DC), A pulls her to the tip (it_802BA3BC), where she takes the ledge or hops (ftCo_800C3A14, ftCo_8009B390)"
+ours = "The tip is swept as the diamond's outline against single stage lines (tip_collide) and stops where the first outline point meets a line; the swing, the pull and the ledge probe (melee_env_ledge_extended) follow the game's code. On Final Destination's left lip (specials_samus_zair_wall) the tip stops about 0.3 from the game's, one chain link is out a tick early, the swing's velocity differs by 0.1 from the second frame of it and her ledge catch comes 1 tick early (229 against 230) at the same place. Followed through the swing and an A pull (specials_samus_zair_pull, traced 2026-12-09): the hang (AirCatchHit 206), the swing's frames and the pull's start match in state and tick; the swing's path is up to ~7 off mid-swing (the 0.1 velocity error grows as a pendulum's would) and the pull's path differs, but the pull ends in CliffCatch on the same tick (250) at the same place, and from there everything matches"
+reason = "How the game's collision settles a diamond on a wall corner isn't ported (mpColl_800471F8); the scenario's trace stops at the first swing frames. The beam's moving-collision speed (it_802A4454), the hidden D-pad code (x2240: the doubled beam) and the beam in her throws (ftSs_Init_CreateThrowGrappleBeam) aren't simulated"
+scenarios = ["tests/melee/specials_samus_zair_wall", "tests/melee/specials_samus_zair_pull"]
+
+[[divergence]]
+id = "melee.samus.dummy-hand"
+behaviour = "A Samus dummy launched by the Super Missile, landing and standing (Wait), has its hand capsules (hurtboxes 9 and 11, joints 13 and 14) jump at Wait frame 20 and drift back over 23 frames"
+ours = "Ours stay on the plain Wait pose (up to 0.14 off); cause not found (no part animation, hand pose or dynamics we model; the move word and our Samus code don't touch the dummy)"
+reason = "Open. Seen only with a Samus dummy in that sequence; specials_samus_s uses a Fox dummy"
+scenarios = []
+
+[[divergence]]
+id = "melee.gfx.falcon-fx-open"
+behaviour = "Falcon Punch's wind-up tints Falcon yellow / orange in turn (Dolphin ticks 145 to 170, the script's ColAnim at frame 0); Ganondorf's Wizard's Foot starts with a green spike burst on the floor (GFX 0x406 on its first frame, a 3-joint model)"
+ours = "Falcon is not tinted (the ColAnim shows nothing on our model); the 0x406 model is spawned and stepped but draws nothing visible, and the Falcon Kick's tail flame at the start is white smoke where Dolphin has orange fire"
+reason = "Open, presentation only; found by the Dolphin frame comparison of Falcon Punch, Falcon Kick, Warlock Punch and Wizard's Foot (2026-10-13)"
+scenarios = []
+
+[[divergence]]
+id = "melee.koopa.klaw-shake"
+behaviour = "While Bowser's Koopa Klaw holds a fighter and that fighter mashes with the stick, ftCo_800BC4A8 moves the held fighter's YRotN joint by x1A50 / x1A51 (the stick's direction) times the step x34 within the reach x38, for x40 frames after each mash."
+ours = "Only the mash's timer and the animation rate (x3C) are simulated; the joint is not shaken, so the held fighter's hurtboxes stay where the animation puts them under a stick mash (a button mash, which the scenarios use, shakes nothing)."
+reason = "presentation-sized (a few tenths of a unit on hurtboxes) and only under a stick mash; unverified by a trace"
+scenarios = []
+
+[[divergence]]
+id = "melee.koopa.victim-floor"
+behaviour = "A Bowser knocked into the floor in hitstun (DamageAir1 from a flame stream's hits) is put on the line at y = 0.0001 by the next frame's collision."
+ours = "The fighter sinks 3 units into FD's floor and comes up only partway (-3.29 against 0.0001) on the tick it should land: Bowser's ECB bottom (3.29 above his origin in that pose) is handled as the other fighters' is, which the collision tests of the other fighters never reached. The scenarios use Fox as the dummy."
+reason = "found with a Bowser dummy (specials_koopa_n_hit as 'koopa koopa'); not cleared up"
+scenarios = []
+
+[[divergence]]
+id = "melee.koopa.hi-ledge"
+behaviour = "Bowser's air Whirling Fortress catches either ledge on its falling collision (ft_CheckGroundAndLedge(gobj, 0), then ftCliffCommon_80081298)."
+ours = "The same code, but no scenario reaches it: the spin rises net 20 units, so it only falls past a ledge after ending in FallSpecial, whose own collision looks at the ledge he faces."
+reason = "no trace; shares melee_cliff_catch with the other recoveries"
+scenarios = []
+
+[[divergence]]
+id = "melee.bury.not-simulated"
+behaviour = "Burial has other causes than a Ground hit: the stage hazards that bury (ftCo_800C08A0 / ftCo_800C0B20 with BuryType: Kongo Jungle's and the other stages' timers) and a floor with a hazard under a buried fighter (Ground_801C5700) ends the burial; a hammer holder is not buried (ftCo_800C5240), and one who holds a fighter lets it go first (ftCo_ReleaseItemAndVictim)."
+ours = "Only the Ground hit buries; the buried fighter stays until its timer or a change of floor; no hammers or hazards that bury exist in the sim; the one who holds a fighter is hit by pairs first (ftCo_8008EC90's pair branch), never buried; the dirt effect (efSync_Spawn 1095) and the wind exemption (x2224_b4) are left out."
+reason = "no stage or item here uses them (items are off); presentation"
+scenarios = []
+
+[[divergence]]
+id = "melee.dk.cargo.not-simulated"
+behaviour = "Donkey Kong's heavy-item states (ftDk_MS_HeavyWait .. HeavyWait2, 341..350: carrying a barrel or a crate) and the cargo's hurt state ThrowFWait2 (360, entered by nothing in the decomp) exist; the escape's damage log (ftColl_80078710) credits the other fighter's player with the KO."
+ours = "The heavy-item states are not defined (no heavy items), ThrowFWait2 neither; the escape's two hits take their damage, knockback and events without the player credit bookkeeping."
+reason = "items are off in every scenario; the credit is the match rules' and no scenario KOs through it"
+scenarios = []
+
+[[divergence]]
+id = "melee.sheik.chain-collision"
+behaviour = "Each chain link collides with the stage as a point through mpColl_80043754 (6-unit steps, mpColl_80046F78 per step) with the stage's line chains, corners and moving platforms"
+ours = "One sweep per link from its root-side neighbour to its position against single stage lines (melee_item_map_segment), ending at the first crossing; no sub-steps past 6 units, no line-chain corner handling, no moving stages"
+reason = "Enough for Melee's static stages: the traced whip, wall bounce and floor scenarios match; a link moving faster than 6 units a frame (the whip's clamp is 7.5) stops at its first crossing instead of continuing the remaining steps"
+scenarios = ["tests/melee/specials_sheik_s", "tests/melee/specials_sheik_s_whip", "tests/melee/specials_sheik_s_wall"]
+
+[[divergence]]
+id = "melee.sheik.chain-yoyo-check"
+behaviour = "Entering SpecialS checks a box (ftNs_AttackHi4_YoyoCheckEnvColl, 0.5 around the line from her ECB centre to her hand) against the stage and ends the move at once on contact"
+ours = "The bare segment between the two points (melee_item_map_segment)"
+reason = "Only matters with a wall within half a unit of the line"
+scenarios = []
+
+[[divergence]]
+id = "melee.zelda.dinfire-spawn-collision"
+behaviour = "The fireball's first collision sweeps from the fighter's ECB centre (SpawnItem.pos) to the hand's position (prev_pos)"
+ours = "It starts at the hand's position (MeleeItemSpawn has one position)"
+reason = "Only a wall or floor between her centre and her hand changes it"
+scenarios = []
+
+[[divergence]]
+id = "melee.zelda.camera-shake-effects"
+behaviour = "Farore's Wind's and the transformation's entry call lb_800119DC (a camera shake / flash request)"
+ours = "Not played (presentation)"
+reason = "Camera effects are not simulated"
+scenarios = []
+
+[[divergence]]
+id = "melee.hair.render-copy"
+behaviour = "The game runs every chain in the sim, in the motion's first-link table, with the thrown-fighter constraint and Flat Zone's squash."
+ours = "The sim runs at most 32 links and none in first-link motions; the render re-runs the chains of Peach, Zelda, Sheik, Marth, Roy, Ganondorf, Mewtwo and DK (melee_hair.c) on a pose copy, once a draw per sim tick (a skip of up to 8 ticks steps on the pose it has, a longer one or a respawn restarts the chains at rest). Not done: Kirby's copy-ability hats, a frozen fighter's chains, the thrown constraint (the sim's pose is shown), Flat Zone."
+reason = "keeps the sim state and netplay build unchanged; the motion is presentation"
+scenarios = []
+
+[[divergence]]
+id = "melee.ness.death-callback"
+behaviour = "A KO runs Ness's death2_cb (ftNs_Init_OnDamage): his flash, thunder head and bat are let go."
+ours = "Only take_dmg_cb is run (the engine has no death2_cb slot): a KO'd Ness's orb sees him out of the hold and bursts, the head ends (he is out of the control loop), the bat goes with the state."
+reason = "no scenario; the outcomes match unless the orb would otherwise have outlived the KO"
+scenarios = []
+
+[[divergence]]
+id = "melee.ness.thunder-reflect-trail"
+behaviour = "A reflected PK Thunder head makes ownerless trail pieces (spawn gobj NULL) that hit anyone, the reflector included."
+ours = "The pieces take the reflector as their owner (an item needs one here), so they pass him by."
+reason = "melee_item_spawn needs an owner; the reflect is not traced"
+scenarios = []
+
+[[divergence]]
+id = "melee.ness.jibaku-rebound"
+behaviour = "PK Thunder 2 off a surface met head on rebounds at half speed (ftNs_SpecialAirHi_Coll, efSync_Spawn 1030), and off a graze hugs it (ftNs_SpecialAirHi_CollisionModVel)."
+ours = "Ported from the decomp but not traced; the rebound's effect is not spawned."
+reason = "no scenario reaches a surface head on"
+scenarios = []
+
+[[divergence]]
+id = "melee.link.boomerang-ecb"
+behaviour = "The boomerang's ECB follows its animation's heading and spin through the floor glance (itLinkBoomerang)"
+ours = "The ECB is the attribute box with the heading folded in; a boomerang thrown down onto a floor glances about a tick from the game's and the scenarios avoid it"
+reason = "The downward-aimed floor glance is left out of the scenarios; the level, upward and wall cases match to the tick"
+scenarios = ["tests/melee/specials_link_s", "tests/melee/specials_link_s_air"]
+
+[[divergence]]
+id = "melee.link.bomb-slide"
+behaviour = "A thrown or dropped bomb that lands slowly slides (itLinkBomb states 1 and 4) and goes off an edge into the air state (6); a fast one explodes on the floor"
+ours = "Landing, slide and the off-edge fall are ported from the decomp but only the explode-on-landing and the hit cases are traced: |vx| > 0.8 or |vy| > 0.7 is the explosion threshold as in itLinkBomb_Logic"
+reason = "Traced bombs (pull, drop, forward and back throws into a fighter, the fuse) all end in the explosion; the slide is rare"
+scenarios = ["tests/melee/specials_link_lw", "tests/melee/specials_link_lw_throw", "tests/melee/specials_link_lw_hit"]
+
+[[divergence]]
+id = "melee.link.untraced"
+behaviour = "Link's taunt (Appeal), and the boomerang's death3_cb"
+ours = "Link's taunt plays its animation through the common states; the boomerang's KO callback is ignored. (Young Link's taunt and its milk, and the forward smash's second swing AttackS42, are ported and traced: specials_clink_appeal, hits_link_attacks4_combo.) Also untraced: Young Link's C-stick smash throw of a bomb (its release position is 0.11 off Dolphin's; Link's is exact: specials_link_lw_throw) and Young Link's grounded Spin Attack launcher hit on Fox (Fox's tumble bounce sets the ground flag one frame earlier than ours at the first floor contact; Link's version of the scenario is exact), so neither is in the suite"
+reason = "Outside the specials the task covers; Young Link's milk heals and has its own article"
+scenarios = []
+
+[[divergence]]
+id = "melee.link.hookshot-moving-stage"
+behaviour = "A chain link stuck to a moving platform follows it (mpLib_80054ED8 / mpGetSpeed on the link's wall line), and a link crossing a moving platform's island is put on it (mpIsland_8005AB54)"
+ours = "Not simulated: the links collide with the stage as it is when they move (the tip is stopped by static lines); the grab and the Z-air on Final Destination are traced"
+reason = "Only static stages are traced; the island and line speed cases need the moving-stage data in the chain's collision"
+scenarios = []
+
+[[divergence]]
+id = "melee.link.hookshot-wall-overlap"
+behaviour = "A Z-air thrown with the thumb within about 6 units of a wall (the tip's ECB reach): the tip is pushed out of the wall on the go frame and the chain reports the hit a tick or two later than its own sweep does"
+ours = "The tip's ECB is a 1.5 diamond (the radius that reproduces the tip stopped on a sloped underside and the hold's pull); a thumb inside the wall's 6-unit reach gives a tether one to two ticks earlier. tether_link_wall (thumb inside the wall) and the other tethers (drift, ledge) match. Traced against the slanted underside of Final Destination's left side (tether_link_ledge_catch: let go of the ledge, Z-air two ticks later, the thumb 14 units in front of him at -75.8, -17.5): on the go frame (215) the game's tip is pushed straight back along x to -79.1 (its y unchanged) with no wall reported, flies on (-75.2 at 216) and hits at 217; ours sweeps the diamond from the thumb, stops it at -74.6 and reports the wall at 215. His hang, the pull (A at 230: 3 ticks in the game, 2 here), its ledge jump (CliffJumpSlow2 233 against 232, x -86.9 against -86.2) and the ledge catch after it (CliffCatch 262 against 257) follow the same course"
+reason = "The tip hits a wall far from the fighter in every traced tether; a tether started against the wall is the corner case (traced once and left out: the horizontal reach 6 and the vertical 1.5 do not both fit one square ECB)"
+scenarios = ["tests/melee/tether_link_ledge", "tests/melee/tether_link_drift", "tests/melee/tether_link_wall", "tests/melee/tether_link_ledge_catch"]
+
+[[divergence]]
+id = "melee.link.hookshot-ledge-catch"
+behaviour = "The tether's pull to the tip ends with ftCo_800C3A14 (a ledge test with the snap box grown by 5) and ftCliffCommon_80081370 when a ledge is there and free, else a ledge jump (ftCo_8009B390)"
+ours = "Both branches ported (melee_env_ledge_snap, melee_cliff_catch_enter / CliffJumpSlow2). Samus's catch branch is traced (specials_samus_zair_pull: CliffCatch at the pull's end, same tick and place). Link's only through the jump: his thumb is ~14 units in front of him in AirCatch, so the pull leaves him that far from the wall the tip is on, and on Final Destination every pull traced (tether_link_ledge, tether_link_ledge_catch, the sim swept over the drop, double-jump and Z-air timings) ends below the snap box and jumps (from which he may catch the ledge in the ordinary way, as in tether_link_ledge_catch)"
+reason = "A Link pull that ends in the snap box needs a stage whose wall under the ledge lets the tip stick within a few units of the lip with Link close below it; on Final Destination such a throw starts inside the wall's 6-unit reach (melee.link.hookshot-wall-overlap)"
+scenarios = ["tests/melee/tether_link_ledge", "tests/melee/tether_link_drift", "tests/melee/tether_link_ledge_catch", "tests/melee/specials_samus_zair_pull"]
+
+
+[[divergence]]
+id = "melee.kirby.hats-not-simulated"
+behaviour = "Swallowing any fighter gives Kirby that fighter's ability (ftKb_SpecialN_800F1BAC)."
+ours = "Every hat exists but Giga Bowser's (ftKb_MS_Gk*: Giga Bowser is no versus fighter). The Yoshi copy's eaten item (YsSpecialNCapture1_1 ..: the item states) is not simulated, as for Yoshi (melee.yoshi.eat-item): the tongue, like the Inhale, only takes the Adventure enemies (claim melee.kirby.item-inhale-enemies)."
+reason = "each ability's neutral special is its donor's code under Kirby's motion ids and hat file; Giga Bowser and the enemies are outside the versus game the sim plays"
+scenarios = []
+
+[[divergence]]
+id = "melee.climbers.ice-edge-wall"
+behaviour = "An Ice Shot block that slides off the stage's edge runs along the edge's wall below: the wall contact (itClimbersice_Coll, it_8027770C) scales its speed by the mirror's factor (0.85 a frame, both axes) and takes the wall's frames off its life each frame"
+ours = "The block is held at the corner for a frame and then falls on at its own speed, its life untouched (seen with Kirby's copy sliding a block off Final Destination's right edge, tick 562 of a dropped recording)"
+reason = "the item's air collision against the slanted wall under a ledge (a shared item collision detail); the Kirby scenario aims the block at the climbers instead"
+scenarios = []
+
+[[divergence]]
+id = "melee.kirby.peach-capture-pose"
+behaviour = "Peach's pose in the first eight frames of CaptureKirby and the first ten after the copy star lets her go (ThrownKirby, Fall)"
+ours = "Her state, animation frame and position match, but her hurtboxes and ECB differ by up to about 8 units in those frames (the held fighter's pose blend, which Mario, DK, Link and the other donors match); Kirby's own trace, the copy and Toad match"
+reason = "a pose blend of the inhaled fighter (PORTING 9.1); no gameplay effect in the scenario (no hits in those frames)"
+scenarios = ["tests/melee/specials_kirby_copy_peach"]
+
+[[divergence]]
+id = "melee.kirby.item-inhale"
+behaviour = "The Inhale's grab box also takes an item with Item.xDD0_flag.b4 set (ftColl_8007BC90 through Kirby's x2194 callback fn_800F6178): only the Adventure enemies set it (it_8027CAD8 and the enemy kinds' own setup: Goomba, Koopa, Paratroopa, Octorok, ReDead, Like Like, White Bear, Ottosea), never a common item, a fighter's article or a held item (claim melee.kirby.item-inhale-enemies). A caught enemy is pulled to his mouth (itkirby_2F23.c), swallowed (it_802F28C8: the stats, then destroyed) or spat as the star It_Kind_Unk2 (it_802F295C, it_2F28.c)."
+ours = "The item path is not simulated: the sim has none of those enemies, so in any match it plays the Inhale takes fighters only, as the game's does"
+reason = "the enemies exist only in Adventure mode; nothing in the versus game can be inhaled but a fighter"
+scenarios = []
+
+[[divergence]]
+id = "melee.kirby.hammer-item"
+behaviour = "Side B spawns It_Kind_Kirby_Hammer, a held visual with no hitbox of its own (it_802ADC54), that goes when the swing ends."
+ours = "The item is not simulated (it takes its serial; tracediff ignores kind 51); the swing's hitboxes are the subaction's. It is drawn from Kirby's state (KBF_HAMMER, melee_kb_hammer_view) on his joint 44"
+reason = "the item has no gameplay effect; its position only follows the hand"
+scenarios = ["tests/melee/specials_kirby_s", "tests/melee/specials_kirby_s_air", "tests/melee/specials_kirby_s_hit"]
+
+[[divergence]]
+id = "melee.kirby.cosmetic-items"
+behaviour = "Losing the ability on a hit or a taunt spawns the ability star (It_Kind_Unk1, 52) and the Fox/Falco hats keep a blaster gun item (138/139) in his hand."
+ours = "The star only takes its serial (and is drawn from its spawn tick, position and the item's gravity, without stage collision: melee_kb_star_view); the guns are not made either, the renderer draws them from the fighter's state (melee_fox_gun_view); tracediff ignores kinds 52, 138 and 139. Kirby with the Fox hat shoots the blaster from throws as well in the game (not done)."
+reason = "presentation; no hitbox"
+scenarios = ["tests/melee/specials_kirby_hat_hit", "tests/melee/specials_kirby_hat_taunt", "tests/melee/specials_kirby_copy_fox"]
+
+[[divergence]]
+id = "melee.kirby.held-victim-pose"
+behaviour = "A fighter let go from Kirby's mouthful by a hit on Kirby keeps its stale pinned pose for the two ticks of hitlag that follow"
+ours = "It takes the free pose at once: the hurtboxes of those two ticks differ by about 4.6 units (the scenario that showed it, eat_hit, was dropped)"
+reason = "an animation detail of a state the victim has already left"
+scenarios = []
+
+[[divergence]]
+id = "melee.kirby.stone-slope-probe"
+behaviour = "Stone on a slanted floor probes the floor ahead with mpCheckAllRemap (floors, ceilings and walls) before sliding (ftKb_SpecialHi_800F3570), and keeps the last four floor normals (x24[]) and their average (x54[0])"
+ours = "The probe sweeps floor lines only (env_line_sweep) and the normals' history is rebuilt from the four slope angles it keeps (the stage of every scenario is flat, so nothing traced uses either)"
+reason = "sm.vars is 64 bytes; no traced slope"
+scenarios = []
+
+[[divergence]]
+id = "melee.kirby.stone-effects"
+behaviour = "The Stone's models (the shape draw of ftKb_SpecialHi_800F331C), effects (0x49B, 0x49C), camera quake and rumble on landing"
+ours = "Not simulated (the shape counter and its draw of HSD_Randi(4) run, the models do not)"
+reason = "presentation"
+scenarios = []
+
+[[divergence]]
+id = "melee.kirby.cutter-probe-floor"
+behaviour = "Final Cutter's beam follows the floor by the item ground collision (it_8026D564) with connected lines and the floor's material"
+ours = "It follows the floor by the core's grounded resolver (melee_item_collide_ground) and turns up its slope with the floor's normal; the stage of every scenario is flat"
+reason = "no traced slope"
+
+[[divergence]]
+id = "melee.gfx.cape-particles-on-thumb"
+behaviour = "Mario's cape effects 1149 / 1150 are generators on the cape's dynamic bones 16 and 6, flying with the cloth."
+ours = "The cape is presentation without a sim item, so they are put on the thumb it hangs from, at frames 12 and 8 of the move."
+reason = "no cloth bone positions in the sim; tier 2 effect"
+scenarios = []
+
+[[divergence]]
+id = "melee.gfx.thunder-green-burst"
+behaviour = "Pikachu's and Pichu's Thunder strike shows a ring of green spikes round the ground burst (Dolphin, both fighters) and a halo above Pikachu's head."
+ours = "The blue-white burst (0x4C0's model) only; the spikes' source is not found (not 0x4C3: it is invisible, claim melee.gfx.pikachu-thunder-1219)."
+reason = "open; presentation only"
+scenarios = []
+
+[[divergence]]
+id = "melee.gfx.ring-floor-tilt"
+behaviour = "The Tornado / Cyclone and Whirling Fortress rings tilt with the floor under them (efLib_Cb_ftMr_SpecialLw: rotation z from the floor normal)."
+ours = "Upright; only their ground-state child's visibility follows the state."
+reason = "flat stages in every scenario; tier 2"
+scenarios = []
+
+[[divergence]]
+id = "melee.yoshi.eat-item"
+behaviour = "Egg Lay's tongue also catches an item (x2194 unk_cb, ityoshitongue.c, ityoshiegglay.c): the item is eaten and Yoshi lays an empty egg."
+ours = "Not simulated: items are not caught by a catch hitbox here; the tongue only catches fighters."
+reason = "item hurtboxes take no catch hits in melee_itemhit.c; eating needs the common items too"
+scenarios = []
+
+[[divergence]]
+id = "melee.yoshi.egg-visuals"
+behaviour = "The egg shell on the rolling body and on the shield (model-part visibility 1 of model 0, a material animation by the shield's health) are drawn by the game."
+ours = "The sim keeps the state (YoshiVars.egg_shown) and the frontend shows model 0 variant 1 (the shell) in the roll, the shield and the dodges out of it (melee_yoshi_egg_shell, models.c). Not done: the shell's material animation by the shield's health (ftYs_Init_8012B8A4: frame x C * (1 - health / start)), the shell's turning in the roll. Drawn besides: the thrown egg and the stars (items), and the egg a laid fighter is in (melee_yoshiegg_view, models.c), the fighter hidden."
+reason = "presentation only"
+scenarios = []
+
+[[divergence]]
+id = "melee.yoshi.roll-float"
+behaviour = "Egg Roll's hitbox damage is (s32)(xC4 * (xC0 + speed)): on the PowerPC the speed carries fused-multiply-add rounding."
+ours = "A last-bit speed difference can move the truncation one tick (melee.float.fma); specials_yoshi_s_turn avoids the tick."
+reason = "float quirk, DESIGN 2.1"
+scenarios = []
+
+[[divergence]]
+id = "melee.yoshi.guarddamage-anim"
+behaviour = "Yoshi's GuardDamage (344, his shield taking a hit) shows its animation at frame 100 for the whole stun; nothing else about the state differs from the trace (position, push, shield, hurtboxes, hitlag all matched in a Fox up-smash into his shield)."
+ours = "The animation is held at frame 7: only the traced anim_frame differs, no hurtbox or hitbox does."
+reason = "the game's frame is not explained by ftYs_Shield_8012C600 (no rate is set); not worth guessing a clip length"
+scenarios = []
+
+[[divergence]]
+id = "melee.gw.articles"
+behaviour = "Mr. Game & Watch's normal attacks make articles (itgamewatchgreenhouse.c with the jab, itgamewatchmanhole.c the down tilt, the forward smash's torch itgamewatchfire.c, the neutral air's parachute, turtle and sparky), and a Judgement 7 makes a food item (it_8028FAF4, when the match has items on)."
+ours = "matched since 2026-11-21 (commit 8700432eb): the normal attacks' articles (greenhouse, manhole, torch, parachute, turtle, sparky) are made and drawn in his colour (melee_ft_gamewatch.c; ctest melee_gw_articles); the Judgement 7 food still needs the item switch. Record closed by R5-BASE3's triage (2026-12-20)"
+reason = "his specials are the task; the attacks' items are presentation and hits that the traces of his attacks would cover (none recorded)"
+scenarios = []
+status = "closed"
+
+[[divergence]]
+id = "melee.mewtwo.throwf-ball-untraced"
+behaviour = "Mewtwo's forward throw shoots a Shadow Ball (ftCo_ThrowF_Anim -> ftMt_SpecialN_Shoot, itmewtwoshadowball.c:it_802C519C): state 9, speed attrs x2C along the line from his left hand to RShoulderN."
+ours = "Ported (melee_mewtwo_throw_shoot) and its item matched the trace tick for tick in the one scenario recorded (grab, forward throw), but that scenario is not kept: Mewtwo's tail hurtboxes in the throw exceed the position tolerance for single ticks (his tail's dynamic bones in first-link motions, melee.hair.render-chains)."
+reason = "the sim's bone dynamics hold 32 links (melee_dyn.c); the tail is not simulated exactly in every motion"
+scenarios = []
+
+[[divergence]]
+id = "melee.damage.ice-freeze"
+behaviour = "A hit of the ice element (5; Mr. Game & Watch's Judgement 8) with knockback level 2 or 3 freezes the fighter in an ice block (DamageIce: a box of the fighter's x14C size round the hip, its own physics, wall bounces, break into DamageFall or, when the timer runs out, DamageIceJump; ftCo_DamageIce.c). Its extras: the hair and tail dynamics hold (x2227_b6), the held item and fighter are let go (ftCo_ReleaseItemAndVictim), a camera quake and rumble on a bounce, the KO variants of a frozen fighter (ftCo_800D41C4 / 800D47B8)."
+ours = "Ported (melee_ice.c): the state, timer, hit-while-frozen, box collision, wall bounce / shatter, DamageIceJump, the block's hurtbox and effect; Judgement 8 on a standing Fox matches the trace's states, position, percent, box and events tick for tick (specials_gamewatch_s_hit8). Not ported: the quake and rumble, the item / held fighter release, the stamina mode, the KO variants, and the hurtbox poses of the hidden body (its limbs' arcs after the hitlag differ by up to 0.5 units: the scenario ignores them); a wall hit's break position uses the box side only (the game also adds TransN)."
+reason = "presentation and rare paths; the limb arcs are the body's pose under the held animation, which the sim blends slightly differently"
+scenarios = ["specials_gamewatch_s_hit8"]
+
+[[divergence]]
+id = "melee.yoshi.grab-release"
+behaviour = "A fighter held in Yoshi's mouth (his common grab) is thrown out (ThrownF: the throw's animation of Yoshi's, frame 63 on) or let go when the grab times out; the pose it was pinned with blends into the next state."
+ours = "Held, pulled in and hidden: traced tick for tick (specials_yoshi_grab, up to the tick before the timeout). The release's position matches (Yoshi's pose before his CatchCut change, so that order is kept) but the victim's tail capsule (hurtbox 12 of Fox) differs by 0.3 for 20 ticks after it, and the throw's victim animation frame (63 in the game, 1.3 here) is not matched."
+reason = "the pinned pose's blend into the next state and the thrown animation's start frame are not ported for a Yoshi hold; the victim is intangible in both"
+scenarios = ["specials_yoshi_grab"]
+
+[[divergence]]
+id = "melee.ic.ice-block-turned-float"
+behaviour = "Popo's ice block (neutral B) summoned beside a turned Poke Floats balloon: the spawn's initial collision (Item_InitSpawnCommonFields(.., true) -> it_80276100: an air sweep from Popo's ECB centre with the ECB growing from nothing) meets the balloon's sloped wall (line 520 at tick 583 of tests/melee_gfx/gfx_ic_pura.txt) and leaves the block 1.7 left of where it was summoned, falling with speed (-0.079, +0.049) before gravity"
+ours = "The same initial collision (PB-M-LINK; it was missing) pushes it only 0.24 and gives it no speed: it falls 1.5 to the right, straight down, then slides off the same way 0.5 higher, and the 1% Popo takes at 1480 doesn't happen. The climbers and Fox match on every field through 1479 (tools/test_melee_roy.py)."
+reason = "the core resolver's push of a growing ECB out of a moving sloped wall, and where the block's speed comes from, not found (PB-M-ROY found it, PB-M-LINK narrowed it to the spawn's collision); an item spawned against a turned balloon"
+scenarios = []
+
+[[divergence]]
+id = "melee.dyn.tail-jumpf-fall"
+behaviour = "Fox's tail chain (bone dynamics, lb_8001044C) late in a full jump's fall."
+ours = "Hurtbox 12 (the tail) up to ~0.03 off for JumpF frames 28-31 of a full jump (stage_kongo_bridge 161-164 and 211-215, stage_pura_ride 431-434 and three more falls), then back on the game's; every other field matches."
+reason = "PORTING 9.1 (tails and hair chains): not chased; the suite ignores hurtbox 12 in those windows"
+scenarios = ["tests/melee/stage_kongo_bridge.txt", "tests/melee/stage_pura_ride.txt", "tests/melee/wall_tech_corneria.txt",
+             "tests/melee/wall_techjump_corneria.txt", "tests/melee/wall_techjump_late_corneria.txt"]
+
+[[divergence]]
+id = "melee.kirby.stone-form"
+behaviour = "The Stone's body is one of five (ftKb_SpecialHi_800F346C: (hat.x4 + HSD_Randi(4)) % 5 + 1), drawn from the game's global random sequence."
+ours = "The same formula on the sim's own gameplay stream (rng_gameplay kb_stone), so the form shown differs from the game's in the same input run; the five bodies are Kirby's own model variants 2 .. 6 (melee_kb_stone_model)"
+reason = "the game's global LCG is not replicated; the form has no gameplay effect"
+scenarios = ["tests/melee/specials_kirby_lw"]
+
+[[divergence]]
+id = "melee.smash.charge-shake"
+behaviour = "A charging smash attack also shakes the fighter's model: ftCo_800DEEE8 returns Fighter_SmashChargeShakeTable.x0[x212C] (a Vec2 stepping through x4 entries a frame) while the charge is held, and ftcommon.c sums it into the same offset (fp->dmg.x18B8 / x18BC) the victim's hit shake uses; the rumble (ftCommon_8007EBAC 0x24) runs with it."
+ours = "The flashing colour (colour animation 0x77, with its particles) and the charge-ready sound (0x7B) are played; the model's vibration and the rumble are not (no Melee model shake exists: the hit shake of a victim in hitlag is missing as well)."
+reason = "Presentation (tier 2); needs a Melee body-shake source (VfxGame.body_shake) shared with the hitlag shake"
+scenarios = ["specials_smash_charge"]
+
+[[divergence]]
+id = "melee.kirby.hat-dynamics"
+behaviour = "Several copy hats swing loose parts by bone dynamics: their load functions set up the hat file's dynamics descriptors (ftdynamics.c ftCo_SetupKirbyHatBone; Pikachu's hat: ftKb_SpecialN_800F03DC -> ftCo_8009D2A4), so Pikachu's tail leans back and sways."
+ours = "The hat's joint tree is drawn in its rest pose on his joint 6 (melee_draw_kirby_props): Pikachu's tail stands straight up."
+reason = "PORTING 9.1 (tails and hair chains): presentation; melee_hair.c's chains are the fighters' own, the hats' dynamics descriptors are not read"
+scenarios = ["tests/melee/specials_kirby_copy_pikachu", "tests/melee/specials_kirby_copy_pichu"]
+
+[[divergence]]
+id = "melee.kirby.parts-hat-optional"
+behaviour = "A parts hat (ftKb_LoadHatParts: Falco, Donkey Kong, Jigglypuff, Mewtwo, Mr. Game & Watch) adds Kirby's optional parts its hat_dynamics[1] names (ftKb_SpecialN_800EF040 -> ftParts_800753D4) as joints under their parents, posed by his animations."
+ours = "The sim keeps those parts as empty roots; the renderer hangs the costume tree's joints for them from their parents at the tree's rest transform (melee_draw_entity), so an animation track on them, if any, is not applied. Falco's beak and crest match the game's frames."
+reason = "presentation; the sim's skeleton has no joint for an optional part (melee_game.c load_skeleton)"
+scenarios = ["tests/melee/specials_kirby_copy_falco"]
+
+[[divergence]]
+id = "melee.fox.blaster-motion"
+behaviour = "The blaster gun (itfoxblaster.c) is an item with its own motions: the draw and the put-away spin (it_802AE538 / it_802AE608, states 8 .. 10) and the barrel's recoil steps (it_802AE200's 14-step tables)."
+ours = "Drawn from the fighter's state in its rest pose on the hand joint by orientation at the owner's model scale (melee_fox_gun_view, melee_draw_kirby_props; Fox, Falco and Kirby's copies): Kirby-Falco's put-away (FcSpecialNEnd frame 10) shows the gun at his hand where the game's spins it out to the side."
+reason = "presentation; the gun is not simulated (an item serial only)"
+scenarios = ["tests/melee/specials_kirby_copy_falco", "tests/melee/specials_kirby_copy_fox", "tests/melee/specials_falco_laser"]
+
+[[divergence]]
+id = "melee.boss.scope"
+behaviour = "The boss scene around the hands: the entries' camera sequences (ftMh_MS_343_801510B0 / ftCh_GrabUnk1_8015B2C0), the defeat scene's slow motion, flashes and camera (gm_17C0.c:fn_8017C1A4 cases 1, 6, 7), the boss stage's background tint by its stamina (grLast_8021B2E8), the beams' dynamic-bone model, and the two hands' own pause when Crazy Hand comes (ftBossLib_8015CA6C sets every fighter's x1958 to 0x1D9 and the players are held while its Entry plays)"
+ours = "None of them: the hands' states, sounds, effects and the fight's phases are simulated, the scene's pauses, camera and speed changes are not. The beams are items whose hitbox is the capsule from each finger joint to the floor cut, the bullets plain straight items."
+reason = "presentation, or a scene mode the sim does not have (a game speed, camera ownership)"
+scenarios = []
+
+[[divergence]]
+id = "melee.boss.ch-arrival"
+behaviour = "Crazy Hand joins Classic mode's last fight only when the mode is Classic with no continue used, the difficulty is Normal or harder (cpu_level >= 2) and less than 0x5208 frames of the run have passed (gm_17EB.c:fn_8017EDDC), when Master Hand's remaining stamina is at or below half (gm_17C0.c:fn_8017C1A4 case 3); it is a new fighter created then (fn_8017C0C8: stamina equal to Master Hand's full amount)"
+ours = "`--boss melee:hands` brings it at that half with none of the mode's conditions (the user chose the two-hand fight). Crazy Hand is a fighter parked from the match's start (invisible, untouchable, not stepped: SM_KIND_DORMANT, MhI.role MH_ROLE_PARKED) and put on the stage with its Entry then, so the entity set never changes during a match (rollback, snapshots)"
+reason = "a debug mode without Classic's run state; the parked entity keeps the entity table fixed"
+scenarios = []
+
+[[divergence]]
+id = "melee.boss.ch-alone"
+behaviour = "Crazy Hand is never alone in the game: ftBossLib_8015C530 reads Master Hand's attributes for the stamina (0 without a Master Hand in play), and its combined attacks wait in Wait1 (state 384) until Master Hand's Damage (ftBossLib_8015C2E0) or sleep (8015C358)"
+ours = "`--boss melee:crazyhand` takes the stamina table from Master Hand's data (loaded, not in play: melee_boss_stamina) and counts an absent Master Hand as down (melee_boss_mh_down / _gone), so Crazy Hand leaves the combined attacks out (Randi(4), as it does with Master Hand down) and never waits for a partner"
+reason = "a debug mode: the fight the game never has"
+scenarios = []
+
+[[divergence]]
+id = "melee.boss.ch-dead-states"
+behaviour = "Master Hand's states 385..388 (TagGrab, TagSqueeze, TagFail, TagCancel) and Crazy Hand's 380..383 (the same four) have callbacks in the tables and nothing enters them"
+ours = "Not defined (no state table entry): the callbacks are dead code in the decomp (no function names them but the tables'), the ids stay reserved"
+reason = "unreachable; boss.md §7"
+scenarios = []
+
+[[divergence]]
+id = "melee.boss.camera-bone-xg"
+behaviour = "The hand aims at the nearest opponent's camera-zoom bone (ftLib_GetCameraBonePos)"
+ours = "A Melee fighter's own camera bone; another game's fighter is its position plus 8 units up, scaled to Melee's units"
+reason = "no equivalent bone in the other games' skeletons"
+scenarios = []
+
+[[divergence]]
+id = "melee.corneria.cannons"
+behaviour = "The Great Fox's two laser cannons (grCorneria_801E1348): charge (the Yaku items' damage hitboxes on), fire lasers (itgreatfoxlaser) every 10 frames at a randomly timed cycle, and can be shot down (their hurtboxes' damage over x38 = 200 ends the cycle: joint 4 off, the guns explode). The charge, the muzzle flash and the explosion are the stage's own particle generators (map_ptcl 0xBC, 0xC0, 0xE3); the shot-down state hides the guns' model part (JObj 6) and shows the wreck (5)"
+ours = "All of the cycle, the items, the lasers, the sounds and the quake are simulated and traced against Dolphin; the hit on a cannon and the shot-down state are from the decomp and a unit test, not recorded. No particles (the stage particle banks are not run for Melee stages) and no model swap of the guns on the shot-down"
+reason = "presentation: the particle banks and the stage model's parts are render side, shared with melee.garden.presentation"
+scenarios = ["stage_corneria_drift", "stage_corneria_laser"]
+
+[[divergence]]
+id = "melee.corneria.arwings"
+behaviour = "From x3C..x40 = 600 frames after GO an Arwing flies by (grCorneria_801DCE1C): near ones (types 1..9) have a platform (collision joints 0, 1, 2, 5 on GObjs 13..16), shoot lasers (itarwinglaser) in front of them, and the far ones (10..13) shoot aimed lasers at a fighter; the Star Fox chatter (GObj 12) plays voice lines"
+ours = "The flyby's schedule, draws, path, the near Arwings' platform (hidden out of the play plane), the whoosh and gun sounds and a near Arwing's three lasers are simulated and traced. Not made: the far Arwings' aimed lasers (states 1 and 3: the gate on the Arwing's place for a far shot and the gun's place on the constrained model did not match the trace: our field x is -101 where the game fires, with the draws consumed in the game's order only up to the shot), the Arwing models' look and maneuvers' effects, the muzzle effects, the Star Fox chatter (GObj 12: grCorneria_801E2A6C and the voice schedule), the Arwings' stage-line collision by the game's own test (it_8026EA20: a segment test against the lines stands in)"
+reason = "the aimed laser needs the model's chain under the path's constraint (lb_8000C2F8) and the far gate read right; the chatter is its own schedule of voice lines (a stage proc of GObj 12). Recorded: stage_corneria_arwing runs to tick 954, the shot at 955 is the first difference"
+scenarios = ["stage_corneria_platform", "stage_corneria_arwing", "stage_corneria_blast"]
+
+[[divergence]]
+id = "melee.corneria.range"
+behaviour = "Blast zones, the camera's range and centre and the revival points are read off GObj 0's joints each frame (Ground_801C39C0 / 801C3BB4), which follow the ship's root including the drift"
+ours = "Applied (melee_ground_range_offset) to the blast zones, the camera's bounds and centre and the revival points; the entrance's spawn points are the base ones, and the static Stage (smdev stage, the importer's rects) holds the base values (dat + 250)"
+reason = "Stage is the shared immutable description; the offset is sim state"
+scenarios = ["stage_corneria_blast"]
+
+[[divergence]]
+id = "melee.corneria.dive"
+behaviour = "When the camera is over the ocean piece (GObj 4) a third of the time the ship dives (grCorneria_801E2228: xD0 falls to 50 * scale - 250 and rises back after 900 frames), shifting the backgrounds' y by -xD0 and the Zako generators' speed; the light colours follow which piece the camera is over (grCorneria_801E2110)"
+ours = "The backgrounds stay at y 0 and the lights are the file's; the dive's HSD_Randi(3) draw is not made"
+reason = "presentation (the backgrounds' height, light colours); the lights are render-side and not simulated here"
+scenarios = []
+
+[[divergence]]
+id = "melee.corneria.presentation"
+behaviour = "The Great Fox's decals (the Star Fox emblem and lettering on the hull), the pre-battle camera sweep and background (GObj 11), the Smash taunt text and the quakes"
+ours = "The hull is drawn without its decals; none of the others"
+reason = "material animations and overlay passes the stage model renderer does not run yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.garden.presentation"
+behaviour = "Jungle Japes' water spray (map_ptcl generators on the pillars and at the surface) and the splash where a fighter enters the river (generator 0x753A scaled by the fall speed)"
+ours = "The sounds are emitted (410004 at the first frame, 410003 at GO, 410000 at a splash, 410001 / 410002 in a Klaptrap swim); no particles"
+reason = "the stage particle banks (map_ptcl) are not run for Melee stages yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.garden.klaptrap-render"
+behaviour = "The Klaptrap's model is hidden when it is not swimming (its animation is removed and the model sits off screen)"
+ours = "Drawn only while it swims; its joint 0 takes the lane's X after the animation, and the item keeps its last place between swims as the game's does"
+reason = "matches the traced item positions; the game's resting model position was never observed in a frame"
+scenarios = []
+
+[[divergence]]
+id = "melee.vicfx.facing"
+behaviour = "The results screen's and the character select's demo fighter faces as Player_SetPlayerAndEntityFacingDirection sets its slot (ftDemo_SetFacingDirection); the GFX command's facing arguments (efAsync_Spawn's) follow it"
+ours = "The select screen's live fighter and the baked portraits (app/vicfx_melee.c) give the effects facing right (+1) in the bake's frame with its yaw taken out"
+reason = "presentation only (docs/ui/victory_fx.md); the slot's facing on those screens was not traced"
+scenarios = []
+
+[[divergence]]
+id = "melee.vicfx.part-anim"
+behaviour = "Command 29 (ftAction_800727C8 -> ftAnim_ApplyPartAnim) plays a part's own animation: the hands of Fox's, Falco's, Captain Falcon's and Ganondorf's victory poses"
+ours = "Listed in the victory effects' index (part, a >= 100) and not applied: the demo poses (melee_demo_pose) and the sim draw the motion's animation alone"
+reason = "the engine plays part animations nowhere yet (the sim's script translation keeps the command, nothing runs it); a presentation detail of the hands"
+scenarios = []
+
+[[divergence]]
+id = "melee.parts.skip-model"
+behaviour = "A model variant chosen by one motion's script carries into the motions entered after it with Ft_MF_SkipModel (claim melee.parts.skip-model-carries)"
+ours = "Modelled since 2026-12-01 for the scripts' commands: the sim keeps the selection (MeleeExt.model_set / model_idx / model_changed, melee_game.c melee_model_op), resets it at a motion change without Ft_MF_SkipModel when it changed, and the renderer draws it (models.c). What remains: the variants fighter code picks itself (ftParts_80074B0C from C: Bowser's shell, Yoshi's egg, Mr. Game & Watch's bucket, Kirby's stone) are still derived from the fighter's state in the renderer, so their x221D_b2 (a later motion change resetting them) is not part of the sim's selection"
+reason = "presentation only; those four show only in the states that set them. The earlier per-fighter carry (melee_kb_mouth_model for Kirby's inhale) is retired"
+scenarios = ["tests/melee/specials_kirby_inhale", "tests/melee/specials_kirby_eat_move", "tests/melee/specials_kirby_inhale_air"]
+
+[[divergence]]
+id = "melee.stage.izumi-reflection"
+behaviour = "Fountain of Dreams' water reflects the platforms' reflection models and the fighters and items through the main camera mirrored in y, rendered into an 80 x 60 texture of the game's 4:3 camera, cleared white and multiplied into the water (grizumi.c:grIzumi_801CCD98 / 801CCEA0)"
+ours = "The same things through the same mirrored camera, derived from whatever view is drawn, rendered at the viewport's own resolution and aspect, cut at the water's plane by an oblique near plane, with a drifting sideways ripple on the lookup (models.c melee_reflection, mesh_gl.c staged())"
+reason = "a deliberate modern rendering of the effect (the user's request): sharp at any resolution and wide aspect; the GameCube's blur came from the low resolution, the ripple stands in for that softness"
+scenarios = []
+
+[[divergence]]
+id = "melee.end.freeze"
+behaviour = "When gm_GetMatchOutcome decides the match, fn_8016CFE0 makes the 'GAME!' sign (ifStatus_802F7034: ScInfCnt_scene_models entry 5) and gm_SetDbPauseFlag(4) freezes the match; fn_8016D634 waits start.xD (110) + 1 frames before the results scene."
+ours = "The GAME! window (ui/vtrans.h): the sim runs on for the victory lap (VT_LAP_END ticks) before the transition freezes or covers the frame, and the results open after 133 ticks. The sign (app/readygo_melee.c) plays from the deciding tick and holds its last frame until the results open; the narrator's 'Game' comes at the sign's frame 8 as the game's (fsession.c game_call_delay)."
+reason = "presentation only: the shared match end (FRONTEND §3.10 'The victory screen') is the same for every game; changing the sim's end timing is the coordinator's decision"
+scenarios = []
+
+[[divergence]]
+id = "melee.magnify.model"
+behaviour = "The lupe is the IfAll archive's 3D model (its ring material lit), the inside the stage's erase colour blended by the fighter's place against the camera bounds; the side arrows show for a bubble at the left or right; the fighter is its own model drawn into the lupe's texture"
+ours = "A drawn circle with a ring in the player's colour (dimmed and greyed toward the lit material's look) over a fixed dark navy inside; no side arrows; the fighter's full model through the match's fighter pass (engine/frontend/app/magnify.c). Placement (the ray clamp), size and framing match the Dolphin frames of rebirth_star 228 / 234"
+reason = "presentation detail (PORTING §9.1): the lupe model and the stage colours aren't loaded into the HUD"
+scenarios = []
+
+[[divergence]]
+id = "melee.magnify.damage"
+behaviour = "A fighter in the magnifier takes 1% every 60 frames under 150% (claim melee.magnify.damage)"
+ours = "no damage"
+reason = "the lupe follows the game's camera (ftLib_UpdateScreenVisibility); the sim has no camera, and the magnifier the frontend shows (from the presentation camera) can't feed the synced sim. Needs the camera in the sim (a shared gap: ult.loupe.damage too)"
+scenarios = []
+
+[[divergence]]
+id = "melee.gnw.absorb-flat"
+behaviour = "Game & Watch's Oil Panic bucket absorbs Mewtwo's Shadow Ball (its hitbox at z -1.17) on tick 229 (xr_mewtwo_shadowball__gnw_bucket)"
+ours = "FIXED 2026-12-04 (PB-B-REFLECT3): the hurt, shield, reflect and absorb tests take x44_mtx for him (claim melee.gnw.flat-mtx)"
+reason = "lbColl_80007BCC is given ftCommon_8007F804's x44_mtx for a flat fighter (x34_scale.z != 1) and puts the absorber's z on the fighter's; that matrix (Fighter_UnkApplyTransformation_8006C0F0) is not modelled for the absorber, the reflector or the shield. Open: model x44_mtx once for all three tests"
+scenarios = ["melee-xr.xr_mewtwo_shadowball__gnw_bucket"]
+status = "closed"
+
+[[divergence]]
+id = "melee.yoshi.egg-ecb"
+behaviour = "Yoshi's thrown egg meets the floor on tick 250 at y 2.6 (xr_yoshi_egg__none), and meets Peach's Toad on that tick (xr_yoshi_egg__peach_toad)"
+ours = "FIXED 2026-12-04 (PB-B-REFLECT3): the thrown egg collides with a released item's box (x ItemCommonData.xE8; claim melee.item.thrown-ecb)"
+reason = "the egg's collision box (it spins in flight) was not checked; one cell"
+scenarios = ["melee-xr.xr_yoshi_egg__peach_toad"]
+status = "closed"
+
+[[divergence]]
+id = "melee.guard.tilt-pose"
+behaviour = "A shield tilted by the stick (Guard with the stick off centre, ftCo_Guard's shield pose blend) poses Fox's body a little differently from ours for the ticks it is tilted."
+ours = "The state, frame, position, shield and every hit match; the hurtboxes are up to about 0.35 units off while the shield is tilted (tests/melee/ucf/ucf_shield_sdi*, ucf_shielddrop_*: the stick at (30, 0) or (80, 0) in shield); in hits_oos_cstick_tilt (the stick at (+-40, +-40) raw) up to about 0.6 for the 7-8 ticks the tilt blends in, and the ECB that follows the pose up to 0.13 in those ticks."
+reason = "a pose blend (PORTING 9.1), no gameplay effect in those scenarios; the UCF suite entries leave the hurtboxes out (hits_oos_cstick_tilt: the hurtboxes, and the ECB in the blend's ticks)"
+scenarios = ["ucf_shield_sdi", "ucf_shield_sdi_same", "ucf_shield_sdi_f1", "ucf_shield_sdi_f2", "ucf_shielddrop_ground", "ucf_shielddrop_plat", "ucf_ic_shielddrop", "hits_oos_cstick_tilt"]
+
+
+[[divergence]]
+id = "melee.dead.screen-ko-place"
+behaviour = "The screen KO's fighter is drawn at the inverse camera view times its place in the camera's space, and the draw writes that place back to cur_pos (ftDrawCommon_80080E18); the hit's speed stop below the camera's bottom (fn_800D4DD4) reads it."
+ours = "The sim keeps the KO point (the self speed of the slide moves it as the game's physics does before the draw); the renderer draws the fighter at its own view's inverse times the sim's camera-space place (models.c melee_draw_entity). The stop below the camera's bottom never comes from the KO point."
+reason = "the camera is presentation (the match camera is the renderer's); the fighter is out of play for the whole status"
+scenarios = ["tests/melee/rebirth_screen"]
+
+[[divergence]]
+id = "melee.end.ko-predict"
+behaviour = "Melee has no KO prediction: the game does not know a hit's outcome before the victim crosses a blast line"
+ours = "GameModule.ko_predict (sm_kopredict.h) flies the victim on a scratch copy of the sim with every pad neutral and answers the tick its port loses a stock; no answer when the flight touches the stage after leaving the ground (a bounce, a landing, a tech), and when the victim can act again (its hitstun, or Brawl's earliest hitstun cancel) a recovery (steer toward the stage, jump, air dodge, up special on timers) must still fail. DI, SDI, the tech and the player's own recovery are not modelled (the presentation's final-blow cinematic is the only reader)"
+reason = "a presentation cue for the MLG theme's cinematic, not game behaviour; conservative on purpose (a miss only costs the show), measured in engine/frontend/tests/laststock.c"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "melee.item.spot-clear"
+behaviour = "The spawner drops a place whose box is inside the stage's geometry (it_8026CB3C: mpColl_8004D024) and makes nothing that wait"
+ours = "Not checked: the item spots of the stages here are in the open, so the place is always taken"
+reason = "no traced place has failed it; the check needs a point-in-geometry query the core doesn't have yet"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.spots-at-rest"
+behaviour = "The item spots are the stage's general points 0x7F .. 0x93 where their joints are that frame (Ground_801C2D24): on a moving stage they move"
+ours = "Taken once at load from the stage's rest pose (melee_stage.c load_ranges), as the player spawn points are"
+reason = "the traced spawns are on Final Destination; a moving stage's spot can be up to the platform's travel off until the points follow the stage's animation"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.slope-slide"
+behaviour = "A common item that lands on a floor steeper than ItemCommonData.xC0 slides down it (it_80277040, ItemAttr.x50 / x54, it_8027737C turning its velocity and push along the floor)"
+ours = "It stops on any floor; its push (melee.item.ground-nudge) goes straight along x"
+reason = "the traced landings are on flat floors; the slide is left until a scenario on a slope needs it"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.nudge-common-only"
+behaviour = "Every item whose ItemAttr.x1_4 is set gets the floor push off fighters and items (it_802721B8), a fighter's own article too"
+ours = "Only the common items run it; the fighters' articles keep their traced behaviour"
+reason = "no fighter scenario has a grounded article sitting under a fighter or another item; widening it is a change to traced fighters for no traced case"
+scenarios = []
+
+[[divergence]]
+id = "melee.item.local-switch"
+behaviour = "The item switch of a match is the player's (all 35 kinds by default), and the spawner draws over it"
+ours = "Outside a trace (which feeds the game's switch, oracle item.rules) the switch is the simulated kinds only (melee_itco_mask_default): a kind that isn't simulated never comes, so the draw's odds are among those"
+reason = "a spawned kind that isn't simulated would be nothing in the match; the list grows as kinds are ported (melee_itco.c kKinds)"
+scenarios = []
+
+[[divergence]]
+id = "melee.dyn.tail-holding-item"
+behaviour = "Fox's tail (a dynamics chain, melee_dyn.c) after LightGet ends in Wait with the item kept in his hand"
+ours = "Every other hurtbox, the item, the throw and the explosion's hit match; the tail's capsule (hurtbox 12) is off from Wait's start with the item in hand and stays off until the swing settles: up to 4.7 units through tick 345 when he only throws (items_capsule_drop), up to 5.9 through tick 630 when the explosion launches him in between (items_capsule). After eating a tomato (the same LightGet, nothing kept) it matches (items_heal_tomato)"
+reason = "a tail sway (the dynamics chain, PORTING 9.1) that no traced hit has touched; what the kept item changes in the chain's step isn't found yet (a follow-up: the dynamics' collision set or the hold's hand pose)"
+scenarios = ["items_capsule", "items_capsule_drop"]
+status = "accepted"
+
+[[divergence]]
+id = "melee.item.break-effect-place"
+behaviour = "A container ended in its collision (the capsule opening on the floor) plays its break effect (0x421) at its JObj's translation, which its last move left"
+ours = "The shared rule (melee_item.c destroy_effect: the position less one move) puts the capsule's puff 4.3 units above the game's when the floor's push brought it back to where it was (items_capsule_drop tick 327)"
+reason = "presentation (an effect's place); the rule holds for the turnip's ends, which the floor doesn't push"
+scenarios = ["items_capsule_drop"]
+
+[[divergence]]
+id = "melee.kusudama.effect-places"
+behaviour = "The party ball's bounce dust (0x405) is placed by the first joint of its dynamics table (it_80272CC0(0): the ball has one), which stands upright: the game's dust is at its position plus the ECB bottom (items_kusudama ticks 233, 466, 686). Its open effects (0x433 twice) ride its joints 3 and 5 (efSync_Spawn on the joint, no position logged)"
+ours = "The dust is placed in the root's frame, which the ball turns by +-pi/2 about X (it_802897C8) and faces about Y: 6.075 to the side of the game's. The two open effects are at the ball's position"
+reason = "presentation (effects' places); the sim's items keep no dynamics table joints (melee_itemhit.c item_bone_mtx)"
+scenarios = ["items_kusudama"]
+status = "accepted"
+
+[[divergence]]
+id = "melee.anim.edge-leg"
+behaviour = "Fox's foot in the Star Rod's / Lip's Stick's forward smash (Swing4) and the landing after it, standing past Final Destination's edge (x about -88), is bent by the fighters' leg pass (Fighter_procIK)"
+ours = "The legs keep their animated pose (as melee.anim.slope-ik): hurtbox 11's far end is up to ~1.1 off on items_starrod / items_lipstick ticks 578-594, hurtbox 10's up to ~0.5 on 649-666; the swings, the shots and the damage match"
+reason = "Not yet implemented (the leg pass); suite windows on those two hurtboxes"
+scenarios = ["items_starrod", "items_lipstick"]
+status = "accepted"
+
+[[divergence]]
+id = "melee.lipstick.dust-place"
+behaviour = "The Lip's Stick's landing dust (0x405) is placed by its dynamics table's first joint (it_80272CC0(0))"
+ours = "Placed in the root's frame: 0.048 to the side of the game's (items_lipstick ticks 257, 484, 713, 931)"
+reason = "presentation (effects' places); the sim's items keep no dynamics table joints (as melee.kusudama.effect-places)"
+scenarios = ["items_lipstick"]
+status = "accepted"
+
+[[divergence]]
+id = "melee.lipstick.flower-place"
+behaviour = "The flower on a Lip's Stick victim's head grows with the damage it has dealt (it_8029A89C: min(x710 x damage + x708, x70C) x the fighter's attribute x13C) and sits at the fighter's x130 offset on the head joint"
+ours = "Its size is drawn (the model's first child joint scaled); the x130 offset is not kept: the flower sits at the head joint's origin"
+reason = "presentation; the traces log no item joint positions to check the offset against"
+scenarios = ["items_lipstick"]
+status = "accepted"
+
+[[divergence]]
+id = "melee.swing.untraced-branches"
+behaviour = "A dropped Fan with no ammo ends on landing (it_80289158 path through its coll callbacks), an empty Star Rod / Lip's Stick thrown ends on the floor (its state 3 coll), and a flower's victim mashing shortens it (ftCommon_8007FE84 input: x6FC a press)"
+ours = "Ported from the decomp; no trace covers them (items_harisen / items_starrod / items_lipstick never empty the ammo nor mash)"
+reason = "untraced branches, recorded so a later scenario checks them"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "melee.pause.camera"
+behaviour = "The pause camera's interest is clamped to the stage's camera bounds, and while the subject is out of bounds or |z| >= 30 the match camera runs instead (Camera_8002CDDC)"
+ours = "Neither: the view stays on the fighter wherever it is. The rest follows the game (claim melee.pause.camera) Since 2026-12-21 no turn limit applies (the player's request): all the way round, up or down to 85 degrees."
+reason = "presentation; rare (a fighter paused beyond the camera bounds)"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "melee.item.corner-push"
+behaviour = "An item falling past a stage's edge with its ECB against the ledge's corner is pushed out from the wall below it: in items_gshell the second shell, bounced off Final Destination's left corner at tick 686 (both at x -89.03), is pushed to -91.14 the next frame"
+ours = "The item's air collision (melee_item_collide_air) pushes it to -89.64 there, 1.5 short; it falls past the blast zone either way"
+reason = "The item collision's corner case below a ledge, shared by every item; not traced elsewhere and only the fall's x after the stage is left differs"
+scenarios = ["items_gshell"]
+
+[[divergence]]
+id = "melee.ft.stomp-flags"
+behaviour = "ft_80081A00 (a fighter landing on an item's top, after every air collision of ft_081B.c) is skipped under Fighter.x2219_b1 (out of play) and x2223_b4 (the hazard flag Quick Attack's zips set)"
+ours = "The check runs after every air collision (melee_env_air_ecb / melee_env_air_box) unless the fighter is out of play; x2223_b4 is not simulated (melee.pikachu.zip-flags)"
+reason = "No traced zip meets an item that can be stepped on"
+scenarios = ["items_gshell"]
+
+[[divergence]]
+id = "melee.item.anim-ecb-angle"
+behaviour = "An item's ECB turns by it_80274990's angle (mpColl_800436E4 from it_80276214 while xDCE_b7 is set): the spinning joint's rotation as the JObj has it, which the state's animation drives too. Mr. Saturn's ECB keeps turning in hitlag (items_dosei 482-486: bottom -2.948, -3.217, -2.799, -2.462, -2.894) and its thrown flight lifts 1.612 off the floor the frame after its bounce (533: y 4.089 with its ECB bottom 1.5 over the floor)"
+ours = "The ECB turns by the item's own spin (MeleeItem.spin, it_80274A64's speed) only: the item animations' joint rotations are not played in the sim"
+reason = "Playing item animations in the sim (joint curves) is a new subsystem; only Mr. Saturn's traced bounces show it so far"
+scenarios = ["items_dosei"]
+
+
+[[divergence]]
+id = "melee.stage.pstadium-screen-program"
+behaviour = "Pokemon Stadium's screen (map GObj 1) shows one of its coplanar joints 2..9 at a time (grStadium_801D1EF8, the mask grStadium_801D2528 sets): joint 2 the live picture (render targets: the stage text, a fighter's or the stage's camera), the forms' icons for yakumono x28 frames after a change of form, and an eliminated fighter's page (grStadium_801D3B4C) over whatever was showing"
+ours = "Joint 2 with the blank image, or the new form's icon for x28 frames from the controller's state 2 (melee_stagegfx.c ps_screen_joint); the render targets are not drawn and the elimination page does not cut an icon short"
+reason = "presentation only; the render targets (text, a second camera into a texture) are their own job"
+scenarios = ["stage_stadium_transform"]
+
+[[divergence]]
+id = "melee.audio.stage-bed-music-bus"
+behaviour = "Jungle Japes' background loops (410003 at load, 410004 at init except in sudden death and 1P's Japes) play on the stage sounds' channels, which lbaudio_ax.c fn_80024654 sets at 0.88 of the music's level: in the game's mix the jungle sits about 13 dB under the music"
+ours = "They play on the app's music bus with the music's loudness normalisation (melee_audio.c is_bed, AuVoice.bed), so the MUSIC volume and the normalisation (au_musnorm.h, a 0.44 cut on this track) move them with the music; the other stage sounds stay effects"
+reason = "the app's music normalisation and MUSIC volume turned the music down under a bed kept at the game's level (about 2 dB under the music instead of 13)"
+scenarios = ["stage_garden_current"]
+
+# --- SHADOWS (2026-12-21) ---
+
+[[divergence]]
+id = "melee.shadow.one-map"
+behaviour = "lbShadow gives every fighter its own 256 x 256 shadow texture (five at most), each camera fitted to its fighter's camera box; HSD_ShadowAddObject adds the fighter's accessory (x20A0) too, and a fighter flagged invisible or x221E_b5 casts none."
+ours = "One 1024 map boxed round every fighter (models.c shadow_pass), the fighters' draws as casters (no accessories, no five-fighter cap); the coverage is a 3x3 count of the map's texels instead of the 8-bit texture's bilinear lookup."
+reason = "presentation only: one shared pass serves Melee, Brawl, Smash 4 and Ultimate; the edges differ by a texel at the usual zoom. SHADOWS"
+scenarios = []
+status = "accepted"
+
+[[divergence]]
+id = "melee.yoshi.xg-egg-model"
+behaviour = "Melee's YoshiEgg hides the fighter inside Yoshi's egg model and plays Yoshi's YoshiEgg animation on it (ftCo_YoshiEgg, its anim from the layer's file)."
+ours = "Laid by another game's Yoshi (sm_xhit.c xg_egg) the Melee fighter is drawn in the pose it was held in, at rest, without the shell; the egg's timer, mash, break and hurt volume are Melee's on Melee Yoshi's numbers (claim melee.yoshi.xg-egg-attrs)."
+reason = "the egg model and the animation are in the layer's game's files, not the victim's; cosmetic only"
+scenarios = []

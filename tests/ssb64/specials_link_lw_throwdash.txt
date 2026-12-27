@@ -1,0 +1,27 @@
+# Link's Bomb thrown out of a dash and a roll (ref: ftCommonCatchCheckInterruptDashRun, ftCommonLightThrowCheckInterruptEscape,
+# ftCommonLightThrowCheckInterruptGuardOn): with the bomb pulled out
+#   1. a dash and A (LightThrowDash: 120 at 10 degrees, root motion)
+#   2. a roll (shield and forward) and A inside its first frames (LightThrowF4 / B4 out of the roll)
+#   3. the shield and A (LightThrowF out of the guard)
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+470 0 - 80 0
+478 0 A 80 0
+479 0 - 0 0
+700 0 B 0 -80
+701 0 - 0 0
+770 0 R 0 0
+780 0 R 80 0
+784 0 RA 80 0
+785 0 - 0 0
+1000 0 B 0 -80
+1001 0 - 0 0
+1070 0 R 0 0
+1085 0 RA 0 0
+1086 0 - 0 0
+1300 0 - 0 0

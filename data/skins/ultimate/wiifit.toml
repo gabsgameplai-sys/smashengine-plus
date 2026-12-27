@@ -1,0 +1,74 @@
+# Wii Fit Trainer: corrections over the auto labels (data/skins/README.md).
+# Her white skin was labelled clothing (headwear, top, gloves, bottom, shoes) all over the body texture.
+version = 1
+
+# the whole body texture is her skin, then the clothes and hair are put back
+[[texture]]
+name = "def_wiifit_001_col"
+label = "skin.skin"
+
+# the tank top
+[[region]]
+texture = "def_wiifit_001_col"
+island = 3
+label = "clothing.top"
+
+# the leggings
+[[region]]
+texture = "def_wiifit_001_col"
+island = 15
+cluster = 0
+label = "clothing.bottom"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 15
+cluster = 1
+label = "clothing.top"
+
+# the dark hair and ponytail
+[[region]]
+texture = "def_wiifit_001_col"
+island = 2
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 6
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 7
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 8
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 9
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 10
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 11
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 12
+label = "hair.hair"
+
+[[region]]
+texture = "def_wiifit_001_col"
+island = 5
+cluster = 1
+label = "hair.hair"

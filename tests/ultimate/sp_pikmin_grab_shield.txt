@@ -1,0 +1,14 @@
+# pikmin (wave 38e): a dash to a SHIELDING Fox, grab (the Chain against a shield), the forward throw. Final Destination, items off, Fox shields from 320 to 470.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_shield.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+332 0 - 0 0
+336 0 Z 0 0
+338 0 - 0 0
+470 1 - 0 0
+500 0 - -1 0
+502 0 - 0 0

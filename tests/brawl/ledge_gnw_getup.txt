@@ -1,0 +1,15 @@
+# Brawl ledge: Game & Watch catches the right ledge (as ledge_grab.txt) and climbs up with the stick toward
+# the stage at 0%: Cliff_Climb's quick subaction (percent below IC 3193), ending grounded in Wait.
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 - -127 0
+323 0 - 0 0
+400 0 - 0 0

@@ -1,0 +1,55 @@
+# Shield tilt: Fox shields (from tick 440) and leans the stick, Mario forward-smashes the shield twice (hits_shield's
+# setup). The shield poses the fighter from the octant's shield animation at the stick angle's fraction, blended toward
+# the rest pose by the lean (ftCommonGuardInitJoints / UpdateJoints): the fighter's anim_frame is that fraction, and
+# the hurtboxes follow the pose. The stick moves 6 a frame or less, so the lean never reads as a roll's flick.
+#   Fox: leans forward-down to (-60, -30) by tick 451 (octant 7, 18.4 degrees in, lean 0.84); from tick 480 sweeps
+#        round to back-up (50, 40) by tick 501 (octant 2); drops the shield at 600.
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+440 1 Z 0 0
+442 1 Z -6 -3
+443 1 Z -12 -6
+444 1 Z -18 -9
+445 1 Z -24 -12
+446 1 Z -30 -15
+447 1 Z -36 -18
+448 1 Z -42 -21
+449 1 Z -48 -24
+450 0 - 0 0
+450 1 Z -54 -27
+451 1 Z -60 -30
+460 0 A 80 0
+461 0 - 0 0
+480 1 Z -55 -27
+481 1 Z -50 -24
+482 1 Z -45 -20
+483 1 Z -40 -17
+484 1 Z -35 -14
+485 1 Z -30 -11
+486 1 Z -25 -8
+487 1 Z -20 -5
+488 1 Z -15 -1
+489 1 Z -10 2
+490 1 Z -5 5
+491 1 Z 0 8
+492 1 Z 5 11
+493 1 Z 10 15
+494 1 Z 15 18
+495 1 Z 20 21
+496 1 Z 25 24
+497 1 Z 30 27
+498 1 Z 35 30
+499 1 Z 40 34
+500 0 - 30 0
+500 1 Z 45 37
+501 1 Z 50 40
+526 0 - 0 0
+535 0 A 80 0
+536 0 - 0 0
+600 1 - 0 0

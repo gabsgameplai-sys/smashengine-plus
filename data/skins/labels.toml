@@ -1,0 +1,117 @@
+# The semantic labels of fighter textures (engine/render/skinlabel.h, FRONTEND §3.18).
+#
+# Each [group.part] is a label a texture region can carry; theme costume rules target them by group ("skin"),
+# by "group.*" or exactly ("clothing.top"). The order here is the keywords' priority: when a draw's mesh,
+# material or texture name has words of several labels, the earliest label wins.
+#   keywords   words of a mesh, material or texture name that say its texels are this part (lower case,
+#              whole words: names split at "_", digits and case changes, "Mario_HigeN" -> mario, hige, n)
+#   identity   kept by every costume rule but a `force` one (eyes, logos)
+version = 1
+
+[glow.emissive]
+keywords = ["emi", "emissive", "glow"]
+[glow.gem]
+keywords = ["gem", "jewel", "houseki", "crystal"]
+[glow.light]
+keywords = ["lamp", "bulb", "lantern"]
+
+[mouth.inside]
+keywords = ["mouth", "kuchi", "mauthin"]
+[mouth.teeth]
+keywords = ["tooth", "teeth"]
+[mouth.tongue]
+keywords = ["tongue", "bero"]
+
+[eye.lash]
+identity = true
+keywords = ["matsuge", "lash", "eyelash"]
+[hair.eyebrow]
+keywords = ["mayu", "brow", "eyebrow"]
+[hair.facial]
+keywords = ["hige", "beard", "mustache", "moustache"]
+
+[skin.skin]
+[skin.lips]
+keywords = ["lip", "lips", "kuchibiru"]
+
+[eye.sclera]
+identity = true
+keywords = ["eye", "eyes", "eyel", "eyer", "eyeball", "shirome"]
+[eye.iris]
+identity = true
+keywords = ["iris", "hitomi"]
+[eye.pupil]
+identity = true
+keywords = ["pupil"]
+[eye.lid]
+identity = true
+keywords = ["lid", "eyelid"]
+# the highlight layered over an eye (Ultimate's eye_<fighter>_g_col; an eye texture's "_w_" is its white, "_b_" its
+# iris and pupil: skinlabel.c eye_layer)
+[eye.gloss]
+identity = true
+keywords = ["gloss", "highlight", "hilight"]
+
+[hair.hair]
+keywords = ["hair", "heir", "kami", "ponytail", "maegami", "bangs"]
+
+[weapon.blade]
+keywords = ["sword", "blade", "katana", "knife", "axe", "keyblade", "spear", "spearhand"]
+[weapon.handle]
+keywords = ["handle", "grip", "hilt", "whip"]
+[weapon.gun]
+keywords = ["gun", "blaster", "pistol", "rifle", "bazooka"]
+
+[armor.metal]
+keywords = ["armor", "armour", "yoroi", "gauntlet"]
+[armor.plate]
+
+[mark.logo]
+identity = true
+keywords = ["logo"]
+[mark.emblem]
+identity = true
+keywords = ["emblem", "badge", "crest"]
+[mark.tattoo]
+identity = true
+keywords = ["tattoo"]
+[mark.text]
+identity = true
+keywords = ["moji", "text"]
+
+[clothing.headwear]
+keywords = ["hat", "cap", "helmet", "hood", "crown", "bandana", "boushi", "hathead"]
+[clothing.gloves]
+keywords = ["glove", "gloves", "tebukuro"]
+[clothing.shoes]
+keywords = ["shoe", "shoes", "boot", "boots", "kutu", "kutsu", "sandal"]
+[clothing.outer]
+keywords = ["cape", "mant", "mantle", "cloak", "coat", "scarf", "muffler"]
+[clothing.bottom]
+keywords = ["pants", "trousers", "skirt", "shorts", "zubon"]
+[clothing.top]
+keywords = ["shirt", "jacket", "vest"]
+[clothing.accessory]
+keywords = ["belt", "bag", "ribbon", "scouter", "holster", "holseter", "earring", "necklace", "goggle", "goggles"]
+
+[body.fur]
+keywords = ["fur"]
+[body.scales]
+keywords = ["scale", "scales", "uroko"]
+[body.feathers]
+keywords = ["feather", "feathers"]
+[body.shell]
+keywords = ["shell", "koura"]
+[body.hide]
+keywords = ["hide"]
+[body.main]
+
+[other.other]
+
+# A texture's class: what its name says about everything in it, read when no label keyword decides.
+[classes]
+skin = ["skin", "hada", "hadasi", "face"]
+alpha = ["alp"]
+metal = ["metal", "met"]
+clothing = ["def", "cloth", "fuku"]
+body = ["body", "head"]

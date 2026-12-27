@@ -1,0 +1,10 @@
+# Brawl specials: R.O.B., Robo Burner cancelled by A (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+250 0 A 0 100
+252 0 - 0 0
+420 0 - 0 0

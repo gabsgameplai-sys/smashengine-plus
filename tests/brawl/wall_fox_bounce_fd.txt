@@ -1,0 +1,22 @@
+# Brawl walls: Fox (150%) hangs from Final Destination's left ledge; Mario back-jumps off it and his neutral air knocks Fox
+# into the wall under the ledge (lines 1 / 6). No input from Fox: the wall bounce (Damage_Fly_Reflect_Lr).
+fighters mario fox
+stage final
+items off
+percent 1 150
+
+# port 1 (Fox) runs off the left edge and takes the ledge; port 0 (Mario) runs to it, turns, back-jumps off it
+215 0 - -127 0
+215 1 - -127 0
+231 1 - 127 0
+255 1 - 0 0
+299 0 - 0 0
+315 0 - 51 0
+318 0 - 0 0
+335 0 X -127 0
+336 0 - -127 0
+346 0 - 127 0
+354 0 - 0 0
+# the neutral air as he falls past Fox (the hit at 384, its hitlag to 392)
+382 0 A 0 0
+384 0 - 0 0

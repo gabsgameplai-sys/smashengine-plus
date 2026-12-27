@@ -1,0 +1,11 @@
+# plizardon: Flamethrower held for 230 ticks with Fox away (Fox runs off at tick 300): the fuel. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_plizardon_flamehold.txt out.jsonl --ticks 700
+fighters plizardon fox
+stage end
+items off
+
+#! bodies
+
+300 1 - -1 0
+340 0 B 0 0
+570 0 - 0 0

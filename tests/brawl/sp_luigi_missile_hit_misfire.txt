@@ -1,0 +1,14 @@
+# Brawl specials: Luigi's Green Missile as a misfire, hitting the dummy (the 1-in-8 roll at the flight's start comes up:
+# speed 4, power 25, the hit ends the flight).
+# Port 0 runs left, brakes short of Fox and holds side-B toward him from tick 306 to 332. Expect SpecialSStart (0x113),
+# SpecialSHold (0x117), SpecialS (0x118) whose hit lands on Fox and ends it (SpecialSEnd 0x119; requirement 0x0B, Attack.isInflict).
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+306 0 B -100 0
+308 0 B 0 0
+332 0 - 0 0

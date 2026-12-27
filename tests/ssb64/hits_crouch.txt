@@ -1,0 +1,18 @@
+# Crouch cancel: Fox (60%) crouches from tick 440 and holds it; Mario forward-tilts him.
+# SSB64 takes 2/3 of the knockback and of the victim's hitlag while crouching (Squat/SquatWait;
+# ftMainProcParams, ftParamGetHitLag).
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+percent 1 60
+
+# Mario runs right, brakes, then walks up to Fox: Mario ends at x~-1326 facing right, Fox at x~-1103
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+440 1 - 0 -80
+450 0 - 0 0
+# forward tilt (half stick forward + A)
+460 0 A 40 0
+461 0 - 0 0

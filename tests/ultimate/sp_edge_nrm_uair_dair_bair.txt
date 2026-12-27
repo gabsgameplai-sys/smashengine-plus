@@ -1,0 +1,32 @@
+# edge: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_nrm_uair_dair_bair.txt out.jsonl --ticks 1549
+fighters edge fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+462 0 X -0.5 0
+464 0 - -0.5 0
+475 0 - -0.5 0 0 1
+477 0 - 0 0
+478 0 - 0 0
+825 0 - 1 0
+857 0 - 0 0
+911 0 - 0.35 0
+916 0 - 0 0
+918 0 X 0.5 0
+920 0 - 0.5 0
+923 0 - 0.5 0 0 -1
+925 0 - 0 0
+926 0 - 0 0
+1302 0 - 1 0
+1334 0 - 0 0
+1392 0 - 0.7 0
+1398 0 - 0 0
+1400 0 X 1 0
+1402 0 - 1 0
+1413 0 - 1 0 -1 0
+1415 0 - 0 0
+1416 0 - 0 0

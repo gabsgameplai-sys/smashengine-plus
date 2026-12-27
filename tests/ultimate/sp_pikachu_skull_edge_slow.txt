@@ -1,0 +1,12 @@
+# pikachu: a dash to the right to the stage edge, then Skull Bash with the stick at 0.8 (the run brake's last frames, past the floor's end). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_skull_edge_slow.txt out.jsonl --ticks 600
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+358 0 - 0 0
+368 0 B 0.8 0
+370 0 - 1 0
+410 0 - 0 0

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""ultinfo QUERY [--full] | ultinfo --toc
+
+QUERY is a scenario name (sp_donkey_cargo_walk), a fighter (donkey, plizardon), a claim id (ult.dk.cargo, or a prefix),
+a divergence id, a status number/name or any free word. One call prints:
+  scenario : the head of tests/ultimate/QUERY.txt (comments, fighters/stage lines, input rows), its tools/suite.sh lines
+             (file:line and text, 200 chars; literal mentions and the case globs that match it), whether the expected trace exists
+  fighter  : its data/fighters.toml line, its scenarios (tests/ultimate/*_<fighter>_*, expected trace present / skipped by the suite)
+  all      : claims and divergences that mention it (id, status, first 200 chars of the statement, line), and the
+             status_interpreter.md sections that mention it (line range, number, heading, first matching line, hit count)
+--full lifts the per-block caps. --toc prints the section table of contents (same as ultidx). The index is cached
+in /tmp/smashengine/ultinfo/ and rebuilt when claims.toml, divergences.toml, status_interpreter.md, suite.sh, fighters.toml
+or the scenario list changes.
+"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import ultlib
+
+TR = os.environ.get("SM_TRACES", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "build-sim"))
+
+
+def trace_path(n):
+    if n.startswith("hits_"):
+        return f"{TR}/ultimate/hits/b/{n}.jsonl"
+    if n.startswith(("ledge_", "rebirth")):
+        return f"{TR}/ultimate/ledge/{n}.jsonl"
+    if n.startswith("proj_"):
+        return f"{TR}/ultimate/projectiles/{n}.jsonl"
+    return f"{TR}/ultimate/{n}.jsonl"
+
+
+def scenario_head(n):
+    out = []
+    rows = []
+    for ln in open(ultlib.p(f"tests/ultimate/{n}.txt"), errors="replace").read().splitlines():
+        if re.match(r"\d+\s", ln):
+            rows.append(ln)
+        elif ln.strip():
+            out.append(ln[:200])
+    if rows:
+        t = [int(r.split()[0]) for r in rows]
+        out.append(f"({len(rows)} input rows, ticks {min(t)}..{max(t)})")
+    return out[:10]
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    full = "--full" in sys.argv
+    if "-h" in sys.argv or "--help" in sys.argv or (not args and "--toc" not in sys.argv):
+        print(__doc__)
+        return 0
+    idx = ultlib.index()
+    if "--toc" in sys.argv:
+        print("\n".join(ultlib.toc_lines(idx)))
+        return 0
+    q = args[0]
+    ql = q.lower()
+    cap = 10**6 if full else None
+    names = ultlib.scenarios()
+    L = []
+    P = L.append
+    word = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(q) + r"(?![A-Za-z0-9_])", re.I)
+
+    def limit(n, default):
+        return (cap if n is None else n) if cap else default   # (--full: no cap; None would break the `len > limit` tests)
+
+    # what is the query
+    is_scen = q in names
+    fighters = [f for f in idx["fighters"] if ql in (f["id"], f["kind"].lower())]
+    kinds = {f["kind"].lower() for f in fighters}
+    skips = [a for a in idx["arms"] if a["skip"]]
+
+    def skipped(n):
+        return any(__import__("fnmatch").fnmatchcase(n, pat) for a in skips for pat in a["pats"] if pat)
+
+    if is_scen:
+        P(f"== scenario {q}  (tests/ultimate/{q}.txt)  trace {'present' if os.path.exists(trace_path(q)) else 'MISSING'}: {trace_path(q)}" + ("  [skipped by suite.sh]" if skipped(q) else ""))
+        for ln in scenario_head(q):
+            P("   " + ln)
+        sl = ultlib.suite_lines_for(idx, q)
+        P(f"-- tools/suite.sh ({len(sl)} lines)")
+        for i, t in sl[:limit(None, 14)]:
+            P(f"   suite.sh:{i}: {t}")
+    if fighters:
+        for f in fighters:
+            P(f"== fighter {f['id']} (kind {f['kind']})  data/fighters.toml:{f['line']}: {f['text'][:200]}")
+        pat = re.compile(r"(^|_)(" + "|".join(re.escape(k) for k in kinds | {ql}) + r")(_|$)")
+        sc = [n for n in names if pat.search(n) and n != q]
+        have = [n for n in sc if os.path.exists(trace_path(n))]
+        P(f"-- scenarios naming the fighter: {len(sc)} ({len(have)} with a trace, {sum(skipped(n) for n in sc)} skipped by the suite)")
+        by = {}
+        for n in sc:
+            by.setdefault(n.split("_")[0], []).append(n)
+        shown = sc if cap else sc[:40]
+        P("   " + " ".join(n + ("" if os.path.exists(trace_path(n)) else "(no trace)") + ("(skip)" if skipped(n) else "") for n in shown) + ("" if len(shown) == len(sc) else f" ... +{len(sc) - len(shown)}"))
+    # claims / divergences
+    key = ql
+    def hits(blocks, fields):
+        out = []
+        for b in blocks:
+            idv = b.get("id", "")
+            score = 0
+            if idv.lower() == ql:
+                score = 3
+            elif idv.lower().startswith(ql):
+                score = 2
+            elif any(word.search(b.get(f, "")) for f in fields):
+                score = 1
+            if score:
+                out.append((-score, b["_line"], b))
+        out.sort(key=lambda x: (x[0], x[1]))
+        return [b for *_, b in out]
+
+    ch = hits(idx["claims"], ("statement", "tests", "notes", "value"))
+    dh = hits(idx["divs"], ("behaviour", "ours", "reason", "scenarios"))
+    if fighters:   # claims named ult.<fighter>.* first
+        own = [b for b in idx["claims"] if any(b.get("id", "").startswith(f"ult.{k}.") for k in kinds)]
+        ch = own + [b for b in ch if b not in own]
+        own = [b for b in idx["divs"] if any(b.get("id", "").startswith(f"ult.{k}.") for k in kinds)]
+        dh = own + [b for b in dh if b not in own]
+    for title, lst, stmt, path in (("claims", ch, "statement", "research/ultimate/claims.toml"), ("divergences", dh, "behaviour", "research/ultimate/divergences.toml")):
+        P(f"-- {title}: {len(lst)}")
+        for b in lst[:limit(None, 12)]:
+            P(f"   {b.get('id')} [{b.get('status', '-')}] {path.split('/')[-1]}:{b['_line']}  {b.get(stmt, '')[:200]}")
+        if len(lst) > limit(None, 12):
+            P(f"   ... +{len(lst) - 12} more (--full)")
+    # interpreter sections
+    interp = open(ultlib.p(ultlib.SRC["interp"]), errors="replace").read().splitlines()
+    sec_hits = []
+    for s in idx["secs"]:
+        first, cnt = None, 0
+        for i in range(s["line"], s["end"] + 1):
+            if word.search(interp[i - 1]):
+                cnt += 1
+                if first is None:
+                    first = i
+        if cnt:
+            sec_hits.append((s, first, cnt))
+    P(f"-- status_interpreter.md sections: {len(sec_hits)}")
+    for s, first, cnt in sec_hits[:limit(None, 12)]:
+        P(f"   {s['line']}-{s['end']} §{s['num']} {s['title'][:50]} | {cnt}x, line {first}: {interp[first - 1].strip()[:150]}")
+    if len(sec_hits) > limit(None, 12):
+        P(f"   ... +{len(sec_hits) - 12} more (--full)")
+    if not (is_scen or fighters or ch or dh or sec_hits):
+        P(f"nothing found for '{q}' (scenario names containing it: " + ", ".join(n for n in names if ql in n)[:300] + ")")
+    if not full and len(L) > 75:
+        L[:] = L[:74] + [f"... ({len(L) - 74} more lines; --full)"]
+    print("\n".join(L))
+    return 0
+
+
+sys.exit(main())

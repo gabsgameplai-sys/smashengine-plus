@@ -1,0 +1,20 @@
+# yoshi: Egg Lay on Fox (port 1, controlled) as in sp_yoshi_egg_lay; Fox in the egg flicks the stick: up in the air (415), up on the floor (445: the hop), right (465), left (480), up and right (495). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_pbn2_egg_hop.txt out.jsonl --ticks 620
+fighters yoshi fox
+stage end
+items off
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 0
+368 0 - 0 0
+415 1 - 0 1
+417 1 - 0 0
+445 1 - 0 1
+447 1 - 0 0
+465 1 - 1 0
+467 1 - 0 0
+480 1 - -1 0
+482 1 - 0 0
+495 1 - 1 1
+497 1 - 0 0

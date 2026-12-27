@@ -1,0 +1,12 @@
+# master: a dash at an idle Fox, then the up smash. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_usmash.txt out.jsonl --ticks 700
+fighters master fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 A 0 1
+338 0 A 0 0
+364 0 - 0 0

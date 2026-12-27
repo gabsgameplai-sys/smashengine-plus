@@ -1,0 +1,20 @@
+# Jigglypuff's multi-jump on Final Destination (ref: ftCo_JumpAerialF1.c); port 1 stands still.
+# A full hop (X held through the jump squat), a fresh X press for the first midair jump
+# (JumpAerialF1), then X held: each later jump comes as soon as the jump's script allows it
+# (cmd_vars[0]), up to the fifth (JumpAerialF5). The third starts with the stick back and turns
+# her around (ft_800CB6EC), the fourth turns her back; she falls (FallAerial) and lands.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+140 0 - 0 0
+150 0 X 0 0
+152 0 - 0 0
+160 0 X 0 0
+175 0 X -127 0
+200 0 X 70 0
+300 0 - 0 0
+420 0 - 0 0

@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""smsysdiff GAME.sys SIM.sys [options]: the native-call diff for Smash 4 (MSC bytecode runs on both sides).
+
+GAME.sys: Cemu probe `run_probe.py --systrace` (single run) or `--batch ... --systrace auto` (<trace>.sys per test):
+  "tick ctx code pc sys: args -> result" per native call (all hex), plus "@ tick port status anim_frame fighter" per fighter
+  per trace line. SIM.sys: `sm4shsim ... --msc-trace FILE` (same call format; ctx = entity index, code = the file's name).
+The same bytecode runs on both sides, so a difference localises to a native binding (or to a state a native reads).
+
+Contexts: the game's contexts running the fighter file (the code base with most calls) are fighters 0, 1, ... by order of
+first appearance, the rest weapons; the sim's are its entities (fighters first). Per tick and fighter the calls are compared
+as (pc, sys, args, result). Ticks where the sim made no call (a status it runs in C) are skipped and counted; a tick's
+game calls start where the sim's first call is (the game runs every status from its MSC).
+
+Status of a fighter at a tick: the game's '@' lines (or --game-trace JSONL), the sim's --sim-trace JSONL (sm4shsim --out).
+The calls of tick T follow the trace line of tick T-1. Status frame = ticks since that status id began.
+
+Options:
+  --from T --to T          tick window          --fighter N[,N]    only these fighters (0, 1, ...) or `weapons`
+  --status ID[,ID]         only ticks whose status is one of these (hex 0x152 or decimal; the game's status ids)
+  --sys ID[,ID]            only differences involving these native ids (hex, as in the logs: e.g. 5411f)
+  --max N                  detail blocks to print (default 10)    --ctx-calls K   calls of context around the first difference (2)
+  --game-trace F --sim-trace F   JSONL traces for the status (sim) / (game, when the .sys has no '@' lines)
+  --strict                 a tick where only the game made calls counts as a difference
+  --strict-pc              compare the pc too (by default it is ignored where the sim logs pc 0: natives called from shared C)
+  --align                  align each tick's calls (LCS) and count calls only the game makes apart; --upto-change: compare a tick's calls only up to the first change_status;
+                           --ftol N: float words equal up to the low 12 bits; --ignore SYS:SEL: leave natives out (like --drop, hex as logged)
+  --no-handover            compare the calls from the pre line (sys 2 line 0) of a common status (< 0x152) on too: by default both sides
+                           stop there (the sim runs the common statuses in C)
+  --drop SYS:SEL[,..]      leave these natives out on both sides (e:a,e:13: the command words, see divergence sm4sh.input.cmd-words)
+  --ordered                a tick whose sim calls come from shared C (pc 0: Fox's N and Lw) is compared as a set of calls by default; this compares
+                           the order too
+  --ulp N                  float words (arguments, results) within N ulp, or a zero against a float below 2^-20, are the same (the game's atan2 differs from ours by 1 ulp, its cos(pi/2) is -0)
+Output: a first-divergence table (one row per fighter and status: first tick, status frame, kind, native, how many ticks differ),
+then detail blocks. Exit 1 if any difference was found, else 0.
+Kinds: args (same native, other arguments), result (other result), native (other native or pc), sim-missing (the game made more
+calls), game-missing (the sim made more calls).
+"""
+import argparse
+import collections
+import difflib
+import json
+import sys
+
+
+def load_calls(path, is_game):
+    recs = collections.defaultdict(list)   # (tick, ctxname) -> [(pc, sys, args, result)]
+    status = {}                            # (tick, port) -> (status, anim_frame)
+    lines = open(path, errors="replace").read().splitlines()
+    codes = collections.Counter()
+    for ln in lines:
+        p = ln.split(None, 3)
+        if len(p) >= 3 and p[0] != "@":
+            codes[p[2]] += 1
+    # fighters: the code bases that run on the first tick with calls (two different fighters have two file bases; weapons start later)
+    fighter_codes = set()
+    if is_game and codes:
+        first = None
+        for ln in lines:
+            q = ln.split(None, 3)
+            if len(q) >= 3 and q[0] != "@":
+                first = int(q[0]) if first is None else first
+                if int(q[0]) != first:
+                    break
+                fighter_codes.add(q[2])
+    names, counts = {}, collections.Counter()
+    for ln in lines:
+        if ln.startswith("@"):
+            p = ln.split()
+            status[(int(p[1]), int(p[2]))] = (int(p[3]), float(p[4]))
+            continue
+        head, _, res = ln.partition(" -> ")
+        p = head.split()
+        if len(p) < 5:
+            continue
+        tick, ctx, code, pc, sysid = int(p[0]), p[1], p[2], p[3], p[4].rstrip(":")
+        if is_game:
+            kind = "fighter" if code in fighter_codes else "weapon"
+        else:
+            kind = "weapon" if code.endswith("_bullet") or "bullet" in code else "fighter"
+        key = (kind, ctx)
+        if key not in names:
+            names[key] = "%s%d" % (kind, counts[kind])
+            counts[kind] += 1
+        recs[(tick, names[key])].append((pc, sysid, tuple(p[5:]), res.strip()))
+    return recs, status
+
+
+def load_status_trace(path):
+    out = {}
+    for ln in open(path):
+        if not ln.strip():
+            continue
+        r = json.loads(ln)
+        for f in r.get("fighters", []):
+            out[(r["tick"], f["port"])] = (f.get("state"), f.get("anim_frame"))
+    return out
+
+
+class Status:
+    """Status id and status frame of a fighter before a tick (the trace line of the tick before)."""
+
+    def __init__(self, table):
+        self.t = table
+        self.start = {}
+        ports = sorted(set(k[1] for k in table))
+        for port in ports:
+            prev, begin = None, None
+            for tick in sorted(k[0] for k in table if k[1] == port):
+                st = table[(tick, port)][0]
+                if st != prev:
+                    prev, begin = st, tick
+                self.start[(tick, port)] = begin
+
+    def at(self, tick, port):
+        k = (tick - 1, port)
+        if k not in self.t:
+            return None, None
+        return self.t[k][0], tick - 1 - self.start[k]
+
+
+def parse_ids(s, base=0):
+    return set(int(x, base) for x in s.split(",")) if s else None
+
+
+def fmt(c):
+    return "-" if c is None else "%s sys%s(%s) -> %s" % (c[0], c[1], " ".join(c[2]), c[3])
+
+
+FTOL = [0]   # --ftol N: result words equal up to the low 12 bits (the stop creep residue)
+ULP = 0   # --ulp N: two float words (hex) within N units in the last place are the same (the game's atan2 is 1 ulp off ours)
+
+
+def near(a, b):
+    """Two hex words that are the same f32 up to FTOL units in the last place (the creep and sum residue)."""
+    try:
+        ia, ib = int(a, 16), int(b, 16)
+    except ValueError:
+        return False
+    return ia >= 0x00800000 and ib >= 0x00800000 and (ia >> 23) == (ib >> 23) and abs(ia - ib) < (FTOL[0] << 12)
+
+
+def tok_eq(p, q):
+    if p == q:
+        return True
+    if FTOL[0] and near(p, q):
+        return True
+    if not ULP:
+        return False
+    try:
+        a, b = int(p, 16), int(q, 16)
+    except ValueError:
+        return False
+    aa, bb = a & 0x7FFFFFFF, b & 0x7FFFFFFF
+    if (aa == 0 and 0x2D000000 <= bb < 0x35800000) or (bb == 0 and 0x2D000000 <= aa < 0x35800000):   # +-0 against a float below 2^-20 (the game's cos(pi/2) is -0, ours -4e-8)
+        return True
+    if not (0x20000000 <= (a & 0x7FFFFFFF) <= 0x5F000000 and 0x20000000 <= (b & 0x7FFFFFFF) <= 0x5F000000):
+        return False
+    if (a ^ b) >> 31:
+        return False
+    return abs((a & 0x7FFFFFFF) - (b & 0x7FFFFFFF)) <= ULP
+
+
+def ceq(x, y, strict=False):
+    """Two calls are the same: (pc,) sys, arguments, result; the pc is not compared when either side has none (the sim logs
+    pc 0 for natives called from shared C, the Fox shf code) unless strict."""
+    if x[1] != y[1] or len(x[2]) != len(y[2]) or not all(tok_eq(p, q) for p, q in zip(x[2], y[2])) or not tok_eq(x[3], y[3]):
+        return False
+    return strict or x[0] == y[0] or "0" in (x[0], y[0])
+
+
+def classify(g, s):
+    if g is None:
+        return "game-missing"
+    if s is None:
+        return "sim-missing"
+    if g[1] != s[1] or not ceq(g, s) and g[2:] == s[2:]:
+        return "native"
+    if g[2] != s[2]:
+        return "args"
+    return "result"
+
+
+def same_multiset(ga, sa):
+    if len(ga) != len(sa):
+        return False
+    gk, sk = sorted((c[1], c[2], c[3]) for c in ga), sorted((c[1], c[2], c[3]) for c in sa)
+    return all(x[0] == y[0] and len(x[1]) == len(y[1]) and all(tok_eq(p, q) for p, q in zip(x[1] + (x[2],), y[1] + (y[2],)))
+               for x, y in zip(gk, sk))
+
+
+DROP = set()
+
+
+def is_dropped(c):
+    return (c[1], c[2][0] if c[2] else "") in DROP or (c[1], "*") in DROP
+
+
+def lcs_ops(ga, sa, strict_pc):
+    """Opcodes (kind, i1, i2, j1, j2) of a longest-common-subsequence alignment of two call lists under ceq: like difflib's
+    non-equal opcodes (delete = only the game, insert = only the sim, replace = both)."""
+    n, m = len(ga), len(sa)
+    L = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            L[i][j] = L[i + 1][j + 1] + 1 if ceq(ga[i], sa[j], strict_pc) else max(L[i + 1][j], L[i][j + 1])
+    ops, i, j, gi, sj = [], 0, 0, 0, 0
+    while i < n or j < m:
+        if i < n and j < m and ceq(ga[i], sa[j], strict_pc) and L[i][j] == L[i + 1][j + 1] + 1:
+            i, j = i + 1, j + 1
+            continue
+        i0, j0 = i, j
+        while (i < n or j < m) and not (i < n and j < m and ceq(ga[i], sa[j], strict_pc) and L[i][j] == L[i + 1][j + 1] + 1):
+            if j >= m or (i < n and L[i + 1][j] >= L[i][j + 1]):
+                i += 1
+            else:
+                j += 1
+        ops.append(("delete" if j == j0 else "insert" if i == i0 else "replace", i0, i, j0, j))
+    return ops
+
+
+def handover(calls):
+    for j, c in enumerate(calls):
+        if c[1] == "2" and len(c[2]) == 3 and c[2][:2] == ("1", "0"):
+            try:
+                if int(c[2][2], 16) < 0x152:
+                    return calls[:j]
+            except ValueError:
+                pass
+    return calls
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game")
+    ap.add_argument("sim")
+    ap.add_argument("--from", dest="t0", type=int, default=0)
+    ap.add_argument("--to", dest="t1", type=int, default=1 << 30)
+    ap.add_argument("--fighter")
+    ap.add_argument("--status")
+    ap.add_argument("--sys", dest="sysf")
+    ap.add_argument("--max", type=int, default=10)
+    ap.add_argument("--ctx-calls", type=int, default=2)
+    ap.add_argument("--game-trace")
+    ap.add_argument("--sim-trace")
+    ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--drop", help="natives left out of the comparison on both sides: sys:selector list, e.g. e:a,e:13 (sys id as in the logs)")
+    ap.add_argument("--align", action="store_true", help="align each tick's calls (difflib): calls only the game makes (the common scripts the sim runs in C) are counted apart, not differences")
+    ap.add_argument("--upto-change", action="store_true", help="compare each tick's calls only up to and including the first change_status (sys 18 sel 3): what runs after it is the next status's, often a common one the sim runs in C")
+    ap.add_argument("--ftol", type=int, default=0, help="treat words that are the same f32 up to the low 12 bits as equal when set (the stop creep leaves a residue of a few hundred units in the last place)")
+    ap.add_argument("--ignore", help="natives to leave out on both sides, SYS:SEL[,SYS:SEL] in hex as logged (e.g. e:a, the command flags)")
+    ap.add_argument("--ordered", action="store_true", help="compare the calls of a shared-C tick (pc 0) in order too (default: as a set)")
+    ap.add_argument("--no-handover", action="store_true", help="compare the calls after the pre line of a common status too")
+    ap.add_argument("--ulp", type=int, default=0, help="float arguments and results within N ulp are the same")
+    ap.add_argument("--strict-pc", action="store_true", help="also compare the pc (the script position)")
+    a = ap.parse_args()
+    global ULP
+    ULP = a.ulp
+    drop = bool(a.drop)
+    for it in (a.drop or "").split(","):
+        if it:
+            sysid, _, sel = it.partition(":")
+            DROP.add((sysid.lower().lstrip("0") or "0", sel.lower().lstrip("0") or ("*" if not sel else "0")))
+
+    FTOL[0] = a.ftol
+    g, gstat = load_calls(a.game, True)
+    s, _ = load_calls(a.sim, False)
+    if a.ignore:
+        ign = set(tuple(x.lower().split(":")) for x in a.ignore.split(","))
+        for tab in (g, s):
+            for k in tab:
+                tab[k] = [c for c in tab[k] if (c[1].lower(), (c[2][0].lower() if c[2] else "")) not in ign]
+    if a.game_trace:
+        gstat = load_status_trace(a.game_trace)
+    sstat = load_status_trace(a.sim_trace) if a.sim_trace else {}
+    gS, sS = Status(gstat), Status(sstat)
+    want_f = None
+    if a.fighter:
+        want_f = set("weapon%s" % x[7:] if x.startswith("weapons") else "fighter%s" % x for x in a.fighter.split(","))
+        if "weapons" in a.fighter.split(","):
+            want_f = set(x for x in want_f if x != "fightersweapons") | {k[1] for k in list(g) + list(s) if k[1].startswith("weapon")}
+    want_st = parse_ids(a.status)
+    want_sys = set(x.lower() for x in a.sysf.split(",")) if a.sysf else None
+
+    # the game's log covers the traced ticks only (from tick 3); the sim's runs on from tick 0 and past the trace's end
+    lo = min([k[0] for k in g] + [k[0] for k in gstat] or [0])
+    hi = max([k[0] for k in g] + [k[0] for k in gstat] or [0]) + 1
+    keys = sorted(set(k for k in g if a.t0 <= k[0] <= a.t1) | set(k for k in s if a.t0 <= k[0] <= a.t1 and lo <= k[0] <= hi))
+    same = skipped = 0
+    rows = collections.OrderedDict()   # (ctx, status) -> dict
+    natv = collections.OrderedDict()   # "sysN sel S" -> [count, kind, first example]
+    blocks = []
+    gonly = collections.Counter()
+    for k in keys:
+        tick, ctx = k
+        if want_f and ctx not in want_f:
+            continue
+        port = int(ctx[7:]) if ctx.startswith("fighter") else -1
+        st, sf = (sS.at(tick, port)) if sstat else (gS.at(tick, port))
+        if st is None:
+            st, sf = gS.at(tick, port)
+        if want_st and st not in want_st:
+            continue
+        ga, sa = g.get(k, []), s.get(k, [])
+        if a.upto_change:
+            def cut(L):
+                for j, c in enumerate(L):
+                    if c[1].lower() == "18" and c[2] and c[2][0] == "3":
+                        return L[:j + 1]
+                return L
+            ga, sa = cut(ga), cut(sa)
+        if not sa and not a.strict:
+            skipped += 1
+            continue
+        if sa and ga:
+            start = next((i for i, c in enumerate(ga) if c[1] == sa[0][1] and ceq(c, sa[0], a.strict_pc)), 0)
+            ga = ga[start:]
+        if drop:
+            ga, sa = [c for c in ga if not is_dropped(c)], [c for c in sa if not is_dropped(c)]
+        if not a.no_handover:   # the hand-over to a status the sim runs in C (sys 2 line 0 of a common status): both sides stop there
+            ga, sa = handover(ga), handover(sa)
+        if a.align and ga and sa:
+            # (difflib cannot take the tolerances; an LCS over ceq gives the same opcodes)
+            ops = lcs_ops(ga, sa, a.strict_pc)
+            for kind_, i1, i2, j1, j2 in ops:
+                if kind_ == "delete":
+                    for c in ga[i1:i2]:
+                        gonly[(c[1], c[2][0] if c[2] else "-")] += 1
+            bad = [o for o in ops if o[0] != "delete"]
+            if not bad:
+                same += 1
+                continue
+            i = min(o[1] for o in bad)
+        else:
+            if len(ga) == len(sa) and all(ceq(x, y, a.strict_pc) for x, y in zip(ga, sa)):
+                same += 1
+                continue
+            if not a.ordered and sa and any(c[0] == "0" for c in sa) and same_multiset(ga, sa):
+                # a tick of the shared C code (Fox's N and Lw: pc 0): its reads come in another order than the bytecode's; the same calls
+                same += 1
+                continue
+            i = 0
+            while i < min(len(ga), len(sa)) and ceq(ga[i], sa[i], a.strict_pc):
+                i += 1
+        gc = ga[i] if i < len(ga) else None
+        sc = sa[i] if i < len(sa) else None
+        if want_sys and not any(c and c[1].lower() in want_sys for c in (gc, sc)):
+            continue
+        kind = classify(gc, sc)
+        sysid = (gc or sc)[1]
+        # natives whose arguments or results differ while the call sequence still lines up (until it does not)
+        for x, y in zip(ga, sa):
+            if x[1] != y[1]:
+                break
+            if not ceq(x, y, a.strict_pc):
+                nk = "sys%s sel %s" % (x[1], x[2][0] if x[2] else "-")
+                natv.setdefault(nk, [0, "args" if x[2] != y[2] else "result", (tick, ctx, x, y)])[0] += 1
+        rk = (ctx, st)
+        if rk not in rows:
+            rows[rk] = {"tick": tick, "sf": sf, "kind": kind, "sys": sysid, "n": 0}
+        rows[rk]["n"] += 1
+        blocks.append((tick, ctx, st, sf, ga, sa, i))
+
+    def sname(v):
+        return "?" if v is None else "0x%x" % v
+
+    print("first divergence per fighter and status (ticks compared identical: %d, sim ran no MSC (skipped): %d)" % (same, skipped))
+    if not rows:
+        print("  none")
+    else:
+        print("  %-9s %-7s %-7s %-6s %-12s %-8s %s" % ("context", "status", "tick", "frame", "kind", "native", "ticks differing"))
+        for (ctx, st), r in sorted(rows.items(), key=lambda kv: kv[1]["tick"]):
+            print("  %-9s %-7s %-7d %-6s %-12s %-8s %d" % (ctx, sname(st), r["tick"], "?" if r["sf"] is None else r["sf"], r["kind"], r["sys"], r["n"]))
+    if natv:
+        print("\nnatives with other arguments or results while the call order matches (count of calls; first example):")
+        for nk, (n, kind, (tk, cx, x, y)) in sorted(natv.items(), key=lambda kv: -kv[1][0])[:12]:
+            print("  %-22s %-7s %5d   tick %d %s: game %s | sim %s" % (nk, kind, n, tk, cx, fmt(x), fmt(y)))
+    if a.align and gonly:
+        print("\ncalls only the game makes (the common scripts the sim runs in C; not differences): " +
+              ", ".join("sys%s sel %s x%d" % (k[0], k[1], n) for k, n in gonly.most_common(10)))
+    shown = 0
+    for tick, ctx, st, sf, ga, sa, i in blocks:
+        if shown >= a.max:
+            break
+        print("\ntick %d %s status %s frame %s: %d game calls, %d sim calls, first difference at call %d" %
+              (tick, ctx, sname(st), "?" if sf is None else sf, len(ga), len(sa), i))
+        for j in range(max(0, i - a.ctx_calls), min(max(len(ga), len(sa)), i + a.ctx_calls + 1)):
+            gl = ga[j] if j < len(ga) else None
+            sl = sa[j] if j < len(sa) else None
+            print("   %s %-52s | %s" % ("*" if gl is None or sl is None or not ceq(gl, sl, a.strict_pc) else " ", fmt(gl), fmt(sl)))
+        shown += 1
+    return 1 if rows else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

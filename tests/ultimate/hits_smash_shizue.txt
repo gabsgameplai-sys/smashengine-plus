@@ -1,0 +1,14 @@
+# Isabelle (port 0) forward smashes a standing no-input Fox (port 1) twice (the second 160 ticks after the first, uncharged then charged 30 ticks): the side smash
+# (statuses 45 / 47) ends in a function that walks a table with L2CAgent::pairs and removes the Pom-Pom article. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_smash_shizue.txt out.jsonl --ticks 800
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A -1 0
+392 0 - 0 0
+550 0 A -1 0
+580 0 - 0 0

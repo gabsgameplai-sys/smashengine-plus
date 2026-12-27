@@ -1,0 +1,20 @@
+# Samus's Bomb and Screw Attack connecting (ref: wpSamusBombProcHit, wpSamusBombExplodeInitVars,
+# ftsamusspecialhi.c): a bomb dropped beside a standing Mario (a no-input dummy) goes off when it touches him
+# or when its 100 frames are up (the 180-size explosion, 6 frames, hitting him once), then a Screw Attack
+# beside him.
+# Hyrule Castle: Samus 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters samus mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+472 0 - 0 0
+480 0 B 0 -80
+481 0 - 0 0
+600 0 - 50 0
+627 0 - 0 0
+640 0 B 0 80
+641 0 - 30 80
+760 0 - 0 0
+940 0 - 0 0

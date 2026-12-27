@@ -1,0 +1,19 @@
+# cloud: the Limit gauge over his head (PT-U-UI; claim ult.cloud.limit-gauge-fx): Limit Charge (down special) at 300, ended by B at 400; again 600 .. 700 (the gauge
+# taken down 60 frames after each end, at 460 and 760); then from 900 until the gauge is full (Limit Break at 1049 ends the charge: the full bar, taken down at 1109).
+# Fox stands. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_cloud_limit_gaugefx.txt out.jsonl --ticks 1400
+#   (the effect requests and the two works: --fxlog --wlog "@watch=f4c,i100000bd,i100000be,b200000e0,b200000eb")
+fighters cloud fox
+stage end
+items off
+
+300 0 B 0 -1
+302 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0
+700 0 B 0 0
+702 0 - 0 0
+900 0 B 0 -1
+902 0 - 0 0

@@ -1,0 +1,11 @@
+# wiifit: the Header (side B) with the stick up and forward, then down and forward. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_header_up.txt out.jsonl --ticks 900
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+340 0 B -0.7 0.7
+342 0 - 0 0
+600 0 B -0.7 -0.7
+602 0 - 0 0

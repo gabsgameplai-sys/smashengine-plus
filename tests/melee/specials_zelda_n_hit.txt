@@ -1,0 +1,12 @@
+# Nayru's Love into a standing dummy: a run up to it, then neutral B out of the run (the script's two hit loops: the five multi-hits
+# and the launching last one, angle 361, element 3). GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+219 0 B 0 0
+220 0 - 0 0
+300 0 - 0 0

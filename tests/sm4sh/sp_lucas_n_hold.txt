@@ -1,0 +1,9 @@
+# Lucas holds B (PK Freeze) 40 ticks and lets go: the freeze's flight and its burst.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lucas_n_hold.txt out.jsonl --ticks 640
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+420 0 - 0 0

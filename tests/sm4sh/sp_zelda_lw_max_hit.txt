@@ -1,0 +1,10 @@
+# zelda dashes 38 ticks toward a standing Fox, then holds B down 150 ticks (SpecialLw, Phantom Slash): the fully charged Phantom's (article 2) hit.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_max_hit.txt out.jsonl --ticks 760
+fighters zelda fox
+stage end
+items off
+
+300 0 - 1 0
+338 0 - 0 0
+378 0 B 0 -1
+528 0 - 0 0

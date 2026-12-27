@@ -1,0 +1,13 @@
+# The Inhale with nobody in reach: the mouth opens (SpecialN), the loop lasts at least jumpaerial_unk frames and ends
+# once B is let go (SpecialNEnd); once again with B let go before the minimum.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+132 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+480 0 - 0 0

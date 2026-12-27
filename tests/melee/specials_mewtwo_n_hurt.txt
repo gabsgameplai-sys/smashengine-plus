@@ -1,0 +1,21 @@
+# Mewtwo hit while charging a Shadow Ball (ref: ftMt_Init_OnTakeDamage -> ftMt_SpecialN_OnDeath, the pair the decomp names the other way
+# round): Samus's missile (port 1) hits him in the Loop; the ball in his hand goes (the item destroyed, x2230 forgotten) and the
+# charge is reset, so the next B starts from nothing (release lag again) and a quick second B shoots a level-0 ball. He first walks
+# to the middle. GO is at tick 123.
+fighters mewtwo samus
+stage last
+skip_entry
+items off
+
+125 0 - 127 0
+140 0 - 0 0
+160 1 B -127 0
+161 1 - -127 0
+162 1 - 0 0
+185 0 B 0 0
+186 0 - 0 0
+380 0 B 0 0
+381 0 - 0 0
+410 0 B 0 0
+411 0 - 0 0
+650 0 - 0 0

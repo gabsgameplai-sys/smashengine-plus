@@ -1,0 +1,12 @@
+# younglink: a run to Fox, who holds his shield from 330 to 480, then the Boomerang (side B) thrown at him. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_w52f_boom_shield.txt out.jsonl --ticks 700
+fighters younglink fox
+stage end
+items off
+
+300 0 - -1 0
+326 0 - 0 0
+330 0 B -1 0
+330 1 R 0 0
+332 0 - 0 0
+480 1 - 0 0

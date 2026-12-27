@@ -1,0 +1,32 @@
+# purin: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_nrm_uair_dair_bair.txt out.jsonl --ticks 1179
+fighters purin fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+435 0 X -0.5 0
+437 0 - -0.5 0
+444 0 - -0.5 0 0 1
+446 0 - 0 0
+447 0 - 0 0
+537 0 - -1 0
+569 0 - 0 0
+589 0 - -0.7 0
+593 0 - 0 0
+595 0 X 0 0
+597 0 - 0 0
+604 0 - 0 0 0 -1
+606 0 - 0 0
+607 0 - 0 0
+729 0 - -1 0
+761 0 - 0 0
+781 0 - -0.7 0
+787 0 - 0 0
+789 0 X -0.5 0
+791 0 - -0.5 0
+802 0 - -0.5 0 1 0
+804 0 - 0 0
+805 0 - 0 0

@@ -1,0 +1,10 @@
+# Boxing Ring (stage/punchoutsb; PB-U-STGBX): Mario (port 0) is placed on the light platform's place (0, 1) at tick 150 (obj 5 of punchout_00.lvd:
+# the animated dyr_light_set) and both stand still for 3600 ticks: the platform's motion shows in Mario's y.
+#   probes/switch/run_probe.py tests/ultimate/stage_bx_idle.txt out.jsonl --ticks 3600 --headless
+fighters mario fox
+stage punchoutsb
+items off
+dummy 1
+place 150 0 0 1 1
+
+3600 0 - 0 0

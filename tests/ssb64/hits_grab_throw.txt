@@ -1,0 +1,19 @@
+# Grab and throw: Mario grabs Fox (a no-input dummy) with R and throws him forward.
+# Grab detection (ftMainUpdateCatchStatFighter), then the throw's launch through
+# ftCommonDamageInitDamageVars from the thrown code (a "damage" event with source "throw").
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+dummy 1
+
+# Mario runs right, brakes, then walks up to Fox: Mario ends at x~-1326 facing right, Fox at x~-1103
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 R 0 0
+461 0 - 0 0
+# forward throw
+480 0 - 80 0
+482 0 - 0 0

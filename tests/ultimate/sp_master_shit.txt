@@ -1,0 +1,11 @@
+# master: a dash at an idle Fox, then the side special toward him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_shit.txt out.jsonl --ticks 700
+fighters master fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 B -1 0
+338 0 - 0 0

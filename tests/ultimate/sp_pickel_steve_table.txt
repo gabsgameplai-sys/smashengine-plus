@@ -1,0 +1,21 @@
+# pickel: the crafting table: neutral special (340) near the table, then the menu's stick and A presses (380 .. 560) and a held special (620). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_table.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+380 0 - 0 1
+382 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0
+520 0 A 1 0
+522 0 - 0 0
+560 0 A 0 0
+562 0 - 0 0
+620 0 B 0 0
+650 0 - 0 0

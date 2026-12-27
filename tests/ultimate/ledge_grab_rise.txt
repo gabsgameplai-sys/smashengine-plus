@@ -1,0 +1,16 @@
+# Mario double-jumps up to the right ledge from below and catches it at the jump's top (CliffCatchMove).
+#   probes/switch/run_probe.py tests/ultimate/ledge_grab_rise.txt out.jsonl --ticks 700
+# Mario (port 0) starts at x=36 facing left. He dashes right off the right edge, holds the stick left
+# to brake while he falls (staying out from under the stage), then double-jumps straight up (stick
+# neutral) and catches the ledge with the back of his catch box as the jump tops out, from below it:
+# the catch goes through CliffCatchMove (the frame before the catch's intangibility).
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+329 0 - -1 0
+348 0 - 0 0
+352 0 X 0 0
+354 0 - 0 0

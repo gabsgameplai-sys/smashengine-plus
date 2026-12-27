@@ -1,0 +1,31 @@
+# pikmin (wave 38e): three Pikmin thrown away, a white one plucked and thrown away, a PURPLE one plucked: it alone leads the Chain: dash, grab, three pummels, forward throw. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_vfront.txt out.jsonl --ticks 1300
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+540 0 B 1 0
+542 0 - 0 0
+640 0 B 0 0
+642 0 - 0 0
+740 0 B 1 0
+742 0 - 0 0
+840 0 B 0 0
+842 0 - 0 0
+940 0 - -1 0
+972 0 - 0 0
+976 0 Z 0 0
+978 0 - 0 0
+1060 0 A 0 0
+1062 0 - 0 0
+1080 0 A 0 0
+1082 0 - 0 0
+1100 0 A 0 0
+1102 0 - 0 0
+1140 0 - -1 0
+1142 0 - 0 0

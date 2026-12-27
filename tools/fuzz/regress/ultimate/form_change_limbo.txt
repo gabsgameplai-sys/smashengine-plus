@@ -1,0 +1,16 @@
+# Pyra swaps to Mythra (down special) and back, and the Pokemon Trainer's Squirtle changes: the form that takes over has no status for its limbo records and is not drawn
+# regress: until 200, expect no bind_pose (tools/fuzz/fuzz.py --regress ultimate)
+game ultimate
+fighters eflame pzenigame
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+30 0 B 0 -127 0 0
+30 1 B 0 -127 0 0
+32 0 - 0 0 0 0
+32 1 - 0 0 0 0
+120 0 B 0 -127 0 0
+122 0 - 0 0 0 0
+200 0 - 0 0 0 0

@@ -1,0 +1,27 @@
+# kirby: the mario copy as in sp_kirby_copy_mario, then the mario (port 1, he lands 32 away facing right) runs left at Kirby from 520, a dash attack at 540 and jabs at 565, 580, 595, 610, 625: does the damage drop the copy (special_n_damage_drop_prob 0.7)? Neutral B at 680 shows the ability (a fireball) or the plain Inhale. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_mario_hit.txt out.jsonl --ticks 760
+fighters kirby mario
+stage end
+items off
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+520 1 - -1 0
+540 1 A -1 0
+542 1 - 0 0
+565 1 A 0 0
+567 1 - 0 0
+580 1 A 0 0
+582 1 - 0 0
+595 1 A 0 0
+597 1 - 0 0
+610 1 A 0 0
+612 1 - 0 0
+625 1 A 0 0
+627 1 - 0 0
+680 0 B 0 0
+682 0 - 0 0

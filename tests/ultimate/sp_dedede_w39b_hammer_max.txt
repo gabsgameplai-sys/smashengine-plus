@@ -1,0 +1,11 @@
+# dedede: Jet Hammer (down B) held to the full charge (FLAG_HOLD_MAX) and released at an idle Fox. Final Destination, items off. Recorded for the critical cut-in of the full hammer (claim ult.hit.critical-cutin).
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_dedede_w39b_hammer_max.txt out.jsonl --ticks 800
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 -1
+640 0 - 0 0

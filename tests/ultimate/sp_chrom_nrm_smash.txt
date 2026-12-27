@@ -1,0 +1,17 @@
+# chrom: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_chrom_nrm_smash.txt out.jsonl --ticks 1413
+fighters chrom fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+331 0 - 0 0
+345 0 - 0 0 0 1
+347 0 - 0 0
+747 0 - 0 0 0 -1
+749 0 - 0 0
+1316 0 - 1 0
+1317 0 - 0 0
+1331 0 A 0.5 0
+1333 0 - 0 0

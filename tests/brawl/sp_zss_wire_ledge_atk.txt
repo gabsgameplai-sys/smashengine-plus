@@ -1,0 +1,13 @@
+# Brawl: Zero Suit Samus: Plasma Wire off Final Destination's right ledge, hanging from it, attack pressed at tick 340.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 127 0
+226 0 - 0 0
+271 0 B 0 127
+273 0 - 0 0
+340 0 A 0 0
+343 0 - 0 0

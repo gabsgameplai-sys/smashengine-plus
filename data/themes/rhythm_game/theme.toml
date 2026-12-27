@@ -1,0 +1,19 @@
+# Rhythm Game: a special mode (data/themes/README.md "Rhythm Game", FRONTEND.md "The Rhythm Game mode"), night only. The character select is the
+# normal one; the stage select is replaced by a spinning song select (app/rhgame.h): a wheel of the tracks that have a chart with notes
+# (<content folder>/rhythm/, made in the rhythm studio), each previewed from its busiest part as the wheel lands on it. Picking one starts a match
+# on a flat stage with that song and its chart: every player's presses are judged against the notes (EXCELLENT / GREAT / GOOD / MISS, a combo,
+# a score) and the results show each player's.
+name = "Rhythm Game"
+group = "special"
+order = 3
+night_only = true
+game_mode = "rhythm"
+description = "A song select instead of the stage select; your presses are judged against the song's chart."
+# The default flame in very dark monochrome (data/css/bg/10_flame_tunnel_noir.bgp: the `@` names the preset; the synced id stays "default").
+background = "default@10_flame_tunnel_noir"
+# The select screen's disco box: one player box at a time, a random one, lit by a turning rainbow for a few seconds (README "css_disco").
+css_disco = true
+# The menus' song until the song select (where each track previews over it): a library song (your own file, imported into songs.toml).
+menu_music = "song:rhythm_menu_lm6yi0gd9_c"
+stage = "melee:last"
+stage_alt = ["ultimate:end", "brawl:final", "sm4sh:endf", "ssb64:metal"]

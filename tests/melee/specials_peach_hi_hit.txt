@@ -1,0 +1,23 @@
+# Peach's up-B parasol hitting a standing dummy on Final Destination (ref: ftpeachspecialhi.c):
+# she runs next to port 1 and up-Bs into it (the rising hits launch it), the parasol opens
+# (ItemParasolOpen, then ItemParasolFall); she closes it with the stick down (FallSpecial),
+# reopens it with the stick up (ftCo_800CEE70, the parasol item still hers), closes it again
+# and lands in LandingFallSpecial. The dummy flies off the stage's right edge and grabs the ledge
+# on tick 348 (CliffCatch: the ledge aspect, not built): recorded with --ticks 348 (run_probe.py).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+216 0 - 0 0
+245 0 B 0 127
+246 0 - 0 0
+306 0 - 0 -127
+307 0 - 0 0
+309 0 - 0 127
+311 0 - 0 0
+327 0 - 0 -127
+329 0 - 0 0
+400 0 - 0 0

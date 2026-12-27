@@ -1,0 +1,12 @@
+# mario jabs Fox (hit at 392 in hits_shield); Fox presses R at 384, 8 ticks before: the just shield window.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_just_8.txt out.jsonl --ticks 500
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+384 1 R 0 0
+390 0 A 0 0
+392 0 - 0 0
+440 1 - 0 0

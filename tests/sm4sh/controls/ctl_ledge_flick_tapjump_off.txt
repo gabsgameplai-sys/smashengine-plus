@@ -1,0 +1,28 @@
+# Controls verification (research/ui/controls_plan.md 4.4; claims sm4sh.input.cliff-flick-jump, sm4sh.input.tap-jump-option):
+# Mario (port 0) reaches Final Destination's left ledge as in ledge_jump, flicks the stick up in CliffWait (600) and drifts
+# onto the stage, then flicks the stick up on the ground (760). "tapjump off 0": the probe clears port 0's tap-jump bit (0x8000)
+# in its input source every tick, as the game's Tap Jump off leaves it. Fox (port 1) stands still.
+# Not a suite scenario: build-sim/sm4sh/controls/ctl_ledge_flick_tapjump_off.jsonl.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/controls/ctl_ledge_flick_tapjump_off.txt out.jsonl --ticks 860
+# Sticks are the game's own floats (-1..1); GO at tick 228.
+fighters mario fox
+stage end
+items off
+tapjump off 0
+
+300 0 - -0.6 0
+400 0 - 0 0
+410 0 - 0.4 0
+411 0 - 0 0
+440 0 X -1 0
+442 0 - -1 0
+460 0 - 1 0
+520 0 - 0 0
+# the ledge's flick up
+600 0 - 0 1
+602 0 - 0 0
+610 0 - 0.5 0
+640 0 - 0 0
+# on the ground: the stick flicked up
+760 0 - 0 1
+762 0 - 0 0

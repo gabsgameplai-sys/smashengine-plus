@@ -1,0 +1,21 @@
+# Brawl specials: Sheik charges Needle Storm and cancels it with the shield (the needles are stored), transforms into Zelda, who runs off Final
+# Destination's right edge and is KO'd, revives, transforms back and taps B: whether the stored needles are thrown. Claim brawl.sheik.form-needles.
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+290 0 R 0 0
+296 0 - 0 0
+330 0 B 0 -127
+334 0 - 0 -127
+336 0 - 0 0
+470 0 - 127 0
+560 0 - 0 0
+1050 0 B 0 -127
+1054 0 - 0 -127
+1056 0 - 0 0
+1250 0 B 0 0
+1254 0 - 0 0
+1400 0 - 0 0

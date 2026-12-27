@@ -1,0 +1,18 @@
+# kamui: the moves that turn part of her into a dragon, for the model / effect comparison (Eden frames, tools/sidebyside.py): forward, up and
+# down smash, the ground side special (Dragon Lunge) toward Fox, the neutral special (Dragon Fang Shot). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_moves_fx.txt out.jsonl --ticks 960
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 A -1 0
+342 0 - 0 0
+440 0 A 0 1
+442 0 - 0 0
+540 0 A 0 -1
+542 0 - 0 0
+640 0 B -1 0
+642 0 - 0 0
+820 0 B 0 0
+822 0 - 0 0

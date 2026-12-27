@@ -1,0 +1,12 @@
+# Brawl specials: Yoshi runs left, jumps and presses B on tick 274 (the Egg Lay in the air). (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+246 0 X -127 0
+250 0 - -127 0
+274 0 B 0 0
+276 0 - 0 0
+560 0 - 0 0

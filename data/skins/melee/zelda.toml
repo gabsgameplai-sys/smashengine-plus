@@ -1,0 +1,34 @@
+# Zelda: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# hair the labeller took for skin
+[[texture]]
+name = "d018"
+label = "hair.hair"
+
+[[texture]]
+name = "d019"
+label = "hair.hair"
+
+
+# mouth and the eye's colours
+[[texture]]
+name = "d028"
+label = "mouth.inside"
+
+[[region]]
+texture = "d025"
+island = 1
+cluster = 1
+label = "eye.pupil"
+
+[[region]]
+texture = "d025"
+island = 1
+cluster = 4
+label = "eye.iris"
+
+[[texture]]
+name = "d053"
+label = "glow.gem"

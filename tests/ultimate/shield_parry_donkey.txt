@@ -1,0 +1,13 @@
+# Donkey Kong's forward smash (as in shield_break_donkey_mario: the hit at 462) into Fox, who holds R from 380 and lets go at 460:
+# a parry of a heavy hit (claim ult.guard.parry).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_parry_donkey.txt out.jsonl --ticks 600
+fighters donkey fox
+stage end
+items off
+
+340 0 - -1 0
+362 0 - 0 0
+380 1 R 0 0
+440 0 A -1 0
+442 0 - 0 0
+460 1 - 0 0

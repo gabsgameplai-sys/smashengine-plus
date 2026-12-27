@@ -1,0 +1,47 @@
+# sheik: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee sheik movement fullhop=34.0800 shorthop=20.1600 run_speed=1.8000 fall_speed=2.1300 fastfall_speed=3.0000 air_speed=0.8000 fullhop_ticks=50 shorthop_ticks=38
+melee sheik jab startup=2 active_end=3 faf=16 iasa=16 end=18 statuses=44@1,14@18
+melee sheik ftilt startup=5 active_end=10 faf=27 iasa=27 end=30 statuses=53@1,14@30
+melee sheik utilt startup=5 active_end=24 faf=26 iasa=26 end=34 statuses=56@1,14@34
+melee sheik dtilt startup=5 active_end=8 faf=28 iasa=28 end=38 statuses=57@1,41@30,14@38
+melee sheik fsmash startup=12 active_end=29 faf=46 iasa=46 end=51 statuses=60@1,14@51
+melee sheik usmash startup=12 active_end=16 faf=40 iasa=40 end=48 statuses=63@1,14@48
+melee sheik dsmash startup=5 active_end=24 faf=46 iasa=46 end=50 statuses=64@1,14@50
+melee sheik dash_attack startup=6 active_end=12 faf=36 iasa=36 end=38 statuses=50@1,14@38
+melee sheik grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee sheik nair startup=3 active_end=30 faf=42 iasa=42 end=49 landing=16 land_kind=1 fell=0 statuses=65@1,29@49
+melee sheik fair startup=5 active_end=7 faf=34 iasa=-1 end=34 landing=16 land_kind=1 fell=0 statuses=66@1,29@34
+melee sheik bair startup=4 active_end=19 faf=38 iasa=-1 end=38 landing=16 land_kind=1 fell=0 statuses=67@1,29@38
+melee sheik uair startup=5 active_end=20 faf=37 iasa=37 end=40 landing=24 land_kind=1 fell=0 statuses=68@1,29@40
+melee sheik dair startup=15 active_end=33 faf=49 iasa=-1 end=49 landing=20 land_kind=1 fell=0 statuses=69@1,29@49
+melee sheik neutral_b startup=-1 active_end=-1 faf=48 iasa=-1 end=48 statuses=341@1,344@8,14@48
+melee sheik side_b startup=22 active_end=74 faf=85 iasa=-1 end=85 statuses=349@1,350@34,351@45,14@85
+melee sheik up_b startup=-1 active_end=-1 faf=99 iasa=-1 end=125 statuses=355@1,359@36,360@56,43@95,14@125
+melee sheik down_b startup=-1 active_end=-1 faf=-1 iasa=-1 end=-1 statuses=361@1
+melee sheik jumpsquat jumpsquat=3
+brawl sheik movement fullhop=38.6216 shorthop=18.5816 run_speed=1.9200 fall_speed=1.5800 fastfall_speed=2.2120 air_speed=0.8460 fullhop_ticks=54 shorthop_ticks=34
+brawl sheik jab startup=2 active_end=3 faf=18 iasa=18 end=22 statuses=Attack@1,Wait@22 p_startup=0x48:1:1:2 p_off=0x48:3:1:4 p_faf=0x48:16:1:17
+brawl sheik ftilt startup=5 active_end=10 faf=22 iasa=22 end=36 statuses=39@1,Wait@36 p_startup=0x50:4:1:5 p_off=0x50:10:1:11 p_faf=0x50:20:1:21
+brawl sheik utilt startup=5 active_end=24 faf=36 iasa=36 end=44 statuses=40@1,Wait@44 p_startup=0x54:4:1:5 p_off=0x54:24:1:25 p_faf=0x54:34:1:35
+brawl sheik dtilt startup=5 active_end=8 faf=30 iasa=-1 end=37 statuses=41@1,Squat_Rv@30,Wait@37 p_startup=0x55:4:1:5 p_off=0x55:8:1:9 p_faf=0x55:28:1:29
+brawl sheik fsmash startup=12 active_end=28 faf=51 iasa=51 end=58 statuses=Attack_S4_Start@1,Attack_S4@4,Wait@58 p_startup=0x58:8:4:12 p_off=0x58:25:4:29 p_faf=0x58:46:4:50
+brawl sheik usmash startup=11 active_end=15 faf=53 iasa=-1 end=53 statuses=48@1,50@7,Wait@53 p_startup=0x5d:4:7:11 p_off=0x5d:9:7:16 p_faf=0x5d:45:7:52
+brawl sheik dsmash startup=4 active_end=23 faf=49 iasa=49 end=54 statuses=45@1,47@2,Wait@54 p_startup=0x60:2:2:4 p_off=0x60:22:2:24 p_faf=0x60:46:2:48
+brawl sheik dash_attack startup=5 active_end=11 faf=41 iasa=41 end=45 statuses=38@1,Wait@45 p_startup=0x4e:4:1:5 p_off=0x4e:11:1:12 p_faf=0x4e:39:1:40
+brawl sheik grab startup=6 active_end=7 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl sheik nair startup=3 active_end=30 faf=49 iasa=-1 end=49 landing=10 land_kind=1 fell=0 statuses=51@1,Fall@49 p_startup=0x62:2:1:3 p_off=0x62:30:1:31 p_faf=0x62:47:1:48
+brawl sheik fair startup=5 active_end=8 faf=34 iasa=-1 end=34 landing=10 land_kind=1 fell=0 statuses=51@1,Fall@34 p_startup=0x63:4:1:5 p_off=0x63:8:1:9 p_faf=0x63:32:1:33
+brawl sheik bair startup=4 active_end=17 faf=38 iasa=38 end=40 landing=10 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x64:3:1:4 p_off=0x64:17:1:18 p_faf=0x64:36:1:37
+brawl sheik uair startup=4 active_end=15 faf=40 iasa=40 end=45 landing=21 land_kind=1 fell=0 statuses=51@1,Fall@45 p_startup=0x65:3:1:4 p_off=0x65:15:1:16 p_faf=0x65:38:1:39
+brawl sheik dair startup=15 active_end=33 faf=55 iasa=-1 end=55 landing=26 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x66:14:1:15 p_off=0x66:33:1:34 p_faf=0x66:53:1:54
+brawl sheik neutral_b startup=-1 active_end=-1 faf=105 iasa=-1 end=105 statuses=274@1,279@8,281@98,Wait@105 p_faf=0x1d1:6:98:104
+brawl sheik side_b startup=22 active_end=42 faf=76 iasa=76 end=81 statuses=275@1,282@33,283@43,Wait@81 p_startup=0x1d6:20:1:22 p_off=0x1d8:0:43:43 p_faf=0x1d8:32:43:75
+brawl sheik up_b startup=55 active_end=56 faf=135 iasa=-1 end=135 statuses=276@1,284@36,285@55,Fall_Special@95,Landing_Fall_Special@105,Wait@135 p_startup=0x1df:0:55:55 p_off=0x1df:2:55:57 p_faf=0x33:29:105:134
+brawl sheik down_b startup=-1 active_end=-1 faf=-1 iasa=-1 end=-1 statuses=277@1
+brawl sheik jumpsquat jumpsquat=4
+melee sheik attr walk_accel_mul=0.200000003 walk_accel_base=0.100000001 walk_max_vel=1.20000005 ground_friction=0.0799999982 dash_initial_velocity=1.70000005 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=1.79999995 jump_startup_time=3 jump_h_initial_velocity=0.800000012 jump_v_initial_velocity=2.79999995 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.39999998 hop_v_initial_velocity=2.1400001 air_jump_v_multiplier=1.10000002 air_jump_h_multiplier=1 gravity=0.119999997 terminal_velocity=2.13000011 fast_fall_velocity=3 air_drift_stick_mul=0.0399999991 aerial_drift_base=0.0199999996 air_drift_max=0.800000012 aerial_friction=0.0399999991 weight=90
+melee sheik attr_landing landingairn_lag=16 landingairf_lag=16 landingairb_lag=16 landingairhi_lag=24 landingairlw_lag=20
+brawl sheik attr walk_initial_velocity=0.200000003 walk_acceleration=0.100000001 walk_maximum_velocity=1.29999995 stopping_velocity=0.0599999987 dash_and_stopturn_initial_velocity=1.70000005 stopturn_deceleration=0.114299998 stopturn_acceleration=0.0399999991 run_initial_velocity=1.91999996 jump_startup_time=4 jump_h_initial_velocity=0.75999999 jump_v_initial_velocity=3.36999989 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.39999998 hop_v_initial_velocity=2.35899997 air_jump_v_multiplier=1.10000002 air_jump_h_multiplier_q=1 gravity=0.140900001 terminal_velocity=1.58000004 fastfall_terminal_velocity=2.21199989 air_mobility=0.0799999982 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.846000016 horizontal_momentum_decay=0.0209999997 weight=85
+brawl sheik attr_landing nair_landing_lag=10 fair_landing_lag=10 bair_landing_lag=10 uair_landing_lag=21 dair_landing_lag=26

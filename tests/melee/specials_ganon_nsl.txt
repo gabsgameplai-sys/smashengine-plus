@@ -1,0 +1,19 @@
+# Ganondorf's Warlock Punch, Wizard's Foot and Gerudo Dragon (Captain Falcon's code with
+# Ganondorf's attributes and scripts; ref: ftGanon/ftganon.c) on Final Destination; port 1 is a
+# standing Ganondorf dummy at x=60. A Warlock Punch and a Wizard's Foot that whiff, then he walks
+# up to the dummy and his Gerudo Dragon catches it (the inert hitbox's touch) and hits.
+fighters ganon ganon
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 - 0 0
+255 0 B 0 -100
+256 0 - 0 0
+345 0 - 127 0
+360 0 - 0 0
+395 0 B 127 0
+396 0 - 0 0
+500 0 - 0 0

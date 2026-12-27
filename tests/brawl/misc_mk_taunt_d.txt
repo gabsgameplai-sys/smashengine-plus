@@ -1,0 +1,9 @@
+# Brawl misc: Meta Knight's down taunt (Final Destination): the wing flaps. Port 1 (Fox) is a dummy.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 d 0 0
+224 0 - 0 0
+360 0 - 0 0

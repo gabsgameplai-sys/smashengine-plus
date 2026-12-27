@@ -1,0 +1,13 @@
+# Brawl specials: Pikachu's Thunder Jolt on the ground toward a dummy (Final Destination).
+# Port 0 (Pikachu, x=+60) runs left from tick 215 to 250, then taps B on tick 275; port 1 (Fox, x=-60) is a dummy.
+# Expect: SpecialN (0x112), the jolt article (wnPikachuThunderJolt, kind 9) arcing out and running along the floor
+# (kind 10, wnPikachuThunderJolt2) into the dummy.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 - 0 0
+275 0 B 0 0
+277 0 - 0 0

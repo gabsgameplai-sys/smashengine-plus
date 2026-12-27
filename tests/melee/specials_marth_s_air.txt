@@ -1,0 +1,24 @@
+# Marth's Dancing Blade in the air (ref: ftmarsspecials.c) near a standing Marth dummy (Final
+# Destination): after a short hop, SpecialAirS1 with the one rise per airtime (u.ms.x222C), then
+# S2Lw (down), S3Hi (up) and S4S; he lands during the chain and it goes on on the ground (the
+# air-to-ground switch keeps the frame and clears x222C). A second air side-B later in the same
+# airtime would not rise: the first rise is spent.
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+205 0 X 0 0
+206 0 - 0 0
+212 0 B 127 0
+213 0 - 0 0
+228 0 B 0 -127
+229 0 - 0 0
+248 0 B 0 127
+249 0 - 0 0
+270 0 B 0 0
+271 0 - 0 0
+340 0 - 0 0

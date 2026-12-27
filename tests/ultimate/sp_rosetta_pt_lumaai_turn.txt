@@ -1,0 +1,16 @@
+# rosetta: Luma Shot left, then Rosalina turns round where she stands (a short tap right), later back (a tap left), then walks slowly toward the free Luma: when the free Luma takes her new facing and her place (R4-U-ARTICLES, divergence ult.tico.free-walk). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_pt_lumaai_turn.txt out.jsonl --ticks 1500
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 B 0 0
+342 0 - 0 0
+460 0 - 0.3 0
+462 0 - 0 0
+760 0 - -0.3 0
+762 0 - 0 0
+1000 0 - -0.3 0
+1100 0 - 0 0

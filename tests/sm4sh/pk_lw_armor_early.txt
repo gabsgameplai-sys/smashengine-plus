@@ -1,0 +1,13 @@
+# Armour (PB-ARMOR-S4, claims sm4sh.armor.*): as pk_lw_armor_jab, but Fox's jab lands on whistle frame 2, before the armour's
+# frames: Olimar flinches.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_lw_armor_early.txt out.jsonl --ticks 560
+fighters pikmin fox
+stage end
+items off
+
+300 0 - 1 0
+358 0 - 0 0
+390 0 B 0 -1
+391 1 A 0 0
+392 0 - 0 0
+392 1 - 0 0

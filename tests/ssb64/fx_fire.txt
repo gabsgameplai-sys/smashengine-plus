@@ -1,0 +1,23 @@
+# Effects comparison (fire element, Captain Falcon's move effects) on Dream Land: Fox (port 0, no
+# input) stands at the centre; Captain Falcon (port 1) drops from the left platform, walks in, Falcon
+# Punches Fox (neutral B: the punch's fire bird, the fire spark), then Falcon Kicks him (down B: the
+# kick's flame, fire). GO is at tick ~391.
+fighters fox captain
+stage pupupu
+skip_entry
+dummy 0
+
+# drop through the left platform
+395 1 - 0 -80
+398 1 - 0 0
+# walk right to Fox, stop
+425 1 - 40 0
+470 1 - 0 0
+# Falcon Punch
+490 1 B 0 0
+491 1 - 0 0
+# walk back in, Falcon Kick
+580 1 - 80 0
+600 1 - 0 0
+610 1 B 0 -80
+611 1 - 0 0

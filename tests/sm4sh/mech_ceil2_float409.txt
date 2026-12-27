@@ -1,0 +1,18 @@
+# mech_ceil2_float409: As mech_ceil_peach, Peach floats from 409 and drifts right (stick right from 412) under Final Destination's underside: her top meets line 2 (34.2 degrees): the ceiling or the side point; Fox stays on the ledge (PB-W-S4-MECH8)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ceil2_float409.txt out.jsonl --ticks 560
+fighters peach fox
+stage end
+items off
+human 1
+percent 0 150
+
+300 0 - -1 0
+300 1 - -1 0
+330 0 - 1 0
+345 0 - 0 0
+369 1 - 1 0
+372 0 - 0 -1
+373 0 - 0.6 0
+373 1 - 0 0
+409 0 X 0 -1
+412 0 X 1 0

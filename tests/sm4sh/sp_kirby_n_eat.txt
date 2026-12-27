@@ -1,0 +1,12 @@
+# Kirby's inhale on the standing Fox: the wind pulls him in, the catch box takes him (0xDF), he flies to the mouth
+# (0xE3) and is swallowed (0xE2) while Kirby holds him (claims sm4sh.inhale.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters kirby, scenario sp_n), Cemu 1.1.7
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0

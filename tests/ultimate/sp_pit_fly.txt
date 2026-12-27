@@ -1,0 +1,15 @@
+# pit: Power of Flight from the ground aimed up-right and steered left halfway, then from a jump aimed up-left. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pit_fly.txt out.jsonl --ticks 1000
+fighters pit fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 1
+342 0 - 1 1
+380 0 - -1 1
+400 0 - 0 0
+640 0 X 0 0
+642 0 - 0 0
+666 0 B -1 1
+668 0 - 0 0

@@ -1,0 +1,9 @@
+# pacman: Power Pellet (side B) with Fox run off to the left, so nothing is hit: the chase, the dash and the return over the open floor (wave 32e). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet_away.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0

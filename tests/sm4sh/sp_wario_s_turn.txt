@@ -1,0 +1,11 @@
+# Wario rides the Bike (B forward), then holds the stick back to turn it (S4P-G3, the 2026-12-20 playtest: he could not turn in ours).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_wario_s_turn.txt out.jsonl --ticks 600
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+430 0 - -1 0
+470 0 - 0 0

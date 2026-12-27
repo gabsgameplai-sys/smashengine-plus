@@ -1,0 +1,12 @@
+# Brawl specials: Kirby, Stone falling on Fox (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+282 0 X -127 0
+284 0 - -127 0
+312 0 B 0 -127
+314 0 - 0 0
+460 0 - 0 0

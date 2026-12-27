@@ -1,0 +1,11 @@
+# bayonetta: a jump, then the side special in the air with the stick forward (After Burner Kick, up). Final Destination, items off, an idle Fox 72 units away. Recorded for the wave 15e kinetic types 0x65 / 0x67 (After Burner Kick, research/ultimate/status_interpreter.md 31e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_abu.txt out.jsonl --ticks 620
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+365 0 B -1 0
+367 0 - 0 0

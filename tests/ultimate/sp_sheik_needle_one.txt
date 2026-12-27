@@ -1,0 +1,11 @@
+# Sheik needles: B, then B again 12 ticks later (almost no charge), from 72 units away: does a lone needle fall or vanish on its hit? Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_needle_one.txt out.jsonl --ticks 520
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+332 0 B 0 0
+334 0 - 0 0

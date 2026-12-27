@@ -1,0 +1,22 @@
+# Shot 7: SSB64's top tiers against the other games' top tiers on SSB64's Metal Cavern (shot 6's transition lands there; level-9 CPUs).
+title = "Shot 7: SSB64 top tiers vs the other games' top tiers on Metal Cavern"
+about = "Mixed-game level-9 CPU matches on SSB64's Metal Cavern (ssb64:metal) with its normal background: SSB64's Pikachu, Kirby, Fox, Captain Falcon against Melee's (Fox, Falco, Marth, Sheik), Brawl's (Meta Knight, Snake, Diddy Kong, Ice Climbers) and Ultimate's newcomers (Pyra, Kazuya, Steve, Joker); each clip is cut around a match's best exchange under one of the dynamic cameras."
+prefix = "s7"
+out = "shot7"
+stage = "ssb64:metal"
+seed = 707
+
+[[batch]]
+name = "ssb64_vs_others"
+kind = "cpu"
+matchups = [
+  ["ssb64:pikachu", "melee:fox"], ["ssb64:pikachu", "brawl:meta_knight"], ["ssb64:pikachu", "ultimate:kazuya"],
+  ["ssb64:kirby", "melee:marth"], ["ssb64:kirby", "brawl:snake"], ["ssb64:kirby", "ultimate:pyra"],
+  ["ssb64:fox", "melee:falco"], ["ssb64:fox", "brawl:diddy_kong"], ["ssb64:fox", "ultimate:joker"],
+  ["ssb64:captain_falcon", "melee:sheik"], ["ssb64:captain_falcon", "brawl:ice_climbers"], ["ssb64:captain_falcon", "ultimate:steve"],
+]
+seeds = [7]
+search = 5400
+clips = 2
+length = [180, 480]
+cameras = ["track", "hero", "orbit", "low", "high", "dolly"]

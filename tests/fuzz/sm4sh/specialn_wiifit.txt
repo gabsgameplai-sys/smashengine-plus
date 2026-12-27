@@ -1,0 +1,31 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Wii Fit Trainer's SpecialN: the motion plays SpecialNStart (claim sm4sh.motion.anim-alias-specials)
+game sm4sh
+fighters wiifit wiifit
+stage End_f
+seed 1
+opp cpu
+skip_entry
+items off
+place 0 0 42 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 508 0
+place 943 1 25 1 -1
+place 943 0 -25 1 1
+place 997 0 43 1 -1
+probe 1203 0
+place 1204 0 34.8875122 1 -1
+probe 1604 0
+place 1605 0 -26.323204 1 1
+probe 1965 0
+place 2206 1 25 1 -1
+place 2206 0 -25 1 1
+place 2207 0 7 1 1
+probe 2437 0
+place 2464 0 -19.0226517 1 -1
+probe 2566 0
+place 2582 0 -10.1225433 1 1
+2585 0 B 0 0 0 0
+2585 1 - 0 -100 0 0
+2586 1 - -70 0 0 0
+end 2588

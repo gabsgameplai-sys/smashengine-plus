@@ -1,0 +1,22 @@
+# The untechable wall bounce off Corneria's tail fin (ftCo_800C15F4, FlyReflectWall): wall_tech_corneria without the tech.
+# Port 0 (at 120%) runs off the fin's top onto the lower deck and walks back toward the fin; port 1 crosses the fin, lands
+# on the lower deck and forward smashes port 0 into the fin's wall; port 0 bounces off it and lands.
+fighters fox fox
+stage corneria
+skip_entry
+items off
+percent 0 120
+
+# port 0 (the victim) runs off the fin's top onto the lower deck; port 1 runs over the fin onto the lower deck
+130 0 - 127 0
+170 0 - 0 0
+170 1 - 127 0
+# port 0 walks back left toward the fin
+200 0 - -127 0
+205 0 - 0 0
+# port 1 stops on the lower deck and forward smashes left
+255 1 - 0 0
+276 1 - -127 0
+281 1 - 0 0
+300 1 - 0 0 -127 0
+302 1 - 0 0 0 0

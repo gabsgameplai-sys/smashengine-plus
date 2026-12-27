@@ -1,0 +1,12 @@
+# Brawl specials: Diddy Kong, Banana Peel with a soft stick (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+236 0 - 0 -30
+238 0 - 0 -50
+239 0 - 0 -60
+240 0 B 0 -70
+242 0 - 0 0
+450 0 - 0 0

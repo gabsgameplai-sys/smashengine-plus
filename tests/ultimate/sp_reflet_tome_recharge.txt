@@ -1,0 +1,25 @@
+# reflet: the tome's recharge: Arcfire (side special) six times (its six uses), then nothing until the tome is back (its revival count, 720 frames after the last use), then two more. Final Destination, items off, an idle Fox placed behind Robin.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,i100000c8,i100000bd,i100000be" tests/ultimate/sp_reflet_tome_recharge.txt out.jsonl --ticks 1700
+#   (PB-U-METERS; claim ult.reflet.tome-recharge)
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+place 300 1 70 0 -1
+320 0 B -1 0
+322 0 - 0 0
+400 0 B -1 0
+402 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0
+640 0 B -1 0
+642 0 - 0 0
+720 0 B -1 0
+722 0 - 0 0
+1445 0 B -1 0
+1447 0 - 0 0
+1525 0 B -1 0
+1527 0 - 0 0

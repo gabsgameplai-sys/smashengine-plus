@@ -1,0 +1,12 @@
+# packun: a dash at Fox, who shields from 340, then Poison Breath (side B) at the shield. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_s_shield.txt out.jsonl --ticks 700
+fighters packun fox
+stage end
+items off
+
+340 1 R 0 0
+341 0 - -1 0
+372 0 - 0 0
+374 0 B -1 0
+376 0 - 0 0
+560 1 - 0 0

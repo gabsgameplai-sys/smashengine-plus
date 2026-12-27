@@ -1,0 +1,9 @@
+# Brawl specials: Yoshi's Egg Lay on the ground, whiffed. Port 0 presses B on tick 220. (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+400 0 - 0 0

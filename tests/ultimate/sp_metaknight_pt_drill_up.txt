@@ -1,0 +1,15 @@
+# metaknight: a jump, Drill Rush (side B) in the air away from Fox, the stick held up from the rush's start: the steer. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_pt_drill_up.txt out.jsonl --ticks 600
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+place 320 0 -20 0 1
+place 320 1 -70 0 1
+330 0 X 0 0
+332 0 - 0 0
+340 0 B 1 0
+342 0 - 1 0
+350 0 - 0 1
+420 0 - 0 0

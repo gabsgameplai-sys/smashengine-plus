@@ -1,0 +1,37 @@
+# Smashville (animal_village, xvillage00.lvd; STAGE-ULT 2026-12-23, claim ult.stage.dynamic-phase): the moving platform's phase. Mario (port 0) is set
+# over the stage's middle (0, 31; the platform's top is 28.8 and it is 47.7 wide) every 50 ticks from 150 to 1450: he lands on it while it passes the
+# middle (and rides it: his x then follows it) and falls to the floor (0.11) otherwise. Fox (port 1, a CPU held neutral) stands on the floor.
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_sv_platform.txt out.jsonl --ticks 1500
+fighters mario fox
+stage animal_village
+items off
+dummy 1
+place 150 0 0 31 1
+place 200 0 0 31 1
+place 250 0 0 31 1
+place 300 0 0 31 1
+place 350 0 0 31 1
+place 400 0 0 31 1
+place 450 0 0 31 1
+place 500 0 0 31 1
+place 550 0 0 31 1
+place 600 0 0 31 1
+place 650 0 0 31 1
+place 700 0 0 31 1
+place 750 0 0 31 1
+place 800 0 0 31 1
+place 850 0 0 31 1
+place 900 0 0 31 1
+place 950 0 0 31 1
+place 1000 0 0 31 1
+place 1050 0 0 31 1
+place 1100 0 0 31 1
+place 1150 0 0 31 1
+place 1200 0 0 31 1
+place 1250 0 0 31 1
+place 1300 0 0 31 1
+place 1350 0 0 31 1
+place 1400 0 0 31 1
+place 1450 0 0 31 1
+
+1500 0 - 0 0

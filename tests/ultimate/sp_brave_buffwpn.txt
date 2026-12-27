@@ -1,0 +1,21 @@
+# brave: Attack Up (command int 11) cast first, then Flash (2) and the weak Explosion (3) at an idle Fox 72 units away: do Hero's weapons carry attack_up_attack_power_mul? The probe shows entry 0 of the three menus as those commands (wlog @menu @cmd=11,2,3).
+# Menus opened 380, 800 and 1220, decided 155 ticks later. Final Destination, items off.
+# (wave 18b recording; research/ultimate/status_interpreter.md 34b)
+#   probes/switch/run_probe.py --headless --wlog "@menu @cmd=11,2,3" tests/ultimate/sp_brave_buffwpn.txt out.jsonl --ticks 1700
+fighters brave fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0
+535 0 B 0 0
+537 0 - 0 0
+800 0 B 0 -1
+802 0 - 0 0
+955 0 B 0 0
+957 0 - 0 0
+1220 0 B 0 -1
+1222 0 - 0 0
+1375 0 B 0 0
+1377 0 - 0 0

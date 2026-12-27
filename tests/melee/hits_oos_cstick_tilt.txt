@@ -1,0 +1,25 @@
+# The C-stick out of shield with the main stick angled for a shield tilt (claims melee.input.cstick-oos-jump, -roll,
+# -spotdodge): the tilt (raw 40, 0.5 on each axis) is under every main-stick option's threshold, so the C-stick acts. Port 0
+# shields at 200 / 300 / 400, tilts the shield 5 ticks later and, 10 ticks after that: the C-stick up tapped with the stick
+# up-forward (a short hop), the C-stick forward with the stick up-back (a roll), the C-stick down with the stick
+# down-forward (a spot dodge). Sticks are raw PADStatus values. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+200 0 R 0 0 0 0 0 255
+205 0 R 40 40 0 0 0 255
+215 0 R 40 40 0 127 0 255
+216 0 - 0 0
+300 0 R 0 0 0 0 0 255
+305 0 R -40 40 0 0 0 255
+315 0 R -40 40 127 0 0 255
+317 0 - 0 0
+400 0 R 0 0 0 0 0 255
+405 0 R 40 -40 0 0 0 255
+415 0 R 40 -40 0 -127 0 255
+417 0 - 0 0
+480 0 - 0 0

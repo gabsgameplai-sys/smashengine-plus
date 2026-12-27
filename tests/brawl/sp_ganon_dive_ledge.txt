@@ -1,0 +1,14 @@
+# Brawl specials: Ganondorf's Dark Dive recovering to the ledge (Final Destination).
+# Port 0 runs right off the edge, jumps and presses up-B toward the stage.
+# Expect: the rise, the ledge snap (Cliff_Catch) after the dive.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+243 0 - 0 0
+270 0 B -60 100
+272 0 - -60 100
+300 0 - 0 0
+460 0 - 0 0

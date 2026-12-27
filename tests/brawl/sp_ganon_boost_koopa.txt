@@ -1,0 +1,14 @@
+# Brawl specials: Ganondorf's ground Flame Choke catching Bowser (a large victim: the Catched_Ganon pose comes from Ganondorf's file, bound by bone name).
+# Port 0 runs left from tick 215, brakes and presses side-B on the way to Bowser.
+# Expect: the catch (0x118 / Catched_Ganon on Bowser), the throw-down's damage, Bowser's Damage_Fall and getup.
+fighters ganon koopa
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+290 0 - 0 0
+330 0 B -127 0
+332 0 - -127 0
+334 0 - 0 0
+680 0 - 0 0

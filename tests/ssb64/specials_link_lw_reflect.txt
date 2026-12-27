@@ -1,0 +1,18 @@
+# Link's Bomb on a reflector (ref: ftMainUpdateReflectorStatItem, itProcessProcHitCollisions, itMainCommonProcReflector): Fox (port 1)
+# holds his reflector as Link's thrown bomb arrives: the bomb changes hands (owner, player, handicap), is sent back across (its
+# x flips to Fox's facing), its damage rises (1.8 and 0.99) and the explosion that comes credits Fox.
+# Hyrule Castle: Link 0 at x=-2400 facing right (runs up to x=-1597), Fox 1 at x=-1110 facing left. GO ~391.
+fighters link fox
+stage hyrule
+skip_entry
+
+400 0 - 80 0
+401 1 B 0 -80
+402 1 B 0 0
+408 0 - 0 0
+460 0 B 0 -80
+461 0 - 0 0
+520 0 A 0 0
+521 0 - 0 0
+600 1 - 0 0
+800 0 - 0 0

@@ -1,0 +1,12 @@
+# miigunner walks to 35, B at 360 (Charge Blast) left charging, B again at 520
+#   probes/cemu/run_probe.py tests/sm4sh/mii_g_n_full.txt out.jsonl --ticks 700
+fighters miigunner fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

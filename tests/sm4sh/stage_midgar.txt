@@ -1,0 +1,6 @@
+# Idle on the normal form (midgar, PB-S4-STG2): both fighters stand at their spawns, on the side platforms (claim sm4sh.stage.lvd-start).
+#   probes/cemu/run_probe.py tests/sm4sh/stage_midgar.txt out.jsonl --ticks 600
+fighters mario fox
+stage midgar
+items off
+dummy 1

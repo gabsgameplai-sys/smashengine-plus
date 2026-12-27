@@ -1,0 +1,11 @@
+# Ryu's Hadoken: the fireball's own sound script plays snd_se_Ryu_Special_N04 (0x0C050033) on the tick it is made (its motion is started twice that tick, the generate
+# and the status's motion change, and plays it once: the sound list shows one; claim sm4sh.weapon.sound-thread, PB-S4-WPNFX). Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: sound 0c050033 312
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+303 0 - 0 0

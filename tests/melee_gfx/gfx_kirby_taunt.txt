@@ -1,0 +1,21 @@
+# Losing the ability to a taunt (ref: ftCo_800DEBD0: ftKb_SpecialN_800F5D04): Kirby copies Mario, taunts (D-pad up) and the next
+# neutral special is the Inhale again.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+485 0 u 0 0
+487 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+700 0 - 0 0

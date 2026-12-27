@@ -1,0 +1,11 @@
+# dedede presses B up (Super Dedede Jump) from his spawn, lets the stick go, then flicks it up during the rise: the flick past
+# the threshold (common param 31) after jump frame 10 takes SpecialAirHiTurn (0x16F; script_2286).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_hi_flick.txt out.jsonl --ticks 640
+fighters dedede fox
+stage end
+items off
+
+380 0 B 0 1
+382 0 - 0 0
+420 0 - 0 1
+424 0 - 0 0

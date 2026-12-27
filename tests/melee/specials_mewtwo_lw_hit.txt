@@ -1,0 +1,14 @@
+# Mewtwo's Disable on a dummy in reach (ref: itmewtwodisable.c, melee_damage.c: element 12, Disable): the beam (damage 1, element 12) hits
+# it and the stun holds it (DamageSong-like), then the move ends. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+175 0 - 0 0
+235 0 B 0 -127
+236 0 - 0 -127
+237 0 - 0 0
+500 0 - 0 0

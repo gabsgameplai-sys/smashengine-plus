@@ -1,0 +1,9 @@
+# Duck Hunt uses Duck Jump (B up) at spawn.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_duckhunt_hi_miss.txt out.jsonl --ticks 560
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 1
+301 0 - 0 0

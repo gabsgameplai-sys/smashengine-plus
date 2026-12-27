@@ -1,0 +1,14 @@
+# Control: Fox short hops (X at 345) and flicks the stick up at 362 in the air (a tap jump of a scripted port?).
+# Final Destination, items off. (wave 26c, research/ultimate/status_interpreter.md 42c)
+#   probes/switch/run_probe.py --headless tests/ultimate/tumble2_flick_air.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+345 1 X 0 0
+347 1 - 0 0
+362 1 - 0 1
+365 1 - 0 0

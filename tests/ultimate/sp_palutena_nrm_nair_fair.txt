@@ -1,0 +1,23 @@
+# palutena: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_nrm_nair_fair.txt out.jsonl --ticks 713
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+431 0 - -0.7 0
+445 0 - 0 0
+447 0 X -0.5 0
+449 0 - -0.5 0
+460 0 A 0 0
+462 0 - 0 0
+463 0 - 0 0
+529 0 - 1 0
+549 0 - 0 0
+572 0 X -0.5 0
+574 0 - -0.5 0
+577 0 - -0.5 0 1 0
+579 0 - 0 0
+580 0 - 0 0

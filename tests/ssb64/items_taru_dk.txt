@@ -1,0 +1,21 @@
+# Donkey Kong with the barrel (ref: ftCommonGetProcUpdate's Donkey branch, ftDonkeyThrowFWait / Walk / KneeBend / Fall
+# with ftCommonHeavyThrowCheckInterruptCommon, his HeavyThrowF 246): he lifts it into ThrowFWait, walks with it, jumps
+# and throws it from the air; it lands on the castle's roof, rolls, drops off it and rolls on below.
+# --ticks 1700
+fighters mario donkey
+stage hyrule
+skip_entry
+items 5 2
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1250 1 - 40 0
+1270 1 - 0 0
+1280 1 - 0 80
+1282 1 - 0 0
+1292 1 A 0 0
+1293 1 - 0 0
+1600 1 - 0 0

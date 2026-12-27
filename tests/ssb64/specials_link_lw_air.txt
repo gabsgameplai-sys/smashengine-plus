@@ -1,0 +1,17 @@
+# Link's Bomb in the air (ref: ftlinkspeciallw.c SpecialAirLw, ftcommonitemthrow.c LightThrowAir*): pulled out of a jump
+# (SpecialAirLw), thrown with a down B in the next jump (LightThrowAirF4), then a second bomb pulled in the air and thrown by A
+# (LightThrowAirF: a tilt throw) and by a flick of the stick up (LightThrowAirHi4).
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 U 0 0
+401 0 - 0 0
+425 0 B 0 -80
+426 0 - 0 0
+600 0 U 0 0
+601 0 - 0 0
+625 0 B 0 -80
+626 0 - 0 0
+900 0 - 0 0

@@ -1,0 +1,17 @@
+# pacman: Bonus Fruit thrown twice away from an idle Fox behind him: the Galaxian (boss) and the bell. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_fruit_c.txt out.jsonl --ticks 860
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+place 320 0 -40 0 1
+place 320 1 -75 0 1
+330 0 B 0 0
+332 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+680 0 B 0 0
+682 0 - 0 0

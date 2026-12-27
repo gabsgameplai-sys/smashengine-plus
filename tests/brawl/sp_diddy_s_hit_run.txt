@@ -1,0 +1,10 @@
+# Brawl specials: Diddy Kong, Monkey Flip pressed in a run at a standing Fox: the cling out of a running flip (Final Destination).
+fighters diddy fox
+stage final
+items off
+
+215 0 - -127 0
+258 0 B -127 0
+260 0 - -127 0
+298 0 - 0 0
+700 0 - 0 0

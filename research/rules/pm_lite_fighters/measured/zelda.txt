@@ -1,0 +1,47 @@
+# zelda: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee zelda movement fullhop=31.2620 shorthop=18.3370 run_speed=1.1000 fall_speed=1.4000 fastfall_speed=1.8500 air_speed=0.9500 slide6=5.5000 slide25=5.5000 hop_vx=0.1350 hop_drift=2.0300 nair_drift=2.0300 fullhop_ticks=63 shorthop_ticks=47 slide6_ticks=10 slide25_ticks=10
+melee zelda jab startup=11 active_end=15 faf=27 iasa=27 end=30 statuses=44@1,14@30
+melee zelda ftilt startup=12 active_end=14 faf=37 iasa=37 end=38 statuses=53@1,14@38
+melee zelda utilt startup=10 active_end=24 faf=40 iasa=40 end=44 statuses=56@1,14@44
+melee zelda dtilt startup=5 active_end=7 faf=30 iasa=30 end=42 statuses=57@1,41@32,14@42
+melee zelda fsmash startup=16 active_end=24 faf=40 iasa=-1 end=40 statuses=60@1,14@40
+melee zelda usmash startup=5 active_end=34 faf=51 iasa=51 end=57 statuses=63@1,14@57
+melee zelda dsmash startup=4 active_end=16 faf=32 iasa=32 end=40 statuses=64@1,14@40
+melee zelda dash_attack startup=6 active_end=13 faf=36 iasa=36 end=38 statuses=50@1,14@38
+melee zelda grab startup=12 active_end=13 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee zelda nair startup=6 active_end=27 faf=42 iasa=42 end=50 landing=18 land_kind=1 fell=0 statuses=65@1,29@50
+melee zelda fair startup=8 active_end=11 faf=36 iasa=36 end=40 landing=18 land_kind=1 fell=0 statuses=66@1,29@40
+melee zelda bair startup=5 active_end=8 faf=33 iasa=33 end=36 landing=18 land_kind=1 fell=0 statuses=67@1,29@36
+melee zelda uair startup=14 active_end=16 faf=55 iasa=-1 end=55 landing=25 land_kind=1 fell=0 statuses=68@1,29@55
+melee zelda dair startup=14 active_end=17 faf=43 iasa=43 end=44 landing=24 land_kind=1 fell=0 statuses=69@1,29@44
+melee zelda neutral_b startup=12 active_end=27 faf=60 iasa=-1 end=60 statuses=341@1,14@60
+melee zelda side_b startup=-1 active_end=-1 faf=78 iasa=-1 end=78 statuses=343@1,344@25,345@38,14@78
+melee zelda up_b startup=10 active_end=11 faf=146 iasa=-1 end=172 statuses=349@1,353@34,354@54,35@115,43@142,14@172
+melee zelda down_b startup=-1 active_end=-1 faf=-1 iasa=-1 end=-1 statuses=355@1
+melee zelda jumpsquat jumpsquat=6
+brawl zelda movement fullhop=31.5580 shorthop=15.2460 run_speed=1.2240 fall_speed=1.1300 fastfall_speed=1.5820 air_speed=0.9870 slide6=12.5838 slide25=13.3176 hop_vx=0.5862 hop_drift=20.9628 nair_drift=20.9628 fullhop_ticks=68 shorthop_ticks=44 slide6_ticks=18 slide25_ticks=22
+brawl zelda jab startup=11 active_end=15 faf=24 iasa=24 end=40 statuses=Attack@1,Wait@40 p_startup=0x48:10:1:11 p_off=0x48:15:1:16 p_faf=0x48:22:1:23
+brawl zelda ftilt startup=12 active_end=14 faf=40 iasa=40 end=50 statuses=39@1,Wait@50 p_startup=0x50:11:1:12 p_off=0x50:14:1:15 p_faf=0x50:38:1:39
+brawl zelda utilt startup=10 active_end=24 faf=48 iasa=48 end=55 statuses=40@1,Wait@55 p_startup=0x54:9:1:10 p_off=0x54:24:1:25 p_faf=0x54:46:1:47
+brawl zelda dtilt startup=5 active_end=11 faf=25 iasa=25 end=64 statuses=41@1,Squat_Rv@55,Wait@64 p_startup=0x55:4:1:5 p_off=0x55:11:1:12 p_faf=0x55:23:1:24
+brawl zelda fsmash startup=16 active_end=24 faf=40 iasa=40 end=50 statuses=Attack_S4_Start@1,Attack_S4@11,Wait@50 p_startup=0x58:5:11:16 p_off=0x58:14:11:25 p_faf=0x58:28:11:39
+brawl zelda usmash startup=6 active_end=31 faf=57 iasa=-1 end=57 statuses=48@1,50@4,Wait@57 p_startup=0x5d:2:4:6 p_off=0x5d:28:4:32 p_faf=0x5d:52:4:56
+brawl zelda dsmash startup=4 active_end=14 faf=40 iasa=-1 end=40 statuses=45@1,47@2,Wait@40 p_startup=0x60:2:2:4 p_off=0x60:13:2:15 p_faf=0x60:37:2:39
+brawl zelda dash_attack startup=6 active_end=13 faf=38 iasa=38 end=46 statuses=38@1,Wait@46 p_startup=0x4e:5:1:6 p_off=0x4e:13:1:14 p_faf=0x4e:36:1:37
+brawl zelda grab startup=12 active_end=13 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:11:1:12 p_off=0x6c:13:1:14 p_faf=0x6c:28:1:29
+brawl zelda nair startup=6 active_end=23 faf=50 iasa=-1 end=50 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:5:1:6 p_off=0x62:23:1:24 p_faf=0x62:48:1:49
+brawl zelda fair startup=8 active_end=12 faf=40 iasa=40 end=50 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x63:7:1:8 p_off=0x63:12:1:13 p_faf=0x63:38:1:39
+brawl zelda bair startup=5 active_end=8 faf=36 iasa=36 end=50 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x64:4:1:5 p_off=0x64:8:1:9 p_faf=0x64:34:1:35
+brawl zelda uair startup=14 active_end=16 faf=55 iasa=-1 end=55 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x65:13:1:14 p_off=0x65:16:1:17 p_faf=0x65:53:1:54
+brawl zelda dair startup=14 active_end=24 faf=45 iasa=-1 end=45 landing=21 land_kind=1 fell=0 statuses=51@1,Fall@45 p_startup=0x66:13:1:14 p_off=0x66:24:1:25 p_faf=0x66:43:1:44
+brawl zelda neutral_b startup=13 active_end=28 faf=60 iasa=60 end=70 statuses=274@1,Wait@70 p_startup=0x1ce:12:1:13 p_off=0x1ce:28:1:29 p_faf=0x1ce:58:1:59
+brawl zelda side_b startup=-1 active_end=-1 faf=57 iasa=57 end=72 statuses=275@1,280@23,Wait@72 p_faf=0x1d2:33:23:56
+brawl zelda up_b startup=11 active_end=54 faf=172 iasa=-1 end=172 statuses=276@1,281@34,282@53,Fall_Special@114,Landing_Fall_Special@142,Wait@172 p_startup=0x1d6:10:1:11 p_off=0x1d9:2:53:55 p_faf=0x33:29:142:171
+brawl zelda down_b startup=-1 active_end=-1 faf=-1 iasa=-1 end=-1 statuses=277@1
+brawl zelda jumpsquat jumpsquat=6
+melee zelda attr walk_accel_mul=0.200000003 walk_accel_base=0.100000001 walk_max_vel=0.699999988 ground_friction=0.100000001 dash_initial_velocity=1.10000002 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=1.10000002 jump_startup_time=6 jump_h_initial_velocity=0.699999988 jump_v_initial_velocity=2.0999999 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_max_velocity=1.10000002 hop_v_initial_velocity=1.60000002 air_jump_v_multiplier=0.860000014 air_jump_h_multiplier=0.899999976 gravity=0.0729999989 terminal_velocity=1.39999998 fast_fall_velocity=1.85000002 air_drift_stick_mul=0.0379999988 aerial_drift_base=0.00999999978 air_drift_max=0.949999988 aerial_friction=0.00499999989 weight=90
+melee zelda attr_landing landingairn_lag=18 landingairf_lag=18 landingairb_lag=18 landingairhi_lag=25 landingairlw_lag=24
+brawl zelda attr walk_initial_velocity=0.200000003 walk_acceleration=0.100000001 walk_maximum_velocity=0.800000012 stopping_velocity=0.0540000014 dash_and_stopturn_initial_velocity=1.25 stopturn_deceleration=0.1175 stopturn_acceleration=0.0399999991 run_initial_velocity=1.22399998 jump_startup_time=6 jump_h_initial_velocity=0.720000029 jump_v_initial_velocity=2.08999991 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_maximum_velocity=1.10000002 hop_v_initial_velocity=1.46300006 air_jump_v_multiplier=0.860000014 air_jump_h_multiplier_q=0.899999976 gravity=0.0670000017 terminal_velocity=1.13 fastfall_terminal_velocity=1.58200002 air_mobility=0.0900000036 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.986999989 horizontal_momentum_decay=0.00600000005 weight=85
+brawl zelda attr_landing nair_landing_lag=12 fair_landing_lag=22 bair_landing_lag=22 uair_landing_lag=22 dair_landing_lag=21

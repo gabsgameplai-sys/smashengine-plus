@@ -1,0 +1,16 @@
+# Brawl: Pit jumps, jumps again in the air and holds jump again within the glide window (the glide), steers, attacks out of it and lands.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+223 0 - 0 0
+250 0 X 0 0
+252 0 - 0 0
+262 0 X 0 0
+330 0 X -60 0
+340 0 X 0 0
+380 0 A 0 0
+382 0 - 0 0
+440 0 - 0 0

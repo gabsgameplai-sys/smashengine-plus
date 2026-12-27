@@ -1,0 +1,18 @@
+# The songs the shell (the start menu before any game's session) plays. One group a line: "<weight> [night] <file> [<file> ...]".
+# A group's weight is its share of the draws among the groups with a file on this machine; its files share it evenly. A group tagged
+# "night" is drawn only in night mode: the first song after the app opens is always from the others (the launcher's), and switching
+# between day and night never changes the song playing. Drawn each time the shell's music starts and again when a song ends.
+# Files are in data/menu_music/ (gitignored; tools/themes/menu_music_import.py writes them from your own files). With none of
+# them present the shell plays the installed games' own menu tracks instead; a missing single file is skipped.
+# A song's album art is the file beside it with the same name and ".jpg" (launcher.ogg: launcher.jpg; the importer cuts it from the
+# source video). It shows on the menu's music display and its card; without it the display keeps its placeholder.
+90 launcher.ogg
+10 night steel_plant.ogg tubes.ogg try_it.ogg
+#
+# Optional details, one line a song (below the groups): "info <file> | <title> | <artist> | <url> | <licence>". The title and artist
+# show on the menu's music display; clicking it opens a card with the url (a link) and the rest. Leave a field empty when unknown.
+# The urls are the YouTube pages the files came from (tools/themes/menu_music_import.py names the sources by video id).
+info launcher.ogg | Project M 3.02 Launcher Music | | https://www.youtube.com/watch?v=ufQ1t81Kdjw |
+info steel_plant.ogg | The Process (Instrumental) | Jazz Liberatorz | https://www.youtube.com/watch?v=iHhBt5d_pzk |
+info tubes.ogg | me! | Nightmares on Wax | https://www.youtube.com/watch?v=sK-OstmTAqs |
+info try_it.ogg | Sure | Benoit Raymond | https://www.youtube.com/watch?v=Wvlm4fc8Hks |

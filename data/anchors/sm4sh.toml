@@ -1,0 +1,2155 @@
+[miifighter]
+slot = 34
+pos = [0.09, 13.55, 2.4]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08
+drift = 0.1227
+eyes = 0
+how = "manual"
+off = [0.00685689, 0.0302077, -0.0094965]
+rot = [0, 0, 0]
+scale = 1
+
+[miifighter.c01]
+slot = 34
+pos = [0.09, 13.55, 2.4]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miifighter.c02]
+slot = 218
+pos = [0.09, 13.55, 2.4]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miifighter.c03]
+slot = 241
+pos = [0.08, 12.93, 2.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miifighter.c04]
+slot = 827
+pos = [0.1, 13.68, 3.31]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.08
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miifighter.c05]
+slot = 900
+pos = [1.91089, 15.7192, -1.84778]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1330
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c06]
+slot = 628
+pos = [1.89774, 15.7498, -1.87548]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1387
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c07]
+slot = 627
+pos = [1.91261, 15.7259, -1.84707]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1513
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c08]
+slot = 1407
+pos = [1.89683, 15.7507, -1.87639]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1261
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c09]
+slot = 1504
+pos = [1.91206, 15.7283, -1.84741]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1270
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c10]
+slot = 689
+pos = [1.89683, 15.7507, -1.87639]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1200
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c11]
+slot = 937
+pos = [1.91261, 15.7259, -1.84707]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1324
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c13]
+slot = 2
+pos = [1.91155, 15.7269, -1.84812]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1232
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c14]
+slot = 798
+pos = [1.89771, 15.7563, -1.87607]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1240
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c15]
+slot = 718
+pos = [1.91261, 15.7259, -1.84707]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1453
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c16]
+slot = 148
+pos = [1.89774, 15.7498, -1.87548]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1339
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c18]
+slot = 1806
+pos = [1.89683, 15.7507, -1.87639]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07599
+drift = 0.1353
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c19]
+slot = 1838
+pos = [1.91206, 15.7283, -1.84741]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.07287
+drift = 0.1378
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miifighter.c20]
+slot = 27
+pos = [1.89592, 15.7264, -1.87383]
+fwd = [0.743602, -0.0699001, -0.664959]
+up = [-0.0880517, 0.975621, -0.201022]
+width = 2.08719
+drift = 0.1328
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman]
+slot = 264
+pos = [0.05, 13.51, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0895
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[miiswordsman.c01]
+slot = 117
+pos = [0.05, 13.51, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miiswordsman.c02]
+slot = 809
+pos = [-0.04, 13.2, 2.71]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miiswordsman.c03]
+slot = 974
+pos = [0.07, 13.05, 2.29]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miiswordsman.c04]
+slot = 878
+pos = [0.05, 13.51, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miiswordsman.c05]
+slot = 646
+pos = [2.16521, 15.8669, -1.31286]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.0981
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c06]
+slot = 505
+pos = [2.18317, 15.8939, -1.37628]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.0922
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c07]
+slot = 498
+pos = [2.16521, 15.8669, -1.31286]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.0976
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c08]
+slot = 445
+pos = [2.18317, 15.8939, -1.37628]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.0978
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c09]
+slot = 666
+pos = [2.16521, 15.8669, -1.31286]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.1048
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c10]
+slot = 59
+pos = [2.18317, 15.8939, -1.37628]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.0926
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c11]
+slot = 874
+pos = [2.16432, 15.8635, -1.31413]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.1036
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c12]
+slot = 2022
+pos = [2.18317, 15.8939, -1.37628]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.0769
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c13]
+slot = 2644
+pos = [2.16521, 15.8669, -1.31286]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.0800
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c14]
+slot = 913
+pos = [2.18136, 15.899, -1.37919]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.0994
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c15]
+slot = 884
+pos = [2.1643, 15.8654, -1.31392]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.06926
+drift = 0.1074
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miiswordsman.c16]
+slot = 916
+pos = [2.18317, 15.8939, -1.37628]
+fwd = [0.858223, -0.0232125, -0.512751]
+up = [-0.0443047, 0.991898, -0.119059]
+width = 2.09097
+drift = 0.1077
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner]
+slot = 34
+pos = [0.07, 13.52, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.3212
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[miigunner.c01]
+slot = 34
+pos = [0.07, 13.52, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miigunner.c02]
+slot = 40
+pos = [0.1, 13.75, 2.86]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miigunner.c03]
+slot = 93
+pos = [0.1, 13.14, 3.15]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miigunner.c04]
+slot = 874
+pos = [0.07, 13.52, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.0000
+eyes = 0
+how = "manual"
+inherit = false
+
+[miigunner.c05]
+slot = 79
+pos = [0.07, 13.52, 2.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.09
+drift = 0.1783
+eyes = 0
+how = "manual"
+inherit = false
+
+[miigunner.c06]
+slot = 535
+pos = [2.25929, 15.9721, -1.15538]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.09365
+drift = 0.2609
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c07]
+slot = 516
+pos = [2.25116, 15.9479, -1.09887]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.08072
+drift = 0.2757
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c08]
+slot = 619
+pos = [2.25858, 15.9629, -1.15719]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.09365
+drift = 0.3237
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c09]
+slot = 100
+pos = [2.24711, 15.9298, -1.10611]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.08072
+drift = 0.2968
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c10]
+slot = 163
+pos = [2.25915, 15.9698, -1.15582]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.09365
+drift = 0.3059
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c11]
+slot = 163
+pos = [2.25034, 15.9463, -1.10015]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.08072
+drift = 0.3131
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c12]
+slot = 563
+pos = [2.25828, 15.9672, -1.15778]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.09365
+drift = 0.3172
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c13]
+slot = 1019
+pos = [2.25029, 15.9449, -1.10074]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.08072
+drift = 0.3249
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c14]
+slot = 713
+pos = [2.26016, 15.9736, -1.15344]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.09365
+drift = 0.2818
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c15]
+slot = 692
+pos = [2.24805, 15.934, -1.10408]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.08072
+drift = 0.2917
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[miigunner.c16]
+slot = 103
+pos = [2.22081, 15.9873, -1.14128]
+fwd = [0.906263, -0.00109554, -0.422714]
+up = [-0.0727434, 0.984674, -0.158508]
+width = 2.07086
+drift = 0.1704
+eyes = 0
+how = "manual"
+off = [0, -1.5, -2.25]
+rot = [0, 180, 0]
+
+[mario]
+slot = 0
+pos = [-0, 11.93, 2.15]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.55
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0375416, 0.011786, 0.061454]
+rot = [7.5, -4.2, 0.807608]
+scale = 1
+
+[donkey]
+slot = 0
+pos = [0, 25.7, 10.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.38
+drift = 0.0120
+eyes = 0
+how = "manual"
+off = [-0.00366563, 0.0113817, -0.442529]
+rot = [0, 0, 0]
+scale = 1.08628
+
+[link]
+slot = 0
+pos = [-0.04, 17, 2.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2
+drift = 0.0207
+eyes = 0
+how = "manual"
+off = [0.0236793, 0.0913986, -0.27981]
+rot = [0, 0, 0]
+scale = 0.628118
+
+[samus]
+slot = 0
+pos = [0, 20.14, 0.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0145071, 0.0241136, 0.0319225]
+rot = [0, 0, 0]
+scale = 0.52028
+
+[yoshi]
+slot = 480
+pos = [0, 17.6, 3.32]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0050
+eyes = 1
+how = "manual"
+off = [0.0184899, -0.082455, 0.43161]
+rot = [0, 0, 0]
+scale = 1.08312
+
+[kirby]
+slot = 246
+pos = [0, 7.7, 4.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [-0.0675531, -0.403433, 0.17628]
+rot = [0, 0, 0]
+scale = 1.8469
+
+[fox]
+slot = 0
+pos = [-0.07, 13.45, 2.31]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.49
+drift = 0.2555
+eyes = 0
+how = "manual"
+off = [0.104776, -0.38532, 0.180476]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1835
+eyes = 0
+how = "manual"
+off = [0.00241324, 0.0278295, -0.00931933]
+rot = [0, 0, 0]
+scale = 1.06845
+
+[pikachu.c01]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1351
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c02]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1845
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c03]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1871
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c04]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1308
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c05]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1373
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c06]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1823
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pikachu.c07]
+slot = 18
+pos = [0, 8.5, 3.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.1368
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[luigi]
+slot = 0
+pos = [-0, 14.17, 1.52]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.31
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.00378171, -0.0137661, 0.201047]
+rot = [0, 0, 0]
+scale = 1.39244
+
+[captain]
+slot = 0
+pos = [0, 18.95, 1.6]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.5
+drift = 0.0711
+eyes = 0
+how = "manual"
+off = [0.0396788, 0.0613853, -0.22906]
+rot = [0, 0, 0]
+scale = 0.703175
+
+[ness]
+slot = 1
+pos = [0, 10.58, 2.25]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.84
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0149615, -0.0136946, 0.109994]
+rot = [0, 0, 0]
+scale = 1.03808
+
+[peach]
+slot = 0
+pos = [0.01, 15.72, 1.81]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.02
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.0168075, -0.0503103, 0.00319147]
+rot = [0, 0, 0]
+scale = 1.15766
+
+[koopa]
+slot = 571
+pos = [0.01, 25.41, 8.89]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 4.6
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0244021, -3.17728e-09, 0.14148]
+rot = [0, 0, 0]
+scale = 1
+
+[zelda]
+slot = 810
+pos = [-0.01, 17.28, 1.42]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 0.82
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0247256, -0.0104776, 0.185677]
+rot = [0, 0, 0]
+scale = 1.10863
+
+[sheik]
+slot = 13
+pos = [0, 17.78, 1.34]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.7
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00706238, 0.0355775, 0.130274]
+rot = [0, 0, 0]
+scale = 0.877398
+
+[marth]
+slot = 0
+pos = [0.01, 18.01, 1.14]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0318
+eyes = 1
+how = "manual"
+off = [-0.0443427, 0.0624417, 0.0305039]
+rot = [0, 0, 0]
+scale = 0.838273
+
+[gamewatch]
+slot = 11
+pos = [-0.19, 12.55, 1.82]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.4638
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[ganon]
+slot = 0
+pos = [0, 23.22, 1.49]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.11
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00585999, -0.0643554, 0.151695]
+rot = [0, 0, 0]
+scale = 0.728352
+
+[falco]
+slot = 28
+pos = [0.11, 15.05, 2.19]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.46
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [-0.0735023, -0.226019, 0.302416]
+rot = [0, 0, 0]
+scale = 1.10357
+
+[wario]
+slot = 0
+pos = [0.08, 10.97, 2.85]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.42
+drift = 0.0121
+eyes = 1
+how = "manual"
+off = [-0.0669626, 0.115242, 0.146178]
+rot = [0, 0, 0]
+scale = 0.906144
+
+[wario.c04]
+slot = 0
+pos = [0.05, 11.13, 3.22]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.89
+drift = 0.0101
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[wario.c05]
+slot = 0
+pos = [0.05, 11.13, 3.22]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.89
+drift = 0.0101
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[wario.c06]
+slot = 0
+pos = [0.05, 11.13, 3.22]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.89
+drift = 0.0101
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[wario.c07]
+slot = 0
+pos = [0.05, 11.13, 3.22]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.89
+drift = 0.0101
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[metaknight]
+slot = 185
+pos = [0.29, 6.1, 5.39]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.27
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0479953, -0.0169472, 0.0251918]
+rot = [0, 0, 0]
+scale = 1.3168
+
+[pit]
+slot = 10
+pos = [-0, 16.51, 1.15]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.43
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0344988, 0.0367793, 0.152019]
+rot = [0, 0, 0]
+scale = 1
+
+[szerosuit]
+slot = 47
+pos = [0, 17.47, 1.04]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.45
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 0.741832
+
+[szerosuit.c06]
+slot = 0
+pos = [0, 17.47, 1.04]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.45
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[szerosuit.c07]
+slot = 0
+pos = [0, 17.47, 1.04]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.45
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[pikmin]
+slot = 2
+pos = [0, 8.8, 4.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0369
+eyes = 1
+how = "manual"
+off = [-0.0436526, -0.103013, -0.434455]
+rot = [0, 0, 0]
+scale = 1.09006
+
+[diddy]
+slot = 14
+pos = [-0, 12.08, 3.45]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.54
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0361841, 0.269761, 0.295405]
+rot = [0, 0, 0]
+scale = 0.935629
+
+[dedede]
+slot = 0
+pos = [0, 16.25, 5.26]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.07
+drift = 0.0071
+eyes = 2
+how = "manual"
+off = [-0.00375099, 0.00853491, 0.0870962]
+rot = [0, 0, 0]
+scale = 1.05227
+
+[ike]
+slot = 11
+pos = [-0, 18.48, 1.04]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.67
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00997478, 1.92526e-09, 0.0469822]
+rot = [0, 0, 0]
+scale = 0.774817
+
+[lucario]
+slot = 114
+pos = [3.12924e-07, 13.7102, 1.27064]
+fwd = [1.86264e-08, 0.0150513, 0.999887]
+up = [-0.0110164, 0.999826, -0.0150504]
+width = 1.83773
+drift = 0.0000
+eyes = 2
+how = "auto"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[robot]
+slot = 0
+pos = [0, 17.2, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.91
+drift = 0.2744
+eyes = 0
+how = "manual"
+off = [0.0295573, -0.123493, 0.0797849]
+rot = [0, 0, 0]
+scale = 1.08567
+
+[toonlink]
+slot = 6
+pos = [-0, 11.02, 2.01]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.06
+drift = 0.0000
+eyes = 2
+how = "auto"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[lizardon]
+slot = 0
+pos = [0, 17.5, 9]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.6
+drift = 0.3682
+eyes = 0
+how = "manual"
+off = [-0.0261043, 0.0585489, 0.544983]
+rot = [0, 0, 0]
+scale = 0.994669
+
+[sonic]
+slot = 4
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0163407, -0.475313, -0.028187]
+rot = [0, 0, 0]
+scale = 1.19061
+
+[sonic.c01]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c02]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c03]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c04]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c05]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c06]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[sonic.c07]
+slot = 2
+pos = [0.01, 12.93, 2.84]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.04
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[purin]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0.0238839, -0.0626589, 0.164748]
+rot = [0, 0, 0]
+scale = 1.25183
+
+[purin.c01]
+slot = 0
+pos = [0, 5.84, 4.94]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 1
+how = "manual"
+
+[purin.c02]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+
+[purin.c03]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+
+[purin.c04]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+
+[purin.c05]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+
+[purin.c06]
+slot = 0
+pos = [0, 5.83, 4.93]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 1
+how = "manual"
+
+[purin.c07]
+slot = 0
+pos = [0, 5.82, 4.79]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.6
+drift = 0.0000
+eyes = 2
+how = "manual"
+
+[mariod]
+slot = 16
+pos = [-0, 11.93, 2.15]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.55
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00724103, -0.0155735, 0.225997]
+rot = [0, 0, 0]
+scale = 1.19772
+
+[lucina]
+slot = 2
+pos = [-0, 18.19, 1.05]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 0.85
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0529415, -0.0434473, 0.142101]
+rot = [0, 0, 0]
+scale = 1
+
+[pitb]
+slot = 121
+pos = [0, 16.51, 1.15]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.54
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[rosetta]
+slot = 0
+pos = [0.04, 18.19, 1.17]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.97
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.00791993, -0.0879947, 0.0517353]
+rot = [0, 0, 0]
+scale = 0.792335
+
+[wiifit]
+slot = 0
+pos = [-0, 18.13, 1.3]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.55
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.0167177, 0.0746538, 0.0286271]
+rot = [0, 0, 0]
+scale = 0.529879
+
+[wiifit.c01]
+slot = 0
+pos = [0, 18.45, 1.6]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0005
+eyes = 1
+how = "manual"
+scale = 1
+
+[wiifit.c03]
+slot = 0
+pos = [0, 18.45, 1.6]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0005
+eyes = 1
+how = "manual"
+scale = 1
+
+[wiifit.c05]
+slot = 0
+pos = [0, 18.45, 1.6]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0005
+eyes = 1
+how = "manual"
+scale = 1
+
+[wiifit.c07]
+slot = 0
+pos = [0, 18.45, 1.6]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0005
+eyes = 1
+how = "manual"
+scale = 1
+
+[littlemac]
+slot = 0
+pos = [0.01, 15.08, 0.99]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.38
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00596928, 0.0882075, -0.0410868]
+rot = [0, 0, 0]
+scale = 0.619975
+
+[littlemac.c07]
+slot = 0
+pos = [0.01, 14.96, 1.03]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.34
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+scale = 1
+
+[murabito]
+slot = 0
+pos = [-0.04, 10.37, 2.99]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.2
+drift = 0.1806
+eyes = 0
+how = "manual"
+off = [0.0234779, -0.100819, 0.287514]
+rot = [0, 0, 0]
+scale = 1.34839
+
+[murabito.c01]
+slot = 0
+pos = [0.1, 10.44, 3.4]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.18
+drift = 0.2821
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[murabito.c02]
+slot = 0
+pos = [-0.25, 10.26, 3.07]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.25
+drift = 0.1910
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[murabito.c03]
+slot = 0
+pos = [0.1, 10.44, 3.4]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.18
+drift = 0.2821
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[murabito.c06]
+slot = 0
+pos = [-0.25, 10.26, 3.07]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.25
+drift = 0.1910
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[palutena]
+slot = 0
+pos = [0.000405237, 18.2457, 1.61248]
+fwd = [0.00483853, 0.0415957, 0.999123]
+up = [0.016556, 0.998994, -0.0416705]
+width = 2.8465
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.00198914, -0.0170018, 0.0525071]
+rot = [0, 0, 0]
+scale = 0.261135
+
+[reflet]
+slot = 1
+pos = [-1.19209e-07, 16.8056, 0.904883]
+fwd = [-1.19209e-07, 0.0182759, 0.999833]
+up = [-0.00949955, 0.999788, -0.0182751]
+width = 0.860337
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.00887991, -0.0525648, 0.172944]
+rot = [0, 0, 0]
+scale = 1
+
+[duckhunt]
+slot = 437
+pos = [-0.1, 14.84, 1.98]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.2
+drift = 0.0112
+eyes = 2
+how = "manual"
+off = [0.0630571, -0.050536, -0.0156688]
+rot = [0, 0, 0]
+scale = 1.16096
+# Duck Hunt: on the dog (the main character); the duck behind him goes without
+
+[koopajr]
+slot = 62
+pos = [0.01, 16.67, 3.99]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+# Bowser Jr.: on his own eyes (his head and the clown car's body don't render in the studio, though they hide what's behind them)
+# the Koopalings: their own eyes sit above the clown car's painted face (the detection takes the car's); none of Bowser Jr.'s tweaks
+
+[koopajr.c01]
+slot = 63
+pos = [0.41, 17.04, 4.58]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.3
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+inherit = false
+
+[koopajr.c02]
+slot = 63
+pos = [0.2, 15.95, 5.16]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 2
+how = "manual"
+inherit = false
+
+[koopajr.c03]
+slot = 61
+pos = [0.08, 16.49, 4.08]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+inherit = false
+
+[koopajr.c04]
+slot = 63
+pos = [0.01, 16.3, 3.87]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 1
+how = "manual"
+inherit = false
+
+[koopajr.c05]
+slot = 63
+pos = [0.42, 17.03, 5.38]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.5
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+inherit = false
+
+[koopajr.c06]
+slot = 63
+pos = [0.42, 17.32, 4.36]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 2.4
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+inherit = false
+
+[koopajr.c07]
+slot = 63
+pos = [0.33, 16.45, 4.33]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.9
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+inherit = false
+
+[shulk]
+slot = 4
+pos = [0, 17.62, 1.09]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.34
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00986052, -0.0122167, 0.0388946]
+rot = [0, 0, 0]
+scale = 0.762568
+
+[shulk.c07]
+slot = 4
+pos = [0, 17.62, 1.09]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.34
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[gekkouga]
+slot = 0
+pos = [-0, 15.93, 2.53]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.75
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0116253, -0.490555, 0.528212]
+rot = [0, 0, 0]
+scale = 1.59488
+
+[pacman]
+slot = 635
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [-0.0180776, -0.161765, 0.0239248]
+rot = [0, 0, 0]
+scale = 1.17723
+
+[pacman.c01]
+slot = 737
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c02]
+slot = 737
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c03]
+slot = 737
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c04]
+slot = 737
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c05]
+slot = 737
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[pacman.c06]
+slot = 607
+pos = [0, 11.15, 4.8]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[rockman]
+slot = 2
+pos = [0.01, 12.64, 2.74]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.56
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [-0.0050516, -0.366373, -0.272478]
+rot = [0, 0, 0]
+scale = 1.2022
+
+[mewtwo]
+slot = 0
+pos = [0.12, 17.17, 3.29]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.92
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.0230473, -0.169675, 0.0031446]
+rot = [0, 0, 0]
+scale = 1.11405
+
+[ryu]
+slot = 84
+pos = [0, 18.3, 1]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.3
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [-0.016358, -0.118387, 0.264215]
+rot = [0, 0, 0]
+scale = 0.925808
+
+[lucas]
+slot = 1
+pos = [-0, 10.57, 2.25]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.84
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [-0.0349916, -0.0652199, 0.13647]
+rot = [0, 0, 0]
+scale = 1.10445
+
+[roy]
+slot = 14
+pos = [-0.25, 18.44, 2.21]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.34
+drift = 2.9660
+eyes = 0
+how = "manual"
+off = [0.162704, -0.322524, -0.676085]
+rot = [0, 0, 0]
+scale = 0.7168
+
+[roy.c08]
+slot = 0
+pos = [-0.25, 18.44, 2.21]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.34
+drift = 3.5090
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+
+[cloud]
+slot = 32
+pos = [0, 18.15, 1.1]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.31
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0.00589447, -0.0706323, 0.111238]
+rot = [0, 0, 0]
+scale = 0.657679
+
+[cloud.c01]
+slot = 32
+pos = [0, 18.15, 1.11]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.33
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[cloud.c03]
+slot = 32
+pos = [0, 18.15, 1.11]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.33
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[cloud.c05]
+slot = 32
+pos = [0, 18.15, 1.11]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.33
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[cloud.c07]
+slot = 32
+pos = [0, 18.15, 1.11]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.33
+drift = 0.0000
+eyes = 1
+how = "manual"
+scale = 1
+
+[bayonetta]
+slot = 1
+pos = [-0.1, 18.48, 1.14]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0.065593, -0.0317224, -0.0028282]
+rot = [0, 0, 0]
+scale = 0.400727
+
+[bayonetta.c02]
+slot = 1
+pos = [-0.1, 18.48, 1.14]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[bayonetta.c04]
+slot = 0
+pos = [-0.1, 18.46, 1.02]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[bayonetta.c05]
+slot = 0
+pos = [-0.1, 18.46, 1.02]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[bayonetta.c06]
+slot = 0
+pos = [-0.1, 18.46, 1.02]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[bayonetta.c07]
+slot = 0
+pos = [-0.1, 18.46, 1.02]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.82
+drift = 0.0056
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[kamui]
+slot = 1
+pos = [-0.0669526, 16.7, 0.714234]
+fwd = [-0.0209484, -0.017336, 0.99963]
+up = [-0.0315515, 0.999363, 0.0166702]
+width = 2.62875
+drift = 0.0173
+eyes = 1
+how = "manual"
+off = [0.0351591, 0.109277, 0.198419]
+rot = [0, 0, -3.37002]
+scale = 0.304419
+
+[kamui.c01]
+slot = 1
+pos = [0.05, 16.95, 1.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.52
+drift = 0.0195
+eyes = 1
+how = "manual"
+scale = 1
+
+[kamui.c03]
+slot = 1
+pos = [0.05, 16.95, 1.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.52
+drift = 0.0195
+eyes = 1
+how = "manual"
+scale = 1
+
+[kamui.c05]
+slot = 1
+pos = [0.05, 16.95, 1.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.52
+drift = 0.0195
+eyes = 1
+how = "manual"
+scale = 1
+
+[kamui.c07]
+slot = 1
+pos = [0.05, 16.95, 1.2]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.52
+drift = 0.0195
+eyes = 1
+how = "manual"
+scale = 1
+
+[koopag]
+slot = 0
+pos = [0, 64, 34]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 5.2
+drift = 0.0000
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+# Giga Bowser: on his real eyes under the hair (tuned on win1, where the face is clear; in the wait pose the head hunches low)
+
+[warioman]
+slot = 0
+pos = [0, 11.8, 3.3]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 3.0
+drift = 0.0000
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[littlemacg]
+slot = 0
+pos = [-0.04, 23.51, 2.28]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 1.8
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[lucariom]
+slot = 31
+pos = [-0.000468358, 13.3581, 1.91276]
+fwd = [-0.00239369, 0.0150249, 0.999884]
+up = [-0.0110164, 0.999826, -0.0150504]
+width = 3.4
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 0.6

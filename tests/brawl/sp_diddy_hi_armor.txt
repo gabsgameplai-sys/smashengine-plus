@@ -1,0 +1,13 @@
+# Brawl specials: Diddy Kong held in the Rocketbarrel charge against Mario's fireball (a hit of knockback 30 or less is armored) (Final Destination).
+fighters diddy mario
+stage final
+items off
+
+215 1 - 127 0
+255 1 - 0 0
+284 1 B 0 0
+285 1 - 0 0
+300 0 B 0 127
+322 0 - 0 0
+400 0 - 0 0
+700 0 - 0 0

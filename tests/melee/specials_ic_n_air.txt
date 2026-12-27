@@ -1,0 +1,17 @@
+# Ice Shot in the air (ref: ftpopospecialn.c:ftPp_SpecialAirN_Enter): the first one of an air time hops (self_vel.y = attributes x4, x224C set),
+# the second does not (x2250 = -10 lowers the spawn); both climbers throw, Nana six ticks behind. Landing resets x224C.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+132 0 - 0 0
+150 0 B 0 0
+152 0 - 0 0
+185 0 B 0 0
+187 0 - 0 0
+330 0 - 0 0

@@ -1,0 +1,25 @@
+# trail: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_nrm_grab_f_grab_d.txt out.jsonl --ticks 929
+fighters trail fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+454 0 Z 0 0
+456 0 - 0 0
+484 0 A 0 0
+486 0 - 0 0
+522 0 - -1 0
+528 0 - 0 0
+611 0 - -1 0
+631 0 - 0 0
+672 0 Z 0 0
+674 0 - 0 0
+702 0 A 0 0
+704 0 - 0 0
+740 0 A 0 0
+742 0 - 0 0
+778 0 - 0 -1
+784 0 - 0 0

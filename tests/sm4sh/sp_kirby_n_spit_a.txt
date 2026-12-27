@@ -1,0 +1,15 @@
+# Kirby's inhale on the standing Fox (as sp_kirby_n_eat), then A in the hold: the spit (SpecialNSpit, 0x168: the hold's attack command; B
+# there is the Drink unless the hold's flag 0x18 is on, kirby.mscsb script_2266), Fox flies out as Kirby's star (claims sm4sh.inhale.*).
+#   PB-W-S4-CMDGRABS2, Cemu 1.1.7
+# --ticks 600
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0
+470 0 A 0 0
+473 0 - 0 0

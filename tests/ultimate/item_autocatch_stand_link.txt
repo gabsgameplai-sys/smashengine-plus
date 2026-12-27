@@ -1,0 +1,13 @@
+# link: the automatic catch (FighterUtil::is_valid_auto_catch_item). The Remote Bomb is pulled (down B) and thrown straight up (as item_catch_link);
+# Link stands in Wait and presses nothing as it comes down on him: does the standing fighter take it?
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/item_autocatch_stand_link.txt out.jsonl --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0

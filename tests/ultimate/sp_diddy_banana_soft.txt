@@ -1,0 +1,15 @@
+# diddy: Banana Peel with the stick pressed down slowly before B (no flick: the status's SMASH flag stays off, special_lw_throw_spd_x without special_lw_smash_throw_spd_mul), facing left, nobody near. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_banana_soft.txt out.jsonl --ticks 700
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+330 0 - 0 -0.2
+333 0 - 0 -0.4
+336 0 - 0 -0.6
+339 0 - 0 -0.8
+342 0 - 0 -1
+346 0 B 0 -1
+348 0 - 0 -1
+352 0 - 0 0

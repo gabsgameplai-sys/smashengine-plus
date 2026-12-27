@@ -1,0 +1,15 @@
+# donkey holds the shield 220 ticks (shrink), lets go, taps it for 5 and 30 ticks, holds again: the size and the regeneration. fox stands 72 away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_hold_donkey.txt out.jsonl --ticks 960
+fighters donkey fox
+stage end
+items off
+
+340 0 R 0 0
+340 1 - 0 0
+560 0 - 0 0
+640 0 R 0 0
+645 0 - 0 0
+700 0 R 0 0
+730 0 - 0 0
+800 0 R 0 0
+860 0 - 0 0

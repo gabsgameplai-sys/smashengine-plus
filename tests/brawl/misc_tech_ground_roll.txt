@@ -1,0 +1,16 @@
+# Brawl ground tech check, out of a tumble: Marth (x=+60) runs left and up-tilts Fox (x=-60, 60%) on 320; Fox flies over toward the
+# middle and falls in Damage_Fall, pressing R two ticks before he lands (437) with the stick held right: the game neither techs nor rolls
+# (a plain Landing, then a walk), where misc_tech_ground_fall's neutral stick techs in place.
+fighters marth fox
+stage final
+items off
+percent 1 60
+
+215 0 - -127 0
+272 0 - 0 0
+316 0 - 0 50
+320 0 A 0 50
+322 0 - 0 0
+437 1 R 127 0
+438 1 - 127 0
+445 1 - 0 0

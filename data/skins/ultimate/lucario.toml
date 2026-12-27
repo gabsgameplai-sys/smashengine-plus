@@ -1,0 +1,239 @@
+# Lucario: corrections over the auto labels.
+version = 1
+
+# the cream chest and arm fur: it came out as a shirt and headwear
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 2
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 4
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 7
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 8
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 9
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 24
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 25
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 26
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 27
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 28
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 29
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 30
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 31
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 32
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 33
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 35
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 36
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 37
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 39
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 40
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 41
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 42
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 44
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 46
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 47
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 48
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 49
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 50
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 51
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 52
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 53
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 54
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 55
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 56
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 57
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 58
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 59
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 60
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 61
+label = "body.fur"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 62
+label = "body.fur"
+
+# the red mouth
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 3
+cluster = 0
+label = "mouth.inside"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 3
+cluster = 1
+label = "mouth.inside"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 3
+cluster = 2
+label = "mouth.inside"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 3
+cluster = 3
+label = "mouth.inside"
+
+[[region]]
+texture = "alp_lucario_001_col"
+island = 3
+cluster = 4
+label = "mouth.inside"

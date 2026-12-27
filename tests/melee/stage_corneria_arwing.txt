@@ -1,0 +1,10 @@
+# Corneria's Arwings (gr/grcorneria.c grCorneria_801DCE1C, GObjs 1, 2, 5, 10 and the platforms 13..18): 600 frames after GO the first
+# flyby (the draws are the game's, fed), then a new one every x44..x48 (960..1800) frames once the last has gone. Both Foxes wait on the
+# deck; the near Arwings' platforms (collision joints 0..2, 5..7) come on and move under them, their lasers (kinds 234) and the far
+# ones' go for the fighters (--ticks 1500).
+fighters fox fox
+stage corneria
+skip_entry
+items off
+
+600 0 - 0 0

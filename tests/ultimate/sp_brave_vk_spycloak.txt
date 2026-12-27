@@ -1,0 +1,22 @@
+# brave: Hocus Pocus (Various) forced to kind 1 (spycloak) by the probe (wlog @vkmenu @vk=1): the menu's entry 0 is Various, opened at 342 and decided at 497 (the open tick names the kind for the sim: 340 + 2 x the recording's index);
+# then Hero dashes at Fox (idle, 72 units away), hops and jabs him, so the buff's effect on movement, the model and the damage is in the trace. Final Destination, items off.
+# (wave 18b recording; research/ultimate/status_interpreter.md 34b)
+#   probes/switch/run_probe.py --headless --wlog "@menu @vkmenu @vk=1" tests/ultimate/sp_brave_vk_spycloak.txt out.jsonl --ticks 1500
+fighters brave fox
+stage end
+items off
+dummy 1
+
+342 0 B 0 -1
+344 0 - 0 0
+497 0 B 0 0
+499 0 - 0 0
+1000 0 - -1 0
+1022 0 - 0 0
+1100 0 X 0 0
+1102 0 - 0 0
+1180 0 A 0 0
+1182 0 - 0 0
+1240 0 A -0.5 0
+1242 0 - 0 0
+1320 0 - 0 0

@@ -1,0 +1,17 @@
+# zelda turns from Fox and holds B down (SpecialLw, Phantom Slash): the charging Phantom (article 2) stands 10 behind her, toward Fox, who
+# walks in and jabs: the first jab passes through the charging Phantom, the second hits Zelda and the Phantom vanishes (its status 4).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_jabbed.txt out.jsonl --ticks 640
+fighters zelda fox
+stage end
+items off
+
+380 0 - -1 0
+380 1 - -0.82 0
+381 0 - 0 0
+392 0 B 0 -1
+468 1 - 0 0
+471 1 A 0 0
+472 1 - 0 0
+480 1 A 0 0
+481 1 - 0 0
+530 0 - 0 0

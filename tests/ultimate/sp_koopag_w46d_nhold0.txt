@@ -1,0 +1,10 @@
+# koopag: Giga Bowser: Fire Breath (neutral B) held 90 ticks from where he stands, Fox 72 units away (no dash: the first breath reaches Fox at a late frame of its motion; wave 46d: the breath's growth above frame 2). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopag_w46d_nhold0.txt out.jsonl --ticks 800 --pair 396-452-2
+fighters koopag fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 0
+348 0 B 0 0
+438 0 - 0 0

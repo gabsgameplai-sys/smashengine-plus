@@ -1,0 +1,19 @@
+# Ryu facing the single opponent (S4P-G4; playtest 2026-12-20): Ryu (port 0) dashes in toward the middle and stands; Fox (port 1) runs
+# left past him, stops, runs back right past him; then Ryu crouches and Fox walks back left past him; then Ryu walks right, away from Fox. Items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/ryu_autoturn.txt out.jsonl --ticks 900
+fighters ryu fox
+stage end
+items off
+
+300 0 - 1 0
+325 0 - 0 0
+360 1 - -1 0
+410 1 - 0 0
+460 1 - 1 0
+490 1 - 0 0
+540 0 - 0 -1
+560 1 - -0.5 0
+640 1 - 0 0
+700 0 - 0 0
+720 0 - 0.4 0
+760 0 - 0 0

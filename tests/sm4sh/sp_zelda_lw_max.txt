@@ -1,0 +1,8 @@
+# zelda holds B down (SpecialLw, Phantom Slash) 150 ticks from her spawn, 120 from a standing Fox: the Phantom's (article 2) charge, its fully charged attack.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_max.txt out.jsonl --ticks 760
+fighters zelda fox
+stage end
+items off
+
+380 0 B 0 -1
+530 0 - 0 0

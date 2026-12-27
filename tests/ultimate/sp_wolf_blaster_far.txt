@@ -1,0 +1,15 @@
+# wolf: a short dash toward Fox, then three blaster shots from standing about 40 units from him (the bullets reach and hit an idle Fox). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_blaster_far.txt out.jsonl --ticks 700
+fighters wolf fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+345 0 B 0 0
+347 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+435 0 B 0 0
+437 0 - 0 0

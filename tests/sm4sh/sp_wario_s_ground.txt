@@ -1,0 +1,9 @@
+# Wario presses B forward (Wario Bike) on the ground and rides on: the bike's run toward Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_wario_s_ground.txt out.jsonl --ticks 640
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

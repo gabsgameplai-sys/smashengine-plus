@@ -1,0 +1,15 @@
+# duckhunt: the four ground specials of sp_duckhunt_art with the Gunman named: the Trick Shot's can (340) lies on the floor when the Wild Gunman is made (620) and kicks it (wave 35e). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_gunkick.txt out.jsonl --ticks 960
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

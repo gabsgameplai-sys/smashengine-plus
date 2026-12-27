@@ -1,0 +1,14 @@
+# Hammer in the air (SpecialAirS): the jump's lift (specials_aerial_vertical_momentum) once, then the landing lag.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+132 0 - 0 0
+150 0 B 90 0
+152 0 - 0 0
+200 0 B 90 0
+202 0 - 0 0
+420 0 - 0 0

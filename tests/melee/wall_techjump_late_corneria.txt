@@ -1,0 +1,27 @@
+# A wall tech turned into the wall-jump tech during its freeze (ftCo_PassiveWall_IASA, inlineA0): wall_tech_corneria's
+# inputs, then port 0 presses jump (X) while stuck to Corneria's fin, so it jumps off the wall instead of springing off.
+fighters fox fox
+stage corneria
+skip_entry
+items off
+percent 0 120
+
+# port 0 (the victim) runs off the fin's top onto the lower deck; port 1 runs over the fin onto the lower deck
+130 0 - 127 0
+170 0 - 0 0
+170 1 - 127 0
+# port 0 walks back left toward the fin
+200 0 - -127 0
+205 0 - 0 0
+# port 1 stops on the lower deck and forward smashes left
+255 1 - 0 0
+276 1 - -127 0
+281 1 - 0 0
+300 1 - 0 0 -127 0
+302 1 - 0 0 0 0
+# port 0 presses L as it flies into the fin's wall: the wall tech
+318 0 L 0 0
+320 0 - 0 0
+# and jump during the freeze
+323 0 X 0 0
+325 0 - 0 0

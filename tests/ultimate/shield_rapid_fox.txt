@@ -1,0 +1,12 @@
+# fox rapid jab (A held 430 to 520) into Mario's shield.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_rapid_fox.txt out.jsonl --ticks 640
+fighters fox mario
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+380 1 R 0 0
+430 0 A 0 0
+520 0 - 0 0
+580 1 - 0 0

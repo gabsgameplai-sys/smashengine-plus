@@ -1,0 +1,41 @@
+# littlemac: losing the full KO Meter: as sp_littlemac_ko_keep, the meter full at 1505, then Fox's forward tilt at 1800 launches him with the meter full for more than param_special_n special_n_gage_max_frame_ (240) frames (the meter is lost), and his neutral special at 2000 is the Straight Lunge. Mac placed 14 units in front of Fox before each hit. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,f4f,i100000bd,b200000ea" tests/ultimate/sp_littlemac_ko_lose.txt out.jsonl --ticks 2100
+#   (PB-W-U-METERS; claims ult.littlemac.ko-gage-*)
+fighters littlemac fox
+stage end
+items off
+place 300 0 -40 0 -1
+place 300 1 -54 0 1
+320 1 A 1 0
+321 1 A 0 0
+380 1 - 0 0
+place 520 0 -40 0 -1
+place 520 1 -54 0 1
+530 1 A 0 -1
+531 1 A 0 0
+590 1 - 0 0
+place 740 0 -40 0 -1
+place 740 1 -54 0 1
+750 1 A 0 1
+751 1 A 0 0
+810 1 - 0 0
+place 990 0 -40 0 -1
+place 990 1 -54 0 1
+1000 1 A 0 -1
+1002 1 - 0 0
+place 1200 0 -40 0 -1
+place 1200 1 -54 0 1
+1210 1 A 0.5 0
+1212 1 - 0 0
+place 1490 0 -40 0 -1
+place 1490 1 -54 0 1
+1500 1 A 0.5 0
+1502 1 - 0 0
+place 1790 0 -40 0 -1
+place 1790 1 -54 0 1
+1800 1 A 0.5 0
+1802 1 - 0 0
+place 1990 0 -40 0 1
+place 1990 1 60 0 -1
+2000 0 B 0 0
+2002 0 - 0 0

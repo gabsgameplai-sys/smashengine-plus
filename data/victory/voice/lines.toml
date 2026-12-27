@@ -1,0 +1,129 @@
+# lines.toml — what the victory screen's narrator says (tools/voice/render_voice.py renders it).
+#
+# "<lead> <name>": the lead-in is one file, the name another, so the screen can put a pause between them.
+# A name is spoken as its display name in fighters.toml ("&" read as "and") unless the voice's table below respells it
+# (phonetic word sequences: say(1) takes no IPA). The tables are per voice; a new voice starts with none, and
+# `render_voice.py --voice X --compare DIR` writes plain and respelled back to back for each entry to listen to.
+
+lead = "This game's winner is"
+
+# The match's calls (a theme's `narrator`, app/narrator.h): what each SmCall (engine/core/sm_start.h) says. "winner_is" is `lead`. A voice
+# that has a [voice.X.calls] table (even an empty one) gets calls/<call>.wav rendered; its entries replace these texts (say(1)'s embedded
+# commands, [[rate N]] and [[pbas N]], work in some voices: Daniel's "go" uses them for energy).
+[calls]
+ready = "Ready"
+"3" = "Three"
+"2" = "Two"
+"1" = "One"
+go = "Go!"
+game = "Game!"
+time = "Time!"
+sudden_death = "Sudden death!"
+no_contest = "No contest"
+winner_is = ""
+
+[voice.Fred.say]
+bowser_jr = "Bowser Junior"
+byleth = "Bye leth"
+charizard = "chara zard"
+chrom = "chrohm"
+corrin = "Korin"
+dark_samus = "dark samus"
+donkey_kong = "donk ee kong"
+dr_mario = "Doctor Mario"
+fighting_mii_brawler = "fighting mee brawler"
+fighting_mii_gunner = "fighting mee gunner"
+fighting_mii_swordfighter = "fighting mee swordfighter"
+ganondorf = "ganondorf"
+greninja = "greh nin juh"
+incineroar = "In sin er roar"
+isabelle = "Izza bell"
+ivysaur = "ivy soar"
+jigglypuff = "Jiggly puff"
+kazuya = "Kah zoo ya"
+king_dedede = "King Dee dee dee"
+king_k_rool = "King Kay Rool"
+lucario = "Loo car ee oh"
+mega_lucario = "Mega Loo car ee oh"
+meta_knight = "metuh knight"
+mewtwo = "Mew two"
+mii_brawler = "mee brawler"
+mii_gunner = "mee gunner"
+mii_swordfighter = "mee swordfighter"
+mr_game_and_watch = "mr gaymond watch"
+mythra = "mythra"
+olimar = "oli mar"
+pac_man = "Pac Man"
+palutena = "palu tena"
+pichu = "Pee chew"
+pikachu = "Pika choo"
+pokemon_trainer = "Pokay mon Trainer"
+pyra = "pyra"
+richter = "richter"
+ridley = "ridley"
+rob = "rob"
+rosalina = "rosa leena and luma"
+ryu = "Ree you"
+samus = "samus"
+sephiroth = "sepuroth"
+sheik = "Sheek"
+wario_man = "Wario Man"
+wii_fit_trainer = "wee fit trainer"
+yoshi = "yoshi"
+zero_suit_samus = "zero suit samus"
+
+# Daniel (macOS, British English): the MLG theme's narrator. The plain display names first; only what it gets wrong is respelled, and the
+# respellings are guesses made without listening: `render_voice.py --voice Daniel --compare DIR` writes plain then respelled for each.
+[voice.Daniel]
+polish = true
+
+[voice.Daniel.calls]
+go = "[[rate 200]] [[pbas 70]] [[emph +]] Go!"   # measured: pitch saturates near pbas 70; faster and tighter than plain "Go!" (0.50 s against 0.63 s)
+
+# Applied: R.O.B. is read letter by letter in 0.36 s more than "Rob"; "Mii" is respelled as the games say it.
+[voice.Daniel.say]
+fighting_mii_brawler = "Fighting Mee Brawler"
+fighting_mii_gunner = "Fighting Mee Gunner"
+fighting_mii_swordfighter = "Fighting Mee Swordfighter"
+mii_brawler = "Mee Brawler"
+mii_gunner = "Mee Gunner"
+mii_swordfighter = "Mee Swordfighter"
+rob = "Rob"
+
+# Not applied: plain Daniel reads these in a time the respelling changes by under 0.05 s (Jr., Dr., Mr., Sheik, Chrom, Corrin, K. Rool: the same
+# sound, left out) or by 0.2-0.4 s more (a syllable-by-syllable guess that could sound choppier than the voice's own reading). Nobody has
+# listened yet: `render_voice.py --voice Daniel --compare DIR` writes plain, a pause, then the guess, for the owner to judge; a name that
+# sounds wrong moves up into [voice.Daniel.say].
+[voice.Daniel.doubtful]
+bayonetta = "Bye uh net uh"
+bowser_jr = "Bowser Junior"
+byleth = "Bye leth"
+chrom = "Krohm"
+corrin = "Korin"
+dark_samus = "Dark Sam us"
+dr_mario = "Doctor Mario"
+ganondorf = "Gannon dorf"
+greninja = "Greh nin juh"
+incineroar = "In sin er roar"
+isabelle = "Izza bell"
+ivysaur = "Ivy sore"
+kazuya = "Kah zoo yah"
+king_dedede = "King Dee dee dee"
+king_k_rool = "King Kay Rool"
+lucario = "Loo car ee oh"
+lucina = "Loo see na"
+mega_lucario = "Mega Loo car ee oh"
+mewtwo = "Mew too"
+mr_game_and_watch = "Mister Game and Watch"
+olimar = "Olly mar"
+palutena = "Pa loo tay na"
+pichu = "Pee chew"
+piranha_plant = "Pir ah na Plant"
+pokemon_trainer = "Pokey mon Trainer"
+pyra = "Pie ra"
+richter = "Rick ter"
+rosalina = "Rosa leena and Looma"
+ryu = "Ree yoo"
+sephiroth = "Seff ih roth"
+sheik = "Sheek"
+wii_fit_trainer = "Wee Fit Trainer"

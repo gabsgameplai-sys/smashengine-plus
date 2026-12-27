@@ -1,0 +1,11 @@
+# rockman: the Crash Bomber (side special at 480) against Fox who dashes toward Mega Man from 505 (the bomb meets him in a run, about 8 units nearer than it meets an idle Fox), to name the
+# point the bomb sticks to (claim ult.rockman.crashbomb-point). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_cb_dash.txt out.jsonl --ticks 700
+fighters rockman fox
+stage end
+items off
+
+480 0 B -1 0
+482 0 - 0 0
+505 1 - 1 0
+600 1 - 0 0

@@ -1,0 +1,19 @@
+# Olimar's Pikmin lead colours (PB-S4-OLIMAR2, claim sm4sh.pikmin.lead-colour): three throws one after the other at Fox at the stand-off; each latched Pikmin's hit (damage, period) names
+# its colour (the party starts red, yellow, blue)
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/pk_lead_colour.txt --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0
+480 0 - 1 0
+482 0 B 1 0
+485 0 - 0 0
+570 0 - 1 0
+572 0 B 1 0
+575 0 - 0 0

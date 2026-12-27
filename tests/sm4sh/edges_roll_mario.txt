@@ -1,0 +1,32 @@
+# Rolls into Final Destination's left edge for mario (port 0); fox (port 1, a CPU the probe holds
+# neutral) stands still. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/edges_roll_mario.txt out.jsonl --ticks 960
+# Mario starts at x=-60 facing right, the edge is at x=-86.9. He turns and walks left to the edge and
+# teeters, then from a shield rolls forward toward the edge (EscapeF ends facing back), rolls backward
+# toward it (EscapeB), walks back right a little and rolls backward into it once more from there:
+# whether a roll stops at the edge or carries the fighter off it.
+fighters mario fox
+stage end
+items off
+dummy 1
+
+# turn, walk left to the edge, let go (teeter)
+300 0 - -0.6 0
+400 0 - 0 0
+# shield, roll forward (left) toward the edge
+440 0 R 0 0
+446 0 R -1 0
+450 0 R 0 0
+452 0 - 0 0
+# now facing right: shield, roll backward (left) toward the edge
+530 0 R 0 0
+536 0 R -1 0
+540 0 R 0 0
+542 0 - 0 0
+# walk right a little, then roll backward into the edge from there
+610 0 - 0.6 0
+626 0 - 0 0
+690 0 R 0 0
+696 0 R -1 0
+700 0 R 0 0
+702 0 - 0 0

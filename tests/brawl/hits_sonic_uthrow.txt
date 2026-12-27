@@ -1,0 +1,16 @@
+# Brawl hits: Sonic's uthrow on a standing Fox dummy (Final Destination).
+# Port 0 (Sonic, x=+60) runs left from tick 215 and lets go on tick 248: he brakes to about x=-51, 9 units from Fox (x=-60).
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+248 0 - 0 0
+290 0 Z 0 0
+292 0 - 0 0
+332 0 A 0 0
+334 0 - 0 0
+370 0 - 0 127
+373 0 - 0 0
+530 0 - 0 0

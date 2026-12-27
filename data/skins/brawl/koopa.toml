@@ -1,0 +1,82 @@
+# Bowser: corrections over the auto labels (data/skins/README.md).
+# His mane and muzzle came out as headwear (the atlas's "head" words), and the face scales as headwear and shirt.
+version = 1
+
+# the mane and the fur tufts
+[[region]]
+texture = "koopaAll00"
+island = 2
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 3
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 12
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 15
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 16
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 20
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 25
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 35
+label = "hair.hair"
+
+[[region]]
+texture = "koopaAll00"
+island = 39
+label = "hair.hair"
+
+# the cream muzzle and chin
+[[region]]
+texture = "koopaAll00"
+island = 5
+label = "skin.skin"
+
+[[region]]
+texture = "koopaAll00"
+island = 18
+label = "skin.skin"
+
+# the scaly face around the eye
+[[region]]
+texture = "koopaAll00"
+island = 8
+label = "body.scales"
+
+[[region]]
+texture = "koopaAll00"
+island = 17
+label = "body.scales"
+
+# the inside of the mouth
+[[region]]
+texture = "koopaAll00"
+island = 13
+label = "mouth.inside"
+
+[[region]]
+texture = "koopaAll00"
+island = 14
+label = "mouth.inside"

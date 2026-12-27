@@ -1,0 +1,14 @@
+# S4-7: Fire Fox from the ground to the left, off the stage, then back toward it.
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/natives/sp_fox_hi_ledge.txt   (--ticks 520)
+# The native-call diff (tools/sm4/smsysdiff) is the check: the Cemu systrace of this script against
+# sm4shsim --msc-trace. The ledge check and the fall special.
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+340 0 B -1 0.2
+342 0 - -1 0.2
+400 0 - 1 0

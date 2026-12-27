@@ -1,0 +1,10 @@
+# Brawl tether: samus runs left toward a Marth dummy, lets go of the stick at tick 270 and grabs at 325.
+fighters samus marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+270 0 - 0 0
+325 0 Z 0 0
+327 0 - 0 0

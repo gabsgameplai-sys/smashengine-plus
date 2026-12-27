@@ -1,0 +1,15 @@
+# link: a full jump with the boomerang (side B toward Fox) thrown in the air, caught on its return after landing; then the boomerang tilted up and tilted down on the ground. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_boomerang_air.txt out.jsonl --ticks 880
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+343 0 - 0 0
+372 0 B -1 0
+374 0 - 0 0
+560 0 B -0.7 0.7
+562 0 - 0 0
+700 0 B -0.7 -0.7
+702 0 - 0 0

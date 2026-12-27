@@ -1,0 +1,12 @@
+# Olimar throws a Pikmin on Fox and waits: it attacks 11 times and lets go (claim sm4sh.pikmin.let-go; PT-S4-MISC).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_latch_long.txt out.jsonl --ticks 1400
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0

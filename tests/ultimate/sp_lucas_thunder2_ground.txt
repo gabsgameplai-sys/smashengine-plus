@@ -1,0 +1,13 @@
+# lucas: PK Thunder 2 on the floor: the head sent up, round behind him and back in from the side, low, until it meets him (SPECIAL_HI_HOLD -> SPECIAL_HI_ATTACK, launched toward Fox). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucas_thunder2_ground.txt out.jsonl --ticks 620
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 1
+365 0 - 1 0
+376 0 - 0 -1
+387 0 - -1 0
+420 0 - 0 0

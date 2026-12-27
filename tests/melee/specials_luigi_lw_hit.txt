@@ -1,0 +1,17 @@
+# Luigi's Cyclone (ftluigispeciallw.c) spun into a standing dummy: a run up to it, then down B with the stick forward; the spin's
+# hitboxes (the script's multi-hit: bones 10, 33 and 0), the ground speed from the stick (CalcGroundAccel_AccelToLStickX,
+# falling by friction_end after the script's cmd_vars[0]) and the spin's end back on the floor.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+195 0 - 0 0
+250 0 B 90 -127
+251 0 - 90 -127
+258 0 - 90 0
+370 0 - 0 0
+# --ticks 350

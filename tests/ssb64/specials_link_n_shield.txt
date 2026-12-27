@@ -1,0 +1,16 @@
+# Link's Boomerang against a shield (ref: wpLinkBoomerangProcShield, wpLinkBoomerangProcHop): Mario holds his shield
+# as the boomerang arrives (it turns back), then lets go and takes the next one.
+# Hyrule Castle: Link 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters link mario
+stage hyrule
+skip_entry
+
+400 1 R 0 0
+401 1 R 0 0
+410 0 B 0 0
+411 0 - 0 0
+470 1 - 0 0
+700 0 - 0 0
+720 0 B 0 0
+721 0 - 0 0
+1100 0 - 0 0

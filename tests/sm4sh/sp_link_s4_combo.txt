@@ -1,0 +1,11 @@
+# sp_link_s4_combo: Link's forward smash and A again in its window (flag 0x2100000D): the second swing AttackS4S2 (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_s4_combo.txt out.jsonl --ticks 480
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 A 1 0
+301 0 - 0 0
+325 0 A 0 0
+326 0 - 0 0

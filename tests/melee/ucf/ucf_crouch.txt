@@ -1,0 +1,28 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-crouch). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_crouch.vanilla.jsonl and ucf_crouch.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# Dash out of crouch through the three rim coordinates UCF's SquatRv fix keeps crouching: Fox crouches (stick (0, -80)), then
+# for one tick the stick is at the coordinate on the other side, then (+-80, 0): (-63, -48) = (-0.7875, -0.6) at 200,
+# (63, -49) = (0.7875, -0.6125) at 300, (-62, -49) = (-0.775, -0.6125) at 400.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+140 0 - 80 0
+146 0 - 0 0
+180 0 - 0 -80
+200 0 - -63 -48
+201 0 - -80 0
+215 0 - 0 0
+280 0 - 0 -80
+300 0 - 63 -49
+301 0 - 80 0
+315 0 - 0 0
+380 0 - 0 -80
+400 0 - -62 -49
+401 0 - -80 0
+415 0 - 0 0
+480 0 - 0 0

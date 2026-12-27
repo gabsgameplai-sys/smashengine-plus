@@ -1,0 +1,25 @@
+# Samus's missiles (side B, ref: ftsamusspecials.c, itsamusmissile.c) on Final Destination against a
+# standing Fox at x=60. A smash input (active_sticky.lstick.x < x28) fires the Super Missile
+# (SpecialSSmash: straight, accelerating once its x24 - x28 frames are up); a tilt fires the homing
+# missile (SpecialS: it turns toward the nearest opponent's camera bone while its first x4 - x8 frames
+# last). Then both from short hops (SpecialAirS / SpecialAirSSmash), the air ones landing on the stage.
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 0 0
+212 0 - 60 0
+222 0 B 60 0
+223 0 - 0 0
+330 0 X 0 0
+331 0 - 60 0
+341 0 B 60 0
+342 0 - 0 0
+430 0 X 0 0
+431 0 - 0 0
+434 0 B 127 0
+435 0 - 0 0
+600 0 - 0 0

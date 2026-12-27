@@ -1,0 +1,17 @@
+# The crate broken by attacks (ref: itBoxCommonProcDamage, itBoxCommonProcHit, itBoxExplodeMakeEffectGotoSetStatus,
+# itBoxExplodeInitVars): the spawner (Hyrule Castle, very high, the crate and the Maxim Tomato: mask 0x11) drops two crates
+# on the same spot at x -750 (4135 the second); Fox walks under them and down smashes twice: their percent passes 15 and the
+# draw from the drop table lands on the Pokemon's block (nothing to drop), so both explode (fire, the box's attack events,
+# ExplodeL) and launch him.
+# --ticks 4600
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 11
+3000 1 - 40 0
+3030 1 - 0 0
+4150 1 A 0 -80
+4151 1 - 0 0
+4220 1 A 0 -80
+4221 1 - 0 0
+4500 1 - 0 0

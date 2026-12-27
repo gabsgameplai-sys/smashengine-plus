@@ -1,0 +1,26 @@
+# wario: the side special toward Fox's side, then the stick pushed back (against the bike's heading) by growing amounts while the bike drives (wave 12a: where the turn starts, which magnitude; research/ultimate/status_interpreter.md 28a). Rungs of two ticks (0.45 for six) with the stick home between. Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_stickx_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+366 0 - 0.3 0
+368 0 - 0 0
+371 0 - 0.4 0
+373 0 - 0 0
+376 0 - 0.45 0
+382 0 - 0 0
+385 0 - 0.5 0
+387 0 - 0 0
+390 0 - 0.55 0
+392 0 - 0 0
+395 0 - 0.6 0
+397 0 - 0 0
+400 0 - 0.7 0
+402 0 - 0 0
+405 0 - 0.8 0
+407 0 - 0 0
+410 0 - 1 0

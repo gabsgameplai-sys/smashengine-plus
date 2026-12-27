@@ -1,0 +1,28 @@
+# brave: the command menu opened three times (at 1553, 1883, 2213) and the entries (1, 2, 3) taken in turn (cursor by stick-down presses, entry 3 by one stick-up press), to see more of the 21 commands.
+# Final Destination, items off, an idle Fox 72 units away (wave 11d recording, research/ultimate/status_interpreter.md 27d).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_m6.txt out.jsonl --ticks 2600
+fighters brave fox
+stage end
+items off
+dummy 1
+
+1553 0 B 0 -1
+1555 0 - 0 0
+1693 0 - 0 -1
+1695 0 - 0 0
+1702 0 B 0 0
+1704 0 - 0 0
+1883 0 B 0 -1
+1885 0 - 0 0
+2023 0 - 0 -1
+2025 0 - 0 0
+2029 0 - 0 -1
+2031 0 - 0 0
+2038 0 B 0 0
+2040 0 - 0 0
+2213 0 B 0 -1
+2215 0 - 0 0
+2353 0 - 0 1
+2355 0 - 0 0
+2363 0 B 0 0
+2365 0 - 0 0

@@ -1,0 +1,12 @@
+# peach: Peach uses Toad (neutral B) with Fox 72 units away; Fox fires the blaster (B) at it twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_toad_laser.txt out.jsonl --ticks 560
+fighters peach fox
+stage end
+items off
+
+340 0 B 0 0
+342 0 - 0 0
+342 1 B 0 0
+344 1 - 0 0
+372 1 B 0 0
+374 1 - 0 0

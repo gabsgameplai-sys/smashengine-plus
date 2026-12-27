@@ -1,0 +1,13 @@
+# gamewatch (wave 33f): Fire (up B) from the ground, then a full jump and Fire in the air (the Rescue, the Parachute and the fall). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_fire_air.txt out.jsonl --ticks 900
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 0 1
+548 0 - 0 0

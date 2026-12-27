@@ -1,0 +1,18 @@
+# A reflected fireball (ref: itmariofireball.c itMarioFireball_Logic87_Reflected = it_80273030): port 0 (Mario,
+# x=-60) runs up and throws a fireball at port 1 (Fox, x=+60), who holds his reflector (down B) as it arrives.
+# The fireball turns round (its speed times the reflector's, its life reset to the half, owner and facing
+# swapped), bounces on back along the floor and hits Mario.
+# GO is at tick 123.
+fighters mario fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+175 0 - 0 0
+215 0 B 0 0
+216 0 - 0 0
+222 1 B 0 -127
+223 1 B 0 0
+300 1 - 0 0
+# --ticks 400

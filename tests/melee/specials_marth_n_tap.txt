@@ -1,0 +1,15 @@
+# Marth's Shield Breaker, tapped (ref: ftmarsspecialn.c) on a standing Marth dummy (Final
+# Destination): SpecialNStart, a short charge loop released at once (SpecialNEnd0 with the
+# uncharged damage x4), the hit on the dummy. Marth runs right and stops at x=44.5 (tick 201),
+# 15.5 units from the dummy.
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 0 0
+212 0 - 0 0
+280 0 - 0 0

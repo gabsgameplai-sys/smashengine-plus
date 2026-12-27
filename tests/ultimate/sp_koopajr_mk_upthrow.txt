@@ -1,0 +1,16 @@
+# koopajr: R7-U-MECHAKOOPA: Bowser Jr. takes his Mechakoopa while it stands up (A beside it) and throws it straight up: its fall, landing, stand-up and walk to Fox. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_upthrow.txt out.jsonl --ticks 760
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+place 380 0 0 0 -1
+place 380 1 -60 0 1
+390 0 B 0 -1
+392 0 - 0 0
+place 412 0 -6 0 -1
+414 0 A 0 0
+415 0 - 0 0
+430 0 A 0 1
+431 0 - 0 0

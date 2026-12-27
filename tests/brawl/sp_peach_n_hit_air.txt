@@ -1,0 +1,14 @@
+# Brawl specials: Peach, Toad in the air taking Fox's jab (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+260 0 X 0 0
+262 0 - 0 0
+278 0 B 0 0
+280 0 - 0 0
+291 1 A 0 0
+293 1 - 0 0
+450 0 - 0 0

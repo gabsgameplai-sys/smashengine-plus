@@ -1,0 +1,14 @@
+# Brawl revival: Marth runs off Final Destination's right edge and falls past the bottom blast line (Dead,
+# Standby), comes back on the revival platform above the stage (Rebirth: the platform descends to the
+# Rebirth0N point), and leaves it early with the stick down; the post-platform invincibility runs on
+# into the fall and landing.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+300 0 - 0 0
+520 0 - 0 -127
+524 0 - 0 0
+620 0 - 0 0

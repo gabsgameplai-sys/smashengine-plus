@@ -1,0 +1,13 @@
+# gamewatch: a short jump toward Fox, then the forward air (the bomb): the bomb article and its explosion. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_pt_fair.txt out.jsonl --ticks 600
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+place 320 0 10 0 -1
+place 320 1 -10 0 1
+330 0 X 0 0
+332 0 - 0 0
+338 0 A -1 0
+340 0 - 0 0

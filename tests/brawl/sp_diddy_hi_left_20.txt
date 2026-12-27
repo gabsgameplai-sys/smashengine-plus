@@ -1,0 +1,11 @@
+# Brawl specials: Diddy Kong, Rocketbarrel Boost aimed left, released after 20 frames (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 127
+246 0 B -127 127
+266 0 - -127 0
+267 0 - 0 0
+600 0 - 0 0

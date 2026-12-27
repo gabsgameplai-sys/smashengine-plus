@@ -1,0 +1,13 @@
+# Brawl specials: Sheik's Chain in the air (Final Destination).
+# Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60).
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 X -127 0
+221 0 - -127 0
+240 0 B -127 0
+244 0 - -127 60
+270 0 - 0 0
+480 0 - 0 0

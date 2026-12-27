@@ -1,0 +1,18 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party): Pikmin Pluck four times from the stand-off: the party grows 3 -> 6 (R Y B + W Pu R), the fourth is refused (ticks 3 x 60 apart)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_pluck.txt out.jsonl --ticks 720
+# Final Destination, Fox (dummy) stands still, items off. Olimar runs from tick 300 to the stand-off (13 units) unless the script says otherwise.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+450 0 B 0 0
+452 0 - 0 0
+510 0 B 0 0
+512 0 - 0 0
+570 0 B 0 0
+572 0 - 0 0

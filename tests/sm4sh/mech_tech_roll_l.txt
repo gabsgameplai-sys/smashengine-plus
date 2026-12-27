@@ -1,0 +1,16 @@
+# mech_tech_roll_l: Fox presses shield 4 ticks before the floor with the stick held left through the landing: the tech roll (PB-W-S4-MECH, claim sm4sh.damage.tech-roll)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_tech_roll_l.txt out.jsonl --ticks 700
+fighters roy fox
+stage end
+items off
+
+
+300 0 - 1 0
+350 0 - 0 0
+372 0 - 0.35 0
+379 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0
+503 1 R -1 0
+505 1 - -1 0
+520 1 - 0 0

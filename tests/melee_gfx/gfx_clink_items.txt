@@ -1,0 +1,22 @@
+# Graphics comparison (tools/melee_gfx.sh): Young Link's articles on Final Destination against a standing Fox. The
+# smash Boomerang (side B at 130: its tilt from the hand, the return), a tapped bow (330: the arrow's arc), a bomb
+# pulled (450) then the bow drawn with it in the hand (500: the held bomb and its fuse hidden, ftLib_IsItemVisible),
+# and the bomb thrown down from a jump (590, 600) into the floor: the explosion (it_80272A60's 0x40E, the bomb hidden).
+fighters clink fox
+stage last
+skip_entry
+items off
+
+130 0 B 127 0
+131 0 - 0 0
+330 0 B 0 0
+333 0 - 0 0
+450 0 B 0 -100
+453 0 - 0 0
+500 0 B 0 0
+503 0 - 0 0
+590 0 X 0 0
+592 0 - 0 0
+600 0 A 0 -127
+602 0 - 0 0
+700 0 - 0 0

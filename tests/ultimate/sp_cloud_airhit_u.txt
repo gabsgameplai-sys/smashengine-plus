@@ -1,0 +1,12 @@
+# cloud: a run at an idle Fox, a jump, then Climhazzard (up B) in the air next to him. Final Destination, items off. (wave 33b)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_cloud_airhit_u.txt out.jsonl --ticks 620
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 X -1 0
+328 0 - -1 0
+332 0 B 0 1
+334 0 - 0 1

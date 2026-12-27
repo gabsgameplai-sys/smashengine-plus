@@ -1,0 +1,9 @@
+# Brawl: Ike's dash attack: runs at the dummy and presses A.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 A -127 0
+252 0 - 0 0

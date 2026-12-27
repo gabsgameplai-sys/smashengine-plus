@@ -1,0 +1,31 @@
+# Ledge hang time: CliffWait lets go into DamageFall after 480 ticks at >= 100% and 1080 below.
+# ref: ftCommonCliffWaitSetStatus (FTCOMMON_CLIFF_FALL_WAIT_DAMAGE_HIGH/LOW), ftCommonCliffWaitCheckFall.
+# Mario at 120% catches the right ledge facing left and hangs until the auto-release, jumps
+# (aerial) and regrabs once the 30-tick lockout has passed; his percent is set to 0 before that
+# second CliffWait begins, so he hangs the long time, lets go again, and jumps back onto the stage.
+# Fox stands on his spawn point as a dummy. Go starts at tick 390 on Dream Land.
+fighters mario fox
+stage pupupu
+skip_entry
+dummy 1
+percent 0 120
+percent 0 0 1160
+
+# walk right, turn to face the stage, back-jump off the right edge, fast-fall: catch facing left
+400 0 - 30 0
+440 0 - 80 0
+500 0 - 0 0
+520 0 - -40 0
+560 0 - 0 0
+580 0 U 0 0
+584 0 - 0 0
+600 0 - 60 0
+630 0 - 0 -80
+640 0 - 0 0
+# 480 ticks of CliffWait at 120%, then DamageFall: aerial jump, regrabbed after the lockout
+1143 0 U 0 0
+1145 0 - 0 0
+# 1080 ticks at 0%, then DamageFall: aerial jump toward the stage
+2300 0 U -80 0
+2302 0 - -80 0
+2350 0 - 0 0

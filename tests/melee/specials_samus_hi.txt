@@ -1,0 +1,14 @@
+# Samus's Screw Attack (ref: ftsamusspecialhi.c) into a standing dummy on Final Destination: a run up to it, then up B with the stick up and a little forward. The multi-hit and last hit, the rise on the animation's TransN, the drift (cmd_vars[0]: x38), the helpless fall (ftCo_80096900) and the landing lag.
+# GO is at tick 123.
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+255 0 B 0 127
+256 0 - 40 127
+315 0 - 0 0
+460 0 - 0 0

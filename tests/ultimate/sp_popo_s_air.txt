@@ -1,0 +1,12 @@
+# popo with Nana: a jump and the side special (Squall Hammer) in the air toward Fox, the pair's landing; a second one on the ground after it. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_s_air.txt out.jsonl --ticks 800
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 X 0 0
+342 0 - 0 0
+372 0 B -1 0
+374 0 - 0 0

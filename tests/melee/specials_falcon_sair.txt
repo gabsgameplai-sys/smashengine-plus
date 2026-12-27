@@ -1,0 +1,29 @@
+# Captain Falcon's Raptor Boost in the air (ref: ftcaptainspecials.c) on Final Destination; port 1
+# is a standing Falcon dummy at x=60. A short hop and an air boost that misses (SpecialAirSStart,
+# all jumps used, into the helpless fall and LandingFallSpecial with the miss lag); then he dashes
+# toward the dummy, short hops and boosts into it: the inert hitbox's touch turns the start into
+# SpecialAirS, which hits and lands with the hit lag. Last, from a double jump, a boost with the
+# stick back: it turns him around (ftCo_SpecialAir_CheckInput) and lands, still in the start.
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+136 0 B 127 0
+137 0 - 0 0
+260 0 - 127 0
+272 0 - 0 0
+290 0 X 0 0
+291 0 - 0 0
+296 0 B 127 0
+297 0 - 0 0
+400 0 X 0 0
+407 0 - 0 0
+418 0 X 0 0
+419 0 - 0 0
+428 0 B -127 0
+429 0 - 0 0
+560 0 - 0 0

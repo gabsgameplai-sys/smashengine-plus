@@ -1,0 +1,37 @@
+# Ice Climbers movement on Final Destination (ARCHITECTURE §2.9: a player with two bodies). Port 0
+# is the Ice Climbers: Popo takes the pad, Nana follows through the game's input queue
+# (ftCo_0A01.c:ftCo_800B0918 pushes Popo's input, ftCo_800B0AF4 plays it back 5 CPU frames later,
+# after Popo's own input step: 6 ticks behind him). Port 1 (Fox, at x=+60) stands still.
+# No entrance: both climbers spawn in Fall and land by tick ~10. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# walk right: slow tilt, then a medium tilt, release
+130 0 - 30 0
+145 0 - 55 0
+160 0 - 0 0
+# dash left from neutral, run, release (RunBrake)
+175 0 - -127 0
+195 0 - 0 0
+# smash right from standing, run right, flip left mid-run (TurnRun), release
+220 0 - 127 0
+240 0 - -127 0
+246 0 - 0 0
+# full jump (X held through jumpsquat), double jump with drift, fast-fall after the apex, land
+290 0 X 0 0
+298 0 - 0 0
+320 0 X 0 0
+322 0 - 40 0
+345 0 - 0 -127
+352 0 - 0 0
+# crouch, hold, stand up
+380 0 - 0 -127
+410 0 - 0 0
+# a short hop and a neutral air (lands with the aerial's landing lag)
+440 0 X 0 0
+442 0 - 0 0
+446 0 A 0 0
+448 0 - 0 0

@@ -1,0 +1,47 @@
+# ness: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee ness movement fullhop=35.9800 shorthop=13.2600 run_speed=1.4000 fall_speed=1.8300 fastfall_speed=2.2000 air_speed=0.9300 slide6=15.6400 slide25=15.6400 hop_vx=0.7060 hop_drift=9.4000 nair_drift=9.4000 fullhop_ticks=58 shorthop_ticks=34 slide6_ticks=23 slide25_ticks=23
+melee ness jab startup=3 active_end=4 faf=20 iasa=-1 end=20 statuses=44@1,14@20
+melee ness ftilt startup=7 active_end=11 faf=35 iasa=-1 end=35 statuses=53@1,14@35
+melee ness utilt startup=5 active_end=9 faf=32 iasa=32 end=40 statuses=56@1,14@40
+melee ness dtilt startup=3 active_end=5 faf=14 iasa=14 end=22 statuses=57@1,41@14,14@22
+melee ness fsmash startup=16 active_end=17 faf=50 iasa=-1 end=50 statuses=341@1,14@50
+melee ness usmash startup=12 active_end=31 faf=49 iasa=49 end=50 statuses=63@1,14@50
+melee ness dsmash startup=12 active_end=31 faf=59 iasa=59 end=62 statuses=64@1,14@62
+melee ness dash_attack startup=8 active_end=22 faf=40 iasa=40 end=42 statuses=50@1,14@42
+melee ness grab startup=8 active_end=9 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee ness nair startup=5 active_end=23 faf=36 iasa=36 end=40 landing=22 land_kind=1 fell=0 statuses=65@1,29@40
+melee ness fair startup=8 active_end=21 faf=40 iasa=40 end=42 landing=18 land_kind=1 fell=0 statuses=66@1,29@42
+melee ness bair startup=10 active_end=19 faf=36 iasa=36 end=40 landing=18 land_kind=1 fell=0 statuses=67@1,29@40
+melee ness uair startup=8 active_end=11 faf=42 iasa=42 end=46 landing=18 land_kind=1 fell=0 statuses=68@1,29@46
+melee ness dair startup=20 active_end=28 faf=60 iasa=-1 end=60 landing=28 land_kind=1 fell=0 statuses=69@1,29@60
+melee ness neutral_b startup=-1 active_end=-1 faf=110 iasa=-1 end=110 statuses=348@1,349@16,350@46,351@70,14@110
+melee ness side_b startup=-1 active_end=-1 faf=70 iasa=-1 end=70 statuses=356@1,14@70
+melee ness up_b startup=-1 active_end=-1 faf=193 iasa=-1 end=193 statuses=358@1,359@20,360@163,14@193
+melee ness down_b startup=-1 active_end=-1 faf=60 iasa=-1 end=60 statuses=367@1,368@10,370@40,14@60
+melee ness jumpsquat jumpsquat=4
+brawl ness movement fullhop=34.4844 shorthop=16.6617 run_speed=1.3930 fall_speed=1.3100 fastfall_speed=1.8340 air_speed=0.9588 slide6=16.4297 slide25=16.1772 hop_vx=0.8298 hop_drift=16.7837 nair_drift=16.7837 fullhop_ticks=67 shorthop_ticks=44 slide6_ticks=21 slide25_ticks=24
+brawl ness jab startup=3 active_end=4 faf=20 iasa=-1 end=20 statuses=Attack@1,Wait@20 p_startup=0x48:2:1:3 p_off=0x48:4:1:5 p_faf=0x48:18:1:19
+brawl ness ftilt startup=7 active_end=11 faf=35 iasa=-1 end=35 statuses=39@1,Wait@35 p_startup=0x50:6:1:7 p_off=0x50:11:1:12 p_faf=0x50:33:1:34
+brawl ness utilt startup=5 active_end=9 faf=32 iasa=32 end=40 statuses=40@1,Wait@40 p_startup=0x54:4:1:5 p_off=0x54:9:1:10 p_faf=0x54:30:1:31
+brawl ness dtilt startup=3 active_end=4 faf=14 iasa=-1 end=21 statuses=41@1,Squat_Rv@14,Wait@21 p_startup=0x55:2:1:3 p_off=0x55:4:1:5 p_faf=0x55:12:1:13
+brawl ness fsmash startup=21 active_end=22 faf=55 iasa=55 end=56 statuses=Attack_S4_Start@1,Attack_S4@6,Wait@56 p_startup=0x58:15:6:21 p_off=0x58:17:6:23 p_faf=0x58:48:6:54
+brawl ness usmash startup=-1 active_end=-1 faf=55 iasa=55 end=62 statuses=48@1,50@12,Wait@62 p_faf=0x5d:42:12:54
+brawl ness dsmash startup=-1 active_end=-1 faf=62 iasa=-1 end=62 statuses=45@1,47@12,Wait@62 p_faf=0x60:49:12:61
+brawl ness dash_attack startup=8 active_end=22 faf=40 iasa=40 end=42 statuses=38@1,Wait@42 p_startup=0x4e:7:1:8 p_off=0x4e:22:1:23 p_faf=0x4e:38:1:39
+brawl ness grab startup=6 active_end=7 faf=35 iasa=-1 end=35 statuses=Catch@1,Wait@35 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:33:1:34
+brawl ness nair startup=5 active_end=23 faf=36 iasa=36 end=40 landing=18 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x62:4:1:5 p_off=0x62:23:1:24 p_faf=0x62:34:1:35
+brawl ness fair startup=8 active_end=21 faf=40 iasa=40 end=50 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x63:7:1:8 p_off=0x63:21:1:22 p_faf=0x63:38:1:39
+brawl ness bair startup=10 active_end=18 faf=36 iasa=36 end=50 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x64:9:1:10 p_off=0x64:18:1:19 p_faf=0x64:34:1:35
+brawl ness uair startup=8 active_end=11 faf=42 iasa=42 end=50 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x65:7:1:8 p_off=0x65:11:1:12 p_faf=0x65:40:1:41
+brawl ness dair startup=20 active_end=28 faf=60 iasa=-1 end=60 landing=28 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x66:19:1:20 p_off=0x66:28:1:29 p_faf=0x66:58:1:59
+brawl ness neutral_b startup=-1 active_end=-1 faf=69 iasa=-1 end=69 statuses=274@1,279@16,280@30,Wait@69 p_faf=0x1d0:38:30:68
+brawl ness side_b startup=-1 active_end=-1 faf=59 iasa=59 end=70 statuses=275@1,Wait@70 p_faf=0x1d6:57:1:58
+brawl ness up_b startup=-1 active_end=-1 faf=191 iasa=-1 end=191 statuses=276@1,282@20,283@162,Wait@191 p_faf=0x1da:28:162:190
+brawl ness down_b startup=29 active_end=47 faf=48 iasa=-1 end=48 statuses=277@1,286@10,288@29,Wait@48 p_startup=0x1e3:0:29:29 p_off=0x0:0:48:48 p_faf=0x1e3:18:29:47
+brawl ness jumpsquat jumpsquat=5
+melee ness attr walk_accel_mul=0.0799999982 walk_accel_base=0.100000001 walk_max_vel=0.839999974 ground_friction=0.0599999987 dash_initial_velocity=1.29999995 dash_accel_mul=0.0399999991 dash_accel_base=0.0199999996 dash_max_velocity=1.39999998 jump_startup_time=4 jump_h_initial_velocity=1 jump_v_initial_velocity=2.5 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.29999995 hop_v_initial_velocity=1.5 air_jump_v_multiplier=0.850000024 air_jump_h_multiplier=0.800000012 gravity=0.0900000036 terminal_velocity=1.83000004 fast_fall_velocity=2.20000005 air_drift_stick_mul=0.0399999991 aerial_drift_base=0.0199999996 air_drift_max=0.930000007 aerial_friction=0.0299999993 weight=94
+melee ness attr_landing landingairn_lag=22 landingairf_lag=18 landingairb_lag=18 landingairhi_lag=18 landingairlw_lag=28
+brawl ness attr walk_initial_velocity=0.0799999982 walk_acceleration=0.100000001 walk_maximum_velocity=0.860000014 stopping_velocity=0.0546000004 dash_and_stopturn_initial_velocity=1.29999995 stopturn_deceleration=0.0650999993 stopturn_acceleration=0.0399999991 run_initial_velocity=1.39300001 jump_startup_time=5 jump_h_initial_velocity=1 jump_v_initial_velocity=2.25 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.29999995 hop_v_initial_velocity=1.57500005 air_jump_v_multiplier=0.850000024 air_jump_h_multiplier_q=0.800000012 gravity=0.0710999966 terminal_velocity=1.30999994 fastfall_terminal_velocity=1.83399999 air_mobility=0.0900000036 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.958800018 horizontal_momentum_decay=0.0225000009 weight=94
+brawl ness attr_landing nair_landing_lag=18 fair_landing_lag=12 bair_landing_lag=12 uair_landing_lag=12 dair_landing_lag=28

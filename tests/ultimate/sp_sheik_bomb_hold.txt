@@ -1,0 +1,13 @@
+# sheik: the Burst Grenade (side B toward Fox) held 30 ticks, then held 70 ticks, 260 ticks apart. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_bomb_hold.txt out.jsonl --ticks 900
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+370 0 B -1 0
+372 0 - 0 0
+600 0 B -1 0
+670 0 B -1 0
+672 0 - 0 0

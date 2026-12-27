@@ -1,0 +1,9 @@
+# kamui: side special on the ground (Dragon Lunge) with no second press: the leap and the spear's flight, toward an idle Fox far away (S4P2-MACCORRIN).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kamui_s_leap.txt out.jsonl --ticks 560
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

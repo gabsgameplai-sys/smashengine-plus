@@ -1,0 +1,30 @@
+# Mario Tornado (ref: ftmariospeciallw.c): special LW.
+#   1. from the ground with the stick steering right: the game enters the air status at once (SpecialAirLw, the fall
+#      set to -7) and the B press itself counts as the first lift tap (the script's flag 3 allows taps: each adds 22 to
+#      the upward speed), the extra tap a few frames later lifts again; it drifts, lands into the ground status
+#   2. a jump and an air tornado (the first of the air time: -7 and the tap's 22), B tapped again, steered left;
+#      the script's flag 2 spends the lift (is_expend_tornado) until the next landing
+#   3. landing into the ground tornado, which keeps drifting and slows to a stop (the speed limit shrinking 2 a
+#      frame from the script's flag 1)
+# Dream Land, Mario 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters mario mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 -80
+401 0 - 60 -80
+409 0 B 60 -80
+410 0 - 60 0
+415 0 B 60 0
+416 0 - 60 0
+480 0 - 0 0
+560 0 U 0 0
+561 0 - 0 0
+575 0 B 0 -80
+576 0 - -60 -80
+584 0 B -60 -80
+585 0 - -60 0
+590 0 B -60 0
+591 0 - -60 0
+640 0 - 0 0

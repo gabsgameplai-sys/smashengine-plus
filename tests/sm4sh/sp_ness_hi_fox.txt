@@ -1,0 +1,13 @@
+# Ness's PK Thunder from the ground at the standing Fox: the bolt flies on through Fox (no stop, not gone) and lives its 120 frames,
+# Ness in his control status until it ends (claim sm4sh.pk.thunder-pierce). Its tail's 1% hit at 438 is not made (divergence sm4sh.pk.thunder-tail).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters ness, scenario sp_hi), Cemu 1.1.7
+fighters ness fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+402 0 B 0 1
+405 0 - 0 0
+# --ticks 572

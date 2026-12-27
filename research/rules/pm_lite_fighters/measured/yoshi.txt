@@ -1,0 +1,47 @@
+# yoshi: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee yoshi movement fullhop=34.8570 shorthop=18.3300 run_speed=1.6000 fall_speed=1.9300 fastfall_speed=2.9300 air_speed=1.2000 slide6=20.5400 slide25=20.5400 hop_vx=0.7290 hop_drift=19.7620 nair_drift=19.7620 fullhop_ticks=56 shorthop_ticks=40 slide6_ticks=26 slide25_ticks=26
+melee yoshi jab startup=3 active_end=5 faf=18 iasa=-1 end=18 statuses=44@1,14@18
+melee yoshi ftilt startup=6 active_end=8 faf=30 iasa=-1 end=30 statuses=53@1,14@30
+melee yoshi utilt startup=8 active_end=12 faf=30 iasa=-1 end=30 statuses=56@1,14@30
+melee yoshi dtilt startup=8 active_end=10 faf=24 iasa=24 end=32 statuses=57@1,41@24,14@32
+melee yoshi fsmash startup=14 active_end=16 faf=44 iasa=44 end=48 statuses=60@1,14@48
+melee yoshi usmash startup=11 active_end=15 faf=40 iasa=40 end=44 statuses=63@1,14@44
+melee yoshi dsmash startup=6 active_end=22 faf=50 iasa=-1 end=50 statuses=64@1,14@50
+melee yoshi dash_attack startup=10 active_end=23 faf=42 iasa=42 end=44 statuses=50@1,14@44
+melee yoshi grab startup=18 active_end=23 faf=80 iasa=-1 end=80 statuses=212@1,14@80
+melee yoshi nair startup=3 active_end=33 faf=45 iasa=45 end=48 landing=15 land_kind=1 fell=0 statuses=65@1,29@48
+melee yoshi fair startup=19 active_end=21 faf=44 iasa=44 end=50 landing=21 land_kind=1 fell=0 statuses=66@1,29@50
+melee yoshi bair startup=10 active_end=30 faf=38 iasa=38 end=40 landing=15 land_kind=1 fell=0 statuses=67@1,29@40
+melee yoshi uair startup=5 active_end=6 faf=39 iasa=39 end=40 landing=19 land_kind=1 fell=0 statuses=68@1,29@40
+melee yoshi dair startup=18 active_end=44 faf=53 iasa=53 end=60 landing=26 land_kind=1 fell=0 statuses=69@1,29@60
+melee yoshi neutral_b startup=17 active_end=21 faf=40 iasa=-1 end=40 statuses=346@1,14@40
+melee yoshi side_b startup=34 active_end=154 faf=-1 iasa=-1 end=-1 statuses=360@1,361@20,362@34,357@47,362@97,0@155,12@215
+melee yoshi up_b startup=-1 active_end=-1 faf=55 iasa=-1 end=55 statuses=364@1,14@55
+melee yoshi down_b startup=27 active_end=35 faf=76 iasa=-1 end=76 statuses=366@1,368@28,367@36,14@76
+melee yoshi jumpsquat jumpsquat=5
+brawl yoshi movement fullhop=36.0989 shorthop=17.4481 run_speed=1.6805 fall_speed=1.2900 fastfall_speed=1.8060 air_speed=1.3160 slide6=25.9785 slide25=21.7422 hop_vx=0.9575 hop_drift=34.8172 nair_drift=34.8172 fullhop_ticks=69 shorthop_ticks=45 slide6_ticks=26 slide25_ticks=32
+brawl yoshi jab startup=3 active_end=5 faf=18 iasa=-1 end=18 statuses=Attack@1,Wait@18 p_startup=0x48:2:1:3 p_off=0x48:5:1:6 p_faf=0x48:16:1:17
+brawl yoshi ftilt startup=6 active_end=8 faf=30 iasa=-1 end=30 statuses=39@1,Wait@30 p_startup=0x50:5:1:6 p_off=0x50:8:1:9 p_faf=0x50:28:1:29
+brawl yoshi utilt startup=7 active_end=11 faf=30 iasa=-1 end=30 statuses=40@1,Wait@30 p_startup=0x54:6:1:7 p_off=0x54:11:1:12 p_faf=0x54:28:1:29
+brawl yoshi dtilt startup=8 active_end=10 faf=24 iasa=-1 end=31 statuses=41@1,Squat_Rv@24,Wait@31 p_startup=0x55:7:1:8 p_off=0x55:10:1:11 p_faf=0x55:22:1:23
+brawl yoshi fsmash startup=14 active_end=16 faf=50 iasa=50 end=56 statuses=Attack_S4_Start@1,Attack_S4@8,Wait@56 p_startup=0x58:6:8:14 p_off=0x58:9:8:17 p_faf=0x58:41:8:49
+brawl yoshi usmash startup=11 active_end=16 faf=43 iasa=43 end=44 statuses=48@1,50@8,Wait@44 p_startup=0x5d:3:8:11 p_off=0x5d:9:8:17 p_faf=0x5d:34:8:42
+brawl yoshi dsmash startup=6 active_end=23 faf=50 iasa=-1 end=50 statuses=45@1,47@4,Wait@50 p_startup=0x60:2:4:6 p_off=0x60:20:4:24 p_faf=0x60:45:4:49
+brawl yoshi dash_attack startup=10 active_end=23 faf=42 iasa=42 end=44 statuses=38@1,Wait@44 p_startup=0x4e:9:1:10 p_off=0x4e:23:1:24 p_faf=0x4e:40:1:41
+brawl yoshi grab startup=17 active_end=27 faf=63 iasa=63 end=79 statuses=Catch@1,Wait@79 p_startup=0x6c:16:1:17 p_off=0x6c:27:1:28 p_faf=0x6c:61:1:62
+brawl yoshi nair startup=3 active_end=31 faf=45 iasa=45 end=48 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@48 p_startup=0x62:2:1:3 p_off=0x62:31:1:32 p_faf=0x62:43:1:44
+brawl yoshi fair startup=19 active_end=21 faf=44 iasa=44 end=50 landing=16 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x63:18:1:19 p_off=0x63:21:1:22 p_faf=0x63:42:1:43
+brawl yoshi bair startup=10 active_end=30 faf=40 iasa=-1 end=40 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x64:9:1:10 p_off=0x64:30:1:31 p_faf=0x64:38:1:39
+brawl yoshi uair startup=5 active_end=6 faf=39 iasa=39 end=45 landing=14 land_kind=1 fell=0 statuses=51@1,Fall@45 p_startup=0x65:4:1:5 p_off=0x65:6:1:7 p_faf=0x65:37:1:38
+brawl yoshi dair startup=16 active_end=40 faf=53 iasa=53 end=60 landing=24 land_kind=1 fell=0 statuses=51@1,Fall@60 p_startup=0x66:15:1:16 p_off=0x66:40:1:41 p_faf=0x66:51:1:52
+brawl yoshi neutral_b startup=17 active_end=21 faf=40 iasa=-1 end=40 statuses=274@1,Wait@40 p_startup=0x1ce:16:1:17 p_off=0x1ce:21:1:22 p_faf=0x1ce:38:1:39
+brawl yoshi side_b startup=24 active_end=151 faf=-1 iasa=-1 end=-1 statuses=275@1,284@20,281@24,Dead@152,Standby@153,Rebirth@214 p_startup=0x1d5:0:24:24
+brawl yoshi up_b startup=-1 active_end=-1 faf=55 iasa=-1 end=55 statuses=276@1,Wait@55 p_faf=0x1da:53:1:54
+brawl yoshi down_b startup=7 active_end=35 faf=75 iasa=-1 end=75 statuses=277@1,285@28,287@36,Wait@75 p_startup=0x1dc:6:1:7 p_off=0x1de:0:36:36 p_faf=0x1de:38:36:74
+brawl yoshi jumpsquat jumpsquat=6
+melee yoshi attr walk_accel_mul=0.159999996 walk_accel_base=0.100000001 walk_max_vel=1.14999998 ground_friction=0.0599999987 dash_initial_velocity=1.33000004 dash_accel_mul=0.0799999982 dash_accel_base=0.0199999996 dash_max_velocity=1.60000002 jump_startup_time=5 jump_h_initial_velocity=0.930000007 jump_v_initial_velocity=2.5 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_max_velocity=1.5 hop_v_initial_velocity=1.79999995 air_jump_v_multiplier=1.29999995 air_jump_h_multiplier=1.20000005 gravity=0.0930000022 terminal_velocity=1.92999995 fast_fall_velocity=2.93000007 air_drift_stick_mul=0.0280000009 aerial_drift_base=0.0199999996 air_drift_max=1.20000005 aerial_friction=0.0130000003 weight=108
+melee yoshi attr_landing landingairn_lag=15 landingairf_lag=21 landingairb_lag=15 landingairhi_lag=19 landingairlw_lag=26
+brawl yoshi attr walk_initial_velocity=0.159999996 walk_acceleration=0.100000001 walk_maximum_velocity=1.14999998 stopping_velocity=0.0425999984 dash_and_stopturn_initial_velocity=1.33000004 stopturn_deceleration=0.0960000008 stopturn_acceleration=0.0399999991 run_initial_velocity=1.67999995 jump_startup_time=6 jump_h_initial_velocity=0.910000026 jump_v_initial_velocity=2.33999991 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_maximum_velocity=1.5 hop_v_initial_velocity=1.63800001 air_jump_v_multiplier=1.29999995 air_jump_h_multiplier_q=1.20000005 gravity=0.0734699965 terminal_velocity=1.28999996 fastfall_terminal_velocity=1.80599999 air_mobility=0.0700000003 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=1.31599998 horizontal_momentum_decay=0.0097500002 weight=107
+brawl yoshi attr_landing nair_landing_lag=9 fair_landing_lag=16 bair_landing_lag=9 uair_landing_lag=14 dair_landing_lag=24

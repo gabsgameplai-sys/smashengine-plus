@@ -1,0 +1,10 @@
+# mech_shield_break: Fox holds the shield from 370 until it breaks (health 50 at 0.13 a tick), then the break's flight, landing and dizziness (PB-W-S4-MECH, claim sm4sh.guard.break)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_shield_break.txt out.jsonl --ticks 1500
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+370 1 R 0 0
+900 1 - 0 0

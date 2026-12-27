@@ -1,0 +1,11 @@
+# Bowser jumps and presses B up (Whirling Fortress) in the air at 392: the air spin's rise.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopa_hi_air.txt out.jsonl --ticks 680
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0

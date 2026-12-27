@@ -1,0 +1,17 @@
+# samus: the Charge Shot (B) held 80 ticks, cancelled with the shield (the charge is kept), then fired (B tap), then charged again 150 ticks (past full) and fired. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_cshot_store.txt out.jsonl --ticks 900
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+420 0 - 0 0
+424 0 R 0 0
+430 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0
+540 0 B 0 0
+690 0 - 0 0
+700 0 B 0 0
+702 0 - 0 0

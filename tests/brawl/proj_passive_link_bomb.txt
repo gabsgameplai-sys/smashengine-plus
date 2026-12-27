@@ -1,0 +1,12 @@
+# Brawl passive shield: Fox's blaster at Link holding his bomb (Final Destination).
+# Port 1 (Link, x=-60) pulls a bomb (down B) at tick 215 and stands holding it; port 0 (Fox, x=+60) taps B at 270.
+# Expect: with an item in hand ftLink's processFixPosition lowers the shield part: the bullet hits Link
+# (claim brawl.link.passive-shield).
+fighters fox link
+stage final
+items off
+
+215 1 B 0 -127
+218 1 - 0 0
+270 0 B 0 0
+272 0 - 0 0

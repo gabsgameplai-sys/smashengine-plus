@@ -1,0 +1,5 @@
+# This theme's character-select look over data/css/look.toml (FRONTEND 3.13 "Per-theme look"): the select screen's accent (the
+# ready-to-fight bar, the TV, the Random button) in the game's own colour, the games page's.
+
+[colors]
+accent_game = "ssb64"

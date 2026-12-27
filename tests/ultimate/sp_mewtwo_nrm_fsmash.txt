@@ -1,0 +1,11 @@
+# mewtwo: normals script 'nrm_x_fsmash' (fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mewtwo_nrm_fsmash.txt out.jsonl --ticks 567
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+400 0 - 0 0
+445 0 - 0 0 -1 0
+447 0 - 0 0

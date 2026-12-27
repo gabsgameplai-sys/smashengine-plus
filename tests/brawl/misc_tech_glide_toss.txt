@@ -1,0 +1,14 @@
+# Brawl glide toss check: Peach (x=+60) pulls a turnip (down-B on 240), shields on 300 and rolls toward the middle (stick left on 306),
+# throwing (A) on the roll's third frame (308): the Item_Throw slides on with the roll's speed.
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+300 0 R 0 0
+306 0 R -127 0
+308 0 RA -127 0
+310 0 - 0 0
+450 0 - 0 0

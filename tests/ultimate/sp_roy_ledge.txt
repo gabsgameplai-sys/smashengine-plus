@@ -1,0 +1,11 @@
+# roy: dashes right off the stage edge (300), jumps back (X with the stick left, 330) and uses Dolphin Slash (up B) at 372 below the ledge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_roy_ledge.txt out.jsonl --ticks 640
+fighters roy fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 X -1 0
+332 0 - -1 0
+372 0 B -1 1
+374 0 - 0 0

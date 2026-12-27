@@ -1,0 +1,19 @@
+# Link picking up his own bomb (ref: ftCommonGetFindItem, ftCommonGetCheckInterruptCommon, ftCommonGetProcUpdate: LightGet): a
+# bomb thrown gently lies on the floor (Wait); A beside it (a jab, which makes the same check first) picks it up instead of
+# attacking: the script's flag 1 puts it in his hand, and he throws it again (a smash) while its fuse runs on.
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+470 0 A 0 0
+471 0 - 0 0
+540 0 - 80 0
+556 0 - 0 0
+590 0 A 0 0
+591 0 - 0 0
+640 0 A 80 0
+641 0 - 0 0
+900 0 - 0 0

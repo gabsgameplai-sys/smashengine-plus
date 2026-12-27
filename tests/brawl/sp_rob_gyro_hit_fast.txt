@@ -1,0 +1,13 @@
+# Brawl specials: R.O.B., the Gyro charged for 50 frames and thrown at the dummy from close (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 - 0 0
+252 0 B 0 -100
+256 0 - 0 0
+316 0 B 0 0
+318 0 - 0 0
+560 0 - 0 0

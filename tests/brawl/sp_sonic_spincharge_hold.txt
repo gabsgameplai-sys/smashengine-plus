@@ -1,0 +1,10 @@
+# Brawl specials: Sonic's Spin Charge (down B) held until it runs out (Final Destination).
+# Port 0 (Sonic, x=+60) presses down-B on tick 285 and does nothing else.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 -127
+287 0 - 0 -127
+520 0 - 0 0

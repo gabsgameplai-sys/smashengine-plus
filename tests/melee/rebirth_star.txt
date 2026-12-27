@@ -1,0 +1,22 @@
+# A star KO, the revival, and the invincibility after the platform (ref: ft/ft_0D31.c:
+# ftCo_DeadUpStar_Anim, ft/ft_0D4D.c). Fox (port 0) up-smashes the Fox of port 1 at 150% through
+# the top blast zone (DeadUpStar, as in hits_usmash_150.txt). Port 1 revives at its own point
+# (Final Destination: stage_info.unk8C.b4), leaves the platform with a jump (JumpAerial from
+# RebirthWait's IASA) and lands invincible (ftCommonData.x5D8 frames); port 0 runs over and jabs
+# it inside that window: the hit connects on invincible hurtboxes and deals nothing.
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 150
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+420 0 - -127 0
+448 0 - 0 0
+500 1 X 0 0
+502 1 - 0 0
+575 0 A 0 0
+577 0 - 0 0

@@ -1,0 +1,14 @@
+# Mario hangs on the ledge until the hang time runs out, falls and is KO'd.
+#   probes/switch/run_probe.py tests/ultimate/ledge_timeout.txt out.jsonl --ticks 1300
+# Mario (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (a JUMP: still within the run-off window), lets the stick go and falls onto
+# the ledge, catching it with the back of his catch box (CliffCatch turns him round, tick 396); he
+# can act from CliffWait (tick 415). Final Destination, items off, 2:30 time.
+# No input after the catch: CliffWait for its hang time (DamageFall at 775), Dead, the revival.
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0

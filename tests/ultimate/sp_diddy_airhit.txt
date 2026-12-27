@@ -1,0 +1,15 @@
+# diddy: a jump at Fox, Monkey Flip in the air next to him, and later a jump, Rocketbarrel Boost toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_airhit.txt out.jsonl --ticks 1000
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+374 0 B -1 0
+376 0 - 0 0
+560 0 X -1 0
+562 0 - -1 0
+590 0 B -1 1
+630 0 - 0 0

@@ -1,0 +1,11 @@
+# krool: a dash at Fox, then Crownerang thrown up and forward (stick up-left). Final Destination, items off, an idle Fox 72 units away. Re-recorded as sp_krool_s_up2: Crownerang thrown up and forward, the crown named (wave 24e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_s_up2.txt out.jsonl --ticks 800
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B -1 1
+386 0 - 0 0

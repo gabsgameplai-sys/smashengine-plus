@@ -1,0 +1,12 @@
+# Brawl specials: Peach Bomber in a short hop, Fox in front (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+270 0 X 0 0
+272 0 - 0 0
+276 0 B -127 0
+278 0 - 0 0
+500 0 - 0 0

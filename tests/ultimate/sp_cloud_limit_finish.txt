@@ -1,0 +1,19 @@
+# cloud: Finishing Touch: the down special held from 310 to Limit Break (Limit at 650), then Cloud placed 12 units from Fox and the down special at 720 (the Limit version: Finishing Touch, param_special_lw keeps row 0), Limit ending with it; a down special again at 900 (the plain charge, held to 960). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,b200000e0,b200000e1,b200000e2,i100000c5" tests/ultimate/sp_cloud_limit_finish.txt out.jsonl --ticks 1000
+#   (PB-W-U-METERS2; claim ult.cloud.limit-rows)
+fighters cloud fox
+stage end
+items off
+
+place 300 0 -60 0 1
+place 300 1 70 0 -1
+310 0 B 0 -1
+312 0 - 0 0
+place 710 0 -12 0 1
+place 710 1 0 0 -1
+720 0 B 0 -1
+722 0 - 0 0
+place 890 0 -12 0 1
+place 890 1 0 0 -1
+900 0 B 0 -1
+960 0 - 0 0

@@ -1,0 +1,13 @@
+# Yoshi's Egg Roll (side B, ftyoshispecials.c) on Final Destination: the launch (SpecialSStart into the falling loop), the bounce on the floor until it is slow, the roll along the floor (SpecialSLoop_0: the slope-free accel to x7C, the hitbox's group toggle and damage by the speed), and its end by the roll's frames (SpecialSEnd).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+150 0 B 100 0
+151 0 - 100 0
+152 0 - 0 0
+400 0 - 0 0

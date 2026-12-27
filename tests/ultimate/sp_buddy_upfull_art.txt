@@ -1,0 +1,15 @@
+# buddy: the up special at a Fox that has run off: a tap, the button held 60 ticks, and the same leaning away with a second press. Final Destination, items off. Recorded again with the probe naming the articles (wave 32e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_upfull_art.txt out.jsonl --ticks 1100
+fighters buddy fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 1
+342 0 - 0 0
+500 0 B 0 1
+560 0 - 0 0
+720 0 B 0.6 1
+722 0 - 0 0
+760 0 B 0.6 1
+762 0 - 0 0

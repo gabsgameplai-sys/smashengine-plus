@@ -1,0 +1,16 @@
+# Pichu's Thunder Jolt and Thunder (ref: Pikachu's code; ftPichu/ftpichu.c: Pichu runs ftPk_* with its
+# own attributes and articles) on Final Destination; port 1 is a standing Pichu dummy at x=60. Its
+# scripts hurt Pichu itself (the self-damage command): the jolt's 1%, then the Thunder's.
+# A grounded jolt toward the dummy (it hits), then a grounded Thunder.
+# GO is at tick 123.
+fighters pichu pichu
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+132 0 - 0 0
+240 0 B 0 -127
+241 0 - 0 0
+400 0 - 0 0

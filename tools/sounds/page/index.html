@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Select sounds: pick clips per fighter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#f6f6f3; --panel:#fff; --ink:#1d1d22; --muted:#6b6b75; --line:#e2e2dc; --accent:#3355dd; --accent-ink:#fff; --pick:#eef2ff; --focus:#dfe6ff; --star:#d99a00; --bar:#7d95ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#15151a; --panel:#1e1e25; --ink:#e9e9ee; --muted:#9a9aa6; --line:#30303a; --accent:#7d95ff; --accent-ink:#0d0d12; --pick:#1f2440; --focus:#2a3158; --star:#f0c063; --bar:#5a72e0; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+body { display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 16px 4px; }
+h1 { font-size: 18px; margin: 0; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button.b { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 7px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+button.b.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+button.b[disabled] { opacity: .45; cursor: default; }
+#status { color: var(--muted); font-variant-numeric: tabular-nums; }
+#status.dirty { color: var(--star); font-weight: 600; }
+.tabs { display: flex; gap: 4px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); }
+.tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 7px 7px 0 0; padding: 8px 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs .n { font-weight: 400; font-variant-numeric: tabular-nums; }
+main { flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0; }
+#left { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+#left .tools { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
+#q { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+.chk { color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+#fighters { overflow: auto; flex: 1; padding: 4px 0; }
+.f { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 12px; cursor: pointer; border-left: 3px solid transparent; }
+.f:hover { background: var(--panel); }
+.f.sel { background: var(--focus); border-left-color: var(--accent); }
+.f .cnt { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f.has .nm::after { content: " \2605"; color: var(--star); }
+#right { overflow: auto; padding: 10px 16px 60px; min-height: 0; }
+#right h2 { margin: 4px 0 2px; font-size: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; background: transparent; color: var(--muted); font-size: 12.5px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip .n { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.clip { display: grid; grid-template-columns: 38px 1fr auto auto 34px; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 5px; }
+.clip.pick { background: var(--pick); border-color: var(--accent); }
+.clip.cur { outline: 2px solid var(--accent); outline-offset: 0; }
+.clip .play, .pk .play { width: 34px; height: 30px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
+.clip.playing .play { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.clip .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip .lab small { color: var(--muted); margin-left: 8px; }
+.tag { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; }
+.dur { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.star { width: 32px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 17px; line-height: 1; color: var(--muted); }
+.clip.pick .star { color: var(--star); border-color: var(--star); }
+.help { color: var(--muted); font-size: 12.5px; margin: 6px 0 10px; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; background: var(--panel); }
+.orphans { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
+/* the picks and their timeline */
+#picks { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; }
+#picks h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#picks h3 .sp { flex: 1; }
+.tl { position: relative; margin: 4px 0 8px 0; user-select: none; touch-action: none; }
+.tl .ruler { position: relative; height: 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tl .ruler span { position: absolute; top: 0; transform: translateX(-50%); }
+.tl .ruler i { position: absolute; top: 12px; width: 1px; height: 6px; background: var(--line); }
+.tl .lane { position: relative; height: 24px; border-bottom: 1px dashed var(--line); }
+.tl .bar { position: absolute; top: 3px; height: 18px; background: var(--bar); color: #fff; border-radius: 4px; font-size: 11.5px; line-height: 18px; padding: 0 5px; overflow: hidden; white-space: nowrap; cursor: ew-resize; min-width: 4px; }
+.tl .bar.sel { outline: 2px solid var(--star); }
+.tl .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--star); display: none; pointer-events: none; }
+.pk { display: grid; grid-template-columns: 22px 34px 1fr 76px 70px 70px 28px 28px 28px; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.pk:last-child { border-bottom: 0; }
+.pk .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk label { color: var(--muted); font-size: 11.5px; display: flex; flex-direction: column; }
+.pk input[type=number] { width: 100%; padding: 2px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
+.pk button.ic { border: 1px solid var(--line); border-radius: 5px; background: transparent; cursor: pointer; height: 26px; padding: 0; }
+.pkhead { display: grid; grid-template-columns: 22px 34px 1fr 76px 70px 70px 28px 28px 28px; gap: 6px; color: var(--muted); font-size: 11.5px; }
+#toast { position: fixed; bottom: 14px; right: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Select sounds</h1>
+    <p class="sub">What plays when a fighter is picked on the character select screen. The announcer's call plays at once; each pick starts when that call ends, plus its <b>at</b> seconds, with a gain and a pitch.</p>
+  </div>
+  <div class="actions">
+    <span id="status"></span>
+    <button class="b quiet" id="load" title="Load a select_sounds.toml">Load TOML&hellip;</button>
+    <button class="b quiet" id="download">Download TOML</button>
+    <button class="b" id="save" title="Writes data/css/select_sounds.toml (needs the page served by clippicker.py serve)" disabled>Save to repo</button>
+    <input type="file" id="file" accept=".toml,text/plain" hidden>
+  </div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main>
+  <section id="left">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search fighters ( / )" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="onlyNone"> only fighters without a pick</label>
+    </div>
+    <div id="fighters"></div>
+  </section>
+  <section id="right"></section>
+</main>
+<div id="toast"></div>
+<script id="data" type="application/json">/*MANIFEST*/null</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const GAMES = DATA.games, CATS = DATA.cats || [];
+const LS = 'selectsounds.v2';
+const AT_MAX = 20;
+const PICK_GAP = 0;   // seconds after the announcer's call before the picks (uiplayer.h UIPLAYER_PICK_GAP): the engine starts a fighter's picks when its name call ends, plus their `at`
+// state: picks[game][fighter] = [{id, at, gain, pitch}] in the order picked
+let picks = JSON.parse(JSON.stringify(DATA.picks || {}));
+let savedText = '', serverOk = false;
+let game = 0, fighterIdx = 0, clipIdx = 0, catFilter = null, autoplay = true, selPick = -1;
+const audio = new Audio();
+audio.preload = 'auto';
+let playingRel = null;
+let actx = null, playing = [], playRaf = 0;
+const bufCache = new Map();
+
+const $ = (s) => document.querySelector(s);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const G = () => GAMES[game];
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
+function visibleFighters() {
+  const q = $('#q').value.trim().toLowerCase(), none = $('#onlyNone').checked;
+  return G().fighters.filter(f => (!q || f.name.toLowerCase().includes(q) || f.id.includes(q)) && (!none || !pickList(G().key, f.id).length));
+}
+function pickList(g, f) { return ((picks[g] || {})[f] || []); }
+function mutPicks(g, f) { const t = (picks[g] = picks[g] || {}); return (t[f] = t[f] || []); }
+function tidy(g, f) { const t = picks[g]; if (t && t[f] && !t[f].length) delete t[f]; }
+function dirty() { return serialize() !== savedText; }
+function current() { return visibleFighters()[fighterIdx]; }
+function clipOf(f, id) { return f.clips.find(c => c.id === id); }
+
+// ---- TOML (version 2, the same shape clippicker.py writes; version 1 files load as at = 0) ----
+const num = (x) => { let s = (+x).toFixed(3).replace(/0+$/, '').replace(/\.$/, ''); return s.includes('.') ? s : s + '.0'; };
+function serialize() {
+  const out = ['version = 2\n'];
+  for (const g of GAMES) {
+    const t = picks[g.key] || {};
+    for (const k of Object.keys(t).filter(k => t[k].length).sort()) {
+      out.push('\n[' + g.key + '.' + k + ']\nsounds = [\n');
+      for (const e of t[k]) {
+        const p = ['id = ' + JSON.stringify(e.id), 'at = ' + num(e.at)];
+        if (e.gain !== 1) p.push('gain = ' + num(e.gain));
+        if (e.pitch !== 0) p.push('pitch = ' + num(e.pitch));
+        out.push('  { ' + p.join(', ') + ' },\n');
+      }
+      out.push(']\n');
+    }
+  }
+  return out.join('');
+}
+function entry(o) { return { id: o.id, at: r3(clamp(+o.at || 0, 0, AT_MAX)), gain: r3(clamp(o.gain == null ? 1 : +o.gain, 0, 1)), pitch: r3(clamp(+o.pitch || 0, -24, 24)) }; }
+function parseToml(text) {   // the file's own subset: v1 [game] fighter = ["id", ..]; v2 [game.fighter] sounds = [ { id, at, gain, pitch }, .. ]
+  const res = {}; let g = null, f = null, inSounds = false;
+  for (let raw of text.split('\n')) {
+    const line = raw.replace(/^\s+|\s+$/g, '');
+    if (!line || line[0] === '#') continue;
+    let m = line.match(/^\[([a-z0-9]+)(?:\.([A-Za-z0-9_\-]+))?\]$/);
+    if (m) { g = m[1]; f = m[2] || null; inSounds = false; res[g] = res[g] || {}; continue; }
+    if (!g) continue;
+    if (f && /^sounds\s*=\s*\[/.test(line)) { inSounds = true; res[g][f] = res[g][f] || []; }
+    if (f && inSounds) {
+      for (const t of line.matchAll(/\{([^}]*)\}/g)) {
+        const o = {}; for (const kv of t[1].matchAll(/([a-z]+)\s*=\s*("([^"]*)"|[-0-9.eE+]+)/g)) o[kv[1]] = kv[3] != null ? kv[3] : +kv[2];
+        if (o.id) res[g][f].push(entry(o));
+      }
+      if (/\]\s*$/.test(line) && !/\[\s*$/.test(line)) inSounds = false;
+      continue;
+    }
+    m = line.match(/^([A-Za-z0-9_\-]+)\s*=\s*\[(.*)\]$/);   // version 1
+    if (m && !f) res[g][m[1]] = [...m[2].matchAll(/"([^"]*)"/g)].map(x => entry({ id: x[1] }));
+  }
+  return res;
+}
+function download() {
+  const blob = new Blob([serialize()], { type: 'text/plain' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'select_sounds.toml'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Downloaded select_sounds.toml; copy it to data/css/');
+}
+async function save() {
+  try {
+    const r = await fetch('/api/picks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(picks) });
+    if (!r.ok) throw new Error(await r.text());
+    savedText = serialize(); status(); toast('Saved to data/css/select_sounds.toml');
+  } catch (e) { toast('Save failed: ' + e.message); }
+}
+function remember() { try { localStorage.setItem(LS, JSON.stringify(picks)); } catch (e) {} status(); }
+function status() {
+  let n = 0, f = 0;
+  for (const g in picks) for (const k in picks[g]) if (picks[g][k].length) { f++; n += picks[g][k].length; }
+  const s = $('#status'); s.textContent = f + ' fighters, ' + n + ' sounds' + (dirty() ? ' (unsaved)' : ''); s.classList.toggle('dirty', dirty());
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); }
+
+// ---- playback in the browser (nothing here is played by the engine) ----
+function playOne(c) {
+  stopAll();
+  if (playingRel === c.rel && !audio.paused) { audio.pause(); audio.currentTime = 0; playingRel = null; markPlaying(); return; }
+  audio.src = c.rel; playingRel = c.rel; audio.currentTime = 0;
+  audio.play().catch(() => {});
+  markPlaying();
+}
+audio.addEventListener('ended', () => { playingRel = null; markPlaying(); });
+function markPlaying() { document.querySelectorAll('.clip').forEach(r => { const on = r.dataset.rel === playingRel; r.classList.toggle('playing', on); r.querySelector('.play').textContent = on ? '■' : '▶'; }); }
+
+async function buffer(rel) {
+  if (bufCache.has(rel)) return bufCache.get(rel);
+  const r = await fetch(rel);
+  if (!r.ok) throw new Error(rel + ': ' + r.status);
+  const b = await actx.decodeAudioData(await r.arrayBuffer());
+  bufCache.set(rel, b); return b;
+}
+function stopAll() {
+  for (const s of playing) { try { s.stop(); } catch (e) {} }
+  playing = []; cancelAnimationFrame(playRaf);
+  const h = document.querySelector('.tl .head'); if (h) h.style.display = 'none';
+  const pa = $('#playall'); if (pa) pa.textContent = '▶ Play all (P)';
+}
+async function playAll() {
+  const f = current(); if (!f) return;
+  const list = pickList(G().key, f.id);
+  if (!list.length) { toast('Nothing picked yet'); return; }
+  audio.pause(); playingRel = null; markPlaying();
+  stopAll();
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    await actx.resume();
+    const items = [], nameClip = clipOf(f, 'name');
+    if (nameClip) items.push([{ at: -pickOff(f), gain: 1, pitch: 0 }, await buffer(nameClip.rel)]);   // the announcer's call, at once
+    for (const e of list) { if (e.id === 'name') continue; const c = clipOf(f, e.id); if (c) items.push([e, await buffer(c.rel)]); }   // (a "name" pick is the call above)
+    if (!items.length) { toast('None of the picks has a clip here'); return; }
+    const t0 = actx.currentTime + 0.08; let end = 0;
+    for (const [e, buf] of items) {
+      const src = actx.createBufferSource(), gn = actx.createGain(), at = e.at + pickOff(f);
+      src.buffer = buf; src.playbackRate.value = Math.pow(2, e.pitch / 12); gn.gain.value = e.gain;
+      src.connect(gn).connect(actx.destination); src.start(t0 + at);
+      playing.push(src); end = Math.max(end, at + buf.duration / src.playbackRate.value);
+    }
+    $('#playall').textContent = '■ Stop (X)';
+    const tick = () => {
+      const t = actx.currentTime - t0, h = document.querySelector('.tl .head'), T = +(document.querySelector('.tl') || {}).dataset?.T || 1;
+      if (t > end + 0.1) { stopAll(); return; }
+      if (h) { h.style.display = 'block'; h.style.left = (clamp(t, 0, T) / T * 100) + '%'; }
+      playRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (err) { toast('Play all needs the page served by clippicker.py serve (' + err.message + ')'); }
+}
+
+// ---- rendering ----
+function renderTabs() {
+  const t = $('#tabs'); t.textContent = '';
+  GAMES.forEach((g, i) => {
+    const n = g.fighters.filter(f => pickList(g.key, f.id).length).length;
+    const b = el('button'); b.setAttribute('aria-selected', i === game);
+    b.append(g.label + ' ', Object.assign(el('span', 'n'), { textContent: n + '/' + g.fighters.length }));
+    b.title = 'Key ' + (i + 1);
+    b.onclick = () => { game = i; fighterIdx = 0; clipIdx = 0; catFilter = null; selPick = -1; stopAll(); render(); };
+    t.append(b);
+  });
+}
+function renderFighters() {
+  const box = $('#fighters'), list = visibleFighters(); box.textContent = '';
+  if (fighterIdx >= list.length) fighterIdx = Math.max(0, list.length - 1);
+  list.forEach((f, i) => {
+    const n = pickList(G().key, f.id).length;
+    const row = el('div', 'f' + (i === fighterIdx ? ' sel' : '') + (n ? ' has' : ''));
+    row.append(el('span', 'nm', f.name), el('span', 'cnt', (n ? n + ' picked · ' : '') + f.clips.length + ' clips'));
+    row.onclick = () => { fighterIdx = i; clipIdx = 0; catFilter = null; selPick = -1; stopAll(); renderFighters(); renderRight(); };
+    box.append(row);
+  });
+  const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function shownClips(f) {
+  const mine = pickList(G().key, f.id).map(e => e.id);
+  return f.clips.filter(c => !catFilter || c.cat === catFilter || (catFilter === 'picked' && mine.includes(c.id)));
+}
+// when the picks start: the announcer's call (the fighter's `name` clip) has ended; no call: at once
+function pickOff(f) { const c = clipOf(f, 'name'); return c ? c.dur + PICK_GAP : 0; }
+function pickDur(f, e) { const c = clipOf(f, e.id); return (c ? c.dur : 0.5) / Math.pow(2, e.pitch / 12); }
+
+function renderPicks(f) {
+  const g = G().key, list = pickList(g, f.id), box = el('div'); box.id = 'picks';
+  const h = el('h3');
+  h.append('Picked sounds ');
+  const pa = el('button', 'b', '▶ Play all (P)'); pa.id = 'playall'; pa.onclick = () => { if (playing.length) stopAll(); else playAll(); };
+  const cl = el('button', 'b quiet', 'Clear'); cl.onclick = () => { if (list.length && confirm('Remove all picks of ' + f.name + '?')) { picks[g][f.id] = []; tidy(g, f.id); selPick = -1; remember(); render(); } };
+  h.append(el('span', 'sp'), pa, cl);
+  box.append(h);
+  if (!list.length) { box.append(el('div', 'help', 'Star clips below (or press Enter/S on one) to add them here.')); return box; }
+  // the timeline: one lane a pick, bars at their start offset with the clip's real length (pitch changes it)
+  const nameClip = clipOf(f, 'name');
+  const T = Math.max(1.5, Math.ceil(Math.max(nameClip ? nameClip.dur : 0, ...list.map(e => pickOff(f) + e.at + pickDur(f, e))) * 4) / 4 + 0.25);
+  const tl = el('div', 'tl'); tl.dataset.T = T;
+  const ruler = el('div', 'ruler'), step = T > 8 ? 1 : T > 3 ? 0.5 : 0.25;
+  for (let t = 0; t <= T + 1e-6; t += step) { const s = el('span', null, (Math.round(t * 100) / 100) + 's'); s.style.left = (t / T * 100) + '%'; ruler.append(s); const i = el('i'); i.style.left = (t / T * 100) + '%'; ruler.append(i); }
+  tl.append(ruler);
+  if (nameClip) {   // the announcer's call: fixed, at 0, the engine plays it whatever is picked
+    const lane = el('div', 'lane'), bar = el('div', 'bar', "announcer's call (always, at once; the picks start when it ends)");
+    bar.style.left = '0%'; bar.style.width = (nameClip.dur / T * 100) + '%'; bar.style.background = 'var(--muted)'; bar.style.cursor = 'default';
+    lane.append(bar); tl.append(lane);
+  }
+  list.forEach((e, i) => {
+    const lane = el('div', 'lane'), c = clipOf(f, e.id);
+    const bar = el('div', 'bar' + (i === selPick ? ' sel' : ''), (i + 1) + ' ' + (c ? c.label : e.id));
+    bar.style.left = ((pickOff(f) + e.at) / T * 100) + '%'; bar.style.width = (pickDur(f, e) / T * 100) + '%';
+    bar.title = e.id + ' at ' + e.at + ' s (+' + pickOff(f).toFixed(2) + ' s: after the announcer\'s call)' + (e.id === 'name' ? ": the announcer's call plays at once anyway; this pick adds nothing" : '');
+    bar.onpointerdown = (ev) => {
+      ev.preventDefault(); bar.setPointerCapture(ev.pointerId); selPick = i;
+      const x0 = ev.clientX, at0 = e.at, w = lane.getBoundingClientRect().width;
+      bar.onpointermove = (m) => {
+        const q = m.shiftKey ? 0.05 : 0.01;
+        e.at = r3(clamp(Math.round((at0 + (m.clientX - x0) / w * T) / q) * q, 0, AT_MAX));
+        bar.style.left = ((pickOff(f) + e.at) / T * 100) + '%';
+        const inp = box.querySelector('.pk[data-i="' + i + '"] input[name=at]'); if (inp) inp.value = e.at;
+      };
+      bar.onpointerup = () => { bar.onpointermove = bar.onpointerup = null; remember(); renderRight(); };
+    };
+    lane.append(bar); tl.append(lane);
+  });
+  tl.append(el('div', 'head'));
+  box.append(tl);
+  const hd = el('div', 'pkhead'); ['', '', 'sound', 'at (s, after the call)', 'gain', 'pitch (st)', '', '', ''].forEach(t => hd.append(el('span', null, t))); box.append(hd);
+  list.forEach((e, i) => {
+    const c = clipOf(f, e.id), row = el('div', 'pk'); row.dataset.i = i;
+    const pb = el('button', 'play', '▶'); pb.disabled = !c; pb.onclick = () => { if (c) playOne(c); };
+    const lab = el('div', 'lab', (c ? c.label : e.id) + (c ? '' : '  (not among these clips)') + (e.id === 'name' ? '  (the call plays at once anyway)' : '')); lab.title = e.id;
+    row.append(el('span', null, String(i + 1)), pb, lab);
+    for (const [k, min, max, st] of [['at', 0, AT_MAX, 0.05], ['gain', 0, 1, 0.05], ['pitch', -24, 24, 1]]) {
+      const inp = el('input'); inp.type = 'number'; inp.name = k; inp.min = min; inp.max = max; inp.step = st; inp.value = e[k];
+      inp.onchange = () => { const v = +inp.value; e[k] = r3(clamp(isFinite(v) ? v : (k === 'gain' ? 1 : 0), min, max)); remember(); renderRight(); };
+      inp.onkeydown = (ev) => ev.stopPropagation();
+      row.append(inp);
+    }
+    const mv = (d) => { const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; selPick = j; remember(); renderRight(); };
+    const up = el('button', 'ic', '↑'), dn = el('button', 'ic', '↓'), rm = el('button', 'ic', '✕');
+    up.onclick = () => mv(-1); dn.onclick = () => mv(1);
+    rm.onclick = () => { list.splice(i, 1); tidy(g, f.id); selPick = -1; remember(); render(); };
+    up.title = 'Earlier in the list'; dn.title = 'Later in the list'; rm.title = 'Remove';
+    row.append(up, dn, rm); box.append(row);
+  });
+  return box;
+}
+function renderRight() {
+  const r = $('#right'); r.textContent = '';
+  const f = current();
+  if (!f) { r.append(el('p', 'help', 'No fighter matches.')); return; }
+  const g = G().key, mine = pickList(g, f.id).map(e => e.id);
+  r.append(el('h2', null, f.name));
+  r.append(Object.assign(el('div', 'help'), { innerHTML: '<kbd>↑</kbd><kbd>↓</kbd> clip (plays it) · <kbd>Space</kbd> play/stop · <kbd>Enter</kbd>/<kbd>S</kbd> add or remove a pick · <kbd>P</kbd> play all picks · <kbd>X</kbd> stop · <kbd>[</kbd><kbd>]</kbd> fighter · <kbd>1</kbd>–<kbd>5</kbd> game · <kbd>/</kbd> search · <kbd>A</kbd> autoplay: ' + (autoplay ? 'on' : 'off') }));
+  r.append(renderPicks(f));
+  const counts = {}; for (const c of f.clips) counts[c.cat] = (counts[c.cat] || 0) + 1;
+  const chips = el('div', 'chips');
+  for (const t of [null, 'picked', ...CATS.filter(c => counts[c])]) {
+    const b = el('button', 'chip', t === null ? 'all' : t); b.setAttribute('aria-pressed', catFilter === t);
+    b.append(Object.assign(el('span', 'n'), { textContent: t === null ? f.clips.length : t === 'picked' ? mine.length : counts[t] }));
+    b.onclick = () => { catFilter = t; clipIdx = 0; renderRight(); };
+    chips.append(b);
+  }
+  r.append(chips);
+  const shown = shownClips(f);
+  if (clipIdx >= shown.length) clipIdx = Math.max(0, shown.length - 1);
+  shown.forEach((c, i) => {
+    const o = mine.indexOf(c.id);
+    const row = el('div', 'clip' + (o >= 0 ? ' pick' : '') + (i === clipIdx ? ' cur' : '') + (c.rel === playingRel ? ' playing' : ''));
+    row.dataset.rel = c.rel;
+    const pb = el('button', 'play', c.rel === playingRel ? '■' : '▶'); pb.onclick = (e) => { e.stopPropagation(); clipIdx = i; playOne(c); renderCur(); };
+    const lab = el('div', 'lab', c.label); lab.title = c.id + (c.same ? '  (same sound: ' + c.same.join(', ') + ')' : '');
+    lab.append(el('small', null, c.id === 'name' ? '' : c.id.split(':')[1] + (c.same ? ' +' + c.same.length : '')));
+    const sb = el('button', 'star', o >= 0 ? '★' : '☆'); sb.title = o >= 0 ? 'Picked (' + (o + 1) + ')' : 'Pick'; sb.onclick = (e) => { e.stopPropagation(); clipIdx = i; toggle(c); };
+    row.append(pb, lab, el('span', 'tag', c.cat + (c.tag && c.tag !== c.cat ? ' · ' + c.tag : '')), el('span', 'dur', c.dur.toFixed(2) + ' s'), sb);
+    row.onclick = () => { clipIdx = i; renderCur(); };
+    row.ondblclick = () => toggle(c);
+    r.append(row);
+  });
+}
+function renderCur() { document.querySelectorAll('.clip').forEach((r, i) => r.classList.toggle('cur', i === clipIdx)); const c = document.querySelector('.clip.cur'); if (c) c.scrollIntoView({ block: 'nearest' }); }
+function render() { renderTabs(); renderFighters(); renderRight(); status(); }
+
+function toggle(c) {
+  const f = current(), g = G().key, l = mutPicks(g, f.id);
+  const i = l.findIndex(e => e.id === c.id);
+  if (i >= 0) l.splice(i, 1); else l.push(entry({ id: c.id, at: 0 }));
+  tidy(g, f.id);
+  remember(); renderTabs(); renderFighters(); const sc = $('#right').scrollTop; renderRight(); $('#right').scrollTop = sc;
+}
+
+// ---- keys ----
+document.addEventListener('keydown', (e) => {
+  const inSearch = document.activeElement === $('#q');
+  if (e.key === 'Escape' && inSearch) { $('#q').blur(); return; }
+  if (inSearch && e.key !== 'ArrowDown' && e.key !== 'Enter') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const f = current(), shown = f ? shownClips(f) : [];
+  const move = (d) => { if (!shown.length) return; clipIdx = Math.min(shown.length - 1, Math.max(0, clipIdx + d)); renderCur(); if (autoplay) playOne(shown[clipIdx]); };
+  const fighter = (d) => { const n = visibleFighters().length; fighterIdx = Math.min(n - 1, Math.max(0, fighterIdx + d)); clipIdx = 0; catFilter = null; selPick = -1; stopAll(); renderFighters(); renderRight(); };
+  switch (e.key) {
+    case 'ArrowDown': if (inSearch) { $('#q').blur(); } move(1); break;
+    case 'ArrowUp': move(-1); break;
+    case ' ': if (shown[clipIdx]) playOne(shown[clipIdx]); break;
+    case 'Enter': case 's': case 'S': if (inSearch) { $('#q').blur(); break; } if (shown[clipIdx]) toggle(shown[clipIdx]); break;
+    case 'p': case 'P': if (playing.length) stopAll(); else playAll(); break;
+    case 'x': case 'X': stopAll(); audio.pause(); playingRel = null; markPlaying(); break;
+    case ']': case 'ArrowRight': fighter(1); break;
+    case '[': case 'ArrowLeft': fighter(-1); break;
+    case '/': e.preventDefault(); $('#q').focus(); $('#q').select(); return;
+    case 'a': case 'A': autoplay = !autoplay; renderRight(); break;
+    default:
+      if (/^[1-9]$/.test(e.key) && +e.key <= GAMES.length) { game = +e.key - 1; fighterIdx = 0; clipIdx = 0; catFilter = null; selPick = -1; stopAll(); render(); }
+      else return;
+  }
+  e.preventDefault();
+});
+$('#q').addEventListener('input', () => { fighterIdx = 0; clipIdx = 0; renderFighters(); renderRight(); });
+$('#onlyNone').addEventListener('change', () => { fighterIdx = 0; clipIdx = 0; renderFighters(); renderRight(); });
+$('#download').onclick = download;
+$('#save').onclick = save;
+$('#load').onclick = () => $('#file').click();
+$('#file').onchange = async (e) => {
+  const t = await e.target.files[0]?.text(); if (t == null) return;
+  const p = parseToml(t); picks = {}; for (const g of GAMES) if (p[g.key]) picks[g.key] = p[g.key];
+  remember(); render(); toast('Loaded');
+};
+window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---- start: the file's picks (from the server when there is one, else the ones baked into this page, else the
+// browser's backup if it is newer than a page with none) ----
+(async function init() {
+  try {
+    const r = await fetch('/api/picks', { cache: 'no-store' });
+    if (r.ok) { picks = await r.json(); serverOk = true; $('#save').disabled = false; }
+  } catch (e) {}
+  savedText = serialize();
+  if (!serverOk) {
+    $('#save').title = 'Needs the page served by: python3 tools/sounds/clippicker.py serve';
+    try { const b = JSON.parse(localStorage.getItem(LS) || 'null'); if (b && Object.keys(b).length && !Object.keys(picks).length) { picks = b; toast('Restored your unsaved picks from this browser'); } } catch (e) {}
+  }
+  render();
+})();
+</script>
+</body>
+</html>

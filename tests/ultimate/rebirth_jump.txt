@@ -1,0 +1,12 @@
+# Mario revives on the platform and jumps off it early (X).
+#   probes/switch/run_probe.py tests/ultimate/rebirth_jump.txt out.jsonl --ticks 900
+# As rebirth; on the platform, at tick 620, he presses X.
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 - 0 -1
+420 0 - 0 0
+620 0 X 0 0
+622 0 - 0 0

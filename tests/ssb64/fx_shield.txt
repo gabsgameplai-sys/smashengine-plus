@@ -1,0 +1,23 @@
+# Effects comparison (the shield and Fox's reflector) on Dream Land: Fox (port 0) holds his shield at the
+# centre; Mario (port 1) drops from the left platform, walks in and forward smashes the shield (the
+# bubble, the shield hit's spark), then Fox drops it and uses his reflector (down B: the hexagon) next to
+# Mario. GO is at tick ~391.
+fighters fox mario
+stage pupupu
+skip_entry
+
+# drop through the left platform
+395 1 - 0 -80
+398 1 - 0 0
+# walk right to Fox, stop
+425 1 - 80 0
+# Fox shields
+470 0 Z 0 0
+477 1 - 0 0
+# forward smash into the shield
+500 1 A 80 0
+501 1 - 0 0
+# Fox drops the shield, then the reflector
+570 0 - 0 0
+585 0 B 0 -80
+586 0 - 0 0

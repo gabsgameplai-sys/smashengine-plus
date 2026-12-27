@@ -1,0 +1,16 @@
+# Samus's Screw Attack in the air into the standing dummy (ref: ftsamusspecialhi.c SpecialAirHi): a run up, a hop and up B with the stick forward and up. The air version's own hitboxes (the multi-hit, then the last hit) and the dummy's damage states.
+# GO is at tick 123.
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+199 0 - 0 0
+225 0 X 0 0
+226 0 - 0 0
+232 0 B 30 127
+233 0 - 20 127
+300 0 - 0 0
+480 0 - 0 0

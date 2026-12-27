@@ -1,0 +1,17 @@
+# dolly: normals script 'nrm_x_grab_d' (grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_nrm_grab_d.txt out.jsonl --ticks 686
+fighters dolly fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+449 0 - -0.35 0
+462 0 - 0 0
+464 0 Z 0 0
+466 0 - 0 0
+493 0 A 0 0
+495 0 - 0 0
+530 0 - 0 -1
+536 0 - 0 0

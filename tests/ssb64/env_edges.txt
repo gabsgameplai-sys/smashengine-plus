@@ -1,0 +1,26 @@
+# Environment collision: teeter, run off, landing, platform land / drop-through.
+# Mario (port 0) starts at (0,0) on Dream Land's main floor; Fox (port 1) on the left platform.
+# Go starts at tick 390.
+#   Mario: walk (stick 30) right until he teeters at the right edge; dash left across the
+#          stage, run off the left edge, double jump back and land.
+#   Fox:   walk slowly left to the platform's edge (teeter); tap down to drop through and land
+#          on the main floor; jump back onto the platform; dash off its right end and land.
+fighters mario fox
+stage pupupu
+skip_entry
+
+400 0 - 30 0
+400 1 - -20 0
+600 1 - 0 0
+620 1 - 0 -80
+626 1 - 0 0
+700 1 U 30 0
+702 1 - 30 0
+720 0 - 0 0
+740 0 - -80 0
+740 1 - 0 0
+800 1 - 80 0
+860 1 - 0 0
+890 0 U 80 0
+892 0 - 80 0
+960 0 - 0 0

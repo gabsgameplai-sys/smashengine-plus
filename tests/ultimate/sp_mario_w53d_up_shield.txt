@@ -1,0 +1,12 @@
+# mario: a dash at Fox, who holds his shield from 330 to 480, then the Super Jump Punch (up B) next to him. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_w53d_up_shield.txt out.jsonl --ticks 640
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+330 1 R 0 0
+380 0 B 0 1
+382 0 - 0 0
+480 1 - 0 0

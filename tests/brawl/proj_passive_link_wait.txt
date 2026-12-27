@@ -1,0 +1,14 @@
+# Brawl passive shield: Fox's blaster at a standing Link dummy (Final Destination).
+# Port 0 (Fox, x=+60, facing left) taps B twice; port 1 (Link, x=-60, facing right) stands in Wait.
+# Expect: Link's Wait1 subaction sets LA-Bit 65 and, with no item in hand, ftLink's processFixPosition raises
+# shield group 0 (the guard bubble's part): each bullet meets it (a shield event, Link the victim) and ends
+# (claim brawl.link.passive-shield).
+fighters fox link
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0

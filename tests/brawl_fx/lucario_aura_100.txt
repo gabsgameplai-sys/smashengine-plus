@@ -1,0 +1,14 @@
+# Brawl effects: Lucario at 100% idling, a jab and a forward smash (does the hand aura show at high damage? Final Destination).
+fighters lucario fox
+stage final
+items off
+dummy 1
+percent 0 100
+
+230 0 A 0 0
+232 0 - 0 0
+300 0 A 0 0
+302 0 - 0 0
+360 0 A 0 127
+362 0 - 0 0
+600 0 - 0 0

@@ -1,0 +1,9 @@
+# Brawl: King Dedede's up taunt (D-pad u; Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+240 0 u 0 0
+246 0 - 0 0
+420 0 - 0 0

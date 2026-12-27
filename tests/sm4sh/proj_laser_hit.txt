@@ -1,0 +1,18 @@
+# Fox (port 0) fires his blaster at a standing no-input Fox (port 1). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_laser_hit.txt out.jsonl --ticks 420
+# SpecialN (status 0x152): B on 300 starts it (SpecialNStart); the loop's ACMD generates a bullet
+# (article 1, blaster_bullet) on its 4th frame; B again inside the loop's window (status flag
+# 0x2100000E, loop frames 1..9) fires a second shot; a third B during SpecialNEnd is buffered and
+# restarts SpecialN once End reaches its cancel frame. Each laser flies 7 units a tick and hits
+# Fox for 1.47 (1.4 x 1.05 fresh) with no hitlag and no hitstun (Smash 4's lasers don't flinch).
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+301 0 - 0 0
+311 0 B 0 0
+312 0 - 0 0
+343 0 B 0 0
+344 0 - 0 0

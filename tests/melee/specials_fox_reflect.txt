@@ -1,0 +1,22 @@
+# A reflect: port 0 (Falco, x=-60) fires one laser at port 1 (Fox, x=+60) holding its reflector.
+# The shot meets the reflector: a "reflect" event, Fox's SpecialLwHit, and the shot turns round
+# (it is Fox's now) and flies back to hit Falco. Then Falco's reflector reflects a Fox laser
+# the other way.
+fighters falco fox
+stage last
+skip_entry
+items off
+
+# Fox shines and holds it
+130 1 B 0 -127
+131 1 B 0 0
+# Falco fires once
+136 0 B 0 0
+138 0 - 0 0
+200 1 - 0 0
+# Fox fires at Falco's held reflector
+240 0 B 0 -127
+241 0 B 0 0
+246 1 B 0 0
+248 1 - 0 0
+320 0 - 0 0

@@ -1,0 +1,11 @@
+# diddy: Peanut Popgun held 200 ticks (the full charge and what follows), then held 60 and released. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_n_charge.txt out.jsonl --ticks 1000
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+540 0 - 0 0
+640 0 B 0 0
+700 0 - 0 0

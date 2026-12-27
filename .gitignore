@@ -1,0 +1,55 @@
+build/
+cache/
+cache
+.DS_Store
+# game images and emulator savestates never enter the repo
+*.z64
+*.n64
+*.v64
+*.iso
+*.rvz
+*.st[0-9]
+*.state
+# key files never enter the repo
+keys.txt
+*.keys
+# per-agent / scratch build dirs and caches
+build-*/
+__pycache__/
+*.pyc
+.claude/worktrees/
+
+# the download folder's secret name (tools/windows/publish.sh)
+tools/windows/.dl-secret
+
+# the user's own victory-screen media (night images and jingles, stock pictures) and rendered narrator clips (tools/voice/render_voice.py)
+data/victory/night/images/
+data/victory/night/jingles/
+data/victory/stock/
+data/victory/voice/*/
+# encoder logs and merge leftovers
+x264_2pass.log*
+*.orig
+cfg.txt
+
+# the MLG theme's media (tools/themes/mlg_import.py fills it from the player's own files)
+data/themes/mlg/media/
+# the album art tools/music/musictool.py's page saves into a theme's art/ (third-party pictures, never committed)
+data/themes/*/art/
+# the Downward Spiral DMCA theme's media (tools/themes/dmca_import.py fills it from the player's own files)
+data/themes/downward_spiral_dmca/media/
+# the WEEB TRASH theme's media and art list (tools/themes/weeb_import.py fills it from the player's picks and image cache)
+data/themes/weeb_trash/media/
+
+# the shell's own songs (tools/themes/menu_music_import.py fills it from the player's own files)
+data/menu_music/
+
+# the TV channel (tools/themes/tv_import.py fills it from the player's own files; the clips are third-party videos, never committed)
+data/tv/media/
+
+# the high-level UI's sounds (tools/sfx/ui_sfx_import.py fills it from the player's own files; their provenance and licence are unknown, never committed)
+data/ui_sfx/media/
+
+# a fallback font the player drops in for Japanese song names (FRONTEND §3.12 "The fallback font"): never committed
+data/fonts/NotoSansJP-*
+data/fonts/NotoSansCJK*

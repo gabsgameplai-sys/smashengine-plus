@@ -1,0 +1,15 @@
+# Sheik -> Zelda on the ground, then back in the air (see zelda_transform.txt; here the player picked
+# Sheik: Zelda is the sleeping half). Port 1 stands still. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 0 45
+
+140 0 B 0 -127
+142 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+336 0 B 0 -127
+338 0 - 0 0

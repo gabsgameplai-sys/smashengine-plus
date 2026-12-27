@@ -1,0 +1,6 @@
+# Idle on the normal form (jungle64, PB-S4-STG2): both fighters stand at their spawns (claim sm4sh.stage.wufu-spawns).
+#   probes/cemu/run_probe.py tests/sm4sh/stage_jungle64.txt out.jsonl --ticks 600
+fighters mario fox
+stage jungle64
+items off
+dummy 1

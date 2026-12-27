@@ -1,0 +1,29 @@
+# Controls verification through the GamePad (research/ui/controls_plan.md 3 and 4.4; claims sm4sh.input.cstick-smash-hold,
+# sm4sh.input.gamepad-probe): the "gamepad" line makes port 0's lines the GamePad's raw sample (VPAD), read by the game's
+# own controls mapping (P1's defaults), instead of the input source after it. Mario (port 0) on the ground: the C-stick
+# (right stick) held forward (300), up (420), down (540) for 60 ticks; tapped forward for 2 ticks (660); a stick forward
+# smash with A held 60 ticks (780, the charge for comparison); A + B pressed together (900); the stick flicked up (1000,
+# tap jump at P1's default). Fox (port 1) stands still. Not a suite scenario: build-sim/sm4sh/controls/ctl_gamepad_cstick.jsonl.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/controls/ctl_gamepad_cstick.txt out.jsonl --ticks 1100
+# Sticks are the GamePad's raw floats (-1..1, before the game's processing); GO at tick 228. The game reads the GamePad on
+# its own cadence (about 5 ticks in 6), so every input is held 2 ticks or more and lands 1 or 2 ticks after its line.
+fighters mario fox
+stage end
+items off
+gamepad
+
+300 0 - 0 0 1 0
+360 0 - 0 0 0 0
+420 0 - 0 0 0 1
+480 0 - 0 0 0 0
+540 0 - 0 0 0 -1
+600 0 - 0 0 0 0
+660 0 - 0 0 1 0
+662 0 - 0 0 0 0
+780 0 A 1 0
+782 0 A 0 0
+840 0 - 0 0
+900 0 AB 0 0
+902 0 - 0 0
+1000 0 - 0 1
+1002 0 - 0 0

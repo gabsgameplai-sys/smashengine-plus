@@ -1,0 +1,12 @@
+# falco: a long dash at an idle Fox, then the Reflector (down B) point blank: its box hits Fox (the reflector's push and damage). Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_w42e_reflect_close.txt out.jsonl --ticks 700
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+344 0 - 0 0
+350 0 B 0 -1
+352 0 B 0 0
+380 0 - 0 0

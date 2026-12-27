@@ -1,0 +1,10 @@
+# PB-W-S4-MARIO: Fox (port 0) holds A far from a standing no-input Mario (port 1): the held first jab's restart (no hit) and no rapid jab.
+# A held from 390 to 470.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/jab_fox_hold.txt out.jsonl --ticks 520
+fighters fox mario
+stage end
+items off
+dummy 1
+
+390 0 A 0 0
+470 0 - 0 0

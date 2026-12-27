@@ -1,0 +1,21 @@
+# roy: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_roy_nrm_air2.txt out.jsonl --ticks 553
+fighters roy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 - 0 0
+334 0 X 0 0
+336 0 - 0 0
+342 0 - 0 0 0 1
+344 0 - 0 0
+404 0 X 0 0
+406 0 - 0 0
+412 0 - 0 0 0 -1
+414 0 - 0 0
+477 0 X 0 0
+479 0 - 0 0
+485 0 - 0 0 1 0
+487 0 - 0 0

@@ -1,0 +1,26 @@
+# Ice Climbers: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "alp_popo_003_col"
+island = 1
+cluster = 0
+label = "clothing.accessory"
+
+[[region]]
+texture = "alp_popo_003_col"
+island = 2
+cluster = 0
+label = "clothing.accessory"
+
+[[region]]
+texture = "alp_popo_003_col"
+island = 11
+cluster = 0
+label = "clothing.accessory"
+
+[[region]]
+texture = "alp_popo_003_col"
+island = 12
+cluster = 0
+label = "clothing.accessory"

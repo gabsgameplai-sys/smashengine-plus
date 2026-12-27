@@ -1,0 +1,13 @@
+# Brawl: Fox dash-grabs the Ice Climbers (Final Destination). Fox (port 1, x=-60) runs to Popo (port 0, x=+60, Nana beside him) and grabs; Popo
+# is held and Nana, whose copy of his pad runs five frames late, stays free while he is out of play. Her CPU decides what she does: copy,
+# chase, or an act (aiInput::child_update).
+fighters popo fox
+stage final
+items off
+percent 0 30
+
+215 1 - 127 0
+250 1 - 0 0
+268 1 Z 0 0
+270 1 - 0 0
+# --ticks 600

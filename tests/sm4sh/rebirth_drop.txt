@@ -1,0 +1,19 @@
+# Leaving the rebirth platform by input: Mario (port 0) and Fox (port 1) each run off their side of Final
+# Destination holding the stick down and fall through the bottom blast zone, Fox a few frames later; on
+# the platforms Mario drops with the stick down and Fox jumps off. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/rebirth_drop.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+310 1 - 1 0
+360 0 - -1 -1
+360 1 - 1 -1
+380 0 - 0 0
+380 1 - 0 0
+# off the platform: Mario down, Fox jumps
+560 0 - 0 -1
+564 0 - 0 0
+580 1 X 0 0
+582 1 - 0 0

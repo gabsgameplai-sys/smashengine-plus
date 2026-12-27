@@ -1,0 +1,12 @@
+# Brawl specials: Toon Link's Gale Boomerang angled up (Final Destination).
+# Port 0 presses side-B with the stick up-left (held through the throw) on tick 220.
+# Expect: the boomerang thrown at an upward angle.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 B -60 60
+222 0 - -60 60
+250 0 - 0 0
+520 0 - 0 0

@@ -1,0 +1,99 @@
+# Ice Climbers on Poke Floats (gr/grpura.c): Popo walks, crouches, tilts, shields, jumps and uses his specials on the
+# balloons while Nana follows through the input queue (6 ticks behind), against a standing Mario. Both climbers ride
+# the floats until the floats leave them (PB-M-ROY: the playtest's "Nana falls through the floats" did not show
+# against Dolphin here or on Pokemon Stadium). tools/test_melee_roy.py checks the climbers' states and positions
+# against the trace, not the strict suite: every body's pose (hurtboxes, ECB) drifts once it lands on a turned balloon
+# (the stage_pura_ride family) and Popo's ice block (577) leaves on another path. Ends before Mario is hit at 2978 and
+# the screen KO (DeadUpFall, not implemented) at about 3520.
+fighters poponana mario
+stage pura
+skip_entry
+items off
+
+300 0 A 0 0
+303 0 - 0 0
+342 0 R 0 0
+357 0 - 0 0
+383 0 - 0 -100
+403 0 - 0 0
+491 0 - 0 -100
+511 0 - 0 0
+577 0 B 0 0
+580 0 - 0 0
+607 0 X 0 0
+611 0 - 0 0
+658 0 X 0 0
+662 0 - 0 0
+693 0 R 0 0
+708 0 - 0 0
+781 0 - 0 -100
+801 0 - 0 0
+851 0 - 0 -100
+871 0 - 0 0
+961 0 R 0 0
+976 0 - 0 0
+1003 0 B 0 0
+1006 0 - 0 0
+1041 0 - 60 0
+1066 0 - 0 0
+1093 0 B 0 0
+1096 0 - 0 0
+1166 0 X 0 0
+1170 0 - 0 0
+1218 0 X 0 0
+1222 0 - 0 0
+1259 0 - -60 0
+1284 0 - 0 0
+1357 0 A 0 -100
+1360 0 - 0 0
+1449 0 - 0 -100
+1469 0 - 0 0
+1528 0 X 0 0
+1532 0 - 0 0
+1575 0 - 0 -100
+1595 0 - 0 0
+1639 0 A 0 0
+1642 0 - 0 0
+1674 0 X 0 0
+1678 0 - 0 0
+1706 0 B 0 0
+1709 0 - 0 0
+1736 0 B 0 0
+1739 0 - 0 0
+1785 0 - 0 -127
+1788 0 - 0 0
+1876 0 R 0 0
+1891 0 - 0 0
+1951 0 - 0 -127
+1954 0 - 0 0
+2032 0 A 0 0
+2035 0 - 0 0
+2093 0 - 60 0
+2118 0 - 0 0
+2161 0 - 60 0
+2186 0 - 0 0
+2216 0 B 0 0
+2219 0 - 0 0
+2277 0 X 0 0
+2281 0 - 0 0
+2364 0 A 0 0
+2367 0 - 0 0
+2444 0 - -60 0
+2469 0 - 0 0
+2498 0 - 0 -100
+2518 0 - 0 0
+2603 0 R 0 0
+2618 0 - 0 0
+2659 0 A 0 0
+2662 0 - 0 0
+2701 0 - 0 -127
+2704 0 - 0 0
+2777 0 X 0 0
+2781 0 - 0 0
+2810 0 X 0 0
+2814 0 - 0 0
+2874 0 A 0 0
+2877 0 - 0 0
+2941 0 B 0 0
+2944 0 - 0 0
+2960 0 - 0 0

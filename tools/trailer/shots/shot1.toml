@@ -1,0 +1,22 @@
+# Shot 1: Melee 1v1s on Melee's Final Destination, high tiers, level-9 CPUs; the best exchanges of each match.
+title = "Shot 1: Melee 1v1s on Final Destination"
+about = "Level-9 CPU matches among Melee's high tiers on Melee FD (its normal background); each clip is cut around a match's best exchange (hits, damage, KOs) under one of the dynamic cameras."
+prefix = "s1"
+out = "shot1"
+stage = "melee:fd"
+seed = 101
+
+[[batch]]
+name = "melee_cpu"
+kind = "cpu"
+matchups = [
+  ["melee:fox", "melee:falco"], ["melee:marth", "melee:fox"], ["melee:captain_falcon", "melee:sheik"],
+  ["melee:jigglypuff", "melee:marth"], ["melee:falco", "melee:captain_falcon"], ["melee:peach", "melee:fox"],
+  ["melee:sheik", "melee:falco"], ["melee:fox", "melee:jigglypuff"], ["melee:marth", "melee:captain_falcon"],
+  ["melee:falco", "melee:peach"], ["melee:fox", "melee:fox:1"],
+]
+seeds = [3]
+search = 5400
+clips = 2
+length = [180, 480]
+cameras = ["orbit", "low", "dolly", "track", "hero", "high"]

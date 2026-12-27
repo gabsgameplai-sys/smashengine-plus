@@ -1,0 +1,10 @@
+# Brawl specials: Ike's Quick Draw held, then released (Final Destination).
+# Port 0 (Ike, x=+60) holds side-B (stick left) from tick 285 to 350; port 1 (Fox) is a dummy.
+# Expect: SpecialSHold (0x11A) frames counted into RA-Basic 2, the dash's speed and the attack's power growing with them.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+285 0 B -127 0
+350 0 - 0 0

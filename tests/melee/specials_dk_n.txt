@@ -1,0 +1,33 @@
+# Donkey Kong's Giant Punch (ref: ftdonkeyspecialn.c) on Final Destination against a standing Marth dummy,
+# its arm swings stored between uses (Fighter.u.dk x222C):
+#   1. B winds up (SpecialNStart) and swings (SpecialNLoop: a swing stored each time its animation comes
+#      round); the shield cancels at the next turn (SpecialNCancel), the swings kept;
+#   2. B again: the wind-up, the loop from the stored swings, and B punches (SpecialN: its two hitboxes
+#      take damage_per_swing a swing on top of their own, DK lunges along the ground);
+#   3. charged to the maximum he stops by himself (Wait); then B punches at once (SpecialNFull), into the
+#      dummy after a run up to it.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+# 1.
+130 0 B 0 0
+131 0 - 0 0
+170 0 R 0 0
+172 0 - 0 0
+# 2.
+230 0 B 0 0
+231 0 - 0 0
+280 0 B 0 0
+281 0 - 0 0
+# 3.
+360 0 B 0 0
+361 0 - 0 0
+700 0 - 127 0
+745 0 - 0 0
+800 0 B 0 0
+801 0 - 0 0
+900 0 - 0 0

@@ -1,0 +1,12 @@
+# snake: the sp_snake_c4_hit run (C4 thrown at Fox sticks to him), then the detonation with a second down B (the first recording's neutral B threw a grenade instead). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_c4_stickdet.txt out.jsonl --ticks 800
+fighters snake fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 B 0 -1
+336 0 - 0 0
+420 0 B 0 -1
+422 0 - 0 0

@@ -1,0 +1,14 @@
+# Yoshi Bomb beside a standing dummy: the landing's hit on it and the stars that reach it (ityoshistar.c DmgDealt ends the star; its hitbox and the dummy's launch).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+172 0 - 0 0
+180 0 B 0 -127
+181 0 - 0 -127
+230 0 - 0 0
+420 0 - 0 0

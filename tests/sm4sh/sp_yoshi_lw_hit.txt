@@ -1,0 +1,13 @@
+# R6-S4-MOVES: Yoshi dashes toward a standing no-input Fox, stops about 15 units short and presses B down on the ground (Yoshi Bomb): the hop
+# (status 0x155, SpecialLw: its init puts him in the air with ground correct 5 while the animation's TransN climbs 37 units), the drop (0x15D,
+# SpecialAirLw) and the landing (0x15F).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_lw_hit.txt out.jsonl --ticks 560
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+341 0 - 0 0
+390 0 B 0 -1
+392 0 - 0 0

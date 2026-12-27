@@ -1,0 +1,9 @@
+# Brawl: a lone Charizard walks off Final Destination's right edge and comes back (the tail flame after the KO; claim brawl.charizard.tail-flame).
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+300 0 - 0 0
+1000 0 - 0 0

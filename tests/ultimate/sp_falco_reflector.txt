@@ -1,0 +1,16 @@
+# Falco reflector (down B) held 30 ticks while Fox (port 1) fires his laser at him, twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_reflector.txt out.jsonl --ticks 760
+fighters falco fox
+stage end
+items off
+
+300 1 B 0 0
+302 1 - 0 0
+318 0 B 0 -1
+320 0 B 0 0
+350 0 - 0 0
+500 1 B 0 0
+502 1 - 0 0
+518 0 B 0 -1
+520 0 B 0 0
+550 0 - 0 0

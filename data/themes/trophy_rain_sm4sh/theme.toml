@@ -1,0 +1,15 @@
+# Smash 4 Trophy Rain: Smash 4's trophies falling slowly behind the home screen and the select screens, a few at a
+# time, lit and turning gently, with Smash 4's trophy gallery music; both read from your own Smash 4 files when shown
+# (engine/frontend/app/backdrop_trophy_rain.c, app/gamesong.c; tools/themes/make_samples.py). Offered only in a room
+# that has Smash 4; without its files, the default background and no music.
+name = "Smash 4 Trophy Rain"
+group = "default"
+order = 8
+background = "trophy_rain:sm4sh"
+menu_music = "game:sm4sh:CRS18_FigureMeikan"
+requires = ["sm4sh"]
+
+[[song]]
+file = "game:sm4sh:CRS18_FigureMeikan"
+title = "Gallery/Hoard"
+artist = "Super Smash Bros. for Wii U"

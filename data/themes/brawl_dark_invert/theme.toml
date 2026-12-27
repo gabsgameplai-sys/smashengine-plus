@@ -1,0 +1,11 @@
+# Brawl Night Inverted: the backdrop's colours inverted, neutral. Brawl's character-select backdrop recoloured for a dark screen (its soft gradients, shapes and motion kept),
+# behind the home screen and the select screens, with the game's menu music; both read from your own Brawl files. The colours are
+# data/css/bg/brawl_dark_invert.bgp (the `@` in `background`: the select screens' palette and the backdrop's colour look, bd_*).
+# Offered only in a room that has Brawl.
+name = "Brawl Night Inverted"
+group = "default"
+order = 3
+background = "brawl_css@brawl_dark_invert"
+menu_track = "brawl:X02"
+requires = ["brawl"]
+unlisted = true                      # kept out of the theme lists for now (the home list scrolls past 15 rows); start a room on it with --theme "Brawl Night Inverted"

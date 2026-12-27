@@ -1,0 +1,12 @@
+# fox: pummel recording (tools/sm4/smpummel) from nrm_fox_grab: grab at 389, no input in the hold
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_fox_pumhold.txt out.jsonl --ticks 649
+fighters fox fox
+stage end
+items off
+dummy 1
+
+
+300 0 - 1 0
+344 0 - 0 0
+389 0 Z 0 0
+391 0 - 0 0

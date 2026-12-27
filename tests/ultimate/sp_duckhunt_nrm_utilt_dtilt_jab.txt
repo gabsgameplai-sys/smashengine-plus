@@ -1,0 +1,29 @@
+# duckhunt: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1686
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+437 0 - -0.35 0
+440 0 - 0 0
+442 0 A 0 0.6
+444 0 - 0 0
+795 0 - -1 0
+827 0 - 0 0
+848 0 - -0.35 0
+853 0 - 0 0
+855 0 A 0 -0.6
+857 0 - 0 0
+1381 0 - 1 0
+1413 0 - 0 0
+1438 0 - 0.7 0
+1448 0 - 0 0
+1450 0 A 0 0
+1452 0 - 0 0
+1466 0 A 0 0
+1468 0 - 0 0
+1480 0 A 0 0
+1482 0 - 0 0

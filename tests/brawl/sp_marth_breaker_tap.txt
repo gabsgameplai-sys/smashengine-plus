@@ -1,0 +1,13 @@
+# Brawl specials: Marth's Shield Breaker, uncharged, on a standing dummy (Final Destination).
+# Port 0 (Marth, x=+60) runs left from tick 215 to 251, then taps B on tick 285; port 1 (Fox, x=-60) is a dummy.
+# Expect: SpecialNStart (0x112: the stop energy keeps the speed x IC 4000, braking IC 4001), SpecialNEnd
+# (0x118) with its hitboxes powered IC 24001 + (RA-Basic 0 / 30) x IC 24002 (ftMarthStatusUniqProcessSpecialNEnd).
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+251 0 - 0 0
+285 0 B 0 0
+287 0 - 0 0

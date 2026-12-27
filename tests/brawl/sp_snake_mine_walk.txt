@@ -1,0 +1,14 @@
+# Brawl: Mine planted (dsmash), armed, then Snake runs back over it. The probe trace is cut at tick 554 (Snake lands on the dummy after the blast: fighter overlap).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+330 0 - 0 0 0 -127
+334 0 - 0 0 0 0
+410 0 - 127 0
+430 0 - 0 0
+450 0 - -127 0
+500 0 - 0 0

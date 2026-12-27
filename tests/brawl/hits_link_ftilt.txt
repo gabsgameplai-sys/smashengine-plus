@@ -1,0 +1,11 @@
+# Brawl hits: Link's forward tilt on a standing Fox dummy (Final Destination).
+fighters link fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+287 0 - 0 0
+320 0 A -60 0
+324 0 - 0 0
+440 0 - 0 0

@@ -1,0 +1,15 @@
+# brave: sp_brave_art recorded to tick 2600, to see Snooze's victim wake up (the first recording ended with Fox asleep at 960; wave 13d, research/ultimate/status_interpreter.md 29d).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_snz.txt out.jsonl --ticks 2600
+fighters brave fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

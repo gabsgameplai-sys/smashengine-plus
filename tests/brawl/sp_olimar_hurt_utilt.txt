@@ -1,0 +1,13 @@
+# Brawl specials: Olimar throws a Pikmin at Fox and Fox's up tilt hits it (8.4%, up and back): hurt, a longer launch.
+fighters pikmin fox
+stage final
+items off
+
+215 0 - -127 0
+255 0 - 0 0
+300 0 B -127 0
+302 0 - 0 0
+312 1 A 0 50
+314 1 - 0 50
+322 1 - 0 0
+600 0 - 0 0

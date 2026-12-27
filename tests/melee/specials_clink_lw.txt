@@ -1,0 +1,14 @@
+# Young Link's Bomb (down B, ref: ftlinkspeciallw.c, itlinkbomb.c) on Final Destination against a standing Fox at x=60. The
+# bomb is pulled from the pack (SpecialLw: the item in Link's hand), put away by a fuse that burns out in his hand
+# (the explosion catches him), and a second one is pulled and thrown at Fox (ftCo_800957F4's throw states, the thrown
+# bomb's flight, bounce and fuse, the explosion's hit).
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 -100
+133 0 B 0 -100
+134 0 - 0 0
+600 0 - 0 0

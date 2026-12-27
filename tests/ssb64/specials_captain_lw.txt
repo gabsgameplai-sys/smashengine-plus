@@ -1,0 +1,23 @@
+# Captain Falcon's Falcon Kick (ref: ftcaptainspeciallw.c): special LW, whiffing.
+#   1. on the ground (SpecialLw, vel_scale 1): a short lunge on the motion's TransN along the floor, then the kick's
+#      end slows it; the script's flag 3 later lets it stop at an edge instead of running off; ends in Wait
+#   2. a full jump and an air kick (SpecialAirLw): TransN in the air (no gravity during the kick), lands out of it
+#      into SpecialLwLanding (a small hitbox pair on the landing's first frame), then Wait
+#   3. a short hop and an air kick that lands early
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 -80
+401 0 - 0 0
+520 0 U 0 0
+532 0 - 0 0
+545 0 B 0 -80
+546 0 - 0 0
+700 0 U 0 0
+701 0 - 0 0
+706 0 B 0 -80
+707 0 - 0 0
+820 0 - 0 0

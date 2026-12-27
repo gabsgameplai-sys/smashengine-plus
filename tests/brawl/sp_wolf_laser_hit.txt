@@ -1,0 +1,14 @@
+# Brawl specials: Wolf's blaster hitting a standing dummy (Final Destination).
+# Port 0 (x=+60, facing left) runs left until tick 236, brakes and taps B on tick 276 close enough for the bullet to reach port 1
+# (x=-60, a dummy): the first scenario with a blaster hit on Wolf's side (sp_wolf_laser's bullets end before the dummy).
+# Expect: SpecialN (0x112) and one bullet that hits the dummy (3% flinch-free), for the effect-spawn probe (tools/fxrec.sh).
+fighters wolf wolf
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+236 0 - 0 0
+276 0 B 0 0
+278 0 - 0 0
+340 0 - 0 0

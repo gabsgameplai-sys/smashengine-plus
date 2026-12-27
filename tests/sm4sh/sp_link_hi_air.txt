@@ -1,0 +1,11 @@
+# Link jumps and presses B up (Spin Attack) in the air at 392: the air spin's rise and fall.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_hi_air.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0

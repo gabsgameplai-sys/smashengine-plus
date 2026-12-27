@@ -1,0 +1,27 @@
+# Brawl specials: Kirby, Stone five times on the ground, each ended with B (Final Destination): the body is drawn at random each time (claim brawl.kirby.stone-form).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+380 0 B 0 -127
+382 0 - 0 0
+460 0 B 0 0
+462 0 - 0 0
+540 0 B 0 -127
+542 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0
+700 0 B 0 -127
+702 0 - 0 0
+780 0 B 0 0
+782 0 - 0 0
+860 0 B 0 -127
+862 0 - 0 0
+940 0 B 0 0
+942 0 - 0 0
+1040 0 - 0 0

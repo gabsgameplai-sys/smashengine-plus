@@ -1,0 +1,7 @@
+fighters pokezenigame_trainer fox
+stage final
+items off
+dummy 1
+
+230 0 - 0 0
+4000 0 - 0 0

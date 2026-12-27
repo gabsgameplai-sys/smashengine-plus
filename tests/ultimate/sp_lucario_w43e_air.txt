@@ -1,0 +1,20 @@
+# lucario: Aura Sphere, Force Palm (away from Fox) and Extreme Speed in the air, each after a full jump, 220 ticks apart. Final Destination, items off, an idle Fox 72 units away. (wave 33c) Re-recorded in wave 43e with the probe naming the Force Palm burst (lucario_qigong).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_w43e_air.txt out.jsonl --ticks 1100
+fighters lucario fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+360 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 1 0
+548 0 - 0 0
+740 0 X 0 0
+742 0 - 0 0
+766 0 B 0 1
+768 0 - 0 0

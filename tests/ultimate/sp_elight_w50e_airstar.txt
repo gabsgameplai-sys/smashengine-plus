@@ -1,0 +1,14 @@
+# elight: a dash at Fox, a jump and Lucent Star (neutral B) in the air next to him. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_w50e_airstar.txt out.jsonl --ticks 700
+fighters elight fox
+stage end
+items off
+#! bodies
+dummy 1
+
+300 0 - -1 0
+313 0 - 0 0
+314 0 X -1 0
+316 0 - 0 0
+336 0 B 0 0
+338 0 - 0 0

@@ -1,0 +1,20 @@
+# Young Link's Spin Attack (up B, ref: ftlinkspecialhi.c) on Final Destination against a standing Fox at x=60. On the ground
+# (SpecialHi: the spinning blade's hitboxes, no rise), then from a full hop (SpecialAirHi: the rise, a drift reduced
+# by x38 / x3C, the fall into helpless landing), once more steered away from the stage and once into Fox (the hits).
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 100
+131 0 - 0 0
+300 0 X 0 0
+301 0 - 0 0
+320 0 B 0 100
+321 0 - 0 0
+560 0 X 0 0
+561 0 - 40 0
+580 0 B 60 100
+581 0 - 60 0
+700 0 - 0 0

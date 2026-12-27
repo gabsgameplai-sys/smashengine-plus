@@ -1,0 +1,11 @@
+# Kirby full-hops at 380 and presses B up at 410 (air Final Cutter) (S4P-G2).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kirby_hi_air.txt out.jsonl --ticks 600
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+395 0 - 0 0
+410 0 B 0 1
+412 0 - 0 0

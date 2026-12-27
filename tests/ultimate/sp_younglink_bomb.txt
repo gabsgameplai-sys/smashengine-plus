@@ -1,0 +1,17 @@
+# younglink: a bomb pulled (down B) and thrown at an idle Fox with A and the stick forward, a second pulled and thrown straight down, a third held until it explodes. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_bomb.txt out.jsonl --ticks 1300
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+390 0 A -1 0
+392 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+620 0 A 0 -1
+622 0 - 0 0
+800 0 B 0 -1
+802 0 - 0 0

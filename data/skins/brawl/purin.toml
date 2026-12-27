@@ -1,0 +1,15 @@
+# Jigglypuff (purin): corrections over the auto labels (data/skins/README.md). The studio cannot draw her model, so these
+# are from the texture atlases only.
+version = 1
+
+# the ears are fur (their pink was read as headwear, their dark inside as emblems)
+[[texture]]
+name = "FitPurin00Mimi0"
+label = "body.fur"
+
+# the pink fur around the eye drawn on the eye's quad (not a shirt)
+[[region]]
+texture = "FitPurin00Eye.00"
+island = 1
+cluster = 0
+label = "body.fur"

@@ -1,0 +1,11 @@
+# dedede: normals script 'nrm_x_dtilt' (dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_nrm_dtilt.txt out.jsonl --ticks 566
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+437 0 A 0 -0.6
+439 0 - 0 0

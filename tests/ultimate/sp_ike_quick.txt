@@ -1,0 +1,13 @@
+# ike: a dash at an idle Fox, Quick Draw (side B) through him, then Quick Draw held to its longest. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_quick.txt out.jsonl --ticks 900
+fighters ike fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B -1 0
+324 0 - 0 0
+520 0 B -1 0
+560 0 - 0 0

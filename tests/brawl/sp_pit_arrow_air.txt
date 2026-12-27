@@ -1,0 +1,12 @@
+# Brawl specials: Pit's Palutena's Bow in the air.
+# Port 0 full-hops on tick 220 and taps B on tick 245.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+245 0 B 0 0
+247 0 - 0 0
+420 0 - 0 0

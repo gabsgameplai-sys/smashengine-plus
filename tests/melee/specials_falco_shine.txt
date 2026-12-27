@@ -1,0 +1,26 @@
+# Falco's reflector (down B), as specials_fox_shine: the startup hit on a Fox dummy (Falco's
+# spike), held and released, a turn in the loop, the jump cancel, and an air shine. Falco runs
+# longer than Fox to stop about 12 units from port 1.
+fighters falco fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+193 0 - 0 0
+# ground shine: B with the stick down, held
+220 0 B 0 -127
+221 0 B 0 0
+240 0 - 0 0
+# shine again, turn round in the loop, then jump out of it
+270 0 B 0 -127
+271 0 B 0 0
+278 0 B -127 0
+280 0 B 0 0
+292 0 X 0 0
+293 0 - 0 0
+# air shine near the top of the jump, released
+302 0 B 0 -127
+303 0 B 0 0
+310 0 - 0 0

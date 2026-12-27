@@ -1,0 +1,12 @@
+# fox: a jump toward an idle Fox (facing left), then the air Fire Fox with the stick right and up (against the facing): the turn at the start of the rush. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_firefox_turnair.txt out.jsonl --ticks 800
+fighters fox fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+362 0 B 0.7 0.7
+364 0 - 0.7 0.7
+420 0 - 0 0

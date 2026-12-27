@@ -1,0 +1,11 @@
+# Steve: corrections over the auto labels (data/skins/README.md).
+# His face and forearms are bare skin but came out as clothing.top (his alternates are other people, so skin reads as clothing).
+# The texture's colour clusters mix his upper-arm skin with the shirt, so only the main skin-brown cluster can be fixed.
+version = 1
+
+# the skin-brown cluster of the body texture: face, hands and forearms
+[[region]]
+texture = "def_pickel_001_col"
+island = 1
+cluster = 2
+label = "skin.skin"

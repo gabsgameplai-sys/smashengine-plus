@@ -1,0 +1,13 @@
+# purin: Rollout charged 18 ticks (a middle charge) and released toward an idle Fox 72 units away, then a second one charged 70 ticks. Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_w42e_roll_mid.txt out.jsonl --ticks 900
+fighters purin fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+358 0 - -1 0
+360 0 - 0 0
+600 0 B 0 0
+670 0 - -1 0
+672 0 - 0 0

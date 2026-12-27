@@ -1,0 +1,13 @@
+# pickel: Create Block held on the block like sp_pickel_steve_blockhold, the special released at 800 instead of 843: does the block's life (131 records held, 67 not held) follow the hold? (wave 38, task 54c; ult.pickel.block-hold)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_blockhold_800.txt out.jsonl --ticks 900
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+640 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+723 0 B 0 0
+800 0 - 0 0

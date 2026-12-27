@@ -1,0 +1,29 @@
+# Captain Falcon: corrections over the auto labels (data/skins/README.md).
+# Every texture came out clothing.headwear because "cap" is a headwear keyword (cap_body, cap_equipment...).
+version = 1
+
+# the blue suit and its chest emblem
+[[texture]]
+name = "cap_body"
+label = "clothing.top"
+
+# boots, gloves, belt, shoulder pads
+[[texture]]
+name = "cap_equipment"
+label = "clothing.accessory"
+
+# the scarf
+[[texture]]
+name = "cap_scarf"
+label = "clothing.outer"
+
+# face and neck
+[[texture]]
+name = "cap_face"
+label = "skin.skin"
+
+# the eyeball
+[[region]]
+texture = "cap_face"
+island = 1
+label = "eye.iris"

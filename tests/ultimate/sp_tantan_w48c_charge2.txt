@@ -1,0 +1,13 @@
+# tantan (wave 48c): two down specials, then the neutral special held 120 ticks, Fox idle 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w48c_charge2.txt out.jsonl --ticks 1000
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+500 0 B 0 -1
+502 0 - 0 0
+700 0 B 0 0
+820 0 - 0 0

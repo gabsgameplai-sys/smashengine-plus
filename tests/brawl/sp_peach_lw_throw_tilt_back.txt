@@ -1,0 +1,11 @@
+# Brawl specials: Peach, Vegetable thrown backward with a tilt (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+300 0 A 50 0
+302 0 - 0 0
+450 0 - 0 0

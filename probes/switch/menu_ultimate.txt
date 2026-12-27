@@ -1,0 +1,175 @@
+# Menu script: boot to a Smash match, driven through player 1's pad (plugin/src/pad.rs).
+# run_probe.py joins [pre], [stage <name>], [p1 <fighter>], [cpu <fighter>] and [post] for a script.
+#
+#   press_until <scene> <buttons> <every>   tap <buttons> every <every> polls until the game registers
+#                                            a scene table containing <scene> (plugin/src/scene.rs)
+#   wait <polls>                             neutral pad
+#   pad <polls> <buttons> <x> <y>            hold; buttons as in the input script, sticks -1..1
+#   items_off                                keep the match's item frequency at "none" (NOTES.md)
+#   go                                       menus done
+#
+# [hold <screen>] sections are whole menu scripts for run_probe.py --menu-hold <screen>: drive to a menu screen and
+# stay there (no match; backdrop research, research/ui_backdrops.md).
+#
+# A poll is one nn::hid read of player 1's pad: one per frame in menus and in the match. The cursor
+# paths start by holding the stick into a screen corner ("home", where the cursor stops), then move
+# in segments of at most 20 frames with 5 neutral frames between, where the cursor moves ~5.2 px (of a
+# 960x540 screen) per frame; longer holds accelerate. Each run starts from the same save
+# (run_probe.py restores it), so the menus open in the same state every time.
+
+[pre]
+# opening movie -> title -> main menu (Smash) -> Smash (Smash) -> ruleset list. First-play pop-ups
+# (milestone, unlock, a random spirit) are dismissed by the same taps.
+press_until MeleeRuleScene A 90
+wait 150
+# the first ruleset: 2:30 time (the save's last used)
+pad 6 A 0 0
+wait 330
+
+[stage end]
+# stage select; the cursor starts on Random. Final Destination is the 7th icon of the first row.
+pad 50 - 1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 10 - 0 0
+pad 6 A 0 0
+wait 420
+
+[p1 mario]
+# character select; home the P1 hand to the top-left corner, then onto Mario (center ~(175,130))
+pad 90 - -1 1
+pad 5 - 0 0
+pad 20 - 0 -1
+pad 5 - 0 0
+pad 3 - 0 -1
+pad 5 - 0 0
+pad 20 - 1 0
+pad 5 - 0 0
+pad 11 - 1 0
+pad 5 - 0 0
+pad 6 A 0 0
+wait 20
+
+[p1 fox]
+# onto Fox (center ~(405,240))
+pad 90 - -1 1
+pad 5 - 0 0
+pad 20 - 0 -1
+pad 5 - 0 0
+pad 20 - 0 -1
+pad 5 - 0 0
+pad 5 - 0 -1
+pad 5 - 0 0
+pad 20 - 1 0
+pad 5 - 0 0
+pad 20 - 1 0
+pad 5 - 0 0
+pad 20 - 1 0
+pad 5 - 0 0
+pad 13 - 1 0
+pad 5 - 0 0
+pad 6 A 0 0
+wait 20
+
+[cpu_token]
+# home to the top-right corner, then onto the CPU's token, which starts on the random tile (~(705,240)); pick it up
+pad 90 - 1 1
+pad 5 - 0 0
+pad 20 - 0 -1
+pad 5 - 0 0
+pad 20 - 0 -1
+pad 5 - 0 0
+pad 5 - 0 -1
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 6 - -1 0
+pad 5 - 0 0
+pad 6 A 0 0
+wait 20
+
+[cpu fox]
+# carry the token 300 px left onto Fox and drop it
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 18 - -1 0
+pad 5 - 0 0
+pad 6 A 0 0
+wait 30
+
+[cpu mario]
+# carry the token 530 px left and 110 px up onto Mario and drop it
+pad 20 - 0 1
+pad 5 - 0 0
+pad 1 - 0 1
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 5 - 0 0
+pad 2 - -1 0
+pad 5 - 0 0
+pad 6 A 0 0
+wait 30
+
+[post]
+items_off
+# "Ready to fight": start
+pad 6 S 0 0
+wait 1
+go
+
+[rematch]
+# Between scripts of one session: quit the match from the pause menu (Quit is the 5th entry; confirm
+# "Yes"), dismiss the results, pick the same stage again (the stage select comes back with the cursor
+# on the last stage). The character select keeps the CPU's pick but clears player 1's, so run_probe.py
+# follows this with the [p1 <fighter>] and [post] sections.
+pad 6 S 0 0
+wait 30
+pad 4 d 0 0
+wait 8
+pad 4 d 0 0
+wait 8
+pad 4 d 0 0
+wait 8
+pad 4 d 0 0
+wait 8
+pad 6 A 0 0
+wait 20
+pad 4 - 1 0
+wait 8
+pad 6 A 0 0
+press_until CharaSelectScene A 60
+wait 200
+pad 6 A 0 0
+wait 420
+
+[hold rules]
+# The Smash mode screen (the rule set list, its red triangle backdrop): the same taps as [pre] up to the scene
+# registration, then nothing (the runs of 2026-12-17 all stayed on the rule-set list).
+press_until MeleeRuleScene A 90
+wait 4000000
+
+[hold css]
+# The character select: the same taps as [pre] and [stage end] (this route picks the stage first), then stay on the
+# select. CharaSelectScene registers with the whole Smash mode, so --hold-shots times count from the stage select.
+press_until MeleeRuleScene A 90
+wait 150
+pad 6 A 0 0
+wait 330
+pad 50 - 1 0
+pad 5 - 0 0
+pad 20 - -1 0
+pad 10 - 0 0
+pad 6 A 0 0
+wait 4000000

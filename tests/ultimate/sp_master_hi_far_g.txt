@@ -1,0 +1,12 @@
+# master (Byleth): the up special (Sword of the Creator) standing with Fox far away, twice, the second with the stick away from the facing at the start. A free whip on the ground, items off. Wave 38d.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_hi_far_g.txt out.jsonl --ticks 800
+fighters master fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 0
+560 0 - 1 0
+566 0 B 1 1
+568 0 - 0 0

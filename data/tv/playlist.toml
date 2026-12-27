@@ -1,0 +1,56 @@
+# The TV channel on the character select's Random button (FRONTEND §3.13 "The TV"; engine/frontend/app/tvchan.h).
+# The clips play in this order, end to end, as a channel that keeps airing: what is on is worked out from the wall clock and the
+# durations below (so keep them right to a second or two). `file` names a clip in data/tv/media/, which is never committed (they are
+# other people's videos): `python3 tools/themes/tv_import.py SRC` recompresses the player's own copies into it (360p HEVC + Opus,
+# about 350 kbps), and `gain` is each one's level against the shell's music (loudness measured, -20 LUFS). A clip that isn't in
+# media/ is simply skipped; with none, the Random button shows its theme's art as before.
+# While a cursor rests on the button the clip's sound takes over from the music and a credit card (FRONTEND §3.21) names the video and
+# links to it: title, uploader and url are shown there, so they credit the source.
+
+[[video]]
+file = "jX9hbbA-WP4.mkv"
+title = "Smash Brothers (documentary)"
+uploader = "Smash Brothers documentary"
+url = "https://www.youtube.com/watch?v=jX9hbbA-WP4"
+duration = 300
+gain = 1.0
+
+[[video]]
+file = "sfQ75gr2znA.mkv"
+title = "Super Smash Bros. Melee Reveal & Reactions (E3 2001)"
+uploader = "NintendoUp!"
+url = "https://www.youtube.com/watch?v=sfQ75gr2znA"
+duration = 261
+gain = 0.34
+
+[[video]]
+file = "YdDYoCU2kv0.mkv"
+title = "Super Smash Bros. - Mii Character Announce Trailer - E3 2014 - Eurogamer"
+uploader = "Eurogamer"
+url = "https://www.youtube.com/watch?v=YdDYoCU2kv0"
+duration = 138
+gain = 2.6
+
+[[video]]
+file = "KhsOW-_TwfU.mkv"
+title = "Respect Your Elders - Leffen Diss Track"
+uploader = "chillindude829"
+url = "https://www.youtube.com/watch?v=KhsOW-_TwfU"
+duration = 100
+gain = 0.68
+
+[[video]]
+file = "A60AjGrwEyo.mkv"
+title = "SS/Tang(Green) vs Zhu/Lucky(Blue)2"
+uploader = "TheWaffle77"
+url = "https://www.youtube.com/watch?v=A60AjGrwEyo"
+duration = 258
+gain = 0.16
+
+[[video]]
+file = "JB52Tgvd_7k.mkv"
+title = "E3 2003: The Experience"
+uploader = "Gamespot | VinnCo Archive"
+url = "https://www.youtube.com/watch?v=JB52Tgvd_7k"
+duration = 392
+gain = 0.3

@@ -1,0 +1,14 @@
+# kamui: a run right off Final Destination's right edge, a double jump with the stick held right, then at tick 414 the Dragon Lunge (B, stick left: the lunge turns toward the stage) from about (107, 8) so that the lance's tip meets the stage's right wall (a vertical face down to y -5, then the slanted underside) in or around the lance's collision window. No input after the lunge: the lance either sticks (SPECIAL_S_WALL) or the lunge ends. Wave 46d (claim ult.kamui.lance-wall). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_w46d_wall_b414.txt out.jsonl --ticks 600
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+374 0 - 1 0
+376 0 X 1 0
+378 0 - 1 0
+392 0 - -1 0
+414 0 B -1 0
+416 0 - -1 0

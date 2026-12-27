@@ -1,0 +1,23 @@
+# Young Link's Bomb thrown (ref: ftlinkspeciallw.c, itlinkbomb.c, ftCo_ItemThrow.c) on Final Destination against a standing Fox
+# at x=60. A bomb is pulled and thrown with a forward tilt (LightThrowF: the bomb's flight, its landing and slide on the
+# floor, the fuse blinking and exploding), and another is pulled in the air and dropped. (The C-stick smash throw is only
+# traced on Link: specials_link_lw_throw; Young Link's release is 0.11 off, melee.link.untraced.)
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 -100
+133 0 B 0 -100
+134 0 - 0 0
+210 0 - 50 0
+212 0 A 50 0
+213 0 - 0 0
+800 0 X 0 0
+801 0 - 0 0
+815 0 - 0 -100
+817 0 B 0 -100
+818 0 - 0 0
+900 0 - 0 0
+1000 0 - 0 0

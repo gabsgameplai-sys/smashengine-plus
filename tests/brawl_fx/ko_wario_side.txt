@@ -1,0 +1,13 @@
+# Brawl hits: Wario's forward smash on a standing Fox dummy (Final Destination).
+# Recorded with --ticks 356: the grounded victim slides past Final Destination's lip one tick longer in the game than here.
+fighters wario fox
+stage final
+items off
+percent 1 999
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+450 0 - 0 0

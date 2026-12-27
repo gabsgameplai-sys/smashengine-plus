@@ -1,0 +1,15 @@
+# Brawl hits: Toon Link's jab on a standing Fox dummy (Final Destination).
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+287 0 - 0 0
+320 0 A 0 0
+323 0 - 0 0
+332 0 A 0 0
+335 0 - 0 0
+344 0 A 0 0
+347 0 - 0 0
+460 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl hits: Link's forward smash (C-stick), then A pressed again at tick 350 for the second swing, on a standing Fox dummy.
+fighters link fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+287 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+350 0 A 0 0
+353 0 - 0 0
+500 0 - 0 0

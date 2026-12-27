@@ -1,0 +1,14 @@
+# Mario's forward smash at 300 is cancelled at its motion's cancel frame (350, AttackS4's main from msc script_292: CancelModule then
+# the ground group) by a second forward smash, the stick right with A pressed on that tick; then the stick holds -0.3 (S4P-G2, playtest
+# 2026-12-20; claim sm4sh.attack.s4-cancel).
+#   probes/cemu/run_probe.py tests/sm4sh/mech_s4_cancel_mario.txt out.jsonl --ticks 440
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 A 1 0
+302 0 - 0 0
+350 0 A 1 0
+351 0 - -0.3 0
+420 0 - 0 0

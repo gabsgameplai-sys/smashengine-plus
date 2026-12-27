@@ -1,0 +1,40 @@
+stage GrOt | Onett | gronett.c
+gobj 0 | logic | map anchors (no meshes) | traced | gronett.c:grOnett_801E3738 | 24 joints, no meshes; set up with an empty callbacks entry
+gobj 1 | unknown | dynamic model data (not a stage-created GObj) | unknown | gronett.c:grOnett_801E56FC | not passed to the stage's setup loop (0,2,5,4,3); grOnett_801E56FC returns descriptor 1 as a DynamicModelDesc for un_802FD8A0, so it is used by another system; what it shows is not traceable from gronett.c
+gobj 2 | sky | sky backdrop | traced | gronett.c:grOnett_801E38DC | anim set 0; draw pass 2 (far)
+depth 2 | far
+pass 2 | 2 | gronett.c:grOnett_801E38DC
+gobj 3 | hazard | traffic: four cars crossing the street | traced | gronett.c:grOnett_801E41C8,grOnett_801E43E0,grOnett_801E5030 | roots at joints 1,6,11,16 (secondary joints 5,10,15,20 used for effects); each root has a grMaterial hit item; two state machines run a car right-to-left and one left-to-right (X from 726 to -642); the right-to-left car stops/hits depending on fighters' positions and ranks
+joint 3 1 | hazard | car A root | traced | gronett.c:grOnett_801E41C8 | car_jobjs[1]; X driven by state machine
+joint 3 6 | hazard | car B root | traced | gronett.c:grOnett_801E41C8 | car_jobjs[2]
+joint 3 11 | hazard | car C root | traced | gronett.c:grOnett_801E41C8 | car_jobjs[0]
+joint 3 16 | hazard | car D root | traced | gronett.c:grOnett_801E41C8 | car_jobjs[3]
+joint 3 5 | effect | car A effect anchor | inferred | gronett.c:grOnett_801E43E0 | car_jobjs2; used as the position for grLib_801C9808 effect 0x2C while a car spins out
+joint 3 10 | effect | car B effect anchor | inferred | gronett.c:grOnett_801E41C8 | car_jobjs2[2]
+joint 3 15 | effect | car C effect anchor | inferred | gronett.c:grOnett_801E41C8 | car_jobjs2[0]
+joint 3 20 | effect | car D effect anchor | inferred | gronett.c:grOnett_801E41C8 | car_jobjs2[3]
+moves 3 | car X translation each frame by car_speed (right-to-left) and speed_b (left-to-right) | gronett.c:grOnett_801E43E0
+effect 3 5 | 0x2C | grLib_801C9808 spawned each frame while a hit car is spinning (state 4) | gronett.c:grOnett_801E43E0
+item 3 | car hit items | four grMaterial items on the car roots, enabled by Item_80268E5C when the car is driving; when hit a car spins away | gronett.c:grOnett_801E41C8,grOnett_801E5030
+gobj 4 | platform | collapsing rooftop platforms (two) | traced | gronett.c:grOnett_801E3CE4,grOnett_801E3DA0,grOnett_801E40E4 | coll lines 3 and 4 link to joints 1 and 3 of this GObj; landing counts hits; a state machine plays anims 1-5 (shake, collapse with sounds 0x5F373/0x5F374, collision removed at frames 20 and 90), waits random time, then flickers back (joints 5, 2, 4 toggled) and re-adds the lines
+joint 4 1 | platform | platform 1 (coll line 3) | traced | gronett.c:grOnett_801E3CE4 | collision-linked joint
+joint 4 3 | platform | platform 2 (coll line 4) | traced | gronett.c:grOnett_801E3CE4 | collision-linked joint
+joint 4 5 | prop | flicker piece | inferred | gronett.c:grOnett_801E3DA0 | hidden/shown during state 7 flicker
+joint 4 2 | prop | flicker piece | inferred | gronett.c:grOnett_801E3DA0 | hidden/shown during state 7 flicker
+joint 4 4 | prop | flicker piece | inferred | gronett.c:grOnett_801E3DA0 | hidden/shown during state 7 flicker
+moves 4 | anim sets 0-5 chosen by state (intact, shake, collapse, collapse2, down); collision lines removed with mpLib_80057BC0 and re-added with mpJointListAdd | gronett.c:grOnett_801E3DA0
+gobj 5 | geometry | main stage with two bouncing awnings | traced | gronett.c:grOnett_801E3A34,grOnett_801E3C60,grOnett_801E5214 | InitMapColl; coll lines 0 and 1 link to joints 14 and 15 (the awnings); per-frame spring-damper moves their Y when landed on; wind and map collision update; camera subject adjusted on collision; flags (1<<30)|(1<<31)
+joint 5 14 | platform | left awning (spring-bounces) | traced | gronett.c:grOnett_801E3A34,grOnett_801E5214 | awnings[0]; Y = initial Y plus damped displacement
+joint 5 15 | platform | right awning (spring-bounces) | traced | gronett.c:grOnett_801E3A34,grOnett_801E5214 | awnings[1]
+joint 5 6 | effect | periodic ambient effect source | inferred | gronett.c:grOnett_801E5538 | position (with offset 15.75, 40, 28.25) where generator 0x7530 is started and stopped on random timers
+joint 5 16 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | Ground_801C4E70 argument
+joint 5 17 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | argument
+joint 5 18 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | argument
+joint 5 19 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | argument
+joint 5 20 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | argument
+joint 5 21 | logic | stage_info anchor position | traced | gronett.c:grOnett_801E3A34 | argument
+moves 5 14 | spring-damper dip when a fighter lands, then rebound | gronett.c:grOnett_801E5214
+moves 5 15 | same | gronett.c:grOnett_801E5214
+effect 5 14 | 0x7533 | grLib_801C9808 awning bounce effect with sound 0x5F375 | gronett.c:grOnett_801E5214
+effect 5 15 | 0x7533 | same | gronett.c:grOnett_801E5214
+effect 5 6 | 0x7530 | generator started and stopped at random intervals | gronett.c:grOnett_801E5538

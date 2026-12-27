@@ -1,0 +1,13 @@
+# Brawl specials: Ike's Quick Draw ground dash run off the ledge (Final Destination).
+# Port 0 (Ike, x=+60) runs right from tick 215 to 222, then taps side-B (stick right) on tick 285, the dash passing the edge
+# at x=85.6; port 1 (Fox) is a dummy.
+# Expect: SpecialSDash ends in SpecialSEnd at the edge (execFixPos: Ground.isStCliff) and the fall.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+222 0 - 0 0
+285 0 B 127 0
+287 0 - 0 0

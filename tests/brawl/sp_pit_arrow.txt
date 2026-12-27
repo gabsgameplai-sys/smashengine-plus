@@ -1,0 +1,11 @@
+# Brawl specials: Pit's Palutena's Bow tapped on the ground (Final Destination).
+# Port 0 (Pit, x=+60) taps B on tick 285; port 1 (Fox) is a dummy.
+# Expect: SpecialN, the arrow, the end.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 0
+287 0 - 0 0
+420 0 - 0 0

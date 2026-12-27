@@ -1,0 +1,18 @@
+# The Green Shell thrown into Mario (ref: itGShellThrownSetStatus, itGShellCommonProcHit, itGShellFallProcMap): Fox picks
+# up the shell (mask 0x20000) at x -750 and throws it forward: it hits Mario in the air at 1250 and bounces off up and
+# back (a random health of 0..3 and a random part of its speed), falls and rests.
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 20000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 - 30 0
+1241 1 A 30 0
+1242 1 - 0 0
+1600 1 - 0 0

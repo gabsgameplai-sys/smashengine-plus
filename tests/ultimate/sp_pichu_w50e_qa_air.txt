@@ -1,0 +1,14 @@
+# pichu: a dash and a jump at an idle Fox, then Quick Attack (up B, then toward him) in the air. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_w50e_qa_air.txt out.jsonl --ticks 700
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 X -1 0
+312 0 - -1 0
+330 0 B 0 1
+332 0 - 0 0
+336 0 - -0.7 0.7
+360 0 - 0 0

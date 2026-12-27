@@ -1,0 +1,14 @@
+# Brawl specials: Marth's Dancing Blade in the air (Final Destination).
+# Port 0 (Marth, x=+60) full-hops on tick 220 and presses side-B on ticks 232 and 246; port 1 (Fox) is a dummy.
+# Expect: the air SpecialS (stop energy mode 6 from the speed x IC 4002, gravity from IC 4004 when rising).
+fighters marth fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B -100 0
+234 0 - 0 0
+246 0 B 0 0
+248 0 - 0 0

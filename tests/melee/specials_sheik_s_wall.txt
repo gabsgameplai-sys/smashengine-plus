@@ -1,0 +1,20 @@
+# The Chain into the stage's side (ref: itseakchain.c fn_802BB44C -> it_802BCF2C): she hangs from the left ledge of Final Destination, lets
+# go (facing the stage) and throws the chain at the wall under the ledge. The tip hits it while still unrolling (it_802BBD64 returns 1:
+# a wall in `& 0xFFF`), its x speed turns (attrs x58) and the chain goes on in its bounced state (gravity on the links already out, the
+# hitboxes off) until it is out. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+136 0 - -127 0
+190 0 - 0 0
+200 0 - 0 -127
+203 0 - 0 0
+209 0 B 100 0
+210 0 B 0 0
+260 0 - 0 0
+# --ticks 320

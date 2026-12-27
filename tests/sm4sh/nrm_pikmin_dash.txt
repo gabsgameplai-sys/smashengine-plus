@@ -1,0 +1,10 @@
+# pikmin: normals script 'nrm_dash' (dashatk): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_pikmin_dash.txt out.jsonl --ticks 508
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 A 1 0
+364 0 - 0 0

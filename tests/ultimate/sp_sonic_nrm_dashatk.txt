@@ -1,0 +1,10 @@
+# sonic: normals script 'nrm_dash' (dashatk): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_nrm_dashatk.txt out.jsonl --ticks 612
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+392 0 A -1 0
+394 0 - 0 0

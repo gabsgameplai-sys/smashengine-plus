@@ -1,0 +1,12 @@
+# shizue: a dash at an idle Fox (stick released at 334), side B 4 ticks later: the Fishing Rod's catch search at a fitted distance (wave 37a). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_r334.txt out.jsonl --ticks 520
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 B -1 0
+340 0 - 0 0

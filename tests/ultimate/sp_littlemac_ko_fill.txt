@@ -1,0 +1,31 @@
+# littlemac: the KO Meter from damage: Little Mac set to 98 percent at 305 (the probe adds the damage without the game's damage event: the meter stays 0), Fox's blaster into him three times from 40 units behind (the meter from damage taken, x 1), his neutral special at 470 (the meter is not full: the Straight Lunge, held to its dash), then Fox placed in front for three jabs (the meter from damage dealt, x 0.3 x the 1v1 1.2) and behind for two more blaster shots. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,f4f,i100000bd,b200000ea" tests/ultimate/sp_littlemac_ko_fill.txt out.jsonl --ticks 950
+#   (PB-W-U-METERS; claims ult.littlemac.ko-gage-*)
+fighters littlemac fox
+stage end
+items off
+percent 0 98 305
+
+place 300 0 0 0 1
+place 300 1 -40 0 1
+320 1 B 0 0
+322 1 - 0 0
+360 1 B 0 0
+362 1 - 0 0
+400 1 B 0 0
+402 1 - 0 0
+470 0 B 0 0
+472 0 - 0 0
+place 600 0 0 0 1
+place 600 1 16 0 -1
+610 0 A 0 0
+612 0 - 0 0
+660 0 A 0 0
+662 0 - 0 0
+710 0 A 0 0
+712 0 - 0 0
+place 760 1 -40 0 1
+780 1 B 0 0
+782 1 - 0 0
+820 1 B 0 0
+822 1 - 0 0

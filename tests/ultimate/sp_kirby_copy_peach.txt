@@ -1,0 +1,21 @@
+# kirby: a dash at an idle peach, Inhale (B tapped) and the catch, B again at 425 (the swallow: the peach copy; the peach is spat as a star behind him), then the copied neutral special (Kirby faces away from the peach he spat) on the ground (tap at 540, held 600-660) and in the air (after a jump, tap at 760). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_peach.txt out.jsonl --ticks 940
+fighters kirby peach
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+540 0 B 0 0
+542 0 - 0 0
+600 0 B 0 0
+660 0 - 0 0
+730 0 X 0 0
+732 0 - 0 0
+760 0 B 0 0
+762 0 - 0 0

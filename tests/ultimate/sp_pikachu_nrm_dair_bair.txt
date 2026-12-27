@@ -1,0 +1,25 @@
+# pikachu: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_nrm_dair_bair.txt out.jsonl --ticks 1029
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+434 0 - -0.7 0
+447 0 - 0 0
+449 0 X 0 0
+451 0 - 0 0
+458 0 - 0 0 0 -1
+460 0 - 0 0
+461 0 - 0 0
+565 0 - -1 0
+579 0 - 0 0
+601 0 - -0.7 0
+603 0 - 0 0
+605 0 X -0.5 0
+607 0 - -0.5 0
+614 0 - -0.5 0 1 0
+616 0 - 0 0
+617 0 - 0 0

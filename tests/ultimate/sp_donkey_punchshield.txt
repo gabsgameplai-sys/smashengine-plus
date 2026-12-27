@@ -1,0 +1,13 @@
+# donkey: a dash to Fox, who holds his shield (port 1: R from tick 340), then Giant Punch tapped twice (the second press fires it) at the shield. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_punchshield.txt out.jsonl --ticks 760
+fighters donkey fox
+stage end
+items off
+
+340 1 R 0 0
+344 0 - -1 0
+376 0 - 0 0
+382 0 B 0 0
+384 0 - 0 0
+404 0 B 0 0
+406 0 - 0 0

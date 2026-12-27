@@ -1,0 +1,23 @@
+# captain: the four specials in the air, each after a full jump (Falcon Punch, Raptor Boost away from Fox: it ends at the ledge, then the ledge jump, Falcon Dive 60 ticks after it, Falcon Kick). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_air.txt out.jsonl --ticks 1260
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 1 0
+548 0 - 0 0
+740 0 X 0 0
+742 0 - 0 0
+800 0 B 1 1
+802 0 - 0 0
+990 0 X 0 0
+992 0 - 0 0
+1016 0 B 0 -1
+1018 0 - 0 0

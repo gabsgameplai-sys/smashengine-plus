@@ -1,0 +1,14 @@
+# packun: Piranhacopter (up special) from the ground with the stick neutral (rises, falls back, lands), then at 640 drifting toward Fox
+# (the stick half left 660 .. 720). The sound log is the point (the helicopter loop's plays and stops).
+#   probes/switch/run_probe.py --headless --soundlog tests/ultimate/sp_packun_upsnd.txt out.jsonl --ticks 960
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+344 0 - 0 0
+640 0 B 0 1
+644 0 - 0 0
+660 0 - -0.5 0
+720 0 - 0 0

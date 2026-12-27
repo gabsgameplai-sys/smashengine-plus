@@ -1,0 +1,44 @@
+version = 1
+# Jigglypuff (Smash 4)
+
+# the mouth texture is mostly the pink face patch around the mouth: body, not the inside of the mouth
+[[texture]]
+name = "nut_401e000e"
+label = "body.fur"
+
+# the dark insides of the open mouths
+[[region]]
+texture = "nut_401e000e"
+island = 1
+cluster = 1
+label = "mouth.inside"
+
+[[region]]
+texture = "nut_401e000e"
+island = 1
+cluster = 2
+label = "mouth.inside"
+
+[[region]]
+texture = "nut_401e000e"
+island = 2
+cluster = 1
+label = "mouth.inside"
+
+[[region]]
+texture = "nut_401e000e"
+island = 4
+cluster = 2
+label = "mouth.inside"
+
+[[region]]
+texture = "nut_401e000e"
+island = 9
+cluster = 3
+label = "mouth.inside"
+
+[[region]]
+texture = "nut_401e000e"
+island = 10
+cluster = 2
+label = "mouth.inside"

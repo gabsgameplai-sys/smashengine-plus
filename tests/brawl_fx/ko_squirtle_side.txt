@@ -1,0 +1,12 @@
+# Brawl: squirtle's forward smash (C-stick) on a standing Fox dummy, at the reach of its outermost hitbox.
+fighters pokezenigame_solo fox
+stage final
+items off
+percent 1 999
+dummy 1
+
+216 0 - -127 0
+283 0 - 0 0
+345 0 - 0 0 -127 0
+348 0 - 0 0 0 0
+425 0 - 0 0

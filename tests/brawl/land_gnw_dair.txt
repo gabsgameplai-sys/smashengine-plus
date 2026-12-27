@@ -1,0 +1,11 @@
+# Brawl hits: Game & Watch's dair aerial landing in place, nobody near (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+230 0 X 0 0
+232 0 - 0 0
+246 0 - 0 0 0 -127
+248 0 - 0 0
+400 0 - 0 0

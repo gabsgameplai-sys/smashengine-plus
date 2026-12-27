@@ -1,0 +1,13 @@
+# Olimar's party (PB-S4-OLIMAR, claims sm4sh.pikmin.party): The Pikmin line while Olimar runs, turns and stops (no move)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_run_follow.txt out.jsonl --ticks 560
+# Final Destination, Fox (dummy) stands still, items off. Olimar runs from tick 300 to the stand-off (13 units) unless the script says otherwise.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 - -1 0
+380 0 - 0 0
+400 0 - -1 0
+450 0 - 0 0

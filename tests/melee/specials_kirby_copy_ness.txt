@@ -1,0 +1,21 @@
+# Copy Ness (ref: ftkirbyspecialness.c): Kirby swallows Ness and takes PK Flash (NsSpecialN*: the orb comes out of his waist,
+# B held steers and grows it, letting go bursts it), first held briefly, then held long.
+fighters kirby ness
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+470 0 - 0 0
+560 0 B 0 0
+600 0 B 60 0
+640 0 B 0 0
+700 0 - 0 0
+820 0 - 0 0

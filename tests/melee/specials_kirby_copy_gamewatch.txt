@@ -1,0 +1,25 @@
+# Copy Mr. Game & Watch (ref: ftkirbyspecialgamewatch.c): Kirby swallows Game & Watch and takes Chef (GwSpecialN: the pan's sausages,
+# the move kept on with B; the air Chef).
+fighters kirby gamewatch
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0
+452 0 B 0 0
+454 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+566 0 B 0 0
+568 0 - 0 0
+720 0 - 0 0

@@ -1,0 +1,17 @@
+# Brawl specials: Ike's Counter taking a jab from behind (Final Destination).
+# Port 0 (Ike, x=+60) dashes right from tick 215 to 217 (turning his back on Fox) and presses down-B on tick 286; port 1 (Fox,
+# x=-60) runs right from tick 215 to 266 and jabs on tick 295.
+# Expect: SpecialLw (0x115), the jab met by the counter part, then SpecialLwHit (0x121) with Ike turned round to face Fox
+# (ftIke::notifyEventCollisionShieldCheck: Posture.setLr(RA-Float 5)).
+fighters ike fox
+stage final
+items off
+
+215 0 - 127 0
+215 1 - 127 0
+217 0 - 0 0
+266 1 - 0 0
+286 0 B 0 -100
+288 0 - 0 0
+295 1 A 0 0
+297 1 - 0 0

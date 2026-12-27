@@ -1,0 +1,21 @@
+# toonlink: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_toonlink_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1317
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+402 0 - 0 0
+434 0 - 0 0 0 1
+436 0 - 0 0
+532 0 - -1 0
+548 0 - 0 0
+584 0 - 0 0 0 -1
+586 0 - 0 0
+1153 0 - 1 0
+1185 0 - 0 0
+1214 0 - 0.35 0
+1218 0 - 0 0
+1220 0 A 0.5 0
+1222 0 - 0 0

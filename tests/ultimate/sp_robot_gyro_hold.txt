@@ -1,0 +1,12 @@
+# robot: the Gyro (down B) held 60 ticks then released, then a tap. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_robot_gyro_hold.txt out.jsonl --ticks 900
+fighters robot fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 0
+400 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0

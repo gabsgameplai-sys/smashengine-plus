@@ -1,0 +1,13 @@
+# Ryu holds the attack button 3 ticks (dtilt) at a standing Fox, Final Destination, no damage.
+#   probes/cemu/run_probe.py tests/sm4sh/ryu_hold_dtilt_3.txt out.jsonl --ticks 480
+# Recorded for S4-11 (research/sm4sh/status_log.md); the generator is tools/sm4/gen_ryu_pikmin.py.
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+356 0 - 0 0
+394 0 - 0 -0.5
+396 0 A 0 -0.5
+399 0 - 0 0

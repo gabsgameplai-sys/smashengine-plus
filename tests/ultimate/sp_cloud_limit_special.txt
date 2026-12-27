@@ -1,0 +1,26 @@
+# cloud: Limit Break from the charge and a Limit special ending it: the down special held from 310 (param_special_lw limit_gauge_add 0.3 a frame: Limit Break at 100), a run to the right in Limit at 720 (the light weight table power_up_limit_break), Blade Beam at 820 with Fox 60 units away (the Limit version; Limit ends after it), a run again at 920 (the plain speeds) and a second Blade Beam at 1020 (the plain one). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,b200000e0,b200000e1,b200000e2,i100000c5" tests/ultimate/sp_cloud_limit_special.txt out.jsonl --ticks 1150
+#   (PB-W-U-METERS; claims ult.cloud.limit-*)
+fighters cloud fox
+stage end
+items off
+
+place 300 0 -60 0 1
+place 300 1 70 0 -1
+310 0 B 0 -1
+312 0 - 0 0
+place 710 0 -60 0 1
+720 0 - 1 0
+760 0 - 0 0
+place 810 0 -20 0 1
+place 810 1 40 0 -1
+820 0 B 0 0
+822 0 - 0 0
+place 910 0 -60 0 1
+place 910 1 70 0 -1
+920 0 - 1 0
+960 0 - 0 0
+place 1010 0 -20 0 1
+place 1010 1 40 0 -1
+1020 0 B 0 0
+1022 0 - 0 0

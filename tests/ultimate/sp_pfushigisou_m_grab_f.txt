@@ -1,0 +1,17 @@
+# Ivysaur: grab, two pummels, forward throw against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pfushigisou_m_grab_f.txt out.jsonl --ticks 639
+fighters pfushigisou fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+416 0 - 0 0
+439 0 Z 0 0
+441 0 - 0 0
+474 0 A 0 0
+475 0 - 0 0
+489 0 A 0 0
+490 0 - 0 0
+519 0 - -1 0
+524 0 - 0 0

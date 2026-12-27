@@ -1,0 +1,65 @@
+# reflet: jabs into the air on Dream Land (Fox, a neutral CPU, on the other platform), for the jab chain without a contact:
+# A one tick every 6 ticks from 300, four ticks every 10 from 420, held 560 .. 659, every 2 ticks from 720, three ticks every 14 from 840.
+#   probes/switch/run_probe.py --headless tests/ultimate/jab_whiff_reflet.txt out.jsonl --ticks 960
+fighters reflet fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 A 0 0
+301 0 - 0 0
+306 0 A 0 0
+307 0 - 0 0
+312 0 A 0 0
+313 0 - 0 0
+318 0 A 0 0
+319 0 - 0 0
+324 0 A 0 0
+325 0 - 0 0
+330 0 A 0 0
+331 0 - 0 0
+420 0 A 0 0
+424 0 - 0 0
+430 0 A 0 0
+434 0 - 0 0
+440 0 A 0 0
+444 0 - 0 0
+450 0 A 0 0
+454 0 - 0 0
+460 0 A 0 0
+464 0 - 0 0
+560 0 A 0 0
+660 0 - 0 0
+720 0 A 0 0
+721 0 - 0 0
+722 0 A 0 0
+723 0 - 0 0
+724 0 A 0 0
+725 0 - 0 0
+726 0 A 0 0
+727 0 - 0 0
+728 0 A 0 0
+729 0 - 0 0
+730 0 A 0 0
+731 0 - 0 0
+732 0 A 0 0
+733 0 - 0 0
+734 0 A 0 0
+735 0 - 0 0
+736 0 A 0 0
+737 0 - 0 0
+738 0 A 0 0
+739 0 - 0 0
+740 0 A 0 0
+741 0 - 0 0
+742 0 A 0 0
+743 0 - 0 0
+840 0 A 0 0
+843 0 - 0 0
+854 0 A 0 0
+857 0 - 0 0
+868 0 A 0 0
+871 0 - 0 0
+882 0 A 0 0
+885 0 - 0 0
+960 0 - 0 0

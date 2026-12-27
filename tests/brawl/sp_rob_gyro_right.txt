@@ -1,0 +1,15 @@
+# Brawl specials: R.O.B., the Gyro thrown to the right from the left of the stage, away from the dummy (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 - 0 0
+262 0 - 50 0
+272 0 - 0 0
+285 0 B 0 -100
+289 0 - 0 0
+308 0 B 0 0
+310 0 - 0 0
+560 0 - 0 0

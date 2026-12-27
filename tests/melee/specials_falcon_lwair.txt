@@ -1,0 +1,22 @@
+# Captain Falcon's Falcon Kick in the air (ref: ftcaptainspeciallw.c) on Final Destination; port 1
+# is a standing Falcon dummy at x=60. A short hop kick that lands (SpecialAirLw -> SpecialAirLwEnd
+# at speciallw_landing_lag_mul, with its traction); then a full hop and a double jump back left
+# and a kick from high enough to end in the air (SpecialAirLwEndAir), which lands into
+# SpecialAirLwEnd (the same landing callback).
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+136 0 B 0 -100
+137 0 - 0 0
+220 0 X 0 0
+227 0 - 0 0
+240 0 X -127 0
+241 0 - 0 0
+250 0 B 0 -100
+251 0 - 0 0
+380 0 - 0 0

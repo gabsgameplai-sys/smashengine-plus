@@ -1,0 +1,13 @@
+# Brawl specials: as sp_olimar_hurt_ftilt with Fox's tilt three ticks later.
+fighters pikmin fox
+stage final
+items off
+
+215 0 - -127 0
+255 0 - 0 0
+300 0 B -127 0
+302 0 - 0 0
+314 1 A 50 0
+316 1 - 50 0
+324 1 - 0 0
+600 0 - 0 0

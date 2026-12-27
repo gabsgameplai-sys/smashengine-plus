@@ -1,0 +1,19 @@
+# Peach's up-B from high up on Final Destination (ref: ftpeachspecialhi.c); port 1 stands still.
+# A full hop, a double jump, then an air up-B angled left (lstick_angle) at the top; the parasol
+# stays open, drifting right into the dummy (the parasol fall's own hitbox hits it), until she
+# lands in LandingFallSpecial (the parasol timer, ftCommonData.x59C, is longer than this fall).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+140 0 - 0 0
+160 0 X 0 0
+161 0 - 0 0
+185 0 B -70 110
+187 0 - 0 0
+260 0 - 60 0
+385 0 - 0 0
+450 0 - 0 0

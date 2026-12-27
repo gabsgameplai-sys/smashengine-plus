@@ -1,0 +1,12 @@
+# Samus's Z-air (the air Grapple Beam, ftCo_AirCatch.c) on Final Destination: a short hop and Z at the top: AirCatch (357), the beam flies out its 45 links, falls limp and is taken back in, then the landing. The tip's two damage hitboxes (the hand and bone 139) ride its joint.
+fighters samus fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+165 0 Z 0 0
+167 0 - 0 0
+290 0 - 0 0

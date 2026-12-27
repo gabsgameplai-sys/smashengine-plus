@@ -1,0 +1,16 @@
+# Captain Falcon's Falcon Kick on the ground (ref: ftcaptainspeciallw.c) on Final Destination;
+# port 1 is a standing Falcon dummy at x=60. A kick that whiffs, to its end (SpecialLw ->
+# SpecialLwEnd at speciallw_ground_lag_mul), then one into the dummy: the hit slows the kick
+# (deal_dmg_cb multiplies its speed by speciallw_on_hit_spd_modifier), which still runs off the
+# stage's edge, going on in the air (SpecialLw airborne, then SpecialLwEndAir and Fall).
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -100
+131 0 - 0 0
+215 0 B 0 -100
+216 0 - 0 0
+260 0 - 0 0

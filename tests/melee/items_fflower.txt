@@ -1,0 +1,28 @@
+# probe: items on (very high), Fire Flowers only; Fox (port 2) picks the first up, turns and shoots its flames at Fox (port 1): a held
+# stream, a tap, a stream from a jump that lands, then one long stream until it is empty and an empty shot; then a smash throw
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 25
+10 0 - 0 0
+225 1 - 60 0
+243 1 - 0 0
+310 1 A 0 0
+311 1 - 0 0
+330 1 - -40 0
+336 1 - 0 0
+360 1 A 0 0
+420 1 - 0 0
+470 1 A 0 0
+471 1 - 0 0
+540 1 X 0 0
+541 1 - 0 0
+548 1 A 0 0
+590 1 - 0 0
+640 1 A 0 0
+1240 1 - 0 0
+1300 1 A 0 0
+1301 1 - 0 0
+1380 1 A 127 0
+1381 1 - 0 0

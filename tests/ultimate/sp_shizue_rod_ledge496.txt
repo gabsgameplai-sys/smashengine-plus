@@ -1,0 +1,14 @@
+# shizue: Fox (port 1) dashes off the left edge, jumps back and hangs on the ledge; she dashes left (stick released at 496) and casts the rod toward it (wave 37a). Final Destination, items off, Fox is scripted (no dummy), the left ledge.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_rod_ledge496.txt out.jsonl --ticks 700
+fighters shizue fox
+stage end
+items off
+
+
+300 1 - -1 0
+325 1 X 1 0
+327 1 - 0 0
+440 0 - -1 0
+496 0 - 0 0
+500 0 B -1 0
+502 0 - 0 0

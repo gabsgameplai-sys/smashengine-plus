@@ -1,0 +1,11 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) thrown toward the right edge with Fox far behind: its walk, its turn at the floor's end, the walk back, the grab of Fox and the blast. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_turn.txt out.jsonl --ticks 760
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+place 380 0 30 0 1
+place 380 1 -40 0 1
+390 0 B 0 -1
+392 0 - 0 0

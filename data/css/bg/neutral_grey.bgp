@@ -1,0 +1,24 @@
+# A flat neutral mid grey, no flames, no clouds, no HUD, no vignette or grain: the look studio's reference ground for
+# balancing the select screen with nothing tinting it (palette all grey, so grade / duotone / rim / inner shadow add no hue).
+spikes = 0
+ribbons = 0
+core_size = 0
+frac_layers = 0
+frac_amt = 0
+cloud_amt = 0
+hud_amt = 0
+zoom_bg = 0
+zoom_fg = 0
+bloom = 0
+vignette = 0
+grain = 0
+bg0 = #7f7f7f
+bg1 = #7f7f7f
+ink0 = #1a1a1a
+ink1 = #7f7f7f
+ink2 = #e6e6e6
+light = #ffffff
+accent = #7f7f7f
+hud = #cccccc
+fg = #f2f2f2
+paper = #1a1a1a

@@ -1,0 +1,17 @@
+# Corrin's Counter Surge takes Fox's forward smash and the waterdragon article hits back for 18.52 (14.7 x 1.2 x 1.05). Smoke
+# scenario (claims sm4sh.kamui.limb-*, sm4sh.kamui.counter), the inputs of sp_kamui_lw_hit.txt.
+# base: hits/hits_jab.jsonl
+# expect: state_seen 0 356
+# expect: percent_gt 1 18
+fighters kamui fox
+stage end
+items off
+
+300 0 - 1 0
+352 0 - 0 0
+378 0 - 0.7 0
+400 0 - 0 0
+405 1 A -1 0
+407 1 - 0 0
+408 0 B 0 -1
+409 0 - 0 0

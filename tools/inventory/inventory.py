@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""The stage and music inventory: every stage and track of each game in the user's library,
+with preview art and clips, and a local picker page (FRONTEND §3.16, tools/inventory/page/README.md).
+
+    python3 tools/inventory/inventory.py                  # everything, then the page
+    python3 tools/inventory/inventory.py --only brawl,ultimate   # re-run some sources, then the page
+    python3 tools/inventory/inventory.py --page           # only rebuild the page from data/*.json
+
+Output (never the repo): $SM_CACHE_DIR/inventory/
+    index.html, app.js, style.css, README.md   the picker (open index.html via file://)
+    inventory.js                                all sources' stages and tracks (window.INVENTORY)
+    data/<source>.json                          one source's records (the family modules write them)
+    data/_engine.tsv                            `sminv stages`: what the engine's session lists and loads
+    img/<source>/*.webp, audio/<source>/*.ogg   preview images and clips
+    work/<source>/                              extracted inputs
+
+Needs: the `sminv` and `artdec` targets built in $SMINV_BUILD (default build-fe), ffmpeg (libopus), ImageMagick,
+bsdtar/unrar; ultx for Ultimate. Nothing plays sound: clips are encoded to files with SDL_AUDIO_DRIVER=dummy.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import inv_common as C  # noqa: E402
+
+FAMILIES = [   # module, its sources (in run order)
+    ('inv_ssb64', ['ssb64']),
+    ('inv_melee', ['melee']),
+    ('inv_brawl', ['brawl']),
+    ('inv_sm4sh', ['sm4sh']),
+    ('inv_ult', ['ultimate']),
+]
+PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page')
+
+
+def engine_stages():
+    """{"<game>:<engine name>": (label, ok)} from `sminv stages` (every game the engine opens)."""
+    p = os.path.join(C.OUT, 'data', '_engine.tsv')
+    r = C.run([C.SMINV, 'stages'], capture_output=True, text=True)
+    if r.returncode == 0 and r.stdout.strip():
+        with open(p, 'w') as f:
+            f.write(r.stdout)
+    elif not os.path.exists(p):
+        print('sminv stages failed:', r.stderr[-400:])
+        return {}
+    res = {}
+    for line in open(p):
+        parts = line.rstrip('\n').split('\t')
+        if len(parts) == 5 and parts[2] != '-':
+            res['%s:%s' % (parts[0], parts[2])] = (parts[3], parts[4] == 'ok')
+    return res
+
+
+def run_families(only):
+    for mod, sources in FAMILIES:
+        want = [s for s in sources if not only or s in only]
+        if not want:
+            continue
+        if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), mod + '.py')):
+            print('== %s: not written yet; skipped' % mod)
+            continue
+        t = time.time()
+        print('== %s: %s' % (mod, ','.join(want)), flush=True)
+        m = __import__(mod)
+        m.main(want)
+        print('   %.0f s' % (time.time() - t), flush=True)
+
+
+def build_page(eng):
+    sources, summary = [], []
+    for sid in C.ORDER:
+        p = os.path.join(C.OUT, 'data', sid + '.json')
+        if not os.path.exists(p):
+            continue
+        d = json.load(open(p, encoding='utf-8'))
+        for st in d['stages']:
+            e = st.get('engine')
+            st['playable'] = bool(e and e in eng and eng[e][1])
+            if e and e in eng and not eng[e][1]:
+                st['notes'] = (st['notes'] + '; ' if st['notes'] else '') + 'the engine lists it but it does not load yet'
+        sources.append(d)
+        S, T = d['stages'], d['tracks']
+        summary.append({'source': sid, 'label': d['label'], 'stages': len(S), 'playable': sum(s['playable'] for s in S),
+                        'stage_art': sum(1 for s in S if s['image']), 'new_stages': sum(1 for s in S if s['status'] == 'new'),
+                        'tracks': len(T), 'titled': sum(1 for t in T if t['title']), 'clips': sum(1 for t in T if t['clip']),
+                        'gaps': len(d['gaps']), 'seconds': d.get('seconds')})
+    # clips no record uses any more (a re-run that renamed or dropped a track)
+    used = {os.path.normpath(t['clip']) for d in sources for t in d['tracks'] if t.get('clip')}
+    stale = 0
+    for d in sources:
+        adir = os.path.join(C.OUT, 'audio', d['source'])
+        for f in os.listdir(adir) if os.path.isdir(adir) else []:
+            rel = os.path.join('audio', d['source'], f)
+            if f.endswith('.ogg') and rel not in used:
+                os.remove(os.path.join(C.OUT, rel))
+                stale += 1
+    if stale:
+        print('removed %d stale clips' % stale)
+    data = {'generated': time.strftime('%Y-%m-%d %H:%M'), 'engine': {k: {'label': v[0], 'ok': v[1]} for k, v in eng.items()},
+            'sources': sources, 'summary': summary}
+    with open(os.path.join(C.OUT, 'inventory.js'), 'w', encoding='utf-8') as f:
+        f.write('// generated by tools/inventory/inventory.py; do not edit\nwindow.INVENTORY = ')
+        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        f.write(';\n')
+    for name in os.listdir(PAGE):
+        shutil.copyfile(os.path.join(PAGE, name), os.path.join(C.OUT, name))
+    with open(os.path.join(C.OUT, 'data', '_summary.json'), 'w') as f:
+        json.dump(summary, f, indent=1, ensure_ascii=False)
+    print('\n%-10s %7s %8s %5s %5s %7s %7s %6s %5s' % ('source', 'stages', 'playable', 'art', 'new', 'tracks', 'titled', 'clips', 'gaps'))
+    tot = [0] * 7
+    for s in summary:
+        row = [s['stages'], s['playable'], s['stage_art'], s['new_stages'], s['tracks'], s['titled'], s['clips']]
+        tot = [a + b for a, b in zip(tot, row)]
+        print('%-10s %7d %8d %5d %5d %7d %7d %6d %5d' % (s['source'], *row, s['gaps']))
+    print('%-10s %7d %8d %5d %5d %7d %7d %6d' % ('total', *tot))
+    print('\npicker: file://%s' % os.path.join(C.OUT, 'index.html'))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--only', help='comma-separated sources (%s)' % ','.join(C.ORDER))
+    ap.add_argument('--page', action='store_true', help='only rebuild the page from data/*.json')
+    a = ap.parse_args()
+    t0 = time.time()
+    for d in ('data', 'img', 'audio', 'work'):
+        os.makedirs(os.path.join(C.OUT, d), exist_ok=True)
+    os.makedirs(C.TMP, exist_ok=True)
+    if not os.path.exists(C.SMINV):
+        sys.exit('build the sminv target first (cmake --build %s --target sminv artdec)' % C.BUILD)
+    only = set(a.only.split(',')) if a.only else None
+    if only and only - set(C.ORDER):
+        sys.exit('unknown sources: %s' % ', '.join(sorted(only - set(C.ORDER))))
+    eng = engine_stages()
+    if not a.page:
+        run_families(only)
+    build_page(eng)
+    print('done in %.0f s' % (time.time() - t0))
+
+
+if __name__ == '__main__':
+    main()

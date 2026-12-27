@@ -1,0 +1,14 @@
+# Brawl specials: Luigi's Green Missile into the stage's wall, as a misfire (the 1-in-8 roll comes up, speed 4).
+# Port 0 runs off the right ledge and taps side-B toward the stage on tick 246 (the air start slows the fall, so the
+# flight starts beside the wall at y -5). Expect SpecialAirSStart (0x113), the flight (0x118) whose first frames hold
+# still, then the wall ends it (SpecialSEnd, 0x119): Final Destination's wall is not one the game attaches to (no
+# SpecialSWall 0x11A, no randf draw for it). The trace is cut at the wall: the game pushes the fighter out along the
+# slanted wall under the vertical one (0.4 lower than ours), a knife-edge contact (brawl.luigi.wall-corner).
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+218 0 - 127 0
+246 0 B -100 0
+247 0 - 0 0

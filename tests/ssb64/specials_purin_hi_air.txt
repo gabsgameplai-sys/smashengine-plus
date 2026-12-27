@@ -1,0 +1,17 @@
+# Jigglypuff's Sing hitting a victim in the air (ref: ftcommondamage.c ftCommonDamageGotoDamageStatus,
+# ftcommonfurasleep.c): Mario jumps, Jigglypuff sings from the ground, the song reaches him in the air, and
+# FuraSleep (a grounded status) starts on an airborne fighter: its map (mpCommonSetFighterFallOnGroundBreak) makes
+# him fall at once; he sleeps through the rest of it.
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+
+400 0 - 50 0
+460 0 - 0 0
+470 0 B 0 80
+471 0 - 0 0
+# Mario's short hop, in the air when the song's hitbox first swells
+489 1 U 0 0
+490 1 - 0 0
+800 1 - 0 0

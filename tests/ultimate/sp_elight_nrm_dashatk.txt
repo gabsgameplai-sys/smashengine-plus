@@ -1,0 +1,11 @@
+# elight: normals script 'nrm_dash' (dashatk): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_nrm_dashatk.txt out.jsonl --ticks 526
+fighters elight fox
+stage end
+items off
+#! bodies
+dummy 1
+
+380 0 - -1 0
+390 0 A -1 0
+392 0 - 0 0

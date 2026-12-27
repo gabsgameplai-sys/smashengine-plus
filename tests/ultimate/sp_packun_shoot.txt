@@ -1,0 +1,20 @@
+# packun: Ptooie blown. A tap and a second press while the ball falls (364); a tap and an attack press while it falls (563); a tap and a
+# second press with the stick down (765). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless --soundlog tests/ultimate/sp_packun_shoot.txt out.jsonl --ticks 1000
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+364 0 B 0 0
+366 0 - 0 0
+540 0 B 0 0
+542 0 - 0 0
+563 0 A 0 0
+565 0 - 0 0
+740 0 B 0 0
+742 0 - 0 0
+765 0 B 0 -1
+767 0 - 0 0

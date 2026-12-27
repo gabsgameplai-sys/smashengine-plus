@@ -1,0 +1,18 @@
+# Bowser's Koopa Klaw in the air (SpecialAirSStart ... SpecialAirSEndF, ref: ftkoopaspecials.c): a run up, a hop and side B at the dummy, the air grab, the held fighter in CaptureDamageKoopaAir / CaptureWaitKoopaAir, the forward throw in the air, then the fall.
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+190 0 - 0 0
+225 0 X 0 0
+226 0 - 0 0
+240 0 B 100 0
+241 0 - 0 0
+300 0 - 0 0
+302 0 - 127 0
+303 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,10 @@
+# Cloth check (PB-B-HAIR3): Captain Falcon's up taunt on Final Destination; its script opens a wind area (PSA 14 07) that makes his scarf
+# flutter (claim brawl.hair.wind). Fox stands still.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 u 0 0
+224 0 - 0 0
+330 0 - 0 0

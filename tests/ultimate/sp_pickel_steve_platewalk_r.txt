@@ -1,0 +1,15 @@
+# pickel: Steve dashes right a few steps (340) and casts the down special facing right (372: the TNT ahead on his right, the plate 2 ahead), walks back from the plate slowly (left, behind him, 420 .. 450) and onto it again (right, 460 .. 520): the plate's range on the side behind the pressing fighter when he faces right. Fox idle. Final Destination, items off. (wave 39, task 55i; ult.pickel.plate-state)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_platewalk_r.txt out.jsonl --ticks 600
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+346 0 - 0 0
+372 0 B 0 -1
+374 0 - 0 0
+420 0 - -0.35 0
+450 0 - 0 0
+460 0 - 0.35 0
+520 0 - 0 0

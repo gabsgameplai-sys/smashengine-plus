@@ -1,0 +1,20 @@
+# Jigglypuff's Pound connecting (ref: ftpurinspecialn.c): the ground pound hits a standing Mario (13 damage, a
+# small flinch: knockback angle 361), then an air pound from a jump forward that whiffs (Mario is behind her).
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+# walk right close to Mario, stop; the ground pound
+400 0 - 50 0
+470 0 - 0 0
+485 0 B 0 0
+486 0 - 0 0
+# a full jump towards him and an air pound
+560 0 - 50 0
+570 0 U 50 0
+582 0 - 50 0
+590 0 B 0 0
+591 0 - 0 0
+800 0 - 0 0

@@ -1,0 +1,14 @@
+# Brawl specials: Sonic's Spin Charge (down B), then a jump out of the hold (Final Destination).
+# Port 0 (Sonic, x=+60) presses down-B on tick 285, taps B on 295 and jumps with X on 310 (stick left).
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 -127
+287 0 - 0 -127
+295 0 B 0 -127
+297 0 - 0 -127
+310 0 X -127 0
+312 0 - -127 0
+520 0 - 0 0

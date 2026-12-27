@@ -1,0 +1,57 @@
+# mario: dash dancing, the stick flipped directly between full left and full right every 4, 6, 8, 10, 14 ticks (nine flips each, 60 ticks apart). Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/ult_dd_mario.txt out.jsonl --ticks 1038
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+344 0 - 1 0
+348 0 - -1 0
+352 0 - 1 0
+356 0 - -1 0
+360 0 - 1 0
+364 0 - -1 0
+368 0 - 1 0
+372 0 - -1 0
+376 0 - 0 0
+436 0 - -1 0
+442 0 - 1 0
+448 0 - -1 0
+454 0 - 1 0
+460 0 - -1 0
+466 0 - 1 0
+472 0 - -1 0
+478 0 - 1 0
+484 0 - -1 0
+490 0 - 0 0
+550 0 - -1 0
+558 0 - 1 0
+566 0 - -1 0
+574 0 - 1 0
+582 0 - -1 0
+590 0 - 1 0
+598 0 - -1 0
+606 0 - 1 0
+614 0 - -1 0
+622 0 - 0 0
+682 0 - -1 0
+692 0 - 1 0
+702 0 - -1 0
+712 0 - 1 0
+722 0 - -1 0
+732 0 - 1 0
+742 0 - -1 0
+752 0 - 1 0
+762 0 - -1 0
+772 0 - 0 0
+832 0 - -1 0
+846 0 - 1 0
+860 0 - -1 0
+874 0 - 1 0
+888 0 - -1 0
+902 0 - 1 0
+916 0 - -1 0
+930 0 - 1 0
+944 0 - -1 0
+958 0 - 0 0

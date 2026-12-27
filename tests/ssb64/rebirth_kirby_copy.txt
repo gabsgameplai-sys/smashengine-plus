@@ -1,0 +1,20 @@
+# KO and revival lose Kirby's copy: Kirby copies Mario (the inhale and copy as in specials_kirby_copy_mario), walks off
+# Hyrule Castle's left edge and is KO'd; back on the revival platform his special N is the inhale again, not the
+# Fireball. ref: ftCommonRebirthDownSetStatus -> ftManagerInitFighter (dFTManagerDefaultFighterDesc.copy_kind is
+# nFTKindKirby).
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0
+700 0 - -80 0
+1000 0 - 0 0
+1080 0 B 0 0
+1081 0 - 0 0

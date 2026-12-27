@@ -1,0 +1,15 @@
+# buddy: the Beak Bomb in the air toward Fox, then the neutral special in the air held 60 ticks (Egg Throw into the Breegull Blaster), at an idle Fox 72 units away. Final Destination, items off. Recorded again with the probe naming the articles (wave 32e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_airhold_art.txt out.jsonl --ticks 1000
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0
+600 0 X 0 0
+602 0 - 0 0
+626 0 B 0 0
+686 0 - 0 0

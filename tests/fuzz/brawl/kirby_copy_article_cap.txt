@@ -1,0 +1,13 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/brawl/kirby_copy_article_cap.txt
+# Kirby's copy abilities' article slots: the 17th to 20th ported abilities (Robot, Ganondorf, Lucario, Samus) wrote past BrawlChar.art[64] while Kirby's assets were built, over the reflector and absorber definitions and past the allocation (a sanitizer build stops at the build; the plain one crashed later with SIGBUS). Found by smfuzz --interact all, Ike against Kirby (2026-11-21).
+game brawl
+fighters ike kirby
+stage BATTLEFIELD
+seed 2
+opp dummy
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+end 240

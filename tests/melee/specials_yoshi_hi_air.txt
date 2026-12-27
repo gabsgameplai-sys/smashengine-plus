@@ -1,0 +1,15 @@
+# Yoshi's Egg Throw in the air (ftYs_SpecialAirHi_Enter, SpecialAirHi_Coll: the landing, and after the throw the floor-and-ledge check): a jump, up B held at the top, stick back and up for the angle.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+140 0 - 0 0
+160 0 B -80 127
+161 0 B -80 127
+200 0 - -80 0
+400 0 - 0 0

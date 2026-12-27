@@ -1,0 +1,17 @@
+# The Chain into a standing dummy (ref: ftseakspecials.c, itseakchain.c): a run up to it, then side B. The four hitboxes ride the
+# links (0 at the hand, 1 and 2 on links 6 and 12, 3 the tip: the strongest, angle 80, fire); the throw's lunge connects with the
+# tip, her hitlag stops the chain (pre_hitlag_cb / post_hitlag_cb), and the hit windows reopen after the countdown. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+212 0 B 100 0
+213 0 B 0 0
+262 0 B 0 100
+266 0 B 0 -100
+270 0 B 0 0
+292 0 - 0 0

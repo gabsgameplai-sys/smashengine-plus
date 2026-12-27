@@ -1,0 +1,8 @@
+# Brawl: Lucas's PK Fire on the ground, side-B toward the dummy.
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0

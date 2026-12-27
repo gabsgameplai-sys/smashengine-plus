@@ -1,0 +1,337 @@
+{
+ "defenders": {
+  "falco_reflector": {
+   "dur": 51,
+   "on": 0
+  },
+  "fox_reflector": {
+   "dur": 57,
+   "on": 3
+  },
+  "gnw_bucket": {
+   "dur": 66,
+   "on": 6
+  },
+  "ike_counter": {
+   "dur": 20,
+   "note": "a counter's window is not in the trace: a fixed 5 .. 25",
+   "on": 5
+  },
+  "lucas_magnet": {
+   "dur": 51,
+   "on": 9
+  },
+  "mario_cape": {
+   "dur": 25,
+   "on": 5
+  },
+  "marth_counter": {
+   "dur": 20,
+   "note": "a counter's window is not in the trace: a fixed 5 .. 25",
+   "on": 5
+  },
+  "ness_bat": {
+   "dur": 10,
+   "on": 19
+  },
+  "ness_magnet": {
+   "dur": 51,
+   "on": 9
+  },
+  "pit_mirror": {
+   "dur": 55,
+   "on": 5
+  },
+  "pit_ring": {
+   "dur": 30,
+   "on": 10
+  },
+  "rob_arm": {
+   "dur": 29,
+   "on": 16
+  },
+  "shield": {
+   "dur": 60,
+   "on": 0
+  },
+  "wolf_reflector": {
+   "dur": 51,
+   "on": 9
+  },
+  "zelda_nayru": {
+   "dur": 38,
+   "on": 5
+  }
+ },
+ "projectiles": {
+  "diddy_peanut": {
+   "arrive": 13,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "1084:"
+   ]
+  },
+  "falco_laser": {
+   "arrive": 32,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "36:falco_blaster_bullet"
+   ]
+  },
+  "fox_laser": {
+   "arrive": 25,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "31:fox_blaster_bullet"
+   ]
+  },
+  "gnw_chef": {
+   "arrive": 67,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "117:game_watch_sausage"
+   ]
+  },
+  "ivysaur_razorleaf": {
+   "arrive": 37,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "73:"
+   ]
+  },
+  "kirby_cutter": {
+   "arrive": 61,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "7:"
+   ]
+  },
+  "link_arrow": {
+   "arrive": 43,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "5:link_bow_arrow"
+   ]
+  },
+  "link_boomerang": {
+   "arrive": 42,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "3:"
+   ]
+  },
+  "lucario_sphere": {
+   "arrive": 105,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "99:lucario_aura_ball"
+   ]
+  },
+  "lucas_pkfire": {
+   "arrive": 30,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "78:"
+   ]
+  },
+  "luigi_fireball": {
+   "arrive": 29,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "0:mario_fireball"
+   ]
+  },
+  "mario_fireball": {
+   "arrive": 23,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "0:mario_fireball"
+   ]
+  },
+  "ness_pkfire": {
+   "arrive": 33,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "103:"
+   ]
+  },
+  "pikachu_jolt": {
+   "arrive": 27,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "9:pikachu_thunder_jolt",
+    "10:pikachu_thunder_jolt2"
+   ]
+  },
+  "pit_arrow": {
+   "arrive": 33,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "91:pit_bow_arrow"
+   ]
+  },
+  "popo_iceshot": {
+   "arrive": 30,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "109:popo_ice_shot"
+   ]
+  },
+  "rob_beam": {
+   "arrive": 27,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "46:robot_beam"
+   ]
+  },
+  "samus_cshot": {
+   "arrive": 67,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "83:samus_c_shot"
+   ]
+  },
+  "samus_missile": {
+   "arrive": 66,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "85:"
+   ]
+  },
+  "samus_smissile": {
+   "arrive": 60,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "89:"
+   ]
+  },
+  "sheik_needles": {
+   "arrive": 44,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "68:sheik_needle"
+   ]
+  },
+  "toonlink_arrow": {
+   "arrive": 56,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "140:toon_link_bow_arrow"
+   ]
+  },
+  "toonlink_boomerang": {
+   "arrive": 32,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "141:"
+   ]
+  },
+  "wolf_laser": {
+   "arrive": 40,
+   "flags": [
+    "absorbable",
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "39:wolf_blaster_bullet"
+   ]
+  },
+  "yoshi_egg": {
+   "arrive": 43,
+   "flags": [
+    "reflectable",
+    "shieldable"
+   ],
+   "kinds": [
+    "60:yoshi_tamago"
+   ]
+  },
+  "zelda_din": {
+   "arrive": 68,
+   "flags": [],
+   "kinds": []
+  }
+ }
+}

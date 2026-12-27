@@ -1,0 +1,12 @@
+# purin: a dash at Fox (port 1) who holds his shield (R, 340 to 700), Rest (down B) at the shield. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_rest_shield.txt out.jsonl --ticks 800
+fighters purin fox
+stage end
+items off
+
+340 0 - -1 0
+340 1 R 0 0
+362 0 - 0 0
+366 0 B 0 -1
+368 0 - 0 0
+700 1 - 0 0

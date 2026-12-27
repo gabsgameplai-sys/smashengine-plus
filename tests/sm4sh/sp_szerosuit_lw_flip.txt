@@ -1,0 +1,10 @@
+# szerosuit presses B down on the ground (Flip Jump) and never presses B again: the flip lands without the kick
+# (S4P-G3, the 2026-12-20 playtest: ours always kicked).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_szerosuit_lw_flip.txt out.jsonl --ticks 520
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0

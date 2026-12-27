@@ -1,0 +1,23 @@
+# Jigglypuff's air jumps (ref: ftCommonJumpAerialMultiSetStatus, nFTPurinStatusJumpAerialF1..F5): a jump and five air jumps in a row,
+# the same code as Kirby's (movement_kirby_jumps) with the falling table 60, 40, 20, 0.
+# Hyrule Castle: Jigglypuff 0 at x=-2400, Mario 1 a no-input dummy. GO ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 U 0 0
+404 0 - 0 0
+425 0 U 0 0
+426 0 - 0 0
+445 0 U 0 0
+446 0 - 0 0
+465 0 U 0 0
+466 0 - 0 0
+485 0 U 0 0
+486 0 - 0 0
+505 0 U 0 0
+506 0 - 0 0
+525 0 U 0 0
+526 0 - 0 0
+700 0 - 0 0

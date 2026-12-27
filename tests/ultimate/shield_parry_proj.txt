@@ -1,0 +1,11 @@
+# Mario's fireball (B at 400, at Fox 72 away; the shield hit at 457 in shield_proj_mario_fox): Fox holds R from 380 and lets go
+# at 455, a parry of a weapon (claim ult.guard.parry).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_parry_proj.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+
+380 1 R 0 0
+400 0 B 0 0
+402 0 - 0 0
+455 1 - 0 0

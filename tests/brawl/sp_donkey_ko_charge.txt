@@ -1,0 +1,14 @@
+# Brawl specials: Donkey Kong lets a Giant Punch charge to full (stored; the steam and body flash), runs off Final Destination and is KO'd, comes
+# back on the revival platform and presses B: the stored charge is gone (the wind-up starts over, no steam from the rebirth on). Claim brawl.fx.ko-reset.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+400 0 - 127 0
+470 0 - 0 0
+1020 0 B 0 0
+1024 0 - 0 0
+1250 0 - 0 0

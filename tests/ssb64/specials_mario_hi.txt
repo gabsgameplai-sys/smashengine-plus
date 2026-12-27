@@ -1,0 +1,31 @@
+# Mario's Super Jump Punch (ref: ftmariospecialhi.c): special HI.
+#   1. from the ground, the stick up and pushed right only after the take-off (the script's flag 2, the turn
+#      to the stick, has passed: he keeps facing left): the stick past 50 leans the flight (TransN's z rotation,
+#      0.6 degrees a stick unit past 50, only ever growing); the rise ends, flag 1 starts the slow fall (gravity
+#      0.5, the air drift), FallSpecial (drift 0.6, the fall not accelerating) and the landing lag (anim speed
+#      0.28) on the left platform
+#   2. from there with the stick right at the take-off: the turn (stick > 20) and the lean; the stick down at the
+#      fall passes through the top platform and the right one (ftMarioSpecialHiProcPass: pass only while the
+#      stick is below -44), landing on the floor; the flight hits the dummy on the way
+#   3. a jump and an air Super Jump Punch (vel y zeroed, the drift / 1.5), the stick leaning right
+# Dream Land, Mario 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters mario mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - 0 80
+406 0 - 80 80
+450 0 - 0 0
+560 0 B 0 80
+561 0 - 0 80
+566 0 - 80 80
+600 0 - 80 -80
+650 0 - 0 0
+780 0 U 0 0
+781 0 - 0 0
+792 0 B 20 80
+793 0 - 60 80
+840 0 - 0 0
+960 0 - 0 0

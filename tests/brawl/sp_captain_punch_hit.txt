@@ -1,0 +1,13 @@
+# Brawl specials: Captain Falcon's Falcon Punch hitting the dummy (Final Destination).
+# Port 0 runs left from tick 215, brakes short of Fox and presses B (the punch's hitbox on the dummy).
+# Expect: the punch's hit and Fox's launch.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+247 0 - 0 0
+287 0 B 0 0
+289 0 - 0 0
+460 0 - 0 0

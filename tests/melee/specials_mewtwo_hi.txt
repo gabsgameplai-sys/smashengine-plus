@@ -1,0 +1,18 @@
+# Mewtwo's Teleport (up B, ref: ftmewtwospecialhi.c; the same move as Zelda's Farore's Wind, melee_ft_tele.c) on Final Destination, away
+# from the dummy: on the ground with the stick up (SpecialHiStart, then the stick read at its end: no floor-ward component, so he leaves
+# the ground and zooms (SpecialHiLost) invisible and intangible for attrs x50 frames at x5C * stick + x60 along it, then SpecialAirHi: the
+# helpless fall, its landing lag attrs x74); then, once down, the stick flat forward when the wind-up ends (the ground zoom along the
+# floor, which ends at the edge). GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - 0 127
+170 0 - 0 0
+300 0 B 0 127
+301 0 - 0 127
+315 0 - 127 0
+350 0 - 0 0

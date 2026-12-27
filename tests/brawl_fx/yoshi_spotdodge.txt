@@ -1,0 +1,10 @@
+# Brawl effects: Yoshi's spotdodge (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 L 0 0
+240 0 L 0 -127
+244 0 - 0 0
+400 0 - 0 0

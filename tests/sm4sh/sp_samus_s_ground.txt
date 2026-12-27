@@ -1,0 +1,9 @@
+# Samus presses B forward (Missile) on the ground, Fox standing 120 away.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_samus_s_ground.txt out.jsonl --ticks 600
+fighters samus fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

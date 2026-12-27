@@ -1,0 +1,14 @@
+# Mario up-smashes Jigglypuff at 50 %; she teches in place 8 ticks before landing.
+# Final Destination, items off. (wave 25c, research/ultimate/status_interpreter.md 41c)
+#   probes/switch/run_probe.py --headless tests/ultimate/tech_purin.txt out.jsonl --ticks 700
+fighters mario purin
+stage end
+items off
+percent 1 50
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+520 1 R 0 0
+524 1 - 0 0

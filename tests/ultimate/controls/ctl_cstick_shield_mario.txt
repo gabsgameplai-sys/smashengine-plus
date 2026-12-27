@@ -1,0 +1,72 @@
+# Controls verification (research/ui/controls_plan.md 3 and 4.5, claims ult.input.cstick-smash-hold / ult.input.held-guard): Mario.
+# The C-stick held forward / up / down for 60 ticks on the ground (does the smash charge) and tapped for 2; the shield
+# after a back roll (R held through it; R tapped 2 ticks around 5 before its end; R pressed on its last tick and held) and
+# after Up B's landing lag (R held from the special fall on; R tapped 2 ticks about 5 before the lag's end).
+#   probes/switch/run_probe.py --headless tests/ultimate/controls/ctl_cstick_shield_mario.txt out.jsonl --ticks 2100
+# trials (tick: what):
+#   400: C-stick forward held 60
+#   550: C-stick up held 60
+#   700: C-stick down held 60
+#   850: C-stick forward tapped 2
+#   1000: C-stick forward held 60 with A also held from +20 to +40
+#   1150: back roll, R held through it to +70
+#   1300: back roll, R released, tapped at +29 .. +30
+#   1450: back roll, R released, pressed at +33 and held to +70
+#   1600: full hop, Up B, R held from +60 (special fall) through the landing lag
+#   1840: full hop, Up B, R tapped at +139 .. +140 (landing lag)
+fighters mario fox
+stage end
+items off
+dummy 1
+
+place 380 0 40 0 1
+400 0 - 0 0 1 0
+460 0 - 0 0 0 0
+place 530 0 40 0 1
+550 0 - 0 0 0 1
+610 0 - 0 0 0 0
+place 680 0 40 0 1
+700 0 - 0 0 0 -1
+760 0 - 0 0 0 0
+place 830 0 40 0 1
+850 0 - 0 0 1 0
+852 0 - 0 0 0 0
+place 980 0 40 0 1
+1000 0 - 0 0 1 0
+1020 0 A 0 0 1 0
+1040 0 - 0 0 1 0
+1060 0 - 0 0 0 0
+place 1130 0 40 0 1
+1150 0 R 0 0
+1156 0 R -1 0
+1158 0 R 0 0
+1220 0 - 0 0
+place 1280 0 40 0 1
+1300 0 R 0 0
+1306 0 R -1 0
+1308 0 - 0 0
+1329 0 R 0 0
+1331 0 - 0 0
+place 1430 0 40 0 1
+1450 0 R 0 0
+1456 0 R -1 0
+1458 0 - 0 0
+1483 0 R 0 0
+1520 0 - 0 0
+place 1580 0 40 0 1
+1600 0 X 0 0
+1610 0 - 0 0
+1622 0 B 0 1
+1626 0 - 0 1
+1630 0 - 0 0
+1660 0 R 0 0
+1780 0 - 0 0
+place 1820 0 40 0 1
+1840 0 X 0 0
+1850 0 - 0 0
+1862 0 B 0 1
+1866 0 - 0 1
+1870 0 - 0 0
+1979 0 R 0 0
+1981 0 - 0 0
+2080 0 - 0 0

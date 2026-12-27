@@ -1,0 +1,16 @@
+# Brawl specials: Link throws a Bomb at Fox, who catches it in the air and throws it back; it goes off on Link (Final Destination).
+fighters link fox
+stage final
+items off
+
+215 1 - 127 0
+220 0 B 0 -127
+222 0 - 0 0
+236 1 - 0 0
+260 0 A -60 0
+262 0 - 0 0
+282 1 A 0 0
+283 1 - 0 0
+320 1 A 60 0
+322 1 - 0 0
+520 0 - 0 0

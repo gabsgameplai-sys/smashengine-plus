@@ -1,0 +1,10 @@
+# kirby presses B up on the ground (the up special) far from a standing Fox: how high it rises and when, against the motions' Trans
+# curve the per-move audit reads (research/sm4sh/audit; R7-S4-UNBOUND).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kirby_hi_rise.txt out.jsonl --ticks 640
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0

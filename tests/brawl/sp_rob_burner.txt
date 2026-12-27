@@ -1,0 +1,8 @@
+# Brawl specials: R.O.B., Robo Burner from the ground, B held (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+420 0 - 0 0

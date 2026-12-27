@@ -1,0 +1,31 @@
+# Air dodges for mario (port 0); fox (port 1, a CPU held neutral by the probe) stands still. Final
+# Destination, items off, 2:30 time.
+#   probes/switch/run_probe.py tests/ultimate/airdodge_mario.txt out.jsonl --ticks 960
+# Mario starts at x=36 facing left. Four full hops, each with one air dodge (one per airtime) and a
+# landing before the next: a directional dodge backward (stick right, along x) near the top, one
+# diagonally up and forward, one straight down into the floor (the slide's landing), and a neutral one.
+fighters mario fox
+stage end
+items off
+dummy 1
+
+# backward (right)
+300 0 X 0 0
+310 0 - 0 0
+322 0 R 1 0
+325 0 - 0 0
+# up and forward (up-left)
+450 0 X 0 0
+460 0 - 0 0
+470 0 R -0.7 0.7
+473 0 - 0 0
+# straight down into the floor
+600 0 X 0 0
+610 0 - 0 0
+625 0 R 0 -1
+628 0 - 0 0
+# neutral
+750 0 X 0 0
+760 0 - 0 0
+772 0 R 0 0
+775 0 - 0 0

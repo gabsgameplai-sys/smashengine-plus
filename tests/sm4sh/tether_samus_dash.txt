@@ -1,0 +1,10 @@
+# tether_samus_dash: samus runs at Fox and grabs (Z) in the run 28.9 from him (the dash grab) (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_samus_dash.txt out.jsonl --ticks 560
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+360 0 Z 1 0
+361 0 - 0 0

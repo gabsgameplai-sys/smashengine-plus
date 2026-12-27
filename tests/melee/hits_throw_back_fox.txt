@@ -1,0 +1,15 @@
+# Grab and back throw, Marth on Fox: the thrown Fox plays Marth's ThrownB through both kinds' parts tables (ftAnim_8006FCE4);
+# the approach of hits_marth_jab.txt, a standing grab (Z) at tick 210, and a back throw (stick
+# left while facing right) at 240 from CatchWait.
+fighters marth fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 Z 0 0
+212 0 - 0 0
+240 0 - -127 0
+245 0 - 0 0

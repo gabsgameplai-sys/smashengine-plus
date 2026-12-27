@@ -1,0 +1,14 @@
+# Brawl Hanenbow (STGPLANKTON): the creatures over 2400 ticks with no one near the tree's leaves but Fox: the single launches every
+# 274 frames, the first launch pattern (stPlankton's scheduler, 900 frames after its start) and its repeats, and a leaf's note when a
+# fighter lands on it (grPlanktonAshiba's landing message, m74:4f98). Fox (port 0, on the bottom right leaf at x = +80) jumps in
+# place at 300 and 1000; port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage plankton
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+1000 0 X 0 0
+1002 0 - 0 0
+2340 0 - 0 0

@@ -1,0 +1,14 @@
+# Brawl specials: Captain Falcon's Raptor Boost reaching the dummy on the ground (Final Destination).
+# Port 0 runs left from tick 215, brakes and presses side-B on the way to Fox.
+# Expect: the contact (strike / grab) and what follows.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+247 0 - 0 0
+287 0 B -127 0
+289 0 - -127 0
+291 0 - 0 0
+460 0 - 0 0

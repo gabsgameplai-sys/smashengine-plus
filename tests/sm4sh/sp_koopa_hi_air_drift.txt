@@ -1,0 +1,13 @@
+# Bowser jumps at 380, presses B up at 392 and holds the stick forward from 396 to 470 (air Whirling Fortress's drift) (S4P-G2).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopa_hi_air_drift.txt out.jsonl --ticks 600
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0
+396 0 - 1 0
+470 0 - 0 0

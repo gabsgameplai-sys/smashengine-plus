@@ -1,0 +1,18 @@
+# Kirby's Inhale and spitting a fighter out as a star (ref: ftkirbyspecialn.c, ftcommoncapturekirby.c,
+# ftCommonThrownKirbyStar*): Kirby walks up to Mario (a no-input dummy), inhales (SpecialNStart, Loop with its
+# catch box: the wind pulls Mario in; the capture takes him, SpecialNCatch, and he is eaten, SpecialNEat, SpecialNWait
+# holding him invisible inside), then A spits him out (SpecialNThrow: 10% damage, ThrownKirbyStar) as a star that flies
+# off decelerating and falls out of it (Fall), then ... a second inhale when B is held a short time only: SpecialNEnd.
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 B 0 0
+560 0 - 0 0
+600 0 A 0 0
+601 0 - 0 0

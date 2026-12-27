@@ -1,0 +1,16 @@
+# Mewtwo's Shadow Ball in the air (ref: ftMt_SpecialAirN_Enter: the fall halved; SpecialAirNEnd shoots and recoils in the air by x8): a
+# jump, B at the top, the second B a little later; the ball flies on and he lands (the End state's landing lag x14 is 0: he falls).
+# GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 0 0
+126 0 - 0 0
+140 0 B 0 0
+141 0 - 0 0
+180 0 B 0 0
+181 0 - 0 0
+500 0 - 0 0

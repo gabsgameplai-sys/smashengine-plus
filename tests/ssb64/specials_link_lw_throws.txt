@@ -1,0 +1,21 @@
+# Link's Bomb thrown the tilt ways (ref: ftcommonitemthrow.c, ftcommoncatch1.c ftCommonLightThrowDecideSetStatus): he runs to
+# the middle of the stage, pulls a bomb out of the ground with down B and throws it with A:
+#   1. A alone (LightThrowF: 60 at 15 degrees)
+#   2. A with the stick held down (LightThrowLw: 65 at -70 degrees, into the floor in front of him)
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 - 80 0
+435 0 - 0 0
+470 0 B 0 -80
+471 0 - 0 0
+540 0 A 0 0
+541 0 - 0 0
+860 0 B 0 -80
+861 0 - 0 0
+930 0 - 0 -40
+935 0 A 0 -40
+940 0 - 0 0
+1150 0 - 0 0

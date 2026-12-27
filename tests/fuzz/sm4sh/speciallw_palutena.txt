@@ -1,0 +1,77 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Palutena's SpecialLw1: its side's file, SpecialLw1R / SpecialLw1L (sm4sh_motion.c resolve_anim)
+game sm4sh
+fighters palutena palutena
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 127 0
+place 128 1 0 1 -1
+place 128 0 -12 1 1
+probe 169 0
+place 170 1 0 1 1
+place 170 0 12 1 -1
+probe 241 0
+place 242 1 0 1 1
+place 242 0 12 1 -1
+probe 335 0
+place 336 1 0 1 -1
+place 336 0 -87.9000015 -10 1
+probe 717 0
+place 1152 1 25 1 -1
+place 1152 0 -25 1 1
+place 1153 1 0 1 -1
+place 1153 0 -12 1 1
+probe 1274 0
+place 1498 1 0 1 1
+place 1498 0 12 1 -1
+probe 1609 0
+place 1610 1 0 1 -1
+place 1610 0 -12 1 1
+probe 1701 0
+place 1702 1 0 1 1
+place 1702 0 12 1 -1
+probe 1833 0
+place 1834 1 0 1 -1
+place 1834 0 -87.9000015 -10 1
+probe 2215 0
+place 2650 1 25 1 -1
+place 2650 0 -25 1 1
+place 2651 1 0 1 1
+place 2651 0 87.9000015 -10 -1
+probe 3467 0
+place 3539 1 0 1 1
+place 3539 0 12 1 -1
+probe 3610 0
+place 3611 1 0 1 1
+place 3611 0 12 1 -1
+probe 3732 0
+place 3972 0 -12 1 1
+probe 4053 0
+place 4054 1 0 1 1
+place 4054 0 12 1 -1
+probe 4152 0
+place 4153 1 0 1 1
+place 4153 0 116.900002 -18 -1
+probe 4354 0
+place 4355 1 0 1 1
+place 4355 0 87.9000015 -10 -1
+probe 4446 0
+place 4447 1 0 1 1
+place 4447 0 12 1 -1
+4448 0 X 0 0 0 0
+4452 0 - 0 0 0 0
+4460 0 - 0 0 0 -127
+4463 0 - 0 0 0 0
+probe 4538 0
+place 4539 1 0 1 1
+place 4539 0 12 1 -1
+4540 0 X 0 0 0 0
+4544 0 - 0 0 0 0
+4552 0 B 0 -127 0 0
+end 4555

@@ -1,0 +1,11 @@
+# Brawl perfect pivot: Fox (x=+60, facing left) dashes left on 220 and taps the stick right for one tick on 224, then lets go:
+# the dash's Turn with the dash's speed sliding on.
+fighters fox mario
+stage final
+items off
+dummy 1
+
+220 0 - -127 0
+224 0 - 127 0
+225 0 - 0 0
+320 0 - 0 0

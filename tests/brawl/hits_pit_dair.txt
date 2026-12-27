@@ -1,0 +1,14 @@
+# Brawl: Pit's dair (C-stick) in a short hop next to the standing dummy.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+274 0 - 0 0
+320 0 X -90 0
+321 0 - -90 0
+330 0 - -90 0
+331 0 - -90 0 0 -127
+334 0 - -90 0 0 0
+430 0 - 0 0

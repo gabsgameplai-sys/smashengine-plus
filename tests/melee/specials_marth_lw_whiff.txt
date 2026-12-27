@@ -1,0 +1,17 @@
+# Marth's Counter with nothing to counter (ref: ftmarsspeciallw.c) on Final Destination, port 1
+# standing still: SpecialLw on the ground runs its window and ends in Wait; then a full hop and
+# SpecialAirLw (the air version: its own gravity x54/x58 and drift x50), landing during it (the
+# air-to-ground switch keeps the move and its frame).
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+132 0 - 0 0
+200 0 X 0 0
+210 0 - 0 0
+222 0 B 0 -127
+224 0 - 0 0
+320 0 - 0 0

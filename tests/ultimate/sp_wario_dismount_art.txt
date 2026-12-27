@@ -1,0 +1,13 @@
+# wario: the side special toward Fox's side, then the attack button at 380 on the floor (the jump off with the bike still on the floor: the abandoned bike item on the stage), then the side special again at 470 next to it (SEARCH / RIDE / ITEM branches) (wave 11a; research/ultimate/status_interpreter.md 27a). Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_dismount_art.txt out.jsonl --ticks 800
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+470 0 B -1 0
+472 0 - 0 0

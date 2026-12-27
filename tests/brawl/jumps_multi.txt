@@ -1,0 +1,40 @@
+# The other multi-jumpers (Final Destination): Kirby (port 0) and Pit (port 1) jump, then press X in the air
+# every 24 ticks, seven times (Kirby has five midair jumps, Pit three: their attributes' jumps 6 and 4).
+# Expect: Jump, then Jump_Aerial_Multi (0x0D) until the jumps run out (LA-Basic 1 = IC 23003), then Fall.
+fighters kirby pit
+stage final
+items off
+
+220 0 X 0 0
+220 1 X 0 0
+223 0 - 0 0
+223 1 - 0 0
+244 0 X 0 0
+244 1 X -127 0
+246 0 - 0 0
+246 1 - 0 0
+268 0 X 127 0
+268 1 X 0 0
+270 0 - 0 0
+270 1 - 0 0
+292 0 X 0 0
+292 1 X 0 0
+294 0 - 0 0
+294 1 - 0 0
+316 0 X 0 0
+316 1 X 0 0
+318 0 - 0 0
+318 1 - 0 0
+340 0 X 0 0
+340 1 X 0 0
+342 0 - 0 0
+342 1 - 0 0
+364 0 X 0 0
+364 1 X 0 0
+366 0 - 0 0
+366 1 - 0 0
+388 0 X 0 0
+388 1 X 0 0
+390 0 - 0 0
+390 1 - 0 0
+600 0 - 0 0

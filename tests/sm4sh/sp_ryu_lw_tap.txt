@@ -1,0 +1,9 @@
+# ryu taps B down (SpecialLw: the Focus Attack, a tap).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_lw_tap.txt out.jsonl --ticks 680
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+320 0 B 0 -1
+322 0 - 0 0

@@ -1,0 +1,11 @@
+# kirby: a dash at an idle Fox, then Final Cutter (up B) next to him: the rise, the blade thrown on the landing. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_cutter_hit.txt out.jsonl --ticks 800
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+378 0 B 0 1
+380 0 - 0 0

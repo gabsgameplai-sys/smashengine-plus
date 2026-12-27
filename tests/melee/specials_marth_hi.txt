@@ -1,0 +1,17 @@
+# Marth's Dolphin Slash from the ground (ref: ftmarsspecialhi.c) on a standing Marth dummy
+# (Final Destination): up and B at once with the stick tilted forward, so the climb turns toward
+# his facing (lstick_angle, ft_80085154); the slash hits the dummy; then the helpless fall
+# (FallSpecial, drifting back) and LandingFallSpecial with the move's landing lag.
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 60 110
+212 0 - 60 110
+216 0 - 0 0
+250 0 - -60 0
+300 0 - 0 0

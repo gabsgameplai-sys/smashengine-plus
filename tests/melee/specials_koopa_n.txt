@@ -1,0 +1,18 @@
+# Bowser's Fire Breath (ref: ftkoopaspecialn.c, itkoopaflame.c) on Final Destination: B held for 200 frames (a flame every third frame from the mouth, each at a random speed and angle from the stream's picks; the fuel running down to its bottom, so the flames slow and shrink; the floor sliding them), let go, a quick tap while the fuel comes back (ftKp_SpecialLw_80134D78), and a second long breath.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 0
+131 0 B 0 0
+330 0 - 0 0
+360 0 B 0 0
+361 0 B 0 0
+364 0 - 0 0
+420 0 B 0 0
+421 0 B 0 0
+560 0 - 0 0
+700 0 - 0 0

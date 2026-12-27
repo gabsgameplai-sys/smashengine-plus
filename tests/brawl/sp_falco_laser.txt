@@ -1,0 +1,17 @@
+# Brawl specials: Falco's blaster on a standing dummy (Final Destination).
+# Port 0 (x=+60, facing left) walks left for 6 frames from tick 200 (so the bullets don't meet the dummy at the
+# edge of a part), taps B on ticks 230 and 310; port 1 (x=-60) is a dummy.
+# Expect: SpecialN (0x112) with its gun and one bullet per tap (ftFalcoTransactor::activeArticle,
+# wnFalcoBlasterBullet: Fox's shape with Falco's constants: speed 5, life 100); Falco's bullets flinch
+# (3%, kbg 100, wkb 3), the second staled (2.7).
+fighters falco falco
+stage final
+items off
+dummy 1
+
+200 0 - -50 0
+206 0 - 0 0
+230 0 B 0 0
+232 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0

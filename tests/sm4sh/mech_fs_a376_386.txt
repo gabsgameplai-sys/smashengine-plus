@@ -1,0 +1,14 @@
+# mech_fs_a376_386: Fox jumps at 376, Mario (dashing, jumping at 350) presses jump at 386 over him: the footstool on a fighter in the air (PB-W-S4-MECH2, claim sm4sh.tread.contact)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_fs_a376_386.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+human 1
+300 0 - 1 0
+350 0 X 1 0
+353 0 - 1 0
+376 1 X 0 0
+378 1 - 0 0
+386 0 X 1 0
+388 0 - 1 0
+400 0 - 0 0

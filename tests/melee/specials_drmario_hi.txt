@@ -1,0 +1,20 @@
+# Dr. Mario's Super Jump Punch (ftmariospecialhi.c (Dr. Mario runs it)) into a standing dummy on Final Destination: a run up to it, then up B with the stick
+# up and a little forward. The script's hit (SpecialHi: the first frames' strong hitbox, then the multi-hit), the
+# stick's tilt of the climb (lstick_angle, until the script's cmd_vars[0]) and the climb's TransN (ft_80085154),
+# the helpless fall (ftCo_80096900), then the landing's lag (ftCo_LandingFallSpecial).
+# GO is at tick 123.
+fighters drmario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+190 0 - 0 0
+245 0 B 0 127
+246 0 - 40 127
+305 0 - 0 0
+445 0 - 0 0
+# --ticks 372
+# (cut here: from tick 375 the launched dummy's landing leaves its cap/overalls dynamics chain 0.06-0.08 off, past the
+# 0.05 hurtbox tolerance: melee.float.bone-dynamics, not this move)

@@ -1,0 +1,18 @@
+# Roy's Blazer from the ground: Marth's code (ftmarsspecialhi.c) with Roy's scripts and attributes,
+# beside a standing Roy dummy (Final Destination): up and B at once with the stick tilted forward, so
+# the climb turns toward his facing (lstick_angle, ft_80085154). Unlike Marth's (specials_marth_hi),
+# Roy's climb misses the dummy 29 units in front of him: the game logs no hit. Then the helpless
+# fall (FallSpecial, drifting back) and LandingFallSpecial with the move's landing lag.
+fighters roy roy
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 60 110
+212 0 - 60 110
+216 0 - 0 0
+250 0 - -60 0
+300 0 - 0 0

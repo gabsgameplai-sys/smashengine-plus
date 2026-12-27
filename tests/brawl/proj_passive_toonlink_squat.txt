@@ -1,0 +1,12 @@
+# Brawl passive shield: Fox's blaster at a crouching Toon Link (Final Destination).
+# Port 0 (Fox, x=+60) taps B at 230; port 1 (Toon Link, x=-60) crouches from tick 215 and holds it.
+# Expect: SquatWait sets LA-Bit 65 as Wait1 does, so the shield part is up while he crouches
+# (claim brawl.link.passive-shield).
+fighters fox toonlink
+stage final
+items off
+
+215 1 - 0 -127
+230 0 B 0 0
+232 0 - 0 0
+330 1 - 0 0

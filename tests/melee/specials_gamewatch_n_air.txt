@@ -1,0 +1,13 @@
+# Chef in the air (ref: ftGw_SpecialAirN_Enter: the fall stops; the air states keep his own air physics): a jump and B held at the top,
+# the sausages leave the pan in their arcs and land on the floor below him. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 0 0
+126 0 - 0 0
+140 0 B 0 0
+220 0 - 0 0
+500 0 - 0 0

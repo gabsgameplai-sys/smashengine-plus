@@ -1,0 +1,14 @@
+# Meta Knight walks, jabs once and holds A (rapid jab), then walks again: for the sound stacking note (effects/sound only, not in the suite).
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+215 0 - -50 0
+262 0 - 0 0
+290 0 A 0 0
+293 0 - 0 0
+320 0 A 0 0
+380 0 - 0 0
+400 0 - -50 0
+470 0 - 0 0

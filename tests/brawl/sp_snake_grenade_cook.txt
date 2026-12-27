@@ -1,0 +1,8 @@
+# Brawl: Hand Grenade held until the fuse ends in the hand (no release).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+440 0 - 0 0

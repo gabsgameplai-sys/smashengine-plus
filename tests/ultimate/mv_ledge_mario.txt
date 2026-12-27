@@ -1,0 +1,33 @@
+# mario: the ledge climb with the stick toward the stage / up at partial values (wave 26b).
+# Final Destination, items off; a dash right off the edge, a jump back, the ledge, the option, repeated.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_ledge_mario.txt out.jsonl --ticks 1320
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0 0 0
+330 0 X -1 0 0 0
+332 0 - 0 0 0 0
+440 0 - -0.3 0 0 0
+444 0 - 0 0 0 0
+514 0 - 1 0 0 0
+520 0 X -1 0 0 0
+522 0 - 0 0 0 0
+634 0 - -0.55 0 0 0
+638 0 - 0 0 0 0
+708 0 - 1 0 0 0
+714 0 X -1 0 0 0
+716 0 - 0 0 0 0
+828 0 - -1 0 0 0
+832 0 - 0 0 0 0
+902 0 - 1 0 0 0
+908 0 X -1 0 0 0
+910 0 - 0 0 0 0
+1022 0 - 0 0.6 0 0
+1026 0 - 0 0 0 0
+1096 0 - 1 0 0 0
+1102 0 X -1 0 0 0
+1104 0 - 0 0 0 0
+1216 0 - 0 1 0 0
+1220 0 - 0 0 0 0

@@ -1,0 +1,41 @@
+# Jigglypuff's Sing on a victim who mashes (ref: ftcommonfurasleep.c ftCommonFuraSleepProcUpdate,
+# ftCommonCaptureTrappedUpdateBreakoutVars): Mario, at 80%, falls asleep for 300 - 80 + 75 = 295 frames, less
+# three more frames for each button press (A, B, Z) and each new stick direction past 40.
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+percent 1 80
+
+400 0 - 50 0
+460 0 - 0 0
+470 0 B 0 80
+471 0 - 0 0
+# Mario mashes A while asleep
+520 1 A 0 0
+522 1 - 0 0
+524 1 A 0 0
+526 1 - 0 0
+528 1 A 0 0
+530 1 - 0 0
+532 1 A 0 0
+534 1 - 0 0
+536 1 - 60 0
+538 1 - -60 0
+540 1 - 0 70
+542 1 - 0 -70
+544 1 A 0 0
+546 1 - 0 0
+548 1 A 0 0
+550 1 - 0 0
+552 1 A 0 0
+554 1 - 0 0
+556 1 A 0 0
+558 1 - 0 0
+560 1 A 0 0
+562 1 - 0 0
+564 1 A 0 0
+566 1 - 0 0
+568 1 A 0 0
+570 1 - 0 0
+700 0 - 0 0

@@ -1,0 +1,61 @@
+# The carried fighter mashing out of Donkey Kong's cargo hold (ref: ftCo_Shouldered_Anim, ftCo_8009C744): Marth at 30% is
+# grabbed and forward thrown into the carry (ShoulderedWait), taps A until its grab timer (percent * x4A0 + x4A4, only the
+# mash takes it down) runs out: it is thrown free by DK's second throw hitbox (xDF4[1]) and launched, DK let go.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+percent 1 30
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 Z 0 0
+223 0 - 0 0
+262 0 - 127 0
+264 0 - 0 0
+300 1 A 0 0
+302 1 - 0 0
+304 1 A 0 0
+306 1 - 0 0
+308 1 A 0 0
+310 1 - 0 0
+312 1 A 0 0
+314 1 - 0 0
+316 1 A 0 0
+318 1 - 0 0
+320 1 A 0 0
+322 1 - 0 0
+324 1 A 0 0
+326 1 - 0 0
+328 1 A 0 0
+330 1 - 0 0
+332 1 A 0 0
+334 1 - 0 0
+336 1 A 0 0
+338 1 - 0 0
+340 1 A 0 0
+342 1 - 0 0
+344 1 A 0 0
+346 1 - 0 0
+348 1 A 0 0
+350 1 - 0 0
+352 1 A 0 0
+354 1 - 0 0
+356 1 A 0 0
+358 1 - 0 0
+360 1 A 0 0
+362 1 - 0 0
+364 1 A 0 0
+366 1 - 0 0
+368 1 A 0 0
+370 1 - 0 0
+372 1 A 0 0
+374 1 - 0 0
+376 1 A 0 0
+378 1 - 0 0
+380 1 A 0 0
+382 1 - 0 0
+384 1 A 0 0
+386 1 - 0 0
+500 0 - 0 0

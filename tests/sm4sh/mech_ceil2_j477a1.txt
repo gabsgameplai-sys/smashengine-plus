@@ -1,0 +1,23 @@
+# mech_ceil2_j477a1: Peach floats from 409 (y -49.8) and drifts to the underside's line 2; Fox drops from the ledge, double-jumps at 477 and up-airs at 478, sending her up into line 2 (PB-W-S4-MECH8)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ceil2_j477a1.txt out.jsonl --ticks 640
+fighters peach fox
+stage end
+items off
+human 1
+percent 0 150
+
+300 0 - -1 0
+300 1 - -1 0
+330 0 - 1 0
+345 0 - 0 0
+369 1 - 1 0
+372 0 - 0 -1
+373 0 - 0.6 0
+373 1 - 0 0
+409 0 X 0 -1
+430 1 - 0 -1
+431 1 - 1 0
+477 1 X 0 0
+478 1 - 0 0
+478 1 A 0 1
+480 1 - 0 0

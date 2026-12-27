@@ -1,0 +1,15 @@
+# Brawl specials: Lucario's Double Team taking a jab (Final Destination).
+# Port 1 (Fox, x=-60) runs right and attacks; port 0 (Lucario, x=+60, facing left) walks left a little and presses down-B.
+fighters lucario fox
+stage final
+items off
+
+215 1 - 127 0
+216 0 - -127 0
+232 0 - 0 0
+236 1 - 0 0
+284 0 B 0 -127
+286 0 - 0 0
+288 1 A 0 0
+290 1 - 0 0
+520 0 - 0 0

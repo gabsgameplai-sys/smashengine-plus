@@ -1,0 +1,29 @@
+# zelda: normals script 'nrm_grab2' (grab_u grab_b): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_nrm_grab_u_grab_b.txt out.jsonl --ticks 964
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+448 0 - -0.7 0
+455 0 - 0 0
+457 0 Z 0 0
+459 0 - 0 0
+490 0 A 0 0
+492 0 - 0 0
+531 0 - 0 1
+537 0 - 0 0
+647 0 - -1 0
+661 0 - 0 0
+686 0 - -0.35 0
+693 0 - 0 0
+695 0 Z 0 0
+697 0 - 0 0
+728 0 A 0 0
+730 0 - 0 0
+769 0 A 0 0
+771 0 - 0 0
+810 0 - 1 0
+816 0 - 0 0

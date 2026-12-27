@@ -1,0 +1,11 @@
+# samusd: the Charge Shot held 90 ticks and released at an idle Fox 72 units away, then a tap shot. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_chargehit.txt out.jsonl --ticks 800
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+430 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

@@ -1,0 +1,4 @@
+# Night: a built-in background and nothing else.
+name = "Night"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "night"

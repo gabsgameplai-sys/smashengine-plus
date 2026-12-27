@@ -1,0 +1,17 @@
+# Link's Boomerang connecting (ref: wpLinkBoomerangProcHit, wplinkboomerang.c; wpLinkBoomerangSetReturnVars): a tilt
+# throw hits a standing Mario (a no-input dummy) on the way out, loses 5 of its speed and turns back at once
+# (homing at 1.5 degrees a frame), hits him again on the way back for 8, and Link catches it. Then a smash throw
+# that Mario takes at the far end, in hitstun.
+# Hyrule Castle: Link 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters link mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+700 0 - 0 0
+720 0 B 80 0
+721 0 - 80 0
+722 0 - 0 0
+1100 0 - 0 0

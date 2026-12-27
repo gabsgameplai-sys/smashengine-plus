@@ -1,0 +1,10 @@
+# Brawl: Zero Suit Samus's up smash (the C-stick) from the approach, on the dummy.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+330 0 - 0 0 0 127
+334 0 - 0 0 0 0

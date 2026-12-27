@@ -1,0 +1,10 @@
+# pacman presses B (SpecialN, Bonus Fruit) and again at 392: the fruit thrown at the lowest charge.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_n_throw0.txt out.jsonl --ticks 640
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0

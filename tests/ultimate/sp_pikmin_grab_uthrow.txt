@@ -1,0 +1,15 @@
+# pikmin: a dash to Fox, grab, pummel, up throw. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_uthrow.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+332 0 - 0 0
+336 0 Z 0 0
+338 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+500 0 - 0 1
+502 0 - 0 0

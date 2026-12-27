@@ -1,0 +1,11 @@
+# sonic: a run toward Fox and the Homing Attack while Fox (port 1) runs off to the left. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_away.txt out.jsonl --ticks 540
+fighters sonic fox
+stage end
+items off
+
+
+300 0 - -1 0
+300 1 - -1 0
+318 0 B 0 0
+320 0 - 0 0

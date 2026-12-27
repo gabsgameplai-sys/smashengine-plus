@@ -1,0 +1,11 @@
+# marth: a dash at an idle Fox, then Shield Breaker tapped (neutral B) next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_marth_neutral.txt out.jsonl --ticks 700
+fighters marth fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 0
+328 0 - 0 0

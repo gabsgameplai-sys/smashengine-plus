@@ -1,0 +1,11 @@
+# rockman full-hops from his spawn and up-airs (AttackAirHi: Air Shooter, article 8, made on frame 10): the whirlwind's rise, far from Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_uair_far.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+386 0 A 0 1
+388 0 - 0 0

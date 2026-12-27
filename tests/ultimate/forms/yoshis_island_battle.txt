@@ -1,0 +1,29 @@
+# yoshis_island's Battlefield form (StageID battle_yoshi_island; claim ult.stage.form-battle): platforms_pass_mario's script on it.
+#   probes/switch/run_probe.py tests/ultimate/forms/yoshis_island_battle.txt out.jsonl --ticks 700
+# Dropping through Battlefield's platforms (Pass, 0x74) for mario (port 0); fox (port 1, a CPU the probe holds
+# neutral) stands on the left platform. Battlefield, items off.
+#   probes/switch/run_probe.py tests/ultimate/platforms_pass_mario.txt out.jsonl --ticks 700
+# Mario starts on the right platform (spawn 1: x=40, y=24.13) facing left. A slow press down (0.4, then all the
+# way 10 frames later: past pass_flick_y) only crouches. A flick down from Wait: Squat arms the drop
+# (squat_pass_frame) and Pass takes him through to the main floor (a heavy landing). A full hop back up through
+# the platform lands on it (the passed floor counts again); a walk left and a flick down drop him through again.
+fighters mario fox
+stage battle_yoshi_island
+items off
+dummy 1
+
+# held, not flicked: crouch only
+280 0 - 0 -0.4
+290 0 - 0 -1
+300 0 - 0 0
+# a flick from Wait: Squat -> Pass
+340 0 - 0 -1
+346 0 - 0 0
+# full hop back up through the platform, land on it
+420 0 X 0 0
+430 0 - 0 0
+# walk left, flick down out of the walk
+520 0 - -0.4 0
+535 0 - 0 -1
+541 0 - 0 0
+660 0 - 0 0

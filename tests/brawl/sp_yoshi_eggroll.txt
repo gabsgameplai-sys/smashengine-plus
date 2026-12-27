@@ -1,0 +1,10 @@
+# Brawl specials: Yoshi's Egg Roll on the ground, forward. Port 0 presses B with the stick left on 220. (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+300 0 - 0 0
+400 0 - 0 0

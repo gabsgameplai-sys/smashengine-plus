@@ -1,0 +1,9 @@
+# Brawl Yoshi's Island (Brawl): walking and running off the edge slopes (the floor walk across a vertex and off a floor's end
+# with a wall below, claim brawl.env.ground-walk). Fox (port 0, x = -50) walks left down the left edge's 30 degree slope and off
+# it; Marth (port 1, x = +50) dashes right down the right edge's slope and off it. Both fall to their deaths.
+fighters fox marth
+stage crayon
+items off
+
+245 0 - -60 0
+245 1 - 127 0

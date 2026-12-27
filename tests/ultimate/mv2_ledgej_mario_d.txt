@@ -1,0 +1,13 @@
+# mario: the ledge jump with the stick toward the stage 1 (wave 27a; one option per script, the groups of mv2_ledge_mario drift off the ledge route after a roll or an attack).
+#   probes/switch/run_probe.py --headless tests/ultimate/mv2_ledgej_mario_d.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0 0 0
+330 0 X -1 0 0 0
+332 0 - 0 0 0 0
+440 0 X -1 0 0 0
+442 0 - -1 0 0 0
+448 0 - 0 0 0 0

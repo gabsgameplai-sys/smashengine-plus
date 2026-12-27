@@ -1,0 +1,64 @@
+# Peach: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# hair textures the labeller took for skin
+[[texture]]
+name = "d013"
+label = "hair.hair"
+
+[[texture]]
+name = "d014"
+label = "hair.hair"
+
+[[texture]]
+name = "d015"
+label = "hair.hair"
+
+[[region]]
+texture = "d017"
+island = 2
+cluster = 0
+label = "hair.hair"
+
+
+# face textures it took for the hat
+[[texture]]
+name = "d007"
+label = "skin.skin"
+
+[[region]]
+texture = "d007"
+island = 1
+cluster = 2
+label = "eye.pupil"
+
+[[region]]
+texture = "d007"
+island = 1
+cluster = 3
+label = "eye.iris"
+
+[[region]]
+texture = "d007"
+island = 1
+cluster = 4
+label = "eye.iris"
+
+[[texture]]
+name = "d008"
+label = "skin.skin"
+
+[[region]]
+texture = "d008"
+island = 1
+cluster = 3
+label = "skin.lips"
+
+[[texture]]
+name = "d010"
+label = "skin.skin"
+
+[[texture]]
+name = "d011"
+label = "mouth.inside"

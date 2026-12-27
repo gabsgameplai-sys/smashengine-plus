@@ -1,0 +1,11 @@
+# kamui: a short hop toward an idle Fox, then the air Dragon Lunge near the top of the hop (B at 356, y about 14). Final Destination, items off. (wave 44d: the lance's entry into SPECIAL_S_WALL)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_w44d_hi.txt out.jsonl --ticks 600
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+356 0 B -1 0
+358 0 - 0 0

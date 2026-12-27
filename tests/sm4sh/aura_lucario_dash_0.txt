@@ -1,0 +1,12 @@
+# Lucario's Aura (PB-W-S4-METERS, claim sm4sh.meter.lucario-aura): his dash attack on Fox with Lucario at 0%: the damage x the aura
+# (vl group 20: 0.66 at 0%, 1 at 70%, 1.7 at 190%, linear between).
+#   probes/cemu/run_probe.py tests/sm4sh/aura_lucario_dash_0.txt out.jsonl --ticks 480
+fighters lucario fox
+stage end
+items off
+dummy 1
+percent 0 0
+
+300 0 - 1 0
+360 0 A 1 0
+362 0 - 0 0

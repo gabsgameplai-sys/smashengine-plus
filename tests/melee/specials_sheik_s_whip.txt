@@ -1,0 +1,23 @@
+# The Chain whipped (ref: ftSk_SpecialS_80110788 / itSeakChain it_802BC080): B is held after the throw and the stick moves the chain: its
+# change since last frame (halved when slack) pushes the first link and, weaker and later, each one behind it (the history); a flick
+# up lifts it, down drops it, back and forth snaps it. The hit windows (ftSk_SpecialS_80110BCC) open while the links move faster than
+# the chain's speed. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+131 0 B 0 0
+185 0 B 0 100
+189 0 B 0 0
+200 0 B 0 -100
+204 0 B 0 0
+216 0 B 100 0
+220 0 B -100 0
+224 0 B 100 0
+228 0 B 0 0
+240 0 B -60 80
+246 0 B 0 0
+262 0 - 0 0

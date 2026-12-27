@@ -1,0 +1,15 @@
+stage GrKr | Brinstar Depths | grkraid.c
+gobj 0 | logic | animation/position holder (no meshes) | inferred | grkraid.c:stageGObj0_OnInit | created at init; only starts its map anim (Ground_StartMapAnim); 17 joints, no meshes, no collision.
+gobj 1 | effect | kraid effect-anim companion model (shown/hidden with kraid) | inferred | grkraid.c:grKraid_OnInit,grKraid_801FEA00,grKraid_801FF068,grKraid_801FEE54,grKraid_801FE1EC,grKraid_801FE2D0 | created at init, hidden; unhidden together with Kraid (GObj 4), same X translate and same anim index as Kraid each time grKraid_801FF068 runs; hidden again at the end of his appearance. Has 7 anim sets like Kraid and a debug-only A-button cycler named "Req Effect Anime", so it is his effect-animation model; the exact meshes (4 dobjs) are not named by code.
+gobj 2 | sky | far background (pass 2) | traced | grkraid.c:grKraid_801FE360 | created at init, b012=2, looped anim 0; 7 meshes, no collision.
+depth 2 | far
+gobj 3 | geometry | main stage (tilts when Kraid's hand hits) | traced | grkraid.c:grKraid_801FE3B4,grKraid_801FE440,grKraid_801FE6D8 | created at init; Ground_InitMapColl; six collision lines (coll 0-5) are all linked to joint 12 (grKr_803E4C78). A state machine adds Z rotation to joint 0 (whole stage) with a rolling quake after a Kraid hand slam, then settles; anim 18 plays when the tilt starts (sound 420007).
+joint 3 0 | geometry | stage root (rotated about Z while tilting) | traced | grkraid.c:grKraid_801FE440 | HSD_JObjAddRotationZ
+joint 3 12 | geometry | collision-bearing stage body | traced | grkraid.c:grKr_803E4C78 | all 6 collision joints attach here
+moves 3 0 | Z rotation from the speed set by Kraid's hand slam (grKraid_801FE6D8), decays to zero | grkraid.c:grKraid_801FE440,grKraid_801FE6D8
+gobj 4 | hazard | kraid (pops up, shakes the stage with hand slams) | traced | grkraid.c:grKraid_801FE818,grKraid_801FEA00,grKraid_801FEE54 | created at init and hidden; waits kraid_wait_time, picks one of six X positions (yakumono kraid_pos_x), unhides and plays anim sets 3 (appear), random 0-2 (idle/roar), then x8+5 (slam, left or right hand) and 4 (retreat); during the slam window (frames 123-138 left, 147-169 right) rumbles and calls grKraid_801FE6D8 with the hand joint to tilt GObj 3.
+joint 4 31 | hazard | kraid left hand (slam position source) | traced | grkraid.c:grKraid_801FE818,grKraid_801FEA00 | passed to grKraid_801FE6D8 (+1) to set tilt direction and speed from its X
+joint 4 47 | hazard | kraid right hand (slam position source) | traced | grkraid.c:grKraid_801FE818,grKraid_801FEA00 | passed to grKraid_801FE6D8 (-1)
+moves 4 | translate X set to the chosen kraid_pos_x slot at each appearance | grkraid.c:grKraid_801FEE54
+pass 1 | 1 | grkraid.c:grKraid_801FE1EC
+pass 2 | 2 | grkraid.c:grKraid_801FE360

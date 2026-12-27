@@ -1,0 +1,24 @@
+# Dream Land (N64) (stage/kirby_pupupu64, pupupuland64_f00.lvd; claim ult.stage.dl-collision): Mario (port 0) walks the right
+# platform to its edge, drops through it, walks off the main floor's right edge, catches the ledge, drops from it and falls through
+# the bottom blast zone; fox (port 1, a CPU held neutral) stands on the left platform. Items off.
+#   probes/switch/run_probe.py tests/ultimate/stage_dreamland_mario.txt out.jsonl --ticks 800
+# Mario starts on spawn 1 (46, 27.02: the right platform) facing left: a half-tilt walk turns him and stops him at the platform's edge
+# (Ottotto at x 62.08), a down flick drops him through (Pass, landing at tick 372), a half-tilt walk to the main edge and a full tilt
+# walks him off it (Fall at x 77.36, tick 412); the stick held back brings him under the ledge (CliffCatch at tick 429, hanging at
+# (79.0, -10.70)); a down flick drops him (tick 521) and he is KO'd below y -140 (tick 579), reborn at respawn 0 (0, 80) at tick 641.
+# Whispy's first blow (the right side, from tick ~647; claim ult.stage.dl-wind) is not modelled: the comparison ends before it.
+fighters mario fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 - 0.5 0
+345 0 - 0 -1
+351 0 - 0 0
+380 0 - 0.5 0
+410 0 - 1 0
+416 0 - -1 0
+480 0 - 0 0
+520 0 - 0 -1
+526 0 - 0 0
+800 0 - 0 0

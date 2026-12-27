@@ -1,0 +1,12 @@
+# Brawl hits: DI baseline. Marth forward smash on Fox at 100% (as hits_strong_100.txt), but Fox is a
+# live port holding neutral. Hit on tick 330, 7 frames of hitlag; DI is applied on tick 337
+# (ftStatusUniqProcessDamageFly::correctDamageVector, the "di" event). Compare with hits_di_*.
+fighters marth fox
+stage final
+items off
+percent 1 100
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0

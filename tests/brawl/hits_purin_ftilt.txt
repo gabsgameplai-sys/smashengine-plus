@@ -1,0 +1,12 @@
+# Brawl: Jigglypuff's forward tilt (knee) then the second hit (hammer knuckle).
+fighters purin fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+318 0 - 0 0
+380 0 A -60 0
+384 0 - 0 0
+392 0 A 0 0
+395 0 - 0 0

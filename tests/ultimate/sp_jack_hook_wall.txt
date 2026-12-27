@@ -1,0 +1,10 @@
+# jack (Joker): placed in the air beside Yoshi's Story's left wall at (-74, -75) facing right (too far under the ledge for the tether to reach it), the up special at 302 (Grappling Hook toward the wall), the
+# stick toward the wall after. PB-U-WALLCLING.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_jack_hook_wall.txt out.jsonl --ticks 760
+fighters jack fox
+stage yoshi_cartboard
+items off
+dummy 1
+place 300 0 -74 -75 1
+302 0 B 0 1
+304 0 - 1 0

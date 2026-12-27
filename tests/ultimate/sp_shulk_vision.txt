@@ -1,0 +1,16 @@
+# shulk: Vision (down B) while Fox jabs (port 1, A), twice (the second Vision ends before Fox's jab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shulk_vision.txt out.jsonl --ticks 800
+fighters shulk fox
+stage end
+items off
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 -1
+328 0 - 0 0
+332 1 A 0 0
+334 1 - 0 0
+480 0 B 0 -1
+482 0 - 0 0
+484 1 A 0 0
+486 1 - 0 0

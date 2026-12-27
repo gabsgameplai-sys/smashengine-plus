@@ -1,0 +1,10 @@
+# Brawl specials: Pit's Angel Ring on the ground.
+# Port 0 presses side-B on tick 285 and holds it.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B -127 0
+287 0 - 0 0
+400 0 - 0 0

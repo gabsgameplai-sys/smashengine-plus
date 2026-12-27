@@ -1,0 +1,20 @@
+# Ice Climbers' normals on a standing Fox dummy (Final Destination): Popo dashes right and brakes near
+# port 1, then jabs once, down-tilts and forward-smashes (C-stick right). Nana does each six ticks
+# after him (her input queue, melee_players.c), so both climbers' hitboxes connect: two hits per move,
+# the second from Nana (x.melee.sub 1 as the attacker), each pushing into the player's one stale-move
+# table (Nana's jab is staled by Popo's). GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+196 0 - 0 0
+240 0 A 0 0
+242 0 - 0 0
+290 0 - 0 -50 0 0
+291 0 A 0 -50 0 0
+293 0 - 0 0 0 0
+350 0 - 0 0 127 0
+352 0 - 0 0 0 0

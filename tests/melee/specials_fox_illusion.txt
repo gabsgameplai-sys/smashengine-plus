@@ -1,0 +1,22 @@
+# Fox's illusion (side B) on Final Destination: a full grounded illusion through a Fox dummy (its
+# dash hits), a shortened one back (B pressed again during SpecialS), then an air illusion from a
+# jump: SpecialAirSEnd falls helpless (FallSpecial) and lands with the special landing lag.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# full illusion to the right
+130 0 B 127 0
+132 0 - 0 0
+# turned round, shortened illusion to the left
+200 0 B -127 0
+202 0 - -127 0
+206 0 B -127 0
+208 0 - 0 0
+# jump, air illusion to the left, helpless, landing
+260 0 X 0 0
+262 0 - 0 0
+268 0 B -127 0
+270 0 - 0 0

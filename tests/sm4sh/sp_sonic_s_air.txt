@@ -1,0 +1,10 @@
+# Sonic jumps and presses B right in the air (the air Spin Dash).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_air.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+
+340 0 X 0 0
+343 0 - 0 0
+365 0 B 1 0
+400 0 - 0 0

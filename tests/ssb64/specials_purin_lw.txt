@@ -1,0 +1,20 @@
+# Jigglypuff's Rest (ref: ftpurinspeciallw.c): special LW, whiffing.
+#   1. on the ground: SpecialLw is the motion's script alone (a one-frame fire hitbox, then she sleeps through the
+#      motion: intangible via SetHitStatusAll, vulnerable again from the script's second SetHitStatusAll), ending in
+#      Wait; the ground friction slows any speed she carried
+#   2. a full jump and an air Rest (SpecialAirLw, air friction: she keeps her drift), landing out of it into the
+#      ground status at the same frame (the hit status kept) and sleeping on to the end
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 -80
+401 0 - 0 0
+# (asleep and then awake by ~700) a full jump forward and the air Rest as she comes down
+720 0 U 40 0
+732 0 - 40 0
+775 0 B 0 -80
+776 0 - 0 0
+1200 0 - 0 0

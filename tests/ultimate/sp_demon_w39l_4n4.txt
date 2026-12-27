@@ -1,0 +1,11 @@
+# Kazuya: back N back (4N4), no button, the same inputs as sp_demon_w37_4n4 with the pad / term log (wave 39l, --wlog @dbg=375-440: stick, flick, the dash terms 0x31 / 0x32). Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w39l_4n4.txt out.jsonl --ticks 440
+fighters demon fox
+stage end
+items off
+dummy 1
+
+380 0 - 1 0
+383 0 - 0 0
+386 0 - 1 0
+390 0 - 0 0

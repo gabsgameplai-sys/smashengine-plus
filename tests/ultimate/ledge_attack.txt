@@ -1,0 +1,16 @@
+# Mario grabs the right ledge from behind and attacks up (A) from CliffWait.
+#   probes/switch/run_probe.py tests/ultimate/ledge_attack.txt out.jsonl --ticks 700
+# Mario (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (a JUMP: still within the run-off window), lets the stick go and falls onto
+# the ledge, catching it with the back of his catch box (CliffCatch turns him round, tick 396); he
+# can act from CliffWait (tick 415). Final Destination, items off, 2:30 time.
+# At tick 440 (still intangible from the catch) he attacks up (A).
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+440 0 A 0 0
+442 0 - 0 0

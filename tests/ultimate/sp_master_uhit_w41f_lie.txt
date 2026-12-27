@@ -1,0 +1,14 @@
+# master (Byleth): a dash and the up tilt at 0% put the idle Fox on the floor, then the up special at the lying Fox: a catch with the victim on the floor. Wave 41f.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_w41f_lie.txt out.jsonl --ticks 800
+fighters master fox
+stage end
+items off
+percent 1 0
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+370 0 A 0 1
+372 0 - 0 0
+540 0 B 0 1
+542 0 - 0 0

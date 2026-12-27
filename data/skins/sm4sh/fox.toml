@@ -1,0 +1,7 @@
+# Fox: corrections over the auto labels (data/skins/README.md).
+# The head/ears/tail/arm fur atlas came out as headwear, accessory, top and gloves; it is all fur.
+version = 1
+
+[[texture]]
+name = "nut_4006000c"
+label = "body.fur"

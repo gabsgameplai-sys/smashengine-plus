@@ -1,0 +1,25 @@
+# Belay with Nana gone (the two-stage Belay without a partner, ftpopospecialhi.c Start_1/Throw_1) on the ground and in the air.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 150
+seed 4
+
+130 1 - -127 0
+170 1 - 0 0
+220 1 - 0 0 -127 0
+222 1 - 0 0 0 0
+226 0 R 0 0 0 0 0 255
+229 0 R 0 -127 0 0 0 255
+231 0 - 0 0
+400 0 - 0 0
+430 0 B 0 127
+433 0 - 0 100
+500 0 - 0 0
+540 0 X 0 0
+542 0 - 0 0
+565 0 B 0 127
+568 0 - 0 100
+700 0 - 0 0

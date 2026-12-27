@@ -1,0 +1,12 @@
+# koopag: a dash and a jump at an idle Fox, then Koopa Klaw in the air next to him. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopag_w50e_klaw_air.txt out.jsonl --ticks 800
+fighters koopag fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+352 0 X -1 0
+354 0 - -1 0
+378 0 B -1 0
+380 0 - 0 0

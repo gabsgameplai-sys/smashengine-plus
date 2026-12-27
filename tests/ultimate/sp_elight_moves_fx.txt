@@ -1,0 +1,56 @@
+# elight (Mythra): the normals one after the other for the effect / sound inventory: jab, forward / up / down
+# tilt, forward / up / down smash, dash attack, the five aerials from a jump, the three taunts (late enough to clear the down air's landing). Final
+# Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog tests/ultimate/sp_elight_moves_fx.txt out.jsonl --ticks 2000
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 A 0 0
+342 0 - 0 0
+396 0 - -0.5 0
+400 0 A -0.5 0
+402 0 - 0 0
+466 0 - 0 0.5
+470 0 A 0 0.5
+472 0 - 0 0
+536 0 - 0 -0.5
+540 0 A 0 -0.5
+542 0 - 0 0
+610 0 A -1 0
+612 0 - 0 0
+710 0 A 0 1
+712 0 - 0 0
+800 0 A 0 -1
+802 0 - 0 0
+890 0 - 1 0
+898 0 A 1 0
+900 0 - 0 0
+978 0 X 0 0
+980 0 - 0 0
+982 0 A 0 0
+984 0 - 0 0
+1058 0 X 0 0
+1060 0 - 0 0
+1062 0 A 1 0
+1064 0 - 0 0
+1138 0 X 0 0
+1140 0 - 0 0
+1142 0 A -1 0
+1144 0 - 0 0
+1218 0 X 0 0
+1220 0 - 0 0
+1222 0 A 0 1
+1224 0 - 0 0
+1298 0 X 0 0
+1300 0 - 0 0
+1302 0 A 0 -1
+1304 0 - 0 0
+1420 0 u 0 0
+1422 0 - 0 0
+1570 0 d 0 0
+1572 0 - 0 0
+1720 0 l 0 0
+1722 0 - 0 0

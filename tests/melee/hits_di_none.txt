@@ -1,0 +1,17 @@
+# Fox up-smash at 100% with no DI (stick neutral) held from the first tick of hitlag (tick 207; the hit
+# connects on tick 206) until after it ends. Compare the "di" event's launch vector across
+# hits_di_{none,in,out,up,down}.txt: DI rotates it by up to 18 degrees, only the stick component
+# perpendicular to the launch counts (ftCo_8008E5A4), and the first stick move during hitlag
+# is also an SDI nudge ("sdi" event).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 100
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+207 1 - 0 0
+240 1 - 0 0

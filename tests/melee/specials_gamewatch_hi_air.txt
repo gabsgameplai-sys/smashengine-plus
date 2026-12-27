@@ -1,0 +1,13 @@
+# Fire Rescue in the air (ref: ftGw_SpecialAirHi_Enter: no velocity cut, the air state of the trampoline item), stick up and left after
+# a jump, and the landing out of it. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X 0 0
+126 0 - 0 0
+150 0 B 0 127
+151 0 - -80 0
+450 0 - 0 0

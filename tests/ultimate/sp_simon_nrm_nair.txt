@@ -1,0 +1,16 @@
+# simon: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_nrm_nair.txt out.jsonl --ticks 838
+fighters simon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+441 0 - -0.35 0
+450 0 - 0 0
+452 0 X 0 0
+454 0 - 0 0
+465 0 A 0 0
+467 0 - 0 0
+468 0 - 0 0

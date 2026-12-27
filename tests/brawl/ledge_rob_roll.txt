@@ -1,0 +1,15 @@
+# Brawl ledge: R.O.B. catches the right ledge (as ledge_grab.txt) and rolls onto the stage with the
+# shield button (Cliff_Escape, quick subaction at 0%).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 R 0 0
+323 0 - 0 0
+400 0 - 0 0

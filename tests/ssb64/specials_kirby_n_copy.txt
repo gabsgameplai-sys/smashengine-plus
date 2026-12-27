@@ -1,0 +1,17 @@
+# Kirby copying a fighter (ref: ftKirbySpecialNCopyCheckGotoCopy, ftKirbySpecialNCopyInitCopyVars,
+# ftKirbySpecialNCopyUpdateCheckCopyStar, ftCommonThrownCopyStar*): Kirby inhales Mario (a no-input dummy) and, holding
+# him, taps B (6% damage): SpecialNCopy takes Mario's ability (the script's flag 1) and spits him out as a copy star
+# (at 75 degrees, 100 a frame, slowing 5.2 a frame) that escapes at once, falling. The inhale with the stick down is the
+# same (stick below -40).
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+468 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+600 0 B 0 0
+601 0 - 0 0

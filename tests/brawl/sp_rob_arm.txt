@@ -1,0 +1,9 @@
+# Brawl specials: R.O.B., Arm Rotor on the ground (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 - 0 0
+420 0 - 0 0

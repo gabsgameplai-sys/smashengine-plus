@@ -1,0 +1,13 @@
+# Greninja: forward air (short hop) against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gekkouga_m_fair.txt out.jsonl --ticks 555
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+416 0 - 0 0
+451 0 X 0 0
+453 0 - 0 0
+465 0 A -1 0
+467 0 - 0 0

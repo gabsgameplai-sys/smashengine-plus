@@ -1,0 +1,11 @@
+# murabito: the back air's slingshot shot from a jump at the spawn, facing Fox (PT-S4-PACVILL): the shot flies away from him, off the stage.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_murabito_x_bair.txt out.jsonl --ticks 440
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+309 0 A -1 0
+311 0 - 0 0

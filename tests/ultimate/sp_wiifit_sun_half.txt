@@ -1,0 +1,15 @@
+# wiifit: Sun Salutation charged 60 ticks and B pressed again (the shot with half the charge), then charged 25 ticks and pressed again. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_sun_half.txt out.jsonl --ticks 1000
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0
+625 0 B 0 0
+627 0 - 0 0

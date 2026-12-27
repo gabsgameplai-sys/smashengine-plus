@@ -1,0 +1,18 @@
+# Brawl walls: Diddy Kong's wall cling on Yoshi's Island's right wall (line 39, upright, under the stage's edge).
+# Port 0 jumps off the right edge, takes the ledge, lets go of it (stick away) and holds the stick toward the wall below: Attach_Wall.
+# Then the stick down while it clings: Detach_Wall_Fall.
+fighters diddy fox
+stage crayon
+items off
+dummy 1
+
+215 0 - 127 0
+218 0 X 127 0
+220 0 - 127 0
+232 0 - -127 0
+250 0 - 0 0
+278 0 - 0 0
+310 0 - 127 0
+312 0 - -127 0
+360 0 - 0 -127
+362 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl hits: Game & Watch's forward tilt on a standing Fox dummy (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 A -40 0
+369 0 - 0 0
+450 0 - 0 0

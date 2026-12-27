@@ -1,0 +1,9 @@
+# sp_captain_s_ground_miss: Captain Falcon's ground Raptor Boost (B forward at 302, standing) misses, far from Fox, to its end (PB-W-S4-MECH10)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_captain_s_ground_miss.txt out.jsonl --ticks 480
+fighters captain fox
+stage end
+items off
+dummy 1
+
+302 0 B 1 0
+305 0 - 0 0

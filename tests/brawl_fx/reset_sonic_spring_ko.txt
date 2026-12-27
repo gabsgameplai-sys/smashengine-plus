@@ -1,0 +1,17 @@
+# Brawl: Sonic runs off Final Destination's right edge, uses Spring Jump in the air and falls into the blast zone; after the rebirth he uses it again on the
+# stage (the first spring does not outlive the KO, the second is a fresh one). Effects/regression only, not in the suite.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+262 0 X 127 0
+264 0 - 127 0
+300 0 B 0 127
+302 0 - 127 0
+360 0 - 127 0
+700 0 - 0 0
+720 0 B 0 127
+722 0 - 0 0
+780 0 - 0 0

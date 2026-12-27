@@ -1,0 +1,17 @@
+# link: the automatic catch (FighterUtil::is_valid_auto_catch_item). The Remote Bomb is pulled (down B) and thrown straight up (as item_catch_air_link);
+# Link full-hops at 452 and air-dodges in place at 458 (R, stick neutral) as the bomb comes down on him, no attack button: does the dodge take it?
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/item_autocatch_dodge_link.txt out.jsonl --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0
+452 0 X 0 0
+454 0 - 0 0
+458 0 R 0 0
+460 0 - 0 0

@@ -1,0 +1,15 @@
+# A Shadow Ball on a shield (ref: itMewtwoShadowball_Logic101_HitShield / _ShieldBounced: lbVector_Mirror about the shield's normal, the
+# angle from the new speed): port 0 (Mewtwo, x=-60) charges and shoots a ball at port 1 (Fox, x=+60), who is holding his shield (L)
+# as it arrives. The shield takes it (a "shield" event, its damage) and the ball is mirrored off the shield's normal when the hitbox
+# says it bounces, or ends. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+131 0 - 0 0
+175 0 B 0 0
+176 0 - 0 0
+230 1 L 0 0
+300 1 - 0 0

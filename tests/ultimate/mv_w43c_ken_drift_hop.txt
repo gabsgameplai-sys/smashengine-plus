@@ -1,0 +1,10 @@
+# ken: a hop toward an idle Fox with the stick held, then the stick released in the air (wave 43c: does Ken's air control brake with a neutral stick?). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_w43c_ken_drift_hop.txt out.jsonl --ticks 520
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+360 0 - 0 0

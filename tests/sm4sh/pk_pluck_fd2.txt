@@ -1,0 +1,12 @@
+# Olimar's party (PB-S4-OLIMAR, claim sm4sh.pikmin.party): Pikmin Pluck on Final Destination after the lead was thrown away (does the count decide?)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_pluck_fd2.txt out.jsonl --ticks 640
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+330 0 - 1 0
+332 0 B 1 0
+335 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0

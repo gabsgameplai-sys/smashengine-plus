@@ -1,0 +1,11 @@
+# simon: normals script 'nrm_smash' (dsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_nrm_dsmash.txt out.jsonl --ticks 589
+fighters simon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+435 0 - 0 0 0 -1
+437 0 - 0 0

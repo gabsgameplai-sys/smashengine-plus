@@ -1,0 +1,14 @@
+# yoshi: Egg Lay on an idle Fox as in sp_yoshi_egg_lay, then Yoshi turns, dashes at the egg and smashes it (A with the stick forward at 451): the hit on the egg. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_pbn2_egg_smash.txt out.jsonl --ticks 620
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 0
+368 0 - 0 0
+446 0 - 1 0
+451 0 A 1 0
+453 0 - 0 0

@@ -1,0 +1,41 @@
+# Match camera (ref: cm/camera.c Camera_8002B3D4): Fox (port 0) and Marth (port 1) on Final
+# Destination run to opposite edges (the camera zooms out and its interest follows the pair), jump
+# and double jump high (the box's top and the pitch), fast-fall, then Fox runs back to Marth (zoom
+# in), both turn around a few times (each box's front/back swap eases at 0.5 a frame) and Fox
+# walks off the left edge and falls to a KO (the box keeps its last position while DeadDown).
+# GO is at tick 123; input before that is ignored.
+fighters fox marth
+stage last
+skip_entry
+items off
+
+# apart: Fox walks left, Marth right, stopping short of the edges
+130 0 - -60 0
+130 1 - 60 0
+142 1 - 0 0
+142 0 - 0 0
+# Fox full jump, double jump, drift, fast-fall
+190 0 X 0 0
+196 0 - 0 0
+214 0 X 0 0
+216 0 - -30 0
+240 0 - 0 -127
+246 0 - 0 0
+# Marth full jump and double jump
+250 1 X 0 0
+256 1 - 0 0
+272 1 X 0 0
+274 1 - 20 0
+# Fox runs back toward Marth, stops next to him
+300 0 - 127 0
+352 0 - 0 0
+# turn-arounds (tilt the other way, release)
+370 0 - -40 0
+374 0 - 0 0
+380 1 - -40 0
+384 1 - 0 0
+395 0 - 40 0
+399 0 - 0 0
+# Fox runs off the left edge to a KO
+420 0 - -127 0
+520 0 - 0 0

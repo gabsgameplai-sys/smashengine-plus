@@ -1,0 +1,13 @@
+# peach: a dash and a jump at an idle Fox, then Parasol (up B) in the air. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_w52f_parasol_air.txt out.jsonl --ticks 680
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+324 0 X -1 0
+326 0 - -1 0
+334 0 - 0 0
+342 0 B 0 1
+344 0 - 0 0

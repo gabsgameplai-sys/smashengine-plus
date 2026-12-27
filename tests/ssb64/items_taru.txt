@@ -1,0 +1,25 @@
+# The barrel lifted, turned and thrown, then rolling (ref: ftCommonGetSetStatus, ftCommonGetProcUpdate's HeavyGet,
+# ftCommonLiftWait*, ftCommonLiftTurn*, ftCommonHeavyThrowDecideSetStatus, itTaruThrownProcMap, itTaruRoll*): the spawner
+# (Hyrule Castle, very high, only the barrel: mask 2) drops it at x -750; Fox walks under it and A lifts it (HeavyGet,
+# LiftWait), turns three times (LiftTurn) and throws it forward, to the left (HeavyThrowF): it lands and rolls along the
+# castle, off its steps and on. Sounds: Fox's heavy pick-up, the throw, the landings. (From 2185 the tornado: not here.)
+# --ticks 2150
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 2
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1260 1 - -50 0
+1262 1 - 0 0
+1300 1 - 50 0
+1302 1 - 0 0
+1330 1 - -50 0
+1332 1 - 0 0
+1360 1 A 0 0
+1361 1 - 0 0
+2100 1 - 0 0

@@ -1,0 +1,17 @@
+# Brawl: Remote Missile fired facing right (he runs left, turns, then fires), steered up, down, back left, then released.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+310 0 - 127 0
+314 0 - 0 0
+340 0 B 127 0
+342 0 - 127 0
+380 0 - 127 100
+420 0 - 127 -100
+460 0 - -127 0
+500 0 - 0 90
+540 0 - 0 0

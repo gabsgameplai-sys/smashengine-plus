@@ -1,0 +1,13 @@
+# Mario jabs Fox (hit at 392, as in shield_just_2); Fox holds R from 375 and lets go at 390: the hit lands in the guard-off's
+# just-shield window, a parry (claim ult.guard.parry).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_parry_jab.txt out.jsonl --ticks 500
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+375 1 R 0 0
+390 0 A 0 0
+390 1 - 0 0
+392 0 - 0 0

@@ -1,0 +1,12 @@
+# popo with Nana: a dash at an idle Fox, then Blizzard (down B) held 60 ticks at close range. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_blizzard_hit.txt out.jsonl --ticks 700
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+336 0 - 0 0
+340 0 B 0 -1
+400 0 - 0 0

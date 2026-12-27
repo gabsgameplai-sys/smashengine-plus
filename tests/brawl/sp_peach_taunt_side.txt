@@ -1,0 +1,9 @@
+# Peach side taunt (D-pad right): she twirls, music notes float up beside her (playtest 2026-12-03: the notes turned fast, no squash / stretch)
+fighters peach fox
+stage final
+items off
+dummy 1
+
+220 0 r 0 0
+224 0 - 0 0
+420 0 - 0 0

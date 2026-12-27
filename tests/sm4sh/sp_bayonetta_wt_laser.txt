@@ -1,0 +1,15 @@
+# bayonetta presses B down at 390 and Fox fires his blaster at 388 (as sp_lucina_lw_laser): Witch Time by a projectile, and whether its shooter is slowed (BAYO-FX):
+#   the bolt meets the sphere at 398, Fox is slowed 180 ticks (his clock ends 578) with his effects on his joint 13 (claim sm4sh.bayonetta.witch-time-weapon).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_bayonetta_wt_laser.txt out.jsonl --ticks 640
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+380 1 - -0.4 0
+388 1 B 0 0
+389 1 - 0 0
+390 1 - 0 0
+390 0 B 0 -1
+393 0 - 0 0

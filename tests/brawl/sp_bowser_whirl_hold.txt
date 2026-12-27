@@ -1,0 +1,14 @@
+# Brawl specials: Bowser, Whirling Fortress in the air with the stick drifting back and forth (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 B 0 127
+242 0 - -127 0
+262 0 - 127 0
+282 0 - -127 0
+300 0 - 0 0
+520 0 - 0 0

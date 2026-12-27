@@ -1,0 +1,10 @@
+# luigi: placed in the air at (94, 18) facing the stage (Final Destination's right ledge is near x 80.5), so he falls (Fall from rest); Z at 403 (the
+# Poltergust's air grab, AIR_LASSO; the plunger is shot at its frame 14). No input after. What the plunger does near the ledge (PB-U-MODELS-A).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_tether_place_b.txt out.jsonl --ticks 640
+fighters luigi fox
+stage end
+items off
+dummy 1
+place 400 0 94 18 -1
+403 0 Z 0 0
+405 0 - 0 0

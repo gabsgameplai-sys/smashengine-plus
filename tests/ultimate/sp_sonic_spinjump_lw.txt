@@ -1,0 +1,11 @@
+# sonic (PB-U-BUG-MOVE): the jump out of the Spin Charge's roll: down B held 12 ticks, X on the roll's fourth tick. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spinjump_lw.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+312 0 - 0 0
+316 0 X 0 0
+318 0 - 0 0

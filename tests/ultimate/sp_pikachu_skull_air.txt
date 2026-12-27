@@ -1,0 +1,14 @@
+# pikachu: a dash at an idle Fox, a jump, Skull Bash (side B held 30 ticks) toward him in the air. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_skull_air.txt out.jsonl --ticks 700
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+324 0 X 0 0
+326 0 - -1 0
+346 0 B -1 0
+376 0 - -1 0
+378 0 - 0 0

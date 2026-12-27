@@ -1,0 +1,14 @@
+# zelda: Fox (port 1) fires his laser at her twice while she casts Nayru's Love (once early, once later in the laser's flight). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_reflect.txt out.jsonl --ticks 760
+fighters zelda fox
+stage end
+items off
+
+300 1 B 0 0
+302 1 - 0 0
+316 0 B 0 0
+318 0 - 0 0
+500 1 B 0 0
+502 1 - 0 0
+522 0 B 0 0
+524 0 - 0 0

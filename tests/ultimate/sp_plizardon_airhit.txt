@@ -1,0 +1,16 @@
+# plizardon: a jump toward Fox, Flamethrower in the air, then a jump and Fly (up B). Final Destination, items off. (wave 33c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_plizardon_airhit.txt out.jsonl --ticks 900
+fighters plizardon fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 X -1 0
+302 0 - -1 0
+330 0 B 0 0
+380 0 - 0 0
+600 0 X 0 0
+602 0 - 0 0
+626 0 B 0 1
+628 0 - 0 0

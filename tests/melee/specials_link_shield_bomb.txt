@@ -1,0 +1,13 @@
+# Melee passive shield: Fox's blaster at Link holding his bomb (Final Destination).
+# Port 1 (Link) pulls a bomb (down B) at tick 124 and stands holding it; port 0 (Fox) fires a laser at 190.
+# Expect: a held item puts the Hylian shield on his back (model part 2 variant 1), so Wait raises no shield bubble
+# (ftLk_AttackAir_800EB3BC checks x5F4_arr[2].prev == 0): the laser hits him (claim melee.link.passive-shield).
+fighters fox link
+stage last
+skip_entry
+items off
+
+124 1 B 0 -127
+126 1 - 0 0
+190 0 B 0 0
+192 0 - 0 0

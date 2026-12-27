@@ -1,0 +1,17 @@
+# Brawl projectiles: Fox's blaster (SpecialN) on a standing Fox dummy (Final Destination).
+# Port 0 (x=+60, facing left) taps B twice on the ground; port 1 (x=-60) is a dummy.
+# Expect: SpecialN (0x112) plays Start / Loop / End (subactions 462-464); the gun article (weapon kind
+# 30) appears two frames in and goes when the status ends; each tap fires one bullet (kind 31) on
+# SpecialNLoop frame 4 at RHaveN + (0, 1.2, 10) x 1.08, flying at -7/frame, life 22 (the article's
+# PSA loop counts it down), four hitboxes on its first frame (3%), two after, 2% from its 8th frame.
+# The bullet hits the dummy for 2 x 1.05 = 2.1% with no knockback: no hitlag, no hitstun, no
+# damage status (Brawl's lasers don't flinch), and ends on the hit.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0

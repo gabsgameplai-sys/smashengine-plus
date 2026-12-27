@@ -1,0 +1,9 @@
+# ike: the up special alone (Aether), pressed at tick 343: a recording of the dive at a different start tick, to see whether the late second ATTACK of HI_3 follows the tick or the motion (status_interpreter.md 22c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_hi_b.txt out.jsonl --ticks 700
+fighters ike fox
+stage end
+items off
+dummy 1
+
+343 0 B 0 1
+345 0 - 0 0

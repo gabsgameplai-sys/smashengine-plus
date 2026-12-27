@@ -1,0 +1,13 @@
+# Armour (PB-ARMOR-S4, claims sm4sh.armor.*): Olimar runs toward Fox and calls the Pikmin (SpecialLw, Set_Armor 1 on its motion frames 5 .. 11);
+# Fox jabs him at whistle frame 8: the armour takes the hit (damage and the stop, no reaction).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_lw_armor_jab.txt out.jsonl --ticks 560
+fighters pikmin fox
+stage end
+items off
+
+300 0 - 1 0
+358 0 - 0 0
+390 0 B 0 -1
+392 0 - 0 0
+397 1 A 0 0
+398 1 - 0 0

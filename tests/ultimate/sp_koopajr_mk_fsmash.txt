@@ -1,0 +1,12 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) walking at Fox, who forward-smashes it before it reaches him: its damage (hp 7), its death and blast. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_fsmash.txt out.jsonl --ticks 700
+fighters koopajr fox
+stage end
+items off
+
+place 380 0 0 0 -1
+place 380 1 -70 0 1
+390 0 B 0 -1
+392 0 - 0 0
+461 1 A 1 0
+463 1 - 0 0

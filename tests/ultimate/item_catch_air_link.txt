@@ -1,0 +1,17 @@
+# link: catching his own Remote Bomb in the air. The bomb is pulled (down B) and thrown straight up (A, stick up; sp_link_bomb_up: it
+# comes back down past y 33.6 at 460 and 24.4 at 464); Link full-hops at 452 and presses A at 462 with the bomb above him (the air catch:
+# the air attack group's sub_AIRChkGetItemImm with ITEM_GET_AIR, or the falling item's auto catch). Final Destination, items off, an idle dummy.
+# Recorded: the bomb is in his hand at 463 and the A's aerial comes out as well (ATTACK_AIR 463): the catch clears no command (claim ult.item.catch-flying).
+#   probes/switch/run_probe.py --headless tests/ultimate/item_catch_air_link.txt out.jsonl --ticks 600
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0
+452 0 X 0 0
+462 0 A 0 0
+464 0 - 0 0

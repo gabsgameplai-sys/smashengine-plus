@@ -1,0 +1,13 @@
+# ganon: Warlock Punch (neutral B) with the stick pushed away from Fox on the ground (turns Ganondorf round), then the same in the air after a jump. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_punch_turn.txt out.jsonl --ticks 760
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B 1 0
+548 0 - 0 0

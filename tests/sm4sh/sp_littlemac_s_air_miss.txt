@@ -1,0 +1,10 @@
+# littlemac short hops and presses B forward (the air Jolt Haymaker), far from Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_littlemac_s_air_miss.txt out.jsonl --ticks 690
+fighters littlemac fox
+stage end
+items off
+
+376 0 X 0 0
+378 0 - 0 0
+390 0 B 1 0
+391 0 - 0 0

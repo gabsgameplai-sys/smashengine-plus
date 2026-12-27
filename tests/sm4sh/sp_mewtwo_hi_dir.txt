@@ -1,0 +1,9 @@
+# mewtwo presses B up then steers up and forward (Teleport's direction).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_hi_dir.txt out.jsonl --ticks 720
+fighters mewtwo fox
+stage end
+items off
+
+390 0 B 0 1
+392 0 - 0.7 0.7
+415 0 - 0 0

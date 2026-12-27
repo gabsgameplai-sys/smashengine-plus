@@ -1,0 +1,15 @@
+# Brawl specials: Meta Knight's Dimensional Cape slash on Fox (Final Destination).
+# Port 0 (Meta Knight, x=+60, facing left) runs left from tick 215 and brakes near Fox, then presses down-B on tick 300
+# and holds B to tick 380 (he reappears about 10 units on, past Fox, and slashes back at him); port 1 (Fox) is
+# a dummy.
+# Expect: SpecialLw (0x115), SpecialLwAttack (0x11B) with its slash hitting Fox (hit and damage events).
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+258 0 - 0 0
+300 0 B 0 -100
+302 0 B 0 0
+380 0 - 0 0

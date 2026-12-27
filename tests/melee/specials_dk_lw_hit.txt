@@ -1,0 +1,18 @@
+# Donkey Kong's Hand Slap hitting a grounded Marth dummy (ref: ftdonkeyspeciallw.c): DK runs next to the dummy, then slaps
+# (down B): the four floor hitboxes (put on the floor by the script's flag, ftDk_Init_8010DB3C) hit it, repeatedly while
+# the loop goes on, and a tap of B during the loop plays it again with a new instance of the move.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 10
+
+130 0 - 127 0
+185 0 - 0 0
+222 0 B 0 -100
+223 0 - 0 0
+255 0 B 0 0
+256 0 - 0 0
+600 0 - 0 0

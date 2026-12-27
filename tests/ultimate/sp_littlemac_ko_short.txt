@@ -1,0 +1,33 @@
+# littlemac: a KO Meter just short of full: Fox's hits fill Little Mac's meter (a charged forward smash at 320, a charged down smash at 530, a charged up smash at 750, a down smash at 1000, a forward tilt at 1210: 99.566 of 100), then Mac's neutral special at 1400 with Fox 100 units away (the Straight Lunge, not the KO Punch). Mac placed 14 units in front of Fox before each hit. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,f4f,i100000bd,b200000ea" tests/ultimate/sp_littlemac_ko_short.txt out.jsonl --ticks 1550
+#   (PB-W-U-METERS; claims ult.littlemac.ko-gage-*)
+fighters littlemac fox
+stage end
+items off
+place 300 0 -40 0 -1
+place 300 1 -54 0 1
+320 1 A 1 0
+321 1 A 0 0
+380 1 - 0 0
+place 520 0 -40 0 -1
+place 520 1 -54 0 1
+530 1 A 0 -1
+531 1 A 0 0
+590 1 - 0 0
+place 740 0 -40 0 -1
+place 740 1 -54 0 1
+750 1 A 0 1
+751 1 A 0 0
+810 1 - 0 0
+place 990 0 -40 0 -1
+place 990 1 -54 0 1
+1000 1 A 0 -1
+1002 1 - 0 0
+place 1200 0 -40 0 -1
+place 1200 1 -54 0 1
+1210 1 A 0.5 0
+1212 1 - 0 0
+place 1390 0 -40 0 1
+place 1390 1 60 0 -1
+1400 0 B 0 0
+1402 0 - 0 0

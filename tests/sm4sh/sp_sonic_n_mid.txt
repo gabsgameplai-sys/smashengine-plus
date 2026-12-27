@@ -1,0 +1,10 @@
+# Sonic dashes to 65 from the standing Fox (stick right 300 .. 314), then taps B (Homing Attack) at 345: the lock-on at middle range.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_n_mid.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+
+300 0 - 1 0
+314 0 - 0 0
+345 0 B 0 0
+347 0 - 0 0

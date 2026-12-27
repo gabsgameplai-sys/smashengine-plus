@@ -1,0 +1,29 @@
+# wiifit: normals script 'nrm_grab2' (grab_u grab_b): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wiifit_nrm_grab_u_grab_b.txt out.jsonl --ticks 1005
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+457 0 - -0.35 0
+470 0 - 0 0
+472 0 Z 0 0
+474 0 - 0 0
+501 0 A 0 0
+503 0 - 0 0
+542 0 - 0 1
+548 0 - 0 0
+645 0 - -1 0
+677 0 - 0 0
+720 0 - -0.35 0
+729 0 - 0 0
+731 0 Z 0 0
+733 0 - 0 0
+760 0 A 0 0
+762 0 - 0 0
+801 0 A 0 0
+803 0 - 0 0
+842 0 - 1 0
+848 0 - 0 0

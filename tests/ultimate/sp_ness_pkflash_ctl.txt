@@ -1,0 +1,13 @@
+# Ness's PK Flash steered with the stick (neutral B held 40 ticks with the stick pushed left, then let go). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_pkflash_ctl.txt out.jsonl --ticks 600
+fighters ness fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 0
+384 0 B -1 0
+420 0 B 0 0
+424 0 - 0 0

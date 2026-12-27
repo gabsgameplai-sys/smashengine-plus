@@ -1,0 +1,13 @@
+# Brawl specials: Marth's Dolphin Slash in the air (Final Destination).
+# Port 0 (Marth, x=+60) full-hops on tick 220 and presses up-B on tick 232, the stick straight up; port 1 (Fox) is
+# a dummy.
+# Expect: the air SpecialHi (stop energy mode 6 from the speed x IC 4012, gravity reset, motion energy mode 5).
+fighters marth fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 100
+300 0 - 0 0

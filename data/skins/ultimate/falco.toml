@@ -1,0 +1,22 @@
+# Falco: corrections over the auto labels (data/skins/README.md).
+# His beak (and the yellow scaly parts around it) share the blue feathers' texture and came out as feathers;
+# they stay yellow in every costume, so they are skin.
+version = 1
+species = "creature +skin body.feathers"
+
+# the beak: the texture's yellow-orange clusters
+[[region]]
+texture = "skin_falco_001_col"
+island = 3
+label = "skin.skin"
+
+[[region]]
+texture = "skin_falco_001_col"
+island = 5
+label = "skin.skin"
+
+[[region]]
+texture = "skin_falco_001_col"
+island = 4
+cluster = 1
+label = "skin.skin"

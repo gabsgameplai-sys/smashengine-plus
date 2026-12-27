@@ -1,0 +1,11 @@
+# Brawl: Donkey Kong up smash, effects only (tools/fxrec.sh).
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+300 0 - 0 0 0 127
+304 0 - 0 0 0 0
+420 0 - 0 0

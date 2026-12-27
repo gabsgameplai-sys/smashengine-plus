@@ -1,0 +1,61 @@
+# littlemac: as sp_littlemac_ko (the recording that lost Fox's inputs) but Fox's A is held 14 ticks every 30 (a press that falls in the hit stop is not seen by the game's CPU port, so the presses are long enough to reach past it) to fill the KO gauge; neutral B at 1100 (KO Punch at a full gauge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_ko3.txt out.jsonl --ticks 1400
+fighters littlemac fox
+stage end
+items off
+
+300 0 - -1 0
+318 0 - 0 0
+330 1 A 0 0
+344 1 - 0 0
+360 1 A 0 0
+374 1 - 0 0
+390 1 A 0 0
+404 1 - 0 0
+420 1 A 0 0
+434 1 - 0 0
+450 1 A 0 0
+464 1 - 0 0
+480 1 A 0 0
+494 1 - 0 0
+510 1 A 0 0
+524 1 - 0 0
+540 1 A 0 0
+554 1 - 0 0
+570 1 A 0 0
+584 1 - 0 0
+600 1 A 0 0
+614 1 - 0 0
+630 1 A 0 0
+644 1 - 0 0
+660 1 A 0 0
+674 1 - 0 0
+690 1 A 0 0
+704 1 - 0 0
+720 1 A 0 0
+734 1 - 0 0
+750 1 A 0 0
+764 1 - 0 0
+780 1 A 0 0
+794 1 - 0 0
+810 1 A 0 0
+824 1 - 0 0
+840 1 A 0 0
+854 1 - 0 0
+870 1 A 0 0
+884 1 - 0 0
+900 1 A 0 0
+914 1 - 0 0
+930 1 A 0 0
+944 1 - 0 0
+960 1 A 0 0
+974 1 - 0 0
+990 1 A 0 0
+1004 1 - 0 0
+1020 1 A 0 0
+1034 1 - 0 0
+1050 1 A 0 0
+1064 1 - 0 0
+1060 1 - 0 0
+1100 0 B 0 0
+1102 0 - 0 0

@@ -1,0 +1,19 @@
+# mech_wj_rise_403: Mario back-jumps off FD's left edge, fast-falls under it, double jumps into the wall below the ledge holding toward it and flicks the stick away at 403: the wall jump (PB-W-S4-MECH3, claim sm4sh.wall.jump)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_wj_rise_403.txt out.jsonl --ticks 470
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 - 0 0
+330 0 - 0.4 0
+333 0 - 0 0
+345 0 X -1 0
+348 0 - -1 0
+352 0 - 1 0
+360 0 - 0 0
+372 0 - 0 -1
+392 0 X 1 0
+395 0 - 1 0
+403 0 - -1 0

@@ -1,0 +1,22 @@
+# Effects (FRONTEND §3.5, the SSB64 effects comparison): normal-element hits on Dream Land, weak then
+# strong. Fox (port 0, no input) stands at the centre; Mario (port 1) drops from the left platform,
+# runs in, jabs (light sparks, the per-player colour), then forward smashes Fox at 120% (heavy spark,
+# the launch dust and sparks). GO is at tick ~391.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 0
+percent 0 120 505
+
+# drop through the left platform
+395 1 - 0 -80
+398 1 - 0 0
+# run right to Fox, stop
+425 1 - 80 0
+477 1 - 0 0
+# jab
+490 1 A 0 0
+491 1 - 0 0
+# forward smash
+520 1 A 80 0
+521 1 - 0 0

@@ -1,0 +1,63 @@
+# demon: the end of Rage: Kazuya at 105 percent (the game's damage callback starts Rage before the battle runs: 650 frames at 220); two grabs whiffed with Fox placed out of reach (the whiff's points), a jab into Fox in Rage, then Fox's blaster every 40 ticks wears the rage frame down to its end; a jab after it. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=i100000c9,b200000e3,b200000e4,b200000e6" tests/ultimate/sp_demon_rage_end.txt out.jsonl --ticks 1500
+#   (PB-U-METERS; claim ult.demon.rage-end)
+fighters demon fox
+stage end
+items off
+percent 0 105
+
+place 300 0 -26 0 1
+place 300 1 60 0 -1
+300 0 - 0 0
+320 0 Z 0 0
+322 0 - 0 0
+400 0 Z 0 0
+402 0 - 0 0
+place 470 1 -36 0 1
+place 470 0 -26 0 -1
+490 0 A 0 0
+492 0 - 0 0
+place 560 1 -36 0 1
+place 560 0 -20 0 -1
+580 1 B 0 0
+582 1 - 0 0
+620 1 B 0 0
+622 1 - 0 0
+660 1 B 0 0
+662 1 - 0 0
+700 1 B 0 0
+702 1 - 0 0
+740 1 B 0 0
+742 1 - 0 0
+780 1 B 0 0
+782 1 - 0 0
+820 1 B 0 0
+822 1 - 0 0
+860 1 B 0 0
+862 1 - 0 0
+900 1 B 0 0
+902 1 - 0 0
+940 1 B 0 0
+942 1 - 0 0
+980 1 B 0 0
+982 1 - 0 0
+1020 1 B 0 0
+1022 1 - 0 0
+1060 1 B 0 0
+1062 1 - 0 0
+1100 1 B 0 0
+1102 1 - 0 0
+1140 1 B 0 0
+1142 1 - 0 0
+1180 1 B 0 0
+1182 1 - 0 0
+1220 1 B 0 0
+1222 1 - 0 0
+1260 1 B 0 0
+1262 1 - 0 0
+1300 1 B 0 0
+1302 1 - 0 0
+place 1390 1 -36 0 1
+place 1390 0 -26 0 -1
+1400 0 A 0 0
+1402 0 - 0 0

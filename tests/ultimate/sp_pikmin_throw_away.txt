@@ -1,0 +1,17 @@
+# pikmin (wave 33f): Pikmin Throw away from Fox (side B with the stick to the right) twice, a Pluck, a third throw and Pikmin Order (down B). The thrown Pikmin land on the stage, walk back and join the queue. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_throw_away.txt out.jsonl --ticks 1000
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+480 0 B 1 0
+482 0 - 0 0
+640 0 B 0 0
+642 0 - 0 0
+780 0 B 1 0
+782 0 - 0 0
+900 0 B 0 -1
+902 0 - 0 0

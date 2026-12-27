@@ -1,0 +1,34 @@
+# shizue: the playtest of 2026-12-21 (isabelle-fox 2): the player's inputs of session ticks 3150 .. 3360 (a jump, the Fishing Rod cast in the air toward Fox 44
+# away, then the special again), replayed from 300 with both placed as they stood (Isabelle at -14.45 facing right, Fox at 30). Ours never caught him.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_pt1221_rod.txt out.jsonl --ticks 560
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+place 290 0 -14.45 0 1
+place 290 1 30 0 -1
+300 0 - -0.024 0
+302 0 - 0 0
+303 0 - -0.024 0
+304 0 - 0 0
+313 0 X 0 0
+319 0 - 0 0
+323 0 - 0 0
+324 0 - 0.15 0
+325 0 - 0.559 0
+326 0 - 1.0 0
+327 0 - 1.0 0.039
+329 0 B 1.0 0.039
+334 0 B 1.0 0.024
+335 0 B 1.0 0
+336 0 - 0.874 0
+337 0 - 0.685 0
+338 0 - 0.52 0
+339 0 - 0.205 0
+340 0 - 0 0
+341 0 - 0 0
+342 0 - -0.024 0
+345 0 - 0 0
+466 0 B 0 0
+473 0 - 0 0

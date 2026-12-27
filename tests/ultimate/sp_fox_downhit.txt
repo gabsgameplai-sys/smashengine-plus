@@ -1,0 +1,12 @@
+# fox: a dash at an idle Fox, then the reflector (down B) next to him, held 30 ticks (the reflector's box hits him). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_downhit.txt out.jsonl --ticks 700
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+323 0 - 0 0
+328 0 B 0 -1
+330 0 B 0 0
+358 0 - 0 0

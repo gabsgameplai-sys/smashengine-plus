@@ -1,0 +1,21 @@
+# Yoshi's egg shield (ftyoshiguard.c: his own states GuardOn_1 345 / GuardOn_0 341, GuardHold 342, GuardOff 343, the hurtboxes disabled then one ball on the shield joint) and his dodges (the roll's egg hurtbox, its end into the hold or the body): R held, released, then the spot dodge out of the shield, a forward roll and a back roll.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0 0 0 0 0
+140 0 R 0 0 0 0 0 255
+180 0 - 0 0 0 0 0 0
+200 0 R 0 -127 0 0 0 255
+201 0 R 0 -127 0 0 0 255
+202 0 - 0 0 0 0 0 0
+260 0 R 127 0 0 0 0 255
+261 0 R 127 0 0 0 0 255
+262 0 - 0 0 0 0 0 0
+320 0 R -127 0 0 0 0 255
+321 0 R -127 0 0 0 0 255
+322 0 - 0 0 0 0 0 0
+420 0 - 0 0 0 0 0 0

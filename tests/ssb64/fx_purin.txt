@@ -1,0 +1,20 @@
+# Effects comparison (Jigglypuff's move effects) on Dream Land: Fox (port 0, no input) stands at the
+# centre; Jigglypuff (port 1) drops from the left platform, walks up to him and sings (up B: the notes;
+# Fox falls asleep), then Rests on him (down B: the rest hit). GO is at tick ~391.
+fighters fox purin
+stage pupupu
+skip_entry
+dummy 0
+
+# drop through the left platform
+400 1 - 0 -80
+407 1 - 0 0
+# walk right to Fox, stop
+440 1 - 40 0
+545 1 - 0 0
+# Sing
+555 1 B 0 80
+556 1 - 0 0
+# Rest
+740 1 B 0 -80
+741 1 - 0 0

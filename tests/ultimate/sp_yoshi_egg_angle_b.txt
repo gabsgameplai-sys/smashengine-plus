@@ -1,0 +1,16 @@
+# yoshi: Egg Throw (up B) three times with the stick away from Fox at -0.4, then fully back (-1), then diagonal forward and up (0.7, 0.8): the backward half of the angle rule and a diagonal. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_egg_angle_b.txt out.jsonl --ticks 800
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 B -0.4 1
+342 0 - -0.4 0
+380 0 - 0 0
+470 0 B -1 1
+472 0 - -1 0
+510 0 - 0 0
+600 0 B 0.7 1
+602 0 - 0.7 0.8
+640 0 - 0 0

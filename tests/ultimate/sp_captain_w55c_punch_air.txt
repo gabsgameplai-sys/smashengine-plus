@@ -1,0 +1,12 @@
+# captain: a dash and a jump at an idle Fox, then the Falcon Punch (neutral B) in the air. Final Destination, items off. (wave 55c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_w55c_punch_air.txt out.jsonl --ticks 700
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 X -1 0
+320 0 - -1 0
+336 0 B 0 0
+338 0 - 0 0

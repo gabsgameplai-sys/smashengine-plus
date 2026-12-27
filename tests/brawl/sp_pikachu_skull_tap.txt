@@ -1,0 +1,13 @@
+# Brawl specials: Pikachu's Skull Bash, uncharged, into a dummy (Final Destination).
+# Port 0 (Pikachu) runs left from tick 215 to 247, then presses side-B on tick 275 (a tap); port 1 (Fox) is a dummy.
+# Expect: SpecialSkullBash (0x113: RA-Basic 0 = IC 4005 on a quick flick), the hold, the attack (0x11B) launched
+# at the charge's speed and the end.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+247 0 - 0 0
+275 0 B -100 0
+277 0 - 0 0

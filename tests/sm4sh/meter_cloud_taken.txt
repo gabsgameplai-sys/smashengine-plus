@@ -1,0 +1,13 @@
+# The meter filled by damage taken (PB-W-S4-METERS, claim sm4sh.meter.cloud-fill): Mario jabs a standing cloud (x 1 of the percent added: 2.625);
+# then cloud runs off the stage's right edge and the meter is back at 0 when he is reborn.
+#   probes/cemu/run_probe.py tests/sm4sh/meter_cloud_taken.txt out.jsonl --ticks 1000
+fighters mario cloud
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0
+392 0 - 0 0
+600 1 - 1 0
+800 1 - 0 0

@@ -1,0 +1,15 @@
+# link: Remote Bomb pulled (down B), thrown down at his feet (it bounces and comes to rest by him), picked up again with A (ITEM_LIGHT_PICKUP) and thrown up. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_item_link_bomb_pickup.txt out.jsonl --ticks 800
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+400 0 A 0 -1
+402 0 - 0 0
+600 0 A 0 0
+602 0 - 0 0
+680 0 A 0 1
+682 0 - 0 0

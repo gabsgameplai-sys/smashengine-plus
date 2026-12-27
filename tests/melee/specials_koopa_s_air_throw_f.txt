@@ -1,0 +1,17 @@
+# Bowser's Koopa Klaw thrown forward in the air (SpecialAirSHit0_0 to SpecialAirSEndF, the dummy in ThrownKoopaAirF; ref: ftkoopaspecials.c): the stick flicked at once after the air grab, so Bowser is still airborne for the throw.
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+190 0 - 0 0
+225 0 X 0 0
+226 0 - 0 0
+240 0 B 100 0
+241 0 - 0 0
+256 0 - 127 0
+257 0 - 0 0
+560 0 - 0 0

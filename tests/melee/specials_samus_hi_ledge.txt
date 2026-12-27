@@ -1,0 +1,15 @@
+# Samus's Screw Attack catching Final Destination's left ledge (SpecialAirHi_Coll: ft_80081D0C while rising, then the landing and ledge checks once it falls). She walks off the left edge, drifts back toward the stage, turns with the stick at the start of the up special, falls at its end and catches the ledge, then rolls up (R).
+# GO is at tick 123.
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -60 0
+176 0 - 127 0
+190 0 B 100 127
+191 0 - 0 0
+380 0 R 0 0
+381 0 - 0 0
+460 0 - 0 0

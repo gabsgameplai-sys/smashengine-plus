@@ -1,0 +1,9 @@
+# murabito presses B up on the ground (SpecialHi: Balloon Trip), flies and lands.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_hi_ground.txt out.jsonl --ticks 760
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0

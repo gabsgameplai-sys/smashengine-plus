@@ -1,0 +1,11 @@
+# pacman: normals script 'nrm_x_fsmash' (fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_nrm_fsmash.txt out.jsonl --ticks 600
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+451 0 - 0 0 -1 0
+453 0 - 0 0

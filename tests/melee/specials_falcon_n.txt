@@ -1,0 +1,28 @@
+# Captain Falcon's Falcon Punch (ref: ftcaptainspecialn.c) on Final Destination; port 1 is a
+# standing Falcon dummy. Port 0 full hops with an aerial punch reversed (the stick flicked back
+# just before B: the "B-reverse" of ftCo_SpecialAir_CheckInput) and angled up (cmd_vars[0]
+# reads the stick, SpecialAirN_IASA); it lands into the ground punch (SpecialAirN -> SpecialN).
+# A second full hop with a punch angled down, no reverse. Then he dashes right, stops, and
+# punches the dummy (SpecialN, a hit); the trace ends while the dummy flies.
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+136 0 - 0 0
+141 0 - -127 0
+142 0 B 0 0
+143 0 - 0 100
+180 0 - 0 0
+250 0 X 0 0
+256 0 - 0 0
+262 0 B 0 0
+263 0 - 0 -100
+300 0 - 0 0
+370 0 - 127 0
+415 0 - 0 0
+450 0 B 0 0
+451 0 - 0 0
+540 0 - 0 0

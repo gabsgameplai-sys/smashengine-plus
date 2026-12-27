@@ -1,0 +1,24 @@
+# Marth at Final Destination's left edge; port 1 (Marth, at x=+60) stands still.
+# No entrance: both spawn in Fall and land by tick ~10. GO is at tick 123.
+# Sticks are raw GameCube values (-128..127).
+fighters marth marth
+stage last
+skip_entry
+items off
+
+# turn and walk slowly left into the edge: teeter (Ottotto, OttottoWait)
+130 0 - -30 0
+# push past the teeter threshold: walk off the edge and fall
+230 0 - -70 0
+# drift back right and double jump onto the stage
+238 0 - 127 0
+246 0 X 127 0
+248 0 - 127 0
+# stand still once landed, then dash right and brake before the right edge
+300 0 - 0 0
+320 0 - 127 0
+360 0 - 0 0
+# walk slowly right into the right edge: teeter, then turn away and walk back
+400 0 - 30 0
+480 0 - -30 0
+500 0 - 0 0

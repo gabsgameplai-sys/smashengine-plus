@@ -1,0 +1,10 @@
+# roy dashes away from a standing Fox and presses B forward out of the dash (Dancing Blade from a dash: the dash's speed into the move).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_roy_s_dash.txt out.jsonl --ticks 560
+fighters roy fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+390 0 B -1 0
+392 0 - 0 0

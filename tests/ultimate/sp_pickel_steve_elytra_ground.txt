@@ -1,0 +1,13 @@
+# pickel: the up special from the ground (340), then held left (420) and a second up special in the air (620). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_elytra_ground.txt out.jsonl --ticks 900
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 0
+420 0 - -1 0
+500 0 - 0 0
+620 0 B 0 1
+622 0 - 0 0

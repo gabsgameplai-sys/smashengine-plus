@@ -1,0 +1,7 @@
+# Corrin: corrections over the auto labels (data/skins/README.md).
+# The Yato sword's texture (a pale engraved metal) came out as skin.
+version = 1
+
+[[texture]]
+name = "nut_40490005"
+label = "weapon.blade"

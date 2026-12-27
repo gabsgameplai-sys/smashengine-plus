@@ -1,0 +1,14 @@
+# Ness's PK Fire in the air (ftNs_SpecialAirS): the bolt along x20 / x24 meets the floor and is gone without a pillar (itNesspkfire_UnkMotion0_Coll: it_8026E058); he lands with x38 landing lag.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+131 0 - 0 0
+145 0 B 80 0
+148 0 - 0 0
+300 0 - 0 0

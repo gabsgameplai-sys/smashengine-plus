@@ -1,0 +1,17 @@
+# Captain Falcon's Falcon Kick connecting and running off the stage (ref: ftcaptainspeciallw.c
+# ftCaptainSpecialLwProcHit): the kick hits Mario near the left edge; each hit (or shield contact) in the first six
+# halves the kick's speed scale (status var vel_scale), which only scales the velocity in the air: the ground kick
+# goes on at the floor's pace, then runs off the edge (SpecialLw, airborne) and carries on in the air (SpecialLwAir)
+# at the halved scale. Then a second kick at a shielding Mario (proc_shield).
+# Hyrule Castle: Mario 0 at x=-2400 facing right, a dummy; Falcon 1 at x=-1110 facing left.
+fighters mario captain
+stage hyrule
+skip_entry
+dummy 0
+
+# walk left close to Mario (-2400), then kick: the hit lands near the left edge (-2676) and the kick runs off it
+400 1 - -50 0
+440 1 - 0 0
+445 1 B 0 -80
+446 1 - 0 0
+700 1 - 0 0

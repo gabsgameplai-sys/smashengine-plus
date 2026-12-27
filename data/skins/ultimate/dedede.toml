@@ -1,0 +1,36 @@
+# King Dedede: corrections over the auto labels (data/skins/README.md).
+# His beak and feet share the blue body's texture and came out as body; they are orange in every costume, so they are skin.
+# The fur trim of his coat is body-labelled too, though it is white; hair (fur) leaves it alone under a natural clothing rule.
+version = 1
+species = "creature +skin body.main"
+
+# the fur trim of the coat
+[[texture]]
+name = "alp_dedede_001_col"
+label = "hair.hair"
+
+# the beak and the feet (the texture's yellow-orange islands)
+[[region]]
+texture = "skin_dedede_001_col"
+island = 9
+label = "skin.skin"
+
+[[region]]
+texture = "skin_dedede_001_col"
+island = 11
+label = "skin.skin"
+
+[[region]]
+texture = "skin_dedede_001_col"
+island = 12
+label = "skin.skin"
+
+[[region]]
+texture = "skin_dedede_001_col"
+island = 14
+label = "skin.skin"
+
+[[region]]
+texture = "skin_dedede_001_col"
+island = 16
+label = "skin.skin"

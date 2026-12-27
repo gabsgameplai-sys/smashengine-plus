@@ -1,0 +1,20 @@
+# A top KO: Mario's up smash KOs Fox (a no-input dummy at 300%) through the top blast line. The game
+# draws syUtilsRandFloat() < 1/6 for the screen KO (DeadUpFall) and otherwise plays the star KO
+# (DeadUpStar): the fighter rises toward 0.6 of the camera's top over 180 ticks, flies into the
+# background, twinkles, and revives 45 ticks later. Fox then waits out the revival platform.
+# ref: ftcommondead.c (ftCommonDeadCheckInterruptCommon, ftCommonDeadUpStarProcUpdate).
+# Go starts at tick 390 on Dream Land: Fox (port 0) stands mid-stage, Mario on the left platform.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 0
+percent 0 300
+
+# Mario drops through the left platform and walks up to Fox; up smash
+400 1 - 0 -80
+402 1 - 0 0
+450 1 - 30 0
+460 1 - 80 0
+505 1 - 0 0
+525 1 A 0 80
+526 1 - 0 0

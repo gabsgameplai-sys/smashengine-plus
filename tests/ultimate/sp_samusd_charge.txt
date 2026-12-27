@@ -1,0 +1,14 @@
+# samusd: the Charge Shot at a Fox that has run off: held to full charge (240 ticks) and fired, a short charge with the shield pressed to keep it and then fired again. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_charge.txt out.jsonl --ticks 1100
+fighters samusd fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 0
+580 0 - 0 0
+700 0 B 0 0
+780 0 R 0 0
+784 0 - 0 0
+860 0 B 0 0
+862 0 - 0 0

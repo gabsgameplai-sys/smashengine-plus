@@ -1,0 +1,12 @@
+# Brawl specials: Zelda's Din's Fire bursting on Fox, who has run up under it (Final Destination).
+# Port 0 (Zelda, x=+60, facing left) holds side-B from tick 250; port 1 (Fox, x=-60) runs right from tick 215 to 245.
+fighters zelda fox
+stage final
+items off
+
+215 1 - 127 0
+245 1 - 0 0
+250 0 B -127 0
+254 0 B 0 0
+275 0 - 0 0
+480 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Bowser, Flying Slam catching Fox from a jump (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+275 0 - 0 0
+300 0 X 0 0
+302 0 - 0 0
+318 0 B -127 0
+320 0 - 0 0
+700 0 - 0 0

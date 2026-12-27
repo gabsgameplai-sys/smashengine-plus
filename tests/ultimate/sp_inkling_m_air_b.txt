@@ -1,0 +1,14 @@
+# inkling: back air against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_m_air_b.txt out.jsonl --ticks 584
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+407 0 - 0 0
+430 0 X -0.45 0
+432 0 - -0.45 0
+454 0 A 1 0
+456 0 - 0 0
+496 0 - 0 0

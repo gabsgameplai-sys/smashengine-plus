@@ -1,0 +1,14 @@
+# Brawl hits: Samus's forward air on a standing Fox dummy, up to the fall off the edge (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+283 0 - 0 0
+305 0 X 0 0
+307 0 - 0 0
+314 0 - 0 0 -127 0
+316 0 - 0 0 0 0
+500 0 - 0 0
+# --ticks 365

@@ -1,0 +1,17 @@
+# Kazuya: command inputs: 623 + A, then 623 + B. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_cmd_a.txt out.jsonl --ticks 800
+fighters demon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+380 0 - -1 0
+383 0 - 0 -1
+386 0 A -1 -1
+389 0 - 0 0
+540 0 - -1 0
+543 0 - 0 -1
+546 0 B -1 -1
+549 0 - 0 0

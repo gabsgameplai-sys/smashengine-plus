@@ -1,0 +1,14 @@
+# shizue: Pocket (neutral B) while Mario (port 1, no dummy) throws fireballs (neutral B) at her, then the take-out (wave 33e: a bouncing shot instead of Fox's laser). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_pocket_mario.txt out.jsonl --ticks 700
+fighters shizue mario
+stage end
+items off
+
+300 0 B 0 0
+302 0 - 0 0
+306 1 B 0 0
+308 1 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

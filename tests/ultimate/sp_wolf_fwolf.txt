@@ -1,0 +1,12 @@
+# wolf: Fire Wolf at three angles (toward Fox flat, toward him low, straight up) from the stage. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_fwolf.txt out.jsonl --ticks 900
+fighters wolf fox
+stage end
+items off
+dummy 1
+320 0 B -1 0
+322 0 - 0 0
+480 0 B -1 -0.3
+482 0 - 0 0
+700 0 B 0 1
+702 0 - 0 0

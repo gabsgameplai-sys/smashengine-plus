@@ -1,0 +1,14 @@
+# dedede presses B down (Jet Hammer) and holds it, walks right while charging, turns and walks left, then lets B go
+# (SpecialLwHold 0x170, SpecialLwWalk 0x171, SpecialLwTurn 0x172, the swing 0x178; the charge's looped sound stops at the swing).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_lw_walk.txt out.jsonl --ticks 640
+fighters dedede fox
+stage end
+items off
+
+380 0 B 0 -1
+384 0 B 0 0
+400 0 B 1 0
+440 0 B 0 0
+450 0 B -1 0
+490 0 B 0 0
+520 0 - 0 0

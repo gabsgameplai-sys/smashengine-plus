@@ -1,0 +1,10 @@
+# younglink: Fox holds his shield from 330 to 520 (72 away), the Boomerang (side B) thrown from where Young Link stands at 340. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_w52f_boom_stand_shield.txt out.jsonl --ticks 640
+fighters younglink fox
+stage end
+items off
+
+330 1 R 0 0
+340 0 B -1 0
+342 0 - 0 0
+520 1 - 0 0

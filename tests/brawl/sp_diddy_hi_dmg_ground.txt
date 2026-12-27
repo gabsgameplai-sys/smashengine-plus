@@ -1,0 +1,11 @@
+# Brawl specials: Diddy Kong hit by Mario's dash attack during the Rocketbarrel charge on the ground (Final Destination).
+fighters diddy mario
+stage final
+items off
+
+215 1 - 127 0
+262 0 B 0 127
+283 1 A 127 0
+284 1 - 0 0
+340 0 - 0 0
+700 0 - 0 0

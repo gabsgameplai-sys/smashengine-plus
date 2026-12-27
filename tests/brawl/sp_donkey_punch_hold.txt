@@ -1,0 +1,12 @@
+# Brawl specials: Donkey Kong's Giant Punch thrown part-way through its charge (Final Destination).
+# Port 0 presses B on 220 and again on 280 (60 frames of charge). Expect: the charge loop (LA-Basic 64 counting) and the punch.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+280 0 B 0 0
+282 0 - 0 0
+460 0 - 0 0

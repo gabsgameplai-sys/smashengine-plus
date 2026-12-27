@@ -1,0 +1,12 @@
+# koopajr: the Clown Kart Dash (side special) toward the idle Fox, the stick held back from 380 to 420: SPECIAL_S_SPIN_TURN at 381 (it hits Fox at 387 for 17.11). Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_kart_turn.txt out.jsonl --ticks 600
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - -1 0
+350 0 - 0 0
+380 0 - 1 0
+420 0 - 0 0

@@ -1,0 +1,17 @@
+# Final Destination (stage/melee/End_f). Research notes over what the catalogue reads from the folder's own files
+# (sm4sh_assets.h); format: research/assets.md "Smash 4". Looked at in the browser (assetshot --game sm4sh).
+#
+# The folder holds three things: the versus stage (its platform, End_f_00.lvd), the background phases it cycles through,
+# and the Master Fortress, Master Core's fortress form in Classic mode: the ft1_/ft2_ sets (two halves of a walk-through
+# body with "heart" and "weakpoint" sets), whose collision is End_f_Hit_01.lvd / End_f_Hit_02.lvd (moving platforms named by
+# set), End_f_enemy_03/04.lvd and param/fortress_camera_param.bin; its effects are PtcEndFortress_*.
+part ft1_ | Master Fortress | the first half of Master Core's fortress form (ft1_ sets; collision End_f_Hit_01.lvd)
+part ft2_ | Master Fortress | the second half of Master Core's fortress form (ft2_ sets; collision End_f_Hit_02.lvd)
+part ft_ | Master Fortress | shared by both halves of the fortress form
+part fortress_ | Master Fortress | the fortress form's surroundings (far sphere and core)
+part barrier | Master Fortress | the fortress form's barrier (End_f_Hit_01.lvd's collisions lie over it)
+part hajimari_ | background phases | the opening phase ("hajimari": beginning) of the versus stage's background
+part kagami_ | background phases | the mirror phase ("kagami": mirror) of the background
+part space_ | background phases | the space phase of the background, the one the match renderer shows at rest
+set stc_End_f_base_set | geometry | main platform, red half | inferred | claim sm4sh.stage.models: the platform is stc_End_f_base_set and stc_Blue_set; its bounds sit on End_f_00.lvd's COL_00_Floor | the versus stage's platform, drawn in two halves (the light areas of render/area_light.xmb tint them red and blue)
+set stc_Blue_set | geometry | main platform, blue half | inferred | claim sm4sh.stage.models; its bounds sit on End_f_00.lvd's COL_00_Floor | the platform's other half

@@ -1,0 +1,14 @@
+# Olimar grabs Fox (13 units) and throws b.
+#   probes/cemu/run_probe.py tests/sm4sh/pikmin_throw_b.txt out.jsonl --ticks 520
+# Recorded for S4-11 (research/sm4sh/status_log.md); the generator is tools/sm4/gen_ryu_pikmin.py.
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+390 0 Z 0 0
+391 0 - 0 0
+440 0 - -1 0
+441 0 - 0 0

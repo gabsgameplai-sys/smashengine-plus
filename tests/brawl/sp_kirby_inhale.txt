@@ -1,0 +1,9 @@
+# Brawl specials: Kirby, Inhale on the ground, held 42 frames, whiffed (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+262 0 - 0 0
+420 0 - 0 0

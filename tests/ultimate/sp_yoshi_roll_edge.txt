@@ -1,0 +1,14 @@
+# yoshi: Egg Roll (side B away from Fox) held toward the right edge: the roll runs off the stage; an Egg Throw (up B) recovery. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_roll_edge.txt out.jsonl --ticks 820
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 1 0
+440 0 X 0 0
+442 0 - 0 0
+470 0 B -1 1
+472 0 - -1 1
+500 0 - 0 0

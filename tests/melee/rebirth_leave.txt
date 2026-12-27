@@ -1,0 +1,20 @@
+# Leaving the revival platform early (ref: ft/ft_0D4D.c:ftCo_RebirthWait_IASA). Fox (port 0, at
+# 40%) jabs the Fox dummy (a stale-queue entry), runs off Final Destination's right edge and falls
+# through the bottom blast zone: the KO clears his stale queue (ftCo_800D34E0) and he revives at
+# 0% (Rebirth). Some frames into RebirthWait he holds the stick down (the squat input), drops
+# from the platform into Fall invincible (ftColl_8007B7A4) and lands on the stage.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 0 40
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 A 0 0
+202 0 - 0 0
+230 0 - 127 0
+262 0 - 0 0
+440 0 - 0 -127
+446 0 - 0 0

@@ -1,0 +1,14 @@
+# Mario (port 0) jabs Fox's shield. Fox (port 1) holds guard from tick 370 and lets go at 440: GuardOn,
+# Guard, a "shield" event with hitlag on both, GuardDamage (shieldstun, pushback), then GuardOff and
+# the shield regrowing. Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_shield.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+370 1 R 0 0
+390 0 A 0 0
+392 0 - 0 0
+440 1 - 0 0

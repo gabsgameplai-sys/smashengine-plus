@@ -1,0 +1,7 @@
+# Final Destination (stage/end): research/ultimate/stage_exe.md (the stage's class and end.stdat as its code reads them),
+# research/ultimate/stage_effects.md. The landscape worlds' sets are roled by end.stdat itself (landscape_<w>_models: backdrop).
+set end/normal ring_set | geometry | main stage (the ring) | traced | claim ult.stage.fd-models | the platform fighters stand on; its floor's collision is battle_common.lvd's main body (claim ult.stage.fd-floor)
+set end/normal ring_decorations_set | prop | ring decorations | traced | claim ult.stage.fd-models | the spires and rings around the platform; shown in the normal form, which plays eff_ringaura1 with them (claim ult.stage.exe-ringaura1)
+set end/normal shadow_end_ring_set | shadow | shadow ring | traced | claim ult.stage.fd-models | the dark ring under the platform
+set end/normal floating_plate_set | platform | battle form platforms | inferred | end_00.lvd Floating4Plates (ult_stage.c) | the floating plates of another form: the stage's helper moves them only when the form's +0x8 is 4 (research/ultimate/stage_exe.md section 7)
+set end/normal floating_4plate_set | platform | four floating plates | inferred | end_00.lvd: four Floating4Plates collisions | the four-platform form's plates; not drawn in a normal match (research/ultimate/stage_exe.md section 7)

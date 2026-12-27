@@ -1,0 +1,14 @@
+# pacman: Power Pellet (side B) held the full charge toward the left with the stick turned up and then back to the right while the pellet flies (the
+# pellet's heading follows the stick: param_esa add_angle a tick). FT-NOTES, playtest 2026-12-23 ("doesn't let him return"). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_pellet_steer.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 B -1 0
+332 0 B 0 1
+352 0 B 1 0
+376 0 - 1 0
+430 0 - 0 0

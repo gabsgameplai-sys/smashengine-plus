@@ -1,0 +1,27 @@
+# diddy: the Banana Peel's life on the floor: placed facing right at 360 (it lies at -8.3 from 453), then a down B every 300 ticks: special_lw_miss while it is out, a new banana once it is gone. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_banana_life.txt out.jsonl --ticks 3000
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+330 0 - 0.4 0
+333 0 - 0 0
+360 0 B 0 -1
+362 0 - 0 0
+700 0 B 0 -1
+702 0 - 0 0
+1000 0 B 0 -1
+1002 0 - 0 0
+1300 0 B 0 -1
+1302 0 - 0 0
+1600 0 B 0 -1
+1602 0 - 0 0
+1900 0 B 0 -1
+1902 0 - 0 0
+2200 0 B 0 -1
+2202 0 - 0 0
+2500 0 B 0 -1
+2502 0 - 0 0
+2800 0 B 0 -1
+2802 0 - 0 0

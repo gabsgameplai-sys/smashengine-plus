@@ -1,0 +1,14 @@
+# Brawl hits: Sonic's dtilt on a standing Fox dummy (Final Destination), toward the stage's middle.
+# Port 0 (Sonic, x=+60) runs left from tick 215, lets go on tick 256 (past Fox, about x=-72) and turns round with a stick tap on 272, then attacks to the right.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+256 0 - 0 0
+272 0 - 50 0
+284 0 - 0 0
+300 0 A 0 -50
+304 0 - 0 0
+400 0 - 0 0

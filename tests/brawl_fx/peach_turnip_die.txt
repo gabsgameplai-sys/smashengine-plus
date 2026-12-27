@@ -1,0 +1,10 @@
+# Peach pulls a turnip, runs off the right edge and is KO'd (state reset on death: the held turnip goes, Toad's rise bit clears). Effects-only (not in the suite).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+330 0 - 127 0
+1100 0 - 0 0

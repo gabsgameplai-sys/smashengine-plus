@@ -1,0 +1,11 @@
+# Brawl specials: Link pulls a Bomb and lets its fuse run out in his hand (Final Destination).
+# Port 0 presses down-B on tick 220.
+# Expect: SpecialLw (the bomb pulled), the fuse, the explosion.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+500 0 - 0 0

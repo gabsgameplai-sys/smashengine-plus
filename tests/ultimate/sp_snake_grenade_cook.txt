@@ -1,0 +1,9 @@
+# snake: the Hand Grenade pulled (B) and held until it goes off in his hand. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_grenade_cook.txt out.jsonl --ticks 700
+fighters snake fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0

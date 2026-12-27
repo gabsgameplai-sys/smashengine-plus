@@ -1,0 +1,14 @@
+# mech_floor_captain: Captain Falcon's down air (270 degrees) on Fox standing at 150%: the tumble into the floor (PB-W-S4-MECH5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_floor_captain.txt out.jsonl --ticks 640
+fighters captain fox
+stage end
+items off
+human 1
+percent 1 150
+
+300 0 - 1 0
+344 0 - 0 0
+420 0 X 0 0
+421 0 - 0 0
+424 0 A 0 -1
+426 0 - 0 0

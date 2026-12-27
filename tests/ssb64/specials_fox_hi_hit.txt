@@ -1,0 +1,13 @@
+# Fox's Firefox hits: from the ground, aimed up-left at Mario standing on the left platform. The stick
+# is less than 90 degrees from the floor's normal, so Fox takes off (ftFoxSpecialHiDecideSetStatus)
+# along it, passes up through the platform's line (15 frames) and the flight's hitbox
+# (dFoxMainMotion_FireFoxAir: 12%, refreshed by the looping script) launches Mario.
+# Dream Land, Fox 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - -67 44
+460 0 - 0 0

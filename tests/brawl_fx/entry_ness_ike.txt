@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of ness (port 0) and ike (port 1, from 89), the swapped order of the pair scenario; nobody acts (research/entrances.md).
+fighters ness ike
+stage final
+items off
+
+225 0 - 0 0

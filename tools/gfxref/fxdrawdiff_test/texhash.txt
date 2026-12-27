@@ -1,0 +1,2 @@
+TEXHASH 00000000000000aa bntx:ef_test00 64x64
+EFFSET test TEST_SET 0800000000 same:ef_test00 big:ef_test00

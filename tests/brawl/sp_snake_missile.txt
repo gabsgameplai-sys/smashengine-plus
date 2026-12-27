@@ -1,0 +1,8 @@
+# Brawl: Remote Missile fired (side B, left) and left alone.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0

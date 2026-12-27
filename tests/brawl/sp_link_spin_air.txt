@@ -1,0 +1,13 @@
+# Brawl specials: Link's Spin Attack in the air (Final Destination).
+# Port 0 jumps on tick 220 and presses up-B on 232.
+# Expect: the rising air spin, then Fall.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 127
+234 0 - 0 0
+460 0 - 0 0

@@ -1,0 +1,37 @@
+# luigi: a run at Fox and the Cyclone (down B) mashed with B every 4 ticks for 100 ticks. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_cyclone_mash.txt out.jsonl --ticks 800
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 -1
+368 0 B 0 -1
+372 0 - 0 0
+376 0 B 0 -1
+380 0 - 0 0
+384 0 B 0 -1
+388 0 - 0 0
+392 0 B 0 -1
+396 0 - 0 0
+400 0 B 0 -1
+404 0 - 0 0
+408 0 B 0 -1
+412 0 - 0 0
+416 0 B 0 -1
+420 0 - 0 0
+424 0 B 0 -1
+428 0 - 0 0
+432 0 B 0 -1
+436 0 - 0 0
+440 0 B 0 -1
+444 0 - 0 0
+448 0 B 0 -1
+452 0 - 0 0
+456 0 B 0 -1
+460 0 - 0 0
+464 0 B 0 -1
+468 0 - 0 0
+470 0 - 0 0

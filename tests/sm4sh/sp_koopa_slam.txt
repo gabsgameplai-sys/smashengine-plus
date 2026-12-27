@@ -1,0 +1,12 @@
+# Bowser's Flying Slam on the standing Fox: the box takes him (0x15C -> 0x15E, Fox in 0xBE), the jump, the fall and the landing's throw
+# (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters koopa, scenario sp_s), Cemu 1.1.7
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+354 0 - 0 0
+377 0 B 1 0
+380 0 - 0 0

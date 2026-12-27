@@ -1,0 +1,15 @@
+# pickel: Create Block with materials, then Steve walks off the block and never stands on it again: does it live its 3600 ticks or vanish after 65 (sp_pickel_steve_block_mined)? A 300-tick dig (340 .. 640), a full hop (700) and the neutral special at its top (723), a walk left off the block at 770 (30 ticks), then nothing to tick 1700. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. (wave 36, task 52c; ult.pickel.block-cell2)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_block_life.txt out.jsonl --ticks 1700
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+640 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+723 0 B 0 0
+725 0 - 0 0
+770 0 - -1 0
+800 0 - 0 0

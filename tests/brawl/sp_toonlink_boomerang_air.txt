@@ -1,0 +1,13 @@
+# Brawl specials: Toon Link's Gale Boomerang in the air (Final Destination).
+# Port 0 jumps on tick 220 and presses side-B on 232.
+# Expect: the air throw.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B -60 0
+234 0 - 0 0
+520 0 - 0 0

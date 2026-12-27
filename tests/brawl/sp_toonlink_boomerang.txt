@@ -1,0 +1,11 @@
+# Brawl specials: Toon Link's Gale Boomerang thrown straight on the ground (Final Destination).
+# Port 0 (x=+60, facing left) presses side-B with the stick tilted (not a smash throw) on tick 220; port 1 (Fox) is a dummy out of reach.
+# Expect: SpecialS, the boomerang flies out, turns and returns, Toon Link catches it.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 B -60 0
+222 0 - 0 0
+500 0 - 0 0

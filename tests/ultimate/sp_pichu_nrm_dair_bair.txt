@@ -1,0 +1,21 @@
+# pichu: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_nrm_dair_bair.txt out.jsonl --ticks 706
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+400 0 - 0 0
+424 0 X -0.5 0
+426 0 - -0.5 0
+437 0 - -0.5 0 0 -1
+439 0 - 0 0
+440 0 - 0 0
+547 0 - -1 0
+565 0 - 0 0
+582 0 X -0.5 0
+584 0 - -0.5 0
+591 0 - -0.5 0 1 0
+593 0 - 0 0
+594 0 - 0 0

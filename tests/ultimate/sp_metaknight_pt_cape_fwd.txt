@@ -1,0 +1,12 @@
+# metaknight: Dimensional Cape (down B) tapped, the stick held forward (away from Fox) from the next tick: the travel before the attack. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_pt_cape_fwd.txt out.jsonl --ticks 600
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+place 320 0 -40 0 1
+place 320 1 -80 0 1
+330 0 B 0 -1
+332 0 - 1 0
+420 0 - 0 0

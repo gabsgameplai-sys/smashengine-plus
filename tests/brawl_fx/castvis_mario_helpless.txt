@@ -1,0 +1,11 @@
+# castvis: Mario full-hops and Super Jump Punches straight up; helpless fall after (Final Destination).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 127
+234 0 - 0 0
+500 0 - 0 0

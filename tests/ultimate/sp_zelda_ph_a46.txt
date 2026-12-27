@@ -1,0 +1,12 @@
+# zelda: the Phantom (down special at 340) and a second press of B 46 records later (the build's early release: step 8), Fox running up to stand about 20 in front of her. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_ph_a46.txt out.jsonl --ticks 600
+fighters zelda fox
+stage end
+items off
+
+300 1 - 1 0
+317 1 - 0 0
+340 0 B 0 -1
+342 0 - 0 0
+387 0 B 0 -1
+389 0 - 0 0

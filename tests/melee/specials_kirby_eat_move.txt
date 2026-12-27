@@ -1,0 +1,21 @@
+# The mouthful moves (ref: ftKb_EatWait_IASA, ftKb_EatWalk_IASA, ftKb_EatTurn_Anim, ftKb_EatJump1_Anim): Kirby walks with Mario
+# in his mouth (EatWalkSlow/Middle/Fast, his walk_speed), turns round (EatTurn), jumps (EatJump1 / EatJump2: a jump of
+# jump_height) and lands (EatLanding), then swallows him on the ground (SpecialNDrink0).
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+350 0 - 70 0
+380 0 - -70 0
+410 0 - 0 0
+430 0 X 0 0
+432 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0
+700 0 - 0 0

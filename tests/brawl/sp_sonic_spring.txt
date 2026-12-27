@@ -1,0 +1,10 @@
+# Brawl specials: Sonic's Spring Jump (up B) on the ground (Final Destination).
+# Port 0 (Sonic, x=+60) presses up-B on tick 285; port 1 (Fox, x=-60) is a dummy.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 127
+287 0 - 0 0
+420 0 - 0 0

@@ -1,0 +1,12 @@
+# pacman taps B up and presses B up again as he lands on the trampoline, twice (the three bounces).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_hi_bounce.txt out.jsonl --ticks 760
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 1
+382 0 - 0 0
+410 0 B 0 1
+412 0 - 0 0
+440 0 B 0 1
+442 0 - 0 0

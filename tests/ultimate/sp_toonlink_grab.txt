@@ -1,0 +1,14 @@
+# toonlink: a run toward an idle Fox released at 356 (30 from him), the standing grab (Z), a pummel (A) and the forward throw. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_toonlink_grab.txt out.jsonl --ticks 640
+fighters toonlink fox
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+400 0 Z 0 0
+402 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0
+500 0 - -1 0
+502 0 - 0 0

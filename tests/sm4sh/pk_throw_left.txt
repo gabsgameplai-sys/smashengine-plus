@@ -1,0 +1,10 @@
+# Olimar's Pikmin Throw to the left from the start (PB-S4-OLIMAR2, claim sm4sh.pikmin.throw-speed): is the flight 1.8 a tick to the left as it is to the right (pk_throw_far)?
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/pk_throw_left.txt --ticks 520
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+388 0 - -1 0
+390 0 B -1 0
+393 0 - 0 0

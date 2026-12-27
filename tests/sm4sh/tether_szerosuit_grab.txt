@@ -1,0 +1,11 @@
+# tether_szerosuit_grab: szerosuit runs to 22.0 from Fox, stands, grabs (Z) and holds until the hold runs out (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_szerosuit_grab.txt out.jsonl --ticks 552
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+312 0 - 0 0
+352 0 Z 0 0
+353 0 - 0 0

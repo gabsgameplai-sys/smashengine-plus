@@ -1,0 +1,8 @@
+version = 1
+# Pikachu (Smash 4)
+
+# the muzzle and cheek block of the head texture, labelled as the inside of the mouth
+[[region]]
+texture = "nut_401b0000"
+island = 3
+label = "body.fur"

@@ -1,0 +1,11 @@
+# sonic: a full jump toward Fox and the Homing Attack (B) in the air at him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_air.txt out.jsonl --ticks 800
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 X -1 0
+302 0 - -1 0
+330 0 B -1 0
+332 0 - 0 0

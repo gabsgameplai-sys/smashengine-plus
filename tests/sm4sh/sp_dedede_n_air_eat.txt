@@ -1,0 +1,14 @@
+# King Dedede's inhale from a jump on the standing Fox: the weak far wind box first, the strong near one on the rehit (claims
+# sm4sh.hit.fighter-rehit, sm4sh.inhale.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters dedede, scenario sp_n_air), Cemu 1.1.7
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 X 0 0
+408 0 - 0 0
+418 0 B 0 0
+421 0 - 0 0

@@ -1,0 +1,38 @@
+# Match camera on Battlefield (its own camera params: grGroundParam, map_head points 0x94..0x96):
+# Fox (port 0) jumps to the left platform and on to the top one; Marth (port 1) runs to the right
+# edge and jumps off it and back (the box near the camera bounds' side), then Fox drops through the
+# platforms and both meet in the middle.
+# GO is at tick 123; input before that is ignored.
+fighters fox marth
+stage battle
+skip_entry
+items off
+
+130 0 - -127 0
+130 1 - 127 0
+# Fox: full jump onto the left platform
+140 0 X -127 0
+146 0 - -40 0
+160 1 - 0 0
+170 0 - 0 0
+# Marth: jump off the right edge and double-jump back
+180 1 X 127 0
+186 1 - 127 0
+# Fox: jump to the top platform
+200 0 X 30 0
+205 1 X -127 0
+206 0 - 50 0
+207 1 - -127 0
+230 0 - 0 0
+240 1 - -60 0
+262 1 - 0 0
+# Fox drops through the platforms (stick down), lands on the stage
+280 0 - 0 -127
+284 0 - 0 0
+310 0 - 0 -127
+314 0 - 0 0
+# both run to the middle
+340 0 - 80 0
+340 1 - -80 0
+360 0 - 0 0
+360 1 - 0 0

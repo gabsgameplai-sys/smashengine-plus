@@ -1,0 +1,12 @@
+# Pyra: a dash toward Fox, then the down special (the swap to Mythra) out of the dash. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_eflame_w42a_swapdash.txt out.jsonl --ticks 800
+fighters eflame fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+313 0 - 0 0
+316 0 B 0 -1
+318 0 - 0 0

@@ -1,0 +1,9 @@
+# Bowser presses B up (Whirling Fortress) on the ground, Fox standing 120 away.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopa_hi_ground.txt out.jsonl --ticks 640
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0

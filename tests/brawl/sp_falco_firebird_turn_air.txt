@@ -1,0 +1,12 @@
+# Brawl specials: falco up special in the air, B pressed in the same tick as the stick toward his back.
+# Port 0 (x=+60, facing left) full-hops on tick 220, presses up-B on tick 232 with the stick up-right, releases it on 234.
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 40 100
+234 0 - 0 0
+320 0 - 0 0

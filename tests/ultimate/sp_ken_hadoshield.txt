@@ -1,0 +1,13 @@
+# ken: the Hadoken (neutral B) and the 236 command Hadoken at Fox, who holds his shield (port 1: R) from tick 340. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_hadoshield.txt out.jsonl --ticks 760
+fighters ken fox
+stage end
+items off
+
+340 1 R 0 0
+360 0 B 0 0
+362 0 - 0 0
+480 0 - 0 -1
+483 0 - -1 -1
+486 0 B -1 0
+488 0 - 0 0

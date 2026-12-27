@@ -1,0 +1,11 @@
+# ness: PK Thunder (up B) sent up then steered down onto Ness himself (PK Thunder 2). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_thunder_self.txt out.jsonl --ticks 760
+fighters ness fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 1
+372 0 - 0 -1
+460 0 - 0 0

@@ -1,0 +1,15 @@
+# Brawl WarioWare, Inc. (STGMADEIN_en): its collision and positions. Fox (port 0) spawns on the right soft
+# platform (Player1N, x=+50, y 36.5; the position model is the "stagePosition" BRRES at index 200), dashes
+# left off it onto the main floor (y 11.58), then right off the main floor's right end (x 59.65) and falls
+# through where the second collision set's wide floor (-230..230 at y 11.58, "nodeIndex": switched on only
+# by microgames) would be. Port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage madein
+items off
+dummy 1
+
+260 0 - -127 0
+280 0 - 0 0
+340 0 - 127 0
+380 0 - 0 0
+470 0 - 0 0

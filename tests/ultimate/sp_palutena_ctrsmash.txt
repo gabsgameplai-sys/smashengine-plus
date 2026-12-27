@@ -1,0 +1,12 @@
+# palutena: Counter (down B) while Fox dashes in (port 1: stick +1) and forward-smashes her. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_ctrsmash.txt out.jsonl --ticks 760
+fighters palutena fox
+stage end
+items off
+
+340 1 - 1 0
+362 1 - 0 0
+366 1 A 1 0
+368 1 - 0 0
+372 0 B 0 -1
+374 0 - 0 0

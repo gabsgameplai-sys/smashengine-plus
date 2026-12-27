@@ -1,0 +1,19 @@
+# duckhunt: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1294
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+400 0 - 0 0
+425 0 - 0 0 0 1
+427 0 - 0 0
+1011 0 - 1 0
+1041 0 - 0 0
+1062 0 - 0 0 0 -1
+1064 0 - 0 0
+1150 0 - -1 0
+1176 0 - 0 0
+1201 0 A -0.5 0
+1203 0 - 0 0

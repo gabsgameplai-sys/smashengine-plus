@@ -1,0 +1,20 @@
+# cloud: Limit Break (down B) held 150 ticks, then the Limit versions one after the other (Blade Beam, Cross Slash toward Fox, Climhazzard), 140 ticks apart, with an idle Fox 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_cloud_limit.txt out.jsonl --ticks 1000
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 B 0 -1
+490 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0
+700 0 B -1 0
+702 0 - 0 0
+730 0 B 0 0
+732 0 - 0 0
+760 0 B 0 0
+762 0 - 0 0
+880 0 B 0 1
+882 0 - 0 0

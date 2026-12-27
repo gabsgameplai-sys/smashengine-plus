@@ -1,0 +1,22 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-sdi). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_shield_sdi_f2.vanilla.jsonl and ucf_shield_sdi_f2.ucf084.jsonl.
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# UCF's frame-1 shield SDI (hits_shield.txt's setup: Fox up-smashes a shielding Fox, the hit on tick 206): port 1 shields
+# from 185, leaves the deadzone to (30, 0) on tick 205, 2 tick(s) before the first hitlag tick, then pushes on to (127, 0)
+# on 207 (the same side), (0, 0) from 215.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+185 1 R 0 0 0 0 0 255
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+205 1 R 30 0 0 0 0 255
+207 1 R 127 0 0 0 0 255
+215 1 R 0 0 0 0 0 255
+260 1 - 0 0 0 0 0 0
+300 1 - 0 0

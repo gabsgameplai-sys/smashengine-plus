@@ -1,0 +1,12 @@
+# Brawl specials: Samus, the Screw Attack into Fox's shield (Final Destination).
+fighters samus fox
+stage final
+items off
+
+216 0 - -127 0
+270 1 R 0 0
+281 0 - 0 0
+300 0 B 0 127
+304 0 - 0 0
+420 1 - 0 0
+520 0 - 0 0

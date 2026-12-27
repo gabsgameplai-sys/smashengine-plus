@@ -1,0 +1,16 @@
+# Isabelle's Lloid Trap planted and left alone: READY's erase_time sends it to DISAPPEAR and away; before it waited for the match (PB-U-OBJECTS, claim ult.shizue.lloid-erase)
+# expect-none obj_long_lived:* obj_stuck:*
+game ultimate
+fighters shizue mario
+stage fd
+seed 1
+opp dummy
+skip_entry
+items off
+place 0 0 -30 0.01026 1
+place 0 1 60 0.01026 -1
+100 0 B 0 -127 0 0
+102 0 - 0 0 0 0
+200 0 - -127 0 0 0
+230 0 - 0 0 0 0
+2100 0 - 0 0 0 0

@@ -1,0 +1,12 @@
+# Brawl tether: zerosuit grabs a Marth dummy (stops at tick 252, 29 units out) and then presses A with the stick at (0, 0) at tick 385.
+fighters szerosuit marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+252 0 - 0 0
+325 0 Z 0 0
+327 0 - 0 0
+385 0 A 0 0
+388 0 - 0 0

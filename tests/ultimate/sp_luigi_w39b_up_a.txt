@@ -1,0 +1,11 @@
+# luigi: a run at an idle Fox, then the Super Jump Punch (up B) right next to him so the sweet spot (FLAG_CRITICAL_HIT) connects. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_luigi_w39b_up_a.txt out.jsonl --ticks 700
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+345 0 - 0 0
+350 0 B 0 1
+352 0 - 0 0

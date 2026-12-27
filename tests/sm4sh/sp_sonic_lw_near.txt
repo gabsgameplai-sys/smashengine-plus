@@ -1,0 +1,12 @@
+# Sonic dashes up to Fox, walks into contact and holds B down (Spin Charge) 40 ticks: the spin's hits.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_lw_near.txt out.jsonl --ticks 680
+fighters sonic fox
+stage end
+items off
+
+300 0 - 1 0
+325 0 - 0 0
+340 0 - 0.5 0
+380 0 - 0 0
+382 0 B 0 -1
+422 0 - 0 0

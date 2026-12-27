@@ -1,0 +1,13 @@
+# Brawl specials: Ivysaur's up B on the ground; Fox (port 1) runs up, stops and jumps into the whip.
+fighters pokefushigisou_solo fox
+stage final
+items off
+
+212 1 - 127 0
+254 1 - 0 0
+320 0 B 0 127
+322 0 - 0 127
+322 1 X 0 0
+324 0 - 0 0
+324 1 - 0 0
+500 0 - 0 0

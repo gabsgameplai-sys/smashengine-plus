@@ -1,0 +1,15 @@
+# Kirby jumps at 380, flies at 400 and 412, and presses B up at 425 (Final Cutter from high) (S4P-G2).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kirby_hi_air_high.txt out.jsonl --ticks 600
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+390 0 - 0 0
+400 0 X 0 0
+402 0 - 0 0
+412 0 X 0 0
+414 0 - 0 0
+425 0 B 0 1
+427 0 - 0 0

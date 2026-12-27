@@ -1,0 +1,11 @@
+# Fox walks toward a standing Fox and presses B forward at 400 (Illusion, article 2): the copy's box and its hit (R6-S4-ARTS).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_fox_s_illusion.txt out.jsonl --ticks 560
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 0
+400 0 B 1 0
+402 0 - 0 0

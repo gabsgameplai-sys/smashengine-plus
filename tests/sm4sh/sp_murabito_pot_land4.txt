@@ -1,0 +1,10 @@
+# murabito dashes 9 ticks toward a standing Fox far away and dash-attacks (AttackDash): another flowerpot landing (its bounce-or-break draw at another tick).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_pot_land4.txt out.jsonl --ticks 600
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+370 0 - 1 0
+379 0 A 1 0
+381 0 - 0 0

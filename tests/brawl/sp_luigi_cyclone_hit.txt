@@ -1,0 +1,11 @@
+# Brawl specials: Luigi Cyclone on the ground hitting the dummy (the multi-hit spins, then the launching hit).
+# Port 0 dashes left, releases the stick on tick 270 so that the brake ends 13 units from Fox, and presses down-B on tick 311.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+270 0 - 0 0
+311 0 B 0 -100
+313 0 - 0 0

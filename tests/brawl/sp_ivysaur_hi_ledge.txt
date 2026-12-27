@@ -1,0 +1,14 @@
+# Brawl specials: Ivysaur jumps off Final Destination's right edge and uses Vine Whip (up B, stick up-left) back to it.
+# Port 0 (pokefushigisou, x=+60, runs right, jumps); port 1 (Fox, x=-60, standing).
+fighters pokefushigisou_solo fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+250 0 X 127 0
+252 0 - 127 0
+275 0 B -30 127
+277 0 - -30 127
+319 0 - -127 0
+620 0 - 0 0

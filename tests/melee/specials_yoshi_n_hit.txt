@@ -1,0 +1,20 @@
+# Egg Lay, then Yoshi hits the egg (ftCo_800BC3D0: take_dmg_2_cb takes timer from the damage over the egg's ratio x44 / x18, x1828 = 4 so there is no reaction; the egg's damage is scaled by x182c_behavior = x18): after the swallow Yoshi turns to the egg and jabs it.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+180 0 - 0 0
+250 0 B 0 0
+251 0 - 0 0
+330 0 - -127 0
+332 0 - -50 0
+350 0 - 0 0
+358 0 A 0 0
+359 0 - 0 0
+390 0 A 0 0
+391 0 - 0 0
+500 0 - 0 0

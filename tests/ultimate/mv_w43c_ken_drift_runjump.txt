@@ -1,0 +1,11 @@
+# ken: a dash into a run, a jump out of the run with the stick held, the stick released 10 ticks into the jump (wave 43c). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_w43c_ken_drift_runjump.txt out.jsonl --ticks 520
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 X -1 0
+374 0 - -1 0
+390 0 - 0 0

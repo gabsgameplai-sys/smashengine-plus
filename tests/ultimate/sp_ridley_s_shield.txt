@@ -1,0 +1,12 @@
+# ridley: a dash at Fox, who shields from 340, then Space Pirate Rush (side B) at the shield. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ridley_s_shield.txt out.jsonl --ticks 700
+fighters ridley fox
+stage end
+items off
+
+340 1 R 0 0
+341 0 - -1 0
+360 0 - 0 0
+364 0 B -1 0
+366 0 - 0 0
+560 1 - 0 0

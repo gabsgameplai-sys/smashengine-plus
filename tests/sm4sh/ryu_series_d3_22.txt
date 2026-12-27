@@ -1,0 +1,16 @@
+# Ryu's jab series: taps 9 and then 22 ticks apart (the third jab's window start, S4-18).
+#   probes/cemu/run_probe.py tests/sm4sh/ryu_series_d3_22.txt out.jsonl --ticks 500
+# Recorded for S4-18 (research/sm4sh/status_log.md); the generator is tools/sm4/gen_pikmin_s418.py.
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+356 0 - 0 0
+396 0 A 0 0
+397 0 - 0 0
+405 0 A 0 0
+406 0 - 0 0
+427 0 A 0 0
+428 0 - 0 0

@@ -1,0 +1,17 @@
+# luigi: a run to Final Destination's right edge, a turn (stick left), a back jump off the stage (X with the stick right) and the stick left from 424 to 432 to fall straight down about 21 out from the ledge; Z at 458, about 13 below the floor: the plunger against the ledge from lower. No input after. PB-T-TETHER.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_tether_lo.txt out.jsonl --ticks 760
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+424 0 - -1 0
+432 0 - 0 0
+458 0 Z 0 0
+460 0 - 0 0

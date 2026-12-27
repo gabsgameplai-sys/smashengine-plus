@@ -1,0 +1,9 @@
+# The last stock's KO and the GAME sequence (PB-W-GAMEEND; claims ult.rules.last-stock-end, ult.rules.game-sequence): one stock each, Fox
+# (the demo's CPU, held still) placed below the blast zone at 200: Dead, GAME! on the next record, Standby to 243 (17 records at full pace,
+# then a quarter pace: the probe's `rec:` lines), then the victory screen (every fighter DEMO from 244). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/stock_last_place.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+stocks 1
+place 200 1 0 -260 1

@@ -1,0 +1,12 @@
+# Fox (port 0) holds A against a standing no-input Mario (port 1): jab 1, 2, then the rapid jab (Attack100) and its
+# ending when A is let go. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_jab_rapid.txt out.jsonl --ticks 560
+fighters fox mario
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 0
+470 0 - 0 0

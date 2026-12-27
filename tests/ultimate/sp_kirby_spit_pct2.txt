@@ -1,0 +1,14 @@
+# kirby: as sp_kirby_spit_pct with Kirby at 30 percent and Fox at 0: which of the star's speed terms is the spitter's (thrown_star_spd_x_my_damage). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_spit_pct2.txt out.jsonl --ticks 520
+fighters kirby fox
+stage end
+items off
+percent 0 30
+dummy 1
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+450 0 A 0 0
+452 0 - 0 0

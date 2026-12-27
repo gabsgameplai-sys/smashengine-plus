@@ -1,0 +1,10 @@
+# Brawl specials: Zelda's Nayru's Love on the ground (Final Destination).
+# Port 0 (Zelda, x=+60, facing left); port 1 (Fox, x=-60).
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+400 0 - 0 0

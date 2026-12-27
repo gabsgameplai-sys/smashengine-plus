@@ -1,0 +1,11 @@
+# Brawl: Ness's up smash (C-stick) on a standing Fox dummy (Final Destination).
+fighters ness mario
+stage final
+items off
+percent 1 999
+dummy 1
+
+215 0 - -127 0
+280 0 - 0 0
+380 0 - 0 0 0 127
+384 0 - 0 0 0 0

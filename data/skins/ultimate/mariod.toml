@@ -1,0 +1,20 @@
+# Dr. Mario: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "alp_mario_002_col"
+island = 1
+cluster = 0
+label = "hair.facial"
+
+[[region]]
+texture = "alp_mario_002_col"
+island = 2
+cluster = 0
+label = "hair.facial"
+
+[[region]]
+texture = "alp_mario_002_col"
+island = 3
+cluster = 0
+label = "hair.eyebrow"

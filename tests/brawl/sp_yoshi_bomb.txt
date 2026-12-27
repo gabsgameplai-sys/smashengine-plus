@@ -1,0 +1,10 @@
+# Brawl specials: Yoshi Bomb on the ground. (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 -127
+260 0 - 0 0
+400 0 - 0 0

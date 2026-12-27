@@ -1,0 +1,11 @@
+# sonic: a full jump toward Fox and an early air Homing Attack (B 12 ticks into the jump); Fox idle. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_homing_jump2.txt out.jsonl --ticks 540
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 X -1 0
+302 0 - -1 0
+312 0 B 0 0
+314 0 - 0 0

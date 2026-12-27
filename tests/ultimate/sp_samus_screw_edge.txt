@@ -1,0 +1,13 @@
+# samus: a dash off the right edge, a jump away and the Screw Attack tilted back toward the stage (the ledge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_screw_edge.txt out.jsonl --ticks 820
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 X 1 0
+370 0 - 1 0
+384 0 - 0 0
+402 0 B -1 1
+404 0 - 0 0

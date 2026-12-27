@@ -1,0 +1,11 @@
+# Brawl: Zero Suit Samus: Plasma Whip (side B toward the stage) off Final Destination's right ledge, pressed at 266: the ledge tether.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 127 0
+226 0 - 0 0
+266 0 B -127 0
+268 0 - 0 0

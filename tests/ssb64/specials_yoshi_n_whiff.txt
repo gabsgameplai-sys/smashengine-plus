@@ -1,0 +1,26 @@
+# Yoshi's Egg Lay missing and in the air (ref: ftyoshispecialn.c): the tongue with nobody in reach plays out
+# (SpecialN into Wait), then the same off a jump (SpecialAirN, landing keeps the tongue's motion), then an air tongue
+# that catches Mario (a dummy) in the air above the stage's floor (SpecialAirNCatch, SpecialAirNRelease: Mario
+# becomes an egg in the air and falls with it).
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+# a tongue that reaches nobody
+400 0 B 0 0
+401 0 - 0 0
+# a jump and an air tongue that reaches nobody
+480 0 U 0 0
+481 0 - 0 0
+500 0 B 0 0
+501 0 - 0 0
+# walk close to Mario, jump towards him and tongue him in the air
+560 0 - 50 0
+614 0 - 0 0
+620 0 U 0 0
+621 0 - 0 0
+626 0 B 0 0
+627 0 - 0 0
+900 0 - 0 0

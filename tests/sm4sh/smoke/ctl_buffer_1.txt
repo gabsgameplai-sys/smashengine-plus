@@ -1,0 +1,18 @@
+# Controls: Smash 4's buffer frames (research/ui/controls_plan.md 4.4, claim sm4sh.input.buffer-option). Mario (port 0) forward
+# smashes at 390 (its cancel frame at 437, the first tick he can act: claim sm4sh.attack.s4-cancel); X is pressed for one tick at 437, 0 ticks before that
+# tick (the press's tick counts: it is in the last 1 frames). With buffer=1 (none) a press on the tick itself still counts: the jump at 437.
+# A smoke scenario (no game trace): tests/sm4sh/smoke/run.sh runs it on the sim, check.py reads the `expect` lines.
+# base: hits/hits_jab.jsonl
+# opts: P1:buffer=1
+# expect: state_first 0 10 437
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 0 0
+389 0 - 0 0
+390 0 A 1 0
+391 0 - 0 0
+437 0 X 0 0
+438 0 - 0 0

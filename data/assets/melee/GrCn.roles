@@ -1,0 +1,52 @@
+stage GrCn | Corneria | grcorneria.c
+gobj 0 | logic | great fox position tracker (no meshes) | traced | grcorneria.c:grCorneria_801DD620,grCorneria_801E1878 | created by GObj 3's init (x128); each frame takes GObj 3's translation (camera/light joints follow the ship); 21 joints, no meshes
+gobj 1 | logic | passing ship flight path (11 flyby animations, no meshes) | inferred | grcorneria.c:grCorneria_801DDAC4,grCorneria_801DE024 | created by the ship spawner grCorneria_801DCE1C; records itself in arwing_gobjs, y follows GObj 3 and joint 1 is lowered by 349; plays anim set grCn_803E2030[type] (one of 11); its init creates GObj 2 (groups 0-3) or GObj 10 (group 4). Joint-only, the ship model is on 2/10
+gobj 2 | hazard | passing ship type A (fires shots at fighters) | inferred | grcorneria.c:grCorneria_801DE8E4,grCorneria_801DED50 | model for ship groups 0-3 (grCn_803E2110); takes GObj 1's pose, scaled by yakumono x70; fires it_802E72E0 (type 0) from joint 5 and it_802E7654 (aimed shot) from joints 5/6; joints 7,8 take the background animation. Role from code shape, not names
+gobj 3 | geometry | great fox (main stage) | traced | grcorneria.c:grCorneria_801DD674,grCorneria_801E1970,grCn_803E1D38 | carries collision lines 3 and 4 (StageData {3,3,0},{4,3,0}); drifts around base (0,250) by random velocity (E1970) plus the periodic dive offset (E2228); draw pass 1; holds the cannons
+gobj 4 | backdrop | scrolling terrain strip C | traced | grcorneria.c:grCorneria_801E0140,grCorneria_801E01A8,grCorneria_801E03C8 | scrolls +X at yakumono x88, y = -801E2EA0; once past its width creates GObj 8 behind it, and deletes itself past the far end; cycle 4 -> 8 -> 9 -> 4
+gobj 5 | prop | speaker portrait panels for the crew's talk (smash taunt) | inferred | grcorneria.c:grCorneria_801E0DE4,grCorneria_801E25C4,grCn_803E21F0 | created by Ground_UpdateStarFoxSequence (sequence id 5) while empty GObj 12 talks; joint pairs (1,6),(2,7),(3,8),(4,9) = one speaker each, other pairs hidden (grCn_HideJointPair); joint 5 an extra frame; custom render_cb hides the text during pause. Which crew member is which not established
+gobj 6 | unused | never created | traced | grcorneria.c:grCn_StageCallbacks | callback table gives it stageGObj6_OnInit (Ground_StartMapAnim) but no grCorneria_801DD534(6) call exists; every id passed to DD534 checked (7,3,8,9,4,0xB,1,12,0,2,10,0xD-0x10,5)
+gobj 7 | sky | sky dome / far background | traced | grcorneria.c:grCorneria_801E0C3C,grCorneria_801E0D30 | draw pass 2, fog off (x10.b2 = 0), Ground_801C4E70 sets up joints 2-7, y = -801E2EA0 each frame; created first in OnInit
+gobj 8 | backdrop | scrolling terrain strip A | traced | grcorneria.c:grCorneria_801DFC2C,grCorneria_801DFC98,grCorneria_801E03C8 | same scroller as GObj 4; on passing its far end creates GObj 9; largest of the three (85 meshes)
+gobj 9 | backdrop | scrolling terrain strip B | traced | grcorneria.c:grCorneria_801DFEB8,grCorneria_801DFF20,grCorneria_801E03C8 | same scroller; on passing its far end creates GObj 4
+gobj 10 | hazard | passing ship type B (group 4, shots) | inferred | grcorneria.c:grCorneria_801DF8D0,grCorneria_801DFBCC | model for ship group 4 (grCn_803E2110[4]=10); same proc as GObj 2 (DED50) with group offset 1: it_802E72E0 type 2 and it_802E7654 type 3 from joint 7
+joint 3 0 | geometry | great fox collision root | traced | grcorneria.c:grCn_803E1D38 | lines 3 and 4
+joint 3 2 | hazard | left cannon muzzle | traced | grcorneria.c:grCorneria_801DD674,grCorneria_801E1348 | grMaterial cannon target (left_cannon); effect 0xBC appears, 0xC0 fires, 0xE3 destroyed
+joint 3 3 | hazard | right cannon muzzle | traced | grcorneria.c:grCorneria_801DD674,grCorneria_801E1348 | same, right_cannon
+joint 3 5 | prop | cannon section, destroyed version (hidden until destroyed) | inferred | grcorneria.c:grCorneria_801DD674,grCorneria_801E1348 | hidden at init; shown (and 6 hidden) in cannon state 4, entered when beam damage x114 >= yakumono x38
+joint 3 6 | prop | cannon section, intact version | inferred | grcorneria.c:grCorneria_801DD674,grCorneria_801E1348 | shown at init, hidden when destroyed
+joint 1 1 | logic | flight-path height joint | traced | grcorneria.c:grCorneria_801DE024 | y lowered by 349 relative to the ship every frame
+joint 2 5 | hazard | shot muzzle A | inferred | grcorneria.c:grCorneria_801DED50 | it_802E72E0 / it_802E7654 spawn point
+joint 2 6 | hazard | shot muzzle B | inferred | grcorneria.c:grCorneria_801DED50 | it_802E7654 alternate spawn (alternates with 5)
+joint 10 7 | hazard | shot muzzle (group 4) | inferred | grcorneria.c:grCorneria_801DED50 | it_802E72E0 type 2 / it_802E7654 type 3
+depth 4 | far
+depth 7 | far
+depth 8 | far
+depth 9 | far
+moves 3 | random drift of offset (x within +-x10, y within +-x14 of base (0,250)) and a periodic dive (xD0) | grcorneria.c:grCorneria_801E1970,grCorneria_801E2228
+moves 4 | scrolls +X at yakumono x88, y = -801E2EA0 | grcorneria.c:grCorneria_801E01A8
+moves 8 | scrolls +X at yakumono x88 | grcorneria.c:grCorneria_801DFC98
+moves 9 | scrolls +X at yakumono x88 | grcorneria.c:grCorneria_801DFF20
+moves 1 | map animation chosen per ship type (grCn_803E2030), y copied from GObj 3 | grcorneria.c:grCorneria_801DE024
+creates 3 | gobj 0 | in its init | grcorneria.c:grCorneria_801DD674
+creates 1 | gobj 2 | in its init for ship groups 0-3 (collision proxies, ids 13-16 beyond this file, are created by 2/10) | grcorneria.c:grCorneria_801DDAC4
+creates 1 | gobj 10 | in its init for ship group 4 | grcorneria.c:grCorneria_801DDAC4
+creates 4 | gobj 8 | when scrolled past its width | grcorneria.c:grCorneria_801E03C8
+creates 8 | gobj 9 | when scrolled past its width | grcorneria.c:grCorneria_801E03C8
+creates 9 | gobj 4 | when scrolled past its width | grcorneria.c:grCorneria_801E03C8
+creates 3 | gobj 1 | ship spawner (called from GObj 3's proc) after a random wait | grcorneria.c:grCorneria_801DCE1C
+creates - | gobj 5 | talk sequencer (empty map GObj 12) creates the portrait panel per line | grcorneria.c:Ground_UpdateStarFoxSequence
+effect 3 2 | 0xBC | cannon appears (state 0 -> 1) | grcorneria.c:grCorneria_801E1348
+effect 3 3 | 0xBC | cannon appears | grcorneria.c:grCorneria_801E1348
+effect 3 2 | 0xC0 | muzzle flash on firing (alternates left/right) | grcorneria.c:grCorneria_801E1348
+effect 3 2 | 0xE3 | explosion when destroyed (also on 3 3) | grcorneria.c:grCorneria_801E1348
+effect 3 | 0x7534 | zako-generator particle (spawn set grCn_803E1FE8) | grcorneria.c:grCorneria_801E2454
+effect 3 | 0x7530 | zako-generator particle (spawn set grCn_803E2000) | grcorneria.c:grCorneria_801E2480
+item 3 | great fox beam (it_802EAF34) | fired by the cannons, kind 0 or 1 from x119 | grcorneria.c:grCorneria_801E1348
+item 2 | ship shot (it_802E72E0) | fired when a ship is lined up with the stage | grcorneria.c:grCorneria_801DED50
+item 2 | ship aimed shot (it_802E7654) | aimed at a random player slot | grcorneria.c:grCorneria_801DED50
+pass 3 | 1 | grcorneria.c:grCorneria_801DD674
+pass 4 | 1 | grcorneria.c:grCorneria_801E0140
+pass 7 | 2 | grcorneria.c:grCorneria_801E0C3C
+pass 8 | 1 | grcorneria.c:grCorneria_801DFC2C
+pass 9 | 1 | grcorneria.c:grCorneria_801DFEB8

@@ -1,0 +1,12 @@
+# Olimar's forward smash off the stage's left edge: where the smash Pikmin goes with no floor under its path's end (R10-S4-LEFT,
+# divergence sm4sh.pikmin.smash-ledge).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pikmin_smash_ledge.txt out.jsonl --ticks 640
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 - 0 0
+390 0 A -1 0
+410 0 - 0 0

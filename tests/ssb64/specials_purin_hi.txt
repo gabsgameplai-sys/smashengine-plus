@@ -1,0 +1,21 @@
+# Jigglypuff's Sing (ref: ftpurinspecialhi.c, ftcommondamage.c ftCommonDamageGotoDamageStatus, ftcommonfurasleep.c):
+#   1. the ground Sing next to Mario: the script's 600-unit sleep-element hitbox (damage 0) puts him to sleep
+#      (FuraSleep, 300 - percent + 75 frames); the song's hitbox swells and shrinks, Jigglypuff ends in Wait
+#   2. after he wakes, a jump and an air Sing as she comes down (SpecialAirHi, air friction), landing out of it
+#      (SpecialHi at the same frame, the hitbox kept) and a second sleep
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+460 0 - 0 0
+470 0 B 0 80
+471 0 - 0 0
+# (Mario sleeps 375 frames) a full jump and an air Sing
+900 0 U 0 0
+912 0 - 0 0
+960 0 B 0 80
+961 0 - 0 0
+1200 0 - 0 0

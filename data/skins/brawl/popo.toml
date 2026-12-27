@@ -1,0 +1,18 @@
+# Popo (Ice Climbers): corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the wooden hammer (its pole and its head) is not skin
+[[region]]
+texture = "PopoTex"
+island = 3
+label = "weapon.handle"
+
+[[region]]
+texture = "PopoTex"
+island = 23
+label = "weapon.handle"
+
+# the parka's fur trim is clothing, not a body fur
+[[texture]]
+name = "IceclimberFur"
+label = "clothing.outer"

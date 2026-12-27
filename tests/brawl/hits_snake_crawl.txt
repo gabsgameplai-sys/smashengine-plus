@@ -1,0 +1,14 @@
+# Brawl: Snake ducks, crawls forward and back, attacks from the crawl.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+330 0 - 0 -127
+350 0 - -60 -127
+380 0 - 60 -127
+400 0 - 0 -127
+420 0 A 0 -127
+424 0 - 0 0

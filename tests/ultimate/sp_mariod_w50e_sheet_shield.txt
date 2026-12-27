@@ -1,0 +1,12 @@
+# mariod: a dash at Fox, who holds his shield from 330 to 440, then Super Sheet (side B) into the shield. Final Destination, items off. (wave 50e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_w50e_sheet_shield.txt out.jsonl --ticks 640
+fighters mariod fox
+stage end
+items off
+
+300 0 - -1 0
+330 1 R 0 0
+340 0 - 0 0
+348 0 B -1 0
+350 0 - 0 0
+440 1 - 0 0

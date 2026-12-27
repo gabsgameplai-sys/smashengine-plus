@@ -1,0 +1,64 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/brawl/pit_arrow_grab.txt
+# Pit grabbed during his bow's charge: the nocked arrow's ONLY Article Event never ran and the arrow stayed at the origin
+# for the match (obj_long_lived article kind 91), 2026-11-20.
+game brawl
+fighters pit pit
+stage FINAL
+seed 1
+opp cpu
+skip_entry
+items off
+place 0 0 42 1.63999999 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 597 0
+place 838 1 25 1.63999999 -1
+place 838 0 -25 1.63999999 1
+place 839 0 43 1.63999999 -1
+probe 930 0
+place 947 0 65.1865234 1.63999999 -1
+probe 1088 0
+place 1096 0 63.1864929 1.63999999 1
+probe 1157 0
+place 1158 0 62.2068253 1.63999999 1
+probe 1518 0
+place 2067 1 25 1.63999999 -1
+place 2067 0 -25 1.63999999 1
+place 2073 0 43 1.63999999 -1
+probe 2144 0
+place 2157 0 7 1.63999999 1
+2232 0 B 0 0 0 0
+2232 1 A -127 0 0 0
+2233 1 - 0 0 0 0
+2266 1 - -127 0 0 0
+2271 1 - -70 0 0 0
+2277 0 - 0 0 0 0
+2278 1 - 127 0 0 0
+2285 1 A 0 0 0 0
+2287 1 - 0 0 0 0
+2291 1 A 0 0 0 0
+2292 1 - 127 60 0 0
+2301 1 - 45 0 0 0
+2309 1 - 70 0 0 0
+2320 1 - 127 0 0 0
+2333 1 B 127 0 0 0
+2335 1 - 127 0 0 0
+2356 1 - 0 0 0 0
+probe 2357 0
+place 2358 0 -7.14425468 1.63999999 -1
+probe 2454 0
+place 2455 0 -82.8759995 -9.35999966 1
+probe 2840 0
+place 3282 1 25 1.63999999 -1
+place 3282 0 -25 1.63999999 1
+place 3288 0 43 1.63999999 -1
+probe 3389 0
+place 3526 0 12.9385462 1.63999999 -1
+probe 3581 0
+place 3654 0 -19.8783493 1.63999999 1
+probe 4014 0
+4028 1 - 70 0 0 0
+4035 1 - 0 0 0 0
+4037 1 - -45 0 0 0
+end 4039

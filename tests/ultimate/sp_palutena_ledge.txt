@@ -1,0 +1,15 @@
+# palutena: a dash off the right edge, a jump, Autoreticle and then Warp aimed back toward the stage (the ledge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_ledge.txt out.jsonl --ticks 900
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 X 1 0
+370 0 - 1 0
+384 0 - 0 0
+402 0 B 0 0
+404 0 - 0 0
+480 0 B -1 1
+482 0 - 0 0

@@ -1,0 +1,18 @@
+# Link's Z-air against the stage wall (ref: ftCo_AirCatch.c: the check from the thumb 8 along the facing, mpCheckAllRemap): he catches the ledge, lets go
+# and Z-airs right under it, the thumb is inside the stage's wall: the chain is destroyed and he falls helpless (FallSpecial).
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -127 0
+132 0 - -127 0
+165 0 - 0 0
+200 0 - -127 0
+203 0 Z -127 0
+205 0 - -127 0
+208 0 - 0 0
+225 0 A 0 0
+227 0 - 0 0
+500 0 - 0 0

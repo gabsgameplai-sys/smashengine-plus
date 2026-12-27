@@ -1,0 +1,15 @@
+# Brawl specials: R.O.B., Arm Rotor with B pressed again and again (more spins) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 - 0 0
+235 0 B 0 0
+237 0 - 0 0
+250 0 B 0 0
+252 0 - 0 0
+265 0 B 0 0
+267 0 - 0 0
+420 0 - 0 0

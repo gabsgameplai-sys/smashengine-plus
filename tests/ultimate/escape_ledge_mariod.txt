@@ -1,0 +1,56 @@
+# Dr. Mario (port 0), the speed classes his param_adjust scales that no trace measured yet (research/ultimate/status_interpreter.md 17b): the dodges and rolls, the air dodge and the four ledge getups.
+#   probes/switch/run_probe.py --headless tests/ultimate/escape_ledge_mariod.txt out.jsonl --ticks 2000
+# Final Destination, items off; fox (port 1, a CPU held neutral) stands at x=-36. Dr. Mario starts at x=36 facing left.
+# 300: spot dodge (shield, then down); 400: roll forward (left); 500: roll backward (right); 600: full hop and an air dodge up and forward (left).
+# then, four times: run right off the edge, jump back, fall onto the ledge and (after the catch's invincibility) climb / roll / attack / jump up.
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+# spot dodge
+300 0 R 0 0
+306 0 R 0 -1
+310 0 - 0 0
+# roll forward (toward fox, left), then backward
+400 0 R 0 0
+406 0 R -1 0
+410 0 - 0 0
+500 0 R 0 0
+506 0 R 1 0
+510 0 - 0 0
+# a full hop and an air dodge up and forward
+600 0 X 0 0
+610 0 - 0 0
+622 0 R -0.7 0.7
+625 0 - 0 0
+# ledge 1 (climb): run right off the edge, jump back, catch it from behind, climb
+720 0 - 1 0
+784 0 X -0.5 0
+786 0 - 0 0
+892 0 - -1 0
+896 0 - 0 0
+# ledge 2 (roll up): back to the middle, then the same run
+940 0 - -1 0
+975 0 - 0 0
+1030 0 - 1 0
+1080 0 X -0.5 0
+1082 0 - 0 0
+1188 0 R 0 0
+1190 0 - 0 0
+# ledge 3 (attack)
+1245 0 - -1 0
+1280 0 - 0 0
+1330 0 - 1 0
+1404 0 X -0.5 0
+1406 0 - 0 0
+1512 0 A 0 0
+1514 0 - 0 0
+# ledge 4 (jump up)
+1580 0 - -1 0
+1620 0 - 0 0
+1670 0 - 1 0
+1728 0 X -0.5 0
+1730 0 - 0 0
+1836 0 X 0 0
+1838 0 - 0 0

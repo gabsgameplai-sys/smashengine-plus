@@ -1,0 +1,12 @@
+# luigi: a run and a jump at an idle Fox, then the Green Missile (side B) tapped in the air. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_w53d_missile_air.txt out.jsonl --ticks 700
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 X -1 0
+320 0 - -1 0
+336 0 B -1 0
+338 0 - 0 0

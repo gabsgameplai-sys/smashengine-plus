@@ -1,0 +1,49 @@
+# Olimar (pikmin): corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# his antenna-leaf hair is not skin
+[[region]]
+texture = "FitPikminFace"
+island = 1
+label = "hair.hair"
+
+[[region]]
+texture = "FitPikminFace"
+island = 3
+label = "hair.hair"
+
+# gloves: the hands are gloved, no bare skin
+[[region]]
+texture = "FitPikminFace"
+island = 25
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 26
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 27
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 30
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 31
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 32
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitPikminFace"
+island = 33
+label = "clothing.gloves"

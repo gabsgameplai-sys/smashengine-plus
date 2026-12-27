@@ -1,0 +1,13 @@
+# Roy's Flare Blade (ref: ftmarsspecialn.c with Roy's attributes; ftFe_Init_MotionStateTable
+# runs Marth's code) held to full charge on a standing Roy dummy (Final Destination): SpecialNStart,
+# SpecialNLoop until the loop ends by itself, SpecialNEnd1 (its script also hurts Roy).
+fighters roy roy
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+180 0 - 0 0
+215 0 B 0 0
+450 0 - 0 0

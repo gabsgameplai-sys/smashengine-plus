@@ -1,0 +1,18 @@
+# A Shadow Ball into the stage (ref: itMewtwoshadowball_UnkMotion8_Coll -> it_802C4F50: a surface in its way bursts it, it_802C5E5C: the
+# model hidden, the life set to attrs x28, the state of the level +10 whose script makes a hitbox sized by x24 times the flying one's,
+# an effect and a sound; States 10..17 stay still): Mewtwo (port 0) runs to the left edge of Final Destination, turns back, jumps
+# backwards off it, falls below the stage's top and shoots a ball (in the air, level 0) at the stage's side wall. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 X -127 0
+126 0 - -127 0
+160 0 - 0 0
+168 0 B 0 0
+169 0 - 0 0
+188 0 B 0 0
+189 0 - 0 0
+330 0 - 0 0

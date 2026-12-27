@@ -1,0 +1,10 @@
+# Brawl specials: Lucario's Double Team standing (no hit) (Final Destination).
+# Port 0 (Lucario, x=+60, facing left); port 1 (Fox, x=-60) is a dummy.
+fighters lucario fox
+stage final
+items off
+dummy 1
+
+236 0 B 0 -127
+240 0 - 0 0
+420 0 - 0 0

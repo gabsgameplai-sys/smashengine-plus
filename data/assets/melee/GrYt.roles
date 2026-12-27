@@ -1,0 +1,24 @@
+stage GrYt | Yoshi's Island | gryorster.c
+gobj 0 | logic | map anchors (no meshes) | traced | gryorster.c:stageGObj0_OnInit | 24 joints, 0 dobjs; on_init only calls Ground_StartMapAnim; anchor/camera/light holder
+gobj 1 | geometry | main stage with nine cloud platforms | traced | gryorster.c:grYorster_802021AC,grYorster_802022A4 | InitMapColl links 9 collision lines to joints 10-18; rest of the model is static scenery moved by anim set 4; flags (1<<30)|(1<<31)
+joint 1 10 | platform | cloud platform 1 (sinks when stood on) | traced | gryorster.c:grYorster_802022A4,grYorster_8020266C | collision line 1; anim set 7 played per joint: dips when weight lands, vanishes (mpLib_80057BC0), later returns (mpJointListAdd)
+joint 1 11 | platform | cloud platform 2 | traced | gryorster.c:grYorster_802022A4 | same cloud state machine as joint 10
+joint 1 12 | platform | cloud platform 3 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 13 | platform | cloud platform 4 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 14 | platform | cloud platform 5 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 15 | platform | cloud platform 6 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 16 | platform | cloud platform 7 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 17 | platform | cloud platform 8 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 18 | platform | cloud platform 9 | traced | gryorster.c:grYorster_802022A4 | same
+joint 1 23 | prop | looping animated piece | inferred | gryorster.c:grYorster_802021AC | grAnime_801C7FF8 starts a looping anim on this joint; nothing else addresses it; likely an ambient decoration
+joint 1 26 | prop | looping animated piece | inferred | gryorster.c:grYorster_802021AC | same as joint 23
+moves 1 10 | anim set 7 on the joint: sinks on landing weight (accumulated >= x08 or landing delta >= x00), vanishes, waits x0C/x18 frames, returns | gryorster.c:grYorster_8020266C
+moves 1 11 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 12 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 13 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 14 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 15 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 16 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 17 | same cloud state machine | gryorster.c:grYorster_8020266C
+moves 1 18 | same cloud state machine | gryorster.c:grYorster_8020266C
+item - | cloud-platform hit items | each cloud has a grMaterial item on its joint; landing weight accumulates and ftLib_80086A4C gives the fighter a reaction | gryorster.c:grYorster_802022A4,grYorster_80202428

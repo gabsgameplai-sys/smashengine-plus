@@ -1,0 +1,9 @@
+# murabito presses B on the ground with nothing to catch (SpecialN, Pocket: the empty catch).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_n_miss.txt out.jsonl --ticks 520
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+381 0 - 0 0

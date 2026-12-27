@@ -1,0 +1,10 @@
+# lucina dashes to 11.4 from a standing Fox (as hits_jab), holds B 40 ticks and lets go (SpecialN charged).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucina_n_charge_hit.txt out.jsonl --ticks 600
+fighters lucina fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 0 0
+430 0 - 0 0

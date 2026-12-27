@@ -1,0 +1,10 @@
+# lucario short hops and presses B up in the air (Extreme Speed).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_hi_air.txt out.jsonl --ticks 740
+fighters lucario fox
+stage end
+items off
+
+390 0 X 0 0
+392 0 - 0 0
+404 0 B 0 1
+406 0 - 0 0

@@ -1,0 +1,44 @@
+# Held items (melee_helditem.c) through Peach's turnip (ref: ftpeachspeciallw.c, itpeachturnip.c,
+# ftCo_ItemThrow.c) on Final Destination against a standing Peach. Port 0 pulls a vegetable
+# (SpecialLw: HSD_Randi(x14) for a rare item, then the face, it_802BD32C) and throws it forward
+# with A (LightThrowF): it falls short and is gone when it touches the floor
+# (itPeachturnip_UnkMotion3_Coll). A second is smash-thrown upward (LightThrowHi4); a third goes
+# with Z (the grab's item branch, ftCo_800951D0: LightThrowF); a fourth is thrown in a short hop
+# (ftCo_80095328: LightThrowAirF). Then she runs up to port 1 and throws one into her
+# (the hit: itPeachTurnip_Logic56_DmgDealt, the thrown item's speed term it_8026B1D4).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+# pull, throw forward
+130 0 B 0 -127
+131 0 - 0 0
+180 0 A 0 0
+181 0 - 0 0
+# pull, smash-throw up
+240 0 B 0 -127
+241 0 - 0 0
+290 0 A 0 127
+291 0 - 0 0
+# pull, Z
+380 0 B 0 -127
+381 0 - 0 0
+430 0 Z 0 0
+431 0 - 0 0
+# pull, short hop, throw in the air
+470 0 B 0 -127
+471 0 - 0 0
+520 0 X 0 0
+521 0 - 0 0
+526 0 A 0 0
+527 0 - 0 0
+# run toward port 1, pull, throw into her
+600 0 - 127 0
+664 0 - 0 0
+710 0 B 0 -127
+711 0 - 0 0
+760 0 A 0 0
+761 0 - 0 0
+880 0 - 0 0

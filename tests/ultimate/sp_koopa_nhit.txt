@@ -1,0 +1,11 @@
+# koopa: a dash at an idle Fox, then Fire Breath (neutral B, tapped) next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopa_nhit.txt out.jsonl --ticks 700
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 0
+368 0 - 0 0

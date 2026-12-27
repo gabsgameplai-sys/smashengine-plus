@@ -1,0 +1,9 @@
+# R.O.B. takes off with Robo Burner (B up) from the ground and holds nothing after (S4P-G3, the 2026-12-20 playtest: broken in ours).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_robot_hi.txt out.jsonl --ticks 700
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0

@@ -1,0 +1,17 @@
+# Luigi's Green Missile (side B, ref: ftluigispecials.c) tapped: a run up to the dummy on Final Destination, then
+# B for three frames. SpecialSStart -> SpecialSHold (the charge, released at once: the stick isn't a smash, so it
+# starts at 0) -> SpecialS (the launch: its hitbox takes the charge's damage, ftColl_8007ABD0) -> the flight
+# (SpecialAirS2, gravity x30 then x40 once the script's cmd_vars[0] says so), which the hit on the dummy ends
+# (ftLg_SpecialS_OnGiveDamage -> SpecialAirSEnd), then its fall and landing.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+230 0 B 60 0
+233 0 - 0 0
+400 0 - 0 0

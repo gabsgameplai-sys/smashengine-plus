@@ -1,0 +1,14 @@
+# gamewatch: Oil Panic (down B) up while Fox fires his blaster twice (it absorbs the shots), then B again to throw the oil. Final Destination, items off, Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_oil.txt out.jsonl --ticks 800
+fighters gamewatch fox
+stage end
+items off
+
+330 0 B 0 -1
+332 0 - 0 0
+342 1 B 0 0
+344 1 - 0 0
+372 1 B 0 0
+374 1 - 0 0
+450 0 B 0 0
+452 0 - 0 0

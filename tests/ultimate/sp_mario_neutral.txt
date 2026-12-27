@@ -1,0 +1,11 @@
+# Mario fireball (B) twice from 72 units away; the second one while the first still flies. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_neutral.txt out.jsonl --ticks 620
+fighters mario fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+322 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0

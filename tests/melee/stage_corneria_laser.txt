@@ -1,0 +1,12 @@
+# Corneria's laser cannons (gr/grcorneria.c grCorneria_801E1348 with itgreatfoxlaser.c): the first volley comes 427 ticks in (84 + 160
+# charging + 180 cooling), eleven lasers 11 ticks apart (the draws are the game's, fed). Port 1 runs left to the tail's tip as in
+# stage_corneria_blast, hangs on its ledge and lets go as the volley starts, falling through the lasers' height (y 219..229 under the
+# tail) (--ticks 780): a laser's hitbox (damage 30 while it grows out of the cannon, then 10, electric) hurts it. GO is at tick 123.
+fighters fox fox
+stage corneria
+skip_entry
+items off
+
+130 1 - -127 0
+170 1 - 0 0
+426 1 - -127 0

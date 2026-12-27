@@ -1,0 +1,9 @@
+# Brawl specials: R.O.B., Gyro (down B tapped) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+224 0 - 0 0
+420 0 - 0 0

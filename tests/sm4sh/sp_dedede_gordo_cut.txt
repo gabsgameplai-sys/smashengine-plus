@@ -1,0 +1,13 @@
+# dedede walks 40 ticks toward Fox and presses B forward at 374 (Gordo Throw); Fox dashes at him from 362 and dash-attacks at 380: the hit lands while the Gordo is still held.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_gordo_cut.txt out.jsonl --ticks 640
+fighters dedede fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+362 1 - -1 0
+374 0 B 1 0
+376 0 - 0 0
+380 1 A -1 0
+382 1 - 0 0

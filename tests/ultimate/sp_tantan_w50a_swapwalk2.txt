@@ -1,0 +1,12 @@
+# tantan (wave 50a): a slow walk and the down special pressed in it with the stick mostly down (ult.tantan.arm-swap-open; sp_tantan_w50a_swapwalk had the stick at 0.5 sideways, which the game takes as the side special), then the side special at Fox. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w50a_swapwalk2.txt out.jsonl --ticks 800
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 - -0.3 0
+360 0 B -0.15 -1
+362 0 - 0 0
+440 0 B -1 0
+442 0 - 0 0

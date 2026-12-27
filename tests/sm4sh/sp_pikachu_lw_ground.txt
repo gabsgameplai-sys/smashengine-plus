@@ -1,0 +1,10 @@
+# Pikachu's Thunder on the ground at 400, far from Fox (the cloud and the bolt, Pikachu's article 1; the bolt hits him: SpecialLwHit 0x15D).
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_pikachu_lw_ground.txt out.jsonl --ticks 600
+# --ticks 600
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+400 0 B 0 -1
+402 0 - 0 0

@@ -1,0 +1,13 @@
+# murabito: side B pointing away from Fox, then a jump and side B in the air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_rocketdown.txt out.jsonl --ticks 800
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+320 0 B 1 0
+322 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B -1 0
+548 0 - 0 0

@@ -1,0 +1,12 @@
+# Brawl specials: Donkey Kong's Giant Punch started and thrown at once on the ground, whiffed (Final Destination).
+# Port 0 presses B on tick 220 and again on 235. Expect: SpecialNStart, SpecialNLoop, the punch (0x130), Wait.
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+235 0 B 0 0
+237 0 - 0 0
+400 0 - 0 0

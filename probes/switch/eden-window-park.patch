@@ -1,0 +1,79 @@
+--- a/src/yuzu/main_window.cpp
++++ b/src/yuzu/main_window.cpp
+@@ -442,7 +442,22 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+ 
+     UpdateWindowTitle();
+ 
++    // Probe hook (smashengine playtests' warm pool, docs/PLAYTEST.md "Warm pool"): with EDEN_PROBE_PARK_WINDOW set the window
++    // is shown invisible and inert: opacity 0, transparent for mouse input, never focused or activated, and ordered behind
++    // every other window. It still exists and presents (Eden hidden or minimized stalls its first frame), unlike a window
++    // moved off screen, which macOS keeps partly on a display. The probe timer below makes it an ordinary window on
++    // "window.req" "show".
++    const bool probe_park_window = std::getenv("EDEN_PROBE_PARK_WINDOW") != nullptr;
++    if (probe_park_window) {
++        setWindowOpacity(0.0);
++        setAttribute(Qt::WA_ShowWithoutActivating);
++        setWindowFlags(windowFlags() | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
++    }
++
+     show();
++    if (probe_park_window) {
++        lower();
++    }
+ 
+ #ifdef ENABLE_UPDATE_CHECKER
+     if (UISettings::values.check_for_updates) {
+@@ -570,6 +585,53 @@ MainWindow::MainWindow(bool has_broken_vulkan)
+                 out.close();
+             }
+         });
++        // Probe hook (smashengine playtests' warm pool, docs/PLAYTEST.md "Warm pool"): with EDEN_PROBE_PARK_WINDOW set the
++        // main window was shown invisible and inert (see the constructor's show() above: opacity 0, transparent for input,
++        // never focused, ordered behind every other window) at its restored geometry, so an Eden booted ahead of time draws and
++        // presents as usual but is never seen. "window.req" holding "show" makes it an ordinary window again (opaque, takes
++        // input and focus, Eden's own hide / flags / show sequence of HideFullscreen) at that geometry, raised and activated,
++        // and writes "window.state".
++        if (std::getenv("EDEN_PROBE_PARK_WINDOW")) {
++            const QRect home = geometry();
++            LOG_INFO(Frontend, "probe: window parked invisible (EDEN_PROBE_PARK_WINDOW), home {},{} {}x{}", home.x(),
++                     home.y(), home.width(), home.height());
++            connect(probe_timer, &QTimer::timeout, this, [this, dir, home] {
++                const QString req = dir + QStringLiteral("/window.req");
++                if (!QFile::exists(req)) {
++                    return;
++                }
++                QFile in(req);
++                QByteArray want;
++                if (in.open(QIODevice::ReadOnly)) {
++                    want = in.readAll().trimmed();
++                    in.close();
++                }
++                QFile::remove(req);
++                if (want != "show") {
++                    LOG_WARNING(Frontend, "probe: window.req: expected show");
++                    return;
++                }
++                hide();
++                setWindowFlags(windowFlags() & ~(Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus));
++                setAttribute(Qt::WA_ShowWithoutActivating, false);
++                setWindowOpacity(1.0);
++                setGeometry(home);
++                showNormal();
++                raise();
++                activateWindow();
++                LOG_INFO(Frontend, "probe: window shown (window.req)");
++                QFile out(dir + QStringLiteral("/window.state"));
++                if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
++                    out.write(QStringLiteral("shown %1 %2 %3 %4\n")
++                                  .arg(geometry().x())
++                                  .arg(geometry().y())
++                                  .arg(geometry().width())
++                                  .arg(geometry().height())
++                                  .toUtf8());
++                    out.close();
++                }
++            });
++        }
+         probe_timer->start(250);
+     }
+ 

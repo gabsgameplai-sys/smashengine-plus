@@ -1,0 +1,11 @@
+# Final Cutter on the ground (ref: ftkirbyspecialhi.c): the crouch (SpecialHi1), the rise with its sword hits (AirHi2) and the fall
+# (AirHi3), the landing's shockwave (SpecialHi4: the Cutter beam, it_8029BAB8) along the floor.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 90
+132 0 - 0 0
+420 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl: PK Thunder in the air, steered up and right.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+
+236 0 B 0 127
+238 0 - 0 0
+260 0 - 100 80
+300 0 - 0 0

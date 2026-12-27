@@ -1,0 +1,14 @@
+# Pac-Man jumps and presses B up in the air (Pac-Jump), then holds the stick right and then left as the trampoline throws him: his top
+# air speed there is 1.4 times the normal one (sys 0x10 selector 6, mul_x_speed_max; R7-S4-UNBOUND).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_pacman_hi_drift.txt out.jsonl --ticks 640
+fighters pacman fox
+stage end
+items off
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 1
+394 0 - 0 0
+398 0 - 1 0
+450 0 - -1 0
+520 0 - 0 0

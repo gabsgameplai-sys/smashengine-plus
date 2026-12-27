@@ -1,0 +1,59 @@
+# smashengine picks: stages and music chosen in the inventory picker (FRONTEND §3.16)
+# generated 2026-10-01 20:38 from the inventory of 2026-10-01 15:10
+
+version = 1
+
+[ssb64]   # SSB64 (US)
+stages = ["Castle", "Hyrule", "Metal", "Pupupu"]
+tracks = []
+
+[ssb64.stage_tracks]
+Castle = ["Castle"]
+Hyrule = ["Hyrule"]
+Metal = ["Metal"]
+Pupupu = ["Pupupu"]
+
+[melee]   # Melee (NTSC 1.02)
+stages = ["battle", "corneria", "garden", "izumi", "kongo", "last", "pstadium", "pura", "story"]
+tracks = []
+
+[melee.stage_tracks]
+battle = ["hyaku", "sp_zako"]
+corneria = ["corneria"]
+garden = ["garden"]
+izumi = ["izumi"]
+kongo = ["garden"]
+last = ["hyaku2", "sp_end"]
+pstadium = ["pokesta", "pstadium"]
+pura = ["pura"]
+story = ["ystory"]
+
+[brawl]   # Brawl (NTSC-U rev 2)
+stages = ["BATTLEFIELD", "FINAL", "MADEIN", "VILLAGE", "NORFAIR", "PLANKTON", "GREENHILL", "DOLPIC", "MANSION", "PICTCHAT"]
+tracks = []
+
+[brawl.stage_tracks]
+BATTLEFIELD = ["X04", "X25"]
+FINAL = ["X05"]
+MADEIN = ["M01", "M04", "M08"]
+VILLAGE = ["N01", "N03"]
+NORFAIR = ["D02", "D01", "D03", "D05", "R12", "R07"]
+GREENHILL = ["U01", "U02", "U03", "U04", "U06", "U07"]
+
+[sm4sh]   # Smash 4 (Wii U 1.1.7 + DLC): eight stages (the player, 2026-12-21: "lets limit it to these stages for simplicity")
+stages = ["BattleField_f", "End_f", "Gw3", "Miiverse", "PunchOut", "64JungleOmega", "DKReturnsOmega", "WufuOmega"]
+tracks = []
+
+[sm4sh.stage_tracks]
+BattleField_f = ["CRS02_Senjyou"]
+End_f = ["CRS03_Shuuten"]
+Gw3 = ["R04_GW_FlatZone2"]
+PunchOut = ["R21_WPO_MinorCircuit"]
+
+[ultimate]   # Ultimate (13.0.2)
+stages = ["battle_field", "end", "kirby_pupupu64", "fox_lylatcruise", "yoshi_island", "wario_madein"]
+tracks = []
+
+[ultimate.stage_tracks]
+battle_field = ["crs2_02_senjyou"]
+end = ["crs2_03_shuuten"]

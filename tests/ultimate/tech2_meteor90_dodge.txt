@@ -1,0 +1,19 @@
+# As tech2_meteor90_base; Fox presses shield 19 ticks after the hit (412): an air dodge out of the meteor.
+# Final Destination, items off. (wave 26c, research/ultimate/status_interpreter.md 42c)
+#   probes/switch/run_probe.py --headless tests/ultimate/tech2_meteor90_dodge.txt out.jsonl --ticks 640
+fighters falco fox
+stage end
+items off
+percent 1 90
+
+300 0 - -1 0
+330 0 - 0 0
+345 0 X -0.4 0
+360 0 - -0.4 0
+366 0 - 0 0
+372 1 X 0 0
+374 1 - 0 0
+383 0 A 0 -1
+385 0 - 0 0
+412 1 R 0 0
+416 1 - 0 0

@@ -1,0 +1,36 @@
+# Final Destination's left edge for fox (port 0); mario (port 1, a CPU the probe holds neutral)
+# stands still. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/edges_fox.txt out.jsonl --ticks 960
+# Fox starts at x=-60 facing right, the edge is at x=-86.9. He turns and walks left into the edge
+# (whether Walk stops there, and the teeter), stands, dashes off it, double-jumps back drifting
+# right and lands; then runs off the edge (Dash -> Run -> the fall) and comes back the same way;
+# last, a jump squat and a crouch right at the edge.
+fighters fox mario
+stage end
+items off
+dummy 1
+
+# turn, walk left until well past where the edge must be, then let go (teeter)
+300 0 - -0.6 0
+400 0 - 0 0
+# dash left off the edge
+440 0 - -1 0
+448 0 - 0 0
+# double jump back, drifting right, and land
+452 0 X 1 0
+456 0 - 1 0
+540 0 - 0 0
+# run left off the edge
+600 0 - -1 0
+650 0 - 0 0
+# double jump back, drifting right, and land
+656 0 X 1 0
+660 0 - 1 0
+740 0 - 0 0
+# walk back to the edge, short hop there, crouch at the edge
+760 0 - -0.5 0
+820 0 - 0 0
+840 0 X 0 0
+842 0 - 0 0
+900 0 - 0 -1
+940 0 - 0 0

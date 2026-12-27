@@ -1,0 +1,11 @@
+# Kazuya: back for 3 ticks, neutral for 8, back again (a slower 4N4), no button (wave 39l: the stick history the dash term reads; with the pad / term log of sp_demon_w39l_4n4). Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w39l_4n4_long.txt out.jsonl --ticks 440
+fighters demon fox
+stage end
+items off
+dummy 1
+
+380 0 - 1 0
+383 0 - 0 0
+391 0 - 1 0
+395 0 - 0 0

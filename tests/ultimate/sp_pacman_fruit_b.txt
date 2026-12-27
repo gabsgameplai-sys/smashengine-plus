@@ -1,0 +1,17 @@
+# pacman: Bonus Fruit thrown twice away from an idle Fox behind him: the apple and the melon. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_fruit_b.txt out.jsonl --ticks 760
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+place 320 0 -40 0 1
+place 320 1 -75 0 1
+330 0 B 0 0
+332 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+500 0 B 0 0
+502 0 - 0 0
+580 0 B 0 0
+582 0 - 0 0

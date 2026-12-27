@@ -1,0 +1,23 @@
+# wario: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1290
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 A 0 0.6
+446 0 - 0 0
+524 0 - -1 0
+550 0 - 0 0
+580 0 A 0 -0.6
+582 0 - 0 0
+640 0 - -1 0
+642 0 - 0 0
+669 0 A 0 0
+671 0 - 0 0
+685 0 A 0 0
+687 0 - 0 0
+699 0 A 0 0
+701 0 - 0 0

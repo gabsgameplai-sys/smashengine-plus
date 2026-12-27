@@ -1,0 +1,12 @@
+# samus: a run toward an idle Fox, a jump out of it (X at 372, the stick held toward him) and the air grapple (Z) near the top of the jump at 395: the hook leaves a fast, fast-falling Samus. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_zair_run.txt out.jsonl --ticks 600
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 X -1 0
+374 0 - -1 0
+395 0 Z -1 0
+397 0 - 0 0

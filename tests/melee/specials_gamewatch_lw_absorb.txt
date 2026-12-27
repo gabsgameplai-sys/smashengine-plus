@@ -1,0 +1,25 @@
+# Oil Panic taking Fox's lasers (ref: ftGw_SpecialLw_AbsorbThink_DecideAction: each absorbed hit fills the bucket by a level and adds its
+# damage to what it holds; SpecialLwCatch, then the loop again from frame 5; a full bucket glows), and then pouring it out (down B with
+# a full bucket: ReleaseOil, SpecialLwShoot, cmd var 1 = held damage * x78 + x74 into the hits). GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+
+125 1 B 0 0
+126 1 - 0 0
+140 0 B 0 -127
+141 0 B 0 0
+170 1 B 0 0
+171 1 - 0 0
+215 1 B 0 0
+216 1 - 0 0
+260 1 B 0 0
+261 1 - 0 0
+300 1 B 0 0
+301 1 - 0 0
+380 0 - 0 0
+420 0 B 0 -127
+421 0 - 0 -127
+422 0 - 0 0
+700 0 - 0 0

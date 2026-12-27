@@ -1,0 +1,21 @@
+# Ray Gun (PB-W-S4-ITEMS2): Fox picks it up (A) and fires it at Mario (A, three times)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_raygun_fox.txt out.jsonl --ticks 1600
+#   --ticks 1600
+fighters mario fox
+stage end
+time 10
+items only 31
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1100 0 - 1 0
+1116 1 - 0 0
+1140 0 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 A 0 0
+1191 1 - 0 0
+1230 1 A 0 0
+1231 1 - 0 0
+1270 1 A 0 0
+1271 1 - 0 0

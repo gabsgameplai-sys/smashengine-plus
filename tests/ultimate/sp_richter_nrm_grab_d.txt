@@ -1,0 +1,17 @@
+# richter: normals script 'nrm_x_grab_d' (grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_richter_nrm_grab_d.txt out.jsonl --ticks 699
+fighters richter fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+441 0 - -0.35 0
+455 0 - 0 0
+457 0 Z 0 0
+459 0 - 0 0
+490 0 A 0 0
+492 0 - 0 0
+526 0 - 0 -1
+532 0 - 0 0

@@ -1,0 +1,15 @@
+# Brawl: Donkey Kong jab, effects only (tools/fxrec.sh).
+fighters donkey fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+300 0 A 0 0
+302 0 - 0 0
+340 0 A 0 0
+342 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+450 0 - 0 0

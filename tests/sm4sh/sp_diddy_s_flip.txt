@@ -1,0 +1,13 @@
+# Diddy Kong's Monkey Flip on the standing Fox from farther (the FX sweep's run, released at 342, flew over him: the ground victims' box,
+# SpecialAirSJump's frames 8 .. 25, takes him on the jump's way down): Diddy 0x153 -> his catch, Fox in 0xE9 (claims sm4sh.grab.special-capture.*).
+#   PB-W-S4-CMDGRABS2: the dash released at 322, Cemu 1.1.7
+# --ticks 600
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+322 0 - 0 0
+380 0 B 1 0
+383 0 - 0 0

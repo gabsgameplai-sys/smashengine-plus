@@ -1,0 +1,45 @@
+# mario: the air neutral special turned round by the stick (claim ult.input.special-reverse). Mario is placed at x 20 facing left before each
+# window (Fox far left, idle): stick + is behind him. The drift forward comes from the stick held at -1 after the jump; it is let go (0) a tick
+# before the press, so the press is a neutral special.
+#   300: B, then the stick behind for three ticks (the B-reversal: the drift turns)
+#   480: the stick 0.45 behind with the press (the turn-round special, under special_stick_x)
+#   660: the stick 0.45 behind with the press, then forward for three ticks (the wavebounce)
+#   840: B, then the stick behind for one tick, four ticks after (past the window)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_breverse_n.txt out.jsonl --ticks 1000
+fighters mario fox
+stage end
+items off
+dummy 1
+place 300 0 20 0 -1
+place 300 1 -60 0 1
+320 0 X 0 0
+324 0 - -1 0
+334 0 - 0 0
+335 0 B 0 0
+336 0 B 1 0
+339 0 - 0 0
+place 480 0 20 0 -1
+place 480 1 -60 0 1
+500 0 X 0 0
+504 0 - -1 0
+514 0 - 0 0
+515 0 B 0.45 0
+516 0 - 0.45 0
+518 0 - 0 0
+place 660 0 20 0 -1
+place 660 1 -60 0 1
+680 0 X 0 0
+684 0 - -1 0
+694 0 - 0 0
+695 0 B 0.45 0
+696 0 B -1 0
+699 0 - 0 0
+place 840 0 20 0 -1
+place 840 1 -60 0 1
+860 0 X 0 0
+864 0 - -1 0
+874 0 - 0 0
+875 0 B 0 0
+876 0 - 0 0
+879 0 - 1 0
+880 0 - 0 0

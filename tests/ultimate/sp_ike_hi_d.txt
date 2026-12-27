@@ -1,0 +1,9 @@
+# ike: the up special alone (Aether), pressed at tick 760, the tick of sp_ike_ground's up special but without the three specials before it: is the late second ATTACK of HI_3 the tick's or the history's? (status_interpreter.md 22c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_hi_d.txt out.jsonl --ticks 960
+fighters ike fox
+stage end
+items off
+dummy 1
+
+760 0 B 0 1
+762 0 - 0 0

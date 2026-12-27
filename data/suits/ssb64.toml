@@ -1,0 +1,138 @@
+[mario]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16", "joint21", "joint25"]
+hide = []
+skirt = false
+tee_hem = 0.6
+
+[fox]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16", "joint21", "joint26", "joint28"]
+hide = []
+skirt = false
+tee_hem = 0.55
+
+[donkey]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.2, 1.0]
+
+[samus]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint12", "joint16", "joint29", "joint34"]
+hide = []
+skirt = false
+
+[luigi]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16", "joint20", "joint25"]
+hide = []
+skirt = false
+tee_hem = 0.6
+
+[link]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint11", "joint19", "joint22", "joint28", "joint33"]
+hide = []
+bare = ["#35", "#36"]
+skirt = false
+tee_front = [0.0, -0.15, 0.9]
+
+[yoshi]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint7", "joint13", "joint17", "joint24", "joint29"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.05, 1.25]
+
+[captain]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16", "joint22", "joint27"]
+hide = []
+skirt = false
+tee_hem = 0.6
+tee_front = [0.0, 0.1, 0.9]
+
+[kirby]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.41 of its height
+how = "auto"
+body = "band"
+shirt = ["joint0", "joint1", "joint2", "joint3", "joint7", "joint12", "joint18", "joint19", "joint30", "joint31", "joint32", "joint33", "joint34", "joint35", "joint36"]
+pants = []
+none = []
+hide = []
+cut_above = 0.409
+cut_below = 0.100
+skirt = false
+tee_band = [0.08, 0.55]
+
+[pikachu]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.50 of its height
+how = "auto"
+body = "band"
+shirt = ["joint0", "joint1", "joint2", "joint3", "joint30", "joint31", "joint32", "joint33", "joint34", "joint35", "joint36"]
+pants = []
+none = []
+hide = ["#4", "#6", "#56", "#58"]
+cut_above = 0.503
+cut_below = 0.100
+skirt = false
+tee_band = [0.06, 0.5]
+
+[purin]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.39 of its height
+how = "auto"
+body = "band"
+shirt = ["joint0", "joint1", "joint2", "joint3", "joint7", "joint17", "joint18", "joint29", "joint30", "joint31", "joint32", "joint33", "joint34", "joint35", "joint36"]
+pants = []
+none = []
+hide = []
+cut_above = 0.387
+cut_below = 0.100
+skirt = false
+tee_band = [0.08, 0.55]
+
+[ness]
+# humanoid: shirt and pants from the skeleton's shape (nameless joints)
+how = "auto"
+body = "humanoid"
+shirt = ["joint6"]
+pants = ["joint5"]
+none = ["joint10", "joint11", "joint16", "joint21", "joint27"]
+hide = []
+skirt = false
+tee_hem = 0.55

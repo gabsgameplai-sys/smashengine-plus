@@ -1,0 +1,16 @@
+# Brawl Battlefield: the shield drop. Fox (port 0) starts on the right platform (x=40, y 24.385) and shields;
+# the stick goes half way down, then all the way 4 frames after crossing: too slow for the spot dodge (Escape:
+# IC 3148 within IC 23037 = 4 frames) but inside Pass's window (IC 3187 within IC 23046 = 6), so Guard's term
+# takes Pass (on a drop-through floor, requirement 0x06) and he drops to the main floor. Port 1 (Marth) stands
+# still. The shield's tilt with the stick isn't simulated (divergence brawl.motion.blend): hurtboxes differ while
+# the stick is down in Guard.
+fighters fox marth
+stage battlefield
+items off
+dummy 1
+
+260 0 R 0 0 0 0 0 255
+290 0 R 0 -40 0 0 0 255
+294 0 R 0 -127 0 0 0 255
+300 0 - 0 0
+400 0 - 0 0

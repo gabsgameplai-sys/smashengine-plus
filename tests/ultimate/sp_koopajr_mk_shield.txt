@@ -1,0 +1,12 @@
+# koopajr: R7-U-MECHAKOOPA: Mechakoopa (down B) walking into Fox's shield: its stop, the shield's switch-off and what it does after. Final Destination, items off; Fox holds his shield from 425 to 600.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopajr_mk_shield.txt out.jsonl --ticks 760
+fighters koopajr fox
+stage end
+items off
+
+place 380 0 0 0 -1
+place 380 1 -40 0 1
+390 0 B 0 -1
+392 0 - 0 0
+425 1 R 0 0
+600 1 - 0 0

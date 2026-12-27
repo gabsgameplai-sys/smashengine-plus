@@ -1,0 +1,13 @@
+# Rendering reference (S4P-FX, the 2026-12-20 Smash 4 playtest): Bowser's Flying Slam catching Fox facing left (the swipe on the catch, EFFECT_FLIP_ALPHA, EF_FLIP_YZ). Bowser is port 1 (starting on the right, facing left).
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (tools/sidebyside.py does).
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_left_koopa_s_catch.txt out.jsonl --ticks 560
+fighters fox koopa
+stage end
+items off
+dummy 0
+
+300 1 - -1 0
+354 1 - 0 0
+385 1 B -1 0
+388 1 - 0 0
+# --ticks 560

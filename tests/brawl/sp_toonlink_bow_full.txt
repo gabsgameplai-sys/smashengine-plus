@@ -1,0 +1,11 @@
+# Brawl specials: Toon Link's Hero's Bow held past full charge (Final Destination).
+# Port 0 presses B on tick 220 and releases on 330.
+# Expect: the charge capped, the strongest arrow.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+330 0 - 0 0
+480 0 - 0 0

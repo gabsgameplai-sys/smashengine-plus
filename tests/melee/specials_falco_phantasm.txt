@@ -1,0 +1,24 @@
+# Falco's phantasm (side B), as specials_fox_illusion: Falco runs to the middle, then a full
+# grounded phantasm through a Fox dummy (its dash hits), a shortened one back (B again during
+# SpecialS), and an air phantasm to the left from a jump into FallSpecial and the special landing.
+fighters falco fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+# full phantasm to the right
+200 0 B 127 0
+202 0 - 0 0
+# turned round, shortened phantasm to the left
+270 0 B -127 0
+272 0 - -127 0
+276 0 B -127 0
+278 0 - 0 0
+# jump, air phantasm to the left, helpless, landing
+330 0 X 0 0
+332 0 - 0 0
+338 0 B -127 0
+340 0 - 0 0

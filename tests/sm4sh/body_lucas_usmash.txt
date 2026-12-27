@@ -1,0 +1,14 @@
+# Lucas's up smash is invincible on its frames 0 .. 3 (AttackHi4's script: Body_Collision(1), then (0) at FRAME 4; PB-W-S4-BODYCOL, claim
+# sm4sh.acmd.body-collision): Fox runs in and stops against Lucas, jabs at 600 and Lucas up-smashes at 601, so the jab meets the invincible
+# Lucas; what the attacker and the victim do then (the stop, the damage, the event).
+#   probes/cemu/run_probe.py tests/sm4sh/body_lucas_usmash.txt out.jsonl --ticks 760
+fighters lucas fox
+stage end
+items off
+
+500 1 - -1 0
+540 1 - 0 0
+600 1 A 0 0
+601 0 A 0 1
+601 1 - 0 0
+602 0 - 0 0

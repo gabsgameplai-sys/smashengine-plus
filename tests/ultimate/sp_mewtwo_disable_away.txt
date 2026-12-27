@@ -1,0 +1,15 @@
+# mewtwo: Disable (down special) at a grounded Fox facing away from him (340), then facing him (540): the bindball's hitbox 0 checks the
+# target's facing (AttackModule::set_lr_check_front_lr, the 2026-12-19 playtest's mewtwo-fox note 3). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mewtwo_disable_away.txt out.jsonl --ticks 760
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+place 330 0 0 0 -1
+place 330 1 -12 0 -1
+340 0 B 0 -1
+342 0 - 0 0
+place 530 0 0 0 -1
+place 530 1 -12 0 1
+540 0 B 0 -1
+542 0 - 0 0

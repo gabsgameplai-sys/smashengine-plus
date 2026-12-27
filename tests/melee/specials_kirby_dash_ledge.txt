@@ -1,0 +1,13 @@
+# Kirby's dash attack off a ledge (ref: ftkirbyattackdash.c): he dashes left from x=-60 and attacks at once; his own
+# AttackDash runs off Final Destination's left edge into AttackDashAir (fn_800F20C4: the root motion's speed, gravity) and
+# falls when the animation ends.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -127 0
+133 0 A -127 0
+135 0 - 0 0
+330 0 - 0 0

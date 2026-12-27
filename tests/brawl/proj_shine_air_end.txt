@@ -1,0 +1,17 @@
+# Brawl projectiles: Fox's reflector let go in the air (Final Destination).
+# Port 0 (x=+60) full-hops on tick 220 (X held 10 frames) and holds down-B from tick 232 to 242; port 1
+# is a dummy.
+# Expect: SpecialLwStart (0x115) -> SpecialLwLoop (0x11A) high in the air, B let go -> SpecialLwEnd
+# (0x11C) still in the air. ftFoxStatusUniqProcessReflector's execStatus is shared by 0x11C too, so the
+# air rule (gravity on; held while RA-Basic 2 counts above 1, then accel -IC 4027) keeps running in
+# SpecialLwEnd until it ends in Fall and lands.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 -80
+234 0 B 0 0
+242 0 - 0 0

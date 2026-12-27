@@ -1,0 +1,9 @@
+# mario holds B down for 160 ticks (the full charge fires by itself).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mario_lw_full.txt out.jsonl --ticks 900
+fighters mario fox
+stage end
+items off
+
+390 0 B 0 -1
+393 0 B 0 0
+550 0 - 0 0

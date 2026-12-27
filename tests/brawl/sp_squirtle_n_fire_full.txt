@@ -1,0 +1,12 @@
+# Brawl specials: Squirtle's Water Gun charged to the full tank and fired by a second B (Final Destination).
+# Port 0 (pokezenigame, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokezenigame_solo fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+330 0 B 0 0
+332 0 - 0 0
+640 0 - 0 0

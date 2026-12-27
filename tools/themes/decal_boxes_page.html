@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decal boxes</title>
+<!-- The decal boxes page (tools/themes/decal_boxes_page.py writes it with the renders' projections; data/suits/README.md "Decal boxes"). -->
+<style>
+:root { --bg: #1d1f24; --panel: #262930; --line: #3a3e48; --text: #e6e7ea; --dim: #9aa0ab; --acc: #4fb0ff; --back: #ffb347; --ok: #6fd08c; --bad: #ff7a6b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header .tab { padding: 5px 10px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; user-select: none; }
+header .tab.on { border-color: var(--acc); background: #2f3540; }
+header .tab small { color: var(--dim); margin-left: 4px; }
+header .sp { flex: 1; }
+button, label.btn { background: #343843; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; }
+button:hover, label.btn:hover { border-color: var(--acc); }
+button.on { background: #24415e; border-color: var(--acc); }
+button.on.back { background: #5a4220; border-color: var(--back); }
+button.on.skip { background: #5a2a25; border-color: var(--bad); }
+main { flex: 1; display: flex; min-height: 0; }
+#list { width: 190px; overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); }
+#list div { padding: 3px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#list div.cur { background: #2f3a4a; }
+#list div .st { display: inline-block; width: 14px; color: var(--dim); }
+#list div.done .st { color: var(--ok); }
+#list div.skip .st { color: var(--bad); }
+#work { flex: 1; display: flex; flex-direction: column; padding: 8px 12px; min-width: 0; }
+#title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+#title h2 { margin: 0 8px 0 0; font-size: 20px; }
+#title .info { color: var(--dim); }
+#views { display: flex; gap: 12px; justify-content: center; }
+.view { position: relative; border: 2px solid var(--line); border-radius: 4px; user-select: none; touch-action: none; cursor: crosshair; flex: none; }
+.view.active { border-color: var(--acc); }
+.view.active.backv { border-color: var(--back); }
+.view img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.view .lab { position: absolute; left: 6px; top: 4px; font-weight: 600; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.view .clr { position: absolute; right: 6px; top: 4px; padding: 1px 8px; font-size: 12px; }
+.box { position: absolute; border: 2px solid var(--acc); background: rgba(79, 176, 255, 0.12); cursor: move; }
+.backv .box { border-color: var(--back); background: rgba(255, 179, 71, 0.12); }
+.box.off { border-style: dashed; opacity: 0.55; }
+.box .h { position: absolute; width: 12px; height: 12px; background: #fff; border: 1px solid #000; margin: -6px 0 0 -6px; }
+.box .h[data-h="nw"], .box .h[data-h="se"] { cursor: nwse-resize; }
+.box .h[data-h="ne"], .box .h[data-h="sw"] { cursor: nesw-resize; }
+.box .h[data-h="n"], .box .h[data-h="s"] { cursor: ns-resize; }
+.box .h[data-h="e"], .box .h[data-h="w"] { cursor: ew-resize; }
+.box .cross { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-left: 1px solid #fff; border-top: 1px solid #fff; transform: rotate(45deg); opacity: 0.0; }
+.skipped .view { opacity: 0.35; }
+#notesrow { display: flex; gap: 10px; margin-top: 8px; align-items: flex-start; }
+#notes { flex: 1; height: 58px; background: #15171b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit; resize: vertical; }
+#help { color: var(--dim); font-size: 12px; width: 360px; }
+#help b { color: var(--text); }
+#toast { position: fixed; right: 14px; bottom: 14px; background: #2f3a4a; border: 1px solid var(--acc); padding: 8px 12px; border-radius: 6px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <span id="tabs"></span>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="filter"> not done only</label>
+  <button id="export" title="download decal_boxes.json">Export</button>
+  <label class="btn" title="load a decal_boxes.json">Import<input type="file" id="import" accept=".json,application/json" hidden></label>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="work">
+    <div id="title">
+      <h2 id="fname"></h2><span class="info" id="finfo"></span>
+      <span class="sp" style="flex:1"></span>
+      <span class="info">decal on</span>
+      <button data-side="front" class="side">front</button><button data-side="back" class="side back">back</button><button data-side="both" class="side">both</button>
+      <button id="skip" class="skip" title="no decal on this fighter (x)">no decal</button>
+      <button id="prev" title="previous (left arrow, k)">&larr;</button><button id="next" title="next (right arrow, j)">&rarr;</button>
+    </div>
+    <div id="views">
+      <div class="view frontv" data-view="front"><img alt=""><span class="lab">FRONT</span><button class="clr" data-clear="front">clear</button></div>
+      <div class="view backv" data-view="back"><img alt=""><span class="lab">BACK</span><button class="clr" data-clear="back">clear</button></div>
+    </div>
+    <div id="notesrow">
+      <textarea id="notes" placeholder="notes for this fighter: a jacket on the back, no shirt, wings in the way, ..."></textarea>
+      <div id="help"><b>drag</b> on a view: a box (again: replaces it); drag inside: move; corners/edges: resize.
+        <b>&larr;/&rarr;</b> or <b>j/k</b>: next/prev &nbsp; <b>1/2/3</b>: front/back/both &nbsp; <b>x</b>: no decal &nbsp; <b>Esc</b>: leave the notes.
+        Saved in this browser as you go; Export to keep a file.</div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const KEY = "decal_boxes_v1";
+const GAMES = Object.keys(DATA);
+let st = { fighters: {}, game: GAMES[0], idx: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.fighters) st = Object.assign(st, s); } catch (e) {}
+if (!DATA[st.game]) st.game = GAMES[0];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("couldn't save in the browser: " + e); } };
+const $ = (s) => document.querySelector(s);
+const fkey = (p) => p.game + "/" + p.fighter;
+const rec = (p) => st.fighters[fkey(p)] || (st.fighters[fkey(p)] = { side: "front", skip: false, notes: "", front: null, back: null });
+const peek = (p) => st.fighters[fkey(p)];
+function isDone(p) {
+  const r = peek(p);
+  if (!r) return false;
+  if (r.skip) return true;
+  const f = r.side === "front" || r.side === "both", b = r.side === "back" || r.side === "both";
+  return (!f || !!r.front) && (!b || !!r.back);
+}
+function toast(t) { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", 2500); }
+const list = () => DATA[st.game];
+const cur = () => list()[Math.min(st.idx[st.game] || 0, list().length - 1)];
+
+// --- the model units: a pixel edge (0..size) to the model point, then from the anchor joint's bind position along the front view's axes
+function toModel(p, view, box) {
+  const v = p.views[view], fr = p.views.front, s = p.size, u = p.upp, a = p.anchor.bind, ap = [a[0][3], a[1][3], a[2][3]];
+  const pt = (X, Y) => { const r = (X - s / 2) * u, w = (s / 2 - Y) * u; return [0, 1, 2].map((k) => p.centre[k] + r * v.right[k] + w * v.up[k] - ap[k]); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const c0 = pt(box[0], box[3]), c1 = pt(box[2], box[1]);
+  const xs = [dot(c0, fr.right), dot(c1, fr.right)].sort((a, b) => a - b), ys = [dot(c0, fr.up), dot(c1, fr.up)].sort((a, b) => a - b);
+  const r6 = (x) => Math.round(x * 1e4) / 1e4;
+  return { x: xs.map(r6), y: ys.map(r6) };
+}
+
+// --- drawing
+const VIEWS = ["front", "back"];
+let viewPx = 512;
+function layout() {
+  const w = $("#work").clientWidth - 30, h = window.innerHeight - $("header").offsetHeight - $("#title").offsetHeight - 110;
+  viewPx = Math.max(240, Math.floor(Math.min(w / 2 - 8, h)));
+  document.querySelectorAll(".view").forEach((v) => { v.style.width = v.style.height = viewPx + "px"; });
+  drawBoxes();
+}
+function drawBoxes() {
+  const p = cur(), r = peek(p) || { side: "front", front: null, back: null, skip: false };
+  for (const vw of VIEWS) {
+    const el = document.querySelector(`.view[data-view="${vw}"]`);
+    el.querySelectorAll(".box").forEach((b) => b.remove());
+    const on = r.side === vw || r.side === "both";
+    el.classList.toggle("active", on && !r.skip);
+    const b = r[vw];
+    if (!b) continue;
+    const k = viewPx / p.size, d = document.createElement("div");
+    d.className = "box" + (on ? "" : " off");
+    Object.assign(d.style, { left: b[0] * k + "px", top: b[1] * k + "px", width: (b[2] - b[0]) * k + "px", height: (b[3] - b[1]) * k + "px" });
+    for (const [h, x, y] of [["nw", 0, 0], ["n", 50, 0], ["ne", 100, 0], ["e", 100, 50], ["se", 100, 100], ["s", 50, 100], ["sw", 0, 100], ["w", 0, 50]]) {
+      const e = document.createElement("div"); e.className = "h"; e.dataset.h = h; e.style.left = x + "%"; e.style.top = y + "%"; d.appendChild(e);
+    }
+    el.appendChild(d);
+  }
+}
+function show() {
+  const L = list();
+  st.idx[st.game] = Math.max(0, Math.min(st.idx[st.game] || 0, L.length - 1));
+  const p = cur(), r = peek(p) || { side: "front", skip: false, notes: "" };
+  $("#tabs").innerHTML = "";
+  for (const g of GAMES) {
+    const t = document.createElement("span"), n = DATA[g].filter(isDone).length;
+    t.className = "tab" + (g === st.game ? " on" : ""); t.innerHTML = `${g}<small>${n}/${DATA[g].length}</small>`;
+    t.onclick = () => { commitNotes(); st.game = g; save(); show(); };
+    $("#tabs").appendChild(t);
+  }
+  const filt = $("#filter").checked;
+  $("#list").innerHTML = "";
+  L.forEach((q, i) => {
+    const rq = peek(q), done = isDone(q);
+    if (filt && done && i !== st.idx[st.game]) return;
+    const d = document.createElement("div");
+    d.className = (i === st.idx[st.game] ? "cur " : "") + (rq && rq.skip ? "skip" : done ? "done" : "");
+    d.innerHTML = `<span class="st">${rq && rq.skip ? "&times;" : done ? "&#10003;" : rq && (rq.front || rq.back || rq.notes) ? "&middot;" : ""}</span>${q.fighter}`;
+    d.onclick = () => { commitNotes(); st.idx[st.game] = i; save(); show(); };
+    $("#list").appendChild(d);
+    if (i === st.idx[st.game]) setTimeout(() => d.scrollIntoView({ block: "nearest" }), 0);
+  });
+  $("#fname").textContent = p.fighter;
+  const ht = p.bounds.up[1] - p.bounds.up[0];
+  $("#finfo").textContent = `${p.game} ${p.costume} · ${st.idx[st.game] + 1} of ${L.length} · height ${ht.toFixed(1)} · anchor ${p.anchor.name}` + boxInfo(p);
+  for (const vw of VIEWS) document.querySelector(`.view[data-view="${vw}"] img`).src = p.img[vw];
+  document.querySelectorAll("button.side").forEach((b) => b.classList.toggle("on", b.dataset.side === r.side));
+  $("#skip").classList.toggle("on", !!r.skip);
+  $("#views").classList.toggle("skipped", !!r.skip);
+  $("#notes").value = r.notes || "";
+  // the next ones' renders loaded ahead
+  for (let k = 1; k <= 2; k++) { const q = L[st.idx[st.game] + k]; if (q) for (const vw of VIEWS) new Image().src = q.img[vw]; }
+  layout();
+}
+function boxInfo(p) {
+  const r = peek(p);
+  if (!r) return "";
+  const s = [];
+  for (const vw of VIEWS) if (r[vw]) { const m = toModel(p, vw, r[vw]); s.push(`${vw} ${(m.x[1] - m.x[0]).toFixed(1)} x ${(m.y[1] - m.y[0]).toFixed(1)}`); }
+  return s.length ? " · box " + s.join(", ") : "";
+}
+function commitNotes() {
+  const p = cur(), v = $("#notes").value, r = peek(p);
+  if ((r ? r.notes || "" : "") === v) return;
+  rec(p).notes = v; save();
+}
+function move(d) {
+  commitNotes();
+  const L = list(), filt = $("#filter").checked;
+  let i = st.idx[st.game] || 0;
+  for (let n = 0; n < L.length; n++) {
+    i += d;
+    if (i < 0 || i >= L.length) { toast(d > 0 ? "the last fighter of " + st.game : "the first fighter of " + st.game); return; }
+    if (!filt || !isDone(L[i])) break;
+  }
+  st.idx[st.game] = i; save(); show();
+}
+function setSide(s) { const r = rec(cur()); r.side = s; save(); show(); }
+
+// --- the pointer: a new box, a move or a resize
+let drag = null;
+document.querySelectorAll(".view").forEach((el) => {
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || ev.target.classList.contains("clr")) return;
+    const p = cur(), vw = el.dataset.view, k = p.size / viewPx, rc = el.getBoundingClientRect();
+    const x = (ev.clientX - rc.left) * k, y = (ev.clientY - rc.top) * k, r = rec(p);
+    const h = ev.target.classList.contains("h") ? ev.target.dataset.h : ev.target.classList.contains("box") ? "move" : null;
+    drag = { vw, el, x0: x, y0: y, orig: r[vw] ? r[vw].slice() : null, mode: h || "new" };
+    if (!h) {
+      r[vw] = [x, y, x, y];
+      const other = vw === "front" ? "back" : "front";   // (a box on one view alone puts the decal there; on both: both)
+      r.side = r[other] ? "both" : vw;
+      r.skip = false;
+    }
+    el.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+  el.addEventListener("pointermove", (ev) => {
+    if (!drag || drag.el !== el) return;
+    const p = cur(), k = p.size / viewPx, rc = el.getBoundingClientRect(), S = p.size;
+    const cl = (v) => Math.max(0, Math.min(S, v));
+    const x = cl((ev.clientX - rc.left) * k), y = cl((ev.clientY - rc.top) * k), r = rec(p), o = drag.orig;
+    let b;
+    if (drag.mode === "new") b = [Math.min(drag.x0, x), Math.min(drag.y0, y), Math.max(drag.x0, x), Math.max(drag.y0, y)];
+    else if (drag.mode === "move") {
+      const dx = Math.max(-o[0], Math.min(S - o[2], x - drag.x0)), dy = Math.max(-o[1], Math.min(S - o[3], y - drag.y0));
+      b = [o[0] + dx, o[1] + dy, o[2] + dx, o[3] + dy];
+    } else {
+      b = o.slice();
+      if (drag.mode.includes("w")) b[0] = x;
+      if (drag.mode.includes("e")) b[2] = x;
+      if (drag.mode.includes("n")) b[1] = y;
+      if (drag.mode.includes("s")) b[3] = y;
+      b = [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])];
+    }
+    r[drag.vw] = b.map((v) => Math.round(v * 10) / 10);
+    drawBoxes();
+  });
+  const end = () => {
+    if (!drag || drag.el !== el) return;
+    const p = cur(), r = rec(p), b = r[drag.vw];
+    if (b && (b[2] - b[0] < 6 || b[3] - b[1] < 6)) {   // (a click, not a box: the old one back)
+      r[drag.vw] = drag.orig;
+      if (!drag.orig) r.side = r.front ? "front" : r.back ? "back" : "front";
+    }
+    drag = null; save(); show();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+});
+document.querySelectorAll("button.clr").forEach((b) => b.addEventListener("click", () => {
+  const r = rec(cur()), vw = b.dataset.clear, other = vw === "front" ? "back" : "front";
+  r[vw] = null;
+  if (r.side === vw || r.side === "both") r.side = r[other] ? other : "front";
+  save(); show();
+}));
+document.querySelectorAll("button.side").forEach((b) => b.addEventListener("click", () => setSide(b.dataset.side)));
+$("#skip").onclick = () => { const r = rec(cur()); r.skip = !r.skip; save(); show(); };
+$("#prev").onclick = () => move(-1);
+$("#next").onclick = () => move(1);
+$("#filter").onchange = () => { st.filter = $("#filter").checked; save(); show(); };
+$("#notes").addEventListener("input", () => { const r = rec(cur()); r.notes = $("#notes").value; save(); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.target === $("#notes")) { if (ev.key === "Escape") $("#notes").blur(); return; }
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key;
+  if (k === "ArrowRight" || k === "j") move(1);
+  else if (k === "ArrowLeft" || k === "k") move(-1);
+  else if (k === "1") setSide("front");
+  else if (k === "2") setSide("back");
+  else if (k === "3") setSide("both");
+  else if (k === "x") $("#skip").onclick();
+  else return;
+  ev.preventDefault();
+});
+window.addEventListener("resize", layout);
+
+// --- export / import
+$("#export").onclick = () => {
+  commitNotes();
+  const out = { format: "smashengine decal boxes 1", made: new Date().toISOString(), size_note: "px: [x0, y0, x1, y1] in the render's pixels from the top left; model: x, y ranges in model units from the anchor joint's bind position, x along the front view's right (the model's +x), y up", fighters: {} };
+  for (const g of GAMES) for (const p of DATA[g]) {
+    const r = peek(p);
+    if (!r || (!r.front && !r.back && !r.skip && !r.notes)) continue;
+    const e = { game: p.game, fighter: p.fighter, side: r.side, skip: !!r.skip, notes: r.notes || "", anchor: p.anchor.name, anchor_bind: [0, 1, 2].map((i) => p.anchor.bind[i][3]), height: p.bounds.up[1] - p.bounds.up[0] };
+    for (const vw of VIEWS) if (r[vw]) e[vw] = { px: r[vw], model: toModel(p, vw, r[vw]) };
+    e.projection = { size: p.size, upp: p.upp, centre: p.centre, views: p.views };
+    out.fighters[fkey(p)] = e;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  a.download = "decal_boxes.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(`exported ${Object.keys(out.fighters).length} fighters`);
+};
+$("#import").onchange = (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  f.text().then((t) => {
+    const d = JSON.parse(t);
+    let n = 0;
+    for (const [k, e] of Object.entries(d.fighters || {})) {
+      st.fighters[k] = { side: e.side || "front", skip: !!e.skip, notes: e.notes || "", front: e.front ? e.front.px : null, back: e.back ? e.back.px : null };
+      n++;
+    }
+    save(); show(); toast(`imported ${n} fighters`);
+  }).catch((e) => toast("couldn't read it: " + e));
+  ev.target.value = "";
+};
+$("#filter").checked = !!st.filter;
+show();
+</script>
+</body>
+</html>

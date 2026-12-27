@@ -1,0 +1,11 @@
+# Brawl specials: Ice Climbers' Ice Shot (Popo's and Nana's) into the dummy's shield (Final Destination): the shots meet it at x -50, turn round (wnPopoIceShot LA-Bit 4:
+# the next energy update flips the x speed) and are not ended, the shield drains; the turned shots slide back across the stage, off the edge and fall.
+# Port 0 (Popo, x=+60, Nana beside him) presses B on tick 220; port 1 (Fox, x=-60) holds shield from tick 250 to 450.
+fighters popo fox
+stage final
+items off
+
+220 0 B 0 0
+222 0 - 0 0
+250 1 R 0 0 0 0 0 255
+450 1 - 0 0

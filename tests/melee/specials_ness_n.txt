@@ -1,0 +1,12 @@
+# Ness's PK Flash (neutral B, ref: ftnessspecialn.c, itnesspkflash.c, itnesspkflashexplode.c) on the ground, B tapped: the flash comes out above his head and climbs while he holds the move (its charge grows a step a frame), he lets go at the minimum charge (x C = 30 frames), it bursts 18 frames later (the explosion delay x28 less 2), his release timer (x4) runs out and the move ends.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 0
+133 0 - 0 0
+300 0 - 0 0

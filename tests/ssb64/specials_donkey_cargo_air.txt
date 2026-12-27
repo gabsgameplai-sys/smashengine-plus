@@ -1,0 +1,21 @@
+# Donkey Kong's cargo throw in the air (ref: ftdonkeythrowff.c): A in a jump throws the cargo forward from the air
+# (ThrowAirFF); with the stick held back (at least 20) he turns round first and throws the other way, the model
+# turning over six frames; the throw lands with him (ThrowAirFF -> ThrowFF), then waits.
+# Same pickup as specials_donkey_cargo.txt (grab Fox, forward throw). Hyrule Castle; GO at tick ~391.
+fighters donkey fox
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+# jump, and throw backwards from the air: the turn throw
+600 0 - 0 80
+603 0 - 0 0
+615 0 A -60 0
+616 0 - 0 0
+760 0 - 0 0

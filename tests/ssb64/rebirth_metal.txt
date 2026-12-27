@@ -1,0 +1,27 @@
+# Meta Crystal (ground kind 13, the 1P game's Metal Mario stage) played through the VS scene: its
+# collision, spawn points, revival point and blast zones from its ground file
+# (dMPCollisionGroundFileInfos). Mario (port 0) dashes right over the bumpy floor and teeters at the
+# right edge, jumps off it, falls past the bottom blast line (DeadDown) and revives on the platform
+# above the stage (RebirthDown); Fox (port 1) double-jumps onto the top platform (line 0, a
+# pass-through floor), crouches and drops back through it. Go starts at tick 390.
+fighters mario fox
+stage metal
+skip_entry
+
+400 0 - 80 0
+420 1 U 0 0
+424 1 - 30 0
+440 1 U 30 0
+444 1 - 0 0
+470 0 - 0 0
+490 0 - -40 0
+500 0 - 0 0
+520 0 U 0 0
+524 0 - 0 0
+540 0 - 60 0
+570 0 - 0 -80
+580 0 - 0 0
+600 1 - 0 -80
+606 1 - 0 0
+700 0 - -80 0
+702 0 - 0 0

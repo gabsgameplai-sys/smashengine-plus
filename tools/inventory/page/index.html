@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage and Music Picker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>Stage and music picker</h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <div class="actions">
+    <span class="pickcount" id="pickcount">0 picked</span>
+    <button id="export" type="button" title="Download picks.toml">Export</button>
+    <label class="btn" title="Load a picks.toml">Import<input id="import" type="file" accept=".toml,text/plain" hidden></label>
+    <button id="clear" type="button" class="quiet" title="Forget every pick">Clear</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" id="tab-stages" aria-selected="true" data-tab="stages">Stages <span class="n" id="n-stages"></span></button>
+  <button role="tab" id="tab-music" aria-selected="false" data-tab="music">Music <span class="n" id="n-music"></span></button>
+  <button role="tab" id="tab-summary" aria-selected="false" data-tab="summary">Summary</button>
+</nav>
+
+<section class="toolbar" id="toolbar">
+  <select id="source" aria-label="Game or pack"></select>
+  <input id="q" type="search" placeholder="Search titles, ids, files, notes" aria-label="Search">
+  <select id="status" aria-label="Status">
+    <option value="">Any status</option>
+    <option value="vanilla">Vanilla</option>
+    <option value="new">New</option>
+    <option value="replaces">Replacement</option>
+  </select>
+  <label class="chk only-stages"><input type="checkbox" id="playable"> Playable now</label>
+  <label class="chk only-stages"><input type="checkbox" id="hasart"> Has art</label>
+  <label class="chk only-music"><input type="checkbox" id="hasclip"> Has preview</label>
+  <label class="chk"><input type="checkbox" id="picked"> Picked only</label>
+  <span class="count" id="count"></span>
+</section>
+
+<main>
+  <div id="list" class="list"></div>
+  <div id="more" class="more"></div>
+  <div id="summary" class="summary" hidden></div>
+</main>
+
+<audio id="player" preload="none"></audio>
+<script src="inventory.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# luigi: a run at Fox, a short hop with a forward air, then a full hop with a neutral air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_aerial.txt out.jsonl --ticks 700
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+335 0 A -1 0
+337 0 - 0 0
+480 0 X 0 0
+488 0 - 0 0
+503 0 A 0 0
+505 0 - 0 0

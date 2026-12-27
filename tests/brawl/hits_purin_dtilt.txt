@@ -1,0 +1,10 @@
+# Brawl: Jigglypuff's down tilt (crawl attack) on the dummy.
+fighters purin fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+318 0 - 0 0
+380 0 A 0 -50
+384 0 - 0 0

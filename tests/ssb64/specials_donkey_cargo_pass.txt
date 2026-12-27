@@ -1,0 +1,25 @@
+# Carrying through a platform (ref: ftdonkeythrowffall.c ftDonkeyThrowFFallCheckInterruptPass,
+# ftCommonPassSetStatusParam): DK carries Fox up onto a Dream Land platform (a jump, ThrowFFall, landing on the
+# platform in ThrowFWait) and drops through it with the stick down (ThrowFFall at frame 1).
+# Dream Land, DK 0 and Fox 1 (a no-input dummy). GO at tick ~391.
+fighters donkey fox
+stage pupupu
+skip_entry
+dummy 1
+
+# run left under the platform, jump straight up through it and land on it
+400 0 - -80 0
+419 0 - 0 0
+445 0 - 0 80
+448 0 - 0 0
+# DK lands left of Fox (the jostle moved them apart): walk right to him, grab, the pickup (forward throw)
+560 0 - 50 0
+574 0 - 0 0
+585 0 R 0 0
+586 0 - 0 0
+635 0 - 80 0
+637 0 - 0 0
+# carrying, drop through the platform (the stick down, freshly tapped), and land below
+700 0 - 0 -80
+703 0 - 0 0
+820 0 - 0 0

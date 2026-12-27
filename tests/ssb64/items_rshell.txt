@@ -1,0 +1,19 @@
+# The Red Shell thrown (ref: itRShellThrownSetStatus, itRShellCommonProcHit, itRShellThrownProcMap, itRShellSpin*):
+# Fox throws the shell (mask 0x40000) at Mario: it hits him (one of its 24 hits), recoils, and, its 16 frames up, hits
+# Fox too; it lands spinning and chases the nearer fighter along the castle's floor, turning at its ends, until its
+# 480 frames are up (1758).
+# --ticks 2000
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 40000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 - 30 0
+1241 1 A 30 0
+1242 1 - 0 0
+1900 1 - 0 0

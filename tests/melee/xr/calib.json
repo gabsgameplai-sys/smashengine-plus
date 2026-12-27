@@ -1,0 +1,222 @@
+{
+ "defenders": {
+  "drmario_sheet": {
+   "dur": 28,
+   "on": 5
+  },
+  "falco_reflector": {
+   "dur": 58,
+   "on": 3
+  },
+  "fox_reflector": {
+   "dur": 58,
+   "on": 3
+  },
+  "gnw_bucket": {
+   "dur": 43,
+   "note": "the move's one status (no field in the trace)",
+   "on": 3
+  },
+  "mario_cape": {
+   "dur": 28,
+   "on": 5
+  },
+  "marth_counter": {
+   "dur": 20,
+   "note": "a counter's window is not in the trace: a fixed 5 .. 25",
+   "on": 5
+  },
+  "mewtwo_confusion": {
+   "dur": 27,
+   "on": 11
+  },
+  "ness_bat": {
+   "dur": 2,
+   "on": 15
+  },
+  "ness_magnet": {
+   "dur": 72,
+   "note": "the move's second status (no field in the trace)",
+   "on": 9
+  },
+  "peach_toad": {
+   "dur": 20,
+   "note": "a counter's window is not in the trace: a fixed 5 .. 25",
+   "on": 5
+  },
+  "shield": {
+   "dur": 60,
+   "on": 0
+  },
+  "zelda_nayru": {
+   "dur": 38,
+   "on": 3
+  }
+ },
+ "projectiles": {
+  "clink_arrow": {
+   "arrive": 58,
+   "flags": [],
+   "kinds": [
+    "65:clink_arrow"
+   ]
+  },
+  "clink_boomerang": {
+   "arrive": 57,
+   "flags": [],
+   "kinds": [
+    "61:clink_boomerang"
+   ]
+  },
+  "drmario_pill": {
+   "arrive": 30,
+   "flags": [],
+   "kinds": [
+    "49:drmario_vitamin"
+   ]
+  },
+  "falco_laser": {
+   "arrive": 44,
+   "flags": [],
+   "kinds": [
+    "55:falco_laser"
+   ]
+  },
+  "fox_laser": {
+   "arrive": 26,
+   "flags": [],
+   "kinds": [
+    "54:fox_laser"
+   ]
+  },
+  "gnw_chef": {
+   "arrive": 84,
+   "flags": [],
+   "kinds": [
+    "122:gamewatch_chef"
+   ]
+  },
+  "kirby_cutter": {
+   "arrive": 62,
+   "flags": [],
+   "kinds": [
+    "50:kirby_cbeam"
+   ]
+  },
+  "koopa_flame": {
+   "arrive": 22,
+   "flags": [],
+   "kinds": [
+    "100:koopa_flame"
+   ]
+  },
+  "link_arrow": {
+   "arrive": 59,
+   "flags": [],
+   "kinds": [
+    "64:link_arrow"
+   ]
+  },
+  "link_boomerang": {
+   "arrive": 56,
+   "flags": [],
+   "kinds": [
+    "60:link_boomerang"
+   ]
+  },
+  "luigi_fire": {
+   "arrive": 40,
+   "flags": [],
+   "kinds": [
+    "105:luigi_fire"
+   ]
+  },
+  "mario_fire": {
+   "arrive": 26,
+   "flags": [],
+   "kinds": [
+    "48:mario_fire"
+   ]
+  },
+  "mewtwo_shadowball": {
+   "arrive": 104,
+   "flags": [],
+   "kinds": [
+    "112:mewtwo_shadowball"
+   ]
+  },
+  "ness_pkfire": {
+   "arrive": 36,
+   "flags": [],
+   "kinds": [
+    "66:ness_pkfire",
+    "67:ness_pkfire_flame"
+   ]
+  },
+  "pichu_jolt": {
+   "arrive": 41,
+   "flags": [],
+   "kinds": [
+    "91:pichu_tjolt_ground",
+    "92:pichu_tjolt_air"
+   ]
+  },
+  "pikachu_jolt": {
+   "arrive": 39,
+   "flags": [],
+   "kinds": [
+    "89:pikachu_tjolt_ground",
+    "90:pikachu_tjolt_air"
+   ]
+  },
+  "popo_iceshot": {
+   "arrive": 26,
+   "flags": [],
+   "kinds": [
+    "106:iceclimber_ice"
+   ]
+  },
+  "samus_cshot": {
+   "arrive": 95,
+   "flags": [],
+   "kinds": [
+    "94:samus_charge"
+   ]
+  },
+  "samus_missile": {
+   "arrive": 118,
+   "flags": [],
+   "kinds": [
+    "95:samus_missile"
+   ]
+  },
+  "samus_smissile": {
+   "arrive": 86,
+   "flags": [],
+   "kinds": [
+    "95:samus_missile"
+   ]
+  },
+  "sheik_needles": {
+   "arrive": 60,
+   "flags": [],
+   "kinds": [
+    "79:seak_needlethrow"
+   ]
+  },
+  "yoshi_egg": {
+   "arrive": 45,
+   "flags": [],
+   "kinds": [
+    "86:yoshi_eggthrow"
+   ]
+  },
+  "zelda_din": {
+   "arrive": 82,
+   "flags": [],
+   "kinds": [
+    "109:zelda_dinfire_explode"
+   ]
+  }
+ }
+}

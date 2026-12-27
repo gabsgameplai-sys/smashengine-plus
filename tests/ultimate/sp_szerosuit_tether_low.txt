@@ -1,0 +1,17 @@
+# szerosuit: sp_szerosuit_tether with the stick held left to 446 and Z at 464 (lower and nearer the stage's side): a second hang for the rope's swing. No input after. PB-U-TETHER3.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_tether_low.txt out.jsonl --ticks 760
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+355 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+424 0 - -1 0
+446 0 - 0 0
+464 0 Z 0 0
+466 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl hits: Bowser's down tilt on a standing Fox dummy (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+289 0 - 0 0
+320 0 A 0 -50
+324 0 - 0 0
+420 0 - 0 0

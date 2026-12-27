@@ -1,0 +1,1454 @@
+# themes.toml — each fighter's VICTORY THEME in every game (tools/music/victory_themes.py writes it). Data only: no audio.
+#
+# [<game>]              decode: how the engine can load the audio; ref: where the mapping comes from; note: exceptions; default: the theme
+#                       played for a fighter with no entry (absent: none plays); guess: fighters whose mapping is a guess
+# [<game>.theme.<id>]  one distinct theme: its title, where its file lives (source) and, once rendered, seconds and loop (seconds)
+# [<game>.fighter]      fighter id (data/fighters.toml) = theme id. A fighter absent here has none (forms are mapped to their parent's
+#                       theme where the game gives one: see the game's note); a mixed-game match uses the WINNER's own game.
+
+version = 1
+
+[ssb64]
+decode = "the music is sequenced (compressed MIDI in S1_music.sbk over the N64 instrument bank B1_sounds1): the engine plays it with its N64 sequence player (engine/audio/n64seq.c, games/ssb64/ssb64_audio_music.c); AuGame.play_song takes the theme ids below (\"WinMario\", \"Results\"). Not rendered to WAV by this tool: audio_ssb64_music --ids N --out DIR renders any BGM"
+ref = "ssb64 src/mn/mnvsmode/mnvsresults.c:mnVSResultsPlayWinBGM; src/gm/gmsound.h:gmMusicID"
+default = "WinDefault"
+
+[ssb64.theme.WinDefault]
+title = "Victory Fanfare (default)"
+bgm_id = 11
+source = "S1_music.sbk sequence 11 (nSYAudioBGMWinDefault)"
+seconds = 4.13
+
+[ssb64.theme.WinMario]
+title = "Mario Victory"
+bgm_id = 12
+source = "S1_music.sbk sequence 12 (nSYAudioBGMWinMario)"
+seconds = 6.54
+
+[ssb64.theme.WinMetroid]
+title = "Samus Victory"
+bgm_id = 13
+source = "S1_music.sbk sequence 13 (nSYAudioBGMWinMetroid)"
+seconds = 5.48
+
+[ssb64.theme.WinDonkey]
+title = "Donkey Kong Victory"
+bgm_id = 14
+source = "S1_music.sbk sequence 14 (nSYAudioBGMWinDonkey)"
+seconds = 6.71
+
+[ssb64.theme.WinKirby]
+title = "Kirby Victory"
+bgm_id = 15
+source = "S1_music.sbk sequence 15 (nSYAudioBGMWinKirby)"
+seconds = 3.67
+
+[ssb64.theme.WinFox]
+title = "Fox Victory"
+bgm_id = 16
+source = "S1_music.sbk sequence 16 (nSYAudioBGMWinFox)"
+seconds = 5.63
+
+[ssb64.theme.WinMother]
+title = "Ness Victory"
+bgm_id = 17
+source = "S1_music.sbk sequence 17 (nSYAudioBGMWinMother)"
+seconds = 6.73
+
+[ssb64.theme.WinYoshi]
+title = "Yoshi Victory"
+bgm_id = 18
+source = "S1_music.sbk sequence 18 (nSYAudioBGMWinYoshi)"
+seconds = 8.22
+
+[ssb64.theme.WinFZero]
+title = "Captain Falcon Victory"
+bgm_id = 19
+source = "S1_music.sbk sequence 19 (nSYAudioBGMWinFZero)"
+seconds = 4.73
+
+[ssb64.theme.WinPMonsters]
+title = "Pokemon Victory"
+bgm_id = 20
+source = "S1_music.sbk sequence 20 (nSYAudioBGMWinPMonsters)"
+seconds = 6.83
+
+[ssb64.theme.WinZelda]
+title = "Link Victory"
+bgm_id = 21
+source = "S1_music.sbk sequence 21 (nSYAudioBGMWinZelda)"
+seconds = 7.34
+
+[ssb64.results]
+id = "Results"
+title = "VS Mode Results"
+bgm_id = 22
+source = "S1_music.sbk sequence 22 (nSYAudioBGMResults)"
+start = "when the winner jingle's sequence player stops (ssb64 mnvsresults.c:mnVSResultsAudioThreadUpdate polls gSYAudioCSPlayers[0]->state == AL_STOPPED, then syAudioPlayBGM(0, nSYAudioBGMResults))"
+loop = "the sequence loops by its own loop events (S1_music.sbk sequence 22; engine/audio/n64seq.c n64seq_loop_info): from 0.28 s to 35.39 s of the sequence"
+seconds = 35.39
+loop_seconds = [0.28, 35.39]
+
+[ssb64.after]
+# fighters whose own theme LOOPS (loop points in its stream), so the game plays it on instead of the results theme: computed from the streams (UNVERIFIED how the game decides; the wiki agrees)
+loops_replace_results = []
+# fighters whose theme stream is silent (no music; the announcer only)
+silent = []
+verified = "the mapping, the jingle-then-results sequencing (the sequence player stops, then BGM 22) and the lengths are from the decomp and the engine's sequence player (checked against mupen64plus captures of the Fox, Mario and Pokemon jingles)"
+
+[ssb64.fighter]
+mario = "WinMario"
+donkey_kong = "WinDonkey"
+link = "WinZelda"
+samus = "WinMetroid"
+yoshi = "WinYoshi"
+kirby = "WinKirby"
+fox = "WinFox"
+pikachu = "WinPMonsters"
+luigi = "WinMario"
+ness = "WinMother"
+captain_falcon = "WinFZero"
+jigglypuff = "WinPMonsters"
+
+[melee]
+decode = "hps (the engine decodes it: melee_audio stage music path); rendered by `sminv clip hps`"
+ref = "melee gm_1601.c:ckind_victory_themes / fn_80160400 (called from gmresult.c with the winner's CharacterKind); lbaudio_ax.c:hps_files"
+note = "no theme (fn_80160400 returns -1): Master/Crazy Hand, the wireframes and Sandbag"
+
+[melee.theme.ff_dk]
+title = "Donkey Kong Fanfare"
+hps = "ff_dk.hps"
+hps_index = 13
+source = "disc audio/ff_dk.hps"
+seconds = 7.19
+
+[melee.theme.ff_emb]
+title = "Fire Emblem Fanfare"
+hps = "ff_emb.hps"
+hps_index = 14
+source = "disc audio/ff_emb.hps"
+seconds = 10.44
+
+[melee.theme.ff_flat]
+title = "Game & Watch Fanfare"
+hps = "ff_flat.hps"
+hps_index = 15
+source = "disc audio/ff_flat.hps"
+seconds = 6.24
+
+[melee.theme.ff_fox]
+title = "Star Fox Fanfare"
+hps = "ff_fox.hps"
+hps_index = 16
+source = "disc audio/ff_fox.hps"
+seconds = 6.53
+
+[melee.theme.ff_fzero]
+title = "F-Zero Fanfare"
+hps = "ff_fzero.hps"
+hps_index = 17
+source = "disc audio/ff_fzero.hps"
+seconds = 6.12
+
+[melee.theme.ff_ice]
+title = "Ice Climbers Fanfare"
+hps = "ff_ice.hps"
+hps_index = 19
+source = "disc audio/ff_ice.hps"
+seconds = 7.65
+
+[melee.theme.ff_kirby]
+title = "Kirby Fanfare"
+hps = "ff_kirby.hps"
+hps_index = 20
+source = "disc audio/ff_kirby.hps"
+seconds = 4.3
+
+[melee.theme.ff_link]
+title = "Legend of Zelda Fanfare"
+hps = "ff_link.hps"
+hps_index = 21
+source = "disc audio/ff_link.hps"
+seconds = 7.1
+
+[melee.theme.ff_mario]
+title = "Super Mario Fanfare"
+hps = "ff_mario.hps"
+hps_index = 22
+source = "disc audio/ff_mario.hps"
+seconds = 8.08
+
+[melee.theme.ff_nes]
+title = "Earthbound Fanfare"
+hps = "ff_nes.hps"
+hps_index = 23
+source = "disc audio/ff_nes.hps"
+seconds = 9.44
+
+[melee.theme.ff_poke]
+title = "Pokemon Fanfare"
+hps = "ff_poke.hps"
+hps_index = 24
+source = "disc audio/ff_poke.hps"
+seconds = 7.84
+
+[melee.theme.ff_samus]
+title = "Metroid Fanfare"
+hps = "ff_samus.hps"
+hps_index = 25
+source = "disc audio/ff_samus.hps"
+seconds = 5.91
+
+[melee.theme.ff_yoshi]
+title = "Yoshi Fanfare"
+hps = "ff_yoshi.hps"
+hps_index = 29
+source = "disc audio/ff_yoshi.hps"
+seconds = 10.23
+
+[melee.results]
+none = true
+source = "gmresult.c plays only fn_80160400's theme (lbAudioAx_80023F28, unless the match was cancelled); no other BGM call in the results"
+
+[melee.after]
+# fighters whose own theme LOOPS (loop points in its stream), so the game plays it on instead of the results theme: computed from the streams (UNVERIFIED how the game decides; the wiki agrees)
+loops_replace_results = []
+# fighters whose theme stream is silent (no music; the announcer only)
+silent = []
+verified = "no results theme: gmresult.c starts only the fighter's victory theme (decomp)"
+
+[melee.fighter]
+mario = "ff_mario"
+donkey_kong = "ff_dk"
+link = "ff_link"
+samus = "ff_samus"
+yoshi = "ff_yoshi"
+kirby = "ff_kirby"
+fox = "ff_fox"
+pikachu = "ff_poke"
+luigi = "ff_mario"
+ness = "ff_nes"
+captain_falcon = "ff_fzero"
+jigglypuff = "ff_poke"
+bowser = "ff_mario"
+peach = "ff_mario"
+ice_climbers = "ff_ice"
+nana = "ff_ice"
+zelda = "ff_link"
+sheik = "ff_link"
+mewtwo = "ff_poke"
+marth = "ff_emb"
+young_link = "ff_link"
+dr_mario = "ff_mario"
+falco = "ff_fox"
+pichu = "ff_poke"
+mr_game_and_watch = "ff_flat"
+ganondorf = "ff_link"
+roy = "ff_emb"
+giga_bowser = "ff_mario"
+
+[brawl]
+decode = "brstm (the engine decodes it: brawl_audio stage music path); rendered by `sminv clip brstm`"
+ref = "smashbros_sound.brsar symbol table (`sminv brawl brsar`): snd_bgm_Z##_F<NAME> -> strm file (many symbols share one file)"
+note = "no theme: Giga Bowser, Wario-Man, the alloys (forms/enemies). Wolf has no symbol in the archive (Fox's is a guess); the Pokemon Trainer's three Pokemon share the trainer's Z28 symbol"
+guess = ["wolf", "squirtle", "ivysaur", "charizard"]
+
+[brawl.theme.Z01]
+file = "strm/Z01.brstm"
+symbols = ["Z01_FMARIO", "Z09_FLUIGI", "Z12_FKUOPA", "Z13_FPEACH"]
+source = "disc sound/strm/Z01.brstm (smashbros_sound.brsar symbols Z01_FMARIO, Z09_FLUIGI, Z12_FKUOPA, Z13_FPEACH)"
+seconds = 8.2
+
+[brawl.theme.Z02]
+file = "strm/Z02.brstm"
+symbols = ["Z02_FDONKEY", "Z27_FDIDDY"]
+source = "disc sound/strm/Z02.brstm (smashbros_sound.brsar symbols Z02_FDONKEY, Z27_FDIDDY)"
+seconds = 6.25
+
+[brawl.theme.Z03]
+file = "strm/Z03.brstm"
+symbols = ["Z03_FLINK", "Z14_FZELDA", "Z15_FSHEIK", "Z20_FGANON", "Z41_FTOONLINK"]
+source = "disc sound/strm/Z03.brstm (smashbros_sound.brsar symbols Z03_FLINK, Z14_FZELDA, Z15_FSHEIK, Z20_FGANON, Z41_FTOONLINK)"
+seconds = 8.33
+
+[brawl.theme.Z04]
+file = "strm/Z04.brstm"
+symbols = ["Z04_FSAMUS", "Z24_FZEROSAMUS"]
+source = "disc sound/strm/Z04.brstm (smashbros_sound.brsar symbols Z04_FSAMUS, Z24_FZEROSAMUS)"
+seconds = 5.97
+
+[brawl.theme.Z05]
+file = "strm/Z05.brstm"
+symbols = ["Z05_FYOSSY"]
+source = "disc sound/strm/Z05.brstm (smashbros_sound.brsar symbols Z05_FYOSSY)"
+seconds = 8.13
+
+[brawl.theme.Z06]
+file = "strm/Z06.brstm"
+symbols = ["Z06_FKIRBY", "Z32_FDEDEDE"]
+source = "disc sound/strm/Z06.brstm (smashbros_sound.brsar symbols Z06_FKIRBY, Z32_FDEDEDE)"
+seconds = 4.51
+
+[brawl.theme.Z07]
+file = "strm/Z07.brstm"
+symbols = ["Z07_FFOX", "Z19_FFALCO"]
+source = "disc sound/strm/Z07.brstm (smashbros_sound.brsar symbols Z07_FFOX, Z19_FFALCO)"
+seconds = 5.52
+
+[brawl.theme.Z08]
+file = "strm/Z08.brstm"
+symbols = ["Z08_FPIKACHU", "Z28_FPOKETRAINER", "Z33_FLICARIO", "Z37_FPURIN", "Z38_FMYU2"]
+source = "disc sound/strm/Z08.brstm (smashbros_sound.brsar symbols Z08_FPIKACHU, Z28_FPOKETRAINER, Z33_FLICARIO, Z37_FPURIN, Z38_FMYU2)"
+seconds = 7.73
+
+[brawl.theme.Z10]
+file = "strm/Z10.brstm"
+symbols = ["Z10_FCAPTAIN"]
+source = "disc sound/strm/Z10.brstm (smashbros_sound.brsar symbols Z10_FCAPTAIN)"
+seconds = 6.11
+
+[brawl.theme.Z11]
+file = "strm/Z11.brstm"
+symbols = ["Z11_FNESS", "Z26_FLUCAS"]
+source = "disc sound/strm/Z11.brstm (smashbros_sound.brsar symbols Z11_FNESS, Z26_FLUCAS)"
+seconds = 8.02
+
+[brawl.theme.Z16]
+file = "strm/Z16.brstm"
+symbols = ["Z16_FICHICLIMBER"]
+source = "disc sound/strm/Z16.brstm (smashbros_sound.brsar symbols Z16_FICHICLIMBER)"
+seconds = 7.63
+
+[brawl.theme.Z17]
+file = "strm/Z17.brstm"
+symbols = ["Z17_FMARTH", "Z34_FIKE", "Z39_FROY"]
+source = "disc sound/strm/Z17.brstm (smashbros_sound.brsar symbols Z17_FMARTH, Z34_FIKE, Z39_FROY)"
+seconds = 8.19
+
+[brawl.theme.Z18]
+file = "strm/Z18.brstm"
+symbols = ["Z18_FGAMEWATCH"]
+source = "disc sound/strm/Z18.brstm (smashbros_sound.brsar symbols Z18_FGAMEWATCH)"
+seconds = 5.26
+
+[brawl.theme.Z21]
+file = "strm/Z21.brstm"
+symbols = ["Z21_FWARIO"]
+source = "disc sound/strm/Z21.brstm (smashbros_sound.brsar symbols Z21_FWARIO)"
+seconds = 7.87
+
+[brawl.theme.Z22]
+file = "strm/Z22.brstm"
+symbols = ["Z22_FMETAKNIGHT"]
+source = "disc sound/strm/Z22.brstm (smashbros_sound.brsar symbols Z22_FMETAKNIGHT)"
+seconds = 6.27
+
+[brawl.theme.Z23]
+file = "strm/Z23.brstm"
+symbols = ["Z23_FPITT"]
+source = "disc sound/strm/Z23.brstm (smashbros_sound.brsar symbols Z23_FPITT)"
+seconds = 4.73
+
+[brawl.theme.Z25]
+file = "strm/Z25.brstm"
+symbols = ["Z25_FPIKMIN"]
+source = "disc sound/strm/Z25.brstm (smashbros_sound.brsar symbols Z25_FPIKMIN)"
+seconds = 5.1
+
+[brawl.theme.Z35]
+file = "strm/Z35.brstm"
+symbols = ["Z35_FROBOT"]
+source = "disc sound/strm/Z35.brstm (smashbros_sound.brsar symbols Z35_FROBOT)"
+seconds = 5.63
+
+[brawl.theme.Z46]
+file = "strm/Z46.brstm"
+symbols = ["Z46_FSNAKE"]
+source = "disc sound/strm/Z46.brstm (smashbros_sound.brsar symbols Z46_FSNAKE)"
+seconds = 4.13
+
+[brawl.theme.Z47]
+file = "strm/Z47.brstm"
+symbols = ["Z47_FSONIC"]
+source = "disc sound/strm/Z47.brstm (smashbros_sound.brsar symbols Z47_FSONIC)"
+seconds = 7.63
+
+[brawl.results]
+id = "X08"
+title = "Results Display Screen"
+file = "strm/X08.brstm"
+symbol = "X08_VSRESULT"
+source = "disc sound/strm/X08.brstm (snd_bgm_X08_VSRESULT)"
+start = "after the jingle (sequencing in the game's code is not available: UNVERIFIED, taken from the wiki)"
+seconds = 31.32
+loop_seconds = [2.24, 31.321]
+
+[brawl.after]
+# fighters whose own theme LOOPS (loop points in its stream), so the game plays it on instead of the results theme: computed from the streams (UNVERIFIED how the game decides; the wiki agrees)
+loops_replace_results = []
+# fighters whose theme stream is silent (no music; the announcer only)
+silent = []
+verified = "Meta Knight has his own file (Z22); Wolf has no symbol in the archive, the wiki says Fox's"
+unverified = "the jingle-then-X08 sequencing is the wiki's (no Brawl decomp)"
+
+[brawl.fighter]
+mario = "Z01"
+donkey_kong = "Z02"
+link = "Z03"
+samus = "Z04"
+yoshi = "Z05"
+kirby = "Z06"
+fox = "Z07"
+pikachu = "Z08"
+luigi = "Z01"
+ness = "Z11"
+captain_falcon = "Z10"
+jigglypuff = "Z08"
+bowser = "Z01"
+peach = "Z01"
+ice_climbers = "Z16"
+nana = "Z16"
+zelda = "Z03"
+sheik = "Z03"
+marth = "Z17"
+falco = "Z07"
+mr_game_and_watch = "Z18"
+ganondorf = "Z03"
+wario = "Z21"
+meta_knight = "Z22"
+pit = "Z23"
+zero_suit_samus = "Z04"
+olimar = "Z25"
+lucas = "Z11"
+diddy_kong = "Z02"
+pokemon_trainer = "Z08"
+squirtle = "Z08"
+ivysaur = "Z08"
+charizard = "Z08"
+king_dedede = "Z06"
+lucario = "Z08"
+ike = "Z17"
+rob = "Z35"
+toon_link = "Z03"
+wolf = "Z07"
+snake = "Z46"
+sonic = "Z47"
+
+[sm4sh]
+decode = "nus3bank/idsp (the engine decodes it: sm4sh_audio stage music path); rendered by `sminv sm4sh clips`"
+ref = "content/sound/bgm/snd_bgm_Z##_F_<Name>.nus3bank: the file name is the mapping (one per fighter; the three Mii types share Z00_F_MiiFighter)"
+note = "forms and enemies use their parent's: Wario-Man, Giga Bowser, Giga Mac, Mega Lucario, the Fighting Mii Team. Ice Climbers, Pokemon Trainer and Wolf are not in Smash 4"
+
+[sm4sh.theme.Z00_F_MiiFighter]
+title = "Victory fanfare (MiiFighter)"
+file = "content/sound/bgm/snd_bgm_Z00_F_MiiFighter.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z00_F_MiiFighter.nus3bank"
+seconds = 8.81
+
+[sm4sh.theme.Z01_F_Mario]
+title = "Victory fanfare (Mario)"
+file = "content/sound/bgm/snd_bgm_Z01_F_Mario.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z01_F_Mario.nus3bank"
+seconds = 8.2
+
+[sm4sh.theme.Z02_F_Donkey]
+title = "Victory fanfare (Donkey)"
+file = "content/sound/bgm/snd_bgm_Z02_F_Donkey.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z02_F_Donkey.nus3bank"
+seconds = 6.25
+
+[sm4sh.theme.Z03_F_Link]
+title = "Victory fanfare (Link)"
+file = "content/sound/bgm/snd_bgm_Z03_F_Link.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z03_F_Link.nus3bank"
+seconds = 8.33
+
+[sm4sh.theme.Z04_F_Samus]
+title = "Victory fanfare (Samus)"
+file = "content/sound/bgm/snd_bgm_Z04_F_Samus.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z04_F_Samus.nus3bank"
+seconds = 5.97
+
+[sm4sh.theme.Z05_F_Yoshi]
+title = "Victory fanfare (Yoshi)"
+file = "content/sound/bgm/snd_bgm_Z05_F_Yoshi.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z05_F_Yoshi.nus3bank"
+seconds = 8.13
+
+[sm4sh.theme.Z06_F_Kirby]
+title = "Victory fanfare (Kirby)"
+file = "content/sound/bgm/snd_bgm_Z06_F_Kirby.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z06_F_Kirby.nus3bank"
+seconds = 4.51
+
+[sm4sh.theme.Z07_F_Fox]
+title = "Victory fanfare (Fox)"
+file = "content/sound/bgm/snd_bgm_Z07_F_Fox.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z07_F_Fox.nus3bank"
+seconds = 5.52
+
+[sm4sh.theme.Z08_F_Pikachu]
+title = "Victory fanfare (Pikachu)"
+file = "content/sound/bgm/snd_bgm_Z08_F_Pikachu.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z08_F_Pikachu.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z09_F_Luigi]
+title = "Victory fanfare (Luigi)"
+file = "content/sound/bgm/snd_bgm_Z09_F_Luigi.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z09_F_Luigi.nus3bank"
+seconds = 8.2
+
+[sm4sh.theme.Z10_F_Captain]
+title = "Victory fanfare (Captain)"
+file = "content/sound/bgm/snd_bgm_Z10_F_Captain.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z10_F_Captain.nus3bank"
+seconds = 6.11
+
+[sm4sh.theme.Z11_F_Ness]
+title = "Victory fanfare (Ness)"
+file = "content/sound/bgm/snd_bgm_Z11_F_Ness.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z11_F_Ness.nus3bank"
+seconds = 8.02
+
+[sm4sh.theme.Z12_F_Koopa]
+title = "Victory fanfare (Koopa)"
+file = "content/sound/bgm/snd_bgm_Z12_F_Koopa.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z12_F_Koopa.nus3bank"
+seconds = 6.38
+
+[sm4sh.theme.Z13_F_Peach]
+title = "Victory fanfare (Peach)"
+file = "content/sound/bgm/snd_bgm_Z13_F_Peach.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z13_F_Peach.nus3bank"
+seconds = 8.2
+
+[sm4sh.theme.Z14_F_Zelda]
+title = "Victory fanfare (Zelda)"
+file = "content/sound/bgm/snd_bgm_Z14_F_Zelda.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z14_F_Zelda.nus3bank"
+seconds = 8.33
+
+[sm4sh.theme.Z15_F_Sheik]
+title = "Victory fanfare (Sheik)"
+file = "content/sound/bgm/snd_bgm_Z15_F_Sheik.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z15_F_Sheik.nus3bank"
+seconds = 8.33
+
+[sm4sh.theme.Z17_F_Marth]
+title = "Victory fanfare (Marth)"
+file = "content/sound/bgm/snd_bgm_Z17_F_Marth.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z17_F_Marth.nus3bank"
+seconds = 8.19
+
+[sm4sh.theme.Z18_F_GameWatch]
+title = "Victory fanfare (GameWatch)"
+file = "content/sound/bgm/snd_bgm_Z18_F_GameWatch.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z18_F_GameWatch.nus3bank"
+seconds = 5.26
+
+[sm4sh.theme.Z19_F_Falco]
+title = "Victory fanfare (Falco)"
+file = "content/sound/bgm/snd_bgm_Z19_F_Falco.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z19_F_Falco.nus3bank"
+seconds = 5.52
+
+[sm4sh.theme.Z20_F_Ganon]
+title = "Victory fanfare (Ganon)"
+file = "content/sound/bgm/snd_bgm_Z20_F_Ganon.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z20_F_Ganon.nus3bank"
+seconds = 8.33
+
+[sm4sh.theme.Z21_F_Wario]
+title = "Victory fanfare (Wario)"
+file = "content/sound/bgm/snd_bgm_Z21_F_Wario.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z21_F_Wario.nus3bank"
+seconds = 7.87
+
+[sm4sh.theme.Z22_F_Metaknight]
+title = "Victory fanfare (Metaknight)"
+file = "content/sound/bgm/snd_bgm_Z22_F_Metaknight.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z22_F_Metaknight.nus3bank"
+seconds = 6.27
+
+[sm4sh.theme.Z23_F_Pit]
+title = "Victory fanfare (Pit)"
+file = "content/sound/bgm/snd_bgm_Z23_F_Pit.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z23_F_Pit.nus3bank"
+seconds = 4.73
+
+[sm4sh.theme.Z24_F_ZeroSamus]
+title = "Victory fanfare (ZeroSamus)"
+file = "content/sound/bgm/snd_bgm_Z24_F_ZeroSamus.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z24_F_ZeroSamus.nus3bank"
+seconds = 5.97
+
+[sm4sh.theme.Z25_F_Pikmin]
+title = "Victory fanfare (Pikmin)"
+file = "content/sound/bgm/snd_bgm_Z25_F_Pikmin.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z25_F_Pikmin.nus3bank"
+seconds = 5.1
+
+[sm4sh.theme.Z27_F_Diddy]
+title = "Victory fanfare (Diddy)"
+file = "content/sound/bgm/snd_bgm_Z27_F_Diddy.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z27_F_Diddy.nus3bank"
+seconds = 6.25
+
+[sm4sh.theme.Z32_F_Dedede]
+title = "Victory fanfare (Dedede)"
+file = "content/sound/bgm/snd_bgm_Z32_F_Dedede.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z32_F_Dedede.nus3bank"
+seconds = 4.51
+
+[sm4sh.theme.Z33_F_Lucario]
+title = "Victory fanfare (Lucario)"
+file = "content/sound/bgm/snd_bgm_Z33_F_Lucario.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z33_F_Lucario.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z34_F_Ike]
+title = "Victory fanfare (Ike)"
+file = "content/sound/bgm/snd_bgm_Z34_F_Ike.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z34_F_Ike.nus3bank"
+seconds = 8.19
+
+[sm4sh.theme.Z35_F_Robot]
+title = "Victory fanfare (Robot)"
+file = "content/sound/bgm/snd_bgm_Z35_F_Robot.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z35_F_Robot.nus3bank"
+seconds = 5.63
+
+[sm4sh.theme.Z37_F_Purin]
+title = "Victory fanfare (Purin)"
+file = "content/sound/bgm/snd_bgm_Z37_F_Purin.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z37_F_Purin.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z41_F_ToonLink]
+title = "Victory fanfare (ToonLink)"
+file = "content/sound/bgm/snd_bgm_Z41_F_ToonLink.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z41_F_ToonLink.nus3bank"
+seconds = 8.33
+
+[sm4sh.theme.Z47_F_Sonic]
+title = "Victory fanfare (Sonic)"
+file = "content/sound/bgm/snd_bgm_Z47_F_Sonic.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z47_F_Sonic.nus3bank"
+seconds = 7.63
+
+[sm4sh.theme.Z59_F_Lizardon]
+title = "Victory fanfare (Lizardon)"
+file = "content/sound/bgm/snd_bgm_Z59_F_Lizardon.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z59_F_Lizardon.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z60_F_MarioD]
+title = "Victory fanfare (MarioD)"
+file = "content/sound/bgm/snd_bgm_Z60_F_MarioD.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z60_F_MarioD.nus3bank"
+seconds = 8.2
+
+[sm4sh.theme.Z61_F_Lucina]
+title = "Victory fanfare (Lucina)"
+file = "content/sound/bgm/snd_bgm_Z61_F_Lucina.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z61_F_Lucina.nus3bank"
+seconds = 8.19
+
+[sm4sh.theme.Z62_F_PitB]
+title = "Victory fanfare (PitB)"
+file = "content/sound/bgm/snd_bgm_Z62_F_PitB.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z62_F_PitB.nus3bank"
+seconds = 7.67
+
+[sm4sh.theme.Z63_F_Rosetta]
+title = "Victory fanfare (Rosetta)"
+file = "content/sound/bgm/snd_bgm_Z63_F_Rosetta.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z63_F_Rosetta.nus3bank"
+seconds = 7.79
+
+[sm4sh.theme.Z64_F_Wiifit]
+title = "Victory fanfare (Wiifit)"
+file = "content/sound/bgm/snd_bgm_Z64_F_Wiifit.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z64_F_Wiifit.nus3bank"
+seconds = 6.87
+
+[sm4sh.theme.Z65_F_Littlemac]
+title = "Victory fanfare (Littlemac)"
+file = "content/sound/bgm/snd_bgm_Z65_F_Littlemac.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z65_F_Littlemac.nus3bank"
+seconds = 5.97
+
+[sm4sh.theme.Z66_F_Murabito]
+title = "Victory fanfare (Murabito)"
+file = "content/sound/bgm/snd_bgm_Z66_F_Murabito.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z66_F_Murabito.nus3bank"
+seconds = 7.76
+
+[sm4sh.theme.Z67_F_Palutena]
+title = "Victory fanfare (Palutena)"
+file = "content/sound/bgm/snd_bgm_Z67_F_Palutena.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z67_F_Palutena.nus3bank"
+seconds = 4.73
+
+[sm4sh.theme.Z68_F_Reflet]
+title = "Victory fanfare (Reflet)"
+file = "content/sound/bgm/snd_bgm_Z68_F_Reflet.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z68_F_Reflet.nus3bank"
+seconds = 8.19
+
+[sm4sh.theme.Z69_F_Duckhunt]
+title = "Victory fanfare (Duckhunt)"
+file = "content/sound/bgm/snd_bgm_Z69_F_Duckhunt.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z69_F_Duckhunt.nus3bank"
+seconds = 8.25
+
+[sm4sh.theme.Z70_F_Koopajr]
+title = "Victory fanfare (Koopajr)"
+file = "content/sound/bgm/snd_bgm_Z70_F_Koopajr.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z70_F_Koopajr.nus3bank"
+seconds = 6.38
+
+[sm4sh.theme.Z71_F_Shulk]
+title = "Victory fanfare (Shulk)"
+file = "content/sound/bgm/snd_bgm_Z71_F_Shulk.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z71_F_Shulk.nus3bank"
+seconds = 8.47
+
+[sm4sh.theme.Z72_F_Gekkouga]
+title = "Victory fanfare (Gekkouga)"
+file = "content/sound/bgm/snd_bgm_Z72_F_Gekkouga.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z72_F_Gekkouga.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z73_F_Pacman]
+title = "Victory fanfare (Pacman)"
+file = "content/sound/bgm/snd_bgm_Z73_F_Pacman.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z73_F_Pacman.nus3bank"
+seconds = 5.87
+
+[sm4sh.theme.Z74_F_Rockman]
+title = "Victory fanfare (Rockman)"
+file = "content/sound/bgm/snd_bgm_Z74_F_Rockman.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z74_F_Rockman.nus3bank"
+seconds = 6.33
+
+[sm4sh.theme.Z80_F_Mewtwo]
+title = "Victory fanfare (Mewtwo)"
+file = "content/sound/bgm/snd_bgm_Z80_F_Mewtwo.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z80_F_Mewtwo.nus3bank"
+seconds = 7.73
+
+[sm4sh.theme.Z81_F_Ryu]
+title = "Victory fanfare (Ryu)"
+file = "content/sound/bgm/snd_bgm_Z81_F_Ryu.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z81_F_Ryu.nus3bank"
+seconds = 6.46
+
+[sm4sh.theme.Z82_F_Lucas]
+title = "Victory fanfare (Lucas)"
+file = "content/sound/bgm/snd_bgm_Z82_F_Lucas.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z82_F_Lucas.nus3bank"
+seconds = 8.02
+
+[sm4sh.theme.Z83_F_Roy]
+title = "Victory fanfare (Roy)"
+file = "content/sound/bgm/snd_bgm_Z83_F_Roy.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z83_F_Roy.nus3bank"
+seconds = 8.19
+
+[sm4sh.theme.Z85_F_Cloud]
+title = "Victory fanfare (Cloud)"
+file = "content/sound/bgm/snd_bgm_Z85_F_Cloud.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z85_F_Cloud.nus3bank"
+seconds = 26.33
+loop = [7.904, 26.316]
+
+[sm4sh.theme.Z86_F_Bayonetta]
+title = "Victory fanfare (Bayonetta)"
+file = "content/sound/bgm/snd_bgm_Z86_F_Bayonetta.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z86_F_Bayonetta.nus3bank"
+seconds = 7.0
+
+[sm4sh.theme.Z87_F_Kamui]
+title = "Victory fanfare (Kamui)"
+file = "content/sound/bgm/snd_bgm_Z87_F_Kamui.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_Z87_F_Kamui.nus3bank"
+seconds = 8.19
+
+[sm4sh.results]
+id = "CRS24_VS_Result"
+title = "Results Display Screen"
+path = "content/sound/bgm/snd_bgm_CRS24_VS_Result.nus3bank"
+source = ".wua content/sound/bgm/snd_bgm_CRS24_VS_Result.nus3bank"
+start = "after the jingle (UNVERIFIED sequencing, from the wiki)"
+seconds = 52.26
+loop_seconds = [2.706, 52.254]
+
+[sm4sh.after]
+# fighters whose own theme LOOPS (loop points in its stream), so the game plays it on instead of the results theme: computed from the streams (UNVERIFIED how the game decides; the wiki agrees)
+loops_replace_results = ["cloud"]
+# fighters whose theme stream is silent (no music; the announcer only)
+silent = []
+verified = "Cloud's Z85 stream loops (7.904 s to the end); CRS24_VS_Result is the results theme by name"
+unverified = "that Cloud's loop replaces the results theme, and the sequencing, are the wiki's"
+
+[sm4sh.fighter]
+mario = "Z01_F_Mario"
+donkey_kong = "Z02_F_Donkey"
+link = "Z03_F_Link"
+samus = "Z04_F_Samus"
+yoshi = "Z05_F_Yoshi"
+kirby = "Z06_F_Kirby"
+fox = "Z07_F_Fox"
+pikachu = "Z08_F_Pikachu"
+luigi = "Z09_F_Luigi"
+ness = "Z11_F_Ness"
+captain_falcon = "Z10_F_Captain"
+jigglypuff = "Z37_F_Purin"
+bowser = "Z12_F_Koopa"
+peach = "Z13_F_Peach"
+zelda = "Z14_F_Zelda"
+sheik = "Z15_F_Sheik"
+mewtwo = "Z80_F_Mewtwo"
+marth = "Z17_F_Marth"
+dr_mario = "Z60_F_MarioD"
+falco = "Z19_F_Falco"
+mr_game_and_watch = "Z18_F_GameWatch"
+ganondorf = "Z20_F_Ganon"
+roy = "Z83_F_Roy"
+wario = "Z21_F_Wario"
+wario_man = "Z21_F_Wario"
+meta_knight = "Z22_F_Metaknight"
+pit = "Z23_F_Pit"
+zero_suit_samus = "Z24_F_ZeroSamus"
+olimar = "Z25_F_Pikmin"
+lucas = "Z82_F_Lucas"
+diddy_kong = "Z27_F_Diddy"
+charizard = "Z59_F_Lizardon"
+king_dedede = "Z32_F_Dedede"
+lucario = "Z33_F_Lucario"
+ike = "Z34_F_Ike"
+rob = "Z35_F_Robot"
+toon_link = "Z41_F_ToonLink"
+sonic = "Z47_F_Sonic"
+mii_brawler = "Z00_F_MiiFighter"
+mii_swordfighter = "Z00_F_MiiFighter"
+mii_gunner = "Z00_F_MiiFighter"
+lucina = "Z61_F_Lucina"
+dark_pit = "Z62_F_PitB"
+rosalina = "Z63_F_Rosetta"
+wii_fit_trainer = "Z64_F_Wiifit"
+little_mac = "Z65_F_Littlemac"
+villager = "Z66_F_Murabito"
+palutena = "Z67_F_Palutena"
+robin = "Z68_F_Reflet"
+duck_hunt = "Z69_F_Duckhunt"
+bowser_jr = "Z70_F_Koopajr"
+shulk = "Z71_F_Shulk"
+greninja = "Z72_F_Gekkouga"
+pac_man = "Z73_F_Pacman"
+mega_man = "Z74_F_Rockman"
+ryu = "Z81_F_Ryu"
+cloud = "Z85_F_Cloud"
+corrin = "Z87_F_Kamui"
+bayonetta = "Z86_F_Bayonetta"
+giga_bowser = "Z12_F_Koopa"
+giga_mac = "Z65_F_Littlemac"
+mega_lucario = "Z33_F_Lucario"
+fighting_mii_brawler = "Z00_F_MiiFighter"
+fighting_mii_swordfighter = "Z00_F_MiiFighter"
+fighting_mii_gunner = "Z00_F_MiiFighter"
+
+[ultimate]
+decode = "nus3audio/opus (the engine decodes it: ult_audio stage music path); rendered by `sminv clip nus3audio`"
+ref = "ui_bgm_db.prc table fighter_jingle (ui_chara_id -> data_name); streams sound/bgm/bgm_<data_name>.nus3audio"
+note = "in the table: Dark Samus plays Ridley's (z94) and Daisy Peach's; Chrom Lucina's; Ken Ryu's; Richter Simon's; Wolf Fox's; Joker's z97a is his P5 theme (z97b, z97c are his other costumes' themes, not in the table). Not in the table: Giga Bowser, the Fighting Mii Team (forms)"
+
+[ultimate.theme.z00_f_miifighter]
+title = "Victory fanfare (miifighter)"
+stream = "/sound/bgm/bgm_z00_f_miifighter.nus3audio"
+source = "data.arc sound/bgm/bgm_z00_f_miifighter.nus3audio"
+seconds = 5.86
+
+[ultimate.theme.z01_f_mario]
+title = "Victory fanfare (mario)"
+stream = "/sound/bgm/bgm_z01_f_mario.nus3audio"
+source = "data.arc sound/bgm/bgm_z01_f_mario.nus3audio"
+seconds = 7.4
+
+[ultimate.theme.z02_f_donkey]
+title = "Victory fanfare (donkey)"
+stream = "/sound/bgm/bgm_z02_f_donkey.nus3audio"
+source = "data.arc sound/bgm/bgm_z02_f_donkey.nus3audio"
+seconds = 6.76
+
+[ultimate.theme.z03_f_link]
+title = "Victory fanfare (link)"
+stream = "/sound/bgm/bgm_z03_f_link.nus3audio"
+source = "data.arc sound/bgm/bgm_z03_f_link.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z04_f_samus]
+title = "Victory fanfare (samus)"
+stream = "/sound/bgm/bgm_z04_f_samus.nus3audio"
+source = "data.arc sound/bgm/bgm_z04_f_samus.nus3audio"
+seconds = 6.19
+
+[ultimate.theme.z05_f_yoshi]
+title = "Victory fanfare (yoshi)"
+stream = "/sound/bgm/bgm_z05_f_yoshi.nus3audio"
+source = "data.arc sound/bgm/bgm_z05_f_yoshi.nus3audio"
+seconds = 7.31
+
+[ultimate.theme.z06_f_kirby]
+title = "Victory fanfare (kirby)"
+stream = "/sound/bgm/bgm_z06_f_kirby.nus3audio"
+source = "data.arc sound/bgm/bgm_z06_f_kirby.nus3audio"
+seconds = 4.56
+
+[ultimate.theme.z07_f_fox]
+title = "Victory fanfare (fox)"
+stream = "/sound/bgm/bgm_z07_f_fox.nus3audio"
+source = "data.arc sound/bgm/bgm_z07_f_fox.nus3audio"
+seconds = 6.13
+
+[ultimate.theme.z08_f_pikachu]
+title = "Victory fanfare (pikachu)"
+stream = "/sound/bgm/bgm_z08_f_pikachu.nus3audio"
+source = "data.arc sound/bgm/bgm_z08_f_pikachu.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z09_f_luigi]
+title = "Victory fanfare (luigi)"
+stream = "/sound/bgm/bgm_z09_f_luigi.nus3audio"
+source = "data.arc sound/bgm/bgm_z09_f_luigi.nus3audio"
+seconds = 7.4
+
+[ultimate.theme.z10_f_captain]
+title = "Victory fanfare (captain)"
+stream = "/sound/bgm/bgm_z10_f_captain.nus3audio"
+source = "data.arc sound/bgm/bgm_z10_f_captain.nus3audio"
+seconds = 6.64
+
+[ultimate.theme.z11_f_ness]
+title = "Victory fanfare (ness)"
+stream = "/sound/bgm/bgm_z11_f_ness.nus3audio"
+source = "data.arc sound/bgm/bgm_z11_f_ness.nus3audio"
+seconds = 6.12
+
+[ultimate.theme.z12_f_koopa]
+title = "Victory fanfare (koopa)"
+stream = "/sound/bgm/bgm_z12_f_koopa.nus3audio"
+source = "data.arc sound/bgm/bgm_z12_f_koopa.nus3audio"
+seconds = 6.74
+
+[ultimate.theme.z13_f_peach]
+title = "Victory fanfare (peach)"
+stream = "/sound/bgm/bgm_z13_f_peach.nus3audio"
+source = "data.arc sound/bgm/bgm_z13_f_peach.nus3audio"
+seconds = 7.4
+
+[ultimate.theme.z14_f_zelda]
+title = "Victory fanfare (zelda)"
+stream = "/sound/bgm/bgm_z14_f_zelda.nus3audio"
+source = "data.arc sound/bgm/bgm_z14_f_zelda.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z15_f_sheik]
+title = "Victory fanfare (sheik)"
+stream = "/sound/bgm/bgm_z15_f_sheik.nus3audio"
+source = "data.arc sound/bgm/bgm_z15_f_sheik.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z16_f_iceclimber]
+title = "Victory fanfare (iceclimber)"
+stream = "/sound/bgm/bgm_z16_f_iceclimber.nus3audio"
+source = "data.arc sound/bgm/bgm_z16_f_iceclimber.nus3audio"
+seconds = 5.15
+
+[ultimate.theme.z17_f_marth]
+title = "Victory fanfare (marth)"
+stream = "/sound/bgm/bgm_z17_f_marth.nus3audio"
+source = "data.arc sound/bgm/bgm_z17_f_marth.nus3audio"
+seconds = 7.48
+
+[ultimate.theme.z18_f_gamewatch]
+title = "Victory fanfare (gamewatch)"
+stream = "/sound/bgm/bgm_z18_f_gamewatch.nus3audio"
+source = "data.arc sound/bgm/bgm_z18_f_gamewatch.nus3audio"
+seconds = 5.57
+
+[ultimate.theme.z19_f_falco]
+title = "Victory fanfare (falco)"
+stream = "/sound/bgm/bgm_z19_f_falco.nus3audio"
+source = "data.arc sound/bgm/bgm_z19_f_falco.nus3audio"
+seconds = 6.13
+
+[ultimate.theme.z20_f_ganon]
+title = "Victory fanfare (ganon)"
+stream = "/sound/bgm/bgm_z20_f_ganon.nus3audio"
+source = "data.arc sound/bgm/bgm_z20_f_ganon.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z21_f_wario]
+title = "Victory fanfare (wario)"
+stream = "/sound/bgm/bgm_z21_f_wario.nus3audio"
+source = "data.arc sound/bgm/bgm_z21_f_wario.nus3audio"
+seconds = 7.65
+
+[ultimate.theme.z22_f_metaknight]
+title = "Victory fanfare (metaknight)"
+stream = "/sound/bgm/bgm_z22_f_metaknight.nus3audio"
+source = "data.arc sound/bgm/bgm_z22_f_metaknight.nus3audio"
+seconds = 6.57
+
+[ultimate.theme.z23_f_pit]
+title = "Victory fanfare (pit)"
+stream = "/sound/bgm/bgm_z23_f_pit.nus3audio"
+source = "data.arc sound/bgm/bgm_z23_f_pit.nus3audio"
+seconds = 5.04
+
+[ultimate.theme.z24_f_zerosamus]
+title = "Victory fanfare (zerosamus)"
+stream = "/sound/bgm/bgm_z24_f_zerosamus.nus3audio"
+source = "data.arc sound/bgm/bgm_z24_f_zerosamus.nus3audio"
+seconds = 6.19
+
+[ultimate.theme.z25_f_pikmin]
+title = "Victory fanfare (pikmin)"
+stream = "/sound/bgm/bgm_z25_f_pikmin.nus3audio"
+source = "data.arc sound/bgm/bgm_z25_f_pikmin.nus3audio"
+seconds = 5.85
+
+[ultimate.theme.z27_f_diddy]
+title = "Victory fanfare (diddy)"
+stream = "/sound/bgm/bgm_z27_f_diddy.nus3audio"
+source = "data.arc sound/bgm/bgm_z27_f_diddy.nus3audio"
+seconds = 6.76
+
+[ultimate.theme.z28_f_ptrainer]
+title = "Victory fanfare (ptrainer)"
+stream = "/sound/bgm/bgm_z28_f_ptrainer.nus3audio"
+source = "data.arc sound/bgm/bgm_z28_f_ptrainer.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z32_f_dedede]
+title = "Victory fanfare (dedede)"
+stream = "/sound/bgm/bgm_z32_f_dedede.nus3audio"
+source = "data.arc sound/bgm/bgm_z32_f_dedede.nus3audio"
+seconds = 4.56
+
+[ultimate.theme.z33_f_lucario]
+title = "Victory fanfare (lucario)"
+stream = "/sound/bgm/bgm_z33_f_lucario.nus3audio"
+source = "data.arc sound/bgm/bgm_z33_f_lucario.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z34_f_ike]
+title = "Victory fanfare (ike)"
+stream = "/sound/bgm/bgm_z34_f_ike.nus3audio"
+source = "data.arc sound/bgm/bgm_z34_f_ike.nus3audio"
+seconds = 7.48
+
+[ultimate.theme.z35_f_robot]
+title = "Victory fanfare (robot)"
+stream = "/sound/bgm/bgm_z35_f_robot.nus3audio"
+source = "data.arc sound/bgm/bgm_z35_f_robot.nus3audio"
+seconds = 5.94
+
+[ultimate.theme.z37_f_purin]
+title = "Victory fanfare (purin)"
+stream = "/sound/bgm/bgm_z37_f_purin.nus3audio"
+source = "data.arc sound/bgm/bgm_z37_f_purin.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z41_f_toonlink]
+title = "Victory fanfare (toonlink)"
+stream = "/sound/bgm/bgm_z41_f_toonlink.nus3audio"
+source = "data.arc sound/bgm/bgm_z41_f_toonlink.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z46_f_snake]
+title = "Victory fanfare (snake)"
+stream = "/sound/bgm/bgm_z46_f_snake.nus3audio"
+source = "data.arc sound/bgm/bgm_z46_f_snake.nus3audio"
+seconds = 4.49
+
+[ultimate.theme.z47_f_sonic]
+title = "Victory fanfare (sonic)"
+stream = "/sound/bgm/bgm_z47_f_sonic.nus3audio"
+source = "data.arc sound/bgm/bgm_z47_f_sonic.nus3audio"
+seconds = 7.22
+
+[ultimate.theme.z59_f_lizardon]
+title = "Victory fanfare (lizardon)"
+stream = "/sound/bgm/bgm_z59_f_lizardon.nus3audio"
+source = "data.arc sound/bgm/bgm_z59_f_lizardon.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z60_f_mariod]
+title = "Victory fanfare (mariod)"
+stream = "/sound/bgm/bgm_z60_f_mariod.nus3audio"
+source = "data.arc sound/bgm/bgm_z60_f_mariod.nus3audio"
+seconds = 7.4
+
+[ultimate.theme.z61_f_lucina]
+title = "Victory fanfare (lucina)"
+stream = "/sound/bgm/bgm_z61_f_lucina.nus3audio"
+source = "data.arc sound/bgm/bgm_z61_f_lucina.nus3audio"
+seconds = 7.13
+
+[ultimate.theme.z62_f_pitb]
+title = "Victory fanfare (pitb)"
+stream = "/sound/bgm/bgm_z62_f_pitb.nus3audio"
+source = "data.arc sound/bgm/bgm_z62_f_pitb.nus3audio"
+seconds = 7.04
+
+[ultimate.theme.z63_f_rosetta]
+title = "Victory fanfare (rosetta)"
+stream = "/sound/bgm/bgm_z63_f_rosetta.nus3audio"
+source = "data.arc sound/bgm/bgm_z63_f_rosetta.nus3audio"
+seconds = 7.32
+
+[ultimate.theme.z64_f_wiifit]
+title = "Victory fanfare (wiifit)"
+stream = "/sound/bgm/bgm_z64_f_wiifit.nus3audio"
+source = "data.arc sound/bgm/bgm_z64_f_wiifit.nus3audio"
+seconds = 6.81
+
+[ultimate.theme.z65_f_littlemac]
+title = "Victory fanfare (littlemac)"
+stream = "/sound/bgm/bgm_z65_f_littlemac.nus3audio"
+source = "data.arc sound/bgm/bgm_z65_f_littlemac.nus3audio"
+seconds = 6.27
+
+[ultimate.theme.z66_f_murabito]
+title = "Victory fanfare (murabito)"
+stream = "/sound/bgm/bgm_z66_f_murabito.nus3audio"
+source = "data.arc sound/bgm/bgm_z66_f_murabito.nus3audio"
+seconds = 7.26
+
+[ultimate.theme.z67_f_palutena]
+title = "Victory fanfare (palutena)"
+stream = "/sound/bgm/bgm_z67_f_palutena.nus3audio"
+source = "data.arc sound/bgm/bgm_z67_f_palutena.nus3audio"
+seconds = 5.04
+
+[ultimate.theme.z68_f_reflet]
+title = "Victory fanfare (reflet)"
+stream = "/sound/bgm/bgm_z68_f_reflet.nus3audio"
+source = "data.arc sound/bgm/bgm_z68_f_reflet.nus3audio"
+seconds = 7.13
+
+[ultimate.theme.z69_f_duckhunt]
+title = "Victory fanfare (duckhunt)"
+stream = "/sound/bgm/bgm_z69_f_duckhunt.nus3audio"
+source = "data.arc sound/bgm/bgm_z69_f_duckhunt.nus3audio"
+seconds = 7.37
+
+[ultimate.theme.z70_f_koopajr]
+title = "Victory fanfare (koopajr)"
+stream = "/sound/bgm/bgm_z70_f_koopajr.nus3audio"
+source = "data.arc sound/bgm/bgm_z70_f_koopajr.nus3audio"
+seconds = 6.74
+
+[ultimate.theme.z71_f_shulk]
+title = "Victory fanfare (shulk)"
+stream = "/sound/bgm/bgm_z71_f_shulk.nus3audio"
+source = "data.arc sound/bgm/bgm_z71_f_shulk.nus3audio"
+seconds = 7.7
+
+[ultimate.theme.z72_f_gekkouga]
+title = "Victory fanfare (gekkouga)"
+stream = "/sound/bgm/bgm_z72_f_gekkouga.nus3audio"
+source = "data.arc sound/bgm/bgm_z72_f_gekkouga.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z73_f_pacman]
+title = "Victory fanfare (pacman)"
+stream = "/sound/bgm/bgm_z73_f_pacman.nus3audio"
+source = "data.arc sound/bgm/bgm_z73_f_pacman.nus3audio"
+seconds = 6.18
+
+[ultimate.theme.z74_f_rockman]
+title = "Victory fanfare (rockman)"
+stream = "/sound/bgm/bgm_z74_f_rockman.nus3audio"
+source = "data.arc sound/bgm/bgm_z74_f_rockman.nus3audio"
+seconds = 6.64
+
+[ultimate.theme.z80_f_mewtwo]
+title = "Victory fanfare (mewtwo)"
+stream = "/sound/bgm/bgm_z80_f_mewtwo.nus3audio"
+source = "data.arc sound/bgm/bgm_z80_f_mewtwo.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z81_f_ryu]
+title = "Victory fanfare (ryu)"
+stream = "/sound/bgm/bgm_z81_f_ryu.nus3audio"
+source = "data.arc sound/bgm/bgm_z81_f_ryu.nus3audio"
+seconds = 6.71
+
+[ultimate.theme.z82_f_lucas]
+title = "Victory fanfare (lucas)"
+stream = "/sound/bgm/bgm_z82_f_lucas.nus3audio"
+source = "data.arc sound/bgm/bgm_z82_f_lucas.nus3audio"
+seconds = 6.12
+
+[ultimate.theme.z83_f_roy]
+title = "Victory fanfare (roy)"
+stream = "/sound/bgm/bgm_z83_f_roy.nus3audio"
+source = "data.arc sound/bgm/bgm_z83_f_roy.nus3audio"
+seconds = 7.48
+
+[ultimate.theme.z85_f_cloud]
+title = "Victory fanfare (cloud)"
+stream = "/sound/bgm/bgm_z85_f_cloud.nus3audio"
+source = "data.arc sound/bgm/bgm_z85_f_cloud.nus3audio"
+seconds = 26.63
+loop = [8.208, 26.62]
+
+[ultimate.theme.z86_f_bayonetta]
+title = "Victory fanfare (bayonetta)"
+stream = "/sound/bgm/bgm_z86_f_bayonetta.nus3audio"
+source = "data.arc sound/bgm/bgm_z86_f_bayonetta.nus3audio"
+seconds = 7.5
+
+[ultimate.theme.z87_f_kamui]
+title = "Victory fanfare (kamui)"
+stream = "/sound/bgm/bgm_z87_f_kamui.nus3audio"
+source = "data.arc sound/bgm/bgm_z87_f_kamui.nus3audio"
+seconds = 6.92
+
+[ultimate.theme.z88_f_pichu]
+title = "Victory fanfare (pichu)"
+stream = "/sound/bgm/bgm_z88_f_pichu.nus3audio"
+source = "data.arc sound/bgm/bgm_z88_f_pichu.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z89_f_younglink]
+title = "Victory fanfare (younglink)"
+stream = "/sound/bgm/bgm_z89_f_younglink.nus3audio"
+source = "data.arc sound/bgm/bgm_z89_f_younglink.nus3audio"
+seconds = 6.52
+
+[ultimate.theme.z90_f_shizue]
+title = "Victory fanfare (shizue)"
+stream = "/sound/bgm/bgm_z90_f_shizue.nus3audio"
+source = "data.arc sound/bgm/bgm_z90_f_shizue.nus3audio"
+seconds = 7.26
+
+[ultimate.theme.z91_f_gaogaen]
+title = "Victory fanfare (gaogaen)"
+stream = "/sound/bgm/bgm_z91_f_gaogaen.nus3audio"
+source = "data.arc sound/bgm/bgm_z91_f_gaogaen.nus3audio"
+seconds = 6.31
+
+[ultimate.theme.z92_f_packun]
+title = "Victory fanfare (packun)"
+stream = "/sound/bgm/bgm_z92_f_packun.nus3audio"
+source = "data.arc sound/bgm/bgm_z92_f_packun.nus3audio"
+seconds = 6.74
+
+[ultimate.theme.z93_f_inkling]
+title = "Victory fanfare (inkling)"
+stream = "/sound/bgm/bgm_z93_f_inkling.nus3audio"
+source = "data.arc sound/bgm/bgm_z93_f_inkling.nus3audio"
+seconds = 5.02
+
+[ultimate.theme.z94_f_ridley]
+title = "Victory fanfare (ridley)"
+stream = "/sound/bgm/bgm_z94_f_ridley.nus3audio"
+source = "data.arc sound/bgm/bgm_z94_f_ridley.nus3audio"
+seconds = 7.4
+
+[ultimate.theme.z95_f_krool]
+title = "Victory fanfare (krool)"
+stream = "/sound/bgm/bgm_z95_f_krool.nus3audio"
+source = "data.arc sound/bgm/bgm_z95_f_krool.nus3audio"
+seconds = 5.87
+
+[ultimate.theme.z96_f_simon]
+title = "Victory fanfare (simon)"
+stream = "/sound/bgm/bgm_z96_f_simon.nus3audio"
+source = "data.arc sound/bgm/bgm_z96_f_simon.nus3audio"
+seconds = 6.21
+
+[ultimate.theme.z97a_f_jack_p5]
+title = "Victory fanfare (jack_p5)"
+stream = "/sound/bgm/bgm_z97a_f_jack_p5.nus3audio"
+source = "data.arc sound/bgm/bgm_z97a_f_jack_p5.nus3audio"
+seconds = 51.26
+loop = [34.263, 51.254]
+
+[ultimate.theme.z98_f_brave]
+title = "Victory fanfare (brave)"
+stream = "/sound/bgm/bgm_z98_f_brave.nus3audio"
+source = "data.arc sound/bgm/bgm_z98_f_brave.nus3audio"
+seconds = 6.36
+
+[ultimate.theme.z99_f_buddy]
+title = "Victory fanfare (buddy)"
+stream = "/sound/bgm/bgm_z99_f_buddy.nus3audio"
+source = "data.arc sound/bgm/bgm_z99_f_buddy.nus3audio"
+seconds = 6.04
+
+[ultimate.theme.zz01_f_dolly]
+title = "Victory fanfare (dolly)"
+stream = "/sound/bgm/bgm_zz01_f_dolly.nus3audio"
+source = "data.arc sound/bgm/bgm_zz01_f_dolly.nus3audio"
+seconds = 7.02
+
+[ultimate.theme.zz02_f_master]
+title = "Victory fanfare (master)"
+stream = "/sound/bgm/bgm_zz02_f_master.nus3audio"
+source = "data.arc sound/bgm/bgm_zz02_f_master.nus3audio"
+seconds = 6.7
+
+[ultimate.theme.zz03_f_tantan]
+title = "Victory fanfare (tantan)"
+stream = "/sound/bgm/bgm_zz03_f_tantan.nus3audio"
+source = "data.arc sound/bgm/bgm_zz03_f_tantan.nus3audio"
+seconds = 6.86
+
+[ultimate.theme.zz04_f_pickel]
+title = "Victory fanfare (pickel)"
+stream = "/sound/bgm/bgm_zz04_f_pickel.nus3audio"
+source = "data.arc sound/bgm/bgm_zz04_f_pickel.nus3audio"
+seconds = 7.07
+
+[ultimate.theme.zz05_f_edge]
+title = "Victory fanfare (edge)"
+stream = "/sound/bgm/bgm_zz05_f_edge.nus3audio"
+source = "data.arc sound/bgm/bgm_zz05_f_edge.nus3audio"
+seconds = 34.53
+loop = [20.121, 34.521]
+
+[ultimate.theme.zz06_f_element]
+title = "Victory fanfare (element)"
+stream = "/sound/bgm/bgm_zz06_f_element.nus3audio"
+source = "data.arc sound/bgm/bgm_zz06_f_element.nus3audio"
+seconds = 7.73
+
+[ultimate.theme.zz07_f_demon]
+title = "Victory fanfare (demon)"
+stream = "/sound/bgm/bgm_zz07_f_demon.nus3audio"
+source = "data.arc sound/bgm/bgm_zz07_f_demon.nus3audio"
+seconds = 5.7
+
+[ultimate.theme.zz08_f_trail]
+title = "Victory fanfare (trail)"
+stream = "/sound/bgm/bgm_zz08_f_trail.nus3audio"
+source = "data.arc sound/bgm/bgm_zz08_f_trail.nus3audio"
+seconds = 7.33
+
+[ultimate.results]
+id = "crs24_vs_result"
+title = "Results Screen - Super Smash Bros. for 3DS / Wii U"
+stream = "/sound/bgm/bgm_crs24_vs_result.nus3audio"
+source = "data.arc sound/bgm/bgm_crs24_vs_result.nus3audio"
+start = "after the jingle (UNVERIFIED sequencing, from the wiki)"
+note = "the same 52.26 s track and loop points as Smash 4's (the wiki: Ultimate reuses it)"
+seconds = 52.26
+loop_seconds = [2.706, 52.253]
+
+[ultimate.after]
+# fighters whose own theme LOOPS (loop points in its stream), so the game plays it on instead of the results theme: computed from the streams (UNVERIFIED how the game decides; the wiki agrees)
+loops_replace_results = ["cloud", "joker", "sephiroth"]
+# fighters whose theme stream is silent (no music; the announcer only)
+silent = ["kazuya"]
+verified = "Cloud (z85), Joker (z97a/b/c) and Sephiroth (zz05) streams carry loop points; Kazuya's zz07 is a 5.7 s mono stream of silence (no music); crs24_vs_result equals Smash 4's track and loop"
+unverified = "Sephiroth's stream is a drone with flame sounds that loops (a data fact), but how the game ends it, which Joker costume plays z97b/z97c (the jingle table lists only z97a), and the sequencing are not in the data we read"
+
+[ultimate.fighter]
+mario = "z01_f_mario"
+donkey_kong = "z02_f_donkey"
+link = "z03_f_link"
+samus = "z04_f_samus"
+yoshi = "z05_f_yoshi"
+kirby = "z06_f_kirby"
+fox = "z07_f_fox"
+pikachu = "z08_f_pikachu"
+luigi = "z09_f_luigi"
+ness = "z11_f_ness"
+captain_falcon = "z10_f_captain"
+jigglypuff = "z37_f_purin"
+bowser = "z12_f_koopa"
+peach = "z13_f_peach"
+ice_climbers = "z16_f_iceclimber"
+nana = "z16_f_iceclimber"
+zelda = "z14_f_zelda"
+sheik = "z15_f_sheik"
+mewtwo = "z80_f_mewtwo"
+marth = "z17_f_marth"
+young_link = "z89_f_younglink"
+dr_mario = "z60_f_mariod"
+falco = "z19_f_falco"
+pichu = "z88_f_pichu"
+mr_game_and_watch = "z18_f_gamewatch"
+ganondorf = "z20_f_ganon"
+roy = "z83_f_roy"
+wario = "z21_f_wario"
+meta_knight = "z22_f_metaknight"
+pit = "z23_f_pit"
+zero_suit_samus = "z24_f_zerosamus"
+olimar = "z25_f_pikmin"
+lucas = "z82_f_lucas"
+diddy_kong = "z27_f_diddy"
+squirtle = "z28_f_ptrainer"
+ivysaur = "z28_f_ptrainer"
+charizard = "z59_f_lizardon"
+king_dedede = "z32_f_dedede"
+lucario = "z33_f_lucario"
+ike = "z34_f_ike"
+rob = "z35_f_robot"
+toon_link = "z41_f_toonlink"
+wolf = "z07_f_fox"
+snake = "z46_f_snake"
+sonic = "z47_f_sonic"
+mii_brawler = "z00_f_miifighter"
+mii_swordfighter = "z00_f_miifighter"
+mii_gunner = "z00_f_miifighter"
+lucina = "z61_f_lucina"
+dark_pit = "z62_f_pitb"
+rosalina = "z63_f_rosetta"
+wii_fit_trainer = "z64_f_wiifit"
+little_mac = "z65_f_littlemac"
+villager = "z66_f_murabito"
+palutena = "z67_f_palutena"
+robin = "z68_f_reflet"
+duck_hunt = "z69_f_duckhunt"
+bowser_jr = "z70_f_koopajr"
+shulk = "z71_f_shulk"
+greninja = "z72_f_gekkouga"
+pac_man = "z73_f_pacman"
+mega_man = "z74_f_rockman"
+ryu = "z81_f_ryu"
+cloud = "z85_f_cloud"
+corrin = "z87_f_kamui"
+bayonetta = "z86_f_bayonetta"
+inkling = "z93_f_inkling"
+ridley = "z94_f_ridley"
+simon = "z96_f_simon"
+richter = "z96_f_simon"
+king_k_rool = "z95_f_krool"
+isabelle = "z90_f_shizue"
+ken = "z81_f_ryu"
+incineroar = "z91_f_gaogaen"
+piranha_plant = "z92_f_packun"
+joker = "z97a_f_jack_p5"
+hero = "z98_f_brave"
+banjo_and_kazooie = "z99_f_buddy"
+terry = "zz01_f_dolly"
+byleth = "zz02_f_master"
+min_min = "zz03_f_tantan"
+steve = "zz04_f_pickel"
+sephiroth = "zz05_f_edge"
+pyra = "zz06_f_element"
+mythra = "zz06_f_element"
+kazuya = "zz07_f_demon"
+sora = "zz08_f_trail"
+dark_samus = "z94_f_ridley"
+daisy = "z13_f_peach"
+chrom = "z61_f_lucina"
+giga_bowser = "z12_f_koopa"

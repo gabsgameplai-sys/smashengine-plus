@@ -1,0 +1,11 @@
+# Brawl specials: Squirtle's Withdraw on a slope (Yoshi's Island, Brawl). Port 0 (pokezenigame, x=+60, facing left) slides left over the stage's
+# gentle slopes (the main floor falls and rises by a tenth in y per unit); port 1 (Fox, x=-60, standing). Claim brawl.squirtle.withdraw's IC 4012 / 4023 / 4024.
+fighters pokezenigame_solo fox
+stage crayon
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+224 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,21 @@
+# pichu: a dash up to an idle Fox, grab, two pummels (the pummel hurts Pichu), the forward throw (so does the throw); then a dash and the forward tilt (also self-hurting) at Fox. Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_w42e_grab.txt out.jsonl --ticks 700
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+340 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+425 0 A 0 0
+426 0 - 0 0
+440 0 A 0 0
+441 0 - 0 0
+470 0 - -1 0
+475 0 - 0 0
+560 0 - -1 0
+590 0 - 0 0
+600 0 A -0.6 0
+602 0 - 0 0

@@ -1,0 +1,15 @@
+# Greninja: jab chain (three taps) against a standing no-input Fox. A dash up to him from tick 380, then the move (w43f, 59f: normals coverage, sized in the sim against this fighter's own run). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gekkouga_m_jab.txt out.jsonl --ticks 527
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+416 0 - 0 0
+439 0 A 0 0
+441 0 - 0 0
+455 0 A 0 0
+457 0 - 0 0
+471 0 A 0 0
+473 0 - 0 0

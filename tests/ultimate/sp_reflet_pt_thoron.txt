@@ -1,0 +1,10 @@
+# reflet (Robin): Thunder (neutral B) held to Thoron (stored at the full charge), then B again at Fox 72 away: the beam's hits (playtest 2026-12-19, robin-fox note 1). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_pt_thoron.txt out.jsonl --ticks 720
+fighters reflet fox
+stage end
+items off
+
+300 0 B 0 0
+440 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0

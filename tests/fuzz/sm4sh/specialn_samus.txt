@@ -1,0 +1,94 @@
+# smfuzz regression (docs/FUZZ.md, tools/fuzz/fuzz.py --regress): Samus's charge shot, SpecialNFire / SpecialAirNFire: SpecialN (claim sm4sh.motion.anim-alias-specials)
+game sm4sh
+fighters samus samus
+stage End_f
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0 1 1
+place 0 0 12 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 136 0
+place 137 1 0 1 -1
+place 137 0 -12 1 1
+probe 206 0
+place 446 0 12 1 -1
+probe 517 0
+place 518 1 0 1 1
+place 518 0 12 1 -1
+probe 586 0
+place 587 1 0 1 -1
+place 587 0 -87.9000015 -10 1
+probe 1412 0
+place 1489 1 0 1 -1
+place 1489 0 -12 1 1
+probe 1610 0
+place 1611 1 0 1 1
+place 1611 0 12 1 -1
+probe 1722 0
+place 1723 1 0 1 -1
+place 1723 0 -12 1 1
+probe 1814 0
+place 1815 1 0 1 1
+place 1815 0 12 1 -1
+probe 1946 0
+place 2345 1 25 1 -1
+place 2345 0 -25 1 1
+place 2346 1 0 1 -1
+place 2346 0 -87.9000015 -10 1
+probe 3171 0
+place 3248 1 0 1 1
+place 3248 0 87.9000015 -10 -1
+probe 4073 0
+place 4150 1 0 1 1
+place 4150 0 12 1 -1
+probe 4238 0
+place 4239 1 0 1 1
+place 4239 0 12 1 -1
+probe 4360 0
+place 4589 1 0 1 -1
+place 4589 0 -12 1 1
+probe 4653 0
+place 4893 0 12 1 -1
+probe 4953 0
+place 4996 1 0 1 1
+place 4996 0 116.900002 -18 -1
+probe 5197 0
+place 5198 1 0 1 1
+place 5198 0 87.9000015 -10 -1
+probe 5284 0
+place 5285 1 0 1 1
+place 5285 0 12 1 -1
+probe 5376 0
+place 5603 1 0 1 1
+place 5603 0 12 1 -1
+probe 5744 0
+place 5745 1 0 1 -1
+place 5745 0 -12 1 1
+probe 5875 0
+place 5883 1 0 1 1
+place 5883 0 12 1 -1
+probe 5951 0
+place 6191 0 12 1 -1
+probe 6282 0
+place 6417 1 0 1 -1
+place 6417 0 -12 1 1
+probe 6478 0
+place 6479 1 0 1 1
+place 6479 0 87.9000015 -10 -1
+probe 6565 0
+place 6616 1 0 1 1
+place 6616 0 12 1 -1
+probe 6741 0
+place 6981 0 12 1 -1
+6982 0 B -127 0 0 0
+6984 0 - 0 0 0 0
+6996 0 B -127 0 0 0
+6998 0 - 0 0 0 0
+7010 0 B 0 127 0 0
+7012 0 - 0 0 0 0
+7028 0 B 0 0 0 0
+7030 0 - 0 0 0 0
+end 7044

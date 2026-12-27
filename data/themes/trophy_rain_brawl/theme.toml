@@ -1,0 +1,15 @@
+# Brawl Trophy Rain: Brawl's trophies falling slowly behind the home screen and the select screens, a few at a
+# time, lit and turning gently, with Brawl's trophy gallery music; both read from your own Brawl files when shown
+# (engine/frontend/app/backdrop_trophy_rain.c, app/gamesong.c; tools/themes/make_samples.py). Offered only in a room
+# that has Brawl; without its files, the default background and no music.
+name = "Brawl Trophy Rain"
+group = "default"
+order = 7
+background = "trophy_rain:brawl"
+menu_music = "game:brawl:X19"
+requires = ["brawl"]
+
+[[song]]
+file = "game:brawl:X19"
+title = "Trophy Gallery"
+artist = "Super Smash Bros. Brawl"

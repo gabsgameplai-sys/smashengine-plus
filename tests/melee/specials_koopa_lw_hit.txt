@@ -1,0 +1,13 @@
+# Bowser's Bomb (ref: ftkoopaspeciallw.c) beside a standing dummy on Final Destination: a run up, then down B. The hop (SpecialLw off the floor at once, TransN, never downward), the drop from frame 30 (SpecialAirLw: x8C gravity, x94 minimum fall speed), the first hit, the landing (SpecialLwLanding) and its hit.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+240 0 B 0 -127
+241 0 - 0 0
+460 0 - 0 0

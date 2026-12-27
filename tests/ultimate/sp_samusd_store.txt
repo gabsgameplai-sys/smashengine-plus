@@ -1,0 +1,12 @@
+# samusd: the Charge Shot held 120 ticks and kept with the shield held 20 ticks, fired later with a tap, at a Fox that has run off. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_store.txt out.jsonl --ticks 800
+fighters samusd fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 0
+460 0 R 0 0
+480 0 - 0 0
+560 0 B 0 0
+562 0 - 0 0

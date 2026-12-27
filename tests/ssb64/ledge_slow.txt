@@ -1,0 +1,43 @@
+# Slow ledge actions (>= 100%) on Dream Land: Mario at 120% catches the right ledge facing left
+# and climbs (CliffSlow, CliffClimbSlow1/2); catches again and attacks (CliffAttackSlow1/2);
+# catches again and rolls (CliffEscapeSlow1/2). Fox stands on his spawn point as a dummy.
+# Go starts at tick 390. ref: ftCommonCliffQuickOrSlowSetStatus (FTCOMMON_CLIFF_DAMAGE_HIGH)
+fighters mario fox
+stage pupupu
+skip_entry
+dummy 1
+percent 0 120
+
+# walk right, turn to face the stage, back-jump off the right edge, fast-fall: catch facing left
+400 0 - 30 0
+440 0 - 80 0
+500 0 - 0 0
+520 0 - -40 0
+560 0 - 0 0
+580 0 U 0 0
+584 0 - 0 0
+600 0 - 60 0
+630 0 - 0 -80
+640 0 - 0 0
+# climb (stick up)
+700 0 - 0 80
+702 0 - 0 0
+# hop, drift backwards off the edge while still facing the stage, fast-fall: catch again
+800 0 U 0 0
+802 0 - 0 0
+810 0 - 60 0
+820 0 - 0 0
+835 0 - 0 -80
+845 0 - 0 0
+# ledge attack (A)
+900 0 A 0 0
+901 0 - 0 0
+# the same hop and catch; ledge roll (Z)
+1000 0 U 0 0
+1002 0 - 0 0
+1010 0 - 60 0
+1020 0 - 0 0
+1035 0 - 0 -80
+1045 0 - 0 0
+1100 0 Z 0 0
+1101 0 - 0 0

@@ -1,0 +1,19 @@
+# Blasters against each other and against an attack. SSB64's blaster can't clank (WPAttributes
+# can_setoff 0: wpProcessProcSearchHitWeapon and ftMainSearchHitWeapon's setoff check both skip
+# it), so two bolts fired at each other pass through and both hit, and a bolt meeting a jab's
+# hitbox goes through it to the jabbing Fox.
+# Hyrule Castle: Fox 0 at x=-2400 facing right, Fox 1 at x=-1110 facing left; GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+
+# both fire at once: the bolts cross mid-way
+400 0 B 0 0
+400 1 B 0 0
+401 0 - 0 0
+401 1 - 0 0
+# Fox 0 fires again; Fox 1 jabs into the bolt as it arrives
+480 0 B 0 0
+481 0 - 0 0
+507 1 A 0 0
+508 1 - 0 0

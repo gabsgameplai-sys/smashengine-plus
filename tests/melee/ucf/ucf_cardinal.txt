@@ -1,0 +1,23 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-cardinal). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_cardinal.vanilla.jsonl and ucf_cardinal.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# 1.0 cardinals: dashes of 12 ticks with the stick at raw (80, 4) from 140, (-90, -5) from 200, (90, 7) from 260 (outside the
+# 6-unit band), (-79, -4) from 320 (axis under 80), (127, 0) from 380; the trace's stick shows what the game read (0.9875 or 1).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+140 0 - 80 4
+152 0 - 0 0
+200 0 - -90 -5
+212 0 - 0 0
+260 0 - 90 7
+272 0 - 0 0
+320 0 - -79 -4
+332 0 - 0 0
+380 0 - 127 0
+392 0 - 0 0
+440 0 - 0 0

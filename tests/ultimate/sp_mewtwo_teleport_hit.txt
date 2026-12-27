@@ -1,0 +1,12 @@
+# mewtwo: a dash at an idle Fox, then Teleport (up B) aimed through him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mewtwo_teleport_hit.txt out.jsonl --ticks 700
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0.3
+328 0 - -1 0.3
+380 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: Luigi's Super Jump Punch next to the dummy but out of reach (a whiff: the hits are sp_luigi_jump_sweet / _late).
+# Port 0 runs left, brakes about 20 units short of Fox and presses up-B on tick 306.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+306 0 B 0 100
+308 0 - 0 0

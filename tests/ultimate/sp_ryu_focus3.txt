@@ -1,0 +1,13 @@
+# ryu: Focus Attack (down B) held 130 ticks (level 3, the unblockable crumple) while Fox (port 1) dashes in and jabs him once, then released with Fox in front. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_focus3.txt out.jsonl --ticks 800
+fighters ryu fox
+stage end
+items off
+
+
+330 1 - 1 0
+340 0 B 0 -1
+348 1 - 0 0
+356 1 A 0 0
+358 1 - 0 0
+470 0 - 0 0

@@ -1,0 +1,10 @@
+# Graphics comparison (tools/melee_gfx.sh): Dr. Mario's taunt (D-pad up at 130: the pill he tosses, the taunt's own
+# Megavitamin item, itDrMarioPill_Appeal_Spawn) on Final Destination against a standing Fox.
+fighters drmario fox
+stage last
+skip_entry
+items off
+
+130 0 u 0 0
+131 0 - 0 0
+260 0 - 0 0

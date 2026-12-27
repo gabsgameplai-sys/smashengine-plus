@@ -1,0 +1,17 @@
+# Corneria's Arwings, the platform (grCorneria_801DE8E4 / 801DED50 / 801DE568, collision joints 0..2 and 5..7 on GObjs 13..18): the same
+# inputs as stage_corneria_blast (whose first flyby, at 683, is a near Arwing: joint 0 comes on at 683), recorded long enough to follow
+# the platform through the flyby and the next (--ticks 1500). Both Foxes leave the ship's tail and fall to their KOs early; the Arwing's
+# platform is traced by the stage's joints (x.melee.stage.joints).
+fighters fox fox
+stage corneria
+skip_entry
+items off
+
+130 0 - 127 0
+130 1 - -127 0
+170 0 - 0 0
+170 1 - 0 0
+210 0 - 127 0
+210 1 - -127 0
+300 0 - 0 0
+300 1 - 0 0

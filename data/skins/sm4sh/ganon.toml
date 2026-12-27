@@ -1,0 +1,53 @@
+# Ganondorf: corrections over the auto labels (data/skins/README.md).
+# His green face and hands came out as headwear/gloves, his red mane as headwear, and armour trim (and the cape's tone) as skin.
+version = 1
+
+# face and hands, on the head atlas
+[[region]]
+texture = "nut_4008000a"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_4008000a"
+island = 6
+label = "skin.skin"
+
+# the mane
+[[region]]
+texture = "nut_4008000a"
+island = 1
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "nut_40080000"
+island = 2
+label = "hair.hair"
+
+# armour trim on the main body atlas (was skin: it turned blue as a "skin" rule)
+[[region]]
+texture = "nut_40080007"
+island = 1
+cluster = 3
+label = "clothing.top"
+
+[[region]]
+texture = "nut_40080007"
+island = 18
+cluster = 3
+label = "clothing.top"
+
+[[region]]
+texture = "nut_40080007"
+island = 38
+cluster = 2
+label = "clothing.bottom"
+
+# the cape
+[[region]]
+texture = "nut_40080002"
+island = 6
+cluster = 1
+label = "clothing.outer"

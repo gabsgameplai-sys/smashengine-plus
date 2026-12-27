@@ -1,0 +1,16 @@
+# ness: a dash off the right edge, a jump away, PK Thunder (up B) sent up and then steered back toward the stage and down onto himself (PK Thunder 2 off stage, then the ledge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_w42g_thunder_ledge.txt out.jsonl --ticks 900
+fighters ness fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 X 1 0
+370 0 - 1 0
+384 0 - 0 0
+398 0 B 0 1
+400 0 - 0 1
+412 0 - -1 0
+440 0 - -1 -1
+520 0 - -1 0

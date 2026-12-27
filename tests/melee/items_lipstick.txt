@@ -1,0 +1,32 @@
+# probe: items on (very high), Lip's Sticks only; Fox (port 2) picks the first up, then swings it at Fox (port 1): the dash attack
+# (short), the jab, the forward tilt (its spore), a second dash attack, a forward smash each way (their spores); then a smash throw
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 23
+10 0 - 0 0
+225 1 - 60 0
+243 1 - 0 0
+310 1 A 0 0
+311 1 - 0 0
+330 1 - -127 0
+355 1 A -127 0
+356 1 - 0 0
+395 1 - -60 0
+415 1 - 0 0
+425 1 A 0 0
+426 1 - 0 0
+454 1 - -60 0
+455 1 A -60 0
+456 1 - 0 0
+503 1 - -70 0
+512 1 - 0 0
+518 1 A -127 0
+519 1 - 0 0
+575 1 A -127 0
+576 1 - 0 0
+645 1 A 127 0
+646 1 - 0 0
+720 1 Z -127 0
+721 1 - 0 0

@@ -1,0 +1,12 @@
+# Brawl: PK Thunder steered round in a circle back into Ness (PK Thunder 2: the ball hits him and carries him).
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - 0 0
+240 0 - 127 127
+244 0 - -127 -127
+259 0 - 127 0
+330 0 - 0 0

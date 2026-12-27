@@ -1,0 +1,13 @@
+# Brawl Battlefield: dropping through a soft platform out of a walk. Fox (port 0) starts on the right platform
+# (x=40, y 24.385), walks left for 10 frames and taps the stick down: Walk -> Squat -> Pass, landing on the main
+# floor. Port 1 (Marth) stands still. Fox's walk start from a standstill is off in the legs and tail (the
+# brawl.anim leg-IK / tail divergences, as in stage_village): hurtboxes differ on its first frames.
+fighters fox marth
+stage battlefield
+items off
+dummy 1
+
+260 0 - -40 0
+270 0 - 0 -127
+276 0 - 0 0
+360 0 - 0 0

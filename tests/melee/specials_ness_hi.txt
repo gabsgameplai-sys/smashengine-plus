@@ -1,0 +1,16 @@
+# Ness's PK Thunder on the ground (ftnessspecialhi.c, itnesspkthunderball.c, itnesspkthundertrail.c): the head goes up and his stick turns it a loop round to himself; it hits him (PK Thunder 2, the Jibaku): he slides along the floor, off the edge into the aerial Jibaku, then the helpless fall.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 127
+134 0 - 0 127
+161 0 - 127 0
+176 0 - 0 -127
+191 0 - -127 0
+211 0 - 0 127
+330 0 - 0 0

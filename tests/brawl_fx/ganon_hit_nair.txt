@@ -1,0 +1,12 @@
+# Brawl: Ganondorf nair on Fox (approach and short hop) on Final Destination, effects only (tools/fxrec.sh).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 X -127 0
+265 0 - -127 0
+275 0 A -127 0
+278 0 - 0 0
+470 0 - 0 0

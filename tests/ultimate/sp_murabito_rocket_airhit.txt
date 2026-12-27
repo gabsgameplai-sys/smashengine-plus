@@ -1,0 +1,13 @@
+# murabito: a dash at an idle Fox, a jump and side B (Lloid Rocket) in the air toward him (wave 40h). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_rocket_airhit.txt out.jsonl --ticks 800
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 X -1 0
+328 0 - -1 0
+350 0 B -1 0
+352 0 - 0 0

@@ -1,0 +1,34 @@
+stage GrNLa | Final Destination | grlast.c
+gobj 0 | logic | camera, lights and map animation holder | traced | grlast.c:stageGObj0_OnInit | on_init only starts map animation (Ground_StartMapAnim); no meshes
+gobj 1 | unknown | small animated mesh (1 joint, 2 meshes) | unknown | grlast.c:grLast_8021A91C | created at match start, plays animation set 0, drawn in pass 1, no collision or logic; what it depicts is not named by the code
+pass 1 | 1 | grlast.c:grLast_8021A91C
+gobj 2 | unknown | small animated mesh (1 joint, 2 meshes) | unknown | grlast.c:stageGObj2_OnInit | created at match start, only starts its map animation, default pass 0 (front); what it depicts is not named by the code
+gobj 3 | geometry | main stage and background phase controller | traced | grlast.c:grLast_8021A9C4,grLast_8021AAB0,grLast_804D4968 | the only collision GObj (GrJoint {0,3,0}: line group 0 on the root joint); pass 1; proc advances the background phase (timer 1800 frames, or Master Hand boss events 0xB0 / 0xFB by remaining health) and calls grLast_8021B920, which creates and animates GObjs 4-9
+joint 3 0 | geometry | stage collision root | traced | grlast.c:grLast_804D4968 | collision line group 0 is bound to joint 0
+creates 3 | gobj 4 | phase 1 (also at 17), background layer 0 | grlast.c:grLast_8021B920,grNLa_803E8010
+creates 3 | gobj 5 | phase 1 (also at 17), background layer 1 | grlast.c:grLast_8021B920,grNLa_803E8010
+creates 3 | gobj 6 | phase 1 (also at 17), background layer 2 | grlast.c:grLast_8021B920,grNLa_803E8010
+creates 3 | gobj 7 | phase 1 (also at 17), background layer 3 | grlast.c:grLast_8021B920,grNLa_803E8010
+creates 3 | gobj 8 | phase 1 (also at 17), background layer 4 | grlast.c:grLast_8021B920,grNLa_803E8010
+creates 3 | gobj 9 | phase 14, replaces layers 4-8 until phase 17 | grlast.c:grLast_8021B920
+gobj 4 | sky | background layer 0 (phase-animated cosmic background) | traced | grlast.c:grLast_8021AB34,grLast_8021B920 | tinted (grMaterial_801C94D8), pass 2; each phase plays the next animation set (phase table grNLa_803E8010: id 4 uses anim group 1/2, offset 0); in phase 1 and 2 also gets the extra animation 0x10 and a grLib_801C9854 call on its joint
+pass 4 | 2 | grlast.c:grLast_8021AB34
+depth 4 | far
+gobj 5 | sky | background layer 1 (phase-animated) | traced | grlast.c:grLast_8021AB88,grLast_8021B920 | same pattern as GObj 4, anim offset 4; pass 2
+pass 5 | 2 | grlast.c:grLast_8021AB88
+depth 5 | far
+gobj 6 | sky | background layer 2 (phase-animated) | traced | grlast.c:grLast_8021ABDC,grLast_8021B920 | same pattern, anim offset 6; pass 2
+pass 6 | 2 | grlast.c:grLast_8021ABDC
+depth 6 | far
+gobj 7 | sky | background layer 3 (rotating, carries an effect anchor) | traced | grlast.c:grLast_8021AC30,grLast_8021ADD0,grLast_8021B920 | pass 2; its proc swings the root joint about X and Y (random drift, clamp 15 and 10 degrees, scaled by xDC, which phase 9 raises and phase 10 lowers); joint 5 is scaled to 1 at init
+pass 7 | 2 | grlast.c:grLast_8021AC30
+depth 7 | far
+joint 7 5 | logic | far effect anchor | traced | grlast.c:grLast_8021B920,grLast_8021ADD0 | at z -5000 under the swinging root; in phase 9 effect 0x7531 is spawned at its world position and then repositioned/reoriented to it every frame; removed in phase 10
+effect 7 5 | 0x7531 | phase 9 of the background sequence, follows joint 5 until phase 10 | grlast.c:grLast_8021B920,grLast_8021ADD0
+moves 7 | root joint rotation X/Y driven by xC4/xC8 (random walk, damped 0.99) times xDC | grlast.c:grLast_8021ADD0
+gobj 8 | sky | background layer 4 (phase-animated) | traced | grlast.c:grLast_8021B240,grLast_8021B920 | same pattern, anim offset 10; pass 2
+pass 8 | 2 | grlast.c:grLast_8021B240
+depth 8 | far
+gobj 9 | sky | alternate background used in phases 14-16 | traced | grlast.c:grLast_8021B294,grLast_8021B920 | created in phase 14 after layers 4-8 are deleted, deleted in phase 17 when they are recreated; one animation set; pass 2; background colour fades to dark/black around it
+pass 9 | 2 | grlast.c:grLast_8021B294
+depth 9 | far

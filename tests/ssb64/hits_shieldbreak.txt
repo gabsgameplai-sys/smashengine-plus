@@ -1,0 +1,24 @@
+# Shield break: as hits_shield, then a third forward smash: Fox's shield runs out and breaks
+# (ShieldBreakFly, Fall, Down, Stand, then dizzy in FuraFura; ftMainProcParams,
+# ftcommonshieldbreak*.c, ftCommonFuraFuraSetStatus).
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+440 1 Z 0 0
+450 0 - 0 0
+460 0 A 80 0
+461 0 - 0 0
+500 0 - 30 0
+526 0 - 0 0
+535 0 A 80 0
+536 0 - 0 0
+# walk back in again and smash the shield a third time
+600 0 - 30 0
+624 0 - 0 0
+630 0 A 80 0
+631 0 - 0 0

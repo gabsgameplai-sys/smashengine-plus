@@ -1,0 +1,21 @@
+# jack: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_jack_nrm_nair_fair.txt out.jsonl --ticks 720
+fighters jack fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+439 0 X 0 0
+441 0 - 0 0
+444 0 A 0 0
+446 0 - 0 0
+447 0 - 0 0
+518 0 - -1 0
+538 0 - 0 0
+575 0 X 0 0
+577 0 - 0 0
+584 0 - 0 0 -1 0
+586 0 - 0 0
+587 0 - 0 0

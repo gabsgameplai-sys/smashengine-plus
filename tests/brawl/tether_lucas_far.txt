@@ -1,0 +1,8 @@
+# Brawl tether: Rope Snake standing grab out of reach.
+fighters lucas mario
+stage final
+items off
+dummy 1
+
+325 0 Z 0 0
+327 0 - 0 0

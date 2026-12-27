@@ -1,0 +1,10 @@
+# zelda: Nayru's Love up early, Fox (port 1) fires his laser into it; the reflected laser goes back and hits him (Nayru's attack multiplier, param_special_n reflector_attack_mul). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_nayru_reflect.txt out.jsonl --ticks 420
+fighters zelda fox
+stage end
+items off
+
+296 0 B 0 0
+298 0 - 0 0
+300 1 B 0 0
+302 1 - 0 0

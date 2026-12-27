@@ -1,0 +1,16 @@
+# mario: F.L.U.D.D. (down B) held 44 ticks and cancelled with the shield, then held 120 ticks (full charge) and released, then a full jump and an aerial F.L.U.D.D. held 40 ticks. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_fludd_cancelw.txt out.jsonl --ticks 840
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+384 0 R 0 0
+390 0 - 0 0
+440 0 B 0 -1
+560 0 - 0 0
+640 0 X 0 0
+642 0 - 0 0
+664 0 B 0 -1
+704 0 - 0 0

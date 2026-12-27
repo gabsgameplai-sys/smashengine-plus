@@ -1,0 +1,31 @@
+# rockman: six Rush Coil up specials 220 ticks apart; the stick is pushed right (away from Fox) at 0.28 for the last 20, 24 .. 42 ticks before he falls through the coil's top (released after it), so he passes it 4 .. 10 units to the side: where the spring (status 208) stops catching a falling fighter (research/ultimate/status_interpreter.md 31c, claim ult.spring.area). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_coil.txt out.jsonl --ticks 1720
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+342 0 - 0 0
+389 0 - 0.28 0
+412 0 - 0 0
+560 0 B 0 1
+562 0 - 0 0
+605 0 - 0.28 0
+632 0 - 0 0
+780 0 B 0 1
+782 0 - 0 0
+821 0 - 0.28 0
+852 0 - 0 0
+1000 0 B 0 1
+1002 0 - 0 0
+1037 0 - 0.28 0
+1072 0 - 0 0
+1220 0 B 0 1
+1222 0 - 0 0
+1253 0 - 0.28 0
+1292 0 - 0 0
+1440 0 B 0 1
+1442 0 - 0 0
+1467 0 - 0.28 0
+1512 0 - 0 0

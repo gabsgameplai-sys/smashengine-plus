@@ -1,0 +1,128 @@
+# Sonic: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 2
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 3
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 4
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 6
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "def_sonic_001_col"
+island = 8
+cluster = 0
+label = "body.fur"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 1
+cluster = 0
+label = "clothing.gloves"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 2
+cluster = 0
+label = "clothing.gloves"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 3
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 3
+cluster = 1
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 4
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 5
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 6
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 6
+cluster = 1
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 7
+cluster = 0
+label = "clothing.gloves"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 8
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 9
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 10
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 11
+cluster = 0
+label = "clothing.shoes"
+
+[[region]]
+texture = "metal_sonic_001_col"
+island = 11
+cluster = 1
+label = "clothing.shoes"
+
+[[region]]
+texture = "skin_sonic_001_col"
+island = 1
+cluster = 0
+label = "skin.skin"

@@ -1,0 +1,25 @@
+# pikmin (wave 41c): red and yellow are thrown away and a new Pikmin is plucked, so the BLUE Pikmin leads the Chain with one behind it: dash, grab, three pummels, forward throw (does the blue front Pikmin creep through the owner's hit stop with another one out, as the single one of sp_pikmin_grab_bfront does?). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_b2front.txt out.jsonl --ticks 1100
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 B 1 0
+342 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+540 0 B 0 0
+542 0 - 0 0
+700 0 - -1 0
+732 0 - 0 0
+736 0 Z 0 0
+738 0 - 0 0
+830 0 A 0 0
+832 0 - 0 0
+850 0 A 0 0
+852 0 - 0 0
+870 0 A 0 0
+872 0 - 0 0
+910 0 - -1 0
+912 0 - 0 0

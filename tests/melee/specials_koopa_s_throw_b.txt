@@ -1,0 +1,16 @@
+# Bowser's Koopa Klaw and its back throw (ref: ftkoopaspecials.c SpecialSEndB): the grab, then the stick flicked away from the dummy (SpecialSEndB, ThrownKoopaB, the throw flag 4 turning Bowser round, the throw's hit released at cmd_vars[0]).
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+232 0 B 100 0
+233 0 - 0 0
+300 0 - 0 0
+301 0 - -127 0
+302 0 - 0 0
+480 0 - 0 0

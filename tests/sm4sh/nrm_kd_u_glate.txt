@@ -1,0 +1,14 @@
+# nrm_kd_u_base: Fox presses the stick right late in DownWait (tick 620) (S4-22, claim sm4sh.damage.down-inputs)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_kd_u_glate.txt out.jsonl --ticks 760
+fighters marth fox
+stage end
+items off
+
+
+
+300 0 - 1 0
+360 0 - 0 0
+386 0 A 0 0.6
+388 0 - 0 0
+620 1 - 1 0
+624 1 - 0 0

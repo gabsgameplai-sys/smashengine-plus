@@ -1,0 +1,13 @@
+# wario: Wario Bike (side B) from x 70 to the left with the stick held forward, then a jump off at 390: the top speed, and the riderless bike's ride and fall. Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_pt_bike_fwd.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+dummy 1
+
+place 320 0 70 0 -1
+place 320 1 -70 0 1
+330 0 B -1 0
+332 0 - -1 0
+390 0 X -1 0
+392 0 - 0 0

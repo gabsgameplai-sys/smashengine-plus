@@ -1,0 +1,13 @@
+# Brawl specials: F.L.U.D.D. fired with the stick held up (does the nozzle follow the stick?).
+# Port 0 presses down-B on tick 220, holds the stick up from tick 250 and presses B again on tick 262.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0
+250 0 - 0 100
+262 0 B 0 100
+264 0 - 0 100
+330 0 - 0 0

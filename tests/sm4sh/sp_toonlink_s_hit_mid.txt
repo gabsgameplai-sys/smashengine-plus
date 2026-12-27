@@ -1,0 +1,11 @@
+# Toon Link dashes to 70 from Fox and throws the boomerang.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_toonlink_s_hit_mid.txt out.jsonl --ticks 720
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+318 0 - 0 0
+368 0 B 1 0
+369 0 - 0 0

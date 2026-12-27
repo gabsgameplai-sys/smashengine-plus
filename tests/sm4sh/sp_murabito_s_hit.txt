@@ -1,0 +1,11 @@
+# murabito walks to a standing Fox and taps B forward: the rocket's hit.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_s_hit.txt out.jsonl --ticks 560
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+345 0 - 0 0
+380 0 B 1 0
+382 0 - 0 0

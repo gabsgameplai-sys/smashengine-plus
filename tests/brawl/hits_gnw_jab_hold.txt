@@ -1,0 +1,10 @@
+# Brawl hits: Game & Watch's jab held (the rapid jab) on a standing Fox dummy (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 A 0 0
+440 0 - 0 0

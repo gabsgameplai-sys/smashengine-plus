@@ -1,0 +1,12 @@
+# bayonetta: a dash at Fox, Witch Time (down B) at 346 and Fox's down smash (port 1, A with the stick down) at 352: the counter against a two-sided multi-hit. Final Destination, items off. 56f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wt40_dsmash.txt out.jsonl --ticks 600
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 B 0 -1
+348 0 - 0 0
+352 1 A 0 -1
+354 1 - 0 0

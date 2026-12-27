@@ -1,0 +1,18 @@
+# rockman: a Metal Blade thrown down sticks in the floor 9.6 in front of him; A from where he stands (the pickup's reach: out of it he jabs), then he walks to it, picks it up and throws it up. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_item_rockman_blade_reach.txt out.jsonl --ticks 700
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+341 0 - 0 -1
+352 0 - 0 0
+400 0 A 0 0
+402 0 - 0 0
+440 0 - -0.4 0
+452 0 - 0 0
+470 0 A 0 0
+472 0 - 0 0
+540 0 A 0 1
+542 0 - 0 0

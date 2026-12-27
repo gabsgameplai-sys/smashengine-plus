@@ -1,0 +1,12 @@
+# Brawl tether: Lucas grabs while walking (Catch_Dash is Run's; the walk's Z is the standing grab out of motion).
+fighters lucas mario
+stage final
+items off
+dummy 1
+
+215 0 - -24 0
+218 0 - -40 0
+221 0 - -56 0
+360 0 - -56 0
+375 0 Z -56 0
+377 0 - 0 0

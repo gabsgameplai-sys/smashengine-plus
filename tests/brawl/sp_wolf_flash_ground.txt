@@ -1,0 +1,10 @@
+# Brawl specials: Wolf's side special on the ground (Final Destination).
+# Port 0 (x=+60, facing left) presses side-B (stick left) on tick 220; port 1 (x=-60) is a dummy in its path.
+# Expect: SpecialSStart (0x113), the dash (ftFoxStatusUniqProcessIllusion), the hit on the dummy and the end.
+fighters wolf wolf
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 - 0 0

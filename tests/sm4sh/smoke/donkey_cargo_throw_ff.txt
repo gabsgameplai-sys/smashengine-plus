@@ -1,0 +1,32 @@
+# Donkey Kong (port 0) grabs a standing no-input Fox and lifts him into the cargo carry with a forward throw (status 0x160,
+# ThrowF; Fox 0xBF, then ShoulderedDonkey 0xC0), walks with him (0x162), jumps by the button (0x165, 0x166) and throws him
+# forward from the air (0x16B ThrowFF; Fox 0xC1, then the throw's 10.5%). Claims sm4sh.donkey.cargo-statuses and
+# sm4sh.donkey.cargo-anims (PB-S-CARRY). Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 352 120
+# expect: state_seen 1 191
+# expect: state_seen 1 192
+# expect: seen 0 353 538
+# expect: state_seen 0 354
+# expect: state_seen 0 357
+# expect: seen 0 358 544
+# expect: seen 0 363 547
+# expect: state_seen 1 193
+# expect: percent_gt 1 10
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 Z 0 0
+391 0 - 0 0
+400 0 - 1 0
+402 0 - 0 0
+422 0 - 0.5 0
+432 0 - 0 0
+436 0 X 0 0
+437 0 - 0 0
+452 0 A 0 0
+453 0 - 0 0

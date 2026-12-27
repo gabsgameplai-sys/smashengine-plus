@@ -1,0 +1,746 @@
+# known.toml — findings of tools/fuzz (docs/FUZZ.md §4) that are accepted, so a rerun shows only new ones.
+#
+# Each [[known]] entry matches findings by fnmatch patterns on any of: game, oracle, fighter, status (the status
+# name, or its number), what (an object's kind, "fx", "rest pose", "clip missing"), motion. Absent fields match
+# anything. Every entry says why in `reason`: by design in the game, a recorded divergence, or the fuzzer's own blind
+# spot. A bug stays out of this file until it is fixed.
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "pikmin"
+what = "article kind 67"
+reason = "Olimar's Pikmin follow him for the whole match by design; they leave only when knocked away or thrown"
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "diddy"
+what = "article kind 1002"
+reason = "Diddy's Banana Peel stays on the stage as an item until someone uses it or trips on it"
+
+[[known]]
+game = "brawl"
+oracle = "obj_stuck"
+fighter = "diddy"
+what = "article kind 1002"
+reason = "a Banana Peel lying still on the floor, away from the fighters, is the item at rest"
+
+[[known]]
+game = "sm4sh"
+oracle = "obj_[sl]*"
+fighter = "duckhunt"
+what = "article kind 268"
+reason = "Duck Hunt's can stays where it lands until it is kicked or explodes (obj_stuck, obj_long_lived only: past the blast zone it is still reported)"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_[sl]*"
+fighter = "duckhunt"
+what = "article kind 289"
+reason = "Duck Hunt's can stays where it lands until it is kicked or explodes (obj_stuck, obj_long_lived only)"
+
+[[known]]
+game = "ultimate"
+oracle = "bind_pose"
+fighter = "kirby"
+status = "511"
+what = "clip missing"
+reason = "Kirby's Stone: special_lw_to_ground / special_lw_to_air (motions 149 / 152) have no animation in the game's own motion list (anims []), so there is no clip to miss; the body is the stone form then (what the game draws for an empty motion is not checked against frames)"
+
+[[known]]
+game = "ultimate"
+oracle = "bind_pose"
+fighter = "yoshi"
+status = "GUARD_DAMAGE"
+what = "clip missing"
+reason = "Yoshi's guard_damage (motion 60) has no animation in the game's own motion list (anims []), as for Kirby's Stone; whether the game keeps the guard pose for it under the egg shield is not checked against frames (open, PB-FZ-A)"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "bayonetta"
+motion = "5[4-7]?"
+reason = "Bayonetta's SpecialNFireF/H, SpecialAirNFireF/H and two unnamed kinds of her Bullet Arts: no file of their names; held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "kirby"
+motion = "69[37]"
+reason = "Kirby's SpecialSS / SpecialAirSS: no file of their names; held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "[cg]a[pn]*"
+motion = "60[19]"
+reason = "Captain Falcon's and Ganondorf's SpecialLwWallEnd: no file of its name; held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "luigi"
+motion = "553"
+reason = "Luigi's kind 553 (hash 2A81E865, name not found): held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "pikachu"
+motion = "545"
+reason = "Pikachu's kind 545 (hash B9506FEA, name not found): held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "rosetta/tico"
+motion = "1[2-4]?"
+reason = "Luma held, thrown or let go plays the common capture kinds (125, 126, 136, 139, 141, 142: CaptureCut's), past its 121-kind table: held pose"
+
+[[known]]
+game = "sm4sh"
+oracle = "long_status"
+fighter = "rosetta/tico"
+status = "ReboundStop"
+reason = "Luma's own controller (sm4sh_tico.c) moves it and changes its status only on a hit, a KO or its revival: a clank's ReboundStop stays as its label while it follows Rosalina normally"
+
+[[known]]
+game = "ultimate"
+oracle = "frozen"
+fighter = "shizue"
+status = "517"
+reason = "Isabelle's Fishing Rod with nothing hooked: SPECIAL_S_REEL holds the reel motion at rate 0 until param_special_s reel_delay_frame (240) frames or another special press, longer than the oracle's 180 ticks; it reels in by itself after that (lifted SPECIAL_S_REEL main loop, PB-FZ-C)"
+
+[[known]]
+game = "ultimate"
+oracle = "frozen"
+status = "201"
+reason = "BURY_WAIT: a buried fighter stands still in its bury pose until the bury's clatter time (param bury frames, longer with percent) runs out or it mashes out; past 180 ticks at high percent by design. The status ends by itself (no softlock or stuck_status follows; PB-FZ-C, Game & Watch's down smash and Villager's Timber)"
+
+# Brawl lower-confidence rows triaged by PB-OPEN-E (2026-11-20)
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "-"
+what = "article kind 28"
+reason = "(no owner: Snake's Nikita launcher, also weapon kind 28, has one) the Pokemon Trainer himself (an article with no hitbox standing behind the stage, brawl_art_poke.c brawl_trainer_*, claim brawl.pokemon.trainer-body) lives as long as his player"
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "poke*"
+what = "article kind 28"
+reason = "(a run's report files the ownerless Trainer under its Pokemon, a replay under no fighter: the entry above) the Pokemon Trainer himself (an article with no hitbox standing behind the stage, brawl_art_poke.c brawl_trainer_*, claim brawl.pokemon.trainer-body) lives as long as his player"
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "szerosuit"
+what = "article kind 98"
+reason = "Zero Suit Samus's Paralyzer is her article 0 from the start of the match until a KO, in her hand or at her hip (claim brawl.zss.gun)"
+
+[[known]]
+game = "brawl"
+oracle = "obj_[sl]*"
+fighter = "wario"
+what = "article kind 96"
+reason = "Wario's dropped bike is an item that rests where it falls until it is eaten, broken or thrown (claim brawl.wario.bike-item; obj_stuck and obj_long_lived only: past the blast zone it goes, brawl_article.c art_out_of_dead_area)"
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+fighter = "snake"
+what = "article kind 24"
+reason = "Snake's C4 has no timer: it stays where it was set (or on the fighter it stuck to) until he sets it off; whether it outlives his KO is not checked against frames"
+
+# --- the v2 oracles (PB-OPEN-H, 2026-11-20) ---
+
+[[known]]
+oracle = "lag_overrun"
+status = "*[Ff][Uu][Rr][Aa][Ff][Uu][Rr][Aa]*"
+reason = "the shield break's dizzy (Furafura / FURAFURA) is a flinch-class status that lasts far longer than any hit's flinch by design: its time grows with the shield's break, not a hitstun table"
+
+[[known]]
+oracle = "lag_overrun"
+status = "ShieldBreak*"
+reason = "after a shield break the fighter falls, lies and stands up (ShieldBreakFly / Down / Stand) into the dizzy; the stand-up is classed with the flinches but is the break's own animation, not a hit's hitstun"
+
+[[known]]
+oracle = "facing_flip"
+status = "*Turn*"
+reason = "a status named a turn turns by design (SSB64 Kirby's SpecialNTurn, DK's ThrowFTurn: the cargo carry's turn)"
+
+[[known]]
+game = "melee"
+oracle = "facing_flip"
+fighter = "[em][ma][br]*"
+status = "AttackAirB"
+reason = "Marth's and Roy's back aerial turns them round in Melee (the bair turnaround): the facing flips at the swing's end by design"
+
+[[known]]
+game = "ultimate"
+oracle = "teleport"
+fighter = "gekkouga"
+status = "special_s*"
+reason = "Greninja's Shadow Sneak teleports by design: the attack status begins at the shadow's place, far from where the charge stood"
+
+# Open bugs the v2 oracles found (PB-OPEN-H). `open = true` keeps them out of the older fixed findings' regression scripts
+# (tests/fuzz/, which fail on any finding) while the fuzz report still lists them. Remove each entry with its fix.
+
+# By design, read against the game's traces (PB-W-J)
+
+[[known]]
+game = "brawl"
+oracle = "teleport"
+status = "236"
+reason = "Egg Lay's victim, hidden once swallowed (235), flies on with the last pull's speed past Yoshi and is put on his ThrowN node when the egg is laid (236): the game's own trace sp_yoshi_egglay_mash has the same drift and the same 35-unit step at tick 315 (brawl_egg.c brawl_egg_capture_exit)"
+
+[[known]]
+game = "brawl"
+oracle = "teleport"
+fighter = "falco"
+status = "275"
+reason = "Falco's Phantasm moves about 40 units a tick in its dash by design: the game's traces sp_falco_phantasm_air (59.9 to 19.5 at tick 248), _ground and _hit"
+
+[[known]]
+game = "brawl"
+oracle = "teleport"
+fighter = "pokefushigisou"
+status = "130"
+reason = "Ivysaur's Vine Whip swing (Air_Lasso_Hang) is a template fitted to the probe's catches (divergence brawl.ivysaur.lasso-swing, the rope's physics not simulated); a catch far below them starts off the template and steps onto it in one tick"
+
+[[known]]
+game = "brawl"
+oracle = "frozen"
+fighter = "snake"
+status = "287"
+reason = "Remote Missile's guidance (0x11F, NikitaOperation) holds SpecialSStart's last frame while the missile flies: the aim blends SpecialSOperation in by the stick's magnitude (m122:14314), none with the stick neutral, and Snake stands still by design"
+
+[[known]]
+game = "brawl"
+oracle = "obj_long_lived"
+what = "article kind 28"
+reason = "the Pokemon Trainer himself (wnPokeTrainer, owner none): he stands in the background for the whole match by design"
+
+[[known]]
+game = "brawl"
+oracle = "obj_stuck"
+what = "article kind 28"
+reason = "the Pokemon Trainer himself stands still in the background while his Pokemon is away from him (as obj_long_lived)"
+
+
+[[known]]
+game = "ssb64"
+oracle = "long_status"
+fighter = "donkey"
+status = "ThrowFWait"
+reason = "Donkey Kong's cargo hold has no time limit in SSB64: the victim breaks out only by mashing (ftCommonCaptureTrappedUpdateBreakoutVars counts presses and stick changes, nothing else), so a victim that doesn't mash is carried until he throws"
+
+[[known]]
+game = "melee"
+oracle = "long_status"
+fighter = "donkey"
+status = "351"
+reason = "Donkey Kong's cargo hold (ThrowFWait0, 341 + 10) lasts until the victim's grab timer runs out, and that timer grows with its percent (ftCo_CapturePulled: percent x common data 0x368 + a base): at the 99-stock matches' percents it is 600 frames and more"
+
+[[known]]
+game = "brawl"
+oracle = "obj_*"
+fighter = "snake"
+what = "article kind 22"
+reason = "a planted mine (wnSnakeMine status 1, shot out of his article manager so his next down smash's Remove Article leaves it) waits until something sets it off: the mine's code (m122:1fd38 .. 1ff1c) has no lifetime"
+
+[[known]]
+game = "ultimate"
+oracle = "teleport"
+fighter = "master"
+status = "491"
+reason = "by design: the Sword of the Creator's SPECIAL_HI_OVERTAKE puts Byleth on the caught fighter's throw joint (Link.set_model_constraint_joint) in its first record; the game's own trace jumps the same (sp_master_uhit_airfa 373 -> 374: (-23.43, 15.77) -> (-37.56, 50.89), 49 units; claim ult.master.sword-overtake)"
+
+[[known]]
+game = "ultimate"
+oracle = "frozen*"
+fighter = "pickel"
+status = "PICKEL_SPECIAL_S_DRIVE"
+reason = "by design: a minecart that has stopped on the floor with Steve in it stays there, Steve in DRIVE (airborne in the cart), until he jumps out or is hit; the game's own trace holds him still for 570 ticks (sp_pickel_cart_flat 430 .. 999; claim ult.pickel.cart-stop)"
+
+[[known]]
+game = "ultimate"
+oracle = "stuck_status"
+fighter = "pickel"
+status = "PICKEL_SPECIAL_S_DRIVE"
+reason = "by design: Steve stays in DRIVE in a stopped minecart until he jumps out or is hit (sp_pickel_cart_flat 430 .. 999; claim ult.pickel.cart-stop)"
+
+# --- the interaction families (PB-X-INTERACT, 2026-11-21) ---
+[[known]]
+game = "ssb64"
+oracle = "stuck_status"
+status = "Shouldered"
+reason = "by design: SSB64's cargo carry ends only when the carried fighter mashes out (ftCommonCaptureShoulderedProcInterrupt counts breakout_wait down on mashes) or Donkey Kong throws; the target state presses nothing while carried"
+
+[[known]]
+game = "melee"
+oracle = "stuck_status"
+fighter = "mewtwo"
+status = "Special*NLoopFull"
+reason = "by design: a full Shadow Ball is held until A, B or a shield press (ftMt_SpecialNLoopFull_IASA); the target state stops pressing when its recipe ends"
+
+[[known]]
+game = "melee"
+oracle = "obj_off_blast"
+fighter = "ness"
+what = "article kind [67][19]"
+reason = "by design: Melee removes an item past the side or bottom blast zones only; above, only past y 10000 (Item_802696CC, it/item.c): PK Thunder steered up past the top blast zone flies on until its life runs out"
+
+[[known]]
+game = "ultimate"
+oracle = "ground_no_floor"
+status = "20[01]"
+reason = "by design: BURY / BURY_WAIT (200, 201) sink the fighter into the floor it stands on (the bury's own motion and the place under the floor); it stays grounded on that floor"
+
+[[known]]
+game = "ultimate"
+oracle = "floor_through"
+status = "20[01]"
+reason = "by design: the bury (BURY 200) moves the fighter down into the floor it was standing on"
+
+# --- PB-LEFTOVERS (2026-11-21) ---
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "pit"
+what = "article kind 91"
+reason = "by design: Pit's arrow in flight is not removed past the top blast zone (the probe: straight up to y 3005 over a top blast zone of 180; claim brawl.pit.arrow), only past the left, right and bottom ones and at y 4096 (Weapon::processFixCamera, claim brawl.art.dead-area); steered up it flies on above the top"
+
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "ness"
+what = "article kind 10[45]"
+reason = "by design: Ness's and Lucas's PK Thunder head and trail (kinds 104 / 105, 79 / 80) fly on above the top blast zone (the probe: y 241 over Final Destination's 180; claims brawl.pk.thunder, brawl.art.dead-area): steered up past it they go only at y 4096 or when their life ends"
+
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "lucas"
+what = "article kind 79"
+reason = "by design: Ness's and Lucas's PK Thunder head and trail (kinds 104 / 105, 79 / 80) fly on above the top blast zone (the probe: y 241 over Final Destination's 180; claims brawl.pk.thunder, brawl.art.dead-area): steered up past it they go only at y 4096 or when their life ends"
+
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "lucas"
+what = "article kind 80"
+reason = "by design: Ness's and Lucas's PK Thunder head and trail (kinds 104 / 105, 79 / 80) fly on above the top blast zone (the probe: y 241 over Final Destination's 180; claims brawl.pk.thunder, brawl.art.dead-area): steered up past it they go only at y 4096 or when their life ends"
+
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "pikachu"
+what = "article kind 12"
+reason = "by design: Pikachu's Thunder cloud is made high over him; a weapon goes past the top blast zone only at y 4096 (Weapon::processFixCamera: every weapon class is built 'not the top', claim brawl.art.dead-area), so over a high Pikachu the cloud stands above the top line for its life"
+
+[[known]]
+game = "melee"
+oracle = "obj_[ls][ot]*"
+what = "article kind 106"
+reason = "by design: an Ice Shot cut on the tick its block appears (cmd 1 of ftPp_SpecialN_8011F500) by a status change that is neither damage nor the landing (a grab: CapturePulledLw) leaves the block unthrown: Fighter_ChangeMotionState clears take_dmg_cb and death2_cb (ft/fighter.c), the only callers of ftPp_Init_8011F060 that would destroy it, and its state 0 shrinks away only once thrown (itClimbersice_UnkMotion0_Anim's x8_b0); it lies there for the match"
+
+[[known]]
+game = "melee"
+oracle = "obj_long_lived"
+fighter = "peach"
+what = "article kind 99"
+reason = "by design: the turnip is in Peach's hand from the frame it is pulled (setupVeg: ftpickupitem_80094818, ft/kinds/ftPeach/ftpeachspeciallw.c) and stays there until she throws it; the recipes that follow need not throw, so it lives on as a held item"
+
+[[known]]
+game = "brawl"
+oracle = "obj_off_blast"
+fighter = "*link"
+what = "article kind 141"
+reason = "by design: a weapon goes past the top blast zone only at y 4096 (Weapon::processFixCamera builds every weapon class 'not the top', claim brawl.art.dead-area); Toon Link's boomerang thrown up flies on above the top line until it turns back or its life ends (past the sides and the bottom it goes: tests/fuzz/brawl/link_boomerang_blast.txt)"
+
+[[known]]
+oracle = "cam_*"
+fighter = "*:*"
+open = true
+reason = "open (PB-X-INTERACT): in a mixed match (fighters named GAME:kind) Melee's and Brawl's match cameras often frame neither fighter for seconds or hold still while both move; the foreign fighter's generic subject is fed (matchcam.c generic_box, box FOLLOW, its place scaled into the stage's units) and why the target drifts is not found yet (research/crossgame.md 22.2). Presentation only"
+
+# The missing-request audit (docs/FUZZ.md section 9, oracle unrealised_fx): requests that reach nothing on purpose.
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "visual unbound macros::RUMBLE*"
+reason = "by design: controller vibration (RUMBLE_HIT, RUMBLE_HIT_STATUS); the engine drives no pad rumble"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "visual unbound lua_bind::FighterCutInManager::*"
+reason = "by design for now: the throw finish's camera zoom and offset belong to the game's match camera, which Ultimate's frontend doesn't run (its framing is the shared follow-all camera, docs/FUZZ.md section 6)"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "effect unbound macros::LAST_EFFECT_SET_WORK_INT"
+reason = "by design: it stores the last effect's handle in a work int for a later EFFECT_OFF_HANDLE; nothing is drawn by it"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "visual unbound ControlModule::set_rumble"
+reason = "by design: controller vibration from the expression scripts; the engine drives no pad rumble"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "* unbound *QUAKE*"
+reason = "by design for now: camera shakes (QUAKE, FT_ATTACK_ABS_CAMERA_QUAKE) belong to the game's match camera, which Ultimate's frontend doesn't run (docs/FUZZ.md section 6)"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "visual unbound camera!"
+reason = "by design for now: camera commands for the game's match camera, which Ultimate's frontend doesn't run"
+
+[[known]]
+game = "sm4sh"
+oracle = "frozen_air"
+fighter = "shulk"
+status = "SpecialN"
+reason = "Monado Arts started from the revival platform hovers while the arts cycle, as the bytecode says: the status's init asks kinetic type UNIQ and its main sets only the stop energy (reset, speed, enable) and turns the control and motion energies off, never the gravity energy, which Rebirth's kinetic RESET left off (shulk.mscsb script_2251 / 2252). From a jump gravity is still on and Shulk falls. Not checked against a recording (PB-S-MSC)"
+
+# --- PB-U-OBJECTS (2026-11-21) ---
+[[known]]
+game = "ultimate"
+oracle = "obj_[sl]*"
+fighter = "wario"
+what = "article kind 124"
+reason = "Wario's abandoned bike (ITEM_KIND_WARIOBIKE) lands and rests where it falls until it is broken or picked up, as Brawl's (claim ult.wario.bike-item-land, PT1219; before, it fell through the stage and out of the blast zone). obj_stuck and obj_long_lived only"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_[sl]*"
+fighter = "link"
+what = "article kind 120"
+reason = "by design: Link's bomb lies where it lands until it is set off, and goes off by itself 1799 records after it was made, its blast lasting two more (linkbomb_limit_frame 1800; claim ult.link.bomb-limit, sp_link_bomb_limit): a bomb left alone lives 1801 records, just past the 1800 of obj_long_lived, and lies still for most of them (obj_stuck, obj_long_lived only: past the blast zone it is still reported)"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_stuck"
+fighter = "murabito"
+what = "article kind 259"
+reason = "by design: Timber's sprout stands where it was planted for its life, param_sprout life 840 updates, then fades for 30 (claim ult.murabito.sprout-life), longer than the 600 still ticks of the oracle (obj_long_lived, at 1800, still reports one that outlives its life)"
+
+[[known]]
+game = "ssb64"
+oracle = "teleport"
+fighter = "pikachu"
+status = "SpecialAirN"
+reason = "the decomp's own wall rule (PB-X-SM4BRAWL, the cross run's 348-unit jump on Sector Z): a body falling just past the left end of the Great Fox's long floor has its left side point cross that floor, and mpProcessCheckTestRWallCollisionAdjNew (mpprocess.c, its floor branch: mpCollisionGetEdgeUnderRLineID, the floor's right-end link) takes the right wall at the floor's far end; mpProcessRunRWallCollisionAdjNew then pushes the body to it, 10000 units right. sm_env.c wall_test / wall_run port both as written; only the fuzzer's placement (beside the stage's left side, 6631 units out) reaches it. Not traced in the game"
+
+# --- PB-X-MELEE (2026-11-21): melee --cross ---
+[[known]]
+game = "melee"
+oracle = "xg_kb_zero"
+fighter = "*yoshi"
+status = "JumpAerialF"
+reason = "by design: Melee Yoshi's double jump has knockback armour (ftYs_JumpAerial_Enter, ftCo_JumpAerial.c: dmg.armor1 = ftYoshiAttributes.x8): a weak hit from another game's fighter gives no knockback there, as a Melee one's would"
+
+[[known]]
+game = "ultimate"
+oracle = "frozen"
+status = "203"
+reason = "by design: ICE (a freezing hit, the Ice Climbers' Blizzard) holds the fighter still in its ice for FighterUtil::get_ice_frame (the hit's damage x damage_ice_frame_mul plus a percent term, claim ult.trail.ice-freeze), which passes 180 ticks at high percent; it counts down by itself (PB-X-ULTSIM, seen on Popo)"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_off_blast"
+fighter = "simon"
+what = "article kind 431"
+reason = "by design: the Cross (WEAPON_KIND_SIMON_CROSS 0x1AF, RICHTER_CROSS 0x1C0) thrown near a side blast zone flies out past it and turns back (param_cross turn_frame 46); its FLY / TURN code has no dead-area check and it goes when its life runs out (param_cross life 115, life_flick 110: lifted lua2cpp_simon simon_cross S_FLY main), up to some 60 records out there on Kalos (PB-X-ULTSIM)"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_off_blast"
+fighter = "richter"
+what = "article kind 448"
+reason = "by design: the Cross (WEAPON_KIND_SIMON_CROSS 0x1AF, RICHTER_CROSS 0x1C0) thrown near a side blast zone flies out past it and turns back (param_cross turn_frame 46); its FLY / TURN code has no dead-area check and it goes when its life runs out (param_cross life 115, life_flick 110: lifted lua2cpp_simon simon_cross S_FLY main), up to some 60 records out there on Kalos (PB-X-ULTSIM)"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "effect unbound EffectModule::request_post_effect_line_parallel_2d"
+reason = "recorded divergence ult.dead.area-out-flag: the KO's screen-space lines (dead_area_out, asked by the Dead init since the blast-zone flag is set, PB-U-KO) are a camera post effect the Ultimate frontend does not draw; the KO blast itself (SYS_DEAD) is drawn"
+
+[[known]]
+game = "ultimate"
+oracle = "unrealised_fx"
+what = "effect unbound macros::EFFECT_LIGHT_END"
+reason = "by design: the fade of an effect's dynamic point light (EFFECT_FOLLOW_LIGHT's light); the engine has no per-effect lights, the effect itself is drawn"
+
+[[known]]
+game = "brawl"
+oracle = "frozen"
+status = "152"
+reason = "by design: Item_Lift_Wait (0x98) holds a heavy item (Wario's Bike taken up by any fighter, claim brawl.item.heavy) until a throw, a drop or a shield press; the recipe that ended stops pressing while it is held"
+
+[[known]]
+game = "melee"
+oracle = "long_status"
+fighter = "mewtwo"
+status = "SpecialNEnd0"
+reason = "by design: status 343 is SpecialNLoopFull (the roster-wide status table names the number SpecialNEnd0); a full Shadow Ball is held until A, B or a shield press, as the stuck_status entry for it says"
+
+[[known]]
+game = "ultimate"
+oracle = "ground_no_floor"
+fighter = "pickel"
+status = "PICKEL_ATTACK_AIR_LW_START"
+reason = "by design: Steve's down air makes an anvil under him and rides it (ult_ft_pickel.c dair_main: the anvil places him and lands him); on it he stands, grounded, with no stage floor under him (sp_pickel_steve_air 1038 keeps 491 two records with ground true; claim ult.w52d.anvil-rise)"
+
+[[known]]
+game = "ultimate"
+oracle = "ground_no_floor"
+fighter = "pickel"
+status = "attack_air_lw_fall"
+reason = "by design: Steve rides the anvil of his down air down to the floor and is grounded on it (status 492, the fall of the anvil's flight; claim ult.w52d.anvil-rise)"
+
+[[known]]
+game = "ultimate"
+oracle = "prop_missing"
+fighter = "kirby"
+what = "copy hat of kirby*"
+reason = "by design: Kirby swallowing another Kirby copies no hat; the game's own hat table (the one ult_kirby_copy_hat mirrors, built from the executable) has no entry for the donor kirby, and the copy draws as the plain fighter"
+
+[[known]]
+game = "ultimate"
+oracle = "frozen_air"
+fighter = "diddy"
+status = "special_s_stick"
+reason = "by design: Diddy's Monkey Flip clings to the fighter it caught until the held fighter's clatter runs out, diddy_clung_frame 70 + 1.3 x its percent ticks (265 at 150 percent), and neither side presses anything in the fuzzer's idle stretch (claim ult.catch.clatter-cut, sp_diddy_s_hit 392 .. 462)"
+
+[[known]]
+game = "ultimate"
+oracle = "obj_off_blast"
+fighter = "duckhunt"
+what = "article kind 288"
+reason = "by design: a clay pigeon thrown from off the stage (Duck Hunt recovering with the side special) flies on until its life of 160 ticks is out (claim ult.duckhunt.clay-flight); weapons are not removed at the blast lines (ult.article.blast-gone)"
+
+[[known]]
+game = "brawl"
+oracle = "obj_stuck"
+fighter = "peach"
+what = "article kind 92"
+reason = "the fuzzer's blind spot, not a bug: Peach's umbrella hangs on her hand (struct bone 101) and has no place of its own (the game lists it at 0, 0: brawl_art_peach.c, claim brawl.peach.articles), so it stays at the origin while she floats down with it open (Fall_Special 282, 0.315 a tick, 560 ticks from high over the stage is as the status runs); the same cause as the long_status 282 row"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "sonic"
+motion = "573"
+reason = "Sonic's SpecialSHoldJump (kind 0x23D, hash 6AD985ED = CRC-32 of that name; claim sm4sh.sonic.motions): main.pac has no animation of that name or any near it (the Spin Dash's files are SpecialSStart / Hold / Spin / DashHi / DashLw / End*), so the held pose stays; the hop out of the charge is not in a recording to say which file the game plays (PB-FUZZ-FIX looked through the pack)"
+
+[[known]]
+game = "sm4sh"
+oracle = "motion_missing"
+fighter = "pacman"
+motion = "256"
+reason = "Pac-Man's status 0x160 (reached on landing out of SpecialS's air dash, 0x15F) asks for kind 256, which motion.mtable gives no hash and the pack no file: the sim holds the pose it had; no recording reaches the status, so what the game plays there is not known (PB-FUZZ-FIX)"
+
+# --- the item families (FUZZ-NEW, 2026-12-21; docs/FUZZ.md section 10) ---
+
+[[known]]
+game = "melee"
+oracle = "frozen"
+status = "DamageIce"
+reason = "by design: a fighter frozen by a Freezie stands in its ice block (ftCo_DamageIce) until the block breaks or melts; nothing moves it in between"
+
+[[known]]
+game = "melee"
+oracle = "lag_overrun"
+status = "DamageIce"
+reason = "by design: the Freezie's ice holds the fighter far past the hit's hitstun (ftCo_DamageIce); the flinch rule's table is the hit's, not the block's"
+
+[[known]]
+game = "melee"
+oracle = "frozen"
+status = "LiftWait"
+reason = "by design: LiftWait (a heavy item held standing) has no animation of its own; the lift's last pose stays until a walk, a turn or a throw (ftCo_80096D9C; melee_helditem.c)"
+
+[[known]]
+game = "ssb64"
+oracle = "frozen"
+status = "LiftWait"
+reason = "by design: LiftWait's status descriptor has script -2, no motion (ftcommonstatus.h status 102): the heavy get's last pose stays until a walk, a turn or a throw"
+
+[[known]]
+game = "ultimate"
+oracle = "teleport"
+fighter = "lucario"
+status = "special_lw*"
+reason = "by design: Double Team's counter (Lucario's down special) vanishes and reappears beside or behind the attacker, 54 units in a tick in the xpath family's sample (FUZZ-NEW)"
+
+[[known]]
+game = "ssb64"
+oracle = "teleport"
+fighter = "*:*"
+status = "Fall"
+reason = "the decomp's own Sector Z wall rule (the Pikachu entry above), reached in a mixed match by the stage cycle's forced swap: the body put falling past the left end of the Great Fox's floor is pushed to the floor's right end (FUZZ-NEW's cycle family, SSB64 Donkey Kong and Brawl Ike)"
+
+# FUZZ-RERUN (2026-12-21)
+
+[[known]]
+game = "melee"
+oracle = "obj_*"
+what = "article kind 160"
+reason = "by design: kind 160 is the stage's own Yaku item (IT_STAGE_YAKU, ityaku.c), the hitbox carrier the stage keeps on Jungle Japes' Klaptrap (grGarden's GObj 3, moved along joint 8 under the water, below the blast line) and Great Fox's cannons on Corneria; it is placed by the stage, never thrown, has no blast-zone check and lives as long as the stage (melee_item_stage_spawn: MIT_HELD; engine/games/melee/tests/stages2.c counts the cannons' two)"
+
+[[known]]
+game = "brawl"
+oracle = "teleport"
+fighter = "lucario"
+status = "287"
+reason = "by design: Double Team's appearance (SpecialLwAppear 0x11F, initStatus 0x8109A040) puts Lucario IC 4040 .. 4041 in front of where he stood in its first frame (brawl_ft_lucario.c appear_init; the game's traces sp_lucario_lw_hit, _hit_side, _hit_back; claim brawl.lucario.appear)"
+
+# FUZZ-FIX-A (2026-12-21)
+
+[[known]]
+game = "sm4sh"
+oracle = "frozen"
+status = "142"
+motion = "295"
+reason = "by design: the heavy item's carry wait (0x8E) keeps ItemHeavyGet (motion 295, 0x127) on its last frame. Its main (script_1208 in every fighter's file) sets no motion when it comes from the pickup 0x8B or the carry statuses, and sets 0x127 at its end frame otherwise; the game's recording item_carrier_fox holds fighter 1 in 142 on motion 295 frame 37 (its end) from tick 1169 to 1209, still, until the walk"
+
+[[known]]
+game = "sm4sh"
+oracle = "long_status"
+status = "142"
+reason = "by design: the heavy item's carry wait (0x8E) lasts as long as nothing is pressed (the frozen entry above)"
+
+[[known]]
+game = "brawl"
+oracle = "frozen_air"
+fighter = "diddy"
+status = "286"
+reason = "by design: Monkey Flip's cling (SpecialSCling 0x11E) holds on until the clung fighter breaks free; another game's fighter has no Clung status or clatter of its own, so the hold runs until its game lets it go or the cross-game command-grab cap (XG_CARRY_CAP 240 ticks, sm_xhit.c), one tick past this oracle's 240. Diddy then goes to Catch_Cut as on his own victim's break (brawl_xg_let_go; tests/brawl/fuzz/diddy_cling_xgame_cut.txt checks he does)"
+
+[[known]]
+game = "brawl"
+oracle = "obj_stuck"
+fighter = "szerosuit"
+what = "article kind 98"
+reason = "the fuzzer's blind spot, not a bug: the Paralyzer (her article 0 for the whole match, claim brawl.zss.gun) is held on her hand or hip node and has no place of its own, so it reads (0, 0) and 'still' while she stands 60 units or more from the stage's middle; the node-held articles are left to their owners (brawl_article.c art_out_of_dead_area). The obj_long_lived entry for kind 98 is the same article"
+
+# --- FUZZ-FIX-B (2026-12-21) ---
+[[known]]
+game = "melee"
+oracle = "stuck_status"
+status = "ShoulderedWait"
+reason = "by design: Melee's cargo carry has no time limit; ftCo_8009C640 sets the carried fighter's grab timer and only its mashing takes it down (ftCo_Shouldered_Anim -> ftCommon_GrabMash), and ftCo_CargoWait_Anim is empty: a carried fighter that doesn't mash under a carrier that doesn't act stays (the pickup family's Dr. Mario under a target Donkey Kong)"
+
+[[known]]
+game = "melee"
+oracle = "stuck_status"
+fighter = "donkey"
+status = "ThrowFWait0"
+reason = "the carrier's side of the same carry: ftCo_CargoWait_Anim is empty, the carry ends only on the carried fighter's mashing or Donkey Kong's own throw (see ShoulderedWait above)"
+
+[[known]]
+game = "ultimate"
+oracle = "stuck_status"
+fighter = "lucario"
+status = "special_n_max"
+reason = "by design: a fully charged Aura Sphere is held (SPECIAL_N_MAX, motion special_n_max) until a special or attack press fires it or a shield or jump press keeps it; its interpreted main reads only those buttons (ControlModule check_button_on / _trigger) and has no timer; the target state stops pressing when its recipe ends"
+
+[[known]]
+game = "ultimate"
+oracle = "stuck_status"
+fighter = "mewtwo"
+status = "special_n_max"
+reason = "by design: a full Shadow Ball is held (SPECIAL_N_MAX) until a press fires or keeps it, as in Melee (ftMt_SpecialNLoopFull_IASA) and Smash 4; the target state stops pressing when its recipe ends"
+
+[[known]]
+game = "melee"
+oracle = "held_orphan"
+status = "DamageSong*"
+reason = "the fuzzer's blind spot: Melee's sleep is no hold. DamageSong / DamageSongWait run their own timer, as a grab's (ftCo_DamageSong.c: ftCommon_InitGrab with percent x638 + x624 .., times x644 = 4 for the Sleep element, run down by x63C a frame and by mashing), so nobody grabs the sleeper; the Sleep element (7) sleeps 412 frames and more at 0 %, past held_orphan's 400 (a sleep hit of SSB64 or Ultimate, both mapped to the shared SLEEP, research/crossgame.md's element table; Melee's own Sing is the Nap element, 6)"
+
+# FUZZ-HNH (2026-12-22): the Half n Half family (docs/FUZZ.md §11)
+
+[[known]]
+game = "melee"
+oracle = "special_stuck"
+fighter = "*mewtwo"
+status = "Special*NLoopFull"
+reason = "by design: Mewtwo's fully charged Shadow Ball waits in SpecialNLoopFull until A or B fires it or a shield button stores it (ftmewtwospecialn.c ftMt_SpecialNLoopFull_IASA); with B let go and nothing pressed it loops on"
+
+# HNH-FIX-A (2026-12-23)
+
+[[known]]
+game = "brawl"
+oracle = "special_stuck"
+fighter = "lucario"
+status = "280"
+reason = "by design: a fully charged Aura Sphere is held in SpecialNMax (0x118) until a press fires it (0x119) or a shield or dodge puts it away (brawl_ft_lucario.c lucario_exit, ftLucarioStatusUniqProcessSpecialN::exitStatus); the status has no timer: the game's own trace sp_lucario_sphere_max holds it from frame 333 to the B press at 440, and the Ultimate entry (special_n_max) is the same rule. The Half n Half driver pressed B once at 10003 and nothing after (FUZZ-HNH seed 3)"
+
+[[known]]
+game = "brawl"
+oracle = "stuck_status"
+fighter = "lucario"
+status = "280"
+reason = "by design: the full Aura Sphere's hold (SpecialNMax, 0x118) waits for a press, as the special_stuck entry above says"
+
+# HNH-FIX-B (2026-12-23)
+
+[[known]]
+game = "sm4sh"
+oracle = "obj_long_lived"
+fighter = "pikmin"
+what = "article kind 60"
+reason = "Olimar's Pikmin follow him for the whole stock by design, as Brawl's (article kind 67 there); they leave only when knocked away, thrown or he is KO'd (a plain Smash 4 run shows it too: smfuzz --game sm4sh --p pikmin --seed 1)"
+
+# --- the Half n Half spawn sweep (docs/FUZZ.md §11 "The spawn sweep", HNH-SPAWN 2026-12-23): oracle "hnh_spawn", what = the stage
+# (GAME:NAME) of the half the player started on, status = the sweep's check. A stage here is one the split can't keep safe for an idle
+# fighter for a reason of the stage's own, not where the halves put it.
+
+[[known]]
+game = "melee"
+oracle = "hnh_spawn"
+what = "melee:pura"
+status = "*"
+reason = "Poke Floats: the floats come and go by the stage's own script. Its start points (kept when they are in the half) are over floats yet to come, and a float an idle fighter lands on moves away within seconds (a stage that keeps no fighter still by design; not compared with a plain match)"
+
+[[known]]
+game = "melee"
+oracle = "hnh_spawn"
+what = "melee:corneria"
+status = "*"
+reason = "Corneria: the Great Fox's start points, revival points and blast zone ride its drift (melee_ground_range_offset), which the core's start (sm_sim.c and sm_split.c read the stage's points as stored) doesn't apply: bodies start under the drifted blast zone. A Melee stage gap of its own, not the split's"
+
+[[known]]
+game = "ultimate"
+oracle = "hnh_spawn"
+what = "ultimate:fountain"
+status = "*"
+reason = "Ultimate's Fountain of Dreams: its main floor's lines import as ceilings (lines 0-29, kind CEIL), so only the side platforms are floors and the start points on the main stage stand over nothing. An Ultimate stage import gap, not the split's"
+
+[[known]]
+game = "ultimate"
+oracle = "hnh_spawn"
+what = "ultimate:town"
+status = "respawn_ko"
+reason = "Town and City: a fighter dropped from its revival onto the travelling platform and left idle is carried off by it, as the stage does in any match"
+
+[[known]]
+oracle = "hnh_idle_ko"
+what = "*melee:corneria*"
+reason = "Corneria's Great Fox drifts (melee_ground_range_offset) and the split's swaps don't follow it: an idle body the ship carries over the line can wake on a twin's ship that isn't under it, as the spawn sweep's Corneria entry above says (hnh_softlock_carried_over_swap.txt shows two)"
+
+[[known]]
+game = "melee"
+oracle = "hnh_spawn"
+what = "melee:kongo"
+status = "launched"
+reason = "Kongo Jungle (Melee), the third player (an SSB64 Mario) put on the floating logs' safe ground under the taken start point 1: its SSB64 entrance ends with the body 62 units higher in one tick (tick ~210), then it falls back and stands. Not a KO; not investigated (HNH-SPAWN 2026-12-23): the SSB64 entrance's end over a Melee moving part"

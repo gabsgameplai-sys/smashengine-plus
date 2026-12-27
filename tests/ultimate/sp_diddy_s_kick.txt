@@ -1,0 +1,15 @@
+# diddy: Monkey Flip toward Fox with the kick (A) in the flip, then again with the grab (B) in the flip. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_s_kick.txt out.jsonl --ticks 900
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - 0 0
+356 0 A 0 0
+358 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0
+580 0 B 0 0
+582 0 - 0 0

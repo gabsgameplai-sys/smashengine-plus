@@ -1,0 +1,23 @@
+# probe: items on (very high), Green Shells only; Fox (port 2) picks the first up and smash-throws it along the floor at Fox (port 1),
+# who shields it (it hops up and lands) and jumps on it (kicked off slowly); Fox (port 2) down-smashes the next one (a clank) into
+# Fox (port 1): several hits, the KO, and two shells meeting at the edge
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 14
+10 0 - 0 0
+262 1 - 60 0
+270 1 - 0 0
+285 1 A 0 0
+286 1 - 0 0
+320 1 A -127 0
+321 1 - 0 0
+335 0 R 0 0
+380 0 - 0 0
+420 0 X 0 0
+421 0 - 90 0
+440 0 - 0 0
+520 1 - 0 0 0 -127
+522 1 - 0 0
+760 1 - 0 0

@@ -1,0 +1,11 @@
+# Dr. Mario capsule (B) from 8.6 units away (the dash and brake of hits_jab): the capsule hits in its first frames (damage 5.0, base knockback 60). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_close.txt out.jsonl --ticks 520
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0

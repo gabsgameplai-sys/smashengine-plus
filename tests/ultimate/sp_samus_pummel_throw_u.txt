@@ -1,0 +1,17 @@
+# Samus grabs a standing no-input Fox, pummels twice, then throws (u). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_pummel_throw_u.txt out.jsonl --ticks 560
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+425 0 A 0 0
+426 0 - 0 0
+440 0 A 0 0
+441 0 - 0 0
+470 0 - 0 1
+475 0 - 0 0

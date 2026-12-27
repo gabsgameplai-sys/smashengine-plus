@@ -1,0 +1,47 @@
+# marth: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee marth movement fullhop=35.0900 shorthop=13.9950 run_speed=1.8000 fall_speed=2.2000 fastfall_speed=2.5000 air_speed=0.9000 slide6=26.1000 slide25=26.1000 hop_vx=1.1470 hop_drift=41.2230 nair_drift=42.1800 fullhop_ticks=59 shorthop_ticks=38 slide6_ticks=29 slide25_ticks=30
+melee marth jab startup=4 active_end=7 faf=26 iasa=26 end=28 statuses=44@1,14@28
+melee marth ftilt startup=7 active_end=10 faf=36 iasa=-1 end=36 statuses=53@1,14@36
+melee marth utilt startup=6 active_end=12 faf=32 iasa=32 end=40 statuses=56@1,14@40
+melee marth dtilt startup=7 active_end=9 faf=20 iasa=20 end=58 statuses=57@1,41@50,14@58
+melee marth fsmash startup=10 active_end=13 faf=48 iasa=48 end=50 statuses=60@1,14@50
+melee marth usmash startup=13 active_end=16 faf=46 iasa=46 end=55 statuses=63@1,14@55
+melee marth dsmash startup=5 active_end=22 faf=62 iasa=62 end=65 statuses=64@1,14@65
+melee marth dash_attack startup=12 active_end=15 faf=40 iasa=40 end=50 statuses=50@1,14@50
+melee marth grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee marth nair startup=6 active_end=21 faf=50 iasa=-1 end=50 landing=15 land_kind=1 fell=0 statuses=65@1,29@50
+melee marth fair startup=4 active_end=7 faf=30 iasa=30 end=34 landing=15 land_kind=1 fell=0 statuses=66@1,29@34
+melee marth bair startup=7 active_end=11 faf=35 iasa=35 end=40 landing=24 land_kind=1 fell=0 statuses=67@1,29@40
+melee marth uair startup=5 active_end=8 faf=46 iasa=-1 end=46 landing=15 land_kind=1 fell=0 statuses=68@1,29@46
+melee marth dair startup=6 active_end=9 faf=60 iasa=-1 end=60 landing=32 land_kind=1 fell=0 statuses=69@1,29@60
+melee marth neutral_b startup=16 active_end=21 faf=45 iasa=-1 end=45 statuses=341@1,343@12,14@45
+melee marth side_b startup=6 active_end=8 faf=30 iasa=-1 end=30 statuses=349@1,14@30
+melee marth up_b startup=5 active_end=10 faf=95 iasa=-1 end=95 statuses=367@1,35@40,43@61,14@95
+melee marth down_b startup=-1 active_end=-1 faf=60 iasa=-1 end=60 statuses=369@1,14@60
+melee marth jumpsquat jumpsquat=4
+brawl marth movement fullhop=33.6648 shorthop=16.2751 run_speed=1.7054 fall_speed=1.5000 fastfall_speed=2.1000 air_speed=1.0340 slide6=23.6140 slide25=21.3608 hop_vx=1.0303 hop_drift=44.8802 nair_drift=44.0188 fullhop_ticks=66 shorthop_ticks=46 slide6_ticks=24 slide25_ticks=28
+brawl marth jab startup=4 active_end=7 faf=28 iasa=28 end=36 statuses=Attack@1,Wait@36 p_startup=0x48:3:1:4 p_off=0x48:7:1:8 p_faf=0x48:26:1:27
+brawl marth ftilt startup=8 active_end=11 faf=36 iasa=36 end=44 statuses=39@1,Wait@44 p_startup=0x50:7:1:8 p_off=0x50:11:1:12 p_faf=0x50:34:1:35
+brawl marth utilt startup=6 active_end=12 faf=40 iasa=-1 end=40 statuses=40@1,Wait@40 p_startup=0x54:5:1:6 p_off=0x54:12:1:13 p_faf=0x54:38:1:39
+brawl marth dtilt startup=7 active_end=9 faf=22 iasa=22 end=57 statuses=41@1,Squat_Rv@50,Wait@57 p_startup=0x55:6:1:7 p_off=0x55:9:1:10 p_faf=0x55:20:1:21
+brawl marth fsmash startup=10 active_end=13 faf=50 iasa=-1 end=50 statuses=Attack_S4_Start@1,Attack_S4@3,Wait@50 p_startup=0x58:7:3:10 p_off=0x58:11:3:14 p_faf=0x58:46:3:49
+brawl marth usmash startup=12 active_end=17 faf=50 iasa=50 end=55 statuses=48@1,50@5,Wait@55 p_startup=0x5d:7:5:12 p_off=0x5d:13:5:18 p_faf=0x5d:44:5:49
+brawl marth dsmash startup=6 active_end=23 faf=65 iasa=65 end=70 statuses=45@1,47@4,Wait@70 p_startup=0x60:2:4:6 p_off=0x60:20:4:24 p_faf=0x60:60:4:64
+brawl marth dash_attack startup=13 active_end=16 faf=50 iasa=-1 end=50 statuses=38@1,Wait@50 p_startup=0x4e:12:1:13 p_off=0x4e:16:1:17 p_faf=0x4e:48:1:49
+brawl marth grab startup=6 active_end=7 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl marth nair startup=6 active_end=21 faf=50 iasa=-1 end=50 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:5:1:6 p_off=0x62:21:1:22 p_faf=0x62:48:1:49
+brawl marth fair startup=4 active_end=7 faf=34 iasa=34 end=40 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x63:3:1:4 p_off=0x63:7:1:8 p_faf=0x63:32:1:33
+brawl marth bair startup=7 active_end=11 faf=40 iasa=40 end=44 landing=21 land_kind=1 fell=0 statuses=51@1,Fall@44 p_startup=0x64:6:1:7 p_off=0x64:11:1:12 p_faf=0x64:38:1:39
+brawl marth uair startup=5 active_end=9 faf=46 iasa=46 end=56 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@56 p_startup=0x65:4:1:5 p_off=0x65:9:1:10 p_faf=0x65:44:1:45
+brawl marth dair startup=6 active_end=9 faf=60 iasa=60 end=65 landing=32 land_kind=1 fell=0 statuses=51@1,Fall@65 p_startup=0x66:5:1:6 p_off=0x66:9:1:10 p_faf=0x66:58:1:59
+brawl marth neutral_b startup=19 active_end=22 faf=53 iasa=53 end=56 statuses=274@1,280@12,Wait@56 p_startup=0x1d0:7:12:19 p_off=0x1d0:11:12:23 p_faf=0x1d0:40:12:52
+brawl marth side_b startup=4 active_end=6 faf=30 iasa=-1 end=30 statuses=275@1,Wait@30 p_startup=0x1d6:3:1:4 p_off=0x1d6:6:1:7 p_faf=0x1d6:28:1:29
+brawl marth up_b startup=5 active_end=11 faf=105 iasa=-1 end=105 statuses=276@1,Fall_Special@40,Landing_Fall_Special@70,Wait@105 p_startup=0x1e8:4:1:5 p_off=0x1e8:11:1:12 p_faf=0x33:30:70:104
+brawl marth down_b startup=-1 active_end=-1 faf=60 iasa=-1 end=60 statuses=277@1,Wait@60 p_faf=0x1ea:58:1:59
+brawl marth jumpsquat jumpsquat=5
+melee marth attr walk_accel_mul=0.150000006 walk_accel_base=0 walk_max_vel=1.60000002 ground_friction=0.0599999987 dash_initial_velocity=1.5 dash_accel_mul=0.0599999987 dash_accel_base=0 dash_max_velocity=1.79999995 jump_startup_time=4 jump_h_initial_velocity=1 jump_v_initial_velocity=2.4000001 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.20000005 hop_v_initial_velocity=1.5 air_jump_v_multiplier=0.879999995 air_jump_h_multiplier=1 gravity=0.0850000009 terminal_velocity=2.20000005 fast_fall_velocity=2.5 air_drift_stick_mul=0.0299999993 aerial_drift_base=0.0199999996 air_drift_max=0.899999976 aerial_friction=0.00499999989 weight=87
+melee marth attr_landing landingairn_lag=15 landingairf_lag=15 landingairb_lag=24 landingairhi_lag=15 landingairlw_lag=32
+brawl marth attr walk_initial_velocity=0.180000007 walk_acceleration=0 walk_maximum_velocity=1.5 stopping_velocity=0.0549999997 dash_and_stopturn_initial_velocity=1.5 stopturn_deceleration=0.0820000023 stopturn_acceleration=0.00999999978 run_initial_velocity=1.70000005 jump_startup_time=5 jump_h_initial_velocity=0.949999988 jump_v_initial_velocity=2.16000009 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.20000005 hop_v_initial_velocity=1.51199996 air_jump_v_multiplier=0.879999995 air_jump_h_multiplier_q=1 gravity=0.0671499968 terminal_velocity=1.5 fastfall_terminal_velocity=2.0999999 air_mobility=0.0700000003 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=1.03400004 horizontal_momentum_decay=0.00374999992 weight=87
+brawl marth attr_landing nair_landing_lag=9 fair_landing_lag=9 bair_landing_lag=21 uair_landing_lag=9 dair_landing_lag=32

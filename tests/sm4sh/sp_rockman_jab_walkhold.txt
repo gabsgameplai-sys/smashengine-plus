@@ -1,0 +1,11 @@
+# rockman holds A from his spawn and walks forward with the stick held (the walking Mega Buster, status 0x15a), then lets go.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_jab_walkhold.txt out.jsonl --ticks 520
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 0
+386 0 A 0.9 0
+440 0 A -0.9 0
+460 0 - 0 0

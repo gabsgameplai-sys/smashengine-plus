@@ -1,0 +1,11 @@
+# kamui: a short dash toward an idle Fox (about 45 units left), then the Dragon Lunge (side B) so the lance can reach him. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_lungenear.txt out.jsonl --ticks 640
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+352 0 - 0 0
+366 0 B -1 0
+368 0 - 0 0

@@ -1,0 +1,10 @@
+# dedede dashes 50 ticks toward a standing Fox, then presses B up (SpecialHi): the landing's stars (article 2) next to Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_hi_star_hit.txt out.jsonl --ticks 640
+fighters dedede fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 0 1
+392 0 - 0 0

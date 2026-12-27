@@ -1,0 +1,28 @@
+# Rendering reference (S4P-PROPS, 2026-12): Diddy Kong's Peanut Popgun (neutral B: a tap, then a full charge), his Rocketbarrel's
+# barrels and his taunts' props (port 0); Kirby's Stone (down B on the ground and in the air) and his air jumps (port 1).
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_props_diddy_kirby.txt out.jsonl --ticks 1300
+fighters diddy kirby
+stage end
+items off
+
+420 0 B 0 0
+420 1 B 0 -1
+421 1 - 0 0
+424 0 - 0 0
+520 0 B 0 0
+600 0 - 0 0
+600 1 B 0 -1
+601 1 - 0 0
+700 0 B 0 1
+700 1 X 0 0
+701 0 - 0 0
+701 1 - 0 0
+712 1 B 0 -1
+713 1 - 0 0
+900 0 u 0 0
+900 1 X 0 0
+901 0 - 0 0
+901 1 - 0 0
+910 1 X 0 0
+911 1 - 0 0

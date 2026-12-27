@@ -1,0 +1,13 @@
+# Brawl crouch cancel (claim brawl.hit.squat-hitlag): Fox crouches from tick 300 (stick down: Squat, SquatWait) and Marth's
+# forward smash hits him there. Brawl's only crouch term is the victim's hitlag times IC 3171 in Squat / SquatWait
+# (ftDamageTransactorImpl::getHitStopMul); the knockback is a standing fighter's.
+fighters marth fox
+stage final
+items off
+
+215 0 - -127 0
+262 0 - 0 0
+300 1 - 0 -127
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+400 1 - 0 0

@@ -1,0 +1,25 @@
+# Oracle input (research/crossgame.md §16): not traced on the console. tests/sm4sh/shf/oracle.sh runs it from
+# proj_shine_jc's start state through the shared code and through Fox's own MSC bytecode and wants the same bytes.
+# base: projectiles/proj_shine_jc.jsonl
+# Port 0 fires a laser; port 1 reflects it (proj_shine_jc's inputs) and leaves SpecialLwHit by a back roll (a flick away), still
+# holding B; then the loop's turn with the stick held back.
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 0
+302 0 - 0 0
+305 1 - 0 -1
+318 1 B 0 -1
+320 1 B 0 0
+327 1 B 0 0
+328 1 B 1 0
+331 1 B 0 0
+334 1 - 0 0
+360 1 B 0 -1
+361 1 B 0 0
+366 1 B 1 0
+370 1 B 0 0
+376 1 B -1 0
+380 1 B 0 0
+400 1 - 0 0

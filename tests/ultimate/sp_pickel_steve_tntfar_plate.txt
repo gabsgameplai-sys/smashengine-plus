@@ -1,0 +1,20 @@
+# pickel: the down special (TNT, 340), a second tap (the plate with TNT out, 400), then Steve walks right away from them (460 .. 500), turns and walks back left at them (540 .. 600), full-hops onto the TNT side (640) and jabs (700). Steve alone near the TNT, Fox idle 72 units away. Does a fighter walking or landing on the plate light the TNT, and what does it do to him? Final Destination, items off. (wave 37, task 53c; ult.pickel.plate-open)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tntfar_plate.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+400 0 B 0 -1
+402 0 - 0 0
+460 0 - 1 0
+500 0 - 0 0
+540 0 - -1 0
+600 0 - 0 0
+640 0 X -1 0
+642 0 - -1 0
+680 0 - 0 0
+700 0 A 0 0
+702 0 - 0 0

@@ -1,0 +1,34 @@
+# Ledge grab and the getup (CliffClimb), Mario (port 0) at Final Destination's left ledge and Fox
+# (port 1) at its right one, at the same time. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/ledge_getup.txt out.jsonl --ticks 960
+# Each walks to its edge (teeter), turns to face the stage, back-jumps off the stage, drifts back
+# and catches the ledge falling (CliffCatchMove / CliffCatch / CliffWait, the catch's intangibility).
+# The stick is held toward the stage through the catch (no option: the stick must pass neutral
+# first), let go, then pushed toward the stage again: the getup, then Wait on the stage.
+fighters mario fox
+stage end
+items off
+
+# walk to the edge, teeter; a tap the other way turns to face the stage
+300 0 - -0.6 0
+300 1 - 0.6 0
+400 0 - 0 0
+400 1 - 0 0
+410 0 - 0.4 0
+410 1 - -0.4 0
+411 0 - 0 0
+411 1 - 0 0
+# back jump off the stage, drift back to the ledge
+440 0 X -1 0
+440 1 X 1 0
+442 0 - -1 0
+442 1 - 1 0
+460 0 - 1 0
+460 1 - -1 0
+520 0 - 0 0
+520 1 - 0 0
+# the getup
+600 0 - 1 0
+600 1 - -1 0
+602 0 - 0 0
+602 1 - 0 0

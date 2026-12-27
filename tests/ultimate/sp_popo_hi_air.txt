@@ -1,0 +1,12 @@
+# popo with Nana: a jump and the up special (Belay) in the air; the partner uses her own. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_hi_air.txt out.jsonl --ticks 800
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 X 0 0
+342 0 - 0 0
+360 0 B 0 1
+362 0 - 0 0

@@ -1,0 +1,636 @@
+# Donkey Kong hit off a 46-degree slope of Pokemon Stadium (DXPSTADIUM) into Damage_Air SDIs aside on a hitlag frame: the move went straight sideways into the slope (feet 6.3 under it for two ticks) instead of turning along the floor (execStop's Vec2f::rot by the floor's angle; brawl_damage.c sdi, 2026-11-21)
+# regress: until 34100, expect no floor_through:68 (tools/fuzz/fuzz.py --regress brawl)
+game brawl
+fighters donkey lucario
+stage DXPSTADIUM_en
+seed 2
+opp target
+skip_entry
+items off
+interact all
+place 0 1 0 1 -1
+place 0 0 -18 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 171 0
+probe 171 1
+place 190 1 0 1 1
+place 190 0 18 1 -1
+probe 330 0
+probe 330 1
+place 331 1 0 1 1
+place 331 0 78 -25 -1
+probe 856 0
+place 891 1 0 1 1
+place 891 0 18 1 -1
+probe 952 0
+probe 952 1
+place 961 1 0 1 -1
+place 961 0 -18 1 1
+probe 1142 0
+probe 1142 1
+place 1143 1 22 1 -1
+place 1143 0 -22 1 1
+probe 1346 0
+probe 1346 1
+place 1358 1 0 1 1
+place 1358 0 18 1 -1
+probe 1436 0
+place 1676 0 195 40 -1
+probe 1877 0
+place 1878 1 0 1 1
+place 1878 0 18 1 -1
+probe 2039 0
+probe 2039 1
+place 2108 1 0 1 -1
+place 2108 0 -76 -10 1
+probe 2274 0
+place 2275 1 0 1 -1
+place 2275 0 -18 1 1
+probe 2511 0
+probe 2511 1
+place 2520 1 0 1 1
+place 2520 0 18 1 -1
+probe 2749 0
+place 2750 1 0 1 1
+place 2750 0 18 1 -1
+probe 2901 0
+probe 2901 1
+place 2902 0 -20 1 1
+place 2902 1 76 -10 -1
+probe 3024 0
+place 3264 0 8.89575005 -2.5 -1
+probe 3385 0
+place 3393 1 0 1 -1
+place 3393 0 -76 -10 1
+probe 3580 0
+place 3581 1 -22 1 1
+place 3581 0 22 1 -1
+probe 3788 0
+probe 3788 1
+place 4029 0 81.3305969 2 1
+probe 4100 0
+place 4340 0 -58 -163 -1
+probe 4541 0
+place 4781 0 18 1 -1
+probe 4842 0
+probe 4842 1
+place 4843 1 0 1 -1
+place 4843 0 -18 1 1
+probe 5044 0
+place 5045 1 0 1 -1
+place 5045 0 -64 1 -1
+probe 5106 0
+place 5107 1 0 1 1
+place 5107 0 -5.10099983 -2 1
+probe 5228 0
+place 5458 1 0 1 1
+place 5458 0 18 1 -1
+probe 5648 0
+place 5649 1 -22 1 1
+place 5649 0 22 1 -1
+probe 5859 0
+probe 5859 1
+place 6099 0 18 1 -1
+probe 6200 0
+probe 6200 1
+place 6201 1 0 1 -1
+place 6201 0 -18 1 1
+probe 6302 0
+probe 6302 1
+place 6303 1 -22 1 1
+place 6303 0 22 1 -1
+probe 6504 0
+probe 6504 1
+place 6518 1 0 1 1
+place 6518 0 18 1 -1
+probe 6649 0
+probe 6649 1
+place 6650 1 0 1 -1
+place 6650 0 -76 -10 1
+probe 6876 0
+place 6877 1 -22 1 1
+place 6877 0 22 1 -1
+probe 7048 0
+probe 7048 1
+place 7049 1 0 1 -1
+place 7049 0 -18 1 1
+probe 7489 0
+probe 7489 1
+place 7507 1 0 1 -1
+place 7507 0 -95 -65 1
+probe 8019 0
+place 8054 1 -22 1 1
+place 8054 0 22 1 -1
+probe 8215 0
+probe 8215 1
+place 8216 1 0 1 1
+place 8216 0 18 1 -1
+probe 8277 0
+probe 8277 1
+place 8278 1 -22 1 1
+place 8278 0 22 1 -1
+probe 8399 0
+place 8640 0 -18 1 1
+probe 8742 0
+probe 8742 1
+place 8743 1 0 1 -1
+place 8743 0 -105 -18 1
+probe 9554 0
+place 9589 1 0 1 1
+place 9589 0 18 1 -1
+probe 9700 0
+probe 9700 1
+place 9758 1 0 1 -1
+place 9758 0 -18 1 1
+probe 10111 0
+place 10112 1 0 1 1
+place 10112 0 76 -10 -1
+probe 10542 0
+place 10577 1 0 1 1
+place 10577 0 18 1 -1
+probe 10668 0
+probe 10668 1
+place 10669 1 0 1 -1
+place 10669 0 -18 1 1
+probe 10818 0
+probe 10818 1
+probe 10878 1
+place 10882 1 0 1 1
+place 10882 0 18 1 -1
+probe 11043 0
+probe 11043 1
+place 11073 1 0 1 -1
+place 11073 0 -18 1 1
+probe 11194 0
+probe 11194 1
+place 11242 1 0 1 1
+place 11242 0 18 1 -1
+probe 11324 0
+place 11334 1 0 1 -1
+place 11334 0 -18 1 1
+probe 11508 0
+probe 11508 1
+place 11509 1 -22 1 1
+place 11509 0 22 1 -1
+probe 11650 0
+probe 11650 1
+place 11651 1 0 1 -1
+place 11651 0 -18 1 1
+probe 11778 0
+probe 11778 1
+place 11779 1 0 1 1
+place 11779 0 18 1 -1
+probe 11870 0
+probe 11870 1
+place 11907 1 0 1 -1
+place 11907 0 -58 -163 -1
+probe 12078 0
+place 12079 1 -22 1 1
+place 12079 0 22 1 -1
+probe 12210 0
+probe 12210 1
+place 12249 0 20 1 -1
+place 12249 1 -76 -10 1
+probe 12371 0
+place 12611 0 18 1 -1
+probe 12702 0
+probe 12702 1
+place 12722 1 0 1 1
+place 12722 0 76 -10 -1
+probe 13152 0
+place 13187 1 0 1 1
+place 13187 0 18 1 -1
+probe 13228 0
+place 13247 1 0 1 -1
+place 13247 0 -18 1 1
+probe 13308 0
+probe 13308 1
+place 13324 1 0 1 -1
+place 13324 0 -18 1 1
+probe 13389 0
+place 13390 1 22 1 -1
+place 13390 0 -22 1 1
+probe 13451 0
+probe 13451 1
+place 13452 1 0 1 1
+place 13452 0 18 1 -1
+probe 13563 0
+probe 13563 1
+place 13803 0 18 1 -1
+probe 13854 0
+probe 13854 1
+place 13855 1 22 1 -1
+place 13855 0 -22 1 1
+probe 13996 0
+probe 13996 1
+place 13997 1 0 1 -1
+place 13997 0 -18 1 1
+probe 14398 0
+probe 14398 1
+probe 14458 1
+probe 14518 1
+probe 14578 1
+probe 14638 1
+probe 14698 1
+probe 14758 1
+probe 14818 1
+place 14858 1 0 1 -1
+place 14858 0 -76 -10 1
+probe 15243 0
+place 15673 1 25 1 -1
+place 15673 0 -25 1 1
+place 15674 1 0 1 1
+place 15674 0 18 1 -1
+probe 15835 0
+probe 15835 1
+place 15863 1 0 1 -1
+place 15863 0 -18 1 1
+probe 15994 0
+probe 15994 1
+place 15995 1 0 1 -1
+place 15995 0 -64 1 -1
+probe 16106 0
+place 16107 1 0 1 1
+place 16107 0 18 1 -1
+probe 16178 0
+probe 16178 1
+probe 16238 1
+place 16257 0 -20 1 1
+place 16257 1 76 -10 -1
+probe 16379 0
+place 16619 0 18 1 -1
+probe 16685 0
+probe 16685 1
+place 16709 1 -22 1 1
+place 16709 0 22 1 -1
+probe 16870 0
+probe 16870 1
+place 16898 1 0 1 1
+place 16898 0 64 1 1
+probe 16959 0
+place 16960 1 30 1 -1
+place 16960 0 20 21 1
+probe 17051 0
+place 17052 1 0 1 -1
+place 17052 0 -18 1 1
+probe 17173 0
+place 17174 1 0 1 1
+place 17174 0 18 1 -1
+probe 17285 0
+probe 17285 1
+place 17286 1 0 1 1
+place 17286 0 18 1 -1
+probe 17787 0
+probe 17787 1
+probe 17847 1
+place 17848 1 0 1 -1
+place 17848 0 -18 1 1
+probe 17915 0
+probe 17915 1
+place 17930 1 0 1 1
+place 17930 0 0 150 -1
+probe 18191 0
+place 18192 1 0 1 1
+place 18192 0 78 -25 -1
+probe 18695 0
+place 18730 1 0 1 1
+place 18730 0 58 -163 1
+probe 18901 0
+place 18918 1 0 1 -1
+place 18918 0 -18 1 1
+probe 18982 0
+probe 18982 1
+place 19045 1 22 1 -1
+place 19045 0 -22 1 1
+probe 19186 0
+probe 19186 1
+place 19210 1 0 1 -1
+place 19210 0 -18 1 1
+probe 19246 0
+probe 19246 1
+place 19247 1 0 1 -1
+place 19247 0 -18.8671989 2 -1
+probe 19338 0
+place 19339 1 0 1 1
+place 19339 0 18 1 -1
+probe 19465 0
+place 19466 1 -22 1 1
+place 19466 0 22 1 -1
+probe 19627 0
+probe 19627 1
+place 19656 1 0 1 1
+place 19656 0 18 1 -1
+probe 19837 0
+probe 19837 1
+place 19847 1 0 1 -1
+place 19847 0 -18 1 1
+probe 20008 0
+probe 20008 1
+place 20009 1 0 1 1
+place 20009 0 18 1 -1
+probe 20120 0
+probe 20120 1
+place 20121 1 22 1 -1
+place 20121 0 -22 1 1
+probe 20309 0
+probe 20309 1
+place 20343 1 0 1 1
+place 20343 0 18 1 -1
+probe 20434 0
+probe 20434 1
+place 20453 1 -30 1 1
+place 20453 0 20 21 -1
+probe 20544 0
+place 20545 1 -22 1 1
+place 20545 0 22 1 -1
+probe 20766 0
+probe 20766 1
+place 20767 1 -30 1 1
+place 20767 0 20 21 -1
+probe 20868 0
+place 20869 1 0 1 1
+place 20869 0 18 1 -1
+probe 21000 0
+probe 21000 1
+place 21001 1 0 1 -1
+place 21001 0 -18 1 1
+probe 21122 0
+probe 21122 1
+place 21123 1 0 1 1
+place 21123 0 9.47340107 48.351799 1
+probe 21264 0
+place 21265 1 0 1 -1
+place 21265 0 45.637001 7.0152483 -1
+probe 21394 0
+place 21395 1 -22 1 1
+place 21395 0 22 1 -1
+probe 21506 0
+probe 21506 1
+place 21507 1 -22 1 1
+place 21507 0 22 1 -1
+probe 21598 0
+probe 21598 1
+place 21599 1 0 1 -1
+place 21599 0 -18 1 1
+probe 21690 0
+probe 21690 1
+place 21691 1 0 1 1
+place 21691 0 76 -10 -1
+probe 22121 0
+place 22156 1 0 1 -1
+place 22156 0 -78 -25 1
+probe 22708 0
+place 22743 1 0 1 1
+place 22743 0 18 1 -1
+probe 22834 0
+probe 22834 1
+place 22835 1 0 1 1
+place 22835 0 64 1 1
+probe 22896 0
+place 22897 1 0 1 -1
+place 22897 0 -18 1 1
+probe 23024 0
+place 23264 0 -18 1 1
+probe 23505 0
+probe 23505 1
+place 23506 1 0 1 1
+place 23506 0 18 1 -1
+probe 23567 0
+place 23591 1 0 1 -1
+place 23591 0 -18 1 1
+probe 23708 0
+probe 23708 1
+place 23717 1 22 1 -1
+place 23717 0 -22 1 1
+probe 23838 0
+probe 23838 1
+place 23839 1 0 1 -1
+place 23839 0 -18 1 1
+probe 23920 0
+probe 23920 1
+place 23921 1 0 1 -1
+place 23921 0 -78 -25 1
+probe 24350 0
+place 24385 1 0 1 -1
+place 24385 0 -18 1 1
+probe 24476 0
+probe 24476 1
+place 24513 1 0 1 1
+place 24513 0 18 1 -1
+probe 24663 0
+probe 24663 1
+place 24664 1 0 1 -1
+place 24664 0 -18 1 1
+probe 24805 0
+probe 24805 1
+probe 24865 1
+place 24894 1 0 1 -1
+place 24894 0 -71.5424957 39.75 -1
+probe 25005 0
+place 25006 1 22 1 -1
+place 25006 0 -22 1 1
+probe 25127 0
+place 25128 1 0 1 -1
+place 25128 0 -64 1 -1
+probe 25257 0
+place 25258 1 0 1 1
+place 25258 0 64 1 1
+probe 25419 0
+place 25420 1 0 1 1
+place 25420 0 18 1 -1
+probe 25487 0
+probe 25487 1
+place 25494 1 22 1 -1
+place 25494 0 -22 1 1
+probe 25615 0
+probe 25615 1
+place 25616 1 0 1 1
+place 25616 0 64 1 1
+probe 25757 0
+place 25758 1 -22 1 1
+place 25758 0 22 1 -1
+probe 25879 0
+probe 25879 1
+place 26119 0 18 1 -1
+probe 26180 0
+probe 26180 1
+place 26230 1 22 1 -1
+place 26230 0 -22 1 1
+probe 26431 0
+probe 26431 1
+place 26672 0 18 1 -1
+probe 26823 0
+probe 26823 1
+place 27063 0 18 1 -1
+probe 27233 0
+probe 27233 1
+place 27234 1 0 1 -1
+place 27234 0 -18 1 1
+probe 27383 0
+probe 27383 1
+place 27384 1 0 1 1
+place 27384 0 18 1 -1
+probe 27570 0
+place 27571 1 -22 1 1
+place 27571 0 22 1 -1
+probe 27816 0
+probe 27816 1
+place 27817 1 0 1 1
+place 27817 0 18 1 -1
+probe 27888 0
+probe 27888 1
+place 28128 0 18 1 -1
+probe 28289 0
+probe 28289 1
+place 28290 1 0 1 -1
+place 28290 0 -18 1 1
+probe 28451 0
+probe 28451 1
+place 28452 1 0 1 1
+place 28452 0 18 1 -1
+probe 28543 0
+probe 28543 1
+place 28563 1 0 1 -1
+place 28563 0 -18 1 1
+probe 28624 0
+place 28625 1 0 1 1
+place 28625 0 18 1 -1
+probe 28686 0
+probe 28686 1
+place 28736 1 0 1 1
+place 28736 0 -8.54400349 31.25 1
+probe 28857 0
+place 28858 1 0 1 -1
+place 28858 0 -78 -25 1
+probe 29361 0
+place 29396 1 0 1 -1
+place 29396 0 58.4080009 7.01354551 -1
+probe 29567 0
+place 29568 1 0 1 1
+place 29568 0 64 1 1
+probe 29751 0
+place 29752 1 0 1 -1
+place 29752 0 -64 1 -1
+probe 30290 0
+place 30531 1 25 1 -1
+place 30531 0 -25 1 1
+place 30532 1 0 1 1
+place 30532 0 18 1 -1
+probe 30633 0
+probe 30633 1
+place 30642 1 -22 1 1
+place 30642 0 22 1 -1
+probe 30713 0
+probe 30713 1
+place 30714 1 0 1 -1
+place 30714 0 -105 -18 1
+probe 31194 0
+place 31229 1 0 1 -1
+place 31229 0 0 150 1
+probe 31490 0
+place 31491 1 22 1 -1
+place 31491 0 -22 1 1
+probe 31602 0
+probe 31602 1
+place 31603 0 20 1 -1
+place 31603 1 -76 -10 1
+probe 31725 0
+place 31965 0 -18 1 1
+31990 1 B 0 0 0 0
+31992 1 - 0 0 0 0
+32015 0 Z 0 0 0 0
+32015 1 B 0 0 0 0
+32017 0 - 0 0 0 0
+32017 1 - 0 0 0 0
+32036 0 - 127 0 0 0
+32040 0 - 0 0 0 0
+32040 1 B 0 0 0 0
+32042 1 - 0 0 0 0
+32065 1 B 0 0 0 0
+32067 1 - 0 0 0 0
+32090 1 B 0 0 0 0
+32092 1 - 0 0 0 0
+32115 1 B 0 0 0 0
+32117 1 - 0 0 0 0
+probe 32136 0
+probe 32136 1
+place 32376 0 22 1 -1
+32377 1 B 0 0 0 0
+32378 1 - 0 0 0 0
+32397 0 B -127 0 0 0
+32400 0 - 0 0 0 0
+32401 1 B 0 0 0 0
+32403 1 - 0 0 0 0
+32426 1 B 0 0 0 0
+32428 1 - 0 0 0 0
+32451 1 B 0 0 0 0
+32453 1 - 0 0 0 0
+32468 0 B -127 0 0 0
+32471 0 - 0 0 0 0
+32476 1 B 0 0 0 0
+32478 1 - 0 0 0 0
+32501 1 B 0 0 0 0
+32503 1 - 0 0 0 0
+32526 1 B 0 0 0 0
+32528 1 - 0 0 0 0
+32551 1 B 0 0 0 0
+32553 1 - 0 0 0 0
+probe 32577 0
+probe 32577 1
+place 32591 1 0 1 1
+place 32591 0 195 40 -1
+32592 0 X -100 0 0 0
+32594 0 - 0 0 0 0
+32601 0 B -60 110 0 0
+32604 0 - 0 0 0 0
+32605 0 - -100 0 0 0
+32845 0 - 0 0 0 0
+probe 32852 0
+place 32853 1 -22 1 1
+place 32853 0 22 1 -1
+32854 0 B 0 -127 0 0
+32854 1 R 0 0 0 0
+32856 0 - 0 0 0 0
+32898 0 Z 0 0 0 0
+32900 0 - 0 0 0 0
+32935 0 A 0 0 0 0
+32937 0 - 0 0 0 0
+32968 0 A -127 0 0 0
+32971 0 - 0 0 0 0
+33004 0 B 0 0 0 0
+33007 0 - 0 0 0 0
+33053 1 - 0 0 0 0
+probe 33054 0
+probe 33054 1
+probe 33114 1
+probe 33174 1
+probe 33234 1
+probe 33294 1
+probe 33354 1
+probe 33414 1
+probe 33474 1
+probe 33534 1
+probe 33594 1
+place 33627 0 -20 1 1
+place 33627 1 76 -10 -1
+33628 1 - -40 0 0 0
+probe 33749 0
+33749 1 - 0 0 0 0
+place 33989 0 -64 1 -1
+33990 0 - -127 0 0 0
+33995 0 A -127 0 0 0
+33998 0 - -127 0 0 0
+34001 0 - 0 0 0 0
+probe 34060 0
+place 34080 1 0 1 1
+place 34080 0 18 1 -1
+34081 0 B -127 0 0 0
+34081 1 - -70 0 0 0
+34083 0 - 0 0 0 0
+34085 1 - 70 0 0 0
+34090 1 - 60 0 0 0
+34091 1 A 60 0 0 0
+34093 1 - 60 0 0 0
+34094 0 B -127 0 0 0
+end 34095

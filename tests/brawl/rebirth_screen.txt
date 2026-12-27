@@ -1,0 +1,15 @@
+# Brawl's screen KO: as rebirth_star, with the Fox dummy at 200%: the KO's randi(100) + 1 is 10, at most IC 23099 (16), so Dead_Mode is 2:
+# the fighter flies at the camera (IC 43027's first phase, 40 frames, from its start to its end in the camera's space), sticks to it (5),
+# slides down it (40: speed 1 down to -1.7), and Dead ends (sound 71, a quake); Standby waits IC 43027's 35. execFixCamera puts the
+# fighter at the inverse camera times its camera-space place: the renderer's (the sim keeps the KO point, divergence brawl.ko.screen-place).
+fighters koopa fox
+stage final
+items off
+dummy 1
+percent 1 200
+
+215 0 - -127 0
+289 0 - 0 0
+320 0 - 0 0 0 127
+322 0 - 0 0 0 0
+450 0 - 0 0

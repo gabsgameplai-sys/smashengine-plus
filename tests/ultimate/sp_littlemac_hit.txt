@@ -1,0 +1,11 @@
+# littlemac: a dash at an idle Fox, then Straight Lunge (neutral B held 30 ticks, released) into him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_hit.txt out.jsonl --ticks 700
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+314 0 - 0 0
+316 0 B 0 0
+346 0 - 0 0

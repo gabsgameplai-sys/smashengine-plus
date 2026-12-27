@@ -1,0 +1,13 @@
+# falco: a jump toward Fox, then Fire Bird (up B) in the air next to him. Final Destination, items off. (wave 47d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_w47d_firebird_air.txt out.jsonl --ticks 800
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 X -1 0
+322 0 - -1 0
+363 0 - 0 0
+372 0 B 0 1
+374 0 - 0 0

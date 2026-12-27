@@ -1,0 +1,14 @@
+# murabito: the side special held on the ground away from Fox (the Lloid Rocket ridden: SPECIAL_S_RIDE / _RIDE_LOOP), then held again from a full hop. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_ride.txt out.jsonl --ticks 900
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+304 0 B 1 0
+380 0 - 0 0
+620 0 X 0 0
+624 0 - 0 0
+628 0 B 1 0
+700 0 - 0 0

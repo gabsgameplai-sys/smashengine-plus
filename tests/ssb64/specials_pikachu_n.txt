@@ -1,0 +1,41 @@
+# Pikachu's Thunder Jolt (ref: ftpikachuspecialn.c, wppikachuthunderjolt.c). The script's flag 0 makes the air
+# jolt (ftPikachuSpecialNProcAccessory, after the map): from joint 11, 40 a frame down and forward at 45 degrees,
+# 100 frames' life. Meeting a floor or a wall it becomes a ground jolt there (its life and lines kept; it runs its
+# map at once), which runs along its line at 55 and rounds the line's corners onto the linked wall or floor
+# (wpPikachuThunderJoltGroundProcMap), ending at a turn over 100 degrees, a ceiling, or a line's end with nothing
+# linked.
+#   1. on the ground facing left: the jolt runs off the left end of the stage and round its corner;
+#   2. the stick right: Pikachu turns, the jolt runs right;
+#   3. after a jump: the air jolt's longer fall to the floor;
+#   4. on the left platform next to Mario: the jolt hits him on its first frame;
+#   5. there, turned right: the jolt runs off the platform's end (no line linked there) and ends.
+# Dream Land, Pikachu 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters pikachu mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. facing left
+400 0 B 0 0
+401 0 - 0 0
+# 2. turned right
+530 0 B 80 0
+531 0 - 0 0
+# 3. a jump, then the jolt
+660 0 U 0 0
+661 0 - 0 0
+670 0 B 0 0
+671 0 - 0 0
+# 4. walk left, jump and double jump onto the left platform, jolt left
+800 0 - -50 0
+866 0 - 0 0
+880 0 U 0 0
+881 0 - 0 0
+895 0 U 0 0
+896 0 - 0 0
+960 0 B 0 0
+961 0 - 0 0
+# 5. there, turned right: the jolt runs off the platform's right end
+1060 0 B 80 0
+1061 0 - 0 0
+1200 0 - 0 0

@@ -1,0 +1,6 @@
+# Brawl: the match start's entrances of link (port 0, ticks 0-120) and zelda (port 1, from 89); nobody acts (research/entrances.md).
+fighters link zelda
+stage final
+items off
+
+225 0 - 0 0

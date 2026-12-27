@@ -1,0 +1,13 @@
+# Yoshi Bomb (down B, ftyoshispeciallw.c) on Final Destination: the hop off the floor by TransN, the drop from frame 20 (SpecialAirLw), the landing (SpecialLwLanding) and its two stars (ityoshistar.c) running along the floor.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+150 0 B 0 -127
+151 0 - 0 -127
+200 0 - 0 0
+400 0 - 0 0

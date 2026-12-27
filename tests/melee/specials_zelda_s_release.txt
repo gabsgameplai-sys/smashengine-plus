@@ -1,0 +1,12 @@
+# Zelda's Din's Fire let go early (ref: ftzeldaspecials.c ftZd_SpecialSLoop_IASA, itzeldadinfire.c itZeldadinfire_UnkMotion0_Anim): B is
+# let go after the minimum frames (attrs x1C), SpecialSEnd's script flag (cmd_vars[1]) bursts the half-grown fireball where it is and
+# the explosion follows 22 frames later, smaller than a full one. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+135 0 B 0 0
+165 0 - 0 0

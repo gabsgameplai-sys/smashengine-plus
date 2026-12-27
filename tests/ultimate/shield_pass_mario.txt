@@ -1,0 +1,44 @@
+# mario: the shield drop through Battlefield's right platform (Guard and the pad command FIGHTER_PAD_CMD_CAT2_FLAG_GUARD_TO_PASS:
+# exec_command main+0x6BC64C sets it while the stick's y is at or below pass_stick_y (-0.6875) within pass_flick_y (6) frames of
+# leaving the 0.25 dead zone; the spot dodge's ESCAPE wants escape_stick_y (-0.7) within escape_flick_y (4)). Battlefield, items off,
+# an idle dummy. Mario holds R from each window's start; he is placed back on the platform (x 40, y 24.13, facing left) before each.
+#   300: the stick down in steps (-0.3, -0.5, -0.6, -0.65, then -0.8 at its 4th frame): past escape_flick_y, inside pass_flick_y
+#   460: the stick straight to -0.69 (between pass_stick_y and escape_stick_y) and held
+#   620: a flick straight to -1 (the spot dodge, the control)
+#   780: the stick down slowly (-0.3 .. -0.8 over 7 frames: past pass_flick_y too, nothing expected)
+# Recorded: no window drops through (Guard holds in 300 and 780); the probe's stick reads -0.65 as -0.6667 and -0.69 as -0.7167 (no
+# value it gives lies between -0.6875 and -0.7), so 460 spot-dodges as 620 does (div ult.status.pass).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_pass_mario.txt out.jsonl --ticks 940
+fighters mario fox
+stage battlefield
+items off
+dummy 1
+
+place 300 0 40 24.13 -1
+310 0 R 0 0
+330 0 R 0 -0.3
+331 0 R 0 -0.5
+332 0 R 0 -0.6
+333 0 R 0 -0.65
+334 0 R 0 -0.8
+345 0 R 0 0
+360 0 - 0 0
+place 460 0 40 24.13 -1
+470 0 R 0 0
+490 0 R 0 -0.69
+505 0 R 0 0
+520 0 - 0 0
+place 620 0 40 24.13 -1
+630 0 R 0 0
+650 0 R 0 -1
+652 0 R 0 0
+680 0 - 0 0
+place 780 0 40 24.13 -1
+790 0 R 0 0
+810 0 R 0 -0.3
+812 0 R 0 -0.5
+814 0 R 0 -0.6
+815 0 R 0 -0.65
+817 0 R 0 -0.8
+830 0 R 0 0
+845 0 - 0 0

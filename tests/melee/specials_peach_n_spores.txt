@@ -1,0 +1,18 @@
+# Peach's Toad countering a hit, with the spores (ref: ftpeachspecialn.c onUnkHit, doHitAnim ->
+# onHitAccessory4; itpeachtoadspore.c) on Final Destination: the inputs of specials_peach_n_counter
+# (Fox forward-tilts into Toad's front-only bubble at tick 205), traced past tick 211: each time the
+# hit script raises cmd_vars[3] a spore (It_Kind_Peach_ToadSpore) flies out at a random speed and
+# angle (two HSD_Randf, fed per call site) with its own hitbox, and the spores hit Fox back. Toad
+# himself is a cosmetic item (his serial).
+fighters peach fox
+stage last
+skip_entry
+items off
+
+130 1 - -127 0
+165 1 - 0 0
+195 0 B 0 0
+196 0 - 0 0
+200 1 A -50 0
+202 1 - 0 0
+300 1 - 0 0

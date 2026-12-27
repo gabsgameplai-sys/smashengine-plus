@@ -1,0 +1,13 @@
+# rosetta: a dash at Fox, who shields from 330 to 480, then Star Bits (side B) at the shield. Final Destination, items off. (wave 51e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_w51e_starbitshield.txt out.jsonl --ticks 700
+fighters rosetta fox
+stage end
+items off
+#! bodies
+
+300 0 - -1 0
+330 1 R 0 0
+336 0 - 0 0
+340 0 B -1 0
+342 0 - 0 0
+480 1 - 0 0

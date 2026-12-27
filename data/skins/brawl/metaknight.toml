@@ -1,0 +1,29 @@
+# Meta Knight: corrections over the auto labels (data/skins/README.md).
+# Every body-texture island came out as body, so a body colour took his silver mask and gold fittings too.
+version = 1
+
+# the silver mask plates and the gold trim
+[[region]]
+texture = "metaknight_body"
+island = 3
+label = "armor.metal"
+
+[[region]]
+texture = "metaknight_body"
+island = 4
+label = "armor.metal"
+
+[[region]]
+texture = "metaknight_body"
+island = 8
+label = "armor.metal"
+
+[[region]]
+texture = "metaknight_body"
+island = 9
+label = "armor.metal"
+
+[[region]]
+texture = "metaknight_body"
+island = 10
+label = "armor.metal"

@@ -1,0 +1,51 @@
+# roster_order.txt — the character select's roster order (FRONTEND §3.13; from the tools/cssmock mockup's
+# own copy). One line per franchise, left to right: "Name (x, y): ids", x its video-game popularity (the
+# order), y how much its audience overlaps with Nintendo's (Nintendo involvement, collabs, audience:
+# research/ui/css_prototypes/nintendo_overlap.py; 50 and up: the Nintendo block), its fighters by id, the
+# first top-left of its blob.
+# The engine compiles it in (ui/csslattice.c: synced layout, so every peer of one build places alike) and
+# matches a cell by its canonical id or its display name in snake_case; cells it doesn't name come last. Only the
+# official games' fighters (data/fighters.toml) are listed: a mod pack's new fighters come last. One can still be
+# placed by adding its id after the pack's key ("rex:knuckles": knuckles) or its display name to a franchise's line.
+# Edit it in the pose studio's layout lab (its Roster graph: drag a franchise, the lab's screen relayouts) and Save there.
+Mario (98.6, 100.0): mario luigi bowser peach dr_mario rosalina bowser_jr piranha_plant giga_bowser daisy
+Pokémon (92.0, 92.1): pikachu jigglypuff mewtwo pichu squirtle ivysaur charizard pokemon_trainer lucario greninja incineroar
+Minecraft (88.6, 28.7): steve
+Sonic (85.1, 36.3): sonic
+Final Fantasy (82.5, 30.4): cloud sephiroth
+Zelda (79.4, 100.0): link zelda sheik ganondorf young_link toon_link
+Pac-Man (79.4, 34.5): pac_man
+Mii (75.0, 60.0): mii_brawler mii_swordfighter mii_gunner
+Animal Crossing (73.9, 98.0): villager isabelle
+Dragon Quest (73.9, 38.9): hero
+Smash originals (72.9, 98.0): male_wireframe female_wireframe sandbag red_alloy
+Donkey Kong (71.1, 100.0): donkey_kong diddy_kong king_k_rool
+Metal Gear (69.5, 14.7): snake
+Tekken (68.9, 14.9): kazuya
+Street Fighter (68.5, 20.5): ryu ken
+Kirby (67.5, 100.0): kirby meta_knight king_dedede
+Game & Watch (65.8, 98.0): mr_game_and_watch
+Wii Fit (65.8, 96.0): wii_fit_trainer
+Splatoon (65.1, 98.0): inkling
+Mega Man (65.1, 43.8): mega_man
+Kingdom Hearts (65.1, 24.5): sora
+Yoshi (63.6, 100.0): yoshi
+Castlevania (61.9, 28.2): simon richter
+Duck Hunt (61.2, 96.0): duck_hunt
+Fire Emblem (59.9, 94.0): marth roy ike lucina robin corrin byleth chrom
+Wario (59.9, 100.0): wario
+Persona (58.6, 9.8): joker
+Metroid (57.5, 94.0): samus zero_suit_samus ridley dark_samus
+Star Fox (54.4, 100.0): fox falco wolf
+Pikmin (52.0, 98.0): olimar
+Banjo-Kazooie (50.6, 42.2): banjo_and_kazooie banjo_kazooie
+Xenoblade (50.0, 92.0): shulk pyra mythra
+Punch-Out!! (44.5, 98.0): little_mac
+Fatal Fury (44.5, 15.8): terry
+F-Zero (42.5, 98.0): captain_falcon
+Bayonetta (42.5, 68.6): bayonetta
+Kid Icarus (36.9, 98.0): pit dark_pit palutena
+R.O.B. (36.5, 96.0): rob
+ARMS (35.8, 96.0): min_min
+EarthBound (34.9, 92.0): ness lucas
+Ice Climber (32.5, 96.0): ice_climbers

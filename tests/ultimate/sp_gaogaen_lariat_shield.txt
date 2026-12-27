@@ -1,0 +1,12 @@
+# gaogaen: a dash at Fox, who shields from 340, then Darkest Lariat (neutral B held 40 ticks) at the shield. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_lariat_shield.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+
+340 1 R 0 0
+341 0 - -1 0
+387 0 - 0 0
+389 0 B 0 0
+429 0 - 0 0
+560 1 - 0 0

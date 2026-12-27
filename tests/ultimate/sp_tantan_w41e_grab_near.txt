@@ -1,0 +1,15 @@
+# tantan: a longer dash toward Fox and a standing grab at a short distance, then the forward throw. Wave 41, task 57e: the grab arms of a pull from near (catch_pull_imm_distance, ult.tantan.catch-arms). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w41e_grab_near.txt out.jsonl --ticks 700
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+346 0 Z 0 0
+348 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0
+470 0 - -1 0
+472 0 - 0 0

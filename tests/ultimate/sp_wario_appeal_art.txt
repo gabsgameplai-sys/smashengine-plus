@@ -1,0 +1,11 @@
+# wario: the side special toward Fox's side, then a taunt (d-pad up) at 390 while the bike drives (the bike's APPEAL) (wave 11a; research/ultimate/status_interpreter.md 27a). Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_appeal_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+390 0 u 0 0
+392 0 - 0 0

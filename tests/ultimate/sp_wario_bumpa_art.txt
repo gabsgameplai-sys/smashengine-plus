@@ -1,0 +1,10 @@
+# wario: runs off Final Destination's left end and uses the side special in the air with the stick toward the stage (B at 372), so the bike may fly into the stage's left wall (the BUMP status) (wave 12a; research/ultimate/status_interpreter.md 28a). Fox runs off to the left so nothing is hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_bumpa_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - -1 0
+372 0 B 1 0
+374 0 - 0 0

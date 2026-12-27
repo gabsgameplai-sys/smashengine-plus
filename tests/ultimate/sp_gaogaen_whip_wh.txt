@@ -1,0 +1,9 @@
+# gaogaen: Alolan Whip (side B) from a standstill, far from Fox: the whiff. Final Destination, items off (wave 37b).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_whip_wh.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+dummy 1
+
+348 0 B -1 0
+350 0 - 0 0

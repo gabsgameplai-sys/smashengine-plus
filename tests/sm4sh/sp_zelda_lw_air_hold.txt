@@ -1,0 +1,11 @@
+# zelda jumps from her spawn and holds B down 40 ticks in the air (SpecialAirLw, Phantom Slash), 120 from a standing Fox: the air charge, the
+# Phantom (article 2) charged in the air and let go.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_zelda_lw_air_hold.txt out.jsonl --ticks 640
+fighters zelda fox
+stage end
+items off
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 -1
+432 0 - 0 0

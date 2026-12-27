@@ -1,0 +1,13 @@
+# bayonetta: a run toward Fox, a jump at 358 and the down After Burner Kick at 378 (to hit him: the hit-after bounce). Final Destination, items off, an idle Fox 72 units away. Recorded for the wave 15e kinetic types 0x65 / 0x67 (After Burner Kick, research/ultimate/status_interpreter.md 31e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_abhb.txt out.jsonl --ticks 620
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+358 0 X -1 0
+360 0 - -1 0
+378 0 B -1 0
+380 0 - -1 -1
+386 0 - 0 0

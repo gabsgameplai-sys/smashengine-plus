@@ -1,0 +1,25 @@
+# The poof an item leaves when it ends (ref: item.c:Item_8026A8EC -> ItemSwitch -> it_8027327C -> it_802787B4: efSync_Spawn(ItemAttr
+# destroy_gfx or break gfx, 0x421 for the turnip, at the item's root joint) and the sound of ItemAttr.x78 / x7C (none for the
+# turnip)). Peach's turnip on Final Destination: pulled and smash-thrown up, caught on the way down (A, as items_catch_self),
+# thrown up again, and out of its 140 frames in mid air (destroy_type 0, the anim callback's decrease_lifetimer: the poof at the
+# air position, tick 364); then a second one is thrown forward and ends on the floor (destroy_type 1, the thrown state's
+# collision: the poof at the position it left the last frame, one move behind Item.pos, tick 674).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 0
+180 0 A 0 127
+181 0 - 0 0
+298 0 A 0 0
+299 0 - 0 0
+322 0 A 0 127
+323 0 - 0 0
+450 0 B 0 -127
+451 0 - 0 0
+500 0 A 0 127
+501 0 - 0 0
+700 0 - 0 0

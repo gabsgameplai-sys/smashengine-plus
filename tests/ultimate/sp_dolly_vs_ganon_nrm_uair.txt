@@ -1,0 +1,16 @@
+# dolly_vs_ganon: normals script 'nrm_x_uair' (uair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Ganon and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_vs_ganon_nrm_uair.txt out.jsonl --ticks 583
+fighters dolly ganon
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+449 0 - -0.7 0
+457 0 - 0 0
+459 0 X -1 0
+461 0 - -1 0
+474 0 - -1 0 0 1
+476 0 - 0 0
+477 0 - 0 0

@@ -1,0 +1,21 @@
+# Captain Falcon's Falcon Dive catching a standing Mario (ref: ftcaptainspecialhi.c, ftcommoncapturecaptain.c):
+# Falcon walks up to Mario and dives from the ground (SpecialHi: airborne at once, its TransN rising, the
+# stick's drift on top). Its attack colls are catch colls of kind CAPTAINSPECIALHI (ftParamSetCatchParams);
+# Mario, on the ground, is taken into CaptureCaptain (frame 4, the pose held) and stays put while Falcon is
+# pulled to him, at most 180 units a frame (SpecialHiCatch). At the catch motion's end Falcon throws
+# (SpecialHiThrow, the screen quake): Mario is released by the dive's throw desc (SetThrow at the dive's
+# start; no thrown proc_status, so no thrown-body hitbox) and launched, and Falcon, not helpless, falls
+# (FallAerial: his jumps are spent) and lands.
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+# walk right up to Mario, stop
+400 0 - 50 0
+470 0 - 0 0
+# Falcon Dive from the ground
+500 0 B 0 80
+501 0 - 0 0
+660 0 - 0 0

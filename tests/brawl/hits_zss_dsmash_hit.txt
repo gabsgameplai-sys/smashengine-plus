@@ -1,0 +1,11 @@
+# Brawl: Zero Suit Samus's down smash on a standing Fox dummy.
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+258 0 - 0 0
+345 0 A 0 -70
+348 0 - 0 0
+405 0 - 0 0

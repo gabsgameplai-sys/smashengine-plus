@@ -1,0 +1,12 @@
+# Mythra: a dash at Fox, then Lucent Star (neutral B) held 60 ticks next to him and released. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_w42a_chargehit.txt out.jsonl --ticks 800
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+313 0 - 0 0
+318 0 B 0 0
+378 0 - 0 0

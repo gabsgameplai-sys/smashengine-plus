@@ -1,0 +1,20 @@
+# Link's Z-air tether close under the lip (ref: itlinkhookshot.c states 6-8, ftCo_AirCatch.c) on Final Destination: from
+# the ledge (a back jump off the left edge, caught facing the stage) he lets go and throws the Z-air two ticks later, so
+# the tip sticks to the slanted wall under the ledge; A while he hangs (AirCatchHit) pulls him to the tip, where the
+# pull's end tests the ledge (ftCo_800C3A14: the snap box grown by 5) and, missing it, jumps (ftCo_8009B390).
+fighters link fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X -127 0
+132 0 - -127 0
+165 0 - 0 0
+200 0 - -127 0
+203 0 - 0 0
+205 0 Z 0 0
+207 0 - 0 0
+230 0 A 0 0
+232 0 - 0 0
+500 0 - 0 0

@@ -1,0 +1,13 @@
+# demon: a full jump over an idle Fox's side, then the down air (A with the stick down) near the top, then back to the floor. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_dair.txt out.jsonl --ticks 700
+fighters demon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+338 0 X 0 0
+340 0 - 0 0
+358 0 A 0 -1
+360 0 - 0 0

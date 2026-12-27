@@ -1,0 +1,12 @@
+# Rendering reference (S4P2-MACCORRIN): Little Mac's jab 1 and 2 (the arcs on joint 0), toward an idle Fox, for tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 0
+382 0 - 0 0
+390 0 A 0 0
+392 0 - 0 0
+# --ticks 470

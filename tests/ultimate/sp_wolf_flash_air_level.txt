@@ -1,0 +1,13 @@
+# wolf: a dash toward Fox, a full jump and Wolf Flash straight at him very early in the rise (low enough to pass through him). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_flash_air_level.txt out.jsonl --ticks 700
+fighters wolf fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+336 0 B -1 0
+338 0 - 0 0

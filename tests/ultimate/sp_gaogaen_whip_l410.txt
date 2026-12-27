@@ -1,0 +1,13 @@
+# gaogaen: Alolan Whip, A pressed at 410 in the lariat area (Lariat rate from the travel since the area's first tick). Final Destination, items off (wave 37b).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_whip_l410.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+346 0 - 0 0
+348 0 B -1 0
+350 0 - 0 0
+410 0 A 0 0
+412 0 - 0 0

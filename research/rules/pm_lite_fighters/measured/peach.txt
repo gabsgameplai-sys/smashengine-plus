@@ -1,0 +1,47 @@
+# peach: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee peach movement fullhop=31.3600 shorthop=16.8000 run_speed=1.3000 fall_speed=1.5000 fastfall_speed=2.0000 air_speed=1.1000 fullhop_ticks=59 shorthop_ticks=42
+melee peach jab startup=2 active_end=3 faf=16 iasa=16 end=20 statuses=44@1,14@20
+melee peach ftilt startup=6 active_end=13 faf=37 iasa=37 end=42 statuses=53@1,14@42
+melee peach utilt startup=9 active_end=13 faf=37 iasa=37 end=40 statuses=56@1,14@40
+melee peach dtilt startup=12 active_end=13 faf=26 iasa=26 end=38 statuses=57@1,41@28,14@38
+melee peach fsmash startup=15 active_end=18 faf=40 iasa=40 end=48 statuses=350@1,14@48
+melee peach usmash startup=13 active_end=22 faf=45 iasa=-1 end=45 statuses=63@1,14@45
+melee peach dsmash startup=5 active_end=22 faf=40 iasa=-1 end=40 statuses=64@1,14@40
+melee peach dash_attack startup=6 active_end=20 faf=36 iasa=36 end=38 statuses=50@1,14@38
+melee peach grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee peach nair startup=3 active_end=23 faf=42 iasa=42 end=50 landing=17 land_kind=1 fell=0 statuses=65@1,29@50
+melee peach fair startup=16 active_end=20 faf=51 iasa=51 end=55 landing=25 land_kind=1 fell=0 statuses=66@1,29@55
+melee peach bair startup=6 active_end=22 faf=38 iasa=38 end=45 landing=15 land_kind=1 fell=0 statuses=67@1,29@45
+melee peach uair startup=7 active_end=11 faf=34 iasa=34 end=36 landing=15 land_kind=1 fell=0 statuses=68@1,29@36
+melee peach dair startup=12 active_end=31 faf=36 iasa=36 end=40 landing=15 land_kind=1 fell=0 statuses=69@1,29@40
+melee peach neutral_b startup=-1 active_end=-1 faf=65 iasa=-1 end=65 statuses=365@1,14@65
+melee peach side_b startup=22 active_end=31 faf=75 iasa=-1 end=75 statuses=354@1,360@22,355@42,14@75
+melee peach up_b startup=6 active_end=124 faf=155 iasa=-1 end=155 statuses=361@1,369@41,370@56,43@125,14@155
+melee peach down_b startup=-1 active_end=-1 faf=30 iasa=-1 end=30 statuses=352@1,14@30
+melee peach jumpsquat jumpsquat=5
+brawl peach movement fullhop=30.0328 shorthop=14.5068 run_speed=1.3491 fall_speed=1.0500 fastfall_speed=1.4700 air_speed=0.8930 fullhop_ticks=68 shorthop_ticks=44
+brawl peach jab startup=2 active_end=3 faf=20 iasa=20 end=28 statuses=Attack@1,Wait@28 p_startup=0x48:1:1:2 p_off=0x48:3:1:4 p_faf=0x48:18:1:19
+brawl peach ftilt startup=6 active_end=16 faf=37 iasa=37 end=42 statuses=39@1,Wait@42 p_startup=0x50:5:1:6 p_off=0x50:16:1:17 p_faf=0x50:35:1:36
+brawl peach utilt startup=10 active_end=14 faf=38 iasa=38 end=40 statuses=40@1,Wait@40 p_startup=0x54:9:1:10 p_off=0x54:14:1:15 p_faf=0x54:36:1:37
+brawl peach dtilt startup=12 active_end=13 faf=28 iasa=28 end=44 statuses=41@1,Squat_Rv@35,Wait@44 p_startup=0x55:11:1:12 p_off=0x55:13:1:14 p_faf=0x55:26:1:27
+brawl peach fsmash startup=15 active_end=19 faf=41 iasa=41 end=48 statuses=Attack_S4_Start@1,Attack_S4@10,Wait@48 p_startup=0x58:5:10:15 p_off=0x58:10:10:20 p_faf=0x58:30:10:40
+brawl peach usmash startup=14 active_end=20 faf=45 iasa=45 end=55 statuses=48@1,50@10,Wait@55 p_startup=0x5d:4:10:14 p_off=0x5d:11:10:21 p_faf=0x5d:34:10:44
+brawl peach dsmash startup=6 active_end=22 faf=45 iasa=-1 end=45 statuses=45@1,47@3,Wait@45 p_startup=0x60:3:3:6 p_off=0x60:20:3:23 p_faf=0x60:41:3:44
+brawl peach dash_attack startup=6 active_end=19 faf=38 iasa=-1 end=38 statuses=38@1,Wait@38 p_startup=0x4e:5:1:6 p_off=0x4e:19:1:20 p_faf=0x4e:36:1:37
+brawl peach grab startup=6 active_end=7 faf=30 iasa=30 end=33 statuses=Catch@1,Wait@33 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl peach nair startup=3 active_end=23 faf=50 iasa=-1 end=50 landing=11 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:2:1:3 p_off=0x62:23:1:24 p_faf=0x62:48:1:49
+brawl peach fair startup=16 active_end=19 faf=55 iasa=-1 end=55 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x63:15:1:16 p_off=0x63:19:1:20 p_faf=0x63:53:1:54
+brawl peach bair startup=6 active_end=19 faf=55 iasa=-1 end=55 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x64:5:1:6 p_off=0x64:19:1:20 p_faf=0x64:53:1:54
+brawl peach uair startup=8 active_end=12 faf=36 iasa=-1 end=36 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@36 p_startup=0x65:7:1:8 p_off=0x65:12:1:13 p_faf=0x65:34:1:35
+brawl peach dair startup=12 active_end=31 faf=40 iasa=-1 end=40 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x66:11:1:12 p_off=0x66:31:1:32 p_faf=0x66:38:1:39
+brawl peach neutral_b startup=-1 active_end=-1 faf=65 iasa=-1 end=65 statuses=274@1,Wait@65 p_faf=0x1d9:63:1:64
+brawl peach side_b startup=-1 active_end=-1 faf=73 iasa=-1 end=73 statuses=275@1,279@22,281@40,Wait@73 p_faf=0x1d0:32:40:72
+brawl peach up_b startup=7 active_end=189 faf=220 iasa=-1 end=220 statuses=276@1,282@41,284@190,Wait@220 p_startup=0x1d4:6:1:7 p_off=0x33:0:190:190 p_faf=0x33:29:190:219
+brawl peach down_b startup=-1 active_end=-1 faf=30 iasa=-1 end=30 statuses=277@1,Wait@30 p_faf=0x1dd:28:1:29
+brawl peach jumpsquat jumpsquat=5
+melee peach attr walk_accel_mul=0.200000003 walk_accel_base=0.100000001 walk_max_vel=0.850000024 ground_friction=0.100000001 dash_initial_velocity=1.20000005 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=1.29999995 jump_startup_time=5 jump_h_initial_velocity=0.699999988 jump_v_initial_velocity=2.20000005 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_max_velocity=1.10000002 hop_v_initial_velocity=1.60000002 air_jump_v_multiplier=0.699999988 air_jump_h_multiplier=0.899999976 gravity=0.0799999982 terminal_velocity=1.5 fast_fall_velocity=2 air_drift_stick_mul=0.0599999987 aerial_drift_base=0.00999999978 air_drift_max=1.10000002 aerial_friction=0.00499999989 weight=90
+melee peach attr_landing landingairn_lag=17 landingairf_lag=25 landingairb_lag=15 landingairhi_lag=15 landingairlw_lag=15
+brawl peach attr walk_initial_velocity=0.200000003 walk_acceleration=0.100000001 walk_maximum_velocity=0.860000014 stopping_velocity=0.0680000037 dash_and_stopturn_initial_velocity=1.5 stopturn_deceleration=0.118100002 stopturn_acceleration=0.0399999991 run_initial_velocity=1.35000002 jump_startup_time=5 jump_h_initial_velocity=0.720000029 jump_v_initial_velocity=1.98000002 ground_to_air_jump_momentum_multiplier=0.699999988 jump_h_maximum_velocity=1.10000002 hop_v_initial_velocity=1.38600004 air_jump_v_multiplier=0.699999988 air_jump_h_multiplier_q=0.899999976 gravity=0.0631999969 terminal_velocity=1.04999995 fastfall_terminal_velocity=1.47000003 air_mobility=0.100000001 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.893000007 horizontal_momentum_decay=0.00999999978 weight=90
+brawl peach attr_landing nair_landing_lag=11 fair_landing_lag=22 bair_landing_lag=9 uair_landing_lag=9 dair_landing_lag=9

@@ -1,0 +1,26 @@
+# Catching a thrown turnip on the ground (ref: ftpickupitem.c:ftpickupitem_80094790 from ftCo_Attack1.c's
+# checkAttack11, ftCo_AttackS3 / Lw3 / Attack100: the attack's own first act is the pick-up when a grabbable item
+# is in reach; ftCo_Catch.c's Z is a grab and picks nothing up). Port 0 runs up, pulls a turnip and throws it at
+# port 1, who presses A as it flies in: ftCo_MS_LightGet, whose script's throw flag takes the turnip from the air
+# into her hand (Item_8026AB54; it goes to state 4, owner 1). She throws it back (LightThrowF) and port 0 stands.
+# The grab range is ItemAttr.x38 scaled by the item's scale each time it is set (it_80274DFC: twice by the throw).
+# Z on the ground is a grab: port 1's Z at 840 is a plain Catch.
+fighters peach peach
+stage last
+skip_entry
+items off
+
+600 0 - 127 0
+664 0 - 0 0
+710 0 B 0 -127
+711 0 - 0 0
+760 0 A 0 0
+761 0 - 0 0
+770 1 A 0 0
+771 1 - 0 0
+815 1 A 0 0
+816 1 - 0 0
+900 0 - 0 0
+1000 1 Z 0 0
+1001 1 - 0 0
+1100 0 - 0 0

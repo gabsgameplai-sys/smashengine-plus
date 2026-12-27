@@ -1,0 +1,9 @@
+# Brawl specials: Samus, the Screw Attack on the ground (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+224 0 - 0 0
+450 0 - 0 0

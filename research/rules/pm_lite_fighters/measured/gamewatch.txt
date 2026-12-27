@@ -1,0 +1,47 @@
+# gamewatch: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee gamewatch movement fullhop=29.0000 shorthop=11.0250 run_speed=1.5000 fall_speed=1.7000 fastfall_speed=2.3000 air_speed=1.0000 slide6=18.0000 slide25=18.0000 hop_vx=0.8000 hop_drift=17.8560 nair_drift=18.4800 fullhop_ticks=51 shorthop_ticks=30 slide6_ticks=24 slide25_ticks=25
+melee gamewatch jab startup=4 active_end=6 faf=16 iasa=16 end=18 statuses=44@1,14@18
+melee gamewatch ftilt startup=13 active_end=30 faf=42 iasa=42 end=45 statuses=53@1,14@45
+melee gamewatch utilt startup=9 active_end=29 faf=30 iasa=-1 end=30 statuses=56@1,14@30
+melee gamewatch dtilt startup=6 active_end=13 faf=26 iasa=26 end=38 statuses=57@1,41@30,14@38
+melee gamewatch fsmash startup=13 active_end=33 faf=42 iasa=42 end=45 statuses=60@1,14@45
+melee gamewatch usmash startup=24 active_end=28 faf=40 iasa=40 end=45 statuses=63@1,14@45
+melee gamewatch dsmash startup=15 active_end=19 faf=35 iasa=-1 end=35 statuses=64@1,14@35
+melee gamewatch dash_attack startup=6 active_end=29 faf=38 iasa=-1 end=38 statuses=50@1,14@38
+melee gamewatch grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee gamewatch nair startup=20 active_end=29 faf=45 iasa=-1 end=45 landing=15 land_kind=1 fell=0 statuses=65@1,29@45
+melee gamewatch fair startup=10 active_end=32 faf=45 iasa=-1 end=45 landing=25 land_kind=1 fell=0 statuses=66@1,29@45
+melee gamewatch bair startup=10 active_end=21 faf=40 iasa=-1 end=40 landing=18 land_kind=1 fell=0 statuses=67@1,29@40
+melee gamewatch uair startup=7 active_end=22 faf=40 iasa=-1 end=40 landing=15 land_kind=1 fell=0 statuses=68@1,29@40
+melee gamewatch dair startup=12 active_end=38 faf=50 iasa=-1 end=50 landing=20 land_kind=1 fell=0 statuses=69@1,29@50
+melee gamewatch neutral_b startup=18 active_end=21 faf=50 iasa=-1 end=50 statuses=353@1,14@50
+melee gamewatch side_b startup=16 active_end=29 faf=50 iasa=-1 end=50 statuses=362@1,14@50
+melee gamewatch up_b startup=1 active_end=37 faf=84 iasa=-1 end=118 statuses=373@1,35@40,43@78,14@118
+melee gamewatch down_b startup=-1 active_end=-1 faf=50 iasa=-1 end=50 statuses=375@1,14@50
+melee gamewatch jumpsquat jumpsquat=4
+brawl gamewatch movement fullhop=27.5211 shorthop=13.2715 run_speed=1.5530 fall_speed=1.2400 fastfall_speed=1.7360 air_speed=1.0810 slide6=14.3556 slide25=19.4003 hop_vx=0.9424 hop_drift=28.5682 nair_drift=28.5682 fullhop_ticks=58 shorthop_ticks=38 slide6_ticks=16 slide25_ticks=25
+brawl gamewatch jab startup=4 active_end=6 faf=16 iasa=16 end=18 statuses=Attack@1,Wait@18 p_startup=0x48:3:1:4 p_off=0x48:6:1:7 p_faf=0x48:14:1:15
+brawl gamewatch ftilt startup=10 active_end=15 faf=38 iasa=38 end=45 statuses=39@1,Wait@45 p_startup=0x50:9:1:10 p_off=0x50:15:1:16 p_faf=0x50:36:1:37
+brawl gamewatch utilt startup=13 active_end=21 faf=30 iasa=-1 end=30 statuses=40@1,Wait@30 p_startup=0x54:12:1:13 p_off=0x54:21:1:22 p_faf=0x54:28:1:29
+brawl gamewatch dtilt startup=6 active_end=15 faf=26 iasa=26 end=37 statuses=41@1,Squat_Rv@30,Wait@37 p_startup=0x55:5:1:6 p_off=0x55:15:1:16 p_faf=0x55:24:1:25
+brawl gamewatch fsmash startup=17 active_end=34 faf=43 iasa=-1 end=43 statuses=Attack_S4_Start@1,Attack_S4@8,Wait@43 p_startup=0x58:9:8:17 p_off=0x58:27:8:35 p_faf=0x58:34:8:42
+brawl gamewatch usmash startup=24 active_end=28 faf=39 iasa=39 end=44 statuses=48@1,50@18,Wait@44 p_startup=0x5d:6:18:24 p_off=0x5d:11:18:29 p_faf=0x5d:20:18:38
+brawl gamewatch dsmash startup=15 active_end=19 faf=34 iasa=-1 end=34 statuses=45@1,47@8,Wait@34 p_startup=0x60:7:8:15 p_off=0x60:12:8:20 p_faf=0x60:25:8:33
+brawl gamewatch dash_attack startup=6 active_end=29 faf=38 iasa=-1 end=38 statuses=38@1,Wait@38 p_startup=0x4e:5:1:6 p_off=0x4e:29:1:30 p_faf=0x4e:36:1:37
+brawl gamewatch grab startup=6 active_end=7 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl gamewatch nair startup=7 active_end=25 faf=35 iasa=-1 end=35 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@35 p_startup=0x62:6:1:7 p_off=0x62:25:1:26 p_faf=0x62:33:1:34
+brawl gamewatch fair startup=10 active_end=32 faf=45 iasa=-1 end=45 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@45 p_startup=0x63:9:1:10 p_off=0x63:32:1:33 p_faf=0x63:43:1:44
+brawl gamewatch bair startup=10 active_end=22 faf=40 iasa=-1 end=40 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x64:9:1:10 p_off=0x64:22:1:23 p_faf=0x64:38:1:39
+brawl gamewatch uair startup=6 active_end=22 faf=40 iasa=-1 end=40 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x65:5:1:6 p_off=0x65:22:1:23 p_faf=0x65:38:1:39
+brawl gamewatch dair startup=12 active_end=38 faf=50 iasa=-1 end=50 landing=15 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x66:11:1:12 p_off=0x66:38:1:39 p_faf=0x66:48:1:49
+brawl gamewatch neutral_b startup=18 active_end=20 faf=50 iasa=-1 end=50 statuses=274@1,Wait@50 p_startup=0x1ce:17:1:18 p_off=0x1ce:20:1:21 p_faf=0x1ce:48:1:49
+brawl gamewatch side_b startup=16 active_end=23 faf=50 iasa=-1 end=50 statuses=275@1,Wait@50 p_startup=0x1d7:15:1:16 p_off=0x1d7:23:1:24 p_faf=0x1d7:48:1:49
+brawl gamewatch up_b startup=2 active_end=29 faf=149 iasa=-1 end=149 statuses=276@1,279@41,280@142,Wait@149 p_startup=0x1e2:1:1:2 p_off=0x1e2:29:1:30 p_faf=0x1e5:6:142:148
+brawl gamewatch down_b startup=-1 active_end=-1 faf=50 iasa=-1 end=50 statuses=281@1,284@37,Wait@50 p_faf=0x1e9:12:37:49
+brawl gamewatch jumpsquat jumpsquat=5
+melee gamewatch attr walk_accel_mul=0.100000001 walk_accel_base=0.100000001 walk_max_vel=1.10000002 ground_friction=0.0599999987 dash_initial_velocity=1.5 dash_accel_mul=0.0599999987 dash_accel_base=0.0199999996 dash_max_velocity=1.5 jump_startup_time=4 jump_h_initial_velocity=1 jump_v_initial_velocity=2.29999995 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_max_velocity=1.5 hop_v_initial_velocity=1.39999998 air_jump_v_multiplier=1 air_jump_h_multiplier=0.899999976 gravity=0.0949999988 terminal_velocity=1.70000005 fast_fall_velocity=2.29999995 air_drift_stick_mul=0.0299999993 aerial_drift_base=0.0199999996 air_drift_max=1 aerial_friction=0.0160000008 weight=60
+melee gamewatch attr_landing landingairn_lag=15 landingairf_lag=25 landingairb_lag=18 landingairhi_lag=15 landingairlw_lag=20
+brawl gamewatch attr walk_initial_velocity=0.100000001 walk_acceleration=0.100000001 walk_maximum_velocity=1.10000002 stopping_velocity=0.0599999987 dash_and_stopturn_initial_velocity=1.5 stopturn_deceleration=0.0822999999 stopturn_acceleration=0.0399999991 run_initial_velocity=1.55299997 jump_startup_time=5 jump_h_initial_velocity=0.949999988 jump_v_initial_velocity=2.06999993 ground_to_air_jump_momentum_multiplier=0.800000012 jump_h_maximum_velocity=1.5 hop_v_initial_velocity=1.449 air_jump_v_multiplier=1 air_jump_h_multiplier_q=0.899999976 gravity=0.0750499964 terminal_velocity=1.24000001 fastfall_terminal_velocity=1.73599994 air_mobility=0.0299999993 air_stopping_mobility=0.0700000003 maximum_h_air_velocity=1.08099997 horizontal_momentum_decay=0.0120000001 weight=75
+brawl gamewatch attr_landing nair_landing_lag=9 fair_landing_lag=22 bair_landing_lag=12 uair_landing_lag=9 dair_landing_lag=15

@@ -1,0 +1,47 @@
+# koopa: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee koopa movement fullhop=31.5700 shorthop=10.6600 run_speed=1.5000 fall_speed=1.9000 fastfall_speed=2.4000 air_speed=0.8000 slide6=13.4400 slide25=18.0000 hop_vx=0.4580 hop_drift=9.3240 nair_drift=9.6900 fullhop_ticks=47 shorthop_ticks=27 slide6_ticks=21 slide25_ticks=25
+melee koopa jab startup=7 active_end=9 faf=21 iasa=21 end=25 statuses=44@1,14@25
+melee koopa ftilt startup=12 active_end=16 faf=37 iasa=37 end=48 statuses=53@1,14@48
+melee koopa utilt startup=7 active_end=10 faf=50 iasa=50 end=55 statuses=56@1,14@55
+melee koopa dtilt startup=14 active_end=31 faf=55 iasa=55 end=70 statuses=57@1,41@60,14@70
+melee koopa fsmash startup=29 active_end=33 faf=66 iasa=66 end=70 statuses=60@1,14@70
+melee koopa usmash startup=16 active_end=30 faf=53 iasa=53 end=60 statuses=63@1,14@60
+melee koopa dsmash startup=14 active_end=32 faf=68 iasa=68 end=70 statuses=64@1,14@70
+melee koopa dash_attack startup=10 active_end=17 faf=56 iasa=56 end=60 statuses=50@1,14@60
+melee koopa grab startup=9 active_end=10 faf=41 iasa=-1 end=41 statuses=212@1,14@41
+melee koopa nair startup=8 active_end=23 faf=48 iasa=48 end=50 landing=30 land_kind=1 fell=0 statuses=65@1,29@50
+melee koopa fair startup=8 active_end=11 faf=42 iasa=42 end=46 landing=30 land_kind=1 fell=0 statuses=66@1,29@46
+melee koopa bair startup=9 active_end=17 faf=50 iasa=-1 end=50 landing=35 land_kind=1 fell=0 statuses=67@1,29@50
+melee koopa uair startup=22 active_end=25 faf=45 iasa=45 end=48 landing=30 land_kind=1 fell=0 statuses=68@1,29@48
+melee koopa dair startup=14 active_end=39 faf=78 iasa=78 end=80 landing=40 land_kind=1 fell=0 statuses=69@1,29@80
+melee koopa neutral_b startup=-1 active_end=-1 faf=93 iasa=-1 end=93 statuses=341@1,342@23,343@63,14@93
+melee koopa side_b startup=16 active_end=18 faf=60 iasa=-1 end=60 statuses=347@1,14@60
+melee koopa up_b startup=5 active_end=46 faf=80 iasa=-1 end=80 statuses=359@1,14@80
+melee koopa down_b startup=42 active_end=47 faf=107 iasa=-1 end=107 statuses=361@1,362@40,363@47,14@107
+melee koopa jumpsquat jumpsquat=8
+brawl koopa movement fullhop=32.6225 shorthop=15.7029 run_speed=1.5270 fall_speed=1.3900 fastfall_speed=1.9460 air_speed=1.0340 slide6=19.2660 slide25=9.6531 hop_vx=0.8994 hop_drift=28.6622 nair_drift=28.6622 fullhop_ticks=56 shorthop_ticks=36 slide6_ticks=24 slide25_ticks=18
+brawl koopa jab startup=6 active_end=8 faf=21 iasa=21 end=30 statuses=Attack@1,Wait@30 p_startup=0x48:5:1:6 p_off=0x48:8:1:9 p_faf=0x48:19:1:20
+brawl koopa ftilt startup=10 active_end=14 faf=38 iasa=38 end=48 statuses=39@1,Wait@48 p_startup=0x50:9:1:10 p_off=0x50:14:1:15 p_faf=0x50:36:1:37
+brawl koopa utilt startup=8 active_end=13 faf=51 iasa=51 end=55 statuses=40@1,Wait@55 p_startup=0x54:7:1:8 p_off=0x54:13:1:14 p_faf=0x54:49:1:50
+brawl koopa dtilt startup=10 active_end=22 faf=46 iasa=46 end=61 statuses=41@1,Squat_Rv@52,Wait@61 p_startup=0x55:9:1:10 p_off=0x55:22:1:23 p_faf=0x55:44:1:45
+brawl koopa fsmash startup=26 active_end=31 faf=66 iasa=66 end=70 statuses=Attack_S4_Start@1,Attack_S4@12,Wait@70 p_startup=0x58:14:12:26 p_off=0x58:20:12:32 p_faf=0x58:53:12:65
+brawl koopa usmash startup=16 active_end=31 faf=52 iasa=52 end=60 statuses=48@1,50@10,Wait@60 p_startup=0x5d:6:10:16 p_off=0x5d:22:10:32 p_faf=0x5d:41:10:51
+brawl koopa dsmash startup=14 active_end=32 faf=67 iasa=67 end=70 statuses=45@1,47@5,Wait@70 p_startup=0x60:9:5:14 p_off=0x60:28:5:33 p_faf=0x60:61:5:66
+brawl koopa dash_attack startup=10 active_end=19 faf=56 iasa=56 end=60 statuses=38@1,Wait@60 p_startup=0x4e:9:1:10 p_off=0x4e:19:1:20 p_faf=0x4e:54:1:55
+brawl koopa grab startup=9 active_end=10 faf=40 iasa=-1 end=40 statuses=Catch@1,Wait@40 p_startup=0x6c:8:1:9 p_off=0x6c:10:1:11 p_faf=0x6c:38:1:39
+brawl koopa nair startup=8 active_end=23 faf=48 iasa=48 end=50 landing=24 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:7:1:8 p_off=0x62:23:1:24 p_faf=0x62:46:1:47
+brawl koopa fair startup=8 active_end=11 faf=42 iasa=42 end=46 landing=24 land_kind=1 fell=0 statuses=51@1,Fall@46 p_startup=0x63:7:1:8 p_off=0x63:11:1:12 p_faf=0x63:40:1:41
+brawl koopa bair startup=9 active_end=15 faf=50 iasa=-1 end=50 landing=35 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x64:8:1:9 p_off=0x64:15:1:16 p_faf=0x64:48:1:49
+brawl koopa uair startup=16 active_end=20 faf=45 iasa=45 end=48 landing=28 land_kind=1 fell=0 statuses=51@1,Fall@48 p_startup=0x65:15:1:16 p_off=0x65:20:1:21 p_faf=0x65:43:1:44
+brawl koopa dair startup=14 active_end=38 faf=78 iasa=78 end=80 landing=40 land_kind=1 fell=0 statuses=51@1,Fall@80 p_startup=0x66:13:1:14 p_off=0x66:38:1:39 p_faf=0x66:76:1:77
+brawl koopa neutral_b startup=-1 active_end=-1 faf=77 iasa=-1 end=77 statuses=274@1,Wait@77 p_faf=0x1d0:29:47:76
+brawl koopa side_b startup=8 active_end=10 faf=38 iasa=-1 end=38 statuses=284@1,Wait@38 p_startup=0x1da:7:1:8 p_off=0x1da:10:1:11 p_faf=0x1da:36:1:37
+brawl koopa up_b startup=6 active_end=39 faf=80 iasa=-1 end=80 statuses=279@1,Wait@80 p_startup=0x1d4:5:1:6 p_off=0x1d4:39:1:40 p_faf=0x1d4:78:1:79
+brawl koopa down_b startup=11 active_end=45 faf=104 iasa=-1 end=104 statuses=281@1,282@40,283@44,Wait@104 p_startup=0x1d6:10:1:11 p_off=0x1d8:2:44:46 p_faf=0x1d8:59:44:103
+brawl koopa jumpsquat jumpsquat=8
+melee koopa attr walk_accel_mul=0.0299999993 walk_accel_base=0.0500000007 walk_max_vel=0.649999976 ground_friction=0.0599999987 dash_initial_velocity=1 dash_accel_mul=0.0399999991 dash_accel_base=0.0199999996 dash_max_velocity=1.5 jump_startup_time=8 jump_h_initial_velocity=1 jump_v_initial_velocity=2.79999995 ground_to_air_jump_momentum_multiplier=0.899999976 jump_h_max_velocity=1 hop_v_initial_velocity=1.60000002 air_jump_v_multiplier=1 air_jump_h_multiplier=0.899999976 gravity=0.129999995 terminal_velocity=1.89999998 fast_fall_velocity=2.4000001 air_drift_stick_mul=0.0299999993 aerial_drift_base=0.0199999996 air_drift_max=0.800000012 aerial_friction=0.00999999978 weight=117
+melee koopa attr_landing landingairn_lag=30 landingairf_lag=30 landingairb_lag=35 landingairhi_lag=30 landingairlw_lag=40
+brawl koopa attr walk_initial_velocity=0.0299999993 walk_acceleration=0.0500000007 walk_maximum_velocity=0.800000012 stopping_velocity=0.0577000007 dash_and_stopturn_initial_velocity=1 stopturn_deceleration=0.0648000017 stopturn_acceleration=0.0399999991 run_initial_velocity=1.52699995 jump_startup_time=8 jump_h_initial_velocity=0.899999976 jump_v_initial_velocity=2.6400001 ground_to_air_jump_momentum_multiplier=0.899999976 jump_h_maximum_velocity=1 hop_v_initial_velocity=1.84800005 air_jump_v_multiplier=1 air_jump_h_multiplier_q=0.899999976 gravity=0.102700002 terminal_velocity=1.38999999 fastfall_terminal_velocity=1.94599998 air_mobility=0.0399999991 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=1.03400004 horizontal_momentum_decay=0.00749999983 weight=120
+brawl koopa attr_landing nair_landing_lag=24 fair_landing_lag=24 bair_landing_lag=35 uair_landing_lag=28 dair_landing_lag=40

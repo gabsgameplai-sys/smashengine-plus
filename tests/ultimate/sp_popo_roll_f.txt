@@ -1,0 +1,16 @@
+# popo: forward rolls each way (shield, the stick flicked toward the facing, left from the start, then right after the roll turned him), with Nana following. The forward roll's flipped motion escape_f_l comes in at frame 19 (claim ult.popo.flip-motion: the root motion after the change). Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_roll_f.txt out.jsonl --ticks 600
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 R 0 0
+346 0 R -1 0
+350 0 R 0 0
+390 0 - 0 0
+430 0 R 0 0
+436 0 R 1 0
+440 0 R 0 0
+480 0 - 0 0

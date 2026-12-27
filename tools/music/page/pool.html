@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main.pool { padding: 4px 16px 40px; max-width: 1100px; }
+  .pool h2 { font-size: 15px; margin: 22px 0 6px; letter-spacing: 0.02em; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; padding: 8px 10px; }
+  .stage h3 { font-size: 13.5px; margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; }
+  .stage h3 .id { color: var(--muted); font-weight: normal; font-size: 12px; }
+  .stage .fb { color: var(--no); background: var(--no-bg); font-size: 11.5px; padding: 1px 6px; border-radius: 4px; font-weight: normal; }
+  table.cands { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cands td, table.cands th { padding: 3px 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  table.cands th { color: var(--muted); font-weight: normal; font-size: 11.5px; border-top: 0; }
+  td.pct { font-variant-numeric: tabular-nums; width: 64px; text-align: right; }
+  td.pct.zero { color: var(--muted); }
+  td.kind { width: 74px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+  .tag.game, .tag.own { color: var(--ok); background: var(--ok-bg); }
+  .tag.song { color: var(--new); background: var(--new-bg); }
+  .tag.theme { color: var(--rep); background: var(--rep-bg); }
+  td.title .ref { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+  td.title .artist { color: var(--muted); }
+  ol.playlist { margin: 4px 0 0; padding-left: 26px; font-size: 13px; }
+  ol.playlist li { padding: 3px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  ol.playlist li:first-child { border-top: 0; }
+  ol.playlist li .t { flex: 1; }
+  ol.playlist li .artist, ol.playlist li .ref { color: var(--muted); }
+  ol.playlist li .ref { font-size: 11.5px; }
+  ol.playlist li.gone .t { color: var(--no); }
+  ol.playlist button { padding: 1px 7px; font-size: 12px; }
+  .add { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .add select.stagepick { max-width: 32em; }
+  .bar { height: 4px; background: var(--accent); border-radius: 2px; opacity: 0.6; margin-top: 2px; }
+  .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .weird .stage h3 .night { color: var(--muted); font-weight: normal; font-size: 11.5px; }
+  .weird ol { margin: 2px 0 0; padding-left: 22px; font-size: 13px; }
+  .weird ol .artist { color: var(--muted); }
+  .weird ol .ref { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>Music</h1>
+    <p class="sub" id="sub">Loading…</p>
+  </div>
+  <div class="actions">
+    <span class="status" id="status" role="status"></span>
+    <button id="reload" type="button" class="quiet">Reload</button>
+    <a class="navlink" href="/">Songs →</a>
+    <a class="navlink" href="/themes.html">Theme editor →</a>
+  </div>
+</header>
+<main class="pool">
+  <p class="note">A match's music, under every theme: <b>by day</b> the stage's own game music (its picked tracks by the game's odds,
+  else the game's own pick); <b>at night</b> a coin toss: half the time the game music as by day, half the time one song of the
+  <b>night playlist</b> below, each as likely. An empty playlist: the game music at night too. Only a weird theme's set stage has its
+  own songs (at the bottom). Changes are saved at once; the numbers are the engine's (smsong pool).</p>
+  <section class="stage" id="playlist"></section>
+  <div id="list"></div>
+  <section class="weird" id="weird"></section>
+</main>
+<script src="pool.js"></script>
+</body>
+</html>

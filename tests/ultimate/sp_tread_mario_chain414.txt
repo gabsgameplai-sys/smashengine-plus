@@ -1,0 +1,15 @@
+# mario: stomps Fox at 387 as sp_tread_mario_h356, then the stick right from 392 and a third jump press at 414: a chain stomp (IW_INT_TREAD_JUMP_COUNT; claim ult.tread-jump.chain). Final Destination, items off. 55f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_mario_chain414.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 X -1 0
+358 0 - -1 0
+386 0 X -1 0
+388 0 - -1 0
+392 0 - 1 0
+414 0 X 1 0
+416 0 - 1 0

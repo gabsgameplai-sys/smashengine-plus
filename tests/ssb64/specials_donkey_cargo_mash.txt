@@ -1,0 +1,55 @@
+# Mashing out of the cargo hold (ref: ftcommoncapture.c:ftCommonCaptureShoulderedProcInterrupt): Fox, shouldered by
+# DK, taps A and moves the stick; after (percent * 0.08 + 14) counts both are knocked away (DK thrown back by the
+# catch release, Fox by the capture release) and Fox's percent / DK's carry end.
+# Hyrule Castle; GO at tick ~391. Fox (port 1) is not a dummy here.
+fighters donkey fox
+stage hyrule
+skip_entry
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+580 1 A 0 0
+581 1 - 0 0
+583 1 A 0 0
+584 1 - 0 0
+586 1 A 0 0
+587 1 - 0 0
+589 1 A 0 0
+590 1 - 0 0
+592 1 A 0 0
+593 1 - 0 0
+595 1 A 0 0
+596 1 - 0 0
+598 1 A 0 0
+599 1 - 0 0
+601 1 A 0 0
+602 1 - 0 0
+604 1 A 0 0
+605 1 - 0 0
+607 1 A 0 0
+608 1 - 0 0
+610 1 A 0 0
+611 1 - 0 0
+613 1 A 0 0
+614 1 - 0 0
+616 1 A 0 0
+617 1 - 0 0
+619 1 A 0 0
+620 1 - 0 0
+622 1 A 0 0
+623 1 - 0 0
+625 1 A 0 0
+626 1 - 0 0
+628 1 A 0 0
+629 1 - 0 0
+631 1 A 0 0
+632 1 - 0 0
+634 1 A 0 0
+635 1 - 0 0
+637 1 A 0 0
+638 1 - 0 0
+700 1 - 0 0

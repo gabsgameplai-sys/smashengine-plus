@@ -1,0 +1,13 @@
+# trail (Sora): Fire, then Thunder from Battlefield's right platform (bolts over the top platform and the left one: floor, platform and the 90-unit fall). Wave 35a.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_thun_bf.txt out.jsonl --ticks 800
+fighters trail fox
+stage battlefield
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 B 0 0
+482 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0

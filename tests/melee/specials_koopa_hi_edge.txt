@@ -1,0 +1,14 @@
+# Bowser's Whirling Fortress spinning off Final Destination's left edge (ref: ftKp_SpecialHi_Coll: ft_80082708 leaves the floor, the spin goes on as SpecialAirHi from the same frame, ClampSelfVelX x64, the shell hurtboxes by the air flag) and then falling into the blast zone.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -60 0
+170 0 - 0 0
+178 0 B -80 127
+179 0 - -100 0
+250 0 - 0 0
+480 0 - 0 0

@@ -1,0 +1,27 @@
+# Donkey Kong's partly charged Giant Punch connecting (ref: ftdonkeyspecialn.c ftDk_SpecialN_Anim): the
+# punch's two hitboxes are set to their own damage plus damage_per_swing a stored swing (ftColl_8007ABD0,
+# the hitbox's staled damage read back and staled again) and the punch lunges per swing. DK runs up to a
+# standing Marth dummy on Final Destination, swings a few times and punches. Then from a full jump the
+# wind-up in the air (SpecialAirNStart, SpecialAirNLoop) and the punch (SpecialAirN), which lands and
+# carries on on the ground with its hitboxes (SpecialN, ftDk_MF_SpecialN_Coll). (A short hop's wind-up
+# lands exactly on the standing height: claim melee.env.land-at-offset.)
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 0 0
+211 0 - 0 0
+290 0 B 0 0
+291 0 - 0 0
+400 0 X 0 0
+410 0 - 0 0
+425 0 B 0 0
+426 0 - 0 0
+440 0 B 0 0
+441 0 - 0 0
+520 0 - 0 0

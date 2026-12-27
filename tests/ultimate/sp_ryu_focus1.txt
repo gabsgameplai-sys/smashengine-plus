@@ -1,0 +1,11 @@
+# ryu: Focus Attack (down B) tapped (level 1, released at once; no crumple) with Fox (port 1) dashing in. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_focus1.txt out.jsonl --ticks 600
+fighters ryu fox
+stage end
+items off
+
+
+330 1 - 1 0
+340 0 B 0 -1
+346 0 - 0 0
+348 1 - 0 0

@@ -1,0 +1,11 @@
+# duckhunt: a 10-tick dash toward the idle Fox, then the can (neutral B): it comes down on him (2.79 at 388) and bursts in the next record (12.6 at 389). Recorded 2026-12-19 (PT1219).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_canburst_a.txt out.jsonl --ticks 600
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 - 0 0
+322 0 B 0 0
+324 0 - 0 0

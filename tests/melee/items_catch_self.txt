@@ -1,0 +1,30 @@
+# Catching her own turnip (ref: ftpickupitem.c, as items_catch_ground): Peach pulls a turnip, smash-throws it
+# straight up (LightThrowHi4), and catches it on its way down with A (LightGet, tick 298 of the fall) and throws
+# it up again (the same grab range, scaled again by the throw). Then a second one is thrown up and caught in a
+# full hop with Z (ftCo_800D7100) and thrown down the way she faces (LightThrowAirF).
+# (The dummy stands: port 1 is a no-input fighter.)
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 0
+180 0 A 0 127
+181 0 - 0 0
+298 0 A 0 0
+299 0 - 0 0
+322 0 A 0 127
+323 0 - 0 0
+450 0 B 0 -127
+451 0 - 0 0
+500 0 A 0 127
+501 0 - 0 0
+602 0 X 0 0
+603 0 - 0 0
+614 0 Z 0 0
+615 0 - 0 0
+632 0 A 0 0
+633 0 - 0 0
+800 0 - 0 0

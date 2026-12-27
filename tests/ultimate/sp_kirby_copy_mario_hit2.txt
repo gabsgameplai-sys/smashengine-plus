@@ -1,0 +1,27 @@
+# kirby: as sp_kirby_copy_mario_hit with the mario's run left a few ticks later (dash attack at 546, jabs at 570, 585, 600, 615, 630): a second draw of the copy's damage drop (special_n_damage_drop_prob 0.7). Neutral B at 690. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_copy_mario_hit2.txt out.jsonl --ticks 760
+fighters kirby mario
+stage end
+items off
+
+340 0 - -1 0
+368 0 - 0 0
+372 0 B 0 0
+374 0 - 0 0
+425 0 B 0 0
+427 0 - 0 0
+526 1 - -1 0
+546 1 A -1 0
+548 1 - 0 0
+570 1 A 0 0
+572 1 - 0 0
+585 1 A 0 0
+587 1 - 0 0
+600 1 A 0 0
+602 1 - 0 0
+615 1 A 0 0
+617 1 - 0 0
+630 1 A 0 0
+632 1 - 0 0
+690 0 B 0 0
+692 0 - 0 0

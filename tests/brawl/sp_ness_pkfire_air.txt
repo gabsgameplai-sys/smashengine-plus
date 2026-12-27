@@ -1,0 +1,11 @@
+# Brawl: PK Fire in the air.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+
+236 0 B -127 0
+238 0 - 0 0

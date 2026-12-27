@@ -1,0 +1,12 @@
+# Final Cutter into Fox (the rise's four sword hitboxes, then the downward one on the fall) and the shockwave on landing.
+fighters kirby fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+270 0 - 0 0
+300 0 B 0 90
+302 0 - 0 0
+420 0 - 0 0

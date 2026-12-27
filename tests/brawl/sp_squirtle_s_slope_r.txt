@@ -1,0 +1,11 @@
+# Brawl specials: Squirtle's Withdraw on the stage's steep edge slope (Yoshi's Island, Brawl). Port 0 (pokezenigame, x=+60, facing left)
+# slides right, down the right edge's slope (about 30 degrees); port 1 (Fox, x=-60, standing).
+fighters pokezenigame_solo fox
+stage crayon
+items off
+dummy 1
+
+220 0 B 127 0
+222 0 - 127 0
+224 0 - 0 0
+560 0 - 0 0

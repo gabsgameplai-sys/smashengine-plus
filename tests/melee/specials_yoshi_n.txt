@@ -1,0 +1,13 @@
+# Yoshi's Egg Lay (neutral B, ftyoshispecialn.c) into a standing dummy: the tongue's catch hitboxes (SpecialN1), the victim pulled in (CaptureYoshi, SpecialN1_0), swallowed and hidden (SpecialN2_0, ftCo_800BBC88), laid as an egg (ftCo_800BBED4: YoshiEgg), 5% from the throw hitbox, and the egg's mash-out (ftCo_YoshiEgg_Anim).
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+180 0 - 0 0
+250 0 B 0 0
+251 0 - 0 0
+500 0 - 0 0

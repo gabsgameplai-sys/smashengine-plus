@@ -1,0 +1,11 @@
+# palutena: Explosive Flame (side B) at Fox, who holds his shield (port 1: R from tick 340), then Autoreticle (B) at the shield. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_flameshield.txt out.jsonl --ticks 800
+fighters palutena fox
+stage end
+items off
+
+340 1 R 0 0
+360 0 B -1 0
+362 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0

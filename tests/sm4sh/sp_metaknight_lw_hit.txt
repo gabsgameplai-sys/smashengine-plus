@@ -1,0 +1,10 @@
+# metaknight dashes 59 ticks from a standing Fox (gap 15.4), then: dashes to a standing Fox and presses B down (the cape's attack).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_metaknight_lw_hit.txt out.jsonl --ticks 639
+fighters metaknight fox
+stage end
+items off
+
+300 0 - 1 0
+359 0 - 0 0
+399 0 B 0 -1
+400 0 - 0 0

@@ -1,0 +1,19 @@
+# Donkey Kong's Headbutt in the air (SpecialAirS) against a grounded Marth dummy at 40%: it jumps toward it and headbutts in
+# the air. The air hitbox is not of the Ground element: the dummy is launched (DamageFlyN), not buried (that is the grounded
+# headbutt's, specials_dk_s). DK lands on the ground state (the air to ground switch) and walks on.
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 40
+
+130 0 - 127 0
+185 0 - 0 0
+218 0 X 127 0
+219 0 - 127 0
+229 0 B 127 0
+230 0 - 127 0
+300 0 - 0 0
+600 0 - 0 0

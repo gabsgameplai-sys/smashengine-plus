@@ -1,0 +1,16 @@
+# pzenigame: normals script 'nrm_air2' (dair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pzenigame_nrm_dair.txt out.jsonl --ticks 584
+fighters pzenigame fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+443 0 - -0.35 0
+448 0 - 0 0
+450 0 X -0.5 0
+452 0 - -0.5 0
+463 0 - -0.5 0 0 -1
+465 0 - 0 0
+466 0 - 0 0

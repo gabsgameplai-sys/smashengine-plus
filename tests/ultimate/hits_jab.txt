@@ -1,0 +1,23 @@
+# Mario (port 0) jabs a standing no-input Fox (port 1) five times, one first jab each, so stale-move
+# negation (VS rules) shows as falling damage. Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_jab.txt out.jsonl --ticks 600
+# Seed 0x5EED5EED: Mario starts at x=36 facing left, Fox at x=-36 facing right.
+fighters mario fox
+stage end
+items off
+dummy 1
+
+# dash left, release (run brake) to stop near Fox
+300 0 - -1 0
+330 0 - 0 0
+# five single jabs, 40 ticks apart
+380 0 A 0 0
+382 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+460 0 A 0 0
+462 0 - 0 0
+500 0 A 0 0
+502 0 - 0 0
+540 0 A 0 0
+542 0 - 0 0

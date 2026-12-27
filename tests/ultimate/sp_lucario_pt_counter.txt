@@ -1,0 +1,14 @@
+# lucario: both dash in, Double Team (down B) at 318, Fox jabs into it at 328 (port 1, A): the counter's split, appear and attack (playtest 2026-12-19, lucario-fox note 1). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_pt_counter.txt out.jsonl --ticks 600
+fighters lucario fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - 1 0
+316 0 - 0 0
+316 1 - 0 0
+318 0 B 0 -1
+320 0 - 0 0
+328 1 A 0 0
+330 1 - 0 0

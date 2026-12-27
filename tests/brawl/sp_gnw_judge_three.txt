@@ -1,0 +1,13 @@
+# Brawl specials: Judge three times in a row (Final Destination).
+# Port 0 is Game & Watch (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0
+290 0 B -127 0
+292 0 - 0 0
+360 0 B -127 0
+362 0 - 0 0

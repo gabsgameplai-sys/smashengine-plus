@@ -1,0 +1,12 @@
+# Kazuya: the Rage state's effect on the knockback he takes. The control: Kazuya at 102.268 percent without having been hit (no rage). Fox then forward-smashes him (stick flick toward him with A, released at once) at 430. Final Destination, items off. (wave 39g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w39_norage_smash.txt out.jsonl --ticks 560
+fighters demon fox
+stage end
+items off
+percent 0 102.268
+
+300 0 - -1 0
+336 0 - 0 0
+428 1 - 0 0
+430 1 A 1 0
+432 1 - 0 0

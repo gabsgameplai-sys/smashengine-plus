@@ -1,0 +1,12 @@
+# Brawl specials: Falco's side special in the air (Final Destination).
+# Port 0 (x=+60, facing left) full-hops on tick 220 and presses side-B on tick 232; port 1 is a dummy.
+# Expect: SpecialAirSStart, the dash, SpecialAirSEnd and the fall special.
+fighters falco falco
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B -100 0
+234 0 - 0 0

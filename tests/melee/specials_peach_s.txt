@@ -1,0 +1,21 @@
+# Peach Bomber (ref: ftpeachspecials.c) whiffed on Final Destination; port 1 stands still at x=60.
+# 1) A smash side-B toward the dummy (the stick flicked with B: the faster jump), whiffing short:
+#    SpecialSStart, SpecialAirSJump, SpecialAirSEnd_0, landing into SpecialSEnd.
+# 2) A tilted side-B backward (stick held first): she turns around and does the slow one.
+# 3) From a short hop, an air side-B (SpecialAirSStart ... SpecialAirSEnd_0, falls and lands).
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 0 0
+240 0 - -60 0
+245 0 B -60 0
+246 0 - 0 0
+350 0 X 0 0
+351 0 - 0 0
+358 0 B 127 0
+359 0 - 0 0
+480 0 - 0 0

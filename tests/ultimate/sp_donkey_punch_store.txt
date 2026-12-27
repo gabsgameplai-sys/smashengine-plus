@@ -1,0 +1,14 @@
+# donkey: Giant Punch (B) charged 60 ticks and cancelled with the shield (the charge is kept), then a dash at an idle Fox and the stored punch (B tap). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_punch_store.txt out.jsonl --ticks 720
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+400 0 R 0 0
+406 0 - 0 0
+470 0 - -1 0
+492 0 - 0 0
+496 0 B 0 0
+498 0 - 0 0

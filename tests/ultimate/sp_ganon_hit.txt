@@ -1,0 +1,11 @@
+# ganon: a dash at an idle Fox, then Warlock Punch (neutral B). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_hit.txt out.jsonl --ticks 700
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+344 0 - 0 0
+348 0 B 0 0
+350 0 - 0 0

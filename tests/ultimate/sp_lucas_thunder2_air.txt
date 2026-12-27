@@ -1,0 +1,29 @@
+# lucas: PK Thunder 2 in the air: two jumps, up special near the top, the head steered round under him and up into him from below on his right (SPECIAL_HI_ATTACK up and to the left). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucas_thunder2_air.txt out.jsonl --ticks 620
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+354 0 X 0 0
+356 0 - 0 0
+369 0 - 0 1
+370 0 B 0 1
+372 0 - 0 1
+391 0 - 0.28 -0.96
+394 0 - 0.21 -0.98
+397 0 - 0.11 -0.99
+400 0 - -0.02 -1
+403 0 - -0.15 -0.99
+406 0 - -0.29 -0.96
+409 0 - -0.41 -0.91
+412 0 - -0.52 -0.85
+415 0 - -0.61 -0.8
+418 0 - -0.67 -0.74
+421 0 - -0.72 -0.7
+424 0 - -0.75 -0.67
+427 0 - -0.85 0.53
+430 0 - -0.7 0.72
+510 0 - 0 0

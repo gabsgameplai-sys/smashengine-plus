@@ -1,0 +1,16 @@
+# rockman: a Metal Blade thrown down sticks in the floor; Mega Man walks to it, picks it up with A and smash-throws it at Fox. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_item_rockman_blade_pickup.txt out.jsonl --ticks 800
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+341 0 - 0 -1
+352 0 - 0 0
+400 0 - -0.5 0
+416 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0
+500 0 A -1 0
+502 0 - 0 0

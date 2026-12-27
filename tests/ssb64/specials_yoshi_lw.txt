@@ -1,0 +1,24 @@
+# Yoshi Bomb (SpecialLw; ref: ftyoshispeciallw.c, wpyoshistar.c): the hop (SpecialLwStart: airborne at once, the
+# motion's TransN the velocity), the held drop at 150 a frame (SpecialAirLwLoop) and the landing (SpecialLwLanding,
+# whose script sends two stars out); then the same move from a jump (SpecialAirLwStart), landing short of a
+# standing Mario, so the stars reach him, and a Bomb that ends on a ceiling-less drop off the stage's edge.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left (a dummy). GO at tick ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+# on the ground, standing still
+400 0 B 0 -80
+401 0 - 0 0
+# walk up to Mario and bomb him
+520 0 - 50 0
+560 0 - 0 0
+570 0 B 0 -80
+571 0 - 0 0
+# a jump, then the bomb in the air
+760 0 U 0 0
+761 0 - 0 0
+780 0 B 0 -80
+781 0 - 0 0
+1000 0 - 0 0

@@ -1,0 +1,14 @@
+# donkey kong breaks Mario's shield with two forward smashes; Mario does no input: the dizzy time (FURAFURA) to its end.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_furafura_idle.txt out.jsonl --ticks 1500
+fighters donkey mario
+stage end
+items off
+
+340 0 - -1 0
+362 0 - 0 0
+380 1 R 0 0
+440 0 A -1 0
+442 0 - 0 0
+520 0 A -1 0
+522 0 - 0 0
+700 1 - 0 0

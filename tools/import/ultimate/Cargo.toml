@@ -1,0 +1,11 @@
+[package]
+name = "ultx"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hash40 = "1.3"
+prc-rs = { version = "1.6", features = ["xml-feat"] }
+smash-arc = { version = "0.6", features = ["libzstd"] }
+capstone = { version = "0.14", default-features = false, features = ["full", "std", "arch_arm64"] }
+cpp_demangle = "0.5"

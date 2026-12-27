@@ -1,0 +1,13 @@
+# jungle64's Omega form (StageID end_dk_jungle; claims ult.stage.form-end, ult.stage.blast): rebirth's script on it: the KO at the bottom blast zone and the respawn.
+#   probes/switch/run_probe.py tests/ultimate/forms/jungle64_end_rebirth.txt out.jsonl --ticks 960
+# Mario self-destructs off the right edge and revives on the platform, waits it out.
+#   probes/switch/run_probe.py tests/ultimate/rebirth.txt out.jsonl --ticks 960
+# Mario (port 0) runs right off the edge and holds down (fast fall, no ledge catch) until he is KO'd
+# (Dead, Standby); he revives on the platform (Rebirth), waits until it ends and falls onto the stage.
+fighters mario fox
+stage end_dk_jungle
+items off
+dummy 1
+300 0 - 1 0
+330 0 - 0 -1
+420 0 - 0 0

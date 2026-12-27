@@ -1,0 +1,11 @@
+# sp_ivysaur_s_hit variant: Fox (port 1) walks toward the Pokemon for 18 ticks after the move began (off the knife edge of the first contact).
+fighters pokefushigisou_solo fox
+stage final
+items off
+
+220 0 B -127 0
+222 0 - -127 0
+223 1 - 64 0
+224 0 - 0 0
+241 1 - 0 0
+560 0 - 0 0

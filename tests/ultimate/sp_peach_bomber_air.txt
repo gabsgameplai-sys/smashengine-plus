@@ -1,0 +1,12 @@
+# peach: the Bomber in the air after a full jump, with a smash input away from Fox (it ends in AWAY_END and falls off the stage). Final Destination, items off, an idle Fox 72 units away.
+#   The trace is the first 500 records of a longer recording (the script went on with three more specials from 520, 1260 ticks); the suite compares to 500.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_bomber_air.txt out.jsonl --ticks 500
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 1 0
+328 0 - 0 0

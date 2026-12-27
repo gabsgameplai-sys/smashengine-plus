@@ -1,0 +1,11 @@
+# mariod: a long dash up to an idle Fox, then Super Sheet (side B) point blank (the sheet turns him round: hit and reverse), then the Doctor Tornado (down B). Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_w42e_sheet_hit.txt out.jsonl --ticks 800
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+340 0 - 0 0
+348 0 B -1 0
+350 0 - 0 0

@@ -1,0 +1,11 @@
+# miiswordsman walks to 35, side B at 400; loadout 1311: Chakram
+#   probes/cemu/run_probe.py tests/sm4sh/mii_sw_s3.txt out.jsonl --ticks 600
+fighters miiswordsman fox
+loadout 0 1311
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+400 0 B 1 0
+402 0 - 0 0

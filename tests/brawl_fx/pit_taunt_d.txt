@@ -1,0 +1,9 @@
+# Pit taunt d (effects only)
+fighters pit fox
+stage final
+items off
+dummy 1
+
+240 0 d 0 0
+246 0 - 0 0
+400 0 - 0 0

@@ -1,0 +1,15 @@
+# Sheik's Chain in the air near the ledge, B at 296 (the air tether; effects-only)
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+246 0 X 127 0
+248 0 - 127 0
+262 0 X 127 0
+264 0 - 127 0
+280 0 - 0 0
+296 0 B -127 0
+300 0 - -127 0
+480 0 - 0 0

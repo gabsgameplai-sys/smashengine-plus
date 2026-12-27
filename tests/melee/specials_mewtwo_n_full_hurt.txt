@@ -1,0 +1,18 @@
+# Mewtwo hit while holding a full Shadow Ball (ref: ftMt_SpecialN_OnDeath: the charge is only reset when it is not full): Samus's
+# missile (port 1) hits him in LoopFull; the ball in his hand goes but x2230 stays at the top, so the next B makes a full ball at
+# once (the Start state ends in End) and shoots it. He first walks to the middle. GO is at tick 123.
+fighters mewtwo samus
+stage last
+skip_entry
+items off
+
+125 0 - 127 0
+140 0 - 0 0
+160 0 B 0 0
+161 0 - 0 0
+290 1 B -127 0
+291 1 - -127 0
+292 1 - 0 0
+440 0 B 0 0
+441 0 - 0 0
+750 0 - 0 0

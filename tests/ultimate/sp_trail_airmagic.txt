@@ -1,0 +1,17 @@
+# trail (Sora): Fire on the ground, then Thunder and Blizzard each after a full jump (the air casts of the spell list). Wave 35a.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_airmagic.txt out.jsonl --ticks 960
+fighters trail fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 X 0 0
+482 0 - 0 0
+506 0 B 0 0
+508 0 - 0 0
+720 0 X 0 0
+722 0 - 0 0
+746 0 B 0 0
+748 0 - 0 0

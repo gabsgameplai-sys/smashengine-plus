@@ -1,0 +1,47 @@
+# Samus's Charge Shot (ref: ftsamusspecialn.c, wpsamuschargeshot.c) and its stored charge
+# (SSB64PassiveVars.samus):
+#   1. B: the start (faster the more charge is stored), then the loop holds the shot in her cannon (a
+#      weapon without a hitbox) and adds a level every 20 frames; Z stores the level, the shot put away;
+#      B again starts from it, and the next B fires it (the level's speed, damage and size), the recoil
+#      pushing her back;
+#   2. a full charge (7 levels): she stops by herself and the next B fires at once;
+#   3. in the air the start always fires (the stored level, here 0): the recoil pushes her back and lifts
+#      her (less with each air shot until she lands: charge_recoil); a second air start that lands carries
+#      on on the ground (ftSamusSpecialAirNStartSwitchStatusGround) and fires there.
+# Hyrule Castle: Samus 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters samus mario
+stage hyrule
+skip_entry
+dummy 1
+
+# 1. charge, store with Z, charge on, fire at Mario
+400 0 B 0 0
+401 0 - 0 0
+450 0 Z 0 0
+451 0 - 0 0
+480 0 B 0 0
+481 0 - 0 0
+520 0 B 0 0
+521 0 - 0 0
+# 2. a full charge, then fire at once
+600 0 B 0 0
+601 0 - 0 0
+800 0 B 0 0
+801 0 - 0 0
+# 3. an air shot, then a second start falling onto the floor
+900 0 U 0 0
+901 0 - 0 0
+906 0 B 0 0
+907 0 - 0 0
+951 0 B 0 0
+952 0 - 0 0
+# 4. two air shots in one airtime (a double jump between): the second's recoil lifts less
+1100 0 U 0 0
+1101 0 - 0 0
+1106 0 B 0 0
+1107 0 - 0 0
+1152 0 U 0 0
+1153 0 - 0 0
+1156 0 B 0 0
+1157 0 - 0 0
+1260 0 - 0 0

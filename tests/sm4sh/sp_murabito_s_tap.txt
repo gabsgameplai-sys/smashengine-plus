@@ -1,0 +1,9 @@
+# murabito taps B forward (SpecialS: Lloid Rocket) 120 from a standing Fox: the rocket's flight.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_s_tap.txt out.jsonl --ticks 560
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

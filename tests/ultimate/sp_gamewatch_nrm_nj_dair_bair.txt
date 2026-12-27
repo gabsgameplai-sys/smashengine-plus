@@ -1,0 +1,21 @@
+# gamewatch: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gamewatch_nrm_nj_dair_bair.txt out.jsonl --ticks 679
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+408 0 - 0 0
+428 0 X 0 0
+430 0 - 0 0
+441 0 - 0 0 0 -1
+443 0 - 0 0
+444 0 - 0 0
+511 0 - -1 0
+517 0 - 0 0
+530 0 X -0.5 0
+532 0 - -0.5 0
+543 0 - -0.5 0 1 0
+545 0 - 0 0
+546 0 - 0 0

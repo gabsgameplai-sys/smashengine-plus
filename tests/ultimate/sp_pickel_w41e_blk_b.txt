@@ -1,0 +1,15 @@
+# pickel: Create Block with materials made away from the start spot (wave 41, task 57e; the camera-range decay of a far block, ult.pickel.block-camera). A 26-tick dash left from x=36, a 300-tick dig (340 .. 640), a full hop (700) and the neutral special at its top (723), then nothing to tick 900. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_w41e_blk_b.txt out.jsonl --ticks 900
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 - 0 0
+340 0 B 0 0
+640 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+723 0 B 0 0
+725 0 - 0 0

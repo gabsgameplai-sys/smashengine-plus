@@ -1,0 +1,28 @@
+# roy: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_roy_air2.txt out.jsonl --ticks 669
+# blind (the sim lands no hit at any stand-off; the stand-off is a guess): dair
+fighters roy fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+346 0 - 0 0
+368 0 X 0.5 0
+370 0 - 0.5 0
+377 0 A 0.5 0.7
+379 0 - 0 0
+380 0 - 0 0
+428 0 - -1 0
+446 0 - 0 0
+468 0 X 0 0
+470 0 - 0 0
+477 0 A 0 -1
+479 0 - 0 0
+532 0 - 1 0
+536 0 - 0 0
+571 0 X 0.5 0
+573 0 - 0.5 0
+580 0 A -1 0
+582 0 - 0 0
+583 0 - 0 0

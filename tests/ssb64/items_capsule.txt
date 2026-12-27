@@ -1,0 +1,19 @@
+# The capsule picked up, thrown and broken (ref: ftCommonGetCheckInterruptCommon, itMainSetFighterHold, ftCommonItemThrow,
+# itCapsuleThrownProcMap, itCapsuleCommonProcHit, itCapsuleExplodeInitVars): the spawner (Hyrule Castle, very high, only
+# the containers: mask 0xF) drops a capsule at x -750; Fox walks to it and his jab picks it up, a second A throws it (the
+# light forward throw); it breaks where it lands and, with no item toggled to come out of it, explodes (the capsule's
+# attack events, ExplodeL).
+# --ticks 1400
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 f
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1205 1 A 0 0
+1206 1 - 0 0
+1215 1 A 0 0
+1216 1 - 0 0
+1300 1 - 0 0

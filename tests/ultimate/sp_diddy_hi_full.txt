@@ -1,0 +1,9 @@
+# diddy: Rocketbarrel Boost (up B) held 120 ticks with no one near (the full burn and what follows). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_hi_full.txt out.jsonl --ticks 900
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+460 0 - 0 0

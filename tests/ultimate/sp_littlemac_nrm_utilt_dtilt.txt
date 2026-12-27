@@ -1,0 +1,17 @@
+# littlemac: normals script 'nrm_tilts' (utilt dtilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_nrm_utilt_dtilt.txt out.jsonl --ticks 752
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+394 0 - 0 0
+409 0 A 0 0.6
+411 0 - 0 0
+483 0 - -1 0
+515 0 - 0 0
+539 0 - -0.35 0
+544 0 - 0 0
+546 0 A 0 -0.6
+548 0 - 0 0

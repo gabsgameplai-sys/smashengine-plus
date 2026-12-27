@@ -1,0 +1,20 @@
+# Brawl specials: Yoshi's Egg Throw four times in a row, each as soon as the last one ends (55 ticks apart), so a new egg is made and thrown
+# while the last one still bursts (the playtest of 2026-12-03: "two eggs can't exist at once: every other egg is invisible"). Final Destination.
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - 0 127
+226 0 - 0 0
+275 0 B 0 127
+277 0 - 0 127
+281 0 - 0 0
+330 0 B 0 127
+332 0 - 0 127
+336 0 - 0 0
+385 0 B 0 127
+387 0 - 0 127
+391 0 - 0 0
+520 0 - 0 0

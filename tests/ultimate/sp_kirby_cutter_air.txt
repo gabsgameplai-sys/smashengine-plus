@@ -1,0 +1,12 @@
+# kirby: a dash and a full jump toward an idle Fox, then Final Cutter (up B) in the air beside him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kirby_cutter_air.txt out.jsonl --ticks 800
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 X -1 0
+358 0 - -1 0
+380 0 B 0 1
+382 0 - 0 0

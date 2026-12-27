@@ -1,0 +1,14 @@
+# Brawl specials: Sheik's Needle Storm in the air: a charge, then a throw (Final Destination).
+# Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60).
+fighters sheik fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0
+252 0 B 0 0
+254 0 - 0 0
+460 0 - 0 0

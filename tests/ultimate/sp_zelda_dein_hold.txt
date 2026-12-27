@@ -1,0 +1,14 @@
+# zelda: Din's Fire held and steered (side B toward Fox, the stick pushed up then down, released after 60 ticks), then a plain hold of 30 ticks without a stick, 220 ticks later. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_zelda_dein_hold.txt out.jsonl --ticks 800
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+350 0 B 0 1
+370 0 B 0 -1
+400 0 - 0 0
+560 0 B -1 0
+590 0 B -1 0
+592 0 - 0 0

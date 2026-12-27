@@ -1,0 +1,11 @@
+# buddy: Egg Firing held 100 ticks at an idle Fox 72 units away (the repeated eggs), then a tap. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_egghit.txt out.jsonl --ticks 800
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+440 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

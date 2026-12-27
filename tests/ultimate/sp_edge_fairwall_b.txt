@@ -1,0 +1,17 @@
+# edge (Sephiroth): as sp_edge_fairwall_a with the forward air at 431, about 8 out and level with the floor. No input after. PB-T-TETHER.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_fairwall_b.txt out.jsonl --ticks 760
+fighters edge fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+410 0 - -1 0
+428 0 - 0 0
+431 0 A -1 0
+433 0 - 0 0

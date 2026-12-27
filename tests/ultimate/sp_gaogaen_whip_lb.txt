@@ -1,0 +1,13 @@
+# gaogaen: a dash at an idle Fox, then Alolan Whip (side B) grabbing him, with no follow-up input. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_side_hit.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+346 0 - 0 0
+348 0 B -1 0
+350 0 - 0 0
+408 0 B 0 0
+410 0 - 0 0

@@ -1,0 +1,17 @@
+# Marth's Shield Breaker in the air (ref: ftmarsspecialn.c): a full hop near the standing Marth
+# dummy (Final Destination), B charged in the air (SpecialAirNStart, SpecialAirNLoop) until he
+# lands, going on on the ground (the loop's air-to-ground switch keeps the frame), then released
+# into SpecialNEnd0 on the dummy.
+fighters marth marth
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+205 0 X 0 0
+212 0 - 0 0
+215 0 B 0 0
+280 0 - 0 0
+340 0 - 0 0

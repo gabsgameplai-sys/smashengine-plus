@@ -1,0 +1,18 @@
+# The crate lifted and thrown back out of a turn (ref: ftCommonLiftTurnProcInterrupt, HeavyThrowB, itBoxThrownProcMap):
+# the spawner (mask 0x11) drops a crate at x -750; Fox lifts it, starts a turn (LiftTurn) and B throws it backward
+# (HeavyThrowB, the stick still behind him): it breaks where it lands and, with nothing drawn, explodes.
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 11
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1250 1 - -40 0
+1251 1 B -40 0
+1252 1 - 0 0
+1600 1 - 0 0

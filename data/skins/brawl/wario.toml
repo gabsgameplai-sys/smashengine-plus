@@ -1,0 +1,8 @@
+# Wario: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the nose is skin (its pink was read as hair)
+[[region]]
+texture = "Wario_leg"
+island = 6
+label = "skin.skin"

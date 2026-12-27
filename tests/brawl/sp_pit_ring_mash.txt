@@ -1,0 +1,16 @@
+# Brawl specials: Pit's Angel Ring extended by pressing B again.
+# Port 0 presses side-B on tick 285 and taps B on ticks 300, 310 and 320.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B -127 0
+287 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+320 0 B 0 0
+322 0 - 0 0
+420 0 - 0 0

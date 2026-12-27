@@ -1,0 +1,11 @@
+# Brawl specials: Charizard's side B toward the dummy (Final Destination).
+# Port 0 (pokelizardon, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+224 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,18 @@
+# Knockback scaling: Mario forward smash on a standing Fox (no-input dummy) at 150%.
+# Same approach as hits_jab.txt; the four hits_smash_* scripts differ only in the percent line.
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+dummy 1
+percent 1 150
+
+# Mario runs right, brakes, then walks up to Fox: Mario ends at x~-1326 facing right, Fox at x~-1103
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+
+# forward smash: stick smashed forward with A on the same tick
+460 0 A 80 0
+461 0 - 0 0

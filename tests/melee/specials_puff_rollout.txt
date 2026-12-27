@@ -1,0 +1,19 @@
+# Jigglypuff's Rollout (neutral B, ftpurinspecialn.c) on Final Destination into a standing
+# Jigglypuff dummy (port 1, x=+60): she runs past the dummy and turns back toward it, charges on
+# the ground for 25 frames (SpecialNStartL, SpecialNLoop: the charge grows, the ball spins), lets go
+# (SpecialNRelease: the speed from the charge, the ball's own ECB), rolls into the dummy (launched
+# toward the stage's middle) and bounces off it (the deal_dmg_cb: SpecialNHit), lands
+# (LandingFallSpecial with the xD8 lag) and stands.
+fighters purin purin
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+252 0 - 0 0
+280 0 - -30 0
+290 0 - 0 0
+300 0 B 0 0
+335 0 - 0 0
+480 0 - 0 0

@@ -1,0 +1,25 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-tumble). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_tumble_30.vanilla.jsonl and ucf_tumble_30.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# Wiggle out of tumble with the stick read once in the tilt zone: Fox up-smashes a Fox at 70% (hits_tech.txt's setup); port 1
+# tumbles (DamageFall from 297, lands 355). At 310 the stick reads (-30, 0) for one tick, then (-80, 0) to 320; at 330 a
+# direct flick 0 -> (-80, 0) (the control: a wiggle if the first one was not taken).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 70
+
+126 1 - -127 0
+130 0 - 127 0
+134 1 - 0 0
+146 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+310 1 - -30 0
+311 1 - -80 0
+320 1 - 0 0
+330 1 - -80 0
+340 1 - 0 0
+400 1 - 0 0

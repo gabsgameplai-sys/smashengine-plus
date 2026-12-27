@@ -1,0 +1,11 @@
+# Brawl specials: King Dedede, two Waddle tosses, the second a Waddle Doo (it shoots nine beams; the first Dee is left alone until the beams reach it) (Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+226 0 B -127 0
+228 0 - 0 0
+316 0 B -127 0
+318 0 - 0 0
+430 0 - 0 0

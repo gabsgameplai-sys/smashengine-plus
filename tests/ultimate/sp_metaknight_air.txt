@@ -1,0 +1,23 @@
+# metaknight: four jumps, a special each (Mach Tornado, Drill Rush toward Fox, Dimensional Cape, Shuttle Loop). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_air.txt out.jsonl --ticks 1300
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 0
+360 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+546 0 B -1 0
+548 0 - 0 0
+760 0 X 0 0
+762 0 - 0 0
+786 0 B 0 -1
+788 0 - 0 0
+1000 0 X 0 0
+1002 0 - 0 0
+1026 0 B 0 1
+1028 0 - 0 0

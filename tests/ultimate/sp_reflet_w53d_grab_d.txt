@@ -1,0 +1,15 @@
+# reflet: a run and a walk to an idle Fox, a grab and the down throw (the stand-off of tools/ult/ultnrm.py found no hold for this fighter: sized by hand in the sim). Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_w53d_grab_d.txt out.jsonl --ticks 600
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+445 0 - -0.35 0
+486 0 - 0 0
+488 0 Z 0 0
+490 0 - 0 0
+521 0 - 0 -1
+527 0 - 0 0

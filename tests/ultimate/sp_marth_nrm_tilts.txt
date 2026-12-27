@@ -1,0 +1,21 @@
+# marth: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_marth_nrm_tilts.txt out.jsonl --ticks 1347
+fighters marth fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 - 0 0
+334 0 A 0 0.6
+336 0 - 0 0
+676 0 A 0 -0.6
+678 0 - 0 0
+749 0 - -1 0
+750 0 - 0 0
+764 0 A 0 0
+766 0 - 0 0
+776 0 A 0 0
+778 0 - 0 0
+788 0 A 0 0
+790 0 - 0 0

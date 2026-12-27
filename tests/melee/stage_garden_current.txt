@@ -1,0 +1,11 @@
+# Jungle Japes' river (gr/grgarden.c grGarden_8020349C, registered at GO through ftCo_800C06E8): a fighter below the water
+# level (yakumono_param x0, -40) is carried x4 (-3) a frame along x (ftColl_GetWindOffsetVec, added to its position after the
+# integration and the floor's carry), with a splash where it crosses the surface downward. Port 1 runs off the left
+# platform into the river and is carried to the blast zone; port 2 stays. GO is at tick 123.
+fighters fox fox
+stage garden
+skip_entry
+items off
+
+130 0 - -127 0
+150 0 - 0 0

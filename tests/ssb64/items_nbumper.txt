@@ -1,0 +1,21 @@
+# The bumper (ref: itnbumper.c): Fox picks up the bumper (mask 0x10000) resting at x -750 and throws it forward: it hits
+# Mario at 1250 and flies back up (HitAir: -400 by the hit's side, 200 up, gravity 4), lands at -1850 (1272) and sets
+# itself there (Attached); Fox walks into it at 1366: it knocks him away and slides back 100 a frame for 7 frames. 360
+# frames after it set itself it blinks (1633) and is gone 60 frames on; a second bumper lands on the tower (1675).
+# --ticks 1800
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 10000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 - 30 0
+1241 1 A 30 0
+1242 1 - 0 0
+1350 1 - -60 0
+1400 1 - 0 0
+1790 1 - 0 0

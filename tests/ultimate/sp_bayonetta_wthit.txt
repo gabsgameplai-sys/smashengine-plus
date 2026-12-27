@@ -1,0 +1,12 @@
+# bayonetta: a dash at Fox, Witch Time (down B) at 346 and Fox jabbing (port 1, A) at 352 (the counter's activation). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wthit.txt out.jsonl --ticks 800
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 B 0 -1
+348 0 - 0 0
+352 1 A 0 0
+354 1 - 0 0

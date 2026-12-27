@@ -1,0 +1,13 @@
+# Brawl specials: Toon Link's Hero's Bow in the air (Final Destination).
+# Port 0 jumps on tick 220, presses B on 232 and releases on 262.
+# Expect: the air version of the draw and the arrow.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 0
+262 0 - 0 0
+420 0 - 0 0

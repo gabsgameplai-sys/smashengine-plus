@@ -1,0 +1,12 @@
+# Brawl specials: Pikachu's Thunder Jolt in the air (Final Destination).
+# Port 0 (Pikachu, x=+60) full-hops on tick 220 and taps B on tick 230; port 1 (Fox) is a dummy.
+# Expect: SpecialAirN; the jolt falls to the floor and runs along it; the landing lag LA-Float 0 = IC 24000.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+228 0 - 0 0
+230 0 B 0 0
+232 0 - 0 0

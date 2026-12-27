@@ -1,0 +1,12 @@
+# captain: a dash at an idle Fox (85% damage), then an up smash (inputs 9 ticks earlier than sp_captain_ko_us110) through the top blast line. Recorded for the top KO modes (PB-W-KOS-NEW). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/ko_up_screen.txt out.jsonl --ticks 760
+fighters captain fox
+stage end
+items off
+dummy 1
+percent 1 85
+
+291 0 - -1 0
+313 0 - 0 0
+319 0 A 0 1
+325 0 - 0 0

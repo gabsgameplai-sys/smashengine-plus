@@ -1,0 +1,13 @@
+# metaknight: a jump toward Fox, then Drill Rush (side B) in the air through him. Final Destination, items off. (wave 47d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_w47d_rush_air.txt out.jsonl --ticks 800
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 X -1 0
+322 0 - -1 0
+321 0 - 0 0
+330 0 B -1 0
+332 0 - 0 0

@@ -1,0 +1,16 @@
+# Capsule (PB-W-S4-ITEMS3): every item on; nobody acts until the third spawn, a capsule (2200, lying at -29.73 from 2276, item_all_survey);
+# then Mario runs to it, picks it up (A) and throws it forward (A): it breaks open and lets out what it holds
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_capsule_throw.txt out.jsonl --ticks 2600
+#   --ticks 2600
+fighters mario fox
+stage end
+time 10
+items on
+
+300 0 - 0 0
+2290 0 - 1 0
+2293 0 - 0 0
+2330 0 A 0 0
+2331 0 - 0 0
+2360 0 A 0 0
+2361 0 - 0 0

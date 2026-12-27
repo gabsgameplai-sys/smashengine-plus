@@ -1,0 +1,12 @@
+# Fire Rescue with the stick pushed to the right after the press (ref: ftGw_SpecialAirHi_IASA: past attrs x58 the stick tilts the climb by
+# (stick - x58) * x5C radians and turns him to face that way; ft_80085154 turns TransN's motion by it): he rises to the right, and the
+# trampoline stays where he left. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - 127 0
+400 0 - 0 0

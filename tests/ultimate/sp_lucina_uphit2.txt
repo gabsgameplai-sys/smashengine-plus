@@ -1,0 +1,11 @@
+# lucina: a long dash (34 ticks) at an idle Fox, then Dolphin Slash (up B) next to him (the first dash stopped short of him). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucina_uphit2.txt out.jsonl --ticks 700
+fighters lucina fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 B 0 1
+340 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl specials: Samus, the homing Missile on the ground (stick tilted), whiffed (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 - -60 0
+222 0 B -60 0
+226 0 - 0 0
+450 0 - 0 0

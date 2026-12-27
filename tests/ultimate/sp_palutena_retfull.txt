@@ -1,0 +1,17 @@
+# palutena: Autoreticle (B) held 60 ticks, then pressed twice in a row, then in the air held 40 ticks. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_retfull.txt out.jsonl --ticks 900
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+400 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0
+530 0 B 0 0
+532 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+726 0 B 0 0
+766 0 - 0 0

@@ -1,0 +1,12 @@
+# Brawl misc: King Dedede turns right and holds Jet Hammer past the maximum (Final Destination): his face while it is overcharged.
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+216 0 - 45 0
+218 0 - 0 0
+236 0 B 0 -127
+238 0 B 0 0
+480 0 - 0 0
+650 0 - 0 0

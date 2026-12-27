@@ -1,0 +1,25 @@
+# murabito: Timber standing: plant (320), water (460), then seven chops of the grown tree 10 units away (580 + 65 k). Final Destination, items off, an idle Fox 72 units away (wave 35e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_chop.txt out.jsonl --ticks 1100
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 -1
+322 0 - 0 0
+460 0 B 0 -1
+462 0 - 0 0
+580 0 B 0 -1
+582 0 - 0 0
+650 0 B 0 -1
+652 0 - 0 0
+715 0 B 0 -1
+717 0 - 0 0
+780 0 B 0 -1
+782 0 - 0 0
+845 0 B 0 -1
+847 0 - 0 0
+910 0 B 0 -1
+912 0 - 0 0
+975 0 B 0 -1
+977 0 - 0 0

@@ -1,0 +1,13 @@
+# rockman: Metal Blade (B) thrown at Fox, who holds his shield (port 1: R) from tick 340 on; a second blade 60 ticks later, then Crash Bomber (side B) at the shield. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_bladeshield.txt out.jsonl --ticks 800
+fighters rockman fox
+stage end
+items off
+
+340 1 R 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+520 0 B -1 0
+522 0 - 0 0

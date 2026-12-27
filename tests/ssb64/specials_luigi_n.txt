@@ -1,0 +1,23 @@
+# Luigi's Fireball (ref: ftmariospecialn.c, wpmariofireball.c): special N on the ground and in the air.
+# The ball leaves joint 16 on the script's flag 0 (wpMarioFireballMakeWeapon with Luigi's table: 36 units a frame
+# flat, no gravity, spinning 25 degrees a frame), bounces off the floor and the platforms at 0.85 of the speed it
+# arrived at (wpMapCheckAllRebound), dies when a bounce leaves it slower than 30 (a dust puff) or after 80 frames
+# (the US build); the stick pushed against the facing turns him for the air one.
+#   1. a ground fireball bouncing along the floor
+#   2. a jump, a fireball in the air (the air launch angle is the same), landing
+#   3. the stick pushed right (against his facing left): the turn, a fireball to the right
+# Dream Land, Luigi 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters luigi mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+520 0 U 0 0
+521 0 - 0 0
+535 0 B 0 0
+536 0 - 0 0
+640 0 B 80 0
+641 0 - 0 0
+800 0 - 0 0

@@ -1,0 +1,12 @@
+# Brawl: Ike's forward tilt (knee) then the second hit (hammer knuckle).
+fighters ike fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+268 0 - 0 0
+330 0 A -60 0
+334 0 - 0 0
+342 0 A 0 0
+345 0 - 0 0

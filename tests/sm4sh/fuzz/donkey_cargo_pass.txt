@@ -1,0 +1,21 @@
+# Donkey Kong's cargo carry drops through Battlefield's left platform with the stick down (status 0x169, ShoulderPass: donkey.mscsb script_2370 / 2403 / 2404), and the hold's time-out lets Mario go onto the main floor they landed on, not the platform (PB-X-SM4BRAWL 2026-11-21)
+# expect-status donkey:361 donkey:360
+# expect-none floor_through:* ground_no_floor:* softlock:*
+game sm4sh
+fighters donkey mario
+stage BattleField_f
+seed 1
+opp dummy
+skip_entry
+items off
+place 0 0 -36 40 1
+place 0 1 -26 40 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+60 0 Z 0 0 0 0
+62 0 - 0 0 0 0
+80 0 - 127 0 0 0
+84 0 - 0 0 0 0
+130 0 - 0 -127 0 0
+134 0 - 0 0 0 0
+400 0 - 0 0 0 0

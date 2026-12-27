@@ -1,0 +1,11 @@
+# mario: a dash at an idle Fox, then the Cape (side B) next to him. Final Destination, items off. (wave 53d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_w53d_cape_hit.txt out.jsonl --ticks 640
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B -1 0
+382 0 - 0 0

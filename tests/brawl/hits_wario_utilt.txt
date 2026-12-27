@@ -1,0 +1,12 @@
+# Brawl hits: Wario's up tilt on a standing Fox dummy (Final Destination).
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+291 0 - 0 0
+318 0 - 0 30
+320 0 A 0 30
+324 0 - 0 0
+400 0 - 0 0

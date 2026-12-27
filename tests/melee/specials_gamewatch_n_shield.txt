@@ -1,0 +1,15 @@
+# Chef's sausages on a shield (ref: itGameWatchChef_Logic112_HitShield / _ShieldBounced: it_2725_Logic112_HitShield stops it and burns it
+# out, itColl_BounceOffShield mirrors it when the hitbox bounces): G&W (port 0) holds B at a run's distance from Fox (port 1), who
+# holds his shield (R) through it. GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+
+125 0 - 127 0
+150 1 R 0 0 0 0 0 255
+175 0 - 0 0
+215 0 B 0 0
+330 0 - 0 0
+340 1 - 0 0 0 0 0 0
+600 0 - 0 0

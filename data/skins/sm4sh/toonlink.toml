@@ -1,0 +1,7 @@
+version = 1
+# Toon Link (Smash 4)
+
+# the shield, sword and scabbard texture: not skin or clothing
+[[texture]]
+name = "nut_40290008"
+label = "armor.metal"

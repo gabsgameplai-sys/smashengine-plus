@@ -1,0 +1,11 @@
+# pacman: Bonus Fruit held 80 ticks, released, and held 30 ticks, released. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_hold.txt out.jsonl --ticks 800
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+380 0 - 0 0
+540 0 B 0 0
+570 0 - 0 0

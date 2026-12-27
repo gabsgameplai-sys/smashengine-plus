@@ -1,0 +1,12 @@
+# Samus jumps, holds the stick forward and presses B in the air 16 ticks later (the homing Missile in the air).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_samus_s_homing_air.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+384 0 - 0.7 0
+400 0 B 0.7 0
+402 0 - 0 0

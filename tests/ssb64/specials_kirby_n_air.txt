@@ -1,0 +1,17 @@
+# Kirby's Inhale in the air (ref: ftKirbySpecialAirN*, ftKirbySpecialAirNWaitProcPhysics): a jump and an air inhale on
+# Mario (a dummy), who is eaten while Kirby falls (twice the gravity and fall speed while he holds him), A spits him
+# out in the air (SpecialAirNThrow).
+# Hyrule Castle: Kirby 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters kirby mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+452 0 - 0 0
+454 0 U 0 0
+456 0 - 0 0
+470 0 B 0 0
+520 0 - 0 0
+580 0 A 0 0
+581 0 - 0 0

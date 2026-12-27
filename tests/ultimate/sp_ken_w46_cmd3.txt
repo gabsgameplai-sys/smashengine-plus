@@ -1,0 +1,12 @@
+# ken: a dash and run at an idle Fox, then A pressed with the stick held down-forward (0.7, 0.7) for six ticks before. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w46_cmd3.txt out.jsonl --ticks 560
+fighters ken fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+378 0 - -0.7 -0.7
+384 0 A -0.7 -0.7
+386 0 - 0 0

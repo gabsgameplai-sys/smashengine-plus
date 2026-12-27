@@ -1,0 +1,12 @@
+# Brawl: R.O.B.'s down tilt on a standing Fox dummy.
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+258 0 - 0 0
+343 0 - 0 -30
+345 0 A 0 -30
+348 0 - 0 0
+405 0 - 0 0

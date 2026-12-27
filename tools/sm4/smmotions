@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""smmotions DIR_OR_TRACE... [--from T] [--to T] [--port N] [--glob PATTERN]: one line per trace: the sequence of (motion@tick)
+changes of the port's fighter from tick T (0x-hex motions), and the other port's first percent change (tick, value). For comparing the
+motion choices of many recordings at once (the hold-window sweep). Works on game traces and sm4shsim --out alike."""
+import argparse
+import glob
+import json
+import os
+
+
+def seq(path, port, t0, t1):
+    out, last, pct = [], None, None
+    for line in open(path):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        t = r.get("tick", 0)
+        if t < t0 or t > t1:
+            continue
+        for f in r["fighters"]:
+            if f["port"] == port:
+                m = f.get("x", {}).get("sm4sh.motion")
+                if m != last:
+                    out.append("0x%X@%d" % (m, t) if m is not None else "?@%d" % t)
+                    last = m
+            elif pct is None and f.get("percent", 0) > 0.001 and t >= t0:
+                pct = (t, round(f["percent"], 3))
+    return out, pct
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("paths", nargs="+")
+    ap.add_argument("--from", dest="t0", type=int, default=390)
+    ap.add_argument("--to", dest="t1", type=int, default=10 ** 9)
+    ap.add_argument("--port", type=int, default=0)
+    a = ap.parse_args()
+    files = []
+    for p in a.paths:
+        files += sorted(glob.glob(os.path.join(p, "*.jsonl"))) if os.path.isdir(p) else [p]
+    for f in files:
+        s, pct = seq(f, a.port, a.t0, a.t1)
+        print("%-24s %s  | foe pct %s" % (os.path.basename(f)[:-6], " ".join(s), pct))
+
+
+if __name__ == "__main__":
+    main()

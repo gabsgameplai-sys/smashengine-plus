@@ -1,0 +1,15 @@
+# younglink: normals script 'nrm_x_jab' (jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_nrm_jab.txt out.jsonl --ticks 527
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+400 0 - 0 0
+418 0 A 0 0
+420 0 - 0 0
+434 0 A 0 0
+436 0 - 0 0
+448 0 A 0 0
+450 0 - 0 0

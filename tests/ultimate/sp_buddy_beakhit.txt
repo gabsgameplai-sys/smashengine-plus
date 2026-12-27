@@ -1,0 +1,11 @@
+# buddy: a dash at an idle Fox, then the side special (B toward him) at point blank, B again during it. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_beakhit.txt out.jsonl --ticks 800
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B -1 0
+324 0 - 0 0

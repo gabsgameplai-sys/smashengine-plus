@@ -1,0 +1,15 @@
+# Brawl hits: Sonic's forward aerial on a standing Fox dummy (Final Destination).
+# Port 0 (Sonic, x=+60) runs left from tick 215 and lets go on tick 248 (he brakes to about x=-51), hops toward Fox on tick 290 and drills with the C-stick on tick 300.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+248 0 - 0 0
+290 0 X -90 0
+292 0 - -90 0
+300 0 - -90 0 -127 0
+302 0 - -90 0 0 0
+312 0 - 0 0
+470 0 - 0 0

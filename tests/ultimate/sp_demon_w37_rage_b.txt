@@ -1,0 +1,12 @@
+# Kazuya: Rage state (130 percent on Kazuya), 623 + B. Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1. (wave 37g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w37_rage_b.txt out.jsonl --ticks 520
+fighters demon fox
+stage end
+items off
+percent 0 130
+dummy 1
+
+380 0 - -1 0
+381 0 - 0 -1
+382 0 B -1 -1
+384 0 - 0 0

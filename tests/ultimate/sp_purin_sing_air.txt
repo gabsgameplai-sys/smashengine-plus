@@ -1,0 +1,12 @@
+# purin: a jump toward an idle Fox, then Sing in the air above him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_purin_sing_air.txt out.jsonl --ticks 800
+fighters purin fox
+stage end
+items off
+dummy 1
+
+300 0 X -1 0
+302 0 - -1 0
+322 0 - -1 0
+326 0 B 0 1
+328 0 - 0 0

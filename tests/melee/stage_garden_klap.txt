@@ -1,0 +1,10 @@
+# Jungle Japes (gr/grgarden.c): the Klaptrap swims across in front of the stage (GObj 3: its animation set 0, a lane
+# from joint 0's X drawn each pass; its Yaku item's damage state follows joint 8, grGarden_80203250), and the river's
+# current carries a fighter under the water level (grGarden_8020349C: x0 the level, x4 the push per frame, from GO).
+# Both Foxes wait on the stage; the draws are the game's (fed).
+fighters fox fox
+stage garden
+skip_entry
+items off
+
+1200 0 - 0 0

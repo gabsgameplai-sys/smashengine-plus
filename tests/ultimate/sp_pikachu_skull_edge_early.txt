@@ -1,0 +1,12 @@
+# pikachu: a dash to the right to the stage edge, then Skull Bash early in the run brake (before the fighter passes the floor's end). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_skull_edge_early.txt out.jsonl --ticks 600
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+358 0 - 0 0
+362 0 B 1 0.3
+364 0 - 1 0
+410 0 - 0 0

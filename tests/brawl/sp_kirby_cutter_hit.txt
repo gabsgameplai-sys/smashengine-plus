@@ -1,0 +1,10 @@
+# Brawl specials: Kirby, Final Cutter hitting Fox on the ground (Final Destination).
+fighters kirby fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+288 0 B 0 127
+290 0 - 0 0
+480 0 - 0 0

@@ -1,0 +1,14 @@
+# Link's Boomerang reflected (ref: wpLinkBoomerangProcReflector): Fox (port 1) holds his reflector; the boomerang
+# turns away from the point 250 above him, changes hands, loses its homing (REFLECT: it flies straight at its speed
+# for its 100 frames) and hits Link for the reflected damage.
+# Hyrule Castle: Link 0 at x=-2400 facing right, Fox 1 at x=-1110 facing left. GO ~391.
+fighters link fox
+stage hyrule
+skip_entry
+
+400 1 B 0 -80
+401 1 B 0 0
+410 0 B 0 0
+411 0 - 0 0
+500 1 - 0 0
+800 0 - 0 0

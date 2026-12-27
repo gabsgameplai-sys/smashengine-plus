@@ -1,0 +1,15 @@
+# Kirby inhales the standing Fox (as sp_kirby_n_hold), then walks right with the stick at 0.5 from 470, turns and walks left at -0.5 from 510, stops at 560 (the hold's walk 0x15C and turn 0x15D).
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kirby_n_hold_walk.txt out.jsonl --ticks 760
+# --ticks 760
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0
+470 0 - 0.5 0
+510 0 - -0.5 0
+560 0 - 0 0

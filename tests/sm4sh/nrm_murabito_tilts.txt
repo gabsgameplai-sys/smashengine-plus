@@ -1,0 +1,19 @@
+# murabito: normals script 'nrm_tilts' (utilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_murabito_tilts.txt out.jsonl --ticks 921
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+376 0 - 0 0
+411 0 A 0 0.6
+413 0 - 0 0
+782 0 - 1 0
+792 0 - 0 0
+808 0 A 0 0
+810 0 - 0 0
+824 0 A 0 0
+826 0 - 0 0
+838 0 A 0 0
+840 0 - 0 0

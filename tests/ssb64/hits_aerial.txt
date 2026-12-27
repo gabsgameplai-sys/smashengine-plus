@@ -1,0 +1,20 @@
+# Aerial: from the usual spot Mario jumps in front of Fox (a no-input dummy at 30%) and forward-airs
+# him, then lands (LandingAirF when the landing flag is set, ftCommonAttackAirProcMap).
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+dummy 1
+percent 1 30
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+# short hop (C-up) in place; forward air on the way down (stick forward only on the A press), so
+# the hitboxes come out just before Mario lands, with a little drift toward Fox
+460 0 U 0 0
+461 0 - 0 0
+490 0 A 40 0
+491 0 - 20 0
+520 0 - 0 0

@@ -1,0 +1,9 @@
+# yoshi_story: a short idle run for the stage-look strips (PB-U-STGLOOK-B): the camera's and the stage's clock; see stage_look_ys.
+# fighters stand at their spawns, the trace is only the camera's and the stage's clock.
+#   probes/switch/run_probe.py tests/ultimate/stage_look_happytree.txt out.jsonl --ticks 420 --headless
+fighters mario fox
+stage yoshi_story
+items off
+dummy 1
+
+420 0 - 0 0

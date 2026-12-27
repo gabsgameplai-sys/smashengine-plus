@@ -1,0 +1,18 @@
+# Brawl projectiles: Fox turning his reflector round (Final Destination).
+# Port 0 (x=+60, facing left) holds down-B from tick 220; on tick 236 (SpecialLwLoop) the stick goes
+# right (back, past IC 3121) for 4 frames, and on tick 256 left again (now back) for 4 frames; B is let
+# go on tick 280. Port 1 is a dummy.
+# Expect: ftFoxStatusUniqProcessReflectorImpl::execStatus (0x80A1BF08) calls the Impl's vtable +0x40
+# (m97:e824, a Turn.set) once the stick is back and no turn is running: Fox faces right, then left.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -80
+222 0 B 0 0
+236 0 B 100 0
+240 0 B 0 0
+256 0 B -100 0
+260 0 B 0 0
+280 0 - 0 0

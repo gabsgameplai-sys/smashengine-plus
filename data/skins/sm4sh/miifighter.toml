@@ -1,0 +1,14 @@
+# Mii Brawler: the orange mitts are gloves, not skin.
+version = 1
+
+[[region]]
+texture = "nut_4014000b"
+island = 1
+cluster = 0
+label = "clothing.gloves"
+
+[[region]]
+texture = "nut_4014000b"
+island = 1
+cluster = 2
+label = "clothing.gloves"

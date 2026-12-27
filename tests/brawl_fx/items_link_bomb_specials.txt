@@ -1,0 +1,17 @@
+# Brawl presentation: Link pulls a Bomb and uses the bow, the boomerang and the Spin Attack with it in his hand (Final Destination).
+# Port 0 pulls the bomb (down B, tick 220), charges neutral B (270..300), side B (340), up B (400).
+# Expect: the held bomb hangs on his hand (turning with it) and is hidden while he uses the specials, if the game does that.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+270 0 B 0 0
+300 0 - 0 0
+340 0 B -60 0
+342 0 - 0 0
+400 0 B 0 127
+402 0 - 0 0
+560 0 - 0 0

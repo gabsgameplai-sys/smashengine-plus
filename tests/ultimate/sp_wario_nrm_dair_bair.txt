@@ -1,0 +1,25 @@
+# wario: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_nrm_dair_bair.txt out.jsonl --ticks 750
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 - -0.7 0
+445 0 - 0 0
+447 0 X 0 0
+449 0 - 0 0
+452 0 - 0 0 0 -1
+454 0 - 0 0
+455 0 - 0 0
+534 0 - -1 0
+566 0 - 0 0
+597 0 - -0.7 0
+599 0 - 0 0
+601 0 X -1 0
+603 0 - -1 0
+614 0 - -1 0 1 0
+616 0 - 0 0
+617 0 - 0 0

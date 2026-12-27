@@ -1,0 +1,11 @@
+# The item switch with only the Beam Sword on (PB-W-S4-ITEMS): the match's spawner makes one at tick 1011 at (41.79, 100), it falls 0.075 a
+# tick to 2.0, lands and lies 1400 ticks; the second at 1714 at (-52.89, 100). Nobody acts (any action before the spawn changes the game's draws).
+#   probes/cemu/run_probe.py tests/sm4sh/item_sword_spawn.txt out.jsonl --ticks 2400
+#   --ticks 2400
+fighters mario fox
+stage end
+time 10
+items only 36
+dummy 1
+
+300 0 - 0 0

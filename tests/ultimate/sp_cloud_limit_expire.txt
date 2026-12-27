@@ -1,0 +1,17 @@
+# cloud: how long Limit Break lasts: the down special held from 310 until Limit Break (limit_gauge_add 0.3 a frame), then idle with Fox far away for 1200 ticks (param_special_lw limit_break_clear_frame 900), a run at 1900 and Blade Beam at 2000 (the Limit version only if Limit still stands). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,b200000e0,b200000e1,b200000e2,i100000c5" tests/ultimate/sp_cloud_limit_expire.txt out.jsonl --ticks 2100
+#   (PB-W-U-METERS; claims ult.cloud.limit-*)
+fighters cloud fox
+stage end
+items off
+
+place 300 0 -60 0 1
+place 300 1 70 0 -1
+310 0 B 0 -1
+312 0 - 0 0
+place 1890 0 -60 0 1
+1900 0 - 1 0
+1940 0 - 0 0
+place 1990 0 -20 0 1
+2000 0 B 0 0
+2002 0 - 0 0

@@ -1,0 +1,17 @@
+# Robin's Thunder with a short charge (about 20 ticks) and Elthunder (about 35), from about 30 units away so the bolts reach Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_thunder_lv.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+402 0 B 0 0
+406 0 - 0 0
+500 0 B 0 0
+502 0 - 0 0
+540 0 B 0 0
+544 0 - 0 0

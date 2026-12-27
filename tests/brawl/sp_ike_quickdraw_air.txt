@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Quick Draw in the air (Final Destination).
+# Port 0 (Ike) full-hops on tick 220 and taps side-B (stick left) on tick 232; port 1 (Fox) is a dummy.
+# Expect: the air SpecialSAirStart..SpecialSAirEnd, then helpless (Fall_Special) and landing.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B -127 0
+234 0 - 0 0

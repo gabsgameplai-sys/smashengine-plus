@@ -1,0 +1,9 @@
+# Brawl specials: Peach, Toad on the ground, whiffed (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 0
+242 0 - 0 0
+400 0 - 0 0

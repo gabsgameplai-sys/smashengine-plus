@@ -1,0 +1,10 @@
+# mario: Mario fireball on Fox standing FACING AWAY (turned left at 300), 72 units. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_turn_far.txt out.jsonl --ticks 520 (task PB-FIREBALL: the victim turns to face the hit at its stop end)
+fighters mario fox
+stage end
+items off
+
+300 1 - -0.5 0
+302 1 - 0 0
+340 0 B 0 0
+342 0 - 0 0

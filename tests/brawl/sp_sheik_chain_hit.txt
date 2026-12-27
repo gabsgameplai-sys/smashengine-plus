@@ -1,0 +1,12 @@
+# Brawl specials: Sheik's Chain whipping Fox who has run up to her (Final Destination).
+# Port 0 (Sheik, x=+60, facing left); port 1 (Fox, x=-60).
+fighters sheik fox
+stage final
+items off
+
+215 1 - 127 0
+240 0 B -127 0
+244 0 - -127 0
+245 1 - 0 0
+300 0 - 0 0
+480 0 - 0 0

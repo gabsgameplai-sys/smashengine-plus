@@ -1,0 +1,11 @@
+# Brawl specials: R.O.B., Robo Beam twice in a row (the second is the weak one) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+290 0 B 0 0
+292 0 - 0 0
+450 0 - 0 0

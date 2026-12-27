@@ -1,0 +1,12 @@
+# Dr. Mario's forward smash on Fox at 50% (param_adjust attack_point 22: ult.adjust.points): damage and knockback of his own attack. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_fsmash.txt out.jsonl --ticks 520
+fighters mariod fox
+stage end
+items off
+dummy 1
+percent 1 50
+
+300 0 - -1 0
+345 0 - 0 0
+400 0 A -1 0
+402 0 - 0 0

@@ -1,0 +1,17 @@
+# bayonetta: a jump, Witch Twist (up B), a double jump, Witch Twist again, then a third up B with no jump left (playtest 2026-12-19, bayonetta-fox note 1). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_pt_twist2.txt out.jsonl --ticks 640
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - 0 0
+336 0 X 0 0
+338 0 - 0 0
+350 0 B 0 1
+352 0 - 0 0
+398 0 X 0 0
+400 0 - 0 0
+406 0 B 0 1
+408 0 - 0 0
+456 0 B 0 1
+458 0 - 0 0

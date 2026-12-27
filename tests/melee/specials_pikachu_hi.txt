@@ -1,0 +1,17 @@
+# Pikachu's Quick Attack (up B, ref: ftpikachuspecialhi.c) from the ground on Final Destination; port 1
+# is a standing Pikachu dummy at x=60. The stick points right and a little down when the start ends: a grounded zip along
+# the floor (ftPk_SpecialHi_80126C0C); then it points up-left, more than xA8 degrees from the first,
+# when SpecialHiEnd's cmd_vars[0] comes: the second zip, into the air (80126E1C), then the helpless
+# fall (FallSpecial) and its landing.
+# GO is at tick 123.
+fighters pikachu pikachu
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - 127 -45
+150 0 - -90 90
+175 0 - 0 0
+330 0 - 0 0

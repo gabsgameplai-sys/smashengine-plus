@@ -1,0 +1,23 @@
+# ike: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1260
+fighters ike fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+408 0 - 0 0
+449 0 A 0 0.6
+451 0 - 0 0
+550 0 - -1 0
+574 0 - 0 0
+612 0 A 0 -0.6
+614 0 - 0 0
+956 0 - -1 0
+978 0 - 0 0
+1016 0 A 0 0
+1018 0 - 0 0
+1032 0 A 0 0
+1034 0 - 0 0
+1046 0 A 0 0
+1048 0 - 0 0

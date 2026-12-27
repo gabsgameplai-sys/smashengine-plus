@@ -1,0 +1,11 @@
+# ken: a dash and run at an idle Fox, then Shoryuken (up B) next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_uphit.txt out.jsonl --ticks 700
+fighters ken fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+337 0 B 0 1
+339 0 - 0 0

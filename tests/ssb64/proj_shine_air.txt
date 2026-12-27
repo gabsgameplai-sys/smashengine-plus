@@ -1,0 +1,25 @@
+# Fox's reflector in the air: SpecialAirLwStart stops the fall and halves the drift, then 4 frames'
+# hover (gravity_delay) and a light fall (gravity 0.8); turning in the air loop (SpecialAirLwTurn);
+# the air loop landing (mpCommonProcFighterWaitOrLanding: Wait / Landing).
+# Then a second jump, a short air reflector released early, landing in the end motion.
+# Hyrule Castle, Fox 1 a no-input dummy. GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+dummy 1
+
+# full jump drifting right, air reflector near the top, held
+400 0 U 30 0
+401 0 - 30 0
+410 0 B 0 -80
+411 0 B 0 0
+# turn in the air loop
+430 0 B -80 0
+431 0 B 0 0
+# (held until it lands)
+480 0 - 0 0
+# second jump, reflector released at once: ends after the release lag
+500 0 U 0 0
+501 0 - 0 0
+506 0 B 0 -80
+507 0 - 0 0

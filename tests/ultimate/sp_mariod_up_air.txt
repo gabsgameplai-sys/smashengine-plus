@@ -1,0 +1,17 @@
+# Dr. Mario Super Jump Punch (up B) in the air after a jump next to Fox, then a second one tilted toward Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_up_air.txt out.jsonl --ticks 900
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+340 0 X 0 0
+342 0 - 0 0
+362 0 B 0 1
+364 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+580 0 B -1 1
+582 0 - 0 0

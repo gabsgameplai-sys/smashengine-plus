@@ -1,0 +1,10 @@
+# SSB64: the twelve original fighters, tiny, live 3D in their wait poses and turning slowly, tiled in the game's roster order as a
+# slightly turned, slowly drifting wallpaper pattern over SSB64's own character-select stone wallpaper (shown alone until the models load), behind the home screen and the select screens, and the game's
+# menu music on the character and stage selects, both from your SSB64 files (tools/themes/make_samples.py). The stages
+# play their own music. Offered only in a room that has SSB64.
+name = "SSB64"
+group = "default"
+order = 1
+background = "roster_spin:ssb64"
+menu_track = "ssb64:BattleSelect"
+requires = ["ssb64"]

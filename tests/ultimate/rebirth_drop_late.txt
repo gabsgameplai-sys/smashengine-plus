@@ -1,0 +1,15 @@
+# Mario revives on the platform and drops off it late in its wait (stick down near its end).
+#   probes/switch/run_probe.py tests/ultimate/rebirth_drop_late.txt out.jsonl --ticks 900
+# As rebirth: Mario (port 0) runs right off the edge holding down until he is KO'd and revives on the
+# platform; at tick 730 (about 215 of the platform's 240 waiting frames gone) he presses the stick
+# down. The invincibility he leaves with shrinks with the time spent on the platform.
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 -1
+420 0 - 0 0
+730 0 - 0 -1
+734 0 - 0 0

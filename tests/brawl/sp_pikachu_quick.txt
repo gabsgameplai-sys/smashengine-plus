@@ -1,0 +1,12 @@
+# Brawl specials: Pikachu's Quick Attack, one zip (Final Destination).
+# Port 0 (Pikachu, x=+60) presses up-B on tick 220 with the stick up-left held; port 1 (Fox) is a dummy.
+# Expect: SpecialHiStart (0x114), the warp (0x117: along the stick at IC-like speeds from data word 33), the end
+# (0x118) and the fall special.
+fighters pikachu fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 100
+222 0 - -70 70
+300 0 - 0 0

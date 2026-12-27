@@ -1,0 +1,15 @@
+# Egg Lay in the air (ftYs_SpecialAirN_Enter: AirN1_0, the grab to AirN1_1 and AirN2_0, the fighter pulled in and laid as an egg that falls): a short hop toward a standing dummy and the tongue out at its height.
+# GO is at tick 123.
+fighters yoshi fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+188 0 - 0 0
+225 0 X 0 0
+226 0 - 0 0
+248 0 B 0 0
+249 0 - 0 0
+500 0 - 0 0

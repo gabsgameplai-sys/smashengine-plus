@@ -1,0 +1,185 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/melee/kirby_throw_hi.txt
+# Kirby's up throw: as kirby_throw_f (softlock ThrowHi, 2026-11-19).
+game melee
+fighters kirby kirby
+stage last
+seed 2
+opp mash
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 84 1 0 1 1
+place 84 0 18 1 -1
+probe 134 0
+place 194 1 0 1 -1
+place 194 0 -18 1 1
+probe 355 0
+place 555 1 0 1 -1
+place 555 0 -18 1 1
+probe 666 0
+place 673 1 0 1 -1
+place 673 0 -18 1 1
+probe 1093 0
+probe 1153 0
+probe 1213 0
+probe 1273 0
+probe 1333 0
+probe 1393 0
+probe 1453 0
+probe 1513 0
+probe 1573 0
+probe 1633 0
+probe 1693 0
+place 1693 1 25 1 -1
+place 1693 0 -25 1 1
+place 1694 1 0 1 1
+place 1694 0 18 1 -1
+place 2933 1 25 1 -1
+place 2933 0 -25 1 1
+probe 2934 0
+place 2935 1 0 1 -1
+place 2935 0 -18 1 1
+probe 3341 0
+place 3581 0 -18 1 1
+probe 3672 0
+place 3912 0 -18 1 1
+probe 3993 0
+place 4219 1 25 1 -1
+place 4219 0 -25 1 1
+place 4219 1 0 1 1
+place 4219 0 18 1 -1
+probe 4314 0
+place 4554 0 18 1 -1
+probe 4693 0
+place 4697 1 0 1 -1
+place 4697 0 -18 1 1
+probe 4758 0
+place 4849 1 0 1 1
+place 4849 0 18 1 -1
+probe 5211 0
+place 5261 1 0 1 1
+place 5261 0 18 1 -1
+probe 5322 0
+place 5330 1 0 1 1
+place 5330 0 18 1 -1
+probe 5391 0
+place 5462 1 0 1 1
+place 5462 0 18 1 -1
+probe 5643 0
+place 5645 1 0 1 1
+place 5645 0 18 1 -1
+probe 5762 0
+place 5867 1 0 1 1
+place 5867 0 18 1 -1
+probe 5965 0
+place 6085 1 0 1 1
+place 6085 0 18 1 -1
+probe 6176 0
+place 6177 1 0 1 -1
+place 6177 0 -18 1 1
+probe 6238 0
+place 6417 1 0 1 1
+place 6417 0 110 -18 -1
+probe 6904 0
+place 6979 1 0 1 -1
+place 6979 0 -18 1 1
+probe 7010 0
+place 7049 1 0 1 1
+place 7049 0 18 1 -1
+probe 7210 0
+place 7235 1 0 1 1
+place 7235 0 18 1 -1
+probe 7446 0
+place 7489 1 0 1 -1
+place 7489 0 -81 -10 1
+probe 7940 0
+place 8037 1 0 1 1
+place 8037 0 110 -18 -1
+probe 8238 0
+place 8272 1 0 1 1
+place 8272 0 18 1 -1
+probe 8418 0
+place 9319 1 25 1 -1
+place 9319 0 -25 1 1
+place 9320 1 0 1 1
+place 9320 0 18 1 -1
+probe 9525 0
+place 9526 1 0 1 -1
+place 9526 0 -18 1 1
+probe 9677 0
+place 9918 1 25 1 -1
+place 9918 0 -25 1 1
+place 9919 1 0 1 -1
+place 9919 0 -18 1 1
+probe 10010 0
+place 10099 1 0 1 1
+place 10099 0 18 1 -1
+10442 1 - 69 26 0 0
+10454 1 A 12 68 0 0
+10455 1 - 12 68 0 0
+10458 1 - 47 -86 127 0
+10459 1 - 47 -86 0 0
+10463 1 - 0 0 0 0
+10467 1 - -68 -90 0 127
+probe 10468 0
+10468 1 - -68 -90 0 0
+place 10475 1 0 1 1
+place 10475 0 18 1 -1
+10476 0 Z 0 0 0 0
+10477 0 - 0 0 0 0
+10479 1 B 84 98 0 0
+10480 1 - 84 98 0 0
+10490 1 A 119 -101 0 0
+10491 0 - 0 127 0 0
+10491 1 - 119 -101 0 0
+10495 0 - 0 0 0 0
+10502 1 A 86 -87 0 0
+10503 1 - 86 -87 0 0
+10521 1 - 0 0 0 0
+10530 1 r 0 0 0 0
+10531 1 - 0 0 0 0
+10546 1 A 83 -109 0 0
+10547 1 - 83 -109 0 0
+10563 1 - 95 -37 0 0
+10581 1 - -44 -118 0 0
+10587 1 A 115 -127 0 0
+10588 1 - 115 -127 0 0
+10592 1 - -29 -20 0 0
+10610 1 R -79 -88 0 0
+10628 1 - 118 25 0 0
+10638 1 - 0 0 0 0
+10646 1 - 33 -72 0 0
+10661 1 - 39 44 0 0
+10679 1 A 104 -126 0 0
+10680 1 - 104 -126 0 0
+10696 1 u 13 -47 0 0
+10697 1 - 13 -47 0 0
+10713 1 - 0 0 0 0
+10718 1 d 88 -74 0 0
+10719 1 - 88 -74 0 0
+10735 1 - -13 -16 0 0
+10743 1 - 82 91 0 0
+10761 1 A 0 0 0 0
+10762 1 - 0 0 0 0
+10766 1 - 2 -70 0 0
+10776 1 - -27 -127 0 -127
+10777 1 - -27 -127 0 0
+10782 1 X 0 0 0 0
+10783 1 - 0 0 0 0
+probe 10895 0
+probe 10955 0
+probe 11015 0
+probe 11075 0
+probe 11135 0
+probe 11195 0
+probe 11255 0
+probe 11315 0
+probe 11375 0
+probe 11435 0
+probe 11495 0
+place 11495 1 25 1 -1
+place 11495 0 -25 1 1
+11495 1 R 93 -10 0 0
+end 11496

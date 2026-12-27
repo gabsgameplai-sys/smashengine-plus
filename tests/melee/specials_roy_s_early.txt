@@ -1,0 +1,30 @@
+# Roy's Double-Edge Dance: Marth's code (ftFe_Init_MotionStateTable) with Roy's scripts and
+# attributes; as Marth's Dancing Blade with a press too early (ref: ftmarsspecials.c SpecialAirS1_IASA: an A/B
+# press before the script opens the window sets cmd_vars[1] and locks the chain) on a standing
+# Roy dummy (Final Destination): SpecialS1, B pressed again 3 frames later and then inside the
+# window: no second swing, S1 ends in Wait. Then a fresh side-B chained with A presses (A counts
+# too), started with the stick back so it turns him around (ftCo_SpecialS_CheckInput): S1, S2Lw
+# (neutral stick), S3Lw (down), S4Hi (up), swinging away from the dummy.
+fighters roy roy
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+175 0 - 0 0
+210 0 B 127 0
+211 0 - 0 0
+213 0 B 0 0
+214 0 - 0 0
+226 0 B 0 0
+227 0 - 0 0
+280 0 B -127 0
+281 0 - 0 0
+296 0 A 0 0
+297 0 - 0 0
+316 0 A 0 -127
+317 0 - 0 0
+338 0 A 0 127
+339 0 - 0 0
+400 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl specials: Diddy Kong, Peanut Popgun held 95 frames at Fox (Final Destination).
+fighters diddy fox
+stage final
+items off
+
+215 1 - 127 0
+252 1 - 0 0
+280 0 B 0 0
+375 0 - 0 0
+655 0 - 0 0

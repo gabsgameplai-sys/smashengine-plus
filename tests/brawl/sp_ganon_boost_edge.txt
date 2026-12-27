@@ -1,0 +1,12 @@
+# Brawl specials: Ganondorf's ground Flame Choke started toward the near ledge (Final Destination), whiffed.
+# Port 0 (x=+60, facing left) presses side-B with the stick right on tick 220 (the start turns to the stick); the dash meets the right edge.
+# Expect: SpecialSStart turned right, SpecialS stops at the edge (or runs off it) and what follows.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 B 127 0
+222 0 - 127 0
+224 0 - 0 0
+360 0 - 0 0

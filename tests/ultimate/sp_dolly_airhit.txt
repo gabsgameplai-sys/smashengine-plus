@@ -1,0 +1,15 @@
+# dolly: a jump at Fox, then Burn Knuckle (side B) in the air into him, and later Power Dunk (down B) over him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_airhit.txt out.jsonl --ticks 800
+fighters dolly fox
+stage end
+items off
+dummy 1
+
+300 0 X -1 0
+302 0 - -1 0
+334 0 B -1 0
+336 0 - 0 0
+520 0 X -1 0
+522 0 - -1 0
+548 0 B 0 -1
+550 0 - 0 0

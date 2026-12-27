@@ -1,0 +1,18 @@
+# Brawl: Mario's dust effects on Final Destination (effects check, tools/fxrec.sh): dash, run, turn-run, brake, full jump and landing,
+# forward smash with a ground sweep, down taunt, side special.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 - 127 0
+275 0 - 0 0
+300 0 X 0 0
+308 0 - 0 0
+400 0 - 0 0 127 0
+406 0 - 0 0 0 0
+450 0 d 0 0
+456 0 - 0 0
+520 0 B 100 0
+522 0 - 0 0

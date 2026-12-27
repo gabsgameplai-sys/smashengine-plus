@@ -1,0 +1,21 @@
+# Brawl: Remote Missile fired right, then the stick held up at 10, 22, 24, 30 and 60 raw (the dead zone is under 23), then left (opposite).
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+310 0 - 127 0
+314 0 - 0 0
+340 0 B 127 0
+342 0 - 127 0
+380 0 - 0 0
+400 0 - 0 10
+430 0 - 0 22
+460 0 - 0 24
+490 0 - 0 30
+520 0 - 0 60
+550 0 - 0 0
+570 0 - -127 0
+640 0 - 0 0

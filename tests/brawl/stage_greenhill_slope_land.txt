@@ -1,0 +1,16 @@
+# Brawl Green Hill Zone: landings on slopes (divergence brawl.ground.slope-slide). Fox (port 0, x = +60 on the right slope)
+# short-hops left onto the right piece's slope and lets go of the stick (the landing's slide), full-hops straight up and lands
+# on the same slope, then short-hops right onto the main ground's slope. Port 1 (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage greenhill
+items off
+dummy 1
+
+245 0 X -127 0
+247 0 - -127 0
+262 0 - 0 0
+320 0 X 0 0
+330 0 - 0 0
+400 0 X 127 0
+402 0 - 127 0
+412 0 - 0 0

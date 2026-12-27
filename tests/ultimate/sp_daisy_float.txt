@@ -1,0 +1,15 @@
+# daisy: Daisy jumps and floats (jump held in the air), uses a neutral air during the float, then cancels it with down. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_float.txt out.jsonl --ticks 800
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 X 0 0
+375 0 XA 0 0
+377 0 X 0 0
+430 0 X -0.5 0
+470 0 - 0 -1
+480 0 - 0 0

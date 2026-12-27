@@ -1,0 +1,23 @@
+# metaknight: normals script 'nrm_air2' (dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_nrm_dair_bair.txt out.jsonl --ticks 699
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 - -0.35 0
+446 0 - 0 0
+448 0 X -0.5 0
+450 0 - -0.5 0
+457 0 - -0.5 0 0 -1
+459 0 - 0 0
+460 0 - 0 0
+527 0 - -1 0
+529 0 - 0 0
+558 0 X -1 0
+560 0 - -1 0
+563 0 - -1 0 1 0
+565 0 - 0 0
+566 0 - 0 0

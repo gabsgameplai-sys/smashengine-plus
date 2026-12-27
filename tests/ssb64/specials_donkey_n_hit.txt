@@ -1,0 +1,25 @@
+# Donkey Kong's Giant Punch connecting (ref: ftdonkeyspecialn.c ftDonkeySpecialNEndProcUpdate): a partly
+# charged punch's new hitboxes take 2 damage a stored level on top of the script's; the punch hits a
+# standing Mario. Then a punch in the air from a jump (SpecialAirNStart, the air loop, SpecialAirNEnd).
+# Hyrule Castle: DK 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters donkey mario
+stage hyrule
+skip_entry
+dummy 1
+
+# walk right up to Mario, stop
+400 0 - 50 0
+460 0 - 0 0
+# charge a few rounds, punch
+480 0 B 0 0
+481 0 - 0 0
+530 0 B 0 0
+531 0 - 0 0
+# jump, wind up in the air and punch at once
+680 0 U 0 0
+681 0 - 0 0
+690 0 B 0 0
+691 0 - 0 0
+700 0 B 0 0
+701 0 - 0 0
+800 0 - 0 0

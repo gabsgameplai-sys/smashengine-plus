@@ -1,0 +1,17 @@
+# samusd: Charge Shot tapped and Missile into Fox's shield (port 1, R held), then Fox's reflector (down B) against a fired Charge Shot. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_shield.txt out.jsonl --ticks 900
+fighters samusd fox
+stage end
+items off
+
+310 1 R 0 0
+320 0 B 0 0
+322 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+480 1 - 0 0
+600 1 B 0 -1
+602 0 B 0 0
+604 0 - 0 0
+610 1 B 0 -1
+650 1 - 0 0

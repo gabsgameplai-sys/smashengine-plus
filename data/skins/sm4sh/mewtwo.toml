@@ -1,0 +1,12 @@
+# Mewtwo: the purple belly and tail are his hide, not clothing.
+version = 1
+
+[[region]]
+texture = "nut_40430000"
+island = 2
+label = "body.hide"
+
+[[region]]
+texture = "nut_40430000"
+island = 5
+label = "body.hide"

@@ -1,0 +1,47 @@
+# fox: tools/pm_lite_gen.py measure (frontend_pmlcheck --measure, no pack). Numbers only; ticks count from the move's
+# first tick (1). p_<point>=<subaction>:<animation frame>:<tick the subaction began>:<tick> (Brawl). attr lines: the
+# fighters' own attribute values (Melee ftCo_DatAttrs field = value; Brawl brawl.attr name = value).
+melee fox movement fullhop=31.2800 shorthop=10.6500 run_speed=2.2000 fall_speed=2.8000 fastfall_speed=3.4000 air_speed=0.8300 slide6=29.1600 slide25=29.1600 hop_vx=1.4076 hop_drift=26.7872 nair_drift=25.7796 fullhop_ticks=35 shorthop_ticks=21 slide6_ticks=27 slide25_ticks=27
+melee fox jab startup=2 active_end=3 faf=16 iasa=16 end=18 statuses=44@1,14@18
+melee fox ftilt startup=5 active_end=8 faf=27 iasa=-1 end=27 statuses=53@1,14@27
+melee fox utilt startup=5 active_end=11 faf=23 iasa=23 end=24 statuses=56@1,14@24
+melee fox dtilt startup=7 active_end=9 faf=28 iasa=28 end=40 statuses=57@1,41@30,14@40
+melee fox fsmash startup=12 active_end=22 faf=40 iasa=-1 end=40 statuses=60@1,14@40
+melee fox usmash startup=7 active_end=17 faf=42 iasa=-1 end=42 statuses=63@1,14@42
+melee fox dsmash startup=6 active_end=10 faf=46 iasa=46 end=50 statuses=64@1,14@50
+melee fox dash_attack startup=4 active_end=17 faf=36 iasa=36 end=40 statuses=50@1,14@40
+melee fox grab startup=7 active_end=8 faf=31 iasa=-1 end=31 statuses=212@1,14@31
+melee fox nair startup=4 active_end=31 faf=42 iasa=42 end=50 landing=15 land_kind=1 fell=0 statuses=65@1,29@50
+melee fox fair startup=6 active_end=45 faf=53 iasa=53 end=60 landing=22 land_kind=1 fell=0 statuses=66@1,29@60
+melee fox bair startup=4 active_end=19 faf=38 iasa=38 end=40 landing=20 land_kind=1 fell=0 statuses=67@1,29@40
+melee fox uair startup=8 active_end=14 faf=36 iasa=36 end=40 landing=18 land_kind=1 fell=0 statuses=68@1,29@40
+melee fox dair startup=5 active_end=24 faf=50 iasa=-1 end=50 landing=18 land_kind=1 fell=0 statuses=69@1,29@50
+melee fox neutral_b startup=-1 active_end=-1 faf=41 iasa=-1 end=41 statuses=341@1,342@7,343@17,14@41
+melee fox side_b startup=-1 active_end=-1 faf=64 iasa=-1 end=64 statuses=347@1,348@20,349@24,14@64
+melee fox up_b startup=20 active_end=72 faf=117 iasa=-1 end=132 statuses=353@1,356@43,358@73,35@93,43@114,14@132
+melee fox down_b startup=1 active_end=1 faf=4 iasa=-1 end=40 statuses=360@1,361@4,363@22,14@40
+melee fox jumpsquat jumpsquat=3
+brawl fox movement fullhop=34.2500 shorthop=16.4150 run_speed=2.0929 fall_speed=1.8310 fastfall_speed=2.5634 air_speed=0.8900 slide6=25.9000 slide25=35.1700 hop_vx=0.8750 hop_drift=20.6100 nair_drift=20.6100 fullhop_ticks=44 shorthop_ticks=28 slide6_ticks=21 slide25_ticks=34
+brawl fox jab startup=2 active_end=2 faf=16 iasa=16 end=25 statuses=Attack@1,Wait@25 p_startup=0x48:1:1:2 p_off=0x48:2:1:3 p_faf=0x48:14:1:15
+brawl fox ftilt startup=6 active_end=8 faf=24 iasa=24 end=37 statuses=39@1,Wait@37 p_startup=0x50:5:1:6 p_off=0x50:8:1:9 p_faf=0x50:22:1:23
+brawl fox utilt startup=3 active_end=10 faf=28 iasa=28 end=34 statuses=40@1,Wait@34 p_startup=0x54:2:1:3 p_off=0x54:10:1:11 p_faf=0x54:26:1:27
+brawl fox dtilt startup=7 active_end=9 faf=28 iasa=28 end=49 statuses=41@1,Squat_Rv@30,Wait@49 p_startup=0x55:6:1:7 p_off=0x55:9:1:10 p_faf=0x55:26:1:27
+brawl fox fsmash startup=13 active_end=18 faf=41 iasa=41 end=50 statuses=Attack_S4_Start@1,Attack_S4@5,Wait@50 p_startup=0x58:8:5:13 p_off=0x58:14:5:19 p_faf=0x58:35:5:40
+brawl fox usmash startup=8 active_end=15 faf=47 iasa=47 end=48 statuses=48@1,50@3,Wait@48 p_startup=0x5d:5:3:8 p_off=0x5d:13:3:16 p_faf=0x5d:43:3:46
+brawl fox dsmash startup=6 active_end=10 faf=50 iasa=-1 end=50 statuses=45@1,47@3,Wait@50 p_startup=0x60:3:3:6 p_off=0x60:8:3:11 p_faf=0x60:46:3:49
+brawl fox dash_attack startup=4 active_end=15 faf=36 iasa=36 end=40 statuses=38@1,Wait@40 p_startup=0x4e:3:1:4 p_off=0x4e:15:1:16 p_faf=0x4e:34:1:35
+brawl fox grab startup=6 active_end=7 faf=30 iasa=-1 end=30 statuses=Catch@1,Wait@30 p_startup=0x6c:5:1:6 p_off=0x6c:7:1:8 p_faf=0x6c:28:1:29
+brawl fox nair startup=4 active_end=25 faf=42 iasa=42 end=50 landing=9 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x62:3:1:4 p_off=0x62:25:1:26 p_faf=0x62:40:1:41
+brawl fox fair startup=7 active_end=33 faf=50 iasa=-1 end=50 landing=18 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x63:6:1:7 p_off=0x63:33:1:34 p_faf=0x63:48:1:49
+brawl fox bair startup=9 active_end=11 faf=49 iasa=49 end=55 landing=15 land_kind=1 fell=0 statuses=51@1,Fall@55 p_startup=0x64:8:1:9 p_off=0x64:11:1:12 p_faf=0x64:47:1:48
+brawl fox uair startup=9 active_end=14 faf=36 iasa=36 end=40 landing=22 land_kind=1 fell=0 statuses=51@1,Fall@40 p_startup=0x65:8:1:9 p_off=0x65:14:1:15 p_faf=0x65:34:1:35
+brawl fox dair startup=5 active_end=24 faf=50 iasa=-1 end=50 landing=12 land_kind=1 fell=0 statuses=51@1,Fall@50 p_startup=0x66:4:1:5 p_off=0x66:24:1:25 p_faf=0x66:48:1:49
+brawl fox neutral_b startup=-1 active_end=-1 faf=39 iasa=39 end=71 statuses=274@1,Wait@71 p_faf=0x1d0:21:17:38
+brawl fox side_b startup=-1 active_end=-1 faf=62 iasa=-1 end=62 statuses=275@1,Wait@62 p_faf=0x1d6:38:23:61
+brawl fox up_b startup=20 active_end=72 faf=154 iasa=-1 end=154 statuses=276@1,279@43,280@73,Fall_Special@92,Landing_Fall_Special@135,Wait@154 p_startup=0x1da:19:1:20 p_off=0x1de:0:73:73 p_faf=0x33:30:135:153
+brawl fox down_b startup=3 active_end=3 faf=21 iasa=-1 end=21 statuses=277@1,284@4,Wait@21 p_startup=0x1e0:2:1:3 p_off=0x1e3:0:4:4 p_faf=0x1e3:16:4:20
+brawl fox jumpsquat jumpsquat=4
+melee fox attr walk_accel_mul=0.200000003 walk_accel_base=0.100000001 walk_max_vel=1.60000002 ground_friction=0.0799999982 dash_initial_velocity=1.89999998 dash_accel_mul=0.100000001 dash_accel_base=0.0199999996 dash_max_velocity=2.20000005 jump_startup_time=3 jump_h_initial_velocity=0.720000029 jump_v_initial_velocity=3.68000007 ground_to_air_jump_momentum_multiplier=0.829999983 jump_h_max_velocity=1.70000005 hop_v_initial_velocity=2.0999999 air_jump_v_multiplier=1.20000005 air_jump_h_multiplier=0.899999976 gravity=0.230000004 terminal_velocity=2.79999995 fast_fall_velocity=3.4000001 air_drift_stick_mul=0.0599999987 aerial_drift_base=0.0199999996 air_drift_max=0.829999983 aerial_friction=0.0199999996 weight=75
+melee fox attr_landing landingairn_lag=15 landingairf_lag=22 landingairb_lag=20 landingairhi_lag=18 landingairlw_lag=18
+brawl fox attr walk_initial_velocity=0.200000003 walk_acceleration=0.100000001 walk_maximum_velocity=1.45000005 stopping_velocity=0.0599999987 dash_and_stopturn_initial_velocity=2.0999999 stopturn_deceleration=0.111100003 stopturn_acceleration=0.0399999991 run_initial_velocity=2.07999992 jump_startup_time=4 jump_h_initial_velocity=0.680000007 jump_v_initial_velocity=3.54999995 ground_to_air_jump_momentum_multiplier=0.829999983 jump_h_maximum_velocity=1.70000005 hop_v_initial_velocity=2.4849999 air_jump_v_multiplier=1.16999996 air_jump_h_multiplier_q=0.899999976 gravity=0.174999997 terminal_velocity=1.83099997 fastfall_terminal_velocity=2.56340003 air_mobility=0.0799999982 air_stopping_mobility=0.00999999978 maximum_h_air_velocity=0.889999986 horizontal_momentum_decay=0.0149999997 weight=80
+brawl fox attr_landing nair_landing_lag=9 fair_landing_lag=18 bair_landing_lag=15 uair_landing_lag=22 dair_landing_lag=12

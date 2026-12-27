@@ -1,0 +1,23 @@
+# The Green Shell kicked into a spin (ref: itGShellCommonProcDamage, itGShellSpinInitVars, itGShellSpinProcUpdate /
+# ProcMap, itGShellCommonProcHit, itMainCopyDamageStats): Fox throws the shell (mask 0x20000) down beside him, where it
+# rests at x -550; his down smash sends it spinning right at 90 (BombHeiWalkStart, its dust every 8 frames), now his:
+# it runs into Mario at 1336, bounces off with a random health and speed, falls and rests.
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 20000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 - 0 -30
+1241 1 A 0 -30
+1242 1 - 0 0
+1270 1 - 40 0
+1276 1 - 0 0
+1300 1 A 0 -80
+1302 1 - 0 0
+1600 1 - 0 0

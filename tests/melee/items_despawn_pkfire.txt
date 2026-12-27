@@ -1,0 +1,12 @@
+# PK Fire's end (ItemAttr: destroy and break gfx 0x421, sfx 222): thrown on the ground against a standing Fox, it puffs and
+# plays 222 where it meets the floor (destroy_type 1, tick 168). Ness as specials_ness_s.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 80 0
+133 0 - 0 0
+300 0 - 0 0

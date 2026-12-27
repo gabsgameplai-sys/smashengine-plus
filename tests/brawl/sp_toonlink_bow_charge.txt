@@ -1,0 +1,11 @@
+# Brawl specials: Toon Link's Hero's Bow held to about half charge (Final Destination).
+# Port 0 presses B on tick 220 and releases on 262.
+# Expect: SpecialN, the charge loop, the arrow fired faster and farther.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+262 0 - 0 0
+420 0 - 0 0

@@ -1,0 +1,34 @@
+# Sonic: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the white gloves (hand and cuff), not fur
+[[region]]
+texture = "FitSonicHead"
+island = 1
+label = "clothing.gloves"
+
+[[region]]
+texture = "FitSonicBody"
+island = 5
+label = "clothing.gloves"
+
+# the shoes: red upper, straps, sole grille and buckle
+[[region]]
+texture = "FitSonicBody"
+island = 3
+label = "clothing.shoes"
+
+[[region]]
+texture = "FitSonicBody"
+island = 4
+label = "clothing.shoes"
+
+[[region]]
+texture = "FitSonicBody"
+island = 7
+label = "clothing.shoes"
+
+[[region]]
+texture = "FitSonicBody"
+island = 10
+label = "clothing.shoes"

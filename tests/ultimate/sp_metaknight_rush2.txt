@@ -1,0 +1,11 @@
+# metaknight: Drill Rush (side special) at an idle Fox, who is knocked out; again at the respawned Fox: the staling queue after the end hit (claim ult.hit.stale-final-rush, wave 17e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_rush2.txt out.jsonl --ticks 1500
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+480 0 B -1 0
+482 0 - 0 0
+1150 0 B 1 0
+1152 0 - 0 0

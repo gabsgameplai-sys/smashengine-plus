@@ -1,0 +1,58 @@
+# brave: Speed Up (entry 0 of the first air menu, int 10) cast in the air, then a walk, a dash and a short hop every 70 ticks (the buff ends between 914 and 981). Final Destination, items off, idle Fox 72 units away.
+# (wave 16f recording; research/ultimate/status_interpreter.md 32f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_speed.txt out.jsonl --ticks 1900
+fighters brave fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+312 0 B 0 -1
+314 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+430 0 - 0.5 0
+465 0 - 0 0
+480 0 - -1 0
+515 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+630 0 X 0 0
+632 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+770 0 X 0 0
+772 0 - 0 0
+840 0 X 0 0
+842 0 - 0 0
+910 0 X 0 0
+912 0 - 0 0
+980 0 X 0 0
+982 0 - 0 0
+1050 0 X 0 0
+1052 0 - 0 0
+1120 0 X 0 0
+1122 0 - 0 0
+1190 0 X 0 0
+1192 0 - 0 0
+1260 0 X 0 0
+1262 0 - 0 0
+1330 0 X 0 0
+1332 0 - 0 0
+1400 0 X 0 0
+1402 0 - 0 0
+1470 0 X 0 0
+1472 0 - 0 0
+1540 0 X 0 0
+1542 0 - 0 0
+1610 0 X 0 0
+1612 0 - 0 0
+1680 0 X 0 0
+1682 0 - 0 0
+1750 0 X 0 0
+1752 0 - 0 0
+1820 0 X 0 0
+1822 0 - 0 0
+1890 0 X 0 0
+1892 0 - 0 0

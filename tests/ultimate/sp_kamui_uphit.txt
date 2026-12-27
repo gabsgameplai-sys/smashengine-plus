@@ -1,0 +1,11 @@
+# kamui: a dash at Fox, then Draconic Ascent (up B) next to him. Final Destination, items off, an idle Fox 72 units away. (wave 33b)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_uphit.txt out.jsonl --ticks 700
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+376 0 B 0 1
+378 0 - 0 0

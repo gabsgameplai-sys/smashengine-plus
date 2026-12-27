@@ -1,0 +1,15 @@
+# brave: R6-U-ARTS: the up special tapped (Woosh) on the ground beside an idle Fox, then in the air above him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_r6_woosh.txt out.jsonl --ticks 800
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 380 0 0 0 1
+place 380 1 6 0 -1
+390 0 B 0 1
+392 0 - 0 0
+place 580 0 0 18 1
+place 580 1 4 0 -1
+584 0 B 0 1
+586 0 - 0 0

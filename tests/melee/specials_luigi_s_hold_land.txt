@@ -1,0 +1,17 @@
+# Luigi's Green Missile in the air with B held down onto the floor: a short hop, side B at its top, held while he
+# falls: the hold's air-to-ground switch (ftLg_SpecialAirSHold_Coll, transition_flags1) puts him on the floor in
+# SpecialSHold, the charge (counting up to xC) runs out there and the launch (SpecialS), the flight (a ground
+# launch goes airborne first: ftCommon_8007D5D4) and its landing (SpecialSEnd) follow.
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 60 0
+151 0 B 60 0
+260 0 - 0 0
+# --ticks 420

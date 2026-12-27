@@ -1,0 +1,19 @@
+# Stale moves: four separate jab 1s (each a new Attack11 instance) on a standing Fox dummy.
+# Each hit pushes the move into the attacker's stale queue (ft_80089118); the damage of the next
+# jab is scaled down by the queue's entries. Positioning as in hits_jab.txt.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 A 0 0
+202 0 - 0 0
+230 0 A 0 0
+232 0 - 0 0
+260 0 A 0 0
+262 0 - 0 0
+290 0 A 0 0
+292 0 - 0 0

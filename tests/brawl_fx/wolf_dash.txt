@@ -1,0 +1,11 @@
+# Brawl Wolf effects: dash attack (tools/fxrec.sh).
+fighters wolf fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+275 0 - 0 0
+320 0 - -127 0
+335 0 A -127 0
+339 0 - 0 0

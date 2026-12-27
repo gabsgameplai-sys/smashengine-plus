@@ -1,0 +1,10 @@
+# metaknight short hops and taps B in the air (Mach Tornado).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_metaknight_n_air.txt out.jsonl --ticks 700
+fighters metaknight fox
+stage end
+items off
+
+390 0 X 0 0
+392 0 - 0 0
+404 0 B 0 0
+405 0 - 0 0

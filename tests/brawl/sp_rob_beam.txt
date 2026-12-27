@@ -1,0 +1,9 @@
+# Brawl specials: R.O.B., Robo Beam on the ground (the first one of the match, from far) (Final Destination).
+fighters robot fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+420 0 - 0 0

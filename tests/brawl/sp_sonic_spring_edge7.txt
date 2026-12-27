@@ -1,0 +1,12 @@
+# Brawl specials: Sonic's Spring Jump on the ground, then he drifts to the right for 7 ticks while he falls back (Final Destination).
+# Port 0 (Sonic, x=+60) presses up-B on tick 285, holds right from tick 340; the spring takes him or lets him by by how far off its middle he lands.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 127
+287 0 - 0 0
+340 0 - 127 0
+347 0 - 0 0
+520 0 - 0 0

@@ -1,0 +1,11 @@
+# mech_brev_mario_f3: Mario jumps at 300, presses special at 312 and flicks the stick back at 315 (frame 3) (PB-W-S4-MECH2, claim sm4sh.special.b-reverse)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_brev_mario_f3.txt out.jsonl --ticks 400
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 X 0 0
+302 0 - 0 0
+312 0 B 0 0
+315 0 - -1 0
+318 0 - 0 0

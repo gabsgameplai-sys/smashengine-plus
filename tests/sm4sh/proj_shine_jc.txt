@@ -1,0 +1,16 @@
+# The reflect of proj_laser_reflect, then a jump out of it. Smash 4's reflector is only
+# jump-cancelled from SpecialLwHit (its main checks the jump button and the tap jump; the loop's
+# doesn't), so port 1 presses X a few frames after the reflect and jumps (JumpSquat, Jump) while
+# the reflected laser flies on and hits port 0.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_shine_jc.txt out.jsonl --ticks 420
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 0
+302 0 - 0 0
+305 1 - 0 -1
+318 1 B 0 -1
+320 1 B 0 0
+328 1 X 0 0
+330 1 - 0 0

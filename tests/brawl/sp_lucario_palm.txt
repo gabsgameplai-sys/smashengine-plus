@@ -1,0 +1,10 @@
+# Brawl specials: Lucario's Force Palm out of reach (Final Destination).
+# Port 0 (Lucario, x=+60, facing left); port 1 (Fox, x=-60) is a dummy.
+fighters lucario fox
+stage final
+items off
+dummy 1
+
+236 0 B -127 0
+238 0 - 0 0
+420 0 - 0 0

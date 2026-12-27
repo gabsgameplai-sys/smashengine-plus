@@ -1,0 +1,13 @@
+# the character select view's style (app/css/cssui.cpp "Style"; presentation only)
+trans_in_s = 1.8
+trans_out_s = 0.9
+land_w = 0.12
+lens_follow = 26
+lens_fade = 18
+cell_gap = 0.93
+outline_w = 2
+empty_outline_w = 1.5
+outline_dim = 0.22
+outline_lit = 0.7
+slice_tint = 0.12
+name_scale = 1

@@ -1,0 +1,12 @@
+# reflet (Robin) at 60 percent: a dash at the idle Fox, then Nosferatu next to him (sp_reflet_nosf_hit with the damage on Robin: the drain heals him). Wave 38d.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nosf_heal.txt out.jsonl --ticks 600
+fighters reflet fox
+stage end
+items off
+percent 0 60
+dummy 1
+
+300 0 - -1 0
+338 0 - 0 0
+342 0 B 0 -1
+344 0 - 0 0

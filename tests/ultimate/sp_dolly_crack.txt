@@ -1,0 +1,10 @@
+# dolly: a dash at Fox, then Crack Shoot (down B) into him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_crack.txt out.jsonl --ticks 700
+fighters dolly fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 B 0 -1
+336 0 - 0 0

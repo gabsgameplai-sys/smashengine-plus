@@ -1,0 +1,7 @@
+# Marth: corrections over the auto labels (data/skins/README.md).
+# The Falchion's gold hilt, blade and scabbard (Mar06) came out as accessory and skin, so a skin colour tinted the sword.
+version = 1
+
+[[texture]]
+name = "Mar06"
+label = "weapon.handle"

@@ -1,0 +1,16 @@
+# plizardon: a jump and both air jumps (FLY), then a tap jump with the button pressed in the jump squat (the air jump at the jump's first frame). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_plizardon_fly.txt out.jsonl --ticks 760
+fighters plizardon fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+370 0 X 0 0
+372 0 - 0 0
+560 0 - 0 1
+562 0 X 0 1
+566 0 - 0 0

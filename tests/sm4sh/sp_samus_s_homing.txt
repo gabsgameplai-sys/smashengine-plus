@@ -1,0 +1,10 @@
+# Samus walks forward for 20 ticks, then presses B with the stick still forward (the homing Missile: the stick crossed long before B), Fox standing 120 away.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_samus_s_homing.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+360 0 - 0.7 0
+380 0 B 0.7 0
+382 0 - 0 0

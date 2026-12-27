@@ -1,0 +1,14 @@
+# Brawl ledge: Marth catches the right ledge (as ledge_grab.txt) and hangs until the hang timer runs out
+# (Cliff_Wait 360 frames below 100%: Damage_Fall), falls past the bottom blast line (Dead, Standby) and
+# comes back on the revival platform, which he leaves by its time limit.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+1120 0 - 0 0

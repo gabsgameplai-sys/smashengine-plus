@@ -1,0 +1,8 @@
+stage GrNZr | Brinstar Escape Route (Adventure) | grzebesroute.c
+gobj 0 | logic | anim/position holder (no meshes) | inferred | grzebesroute.c:stageGObj0_OnInit | created at init, only starts its map anim; 10 joints, no meshes, no collision.
+gobj 1 | geometry | escape shaft main stage (vertical climb, camera follows player) | traced | grzebesroute.c:grZebesRoute_8020B3C0,grZebesRoute_8020B42C,fn_8020B4D8 | created at init; anim 0 played; collision joint 1 gets a landing callback that sets stage_info.flags 0x10 when player 1 stands on it (goal/landing flag); proc keeps the camera on player 1 (X fixed at 0, Y clamped at -50) and, after camera_timer frames, requests a looping camera quake (the shaking escape). StageData has no GrJoint table, so collision is not bound per joint; 19 mesh joints, 161 dobjs.
+joint 1 0 | geometry | shaft root | inferred | - | mesh joint
+moves 1 | map animation 0 (the shaft's scripted motion); camera quake after the timer | grzebesroute.c:grZebesRoute_8020B3C0,grZebesRoute_8020B42C
+gobj 2 | prop | animated scenery piece (map anim looped, 8 meshes) | inferred | grzebesroute.c:stageGObj2_OnInit | created at init, starts its map anim only; no collision, no hitbox, no proc; exact subject (e.g. rising/ lava glow) not named by code.
+effect - | light setup | Ground_801C39C0 area: one spot (yellow, 45 deg) and two point lights (upper yellowish, lower blue) are positioned at stage start | grzebesroute.c:grZebesRoute_8020B548
+item - | zako spawner | enemy spawn chance on stage start via grZakoGenerator_801CAEB0 with chance zako_spawn_chance | grzebesroute.c:grZebesRoute_8020B1F4

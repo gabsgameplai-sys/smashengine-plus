@@ -1,0 +1,13 @@
+# brave: the side special at 465 (7 magic points: refused), at 600 (10: cast, 8 spent) and at 760 (about 4: refused). Final Destination, items off, an idle Fox 72 units away (wave 10 recording, research/ultimate/status_interpreter.md 26d).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_sp.txt out.jsonl --ticks 900
+fighters brave fox
+stage end
+items off
+dummy 1
+
+465 0 B -1 0
+467 0 - 0 0
+600 0 B -1 0
+602 0 - 0 0
+760 0 B -1 0
+762 0 - 0 0

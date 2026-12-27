@@ -1,0 +1,34 @@
+stage GrVe | Venom | grvenom.c
+gobj 0 | logic | map animation host, follows the main platform (no meshes) | traced | grvenom.c:stageGObj0_OnInit,grVenom_80204284 | Ground_StartMapAnim in its init; the main platform GObj 5 copies its translation onto it every frame (target_gobj); 20 joints (camera/light-type)
+gobj 1 | prop | speaker portrait panels for the crew's talk (smash taunt) | inferred | grvenom.c:grVenom_80206B94,grVenom_80204284,grCorneria_801E25C4 | same shared talk-panel code as Corneria GObj 5; created by the sequencer (empty id 8) or by the taunt timer in GObj 5's proc; unused speaker pairs hidden. Which crew member is which not established
+gobj 2 | logic | passing ship flight path (11 flyby animations, no meshes) | inferred | grvenom.c:grVenom_80204F20,grVenom_802053B0 | records itself in arwing_gobj[], plays map anim table entry for the ship type (one of 11); its init creates GObj 3 (groups 0-3) or GObj 6 (group 4); joint-only
+gobj 3 | hazard | passing ship type A (fires aimed shots) | inferred | grvenom.c:grVenom_80205AD4,grVenom_80205F30 | model for groups 0-3 (table 3,3,3,3,6); links collision proxy GObjs 10-13 (grVe_803E566C, ids beyond this file); joints 7,8 take the background animation; it_802E7654 shots from joints 5/6/7
+gobj 4 | sky | sky dome / far background | traced | grvenom.c:grVenom_80203FD4 | draw pass 2, fog off; Ground_801C4E70 on joints 1-6; created first in OnInit
+gobj 5 | geometry | main moving platform (stage floor) | traced | grvenom.c:grVenom_802040F0,grVenom_80204284,grVe_803E5348 | carries collision lines 0 and 1 (StageData {0,5,0},{1,5,0}); anim sets 0/1 move it, set 2 on joints 0xB,0xD,0xF, set 3 on joints 4 and 7; joints 2 and 3 are the upper/lower platform pieces; also runs the ship spawner and the taunt timer
+gobj 6 | hazard | passing ship type B (group 4) | inferred | grvenom.c:grVenom_80206874,grVenom_80205F30 | model for ship group 4 (table value 6); same proc as GObj 3; it_802E7654 shots from joint 7
+gobj 7 | backdrop | scenery set and the stage's timeline | traced | grvenom.c:grVenom_80204428,grVenom_8020454C,grVenom_80203B18 | plays map anim 7 (~9800 frames); no collision; joints 4,0xE,0x10-0x13,0x15 hidden when their z leaves the (-60000,1000) window; frame thresholds set lighting colours, a state bit set that gates line 2 (an empty collision proxy GObj 9) and sounds 0x6B6C5-7; mid depth
+joint 5 0 | geometry | main platform root | traced | grvenom.c:grVe_803E5348 | collision lines 0 and 1
+joint 5 2 | platform | upper platform piece | inferred | grvenom.c:grVenom_802040F0 | upper_jobj, the higher of joints 2 and 3 at init
+joint 5 3 | platform | lower platform piece | inferred | grvenom.c:grVenom_802040F0 | lower_jobj
+joint 7 4 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428,grVenom_8020454C | xC4, hidden by z window
+joint 7 14 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xC8 (0xE)
+joint 7 16 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xCC (0x10)
+joint 7 17 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xD0 (0x11)
+joint 7 18 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xD4 (0x12)
+joint 7 19 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xD8 (0x13)
+joint 7 21 | backdrop | culled scenery piece | traced | grvenom.c:grVenom_80204428 | xDC (0x15)
+joint 3 5 | hazard | shot muzzle (type A ship) | inferred | grvenom.c:grVenom_80205F30 | it_802E7654 spawn point, alternates with 6
+joint 3 6 | hazard | shot muzzle (type A ship) | inferred | grvenom.c:grVenom_80205F30 | it_802E7654 spawn point
+joint 6 7 | hazard | shot muzzle (type B ship) | inferred | grvenom.c:grVenom_80205F30 | it_802E7654 spawn point
+depth 4 | far
+depth 7 | mid
+moves 5 | map animation sets 0/1 | grvenom.c:grVenom_802040F0
+moves 7 | map animation 7 (long timeline) | grvenom.c:grVenom_8020454C
+moves 2 | map animation per ship type | grvenom.c:grVenom_802053B0
+creates - | gobj 0 | OnInit creates it and hands it to GObj 5 as target | grvenom.c:grVenom_80203B18
+creates 2 | gobj 3 | init, ship groups 0-3 | grvenom.c:grVenom_80204F20
+creates 2 | gobj 6 | init, ship group 4 | grvenom.c:grVenom_80204F20
+creates 5 | gobj 1 | talk panel when the taunt timer reaches 60 | grvenom.c:grVenom_80204284
+creates 5 | gobj 2 | ship spawner (grVenom_8020362C, from GObj 5's proc) after a random wait | grvenom.c:grVenom_8020362C
+item 3 | ship aimed shot (it_802E7654) | fired at a player slot | grvenom.c:grVenom_80205F30
+pass 4 | 2 | grvenom.c:grVenom_80203FD4

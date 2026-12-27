@@ -1,0 +1,23 @@
+# A laser reflected: port 1 (a scripted CPU, x=-36 facing right) puts up his reflector (down special,
+# B held) at 300 as port 0 (x=36 facing left) shoots; the laser comes back faster and stronger and hits
+# port 0 (its hit scores for port 1). At 400 port 1 reflects a mashed volley, holding B until 440.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/proj_laser_reflect.txt out.jsonl --ticks 600
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 0
+300 1 B 0 -1
+301 1 B 0 0
+302 0 - 0 0
+345 1 - 0 0
+400 1 B 0 -1
+401 1 B 0 0
+402 0 B 0 0
+404 0 - 0 0
+407 0 B 0 0
+409 0 - 0 0
+412 0 B 0 0
+414 0 - 0 0
+440 1 - 0 0

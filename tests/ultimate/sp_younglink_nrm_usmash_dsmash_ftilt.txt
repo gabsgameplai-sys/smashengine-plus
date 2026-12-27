@@ -1,0 +1,25 @@
+# younglink: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_younglink_nrm_usmash_dsmash_ftilt.txt out.jsonl --ticks 1472
+fighters younglink fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+430 0 - -0.35 0
+443 0 - 0 0
+445 0 - 0 0 0 1
+447 0 - 0 0
+842 0 - 1 0
+870 0 - 0 0
+885 0 - 0.7 0
+898 0 - 0 0
+900 0 - 0 0 0 -1
+902 0 - 0 0
+1221 0 - 1 0
+1247 0 - 0 0
+1264 0 - 0.7 0
+1275 0 - 0 0
+1277 0 A 0.5 0
+1279 0 - 0 0

@@ -1,0 +1,54 @@
+# Captain Falcon's rapid jab (ref: ftCo_Attack1.c, ftCo_Attack100.c) on a standing Fox dummy
+# (Final Destination). Falcon runs in and mashes A from tick 210: jab 1, jab 2, jab 3 (whose script
+# sets the rapid-jab flag at frame 12), and the A presses and releases counted since jab 1
+# (x1A54 >= rapid_jab_window) turn it into Attack100Start, Attack100Loop while A keeps being mashed,
+# then Attack100End once a loop's check passes with no press or release.
+fighters captain fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+160 0 - 0 0
+210 0 A 0 0
+212 0 - 0 0
+214 0 A 0 0
+216 0 - 0 0
+218 0 A 0 0
+220 0 - 0 0
+222 0 A 0 0
+224 0 - 0 0
+226 0 A 0 0
+228 0 - 0 0
+230 0 A 0 0
+232 0 - 0 0
+234 0 A 0 0
+236 0 - 0 0
+238 0 A 0 0
+240 0 - 0 0
+242 0 A 0 0
+244 0 - 0 0
+246 0 A 0 0
+248 0 - 0 0
+250 0 A 0 0
+252 0 - 0 0
+254 0 A 0 0
+256 0 - 0 0
+258 0 A 0 0
+260 0 - 0 0
+262 0 A 0 0
+264 0 - 0 0
+266 0 A 0 0
+268 0 - 0 0
+270 0 A 0 0
+272 0 - 0 0
+274 0 A 0 0
+276 0 - 0 0
+278 0 A 0 0
+280 0 - 0 0
+282 0 A 0 0
+284 0 - 0 0
+286 0 A 0 0
+288 0 - 0 0
+380 0 - 0 0

@@ -1,0 +1,23 @@
+# Effects comparison (slash element, Link's move effects) on Dream Land: Fox (port 0, no input) stands at
+# the centre; Link (port 1) drops from the left platform, walks in, jabs Fox with the sword and forward
+# smashes him (slash sparks), then does the spin attack (up B on the ground). GO is at tick ~391.
+fighters fox link
+stage pupupu
+skip_entry
+dummy 0
+percent 0 40 470
+
+# drop through the left platform
+400 1 - 0 -80
+407 1 - 0 0
+# walk right to Fox, stop
+440 1 - 40 0
+490 1 - 0 0
+# jab, forward smash
+500 1 A 0 0
+501 1 - 0 0
+530 1 A 80 0
+531 1 - 0 0
+# spin attack
+620 1 B 0 80
+621 1 - 0 0

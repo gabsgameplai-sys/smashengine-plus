@@ -1,0 +1,9 @@
+# Inkling Roller (side special) held 24 ticks toward Fox from 72 units away, then released. Final Destination, items off. A recorded specification (not modelled yet).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_roller.txt out.jsonl --ticks 760
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+344 0 - 0 0

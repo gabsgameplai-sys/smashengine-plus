@@ -1,0 +1,22 @@
+# Ness's double jump on Final Destination (ref: ftNs_JumpAerial_Enter): the rise comes from the
+# animation (TransN), the drift is his own. A short hop, a double jump with the stick right,
+# drifting back left late in the rise; then the same again after landing, the
+# double jump started with the stick back (JumpAerialB). Port 1 stands still.
+fighters ness ness
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+142 0 X 100 0
+144 0 - 100 0
+160 0 - -100 0
+175 0 - 0 0
+215 0 X 0 0
+216 0 - 0 0
+228 0 X -100 0
+230 0 - -100 0
+250 0 - 0 0
+270 0 - 0 0

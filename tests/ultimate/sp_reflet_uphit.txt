@@ -1,0 +1,15 @@
+# reflet: a dash at an idle Fox, Elwind (up B) next to him, then Thunder held to its third level into him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_uphit.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+322 0 B 0 1
+324 0 - 0 0
+500 0 - -1 0
+512 0 - 0 0
+516 0 B 0 0
+546 0 - 0 0

@@ -1,0 +1,11 @@
+# mech_oos_grab: Fox shields from 370 and presses attack at 400 with the shield held: the grab out of shield (PB-W-S4-MECH, claim sm4sh.guard.oos)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_oos_grab.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+370 1 R 0 0
+400 1 RA 0 0
+402 1 - 0 0

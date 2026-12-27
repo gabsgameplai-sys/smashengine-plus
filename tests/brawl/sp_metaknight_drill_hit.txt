@@ -1,0 +1,13 @@
+# Brawl specials: Meta Knight's Drill Rush into a dummy (Final Destination).
+# Port 0 (Meta Knight, x=+60) runs left from tick 215 to 245, presses side-B (left) on tick 270; port 1 (Fox, x=-60)
+# is a dummy.
+# Expect: the drill's multi-hits on the dummy, then its end.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+245 0 - 0 0
+270 0 B -100 0
+272 0 - 0 0

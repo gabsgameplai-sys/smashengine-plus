@@ -1,0 +1,53 @@
+# King Dedede: corrections over the auto labels (data/skins/README.md).
+# His coat and hat shared the body's colour and the barrel hammer came out as body; he has no other cloth.
+version = 1
+
+# the red coat, its fur trim and the hat
+[[texture]]
+name = "FitDedede_Body_B"
+label = "clothing.outer"
+
+# the coat's emblem
+[[region]]
+texture = "FitDedede_Body_B"
+island = 8
+cluster = 2
+label = "mark.emblem"
+
+[[region]]
+texture = "FitDedede_Body_B"
+island = 8
+cluster = 3
+label = "mark.emblem"
+
+# the hat's metal band and the gold stripes
+[[region]]
+texture = "FitDedede_Body_A"
+island = 4
+label = "armor.metal"
+
+[[region]]
+texture = "FitDedede_Body_A"
+island = 9
+label = "armor.metal"
+
+[[region]]
+texture = "FitDedede_Body_A"
+island = 10
+label = "armor.metal"
+
+[[region]]
+texture = "FitDedede_Body_A"
+island = 13
+label = "armor.metal"
+
+# the trim band (triangles)
+[[region]]
+texture = "FitDedede_Body_A"
+island = 16
+label = "clothing.outer"
+
+# the barrel hammer
+[[texture]]
+name = "FitDedede_Hammer"
+label = "weapon.handle"

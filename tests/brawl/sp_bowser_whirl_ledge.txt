@@ -1,0 +1,14 @@
+# Brawl specials: Bowser, Whirling Fortress back to the ledge from a jump off the edge (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+222 0 X 127 0
+224 0 - 127 0
+246 0 - 0 0
+262 0 B -30 100
+264 0 - -30 100
+300 0 - -127 0
+560 0 - 0 0

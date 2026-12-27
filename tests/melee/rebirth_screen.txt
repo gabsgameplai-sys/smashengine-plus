@@ -1,0 +1,23 @@
+# A screen KO, the revival, and the invincibility after the platform (ref: ft/ft_0D31.c: ftCo_800D3158,
+# ftCo_DeadUpFall_Anim / _Phys). As rebirth_star, with port 1 at 166%: the KO's HSD_Randi(100) + 1 is 16, at most
+# fall_common.x520 (16), so the fighter flies at the camera (DeadUpFall: the lerp from x538 to x544 in the camera's
+# space over x528 ticks), hits it (DeadUpFallHitCamera: the quake and the voice), slides down it and is gone
+# (the bottom blast's sound) before the revival: 1 + 50 + 3 + 40 + 35 ticks against the star KO's 1 + 130 + 45. The
+# game draws the fighter in the camera's space and writes that place back to its position (ftDrawCommon_80080E18):
+# the sim keeps the KO point (divergence melee.dead.screen-ko-place).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 166
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+420 0 - -127 0
+448 0 - 0 0
+500 1 X 0 0
+502 1 - 0 0
+575 0 A 0 0
+577 0 - 0 0

@@ -1,0 +1,8 @@
+# pacman holds B forward from his spawn until 450 (SpecialS): the pellet and the chase held.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_s_hold.txt out.jsonl --ticks 760
+fighters pacman fox
+stage end
+items off
+
+380 0 B 1 0
+450 0 - 0 0

@@ -1,0 +1,11 @@
+# kamui: short hop, side special in the air (Dragon Lunge) with no second press, far from Fox (S4P2-MACCORRIN).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kamui_s_air.txt out.jsonl --ticks 560
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+376 0 X 0 0
+378 0 - 0 0
+386 0 B 1 0
+388 0 - 0 0

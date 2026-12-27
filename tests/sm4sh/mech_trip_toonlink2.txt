@@ -1,0 +1,13 @@
+# mech_trip_toonlink2: As mech_trip_toonlink, the down tilt 5 ticks later: another draw (PB-W-S4-MECH5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_trip_toonlink2.txt out.jsonl --ticks 600
+fighters toonlink fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+350 0 - 0 0
+405 0 - 0 -1
+409 0 A 0 -1
+411 0 - 0 -1
+445 0 - 0 0

@@ -1,0 +1,16 @@
+# Fountain of Dreams' side platforms (gr/grizumi.c grIzumi_801CC358): both Foxes land on them (port 0
+# left, port 1 right, at the heights yakumono x0 / x8) and ride them as they rise, fall and, for the
+# right one, sink under the water (the platform's collision goes below the stage floor and port 1
+# lands on the stage); when it resurfaces it lifts port 1 again (the moving line meets a body its
+# motion ran into: mpCheckFloorRemap). Port 1 then drops through it (Pass) at 2100 and full-jumps
+# back onto it at 2200. The platforms' timers and targets are the game's HSD_Rand draws (fed).
+# Stage state: x.melee.stage (joints 0..2, the pillars' state/timer/height/target).
+fighters fox fox
+stage izumi
+skip_entry
+items off
+
+2100 1 - 0 -127
+2104 1 - 0 0
+2200 1 X 0 0
+2206 1 - 0 0

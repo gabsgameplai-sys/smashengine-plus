@@ -1,0 +1,43 @@
+# reflet (Robin): eighteen forward smashes 75 ticks apart into the air (the bronze sword's until the Levin Sword is back at the seventh, then its eight uses), then standing: the spent sword thrown away, as which item (ITEM_KIND_THUNDERSWORD 0x84)? (PT-U-LEFTOVERS2, divergence ult.reflet.sword-throw). Final Destination, items off, an idle Fox 72 away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_pt_swordout.txt out.jsonl --ticks 1900
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 0 -1 0
+342 0 - 0 0
+415 0 - 0 0 -1 0
+417 0 - 0 0
+490 0 - 0 0 -1 0
+492 0 - 0 0
+565 0 - 0 0 -1 0
+567 0 - 0 0
+640 0 - 0 0 -1 0
+642 0 - 0 0
+715 0 - 0 0 -1 0
+717 0 - 0 0
+790 0 - 0 0 -1 0
+792 0 - 0 0
+865 0 - 0 0 -1 0
+867 0 - 0 0
+940 0 - 0 0 -1 0
+942 0 - 0 0
+1015 0 - 0 0 -1 0
+1017 0 - 0 0
+1090 0 - 0 0 -1 0
+1092 0 - 0 0
+1165 0 - 0 0 -1 0
+1167 0 - 0 0
+1240 0 - 0 0 -1 0
+1242 0 - 0 0
+1315 0 - 0 0 -1 0
+1317 0 - 0 0
+1390 0 - 0 0 -1 0
+1392 0 - 0 0
+1465 0 - 0 0 -1 0
+1467 0 - 0 0
+1540 0 - 0 0 -1 0
+1542 0 - 0 0
+1615 0 - 0 0 -1 0
+1617 0 - 0 0

@@ -1,0 +1,16 @@
+# lucario: normals script 'nrm_air2' (dair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_nrm_dair.txt out.jsonl --ticks 807
+fighters lucario fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+432 0 - -0.7 0
+440 0 - 0 0
+442 0 X -0.5 0
+444 0 - -0.5 0
+447 0 - -0.5 0 0 -1
+449 0 - 0 0
+450 0 - 0 0

@@ -1,0 +1,19 @@
+# duckhunt: a dash at an idle Fox, then five Wild Gunmen (down B) next to him (the kinds the game draws, the muzzles and shots at close range; wave 34e, claim ult.duckhunt.gunman-kinds). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_gunkinds_b.txt out.jsonl --ticks 1300
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 - 0 0
+340 0 B 0 -1
+342 0 - 0 0
+530 0 B 0 -1
+532 0 - 0 0
+720 0 B 0 -1
+722 0 - 0 0
+910 0 B 0 -1
+912 0 - 0 0
+1100 0 B 0 -1
+1102 0 - 0 0

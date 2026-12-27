@@ -1,0 +1,13 @@
+# Brawl specials: Ganondorf's Dark Dive in the air, whiffed (Final Destination).
+# Port 0 full-hops on tick 220 and presses up-B on tick 232.
+# Expect: SpecialAirHi, Fall_Special, the landing.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 127
+234 0 - 0 0
+460 0 - 0 0

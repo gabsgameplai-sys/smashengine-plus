@@ -1,0 +1,12 @@
+# Little Mac's KO Uppercut (PB-W-S4-METERS, claim sm4sh.meter.littlemac-ko): his meter written full (100) once he is in play; the neutral
+# special is then the KO Uppercut (status 0x15D, not the Straight Lunge's 0x157), which hits Fox and empties the meter as it ends.
+#   probes/cemu/run_probe.py tests/sm4sh/meter_littlemac_ko.txt out.jsonl --ticks 640
+fighters littlemac fox
+stage end
+items off
+meter 0 100
+
+300 0 - 1 0
+336 0 - 0 0
+380 0 B 0 0
+381 0 - 0 0

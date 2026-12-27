@@ -1,0 +1,28 @@
+# Captain Falcon's Falcon Punch (ref: ftcaptainspecialn.c): special N, whiffing.
+#   1. on the ground: the lunge is the motion's TransN (SpecialN: ground physics); the script's flag 0 times the
+#      effect, the hitboxes come out late
+#   2. a jump and an air punch with the stick held a little up: the script's flag 1 launches him along the stick's
+#      angle (65 a frame, 0..30 degrees from a stick of 10..50), flag 2 = 0 slows him with air friction and gravity,
+#      then 1 (x0.92 a frame), then 2 (the ordinary drift); the air punch ends in a fall
+#   3. a second air punch with the stick held down launches him downwards, and lands during it: SpecialAirN lands
+#      into the ground status at the same animation frame (SpecialN)
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left, a dummy. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+# a full jump (the button held), the air punch just after the take-off, the stick up a little
+520 0 U 0 0
+532 0 - 0 0
+535 0 B 0 0
+536 0 - 0 35
+700 0 - 0 0
+# the same with the stick down
+720 0 U 0 0
+732 0 - 0 0
+735 0 B 0 0
+736 0 - 0 -80
+900 0 - 0 0

@@ -1,0 +1,15 @@
+# tantan: a dash at Fox released at tick 330, then a standing grab (Z at 346), the forward throw. Wave 45, task 45b: the grab's arms and the pull at another distance (ult.tantan.catch-arms, catch-sweep). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w45b_grab_r330.txt out.jsonl --ticks 700
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+346 0 Z 0 0
+348 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0
+470 0 - -1 0
+472 0 - 0 0

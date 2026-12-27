@@ -1,0 +1,29 @@
+# krool: four side taunts 50 ticks apart (the waist shield up from frame 9 to 21, no hitbox), each hit on the belly at its frame 12 by Fox's forward smash (both placed back on their marks before each): the waist's life runs out and it breaks (SHIELD_BREAK_FLY, then the stun); the next place ends the stun. Final Destination, items off. PB-U-KROOL-BELLY.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_belly_break.txt out.jsonl --ticks 1000
+fighters krool fox
+stage end
+items off
+place 200 0 -10 0.01026 1
+place 200 1 8 0.01026 -1
+300 0 r 0 0
+301 1 A -1 0
+302 0 - 0 0
+303 1 - 0 0
+place 340 0 -10 0.01026 1
+place 340 1 8 0.01026 -1
+350 0 r 0 0
+351 1 A -1 0
+352 0 - 0 0
+353 1 - 0 0
+place 390 0 -10 0.01026 1
+place 390 1 8 0.01026 -1
+400 0 r 0 0
+401 1 A -1 0
+402 0 - 0 0
+403 1 - 0 0
+place 440 0 -10 0.01026 1
+place 440 1 8 0.01026 -1
+450 0 r 0 0
+451 1 A -1 0
+452 0 - 0 0
+453 1 - 0 0

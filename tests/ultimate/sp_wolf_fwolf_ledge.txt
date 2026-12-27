@@ -1,0 +1,13 @@
+# wolf: a run away from Fox, a jump off the stage edge, Fire Wolf aimed back up toward the stage (ledge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wolf_fwolf_ledge.txt out.jsonl --ticks 800
+fighters wolf fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+345 0 X 1 0
+347 0 - 1 0
+375 0 - 1 0
+400 0 B -0.7 0.7
+402 0 - 0 0

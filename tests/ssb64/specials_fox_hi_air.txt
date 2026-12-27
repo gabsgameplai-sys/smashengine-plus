@@ -1,0 +1,26 @@
+# Fox's Firefox in the air (SpecialAirHiStart: the fall stops, the drift halves; 15 frames' hover then
+# gravity 0.5; SpecialAirHiHold 35 frames) and what the flight does when it meets the floor
+# (ftFoxSpecialAirHiProcMap):
+#   1. aimed down-left at 45 degrees: the floor is met head-on (more than 110 degrees from its
+#      normal, beyond lbCommonCheckAdjustSim2D's 20 degrees), so Fox bounds off it
+#      (SpecialAirHiBound, its TransN carrying him) and lands;
+#   2. aimed right and 14 degrees down: within 20 degrees of the floor's line, the flight is turned
+#      along the floor at the same speed (coll_end: facing and pitch follow), then ends on the ground.
+# Dream Land, Fox 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+# 1. full jump, Firefox near the top, the stick down-left through the launch
+400 0 U 0 0
+401 0 - 0 0
+412 0 B 0 80
+413 0 - -56 -56
+480 0 - 0 0
+# 2. full jump, Firefox, the stick right and a little down
+560 0 U 0 0
+561 0 - 0 0
+572 0 B 0 80
+573 0 - 80 -20
+640 0 - 0 0

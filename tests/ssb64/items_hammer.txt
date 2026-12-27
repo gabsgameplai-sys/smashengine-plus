@@ -1,0 +1,24 @@
+# The hammer (ref: ithammer.c, fthammer.c, ftcommonhammer*.c): Fox picks up the hammer (mask 0x2000) at x -742 (LightGet,
+# then HammerWait at 1202 with 720 frames on it); it hits Mario at 1211; he walks right with it (HammerWalk), jumps
+# (HammerKneeBend, HammerFall) onto the tower (HammerLanding at 1361), turns (HammerTurn), walks off it (HammerFall at
+# 1531) and lands below; at 1922 the hammer is gone and he waits.
+# --ticks 2050
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 2000
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1240 1 - 40 0
+1300 1 - 0 0
+1320 1 - 0 80
+1322 1 - 0 0
+1400 1 - -80 0
+1402 1 - 0 0
+1500 1 - -40 0
+1560 1 - 0 0
+2040 1 - 0 0

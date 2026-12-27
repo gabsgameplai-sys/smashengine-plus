@@ -1,0 +1,25 @@
+# pickel: Create Block with materials. A 300-tick dig at the start spot (340 .. 640), then four full hops, each with the neutral special at the top: in place (723), stick down (863), toward Fox (1003), up (1143). Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. (sp_pickel_steve_block had no materials: the game refused every block.)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_block_mined.txt out.jsonl --ticks 1300
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+640 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+723 0 B 0 0
+725 0 - 0 0
+840 0 X 0 0
+842 0 - 0 0
+863 0 B 0 -1
+865 0 - 0 0
+980 0 X 0 0
+982 0 - 0 0
+1003 0 B -1 0
+1005 0 - 0 0
+1120 0 X 0 0
+1122 0 - 0 0
+1143 0 B 0 1
+1145 0 - 0 0

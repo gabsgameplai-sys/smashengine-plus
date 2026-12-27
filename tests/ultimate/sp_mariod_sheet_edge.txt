@@ -1,0 +1,14 @@
+# mariod: a dash toward the right edge, Super Sheet (side B) at the edge, then the capsule (B) twice. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_sheet_edge.txt out.jsonl --ticks 700
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 B 1 -1
+370 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+410 0 B 0 0
+412 0 - 0 0

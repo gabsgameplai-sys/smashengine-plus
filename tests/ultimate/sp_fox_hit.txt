@@ -1,0 +1,11 @@
+# fox: a dash at an idle Fox (port 1), then Fox Illusion (side B) through him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_hit.txt out.jsonl --ticks 700
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B -1 0
+328 0 - 0 0

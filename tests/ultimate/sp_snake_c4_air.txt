@@ -1,0 +1,13 @@
+# snake: a full jump with C4 (down B) put down in the air, detonated (B) after it lands. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_c4_air.txt out.jsonl --ticks 1000
+fighters snake fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 B 0 -1
+332 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0

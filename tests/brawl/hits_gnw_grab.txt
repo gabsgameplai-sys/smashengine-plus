@@ -1,0 +1,15 @@
+# Brawl hits: Game & Watch's grab, pummel and forward throw on a standing Fox dummy (Final Destination).
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+217 0 - -60 0
+345 0 - 0 0
+365 0 Z 0 0
+367 0 - 0 0
+400 0 A 0 0
+402 0 - 0 0
+410 0 - -127 0
+413 0 - 0 0
+560 0 - 0 0

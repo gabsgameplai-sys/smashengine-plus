@@ -1,0 +1,24 @@
+stage GrGd | Jungle Japes | grgarden.c
+gobj 0 | logic | map anchors (no meshes) | traced | grgarden.c:stageGObj0_OnInit | 22 joints, no meshes; on_init Ground_StartMapAnim
+gobj 1 | prop | cranky kong (cycles four animation sets) | inferred | grgarden.c:grGarden_80203004,grGarden_80203098 | state machine cycles anim sets 0-3 with random repeat counts (yakumono x8, xC); no collision, no hitbox; the name comes from the decomp's own comment in the callbacks table
+gobj 2 | geometry | main stage (with water current) | traced | grgarden.c:grGarden_80202DC8,grGarden_80202D9C,grGarden_8020349C | anim set 0, pass 1, flags 0xC0000000; installs a water callback (ftCo_800C06E8): below height yakumono x0 fighters are pushed sideways at x4 and a splash spawns. Collision lines are static in the stage collision data (no GrJoint links)
+pass 2 | 1 | grgarden.c:grGarden_80202DC8
+effect 2 | 0x753A | water splash (grLib_801C96F8, scaled by fighter speed) when a fighter crosses the water line, spawned at y=-30 | grgarden.c:grGarden_80203560,grGarden_8020349C
+gobj 3 | hazard | klaptrap (crosses the stage) | traced | grgarden.c:grGarden_802031A4,grGarden_80203250 | after a random wait Item_80268E5C enables the hit item on joint 8, anim 0 plays with joint 0 X randomised between x18 and x1C; sound ids 410001/410002 at fixed frames; hit item disabled when the anim ends
+joint 3 0 | hazard | klaptrap root (X randomised per pass) | traced | grgarden.c:grGarden_80203250 | HSD_JObjSetTranslateX
+joint 3 8 | hazard | klaptrap hit item anchor | traced | grgarden.c:grGarden_802031A4 | grMaterial_801C8CFC attaches the item to this joint
+item 3 | Klaptrap | damaging item attached to joint 8 via grMaterial; toggled by Item_80268E5C | grgarden.c:grGarden_802031A4,grGarden_80203250
+gobj 4 | backdrop | jungle background with anchor joints | inferred | grgarden.c:grGarden_80202E6C | anim set 0, pass 1; joints 3,4,6,7,9,10 are positions handed to Ground_801C4E70 (stage_info vectors) and carry no meshes
+depth 4 | mid
+joint 4 3 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | Ground_801C4E70 argument
+joint 4 4 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | first argument of Ground_801C4E70
+joint 4 6 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | argument
+joint 4 7 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | argument
+joint 4 9 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | argument
+joint 4 10 | logic | stage_info anchor position | traced | grgarden.c:grGarden_80202E6C | argument
+pass 4 | 1 | grgarden.c:grGarden_80202E6C
+gobj 5 | prop | birds | inferred | grgarden.c:grGarden_80202F44 | anim set 0 only, pass 1, no logic; "birds" from the decomp comment
+pass 5 | 1 | grgarden.c:grGarden_80202F44
+gobj 6 | backdrop | far water / distance plane | inferred | grgarden.c:grGarden_80202FA4 | anim set 0, draw pass 2 (far); decomp comment labels it water (the current itself is code-defined on GObj 2)
+depth 6 | far
+pass 6 | 2 | grgarden.c:grGarden_80202FA4

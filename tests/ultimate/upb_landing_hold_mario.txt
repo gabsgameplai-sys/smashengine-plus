@@ -1,0 +1,41 @@
+# mario: up B in the air after a full jump, then a button or the stick held through the special fall's landing lag (which
+# commands a held input keeps alive; the playtest note "up B twice", 2026-12-05 152528_ultimate_mewtwo-yoshi note 2). Five trials
+# 260 ticks apart, each pressed so it is read 2 records before the landing (98 after the jump) and held 45 ticks: (1) the stick up
+# alone; (2) the jump button (X); (3) the attack button (A); (4) B with the stick neutral; (5) the stick up read 8 records before
+# the landing and held. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/upb_landing_hold_mario.txt out.jsonl --ticks 1660
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+345 0 - 0 0
+350 0 B 0 1
+352 0 - 0 0
+435 0 - 0 1
+480 0 - 0 0
+600 0 X 0 0
+605 0 - 0 0
+610 0 B 0 1
+612 0 - 0 0
+695 0 X 0 0
+740 0 - 0 0
+860 0 X 0 0
+865 0 - 0 0
+870 0 B 0 1
+872 0 - 0 0
+955 0 A 0 0
+1000 0 - 0 0
+1120 0 X 0 0
+1125 0 - 0 0
+1130 0 B 0 1
+1132 0 - 0 0
+1215 0 B 0 0
+1260 0 - 0 0
+1380 0 X 0 0
+1385 0 - 0 0
+1390 0 B 0 1
+1392 0 - 0 0
+1469 0 - 0 1
+1514 0 - 0 0

@@ -1,0 +1,17 @@
+# Ceiling bounce (WallDamage off a ceiling): Mario up-smashes Fox (150%) into the underside of the tent on
+# Hyrule Castle's lower floor (ceiling y 848). Both run right off the main floor and walk on along the lower
+# floor: Fox stops at x~3527 under the tent, Mario at x~3360 facing him.
+# Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+percent 1 150
+
+395 0 - 80 0
+395 1 - 80 0
+495 1 - 0 0
+546 0 - 0 0
+
+# up smash: stick smashed up with A on the same tick
+551 0 A 0 80
+552 0 - 0 0

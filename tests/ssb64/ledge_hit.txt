@@ -1,0 +1,25 @@
+# Hits on a fighter holding the ledge. Fox hops off the left platform and catches the left ledge
+# facing right; Mario runs to the left edge and down-smashes while Fox is intangible from the
+# catch (the CliffCatch/CliffWait scripts' hit status: no contact), then again once it has worn
+# off: the hit knocks Fox off the ledge, first moving him clear of it (ftCommonCliffCommonProcDamage)
+# and starting the regrab lockout (ftCommonDamageGotoDamageStatus: is_cliff_hold).
+# Go starts at tick 390 on Dream Land.
+fighters mario fox
+stage pupupu
+skip_entry
+
+# Mario dashes left and brakes near the left edge (facing left); Fox hops off the left platform
+# backwards, fast-falls and catches the left ledge facing right
+400 0 - -80 0
+420 1 U 0 0
+422 1 - 0 0
+430 1 - -80 0
+438 0 - 0 0
+460 1 - 0 -80
+470 1 - 0 0
+# down smash while Fox is still intangible
+500 0 A 0 -80
+501 0 - 0 0
+# and again once it has worn off
+600 0 A 0 -80
+601 0 - 0 0

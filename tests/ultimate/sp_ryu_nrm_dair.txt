@@ -1,0 +1,14 @@
+# ryu: normals script 'nrm_air2' (dair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_nrm_dair.txt out.jsonl --ticks 571
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+439 0 X 0 0
+441 0 - 0 0
+448 0 - 0 0 0 -1
+450 0 - 0 0
+451 0 - 0 0

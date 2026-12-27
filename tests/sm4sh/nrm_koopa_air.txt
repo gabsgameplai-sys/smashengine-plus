@@ -1,0 +1,23 @@
+# koopa: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_koopa_air.txt out.jsonl --ticks 670
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+356 0 - 0 0
+377 0 X 0 0
+379 0 - 0 0
+386 0 A 0 0
+388 0 - 0 0
+389 0 - 0 0
+456 0 - 1 0
+460 0 - 0 0
+486 0 - 0.7 0
+500 0 - 0 0
+501 0 X -0.5 0
+503 0 - -0.5 0
+512 0 A 1 0
+514 0 - 0 0
+515 0 - 0 0

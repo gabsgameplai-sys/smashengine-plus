@@ -1,0 +1,20 @@
+# Captain Falcon's Falcon Dive catching Mario in the air (ref: ftcaptainspecialhi.c, ftcommoncapturecaptain.c):
+# both jump; Falcon dives from the air (SpecialAirHi) and catches the airborne Mario. An airborne victim
+# comes to the catcher: Mario is pulled to Falcon's hand (CaptureCaptain's physics, at most 180 units a
+# frame, the catcher's NOUPDATE set instead), then thrown as on the ground.
+# Hyrule Castle: Falcon 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters captain mario
+stage hyrule
+skip_entry
+
+# Falcon walks right up to Mario, stops
+400 0 - 50 0
+470 0 - 0 0
+# both jump; Falcon dives near the top
+500 0 U 0 0
+500 1 U 0 0
+501 0 - 0 0
+501 1 - 0 0
+506 0 B 0 80
+507 0 - 0 0
+680 0 - 0 0

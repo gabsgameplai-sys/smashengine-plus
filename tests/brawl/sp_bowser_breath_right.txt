@@ -1,0 +1,11 @@
+# Brawl specials: Bowser (port 1, facing right) breathing at the floor with the stick down, then up, whiffed (Final Destination).
+fighters fox koopa
+stage final
+items off
+dummy 0
+
+220 1 B 0 0
+238 1 B 0 -127
+262 1 B 0 127
+300 1 - 0 0
+420 1 - 0 0

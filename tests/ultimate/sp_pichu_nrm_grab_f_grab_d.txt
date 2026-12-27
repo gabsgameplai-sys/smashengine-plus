@@ -1,0 +1,29 @@
+# pichu: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_nrm_grab_f_grab_d.txt out.jsonl --ticks 936
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+431 0 - -0.35 0
+443 0 - 0 0
+445 0 Z 0 0
+447 0 - 0 0
+478 0 A 0 0
+480 0 - 0 0
+518 0 - -1 0
+524 0 - 0 0
+602 0 - -1 0
+634 0 - 0 0
+654 0 - -0.35 0
+661 0 - 0 0
+663 0 Z 0 0
+665 0 - 0 0
+696 0 A 0 0
+698 0 - 0 0
+736 0 A 0 0
+738 0 - 0 0
+776 0 - 0 -1
+782 0 - 0 0

@@ -1,0 +1,19 @@
+# Greninja: corrections over the auto labels.
+version = 1
+
+# the tongue scarf (red) came out as body; it is a scarf the costume can recolour apart from the skin
+
+[[region]]
+texture = "skin_gekkouga_001_col"
+island = 6
+label = "clothing.outer"
+
+[[region]]
+texture = "skin_gekkouga_001_col"
+island = 14
+label = "clothing.outer"
+
+[[region]]
+texture = "skin_gekkouga_001_col"
+island = 20
+label = "clothing.outer"

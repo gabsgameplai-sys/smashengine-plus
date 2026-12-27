@@ -1,0 +1,19 @@
+# Half n Half with a Smash 4 stage on both halves (64 Jungle | Mansion): the second stage's loader replaced Smash 4's data
+# arena, and the first stage's item table pointed outside it (abort at tick 0; FUZZ-HNH 2026-12-22). A second stage of one
+# game now goes after the first's bytes (match_assets_more_data); Ultimate's moving parts the same way.
+# regress: until 600, expect no crash
+game ultimate
+fighters ultimate:miiswordsman ssb64:mario
+stage sm4sh:64Jungle
+seed 15
+opp dummy
+skip_entry
+items off
+hnh ultimate:miiswordsman+ultimate:miiswordsman,ssb64:mario+ssb64:mario,melee:captain+melee:captain
+stage2 sm4sh:end/XMansion
+place 0 1 97.394249 49.191967 1
+place 0 2 10.1247864 55.2060089 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+0 2 - 0 0 0 0
+end 600

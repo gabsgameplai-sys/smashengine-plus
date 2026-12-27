@@ -1,0 +1,14 @@
+# fox jumps and hits Mario's shield with a neutral air.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_air_fox_mario.txt out.jsonl --ticks 640
+fighters fox mario
+stage end
+items off
+
+340 0 - -1 0
+355 1 R 0 0
+356 0 - 0 0
+356 0 X 0 0
+358 0 - 0 0
+372 0 A 0 0
+374 0 - 0 0
+600 1 - 0 0

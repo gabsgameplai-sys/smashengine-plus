@@ -1,0 +1,11 @@
+# Entrance reference (S4-ENTRY2): lucas enters as port 0 (facing right, EntryR), lucina as port 1 (facing left, EntryL); both walk at GO (228) so
+# tools/sidebyside.py can place the game's frames by the fighters' positions (the entrance itself stands still). Not a simulation test.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_entry_lucas_lucina.txt out.jsonl --ticks 300
+fighters lucas lucina
+stage end
+items off
+
+228 0 - 1 0
+228 1 - -1 0
+262 0 - 0 0
+262 1 - 0 0

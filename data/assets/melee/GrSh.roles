@@ -1,0 +1,8 @@
+stage GrSh | Temple (Hyrule Temple) | grshrine.c
+gobj 0 | logic | map anim / camera-lights holder (no meshes) | traced | grshrine.c:stageGObj0_OnInit | on_init only calls Ground_StartMapAnim; 21 joints, 0 meshes
+gobj 1 | sky | background (sky / far scenery) | traced | grshrine.c:grShrine_80201E44 | starts anim set 0 and sets draw pass 2 (far background); no collision; 1 mesh joint, 6 meshes
+depth 1 | far
+gobj 2 | geometry | main stage (temple floor, platforms, walls) | traced | grshrine.c:grShrine_80201E9C,grShrine_80201F1C | Ground_InitMapColl + UpdateMapColl each frame; map anim 0; x10 flags b5 set; all platforms are part of this one tree (no per-platform GObj); StageData has no GrJoint list
+pass 1 | 2 | grshrine.c:grShrine_80201E44
+pass 2 | 0 | grshrine.c:grShrine_80201E9C (no b012 write; default)
+item - | enemy/item generator started via grZakoGenerator_801CAE04(NULL) at stage start | shared stage-start hook; no Temple-specific enemies seen in this file (route stage is GrNSr) | grshrine.c:grShrine_UnkStage0_OnStart

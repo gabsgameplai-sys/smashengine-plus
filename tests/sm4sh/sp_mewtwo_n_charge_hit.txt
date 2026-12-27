@@ -1,0 +1,11 @@
+# mewtwo dashes 32 ticks from a standing Fox (sim hit), then: dashes to a standing Fox, holds B 40 ticks and releases.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_n_charge_hit.txt out.jsonl --ticks 602
+fighters mewtwo fox
+stage end
+items off
+
+300 0 - 1 0
+332 0 - 0 0
+372 0 B 0 0
+375 0 B 0 0
+412 0 - 0 0

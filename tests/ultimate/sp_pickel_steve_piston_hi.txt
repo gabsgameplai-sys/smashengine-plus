@@ -1,0 +1,14 @@
+# pickel: the piston of the up throw (claim ult.pickel.piston). A standing grab from 12 units (Steve at 12 facing left, Fox at 0), no pummel, then the
+# throw: the piston (pickel_pushobject, made at the throw's frame 6) hits the held fighter with its own box before the release. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_piston_hi.txt out.jsonl --ticks 560
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+place 300 0 12 0 -1
+place 300 1 0 0 1
+330 0 Z 0 0
+332 0 - 0 0
+385 0 - 0 1
+390 0 - 0 0

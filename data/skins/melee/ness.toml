@@ -1,0 +1,8 @@
+# Ness: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# the backpack and its strap, taken for skin
+[[texture]]
+name = "d067"
+label = "clothing.top"

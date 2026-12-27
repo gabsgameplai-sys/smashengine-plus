@@ -1,0 +1,21 @@
+# Yoshi's Egg Throw (SpecialHi; ref: ftyoshispecialhi.c, wpyoshieggthrow.c): the egg appears in his hand on the
+# script's flag 2 = 1, is thrown on flag 2 = 2 along an arc set by how many frames B was held (throw_force) and
+# the stick's x at that moment, spins, and bursts when it lands (the burst's 340 hitbox lasts 10 frames).
+# First an uncharged throw, then a throw held 30 frames with the stick forward, then one with the stick back.
+# Hyrule Castle: Yoshi 0 at x=-2400 facing right, Mario 1 at x=-1110 (a dummy). GO at tick ~391.
+fighters yoshi mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+440 0 - 0 0
+450 0 B 0 80
+451 0 - 0 0
+560 0 B 60 80
+592 0 - 60 0
+593 0 - 0 0
+740 0 B -60 80
+765 0 - -60 0
+766 0 - 0 0
+900 0 - 0 0

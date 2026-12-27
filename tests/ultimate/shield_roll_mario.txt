@@ -1,0 +1,18 @@
+# mario shields and rolls (stick flick right at 400), then spot dodges (stick down at 480) and rolls left (560).
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_roll_mario.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+
+340 0 R 0 0
+400 0 R 1 0
+404 0 R 0 0
+420 0 - 0 0
+460 0 R 0 0
+480 0 R 0 -1
+484 0 R 0 0
+500 0 - 0 0
+540 0 R 0 0
+560 0 R -1 0
+564 0 R 0 0
+580 0 - 0 0

@@ -1,0 +1,12 @@
+# littlemac: a dash at Fox, Slip Counter (down B) while Fox forward-tilts (port 1; the stop and the slow on a bigger hit than the jab). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_ctr_ftilt.txt out.jsonl --ticks 800
+fighters littlemac fox
+stage end
+items off
+
+300 0 - -1 0
+316 0 - 0 0
+320 0 B 0 -1
+322 0 - 0 0
+325 1 A 0.5 0
+327 1 - 0 0

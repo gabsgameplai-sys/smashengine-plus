@@ -1,0 +1,71 @@
+# Donkey Kong's Headbutt burying a Marth that mashes out of it (ref: ftCo_Bury.c): buried at 40% (Bury, BuryWait), the
+# victim taps A a few times (each tap takes x614 off the timer, which also runs down by x610 a frame), a jab of DK's
+# lands on it while it is sunk (damage, no reaction: x2220_b3), then the timer runs out into BuryJump, in which the
+# victim's jump and attack presses do nothing (the climb's frame counter never opens ftCo_BuryJump_IASA).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+percent 1 40
+
+130 0 - 127 0
+180 0 - 0 0
+212 0 B 127 0
+213 0 - 0 0
+245 1 A 0 0
+247 1 - 0 0
+249 1 A 0 0
+251 1 - 0 0
+253 1 A 0 0
+255 1 - 0 0
+258 0 A 0 0
+259 0 - 0 0
+265 1 A 0 0
+267 1 - 0 0
+269 1 A 0 0
+271 1 - 0 0
+273 1 A 0 0
+275 1 - 0 0
+277 1 A 0 0
+279 1 - 0 0
+281 1 A 0 0
+283 1 - 0 0
+285 1 A 0 0
+287 1 - 0 0
+289 1 A 0 0
+291 1 - 0 0
+293 1 A 0 0
+295 1 - 0 0
+297 1 A 0 0
+299 1 - 0 0
+301 1 A 0 0
+303 1 - 0 0
+305 1 A 0 0
+307 1 - 0 0
+309 1 A 0 0
+311 1 - 0 0
+313 1 A 0 0
+315 1 - 0 0
+317 1 A 0 0
+319 1 - 0 0
+321 1 A 0 0
+323 1 - 0 0
+325 1 A 0 0
+327 1 - 0 0
+329 1 A 0 0
+331 1 - 0 0
+333 1 A 0 0
+335 1 - 0 0
+337 1 A 0 0
+339 1 - 0 0
+341 1 A 0 0
+343 1 - 0 0
+345 1 A 0 0
+347 1 - 0 0
+349 1 A 0 0
+351 1 - 0 0
+353 1 X 0 0
+355 1 A 0 0
+357 1 - 0 0
+400 1 - 0 0

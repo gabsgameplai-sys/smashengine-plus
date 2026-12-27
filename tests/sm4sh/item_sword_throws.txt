@@ -1,0 +1,21 @@
+# Beam Sword: Fox picks it up, throws it up (grab, stick up), catches it falling (A)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_sword_throws.txt out.jsonl --ticks 1600
+#   --ticks 1600
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1116 1 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 Z 0 1
+1191 1 - 0 0
+1225 1 A 0 0
+1226 1 - 0 0
+1230 1 A 0 0
+1231 1 - 0 0
+1235 1 A 0 0
+1236 1 - 0 0

@@ -1,0 +1,18 @@
+# Captain Falcon's Falcon Dive from the air catching an airborne Fox (another kind: its CaptureCaptain plays Falcon's animation through the parts tables) (ref: ftcaptainspecialhi.c,
+# ftCo_CaptureCaptain.c) on Final Destination. Port 0 dashes next to port 1, short hops and dives
+# (SpecialAirHi) as port 1 full hops: the caught fighter's XRotN is pinned to Falcon's TransN2
+# (CaptureCaptain, following through accessory1), then the throw launches it.
+fighters captain fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+165 0 - 0 0
+190 0 X 0 0
+191 0 - 0 0
+193 1 X 0 0
+196 0 B 0 100
+197 0 - 0 0
+199 1 - 0 0
+360 0 - 0 0

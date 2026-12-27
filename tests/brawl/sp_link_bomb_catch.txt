@@ -1,0 +1,14 @@
+# Brawl specials: Link throws a Bomb at Fox, who presses A as it comes: he catches it in the air and holds it; its fuse burns on and it goes off in his hand (Final Destination).
+fighters link fox
+stage final
+items off
+
+215 1 - 127 0
+220 0 B 0 -127
+222 0 - 0 0
+236 1 - 0 0
+260 0 A -60 0
+262 0 - 0 0
+282 1 A 0 0
+283 1 - 0 0
+620 0 - 0 0

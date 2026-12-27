@@ -1,0 +1,16 @@
+# Brawl specials: Diddy Kong, Banana Peel at mid stage, Fox runs onto it and it lands again (Final Destination).
+fighters diddy fox
+stage final
+items off
+
+215 0 - -127 0
+232 0 - 0 0
+262 0 - 40 0
+265 0 - 0 0
+280 0 - 0 -40
+282 0 - 0 -80
+284 0 B 0 -80
+286 0 - 0 0
+330 1 - 127 0
+390 1 - 0 0
+600 0 - 0 0

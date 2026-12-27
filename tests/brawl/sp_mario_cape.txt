@@ -1,0 +1,10 @@
+# Brawl specials: Mario's Cape in the open (Final Destination).
+# Port 0 presses side-B on tick 220. Expect: SpecialS (0x113), the cape article (kind 1) for the move, its
+# hitboxes and reflector (Defensive Collision 3), nothing hit.
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 100 0
+222 0 - 0 0

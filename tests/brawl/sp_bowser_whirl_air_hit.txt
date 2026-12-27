@@ -1,0 +1,13 @@
+# Brawl specials: Bowser, Whirling Fortress from a jump into Fox (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+295 0 - 0 0
+300 0 X 0 0
+302 0 - 0 0
+309 0 B 0 127
+311 0 - 0 0
+600 0 - 0 0

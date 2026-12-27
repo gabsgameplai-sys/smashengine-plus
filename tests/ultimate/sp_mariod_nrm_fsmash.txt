@@ -1,0 +1,13 @@
+# mariod: normals script 'nrm_dash' (fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_nrm_fsmash.txt out.jsonl --ticks 568
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 - -0.35 0
+453 0 - 0 0
+455 0 - 0 0 -1 0
+457 0 - 0 0

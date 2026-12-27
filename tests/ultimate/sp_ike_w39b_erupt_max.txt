@@ -1,0 +1,11 @@
+# ike: a dash at an idle Fox, then Eruption (neutral B) held to the full charge and released. Final Destination, items off. Recorded for the critical cut-in of the full Eruption (status SPECIAL_N_END_MAX, claim ult.hit.critical-cutin).
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_ike_w39b_erupt_max.txt out.jsonl --ticks 800
+fighters ike fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+321 0 - 0 0
+325 0 B 0 0
+583 0 - 0 0

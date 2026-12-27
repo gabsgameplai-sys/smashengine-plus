@@ -1,0 +1,12 @@
+# reflet (Robin) against Donkey Kong (a large body): a dash at the idle fighter, then Nosferatu next to it; the catch's node offset on another body. Final Destination, items off.
+# (wave 39d recording; research/ultimate/status_interpreter.md 55d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nosf_donkey.txt out.jsonl --ticks 800
+fighters reflet donkey
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+338 0 - 0 0
+342 0 B 0 -1
+344 0 - 0 0

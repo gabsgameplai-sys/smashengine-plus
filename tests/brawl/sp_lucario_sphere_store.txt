@@ -1,0 +1,16 @@
+# Brawl specials: Lucario's Aura Sphere charged, put away with the shield and taken up again (Final Destination).
+# Port 0 (Lucario, x=+60, facing left); port 1 (Fox, x=-60) is a dummy.
+fighters lucario fox
+stage final
+items off
+dummy 1
+
+236 0 B 0 0
+238 0 - 0 0
+290 0 R 0 0
+296 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+378 0 B 0 0
+380 0 - 0 0
+560 0 - 0 0

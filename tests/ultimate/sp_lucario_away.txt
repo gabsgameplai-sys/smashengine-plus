@@ -1,0 +1,15 @@
+# lucario: the four ground specials one after the other with Fox running off to the left from tick 300 (his port-1 stick). (wave 33c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_away.txt out.jsonl --ticks 960
+fighters lucario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

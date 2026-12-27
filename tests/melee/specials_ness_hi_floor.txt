@@ -1,0 +1,13 @@
+# Ness's PK Thunder on the ground, the head steered down onto the floor (itNesspkthunderball_UnkMotion0_Coll: any surface in its way ends it): his hold goes on until the loop timers run out (x40 from the start, x44 after the head), then the end.
+# GO is at tick 123.
+fighters ness fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 B 0 127
+134 0 - 0 127
+156 0 - 127 -127
+300 0 - 0 0

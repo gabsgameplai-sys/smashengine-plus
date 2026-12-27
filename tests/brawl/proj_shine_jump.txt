@@ -1,0 +1,18 @@
+# Brawl projectiles: the reflector's jump cancel (Final Destination).
+# As proj_shine_reflect, port 1 holding B; it presses X during SpecialLwLoop (tick 240: nothing, the
+# loop has no jump term) and again during SpecialLwHit (tick 248, frame 4 after the reflect).
+# Expect: SpecialLwHit's own terms (Fox action 0x11B: Change Action 10 on jump pressed, grounded)
+# take the second press: Jump_Squat on tick 248, Jump on 252. Brawl's reflector can only be
+# jump-cancelled after it reflects something.
+fighters fox fox
+stage final
+items off
+
+220 0 B 0 0
+222 0 - 0 0
+234 1 B 0 -80
+236 1 B 0 0
+240 1 BX 0 0
+242 1 B 0 0
+248 1 BX 0 0
+250 1 - 0 0

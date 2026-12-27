@@ -1,0 +1,10 @@
+# sonic: a run at Fox, then the Spring Jump (up B) next to him, falling onto the spring. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spring_hit.txt out.jsonl --ticks 900
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 B 0 1
+320 0 - 0 0

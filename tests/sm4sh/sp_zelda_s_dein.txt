@@ -1,0 +1,12 @@
+# Zelda's Din's Fire tapped on the ground, Fox standing far: the flame from 9.394 ahead and 15.293 up, 0.5 gaining 0.065 a frame,
+# burst by her SpecialSEnd (status 1, 15 frames), the explosion article (kind 35) at its place (claims sm4sh.zelda.dein-*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters zelda, scenario sp_s), Cemu 1.1.7
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+368 0 - 0 0
+414 0 B 1 0
+417 0 - 0 0

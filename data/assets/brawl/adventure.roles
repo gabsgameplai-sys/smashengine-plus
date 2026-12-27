@@ -1,0 +1,91 @@
+# The Subspace Emissary's level objects: the gimmick models a level's placement data (its BLOC chunks: GDOR, GMWA, GBC2, ...;
+# not decoded) puts in. Matched by the model's own name (a prefix ending in *) to the adventure module's ground classes
+# (module/sora_adv_stage.rel names them: grAdventureDoor, grAdventureSwitch, grGimmickAdvSpring, grAdventureBarrelCannon, ...).
+# Inferred: the name and the class name agree; which record places which model is not followed. First match wins.
+# The format is the stage role files' (research/assets.md): name <MDL0 name or prefix*> | <category> | <role> | <evidence> | <ref> | <note>
+stage sora_adv_stage | Subspace Emissary level objects |
+name AdvGdtItemBoxHitEffect* | effect | item box hit flash | inferred | the name; the item box's (grAdventureNewItemBox) |
+name AdvGdtItemBox* | object | item box (breaks open for items) | inferred | the name; sora_adv_stage.rel grAdventureNewItemBox | Or: the gold variant
+name AdvGdtFactryPinDoor* | object | locked door (pins) | inferred | the name; sora_adv_stage.rel grAdventureDoorThreePin |
+name AdvGdtFactryDoorGoal* | object | exit door | inferred | the name; sora_adv_stage.rel grAdventureDoor |
+name AdvGdtFactryDoor* | object | door | inferred | the name; sora_adv_stage.rel grAdventureDoor, grAdventureDoorBombFactory |
+name AdvGdtDoorSavePoint* | object | save point door | inferred | the name; sora_adv_stage.rel grAdventureDoor, grAdventureSavePoint |
+name AdvGdtDoorGoal* | object | exit door | inferred | the name; sora_adv_stage.rel grAdventureDoor |
+name AdvGdtDoor* | object | door | inferred | the name; sora_adv_stage.rel grAdventureDoor |
+name gr2_AdvGdtLockedDoor* | object | locked door | inferred | the name; sora_adv_stage.rel grAdventureDoor |
+name AdvGdtSavePoint* | object | save point | inferred | the name; sora_adv_stage.rel grAdventureSavePoint |
+name AdvGdtYajirushi* | prop | direction arrow | inferred | the name (yajirushi: arrow) |
+name AdvGdtSwitch* | object | switch | inferred | the name; sora_adv_stage.rel grAdventureSwitch |
+name AdvGdtPin* | object | door pin (switch) | inferred | the name; sora_adv_stage.rel grAdventureDoorThreePin |
+name AdvGdtCannon* | object | barrel cannon | inferred | the name; sora_adv_stage.rel grAdventureBarrelCannon |
+name AdvGdtSpring* | object | spring | inferred | the name; sora_adv_stage.rel grGimmickAdvSpring |
+name AdvGdtGenerator* | object | enemy generator | inferred | the name; sora_adv_stage.rel grAdventureEnemyCreator |
+name AdvGdtCatapult* | object | catapult | inferred | the name |
+name AdvGdtPunchSlider* | hazard | punch slider | inferred | the name; sora_adv_stage.rel grAdventurePunchSlider |
+name AdvGdtAirMine* | hazard | floating mine | inferred | the name; sora_adv_stage.rel grAdventureMineManager |
+name AdvGdtExplosionBrick* | platform | exploding block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdt_ExplosionBrick* | platform | exploding block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdtTriggerBrick* | platform | trigger block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AvdGdtTriggerBrick* | platform | trigger block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdtFallBrick* | platform | falling block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdt_FallBrick* | platform | falling block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdtPunBrick* | platform | breakable block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdtBrick* | platform | block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdt_BrickRem* | platform | block | inferred | the name; sora_adv_stage.rel grGimmickBlock |
+name AdvGdtFactoryElevator* | platform | elevator | inferred | the name; sora_adv_stage.rel grAdventureElevator |
+name AdvGdtFactoryBox* | object | factory crate | inferred | the name |
+name AdvGdtTruck* | moving | mine cart | inferred | the name |
+name AdvGdtExclamation* | prop | alert mark | inferred | the name |
+name gr2_AdvGdtWarpZone* | object | warp zone | inferred | the name; sora_adv_stage.rel grAdventureWarpZone |
+name ringlift* | platform | ring lift | inferred | the name; sora_adv_stage.rel grAdventureRingLift (ringlift_joint) |
+name Elevetor* | platform | elevator | inferred | the name; sora_adv_stage.rel grAdventureElevator |
+name Seesaw* | platform | seesaw | inferred | the name |
+name idouyuka* | moving | moving platform | inferred | the name (idou yuka: moving floor); sora_adv_stage.rel grAdventureMoveGround |
+name idou_yuka* | moving | moving platform | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name iduyuka* | moving | moving platform | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name IdouCikei* | moving | moving terrain | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name MoveCikei* | moving | moving terrain | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name move_* | moving | moving piece | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name moveAsiba* | moving | moving platform | inferred | the name; sora_adv_stage.rel grAdventureMoveGround |
+name Move_Stone* | moving | moving stone | inferred | the name |
+name MoveBlock* | moving | moving block | inferred | the name |
+name yuka_move* | moving | moving platform | inferred | the name |
+name block_move* | moving | moving block | inferred | the name |
+name StepBlockMove* | moving | moving step block | inferred | the name |
+name StepPass* | platform | pass-through step | inferred | the name |
+name StepBlock* | platform | step block | inferred | the name |
+name zone_asiba* | platform | platform | inferred | the name (asiba: foothold) |
+name sizumu_yuka* | platform | sinking platform | inferred | the name (shizumu yuka: sinking floor) |
+name sizumuyuka* | platform | sinking platform | inferred | the name |
+name fall_asiba* | platform | falling platform | inferred | the name |
+name Float_ashiba* | platform | floating platform | inferred | the name |
+name branco_ashiba* | platform | swing platform | inferred | the name (buranko: swing) |
+name swing* | platform | swing | inferred | the name |
+name Hiding_floor* | platform | hidden floor | inferred | the name |
+name secret_asiba* | platform | hidden platform | inferred | the name |
+name kuzure_yuka* | platform | crumbling floor | inferred | the name |
+name kowasiyuka* | platform | breakable floor | inferred | the name |
+name HunsuiYuka* | platform | fountain platform | inferred | the name (funsui: fountain) |
+name ikada* | platform | raft | inferred | the name |
+name Gondra* | moving | gondola | inferred | the name |
+name shutter* | object | shutter | inferred | the name; sora_adv_stage.rel grAdventureShutter |
+name Shutter* | object | shutter | inferred | the name; sora_adv_stage.rel grAdventureShutter |
+name tobira* | object | door | inferred | the name (tobira: door) |
+name goal_tobira* | object | exit door | inferred | the name |
+name Spike* | hazard | spikes | inferred | the name |
+name move_toge* | hazard | moving spikes | inferred | the name (toge: thorn) |
+name toge_* | hazard | spiked ceiling | inferred | the name |
+name HonooDamege* | hazard | flames | inferred | the name (honoo: flame); sora_adv_stage.rel grAdventureFirePillar |
+name gr2_doku_gasu* | hazard | poison gas | inferred | the name (doku gasu: poison gas) |
+name Rock* | hazard | falling rock | inferred | the name; sora_adv_stage.rel grAdventureFallingRock |
+name Fall_Stone* | hazard | falling stone | inferred | the name; sora_adv_stage.rel grAdventureFallingRock |
+name crash_ice* | platform | breakable ice | inferred | the name |
+name hasira* | object | pillar | inferred | the name (hashira: pillar) |
+name Crystal* | object | crystal | inferred | the name |
+name shadowChara* | logic | character shadow stand-in | inferred | the name |
+name bossChara* | logic | boss stand-in | inferred | the name |
+name PauseAdvRvl* | prop | pause screen | inferred | the name; sora_adv_stage.rel names PauseAdvRvl0111_TopN |
+name WpnPrimFace* | enemy | Primid face | inferred | adventure_common.arc's WpnPrimFaceNNBrres (200..219): the Primids' faces (research/brawl/subspace.md 3.1) |
+name MenAdv* | prop | adventure menu model | inferred | the name; sora_adv_stage.rel names MenAdvSave / MenAdvMenu |
+name ItmAdvFigure* | prop | trophy stand (collected in the level) | inferred | the name (Itm: item, Figure: trophy) |
+name Itm* | prop | item placed in the level | inferred | the name (its Itm archive) |

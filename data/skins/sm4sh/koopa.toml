@@ -1,0 +1,76 @@
+# Bowser: corrections over the auto labels (data/skins/README.md).
+# His red mane and brows came out as skin and shell/scales, his tongue as scales, and his tan body islands as shell.
+version = 1
+
+# the mane and brows (the red islands)
+[[region]]
+texture = "nut_400b0006"
+island = 5
+label = "hair.hair"
+
+[[region]]
+texture = "nut_400b0006"
+island = 6
+label = "hair.hair"
+
+[[region]]
+texture = "nut_400b0006"
+island = 10
+label = "hair.hair"
+
+[[region]]
+texture = "nut_400b0006"
+island = 16
+label = "hair.hair"
+
+[[region]]
+texture = "nut_400b0006"
+island = 4
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "nut_400b0006"
+island = 3
+cluster = 1
+label = "hair.hair"
+
+# the tongue
+[[region]]
+texture = "nut_400b0006"
+island = 21
+label = "mouth.tongue"
+
+# the tan body (was shell)
+[[region]]
+texture = "nut_400b0006"
+island = 1
+label = "body.scales"
+
+[[region]]
+texture = "nut_400b0006"
+island = 9
+label = "body.scales"
+
+[[region]]
+texture = "nut_400b0006"
+island = 14
+label = "body.scales"
+
+[[region]]
+texture = "nut_400b0006"
+island = 17
+cluster = 1
+label = "body.scales"
+
+[[region]]
+texture = "nut_400b0006"
+island = 20
+cluster = 0
+label = "body.scales"
+
+[[region]]
+texture = "nut_400b0006"
+island = 20
+cluster = 4
+label = "body.scales"

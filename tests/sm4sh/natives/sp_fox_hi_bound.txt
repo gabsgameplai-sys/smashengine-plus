@@ -1,0 +1,14 @@
+# S4-7: Fire Fox aimed down-forward from a full hop: the stage contact.
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/natives/sp_fox_hi_bound.txt   (--ticks 500)
+# The native-call diff (tools/sm4/smsysdiff) is the check: the Cemu systrace of this script against
+# sm4shsim --msc-trace. The ground touch in the travel.
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+310 0 - 0 0
+322 0 B 1 -0.7
+324 0 - 1 -0.7
+380 0 - 0 0

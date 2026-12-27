@@ -1,0 +1,9 @@
+# mario: run toward the right edge of Final Destination, the stick released at 360 (a run brake with the stick neutral at the floor's end). (wave 38, task 54c; ult.run-brake.edge-stop)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mario_runbrake_edge.txt --ticks 460
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+360 0 - 0 0

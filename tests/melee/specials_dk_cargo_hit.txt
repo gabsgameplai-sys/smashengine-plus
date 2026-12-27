@@ -1,0 +1,22 @@
+# A hit on Donkey Kong while he carries (ref: ftCo_Damage.c:ftCo_8008EC90's holder branch, ftCo_800DCFD4/ftCo_800DE2F0): a
+# Fox (port 2) runs up to DK carrying a Marth dummy (30%) and jabs him. The holder's pair is parted (the carried fighter
+# takes DK's second throw hitbox, xDF4[1], and is released) and DK is launched by the jab as any fighter.
+# GO is at tick 123.
+fighters donkey mars fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 30
+
+130 0 - 127 0
+190 0 - 0 0
+222 0 Z 0 0
+223 0 - 0 0
+262 0 - 127 0
+264 0 - 0 0
+300 2 - 127 0
+322 2 - 0 0
+345 2 A 0 0
+346 2 - 0 0
+600 0 - 0 0

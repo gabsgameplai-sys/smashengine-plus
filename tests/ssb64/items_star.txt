@@ -1,0 +1,9 @@
+# --ticks 1800
+# The Starman (ref: itstar.c): two Stars (mask 0x40) bounce across Hyrule, leaving toward the camera's side (itStarMakeItem: away
+# from the camera's look-at x, which the fighters' middle stands in for), with StarMapCollide at every floor.
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 40
+1000 0 - 80 0
+1040 0 - 0 0

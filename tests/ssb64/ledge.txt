@@ -1,0 +1,128 @@
+# Ledge actions on Dream Land (Mario; Fox waits on the left platform, then takes the left ledge).
+# Go starts at tick 390. Record 3440 ticks: Whispy Woods' first wind (a stage hazard, not
+# simulated yet) starts pushing both fighters at tick 3445.
+#   right ledge, facing left: catch, hang until the auto-release (DamageFall), aerial jump, regrab
+#     after the lockout, quick climb; catch, roll; catch, attack (A); catch, drop (down), jump,
+#     regrab, drop (away), jump back onto the stage
+#   left ledge, facing right: catch, climb (toward the stage); catch, roll; catch, attack (B);
+#     catch, drop (down), jump back
+#   occupancy: Fox holds the left ledge, Mario falls past it facing the same way without
+#     catching (a control run without Fox catches at 3293), then Fox climbs
+# Slow (>= 100%) ledge actions, hang times, hits and occupancy have their own scenarios (ledge_*.txt).
+fighters mario fox
+stage pupupu
+skip_entry
+
+# walk right, turn to face the stage, back-jump off the right edge, fast-fall: catch facing left
+400 0 - 30 0
+440 0 - 80 0
+500 0 - 0 0
+520 0 - -40 0
+560 0 - 0 0
+580 0 U 0 0
+584 0 - 0 0
+600 0 - 60 0
+630 0 - 0 -80
+640 0 - 0 0
+# hang until the auto-release (1080 ticks below 100%) drops into DamageFall; jump back up
+1742 0 U 0 0
+1744 0 - 0 0
+# regrabbed after the 30-tick lockout; quick climb (stick up)
+1830 0 - 0 80
+1832 0 - 0 0
+# hop up, drift backwards off the edge while still facing the stage, fast-fall: catch again
+1880 0 U 0 0
+1882 0 - 0 0
+1890 0 - 60 0
+1904 0 - 0 0
+1915 0 - 0 -80
+1925 0 - 0 0
+# ledge roll (Z)
+1950 0 Z 0 0
+1951 0 - 0 0
+# full jump from mid-stage, drift backwards past the edge, fast-fall: catch; ledge attack (A)
+2020 0 U 0 0
+2024 0 - 0 0
+2036 0 - 60 0
+2078 0 - 0 -80
+2088 0 - 0 0
+2110 0 A 0 0
+2111 0 - 0 0
+# hop again for the next catch; let go by pressing down
+2180 0 U 0 0
+2182 0 - 0 0
+2190 0 - 60 0
+2208 0 - 0 0
+2215 0 - 0 -80
+2225 0 - 0 0
+2250 0 - 0 -80
+2252 0 - 0 0
+# jump back up and regrab once the lockout ends; let go by pressing away from the stage
+2258 0 U 0 0
+2260 0 - 0 0
+2320 0 - 80 0
+2322 0 - 0 0
+2328 0 U -80 0
+2330 0 - -80 0
+2360 0 - 0 0
+# run to the left side, turn to face the stage (right)
+2400 0 - -80 0
+2454 0 - 0 0
+2520 0 - 25 0
+2522 0 - 0 0
+# hop, drift left past the left edge while facing right, fast-fall: catch the left ledge; climb
+2550 0 U 0 0
+2552 0 - 0 0
+2560 0 - -60 0
+2578 0 - 0 0
+2585 0 - 0 -80
+2595 0 - 0 0
+2620 0 - 80 0
+2622 0 - 0 0
+# again on the left: hop off backwards, catch, roll (Z)
+2680 0 U 0 0
+2682 0 - 0 0
+2690 0 - -60 0
+2704 0 - 0 0
+2715 0 - 0 -80
+2725 0 - 0 0
+2750 0 Z 0 0
+2751 0 - 0 0
+# full jump, drift left past the edge, fast-fall: catch the left ledge; attack (B)
+2820 0 U 0 0
+2824 0 - 0 0
+2836 0 - -60 0
+2878 0 - 0 -80
+2888 0 - 0 0
+2910 0 B 0 0
+2911 0 - 0 0
+# left again: hop off, catch, let go by pressing down, jump back onto the stage
+3000 0 U 0 0
+3002 0 - 0 0
+3010 0 - -60 0
+3028 0 - 0 0
+3035 0 - 0 -80
+3045 0 - 0 0
+3070 0 - 0 -80
+3072 0 - 0 0
+3078 0 U 80 0
+3080 0 - 80 0
+3130 0 - 0 0
+# Fox hops off the left platform backwards and catches the left ledge facing right
+3150 1 U 0 0
+3152 1 - 0 0
+3160 1 - -80 0
+3190 1 - 0 -80
+3200 1 - 0 0
+# Mario tries the same ledge facing the same way: occupied, so no catch; he jumps back
+3220 0 U 0 0
+3224 0 - 0 0
+3236 0 - -60 0
+3278 0 - 0 -80
+3288 0 - 0 0
+3290 0 U 80 0
+3292 0 - 80 0
+3340 0 - 0 0
+# Fox climbs up (stick toward the stage)
+3400 1 - 80 0
+3402 1 - 0 0

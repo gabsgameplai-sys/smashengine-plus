@@ -1,0 +1,196 @@
+# The MLG theme's sound pack (format: the sound pack player's, app/ in the engine). Every clip is layered over the game's own
+# sound for the event and may overlap itself; only the menus' two replace. Paths are relative to the theme's folder; a file the
+# player never imported is skipped. `chance` and `cooldown` keep a busy match funny rather than a wall of noise: jumps and
+# hit sounds play constantly and sit under the rare voice clips (gain_db; the clips are levelled per group by the importer).
+# The importer's loudness targets are in tools/themes/mlg_import.py. The gains are high so the pack is told
+# apart from the games' own effects; app/packplay.c limits the peaks of the sum.
+
+[music]
+cinematic = "media/music/get_blazed.ogg"       # the final blow's track (it starts at ui/mlgcine.h's MLG_SONG_AT)
+victory = "media/music/nokia_dubstep.ogg"      # the victory screen's, for a match that ended without the cinematic
+
+[image]
+hit_marker = "media/img/hit_marker.png"        # flashed at the point of contact of every hit
+
+# Spec: the hit marker sound on every hit (with the hit marker picture at the contact point).
+[[cue]]
+on = "hit"
+files = ["media/sfx/hit_marker.ogg"]
+gain_db = 0
+cooldown = 0
+
+# Spec: "ahh", 10% chance from a hit.
+[[cue]]
+on = "hit"
+files = ["media/sfx/ahh.ogg"]
+chance = 0.1
+gain_db = 0
+cooldown = 2
+
+# Spec: "boomf", 10% chance from a hit.
+[[cue]]
+on = "hit"
+files = ["media/sfx/boomf.ogg"]
+chance = 0.1
+gain_db = 0
+cooldown = 2
+
+# Spec: a random chance of a cry when getting hit.
+[[cue]]
+on = "hit"
+files = ["media/sfx/hurt_1.ogg"]
+chance = 0.05
+gain_db = 0
+cooldown = 6
+
+# Spec: a death sound.
+[[cue]]
+on = "death"
+files = ["media/sfx/death_1.ogg", "media/sfx/death_2.ogg"]
+gain_db = 0
+
+# Spec: a respawn sound.
+[[cue]]
+on = "respawn"
+files = ["media/sfx/respawn_1.ogg", "media/sfx/respawn_2.ogg", "media/sfx/respawn_3.ogg", "media/sfx/respawn_4.ogg"]
+gain_db = 0
+
+# Spec: random chance of a clip at random times in a match.
+[[cue]]
+on = "stray"
+files = ["media/sfx/stray_1.ogg", "media/sfx/stray_2.ogg", "media/sfx/stray_3.ogg", "media/sfx/stray_4.ogg", "media/sfx/stray_5.ogg", "media/sfx/stray_6.ogg", "media/sfx/stray_7.ogg"]
+gain_db = 0
+cooldown = 25
+
+# Spec: ko crowd cheer fanfare (sits under the cinematic's song).
+[[cue]]
+on = "ko_cheer"
+files = ["media/sfx/cheer_1.ogg", "media/sfx/cheer_2.ogg", "media/sfx/cheer_3.ogg", "media/sfx/cheer_4.ogg", "media/sfx/cheer_5.ogg", "media/sfx/cheer_6.ogg"]
+gain_db = 0
+
+# Spec: dodging a hit (an attack passing through, or just missing, a fighter).
+[[cue]]
+on = "dodge"
+files = ["media/sfx/dodge_1.ogg", "media/sfx/dodge_2.ogg"]
+chance = 0.5
+gain_db = 0
+cooldown = 2
+
+# Spec: on "GO" when the match starts.
+[[cue]]
+on = "go"
+files = ["media/sfx/go_1.ogg"]
+gain_db = 0
+
+# Spec: plays right at the start of the match, before the 3-2-1 countdown.
+[[cue]]
+on = "match_intro"
+files = ["media/sfx/intro.ogg"]
+gain_db = 0
+
+# Spec: a chance when an up smash at a high percent connects.
+[[cue]]
+on = "upsmash_high"
+files = ["media/sfx/upsmash_1.ogg"]
+chance = 0.7
+gain_db = 0
+cooldown = 4
+
+# Spec: a small chance when you get grabbed.
+[[cue]]
+on = "grabbed"
+files = ["media/sfx/grabbed_1.ogg"]
+chance = 0.15
+gain_db = 0
+cooldown = 8
+
+# Spec: a chance when a decent knockback hit connects.
+[[cue]]
+on = "hit_medium"
+files = ["media/sfx/hit_medium_1.ogg", "media/sfx/hit_medium_2.ogg", "media/sfx/hit_medium_3.ogg"]
+chance = 0.25
+gain_db = 0
+cooldown = 3
+
+# Spec: a chance when a minor hit connects.
+[[cue]]
+on = "hit_small"
+files = ["media/sfx/hit_small_1.ogg", "media/sfx/hit_small_2.ogg"]
+chance = 0.15
+gain_db = 0
+cooldown = 3
+
+# The guns are meant to be louder than most of the other sounds: the importer levels them with the rest, so their gains are high.
+# Spec: scar20 / mp9, whenever a small percent hitbox is created from an attack.
+[[cue]]
+on = "swing_small"
+files = ["media/sfx/scar20_1.ogg", "media/sfx/scar20_2.ogg", "media/sfx/scar20_3.ogg", "media/sfx/mp9_1.ogg"]
+gain_db = 9
+cooldown = 0.08
+
+# Spec: awp / deagle / cz75, whenever a big hitbox move is created from an attack.
+[[cue]]
+on = "swing_big"
+files = ["media/sfx/cz75_1.ogg", "media/sfx/deagle_1.ogg", "media/sfx/awp_1.ogg", "media/sfx/awp_2.ogg", "media/sfx/awp_3.ogg"]
+gain_db = 11
+cooldown = 0.15
+
+# Spec: hit_01..05, whenever a hitbox connects and puts someone in hitstun (small ones).
+[[cue]]
+on = "hit_stun_small"
+files = ["media/sfx/hitstun_1.ogg", "media/sfx/hitstun_2.ogg", "media/sfx/hitstun_3.ogg", "media/sfx/hitstun_4.ogg", "media/sfx/hitstun_5.ogg"]
+gain_db = -1
+cooldown = 0.05
+
+# Spec: hit_01..05, whenever a hitbox connects and puts someone in hitstun (big ones, over the grenade below).
+[[cue]]
+on = "hit_stun_big"
+files = ["media/sfx/hitstun_1.ogg", "media/sfx/hitstun_2.ogg", "media/sfx/hitstun_3.ogg", "media/sfx/hitstun_4.ogg", "media/sfx/hitstun_5.ogg"]
+gain_db = -1
+cooldown = 0.05
+
+# Spec: the grenades, whenever a big hitbox move hits someone and puts them in hitstun.
+[[cue]]
+on = "hit_stun_big"
+files = ["media/sfx/grenade_1.ogg", "media/sfx/grenade_2.ogg", "media/sfx/grenade_3.ogg"]
+gain_db = 0
+cooldown = 0.2
+
+# Spec: jump sounds (constant, so well under everything else).
+[[cue]]
+on = "jump"
+files = ["media/sfx/jump_1.ogg", "media/sfx/jump_2.ogg", "media/sfx/jump_3.ogg", "media/sfx/jump_4.ogg", "media/sfx/jump_5.ogg", "media/sfx/jump_6.ogg"]
+gain_db = -6
+cooldown = 0.05
+
+# Spec: replaces the next-screen sound on the character select.
+[[cue]]
+on = "menu_accept"
+files = ["media/sfx/menu_accept.ogg"]
+gain_db = 0
+replace = true
+
+# Spec: replaces the previous-screen sound on the character select.
+[[cue]]
+on = "menu_back"
+files = ["media/sfx/menu_back.ogg"]
+gain_db = 0
+replace = true
+
+# Spec: added to the character select's pick sound.
+[[cue]]
+on = "css_pick"
+files = ["media/sfx/css_pick_1.ogg", "media/sfx/css_pick_2.ogg", "media/sfx/css_pick_3.ogg", "media/sfx/css_pick_4.ogg", "media/sfx/css_pick_5.ogg", "media/sfx/css_pick_6.ogg", "media/sfx/css_pick_7.ogg", "media/sfx/css_pick_8.ogg", "media/sfx/css_pick_9.ogg", "media/sfx/css_pick_10.ogg"]
+gain_db = 0
+
+# Spec: the cinematic's crowd reaction at the run-up, one of three very long clips (played by the cinematic by name).
+[[cue]]
+on = "crowd_long"
+files = ["media/sfx/crowd_long_1.ogg", "media/sfx/crowd_long_2.ogg", "media/sfx/crowd_long_3.ogg"]
+gain_db = 0
+
+# Spec: the quickscope sound at the scope's drop and at the winner's name (played by the cinematic by name).
+[[cue]]
+on = "quickscope"
+files = ["media/sfx/quickscope.ogg"]
+gain_db = 6

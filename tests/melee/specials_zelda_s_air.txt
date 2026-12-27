@@ -1,0 +1,14 @@
+# Din's Fire in the air (ref: ftZd_SpecialAirSStart/Loop/End: the air physics, gravity after attrs x18 frames, FallSpecial with the
+# landing lag attrs x34 at the end), steered down into the floor: the fireball bursts on contact (it_802C3AFC) before B is let go.
+# GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 100 0
+153 0 B 0 -100
+215 0 - 0 0

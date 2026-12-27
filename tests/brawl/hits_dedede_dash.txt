@@ -1,0 +1,9 @@
+# Brawl: King Dedede's dash attack: runs at the dummy and presses A.
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+251 0 A -127 0
+253 0 - 0 0

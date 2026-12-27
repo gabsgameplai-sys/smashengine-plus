@@ -1,0 +1,12 @@
+# bayonetta: a jump at 346, an air dodge (shield) at 351 and Fox shooting his laser at 340 (it crosses her at 358): Bat Within by an air dodge. Final Destination, items off. 54f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtairdodge351.txt out.jsonl --ticks 520
+fighters bayonetta fox
+stage end
+items off
+
+340 1 B 0 0
+342 1 - 0 0
+346 0 X 0 0
+348 0 - 0 0
+351 0 R 0 0
+353 0 - 0 0

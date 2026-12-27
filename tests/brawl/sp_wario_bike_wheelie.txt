@@ -1,0 +1,11 @@
+# Brawl specials: Wario Bike: side special to the left, released to coast down to the lowest speed, then the stick held up: a wheelie that, held at the top with the bike slow, tips the bike over (it becomes the item) (Final Destination).
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+240 0 - 0 0
+300 0 - 0 127

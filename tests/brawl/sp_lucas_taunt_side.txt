@@ -1,0 +1,9 @@
+# Brawl: Lucas's side taunt (D-pad r: the Rope Snake out of his hand; Final Destination).
+fighters lucas fox
+stage final
+items off
+dummy 1
+
+240 0 r 0 0
+246 0 - 0 0
+420 0 - 0 0

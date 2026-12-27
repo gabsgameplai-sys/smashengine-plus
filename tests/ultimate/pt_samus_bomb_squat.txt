@@ -1,0 +1,15 @@
+# samus: the morph ball bomb (down B) on the floor, then the stick held down (a crouch) when the bomb goes off under her; then the same standing
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_samus_bomb_squat.txt out.jsonl --ticks 820
+fighters samus fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 80 0 -1
+340 0 B 0 -1
+342 0 - 0 0
+385 0 - 0 -1
+480 0 - 0 0
+place 600 0 -20 0 1
+640 0 B 0 -1
+642 0 - 0 0

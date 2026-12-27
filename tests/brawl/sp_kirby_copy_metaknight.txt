@@ -1,0 +1,21 @@
+# Brawl specials: Kirby inhales Meta Knight, swallows him (the hat), then uses the copied Mach Tornado: on the ground (tap, then held) and in the air (Final Destination).
+fighters kirby metaknight
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+280 0 - 0 0
+284 0 B 0 0
+340 0 - 0 0
+380 0 B 0 0
+384 0 - 0 0
+450 0 B 0 0
+454 0 - 0 0
+540 0 B 0 0
+590 0 - 0 0
+680 0 X 0 0
+682 0 - 0 0
+700 0 B 0 0
+704 0 - 0 0
+820 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl: Zelda's down tilt on a standing Fox dummy.
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+289 0 - 0 0
+345 0 A 0 -70
+348 0 - 0 0
+405 0 - 0 0

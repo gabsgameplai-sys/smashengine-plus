@@ -1,0 +1,12 @@
+# palutena: Counter (down B) while Fox dashes in (port 1: stick +1) and grabs her (Z); a counter does not stop a grab. Final Destination, items off. (wave 42f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_palutena_ctrgrab.txt out.jsonl --ticks 760
+fighters palutena fox
+stage end
+items off
+
+340 1 - 1 0
+364 1 - 0 0
+368 1 Z 0 0
+370 1 - 0 0
+378 0 B 0 -1
+380 0 - 0 0

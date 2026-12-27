@@ -1,0 +1,9 @@
+# Robin presses B down (Nosferatu) with Fox 120 away: the grab misses.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_lw_miss.txt out.jsonl --ticks 560
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 0

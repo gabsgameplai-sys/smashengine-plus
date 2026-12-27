@@ -1,0 +1,13 @@
+# metaknight: a jump toward Fox, then Shuttle Loop (up B) in the air next to him. Final Destination, items off. (wave 47d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_w47d_shuttle_air.txt out.jsonl --ticks 800
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 X -1 0
+322 0 - -1 0
+325 0 - 0 0
+334 0 B 0 1
+336 0 - 0 0

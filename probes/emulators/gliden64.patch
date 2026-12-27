@@ -1,0 +1,15 @@
+diff --git a/src/GLideNHQ/CMakeLists.txt b/src/GLideNHQ/CMakeLists.txt
+index 4fcd111..6f26468 100644
+--- a/src/GLideNHQ/CMakeLists.txt
++++ b/src/GLideNHQ/CMakeLists.txt
+@@ -79,8 +79,8 @@ if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATCH
+     if ( NOT MINGW )
+       SET ( PIC_FLAGS "-fPIC" )
+     endif ( NOT MINGW)
+-    SET( CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} ${GCC_CPP11_COMPILE_FLAGS} -static ${PIC_FLAGS} " )
+-    SET( CMAKE_C_FLAGS  "${CMAKE_C_FLAGS} -static ${PIC_FLAGS} " )
++    SET( CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} ${GCC_CPP11_COMPILE_FLAGS} ${PIC_FLAGS} " )
++    SET( CMAKE_C_FLAGS  "${CMAKE_C_FLAGS} ${PIC_FLAGS} " )
+ #SET( CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} ${GCC_CPP11_COMPILE_FLAGS} " )
+ endif()
+ 

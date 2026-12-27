@@ -1,0 +1,12 @@
+# Brawl specials: Meta Knight's Dimensional Cape with B held (Final Destination): the slash on reappearing.
+# Port 0 (Meta Knight, x=+60, facing left) presses down-B on tick 220 and holds B to tick 300; port 1 (Fox, x=-60) is
+# a dummy.
+# Expect: SpecialLw (0x115), then with B held when the cape's RA-Bit 16 sets, SpecialLwAttack (0x11B) and its hitbox.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 B 0 0
+300 0 - 0 0

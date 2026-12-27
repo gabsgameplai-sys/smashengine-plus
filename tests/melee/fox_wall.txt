@@ -1,0 +1,15 @@
+# Fox runs off Final Destination's right edge facing away from the stage (no ledge grab), drifts
+# back into the wall under the edge, then double jumps back onto the stage. Port 1 stands still.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+# dash and run right off the edge
+130 0 - 127 0
+# in the air: drift back left into the wall below the edge
+200 0 - -127 0
+# double jump (backward), keep drifting left, land
+214 0 X -127 0
+216 0 - -127 0
+260 0 - 0 0

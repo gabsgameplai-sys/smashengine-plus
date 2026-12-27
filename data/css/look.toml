@@ -1,0 +1,83 @@
+# data/css/look.toml - the character select's look (FRONTEND 3.13 "The look studio", research/ui/look_studio.md).
+# Written by the look studio (smashengine --look-studio). A key left out keeps the select screen's own value: a
+# constant in the code, the background preset's (.bgp comp_*) or the style's; an empty file is the default look.
+#
+# Tables and keys (app/css/look.c kCssLookKeys has each one's range and meaning):
+#   [bake]       key fill ambient rim rim_power ao spec exposure saturation (x the light preset's), wrap outline knee (+)
+#   [grade]      saturation exposure key fill ambient rim outline spec ao wrap contrast sss skin bounce: [ssb64, melee, brawl, sm4sh, ultimate]
+#   [composite]  black white gamma brightness contrast grade duotone rim inner_shadow inner_shadow_size
+#                inner_shadow_tint inner_shadow_color tone_dark tone_mid tone_bright
+#   [tile]       gap outline empty_outline outline_dim outline_lit border_color border_alpha slice_tint outline_series fill_color
+#                fill_alpha backdrop backdrop_dim backdrop_fall backdrop_lift art_zoom glass top_pad outline_fade
+#   [name]       size radius font color alpha blend shadow_color shadow_alpha shadow_offset shadow_ring shadow_blur shadow_falloff
+#                shadow_dx shadow_dy backing backing_pad backing_color show
+#   [panel]      fill outline glow random_fill
+#   [game.ssb64] [game.melee] [game.brawl] [game.sm4sh] [game.ultimate]  each game's fighters, in the match and in
+#                its portraits (engine/render/meshlook.c kGameLookKeys): exposure contrast gamma saturation temperature
+#                tint black white key ambient ambient_color rim rim_color spec ao wrap lut lut_gain time
+# Values: numbers, "#rrggbb" colours, quoted names (font "body"|"title"|"rajdhani"|"orbitron"; blend "normal"|"add"|
+# "multiply"|"screen"|"overlay"|"soft_light"|"difference"; shadow_ring "none"|"four"|"eight"; show "off"|"on").
+
+[bake]
+key = 1
+ambient = 2.527
+rim = 0.3
+rim_power = 0.772
+ao = 1.5
+outline = 1
+
+[grade]
+saturation = [1, 1.1, 1, 1.024, 1]
+exposure = [1, 1, 1, 1.252, 1.25]
+key = [1, 1, 0.577, 1.348, 1]
+fill = [1, 1, 1.214, 2.638, 1]
+ambient = [1, 1, 0.243, 0.446, 1]
+rim = [1, 1, 1, 3.653, 0.625]
+outline = [1, 1, 1, 0, 1]
+spec = [1, 1, 1, 0.536, 0.296]
+ao = [1, 1, 1, 1.348, 1.3]
+wrap = [0, 0, 0, -0.011, 0]
+contrast = [1, 1, 1, 1.049, 1.166]
+sss = [0, 0, 0, 0, 0]
+skin = [0, 0, 0, 0, 0.3]
+bounce = [0, 0, 0, 0, 0]
+fill2 = [1, 1, 1, 1.594, 1]
+face = [0, 0, 0, 0.355, 0]
+
+[composite]
+grade = 0
+rim = 0
+inner_shadow = 0
+
+[tile]
+outline_lit = 0.624
+slice_tint = 0
+outline_series = 0.705
+fill_alpha = 0
+backdrop = 0
+art_zoom = 1
+glass = 0
+outline_fade = 0.5
+pop_shadow = 0.505
+pop_shadow_size = 13.65
+pop_shadow_dx = 3.846
+pop_shadow_dy = -0.256
+pop_rim = 1
+pop_rim_color = "#050404"
+
+[name]
+radius = 0.961
+alpha = 1
+shadow_alpha = 1
+shadow_offset = 0.147
+shadow_blur = 0
+shadow_falloff = 0.315
+backing = 1
+backing_pad = 0.298
+
+[panel]
+fill = 0.799
+glow = 0.179
+
+[game.ultimate]
+ambient = 1.121

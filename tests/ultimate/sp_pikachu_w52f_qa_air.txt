@@ -1,0 +1,14 @@
+# pikachu: a dash and a jump at an idle Fox, then Quick Attack (up B, then toward him) in the air. Final Destination, items off. (wave 52f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_w52f_qa_air.txt out.jsonl --ticks 700
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+338 0 B 0 1
+340 0 - 0 0
+344 0 - -0.6 -0.8
+370 0 - 0 0

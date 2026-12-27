@@ -1,0 +1,24 @@
+# Mythra: corrections over the auto labels (data/skins/README.md).
+# Her hair (def_light_002_col) came out as headwear, so a clothing rule turned it pink; the mouth texture she shares
+# with Pyra is the inside of the mouth and the teeth, not skin.
+version = 1
+
+# the hair
+[[texture]]
+name = "def_light_002_col"
+label = "hair.hair"
+
+# the inside of the mouth and the teeth (the two grey tooth-row islands)
+[[texture]]
+name = "skin_flame_002_col"
+label = "mouth.inside"
+
+[[region]]
+texture = "skin_flame_002_col"
+island = 4
+label = "mouth.teeth"
+
+[[region]]
+texture = "skin_flame_002_col"
+island = 5
+label = "mouth.teeth"

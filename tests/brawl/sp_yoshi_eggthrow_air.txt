@@ -1,0 +1,12 @@
+# Brawl specials: Yoshi's Egg Throw in the air. (Final Destination).
+fighters yoshi fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 127
+234 0 - 0 127
+300 0 - 0 0
+460 0 - 0 0

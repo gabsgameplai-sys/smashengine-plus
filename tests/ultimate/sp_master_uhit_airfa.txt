@@ -1,0 +1,14 @@
+# master (Byleth): a dash at Fox, both jump (Byleth 336, Fox 337) and Byleth presses the up special at 340: the air whip against a fighter in the air. Final Destination, items off. (wave 39m)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_airfa.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+
+300 0 - -1 0
+334 0 - 0 0
+336 0 X 0 0
+337 1 X 0 0
+338 0 - 0 0
+339 1 - 0 0
+340 0 B 0 1
+342 0 - 0 0

@@ -1,0 +1,11 @@
+# mewtwo dashes 38 ticks toward a standing Bowser at 50%, then presses B down (Disable): the stun's length against a heavier fighter.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_lw_hit_koopa50.txt out.jsonl --ticks 568
+fighters mewtwo koopa
+stage end
+items off
+percent 1 50
+
+300 0 - 1 0
+338 0 - 0 0
+378 0 B 0 -1
+379 0 - 0 0

@@ -1,0 +1,22 @@
+# This theme's character-select look over data/css/look.toml (FRONTEND 3.13 "Per-theme look"): one region behind the whole
+# roster (every hex in a rectangle round the game columns, the gaps and the margins), the backdrop inside it tinted toward each
+# game's colour, so the roster reads as one panel on the game's busy backdrop. The black backing behind the filled cells
+# ([tile] backing) is off; set backing = 1 to bring it back. [colors]: the select screen's accent (the ready-to-fight bar,
+# the TV, the Random button) is the game's own colour, the games page's.
+
+[tile]
+backing = 0
+backing_size = 10
+
+[roster]
+on = "on"
+mode = "games"
+shape = "hex"
+tint = 0.5
+margin = 1
+soft = 0
+line = 2
+line_alpha = 0.6
+
+[colors]
+accent_game = "sm4sh"

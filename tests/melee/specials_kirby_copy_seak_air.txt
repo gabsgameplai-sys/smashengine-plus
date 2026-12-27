@@ -1,0 +1,24 @@
+# Copy Sheik in the air, and hit while charging (ref: ftkirbyspecialseak.c): Kirby jumps and throws a short charge in the air
+# (SkSpecialAirNEnd, then the landing); then he charges on the ground and Sheik (port 2) jabs him: the stored needles drop
+# (ftKb_SpecialNSk_8010603C from his take_dmg_cb) and the count is gone.
+fighters kirby seak
+stage last
+skip_entry
+items off
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 Y 0 0
+436 0 B 0 0
+452 0 - 0 0
+560 0 B 0 0
+590 1 - 50 0
+594 1 - 0 0
+600 1 A 0 0
+602 1 - 0 0
+660 0 - 0 0
+800 0 - 0 0

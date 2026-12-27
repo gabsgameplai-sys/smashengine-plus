@@ -1,0 +1,8 @@
+# pacman taps B forward from his spawn (SpecialS, Power Pellet): the pellet's path, Pac-Man chasing it.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_s_tap.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 B 1 0
+382 0 - 0 0

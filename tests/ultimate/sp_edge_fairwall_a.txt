@@ -1,0 +1,16 @@
+# edge (Sephiroth): the same run, turn and back jump, the stick left from 410 (back toward the stage's right wall), and the forward air (A, stick left) at 427 about 10 out and 3 above the floor: the blade against the wall (ATTACK_AIR_F_WALL, the stab that sticks). No input after. PB-T-TETHER.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_fairwall_a.txt out.jsonl --ticks 760
+fighters edge fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+362 0 - 0 0
+384 0 - -0.4 0
+386 0 - 0 0
+400 0 X 1 0
+402 0 - 1 0
+410 0 - -1 0
+427 0 A -1 0
+429 0 - 0 0

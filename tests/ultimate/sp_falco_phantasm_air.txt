@@ -1,0 +1,13 @@
+# falco: a jump toward Fox, then Falco Phantasm (side B) through him in the air, next to him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_falco_phantasm_air.txt out.jsonl --ticks 800
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+320 0 X -1 0
+322 0 - -1 0
+336 0 - 0 0
+345 0 B -1 0
+347 0 - 0 0

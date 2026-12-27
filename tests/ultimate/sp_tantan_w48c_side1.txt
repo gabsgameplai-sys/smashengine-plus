@@ -1,0 +1,13 @@
+# tantan (wave 48c): one down special (the right arm's swap), then a dash at Fox and the side special. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_w48c_side1.txt out.jsonl --ticks 850
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+540 0 - -1 0
+562 0 - 0 0
+566 0 B -1 0
+568 0 - 0 0

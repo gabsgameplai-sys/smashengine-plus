@@ -1,0 +1,9 @@
+# Brawl specials: Ice Climbers (Popo, x=+60, Nana beside him) Ice Shot on the ground (Final Destination).
+# Port 0 plays, port 1 (Fox, x=-60) is a dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 0
+287 0 - 0 0

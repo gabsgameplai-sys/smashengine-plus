@@ -1,0 +1,19 @@
+# pikmin: when Winged Pikmin's fuel (instance float 0x2F) comes back: flights from the ground with the stick let go at 380, then 20, 60, ~120
+# and ~200 ticks into Wait after each landing (R10-S4-LEFT, divergence sm4sh.pikmin.winged-fuel; pk_hi_fuel showed it full again 140 ticks
+# into Wait, pk_hi_ground not 17 ticks into Wait). The systrace's 17: 0 2f reads give the fuel at each glide tick.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_hi_refill.txt out.jsonl --ticks 1300
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0
+480 0 B 0 1
+482 0 - 0 0
+620 0 B 0 1
+622 0 - 0 0
+820 0 B 0 1
+822 0 - 0 0
+1100 0 B 0 1
+1102 0 - 0 0

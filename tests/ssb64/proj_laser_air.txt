@@ -1,0 +1,35 @@
+# Fox's blaster in the air (SpecialAirN, ftPhysicsApplyAirVelDrift): a short hop and a shot fired on
+# the way down, the status cut by the landing (mpCommonProcFighterWaitOrLanding); then a full jump
+# with two shots (the second a new instance, B pressed again in the script's window) that hit the
+# other Fox, who has jumped into their path, in the air.
+# Hyrule Castle: Fox 0 at x=-2400 facing right, Fox 1 at x=-1110. GO at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+
+# short hop (C-up released at once), blaster
+400 0 U 0 0
+401 0 - 0 0
+404 0 B 0 0
+405 0 - 0 0
+# full jump, blaster twice
+480 0 U 0 0
+486 1 U 0 0
+488 0 - 0 0
+490 0 B 0 0
+491 0 - 0 0
+494 1 - 0 0
+494 0 B 0 0
+495 0 - 0 0
+498 0 B 0 0
+499 0 - 0 0
+502 0 B 0 0
+503 0 - 0 0
+506 0 B 0 0
+507 0 - 0 0
+510 0 B 0 0
+511 0 - 0 0
+514 0 B 0 0
+515 0 - 0 0
+518 0 B 0 0
+519 0 - 0 0

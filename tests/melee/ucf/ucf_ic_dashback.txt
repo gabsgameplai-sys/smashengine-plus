@@ -1,0 +1,22 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-ic). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_ic_dashback.vanilla.jsonl and ucf_ic_dashback.ucf084.jsonl.
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# The dashback with Nana following (ucf_dashback_30's first trials for the Ice Climbers): Popo dashes right and stops (140), then
+# from standing facing right a flick left read at -30 then -80 (200), facing left a flick right (270). UCF gives Popo the dashback
+# and writes the matching input into Nana's queue (the newest frame's facing and a full stick), so she dashes back too.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+140 0 - 80 0
+150 0 - 0 0
+200 0 - -30 0
+201 0 - -80 0
+215 0 - 0 0
+270 0 - 30 0
+271 0 - 80 0
+285 0 - 0 0
+340 0 - 0 0

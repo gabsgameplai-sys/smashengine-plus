@@ -1,0 +1,12 @@
+# Captain Falcon's Falcon Dive on the standing Fox: the box takes him (0x154 -> 0x159, Fox in 0xBD), the hit on the held Fox, the throw (0x15A)
+# launches him (claims sm4sh.grab.special-capture.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters captain, scenario sp_hi), Cemu 1.1.7
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+334 0 - 0 0
+375 0 B 0 1
+378 0 - 0 0

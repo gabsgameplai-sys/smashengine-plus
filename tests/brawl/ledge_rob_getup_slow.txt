@@ -1,0 +1,15 @@
+# Brawl ledge: as ledge_getup.txt at 120%: Cliff_Climb's slow subaction (percent at or above IC 3193).
+fighters robot fox
+stage final
+items off
+dummy 1
+percent 0 120
+
+215 0 X 0 0
+219 0 - 0 0
+222 0 - 127 0
+250 0 - -127 0
+262 0 - 0 0
+320 0 - -127 0
+323 0 - 0 0
+420 0 - 0 0

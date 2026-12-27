@@ -1,0 +1,13 @@
+# mariod: a dash off the right edge, a jump away (still in the run-off window) and Super Jump Punch (up B) tilted back toward the stage: the ledge catch. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_up_edge.txt out.jsonl --ticks 820
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 X 1 0
+370 0 - 1 0
+384 0 - 0 0
+398 0 B -1 1
+400 0 - 0 0

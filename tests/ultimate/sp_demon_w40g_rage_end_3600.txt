@@ -1,0 +1,13 @@
+# Kazuya: how long the Rage state lasts. Kazuya at 130 percent dashes at Fox, is jabbed by him at 350 (the rage starts), stands, and presses down + B at 3600: ATTACK_RAGE (509, the Rage Drive) while the rage lasts, SPECIAL_LW (479, the plain Demon Slayer) once it has ended. Final Destination, items off. (wave 40g: the rage past 1100 ticks)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w40g_rage_end_3600.txt out.jsonl --ticks 3700
+fighters demon fox
+stage end
+items off
+percent 0 130
+
+300 0 - -1 0
+336 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0
+3600 0 B 0 -1
+3602 0 - 0 0

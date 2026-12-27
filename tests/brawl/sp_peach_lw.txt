@@ -1,0 +1,9 @@
+# Brawl specials: Peach, Vegetable pulled and held (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+450 0 - 0 0

@@ -1,0 +1,7 @@
+# Train: every game's fighters (no `games` line: a room on this theme loads them all) as full-body renders standing in
+# overlapping rows, each row in front of the one above, as big as the screen lets them be (character_select = "train",
+# csslattice.h "The train layout").
+name = "Train"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "night"
+character_select = "train"

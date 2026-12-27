@@ -1,0 +1,16 @@
+# popo with Nana: a run and grab on an idle Fox, a pummel, the up throw (the partner's grab and throw run beside him). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_grab_u.txt out.jsonl --ticks 600
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+300 0 - -1 0
+330 0 - 0 0
+360 0 Z 0 0
+362 0 - 0 0
+425 0 A 0 0
+426 0 - 0 0
+460 0 - 0 1
+465 0 - 0 0

@@ -1,0 +1,15 @@
+# Grab and forward throw: port 0 approaches, standing grab (Z) at tick 200, then forward throw
+# (stick right) at tick 230 from CatchWait. Expect a "grab" event, port 1 in CapturePulled/
+# CaptureWait, then the throw's "damage" event on release.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 Z 0 0
+202 0 - 0 0
+230 0 - 127 0
+235 0 - 0 0

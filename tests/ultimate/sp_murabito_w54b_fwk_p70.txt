@@ -1,0 +1,14 @@
+# murabito: up smash on an idle Fox who starts at 70 percent: the firework's burst (box at frame 19, angle 90, kbg 220) hits a Fox already flying (wave 54b, claim ult.w54b.firework-energy). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_murabito_w54b_fwk_p70.txt out.jsonl --ticks 560
+fighters murabito fox
+stage end
+items off
+dummy 1
+percent 1 70
+
+380 0 - -1 0
+412 0 - 0 0
+440 0 - -0.7 0
+453 0 - 0 0
+455 0 - 0 0 0 1
+457 0 - 0 0

@@ -1,0 +1,16 @@
+# Donkey Kong's Headbutt (ref: ftdonkeyspecials.c, ftCo_Bury.c) on Final Destination against a standing Marth dummy
+# at 40%. DK runs up to it; side B headbutts (SpecialS), whose hitbox has the Ground element: it buries the
+# grounded dummy (ftCo_Bury, then BuryWait; the dummy takes no input so the timer runs out into BuryJump).
+# GO is at tick 123.
+fighters donkey mars
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 40
+
+130 0 - 127 0
+180 0 - 0 0
+212 0 B 127 0
+213 0 - 0 0
+700 0 - 0 0

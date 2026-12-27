@@ -1,0 +1,11 @@
+# Robin taps B (Thunder), then taps it again 40 ticks later: a second press in the charge.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_press.txt out.jsonl --ticks 640
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0

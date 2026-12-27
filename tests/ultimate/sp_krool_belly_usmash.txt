@@ -1,0 +1,21 @@
+# krool: an up smash (the waist shield up from frame 6 to 22) hit on the belly by Fox's forward smash (8.82: half of 14 x 1.05 x 1.2, both stop 16), K. Rool's up smash then launches Fox; the same again five seconds later (the staled forward smash: 7.644). Final Destination, items off. PB-U-KROOL-BELLY.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_belly_usmash.txt out.jsonl --ticks 1000
+fighters krool fox
+stage end
+items off
+place 200 0 -10 0.01026 1
+place 200 1 6 0.01026 -1
+298 1 A -1 0
+300 1 - 0 0
+300 0 - 0 0 0 1
+302 0 - 0 0
+place 520 0 -10 0.01026 1
+place 520 1 6 0.01026 -1
+598 1 A -1 0
+600 1 - 0 0
+600 0 - 0 0 0 1
+602 0 - 0 0
+658 1 A -1 0
+660 1 - 0 0
+660 0 - 0 0 0 1
+662 0 - 0 0

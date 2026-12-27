@@ -1,0 +1,13 @@
+# Link hit out of his Spin Attack (ref: ftLinkSpecialHiProcDamage): a second Link (port 1) throws his boomerang at him
+# while the spin attack's weapon is out (after its hitbox, which would clank with the boomerang); the hit takes the
+# weapon with it (wpMainDestroyWeapon) and Link flies.
+# Hyrule Castle: Link 0 at x=-2400 facing right, Link 1 at x=-1110 facing left. GO ~391.
+fighters link link
+stage hyrule
+skip_entry
+
+470 0 B 0 80
+471 0 - 0 0
+477 1 B 0 0
+478 1 - 0 0
+900 0 - 0 0

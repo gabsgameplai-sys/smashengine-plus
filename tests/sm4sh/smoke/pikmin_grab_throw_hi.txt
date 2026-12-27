@@ -1,0 +1,17 @@
+# Olimar grabs Fox and throws him up (ThrowHi, 0x7A: the Pikmin script's 6.4%). See pikmin_grab_throw_f.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 53 114
+# expect: state_seen 1 63
+# expect: seen 0 62 122
+# expect: percent_gt 1 6
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+390 0 Z 0 0
+391 0 - 0 0
+440 0 - 0 1
+441 0 - 0 0

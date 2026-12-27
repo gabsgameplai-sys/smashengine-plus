@@ -1,0 +1,11 @@
+# Dr. Mario capsule (B) from about 40 units away (a short dash): the capsule hits in the middle of its flight (damage 5.0, base knockback 55). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_mid.txt out.jsonl --ticks 520
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0

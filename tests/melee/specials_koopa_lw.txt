@@ -1,0 +1,11 @@
+# Bowser's Bomb in place away from the dummy (ref: ftkoopaspeciallw.c): the hop, the drop, the landing and the end into Wait without a hit on anyone.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 0
+400 0 - 0 0

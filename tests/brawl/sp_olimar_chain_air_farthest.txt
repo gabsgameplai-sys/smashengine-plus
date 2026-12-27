@@ -1,0 +1,12 @@
+# Brawl specials: Olimar runs off Final Destination's right edge and uses the Pikmin Chain (up B, stick -30 127) at tick 274, falling: air tether sweep.
+# Port 0 (pikmin, x=+60, runs right); port 1 (Fox, x=-60, standing).
+fighters pikmin fox
+stage final
+items off
+dummy 1
+
+216 0 - 127 0
+274 0 B -30 127
+276 0 - -30 127
+318 0 - -127 0
+700 0 - 0 0

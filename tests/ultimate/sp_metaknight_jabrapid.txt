@@ -1,0 +1,12 @@
+# Meta Knight: the rapid jab, A held for 50 ticks
+# w42d (58d): normals coverage. Final Destination, items off, an idle Fox (Meta Knight dashes toward him and stops).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_metaknight_jabrapid.txt out.jsonl --ticks 560
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 0
+440 0 - 0 0

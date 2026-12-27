@@ -1,0 +1,11 @@
+# Brawl specials: Jigglypuff's Pound in the air to the side, landing out of it (Final Destination).
+# Port 0 is Jigglypuff (x=+60), port 1 (Fox) a dummy.
+fighters purin fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+232 0 B -100 0
+234 0 - 0 0

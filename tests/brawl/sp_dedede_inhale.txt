@@ -1,0 +1,8 @@
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+250 0 - 0 0
+400 0 - 0 0

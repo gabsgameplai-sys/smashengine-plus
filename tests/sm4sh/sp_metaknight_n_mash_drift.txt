@@ -1,0 +1,35 @@
+# Meta Knight presses B at 390, taps it every 4 ticks to 438 and holds the stick forward from 393 (Mach Tornado mashed) (S4P-G2).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_metaknight_n_mash_drift.txt out.jsonl --ticks 600
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+390 0 B 0 0
+391 0 - 0 0
+393 0 - 1 0
+394 0 B 1 0
+396 0 - 1 0
+398 0 B 1 0
+400 0 - 1 0
+402 0 B 1 0
+404 0 - 1 0
+406 0 B 1 0
+408 0 - 1 0
+410 0 B 1 0
+412 0 - 1 0
+414 0 B 1 0
+416 0 - 1 0
+418 0 B 1 0
+420 0 - 1 0
+422 0 B 1 0
+424 0 - 1 0
+426 0 B 1 0
+428 0 - 1 0
+430 0 B 1 0
+432 0 - 1 0
+434 0 B 1 0
+436 0 - 1 0
+438 0 B 1 0
+440 0 - 1 0
+470 0 - 0 0

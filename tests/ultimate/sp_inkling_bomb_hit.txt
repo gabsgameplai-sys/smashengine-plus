@@ -1,0 +1,17 @@
+# inkling (wave 33f): a dash at Fox, Splat Bomb (down B) and the throw with a second B, twice (the bomb's fuse, the explosion's hit on Fox). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_bomb_hit.txt out.jsonl --ticks 800
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+360 0 - 0 0
+366 0 B 0 -1
+368 0 - 0 0
+396 0 B 0 -1
+398 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+570 0 B 0 -1
+572 0 - 0 0

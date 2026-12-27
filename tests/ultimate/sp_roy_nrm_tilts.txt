@@ -1,0 +1,21 @@
+# roy: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_roy_nrm_tilts.txt out.jsonl --ticks 778
+fighters roy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+331 0 - 0 0
+345 0 A 0 0.6
+347 0 - 0 0
+442 0 A 0 -0.6
+444 0 - 0 0
+533 0 - -1 0
+534 0 - 0 0
+548 0 A 0 0
+550 0 - 0 0
+560 0 A 0 0
+562 0 - 0 0
+572 0 A 0 0
+574 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Charizard's neutral B held 90 ticks with the stick turning the head up and then down (Final Destination).
+# Port 0 (pokelizardon, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+262 0 B 0 100
+290 0 B 0 -100
+320 0 B 0 0
+340 0 - 0 0
+600 0 - 0 0

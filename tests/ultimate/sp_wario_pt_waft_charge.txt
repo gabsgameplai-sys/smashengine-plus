@@ -1,0 +1,13 @@
+# wario: Wario Waft (down B) at 1000 (about 16 s in: the middle charge), again at 1200 (the charge used up), and at 4400 (past the large charge's 55 s). Final Destination, items off. (PT1219)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_pt_waft_charge.txt out.jsonl --ticks 4600
+fighters wario fox
+stage end
+items off
+dummy 1
+
+1000 0 B 0 -1
+1002 0 - 0 0
+1200 0 B 0 -1
+1202 0 - 0 0
+4400 0 B 0 -1
+4402 0 - 0 0

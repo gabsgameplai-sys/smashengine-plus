@@ -1,0 +1,8 @@
+# peach presses B (SpecialN, Toad), far from Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_peach_n_miss.txt out.jsonl --ticks 690
+fighters peach fox
+stage end
+items off
+
+390 0 B 0 0
+391 0 - 0 0

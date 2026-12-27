@@ -1,0 +1,21 @@
+# King Dedede's Gordo throw (side B with the stick eased out to 0.8, no flick), from 72 units away, then again with the stick pushed up and out. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_gordo_tap.txt out.jsonl --ticks 800
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.2 0
+306 0 - -0.4 0
+312 0 - -0.6 0
+318 0 - -0.75 0
+324 0 - -0.8 0
+330 0 B -0.8 0
+334 0 - 0 0
+450 0 - -0.2 0.1
+456 0 - -0.4 0.2
+462 0 - -0.6 0.3
+468 0 - -0.75 0.4
+474 0 - -0.8 0.5
+480 0 B -0.8 0.5
+484 0 - 0 0

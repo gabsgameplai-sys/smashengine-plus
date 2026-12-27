@@ -1,0 +1,14 @@
+# The rebirth platform with no input: Mario (port 0) runs off Final Destination's left edge holding the
+# stick down (no ledge catch: facing away, stick down) and falls through the bottom blast zone (Dead,
+# Standby); the platform comes down (Rebirth), waits its time out (common param 328, 240 frames) and he
+# falls; the invincibility after it (common param 329, 120 frames x fighter param 253). Fox (port 1, a
+# CPU the probe holds neutral) stands still. Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/rebirth.txt out.jsonl --ticks 960
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+360 0 - -1 -1
+380 0 - 0 0

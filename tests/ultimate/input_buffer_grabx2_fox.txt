@@ -1,0 +1,12 @@
+# input buffer wiki claims (wave 26a, 42a): a grab release with X tapped at -2 ticks from the release, fox, 1 trials
+#   probes/switch/run_probe.py --headless tests/ultimate/input_buffer_grabx2_fox.txt out.jsonl --ticks 790
+fighters fox mario
+stage end
+items off
+
+330 0 - -1 0
+360 0 - 0 0
+400 0 Z 0 0
+402 0 - 0 0
+529 0 X 0 0
+531 0 - 0 0

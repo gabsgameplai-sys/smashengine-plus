@@ -1,0 +1,11 @@
+# Brawl hits: Toon Link's up smash on a standing Fox dummy (Final Destination).
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+320 0 - 0 0 0 127
+322 0 - 0 0 0 0
+490 0 - 0 0

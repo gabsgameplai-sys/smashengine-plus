@@ -1,0 +1,14 @@
+# Smash 4 passive shield: Fox (port 0) fires his blaster at a standing Link dummy (port 1). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_passive_link_wait.txt out.jsonl --ticks 420
+# Link's Wait runs script_2329 every tick: sys 0x27 selector 0x2716 with his parameter group 4 floats 2..4 (size 2.869,
+# y, z) keeps his shield module up (claim sm4sh.link.passive-shield). The game: each laser meets it (325, 368): no damage,
+# Link turns to his status 0x157 (shield_guard), stops 5 ticks and slides back 0.4658 braking 0.064 a tick. The sim: hit.
+fighters fox link
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+301 0 - 0 0
+343 0 B 0 0
+344 0 - 0 0

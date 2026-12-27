@@ -1,0 +1,7 @@
+# The match start with four fighters (the focus thread has no first sleep with three or more): nobody acts.
+fighters mario fox donkey samus
+stage pupupu
+dummy 0
+dummy 1
+dummy 2
+dummy 3

@@ -1,0 +1,22 @@
+# Vanish in the air (ref: ftSk_SpecialAirHiStart_0 / _1 / ftSk_SpecialAirHi_*): a full hop, up B with the stick up and to the right
+# (the entry sets the vertical speed to ftSeakAttributes.self_vel_y, the wind-up falls by x30 / x34 and drifts), the travel (invisible,
+# all jumps spent), the arrival (speed times x54) and the helpless fall (drift limited by x4C times the air drift), landing out of it
+# with the lag x5C. A second one, the stick turned down-right before the wind-up ends, travels into the floor: it lands during the
+# travel (SpecialHiStart_1 on the ground, ft_CheckGroundAndLedge, the count in x3C). GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 0 127
+151 0 - 90 90
+230 0 - 0 0
+300 0 X 0 0
+303 0 - 0 0
+315 0 B 0 127
+316 0 - 0 127
+335 0 - 90 -90
+400 0 - 0 0

@@ -1,0 +1,23 @@
+# captain: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1419
+fighters captain fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+445 0 A 0 0.6
+447 0 - 0 0
+533 0 - -1 0
+541 0 - 0 0
+569 0 A 0 -0.6
+571 0 - 0 0
+1102 0 - 1 0
+1116 0 - 0 0
+1141 0 A 0 0
+1143 0 - 0 0
+1157 0 A 0 0
+1159 0 - 0 0
+1171 0 A 0 0
+1173 0 - 0 0

@@ -1,0 +1,12 @@
+# peach pulls a vegetable and throws it down (stick down and A), far from Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_peach_lw_item_down.txt out.jsonl --ticks 690
+fighters peach fox
+stage end
+items off
+dummy 1
+
+390 0 B 0 -1
+391 0 - 0 0
+448 0 - 0 -0.4
+450 0 A 0 -0.4
+451 0 - 0 0

@@ -1,0 +1,12 @@
+# King Dedede's inhale on the standing Fox: his wind's three boxes push again every 3 ticks (claim sm4sh.hit.fighter-rehit), the pull at
+# 2.7 / 3.6 a frame, the swallow (claims sm4sh.inhale.*).
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters dedede, scenario sp_n), Cemu 1.1.7
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 B 0 0
+409 0 - 0 0

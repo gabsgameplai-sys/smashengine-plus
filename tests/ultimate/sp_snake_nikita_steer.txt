@@ -1,0 +1,12 @@
+# snake: the Nikita missile (side B) standing, steered up for 40 ticks then down. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_nikita_steer.txt out.jsonl --ticks 960
+fighters snake fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+322 0 - 0 0
+360 0 - 0 1
+400 0 - 0 -1
+440 0 - 0 0

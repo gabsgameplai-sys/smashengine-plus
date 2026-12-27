@@ -1,0 +1,21 @@
+# bayonetta: three Witch Time stances that meet nothing (B down at 390, 460, 530), then a fourth met by Fox's forward smash (Fox walks to 26.3, 18 from her, as in sp_bayonetta_wt_fsmash): whether a
+# penalty past 180 (75 a stance, decaying 0.06 a frame) leaves a least slow (R10-S4-LEFT, divergence sm4sh.bayonetta.wt-floor).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_bayonetta_wt_floor.txt out.jsonl --ticks 900
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 0 -1
+393 0 - 0 0
+460 0 B 0 -1
+463 0 - 0 0
+530 0 B 0 -1
+533 0 - 0 0
+560 1 - -0.7 0
+600 1 - 0 0
+600 0 B 0 -1
+601 1 A -1 0
+602 1 - 0 0
+603 0 - 0 0

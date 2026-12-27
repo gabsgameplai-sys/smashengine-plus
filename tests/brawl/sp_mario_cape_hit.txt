@@ -1,0 +1,12 @@
+# Brawl specials: Mario's Cape turning the dummy around (Final Destination).
+# Port 0 (Mario, x=+60) runs left from tick 215, brakes next to Fox and capes on tick 296.
+# Expect: the cape hitting Fox (hit event) and turning him (his facing flips).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+277 0 - 0 0
+296 0 B -100 0
+298 0 - 0 0

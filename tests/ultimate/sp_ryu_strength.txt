@@ -1,0 +1,15 @@
+# ryu: Hadoken (neutral B) held for 2, 10, 20 and 40 ticks, 140 ticks apart (the strength by the hold, the Denjin charge when held long). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ryu_strength.txt out.jsonl --ticks 960
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+480 0 B 0 0
+490 0 - 0 0
+620 0 B 0 0
+640 0 - 0 0
+760 0 B 0 0
+800 0 - 0 0

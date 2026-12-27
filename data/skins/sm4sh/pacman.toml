@@ -1,0 +1,19 @@
+# Pac-Man: the red boots and the gloves were body; only the yellow is the body.
+version = 1
+
+# gloves
+[[region]]
+texture = "nut_40180002"
+island = 13
+label = "clothing.gloves"
+
+# boots
+[[region]]
+texture = "nut_40180002"
+island = 14
+label = "clothing.shoes"
+
+[[region]]
+texture = "nut_40180006"
+island = 4
+label = "clothing.shoes"

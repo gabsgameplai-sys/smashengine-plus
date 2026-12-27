@@ -1,0 +1,10 @@
+# diddy: Banana Peel (down B) in front of Diddy while Fox walks into it from tick 380. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_lw_trip.txt out.jsonl --ticks 800
+fighters diddy fox
+stage end
+items off
+
+340 0 B 0 -1
+342 0 - 0 0
+380 1 - 1 0
+460 1 - 0 0

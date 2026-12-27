@@ -1,0 +1,14 @@
+# Blizzard in the air (ftPp_SpecialAirLw): both climbers freeze in place? it plays the air state with its drift. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 0 0
+130 0 X 0 0
+132 0 - 0 0
+150 0 B 0 -127
+153 0 - 0 -127
+200 0 - 0 0
+330 0 - 0 0

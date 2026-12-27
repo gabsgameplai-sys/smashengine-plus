@@ -1,0 +1,12 @@
+# sonic: the Spin Charge (down B) with the stick let go early: B and down for 6 ticks, then B alone held to 90 ticks; then a 2-tick tap of down B. Final Destination, items off, an idle Fox 72 units away. (R6-U-MOVES: the move audit's down B hold)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_r6_charge_letgo.txt out.jsonl --ticks 800
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+306 0 B 0 0
+390 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0

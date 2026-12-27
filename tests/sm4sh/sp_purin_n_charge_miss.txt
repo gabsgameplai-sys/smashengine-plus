@@ -1,0 +1,8 @@
+# purin holds B 30 ticks and lets go (a charged Rollout), far from Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_purin_n_charge_miss.txt out.jsonl --ticks 690
+fighters purin fox
+stage end
+items off
+
+390 0 B 0 0
+420 0 - 0 0

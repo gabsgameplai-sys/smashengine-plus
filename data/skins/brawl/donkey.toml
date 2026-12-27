@@ -1,0 +1,17 @@
+# Donkey Kong: corrections over the auto labels (data/skins/README.md).
+# The fur texture whose stripes stayed brown came out as clothing, and the tie as mixed body and headwear.
+version = 1
+
+# the arm and leg fur (it was trousers and a top)
+[[texture]]
+name = "Don_arm_001"
+label = "body.fur"
+
+[[texture]]
+name = "Don_Foot_001"
+label = "body.fur"
+
+# the tie
+[[texture]]
+name = "Don_nekutai_001"
+label = "clothing.accessory"

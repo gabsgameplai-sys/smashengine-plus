@@ -1,0 +1,15 @@
+# Nayru's Love reflecting (ref: ftColl_CreateReflectHit, ReflectDesc at ftZelda_DatAttrs.x84): Fox's laser (port 1, x=60) flies at
+# Zelda, who holds the reflector when it arrives; the laser turns round (damage and speed times the reflector's) and goes back, a
+# second laser later arrives while she is already out of the move and hits her. GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+
+130 1 B 0 0
+131 1 - 0 0
+140 0 B 0 0
+141 0 - 0 0
+230 1 B 0 0
+231 1 - 0 0
+300 0 - 0 0

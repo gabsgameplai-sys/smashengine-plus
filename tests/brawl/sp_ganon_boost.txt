@@ -1,0 +1,12 @@
+# Brawl specials: Ganondorf's Flame Choke on the ground, whiffed (Final Destination).
+# Port 0 (x=+60, facing left) presses side-B (forward) on tick 220; port 1 (Fox) is a dummy out of reach.
+# Expect: SpecialSStart/SpecialS, the dash, the end.
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - -127 0
+224 0 - 0 0
+400 0 - 0 0

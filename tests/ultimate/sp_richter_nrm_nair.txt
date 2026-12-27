@@ -1,0 +1,16 @@
+# richter: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_richter_nrm_nair.txt out.jsonl --ticks 838
+fighters richter fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+441 0 - -0.7 0
+445 0 - 0 0
+447 0 X 0 0
+449 0 - 0 0
+460 0 A 0 0
+462 0 - 0 0
+463 0 - 0 0

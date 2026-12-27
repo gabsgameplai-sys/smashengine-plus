@@ -1,0 +1,13 @@
+# pitb: grab, up throw against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pitb_m_grab_u.txt out.jsonl --ticks 629
+fighters pitb fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+406 0 - 0 0
+429 0 Z 0 0
+431 0 - 0 0
+464 0 - 0 1
+469 0 - 0 0

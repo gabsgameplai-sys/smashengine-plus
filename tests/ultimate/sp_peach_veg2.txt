@@ -1,0 +1,25 @@
+# peach: four Vegetables (down B) pulled one after the other, each thrown at the idle Fox: a tilt forward, a smash forward, up and down. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_veg2.txt out.jsonl --ticks 1300
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+340 0 B 0 -1
+342 0 - 0 0
+430 0 A -0.5 0
+432 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+650 0 A -1 0
+652 0 - 0 0
+780 0 B 0 -1
+782 0 - 0 0
+870 0 A 0 1
+872 0 - 0 0
+1000 0 B 0 -1
+1002 0 - 0 0
+1090 0 A 0 -1
+1092 0 - 0 0

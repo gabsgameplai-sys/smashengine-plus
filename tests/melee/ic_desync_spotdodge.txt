@@ -1,0 +1,17 @@
+# Nana's CPU AI after Popo's spot dodge (melee.nana.cpu-ai): Fox walks up and stands next to the Ice Climbers; Popo spot-dodges
+# (R, then down: Escape breaks the sync, ftCo_0A01.c:ftCo_800B0CA8) and holds his shield afterwards, so Nana's AI (level 8:
+# Popo at 160%, ftCo_800B101C) has Fox in reach for a while: its attack picks (ftcpuattack.c:ftCo_800B8A9C, the tables and
+# scripts of PlCo.dat), then the walk back to Popo and the resync once he lets go. GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 160
+
+130 1 - -127 0
+165 1 - 0 0
+200 0 R 0 0 0 0 0 255
+203 0 R 0 -127 0 0 0 255
+205 0 R 0 0 0 0 0 255
+300 0 - 0 0
+600 1 - 0 0

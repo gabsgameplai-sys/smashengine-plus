@@ -1,0 +1,13 @@
+# sp_link_lw_throw_air_back: Link pulls a bomb, jumps and throws it back in the air (stick back and A on one tick: ItemLightThrowAirB4) (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_lw_throw_air_back.txt out.jsonl --ticks 560
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+303 0 - 0 0
+350 0 X 0 0
+352 0 - 0 0
+362 0 A -1 0
+363 0 - 0 0

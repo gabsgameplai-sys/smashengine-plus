@@ -1,0 +1,10 @@
+# Bob-omb (PB-W-S4-ITEMS2): nobody acts; it lands, stands, walks and goes off on what it meets
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_bombhei_walk.txt out.jsonl --ticks 2000
+#   --ticks 2000
+fighters mario fox
+stage end
+time 10
+items only 46
+dummy 1
+
+300 0 - 0 0

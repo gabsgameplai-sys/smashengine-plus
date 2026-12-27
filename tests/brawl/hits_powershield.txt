@@ -1,0 +1,14 @@
+# Brawl perfect shield (claim brawl.guard.just): as hits_shield, but Fox presses R two ticks before Marth's forward smash
+# reaches him, inside the window (GuardOn's script sets RA-Basic 1 = IC 23078). Expect: no shield damage, the shield push
+# times IC 3251, the perfect shield's spark (Effect.setShieldEffect(127) and reqCommon 27) and sound 217 in Guard_Damage;
+# Guard_Damage's stun as a normal shield's.
+fighters marth fox
+stage final
+items off
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+327 1 R 0 0 0 0 0 255
+380 1 - 0 0

@@ -1,0 +1,12 @@
+# Brawl specials: Pit's Wings of Icarus running out.
+# Port 0 presses up-B on tick 285, steers right from tick 330 to 360 and lets the flight run out.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 127
+287 0 - 0 0
+330 0 - 127 0
+360 0 - 0 0
+700 0 - 0 0

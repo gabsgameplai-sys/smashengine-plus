@@ -1,0 +1,8 @@
+# Brawl specials: Diddy Kong, Peanut Popgun held until it explodes (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 0
+700 0 - 0 0

@@ -1,0 +1,13 @@
+# inkling (wave 33f): Splat Roller in the air (side B toward Fox after a full jump), then on the ground away from Fox (the roller's ink on the floor). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_roller_air.txt out.jsonl --ticks 900
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+366 0 B -1 0
+368 0 - 0 0
+560 0 B 1 0
+562 0 - 0 0

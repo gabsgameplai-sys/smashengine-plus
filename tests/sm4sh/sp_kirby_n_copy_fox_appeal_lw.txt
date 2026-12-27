@@ -1,0 +1,18 @@
+# Kirby copies Fox (as sp_kirby_n_copy_fox_b), taunts (d, Appeallw) at 520 and presses B at 700: a taunt discards the copy (SSBWiki, Inhale), so B is Kirby's own Inhale.
+#   PT-S4-SHARED, Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kirby_n_copy_fox_appeal_lw.txt out.jsonl --ticks 820
+# --ticks 820
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+397 0 B 0 0
+400 0 - 0 0
+470 0 - 0 -1
+474 0 - 0 0
+520 0 d 0 0
+522 0 - 0 0
+700 0 B 0 0
+703 0 - 0 0

@@ -1,0 +1,10 @@
+# Graphics comparison (tools/melee_gfx.sh): Roy's Flare Blade (neutral B tapped at 130: the charge loop, the swing
+# and its sword trail) on Final Destination against a standing Fox.
+fighters roy fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+133 0 - 0 0
+300 0 - 0 0

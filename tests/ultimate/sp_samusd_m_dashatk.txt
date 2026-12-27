@@ -1,0 +1,10 @@
+# samusd: a dash attack (A during the dash) against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_m_dashatk.txt out.jsonl --ticks 600
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+394 0 A -1 0
+396 0 - 0 0

@@ -1,0 +1,14 @@
+# Rendering reference (S4P-PROPS, 2026-12): Zero Suit Samus and Mr. Game & Watch idle for 20 seconds (their Wait2 / Wait3: the Paralyzer's own
+# animation part, szerosuitpt1.pac, and her ponytail; his head's look), then a walk each way.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_props_szerosuit_wait.txt out.jsonl --ticks 1700
+fighters szerosuit gamewatch
+stage end
+items off
+
+1500 0 - 0.4 0
+1500 1 - -0.4 0
+1560 0 - -0.4 0
+1560 1 - 0.4 0
+1620 0 - 0 0
+1620 1 - 0 0

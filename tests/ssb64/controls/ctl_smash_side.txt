@@ -1,0 +1,40 @@
+# Controls verification (research/ui/controls_plan.md 4.1, claim ssb64.input.smash-tap-window): Mario, the side smash's tap
+# window with no turn in the way (every trial forward, to the right, the way he faces; ctl_smash_grab.txt's side trials
+# alternate and go through Turn, whose window differs). Not a suite scenario: build-sim/ssb64/controls/ctl_smash_side.jsonl.
+#   m64probe --rom ROM --inputs tests/ssb64/controls/ctl_smash_side.txt --out out.jsonl --ticks 1300 --headless
+# trials (tick: what), the stick back to neutral after:
+#   420: stick (80, 0) and A on one tick                    (tap 1)
+#   540: stick (30, 0), then (60, 0) and A                  (tap 2)
+#   660: stick (30, 0), (45, 0), then (60, 0) and A         (tap 3)
+#   780: stick (30, 0), (45, 0), (55, 0), then (60, 0) and A (tap 4)
+#   900: stick (80, 0), A one tick later                    (tap 2 from a snap)
+#   1020: stick (80, 0), A two ticks later                  (tap 3 from a snap)
+#   1140: stick (55, 0) and A on one tick                   (tap 1 under 56)
+fighters mario fox
+stage last
+skip_entry
+dummy 1
+
+420 0 A 80 0
+422 0 - 0 0
+540 0 - 30 0
+541 0 A 60 0
+543 0 - 0 0
+660 0 - 30 0
+661 0 - 45 0
+662 0 A 60 0
+664 0 - 0 0
+780 0 - 30 0
+781 0 - 45 0
+782 0 - 55 0
+783 0 A 60 0
+785 0 - 0 0
+900 0 - 80 0
+901 0 A 80 0
+903 0 - 0 0
+1020 0 - 80 0
+1022 0 A 80 0
+1024 0 - 0 0
+1140 0 A 55 0
+1142 0 - 0 0
+1280 0 - 0 0

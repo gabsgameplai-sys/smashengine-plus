@@ -1,0 +1,21 @@
+# Controls verification (research/ui/controls_plan.md 3, claim brawl.input.cstick-smash-hold): Mario (port 1) on the ground,
+# the C-stick held forward (300), up (400), down (500) for 60 ticks; tapped forward for 2 ticks (600); a stick forward smash
+# with A held 60 ticks (700: the charge, for comparison).
+#   --ticks 860
+fighters fox mario
+stage final
+items off
+dummy 0
+
+300 1 - 0 0 127 0
+360 1 - 0 0 0 0
+400 1 - 0 0 0 127
+460 1 - 0 0 0 0
+500 1 - 0 0 0 -127
+560 1 - 0 0 0 0
+600 1 - 0 0 127 0
+602 1 - 0 0 0 0
+700 1 A 127 0
+701 1 A 0 0
+760 1 - 0 0
+840 1 - 0 0

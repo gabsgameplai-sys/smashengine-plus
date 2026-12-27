@@ -1,0 +1,15 @@
+# A reflected Shadow Ball (ref: it_2725_Logic101_Reflected: the angle turned by pi): port 0 (Mewtwo, x=-60) charges and shoots a ball
+# at port 1 (Fox, x=+60), who holds his reflector (down B) as it arrives. The ball turns round (its damage times the reflector's, owner
+# and facing swapped) and flies back, wobbling, to Mewtwo. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+
+130 0 B 0 0
+131 0 - 0 0
+175 0 B 0 0
+176 0 - 0 0
+232 1 B 0 -127
+233 1 B 0 0
+300 1 - 0 0

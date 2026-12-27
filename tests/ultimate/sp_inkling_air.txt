@@ -1,0 +1,23 @@
+# inkling (wave 33f): the four specials in the air, each after a full jump, 220 ticks apart (Splattershot held 40 ticks, Splat Roller toward Fox, Splat Bomb, Super Jump). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_air.txt out.jsonl --ticks 1260
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+340 0 X 0 0
+342 0 - 0 0
+366 0 B 0 0
+406 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+586 0 B -1 0
+588 0 - 0 0
+780 0 X 0 0
+782 0 - 0 0
+806 0 B 0 -1
+808 0 - 0 0
+1000 0 X 0 0
+1002 0 - 0 0
+1026 0 B 0 1
+1028 0 - 0 0

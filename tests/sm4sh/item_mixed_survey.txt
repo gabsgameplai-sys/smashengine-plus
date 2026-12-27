@@ -1,0 +1,11 @@
+# Containers (PB-W-S4-ITEMS3): a few harmless item switches together (the Maxim Tomato, the Heart Container, the Food, the Beam Sword, the
+# Home-Run Bat, the Ray Gun), both fighters idle: which items and containers the spawner makes, when and where (the containers have no
+# switch of their own; the containers switch 4 is the Rolling Crate's alone, item_carrier_survey)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/item_mixed_survey.txt out.jsonl --ticks 4200
+#   --ticks 4200
+fighters mario fox
+stage end
+time 10
+items only 10 11 12 36 40 31
+
+300 0 - 0 0

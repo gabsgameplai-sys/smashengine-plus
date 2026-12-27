@@ -1,0 +1,95 @@
+# Ganondorf: corrections over the auto labels (data/skins/README.md).
+# His hands were gloves, his armour clothing, his cloth wraps skin, and his red mane headwear.
+version = 1
+
+# the hands (bare grey skin)
+[[texture]]
+name = "FitGanon00Hand"
+label = "skin.skin"
+
+# the black and gold armour (the cloth wraps below)
+[[texture]]
+name = "FitGanon00Body"
+label = "armor.plate"
+
+[[region]]
+texture = "FitGanon00Body"
+island = 16
+label = "clothing.bottom"
+
+[[region]]
+texture = "FitGanon00Body"
+island = 23
+label = "clothing.bottom"
+
+[[region]]
+texture = "FitGanon00Body"
+island = 31
+label = "clothing.bottom"
+
+[[region]]
+texture = "FitGanon00Body"
+island = 35
+label = "clothing.bottom"
+
+# the mane (the face texture's orange clusters)
+[[region]]
+texture = "FitGanon00Face"
+island = 3
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 6
+cluster = 0
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 6
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 6
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 6
+cluster = 3
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 10
+cluster = 1
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 10
+cluster = 2
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 15
+cluster = 3
+label = "hair.hair"
+
+[[region]]
+texture = "FitGanon00Face"
+island = 12
+cluster = 2
+label = "hair.hair"
+
+# the rest of the face texture's headwear labels are bare skin
+[[region]]
+texture = "FitGanon00Face"
+island = 3
+cluster = 4
+label = "skin.skin"

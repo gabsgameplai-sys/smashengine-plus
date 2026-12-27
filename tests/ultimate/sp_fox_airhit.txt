@@ -1,0 +1,13 @@
+# fox: a run and jump toward an idle Fox, Illusion (side B) in the air through him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_fox_airhit.txt out.jsonl --ticks 700
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+312 0 X -1 0
+314 0 - -1 0
+330 0 - 0 0
+338 0 B -1 0
+340 0 - 0 0

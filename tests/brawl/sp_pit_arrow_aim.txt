@@ -1,0 +1,11 @@
+# Brawl specials: Pit aiming while he charges the bow.
+# Port 0 holds B from tick 285 with the stick up from 300 and releases on 330.
+fighters pit fox
+stage final
+items off
+dummy 1
+
+285 0 B 0 0
+300 0 B 0 127
+330 0 - 0 0
+470 0 - 0 0

@@ -1,0 +1,15 @@
+# Mewtwo's Disable (down B, ref: ftmewtwospeciallw.c, itmewtwodisable.c) on Final Destination: the hand's gesture (cmd var 0) fires the
+# beam from L3rdNb offset by attrs x80 / x84; it flies forward at the article's speed for its life and hits the standing dummy (element
+# 12, Disable: the stun) if it is in reach. GO is at tick 123.
+fighters mewtwo fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+145 0 - 0 0
+205 0 B 0 -127
+206 0 - 0 -127
+207 0 - 0 0
+330 0 - 0 0

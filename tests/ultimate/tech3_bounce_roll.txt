@@ -1,0 +1,20 @@
+# As tech2_meteor90_base; Fox presses shield at 436 and holds the stick right from 440: a tech roll out of the bounce?
+# Final Destination, items off. (wave 27e, research/ultimate/status_interpreter.md 43e)
+#   probes/switch/run_probe.py --headless tests/ultimate/tech3_bounce_roll.txt out.jsonl --ticks 520
+fighters falco fox
+stage end
+items off
+percent 1 90
+
+300 0 - -1 0
+330 0 - 0 0
+345 0 X -0.4 0
+360 0 - -0.4 0
+366 0 - 0 0
+372 1 X 0 0
+374 1 - 0 0
+383 0 A 0 -1
+385 0 - 0 0
+436 1 R 0 0
+440 1 R 1 0
+446 1 - 0 0

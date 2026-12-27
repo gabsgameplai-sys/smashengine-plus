@@ -1,0 +1,10 @@
+# Brawl Wolf effects: up tilt (tools/fxrec.sh).
+fighters wolf fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+275 0 - 0 0
+340 0 A 0 60
+344 0 - 0 0

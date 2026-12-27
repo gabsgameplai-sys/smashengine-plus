@@ -1,0 +1,13 @@
+# Robin dashes to 26 from the standing Fox (stick right 300 .. 372), taps B (Thunder) at 400 and again at 440: the shot's hit.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_hit.txt out.jsonl --ticks 700
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+372 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0

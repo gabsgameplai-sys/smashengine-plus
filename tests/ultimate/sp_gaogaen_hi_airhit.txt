@@ -1,0 +1,11 @@
+# gaogaen: a jump toward Fox and Cross Chop (up B) in the air next to him. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_gaogaen_hi_airhit.txt out.jsonl --ticks 700
+fighters gaogaen fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+374 0 B 0 1
+376 0 - 0 0

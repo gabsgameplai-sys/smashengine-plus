@@ -1,0 +1,25 @@
+# krool: normals script 'nrm_tilts' (utilt dtilt jab): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_nrm_utilt_dtilt_jab.txt out.jsonl --ticks 1522
+fighters krool fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+447 0 A 0 0.6
+449 0 - 0 0
+530 0 - -1 0
+552 0 - 0 0
+585 0 A 0 -0.6
+587 0 - 0 0
+826 0 - -1 0
+858 0 - 0 0
+890 0 - -0.7 0
+896 0 - 0 0
+898 0 A 0 0
+900 0 - 0 0
+914 0 A 0 0
+916 0 - 0 0
+928 0 A 0 0
+930 0 - 0 0

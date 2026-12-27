@@ -1,0 +1,9 @@
+# Brawl: Ness's PSI Magnet held and released on the ground.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 B 0 0
+280 0 - 0 0

@@ -1,0 +1,17 @@
+# Kirby's Final Cutter on Dream Land (ref: ftkirbyspecialhi.c, wpkirbycutter.c): from the ground at the centre,
+# straight up through the top platform (a platform doesn't stop the rise from below) and the dive back down onto it:
+# SpecialHiLanding on the platform, the shockwave runs along it and off its edge (flying on). Then from the platform
+# with the stick held away, the second cutter's rise leaves the stage's top and the dive past the edge ... the
+# fall passes the stage's side (no ledge catch because of the rise's height), landing lower down.
+# Dream Land, Kirby 0 at the centre, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters kirby mario
+stage pupupu
+skip_entry
+dummy 1
+
+400 0 B 0 80
+401 0 - 0 0
+# from the top platform with the stick right through the rise and the dive
+520 0 B 80 80
+521 0 - 80 80
+585 0 - 0 0

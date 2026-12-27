@@ -1,0 +1,11 @@
+# Brawl specials: Zelda's Din's Fire held long, flying on to the blast zone side (Final Destination).
+# Port 0 (Zelda, x=+60, facing left) holds side-B for 150 frames with the stick neutral; port 1 (Fox, x=-60) is a dummy.
+fighters zelda fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+232 0 B 0 0
+380 0 - 0 0
+560 0 - 0 0

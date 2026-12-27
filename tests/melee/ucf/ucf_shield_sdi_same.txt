@@ -1,0 +1,20 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-sdi). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_shield_sdi_same.vanilla.jsonl and ucf_shield_sdi_same.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# As ucf_shield_sdi.txt with the shield SDI the same way as the hit frame's stick: (30, 0) from 203, (127, 0) on 207.
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+185 1 R 0 0 0 0 0 255
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+203 1 R 30 0 0 0 0 255
+207 1 R 127 0 0 0 0 255
+215 1 R 0 0 0 0 0 255
+260 1 - 0 0 0 0 0 0
+300 1 - 0 0

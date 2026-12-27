@@ -1,0 +1,26 @@
+# Sheik: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# hair the labeller took for skin
+[[texture]]
+name = "d030"
+label = "hair.hair"
+
+[[texture]]
+name = "d033"
+label = "hair.hair"
+
+
+# the face, taken for the wrappings
+[[region]]
+texture = "d026"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "d026"
+island = 1
+cluster = 1
+label = "skin.skin"

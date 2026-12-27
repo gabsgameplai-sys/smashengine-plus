@@ -1,0 +1,21 @@
+# samusd: the down special (Bomb) at an idle Fox, then B pressed three times while it lasts, 20 ticks apart; again after a jump. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_bomb.txt out.jsonl --ticks 1000
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+400 0 B 0 0
+402 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+726 0 B 0 -1
+728 0 - 0 0
+760 0 B 0 0
+762 0 - 0 0

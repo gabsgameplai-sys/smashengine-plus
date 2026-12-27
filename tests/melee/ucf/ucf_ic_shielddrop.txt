@@ -1,0 +1,33 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-ic). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_ic_shielddrop.vanilla.jsonl and ucf_ic_shielddrop.ucf084.jsonl.
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# The Axe / Sung shield drop with Nana following, on Battlefield's left platform (ucf_shielddrop_plat's setup for the Ice Climbers):
+# Popo runs left and jumps onto it, Nana six ticks behind; then two trials 150 ticks apart from 230: shield, the stick to (30, 0)
+# then (80, 0), then in one tick to (55, -58) y -0.725 (UCF: a drop, vanilla: a spot dodge) and (62, -50) y -0.625 (UCF's
+# extended range); released 15 ticks later; a jump straight up puts them back on the platform if they dropped.
+fighters poponana fox
+stage battle
+skip_entry
+items off
+dummy 1
+
+130 0 - -127 0
+140 0 - 0 0
+170 0 X 0 0
+176 0 - 0 0
+230 0 R 0 0 0 0 0 255
+240 0 R 30 0 0 0 0 255
+250 0 R 80 0 0 0 0 255
+265 0 R 55 -58 0 0 0 255
+280 0 - 0 0
+320 0 X 0 0
+326 0 - 0 0
+380 0 R 0 0 0 0 0 255
+390 0 R 30 0 0 0 0 255
+400 0 R 80 0 0 0 0 255
+415 0 R 62 -50 0 0 0 255
+430 0 - 0 0
+470 0 X 0 0
+476 0 - 0 0
+540 0 - 0 0

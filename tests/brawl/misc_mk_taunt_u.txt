@@ -1,0 +1,9 @@
+# Brawl misc: Meta Knight's up taunt (Final Destination): the cape wrap and the wind lines. Port 1 (Fox) is a dummy.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 u 0 0
+224 0 - 0 0
+380 0 - 0 0

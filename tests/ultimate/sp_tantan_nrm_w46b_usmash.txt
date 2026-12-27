@@ -1,0 +1,13 @@
+# tantan: normals script 'nrm_smash' (usmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_nrm_w46b_usmash.txt out.jsonl --ticks 611
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+448 0 - -0.7 0
+458 0 - 0 0
+460 0 - 0 0 0 1
+462 0 - 0 0

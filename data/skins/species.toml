@@ -1,0 +1,129 @@
+# Each fighter's species, for costume rules (engine/render/skinlabel.h): only used so that a rule's "skin" also
+# takes the body of a creature without bare skin (Charizard's scales, Kirby's pink). A fighter not listed is
+# human. The value: a species (human, humanoid, creature, robot, object), then "+skin" for a creature or robot
+# with bare skin beside its body (Donkey Kong's face and chest), then the label its body colour takes
+# (body.fur, body.scales, body.feathers, body.shell, body.hide; body.main when not said). Humans and humanoids
+# always have skin. A fighter's own overrides file (data/skins/<game>/<fighter>.toml) can replace its entry.
+version = 1
+
+[ultimate]
+donkey = "creature +skin body.fur"
+diddy = "creature +skin body.fur"
+buddy = "creature +skin body.fur"          # Banjo (and Kazooie's feathers: overrides)
+koopa = "creature +skin body.scales"       # Bowser
+koopag = "creature +skin body.scales"
+koopajr = "creature body.scales"
+krool = "creature body.scales"
+yoshi = "creature body.scales"
+plizardon = "creature body.scales"         # Charizard
+ridley = "creature body.scales"
+pzenigame = "creature body.hide"           # Squirtle
+pfushigisou = "creature body.hide"         # Ivysaur
+gekkouga = "creature body.hide"            # Greninja
+mewtwo = "creature body.hide"
+kirby = "creature body.main"
+purin = "creature body.fur"                # Jigglypuff
+pikachu = "creature body.fur"
+pichu = "creature body.fur"
+lucario = "creature body.fur"
+gaogaen = "creature body.fur"              # Incineroar
+fox = "creature body.fur"
+wolf = "creature body.fur"
+falco = "creature body.feathers"
+shizue = "creature body.fur"               # Isabelle
+duckhunt = "creature body.fur"
+sonic = "creature +skin body.fur"
+dedede = "creature body.main"
+metaknight = "creature body.main"
+packun = "creature body.main"              # Piranha Plant
+"rosetta/tico" = "creature body.main"        # Luma
+inkling = "humanoid"
+pit = "humanoid"
+pitb = "humanoid"
+rockman = "robot +skin"                    # Mega Man (his face)
+robot = "robot"                            # R.O.B.
+samusd = "robot"                           # Dark Samus
+gamewatch = "object"
+pacman = "object"
+
+# Smash 4 (fighter folder names, as Ultimate's mostly)
+[sm4sh]
+donkey = "creature +skin body.fur"
+diddy = "creature +skin body.fur"
+koopa = "creature +skin body.scales"       # Bowser
+koopag = "creature +skin body.scales"
+koopajr = "creature body.scales"
+yoshi = "creature body.scales"
+lizardon = "creature body.scales"          # Charizard
+gekkouga = "creature body.hide"            # Greninja
+mewtwo = "creature body.hide"
+kirby = "creature body.main"
+purin = "creature body.fur"                # Jigglypuff
+pikachu = "creature body.fur"
+lucario = "creature body.fur"
+lucariom = "creature body.fur"
+fox = "creature body.fur"
+falco = "creature body.feathers"
+duckhunt = "creature body.fur"
+sonic = "creature +skin body.fur"
+dedede = "creature body.main"
+metaknight = "creature body.main"
+"rosetta/tico" = "creature body.main"      # Luma
+pit = "humanoid"
+pitb = "humanoid"
+rockman = "robot +skin"                    # Mega Man (his face)
+robot = "robot"                            # R.O.B.
+gamewatch = "object"
+pacman = "object"
+
+# Brawl (the cache names: brawl_fighters.h)
+[brawl]
+donkey = "creature +skin body.fur"
+diddy = "creature +skin body.fur"
+koopa = "creature +skin body.scales"       # Bowser
+gkoopa = "creature +skin body.scales"
+yoshi = "creature body.scales"
+pokelizardon = "creature body.scales"      # Charizard
+pokezenigame = "creature body.hide"        # Squirtle
+pokefushigisou = "creature body.hide"      # Ivysaur
+kirby = "creature body.main"
+purin = "creature body.fur"                # Jigglypuff
+pikachu = "creature body.fur"
+lucario = "creature body.fur"
+fox = "creature body.fur"
+wolf = "creature body.fur"
+falco = "creature body.feathers"
+sonic = "creature +skin body.fur"
+dedede = "creature body.main"
+metaknight = "creature body.main"
+pit = "humanoid"
+robot = "robot"                            # R.O.B.
+gamewatch = "object"
+zako_ball = "object"                       # (Subspace's enemies)
+
+# Melee (melee_fighters.h)
+[melee]
+donkey = "creature +skin body.fur"
+koopa = "creature +skin body.scales"       # Bowser
+gkoopa = "creature +skin body.scales"
+yoshi = "creature body.scales"
+kirby = "creature body.main"
+purin = "creature body.fur"                # Jigglypuff
+pikachu = "creature body.fur"
+pichu = "creature body.fur"
+mewtwo = "creature body.hide"
+fox = "creature body.fur"
+falco = "creature body.feathers"
+gamewatch = "object"
+sandbag = "object"
+masterhand = "object"
+crazyhand = "object"
+
+# SSB64 (the fighter kinds' names)
+[ssb64]
+donkey = "creature +skin body.fur"
+yoshi = "creature body.scales"
+kirby = "creature body.main"
+purin = "creature body.fur"                # Jigglypuff
+pikachu = "creature body.fur"
+fox = "creature body.fur"

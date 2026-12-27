@@ -1,0 +1,26 @@
+# SSB64 Link's Boomerang reflected by Ultimate Mario's Cape kept flying at him: wpLinkBoomerangProcReflector aims away from the
+# reflector's position, read in Ultimate's units against the boomerang's SSB64 ones (FUZZ-FIX-B, xpath family, 2026-12-21).
+# regress: until 125, expect no reflect_bad
+game ultimate
+fighters ultimate:mario ssb64:link
+stage ultimate:battlefield
+seed 2
+opp target
+skip_entry
+items off
+interact xpath
+place 0 1 660.055481 30.0077839 -1
+place 0 0 -21.9981499 1.00025952 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+1 1 B 0 0 0 0
+2 1 - 0 0 0 0
+50 1 B 0 0 0 0
+52 1 - 0 0 0 0
+75 1 B 0 0 0 0
+77 1 - 0 0 0 0
+97 0 B 127 0 0 0
+100 0 - 0 0 0 0
+100 1 B 0 0 0 0
+102 1 - 0 0 0 0
+end 125

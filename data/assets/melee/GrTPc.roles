@@ -1,0 +1,26 @@
+stage GrTPc | Break the Targets: Pichu | grtpichu.c
+gobj 0 | logic | camera, blast-zone and start point holder | traced | grtpichu.c:StageCallbacks | joints only, no meshes; the callbacks only start its animation set 0. Its joint list maps joints to stage_info slots 148-152 (0x94 origin, 0x95/0x96 camera bounds, 0x97/0x98 blast zone, read by Ground_801C39C0/801C3BB4) and slots 0 and 4 (player start points, inferred)
+gobj 1 | backdrop | stacked background planes (shared target-stage template) | inferred | grtpichu.c:StageCallbacks | 6 single-mesh joints at z = -200..-1200 under a root, present in every target stage (gobj 2 in GrTGn, gobj 1 elsewhere) (7 joints, 6 DObjs, 1 anim set, fog, no collision links); code only runs InitMapCollAndAnim + UpdateMapColl, so it is visual only
+depth 1 | far
+gobj 2 | geometry | main stage (target course) | traced | grtpichu.c:StageCallbacks,Ground_InitTargetStage | on_init = Ground_InitMapCollAndAnim, per-frame proc = Ground_UpdateWindAndMapColl (wind list + collision re-sync); holds 10 collision-linked joints and the 10 target spawn joints; callback flags (1<<30)|(1<<31) on the stage entry mark the lights source (ground.c)
+joint 2 1 | geometry | collision-linked part (collision group 0) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 2 | geometry | collision-linked part (collision group 1) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 3 | geometry | collision-linked part (collision group 2) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 4 | geometry | collision-linked part (collision group 3) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 5 | geometry | collision-linked part (collision group 4) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 6 | geometry | collision-linked part (collision group 5) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 7 | geometry | collision-linked part (collision group 6) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 8 | geometry | collision-linked part (collision group 7) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 9 | geometry | collision-linked part (collision group 8) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 10 | geometry | collision-linked part (collision group 9) | inferred | grtpichu.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 11 | logic | target spawn point 1 | traced | ground.c:Ground_801C4210 | stage_info slot 199; an It_Kind_Mato is created at this joint
+joint 2 12 | logic | target spawn point 2 | traced | ground.c:Ground_801C4210 | stage_info slot 200; an It_Kind_Mato is created at this joint
+joint 2 13 | logic | target spawn point 3 | traced | ground.c:Ground_801C4210 | stage_info slot 201; an It_Kind_Mato is created at this joint
+joint 2 14 | logic | target spawn point 4 | traced | ground.c:Ground_801C4210 | stage_info slot 202; an It_Kind_Mato is created at this joint
+joint 2 15 | logic | target spawn point 5 | traced | ground.c:Ground_801C4210 | stage_info slot 203; an It_Kind_Mato is created at this joint
+joint 2 16 | logic | target spawn point 6 | traced | ground.c:Ground_801C4210 | stage_info slot 204; an It_Kind_Mato is created at this joint
+joint 2 17 | logic | target spawn point 7 | traced | ground.c:Ground_801C4210 | stage_info slot 205; an It_Kind_Mato is created at this joint
+joint 2 18 | logic | target spawn point 8 | traced | ground.c:Ground_801C4210 | stage_info slot 206; an It_Kind_Mato is created at this joint
+joint 2 19 | logic | target spawn point 9 | traced | ground.c:Ground_801C4210 | stage_info slot 207; an It_Kind_Mato is created at this joint
+joint 2 20 | logic | target spawn point 10 | traced | ground.c:Ground_801C4210 | stage_info slot 208; an It_Kind_Mato is created at this joint
+item 2 | Target (It_Kind_Mato) x10 | goal objects, one per spawn joint; Ground_801C4338 sets the clear flag when the last is destroyed | ground.c:Ground_801C4210,Ground_801C4338

@@ -1,0 +1,26 @@
+# probe: items on (very high), Beam Swords only; Fox (port 2) picks the first up, then swings it at Fox (port 1): the dash attack,
+# the dash attack (short), the jab, the forward tilt and the forward smash; then a smash throw
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 12
+10 0 - 0 0
+225 1 - 60 0
+237 1 - 0 0
+300 1 A 0 0
+301 1 - 0 0
+330 1 - -127 0
+355 1 A -127 0
+356 1 - 0 0
+395 1 - -60 0
+415 1 - 0 0
+425 1 A 0 0
+426 1 - 0 0
+454 1 - -60 0
+455 1 A -60 0
+456 1 - 0 0
+510 1 A -127 0
+511 1 - 0 0
+600 1 Z -127 0
+601 1 - 0 0

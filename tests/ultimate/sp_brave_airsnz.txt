@@ -1,0 +1,34 @@
+# brave: three menus opened in the air (a jump at 300, 630, 960; the open 12 ticks later; the pick 28 ticks after it) and the entries 3, 2, 1 taken: Snooze (int 13) cast in the air. Final Destination, items off, an idle Fox 72 units away.
+# (wave 16f recording; research/ultimate/status_interpreter.md 32f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_airsnz.txt out.jsonl --ticks 1900
+fighters brave fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+312 0 B 0 -1
+314 0 - 0 0
+334 0 - 0 1
+336 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0
+630 0 X 0 0
+632 0 - 0 0
+642 0 B 0 -1
+644 0 - 0 0
+658 0 - 0 -1
+660 0 - 0 0
+664 0 - 0 -1
+666 0 - 0 0
+670 0 B 0 0
+672 0 - 0 0
+960 0 X 0 0
+962 0 - 0 0
+972 0 B 0 -1
+974 0 - 0 0
+994 0 - 0 -1
+996 0 - 0 0
+1000 0 B 0 0
+1002 0 - 0 0

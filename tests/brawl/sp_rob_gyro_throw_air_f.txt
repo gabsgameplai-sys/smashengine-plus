@@ -1,0 +1,18 @@
+# Brawl specials: R.O.B.'s Gyro as an item another fighter uses: Fox's forward air throw of the Gyro (Final Destination).
+fighters robot fox
+stage final
+items off
+
+250 0 B 0 -100
+254 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+640 1 - 60 0
+650 1 - 0 0
+660 1 A 0 0
+662 1 - 0 0
+690 1 X 0 0
+693 1 - 0 0
+706 1 A 60 0
+708 1 - 0 0
+780 1 - 0 0

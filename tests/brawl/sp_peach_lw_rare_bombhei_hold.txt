@@ -1,0 +1,10 @@
+# Brawl specials: Peach, Vegetable pulled with the rare draw (the Bob-omb), held until its fuse ends (Final Destination). Seeded (seed 526) so that the 1-in-80 lottery picks it; a dummy Fox keeps the draw index of the seed search (Peach starts on the left, facing right).
+fighters peach fox
+stage final
+items off
+seed 526
+dummy 1
+
+240 0 B 0 -127
+242 0 - 0 0
+620 0 - 0 0

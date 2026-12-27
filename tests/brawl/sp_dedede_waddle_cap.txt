@@ -1,0 +1,15 @@
+# Brawl specials: King Dedede, four Waddle tosses in a row: with two minions out the third and fourth send the oldest away and throw a new one (Final Destination).
+fighters dedede fox
+stage final
+items off
+dummy 1
+
+220 0 B -127 0
+222 0 - 0 0
+290 0 B -127 0
+292 0 - 0 0
+360 0 B -127 0
+362 0 - 0 0
+430 0 B -127 0
+432 0 - 0 0
+520 0 - 0 0

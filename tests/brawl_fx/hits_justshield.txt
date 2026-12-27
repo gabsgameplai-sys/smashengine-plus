@@ -1,0 +1,13 @@
+# Brawl just shield (powershield): the same Marth forward smash as hits_shield, but Fox raises his shield only 3 ticks before the hit.
+# Effects-only scenario (not in the suite): tools/fxrec.sh hits_justshield.
+fighters marth fox
+stage final
+items off
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+326 1 R 0 0 0 0 0 255
+370 1 R 0 -128 0 0 0 255
+373 1 - 0 0

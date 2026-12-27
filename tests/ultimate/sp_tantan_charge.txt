@@ -1,0 +1,13 @@
+# tantan: neutral B held 120 ticks, then tapped twice. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_charge.txt out.jsonl --ticks 800
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+440 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0

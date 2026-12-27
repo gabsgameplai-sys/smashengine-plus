@@ -1,0 +1,57 @@
+stage GrRc | Rainbow Cruise | grrcruise.c
+gobj 0 | logic | map anchors (no meshes) | traced | grrcruise.c:grRCruise_801FF3B4 | 24 joints, no meshes; anim set 0 started
+gobj 1 | moving | scrolling main course (pop-in platforms, sinking platforms, rotating wheel) | traced | grrcruise.c:grRCruise_801FF5B4,grRCruise_801FF6D4,grRCruise_80201588,grRCruise_80200C04,grRCruise_8020071C | InitMapColl with 23 GrJoint links (StageData) plus the long descriptor list; moved each frame by GObj 3's scroll offset; per-frame: pieces appear/vanish as they enter/leave the camera, 17 platforms sink under weight, joint 8 rotates by left/right weight balance; flags (1<<30)|(1<<31)
+joint 1 8 | moving | rotating balance platform (coll line 5) | traced | grrcruise.c:grRCruise_80200578,grRCruise_8020071C | collision callback sums fighter offset left/right of joint 8 into a torque; the rotation is mirrored on GObj 5 joint 8
+joint 1 32 | platform | sinking platform 1 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48,grRCruise_80200C04 | table entry; platform Y changes by state; callback grRCruise_802010A4 on its collision line
+joint 1 33 | platform | sinking platform 2 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 34 | platform | sinking platform 3 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 35 | platform | sinking platform 4 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 36 | platform | sinking platform 5 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 37 | platform | sinking platform 6 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 38 | platform | sinking platform 7 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 39 | platform | sinking platform 8 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 40 | platform | sinking platform 9 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 41 | platform | sinking platform 10 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 42 | platform | sinking platform 11 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 43 | platform | sinking platform 12 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 44 | platform | sinking platform 13 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 45 | platform | sinking platform 14 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 46 | platform | sinking platform 15 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 47 | platform | sinking platform 16 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 48 | platform | sinking platform 17 | traced | grrcruise.c:grRc_803E4FF0,grRCruise_80200B48 | same
+joint 1 6 | platform | pop-in section piece (appears when on camera) | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry: anim 2 plays in, set hidden here and shown on GObj 5 once settled
+joint 1 11 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+joint 1 12 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+joint 1 13 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+joint 1 14 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+joint 1 15 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+joint 1 16 | platform | pop-in section piece | traced | grrcruise.c:lbl_803E5014,grRCruise_80201588 | vanish table entry
+moves 1 | whole GObj translated each frame by the scroll vector computed from GObj 3's camera/target joints, minus 350*Ground_801C0498 in Z | grrcruise.c:grRCruise_801FFADC
+moves 1 8 | rotation from left/right fighter weight balance, clamped by yakumono x4, damped toward rest | grrcruise.c:grRCruise_8020071C
+moves 1 32 | sinks while stood on (states 1-5), then restores | grrcruise.c:grRCruise_80200C04
+gobj 2 | sky | sky / far backdrop | traced | grrcruise.c:grRCruise_801FF3F0,grRCruise_801FFADC | anim set 0, draw pass 2; translated by the scroll vector each frame
+depth 2 | far
+pass 2 | 2 | grrcruise.c:grRCruise_801FF3F0
+gobj 3 | logic | scroll controller (camera, target and layer joints; hidden) | traced | grrcruise.c:grRCruise_801FF924,grRCruise_801FFADC,grRCruise_801FF168 | root hidden at init; joint 1 center, joint 2 camera, joint 3 interest point, joints 4-7 layer markers; its anim moves them and the difference of joints 2 and 3 gives the scroll vector applied to GObjs 1,2,4,5,6. Render callback skips drawing while paused/camera special
+joint 3 1 | logic | scroll center joint | traced | grrcruise.c:grRCruise_801FF924 | ctr_jobj
+joint 3 2 | logic | scroll camera joint | traced | grrcruise.c:grRCruise_801FF924 | cam_jobj
+joint 3 3 | logic | scroll interest joint | traced | grrcruise.c:grRCruise_801FF924 | int_jobj
+joint 3 4 | logic | scroll layer marker | inferred | grrcruise.c:grRCruise_801FF924 | stored in x38[0]
+joint 3 5 | logic | scroll layer marker | inferred | grrcruise.c:grRCruise_801FF924 | stored in x38[1]
+joint 3 6 | logic | scroll layer marker | inferred | grrcruise.c:grRCruise_801FF924 | stored in x38[2]
+joint 3 7 | logic | scroll layer marker | inferred | grrcruise.c:grRCruise_801FF924 | stored in x44
+gobj 4 | platform | three blinking, disappearing platforms | traced | grrcruise.c:grRCruise_80200074,grRCruise_80200154,fn_80200460 | coll lines 24,25,26 link to joints 1,26,51; stepping on one starts its shrink anim, blinking via DObj hide/show, collision removed after yakumono x10/x18 frames, then it reappears
+joint 4 1 | platform | blinking platform 1 | traced | grrcruise.c:grRc_804D4790,grRCruise_80200154 | table index 0
+joint 4 26 | platform | blinking platform 2 | traced | grrcruise.c:grRc_804D4790,grRCruise_80200154 | table index 1
+joint 4 51 | platform | blinking platform 3 | traced | grrcruise.c:grRc_804D4790,grRCruise_80200154 | table index 2
+moves 4 1 | anim set 1 scrub on landing, blink, vanish, return | grrcruise.c:grRCruise_80200154
+gobj 5 | geometry | twin of the main course (shows settled pieces; wheel mirror) | inferred | grrcruise.c:grRCruise_801FF73C,grRCruise_8020071C,set_hidden_a | root hidden at init except joint 31; pieces in the vanish table are unhidden here after GObj 1's copy is hidden; joint 8 rotation is copied here; no collision init of its own (descriptor links duplicate GObj 1's)
+joint 5 31 | prop | piece kept visible at init | traced | grrcruise.c:grRCruise_801FF73C | HSD_JObjClearFlagsAll on joint 31 while the root is hidden
+joint 5 8 | moving | wheel mirror (rotation copied from GObj 1 joint 8) | traced | grrcruise.c:grRCruise_8020071C | jobj5 = Ground_801C3FA4(GObj 5, 8)
+gobj 6 | moving | ship with flag (carries a platform) | traced | grrcruise.c:grRCruise_801FF7A4,grRCruise_801FF8E4 | InitMapColl with coll line 44 linked to joint 1; anim 0 and a looping anim; dynamics (cloth) from "dynamicsdata_shipflag" attached to joint 23; joints 10-13 registered as stage_info positions via Ground_801C2D0C
+joint 6 1 | platform | ship deck (coll line 44) | traced | grrcruise.c:grRc_803E4DA8,grRCruise_801FF7A4 | collision-linked joint
+joint 6 23 | prop | ship flag (dynamics-driven cloth) | traced | grrcruise.c:grRCruise_801FF7A4,grRCruise_801FF8E4 | grLib_801C9B20 attaches dynamicsdata_shipflag
+joint 6 10 | logic | stage_info position 0 | traced | grrcruise.c:grRCruise_801FF7A4 | Ground_801C2D0C(0, joint)
+joint 6 11 | logic | stage_info position 1 | traced | grrcruise.c:grRCruise_801FF7A4 | Ground_801C2D0C(1, joint)
+joint 6 12 | logic | stage_info position 2 | traced | grrcruise.c:grRCruise_801FF7A4 | Ground_801C2D0C(2, joint)
+joint 6 13 | logic | stage_info position 3 | traced | grrcruise.c:grRCruise_801FF7A4 | Ground_801C2D0C(3, joint)

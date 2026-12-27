@@ -1,0 +1,14 @@
+# krool: the four ground specials of sp_krool_ground recorded again with the probe naming the fighter's articles (research/ultimate/status_interpreter.md 22a). Re-recorded as sp_krool_art2: the four ground specials again with the probe naming his backpack, crown, hat and blunderbuss (wave 24e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_art2.txt out.jsonl --ticks 960
+fighters krool fox
+stage end
+items off
+dummy 1
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

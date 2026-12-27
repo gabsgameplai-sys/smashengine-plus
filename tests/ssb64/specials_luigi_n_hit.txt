@@ -1,0 +1,18 @@
+# Luigi's Fireball connecting (ref: wpMarioFireballProcHit): a ball into a standing Mario (a no-input
+# dummy), its hit (flinch, fire element), the ball gone with a spark; then a ball while the dummy is
+# still in hitstun, and an aerial one that bounces on the floor first.
+# Hyrule Castle: Luigi 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters luigi mario
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+470 0 B 0 0
+471 0 - 0 0
+540 0 U 0 0
+541 0 - 0 0
+552 0 B 0 0
+553 0 - 0 0
+700 0 - 0 0

@@ -1,0 +1,10 @@
+# peach presses B down twice 70 ticks apart (a pull, then a pull while holding the first).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_peach_lw_pull_twice.txt out.jsonl --ticks 690
+fighters peach fox
+stage end
+items off
+
+390 0 B 0 -1
+391 0 - 0 0
+460 0 B 0 -1
+461 0 - 0 0

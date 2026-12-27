@@ -1,0 +1,15 @@
+# pickel: a dash at Fox, grab (390), one pummel, forward throw. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_grab_f.txt out.jsonl --ticks 620
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0
+480 0 - -1 0
+485 0 - 0 0

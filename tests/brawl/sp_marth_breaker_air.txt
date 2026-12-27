@@ -1,0 +1,12 @@
+# Brawl specials: Marth's Shield Breaker in the air (Final Destination).
+# Port 0 (Marth, x=+60) full-hops on tick 220 and taps B on tick 232; port 1 (Fox) is a dummy.
+# Expect: the air SpecialNStart (stop energy mode 6, gravity kept only rising), SpecialAirNEnd, landing.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 0
+234 0 - 0 0

@@ -1,0 +1,10 @@
+# peach dashes to a standing Fox and presses B forward (Peach Bomber and its explosion).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_peach_s_hit.txt out.jsonl --ticks 711
+fighters peach fox
+stage end
+items off
+
+300 0 - 1 0
+366 0 - 0 0
+411 0 B 1 0
+412 0 - 0 0

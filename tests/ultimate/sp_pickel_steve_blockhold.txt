@@ -1,0 +1,17 @@
+# pickel: Create Block, the held special (continual blocks). A 300-tick dig at the start spot (340 .. 640), a full hop (700), then the neutral special held in the air from the top (723) for 120 ticks (released 843); a second hop at 900 with the special held again, stick left, for 120 ticks. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. (wave 37, task 53c; ult.pickel.block.*)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_blockhold.txt out.jsonl --ticks 1200
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+640 0 - 0 0
+700 0 X 0 0
+702 0 - 0 0
+723 0 B 0 0
+843 0 - 0 0
+900 0 X 0 0
+902 0 - 0 0
+923 0 B -1 0
+1043 0 - 0 0

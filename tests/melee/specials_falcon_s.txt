@@ -1,0 +1,17 @@
+# Captain Falcon's Raptor Boost on the ground (ref: ftcaptainspecials.c) on Final Destination;
+# port 1 is a standing Falcon dummy at x=60. A first boost from x=-60 misses (SpecialSStart runs to
+# its end, into Wait at about x=-2); a second one from there reaches the dummy: the start's inert
+# hitbox touches it (hurtbox_detect_cb) and the lunge (SpecialS) hits.
+fighters captain captain
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 0 0
+212 0 - 127 0
+222 0 - 0 0
+255 0 B 127 0
+256 0 - 0 0
+360 0 - 0 0

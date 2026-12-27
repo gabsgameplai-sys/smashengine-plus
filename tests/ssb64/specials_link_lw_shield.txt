@@ -1,0 +1,17 @@
+# Link's Bomb on a shield (ref: itLinkBombCommonProcShield / itMainVelSetRebound, itMainCommonProcHop, ftMainUpdateShieldStatItem): a
+# tilt-thrown bomb meets Mario's shield (port 1 holds R) in the air: it hops off by twice the contact angle when the shield is
+# hit at under 135 degrees, and rebounds (-0.06 across, -0.3 down plus 25 up) when it is not; it falls and lies on the floor
+# until its fuse runs out.
+# Hyrule Castle: Link 0 at x=-2400 facing right (runs up to x=-1597), Mario 1 at x=-1110 facing left. GO ~391.
+fighters link mario
+stage hyrule
+skip_entry
+
+400 0 - 80 0
+401 1 R 0 0
+408 0 - 0 0
+460 0 B 0 -80
+461 0 - 0 0
+520 0 A 0 0
+521 0 - 0 0
+700 0 - 0 0

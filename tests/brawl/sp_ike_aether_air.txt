@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Aether in the air (Final Destination).
+# Port 0 (Ike) full-hops on tick 220 and presses up-B on tick 240; port 1 (Fox) is a dummy.
+# Expect: the air Aether, the helpless fall (or the landing) after it.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+240 0 B 0 127
+242 0 - 0 0

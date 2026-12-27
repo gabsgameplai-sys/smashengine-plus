@@ -1,0 +1,11 @@
+# master (Byleth): as sp_master_uhit with Fox shielding (R held from 320): the Sword of the Creator against a shield. Final Destination, items off. (wave 39m)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_uhit_shield.txt out.jsonl --ticks 560
+fighters master fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+334 0 - 0 0
+336 0 B 0 1
+338 0 - 0 0

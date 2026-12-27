@@ -1,0 +1,12 @@
+# pikachu: a dash to the right to the stage edge, then Quick Attack to the right (up B with the stick right, held through the first part and the second): it ends in the air off the edge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_qa_edge.txt out.jsonl --ticks 600
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+358 0 - 0 0
+368 0 B 1 0.3
+370 0 - 1 0
+410 0 - 0 0

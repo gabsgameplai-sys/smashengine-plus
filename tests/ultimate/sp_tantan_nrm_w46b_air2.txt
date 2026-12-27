@@ -1,0 +1,17 @@
+# tantan: a dash at Fox, a jump with a back air (the stick behind her) and a jump with an up air. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tantan_nrm_w46b_air2.txt out.jsonl --ticks 900
+fighters tantan fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 - 0 0
+330 0 X 0 0
+332 0 - 0 0
+352 0 A 1 0
+354 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+540 0 A 0 1
+542 0 - 0 0

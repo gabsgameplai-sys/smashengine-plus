@@ -1,0 +1,12 @@
+# probe: items on (very high), crates and the Maxim Tomato; Fox (port 2) turns to the first crate and forward-smashes it: it is empty and blows up
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 1 9
+10 0 - 0 0
+225 1 - 50 0
+229 1 - 0 0
+250 1 - 0 0
+251 1 A 127 0
+252 1 - 0 0

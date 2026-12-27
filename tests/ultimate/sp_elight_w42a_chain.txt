@@ -1,0 +1,19 @@
+# Mythra: Photon Edge (side B toward Fox) and four more taps of B, so the clones slash in a chain. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_elight_w42a_chain.txt out.jsonl --ticks 800
+fighters elight fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 B -1 0
+342 0 - -1 0
+344 0 - 0 0
+358 0 B 0 0
+360 0 - 0 0
+374 0 B 0 0
+376 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+406 0 B 0 0
+408 0 - 0 0

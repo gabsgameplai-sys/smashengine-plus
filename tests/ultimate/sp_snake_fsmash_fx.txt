@@ -1,0 +1,10 @@
+# snake: a forward smash (A with the stick toward Fox) from standing, for its launcher (the RPG7 article: fighter/snake/model/rpg7) and the shot's look. Final Destination, items off, an idle Fox 72 units away.
+# Recorded for the playtest of 2026-12-19 (snake-fox 3, task PT-U-FXROT); no hit lands.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_fsmash_fx.txt out.jsonl --ticks 480
+fighters snake fox
+stage end
+items off
+dummy 1
+
+340 0 A -1 0
+342 0 - 0 0

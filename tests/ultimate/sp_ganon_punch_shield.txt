@@ -1,0 +1,11 @@
+# ganon: a dash at a shielding Fox, then Warlock Punch (neutral B) into the shield. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ganon_punch_shield.txt out.jsonl --ticks 640
+fighters ganon fox
+stage end
+items off
+
+300 0 - -1 0
+320 1 R 0 0
+344 0 - 0 0
+348 0 B 0 0
+350 0 - 0 0

@@ -1,0 +1,23 @@
+# szerosuit: the standing grab (Plasma Whip) against an idle Fox placed 20, 26, 30 and 36 away, 360 ticks apart (the whip's reach; PT1219, ult.szerosuit.whip-catch).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_grab_reach.txt out.jsonl --ticks 1740
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+place 300 0 -10.0 0 1
+place 300 1 10.0 0 -1
+330 0 Z 0 0
+332 0 - 0 0
+place 660 0 -13.0 0 1
+place 660 1 13.0 0 -1
+690 0 Z 0 0
+692 0 - 0 0
+place 1020 0 -15.0 0 1
+place 1020 1 15.0 0 -1
+1050 0 Z 0 0
+1052 0 - 0 0
+place 1380 0 -18.0 0 1
+place 1380 1 18.0 0 -1
+1410 0 Z 0 0
+1412 0 - 0 0

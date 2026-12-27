@@ -1,0 +1,9 @@
+# sonic: the Spin Dash (side B toward Fox) tapped standing 72 away. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spindash_tap.txt out.jsonl --ticks 800
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+322 0 - 0 0

@@ -1,0 +1,18 @@
+# Olimar's Pluck after a Pikmin was lost (PB-S4-OLIMAR2, claims sm4sh.pikmin.pluck-rule, .death): Final Destination, Olimar runs to the left edge, throws the lead
+# off the stage (the thrown Pikmin falls into the blast zone), then Plucks twice (the party has two, then three again).
+#   probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/pk_pluck_edge.txt --ticks 900
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 - 0 0
+350 0 B -1 0
+353 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0
+620 0 B 0 0
+622 0 - 0 0
+720 0 B 0 0
+722 0 - 0 0

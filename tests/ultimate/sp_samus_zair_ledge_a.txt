@@ -1,0 +1,11 @@
+# samus: dashes right off the stage edge (300), jumps back (X with the stick left, 330) and uses the air grapple (Z) at 366 below the ledge: the hook against the ledge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_zair_ledge_a.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+366 0 Z 0 0
+368 0 - 0 0

@@ -1,0 +1,17 @@
+# link: the Remote Bomb pulled and thrown up (A, stick up), a second thrown forward in the air after a jump. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_bomb_up.txt out.jsonl --ticks 820
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+380 0 A 0 1
+382 0 - 0 0
+520 0 B 0 -1
+522 0 - 0 0
+550 0 X 0 0
+553 0 - 0 0
+585 0 A -1 0
+587 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl specials: Luigi's fireball on the ground (Final Destination).
+# Port 0 (Luigi, x=+60) presses B on tick 220. Expect: SpecialN, a straight fireball with no gravity (50 frames of life).
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+300 0 - 0 0

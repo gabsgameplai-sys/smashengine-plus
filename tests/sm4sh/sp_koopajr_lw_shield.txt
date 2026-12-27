@@ -1,0 +1,10 @@
+# Bowser Jr. sends out a Mechakoopa (B down) at Fox, who holds his shield from before it lands: it walks into the shield and blows up
+# (S4P-G3, the 2026-12-20 playtest: ours walked on through a body it could not damage).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_koopajr_lw_shield.txt out.jsonl --ticks 700
+fighters koopajr fox
+stage end
+items off
+
+380 0 B 0 -1
+381 0 - 0 0
+420 1 R 0 0

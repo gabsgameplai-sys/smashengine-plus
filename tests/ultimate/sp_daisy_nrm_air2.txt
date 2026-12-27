@@ -1,0 +1,21 @@
+# daisy: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_nrm_air2.txt out.jsonl --ticks 601
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+331 0 - 0 0
+345 0 X 0 0
+347 0 - 0 0
+353 0 - 0 0 0 1
+355 0 - 0 0
+426 0 X 0 0
+428 0 - 0 0
+434 0 - 0 0 0 -1
+436 0 - 0 0
+506 0 X 0 0
+508 0 - 0 0
+514 0 - 0 0 1 0
+516 0 - 0 0

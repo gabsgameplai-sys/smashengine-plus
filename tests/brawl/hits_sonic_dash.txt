@@ -1,0 +1,12 @@
+# Brawl hits: Sonic's dash attack out of a run into a standing Fox dummy (Final Destination).
+# Port 0 (Sonic, x=+60) runs left from tick 215 and presses A on tick 240 with the stick still held, then lets go.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+240 0 A -127 0
+242 0 - -127 0
+256 0 - 0 0
+450 0 - 0 0

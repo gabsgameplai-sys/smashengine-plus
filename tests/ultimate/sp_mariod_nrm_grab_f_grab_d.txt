@@ -1,0 +1,29 @@
+# mariod: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mariod_nrm_grab_f_grab_d.txt out.jsonl --ticks 918
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+444 0 - -0.7 0
+458 0 - 0 0
+460 0 Z 0 0
+462 0 - 0 0
+489 0 A 0 0
+491 0 - 0 0
+527 0 - -1 0
+533 0 - 0 0
+589 0 - -1 0
+621 0 - 0 0
+651 0 - -0.35 0
+660 0 - 0 0
+662 0 Z 0 0
+664 0 - 0 0
+691 0 A 0 0
+693 0 - 0 0
+729 0 A 0 0
+731 0 - 0 0
+767 0 - 0 -1
+773 0 - 0 0

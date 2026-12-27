@@ -1,0 +1,21 @@
+# ken: wave 47a, 632 + A at 1, 6 and 8 ticks a step, after a run to the jab stand-off. Final Destination, items off, an idle Fox in front (forward is -x).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w47a_speed632.txt out.jsonl --ticks 868
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+404 0 - 0 0
+450 0 - -1 0
+451 0 - -1 -1
+452 0 A 0 -1
+454 0 - 0 0
+560 0 - -1 0
+566 0 - -1 -1
+572 0 A 0 -1
+574 0 - 0 0
+700 0 - -1 0
+708 0 - -1 -1
+716 0 A 0 -1
+718 0 - 0 0

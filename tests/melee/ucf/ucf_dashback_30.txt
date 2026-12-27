@@ -1,0 +1,30 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-dashback). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_dashback_30.vanilla.jsonl and ucf_dashback_30.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# Dashback with the stick read once at 30 units on the way (the tilt-turn zone): Fox dashes right and stops (140), then
+# from standing facing right a flick left read at -30 then -80 (200), facing left a flick right (270), a dash right then
+# the flick back through -30 (340), a dash left and the flick back through +30 (420).
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+140 0 - 80 0
+150 0 - 0 0
+200 0 - -30 0
+201 0 - -80 0
+215 0 - 0 0
+270 0 - 30 0
+271 0 - 80 0
+285 0 - 0 0
+340 0 - 80 0
+346 0 - -30 0
+347 0 - -80 0
+360 0 - 0 0
+420 0 - -80 0
+426 0 - 30 0
+427 0 - 80 0
+440 0 - 0 0
+520 0 - 0 0

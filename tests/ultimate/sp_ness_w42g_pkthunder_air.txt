@@ -1,0 +1,14 @@
+# ness: a dash at an idle Fox, a full jump toward him and PK Thunder (up B) sent up, then steered down and toward him with the stick. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_w42g_pkthunder_air.txt out.jsonl --ticks 760
+fighters ness fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+342 0 B 0 1
+344 0 - 0 1
+356 0 - -1 -1
+420 0 - 0 0

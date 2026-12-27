@@ -1,0 +1,14 @@
+# bayonetta: a jump, then Witch Time (down B) in the air at 372 and Fox jabbing (port 1, A) at 380 (the air counter). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtair.txt out.jsonl --ticks 800
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+336 0 X 0 0
+338 0 - 0 0
+372 0 B 0 -1
+374 0 - 0 0
+381 1 A 0 0
+383 1 - 0 0

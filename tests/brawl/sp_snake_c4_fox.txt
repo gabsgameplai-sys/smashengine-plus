@@ -1,0 +1,12 @@
+# Brawl: C4 slapped on the dummy (it sticks to his head). The trace is cut at tick 438, before the detonation: the blast box of a stuck C4 is approximate.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+289 0 - 0 0
+335 0 B 0 -127
+337 0 - 0 0
+410 0 B 0 -127
+412 0 - 0 0

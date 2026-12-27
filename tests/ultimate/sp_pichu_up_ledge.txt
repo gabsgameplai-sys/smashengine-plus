@@ -1,0 +1,13 @@
+# pichu: a dash right off Final Destination's edge, a jump back, then Quick Attack (up B) toward the ledge. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_up_ledge.txt out.jsonl --ticks 700
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 X -1 0
+332 0 - 0 0
+352 0 B -0.7 0.7
+354 0 - -0.7 0.7
+400 0 - 0 0

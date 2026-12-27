@@ -1,0 +1,12 @@
+# R6-S4-MOVES: Sheik dashes toward a standing no-input Fox, stops about 16 units short and presses B down on the ground (Bouncing Fish): the
+# flip up and forward (status 0x155, kinetic type 0x6A, SpecialLw), the kick (0x15F, SpecialLwAttack) and its landing (0x161).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sheik_lw_hit.txt out.jsonl --ticks 560
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+341 0 - 0 0
+390 0 B 0 -1
+392 0 - 0 0

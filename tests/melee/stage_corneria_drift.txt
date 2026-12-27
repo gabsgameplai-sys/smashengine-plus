@@ -1,0 +1,11 @@
+# Corneria (gr/grcorneria.c): the Great Fox's collision (joints 3 and 4, bound to map GObj 3's root) drifts after GO
+# (grCorneria_801E1970: a random walk of the root's translation, accelerations redrawn every x0..x4 frames from
+# HSD_Randf, bounded by yakumono_param x10 / x14), the laser cannons cycle (grCorneria_801E1348) and the Arwings
+# are not simulated here. Both Foxes wait; the draws are the game's (fed).
+# Stage state: x.melee.stage (joints 3 and 4: their vertices).
+fighters fox fox
+stage corneria
+skip_entry
+items off
+
+600 0 - 0 0

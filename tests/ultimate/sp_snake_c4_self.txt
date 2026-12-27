@@ -1,0 +1,11 @@
+# snake: C4 (down B) put down at his feet, detonated 90 ticks later while he stands next to it (does his own explosion hurt him?). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_c4_self.txt out.jsonl --ticks 700
+fighters snake fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+430 0 B 0 -1
+432 0 - 0 0

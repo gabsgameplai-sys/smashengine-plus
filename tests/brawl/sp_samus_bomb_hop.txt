@@ -1,0 +1,11 @@
+# Brawl specials: Samus, the Bomb dropped and Samus jumping into it (the stick up) (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+224 0 - 0 0
+250 0 X 0 0
+253 0 - 0 0
+560 0 - 0 0

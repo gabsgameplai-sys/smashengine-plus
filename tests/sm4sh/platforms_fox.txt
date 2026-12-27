@@ -1,0 +1,35 @@
+# Battlefield's platforms for fox (port 0); mario (port 1, a CPU the probe holds neutral) stands on
+# the right platform. Battlefield, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/platforms_fox.txt out.jsonl --ticks 960
+# Fox starts on the left platform (x=-40, y=24.23; it spans -59.2..-24.6) facing right. He walks
+# right into the platform's edge (the teeter), drops through it (stick down) to the main floor, full
+# hops back up through the platform from below and lands on it, dashes left off its left end and
+# lands on the main floor, then short hops onto the platform and drops through it again from a
+# crouch.
+fighters fox mario
+stage battlefield
+items off
+dummy 1
+
+# walk right to the platform's end, let go (teeter)
+300 0 - 0.5 0
+350 0 - 0 0
+# drop through the platform
+380 0 - 0 -1
+386 0 - 0 0
+# full hop back up through the platform and land on it
+440 0 X 0 0
+450 0 - 0 0
+# dash left off the platform's left end, land on the main floor
+520 0 - -1 0
+530 0 - 0 0
+# walk right under the platform, full hop onto it
+600 0 - 0.4 0
+640 0 - 0 0
+660 0 X 0 0
+670 0 - 0 0
+# crouch on the platform, then drop through from the crouch
+760 0 - 0 -1
+800 0 - 0 0
+820 0 - 0 -1
+830 0 - 0 0

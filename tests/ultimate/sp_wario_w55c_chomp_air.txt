@@ -1,0 +1,12 @@
+# wario: a dash and a jump at an idle Fox, then Chomp (neutral B) in the air. Final Destination, items off. (wave 55c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_w55c_chomp_air.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 X -1 0
+318 0 - -1 0
+332 0 B 0 0
+334 0 - 0 0

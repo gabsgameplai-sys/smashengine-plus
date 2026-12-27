@@ -1,0 +1,29 @@
+# cloud: the Limit Cross Slash: the down special held from 310 to Limit Break (limit_gauge_add 0.3 a frame, Limit at 650), then Cloud placed 20 units from Fox and the side special at 720 with its follow-up presses every 8 ticks (the customize row 1 of param_special_s: start_spd_x_mul 0.2, the air S2 speeds), Limit ending as it leaves the special; a second Cross Slash at 920 (the plain one). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=f4c,b200000e0,b200000e1,b200000e2,i100000c5" tests/ultimate/sp_cloud_limit_cross.txt out.jsonl --ticks 1050
+#   (PB-W-U-METERS2; claim ult.cloud.limit-rows)
+fighters cloud fox
+stage end
+items off
+
+place 300 0 -60 0 1
+place 300 1 70 0 -1
+310 0 B 0 -1
+312 0 - 0 0
+place 710 0 -20 0 1
+place 710 1 0 0 -1
+720 0 B 1 0
+722 0 - 0 0
+730 0 B 0 0
+732 0 - 0 0
+738 0 B 0 0
+740 0 - 0 0
+746 0 B 0 0
+748 0 - 0 0
+place 910 0 -20 0 1
+place 910 1 0 0 -1
+920 0 B 1 0
+922 0 - 0 0
+930 0 B 0 0
+932 0 - 0 0
+938 0 B 0 0
+940 0 - 0 0

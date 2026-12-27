@@ -1,0 +1,19 @@
+# Lasers meeting: both Foxes (port 0 at x=36 facing left, port 1 a scripted CPU at x=-36 facing right)
+# shoot at 300, so the two lasers meet near the middle (they pass through each other: claim
+# ult.fox.bullet-transcendent). At 380 port 0 shoots again and port 1 jabs once at 397, so his jab's
+# hitbox is out as the laser reaches him (it passes the jab and hits him). One jab only: Fox's jab 2
+# comes out on a whiffed jab 1 in the game, which the sim's jab (combo type HIT) doesn't do.
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/proj_laser_clank.txt out.jsonl --ticks 600
+fighters fox fox
+stage end
+items off
+
+300 0 B 0 0
+300 1 B 0 0
+302 0 - 0 0
+302 1 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+397 1 A 0 0
+398 1 - 0 0

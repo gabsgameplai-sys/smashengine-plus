@@ -1,0 +1,10 @@
+# mech_trip_wario: Wario's dash attack, its late hit (trip rate 1) on Fox standing at 0%; no input from Fox (PB-W-S4-MECH5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_trip_wario.txt out.jsonl --ticks 620
+fighters wario fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+351 0 A 1 0
+353 0 - 0 0

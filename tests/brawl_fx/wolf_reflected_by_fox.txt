@@ -1,0 +1,11 @@
+# Brawl Wolf effects: Wolf shoots Fox close, Fox holds the reflector and the laser comes back at Wolf (tools/fxrec.sh).
+fighters wolf fox
+stage final
+items off
+
+216 0 - -127 0
+236 0 - 0 0
+270 1 B 0 -100
+276 0 B 0 0
+278 0 - 0 0
+340 1 - 0 0

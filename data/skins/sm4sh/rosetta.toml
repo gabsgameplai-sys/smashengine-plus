@@ -1,0 +1,35 @@
+version = 1
+# Rosalina and Luma (Smash 4)
+
+# the crown, wand and brooch texture: gold pieces labelled skin or hair
+[[texture]]
+name = "nut_4022000c"
+label = "armor.metal"
+
+# the face patches around the lips, labelled as the inside of the mouth
+[[region]]
+texture = "nut_40220013"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40220013"
+island = 1
+cluster = 1
+label = "skin.skin"
+
+[[region]]
+texture = "nut_40220013"
+island = 2
+cluster = 0
+label = "skin.skin"
+
+# the hair texture, which the labeller left without regions
+[[texture]]
+name = "nut_40220007"
+label = "hair.hair"
+
+[[texture]]
+name = "nut_40220010"
+label = "hair.hair"

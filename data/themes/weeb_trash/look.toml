@@ -1,0 +1,6 @@
+# This theme's character-select look over data/css/look.toml (FRONTEND 3.13 "Per-theme look"): a light pink fill under every
+# fighter's portrait so the figures read on the theme's dark backdrop.
+
+[tile]
+fill_color = "#f6e4f1"
+fill_alpha = 0.85

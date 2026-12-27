@@ -1,0 +1,11 @@
+# samusd: forward smash against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samusd_m_fsmash.txt out.jsonl --ticks 601
+fighters samusd fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+403 0 - 0 0
+439 0 A -1 0
+441 0 - 0 0

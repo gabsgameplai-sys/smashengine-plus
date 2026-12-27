@@ -1,0 +1,16 @@
+# Fox grabs the right ledge from behind and climbs up (mario, port 1, a CPU held neutral).
+#   probes/switch/run_probe.py tests/ultimate/ledge_grab_fox.txt out.jsonl --ticks 700
+# Fox (port 0) starts at x=36 facing left (default seed). He dashes right off Final Destination's
+# right edge, jumps back (still within the run-off window), lets the stick go and falls onto the
+# ledge, catching it with the back of his catch box; at 480 he climbs up (stick toward the stage).
+# Final Destination, items off, 2:30 time.
+fighters fox mario
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+325 0 X -1 0
+327 0 - 0 0
+480 0 - -1 0
+484 0 - 0 0

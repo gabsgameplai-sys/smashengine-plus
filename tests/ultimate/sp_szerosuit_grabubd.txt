@@ -1,0 +1,22 @@
+# Zero Suit Samus: grab and up throw, a second grab and down throw, a third and back throw
+# w42d (58d): normals coverage. Final Destination, items off, an idle Fox (Zero Suit Samus dashes toward him and stops).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_szerosuit_grabubd.txt out.jsonl --ticks 1000
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+440 0 - 0 1
+445 0 - 0 0
+600 0 Z 0 0
+602 0 - 0 0
+650 0 - 0 -1
+655 0 - 0 0
+800 0 Z 0 0
+802 0 - 0 0
+850 0 - 1 0
+855 0 - 0 0

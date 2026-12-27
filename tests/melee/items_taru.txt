@@ -1,0 +1,22 @@
+# probe: items on (very high), barrels only; Fox (port 2) jabs the first barrel: it rolls off the edge and breaks on the
+# stage's side, open; the second, jabbed, rolls to rest at -46.7 and blows up when its hitbox meets the third, falling, which opens
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 2
+10 0 - 0 0
+222 1 - 60 0
+232 1 - 0 0
+240 1 A 0 0
+241 1 - 0 0
+252 1 A 0 0
+253 1 - 0 0
+275 1 A 127 0
+276 1 - 0 0
+330 1 - -60 0
+378 1 - 0 0
+480 1 A 0 0
+481 1 - 0 0
+525 1 A -60 0
+526 1 - 0 0

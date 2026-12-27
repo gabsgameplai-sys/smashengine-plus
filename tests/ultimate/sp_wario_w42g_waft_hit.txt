@@ -1,0 +1,11 @@
+# wario: a dash up to an idle Fox, then Waft (down B) held 230 ticks (the charge runs out and the fart bursts by itself). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_w42g_waft_hit.txt out.jsonl --ticks 800
+fighters wario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 - 0 0
+318 0 B 0 -1
+548 0 - 0 0

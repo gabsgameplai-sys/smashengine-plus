@@ -1,0 +1,17 @@
+# daisy: Daisy pulls a Vegetable (down B), throws it at the idle Fox (A), and does it again with a smash throw. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_veg.txt out.jsonl --ticks 900
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+340 0 B 0 -1
+342 0 - 0 0
+430 0 A -0.5 0
+432 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+650 0 A -1 0
+652 0 - 0 0

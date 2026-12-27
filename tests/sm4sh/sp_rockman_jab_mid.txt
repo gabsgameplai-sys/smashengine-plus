@@ -1,0 +1,11 @@
+# rockman dashes 20 ticks toward a standing Fox and jabs once: the pellet at mid range (its damage falls with its flight).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_jab_mid.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+320 0 - 0 0
+340 0 A 0 0
+342 0 - 0 0

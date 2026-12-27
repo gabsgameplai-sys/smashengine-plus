@@ -1,0 +1,13 @@
+# captain: a dash at a crouching Fox (100 percent damage), then the Falcon Punch. A crouching victim's stop is shorter (hit_stop_squat_mul): recorded to find when a knock-out hit's stop
+# is cut short (claim ult.hit.ko-stop-cut). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_ko_punchcr.txt out.jsonl --ticks 440
+fighters captain fox
+stage end
+items off
+percent 1 100
+
+300 0 - -1 0
+300 1 - 0 -1
+322 0 - 0 0
+326 0 B 0 0
+334 0 - 0 0

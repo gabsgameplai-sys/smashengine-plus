@@ -1,0 +1,10 @@
+# trail (Sora): the side special with the stick full toward Fox held through the whole move. Final Destination, items off, an idle Fox 72 units away. Recorded to find what decides the stop speed of status 505 (wave 7).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_side_c.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+dummy 1
+
+340 0 B -1 0
+342 0 - -1 0
+560 0 - 0 0

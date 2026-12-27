@@ -1,0 +1,13 @@
+# Mr. Game & Watch's Fire Rescue (up B, ref: ftgamewatchspecialhi.c, itgamewatchrescue.c) on the ground, stick neutral after the press:
+# he leaves the floor (ftCommon_8007D60C: every jump spent), the firefighters' trampoline appears under him (2.5 below TopN, item state
+# 0), his TransN carries him up (ft_80085154, no stick angle), a landing in the fall is a LandingFallSpecial lag of attrs x60.
+# GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 127
+131 0 - 0 0
+400 0 - 0 0

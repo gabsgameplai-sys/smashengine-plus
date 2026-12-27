@@ -1,0 +1,10 @@
+# lucario short hops and presses B forward in the air (Force Palm).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_s_air.txt out.jsonl --ticks 660
+fighters lucario fox
+stage end
+items off
+
+390 0 X 0 0
+392 0 - 0 0
+404 0 B 1 0
+405 0 - 0 0

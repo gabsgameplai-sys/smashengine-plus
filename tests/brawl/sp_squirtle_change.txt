@@ -1,0 +1,12 @@
+# Brawl specials: Squirtle's Pokemon Change (down B) on the ground (Final Destination), with the Trainer.
+# Port 0 (Squirtle, x=+60, facing left); port 1 (Fox, x=-60, standing). Ivysaur comes out after the ball's time.
+# The player's record is gone while the Pokemon is in the ball (ticks 269-333): left out of the comparison.
+fighters pokezenigame_trainer fox
+stage final
+items off
+dummy 1
+
+230 0 B 0 -127
+234 0 - 0 -127
+236 0 - 0 0
+600 0 - 0 0

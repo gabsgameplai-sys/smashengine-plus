@@ -1,0 +1,11 @@
+# pickel: the down special (TNT, 340), then an up tilt (420) at it with Steve in place at x=36 facing left and Fox idle 72 units away. The TNT's launch vector and the attacker's hitlag for another move. Final Destination, items off. (wave 38, task 54c)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tntone_utilt.txt out.jsonl --ticks 560
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 A 0 0.5
+422 0 - 0 0

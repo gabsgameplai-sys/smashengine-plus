@@ -1,0 +1,11 @@
+# kirby: a dash at an idle Fox, then Hammer Flip (side B) held to the full charge and released. Final Destination, items off. Recorded for the critical cut-in of the full hammer (SPECIAL_S_FLAG_HOLD_MAX, claim ult.hit.critical-cutin).
+#   probes/switch/run_probe.py --headless --wlog @cutin tests/ultimate/sp_kirby_w39b_hammer_max.txt out.jsonl --ticks 700
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+372 0 - 0 0
+376 0 B -1 0
+520 0 - 0 0

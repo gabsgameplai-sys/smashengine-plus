@@ -1,0 +1,44 @@
+# Link: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# hair and bangs the labeller took for skin
+[[texture]]
+name = "d009"
+label = "hair.hair"
+
+[[texture]]
+name = "d010"
+label = "hair.hair"
+
+[[texture]]
+name = "d012"
+label = "hair.hair"
+
+[[texture]]
+name = "d016"
+label = "hair.hair"
+
+
+# mouths
+[[texture]]
+name = "d014"
+label = "mouth.inside"
+
+[[texture]]
+name = "d020"
+label = "mouth.inside"
+
+
+# belt and buckles
+[[texture]]
+name = "d004"
+label = "armor.metal"
+
+[[texture]]
+name = "d024"
+label = "armor.metal"
+
+[[texture]]
+name = "d065"
+label = "clothing.top"

@@ -1,0 +1,14 @@
+# Meta Knight's Mach Tornado held: the swishes its MSC asks for (SoundModule 0x2710, claim sm4sh.audio.msc-sound) at the ticks of the
+# game's systrace (sp_metaknight_n_hold 401 .. 431). Smoke scenario, the inputs of sp_metaknight_n_hold.txt.
+# base: sp_metaknight_n_hold.jsonl
+# expect: sound 024d0077 401
+# expect: sound 024d0079 406
+# expect: sound 024d007b 411
+# expect: sound 024d0077 431
+fighters metaknight fox
+stage end
+items off
+
+390 0 B 0 0
+393 0 B 0 0
+450 0 - 0 0

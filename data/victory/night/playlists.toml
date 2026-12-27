@@ -1,0 +1,62 @@
+# the night picture's image playlists (nightplaylist.c): one is picked per match by weight; each lists its images (none: every
+# switched-on one), the KO scenes it cycles (pictures, 0: all) and the jingles it may play (none: any). An entry "file#2" is crop 2 of
+# that image (its sidecar images/<stem>.crop2.toml: [crop] window, fighter bounds, render; images/<stem>.crop2.mask.png: its mask)
+
+[[playlist]]
+name = "all images"
+weight = 0
+pictures = 0
+
+[[playlist]]
+name = "cityscapes"
+weight = 1
+pictures = 4
+image = "EQ072.JPG#1"
+image = "EQ072.JPG#2"
+image = "EQ074.JPG#1"
+image = "EQ074.JPG#2"
+image = "EQ078.JPG#1"
+image = "EQ078.JPG#2"
+image = "EQ078.JPG#3"
+image = "EQ078.JPG#4"
+image = "EQ079.JPG#1"
+image = "EQ079.JPG#2"
+image = "EQ079.JPG#3"
+image = "EQ079.JPG#4"
+image = "EQ079.JPG#5"
+image = "EQ081.JPG#1"
+image = "EQ081.JPG#2"
+image = "EQ081.JPG#3"
+image = "EQ081.JPG#4"
+image = "EQ085.JPG#1"
+image = "EQ085.JPG#2"
+image = "EQ085.JPG#3"
+image = "EQ086.JPG#1"
+image = "EQ086.JPG#2"
+image = "EQ086.JPG#3"
+image = "EQ086.JPG#4"
+jingle = "song:bump_0053"
+jingle = "song:bump_0055"
+jingle = "song:bump_0116"
+
+[[playlist]]
+name = "nintendo e3 2005"
+weight = 1
+pictures = 4
+image = "58.jpg#1"
+image = "51.jpg#1"
+image = "49.jpg#1"
+image = "21.jpg#1"
+image = "10.jpg#1"
+image = "10.jpg#2"
+image = "11-1.jpg#1"
+image = "11.jpg#1"
+image = "13.jpg#1"
+image = "14.jpg#1"
+image = "14.jpg#2"
+image = "12.jpg#1"
+image = "9.jpg#1"
+image = "9.jpg#2"
+jingle = "song:bump_0053"
+jingle = "song:bump_0055"
+jingle = "song:bump_0116"

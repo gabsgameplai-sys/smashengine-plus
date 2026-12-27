@@ -1,0 +1,16 @@
+# Ryu holds the attack button at a standing Fox: the strong jab (motion 0x214), no light one, and it hits. Smoke scenario, see
+# ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 37 532
+# expect: absent 0 37 531
+# expect: absent 0 37 81
+# expect: percent_gt 1 8
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0
+400 0 - 0 0

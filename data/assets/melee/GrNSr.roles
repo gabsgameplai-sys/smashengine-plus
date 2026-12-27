@@ -1,0 +1,29 @@
+stage GrNSr | Underground Maze (Hyrule Temple adventure route) | grshrineroute.c
+gobj 0 | logic | map anim / camera-lights holder (no meshes) | traced | grshrineroute.c:stageGObj0_OnInit,grShrineRoute_OnInit | created at match start; on_init only calls Ground_StartMapAnim; 72 joints, 0 meshes (the 72 joints are also the global joint pool Ground_801C2CF4 indexes: 5, 0x7F-0x81, 0x94, 0xBD-0xC2 are looked up by global index)
+gobj 1 | prop | door symbol, ordinary (marks 5 of the 6 doors) | traced | grshrineroute.c:fn_80208A38,grShrineRoute_8020AF38 | created once per door in the gobj 4 proc setup, placed on the door joint (global index 0xBD+i) scaled by yakumono x14; destroyed with effect 0x428 when the player enters
+gobj 2 | backdrop | maze backdrop / fog plane (hidden while a door transition plays) | inferred | grshrineroute.c:grShrineRoute_802089E8,grShrineRoute_80208F70 | created at match start; material fade (grMaterial_801C9604) in sync with gobj 4 on door entry; joint 0 hidden/shown during the transition; no collision; 2 meshes
+depth 2 | near
+gobj 3 | prop | door symbol, special (marks the one randomly chosen door) | inferred | grshrineroute.c:fn_80208A38,grShrineRoute_80208F70 | same model class as gobj 1; chosen by flags[HSD_Randi(6)]; entering a door with this symbol sets state 6 (different branch from state 1) and the symbol is scaled by yakumono x18
+gobj 4 | geometry | the maze rooms, doors and floors | traced | grshrineroute.c:grShrineRoute_80208D14,grShrineRoute_80208F70 | collision groups 0-13 (mpJointSetCb1 on 8-13 door collisions); on a door entry groups 0-7 are removed and the non-chosen doors' joints and collision groups 8-13 are removed; has a shape anim; holds the door state machine and the next-stage handoff
+joint 4 19 | moving | door 0 (global joint 0xBD) with collision group 8 | traced | grshrineroute.c:grShrineRoute_80208F70 | hidden and collision-removed when the player enters a different door
+joint 4 20 | moving | door 1 (global joint 0xBE) with collision group 9 | traced | grshrineroute.c:grShrineRoute_80208F70 | same
+joint 4 18 | moving | door 2 (global joint 0xBF) with collision group 10 | traced | grshrineroute.c:grShrineRoute_80208F70 | same
+joint 4 17 | moving | door 3 (global joint 0xC0) with collision group 11 | traced | grshrineroute.c:grShrineRoute_80208F70 | same
+joint 4 16 | moving | door 4 (global joint 0xC1) with collision group 12 | traced | grshrineroute.c:grShrineRoute_80208F70 | same
+joint 4 15 | moving | door 5 (global joint 0xC2) with collision group 13 | traced | grshrineroute.c:grShrineRoute_80208F70 | same
+joint 4 1 | effect | transition overlay joint (hidden on door entry, shown again at the end) | inferred | grshrineroute.c:grShrineRoute_80208F70 | grMaterial_801C94D8 prepared on it at init; set hidden when the state machine reaches state 2
+gobj 5 | effect | door portal swirl (appears at the entered door, spins) | inferred | grshrineroute.c:grShrineRoute_80209AF0,grShrineRoute_80209BEC,grShrineRoute_80208F70 | not created at start; created (hidden) on door entry, moved to the door joint position, faded in via grMaterial_801C9604(x4) and played with anim 0; proc rotates joint X by damped random drift; also a random light-like offset on joint 10; pass 2; name is inferred from how it is used
+joint 5 10 | effect | swirl offset joint (random placement at radius 300) | traced | grshrineroute.c:grShrineRoute_80209AF0,grShrineRoute_8020A8A4 | xC4 = joint 10; set to a random point on a circle of radius 300
+depth 5 | near
+moves 4 | door/transition state machine; platforms (global joints 0x7F-0x81) track the player relative to joint 0x94 | grshrineroute.c:grShrineRoute_80208F70
+moves 5 | spins with random damped drift, joint 10 randomly placed | grshrineroute.c:grShrineRoute_80209BEC
+creates 0 | gobj 4 | match start (grShrineRoute_OnInit creates 0, 4, 2 in that order) | grshrineroute.c:grShrineRoute_OnInit
+creates 0 | gobj 2 | match start | grshrineroute.c:grShrineRoute_OnInit
+creates 4 | gobj 1 | in the gobj 4 per-frame setup, once per door (5 of 6) | grshrineroute.c:fn_80208A38
+creates 4 | gobj 3 | the single random special door | grshrineroute.c:fn_80208A38
+creates 4 | gobj 5 | when the player touches a non-special door | grshrineroute.c:grShrineRoute_80208F70
+effect 4 | 0x428 | burst at the entered door's global joint when its symbol is removed (efSync_Spawn), scale 0.7 times yakumono x14/x18 | grshrineroute.c:grShrineRoute_8020AF38
+item - | zako enemy generator (grZakoGenerator spawn_desc from the stage params) started at stage start, stopped on door entry | enemies of the route stage | grshrineroute.c:grShrineRoute_OnStart,grShrineRoute_80208F70
+item - | lights callback index 6 (grShrineRoute_8020A104) | on_load creates callbacks[6] which runs the light rig (dim lights set from table light_config); GrNSr.dat has no map gobj 6 | grshrineroute.c:grShrineRoute_OnLoad,grShrineRoute_8020A21C
+pass 4 | 2 | grshrineroute.c:grShrineRoute_80208D14
+pass 5 | 2 | grshrineroute.c:grShrineRoute_80209AF0

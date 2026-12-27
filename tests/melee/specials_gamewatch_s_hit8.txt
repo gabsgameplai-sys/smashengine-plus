@@ -1,0 +1,16 @@
+# Mr. Game & Watch's Judgement on a dummy in reach (ref: ftgamewatchspecials.c, SpecialS8's script): the 8: the ice element, damage 15 (x714
+# weaker on the block); the dummy is frozen (ftCo_DamageIce.c: a block with a box of its own, launched at the hit's angle bent upward, the
+# timer of a grab, then DamageIceJump). He runs up to Fox and uses it with the draw the game's RNG gives at that tick (HSD_Randi(7) over the
+# numbers but the last two: 5, the eighth). GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+192 0 - 0 0
+226 0 B 127 0
+227 0 - 127 0
+228 0 - 0 0
+560 0 - 0 0

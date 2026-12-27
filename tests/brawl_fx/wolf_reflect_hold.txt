@@ -1,0 +1,11 @@
+# Brawl Wolf effects: port 1 Wolf holds the reflector against port 0 Wolf close laser, which comes back and hits port 0 (tools/fxrec.sh).
+fighters wolf wolf
+stage final
+items off
+
+216 0 - -127 0
+236 0 - 0 0
+270 1 B 0 -100
+276 0 B 0 0
+278 0 - 0 0
+340 1 - 0 0

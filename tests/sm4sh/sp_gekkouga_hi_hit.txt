@@ -1,0 +1,11 @@
+# gekkouga dashes 45 ticks toward a standing Fox, then presses B up (SpecialHi, Hydro Pump), the stick held up: the water jets (article 1) over Fox.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_gekkouga_hi_hit.txt out.jsonl --ticks 600
+fighters gekkouga fox
+stage end
+items off
+
+300 0 - 1 0
+345 0 - 0 0
+385 0 B 0 1
+387 0 - 0 1
+447 0 - 0 0

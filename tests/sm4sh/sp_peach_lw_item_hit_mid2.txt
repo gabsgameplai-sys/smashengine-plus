@@ -1,0 +1,13 @@
+# peach dashes partway to Fox, pulls a vegetable and smash-throws it at him from about 40 away.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_peach_lw_item_hit_mid2.txt out.jsonl --ticks 711
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+344 0 - 0 0
+411 0 B 0 -1
+412 0 - 0 0
+471 0 A 1 0
+472 0 - 0 0

@@ -1,0 +1,15 @@
+# Olimar's Pluck on a stage with soil (PB-S4-OLIMAR2, claim sm4sh.pikmin.pluck-rule): Garden of Hope (PikminU), standing where he spawns: Pluck four times
+#   probes/cemu/run_probe.py --batch /tmp/x --systrace auto tests/sm4sh/pk_pluck_soil.txt --ticks 720
+fighters pikmin fox
+stage PikminU
+items off
+dummy 1
+
+330 0 B 0 0
+332 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0
+510 0 B 0 0
+512 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

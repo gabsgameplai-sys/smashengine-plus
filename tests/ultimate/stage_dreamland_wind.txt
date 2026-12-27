@@ -1,0 +1,13 @@
+# Dream Land (N64) (stage/kirby_pupupu64): Whispy's wind (claim ult.stage.dl-wind). Pikachu (port 0) and Cloud (port 1, a CPU held
+# neutral) stand on the side platforms (46 / -46, 27.02) for 2100 ticks. The first breath (the right side) is at tick 602, the right
+# area pushes Pikachu from 650 (env_wind 0.04, 0.072 .. 0.2) until the platform's end holds him at 62.928 (tick 740 on), the push ends at
+# 919; Cloud on the left platform is outside that area. The second breath (the left side) at 2079 is past the comparison: the later
+# waits are the stage stream's draws (divergence ult.stage.dl-wind).
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_dreamland_wind.txt out.jsonl --ticks 2100
+# The game trace is PB-STAGE-DL's cap1 recording of this script (pikachu_cloud_dl).
+fighters pikachu cloud
+stage kirby_pupupu64
+items off
+dummy 1
+
+2100 0 - 0 0

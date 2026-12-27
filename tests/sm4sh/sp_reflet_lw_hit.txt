@@ -1,0 +1,11 @@
+# Robin dashes toward the standing Fox (stick right 300 .. 380) and presses B down (Nosferatu) at 410: the grab, the drain, the release.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_lw_hit.txt out.jsonl --ticks 600
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+380 0 - 0 0
+410 0 B 0 -1
+412 0 - 0 0

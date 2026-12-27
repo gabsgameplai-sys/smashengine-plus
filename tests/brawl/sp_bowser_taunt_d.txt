@@ -1,0 +1,9 @@
+# Brawl: Bowser's down taunt (D-pad d).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+240 0 d 0 0
+246 0 - 0 0
+420 0 - 0 0

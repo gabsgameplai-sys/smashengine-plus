@@ -1,0 +1,11 @@
+# pichu: a longer dash that ends beside an idle Fox, then Thunder (down B). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_thunder_near.txt out.jsonl --ticks 800
+fighters pichu fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+338 0 B 0 -1
+340 0 - 0 0

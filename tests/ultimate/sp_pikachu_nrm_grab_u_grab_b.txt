@@ -1,0 +1,29 @@
+# pikachu: normals script 'nrm_grab2' (grab_u grab_b): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_nrm_grab_u_grab_b.txt out.jsonl --ticks 1006
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+434 0 - -0.35 0
+446 0 - 0 0
+448 0 Z 0 0
+450 0 - 0 0
+478 0 A 0 0
+480 0 - 0 0
+517 0 - 0 1
+523 0 - 0 0
+632 0 - 1 0
+660 0 - 0 0
+679 0 - 0.35 0
+686 0 - 0 0
+688 0 Z 0 0
+690 0 - 0 0
+718 0 A 0 0
+720 0 - 0 0
+756 0 A 0 0
+758 0 - 0 0
+794 0 - -1 0
+800 0 - 0 0

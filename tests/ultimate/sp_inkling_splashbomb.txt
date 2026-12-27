@@ -1,0 +1,11 @@
+# Inkling Splat Bomb (down special) thrown from 72 units away, a second one later after the first has gone off. Final Destination, items off. A recorded specification (not modelled yet).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_splashbomb.txt out.jsonl --ticks 800
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 -1
+322 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 0

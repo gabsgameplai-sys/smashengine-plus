@@ -1,0 +1,50 @@
+# The Subspace Emissary's enemies: the game's internal name (its Enm<Name> archives) -> the English name, for the asset browser's groups.
+# The match is by the enemy's look and the internal (Japanese) name against SSBWiki's Subspace Army pages (https://www.ssbwiki.com/Subspace_Army,
+# CC BY-SA; cited, not copied): inferred, not traced (the game's own English names, menu/msg/adv_enemy_name_en.msbin, are not in kind order:
+# research/brawl/subspace.md 3.1). Names this file leaves out show as the internal name.
+# enemy <internal> | <English> | <source>
+enemy EnmArman | Armank | SSBWiki
+enemy EnmAroaros | Auroros | SSBWiki
+enemy EnmBitan | Bytan | SSBWiki
+enemy EnmBombhead | Bombed | SSBWiki
+enemy EnmBoobas | Buckot | SSBWiki
+enemy EnmBosspackun | Petey Piranha | SSBWiki
+enemy EnmBotron | Roturret | SSBWiki
+enemy EnmBucyulus | Bucculus | SSBWiki
+enemy EnmCataguard | Armight | SSBWiki
+enemy EnmCrazyhand | Crazy Hand | SSBWiki
+enemy EnmCymal | Cymul | SSBWiki
+enemy EnmDekakuribo | Giant Goomba | SSBWiki
+enemy EnmDuon | Duon | SSBWiki
+enemy EnmFaulong | Trowlon | SSBWiki
+enemy EnmFlows | Floow | SSBWiki
+enemy EnmGalleom | Galleom | SSBWiki
+enemy EnmGhamgha | Gamyga | SSBWiki
+enemy EnmGhamghabase01 | Gamyga Base | SSBWiki
+enemy EnmGhamghabase02 | Gamyga Base | SSBWiki
+enemy EnmGhamghabase03 | Gamyga Base | SSBWiki
+enemy EnmGhamghabase04 | Gamyga Base | SSBWiki
+enemy EnmGyraan | Glire, Glice, Glunder | SSBWiki
+enemy EnmHammerbros | Hammer Bro | SSBWiki
+enemy EnmJdus | Jyk | SSBWiki
+enemy EnmKiller | Bullet Bill | SSBWiki
+enemy EnmKokkon | Koopa Troopa | SSBWiki
+enemy EnmKuribo | Goomba | SSBWiki
+enemy EnmMasterhand | Master Hand | SSBWiki
+enemy EnmMetaridley | Meta Ridley | SSBWiki
+enemy EnmMite | Mite | SSBWiki
+enemy EnmNgagog | Nagagog | SSBWiki
+enemy EnmPacci | Puppit | SSBWiki
+enemy EnmPatapata | Koopa Paratroopa | SSBWiki
+enemy EnmPopperam | Poppant | SSBWiki
+enemy EnmPorky | Porky | SSBWiki
+enemy EnmPrim | Primid | research/brawl/subspace.md (kind 23)
+enemy EnmRayquaza | Rayquaza | SSBWiki
+enemy EnmRidley | Ridley | SSBWiki
+enemy EnmRoada | Roader | SSBWiki
+enemy EnmRobo | R.O.B. Squad | SSBWiki
+enemy EnmShelly | Shellpod | SSBWiki
+enemy EnmSpar | Spaak | SSBWiki
+enemy EnmTaboo | Tabuu | SSBWiki
+enemy EnmTautau | Towtow | SSBWiki
+enemy EnmTeckin | Ticken | SSBWiki

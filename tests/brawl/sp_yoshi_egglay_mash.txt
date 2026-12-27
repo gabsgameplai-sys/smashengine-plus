@@ -1,0 +1,43 @@
+# Brawl specials: Yoshi lays Fox in an egg (as sp_yoshi_egglay_hit270) and Fox mashes A every 6 frames from 300 (the egg wiggles and breaks early). (Final Destination).
+fighters yoshi fox
+stage final
+items off
+
+216 0 - -127 0
+270 0 B 0 0
+272 0 - 0 0
+300 1 A 0 0
+302 1 - 0 0
+306 1 A 0 0
+308 1 - 0 0
+312 1 A 0 0
+314 1 - 0 0
+318 1 A 0 0
+320 1 - 0 0
+324 1 A 0 0
+326 1 - 0 0
+330 1 A 0 0
+332 1 - 0 0
+336 1 A 0 0
+338 1 - 0 0
+342 1 A 0 0
+344 1 - 0 0
+348 1 A 0 0
+350 1 - 0 0
+354 1 A 0 0
+356 1 - 0 0
+360 1 A 0 0
+362 1 - 0 0
+366 1 A 0 0
+368 1 - 0 0
+372 1 A 0 0
+374 1 - 0 0
+378 1 A 0 0
+380 1 - 0 0
+384 1 A 0 0
+386 1 - 0 0
+390 1 A 0 0
+392 1 - 0 0
+396 1 A 0 0
+398 1 - 0 0
+560 0 - 0 0

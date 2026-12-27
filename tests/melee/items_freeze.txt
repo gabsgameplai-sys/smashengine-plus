@@ -1,0 +1,17 @@
+# probe: items on (very high), Freezies only; Fox (port 2) picks up the first as it slides by and smash-throws it at Fox (port 1),
+# who is frozen; he smashes the third as it starts to slide; the second slides along the floor and off its end
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 17
+10 0 - 0 0
+200 0 - 127 0
+212 0 - 0 0
+255 1 A 0 0
+256 1 - 0 0
+290 1 A -127 0
+291 1 - 0 0
+600 1 - 0 0
+692 0 - 0 0 127 0
+694 0 - 0 0 0 0

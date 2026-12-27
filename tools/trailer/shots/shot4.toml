@@ -1,0 +1,174 @@
+# Shot 4: Ultimate Steve, mid-fight with an Ultimate top tier, launches it, retreats into Brawl Meta Knight's hit; Ultimate FD becomes
+# Brawl FD at the hit. Then (TRAILER-D) the camera eases out to a match view and two more fighters come at Meta Knight from both sides:
+# the Ultimate one Steve launched, back from the right, and a Melee top tier from the left; he fights both off and the clip ends a few
+# ticks after his last hit. TRAILER-C's clips (no second half, and the Melee FD -> Ultimate FD batch) are kept in shot4_c.
+title = "Shot 4: Brawl Meta Knight launches Ultimate Steve, then fights off two more"
+about = "Scripted, four fighters: Steve (P1) launches an Ultimate top tier (P3: Joker, Pikachu, Wolf), retreats into Brawl Meta Knight (P2), whose hit takes the camera's look-at and swaps Ultimate FD to Brawl FD. The camera then eases out (45 ticks) to a wide match view: P3 comes back from the right and a Melee top tier (P4: Marth, Falco, Sheik) from the left, and Meta Knight fights them off (a forward smash then a down smash; one down smash on both; a dash attack then a forward smash). The clip ends 14 ticks after his last hit."
+prefix = "s4"
+out = "shot4"
+stage = "ultimate:fd"
+seed = 404
+
+[[batch]]
+name = "mk_steve"
+kind = "script"
+transition = { to = "brawl:fd", styles = ["cut", "hex", "dissolve", "cut_slow", "hex_slow"], dissolve = 18 }
+hit = { attacker = 1, victim = 0, after = 170, min_dmg = 3 }
+opener = { attacker = 0, victim = 2, after = 100, min_dmg = 5, lead = 45, keep = 10 }
+window = [-110, 75]
+outro = { ports = [2, 3], at = 14, ease = 45 }
+end = { hits = [{ attacker = 1, victim = 3, after = 40, min_dmg = 3 }, { attacker = 1, victim = 2, after = 40, min_dmg = 3 }], post = 14 }
+solo = true
+focus = 0
+steal = { ticks = 12, also = [0] }   # (the look-at taken by Meta Knight at the hit, as shot 2's)
+cameras = ["hero", "low", "orbit", "dolly", "track", "low", "low", "hero", "orbit", "dolly", "track", "hero", "orbit", "dolly", "track", "hero", "low", "orbit"]
+search = 640
+seeds = [1]
+# ticks from GO; ports 0-based: P1 Steve (0), P2 Meta Knight (1), P3 the Ultimate opponent (2), P4 the Melee one (3); the lines as
+# shot 2's. P4 is hidden and parked above the stage until it walks in; Steve is hidden and parked once he is off the frame (his
+# respawn would come back into it), and P3, launched by Steve, is placed back at the right edge at a higher percent. Steve's entry
+# crafting table drops at P1's spawn (left), Meta Knight's side.
+
+[[batch.variants]]
+label = "joker_marth_fsmash_dsmash"
+about = "TRAILER-C's opener (Steve's forward smash on Joker, Meta Knight's dash attack on Steve); the camera eases out to the match view as Joker comes back from the right and Melee Marth walks in from the left. Meta Knight's forward smash sends Marth off to the left, then Joker dashes in and Meta Knight's down smash launches him."
+players = ["ultimate:steve", "brawl:meta_knight", "ultimate:joker", "melee:marth"]
+park = [{ port = 3, x = 0, y = 130, to = 240 }, { port = 0, x = 0, y = 140, from = 252, to = 640 }]
+edits = """
+place 100 0 -25 0 1
+place 100 1 -70 0 1
+place 100 2 37 0 -1
+percent 0 160 150
+percent 2 70 150
+percent 3 110 150
+hide 3 0 240
+hide 0 252 2000
+hide table
+place 240 3 -66 0 1
+place 240 2 68 0 -1
+percent 2 115 241
+"""
+pads = """
+0 0 - 0 0
+110 0 - 127 0
+118 0 - 0 0
+146 0 - 0 0 127 0
+149 0 - 0 0
+196 0 X -127 0
+198 0 - -127 0
+240 0 - 0 0
+0 1 - 0 0
+190 1 - 127 0
+214 1 A 127 0
+216 1 - 127 0
+234 1 - 0 0
+313 1 - 0 0 -127 0
+316 1 - 0 0
+368 1 - 0 0 0 -127
+371 1 - 0 0
+0 2 - 0 0
+142 2 - -127 0
+240 2 - 0 0
+252 2 - -40 0
+276 2 - 0 0
+353 2 - -127 0
+0 3 - 0 0
+250 3 - 40 0
+300 3 - 127 0
+"""
+
+[[batch.variants]]
+label = "pikachu_falco_dsmash"
+about = "TRAILER-C's opener (Steve's short-hop up air on Pikachu, a roll back into Meta Knight's forward smash); Pikachu comes back from the right and Melee Falco from the left, both dash in together and one down smash launches both, Falco to the left, Pikachu to the right."
+players = ["ultimate:steve", "brawl:meta_knight", "ultimate:pikachu", "melee:falco"]
+park = [{ port = 3, x = 0, y = 130, to = 260 }, { port = 0, x = 0, y = 140, from = 272, to = 640 }]
+edits = """
+place 100 0 5 0 1
+place 100 1 -22 0 1
+place 100 2 67 0 -1
+percent 0 130 150
+percent 2 115 150
+percent 3 110 150
+hide 3 0 260
+hide 0 272 2000
+hide 2 190 260
+place 260 2 68 0 -1
+place 260 3 -66 0 1
+percent 2 120 261
+hide table
+"""
+pads = """
+0 0 - 0 0
+110 0 - 127 0
+118 0 - 0 0
+144 0 X 0 0
+145 0 - 0 0
+148 0 - 0 0 0 127
+151 0 - 0 0
+206 0 R -127 0
+210 0 - 0 0
+0 1 - 0 0
+214 1 - 0 0 127 0
+217 1 - 0 0
+352 1 - 0 0 0 -127
+355 1 - 0 0
+0 2 - 0 0
+124 2 - -127 0
+138 2 X -127 0
+140 2 - -127 0
+200 2 - 0 0
+262 2 - 0 0
+270 2 - -40 0
+300 2 - -127 0
+0 3 - 0 0
+270 3 - 40 0
+315 3 - 0 0
+347 3 - 127 0
+"""
+
+[[batch.variants]]
+label = "wolf_sheik_dashattack_fsmash"
+about = "TRAILER-C's opener (Steve's down smash on Wolf, a short hop back into Meta Knight's forward smash); Wolf comes back from the right and Melee Sheik from the left. Meta Knight dash-attacks Wolf off the top right, then turns and forward-smashes Sheik as she runs in."
+players = ["ultimate:steve", "brawl:meta_knight", "ultimate:wolf", "melee:sheik"]
+park = [{ port = 3, x = 0, y = 130, to = 250 }, { port = 0, x = 0, y = 140, from = 262, to = 640 }]
+edits = """
+place 100 0 5 0 1
+place 100 1 -18 0 1
+place 100 2 67 0 -1
+percent 0 130 150
+percent 2 80 150
+percent 3 110 150
+hide 3 0 250
+hide 0 262 2000
+place 250 2 68 0 -1
+place 250 3 -66 0 1
+percent 2 150 251
+hide table
+"""
+pads = """
+0 0 - 0 0
+110 0 - 127 0
+118 0 - 0 0
+146 0 - 0 0 0 -127
+149 0 - 0 0
+192 0 X -127 0
+194 0 - -127 0
+240 0 - 0 0
+0 1 - 0 0
+206 1 - 0 0 127 0
+209 1 - 0 0
+300 1 - 127 0
+314 1 A 127 0
+316 1 - 0 0
+358 1 - 0 0 -127 0
+361 1 - 0 0
+0 2 - 0 0
+130 2 - -127 0
+252 2 - 0 0
+260 2 - -40 0
+300 2 - 0 0
+303 2 - -127 0
+0 3 - 0 0
+260 3 - 40 0
+300 3 - 127 0
+"""

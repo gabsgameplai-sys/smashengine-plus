@@ -1,0 +1,12 @@
+# popo with Nana: a full hop and a double jump (Nana's jump threshold, claim ult.nana.jump-rule). Final Destination, items off, idle Fox far away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_nj_dj.txt out.jsonl --ticks 500
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 X 0 0
+350 0 - 0 0
+375 0 X 0 0
+377 0 - 0 0

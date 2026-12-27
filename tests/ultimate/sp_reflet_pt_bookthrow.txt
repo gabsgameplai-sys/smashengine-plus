@@ -1,0 +1,19 @@
+# reflet: the spent tome thrown away: Arcfire (side special) six times (its six uses) as sp_reflet_tome_recharge, then standing: the empty book leaves in ITEM_THROW (143) as ITEM_KIND_BOOK 0x83, now named by the probe. Final Destination, items off, an idle Fox placed behind Robin (R4-U-ITEMS, divergence ult.reflet.sword-throw).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_pt_bookthrow.txt out.jsonl --ticks 1000
+fighters reflet fox
+stage end
+items off
+dummy 1
+place 300 1 70 0 -1
+320 0 B -1 0
+322 0 - 0 0
+400 0 B -1 0
+402 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0
+640 0 B -1 0
+642 0 - 0 0
+720 0 B -1 0
+722 0 - 0 0

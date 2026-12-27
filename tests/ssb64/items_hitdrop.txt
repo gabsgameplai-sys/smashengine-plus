@@ -1,0 +1,25 @@
+# A held item knocked out by a hit (ref: ftParamUpdateDamage): Fox holds the Beam Sword (mask 80) and walks up to Mario,
+# who jabs him twice (2% and 2%: the draws 36 and 38 of RandIntRange(60) beat the damage) and up-smashes him (19%,
+# the draw 17): the sword falls out as Fox flies (ftSetupDropItem), its ItemMapCollide on landing.
+# --ticks 1700
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 80
+1000 0 - 80 0
+1040 0 - 0 0
+1155 1 - 40 0
+1185 1 - 0 0
+1195 1 A 0 0
+1196 1 - 0 0
+1205 0 - -30 0
+1207 0 - 0 0
+1210 1 - 45 0
+1230 1 - 0 0
+1234 0 A 0 0
+1235 0 - 0 0
+1244 0 A 0 0
+1245 0 - 0 0
+1274 0 A 0 80
+1276 0 - 0 0
+1600 0 - 0 0

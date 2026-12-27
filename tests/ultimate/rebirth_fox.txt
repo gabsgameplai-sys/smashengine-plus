@@ -1,0 +1,11 @@
+# Fox (port 1) self-destructs off the left edge and revives; Mario stands still.
+#   probes/switch/run_probe.py tests/ultimate/rebirth_fox.txt out.jsonl --ticks 960
+# Fox (port 1, a scripted CPU) starts at x=-36 facing right; he runs left off the left edge holding
+# down, is KO'd and revives on the platform, waiting it out. Mario (port 0) gets no input.
+fighters mario fox
+stage end
+items off
+
+300 1 - -1 0
+330 1 - 0 -1
+420 1 - 0 0

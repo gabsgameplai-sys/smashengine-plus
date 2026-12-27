@@ -1,0 +1,12 @@
+# mech_shield_tilt: Fox shields from 370 and tilts the shield: up-right at 380, down-left at 410, released at 440 (PB-W-S4-MECH, claim sm4sh.guard.tilt)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_shield_tilt.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+370 1 R 0 0
+380 1 R 0.5 0.5
+410 1 R -0.5 -0.5
+440 1 - 0 0

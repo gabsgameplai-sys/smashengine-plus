@@ -1,0 +1,11 @@
+# Flat Zone X (stage/flatzonex, gw3_00.lvd; PB-U-STGBX): Mario (port 0) is placed at (0, 2.5) at tick 150, where gw3_00's gimmick platforms sit
+# in the lvd (local to their bones), then at (-95, -30) at tick 1000 (the left building's balconies); is there a floor at either place?
+#   probes/switch/run_probe.py tests/ultimate/stage_fz_probe.txt out.jsonl --ticks 2000 --headless
+fighters mario fox
+stage flatzonex
+items off
+dummy 1
+place 150 0 0 2.5 1
+place 1000 0 -95 -30 1
+
+2000 0 - 0 0

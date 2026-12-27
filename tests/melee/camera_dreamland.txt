@@ -1,0 +1,24 @@
+# Match camera on Dream Land N64 (oldpupupu): its camera params differ from Final Destination's
+# (track ratio 1, fixed zoom 1, smoothing 1, pitch/yaw factors 0.2/0.15). Fox (port 0) jumps to
+# the top platform and back; Marth (port 1) runs off the right edge and falls to a KO, so the
+# camera loses a subject (Sleep: inactive), then gains it back on the revival platform (Rebirth:
+# the box at the platform's end point) and follows it down after RebirthWait.
+# GO is at tick 123; input before that is ignored.
+fighters fox marth
+stage oldpupupu
+skip_entry
+items off
+
+# Fox: full jump + double jump to the top platform
+140 0 X 0 0
+146 0 - 0 0
+150 1 - 127 0
+166 0 X 0 0
+168 0 - 0 0
+# Marth ran off the right edge
+250 1 - 0 0
+# Fox: drop back down, run left
+300 0 - 0 -127
+304 0 - 0 0
+330 0 - -127 0
+360 0 - 0 0

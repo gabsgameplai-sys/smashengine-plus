@@ -1,0 +1,12 @@
+# Brawl specials: Samus, a full Charge Shot (stored by the auto-cancel) fired later, whiffed (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+224 0 - 0 0
+420 0 B 0 0
+424 0 - 0 0
+600 0 - 0 0
+# --ticks 500

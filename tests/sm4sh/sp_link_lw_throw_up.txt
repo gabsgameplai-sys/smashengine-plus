@@ -1,0 +1,12 @@
+# sp_link_lw_throw_up: Link pulls a bomb and throws it up (A with the stick tilted up: ItemLightThrowHi, Throw_Item2) (S4P-G1, playtest 2026-12-20)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_lw_throw_up.txt out.jsonl --ticks 560
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 -1
+303 0 - 0 0
+358 0 - 0 0.4
+360 0 A 0 0.4
+361 0 - 0 0

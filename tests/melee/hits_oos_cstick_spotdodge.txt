@@ -1,0 +1,19 @@
+# The C-stick spot dodge out of shield (ftCo_8009980C: the main stick smashed down first, else ftCo_800DF8E8, the C-stick y
+# at x314 or below, with no timer; claim melee.input.cstick-oos-spotdodge). Port 0 shields with the main stick neutral: the
+# C-stick down at 215 (two ticks), and in GuardOff (the shield let go at 320, the C-stick down at 322; ftCo_GuardOff_IASA
+# also calls ftCo_8009980C). Sticks are raw PADStatus values. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+200 0 R 0 0 0 0 0 255
+215 0 R 0 0 0 -127 0 255
+217 0 - 0 0
+300 0 R 0 0 0 0 0 255
+320 0 - 0 0
+322 0 - 0 0 0 -127
+324 0 - 0 0
+400 0 - 0 0

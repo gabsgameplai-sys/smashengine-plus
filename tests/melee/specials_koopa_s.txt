@@ -1,0 +1,13 @@
+# Bowser's Koopa Klaw (ref: ftkoopaspecials.c) into a standing dummy on Final Destination: a run up to it, then side B. The Klaw's grab hitbox (SpecialSStart), the held fighter's CaptureDamageKoopa and CaptureWaitKoopa (pinned to Bowser's TransN2, the grab timer), the bite, and the grab running out (CatchCut / CaptureCut).
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+232 0 B 100 0
+233 0 - 0 0
+480 0 - 0 0

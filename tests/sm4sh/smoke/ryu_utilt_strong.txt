@@ -1,0 +1,13 @@
+# Ryu holds the attack button with the stick up: the strong up tilt (motion 0x218). Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 41 536
+# expect: absent 0 41 535
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0.5
+400 0 - 0 0

@@ -1,0 +1,10 @@
+# Brawl: Zero Suit Samus: Flip Jump at a Marth dummy, from close.
+fighters szerosuit marth
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+243 0 - 0 0
+280 0 B 0 -127
+282 0 - 0 0

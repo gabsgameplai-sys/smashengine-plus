@@ -1,0 +1,4 @@
+# Results screen (stage/melee/STGRESULT_en.PAC): the results scene's own stage file; no stage module of its own.
+stage st_result | Results screen | RESULT_en
+name StgResult00 | backdrop | results backdrop | inferred | the model's own name; model data 0 of the results stage |
+name InfResult* | prop | results panel element | inferred | the model's own name (Inf: the info / HUD layer), the results scene's panels and marks |

@@ -1,0 +1,12 @@
+# wario: a dash at an idle Fox, a full jump toward him and Waft (down B) held 60 ticks in the air, released over him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_w42g_waft_air.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - -1 0
+342 0 B 0 -1
+402 0 - 0 0

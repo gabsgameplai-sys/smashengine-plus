@@ -1,0 +1,18 @@
+# Ganondorf's Dark Dive (Captain Falcon's Falcon Dive code with Ganondorf's attributes; ref:
+# ftGanon/ftganon.c, ftcaptainspecialhi.c) on Final Destination. Port 0 dashes next to port 1,
+# short hops and dives as port 1 full hops: the airborne catch (the caught fighter pinned to
+# Ganondorf's TransN2 in CaptureCaptain), the throw's explosion, the fall and landing.
+fighters ganon ganon
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+198 0 - 0 0
+236 0 X 0 0
+237 0 - 0 0
+239 1 X 0 0
+242 0 B 0 100
+243 0 - 0 0
+245 1 - 0 0
+400 0 - 0 0

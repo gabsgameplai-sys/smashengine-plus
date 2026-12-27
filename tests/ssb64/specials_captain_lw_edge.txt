@@ -1,0 +1,16 @@
+# Captain Falcon's Falcon Kick off a stage's edge (ref: ftcaptainspeciallw.c): the ground kick runs off the edge
+# (ftCaptainSpecialLwSetAir: airborne, the status kept; before the script's flag 3 the kick does not stop at an
+# edge), goes on in the air (SpecialLwAir, from the script's flag 1 == 2) and strikes the wall below the edge
+# (flag 1 == 1: SpecialLwBound), then falls. Then a second kick from the ground started near the edge.
+# Hyrule Castle: Falcon 0 at x=-2400 facing right (turned left first), Mario 1 at x=-1110 facing left, a dummy.
+fighters captain mario
+stage hyrule
+skip_entry
+dummy 1
+
+# turn round (a walk left, then stop) and kick left, off the left edge at x=-2676
+400 0 - -50 0
+404 0 - 0 0
+420 0 B 0 -80
+421 0 - 0 0
+700 0 - 0 0

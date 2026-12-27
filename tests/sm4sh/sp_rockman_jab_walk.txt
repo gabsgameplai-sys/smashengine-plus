@@ -1,0 +1,12 @@
+# rockman taps A from his spawn, then holds the stick forward with A up (the 2026-12-20 playtest's note: the jab's walk-fire status
+# 0x15a must walk). 120 from a standing Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rockman_jab_walk.txt out.jsonl --ticks 520
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 0
+382 0 - 0 0
+386 0 - 0.9 0
+440 0 - 0 0

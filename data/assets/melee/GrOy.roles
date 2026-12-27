@@ -1,0 +1,20 @@
+stage GrOy | Yoshi's Island (N64) | groldyoshi.c
+gobj 0 | logic | map anchors (no meshes) | traced | groldyoshi.c:stageGObj0_OnInit | 22 joints, no meshes; on_init only Ground_StartMapAnim
+gobj 1 | sky | sky backdrop | traced | groldyoshi.c:grOldYoshi_8020E978 | anim set 0; XLU/root flags via grMaterial_801C8858; draw pass 2 (far); one joint carrying 21 meshes
+depth 1 | far
+pass 1 | 2 | groldyoshi.c:grOldYoshi_8020E978
+gobj 2 | platform | three sinking cloud platforms | traced | groldyoshi.c:grOldYoshi_8020EAFC,grOldYoshi_8020EC10 | InitMapColl links coll lines 0,1,2 to joints 1,5,9; each cloud sinks (spring-damper) while stood on, then plays anim 2 and vanishes, later returns
+joint 2 1 | platform | cloud platform 1 | traced | groldyoshi.c:grOldYoshi_8020EAFC | collision line 0; Y translation = rest Y minus sink amount
+joint 2 5 | platform | cloud platform 2 | traced | groldyoshi.c:grOldYoshi_8020EAFC | collision line 1
+joint 2 9 | platform | cloud platform 3 | traced | groldyoshi.c:grOldYoshi_8020EAFC | collision line 2
+moves 2 1 | spring-damper sink while a fighter stands on it, then anim set 2 vanish, hide, wait, reappear | groldyoshi.c:grOldYoshi_8020EC10
+moves 2 5 | same | groldyoshi.c:grOldYoshi_8020EC10
+moves 2 9 | same | groldyoshi.c:grOldYoshi_8020EC10
+effect 2 1 | 0x7530 | puff (grLib_801C97DC id 30000) when the cloud begins to vanish; same for joints 5 and 9 | groldyoshi.c:grOldYoshi_8020EC10
+gobj 3 | prop | random background visitor (one of 5 child pieces shown at a time) | traced | groldyoshi.c:grOldYoshi_8020EFCC,grOldYoshi_8020F088 | root hidden; after a random delay picks child joint 1-5, unhides it, plays anim 0 once at a random Y offset, hides it again; pass 2
+pass 3 | 2 | groldyoshi.c:grOldYoshi_8020EFCC
+gobj 4 | geometry | main stage body | inferred | groldyoshi.c:grOldYoshi_8020E9F0,grOldYoshi_8020EA64 | InitMapCollAndAnim plus UpdateMapColl each frame (static collision lines live in the stage collision data, no GrJoint links); pass 1; callbacks flags 0xC0000000, the marker other stages put on their main stage
+pass 4 | 1 | groldyoshi.c:grOldYoshi_8020E9F0
+gobj 5 | backdrop | animated scenery | inferred | groldyoshi.c:grOldYoshi_8020EA8C | InitMapCollAndAnim but no collision links in its descriptor, so animation only; pass 1; no per-frame logic
+depth 5 | mid
+pass 5 | 1 | groldyoshi.c:grOldYoshi_8020EA8C

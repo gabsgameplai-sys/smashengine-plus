@@ -1,0 +1,14 @@
+# littlemac: normals script 'nrm_air' (nair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_littlemac_air.txt out.jsonl --ticks 463
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+334 0 - 0 0
+367 0 X 0 0
+369 0 - 0 0
+372 0 A 0 0
+374 0 - 0 0
+375 0 - 0 0

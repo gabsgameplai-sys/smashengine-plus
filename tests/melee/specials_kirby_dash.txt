@@ -1,0 +1,12 @@
+# Kirby's dash attack (ref: ftkirbyattackdash.c): his own AttackDash state (msid 351, ftCo_SM_AttackDash's animation), on
+# the ground against Mario.
+fighters kirby mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+140 0 A 127 0
+142 0 - 0 0
+260 0 - 0 0

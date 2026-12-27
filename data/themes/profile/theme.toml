@@ -1,0 +1,6 @@
+# Profile: the select screen as one tall box per player (ui/cssprofile.h, FRONTEND §3.13 "The profile layout"): the player's own games and
+# fighters lists at the left, the fighter live in profile, waist up, in its idle. Any games.
+name = "Profile"
+unlisted = true                      # kept out of the release's theme lists (research/ui/ship_plan.md "Themes"); --theme still names it
+background = "default"
+character_select = "profile"

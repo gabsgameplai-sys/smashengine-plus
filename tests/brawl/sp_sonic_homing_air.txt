@@ -1,0 +1,12 @@
+# Brawl specials: Sonic's Homing Attack (neutral B) from a hop toward Fox (Final Destination).
+# Port 0 (Sonic, x=+60) jumps left on tick 215, presses B in the air on tick 245 and flies at the dummy (port 1, Fox, x=-60).
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 X -127 0
+217 0 - -127 0
+245 0 B 0 0
+247 0 - 0 0
+500 0 - 0 0

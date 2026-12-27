@@ -1,0 +1,17 @@
+# pikachu: normals script 'nrm_smash' (usmash dsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikachu_nrm_usmash_dsmash.txt out.jsonl --ticks 1503
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+434 0 - -0.35 0
+448 0 - 0 0
+450 0 - 0 0 0 1
+452 0 - 0 0
+798 0 - -1 0
+828 0 - 0 0
+847 0 - 0 0 0 -1
+849 0 - 0 0

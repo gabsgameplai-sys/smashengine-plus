@@ -1,0 +1,37 @@
+# sp_luigi_s_misfire: Luigi's Green Missile tapped 15 times, alternating sides; the game misfires the 13th (2117: its draw 0.033 under column 18's 10 %), the sim takes the game's draws (PT2 SM4-LUIGICHAR, playtest 2026-12-22)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_luigi_s_misfire.txt out.jsonl --ticks 2600
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+301 0 - 0 0
+450 0 B -1 0
+451 0 - 0 0
+600 0 B 1 0
+601 0 - 0 0
+750 0 B -1 0
+751 0 - 0 0
+900 0 B 1 0
+901 0 - 0 0
+1050 0 B -1 0
+1051 0 - 0 0
+1200 0 B 1 0
+1201 0 - 0 0
+1350 0 B -1 0
+1351 0 - 0 0
+1500 0 B 1 0
+1501 0 - 0 0
+1650 0 B -1 0
+1651 0 - 0 0
+1800 0 B 1 0
+1801 0 - 0 0
+1950 0 B -1 0
+1951 0 - 0 0
+2100 0 B 1 0
+2101 0 - 0 0
+2250 0 B -1 0
+2251 0 - 0 0
+2400 0 B 1 0
+2401 0 - 0 0

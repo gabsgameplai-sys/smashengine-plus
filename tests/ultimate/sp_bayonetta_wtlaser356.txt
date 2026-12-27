@@ -1,0 +1,10 @@
+# bayonetta: standing still; Fox shoots his laser at 340 (it reaches her at 358) and she spot-dodges at 356 (down + shield): Bat Within by an article hit. Final Destination, items off. 54f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtlaser356.txt out.jsonl --ticks 520
+fighters bayonetta fox
+stage end
+items off
+
+340 1 B 0 0
+342 1 - 0 0
+356 0 R 0 -1
+358 0 - 0 0

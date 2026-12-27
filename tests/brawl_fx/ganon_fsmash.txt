@@ -1,0 +1,9 @@
+# Brawl: Ganondorf forward smash on Final Destination, effects only (tools/fxrec.sh).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 - 0 0 -127 0
+223 0 - 0 0 0 0
+330 0 - 0 0

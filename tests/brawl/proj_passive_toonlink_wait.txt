@@ -1,0 +1,12 @@
+# Brawl passive shield: Fox's blaster at a standing Toon Link dummy (Final Destination).
+# Port 0 (Fox, x=+60) taps B twice; port 1 (Toon Link, x=-60) stands in Wait.
+# Expect: as Link's (claim brawl.link.passive-shield): the bullets meet the shield part and end.
+fighters fox toonlink
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0

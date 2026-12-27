@@ -1,0 +1,20 @@
+# Brawl specials: Marth's Dancing Blade, four hits, on a standing dummy (Final Destination).
+# Port 0 (Marth) runs left from tick 215 to 251, then presses side-B on ticks 285, 300, 315 and 333 (the last
+# two with the stick up and down); port 1 (Fox) is a dummy.
+# Expect: SpecialS1..4 (0x113, 0x11A, 0x11B, 0x11C: ftMarthStatusUniqProcessSpecialS, root motion on the
+# ground), each hit connecting.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+251 0 - 0 0
+285 0 B -100 0
+287 0 - 0 0
+300 0 B 0 0
+302 0 - 0 0
+315 0 B 0 100
+317 0 - 0 0
+333 0 B 0 -100
+335 0 - 0 0

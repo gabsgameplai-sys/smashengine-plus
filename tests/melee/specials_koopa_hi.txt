@@ -1,0 +1,14 @@
+# Bowser's Whirling Fortress (ref: ftkoopaspecialhi.c) into a standing dummy on Final Destination: a run up to it, then up B with the stick a little forward. The spin on the ground is driven by the stick (x68 acceleration, x60 top speed) until the script's cmd_vars[0], its shell hurtboxes (cmd_vars[2], ftKp_SpecialN_80135780), the multi-hit, the end into Wait.
+# GO is at tick 123.
+fighters koopa koopa
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+250 0 B 30 127
+251 0 - 30 0
+330 0 - 0 0
+560 0 - 0 0

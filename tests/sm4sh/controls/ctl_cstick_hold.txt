@@ -1,0 +1,22 @@
+# Controls verification (research/ui/controls_plan.md 3 and 4.4, claim sm4sh.input.cstick-smash-hold): Mario (port 0) on the
+# ground, the C-stick held forward (300), up (420), down (540) for 60 ticks; tapped forward for 2 ticks (660); a stick forward
+# smash with A held 60 ticks (780: the charge, for comparison). Fox (port 1) stands still. Not a suite scenario (a recording
+# for the C-stick smash hold option): build-sim/sm4sh/controls/ctl_cstick_hold.jsonl.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/controls/ctl_cstick_hold.txt out.jsonl --ticks 920
+# Sticks are the game's own floats (-1..1); GO at tick 228.
+fighters mario fox
+stage end
+items off
+
+300 0 - 0 0 1 0
+360 0 - 0 0 0 0
+420 0 - 0 0 0 1
+480 0 - 0 0 0 0
+540 0 - 0 0 0 -1
+600 0 - 0 0 0 0
+660 0 - 0 0 1 0
+662 0 - 0 0 0 0
+780 0 A 1 0
+781 0 A 0 0
+840 0 - 0 0
+900 0 - 0 0

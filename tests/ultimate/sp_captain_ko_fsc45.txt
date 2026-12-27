@@ -1,0 +1,12 @@
+# captain: a dash at an idle Fox (110% damage), then a forward smash held 45 ticks (more damage, more hitlag). Recorded to find when a knock-out hit's stop is cut short (claim ult.hit.ko-stop-cut). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_captain_ko_fsc45.txt out.jsonl --ticks 440
+fighters captain fox
+stage end
+items off
+dummy 1
+percent 1 110
+
+300 0 - -1 0
+322 0 - 0 0
+328 0 A -1 0
+373 0 - 0 0

@@ -1,0 +1,11 @@
+# Brawl specials: Ice Climbers (Popo, x=+60, Nana beside him) Squall Hammer in the air (Final Destination).
+# Port 0 plays, port 1 (Fox, x=-60) is a dummy.
+fighters popo fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+240 0 B -127 0
+242 0 - 0 0

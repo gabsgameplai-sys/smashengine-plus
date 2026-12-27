@@ -1,0 +1,19 @@
+# Staleness: Mario forward-smashes Fox (a no-input dummy) twice. The second use of the move finds
+# the first in Mario's queue and deals 0.75 of its damage (ftParamGetStale).
+# Hyrule Castle; GO at tick ~391. Fox is knocked to x~-160 and is up again by tick ~739.
+fighters mario fox
+stage hyrule
+skip_entry
+dummy 1
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 A 80 0
+461 0 - 0 0
+# walk after him and smash again once he stands
+560 0 - 80 0
+572 0 - 0 0
+750 0 A 80 0
+751 0 - 0 0

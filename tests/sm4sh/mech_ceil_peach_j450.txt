@@ -1,0 +1,23 @@
+# mech_ceil_peach_j450: Peach (150%) drops from FD's left ledge and floats under its slanted underside; Fox drops from the ledge after her, double-jumps and his up air sends her up into the underside (Fox's jump at 450, the up air at 453: the hit under the middle of line 3, as div sm4sh.wall.ceiling-unrecorded suggested); no tech (PB-W-S4-MECH7, the ceiling's bounce / tech)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ceil_peach_j450.txt out.jsonl --ticks 580
+fighters peach fox
+stage end
+items off
+human 1
+percent 0 150
+
+300 0 - -1 0
+300 1 - -1 0
+330 0 - 1 0
+345 0 - 0 0
+369 1 - 1 0
+372 0 - 0 -1
+373 0 - 0.6 0
+373 1 - 0 0
+397 0 X 0 -1
+430 1 - 0 -1
+431 1 - 1 0
+450 1 X 0 0
+451 1 - 0 0
+453 1 A 0 1
+455 1 - 0 0

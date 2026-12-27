@@ -1,0 +1,14 @@
+# Vanish's departure burst (ref: itseakvanish.c, article 2's state 0 script: a fire hitbox of 12 damage, size 26 shrinking to 4 and 2
+# over its first 14 frames, kept through what it hits; it_802B1C60 spawns it at her hip when the travel begins): a run up to the
+# dummy, then up B beside it. The burst launches the dummy; her own travel goes on straight up, invisible. GO is at tick 123.
+fighters sheik fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+195 0 - 0 0
+225 0 B 0 127
+226 0 - 0 127
+300 0 - 0 0

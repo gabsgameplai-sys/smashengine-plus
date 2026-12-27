@@ -1,0 +1,12 @@
+# Brawl: Ness's PK Flash on the ground: B tap, then the stick steers the ball (Final Destination).
+# Port 0 (Ness, x=+60) taps B on tick 220; port 1 (Fox) is a dummy.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+250 0 - 0 100
+280 0 - 100 0
+310 0 - 0 0

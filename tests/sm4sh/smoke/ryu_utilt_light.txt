@@ -1,0 +1,14 @@
+# Ryu taps the attack button with the stick up: the light up tilt (motion 0x217, status 0x29). Smoke scenario, see
+# ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: seen 0 41 535
+fighters ryu fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 A 0 0.5
+391 0 - 0 0.5
+400 0 - 0 0

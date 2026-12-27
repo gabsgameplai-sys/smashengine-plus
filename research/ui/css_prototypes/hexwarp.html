@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hex Warp</title>
+<style>
+  :root { --bg: #0e0e18; --fg: #e1e1ee; --dim: #8282a0; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px -apple-system, system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: fixed; right: 12px; bottom: 12px; background: #0a0a12e8; border: 1px solid #3a3a52; border-radius: 8px; padding: 10px 12px; width: 270px; }
+  #ui label { display: grid; grid-template-columns: 92px 1fr 42px; align-items: center; gap: 6px; margin: 4px 0; color: var(--dim); }
+  #ui input[type=range] { width: 100%; }
+  #ui .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  #ui button, #ui select { background: #26263a; color: var(--fg); border: 1px solid #44445e; border-radius: 5px; padding: 3px 8px; font: inherit; }
+  #ui .v { color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+  #hint { color: var(--dim); margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <label>strength<input id="amp" type="range" min="0" max="3" step="0.01" value="1.2"><span class="v" id="ampv"></span></label>
+  <label>ramp period<input id="period" type="range" min="2" max="40" step="0.5" value="14"><span class="v" id="periodv"></span></label>
+  <label>flow speed<input id="speed" type="range" min="0" max="2" step="0.01" value="0.35"><span class="v" id="speedv"></span></label>
+  <label>noise scale<input id="scale" type="range" min="0.1" max="3" step="0.01" value="0.9"><span class="v" id="scalev"></span></label>
+  <label>octaves<input id="oct" type="range" min="1" max="7" step="1" value="5"><span class="v" id="octv"></span></label>
+  <label>domain warp<input id="warp" type="range" min="0" max="3" step="0.01" value="1.0"><span class="v" id="warpv"></span></label>
+  <label>grid angle<input id="angle" type="range" min="0" max="30" step="0.5" value="10"><span class="v" id="anglev"></span></label>
+  <label>cell size<input id="size" type="range" min="25" max="90" step="1" value="52"><span class="v" id="sizev"></span></label>
+  <div class="row">
+    <select id="mode">
+      <option value="pulse">ramp: pulse (build, release)</option>
+      <option value="grow">ramp: grow and hold</option>
+      <option value="saw">ramp: build, snap back</option>
+      <option value="fixed">ramp: off (fixed)</option>
+    </select>
+    <button id="pause">pause</button>
+    <button id="restart">restart</button>
+  </div>
+  <div id="hint">space: pause · r: restart · h: hide panel</div>
+</div>
+<script>
+// ---- noise: 3D gradient noise (x, y, time), fBm, domain warp ----
+const P = new Uint8Array(512);
+(function seed(s) {
+  const p = [...Array(256).keys()];
+  for (let i = 255; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [p[i], p[j]] = [p[j], p[i]]; }
+  for (let i = 0; i < 512; i++) P[i] = p[i & 255];
+})(1234567);
+const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+const lerp = (a, b, t) => a + (b - a) * t;
+function grad(h, x, y, z) {
+  const u = h & 15, a = u < 8 ? x : y, b = u < 4 ? y : (u === 12 || u === 14 ? x : z);
+  return ((u & 1) ? -a : a) + ((u & 2) ? -b : b);
+}
+function noise3(x, y, z) {
+  const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+  x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+  const u = fade(x), v = fade(y), w = fade(z);
+  const A = P[X] + Y, AA = P[A] + Z, AB = P[A + 1] + Z, B = P[X + 1] + Y, BA = P[B] + Z, BB = P[B + 1] + Z;
+  return lerp(lerp(lerp(grad(P[AA], x, y, z), grad(P[BA], x - 1, y, z), u),
+                   lerp(grad(P[AB], x, y - 1, z), grad(P[BB], x - 1, y - 1, z), u), v),
+              lerp(lerp(grad(P[AA + 1], x, y, z - 1), grad(P[BA + 1], x - 1, y, z - 1), u),
+                   lerp(grad(P[AB + 1], x, y - 1, z - 1), grad(P[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+}
+function fbm(x, y, z, oct) {
+  let s = 0, a = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { s += a * noise3(x * f, y * f, z + i * 17.3); f *= 2.02; a *= 0.5; }
+  return s;
+}
+// displacement at a screen point (in cell units): domain-warped fBm, two channels
+function displace(x, y, t, S) {
+  const k = S.scale / 6;                          // noise features ~6 cells wide at scale 1
+  let px = x * k, py = y * k;
+  if (S.warp > 0) {
+    const wx = fbm(px + 5.2, py + 1.3, t * 0.5, 3), wy = fbm(px + 9.7, py + 2.8, t * 0.5, 3);
+    px += S.warp * wx; py += S.warp * wy;
+  }
+  return [fbm(px, py, t, S.oct), fbm(px + 31.4, py + 47.2, t, S.oct)];
+}
+
+// ---- the layout: left player column, angled hex lattice bleeding off the edges ----
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const N = 216;
+const SRC = [["#8a6a44", 12], ["#4a6a9a", 14], ["#6a4a9a", 13], ["#3f8078", 19], ["#9a4a5e", 31], ["#6a6a86", 127]];
+const TINT = SRC.flatMap(([c, n]) => Array(n).fill(c));
+const PC = ["#e8413c", "#3c78e8", "#f0c030", "#3cc060"];
+let W, H, DPR, grid;
+
+function build(S) {
+  DPR = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  const R = S.size, th = S.angle * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+  const rot = (x, y) => [x * c - y * s, x * s + y * c];
+  const a1 = rot(Math.sqrt(3) * R, 0), a2 = rot(Math.sqrt(3) * R / 2, 1.5 * R);
+  const V = [...Array(6).keys()].map(k => rot(R * Math.cos((90 + 60 * k) * Math.PI / 180), R * Math.sin((90 + 60 * k) * Math.PI / 180)));
+  const MW = Math.round(W * 0.13), ox = MW + (W - MW) / 2, oy = H / 2;
+  const K = Math.ceil(Math.max(W, H) / R) + 4;
+  const cells = [];
+  for (let j = -K; j <= K; j++) for (let i = -2 * K; i <= 2 * K; i++) {
+    const px = ox + i * a1[0] + j * a2[0], py = oy + i * a1[1] + j * a2[1];
+    const vs = V.map(([vx, vy]) => [px + vx, py + vy]);
+    if (Math.max(...vs.map(v => v[0])) < -3 * R || Math.min(...vs.map(v => v[0])) > W + 3 * R ||
+        Math.max(...vs.map(v => v[1])) < -3 * R || Math.min(...vs.map(v => v[1])) > H + 3 * R) continue;
+    const full = vs.every(([x, y]) => x >= MW + 6 && x <= W - 2 && y >= 2 && y <= H - 2);
+    cells.push({ j, i, px, py, vs, full });
+  }
+  cells.sort((a, b) => a.j - b.j || a.i - b.i);
+  let k = 0;
+  for (const cl of cells) cl.who = cl.full && k < N ? k++ : -1;
+  grid = { cells, R, MW };
+}
+
+// ---- state and controls ----
+const $ = id => document.getElementById(id);
+const S = {};
+const keys = ["amp", "period", "speed", "scale", "oct", "warp", "angle", "size"];
+function read() {
+  for (const k of keys) { S[k] = parseFloat($(k).value); $(k + "v").textContent = S[k]; }
+  S.mode = $("mode").value;
+}
+let rebuild = true;
+for (const k of keys) $(k).addEventListener("input", () => { read(); if (k === "angle" || k === "size") rebuild = true; });
+$("mode").addEventListener("change", read);
+let paused = false, clock = parseFloat(new URLSearchParams(location.search).get("t")) || 0, last = performance.now();
+const pause = () => { paused = !paused; $("pause").textContent = paused ? "play" : "pause"; };
+$("pause").onclick = pause;
+$("restart").onclick = () => { clock = 0; };
+addEventListener("keydown", e => {
+  if (e.key === " ") { pause(); e.preventDefault(); }
+  if (e.key === "r") clock = 0;
+  if (e.key === "h") $("ui").style.display = $("ui").style.display === "none" ? "" : "none";
+});
+addEventListener("resize", () => rebuild = true);
+read();
+
+// strength envelope 0..1 over time
+function envelope(t) {
+  const p = S.period, u = t / p;
+  switch (S.mode) {
+    case "pulse": return 0.5 - 0.5 * Math.cos(2 * Math.PI * u);
+    case "grow": { const x = Math.min(1, u); return x * x * (3 - 2 * x); }
+    case "saw": { const x = u - Math.floor(u); return x * x; }
+    default: return 1;
+  }
+}
+
+function figure(x, y, h, col) {
+  cx.fillStyle = col;
+  const r = h * 0.09;
+  cx.beginPath(); cx.arc(x, y + r, r, 0, 7); cx.fill();
+  cx.fillRect(x - h * 0.13, y + 2.2 * r, h * 0.26, h * 0.4);
+  cx.fillRect(x - h * 0.11, y + h * 0.6, h * 0.09, h * 0.4);
+  cx.fillRect(x + h * 0.02, y + h * 0.6, h * 0.09, h * 0.4);
+}
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) clock += dt;
+  if (rebuild) { build(S); rebuild = false; }
+  const env = envelope(clock), amp = S.amp * env * grid.R * 2.2;   // pixels at full strength
+  const t = clock * S.speed;
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.fillStyle = "#0e0e18"; cx.fillRect(0, 0, W, H);
+  // displacement is a continuous function of position, so shared vertices move together: the
+  // hexes stay interlocked while the field bends them
+  const memo = new Map();
+  const D = (x, y) => {
+    const key = Math.round(x * 4) + "," + Math.round(y * 4);
+    let d = memo.get(key);
+    if (!d) { d = displace(x / grid.R, y / grid.R, t, S); memo.set(key, d); }
+    return [x + d[0] * amp, y + d[1] * amp];
+  };
+  const shrink = 0.93;
+  const hovered = [];
+  for (const cl of grid.cells) {
+    const pts = cl.vs.map(([x, y]) => D(x, y));
+    const [cxp, cyp] = D(cl.px, cl.py);
+    const ptsIn = pts.map(([x, y]) => [cxp + (x - cxp) * shrink, cyp + (y - cyp) * shrink]);
+    cx.beginPath();
+    ptsIn.forEach(([x, y], n) => n ? cx.lineTo(x, y) : cx.moveTo(x, y));
+    cx.closePath();
+    if (cl.who >= 0) {
+      cx.fillStyle = TINT[cl.who]; cx.fill();
+      cx.strokeStyle = "#15151f"; cx.lineWidth = 1; cx.stroke();
+      cx.save(); cx.clip();
+      figure(cxp, cyp - grid.R * 0.62, grid.R * 1.25, "#00000055");
+      cx.restore();
+      if (cl.who === 40 || cl.who === 3 || cl.who === 77 || cl.who === 150) hovered.push([cl, ptsIn, cxp, cyp]);
+    } else {
+      cx.fillStyle = "#2c2c40"; cx.fill();
+      cx.strokeStyle = "#44445e"; cx.lineWidth = 1.5; cx.stroke();
+    }
+  }
+  // cursors ride the warped cells
+  const who = { 40: 0, 3: 1, 77: 2, 150: 3 };
+  for (const [cl, pts, x, y] of hovered) {
+    const p = who[cl.who];
+    if (p === 0) {
+      cx.beginPath(); pts.forEach(([a, b], n) => n ? cx.lineTo(a, b) : cx.moveTo(a, b)); cx.closePath();
+      cx.strokeStyle = "#e8e8ff"; cx.lineWidth = 3; cx.stroke();
+    }
+    const r = grid.R * 0.45;
+    cx.fillStyle = PC[p]; cx.strokeStyle = "#000"; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(x + r, y + r, 9, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = "#000"; cx.font = "bold 12px system-ui"; cx.fillText(p + 1, x + r - 4, y + r + 4);
+  }
+  // player column over the field
+  const pad = 10, MW = grid.MW, ph = (H - pad * 5) / 4;
+  ["FOX", "MARIO", "PIKACHU", "KIRBY"].forEach((nm, p) => {
+    const y = pad + p * (ph + pad);
+    cx.fillStyle = "#1e1e2e"; cx.fillRect(pad, y, MW - 2 * pad, ph);
+    cx.strokeStyle = PC[p]; cx.lineWidth = 3; cx.strokeRect(pad, y, MW - 2 * pad, ph);
+    figure(pad + (MW - 2 * pad) / 2, y + ph * 0.1, ph * 0.62, "#3a3a52");
+    cx.fillStyle = "#0a0a12e0"; cx.fillRect(pad, y + ph - 34, MW - 2 * pad, 34);
+    cx.fillStyle = PC[p]; cx.font = "18px system-ui"; cx.fillText("P" + (p + 1), pad + 8, y + 24);
+    cx.fillStyle = "#e1e1ee"; cx.font = "16px system-ui"; cx.fillText(nm, pad + 8, y + ph - 11);
+  });
+  // strength meter
+  cx.fillStyle = "#8282a0"; cx.font = "12px system-ui";
+  cx.fillText(`t ${clock.toFixed(1)} s   strength ${(env * S.amp).toFixed(2)}`, MW + 12, H - 12);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Smash 4 passive shield: Fox (port 0) fires his blaster at a standing Toon Link dummy (port 1). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/proj_passive_toonlink_wait.txt out.jsonl --ticks 420
+# As Link's (claim sm4sh.link.passive-shield), size 2.4. The game: each laser meets his shield (0x157,
+# the same push as Link's). The sim: hit.
+fighters fox toonlink
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+301 0 - 0 0
+343 0 B 0 0
+344 0 - 0 0

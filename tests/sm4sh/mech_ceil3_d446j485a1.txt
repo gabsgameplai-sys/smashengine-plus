@@ -1,0 +1,30 @@
+# mech_ceil3_d446j485a1: Peach (150%) drops through Battlefield's left platform and catches the left ledge (384); Fox, running after her, catches it at 395 while she is still in CliffCatch: she is robbed (CliffRobbed 0x108) on her first CliffWait tick (405) and floats off the stage; the rest of the script (Fox's up air under the underside) misses (PB-W-S4-MECH9; the ceiling's try is mech_ceil4_*)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_ceil3_d446j485a1.txt out.jsonl --ticks 640
+fighters peach fox
+stage battlefield
+items off
+human 1
+percent 0 150
+
+300 0 - 0 -1
+300 1 - 0 -1
+304 0 - 0 0
+304 1 - 0 0
+330 1 - -1 0
+340 0 - -1 0
+370 0 - 1 0
+385 0 - 0 0
+385 1 - 1 0
+400 1 - 0 0
+410 0 - 0 -1
+411 0 - 0.6 0
+436 0 X 0 -1
+439 0 X 1 0
+446 1 - 0 -1
+447 1 - 1 0
+461 0 X -1 0
+467 0 X 0 0
+485 1 X 0 0
+486 1 - 0 0
+486 1 A 0 1
+488 1 - 0 0

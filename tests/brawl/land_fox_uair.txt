@@ -1,0 +1,23 @@
+# Brawl aerial landing: Fox's uair (the C-stick) landing three ways (Final Destination).
+# Port 0 (x=+60, facing left) short-hops on 220 and attacks at once (229), short-hops on 340 and attacks
+# late in the hop (352), full-hops on 460 and attacks on the way down (490); port 1 is a dummy.
+# Expect: Attack_Air (0x33), then on landing Landing_Attack_Air (0x18) playing LandingAirHi at its end frame /
+# (landing lag x (1 + IC 3232)) while the aerial's RA-Bit 30 (its lag window) is set, else Landing_Light
+# (claim brawl.landing.attack-air).
+fighters fox mario
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+229 0 - 0 0 0 127
+231 0 - 0 0 0 0
+340 0 X 0 0
+341 0 - 0 0
+352 0 - 0 0 0 127
+354 0 - 0 0 0 0
+460 0 X 0 0
+472 0 - 0 0
+490 0 - 0 0 0 127
+492 0 - 0 0 0 0

@@ -1,0 +1,18 @@
+# Link's Bomb being hit (ref: itLinkBombCommonProcDamage, itProcessUpdateDamageStatFighter, itMapCheckDestroyDropped,
+# ftCommonGetCheckInterruptCommon): a bomb thrown gently (a tilt) bounces twice on the floor and lies there (Wait). Link hits it
+# with a dash attack (under the bomb's 7 health: it is knocked away and falls), then a forward smash (over 7: it goes off).
+# (A jab or tilt next to a resting bomb picks it up instead: scenario specials_link_lw_pickup.)
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+470 0 A 0 0
+471 0 - 0 0
+540 0 - 80 0
+562 0 A 80 0
+563 0 - 0 0
+700 0 - 0 0
+900 0 - 0 0

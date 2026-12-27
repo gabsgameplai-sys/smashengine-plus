@@ -1,0 +1,10 @@
+# Brawl specials: Meta Knight's Drill Rush on the ground (Final Destination).
+# Port 0 (Meta Knight, x=+60) presses side-B (left) on tick 220; port 1 (Fox) is a dummy.
+# Expect: SpecialSStart, the drill (0x119, SpecialSRush), its end (0x11A, SpecialSEnd: the pitch unwinding).
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 B -100 0
+222 0 - 0 0

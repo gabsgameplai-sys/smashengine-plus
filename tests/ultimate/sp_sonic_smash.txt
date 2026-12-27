@@ -1,0 +1,13 @@
+# sonic: a run at Fox, then a forward smash (flick toward him with A) and a dash attack. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_smash.txt out.jsonl --ticks 700
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+318 0 A -1 0
+320 0 - 0 0
+480 0 - -1 0
+500 0 A -1 0
+502 0 - 0 0

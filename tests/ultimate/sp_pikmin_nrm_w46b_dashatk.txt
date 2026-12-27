@@ -1,0 +1,10 @@
+# pikmin: a dash at Fox with A pressed while running (dash attack). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_nrm_w46b_dashatk.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 A -1 0
+318 0 - 0 0

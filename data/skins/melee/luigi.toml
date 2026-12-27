@@ -1,0 +1,95 @@
+# Luigi: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# the face: skin and the eye baked into it (the auto labels took them for the hat and hair)
+[[region]]
+texture = "d010"
+island = 1
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "d010"
+island = 2
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "d010"
+island = 1
+cluster = 1
+label = "eye.sclera"
+
+[[region]]
+texture = "d010"
+island = 1
+cluster = 2
+label = "eye.pupil"
+
+[[region]]
+texture = "d010"
+island = 1
+cluster = 3
+label = "eye.iris"
+
+[[region]]
+texture = "d010"
+island = 1
+cluster = 4
+label = "eye.iris"
+
+[[region]]
+texture = "e0f0"
+island = 1
+cluster = 1
+label = "skin.skin"
+
+[[region]]
+texture = "e0f0"
+island = 1
+cluster = 2
+label = "hair.eyebrow"
+
+[[region]]
+texture = "e0f0"
+island = 1
+cluster = 3
+label = "skin.skin"
+
+
+# ear, cheek and neck skin
+[[texture]]
+name = "d014"
+label = "skin.skin"
+
+[[texture]]
+name = "d015"
+label = "skin.skin"
+
+[[texture]]
+name = "d007"
+label = "skin.skin"
+
+
+# the hat's L emblem
+[[texture]]
+name = "d012"
+label = "mark.logo"
+
+
+# glove cuffs
+[[texture]]
+name = "d028"
+label = "clothing.gloves"
+
+[[region]]
+texture = "d012"
+island = 1
+cluster = 1
+label = "clothing.headwear"
+
+# the nose
+[[texture]]
+name = "d022"
+label = "skin.skin"

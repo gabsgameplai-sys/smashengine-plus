@@ -1,0 +1,12 @@
+# Battlefield (stage/melee/BattleField_f). Research notes over what the catalogue reads from the folder's own files
+# (sm4sh_assets.h); format: research/assets.md "Smash 4". Looked at in the browser (assetshot --game sm4sh).
+#
+# None of BattleField_f00.lvd's collisions names a set; the catalogue matches the main body by its bounds. The sets are
+# lettered in draw order (a_ .. s_); the background plays a day cycle (animation/light.bin: 2401 frames, claim
+# sm4sh.stage.light-bin) across the sky and island sets.
+part change_ | day cycle transitions | the debris the background shows between its phases (dyr_change_*), left out at rest by the match's renderer
+part m_SKY_DOME | day cycle sky
+part moon_ | day cycle sky
+part n1_sunset | day cycle sky
+set stc_c_Ring_set | geometry | main stage body | inferred | its bounds sit on BattleField_f00.lvd's floor collision; looked at in the browser (the floating island the fighters stand on) | the stage's ground; the grass (s_ring_kusa, ring_kusa_near), the neon trim (Ring_neon_new) and the rubble's shadow (b_shadow_gareki) are drawn over it
+set stc_a_surinuke_set | platform | the three drop-through platforms | inferred | one set with three slabs at BattleField_f00.lvd's three drop-through collisions (looked at in the browser); "surinuke" is Japanese for passing through | not named by the collision file: a set no collision moves

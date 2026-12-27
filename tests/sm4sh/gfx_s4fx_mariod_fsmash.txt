@@ -1,0 +1,13 @@
+# Rendering reference (S4P2-MACCORRIN): Dr. Mario's forward smash, its Graphic_Effect2 sparks on the top joint at z 15 and 10 in the
+# joint's axes (flag 1): which way the top joint's z runs for a Graphic_Effect request (claim sm4sh.fx.top-frame). For tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 470
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+332 0 - 0 0
+365 0 A 1 0
+367 0 - 0 0

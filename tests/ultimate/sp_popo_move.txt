@@ -1,0 +1,18 @@
+# popo with Nana walking: run right, turn and run left, a jump and a double jump, then a rest; the probe lists Nana as the third fighter record (her follow, entrance and jumps). Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_popo_move.txt out.jsonl --ticks 700
+fighters popo fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 - 1 0
+400 0 - 0 0
+430 0 - -1 0
+490 0 - 0 0
+520 0 X 0 0
+522 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+640 0 - 0.4 0
+680 0 - 0 0

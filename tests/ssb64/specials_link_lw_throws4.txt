@@ -1,0 +1,26 @@
+# Link's Bomb thrown the smash ways (ref: ftcommonitemthrow.c ftCommonLightThrowDecideSetStatus, ftcommonattacks4.c,
+# ftcommonattackhi4.c): a flick of the stick with A within 8 frames (4 up and down) is the smash throw (110 at 8 degrees; up
+# straight up 110 at 90, which comes back on him; behind him turning round, B4). He runs to the middle of the stage first.
+#   1. A with the stick flicked forward (LightThrowF4, from the AttackS4 gate or the throw decide)
+#   2. A with the stick flicked back (LightThrowB4)
+#   3. A with the stick flicked up (LightThrowHi4)
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 - 80 0
+435 0 - 0 0
+470 0 B 0 -80
+471 0 - 0 0
+540 0 A 80 0
+541 0 - 0 0
+660 0 B 0 -80
+661 0 - 0 0
+730 0 A -80 0
+731 0 - 0 0
+860 0 B 0 -80
+861 0 - 0 0
+930 0 A 0 80
+931 0 - 0 0
+1150 0 - 0 0

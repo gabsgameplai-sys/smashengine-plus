@@ -1,0 +1,10 @@
+# tether_szerosuit_dash_mid: szerosuit runs at an idle Fox and dash-grabs (Z) at 332, about 53 away (the slide ends about 23 short of him) (R5-S4-TETHERS: the tether's reach)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_szerosuit_dash_mid.txt out.jsonl --ticks 560
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+332 0 Z 1 0
+333 0 - 0 0

@@ -1,0 +1,17 @@
+# Brawl projectiles: Fox's down throw fires his blaster at the thrown fighter (Final Destination).
+# Port 0 (Fox, x=+60, facing left) runs left from tick 215 to 249, grabs (Z) a Fox dummy on tick 300 and down-throws
+# it (stick down) on tick 330; port 1 (Fox, x=-60) is a dummy.
+# Expect: Catch -> Catch_Wait -> Throw (0x3C); the throw's Generate Article events fire bullets (weapon kind 31) from the
+# blaster's node aimed at the thrown fighter's node (ftFoxTransactor::activeArticle 0x80A2947C in Throw: atan2 between
+# the two, the bullet starting in its Wait2 motion).
+fighters fox fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+249 0 - 0 0
+300 0 Z 0 0
+302 0 - 0 0
+330 0 - 0 -127
+333 0 - 0 0

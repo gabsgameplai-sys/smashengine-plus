@@ -1,0 +1,24 @@
+# yoshi: the crawl (SQUAT_F / SQUAT_B) on Dream Land's floor: drops through the right platform (300), crouches (360), crawls forward at full tilt (380),
+# back (420), forward at a partial tilt (450), stops (480), back at a partial tilt (490), down tilt out of the crawl (520), forward again (560), stands up
+# with the stick still forward (590), and crawls from standing (640).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_yoshi_pbn2_crawl.txt out.jsonl --ticks 720
+fighters yoshi fox
+stage kirby_pupupu64
+items off
+dummy 1
+
+300 0 - 0 -1
+302 0 - 0 0
+360 0 - 0 -0.8
+380 0 - -0.75 -0.8
+420 0 - 0.75 -0.8
+450 0 - -0.5 -0.8
+480 0 - 0 -0.8
+490 0 - 0.5 -0.8
+520 0 A 0.5 -0.8
+522 0 - 0.5 -0.8
+560 0 - -0.75 -0.8
+590 0 - -0.75 0
+600 0 - 0 0
+640 0 - -0.75 -0.8
+680 0 - 0 0

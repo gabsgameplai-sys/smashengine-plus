@@ -1,0 +1,547 @@
+# Lab mode's action groups for Melee (engine/frontend/labchart.h; research/ui/modes_and_transitions.md "Action groups").
+#
+# When a fighter enters one of a group's states, the lab panel's Recent chart lists the group with all its parameters (their
+# current values, editable) before the sim reads them. A read that no listed group holds goes under "Other (not grouped)".
+# States are the game's motion-state names (as engine/games/melee defines them). A group with `fighter` is that fighter's
+# and wins over a common one for the same state. `hitboxes` (default true) adds the hitbox arguments of every hitbox command
+# in the states' subactions (damage, angle, knockback growth / base / weight-set, size, shield damage, offsets).
+#
+# Which fields each state reads comes from the decomp (~/decomps/melee, src/melee/ft/kinds/ftCommon/ftCo_<State>.c and
+# ft/kinds/ftFox/*.c; `ref` names the file) and was checked against what the sim reads with frontend_labgroups (every Fox
+# move, one match each). A special's entry code runs while the fighter is still in the state it came from, so a read on the
+# tick a fighter changes state counts for either state's group (the sweep's and the log's rule).
+#
+# `quiet = true` marks an idle state's group (standing): it is listed like any other, but the panel's follow mode opens the newest
+# move's group, not it.
+#
+# Extending: add a [[group]] (common, or with fighter = "<melee fighter name>") with its states and fields; the panel's
+# "Write ungrouped log" button lists, per fighter and action, what was read that no group holds.
+
+[label]
+walk_accel_mul = "Walk accel (stick)"
+walk_accel_base = "Walk accel (base)"
+walk_max_vel = "Walk max speed"
+slow_walk_max = "Slow walk threshold"
+mid_walk_point = "Mid walk threshold"
+fast_walk_min = "Fast walk threshold"
+ground_friction = "Ground friction"
+dash_initial_velocity = "Dash start speed"
+dash_accel_mul = "Dash/run accel (stick)"
+dash_accel_base = "Dash/run accel (base)"
+dash_max_velocity = "Dash/run max speed"
+run_animation_scaling = "Run animation speed"
+max_run_brake_frames = "Run brake frames"
+ground_max_horizontal_velocity = "Ground speed cap"
+jump_startup_time = "Jump squat frames"
+jump_h_initial_velocity = "Jump horizontal speed"
+jump_v_initial_velocity = "Full hop speed"
+ground_to_air_jump_momentum_multiplier = "Jump momentum kept"
+jump_h_max_velocity = "Jump horizontal max"
+hop_v_initial_velocity = "Short hop speed"
+air_jump_v_multiplier = "Midair jump height mult"
+air_jump_h_multiplier = "Midair jump drift mult"
+max_jumps = "Jumps"
+gravity = "Gravity"
+terminal_velocity = "Fall speed"
+air_drift_stick_mul = "Air drift accel (stick)"
+aerial_drift_base = "Air drift accel (base)"
+air_drift_max = "Air drift max"
+aerial_friction = "Air friction"
+fast_fall_velocity = "Fast fall speed"
+air_max_horizontal_velocity = "Air speed cap"
+jab_2_input_window = "Jab 2 window"
+jab_3_input_window = "Jab 3 window"
+standing_turn_frames = "Turn frames"
+weight = "Weight"
+model_scaling = "Model scale"
+initial_shield_size = "Shield size"
+shield_break_initial_velocity = "Shield break launch"
+rapid_jab_window = "Rapid jab window"
+ledge_jump_horizontal_velocity = "Ledge jump horizontal"
+ledge_jump_vertical_velocity = "Ledge jump vertical"
+specials_ground_speed_retention = "Special: ground speed kept"
+normal_landing_lag = "Landing lag"
+landingairn_lag = "Landing lag (nair)"
+landingairf_lag = "Landing lag (fair)"
+landingairb_lag = "Landing lag (bair)"
+landingairhi_lag = "Landing lag (uair)"
+landingairlw_lag = "Landing lag (dair)"
+weight_independent_throws_mask = "Weight-independent throws"
+trophy_scale = "Trophy scale"
+item_throw_velocity_multiplier = "Item throw speed"
+passivewall_vel_x = "Wall tech speed"
+wall_jump_horizontal_velocity = "Wall jump horizontal"
+wall_jump_vertical_velocity = "Wall jump vertical"
+# Fox / Falco (ftFox_DatAttrs)
+x0_FOX_BLASTER_UNK1 = "Blaster x0"
+x4_FOX_BLASTER_UNK2 = "Blaster x4"
+x8_FOX_BLASTER_UNK3 = "Blaster x8"
+xC_FOX_BLASTER_UNK4 = "Blaster xC"
+x10_FOX_BLASTER_ANGLE = "Blaster shot angle"
+x14_FOX_BLASTER_VEL = "Blaster shot speed"
+x18_FOX_BLASTER_LANDING_LAG = "Blaster landing lag"
+x24_FOX_ILLUSION_GRAVITY_DELAY = "Illusion gravity delay"
+x28_FOX_ILLUSION_GROUND_VEL_X = "Illusion ground speed div"
+x2C_FOX_ILLUSION_UNK1 = "Illusion x2C"
+x30_FOX_ILLUSION_UNK2 = "Illusion start fall accel"
+x34_FOX_ILLUSION_GROUND_END_VEL_X = "Illusion ground end speed"
+x38_FOX_ILLUSION_GROUND_FRICTION = "Illusion ground friction"
+x3C_FOX_ILLUSION_AIR_END_VEL_X = "Illusion air end speed"
+x40_FOX_ILLUSION_AIR_MUL_X = "Illusion air speed mult"
+x44_FOX_ILLUSION_FALL_ACCEL = "Illusion fall accel"
+x48_FOX_ILLUSION_TERMINAL_VELOCITY = "Illusion fall speed"
+x4C_FOX_ILLUSION_FREEFALL_MOBILITY = "Illusion helpless drift"
+x50_FOX_ILLUSION_LANDING_LAG = "Illusion landing lag"
+x54_FOX_FIREFOX_GRAVITY_DELAY = "Fire Fox gravity delay"
+x58_FOX_FIREFOX_VEL_X = "Fire Fox ground speed div"
+x5C_FOX_FIREFOX_AIR_MOMENTUM_PRESERVE_X = "Fire Fox air momentum div"
+x60_FOX_FIREFOX_FALL_ACCEL = "Fire Fox charge fall accel"
+x64_FOX_FIREFOX_DIRECTION_STICK_RANGE_MIN = "Fire Fox aim deadzone"
+x68_FOX_FIREFOX_DURATION = "Fire Fox travel frames"
+x6C_FOX_FIREFOX_BOUNCE_VAR = "Fire Fox bounce var"
+x70_FOX_FIREFOX_DURATION_END = "Fire Fox end frames"
+x74_FOX_FIREFOX_SPEED = "Fire Fox speed"
+x78_FOX_FIREFOX_REVERSE_ACCEL = "Fire Fox end decel"
+x7C_FOX_FIREFOX_GROUND_MOMENTUM_END = "Fire Fox ground end speed"
+x80_FOX_FIREFOX_UNK2 = "Fire Fox x80"
+x84_FOX_FIREFOX_BOUND_VEL_X = "Fire Fox bounce speed"
+x88_FOX_FIREFOX_FACING_STICK_RANGE_MIN = "Fire Fox turn deadzone"
+x8C_FOX_FIREFOX_FREEFALL_MOBILITY = "Fire Fox helpless drift"
+x90_FOX_FIREFOX_LANDING_LAG = "Fire Fox landing lag"
+x94_FOX_FIREFOX_BOUND_ANGLE = "Fire Fox bounce angle"
+x98_FOX_REFLECTOR_RELEASE_LAG = "Reflector release frames"
+x9C_FOX_REFLECTOR_TURN_FRAMES = "Reflector turn frames"
+xA0_FOX_REFLECTOR_UNK1 = "Reflector xA0"
+xA4_FOX_REFLECTOR_GRAVITY_DELAY = "Reflector gravity delay"
+xA8_FOX_REFLECTOR_MOMENTUM_PRESERVE_X = "Reflector air momentum div"
+xAC_FOX_REFLECTOR_FALL_ACCEL = "Reflector fall accel"
+xB0_FOX_REFLECTOR_REFLECTION_x0_bone_id = "Reflect bubble bone"
+xB0_FOX_REFLECTOR_REFLECTION_x4_max_damage = "Reflect max damage"
+xB0_FOX_REFLECTOR_REFLECTION_x8_offset_x = "Reflect bubble x"
+xB0_FOX_REFLECTOR_REFLECTION_x8_offset_y = "Reflect bubble y"
+xB0_FOX_REFLECTOR_REFLECTION_x8_offset_z = "Reflect bubble z"
+xB0_FOX_REFLECTOR_REFLECTION_x14_size = "Reflect bubble size"
+xB0_FOX_REFLECTOR_REFLECTION_x18_damage_mul = "Reflect damage mult"
+xB0_FOX_REFLECTOR_REFLECTION_x1C_speed_mul = "Reflect speed mult"
+xB0_FOX_REFLECTOR_REFLECTION_x20_behavior = "Reflect behaviour"
+
+# --- shared lists ---------------------------------------------------------------------------------------------------
+
+# Ground friction: ftCommon_ApplyFrictionGround and its callers (friction doubles above the walk max speed).
+[set.ground]
+attrs = ["ground_friction", "walk_max_vel"]
+
+# Air motion: gravity and fall speed, drift, fast fall, the double jump the fall states' interrupts check (ftCo_Fall.c).
+[set.air]
+attrs = ["gravity", "terminal_velocity", "fast_fall_velocity", "air_drift_stick_mul", "aerial_drift_base", "air_drift_max",
+         "aerial_friction", "air_max_horizontal_velocity", "ground_max_horizontal_velocity", "max_jumps"]
+
+# --- movement -------------------------------------------------------------------------------------------------------
+
+[[group]]
+name = "Stand / wait"
+states = ["Wait"]
+quiet = true
+include = ["ground"]
+# (dash_max_velocity: Fighter_ChangeMotionState clamps ground speed to it when a root-motion animation hands over to one without)
+attrs = ["weight", "dash_max_velocity"]
+ref = "ftCo_Wait.c; fighter.c: Fighter_ChangeMotionState"
+
+[[group]]
+name = "Walk"
+states = ["WalkSlow", "WalkMiddle", "WalkFast"]
+attrs = ["walk_accel_mul", "walk_accel_base", "walk_max_vel", "slow_walk_max", "mid_walk_point", "fast_walk_min", "ground_max_horizontal_velocity"]
+include = ["ground"]
+ref = "ftCo_Walk.c: ftCo_Walk_Enter, ftWalkCommon"
+
+[[group]]
+name = "Dash"
+states = ["Dash"]
+attrs = ["dash_initial_velocity", "dash_accel_mul", "dash_accel_base", "dash_max_velocity", "ground_max_horizontal_velocity", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Dash.c: ftCo_Dash_Enter"
+
+[[group]]
+name = "Run"
+states = ["Run", "RunDirect"]
+attrs = ["dash_accel_mul", "dash_accel_base", "dash_max_velocity", "run_animation_scaling", "ground_max_horizontal_velocity"]
+include = ["ground"]
+ref = "ftCo_Run.c: ftCo_Run_Anim"
+
+[[group]]
+name = "Run turn / brake"
+states = ["TurnRun", "RunBrake"]
+attrs = ["max_run_brake_frames", "dash_accel_mul", "dash_accel_base", "dash_max_velocity", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_TurnRun.c, ftCo_RunBrake.c: ftCo_RunBrake_Enter"
+
+[[group]]
+name = "Turn"
+states = ["Turn"]
+attrs = ["standing_turn_frames"]
+include = ["ground"]
+ref = "ftCo_Turn.c: ftCo_Turn_Enter_Basic"
+
+[[group]]
+name = "Crouch"
+states = ["Squat", "SquatWait", "SquatRv"]
+include = ["ground"]
+ref = "ftCo_Squat.c, ftCo_SquatWait.c, ftCo_SquatRv.c"
+
+[[group]]
+name = "Teeter"
+states = ["Ottotto", "OttottoWait"]
+quiet = true
+include = ["ground"]
+ref = "ftCo_Ottotto.c"
+
+[[group]]
+name = "Jump (ground)"
+states = ["KneeBend", "JumpF", "JumpB"]
+attrs = ["jump_startup_time", "jump_v_initial_velocity", "hop_v_initial_velocity", "jump_h_initial_velocity", "jump_h_max_velocity",
+         "ground_to_air_jump_momentum_multiplier"]
+include = ["air", "ground"]
+ref = "ftCo_KneeBend.c, ftCo_Jump.c: ftCo_800CB110"
+
+[[group]]
+name = "Jump (aerial / midair jump)"
+states = ["JumpAerialF", "JumpAerialB"]
+attrs = ["jump_v_initial_velocity", "air_jump_v_multiplier", "air_jump_h_multiplier", "max_jumps"]
+include = ["air"]
+ref = "ftCo_JumpAerial.c: ft_did_jump, ftCo_JumpAerial_Enter"
+
+[[group]]
+name = "Fall"
+states = ["Fall", "FallF", "FallB", "FallAerial", "FallAerialF", "FallAerialB"]
+include = ["air"]
+ref = "ftCo_Fall.c: ftCo_Fall_Anim_Inner, ftCo_FallAerial.c"
+
+[[group]]
+name = "Helpless fall"
+states = ["FallSpecial", "FallSpecialF", "FallSpecialB", "LandingFallSpecial"]
+attrs = ["normal_landing_lag"]
+include = ["air", "ground"]
+ref = "ftCo_FallSpecial.c"
+
+[[group]]
+name = "Landing"
+states = ["Landing"]
+attrs = ["normal_landing_lag"]
+include = ["ground"]
+ref = "ftCo_Landing.c: ftCo_Landing_IASA"
+
+[[group]]
+name = "Platform drop"
+states = ["Pass"]
+include = ["air"]
+ref = "ftCo_Pass.c"
+
+[[group]]
+name = "Wall / ceiling"
+states = ["StopWall", "StopCeil", "PassiveWall", "PassiveWallJump", "PassiveCeil"]
+attrs = ["passivewall_vel_x", "wall_jump_horizontal_velocity", "wall_jump_vertical_velocity"]
+include = ["air"]
+ref = "ftCo_StopWall.c, ftCo_PassiveWall.c, ftwalljump.c"
+
+# --- defence --------------------------------------------------------------------------------------------------------
+
+[[group]]
+name = "Shield"
+states = ["GuardOn", "Guard", "GuardOff", "GuardSetOff", "GuardReflect"]
+attrs = ["initial_shield_size"]
+include = ["ground"]
+ref = "ftCo_Guard.c"
+
+[[group]]
+name = "Roll / spot dodge"
+states = ["EscapeF", "EscapeB", "EscapeN"]
+attrs = ["model_scaling"]
+include = ["ground"]
+ref = "ftCo_Escape.c"
+
+[[group]]
+name = "Air dodge"
+states = ["EscapeAir"]
+include = ["air"]
+ref = "ftCo_EscapeAir.c"
+
+[[group]]
+name = "Shield break"
+states = ["ShieldBreakFly", "ShieldBreakFall", "ShieldBreakDownU", "ShieldBreakDownD", "ShieldBreakStandU", "ShieldBreakStandD", "Furafura"]
+attrs = ["shield_break_initial_velocity"]
+include = ["air", "ground"]
+ref = "ftCo_ShieldBreakFly.c, ftCo_Furafura.c"
+
+# --- ground attacks -------------------------------------------------------------------------------------------------
+
+[[group]]
+name = "Jab"
+states = ["Attack11", "Attack12", "Attack13"]
+attrs = ["jab_2_input_window", "jab_3_input_window", "rapid_jab_window", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Attack1.c: checkAttack11, doAttack12Normal"
+
+[[group]]
+name = "Rapid jab"
+states = ["Attack100Start", "Attack100Loop", "Attack100End"]
+attrs = ["rapid_jab_window", "dash_max_velocity"]
+include = ["ground"]
+ref = "ftCo_Attack100.c"
+
+[[group]]
+name = "Forward tilt"
+states = ["AttackS3Hi", "AttackS3HiS", "AttackS3S", "AttackS3LwS", "AttackS3Lw"]
+include = ["ground"]
+ref = "ftCo_AttackS3.c"
+
+[[group]]
+name = "Up tilt"
+states = ["AttackHi3"]
+include = ["ground"]
+ref = "ftCo_AttackHi3.c"
+
+[[group]]
+name = "Down tilt"
+states = ["AttackLw3"]
+include = ["ground"]
+ref = "ftCo_AttackLw3.c"
+
+[[group]]
+name = "Dash attack"
+states = ["AttackDash"]
+attrs = ["model_scaling"]
+include = ["ground"]
+ref = "ftCo_AttackDash.c"
+
+[[group]]
+name = "Forward smash"
+states = ["AttackS4Hi", "AttackS4HiS", "AttackS4S", "AttackS4LwS", "AttackS4Lw"]
+attrs = ["model_scaling"]
+include = ["ground"]
+ref = "ftCo_AttackS4.c"
+
+[[group]]
+name = "Up smash"
+states = ["AttackHi4"]
+include = ["ground"]
+ref = "ftCo_AttackHi4.c"
+
+[[group]]
+name = "Down smash"
+states = ["AttackLw4"]
+include = ["ground"]
+ref = "ftCo_AttackLw4.c"
+
+# --- aerials (the landing state's lag field is read by the aerial as it lands: ftCo_LandingAir_EnterWithLag) ---------------
+
+[[group]]
+name = "Neutral air"
+states = ["AttackAirN", "LandingAirN"]
+attrs = ["landingairn_lag"]
+include = ["air", "ground"]
+ref = "ftCo_AttackAir.c, ftCo_LandingAir.c"
+
+[[group]]
+name = "Forward air"
+states = ["AttackAirF", "LandingAirF"]
+attrs = ["landingairf_lag"]
+include = ["air", "ground"]
+ref = "ftCo_AttackAir.c, ftCo_LandingAir.c"
+
+[[group]]
+name = "Back air"
+states = ["AttackAirB", "LandingAirB"]
+attrs = ["landingairb_lag"]
+include = ["air", "ground"]
+ref = "ftCo_AttackAir.c, ftCo_LandingAir.c"
+
+[[group]]
+name = "Up air"
+states = ["AttackAirHi", "LandingAirHi"]
+attrs = ["landingairhi_lag"]
+include = ["air", "ground"]
+ref = "ftCo_AttackAir.c, ftCo_LandingAir.c"
+
+[[group]]
+name = "Down air"
+states = ["AttackAirLw", "LandingAirLw"]
+attrs = ["landingairlw_lag"]
+include = ["air", "ground"]
+ref = "ftCo_AttackAir.c, ftCo_LandingAir.c"
+
+# --- grabs and throws -----------------------------------------------------------------------------------------------
+
+[[group]]
+name = "Grab"
+states = ["Catch", "CatchPull", "CatchDash", "CatchDashPull", "CatchWait", "CatchCut"]
+attrs = ["dash_max_velocity"]
+include = ["ground"]
+ref = "ftCo_Catch.c, ftCo_CatchPull.c, ftCo_CatchWait.c"
+
+[[group]]
+name = "Pummel"
+states = ["CatchAttack"]
+include = ["ground"]
+ref = "ftCo_CatchAttack.c"
+
+[[group]]
+name = "Forward throw"
+states = ["ThrowF"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Throw.c"
+
+[[group]]
+name = "Back throw"
+states = ["ThrowB"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Throw.c"
+
+[[group]]
+name = "Up throw"
+states = ["ThrowHi"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Throw.c"
+
+[[group]]
+name = "Down throw"
+states = ["ThrowLw"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+include = ["ground"]
+ref = "ftCo_Throw.c"
+
+[[group]]
+name = "Grabbed / thrown"
+states = ["CapturePulledHi", "CaptureWaitHi", "CaptureDamageHi", "CapturePulledLw", "CaptureWaitLw", "CaptureDamageLw", "CaptureCut",
+          "CaptureJump", "ThrownF", "ThrownB", "ThrownHi", "ThrownLw"]
+attrs = ["weight"]
+include = ["air"]
+ref = "ftCo_CapturePulled.c, ftCo_CaptureWait.c, ftCo_Thrown.c"
+
+# --- other ----------------------------------------------------------------------------------------------------------
+
+[[group]]
+name = "Taunt"
+states = ["AppealSR", "AppealSL"]
+attrs = ["model_scaling"]
+include = ["ground"]
+ref = "ftCo_AppealS.c"
+
+[[group]]
+name = "Damage / hitstun"
+states = ["DamageHi1", "DamageHi2", "DamageHi3", "DamageN1", "DamageN2", "DamageN3", "DamageLw1", "DamageLw2", "DamageLw3",
+          "DamageAir1", "DamageAir2", "DamageAir3", "DamageFlyHi", "DamageFlyN", "DamageFlyLw", "DamageFlyTop", "DamageFlyRoll",
+          "DamageFall"]
+attrs = ["weight"]
+include = ["air", "ground"]
+ref = "ftCo_Damage.c, ftCo_DamageFall.c"
+
+[[group]]
+name = "Knockdown / tech"
+states = ["DownBoundU", "DownWaitU", "DownDamageU", "DownStandU", "DownAttackU", "DownFowardU", "DownBackU", "DownSpotU", "DownBoundD",
+          "DownWaitD", "DownDamageD", "DownStandD", "DownAttackD", "DownFowardD", "DownBackD", "DownSpotD", "Passive", "PassiveStandF",
+          "PassiveStandB"]
+include = ["ground"]
+ref = "ftCo_Down.c, ftCo_DownAttack.c, ftCo_Passive.c, ftCo_PassiveStand.c"
+
+[[group]]
+name = "Ledge"
+states = ["CliffCatch", "CliffWait", "CliffClimbSlow", "CliffClimbQuick", "CliffAttackSlow", "CliffAttackQuick", "CliffEscapeSlow",
+          "CliffEscapeQuick", "CliffJumpSlow1", "CliffJumpSlow2", "CliffJumpQuick1", "CliffJumpQuick2"]
+attrs = ["ledge_jump_horizontal_velocity", "ledge_jump_vertical_velocity", "model_scaling", "dash_max_velocity"]
+include = ["air", "ground"]
+ref = "ftCo_CliffWait.c, ftCo_CliffClimb.c, ftCo_CliffAttack.c, ftCo_CliffEscape.c, ftCo_CliffJump.c: ftCo_8009B2F8"
+
+[[group]]
+name = "Entrance"
+states = ["Entry", "EntryStart", "EntryEnd"]
+attrs = ["trophy_scale"]
+include = ["air"]
+quiet = true
+ref = "ft_0C31.c (the match start's entrance)"
+
+[[group]]
+name = "Respawn"
+states = ["Rebirth", "RebirthWait"]
+attrs = ["max_jumps"]
+ref = "ftCo_09C4.c (rebirth)"
+
+# --- Fox (ft/kinds/ftFox; ftFox_DatAttrs, also Falco's layout) --------------------------------------------------------
+
+[[group]]
+fighter = "fox"
+name = "Blaster"
+states = ["SpecialNStart", "SpecialNLoop", "SpecialNEnd", "SpecialAirNStart", "SpecialAirNLoop", "SpecialAirNEnd"]
+ext = ["x10_FOX_BLASTER_ANGLE", "x14_FOX_BLASTER_VEL", "x18_FOX_BLASTER_LANDING_LAG", "x0_FOX_BLASTER_UNK1", "x4_FOX_BLASTER_UNK2",
+       "x8_FOX_BLASTER_UNK3", "xC_FOX_BLASTER_UNK4"]
+attrs = ["specials_ground_speed_retention"]
+include = ["ground", "air"]
+ref = "ftfoxspecialn.c"
+
+[[group]]
+fighter = "fox"
+name = "Illusion"
+states = ["SpecialSStart", "SpecialS", "SpecialSEnd", "SpecialAirSStart", "SpecialAirS", "SpecialAirSEnd"]
+ext = ["x24_FOX_ILLUSION_GRAVITY_DELAY", "x28_FOX_ILLUSION_GROUND_VEL_X", "x2C_FOX_ILLUSION_UNK1", "x30_FOX_ILLUSION_UNK2",
+       "x34_FOX_ILLUSION_GROUND_END_VEL_X", "x38_FOX_ILLUSION_GROUND_FRICTION", "x3C_FOX_ILLUSION_AIR_END_VEL_X", "x40_FOX_ILLUSION_AIR_MUL_X",
+       "x44_FOX_ILLUSION_FALL_ACCEL", "x48_FOX_ILLUSION_TERMINAL_VELOCITY", "x4C_FOX_ILLUSION_FREEFALL_MOBILITY", "x50_FOX_ILLUSION_LANDING_LAG"]
+attrs = ["specials_ground_speed_retention", "dash_max_velocity", "ground_max_horizontal_velocity", "terminal_velocity", "max_jumps", "model_scaling"]
+include = ["ground"]
+ref = "ftfoxspecials.c"
+
+[[group]]
+fighter = "fox"
+name = "Fire Fox"
+states = ["SpecialHiHold", "SpecialHiHoldAir", "SpecialHi", "SpecialAirHi", "SpecialHiLanding", "SpecialHiFall", "SpecialHiBound"]
+ext = ["x54_FOX_FIREFOX_GRAVITY_DELAY", "x58_FOX_FIREFOX_VEL_X", "x5C_FOX_FIREFOX_AIR_MOMENTUM_PRESERVE_X", "x60_FOX_FIREFOX_FALL_ACCEL",
+       "x64_FOX_FIREFOX_DIRECTION_STICK_RANGE_MIN", "x88_FOX_FIREFOX_FACING_STICK_RANGE_MIN", "x68_FOX_FIREFOX_DURATION",
+       "x74_FOX_FIREFOX_SPEED", "x70_FOX_FIREFOX_DURATION_END", "x78_FOX_FIREFOX_REVERSE_ACCEL", "x7C_FOX_FIREFOX_GROUND_MOMENTUM_END",
+       "x6C_FOX_FIREFOX_BOUNCE_VAR", "x84_FOX_FIREFOX_BOUND_VEL_X", "x94_FOX_FIREFOX_BOUND_ANGLE", "x80_FOX_FIREFOX_UNK2",
+       "x8C_FOX_FIREFOX_FREEFALL_MOBILITY", "x90_FOX_FIREFOX_LANDING_LAG"]
+attrs = ["specials_ground_speed_retention"]
+include = ["air", "ground"]
+ref = "ftfoxspecialhi.c"
+
+[[group]]
+fighter = "fox"
+name = "Reflector"
+states = ["SpecialLwStart", "SpecialLwLoop", "SpecialLwHit", "SpecialLwEnd", "SpecialLwTurn", "SpecialAirLwStart", "SpecialAirLwLoop",
+          "SpecialAirLwHit", "SpecialAirLwEnd", "SpecialAirLwTurn"]
+ext = ["x98_FOX_REFLECTOR_RELEASE_LAG", "x9C_FOX_REFLECTOR_TURN_FRAMES", "xA4_FOX_REFLECTOR_GRAVITY_DELAY", "xA8_FOX_REFLECTOR_MOMENTUM_PRESERVE_X",
+       "xAC_FOX_REFLECTOR_FALL_ACCEL", "xA0_FOX_REFLECTOR_UNK1", "xB0_FOX_REFLECTOR_REFLECTION_x4_max_damage",
+       "xB0_FOX_REFLECTOR_REFLECTION_x14_size", "xB0_FOX_REFLECTOR_REFLECTION_x18_damage_mul", "xB0_FOX_REFLECTOR_REFLECTION_x1C_speed_mul",
+       "xB0_FOX_REFLECTOR_REFLECTION_x8_offset_x", "xB0_FOX_REFLECTOR_REFLECTION_x8_offset_y", "xB0_FOX_REFLECTOR_REFLECTION_x8_offset_z",
+       "xB0_FOX_REFLECTOR_REFLECTION_x0_bone_id", "xB0_FOX_REFLECTOR_REFLECTION_x20_behavior"]
+attrs = ["specials_ground_speed_retention"]
+include = ["ground", "air"]
+ref = "ftfoxspeciallw.c"
+
+# Fox's throws fire the blaster (its shot speed: ftFox_DatAttrs x14).
+[[group]]
+fighter = "fox"
+name = "Back throw"
+states = ["ThrowB"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+ext = ["x14_FOX_BLASTER_VEL"]
+include = ["ground"]
+ref = "ftCo_Throw.c; ftfox.c (the throw's blaster shots)"
+
+[[group]]
+fighter = "fox"
+name = "Up throw"
+states = ["ThrowHi"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+ext = ["x14_FOX_BLASTER_VEL"]
+include = ["ground"]
+ref = "ftCo_Throw.c; ftfox.c (the throw's blaster shots)"
+
+[[group]]
+fighter = "fox"
+name = "Down throw"
+states = ["ThrowLw"]
+attrs = ["weight_independent_throws_mask", "model_scaling"]
+ext = ["x14_FOX_BLASTER_VEL"]
+include = ["ground"]
+ref = "ftCo_Throw.c; ftfox.c (the throw's blaster shots)"

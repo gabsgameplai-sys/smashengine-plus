@@ -1,0 +1,14 @@
+# Fox up-smash into a shielding Fox. Port 1 holds R (digital and full analog) from tick 185;
+# port 0 approaches as in hits_jab.txt and up-smashes at tick 200. Expect a "shield" event, shield
+# health dropping by the shield damage, hitlag on both and port 1 in GuardSetOff (shield stun).
+fighters fox fox
+stage last
+skip_entry
+items off
+
+130 0 - 127 0
+166 0 - 0 0
+185 1 R 0 0 0 0 0 255
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+260 1 - 0 0 0 0 0 0

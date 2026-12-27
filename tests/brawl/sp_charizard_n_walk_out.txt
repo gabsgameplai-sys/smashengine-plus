@@ -1,0 +1,15 @@
+# Brawl specials: Charizard's Flamethrower tapped, the stick pushed left (forward) while it ends, and the walk out of it (the 2026-12-04 playtest
+# recording, ticks 1235-1340: "buffering a walk out of neutral B, he teleports back when he starts walking"). Final Destination.
+# Port 0 (pokelizardon, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+237 0 - 0 0
+250 0 - -34 0
+252 0 - -60 0
+261 0 - -101 0
+325 0 - 0 0
+420 0 - 0 0

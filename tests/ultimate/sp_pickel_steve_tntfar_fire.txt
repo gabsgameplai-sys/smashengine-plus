@@ -1,0 +1,21 @@
+# pickel: the down special (TNT, 340), then six down tilts (fire, every 50 ticks from 420) at it, Steve in place at x=36 facing left, Fox idle 72 units away (no dash at Fox: no jostle). The fire lights the TNT after five flame hits (sp_pickel_steve_tnt_fire); this records the launch's flight and the blast without Fox beside it. Final Destination, items off. (wave 37, task 53c; ult.pickel.tnt-fire)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tntfar_fire.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 A 0 -0.5
+422 0 - 0 0
+470 0 A 0 -0.5
+472 0 - 0 0
+520 0 A 0 -0.5
+522 0 - 0 0
+570 0 A 0 -0.5
+572 0 - 0 0
+620 0 A 0 -0.5
+622 0 - 0 0
+670 0 A 0 -0.5
+672 0 - 0 0

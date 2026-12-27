@@ -1,0 +1,19 @@
+# buddy: a jump with the Rear Egg thrown in the air, a jump toward Fox with the up special held, a jump away from Fox with the side special behind. Final Destination, items off, an idle Fox 72 units away. Recorded again with the probe naming the articles (wave 32e).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_buddy_air2_art.txt out.jsonl --ticks 1100
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+324 0 B 1 0
+326 0 - 0 0
+560 0 X -1 0
+562 0 - -1 0
+590 0 B 0 1
+640 0 - 0 0
+800 0 X 1 0
+802 0 - 1 0
+830 0 B 1 0
+832 0 - 0 0

@@ -1,0 +1,13 @@
+# samus: a run toward an idle Fox released at 356 (30 from him), a short vertical jump (X at 400) and the air grapple (Z in the air) on the way down at 440, 9 above the floor: the hook meets Fox. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_samus_zair_hit.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 - 0 0
+400 0 X 0 0
+402 0 - 0 0
+440 0 Z 0 0
+442 0 - 0 0

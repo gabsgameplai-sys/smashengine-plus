@@ -1,0 +1,9 @@
+# pickel: as sp_pickel_steve_tnt_fplate, Fox walks at stick 0.25 (a slow walk): does the TNT's push (up to 0.6) stop or turn a slow walker, and where does the plate press happen. Final Destination, items off; Steve starts at x=36 facing left, Fox at -36. (wave 40, task 56c; ult.pickel.tnt-jostle)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tnt_fplate_slow.txt out.jsonl --ticks 900
+fighters pickel fox
+stage end
+items off
+
+340 0 B 0 -1
+342 0 - 0 0
+420 1 - 0.25 0

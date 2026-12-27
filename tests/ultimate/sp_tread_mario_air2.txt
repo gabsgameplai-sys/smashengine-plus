@@ -1,0 +1,13 @@
+# mario: as sp_tread_mario_air with Fox's full hop two ticks earlier (352 -> 350): he lands as Mario presses. Final Destination, items off. 55f
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_mario_air2.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+
+340 0 - -1 0
+350 1 X 0 0
+356 0 X -1 0
+358 0 - -1 0
+388 0 X -1 0
+390 0 - -1 0
+392 1 - 0 0

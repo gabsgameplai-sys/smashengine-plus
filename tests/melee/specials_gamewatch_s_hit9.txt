@@ -1,0 +1,14 @@
+# Mr. Game & Watch's Judgement on a dummy in reach (ref: ftgamewatchspecials.c, SpecialS9's script): the 9: damage 32, base knockback 100: the dummy flies off the side and is KO'd. He runs up to
+# Fox and uses it with the draw the game's RNG gives at that tick (HSD_Randi(7) over the numbers but the last two). GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+125 0 - 127 0
+192 0 - 0 0
+228 0 B 127 0
+229 0 - 127 0
+230 0 - 0 0
+398 0 - 0 0

@@ -1,0 +1,12 @@
+# Dr. Mario's taunt (D-pad up at 130; ref: ftDrMario/ftdrmarioappeals.c ftDr_AppealS_Anim, itdrmariopill.c
+# itDrMarioPill_Appeal_Spawn): his own AppealSR (341), the taunt's Megavitamin (It_Kind_DrMario_Vitamin in state 2,
+# its colour from ftMr_SpecialN_VitaminRandom) made the frame after the entry at his root, gone at the script's
+# cmd_vars[0] = 2 (frame 80). Final Destination, a standing Fox. Recorded on Dolphin (tests/melee_gfx/gfx_drmario_appeal.txt).
+fighters drmario fox
+stage last
+skip_entry
+items off
+
+130 0 u 0 0
+131 0 - 0 0
+260 0 - 0 0

@@ -1,0 +1,13 @@
+stage GrTe | Test stage | grtest.c
+gobj 0 | logic | camera, blast-zone, start and target-point holder | traced | grtest.c:stageGObj0_OnInit | joints only (12); on_init starts anim set 0. Joint list: slots 148-152 camera/blast points, 127, 0 and 4 (start points), 199-201 (three target spawn points, same layout as GrTSk)
+gobj 1 | backdrop | background shell scaled 80x | inferred | grtest.c:grTest_80206E30,stageGObj1_OnInit | 1 joint, 5 DObjs, no animation, no collision; init scales its root by 80 on all axes, so it is a huge enclosing model (sky/room shell); on_init only calls Ground_StartMapAnim
+depth 1 | far
+gobj 2 | geometry | test course (platforms, tilting plank, toggle blocks) | traced | grtest.c:grTest_80206E30,stageGObj2_OnInit,grTest_802071C4,stageGObj2_X8Callback | 18 joints, 21 DObjs, 1 anim set; StageData GrJoint list binds collision groups 0-10,12,13 to joints 1-11,16,17 of this GObj; on_init = Ground_InitMapCollAndAnim; init installs x8_callback = Ground_UpdateMapColl; proc grTest_802071C4 reads controller ports 2 and 3
+joint 2 11 | moving | tilting plank | traced | grtest.c:grTest_802071C4 | rotation Z set from grTe_804D6A48; port 2 X/Y buttons step it by 5 degrees per frame within +-70 degrees (1.2217 rad); collision group 10/11 are linked to joints 11 and 12
+moves 2 11 | controller port 2 buttons (0x400 lowers angle, 0x800 raises it) | grtest.c:grTest_802071C4
+joint 2 16 | prop | block that port 2 A press toggles hidden | traced | grtest.c:grTest_802071C4 | Ground_801C3FA4(gobj,0x10); A trigger on port 2 flips JOBJ_HIDDEN and zeroes the plank angle; visibility only (collision group 12 stays linked)
+joint 2 17 | prop | block that port 3 A press toggles hidden | traced | grtest.c:grTest_802071C4 | Ground_801C3FA4(gobj,0x11); same with port 3; collision group 13 stays linked
+joint 2 1 | geometry | solid collision part (group 0) | inferred | grtest.c:grTe_803E56B8 | collision joint groups 0, 1, 2 -> joints 1, 2, 3
+joint 2 2 | geometry | solid collision part (group 1) | inferred | grtest.c:grTe_803E56B8 | see above
+joint 2 3 | geometry | solid collision part (group 2) | inferred | grtest.c:grTe_803E56B8 | see above
+item - | Target spawn points slots 199-201 | list in the data places three target positions on gobj 0 joints 9-11; Ground_InitTargetStage is NOT called by this stage, so whether targets spawn is not shown | grtest.c

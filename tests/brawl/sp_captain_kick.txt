@@ -1,0 +1,11 @@
+# Brawl specials: Captain Falcon's Falcon Kick on the ground (Final Destination).
+# Port 0 (x=+60, facing left) presses down-B on tick 220; port 1 (Fox) is a dummy out of reach.
+# Expect: SpecialLw (0x115) along the floor, SpecialLwEnd, Wait.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -127
+222 0 - 0 0
+400 0 - 0 0

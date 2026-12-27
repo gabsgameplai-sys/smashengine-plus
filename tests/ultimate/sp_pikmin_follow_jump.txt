@@ -1,0 +1,17 @@
+# pikmin (wave 38e): the queue's follow AI around jumps: a full hop in place, a dash with a jump out of it, a jump and a double jump. Final Destination, items off, an idle Fox far away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_follow_jump.txt out.jsonl --ticks 800
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+312 0 - 0 0
+420 0 - -1 0
+436 0 X -1 0
+438 0 - -1 0
+446 0 - 0 0
+560 0 X 0 0
+580 0 - 0 0
+590 0 X 0 0
+600 0 - 0 0

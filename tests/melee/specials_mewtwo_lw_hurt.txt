@@ -1,0 +1,17 @@
+# Mewtwo hit while his Disable beam is out (ref: ftMewtwo_SpecialLw_SetCall: take_dmg_cb / death2_cb = ftMt_Init_OnTakeDamage ->
+# ftMt_SpecialLw_RemoveDisable): Samus's missile (port 1) hits him between the beam's creation and its end; the beam is destroyed with
+# him (x222C forgotten). He first walks to the middle. GO is at tick 123.
+fighters mewtwo samus
+stage last
+skip_entry
+items off
+
+125 0 - 127 0
+140 0 - 0 0
+156 1 B -127 0
+157 1 - -127 0
+158 1 - 0 0
+200 0 B 0 -127
+201 0 - 0 -127
+202 0 - 0 0
+500 0 - 0 0

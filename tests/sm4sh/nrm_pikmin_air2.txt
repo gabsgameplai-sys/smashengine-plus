@@ -1,0 +1,26 @@
+# pikmin: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_pikmin_air2.txt out.jsonl --ticks 744
+# blind (the sim lands no hit at any stand-off; the stand-off is a guess): uair dair bair
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+402 0 X 0 0
+404 0 - 0 0
+411 0 A 0 0.7
+413 0 - 0 0
+486 0 - 1 0
+500 0 - 0 0
+538 0 X 0 0
+540 0 - 0 0
+547 0 A 0 -1
+549 0 - 0 0
+622 0 - -1 0
+624 0 - 0 0
+645 0 X -0.5 0
+647 0 - -0.5 0
+654 0 A 1 0
+656 0 - 0 0

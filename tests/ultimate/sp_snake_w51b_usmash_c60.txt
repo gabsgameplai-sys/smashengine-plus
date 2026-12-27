@@ -1,0 +1,9 @@
+# snake: a charged up smash (A held 70 ticks): the Trench Mortar's shell speed at that charge (wave 51b, ult.w51b.shell-charge). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_snake_w51b_usmash_c60.txt out.jsonl --ticks 760
+fighters snake fox
+stage end
+items off
+dummy 1
+400 0 A 0 1
+402 0 A 0 0
+470 0 - 0 0

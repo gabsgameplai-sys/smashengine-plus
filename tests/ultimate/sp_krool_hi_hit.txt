@@ -1,0 +1,12 @@
+# krool: a dash at Fox, then Propellerpack (up B) next to him, steered toward him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_hi_hit.txt out.jsonl --ticks 900
+fighters krool fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+382 0 - 0 0
+384 0 B 0 1
+400 0 B -1 0.5
+420 0 - 0 0

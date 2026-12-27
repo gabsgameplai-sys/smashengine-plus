@@ -1,0 +1,16 @@
+# ASDI: Pikachu's forward smash (an electric hit) on Fox (port 1, 50%), who holds the stick down and away (-0.7, -0.7) from 370, well before
+# the hit, so no flick (SDI) falls in the hit stop: what moves him at the stop's end is the automatic part (lua2cpp_common
+# FighterStatusUniqProcessDamage_check_hit_stop_delay: the stick x hit_stop_delay_auto_mul x the hit's stop_delay, called by the electric
+# stop's exec and by leave_stop). The control without an electric hit is hits_di_out. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/asdi_elec_pikachu.txt out.jsonl --ticks 480
+fighters pikachu fox
+stage end
+items off
+percent 1 50
+
+place 300 0 -24 0 -1
+place 300 1 -36 0 1
+370 1 - -0.7 -0.7
+390 0 A -1 0
+392 0 - 0 0
+460 1 - 0 0

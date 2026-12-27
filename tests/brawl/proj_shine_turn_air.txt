@@ -1,0 +1,16 @@
+# Brawl projectiles: Fox turning his reflector round in the air (Final Destination).
+# Port 0 (x=+60, facing left) full-hops on tick 220 and holds down-B from tick 232; on tick 240
+# (SpecialLwLoop, airborne) the stick goes right for 4 frames; B is let go on tick 262. Port 1 is a dummy.
+# Expect: the turn as on the ground (proj_shine_turn), with the air stall/fall rule running through it.
+fighters fox fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+230 0 - 0 0
+232 0 B 0 -80
+234 0 B 0 0
+240 0 B 100 0
+244 0 B 0 0
+262 0 - 0 0

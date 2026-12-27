@@ -1,0 +1,17 @@
+# Olimar's party (PB-S4-OLIMAR2, claims sm4sh.pikmin.party, .pluck-rule, .pluck-hop): Pikmin Pluck with three out is refused (the game's article limit, 3); after the lead was thrown off the edge and lost in the blast zone it plucks a fourth-colour Pikmin (white), which hops behind him (states 3, 4; the base trace ends before it lands) and joins the line: three again (as tests/sm4sh/pk_pluck_edge.txt).
+# Smoke scenario, see ryu_jab_series.txt.
+# base: hits/hits_jab.jsonl
+# expect: item_state 3
+# expect: item_state 4
+# expect: items_final 3
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+316 0 - 0 0
+350 0 B -1 0
+353 0 - 0 0
+446 0 B 0 0
+448 0 - 0 0

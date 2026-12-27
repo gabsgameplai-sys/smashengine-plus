@@ -1,0 +1,717 @@
+diff --git a/Source/Core/Core/CMakeLists.txt b/Source/Core/Core/CMakeLists.txt
+index 56c8dba..b044516 100644
+--- a/Source/Core/Core/CMakeLists.txt
++++ b/Source/Core/Core/CMakeLists.txt
+@@ -510,6 +510,8 @@ add_library(core
+   NetworkCaptureLogger.h
+   PatchEngine.cpp
+   PatchEngine.h
++  ProbeHost.cpp
++  ProbeHost.h
+   PowerPC/BreakPoints.cpp
+   PowerPC/BreakPoints.h
+   PowerPC/CachedInterpreter/CachedInterpreter_Disassembler.cpp
+diff --git a/Source/Core/Core/Core.cpp b/Source/Core/Core/Core.cpp
+index fc614fd..a430033 100644
+--- a/Source/Core/Core/Core.cpp
++++ b/Source/Core/Core/Core.cpp
+@@ -69,6 +69,7 @@
+ #include "Core/PowerPC/GDBStub.h"
+ #include "Core/PowerPC/JitInterface.h"
+ #include "Core/PowerPC/PowerPC.h"
++#include "Core/ProbeHost.h"
+ #include "Core/State.h"
+ #include "Core/System.h"
+ #include "Core/WiiRoot.h"
+@@ -890,6 +891,7 @@ void Callback_NewField(Core::System& system)
+   }
+ 
+   AchievementManager::GetInstance().DoFrame();
++  ProbeHost::OnNewField(system);
+ }
+ 
+ void UpdateTitle(Core::System& system)
+diff --git a/Source/Core/Core/HLE/HLE.cpp b/Source/Core/Core/HLE/HLE.cpp
+index 31b6c2d..f20e189 100644
+--- a/Source/Core/Core/HLE/HLE.cpp
++++ b/Source/Core/Core/HLE/HLE.cpp
+@@ -18,15 +18,18 @@
+ #include "Core/Host.h"
+ #include "Core/PowerPC/PPCSymbolDB.h"
+ #include "Core/PowerPC/PowerPC.h"
++#include "Core/ProbeHost.h"
+ #include "Core/System.h"
+ 
+ namespace HLE
+ {
+ // Map addresses to the HLE hook index
+ static std::map<u32, u32> s_hooked_addresses;
++// Address of the hook currently executing (for hooks shared by several addresses)
++static u32 s_executing_hook_address;
+ 
+ // clang-format off
+-constexpr std::array<Hook, 23> os_patches{{
++constexpr std::array<Hook, 24> os_patches{{
+     // Placeholder, os_patches[0] is the "non-existent function" index
+     {"FAKE_TO_SKIP_0",               HLE_Misc::UnimplementedFunction,       HookType::Replace, HookFlag::Generic},
+ 
+@@ -58,7 +61,10 @@ constexpr std::array<Hook, 23> os_patches{{
+ 
+     {"GeckoCodehandler",             HLE_Misc::GeckoCodeHandlerICacheFlush, HookType::Start,   HookFlag::Fixed},
+     {"GeckoHandlerReturnTrampoline", HLE_Misc::GeckoReturnTrampoline,       HookType::Replace, HookFlag::Fixed},
+-    {"AppLoaderReport",              HLE_OS::HLE_GeneralDebugPrint,         HookType::Start,   HookFlag::Fixed} // apploader needs OSReport-like function
++    {"AppLoaderReport",              HLE_OS::HLE_GeneralDebugPrint,         HookType::Start,   HookFlag::Fixed}, // apploader needs OSReport-like function
++
++    // Addresses requested by an external probe module (ProbeHost.cpp)
++    {"DolphinProbe",                 ProbeHost::OnHook,                     HookType::Start,   HookFlag::Fixed},
+ }};
+ // clang-format on
+ 
+@@ -104,6 +110,8 @@ void PatchFixedFunctions(Core::System& system)
+   // This has to always be installed even if cheats are not enabled because of the possibility of
+   // loading a savestate where PC is inside the code handler while cheats are disabled.
+   Patch(system, Gecko::HLE_TRAMPOLINE_ADDRESS, "GeckoHandlerReturnTrampoline");
++
++  ProbeHost::InstallHooks(system);
+ }
+ 
+ void PatchFunctions(Core::System& system)
+@@ -165,6 +173,7 @@ void Execute(const Core::CPUThreadGuard& guard, u32 current_pc, u32 hook_index)
+   hook_index &= 0xFFFFF;
+   if (hook_index > 0 && hook_index < os_patches.size())
+   {
++    s_executing_hook_address = current_pc;
+     os_patches[hook_index].function(guard);
+   }
+   else
+@@ -180,6 +189,11 @@ void ExecuteFromJIT(u32 current_pc, u32 hook_index, Core::System& system)
+   Execute(guard, current_pc, hook_index);
+ }
+ 
++u32 GetExecutingHookAddress()
++{
++  return s_executing_hook_address;
++}
++
+ u32 GetHookByAddress(u32 address)
+ {
+   auto iter = s_hooked_addresses.find(address);
+diff --git a/Source/Core/Core/HLE/HLE.h b/Source/Core/Core/HLE/HLE.h
+index e3ffc3d..8c9f697 100644
+--- a/Source/Core/Core/HLE/HLE.h
++++ b/Source/Core/Core/HLE/HLE.h
+@@ -65,6 +65,9 @@ u32 UnpatchRange(Core::System& system, u32 start_addr, u32 end_addr);
+ void Execute(const Core::CPUThreadGuard& guard, u32 current_pc, u32 hook_index);
+ void ExecuteFromJIT(u32 current_pc, u32 hook_index, Core::System& system);
+ 
++// Address of the hook whose function is currently running
++u32 GetExecutingHookAddress();
++
+ // Returns the HLE hook index of the address
+ u32 GetHookByAddress(u32 address);
+ // Returns the HLE hook index if the address matches the function start
+diff --git a/Source/Core/Core/ProbeHost.cpp b/Source/Core/Core/ProbeHost.cpp
+new file mode 100644
+index 0000000..9b348aa
+--- /dev/null
++++ b/Source/Core/Core/ProbeHost.cpp
+@@ -0,0 +1,338 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#include "Core/ProbeHost.h"
++
++#include <atomic>
++#include <chrono>
++#include <cstddef>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <thread>
++
++#ifndef _WIN32
++#include <dlfcn.h>
++#endif
++
++#include "AudioCommon/AudioCommon.h"
++#include "Common/CommonTypes.h"
++#include "Common/Config/Config.h"
++#include "Core/Config/GraphicsSettings.h"
++#include "Core/Config/MainSettings.h"
++#include "Core/ConfigManager.h"
++#include "Core/Core.h"
++#include "Core/HLE/HLE.h"
++#include "Core/PowerPC/JitInterface.h"
++#include "Core/PowerPC/MMU.h"
++#include "Core/PowerPC/PowerPC.h"
++#include "Core/System.h"
++#include "VideoCommon/Present.h"
++
++namespace ProbeHost
++{
++namespace
++{
++const dprobe_module* s_module;
++bool s_load_attempted;
++bool s_stop_requested;
++std::string s_game_id;
++Core::System* s_system;
++const Core::CPUThreadGuard* s_guard;  // set while the module is running
++bool s_in_present;                    // set while on_present runs
++std::atomic<bool> s_unthrottled;      // set_unthrottled(1) is in effect: presents are thinned out
++
++template <typename T>
++T Read(u32 addr)
++{
++  const auto r = PowerPC::MMU::HostTryRead<T>(*s_guard, addr);
++  return r ? r->value : T{};
++}
++
++template <typename T>
++void Write(u32 addr, T v)
++{
++  PowerPC::MMU::HostTryWrite<T>(*s_guard, v, addr);
++}
++
++u32 R32(u32 a)
++{
++  return Read<u32>(a);
++}
++u16 R16(u32 a)
++{
++  return Read<u16>(a);
++}
++u8 R8(u32 a)
++{
++  return Read<u8>(a);
++}
++void W32(u32 a, u32 v)
++{
++  Write<u32>(a, v);
++}
++void W16(u32 a, u16 v)
++{
++  Write<u16>(a, v);
++}
++void W8(u32 a, u8 v)
++{
++  Write<u8>(a, v);
++}
++u32 GetGPR(int i)
++{
++  return s_system->GetPPCState().gpr[i & 31];
++}
++void SetGPR(int i, u32 v)
++{
++  s_system->GetPPCState().gpr[i & 31] = v;
++}
++double GetFPR(int i)
++{
++  return s_system->GetPPCState().ps[i & 31].PS0AsDouble();
++}
++u32 GetLR()
++{
++  return LR(s_system->GetPPCState());
++}
++u32 GetPC()
++{
++  return s_system->GetPPCState().pc;
++}
++u32 GetSPR(int spr)
++{
++  return spr >= 0 && spr < 1024 ? s_system->GetPPCState().spr[spr] : 0;
++}
++void InvalidateCode(u32 addr, u32 len)
++{
++  s_system->GetJitInterface().InvalidateICache(addr, len, true);
++}
++void RequestStop()
++{
++  if (s_stop_requested)
++    return;
++  s_stop_requested = true;
++  Core::QueueHostJob([](Core::System& system) { Core::Stop(system); });
++}
++
++int SaveFrame(const char* path)
++{
++  if (!s_in_present || !g_presenter || !path)
++    return -1;
++  return g_presenter->SaveCurrentXFBToPNG(path) ? 0 : -1;
++}
++
++void SetUnthrottled(int on)
++{
++  // The CurrentRun layer: never saved, and above the user's settings and the command line's.
++  // On the CPU thread, CoreTiming picks the new speed up at once (CPUThreadConfigCallback).
++  // Silence is volume 0 as well as Main.DSP.Muted: DolphinQt's HotkeyScheduler drops a CurrentRun
++  // mute every 5 ms whenever the "disable speed limit" hotkey isn't held.
++  // VSync is off while unthrottled anyway (VideoConfig's IsVSyncActive wants speed 1.0); it is set
++  // here too so no presenter setting can pace the boot. A windowed presenter can still block on the
++  // display (CAMetalLayer nextDrawable), so ShouldPresent also thins presents out meanwhile.
++  {
++    Config::ConfigChangeCallbackGuard config_guard;
++    if (on)
++    {
++      Config::SetCurrent(Config::MAIN_AUDIO_MUTED, true);
++      Config::SetCurrent(Config::MAIN_AUDIO_VOLUME, 0);
++      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, 0.0f);
++      Config::SetCurrent(Config::GFX_VSYNC, false);
++    }
++    else
++    {
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_EMULATION_SPEED);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_MUTED);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_VOLUME);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::GFX_VSYNC);
++    }
++  }
++  s_unthrottled.store(on != 0, std::memory_order_relaxed);
++  AudioCommon::UpdateSoundStream(*s_system);
++}
++
++void SetSpeed(float factor)
++{
++  if (s_unthrottled.load(std::memory_order_relaxed))
++    return;
++  {
++    Config::ConfigChangeCallbackGuard config_guard;
++    if (factor != 1.0f && factor > 0.0f)
++    {
++      Config::SetCurrent(Config::MAIN_AUDIO_MUTED, true);
++      Config::SetCurrent(Config::MAIN_AUDIO_VOLUME, 0);
++      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, factor);
++      Config::SetCurrent(Config::GFX_VSYNC, false);
++    }
++    else
++    {
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_EMULATION_SPEED);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_MUTED);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::MAIN_AUDIO_VOLUME);
++      Config::DeleteKey(Config::LayerType::CurrentRun, Config::GFX_VSYNC);
++    }
++  }
++  AudioCommon::UpdateSoundStream(*s_system);
++}
++
++int Stopping()
++{
++  return s_stop_requested || Core::GetState(*s_system) == Core::State::Stopping;
++}
++
++dprobe_host s_host = {
++    DPROBE_ABI_VERSION, sizeof(dprobe_host), nullptr,     0,         R32,
++    R16,                R8,                  W32,         W16,       W8,
++    GetGPR,             SetGPR,              GetFPR,      GetLR,     GetPC,
++    GetSPR,             InvalidateCode,      RequestStop, SaveFrame, SetUnthrottled,
++    SetSpeed,           Stopping,
++};
++
++void Load(Core::System& system, const Core::CPUThreadGuard& guard)
++{
++  s_load_attempted = true;
++  const char* path = std::getenv("DOLPHIN_PROBE");
++  if (!path || !*path)
++    return;
++#ifdef _WIN32
++  std::fprintf(stderr, "ProbeHost: not supported on Windows\n");
++#else
++  void* lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
++  if (!lib)
++  {
++    std::fprintf(stderr, "ProbeHost: dlopen %s: %s\n", path, dlerror());
++    std::exit(1);
++  }
++  const auto open = reinterpret_cast<dprobe_open_fn>(dlsym(lib, "dprobe_open"));
++  if (!open)
++  {
++    std::fprintf(stderr, "ProbeHost: %s has no dprobe_open\n", path);
++    std::exit(1);
++  }
++  // ABI negotiation: a module without dprobe_abi_version is an ABI 3 module and sees ABI 3's host.
++  const auto* abi = static_cast<const uint32_t*>(dlsym(lib, "dprobe_abi_version"));
++  s_host.abi_version = abi ? *abi : 3;
++  if (s_host.abi_version < 3 || s_host.abi_version > DPROBE_ABI_VERSION)
++  {
++    std::fprintf(stderr, "ProbeHost: %s wants probe ABI %u (this Dolphin: 3-%d)\n", path,
++                 s_host.abi_version, DPROBE_ABI_VERSION);
++    std::exit(1);
++  }
++  s_host.struct_size = s_host.abi_version == 3 ?
++                           static_cast<uint32_t>(offsetof(dprobe_host, set_unthrottled)) :
++                       s_host.abi_version == 4 ?
++                           static_cast<uint32_t>(offsetof(dprobe_host, set_speed)) :
++                           static_cast<uint32_t>(sizeof(dprobe_host));
++  s_game_id = SConfig::GetInstance().GetGameID();
++  s_host.game_id = s_game_id.c_str();
++  s_host.revision = SConfig::GetInstance().GetRevision();
++  s_system = &system;
++  s_guard = &guard;
++  const char* args = std::getenv("DOLPHIN_PROBE_ARGS");
++  s_module = open(&s_host, args ? args : "");
++  s_guard = nullptr;
++  if (!s_module || s_module->abi_version != s_host.abi_version)
++  {
++    std::fprintf(stderr, "ProbeHost: module refused game %s rev %d\n", s_host.game_id,
++                 s_host.revision);
++    std::exit(1);
++  }
++  std::fprintf(stderr, "ProbeHost: %s probe loaded for %s rev %d\n", s_module->name,
++               s_host.game_id, s_host.revision);
++  // Let the module flush its output however emulation ends.
++  std::atexit([] {
++    if (s_module && s_module->shutdown)
++      s_module->shutdown();
++  });
++#endif
++}
++}  // namespace
++
++void InstallHooks(Core::System& system)
++{
++  if (!s_load_attempted)
++  {
++    // Don't load for the IPL or a homebrew stub: wait for a real game ID.
++    if (SConfig::GetInstance().GetGameID().size() != 6)
++      return;
++    Core::CPUThreadGuard guard(system);
++    Load(system, guard);
++  }
++  if (!s_module)
++    return;
++  for (const uint32_t* h = s_module->hooks; *h; ++h)
++    HLE::Patch(system, *h, "DolphinProbe");
++}
++
++void OnHook(const Core::CPUThreadGuard& guard)
++{
++  if (!s_module || s_stop_requested)
++    return;
++  // Inside a JIT block the PPC state's pc isn't kept current; make get_pc() exact.
++  auto& ppc_state = s_system->GetPPCState();
++  const u32 saved_pc = ppc_state.pc;
++  ppc_state.pc = HLE::GetExecutingHookAddress();
++  s_guard = &guard;
++  s_module->on_hook(ppc_state.pc);
++  s_guard = nullptr;
++  ppc_state.pc = saved_pc;
++}
++
++void OnNewField(Core::System& system)
++{
++  // A disc title started by a loader instead of booted directly (Project+'s launcher DOL runs
++  // the disc's apploader itself): no HLE reload happens for it, but ES_DIVerify switches the
++  // running game ID to the disc's. Load the module at the first field after that. The game's
++  // own code may not be in memory yet; the module has to allow for that (HLE hooks don't need it).
++  // Only for a DOL/ELF boot: a disc booted directly loads the module in its HLE reload.
++  if (!s_load_attempted && std::getenv("DOLPHIN_PROBE") &&
++      !SConfig::GetInstance().GetGameIDElfDol().empty() &&
++      SConfig::GetInstance().GetGameID().size() == 6)
++  {
++    std::fprintf(stderr, "ProbeHost: late load for %s (title started by a loader)\n",
++                 SConfig::GetInstance().GetGameID().c_str());
++    InstallHooks(system);
++  }
++  if (!s_module || s_stop_requested || !s_module->on_field)
++    return;
++  Core::CPUThreadGuard guard(system);
++  s_guard = &guard;
++  s_module->on_field();
++  s_guard = nullptr;
++}
++
++bool ShouldPresent()
++{
++  // DOLPHIN_PROBE_SIM_PRESENT_MS (tests): every present that happens takes this long, as one paced
++  // by a display would; a headless run then shows what a window does to an unthrottled boot.
++  static const int sim_ms = [] {
++    const char* v = std::getenv("DOLPHIN_PROBE_SIM_PRESENT_MS");
++    return v ? std::atoi(v) : 0;
++  }();
++  if (s_unthrottled.load(std::memory_order_relaxed))
++  {
++    // At most 10 presents a second while unthrottled: the window still shows the boot going by,
++    // and the presenter (which may wait for the display) costs the emulation next to nothing.
++    static std::chrono::steady_clock::time_point last;
++    const auto now = std::chrono::steady_clock::now();
++    if (now - last < std::chrono::milliseconds(100))
++      return false;
++    last = now;
++  }
++  if (sim_ms > 0)
++    std::this_thread::sleep_for(std::chrono::milliseconds(sim_ms));
++  return true;
++}
++
++void OnPresent(u32 xfb_addr)
++{
++  // Deliberately not gated on s_stop_requested: frames drawn before the stop request may still
++  // be on their way to the screen.
++  if (!s_module || !s_module->on_present)
++    return;
++  s_in_present = true;
++  s_module->on_present(xfb_addr);
++  s_in_present = false;
++}
++}  // namespace ProbeHost
+diff --git a/Source/Core/Core/ProbeHost.h b/Source/Core/Core/ProbeHost.h
+new file mode 100644
+index 0000000..1def228
+--- /dev/null
++++ b/Source/Core/Core/ProbeHost.h
+@@ -0,0 +1,111 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// ProbeHost: loads an external "probe" module (a shared library named by the DOLPHIN_PROBE
++// environment variable) and lets it hook arbitrary game addresses. Each hook is an HLE
++// "Start" hook, so it runs synchronously on the CPU thread right before the hooked
++// instruction executes, in every CPU core (interpreter, cached interpreter, JITs). The module
++// can read and write guest memory and registers from inside the hook.
++//
++// Nothing happens unless DOLPHIN_PROBE is set. DOLPHIN_PROBE_ARGS is passed to the module.
++
++#pragma once
++
++#include <cstdint>
++
++namespace Core
++{
++class CPUThreadGuard;
++class System;
++}  // namespace Core
++
++extern "C" {
++// C ABI shared with the probe module. Keep in sync with the module's copy (dprobe.h).
++// A module built for ABI 4 or later exports `const uint32_t dprobe_abi_version`; one without it is an
++// ABI 3 module and gets the ABI 3 prefix of dprobe_host (abi_version 3, the ABI 3 struct_size); an ABI 4
++// module gets the prefix up to set_unthrottled.
++#define DPROBE_ABI_VERSION 5
++
++typedef struct dprobe_host
++{
++  uint32_t abi_version;
++  uint32_t struct_size;
++  const char* game_id;  // e.g. "GALE01"
++  int revision;         // disc revision byte
++  // Guest memory, effective addresses, big-endian values as the game sees them. Reads of
++  // unmapped addresses return 0; writes to them are dropped.
++  uint32_t (*r32)(uint32_t addr);
++  uint16_t (*r16)(uint32_t addr);
++  uint8_t (*r8)(uint32_t addr);
++  void (*w32)(uint32_t addr, uint32_t v);
++  void (*w16)(uint32_t addr, uint16_t v);
++  void (*w8)(uint32_t addr, uint8_t v);
++  // Registers, valid inside on_hook.
++  uint32_t (*get_gpr)(int i);
++  void (*set_gpr)(int i, uint32_t v);
++  double (*get_fpr)(int i);  // ps0
++  uint32_t (*get_lr)(void);
++  uint32_t (*get_pc)(void);  // PC of the instruction about to execute (the hook address in on_hook)
++  uint32_t (*get_spr)(int spr);  // e.g. 26 SRR0, 27 SRR1, 9 CTR
++  // Drop compiled code for a range after writing instructions into it.
++  void (*invalidate_code)(uint32_t addr, uint32_t len);
++  // Ask the emulator to stop (asynchronous; on_hook may still be called a few more times).
++  void (*request_stop)(void);
++  // Valid only inside on_present: write the XFB being presented as a PNG, at the XFB's own
++  // resolution times the internal-resolution scale (no aspect correction, post-processing or
++  // OSD). Synchronous. Returns 0 on success. Needs a real video backend (not Null).
++  int (*save_frame)(const char* path);
++  // ABI 4. Unthrottled: 1 runs emulation at unlimited speed with the audio muted, for this run only
++  // (Main.Core.EmulationSpeed 0, Main.DSP.Muted, Main.DSP.Volume 0 and GFX VSync off in the CurrentRun
++  // config layer), and presents at most 10 frames a second (a window's presenter can wait for the
++  // display); 0 drops the overrides, so the configured speed, mute, volume and VSync apply again
++  // and every frame is presented. Takes effect at once (call it from on_hook or on_field, on the
++  // CPU thread). For booting to a point quickly.
++  void (*set_unthrottled)(int on);
++  // ABI 5. Emulation at `factor` times the normal speed (0.25: a quarter), for this run only (Main.Core.EmulationSpeed in the
++  // CurrentRun config layer), with the audio muted (Main.DSP.Muted and Volume 0) and VSync off while factor != 1; 1 drops
++  // those overrides, so the session's own speed, mute and volume apply again. Ignored while set_unthrottled(1) is in effect.
++  // Takes effect at once, on the CPU thread (on_hook / on_field). For slowing a verify session's emulator down.
++  void (*set_speed)(float factor);
++  // ABI 5. 1 once the emulator is stopping (Core::Stop, a window closed): a probe that waits on the CPU thread (a pause
++  // between game ticks) must poll this and return, or the stop never completes.
++  int (*stopping)(void);
++} dprobe_host;
++
++typedef struct dprobe_module
++{
++  uint32_t abi_version;
++  const char* name;
++  const uint32_t* hooks;  // addresses to hook, 0-terminated
++  void (*on_hook)(uint32_t pc);
++  // Optional (may be NULL): called on the CPU thread at every video field (VI), whatever the
++  // game is doing. For watchdogs and diagnostics; not a game-tick boundary.
++  void (*on_field)(void);
++  void (*shutdown)(void);
++  // Optional (may be NULL): called when the video interface presents a new XFB (a VI swap that
++  // isn't a repeat of the last one), with the XFB's physical address as the VI registers give
++  // it. Runs on the video thread (the CPU thread in single-core mode); guest memory and
++  // register access is not available here.
++  void (*on_present)(uint32_t xfb_addr);
++} dprobe_module;
++
++// Exported by the module. Returns NULL if it does not support the running game.
++typedef const dprobe_module* (*dprobe_open_fn)(const dprobe_host* host, const char* args);
++}
++
++namespace ProbeHost
++{
++// Called from HLE::PatchFixedFunctions (i.e. whenever a title boots). Loads the module on first
++// use and (re)installs its hooks.
++void InstallHooks(Core::System& system);
++// The HLE hook function.
++void OnHook(const Core::CPUThreadGuard& guard);
++// Called from Core::Callback_NewField (CPU thread, once per video field). Also loads the module
++// late when a loader (not a direct boot) started a disc title.
++void OnNewField(Core::System& system);
++// Called from VideoCommon's Presenter when a new XFB is presented.
++void OnPresent(uint32_t xfb_addr);
++// Called from VideoCommon's Presenter before it presents a VI frame (video thread): false skips it
++// (while a module has emulation unthrottled).
++bool ShouldPresent();
++}  // namespace ProbeHost
+diff --git a/Source/Core/DolphinQt/Host.cpp b/Source/Core/DolphinQt/Host.cpp
+index e2f1b21..246e8f0 100644
+--- a/Source/Core/DolphinQt/Host.cpp
++++ b/Source/Core/DolphinQt/Host.cpp
+@@ -60,6 +60,12 @@ void Host::SetRenderHandle(void* handle)
+ {
+   m_render_to_main = Config::Get(Config::MAIN_RENDER_TO_MAIN);
+ 
++  // Qt's windowless platforms (offscreen, minimal): the window id is no surface (MainWindow.cpp's
++  // GetWindowSystemType makes them headless).
++  const QString platform = QGuiApplication::platformName();
++  if (platform == QStringLiteral("offscreen") || platform == QStringLiteral("minimal"))
++    handle = nullptr;
++
+   if (m_render_handle == handle)
+     return;
+ 
+diff --git a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
+index 688ae6f..2974735 100644
+--- a/Source/Core/DolphinQt/MainWindow.cpp
++++ b/Source/Core/DolphinQt/MainWindow.cpp
+@@ -172,6 +172,11 @@ static WindowSystemType GetWindowSystemType()
+     return WindowSystemType::Wayland;
+   else if (platform_name == QStringLiteral("haiku"))
+     return WindowSystemType::Haiku;
++  // Qt's windowless platforms (QT_QPA_PLATFORM=offscreen): no render surface, like the no-GUI
++  // build's headless platform (scripted runs of the Qt build; no window opens).
++  else if (platform_name == QStringLiteral("offscreen") ||
++           platform_name == QStringLiteral("minimal"))
++    return WindowSystemType::Headless;
+ 
+   ModalMessageBox::critical(
+       nullptr, QStringLiteral("Error"),
+@@ -198,6 +203,9 @@ static WindowSystemInfo GetWindowSystemInfo(QWindow* window)
+   wsi.render_surface = wsi.render_window;
+ #endif
+   wsi.render_surface_scale = window ? static_cast<float>(window->devicePixelRatio()) : 1.0f;
++  // A windowless platform's window ids are no surfaces.
++  if (wsi.type == WindowSystemType::Headless)
++    wsi.render_window = wsi.render_surface = nullptr;
+ 
+   return wsi;
+ }
+diff --git a/Source/Core/VideoCommon/Present.cpp b/Source/Core/VideoCommon/Present.cpp
+index 41d05f3..d4391ae 100644
+--- a/Source/Core/VideoCommon/Present.cpp
++++ b/Source/Core/VideoCommon/Present.cpp
+@@ -4,17 +4,21 @@
+ #include "VideoCommon/Present.h"
+ 
+ #include "Common/ChunkFile.h"
++#include "Common/Image.h"
+ #include "Core/Config/GraphicsSettings.h"
+ #include "Core/Config/MainSettings.h"
+ #include "Core/CoreTiming.h"
+ #include "Core/HW/VideoInterface.h"
+ #include "Core/Host.h"
++#include "Core/ProbeHost.h"
+ #include "Core/System.h"
+ 
+ #include "InputCommon/ControllerInterface/ControllerInterface.h"
+ 
+ #include "Present.h"
+ #include "VideoCommon/AbstractGfx.h"
++#include "VideoCommon/AbstractStagingTexture.h"
++#include "VideoCommon/AbstractTexture.h"
+ #include "VideoCommon/FrameDumper.h"
+ #include "VideoCommon/FramebufferManager.h"
+ #include "VideoCommon/OnScreenUI.h"
+@@ -212,6 +216,9 @@ void Presenter::ViSwap(u32 xfb_addr, u32 fb_width, u32 fb_stride, u32 fb_height,
+ 
+   video_events.before_present_event.Trigger(present_info);
+ 
++  if (!is_duplicate)
++    ProbeHost::OnPresent(xfb_addr);
++
+   if (!is_duplicate || !g_ActiveConfig.bSkipPresentingDuplicateXFBs)
+   {
+     Present(&present_info);
+@@ -247,6 +254,8 @@ void Presenter::ImmediateSwap(u32 xfb_addr, u32 fb_width, u32 fb_stride, u32 fb_
+ 
+   video_events.before_present_event.Trigger(present_info);
+ 
++  ProbeHost::OnPresent(xfb_addr);
++
+   Present(&present_info);
+   ProcessFrameDumping(ticks);
+ 
+@@ -324,6 +333,31 @@ void Presenter::ProcessFrameDumping(u64 ticks) const
+   }
+ }
+ 
++bool Presenter::SaveCurrentXFBToPNG(const std::string& path) const
++{
++  if (!m_xfb_entry || !m_xfb_entry->texture)
++    return false;
++  const int width = m_xfb_rect.GetWidth();
++  const int height = m_xfb_rect.GetHeight();
++  if (width <= 0 || height <= 0)
++    return false;
++  auto readback = g_gfx->CreateStagingTexture(
++      StagingTextureType::Readback,
++      TextureConfig(width, height, 1, 1, 1, AbstractTextureFormat::RGBA8, 0,
++                    AbstractTextureType::Texture_2DArray));
++  if (!readback)
++    return false;
++  readback->CopyFromTexture(m_xfb_entry->texture.get(), m_xfb_rect, 0, 0, readback->GetRect());
++  readback->Flush();
++  if (!readback->Map())
++    return false;
++  const bool ok = Common::ConvertRGBAToRGBAndSavePNG(
++      path, reinterpret_cast<const u8*>(readback->GetMappedPointer()), width, height,
++      static_cast<int>(readback->GetMappedStride()), Config::Get(Config::GFX_PNG_COMPRESSION_LEVEL));
++  readback->Unmap();
++  return ok;
++}
++
+ void Presenter::SetBackbuffer(int backbuffer_width, int backbuffer_height)
+ {
+   const bool is_first = m_backbuffer_width == 0 && m_backbuffer_height == 0;
+@@ -907,6 +941,9 @@ void Presenter::Present(PresentInfo* present_info)
+ {
+   m_present_count++;
+ 
++  if (present_info && !ProbeHost::ShouldPresent())
++    return;
++
+   if (g_gfx->IsHeadless() || (!m_onscreen_ui && !m_xfb_entry))
+     return;
+ 
+diff --git a/Source/Core/VideoCommon/Present.h b/Source/Core/VideoCommon/Present.h
+index 91ba870..112a9e7 100644
+--- a/Source/Core/VideoCommon/Present.h
++++ b/Source/Core/VideoCommon/Present.h
+@@ -42,6 +42,9 @@ public:
+   void SetNextSwapEstimatedTime(u64 ticks, TimePoint host_time);
+ 
+   void Present(PresentInfo* present_info = nullptr);
++  // Read back the XFB fetched by the last swap and save it as a PNG at its own (scaled)
++  // resolution. Synchronous. For ProbeHost frame capture.
++  bool SaveCurrentXFBToPNG(const std::string& path) const;
+   void ClearLastXfbId() { m_last_xfb_id = std::numeric_limits<u64>::max(); }
+ 
+   bool Initialize();

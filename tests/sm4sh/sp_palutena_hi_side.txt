@@ -1,0 +1,10 @@
+# Palutena presses B up (Warp) on the ground and holds the stick right through the vanish: the warp along the floor.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_palutena_hi_side.txt out.jsonl --ticks 600
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 1 0
+410 0 - 0 0

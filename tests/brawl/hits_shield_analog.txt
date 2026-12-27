@@ -1,0 +1,16 @@
+# Brawl reads no analog trigger: a partial or full analog L/R with no digital press doesn't shield; the R button does (claim brawl.input.shield-digital).
+fighters fox marth
+stage final
+items off
+dummy 1
+
+300 0 - 0 0 0 0 0 100
+340 0 - 0 0 0 0 0 0
+360 0 - 0 0 0 0 0 200
+400 0 - 0 0 0 0 0 0
+420 0 - 0 0 0 0 0 255
+460 0 - 0 0 0 0 0 0
+480 0 R 0 0 0 0 0 0
+520 0 - 0 0 0 0 0 0
+540 0 - 0 0 0 0 200 0
+580 0 - 0 0 0 0 0 0

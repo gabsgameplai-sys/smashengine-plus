@@ -1,0 +1,58 @@
+# Bayonetta's up smash: the Wicked Weave arm plays her motion and runs its own game_attackhi4, its boxes on her place
+# (claim ult.bayonetta.wicked-weave)
+#   recorded by the FX sweep (tools/ult/fxsweep.py run bayonetta, window usmash: ticks 1200 .. 1349), the sweep script up to the window's end
+fighters bayonetta mario
+stage end
+items off
+dummy 1
+place 300 0 7 0 -1
+place 300 1 -7 0 1
+percent 0 0 300
+percent 1 0 300
+place 450 0 7 0 -1
+place 450 1 -7 0 1
+percent 0 0 450
+percent 1 0 450
+place 600 0 7 0 -1
+place 600 1 -7 0 1
+percent 0 0 600
+percent 1 0 600
+place 750 0 7 0 -1
+place 750 1 -7 0 1
+percent 0 0 750
+percent 1 0 750
+place 900 0 7 0 -1
+place 900 1 -7 0 1
+percent 0 0 900
+percent 1 0 900
+place 1050 0 7 0 -1
+place 1050 1 -7 0 1
+percent 0 0 1050
+percent 1 0 1050
+place 1200 0 7 0 -1
+place 1200 1 -7 0 1
+percent 0 0 1200
+percent 1 0 1200
+312 0 A 0 0
+314 0 - 0 0
+320 0 A 0 0
+322 0 - 0 0
+328 0 A 0 0
+330 0 - 0 0
+458 0 - -0.5 0
+462 0 A -0.5 0
+464 0 - 0 0
+608 0 - 0 0.5
+612 0 A 0 0.5
+614 0 - 0 0
+758 0 - 0 -0.5
+762 0 A 0 -0.5
+764 0 - 0 0
+912 0 - -1 0
+920 0 A -1 0
+922 0 - 0 0
+1062 0 A -1 0
+1064 0 - 0 0
+1212 0 A 0 1
+1214 0 - 0 0
+# --ticks 1350

@@ -1,0 +1,13 @@
+# Melee moonwalk check: Captain Falcon dashes right on 130 and on 134 pulls the stick back to -50 (-0.625: short of the smash turn's
+# 0.8), holding it through the rest of the Dash: the dash's acceleration follows the stick (ref: ftCo_Dash.c), so he slows and slides
+# backward while the Dash animation plays facing right (the probe: -0.19 a frame on its last frames, 156-157, as ours).
+fighters captain fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+134 0 - -50 0
+160 0 - 0 0
+240 0 - 0 0

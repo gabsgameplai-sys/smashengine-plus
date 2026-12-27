@@ -1,0 +1,47 @@
+# Mr. Game & Watch's Judgement (side B, ref: ftgamewatchspecials.c) a dozen times in a row, away from the dummy: each draws HSD_Randi over
+# the weights of attrs x34 minus the last two numbers, and plays that number's own motion state (SpecialS1..9, hammer in the right
+# hand; the bucket of hits is in the animation scripts). The air hop of the air version is covered by specials_gamewatch_s_air.
+# GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 127 0
+132 0 - 0 0
+255 0 B 127 0
+256 0 - 127 0
+257 0 - 0 0
+380 0 B 127 0
+381 0 - 127 0
+382 0 - 0 0
+505 0 B 127 0
+506 0 - 127 0
+507 0 - 0 0
+630 0 B 127 0
+631 0 - 127 0
+632 0 - 0 0
+755 0 B 127 0
+756 0 - 127 0
+757 0 - 0 0
+880 0 B 127 0
+881 0 - 127 0
+882 0 - 0 0
+1005 0 B 127 0
+1006 0 - 127 0
+1007 0 - 0 0
+1130 0 B 127 0
+1131 0 - 127 0
+1132 0 - 0 0
+1255 0 B 127 0
+1256 0 - 127 0
+1257 0 - 0 0
+1380 0 B 127 0
+1381 0 - 127 0
+1382 0 - 0 0
+1505 0 B 127 0
+1506 0 - 127 0
+1507 0 - 0 0
+1630 0 - 0 0

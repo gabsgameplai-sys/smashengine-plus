@@ -1,0 +1,15 @@
+# ryu dashes toward Fox, then the half circle and B (Shakunetsu Hadoken).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_ryu_n_cmd_half_hit.txt out.jsonl --ticks 700
+# Recorded for PB-S4-RYU (research/sm4sh/claims.toml sm4sh.ryu.*).
+fighters ryu fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 - 0 0
+380 0 - -1 0
+383 0 - -0.7 -0.7
+386 0 - 0 -1
+389 0 - 0.7 -0.7
+392 0 B 1 0
+394 0 - 0 0

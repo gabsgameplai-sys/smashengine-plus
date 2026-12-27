@@ -1,0 +1,68 @@
+# brave: m17's first three menus (Deathball, Ice sword, Steel: the invincible Steel status 1130 .. 1428) then Fox runs up to Hero and jabs him once every 60 ticks from 1260: the first 4 jabs fall in the invincible window, the rest show Steel's effect (the defence buff) on the hits Hero takes. Final Destination, items off.
+# (wave 16f recording; research/ultimate/status_interpreter.md 32f)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_brave_steel.txt out.jsonl --ticks 2560
+fighters brave fox
+stage end
+items off
+
+300 0 B 0 -1
+300 1 - 0 0
+302 0 - 0 0
+455 0 B 0 0
+457 0 - 0 0
+630 0 B 0 -1
+632 0 - 0 0
+785 0 B 0 0
+787 0 - 0 0
+960 0 B 0 -1
+962 0 - 0 0
+1100 0 - 0 -1
+1102 0 - 0 0
+1106 0 - 0 -1
+1108 0 - 0 0
+1115 0 B 0 0
+1117 0 - 0 0
+1180 1 - 1 0
+1205 1 - 0 0
+1260 1 A 0 0
+1262 1 - 0 0
+1320 1 A 0 0
+1322 1 - 0 0
+1380 1 A 0 0
+1382 1 - 0 0
+1440 1 A 0 0
+1442 1 - 0 0
+1500 1 A 0 0
+1502 1 - 0 0
+1560 1 A 0 0
+1562 1 - 0 0
+1620 1 A 0 0
+1622 1 - 0 0
+1680 1 A 0 0
+1682 1 - 0 0
+1740 1 A 0 0
+1742 1 - 0 0
+1800 1 A 0 0
+1802 1 - 0 0
+1860 1 A 0 0
+1862 1 - 0 0
+1920 1 A 0 0
+1922 1 - 0 0
+1980 1 A 0 0
+1982 1 - 0 0
+2040 1 A 0 0
+2042 1 - 0 0
+2100 1 A 0 0
+2102 1 - 0 0
+2160 1 A 0 0
+2162 1 - 0 0
+2220 1 A 0 0
+2222 1 - 0 0
+2280 1 A 0 0
+2282 1 - 0 0
+2340 1 A 0 0
+2342 1 - 0 0
+2400 1 A 0 0
+2402 1 - 0 0
+2460 1 A 0 0
+2462 1 - 0 0

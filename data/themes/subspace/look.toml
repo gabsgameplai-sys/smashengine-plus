@@ -1,0 +1,6 @@
+# This theme's character-select look over data/css/look.toml (FRONTEND 3.13 "Per-theme look"): a light lilac fill under every
+# fighter's portrait so the figures read on the Subspace backdrop (as WEEB TRASH's).
+
+[tile]
+fill_color = "#e6e0f2"
+fill_alpha = 0.85

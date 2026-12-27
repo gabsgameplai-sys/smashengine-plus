@@ -1,0 +1,17 @@
+# Melee passive shield: Fox's blaster at a standing Link dummy (Final Destination).
+# Port 0 (Fox) fires two grounded lasers (B taps) at port 1 (Link), who takes a step and stands in Wait.
+# Expect: entering Wait (ftCo_Wait's entry, not the match start's), Link raises his shield bubble
+# (ftLk_AttackAir_800EB3BC: ftColl_8007B1B8 with his attributes' xC4 shield, hits from the front only, and only
+# hitboxes with x42_b4), radius 1 about 10.6 up in front of him (the probe's shield.x.melee.pos); a grounded laser
+# (7.7 up) passes under it and hits him (claim melee.link.passive-shield).
+fighters fox link
+stage last
+skip_entry
+items off
+
+124 1 - -40 0
+128 1 - 0 0
+150 0 B 0 0
+152 0 - 0 0
+220 0 B 0 0
+222 0 - 0 0

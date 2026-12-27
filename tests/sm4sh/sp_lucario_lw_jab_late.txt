@@ -1,0 +1,14 @@
+# lucario dashes 60 ticks from a standing Fox (gap 11.5), then: presses B down as Fox jabs 12 ticks after it (after the window).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucario_lw_jab_late.txt out.jsonl --ticks 570
+fighters lucario fox
+stage end
+items off
+
+300 0 - 1 0
+360 0 - 0 0
+390 1 - -0.4 0
+400 0 B 0 -1
+400 1 - 0 0
+403 0 - 0 0
+412 1 A 0 0
+413 1 - 0 0

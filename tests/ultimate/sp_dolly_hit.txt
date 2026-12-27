@@ -1,0 +1,10 @@
+# dolly: a dash at Fox, then Burn Knuckle (side B) into him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dolly_hit.txt out.jsonl --ticks 700
+fighters dolly fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+332 0 B -1 0
+334 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl hits: Wario's forward air into Fox on a standing Fox dummy (Final Destination).
+fighters wario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+286 0 - 0 0
+320 0 X 0 0
+322 0 - 0 0
+331 0 - 0 0 -127 0
+333 0 - 0 0 0 0
+500 0 - 0 0

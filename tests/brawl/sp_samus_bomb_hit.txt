@@ -1,0 +1,11 @@
+# Brawl specials: Samus, the Bomb dropped next to Fox after a long run (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+216 0 - -127 0
+279 0 - 0 0
+296 0 B 0 -127
+300 0 - 0 0
+600 0 - 0 0

@@ -1,0 +1,20 @@
+# Shulk's Monado Art cooldown (R5-S4-PACVILL2, divergence sm4sh.shulk.art-open): Speed (two neutral-special presses, made at 355, ends
+# 1315), then two presses again early in the 600-frame cooldown (1330, 1340: Speed again if nothing blocks it); a full hop in place at
+# 1250 (in the art) and 1450 shows whether an art acts after the second choice.
+#   probes/cemu/run_probe.py tests/sm4sh/meter_shulk_cool_speed.txt out.jsonl --ticks 1560
+fighters shulk fox
+stage end
+items off
+
+300 0 B 0 0
+301 0 - 0 0
+310 0 B 0 0
+311 0 - 0 0
+1250 0 X 0 0
+1262 0 - 0 0
+1330 0 B 0 0
+1331 0 - 0 0
+1340 0 B 0 0
+1341 0 - 0 0
+1450 0 X 0 0
+1462 0 - 0 0

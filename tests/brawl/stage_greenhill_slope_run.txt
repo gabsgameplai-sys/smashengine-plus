@@ -1,0 +1,17 @@
+# Brawl Green Hill Zone: running and walking over the slopes (the floor walk across line vertices and the crumbling pieces'
+# seams, claim brawl.env.ground-walk). Fox (port 0, spawns on the right slope at x = +60) dashes and runs left down the slope,
+# through the dip and up the left side, brakes, runs back right, brakes, then walks left and right at half stick. Port 1
+# (Marth) stands still. Inputs from tick 240 (GO).
+fighters fox marth
+stage greenhill
+items off
+dummy 1
+
+245 0 - -127 0
+300 0 - 0 0
+320 0 - 127 0
+370 0 - 0 0
+390 0 - -60 0
+470 0 - 0 0
+490 0 - 60 0
+560 0 - 0 0

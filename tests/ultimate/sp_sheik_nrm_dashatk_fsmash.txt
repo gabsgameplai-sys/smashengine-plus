@@ -1,0 +1,14 @@
+# sheik: normals script 'nrm_dash' (dashatk fsmash): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sheik_nrm_dashatk_fsmash.txt out.jsonl --ticks 1044
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+397 0 A -1 0
+399 0 - 0 0
+744 0 - -1 0
+752 0 - 0 0
+778 0 - 0 0 -1 0
+780 0 - 0 0

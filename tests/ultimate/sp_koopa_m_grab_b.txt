@@ -1,0 +1,13 @@
+# koopa: grab, back throw against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopa_m_grab_b.txt out.jsonl --ticks 624
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+401 0 - 0 0
+424 0 Z 0 0
+426 0 - 0 0
+459 0 - 1 0
+464 0 - 0 0

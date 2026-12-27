@@ -1,0 +1,14 @@
+# brave: a dash at an idle Fox then the up smash and the down smash with the critical hit forced. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog @critforce tests/ultimate/sp_brave_crit_ud.txt out.jsonl --ticks 1000
+#   (wave 32 / 48b: the probe's @critforce hook makes the lot_critical draw always succeed, so every smash is the critical one.)
+fighters brave fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+600 0 A 0 -1
+602 0 - 0 0

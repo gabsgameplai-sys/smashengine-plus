@@ -1,0 +1,16 @@
+# Sephiroth: the jab string with the third press late and fresh: A at 380, 392 (in the first hitlag), 404 (in the second), then one press at 422, long after the third jab's flag (wave 39l;
+# the game's flag and command timing for a press that arrives after ENABLE_COMBO; with the flag log of sp_edge_w39l_jabs).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_w39l_jabs_b.txt out.jsonl --ticks 520
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+336 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+392 0 A 0 0
+394 0 - 0 0
+422 0 A 0 0
+424 0 - 0 0

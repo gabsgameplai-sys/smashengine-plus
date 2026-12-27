@@ -1,0 +1,32 @@
+# buddy: the Golden Feathers: Wonderwing (side special) six times, placed at alternate ends of the stage, Fox placed out of the way; the sixth with no feather left. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --wlog "@watch=i100000be" tests/ultimate/sp_buddy_feathers.txt out.jsonl --ticks 1000
+#   (PB-U-METERS; claim ult.buddy.feather-count)
+fighters buddy fox
+stage end
+items off
+dummy 1
+
+place 310 0 45 0 -1
+place 310 1 70 0 -1
+320 0 B -1 0
+322 0 - 0 0
+place 420 0 -45 0 1
+place 420 1 -70 0 1
+430 0 B 1 0
+432 0 - 0 0
+place 530 0 45 0 -1
+place 530 1 70 0 -1
+540 0 B -1 0
+542 0 - 0 0
+place 640 0 -45 0 1
+place 640 1 -70 0 1
+650 0 B 1 0
+652 0 - 0 0
+place 750 0 45 0 -1
+place 750 1 70 0 -1
+760 0 B -1 0
+762 0 - 0 0
+place 860 0 -45 0 1
+place 860 1 -70 0 1
+870 0 B 1 0
+872 0 - 0 0

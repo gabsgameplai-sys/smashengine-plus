@@ -1,0 +1,11 @@
+# Kazuya: command inputs, 623 + B from a stand. Final Destination, items off, an idle Fox 72 units away. Facing left, so forward is x = -1.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_cmdw_b_stand.txt out.jsonl --ticks 520
+fighters demon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+383 0 - 0 -1
+386 0 B -1 -1
+388 0 - 0 0

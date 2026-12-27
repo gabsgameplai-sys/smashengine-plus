@@ -1,0 +1,21 @@
+# Link's Bomb in another fighter's hands (ref: ftCommonGetFindItem, ftCommonGetSetStatus, itMainSetFighterHold, ftCommonLightThrow*):
+# Link tosses a bomb that comes to rest near Mario (port 1, who has walked right of it); Mario walks back to it and picks it up with A (LightGet: the bomb's
+# maker, player and credit become Mario's), then throws it back at Link with a smash flick (LightThrowF4, Mario's own hand joint and motion).
+# Hyrule Castle: Link 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO ~391.
+fighters link mario
+stage hyrule
+skip_entry
+
+400 0 B 0 -80
+401 0 - 0 0
+402 1 - 40 0
+470 0 A 0 0
+471 0 - 0 0
+472 1 - 0 0
+540 1 - -40 0
+580 1 - 0 0
+592 1 A 0 0
+593 1 - 0 0
+660 1 A -80 0
+661 1 - 0 0
+900 1 - 0 0

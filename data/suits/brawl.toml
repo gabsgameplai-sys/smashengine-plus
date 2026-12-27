@@ -1,0 +1,575 @@
+[mario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "WaistNb"]
+pants = ["HipN"]
+none = ["LFootE", "LFootJ", "RFootE", "RFootJ", "LHandN", "LHandNb", "NeckN", "RHandN", "RHandNb"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[donkey]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_hem = 0.5
+tee_front = [0.0, -0.5, 1.0]
+
+[link]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN", "SayaN"]
+hide = []
+skirt = false
+
+[samus]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "GunM"]
+hide = []
+skirt = false
+
+[yoshi]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["SpineN", "WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailN", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[kirby]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.42 of its height
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.425
+cut_below = 0.100
+skirt = false
+tee_band = [0.08, 0.55]
+
+[fox]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailNa", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[pikachu]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailN", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.1, 1.0]
+tee_hem = 0.6
+
+[luigi]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "WaistNb"]
+pants = ["HipN"]
+none = ["LFootE", "LFootJ", "RFootE", "RFootJ", "LHandN", "LHandNb", "NeckN", "RHandN", "RHandNb"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[captain]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["HolsterN", "LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN", "ScarfNbase"]
+hide = ["mat:scarf"]
+skirt = false
+
+[ness]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["LWaistNb", "RWaistNb", "WaistN", "WaistNb"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[koopa]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["ShellBodyM", "WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailNa", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.25, 1.0]
+tee_hem = 0.5
+
+[peach]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "SkirtBLN1", "SkirtBN1", "SkirtBRN1", "SkirtFLN1", "SkirtFN1", "SkirtFRN1", "SkirtSLN1", "SkirtSRN1", "LHandN", "NeckN", "RHandN"]
+hide = ["mat:lambert98#3"]
+skirt = true
+tee_front = [0.0, 0.0, 1.2]
+
+[zelda]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["BodyM", "WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "MaekakeBN", "RFootJ", "SkirtB1N", "SkirtBL1N", "SkirtBR1N", "SkirtF1N", "SkirtFL1N", "SkirtFR1N", "SkirtSL1N", "SkirtSR1N", "LHandN", "NeckN", "RHandN"]
+hide = ["mat:dress#0", "mat:jewelMT#0"]
+skirt = true
+
+[sheik]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "SwordN", "LHandN", "LSodeN", "NeckN", "RHandN", "RSodeN"]
+hide = ["mat:FitSheik00Sode"]
+skirt = false
+facing = 30
+
+[popo]
+# humanoid: shirt and pants from the joints' names; the parka's hem (ShirttailN, short, in the body's own draws) is the jacket's,
+# shelled with the shirt and kept (collapsed it stretched into shards: PB-W-SUITS4)
+how = "manual"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+keep_cloth = true
+tee_hem = 0.6
+
+[marth]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "Saya01N", "CMant01N", "LMant01N", "LHandN", "NeckN", "RMant01N", "RHandN"]
+hide = ["mat:Mant04", "mat:MantUra"]
+skirt = false
+
+[gamewatch]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["BodyN", "AlarmM", "LArmM", "RArmM"]
+pants = ["HipN"]
+none = ["BodyHaveN", "LHandBall", "LHandE", "LHandN", "NeckN", "RHandBall", "RHandE", "RHandN", "LFootBall", "LFootC", "LFootE", "RFootBall", "RFootC", "RFootE"]
+hide = []
+skirt = false
+
+[falco]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "HolsterBN", "HolsterFN", "HolsterSN", "RFootJ", "TailNa", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[ganon]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "CMant01N", "LMant01N", "LHandN", "NeckN", "RMant01N", "RHandN"]
+hide = ["mat:FitGanon00Mant"]
+skirt = false
+
+[wario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "JacketSkirtN", "LHandN", "NeckN", "RHandN"]
+hide = ["mat:bloend_body", "mat:body#0"]
+skirt = false
+
+[metaknight]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.20 of its height
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+pants = []
+none = []
+hide = ["mat:Sword_M#0"]
+cut_above = 0.200
+cut_below = 0.100
+skirt = false
+tee_band = [0.03, 0.45]
+
+[pit]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["ClothesBLNa", "ClothesBRNa", "ClothesFLNa", "LFootJ", "RFootJ", "ClothesLNa", "LHandN", "NeckN", "ClothesRNa", "RHandN", "WingN"]
+hide = ["mat:huku_katamen", "mat:nuno1"]
+skirt = false
+
+[szerosuit]
+# humanoid: shirt and pants from the joints' names; skirt (the default list)
+how = "auto"
+body = "humanoid"
+shirt = ["BodyN"]
+pants = ["HipN"]
+none = ["LHandN", "NeckN", "RHandN", "LFootJ", "RFootJ"]
+hide = []
+skirt = true
+tee_hem = 0.35
+
+[pikmin]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "WaistNb"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "LHandNb", "NeckN", "RHandN", "RHandNb"]
+hide = []
+skirt = false
+
+[lucas]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["LWaistNb", "RWaistNb", "WaistN", "WaistNb"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_hem = 0.45
+tee_front = [0.0, -0.15, 1.0]
+
+[diddy]
+# humanoid: shirt and pants from the joints' names
+how = "manual"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LArmHairM", "LHandN", "NeckN", "RArmHairM", "RHandN", "Sippo1N"]
+hide = []
+skirt = false
+tee_hem = 0.6
+tee_front = [0.0, -0.35, 1.0]
+
+[poketrainer]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[pokelizardon]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN", "DummyHipN"]
+none = ["LFootJ", "RFootJ", "TailJCon", "TailJ", "LHandN", "NeckN", "RHandN", "WingN"]
+hide = []
+skirt = false
+tee_hem = 0.5
+
+[pokezenigame]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["BustN"]
+pants = ["HipN"]
+none = ["HeadN", "HeadNc", "LHandN", "NeckJ", "RHandN", "LFootJ", "RFootJ", "TailJ", "TailJc"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.25, 1.0]
+
+[pokefushigisou]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[dedede]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.45 of its height
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.448
+cut_below = 0.100
+skirt = false
+
+[lucario]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailbaseN", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[ike]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "CMant01N", "LMant01N", "LHandN", "NeckN", "RMant01N", "RHandN"]
+hide = ["mat:mannto", "mat:moyou"]
+skirt = false
+facing = -30
+
+[robot]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["Waist6NCon", "Waist6N"]
+pants = ["HipN", "DummyHipN"]
+none = ["LHand1N", "RHand1N", "NeckN", "NakamiM"]
+hide = []
+skirt = false
+
+[purin]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.30 of its height
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.302
+cut_below = 0.100
+skirt = false
+tee_band = [0.05, 0.38]
+
+[toonlink]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN", "SayaN"]
+hide = []
+skirt = false
+
+[wolf]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailNa", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_hem = 0.5
+facing = 30
+
+[snake]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["BodyN"]
+pants = ["HipN"]
+none = ["LHandN", "NeckN", "RHandN", "LFootJ", "RFootJ"]
+hide = []
+skirt = false
+
+[sonic]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailN", "LHandN", "LHandNb", "NeckN", "RHandN", "RHandNb"]
+hide = []
+skirt = false
+
+[gkoopa]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["ShellBodyM", "WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "TailNa", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+tee_front = [0.0, -0.25, 1.0]
+tee_hem = 0.5
+
+[warioman]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "CMantNa", "LMantNa", "LHandN", "NeckN", "RMantNa", "RHandN"]
+hide = ["mat:mant#0", "mat:mant#1"]
+skirt = false
+
+[zako_boy]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN", "GlowLArmM", "GlowRArmM"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[zako_girl]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[zako_child]
+# humanoid: shirt and pants from the joints' names
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+hide = []
+skirt = false
+
+[zako_ball]
+# band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.32 of its height
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+pants = []
+none = []
+hide = []
+cut_above = 0.322
+cut_below = 0.100
+skirt = false
+tee_band = [0.04, 0.36]
+
+[wario.c06]
+# c06: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[wario.c07]
+# c07: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[wario.c08]
+# c08: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[wario.c09]
+# c09: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[wario.c10]
+# c10: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[wario.c11]
+# c11: the costume's model differs from c00's (humanoid: shirt and pants from the joints' names)
+how = "auto"
+body = "humanoid"
+shirt = ["WaistN"]
+pants = ["HipN"]
+none = ["LFootJ", "RFootJ", "LHandN", "NeckN", "RHandN"]
+
+[purin.c01]
+# c01: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.24 of its height)
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+cut_above = 0.236
+cut_below = 0.100
+tee_band = [0.05, 0.33]
+
+[purin.c02]
+# c02: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.23 of its height)
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+cut_above = 0.230
+cut_below = 0.100
+tee_band = [0.05, 0.33]
+
+[purin.c03]
+# c03: the costume's model differs from c00's (band: no arms and legs found in the skeleton (a creature): the body between 0.10 and 0.23 of its height)
+how = "auto"
+body = "band"
+shirt = ["TopN"]
+cut_above = 0.225
+cut_below = 0.100
+tee_band = [0.05, 0.33]

@@ -1,0 +1,6 @@
+# Brawl: the match start entrances of samus (port 0) and kirby (port 1, from 89); nobody acts (research/entrances.md).
+fighters samus kirby
+stage final
+items off
+
+225 0 - 0 0

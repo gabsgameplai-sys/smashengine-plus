@@ -1,0 +1,20 @@
+# Bowser's Koopa Klaw and its bite (ref: ftkoopaspecials.c SpecialSHit_Anim, SpecialSWait_IASA): the grab, then B pressed while it is held, twice: the bite (SpecialSHit1), the dummy in CaptureDamageKoopa again, the bite's damage (x2C at the script's cmd_vars[0]), and the forward throw after.
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+200 0 - 0 0
+232 0 B 100 0
+233 0 - 0 0
+290 0 B 0 0
+291 0 - 0 0
+320 0 B 0 0
+321 0 - 0 0
+360 0 - 0 0
+361 0 - 127 0
+362 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,10 @@
+# The Bob-omb's walk (ref: itbombhei.c): a Bob-omb (mask 0x8000) falls on Hyrule's floor at x -750 and rests; 180 frames
+# on (1316) it walks toward the side with more fighters (BombHeiFuse), its walk's hitbox meets Fox at 1324 and it
+# explodes (ExplodeL twice). A second lands on the tower's top (1649), walks at 1830 and turns at the floor's ends; at
+# 2310 (480 frames of walking) it stops and flashes, and at 2400 it explodes in place.
+# --ticks 2500
+fighters mario fox
+stage hyrule
+skip_entry
+items 5 8000
+2490 0 - 0 0

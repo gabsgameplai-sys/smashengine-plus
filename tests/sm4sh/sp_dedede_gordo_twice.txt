@@ -1,0 +1,12 @@
+# dedede throws the Gordo from his spawn (B forward) three times: at 380, at 470 while the first still bounces, and at 600 after it is gone: when he may throw another.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_gordo_twice.txt out.jsonl --ticks 760
+fighters dedede fox
+stage end
+items off
+
+380 0 B 1 0
+382 0 - 0 0
+470 0 B 1 0
+472 0 - 0 0
+600 0 B 1 0
+602 0 - 0 0

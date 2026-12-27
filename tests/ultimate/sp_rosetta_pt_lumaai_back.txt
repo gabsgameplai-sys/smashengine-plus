@@ -1,0 +1,11 @@
+# rosetta: Fox placed behind Rosalina (right of her), Luma Shot left away from him, then idle: whether the free Luma's target depends on the opponent's side (R4-U-ARTICLES, divergence ult.tico.free-walk). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_pt_lumaai_back.txt out.jsonl --ticks 1300
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+place 300 1 70 0 -1
+
+340 0 B 0 0
+342 0 - 0 0

@@ -1,0 +1,30 @@
+# pickel: (the Steve audit re-record of sp_pickel_down with the TNT and block named) the down special (TNT, the pressure plate, the redstone walk) and the up special (elytra) on the ground, then the neutral special (block) and the side special in the air.
+# Final Destination, items off, an idle Fox 72 units away. Steve starts at x=36 facing left, Fox at -36.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_down.txt out.jsonl --ticks 1300
+# 340: down B tap (TNT); 440: down B tap again (the plate with TNT out); 520: down B held 40 ticks (the redstone walk if he has any); 640: up B on the ground;
+# the landing, then 900: a full hop and neutral B in the air (a block); 1060: a full hop and side B in the air (SPECIAL_S in the air); 1200: down air.
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+440 0 B 0 -1
+442 0 - 0 0
+520 0 B 0 -1
+560 0 - 0 0
+640 0 B 0 1
+642 0 - 0 0
+900 0 X 0 0
+902 0 - 0 0
+925 0 B 0 0
+927 0 - 0 0
+1060 0 X 0 0
+1062 0 - 0 0
+1085 0 B -1 0
+1087 0 - 0 0
+1200 0 X 0 0
+1202 0 - 0 0
+1220 0 A 0 -1
+1222 0 - 0 0

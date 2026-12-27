@@ -1,0 +1,29 @@
+# ike: normals script 'nrm_grab' (grab_f grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ike_nrm_grab_f_grab_d.txt out.jsonl --ticks 991
+fighters ike fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+453 0 - -0.7 0
+456 0 - 0 0
+458 0 Z 0 0
+460 0 - 0 0
+488 0 A 0 0
+490 0 - 0 0
+531 0 - -1 0
+537 0 - 0 0
+596 0 - -1 0
+628 0 - 0 0
+668 0 - -0.35 0
+680 0 - 0 0
+682 0 Z 0 0
+684 0 - 0 0
+712 0 A 0 0
+714 0 - 0 0
+755 0 A 0 0
+757 0 - 0 0
+797 0 - 0 -1
+803 0 - 0 0

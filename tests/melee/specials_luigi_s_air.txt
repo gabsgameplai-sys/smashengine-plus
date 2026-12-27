@@ -1,0 +1,15 @@
+# Luigi's Green Missile in the air (SpecialAirSStart -> SpecialAirSHold -> SpecialAirS -> SpecialAirS2 -> the end):
+# a full hop, B held for a few frames in the air (gravity in the start waits for the script's cmd_vars[0],
+# then x20), released; the flight carries over the stage and lands (SpecialSEnd, the floor's traction).
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+133 0 - 0 0
+150 0 B 60 0
+175 0 - 0 0
+400 0 - 0 0

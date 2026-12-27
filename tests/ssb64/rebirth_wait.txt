@@ -1,0 +1,32 @@
+# KO and revival, waiting out the platform: Mario's forward smash KOs Fox (a no-input dummy at
+# 200%) off the right side: DeadLeftRight, then after 45 ticks RebirthDown (the halo lowers from
+# the top), RebirthStand, RebirthWait. Fox never moves, so the platform's 390 ticks run out and
+# he falls (Fall) with 120 ticks of invincibility.
+# ref: ftcommondead.c, ftcommonrebirth.c (ftCommonRebirthWaitProcUpdate).
+# Go starts at tick 390 on Dream Land: Fox (port 0) stands mid-stage, Mario on the left platform.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 0
+percent 0 200
+
+# Mario drops through the left platform and walks up to Fox; forward smash
+400 1 - 0 -80
+402 1 - 0 0
+450 1 - 30 0
+460 1 - 80 0
+505 1 - 0 0
+520 1 A 80 0
+521 1 - 0 0
+# Mario jumps onto the top platform, where Fox will land
+900 1 U 0 0
+904 1 - 0 0
+925 1 U 0 0
+927 1 - 0 0
+# jab Fox while he is invincible (the hit connects, no damage), then once it has worn off
+1000 1 - 30 0
+1008 1 - 0 0
+1060 1 A 0 0
+1061 1 - 0 0
+1160 1 A 0 0
+1161 1 - 0 0

@@ -1,0 +1,13 @@
+# sp_link_s_air_long: Link jumps by Fox and throws the Gale Boomerang in the air (B forward at 405); it strikes Fox and flies on down past the blast line to its life's end (PB-W-S4-MECH6)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_s_air_long.txt out.jsonl --ticks 640
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+366 0 - 0 0
+393 0 X 0 0
+395 0 - 0 0
+405 0 B 1 0
+408 0 - 0 0

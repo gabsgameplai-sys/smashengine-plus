@@ -1,0 +1,23 @@
+# Robin presses B forward (Arcfire) eight times, 100 ticks apart, away from Fox: the tome's uses run out (the throw of the empty tome).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_s_empty.txt out.jsonl --ticks 1240
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+480 0 B 1 0
+482 0 - 0 0
+580 0 B 1 0
+582 0 - 0 0
+680 0 B 1 0
+682 0 - 0 0
+780 0 B 1 0
+782 0 - 0 0
+880 0 B 1 0
+882 0 - 0 0
+980 0 B 1 0
+982 0 - 0 0
+1080 0 B 1 0
+1082 0 - 0 0

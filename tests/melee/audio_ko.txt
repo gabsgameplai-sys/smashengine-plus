@@ -1,0 +1,14 @@
+# Sound: a KO. Fox up-smashes a Fox dummy at 300% (positioning as hits_jab.txt), which launches it
+# through the top blast zone (DeadUp: its star-KO voice and sounds, the stop of its own sounds).
+# Also the smash's swing and voice, the hit sound, and the victim's damage voice.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+percent 1 300
+
+130 0 - 127 0
+166 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0

@@ -1,0 +1,11 @@
+# Lucario's Aura Sphere (neutral B held 60 ticks, released), then a tap, from 72 units away. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_aurasphere.txt out.jsonl --ticks 760
+fighters lucario fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 0
+380 0 - 0 0
+470 0 B 0 0
+474 0 - 0 0

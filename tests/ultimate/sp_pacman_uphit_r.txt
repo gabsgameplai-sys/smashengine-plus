@@ -1,0 +1,11 @@
+# pacman: a dash to the right, then Pac-Jump (up B) out of it (the mirror of sp_pacman_uphit: the up special's hitbox joint with the fighter facing right). Final Destination, items off, an idle Fox 72 units away
+# (on the other side, so nothing is hit).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_uphit_r.txt out.jsonl --ticks 600
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+336 0 B 0 1
+338 0 - 0 0

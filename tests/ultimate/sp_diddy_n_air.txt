@@ -1,0 +1,11 @@
+# diddy: a jump at Fox, Peanut Popgun tapped in the air next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_diddy_n_air.txt out.jsonl --ticks 800
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+380 0 B 0 0
+382 0 - 0 0

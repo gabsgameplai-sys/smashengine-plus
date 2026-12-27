@@ -1,0 +1,12 @@
+# Brawl specials: Luigi's Green Missile in the air.
+# Port 0 runs off the ledge and presses side-B (back toward the stage) on tick 262, released on tick 282.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - 127 0
+244 0 - 0 0
+262 0 B -100 0
+264 0 B 0 0
+282 0 - 0 0

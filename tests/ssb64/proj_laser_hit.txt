@@ -1,0 +1,44 @@
+# Fox's blaster (special N) into a standing Fox (no-input dummy) on Hyrule Castle.
+# Fox fires at tick 400; the bolt leaves the gun 23 frames later (wpFoxBlasterMakeWeapon) and flies
+# 160 units a frame. B tapped again once the script opens the window (motion flag 1) fires again
+# as a new move instance, so the second and third shots are staled (6% -> 5% -> 5%).
+# A blaster hit is a flinch: fixed knockback (knockback_weight 1, angle 10), DamageN1/Hi1, hitstun 10.
+# Both spawn on the flat main floor (Fox x=-2400 facing right, the dummy x=-1110 facing left);
+# GO is at tick ~391.
+fighters fox fox
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 B 0 0
+401 0 - 0 0
+404 0 B 0 0
+405 0 - 0 0
+408 0 B 0 0
+409 0 - 0 0
+412 0 B 0 0
+413 0 - 0 0
+416 0 B 0 0
+417 0 - 0 0
+420 0 B 0 0
+421 0 - 0 0
+424 0 B 0 0
+425 0 - 0 0
+428 0 B 0 0
+429 0 - 0 0
+432 0 B 0 0
+433 0 - 0 0
+436 0 B 0 0
+437 0 - 0 0
+440 0 B 0 0
+441 0 - 0 0
+444 0 B 0 0
+445 0 - 0 0
+448 0 B 0 0
+449 0 - 0 0
+452 0 B 0 0
+453 0 - 0 0
+456 0 B 0 0
+457 0 - 0 0
+460 0 B 0 0
+461 0 - 0 0

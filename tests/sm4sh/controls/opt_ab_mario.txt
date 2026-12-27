@@ -1,0 +1,22 @@
+# Smash 4's A + B smash (research/ui/controls_plan.md 4.4, claim sm4sh.input.ab-smash): Mario on Final Destination, Fox a dummy. Not
+# recorded: a sim-only script for tools/test_sm4sh_ctlin.py, run with --input-opts on the match flow of hits/hits_jab's trace (the
+# entrance and the tap-jump bit).
+# trials (tick: what):
+#   320: A and B on one tick, the stick neutral (on: the forward smash, ATTACK_S4_START; off: the neutral special)
+#   385: the stick down with A and B, from Wait (on: the down smash, ATTACK_LW4_START; off: the down special). (From a crouch
+#     the sim makes no down smash even from A alone: the Squat statuses take none here, a gap of the sim, not of this option)
+#   445: B, then A a tick later (B first: the special, either way)
+# (the harness runs as long as the base trace, to 479)
+fighters mario fox
+stage end
+items off
+dummy 1
+
+320 0 AB 0 0
+322 0 - 0 0
+385 0 AB 0 -1
+387 0 - 0 -1
+390 0 - 0 0
+445 0 B 0 0
+446 0 AB 0 0
+448 0 - 0 0

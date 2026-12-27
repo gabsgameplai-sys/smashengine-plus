@@ -1,0 +1,11 @@
+# lucina: a dash at an idle Fox, then Shield Breaker held for 90 ticks and released next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucina_neutral_charge.txt out.jsonl --ticks 800
+fighters lucina fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+326 0 B 0 0
+416 0 - 0 0

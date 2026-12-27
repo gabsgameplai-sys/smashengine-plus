@@ -1,0 +1,22 @@
+# Copy Ness, steered (ref: ftkirbyspecialness.c, itnesspkflash.c): Kirby holds PK Flash to its full size and steers it left
+# (it bursts above Ness, It_Kind_Kirby_NessPKFlush_Explode); then a full jump and an air PK Flash let go at once, held
+# through the landing (NsSpecialAirNHold1 -> NsSpecialNHold0).
+fighters kirby ness
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+430 0 B 0 0
+450 0 B -80 0
+600 0 - 0 0
+700 0 Y 0 0
+712 0 B 0 0
+714 0 - 0 0
+900 0 - 0 0

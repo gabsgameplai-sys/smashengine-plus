@@ -1,0 +1,8 @@
+# Peach: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+[[region]]
+texture = "skin_peach_mabuta_open_col"
+island = 1
+cluster = 2
+label = "eye.lash"

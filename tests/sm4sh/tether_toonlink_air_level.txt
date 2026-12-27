@@ -1,0 +1,17 @@
+# tether_toonlink_air_level: toonlink back-jumps off Final Destination's left ledge facing the stage and grabs (Z) in the air at (-93.3, 1.5): the air tether to the ledge (PB-W-S4-TETHERS)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/tether_toonlink_air_level.txt out.jsonl --ticks 704
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.6 0
+400 0 - 0 0
+410 0 - 0.4 0
+411 0 - 0 0
+440 0 X -1 0
+442 0 - -1 0
+448 0 - 1 0
+458 0 - 0 0
+484 0 Z 0 0
+485 0 - 0 0

@@ -1,0 +1,9 @@
+# Brawl: Ganondorf forward tilt on Final Destination, effects only (tools/fxrec.sh).
+fighters ganon fox
+stage final
+items off
+dummy 1
+
+220 0 A -60 0
+223 0 - 0 0
+300 0 - 0 0

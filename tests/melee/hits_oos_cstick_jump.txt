@@ -1,0 +1,25 @@
+# The C-stick jump out of shield (ftCo_Guard.c's interrupts call ftCo_800CB024: ftCo_Jump_CheckInput, then ftCo_800DF910,
+# the C-stick up at tap_jump_threshold -> KneeBend with JumpInput_CStick; claim melee.input.cstick-oos-jump). Port 0 shields
+# with the main stick neutral and jumps with the C-stick: tapped one tick (released in the squat: a short hop) at 215, held
+# through the squat (a full hop) at 315, and in GuardOff (the shield let go at 420, the C-stick up at 422; ftCo_GuardOff_IASA
+# also calls ftCo_800CB024). Also run with tap jump off (tools/suite.sh): the C-stick jump is its own input, not gated.
+# Sticks are raw PADStatus values. GO is at tick 123.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+200 0 R 0 0 0 0 0 255
+215 0 R 0 0 0 127 0 255
+216 0 - 0 0
+300 0 R 0 0 0 0 0 255
+315 0 R 0 0 0 127 0 255
+316 0 - 0 0 0 127
+325 0 - 0 0
+400 0 R 0 0 0 0 0 255
+420 0 - 0 0
+422 0 - 0 0 0 127
+423 0 - 0 0
+500 0 - 0 0

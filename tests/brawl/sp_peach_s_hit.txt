@@ -1,0 +1,12 @@
+# Brawl specials: Peach, Peach Bomber hit by Fox's jab on the start (Final Destination).
+fighters peach fox
+stage final
+items off
+
+215 1 - 127 0
+253 1 - 0 0
+280 0 B -127 0
+282 0 - 0 0
+284 1 A 0 0
+286 1 - 0 0
+450 0 - 0 0

@@ -1,0 +1,11 @@
+# Samus walks up close to Fox and drops a Morph Ball Bomb against him: its fuse's box touches him.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_samus_lw_touch.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+300 0 - 0.7 0
+453 0 - 0 0
+460 0 B 0 -1
+462 0 - 0 0

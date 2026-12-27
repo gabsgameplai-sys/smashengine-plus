@@ -1,0 +1,15 @@
+# Brawl: Nana knocked off the stage by herself (Final Destination). Fox (port 1, x=-60) runs to the climbers (port 0, x=+60, both at 30%) and
+# forward-smashes them; Popo shields five frames before the hit and Nana, whose copy of his pad is five frames late, is still out of hers and
+# flies off the right edge alone. Her CPU's stray countdown and act mode (aiInput::child_update, modes 122 / 124) bring her back.
+fighters popo fox
+stage final
+items off
+percent 0 30
+
+215 1 - 127 0
+250 1 - 0 0
+266 1 - 0 0 127 0
+268 1 - 0 0 0 0
+281 0 R 0 0
+300 0 - 0 0
+# --ticks 900

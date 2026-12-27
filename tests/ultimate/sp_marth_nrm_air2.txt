@@ -1,0 +1,21 @@
+# marth: normals script 'nrm_air2' (uair dair bair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_marth_nrm_air2.txt out.jsonl --ticks 623
+fighters marth fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+334 0 - 0 0
+348 0 X 0 0
+350 0 - 0 0
+356 0 - 0 0 0 1
+358 0 - 0 0
+427 0 X 0 0
+429 0 - 0 0
+435 0 - 0 0 0 -1
+437 0 - 0 0
+527 0 X 0 0
+529 0 - 0 0
+535 0 - 0 0 1 0
+537 0 - 0 0

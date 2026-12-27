@@ -1,0 +1,11 @@
+# Brawl: R.O.B. forward smash on the dummy.
+fighters robot fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+275 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0
+450 0 - 0 0

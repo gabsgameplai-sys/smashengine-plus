@@ -1,0 +1,12 @@
+# peach: Peach uses Toad (neutral B) after a dash and Fox hits it with a forward smash (A with a snapped stick toward Peach). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_peach_toad_smash.txt out.jsonl --ticks 600
+fighters peach fox
+stage end
+items off
+
+300 0 - -1 0
+334 0 - 0 0
+336 1 A 1 0
+338 0 B 0 0
+338 1 - 0 0
+340 0 - 0 0

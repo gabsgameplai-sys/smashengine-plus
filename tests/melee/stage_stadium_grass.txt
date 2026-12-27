@@ -1,0 +1,15 @@
+# Pokemon Stadium's grass form (seed 8 draws grass with these inputs): port 0 drops to the neutral
+# floor at x -40, port 1 dashes to the main stage's right edge; grass rises under port 0 (its flat
+# left floor at 2.5), stands, and shrinks back into neutral.
+fighters fox fox
+stage pstadium
+skip_entry
+items off
+seed 8
+
+130 0 - 0 -127
+130 1 - 0 -127
+134 0 - 0 0
+134 1 - 0 0
+170 1 - 127 0
+176 1 - 0 0

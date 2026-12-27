@@ -1,0 +1,13 @@
+# Graphics comparison (tools/melee_gfx.sh): battle, both fighters walk a little then stand, so the
+# stage and its background animate behind them. GO is at tick 123; input before that is ignored.
+fighters falco sheik
+stage battle
+skip_entry
+items off
+
+140 0 - 50 0
+140 1 - -50 0
+170 0 - 0 0
+170 1 - 0 0
+400 0 - -50 0
+430 0 - 0 0

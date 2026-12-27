@@ -1,0 +1,23 @@
+# Copy the Ice Climbers (ref: ftkirbyspecialiceclimber.c): Kirby swallows a climber and takes the Ice Shot (ClSpecialN*: he turns to
+# the climbers behind him, the block hits them; then the air shot).
+fighters kirby poponana
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 60 0
+293 0 - 0 0
+295 0 B 0 0
+297 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+425 0 - -40 0
+428 0 - 0 0
+445 0 B 0 0
+447 0 - 0 0
+560 0 X 0 0
+562 0 - 0 0
+566 0 B 0 0
+568 0 - 0 0
+720 0 - 0 0

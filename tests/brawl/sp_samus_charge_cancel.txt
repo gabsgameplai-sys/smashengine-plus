@@ -1,0 +1,12 @@
+# Brawl specials: Samus, Charge Shot charged for 90 ticks, cancelled with the shield, then fired from the store (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+310 0 R 0 0
+313 0 - 0 0
+340 0 B 0 0
+344 0 - 0 0
+520 0 - 0 0

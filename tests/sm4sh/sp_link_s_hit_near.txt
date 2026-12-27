@@ -1,0 +1,11 @@
+# Link dashes to 35 from Fox and throws the boomerang.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_link_s_hit_near.txt out.jsonl --ticks 700
+fighters link fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+402 0 B 1 0
+403 0 - 0 0

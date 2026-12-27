@@ -1,0 +1,13 @@
+# Brawl specials: Marth's Shield Breaker charged in full (Final Destination).
+# Port 0 (Marth) runs left from tick 215 to 251, then holds B from tick 285 to 375; port 1 (Fox) is a dummy.
+# Expect: SpecialNStart, SpecialNLoop (0x117: RA-Basic 1 = IC 24000 x 30 frames of charge), SpecialNEnd at full
+# power.
+fighters marth fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+251 0 - 0 0
+285 0 B 0 0
+375 0 - 0 0

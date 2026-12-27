@@ -1,0 +1,11 @@
+# Bowser Jr. uses Clown Kart Dash (B forward) and turns it back (stick back at 410).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopajr_s_turn.txt out.jsonl --ticks 600
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+410 0 - -1 0
+440 0 - 0 0

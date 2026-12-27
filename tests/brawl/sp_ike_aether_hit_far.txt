@@ -1,0 +1,12 @@
+# Brawl specials: Ike's Aether against a standing dummy, a little farther off (Final Destination).
+# Port 0 (Ike, x=+60) runs left from tick 215 to 272, then presses up-B on tick 285; port 1 (Fox, x=-60) is a dummy.
+# Expect: the hits of Aether on a dummy launched out of reach of some of them.
+fighters ike fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+272 0 - 0 0
+285 0 B 0 127
+287 0 - 0 0

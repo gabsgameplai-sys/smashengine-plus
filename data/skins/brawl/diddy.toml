@@ -1,0 +1,31 @@
+# Diddy Kong: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+# the legs' fur (it came out as trousers)
+[[texture]]
+name = "G_asi"
+label = "body.fur"
+
+# the barrel jetpack (it came out as skin)
+[[texture]]
+name = "G_jet"
+label = "clothing.accessory"
+
+# the feet (bare skin; the soles came out as shoes)
+[[region]]
+texture = "akaifuku_002"
+island = 1
+label = "skin.skin"
+
+# the hands' bare palms and fingers (island 5's light clusters)
+[[region]]
+texture = "akaifuku_002"
+island = 5
+cluster = 0
+label = "skin.skin"
+
+[[region]]
+texture = "akaifuku_002"
+island = 5
+cluster = 1
+label = "skin.skin"

@@ -1,0 +1,23 @@
+# The Ice Climbers at Final Destination's left ledge: Popo walks to the edge and teeters (Ottotto), turns,
+# short hops off backwards, catches the ledge (CliffCatch, CliffWait) and climbs. Popo's teeter breaks
+# the sync (ftCo_0A01.c:ftCo_800B0CA8): Nana, six ticks behind, has walked off the edge; her CPU AI
+# double-jumps her back to the stage and she waits there while Popo hangs (on the ledge he keeps her
+# out of sync: ftCo_800A3200), resyncing once both stand (ftCo_800B0E98). The trace feeds that AI's
+# pad (oracle point "partner.cpu": the AI isn't simulated, melee.nana.cpu-ai). Port 1 stands still.
+# GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - -30 0
+250 0 - 0 0
+260 0 - 40 0
+264 0 - 0 0
+290 0 X 0 0
+292 0 - 0 0
+305 0 - -127 0
+330 0 - 0 0
+400 0 - 127 0
+402 0 - 0 0

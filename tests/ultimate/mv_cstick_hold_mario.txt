@@ -1,0 +1,35 @@
+# mario: the C-stick held out after a smash (PB-NOTES): does the charge hold until the stick returns, or the charge's max?
+# Final Destination, items off, an idle dummy.
+#   probes/switch/run_probe.py --headless tests/ultimate/mv_cstick_hold_mario.txt out.jsonl --ticks 1420
+#   340  C-stick right held 40 ticks (forward smash charge, released by the stick)
+#   460  C-stick right held 140 ticks (past the charge's max)
+#   700  C-stick up held 30 ticks (up smash)
+#   820  C-stick down held 20 ticks, A pressed at 830 and held to 860 (the stick goes neutral with A still down)
+#   960  A held from 958, the C-stick right out at 965 to 995 (a C-stick flick with the attack button already down)
+#   1100 C-stick right out, moved to up at 1110 without going neutral, neutral at 1135
+#   1240 A pressed (one tick), the C-stick right out at 1243 for 20 ticks (a jab interrupted?) -- the C-stick in a jab
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - 0 0 1 0
+380 0 - 0 0 0 0
+460 0 - 0 0 1 0
+600 0 - 0 0 0 0
+700 0 - 0 0 0 1
+730 0 - 0 0 0 0
+820 0 - 0 0 0 -1
+830 0 A 0 0 0 -1
+840 0 A 0 0 0 0
+860 0 - 0 0 0 0
+958 0 A 0 0 0 0
+965 0 A 0 0 1 0
+995 0 - 0 0 0 0
+1100 0 - 0 0 1 0
+1110 0 - 0 0 0 1
+1135 0 - 0 0 0 0
+1240 0 A 0 0 0 0
+1241 0 - 0 0 0 0
+1243 0 - 0 0 1 0
+1263 0 - 0 0 0 0

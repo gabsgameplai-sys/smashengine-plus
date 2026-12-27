@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme Editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="themeed">
+<header class="top">
+  <div class="title">
+    <h1>Themes</h1>
+    <p class="sub" id="sub">Loading…</p>
+  </div>
+  <div class="actions">
+    <span class="status" id="status" role="status"></span>
+    <button id="reload" type="button" class="quiet" title="Read the folder again">Reload</button>
+    <a class="navlink" href="/" title="The song library, its themes' song lists and the game tracks">Songs →</a>
+  </div>
+</header>
+
+<div class="ted">
+  <aside class="tlist" id="tlist" aria-label="Themes"></aside>
+  <main class="tedit" id="tedit"></main>
+</div>
+
+<audio id="player" preload="none"></audio>
+<div class="vmodal" id="vmodal" hidden>
+  <div class="vbox">
+    <video id="vplayer" controls playsinline preload="none"></video>
+    <button type="button" class="quiet" id="vclose">Close</button>
+  </div>
+</div>
+<script src="clip.js"></script>
+<script src="themes.js"></script>
+</body>
+</html>

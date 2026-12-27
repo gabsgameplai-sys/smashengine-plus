@@ -1,0 +1,25 @@
+# reflet: normals script 'nrm_air' (nair fair): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_nrm_nair_fair.txt out.jsonl --ticks 759
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+442 0 - -0.7 0
+454 0 - 0 0
+456 0 X 0 0
+458 0 - 0 0
+461 0 A 0 0
+463 0 - 0 0
+464 0 - 0 0
+542 0 - -1 0
+574 0 - 0 0
+602 0 - -0.35 0
+616 0 - 0 0
+618 0 X -0.5 0
+620 0 - -0.5 0
+623 0 - -0.5 0 -1 0
+625 0 - 0 0
+626 0 - 0 0

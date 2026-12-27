@@ -1,0 +1,25 @@
+# Bowser: corrections over the auto labels (data/skins/README.md).
+version = 1
+
+
+# his tan belly, face and underside (taken for clothing and a hat)
+[[texture]]
+name = "d007"
+label = "skin.skin"
+
+[[texture]]
+name = "d018"
+label = "skin.skin"
+
+[[texture]]
+name = "d025"
+label = "skin.skin"
+
+[[texture]]
+name = "d028"
+label = "skin.skin"
+
+[[region]]
+texture = "d002"
+island = 2
+label = "skin.skin"

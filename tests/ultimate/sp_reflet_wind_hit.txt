@@ -1,0 +1,11 @@
+# reflet: a long dash at an idle Fox, Elwind (up B) beside him (the probe lists the whirlwind now). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_reflet_wind_hit.txt out.jsonl --ticks 800
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+340 0 - 0 0
+344 0 B 0 1
+346 0 - 0 0

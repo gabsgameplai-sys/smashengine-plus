@@ -1,0 +1,13 @@
+# mewtwo: a full Shadow Ball across Final Destination (Mewtwo at -70 facing right, Fox at 70 facing him): its flight and life over the whole stage (the 2026-12-19
+# playtest's mewtwo-fox note 2: the ball was gone before it reached Fox). Items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_mewtwo_shadowball_far.txt out.jsonl --ticks 760
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+place 310 0 -70 0 1
+place 310 1 70 0 -1
+320 0 B 0 0
+380 0 - 0 0
+470 0 B 0 0
+474 0 - 0 0

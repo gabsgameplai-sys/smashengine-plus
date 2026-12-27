@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Library</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="songs">
+<header class="top">
+  <div class="title">
+    <h1>Song library</h1>
+    <p class="sub" id="sub">Loading…</p>
+  </div>
+  <div class="actions">
+    <span class="status" id="status" role="status"></span>
+    <label class="btn" title="Copy audio files into the library: WAV, OGG and MP3 as they are; videos and other formats converted to MP3 (needs ffmpeg)">Add songs<input id="add" type="file" accept="audio/*,video/*,.wav,.ogg,.mp3,.opus,.m4a,.aac,.flac,.mp4,.mkv,.webm,.mov" multiple hidden></label>
+    <button id="reload" type="button" class="quiet" title="Read the folder again">Reload</button>
+    <a class="navlink" href="/themes.html" title="Everything a theme says: background, music, Random button art, sounds, costumes">Theme editor →</a>
+    <a class="navlink" href="/pool.html" title="The night playlist, and each stage's songs with the chance each plays by day and at night">Music (night playlist) →</a>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="songs">Songs <span class="n" id="n-songs"></span></button>
+  <button role="tab" aria-selected="false" data-tab="themes">Themes <span class="n" id="n-themes"></span></button>
+  <button role="tab" aria-selected="false" data-tab="tracks">Game tracks <span class="n" id="n-tracks"></span></button>
+</nav>
+
+<section class="toolbar">
+  <input id="q" type="search" placeholder="Search titles, artists, ids" aria-label="Search">
+  <span class="count" id="count"></span>
+</section>
+
+<main>
+  <div id="errors" class="errors" hidden></div>
+  <div id="list" class="list"></div>
+</main>
+
+<audio id="player" preload="none"></audio>
+<script src="clip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

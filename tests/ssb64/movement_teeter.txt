@@ -1,0 +1,9 @@
+# Walk slowly left to Dream Land's left edge and teeter (Mario starts facing left at x=0).
+fighters mario fox
+stage pupupu
+skip_entry
+
+400 0 - -30 0
+700 0 - 0 0
+760 0 - -30 0
+780 0 - 0 0

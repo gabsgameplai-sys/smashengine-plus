@@ -1,0 +1,11 @@
+# Brawl specials: Ivysaur's up B on the ground hits Fox (port 1), who ran up to it and stopped under the whip (the whip's blows are the fighter's own script's: bones 49..52).
+fighters pokefushigisou_solo fox
+stage final
+items off
+
+212 1 - 127 0
+255 1 - 0 0
+320 0 B 0 127
+322 0 - 0 127
+324 0 - 0 0
+500 0 - 0 0

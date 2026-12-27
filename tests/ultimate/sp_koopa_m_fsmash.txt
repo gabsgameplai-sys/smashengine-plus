@@ -1,0 +1,11 @@
+# koopa: forward smash against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 43 / 59h generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_koopa_m_fsmash.txt out.jsonl --ticks 601
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+388 0 - 0 0
+411 0 A -1 0
+413 0 - 0 0

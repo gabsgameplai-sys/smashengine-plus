@@ -1,0 +1,87 @@
+# Fox's ledge tech on Final Destination's left ledge, from the ledge states and the air states
+# (setup as tests/melee/ledge_quick.txt; cycles 260 ticks apart): a ledgedash (let go, double jump,
+# air dodge down-forward onto the stage: a wavedash), a ledgehop neutral air (let go down, double jump,
+# aerial), the C-stick options (up: attack, forward: roll, down: let go, then a double jump back), and a
+# stick flick up (a tap jump: CliffJump). Port 1 stands still.
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+# ledgedash
+130 0 - -30 0
+250 0 - 0 0
+260 0 - 40 0
+264 0 - 0 0
+290 0 X 0 0
+292 0 - 0 0
+305 0 - -127 0
+312 0 - 0 0
+340 0 - -127 0
+341 0 X 127 0
+342 0 - 127 0
+346 0 R 127 -127
+347 0 - 127 -127
+349 0 - 0 0
+# ledgehop
+390 0 - -30 0
+510 0 - 0 0
+520 0 - 40 0
+524 0 - 0 0
+550 0 X 0 0
+552 0 - 0 0
+565 0 - -127 0
+572 0 - 0 0
+600 0 - 0 -127
+601 0 X 127 0
+602 0 - 127 0
+606 0 A 127 0
+607 0 - 0 0
+# cattack
+650 0 - -30 0
+770 0 - 0 0
+780 0 - 40 0
+784 0 - 0 0
+810 0 X 0 0
+812 0 - 0 0
+825 0 - -127 0
+832 0 - 0 0
+860 0 - 0 0 0 127
+862 0 - 0 0 0 0
+# croll
+910 0 - -30 0
+1030 0 - 0 0
+1040 0 - 40 0
+1044 0 - 0 0
+1070 0 X 0 0
+1072 0 - 0 0
+1085 0 - -127 0
+1092 0 - 0 0
+1120 0 - 0 0 127 0
+1122 0 - 0 0 0 0
+# cdrop
+1170 0 - -30 0
+1290 0 - 0 0
+1300 0 - 40 0
+1304 0 - 0 0
+1330 0 X 0 0
+1332 0 - 0 0
+1345 0 - -127 0
+1352 0 - 0 0
+1380 0 - 0 0 0 -127
+1382 0 - 0 0 0 0
+1392 0 X 127 0
+1394 0 - 127 0
+1420 0 - 0 0
+# tapjump
+1430 0 - -30 0
+1550 0 - 0 0
+1560 0 - 40 0
+1564 0 - 0 0
+1590 0 X 0 0
+1592 0 - 0 0
+1605 0 - -127 0
+1612 0 - 0 0
+1640 0 - 0 127
+1642 0 - 0 0

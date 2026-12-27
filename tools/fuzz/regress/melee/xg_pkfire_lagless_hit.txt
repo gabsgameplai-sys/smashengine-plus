@@ -1,0 +1,83 @@
+# Smash 4 Ness's PK Fire, whose later hits bring no hitlag, hit a Melee Roy still in the first hit's hitlag: the no-hitlag hit
+# zeroed the running hitlag without its exit, and Roy hung in DamageAir1 (frozen, lag_overrun; FUZZ-FIX-B, xpath family, 2026-12-21).
+# regress: until 2900, expect no frozen
+game sm4sh
+fighters sm4sh:ness melee:emblem
+stage melee:battle
+seed 1
+opp target
+skip_entry
+items off
+interact xpath
+place 0 1 0 1 -1
+place 0 0 -18 1 1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 121 0
+probe 121 1
+place 122 1 -22 1 1
+place 122 0 22 1 -1
+probe 283 0
+probe 283 1
+place 317 1 0 1 1
+place 317 0 18 1 -1
+probe 458 0
+probe 458 1
+place 482 1 0 1 1
+place 482 0 18 1 -1
+probe 888 0
+probe 888 1
+place 889 1 0 1 1
+place 889 0 18 1 -1
+probe 1292 0
+probe 1292 1
+place 1293 1 0 1 -1
+place 1293 0 -18 1 1
+probe 1538 0
+probe 1538 1
+place 1539 1 22 1 -1
+place 1539 0 -22 1 1
+probe 1680 0
+probe 1680 1
+place 1681 1 -22 1 1
+place 1681 0 22 1 -1
+probe 1852 0
+probe 1852 1
+probe 1912 1
+place 1913 1 22 1 -1
+place 1913 0 -22 1 1
+probe 2084 0
+probe 2084 1
+place 2085 1 -22 1 1
+place 2085 0 22 1 -1
+probe 2266 0
+probe 2266 1
+place 2267 1 0 1 -1
+place 2267 0 -18 1 1
+probe 2479 0
+probe 2479 1
+place 2480 1 0 1 -1
+place 2480 0 -18 1 1
+probe 2641 0
+probe 2641 1
+place 2642 1 0 1 1
+place 2642 0 18 1 -1
+2643 1 B 0 -127 0 0
+2645 1 - 0 0 0 0
+2663 0 - -50 0 0 0
+2665 0 B -50 127 0 0
+2668 0 - -50 0 0 0
+2702 1 B 0 -127 0 0
+2705 1 - 0 0 0 0
+2723 0 - 0 0 0 0
+probe 2823 0
+place 2945 1 25 1 -1
+place 2945 0 -25 1 1
+place 2945 1 0 1 -1
+place 2945 0 -18 1 1
+2972 0 B 0 -127 0 0
+2975 0 - 0 0 0 0
+3008 0 B 0 -127 0 0
+3011 0 - 0 0 0 0
+probe 3106 0
+end 2900

@@ -1,0 +1,13 @@
+# master (Byleth): the down special (Aymr) standing, the stick pushed away from the facing in the swing's windup (SPECIAL_LW_TURN), then once more without the turn. Final Destination, items off. Wave 38d.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_master_turn.txt out.jsonl --ticks 900
+fighters master fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 -1
+356 0 - 1 0
+362 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0

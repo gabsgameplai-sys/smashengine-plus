@@ -1,0 +1,13 @@
+# Brawl specials: Peach floating, steered left then right (Final Destination).
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+240 0 X -127 0
+270 0 X 127 0
+300 0 X 0 0
+320 0 - 0 0
+500 0 - 0 0

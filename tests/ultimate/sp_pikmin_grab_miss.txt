@@ -1,0 +1,11 @@
+# pikmin: a standing grab with Fox 72 units away (the Chain finds nothing and comes back), twice. Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pikmin_grab_miss.txt out.jsonl --ticks 700
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+340 0 Z 0 0
+342 0 - 0 0
+460 0 Z 0 0
+462 0 - 0 0

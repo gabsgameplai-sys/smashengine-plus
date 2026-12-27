@@ -1,0 +1,17 @@
+--- a/src/qt_common/qt_common.cpp
++++ b/src/qt_common/qt_common.cpp
+@@ -83,6 +83,14 @@
+ 
+ Core::Frontend::EmuWindow::WindowSystemInfo GetWindowSystemInfo(QWindow* window) {
+     Core::Frontend::EmuWindow::WindowSystemInfo wsi;
++    // probes: QT_QPA_PLATFORM=offscreen (smashengine run_probe.py --headless --qt) has no native window: winId() is
++    // not an NSView, and sending it "layer" crashed. Nothing is drawn there (Null renderer), so no surface.
++    if (QGuiApplication::platformName() == QLatin1String("offscreen")) {
++        wsi.type = Core::Frontend::WindowSystemType::Headless;
++        wsi.render_surface = nullptr;
++        wsi.render_surface_scale = 1.0f;
++        return wsi;
++    }
+     wsi.type = GetWindowSystemType();
+ 
+ #if defined(WIN32)

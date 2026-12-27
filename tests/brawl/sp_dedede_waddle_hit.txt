@@ -1,0 +1,14 @@
+# Brawl specials: King Dedede, a Waddle Dee toss; Fox (port 1) jabs the Dee as it walks up to him (the Dee's hit reaction), then forward-tilts and smashes it (Final Destination).
+fighters dedede fox
+stage final
+items off
+
+220 0 B -127 0
+222 0 - 0 0
+346 1 A 0 0
+348 1 - 0 0
+380 1 A 0 0
+382 1 - 0 0
+420 1 A 0 127
+422 1 - 0 0
+500 0 - 0 0

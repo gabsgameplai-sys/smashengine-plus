@@ -1,0 +1,9 @@
+# Brawl: Mario's F.L.U.D.D. charged to full (pump max at about tick 328, he returns to Wait), effects only (tools/fxrec.sh).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0
+500 0 - 0 0

@@ -1,0 +1,15 @@
+# ken: a dash and run at an idle Fox, then a forward tilt, then an up tilt and a down tilt. Final Destination, items off (ken's jab and tilts are his own light / strong motion kinds).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_ftilt.txt out.jsonl --ticks 700
+fighters ken fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+333 0 - 0 0
+345 0 A -0.5 0
+347 0 - 0 0
+420 0 A 0 0.5
+422 0 - 0 0
+500 0 A 0 -0.5
+502 0 - 0 0

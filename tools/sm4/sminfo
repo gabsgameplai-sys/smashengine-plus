@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""sminfo QUERY [--full] | sminfo --toc
+
+QUERY is a scenario name (movement_mario, proj_laser_hit), a fighter (mario, koopag: the id or kind in data/fighters.toml), a claim id
+(sm4sh.msc.approx-natives, or a prefix like sm4sh.msc.), a divergence id, or any free word. One call prints:
+  scenario : the head of tests/sm4sh/QUERY.txt (comments, fighters/stage lines, input rows), its tools/suite.sh lines (file:line and
+             text, 200 chars; literal mentions and the case globs that match it, the Ultimate-only blocks left out), whether the
+             expected trace exists, and where (SM_TRACES)
+  fighter  : its data/fighters.toml line (status, specials), the scenarios that run it (a `fighters` line or the name)
+  all      : claims and divergences that mention it (id, status, file:line, 200 chars of the statement), and the sections of
+             docs/porting/sm4sh.md, research/sm4sh/status_log.md, graphics.md, docs/PORTING.md and DESIGN.md that mention it
+             (line range, heading, hit count, first matching line)
+--full lifts the per-block caps. --toc prints the section table of docs/porting/sm4sh.md and research/sm4sh/status_log.md.
+The index is cached in /tmp/smashengine/sminfo/ (SM4_CACHE) and rebuilt when a source file changes.
+"""
+import fnmatch, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import smlib
+
+
+def scenario_head(n):
+    out, rows = [], []
+    for ln in open(smlib.p(f"tests/sm4sh/{n}.txt"), errors="replace").read().splitlines():
+        if re.match(r"\d+\s", ln):
+            rows.append(ln)
+        elif ln.strip():
+            out.append(ln[:200])
+    if rows:
+        t = [int(r.split()[0]) for r in rows]
+        out.append(f"({len(rows)} input rows, ticks {min(t)}..{max(t)})")
+    return out[:12]
+
+
+def scenario_fighters(n):
+    for ln in open(smlib.p(f"tests/sm4sh/{n}.txt"), errors="replace"):
+        if ln.startswith("fighters "):
+            return ln.split()[1:]
+    return []
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    full = "--full" in sys.argv
+    if "-h" in sys.argv or "--help" in sys.argv or (not args and "--toc" not in sys.argv):
+        print(__doc__)
+        return 0
+    idx = smlib.index()
+    if "--toc" in sys.argv:
+        for rel in smlib.DOCS[:2]:
+            d = idx["docs"][rel]
+            print(f"{rel} ({d['n']} lines)")
+            for s in d["secs"]:
+                print(f"  {s['line']:>5}-{s['end']:<5} {'#' * s['level']} {s['title'][:80]}")
+        return 0
+    q = args[0]
+    ql = q.lower()
+    names = smlib.scenarios()
+    L = []
+    P = L.append
+    word = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(q) + r"(?![A-Za-z0-9_])", re.I)
+
+    def limit(default):
+        return 10**6 if full else default
+
+    is_scen = q in names
+    fighters = [f for f in idx["fighters"] if ql in (f["id"].lower(), f["kind"].lower())]
+    kinds = {f["kind"].lower() for f in fighters}
+    skips = [a for a in idx["arms"] if a["skip"] and not any(x <= a["line"] <= y for x, y in idx.get("ult_blocks", []))]
+
+    def skipped(n):
+        return any(fnmatch.fnmatchcase(n, pat) for a in skips for pat in a["pats"] if pat and pat != "*")
+
+    if is_scen:
+        tp = smlib.trace_path(q)
+        P(f"== scenario {q}  (tests/sm4sh/{q}.txt)  trace {'present' if os.path.exists(tp) else 'MISSING'}: {tp}" + ("  [skipped by suite.sh]" if skipped(q) else ""))
+        for ln in scenario_head(q):
+            P("   " + ln)
+        sl = smlib.suite_lines_for(idx, q)
+        P(f"-- tools/suite.sh ({len(sl)} lines; the sm4sh arm has no per-scenario options unless listed here)")
+        for i, t in sl[:limit(14)]:
+            P(f"   suite.sh:{i}: {t}")
+    for f in fighters:
+        P(f"== fighter {f['id']} (kind {f['kind']}, status {f['status']}, specials {f['specials']})  data/fighters.toml:{f['line']}: {f['text'][:200]}")
+    if fighters:
+        sc = [n for n in names if n != q and (kinds & set(scenario_fighters(n)) or any(re.search(r"(^|_)" + re.escape(k) + r"(_|$)", n) for k in kinds))]
+        P(f"-- scenarios running the fighter: {len(sc)} ({sum(os.path.exists(smlib.trace_path(n)) for n in sc)} with a trace, {sum(skipped(n) for n in sc)} skipped by the suite)")
+        shown = sc if full else sc[:40]
+        if shown:
+            P("   " + " ".join(n + ("" if os.path.exists(smlib.trace_path(n)) else "(no trace)") + ("(skip)" if skipped(n) else "") for n in shown)
+              + ("" if len(shown) == len(sc) else f" ... +{len(sc) - len(shown)}"))
+
+    def hits(blocks, fields):
+        out = []
+        for b in blocks:
+            idv = b.get("id", "")
+            score = 3 if idv.lower() == ql else 2 if idv.lower().startswith(ql) else 1 if any(word.search(b.get(f, "")) for f in fields) else 0
+            if score:
+                out.append((-score, b["_line"], b))
+        out.sort(key=lambda x: (x[0], x[1]))
+        return [b for *_, b in out]
+
+    ch = hits(idx["claims"], ("statement", "tests", "notes", "value"))
+    dh = hits(idx["divs"], ("behaviour", "ours", "reason", "scenarios"))
+    if kinds:   # claims named sm4sh.<fighter>.* first
+        for lst_name, src in (("c", idx["claims"]), ("d", idx["divs"])):
+            own = [b for b in src if any(b.get("id", "").startswith(f"sm4sh.{k}.") for k in kinds)]
+            if lst_name == "c":
+                ch = own + [b for b in ch if b not in own]
+            else:
+                dh = own + [b for b in dh if b not in own]
+    for title, lst, stmt, path in (("claims", ch, "statement", "research/sm4sh/claims.toml"), ("divergences", dh, "behaviour", "research/sm4sh/divergences.toml")):
+        P(f"-- {title}: {len(lst)}")
+        for b in lst[:limit(12)]:
+            P(f"   {b.get('id')} [{b.get('status', '-')}] {path.split('/')[-1]}:{b['_line']}  {b.get(stmt, '')[:200]}")
+        if len(lst) > limit(12):
+            P(f"   ... +{len(lst) - 12} more (--full)")
+    nsec = 0
+    for rel in smlib.DOCS:
+        lines = smlib._read(rel)
+        sec_hits = []
+        secs = idx["docs"][rel]["secs"]
+        for k, s in enumerate(secs):
+            first, cnt = None, 0
+            # a section's own lines: up to the next heading of any level
+            end = secs[k + 1]["line"] - 1 if k + 1 < len(secs) else s["end"]
+            for i in range(s["line"], end + 1):
+                if word.search(lines[i - 1]):
+                    cnt += 1
+                    first = first or i
+            if cnt:
+                sec_hits.append((s, first, cnt))
+        nsec += len(sec_hits)
+        if sec_hits:
+            P(f"-- {rel}: {len(sec_hits)} sections")
+            for s, first, cnt in sec_hits[:limit(8)]:
+                P(f"   {s['line']}-{s['end']} {'#' * s['level']} {s['title'][:50]} | {cnt}x, line {first}: {lines[first - 1].strip()[:140]}")
+            if len(sec_hits) > limit(8):
+                P(f"   ... +{len(sec_hits) - 8} more (--full)")
+    if not (is_scen or fighters or ch or dh or nsec):
+        P(f"nothing found for '{q}' (scenario names containing it: " + (", ".join(n for n in names if ql in n)[:300] or "none") + ")")
+    if not full and len(L) > 75:
+        L[:] = L[:74] + [f"... ({len(L) - 74} more lines; --full)"]
+    print("\n".join(L))
+    return 0
+
+
+sys.exit(main())

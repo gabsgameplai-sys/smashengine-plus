@@ -1,0 +1,11 @@
+# Smashville (stage/animal_village): the sets the renderer draws (claim ult.stage.sv-models, ult_model.c kStages), the moving platform
+# (claim ult.stage.dynamic-collision: xvillage00.lvd's dyr_Ashiba_hmdl_set) and the guests (animal_village.stdat's guest table, roled by it).
+set animal_village/normal stc_sky45_set | sky | night sky | traced | claim ult.stage.sv-models | the sky of the phase a match starts in (night: stars)
+set animal_village/normal stc_bg_set | backdrop | the town | traced | claim ult.stage.sv-models | the town behind the stage
+set animal_village/normal stc_mainstage_set | geometry | main stage | traced | claim ult.stage.sv-models | the stage fighters stand on
+set animal_village/normal stc_bg_windowlight00_set | light | window glow 0 | traced | claim ult.stage.sv-models | the town's lit windows at night
+set animal_village/normal stc_bg_windowlight01_set | light | window glow 1 | traced | claim ult.stage.sv-models | the town's lit windows at night
+set animal_village/normal stc_bg_windowlight02_set | light | window glow 2 | traced | claim ult.stage.sv-models | the town's lit windows at night
+set animal_village/normal stc_bg_windowlight03_set | light | window glow 3 | traced | claim ult.stage.sv-models | the town's lit windows at night
+set animal_village/normal dyr_ashibahikari_set | light | the platform's glow | traced | claim ult.stage.sv-models | the light under the moving platform
+set animal_village/normal dyr_mainstagelight_set | light | the stage's lamps | inferred | name (mainstage light); kStages lights the stage with a flat lamp instead (lamp_mask) | the lamps over the main stage

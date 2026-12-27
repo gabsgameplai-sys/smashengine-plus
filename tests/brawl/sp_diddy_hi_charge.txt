@@ -1,0 +1,9 @@
+# Brawl specials: Diddy Kong, Rocketbarrel Boost charged 40 frames (Final Destination).
+fighters diddy fox
+stage final
+items off
+dummy 1
+
+240 0 B 0 127
+290 0 - 0 0
+600 0 - 0 0

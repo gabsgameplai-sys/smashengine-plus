@@ -1,0 +1,18 @@
+# duckhunt: five Wild Gunmen (down B) in a row from the spot DH starts at, an idle Fox 72 units away: the game draws the Gunman's kind each time (hige, noppo, kurofuku, sonburero, boss), so five draws
+# show their ready times, muzzles and shots (wave 34e, claim ult.duckhunt.gunman-kinds). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_duckhunt_gunkinds_a.txt out.jsonl --ticks 1300
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+530 0 B 0 -1
+532 0 - 0 0
+720 0 B 0 -1
+722 0 - 0 0
+910 0 B 0 -1
+912 0 - 0 0
+1100 0 B 0 -1
+1102 0 - 0 0

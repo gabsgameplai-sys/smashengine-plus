@@ -1,0 +1,115 @@
+# Bowser: corrections over the auto labels (data/skins/README.md), made in the skin studio.
+# His mane and brows share the skin texture and came out as skin and scales; his alternates recolour them
+# (5 or 6 of 7) apart from his skin, which they never change.
+version = 1
+
+# the mane and the brows: the texture's islands that are all red
+[[region]]
+texture = "skin_koopa_001_col"
+island = 5
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 6
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 7
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 8
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 9
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 10
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 13
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 14
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 16
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 17
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 18
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 19
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 20
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 21
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 23
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 24
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 25
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 27
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 28
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 29
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 30
+label = "hair.hair"
+
+[[region]]
+texture = "skin_koopa_001_col"
+island = 31
+label = "hair.hair"

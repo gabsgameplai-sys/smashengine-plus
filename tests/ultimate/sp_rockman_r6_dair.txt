@@ -1,0 +1,15 @@
+# rockman: R6-U-ARTS: the down air's Hard Knuckle from a fall high above an idle Fox, facing right, then left. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rockman_r6_dair.txt out.jsonl --ticks 640
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+place 380 0 0 70 1
+place 380 1 1 0 -1
+384 0 - 0 0 0 -1
+386 0 - 0 0
+place 510 0 6 70 -1
+place 510 1 4 0 1
+514 0 - 0 0 0 -1
+516 0 - 0 0

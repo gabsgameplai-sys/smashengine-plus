@@ -1,0 +1,12 @@
+# mario: runs left from 340 at an idle Fox (port 1, dummy), jumps at 356, jumps again at 386 (X held 2 ticks) with the stick left: the tread-range sweep (54f; claim ult.tread-jump.trigger). Final Destination, items off. 
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_tread_mario_h356.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+356 0 X -1 0
+358 0 - -1 0
+386 0 X -1 0
+388 0 - -1 0

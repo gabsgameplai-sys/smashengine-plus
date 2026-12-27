@@ -1,0 +1,12 @@
+# Brawl Wolf effects: fair whiff in a full hop (tools/fxrec.sh).
+fighters wolf fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+230 0 - 0 0
+260 0 X 0 0
+261 0 - 0 0
+269 0 - 0 0 -127 0
+271 0 - 0 0 0 0

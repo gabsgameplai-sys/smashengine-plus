@@ -1,0 +1,13 @@
+# Brawl: Ness runs off the right edge and fires PK Thunder away from the stage, then falls to his KO with the head and its trail still out; after the
+# rebirth he fires another on the stage. Effects/regression only, not in the suite. Claim brawl.fx.ko-articles.
+fighters ness fox
+stage final
+items off
+dummy 1
+
+220 0 - 127 0
+290 0 B 0 127
+292 0 - 0 0
+400 0 - 0 0
+600 0 B 0 127
+602 0 - 0 0

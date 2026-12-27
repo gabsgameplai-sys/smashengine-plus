@@ -1,0 +1,9 @@
+# pickel: the down special (TNT, 340; the plate comes by itself 2 ahead of Steve), then Fox (port 1, scripted) WALKS right from 420 (stick 0.5) through the TNT and onto the plate from its front side, nobody else near it: the TNT's jostle against a walking fighter, the plate press by a walker from the front (the press' hop, Fox's stop and the blast). Final Destination, items off; Steve starts at x=36 facing left, Fox at -36. (wave 40, task 56c; ult.pickel.tnt-jostle, ult.pickel.plate-state)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_tnt_fplate.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+
+340 0 B 0 -1
+342 0 - 0 0
+420 1 - 0.5 0

@@ -1,0 +1,11 @@
+# packun: a jump toward Fox and Piranha Prowler (down B) in the air next to him. Final Destination, items off (wave 33g).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_lw_airhit.txt out.jsonl --ticks 700
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+376 0 B 0 -1
+378 0 - 0 0

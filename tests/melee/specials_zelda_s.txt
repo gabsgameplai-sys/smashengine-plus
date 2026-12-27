@@ -1,0 +1,18 @@
+# Zelda's Din's Fire (side B, ref: ftzeldaspecials.c, itzeldadinfire.c, itzeldadinfireexplode.c) on Final Destination, away
+# from the dummy: B + side starts SpecialSStart, the script's flag spawns the fireball at the hand (a spark first), SpecialSLoop
+# lasts at least ftZelda_DatAttrs.x10 frames and until B is let go; while it lasts the stick's Y steers the fireball
+# (ItemVars xDE8, a turn per frame times the stick) and it grows to its full size (xDD8 up to attrs x4); letting go of B puts
+# her in SpecialSEnd, whose script flag explodes it where it is (itzeldadinfireexplode.c). Steered up, then down, then let go.
+# GO is at tick 123.
+fighters zelda fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 100 0
+135 0 B 0 0
+150 0 B 0 100
+170 0 B 0 -100
+190 0 B 0 0
+205 0 - 0 0

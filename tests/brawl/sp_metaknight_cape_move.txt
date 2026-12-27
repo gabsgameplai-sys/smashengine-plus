@@ -1,0 +1,13 @@
+# Brawl specials: Meta Knight's Dimensional Cape moved left (Final Destination).
+# Port 0 (Meta Knight, x=+60) presses down-B on tick 220, holding the stick left from tick 224 to 250; port 1 (Fox)
+# is a dummy.
+# Expect: the vanish, moving along the stick (kinetic 106: control mode 11), the reappearance.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 -100
+222 0 - 0 0
+224 0 - -100 0
+250 0 - 0 0

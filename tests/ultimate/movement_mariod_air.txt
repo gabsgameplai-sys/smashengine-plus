@@ -1,0 +1,26 @@
+# Dr. Mario's air movement, away from Fox (param_adjust move point -65: the air drift speed, brake and the short hop / air jump launch, ult.adjust.points):
+# a dash and a run jump to the right, drift, brake, drift back, a double jump with the stick, a fast fall, a walk, a short hop with the stick. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/movement_mariod_air.txt out.jsonl --ticks 720
+fighters mariod fox
+stage end
+items off
+dummy 1
+
+# dash right and jump out of it (full hop), drift right, let go (air brake), drift left, double jump to the left
+300 0 - 1 0
+318 0 X 1 0
+321 0 - 1 0
+345 0 - 0 0
+365 0 - -1 0
+385 0 - 0 0
+400 0 X -1 0
+402 0 - -1 0
+425 0 - 0 0
+440 0 - 0 -1
+450 0 - 0 0
+# land, wait, walk, then a short hop with the stick
+520 0 - -0.5 0
+550 0 - 0 0
+580 0 X 0.8 0
+582 0 - 0.8 0
+610 0 - 0 0

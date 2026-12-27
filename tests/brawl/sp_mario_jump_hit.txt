@@ -1,0 +1,12 @@
+# Brawl specials: Mario's Super Jump Punch connecting (several hits).
+# Port 0 runs left from tick 215, brakes next to Fox and presses up-B on tick 296.
+# Expect: the hits of the rise on Fox (hit events and damage).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+277 0 - 0 0
+296 0 B 0 100
+298 0 - 0 0

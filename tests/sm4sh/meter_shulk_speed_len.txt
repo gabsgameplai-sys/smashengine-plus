@@ -1,0 +1,44 @@
+# Shulk's Speed Art's length and a choice in the cooldown after it (PB-W-S4-BODYCOL, claim sm4sh.shulk.art-time): the neutral special pressed twice
+# (Jump, then Speed: made at 355); a full hop in place every 100 ticks shows the art's lower jump until it ends (1315); B again at 1650, in the
+# cooldown, makes Jump (1695).
+#   probes/cemu/run_probe.py tests/sm4sh/meter_shulk_speed_len.txt out.jsonl --ticks 2000
+fighters shulk fox
+stage end
+items off
+
+300 0 B 0 0
+301 0 - 0 0
+310 0 B 0 0
+311 0 - 0 0
+450 0 X 0 0
+462 0 - 0 0
+550 0 X 0 0
+562 0 - 0 0
+650 0 X 0 0
+662 0 - 0 0
+750 0 X 0 0
+762 0 - 0 0
+850 0 X 0 0
+862 0 - 0 0
+950 0 X 0 0
+962 0 - 0 0
+1050 0 X 0 0
+1062 0 - 0 0
+1150 0 X 0 0
+1162 0 - 0 0
+1250 0 X 0 0
+1262 0 - 0 0
+1350 0 X 0 0
+1362 0 - 0 0
+1450 0 X 0 0
+1462 0 - 0 0
+1550 0 X 0 0
+1562 0 - 0 0
+1650 0 B 0 0
+1650 0 X 0 0
+1651 0 - 0 0
+1662 0 - 0 0
+1750 0 X 0 0
+1762 0 - 0 0
+1850 0 X 0 0
+1862 0 - 0 0

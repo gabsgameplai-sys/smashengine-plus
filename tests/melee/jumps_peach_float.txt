@@ -1,0 +1,18 @@
+# Peach's float on Final Destination (ref: ftpeachfloat.c); port 1 stands still.
+# 1) A full hop with X held: at the top of the jump (self_vel.y <= 0, ftPe_8011BAD8) she floats
+#    and keeps floating while X is held, until the float timer (u.pe.x4 = xC) runs out, then
+#    FloatFallF; she lands.
+# 2) A jump with the stick held down and X held (ftPe_8011BA54): she floats at once near the
+#    ground; letting go of X ends it (FloatFall) and she lands.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+340 0 - 0 0
+400 0 X 0 0
+403 0 X 0 -127
+430 0 - 0 0
+490 0 - 0 0

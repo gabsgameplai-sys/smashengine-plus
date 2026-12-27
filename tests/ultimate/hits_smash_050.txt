@@ -1,0 +1,15 @@
+# Mario (port 0) forward smashes a standing no-input Fox (port 1) at 50% (knockback scaling:
+# compare the damage events of hits_smash_000/050/100/150). The dash and brake stop Mario 8.6 from Fox
+# (as in hits_jab); the smash is a stick flick toward Fox with A on the same tick, released at once
+# (no charge). Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_smash_050.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+dummy 1
+percent 1 50
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A -1 0
+392 0 - 0 0

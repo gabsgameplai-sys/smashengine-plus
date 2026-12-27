@@ -1,0 +1,13 @@
+# Brawl specials: Samus, the Bomb from a jump, B again while she is still in the air (the second press waits out the landing) (Final Destination).
+fighters samus fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+245 0 B 0 -127
+249 0 - 0 0
+292 0 B 0 -127
+294 0 - 0 0
+440 0 - 0 0

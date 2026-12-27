@@ -1,0 +1,35 @@
+# brave: damage and knockback Hero takes, plain (Fox jabs at 272 and 332), under Attack Up (cast: menu opened 400, decided 555; Fox's jabs again from 950) and under Speed Up
+# (menu opened 1100, decided 1255; Fox again from 1650). The probe shows entry 0 of the first menu as Attack Up and of the second as Speed Up (wlog @menu @cmd=11,10). Final Destination, items off.
+# (wave 18b recording; research/ultimate/status_interpreter.md 34b)
+#   probes/switch/run_probe.py --headless --wlog "@menu @cmd=11,10" tests/ultimate/sp_brave_buffhit.txt out.jsonl --ticks 2000
+fighters brave fox
+stage end
+items off
+
+150 1 - 0 0
+230 1 - 1 0
+272 1 - 0 0
+302 1 A 0 0
+304 1 - 0 0
+362 1 A 0 0
+364 1 - 0 0
+400 0 B 0 -1
+402 0 - 0 0
+555 0 B 0 0
+557 0 - 0 0
+930 1 - 1 0
+942 1 - 0 0
+972 1 A 0 0
+974 1 - 0 0
+1032 1 A 0 0
+1034 1 - 0 0
+1100 0 B 0 -1
+1102 0 - 0 0
+1255 0 B 0 0
+1257 0 - 0 0
+1650 1 - 1 0
+1662 1 - 0 0
+1692 1 A 0 0
+1694 1 - 0 0
+1752 1 A 0 0
+1754 1 - 0 0

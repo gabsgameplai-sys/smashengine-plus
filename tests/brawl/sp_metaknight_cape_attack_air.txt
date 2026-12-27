@@ -1,0 +1,15 @@
+# Brawl specials: Meta Knight's Dimensional Cape in the air with B held, moving toward Fox (Final Destination).
+# Port 0 (Meta Knight, x=+60, facing left) jumps on tick 215, presses down-B on tick 230, holds B and the stick left to
+# tick 300; port 1 (Fox, x=-60) is a dummy.
+# Expect: SpecialAirLw (0x115 in the air), the move along the stick, SpecialLwAttack (0x11B) in the air, then a fall
+# and landing.
+fighters metaknight fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+218 0 - 0 0
+230 0 B 0 -100
+232 0 B -127 0
+300 0 - 0 0

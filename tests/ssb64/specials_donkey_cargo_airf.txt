@@ -1,0 +1,19 @@
+# Donkey Kong's cargo throw in the air without turning (ref: ftdonkeythrowff.c): A at a jump's top with the stick
+# neutral throws the cargo the way he faces (ThrowAirFF), and he lands out of it.
+# Same pickup as specials_donkey_cargo.txt (grab Fox, forward throw). Hyrule Castle; GO at tick ~391.
+fighters donkey fox
+stage hyrule
+skip_entry
+dummy 1
+
+400 0 - 50 0
+470 0 - 0 0
+480 0 R 0 0
+481 0 - 0 0
+520 0 - 80 0
+522 0 - 0 0
+600 0 - 0 80
+603 0 - 0 0
+655 0 A 0 0
+656 0 - 0 0
+760 0 - 0 0

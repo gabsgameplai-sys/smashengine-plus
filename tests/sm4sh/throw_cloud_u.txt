@@ -1,0 +1,15 @@
+# Cloud's up throw on the standing Fox: the throw plays at rate 1 (claim sm4sh.throw.flat-table) and its two boxes hit the held Fox, damage and the stop
+# only (claim sm4sh.grab.throw-hit); the release's place is the open sm4sh.grab.throw-release-place.
+#   recorded by the FX sweep (tools/sm4/s4fxsweep.py game --fighters cloud, scenario throw_u), Cemu 1.1.7
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+342 0 - 0 0
+388 0 Z 0 0
+390 0 - 0 0
+402 0 - 0 1
+408 0 - 0 0
+# --ticks 558

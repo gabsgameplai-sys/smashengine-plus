@@ -1,0 +1,14 @@
+# R.O.B.'s Gyro lies on the floor; Fox walks up to it and presses A (the reach of the pick-up) (Final Destination).
+fighters robot fox
+stage final
+items off
+
+250 0 B 0 -100
+254 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+640 1 - 60 0
+652 1 - 0 0
+661 1 A 0 0
+663 1 - 0 0
+720 1 - 0 0

@@ -1,0 +1,16 @@
+# kamui: a run at Fox and Counter Surge (down B) while Fox jabs 10 ticks into it, then again with the jab 16 ticks in. Final Destination, items off. (wave 33b)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_counter.txt out.jsonl --ticks 800
+fighters kamui fox
+stage end
+items off
+
+340 0 - -1 0
+378 0 - 0 0
+382 0 B 0 -1
+384 0 - 0 0
+392 1 A 0 0
+394 1 - 0 0
+560 0 B 0 -1
+562 0 - 0 0
+576 1 A 0 0
+578 1 - 0 0

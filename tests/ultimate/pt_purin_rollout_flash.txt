@@ -1,0 +1,12 @@
+# jigglypuff: Rollout charged to the full in the air, landing, released into Fox (does the full charge's flash, the common kind "rolling", end with the roll?)
+#   probes/switch/run_probe.py --headless --fxlog tests/ultimate/pt_purin_rollout_flash.txt out.jsonl --ticks 700
+fighters purin fox
+stage end
+items off
+dummy 1
+place 300 0 -30 0 1
+place 300 1 30 0 -1
+340 0 X 0 0
+343 0 - 0 0
+352 0 B 0 0
+520 0 - 0 0

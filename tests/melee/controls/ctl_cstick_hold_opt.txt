@@ -1,0 +1,15 @@
+# The C-stick smash hold option (research/ui/controls_plan.md 4.2; tools/test_cstick_opts.py): Mario's C-stick forward smash on
+# Final Destination against a standing Fox, the C-stick held forward 30 ticks (200 .. 230). Melee's own is no hold (the charge
+# reads A alone: the smash goes off at once); with the option on the held C-stick charges it until the stick goes back.
+# Not a recording: an input script for the option test, run on the setup of specials_smash_charge (its trace gives the start).
+fighters mario fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 0
+199 0 - 0 0
+200 0 - 0 0 127 0
+230 0 - 0 0 0 0
+280 0 - 0 0

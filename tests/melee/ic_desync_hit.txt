@@ -1,0 +1,18 @@
+# Nana's CPU AI after a hit on Popo only (melee.nana.cpu-ai): the Ice Climbers dash right toward Fox, Nana six ticks behind;
+# Fox dashes left, stops and jabs, meeting Popo in front while Nana is out of its reach. Popo's damage breaks the sync
+# (ftCo_0A01.c:ftCo_800B0CA8: DamageN has no MotionState.x9_b0), and Nana's AI (level 6: Popo at 120%, ftCo_800B101C)
+# picks Fox as its target, attacks from PlCo.dat's tables while in reach (ftcpuattack.c:ftCo_800B8A9C) and walks back to
+# Popo when he stands again (ftCo_800A7AAC). GO is at tick 123.
+fighters poponana fox
+stage last
+skip_entry
+items off
+percent 0 120
+
+130 0 - 127 0
+130 1 - -127 0
+146 1 - 0 0
+165 1 A 0 0
+167 1 - 0 0
+175 0 - 0 0
+600 1 - 0 0

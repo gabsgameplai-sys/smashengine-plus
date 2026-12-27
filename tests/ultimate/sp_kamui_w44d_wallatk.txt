@@ -1,0 +1,14 @@
+# kamui: the air Dragon Lunge of sp_kamui_lungeair sticks into the floor (SPECIAL_S_WALL from 382); A pressed at 400 (the wall attack). Final Destination, items off. (wave 44d)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_w44d_wallatk.txt out.jsonl --ticks 600
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+340 0 X -1 0
+342 0 - -1 0
+360 0 - 0 0
+372 0 B -1 0
+374 0 - 0 0
+400 0 A -1 0
+402 0 - 0 0

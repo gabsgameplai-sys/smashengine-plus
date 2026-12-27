@@ -1,0 +1,11 @@
+# Smash 4 top KO (PB-W-KOS-NEW): Mario walks to Fox (150%) and up smashes him (A with the stick up at 410) through the top blast line; Dead picks the blast, the star KO or the screen KO.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/ko_up_star2.txt out.jsonl --ticks 900
+fighters mario fox
+stage end
+items off
+percent 1 150
+
+300 0 - 1 0
+350 0 - 0 0
+410 0 A 0 1
+412 0 - 0 0

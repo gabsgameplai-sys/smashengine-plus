@@ -1,0 +1,55 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay tests/fuzz/brawl/samus_taunt_prop.txt
+# Samus's side taunt cut short after its interrupt frame left the spun arm cannon out for the match (obj_long_lived article
+# kind 88; Generate Article N true, claim brawl.art.sync-owner-status), 2026-11-20.
+game brawl
+fighters samus samus
+stage FINAL
+seed 2
+opp mash
+skip_entry
+items off
+place 0 1 0 1.63999999 1
+place 0 0 18 1.63999999 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+probe 48 0
+place 78 1 0 1.63999999 -1
+place 78 0 -18 1.63999999 1
+probe 494 0
+place 495 1 0 1.63999999 -1
+place 495 0 -18 1.63999999 1
+819 1 - -81 72 0 0
+826 1 u -84 -114 0 0
+827 1 - -84 -114 0 0
+839 1 r 0 0 0 0
+840 1 - 0 0 0 0
+856 1 - -99 -13 0 0
+863 1 - -3 82 0 -127
+864 1 - -3 82 0 0
+870 1 A -65 124 0 0
+871 1 - -65 124 0 0
+877 1 A -77 -43 0 0
+878 1 - -77 -43 0 0
+886 1 - 76 -43 0 0
+probe 889 0
+902 1 r 0 0 0 0
+903 1 - 0 0 0 0
+place 921 1 0 1.63999999 -1
+place 921 0 -18 1.63999999 1
+probe 1042 0
+place 1087 1 0 1.63999999 1
+place 1087 0 18 1.63999999 -1
+probe 1832 0
+place 1898 1 0 1.63999999 -1
+place 1898 0 -18 1.63999999 1
+probe 2011 0
+place 2019 1 0 1.63999999 -1
+place 2019 0 -18 1.63999999 1
+probe 2409 0
+place 2504 1 0 1.63999999 -1
+place 2504 0 -18 1.63999999 1
+probe 2585 0
+place 2617 1 0 1.63999999 1
+place 2617 0 18 1.63999999 -1
+end 2703

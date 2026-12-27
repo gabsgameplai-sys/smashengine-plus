@@ -1,0 +1,14 @@
+# ness: PSI Magnet (down B) held while Fox fires his blaster (port 1 B) at him, Ness at 60 percent (does the absorb heal, how much). Final Destination, items off, Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ness_magnet_heal.txt out.jsonl --ticks 700
+fighters ness fox
+stage end
+items off
+percent 0 60
+
+300 0 B 0 -1
+302 0 B 0 0
+310 1 B 0 0
+312 1 - 0 0
+340 1 B 0 0
+342 1 - 0 0
+390 0 - 0 0

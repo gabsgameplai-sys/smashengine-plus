@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""smpummel FIGHTER [--out DIR] : writes the pummel recordings of a fighter, from its grab stand-off.
+
+Reads tests/sm4sh/nrm_<fighter>_grab.txt (tools/sm4/smnrm FIGHTER --scripts grab: the walk / dash to a stand-off and the grab, `Z`
+pressed at tick T), keeps the lines up to the grab's release and appends one of three inputs of the hold:
+  nrm_<f>_pum1   one pummel (A) 14 ticks after the grab's press, then 50 ticks of nothing and the forward throw
+  nrm_<f>_pumN   A pressed every 4 ticks from that tick on for 120 ticks (the cadence a masher has), then the forward throw
+  nrm_<f>_pumhold  no input in the hold at all: the hold's own time-out
+Each is an inputs-only script for probes/cemu/run_probe.py (S4-13, claim sm4sh.catch.pummel). Record them in one batch:
+  python3 probes/cemu/run_probe.py --batch OUTDIR --systrace auto tests/sm4sh/nrm_FIGHTER_pum*.txt
+"""
+import argparse
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("fighter")
+    a = ap.parse_args()
+    src = os.path.join(ROOT, "tests/sm4sh/nrm_%s_grab.txt" % a.fighter)
+    lines = open(src).read().splitlines()
+    head, body = [], []
+    for ln in lines:
+        (body if re.match(r"^\d+ ", ln) else head).append(ln)
+    z = next(i for i, ln in enumerate(body) if ln.split()[2] == "Z")
+    tz = int(body[z].split()[0])
+    keep = body[:z + 2]                       # the press and its release
+    last = int(keep[-1].split()[0])
+    tp = tz + 14
+    head = [h for h in head if not h.startswith("#")]
+    note = "# %s: pummel recording (tools/sm4/smpummel) from nrm_%s_grab: grab at %d, %s"
+    out = {}
+    ev = [(tp, "A"), (tp + 2, "-"), (tp + 52, "-", 1), (tp + 58, "-")]
+    out["pum1"] = (ev, tp + 150, "one pummel at %d, the forward throw at %d" % (tp, tp + 52))
+    ev = []
+    for i in range(30):
+        ev += [(tp + 4 * i, "A"), (tp + 4 * i + 2, "-")]
+    ev += [(tp + 140, "-", 1), (tp + 146, "-")]
+    out["pumN"] = (ev, tp + 230, "A every 4 ticks from %d to %d, the forward throw at %d" % (tp, tp + 120, tp + 140))
+    out["pumhold"] = ([], tz + 260, "no input in the hold")
+    for name, (ev, end, what) in out.items():
+        path = os.path.join(ROOT, "tests/sm4sh/nrm_%s_%s.txt" % (a.fighter, name))
+        txt = [note % (a.fighter, a.fighter, tz, what),
+               "#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_%s_%s.txt out.jsonl --ticks %d" % (a.fighter, name, end)]
+        txt += head + [""] + keep
+        for e in ev:
+            txt.append("%d 0 %s %s 0" % (e[0], e[1], e[2] if len(e) > 2 else 0))
+        open(path, "w").write("\n".join(txt) + "\n")
+        print(path, "ticks", end)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

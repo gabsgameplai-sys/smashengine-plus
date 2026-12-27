@@ -1,0 +1,12 @@
+# fox jabs Mario; Mario presses R at 419.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_just_fox_4.txt out.jsonl --ticks 540
+fighters fox mario
+stage end
+items off
+
+340 0 - -1 0
+356 0 - 0 0
+419 1 R 0 0
+420 0 A 0 0
+422 0 - 0 0
+480 1 - 0 0

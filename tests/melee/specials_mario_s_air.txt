@@ -1,0 +1,26 @@
+# Mario's Cape in the air (ref: ftmariospecials.c ftMr_SpecialAirS_Phys) on Final Destination, away from
+# the dummy: the entry cuts the drift (vel_x_decay); at the script's cmd_vars[0] the cape lifts him
+# (specials.vel.y) once per airtime (x2238_isCapeBoost) and he falls by the cape's own gravity; a second
+# cape in the same airtime only stops the fall. The landing (ftCo_Landing_Enter) gives the lift back, so
+# a new jump's cape lifts again.
+# GO is at tick 123.
+fighters mario mario
+stage last
+skip_entry
+items off
+dummy 1
+
+# full jump drifting left, cape back toward the left
+130 0 X -60 0
+140 0 - -60 0
+142 0 B -127 0
+143 0 - 0 0
+# a second cape before landing: no lift
+180 0 B -127 0
+181 0 - 0 0
+# after landing: jump, cape lifts again
+260 0 X 0 0
+270 0 - 0 0
+272 0 B 127 0
+273 0 - 0 0
+360 0 - 0 0

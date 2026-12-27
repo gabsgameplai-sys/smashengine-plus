@@ -1,0 +1,22 @@
+# Fox's Firefox along the ground: with the stick at 90 degrees or more from the floor's normal at the
+# launch (ftFoxSpecialHiDecideSetStatus), Fox flies along the floor (SpecialHi: ground speed 115,
+# slowing 3.04 a frame after 2 frames), then SpecialHiEnd slides to a stop (friction 1.5) and waits.
+# The second one runs off the left edge mid-flight: SpecialHi -> SpecialAirHi keeping its frame and
+# travel (ftFoxSpecialAirHiSetStatus), then SpecialAirHiEnd and FallSpecial below the stage.
+# Dream Land, Fox 0 at the centre facing left, Mario 1 a no-input dummy on the left platform. GO ~390.
+fighters fox mario
+stage pupupu
+skip_entry
+dummy 1
+
+# dash right, let go
+400 0 - 80 0
+412 0 - 0 0
+# Firefox, the stick held left along the floor through the launch
+450 0 B 0 80
+451 0 - -80 0
+540 0 - 0 0
+# a second one left, off the edge
+600 0 B 0 80
+601 0 - -80 0
+690 0 - 0 0

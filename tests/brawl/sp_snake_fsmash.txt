@@ -1,0 +1,10 @@
+# Brawl: Snake's fsmash from the approach (the C-stick), on the dummy.
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+276 0 - 0 0
+330 0 - 0 0 -127 0
+334 0 - 0 0 0 0

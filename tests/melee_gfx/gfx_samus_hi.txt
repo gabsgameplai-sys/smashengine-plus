@@ -1,0 +1,11 @@
+# Graphics comparison (tools/melee_gfx.sh): Samus Screw Attack on Final Destination (SpecialHi 255-328).
+fighters samus samus
+stage last
+skip_entry
+items off
+dummy 1
+
+255 0 B 0 127
+256 0 - 40 127
+315 0 - 0 0
+460 0 - 0 0

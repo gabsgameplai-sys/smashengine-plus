@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""smfit SCENARIO [--build-dir D] [--also A,B,C] [--family PATTERN] [--table]
+
+One call for the edit-build-run-compare cycle of a Smash 4 scenario:
+  1. rebuilds the sm4shsim target in D (default $SM4_BUILD or ROOT/build) if sources changed; silent when it builds, else the first
+     15 error lines;
+  2. runs `smdiff SCENARIO` (the suite's own options) and prints its summary: result, differing ticks, the earliest differing fields;
+  3. prints the delta against the previous smfit run of this scenario (differing ticks and first differing tick, before -> after;
+     state in /tmp/smashengine/smfit/);
+  --also A,B,C   then runs those scenarios through the suite and prints PASS/FAIL for each (regression watch);
+  --family PAT   then runs SUITE_ONLY=PAT (an extended regex on scenario names) and prints only the failures and the summary line;
+  --table        also print smdiff's game|sim table (default: the summary only).
+Exit 0 = SCENARIO passes, 1 = fails, 2 = build error / could not run.
+"""
+import argparse, hashlib, json, os, re, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import smlib
+from smlib import ROOT
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("scenario")
+    ap.add_argument("--build-dir", default=smlib.default_build())
+    ap.add_argument("--also", default="")
+    ap.add_argument("--family", default="")
+    ap.add_argument("--table", action="store_true")
+    a = ap.parse_args()
+    if not os.path.isdir(a.build_dir):
+        print(f"smfit: no build directory {a.build_dir} (cmake -S {ROOT} -B DIR -DCMAKE_BUILD_TYPE=RelWithDebInfo; or SM4_BUILD / --build-dir)")
+        return 2
+    b = subprocess.run(["cmake", "--build", a.build_dir, "--target", "sm4shsim", "-j6"], capture_output=True, text=True)
+    if b.returncode != 0:
+        errs = [l for l in (b.stdout + b.stderr).splitlines() if "error" in l.lower()]
+        print(f"smfit: BUILD FAILED ({len(errs)} error lines); first 15:")
+        print("\n".join(l[:200] for l in (errs or (b.stdout + b.stderr).splitlines()[-15:])[:15]))
+        return 2
+    rebuilt = "Linking" in b.stdout
+    d = subprocess.run([os.path.join(ROOT, "tools/sm4/smdiff"), a.scenario, "-b", a.build_dir], capture_output=True, text=True)
+    lines = d.stdout.splitlines()
+    if d.returncode == 2:
+        print(d.stdout[-1500:])
+        return 2
+    cut = next((i for i, l in enumerate(lines) if l.startswith("ticks ")), len(lines))
+    print(("smfit: rebuilt\n" if rebuilt else "smfit: build up to date\n") + "\n".join(lines if a.table else lines[:cut]))
+    m = re.search(r"(\d+) ticks, (\d+) differing", lines[0] if lines else "")
+    bad = int(m.group(2)) if m else -1
+    ft = next((int(x.group(1)) for l in lines for x in [re.match(r"  \S+\s+(\d+) x\d+", l)] if x), None)
+    os.makedirs(smlib.STATE_DIR, exist_ok=True)
+    sf = os.path.join(smlib.STATE_DIR, smlib.HASH + "_" + a.scenario + ".json")
+    try:
+        prev = json.load(open(sf))
+    except (OSError, ValueError):
+        prev = None
+    now = {"bad": bad, "first": ft, "ok": d.returncode == 0}
+    json.dump(now, open(sf, "w"))
+    if prev:
+        fmt = lambda s: "PASS" if s["ok"] else f"{s['bad']} differing, first tick {s['first']}"
+        mark = "same" if prev == now else ("better" if (now["ok"] or now["bad"] < prev["bad"]) else "WORSE")
+        print(f"delta vs previous run: {fmt(prev)}  ->  {fmt(now)}   [{mark}]")
+    else:
+        print("delta: first smfit run of this scenario (no previous state)")
+    if a.also:
+        names = [x for x in a.also.split(",") if x]
+        res, _ = smlib.run_suite(a.build_dir, "^(" + "|".join(names) + ")$", jobs="3")
+        print("also: " + "; ".join(re.sub(r"^sm4sh ", "", l)[:90] for l in res if l.startswith("sm4sh ")))
+    if a.family:
+        res, _ = smlib.run_suite(a.build_dir, a.family, jobs="3")
+        for l in res:
+            if ": FAIL" in l or l.startswith("== "):
+                print(l[:200])
+    return 0 if d.returncode == 0 else 1
+
+
+sys.exit(main())

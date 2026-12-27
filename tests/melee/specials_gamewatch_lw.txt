@@ -1,0 +1,14 @@
+# Mr. Game & Watch's Oil Panic (down B, ref: ftgamewatchspeciallw.c) held with nothing to take: the loop (SpecialLw: the absorber opens
+# at cmd var 0 and the animation restarts from frame 5 while B is held, up to its frame 38), then it ends when B is let go.
+# GO is at tick 123.
+fighters gamewatch fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 0 -127
+131 0 - 0 -127
+132 0 B 0 0
+200 0 - 0 0
+500 0 - 0 0

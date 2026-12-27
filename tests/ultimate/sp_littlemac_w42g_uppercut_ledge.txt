@@ -1,0 +1,13 @@
+# littlemac: a dash off the right edge, a jump away and Rising Uppercut (up B) tilted back toward the stage: the ledge catch or the fall. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_littlemac_w42g_uppercut_ledge.txt out.jsonl --ticks 800
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+368 0 X 1 0
+370 0 - 1 0
+384 0 - 0 0
+398 0 B -1 1
+400 0 - -1 0

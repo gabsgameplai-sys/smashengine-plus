@@ -1,0 +1,16 @@
+# Grab and forward throw: Mario (port 0) stops 8.6 from a no-input Fox (port 1) as in hits_jab, grabs
+# on tick 390 (Catch, then CatchPull / CapturePulled: a "grab" event), holds, and throws forward (stick
+# toward Fox) on tick 420; the throw's damage is a "damage" event with source "throw".
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_grab.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+420 0 - -1 0
+425 0 - 0 0

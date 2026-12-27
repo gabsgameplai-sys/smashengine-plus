@@ -1,0 +1,29 @@
+stage GrTMr | Break the Targets: Mario | grtmario.c
+gobj 0 | logic | camera, blast-zone and start point holder | traced | grtmario.c:StageCallbacks | joints only, no meshes; the callbacks only start its animation set 0. Its joint list maps joints to stage_info slots 148-152 (0x94 origin, 0x95/0x96 camera bounds, 0x97/0x98 blast zone, read by Ground_801C39C0/801C3BB4) and slots 0 and 4 (player start points, inferred)
+gobj 1 | backdrop | stacked background planes (shared target-stage template) | inferred | grtmario.c:StageCallbacks | 6 single-mesh joints at z = -200..-1200 under a root, present in every target stage (gobj 2 in GrTGn, gobj 1 elsewhere) (7 joints, 6 DObjs, 1 anim set, fog, no collision links); code only runs InitMapCollAndAnim + UpdateMapColl, so it is visual only
+depth 1 | far
+gobj 2 | geometry | main stage (target course) | traced | grtmario.c:StageCallbacks,Ground_InitTargetStage | on_init = Ground_InitMapCollAndAnim, per-frame proc = Ground_UpdateWindAndMapColl (wind list + collision re-sync); holds 12 collision-linked joints and the 10 target spawn joints; callback flags (1<<30)|(1<<31) on the stage entry mark the lights source (ground.c)
+joint 2 24 | geometry | collision-linked part (collision group 0) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 26 | geometry | collision-linked part (collision group 1) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 28 | geometry | collision-linked part (collision group 2) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 30 | geometry | collision-linked part (collision group 3) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 32 | geometry | collision-linked part (collision group 4) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 34 | geometry | collision-linked part (collision group 5) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 36 | geometry | collision-linked part (collision group 6) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 38 | geometry | collision-linked part (collision group 7) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 40 | geometry | collision-linked part (collision group 8) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 42 | geometry | collision-linked part (collision group 9) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 44 | geometry | collision-linked part (collision group 10) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 46 | geometry | collision-linked part (collision group 11) | inferred | grtmario.c:Ground_InitMapColl | linked by the descriptor GrJoint list; collision is re-synced to the model every frame, so it moves if the animation moves it
+joint 2 80 | logic | target spawn point 1 | traced | ground.c:Ground_801C4210 | stage_info slot 199; an It_Kind_Mato is created at this joint
+joint 2 81 | logic | target spawn point 2 | traced | ground.c:Ground_801C4210 | stage_info slot 200; an It_Kind_Mato is created at this joint
+joint 2 82 | logic | target spawn point 3 | traced | ground.c:Ground_801C4210 | stage_info slot 201; an It_Kind_Mato is created at this joint
+joint 2 83 | logic | target spawn point 4 | traced | ground.c:Ground_801C4210 | stage_info slot 202; an It_Kind_Mato is created at this joint
+joint 2 84 | logic | target spawn point 5 | traced | ground.c:Ground_801C4210 | stage_info slot 203; an It_Kind_Mato is created at this joint
+joint 2 85 | logic | target spawn point 6 | traced | ground.c:Ground_801C4210 | stage_info slot 204; an It_Kind_Mato is created at this joint
+joint 2 86 | logic | target spawn point 7 | traced | ground.c:Ground_801C4210 | stage_info slot 205; an It_Kind_Mato is created at this joint
+joint 2 87 | logic | target spawn point 8 | traced | ground.c:Ground_801C4210 | stage_info slot 206; an It_Kind_Mato is created at this joint
+joint 2 88 | logic | target spawn point 9 | traced | ground.c:Ground_801C4210 | stage_info slot 207; an It_Kind_Mato is created at this joint
+joint 2 89 | logic | target spawn point 10 | traced | ground.c:Ground_801C4210 | stage_info slot 208; an It_Kind_Mato is created at this joint
+item 2 | Target (It_Kind_Mato) x10 | goal objects, one per spawn joint; Ground_801C4338 sets the clear flag when the last is destroyed | ground.c:Ground_801C4210,Ground_801C4338
+effect 2 | 7530 | water-style splash (grLib generator 0x7530, group 0x1E, scaled by fall speed) + sound 0x77A10 when a fighter crosses y=-120*scale downward; the stage registers a per-fighter device-collision hook (ftCo_800C07F8) on gobj 2 | grtmario.c:lbl_8021FB50,grTMario_8021FBE8

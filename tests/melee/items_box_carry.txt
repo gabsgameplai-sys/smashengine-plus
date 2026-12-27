@@ -1,0 +1,20 @@
+# probe: items on (very high), crates and the Maxim Tomato; Fox (port 2) walks to the first crate, lifts it, carries it left, turns,
+# carries it back and smash-throws it back: it breaks where it lands
+fighters fox fox
+stage last
+skip_entry
+items freq 4
+items only 1 9
+10 0 - 0 0
+225 1 - 50 0
+229 1 - 0 0
+236 1 - 60 0
+246 1 - 0 0
+252 1 A 0 0
+253 1 - 0 0
+300 1 - -60 0
+340 1 - 0 0
+350 1 - 60 0
+390 1 - 0 0
+405 1 A -80 0
+406 1 - 0 0

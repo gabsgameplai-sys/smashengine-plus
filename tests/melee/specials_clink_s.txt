@@ -1,0 +1,39 @@
+# Young Link's Boomerang (side B, ref: ftlinkspecials.c, itlinkboomerang.c) on Final Destination against a standing Fox at
+# x=60. A smash side B throws it far (SpecialS1: the boomerang item flies out, slows, turns round and comes back; Link
+# catches it in SpecialS2), then a tilted one (a shorter throw), a throw aimed up and one aimed down, and a second
+# press while one is out (SpecialS1Empty: nothing thrown).
+fighters clink fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 B 127 0
+131 0 - 0 0
+# tilt: the stick eased to the right, B with it
+320 0 - 30 0
+324 0 - 45 0
+328 0 - 58 0
+332 0 B 58 0
+333 0 - 0 0
+# aimed up
+560 0 - 30 0
+564 0 - 45 0
+568 0 - 58 20
+572 0 B 58 20
+573 0 - 0 0
+# aimed down
+800 0 - 30 0
+804 0 - 45 0
+808 0 - 58 -20
+812 0 B 58 -20
+813 0 - 0 0
+# a second press while the boomerang is out
+1000 0 - 30 0
+1004 0 - 45 0
+1008 0 - 58 0
+1012 0 B 58 0
+1013 0 - 58 0
+1070 0 B 58 0
+1071 0 - 0 0
+1300 0 - 0 0

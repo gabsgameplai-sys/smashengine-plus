@@ -1,0 +1,155 @@
+[mario]
+slot = 12
+pos = [0, 63.6201, 114.894]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 63.1391
+drift = 0.0500
+eyes = 2
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[fox]
+slot = 12
+pos = [0, 67.6138, 72.28]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 76
+drift = 0.1113
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[donkey]
+slot = 12
+pos = [0, 12.9519, 141.5]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 50
+drift = 0.4194
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1.45
+
+[samus]
+slot = 13
+pos = [0, -5, 60]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 42
+drift = 0.3091
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[luigi]
+slot = 12
+pos = [0, 68.0778, 114.92]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 64
+drift = 0.0000
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[link]
+slot = 23
+pos = [-1.4e-05, 18.5112, 51.9]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 30
+drift = 0.0279
+eyes = 1
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[yoshi]
+slot = 7
+pos = [0, 135.486, 68.6655]
+fwd = [0, 0.00153401, 0.999999]
+up = [0, 0.999999, -0.00153401]
+width = 56
+drift = 0.2500
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1.465
+
+[captain]
+slot = 6
+pos = [0, 140.679, -17.56]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 48
+drift = 0.4545
+eyes = 0
+how = "manual"
+off = [0, 0, 0.916]
+rot = [0, 0, 0]
+scale = 1
+
+[kirby]
+slot = 6
+pos = [0, 52, 149.625]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 45
+drift = 0.5137
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 2.57
+
+[pikachu]
+slot = 11
+pos = [0, 49.0898, 105.25]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 75
+drift = 0.0621
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 1
+
+[purin]
+slot = 6
+pos = [0, 16.7771, 147.98]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 66
+drift = 0.3379
+eyes = 0
+how = "manual"
+off = [0, 0, 0]
+rot = [0, 0, 0]
+scale = 2.11
+
+[ness]
+slot = 12
+pos = [0, 71.8728, 84.77]
+fwd = [0, 0, 1]
+up = [0, 1, 0]
+width = 59
+drift = 0.1617
+eyes = 0
+how = "manual"
+off = [0, 0.136, 0]
+rot = [0, 0, 0]
+scale = 1.23

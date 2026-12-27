@@ -1,0 +1,11 @@
+# Brawl specials: Luigi's fireball hitting the dummy.
+# Port 0 runs left from tick 215, brakes and presses B on tick 290.
+fighters luigi fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+262 0 - 0 0
+312 0 B 0 0
+314 0 - 0 0

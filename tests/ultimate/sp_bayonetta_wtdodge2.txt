@@ -1,0 +1,12 @@
+# bayonetta: as sp_bayonetta_wtdodge (a dash at Fox, a spot dodge at 346) with Fox jabbing (port 1, A) two ticks EARLIER, at 348 (the dodge-counter's window). Final Destination, items off. 52f.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_wtdodge2.txt out.jsonl --ticks 700
+fighters bayonetta fox
+stage end
+items off
+
+300 0 - -1 0
+338 0 - 0 0
+346 0 R 0 -1
+348 0 - 0 0
+348 1 A 0 0
+350 1 - 0 0

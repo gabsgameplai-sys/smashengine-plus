@@ -1,0 +1,15 @@
+# Brawl specials: Link pulls a Bomb in the air (Final Destination).
+# Port 0 jumps on tick 220, presses down-B on 232 and throws with A on 262.
+# Expect: the air pull and throw.
+fighters link fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+221 0 - 0 0
+232 0 B 0 -127
+234 0 - 0 0
+262 0 A 0 0
+264 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,13 @@
+# daisy: a dash at an idle Fox, then Daisy Bomber (side B, tilt input) through him. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_daisy_hit.txt out.jsonl --ticks 700
+fighters daisy fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 - 0 0
+324 0 - -0.3 0
+326 0 - -0.6 0
+328 0 B -0.7 0
+330 0 - 0 0

@@ -1,0 +1,13 @@
+# bayonetta: neutral B (Bullet Arts) held 70 ticks, then tapped twice. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_hold.txt out.jsonl --ticks 800
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+410 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0
+530 0 B 0 0
+532 0 - 0 0

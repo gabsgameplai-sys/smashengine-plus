@@ -1,0 +1,17 @@
+# The Copy Star hurts nobody (ref: ftCo_800BE000: ftColl_8007AFF8, every hitbox off): Kirby swallows Fox (port 2) as he walks up to Mario (nobody is hurt).
+fighters kirby mario fox
+stage last
+skip_entry
+items off
+dummy 1
+dummy 2
+
+130 0 - 60 0
+166 0 - 0 0
+168 0 B 0 0
+170 0 - 0 0
+225 0 - 80 0
+330 0 - 0 0
+334 0 B 0 0
+336 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,19 @@
+# Link's Boomerang against the stage (ref: wpLinkBoomerangProcMap, wpLinkBoomerangCheckBound): a smash throw from the
+# middle of the stage flies right to the castle wall (a head-on touch turns it back and it comes home), then a throw
+# angled down at 15 degrees meets the floor and bounces (a touch within 30 degrees of the surface), turning when its
+# speed is gone.
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 - 80 0
+440 0 - 0 0
+470 0 B 80 0
+471 0 - 80 0
+472 0 - 0 0
+800 0 - 0 0
+820 0 B 40 -11
+821 0 - 40 -11
+850 0 - 0 0
+1200 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl Delfino Plaza (STGDOLPIC): the platform tour's first leg (brawl_ground.c). With this seed the module's first
+# pick (made before tick 0, where the harness can't serve it) is location 1 to 2, the leg the sim's own first draw
+# takes. Fox (port 0) and Marth stand on the floating platform while the town flies in under it (its CHR0
+# StgDolpic_Chikei__Cam1_2 at 0.9 its size); at tick 957 the platform sinks (a sine over 240 frames: the probe's
+# 1.55 at tick 960) and they ride it down until its collision goes at tick ~1077 (compared to tick 1060; the landing on
+# the stop that rises under them is a few units off: brawl.stage.dolpic-landing).
+fighters fox marth
+stage dolpic
+items off
+dummy 1
+seed 5
+
+1100 0 - 0 0

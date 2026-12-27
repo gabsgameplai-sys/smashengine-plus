@@ -1,0 +1,13 @@
+# Brawl Toon Link: the Z-air (AirCatch, the tether's tip as a hitbox) on a standing Fox: a dash toward him from the start, a full hop at 264,
+# Z eight ticks later.
+fighters toonlink fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+264 0 X 0 0
+266 0 - 0 0
+272 0 Z 0 0
+274 0 - 0 0
+400 0 - 0 0

@@ -1,0 +1,16 @@
+# dedede: the four ground specials one after the other (Inhale, Gordo Throw toward Fox, Jet Hammer, Super Dedede Jump), 140 ticks apart. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_dedede_ground.txt out.jsonl --ticks 960
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+342 0 - 0 0
+400 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+650 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

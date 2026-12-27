@@ -1,0 +1,47 @@
+# Ledge occupancy: a ledge corner (floor line and facing) held by one fighter can't be caught by
+# another (ref: mpCommonRunFighterSpecialCollisions: is_cliff_hold, cliff_id and lr).
+# Fox hops off the left platform and catches the left ledge facing right. Mario, facing right,
+# falls past that ledge without catching it and jumps back onto the stage; then he catches the
+# right ledge (the other corner) while Fox still holds the left one; Fox climbs.
+# Go starts at tick 390 on Dream Land.
+fighters mario fox
+stage pupupu
+skip_entry
+
+# Mario dashes left and brakes short of the left edge; Fox hops off the left platform backwards,
+# fast-falls and catches the left ledge facing right
+400 0 - -80 0
+416 0 - 0 0
+420 1 U 0 0
+422 1 - 0 0
+430 1 - -80 0
+460 1 - 0 -80
+470 1 - 0 0
+# Mario turns to face right, jumps, drifts left past the edge, fast-falls past the ledge: no catch
+# (a control run without Fox's inputs catches it at tick 593); he jumps back onto the stage
+480 0 - 25 0
+482 0 - 0 0
+520 0 U 0 0
+524 0 - 0 0
+536 0 - -60 0
+578 0 - 0 -80
+588 0 - 0 0
+600 0 U 80 0
+602 0 - 80 0
+650 0 - 0 0
+# Mario walks to the right side and catches the right ledge facing left while Fox holds the left one
+680 0 - 30 0
+690 0 - 80 0
+810 0 - 0 0
+830 0 - -40 0
+870 0 - 0 0
+890 0 U 0 0
+894 0 - 0 0
+910 0 - 60 0
+940 0 - 0 -80
+950 0 - 0 0
+# Fox climbs, then Mario
+1000 1 - 80 0
+1002 1 - 0 0
+1050 0 - -80 0
+1052 0 - 0 0

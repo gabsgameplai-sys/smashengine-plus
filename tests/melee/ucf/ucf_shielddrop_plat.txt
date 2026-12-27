@@ -1,0 +1,47 @@
+# UCF 0.84 verification (research/ui/controls_plan.md 4.2.1; claim melee.input.ucf084-shielddrop). Recorded twice, vanilla and with
+# Slippi's UCF 0.84 Gecko codes applied (probes/dolphin/run_probe.py --gecko; the codes are not in the repo):
+# build-sim/melee/ucf/ucf_shielddrop_plat.vanilla.jsonl and ucf_shielddrop_plat.ucf084.jsonl. Suite entries both ways (tools/suite.sh: the option off against vanilla, on against ucf084).
+# Sticks are raw PADStatus values (the game clamps to 80 and divides by 80). GO is at tick 123.
+# Axe / Sung shield drop on Battlefield's left platform: Fox runs left and jumps onto it (130 .. 176), then four trials 150 ticks apart from 230:
+# shield (R, analog 255), the stick to (30, 0) then (80, 0) (held 15 ticks: too late to roll), then in one tick to the
+# down-forward rim notch (59, -53) y -0.6625, (55, -58) y -0.725, (51, -61) y -0.7625, (62, -50) y -0.625 (UCF's extended range);
+# released 15 ticks later; a jump straight up at +90 puts Fox back on the platform if he dropped.
+fighters fox fox
+stage battle
+skip_entry
+items off
+dummy 1
+
+130 0 - -127 0
+140 0 - 0 0
+170 0 X 0 0
+176 0 - 0 0
+230 0 R 0 0 0 0 0 255
+240 0 R 30 0 0 0 0 255
+250 0 R 80 0 0 0 0 255
+265 0 R 59 -53 0 0 0 255
+280 0 - 0 0
+320 0 X 0 0
+326 0 - 0 0
+380 0 R 0 0 0 0 0 255
+390 0 R 30 0 0 0 0 255
+400 0 R 80 0 0 0 0 255
+415 0 R 55 -58 0 0 0 255
+430 0 - 0 0
+470 0 X 0 0
+476 0 - 0 0
+530 0 R 0 0 0 0 0 255
+540 0 R 30 0 0 0 0 255
+550 0 R 80 0 0 0 0 255
+565 0 R 51 -61 0 0 0 255
+580 0 - 0 0
+620 0 X 0 0
+626 0 - 0 0
+680 0 R 0 0 0 0 0 255
+690 0 R 30 0 0 0 0 255
+700 0 R 80 0 0 0 0 255
+715 0 R 62 -50 0 0 0 255
+730 0 - 0 0
+770 0 X 0 0
+776 0 - 0 0
+830 0 - 0 0

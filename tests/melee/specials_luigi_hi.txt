@@ -1,0 +1,17 @@
+# Luigi's Super Jump Punch (ftluigispecialhi.c) into a standing dummy on Final Destination: a run up to it, then up B with the stick
+# up and a little forward. The script's hit (SpecialHi: the first frames' strong hitbox, then the multi-hit), the
+# stick's tilt of the climb (lstick_angle, until the script's cmd_vars[0]) and the climb's TransN (ft_80085154),
+# the helpless fall (ftCo_80096900), then the landing's lag (ftCo_LandingFallSpecial).
+# GO is at tick 123.
+fighters luigi mario
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+195 0 - 0 0
+250 0 B 0 127
+251 0 - 40 127
+310 0 - 0 0
+450 0 - 0 0

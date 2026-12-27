@@ -1,0 +1,10 @@
+# Brawl tether: toonlink dashes left toward a Marth dummy 80 units away and grabs at tick 246 (a dash grab that can hit).
+fighters toonlink marth marth
+stage final
+items off
+dummy 1
+dummy 2
+
+215 0 - -127 0
+246 0 Z -127 0
+248 0 - 0 0

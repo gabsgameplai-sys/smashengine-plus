@@ -1,0 +1,17 @@
+# link: normals script 'nrm_x_grab_d' (grab_d): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_nrm_grab_d.txt out.jsonl --ticks 699
+fighters link fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+433 0 - -0.35 0
+447 0 - 0 0
+467 0 Z 0 0
+469 0 - 0 0
+496 0 A 0 0
+498 0 - 0 0
+537 0 - 0 -1
+543 0 - 0 0

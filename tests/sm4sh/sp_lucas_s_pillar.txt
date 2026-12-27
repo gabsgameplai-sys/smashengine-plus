@@ -1,0 +1,11 @@
+# sp_lucas_s_pillar: Lucas dashes to a stand-off and his PK Fire (B forward at 402) strikes Fox standing: the pillar's hits (PB-W-S4-MECH7, Lucas's PK Fire as an article)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lucas_s_pillar.txt out.jsonl --ticks 580
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+402 0 B 1 0
+405 0 - 0 0

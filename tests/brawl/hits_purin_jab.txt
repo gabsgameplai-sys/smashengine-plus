@@ -1,0 +1,14 @@
+# Brawl: Jigglypuff's jab chain on a standing Fox dummy: three A taps (punch, punch, spinkick).
+fighters purin fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+318 0 - 0 0
+380 0 A 0 0
+383 0 - 0 0
+388 0 A 0 0
+391 0 - 0 0
+396 0 A 0 0
+399 0 - 0 0

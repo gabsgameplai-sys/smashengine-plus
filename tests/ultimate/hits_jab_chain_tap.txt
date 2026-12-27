@@ -1,0 +1,16 @@
+# Mario (port 0) jabs a standing no-input Fox (port 1) with A tapped at 380, 388 (in the first jab's hitlag) and 396:
+# the chain's second jab, and the third press arriving just as it starts. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_jab_chain_tap.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 0
+381 0 - 0 0
+388 0 A 0 0
+389 0 - 0 0
+396 0 A 0 0
+397 0 - 0 0

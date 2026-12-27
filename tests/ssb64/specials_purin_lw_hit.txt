@@ -1,0 +1,13 @@
+# Jigglypuff's Rest connecting (ref: ftpurinspeciallw.c): the one-frame hitbox (20 damage, knockback growth 120)
+# launches a Mario standing beside her; she sleeps on to the end of the motion (intangible through the script's
+# SetHitStatusAll, vulnerable again later).
+# Hyrule Castle: Jigglypuff 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters purin mario
+stage hyrule
+skip_entry
+
+400 0 - 50 0
+470 0 - 0 0
+475 0 B 0 -80
+476 0 - 0 0
+1000 0 - 0 0

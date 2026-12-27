@@ -1,0 +1,15 @@
+# pickel: the down special (TNT, 340), a jab that launches the TNT away (420), then Steve walks slowly from the plate toward where the TNT was (left, ahead of him, 470 .. 510) and back onto the plate (right, 520 .. 580): the plate's range on the side in front of the pressing fighter. Fox idle 72 units away. Final Destination, items off. (wave 39, task 55i; ult.pickel.plate-state)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_platewalk_a.txt out.jsonl --ticks 640
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+342 0 - 0 0
+420 0 A 0 0
+422 0 - 0 0
+470 0 - -0.35 0
+510 0 - 0 0
+520 0 - 0.35 0
+580 0 - 0 0

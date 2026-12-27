@@ -1,0 +1,15 @@
+# Melee passive shield: Link's boomerang and arrow at another Link standing in Wait (Final Destination).
+# Port 1 (Link) takes a step and stands; port 0 (Link) throws a boomerang (side B) at 150 and shoots an arrow (B tap) at 260.
+# Expect: a projectile at the height of the standing Link's Wait bubble (about 10.6, radius 1, in front of him) meets it:
+# no damage, and ftLk_800EB334's push slides him back (claim melee.link.passive-shield).
+fighters link link
+stage last
+skip_entry
+items off
+
+124 1 - -40 0
+128 1 - 0 0
+150 0 B 127 0
+152 0 - 0 0
+260 0 B 0 0
+266 0 - 0 0

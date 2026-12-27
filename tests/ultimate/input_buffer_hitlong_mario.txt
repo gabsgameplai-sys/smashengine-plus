@@ -1,0 +1,67 @@
+# input buffer wiki claims (wave 26a, 42a): a long flinch (150%) hit by the partner's projectile, then inputs near its end (and, flinch script, a grab release), mario, 14 trials
+#   probes/switch/run_probe.py --headless tests/ultimate/input_buffer_hitlong_mario.txt out.jsonl --ticks 5080
+fighters mario luigi
+stage end
+items off
+percent 0 150
+
+330 0 - -1 0
+360 0 - 0 0
+400 1 B 0 0
+402 1 - 0 0
+447 0 A 0 0
+449 0 - 0 0
+730 1 B 0 0
+732 1 - 0 0
+780 0 A 0 0
+782 0 - 0 0
+1060 1 B 0 0
+1062 1 - 0 0
+1113 0 A 0 0
+1115 0 - 0 0
+1390 1 B 0 0
+1392 1 - 0 0
+1442 0 X 0 0
+1444 0 - 0 0
+1720 1 B 0 0
+1722 1 - 0 0
+1779 0 X 0 0
+1781 0 - 0 0
+2050 1 B 0 0
+2052 1 - 0 0
+2109 0 R 0 0
+2111 0 - 0 0
+2380 1 B 0 0
+2382 1 - 0 0
+2441 0 B 0 0
+2443 0 - 0 0
+2710 1 B 0 0
+2712 1 - 0 0
+2764 0 A 0 0
+2766 0 - 0 0
+3040 1 B 0 0
+3042 1 - 0 0
+3099 0 X 0 0
+3101 0 - 0 0
+3370 1 B 0 0
+3372 1 - 0 0
+3438 0 Z 0 0
+3440 0 - 0 0
+3700 1 B 0 0
+3702 1 - 0 0
+3766 0 A 0 0
+3796 0 - 0 0
+4030 1 B 0 0
+4032 1 - 0 0
+4100 0 X 0 0
+4130 0 - 0 0
+4360 1 B 0 0
+4362 1 - 0 0
+4437 0 R 0 0
+4443 0 R -1 0
+4445 0 - 0 0
+4690 1 B 0 0
+4692 1 - 0 0
+4765 0 A 1 0
+4767 0 - 1 0
+4769 0 - 0 0

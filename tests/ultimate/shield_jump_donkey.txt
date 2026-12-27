@@ -1,0 +1,12 @@
+# donkey kong shields and jumps out of it (X) at 400, then shields and jumps with the stick up.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_jump_donkey.txt out.jsonl --ticks 700
+fighters donkey fox
+stage end
+items off
+
+340 0 R 0 0
+400 0 RX 0 0
+402 0 - 0 0
+480 0 R 0 0
+520 0 RX 0 1
+524 0 - 0 0

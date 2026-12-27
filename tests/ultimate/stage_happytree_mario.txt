@@ -1,0 +1,14 @@
+# yoshi_story (PB-U-STG64; claims ult.stage.*-64melee): the stage's collision, spawns, blast zone and moving parts against the game. Mario (port 0) stands
+# on his spawn, runs right (full tilt) off the stage, is KO'd below and reborn, then runs left off the other side; fox (port 1, a CPU held neutral)
+# stands on his spawn, which on the stages with a moving floor is that floor (his height over time is its path). Items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/stage_happytree_mario.txt out.jsonl --ticks 1500
+fighters mario fox
+stage yoshi_story
+items off
+dummy 1
+
+300 0 - 1 0
+560 0 - 0 0
+900 0 - -1 0
+1160 0 - 0 0
+1500 0 - 0 0

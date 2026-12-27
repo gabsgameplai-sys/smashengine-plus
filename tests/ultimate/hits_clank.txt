@@ -1,0 +1,15 @@
+# Clank: Mario (port 0), stopped 8.6 from Fox (port 1) as in hits_jab, forward smashes on tick 390 (as in
+# hits_smash_*) and Fox forward smashes back on 393, so both smashes' hitboxes come out on tick 405
+# (Mario's on frame 15, Fox's on frame 13) and meet ("clank" event).
+# Final Destination, items off.
+#   probes/switch/run_probe.py tests/ultimate/hits_clank.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A -1 0
+392 0 - 0 0
+393 1 A 1 0
+395 1 - 0 0

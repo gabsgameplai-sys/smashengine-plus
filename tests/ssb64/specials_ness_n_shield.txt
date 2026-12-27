@@ -1,0 +1,23 @@
+# PK Fire against a shield and in the air (ref: wpNessPKFireProcAbsorb (also its proc_shield), wpNessPKFireProcHit,
+# itnesspkfire.c): Mario (port 1) holds his shield, so the spark is gone in a puff on it and no flame comes up; he lets
+# go, and a second PK Fire (from the ground, at once) hits him and sets the flame down. Then Ness's PK Fire in the air
+# from a jump (SpecialAirN: -38 degrees at 95), at Mario in the air above the stage's floor.
+# Hyrule Castle: Ness 0 at x=-2400 facing right, Mario 1 at x=-1110 facing left. GO at tick ~391.
+fighters ness mario
+stage hyrule
+skip_entry
+
+400 1 R 0 0
+401 1 R 0 0
+410 0 B 0 0
+411 0 - 0 0
+470 1 - 0 0
+480 0 B 0 0
+481 0 - 0 0
+680 0 - 50 0
+720 0 - 0 0
+730 0 U 0 0
+731 0 - 0 0
+745 0 B 0 0
+746 0 - 0 0
+1000 0 - 0 0

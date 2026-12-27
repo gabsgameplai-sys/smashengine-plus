@@ -1,0 +1,34 @@
+# Steve's grab release (CATCH_CUT) had no code in his hand port (PB-FZ-C)
+# expect-none softlock:CATCH_CUT
+game ultimate
+fighters pickel pickel
+stage fd
+seed 3
+opp dummy
+skip_entry
+items off
+place 0 1 0.00185012817 1.00025952 1
+place 0 0 12.0018501 1.00025952 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+1 0 Z 0 0 0 0
+2 0 - 0 0 0 0
+probe 360 0
+probe 420 0
+probe 480 0
+probe 540 0
+probe 600 0
+probe 660 0
+probe 720 0
+probe 780 0
+probe 840 0
+probe 900 0
+probe 960 0
+place 960 1 25.0018501 1.00025952 -1
+place 960 0 -24.9981499 1.00025952 1
+place 961 1 0.00185012817 1.00025952 -1
+place 961 0 -11.9981499 1.00025952 1
+962 0 - 0 -90 0 0
+966 0 A 0 -90 0 0
+969 0 - 0 0 0 0
+end 981

@@ -1,0 +1,11 @@
+# Brawl effects: Mario's forward smash held for 60 ticks (Final Destination); the hold's ground dust (11 1A, 16 arguments with random ranges).
+fighters mario fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+287 0 - 0 0
+320 0 A 0 0 -127 0
+380 0 - 0 0
+490 0 - 0 0

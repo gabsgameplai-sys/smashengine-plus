@@ -1,0 +1,12 @@
+# Brawl passive shield: Fox's blaster at Link walking toward him (Final Destination).
+# Port 0 (Fox, x=+60) taps B; port 1 (Link, x=-60) walks right slowly from tick 215.
+# Expect: LA-Bit 65, set by Wait1, stays up through Walk, so the shield part still meets the bullet
+# (claim brawl.link.passive-shield).
+fighters fox link
+stage final
+items off
+
+215 1 - 35 0
+230 0 B 0 0
+232 0 - 0 0
+290 1 - 0 0

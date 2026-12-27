@@ -1,0 +1,18 @@
+# Brawl walls: Mario's wall jump off Yoshi's Island's right wall (line 39, upright, under the stage's edge).
+# Port 0 jumps off the right edge, takes the ledge, drops from it (stick down: a fast fall), holds the stick toward the wall below
+# and flicks it right.
+fighters mario fox
+stage crayon
+items off
+dummy 1
+
+215 0 - 127 0
+218 0 X 127 0
+220 0 - 127 0
+240 0 - -127 0
+250 0 - 0 0
+284 0 - -127 0
+288 0 - 0 0
+320 0 - 0 -127
+322 0 - -127 0
+338 0 - 127 0

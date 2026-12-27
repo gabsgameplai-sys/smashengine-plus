@@ -1,0 +1,11 @@
+# pacman: a jump at Fox, then Fire Hydrant (down B) in the air next to him. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pacman_airhit.txt out.jsonl --ticks 800
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+300 0 X -1 0
+302 0 - -1 0
+330 0 B 0 -1
+332 0 - 0 0

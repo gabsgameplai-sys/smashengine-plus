@@ -1,0 +1,29 @@
+# Robin taps B (Thunder) and taps it again 130 ticks later: Arcthunder's shot hits Fox 120 away (its blast). Then he charges a Thoron
+# (stored at the last level), walks to Final Destination's left ledge, hangs on it, lets go and fires it in the fall: the beam meets the
+# stage's underside (its touch end, status 6).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_reflet_n_arc.txt out.jsonl --ticks 1100
+fighters reflet fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+382 0 - 0 0
+510 0 B 0 0
+512 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0
+# stored at the last level (Wait) about 770; walk left to the edge, turn, hop back off it and drift onto the ledge
+790 0 - -0.6 0
+880 0 - 0 0
+890 0 - 0.4 0
+891 0 - 0 0
+910 0 X -1 0
+912 0 - -1 0
+930 0 - 1 0
+990 0 - 0 0
+# let go of the ledge and fire the stored Thoron in the fall: the beam runs into the underside of the stage
+1010 0 - 0 -1
+1011 0 - 0 0
+1012 0 B 0 0
+1014 0 - 0 0

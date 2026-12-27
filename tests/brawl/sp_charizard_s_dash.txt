@@ -1,0 +1,18 @@
+# Brawl specials: Charizard's side B out of a dash, then out of a dash back the other way, then out of a pivot (Final Destination).
+fighters pokelizardon_solo fox
+stage final
+items off
+dummy 1
+
+220 0 - -127 0
+226 0 B -127 0
+228 0 - 0 0
+340 0 - 127 0
+344 0 - -127 0
+348 0 B -127 0
+350 0 - 0 0
+460 0 - -127 0
+463 0 - 127 0
+465 0 B 127 0
+467 0 - 0 0
+600 0 - 0 0

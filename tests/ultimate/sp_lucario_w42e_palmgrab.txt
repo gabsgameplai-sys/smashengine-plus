@@ -1,0 +1,11 @@
+# lucario: a dash up to an idle Fox, Force Palm (side B) point blank: the catch, the hold and the throw; then Aura Sphere. Final Destination, items off. (wave 42e)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_lucario_w42e_palmgrab.txt out.jsonl --ticks 800
+fighters lucario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+344 0 - 0 0
+364 0 B -1 0
+366 0 - 0 0

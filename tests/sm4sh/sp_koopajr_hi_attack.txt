@@ -1,0 +1,11 @@
+# Bowser Jr. presses B up (Abandon Ship) on the ground and A 50 ticks later: the hammer swing in the fall.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_koopajr_hi_attack.txt out.jsonl --ticks 760
+fighters koopajr fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0
+430 0 A 0 0
+432 0 - 0 0

@@ -1,0 +1,15 @@
+# wario: the four ground specials of sp_wario_art recorded again with Fox running off to the left from tick 300, so that no article meets him (wave 10; research/ultimate/status_interpreter.md 26a). The bike drives off the stage with nobody to hit.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_away.txt out.jsonl --ticks 960
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B 0 0
+342 0 - 0 0
+480 0 B -1 0
+482 0 - 0 0
+620 0 B 0 -1
+622 0 - 0 0
+760 0 B 0 1
+762 0 - 0 0

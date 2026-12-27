@@ -1,0 +1,15 @@
+# Cloud's Finishing Touch (PB-W-S4-METERS, claim sm4sh.meter.cloud-limit): the gauge written at 99, Limit Charge fills the rest, then the
+# down special is Finishing Touch (SpecialLw, motion 0x234); the gauge and the Limit flags are spent when it ends, and the next down special
+# is Limit Charge again.
+#   probes/cemu/run_probe.py tests/sm4sh/meter_cloud_limit_lw.txt out.jsonl --ticks 760
+fighters cloud fox
+stage end
+items off
+meter 0 99
+
+400 0 B 0 -1
+430 0 - 0 0
+480 0 B 0 -1
+481 0 - 0 0
+660 0 B 0 -1
+700 0 - 0 0

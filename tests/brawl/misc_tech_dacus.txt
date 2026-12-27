@@ -1,0 +1,15 @@
+# Brawl DACUS check: Snake (x=+60) runs left from 215, presses A on 250 (the dash attack), lets go on 251 and pushes the C-stick up on
+# 252. Attack_Dash's script takes a fresh attack press with the stick past IC 3158 as Attack_Hi4_Start while RA-Basic 1 < IC 23002 and
+# not as a tap-jump input (!requirement 0x2725: the C-stick's 0x100 is out, or tap jump is off): the up smash with the run's speed.
+# (misc_tech_dacus_tapjump: A with the main stick up instead, which the tap jump keeps out.)
+fighters snake fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+250 0 A -127 0
+251 0 - 0 0
+252 0 - 0 0 0 127
+254 0 - 0 0 0 0
+400 0 - 0 0

@@ -1,0 +1,14 @@
+# Bowser's Fire Breath into a standing dummy (ref: itkoopaflame.c): a run toward it and B held for 100 frames at the flames' reach; each flame's hitbox (2 damage, fire), the stream's shared victim records (itcoll.c:it_8026FAC4 on every flame of an ignoreItemID, copied to each new flame by it_8026FCF8; the 12-frame rehit), the new attack instance every twelve flames (staleness), and the dummy's damage states.
+# GO is at tick 123.
+fighters koopa fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+168 0 - 0 0
+232 0 B 0 0
+233 0 B 0 0
+330 0 - 0 0
+560 0 - 0 0

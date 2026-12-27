@@ -1,0 +1,13 @@
+# simon: grab, up throw against a standing no-input Fox. A dash up to him from tick 380, then the move (written by the wave 42c generator, sized in the sim). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_m_grab_u.txt out.jsonl --ticks 641
+fighters simon fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+410 0 - 0 0
+441 0 Z 0 0
+443 0 - 0 0
+476 0 - 0 1
+481 0 - 0 0

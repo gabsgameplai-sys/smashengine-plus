@@ -1,0 +1,11 @@
+# Brawl: Captain Falcon forward air on the dummy (effects only, tools/fxrec.sh).
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+225 0 - 0 0
+236 0 - 0 0 -127 0
+239 0 - 0 0 0 0
+400 0 - 0 0

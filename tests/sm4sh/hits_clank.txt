@@ -1,0 +1,14 @@
+# Clank: Mario stops at x=30.7, 29 from Fox, and both jab on tick 390. Fox's jab steps him in
+# to x=57.8 and the two jabs' hitboxes meet on tick 391: a "clank" event and both rebound
+# (status 0x23), nobody takes damage.
+#   probes/cemu/run_probe.py tests/sm4sh/hits_clank.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+340 0 - 0 0
+390 0 A 0 0
+390 1 A 0 0
+392 0 - 0 0
+392 1 - 0 0

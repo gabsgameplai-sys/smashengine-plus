@@ -1,0 +1,13 @@
+# Brawl hits: Marth forward smash (C-stick, uncharged) on a Fox dummy at 0% (knockback scaling).
+# Same approach as hits_jab.txt. Expect the non-tipper hitbox 0 (14 x 1.05 = 14.7%, kbg 70, bkb 60)
+# on tick 330; knockback follows claim brawl.kb.formula with Fox's weight 80.
+fighters marth fox
+stage final
+items off
+dummy 1
+percent 1 0
+
+215 0 - -127 0
+262 0 - 0 0
+320 0 - 0 0 -127 0
+322 0 - 0 0 0 0

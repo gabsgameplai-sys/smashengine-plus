@@ -1,0 +1,13 @@
+# Brawl hits: both hits of Sonic's forward tilt on a standing Fox dummy (Final Destination), toward the stage's edge.
+# Recorded with --ticks 322: the grounded victim slides past Final Destination's lip one tick longer in the game than here (the second hit, a lower reaction level, leaves his Damage_Air and bends the launch: brawl.damage.weaker-air-hit).
+# Port 0 (Sonic, x=+60) runs left from tick 215 and lets go on tick 246: he brakes to about x=-45, 15 units from Fox (x=-60).
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 - -127 0
+246 0 - 0 0
+290 0 A -60 0
+294 0 - 0 0
+370 0 - 0 0

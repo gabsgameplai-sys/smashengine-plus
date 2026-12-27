@@ -1,0 +1,19 @@
+# peach: normals script 'nrm_smash' (usmash dsmash ftilt): the fighter walks/dashes to the stand-off the move needs, attacks an idle Fox and waits for both to stand still before the next. Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_peach_smash.txt out.jsonl --ticks 1260
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+366 0 - 0 0
+397 0 A 0 1
+399 0 - 0 0
+474 0 - 1 0
+480 0 - 0 0
+509 0 A 0 -1
+511 0 - 0 0
+1096 0 - -1 0
+1128 0 - 0 0
+1159 0 A -0.5 0
+1161 0 - 0 0

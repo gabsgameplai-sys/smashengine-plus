@@ -1,0 +1,13 @@
+# King Dedede's inhale on the standing Fox (as sp_dedede_n_eat), then B in the hold: the spit, Fox flies out as his star (claims sm4sh.inhale.*).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_dedede_n_spit.txt out.jsonl --ticks 600
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+364 0 - 0 0
+406 0 B 0 0
+409 0 - 0 0
+480 0 B 0 0
+483 0 - 0 0

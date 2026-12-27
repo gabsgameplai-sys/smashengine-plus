@@ -1,0 +1,11 @@
+# Brawl specials: Squirtle's up B on the ground (Final Destination).
+# Port 0 (pokezenigame, x=+60, facing left); port 1 (Fox, x=-60, standing).
+fighters pokezenigame_solo fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 127
+222 0 - 0 127
+224 0 - 0 0
+560 0 - 0 0

@@ -1,0 +1,13 @@
+# Brawl specials: Wario Bike started in the air (Final Destination).
+# (--ticks 306: the run ends before what the port leaves out, see divergences brawl.wario.bike-*)
+# Port 0 is Wario (x=+60), port 1 (Fox) a dummy at x=-60.
+fighters wario fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+222 0 - 0 0
+232 0 B -127 0
+234 0 - -127 0
+400 0 - 0 0

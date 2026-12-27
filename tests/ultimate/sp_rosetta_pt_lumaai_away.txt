@@ -1,0 +1,14 @@
+# rosetta: Luma Shot left, then Rosalina walks right away from the free Luma to the stage's edge and stands, then walks back left past it: how the free Luma follows when she is far and when she comes close (R4-U-ARTICLES, divergence ult.tico.free-walk). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_pt_lumaai_away.txt out.jsonl --ticks 1500
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 B 0 0
+342 0 - 0 0
+460 0 - 0.5 0
+520 0 - 0 0
+800 0 - -0.5 0
+900 0 - 0 0

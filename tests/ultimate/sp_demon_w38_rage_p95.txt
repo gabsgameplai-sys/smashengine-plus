@@ -1,0 +1,13 @@
+# Kazuya: where the Rage state starts. Kazuya at 95 percent dashes at Fox, is jabbed by him, then presses down + B (a Rage Drive if the rage started, the plain down special if not). Final Destination, items off. (wave 38g)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_demon_w38_rage_p95.txt out.jsonl --ticks 800
+fighters demon fox
+stage end
+items off
+percent 0 95
+
+300 0 - -1 0
+336 0 - 0 0
+350 1 A 0 0
+352 1 - 0 0
+440 0 B 0 -1
+442 0 - 0 0

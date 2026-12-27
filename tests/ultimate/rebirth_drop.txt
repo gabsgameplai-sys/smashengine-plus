@@ -1,0 +1,12 @@
+# Mario revives on the platform and drops off it early (stick down).
+#   probes/switch/run_probe.py tests/ultimate/rebirth_drop.txt out.jsonl --ticks 900
+# As rebirth; on the platform, at tick 620, he presses the stick down.
+fighters mario fox
+stage end
+items off
+dummy 1
+300 0 - 1 0
+330 0 - 0 -1
+420 0 - 0 0
+620 0 - 0 -1
+624 0 - 0 0

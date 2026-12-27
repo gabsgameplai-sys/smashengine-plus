@@ -1,0 +1,11 @@
+# wario: the side special toward Fox's side, then the stick pushed back (right) while the bike drives: a turn (wave 11a; research/ultimate/status_interpreter.md 27a). Fox runs off to the left so nothing is hit. The bike runs off the end of the floor round 441 if it is not turned.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_turn_art.txt out.jsonl --ticks 700
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+385 0 - 1 0
+400 0 - 0 0

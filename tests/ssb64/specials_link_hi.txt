@@ -1,0 +1,24 @@
+# Link's Spin Attack (ref: ftlinkspecialhi.c, wplinkspinattack.c): special HI.
+# On the ground (SpecialHi, then SpecialHiEnd) the weapon appears at the script's flag 0, 80 above him, its hitbox sized
+# by flag 2 (120, 100, 80) and following where he was three updates before; in the air (SpecialAirHi) he rises at 69 under
+# a quarter of the gravity until flag 1, drifting at half, and ends helpless (FallSpecial, drift 0.6, landing lag 0.65).
+#   1. on the ground, standing
+#   2. a jump and an air Spin Attack that lands (LandingFallSpecial)
+#   3. an air Spin Attack steered left, which ends in the air
+# Hyrule Castle: Link 0 at x=-2400 facing right, port 1 empty. GO ~391.
+fighters link -
+stage hyrule
+skip_entry
+
+400 0 B 0 80
+401 0 - 0 0
+600 0 U 0 0
+601 0 - 0 0
+615 0 B 0 80
+616 0 - 0 0
+900 0 U 0 0
+901 0 - 0 0
+915 0 B -60 80
+916 0 - -60 0
+1000 0 - -60 0
+1300 0 - 0 0

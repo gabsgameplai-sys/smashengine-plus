@@ -1,0 +1,11 @@
+# pickel: a dash right to near the ledge (300 .. 324), then the side special toward the ledge (360): the cart rides off the stage edge. Final Destination, items off, an idle Fox 72 units away; Steve starts at x=36 facing left. (wave 36, task 52c; ult.pickel.cart-open)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_cart_edge.txt out.jsonl --ticks 800
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+340 0 - 1 0
+364 0 - 0 0
+400 0 B 1 0
+402 0 - 0 0

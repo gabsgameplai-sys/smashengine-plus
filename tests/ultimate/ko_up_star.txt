@@ -1,0 +1,12 @@
+# captain: a dash at an idle Fox (85% damage), then an up smash. Recorded for the top KO modes (PB-W-KOS-NEW).
+#   probes/switch/run_probe.py --headless tests/ultimate/ko_up_star.txt out.jsonl --ticks 700
+fighters captain fox
+stage end
+items off
+dummy 1
+percent 1 85
+
+300 0 - -1 0
+322 0 - 0 0
+328 0 A 0 1
+334 0 - 0 0

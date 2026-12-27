@@ -1,0 +1,11 @@
+# Brawl specials: Bowser, Fire Breath held for 130 frames (the fuels drain), released, and breathed again after a short rest (they refill), whiffed (Final Destination).
+fighters koopa fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+350 0 - 0 0
+410 0 B 0 0
+470 0 - 0 0
+620 0 - 0 0

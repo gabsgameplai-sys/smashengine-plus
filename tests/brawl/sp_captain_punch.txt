@@ -1,0 +1,11 @@
+# Brawl specials: Captain Falcon's Falcon Punch on the ground, whiffed (Final Destination).
+# Port 0 (x=+60, facing left) presses B on tick 220; port 1 (Fox) is a dummy out of reach.
+# Expect: SpecialN (0x112) on the ground, ending in Wait.
+fighters captain fox
+stage final
+items off
+dummy 1
+
+220 0 B 0 0
+222 0 - 0 0
+400 0 - 0 0

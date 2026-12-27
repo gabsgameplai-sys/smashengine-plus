@@ -1,0 +1,19 @@
+# rebirth_shared on pstadium (its side platforms / transformations move under the revival; the
+# stage points and blast zones scaled by grGroundParam.y).
+# Revival on a stage whose platforms share one point (Dream Land: stage_info.unk8C.b4 = 0, ref:
+# gm/gm_1601.c:fn_80167638). Fox (port 0, mid-stage) runs off the left edge; Fox (port 1, on the
+# left platform) runs right off the platform and off the right edge. Both fall through the bottom
+# blast zone within 0x90 frames of each other, so the first revives at player 0's point and the
+# second 16 to its right (the first of 16 × {0, 1, -1, 2} not taken in the last 0x90 frames).
+# Both wait out the platform's time limit and drop onto the top platform.
+fighters fox fox
+stage pstadium
+skip_entry
+items off
+
+130 0 - -127 0
+130 1 - 127 0
+156 1 - 0 0
+158 1 - 127 0
+175 0 - 0 0
+215 1 - 0 0

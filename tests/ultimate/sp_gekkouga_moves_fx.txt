@@ -1,0 +1,59 @@
+# gekkouga: the normals one after the other for the effect / sound inventory: jab chain, forward / up /
+# down tilt, forward / up / down smash, dash attack, the five aerials from a short hop, the three taunts. Final Destination, items off, an idle Fox far off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog tests/ultimate/sp_gekkouga_moves_fx.txt out.jsonl --ticks 1520
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+#! bodies
+
+340 0 A 0 0
+342 0 - 0 0
+350 0 A 0 0
+352 0 - 0 0
+360 0 A 0 0
+362 0 - 0 0
+406 0 - -0.5 0
+410 0 A -0.5 0
+412 0 - 0 0
+466 0 - 0 0.5
+470 0 A 0 0.5
+472 0 - 0 0
+526 0 - 0 -0.5
+530 0 A 0 -0.5
+532 0 - 0 0
+590 0 A -1 0
+592 0 - 0 0
+660 0 A 0 1
+662 0 - 0 0
+730 0 A 0 -1
+732 0 - 0 0
+800 0 - -1 0
+808 0 A -1 0
+810 0 - 0 0
+880 0 X 0 0
+882 0 - 0 0
+886 0 A 0 0
+888 0 - 0 0
+950 0 X 0 0
+952 0 - 0 0
+956 0 A -1 0
+958 0 - 0 0
+1020 0 X 0 0
+1022 0 - 0 0
+1026 0 A 1 0
+1028 0 - 0 0
+1090 0 X 0 0
+1092 0 - 0 0
+1096 0 A 0 1
+1098 0 - 0 0
+1160 0 X 0 0
+1162 0 - 0 0
+1166 0 A 0 -1
+1168 0 - 0 0
+1240 0 u 0 0
+1242 0 - 0 0
+1330 0 d 0 0
+1332 0 - 0 0
+1420 0 l 0 0
+1422 0 - 0 0
