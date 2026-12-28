@@ -75,7 +75,7 @@ def main():
     o = lambda n: os.path.join(out, n)
 
     print("1. day by default: the night-only theme isn't listed")
-    ok, bad, _ = run(exe, env, tmp, o("00_unused.png"), [], f"open:home;shot:{o('00_home_day.png')};focus:THEME:NIGHT FIXTURE")
+    ok, bad, _ = run(exe, env, tmp, o("00_unused.png"), ["--shell-screen", "home"], f"open:home;shot:{o('00_home_day.png')};focus:THEME:NIGHT FIXTURE")
     check(os.path.exists(o("00_unused.png")) and len(bad) == 1 and "NIGHT FIXTURE" in bad[0], "by day the night-only theme isn't listed")
 
     # (a screenshot run starts from the default settings and saves them when changed: one run for the rest)
