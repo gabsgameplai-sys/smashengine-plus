@@ -452,9 +452,14 @@ void shell_init(Shell *sh, LocalSettings *ls)
         const char *e = SDL_getenv("SM_FAKE_DEVICES");
         if (e) { s32 g = 0, pd = 0, ps = 0, k = 0; sscanf(e, "%d,%d,%d,%d", &g, &pd, &ps, &k); sh->fake.on = true, sh->fake.gc = g, sh->fake.pad = pd, sh->fake.ps = ps, sh->fake.keys = k != 0; }
     }   // the devices strip and the volume sliders on HOME (the debug panel can hide them)
-    {   // $SM_SHELL_DEBUG=1: the developer's entries on HOME and the settings' DEBUG tab
+    {   // The developer's entries on HOME and the settings' DEBUG tab: on by default in developer
+        // builds ($SM_SHELL_DEBUG=0 hides them); opt-in with $SM_SHELL_DEBUG=1 in release builds.
         const char *e = SDL_getenv("SM_SHELL_DEBUG");
+#if defined(SM_DEV_TOOLS) && SM_DEV_TOOLS
+        sh->debug = !(e && e[0] && strcmp(e, "0") == 0);
+#else
         sh->debug = e && e[0] && strcmp(e, "0") != 0;
+#endif
     }
     sh->drag = -1;
     sh->bind_action = -1;

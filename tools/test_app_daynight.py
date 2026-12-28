@@ -70,7 +70,8 @@ def main():
     settings = os.path.join(tmp, "settings")
     os.makedirs(settings)
     ini = os.path.join(settings, "settings.ini")
-    env = dict(os.environ, SDL_AUDIO_DRIVER="dummy", SDL_JOYSTICK_HIDAPI="0", SMASHENGINE_SETTINGS=ini)
+    # $SM_SHELL_DEBUG=0 for the player-mode parts: developer builds show the DEBUG tab by default.
+    env = dict(os.environ, SDL_AUDIO_DRIVER="dummy", SDL_JOYSTICK_HIDAPI="0", SMASHENGINE_SETTINGS=ini, SM_SHELL_DEBUG="0")
     o = lambda n: os.path.join(out, n)
 
     print("1. day by default: the night-only theme isn't listed")
