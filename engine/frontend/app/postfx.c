@@ -650,6 +650,10 @@ static void gpu_bloom(u32 w, u32 h, const Params *P)
     cg_draw(&Q.pc, cg_pipeline(&Q.pc, CG_DEPTH_ALWAYS, cf, df, false), &u, t, 3, NULL, 3);
     rim_draw();
 }
+#else
+// main.c calls these unconditionally; without SM_GPU the bloom's shader workers do not exist.
+void postfx_set_sync(bool on) { (void)on; }
+void postfx_prewarm(void) { }
 #endif
 
 // ============================================================================ the API =======================================================
