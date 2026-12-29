@@ -27,6 +27,19 @@ static const s32 kDefaultKeys[2][KEY_ACTIONS] = {
 
 const s32 *settings_default_keys(s32 half) { return kDefaultKeys[half & 1]; }
 
+// The debug tab's default: on in developer builds, off in release; $SM_SHELL_DEBUG=0 opts out in both and
+// $SM_SHELL_DEBUG=1 turns it on in a release build. The INTERFACE > DEBUG MODE row writes this value and
+// sh->debug follows it; a saved value wins over this default.
+static bool settings_debug_default(void)
+{
+    const char *e = SDL_getenv("SM_SHELL_DEBUG");
+#if defined(SM_DEV_TOOLS) && SM_DEV_TOOLS
+    return !(e && e[0] && strcmp(e, "0") == 0);
+#else
+    return e && e[0] && strcmp(e, "0") != 0;
+#endif
+}
+
 LocalSettings settings_default(void)
 {
     LocalSettings s;
@@ -69,6 +82,7 @@ LocalSettings settings_default(void)
     s.host_port = HOST_PORT_DEFAULT;
     s.theme_repeat = true;   // (2026-12-20: a fresh settings file repeats the room's theme; a saved theme_repeat=0 stays)
     s.ui_lang = 0;               // ENGLISH; the INTERFACE tab's LANGUAGE row
+    s.debug_mode = settings_debug_default();   // the INTERFACE tab's DEBUG MODE row (on in dev builds by default)
     return s;
 }
 
@@ -94,6 +108,7 @@ static const Field kFields[] = {
     FI("quality", quality), FI("q.scale", q_scale), FI("q.shadows", q_shadows), FI("q.bloom", q_bloom), FI("q.prefetch", q_prefetch), FI("q.fps", q_fps),
     FB("gfx.simple", gfx_simple),
     FI("ui.lang", ui_lang),
+    FB("debug_mode", debug_mode),
     FI("perf.tier", perf_tier), FI("perf.fill_x100", perf_fill_x100), FI("perf.submit_x100", perf_submit_x100),
 };
 

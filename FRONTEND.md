@@ -728,7 +728,7 @@ produce it. The origin is the first report after a controller is plugged in; X+Y
   4 and Ultimate also shield past ~30% of the travel; Brawl keeps a dead zone below it; a pad with no click bits gets
   Melee's click at 230 of 255.
 - Reports are drained at each tick's `input_poll`, keeping the newest. If the adapter can't be opened or goes silent for
-  1.5 s, SDL's driver takes over (logged); the GAMECUBE ADAPTER setting is in the DEBUG tab (`$SM_SHELL_DEBUG`).
+  1.5 s, SDL's driver takes over (logged); the GAMECUBE ADAPTER setting is in the DEBUG tab (shown by the INTERFACE > DEBUG MODE toggle; on by default in developer builds).
 - Tests: `frontend_gcpad` (raw report → PadFrame per game; with Melee's data: the light shield's threshold, no air
   dodge without the click, a wavedash from raw bytes).
 
@@ -859,15 +859,14 @@ launch ─▶ SHELL (no session)                                  local, never s
           │                          spectators) / JOIN A ROOM (the host's address, password, recent hosts)
           │                          ─▶ ROOM (addresses to share, players with round trips, kick / start / close)
           │                          ─▶ the room's session (shell_online.c; the player's guide: docs/ONLINE.md)
-          └ SETTINGS ──────────────▶ tabs VIDEO / AUDIO / NETWORK / FOLDERS / INTERFACE (+ DEBUG: $SM_SHELL_DEBUG)
+          └ SETTINGS ──────────────▶ tabs VIDEO / AUDIO / NETWORK / FOLDERS / INTERFACE (+ DEBUG: behind the INTERFACE > DEBUG MODE toggle)
 session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─▶ CSS          synced, rolled back
 ```
 
 - **Reset to defaults:** SETTINGS carries a RESET TO DEFAULTS button at the foot of every tab (below the rows). It restores every
   setting to `settings_default()` -- the video, audio, network and debug rows, the layers, the night, the theme, the perf
   governor's tier and learned levels, the volumes, the ports, the room's input rule, the theme's off list, the css layout --
-  but keeps the data and paths: the controller names, the join history and the themes folder. The DEBUG tab is `sh->debug`,
-  not a setting, so the reset never touches it: a developer build keeps it on unless `$SM_SHELL_DEBUG=0`. The governor
+  but keeps the data and paths: the controller names, the join history and the themes folder, and the DEBUG MODE toggle (the DEBUG tab's visibility), so the tab stays as it was -- though the debug tab's own rows still reset. The toggle's default is on in developer builds and off in release, and `$SM_SHELL_DEBUG=0` opts out of that default. The governor
   re-reads the perf values it keeps (`perfgov_resync`), so the next match starts clean.
 
 - **The shell** (`app/shell.[ch]`) is what the app shows on launch: no FSession, no Netplay. Over a running session it is
@@ -909,7 +908,8 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
    credits, the day/night popup and every message the interface draws) goes through one table (`app/ui_lang.c`) at
    the shell's single text funnel; a character's or stage's name, a game's name, a device's name and anything the
    user typed are drawn as they are. Developer entries (the DEBUG tab: debug layers, F4 /
-  F7, the pad router, portrait test effects; HOME's asset browser) show only with `$SM_SHELL_DEBUG=1`.
+  F7, the pad router, portrait test effects; HOME's asset browser) show only when the DEBUG tab is on (INTERFACE > DEBUG MODE; on by
+   default in developer builds, off in release, `$SM_SHELL_DEBUG=0` opts out of the default).
 - **Menu music.** `data/menu_music.txt` lists the shell's own songs as weighted groups (`<weight> <file> ...`), the files
   in the gitignored `data/menu_music/`, written by `tools/themes/menu_music_import.py SRC` from the player's own files
   (Ogg Vorbis, levelled to the games' menu tracks). A song is drawn (`shellsong.[ch]`, unit-tested) each time the music
@@ -1580,8 +1580,7 @@ draws the same next theme: no per-peer randomness. A guest's list shows the room
 picked starts on the Default theme (`themes_first`). The content's themes are sorted by label (synced; the masks and
 `PAD_SYS_THEME` index them) while the rows show this machine's list order, mapped back by `App.rot_map`. The first time
 NIGHT is picked (`LocalSettings.night_warned`, saved), a popup warns that night mode turns on meme features and music that
-can get a stream copyright-struck and points at HOME's MUSIC volume slider; it holds HOME's input until closed (with
-`$SM_SHELL_DEBUG=1` it opens every time).
+can get a stream copyright-struck and points at HOME's MUSIC volume slider; it holds HOME's input until closed (while the DEBUG tab is on it opens every time; the default in developer builds).
 
 On HOME outside a session the side areas rest at 0.35 of their opacity (`SIDE_REST`, shell.c `side_fade`) and fade to full
 (0.15 s) under the mouse or the focus; the theme list rests hidden (its area still live) and a click or A while it is below
@@ -1612,7 +1611,7 @@ Every model and effect asset a game uses, grouped by what each piece is and does
 features look up and draw (`asset.h`: `asset_lookup`, `asset_ref_draw`, `asset_draw_id`). Providers per game
 (`app/asset_providers.h`; Melee's is `app/asset_melee.c` over `melee_assets.h`'s catalogue) and the trophy providers
 wrapped as assets (`asset_register_trophies`). `app/assetscreen.[ch]` is a shell page (`SHELL_ASSETS`: HOME's `ASSETS
-(DEBUG)`, shown only with `$SM_SHELL_DEBUG=1`): a tree of groups (game > category > group), a thumbnail grid
+(DEBUG)`, shown only when the DEBUG tab is on): a tree of groups (game > category > group), a thumbnail grid
 (`app/assetthumb.[ch]`: rendered offscreen once, cached in sm_cache), and a viewer (orbit, clips played or scrubbed,
 wireframe and bounds overlays, lighting presets; the id, role and evidence beside it, C copies the id). `--assets [GAME[:GROUP
 | :ID]]` opens it (an id opens the viewer), `--asset-view CLIP,FRAME,FLAGS,YAW,LIGHT` holds the viewer for a screenshot.
@@ -3603,7 +3602,8 @@ so the sims, the frontend library and the app agree.
 - **Lab mode in the pause menu** (`pausemenu_has_lab`): a local match's menu has no LAB MODE row without the option. A room keeps
   the row in every build (the rows are synced state and builds may mix); there it reads N/A.
 - **Stays in every build** (decision 1): the developer keys (F2 rewind, F3 inspector, F4 hitboxes, F5/F6 pause and step, F7
-  camera) and the settings' DEBUG tab.
+  camera) and the settings' DEBUG tab (present in every build: on by default in developer builds, off in release, and
+  toggleable from INTERFACE).
 - **The package's data:** tools/package_exclude.py lists what the packages leave out of data/: unlisted themes (`unlisted = true`),
   CSS background presets no listed theme reaches, and developer files and test fixtures the app never loads.
 - **Tests:** a build without the option disables the ctests that drive a developer tool ("Not Run (Disabled)", not failed).

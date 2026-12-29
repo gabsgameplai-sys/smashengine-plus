@@ -456,15 +456,8 @@ void shell_init(Shell *sh, LocalSettings *ls)
         const char *e = SDL_getenv("SM_FAKE_DEVICES");
         if (e) { s32 g = 0, pd = 0, ps = 0, k = 0; sscanf(e, "%d,%d,%d,%d", &g, &pd, &ps, &k); sh->fake.on = true, sh->fake.gc = g, sh->fake.pad = pd, sh->fake.ps = ps, sh->fake.keys = k != 0; }
     }   // the devices strip and the volume sliders on HOME (the debug panel can hide them)
-    {   // The developer's entries on HOME and the settings' DEBUG tab: on by default in developer
-        // builds ($SM_SHELL_DEBUG=0 hides them); opt-in with $SM_SHELL_DEBUG=1 in release builds.
-        const char *e = SDL_getenv("SM_SHELL_DEBUG");
-#if defined(SM_DEV_TOOLS) && SM_DEV_TOOLS
-        sh->debug = !(e && e[0] && strcmp(e, "0") == 0);
-#else
-        sh->debug = e && e[0] && strcmp(e, "0") != 0;
-#endif
-    }
+    sh->debug = ls->debug_mode;   // INTERFACE > DEBUG MODE: on in developer builds by default, off in release,
+                              // $SM_SHELL_DEBUG=0 opts out (the default is computed in settings.c)
     sh->drag = -1;
     sh->bind_action = -1;
     sh->key_captured = -1;
@@ -1885,23 +1878,25 @@ static bool value_button(Shell *sh, UiDrawList *dl, UiRect r, const char *label,
 }
 
 // The settings page (overlay.h's table): the sections as tabs (VIDEO, AUDIO, NETWORK, FOLDERS, INTERFACE -- the UI language --
-// and DEBUG with $SM_SHELL_DEBUG), each row its label and one-line explanation on the left and its value on the right. Focus order: the tabs
+// and DEBUG, gated by the INTERFACE > DEBUG MODE row), each row its label and one-line explanation on the left and its value on the right. Focus order: the tabs
 // (left / right on one switches to its neighbour), the rows, BACK. Q / E, Page Up / Down and a pad's shoulders change the tab.
 // The reset to defaults: every setting value goes back to settings_default() -- the video, audio, network and debug rows,
 // the layers, the night, the theme, the perf governor's tier and learned levels, the volumes, the ports, the room's input
 // rule, the theme's off list, the css layout -- but the data and paths are kept: the controller names, the join history
-// and the themes folder. The debug tab is sh->debug, not a setting, so it is not touched: a developer build keeps it on
-// unless $SM_SHELL_DEBUG=0 was set. The governor re-reads the perf values it keeps, so the next match starts clean.
+// and the themes folder. The debug tab is the INTERFACE > DEBUG MODE setting, which RESET TO DEFAULTS keeps (so it stays
+// as it was; its default is on in developer builds and off in release, with $SM_SHELL_DEBUG=0 opting out). The governor re-reads the perf values it keeps, so the next match starts clean.
 static void settings_reset_defaults(Shell *sh)
 {
     LocalSettings *ls = sh->ls;
     const CtlAssignments names = ls->names;   // the controller names (data)
+    const bool debug_mode = ls->debug_mode;   // the debug tab's toggle: a saved setting, but the reset keeps it (the tab stays as it was)
     char themes_dir[SETTINGS_STR];
     snprintf(themes_dir, sizeof themes_dir, "%s", ls->themes_dir);   // the themes folder (a path)
     char join_recent[JOIN_RECENT][SETTINGS_STR];
     memcpy(join_recent, ls->join_recent, sizeof join_recent);   // the recent joins (data)
     *ls = settings_default();
     ls->names = names;
+    ls->debug_mode = debug_mode;
     snprintf(ls->themes_dir, sizeof ls->themes_dir, "%s", themes_dir);
     memcpy(ls->join_recent, join_recent, sizeof join_recent);
     settings_save(ls);
@@ -1916,7 +1911,9 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     overlay_set_language(sh->ls->ui_lang);   // 0 ENGLISH, 1 PORTUGUES BRASIL: the tab names and the rows follow it
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, overlay_chrome("SETTINGS"));
     shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, overlay_chrome("THIS COMPUTER ONLY: NOTHING HERE REACHES THE GAME'S STATE. SAVED AS YOU GO"));
-    const s32 ntabs = sh->debug ? OV_SECTIONS : OV_INTERFACE;   // the debug tab is off without $SM_SHELL_DEBUG
+    // the tab strip's width: OV_SECTIONS (all six) with the debug tab, OV_DEBUG (five: VIDEO..INTERFACE, no DEBUG) without it --
+    // OV_INTERFACE is the INTERFACE section's index, not a count, so it must not be used here
+    const s32 ntabs = sh->debug ? OV_SECTIONS : OV_DEBUG;
     if (sh->settings_tab < 0 || sh->settings_tab >= ntabs) sh->settings_tab = 0;
     if (sh->page) {
         sh->settings_tab = (sh->settings_tab + sh->page + ntabs) % ntabs;
@@ -1967,6 +1964,7 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
             if (d) {
                 overlay_change(&sh->settings, sh->ls, row, d);
                 sh->conn.players = sh->ls->room_players;   // (ROOM SIZE: the host page's copy follows)
+                sh->debug = sh->ls->debug_mode;   // INTERFACE > DEBUG MODE: the tab strip follows at once
             }
             break;
         }
@@ -2037,7 +2035,7 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
         snprintf(m, sizeof m, "%d-%d OF %d", (int)sh->scroll + 1, (int)(sh->scroll + fit), (int)nrows);
         shtxt(dl, vx + vw - shtxt_w(m, 2.4F), y0 - 2.7F, 2.4F, C_FAINT, m);
     }
-    // reset to defaults (the data and paths are kept, the debug tab is not a setting and stays as it was). At the foot of
+    // reset to defaults (the data and paths are kept, and the debug toggle is kept). At the foot of
     // the page, under the rows: every tab has it, so the reset is one click from wherever the settings were changed.
     if (button(sh, dl, (UiRect){ 8.0F, vis[3] - 8.0F, 220.0F, 8.0F }, overlay_chrome("RESET TO DEFAULTS"), true)) {
         settings_reset_defaults(sh);

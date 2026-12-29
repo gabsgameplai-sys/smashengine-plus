@@ -29,7 +29,8 @@ extern const char *const kPacingNames[PACING_COUNT];
 // 9 (2026-12-23): the quality knobs are automatic by default (perfgov.h): `bloom=0` from an older file pins BLOOM off (q.bloom),
 //                 `prefetch=0` pins the select screen's prefetch off (q.prefetch)
 // 10 (2026-12-29): the UI language (`ui.lang`, SETTINGS > INTERFACE): 0 ENGLISH, 1 PORTUGUES BRASIL
-#define SETTINGS_VERSION 10
+// 11 (2026-12-29): the debug tab's toggle (INTERFACE > DEBUG MODE, `debug_mode`); RESET TO DEFAULTS keeps it
+#define SETTINGS_VERSION 11
 
 #define PERF_GAMES 5   // (MGAME_COUNT: the learned quality level per game)
 
@@ -171,6 +172,9 @@ typedef struct LocalSettings {
     // The UI language (SETTINGS > INTERFACE > LANGUAGE): 0 ENGLISH (default), 1 PORTUGUES BRASIL. The settings screen is
     // drawn in it; the rest of the app follows when its text is translated.
     s32 ui_lang;
+    // The debug tab / developer entries (SETTINGS > INTERFACE > DEBUG MODE): on or off. Default: on in developer
+    // builds, off in release; $SM_SHELL_DEBUG=0 opts out (settings.c). RESET TO DEFAULTS keeps this choice.
+    bool debug_mode;
     // The character select's layout (FRONTEND §3.13), `css_layout = slices|merged`: a cell per fighter per game in
     // a slice per game (false, the default) or one cell per fighter with a game picker. It rides the content, so
     // in netplay the host's applies.
