@@ -15,6 +15,7 @@
 #include "manifest.h"
 #include "prclient.h"
 #include "assetscreen.h"
+#include "mods.h"
 #include "ctlroom.h"
 #include "ctlscreen.h"
 #include "shellw.h"
@@ -1575,6 +1576,14 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         }
         y += r.h + gap + 2.0F;   // (a gap before SETTINGS / QUIT: GAMES belongs with the buttons above)
     }
+    {   // MODS: full width like GAMES; each mod shows a padlock while it is not installed, and unlocks when
+        // the user downloads its file and drags & drops it onto the window (mods.c).
+        UiRect r = { bx, y, bw, bh * 0.75F };
+        const s32 gid = sh->nstops;
+        if (button(sh, dl, r, "MODS", true)) shell_open(sh, SHELL_MODS);
+        if (gid >= 0 && gid < SHELL_STOP_LABELS) snprintf(sh->stop_label[gid], SHELL_STOP_LABEL_LEN, "MODS");
+        y += r.h + gap + 2.0F;
+    }
     // SETTINGS and QUIT: half the width each, side by side. (CONTROLS left the row for the release: the devices strip, bottom
     // left, opens a device's page and its controls; --shell-screen controls still opens the screen. TROPHIES left too: the
     // trophy gallery isn't shipped, --trophy still opens it.)
@@ -2263,6 +2272,47 @@ static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     return false;
 }
 
+// HOME below GAMES opens this: the mods list, each one locked until its file is dragged & dropped onto the
+// window (mods.c copies it into data/mods/<id>.zip). A lock means unavailable; an open mark means playable.
+static void mod_lock(UiDrawList *dl, f32 x, f32 y, f32 th, bool locked)
+{
+    const u32 col = locked ? C_BAD : C_GOOD;
+    const f32 arc = th * 0.35F, body = th * 0.55F;
+    uidl_rect(dl, x, y + arc, body, th - arc, col);
+    uidl_rect(dl, x + body * 0.15F, y, body * 0.7F, arc, col);
+}
+
+bool mods_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
+{
+    (void)vis;
+    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "MODS");
+    shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, "BAIXE UM MOD E SOLTE O ARQUIVO AQUI PARA DESBLOQUEÁ-LO");
+    f32 y = 30.0F, rh = 10.0F, gap = 4.0F;
+    for (s32 i = 0; i < MOD_COUNT; i++) {
+        const Mod *m = &kMods[i];
+        const bool installed = mod_installed(m->id);
+        UiRect r = { 8.0F, y, 304.0F, rh };
+        s32 id = stop_named(sh, r, m->name);
+        bool foc = focused(sh, id);
+        const bool hover = hovered(sh, r);
+        uidl_rect(dl, r.x, r.y, r.w, r.h, installed ? C_PANEL : C_BTN_OFF);
+        mod_lock(dl, r.x + 2.0F, r.y + (r.h - 8.0F) * 0.5F, 8.0F, !installed);
+        shtxt(dl, r.x + 14.0F, r.y + (r.h - 2.8F) * 0.5F, 2.8F,
+              installed ? C_TEXT : C_DIM, m->name);
+        char state[40];
+        snprintf(state, sizeof state, "%s", installed ? m->unlocked : m->locked);
+        shtxt(dl, r.x + r.w - 2.0F - shtxt_w(state, 2.4F),
+              r.y + (r.h - 2.4F) * 0.5F, 2.4F,
+              installed ? C_GOOD : C_BAD, state);
+        if ((sh->clicked && hover) || (foc && sh->accept)) {
+            shell_message(sh, installed ? m->unlocked : m->hint);
+        }
+        y += rh + gap;
+    }
+    if (button(sh, dl, (UiRect){ 8.0F, 170.0F, 50.0F, 9.0F }, "VOLTAR", true) || sh->back) return true;
+    return false;
+}
+
 // --- the frame ------------------------------------------------------------------------------------
 
 ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiDrawList *dl, u64 now_ns)
@@ -2362,6 +2412,9 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
         break;
     case SHELL_MUSIC:
         if (music_page(sh, dl, vis)) shell_open(sh, SHELL_SETTINGS);   // (reached from SETTINGS > INTERFACE)
+        break;
+    case SHELL_MODS:
+        if (mods_page(sh, dl, vis)) shell_open(sh, SHELL_HOME);   // (reached from HOME below GAMES)
         break;
     }
     if (npop && sh->npop) names_popup(sh, &npop_held, dl);

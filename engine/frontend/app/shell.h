@@ -33,8 +33,9 @@
 #include "ui/ui.h"
 
 typedef enum ShellScreen { SHELL_HOME, SHELL_DEVICE, SHELL_ONLINE, SHELL_SETTINGS, SHELL_REPORT, SHELL_GAMES, SHELL_TROPHY, SHELL_ASSETS, SHELL_CONTROLS, SHELL_INRULE,
-                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE, SHELL_MUSIC } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
+                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE, SHELL_MUSIC, SHELL_MODS } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
                                                            // (SHELL_MUSIC: the music player, shell.c: reached from SETTINGS > INTERFACE)
+                                                           // (SHELL_MODS: the mods screen, mods.c: reached from HOME below GAMES)
 
 typedef enum ShellAction {
     SHELL_ACT_NONE,

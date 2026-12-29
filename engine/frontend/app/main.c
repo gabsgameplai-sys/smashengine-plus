@@ -145,6 +145,7 @@
 #include "effects.h"
 #include "libjobs.h"
 #include "library.h"
+#include "mods.h"
 #include "ultprep.h"
 #include "importreport.h"
 #include "audioown.h"
@@ -9016,8 +9017,15 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         if ((ev->type == SDL_EVENT_MOUSE_BUTTON_DOWN || ev->type == SDL_EVENT_MOUSE_BUTTON_UP) && ev->button.button == SDL_BUTTON_RIGHT)
             return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_DROP_FILE) { // the library panel's import (library.h)
+    if (ev->type == SDL_EVENT_DROP_FILE) {
         char err[256];
+        if (mods_drop_file(ev->drop.data, err, sizeof err)) {   // a mod file: data/mods/<id>.zip unlocks it
+            snprintf(err, sizeof err, "MOD INSTALADO: %s", ev->drop.data);
+            if (!a->shell.open) shell_open(&a->shell, SHELL_MODS);
+            shell_message(&a->shell, err);
+            return SDL_APP_CONTINUE;
+        }
+        // the library panel's import (library.h): anything that is not a mod
         if (library_import(ev->drop.data, err, sizeof err)) snprintf(err, sizeof err, "importing %s", ev->drop.data);
         if (!a->shell.open) shell_open(&a->shell, SHELL_GAMES);   // (the games page shows the import; a page already open stays: several drops in a row)
         shell_message(&a->shell, err);
