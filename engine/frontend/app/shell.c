@@ -19,6 +19,7 @@
 #include "shellw.h"
 #include "shell_online.h"
 #include "storage.h"
+#include "ui_lang.h"   // (the whole shell UI's English <-> portugues brasil strings, applied at the text funnel)
 #include "trophyscreen.h"
 #include "ui_render.h"
 #include "ui/ui.h"
@@ -43,6 +44,7 @@ static f32 s_vis[4];   // the visible UI rectangle of the frame being drawn (hom
 
 static void shtxt_face(UiDrawList *dl, u32 face, f32 x, f32 y, f32 h, u32 col, const char *s)
 {
+    s = ui_tr(s);   // the interface's own words in the chosen language; names and typed text pass through
     char piece[UI_TEXT_MAX];
     size_t n = strlen(s), k = UI_TEXT_MAX - 1;
     for (size_t at = 0; at < n; at += k) {
@@ -54,10 +56,10 @@ static void shtxt_face(UiDrawList *dl, u32 face, f32 x, f32 y, f32 h, u32 col, c
 // The three roles (flag.params font_title / font_sub / font_text): title Michroma, subheading (and buttons) Orbitron, body Rajdhani Medium.
 static void shtxt(UiDrawList *dl, f32 x, f32 y, f32 h, u32 col, const char *s) { shtxt_face(dl, UI_FACE_TEXT, x, y, h, col, s); }
 static void shsub(UiDrawList *dl, f32 x, f32 y, f32 h, u32 col, const char *s) { shtxt_face(dl, UI_FACE_SUB, x, y, h, col, s); }
-static f32 shsub_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_SUB, s, h); }
+static f32 shsub_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_SUB, ui_tr(s), h); }
 static void shtitle(UiDrawList *dl, f32 x, f32 y, f32 h, u32 col, const char *s) { shtxt_face(dl, UI_FACE_TITLE, x, y, h, col, s); }
-static f32 shtxt_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_TEXT, s, h); }
-static f32 shtitle_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_TITLE, s, h); }
+static f32 shtxt_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_TEXT, ui_tr(s), h); }
+static f32 shtitle_w(const char *s, f32 h) { return ui_text_w_face(UI_FACE_TITLE, ui_tr(s), h); }
 
 // --- palette --------------------------------------------------------------------------------------
 
@@ -446,6 +448,7 @@ void shell_init(Shell *sh, LocalSettings *ls)
     shell_colors_default(&s_col);
     memset(sh, 0, sizeof *sh);
     sh->ls = ls;
+    ui_lang_set(ls->ui_lang);   // the home/room screens before the settings page sets it again
     sh->editing = -1;
     sh->show_panels = true;
     sh->debug_games = (1u << 5) - 1u;   // (every game: MGAME_COUNT)

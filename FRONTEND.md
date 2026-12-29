@@ -905,7 +905,10 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   ENGLISH by default, PORTUGUES BRASIL), each row a label, a one-line explanation and its value; Q / E or a pad's shoulders
   change tabs. The INTERFACE row (`ui.lang`, saved in settings.ini) is the only language setting: it draws the settings
   screen -- its tab names, the row labels and explanations, its BACK / RESET TO DEFAULTS buttons -- and the rest of the app
-  follows when its text is translated. Developer entries (the DEBUG tab: debug layers, F4 /
+  follows when its text is translated. The rest of the app (HOME, PLAY LAN / HOST / JOIN, the controls, storage,
+   credits, the day/night popup and every message the interface draws) goes through one table (`app/ui_lang.c`) at
+   the shell's single text funnel; a character's or stage's name, a game's name, a device's name and anything the
+   user typed are drawn as they are. Developer entries (the DEBUG tab: debug layers, F4 /
   F7, the pad router, portrait test effects; HOME's asset browser) show only with `$SM_SHELL_DEBUG=1`.
 - **Menu music.** `data/menu_music.txt` lists the shell's own songs as weighted groups (`<weight> <file> ...`), the files
   in the gitignored `data/menu_music/`, written by `tools/themes/menu_music_import.py SRC` from the player's own files

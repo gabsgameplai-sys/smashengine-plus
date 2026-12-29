@@ -6,6 +6,7 @@
 
 #include "input.h"
 #include "perfgov.h"
+#include "ui_lang.h"   // (the whole interface's strings; the settings page keeps its own tables for its rows)
 #define MODELS_PORTRAIT_EFFECTS PORTRAIT_EFFECT_COUNT   // (mockup: no models.h)
 extern const char *const kPortraitEffectNames[MODELS_PORTRAIT_EFFECTS];
 
@@ -16,7 +17,7 @@ static s32 g_lang;
 
 static const char *const kPtSections[OV_SECTIONS] = { "VIDEO", "AUDIO", "REDE", "PASTAS", "INTERFACE", "DEBUG" };
 
-void overlay_set_language(s32 lang) { g_lang = lang ? 1 : 0; }
+void overlay_set_language(s32 lang) { g_lang = lang ? 1 : 0; ui_lang_set(lang); }
 
 const char *overlay_section_name(s32 section)
 {
