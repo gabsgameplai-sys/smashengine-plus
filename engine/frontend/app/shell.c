@@ -33,6 +33,7 @@
 #include "look.h"   // (css_game_accent: each game's colour)
 #include "gameprep.h"   // (a ready game's preparing lines: its portrait bakes and its shaders)
 #include "shaderjob.h"
+#include "perfgov.h"   // (the settings page's reset re-reads the governor's perf state)
 
 // Shell type (FRONTEND §3.10 "Shell type"): the shell is local presentation, so it may measure text. Body text is
 // Rajdhani (UI_FACE_TEXT; subheadings and buttons UI_FACE_SUB, Orbitron), headings Michroma (UI_FACE_TITLE), drawn through ui_render's text hook; without
@@ -1883,6 +1884,30 @@ static bool value_button(Shell *sh, UiDrawList *dl, UiRect r, const char *label,
 // The settings page (overlay.h's table): the sections as tabs (VIDEO, AUDIO, CONTROLS, NETWORK, FOLDERS, and DEBUG with
 // $SM_SHELL_DEBUG), each row its label and one-line explanation on the left and its value on the right. Focus order: the tabs
 // (left / right on one switches to its neighbour), the rows, BACK. Q / E, Page Up / Down and a pad's shoulders change the tab.
+// The reset to defaults: every setting value goes back to settings_default() -- the video, audio, network and debug rows,
+// the layers, the night, the theme, the perf governor's tier and learned levels, the volumes, the ports, the room's input
+// rule, the theme's off list, the css layout -- but the data and paths are kept: the controller names, the join history
+// and the themes folder. The debug tab is sh->debug, not a setting, so it is not touched: a developer build keeps it on
+// unless $SM_SHELL_DEBUG=0 was set. The governor re-reads the perf values it keeps, so the next match starts clean.
+static void settings_reset_defaults(Shell *sh)
+{
+    LocalSettings *ls = sh->ls;
+    const CtlAssignments names = ls->names;   // the controller names (data)
+    char themes_dir[SETTINGS_STR];
+    snprintf(themes_dir, sizeof themes_dir, "%s", ls->themes_dir);   // the themes folder (a path)
+    char join_recent[JOIN_RECENT][SETTINGS_STR];
+    memcpy(join_recent, ls->join_recent, sizeof join_recent);   // the recent joins (data)
+    *ls = settings_default();
+    ls->names = names;
+    snprintf(ls->themes_dir, sizeof ls->themes_dir, "%s", themes_dir);
+    memcpy(ls->join_recent, join_recent, sizeof join_recent);
+    settings_save(ls);
+    sh->settings.dirty = false;   // saved just now
+    sh->conn.players = ls->room_players;
+    snprintf(sh->host_port, sizeof sh->host_port, "%d", (int)ls->host_port);
+    perfgov_resync(ls);
+}
+
 static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
 {
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "SETTINGS");
@@ -2007,6 +2032,12 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
         char m[32];
         snprintf(m, sizeof m, "%d-%d OF %d", (int)sh->scroll + 1, (int)(sh->scroll + fit), (int)nrows);
         shtxt(dl, vx + vw - shtxt_w(m, 2.4F), y0 - 2.7F, 2.4F, C_FAINT, m);
+    }
+    // reset to defaults (the data and paths are kept, the debug tab is not a setting and stays as it was). At the foot of
+    // the page, under the rows: every tab has it, so the reset is one click from wherever the settings were changed.
+    if (button(sh, dl, (UiRect){ 8.0F, vis[3] - 8.0F, 220.0F, 8.0F }, "RESET TO DEFAULTS", true)) {
+        settings_reset_defaults(sh);
+        shell_message(sh, "SETTINGS RESET TO DEFAULTS");
     }
     if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || (sh->back && sh->editing < 0)) {
         shell_open(sh, SHELL_HOME);

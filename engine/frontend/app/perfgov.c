@@ -477,3 +477,14 @@ bool perfgov_init(LocalSettings *s, bool is_gl, bool capture)
             (double)fill, (double)sub, kPerfTierNames[t]);
     return true;
 }
+
+void perfgov_resync(const LocalSettings *s)
+{
+    for (int g = 0; g < PERF_GAMES; g++) G.futile[g] = (u8)(s->perf_futile[g] & 7);
+    if (G.game >= 0) {   // a match is live (not the usual case for a settings reset): re-read its learned level and divider
+        G.level = learned(s, G.game);
+        G.div = div_auto(s) ? learned_div(s, G.game) : 1;
+        G.trial_from = -1;
+        reset_window(WARM_FRAMES);
+    }
+}

@@ -863,6 +863,13 @@ launch ─▶ SHELL (no session)                                  local, never s
 session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─▶ CSS          synced, rolled back
 ```
 
+- **Reset to defaults:** SETTINGS carries a RESET TO DEFAULTS button at the foot of every tab (below the rows). It restores every
+  setting to `settings_default()` -- the video, audio, network and debug rows, the layers, the night, the theme, the perf
+  governor's tier and learned levels, the volumes, the ports, the room's input rule, the theme's off list, the css layout --
+  but keeps the data and paths: the controller names, the join history and the themes folder. The DEBUG tab is `sh->debug`,
+  not a setting, so the reset never touches it: a developer build keeps it on unless `$SM_SHELL_DEBUG=0`. The governor
+  re-reads the perf values it keeps (`perfgov_resync`), so the next match starts clean.
+
 - **The shell** (`app/shell.[ch]`) is what the app shows on launch: no FSession, no Netplay. Over a running session it is
   *summoned*: moving the mouse shows a MENU tab at the top edge (hover the top 4% or click it), and on a controller **L or R
   held with START held for 0.5 s (30 ticks)** opens it. While L or R is held, START is kept from the session, so the combo

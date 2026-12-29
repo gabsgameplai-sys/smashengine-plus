@@ -55,6 +55,10 @@ typedef struct PerfFrame {
 // want saving). is_gl: the gl backend (the probe and the scaled scene are gl's). capture: a run that saves pictures (--screenshot,
 // --shot-at: tests and reference captures): drawn at level 0, no probe, no governor, unless $SM_PERF_TIER / $SM_PERF_LEVEL say otherwise.
 bool perfgov_init(LocalSettings *s, bool is_gl, bool capture);
+// After the settings were replaced (the settings page's reset to defaults): re-read the governor's per-run state so the next
+// match starts from the settings, not from what the old ones left behind -- the futility mask and, if a match is live, its
+// learned level and divider.
+void perfgov_resync(const LocalSettings *s);
 // Every drawn frame, after its submit. True when the settings changed (a learned level) and want saving.
 bool perfgov_frame(LocalSettings *s, const PerfFrame *f);
 // The knobs to draw with for `game` (MGAME_*; -1 the menus: the tier's start level), the pins applied.
