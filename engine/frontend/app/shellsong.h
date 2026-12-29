@@ -13,7 +13,7 @@
 
 #include "sm_types.h"
 
-#define SHELLSONG_MAX 16          // songs in the table
+#define SHELLSONG_MAX 32          // songs in the table
 #define SHELLSONG_GROUPS 8
 #define SHELLSONG_NAME 64
 
