@@ -919,6 +919,16 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   on entering a room, unless the theme has `menu_music = "shell"` (the Default theme), whose rooms keep the shell's stream
   through the selects. `$SM_MENU_MUSIC=0|games`, `$SM_MENU_SONG=file.ogg`; captures hear it with `--audio-wav FILE
   --shell-nav "audio:MS;..."`.
+- **Music player (SETTINGS > INTERFACE).** The INTERFACE tab has a MUSIC PLAYLIST toggle (`music_playlist`, on by
+  default) and a MUSIC PLAYER row opening the player page (SHELL_MUSIC): a playlist cycler steps through
+  `data/menu_music.txt`'s groups (a playlist with no file on this computer is still selectable and its transport is
+  dimmed), the song list, and PLAY/PAUSE / PREV / NEXT / STOP drive the app audio (audio.h's `app_audio_music_*`: the
+  player keeps its own decoder on the mixer's music bus and the shell's tick steps it when a song ends; next/prev/stop
+  reload or seek, pause keeps the stream position). With MUSIC PLAYLIST off the shell plays a random song (or the
+  installed games' own menu tracks when nothing is present) and the page waits: its rows and transport are dimmed and
+  its status says the playlist is off until the toggle is back on. The page and its labels are pt-br translated like
+  the rest of the shell; captures drive it with `--shell-nav "press:INTERFACE;press:MUSIC PLAYER;..."` and hear it with
+  `--audio-wav FILE`.
 - **Settings.** VIDEO's BLOOM is BLOOM (ULTIMATE). CHARACTER SELECT (`css_layout`) and PORTRAITS (`css.portrait_game_art`)
   are hidden (still read and written). Music normalization is always on. The keyboard's walk is the keyboard layout's WALK
   LEAN on its device screen. Brawl's shield is a layout's Brawl-tab option TRIGGER SHIELD (`brawl_shield = "default" |

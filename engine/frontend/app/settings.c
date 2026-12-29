@@ -83,6 +83,7 @@ LocalSettings settings_default(void)
     s.theme_repeat = true;   // (2026-12-20: a fresh settings file repeats the room's theme; a saved theme_repeat=0 stays)
     s.ui_lang = 0;               // ENGLISH; the INTERFACE tab's LANGUAGE row
     s.debug_mode = settings_debug_default();   // the INTERFACE tab's DEBUG MODE row (on in dev builds by default)
+    s.music_playlist = true;   // the INTERFACE tab's MUSIC PLAYLIST row: the shell plays the player's playlist
     return s;
 }
 
@@ -109,6 +110,7 @@ static const Field kFields[] = {
     FB("gfx.simple", gfx_simple),
     FI("ui.lang", ui_lang),
     FB("debug_mode", debug_mode),
+    FB("music_playlist", music_playlist),
     FI("perf.tier", perf_tier), FI("perf.fill_x100", perf_fill_x100), FI("perf.submit_x100", perf_submit_x100),
 };
 

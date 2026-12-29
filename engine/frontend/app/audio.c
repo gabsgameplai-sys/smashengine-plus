@@ -146,6 +146,24 @@ struct AppAudio {
         s32 clip_idx;                 // its table entry
         u32 gen;                      // the mixer's music_gen when it started the music: another start since means the music isn't its any more
     } mm;
+    // The music player (audio.h): the playlists are data/menu_music.txt's groups, the songs its files. It plays the selected
+    // song on the mixer's music bus and keeps its place; its own pause is the user's, and the shell's pause (a session, or the
+    // playlist off) stops it without losing the place.
+    struct {
+        ShellSongs songs;
+        bool songs_read;
+        u32 present;              // which of its files exist (found when the table is read)
+        u32 bad;                  // which failed to open since (a file that is gone/corrupt: skipped)
+        s32 playlist, song;       // the selection: a group and its index into the table (-1: none)
+        AuClipStream *stream;     // the selected song's decoder (NULL: none loaded)
+        u8 *clip;                 // its file's bytes (outlives the stream)
+        AuStream au;             // the mixer's view of the stream (its user is the decoder, as au_clip_stream_au sets it)
+        bool paused;              // the user paused it (the stream keeps its place; the mixer's music is stopped)
+        bool give_up;             // the selection couldn't be opened: the shell falls back to a random song until it changes
+        u32 gen;                  // the mixer's music_gen when the player started the music
+        f64 pos, dur;            // the played position (seconds, read-ahead included) and the file's length
+        _Atomic int ended;       // atomic: the current file ran out (the mixer stopped the music)
+    } mp;
     u32 logged_trips, logged_faults;  // the mixer's safety counters last reported
     AuPcm tt_pcm;                     // the timing test's music (timingtest.h): the caller owns the samples
     u32 tt_voice;                     // its voice (0: none)
@@ -2275,7 +2293,318 @@ static void music_norm(AppAudio *a, const LocalSettings *set)
         SDL_Log("audio: music %s:%s not measured yet: gain %.2f while it is", a->norm.game, a->norm.id, (double)a->norm.applied);
 }
 
-// --- the shell's menu music (app_audio_menu_music) ------------------------------------------------------------------
+// --- the music player (audio.h): data/menu_music.txt's groups are its playlists, its files the songs -----------------------------------
+
+typedef struct { AppAudio *a; AuClipStream *s; } MpCtx;
+
+static u32 mp_read(void *user, s16 *out, u32 frames)
+{
+    MpCtx *c = user;
+    AppAudio *a = c->a;
+    const u32 n = au_clip_stream_read(c->s, out, frames);
+    if (n) a->mp.pos += (f64)n / (f64)au_clip_stream_rate(c->s);
+    else atomic_store(&a->mp.ended, 1);
+    return n;
+}
+
+// The table (read once) and which of its files exist (a missing one is skipped by the player, not by the random draw).
+static void mp_table(AppAudio *a)
+{
+    if (a->mp.songs_read) return;
+    a->mp.songs_read = true;
+    char path[4300];
+    snprintf(path, sizeof path, "%s/menu_music.txt", sm_data_dir());
+    size_t len = 0;
+    char *txt = SDL_LoadFile(path, &len);
+    shellsong_parse(&a->mp.songs, txt);
+    SDL_free(txt);
+    a->mp.present = 0, a->mp.bad = 0;
+    for (s32 i = 0; i < a->mp.songs.n; i++) {
+        char p[4400];
+        snprintf(p, sizeof p, "%s/menu_music/%s", sm_data_dir(), a->mp.songs.file[i]);
+        SDL_PathInfo pi;
+        if (SDL_GetPathInfo(p, &pi) && pi.type == SDL_PATHTYPE_FILE) a->mp.present |= 1u << i;
+    }
+}
+
+static s32 mp_count_in(const AppAudio *a, s32 g)
+{
+    s32 n = 0;
+    for (s32 i = 0; i < a->mp.songs.n; i++) if (a->mp.songs.group[i] == g) n++;
+    return n;
+}
+
+static s32 mp_pos_in(const AppAudio *a, s32 g, s32 song)
+{
+    s32 p = -1, c = 0;
+    for (s32 i = 0; i < a->mp.songs.n; i++) if (a->mp.songs.group[i] == g) { if (i == song) p = c; c++; }
+    return p;
+}
+
+static s32 mp_at(const AppAudio *a, s32 g, s32 k)
+{
+    s32 c = 0;
+    for (s32 i = 0; i < a->mp.songs.n; i++) if (a->mp.songs.group[i] == g && c++ == k) return i;
+    return -1;
+}
+
+// The first playable song from (pl, song) on: the playlist's own files from there, then the following playlists. False: none.
+static bool mp_find(AppAudio *a, s32 pl, s32 song, s32 *out_pl, s32 *out_song)
+{
+    const s32 npl = a->mp.songs.ngroups;
+    if (npl <= 0) return false;
+    for (s32 step = 0; step < a->mp.songs.n; step++) {
+        s32 g = pl, k = mp_pos_in(a, pl, song);
+        if (k < 0) k = 0;
+        for (s32 t = 0; t < step; t++) {
+            k++;
+            if (k >= mp_count_in(a, g)) { k = 0, g = (g + 1) % npl; }
+        }
+        const s32 i = mp_at(a, g, k);
+        if (i < 0) continue;
+        if (!((a->mp.present & ~a->mp.bad) >> i & 1u)) continue;
+        *out_pl = g, *out_song = i;
+        return true;
+    }
+    return false;
+}
+
+// Load (and unless `play` is false, start) one file: the stream is the mixer's music, non-looping so the player hears the
+// end and steps to the next song. A missing/corrupt file is skipped to the next playable one.
+static bool mp_load(AppAudio *a, s32 pl, s32 song, bool play)
+{
+    if (a->mp.stream) {
+        au_clip_stream_close(a->mp.stream);
+        SDL_free(a->mp.clip);
+        a->mp.stream = NULL;
+        a->mp.clip = NULL;
+    }
+    if (a->mix.music_gen == a->mp.gen) au_music_stop(&a->mix, 0);
+    a->mp.give_up = false;
+    s32 g, i;
+    if (!mp_find(a, pl < 0 ? 0 : pl, song < 0 ? 0 : song, &g, &i)) {
+        a->mp.stream = NULL, a->mp.gen = a->mix.music_gen, a->mp.give_up = true;
+        return false;
+    }
+    char path[4400];
+    snprintf(path, sizeof path, "%s/menu_music/%s", sm_data_dir(), a->mp.songs.file[i]);
+    size_t len = 0;
+    u8 *bytes = SDL_LoadFile(path, &len);
+    AuClipStream *st = bytes ? au_clip_stream_open(bytes, len, false, 1.0F) : NULL;
+    if (!st) {
+        SDL_free(bytes);
+        a->mp.bad |= 1u << i;
+        a->mp.stream = NULL, a->mp.gen = a->mix.music_gen, a->mp.give_up = true;
+        return false;
+    }
+    a->mp.stream = st, a->mp.clip = bytes;
+    a->mp.au = au_clip_stream_au(st);
+    a->mp.playlist = g, a->mp.song = i;
+    a->mp.pos = 0, a->mp.dur = au_clip_stream_length(st);
+    a->mp.paused = false;
+    if (play) {
+        au_music_set_norm(&a->mix, 1.0F, 0);   // the player's own clips are leveled by the importer: not a game track's norm left on the mixer
+        au_music_play(&a->mix, &a->mp.au, 1.0F, AU_RATE / 4);
+        a->mp.gen = a->mix.music_gen;
+        atomic_store(&a->mp.ended, 0);
+    } else a->mp.gen = a->mix.music_gen;
+    return true;
+}
+
+// The previous / next song of the playlist, wrapping it.
+static void mp_step(AppAudio *a, bool prev)
+{
+    if (!a->mp.stream) return;
+    const s32 g = a->mp.playlist, k = mp_pos_in(a, g, a->mp.song), n = mp_count_in(a, g);
+    if (k < 0 || n <= 0) return;
+    const s32 ni = mp_at(a, g, prev ? (k - 1 + n) % n : (k + 1) % n);
+    if (ni >= 0) mp_load(a, g, ni, true);
+}
+
+// The page's (and the driver's) view of the player.
+s32 app_audio_music_playlists(AppAudio *a)
+{
+    if (!a) return 0;
+    mp_table(a);
+    return a->mp.songs.ngroups;
+}
+
+const char *app_audio_music_playlist_name(AppAudio *a, s32 g)
+{
+    static char buf[96];
+    if (!a || g < 0 || g >= a->mp.songs.ngroups) return "";
+    snprintf(buf, sizeof buf, "PLAYLIST %d%s", g + 1, a->mp.songs.night[g] ? " (NIGHT)" : "");
+    return buf;
+}
+
+bool app_audio_music_playlist_night(const AppAudio *a, s32 g)
+{
+    return a && g >= 0 && g < a->mp.songs.ngroups && a->mp.songs.night[g];
+}
+
+bool app_audio_music_song_present(AppAudio *a, s32 song)
+{
+    if (!a || song < 0 || song >= a->mp.songs.n) return false;
+    mp_table(a);
+    return (a->mp.present & ~a->mp.bad) >> song & 1u;
+}
+
+s32 app_audio_music_playlist_songs(AppAudio *a, s32 g)
+{
+    if (!a || g < 0 || g >= a->mp.songs.ngroups) return 0;
+    return mp_count_in(a, g);
+}
+
+s32 app_audio_music_playlist_song(AppAudio *a, s32 g, s32 row)
+{
+    if (!a) return -1;
+    mp_table(a);
+    return mp_at(a, g, row);
+}
+
+const char *app_audio_music_song_file(AppAudio *a, s32 song)
+{
+    if (!a || song < 0 || song >= a->mp.songs.n) return "";
+    return a->mp.songs.file[song];
+}
+
+static const char *mp_stem(const char *file, char *out, size_t n)
+{
+    const char *dot = strrchr(file, '.');
+    size_t len = dot && dot != file ? (size_t)(dot - file) : strlen(file);
+    if (len >= n) len = n - 1;
+    memcpy(out, file, len), out[len] = 0;
+    return out;
+}
+
+const char *app_audio_music_song_title(AppAudio *a, s32 song)
+{
+    static char buf[SHELLSONG_NAME];
+    if (!a || song < 0 || song >= a->mp.songs.n) return "";
+    const ShellSongInfo *in = &a->mp.songs.info[song];
+    if (in->title[0]) snprintf(buf, sizeof buf, "%s", in->title);
+    else mp_stem(a->mp.songs.file[song], buf, sizeof buf);
+    return buf;
+}
+
+const char *app_audio_music_song_artist(AppAudio *a, s32 song)
+{
+    static char buf[SHELLSONG_NAME];
+    if (!a || song < 0 || song >= a->mp.songs.n) return "";
+    snprintf(buf, sizeof buf, "%s", a->mp.songs.info[song].artist);
+    return buf;
+}
+
+s32 app_audio_music_playlist(AppAudio *a) { return a ? a->mp.playlist : -1; }
+s32 app_audio_music_song(AppAudio *a) { return a ? a->mp.song : -1; }
+
+bool app_audio_music_playing(AppAudio *a)
+{
+    return a && a->mp.stream && !a->mp.paused && a->mix.music_gen == a->mp.gen && a->mix.music_on;
+}
+
+bool app_audio_music_paused(AppAudio *a)
+{
+    return !a || !a->mp.stream || a->mp.paused;
+}
+
+bool app_audio_music_loaded(AppAudio *a) { return a && a->mp.stream != NULL; }
+
+f64 app_audio_music_position(AppAudio *a) { return a ? a->mp.pos : 0; }
+f64 app_audio_music_duration(AppAudio *a) { return a ? a->mp.dur : 0; }
+
+// The playlist's first file that is here and opens (-1: none of them).
+static s32 mp_first_present(const AppAudio *a, s32 g)
+{
+    const s32 n = mp_count_in(a, g);
+    for (s32 k = 0; k < n; k++) {
+        const s32 i = mp_at(a, g, k);
+        if (i >= 0 && ((a->mp.present & ~a->mp.bad) >> i & 1u)) return i;
+    }
+    return -1;
+}
+
+// True when any of the playlist's files is here and opens (the page dims its transport when not).
+bool app_audio_music_playlist_present(AppAudio *a, s32 g)
+{
+    if (!a || g < 0 || g >= a->mp.songs.ngroups) return false;
+    mp_table(a);
+    return mp_first_present(a, g) >= 0;
+}
+
+// Switch to a playlist and play its first present song. With none of its files here, the playlist is still selected and the
+// page shows it (dimmed) with nothing playing: the old song stops, so the shell is silent until a playlist with music is chosen.
+static void mp_play_playlist(AppAudio *a, s32 g)
+{
+    a->mp.playlist = g;
+    a->mp.song = -1;
+    a->mp.give_up = false;
+    const s32 i = mp_first_present(a, g);
+    if (i >= 0) {
+        mp_load(a, g, i, true);   // closes the old stream, plays the playlist's first present song
+        return;
+    }
+    if (a->mp.stream) {
+        au_music_stop(&a->mix, 0);
+        au_clip_stream_close(a->mp.stream);
+        SDL_free(a->mp.clip);
+        a->mp.stream = NULL, a->mp.clip = NULL;
+    }
+    a->mp.give_up = true;
+}
+
+void app_audio_music_select(AppAudio *a, s32 song)
+{
+    if (!a || song < 0 || song >= a->mp.songs.n) return;
+    mp_table(a);
+    mp_load(a, a->mp.songs.group[song], song, true);
+}
+
+void app_audio_music_set_playlist(AppAudio *a, s32 g)
+{
+    if (!a) return;
+    mp_table(a);
+    if (g < 0 || g >= a->mp.songs.ngroups) return;
+    mp_play_playlist(a, g);
+}
+
+void app_audio_music_next(AppAudio *a, bool prev)
+{
+    if (!a) return;
+    if (!a->mp.stream) {   // nothing loaded (an empty playlist, or before the first pick): the playlist's first present song
+        if (a->mp.playlist >= 0) mp_play_playlist(a, a->mp.playlist);
+        return;
+    }
+    mp_step(a, prev);
+}
+
+void app_audio_music_toggle(AppAudio *a)
+{
+    if (!a) return;
+    if (!a->mp.stream) {
+        if (a->mp.playlist >= 0) mp_play_playlist(a, a->mp.playlist);   // its first present song (none: the page dims the transport)
+        return;
+    }
+    if (a->mp.paused) {
+        au_music_play(&a->mix, &a->mp.au, 1.0F, 0);
+        a->mp.gen = a->mix.music_gen;
+        a->mp.paused = false;
+    } else {
+        au_music_stop(&a->mix, 0);
+        a->mp.paused = true;
+    }
+}
+
+void app_audio_music_stop(AppAudio *a)
+{
+    if (!a || !a->mp.stream) return;
+    au_music_stop(&a->mix, 0);
+    a->mp.paused = true;
+    a->mp.pos = 0;
+    au_clip_stream_seek(a->mp.stream, 0.0);
+}
+
+// The shell's menu music (app_audio_menu_music) ------------------------------------------------------------------
 
 // Each game's own menu tracks, as its adapter's play_song takes them (the ids its loaders and the picks use).
 static const struct { s32 mgame; s32 game; const char *id; } kMenuTracks[] = {
@@ -2389,7 +2718,7 @@ static bool mm_build(AppAudio *a, s32 t, bool *ok, bool *played)
 static bool s_mm_marked;   // (the load trace's "menu music": the first song since the app opened)
 bool app_audio_menu_music_started(void) { return s_mm_marked; }
 
-static void menu_music(AppAudio *a, const FSession *s)
+static void menu_music(AppAudio *a, const FSession *s, const LocalSettings *set)
 {
     // the songs this draw may take: the first since the app opened and every day draw keep to the day groups (data/menu_music.txt:
     // the launcher's song); a night draw takes the "night" groups too. A day / night switch doesn't end the song playing.
@@ -2403,6 +2732,26 @@ static void menu_music(AppAudio *a, const FSession *s)
     // (the shell plays nothing until a game is installed: PLAY LOCAL's own test, the library's ready games)
     const bool want = (inherit || (a->mm.on && !s)) && !a->have_match && a->ready && a->mm.games && !s_tt_quiet &&
                       !a->game_quiet && !a->music_quiet;
+    // The music player (audio.h; SETTINGS > INTERFACE > MUSIC PLAYLIST): while it is on and the shell wants music it plays its
+    // own playlist/song instead of a draw. Its own pause silences the shell; with no song to play it falls back to the draw.
+    const bool pl_on = set->music_playlist;
+    if (pl_on) {
+        if (!a->mp.stream && want && !a->mp.give_up) mp_load(a, a->mp.playlist < 0 ? 0 : a->mp.playlist, a->mp.song < 0 ? 0 : a->mp.song, true);
+        if (a->mp.stream) {
+            if (!want) au_music_stop(&a->mix, AU_RATE / 4);   // (a session / the shell gone: it pauses where it is)
+            else if (a->mp.paused) { /* the user paused it: the shell stays silent */ }
+            else {
+                au_music_set_norm(&a->mix, 1.0F, 0);   // the clips are leveled by the importer: a game track's norm left on the mixer must not mute them
+                if (a->mix.music_gen != a->mp.gen || !a->mix.music_on) {
+                    if (atomic_load(&a->mp.ended) && a->mix.music_gen == a->mp.gen) { atomic_store(&a->mp.ended, 0); mp_step(a, false); }
+                    else au_music_play(&a->mix, &a->mp.au, 1.0F, 0);
+                }
+            }
+            return;
+        }
+        if (!want) return;   // no player and no shell music (a session): as the random path would
+        // no song present (or the selection can't open): the random draw below, as before
+    }
     if (!want || a->mm.stopping) {
         if (mm_active(a) && !a->mm.stopping) {
             if (a->mix.music_gen == a->mm.gen) au_music_stop(&a->mix, AU_RATE / 4);   // (not another source's music started over it)
@@ -2824,7 +3173,7 @@ void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettin
     packplay_duck(a->pack, narrator_speaking(a->nar) ? NARRATOR_PACK_DUCK : 1.0F);   // (the pack's event cues a little under the narrator)
 
     results_music(a, s, in_match && s->st.phase == SESSION_RESULTS);
-    menu_music(a, s);
+    menu_music(a, s, set);
     voice_log(a, s);
     fx_finalize(&a->fx, final_tick);
     a->final_tick = final_tick;

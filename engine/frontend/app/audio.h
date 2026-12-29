@@ -89,6 +89,34 @@ bool app_audio_menu_song(const AppAudio *a, ShellSongInfo *out);
 // That song's album art (data/menu_music/<name>.jpg beside it, shellsong.h; looked for each time the shell's music starts): its path,
 // false when no shell song plays or it has none.
 bool app_audio_menu_song_art(const AppAudio *a, char *path, size_t n);
+// The music player (SETTINGS > INTERFACE > MUSIC PLAYLIST and its MUSIC PLAYER page): the playlists are data/menu_music.txt's
+// groups (shellsong.h), each a list of its files in order; the songs are those files in data/menu_music/. The player plays the
+// selected playlist/song on the mixer's music bus (the volumes, the sound switch and the shell's fade-out apply), in order and
+// looping the playlist, and keeps its place across the shell's pauses. Its own pause is the user's (the shell stays silent);
+// with MUSIC PLAYLIST off the shell draws a random song again and the player waits. The page (SHELL_MUSIC) reads the lists and
+// sends the commands here; the app's audio is the source of the playback state.
+s32 app_audio_music_playlists(AppAudio *a);                 // the groups (0: none / the table missing)
+const char *app_audio_music_playlist_name(AppAudio *a, s32 g);   // "PLAYLIST n", " (NIGHT)" for a night group
+bool app_audio_music_playlist_night(const AppAudio *a, s32 g);         // its group is a "night" one (data/menu_music.txt)
+s32 app_audio_music_playlist_songs(AppAudio *a, s32 g);     // its files' count (the table's, present or not)
+bool app_audio_music_playlist_present(AppAudio *a, s32 g);   // any of its files is here and opens (the page dims the transport when not)
+s32 app_audio_music_playlist_song(AppAudio *a, s32 g, s32 row);   // the table index of a playlist's `row`-th file (-1: none)
+const char *app_audio_music_song_file(AppAudio *a, s32 song);
+const char *app_audio_music_song_title(AppAudio *a, s32 song);   // the info line's title, else the file's stem
+const char *app_audio_music_song_artist(AppAudio *a, s32 song);
+s32 app_audio_music_playlist(AppAudio *a);                  // the selected playlist (-1: none)
+s32 app_audio_music_song(AppAudio *a);                      // the selected song index into the table (-1: none)
+bool app_audio_music_playing(AppAudio *a);                  // the player's song is on the mixer (not paused, the shell present)
+bool app_audio_music_paused(AppAudio *a);                   // the user paused it (or the playlist is off / no song)
+bool app_audio_music_loaded(AppAudio *a);                   // a file is loaded for the player (playing or paused)
+bool app_audio_music_song_present(AppAudio *a, s32 song);   // its file is there and hasn't failed to open
+f64 app_audio_music_position(AppAudio *a);                  // seconds into the song (0 when none)
+f64 app_audio_music_duration(AppAudio *a);                  // its length in seconds (0 unknown)
+void app_audio_music_select(AppAudio *a, s32 song);               // play that song (its playlist; the first present one if it can't open)
+void app_audio_music_set_playlist(AppAudio *a, s32 g);            // the playlist's first present song, playing
+void app_audio_music_next(AppAudio *a, bool prev);                // the previous / next song of the playlist, wrapping
+void app_audio_music_toggle(AppAudio *a);                         // play / pause the current song
+void app_audio_music_stop(AppAudio *a);                           // stop it and bring it back to its start (paused)
 // The game's stage music playing now (its adapter's track, as the loudness normaliser sees it): the game's key ("melee", ...)
 // and the track's id in it. False: none.
 bool app_audio_game_music(const AppAudio *a, const char **game, const char **id);

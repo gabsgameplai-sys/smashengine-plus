@@ -8871,6 +8871,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     if (a->insp.lab.show) sm_param_enable(true);   // --lab: the Recent list records from the first tick (a --screenshot run's ticks run before any frame)
     if (!a->shot_path && !a->lat_probe) a->audio = app_audio_create();   // a latency probe run stays silent
     else if (a->audio_wav) a->audio = app_audio_create_offline();
+    a->shell.audio = a->audio;   // the music player page's source (NULL: a latency probe: the page says so)
     if (a->rf_on && a->audio_wav && a->audio && !a->rfa.on) rfaudio_attach(&a->rfa, a->audio);   // (--rhythm-fight: the hit sounds against the clicks)
     if (a->rf_on) rfaudio_load(&a->rfa);   // (the cached sound leads: --rf-align uses them live too)
     if (a->rf_on && a->audio) {   // (the fight's sound: the blob by default, --rf-sound; with gate or all, --rf-snap's delay)

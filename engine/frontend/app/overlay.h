@@ -30,6 +30,7 @@ typedef enum OverlayKind {
     OVK_SETTINGS_DIR,  // the settings' folder (read only)
     OVK_INRULE,        // the room's input rules: a summary, and a button to their page (ctlroom.h)
     OVK_STORAGE,       // the cache's use and the portraits' size: a summary, and a button to the STORAGE page (storage.h)
+    OVK_MUSIC_PLAYER,  // the music player (SHELL_MUSIC): a button to its page (shell.c)
 } OverlayKind;
 
 // The rows of a section, in order (row ids for the calls below), up to cap. Returns the count.

@@ -9,6 +9,7 @@
 #include <SDL3/SDL_timer.h>
 
 #include "applog.h"
+#include "audio.h"   // (the music player: SHELL_MUSIC drives AppAudio: its playlists, songs and transport)
 #include "gcadapter.h"
 #include "library.h"
 #include "manifest.h"
@@ -29,6 +30,7 @@
 #include "ctrl_art_user.h"   // (the user's traced controllers, tools/art/gen_krita_icons.py)
 #include "ctrl_art.h"   // (mockup: controller line art, tools/art/gen_controller_art.py)
 #include "sm_cache.h"   // (the settings' FOLDERS: the import cache's root)
+#include "sm_path.h"
 #include "theme.h"   // (... and the themes folder's default)
 #include "shellcredits.h"
 #include "look.h"   // (css_game_accent: each game's colour)
@@ -2005,6 +2007,13 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
             }
             break;
         }
+        case OVK_MUSIC_PLAYER: {   // the music player (SHELL_MUSIC): its playlists and songs, and the transport (BACK returns here)
+            if (value_button(sh, dl, vr, label, "OPEN")) {
+                shell_open(sh, SHELL_MUSIC);
+                return;
+            }
+            break;
+        }
         case OVK_GAMES: {
             LibraryEntry le[LIBRARY_MAX];
             s32 n = library_list(le, LIBRARY_MAX), ok = 0;
@@ -2144,6 +2153,116 @@ static ShellAction report_page(Shell *sh, const ShellSession *ss, UiDrawList *dl
     return act;
 }
 
+// The playlist's row value: its number and, for a night group, its tag, with the interface's words in the chosen language.
+static void playlist_value(AppAudio *au, s32 g, char *out, size_t n)
+{
+    if (!au || g < 0 || g >= app_audio_music_playlists(au)) { out[0] = 0; return; }
+    snprintf(out, n, "%d%s", g + 1, app_audio_music_playlist_night(au, g) ? ui_tr(" (NIGHT)") : "");
+}
+
+// Seconds as m:ss (a length the decoder hasn't read yet, or 0, shows 00:00).
+static void mp_clock(f64 s, char *out, size_t n)
+{
+    if (!(s > 0.0)) s = 0.0;
+    if (s > 3599.0) s = 3599.0;
+    snprintf(out, n, "%02d:%02d", (int)s / 60, (int)s % 60);
+}
+
+// SETTINGS > INTERFACE > MUSIC PLAYER (SHELL_MUSIC): the music player -- its playlists (data/menu_music.txt's groups) and
+// songs, and play / pause / previous / next / stop. It drives the app's audio (audio.h); the shell's tick keeps it playing
+// and steps it when a song ends. MUSIC PLAYLIST off: the shell draws a random song instead, so the page waits (its rows
+// and buttons are dimmed until the toggle is back on). Returns true when BACK / B closed it (BACK returns to SETTINGS > INTERFACE).
+static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
+{
+    (void)vis;
+    AppAudio *au = sh->audio;
+    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "MUSIC PLAYER");
+    shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, "THE SHELL'S SONG: ITS PLAYLISTS ARE data/menu_music.txt'S GROUPS");
+    if (!au) {
+        shtxt(dl, 8.0F, 44.0F, 3.0F, C_BAD, "NO AUDIO IN THIS RUN");
+        if (button(sh, dl, (UiRect){ 8.0F, 150.0F, 90.0F, 9.0F }, "BACK", true) || sh->back) return true;
+        return false;
+    }
+    const s32 npl = app_audio_music_playlists(au);
+    if (npl <= 0) {
+        shtxt(dl, 8.0F, 44.0F, 3.0F, C_BAD, "NO SONG IN data/menu_music.txt");
+        if (button(sh, dl, (UiRect){ 8.0F, 150.0F, 90.0F, 9.0F }, "BACK", true) || sh->back) return true;
+        return false;
+    }
+    const s32 pl = app_audio_music_playlist(au), song = app_audio_music_song(au);
+    const bool on = sh->ls->music_playlist;
+    const bool pl_has = app_audio_music_playlist_present(au, pl < 0 ? 0 : pl);
+    // the playlist: a row that steps through the playlists (loading each one's first song, and its scroll)
+    {
+        char v[64];
+        playlist_value(au, pl < 0 ? 0 : pl, v, sizeof v);
+        const s32 d = cycler(sh, dl, (UiRect){ 8.0F, 27.0F, 304.0F, 9.0F }, "PLAYLIST", v);
+        if (d) {
+            const s32 g = ((pl < 0 ? 0 : pl) + d + npl) % npl;
+            app_audio_music_set_playlist(au, g);
+            sh->focus = 0, sh->scroll = 0;
+        }
+    }
+    shtxt(dl, 8.0F, 40.0F, 2.8F, C_FAINT, "SONGS");
+    const s32 n = app_audio_music_playlist_songs(au, pl < 0 ? 0 : pl);
+    const s32 win = 10;
+    if (sh->wheel_down) sh->scroll++;
+    if (sh->wheel_up) sh->scroll--;
+    if (sh->scroll > n - win) sh->scroll = n > win ? n - win : 0;
+    if (sh->scroll < 0) sh->scroll = 0;
+    const f32 y0 = 47.0F, rh = 8.2F;
+    for (s32 k = sh->scroll; k < n && k < sh->scroll + win; k++) {
+        const s32 i = app_audio_music_playlist_song(au, pl < 0 ? 0 : pl, k);
+        if (i < 0) continue;
+        char lab[32];
+        snprintf(lab, sizeof lab, "SONG %d", k);
+        const UiRect r = { 8.0F, y0 + rh * (f32)(k - sh->scroll), 304.0F, rh - 0.8F };
+        const s32 id = stop_named(sh, r, lab);
+        const bool cur = i == song, foc = focused(sh, id), pres = app_audio_music_song_present(au, i);
+        frame_rect(dl, r, !on || !pres ? C_BTN_OFF : foc ? C_BTN_FOCUS : cur ? C_PANEL : C_BTN, foc ? C_ACCENT : C_FRAME);
+        char num[16];
+        snprintf(num, sizeof num, "%d", k + 1);
+        shtxt(dl, r.x + 2.0F, r.y + 1.8F, 2.8F, C_FAINT, num);
+        char t[240];
+        snprintf(t, sizeof t, "%s", app_audio_music_song_title(au, i));
+        const char *art = app_audio_music_song_artist(au, i);
+        if (art && art[0]) { char a2[240]; snprintf(a2, sizeof a2, "  -  %s", art); snprintf(t, sizeof t, "%s%s", t, a2); }
+        text_fit(dl, r.x + 34.0F, r.y + (r.h - 3.0F) * 0.5F, r.w - 38.0F, 3.0F, !on || !pres ? C_FAINT : cur ? C_ACCENT : C_TEXT, t);
+        if (on && pres && ((sh->clicked && hovered(sh, r)) || (foc && sh->accept))) {
+            app_audio_music_select(au, i);
+            sh->focus = id;
+        }
+    }
+    // the transport: play / pause, previous / next and stop (the last one stops it and brings it back to its start, paused)
+    const f32 ty = 146.0F;
+    const bool playing = app_audio_music_playing(au), paused = app_audio_music_paused(au);
+    char plabel[16];
+    snprintf(plabel, sizeof plabel, "%s", paused ? "PLAY" : "PAUSE");
+    if (button(sh, dl, (UiRect){ 8.0F, ty, 56.0F, 10.0F }, "PREV", on && pl_has)) app_audio_music_next(au, true);
+    if (button(sh, dl, (UiRect){ 68.0F, ty, 96.0F, 10.0F }, plabel, on && pl_has)) {
+        if (on) app_audio_music_toggle(au);
+    }
+    if (button(sh, dl, (UiRect){ 168.0F, ty, 56.0F, 10.0F }, "NEXT", on && pl_has)) app_audio_music_next(au, false);
+    if (button(sh, dl, (UiRect){ 228.0F, ty, 70.0F, 10.0F }, "STOP", on && app_audio_music_loaded(au))) app_audio_music_stop(au);
+    // its state: the word (translated) and the position / length of the song it holds
+    const bool live = on && pl_has && (playing || paused);
+    const u32 col = live ? C_ACCENT : C_DIM;
+    const char *state = !on ? "THE SHELL'S MUSIC PLAYLIST IS OFF: ENABLE IT IN INTERFACE TO PLAY HERE"
+        : !pl_has ? (n > 0 ? "THIS PLAYLIST HAS NO SONG ON THIS COMPUTER" : "THIS PLAYLIST HAS NO SONGS")
+        : playing ? "PLAYING" : paused ? "PAUSED" : "NOTHING PLAYING";
+    shtxt(dl, 8.0F, 134.0F, 3.0F, col, state);
+    if (live) {
+        char a[32], b[32];
+        mp_clock(app_audio_music_position(au), a, sizeof a);
+        mp_clock(app_audio_music_duration(au), b, sizeof b);
+        char t[96];
+        snprintf(t, sizeof t, "  %s / %s", a, b);
+        shtxt(dl, 60.0F, 134.0F, 3.0F, col, t);
+    }
+    if (button(sh, dl, (UiRect){ 262.0F, 170.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) return true;
+    return false;
+}
+
 // --- the frame ------------------------------------------------------------------------------------
 
 ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiDrawList *dl, u64 now_ns)
@@ -2240,6 +2359,9 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
         break;
     case SHELL_STORAGE:
         if (storage_page(sh, dl, vis)) shell_open(sh, SHELL_SETTINGS);   // (reached from SETTINGS > FOLDERS)
+        break;
+    case SHELL_MUSIC:
+        if (music_page(sh, dl, vis)) shell_open(sh, SHELL_SETTINGS);   // (reached from SETTINGS > INTERFACE)
         break;
     }
     if (npop && sh->npop) names_popup(sh, &npop_held, dl);

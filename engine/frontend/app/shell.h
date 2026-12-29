@@ -33,7 +33,8 @@
 #include "ui/ui.h"
 
 typedef enum ShellScreen { SHELL_HOME, SHELL_DEVICE, SHELL_ONLINE, SHELL_SETTINGS, SHELL_REPORT, SHELL_GAMES, SHELL_TROPHY, SHELL_ASSETS, SHELL_CONTROLS, SHELL_INRULE,
-                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
+                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE, SHELL_MUSIC } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
+                                                           // (SHELL_MUSIC: the music player, shell.c: reached from SETTINGS > INTERFACE)
 
 typedef enum ShellAction {
     SHELL_ACT_NONE,
@@ -138,6 +139,7 @@ typedef struct ShellConnect {
     s32 port;                    // create: its UDP port
 } ShellConnect;
 
+typedef struct AppAudio AppAudio;   // audio.h: the player page drives it (NULL: no audio, e.g. a latency probe)
 typedef struct Shell {
     bool open;
     bool wisp;                   // (mockup) buttons draw only a translucent fill; the outlines are left to the app (wisps, below)
@@ -183,6 +185,7 @@ typedef struct Shell {
     // sfx_out when the frame ends (the app takes it and clears it: shell_sfx_take). UiSfxEvent values.
     u8 sfx_ev, sfx_out;
     LocalSettings *ls;
+    struct AppAudio *audio;   // the music player's source (audio.h's AppAudio; set by the app after it creates it: NULL in a latency probe)
     // this frame's input, accumulated by shell_event / shell_nav and spent by shell_frame
     f32 mx, my;                  // the mouse in UI space
     bool mouse_moved, clicked, wheel_up, wheel_down;

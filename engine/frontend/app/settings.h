@@ -30,7 +30,9 @@ extern const char *const kPacingNames[PACING_COUNT];
 //                 `prefetch=0` pins the select screen's prefetch off (q.prefetch)
 // 10 (2026-12-29): the UI language (`ui.lang`, SETTINGS > INTERFACE): 0 ENGLISH, 1 PORTUGUES BRASIL
 // 11 (2026-12-29): the debug tab's toggle (INTERFACE > DEBUG MODE, `debug_mode`); RESET TO DEFAULTS keeps it
-#define SETTINGS_VERSION 11
+// 12 (2026-12-29): the music playlist (INTERFACE > MUSIC PLAYLIST, `music_playlist`) and the music player page
+//                 (SHELL_MUSIC, reached from SETTINGS > INTERFACE); RESET TO DEFAULTS restores it to its default (on)
+#define SETTINGS_VERSION 12
 
 #define PERF_GAMES 5   // (MGAME_COUNT: the learned quality level per game)
 
@@ -175,6 +177,11 @@ typedef struct LocalSettings {
     // The debug tab / developer entries (SETTINGS > INTERFACE > DEBUG MODE): on or off. Default: on in developer
     // builds, off in release; $SM_SHELL_DEBUG=0 opts out (settings.c). RESET TO DEFAULTS keeps this choice.
     bool debug_mode;
+    // The music playlist (SETTINGS > INTERFACE > MUSIC PLAYLIST): when on, the shell plays the music player's
+    // playlist/song in order instead of drawing a random song from data/menu_music.txt each time. The player
+    // page (SHELL_MUSIC, from SETTINGS > INTERFACE) picks the playlist and song and plays / pauses / steps.
+    // Default on; RESET TO DEFAULTS does not keep it (it goes back to on, as every other row).
+    bool music_playlist;
     // The character select's layout (FRONTEND §3.13), `css_layout = slices|merged`: a cell per fighter per game in
     // a slice per game (false, the default) or one cell per fighter with a game picker. It rides the content, so
     // in netplay the host's applies.
