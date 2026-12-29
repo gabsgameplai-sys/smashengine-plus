@@ -2192,8 +2192,15 @@ static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
         if (button(sh, dl, (UiRect){ 8.0F, 150.0F, 90.0F, 9.0F }, "BACK", true) || sh->back) return true;
         return false;
     }
-    const s32 npl = app_audio_music_playlists(au);
-    if (npl <= 0) {
+    const s32 npl0 = app_audio_music_playlists(au);
+    const s32 ngames = app_audio_music_games();
+    // installed game count
+    s32 ninstalled = 0;
+    for (s32 i = 0; i < ngames; i++) if (app_audio_music_game_installed(au, i)) ninstalled++;
+    const bool has_games = ninstalled > 0;
+    const s32 npl = npl0 + (has_games ? 1 : 0);
+    const s32 GAME_PL = has_games ? npl0 : -1;   // index of the JOGOS playlist
+    if (npl0 <= 0 && !has_games) {
         shtxt(dl, 8.0F, 44.0F, 3.0F, C_BAD, "NO SONG IN data/menu_music.txt");
         if (button(sh, dl, (UiRect){ 8.0F, 150.0F, 90.0F, 9.0F }, "BACK", true) || sh->back) return true;
         return false;
@@ -2204,16 +2211,23 @@ static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     // the playlist: a row that steps through the playlists (loading each one's first song, and its scroll)
     {
         char v[64];
-        playlist_value(au, pl < 0 ? 0 : pl, v, sizeof v);
+        if (pl < 0 ? 0 : pl == GAME_PL) snprintf(v, sizeof v, "JOGOS");
+        else playlist_value(au, pl < 0 ? 0 : pl, v, sizeof v);
         const s32 d = cycler(sh, dl, (UiRect){ 8.0F, 27.0F, 304.0F, 9.0F }, "PLAYLIST", v);
         if (d) {
             const s32 g = ((pl < 0 ? 0 : pl) + d + npl) % npl;
-            app_audio_music_set_playlist(au, g);
-            sh->focus = 0, sh->scroll = 0;
+            if (g == GAME_PL) {
+                // game tracks: just track selection, no mp playlist
+                sh->focus = 0, sh->scroll = 0;
+            } else {
+                app_audio_music_set_playlist(au, g);
+                sh->focus = 0, sh->scroll = 0;
+            }
         }
     }
     shtxt(dl, 8.0F, 40.0F, 2.8F, C_FAINT, "SONGS");
-    const s32 n = app_audio_music_playlist_songs(au, pl < 0 ? 0 : pl);
+    const bool is_game_pl = has_games && (pl == GAME_PL);
+    const s32 n = is_game_pl ? ngames : app_audio_music_playlist_songs(au, pl < 0 ? 0 : pl);
     const s32 win = 10;
     if (sh->wheel_down) sh->scroll++;
     if (sh->wheel_up) sh->scroll--;
@@ -2221,6 +2235,27 @@ static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     if (sh->scroll < 0) sh->scroll = 0;
     const f32 y0 = 47.0F, rh = 8.2F;
     for (s32 k = sh->scroll; k < n && k < sh->scroll + win; k++) {
+        if (is_game_pl) {
+            const s32 gi = k;
+            const bool pres = app_audio_music_game_installed(au, gi);
+            const bool cur = app_audio_music_game_playing(au);   // simplified: any game track playing
+            char lab[48];
+            snprintf(lab, sizeof lab, "%s", app_audio_music_game_name(gi));
+            const UiRect r = { 8.0F, y0 + rh * (f32)(k - sh->scroll), 304.0F, rh - 0.8F };
+            const s32 id = stop_named(sh, r, lab);
+            const bool foc = focused(sh, id);
+            frame_rect(dl, r, !on || !pres ? C_BTN_OFF : foc ? C_BTN_FOCUS : cur ? C_PANEL : C_BTN, foc ? C_ACCENT : C_FRAME);
+            char num[16];
+            snprintf(num, sizeof num, "%d", k + 1);
+            shtxt(dl, r.x + 2.0F, r.y + 1.8F, 2.8F, C_FAINT, num);
+            text_fit(dl, r.x + 34.0F, r.y + (r.h - 3.0F) * 0.5F, r.w - 38.0F, 3.0F, !on || !pres ? C_FAINT : cur ? C_ACCENT : C_TEXT, app_audio_music_game_name(gi));
+            if (on && pres && ((sh->clicked && hovered(sh, r)) || (foc && sh->accept))) {
+                app_audio_music_stop_game(au);
+                app_audio_music_play_game(au, gi);
+                sh->focus = id;
+            }
+            continue;
+        }
         const s32 i = app_audio_music_playlist_song(au, pl < 0 ? 0 : pl, k);
         if (i < 0) continue;
         char lab[32];
@@ -2244,23 +2279,29 @@ static bool music_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     }
     // the transport: play / pause, previous / next and stop (the last one stops it and brings it back to its start, paused)
     const f32 ty = 146.0F;
-    const bool playing = app_audio_music_playing(au), paused = app_audio_music_paused(au);
+    const bool playing = is_game_pl ? app_audio_music_game_playing(au) : app_audio_music_playing(au);
+    const bool paused = is_game_pl ? !app_audio_music_game_playing(au) : app_audio_music_paused(au);
+    const bool pl_ok = is_game_pl ? (ninstalled > 0) : pl_has;
     char plabel[16];
     snprintf(plabel, sizeof plabel, "%s", paused ? "PLAY" : "PAUSE");
-    if (button(sh, dl, (UiRect){ 8.0F, ty, 56.0F, 10.0F }, "PREV", on && pl_has)) app_audio_music_next(au, true);
-    if (button(sh, dl, (UiRect){ 68.0F, ty, 96.0F, 10.0F }, plabel, on && pl_has)) {
-        if (on) app_audio_music_toggle(au);
+    if (is_game_pl) {
+        if (button(sh, dl, (UiRect){ 228.0F, ty, 70.0F, 10.0F }, "STOP", on && app_audio_music_game_playing(au))) app_audio_music_stop_game(au);
+    } else {
+        if (button(sh, dl, (UiRect){ 8.0F, ty, 56.0F, 10.0F }, "PREV", on && pl_ok)) app_audio_music_next(au, true);
+        if (button(sh, dl, (UiRect){ 68.0F, ty, 96.0F, 10.0F }, plabel, on && pl_ok)) {
+            if (on) app_audio_music_toggle(au);
+        }
+        if (button(sh, dl, (UiRect){ 168.0F, ty, 56.0F, 10.0F }, "NEXT", on && pl_ok)) app_audio_music_next(au, false);
+        if (button(sh, dl, (UiRect){ 228.0F, ty, 70.0F, 10.0F }, "STOP", on && app_audio_music_loaded(au))) app_audio_music_stop(au);
     }
-    if (button(sh, dl, (UiRect){ 168.0F, ty, 56.0F, 10.0F }, "NEXT", on && pl_has)) app_audio_music_next(au, false);
-    if (button(sh, dl, (UiRect){ 228.0F, ty, 70.0F, 10.0F }, "STOP", on && app_audio_music_loaded(au))) app_audio_music_stop(au);
     // its state: the word (translated) and the position / length of the song it holds
-    const bool live = on && pl_has && (playing || paused);
+    const bool live = on && pl_ok && (playing || paused);
     const u32 col = live ? C_ACCENT : C_DIM;
     const char *state = !on ? "THE SHELL'S MUSIC PLAYLIST IS OFF: ENABLE IT IN INTERFACE TO PLAY HERE"
         : !pl_has ? (n > 0 ? "THIS PLAYLIST HAS NO SONG ON THIS COMPUTER" : "THIS PLAYLIST HAS NO SONGS")
         : playing ? "PLAYING" : paused ? "PAUSED" : "NOTHING PLAYING";
     shtxt(dl, 8.0F, 134.0F, 3.0F, col, state);
-    if (live) {
+    if (live && !is_game_pl) {
         char a[32], b[32];
         mp_clock(app_audio_music_position(au), a, sizeof a);
         mp_clock(app_audio_music_duration(au), b, sizeof b);

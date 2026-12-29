@@ -117,6 +117,14 @@ void app_audio_music_set_playlist(AppAudio *a, s32 g);            // the playlis
 void app_audio_music_next(AppAudio *a, bool prev);                // the previous / next song of the playlist, wrapping
 void app_audio_music_toggle(AppAudio *a);                         // play / pause the current song
 void app_audio_music_stop(AppAudio *a);                           // stop it and bring it back to its start (paused)
+// Game tracks: the installed games' menu music, as an extra "playlist" (JOGOS) in the player. Playing one builds
+// that game's audio adapter; stopping drops it. Locked while the game isn't installed.
+s32 app_audio_music_games(void);                                 // how many game tracks (MM_TRACKS)
+const char *app_audio_music_game_name(s32 i);                    // "GAME - track" (e.g. "MELEE - menu01")
+bool app_audio_music_game_installed(const AppAudio *a, s32 i);    // its game is installed
+bool app_audio_music_game_playing(const AppAudio *a);             // a game track is on the mixer
+void app_audio_music_play_game(AppAudio *a, s32 i);               // play that game's menu track
+void app_audio_music_stop_game(AppAudio *a);                      // stop it
 // The game's stage music playing now (its adapter's track, as the loudness normaliser sees it): the game's key ("melee", ...)
 // and the track's id in it. False: none.
 bool app_audio_game_music(const AppAudio *a, const char **game, const char **id);

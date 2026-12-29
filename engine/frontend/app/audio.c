@@ -16,6 +16,7 @@
 #include "assetcache.h"
 #include "gamedata.h"
 #include "manifest.h"
+#include "library.h"
 #include "sm_cache.h"
 #include "au_clip.h"
 #include "nightbeat.h"
@@ -2717,6 +2718,47 @@ static bool mm_build(AppAudio *a, s32 t, bool *ok, bool *played)
 // Not asked for, or a session: it fades out (a quarter second) and its adapter goes.
 static bool s_mm_marked;   // (the load trace's "menu music": the first song since the app opened)
 bool app_audio_menu_music_started(void) { return s_mm_marked; }
+
+// Game tracks: the installed games' menu music (kMenuTracks), exposed as an extra "playlist" in the music player.
+// Playing one builds that game's audio adapter (mm_build) and starts its menu track; stopping drops it.
+s32 app_audio_music_games(void) { return MM_TRACKS; }
+const char *app_audio_music_game_name(s32 i)
+{
+    if (i < 0 || i >= MM_TRACKS) return "";
+    static char buf[64];
+    const char *gname = "GAME";
+    switch (kMenuTracks[i].mgame) {
+        case MGAME_SSB64: gname = "SSB64"; break;
+        case MGAME_MELEE: gname = "MELEE"; break;
+        case MGAME_BRAWL: gname = "BRAWL"; break;
+        case MGAME_SM4SH: gname = "SMASH 4"; break;
+        case MGAME_ULTIMATE: gname = "ULTIMATE"; break;
+    }
+    snprintf(buf, sizeof buf, "%s - %s", gname, kMenuTracks[i].id);
+    return buf;
+}
+bool app_audio_music_game_installed(const AppAudio *a, s32 i)
+{
+    if (!a || i < 0 || i >= MM_TRACKS) return false;
+    return (a->mm.games >> kMenuTracks[i].mgame) & 1u;
+}
+bool app_audio_music_game_playing(const AppAudio *a)
+{
+    return a && mm_active(a);
+}
+void app_audio_music_play_game(AppAudio *a, s32 i)
+{
+    if (!a || i < 0 || i >= MM_TRACKS) return;
+    if (!app_audio_music_game_installed(a, i)) return;
+    mm_drop(a);
+    bool ok = false, played = false;
+    mm_build(a, i, &ok, &played);
+}
+void app_audio_music_stop_game(AppAudio *a)
+{
+    if (!a) return;
+    mm_drop(a);
+}
 
 static void menu_music(AppAudio *a, const FSession *s, const LocalSettings *set)
 {
