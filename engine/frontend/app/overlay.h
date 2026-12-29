@@ -2,9 +2,10 @@
 // section (a tab of the page) with its label, a one-line explanation and how its value steps. What was the F1 overlay; F1 now
 // opens that page.
 //
-// Sections: VIDEO, AUDIO, NETWORK, FOLDERS, and DEBUG (the developer's layers and switches: shown only when the shell's
-// debug flag is set, $SM_SHELL_DEBUG). Most rows are cyclers (left / right or A step the value); the rest (a text field, a page
-// to open, a path to read) are drawn by the page itself from their kind (OverlayKind).
+// Sections: VIDEO, AUDIO, NETWORK, FOLDERS, INTERFACE (the UI language), and DEBUG (the developer's layers and
+// switches: shown only when the shell's debug flag is set, $SM_SHELL_DEBUG). Most rows are cyclers (left / right
+// or A step the value); the rest (a text field, a page to open, a path to read) are drawn by the page itself from
+// their kind (OverlayKind).
 //
 // Out of sim: it edits LocalSettings and never the Session.
 #pragma once
@@ -17,7 +18,7 @@ typedef struct Overlay {
 
 // (CONTROLS was a tab until 2026-12-17: its rows were the ports' keyboard halves and pad slots, a concept the shell no longer shows;
 // the controls are HOME's devices strip and CONTROLS screen, FRONTEND §3.10 "Controller names")
-typedef enum OverlaySection { OV_VIDEO, OV_AUDIO, OV_NETWORK, OV_FOLDERS, OV_DEBUG, OV_SECTIONS } OverlaySection;
+typedef enum OverlaySection { OV_VIDEO, OV_AUDIO, OV_NETWORK, OV_FOLDERS, OV_INTERFACE, OV_DEBUG, OV_SECTIONS } OverlaySection;
 extern const char *const kOverlaySectionNames[OV_SECTIONS];
 
 typedef enum OverlayKind {
@@ -38,5 +39,11 @@ OverlayKind overlay_kind(s32 row);
 void overlay_describe(const LocalSettings *s, s32 row, char *label, char *value, size_t n);
 // Its one-line explanation.
 const char *overlay_help(s32 row);
+// The language the settings page is drawn in (0 ENGLISH, 1 PORTUGUES BRASIL), from LocalSettings.ui_lang.
+void overlay_set_language(s32 lang);
+// A section's name as shown in the current language.
+const char *overlay_section_name(s32 section);
+// The settings page's own strings (title, hint, BACK, RESET TO DEFAULTS, its message) as shown in the current language.
+const char *overlay_chrome(const char *en);
 // Step row `row`'s value by d (-1 / +1); marks the settings dirty. Only for OVK_CYCLE rows.
 void overlay_change(Overlay *o, LocalSettings *s, s32 row, s32 d);

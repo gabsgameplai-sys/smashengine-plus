@@ -9,7 +9,20 @@
 #define MODELS_PORTRAIT_EFFECTS PORTRAIT_EFFECT_COUNT   // (mockup: no models.h)
 extern const char *const kPortraitEffectNames[MODELS_PORTRAIT_EFFECTS];
 
-const char *const kOverlaySectionNames[OV_SECTIONS] = { "VIDEO", "AUDIO", "NETWORK", "FOLDERS", "DEBUG" };
+const char *const kOverlaySectionNames[OV_SECTIONS] = { "VIDEO", "AUDIO", "NETWORK", "FOLDERS", "INTERFACE", "DEBUG" };
+
+// The settings page's language (0 ENGLISH, 1 PORTUGUES BRASIL), from LocalSettings.ui_lang.
+static s32 g_lang;
+
+static const char *const kPtSections[OV_SECTIONS] = { "VIDEO", "AUDIO", "REDE", "PASTAS", "INTERFACE", "DEBUG" };
+
+void overlay_set_language(s32 lang) { g_lang = lang ? 1 : 0; }
+
+const char *overlay_section_name(s32 section)
+{
+    if (section < 0 || section >= OV_SECTIONS) return "";
+    return g_lang ? kPtSections[section] : kOverlaySectionNames[section];
+}
 
 // How a row's value steps.
 typedef enum RowType {
@@ -32,15 +45,17 @@ typedef struct Row {
     s32 nnames;
     const char *unit;
     const s32 *vals;            // T_LIST: the values
+    const char *const *pt_names;   // T_LIST/T_RANGE: the option names in the other language (NULL: `names`)
 } Row;
 
 #define OFF(f) offsetof(LocalSettings, f)
-#define BOOLROW(sec, lab, f, help) { sec, T_BOOL, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, NULL, NULL, NULL, 0, NULL, NULL }
-#define BOOLW(sec, lab, f, on, off, help) { sec, T_BOOL, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, on, off, NULL, 0, NULL, NULL }
-#define PCTROW(sec, lab, f, help) { sec, T_PERCENT, OVK_CYCLE, lab, help, OFF(f), 0, 100, 5, NULL, NULL, NULL, 0, NULL, NULL }
-#define RANGE(sec, lab, f, lo, hi, step, names, nnames, unit, help) { sec, T_RANGE, OVK_CYCLE, lab, help, OFF(f), lo, hi, step, NULL, NULL, names, nnames, unit, NULL }
-#define SPECIAL(sec, lab, kind, help) { sec, T_SPECIAL, kind, lab, help, 0, 0, 0, 0, NULL, NULL, NULL, 0, NULL, NULL }
-#define LIST(sec, lab, f, vals, names, n, help) { sec, T_LIST, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, NULL, NULL, names, n, NULL, vals }
+#define BOOLROW(sec, lab, f, help) { sec, T_BOOL, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL }
+#define BOOLW(sec, lab, f, on, off, help) { sec, T_BOOL, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, on, off, NULL, 0, NULL, NULL, NULL }
+#define PCTROW(sec, lab, f, help) { sec, T_PERCENT, OVK_CYCLE, lab, help, OFF(f), 0, 100, 5, NULL, NULL, NULL, 0, NULL, NULL, NULL }
+#define RANGE(sec, lab, f, lo, hi, step, names, nnames, unit, help) { sec, T_RANGE, OVK_CYCLE, lab, help, OFF(f), lo, hi, step, NULL, NULL, names, nnames, unit, NULL, NULL }
+#define SPECIAL(sec, lab, kind, help) { sec, T_SPECIAL, kind, lab, help, 0, 0, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL }
+#define LIST(sec, lab, f, vals, names, n, help) { sec, T_LIST, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, NULL, NULL, names, n, NULL, vals, NULL }
+#define LISTL10N(sec, lab, f, vals, names, n, pt_names, help) { sec, T_LIST, OVK_CYCLE, lab, help, OFF(f), 0, 0, 0, NULL, NULL, names, n, NULL, vals, pt_names }
 
 static const char *const kDelayNames[] = { "AUTOMATIC" };
 static const char *const kOffName[] = { "NONE" };
@@ -56,6 +71,9 @@ static const char *const kFpsNames[] = { "AUTO", "60", "30", "20" };
 static const s32 kAutoOffOnVals[] = { 0, 1, 2 };
 static const char *const kAutoOffOnNames[] = { "AUTO", "OFF", "ON" };
 static const char *const kXgSoundNames[] = { "ATTACKER'S GAME", "VICTIM'S GAME", "STAGE'S GAME" };   // (sm_xhit.h SM_XS_*)
+static const s32 kLangVals[] = { 0, 1 };
+static const char *const kLangNames[] = { "ENGLISH", "PORTUGUES BRASIL" };
+static const char *const kPtLangNames[] = { "INGLES", "PORTUGUES BRASIL" };
 
 static const Row kRows[] = {
     // VIDEO
@@ -105,6 +123,8 @@ static const Row kRows[] = {
     SPECIAL(OV_FOLDERS, "IMPORT CACHE", OVK_CACHE, "WHAT THE APP MAKES FROM YOUR GAME FILES (MODELS, SOUNDS, PICTURES)"),
     SPECIAL(OV_FOLDERS, "STORAGE", OVK_STORAGE, "THE CACHE'S SPACE PER GAME, THE PORTRAITS' SIZE, AND MAKING THEM AGAIN"),
     SPECIAL(OV_FOLDERS, "SETTINGS", OVK_SETTINGS_DIR, "THIS FILE'S FOLDER, AND THE CONTROLLER NAMES' LAYOUTS"),
+    LISTL10N(OV_INTERFACE, "LANGUAGE", ui_lang, kLangVals, kLangNames, 2, kPtLangNames,
+             "THE LANGUAGE OF THIS SCREEN AND ITS ROWS; THE REST OF THE APP FOLLOWS WHEN ITS TEXT IS TRANSLATED"),
     // DEBUG ($SM_SHELL_DEBUG)
     BOOLW(OV_DEBUG, "GAMECUBE ADAPTER", gc_direct, "READ DIRECTLY", "SYSTEM DRIVER",
           "DIRECT: EXACT ORIGINS AND THE TRIGGERS' CLICKS (FALLS BACK TO THE SYSTEM DRIVER BY ITSELF). SYSTEM: THE OS'S DRIVER"),
@@ -127,6 +147,123 @@ static const Row kRows[] = {
 };
 #define ROW_COUNT ((s32)(sizeof kRows / sizeof kRows[0]))
 
+// The settings screen's Portuguese strings, keyed by the English label/explanation (a missing key stays English).
+typedef struct { const char *en, *pt; } LangStr;
+
+static const LangStr kLabelPt[] = {
+    { "FULLSCREEN", "TELA CHEIA" }, { "VSYNC", "SINCRONIZACAO VERTICAL" }, { "FRAME PACING", "TEMPO DE FRAME" },
+    { "GPU SYNC", "SINCRONIZACAO DE GPU" }, { "INTERPOLATE", "INTERPOLACAO" }, { "HUD", "PAINEL" },
+    { "GRAPHICS", "GRAFICO" }, { "QUALITY", "QUALIDADE" }, { "3D RESOLUTION", "RESOLUCAO 3D" }, { "SHADOWS", "SOMBRA" },
+    { "BLOOM (ULTIMATE)", "BRILHO (ULTIMATE)" }, { "FRAME RATE", "FPS" },
+    { "SELECT SCREEN PREFETCH", "PRECARGA DA TELA DE SELECAO" }, { "SOUND", "SOM" }, { "MASTER VOLUME", "VOLUME MASTER" },
+    { "MUSIC", "MUSICA" }, { "EFFECTS", "EFEITOS" }, { "VOICES", "VOZES" },
+    { "CROSS-GAME HIT SOUNDS", "SONS DE GOLPE CRUZADOS" }, { "MENU SOUNDS", "SONS DE MENU" },
+    { "INPUT DELAY", "ATRASO DE ENTRADA" }, { "DROP AFTER", "DESCONECTA DEPOIS" }, { "ROOM SIZE", "TAMANHO DA SALA" },
+    { "SPECTATORS", "ESPECTADORES" }, { "ROOM INPUT RULES", "REGRAS DE ENTRADA DA SALA" }, { "UDP PORT", "PORTA UDP" },
+    { "GAMES", "JOGOS" }, { "THEMES FOLDER", "PASTA DE TEMAS" }, { "IMPORT CACHE", "CACHE DE IMPORT" },
+    { "STORAGE", "ARMAZENAMENTO" }, { "SETTINGS", "CONFIGURACAO" }, { "LANGUAGE", "IDIOMA" },
+    { "GAMECUBE ADAPTER", "ADAPTADOR GAMECUBE" }, { "PADROUTER INPUT (PLAYTEST)", "ENTRADA DO PADROUTER (PLAYTEST)" },
+    { "DEBUG SHAPES (F4)", "FORMAS DE DEBUG (F4)" }, { "GAME CAMERA (F7)", "CAMERA DO JOGO (F7)" },
+    { "PORTRAIT EFFECT", "EFEITO DE RETRATO" }, { "SHOW STAGE LINES", "MOSTRA LINHAS DO ESTADO" },
+    { "SHOW LEDGES", "MOSTRA BODEGAS" }, { "SHOW SPAWN POINTS", "MOSTRA PONTOS DE SPAWN" },
+    { "SHOW BLAST ZONE", "MOSTRA ZONA DE BLAST" }, { "SHOW CAMERA RECT", "MOSTRA RECT DA CAMERA" },
+    { "SHOW DIAMONDS", "MOSTRA DIAMANTES" }, { "SHOW ROOT + FACING", "MOSTRA RAIZ + FACING" },
+    { "SHOW LEDGE PROBE", "MOSTRA SONDADO DE BODEGA" }, { "SHOW FLOOR LINE", "MOSTRA LINHA DO CHAO" },
+    { "SHOW SKELETON", "MOSTRA ESQUELETO" }, { "SHOW HURTBOXES + SHIELD", "MOSTRA HURTBOX + SHIELD" },
+    { "SHOW HITBOXES", "MOSTRA HITBOXES" },
+};
+
+static const LangStr kHelpPt[] = {
+    { "THE WINDOW FILLS THE SCREEN", "A JANELA PREENCHE A TELA" },
+    { "WAIT FOR THE DISPLAY'S REFRESH: NO TEARING", "ESPERA A ATUALIZACAO DA TELA: SEM DESENHO DIVIDIDO" },
+    { "DISPLAY: A TICK PER REFRESH, LIKE A CONSOLE. TIMER: 60 A SECOND BY THE CLOCK, ANY DISPLAY",
+      "TELA: UM TIC POR ATUALIZACAO, COM UM CONSOLE. MARCAL: 60 POR SEGUNDO PELO RELOGIO, QUALQUER TELA" },
+    { "WAIT FOR EACH FRAME TO FINISH: LESS INPUT LAG", "ESPERA CADA FRAME TERMINAR: MENOS ATRASO DE ENTRADA" },
+    { "SMOOTHER MOTION ON FAST DISPLAYS, UP TO A FRAME LATER", "MOVIMENTO MAIS SUAVE EM TELAS RAPIDAS, ATE UM FRAME DE ATRASO" },
+    { "DAMAGE, STOCKS AND THE TIMER OVER A MATCH", "DANO, STOCKS E O RELOGIO DURANTE A PARTIDA" },
+    { "SIMPLE: THE STAGE AS FLAT SHAPES, NO SHADOWS OR GLOW. FAR LESS FOR THE GPU: SLOW COMPUTERS, HIGH REFRESH RATES",
+      "SIMPLES: O ESTADO COM FORMAS PLANAS, SEM SHADOWS OU BRILHO. MUITO MENOS PARA A GPU: COMPUTADORES LENTOS, ALTAS ATUALIZACOES" },
+    { "AUTO: MEASURED ON THIS COMPUTER, THEN KEPT AT A STEADY 60 IN MATCHES. A TIER: ITS SETTINGS, NEVER CHANGED",
+      "AUTO: MEDIDO NESTE COMPUTADOR, ENTAO MANTIDO EM 60 ESTAVEL NAS PARTIDAS. UM TIER: SUAS CONFIGURACOES, NUNCA ALTERADO" },
+    { "THE MATCH'S STAGE AND FIGHTERS, DRAWN SMALLER AND SCALED UP (OPENGL ONLY)",
+      "O ESTADO E OS FIGHTERS DA PARTIDA, DESENHADOS MENOS E AMPLIADOS (SO OPENGL)" },
+    { "THE FIGHTERS' SHADOWS ON THE STAGE (SSB64'S ARE ALWAYS DRAWN)",
+      "AS SOMBRAS DOS FIGHTERS NO ESTADO (AS DE SSB64 SEMPRE SAO DESENHADAS)" },
+    { "THE GLOW ON ULTIMATE'S STAGES", "O BRILHO NOS ESTADOS DE ULTIMATE" },
+    { "FRAMES DRAWN A SECOND IN A MATCH. THE GAME ALWAYS RUNS AT FULL SPEED: A SLOW COMPUTER DRAWS FEWER FRAMES",
+      "FRAMES DESENHADOS POR SEGUNDO NA PARTIDA. O JOGO SEMPRE RODA NA VELOCIDADE TOTAL: UM COMPUTADOR LENTO DESENHA MENOS FRAMES" },
+    { "MAKE THE NEARBY FIGHTERS' MODELS AND PICTURES AHEAD (OFF: LESS WORK ON A SLOW COMPUTER)",
+      "PREPARA ANTES OS MODELOS E IMAGENS DOS FIGHTERS APROXIMADOS (DESLIGADO: MENOS TRABALHO NUM COMPUTADOR LENTO)" },
+    { "EVERYTHING ON OR OFF AT ONCE; THE VOLUMES ARE KEPT", "TUDO LIGADO OU DESLIGADO DE UNA VEZ; OS VOLUMES SAO MANTIDOS" },
+    { "ALL OF THIS COMPUTER'S SOUND", "TODO O SOM DESTE COMPUTADOR" },
+    { "THE MENUS' AND STAGES' MUSIC", "A MUSICA DOS MENUS E ESTADOS" },
+    { "HITS, STEPS, ITEMS AND THE MENUS' SOUNDS", "GOLPES, PASSOS, ITENS E OS SONS DOS MENUS" },
+    { "THE FIGHTERS' VOICES AND THE ANNOUNCER", "AS VOZES DOS FIGHTERS E O ANUNCIADOR" },
+    { "IN A MATCH OF SEVERAL GAMES: WHOSE GAME A HIT'S SOUND COMES FROM (THE ATTACKER'S PLAYS ITS OWN MOVE'S SOUND)",
+      "EM PARTIDA DE VARIOS JOGOS: DE QUAL JOGO VEM O SOM DO GOLPE (O ATACANTE TOCA O SOM DO SEU MOVIMENTO)" },
+    { "THE HOME SCREEN'S BUTTON, BACK AND LOADING SOUNDS (WHEN THIS COMPUTER HAS THEM)",
+      "OS SONS DE BOTAO, VOLTAR E CARREGAMENTO DA TELA INICIAL (QUANDO ESTE COMPUTADOR TEM)" },
+    { "ROOMS YOU HOST START WITH IT; AUTOMATIC PICKS IT FROM THE ROUND TRIPS",
+      "SALAS QUE VOCE HOSPEDA COMECAM COM ISSO; AUTO ESCOLHE PELOS TEMPOS DE IDA E VOLTA" },
+    { "ROOMS YOU HOST: A PLAYER WHOSE INPUT STOPS IS DROPPED AFTER THIS LONG (THE PAUSE SCREEN COUNTS IT DOWN)",
+      "SALAS QUE VOCE HOSPEDA: UM JOGADOR CUJA ENTRADA PARA E DESCONECTADO APOS ISSO TEMPO (A TELA DE PAUSA CONTA)" },
+    { "THE PLAYERS A ROOM YOU HOST TAKES", "OS JOGADORES QUE UMA SALA QUE VOCE HOSPEDA ACEITA" },
+    { "THE WATCHERS A ROOM HOSTED ON THIS COMPUTER ADMITS", "OS ESPECTADORES QUE UMA SALA NESTE COMPUTADOR ACEITA" },
+    { "A LOCAL SESSION'S OR A ROOM YOU HOST'S: PER GAMEPLAY OPTION, THE PLAYERS, THE GAME OR A FORCED VALUE",
+      "UMA SESSAO LOCAL OU UMA SALA QUE VOCE HOSPEDA: POR OPCAO DE JOGO, OS JOGADORES, O JOGO OU UM VALOR FORCADO" },
+    { "WHERE A ROOM HOSTED HERE LISTENS (1024-65535; THE NEXT FREE ONE IF TAKEN)",
+      "POR ONDE UMA SALA NESTE COMPUTADOR ESCUTA (1024-65535; A PROXIMA LIVRE SE OCCUPADA)" },
+    { "YOUR GAME FILES: DROP ONE ON THE WINDOW TO ADD IT", "SEUS ARQUIVOS DE JOGO: SOLTE UM NA JANELA PARA ADICIONAR" },
+    { "YOUR OWN UI THEMES (EMPTY: THE DEFAULT, SHOWN FAINT); READ AT LAUNCH",
+      "SEUS TEMAS DE UI (VAZIO: O PADRAO, MOSTRADO FAINO); LIDO NA ABERTURA" },
+    { "WHAT THE APP MAKES FROM YOUR GAME FILES (MODELS, SOUNDS, PICTURES)",
+      "O QUE O APP FAZ COM SEUS ARQUIVOS DE JOGO (MODELOS, SONS, IMAGENS)" },
+    { "THE CACHE'S SPACE PER GAME, THE PORTRAITS' SIZE, AND MAKING THEM AGAIN",
+      "O ESPACO DO CACHE POR JOGO, O TAMANHO DOS RETRATOS E FAZENDO DE NOVO" },
+    { "THIS FILE'S FOLDER, AND THE CONTROLLER NAMES' LAYOUTS",
+      "A PASTA DESTE ARQUIVO, E OS LAYOUTS DOS NOMES DE CONTROLADOR" },
+    { "THE LANGUAGE OF THIS SCREEN AND ITS ROWS; THE REST OF THE APP FOLLOWS WHEN ITS TEXT IS TRANSLATED",
+      "O IDIOMA DESTA TELA E DAS SUAS LINHAS; O RESTO DO APP VEM QUANDO SEU TEXTO FOR TRADUZIDO" },
+    { "DIRECT: EXACT ORIGINS AND THE TRIGGERS' CLICKS (FALLS BACK TO THE SYSTEM DRIVER BY ITSELF). SYSTEM: THE OS'S DRIVER",
+      "DIRETO: ORIGENS EXATAS E OS CLICKS DOS TRIGGER (CAI PARA O DRIVER DO SISTEMA SOBRE SI). SYSTEM: O DRIVER DO SISTEMA OPERACIONAL" },
+    { "THE PAD ROUTER'S PORTS AS PADS (DOCS/PLAYTEST.MD)", "AS PORTS DO PAD ROUTER COMO PADS (DOCS/PLAYTEST.MD)" },
+    { "COLLISION SHAPES OVER THE MODELS", "FORMAS DE COLISAO SOPRE OS MODELOS" },
+    { "THE GAME'S OWN MATCH CAMERA; OFF: THE DEBUG FRAMING",
+      "A CAMERA DE PARTIDA DO PROPRIO JOGO; DESLIGADO: O ENQUADRAMENTO DE DEBUG" },
+    { "THE SELECT SCREEN'S PORTRAIT TEST EFFECTS", "OS EFEITOS DE TESTE DE RETRATO DA TELA DE SELECAO" },
+    { "THE STAGE'S COLLISION LINES", "AS LINHAS DE COLISAO DO ESTADO" },
+    { "THE LEDGES", "AS BODEGAS" },
+    { "THE SPAWN AND RESPAWN POINTS", "OS PONTOS DE APARECIMENTO E RESPAWN" },
+    { "THE BLAST ZONE'S RECTANGLE", "O RECTANGULO DA ZONA DE BLAST" },
+    { "THE CAMERA'S LIMITS", "OS LIMITES DA CAMERA" },
+    { "THE FIGHTERS' ENVIRONMENT DIAMONDS", "OS DIAMANTES DE ENTORNO DOS FIGHTERS" },
+    { "EACH FIGHTER'S ROOT AND FACING", "A RAIZ E O FACING DE CADA FIGHTER" },
+    { "THE LEDGE GRAB BOXES", "AS CAIXAS DE AGARR DE BODEGA" },
+    { "THE FLOOR LINE EACH FIGHTER STANDS ON", "A LINHA DO CHAO ONDE CADA FIGHTER APOYA" },
+    { "THE MODELS' BONES", "OS OSSOS DOS MODELOS" },
+    { "THE HURTBOXES AND SHIELDS", "AS HURTBOXES E SHIELDS" },
+    { "THE HITBOXES", "AS HITBOXES" },
+};
+
+static const char *lang_str(const char *en, const LangStr *t, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (!strcmp(en, t[i].en)) return t[i].pt;
+    return en;
+}
+
+// The settings page's own strings, in the language (a missing key stays English).
+static const LangStr kChromePt[] = {
+    { "SETTINGS", "CONFIGURACAO" },
+    { "THIS COMPUTER ONLY: NOTHING HERE REACHES THE GAME'S STATE. SAVED AS YOU GO",
+      "SO DESTE COMPUTADOR SO: ISSO NAO CHEGA AO ESTADO DO JOGO. SALVO CONFORME MUDANCA" },
+    { "BACK", "VOLTAR" },
+    { "RESET TO DEFAULTS", "REDEFINIR PADRAO" },
+    { "SETTINGS RESET TO DEFAULTS", "CONFIGURACAO VOLTA AO PADRAO" },
+};
+
+const char *overlay_chrome(const char *en) { return g_lang ? lang_str(en, kChromePt, sizeof kChromePt / sizeof kChromePt[0]) : en; }
+
 static s32 wrap(s32 v, s32 lo, s32 hi) { return v < lo ? hi : v > hi ? lo : v; }
 
 s32 overlay_section_rows(s32 section, s32 *rows, s32 cap)
@@ -138,14 +275,20 @@ s32 overlay_section_rows(s32 section, s32 *rows, s32 cap)
 }
 
 OverlayKind overlay_kind(s32 row) { return row >= 0 && row < ROW_COUNT ? (OverlayKind)kRows[row].kind : OVK_CYCLE; }
-const char *overlay_help(s32 row) { return row >= 0 && row < ROW_COUNT ? kRows[row].help : ""; }
+const char *overlay_help(s32 row)
+{
+    if (row < 0 || row >= ROW_COUNT) return "";
+    const char *h = kRows[row].help;
+    return g_lang ? lang_str(h, kHelpPt, sizeof kHelpPt / sizeof kHelpPt[0]) : h;
+}
 
 void overlay_describe(const LocalSettings *s, s32 row, char *label, char *value, size_t n)
 {
     label[0] = value[0] = 0;
     if (row < 0 || row >= ROW_COUNT) return;
     const Row *r = &kRows[row];
-    snprintf(label, n, "%s", r->label);
+    const char *const *names = (g_lang && r->pt_names) ? r->pt_names : r->names;
+    snprintf(label, n, "%s", g_lang ? lang_str(r->label, kLabelPt, sizeof kLabelPt / sizeof kLabelPt[0]) : r->label);
     const void *f = (const u8 *)s + r->off;
     switch (r->type) {
     case T_BOOL: {
@@ -156,7 +299,7 @@ void overlay_describe(const LocalSettings *s, s32 row, char *label, char *value,
     case T_PERCENT: snprintf(value, n, "%d%%", (int)*(const s32 *)f); break;
     case T_RANGE: {
         const s32 v = *(const s32 *)f;
-        if (r->names && v - r->lo >= 0 && v - r->lo < r->nnames) snprintf(value, n, "%s", r->names[v - r->lo]);
+        if (names && v - r->lo >= 0 && v - r->lo < r->nnames) snprintf(value, n, "%s", names[v - r->lo]);
         else snprintf(value, n, "%d%s", (int)v, r->unit ? r->unit : "");
         if (r->unit && !strcmp(r->unit, " FRAMES") && v == 1) snprintf(value, n, "1 FRAME");
         break;
@@ -165,7 +308,7 @@ void overlay_describe(const LocalSettings *s, s32 row, char *label, char *value,
         const s32 v = *(const s32 *)f;
         s32 k = 0;
         while (k < r->nnames && r->vals[k] != v) k++;
-        snprintf(value, n, "%s", k < r->nnames ? r->names[k] : "?");
+        snprintf(value, n, "%s", k < r->nnames ? names[k] : "?");
         if (v == 0 && r->off == OFF(quality)) {   // AUTO: the tier the probe chose
             snprintf(value, n, "AUTO: %s", kPerfTierNames[perfgov_tier(s)]);
         } else if (v == 0) {   // an automatic knob: where the menus' level has it

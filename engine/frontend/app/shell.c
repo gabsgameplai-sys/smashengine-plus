@@ -1881,8 +1881,8 @@ static bool value_button(Shell *sh, UiDrawList *dl, UiRect r, const char *label,
     return (sh->clicked && hovered(sh, r)) || (foc && sh->accept);
 }
 
-// The settings page (overlay.h's table): the sections as tabs (VIDEO, AUDIO, CONTROLS, NETWORK, FOLDERS, and DEBUG with
-// $SM_SHELL_DEBUG), each row its label and one-line explanation on the left and its value on the right. Focus order: the tabs
+// The settings page (overlay.h's table): the sections as tabs (VIDEO, AUDIO, NETWORK, FOLDERS, INTERFACE -- the UI language --
+// and DEBUG with $SM_SHELL_DEBUG), each row its label and one-line explanation on the left and its value on the right. Focus order: the tabs
 // (left / right on one switches to its neighbour), the rows, BACK. Q / E, Page Up / Down and a pad's shoulders change the tab.
 // The reset to defaults: every setting value goes back to settings_default() -- the video, audio, network and debug rows,
 // the layers, the night, the theme, the perf governor's tier and learned levels, the volumes, the ports, the room's input
@@ -1910,9 +1910,10 @@ static void settings_reset_defaults(Shell *sh)
 
 static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
 {
-    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "SETTINGS");
-    shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, "THIS COMPUTER ONLY: NOTHING HERE REACHES THE GAME'S STATE. SAVED AS YOU GO");
-    const s32 ntabs = sh->debug ? OV_SECTIONS : OV_DEBUG;
+    overlay_set_language(sh->ls->ui_lang);   // 0 ENGLISH, 1 PORTUGUES BRASIL: the tab names and the rows follow it
+    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, overlay_chrome("SETTINGS"));
+    shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, overlay_chrome("THIS COMPUTER ONLY: NOTHING HERE REACHES THE GAME'S STATE. SAVED AS YOU GO"));
+    const s32 ntabs = sh->debug ? OV_SECTIONS : OV_INTERFACE;   // the debug tab is off without $SM_SHELL_DEBUG
     if (sh->settings_tab < 0 || sh->settings_tab >= ntabs) sh->settings_tab = 0;
     if (sh->page) {
         sh->settings_tab = (sh->settings_tab + sh->page + ntabs) % ntabs;
@@ -1923,10 +1924,10 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
         s32 to = -1;   // (a step on a focused tab: applied after the strip, so the tab it lands on doesn't take the same step)
         for (s32 t = 0; t < ntabs; t++) {
             const UiRect r = { tx + (f32)t * (tw + gap), ty, tw, th };
-            const s32 id = stop_named(sh, r, kOverlaySectionNames[t]);
+            const s32 id = stop_named(sh, r, overlay_section_name(t));
             const bool foc = focused(sh, id), on = t == sh->settings_tab;
             frame_rect(dl, r, on ? C_BTN_FOCUS : C_BTN, foc ? C_ACCENT : C_FRAME);
-            sub_fit_c(dl, r.x + 2.0F, r.y + 2.2F, r.w - 4.0F, 3.8F, on || foc ? C_TEXT : C_DIM, kOverlaySectionNames[t]);
+            sub_fit_c(dl, r.x + 2.0F, r.y + 2.2F, r.w - 4.0F, 3.8F, on || foc ? C_TEXT : C_DIM, overlay_section_name(t));
             if (on) uidl_rect(dl, r.x + 1.0F, r.y + r.h - 1.4F, r.w - 2.0F, 0.6F, C_ACCENT);
             if ((sh->clicked && hovered(sh, r)) || (foc && sh->accept)) sh->settings_tab = t, sh->scroll = 0;
             if (foc && sh->nav_dx) to = (t + sh->nav_dx + ntabs) % ntabs;
@@ -2035,11 +2036,11 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     }
     // reset to defaults (the data and paths are kept, the debug tab is not a setting and stays as it was). At the foot of
     // the page, under the rows: every tab has it, so the reset is one click from wherever the settings were changed.
-    if (button(sh, dl, (UiRect){ 8.0F, vis[3] - 8.0F, 220.0F, 8.0F }, "RESET TO DEFAULTS", true)) {
+    if (button(sh, dl, (UiRect){ 8.0F, vis[3] - 8.0F, 220.0F, 8.0F }, overlay_chrome("RESET TO DEFAULTS"), true)) {
         settings_reset_defaults(sh);
-        shell_message(sh, "SETTINGS RESET TO DEFAULTS");
+        shell_message(sh, overlay_chrome("SETTINGS RESET TO DEFAULTS"));
     }
-    if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || (sh->back && sh->editing < 0)) {
+    if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, overlay_chrome("BACK"), true) || (sh->back && sh->editing < 0)) {
         shell_open(sh, SHELL_HOME);
         return;
     }

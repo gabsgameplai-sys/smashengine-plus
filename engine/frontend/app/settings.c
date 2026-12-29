@@ -68,6 +68,7 @@ LocalSettings settings_default(void)
     s.host_specs = 4;
     s.host_port = HOST_PORT_DEFAULT;
     s.theme_repeat = true;   // (2026-12-20: a fresh settings file repeats the room's theme; a saved theme_repeat=0 stays)
+    s.ui_lang = 0;               // ENGLISH; the INTERFACE tab's LANGUAGE row
     return s;
 }
 
@@ -92,6 +93,7 @@ static const Field kFields[] = {
     FI("host_specs", host_specs), FI("host_port", host_port), FI("host_delay", host_delay), FI("host_drop_s", host_drop_s),
     FI("quality", quality), FI("q.scale", q_scale), FI("q.shadows", q_shadows), FI("q.bloom", q_bloom), FI("q.prefetch", q_prefetch), FI("q.fps", q_fps),
     FB("gfx.simple", gfx_simple),
+    FI("ui.lang", ui_lang),
     FI("perf.tier", perf_tier), FI("perf.fill_x100", perf_fill_x100), FI("perf.submit_x100", perf_submit_x100),
 };
 
@@ -335,6 +337,7 @@ const char *settings_load(LocalSettings *s)
     if (s->q_bloom < 0 || s->q_bloom > 2) s->q_bloom = 0;
     if (s->q_prefetch < 0 || s->q_prefetch > 2) s->q_prefetch = 0;
     if (s->q_fps < 0 || s->q_fps > 3) s->q_fps = 0;
+    if (s->ui_lang < 0 || s->ui_lang > 1) s->ui_lang = 0;   // 0 ENGLISH, 1 PORTUGUES BRASIL
     if (s->perf_tier < -1 || s->perf_tier > 2) s->perf_tier = -1;
     for (int g = 0; g < PERF_GAMES; g++)
         if (s->perf_level[g] < -1 || s->perf_level[g] > 6) s->perf_level[g] = -1;

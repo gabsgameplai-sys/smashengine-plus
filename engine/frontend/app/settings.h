@@ -28,7 +28,8 @@ extern const char *const kPacingNames[PACING_COUNT];
 //                 ctln_migrate_profiles); p<n>.keys / p<n>.pad, keys.<h>.<a> and walk_percent are no longer written (read for the move)
 // 9 (2026-12-23): the quality knobs are automatic by default (perfgov.h): `bloom=0` from an older file pins BLOOM off (q.bloom),
 //                 `prefetch=0` pins the select screen's prefetch off (q.prefetch)
-#define SETTINGS_VERSION 9
+// 10 (2026-12-29): the UI language (`ui.lang`, SETTINGS > INTERFACE): 0 ENGLISH, 1 PORTUGUES BRASIL
+#define SETTINGS_VERSION 10
 
 #define PERF_GAMES 5   // (MGAME_COUNT: the learned quality level per game)
 
@@ -167,6 +168,9 @@ typedef struct LocalSettings {
     // the shuffle (their names, as theme_names shows them; `theme.off.<i>`) and repeat (stay on the room's theme; the default) or shuffle
     char theme_off[THEME_OFF_MAX][THEME_OFF_LEN];
     bool theme_repeat;
+    // The UI language (SETTINGS > INTERFACE > LANGUAGE): 0 ENGLISH (default), 1 PORTUGUES BRASIL. The settings screen is
+    // drawn in it; the rest of the app follows when its text is translated.
+    s32 ui_lang;
     // The character select's layout (FRONTEND §3.13), `css_layout = slices|merged`: a cell per fighter per game in
     // a slice per game (false, the default) or one cell per fighter with a game picker. It rides the content, so
     // in netplay the host's applies.

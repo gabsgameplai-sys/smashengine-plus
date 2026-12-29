@@ -859,7 +859,7 @@ launch ─▶ SHELL (no session)                                  local, never s
           │                          spectators) / JOIN A ROOM (the host's address, password, recent hosts)
           │                          ─▶ ROOM (addresses to share, players with round trips, kick / start / close)
           │                          ─▶ the room's session (shell_online.c; the player's guide: docs/ONLINE.md)
-          └ SETTINGS ──────────────▶ tabs VIDEO / AUDIO / NETWORK / FOLDERS (+ DEBUG: $SM_SHELL_DEBUG)
+          └ SETTINGS ──────────────▶ tabs VIDEO / AUDIO / NETWORK / FOLDERS / INTERFACE (+ DEBUG: $SM_SHELL_DEBUG)
 session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─▶ CSS          synced, rolled back
 ```
 
@@ -901,8 +901,11 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   0 the torn banner, 1 the shattered disc, 2 the scattered keyboard) is drawn each time the shell becomes all there is, 90%
   the banner, 5% each other (`flag_bg_pick`, an unsynced local draw; not saved in `flag.params`); with no game installed,
   always the banner. `$SM_FLAG_BG` (`banner|disc|keys` or `0|1|2`) forces one; headless runs draw the banner. SETTINGS is
-  one table (`overlay.[ch]`): tabs VIDEO, AUDIO, NETWORK (with ROOM INPUT RULES) and FOLDERS, each row a label, a one-line
-  explanation and its value; Q / E or a pad's shoulders change tabs. Developer entries (the DEBUG tab: debug layers, F4 /
+  one table (`overlay.[ch]`): tabs VIDEO, AUDIO, NETWORK (with ROOM INPUT RULES), FOLDERS and INTERFACE (the UI language,
+  ENGLISH by default, PORTUGUES BRASIL), each row a label, a one-line explanation and its value; Q / E or a pad's shoulders
+  change tabs. The INTERFACE row (`ui.lang`, saved in settings.ini) is the only language setting: it draws the settings
+  screen -- its tab names, the row labels and explanations, its BACK / RESET TO DEFAULTS buttons -- and the rest of the app
+  follows when its text is translated. Developer entries (the DEBUG tab: debug layers, F4 /
   F7, the pad router, portrait test effects; HOME's asset browser) show only with `$SM_SHELL_DEBUG=1`.
 - **Menu music.** `data/menu_music.txt` lists the shell's own songs as weighted groups (`<weight> <file> ...`), the files
   in the gitignored `data/menu_music/`, written by `tools/themes/menu_music_import.py SRC` from the player's own files
