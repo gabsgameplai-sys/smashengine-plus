@@ -96,6 +96,8 @@ typedef struct ScriptThread {
     bool fast_forward;      // applying flags only, skipping cosmetic ops (§2.5)
     u8 wait_reported;       // the SOP_WAIT_LOOP being waited on has a0 bit 2 (game-reported wrap)
     u8 wrapped;             // the game reported a wrap since the last step (script_anim_wrapped)
+    u8 abs_wait;            // (Smash 4) the last wait run was an absolute one (WAIT_ABS): a WAIT_REL right after it drops its overshoot
+    u8 _pad[3];             // explicit, always zero
     u32 local[SM_SCRIPT_LOCALS];   // script locals (SOP_IF_LOCAL), as bits
 } ScriptThread;
 

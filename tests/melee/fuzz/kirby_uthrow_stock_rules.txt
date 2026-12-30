@@ -1,0 +1,20 @@
+# Kirby's up throw in a stock match (Final Destination): the jump takes Kirby and Fox past the top blast zone. The game keeps both
+# in play (x2219_b2, claim melee.throw.kirby-hi-no-blast); the stock rules counted the top line themselves and KO'd both before the
+# release (EXT1228: "you can't do throws that move the opponent"). Fox must be launched (DamageFlyTop) and land (DownBoundU).
+# expect-status fox:DamageFlyTop fox:DownBoundU
+game melee
+fighters kirby fox
+stage last
+seed 1
+opp dummy
+skip_entry
+items off
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+place 10 0 0 0 1
+place 10 1 14 0 -1
+30 0 Z 0 0 0 0
+32 0 - 0 0 0 0
+60 0 - 0 127 0 0
+64 0 - 0 0 0 0
+240 0 - 0 0 0 0

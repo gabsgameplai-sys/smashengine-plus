@@ -5,7 +5,7 @@
 # app carries them next to itself. No protocols, no network, no encoders, muxers, filters or devices; LGPL (checked).
 # Research: research/release/network_ffmpeg_audit.md.
 #
-#   tools/macos/ffmpeg.sh            builds into $SM_MAC_FFMPEG (default /tmp/smashengine/macos/ffmpeg)
+#   tools/macos/ffmpeg.sh            builds into $SM_MAC_FFMPEG (default $SM_CACHE_DIR/build/macos/ffmpeg)
 #   then: PKG_CONFIG_PATH=$SM_MAC_FFMPEG/lib/pkgconfig cmake ... -DSM_VIDEO=ON
 #         (the app then links these instead of Homebrew's, whose FFmpeg is a GPL build with every protocol)
 #
@@ -13,15 +13,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PREFIX="${SM_MAC_FFMPEG:-/tmp/smashengine/macos/ffmpeg}"
-WORK="${SM_MAC_WORK:-/tmp/smashengine/macos}"
+PREFIX="${SM_MAC_FFMPEG:-${SM_CACHE_DIR:-/tmp/smashengine}/build/macos/ffmpeg}"
+WORK="${SM_MAC_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/macos}"
 JOBS="${JOBS:-6}"
 pin() { sed -n "s/^$1=//p" "$ROOT/tools/windows/build.sh" | head -1; }
 FFMPEG_VER=$(pin FFMPEG_VER) FFMPEG_SHA256=$(pin FFMPEG_SHA256) DAV1D_VER=$(pin DAV1D_VER) DAV1D_SHA256=$(pin DAV1D_SHA256)
 SRC="$WORK/src" B="$WORK/build"
 mkdir -p "$SRC" "$B" "$PREFIX"
 fetch() {   # fetch URL FILE SHA256: once into $SRC (the Windows build's download is reused when it is there)
-    local w="${SM_WIN_WORK:-/tmp/smashengine/windows}/src/$2"
+    local w="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}/src/$2"
     [[ -f "$SRC/$2" ]] || { [[ -f "$w" ]] && cp "$w" "$SRC/$2"; } || curl -fL --retry 3 -o "$SRC/$2" "$1"
     echo "$3  $SRC/$2" | shasum -a 256 -c - >/dev/null
 }

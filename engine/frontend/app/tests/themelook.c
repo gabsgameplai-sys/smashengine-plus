@@ -75,7 +75,7 @@ int main(int argc, char **argv)
     CHECK(themelook_save_theme(&t, &eff, &est, CSS_TH_LOOK | CSS_TH_STYLE, err, sizeof err));
     CssLook r;
     snprintf(p, sizeof p, "%s/look.toml", db);
-    CHECK(css_look_load(&r, p, err, sizeof err) && r.set == ((CssLookBits)1 << kfill) && r.fill_alpha == 0.9F);
+    CHECK(css_look_load(&r, p, err, sizeof err) && css_bits_count(&r.set) == 1 && css_look_is_set(&r, kfill) && r.fill_alpha == 0.9F);
     snprintf(p, sizeof p, "%s/style.txt", db);
     CssStyle rs = def;
     CHECK(css_style_read_file(&rs, p) == 1u << 11 && rs.name_scale == 1.5F);
@@ -86,12 +86,12 @@ int main(int argc, char **argv)
     CHECK(eff.fill_alpha == 0.9F && est.name_scale == 1.5F);
 
     // saving for all themes writes only the keys edited since the theme was applied: b's overrides stay b's
-    eff.name_alpha = 0.3F, eff.set |= (CssLookBits)1 << kalpha;
+    eff.name_alpha = 0.3F, css_look_mark(&eff, kalpha);
     CHECK(themelook_save_global(&t, &eff, &est, CSS_TH_LOOK, err, sizeof err));
     CssLook g;
     CHECK(css_look_load(&g, gl, err, sizeof err) && g.fill_alpha == 0.1F && g.name_alpha == 0.3F);
     snprintf(p, sizeof p, "%s/look.toml", db);
-    CHECK(css_look_load(&r, p, err, sizeof err) && r.set == ((CssLookBits)1 << kfill));   // (name alpha now equals the global: not an override)
+    CHECK(css_look_load(&r, p, err, sizeof err) && css_bits_count(&r.set) == 1 && css_look_is_set(&r, kfill));   // (name alpha now equals the global: not an override)
     themelook_set_theme(&t, "", "", &eff, &est);
     CHECK(eff.fill_alpha == 0.1F && eff.name_alpha == 0.3F);
 

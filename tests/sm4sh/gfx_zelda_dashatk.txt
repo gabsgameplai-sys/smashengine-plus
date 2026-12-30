@@ -1,0 +1,11 @@
+# R3-S4-YOSHIZELDA: Zelda's dash attack on a standing Fox: its effects (Nayru's sparks PtcZeldaAttackB, the flashes) against the game's
+# (the player: "jab and dash attack might have effects that are wrong"). Inputs and trace from the FX sweep (tools/sm4/s4fxsweep.py, zelda/dashatk).
+#   probes/cemu/run_probe.py --fxlog FILE tests/sm4sh/gfx_zelda_dashatk.txt out.jsonl --ticks 584
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+369 0 A 1 0
+371 0 - 0 0

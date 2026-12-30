@@ -42,6 +42,9 @@ typedef struct Bot {
                                    // players"): A on the port's CPU tag, then the token on cpu_fighter; once each a session
     u8 cpus_added;                 // (those done: a CPU there, or a human holds the port)
     const char *cpu_fighter;       // the CPUs' fighter (canonical id, the bot's game; NULL: the bot's own)
+    const char *const *seq_fighter; // nseq > 0: match n (the session's match_count) locks seq_fighter[n % nseq] from game
+    const s32 *seq_game;           // seq_game[n % nseq] instead of fighter / game (a playtest's order of matches replayed in one
+    s32 nseq;                      // process: tools/dev/backtoback.py --seq)
     s32 items_seen;                // most articles (projectiles) alive at once in any match view it read
     u64 frame;
     u64 start_sent;                // frame the pause START went out (0 = not yet)

@@ -254,6 +254,7 @@ void sm4sh_arti_act(World *w, Entity *e)
         return;
     }
     if (d->art == S4ART_LAYEGG) {
+        if (sm4sh_cext(v)->stop_victim > 0) return;   // (its fighter's stop holds its frame: sp_yoshi_n_egg_hit 492 .. 498 at 58, _jab 491 .. 494 at 57)
         x->frame += 1.0F;
         x->situation = x->frame == 1.0F ? 0 : 2;   // (the probe reads the ground on its second record alone: yoshi sp_n_egg 434)
         return;

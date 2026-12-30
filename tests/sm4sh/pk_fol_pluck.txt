@@ -1,0 +1,20 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-ai): two Pikmin thrown off the left edge are lost, then two Plucks
+# fill the line again (the plucked ones walking into it) and a run with the full line
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_pluck.txt --ticks 900
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 - 0 0
+350 0 B -1 0
+353 0 - 0 0
+420 0 B -1 0
+423 0 - 0 0
+520 0 B 0 0
+522 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0
+700 0 - 1 0
+740 0 - 0 0

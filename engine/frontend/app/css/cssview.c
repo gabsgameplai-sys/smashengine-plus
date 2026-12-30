@@ -34,6 +34,7 @@
 #include "../flag.h"
 #include "fsession.h"
 #include "gfx_gl.h"
+#include "gpuprof.h"
 #ifdef SM_GPU
 #include "cssgpu.h"
 #endif
@@ -76,6 +77,9 @@ CssStyle g_css_style = { 1.8F, 0.9F, 0.12F, 26.0F, 18.0F, 0.93F, 2.0F, 1.5F, 0.2
 // working one, and this frame's resolution of it against the background and the style (what the drawing reads).
 static CssLook s_look;     // what the select screen draws: the global look under the active theme's overrides, with the panel's edits
 static CssLook s_lk;
+// The LOW quality tier's lighter menus (cssview_set_lite, FRONTEND "Quality"): the pop-outs' soft shadow left out and the preset backdrop's
+// heavy passes made cheaper (bg_lite). Off at every other tier and in captures, which draw as before.
+static bool s_lite;
 static bool s_look_loaded;
 static char s_look_path[1024];
 
@@ -269,6 +273,19 @@ static u32 pal(const f32 *c, f32 a)
                 (u32)(clampf(a, 0, 1) * 255.0F + 0.5F));
 }
 static u32 fg(f32 a) { return pal(S.bg.fg, a); }
+// The players' boxes' fill (the look's box_fill): the background's paper at panel fill (the original), its palette's brightest or box_color at
+// box_alpha, or none (alpha 0).
+static u32 box_fill(void)
+{
+    if (s_lk.box_fill == CSS_BOX_FILL_LIGHT) {
+        f32 dk[3], md[3], br[3];
+        css_look_palette(&S.bg, dk, md, br);
+        return pal(br, s_lk.box_alpha);
+    }
+    if (s_lk.box_fill == CSS_BOX_FILL_COLOR) return pal(s_lk.box_color, s_lk.box_alpha);
+    if (s_lk.box_fill == CSS_BOX_FILL_NONE) return 0u;
+    return pal(S.bg.paper, s_lk.panel_fill);
+}
 
 static u32 franchise_color(s32 cell, u32 a)
 {
@@ -455,11 +472,20 @@ static void trans_start(s32 dir)
 
 // ---- update: towards the synced menus ----
 
+// $SM_CSS_CLOCK=SECONDS (dev, captures: tools/dev/uiperf.py's before/after pictures): the view's clock stands at that time and every
+// frame steps its easing by 1/60 s, so two runs' pictures compare pixel for pixel; < 0 when unset.
+static f32 css_clock(void)
+{
+    static f32 c = -2.0F;
+    if (c < -1.5F) c = SDL_getenv("SM_CSS_CLOCK") ? (f32)atof(SDL_getenv("SM_CSS_CLOCK")) : -1.0F;
+    return c;
+}
+
 static void update(f32 dt)
 {
     const MenuState *m = &S.m;
     const SessionContent *c = S.mc;
-    S.time += dt;
+    S.time = css_clock() >= 0.0F ? css_clock() : S.time + dt;
     if (S.tdir) {
         ensure_flow();
         static f32 slow = -1.0F;   // dev: $SM_CSS_TRANS_SLOW=N runs the in / out flow N times slower (frame sequences: $SM_SHOT_SEQ)
@@ -1104,10 +1130,9 @@ static bool cell_expand(s32 cell, BakedTex *bt, f32 amt[6], bool ready)
     if (e < 0) return false;
     const SessionFighter *f = &S.mc->roster[e];
     const char *id = fighter_id(f);
-    BakeSpec sp;
-    if (!id || !bakedart_spec(game, id, 0, &sp)) return false;
-    if (!bake_spec_expands(&sp)) return false;
-    memcpy(amt, sp.expand, sizeof sp.expand);
+    const BakeSpec *sp = id ? bakedart_spec_ref(game, id, 0) : NULL;
+    if (!sp || !bake_spec_expands(sp)) return false;
+    memcpy(amt, sp->expand, sizeof sp->expand);
     return !ready || bakedart_cell(game, f->kind, 0, id, S.m.theme_costume != 0, bt) == BAKEDART_READY;   // (its picture holds the margin the edges reach into)
 }
 
@@ -1137,7 +1162,7 @@ static bool cell_pop(s32 cell, BakedTex *bt)
 static void pop_shadow(const DrTex *t, const f32 *clip, s32 n, const f32 rect[4], const f32 *keep, const f32 *bound, s32 nb, f32 alpha)
 {
     enum { MAXP = 2 * SUBDIV_MAXV };
-    if (s_lk.pop_shadow <= 0.0F || alpha <= 0.0F || n < 3 || n > MAXP) return;
+    if (s_lite || s_lk.pop_shadow <= 0.0F || alpha <= 0.0F || n < 3 || n > MAXP) return;
     // the shadow's geometry reaches past the picture's rect by its blur, drop and contour (the shader reads 0 outside the art, so it
     // fades to nothing there instead of ending on the rect's straight edge): the pieces are cut from the rect grown by that much
     const f32 reach = (s_lk.pop_shadow_size + fmaxf(fabsf(s_lk.pop_shadow_dx), fabsf(s_lk.pop_shadow_dy)) + s_lk.pop_rim_size) * uu();
@@ -1395,7 +1420,24 @@ static void draw_preparing(void)
     }
 }
 
-// A player's token: its colour, "P2"; a CPU's says "CP2" on a grey rim (as the games mark theirs).
+// Whether the background is light (the look's token_text auto). A game's own menu backdrop (s_bd_req) is a picture whose colours no preset holds:
+// Brawl's character select (brawl:css) is the light one, unless the theme's look recolours it (BgParams bd_on: its base and ink colours then);
+// the other backdrops are dark. Else the preset's: the luminance of its ground's two colours and the palette's darkest and brightest.
+static f32 luma3(const f32 *c) { return 0.2126F * c[0] + 0.7152F * c[1] + 0.0722F * c[2]; }
+static bool bg_light(void)
+{
+    if (s_bd_req) return S.bg.bd_on > 0.5F ? 0.5F * (luma3(S.bg.bd_base) + luma3(S.bg.bd_ink)) > 0.5F : !strcmp(s_bd_req, "brawl:css");
+    f32 dk[3], md[3], br[3];
+    css_look_palette(&S.bg, dk, md, br);
+    return 0.25F * (luma3(S.bg.bg0) + luma3(S.bg.bg1) + luma3(dk) + luma3(br)) > 0.5F;
+}
+static u32 token_ink(void)
+{
+    const bool white = s_lk.token_text == CSS_TOKEN_TEXT_WHITE || (s_lk.token_text == CSS_TOKEN_TEXT_AUTO && bg_light());
+    return white ? rgba(255, 255, 255, 255) : rgba(0, 0, 0, 255);
+}
+
+// A player's token: its colour, "P2"; a CPU's says "CP2" on a grey rim (as the games mark theirs). The text black, or white (the look's token_text).
 static void token(f32 x, f32 y, s32 i, s32 tag)
 {
     const f32 u = uu(), tr = 11.0F * u;
@@ -1404,7 +1446,7 @@ static void token(f32 x, f32 y, s32 i, s32 tag)
     dr_disc(x, y, tr, hexc(kPlayerRGB[i], 255));
     char t[4] = { 'P', (char)('1' + i), 0 };
     char tc[4] = { 'C', 'P', (char)('1' + i), 0 };
-    dr_text_c(x, y - (cpu ? 4.0F : 5.0F) * u, (cpu ? 8.0F : 10.0F) * u, rgba(0, 0, 0, 255), cpu ? tc : t);
+    dr_text_c(x, y - (cpu ? 4.0F : 5.0F) * u, (cpu ? 8.0F : 10.0F) * u, token_ink(), cpu ? tc : t);
     if (tag > 0) {   // Half n Half: which of the player's two fighters this cell is, a small white badge on the token's lower right
         const f32 bx = x + 0.8F * tr, by = y + 0.8F * tr, br = 6.5F * u;
         char n[2] = { (char)('0' + tag), 0 };
@@ -1414,12 +1456,130 @@ static void token(f32 x, f32 y, s32 i, s32 tag)
     }
 }
 
+// The player colour's blend (the look's glow_blend at glow_strength): a glow's share drawn plain (pass 0) and blended onto what is under it
+// (pass 1, between dr_blend_begin and _end); with no blend (normal, or strength 0) pass 0 alone, the plain colour as always.
+static s32 glow_passes(void) { return s_lk.glow_blend > 0 && s_lk.glow_strength > 0.0F ? 2 : 1; }
+static f32 glow_share(s32 pass) { const f32 s = glow_passes() > 1 ? clampf(s_lk.glow_strength, 0.0F, 1.0F) : 0.0F; return pass ? s : 1.0F - s; }
+
+// A cell's art polygon (draw_tile's: the cell's polygon at 0.9 cut to the art's hexagon; with an edge expansion, the hexagon with those edges pushed
+// out): where its picture is drawn, which the rings stay outside of. Returns its corner count (at most 2 * SUBDIV_MAXV).
+static s32 art_poly(const DCell *d, f32 *out)
+{
+    const f32 R = S.g.R, scale = d->land > 0.0F ? ease_back(d->land) : 1.0F;
+    f32 sc = d->sc;
+    if (S.u < 1.0F) sc = fminf(sc, sqrtf(poly_area(d->poly, d->n) / (2.598F * R * R)));
+    const f32 rr = 0.9F * R * sc * scale, cr = cosf(d->rot), sr = sinf(d->rot);
+    f32 vtx[6][2], hex[12];
+    for (s32 j = 0; j < 6; j++) {
+        const f32 a = (f32)M_PI / 6.0F + (f32)j * (f32)M_PI / 3.0F, lx = rr * S.g.sx * cosf(a), ly = pad_ly(rr * S.g.sy * sinf(a));
+        vtx[j][0] = lx * cr - ly * sr, vtx[j][1] = lx * sr + ly * cr;
+        hex[2 * j] = d->wx + vtx[j][0], hex[2 * j + 1] = d->wy + vtx[j][1];
+    }
+    BakedTex xb;
+    f32 xamt[6];
+    BakeExpand ex;
+    if (d->fighter >= 0 && d->land > 0.0F && cell_expand(d->fighter, &xb, xamt, true) && bake_expand_geom(vtx, xamt, 1.8F * rr, &ex)) {
+        for (s32 j = 0; j < 12; j += 2) out[j] = d->wx + ex.hex[j], out[j + 1] = d->wy + ex.hex[j + 1];
+        return 6;
+    }
+    inset(d->poly, d->n, 0.9F, out, NULL, NULL);
+    if (d->fighter < 0 || d->land <= 0.0F) return d->n;   // (no art: the polygon at 0.9)
+    const s32 n = clip_convex(out, d->n, hex, 6, 2 * SUBDIV_MAXV);
+    if (n >= 3) return n;
+    inset(d->poly, d->n, 0.9F, out, NULL, NULL);
+    return d->n;
+}
+
+// A convex polygon grown by dist along its edges' outward normals (each corner where its two edges' offsets meet, the mitre capped as dr_outline
+// caps it): a ring of width w round a shape, outside it, is dr_outline of the shape grown by w / 2.
+static void grow_poly(const f32 *xy, s32 n, f32 dist, f32 *out)
+{
+    f32 cx = 0.0F, cy = 0.0F;
+    for (s32 i = 0; i < n; i++) cx += xy[2 * i] / (f32)n, cy += xy[2 * i + 1] / (f32)n;
+    for (s32 i = 0; i < n; i++) {
+        const s32 a = (i + n - 1) % n, b = (i + 1) % n;
+        f32 e0x = xy[2 * i] - xy[2 * a], e0y = xy[2 * i + 1] - xy[2 * a + 1], e1x = xy[2 * b] - xy[2 * i], e1y = xy[2 * b + 1] - xy[2 * i + 1];
+        f32 l0 = sqrtf(e0x * e0x + e0y * e0y), l1 = sqrtf(e1x * e1x + e1y * e1y);
+        if (l0 < 1e-5F) e0x = e1x, e0y = e1y, l0 = l1;
+        if (l1 < 1e-5F) e1x = e0x, e1y = e0y, l1 = l0;
+        if (l0 < 1e-5F) { out[2 * i] = xy[2 * i], out[2 * i + 1] = xy[2 * i + 1]; continue; }
+        f32 n0x = -e0y / l0, n0y = e0x / l0, n1x = -e1y / l1, n1y = e1x / l1;
+        if (n0x * (xy[2 * i] - cx) + n0y * (xy[2 * i + 1] - cy) < 0.0F) n0x = -n0x, n0y = -n0y;   // (outward: away from the middle)
+        if (n1x * (xy[2 * i] - cx) + n1y * (xy[2 * i + 1] - cy) < 0.0F) n1x = -n1x, n1y = -n1y;
+        f32 mx = n0x + n1x, my = n0y + n1y, ml = sqrtf(mx * mx + my * my);
+        if (ml < 1e-4F) mx = n1x, my = n1y;
+        else mx /= ml, my /= ml;
+        const f32 dd = fmaxf(mx * n1x + my * n1y, 0.35F);
+        out[2 * i] = xy[2 * i] + mx * dist / dd, out[2 * i + 1] = xy[2 * i + 1] + my * dist / dd;
+    }
+}
+
+// The players' selection hexagons in the player colour, `gp` the blend's pass (glow_passes): the lock's flash and outline, the hover's glow and
+// outline. The outlines and glows lie outside the cell's art polygon (art_poly, grown by half their width: grow_poly), round the picture the tile
+// shows, so none of them cuts into it (2026-12-29; they were centred on the cell's edge, inside the picture by half their width).
+static void draw_rings(s32 gp)
+{
+    enum { MAXP = 2 * SUBDIV_MAXV };
+    const f32 u = uu(), share = glow_share(gp), gain = s_lk.glow_gain;
+    if (share <= 0.0F) return;
+    f32 art[2 * MAXP], ring[2 * MAXP];
+    const f32 pulse = 0.8F + 0.2F * sinf(S.time * 6.0F);
+    for (s32 i = 0; i < CSSV_NP; i++) {
+        const Player *pl = &S.pl[i];
+        if (!pl->active) continue;
+        s32 cells[2], tags[2], nc = 0;
+        if (pl->fighter1 >= 0) cells[nc] = pl->fighter1, tags[nc++] = 1;
+        if (pl->locked && pl->fighter >= 0) cells[nc] = pl->fighter, tags[nc++] = S.m.hnh ? 2 : 0;
+        for (s32 k = 0; k < nc; k++) {
+            if (cells[k] < 0 || cells[k] >= S.g.ncell) continue;
+            s32 q = S.g.slot_of[cells[k]], c = q >= 0 ? s_cell_of_slot[q] : -1;
+            if (c < 0) continue;
+            const DCell *d = &s_cells[c];
+            const u32 pc = hexc(kPlayerRGB[i], (u32)(255.0F * share + 0.5F));
+            const s32 n = art_poly(d, art);
+            f32 a = pl->lock_t / 0.25F, b = pl->lock_t / 0.45F;
+            if (tags[k] == 1) a = b = 1.0F;   // (the first fighter's lock was a while ago: no flash)
+            if (a < 1.0F && gp == 0) dr_poly(art, n, rgba(255, 255, 255, (u32)(180.0F * (1.0F - a))));   // (the flash over the picture)
+            const f32 w = 4.0F * u * d->sc;
+            if (b < 1.0F) {   // (the ring going out from the cell as it locks)
+                const f32 wb = 5.0F * u * (1.0F - b) + 1.0F;
+                grow_poly(art, n, 0.5F * w + 0.9F * b * S.g.R * d->sc + 0.5F * wb, ring);
+                dr_outline(ring, n, wb, with_alpha(pc, (1.0F - b) * gain));
+            }
+            grow_poly(art, n, 0.5F * w, ring);
+            dr_outline(ring, n, w, pc);
+        }
+    }
+    for (s32 i = 0; i < CSSV_NP; i++) {
+        const Player *pl = &S.pl[i];
+        if (!pl->active || pl->locked || pl->slot < 0 || s_cell_of_slot[pl->slot] < 0) continue;
+        s32 stack = 0;
+        for (s32 k = 0; k < i; k++) stack += S.pl[k].active && !S.pl[k].locked && S.pl[k].slot == pl->slot;
+        const DCell *d = &s_cells[s_cell_of_slot[pl->slot]];
+        const u32 pc = hexc(kPlayerRGB[i], (u32)(255.0F * share + 0.5F));
+        const s32 n = art_poly(d, art);
+        const f32 w = 3.0F * u * d->sc, o = (f32)stack * (w + 1.5F * u * d->sc);   // (players on one cell: each one's outline outside the last's)
+        grow_poly(art, n, o + 8.0F * u * d->sc, ring);
+        dr_outline(ring, n, 16.0F * u * d->sc, with_alpha(pc, 0.14F * pulse * gain));
+        grow_poly(art, n, o + 4.5F * u * d->sc, ring);
+        dr_outline(ring, n, 9.0F * u * d->sc, with_alpha(pc, 0.3F * pulse * gain));
+        grow_poly(art, n, o + 0.5F * w, ring);
+        dr_outline(ring, n, w, pc);
+    }
+}
+
 // rings: the players' selection hexagons (the hover's glow and outline, the lock's flash and outline); else the locked players' tokens ("P1" badges).
 static void draw_players(bool rings)
 {
-    const f32 u = uu(), R = S.g.R;
-    f32 in[2 * SUBDIV_MAXV], out[2 * SUBDIV_MAXV];
-    const f32 pulse = 0.8F + 0.2F * sinf(S.time * 6.0F);
+    if (rings) {
+        for (s32 gp = 0; gp < glow_passes(); gp++) {
+            if (gp) dr_blend_begin(s_lk.glow_blend);
+            draw_rings(gp);
+            if (gp) dr_blend_end();
+        }
+        return;
+    }
+    const f32 R = S.g.R;
     static const f32 kAng[CSSV_NP] = { 3.927F, 5.498F, 2.967F, 0.175F };
     for (s32 i = 0; i < CSSV_NP; i++) {
         const Player *pl = &S.pl[i];
@@ -1433,56 +1593,54 @@ static void draw_players(bool rings)
             s32 q = S.g.slot_of[cells[k]], c = q >= 0 ? s_cell_of_slot[q] : -1;
             if (c < 0) continue;
             const DCell *d = &s_cells[c];
-            const u32 pc = hexc(kPlayerRGB[i], 255);
-            inset(d->poly, d->n, 0.95F, in, NULL, NULL);
-            if (rings) {
-                f32 a = pl->lock_t / 0.25F, b = pl->lock_t / 0.45F;
-                if (tags[k] == 1) a = b = 1.0F;   // (the first fighter's lock was a while ago: no flash)
-                if (a < 1.0F) dr_poly(in, d->n, rgba(255, 255, 255, (u32)(180.0F * (1.0F - a))));
-                if (b < 1.0F) {
-                    inset(d->poly, d->n, g_css_style.cell_gap + 0.9F * b, out, NULL, NULL);
-                    dr_outline(out, d->n, 5.0F * u * (1.0F - b) + 1.0F, with_alpha(pc, 1.0F - b));
-                }
-                dr_outline(in, d->n, 4.0F * u * d->sc, pc);
-            } else {
-                f32 r = 0.68F * R * d->sc;
-                // (both of a player's fighters on one cell: the second's token a little round from the first's)
-                const f32 ang = kAng[i] + (k == 1 && cells[0] == cells[1] ? 0.55F : 0.0F);
-                token(d->wx + r * cosf(ang + S.g.th), d->wy + r * sinf(ang + S.g.th), i, tags[k]);
-            }
+            f32 r = 0.68F * R * d->sc;
+            // (both of a player's fighters on one cell: the second's token a little round from the first's)
+            const f32 ang = kAng[i] + (k == 1 && cells[0] == cells[1] ? 0.55F : 0.0F);
+            token(d->wx + r * cosf(ang + S.g.th), d->wy + r * sinf(ang + S.g.th), i, tags[k]);
         }
-    }
-    if (!rings) return;
-    for (s32 i = 0; i < CSSV_NP; i++) {
-        const Player *pl = &S.pl[i];
-        if (!pl->active || pl->locked || pl->slot < 0 || s_cell_of_slot[pl->slot] < 0) continue;
-        s32 stack = 0;
-        for (s32 k = 0; k < i; k++) stack += S.pl[k].active && !S.pl[k].locked && S.pl[k].slot == pl->slot;
-        const DCell *d = &s_cells[s_cell_of_slot[pl->slot]];
-        const u32 pc = hexc(kPlayerRGB[i], 255);
-        inset(d->poly, d->n, 0.95F - 0.07F * (f32)stack, in, NULL, NULL);
-        inset(d->poly, d->n, 1.0F + 0.02F * (f32)stack, out, NULL, NULL);
-        dr_outline(out, d->n, 16.0F * u * d->sc, with_alpha(pc, 0.14F * pulse));
-        dr_outline(out, d->n, 9.0F * u * d->sc, with_alpha(pc, 0.3F * pulse));
-        dr_outline(in, d->n, 3.0F * u * d->sc, pc);
     }
 }
 
+// The players' cursors (the look's [cursor]): a filled triangle in the player's colour with its tip at the synced point, its edge in a contrasting
+// colour (or the arrow it was); a locked player's cursor is put away smaller (cursor locked_size), its token gone.
 static void draw_cursors(void)
 {
     const f32 u = uu();
     for (s32 i = CSSV_NP - 1; i >= 0; i--) {
         const Player *pl = &S.pl[i];
         if (!pl->active || css_is_cpu(&S.m, i)) continue;   // (a CPU has no cursor)
-        // a locked player's cursor is put away: a small ghost (it can still reach the rules and tabs)
-        const f32 x = pl->px, y = pl->py, k = (pl->locked ? 0.6F : 1.15F) * u, e = 2.2F * u * (pl->locked ? 0.6F : 1.0F);
-        const u32 pc = hexc(kPlayerRGB[i], pl->locked ? 150 : 255), ink = rgba(0, 0, 0, pl->locked ? 120 : 230);
-        dr_tri(x - e * 0.6F, y - e * 1.4F, x - e * 0.6F, y + 24 * k + e, x + 18 * k + e * 1.3F, y + 17 * k + e * 0.4F, ink);
-        dr_tri(x + 6 * k, y + 14 * k, x + 11 * k, y + 13 * k, x + 15 * k + e, y + 27 * k + e, ink);
-        dr_tri(x + 6 * k, y + 14 * k, x + 15 * k + e, y + 27 * k + e, x + 10 * k - e, y + 29 * k + e, ink);
-        dr_tri(x, y, x, y + 24 * k, x + 18 * k, y + 17 * k, pc);
-        dr_tri(x + 7 * k, y + 15 * k, x + 10 * k, y + 14 * k, x + 14 * k, y + 26 * k, pc);
-        dr_tri(x + 7 * k, y + 15 * k, x + 14 * k, y + 26 * k, x + 11 * k, y + 27 * k, pc);
+        // a locked player's cursor is put away: a smaller ghost (it can still reach the rules and tabs)
+        const f32 lk = clampf(s_lk.cursor_locked, 0.3F, 1.5F) / 0.6F;   // (the edge's and the ghost's dimming kept as they were at 0.6)
+        const f32 x = pl->px, y = pl->py, k = (pl->locked ? 0.6F * lk : 1.15F) * u, e = s_lk.cursor_edge * u * (pl->locked ? 0.6F * lk : 1.0F);
+        const u32 pc = hexc(kPlayerRGB[i], pl->locked ? 150 : 255), ink = pal(s_lk.cursor_edge_color, pl->locked ? 120.0F / 255.0F : 230.0F / 255.0F);
+        if (s_lk.cursor_shape == CSS_CURSOR_ARROW) {
+            if (e > 0.0F) {
+                dr_tri(x - e * 0.6F, y - e * 1.4F, x - e * 0.6F, y + 24 * k + e, x + 18 * k + e * 1.3F, y + 17 * k + e * 0.4F, ink);
+                dr_tri(x + 6 * k, y + 14 * k, x + 11 * k, y + 13 * k, x + 15 * k + e, y + 27 * k + e, ink);
+                dr_tri(x + 6 * k, y + 14 * k, x + 15 * k + e, y + 27 * k + e, x + 10 * k - e, y + 29 * k + e, ink);
+            }
+            dr_tri(x, y, x, y + 24 * k, x + 18 * k, y + 17 * k, pc);
+            dr_tri(x + 7 * k, y + 15 * k, x + 10 * k, y + 14 * k, x + 14 * k, y + 26 * k, pc);
+            dr_tri(x + 7 * k, y + 15 * k, x + 14 * k, y + 26 * k, x + 11 * k, y + 27 * k, pc);
+        } else {
+            // the triangle: its tip at the point, pointing up and left as the arrow did (its other two corners down and right), the edge the
+            // triangle grown about its middle under it, so the border is about the edge's width along each side (wider past the sharp tip)
+            const f32 t[6] = { x, y, x + 4.0F * k, y + 22.0F * k, x + 16.0F * k, y + 16.0F * k };   // (a slim isosceles: 35 degrees at the tip)
+            if (e > 0.0F) {
+                f32 o[6];
+                const f32 cx = (t[0] + t[2] + t[4]) / 3.0F, cy = (t[1] + t[3] + t[5]) / 3.0F;
+                f32 inr = 1e30F;   // (the middle's least distance to a side: grown by e / inr, each side moves out by about e)
+                for (s32 j = 0; j < 3; j++) {
+                    const s32 jn = (j + 1) % 3;
+                    const f32 ex = t[2 * jn] - t[2 * j], ey = t[2 * jn + 1] - t[2 * j + 1], l = sqrtf(ex * ex + ey * ey);
+                    if (l > 1e-4F) inr = fminf(inr, fabsf((cx - t[2 * j]) * ey - (cy - t[2 * j + 1]) * ex) / l);
+                }
+                const f32 g = inr > 1e-3F ? (inr + e) / inr : 1.0F;
+                for (s32 j = 0; j < 3; j++) o[2 * j] = cx + (t[2 * j] - cx) * g, o[2 * j + 1] = cy + (t[2 * j + 1] - cy) * g;
+                dr_tri(o[0], o[1], o[2], o[3], o[4], o[5], ink);
+            }
+            dr_tri(t[0], t[1], t[2], t[3], t[4], t[5], pc);
+        }
         const s32 cq = S.m.carry[i];
         if (cq >= 0 && css_is_cpu(&S.m, cq)) {   // carrying a CPU's token: it hangs off the cursor (its own put away)
             const f32 kk = 1.15F * u;
@@ -2068,7 +2226,7 @@ static void draw_test_boxes(void)
         const f32 hw = 0.9F * r0 * sx, hh = 0.9F * r0 * L->panel_k, from = S.H + hh;
         cy = from + (cy - from) * smooth01(clampf(ui_k() * 1.4F, 0.0F, 1.0F));
         const u32 pc = hexc(0x9aa3b8, 255);
-        dr_rect(cx - hw, cy - hh, 2.0F * hw, 2.0F * hh, pal(S.bg.paper, s_lk.panel_fill));
+        if (box_fill() >> 24) dr_rect(cx - hw, cy - hh, 2.0F * hw, 2.0F * hh, box_fill());
         dr_frame(cx - hw, cy - hh, 2.0F * hw, 2.0F * hh, s_lk.panel_outline * u, pc);
         if (sx > 0.97F) {
             char t[8];
@@ -2207,10 +2365,23 @@ static void draw_emblem(s32 i, s32 sl, const PSlot *ps, const f32 *v, u32 pc)
     for (s32 j = 1; j < 6; j++) x0 = fminf(x0, v[2 * j]), x1 = fmaxf(x1, v[2 * j]), y0 = fminf(y0, v[2 * j + 1]), y1 = fmaxf(y1, v[2 * j + 1]);
     const f32 bw = S.m.hnh ? 0.5F * (x1 - x0) : x1 - x0, bh = y1 - y0;
     const f32 side = s_lk.emblem_size * fminf(bw, bh), ex = ps->cx, ey = 0.5F * (y0 + y1) + s_lk.emblem_y * bh;
+    // the look's emblem_blend: emblem_strength of it blended onto the box (dr_blend_image, the picture fitted in the square as CONTAIN fits it),
+    // the rest drawn plainly; where the blend can't be had (the GL backend), all of it plainly
+    const f32 bs = s_lk.emblem_blend > 0 ? clampf(s_lk.emblem_strength, 0.0F, 1.0F) : 0.0F;
+    bool blended = false;
+    u32 tw = 0, th = 0;
+    const uintptr_t tex = bs > 0.0F ? models_image_tex(S.models, id, &tw, &th) : 0;   // (the native handle: dr_blend_image's shader samples it)
+    if (tex) {
+        const f32 fw = side * fminf(1.0F, (f32)iw / (f32)ih), fh = side * fminf(1.0F, (f32)ih / (f32)iw);
+        const DrTex t = { tex, false, false, 0.0F, { 0.0F, 0.0F, 1.0F, 1.0F } };   // (a UI image: 2D, straight alpha)
+        blended = dr_blend_image(&t, ex - 0.5F * fw, ey - 0.5F * fh, fw, fh, with_alpha(pc, a * bs), s_lk.emblem_blend);
+    }
+    const f32 pa = blended ? a * (1.0F - bs) : a;
+    if (pa <= 0.0F) return;
     dr_flush();
     static UiDrawList dl;
     dl.count = 0;
-    uidl_image(&dl, (ex - 0.5F * side) / S.g.k + S.g.ux0, (ey - 0.5F * side) / S.g.k + S.g.uy0, side / S.g.k, side / S.g.k, id, with_alpha(pc, a),
+    uidl_image(&dl, (ex - 0.5F * side) / S.g.k + S.g.ux0, (ey - 0.5F * side) / S.g.k + S.g.uy0, side / S.g.k, side / S.g.k, id, with_alpha(pc, pa),
                UI_IMGF_CONTAIN);
     ui_render_draw(&dl, (u32)S.W, (u32)S.H);
 }
@@ -2329,13 +2500,19 @@ static void draw_panel_hex(s32 i, s32 pass)
     }
     if (pass == PANEL_PASS_BOX) {
         for (s32 k = 0; k < 6; k++) gl[2 * k] = cx + (v[2 * k] - cx) * 1.04F, gl[2 * k + 1] = cy + (v[2 * k + 1] - cy) * 1.04F;
-        dr_outline(gl, 6, 12.0F * u, with_alpha(pc, s_lk.panel_glow));
-        if (pl->locked) {   // the glow: wide soft outlines out from the edge, brightening as the box pops
-            const f32 g = clampf(pl->lock_t / (PANEL_POP_S * 0.6F), 0.0F, 1.0F);
-            static const f32 kW[4] = { 34.0F, 24.0F, 15.0F, 8.0F }, kA[4] = { 0.07F, 0.11F, 0.18F, 0.3F };
-            for (s32 k = 0; k < 4; k++) dr_outline(v, 6, kW[k] * u, with_alpha(pc, kA[k] * g));
+        for (s32 gp = 0; gp < glow_passes(); gp++) {   // (the look's glow_blend: the plain share, then the blended one)
+            const f32 sh = glow_share(gp) * s_lk.glow_gain;
+            if (sh <= 0.0F) continue;
+            if (gp) dr_blend_begin(s_lk.glow_blend);
+            dr_outline(gl, 6, 12.0F * u, with_alpha(pc, s_lk.panel_glow * sh));
+            if (pl->locked) {   // the glow: wide soft outlines out from the edge, brightening as the box pops
+                const f32 g = clampf(pl->lock_t / (PANEL_POP_S * 0.6F), 0.0F, 1.0F);
+                static const f32 kW[4] = { 34.0F, 24.0F, 15.0F, 8.0F }, kA[4] = { 0.07F, 0.11F, 0.18F, 0.3F };
+                for (s32 k = 0; k < 4; k++) dr_outline(v, 6, kW[k] * u, with_alpha(pc, kA[k] * g * sh));
+            }
+            if (gp) dr_blend_end();
         }
-        dr_poly(v, 6, pal(S.bg.paper, s_lk.panel_fill));
+        if (box_fill() >> 24) dr_poly(v, 6, box_fill());
         for (s32 sl = 0; sl < (m->hnh ? 2 : 1); sl++) {   // the fighters' series emblems on the box's paper, under everything else in it
             PSlot ps;
             pslot(pl, i, sl, cx, r, &ps);
@@ -2416,7 +2593,7 @@ static void draw_panel_hex(s32 i, s32 pass)
         if (!wg) dr_rect(cx - 0.42F * r, tcy + 0.30F * r, 0.84F * r, 1.5F * u, with_alpha(franchise_color(cell, 255), 0.8F));
         DrTex t;
         f32 asp;
-        if (hexw) dr_poly(hexp, 6, pal(S.bg.paper, s_lk.panel_fill));   // (the window's backing, over the roster's cells)
+        if (hexw && (box_fill() >> 24)) dr_poly(hexp, 6, box_fill());   // (the window's backing, over the roster's cells)
         if (ps.art) {   // WEEB TRASH: the character's picture in the box's top right, behind the fighter (2026-12-22; it was over it, on the right)
             DrTex at;
             f32 aasp;
@@ -3672,6 +3849,20 @@ s32 css_bg_list(char names[][64], s32 max) { return bg_preset_list(names, max); 
 void cssview_set_instant(bool on) { S.instant = on, bg_set_sync(on); }
 void cssview_hold(f32 u) { s_hold = u; }
 void cssview_set_settle(bool on) { s_settle = on; }
+void cssview_set_lite(bool on) { s_lite = on; }
+
+// The preset backdrop as the LOW tier draws it: its flames, scene and bloom redrawn every other frame at most (the grade still every
+// frame: bg.h update_every) and its scene at no more than the window's resolution (supersample 1). The look's own otherwise. On GL
+// the LOW backdrop is also drawn at half the window's size and scaled up (bg_render_small).
+static const BgParams *bg_lite(const BgParams *p)
+{
+    if (!s_lite) return p;
+    static BgParams q;
+    q = *p;
+    if (q.update_every < 2) q.update_every = 2;
+    if (q.supersample > 1.0F) q.supersample = 1.0F;
+    return &q;
+}
 void cssview_set_names(bool on) { s_names = on; }
 void cssview_set_train_rel(bool on) { s_train_rel = on; }
 bool cssview_names(void) { return s_names; }
@@ -3761,15 +3952,13 @@ static bool bd_bg(u32 fb_w, u32 fb_h, bool window)
     if (window && s_win_req) {
         themebd_set_look(NULL);
         themebd_set_ult_params(NULL);
-        if (themebd_draw_in(1, s_win_req, S.time, fb_w, fb_h)) dr_capture_window(S.fbo, (s32)fb_w, (s32)fb_h);
-        else s_win_req = NULL;   // (not asked for again)
+        if (themebd_draw_in(1, s_win_req, S.time, fb_w, fb_h)) dr_capture_window(S.fbo, (s32)fb_w, (s32)fb_h);   // (a failure: none this frame; themebd retries a few times)
     }
     themebd_set_look(&lk);   // (a night variant's colours, from its preset)
     themebd_set_ult_params(&ut);
     themebd_set_ult_band(S.bg.uc_band > 0.5F);
-    if (themebd_draw(s_bd_req, S.time, fb_w, fb_h)) return true;
-    s_bd_req = NULL;
-    return false;
+    return themebd_draw(s_bd_req, S.time, fb_w, fb_h);   // (a failure: the preset draws this frame; themebd tries the backdrop again a few times, so a launch's
+                                                         // first failed try (its cache or the GPU not ready yet) doesn't leave the default backdrop up)
 }
 #endif
 
@@ -4047,6 +4236,7 @@ static void draw_windows(void)
 static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
 {
     prof(-1);
+    gpuprof_section(GP_CSS_BG);
     dr_set_target(S.fbo);
     update(dt);
     look_resolve();
@@ -4087,7 +4277,7 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
         if (s_lk.comp_rim > 0.0F) dr_capture_backdrop(S.fbo, (s32)fb_w, (s32)fb_h);
     } else if (S.bg_ok) {
         bg_want_brightness(bright_on());
-        bg_render(&S.bg, S.time, fb_w, fb_h, S.fbo);
+        bg_render_small(bg_lite(&S.bg), S.time, fb_w, fb_h, S.fbo, s_lite ? 0.5F : 1.0F);
         S.bg_ms = bg_last_ms();
         if (s_lk.comp_rim > 0.0F) dr_capture_backdrop(S.fbo, (s32)fb_w, (s32)fb_h);
     } else if (gl) {
@@ -4100,9 +4290,10 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
         cg_canvas_pass(true, 0x0e / 255.0F, 0x0e / 255.0F, 0x18 / 255.0F);   // (open already after any background: this clears only a plain one)
     }
 #endif
-    prof(0);
     if (s_lk.names && s_lk.backing_mode == 1) dr_capture_bg_full(S.fbo, (s32)fb_w, (s32)fb_h);   // (the names' cut-out bands show it)
     else dr_bg_full_drop();
+    prof(0);
+    gpuprof_section(GP_CSS_GRID);
     dr_begin(S.W, S.H);
     composite_setup();
     if (flow_debug()) {   // ($SM_FLOW_DEBUG: the background drawn as always, then covered black)
@@ -4125,6 +4316,7 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
     }
     dr_flush();
     prof(1);
+    gpuprof_section(GP_CSS_PANELS);
     // behind the stage select (flow done) it is the grid alone: no players' hexagons, Random button or rules bar
     const bool bare = s_behind && !S.tdir;
     if (!bare) {
@@ -4149,9 +4341,11 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
         draw_bar();
         dr_flush();
     }
+    gpuprof_section(GP_CSS_CURSORS);
     if (css) draw_cursors();
     dr_flush();
     prof(2);
+    gpuprof_section(GP_CSS_POST);
     if (gl) {
         glBindFramebuffer(GL_FRAMEBUFFER, S.fbo);
         glViewport(0, 0, (GLsizei)fb_w, (GLsizei)fb_h);
@@ -4419,7 +4613,7 @@ bool cssview_backdrop(u32 fb_w, u32 fb_h)
         image_draw(fb_w, fb_h);
     } else if (S.bg_ok) {
         bg_want_brightness(false);
-        bg_render(&S.bg, S.time, fb_w, fb_h, S.fbo);
+        bg_render_small(bg_lite(&S.bg), S.time, fb_w, fb_h, S.fbo, s_lite ? 0.5F : 1.0F);
     } else if (gl) {
         glClearColor(0x0e / 255.0F, 0x0e / 255.0F, 0x18 / 255.0F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
@@ -4441,6 +4635,7 @@ bool cssview_frame(const FSession *s, Models *models, u32 fb_w, u32 fb_h)
     if (s->content->css.poster || s->content->css.profile) return false;   // the poster layout (csslattice.h) is the session's own draw list
     u64 now = SDL_GetTicksNS();
     f32 dt = S.last_ns ? clampf((f32)((f64)(now - S.last_ns) * 1e-9), 0.0F, 0.05F) : 1.0F / 60.0F;
+    if (css_clock() >= 0.0F) dt = 1.0F / 60.0F;
     S.last_ns = now;
     const bool css = s->st.phase == SESSION_CSS;
     const bool reveal = s_reveal >= 0.0F && (s->st.phase == SESSION_MATCH || s->st.phase == SESSION_LOADING) && !gfx_backend_is_gl();
@@ -4553,6 +4748,7 @@ bool cssview_frame(const FSession *s, Models *models, u32 fb_w, u32 fb_h)
 #ifdef SM_GPU
     if (!gfx_backend_is_gl()) cg_blit_alpha(reveal || appear), cg_frame_end(true), cg_blit_alpha(false);
 #endif
+    gpuprof_section(GP_UI);
     return true;
 }
 
@@ -4617,7 +4813,7 @@ bool cssview_lineup_frame(const CssLineup *l, Models *models, u32 fb_w, u32 fb_h
     const f32 gv = l->backdrop == CSSV_BACK_GREY ? clampf(l->grey, 0.0F, 1.0F) : 0.0F;
     if (l->backdrop == CSSV_BACK_PRESET && S.bg_ok) {
         bg_want_brightness(false);
-        bg_render(&S.bg, S.time, fb_w, fb_h, S.fbo);
+        bg_render_small(bg_lite(&S.bg), S.time, fb_w, fb_h, S.fbo, s_lite ? 0.5F : 1.0F);
         S.bg_ms = bg_last_ms();
     } else if (gl) {
         glBindFramebuffer(GL_FRAMEBUFFER, S.fbo);

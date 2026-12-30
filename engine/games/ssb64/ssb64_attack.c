@@ -768,7 +768,12 @@ static void throw_set(World *w, Entity *e, bool forward)
     S64_FLAG(e, 1) = 0;
     if (ssb64_char(w, e)->base.kind == 3)   // nFTKindSamus (ref: ftCommonThrowSetStatus)
         ssb64_fx_attach(w, e, SSB64_EFX_SAMUS_GRAPPLE_BEAM_GLOW, v3(0.0F, 0.0F, 0.0F), 0, 0.0F);
-    // another game's fighter keeps its captured pose on the heavy-item joint until the release (sm_xhit.h)
+    // another game's fighter: its own thrown pose on the heavy-item joint until the release (sm_xhit.h xg_hold_thrown)
+    // (Donkey Kong's forward throw is the cargo's pickup, which another game's fighter isn't carried through: it keeps its captured pose
+    // and is let go at the pickup's end, crossgame.md §12.7)
+    const bool dk_pickup = ssb64_char(w, e)->base.kind == 2 && st == SSB64_ST_THROWF;   // nFTKindDonkey
+    if (xv && !dk_pickup) xg_hold_thrown(w, e, xv, which == 0 ? XTHROW_F : XTHROW_B);
+    if (xv && st == SSB64_ST_KIRBY_THROWF) x->is_ignore_dead = 1;   // (ftCommonThrowSetStatus: his own, whoever he throws)
     if (!v) return;
     // The victim's thrown status comes from the thrower's table by the victim's kind
     // (ref: attr->thrown_status[victim kind].ft_thrown[which]).
@@ -777,6 +782,9 @@ static void throw_set(World *w, Entity *e, bool forward)
     s32 s1 = be_s32(ts), s2 = be_s32(ts + 4);
     if (s1 != -1) thrown_set_status(w, v, s1, s2);
     else thrown_set_status(w, v, s2, -1);
+    // Kirby's forward throw jumps past the top of most stages: neither fighter is KO'd until the fall (ftKirbyThrowFFallSetStatus
+    // clears the victim's; Kirby's own status change his)
+    if (st == SSB64_ST_KIRBY_THROWF) x->is_ignore_dead = ssb64_ext(v)->is_ignore_dead = 1;
 }
 
 // ref: ftCommonThrowCheckInterruptCatchWait
@@ -1216,7 +1224,10 @@ s32 ssb64_xg_holding(const World *w, const Entity *g)
     (void)w;
     const SSB64Ext *x = (const SSB64Ext *)g->game_ext;
     s32 s = g->sm.id;
-    bool holding = s == SSB64_ST_CATCHPULL || s == SSB64_ST_CATCHWAIT || s == SSB64_ST_THROWF || s == SSB64_ST_THROWB || ssb64_yoshi_n_holding(w, g);
+    // (Kirby's forward throw is a jump that holds through ThrowF, ThrowFFall and ThrowFLanding, his own statuses: the release is the landing's,
+    // ssb64_ft_kirby.c; left out, another game's victim was dropped into its fall as the jump began)
+    const bool kirby_throwf = s >= SSB64_ST_KIRBY_THROWF && s <= SSB64_ST_KIRBY_THROWF + 2 && ssb64_char(w, g)->base.kind == KIND_KIRBY;
+    bool holding = s == SSB64_ST_CATCHPULL || s == SSB64_ST_CATCHWAIT || s == SSB64_ST_THROWF || s == SSB64_ST_THROWB || kirby_throwf || ssb64_yoshi_n_holding(w, g);
     return holding ? x->catch_partner : -1;
 }
 
@@ -1253,6 +1264,15 @@ void ssb64_xg_capture(World *w, Entity *v, const Entity *g)
     ssb64_play_anim_events(w, v);
     x->capture_immune_mask = SSB64_CATCH_MASK_ALL;
     ssb64s_stop_vel_all(v);
+}
+
+// Another game's throw has begun (sm_xhit.h XgRules.thrown): ThrownCommon, the thrown status every thrower's table names for
+// most of its throws (ftCommonThrownSetStatusImmediate's air and jump count), its motion playing on the hold point; its
+// procs don't run while held, the release launches it from here (ssb64_xg_release)
+void ssb64_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir)
+{
+    (void)g, (void)dir;
+    thrown_set_status(w, v, SSB64_ST_THROWNCOMMON, -1);
 }
 
 // Its first child joint of TopN is what the heavy-item joint holds (capture_attach)

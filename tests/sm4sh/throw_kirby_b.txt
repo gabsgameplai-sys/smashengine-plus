@@ -1,0 +1,15 @@
+# Kirby's back throw on the standing Fox: the throw that carries the held fighter (the common ThrowKirby status 0xDC, which the fighter's own CatchWait
+# picks for this throw: claim sm4sh.throw.kirby-status). EXT-THROW-NEW; the stand-off fitted by tools/sm4/s4fxsweep.py gen.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_kirby_b.txt out.jsonl --ticks 571
+fighters kirby fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+356 0 - 0 0
+401 0 Z 0 0
+403 0 - 0 0
+415 0 - -1 0
+421 0 - 0 0
+# --ticks 571

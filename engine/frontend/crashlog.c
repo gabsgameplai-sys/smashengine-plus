@@ -1,4 +1,7 @@
 // crashlog.c — see crashlog.h.
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE   // (REG_RIP and Dl_info, before any system header: the build does not always define it)
+#endif
 #include "crashlog.h"
 
 #include <signal.h>

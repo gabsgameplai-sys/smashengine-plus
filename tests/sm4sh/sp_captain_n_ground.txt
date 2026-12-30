@@ -1,0 +1,12 @@
+# Captain Falcon's grounded Falcon Punch (B at 384) against a standing Fox: the punch's flames and the falcon's fire (2026-12-28_183656
+# captainfalcon-fox note 3152, "missing some flame effects and transparency and blending").
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_captain_n_ground.txt out.jsonl --ticks 520 --fxlog out.jsonl.fx
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+330 0 - 0 0
+384 0 B 0 0
+387 0 - 0 0

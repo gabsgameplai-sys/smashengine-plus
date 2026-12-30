@@ -81,6 +81,17 @@ static void blaster_glow(VfxDrawList *dl, const VfxState *st, const f32 C[3], co
     vfx_dl_quad(dl, st, P, UV, pr, en);
 }
 
+// An emitter's constant colour 0 (0x9A0) or colour 1 (0x9B0), as displayed (encoded: claim ult.vfx.colour-display); `dflt` when the set has no such emitter.
+// The muzzle's colours come from its own records (claim ult.vfx.blaster-muzzle-colour): Fox's ring is a near-white rim (colour 0) round a violet halo
+// (colour 1), Falco's a white rim round a green one, his glow and burst cyan where Fox's are violet and pink.
+static void blaster_rec_col(const UltEffEmitter *e, u32 which, const f32 dflt[3], f32 out[3])
+{
+    for (int c = 0; c < 3; c++) {
+        const f32 v = e ? rdf(e->d + (which ? 0x9B0 : 0x9A0) + 4 * c) : -1.0F;
+        out[c] = e && !getenv("SM_ULTFX_BLASTERFIXCOL") ? powf(fmaxf(v, 0.0F), 1.0F / 2.2F) : dflt[c];
+    }
+}
+
 // The muzzle: drawn once per instance (from the set's first emitter); true = every emitter of the set is handled here.
 static bool blaster_muzzle(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32 ei, const VfxView *view, VfxDrawList *dl)
 {
@@ -92,7 +103,12 @@ static bool blaster_muzzle(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[
     const s32 ts = shot ? ult_eff_emitter_tex(p->eff, shot, 0) : -1, tg = blaster_find_tex(p, "ef_cmn_grade00");
     const f32 k = (in->scale / u->unit) * blaster_k("unit", 1.0F);
     const f32 F[3] = { s_ax[1][0], s_ax[1][1], s_ax[1][2] }, Uu[3] = { s_ax[0][0], s_ax[0][1], s_ax[0][2] }, S[3] = { s_ax[2][0], s_ax[2][1], s_ax[2][2] };
-    const u32 age = in->age;
+    // Fox's and Falco's muzzles show one tick after the request's record (sp_fox_ground 350 / sp_falco_blaster 327: nothing in the game's frame, the
+    // spike and crescent on the next): the tables below are the game's pictures from its first visible frame (claim ult.vfx.blaster-muzzle-colour).
+    // Wolf's already starts a tick late in ours (claim ult.vfx.w33a-muzzle-flipbook) and keeps its age.
+    const u32 lag = wolf || getenv("SM_ULTFX_BLASTERNOLAG") ? 0u : 1u;
+    if (in->age < lag) return true;
+    const u32 age = in->age - lag;
     if (age > 7) return true;
     const f32 big = wolf ? blaster_k("wolf", 1.2F) : 1.0F;
     const u32 ai = wolf ? age + 1 : age;   // (Wolf's burst starts as the fan: the game's first frame is Fox's age 1)
@@ -104,7 +120,9 @@ static bool blaster_muzzle(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[
         sg.tex = tex_of(u, p, tg);
         if (sg.tex || !u->gpu.tex_create) {
             static const f32 ga[8] = { 0.7F, 0.9F, 0.6F, 0.35F, 0.15F, 0.05F, 0, 0 };
-            const f32 gc[3] = { 0.62F, 0.22F, 1.0F };
+            static const f32 gfit[3] = { 0.62F, 0.22F, 1.0F };   // (Fox's, by eye: the fallback)
+            f32 gc[3];
+            blaster_rec_col(blaster_emitter(p, si, wolf ? "flere1" : "flere2"), 1, gfit, gc);
             f32 C[3];
             for (int c = 0; c < 3; c++) C[c] = pos[c] + F[c] * blaster_k("gdist", 2.0F) * k * big;
             const f32 R[3] = { view->inv_view[0][0], view->inv_view[1][0], view->inv_view[2][0] }, U2[3] = { view->inv_view[0][1], view->inv_view[1][1], view->inv_view[2][1] };
@@ -119,10 +137,12 @@ static bool blaster_muzzle(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[
             static const f32 rr[8] = { 2.5F, 8.0F, 9.0F, 9.6F, 10.0F, 10.2F, 10.3F, 10.3F }, rd[8] = { 1.0F, 3.0F, 5.0F, 7.0F, 9.0F, 11.0F, 12.5F, 14.0F };
             static const f32 ra[8] = { 0.3F, 1.0F, 1.0F, 0.9F, 0.6F, 0.3F, 0.1F, 0 };
             f32 C[3];
-            for (int c = 0; c < 3; c++) C[c] = pos[c] + F[c] * rd[age] * blaster_k("drift", 0.0F) * k;
+            for (int c = 0; c < 3; c++) C[c] = pos[c] + F[c] * (blaster_k("rbase", 4.0F) + rd[age] * blaster_k("drift", 0.0F)) * k;   // (round the burst's base, the barrel's tip: sp_falco_blaster 329-331)
             const f32 R = rr[age] * blaster_k("rr", 0.7F) * k, al = ra[age];
-            const f32 white[3] = { 1.0F, 0.95F, 1.0F }, halo[3] = { 0.42F, 0.3F, 1.0F }, fill[3] = { 0.42F, 0.15F, 0.9F };
-            const f32 blue[3] = { 0.6F, 0.6F, 1.0F };
+            static const f32 wfit[3] = { 1.0F, 0.95F, 1.0F }, hfit[3] = { 0.42F, 0.3F, 1.0F }, ffit[3] = { 0.42F, 0.15F, 0.9F };
+            f32 white[3], halo[3], fill[3];
+            blaster_rec_col(ring, 0, wfit, white), blaster_rec_col(ring, 1, hfit, halo), blaster_rec_col(ring, 1, ffit, fill);
+            const f32 blue[3] = { 0.5F * (white[0] + halo[0]), 0.5F * (white[1] + halo[1]), 0.5F * (white[2] + halo[2]) };   // (the rim's late tint, half way to the halo)
             const f32 *rim = age >= 4 ? blue : white;
             const f32 tl = blaster_k("tilt", 60.0F) * 0.01745329F;
             f32 St[3];
@@ -141,7 +161,10 @@ static bool blaster_muzzle(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[
             const u32 cell = ai == 0 ? 2u : ai <= 2 ? 0u : ai == 3 ? 1u : 2u;
             static const f32 Lf[6] = { 22, 17.5F, 26, 32, 34, 34 }, Wf[6] = { 3, 17, 14, 7, 4, 2 }, af[6] = { 0.8F, 1.0F, 1.0F, 0.9F, 0.7F, 0.35F };
             const f32 L = Lf[ai] * blaster_k("fl", 0.6F) * k * big, hw = Wf[ai] * 0.5F * blaster_k("fw", 0.7F) * (wolf ? 0.75F : 1.0F) * k * big;
-            const u8 col[4] = { 255, u8c(0.72F), 255, u8c(af[ai]) };
+            static const f32 sfit[3] = { 1.0F, 0.72F, 1.0F };
+            f32 sc[3];
+            blaster_rec_col(shot, 0, sfit, sc);
+            const u8 col[4] = { u8c(sc[0]), u8c(sc[1]), u8c(sc[2]), u8c(af[ai]) };
             f32 B[3];
             for (int c = 0; c < 3; c++) B[c] = pos[c] + F[c] * blaster_k("base", 2.0F) * k;
             static const f32 ang[4] = { 0.0F, 0.7853982F, 1.5707963F, 2.3561945F };

@@ -1,0 +1,11 @@
+# gekkouga dashes toward a standing Fox (20 ticks) and taps B (SpecialN, Water Shuriken) about 50 from him: the uncharged shuriken hits Fox.
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_gekkouga_n_hit.txt out.jsonl --ticks 560
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+320 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0

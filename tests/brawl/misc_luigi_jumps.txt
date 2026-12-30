@@ -1,0 +1,20 @@
+# Brawl: Luigi's jumps and falls on Final Destination (the 2026-12-28 playtest: his nose in the jump animations). Fox (port 1)
+# runs over to Luigi so the camera comes in close. Luigi (port 0, facing left) jumps backward (JumpB) and forward in the air
+# (JumpAerialF), falls (FallAerial), lands, walks, jumps forward (JumpF) and backward in the air (JumpAerialB). Those CHR0s are
+# made on Mario's skeleton and carry animation flag 0x10: the game keeps Luigi's own bone lengths under HipN (his nose included,
+# hurtbox 2), while XRotN and YRotN take the CHR0's translations (claim brawl.anim.fixed-bone-trans).
+fighters luigi fox
+stage final
+items off
+
+216 1 - 127 0
+246 1 - 0 0
+280 0 X 60 0
+284 0 - 60 0
+314 0 X -100 0
+316 0 - 0 0
+400 0 - -60 0
+410 0 X -60 0
+414 0 - -60 0
+430 0 X 100 0
+432 0 - 0 0

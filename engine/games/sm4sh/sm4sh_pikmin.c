@@ -122,7 +122,8 @@ const char *const kPikminMotionName[S4PIK_MOTIONS] = {
     "Wait1", "Run", "Jump", "Fall", "Landing", "SpNTakenOutStart", "SpNTakenOut", "SpSThrownStart", "SpSThrown", "SpSGrabAttack",
     "SpSLanding", "SpSRemved", "Death", "Damage", "SpHiSet", "SpHiHang", "Run", "SpNLanding",
     "AttackS4SWait", "AttackS4SCharge", "AttackS4SJump", "AttackS4SLanding", "AttackHi4Wait", "AttackHi4Charge", "AttackHi4", "AttackHi4Landing",
-    "AttackLw4Wait", "AttackLw4Charge", "AttackLw4", "SpLwRespond",
+    "AttackLw4Wait", "AttackLw4Charge", "AttackLw4", "SpLwRespond", "Wait2", "Wait3", "Wait4", "Wait5", "Wait6", "Walk", "Turn",
+    "AirDeath",
 };
 
 // The line behind the owner: where the three of the match start stand (pikmin_dgrab_366 tick 193: 8.61, 11.81 and 14.90 behind; further
@@ -130,18 +131,80 @@ const char *const kPikminMotionName[S4PIK_MOTIONS] = {
 static const f32 kIdleGap[S4PIK_MAX] = { 8.61F, 11.81F, 14.90F, 18.0F, 21.1F, 24.2F };
 static const f32 kRunGap[S4PIK_MAX] = { 7.56F, 13.47F, 6.56F, 6.56F, 6.56F, 6.56F };
 #define PIK_RUN_MAX 2.55F   // the catch-up's top speed (pikmin_dgrab_366: 2.55 at tick 312, then 1.47 = the owner's run)
+#define PIK_RUN_START 1.8F   // (a standing one's first step, then PIK_ACCEL: claim sm4sh.pikmin.follow-motions)
+#define PIK_WALK_ACCEL 0.85F
+#define PIK_WALK_MAX 3.0F
+#define PIK_WALK_BACK_TICKS 14.0F
 #define PIK_ACCEL 0.1F      // its acceleration (+0.1 a tick: 1.95, 2.15, 2.35, 2.55 over 306 .. 312)
 
 static f32 clampf(f32 v, f32 lo, f32 hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static bool is_pik(World *w, Entity *e, const Entity *owner)
 {
-    if (!sm4sh_is_weapon(e) || sm4sh_cwext(e)->removed) return false;
+    if (!sm4sh_is_weapon(e) || sm4sh_cwext(e)->removed || sm4sh_cwext(e)->iint[13]) return false;   // (iint[13]: lost with its owner's KO)
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
     return d && d->art == S4ART_PIKMIN && article_owner(w, e) == owner;
 }
 
-static bool in_line(s32 st) { return st == S4PIK_ST_WAIT || st == S4PIK_ST_WALK || st == S4PIK_ST_RUN; }
+static bool in_line_st(s32 st) { return st == S4PIK_ST_WAIT || st == S4PIK_ST_WALK || st == S4PIK_ST_TURN || st == S4PIK_ST_RUN; }
+// (the line: the ground follow's statuses, and the air follow's: one that jumped or fell after Olimar keeps its place in the line)
+static bool in_line(const Sm4shWeaponExt *x) { return in_line_st(x->status) || x->pk_air || x->status == S4PIK_ST_LANDING; }
+
+// --- the line's memory (claims sm4sh.pikmin.owner-class, .air-trail) --------------------------------------------------------------------
+// Olimar's class as his line reads it (the article's owner-class native, work 0x1000000E; measured with the systrace over pk_run_follow,
+// nrm_pikmin_dash, pk_fol_*): 4 in the air, 3 turning a dash or run round (TurnDash, TurnRun) or in the forward smash, 1 dashing, running,
+// braking a run (even at speed 0), in the jump's squat or the dash attack, or moving on the ground in any other status, 0 otherwise.
+static u8 owner_class(const Entity *o)
+{
+    if (o->game != SM_GAME_SM4SH) return o->situation == SM_GROUND ? 0 : 4;
+    const Sm4shExt *ox = sm4sh_cext(o);
+    if (o->situation != SM_GROUND) return 4;
+    const s32 st = ox->status;
+    if (st == S4ST_TURN_DASH || st == S4ST_TURN_RUN || st == S4ST_ATTACK_S4) return 3;
+    if (st == S4ST_DASH || st == S4ST_RUN || st == S4ST_RUN_BRAKE || st == S4ST_JUMP_SQUAT || st == S4ST_ATTACK_DASH) return 1;
+    f32 sp[2] = { 0.0F, 0.0F };
+    sm4sh_sum_speed(o, sp);
+    return fabsf(sp[0]) > 0.0F ? 1 : 0;
+}
+
+static u32 hist_i(const World *w, u32 back, u32 n) { return (u32)(w->tick - back) % n; }
+
+// Olimar's place `back` ticks ago (0: now; at most S4PIK_HIST - 1, and no further back than the line has been with him)
+static Vec2 owner_at(const World *w, const Entity *o, u32 back)
+{
+    const Sm4shExt *ox = sm4sh_cext(o);
+    if (back == 0) return (Vec2){ o->posture.pos.x, o->posture.pos.y };
+    if (back > ox->pik_hn) back = ox->pik_hn;
+    if (back == 0) return (Vec2){ o->posture.pos.x, o->posture.pos.y };
+    const u32 i = hist_i(w, back, S4PIK_HIST);
+    return (Vec2){ ox->pik_hx[i], ox->pik_hy[i] };
+}
+
+// his class `back` ticks ago (1 .. S4PIK_HIST - 1)
+static u8 owner_class_at(const World *w, const Entity *o, u32 back)
+{
+    const Sm4shExt *ox = sm4sh_cext(o);
+    if (back > ox->pik_hn) back = ox->pik_hn;
+    return back == 0 ? owner_class(o) : ox->pik_hc[hist_i(w, back, S4PIK_HIST)];
+}
+
+// the end of last tick's place and class into the ring (his act's start: his place is still last tick's)
+static void owner_record(const World *w, Entity *o)
+{
+    Sm4shExt *ox = sm4sh_ext(o);
+    const u32 i = hist_i(w, 1, S4PIK_HIST);
+    ox->pik_hx[i] = o->posture.pos.x, ox->pik_hy[i] = o->posture.pos.y;
+    ox->pik_hc[i] = owner_class(o);
+    if (ox->pik_hn < S4PIK_HIST - 1) ox->pik_hn++;
+}
+
+// a Pikmin's own place `back` ticks ago (1 .. S4PIK_TRAIL - 1)
+static Vec2 pik_at(const World *w, const Entity *e, u32 back)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    const u32 i = hist_i(w, back, S4PIK_TRAIL);
+    return (Vec2){ x->pk_hx[i], x->pk_hy[i] };
+}
 
 // A member's place in the line: how many of the line have an earlier sequence number.
 static s32 pik_rank(World *w, const Entity *me, const Entity *owner)
@@ -151,7 +214,7 @@ static s32 pik_rank(World *w, const Entity *me, const Entity *owner)
         Entity *o = &w->entities[i];
         if (o == me || !is_pik(w, o, owner)) continue;
         const Sm4shWeaponExt *x = sm4sh_cwext(o);
-        if (in_line(x->status) && x->iint[0] < seq) rank++;
+        if (in_line(x) && x->iint[0] < seq) rank++;
     }
     return rank;
 }
@@ -160,7 +223,7 @@ static Entity *pik_in_rank(World *w, const Entity *owner, s32 rank)
 {
     for (s32 i = 0; i < w->nentities; i++) {
         Entity *o = &w->entities[i];
-        if (is_pik(w, o, owner) && in_line(sm4sh_cwext(o)->status) && pik_rank(w, o, owner) == rank) return o;
+        if (is_pik(w, o, owner) && in_line(sm4sh_cwext(o)) && pik_rank(w, o, owner) == rank) return o;
     }
     return NULL;
 }
@@ -217,6 +280,7 @@ static Entity *pik_make(World *w, Entity *o, u32 col, f32 px, f32 py, s32 status
     x->iint[1] = (s32)col;
     e->posture.facing = x->lr;
     e->posture.pos = e->posture.pos_prev = v3(px, py, o->posture.pos.z);
+    for (u32 i = 0; i < S4PIK_TRAIL; i++) x->pk_hx[i] = px, x->pk_hy[i] = py;
     e->situation = SM_GROUND;
     for (u32 i = 0; i < SM_HITBOXES; i++) hitbox_clear_records(&e->hit.hb[i]);
     sm4sh_weapon_motion_start(w, e, motion);
@@ -248,13 +312,40 @@ bool sm4sh_pikmin_room(World *w, Entity *owner)
     return pik_live(w, owner) < S4PIK_LIVE_MAX;
 }
 
+// His KO takes the line with him, and he comes back without one (claim sm4sh.pikmin.ko-line: pk_fol_ko, none at his rebirth or after it; a
+// Pluck makes the line again). On his Dead status's tick each of his Pikmin in the air goes to status 31 (Fall, falling from rest 0.07 a tick
+// faster) and after a random 1 .. 16 ticks dies (status 30, AirDeath: pk_fol_ko 7 and 16, pk_fol_knock 4 and 4, pk_fol_dashturn 8,
+// pk_run_follow 1); the game's draw is its own random, ours a hash of the tick and the Pikmin's slot. One on the floor dies at once (the ground
+// Death motion: not recorded, the motion table's). The rest (a latched one, a thrown one) are gone at once, as before R10-S4-PIKMIN2 every one was.
+#define PIK_LOST_MAX 16u
 void sm4sh_pikmin_reset(World *w, Entity *owner)
 {
     Sm4shExt *x = sm4sh_ext(owner);
-    for (s32 i = 0; i < w->nentities; i++)
-        if (is_pik(w, &w->entities[i], owner)) sm4sh_wext(&w->entities[i])->removed = 1;
-    x->pik_init = 0;
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *e = &w->entities[i];
+        if (!is_pik(w, e, owner)) continue;
+        Sm4shWeaponExt *px = sm4sh_wext(e);
+        const bool air = px->pk_air || px->status == S4PIK_ST_FALL || px->status == S4PIK_ST_AIR_JUMP || px->status == S4PIK_ST_LAND;
+        if (!(in_line(px) || air || px->status == S4PIK_ST_KNOCKED)) {
+            px->removed = 1;
+            continue;
+        }
+        if (px->status == S4PIK_ST_KNOCKED) continue;   // (already dying)
+        px->iint[13] = 1;
+        px->speed[0] = px->speed[1] = 0.0F;
+        px->pk_air = 0;
+        if (air) {
+            u32 h = (w->tick + 1u) * 2246822519u ^ (u32)(i + 1) * 3266489917u;
+            h ^= h >> 13;
+            px->iint[14] = 1 + (s32)((h >> 4) % PIK_LOST_MAX);
+            pik_status(w, e, S4PIK_ST_LOST, S4PIK_M_FALL);   // (on the tick his Dead status starts, after the Pikmin's own: the fall shows from the next, pk_fol_ko 418 -> 419)
+        } else {
+            px->iint[12] = 0;
+            pik_status(w, e, S4PIK_ST_KNOCKED, S4PIK_M_DEATH);
+        }
+    }
     x->pik_n = 0;
+    x->pik_hn = 0;
     x->pik_away = 0;
 }
 
@@ -264,6 +355,7 @@ static void pik_init(World *w, Entity *o)
     f32 dir = -(f32)o->posture.facing;
     for (u32 k = 0; k < 3; k++) pik_make(w, o, k, o->posture.pos.x + dir * kIdleGap[k], o->posture.pos.y, S4PIK_ST_WAIT, S4PIK_M_WAIT);
     x->pik_n = 3;
+    x->pik_hn = 0;
     x->pik_next = 3;   // (the order red, yellow, blue, white, purple: the next to be plucked is the white one)
     x->pik_init = 1;
 }
@@ -358,6 +450,24 @@ static void pik_latch(World *w, Entity *e, Entity *v)
     x->ifloat[7] = o ? sm4sh_stale_take(o, PIK_LATCH_MOVE, (u32)x->instance) : 1.05F;
 }
 
+#define PIK_LATCH_BODY_DX 0.0F   // (the latched one's place from its victim's first hurtbox's middle: pk_latch_attack 400 .. 494, 0.02 and 0.38)
+#define PIK_LATCH_BODY_DY 0.38F
+// Where a latched Pikmin is: on its victim's body, the middle of the victim's first hurtbox (Fox's waist, bone 3) 0.38 up (pk_latch_attack 400 .. 494:
+// 0.15 from it over the jab, the smash and the waits; claim sm4sh.pikmin.latch-knock). Before, a fixed place over the victim's: the victim's
+// swings went by it. Another game's victim, or one with no hurtbox placed, keeps the fixed place (claim sm4sh.pikmin.latch).
+static void pik_latch_place(Entity *e, const Entity *v)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    const Hurtbox *hu = v->game == SM_GAME_SM4SH && v->hit.body.nhurt ? &v->hit.hurt[0] : NULL;
+    if (hu && (hu->wa.x != 0.0F || hu->wa.y != 0.0F || hu->wb.x != 0.0F || hu->wb.y != 0.0F)) {
+        e->posture.pos.x = 0.5F * (hu->wa.x + hu->wb.x) + PIK_LATCH_BODY_DX * (f32)v->posture.facing;
+        e->posture.pos.y = 0.5F * (hu->wa.y + hu->wb.y) + PIK_LATCH_BODY_DY;
+        return;
+    }
+    e->posture.pos.x = v->posture.pos.x + x->ifloat[0];
+    e->posture.pos.y = v->posture.pos.y + x->ifloat[1];
+}
+
 // The staleness a latched Pikmin's bites deal (its latch's: above); false for any other Pikmin's hit.
 bool sm4sh_pikmin_stale(const World *w, const Entity *e, f32 *s)
 {
@@ -368,6 +478,14 @@ bool sm4sh_pikmin_stale(const World *w, const Entity *e, f32 *s)
 
 // A latched Pikmin lets go 360 ticks after it latched, 11 attacks when nothing holds its clock (claim sm4sh.pikmin.let-go; pk_latch_long: the hits 415 .. 735 every 32, then at frame 8 of the 12th
 // loop, 758, it hops off backward, 0.4 a tick and 1.23 up less 0.07 a tick, facing Olimar's way back, lands (SpSLanding, 799) and walks back)
+#define PIK_KNOCK_TICKS 35   // (a knocked-off Pikmin's fall, its stop not counted: pk_latch_attack 507 .. 540, gone at 541; one lost with Olimar the same)
+#define PIK_GROUND_DEATH_TICKS 65   // (the ground Death: its effect at frame 59, AirDeath's at 29 of 35; not recorded)
+#define PIK_KNOCK_PUSH 0.5F   // (the knock's own push on the first two ticks of its death: 0.9 for the red one's 0.4)
+// Each colour's death speed: the AirDeath and Death game scripts' unk_D3D9401B (back a tick, up), red, yellow, blue, white, violet; the blue
+// one's Death has 1.5 up (pk_fol_ko: the yellow one 0.3 and 1.83 = 1.9 - 0.07, the blue one 0.6 and 1.33; claim sm4sh.pikmin.death-motion)
+static const f32 kDeathSpeed[S4PIK_COLOURS][3] = {
+    { 0.4F, 1.8F, 1.8F }, { 0.3F, 1.9F, 1.9F }, { 0.6F, 1.4F, 1.5F }, { 0.2F, 1.9F, 1.9F }, { 0.8F, 1.2F, 1.2F },
+};
 #define PIK_LATCH_TICKS 360.0F   // (11 loops of 32 and 8 frames: 398 -> 758)
 static void pik_let_go(World *w, Entity *e, const Entity *v)
 {
@@ -456,7 +574,7 @@ static void pik_hi(World *w, Entity *o)
         sm4sh_energy_enable(o, S4_KE_MOTION, false);
         for (s32 i = 0; i < w->nentities; i++) {
             Entity *e = &w->entities[i];
-            if (!is_pik(w, e, o) || !in_line(sm4sh_cwext(e)->status)) continue;
+            if (!is_pik(w, e, o) || !in_line(sm4sh_cwext(e))) continue;
             sm4sh_wext(e)->ifloat[3] = (f32)pik_rank(w, e, o);
             sm4sh_wext(e)->ifloat[2] = e->posture.pos.y;   // (the floor it will drop to: where the line stands)
             pik_status(w, e, S4PIK_ST_HI_SET, S4PIK_M_HI_SET);
@@ -685,11 +803,12 @@ void sm4sh_pikmin_tick(World *w, Entity *o)
     Sm4shExt *x = sm4sh_ext(o);
     if (!sm4sh_char(w, o)->pikmin) return;
     if (x->status == S4ST_DEAD) {
-        if (x->pik_init) sm4sh_pikmin_reset(w, o);
+        if (x->pik_init && x->pik_n) sm4sh_pikmin_reset(w, o);
         return;
     }
     if (x->status == S4ST_CREATED || x->status == S4ST_ENTRY || x->status == S4ST_REBIRTH || x->status == S4ST_STANDBY) return;
     if (!x->pik_init) pik_init(w, o);
+    else owner_record(w, o);
     x->pik_n = (u8)pik_live(w, o);
     Entity *lead = pik_in_rank(w, o, 0);
     for (s32 i = 0; i < w->nentities; i++)   // (the one a smash took out of the line is still the lead its boxes are coloured by)
@@ -708,7 +827,7 @@ void sm4sh_pikmin_tick(World *w, Entity *o)
     if (x->status == 0x155 && x->status_age == 0) {
         for (s32 i = 0; i < w->nentities; i++) {
             Entity *e = &w->entities[i];
-            if (!is_pik(w, e, o) || !in_line(sm4sh_cwext(e)->status)) continue;
+            if (!is_pik(w, e, o) || !in_line(sm4sh_cwext(e))) continue;
             sm4sh_wext(e)->ifloat[3] = -1.0F - (f32)pik_rank(w, e, o);   // (< 0: ordered, its place is -1 - value)
         }
     }
@@ -721,14 +840,200 @@ void sm4sh_pikmin_tick(World *w, Entity *o)
 // from the one in front). A thrown one on its way back (iint[2]) accelerates 0.025 a tick to 1.25.
 static const f32 kStopGap[S4PIK_MAX] = { 4.2F, 3.15F, 3.15F, 3.15F, 3.15F, 3.15F };
 
+// The waits (claim sm4sh.pikmin.waits): a standing Pikmin plays one of its six waits (the item records' motions 0 .. 5 in state 0: Wait1 .. Wait6,
+// 50, 120, 100, 100, 180 and 180 frames) once and then picks the next, the same one again at times (pk_latch_long, pk_hi_fuel, pk_pluck_soil,
+// pk_pluck_edge: W1 W6 W1 W2 ..., every wait played whole). The game's pick is its random draw; ours is a hash of the tick and the Pikmin's
+// slot, every wait alike (the recordings show no favourite past Wait1 after a stop, where every stop starts). Playtest 2026-12-28 (only Wait1 played).
+static const s32 kWaitMotion[6] = { S4PIK_M_WAIT, S4PIK_M_WAIT2, S4PIK_M_WAIT3, S4PIK_M_WAIT4, S4PIK_M_WAIT5, S4PIK_M_WAIT6 };
+static const f32 kWaitFrames[6] = { 50.0F, 120.0F, 100.0F, 100.0F, 180.0F, 180.0F };
+
+static void pik_wait_next(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    s32 k = 0;
+    while (k < 6 && kWaitMotion[k] != x->motion) k++;
+    if (k == 6 || x->frame + x->rate < kWaitFrames[k]) return;
+    u32 h = (w->tick + 1u) * 2654435761u ^ (u32)(entity_index(w, e) + 1) * 40503u;
+    h ^= h >> 15;
+    const u32 r = (h >> 3) % 100u;   // (the status script's draw: below 50 Wait1, then a tenth each for Wait2 .. Wait6; claim sm4sh.pikmin.waits)
+    sm4sh_weapon_motion_start(w, e, kWaitMotion[r < 50u ? 0u : 1u + (r - 50u) / 10u]);
+}
+
+// --- the air follow (claim sm4sh.pikmin.air-trail: pk_fol_hops, pk_fol_jumpoff, pk_fol_ko, pk_fol_knock) ------------------------------------
+// The line in the air is a trail: the lead goes to Olimar's place of 3 ticks before, each of the others to the place the one in front of it had 4
+// ticks before, at most 3.5 a tick on each axis (it catches up at 3.5 and then is exactly there: jumpoff 380 .. 464). One on the ground joins
+// the trail when Olimar's class reached it as the air (4; the follow state's delay, claim sm4sh.pikmin.owner-class) and it is within 4 of the
+// place it trails (the article's far native, 4.0 horizontal); its jump's tick it only runs on, 1.8. One that runs off a floor joins it as well.
+// When Olimar is back on the ground it comes down to its place in the line (1.6 a tick at most, falling 0.22 a tick faster) and runs on or lands.
+// One that went off a floor's edge on its own falls (status 10: 0.07 a tick faster down to 1.55, its run's speed turning 0.1 a tick to the one it
+// follows); more than 4 under Olimar it jumps back up (status 13: 2.23 up, 0.07 a tick less; the far native's vertical mode 1 at 4.0, script 93),
+// and it joins the trail as above if his air reaches it (pk_fol_edge 903 .. 946, pk_fol_ko 323 .. 368).
+#define PIK_FALL_G 0.07F
+#define PIK_FALL_MAX 1.55F
+#define PIK_FALL_VX 1.0F
+#define PIK_RECOVER_VY 2.23F
+#define PIK_RECOVER_BELOW 4.0F
+#define PIK_TRAIL_STEP 3.5F
+#define PIK_JUMP_NEAR 4.0F
+#define PIK_JUMP_STEP 1.8F
+#define PIK_DOWN_VX 1.6F
+#define PIK_DOWN_G 0.22F
+#define PIK_DOWN_MAX 2.5F
+#define PIK_LANDING_TICKS 10
+
+
+static Vec2 trail_target(World *w, Entity *o, Entity *ahead)
+{
+    return ahead ? pik_at(w, ahead, 4) : owner_at(w, o, 3);
+}
+
+// the place in the line it comes down to (the standing gaps behind Olimar's back)
+static f32 line_place(World *w, Entity *o, s32 rank)
+{
+    f32 g = 0.0F;
+    for (s32 k = 0; k <= rank && k < S4PIK_MAX; k++) g += kStopGap[k];
+    (void)w;
+    return o->posture.pos.x - (f32)o->posture.facing * g;
+}
+
+static f32 stepf(f32 from, f32 to, f32 max) { return to > from ? fminf(from + max, to) : fmaxf(from - max, to); }
+
+static void pik_air_start(World *w, Entity *e, Entity *o, f32 vx)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->pk_air = o->situation == SM_GROUND ? 2 : 1;
+    x->speed[0] = vx, x->speed[1] = 0.0F;
+    e->situation = SM_AIR;
+    pik_status(w, e, S4PIK_ST_FALL, S4PIK_M_JUMP);
+}
+
+static bool trail_ready(World *w, Entity *e, Entity *o, s32 rank, Entity *ahead)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    if (o->situation == SM_GROUND || owner_class_at(w, o, 4u + 4u * (u32)rank) != 4 || (ahead && sm4sh_cwext(ahead)->pk_air != 1) || x->iint[2] == 2 || x->ifloat[3] < 0.0F)
+        return false;
+    return fabsf(trail_target(w, o, ahead).x - e->posture.pos.x) < PIK_JUMP_NEAR;
+}
+
+// off a floor's edge: the fall, the jump back up
+static void pik_drop(World *w, Entity *e, Entity *o, s32 rank, Entity *ahead)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    if (trail_ready(w, e, o, rank, ahead)) {
+        x->pk_air = 1;
+        pik_status(w, e, S4PIK_ST_FALL, S4PIK_M_FALL);
+        return;
+    }
+    const Vec2 a = { e->posture.pos.x, e->posture.pos.y };
+    if (x->status == S4PIK_ST_LAND && !x->pk_jumped && a.y < o->posture.pos.y - PIK_RECOVER_BELOW && o->situation == SM_GROUND) {
+        x->pk_jumped = 1;   // (once: the jump back)
+        x->speed[1] = PIK_RECOVER_VY + PIK_FALL_G;
+        pik_status(w, e, S4PIK_ST_AIR_JUMP, S4PIK_M_JUMP);
+    }
+    const f32 tx = trail_target(w, o, ahead).x;
+    const f32 want = clampf((tx - a.x) * 0.5F, -PIK_FALL_VX, PIK_FALL_VX);
+    x->speed[0] = stepf(x->speed[0], want, PIK_ACCEL);
+    x->speed[1] = fmaxf(x->speed[1] - PIK_FALL_G, -PIK_FALL_MAX);
+    if (x->status == S4PIK_ST_AIR_JUMP && x->speed[1] < 0.0F) pik_status(w, e, S4PIK_ST_LAND, S4PIK_M_FALL);
+    const Vec2 b = { a.x + x->speed[0], a.y + x->speed[1] };
+    f32 hy;
+    if (x->speed[1] < 0.0F && sm4sh_weapon_floor_cross(w, a, b, &hy)) {
+        e->posture.pos.x = b.x, e->posture.pos.y = hy + 0.01F;
+        e->situation = SM_GROUND;
+        x->pk_air = 0, x->pk_jumped = 0;
+        x->speed[0] = x->speed[1] = 0.0F;
+        pik_status(w, e, S4PIK_ST_LANDING, S4PIK_M_LANDING);
+        return;
+    }
+    e->posture.pos.x = b.x, e->posture.pos.y = b.y;
+}
+
+static void pik_air_follow(World *w, Entity *e, Entity *o)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    s32 rank = pik_rank(w, e, o);
+    if (rank >= S4PIK_MAX) rank = S4PIK_MAX - 1;
+    Entity *ahead = rank > 0 ? pik_in_rank(w, o, rank - 1) : NULL;
+    if (x->pk_air == 3) {
+        pik_drop(w, e, o, rank, ahead);
+        return;
+    }
+    if (x->pk_air == 1 && o->situation == SM_GROUND) x->pk_air = 2;
+    const Vec2 a = { e->posture.pos.x, e->posture.pos.y };
+    if (x->pk_air == 1) {
+        if (x->status_frame <= 1.0F && x->motion == S4PIK_M_JUMP && x->speed[1] == 0.0F && x->speed[0] != 0.0F) {   // (the jump's tick: it runs on)
+            e->posture.pos.x += x->speed[0];
+            x->speed[0] = 0.0F;
+            return;
+        }
+        const Vec2 t = trail_target(w, o, ahead);
+        const f32 nx = stepf(a.x, t.x, PIK_TRAIL_STEP), ny = stepf(a.y, t.y, PIK_TRAIL_STEP);
+        x->speed[0] = nx - a.x, x->speed[1] = ny - a.y;
+        // (it keeps the way it faced when it left the floor through the whole trail: no turn in 2359 status-8 ticks of pk_fol_*, pk_hi_air,
+        // pk_run_follow, Olimar turning round over it; claim sm4sh.pikmin.air-trail)
+        e->posture.pos.x = nx, e->posture.pos.y = ny;
+        if (x->motion == S4PIK_M_JUMP && x->speed[1] < 0.0F) sm4sh_weapon_motion_start(w, e, S4PIK_M_FALL);
+        return;
+    }
+    // down to its place
+    const f32 place = line_place(w, o, rank);
+    x->speed[0] = clampf(place - a.x, -PIK_DOWN_VX, PIK_DOWN_VX);
+    x->speed[1] = fmaxf((x->speed[1] > 0.0F ? 0.0F : x->speed[1]) - PIK_DOWN_G, -PIK_DOWN_MAX);
+    const Vec2 b = { a.x + x->speed[0], a.y + x->speed[1] };
+    f32 hy;
+    if (sm4sh_weapon_floor_cross(w, a, b, &hy)) {
+        e->posture.pos.x = b.x, e->posture.pos.y = hy + 0.01F;
+        e->situation = SM_GROUND;
+        x->pk_air = 0, x->pk_jumped = 0;
+        x->speed[1] = 0.0F;
+        if (fabsf(place - b.x) > 1.0F) pik_status(w, e, S4PIK_ST_RUN, S4PIK_M_RUN);
+        else {
+            x->speed[0] = 0.0F;
+            pik_status(w, e, S4PIK_ST_LANDING, S4PIK_M_LANDING);
+        }
+        return;
+    }
+    e->posture.pos.x = b.x, e->posture.pos.y = b.y;
+    if (x->motion == S4PIK_M_JUMP) sm4sh_weapon_motion_start(w, e, S4PIK_M_FALL);
+}
+
 static void pik_follow(World *w, Entity *e, Entity *o)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     s32 rank = pik_rank(w, e, o);
     if (rank >= S4PIK_MAX) rank = S4PIK_MAX - 1;
     Entity *ahead = rank > 0 ? pik_in_rank(w, o, rank - 1) : NULL;
+    // (Olimar's air reaches it: it jumps on to the trail when it is near the place it trails; claim sm4sh.pikmin.air-trail)
+    if (trail_ready(w, e, o, rank, ahead)) {
+        const f32 d = trail_target(w, o, ahead).x - e->posture.pos.x;
+        pik_air_start(w, e, o, d > 0.0F ? fminf(PIK_JUMP_STEP, d) : fmaxf(-PIK_JUMP_STEP, d));
+        pik_air_follow(w, e, o);
+        return;
+    }
+    // (Olimar went up without moving along: the follow state reaching it sends it running to the place it trails, 0.1 a tick faster from
+    // its speed; pk_fol_hops 305 .., the lead 0.1, 0.2 .. 1.0 and the jump at 314)
+    if ((o->situation != SM_GROUND || (o->game == SM_GAME_SM4SH && sm4sh_cext(o)->status == S4ST_JUMP_SQUAT)) && owner_class_at(w, o, 4u + 4u * (u32)rank) != 0 &&
+        x->iint[2] != 2 && x->ifloat[3] >= 0.0F) {
+        const f32 d = trail_target(w, o, ahead).x - e->posture.pos.x;
+        const f32 want = clampf(d, -PIK_RUN_MAX, PIK_RUN_MAX);
+        x->speed[0] = stepf(x->speed[0], want, PIK_ACCEL);
+        e->posture.pos.x += x->speed[0];
+        if (fabsf(x->speed[0]) > 0.01F) {
+            e->posture.facing = x->lr = (s8)(x->speed[0] > 0.0F ? 1 : -1);
+            if (x->status != S4PIK_ST_RUN) pik_status(w, e, S4PIK_ST_RUN, S4PIK_M_RUN);
+        }
+        if (!pik_floor_under(w, e->posture.pos)) {
+            x->pk_air = 3;
+            e->situation = SM_AIR;
+            pik_status(w, e, S4PIK_ST_LAND, S4PIK_M_FALL);
+        }
+        return;
+    }
     f32 lx = ahead ? ahead->posture.pos.x : o->posture.pos.x;
-    f32 lv = ahead ? sm4sh_cwext(ahead)->speed[0] : o->posture.pos.x - o->posture.pos_prev.x;
+    // (the owner's speed is his energies' sum: his place has not moved yet this tick when the line runs, so its change reads 0)
+    f32 osp[2] = { 0.0F, 0.0F };
+    if (o->game == SM_GAME_SM4SH) sm4sh_sum_speed(o, osp);
+    f32 lv = ahead ? sm4sh_cwext(ahead)->speed[0] : osp[0];
     bool lmoving = fabsf(lv) > 0.3F;
     f32 ovx = o->posture.pos.x - o->posture.pos_prev.x;
     if (fabsf(ovx) > 0.3F) x->ifloat[1] = ovx > 0.0F ? 1.0F : -1.0F;   // (the line trails the way Olimar last went)
@@ -736,9 +1041,14 @@ static void pik_follow(World *w, Entity *e, Entity *o)
     bool ordered = x->ifloat[3] < 0.0F, plucked = x->iint[2] == 2, back = x->iint[2] == 1;
     f32 g = (lx - e->posture.pos.x) * dir;
     bool go = ordered || back || plucked || x->status != S4PIK_ST_WAIT || g > (rank == 0 ? 9.0F : 8.0F) || g < -1.0F;
+    // (a standing one sets off only when Olimar's moving reaches it down the line, 4 + 4 x its place ticks after he moved: the follow state
+    // 0x1000000F, claim sm4sh.pikmin.owner-class; pk_fol_pluck 700 .. 712, his dash from the edge)
+    if (x->status == S4PIK_ST_WAIT && !ordered && !back && !plucked && owner_class_at(w, o, 4u + 4u * (u32)rank) == 0) go = false;
     f32 target = e->posture.pos.x;
     if (ordered) target = o->posture.pos.x - (f32)o->posture.facing * kOrderGap[(s32)(-x->ifloat[3] - 1.0F) % S4PIK_MAX];
-    else if (go) target = lmoving ? lx - dir * kRunGap[rank] : lx - dir * (plucked ? PIK_PLUCK_GAP : kStopGap[rank]);
+    // (the running gap only behind a leader that runs the line's way: one going back to its place behind a slow walk of Olimar's is followed at
+    // the standing gap, pk_fol_walk 446 .., where ours ran 13.5 past it and on 30 more)
+    else if (go) target = lmoving && lv * dir > 0.0F ? lx - dir * kRunGap[rank] : lx - dir * (plucked ? PIK_PLUCK_GAP : kStopGap[rank]);
     f32 d = target - e->posture.pos.x;
     f32 want = 0.0F, accel = PIK_ACCEL, vmax = PIK_RUN_MAX;
     if (back) accel = PIK_RETURN_ACCEL, vmax = PIK_RETURN_MAX;
@@ -748,6 +1058,22 @@ static void pik_follow(World *w, Entity *e, Entity *o)
         if (lmoving && !ordered && !back && d * dir > 0.0F) want = clampf(want + lv, -vmax, vmax);
     }
     f32 v = x->speed[0];
+    // (the follow's starts and turns, claim sm4sh.pikmin.follow-motions: nrm_pikmin_dash / pk_run_follow. One that stands and faces the way it
+    // goes sets off at 1.8 and gains 0.1 a tick (1.9, 2.0 .. 2.6, 305 .. 312); one facing away walks there backwards for 14 ticks, 0.85 a
+    // tick more up to 3 (312 .. 325), and only then turns round and runs; one running at a leader that stops or turns back plays its Turn
+    // while it slows, 345 .. 356)
+    const bool free_ = !ordered && !back && !plucked;
+    // (one standing behind its running gap while the one in front moves off stays put till the gap opens: nrm_pikmin_dash, the second
+    // stands 300 .. 308 and sets off at 1.9 when the first is 13.7 ahead; ours walked back to the gap)
+    if (free_ && x->status == S4PIK_ST_WAIT && lmoving && lv * dir > 0.0F && d * dir < 0.0F) want = 0.0F;
+    // (under a slow walk of Olimar's (0.11 a tick, pk_fol_walk 440 ..) a standing one sets off from its speed at 0.1 a tick, not at 1.8: 444 ..
+    // -0.3, -0.1, 0.1, 0.3 after his push)
+    const bool owner_slow = fabsf(osp[0]) > 0.0F && fabsf(osp[0]) < 0.3F;
+    const bool walking_back = free_ && x->status == S4PIK_ST_WALK && x->status_frame < PIK_WALK_BACK_TICKS;
+    if (free_ && x->status == S4PIK_ST_WAIT && fabsf(v) < 0.01F && want != 0.0F && fabsf(want) > PIK_RUN_START && !owner_slow) {
+        if (want * (f32)x->lr > 0.0F) v = want > 0.0F ? PIK_RUN_START : -PIK_RUN_START;
+    }
+    if (walking_back || (free_ && x->status == S4PIK_ST_WAIT && want * (f32)x->lr < 0.0F && fabsf(want) > PIK_RUN_START)) accel = PIK_WALK_ACCEL, vmax = PIK_WALK_MAX, want = clampf(d * 0.5F, -vmax, vmax);
     v = want > v ? fminf(v + accel, want) : fmaxf(v - accel, want);
     if (fabsf(d) < fabsf(v)) v = d;   // (arriving)
     x->speed[0] = v;
@@ -755,18 +1081,33 @@ static void pik_follow(World *w, Entity *e, Entity *o)
     if (fabsf(v) > 0.01F) {
         // (a follower's short step back as the line opens up at a run's start or turn keeps its facing: the game never shows a running
         // Pikmin facing against the line, nrm_pikmin_dash 300 .. 318; ours stepped back at -0.1 .. -0.3 facing -1, 311 .. 316)
-        bool step_back = !ordered && !back && !plucked && v * dir < 0.0F && fabsf(v) < 0.5F;
+        bool step_back = free_ && v * dir < 0.0F && fabsf(v) < 0.5F;
+        const bool against = v * (f32)x->lr < 0.0F;
+        if (free_ && against && (x->status != S4PIK_ST_WALK || x->status_frame < PIK_WALK_BACK_TICKS) && !step_back) {
+            if (x->status != S4PIK_ST_WALK) pik_status(w, e, S4PIK_ST_WALK, S4PIK_M_WALKING);   // (backwards, its facing kept)
+            return;
+        }
         if (!step_back) e->posture.facing = x->lr = (s8)(v > 0.0F ? 1 : -1);
         s32 st = back && x->status_frame < 14.0F + 0.0F && (x->status == S4PIK_ST_WALK || x->status == S4PIK_ST_WAIT) ? S4PIK_ST_WALK : S4PIK_ST_RUN;
         if (back && x->status == S4PIK_ST_WALK && x->status_frame < 14.0F) st = S4PIK_ST_WALK;
         if (plucked) st = S4PIK_ST_WALK;
-        if (x->status != st) pik_status(w, e, st, S4PIK_M_RUN);
+        // (slowing at a leader that has stopped or turned: the Turn)
+        if (free_ && st == S4PIK_ST_RUN && (x->status == S4PIK_ST_RUN || x->status == S4PIK_ST_TURN) && (!lmoving || lv * v < 0.0F) && fabsf(want) < fabsf(v) && want * v >= 0.0F)
+            st = S4PIK_ST_TURN;
+        if (x->status != st) pik_status(w, e, st, st == S4PIK_ST_TURN ? S4PIK_M_TURN : st == S4PIK_ST_WALK && free_ ? S4PIK_M_WALKING : S4PIK_M_RUN);
     } else if (x->status != S4PIK_ST_WAIT) {
         pik_status(w, e, S4PIK_ST_WAIT, S4PIK_M_WAIT);
         x->ifloat[3] = 0.0F;
         x->iint[2] = 0;
-    }
+    } else pik_wait_next(w, e);
     if (back && fabsf(d) < 1.0F) x->iint[2] = 0;
+    // (ran off the floor: it falls after him; pk_fol_ko 323, pk_fol_dashturn 387)
+    if (x->status != S4PIK_ST_WAIT && !pik_floor_under(w, e->posture.pos)) {
+        x->pk_air = 3;
+        x->speed[1] = 0.0F;
+        e->situation = SM_AIR;
+        pik_status(w, e, S4PIK_ST_LAND, S4PIK_M_FALL);
+    }
 }
 
 void sm4sh_pikmin_victim_ko(World *w, const Entity *victim)
@@ -787,12 +1128,57 @@ bool sm4sh_pikmin_latched(const World *w, const Entity *e)
     return d && d->art == S4ART_PIKMIN && sm4sh_cwext(e)->status == S4PIK_ST_LATCH;
 }
 
+// A latched Pikmin is knocked off by a hitbox that reaches its place: its victim's own attacks too (claim sm4sh.pikmin.latch-knock, pk_latch_attack:
+// Fox's smash's box 0 (4.1 at (54.1, 10.8), 3.8 from the Pikmin) takes it off at 495, the jab's (4.0 at (53.7, 9.2), 4.1 from it) at 431 does not).
+// Its owner's boxes never do. Playtest 2026-12-28: they were invincible.
+// (the box must reach PIK_KNOCK_MARGIN past the Pikmin's place: the two recorded contacts are 0.34 inside and 0.13 outside the box, and the
+// sim's poses put the Pikmin 0.17 off the game's, which took the jab's knife-edge miss for a hit; tier 4)
+#define PIK_KNOCK_MARGIN 0.1F
+static const Hitbox *pik_knocker(World *w, const Entity *e, const Entity *owner, Entity **by)
+{
+    const Vec3 p = e->posture.pos;
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *f = &w->entities[i];
+        if (f == owner || f->kind != SM_KIND_FIGHTER || f == e) continue;
+        for (u32 k = 0; k < SM_HITBOXES; k++) {
+            const Hitbox *hb = &f->hit.hb[k];
+            if (hb->state == SM_HB_OFF) continue;
+            // (the box's sweep from its last place, as the hurtbox test takes it)
+            const Vec3 a = hb->state == SM_HB_SWEPT ? hb->pos_prev : hb->pos, b = hb->pos;
+            const f32 dx = b.x - a.x, dy = b.y - a.y, ll = dx * dx + dy * dy;
+            f32 t = ll > 0.0F ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / ll : 0.0F;
+            t = clampf(t, 0.0F, 1.0F);
+            const f32 qx = a.x + t * dx - p.x, qy = a.y + t * dy - p.y;
+            const f32 r = hb->radius - PIK_KNOCK_MARGIN;
+            if (r > 0.0F && qx * qx + qy * qy <= r * r) {
+                *by = f;
+                return hb;
+            }
+        }
+    }
+    return NULL;
+}
+
 void sm4sh_pikmin_resolve(World *w, Entity *e)
 {
-    if (sm4sh_cwext(e)->status == S4PIK_ST_LATCH) {   // (its bite this tick: its victim's stop is its own)
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    if (x->status == S4PIK_ST_LATCH) {   // (its bite this tick: its victim's stop is its own)
         s8 me = (s8)entity_index(w, e);
         for (u32 i = 0; i < w->hitlog.n; i++)
-            if (w->hitlog.ev[i].attacker == me && w->hitlog.ev[i].kind == SM_HEV_HIT) sm4sh_wext(e)->iint[9] = 1;
+            if (w->hitlog.ev[i].attacker == me && w->hitlog.ev[i].kind == SM_HEV_HIT) x->iint[9] = 1;
+        // (its place on the body as the victim's pose is this tick: the act's came before the victim's place, a tick behind the game's at
+        // pk_latch_attack 430 .. 431)
+        const Entity *v = x->iint[3] > 0 ? &w->entities[x->iint[3] - 1] : NULL;
+        if (v && v->kind == SM_KIND_FIGHTER) pik_latch_place(e, v);
+        const Entity *o = article_owner(w, e);
+        Entity *by = NULL;
+        const Hitbox *hb = o ? pik_knocker(w, e, o, &by) : NULL;
+        if (hb) {   // knocked off: still through the hit's stop at the box's centre, then the fall (sm4sh_pikmin_act)
+            e->posture.pos.x = hb->pos.x, e->posture.pos.y = hb->pos.y;
+            x->iint[12] = sm4sh_hitlag_frames(w, sm4sh_stale_damage(w, by, hb), hb->hitlag_mul);   // (the hit's stop: 12 for the smash's 18.6)
+            x->speed[0] = x->speed[1] = 0.0F;
+            pik_status(w, e, S4PIK_ST_KNOCKED, S4PIK_M_AIR_DEATH);   // (the game's motion 17: pk_latch_attack 495)
+        }
     }
     e->art.outcome = 0;   // (a Pikmin's hits do not end it: a latched one hits again on its script's loop)
 }
@@ -807,12 +1193,16 @@ void sm4sh_pikmin_act(World *w, Entity *e)
     }
     const Sm4shExt *ox = sm4sh_cext(o);
     e->posture.pos_prev = e->posture.pos;
+    {
+        const u32 i = hist_i(w, 1, S4PIK_TRAIL);   // (the end of last tick's place, for the one behind it)
+        x->pk_hx[i] = e->posture.pos.x, x->pk_hy[i] = e->posture.pos.y;
+    }
     x->created = 0;
     x->status_frame += 1.0F;
     s32 t = (s32)x->status_frame;
     f32 dir = (f32)o->posture.facing;
     switch (x->status) {
-    case S4PIK_ST_WAIT: case S4PIK_ST_WALK: case S4PIK_ST_RUN:
+    case S4PIK_ST_WAIT: case S4PIK_ST_WALK: case S4PIK_ST_TURN: case S4PIK_ST_RUN:
         pik_follow(w, e, o);
         break;
     case S4PIK_ST_PLUCK_START:   // (4 ticks where it stands, then the hop)
@@ -848,8 +1238,7 @@ void sm4sh_pikmin_act(World *w, Entity *e)
             Entity *v = nearest_foe(w, o, e->posture.pos.x, e->posture.pos.y, 5.0F, -4.0F, 16.0F);   // (the contact search runs on the start tick too: pk_throw_hit 398)
             if (v) {
                 pik_latch(w, e, v);
-                e->posture.pos.x = v->posture.pos.x + x->ifloat[0];
-                e->posture.pos.y = v->posture.pos.y + x->ifloat[1];
+                pik_latch_place(e, v);
             }
         }
         break;
@@ -857,8 +1246,7 @@ void sm4sh_pikmin_act(World *w, Entity *e)
         Entity *v = nearest_foe(w, o, e->posture.pos.x, e->posture.pos.y, 5.0F, -4.0F, 16.0F);   // (the contact search runs on the start tick too)
         if (v) {
             pik_latch(w, e, v);
-            e->posture.pos.x = v->posture.pos.x + x->ifloat[0];
-            e->posture.pos.y = v->posture.pos.y + x->ifloat[1];
+            pik_latch_place(e, v);
             break;
         }
         if (t >= 1) {   // (the start tick showed the start place)
@@ -911,8 +1299,30 @@ void sm4sh_pikmin_act(World *w, Entity *e)
             pik_let_go(w, e, v);
             break;
         }
-        e->posture.pos.x = v->posture.pos.x + x->ifloat[0];
-        e->posture.pos.y = v->posture.pos.y + x->ifloat[1];
+        pik_latch_place(e, v);
+        break;
+    }
+    case S4PIK_ST_LOST:   // (Olimar KO'd: it falls from rest, then dies; pk_fol_ko 418 .. 424: -0.07, -0.14 .. -0.49)
+        if (t < 1) break;
+        x->speed[1] = x->speed[1] - PIK_FALL_G > -PIK_FALL_MAX ? x->speed[1] - PIK_FALL_G : -PIK_FALL_MAX;
+        e->posture.pos.y += x->speed[1];
+        if (t >= x->iint[14]) {
+            x->iint[12] = 1;   // (no stop: its rise starts on the next tick, pk_fol_ko 426)
+            pik_status(w, e, S4PIK_ST_KNOCKED, S4PIK_M_AIR_DEATH);
+        }
+        break;
+    case S4PIK_ST_KNOCKED: {   // (pk_latch_attack 495 .. 540: the hit's stop (12), then the colour's death speed, 0.4 a tick back (0.9 the first two,
+                               // the knock's 0.5 on it) and 1.8 up less 0.07 a tick; gone after 34 ticks of it: the Pikmin is lost)
+        const s32 k = t - x->iint[12] + 1;
+        if (k < 1) return;   // (its frame held too: the record's anim_frame 0 through the stop)
+        if (k >= (x->motion == S4PIK_M_DEATH ? PIK_GROUND_DEATH_TICKS : PIK_KNOCK_TICKS)) {
+            x->removed = 1;
+            return;
+        }
+        const u32 col = (u32)x->iint[1] < S4PIK_COLOURS ? (u32)x->iint[1] : 0u;
+        x->speed[1] = (k == 1 ? kDeathSpeed[col][x->motion == S4PIK_M_DEATH ? 2 : 1] : x->speed[1]) - PIK_THROW_G;
+        e->posture.pos.x -= (f32)x->lr * (kDeathSpeed[col][0] + (k <= 2 && !x->iint[13] ? PIK_KNOCK_PUSH : 0.0F));
+        e->posture.pos.y += x->speed[1];
         break;
     }
     case S4PIK_ST_LET_GO:
@@ -978,7 +1388,14 @@ void sm4sh_pikmin_act(World *w, Entity *e)
         break;
     }
     case S4PIK_ST_FALL:
-        pik_fall(w, e);
+        if (x->pk_air) pik_air_follow(w, e, o);
+        else pik_fall(w, e);
+        break;
+    case S4PIK_ST_AIR_JUMP:
+        pik_air_follow(w, e, o);
+        break;
+    case S4PIK_ST_LANDING:   // (the line's landing: pk_fol_hops 354 ..)
+        if (t >= PIK_LANDING_TICKS) pik_status(w, e, S4PIK_ST_WAIT, S4PIK_M_WAIT);
         break;
     case S4PIK_ST_LW_RESPOND:
         if (t >= PIK_RESPOND_TICKS) {
@@ -1001,6 +1418,10 @@ void sm4sh_pikmin_act(World *w, Entity *e)
         break;
     }
     case S4PIK_ST_LAND:   // (2 ticks down to the floor, 8 standing: pk_lw_recall 568 .. 577)
+        if (x->pk_air) {   // (or the line's fall off an edge)
+            pik_air_follow(w, e, o);
+            break;
+        }
         if (e->posture.pos.y > x->ifloat[2] + 0.01F) {
             e->posture.pos.y += x->speed[1];
             if (e->posture.pos.y < x->ifloat[2] + 0.01F) e->posture.pos.y = x->ifloat[2] + 0.01F;
@@ -1049,9 +1470,12 @@ void sm4sh_pikmin_act(World *w, Entity *e)
     // more for each other bite, the 3-tick stop less its own tick). Its own bite's stop is in its 32.
     if (x->status == S4PIK_ST_LATCH && x->iint[3] > 0) {
         const Entity *v = &w->entities[x->iint[3] - 1];
-        s32 stop = v->game == SM_GAME_SM4SH ? sm4sh_cext(v)->stop_victim : v->fighter.hitlag;
-        if (stop <= 0) x->iint[9] = 0;
-        else if (!x->iint[9]) return;
+        // (and the stop of its victim's own hit on another: Fox's jab on Olimar, 5 ticks, puts its next bite 4 ticks later, pk_latch_attack
+        // 451 for 447; claim sm4sh.pikmin.latch-knock)
+        const s32 own = v->game == SM_GAME_SM4SH ? sm4sh_cext(v)->stop_victim : v->fighter.hitlag;
+        const s32 swing = v->game == SM_GAME_SM4SH && own <= 0 ? sm4sh_cext(v)->stop_attack : 0;
+        if (own <= 0) x->iint[9] = 0;
+        if (swing > 0 || (own > 0 && !x->iint[9])) return;
     }
     x->frame += x->rate;
     if (x->motion == S4PIK_M_GRAB_ATTACK && x->frame >= 32.0F) {

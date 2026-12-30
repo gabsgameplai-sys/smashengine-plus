@@ -4,7 +4,7 @@
 // The file: a strict TOML subset (comments, [table] / [table.sub] headers, key = string, integer or array of
 // strings, arrays across lines). `version = 1`, then one table per source ("ssb64", "melee", ..., the packs):
 //   stages = [ids]                the stages the stage select offers, in this order
-//   tracks = [ids]                tracks picked on their own (theme music; not used by the engine yet)
+//   tracks = [ids]                tracks picked on their own: by day a match on the game's stages may play one (picks_set_css below)
 //   [<source>.stage_tracks]       id = [track refs]: the stage's own tracks in its stage-track popup; a ref is a
 //                                 bare track id of the same source or "<source>:<id>"
 // A source the engine doesn't have is ignored with a warning. A stage
@@ -25,6 +25,7 @@
 #define PICKS_MAX_SOURCES 16
 #define PICKS_MAX_STAGES 64
 #define PICKS_MAX_REFS 8
+#define PICKS_MAX_TRACKS 128                     // a source's `tracks`
 
 typedef struct PicksStage {
     char id[PICKS_ID_MAX];
@@ -37,7 +38,8 @@ typedef struct PicksSource {
     char key[16];
     s32 nstages;
     PicksStage stages[PICKS_MAX_STAGES];         // `stages` order, then stage_tracks-only ones
-    s32 ntracks;                                 // `tracks` (counted; not used yet)
+    s32 ntracks;                                 // `tracks`, in the file's order (one listed twice: once)
+    char tracks[PICKS_MAX_TRACKS][PICKS_ID_MAX];
 } PicksSource;
 
 typedef struct Picks {
@@ -59,6 +61,39 @@ const PicksSource *picks_source(const Picks *p, const char *key);
 // False if the stage has none.
 bool picks_stage_id(s32 game, s32 gkind, char *out, size_t n);
 
+// --- the same song in several games (data/music/track_equiv.toml; FRONTEND §3.12 "Picked tracks by day") -------------------------
+// Written by tools/inventory/track_equiv.py from the inventory's records (its rules: the tracks' titles, codes and loop lengths), so
+// a player's machine needs no inventory. The same TOML subset:
+//   version = 1
+//   [[song]]
+//   tracks = ["melee:flatzone", "brawl:W14", "sm4sh:W14_GW_FlatZone", "ultimate:w14_gw_flatzone"]   "<game>:<id>", one per game
+//   titles = ["Flat Zone", "Flat Zone (Melee)", "Flat Zone", "Flat Zone"]                            each one's title (optional)
+// A song with one track only gives that track its title. A track in two songs, or two tracks of one game in a song: the later
+// one is left out, with a warning.
+#define TRACKEQUIV_MAX 1024
+typedef struct TrackEquivSong {
+    u8 n;
+    u8 game[MGAME_COUNT];                  // ManifestGame, in the file's order
+    char id[MGAME_COUNT][SESSION_TRACK_ID];
+    char title[MGAME_COUNT][SONG_TEXT];    // "" none
+} TrackEquivSong;
+typedef struct TrackEquiv {
+    s32 n;
+    TrackEquivSong s[TRACKEQUIV_MAX];
+} TrackEquiv;
+int trackequiv_parse(TrackEquiv *t, const char *text, size_t len, char *err, size_t errlen);
+int trackequiv_load(TrackEquiv *t, const char *path, char *err, size_t errlen);   // a missing file: -1 with err "...: can't open"
+// The song a game's track is in (ids compared exactly), and its place in it; NULL none.
+const TrackEquivSong *trackequiv_find(const TrackEquiv *t, s32 game, const char *id, s32 *at);
+// That track's title from the table (false: none).
+bool trackequiv_title(const TrackEquiv *t, s32 game, const char *id, char *out, size_t n);
+
+// A select-screen pick: the copies of its song (SessionCssTrack: a game and its track id), the pick's own first.
+typedef struct SessionCssPick {
+    u8 n;
+    SessionCssTrack t[MGAME_COUNT];
+} SessionCssPick;
+
 // The resolved picks: per game, the stages a content's list keeps, in order, each with its own tracks.
 #define SESSION_PICKS_MAX 64
 typedef struct SessionPickStage {
@@ -78,10 +113,18 @@ typedef struct SessionPicks {
     u8 stack_n[SESSION_MAX_STACKS];
     u8 stack_game[SESSION_MAX_STACKS][MGAME_COUNT];
     s16 stack_gkind[SESSION_MAX_STACKS][MGAME_COUNT];
+    // the games' picked tracks (picks_set_css): every source's `tracks`, in file order (melee, brawl, ..., as the file lists
+    // them), each with the games' copies of the same song (track_equiv.toml): the pick first, then the others newest game first.
+    // A content keeps per pick the first copy whose game it has (session_content_apply_picks: SessionContent.css_picks).
+    s32 ncss;
+    SessionCssPick css[SESSION_CSS_PICKS];
 } SessionPicks;
 
 // Resolve a file against a content (its stages: what this machine has and loads); logs each pick left out.
 void picks_resolve(const Picks *p, const SessionContent *c, SessionPicks *out);
+// The games' picked tracks into out->css (the rest of out untouched): every game source's `tracks` with their copies from
+// `te` (NULL: none, each pick only its own game's). Not against a content: every peer keeps what its agreed content has.
+void picks_set_css(SessionPicks *out, const Picks *p, const TrackEquiv *te);
 // --- the stage select's stage list (data/stage_select.toml; FRONTEND §3.12 "The stacks", research/ui/stage_select.md) ---------------
 // The tiles of the stage select in screen order, each a "stack": the same stage in several games. The file, in the same TOML subset:
 //   version = 1
@@ -113,7 +156,8 @@ void stagelist_resolve(const StageList *l, const SessionContent *c, SessionPicks
 // Apply resolved picks to an assembled content (before session_content_attach_themes: the featured stages
 // resolve against the result): each governed game's stages become its picks that c has and loads, in order,
 // with their tracks; its default stage is kept if picked, else its first pick. A governed game none of whose
-// picks c loads keeps all its stages. NULL or empty: nothing changes. Deterministic in (c, p).
+// picks c loads keeps all its stages. And the games' picked tracks (SessionContent.css_picks): per pick its first copy
+// whose game c has, once each; a pick no game of c has is left out. NULL or empty: nothing changes. Deterministic in (c, p).
 void session_content_apply_picks(SessionContent *c, const SessionPicks *p);
 // The tracks' metadata (FRONTEND §3.12 "Song metadata"): each picked track's title, artist and art flag from a
 // song library (theme.h: songs.toml's [track] entries, the inventory's titles, the game's name). The host's
@@ -150,10 +194,11 @@ void picks_set_music(SessionPicks *p, const GameSongs *gs);
 
 // The resolved picks as bytes (netplay): u8 version 2 (| 0x10 when the stacks follow the games: u8 nstacks, per stack u8 n, then n x
 // (u8 game, u16 gkind)); | 0x40 when the game music's shares follow everything: per game in the bits, per stage ntracks x u16;
+// | 0x08 when the games' picked tracks follow those: u16 ncss, per pick u8 n, then n x (u8 game, u8 length, bytes);
 // 0x20, the 2026-12-22 pool's layout, is refused), u8 game bits; per game in them u8 n, then per stage
 // u16 gkind, u8 ntracks, each track (u8 length, bytes, then its title and artist as (u8 length, bytes) and s8
-// art). When that doesn't fit `cap`, version 1 without the metadata. Returns the length (0 when even that
-// doesn't fit).
+// art). When that doesn't fit `cap`, version 1 without the metadata; then without the picked tracks. Returns the length
+// (0 when even that doesn't fit).
 size_t picks_encode(const SessionPicks *p, u8 *out, size_t cap);
 // The reverse; false on malformed bytes (out is then empty). An empty input decodes as no picks.
 bool picks_decode(const u8 *b, size_t n, SessionPicks *out);

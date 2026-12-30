@@ -1,0 +1,8 @@
+# Rosalina holds B with the stick right for 60 ticks: Star Bits (her side special, 0x153) held, the bits from the Luma, the effects (--fxlog).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rosetta_s_hold.txt out.jsonl --ticks 640
+fighters rosetta fox
+#! bodies
+stage end
+items off
+380 0 B 1 0
+440 0 - 0 0

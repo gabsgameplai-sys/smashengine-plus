@@ -1,0 +1,15 @@
+# donkey's down throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 8.09 and the grab at 387; the stick at 401.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_donkey_d.txt out.jsonl --ticks 557
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+387 0 Z 0 0
+389 0 - 0 0
+401 0 - 0 -1
+407 0 - 0 0
+# --ticks 557

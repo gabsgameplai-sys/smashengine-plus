@@ -81,13 +81,20 @@ static void copy_dst(s32 W, s32 H)
 
 void tx_gl_draw(const TVert *src, s32 nq, const s32 count[], f32 W, f32 H)
 {
+    static GLuint lp;   // (the uniforms' locations, looked up once a program: this runs at every flush of the select screen's text)
+    static GLint l_xf, l_tex, l_dst, l_mode;
+    if (lp != G.prog) {
+        lp = G.prog;
+        l_xf = glGetUniformLocation(G.prog, "u_xf"), l_tex = glGetUniformLocation(G.prog, "u_tex");
+        l_dst = glGetUniformLocation(G.prog, "u_dst"), l_mode = glGetUniformLocation(G.prog, "u_mode");
+    }
     glUseProgram(G.prog);
-    glUniform4f(glGetUniformLocation(G.prog, "u_xf"), 2.0F / W, -2.0F / H, -1.0F, 1.0F);
+    glUniform4f(l_xf, 2.0F / W, -2.0F / H, -1.0F, 1.0F);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, G.tex);
-    glUniform1i(glGetUniformLocation(G.prog, "u_tex"), 0);
-    glUniform1i(glGetUniformLocation(G.prog, "u_dst"), 1);
-    glUniform1i(glGetUniformLocation(G.prog, "u_mode"), CSS_LOOK_BLEND_NORMAL);
+    glUniform1i(l_tex, 0);
+    glUniform1i(l_dst, 1);
+    glUniform1i(l_mode, CSS_LOOK_BLEND_NORMAL);
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     glBindVertexArray(G.vao);
@@ -101,7 +108,7 @@ void tx_gl_draw(const TVert *src, s32 nq, const s32 count[], f32 W, f32 H)
             glBindTexture(GL_TEXTURE_2D, G.dst_tex);
             glActiveTexture(GL_TEXTURE0);
         }
-        if (m != CSS_LOOK_BLEND_NORMAL) glUniform1i(glGetUniformLocation(G.prog, "u_mode"), m);
+        if (m != CSS_LOOK_BLEND_NORMAL) glUniform1i(l_mode, m);
         switch (m) {
         case CSS_LOOK_BLEND_NORMAL: break;
         case CSS_LOOK_BLEND_ADD: glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); break;

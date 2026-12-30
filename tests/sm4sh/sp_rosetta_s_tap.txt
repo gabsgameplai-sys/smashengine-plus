@@ -1,0 +1,8 @@
+# Rosalina taps B with the stick right: Star Bits (her side special, 0x153), the bits from the Luma, its effects (--fxlog) and sounds.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_rosetta_s_tap.txt out.jsonl --ticks 600
+fighters rosetta fox
+#! bodies
+stage end
+items off
+380 0 B 1 0
+382 0 - 0 0

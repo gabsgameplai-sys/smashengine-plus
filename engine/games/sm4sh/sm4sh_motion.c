@@ -97,6 +97,7 @@ static const char *const kExtraNames[] = {
     "SpecialAirLwHold", "SpecialSMiss", "SpecialAirSMiss", "SpecialHi2Fall", "SpecialHi2Landing", "FollowGuard",
     "SpecialNFireMax", "SpecialAirNFireMax", "SpecialNFireF", "SpecialNFireH", "SpecialAirNFireF", "SpecialAirNFireH",
     "SpecialLwWallEnd",
+    "FollowWaitTurn", "FreeWaitTurn",   // (Rosalina's Luma after a turn: claim sm4sh.tico.wait-turn)
     "SpecialAirS",   // (Ryu: the air Tatsumaki loop, kind 545: its hash is this name; claim sm4sh.ryu.motions-air-s)
     "SpecialNHoming", "SpecialNHomingStart", "SpecialSHoldJump", "SpecialSDashHop",   // (Sonic's Homing Attack hover and flight, the Spin Dash's hop: claim sm4sh.sonic.motions)
     "ShoulderWait", "ShoulderWalkSlow", "ShoulderWalkMiddle", "ShoulderWalkFast", "ShoulderTurn", "ShoulderJumpSquat", "ShoulderJump",
@@ -114,6 +115,7 @@ static const char *const kExtraNames[] = {
     "ItemLightThrowDash", "ItemLightThrowAirF", "ItemLightThrowAirB", "ItemLightThrowAirHi", "ItemLightThrowAirLw",   // (0x11D .. 0x126, CRC-32: Peach's
     "ItemLightThrowAirF4", "ItemLightThrowAirB4", "ItemLightThrowAirHi4", "ItemLightThrowAirLw4",                      // turnip, claim sm4sh.peach.turnip-motions)
     "CeilDamage",   // (the ceiling's bounce, kind 0x100: PB-W-S4-MECH10)
+    "AttackS4Hold", "AttackHi4Hold", "AttackLw4Hold",   // (the smashes' charges, kinds 0x62 / 0x64 / 0x67: the *Charge files; claim sm4sh.smash.hold-motion)
     "ItemLightWalkGet", "ItemLightWalkEat", "ItemLightThrowDrop", "ItemHeavyGet",   // (0x112, 0x114, 0x11E, 0x127: the item module, PB-W-S4-ITEMS)
     "SwordSwing1", "SwordSwing3", "SwordSwing4", "SwordSwing4Hold", "SwordSwingDash", "BatSwing1", "BatSwing3", "BatSwing4", "BatSwingDash",   // (0x133 .. 0x13C)
     "ItemHeavyWalk", "ItemHeavyWalk1", "ItemHeavyWalk2", "ItemHeavyThrowF", "ItemHeavyThrowB", "ItemHeavyThrowHi", "ItemHeavyThrowLw",   // (0x128 .. 0x130: the heavy
@@ -125,6 +127,8 @@ static const char *const kExtraNames[] = {
     "SpecialS4", "SpecialS5", "SpecialS6", "SpecialS7", "SpecialS8", "SpecialS9",   // (Mr. Game & Watch's Judge 4 .. 9, kinds 0x227 .. 0x23B and
     "SpecialAirS4", "SpecialAirS5", "SpecialAirS6", "SpecialAirS7", "SpecialAirS8", "SpecialAirS9",   // 0x24B .. 0x25F: all play SpecialS.omo, claim sm4sh.gamewatch.judge-motions)
     "SpecialLwBatWithin", "SpecialAirLwBatWithin",   // (Bayonetta's Bat Within, kinds 0x23F / 0x240: hashes EAAD1BA2 / 512B98E7, no file of their own; claim sm4sh.bayonetta.bat-motion)
+    "SpecialLwBreakR", "SpecialLwBreakL", "SpecialAirLwBreakR", "SpecialAirLwBreakL",   // (Pit's broken orbitars' end, kinds 0x28B / 0x287 / 0x2BB / 0x2B7:
+                                                                                        // hashes DC2C2074 / 26231D17 / 9B1BAAC0 / 611497A3; claim sm4sh.pit.orbitar-break)
 };
 static const char *const kSuffix[] = { "", "1", "2", "3", "L", "R", "_C2", "_C3", "Hi", "Lw", "S", "F", "B", "N", "Air",
                                        "Start", "End", "Loop", "Front", "Back", "Mini" };
@@ -149,6 +153,9 @@ static const struct { const char *motion, *anim; } kAlias[] = {
     { "SpecialNFireMax", "SpecialN" }, { "SpecialAirNFireMax", "SpecialAirN" },
     { "SpecialNHoldMax", "SpecialNHold" }, { "SpecialAirNHoldMax", "SpecialAirNHold" },
     { "SpecialLwHold", "SpecialLw" }, { "SpecialAirLwHold", "SpecialAirLw" }, { "SpecialHi2Fall", "SpecialHiFall" },
+    // the smashes' charges play their Charge files (FitFoxBodyMainC03AttackS4Charge: 61 frames, the hold's end frame 60), as the battering
+    // items' SwordSwing4Hold plays Swing4Charge (claim sm4sh.smash.hold-motion)
+    { "AttackS4Hold", "AttackS4Charge" }, { "AttackHi4Hold", "AttackHi4Charge" }, { "AttackLw4Hold", "AttackLw4Charge" },
     { "SpecialLwS", "SpecialLw" }, { "SpecialAirLwS", "SpecialAirLw" },   // (Wii Fit Trainer's Deep Breathing hold: end 48, sp_wiifit_lw_p40 390; claim sm4sh.wiifit.deep-breathing)
     { "SpecialHi2End", "SpecialHiFallEnd" }, { "SpecialHi2Landing", "SpecialHiLanding" },
     { "GuardDamage", "Guard" }, { "JumpAerialBack", "JumpAerialF" }, { "FollowGuard", "Shield" },
@@ -198,6 +205,10 @@ static const struct { const char *motion, *anim; } kAlias[] = {
     // the ceiling's bounce (kind 0x100, CeilDamage: its hash) has no file of its own and plays StopCeil's (the game's end frame 8, mech_ceil4_d464j500a1
     // 521; claim sm4sh.wall.ceiling-bounce-place)
     { "CeilDamage", "StopCeil" },
+    // Pit's and Dark Pit's broken orbitars' end has no file of its own: the plain end's (the game's end frame 40, Wait at its frame 40:
+    // sp_pit_lw_break 466 .. 506; claim sm4sh.pit.orbitar-break)
+    { "SpecialLwBreakR", "SpecialLwEndR" }, { "SpecialLwBreakL", "SpecialLwEndL" },
+    { "SpecialAirLwBreakR", "SpecialAirLwEndR" }, { "SpecialAirLwBreakL", "SpecialAirLwEndL" },
     // the item module's (PB-W-S4-ITEMS; claims sm4sh.item.pickup, sm4sh.item.swing): the pickups play LightGet / LightEat (the walking pickup's
     // own LightWalkEat where the pack has it), the battering items' swings the Swing* files (the bat's smash its Swing4Bat)
     { "ItemLightGet", "LightGet" }, { "ItemLightWalkGet", "LightGet" }, { "ItemLightEat", "LightEat" }, { "ItemLightWalkEat", "LightWalkEat" },
@@ -215,6 +226,10 @@ static const struct { const char *motion, *anim; } kAlias[] = {
     { "ShootLegsJumpSquat", "ItemLegsJumpSquat" }, { "ShootLegsLanding", "ItemLegsLanding" },
     // the Mii Swordfighter's Chakram throw plays the SpecialS31 / SpecialAirS31 files (FitMiiSwordsmanBodyMainD01SpecialS31; claim sm4sh.mii.chakram-motion)
     { "SpecialS3_1", "SpecialS31" }, { "SpecialAirS3_1", "SpecialAirS31" },
+    // Kirby's Hammer swing (his 0x171, kinds 0x2B5 / 0x2B9, hashes 4FF2D935 / 6147D6D4: no file of their own) plays SpecialS.omo / SpecialAirS.omo:
+    // the game's end frame 62 (sp_kirby_s_dash 405 ..), where the motion without a file kept the start's 15 and the swing was never posed
+    // (the playtest's "Kirby's hammer does not show", 2026-12-28_145743 note 1; claim sm4sh.kirby.hammer-motion)
+    { "SpecialSS", "SpecialS" }, { "SpecialAirSS", "SpecialAirS" },
 };
 #define ALIAS_PREFERRED 14   // kAlias's first entries replace the name; the rest are fallbacks
 
@@ -234,17 +249,29 @@ static const Sm4shPackEntry *resolve_anim(const Sm4shPack *pk, const char *anim)
 {
     char buf[96];
     const Sm4shPackEntry *e = find_anim(pk, anim);
+    size_t al = strlen(anim);
+    // Fox's, Falco's and Pit's stage taunts (their Lylat Cruise / Palutena's Temple conversations: the J03 group's AppealSStart, AppealSR / L and
+    // AppealSEnd files) share their names with the side taunt's kinds AppealSR / L, which play the J01 side-less AppealS (appeal_fox_s: motion
+    // 425 runs to its end frame 85, J01AppealS's, not J03AppealSR's 306; claim sm4sh.anim.appeal-stage-group)
+    if (e && strstr(e->name, "J03Appeal") && al > 7 && (anim[al - 1] == 'R' || anim[al - 1] == 'L')) {
+        snprintf(buf, sizeof buf, "%.*s", (int)(al - 1), anim);
+        const Sm4shPackEntry *plain = find_anim(pk, buf);
+        if (plain) e = plain;
+    }
     if (!e) {   // its first part's (Cloud's SpecialHi plays SpecialHi1.omo; claim sm4sh.motion.anim-first-part)
         snprintf(buf, sizeof buf, "%s1", anim);
         e = find_anim(pk, buf);
     }
     if (!e && (!strncmp(anim, "Follow", 6) || !strncmp(anim, "Free", 4)))   // (an article's forms: FollowWait1 plays Wait1)
         e = find_anim(pk, anim + (anim[1] == 'o' ? 6 : 4));
+    // (Rosalina's Luma's stand after a turn: FollowWaitTurn and FreeWaitTurn, motions 37 and 62 by their hashes, play TurnWait and
+    // FreeTurnWait; claim sm4sh.tico.wait-turn)
+    if (!e && !strcmp(anim, "FollowWaitTurn")) e = find_anim(pk, "TurnWait");
+    if (!e && !strcmp(anim, "FreeWaitTurn")) e = find_anim(pk, "FreeTurnWait");
     if (!e && (!strcmp(anim, "SpecialHi") || !strcmp(anim, "SpecialAirHi"))) {   // (the start's file: claim sm4sh.s4p.motion-alias)
         snprintf(buf, sizeof buf, "%sStart", anim);
         e = find_anim(pk, buf);
     }
-    size_t al = strlen(anim);
     // and the other way: SpecialS1 animated by SpecialS; a second part too (Pikachu's second Quick Attack zip
     // SpecialAirHi2 plays SpecialAirHi: claim sm4sh.motion.anim-alias-specials)
     // (Mr. Game & Watch's nine Judge motions SpecialS1 .. SpecialS9 share SpecialS.omo: claim sm4sh.gamewatch.judge-motions)
@@ -368,13 +395,28 @@ static u32 name_motions(Sm4shMotionSet *ms, const Sm4shPack *main_pac, const cha
         if (!m->omo) m->omo = resolve_anim(main_pac, anim = mn);
         char ground[48];
         snprintf(ground, sizeof ground, "Special%s", strlen(mn) > 10 ? mn + 10 : "");
+        // (a fallback alias found only by its right-facing file is the last resort, after the ground motion's: Jigglypuff's air Rollout
+        // SpecialAirN plays SpecialN, as its hurtboxes show (sp_purin_n_air_miss 410 .., the hold's pose), not SpecialAirNStartR; claim
+        // sm4sh.motion.anim-alias-specials)
+        const Sm4shPackEntry *sided = NULL;
+        const char *sided_anim = NULL;
         for (int pass = 0; pass < 2 && !m->omo; pass++) {
             const char *nm2 = pass ? ground : mn;
             if (pass && strncmp(mn, "SpecialAir", 10)) break;
             if (pass && (m->omo = resolve_anim(main_pac, nm2))) { anim = nm2; break; }
-            for (int a = ALIAS_PREFERRED; a < SM_ARRAY_COUNT(kAlias) && !m->omo; a++)
-                if (!strcasecmp(nm2, kAlias[a].motion) && (m->omo = resolve_anim(main_pac, kAlias[a].anim))) anim = kAlias[a].anim;
+            for (int a = ALIAS_PREFERRED; a < SM_ARRAY_COUNT(kAlias) && !m->omo; a++) {
+                if (strcasecmp(nm2, kAlias[a].motion)) continue;
+                const Sm4shPackEntry *f = resolve_anim(main_pac, kAlias[a].anim);
+                char fn[64];
+                snprintf(buf, sizeof buf, "%sR", kAlias[a].anim);
+                if (f && !pass && sm4sh_anim_name(f->name, fn, sizeof fn) && !strcasecmp(fn, buf) && !strncmp(mn, "SpecialAir", 10)) {
+                    if (!sided) sided = f, sided_anim = kAlias[a].anim;
+                    continue;
+                }
+                if ((m->omo = f)) anim = kAlias[a].anim;
+            }
         }
+        if (!m->omo && sided) m->omo = sided, anim = sided_anim;
         // A later kind with an earlier one's hash is its facing-left copy, animated by the "L" file when there
         // is one (Fox's SpecialLw* kinds 0x263.. play SpecialLwStartL.omo ..; claim sm4sh.anim.left-copy)
         for (u32 j = 0; j < k; j++) {
@@ -425,6 +467,9 @@ void sm4sh_motions_build(Sm4shMotionSet *ms, const u8 *mtable, u32 mtable_size, 
     // the ground, item_raygun_fox 1190) have hashes no guessed name matched; they play ItemShoot / ItemShootAir (claim sm4sh.item.shoot-motions)
     static const struct { u32 hash; const char *name, *anim; } kShoot[] = {
         { 0x0C660475u, "ItemShoot_170", "ItemShoot" }, { 0x7499EF77u, "ItemShootAir_171", "ItemShootAir" },
+        // Sonic's roll out of Spin Charge (kind 0x245, sp_sonic_lw_release 398: end frame 60, its box on the dash loop's joints): no name
+        // found for its hash; it plays the Spin Dash loop's file (claim sm4sh.sonic.charge-release)
+        { 0xEE21966Du, "SpecialSDashCharge_245", "SpecialLwHold" },
     };
     for (u32 k = 0; k < ms->n; k++)
         for (int i = 0; i < SM_ARRAY_COUNT(kShoot); i++) {

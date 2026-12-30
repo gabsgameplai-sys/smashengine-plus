@@ -30,6 +30,10 @@ bool gcadapter_status(s32 port, GcStatus *out);
 bool gcadapter_status_take(s32 port, GcStatus *out);
 // The port's raw bytes and its origin (the shell's calibration screen); false if nothing is plugged in.
 bool gcadapter_raw(s32 port, GcRaw *raw, GcRaw *origin);
+// The port's nine bytes in the newest report as the adapter sent them (status, the button bytes, the sticks, L, R); false if empty.
+bool gcadapter_port_bytes(s32 port, u8 out[9]);
+// The input log (inputlog.h, --input-log): each report's bytes per port when they change, and what SDL's hid list shows.
+void gcadapter_set_log(bool on);
 // Take the port's current state as its origin (what X+Y+Start held 3 s does): the shell's RE-ORIGIN.
 bool gcadapter_reorigin(s32 port);
 // Every report's ports with the time it was read (input.h "Time-stamped samples"): `fn` is called, under the reader's lock, for each

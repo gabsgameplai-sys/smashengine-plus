@@ -1,0 +1,11 @@
+# R7-S4-LANDSPEC: Cloud short hops and taps B late (Blade Beam in the air), landing in it (the 2026-12-28 playtest: it fired twice)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/land_cloud_n.txt out.jsonl --ticks 520 --sndlog out.jsonl.snd --wav out.jsonl.wav
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+405 0 B 0 0
+407 0 - 0 0

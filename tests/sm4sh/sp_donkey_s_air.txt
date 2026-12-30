@@ -1,0 +1,12 @@
+# donkey jumps and presses B forward in the air (the Headbutt in the air: the playtest's "launched with a lot of velocity" after an air
+# side special, 2026-12-28_144808 note 3; R6-S4-DKKIRBY).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_donkey_s_air.txt out.jsonl --ticks 520 --fxlog out.jsonl.fx --sndlog out.jsonl.snd
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+330 0 B 1 0
+332 0 - 0 0

@@ -132,6 +132,12 @@ typedef struct UltChar {
     u32 nedge;
     u64 edge_par[2];
     Vec3 edge_off[2];
+    // every virtual node of that list (node, parent joint, offset and turn in the parent's frame, degrees): the effects asked on a node the skeleton lacks (King Dedede's
+    // virtualmouth) stand on it (ult_vfx.c; claim ult.vfx.virtual-node). Presentation reads it; the sim does not
+#define ULT_MAX_VNODES 24
+    u32 nvnode;
+    u64 vnode_h[ULT_MAX_VNODES], vnode_par[ULT_MAX_VNODES];
+    f32 vnode_off[ULT_MAX_VNODES][3], vnode_rot[ULT_MAX_VNODES][3];
     // the visibility sets (param file #0x112a8760d5 param_visibility_data_body: a set, "body", has options, "body_normal" / "body_sphere" / "body_hide_gun", each a list of
     // mesh visibility nodes; VisibilityModule::set_int64(set, option) picks one, the others' nodes hide; claim ult.model.visibility-sets). Render side reads the nodes.
     u8 nvis;
@@ -142,6 +148,9 @@ typedef struct UltChar {
     u16 vis_first[ULT_VIS_SETS][ULT_VIS_OPTS], vis_n[ULT_VIS_SETS][ULT_VIS_OPTS];
     u16 nvis_node;
     u64 vis_node[ULT_VIS_NODES];
+    // param_visibility_data_body param_flip: the set drawn in a set's place when the fighter is drawn turned to face left (Ness's bat -> bat_flip: NormalBatM -> NormalBatFLIP);
+    // 0xff none. Presentation only (models.c, claim ult.model.visibility-flip)
+    u8 vis_flip[ULT_VIS_SETS];
     u32 nmotions;
     UltMotionDef *motions;    // motion_list.bin order
     s16 trans;                // skeleton index of "Trans" (root motion), -1 if none
@@ -346,9 +355,11 @@ typedef struct UltEnergy {    // app::KineticEnergyNormal and its fighter subcla
     u8 update_flag;           // motion: has run a frame since the reset
     u8 has_disp;              // this frame moved by disp (the damage speed-up's sub-steps), not speed
     u8 abs_first;             // motion: the first step after the reset is the Trans bone's whole offset, not its change (a fighter-own type: ult.kinetic.motion-first-step)
-    u8 keep_accel;            // stop: the status code set an acceleration, which the energy keeps (Buddy's Beakbomb slows by set_accel; the others leave it zero)
+    u8 keep_accel;            // stop: bit 0 the status code set an acceleration, which the energy keeps (Buddy's Beakbomb slows by set_accel; the others leave it zero);
+                              // gravity: bit 1 (ULT_EN_LIMIT_SET) the status code set the limit (set_limit_speed), which cuts a faster fall at once (ult_kinetic.c)
     f32 disp[2];              // what the frame moved (the speed the probe reads) when has_disp
 } UltEnergy;
+#define ULT_EN_LIMIT_SET 2   // UltEnergy.keep_accel bit 1
 
 // The speed an energy shows this frame (and moved the fighter by).
 static inline const f32 *ult_energy_shown(const UltEnergy *en) { return en->has_disp && en->has_disp != 3 ? en->disp : en->speed; }
@@ -484,7 +495,8 @@ typedef struct UltLuaKV {   // one change to the agent object since its construc
 typedef struct UltLuaPod {
     u8 on;                  // initialised
     u8 nkv;
-    u8 _pad[2];
+    u8 cliff_kind;          // the last pre's init_settings GroundCliffCheckKind + 1 (0: none asked; ult_lua_pre_cliff_kind)
+    u8 _pad[1];
     u32 keep_flags, keep_ints, keep_floats;   // the last init_settings' keep masks
     UltLuaKV kv[ULT_LUA_KV];
 } UltLuaPod;
@@ -562,6 +574,7 @@ typedef struct UltExt {
     u32 term_single[ULT_TERM_WORDS];   // terms enabled one by one (enable_transition_term): a group's unable leaves them on
     u32 term_forbid[ULT_TERM_WORDS];   // terms a status forbade (enable_transition_term_forbid): enabling them does nothing
     u32 term_off[ULT_TERM_WORDS];   // terms the status turned off itself (unable_transition_term): a cancel doesn't open them
+    u32 term_masked[ULT_TERM_WORDS];   // forbidden terms that are on underneath (on when forbidden, or enabled since): lifting the forbid shows them again
     u32 term[ULT_TERM_WORDS]; // transition terms a script enabled this status (0x1E000000 | n -> bit n; ult_term_*)
     u32 iflag[ULT_WK_IFLAG / 32];   // instance flags 0x20000000 | n -> bit n
     s32 wi[ULT_WK_INT];       // instance ints not held in a field of the engine's (ult_work.c)

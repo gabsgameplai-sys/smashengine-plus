@@ -1,0 +1,12 @@
+# Duck Hunt throws the clay (B forward) at spawn and presses B forward again after Clay Shooting ended, the clay still flying:
+# whether that press shoots the clay or throws another.
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_duckhunt_s_shoot_side2.txt out.jsonl --ticks 600
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+302 0 - 0 0
+385 0 B 1 0
+387 0 - 0 0

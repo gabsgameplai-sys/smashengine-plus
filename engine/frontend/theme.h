@@ -403,7 +403,8 @@ const SongLibSong *theme_songlib_song(const SongLib *lib, const char *id);
 // (<dir>/<game>.json, tools/inventory: the games' own title tables), read on first use. The default is the
 // import cache's inventory/data.
 void theme_songlib_set_inventory(SongLib *lib, const char *dir);
-// A picked game track's metadata (picks.h): songs.toml's [track."<game>:<id>"], else the inventory's title;
+// A picked game track's metadata (picks.h): songs.toml's [track."<game>:<id>"], else data/music/track_equiv.toml's title
+// (gamedata_track_title: every track the matches play, also on a player's machine without the inventory), else the inventory's;
 // the artist defaults to the game's name; art 0 when songs.toml names an image that is here, else -1. False
 // when nothing is known beyond the id (out then holds the id as the title and the game as the artist).
 bool theme_songlib_track(SongLib *lib, s32 game, const char *id, SessionSong *out);

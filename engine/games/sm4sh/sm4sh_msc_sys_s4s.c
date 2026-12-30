@@ -20,10 +20,11 @@
 #define DASH_EDGE 2.0F
 #define DASH_HIT_COUNT 12
 #define DASH_HOP_HIT_SLIDE 0.349F
+#define CHARGE_CAP 60.0F   // Spin Charge's counter cap, its Lw row's column 2 (the release reads the S row: from_charge)
 #define SYS(id, sel) (((u32)(id) << 16) | ((sel) & 0xFFFFu))
 
 enum {
-    ST_S_HOLD = 12, ST_S_DASH = 14, ST_S_HIT_HOP = 15, ST_S_END = 18,
+    ST_S_HOLD = 12, ST_S_DASH = 14, ST_S_HIT_HOP = 15, ST_S_TURN = 16, ST_S_END = 18,
     ST_HOMING_FLY = 7, ST_HOMING_LOCK = 6, ST_REBOUND = 8, ST_HOMING_HIT = 11,
     ST_HI_SQUAT = 2, ST_LW_START = 3, ST_HI = 19, ST_LW_HOLD = 20, ST_LW_END = 21,
 };
@@ -83,11 +84,31 @@ void sm4sh_msc_s4s_exec(World *w, Entity *e)
         else if (e->hit.body.state == SM_HURT_NORMAL + 2) e->hit.body.state = SM_HURT_NORMAL;
     }
     if (rel(w, e) == ST_LW_HOLD) {
+        x->mw.charge_hold = x->sf[7];
         x->sf[7] -= col(w, e, 3);
+        // each press of B adds column 7 (17), up to column 2 (60) (sp_sonic_lw_mash 392: 25 - 0.8 + 17 = 41.2, read off the rate; 404: 60; claim
+        // sm4sh.sonic.charge-mash)
+        if (x->pad.trigger & 0x2u) {
+            x->sf[7] += col(w, e, 7);
+            if (x->sf[7] > col(w, e, 2)) x->sf[7] = col(w, e, 2);
+        }
         // the spin's animation rate follows the counter: column 5 (0.3) + 0.045 x the counter, 1.389 at 24.2 .. 0.597 at 6.6 (the 0.045 is
         // fitted: no parameter holds it; sp_sonic_lw_hit 392 .. 414; claim sm4sh.sonic.charge-rate)
         x->rate = col(w, e, 5) + 0.045F * x->sf[7];
     }
+}
+
+// The dash entered again out of its turn (0x162 -> 0x160): no hop, the counter goes on
+static bool from_turn(const World *w, const Entity *e)
+{
+    return rel(w, e) == ST_S_DASH && sm4sh_cext(e)->prev_status == sm4sh_char(w, e)->msc_first + ST_S_TURN;
+}
+
+// The dash let go into out of Spin Charge (0x166 -> 0x160): no hop, the slide at once, the side special's parameter row (its int 4 at the S row's
+// column 16, 110: read 109 at sp_sonic_lw_release 398; the Lw row has 15 columns)
+static bool from_charge(const World *w, const Entity *e)
+{
+    return rel(w, e) == ST_S_DASH && sm4sh_cext(e)->prev_status == sm4sh_char(w, e)->msc_first + ST_LW_HOLD;
 }
 
 // Sonic's own kinetic types hold their speeds in the stop energy (energy 3) and move them by hand: nothing brakes it by itself.
@@ -106,6 +127,16 @@ static Sm4shEnergy *own_stop(Entity *e)
 static f32 edge_rate(World *w, Entity *e)
 {
     return sm4sh_ext(e)->en[S4_KE_CONTROL].speed[0] * (f32)e->posture.facing * col(w, e, 21) / col(w, e, 19);
+}
+
+// The Spin Dash's turn (0x162) takes the speed it began at, v0, to -column 38 (0.9) x v0 over its motion (SpecialSTurn, 35 frames): it loses
+// (1 + column 38) / 35 x v0 a tick, 0.0542857 of it (sp_sonic_s_turn 425 .., s_turn_short 414 .., s_turn_full 462 .., 520 ..: 3.4208 -> 3.2351, 2.4748 ->
+// 2.3405, 4.2568 -> 4.0257, -3.7188 -> -3.5169; claim sm4sh.sonic.dash-turn)
+static f32 turn_rate(World *w, Entity *e)
+{
+    const Sm4shMotionDef *m = sm4sh_motion_def(w, e, 0x24D);
+    const f32 len = m && m->end > 1.0F ? m->end : 35.0F;
+    return (1.0F + col(w, e, 38)) / len;
 }
 
 // Every energy off but the ground movement and the ones asked for, and no speed left in the others.
@@ -138,34 +169,53 @@ void sm4sh_msc_s4s_kinetics(World *w, Entity *e)
                 if (x->sf[4] >= 2.0F) a = col(w, e, 41);
                 if (x->sf[4] == 1.0F) sm4sh_hit_clear_attacks(e);   // (its box is gone from its second tick: the sweep's sonic sp_s 407, sp_sonic_s_hit 475)
             }
+            // (with the stick held the brake gives way to its push, column 17 (0.06) x the stick ahead: the playtest's stick back through the
+            // hop, sp_sonic_s_player 400 .., aturn 397 ..: -0.06 a tick; sp_sonic_s_hop_stick 397 ..: +0.06, -0.03 for the stick at -0.5;
+            // claim sm4sh.sonic.hop-steer)
+            const f32 sx = x->pad.stick[0] * lr;
+            if (sx != 0.0F && x->sf[5] != DASH_EDGE) a = -col(w, e, 17) * sx;
             if (x->status_frame >= 1) {
                 v -= a;
                 if (v > st) v = st;
                 if (v < 0.0F) v = 0.0F;   // (the brake stops at 0: the sweep's sonic sp_s 454)
                 ce->speed[0] = v * lr;
             }
-            if (x->sf[5] == DASH_EDGE && x->motion == 0x249) x->rate = edge_rate(w, e);
+            if ((x->sf[5] == DASH_EDGE || from_charge(w, e)) && x->motion == 0x249) x->rate = edge_rate(w, e);   // (and let go in the air out of the charge: 47.78 at 1.72, sp_sonic_lw_jump 416)
             if (x->sf[5] != DASH_EDGE) x->sf[2] = v;   // (the hop's speed, kept through the slide for a run off the floor's end)
         } else if (x->mw.sit0 == 0x6C) {   // the slide: column 12 (0.012) a tick; a contact takes 0.3 off for two ticks, 0.1 a tick after the stop
             Sm4shEnergy *en = own_stop(e);
-            // the slide's box (the script's 7) deals less as the dash goes: 7 x (0.8642 + 0.005443 x the charge) from the second tick, falling by 0.007035
-            // a tick, 6.43 / 7.35 / 7.57 for the charges 10 / 34 / 40 (fitted to three recordings: sp_sonic_s_tap 409, s_hit 433, s_long 473; claim sm4sh.sonic.slide-damage)
             x->sf[4] += 1.0F;
-            if (x->sf[4] >= 1.0F && e->hit.hb[0].state && e->hit.hb[0].damage > 0.0F) {
-                f32 ch = x->sf[6] > col(w, e, 2) ? col(w, e, 2) : x->sf[6];
-                e->hit.hb[0].damage = 7.0F * (0.864246F + 0.00544335F * ch) - 0.00703478F * (x->sf[4] - 1.0F);
-            }
             if (x->status_frame >= 1) {
                 f32 d = col(w, e, 12);
                 if (x->inflicted) d += x->sf[3] < 2.0F ? 0.3F : 0.0F;
                 if (x->inflicted) x->sf[3] += 1.0F;
                 en->speed[0] -= d * lr;
             }
+            // the slide's box (the script's 7) deals by the speed from the second tick: column 22 (6) up to column 23 (7.7) as the speed goes from
+            // column 19 (1.8) to column 14 (4.7), 6.4308 / 6.9642 / 7.5739 at 2.535 / 3.445 / 4.485 (sp_sonic_s_turn_short 409, s_turn 423, s_turn_full
+            // 443) and 6.879 at 3.3 back out of the turn (sp_sonic_s_turn 461); claim sm4sh.sonic.slide-damage
+            if (x->sf[4] >= 1.0F && e->hit.hb[0].state && e->hit.hb[0].damage > 0.0F) {
+                const f32 v = en->speed[0] * lr, lo = col(w, e, 19), hi = col(w, e, 14);
+                f32 d0 = col(w, e, 22), d1 = col(w, e, 23);
+                if (from_charge(w, e)) {   // (out of Spin Charge from its Lw row's columns 11 (2) to 12 (3) over the same speeds: 2.33606 at 2.77458,
+                    // 2.54227 at 3.37258, exact; sp_sonic_lw_release 399, _release2 403; claim sm4sh.sonic.charge-release)
+                    x->mw.special = 3;
+                    d0 = col(w, e, 11), d1 = col(w, e, 12);
+                    x->mw.special = 1;
+                }
+                if (hi > lo) e->hit.hb[0].damage = d0 + (d1 - d0) * ((v < 0.0F ? -v : v) - lo) / (hi - lo);
+            }
         }
+    }
+    if (r == ST_S_TURN && x->kinetic_type == 0x6E && x->status_frame >= 1) {   // the turn: see its kinetic type below
+        Sm4shEnergy *en = own_stop(e);
+        en->speed[0] -= x->mw.dash_turn_v0 * turn_rate(w, e);
     }
     if (r == ST_S_END && x->mw.sit0 == 0x72) {   // the jump out of the dash: the control energy as the hop's, down from the stable speed column 46 (2.5)
         Sm4shEnergy *ce = &x->en[S4_KE_CONTROL];
-        if (x->status_frame >= 1) {
+        // (the brake only with the stick let go: held, his own air control moves it, 0.01 + 0.04 x the stick: sp_sonic_s_player 412 ..: 0.05,
+        // 0.044, 0.025 a tick for the stick back at 1, 0.85, 0.375; claim sm4sh.sonic.hop-steer)
+        if (x->status_frame >= 1 && x->pad.stick[0] == 0.0F) {
             f32 v = ce->speed[0] * lr - col(w, e, 13), st = col(w, e, 46);
             if (v > st) v = st;
             ce->speed[0] = v * lr;
@@ -234,6 +284,12 @@ bool sm4sh_msc_sys_s4s(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     // status flag 0x21000011 reads 1 on the Spin Dash's first tick (no script of the move sets it: sp_sonic_s_tap 396, 57578; the dash's start
     // reads it to take the hop)
     if (id == 0x16 && n >= 2 && a[0] == 0x10 && a[1] == 0x21000011 && rel(c->w, c->e) == ST_S_DASH && sm4sh_cext(c->e)->status_frame == 0) {
+        *ret = !from_turn(c->w, c->e) && !from_charge(c->w, c->e);   // (0 out of the turn: the slide at once, sp_sonic_s_turn 460, 57578 -> 0; and out of the charge, sp_sonic_lw_release 398)
+        return true;
+    }
+    // status flag 13 reads 1 as the dash begins out of Spin Charge (sp_sonic_lw_release 398, 57485: the charge's flag, set by no script; the dash
+    // keeps its status int 6 at 0 for it)
+    if (id == 0x16 && n >= 2 && a[0] == 0x10 && a[1] == 0x2100000D && from_charge(c->w, c->e) && sm4sh_cext(c->e)->status_frame == 0) {
         *ret = 1;
         return true;
     }
@@ -276,8 +332,19 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
     // Spin Charge in the air (change_kinetic 0x75, asked by the start's and the hold's air branch): gravity's energy at the fall speed from the
     // first tick, no brake, no root motion, the control energy on at 0 (the probe's mask 246; sp_sonic_lw_air 365: e1 -1.45 throughout)
     if (id == 0x10 && n >= 2 && a[0] == 0 && a[1] == 0x75) {
-        sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, -sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED));
-        sm4sh_gravity_accel(e, 0.0F);
+        // (the jump goes on under his gravity to the fall speed: 0.798 -> 0.708, 0.618 .. -1.45 at 414 through the start and the hold, stick held
+        // down, sp_sonic_lw_jump 390; the fall speed at once when falling with the stick flicked down as for a fast fall, lw_air 365: -0.0115 ->
+        // -1.45; claim sm4sh.sonic.charge-air-rise)
+        const f32 vy = x->en[S4_KE_GRAVITY].speed[1];
+        const bool dive = vy < 0.0F && x->pad.stick[1] <= sm4sh_cp(w, e, SM4SH_CP_DIVE_STICK_Y) && (f32)x->pad.flick[1] < sm4sh_cp(w, e, SM4SH_CP_DIVE_FLICK);
+        if (!dive) {
+            sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, vy);
+            sm4sh_gravity_accel(e, sm4sh_fp(w, e, SM4SH_FP_GRAVITY));
+            sm4sh_energy_param(e, S4_KE_GRAVITY, 1, sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED), 0.0F, true);
+        } else {
+            sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, -sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED));
+            sm4sh_gravity_accel(e, 0.0F);
+        }
         sm4sh_energy_reset(w, e, S4_KE_CONTROL, 0, 0.0F, 0.0F);
         x->en[S4_KE_STOP].speed[0] = x->en[S4_KE_STOP].speed[1] = 0.0F;
         x->en[S4_KE_MOTION].speed[0] = x->en[S4_KE_MOTION].speed[1] = 0.0F;
@@ -287,7 +354,7 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
         sm4sh_energy_enable(e, S4_KE_CONTROL, true);
     }
     // (the edge hop's motion, asked after its type: its rate is the roll's from the change, sp_s 406)
-    if (id == 0x12 && n >= 2 && a[0] == 1 && a[1] == 0x249 && rel(w, e) == ST_S_DASH && x->sf[5] == DASH_EDGE) x->rate = edge_rate(w, e);
+    if (id == 0x12 && n >= 2 && a[0] == 1 && a[1] == 0x249 && rel(w, e) == ST_S_DASH && (x->sf[5] == DASH_EDGE || from_charge(w, e))) x->rate = edge_rate(w, e);
     // the homing spin's motion (0x219, after the start's three ticks) restarts the status counter the trace shows (sp_sonic_n_hit 383: 0)
     if (id == 0x12 && n >= 2 && a[0] == 1 && a[1] == 0x219 && rel(w, e) == 0) x->status_age = 0;
     // the dash's own types (change_kinetic from its main): 0x6D the hop out of the charge, 0x6C the slide it lands in
@@ -314,20 +381,40 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
             x->sf[4] = 0.0F;
         } else if (a[1] == 0x6D) {   // gravity's energy up at column 10 (4.0) braking by column 4 (0.65) to the fall limit column 5 (2.4); the control
             // energy at column 14 (4.7), 1.72 for the shortest charge (the one recording of it: sp_sonic_s_tap 396)
-            e->hit.body.state = (u8)(SM_HURT_NORMAL + 2);   // (the hop's first frames are intangible, see the system line)
+            const f32 vy = x->en[S4_KE_GRAVITY].speed[1];
+            if (!from_charge(w, e)) e->hit.body.state = (u8)(SM_HURT_NORMAL + 2);   // (the hop's first frames are intangible, see the system line)
             only(e, 1u << S4_KE_GRAVITY | 1u << S4_KE_CONTROL);
-            sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, col(w, e, 10));
-            sm4sh_gravity_accel(e, col(w, e, 4));
-            sm4sh_energy_param(e, S4_KE_GRAVITY, 1, col(w, e, 5), 0.0F, true);
+            if (from_charge(w, e)) {   // (let go in the air out of Spin Charge: no hop, the fall goes on (-1.45 at 416 .. 417, sp_sonic_lw_jump; claim
+                // sm4sh.sonic.charge-release)
+                sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, vy);
+                sm4sh_gravity_accel(e, sm4sh_fp(w, e, SM4SH_FP_GRAVITY));
+                sm4sh_energy_param(e, S4_KE_GRAVITY, 1, sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED), 0.0F, true);
+            } else {
+                sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, col(w, e, 10));
+                sm4sh_gravity_accel(e, col(w, e, 4));
+                sm4sh_energy_param(e, S4_KE_GRAVITY, 1, col(w, e, 5), 0.0F, true);
+            }
             sm4sh_energy_reset(w, e, S4_KE_CONTROL, 0, 0.0F, 0.0F);
             x->en[S4_KE_CONTROL].speed[0] = (charge <= col(w, e, 1) ? 1.72F : col(w, e, 14)) * lr2;
             if (!x->mw.air_start) x->jump_count = 0;   // (a hop from the ground uses no jump: sp_sonic_s_tap 396, jumps_used 0)
             x->en[S4_KE_CONTROL].brake[0] = 0.0F;
             x->en[S4_KE_CONTROL].stable[0] = -1.0F;
+            x->en[S4_KE_CONTROL].reset = S4_ENERGY_OWN;   // (the stick's push is the hop's own, not his air control: sm4sh_msc_s4s_kinetics)
         } else {   // the slide: the stop energy at 1.897 + 0.065 x the charge (2.547, 3.457, 4.107, 4.497 at 10, 24, 34, 40: fitted; claim sm4sh.sonic.slide-speed)
             only(e, 1u << S4_KE_STOP);
             x->en[S4_KE_CONTROL].speed[0] = 0.0F;
             own_stop(e)->speed[0] = (1.8968F + col(w, e, 8) * charge) * lr2;
+            // back out of the turn the slide goes on at column 38 (0.9) x (v0 + column 36 (0.5) x the dash's counter (int 4) / its length,
+            // column 16 (110)) (sp_sonic_s_turn 460: 0.9 x (3.42082 + 0.5 x 57 / 110) = 3.31192; s_turn_short 449: 2.44824 at 54; s_turn_full 497:
+            // 3.99477 at 40; claim sm4sh.sonic.dash-turn)
+            if (from_turn(w, e)) {
+                f32 v0 = x->mw.dash_turn_v0 < 0.0F ? -x->mw.dash_turn_v0 : x->mw.dash_turn_v0;
+                own_stop(e)->speed[0] = col(w, e, 38) * (v0 + col(w, e, 36) * (f32)x->mw.sint[4] / col(w, e, 16)) * lr2;
+            }
+            // out of Spin Charge at 1.9112 + column 8 (0.065) x the charge's counter scaled from its row's cap (Lw column 2, 60) to the side
+            // special's (S column 2, 40): 2.78658 at 20.2, 3.38458 at 34.0 (sp_sonic_lw_release 398, _release2 402; the 1.9112 is fitted, the
+            // slope exact; claim sm4sh.sonic.charge-release)
+            if (from_charge(w, e)) own_stop(e)->speed[0] = (1.9112F + col(w, e, 8) * x->mw.charge_hold * col(w, e, 2) / CHARGE_CAP) * lr2;
             own_stop(e)->speed[1] = 0.0F;
             x->sf[3] = 0.0F;
             x->sf[4] = 0.0F;
@@ -341,7 +428,8 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
             // the slide keeps the MSC's situation word (int 5) at 2, so its leaving the floor runs the air branch (sp_sonic_s_hit 433: read 2)
             x->mw.sint[5] = 2;
             // the landing from the hop plays the dash's own motion (SpecialSDashHi) from its first frame; no native of the MSC asks for it
-            if (x->motion == 0x279) sm4sh_change_motion(w, e, 0x241, 0.0F, 1.0F);   // (kinds 0x279 SpecialSDashHop, 0x241 SpecialSDashHi)
+            if (x->motion == 0x279 || from_turn(w, e)) sm4sh_change_motion(w, e, 0x241, 0.0F, 1.0F);   // (kinds 0x279 SpecialSDashHop, 0x241 SpecialSDashHi; and out of the turn, sp_sonic_s_turn 460)
+            if (from_charge(w, e)) sm4sh_change_motion(w, e, 0x245, 0.0F, 1.0F);   // (out of the charge its own ground roll, kind 0x245, at rate 1: sp_sonic_lw_release 398)
         }
     }
     // the motion change that keeps the frame (the air hold landing into the ground hold) sets the rate back to 1 (sp_sonic_lw_air 377)
@@ -350,7 +438,8 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
     if (kt >= 0) {
         bool air = x->mw.air_start != 0;
         // the dash's status int 4 starts at column 16 (110), its length: read 109 after the first decrement (sp_sonic_s_tap 396); nothing sets it
-        if (id == 0x18 && rel(w, e) == ST_S_DASH) x->mw.sint[4] = (s32)col(w, e, 16), x->mw.sint[6] = 15;   // (status int 6 starts at 15: read 14 after the first decrement, 2 at 408; fitted)
+        if (id == 0x18 && from_charge(w, e)) x->mw.special = 1;   // (the side special's row from here: from_charge)
+        if (id == 0x18 && rel(w, e) == ST_S_DASH && !from_turn(w, e)) x->mw.sint[4] = (s32)col(w, e, 16), x->mw.sint[6] = from_charge(w, e) ? 0 : 15;   // (out of the turn int 4 goes on: kept by the init, 58 -> 57 at s_turn 460)   // (status int 6 starts at 15: read 14 after the first decrement, 2 at 408; fitted)
         if (id == 0x18 && rel(w, e) == ST_LW_HOLD) x->sf[7] = col(w, e, 0);   // (the hold's counter starts here, before its first main reads it)
         switch (kt) {
         case 0x74:   // the squat: the stop energy alone (the probe's mask 248); an air start's fall is gone from the energies at once (hi_air 365)
@@ -399,7 +488,7 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
             }
             break;
         case 0x72: {   // the jump out of the dash (SpecialSSpin): gravity up at 2.8105, the control energy at the dash's speed (the stop energy's), 0.09 gravity
-            f32 carry = s_save[S4_KE_STOP].speed[0];
+            f32 carry = s_save[S4_KE_STOP].speed[0] + s_save[S4_KE_CONTROL].speed[0];   // (out of the hop's landing tick the hop's speed across: sp_sonic_s_player 411, 1.0)
             x->mw.sit0 = 0x72;
             x->jump_count = 0;   // (the move's own main adds the jump, WorkModule 9 on 0x10000001: jumps_used 1, sp_sonic_s_jump 430)
             only(e, 1u << S4_KE_GRAVITY | 1u << S4_KE_CONTROL);
@@ -415,6 +504,21 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
                 f32 carry = s_save[S4_KE_MOTION].speed[0] + s_save[S4_KE_CONTROL].speed[0] + s_save[S4_KE_STOP].speed[0];
                 only(e, 1u << S4_KE_STOP);
                 sm4sh_energy_reset(w, e, S4_KE_STOP, 0, carry, 0.0F);
+                // (the Spin Dash's start brakes it by twice that, from its first tick: the playtest's walk into it, sp_sonic_s_player 383 ..: 3.032
+                // -> 2.912, 2.792 ..; claim sm4sh.sonic.dash-start-brake)
+                if (rel(w, e) == 1) {
+                    Sm4shEnergy *st = &x->en[S4_KE_STOP];
+                    st->brake[0] *= 2.0F;
+                }
+            }
+            break;
+        case 0x6E:   // the dash's turn: the stop energy alone at the speed the slide had, in the world's way (turn_rate)
+            if (rel(w, e) == ST_S_TURN) {
+                only(e, 1u << S4_KE_STOP);
+                Sm4shEnergy *en = own_stop(e);
+                en->speed[0] = s_save[S4_KE_STOP].speed[0];
+                en->speed[1] = 0.0F;
+                x->mw.dash_turn_v0 = en->speed[0];
             }
             break;
         case 0x33:   // the hover before the flight: nothing moves
@@ -462,4 +566,39 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
         default: break;
         }
     }
+}
+
+// Spring Jump's air time (claim sm4sh.sonic.spring-once). SpecialHiSquat's main (script_2259) raises his instance flag 0x20000078 and counts the
+// springs in int 0x10000086; while the flag is up his special checks (G35 in the air, G23 on the ground: script_2365) shut the up special once the
+// count is past his param 0x17000008 (0: one spring) and the other three specials outright, and his air jump check (G43: script_2367) shuts the
+// double jump. His own lines of the landings (Landing, LandingLight, LandingAttackAir, LandingFallSpecial: scripts 2374 .. 2381) lower the flag
+// and zero the count; the sim runs those statuses in C, so they are kept here. sp_sonic_hi_again (a ground spring: B up, B, the jump in its air
+// do nothing) and sp_sonic_hi_air_again (an air spring: B up, the jump, B forward do nothing; the landing at 471 lowers it).
+#define SPRING_FLAG 0x20000078u
+#define SPRING_COUNT 0x10000086u
+#define SPRING_MAX 0   // (param 0x17000008: the systrace reads 0, sp_sonic_hi_spring 398)
+
+bool sm4sh_msc_s4s_special_off(World *w, Entity *e, s32 k)
+{
+    if (!sm4sh_msc_s4s_fighter(w, e) || !sm4sh_work_flag(w, e, SPRING_FLAG)) return false;
+    return k != 2 || sm4sh_work_int(w, e, SPRING_COUNT) >= SPRING_MAX + 1;
+}
+
+bool sm4sh_msc_s4s_jump_off(World *w, Entity *e)
+{
+    return sm4sh_msc_s4s_fighter(w, e) && sm4sh_work_flag(w, e, SPRING_FLAG);
+}
+
+// As a common status begins (sm4sh_msc_status_shift): the landings give the springs back; so do the KO and the revival (the game's instance work
+// starts again with the new stock: not recorded).
+void sm4sh_msc_s4s_status_shift(World *w, Entity *e, s32 status)
+{
+    if (!sm4sh_msc_s4s_fighter(w, e)) return;
+    if (!(status >= S4ST_LANDING && status <= S4ST_LANDING_FALL_SPECIAL) && status != S4ST_DEAD && status != S4ST_REBIRTH) return;
+    if (!sm4sh_work_flag(w, e, SPRING_FLAG) && !sm4sh_work_int(w, e, SPRING_COUNT)) return;
+    // (Landing's and LandingLight's line, script_2375: with the flag up the landing plays motion 0x2D, LandingFallSpecial; sp_sonic_hi_air_again 471)
+    if ((status == S4ST_LANDING || status == S4ST_LANDING_LIGHT) && sm4sh_work_flag(w, e, SPRING_FLAG)) sm4sh_change_motion(w, e, 0x2D, 0.0F, 1.0F);
+    sm4sh_work_flag_set(w, e, SPRING_FLAG, false);
+    sm4sh_work_flag_set(w, e, 0x20000079u, false);
+    sm4sh_work_int_set(w, e, SPRING_COUNT, 0);
 }

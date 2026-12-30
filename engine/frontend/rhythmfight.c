@@ -1396,8 +1396,11 @@ static u32 rf_hit_sound(const RhythmFight *rf, const RfPlan *p)
 
 // The contact's BLOB sound (research/ui/rhythm_fight.md §13): its hit sound (above; not a dodge's), else, a dodge or a contact the lookahead heard
 // nothing at, the loudest known sound started near it (RF_BLOB_PRE before to RF_BLOB_POST after: the attack's swing, the dodge's own; the nearest
-// among equals), else the nearest one started before that (a shielded attack's swing, from its startup). Its tick in *tick, and in *slot its
-// place among the sounds (no voice line or step) started on that tick. 0: none at all.
+// among equals), else the nearest one started before that (a shielded attack's swing, from its startup). One started up to the contact is taken
+// before any after it: the plan's script ends at the contact and its rollout plays neutral input after, but the live match plays the next
+// exchange's, and a game whose sound scripts run after the status's main (Smash 4: claim sm4sh.audio.script-after-main) drops a sound the
+// rollout heard when that input changes the motion (Fox's forward air landing on its frame 4: its swing and voice never played, app_chartfight).
+// Its tick in *tick, and in *slot its place among the sounds (no voice line or step) started on that tick. 0: none at all.
 static u32 rf_blob_sound(const RhythmFight *rf, const RfPlan *p, s64 *tick, u8 *slot)
 {
     const bool dodge = p->kind == RFK_SPOT || p->kind == RFK_ROLL;
@@ -1414,7 +1417,11 @@ static u32 rf_blob_sound(const RhythmFight *rf, const RfPlan *p, s64 *tick, u8 *
     s32 pick = -1;
     f32 amp = -2.0F;
     s32 near = 1 << 20;
+    bool by_contact = false;   // (one started up to the contact found: the later ones are not candidates)
+    for (s32 i = 0; i < p->nw; i++)
+        by_contact |= p->wdt[i] <= 0 && p->wdt[i] >= -RF_BLOB_PRE;
     for (s32 i = 0; i < p->nw; i++) {
+        if (by_contact && p->wdt[i] > 0) continue;
         const bool far = p->wdt[i] < -RF_BLOB_PRE;
         f32 a = -1.0F;   // (not measured yet: below every measured sound)
         for (u32 k = 0; k < rf->nsnd && !far; k++)

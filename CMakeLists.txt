@@ -10,6 +10,24 @@ find_package(ZLIB)
 # Sim fidelity (DESIGN §2): never let the compiler fuse multiply-adds or reassociate float math.
 add_compile_options(-ffp-contract=off -fno-fast-math -Wall -Wextra -Wno-unused-parameter)
 
+# Sanitized builds for testing (README "Building"): -DSM_SANITIZE=address, address,undefined or thread compiles and links every
+# target with those sanitizers (Clang or GCC). Off by default and never in a packaged build. A use after free, an overrun or a
+# data race then stops the app at the bad access itself, with both stacks, instead of a damaged heap a later malloc trips over.
+set(SM_SANITIZE "" CACHE STRING "Sanitizers for every target: address, address,undefined, thread (empty: none)")
+if(SM_SANITIZE)
+  if(SM_SANITIZE MATCHES "thread" AND SM_SANITIZE MATCHES "address")
+    message(FATAL_ERROR "SM_SANITIZE: thread and address can't be combined; configure one build dir for each")
+  endif()
+  if(MINGW)
+    message(FATAL_ERROR "SM_SANITIZE: the MinGW cross-build has no sanitizer runtimes; sanitize on macOS or Linux")
+  endif()
+  add_compile_options(-fsanitize=${SM_SANITIZE} -fno-omit-frame-pointer -g)
+  add_link_options(-fsanitize=${SM_SANITIZE})
+  # (AddressSanitizer stops at its first report; UndefinedBehaviorSanitizer prints each "runtime error:" and goes on, so a playtest isn't
+  # ended by one; UBSAN_OPTIONS=halt_on_error=1 stops at it instead)
+  message(STATUS "SM_SANITIZE: ${SM_SANITIZE}")
+endif()
+
 # Developer tools (DESIGN "Release branch", FRONTEND "Developer tools and the release build"): the studios, the asset browser,
 # the trophy gallery, the demo drivers, lab mode and the other entry points listed there, and the environment switches the
 # sims read for tests, tools and diagnostics (engine/core/sm_devenv.h). On in the local builds (RelWithDebInfo, Debug), off in
@@ -322,6 +340,12 @@ add_test(NAME melee_trophy COMMAND melee_trophy)
 add_executable(melee_entry_fx engine/games/melee/tests/entry_fx.c)
 target_link_libraries(melee_entry_fx PRIVATE meleerender)
 add_test(NAME melee_entry_fx COMMAND melee_entry_fx)
+# Every Melee effect model's joints finite and sane, rest and animated; the effect tables' lengths
+# (engine/games/melee/tests/vfx_joints.c): SKIPs without the disc.
+add_executable(melee_vfx_joints engine/games/melee/tests/vfx_joints.c)
+target_link_libraries(melee_vfx_joints PRIVATE meleefx)
+add_test(NAME melee_vfx_joints COMMAND melee_vfx_joints)
+set_tests_properties(melee_vfx_joints PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 # Melee's camera quake animations in the stage files (engine/games/melee/tests/quake.c): SKIPs without the disc.
 add_executable(melee_quake engine/games/melee/tests/quake.c)
 target_link_libraries(melee_quake PRIVATE meleefx)
@@ -410,6 +434,11 @@ add_executable(brawl_assets engine/games/brawl/tests/assets/assets_test.c)
 target_link_libraries(brawl_assets PRIVATE brawlrender)
 add_test(NAME brawl_assets COMMAND brawl_assets)
 set_tests_properties(brawl_assets PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+# The entrance props posed as the app draws them, against the game's node places (engine/games/brawl/tests/entry/entry_props_test.c); SKIPs without the game folder.
+add_executable(brawl_entry_props engine/games/brawl/tests/entry/entry_props_test.c)
+target_link_libraries(brawl_entry_props PRIVATE brawlrender brawl)
+add_test(NAME brawl_entry_props COMMAND brawl_entry_props)
+set_tests_properties(brawl_entry_props PROPERTIES SKIP_RETURN_CODE 77)
 # Each engine/games/brawl/tests/<name>.c is a standalone test program: build/brawl_<name>.
 file(GLOB BRAWL_TESTS CONFIGURE_DEPENDS engine/games/brawl/tests/*.c)
 foreach(t ${BRAWL_TESTS})
@@ -420,6 +449,9 @@ endforeach()
 # The wide rule in the Brawl sim (engine/games/brawl/tests/wide.c): SKIPs without the game folder.
 add_test(NAME brawl_wide COMMAND brawl_wide)
 set_tests_properties(brawl_wide PROPERTIES SKIP_RETURN_CODE 77)
+# Which skeleton each fighter's animations are drawn on (engine/games/brawl/tests/motion_share.c; animation flag 0x10, Luigi's Mario-keyed CHR0s): SKIPs without the game folder.
+add_test(NAME brawl_motion_share COMMAND brawl_motion_share)
+set_tests_properties(brawl_motion_share PROPERTIES SKIP_RETURN_CODE 77)
 
 # --- netplay session (FRONTEND §3.1): rollback protocol, snapshot ring, replays, transports ---
 # Independent of engine/core: it drives any sim through SessionSimIface (engine/session/session.h).
@@ -583,6 +615,11 @@ if(ZLIB_FOUND)
   # The wide rule in the Smash 4 sim (engine/games/sm4sh/tests/wide.c): SKIPs without the image.
   add_test(NAME sm4sh_wide COMMAND sm4sh_wide)
   set_tests_properties(sm4sh_wide PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+  # The .wua archive read from four threads at once (engine/games/sm4sh/tests/wua_threads.c): every read the bytes one
+  # thread alone reads (the archive's lock, sm4sh_wua.c); SKIPs without the image.
+  target_link_libraries(sm4sh_wua_threads PRIVATE Threads::Threads)
+  add_test(NAME sm4sh_wua_threads COMMAND sm4sh_wua_threads)
+  set_tests_properties(sm4sh_wua_threads PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
   # Every Omega form's collision (engine/games/sm4sh/tests/omega.c, research/sm4sh/stages.md): counts, bounds, spawns, ledges,
   # blast zone, camera; SKIPs without the image.
   add_test(NAME sm4sh_omega COMMAND sm4sh_omega)
@@ -709,7 +746,7 @@ foreach(q hits_throw_back specials_fox_throw_b specials_koopa_s_throw_f specials
   add_test(NAME melee_quake_${q} COMMAND quakecheck --scenario ${q} --feed-hits)
 endforeach()
 # Mixed-game matches through the Sim API (research/crossgame.md §7): invariants, fuzz, symmetry, rollback.
-add_executable(xgamesim engine/frontend/tools/xgamesim.c engine/frontend/tools/xgamesim_hits.c engine/frontend/tools/xgamesim_cam.c tools/fuzz/fuzz_adapt.c)
+add_executable(xgamesim engine/frontend/tools/xgamesim.c engine/frontend/tools/xgamesim_hits.c engine/frontend/tools/xgamesim_stun.c engine/frontend/tools/xgamesim_throw.c engine/frontend/tools/xgamesim_cam.c tools/fuzz/fuzz_adapt.c)
 target_link_libraries(xgamesim PRIVATE smfrontend)
 target_include_directories(xgamesim PRIVATE tools/fuzz engine/frontend/tools engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
 # The standing check (docs/PORTING.md "The standing check"): every rotation stage's floors, sampled, stood on by a fighter of each game.
@@ -723,6 +760,16 @@ add_test(NAME xgame_stand_mix1 COMMAND xgamesim --stand-list ${CMAKE_SOURCE_DIR}
 add_test(NAME xgame_stand_mix2 COMMAND xgamesim --stand-list ${CMAKE_SOURCE_DIR}/data/stage_select.toml --stand-known ${CMAKE_SOURCE_DIR}/tests/xgame/stand_known.txt
          --p ssb64:donkey --p melee:kirby --p brawl:donkey --p sm4sh:ganon --p ultimate:donkey)
 set_tests_properties(xgame_stand_mix1 xgame_stand_mix2 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+# When a hit Brawl fighter can act again: every game's Mario hitting Brawl's Mario gives him Brawl's own hitstun cancels (counted
+# from the end of his hitlag), nobody acts in hitlag, and the mode rules (act-out, Turbo-always, a pack) don't outlast their match
+# (xgamesim --stun --check; claim brawl.damage.hitstun-cancel). Needs all five games' data (skipped without).
+add_test(NAME xgame_stun COMMAND xgamesim --stun --check)
+set_tests_properties(xgame_stun PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+# The throw check (research/crossgame.md §2.10): SSB64 Mario, Fox, DK and Kirby and each other game's Mario grab and throw a Mario of
+# every game in all four directions; fails when a held victim isn't in a capture status, a thrown one isn't in a thrown status, a
+# clip is missing, or the throw doesn't launch.
+add_test(NAME xgame_throw COMMAND xgamesim --throw --check)
+set_tests_properties(xgame_throw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 
 # The hit check (docs/PORTING.md "The hit check", research/crossgame.md §24): each game's attackers (Mario, the command grabs, Marth) against a
 # Mario of every game standing in the place of its own game's; tests/xgame/hits_known.txt lists the accepted and open failures. ~25 s.
@@ -829,7 +876,7 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(fuzz_regress_${g}_${n} PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 180 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
   endforeach()
   # The fixed findings: tests/<game>/fuzz/*.txt replay without the findings their '# expect-none' lines name (docs/FUZZ.md §5)
-  foreach(g ultimate brawl sm4sh)
+  foreach(g ultimate brawl sm4sh melee)
     add_test(NAME fuzz_expectnone_${g} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/fuzz/fuzz.py ${g} --regress-expect-none -j 4 --bin $<TARGET_FILE:smfuzz>)
     set_tests_properties(fuzz_expectnone_${g} PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 600 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
   endforeach()
@@ -943,6 +990,11 @@ add_executable(app_themelook engine/frontend/app/tests/themelook.c engine/fronte
 target_include_directories(app_themelook PRIVATE engine/frontend/app/css engine/render)
 target_link_libraries(app_themelook PRIVATE smuiart)
 add_test(NAME app_themelook COMMAND app_themelook ${CMAKE_CURRENT_BINARY_DIR})
+# A HUD name's fit into its box (uidl.h ui_text_fit; the Ultimate and Brawl HUDs' names in the shell's body face), measured
+# with the shipped faces in data/fonts. No GL, no game data.
+add_executable(app_namefit engine/frontend/app/tests/namefit.c)
+target_include_directories(app_namefit PRIVATE engine/frontend/app/css engine/render engine/core)
+add_test(NAME app_namefit COMMAND app_namefit ${SM_RUNTIME_SOURCE_DIR}/data/fonts)
 # The suits (engine/frontend/app/suit.h, data/suits/README.md): the joints' classes, the regions file, the shell over a
 # synthetic body, the skirt's chains. No GL, no game data.
 add_executable(app_suit engine/frontend/app/tests/suit.c engine/frontend/app/suit.c engine/frontend/weebcut.c)   # (weebcut: a cut-out's mask joined)
@@ -976,6 +1028,8 @@ target_include_directories(smsong PRIVATE engine/games/melee engine/games/brawl 
 if(Python3_Interpreter_FOUND)
   add_test(NAME tools_musictool COMMAND ${CMAKE_COMMAND} -E env SMSONG=$<TARGET_FILE:smsong>
            ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/music/test_musictool.py)
+  # data/music/track_equiv.toml: up to date with the inventory (SKIPped without it), and every picked or stage track titled
+  add_test(NAME tools_track_equiv COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/inventory/test_track_equiv.py)
 endif()
 
 # --- the SDL3 frontend: window, input, debug renderer, local UI (FRONTEND §3.8 M1) ---
@@ -1134,6 +1188,13 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
   target_include_directories(app_video PRIVATE engine/frontend/app engine/frontend/ui)
   target_link_libraries(app_video PRIVATE smfrontend gameaudio SDL3::SDL3 ${SM_VIDEO_LIBS})
   add_test(NAME app_video COMMAND app_video)
+  # A clip's lifetime under churn (engine/frontend/app/tests/video_life.c): opened, seeked, drawn and closed round after round on one
+  # thread while another pulls its sound, as the select screen's TV does. For the sanitized builds (SM_SANITIZE); SKIPs without ffmpeg.
+  add_executable(app_video_life engine/frontend/app/tests/video_life.c engine/frontend/app/video.c)
+  target_include_directories(app_video_life PRIVATE engine/frontend/app)
+  target_link_libraries(app_video_life PRIVATE smfrontend gameaudio SDL3::SDL3 ${SM_VIDEO_LIBS} m)
+  add_test(NAME app_video_life COMMAND app_video_life)
+  set_tests_properties(app_video_life PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
   # The timing-test mode's beat grid and tempo estimate (engine/frontend/app/timingtest.c, tests/timingtest.c): synthetic click and drum tracks.
   add_executable(app_timingtest engine/frontend/app/tests/timingtest.c engine/frontend/app/timingtest.c engine/frontend/app/rhythm_highway.c)
   target_include_directories(app_timingtest PRIVATE engine/frontend/app)
@@ -1209,6 +1270,23 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
     target_link_libraries(app_prclient_stamps PRIVATE smfrontend smsession SDL3::SDL3)
     add_test(NAME app_prclient_stamps COMMAND app_prclient_stamps)
   endif()
+  # The developer keys' gate (engine/frontend/app/devkeys.c, FRONTEND §5.20): which keys act without and with the developer keys; this
+  # build's answer, and (app_devkeys_player) a build without SM_DEV_TOOLS's: F2/F3/F5/F6/F7 ignored, honoured with SM_DEV_KEYS=1.
+  add_executable(app_devkeys engine/frontend/app/tests/devkeys.c engine/frontend/app/devkeys.c)
+  target_include_directories(app_devkeys PRIVATE engine/frontend/app)
+  target_link_libraries(app_devkeys PRIVATE SDL3::SDL3)
+  if(SM_DEV_TOOLS)
+    add_test(NAME app_devkeys COMMAND app_devkeys on)
+  else()
+    add_test(NAME app_devkeys COMMAND app_devkeys off)
+  endif()
+  add_executable(app_devkeys_player engine/frontend/app/tests/devkeys.c engine/frontend/app/devkeys.c)
+  target_include_directories(app_devkeys_player PRIVATE engine/frontend/app)
+  target_compile_options(app_devkeys_player PRIVATE $<IF:$<C_COMPILER_ID:MSVC>,/USM_DEV_TOOLS,-USM_DEV_TOOLS>)   # (after the global -DSM_DEV_TOOLS=1: devkeys.c as a player's build)
+  target_link_libraries(app_devkeys_player PRIVATE SDL3::SDL3)
+  add_test(NAME app_devkeys_player COMMAND app_devkeys_player off)
+  add_test(NAME app_devkeys_player_env COMMAND app_devkeys_player on)
+  set_tests_properties(app_devkeys_player_env PROPERTIES ENVIRONMENT "SM_DEV_KEYS=1")
   # The rhythm studio's beat finding (engine/frontend/app/rhythm_beats.c): synthetic songs with known beats.
   add_executable(app_rhythm_beats engine/frontend/app/tests/rhythm_beats.c engine/frontend/app/rhythm_beats.c)
   target_include_directories(app_rhythm_beats PRIVATE engine/frontend/app engine/core)
@@ -1538,6 +1616,14 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       set_tests_properties(tools_emu_place_ultimate PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 600)
       add_test(NAME tools_emu_place_ultimate_specials COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_place.py --game ultimate-specials)
       set_tests_properties(tools_emu_place_ultimate_specials PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 900)
+      # Smash 4 (Cemu headless: its window parked at opacity 0, never focused, no audio device): the router's place in a play
+      # session through emu_match.py's subscription (about 90 s), and tick-exact places in two traced matches out of a ledge hang,
+      # a grab, a jab's hitlag, a launch, Super Jump Punch, a held shield, a double jump and Battlefield's platforms (about 60 s)
+      add_test(NAME tools_emu_place_sm4sh COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_place.py --game sm4sh
+               $<TARGET_FILE:padrouter>)
+      set_tests_properties(tools_emu_place_sm4sh PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 600)
+      add_test(NAME tools_emu_place_sm4sh_specials COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_place.py --game sm4sh-specials)
+      set_tests_properties(tools_emu_place_sm4sh_specials PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 900)
       # The router's speed, pause and step (docs/PLAYTEST.md "Speed, pause and step"): the C-stick combos, the stream and the CLI
       # on a scripted pad (plain, 8 s); our app paced by --speed-at (rates, pause, exact steps; headless, 25 s, skipped without
       # the Melee image); and each emulator throttled, paused and stepped (ticks per second at each speed, the tick counter
@@ -1621,6 +1707,14 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       add_test(NAME tools_padrouter_sound COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_padrouter_sound.py
                $<TARGET_FILE:padrouter>)
       set_tests_properties(tools_padrouter_sound PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+      # The router's DSU server as Cemu's client uses it (one request, then one per packet): a pad plugged in late still reaches
+      # it, the "not read" warning, Smash 4's GamePad layout (docs/PLAYTEST.md "Smash 4's controller"; no emulator, about 30 s)
+      add_test(NAME tools_padrouter_dsu COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_padrouter_dsu.py $<TARGET_FILE:padrouter>)
+      set_tests_properties(tools_padrouter_dsu PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+      # The same with Smash 4 in Cemu, headless: the late pad, L / R shield and Z grab as the game reads them, the probe's input watch
+      # (skips without Cemu or the image; about 90 s)
+      add_test(NAME tools_emu_sm4sh_pads COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_sm4sh_pads.py $<TARGET_FILE:padrouter>)
+      set_tests_properties(tools_emu_sm4sh_pads PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 600)
       add_test(NAME tools_eden_mute COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_eden_mute.py $<TARGET_FILE:padrouter>)
       set_tests_properties(tools_eden_mute PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 900)
       add_test(NAME tools_emu_mute_ssb64 COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_mute_ssb64.py $<TARGET_FILE:padrouter>)
@@ -1633,6 +1727,11 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       if(SM_PLAYTEST_NOTES)
         add_test(NAME tools_app_notes COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_notes.py $<TARGET_FILE:smashengine>)
         set_tests_properties(tools_app_notes PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+        # Several Smash 4 matches with different fighters in one process (the rotate glue restarts it twice), each recorded and
+        # replayed in a fresh process: the same assets hash and every checksum (docs/PLAYTEST.md §16; skipped without Smash 4's
+        # data; about 2 min)
+        add_test(NAME tools_app_sm4sh_matches COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_sm4sh_matches.py $<TARGET_FILE:smashengine>)
+        set_tests_properties(tools_app_sm4sh_matches PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
       endif()
       # The MLG theme's narrator (Daniel) in a quick match of each game: every countdown call by it, none by the games' announcers; with the
       # clips missing the games' own speak. SKIPs without the Daniel clips (tools/voice/render_voice.py) or a game's data; about 40 s.
@@ -1658,6 +1757,11 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # rooms, dummy audio; SKIPs without the binary; about 40 s.
       add_test(NAME tools_app_theme_switch COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_theme_switch.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_theme_switch PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+      # The music heard (FRONTEND "Starting and keeping it"): cross-game matches on Melee's stage (WAV renders), the Brawl theme's select
+      # screen after each match of a --bot-room, two loopback peers with one's LOADING held 6 s. Dummy audio; SKIPs without the binary or
+      # the games; about 45 s.
+      add_test(NAME tools_app_room_music COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_room_music.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_room_music PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
       # The Rhythm Game's sound in a Melee match: no music but the chart's song (a library song drawn for the stage stays hushed), the fighters'
       # sounds at studio.toml fighter_sfx_gain (3 dB under 1.0 by default). Synthetic tones only; SKIPs without Melee's data; about 15 s.
       add_test(NAME tools_app_rhythm_audio COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_rhythm_audio.py $<TARGET_FILE:smashengine>)
@@ -1681,6 +1785,13 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # games without data skipped; about 15 s)
       add_test(NAME tools_app_quickshot COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_quickshot.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_quickshot PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+      # On a slow load ($SM_ULT_SLOW_LOAD_MS) an Ultimate entrance's props and partner are posed on their first drawn frame: the Arwing, Lucas's
+      # table, the condor, Link's glider, Nana (claim ult.model.unposed-hidden; headless, nothing audible; SKIPs without Ultimate's data; about a minute)
+      add_test(NAME tools_app_ult_entry_load COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_ult_entry_load.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_ult_entry_load PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+      # The loading screen waits for a Smash 4 fighter's entrance props with the fighters (headless; skipped without Smash 4 data; about 15 s)
+      add_test(NAME tools_app_entry_props COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_entry_props.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_entry_props PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
       # A --record of a quick match with a CPU player (--cpus 2) replays with --replay, every tick's checksum the recorded one to the
       # end, in each game whose data opens; Melee also without CPUs (docs/PLAYTEST.md §6 "CPU players in a recording"; headless,
       # nothing audible; games without data skipped; about 15 s a game)
@@ -1730,6 +1841,11 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       if(TARGET padrouter)
         add_test(NAME tools_eden_pool COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_eden_pool.py $<TARGET_FILE:playtest>)
         set_tests_properties(tools_eden_pool PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 900)
+        # Smash 4's warm pool through the launcher: two Smash 4 fighters, the second's Cemu parked (never visible, little CPU)
+        # while the first session runs, Next fighter onto it (the router's pads and live mute reach it), a quit and a crash
+        # while it is warm, a crashed boot relaunched; about four minutes, skipped without the image or the probes-branch Cemu
+        add_test(NAME tools_cemu_pool COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_cemu_pool.py $<TARGET_FILE:playtest>)
+        set_tests_properties(tools_cemu_pool PROPERTIES SKIP_RETURN_CODE 77 LABELS emulator TIMEOUT 900)
       endif()
     endif()
   endif()
@@ -1772,6 +1888,13 @@ target_link_libraries(ultmodeltool PRIVATE ultimaterender)
 add_library(ultimatefx STATIC engine/games/ultimate/ult_vfx.c engine/games/ultimate/ult_vfx_models.c engine/games/ultimate/ult_vfx_atk_smoke.c engine/games/ultimate/ult_vfx_burn.c engine/games/ultimate/ult_vfx_emitter_size.c engine/games/ultimate/ult_vfx_stun.c engine/games/ultimate/ult_vfx_calib.c)
 target_link_libraries(ultimatefx PUBLIC ultimaterender smfx)
 target_link_libraries(ultimatesim PRIVATE ultimatefx)   # --fx-out: the effect-script commands per tick (ult_vfx_life_log)
+# R4-LUMA: Rosalina's Luma's follow place in Smash 4 and Ultimate against the game's records (tools/luma_place.py; the suite leaves
+# Smash 4's Rosalina items out). SKIPs (77) without the traces or the images.
+if(TARGET sm4shsim AND TARGET ultimatesim)
+  add_test(NAME tools_luma_place COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/test_luma_place.py --sm4shsim $<TARGET_FILE:sm4shsim>
+           --ultimatesim $<TARGET_FILE:ultimatesim>)
+  set_tests_properties(tools_luma_place PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+endif()
 if(UNIX AND NOT APPLE)
   target_link_libraries(ultimatefx PUBLIC m)   # presentation code, never sim code
 endif()
@@ -1906,7 +2029,7 @@ add_test(NAME melee_stages2 COMMAND melee_stages2)
 # read a developer switch (the pad router and the rotate glue, the prop studio, --speed-at, the demo drivers' and the Rhythm
 # Game bot's variables, the Ultimate interpreter's ULT_LUA runs, SM_PARAM_OVERRIDE, Smash 4's bytecode oracle): not run, not failed.
 if(NOT SM_DEV_TOOLS)
-  foreach(t tools_app_rotate tools_app_propstudio tools_app_speed tools_app_mute tools_app_rhythm_audio tools_app_rhythm_pause tools_app_split_fx
+  foreach(t tools_app_rotate tools_app_sm4sh_matches tools_app_propstudio tools_app_speed tools_app_mute tools_app_rhythm_audio tools_app_rhythm_pause tools_app_split_fx
             tools_ult_notes tools_ult_tether tools_ult_inopts sm4sh_shf_oracle)
     if(TEST ${t})
       set_tests_properties(${t} PROPERTIES DISABLED TRUE)

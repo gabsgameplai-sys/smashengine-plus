@@ -1,0 +1,15 @@
+# zelda's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.41 and the grab at 420; the stick at 434.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_zelda_b.txt out.jsonl --ticks 590
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+374 0 - 0 0
+420 0 Z 0 0
+422 0 - 0 0
+434 0 - -1 0
+440 0 - 0 0
+# --ticks 590

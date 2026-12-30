@@ -1,0 +1,15 @@
+# szerosuit's down throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 8.24 and the grab at 373; the stick at 413.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_szerosuit_d.txt out.jsonl --ticks 569
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+344 0 - 0 0
+373 0 Z 0 0
+375 0 - 0 0
+413 0 - 0 -1
+419 0 - 0 0
+# --ticks 569

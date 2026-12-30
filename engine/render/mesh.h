@@ -370,6 +370,11 @@ void mesh_set_suppress(bool on);
 // Leave out the draws d of g with skip[d] != 0 (d < ndraws) from g's mesh_draws until cleared (skip NULL). The suits' hidden cloth
 // on a model the players share (presentation only).
 void mesh_set_draw_skip(const MeshGpu *g, const u8 *skip, u32 ndraws);
+// Draw only the draw `layer` of each part (the part's draws from `layer` on when it is nlayers - 1) until cleared (nlayers 0): a model whose
+// parts are stacks of layers drawn layer by layer across its parts (Smash 4's Mr. Game & Watch: every mesh's outline shells before any black).
+void mesh_set_part_layer(u32 layer, u32 nlayers);
+// Whether a part's draw k is left out under mesh_set_part_layer (its state passed in).
+static inline bool mesh_layer_skips(bool on, u32 layer, u32 nlayers, u32 k) { return on && (layer + 1 < nlayers ? k != layer : k < layer); }
 
 // A colour grading LUT (n x n x n RGB8, red fastest, then green, then blue), sampled trilinear at the sRGB colour with
 // a half texel inset (Ultimate's post_process: research/ultimate/graphics.md). Main thread (GL).

@@ -1,0 +1,15 @@
+# koopa's down throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 10.46 and the grab at 381; the stick at 395.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_koopa_d.txt out.jsonl --ticks 551
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+358 0 - 0 0
+381 0 Z 0 0
+383 0 - 0 0
+395 0 - 0 -1
+401 0 - 0 0
+# --ticks 551

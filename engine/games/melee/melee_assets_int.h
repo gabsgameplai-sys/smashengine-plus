@@ -28,6 +28,8 @@ typedef struct Build {
 
 void masset_dat_free(MeleeDat *d);
 bool masset_load_dat(DataArena *a, const char *file, MeleeDat *d);   // the archive into a fresh arena (data_arena_free it after)
+// masset_load_dat and the length of an effect bank's EF_EffectDesc table (melee_dat_eftable_count)
+bool masset_load_eftable(DataArena *a, const char *file, MeleeDat *d, u32 *ndesc);
 void masset_tree_walk(const DataArena *a, DataAddr j, TreeCount *t, int depth);
 void masset_trim(char *s);
 int masset_fields(char *line, char **f, int max);   // "a | b | c" into at most max fields, in place

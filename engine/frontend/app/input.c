@@ -7,6 +7,7 @@
 #include "ctlmap.h"
 #include "ctlname.h"
 #include "gcadapter.h"
+#include "inputlog.h"
 #include "manifest.h"
 #include "prclient.h"
 
@@ -50,10 +51,18 @@ static bool s_layouts_changed;
 static CtlPosAlloc s_sdl_alloc;     // the SDL gamepads' indices (ctlpos.h: lowest free on connect, kept until disconnect)
 static CtlPosAlloc s_sdlgc_alloc;   // the adapter's ports under SDL's own driver (adapter 1, by the same rule: SDL doesn't say the port)
 static bool sdl_has_gc_clicks(SDL_Gamepad *g);
+static bool sdl_is_adapter_port(SDL_Gamepad *g);
 static void to_frame(const PadContrib *a, PadFrame *p);
 static u16 s_nav_prev;                     // the adapter pads' buttons last frame (overlay navigation)
 static bool s_gc_direct;                   // the setting as last applied (the reader may have given up since)
 static bool s_padrouter;                   // the pad router's input is on (the adapter is the router's then)
+// The input log (input_set_log, inputlog.h): each player's pad before and after its layout, written when it changes.
+static bool s_log;
+static PadFrame s_log_last[LOCAL_PLAYERS];
+static bool s_log_have[LOCAL_PLAYERS];
+static PadFrame s_pre_layout;              // device_frame's last frame before the layout (the log's "device" half)
+static u32 s_pre_sdl_buttons;              // and, for an SDL gamepad, its SDL buttons (a bit per SDL_GamepadButton) and trigger axes
+static s16 s_pre_sdl_lt, s_pre_sdl_rt;
 
 static void clear_slots(void)
 {
@@ -148,9 +157,15 @@ void input_event(const SDL_Event *ev)
             if (!slot_used(i)) {
                 s_pad[i].g = SDL_OpenGamepad(id);
                 if (s_pad[i].g) {
-                    const s32 at = ctlpos_alloc_connect(sdl_has_gc_clicks(s_pad[i].g) ? &s_sdlgc_alloc : &s_sdl_alloc, (u64)id);
-                    SDL_Log("input: pad %d = %s (%s %d)", i + 1, SDL_GetGamepadName(s_pad[i].g),
-                            sdl_has_gc_clicks(s_pad[i].g) ? "adapter port" : "gamepad", (int)at + 1);
+                    const s32 at = ctlpos_alloc_connect(sdl_is_adapter_port(s_pad[i].g) ? &s_sdlgc_alloc : &s_sdl_alloc, (u64)id);
+                    const char *type = SDL_GetGamepadStringForType(SDL_GetGamepadType(s_pad[i].g));
+                    SDL_Log("input: pad %d = %s (%s %d; %04x:%04x, %s; trigger clicks %s)", i + 1, SDL_GetGamepadName(s_pad[i].g),
+                            sdl_is_adapter_port(s_pad[i].g) ? "adapter port" : "gamepad", (int)at + 1, (unsigned)SDL_GetGamepadVendor(s_pad[i].g),
+                            (unsigned)SDL_GetGamepadProduct(s_pad[i].g), type ? type : "unknown type",
+                            sdl_has_gc_clicks(s_pad[i].g) ? "misc3/misc4" : "from the analog travel");
+                    char *map = SDL_GetGamepadMapping(s_pad[i].g);   // (which SDL button and axis each of ours comes from: FRONTEND §3.9 "The input log")
+                    SDL_Log("input: pad %d mapping: %s", i + 1, map ? map : "(none)");
+                    SDL_free(map);
                     shadow_fill(i);
                 }
                 return;
@@ -300,10 +315,20 @@ static void keys(const bool *k, const s32 *m, s32 walk_percent, s32 game, PadCon
     if (k[m[14]]) a->buttons |= PAD_START;
 }
 
-// The GameCube adapter under SDL's own driver (the direct reader off, or it gave up): the triggers'
-// clicks are SDL's misc3 (left, joystick button 11) and misc4 (right, button 10) in its mapping
-// (SDL_gamepad.c, the adapter's mapping string). Its axes stay SDL-calibrated (gcadapter.h).
+// A GameCube pad under one of SDL's own drivers (the Wii U adapter's ports with the direct reader off or given up; an adapter in
+// PC mode; the Switch 2's GameCube controller): the triggers' clicks are SDL's misc3 (left) and misc4 (right), by SDL's convention
+// for GameCube-style pads (SDL_gamepad.c: the adapter's mapping string has misc3:b11 misc4:b10, its driver's TRIGGERLEFT and
+// TRIGGERRIGHT). Asked of the mapping, not the device: the same adapter under a mapping without them (a generic one) has no click to
+// read, and taking the absent buttons as released clicks would leave Melee without an air dodge; its clicks then come from the
+// analog travel (gcpad_triggers). The axes stay SDL-calibrated (gcadapter.h).
 static bool sdl_has_gc_clicks(SDL_Gamepad *g)
+{
+    return SDL_GetGamepadType(g) == SDL_GAMEPAD_TYPE_GAMECUBE && SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_MISC3) &&
+           SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_MISC4);
+}
+
+// The Wii U adapter's port through SDL (its position is an adapter port's: ctlpos.h).
+static bool sdl_is_adapter_port(SDL_Gamepad *g)
 {
     return SDL_GetGamepadVendor(g) == 0x057e && SDL_GetGamepadProduct(g) == 0x0337;
 }
@@ -371,7 +396,7 @@ static CtlPos slot_pos(int i)
     if (s_pad[i].rt >= 0) return ctlpos_router(s_pad[i].rt);
     if (s_pad[i].g) {
         const u64 id = (u64)SDL_GetGamepadID(s_pad[i].g);
-        if (sdl_has_gc_clicks(s_pad[i].g)) {
+        if (sdl_is_adapter_port(s_pad[i].g)) {
             const s32 k = ctlpos_alloc_find(&s_sdlgc_alloc, id);
             return ctlpos_gc(0, k < 0 ? 0 : k & 3);
         }
@@ -457,9 +482,11 @@ static bool device_frame(const bool *k, s32 kind, s32 index, s32 game, CtlMapSta
                 if ((u32)SDL_GetTicks() - SDL_GetAtomicU32(&s_btn_latch_ms[index]) < LATCH_MS) r.buttons |= held;
             }
             pad_raw(s_pad[index].g, &r, game, &a);
+            s_pre_sdl_buttons = r.buttons, s_pre_sdl_lt = r.axis[SDL_GAMEPAD_AXIS_LEFT_TRIGGER], s_pre_sdl_rt = r.axis[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER];
         } else return false;
     }
     to_frame(&a, out);
+    s_pre_layout = *out;
     if (game >= 0 && game < MGAME_COUNT) ctlmap_apply(&L->map[game], game, st ? st : &L->st, out);
     return true;
 }
@@ -538,6 +565,43 @@ bool input_player_layout(const LocalSettings *s, s32 player, CtlProfile *out, ch
     return name[0] != 0;
 }
 
+void input_set_log(bool on)
+{
+    s_log = on;
+    memset(s_log_have, 0, sizeof s_log_have);
+    gcadapter_set_log(on);
+}
+
+bool input_log_on(void) { return s_log; }
+
+// The input log's player line (inputlog.h): the pad device's frame before its layout (NULL: the keyboard alone), the player's
+// frame after it (both devices merged), and for an SDL gamepad the SDL buttons and trigger axes it was read from.
+static void log_player(s32 i, const PlayerBinding *b, s32 game, const PadFrame *dev, const PadFrame *out)
+{
+    if (s_log_have[i] && !inputlog_pad_due(&s_log_last[i], out)) return;
+    s_log_last[i] = *out, s_log_have[i] = true;
+    char d[160] = "", o[160], from[64] = "", sdl[400] = "";
+    inputlog_pad(out, o, sizeof o);
+    if (dev) {
+        char t[150];
+        inputlog_pad(dev, t, sizeof t);
+        snprintf(d, sizeof d, "device %s | ", t);
+        const char *nm = input_pad_name(b->pad);
+        snprintf(from, sizeof from, "pad %d %s", (int)b->pad + 1, nm ? nm : "?");
+        if (s_pad[b->pad].g && s_pad[b->pad].gc < 0 && s_pad[b->pad].rt < 0) {   // (an SDL gamepad: what SDL said)
+            size_t k = (size_t)snprintf(sdl, sizeof sdl, " | sdl");
+            for (int x = 0; x < SDL_GAMEPAD_BUTTON_COUNT && k < sizeof sdl; x++)
+                if (s_pre_sdl_buttons >> x & 1u) {
+                    const char *bn = SDL_GetGamepadStringForButton((SDL_GamepadButton)x);
+                    k += (size_t)snprintf(sdl + k, sizeof sdl - k, " %s", bn ? bn : "?");
+                }
+            if (k < sizeof sdl) snprintf(sdl + k, sizeof sdl - k, " lefttrigger %d righttrigger %d", (int)s_pre_sdl_lt, (int)s_pre_sdl_rt);
+        }
+    } else snprintf(from, sizeof from, "keyboard %s", b->keys == 1 ? "right" : "left");
+    SDL_Log("inputlog: %.3f s P%d %s, %s: %slayout %s%s", (double)SDL_GetTicksNS() / 1e9, (int)i + 1, from,
+            game >= 0 && game < MGAME_COUNT ? kManifestGameKeys[game] : "-", d, o, sdl);
+}
+
 void input_poll(const LocalSettings *s, const u8 games[LOCAL_PLAYERS], PadFrame out[LOCAL_PLAYERS])
 {
     // The newest device state right before the tick: SDL's joysticks (SDL_PumpEvents updates them)
@@ -563,8 +627,11 @@ void input_poll(const LocalSettings *s, const u8 games[LOCAL_PLAYERS], PadFrame 
         // each device with its own name's layout for its type (button actions, deadzone, keys: ctlmap.h), then merged. (The
         // C-stick goes on the wire as it is: what it does is the player's sim option, SmInputOpts.cstick.)
         if ((b->keys == 0 || b->keys == 1) && device_frame(k, INPUT_DEV_KEYBOARD, b->keys, games[i], NULL, &f)) merge(p, &f);
-        if (b->pad >= 0 && b->pad < MAX_PADS && device_frame(k, INPUT_DEV_PAD, b->pad, games[i], NULL, &f)) merge(p, &f);
+        PadFrame dev;
+        bool pad_in = false;
+        if (b->pad >= 0 && b->pad < MAX_PADS && device_frame(k, INPUT_DEV_PAD, b->pad, games[i], NULL, &f)) merge(p, &f), dev = s_pre_layout, pad_in = true;
         pad_sanitize(p);
+        if (s_log && (pad_in || b->keys == 0 || b->keys == 1)) log_player(i, b, games[i], pad_in ? &dev : NULL, p);
     }
     s_poll_take = false;
 }

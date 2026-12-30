@@ -1648,6 +1648,7 @@ const XgRules kSSB64XgRules = {
     .capturable = ssb64_xg_capturable,
     .capture = ssb64_xg_capture,
     .held = xg_held,
+    .thrown = ssb64_xg_thrown,
     .hold_anchor = ssb64_xg_hold_anchor,
     .held_hit = ssb64_xg_held_hit,
     .release = ssb64_xg_release,

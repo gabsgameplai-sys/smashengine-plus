@@ -18,5 +18,5 @@ bool dg_init(void);
 void dg_flush(const PVert *v, s32 n, const DrTex *t, const DrComposite *c, f32 W, f32 H);
 // The blend batch (dr_blend_begin): the triangles (straight-alpha colour per corner) blended onto a copy of the canvas so far by
 // `mode` (look.h CSS_ROSTER_BM_*), the result laid over at each corner's alpha. False: not drawn (no program, no copy, no pass).
-bool dg_blend(const UiVert *v, s32 n, s32 mode, f32 W, f32 H);
+bool dg_blend(const UiVert *v, s32 n, s32 mode, f32 W, f32 H, const DrTex *mask, const f32 mrect[4]);   // mask: NULL, or a picture over mrect (x, y, w, h)
 #endif

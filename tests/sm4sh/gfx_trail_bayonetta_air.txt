@@ -1,0 +1,27 @@
+# Rendering reference (R8-S4-TRAILS2): bayonetta's up, down and back airs (nrm_reflet_air2's inputs), for tools/sidebyside.py: the aerials' sword effects
+# (EFFECT_FOLLOW_WORK / External_Graphic particles, not Sword_Glow) against the game's colours. Not a simulation test: tools/suite.sh runs gfx_*
+# only when SUITE_ONLY names them.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_trail_bayonetta_air.txt out.jsonl --ticks 760
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+386 0 - 0 0
+421 0 X 0 0
+423 0 - 0 0
+430 0 A 0 0.7
+432 0 - 0 0
+491 0 - 1 0
+515 0 - 0 0
+550 0 X 0 0
+552 0 - 0 0
+559 0 A 0 -1
+561 0 - 0 0
+624 0 - -1 0
+626 0 - 0 0
+659 0 X -0.5 0
+661 0 - -0.5 0
+668 0 A 1 0
+670 0 - 0 0

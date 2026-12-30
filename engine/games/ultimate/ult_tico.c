@@ -46,6 +46,10 @@
 enum { CO_FOLLOW, CO_ATTACK, CO_CHARGE, CO_SHOT, CO_HURT, CO_OUT, CO_OUT_LEADER, CO_FREE };
 // CO_FREE standing on the floor, its own moves (free_step): FREE_WAIT, FREE_GROUND_MOVE to its target, FREE_BRAKE, FREE_TURN, FREE_GROUND_MOVE strolling
 enum { FR_WAIT = 2, FR_MOVE = 3, FR_BRAKE = 4, FR_TURN = 5, FR_LOITER = 6 };
+// The Luma's follow state in Steve's fields, unused on it (UltExt is full): the crouch's drop family (follow_target) and its turn (follow_turn)
+#define TICO_CROUCHED pk_dig_len
+#define TICO_TURN pk_dig_count   // her facing away from the Luma's: the ticks of it (1 ..), then TICO_TURNING + its turn clip's frame
+#define TICO_TURNING 100
 #define SM_TICO_FREE_FLOOR 3.01F  // the free Luma stands 3.0 over the floor (sp_rosetta_luma_long 406 on: 3.0103 on Final Destination's 0.0103; claim ult.tico.free)
 
 static f32 tp(World *w, const Entity *e, const char *n) { return ult_vl(w, e, "param_tico", n); }
@@ -110,8 +114,7 @@ static const char *follow_motion(const Entity *lead)
     case UST_DASH: case UST_TURN_DASH: return "follow_dash";
     case UST_RUN: case UST_TURN_RUN: return "follow_run";
     case UST_RUN_BRAKE: case UST_TURN_RUN_BRAKE: return "follow_run_brake";
-    case UST_TURN: return "follow_turn";
-    case UST_JUMP_SQUAT: return "follow_jump_squat";
+    case UST_JUMP_SQUAT: return "follow_jump_squat";   // (UST_TURN: the Luma's own turn plays follow_turn when it turns, follow_turn())
     case UST_JUMP: case UST_JUMP_AERIAL: return "follow_jump";
     case UST_LANDING: case UST_LANDING_LIGHT: case UST_LANDING_FALL_SPECIAL: case UST_LANDING_ATTACK_AIR: return "follow_landing_light";
     case UST_GUARD_ON: case UST_GUARD: case UST_GUARD_DAMAGE: return "follow_guard";
@@ -618,7 +621,13 @@ static void lead_step(World *w, Entity *e)
             play(w, e, "special_n_fly", 0.0F);
             return;
         }
-        e->posture.facing = lead->posture.facing;
+        // following, it turns by its own turn when she faces away (follow_turn: her turn is taken in her collide, after its move, so its count starts here)
+        if (x->co_mode == CO_FOLLOW && !charge && !throw_ && !mirrored(lk) && (x->TICO_TURN || lead->posture.facing != e->posture.facing)) {
+            if (!x->TICO_TURN) x->TICO_TURN = 1;
+        } else {
+            x->TICO_TURN = 0;
+            e->posture.facing = lead->posture.facing;
+        }
         if (charge) {
             x->co_mode = CO_CHARGE;
             x->co_src = -1;
@@ -648,7 +657,7 @@ static void lead_step(World *w, Entity *e)
             x->co_src = own_end ? lx->motion : -1;
             // the plain follow clip after an attack: while she still moves it is follow_walk, played for its first 12 frames (pk_material[3]; the clip is 36 long, the game's Luma goes back to follow_wait_1 at 12), whatever she does meanwhile (sp_rosetta_nrm_dashatk 463 .. 474: her
             // dash attack slides 0.03 a tick; follow_wait_1 after the clip; claim ult.w54a.luma-after-attack-walk)
-            const char *nm = follow_motion(lead);
+            const char *nm = x->TICO_TURN >= TICO_TURNING ? "follow_turn" : follow_motion(lead);
             bool plain = !strcmp(nm, "follow_wait_1");
             if (plain && x->pk_material[3] && x->frame < 12.0F && motion_kind(w, e) == H("follow_walk")) nm = "follow_walk";
             else if (plain && was_attack && sm_absf(lead->posture.pos.x - lead->posture.pos_prev.x) > 0.01F) nm = "follow_walk", x->pk_material[3] = 1;
@@ -673,10 +682,14 @@ starbits:
 
 // The follow target relative to Rosalina: 5.0 in front while she waits (or charges Luma Shot), 6.7 otherwise, 5.4 up (fitted on sp_rosetta_*: the settled places, claim ult.w53a.luma-place)
 // While she dashes and runs the height eases down to 1.8 along a smoothstep over 16 ticks (the dash's start: sp_rosetta_nrm_dair 381 .. 397 match to 1e-8); when she brakes it comes back at 1.2 a tick.
-// The drop (units x 1000) and the ticks into the descent are kept in the Luma's unused Steve fields pk_material[1], [0] (UltExt is full).
+// While she crouches it eases down by 4.9 over 6 ticks and comes back at 0.5 a tick (sp_rosetta_luma_follow 801 .. 870, R4-LUMA: within 0.09; claim ult.tico.follow-crouch).
+// The drop (units x 1000) and the ticks into the descent are kept in the Luma's unused Steve fields pk_material[1], [0] (UltExt is full), the crouch's family in pk_dig_len (TICO_CROUCHED).
+static bool crouched(s32 s) { return s >= UST_SQUAT && s <= UST_SQUAT_B; }
+
 static void follow_target(Entity *e, s32 s, s32 seen, f32 *ox, f32 *oy)
 {
     UltExt *x = ult_ext(e);
+    (void)seen;
     // the front distance: 6.7 at once, back to 5.0 in 6 ticks while she waits (sp_rosetta_nrm_dair 123 .. 129); pk_material[2] holds it above 5.0, x 1000
     f32 fx = 5.0F + (f32)x->pk_material[2] * 0.001F;
     if (s == 0 || s == 41 || s == 42 || s == 50 || s == 182) fx = fx - 1.7F / 6.0F > 5.0F ? fx - 1.7F / 6.0F : 5.0F;
@@ -684,56 +697,109 @@ static void follow_target(Entity *e, s32 s, s32 seen, f32 *ox, f32 *oy)
     x->pk_material[2] = (s16)((fx - 5.0F) * 1000.0F + 0.5F);
     *ox = fx;
     f32 drop = (f32)x->pk_material[1] * 0.001F;
-    if (s == 3 || s == 4) {
+    if (s == 3 || s == 4 || s == 7) {   // (her dash, run and turn dash: sp_rosetta_nrm_usmash_dsmash_ftilt 1179 .., after its turn's delay)
+        if (x->TICO_CROUCHED) x->TICO_CROUCHED = 0, x->pk_material[0] = 0;
         if (x->pk_material[0] < 16) x->pk_material[0]++;
         f32 u = (f32)x->pk_material[0] / 16.0F;
         drop = 3.6F * (3.0F * u * u - 2.0F * u * u * u);
+    } else if (crouched(s)) {
+        if (!x->TICO_CROUCHED) x->TICO_CROUCHED = 1, x->pk_material[0] = 0;
+        if (x->pk_material[0] < 6) x->pk_material[0]++;
+        f32 u = (f32)x->pk_material[0] / 6.0F, d = 4.9F * (3.0F * u * u - 2.0F * u * u * u);
+        if (d > drop) drop = d;
     } else {
         x->pk_material[0] = 0;
-        drop = drop > 1.2F ? drop - 1.2F : 0.0F;
+        f32 back = x->TICO_CROUCHED ? 0.5F : 1.2F;
+        drop = drop > back ? drop - back : 0.0F;
+        if (drop == 0.0F) x->TICO_CROUCHED = 0;
     }
     x->pk_material[1] = (s16)(drop * 1000.0F + 0.5F);
     *oy = 5.4F - drop;
 }
 
-// ref: the weapon's kinetic update for its follow types (main+0x34e9ba0 case 36 / 37): the speed toward the target is the smaller of limit x min(distance / range, 1) and the last
-// speed + accel (both x the damage factor), at least 0.01, the direction the target's; Rosalina's own speed is added by (1 - distance / follow_sync_speed_range) while it points the
-// same way (claim ult.w53a.luma-follow; the target is ours, follow_target)
-static void follow_law(World *w, Entity *e, const Entity *lead, s32 seen, f32 accel, f32 limit)
+// The follow law (sm_companion_follow_law, the weapon kinetic update's follow types: claim ult.w53a.luma-follow) toward follow_target on `side` (her facing; the Luma's own
+// while it has not turned yet: follow_turn), at param_tico's accel and limit times the damage factor: below follow_damage_speed_percent of its hp left, follow_damage_speed_mul
+static void follow_law(World *w, Entity *e, const Entity *lead, s32 seen, f32 accel, f32 limit, s32 side)
 {
     UltExt *x = ult_ext(e);
     f32 ox, oy;
-    follow_target(e, ult_cext(lead)->status, seen, &ox, &oy);
-    f32 tx = lead->posture.pos_prev.x + ox * (f32)lead->posture.facing - e->posture.pos.x;
-    f32 ty = lead->posture.pos_prev.y + oy - e->posture.pos.y;
-    if (sm_absf(tx) < 0.01F) tx = 0.0F;   // (each axis of the target vector has the same 0.01 dead zone as her speed: the rest 0.005 off the target, sp_rosetta_nrm_dair 340)
-    if (sm_absf(ty) < 0.01F) ty = 0.0F;
-    f32 a[2];
-    a[0] = lead->posture.pos.x - lead->posture.pos_prev.x, a[1] = lead->posture.pos.y - lead->posture.pos_prev.y;   // (her own displacement of this tick, not her recorded speed: sp_rosetta_nrm_dair 381, 455 .. 457)
-    if (sm_absf(a[0]) < 0.01F) a[0] = 0.0F;
-    if (sm_absf(a[1]) < 0.01F) a[1] = 0.0F;
-    f32 len = sm_sqrtf(tx * tx + ty * ty), dist = sm_sqrtf((a[0] + tx) * (a[0] + tx) + (a[1] + ty) * (a[1] + ty));
-    f32 vx = 0.0F, vy = 0.0F;
-    if (len > 0.0F && (a[0] + tx != 0.0F || a[1] + ty != 0.0F)) {
-        f32 hp = tp(w, e, "hp"), pct = e->fighter.percent / hp * 100.0F, fdp = tp(w, e, "follow_damage_speed_percent");
-        f32 df = 100.0F - pct >= fdp ? 1.0F : (100.0F - pct) / fdp + (1.0F - (100.0F - pct) / fdp) * tp(w, e, "follow_damage_speed_mul");
-        f32 prev = x->co_shot[2] > tp(w, e, "follow_speed") ? x->co_shot[2] : tp(w, e, "follow_speed");
-        f32 rng = tp(w, e, "follow_limit_speed_range"), r = dist / rng < 1.0F ? dist / rng : 1.0F;
-        f32 s = df * (r * limit), s2 = prev + df * accel;
-        if (s2 < s) s = s2;
-        if (!(s > 0.01F)) s = 0.01F;
-        x->co_shot[2] = s;
-        f32 sc = s < len ? s / len : 1.0F;   // (it does not pass the target: the jump's ticks hold the 6.7, 5.4 exactly, sp_rosetta_nrm_dair 452 .. 457)
-        vx = tx * sc;
-        vy = ty * sc;
-    }
-    f32 sr = tp(w, e, "follow_sync_speed_range");
-    f32 dx = sm_absf(a[0] + tx), dy = sm_absf(a[1] + ty);
-    if (dx < sr) vx += a[0] * (dx / sr < 0.1F ? 1.0F : 1.0F - dx / sr);
-    if (dy < sr) vy += a[1] * (dy / sr < 0.1F ? 1.0F : 1.0F - dy / sr);
-    x->co_vel[0] = vx;
-    x->co_vel[1] = vy;
+    if (x->co_mode == CO_FOLLOW && x->TICO_TURN > 0 && x->TICO_TURN <= (s32)tp(w, e, "turn_delay_frame") + 1)   // (its turn's delay: the target held where it was, the front at 5.0 through her turn dash, sp_rosetta_nrm_usmash_dsmash_ftilt 1173 .. 1178)
+        ox = 5.0F + (f32)x->pk_material[2] * 0.001F, oy = 5.4F - (f32)x->pk_material[1] * 0.001F;
+    else follow_target(e, ult_cext(lead)->status, seen, &ox, &oy);
+    f32 hp = tp(w, e, "hp"), pct = e->fighter.percent / hp * 100.0F, fdp = tp(w, e, "follow_damage_speed_percent");
+    f32 df = 100.0F - pct >= fdp ? 1.0F : (100.0F - pct) / fdp + (1.0F - (100.0F - pct) / fdp) * tp(w, e, "follow_damage_speed_mul");
+    SmFollowLaw p = { accel, limit, tp(w, e, "follow_limit_speed_range"), tp(w, e, "follow_sync_speed_range"), tp(w, e, "follow_speed"), df };
+    sm_companion_follow_law(lead, e, ox, oy, side, &p, &x->co_shot[2], x->co_vel);
 }
+
+// Its turn (claim ult.tico.follow-turn; sp_rosetta_luma_follow 511 .. 529, R4-LUMA): when she faces away from it, it keeps following on its own side for turn_delay_frame + 1
+// ticks, follows on hers for two (the second also starts FOLLOW_TURN), then the follow_turn clip carries it across by its Trans step, with her displacement and no
+// law, its height held; the clip's last step is taken in the tick it faces her way again. Returns true when the turn moved it this tick.
+static bool follow_turn(World *w, Entity *e, const Entity *lead, s32 seen)
+{
+    UltExt *x = ult_ext(e);
+    if (x->TICO_TURN >= TICO_TURNING) {
+        s32 m = ult_motion_index(ult_char(w, e), H("follow_turn"));
+        const UltMotionDef *md = ult_motion_def(w, e, m);
+        s32 f = x->TICO_TURN - TICO_TURNING + 1;
+        f32 end = md && md->end > 0.0F ? md->end : 11.0F;
+        Vec3 t1 = ult_trans_at(w, e, m, (f32)f), t0 = f > 1 ? ult_trans_at(w, e, m, (f32)(f - 1)) : v3(0.0F, 0.0F, 0.0F);   // (its first step from 0: the clip's frame 0 is 0.41 off)
+        x->co_vel[0] = lead->posture.pos.x - lead->posture.pos_prev.x + (t1.z - t0.z) * (f32)e->posture.facing;
+        x->co_vel[1] = 0.0F;
+        e->posture.pos.x += x->co_vel[0];
+        x->TICO_TURN++;
+        if ((f32)f >= end) x->TICO_TURN = 0, e->posture.facing = lead->posture.facing, x->pk_material[2] = 0;   // (its front is 5.0 at once after the turn: 530 .. 540 ease to 5.0 by the law alone)
+        x->co_vel[0] = 0.0F;   // (the game's record shows no speed through the turn)
+        return true;
+    }
+    if (lead->posture.facing == e->posture.facing || x->co_mode != CO_FOLLOW) {
+        x->TICO_TURN = 0;
+        return false;
+    }
+    s32 delay = (s32)tp(w, e, "turn_delay_frame") + 1;
+    x->TICO_TURN++;
+    follow_law(w, e, lead, seen, tp(w, e, "follow_accel"), tp(w, e, "follow_limit_speed"), x->TICO_TURN <= delay ? e->posture.facing : lead->posture.facing);
+    e->posture.pos.x += x->co_vel[0];
+    e->posture.pos.y += x->co_vel[1];
+    // (her turn dash, or any other turn of hers that is not TURN: no clip; it follows on her side by the law, facing its old way for 8 more
+    // ticks, sp_rosetta_nrm_usmash_dsmash_ftilt 1179 .. 1186: fitted on that one record, claim ult.tico.follow-turn)
+    if (x->TICO_TURN >= delay + 2 && seen != UST_TURN) {
+        if (x->TICO_TURN >= delay + 9) x->TICO_TURN = 0, e->posture.facing = lead->posture.facing;
+        return true;
+    }
+    if (x->TICO_TURN >= delay + 2) {
+        x->TICO_TURN = TICO_TURNING;
+        play(w, e, "follow_turn", 0.0F);
+        x->co_vel[0] = x->co_vel[1] = 0.0F;
+    }
+    return true;
+}
+
+// Its place through its entrance (status ENTRY, the entry_l / entry_r clip's 119 frames): in front of her and up, by the clip's frame. The game's path is the follow law
+// chasing a target this does not know (not the clip's Trans: fitted, 2.4 off), the same in every recording, so it is the record itself (sp_rosetta_* from 4 to 122,
+// facing left; mirrored when she faces right: claim ult.tico.entry-path)
+static const f32 kEntryPath[][2] = {
+    { 6.7000F, 5.4000F }, { 6.5501F, 5.4040F }, { 6.2502F, 5.4126F }, { 5.8004F, 5.4266F }, { 5.2008F, 5.4474F }, { 4.4513F, 5.4763F },
+    { 3.5522F, 5.5157F }, { 2.5035F, 5.5691F }, { 1.3058F, 5.6424F }, { 0.3104F, 5.7196F }, { -0.3455F, 5.7906F }, { -0.6882F, 5.8560F },
+    { -0.7479F, 5.9161F }, { -0.5735F, 5.9715F }, { -0.2441F, 6.0205F }, { 0.2108F, 6.0674F }, { 0.7449F, 6.1107F }, { 1.3299F, 6.1504F },
+    { 1.9413F, 6.1870F }, { 2.5582F, 6.2207F }, { 3.1626F, 6.2516F }, { 3.7397F, 6.2801F }, { 4.2774F, 6.3063F }, { 4.7616F, 6.3304F },
+    { 5.1797F, 6.3526F }, { 5.5260F, 6.3730F }, { 5.8007F, 6.3918F }, { 6.0101F, 6.4091F }, { 6.1513F, 6.4249F }, { 6.2290F, 6.4396F },
+    { 6.2766F, 6.4530F }, { 6.3204F, 6.4654F }, { 6.3607F, 6.4768F }, { 6.3977F, 6.4872F }, { 6.4318F, 6.4969F }, { 6.4632F, 6.5057F },
+    { 6.4920F, 6.5139F }, { 6.5186F, 6.5214F }, { 6.5430F, 6.5283F }, { 6.5654F, 6.5347F }, { 6.5861F, 6.5405F }, { 6.6051F, 6.5459F },
+    { 6.6226F, 6.5508F }, { 6.6387F, 6.5554F }, { 6.6535F, 6.5595F }, { 6.6671F, 6.5634F }, { 6.6797F, 6.5669F }, { 6.6912F, 6.5702F },
+    { 6.7018F, 6.5732F }, { 6.7116F, 6.5760F }, { 6.7212F, 6.5787F }, { 6.7308F, 6.5814F }, { 6.7404F, 6.5841F }, { 6.7501F, 6.5868F },
+    { 6.7597F, 6.5896F }, { 6.7693F, 6.5923F }, { 6.7789F, 6.5950F }, { 6.7886F, 6.5977F }, { 6.7986F, 6.5977F }, { 6.8086F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F }, { 6.8186F, 6.5977F },
+    { 6.8186F, 6.5977F }, { 6.8186F, 6.5877F }, { 6.8186F, 6.5777F }, { 6.8168F, 6.5592F }, { 6.8139F, 6.5291F }, { 6.8097F, 6.4871F },
+    { 6.8045F, 6.4341F }, { 6.7982F, 6.3723F }, { 6.7914F, 6.3045F }, { 6.7844F, 6.2349F }, { 6.7776F, 6.1681F }, { 6.7714F, 6.1066F },
+    { 6.7657F, 6.0501F }, { 6.7604F, 5.9981F }, { 6.7556F, 5.9503F }, { 6.7512F, 5.9062F }, { 6.7471F, 5.8657F }, { 6.7433F, 5.8285F },
+    { 6.7398F, 5.7942F }, { 6.7367F, 5.7627F }, { 6.7337F, 5.7336F }, { 6.7310F, 5.7070F }, { 6.7285F, 5.6824F }, { 6.7263F, 5.6598F },
+    { 6.7242F, 5.6390F }, { 6.7222F, 5.6199F }, { 6.7204F, 5.6023F }, { 6.7188F, 5.5861F }, { 6.7173F, 5.5712F },
+};
 
 void ult_tico_move(World *w, Entity *e)
 {
@@ -744,8 +810,29 @@ void ult_tico_move(World *w, Entity *e)
     const Entity *lead = player_active(w, e->fighter.port);
     s32 seen = x->prev_status;   // her status of the tick before (the descent's return starts a tick after she leaves the run)
     if (lead && lead != e && lead->kind == SM_KIND_FIGHTER) x->prev_status = ult_cext(lead)->status;
+    if (lead && lead != e && lead->kind == SM_KIND_FIGHTER && x->co_mode != CO_FOLLOW) x->TICO_TURN = 0;
+    if (lead && lead != e && lead->kind == SM_KIND_FIGHTER && x->co_mode == CO_FOLLOW && in_entry(w, e) && !x->motion_ended) {
+        // its entrance's path (kEntryPath, by the clip's frame), then the law from where it ends
+        s32 f = (s32)x->frame, n = (s32)SM_ARRAY_COUNT(kEntryPath);
+        f = f < 0 ? 0 : f >= n ? n - 1 : f;
+        Vec3 p0 = e->posture.pos;
+        e->posture.pos.x = lead->posture.pos.x + kEntryPath[f][0] * (f32)lead->posture.facing;
+        e->posture.pos.y = lead->posture.pos.y + kEntryPath[f][1];
+        x->co_vel[0] = e->posture.pos.x - p0.x, x->co_vel[1] = e->posture.pos.y - p0.y;
+        x->co_shot[2] = sm_sqrtf(x->co_vel[0] * x->co_vel[0] + x->co_vel[1] * x->co_vel[1]);   // (the law's last speed, for the tick it takes over)
+        return;
+    }
+    if (lead && lead != e && lead->kind == SM_KIND_FIGHTER && x->co_mode == CO_FOLLOW) {
+        s32 ls = ult_cext(lead)->status;
+        if (ls == UST_GUARD || seen == UST_GUARD) {   // FOLLOW_GUARD: it holds still while she shields, and in the tick she lets go (sp_rosetta_luma_follow 878 .. 911; claim ult.tico.follow-guard)
+            x->co_vel[0] = x->co_vel[1] = 0.0F;
+            x->TICO_TURN = 0;
+            return;
+        }
+        if (follow_turn(w, e, lead, seen)) return;
+    }
     if (lead && lead != e && lead->kind == SM_KIND_FIGHTER && (x->co_mode == CO_FOLLOW || x->co_mode == CO_CHARGE)) {
-        follow_law(w, e, lead, seen, tp(w, e, "follow_accel"), tp(w, e, "follow_limit_speed"));
+        follow_law(w, e, lead, seen, tp(w, e, "follow_accel"), tp(w, e, "follow_limit_speed"), lead->posture.facing);
         e->posture.pos.x += x->co_vel[0];
         e->posture.pos.y += x->co_vel[1];
         return;
@@ -764,7 +851,7 @@ void ult_tico_move(World *w, Entity *e)
             // ATTACK_4_START / _HOLD (status 13 / 14, kinetic FOLLOW): the follow law at the smash's own accel and limit (param_tico attack_s4_start_*, attack_hi4_start_*; the down smash's are the plain follow's)
             bool s4 = ls == UST_ATTACK_S4_START || ls == UST_ATTACK_S4_HOLD, hi = ls == UST_ATTACK_HI4_START || ls == UST_ATTACK_HI4_HOLD;
             follow_law(w, e, lead, x->prev_status, s4 ? tp(w, e, "attack_s4_start_accel") : hi ? tp(w, e, "attack_hi4_start_accel") : tp(w, e, "follow_accel"),
-                       s4 ? tp(w, e, "attack_s4_start_limit_speed") : hi ? tp(w, e, "attack_hi4_start_limit_speed") : tp(w, e, "follow_limit_speed"));
+                       s4 ? tp(w, e, "attack_s4_start_limit_speed") : hi ? tp(w, e, "attack_hi4_start_limit_speed") : tp(w, e, "follow_limit_speed"), lead->posture.facing);
             e->posture.pos.x += x->co_vel[0];
             e->posture.pos.y += x->co_vel[1];
             return;

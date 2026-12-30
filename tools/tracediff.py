@@ -116,7 +116,9 @@ PROFILES = {
                   vector=COMMON["vector"] | ITEM_VECTOR | {"x.sm4sh.motion_end_frame", "events.*.x.sm4sh.stale_mul",
                                                    "events.*.x.sm4sh.hitstun_f", "hitboxes.*.x.sm4sh.trip",
                                                    "hitboxes.*.x.sm4sh.hitlag_mul", "hitboxes.*.x.sm4sh.sdi_mul"},
-                  ignore_items={5, 26, 29, 303}),   # (303: Pac-Man's entrance, sm4sh.weapon.cosmetic)
+                  ignore_items={5, 26, 29, 303, 89}),   # (303: Pac-Man's entrance, sm4sh.weapon.cosmetic; 89: Ness's yo-yo string, which
+                                                         # has no status in the game (state -1, facing 0, place 0 for its first 5 ticks), then sits on
+                                                         # his RHaveN as ours does: sm4sh.ness.yoyo-string)
     # Ultimate: also the situation, the motion kind (hash40) and its end frame, the kinetic type,
     # which kinetic energies are on and the previous status (probes/switch plugin fields)
     # Event damage is continuous here: the game rounds one staleness multiplier two ways (the damage

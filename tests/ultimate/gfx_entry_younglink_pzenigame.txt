@@ -1,0 +1,11 @@
+# entrances: Young Link (P1, on the right facing left; the camera opens on him: his shield through the entrance, then a run left and back for the
+# shield in the run clips) and the Pokemon Trainer with Squirtle (P2, on the left facing right: the Trainer's entrance). Final Destination, items off.
+# For the look of both (tools/sidebyside.py; claims ult.model.visibility-sets, ult.ptrainer.trainer-follow).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_entry_younglink_pzenigame.txt out.jsonl --ticks 300
+fighters younglink pzenigame
+stage end
+items off
+dummy 1
+220 0 - -1 0
+250 0 - 1 0
+270 0 - 0 0

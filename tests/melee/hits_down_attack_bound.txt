@@ -1,0 +1,19 @@
+# The get-up attack pressed while still bouncing (DownBound): as hits_down_attack_wait.txt, but port 1 presses B at
+# tick 266, during DownBound. The press is remembered (x67D, reset when DownBound starts) and taken when the
+# bounce ends if it is younger than ftCommonData x24C frames (ftCo_Down.c:ftCo_80098400, from
+# ftCo_DownBound_Anim): DownAttackU / DownAttackD straight from DownBound, never DownWait.
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 20
+
+126 1 - -127 0
+130 0 - 127 0
+134 1 - 0 0
+146 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+266 1 B 0 0
+267 1 - 0 0
+380 1 - 0 0

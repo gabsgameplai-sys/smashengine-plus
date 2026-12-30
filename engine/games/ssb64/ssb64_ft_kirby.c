@@ -1749,7 +1749,9 @@ enum { KIRBY_THROWF = 228, KIRBY_THROWFFALL, KIRBY_THROWFLANDING };
 static void throwf_update(World *w, Entity *e)
 {
     if (S64_ANIM_FRAME(e) <= 0.0F) {
-        ssb64_set_status(w, e, KIRBY_THROWFFALL, 0.0F, 1.0F, SSB64_PRESERVE_NONE);   // (the victim may die again: is_ignore_dead)
+        ssb64_set_status(w, e, KIRBY_THROWFFALL, 0.0F, 1.0F, SSB64_PRESERVE_NONE);
+        Entity *v = ssb64_partner(w, ssb64_ext(e)->catch_partner);   // (the victim may die again: catch_fp->is_ignore_dead = FALSE)
+        if (v) ssb64_ext(v)->is_ignore_dead = 0;
     }
 }
 // ref: ftKirbyThrowFProcMap: landing on the way down is the landing

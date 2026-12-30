@@ -93,6 +93,8 @@ struct AppAudio {
     char ult_pf_stage[64], ult_pf_song[96];
     char ult_pf_songs[AU_SETUP_SONGS][RM_ID];   // its songs_ahead (the results screen's jingles and theme)
     bool results_quiet;               // the match's music stopped for its results screen
+    u32 mlog_phase;                   // music_log: the phase visit it reports on (its phase and phase_tick) and the frame it began
+    u64 mlog_tick, mlog_frame;
     // The victory screen's music (resmusic.h): the winner's jingle, then the game's results theme, from the adapter of the winner's
     // game. Presentation only: keyed off the synced winner and the results tick; never hashed.
     ResMusic resm;
@@ -1142,6 +1144,15 @@ bool app_audio_game_music(const AppAudio *a, const char **game, const char **id)
 {
     if (!a || !a->norm.have || !a->norm.id[0]) return false;
     *game = a->norm.game, *id = a->norm.id;
+    // Smash 4's source is its bank's file ("snd_bgm_CRS02_Senjyou.nus3bank"): the track is the name inside it, as data/picks.toml
+    // and track_equiv.toml spell it ("CRS02_Senjyou"), so the display finds its title
+    static char s4[sizeof a->norm.id];
+    static const char kPre[] = "snd_bgm_", kSuf[] = ".nus3bank";
+    const size_t n = strlen(*id), np = sizeof kPre - 1, ns = sizeof kSuf - 1;
+    if (!strcmp(*game, "sm4sh") && n > np + ns && !strncmp(*id, kPre, np) && !strcmp(*id + n - ns, kSuf)) {
+        snprintf(s4, sizeof s4, "%.*s", (int)(n - np - ns), *id + np);
+        *id = s4;
+    }
     return true;
 }
 bool app_audio_menu_song(const AppAudio *a, ShellSongInfo *out)
@@ -1447,13 +1458,18 @@ void app_audio_destroy(AppAudio *a)
     free(a);
 }
 
-// The stage's own track the stage-track popup chose (PARTY_TRACK_GAME 1..n: SessionStage.tracks, from
-// data/picks.toml), NULL: the game's own pick for the stage.
+// The stage's track the match drew or the stage-track popup chose: one of its own (PARTY_TRACK_GAME 1..n: SessionStage.tracks,
+// from data/picks.toml stage_tracks) or one of its game's picked tracks (PARTY_TRACK_PICK: data/picks.toml [<game>].tracks,
+// party_stage_pick), played by the stage's game's adapter; NULL: the game's own pick for the stage.
 static const char *chosen_song(const FSession *s)
 {
     const PartyState *pa = &s->st.party;
     const MatchDesc *d = &s->st.desc;
     const SessionContent *c = s->content;
+    if (c && PARTY_TRACK_KIND(pa->track) == PARTY_TRACK_PICK) {
+        const SessionCssTrack *pk = party_stage_pick(c, d->stage, PARTY_TRACK_INDEX(pa->track));
+        return pk && pk->game == d->stage_game ? pk->id : NULL;
+    }
     if (PARTY_TRACK_KIND(pa->track) != PARTY_TRACK_GAME || !c) return NULL;
     u8 k = PARTY_TRACK_INDEX(pa->track);
     if (!k || d->stage < 0 || d->stage >= c->nstages || k > c->stages[d->stage].ntracks) return NULL;
@@ -2391,9 +2407,11 @@ bool app_audio_menu_music_started(void) { return s_mm_marked; }
 
 static void menu_music(AppAudio *a, const FSession *s)
 {
-    // the songs this draw may take: the first since the app opened and every day draw keep to the day groups (data/menu_music.txt:
-    // the launcher's song); a night draw takes the "night" groups too. A day / night switch doesn't end the song playing.
-    const u32 avail = a->mm.present & ~a->mm.bad & (a->mm.opened && a->mm.night ? ~0u : shellsong_day_mask(&a->mm.songs));
+    // the songs this draw may take (data/menu_music.txt): the first since the app opened only the untagged groups (the launcher's song),
+    // a day draw the "day" groups too, a night draw the "night" groups instead. A day / night switch doesn't end the song playing.
+    const ShellSongs *ss = &a->mm.songs;
+    const u32 avail = a->mm.present & ~a->mm.bad &
+                      (!a->mm.opened ? shellsong_plain_mask(ss) : a->mm.night ? shellsong_night_mask(ss) : shellsong_day_mask(ss));
     const bool songs = avail != 0;
     // A room whose theme names no music of its own (theme.toml menu_music = "shell", the Default theme) keeps the shell's song playing
     // through its character and stage selects: the same stream, never restarted. Any other phase (a match: the stage's music) ends it.
@@ -2778,6 +2796,28 @@ static void dev_report(AppAudio *a)
     a->dev_logged_underruns = n, a->dev_logged_ns = now;
 }
 
+// What is heard as music a moment into each phase (a line per visit: the logs, tools/test_app_room_music.py): the games' stream (the
+// mixer's music: a match's stage track, a theme's menu_track, the shell's song) and the theme player's. Read before this frame's
+// mute is set: the last frame's, as heard.
+#define MUSIC_LOG_FRAMES 45
+static void music_log(AppAudio *a, const FSession *s)
+{
+    if (!s) {
+        a->mlog_frame = 0;
+        return;
+    }
+    if (!a->mlog_frame || s->st.phase != a->mlog_phase || s->st.phase_tick != a->mlog_tick) {
+        a->mlog_phase = s->st.phase, a->mlog_tick = s->st.phase_tick, a->mlog_frame = a->frames;
+        return;
+    }
+    if (a->frames != a->mlog_frame + MUSIC_LOG_FRAMES) return;
+    static const char *const kPh[] = { "CSS", "LOADING", "MATCH", "RESULTS", "STAGE", "EVENT" };
+    const bool game = a->mix.music_on && a->mix.music.read && !a->mix.music_mute, theme = themeplay_music_on(a->theme);
+    SDL_Log("audio: music %d frames into %s (session tick %llu): %s (the games' stream %s%s, the theme's %s)", MUSIC_LOG_FRAMES,
+            s->st.phase < SM_ARRAY_COUNT(kPh) ? kPh[s->st.phase] : "?", (unsigned long long)s->st.tick, game || theme ? "ON" : "OFF",
+            a->mix.music_on ? "on" : "off", a->mix.music_on && a->mix.music_mute ? " but muted" : "", theme ? "on" : "off");
+}
+
 void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettings *set, const AppAudioView *view)
 {
     AU_OWN();
@@ -2786,19 +2826,21 @@ void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettin
     if (a->sfx_loop_want >= 0) uisfx_loop(sfx_get(a), a->sfx_loop_want != 0), a->sfx_loop_want = -1;
     mlg_music(a, s);
     attach(a, s);
-    menu_track(a, s);
     // the match's adapters: built from LOADING on, kept through its results (the narrator's "the winner is..."),
-    // dropped once those are over
+    // dropped once those are over. Dropped BEFORE the menus' track starts: an adapter's destroy ends the mixer's music (its stream
+    // is the adapter's), so the old match's going after the select screen's track had started cut that track off on the first frame
+    // of every select screen after a match (a theme's menu_track: Brawl's, Smash 4's, Ultimate's, SSB64's).
     bool in_match = s && (s->st.phase == SESSION_LOADING || s->st.phase == SESSION_MATCH ||
                           (s->st.phase == SESSION_RESULTS && a->have_match));
+    if (!in_match && a->have_match) drop_match(a);
+    menu_track(a, s);   // (and at LOADING it drops its own adapter before the match's are built)
     if (in_match && (!a->have_match || memcmp(&a->match, &s->st.desc, sizeof a->match))) {
         drop_match(a);
         build_match(a, s);
-    } else if (!in_match && a->have_match) {
-        drop_match(a);
     } else if (in_match && a->deferred) {
         build_step(a, s);
     }
+    music_log(a, s);
     if (in_match && s->st.phase == SESSION_RESULTS && !a->results_quiet) {   // the stage's music ends with the match
         au_music_stop(&a->mix, AU_RATE / 4);
         a->results_quiet = true;

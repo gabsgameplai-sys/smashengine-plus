@@ -10,14 +10,16 @@
 // Rollback. A tick can be simulated many times, so the detector keeps no state between calls that a resimulation would not recompute: its edge
 // detectors (a status entered, a swing begun, a cooldown) read the previous tick's state from a ring keyed by the World's tick, and write
 // this tick's into it. A rollback to tick L resimulates L, L+1, ...: each reads the entry for the tick before it, which is the chain the
-// resim itself is producing (or, for L, the one before the divergence). The draws (chance, the clip picked) are hashes of the match seed, the
+// resim itself is producing (or, for L, the one before the divergence). That entry is only there while the rollback is shorter than the
+// ring: a deeper one starts L with no history (a swing whose move began before L and whose first hitbox was before it fires again on the
+// move's next hitbox), so PACKTRIG_RING bounds the rollback the detector replays exactly. The draws (chance, the clip picked) are hashes of the match seed, the
 // World tick, the entity and the event, so a resim chooses the same. The caller feeds the results through the fx queue (audio.c), which
 // cancels what a resim doesn't repeat.
 #pragma once
 #include "sm_world.h"
 #include "themepack.h"
 
-#define PACKTRIG_RING 64            // ticks of state kept (> the session's prediction cap)
+#define PACKTRIG_RING 256           // ticks of state kept: the deepest rollback replayed exactly (the prediction cap is 8; tests/packtrig.c rolls back 240)
 #define PACKTRIG_MAX_RAW 32         // events detected in a tick
 #define PACKTRIG_MAX_OUT 3          // cue voices one tick starts (the rare events first)
 

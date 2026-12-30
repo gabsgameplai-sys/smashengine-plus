@@ -1,0 +1,12 @@
+# link: down air from a full hop drifting back, landing inside the stab (PT1228 note: the landing slid him across the floor at
+# the air speed; the game's landing brakes it by ground_brake, claim ult.kinetic.friction-off)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_link_dair_land.txt out.jsonl --ticks 470
+fighters link fox
+stage end
+items off
+dummy 1
+340 0 X -1 0
+348 0 - -1 0
+352 0 A 0 -1
+354 0 - -1 0
+420 0 - 0 0

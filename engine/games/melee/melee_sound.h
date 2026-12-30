@@ -16,7 +16,8 @@
 //   MELEE_EV_SFX       a sound starts. args[MSFX_*] below.
 //   MELEE_EV_SFX_STOP  the owner's tracks key off: args[0] = MeleeSfxTrackBit mask,
 //                      args[1] = MSTOP_* flags. Applied by the presentation only once confirmed.
-//   MELEE_EV_BGM       the stage's music, once, by the match's first fighter: args[0] = the cosmetic
+//   MELEE_EV_BGM       the stage's music, once, by the match's first fighter (a match whose first fighter is another game's:
+//                      the stage's own event, entity -1, on the match's first tick: melee_sfx_bgm_stage): args[0] = the cosmetic
 //                      roll (u32) that Ground_801C24F8's alternate-song test reads, args[1] = the
 //                      stage's StKind. The song itself is the stage file's (grGroundParam), which the
 //                      presentation reads: a pure function of the event, so it confirms like the rest.
@@ -102,3 +103,6 @@ void melee_sfx_damage_play(World *w, Entity *e);
 void melee_sfx_bound(World *w, Entity *e);
 // The stage music's roll (MELEE_EV_BGM), on the match's first tick.
 void melee_sfx_bgm(World *w, Entity *e, u32 stkind);
+// The same for a Melee stage whose match has no Melee fighter first (entity 0 another game's, or none): the stage emits it
+// (melee_ground_step on the match's first tick). Without it a cross-game match there had no music (PT-MUSICFIX, 2026-12-29).
+void melee_sfx_bgm_stage(World *w);

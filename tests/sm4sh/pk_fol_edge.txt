@@ -1,0 +1,14 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-ai): a dash to the left edge (the line closes up behind him at the edge),
+# a walk off it (the line at the edge while he falls), his KO and rebirth, and the line made again after it
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_edge.txt --ticks 1000
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 - 0 0
+380 0 - -0.4 0
+430 0 - 0 0
+880 0 - 0.4 0
+900 0 - 0 0

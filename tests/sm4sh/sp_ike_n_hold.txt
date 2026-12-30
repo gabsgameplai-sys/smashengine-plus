@@ -1,0 +1,9 @@
+# Ike holds B (Eruption) 150 ticks and lets go: the charge loop (his cape in the loop's wind) and the blast.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_ike_n_hold.txt out.jsonl --ticks 700
+fighters ike fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 0
+530 0 - 0 0

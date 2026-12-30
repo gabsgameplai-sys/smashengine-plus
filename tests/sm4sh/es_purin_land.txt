@@ -1,0 +1,13 @@
+# R10-S4-EDGESLIDE: Jigglypuff (light): the sim reaches the end at 0.944, toward Final Destination's left end (x -86.9); the stick let go on the landing tick (362). Fox (port 1) stands.
+# Whether the landing's slide stops at the floor's end (0.11 in) or carries the fighter off it, and how the fall begins.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/es_purin_land.txt out.jsonl --ticks 520
+fighters purin fox
+stage end
+items off
+dummy 1
+270 0 - -0.5 0
+274 0 - 0 0
+300 0 X 0 0
+316 0 - 0 0
+341 0 - -1 0
+362 0 - 0 0

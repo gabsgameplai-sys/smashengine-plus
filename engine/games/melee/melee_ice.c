@@ -76,6 +76,7 @@ static void setup(World *w, Entity *e)
     h->capture_mask = 0x1FF;   // ftCommon_8007E2F4: cannot be grabbed
     MV_I(e, MV_WALL) = 0;
     melee_dyn_off(w, e);   // ftCo_8009E140(fp, 0): hair and tails stop
+    h->top_ko = 1;         // x2222_b3: the block flying past the top is a KO (ftCo_800D3158)
     // HSD_Randf over [min, max]
     u32 r = rng_gameplay(w, entity_index(w, e), "damage_ice_spin", 0);
     f32 rf = (f32)(r & 0xFFFF) / 65536.0F;

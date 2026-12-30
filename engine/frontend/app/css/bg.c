@@ -35,6 +35,7 @@ static struct {
     BgParams geo_key;
     bool have_geo;
     Target layers, scene, comb, bloom[NBLOOM];
+    Target small;   // bg_render_small's picture (the LOW tier's), scaled into the target
     GLuint depth;
     // fractal flames: the three flames, each with its last and next render, cross-faded
     BgFlame fl[3];
@@ -921,3 +922,24 @@ void bg_want_brightness(bool on) { B.want_lum = on; }
 static const f32 *s_lum_override;
 void bg_brightness_override(const f32 *map) { s_lum_override = map; }
 const f32 *bg_brightness(void) { return s_lum_override ? s_lum_override : B.want_lum && B.lum_ok ? B.lum_px : NULL; }
+
+// The backdrop drawn at `scale` of the target's size into a picture of its own and scaled up into the target (linear): the LOW tier's
+// select screen on GL (cssview's bg_lite), whose fill was most of a slow machine's frame. The SDL_GPU backend, and scale 1, draw as
+// bg_render.
+void bg_render_small(const BgParams *p, f32 time, u32 fw, u32 fh, u32 target_fbo, f32 scale)
+{
+#ifdef SM_GPU
+    if (!gfx_backend_is_gl()) { bg_render(p, time, fw, fh, target_fbo); return; }
+#endif
+    if (!B.ready || scale >= 1.0F || scale <= 0.0F) { bg_render(p, time, fw, fh, target_fbo); return; }
+    u32 sw = (u32)((f32)fw * scale + 0.5F), sh = (u32)((f32)fh * scale + 0.5F);
+    if (sw < 16) sw = 16;
+    if (sh < 16) sh = 16;
+    target(&B.small, sw, sh);
+    bg_render(p, time, sw, sh, B.small.fbo);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, B.small.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target_fbo);
+    glBlitFramebuffer(0, 0, (GLint)sw, (GLint)sh, 0, 0, (GLint)fw, (GLint)fh, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);
+    glViewport(0, 0, (GLsizei)fw, (GLsizei)fh);
+}

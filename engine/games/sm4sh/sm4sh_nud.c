@@ -264,21 +264,41 @@ void sm4sh_nud_free(Sm4shNud *nud)
     memset(nud, 0, sizeof *nud);
 }
 
-// NTP3's nut_format as a GX2 format (linear), 0 unknown; *bgra: the texels are BGRA (swapped on decode).
-static u32 ntp3_format(u8 f, bool *bgra)
+// NTP3's nut_format as a GX2 format (linear), 0 unknown; *order: how the 32-bit texels' bytes are laid out (sm4sh_nut_order). The game's own
+// NTP3 files (the fighters' sword trails, effect/common/trail) are big-endian and store formats 14 and 17 alike, each texel the word
+// 0xAARRGGBB (bytes A, R, G, B). Read as R, G, B, A (14) and B, G, R, A (17) before, Toon Link's green Spin Attack trail drew lavender,
+// Robin's yellow Levin trail white with a teal edge and Marth's crimson Dancing Blade lavender (Cemu frames of sp_toonlink_hi_air,
+// nrm_reflet_air2, sp_marth_s_chain_n; the trail's fragment program adds the two textures' colours untinted). Claim sm4sh.fmt.ntp3-order.
+static u32 ntp3_format(u8 f, u8 *order)
 {
-    *bgra = false;
+    *order = NUT_ORDER_RGBA;
     switch (f) {
     case 0: return GX2_FMT_BC1;
     case 1: return GX2_FMT_BC2;
     case 2: return GX2_FMT_BC3;
     case 8: return GX2_FMT_R5G6B5;
-    case 14: return GX2_FMT_R8G8B8A8;
-    case 17: *bgra = true; return GX2_FMT_R8G8B8A8;
+    case 14: *order = NUT_ORDER_ARGB; return GX2_FMT_R8G8B8A8;
+    case 17: *order = NUT_ORDER_ARGB; return GX2_FMT_R8G8B8A8;   // (the table's "BGRA8": the same word read little-endian)
     case 21: return GX2_FMT_BC4;
     case 22: return GX2_FMT_BC5;
     default: return 0;
     }
+}
+
+// The decoded texels (read as R, G, B, A bytes) put into R, G, B, A order by the texture's byte order.
+static void nut_reorder(const Sm4shNutTex *t, u8 *px, u32 n)
+{
+    if (t->bgra)
+        for (u32 k = 0; k < n; k++) {
+            const u8 r = px[4 * k];
+            px[4 * k] = px[4 * k + 2], px[4 * k + 2] = r;
+        }
+    if (t->order == NUT_ORDER_ARGB)
+        for (u32 k = 0; k < n; k++) {
+            u8 *q = px + 4 * k;
+            const u8 a = q[0];
+            q[0] = q[1], q[1] = q[2], q[2] = q[3], q[3] = a;
+        }
 }
 
 bool sm4sh_nut_parse(const u8 *b, u32 n, Sm4shNut *out, char *err, size_t errlen)
@@ -312,15 +332,15 @@ bool sm4sh_nut_parse(const u8 *b, u32 n, Sm4shNut *out, char *err, size_t errlen
         u32 base = at;
         at += hsize;
         if (ntp3) {   // linear data, no GX2 surface: one is made from the header
-            bool bgra;
-            u32 fmt = ntp3_format(t->nut_format, &bgra);
+            u8 order;
+            u32 fmt = ntp3_format(t->nut_format, &order);
             u32 mip0 = t->mips > 1 && in(n, (u64)base + 0x30, 4) ? be_u32(h + 0x30) : be_u32(h + 8);
             if (!fmt || !in(n, (u64)base + img, mip0)) continue;
             memset(&t->surf, 0, sizeof t->surf);
             t->surf.dim = 1, t->surf.width = t->width, t->surf.height = t->height, t->surf.depth = 1, t->surf.mips = 1;
             t->surf.format = fmt, t->surf.image_size = mip0, t->surf.tile_mode = 1;
             t->surf.pitch = gx2_format_is_bc(fmt) ? (t->width + 3u) / 4u : t->width;
-            t->bgra = bgra;
+            t->order = order;
             t->image = b + base + img;
             t->image_size = mip0;
             if (t->mips > 1 && t->mips <= 16 && in(n, (u64)base + 0x30, 4u * t->mips)) {
@@ -357,11 +377,7 @@ u8 *sm4sh_nut_decode(const Sm4shNut *nut, u32 i)
     if (i >= nut->ntex) return NULL;
     const Sm4shNutTex *t = &nut->tex[i];
     u8 *rgba = gx2_decode_rgba(&t->surf, t->image, t->image_size);
-    if (rgba && t->bgra)
-        for (u32 k = 0; k < (u32)t->width * t->height; k++) {
-            u8 r = rgba[4 * k];
-            rgba[4 * k] = rgba[4 * k + 2], rgba[4 * k + 2] = r;
-        }
+    if (rgba) nut_reorder(t, rgba, (u32)t->width * t->height);
     return rgba;
 }
 
@@ -405,11 +421,7 @@ u8 *sm4sh_nut_decode_chain(const Sm4shNut *nut, u32 i, u32 max_levels, u32 *leve
         if (sz > t->mip_size - off) sz = t->mip_size - off;
         u8 *px = gx2_decode_rgba(&ls, t->mip + off, sz);
         if (!px) break;
-        if (t->bgra)
-            for (u32 k = 0; k < ls.width * ls.height; k++) {
-                u8 r = px[4 * k];
-                px[4 * k] = px[4 * k + 2], px[4 * k + 2] = r;
-            }
+        nut_reorder(t, px, ls.width * ls.height);
         memcpy(out + rm_texture_level(w, h, l), px, (size_t)ls.width * ls.height * 4);
         free(px);
         got = l + 1;

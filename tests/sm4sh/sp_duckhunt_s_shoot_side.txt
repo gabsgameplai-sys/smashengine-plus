@@ -1,0 +1,13 @@
+# Duck Hunt throws the clay (B forward) at spawn and presses B forward again during Clay Shooting (its frame 45), the stick still held forward:
+# whether a side special press shoots the clay. The 2026-12-28 evening playtest's "pressing again doesn't shoot the disc" (R7-S4-DUCKSHULK).
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_duckhunt_s_shoot_side.txt out.jsonl --ticks 560
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 B 1 0
+302 0 - 1 0
+345 0 B 1 0
+347 0 - 1 0
+360 0 - 0 0

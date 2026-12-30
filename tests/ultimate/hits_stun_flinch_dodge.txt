@@ -1,0 +1,58 @@
+# Mario (port 0) jabs Fox (port 1, 0%) once at 380 (hit at 382, hitlag to 394): a flinch on the floor (DAMAGE). From 395, the first
+# tick out of the hitlag, Fox presses air dodge (R; a shield on the floor) on every other tick to 440: the first tick he can act with it.
+# Final Destination, items off. (ULT-STUN)
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_stun_flinch_dodge.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+395 1 R 0 0
+396 1 - 0 0
+397 1 R 0 0
+398 1 - 0 0
+399 1 R 0 0
+400 1 - 0 0
+401 1 R 0 0
+402 1 - 0 0
+403 1 R 0 0
+404 1 - 0 0
+405 1 R 0 0
+406 1 - 0 0
+407 1 R 0 0
+408 1 - 0 0
+409 1 R 0 0
+410 1 - 0 0
+411 1 R 0 0
+412 1 - 0 0
+413 1 R 0 0
+414 1 - 0 0
+415 1 R 0 0
+416 1 - 0 0
+417 1 R 0 0
+418 1 - 0 0
+419 1 R 0 0
+420 1 - 0 0
+421 1 R 0 0
+422 1 - 0 0
+423 1 R 0 0
+424 1 - 0 0
+425 1 R 0 0
+426 1 - 0 0
+427 1 R 0 0
+428 1 - 0 0
+429 1 R 0 0
+430 1 - 0 0
+431 1 R 0 0
+432 1 - 0 0
+433 1 R 0 0
+434 1 - 0 0
+435 1 R 0 0
+436 1 - 0 0
+437 1 R 0 0
+438 1 - 0 0
+439 1 R 0 0
+440 1 - 0 0

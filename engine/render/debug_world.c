@@ -255,6 +255,148 @@ void debug_draw_world(const World *w, const World *prev, f32 alpha, f32 stage_sc
     }
 }
 
+// --- the hitbox display (debug_draw_boxes) ---------------------------------------------------------------------------------
+// The common training-mode look: a see-through fill with a thin brighter outline, coloured by kind.
+#define HURT_FILL_A 80u     // a hurtbox's fill
+#define HIT_FILL_A 125u     // a hitbox's (stronger: it reads over the hurtboxes under it)
+#define BOX_LINE_A 235u     // a box's outline
+#define SWEEP_FILL_A 44u    // a hitbox's swept volume behind its sphere (what the sim tests this tick)
+
+static u32 with_alpha(u32 c, u32 a) { return (c & 0x00FFFFFFu) | (a << 24); }
+
+// the hurtbox state's colour: normal yellow, invincible green, intangible blue, armoured white
+static u32 hurt_rgb(u8 st, bool armour)
+{
+    if (st == SM_HURT_INTANGIBLE) return dd_rgba(70, 150, 255, 255);
+    if (st == SM_HURT_INVINCIBLE) return dd_rgba(70, 235, 110, 255);
+    if (armour) return dd_rgba(245, 245, 250, 255);
+    return dd_rgba(255, 214, 40, 255);
+}
+
+// a hitbox's colour by its slot: reds and oranges, so neighbouring ids read apart; a grab box purple
+static u32 hit_rgb(u32 slot, u32 flags)
+{
+    static const u8 k[6][3] = { { 255, 38, 38 }, { 255, 140, 30 }, { 240, 40, 110 }, { 230, 90, 20 }, { 210, 40, 60 }, { 255, 100, 110 } };
+    if (flags & SM_HBF_GRAB) return dd_rgba(176, 92, 255, 255);
+    return dd_rgba(k[slot % 6][0], k[slot % 6][1], k[slot % 6][2], 255);
+}
+
+static void box(Vec2 a, Vec2 b, f32 r, u32 rgb, u32 fill_a, f32 line_px)
+{
+    ddraw_fill_capsule(a, b, r, with_alpha(rgb, fill_a), with_alpha(rgb, BOX_LINE_A), line_px);
+}
+
+// The convex hull of n points (n <= 8) on the screen's plane, counter-clockwise (Andrew's monotone chain); returns its count.
+static int hull8(Vec2 *p, int n, Vec2 *out)
+{
+    for (int i = 1; i < n; i++)   // (sorted by x, then y)
+        for (int j = i; j > 0 && (p[j].x < p[j - 1].x || (p[j].x == p[j - 1].x && p[j].y < p[j - 1].y)); j--) {
+            const Vec2 t = p[j];
+            p[j] = p[j - 1], p[j - 1] = t;
+        }
+    int k = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        const int start = k;
+        for (int i = 0; i < n; i++) {
+            const Vec2 q = pass ? p[n - 1 - i] : p[i];
+            while (k >= start + 2 && (out[k - 1].x - out[k - 2].x) * (q.y - out[k - 2].y) - (out[k - 1].y - out[k - 2].y) * (q.x - out[k - 2].x) <= 0.0F) k--;
+            out[k++] = q;
+        }
+        k--;   // (the last point starts the other half)
+    }
+    return k;
+}
+
+static void boxes_hurt(const World *w, const Entity *e, f32 s, Vec2 off, f32 line_px)
+{
+    const Hits *h = &e->hit;
+    const GameModule *g = entity_game(w, e);
+    const bool armour = e->kind == SM_KIND_FIGHTER && g && g->armoured && g->armoured(w, e);
+    static Mat43 mats[SM_MAX_BONES];   // (render-side scratch: the joints a joint-space box hangs on)
+    u32 nmats = 0;
+    for (u32 i = 0; i < h->body.nhurt && i < SM_HURTBOXES && !nmats; i++)
+        if (h->hurt[i].state != SM_HURT_NONE && h->hurt[i].shape != SM_SHAPE_CAPSULE) nmats = g && g->bone_mats ? g->bone_mats(w, e, mats, SM_MAX_BONES) : 0;
+    for (u32 i = 0; i < h->body.nhurt && i < SM_HURTBOXES; i++) {
+        const Hurtbox *hu = &h->hurt[i];
+        if (hu->state == SM_HURT_NONE) continue;
+        u8 st = hu->state > h->body.state ? hu->state : h->body.state;
+        if (h->body.timed > st) st = h->body.timed;
+        const u32 c = hurt_rgb(st, armour);
+        if (hu->shape == SM_SHAPE_CAPSULE) {
+            const bool w_ends = hu->wa.x != 0.0F || hu->wa.y != 0.0F || hu->wb.x != 0.0F || hu->wb.y != 0.0F;   // (as draw_hits)
+            const Vec3 a = w_ends ? hu->wa : hu->a, b = w_ends ? hu->wb : hu->b;
+            box((Vec2){ a.x * s + off.x, a.y * s + off.y }, (Vec2){ b.x * s + off.x, b.y * s + off.y }, hu->radius * s, c, HURT_FILL_A, line_px);
+        } else if (hu->bone >= 0 && (u32)hu->bone < nmats) {
+            // SSB64's joint-space box (centre a, half extents b): its eight corners through the joint's world matrix, their outline
+            Vec2 q[8], hl[17];   // (the hull's working list holds both halves)
+            for (int k = 0; k < 8; k++) {
+                const Vec3 cl = { hu->a.x + ((k & 1) ? hu->b.x : -hu->b.x), hu->a.y + ((k & 2) ? hu->b.y : -hu->b.y), hu->a.z + ((k & 4) ? hu->b.z : -hu->b.z) };
+                const Vec3 cw = mat43_apply(&mats[hu->bone], cl);
+                q[k] = (Vec2){ cw.x * s + off.x, cw.y * s + off.y };
+            }
+            const int nh = hull8(q, 8, hl);
+            if (nh >= 3) ddraw_fill_poly(hl, nh, with_alpha(c, HURT_FILL_A), with_alpha(c, BOX_LINE_A), line_px);
+        } else {   // (no joint matrices: its bone's point and its largest half extent, as draw_hits)
+            f32 r = hu->b.x > hu->b.y ? hu->b.x : hu->b.y;
+            if (hu->b.z > r) r = hu->b.z;
+            const Vec2 p = { hu->pos.x * s + off.x, hu->pos.y * s + off.y };
+            box(p, p, r * s, c, HURT_FILL_A, line_px);
+        }
+    }
+}
+
+static void boxes_guard(const Entity *e, f32 s, Vec2 off, s32 port, f32 line_px)
+{
+    const Hits *h = &e->hit;
+    if (h->shield.active && h->shield.radius > 0.0F) {   // the shield as its bubble, in its player's colour, fainter than a box
+        const Vec2 p = { h->shield.pos.x * s + off.x, h->shield.pos.y * s + off.y };
+        const u32 c = port >= 0 ? debug_port_color(port) : dd_rgba(120, 220, 255, 255);
+        ddraw_fill_capsule(p, p, h->shield.radius * s, with_alpha(c, 70u), with_alpha(c, 220u), line_px);
+    }
+    if (h->reflect.mode && h->reflect.radius > 0.0F) {   // a reflector (teal) or absorber (pink) while it is up
+        const Vec2 p = { h->reflect.pos.x * s + off.x, h->reflect.pos.y * s + off.y };
+        const u32 c = (h->reflect.mode & SM_RFL_REFLECT) ? dd_rgba(60, 240, 220, 255) : dd_rgba(255, 130, 230, 255);
+        ddraw_fill_capsule(p, p, h->reflect.radius * s, with_alpha(c, 60u), with_alpha(c, 220u), line_px);
+    }
+}
+
+static void boxes_hit(const Entity *e, f32 s, Vec2 off, f32 line_px)
+{
+    const Hits *h = &e->hit;
+    for (u32 i = 0; i < SM_HITBOXES; i++) {
+        const Hitbox *hb = &h->hb[i];
+        if (hb->state == SM_HB_OFF || hb->state == SM_HB_NEW || hb->radius <= 0.0F) continue;
+        const u32 c = hit_rgb(i, hb->flags);
+        const Vec2 a = { hb->pos.x * s + off.x, hb->pos.y * s + off.y };
+        if (hb->state == SM_HB_SWEPT) {   // the volume swept since the last tick, faint, behind the sphere
+            const Vec2 b = { hb->pos_prev.x * s + off.x, hb->pos_prev.y * s + off.y };
+            if (b.x != a.x || b.y != a.y) ddraw_fill_capsule(b, a, hb->radius * s, with_alpha(c, SWEEP_FILL_A), 0u, 0.0F);
+        }
+        box(a, a, hb->radius * s, c, HIT_FILL_A, line_px);
+    }
+}
+
+void debug_draw_boxes(const World *w, const World *prev, f32 alpha, const DebugLayers *l, f32 line_px)
+{
+    // in layers: the fighters' hurtboxes, then the shields and reflectors, then every hitbox (fighters', projectiles', items',
+    // the stage's hazards') over them all
+    for (int pass = 0; pass < 3; pass++) {
+        if ((pass < 2 && !l->hurtboxes) || (pass == 2 && !l->hitboxes)) continue;
+        for (s32 i = 0; i < w->nentities; i++) {
+            const Entity *e = &w->entities[i];
+            const EntityKind k = e->kind;
+            if (k != SM_KIND_FIGHTER && k != SM_KIND_ARTICLE && k != SM_KIND_ITEM && k != SM_KIND_STAGE) continue;
+            if (pass < 2 && k != SM_KIND_FIGHTER && !(pass == 1 && k == SM_KIND_ARTICLE)) continue;   // (hurtboxes: the fighters'; reflectors: an article's too)
+            const f32 s = unit_scale(w, e);
+            const Vec2 p = debug_entity_pos(w, prev, alpha, i);
+            const Vec2 off = { p.x - e->posture.pos.x * s, p.y - e->posture.pos.y * s };   // (the root's interpolation: draw_fighter's)
+            if (pass == 0) boxes_hurt(w, e, s, off, line_px);
+            else if (pass == 1) boxes_guard(e, s, off, k == SM_KIND_FIGHTER ? e->fighter.port : owner_port(w, e), line_px);
+            else boxes_hit(e, s, off, line_px);
+        }
+    }
+}
+
 void debug_draw_pieces(const World *w, bool modelled)
 {
     if (!w->pieces.n) return;

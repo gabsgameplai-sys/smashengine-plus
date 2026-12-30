@@ -1,0 +1,12 @@
+# R6-S4-YOSHI: Yoshi's Egg Roll from his spawn with the stick held forward, then held back from 425 and let go at 520: whether the roll
+# turns round (the player: "Yoshi can't turn it when he's in a side special"). Cemu 1.1.7 trace is the reference.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_s_turn_425.txt out.jsonl --ticks 700
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+384 0 - 1 0
+425 0 - -1 0
+520 0 - 0 0

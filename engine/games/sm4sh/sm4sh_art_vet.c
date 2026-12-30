@@ -6,6 +6,7 @@
 
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
+#include "sm4sh_sound.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 
@@ -210,7 +211,7 @@ void sm4sh_artv_detonate(World *w, Entity *owner, s32 article)
 // tick, 8 the lowest speed in the air, 10 the air's slow-down, 11 / 12 the speed under which it does not hit and the attack's power, 13 / 14 the
 // gravity and the fall limit. The rule is Brawl's bike's (brawl_art_wario.c), these columns where Brawl's block has its offsets.
 enum { WB_START = 0, WB_ACCEL = 3, WB_IDLE = 4, WB_TOP = 5, WB_DECEL = 7, WB_AIR_MIN = 8, WB_AIR_DECEL = 10, WB_ATK_SPEED = 11, WB_ATK_POWER = 12, WB_GRAVITY = 13,
-       WB_FALL = 14, WB_RATE_MAX = 17, WB_RATE_MIN = 18 };
+       WB_FALL = 14, WB_RATE_MAX = 17, WB_RATE_MIN = 18, WB_WHEELIE_SPEED = 41, WB_WHEELIE_DECEL = 42 };
 // Fitted (claim sm4sh.wario.bike-pitch): on the floor above 0.73 the drive gains 0.000131 a tick and the probe's y speed reads -0.00145 of its x speed
 // (sp_wario_s_ground 400 .. 500: +0.000129 .. 0.000134 over the slow-down, ratio -0.00141 .. -0.00149; none from 501 at 0.7226), as if the bike rode
 // pitched a little down; the game's wheel contacts are not modelled
@@ -218,7 +219,7 @@ enum { WB_START = 0, WB_ACCEL = 3, WB_IDLE = 4, WB_TOP = 5, WB_DECEL = 7, WB_AIR
 #define WB_PITCH_GAIN 0.0001308F
 #define WB_PITCH_Y -0.00145F
 // Its statuses: 0 the start (standing under Wario), 2 the drive.
-enum { WB_ST_START = 0, WB_ST_DRIVE = 2, WB_ST_TURN = 5, WB_ST_TURN_LOOP = 6, WB_ST_TURN_END = 7, WB_ST_FREE = 8, WB_ST_ALONE = 9 };
+enum { WB_ST_START = 0, WB_ST_DRIVE = 2, WB_ST_WHEELIE = 3, WB_ST_TURN = 5, WB_ST_TURN_LOOP = 6, WB_ST_TURN_END = 7, WB_ST_FREE = 8, WB_ST_ALONE = 9 };
 #define WB_TURN_BRAKE 15   // (column 15, 0.05: the turn's brake a tick)
 #define WB_TURN_RATE 2.146F   // (the turn's start's animation rate: its 25 frames over 12 ticks, sp_wario_s_turn 430 .. 442; a fit)
 
@@ -241,7 +242,7 @@ static Entity *bike_rider(World *w, Entity *e)
     Entity *o = article_owner(w, e);
     if (!o || o->kind != SM_KIND_FIGHTER || o->game != SM_GAME_SM4SH) return NULL;
     const s32 r = sm4sh_cext(o)->status - sm4sh_char(w, o)->msc_first;
-    return r == 0x12 || (r >= 0x15 && r <= 0x17) ? o : NULL;   // (riding: 0x164, and the turn's 0x167 .. 0x169)
+    return r == 0x12 || r == 0x13 || (r >= 0x15 && r <= 0x17) ? o : NULL;   // (riding: 0x164, the wheelie's 0x165 and the turn's 0x167 .. 0x169)
 }
 
 // Jumping off (0x16A, then 0x16B; the rider's A in the ride): the bike drives on riderless (its status 8, slowing as the drive does: s4a_wario_bike_off
@@ -300,6 +301,68 @@ static f32 bike_push(World *w, Entity *e, f32 v)
 // it goes on at that speed, facing the new way (486). On the floor only: a turn off its end is not recorded.
 static f32 bike_push(World *w, Entity *e, f32 v);
 static void bike_carry(World *w, Entity *e);
+// The wheelie (its status 3, claim sm4sh.wario.bike-wheelie; the game's code, sp_wario_s_wheelie 413 .. 492): its first tick sets the speed to column 41
+// (2) along its facing, not moved (the drive's step that tick already moved it); then it slows by column 42 (0.01) a tick and rolls along the floor
+// (1.99 at 414 .. 1.28 at 491; held through a hit's stop, 465 .. 466). Its motions (18 the start, 14 the loop, 22 the end, its MSC's) play at
+// 1.25 a tick, the end at 5/3 (fits: 15 frames over 12 ticks, 413 .. 425; the end's 35 over 21, 470 .. 491). The rider is not carried at its
+// place: he stands ahead of it by his own motion's root travel (SpecialSWheelieStart's 10.52 at its end: 425 Wario 1.6, the bike -8.92), his
+// frame his own (sm4sh_msc_sys_s4x.c wario_bike_wheelie).
+#define WB_WHEELIE_RATE 1.25F
+#define WB_WHEELIE_END_RATE 1.6666666F
+// The rider in the wheelie (his 0x165) follows the bike's motion and stands ahead of it by his own motion's root travel.
+static void bike_rider_follow(World *w, Entity *e)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    const f32 rate = x->motion == 22 ? WB_WHEELIE_END_RATE : WB_WHEELIE_RATE;
+    Entity *o = article_owner(w, e);
+    if (o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH && sm4sh_cext(o)->status == sm4sh_char(w, o)->msc_first + 0x13) {
+        // the rider's motion follows the bike's (its MSC's change sends it, 425 `2a: 2713 3 89e`), its frame set by the game's code at 5/3 a tick, its
+        // rate read 1: the start 633 (held on its last frame, 15, until the bike's start ends: 422 .. 424), the loop 629 by the loop's ticks (the
+        // bike's status int 2, held through a stop: 460 .. 466 18.33), looping on its 40, the end 637 on the bike's frame. run again after the bike's MSC main
+        // (sm4sh_artv_after_main), so a motion its MSC changes reaches him the same tick: 425, 470
+        Sm4shExt *ox = sm4sh_ext(o);
+        const s32 want = x->motion == 18 ? 633 : x->motion == 14 ? 629 : x->motion == 22 ? 637 : -1;
+        f32 f = 0.0F;
+        if (want == 633) f = x->frame * (WB_WHEELIE_END_RATE / rate), f = f < 15.0F ? f : 15.0F;
+        else if (want == 629) {
+            f = (f32)x->sint[2] * WB_WHEELIE_END_RATE;
+            while (f >= 40.0F) f -= 40.0F;
+        } else if (want == 637) f = x->frame;
+        if (want >= 0 && ox->motion != want) sm4sh_change_motion(w, o, want, f, 1.0F);
+        else if (want >= 0) ox->frame = f;
+        const Vec3 t = sm4sh_trans_at(w, o, ox->motion, ox->frame);
+        o->posture.pos = e->posture.pos;
+        o->posture.pos.x -= t.z * sm4sh_fp(w, o, SM4SH_FP_SIZE) * (f32)o->posture.facing;
+    }
+}
+
+static void bike_wheelie_move(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const f32 s = (f32)x->lr;
+    x->situation = 0;
+    // (its status int 2 counts the loop's ticks, which its MSC reads against columns 39 and 40 (14, 40): the game's code; 1 on the loop's second tick,
+    // held through a stop, 0 out of the loop: 426 .. 470, 471)
+    x->sint[2] = x->motion == 14 ? x->sint[2] + 1 : 0;
+    x->atk_mul = 1.0F;   // (its box the script's 5, no speed power: 460, 5.25 to Fox with the staleness)
+    if (x->status_frame > 0.0F) {   // (its first tick's speed is set by the change, sm4sh_msc_sys_s4x.c wario_bike_wheelie)
+        f32 v = x->speed[0] - s * sm4sh_art_param(w, e, WB_WHEELIE_DECEL);
+        if (v * s < 0.0F) v = 0.0F;
+        x->speed[0] = v;
+        f32 nx = e->posture.pos.x + v, ny = e->posture.pos.y, hy;
+        if (sm4sh_weapon_floor_cross(w, (Vec2){ nx, ny + 1.0F }, (Vec2){ nx, ny - 1.0F }, &hy)) ny = hy + 0.01F;
+        e->posture.pos.x = nx;
+        e->posture.pos.y = ny;
+    }
+    e->kin.ch[KIN_SELF] = v3(x->speed[0], 0.0F, 0.0F);
+    const f32 rate = x->motion == 22 ? WB_WHEELIE_END_RATE : WB_WHEELIE_RATE;
+    if (x->rate != rate) {   // (a motion its MSC starts at rate 1: its first step put right)
+        if (x->frame > 0.0F) x->frame += rate - x->rate;
+        x->rate = rate;
+    }
+    bike_rider_follow(w, e);
+}
+
 static void bike_turn_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
@@ -362,11 +425,19 @@ static void bike_move(World *w, Entity *e)
         bike_turn_move(w, e);
         return;
     }
+    if (x->status == WB_ST_WHEELIE) {
+        bike_wheelie_move(w, e);
+        return;
+    }
     if (x->status != WB_ST_DRIVE && x->status != WB_ST_FREE && x->status != WB_ST_ALONE) {   // (the start stands; its situation the air's after its first tick: the probe's ground flag 0 over 381 .. 399)
         if (!x->created) x->situation = 2;
         bike_carry(w, e);
         return;
     }
+    // (out of the wheelie its rider goes back to his drive the same tick, sp_wario_s_wheelie 492; the bike's MSC changes after his update)
+    if (x->status == WB_ST_DRIVE && x->prev_status == WB_ST_WHEELIE && x->status_frame <= 0.0F && o && o->kind == SM_KIND_FIGHTER &&
+        o->game == SM_GAME_SM4SH && sm4sh_cext(o)->status == sm4sh_char(w, o)->msc_first + 0x13)
+        sm4sh_change_status(w, (Entity *)o, sm4sh_char(w, o)->msc_first + 0x12);
     f32 s = (f32)x->lr, v = x->speed[0];
     if (x->status == WB_ST_DRIVE && x->prev_status == WB_ST_TURN_END && x->lr * (v < 0.0F ? -1 : 1) < 0) {
         x->lr = -x->lr;   // (out of the turn: it faces the way it goes, and drives on from its first tick, sp_wario_s_turn 486)
@@ -468,6 +539,7 @@ f32 sm4sh_artv_trace_vx(const World *w, const Entity *e)
     const Sm4shWeaponExt *x = sm4sh_cwext(e);
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
     if (!d || d->art != S4ART_WBIKE) return x->speed[0];
+    if (x->status == WB_ST_WHEELIE) return x->speed[0];   // (the wheelie's speed, read on every tick: sp_wario_s_wheelie 413 ..)
     if (x->status != WB_ST_DRIVE || (x->situation == 0 && sm_absf(x->speed[0]) <= sm4sh_art_param(w, e, WB_IDLE) + sm4sh_art_param(w, e, WB_DECEL)))
         return 0.0F;
     return x->speed[0];
@@ -502,7 +574,9 @@ void sm4sh_artv_kinetic(World *w, Entity *e, const Sm4shWeaponDef *d, s32 kin)
     }
     x->kin = (u8)kin;
     // (out of the turn's end the drive goes on at the end's speed: sp_wario_s_turn 486)
-    if (d->art == S4ART_WBIKE && (kin == 0x20 || kin == 0x21) && x->status == WB_ST_DRIVE && x->status_frame <= 0.0F && x->prev_status != WB_ST_TURN_END) {
+    // (and out of the wheelie at the wheelie's: sp_wario_s_wheelie 492 .. 493, 1.27 then off the floor's end the air's idle 0.6)
+    if (d->art == S4ART_WBIKE && (kin == 0x20 || kin == 0x21) && x->status == WB_ST_DRIVE && x->status_frame <= 0.0F && x->prev_status != WB_ST_TURN_END &&
+        x->prev_status != WB_ST_WHEELIE) {
         x->speed[0] = sm4sh_art_param(w, e, WB_START) * (f32)x->lr;
         x->speed[1] = 0.0F;
         bike_rate(w, e, false);
@@ -571,9 +645,27 @@ bool sm4sh_artv_move(World *w, Entity *e, const Sm4shWeaponDef *d)
         return true;
     }
     if (d->art == S4ART_WBIKE) {
+        if (x->status == WB_ST_START && x->status_frame == 2.0F) sm4sh_sound_stop(w, e, 0x001A0067u);   // (sp_wario_s_wheelie 382: the start's S04)
         bike_move(w, e);
         bike_attack(w, e);
         return true;
     }
     return false;
+}
+
+// After an article's MSC main: Wario's bike's wheelie motion changed by its MSC reaches its rider the same tick (claim sm4sh.wario.bike-wheelie:
+// Wario's loop 629 at 425, end 637 at 470 and drive 621 at 492 with the bike's, sp_wario_s_wheelie).
+void sm4sh_artv_after_main(World *w, Entity *e, const Sm4shWeaponDef *d)
+{
+    if (!d || d->art != S4ART_WBIKE || sm4sh_cwext(e)->removed) return;
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    if (x->status == WB_ST_WHEELIE) {
+        bike_rider_follow(w, e);
+        return;
+    }
+    // (its MSC out of the wheelie into the drive: the rider back in his drive (0x164) the same tick, Wario's 621 at 492 with the bike's state 2)
+    Entity *o = article_owner(w, e);
+    if (x->status == WB_ST_DRIVE && x->prev_status == WB_ST_WHEELIE && x->status_frame <= 0.0F && o && o->kind == SM_KIND_FIGHTER &&
+        o->game == SM_GAME_SM4SH && sm4sh_cext(o)->status == sm4sh_char(w, o)->msc_first + 0x13)
+        sm4sh_change_status(w, o, sm4sh_char(w, o)->msc_first + 0x12);
 }

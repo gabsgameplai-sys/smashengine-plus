@@ -115,7 +115,9 @@ typedef struct Sm4shMscCtx {
     u32 slot;
     s32 category, kind;           // load time: what sys 7 reports
     bool init;                    // the entry at load: sys 3 fills the tables
-    u8 _pad[3];
+    u8 fx_n;                      // the effect requests this run made so far: each answers its own handle (sm4sh_msc_fx.c)
+    u8 _pad[2];
+    u32 se_unique;                // SoundModule 0x271E's id (is it playing?), for the play of it after (sm4sh_msc_sys_art.c); this run only
     Sm4shMscFile *fw;             // load time: the file being built
     Sm4shMscRegs *ov;             // load time, a Mii's variant callback: sys 3 records its lines here instead (sm4sh_msc.c mii_bind)
     s32 mii_status, mii_id;       // and what it reads as its instance ints 0x10000046 (the slot's status) and 0x10000047 (its id)
@@ -153,6 +155,8 @@ bool sm4sh_msc_common_env(void);
 // then (after the C side's reset) its shift callback (the new status's pre, its main registered).
 void sm4sh_msc_status_end(World *w, Entity *e, s32 next);
 void sm4sh_msc_status_shift(World *w, Entity *e);
+// Bayonetta's line of the air jump's end (script_2304), as the status changes from old to status (sm4sh_game.c)
+void sm4sh_msc_bayonetta_jump_end(World *w, Entity *e, s32 old, s32 status);
 // Per tick: the exec (the system line: the status's exec line) and the main (the system control
 // callback, then the status's main).
 void sm4sh_msc_exec(World *w, Entity *e);
@@ -201,9 +205,12 @@ bool sm4sh_msc_sys_s4m(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
 #define SM4SH_S4M_MAC_COUNTER_STOP 0
 bool sm4sh_msc_s4m_fighter(const World *w, const Entity *e);
 bool sm4sh_msc_s4m_roll_full(World *w, Entity *e);
+void sm4sh_msc_s4m_pound_air(World *w, Entity *e);   // Jigglypuff's air Pound: its lunge and end by the script's phase
+void sm4sh_msc_s4m_roll_spin(World *w, Entity *e);   // Jigglypuff's Rollout: the ball's spin (its pose: sm4sh_skel.c)
 void sm4sh_msc_s4m_roll_hit(World *w, Entity *e);    // ... and its bounce off a fighter it hit   // Jigglypuff's Rollout at full charge: its box at twice the damage
 // Peach's float (status msc_first + 0xC) from the common air jump check: her G43 hook (after_jumps false) or G44; -1 none.
 s32 sm4sh_msc_s4m_float(World *w, Entity *e, bool after_jumps);
+void sm4sh_msc_s4m_float_reset(World *w, Entity *e);   // (a status begun on the ground gives Peach's float back)
 // Lucario, Mewtwo and Meta Knight (sm4sh_msc_sys_s4p.c, task S4-27): tried after s4m, before the shared table.
 bool sm4sh_msc_s4p_fighter(const World *w, const Entity *e);
 bool sm4sh_s4p_intangible(const World *w, const Entity *e);   // Mewtwo's Teleport move
@@ -222,6 +229,10 @@ bool sm4sh_msc_s4n_fighter(const World *w, const Entity *e);
 f32 sm4sh_msc_s4n_reflect(const World *w, const Entity *e, u32 col);   // a column of the Cape's reflect row (vl group 16, row 0; Reversal Slash's 20)
 bool sm4sh_msc_s4n_cape(const World *w, const Entity *e);   // the Cape's reflector is this fighter's now (Mario, Dr. Mario, the Swordfighter's Reversal Slash)
 void sm4sh_msc_s4n_reflector(World *w, Entity *e, bool on);   // the Cape's reflector, from its game script's SHIELD_ON / Shield_Off2
+f32 sm4sh_msc_s4n_reflect_life(const World *w, const Entity *e);   // a reflect's multiplier on the turned shot's life (the Cape's, the Guardian Orbitars'; 0: whole)
+bool sm4sh_msc_s4n_orbitars(World *w, Entity *e, bool on);   // Pit's and Dark Pit's Guardian Orbitars' reflector (false: not his)
+bool sm4sh_msc_s4n_pk_bat_has(const World *w, const Entity *e);
+bool sm4sh_msc_s4n_pk_bat(World *w, Entity *e, bool on);   // Ness's bat and Lucas's stick in their forward smash (false: not theirs)
 void sm4sh_msc_sys_s4n_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
 
 // Sonic's specials (sm4sh_msc_sys_s4s.c): the natives before the shared table, the kinetic types after it, the per-tick rules.
@@ -230,6 +241,14 @@ void sm4sh_msc_sys_s4s_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
 bool sm4sh_msc_s4s_fighter(const World *w, const Entity *e);
 void sm4sh_msc_s4s_exec(World *w, Entity *e);
 void sm4sh_msc_s4s_kinetics(World *w, Entity *e);
+// Spring Jump's air time: special k (0 N .. 3 Lw) or the air jump shut, the landings giving them back (claim sm4sh.sonic.spring-once).
+bool sm4sh_msc_s4s_special_off(World *w, Entity *e, s32 k);
+bool sm4sh_msc_s4s_jump_off(World *w, Entity *e);
+void sm4sh_msc_s4s_status_shift(World *w, Entity *e, s32 status);
+// A special's use per air time (sm4sh_msc_sys.c, claim sm4sh.special.air-use): the fighter's air check (G35) shuts special k (0 N .. 3 Lw) while
+// its flag is up; touching the ground or a ledge lowers it.
+bool sm4sh_msc_air_use_off(World *w, Entity *e, s32 k);
+void sm4sh_msc_air_use_reset(World *w, Entity *e);
 
 // Pac-Man's natives (sm4sh_msc_sys_s4q.c, task PB-S4-PACMAN): tried after the Mario file's, before the shared table.
 bool sm4sh_msc_sys_s4q(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
@@ -243,10 +262,41 @@ bool sm4sh_msc_mii_kinetic(World *w, Entity *e, s32 type);   // a Mii's own kine
 f32 sm4sh_msc_mii_power(World *w, Entity *e);   // the damage multiplier of a Mii's special (sm4sh_msc_sys_mii.c)   // the Miis' own code before the kinetics' update (sm4sh_msc_sys_mii.c)
 bool sm4sh_msc_mii_fighter(const World *w, const Entity *e);
 void sm4sh_msc_mii_inflict(World *w, Entity *e);
+// A veteran's attack hit a fighter this tick (sm4sh_damage.c's attacker side): the flags the game's code raises then (sm4sh_msc_sys_s4x.c)
+void sm4sh_msc_s4x_inflict(World *w, Entity *e);
+// Charizard in Flare Blitz's blown-back status (0x159; sm4sh_msc_sys_s4x.c)
+bool sm4sh_msc_s4x_blitz_blown(const World *w, const Entity *e);
+bool sm4sh_msc_s4x_blitz_rush(const World *w, const Entity *e);   // (its rush, 0x157)
+s32 sm4sh_msc_s4x_blitz_status(const World *w, const Entity *e, s32 status);   // Charizard's status relative to his first special one, -1 another fighter
 bool sm4sh_msc_mii_air_creep(World *w, Entity *e);
 bool sm4sh_msc_mii_plain_stop(World *w, Entity *e);
 bool sm4sh_msc_mii_search(World *w, Entity *atk, Entity *vic);
 bool sm4sh_msc_mii_ground_creep(World *w, Entity *e);   // a Mii ground special creeping by its stop energy in its hit stop   // a Mii's MSC-made search against vic (sm4sh_msc_sys_mii.c)   // a Mii special whose hit stop holds its frame (sm4sh_msc_sys_mii.c)   // a Mii air special whose hit stop creeps as an aerial's (sm4sh_msc_sys_mii.c)   // a Mii's attack met a fighter or a shield this tick (sm4sh_msc_sys_mii.c)
+// Yoshi's Egg Roll (sm4sh_msc_sys_s4y.c, R2-S4-YOSHIZELDA): tried after Villager's, before the shared table.
+bool sm4sh_msc_sys_s4y(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
+
+// Zelda's Farore's Wind (sm4sh_msc_sys_s4z.c, R2-S4-YOSHIZELDA)
+bool sm4sh_msc_sys_s4z(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
+bool sm4sh_msc_s4z_fighter(const World *w, const Entity *e);
+s32 sm4sh_msc_s4z_hi_status(const World *w, const Entity *e);
+void sm4sh_msc_s4z_hi_kinetic(World *w, Entity *e);
+void sm4sh_msc_s4z_tick(World *w, Entity *e);
+bool sm4sh_msc_s4y_fighter(const World *w, const Entity *e);
+bool sm4sh_msc_s4y_bomb(const World *w, const Entity *e);
+bool sm4sh_msc_s4y_bomb_drop_status(const World *w, const Entity *e);
+void sm4sh_msc_s4y_bomb_drop(World *w, Entity *e);
+void sm4sh_msc_s4y_roll_bounce(World *w, Entity *e);
+void sm4sh_msc_s4y_roll_bounce_land(World *w, Entity *e);
+void sm4sh_msc_s4y_roll_hit(World *w, Entity *e);
+void sm4sh_msc_s4y_roll_ramp(World *w, Entity *e, bool in_stop);
+void sm4sh_msc_s4y_roll_damage(World *w, Entity *e, f32 speed);
+void sm4sh_msc_s4y_roll_air(World *w, Entity *e, bool leaving);
+// Yoshi's egg shield leaving: his guard statuses' end (yoshi.mscsb script_2339 / 2343 / 2347 / 2348 / 2349) calls his native 0x3EA unless the next
+// status is another of them (GuardOn, Guard, GuardDamage, the rolls), and that asks the shell's burst (claim sm4sh.yoshi.guard-egg). From the status change.
+void sm4sh_msc_s4y_guard_leave(World *w, Entity *e, s32 old, s32 status);
+s32 sm4sh_msc_s4y_roll_status(const World *w, const Entity *e);   // 1 the start, 7 the roll, 8 its end, 9 its turn, 10 the fall; -1 otherwise
+void sm4sh_msc_s4y_roll_main(World *w, Entity *e);                // the roll's and the turn's own transitions (before the MSC main)
+void sm4sh_msc_s4y_roll_turn_step(World *w, Entity *e);           // the turn's brake (the kinetic step)
 // Villager's specials (sm4sh_msc_sys_s4v.c, PB-S4-VILLAGER): tried after the Mario file's, before the shared table.
 bool sm4sh_msc_sys_s4v(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
 bool sm4sh_msc_s4v_fighter(const World *w, const Entity *e);
@@ -258,6 +308,7 @@ bool sm4sh_msc_s4x_robin(const World *w, const Entity *e);
 bool sm4sh_msc_s4x_vet(const World *w, const Entity *e);   // the veterans of PB-S4-SPECIALS2 (Link, Samus, Kirby, Luigi, Ness, Bowser, Wario, Ike, Charizard, Lucas)
 void sm4sh_msc_s4x_init(World *w, Entity *e);
 bool sm4sh_msc_s4x_long_hold(World *w, Entity *e);    // a hold the game keeps while the button is (Flamethrower): no 300-frame cap
+bool sm4sh_msc_s4x_own_end(const World *w, const Entity *e);      // its main alone ends it (Mr. Game & Watch's Parachute, bucket): no watchdog
 bool sm4sh_msc_s4x_bound(const World *w, const Entity *e);        // its specials end by their own counters (the watchdog waits 300 frames)
 bool sm4sh_msc_s4x_intangible(const World *w, const Entity *e);   // Palutena's Warp
 void sm4sh_msc_sys_s4x_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);   // after the shared table (the kinetic types)
@@ -284,6 +335,13 @@ void sm4sh_msc_s4r_kinetic_type(World *w, Entity *e, s32 type);
 // The Counter of the sword fighters (sm4sh_msc_sys_s4l.c): its counter-hit status (-1: no counter), whether it is up this
 // tick, and taking an attack (the stop and the hit status; returns the stop frames).
 s32 sm4sh_counter_status(const World *w, const Entity *e);
+void sm4sh_counter_init(World *w, Entity *e);   // (at the fighter's making: Shulk's Vision window)
+s32 sm4sh_counter_gekkouga_stop(const World *w, const Entity *e);   // (Substitute: the attacker's stop, -1 another fighter)
+void sm4sh_counter_from(World *w, Entity *e, Vec3 p);   // (where the attacker stood at the contact: Substitute's status floats)
+bool sm4sh_counter_shulk(const World *w, const Entity *e);   // (Vision: Corrin's form of the take, his attack's own damage)
+void sm4sh_counter_vision_slow(World *w, Entity *e, Entity *atk, bool foreign, s32 stop);   // (Vision taken: the attacker slowed)
+void sm4sh_counter_vision_hit(World *w, const Entity *atk, Entity *vic);   // (a hit by Shulk on the slowed attacker ends its slow)
+void sm4sh_counter_tick(World *w, Entity *e);   // (each main: the Vision's slow ends with its statuses)
 s32 sm4sh_counter_special(const World *w, const Entity *e);   // the special (0 N .. 3 Lw) the counter is
 bool sm4sh_counter_ready(World *w, Entity *e);
 bool sm4sh_counter_kamui(const World *w, const Entity *e);   // Corrin's Counter Surge: no stop of her own, the attacker's hit hitlag
@@ -300,3 +358,6 @@ bool sm4sh_msc_yoshi_hi(const World *w, const Entity *e);
 // After an approximate special's main: the watchdog (the motion over and no change for a while: leave to Fall,
 // FallSpecial or Wait).
 void sm4sh_msc_approx_watchdog(World *w, Entity *e);
+
+// R.O.B.'s Arm Rotor: the upper body's turn so far, in degrees (a status float of 0x157 no MSC uses; sm4sh_msc_sys.c sm4sh_msc_robot_charge)
+#define S4_ROBOT_SPIN_FLOAT 0x0100001Fu

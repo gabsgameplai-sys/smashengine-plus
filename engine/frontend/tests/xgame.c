@@ -25,7 +25,7 @@
 //      an article's hit across it (M7c); no item entity ever spawns (items are off in mixed matches, §9
 //      decision 6);
 //   4. results: P2 1st, P1 2nd with four falls; the kill-frame scene (kf_check.h: its poses' bytes the same after every resim); START
-//      accepted from RESULTS_GENERIC_START_TICK on;
+//      from the screen's first tick;
 //   5. a restore of tick t-K and a resim gives identical session bytes, sim checksums and draw lists
 //      at every tick; negative control: a flipped stick diverges.
 #include <stdio.h>
@@ -183,7 +183,7 @@ static void script(const FSession *s, s32 t, PadFrame *in)
     }
     if (s->st.phase == SESSION_RESULTS && s_results_t >= 0) {
         u32 rt = s->st.timer;
-        if (rt == 40 || rt == RESULTS_GENERIC_START_TICK + 3) in[1].buttons = PAD_START;
+        if (rt == 40) in[1].buttons = PAD_START;
     }
 }
 
@@ -388,7 +388,7 @@ int main(int argc, char **argv)
                 if (s_dl.cmd[i].kind == UI_CMD_MODEL && s_dl.cmd[i].id == UI_MODEL_KILL_FRAME) mine++;
             scenes_seen += mine == 1;
             kf_results(&s_kf, &s_run, &s_dl);
-            if (st->timer == 41 && early_start < 0) early_start = t;
+            if (st->timer == 40 && early_start < 0) early_start = t;
         }
         if (s_results_t >= 0 && st->phase == SESSION_CSS) back_to_css = true, back_t = t;
         s32 u0 = t + 1 - K;
@@ -445,8 +445,8 @@ int main(int argc, char **argv)
                    "results data");
     fails += check(scenes_seen > 0, "no kill-frame scene on the results");
     fails += kf_report(&s_kf);
-    fails += check(back_to_css && early_start >= 0 && back_t - s_results_t == RESULTS_GENERIC_START_TICK + 4,
-                   "START on the results screen (early one ignored, the accepted one returns on its tick)");
+    fails += check(back_to_css && early_start >= 0 && back_t - s_results_t == 41,
+                   "START on the results screen (40 ticks in: back to the select screen on its tick)");
     fails += check(flipped_checked, "the negative control never ran");
     printf(fails ? "FAIL\n" : "ok (%d resims of %d ticks, %d with sim_checksum; state %zu B)\n", t - K + 1, K, compared_sim, n);
     for (s32 i = 0; i <= K; i++) free(s_ring[i]);

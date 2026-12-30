@@ -45,6 +45,14 @@
 #define MAX_DSU_CLIENTS 8
 #define MAX_CLIENTS 8
 #define DSU_CLIENT_TIMEOUT_NS 5000000000ull
+// A pad a client asked for by slot that isn't connected (no adapter yet, no controller in that port) gets a "disconnected"
+// packet this often. Cemu's DSU client (src/input/api/DSU/DSUControllerProvider.cpp) asks for a pad once when its profile
+// loads and then only again on each packet it receives: a pad with nothing sent for DSU_CLIENT_TIMEOUT_NS lost Cemu for the
+// whole session (its controller never asks again), so a router that found the adapter late, or a controller plugged in late,
+// left Smash 4 without input. The keep-alive keeps the request chain going until the pad is there.
+#define DSU_KEEPALIVE_NS 100000000ull
+#define DSU_LIVE_NS 1000000000ull        // a client that asked this recently reads the pad (--expect-dsu's check)
+#define DSU_WARN_EVERY_NS 10000000000ull
 #define REPORT_NS 8000000ull   // the adapter's report period (125 Hz); --fake reports at the same rate
 
 static u64 now_ns(void)
@@ -115,7 +123,12 @@ static struct sockaddr_in loopback(u16 port)
 typedef struct DsuClient {
     struct sockaddr_in addr;
     u64 last;      // its last request
+    u64 since;     // its first request
+    u64 requests;  // data requests so far
+    u64 sent;      // pad data packets sent to it
+    u64 keepalive; // when it last got a keep-alive (a disconnected pad's packet, below)
     u8 pads;       // which pads it asked for (bit per pad)
+    u8 slot_pads;  // the pads it asked for by slot (DSU flags 1: Cemu's client)
 } DsuClient;
 
 typedef struct Client {
@@ -142,6 +155,9 @@ static struct {
     const char *adapter_why;   // why it isn't open (`status` why=): "missing", "busy" (another program holds it), "refused"
     u64 reports;
     u64 last_send;             // when the stream last went out (an idle router repeats it, so a client's speed never goes stale)
+    u8 expect_dsu;             // --expect-dsu: the pads an emulator should be reading over DSU (bit per pad; Cemu, Eden)
+    u8 dsu_streamed;           // the pads some DSU client has been sent a connected pad's data for (logged once each)
+    u64 dsu_warned[PL_PORTS];  // when --expect-dsu's warning was last given per pad
     struct { u8 speed, paused; u32 steps; } prev_speed;   // the speed state last logged (speed_what's difference)
     s32 engine_bots;          // our app's CPUs as its newest hello says (PlHello.bots; -1: not heard yet)
     s32 emu_bots;              // the emulator's CPUs as its probe's newest hello says (PL_ROLE_EMU_CPU; -1: none heard)
@@ -346,14 +362,33 @@ static void send_clients(u64 t)
         DsuClient *c = &S.dsu[i];
         if (!c->last) continue;
         if (t - c->last > DSU_CLIENT_TIMEOUT_NS) {
-            note("DSU client %s:%d stopped asking", inet_ntoa(c->addr.sin_addr), ntohs(c->addr.sin_port));
+            note("DSU client %s:%d stopped asking (%llu requests, %llu pad packets sent in %.1f s)", inet_ntoa(c->addr.sin_addr),
+                 ntohs(c->addr.sin_port), (unsigned long long)c->requests, (unsigned long long)c->sent, (double)(c->last - c->since) * 1e-9);
+            log_line("{\"t\":%.6f,\"ev\":\"dsu_client_gone\",\"port\":%d,\"requests\":%llu,\"sent\":%llu,\"secs\":%.3f}", secs(t),
+                     ntohs(c->addr.sin_port), (unsigned long long)c->requests, (unsigned long long)c->sent, (double)(c->last - c->since) * 1e-9);
             memset(c, 0, sizeof *c);
             continue;
         }
+        bool keep = t - c->keepalive >= DSU_KEEPALIVE_NS;
         for (s32 p = 0; p < PL_PORTS; p++) {
-            if (!(c->pads & (1u << p)) || !S.emu[p].connected) continue;
+            if (!(c->pads & (1u << p))) continue;
+            if (!S.emu[p].connected) {   // (the keep-alive: a disconnected slot's packet, so the client asks again)
+                if (!(c->slot_pads & (1u << p)) || !keep) continue;
+                PlPad none;
+                memset(&none, 0, sizeof none);
+                s32 n = dsu_write_pad_data(d, S.server_id, (u8)p, &none, S.counter[p], t / 1000ull);
+                sendto(S.dsu_fd, d, (size_t)n, 0, (struct sockaddr *)&c->addr, sizeof c->addr);
+                c->keepalive = t;
+                continue;
+            }
             s32 n = dsu_write_pad_data(d, S.server_id, (u8)p, &S.emu[p], ++S.counter[p], t / 1000ull);
             sendto(S.dsu_fd, d, (size_t)n, 0, (struct sockaddr *)&c->addr, sizeof c->addr);
+            c->sent++;
+            if (!(S.dsu_streamed & (1u << p))) {
+                S.dsu_streamed |= (u8)(1u << p);
+                note("DSU: pad %d streaming to 127.0.0.1:%d", (int)p + 1, ntohs(c->addr.sin_port));
+                log_line("{\"t\":%.6f,\"ev\":\"dsu_stream\",\"pad\":%d,\"port\":%d}", secs(t), (int)p + 1, ntohs(c->addr.sin_port));
+            }
         }
     }
 }
@@ -371,6 +406,34 @@ static void log_pads(u64 t)
         const GcStatus *s = &a->st;
         log_line("{\"t\":%.6f,\"p\":%d,\"to\":\"%s\",\"pad\":[%d,%d,%d,%d,%u,%u,%u]}", secs(t), (int)p + 1, mode_name(), s->sx, s->sy,
                  s->cx, s->cy, s->l, s->r, s->buttons);
+    }
+}
+
+// --expect-dsu: a pad pressed for the emulator that no DSU client is reading by slot (none asked for it in the last DSU_LIVE_NS;
+// Cemu asks by slot, so another emulator left running that asks for every pad, an Eden say, doesn't hide a Cemu that isn't) is
+// said so, on stderr and in the log ("ev":"dsu_unread"), at most every DSU_WARN_EVERY_NS: the emulator isn't getting the
+// controller (its DSU client never connected, or stopped asking). Under S.lock.
+static bool pad_pressed(const PlPad *p)
+{
+    const GcStatus *s = &p->st;
+    return p->connected && (s->buttons || s->sx > 40 || s->sx < -40 || s->sy > 40 || s->sy < -40 || s->l > PAD_CLICK_ANALOG || s->r > PAD_CLICK_ANALOG);
+}
+
+static void dsu_check(u64 t)
+{
+    if (!S.expect_dsu || !plr_emu_live(&S.r)) return;
+    for (s32 p = 0; p < PL_PORTS; p++) {
+        if (!(S.expect_dsu & (1u << p)) || !pad_pressed(&S.emu[p])) continue;
+        u64 newest = 0;
+        for (s32 i = 0; i < MAX_DSU_CLIENTS; i++)
+            if (S.dsu[i].last && (S.dsu[i].slot_pads & (1u << p)) && S.dsu[i].last > newest) newest = S.dsu[i].last;
+        if (newest && t - newest < DSU_LIVE_NS) continue;
+        if (S.dsu_warned[p] && t - S.dsu_warned[p] < DSU_WARN_EVERY_NS) continue;
+        S.dsu_warned[p] = t;
+        note("WARNING: pad %d is pressed but the emulator isn't reading it (%s): it gets no input from this controller; "
+             "restart the session (docs/PLAYTEST.md §15)", (int)p + 1,
+             newest ? "its DSU client stopped asking" : "no DSU client has asked for this pad");
+        log_line("{\"t\":%.6f,\"ev\":\"dsu_unread\",\"pad\":%d,\"last_request\":%.3f}", secs(t), (int)p + 1, newest ? secs(newest) : -1.0);
     }
 }
 
@@ -396,6 +459,7 @@ static void route(const PlPad in[PL_PORTS], u64 t)
     if (ev & (PL_EV_SOUND | PL_EV_SWITCH)) sound_check(t, ev & PL_EV_SOUND ? "pad combo" : "the automatic rule: pad combo switch");
     log_pads(t);
     send_clients(t);
+    dsu_check(t);
     pthread_mutex_unlock(&S.lock);
 }
 
@@ -842,13 +906,16 @@ static void dsu_request(const u8 *buf, s32 n, const struct sockaddr_in *from, u6
             for (s32 i = 0; i < MAX_DSU_CLIENTS && slot < 0; i++)
                 if (!S.dsu[i].last) slot = i;
             if (slot < 0) return;
+            memset(&S.dsu[slot], 0, sizeof S.dsu[slot]);
             S.dsu[slot].addr = *from;
-            S.dsu[slot].pads = 0;
+            S.dsu[slot].since = t;
             note("DSU client %s:%d", inet_ntoa(from->sin_addr), ntohs(from->sin_port));
             log_line("{\"t\":%.6f,\"ev\":\"dsu_client\",\"port\":%d}", secs(t), ntohs(from->sin_port));
         }
         S.dsu[slot].last = t;
+        S.dsu[slot].requests++;
         S.dsu[slot].pads |= rq.flags == 1 ? (u8)(rq.pad < PL_PORTS ? 1u << rq.pad : 0) : 0x0F;
+        if (rq.flags == 1 && rq.pad < PL_PORTS) S.dsu[slot].slot_pads |= (u8)(1u << rq.pad);
     }
 }
 
@@ -1105,6 +1172,15 @@ static int serve(int argc, char **argv)
             else die("--emu-sound file:PATH|probe|none[:WHY]");
             i++;
         }
+        else if (!strcmp(a, "--expect-dsu") && v) {   // pads the emulator reads over DSU, e.g. "1" or "1,2": warn when one isn't read
+            S.expect_dsu = 0;
+            for (char *tmp = strdup(v), *tok = strtok(tmp, ","); tok; tok = strtok(NULL, ",")) {
+                int n = atoi(tok);
+                if (n < 1 || n > PL_PORTS) die("--expect-dsu PAD[,PAD...] (1-%d)", PL_PORTS);
+                S.expect_dsu |= (u8)(1u << (n - 1));
+            }
+            i++;
+        }
         else if (!strcmp(a, "--no-lock")) L.on = false;
         else if (!strcmp(a, "--lock-lead") && v) L.lead = atoi(v), i++;
         else if (!strcmp(a, "--lock-expect") && v) {
@@ -1327,6 +1403,7 @@ static void usage(void)
           "                 [--dsu-port N] [--client-port N] [--control-port N]\n"
           "                 [--lock-expect engine,emu|engine|emu|none] [--lock-lead TICKS] [--no-lock]   (the tick lock)\n"
           "                 [--sound-start engine|emu|both|none] [--emu-sound file:PATH|probe|none[:WHY]]   (the sound)\n"
+          "                 [--expect-dsu PAD[,PAD...]]   (warn when a pad pressed for the emulator isn't read over DSU by slot: Cemu)\n"
           "       padrouter switch engine|emu|mirror|toggle | mark [NOTE...] | bot 1-4|all on|off|toggle | status | lock | quit\n"
           "       padrouter sound engine|emu|both on|off|toggle | sound cycle | sound\n"
           "       padrouter measure [SECONDS] | dsu-probe [SECONDS]\n"

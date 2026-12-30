@@ -1,0 +1,9 @@
+# Zero Suit Samus presses B forward (Plasma Whip) far from Fox: the whip's swing.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_szerosuit_s.txt out.jsonl --ticks 500
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0

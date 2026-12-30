@@ -53,10 +53,10 @@ index 6e6504a..7918bc1 100644
  			coreinit::OSSchedulerBegin(1);
 diff --git a/src/Cafe/HW/Espresso/Debugger/Probe.cpp b/src/Cafe/HW/Espresso/Debugger/Probe.cpp
 new file mode 100644
-index 0000000..d36d3eb
+index 0000000..98262d3
 --- /dev/null
 +++ b/src/Cafe/HW/Espresso/Debugger/Probe.cpp
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,192 @@
 +#include "Cafe/HW/Espresso/Debugger/Probe.h"
 +#include "Cafe/HW/Espresso/PPCState.h"
 +#include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
@@ -80,6 +80,7 @@ index 0000000..d36d3eb
 +		cemu_probe_module_loaded_fn moduleLoaded = nullptr;
 +		cemu_probe_hook_fn hook = nullptr;
 +		cemu_probe_vpad_fn vpad = nullptr;
++		cemu_probe_audio_fn audio = nullptr;
 +		std::mutex mtx;
 +		std::unordered_map<uint32, uint32> originalOpcode; // hooked address -> displaced instruction
 +	} s_probe;
@@ -182,6 +183,7 @@ index 0000000..d36d3eb
 +	s_probe.moduleLoaded = (cemu_probe_module_loaded_fn)dlsym(lib, "cemu_probe_module_loaded");
 +	s_probe.hook = (cemu_probe_hook_fn)dlsym(lib, "cemu_probe_hook");
 +	s_probe.vpad = (cemu_probe_vpad_fn)dlsym(lib, "cemu_probe_vpad");
++	s_probe.audio = (cemu_probe_audio_fn)dlsym(lib, "cemu_probe_audio");
 +	cemu_probe_host& h = s_probe.host;
 +	h.abi = CEMU_PROBE_ABI;
 +	h.membase = memory_base;
@@ -241,12 +243,18 @@ index 0000000..d36d3eb
 +	if (s_probe.active && s_probe.vpad)
 +		s_probe.vpad(channel, (uint8_t*)status);
 +}
++
++void probe_notifyAudio(uint64_t frames, uint32_t channels)
++{
++	if (s_probe.active && s_probe.audio)
++		s_probe.audio(frames, channels);
++}
 diff --git a/src/Cafe/HW/Espresso/Debugger/Probe.h b/src/Cafe/HW/Espresso/Debugger/Probe.h
 new file mode 100644
-index 0000000..d875311
+index 0000000..35bb74b
 --- /dev/null
 +++ b/src/Cafe/HW/Espresso/Debugger/Probe.h
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,76 @@
 +#pragma once
 +// Probe: lets an external test harness (a dylib/so named by the CEMU_PROBE environment variable)
 +// observe and drive a game from inside the emulation thread, deterministically and unattended.
@@ -258,6 +266,14 @@ index 0000000..d875311
 +//
 +//   CEMU_PROBE       path of the probe library
 +//   CEMU_PROBE_ARGS  free-form argument string handed to cemu_probe_init()
++//   CEMU_AUDIO_WAV   (snd_core/ax_out.cpp) the TV mix to this WAV file; no audio device is opened at all
++//   CEMU_MUTE_REQ    (snd_core/ax_out.cpp) a file holding 1 (muted) or 0 (heard), read about every 0.2 s; mute.state beside it
++//   CEMU_PROBE_WINDOW_REQ (gui/wxgui/CemuApp.cpp, with CEMU_PROBE_PARK_WINDOW) "show" in this file makes the parked window an
++//                    ordinary one, raised and focused; window.state beside it
++//   CEMU_GPU_IDLE_NAP (Latte/Core/LatteCommandProcessor.cpp) the GPU thread naps after 0.25 s without commands
++//   CEMU_DSU_KEEPALIVE (input/api/DSU/DSUControllerProvider.cpp) 1: the DSU client asks again every 0.5 s while no packet comes
++//                    (a pad server started after the controller profile loaded, or restarted between sessions, gets its request)
++//   CEMU_USER_DIR, CEMU_CACHE_DIR (gui/wxgui/CemuApp.cpp) the user folder (mlc01, logs) and the cache folder (shader caches)
 +
 +#include <cstdint>
 +
@@ -304,6 +320,9 @@ index 0000000..d875311
 +	typedef int (*cemu_probe_hook_fn)(uint32_t addr, cemu_probe_cpu* cpu);
 +	// Called after VPADRead filled a sample (VPADStatus, 0xAC bytes, big-endian, guest memory).
 +	typedef void (*cemu_probe_vpad_fn)(int channel, uint8_t* status);
++	// Optional: with CEMU_AUDIO_WAV set, called after each TV audio frame (3 ms) the WAV capture wrote, with the sample
++	// frames written so far (per channel, 48 kHz) and the channel count; on the PPC thread that mixed it.
++	typedef void (*cemu_probe_audio_fn)(uint64_t frames, uint32_t channels);
 +}
 +
 +void probe_init();
@@ -311,6 +330,7 @@ index 0000000..d875311
 +void probe_notifyModuleLoaded(struct RPLModule* module);
 +void probe_handleTrap(struct PPCInterpreter_t* hCPU);
 +void probe_filterVPAD(int channel, void* status);
++void probe_notifyAudio(uint64_t frames, uint32_t channels);
 diff --git a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp b/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp
 index 547472a..71779a9 100644
 --- a/src/Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp
@@ -366,7 +386,7 @@ index 9bfcd53..15abfb2 100644
 +        probe_handleTrap(hCPU);
  }
 diff --git a/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp b/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
-index de67772..03ac1bc 100644
+index de67772..95ceed5 100644
 --- a/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
 +++ b/src/Cafe/HW/Latte/Core/LatteCommandProcessor.cpp
 @@ -10,6 +10,7 @@
@@ -385,6 +405,40 @@ index de67772..03ac1bc 100644
  		performanceMonitor.cycle[performanceMonitor.cycleIndex].drawCallCounter++;
  		if (!m_drawcallContext.isFirst)
  			performanceMonitor.cycle[performanceMonitor.cycleIndex].fastDrawCallCounter++;
+@@ -165,14 +167,33 @@ void LatteCP_signalEnterWait()
+ * Read a U32 from the command buffer
+ * If no data is available then wait in a busy loop
+ */
++// CEMU_GPU_IDLE_NAP=1 (probes branch; smashengine's warm pool, whose Cemu holds the game's CPU thread at a match's start for
++// minutes): once the command processor has had nothing to do for 0.25 s it sleeps 2 ms per idle round instead of spinning, so a
++// held Cemu costs almost no CPU. Any command word ends it at once.
++static bool LatteCP_idleNapEnabled()
++{
++	static const bool on = [] { const char* v = getenv("CEMU_GPU_IDLE_NAP"); return v && *v && *v != '0'; }();
++	return on;
++}
++
+ uint32 LatteCP_readU32Deprc()
+ {
+ 	// no display list active
++	std::chrono::steady_clock::time_point idleSince{};
++	bool idling = false;
+ 	while (true)
+ 	{
+ 		uint32 cmdWord;
+ 		if ( TCL::TCLGPUReadRBWord(cmdWord) )
+ 			return cmdWord;
++		if (LatteCP_idleNapEnabled())
++		{
++			const auto now = std::chrono::steady_clock::now();
++			if (!idling)
++				idling = true, idleSince = now;
++			else if (now - idleSince > std::chrono::milliseconds(250))
++				std::this_thread::sleep_for(std::chrono::milliseconds(2));
++		}
+ 
+ 		g_renderer->NotifyLatteCommandProcessorIdle(); // let the renderer know in case it wants to flush any commands
+ 		performanceMonitor.gpuTime_idleTime.beginMeasuring();
 diff --git a/src/Cafe/HW/Latte/Core/LatteDrawLog.cpp b/src/Cafe/HW/Latte/Core/LatteDrawLog.cpp
 new file mode 100755
 index 0000000..22da086
@@ -728,6 +782,148 @@ index 4d33e5f..2dcb19c 100644
  	}
  }
  
+diff --git a/src/Cafe/OS/libs/snd_core/ax_out.cpp b/src/Cafe/OS/libs/snd_core/ax_out.cpp
+index 6cb1599..16ea900 100644
+--- a/src/Cafe/OS/libs/snd_core/ax_out.cpp
++++ b/src/Cafe/OS/libs/snd_core/ax_out.cpp
+@@ -4,9 +4,116 @@
+ #include "audio/IAudioAPI.h"
+ //#include "ax.h"
+ #include "config/CemuConfig.h"
++#include "Cafe/HW/Espresso/Debugger/Probe.h"
+ 
+ namespace snd_core
+ {
++	// CEMU_AUDIO_WAV=<path> (probes branch): the TV mix, as the game hands it to the DMA, goes to a 16-bit PCM WAV file at
++	// 48 kHz in the TV mode's channel count, and no audio device is opened (IAudioAPI::CreateDeviceFromConfig returns none).
++	// The header's sizes are rewritten after every frame, so a file cut off by a killed or _exit()ed process stays valid.
++	// The probe library (cemu_probe_audio) learns the sample frames written after each 3 ms frame, to map game ticks to samples.
++	struct
++	{
++		FILE* f = nullptr;
++		bool tried = false;
++		uint32 channels = 0;
++		uint64 frames = 0;
++	} s_wavCapture;
++
++	extern sint32 __AXOutTVOutputChannelCount;
++
++	static void _wavPut32(uint8* p, uint32 v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
++
++	static void _wavWriteHeader()
++	{
++		uint8 h[44] = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0};
++		const uint32 ch = s_wavCapture.channels, data = (uint32)std::min<uint64>(s_wavCapture.frames * ch * 2, 0xFFFFFFD0ull);
++		h[22] = (uint8)ch;
++		_wavPut32(h + 24, 48000);
++		_wavPut32(h + 28, 48000 * ch * 2);
++		h[32] = (uint8)(ch * 2);
++		h[34] = 16;
++		memcpy(h + 36, "data", 4);
++		_wavPut32(h + 40, data);
++		_wavPut32(h + 4, 36 + data);
++		fseek(s_wavCapture.f, 0, SEEK_SET);
++		fwrite(h, 1, sizeof(h), s_wavCapture.f);
++		fseek(s_wavCapture.f, 0, SEEK_END);
++	}
++
++	bool AXOut_isWavCapture()
++	{
++		const char* p = getenv("CEMU_AUDIO_WAV");
++		return p && *p;
++	}
++
++	// sampleData: host-endian interleaved samples of one frame
++	static void _wavCaptureFrame(const sint16* sampleData, sint32 sampleCount, uint32 channels)
++	{
++		if (!s_wavCapture.tried)
++		{
++			s_wavCapture.tried = true;
++			s_wavCapture.f = fopen(getenv("CEMU_AUDIO_WAV"), "wb");
++			if (!s_wavCapture.f)
++				cemuLog_log(LogType::Force, "CEMU_AUDIO_WAV: cannot open {}", getenv("CEMU_AUDIO_WAV"));
++			s_wavCapture.channels = channels;
++			if (s_wavCapture.f)
++				_wavWriteHeader();
++		}
++		if (!s_wavCapture.f || channels != s_wavCapture.channels || channels == 0)
++			return; // (a TV mode change mid-run is not followed)
++		uint8 buf[AX_SAMPLES_MAX * AX_TV_CHANNEL_COUNT * 2];
++		for (sint32 i = 0; i < sampleCount; i++)
++		{
++			buf[2 * i] = (uint8)sampleData[i];
++			buf[2 * i + 1] = (uint8)((uint16)sampleData[i] >> 8);
++		}
++		fwrite(buf, 2, sampleCount, s_wavCapture.f);
++		s_wavCapture.frames += (uint64)(sampleCount / (sint32)channels);
++		_wavWriteHeader();
++		fflush(s_wavCapture.f);
++		probe_notifyAudio(s_wavCapture.frames, channels);
++	}
++
++	// CEMU_MUTE_REQ=<path> (probes branch; smashengine's playtest, its live mute and the warm pool): the file holds "1" (muted)
++	// or "0" (heard) and is read every 64 TV frames (about 0.2 s); muted, the TV and GamePad devices are fed silence (a WAV
++	// capture still gets the mix). The state applied is written beside it as mute.state. A file that says "1" when the
++	// first frame is mixed mutes from the first sample on.
++	static bool _probeMuted()
++	{
++		static const char* req = getenv("CEMU_MUTE_REQ");
++		static bool muted = false, said = false;
++		static uint32 countdown = 0;
++		if (!req || !*req)
++			return false;
++		if (countdown-- > 0)
++			return muted;
++		countdown = 64;
++		bool want = muted;
++		if (FILE* f = fopen(req, "rb"))
++		{
++			int c = fgetc(f);
++			fclose(f);
++			if (c == '1' || c == '0')
++				want = c == '1';
++		}
++		if (want != muted || !said)
++		{
++			muted = want;
++			said = true;
++			std::string state(req);
++			const size_t slash = state.find_last_of('/');
++			state = (slash == std::string::npos ? std::string() : state.substr(0, slash + 1)) + "mute.state";
++			if (FILE* f = fopen(state.c_str(), "wb"))
++			{
++				fputs(muted ? "1\n" : "0\n", f);
++				fclose(f);
++			}
++			cemuLog_log(LogType::Force, "probe: audio {}", muted ? "muted" : "heard");
++		}
++		return muted;
++	}
++
+ 	uint32 numProcessedFrames = 0;
+ 
+ 	void resetNumProcessedFrames()
+@@ -179,6 +286,11 @@ namespace snd_core
+ 		{
+ 			outputChannel[i] = _swapEndianS16(sampleData[i]);
+ 		}
++		if (AXOut_isWavCapture())
++			_wavCaptureFrame(outputChannel, sampleCount, (uint32)__AXOutTVOutputChannelCount);
++
++		if (_probeMuted())
++			memset(outputChannel, 0, sampleCount * sizeof(sint16));
+ 
+ 		tempAudioBlockCounter++;
+ 		if (tempAudioBlockCounter == AX_FRAMES_PER_GROUP)
+@@ -315,6 +427,8 @@ namespace snd_core
+ 		{
+ 			outputChannel[i] = _swapEndianS16(sampleData[i]);
+ 		}
++		if (_probeMuted())
++			memset(outputChannel, 0, sampleCount * sizeof(sint16));
+ 
+ 		tempDRCAudioBlockCounter++;
+ 		if (tempDRCAudioBlockCounter == AX_FRAMES_PER_GROUP)
 diff --git a/src/Cafe/OS/libs/vpad/vpad.cpp b/src/Cafe/OS/libs/vpad/vpad.cpp
 index dc6b6ad..8eae8f5 100644
 --- a/src/Cafe/OS/libs/vpad/vpad.cpp
@@ -759,11 +955,27 @@ index dc6b6ad..8eae8f5 100644
  	{
  		//printf("VPADRead(%d,0x%08X,%d,0x%08x)\n", hCPU->gpr[3], hCPU->gpr[4], hCPU->gpr[5], hCPU->gpr[6]);
  		/*ppcDefineParamU32(channel, 0);
+diff --git a/src/audio/IAudioAPI.cpp b/src/audio/IAudioAPI.cpp
+index dc266ee..1de1e72 100644
+--- a/src/audio/IAudioAPI.cpp
++++ b/src/audio/IAudioAPI.cpp
+@@ -110,6 +110,11 @@ AudioAPIPtr IAudioAPI::CreateDeviceFromConfig(AudioType type, sint32 rate, sint3
+ 
+ 	auto& config = GetConfig();
+ 
++	// probes branch: with CEMU_AUDIO_WAV set the TV mix goes to that file (snd_core/ax_out.cpp) and no device of any kind
++	// (TV, GamePad, portal, the boot sound) is opened, so nothing can be heard
++	if (const char* wav = getenv("CEMU_AUDIO_WAV"); wav && *wav)
++		return {};
++
+ 	const auto audio_api = (IAudioAPI::AudioAPI)config.audio_api;
+ 	auto selectedDevice = GetDeviceFromType(type);
+ 
 diff --git a/src/gui/wxgui/CemuApp.cpp b/src/gui/wxgui/CemuApp.cpp
-index 98a3fc4..d76372e 100644
+index 98a3fc4..b78947d 100644
 --- a/src/gui/wxgui/CemuApp.cpp
 +++ b/src/gui/wxgui/CemuApp.cpp
-@@ -199,6 +199,10 @@ void CemuApp::DeterminePaths(std::set<fs::path>& failedWriteAccess) // for MacOS
+@@ -199,6 +199,16 @@ void CemuApp::DeterminePaths(std::set<fs::path>& failedWriteAccess) // for MacOS
  		cache_path = standardPaths.GetUserDir(wxStandardPaths::Dir::Dir_Cache).ToStdString();
  		cache_path /= appName.ToStdString();
  	}
@@ -771,10 +983,16 @@ index 98a3fc4..d76372e 100644
 +	// mlc01 and the caches stay where they are
 +	if (const char* config_dir = std::getenv("CEMU_CONFIG_DIR"); config_dir && *config_dir)
 +		config_path = fs::path(config_dir);
++	// CEMU_USER_DIR / CEMU_CACHE_DIR (smashengine's warm pool: several Cemus at once, each with its own folders): the user
++	// folder (the default mlc01, log.txt, the title list cache) and the cache folder (the shader caches) from elsewhere
++	if (const char* user_dir = std::getenv("CEMU_USER_DIR"); user_dir && *user_dir)
++		user_data_path = fs::path(user_dir);
++	if (const char* cache_dir = std::getenv("CEMU_CACHE_DIR"); cache_dir && *cache_dir)
++		cache_path = fs::path(cache_dir);
  	ActiveSettings::SetPaths(isPortable, exePath, user_data_path, config_path, cache_path, data_path, failedWriteAccess);
  }
  #endif
-@@ -261,8 +265,37 @@ std::string TranslationCallback(std::string_view msgId)
+@@ -261,8 +271,169 @@ std::string TranslationCallback(std::string_view msgId)
  	return wxGetTranslation(wxString::FromUTF8(msgId)).utf8_string();
  }
  
@@ -802,9 +1020,141 @@ index 98a3fc4..d76372e 100644
 +	((BOOL(*)(id, SEL, long))objc_msgSend)(app, sel_getUid("setActivationPolicy:"), policy);
 +	((void(*)(id, SEL, id))objc_msgSend)(app, sel_getUid("deactivate"), nil);
 +}
++// The warm pool's go (CEMU_PROBE_WINDOW_REQ, below): from the parked state (prohibited, BackgroundOnly to LaunchServices) to
++// what a cold Cemu is, property by property: a regular app (Dock icon, app switcher), not hidden, its main window at the
++// normal level, hidesOnDeactivate off, so it stays on screen behind other windows when another app takes the focus. (The go
++// used to make it an accessory app only, its window keeping the hidesOnDeactivate the parked app's window has: it then
++// vanished whenever it lost the focus, e.g. to our app for a voice note.)
++static id ProbeNSWindow(wxFrame* frame)
++{
++	return frame ? (id)frame->GetWXWindow() : nil;
++}
++static void ProbeMakeOrdinary(wxFrame* frame)
++{
++	id app = ((id(*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_getUid("sharedApplication"));
++	if (!app)
++		return;
++	((BOOL(*)(id, SEL, long))objc_msgSend)(app, sel_getUid("setActivationPolicy:"), 0);   // regular, as a cold Cemu
++	((void(*)(id, SEL))objc_msgSend)(app, sel_getUid("unhideWithoutActivation"));
++	if (id win = ProbeNSWindow(frame))
++	{
++		((void(*)(id, SEL, BOOL))objc_msgSend)(win, sel_getUid("setHidesOnDeactivate:"), NO);
++		((void(*)(id, SEL, long))objc_msgSend)(win, sel_getUid("setLevel:"), 0);   // NSNormalWindowLevel
++		((void(*)(id, SEL, unsigned long))objc_msgSend)(win, sel_getUid("setCollectionBehavior:"), 0);   // the default (managed)
++	}
++}
++static void ProbeBringToFront(wxFrame* frame)
++{
++	ProbeMakeOrdinary(frame);
++	id app = ((id(*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_getUid("sharedApplication"));
++	if (app)
++		((void(*)(id, SEL, BOOL))objc_msgSend)(app, sel_getUid("activateIgnoringOtherApps:"), YES);
++}
++// The app's and the main window's state, one line (window.state, every second after the go): what a test reads
++static std::string ProbeAppState(wxFrame* frame)
++{
++	id app = ((id(*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_getUid("sharedApplication"));
++	if (!app)
++		return "";
++	long policy = ((long(*)(id, SEL))objc_msgSend)(app, sel_getUid("activationPolicy"));
++	BOOL hidden = ((BOOL(*)(id, SEL))objc_msgSend)(app, sel_getUid("isHidden"));
++	BOOL active = ((BOOL(*)(id, SEL))objc_msgSend)(app, sel_getUid("isActive"));
++	long visible = -1, level = -1, hod = -1, occl = -1;
++	unsigned long coll = 0;
++	double alpha = -1;
++	if (id win = ProbeNSWindow(frame))
++	{
++		visible = ((BOOL(*)(id, SEL))objc_msgSend)(win, sel_getUid("isVisible"));
++		level = ((long(*)(id, SEL))objc_msgSend)(win, sel_getUid("level"));
++		hod = ((BOOL(*)(id, SEL))objc_msgSend)(win, sel_getUid("hidesOnDeactivate"));
++		coll = ((unsigned long(*)(id, SEL))objc_msgSend)(win, sel_getUid("collectionBehavior"));
++		alpha = ((double(*)(id, SEL))objc_msgSend)(win, sel_getUid("alphaValue"));
++		occl = (long)(((unsigned long(*)(id, SEL))objc_msgSend)(win, sel_getUid("occlusionState")) & 2);   // NSWindowOcclusionStateVisible
++	}
++	char buf[256];
++	snprintf(buf, sizeof buf, "state policy=%ld hidden=%d active=%d visible=%ld alpha=%.2f level=%ld hides_on_deactivate=%ld collection=%lu occlusion_visible=%d",
++			 policy, (int)hidden, (int)active, visible, alpha, level, hod, coll, occl ? 1 : 0);
++	return buf;
++}
++// wx activates the app once it has finished launching ([NSApp activateIgnoringOtherApps:]); a parked run (CEMU_PROBE_PARK_WINDOW)
++// skips that, so it never becomes the frontmost app even for a moment: smashengine's warm pool boots a Cemu while the player
++// plays, and that moment took the keyboard from our app and gave the front to another app (the launcher), over the playing Cemu
++void CemuApp::OSXOnDidFinishLaunching()
++{
++	if (ProbeParked())
++	{
++		ProbeKeepInBackground();
++		return;
++	}
++	wxApp::OSXOnDidFinishLaunching();
++}
 +#else
 +static void ProbeKeepInBackground() {}
++static void ProbeMakeOrdinary(wxFrame*) {}
++static void ProbeBringToFront(wxFrame*) {}
++static std::string ProbeAppState(wxFrame*) { return ""; }
 +#endif
++
++// smashengine's warm pool (CEMU_PROBE_PARK_WINDOW with CEMU_PROBE_WINDOW_REQ=<path>): the parked window stays at opacity 0 until
++// the file says "show"; then the app becomes what a cold Cemu is (ProbeMakeOrdinary) and its window opaque, raised and
++// focused. "ordinary" (tests) does the same except the opacity, the activation and the focus: the window stays at opacity 0
++// and the app inactive, so a test can check that an unfocused pooled Cemu's window stays on screen. window.state beside the
++// file says "shown X Y W H" (screen points), then a "state ..." line (ProbeAppState) rewritten every second.
++static void ProbeWindowReqStart(wxFrame* frame)
++{
++	const char* req = std::getenv("CEMU_PROBE_WINDOW_REQ");
++	if (!req || !*req)
++		return;
++	std::string path(req);
++	const size_t slash = path.find_last_of('/');
++	const std::string state = (slash == std::string::npos ? std::string() : path.substr(0, slash + 1)) + "window.state";
++	auto* timer = new wxTimer();
++	auto shown = std::make_shared<std::string>();
++	auto ticks = std::make_shared<int>(0);
++	timer->Bind(wxEVT_TIMER, [frame, timer, path, state, shown, ticks](wxTimerEvent&) {
++		if (shown->empty())
++		{
++			FILE* f = fopen(path.c_str(), "rb");
++			if (!f)
++				return;
++			char buf[16] = {};
++			fread(buf, 1, sizeof(buf) - 1, f);
++			fclose(f);
++			const bool show = !strncmp(buf, "show", 4), ordinary = !strncmp(buf, "ordinary", 8);
++			if (!show && !ordinary)
++				return;
++			cemuLog_log(LogType::Force, "probe: parked {}", ProbeAppState(frame));   // (what the go changes, for the log)
++			if (show)
++			{
++				frame->SetTransparent(255);
++				ProbeBringToFront(frame);
++				frame->Show();
++				frame->Raise();
++				frame->SetFocus();
++			}
++			else
++			{
++				ProbeMakeOrdinary(frame);
++				frame->ShowWithoutActivating();
++			}
++			const wxPoint pos = frame->GetScreenPosition();
++			const wxSize size = frame->GetSize();
++			char line[96];
++			snprintf(line, sizeof line, "shown %d %d %d %d\n", pos.x, pos.y, size.x, size.y);
++			*shown = line;
++			cemuLog_log(LogType::Force, show ? "probe: window shown" : "probe: window made ordinary (opacity 0, not activated)");
++		}
++		if ((*ticks)++ % 5)   // (the state every second)
++			return;
++		if (FILE* o = fopen((state + ".tmp").c_str(), "wb"))
++		{
++			fprintf(o, "%s%s\n", shown->c_str(), ProbeAppState(frame).c_str());
++			fclose(o);
++			rename((state + ".tmp").c_str(), state.c_str());
++		}
++	});
++	timer->Start(200);
++}
 +
  bool CemuApp::OnInit()
  {
@@ -812,7 +1162,7 @@ index 98a3fc4..d76372e 100644
  #if __WXGTK__
  	GTKSuppressDiagnostics(G_LOG_LEVEL_MASK & ~G_LOG_FLAG_FATAL);
  #endif
-@@ -378,7 +411,16 @@ bool CemuApp::OnInit()
+@@ -378,7 +549,17 @@ bool CemuApp::OnInit()
  	HotkeySettings::Init(m_mainFrame);
  
  	SetTopWindow(m_mainFrame);
@@ -824,12 +1174,27 @@ index 98a3fc4..d76372e 100644
 +		m_mainFrame->SetTransparent(0);
 +		m_mainFrame->ShowWithoutActivating();
 +		ProbeKeepInBackground();   // (again: wx may have reset the policy while making the frame)
++		ProbeWindowReqStart(m_mainFrame);
 +	}
 +	else
 +		m_mainFrame->Show();
  
  #if ( BOOST_OS_LINUX || BOOST_OS_BSD ) && HAS_WAYLAND
  	if (wxWlIsWaylandWindow(m_mainFrame))
+diff --git a/src/gui/wxgui/CemuApp.h b/src/gui/wxgui/CemuApp.h
+index 978123d..33cb5aa 100644
+--- a/src/gui/wxgui/CemuApp.h
++++ b/src/gui/wxgui/CemuApp.h
+@@ -11,6 +11,9 @@ class CemuApp : public wxApp
+ public:
+ 	bool OnInit() override;
+ 	int OnExit() override;
++#if BOOST_OS_MACOS
++	void OSXOnDidFinishLaunching() override;   // (probes: a parked run never activates itself at launch)
++#endif
+ 
+ 	void OnAssertFailure(const wxChar* file, int line, const wxChar* func, const wxChar* cond, const wxChar* msg) override;
+ 	int FilterEvent(wxEvent& event) override;
 diff --git a/src/gui/wxgui/MainWindow.cpp b/src/gui/wxgui/MainWindow.cpp
 index db4dfbe..fa1a848 100644
 --- a/src/gui/wxgui/MainWindow.cpp
@@ -859,6 +1224,103 @@ index 42b1db2..e8923df 100644
  #endif
  #if HAS_WIIMOTE
  	create_provider<WiimoteControllerProvider>();
+diff --git a/src/input/api/DSU/DSUControllerProvider.cpp b/src/input/api/DSU/DSUControllerProvider.cpp
+index a94aaae..b24520e 100644
+--- a/src/input/api/DSU/DSUControllerProvider.cpp
++++ b/src/input/api/DSU/DSUControllerProvider.cpp
+@@ -20,6 +20,7 @@ DSUControllerProvider::DSUControllerProvider()
+ 	m_running = true;
+ 	m_reader_thread = std::thread(&DSUControllerProvider::reader_thread, this);
+ 	m_writer_thread = std::thread(&DSUControllerProvider::writer_thread, this);
++	probe_keepalive_start();
+ 	request_version();
+ }
+ 
+@@ -34,6 +35,7 @@ DSUControllerProvider::DSUControllerProvider(const DSUProviderSettings& settings
+ 	m_running = true;
+ 	m_reader_thread = std::thread(&DSUControllerProvider::reader_thread, this);
+ 	m_writer_thread = std::thread(&DSUControllerProvider::writer_thread, this);
++	probe_keepalive_start();
+ 	request_version();
+ }
+ 
+@@ -58,11 +60,43 @@ DSUControllerProvider::~DSUControllerProvider()
+ 				cemuLog_log(LogType::Force, "DSUControllerProvider wakeup failed");
+ 		}
+ 		m_reader_thread.join();
++		if (m_probe_keepalive_thread.joinable())
++			m_probe_keepalive_thread.join();
+ 		m_writerJobs.push(nullptr); // wake up writer thread by pushing an empty message
+ 		m_writer_thread.join();
+ 	}
+ }
+ 
++static sint64 probe_now_ms()
++{
++	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++void DSUControllerProvider::probe_keepalive_start()
++{
++	const char* ka = getenv("CEMU_DSU_KEEPALIVE");
++	if (ka && ka[0] == '1')
++		m_probe_keepalive_thread = std::thread(&DSUControllerProvider::probe_keepalive_thread, this);
++}
++
++void DSUControllerProvider::probe_keepalive_thread()
++{
++	SetThreadName("DSU-keepalive");
++	sint64 asked = 0;
++	while (m_running.load(std::memory_order_relaxed))
++	{
++		std::this_thread::sleep_for(std::chrono::milliseconds(100));
++		const sint64 now = probe_now_ms();
++		const uint32 req = m_probe_requested.load(std::memory_order_relaxed);
++		if (!req || now - m_probe_last_rx.load(std::memory_order_relaxed) < 500 || now - asked < 500)
++			continue;
++		asked = now;
++		for (uint8_t i = 0; i < kMaxClients; i++)
++			if (req & (1u << i))
++				m_writerJobs.push(std::make_unique<DataRequest>(m_uid, i));
++	}
++}
++
+ std::vector<std::shared_ptr<ControllerBase>> DSUControllerProvider::get_controllers()
+ {
+ 	std::vector<ControllerPtr> result;
+@@ -228,6 +262,7 @@ void DSUControllerProvider::request_pad_data(uint8_t index)
+ 	if (index >= kMaxClients)
+ 		return;
+ 
++	m_probe_requested.fetch_or(1u << index, std::memory_order_relaxed);
+ 	auto msg = std::make_unique<DataRequest>(m_uid, index);
+ 	m_writerJobs.push(std::move(msg));
+ }
+@@ -282,6 +317,7 @@ void DSUControllerProvider::reader_thread()
+ 			continue;
+ 
+ 		msg = (ServerMessage*)recv_buf.data();
++		m_probe_last_rx.store(probe_now_ms(), std::memory_order_relaxed);
+ 		//		}
+ 		//		catch (const std::exception&)
+ 		//		{
+diff --git a/src/input/api/DSU/DSUControllerProvider.h b/src/input/api/DSU/DSUControllerProvider.h
+index a0a933d..dbedeb5 100644
+--- a/src/input/api/DSU/DSUControllerProvider.h
++++ b/src/input/api/DSU/DSUControllerProvider.h
+@@ -113,4 +113,12 @@ private:
+ 
+ 	std::array<WiiUMotionHandler, kMaxClients> m_motion_handler;
+ 	std::array<uint64, kMaxClients> m_last_motion_timestamp{};
++
++	// probes (CEMU_DSU_KEEPALIVE=1): the slots asked for are asked again every 0.5 s while no packet comes, so a pad server
++	// started (or restarted) after the controller profile loaded still gets the request its stream hangs on
++	std::atomic<uint32> m_probe_requested{0};
++	std::atomic<sint64> m_probe_last_rx{0};
++	std::thread m_probe_keepalive_thread;
++	void probe_keepalive_start();
++	void probe_keepalive_thread();
+ };
 diff --git a/src/input/api/SDL/SDLControllerProvider.cpp b/src/input/api/SDL/SDLControllerProvider.cpp
 index 3aa146a..50832d5 100644
 --- a/src/input/api/SDL/SDLControllerProvider.cpp

@@ -1,0 +1,13 @@
+# R10-S4-EDGESLIDE: Captain Falcon: the sim reaches the end at 0.892, toward Final Destination's left end (x -86.9); the stick let go on the landing tick (357). Fox (port 1) stands.
+# Whether the landing's slide stops at the floor's end (0.11 in) or carries the fighter off it, and how the fall begins.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/es_captain_land.txt out.jsonl --ticks 520
+fighters captain fox
+stage end
+items off
+dummy 1
+270 0 - -0.5 0
+274 0 - 0 0
+300 0 X 0 0
+316 0 - 0 0
+330 0 - -1 0
+357 0 - 0 0

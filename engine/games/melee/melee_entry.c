@@ -34,6 +34,7 @@ static const Entity *leader(const World *w, const Entity *e) { return player_act
 // Player_GetUnk4C: 5 more frames per entering player before it, in slot order (fn_8016D8AC)
 static s32 entry_delay(const World *w, const Entity *e)
 {
+    if (w->entry_together) return 5;   // (a mixed match brings every fighter in at once: the first slot's wait for all)
     s32 n = 1;
     for (s32 p = 0; p < e->fighter.port && p < SM_MAX_PORTS; p++)
         if (w->players[p].n) n++;

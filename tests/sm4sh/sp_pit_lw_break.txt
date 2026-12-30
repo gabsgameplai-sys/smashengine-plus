@@ -1,0 +1,18 @@
+# pit: down special (Guardian Orbitars) held while Ganondorf runs up and lands a forward smash (24%, more than the orbitars' 18 hit points), then a jab: what happens when the orbitars' hit points run out?
+# For the game's frames against ours (R3-S4-PIT: the orbitars' durability, claim sm4sh.pit.orbitar-hp). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pit_lw_break.txt out.jsonl --ticks 600
+fighters pit ganon
+stage end
+items off
+
+300 0 - 0 0
+300 1 - -1 0
+395 0 B 0 -1
+397 0 B 0 0
+408 1 - 0 0
+432 1 A -1 0
+435 1 - 0 0
+480 1 A 0 0
+482 1 - 0 0
+500 1 A 0 0
+502 1 - 0 0

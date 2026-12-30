@@ -484,6 +484,12 @@ static void gravity_update(World *w, Entity *e)
         // Ganondorf's air Flame Choke (SPECIAL_AIR_S_CATCH / _FALL, fn_74d0: set_limit_speed(GRAVITY, explosion_catch_y_max 1.0 / explosion_fall_y_max 5.0)): the fall is cut to the limit at once
         // (the -5 that SET_SPEED_EX gives the fall is -1.0 in the next record, sp_ganon_choke_air 378), the rise is not (2.0 falls by 0.1 a tick); claim ult.ganon.choke-air-fall
         if ((x->status == 483 || x->status == 484) && en->limit[1] > 0.0F && *v < -en->limit[1] && fighter_is(w, e, "ganon", NULL)) *v = -en->limit[1];
+        // A limit the status's own code set (sv_kinetic_energy::set_limit_speed / FighterKineticEnergyGravity::set_limit_speed after the energy's reset) cuts a fall faster than it in the
+        // next record, whoever the fighter: Bayonetta's air Witch Twist resets the gravity to half the fall it starts from (-0.885) and limits it to air_max_speed_y 0.4, -0.4 a record
+        // later (upb_ledge_bayonetta_side 345); Hero's Woosh likewise (upb_ledge_brave_below 364). A rise is not cut (Flame Choke's, above). The setups' own limits stay as they were
+        // (the fighters listed above). A limit of 0 cuts nothing: K. Rool's Propellerpack sets it and falls on, -0.63 then -0.39 (upb_ledge_krool_side 354 ..; claim
+        // ult.kinetic.gravity-status-limit, EXT-LEDGE)
+        if ((en->keep_accel & ULT_EN_LIMIT_SET) && en->limit[1] > 0.0F && x->status != UST_DAMAGE_AIR && !ULT_DFLY(x->status) && *v < -en->limit[1]) *v = -en->limit[1];
     }
     if (x->grav_initial) {
         x->grav_done += *v;
@@ -610,8 +616,14 @@ static void motion_update(World *w, Entity *e)
     if (x->kinetic_type == 67 && x->status == 493 && x->status_frame <= 1 && fighter_is(w, e, "littlemac", NULL)) mx = my = 0.0F;
     // Rising Uppercut in the air (kinetic 69, SPECIAL_HI_JUMP 493): the stick past special_hi_dir_stick_x turns the climb special_hi_dir_mul degrees toward it, from the second record (sp_littlemac_w42g_uppercut_ledge
     // 404: (0, 2.0026) is (-0.6188, 1.9046) with the stick back, 18 degrees; the first record's carried step is unturned). Tier 3, one witness; claim ult.littlemac.uppercut-turn
-    if (x->kinetic_type == 69 && x->status == 493 && x->status_frame >= 2 && fighter_is(w, e, "littlemac", NULL) && sm_absf(x->pad.stick[0]) >= ult_vl(w, e, "param_special_hi", "special_hi_dir_stick_x")) {
-        f32 sn, cs, phi = ult_vl(w, e, "param_special_hi", "special_hi_dir_mul") * (x->pad.stick[0] > 0.0F ? -1.0F : 1.0F) * (ULT_PI / 180.0F);
+    // The rule is the super jump's for every fighter (the kinetic types SUPER_JUMP_PUNCH 67 / _AIR_TRANS 69 read the status's CONST_DIR_STICK_X 0x1000008 and CONST_DIR_MUL 0x1000009,
+    // which super_jump_punch's callers set from their params): Mario's air Super Jump Punch with the stick held back after its turn climbs 12 degrees toward it from its first Trans
+    // step (upb_ledge_mario_below 369: (-1.21, 8.211) is (-2.89, 7.781)), and so catches the ledge ten ticks sooner (397). EXT-LEDGE, claim ult.kinetic.sjp-dir
+    f32 sjp_dx = 0.0F, sjp_dm = 0.0F;
+    const bool sjp_dir = (x->kinetic_type == 67 || x->kinetic_type == 69) && x->status_frame >= (fighter_is(w, e, "littlemac", NULL) ? 2u : 1u) &&
+                         ult_wk_get_float(x, 0x1000008u, &sjp_dx) && ult_wk_get_float(x, 0x1000009u, &sjp_dm) && sjp_dm != 0.0F && sm_absf(x->pad.stick[0]) >= sjp_dx;
+    if (sjp_dir) {
+        f32 sn, cs, phi = sjp_dm * (x->pad.stick[0] > 0.0F ? -1.0F : 1.0F) * (ULT_PI / 180.0F);
         ult_sincos(phi, &sn, &cs);
         f32 tx = mx * cs - my * sn;
         my = mx * sn + my * cs;
@@ -4194,7 +4206,7 @@ static void kinetics_step(World *w, Entity *e)
     }
     if (on(x, ULT_KE_STOP) && mac_rest == 1.0F) {
         UltEnergy *en = &x->en[ULT_KE_STOP];
-        if (!en->keep_accel) en->accel[0] = en->accel[1] = 0.0F;
+        if (!(en->keep_accel & 1)) en->accel[0] = en->accel[1] = 0.0F;
         if (e->situation == SM_GROUND) en->speed[1] = 0.0F;   // (a speed up that a script added on the floor stays for the record of the add only: Lucas's PK Fire, sp_lucas_art 502)
         if (x->status == 486 && fighter_is(w, e, "lucario", NULL) && (en->brake[0] > 0.0F || en->brake[1] > 0.0F)) {
             // Lucario's Extreme Speed rush (SPECIAL_HI_RUSH): its exec sets the stop energy's brake to (brake_deaccel, brake_deaccel) from brake_start_frame and the speed (stable 10, so

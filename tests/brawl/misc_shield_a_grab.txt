@@ -1,0 +1,24 @@
+# shield + A grabs (EXT-SHIELDGRAB, an outside tester's report): Fox (port 0) where he starts, far from an idle Fox. Windows: R held
+# (digital and full analog), A pressed in Guard (330: Catch; Z is attack + guard, so A with the guard held is the same press); R held,
+# Z pressed in Guard (430: Catch); R and A pressed in one tick from Wait (530: Catch); the analog trigger alone (100, no click) and A
+# (630: a jab: Brawl reads no analog trigger, so there is no shield to grab out of).
+#   probes/dolphin/run_probe.py --iso BRAWL_ISO --inputs tests/brawl/misc_shield_a_grab.txt --out out.jsonl --ticks 720
+fighters fox fox
+stage final
+items off
+dummy 1
+
+300 0 R 0 0 0 0 0 255
+330 0 RA 0 0 0 0 0 255
+332 0 R 0 0 0 0 0 255
+350 0 - 0 0
+400 0 R 0 0 0 0 0 255
+430 0 RZ 0 0 0 0 0 255
+432 0 R 0 0 0 0 0 255
+450 0 - 0 0
+530 0 RA 0 0 0 0 0 255
+532 0 - 0 0
+600 0 - 0 0 0 0 0 100
+630 0 A 0 0 0 0 0 100
+632 0 - 0 0 0 0 0 100
+650 0 - 0 0

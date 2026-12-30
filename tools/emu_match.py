@@ -463,11 +463,13 @@ D-Pad/Right = `Pad E`
 DSU_CEMU = dict(L3=1, R3=2, Options=3, Up=4, Right=5, Down=6, Left=7, L2=8, R2=9, L1=10, R1=11, Triangle=12, Circle=13,
                 Cross=14, Square=15)
 def cemu_dsu_map():
-    """The GamePad's VPAD ids to the DSU controller's buttons and axes (AXIS_*/ROT_*/TRIG_* as in CEMU_GC)."""
+    """The GamePad's VPAD ids to the DSU controller's buttons and axes (AXIS_*/ROT_* as in CEMU_GC), laid out as
+    CEMU_GC: Z = ZR (grab), L / R = L / R (shield) from the router's digital L2 / R2 bits (the click or the analog past
+    30%, padlink.h: the point our app's Smash 4 shields at, sm4sh_game.c SM4SH_GC_SHIELD_ANALOG)."""
     m = {VPAD_IDS["A"]: DSU_CEMU["Cross"], VPAD_IDS["B"]: DSU_CEMU["Square"], VPAD_IDS["X"]: DSU_CEMU["Circle"],
          VPAD_IDS["Y"]: DSU_CEMU["Triangle"], VPAD_IDS["Left"]: DSU_CEMU["Left"], VPAD_IDS["Right"]: DSU_CEMU["Right"],
          VPAD_IDS["Down"]: DSU_CEMU["Down"], VPAD_IDS["Up"]: DSU_CEMU["Up"], VPAD_IDS["Plus"]: DSU_CEMU["Options"],
-         VPAD_IDS["R"]: DSU_CEMU["R1"], VPAD_IDS["ZL"]: 42, VPAD_IDS["ZR"]: 43,
+         VPAD_IDS["L"]: DSU_CEMU["L2"], VPAD_IDS["R"]: DSU_CEMU["R2"], VPAD_IDS["ZR"]: DSU_CEMU["R1"],
          VPAD_IDS["LUp"]: 39, VPAD_IDS["LDown"]: 45, VPAD_IDS["LLeft"]: 44, VPAD_IDS["LRight"]: 38,
          VPAD_IDS["RUp"]: 41, VPAD_IDS["RDown"]: 47, VPAD_IDS["RLeft"]: 46, VPAD_IDS["RRight"]: 40}
     return m
@@ -475,7 +477,7 @@ def cemu_dsu_map():
 
 def cemu_padrouter_profile(dsu_port):
     """The GamePad from the router's DSU pad 0, laid out as emu_match's adapter profile (Smash 4's GamePad defaults:
-    Z = R grab, L/R analog = ZL/ZR shield, C-stick = right stick), with the GameCube API's own axis ranges so a stick
+    Z = ZR grab, L/R = L/R shield, C-stick = right stick), with the GameCube API's own axis ranges so a stick
     reads as it does through the adapter (GameCubeController.cpp: axis 1.20, rotation 1.25, trigger 1.07)."""
     entries = "".join(f"\t\t\t<entry>\n\t\t\t\t<mapping>{k}</mapping>\n\t\t\t\t<button>{v}</button>\n\t\t\t</entry>\n"
                       for k, v in sorted(cemu_dsu_map().items()))
@@ -804,14 +806,17 @@ VPAD = dict(A=1, B=2, X=3, Y=4, L=5, R=6, ZL=7, ZR=8, Plus=9, Minus=10, Up=11, D
 AXIS_XP, AXIS_YP, ROT_XP, ROT_YP, TRIG_XP, TRIG_YP, AXIS_XN, AXIS_YN, ROT_XN, ROT_YN = 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
 VPAD_IDS = VPAD
 # A GameCube pad on the adapter (GameCubeController.cpp: buttons A B X Y, d-pad left right down up,
-# Start, Z, R, L; y up = positive) as the GamePad, laid out for Smash 4's GamePad defaults: Z = R (grab),
-# L/R analog = ZL/ZR (shield), C-stick = right stick (smash attacks).
+# Start, Z, R, L; y up = positive) as the GamePad, laid out for Smash 4's GamePad defaults: Z = ZR (grab),
+# L/R analog = L/R (shield), C-stick = right stick (smash attacks). The game's GamePad defaults (probes/cemu/ADDRESSES.md
+# "Input source", found by pressing each button): L/R guard (0x8), ZL/ZR guard|catch (0x18, the grab), as the GameCube
+# pad's L/R and Z are in the game and in our app (sm4sh_game.c input_from_pad). Until 2026-12-28 L/R went to ZL/ZR and Z
+# to R, so the triggers grabbed and Z shielded.
 CEMU_GC = {VPAD["A"]: 0, VPAD["B"]: 1, VPAD["X"]: 2, VPAD["Y"]: 3, VPAD["Left"]: 4, VPAD["Right"]: 5,
-           VPAD["Down"]: 6, VPAD["Up"]: 7, VPAD["Plus"]: 8, VPAD["R"]: 9, VPAD["ZL"]: TRIG_XP, VPAD["ZR"]: TRIG_YP,
+           VPAD["Down"]: 6, VPAD["Up"]: 7, VPAD["Plus"]: 8, VPAD["ZR"]: 9, VPAD["L"]: TRIG_XP, VPAD["R"]: TRIG_YP,
            VPAD["LUp"]: AXIS_YP, VPAD["LDown"]: AXIS_YN, VPAD["LLeft"]: AXIS_XN, VPAD["LRight"]: AXIS_XP,
            VPAD["RUp"]: ROT_YP, VPAD["RDown"]: ROT_YN, VPAD["RLeft"]: ROT_XN, VPAD["RRight"]: ROT_XP}
-# The keyboard (macOS virtual key codes): arrows = stick, X A / Z B / C X / S Y, Q L, W R (grab),
-# A ZL / E ZR (shield), Return +, T F G H d-pad, I J K L right stick.
+# The keyboard (macOS virtual key codes): arrows = stick, X A / Z B / C X / S Y, Q L / W R (shield),
+# A ZL / E ZR (grab), Return +, T F G H d-pad, I J K L right stick.
 CEMU_KEYS = {VPAD["A"]: 7, VPAD["B"]: 6, VPAD["X"]: 8, VPAD["Y"]: 1, VPAD["L"]: 12, VPAD["R"]: 13, VPAD["ZL"]: 0,
              VPAD["ZR"]: 14, VPAD["Plus"]: 36, VPAD["Up"]: 17, VPAD["Left"]: 3, VPAD["Down"]: 5, VPAD["Right"]: 4,
              VPAD["LUp"]: 126, VPAD["LDown"]: 125, VPAD["LLeft"]: 123, VPAD["LRight"]: 124,
@@ -828,6 +833,38 @@ def cemu_profile(gc):
             f"\t\t</mappings>\n\t</controller>\n</emulated_controller>\n")
 
 
+def relay_probe_lines(log, prefix, proc):
+    """Print the emulator log's lines that start with `prefix` (our probe's own lines; the emulator's other output may hold key
+    material and stays in the log) as they appear, until the emulator ends."""
+    pos = 0
+    while proc.poll() is None:
+        try:
+            with open(log, errors="replace") as f:
+                f.seek(pos)
+                text = f.read()
+                pos = f.tell()
+        except OSError:
+            text = ""
+        for line in text.splitlines():
+            if line.startswith(prefix):
+                note("sm4sh: " + line[len(prefix):])
+        time.sleep(0.5)
+
+
+def cemu_profile_before_1228():
+    """The adapter profile cemu_profile(True) wrote before 2026-12-28 (L/R to ZL/ZR, Z to R: the triggers grabbed), so a
+    session replaces it with today's while a profile changed in Cemu's input dialog stays."""
+    m = dict(CEMU_GC)
+    del m[VPAD["L"]], m[VPAD["R"]], m[VPAD["ZR"]]
+    m.update({VPAD["R"]: 9, VPAD["ZL"]: TRIG_XP, VPAD["ZR"]: TRIG_YP})
+    entries = "".join(f"\t\t\t<entry>\n\t\t\t\t<mapping>{k}</mapping>\n\t\t\t\t<button>{v}</button>\n\t\t\t</entry>\n"
+                      for k, v in sorted(m.items()))
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<emulated_controller>\n\t<type>Wii U GamePad</type>\n'
+            f"\t<toggle_display>0</toggle_display>\n\t<controller>\n\t\t<api>GameCube</api>\n\t\t<uuid>0_0</uuid>\n"
+            f"\t\t<display_name>Controller 1</display_name>\n\t\t<rumble>0</rumble>\n\t\t<mappings>\n{entries}"
+            f"\t\t</mappings>\n\t</controller>\n</emulated_controller>\n")
+
+
 def xml_set(text, tag, value):
     return re.sub(rf"<{tag}>[^<]*</{tag}>", f"<{tag}>{value}</{tag}>", text, count=1)
 
@@ -837,19 +874,59 @@ def sm4sh(a, ports, script, env):
     lib = os.path.join(lib_dir, "sm4sh_probe.dylib")
     srcs = [os.path.join(ROOT, "probes/cemu", f) for f in os.listdir(os.path.join(ROOT, "probes/cemu"))
             if f.endswith((".c", ".h"))]
-    if newer(lib, *srcs):
-        run_quiet([os.path.join(ROOT, "probes/cemu/build.sh"), lib_dir], os.path.join(TMP, "cemu_probe.build.log"))
+    import fcntl
+    os.makedirs(TMP, exist_ok=True)
+    with open(os.path.join(TMP, "cemu_probe.build.lock"), "w") as lk:   # (a warm pool's runs may start together)
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        if newer(lib, *srcs):
+            run_quiet([os.path.join(ROOT, "probes/cemu/build.sh"), lib_dir], os.path.join(TMP, "cemu_probe.build.log"))
     cfg = os.path.join(CACHE, "cemu-padrouter" if a.padrouter else "cemu")
-    settings = os.path.join(cfg, "settings.xml")
     user_settings = os.path.join(HOME, "Library/Application Support/Cemu/settings.xml")
+    exe = os.path.join(EMU, "cemu/bin/Cemu_release")
+    sp = None
+    if a.park:
+        # the playtest's warm pool (docs/PLAYTEST.md "Warm pool"): a pool slot of its own (settings, user and cache folders, a
+        # bundle with its own Metal cache; tools/emu_bg.py), taken with at most 20 s of waiting; its settings are the session's
+        # (a fresh copy of the play settings below), its window invisible and inert and its sound muted until the go
+        import atexit
+        import emu_bg
+        if not emu_bg.cemu_has_pool(exe):
+            die("warm pool: this Cemu has no CEMU_USER_DIR / CEMU_MUTE_REQ / CEMU_PROBE_WINDOW_REQ: rebuild it from its probes "
+                "branch (probes/emulators/cemu.patch)")
+        ok, free = emu_bg.cemu_pool_disk_ok()
+        if not ok:
+            die(f"warm pool: {free:.0f} GB free on the slots' volume, under the {emu_bg.POOL_MIN_FREE_GB} GB stop line")
+        want = [int(x) for x in a.pool_slots.split(",") if x.strip()] if a.pool_slots else emu_bg.cemu_pool_slots()
+        slot = emu_bg.cemu_slot_acquire(want, wait=20, note="emu_match sm4sh --park " + script)
+        if slot is None:
+            die(f"warm pool: no Cemu pool slot free ({', '.join(map(str, want))}; locks /tmp/smashengine/cemu.pool<n>.lock.d)")
+        atexit.register(emu_bg.cemu_slot_release, slot)
+        sp = emu_bg.cemu_slot_prepare(slot)
+        a.cemu_slot, a.pool_slot = slot, slot
+        a.pool_bundle = emu_bg.cemu_pool_slot_bundle(slot)
+        seeded = emu_bg.cemu_pool_seed_shaders(slot)
+        if seeded:
+            note(f"warm pool: the shader caches seeded from the shared ones ({', '.join(seeded)})")
+        base = os.path.join(cfg, "settings.xml")
+        if not os.path.exists(base):
+            base = os.path.join(CACHE, "cemu", "settings.xml")
+        cfg = sp["config"]
+        shutil.copy(base if os.path.exists(base) else user_settings, os.path.join(cfg, "settings.xml"))
+        note(f"sm4sh: Cemu pool slot {slot} ({sp['root']})")
+    settings = os.path.join(cfg, "settings.xml")
     if not os.path.exists(settings):   # first run: start from the user's settings (graphics, game paths), never keys.txt
         os.makedirs(cfg, exist_ok=True)
         plain = os.path.join(CACHE, "cemu", "settings.xml")
         shutil.copy(plain if a.padrouter and os.path.exists(plain) else user_settings, settings)
     text = read(settings)
-    vol = "0" if a.mute else "50"
+    # (a playtest's Cemu with the probes build's live mute is at the user's volume and muted through CEMU_MUTE_REQ, so the
+    # router can unmute it; a headless run's, or one without the live mute, at volume 0)
+    live_mute = a.padrouter and not a.headless and emu_bg_has_pool(exe)
+    vol = "0" if a.mute and not live_mute else "50"
     text = xml_set(xml_set(text, "TVVolume", vol), "PadVolume", "0")
     text = xml_set(text, "fullscreen", "false")
+    if a.park:
+        text = xml_set(xml_set(text, "mlc_path", ""), "play_boot_sound", "false")   # (the slot's own mlc01; never a sound at boot)
     if a.window:   # (the game draws in the main window; the GamePad's own window stays shut)
         text = xml_set(place_cemu(text, a.window), "open_pad", "false")
     write_if_changed(settings, text)
@@ -859,8 +936,8 @@ def sm4sh(a, ports, script, env):
     want_api = "Keyboard" if a.no_pads else "GameCube"
     if a.padrouter:   # the router's DSU pad 0 (ours, rewritten every run)
         write_if_changed(prof, cemu_padrouter_profile(a.dsu_port))
-    elif not os.path.exists(prof) or f"<api>{want_api}</api>" not in read(prof):
-        write_if_changed(prof, cemu_profile(not a.no_pads))
+    elif not os.path.exists(prof) or f"<api>{want_api}</api>" not in read(prof) or read(prof) == cemu_profile_before_1228():
+        write_if_changed(prof, cemu_profile(not a.no_pads))   # (our own adapter profile from before the shield fix is replaced)
     # player 2: Smash 4 makes a port human only when its controller is connected, so --human 2 connects a Pro Controller
     # (the router's DSU pad 1, the adapter's port 2, or with --no-pads a keyless one) and the probe makes the port's
     # record human; otherwise no controller1.xml, and the play route's player 2 is a CPU
@@ -874,12 +951,53 @@ def sm4sh(a, ports, script, env):
     extra = os.environ.get("EMU_MATCH_CEMU_ARGS", "")
     if a.padlog:
         extra += " padlog=1"
+    if a.park:
+        extra += f" park={sp['probe']}"
+    # the router's place command (docs/PLAYTEST.md "place", §15): the marks for the probe (place_frame in sm4sh_probe.c) and the
+    # router subscription that hands it the router's count through a file (PlaceBridge, as for Ultimate's plugin); play mode with
+    # the router only, so traces never see either. A parked Cemu subscribes at its go (the router of the session that takes it).
+    marks = resolve_marks("sm4sh", a.stage_resolved)
+    if marks and a.padrouter:
+        seq = os.path.join(sp["probe"] if a.park else TMP, "place.seq")
+        if os.path.exists(seq):
+            os.remove(seq)
+        extra += f" marks={marks} placeseq={seq}" + (" placelog=1" if a.placelog else "")
+        start_bridge = lambda: PlaceBridge(a.router_port, seq)
+        if a.park:
+            a.park_bridge = start_bridge
+        else:
+            start_bridge()
+        note(f"sm4sh: place marks {marks} (router port {a.router_port})")
     env.update(CEMU_PROBE=lib, CEMU_PROBE_ARGS=f"script={script} direct=1 play=1 {extra}".strip(), CEMU_CONFIG_DIR=cfg)
     if a.no_pads or a.padrouter:
         env["CEMU_NO_GC_ADAPTER"] = "1"
+    if a.headless or a.shot_exit:   # (scripted runs, tests: the window at opacity 0, never focused; no SDL HID init: probes/cemu/ADDRESSES.md)
+        env.update(CEMU_PROBE_PARK_WINDOW="1", SMASH_NO_HID="1")
     cwd = os.path.join(cfg, "cwd")   # Cemu may write files (a keys.txt template) into its cwd
+    if a.park:
+        # (the probes build: its own user and cache folders; the live mute, booted muted (the go unmutes it); the window at
+        # opacity 0, never activated, until window.req says "show" (the go); SMASH_NO_HID: no SDL joystick init to hang on)
+        a.park_dirs = (sp["probe"], sp["probe"])
+        a.park_window = not a.headless   # (a headless run's window is never shown: tests)
+        mute_req = os.path.join(sp["probe"], "mute.req")
+        with open(mute_req, "w") as f:
+            f.write("1\n")
+        env.update(CEMU_USER_DIR=sp["user"], CEMU_CACHE_DIR=sp["cache"], CEMU_MUTE_REQ=mute_req, CEMU_PROBE_PARK_WINDOW="1",
+                   CEMU_PROBE_WINDOW_REQ=os.path.join(sp["probe"], "window.req"), CEMU_GPU_IDLE_NAP="1", CEMU_DSU_KEEPALIVE="1",
+                   SMASH_NO_HID="1")
+        if a.headless:   # (tests: no audio device opened at all, the mix to a scratch file removed at the end)
+            wav = os.path.join(sp["probe"], "audio.wav")
+            env["CEMU_AUDIO_WAV"] = wav
+            atexit.register(lambda: os.path.exists(wav) and os.remove(wav))
+        cwd = sp["cwd"]
+    elif live_mute:
+        # the live mute (docs/PLAYTEST.md "Sound"): the router writes mute.req in the play settings' folder
+        mute_req = os.path.join(cfg, "mute.req")
+        with open(mute_req, "w") as f:
+            f.write("1\n" if a.mute else "0\n")
+        env["CEMU_MUTE_REQ"] = mute_req
     os.makedirs(cwd, exist_ok=True)
-    cmd = [os.path.join(EMU, "cemu/bin/Cemu_release"), "-g", os.path.join(STUFF, "smash_wiiu_dlc.wua")]
+    cmd = [exe, "-g", os.path.join(STUFF, "smash_wiiu_dlc.wua")]
 
     def shot(proc):
         out = os.path.join(TMP, "sm4sh_shot.png")
@@ -887,6 +1005,12 @@ def sm4sh(a, ports, script, env):
     log = os.path.join(TMP, "sm4sh.log")
     shot.ready = (lambda: os.path.exists(log) and "direct: starting the match" in read(log), 12)
     return cmd, env, cwd, shot if a.shot else None
+
+
+def emu_bg_has_pool(exe):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import emu_bg
+    return emu_bg.cemu_has_pool(exe)
 
 
 # ---------------------------------------------------------------------------------------------- Eden
@@ -1187,17 +1311,19 @@ def ultimate(a, ports, script, env):
 
 
 class Park:
-    """--park (docs/PLAYTEST.md "Warm pool"): a pooled Eden held at the match's first fighter frame (the plugin's run flag `park`,
-    probes/switch/plugin/src/park.rs). poll() runs from the main wait: it says each boot step as the plugin's debug.log shows it
-    ("park: step NAME T s": the launcher shows them) and once when the plugin waits ("park: ready"), carries out a go asked for
-    by SIGUSR1 (the handler only sets a flag), watches the boot, and returns True when emu_match should end (its parent is gone:
-    a launcher that crashed or was killed, so no orphan Eden keeps its slot; or --prewarm's pipelines are built) or an exit
-    code (the boot failed twice).
+    """--park (docs/PLAYTEST.md "Warm pool"): a pooled emulator held at the match's first fighter frame: Eden (Ultimate: the
+    plugin's run flag `park`, probes/switch/plugin/src/park.rs) or Cemu (Smash 4: the probe's park=, probes/cemu/sm4sh_probe.c).
+    poll() runs from the main wait: it says each boot step as the emulator's log shows it (Eden: the plugin's debug.log; Cemu:
+    its own output) ("park: step NAME T s": the launcher shows them) and once when the probe waits ("park: ready"), carries out
+    a go asked for by SIGUSR1 (the handler only sets a flag), watches the boot, and returns True when emu_match should end (its
+    parent is gone: a launcher that crashed or was killed, so no orphan emulator keeps its slot; or --prewarm's caches are
+    built) or an exit code (the boot failed twice).
 
-    The boot watch: an Eden that dies, or has not reached the match's first frame `timeout` seconds after its launch, is killed
-    by its exact pid and launched again in the same slot, once; a second failure ends emu_match with exit 3 (the launcher then
-    starts that fighter again). The timeout is 90 s once the slot's Metal compiler cache is warm (a boot takes 15-20 s), 240 s
-    before (its first boot builds the cache: 65-110 s), --boot-timeout (or EMU_MATCH_BOOT_TIMEOUT) otherwise."""
+    The boot watch: an emulator that dies, or has not reached the match's first frame `timeout` seconds after its launch, is
+    killed by its exact pid and launched again in the same slot, once; a second failure ends emu_match with exit 3 (the
+    launcher then starts that fighter again). The timeout is 90 s once the slot's Metal compiler cache is warm (an Eden boot
+    takes 15-20 s, a Cemu one about 20), 240 s before (an Eden slot's first boot builds the cache: 65-110 s),
+    --boot-timeout (or EMU_MATCH_BOOT_TIMEOUT) otherwise."""
 
     WARM_TIMEOUT, COLD_TIMEOUT = 90.0, 240.0
 
@@ -1206,18 +1332,45 @@ class Park:
         self.a, self.proc, self.relaunch = a, proc, relaunch
         self.probe, self.run = a.park_dirs
         self.t0, self.ready, self.asked, self.gone, self.started = time.time(), False, False, False, False
-        self.seen = {}   # the boot's steps (BOOT_STEPS) with the time each first showed in the plugin's debug.log
+        self.seen = {}   # the boot's steps (BOOT_STEPS) with the time each first showed in the emulator's log
         self.parent = os.getppid()
         self.retried = False
+        self.cemu = a.game == "sm4sh"
+        self.emu = "Cemu" if self.cemu else "Eden"
+        self.slot = a.cemu_slot if self.cemu else a.eden_slot
+        self.steps = self.CEMU_BOOT_STEPS if self.cemu else self.BOOT_STEPS
+        self.warm_step = "plugin"   # (Eden: past it the slot's Metal compiler cache is warm)
+        self.log_from = 0   # (Cemu: where this launch's lines start in its log)
         self.windowed = bool(getattr(a, "pool_bundle", None))
-        self.warm = not self.windowed or emu_bg.eden_pool_metal_warm(a.eden_slot, a.pool_bundle)
+        # (a Cemu pool slot's first boot takes what the later ones take, 12-13 s: probes/cemu/ADDRESSES.md "Warm pool")
+        self.warm = self.cemu or not self.windowed or self._metal_warm()
         self.timeout = (a.boot_timeout or float(os.environ.get("EMU_MATCH_BOOT_TIMEOUT") or 0)   # (the env: tests)
                         or (self.WARM_TIMEOUT if self.warm else self.COLD_TIMEOUT))
         self._slot_file()
-        note(f"park: Eden {proc.pid} booting in slot {a.eden_slot}"
+        note(f"park: {self.emu} {proc.pid} booting in slot {self.slot}"
              f"{'' if self.warm else ' (its first boot: the Metal compiler cache is built, about a minute more)'}; "
              f"the match waits at its start until SIGUSR1")
         self._test_hooks()
+
+    def _metal_warm(self, mark=False):
+        import emu_bg
+        return emu_bg.eden_pool_metal_warm(self.slot, self.a.pool_bundle, mark=mark)
+
+    def _set_pid(self):
+        import emu_bg
+        (emu_bg.cemu_slot_set_pid if self.cemu else emu_bg.eden_slot_set_pid)(self.slot, self.proc.pid)
+
+    def _log_text(self):
+        path = self.a.emu_log if self.cemu else os.path.join(self.probe, "debug.log")
+        try:
+            with open(path, "rb") as f:
+                if self.cemu:
+                    if os.path.getsize(path) < self.log_from:   # (the relaunch truncated it)
+                        self.log_from = 0
+                    f.seek(self.log_from)
+                return f.read().decode(errors="replace")
+        except OSError:
+            return ""
 
     def _test_hooks(self):
         # tests (tools/test_eden_pool.py): EMU_MATCH_TEST_BOOT=stall freezes the first launch (SIGSTOP), =die kills it, so the
@@ -1225,17 +1378,17 @@ class Park:
         how = os.environ.get("EMU_MATCH_TEST_BOOT") if not self.retried else None
         if how == "stall":
             os.kill(self.proc.pid, signal.SIGSTOP)
-            note(f"park: test: Eden {self.proc.pid} frozen (EMU_MATCH_TEST_BOOT=stall)")
+            note(f"park: test: {self.emu} {self.proc.pid} frozen (EMU_MATCH_TEST_BOOT=stall)")
         elif how == "die":
             os.kill(self.proc.pid, signal.SIGKILL)
-            note(f"park: test: Eden {self.proc.pid} killed (EMU_MATCH_TEST_BOOT=die)")
+            note(f"park: test: {self.emu} {self.proc.pid} killed (EMU_MATCH_TEST_BOOT=die)")
 
     def _slot_file(self):
         if self.a.slot_file:
             tmp = self.a.slot_file + ".tmp"
             with open(tmp, "w") as f:
-                f.write(json.dumps({"slot": self.a.eden_slot, "probe": self.probe, "eden_pid": self.proc.pid,
-                                    "windowed": self.windowed}) + "\n")
+                f.write(json.dumps({"slot": self.slot, "probe": self.probe, "emu": self.emu, "emu_pid": self.proc.pid,
+                                    "eden_pid": self.proc.pid, "windowed": self.windowed}) + "\n")
             os.replace(tmp, self.a.slot_file)
 
     def ask(self):
@@ -1253,13 +1406,20 @@ class Park:
     def _tell_go(self):
         if not self.a.mute:
             self._write("mute.req", "0\n")   # (booted muted: heard from the go, as a cold start is; the router mutes it live)
-        if getattr(self.a, "park_window", False) and not os.environ.get("EMU_MATCH_TEST_NO_SHOW"):
+        if os.environ.get("EMU_MATCH_TEST_ORDINARY") and self.cemu:
+            # (tests, Cemu: the go's app and window changes without the opacity, the activation or the focus, so a headless
+            # test can read window.state's "state ..." line for what a shown pooled Cemu is when another app has the focus)
+            self._write("window.req", "ordinary\n")
+        elif getattr(self.a, "park_window", False) and not os.environ.get("EMU_MATCH_TEST_NO_SHOW"):
             self._write("window.req", "show\n")   # (EMU_MATCH_TEST_NO_SHOW: tests on a display somebody uses keep it invisible)
 
     # where an Ultimate boot's time goes (probes/switch/NOTES.md "Warm pool"): a line of the plugin's debug.log per step
     BOOT_STEPS = (("plugin", "smashprobe: main"), ("system startup", "scene+ [SystemInitSaveScene"),
                   ("lua2cpp_common", "common loaded"), ("title", "scene+ [TitleScene"), ("demo taken over", "launch taken over"),
                   ("match built", "player entries fixed at MeleeScene"), ("first fighter frame", "park: waiting"))
+    # a Smash 4 boot's (probes/cemu/ADDRESSES.md "Warm pool"): lines of Cemu's own output
+    CEMU_BOOT_STEPS = (("game loaded", "[probe] cross_f build"), ("title", "[probe] direct: starting the match"),
+                       ("match built", "[probe] player 0: select id"), ("first fighter frame", "[probe] park: waiting"))
 
     def _retry(self, why):
         """Kill the boot by its exact pid and launch it again in the slot, once; False when it was already retried."""
@@ -1274,40 +1434,46 @@ class Park:
                 break
             time.sleep(0.1)
         if self.retried:
-            note(f"park: {why}; Eden {old} killed; the boot failed twice, giving up (the session starts cold)")
+            note(f"park: {why}; {self.emu} {old} killed; the boot failed twice, giving up (the session starts cold)")
             return False
         self.retried = True
-        for name in ("parked", "debug.log", "window.req", "mute.req", "window.state"):
+        for name in ("parked", "debug.log", "window.req", "mute.req", "window.state", "mute.state", "park.go"):
             try:
                 os.remove(os.path.join(self.probe, name))
             except OSError:
                 pass
+        if self.cemu:   # (Cemu boots heard without its mute.req; a killed boot may leave its pipeline cache corrupt)
+            self._write("mute.req", "1\n")
+            moved = emu_bg.cemu_pool_recover_cache(self.slot) if "corrupt" in self._log_text() else []
+            if moved:
+                note(f"park: the slot's pipeline cache was corrupt; moved aside ({', '.join(moved)})")
+            try:
+                self.log_from = os.path.getsize(self.a.emu_log)
+            except OSError:
+                self.log_from = 0
         self.proc = self.relaunch()
         self.t0, self.seen = time.time(), {}
-        emu_bg.eden_slot_set_pid(self.a.eden_slot, self.proc.pid)
+        self._set_pid()
         self._slot_file()
-        if self.gone:   # (the go came already: the new Eden goes on through its match start, heard and shown)
+        if self.gone:   # (the go came already: the new emulator goes on through its match start, heard and shown)
+            open(os.path.join(self.run, "park.go"), "w").close()
             self._tell_go()
-        note(f"park: retry: {why}; Eden {old} killed, Eden {self.proc.pid} booting in slot {self.a.eden_slot} (the one retry)")
+        note(f"park: retry: {why}; {self.emu} {old} killed, {self.emu} {self.proc.pid} booting in slot {self.slot} (the one retry)")
         return True
 
     def poll(self):
         import emu_bg
         if self.booting():
-            if len(self.seen) < len(self.BOOT_STEPS):
-                try:
-                    with open(os.path.join(self.probe, "debug.log"), errors="replace") as f:
-                        text = f.read()
-                except OSError:
-                    text = ""
-                for name, marker in self.BOOT_STEPS:
+            if len(self.seen) < len(self.steps):
+                text = self._log_text()
+                for name, marker in self.steps:
                     if name not in self.seen and marker in text:
                         self.seen[name] = time.time() - self.t0
                         note(f"park: step {name} {self.seen[name]:.1f} s")
-                        if name == "plugin" and self.windowed:   # (the pipelines are built: the slot's Metal cache is warm now)
-                            emu_bg.eden_pool_metal_warm(self.a.eden_slot, self.a.pool_bundle, mark=True)
-            if self.a.prewarm and "plugin" in self.seen:
-                note(f"prewarm: slot {self.a.eden_slot} warm ({self.seen['plugin']:.1f} s to the plugin)")
+                        if name == self.warm_step and self.windowed and not self.cemu:   # (the pipelines are built: the slot's Metal cache is warm now)
+                            self._metal_warm(mark=True)
+            if self.a.prewarm and self.warm_step in self.seen:
+                note(f"prewarm: slot {self.slot} warm ({self.seen[self.warm_step]:.1f} s to the {self.warm_step})")
                 return True
             try:
                 with open(os.path.join(self.probe, "parked")) as f:
@@ -1316,13 +1482,13 @@ class Park:
                 pass
             if self.ready:
                 note(f"park: ready: waiting at the match's start, {time.time() - self.t0:.1f} s after the launch")
-                note("park: boot: " + ", ".join(f"{n} {self.seen[n]:.1f}" for n, _ in self.BOOT_STEPS if n in self.seen)
+                note("park: boot: " + ", ".join(f"{n} {self.seen[n]:.1f}" for n, _ in self.steps if n in self.seen)
                      + " s after the launch")
             elif self.gone and "first fighter frame" in self.seen:
                 self.started = True
                 note(f"park: the match started {time.time() - self.t0:.1f} s after the launch (the go came while it booted)")
             elif self.proc.poll() is not None:
-                if not self._retry("the Eden ended while booting"):
+                if not self._retry(f"the {self.emu} ended while booting"):
                     return 3
                 self._test_hooks()
             elif time.time() - self.t0 > self.timeout:
@@ -1450,7 +1616,7 @@ def main():
                          "CPU commands (the chord + B / X / Y / A, `padrouter bot`) switch each between that and fighting at "
                          "--cpu-level (docs/PLAYTEST.md §2)")
     ap.add_argument("--speedlog", action="store_true", help="melee, brawl: the probe logs every play tick with its time (the speed tests: ticks per second)")
-    ap.add_argument("--placelog", action="store_true", help="melee, brawl, ultimate: the probe logs the fighters' state each tick after a place command (tests)")
+    ap.add_argument("--placelog", action="store_true", help="melee, brawl, sm4sh, ultimate: the probe logs the fighters' state each tick after a place command (tests)")
     ap.add_argument("--cpulog", action="store_true", help="melee: the probe logs the CPUs' kind, state and place (tests)")
     ap.add_argument("--stock", type=int, metavar="N", help="stocks")
     ap.add_argument("--time", type=int, metavar="M", help="time limit in minutes (0 = none)")
@@ -1489,12 +1655,12 @@ def main():
                          "throughout) instead of the default fast boot: instant disc reads, and unthrottled with the "
                          "sound muted until the match's first tick, then speed 1.0 (docs/PLAYTEST.md)")
     ap.add_argument("--park", action="store_true",
-                    help="ultimate (the playtest's warm pool, docs/PLAYTEST.md \"Warm pool\"): boot in a pool slot of its own and hold "
+                    help="sm4sh, ultimate (the playtest's warm pool, docs/PLAYTEST.md \"Warm pool\"): boot in a pool slot of its own and hold "
                          "the match at its first fighter frame until SIGUSR1 (the go: the match runs on, the window comes "
                          "on screen, the sound and the router's place start); windowed from the agent copy with the window "
-                         "park, or offscreen with --headless; ends by itself when its parent is gone")
-    ap.add_argument("--pool-slots", metavar="N,N,...", help="--park: the slots it may take (default tools/emu_bg.py eden_pool_slots)")
-    ap.add_argument("--slot-file", metavar="FILE", help="--park: written (JSON: slot, probe folder, Eden pid) once the Eden is started")
+                         "park (Cemu: always; with --headless no audio device either), or Eden offscreen with --headless; ends by itself when its parent is gone")
+    ap.add_argument("--pool-slots", metavar="N,N,...", help="--park: the slots it may take (default tools/emu_bg.py eden_pool_slots / cemu_pool_slots)")
+    ap.add_argument("--slot-file", metavar="FILE", help="--park: written (JSON: slot, probe folder, emulator and its pid) once the emulator is started")
     ap.add_argument("--boot-timeout", type=float, metavar="S",
                     help="--park: seconds from the launch to the match's first frame before the boot is killed and retried once "
                          "(default 90 once the slot's Metal compiler cache is warm, 240 before)")
@@ -1511,7 +1677,7 @@ def main():
         return 0
     if a.prewarm:
         if a.game != "ultimate" or a.headless:
-            die("--prewarm: ultimate's windowed pool only")
+            die("--prewarm: ultimate's windowed pool only (a Smash 4 pool slot's first boot takes no longer than the others)")
         a.park, a.mute, a.padrouter = True, True, False
         if not a.pool_slots or "," in a.pool_slots:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1537,8 +1703,8 @@ def main():
         die("give at least --p1")
     if a.cpu_idle and a.game != "melee":
         note(f"{a.game}: --cpu-idle is Melee's only so far (its CPUs fight from the start)")
-    if a.park and (a.game != "ultimate" or a.shot or a.engine):
-        die("--park: ultimate's play route only (no --shot, no --engine)")
+    if a.park and (a.game not in ("sm4sh", "ultimate") or a.shot or a.engine):
+        die("--park: Smash 4's and Ultimate's play routes only (no --shot, no --engine)")
     if a.engine:
         return engine_match(a, ports)
     if a.game in ("sm4sh", "ultimate"):
@@ -1587,6 +1753,9 @@ def main():
     log = os.path.join(TMP, f"{a.game}.log")
     if getattr(a, "eden_slot", None) is not None:   # (slot runs go on at once: each slot its own log)
         log = os.path.join(TMP, f"{a.game}.slot{a.eden_slot}.log")
+    elif getattr(a, "cemu_slot", None) is not None:   # (Smash 4's pool slots: one log each)
+        log = os.path.join(TMP, f"{a.game}.slot{a.cemu_slot}.log")
+    a.emu_log = log
     who = ", ".join(f"P{i + 1} {p['id']}{' (CPU)' if p['cpu'] else ''}" for i, p in enumerate(ports) if p)
     note(f"{a.game}: {who} on {a.stage_resolved}; script {script}; emulator log {log}")
     offscreen = getattr(a, "eden_offscreen", False)
@@ -1614,12 +1783,20 @@ def main():
         with open(log, "w") as lf:
             # the emulator's own output goes to the log only (Cemu and Eden may print key material)
             return subprocess.Popen(cmd, env=env, cwd=cwd, stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
+    if getattr(a, "cemu_slot", None) is not None:   # (`open -o` appends: the boot steps are read from this launch's lines)
+        open(log, "w").close()
     proc = start_emulator()
     note(f"emulator pid {proc.pid} ({time.time() - T_START:.2f} s after emu_match's start)")
     if getattr(a, "eden_slot", None) is not None:   # (the slot's lock names its Eden: eden_running leaves it out)
         import emu_bg
         emu_bg.eden_slot_set_pid(a.eden_slot, proc.pid)
+    elif getattr(a, "cemu_slot", None) is not None:
+        import emu_bg
+        emu_bg.cemu_slot_set_pid(a.cemu_slot, proc.pid)
     park = Park(a, proc, start_emulator) if a.park else None
+    if a.game == "sm4sh":   # the probe's input watch ("sm4sh probe: play: ..."), repeated here: a session's emu_match.out keeps it
+        import threading
+        threading.Thread(target=relay_probe_lines, args=(log, "sm4sh probe: play: ", proc), daemon=True).start()
     if offscreen:   # the window check of run_probe.py --headless (winwatch, read-only): our Eden is killed if it ever owns one
         import importlib.util
         import threading

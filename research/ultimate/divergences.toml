@@ -1945,14 +1945,14 @@ id = "ult.samus.grapple-box"
 behaviour = "Samus's grapple beam is an article (WEAPON_SAMUS_GBEAM, item kind 42 in the probe) whose PULL ends CATCH_PULL / CATCH_DASH_PULL and carries the held fighter; the air lasso (AIR_LASSO 248) has the hook as an article with a hitbox of its own"
 ours = "equal on the five ground recordings and the three air-lasso jumps through the hook's straight flight (ult.samus.grapple-pull, ult.samus.air-lasso); the article itself is not made (tracediff ignores kind 42), the pull is the fitted two-step, the hook is a place on the joint throw"
 reason = "the beam article's code (main) is not lifted: the pull's tip line and the hook's frame-8 curve are fits; open: an airborne victim, a grapple on a shield, the hook meeting a fighter or a ledge, Dark Samus"
-scenarios = ["ultimate/sp_samus_grapple", "ultimate/sp_samus_zair"]
+scenarios = ["ultimate/sp_samus_grapple", "ultimate/sp_samus_zair", "ultimate/shield_a_cmd_samus"]
 
 [[divergence]]
 id = "ult.samus.air-lasso-rope"
 behaviour = "The air lasso's hook from status frame 14 (the reach's end, about 50 from the fighter): it creeps on a rope whose steps depend on more than the fighter's step (sp_samus_zair: 1.673, 0.827, 0.557 out and 0.340, 0.277, 0.269 down; the jump from the top 1.649 out then 0.041 / 0.365 / 0.484 / 0.543 BACK; the running jump 1.679, 0.84, 0.565, 0.432, 0.338 out and 0.18 down)"
 ours = "sp_samus_zair's steps; the two other jumps are compared without the hook's place from 440 / 411 (up to 0.2 a step, 1 .. 2 units after five)"
 reason = "the rope's retraction is the beam article's C++; its length is 51.1 +- 0.15 from a point about 5 below the fighter's feet in all three, which does not fix the speed"
-scenarios = ["ultimate/sp_samus_zair_apex", "ultimate/sp_samus_zair_run"]
+scenarios = ["ultimate/sp_samus_zair_apex", "ultimate/sp_samus_zair_run", "ultimate/shield_a_cmd_samus"]
 
 [[divergence]]
 id = "ult.link.bomb-blast"
@@ -2551,6 +2551,13 @@ behaviour = "Incineroar's Shoulder (sp_gaogaen_whip_la / _lb / _lc): the launche
 ours = "the same count one ulp higher"
 reason = "an ulp of the reaction frame (knockback x damage_frame_mul, then the speed-up factor): the order of the game's float operations is not recoverable from the trace; not worth a special case (CLAUDE.md accuracy rule). Window: hitstun 435-470"
 scenarios = ["ultimate/sp_gaogaen_whip_la", "ultimate/sp_gaogaen_whip_lb", "ultimate/sp_gaogaen_whip_lc"]
+
+[[divergence]]
+id = "ult.hit.stun100-hitstun-ulp"
+behaviour = "Mario's up smash on Fox at 100% (hits_stun_tumble100_*): the hitstun count reads 59.43012 in the game at 419 and 59.430115 here, one float step, for six records (419 .. 424) before both reach the same value"
+ours = "the same count one ulp lower"
+reason = "an ulp of the speed-up's count (as ult.gaogaen.hitstun-ulp): the order of the game's float operations is not recoverable from the trace; not worth a special case (CLAUDE.md accuracy rule). Window: hitstun 419-424. The same scenarios also show the camera's magnifier damage on Fox at 478 (1.2, no attacker: ult.loupe.damage, no camera in the sim), windowed from there"
+scenarios = ["ultimate/hits_stun_tumble100_dodge", "ultimate/hits_stun_tumble100_aerial", "ultimate/hits_stun_tumble100_jump"]
 
 [[divergence]]
 id = "ult.gaogaen.air-failure-blend"
@@ -4043,7 +4050,7 @@ scenarios = ["ultimate/sp_rosetta_nrm_dtilt_jab"]
 [[divergence]]
 id = "ult.w53a.luma-entry"
 behaviour = "The Luma's entry flight (status 0, ticks 4 .. 122: speeds rising 0.15 a tick for twelve ticks, overshooting her, settling 6.8 / 6.4 over her place) and its first 17 ticks of FOLLOW (the front distance easing from 6.7 to 5.0)"
-ours = "it begins at the 6.7 / 5.4 target and plays the entry clip in place; the rows are compared from 140 on"
+ours = "R4-LUMA: its place through the entry is the game's recorded path (claim ult.tico.entry-path, kEntryPath), so the rows are compared from the entrance; before, it began at the 6.7 / 5.4 target and played the entry clip in place"
 reason = "the entry's kinetic target is not read; the place settles to the game's within 0.01 by tick 160. Wave 54a read the follow law backwards over ticks 5 .. 53 of sp_rosetta_nrm_nair_fair (speed = min(0.15 a tick up, 0.08 x distance), the direction the target's): the entry's height target is 6.6077 over her place from tick 13 on, its front target settles at 6.8238 and moves before that (+11.1 at tick 13, through 0 at 16.5, -10.46 at 26, -6.82 from 34): a second moving object, not read"
 scenarios = ["ultimate/sp_rosetta_nrm_dair", "ultimate/sp_rosetta_nrm_dashatk", "ultimate/sp_rosetta_nrm_dtilt_jab", "ultimate/sp_rosetta_nrm_fsmash", "ultimate/sp_rosetta_nrm_grab_f_grab_d", "ultimate/sp_rosetta_nrm_grab_u_grab_b", "ultimate/sp_rosetta_nrm_nair_fair", "ultimate/sp_rosetta_nrm_usmash_dsmash_ftilt", "ultimate/sp_rosetta_w51e_lumashield", "ultimate/sp_rosetta_w51e_starbitshield"]
 
@@ -4144,10 +4151,10 @@ scenarios = ["ultimate/sp_mario_nrm_grab_f_grab_d", "ultimate/sp_mario_nrm_grab_
 
 [[divergence]]
 id = "ult.w53d.luigi-pull-step"
-behaviour = "Luigi's grab (sp_luigi_w53d_grab_f / _b / _d / _u, one stand-off): the held fighter's first pull record (471) takes 1.5267 in x and -1.2100 in y in the game; the sim takes 1.5268 and -1.0523 (the y step of the whole gap; the x step is the fitted 0.2882 of the whole gap, claim ult.w53d.luigi-pull). The plunger's own motion is not made, so the held fighter's first place follows the gap, not the plunger; the throws' victim places agree afterwards. The d and f throws also differ by a fractional motion frame of the thrown clip (17.78135 / 18 at 519 of the d throw, ult.w47e.throw-anim-frame) and one jostle step at 563"
-ours = "the held fighter's first pull step in y (0.157 off) and one fractional frame"
-reason = "one stand-off recorded: the fraction 0.2882 is a fit of a single sample; record the grab at several distances before modelling the plunger (the article is not made: its box rides the throw joint)"
-scenarios = ["ultimate/sp_luigi_w53d_grab_b", "ultimate/sp_luigi_w53d_grab_d", "ultimate/sp_luigi_w53d_grab_f", "ultimate/sp_luigi_w53d_grab_u"]
+behaviour = "Luigi's grab: the pull's first step is closed (PT-ULTLUIGI, claim ult.luigi.plunger-pull: sp_luigi_w53d_grab_* and sp_luigi_pt_grab_* equal the game through the pull). Left: the d throw differs by a fractional motion frame of the thrown clip (17.78135 / 18 at 519 of sp_luigi_w53d_grab_d, 527 .. 531 of sp_luigi_pt_grab_d; ult.w47e.throw-anim-frame) and by the jostle after its landing (563; 569 .. 580)"
+ours = "one fractional frame of the down throw's thrown clip and the jostle after it"
+reason = "the thrown clip's frame is the shared ult.w47e.throw-anim-frame gap"
+scenarios = ["ultimate/sp_luigi_w53d_grab_d", "ultimate/sp_luigi_pt_grab_d"]
 
 [[divergence]]
 id = "ult.w53d.air-special-carry"
@@ -5220,6 +5227,13 @@ reason = "presentation detail (PORTING 9.1): the weapon is not traced (the probe
 scenarios = []
 
 [[divergence]]
+id = "ult.ptrainer.trainer-sounds"
+behaviour = "The Pokemon Trainer's weapon runs its own sound scripts: sound_pchange through a Pokemon Change (the ball's swing, the change's recovery, the ball opening, the new Pokemon's appearance, the ball's recovery and putting away), his voice (the status code's VOICE flag: the line is main's pick), the steps of his run, the taunts and reactions"
+ours = "ult_sound.c ult_sound_ptrainer (PT1228): the six se_ptrainer sounds of sound_pchange at its frames 4, 10, 17, 28, 104, 115, played from his Pokemon; his frame is read off the change as models.c reads it (the leaving body's SPECIAL_LW 0 .. 10, the limbo 11 .. 23, SPECIAL_LW_OUT 24 .. 62 counted at 39 frames, then the status after it), so the last two are lost if the player moves on twice before frame 115. His bank (se_ptrainer, vc_ptrainer, the costume's own) loads with his Pokemon (ult_audio.c setup_files). Not played: his voice, his steps, the taunts and reactions"
+reason = "the Trainer is not simulated (divergence ult.ptrainer.trainer-place); the voice's pick is main's code (no SoundModule call in lua2cpp_ptrainer's status code), not read"
+scenarios = []
+
+[[divergence]]
 id = "ult.inkling.squid-draw"
 behaviour = "Inkling's squid article and her body's hide follow the game scripts' calls and her status code: an interrupted window (a hit in the run, a jump out of the dash) ends as the game's code decides"
 ours = "the windows of claim ult.inkling.squid-form are drawn by her motion and frame: leaving the motion ends the squid and shows the body at once; the squid's own motion is the _r one of her motion's kind at her frame (our draw mirrors for the facing)"
@@ -6211,3 +6225,74 @@ behaviour = "Ultimate's YOSHI_EGG hides the fighter in Yoshi's egg article and p
 ours = "Laid by another game's Yoshi (ult_damage.c ult_xg_egg) the Ultimate fighter runs its own YOSHI_EGG status (timer, mash, break) on Ultimate Yoshi's numbers (claim ult.yoshi.xg-egg-params), shown in the motion it was held in, at rest, with no article."
 reason = "no Ultimate Yoshi to own the egg article and motion; cosmetic only"
 scenarios = []
+
+[[divergence]]
+id = "ult.vfx.dedede-vacuum-frame"
+behaviour = "King Dedede's Inhale wind (DEDEDE_VACUUM on virtualmouth): white tornado sheets standing edge-on in front of him from the floor up, a cyan ribbon inside them."
+ours = "R5-ULT-FX: the frame is the game's (claims ult.vfx.virtual-node, ult.vfx.vnode-no-upright) and every emitter's centre is within 10 units of the game's (fxdrawdiff, extents 14 to 46); the white funnels' geometry maps as the game's, but their texture reads as long level streaks along the axis toward Fox where the game's frames show short upright bands near his mouth (sidebyside 364, 380)"
+reason = "the funnels' texture coordinates (two samplers of ef_krool_tornado03, random offsets 0x2D0, scroll 0x2C0, scale 0x2E4) were not compared with the game's vertex outputs; presentation only"
+scenarios = ["sp_dedede_inhale_miss"]
+
+[[divergence]]
+id = "ult.vfx.combine-mix-encoded"
+behaviour = "A sprite's colour combine 2 mixes colour 1 and colour 0 by the texel in linear light and scales by 0x3B0 (claim ult.vfx.combine-mix-linear); combine 1 and the model emitters' colours are taken to be computed in linear light the same way."
+ours = "Sprites with combine 2 / 3 now mix in linear light (R5-ULT-FX): Pit's entrance feathers are white with a blue rim at tick 60 as the game's, a shade bluer still. Left: combine 1 (colour 0 x texel) multiplies the encoded colour, so its mid-grey texels are darker than the game's; the model emitters (ult_vfx_pbnd.inc) mix their two colours encoded; the few sRGB effect textures are mixed by their encoded texel."
+reason = "combine 1 and the model path were not compared with a game frame in R5-ULT-FX; changing combine 1 brightens most effects' soft edges and needs its own before / after pass"
+scenarios = []
+
+
+[[divergence]]
+id = "ult.entry.ball-flash-early"
+behaviour = "Greninja's and Pikachu's entrance Poke Ball opens with its flash at the tick the Eden frames show (gfx_entry_gekkouga_pacman, gfx_entry_pikachu_gekkouga), once"
+ours = "R5-ULT-FX: both bursts now start on the game's frame (23; claim ult.vfx.entry-request-late) and Pikachu's ball no longer bursts again over 47 .. 60 (claim ult.vfx.weapon-loop-handle-common). Left: the yellow beam behind Pikachu shows from 27 where the game's starts about 30, not traced; the brief's 2 ticks measured 1 against the frames and the draw log"
+reason = "the beam is Pikachu's own entrance set, not compared tick by tick; presentation only"
+scenarios = ["ultimate/gfx_entry_gekkouga_pacman", "ultimate/gfx_entry_pikachu_gekkouga"]
+
+[[divergence]]
+id = "ult.pikmin.entry-walk-timing"
+behaviour = "Olimar's Pikmin walk to their places behind him after the entrance and stop at the ticks the game records (gfx_entry_pacman_pikmin: the first FOLLOW ends at 177, the last TURN at 219, WAIT at 227)"
+ours = "the same states in the same order and facing; the first walk ends 3 ticks early (174), the last turn and wait 1 tick early (218, 226)"
+reason = "the walk speed and the arrival test (ult_ft_pikmin_art.inc FOLLOW) are close but not read from the Pikmin's status code; the order and direction were the bug (claim ult.pikmin.pull-land-turn)"
+scenarios = ["ultimate/gfx_entry_pacman_pikmin"]
+
+[[divergence]]
+id = "ult.vfx.blaster-muzzle-fitted"
+behaviour = "Falco's FALCO_BLASTER_SHOT draws its six emitters (flere2, impact1, ring1, shot1, line1, line2) from their records in the set's frame. The game's draw log of sp_falco_blaster 326 .. 338 (req_follow at 327 on joint 0x031ed91fca, offset -1, 8, 3.5) has its set block at (30.23, 8.41, -1.05) for Falco at x 36 facing left, axes x = +z (toward the camera), y = -x (along the barrel), z = -y, clock 0 on 328; the ring lasts to 336 and the spark dashes (line2, ef_cmn_spark01) fly out ahead of the barrel over 331 .. 336"
+ours = "The muzzle is the fitted builder ult_vfx_blaster.inc (a glow, a full ring of ef_cmn_grade00 and the shot1 flipbook), so the ring is a closed circle where the game's is the record's arc, and line1 / line2 are not drawn at all. Drawn from the records instead (tried in R5-ULT-FX) all six emitters show, shot1 within 3.4 units, but a tick early, the set's origin 7.6 units behind the game's (37.83 against 30.23: the request's offset not turned the game's way) and the dashes flying backwards (25 units off by 332): the muzzle frame ult_vfx_weapon_dir.inc wdir_muzzle_axes is a fit (x up, y along the barrel, z sideways) where the game's is x sideways, y along the barrel, z down. Falco's bolt (FALCO_BLASTER_BULLET flare1_3) still trails the game's by 4.8 units over 331 .. 336 (claim ult.vfx.weapon-stretch: Falco's bolt is not stretched)"
+reason = "moving the three blasters' muzzles off the fitted builder needs the frame, the offset and the start lag changed together and Fox's and Wolf's muzzles compared again; not done in R5-ULT-FX for budget"
+scenarios = ["ultimate/sp_falco_blaster"]
+
+[[divergence]]
+id = "ult.vfx.metaknight-entry-tornado-count"
+behaviour = "Meta Knight's entrance tornado (METAKNIGHT_ENTRY1 whirlwind1 / _back / 2 / 2_back on p_itemmagicpotwind_tornado1, life 24, 0x808 = 5) shows 8 or 9 tornado instances a tick over clock 17 .. 25 in the game's draw log (six draws of 1 or 2 instances)"
+ours = "the four emitters emit one model every 6 frames for as long as the set stands, 10 to 14 alive over the same ticks (16 at full), so the ribbons are denser than the game's; the first instance's place, size and spin are close"
+reason = "which record word thins the game's emission (an interval of about 12, or a shorter life) is not found; presentation only"
+scenarios = []
+
+[[divergence]]
+id = "ult.cliff.upb-sweep-left"
+behaviour = "EXT-LEDGE's up special ledge sweep (every fighter recovering to Final Destination's right ledge with the up special, once from the side and once from below, the stick held toward the stage; 178 Switch recordings): the game's ledge catches, or misses, on its own ticks"
+ours = "148 of the 178 catch (or miss) on the game's tick, 36 match the whole trace. The 30 left part from the game before the ledge in the up special's flight, not in the catch: the air drift during the special or its fall (Captain Falcon, Marth, Lucina, Villager, Isabelle, Sonic, Toon Link, Young Link, Mario from the side, Dr. Mario, Meta Knight from the side, Shulk, Zero Suit Samus from below), Corrin's gravity at the up special's start (-1.09 for -0.5), the turn by the stick in Wario's Corkscrew and Rosalina's Launch Star, Bayonetta's Witch Twist on the stop energy (354), Byleth's and Min Min's tether reach (Master 353 for 359, Min Min 353 for 369), Wolf's Fire Wolf end (377 missed), Luigi's turned catch a record early (349 for 350), Squirtle's Waterfall a record late (390 for 389), Ryu a record late (399 for 398), Dedede, Kirby, Pit and Dark Pit, Inkling, Terry, Ganondorf, Pyra and Steve (the run-off itself differs before the up special for Terry, Ganondorf, Pyra and Steve)"
+reason = "each is its own fighter's motion, not the ledge check; the ledge check's shared causes (the pre's ledge check kind, the status gravity limit, the super jump's stick turn: claims ult.cliff.pre-kind, ult.kinetic.gravity-status-limit, ult.kinetic.sjp-dir) are fixed. The sweep's scripts and recordings are kept off the repo; the 15 passing ones are tests/ultimate/upb_ledge_*"
+scenarios = []
+
+[[divergence]]
+id = "ult.tico.walk-start"
+behaviour = "When she starts or stops walking the game's Luma takes some ticks without her displacement: at her walk's start after the wait's front ease (sp_rosetta_luma_follow 942 .. 943) and at her slide in WAIT after a walk (422 .. 424, 982 .. 984); after a jostle or a grab it does take it (sp_rosetta_nrm_grab_f_grab_d 470 ..). Its approach to 6.7 at a walk's start from rest is also slower than the law's (381 .. 400)."
+ours = "The law adds her displacement in every follow tick: up to 0.27 off in the walks, 0.62 at 944."
+reason = "What turns the displacement off (the Luma's own follow motion, the native pre-update's status table) is not read; a WAIT rule fixed the walk's stops but broke the grab's and the tilt's (R4-LUMA tried it and took it out). tools_luma_place leaves 941 .. 950 out; the suite leaves 381 .. 455 of the Luma's rows out."
+scenarios = ["ultimate/sp_rosetta_luma_follow"]
+
+[[divergence]]
+id = "ult.tico.turn-dash"
+behaviour = "After its turn delay in her turn dash the game's Luma closes on her side faster and drops lower than the law with the dash's drop gives (sp_rosetta_nrm_usmash_dsmash_ftilt 1179 .. 1200: 2.9 above her floor at 1190, ours 4.3)."
+ours = "Up to 1.47 off at 1188 (before R4-LUMA: 2.76 at 1193), back within 0.5 by 1202."
+reason = "The Luma's FOLLOW_DASH status (24) and its target are not read. The suite compares that scenario to 414."
+scenarios = ["ultimate/sp_rosetta_nrm_usmash_dsmash_ftilt"]
+
+[[divergence]]
+id = "ult.luigi.plunger-ground"
+behaviour = "Luigi's ground-grab plunger is a weapon (SHOOT, STOP_GROUND for stop_ground_life 40, EXHAUST, PULL): after its flight it drifts on, falls to the floor and lies there, its 26-joint rope slack and wavy from the Poltergust's nozzle, the cup sitting on its rim; it stays some 20 frames after the grab ends"
+ours = "no weapon in the sim (box 0 rides the measured line, claim ult.luigi.plunger-box). The drawing flies the cup and lays the rope straight from the hand (models.c plunger_ground_tip): six frames of flight, a drift that halves each frame, 16 frames hanging, then a fall to the stage line; the cup keeps its flight's attitude on the floor, the rope does not sag, and both go when the grab's status ends. Against another game's fighter no cup is drawn in the pull"
+reason = "presentation stand-in for an unread weapon (PORTING 9.1); the grab's reach, catch and pull equal the game"
+scenarios = ["ultimate/sp_luigi_pt_grab_whiff", "ultimate/sp_luigi_pt_grab_f"]

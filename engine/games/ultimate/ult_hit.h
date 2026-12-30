@@ -173,6 +173,7 @@ void ult_xg_let_go(World *w, Entity *g, u8 how);
 bool ult_xg_capturable(const World *w, const Entity *v, const Entity *g);
 bool ult_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt);
 void ult_xg_capture(World *w, Entity *v, const Entity *g);
+void ult_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 void ult_xg_egg(World *w, Entity *v, const XEggLay *lay);
 Vec3 ult_xg_hold_anchor(const World *w, const Entity *v);
 void ult_xg_held_hit(World *w, Entity *v, const XHit *h);

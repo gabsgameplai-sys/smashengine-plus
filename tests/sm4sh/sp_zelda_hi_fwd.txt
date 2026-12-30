@@ -1,0 +1,12 @@
+# R2-S4-YOSHIZELDA: Zelda presses B up on the ground (Farore's Wind), then holds the stick forward and up while she is gone: the
+# direction she reappears in.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_zelda_hi_fwd.txt out.jsonl --ticks 700
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0
+400 0 - 1 0.7
+460 0 - 0 0

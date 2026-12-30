@@ -5,7 +5,8 @@
 // clock (the playlist's loop length, `tv_schedule`), so leaving the screen and coming back finds the channel where it would have got to.
 // A cursor resting on the button for TV_HOVER_MS makes the channel's sound rise over TV_FADE_IN_MS while the music falls away over the
 // same time (equal power), and a card (credits.h) names the clip and links to it; leaving the button brings the music back over
-// TV_FADE_OUT_MS and takes the card away. Without the playlist or its files nothing here is active: the theme's art shows as before.
+// TV_FADE_OUT_MS and takes the card away. A clip with no sound track goes live and shows its card the same way, but the music
+// isn't faded out (tv_music_gain stays 1). Without the playlist or its files nothing here is active: the theme's art shows as before.
 // Presentation only, local: nothing here reaches the sim, a replay or the wire.
 #pragma once
 #include "sm_types.h"

@@ -472,8 +472,14 @@ static void throw_enter(World *w, Entity *e, s32 msid)
     melee_anim_step(w, e);
     set_capture_mask(e, 0x1FF);
     if (v) thrown_enter(w, v, vmsid, speed);
+    // Kirby's up throw: neither fighter is KO'd by the blast zones (x2219_b2) until its pause (throw_flags), the jump
+    // taking both past the top
+    if (msid == MS_THROWHI && melee_char(w, e)->base.kind == MELEE_FT_KIRBY) {
+        H(e)->no_blast = 1;
+        if (v) H(v)->no_blast = 1;
+    }
     Entity *xv = xpartner(w, e);
-    if (xv) xg_hold_throwing(w, xv);   // (another game's fighter: no mashing out of the throw)
+    if (xv) xg_hold_thrown(w, e, xv, (u8)idx);   // (another game's fighter: its own thrown pose, no mashing out of the throw; idx is F, B, Hi, Lw as XTHROW_*)
     melee_body_timed_invincible(e, CD(w, x348));   // ftColl_8007B7A4
 }
 
@@ -548,6 +554,10 @@ static void throw_flags(World *w, Entity *e)
                 TN_TIMER(v) = X(e)->anim_frame;
             }
         }
+        if (e->sm.id == MS_THROWHI && melee_char(w, e)->base.kind == MELEE_FT_KIRBY) {
+            h->no_blast = 0;
+            if (v) H(v)->no_blast = 0;
+        }
     }
 }
 
@@ -588,11 +598,30 @@ static void throw_phys(World *w, Entity *e)
     melee_self_from_ground(w, e);
 }
 
-// ref: ftCo_Thrown.c:ftCo_800DE974: the thrown fighter's animation goes on with the thrower's
-static void thrown_resume(Entity *v)
+// ref: ftCo_Thrown.c:ftCo_800DE974: the thrown fighter's animation goes on with the thrower's, a step at once
+// (ftAnim_8006EBA4)
+static void thrown_resume(World *w, Entity *v)
 {
     TN_STOP(v) = 0;
     melee_set_anim_rate(v, 1.0F);
+    melee_anim_step(w, v);
+}
+
+// ref: fn_800DD568 / fn_800DD5EC after their animation steps: the state's animation callback (ftCo_ThrowF_Anim and the
+// others': the script's pause flag, cmd_vars[0], taken now, and the release), then the animation runs on, the thrown fighter's
+// with it, and the thrower stands on the floor it reached (ftCommon_8007D7FC). (Without the callback, the pause flag set by
+// the steps was taken on the next frame instead: the animations stopped there and the thrower stayed airborne on the floor.)
+static void throw_landed(World *w, Entity *e)
+{
+    s32 msid = e->sm.id;
+    throw_anim(w, e);
+    if (e->sm.id != msid) return;   // (the callback ended the throw: the next state is in charge)
+    melee_set_anim_rate(e, 1.0F);
+    FT_X4(e) = 0;
+    FT_X8(e) = 1;
+    Entity *v = partner(w, e);
+    if (v) thrown_resume(w, v);
+    melee_land_from_air(w, e);   // ftCommon_8007D7FC
 }
 
 // ref: ftCo_ThrowF_Coll and the other throws' (the same): in the air, stopped for the release, a landing restarts the
@@ -606,17 +635,13 @@ static void throw_coll(World *w, Entity *e)
             if (melee_env_air(w, e, 0, true)) {   // ft_80083C00 -> fn_800DD568
                 melee_set_anim_rate(e, 1.0F);
                 melee_anim_step(w, e);
+                throw_landed(w, e);
             }
         } else if (FT_X8(e) == 0) {
             if (melee_env_air(w, e, 0, false)) {   // ft_80083CE4(fn_800DD6E4) -> fn_800DD5EC
                 // (the game loops until the script sets cmd_vars[0]; bounded here by the motion's length)
                 for (s32 n = 0; CMD_VAR(e, 0) == 0 && melee_anim_remaining(e) && n < 1000; n++) melee_anim_step(w, e);
-                melee_set_anim_rate(e, 1.0F);
-                FT_X4(e) = 0;
-                FT_X8(e) = 1;
-                Entity *v = partner(w, e);
-                if (v) thrown_resume(v);
-                melee_land_from_air(w, e);   // ftCommon_8007D7FC
+                throw_landed(w, e);
             }
         } else {
             melee_env_air(w, e, 0, true);   // ft_80083B68
@@ -1292,6 +1317,22 @@ void melee_xg_capture(World *w, Entity *v, const Entity *g)
 
 void melee_xg_held(World *w, Entity *v) { melee_anim_step(w, v); }
 
+// Another game's throw has begun (sm_xhit.h XgRules.thrown): ThrownF / B / Hi / Lw on its own animation and script (thrown_enter's,
+// with no thrower of ours to lend its subaction: the victim's own stands in, as for a thrower without a parts clip), in the air
+// so the hold point carries it (thrown_enter's XRotN pin)
+void melee_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir)
+{
+    (void)g;
+    MeleeHit *h = H(v);
+    melee_to_air(v);
+    melee_change_motion(w, v, MS_THROWNF + (dir <= XTHROW_LW ? dir : XTHROW_F), MF_NONE, 0.0F, 1.0F, 0.0F);
+    TN_STOP(v) = 0;
+    set_capture_mask(v, 0x1FF);
+    s32 hip = melee_part_joint(w, v, FTPART_HIPN);
+    if (hip >= 0) h->hip_smooth = v->pose.bone[hip].t;
+    melee_anim_step(w, v);
+}
+
 // the root joint follows the position (as the end of procUpdate sets it: HSD_JObjSetTranslate)
 void melee_xg_pinned(World *w, Entity *v)
 {
@@ -1341,9 +1382,11 @@ void melee_xg_release(World *w, Entity *v, u8 how, const XHit *x)
         return;
     }
     set_capture_mask(v, 0);
-    // its collision didn't run while held: its ECB history starts again where it stands (place_freed)
+    // its collision didn't run while held: its ECB history starts again where it stands (place_freed); a throw's release takes
+    // the plain air collision as a Melee thrower's does (ftCo_800DDDE4), from its own centre: a hold point under the floor
+    // (Brawl's ThrowN, SSB64 Kirby's back throw) put it there, and the launch's first collision landed it at once (DownBound)
     v->pose.bone[0].t = v->posture.pos;
-    place_freed(w, v, v, v->posture.pos, false);
+    place_freed(w, v, v, v->posture.pos, how == XREL_THROW && x);
     if (how == XREL_CUT) {
         capturecut_enter(w, v);
         return;

@@ -81,6 +81,8 @@ const ThemeDef *themeplay_room_def(ThemePlayer *tp, const FSession *s);
 bool themeplay_folder(const ThemePlayer *tp, char *out, size_t n);
 // The games' music is muted now (the theme's plays).
 bool themeplay_mutes_game_music(const ThemePlayer *tp);
+// The theme's music has a source playing now (a file, a video's sound, a game's track; false: silence or none).
+bool themeplay_music_on(const ThemePlayer *tp);
 // The results screen's music is the game's own (the winner's victory jingle, then the results theme: frontend/resmusic.h, set by
 // audio.c each frame before themeplay_frame): the theme plays none there and mutes nothing. Off: its menu music plays as before.
 void themeplay_yield_results(ThemePlayer *tp, bool yield);

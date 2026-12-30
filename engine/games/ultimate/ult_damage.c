@@ -2891,6 +2891,17 @@ void ult_xg_capture(World *w, Entity *v, const Entity *g)
     v->hit.reflect.mode = 0;
 }
 
+// Another game's throw has begun (sm_xhit.h XgRules.thrown): THROWN on its own thrown_f / _b / _hi / _lw (the thrower's file lends
+// the clip at home, claim ult.grab.thrown-clip; with no Ultimate thrower its own file's, ult_motion_def), at rate 1. No thrower of
+// ours constrains it (captured_by stays -1: ult_thrown_place leaves it to the hold point)
+void ult_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir)
+{
+    (void)g;
+    static const char *const kMotion[4] = { "thrown_f", "thrown_b", "thrown_hi", "thrown_lw" };
+    ult_change_status(w, v, UST_THROWN);
+    if (ult_cext(v)->status == UST_THROWN) ult_change_motion(w, v, H(kMotion[dir <= XTHROW_LW ? dir : XTHROW_F]), 0.0F, 1.0F);
+}
+
 Vec3 ult_xg_hold_anchor(const World *w, const Entity *v)
 {
     Vec3 r;
@@ -3433,8 +3444,11 @@ void ult_damage_stop_frame(World *w, Entity *e)
     if (!(sm_sqrtf(sx * sx + sy * sy) > st) || x->sdi_count >= (s32)cp(w, e, "hit_stop_delay_flick_max_count")) return;
     f32 k = cp(w, e, "hit_stop_delay_flick_mul") * hit_sdi_mul(w, e);
     f32 vx = sx * k, vy = sy * k;
+    // (FighterStatusUniqProcessDamage_hit_stop_delay moves the victim and puts it in the air only from IW_INT_SUCCEED_HIT_COUNT >= common 0x339a45c8eb (20 hits, not
+    // counted here); a flinch on the floor (DAMAGE) keeps its ground correction, so the floor takes the upward part back: Fox flicking up in a jab's stop stays on
+    // the floor in DAMAGE, hits_stun_flinch_sdi_up 383 .. 394, where the sim lifted him into MISS_FOOT. A tumble's victim (hits_di_up) is lifted.)
     if (e->situation == SM_GROUND) {
-        if (vy > 0.0F) ult_set_situation(w, e, SM_AIR);
+        if (vy > 0.0F && x->status != UST_DAMAGE) ult_set_situation(w, e, SM_AIR);
         else vy = 0.0F;
     }
     e->posture.pos.x += vx;
@@ -3460,6 +3474,9 @@ void ult_damage_frame(World *w, Entity *e)
     // (after an electric stop the probe logs no di event: its rule reads StopModule's counter)
     bool silent = x->di_pending == 2 || x->di_pending == 7;
     x->di_pending = 0;
+    // (the correction reads the stick of this first frame out of the stop (correctDamageVector runs in that frame's exec), not the stop's last one: Fox flicking up
+    // until the stop's last frame and letting go on the first one out logs (0, 0), hits_stun_flinch_sdi_up 395; a stick held through both is the same)
+    x->di_stick[0] = x->pad.stick[0], x->di_stick[1] = x->pad.stick[1];
     if (ult_lua_common_has(w, e, x->status)) {
         // interpreted: FighterStatusDamage__correctDamageVector ran in the status's own exec (the tumbles); the probe's event is logged either way
         if (!silent) ult_damage_di_event(w, e);

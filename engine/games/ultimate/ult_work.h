@@ -45,3 +45,4 @@ enum { ULT_WK_CLIFF = 0x1100001F };   // (a status int no script names: bit 0 th
 #define ULT_CW_BOX(cw) (((cw) >> 1) & 0x7F)
 #define ULT_CW_PENDING 0x100
 #define ULT_CW_PBOX(cw) (((cw) >> 10) & 0x7F)
+#define ULT_CW_NONE_BEFORE 0x20000   // (bit 17: the status before asked GROUND_CLIFF_CHECK_KIND_NONE in its pre: no catch in this status's first record, ult_cliff.c ult_cliff_pre_kind)

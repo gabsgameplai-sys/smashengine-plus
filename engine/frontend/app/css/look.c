@@ -12,7 +12,7 @@
 #include "bakeport.h"
 #include "bg.h"
 
-const char *const kCssLookGroups[] = { "bake", "grade", "composite", "tile", "name", "panel", "roster", "colors", NULL };
+const char *const kCssLookGroups[] = { "bake", "grade", "composite", "tile", "name", "panel", "roster", "colors", "cursor", NULL };
 const char *const kCssLookGroupTitles[] = { "Bake light (re-composites the portraits)",
                                             "Portrait grade per game (re-composites)",
                                             "CSS composite (shader over the background)",
@@ -21,6 +21,7 @@ const char *const kCssLookGroupTitles[] = { "Bake light (re-composites the portr
                                             "Panels (players' hexagons, Random)",
                                             "Roster region (the gradient behind the grid, the masked background's extent)",
                                             "Colours (the select screen's accent)",
+                                            "Cursors (the players' pointers and their tokens)",
                                             NULL };
 const char *const kCssLookFontNames[] = { "body", "title", "rajdhani", "orbitron", "rajdhani_bold", NULL };
 const char *const kCssLookBlendNames[] = { "normal", "add", "multiply", "screen", "overlay", "soft_light", "difference", "contrast", "furthest", NULL };
@@ -34,6 +35,12 @@ static const char *const kRosterWindows[] = { "cells", "region", "off", NULL };
 static const char *const kRosterLayers[] = { "over", "under", NULL };
 _Static_assert(sizeof kRosterBlends / sizeof kRosterBlends[0] == CSS_ROSTER_BM_COUNT + 1, "kRosterBlends: one name per CSS_ROSTER_BM_*");
 _Static_assert(sizeof kRosterWindows / sizeof kRosterWindows[0] == CSS_ROSTER_WIN_COUNT + 1, "kRosterWindows: one name per CSS_ROSTER_WIN_*");
+static const char *const kBoxFills[] = { "paper", "light", "color", "none", NULL };
+static const char *const kCursorShapes[] = { "triangle", "arrow", NULL };
+static const char *const kTokenTexts[] = { "black", "white", "auto", NULL };
+_Static_assert(sizeof kBoxFills / sizeof kBoxFills[0] == CSS_BOX_FILL_COUNT + 1, "kBoxFills: one name per CSS_BOX_FILL_*");
+_Static_assert(sizeof kCursorShapes / sizeof kCursorShapes[0] == CSS_CURSOR_COUNT + 1, "kCursorShapes: one name per CSS_CURSOR_*");
+_Static_assert(sizeof kTokenTexts / sizeof kTokenTexts[0] == CSS_TOKEN_TEXT_COUNT + 1, "kTokenTexts: one name per CSS_TOKEN_TEXT_*");
 static const char *const kAccentGames[] = { "none", "ssb64", "melee", "brawl", "sm4sh", "ultimate", NULL };
 
 void css_game_accent(s32 game, f32 rgb[3])
@@ -194,9 +201,28 @@ const CssLookKey kCssLookKeys[] = {
     KF("panel", "emblem", emblem, 0.3F, 0.0F, 1.0F, false, "the chosen fighter's series emblem inside each player's box, in the port's colour: its opacity (0 none)"),
     KF("panel", "emblem_size", emblem_size, 1.0F, 0.2F, 1.5F, false, "the series emblem's size, x the box's shorter side"),
     KF("panel", "emblem_y", emblem_y, -0.08F, -0.5F, 0.5F, false, "the series emblem's middle moved down the box, x the box's height (negative: up)"),
+    // (2026-12-29: the player colour's blend, the box's fill, the cursors)
+    KE("panel", "glow_blend", glow_blend, 0.0F, kRosterBlends, CSS_ROSTER_BM_COUNT,
+       "how the player colour's glows (the box's glow and lock glow, the hexes' hover glow and their hover and lock outlines) meet what is under them, mixed in by glow_strength: normal, hue, color, luminosity, saturation, multiply, screen, overlay, soft_light, hard_light, add, difference (screen and add light them up on a dark background; multiply, color or overlay deepen them over coloured parts of a light one)"),
+    KF("panel", "glow_strength", glow_strength, 0.0F, 0.0F, 1.0F, false, "glow_blend's strength: 0 the plain player colour (the original), 1 the blend alone, between a mix of the two"),
+    KF("panel", "glow_gain", glow_gain, 1.0F, 0.0F, 4.0F, false,
+       "x the player colour's glows' opacity (the box's glow and lock glow, the hexes' hover glow and lock flash; 1 as they were): on a light background no blend mode can darken a faint glow, more opacity can"),
+    KE("panel", "emblem_blend", emblem_blend, 0.0F, kRosterBlends, CSS_ROSTER_BM_COUNT, "how the series emblem meets the box under it, mixed in by emblem_strength (the same modes as glow_blend)"),
+    KF("panel", "emblem_strength", emblem_strength, 0.0F, 0.0F, 1.0F, false, "emblem_blend's strength: 0 the plain tinted emblem (the original), 1 the blend alone"),
+    KE("panel", "box_fill", box_fill, 0.0F, kBoxFills, CSS_BOX_FILL_COUNT,
+       "the players' boxes' fill: paper, the background's paper at fill's opacity (the original); light, the background's brightest colour at box_alpha; color, box_color at box_alpha; none, no fill (the outline over what is under the box)"),
+    { "panel", "box_color", CSS_LK_C, O(box_color), CSS_LKS_CONST, 0, { 1.0F, 1.0F, 1.0F }, 0, 1, NULL, false, "box_fill color's colour (default white)" },
+    KF("panel", "box_alpha", box_alpha, 0.8F, 0.0F, 1.0F, false, "the light and color box fills' opacity"),
+    KE("cursor", "shape", cursor_shape, (f32)CSS_CURSOR_TRIANGLE, kCursorShapes, CSS_CURSOR_COUNT,
+       "the players' cursors: triangle, a plain filled triangle in the player's colour, its tip the point (2026-12-29); arrow, the arrow it was"),
+    KF("cursor", "edge", cursor_edge, 2.2F, 0.0F, 6.0F, false, "the cursor's contrasting edge round its fill, in 1080-line pixels (0 none)"),
+    KC("cursor", "edge_color", cursor_edge_color, CSS_LKS_CONST, "the cursor's edge colour (default black)"),
+    KF("cursor", "locked_size", cursor_locked, 0.8F, 0.3F, 1.5F, false, "a player's cursor once their fighter is chosen, x its size before (0.6 until 2026-12-29: a small ghost)"),
+    KE("cursor", "token_text", token_text, (f32)CSS_TOKEN_TEXT_BLACK, kTokenTexts, CSS_TOKEN_TEXT_COUNT,
+       "the \"P1\" on the player's token (the disc on the cursor, the locked fighter's badge): black (the original), white, or auto, white on a light background and black on a dark one"),
 };
 const s32 kCssLookKeyCount = (s32)(sizeof kCssLookKeys / sizeof kCssLookKeys[0]);
-_Static_assert(sizeof kCssLookKeys / sizeof kCssLookKeys[0] <= 128, "CssLook.set holds a bit per key");
+_Static_assert(sizeof kCssLookKeys / sizeof kCssLookKeys[0] <= CSS_LOOK_MAX_KEYS, "CssLook.set holds a bit per key");
 
 void css_style_default(CssStyle *st) { *st = (CssStyle){ 1.8F, 0.9F, 0.12F, 26.0F, 18.0F, 0.93F, 2.0F, 1.5F, 0.22F, 0.7F, 0.12F, 1.0F }; }
 
@@ -230,7 +256,7 @@ void css_look_reset_key(CssLook *l, s32 k)
 {
     if (k < 0 || k >= kCssLookKeyCount) return;
     key_default(l, &kCssLookKeys[k]);
-    l->set &= ~((CssLookBits)1 << k);
+    css_bits_put(&l->set, k, false);
 }
 
 void css_look_reset_group(CssLook *l, const char *group)
@@ -246,7 +272,7 @@ static bool key_equal(const CssLook *a, const CssLook *b, const CssLookKey *k)
 
 bool css_look_equal(const CssLook *a, const CssLook *b)
 {
-    if (a->set != b->set || !game_look_equal(&a->game, &b->game)) return false;
+    if (!css_bits_eq(&a->set, &b->set) || !game_look_equal(&a->game, &b->game)) return false;
     for (s32 i = 0; i < kCssLookKeyCount; i++)
         if (css_look_is_set(a, i) && !key_equal(a, b, &kCssLookKeys[i])) return false;
     return true;
@@ -258,7 +284,7 @@ void css_look_overlay(CssLook *base, const CssLook *over)
         const CssLookKey *k = &kCssLookKeys[i];
         if (!css_look_is_set(over, i)) continue;
         memcpy(css_look_ptr(base, k), css_look_cptr(over, k), k->type == CSS_LK_E ? sizeof(s32) : sizeof(f32) * (size_t)key_floats(k));
-        base->set |= (CssLookBits)1 << i;
+        css_look_mark(base, i);
     }
 }
 
@@ -270,7 +296,7 @@ void css_look_diff(const CssLook *eff, const CssLook *base, CssLook *out)
         if (!css_look_is_set(eff, i)) continue;
         if (css_look_is_set(base, i) && key_equal(eff, base, k)) continue;
         memcpy(css_look_ptr(out, k), css_look_cptr(eff, k), k->type == CSS_LK_E ? sizeof(s32) : sizeof(f32) * (size_t)key_floats(k));
-        out->set |= (CssLookBits)1 << i;
+        css_look_mark(out, i);
     }
 }
 
@@ -481,7 +507,7 @@ s32 css_look_parse(CssLook *l, const char *text, char *err, size_t errlen)
             report(&bad, err, errlen, line, "bad value for %s.%s", group, key);
             continue;
         }
-        l->set |= (CssLookBits)1 << k;
+        css_look_mark(l, k);
     }
     return bad;
 }

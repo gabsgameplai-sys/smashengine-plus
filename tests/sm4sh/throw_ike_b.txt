@@ -1,0 +1,15 @@
+# ike's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.68 and the grab at 400; the stick at 414.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_ike_b.txt out.jsonl --ticks 570
+fighters ike fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+358 0 - 0 0
+400 0 Z 0 0
+402 0 - 0 0
+414 0 - -1 0
+420 0 - 0 0
+# --ticks 570

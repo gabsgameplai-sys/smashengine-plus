@@ -31,14 +31,14 @@
 # The machine is tested as Artix Linux (early 2022: gcc 11.1, glibc 2.33, Mesa 21.3), which needs no
 # packages beyond the X11/GL development files every desktop install has. Environment overrides:
 #   SM_LINUX_HOST (user@host of the Linux machine; required), SM_LINUX_DIR (default smashengine-perf, relative to its home),
-#   SM_LINUX_WORK (the Mac's scratch, default /tmp/smashengine/linux), SM_SDL3_SRC, SM_IMGUI_DIR,
+#   SM_LINUX_WORK (the Mac's scratch, default $SM_CACHE_DIR/build/linux), SM_SDL3_SRC, SM_IMGUI_DIR,
 #   SM_LINUX_BUILD_TYPE (default Release), SM_LINUX_TARGETS (default smashengine), JOBS (default: its cores).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HOST="${SM_LINUX_HOST:?set SM_LINUX_HOST to the Linux machine (user@host)}"
 D="${SM_LINUX_DIR:-smashengine-perf}"
-W="${SM_LINUX_WORK:-/tmp/smashengine/linux}"
+W="${SM_LINUX_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/linux}"
 SDL3_SRC="${SM_SDL3_SRC:-$HOME/sync/extern/sdl3-libusb-src}"
 IMGUI_DIR="${SM_IMGUI_DIR:-$HOME/sync/extern/imgui-1.92.5}"
 BUILD_TYPE="${SM_LINUX_BUILD_TYPE:-Release}"
@@ -178,7 +178,7 @@ stage_engine() {
 }
 
 stage_ultx() {
-    local zdir="$W/zig/zig-aarch64-macos-$ZIG_VER" rust="${SM_WIN_WORK:-/tmp/smashengine/windows}/rust"
+    local zdir="$W/zig/zig-aarch64-macos-$ZIG_VER" rust="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}/rust"
     [[ "$(uname -m)" == arm64 ]] || { echo "ultx: the zig pin is for an arm64 Mac" >&2; exit 2; }
     if [[ ! -x "$zdir/zig" ]]; then
         log "ultx: zig $ZIG_VER -> $W/zig"

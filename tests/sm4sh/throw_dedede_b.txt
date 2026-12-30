@@ -1,0 +1,15 @@
+# dedede's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 10.38 and the grab at 430; the stick at 444.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_dedede_b.txt out.jsonl --ticks 600
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+388 0 - 0 0
+430 0 Z 0 0
+432 0 - 0 0
+444 0 - -1 0
+450 0 - 0 0
+# --ticks 600

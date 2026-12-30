@@ -122,6 +122,8 @@ static inline bool ui_hit(UiRect r, f32 x, f32 y) { return x >= r.x && x <= r.x 
 f32 ui_axis(s8 v);
 // Move stream i's cursor by its stick (D-pad counts as full deflection), clamped to the space.
 void ui_move_cursor(MenuState *m, const PadFrame *in, s32 i);
+// ui_move_cursor at k of UI_CURSOR_SPEED (k 1: the same): the character select's slowing over the Mii boxes (CssTune.mii_slow).
+void ui_move_cursor_k(MenuState *m, const PadFrame *in, s32 i, f32 k);
 
 // Player colours (P1 red, P2 blue, P3 yellow, P4 green: the SSB64 port colours).
 u32 ui_player_color(s32 i);

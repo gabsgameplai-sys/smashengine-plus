@@ -1,0 +1,7 @@
+# entrances: Pikachu (P1, on the right facing left: his Poke Ball plays its entry_l) and Greninja (P2, on the left facing right: his Poke Ball's one
+# "entry" clip unmirrored). Final Destination, items off, nothing pressed. For the balls' size and flight (tools/sidebyside.py; claim ult.entry.props-b).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_entry_pikachu_gekkouga.txt out.jsonl --ticks 200
+fighters pikachu gekkouga
+stage end
+items off
+dummy 1

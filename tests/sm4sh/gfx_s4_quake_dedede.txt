@@ -1,0 +1,16 @@
+# Rendering reference (R7-S4-FXMODEL): Smash 4's camera quakes from the expression scripts, each from a still King Dedede far from the
+# dummy (no hit): the forward smash's QUAKE(4) at frame 46 (pressed 400), the Jet Hammer tapped (QUAKE(3) at frame 10, 480) and the Super
+# Dedede Jump's landing (QUAKE(5), 560). The game's camera per frame: tools/sidebyside.py's cam.txt (claim sm4sh.camera.quake).
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 760
+fighters dedede fox
+stage end
+items off
+dummy 1
+
+400 0 A 1 0
+402 0 - 0 0
+480 0 B 0 -1
+482 0 - 0 0
+560 0 B 0 1
+562 0 - 0 0

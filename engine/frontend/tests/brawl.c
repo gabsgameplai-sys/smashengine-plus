@@ -16,8 +16,8 @@
 //   1. the mixed-game refusal (off since M7b, where mixes run: frontend_xgame; css_phase never READY, the banner) and its end once both pick Brawl;
 //   2. the match binds two Brawl fighters (Entity.game, their ftKinds) on Final Destination, hits land;
 //   3. results: Marth 1st, Fox 2nd with four falls, every fall a KO credited to the other port or a
-//      self-destruct, the kill-frame scene (kf_check.h), START accepted
-//      from RESULTS_GENERIC_START_TICK on;
+//      self-destruct, the kill-frame scene (kf_check.h), START
+//      from the screen's first tick;
 //   4. a restore of tick t-K and a resim gives identical session bytes, sim checksums and draw lists
 //      at every tick; negative control: a flipped input bit diverges;
 //
@@ -170,9 +170,9 @@ static void script(const FSession *s, s32 t, PadFrame *in)
         return;
     }
     if (s->st.phase == SESSION_RESULTS && s_results_t >= 0) {
-        // One START too early (ignored), one once accepted.
+        // START 40 ticks into the screen (accepted from its first tick: frontend_skipresults has the exact ticks)
         u32 rt = s->st.timer;
-        if (rt == 40 || rt == RESULTS_GENERIC_START_TICK + 3) in[1].buttons = PAD_START;
+        if (rt == 40) in[1].buttons = PAD_START;
     }
 }
 
@@ -572,7 +572,7 @@ int main(int argc, char **argv)
             for (s32 i = 0; i < s_dl.count; i++) k += s_dl.cmd[i].kind == UI_CMD_MODEL && s_dl.cmd[i].id == UI_MODEL_KILL_FRAME;
             models_seen += k == 1;
             kf_results(&s_kf, &s_run, &s_dl);
-            if (st->timer == 41 && early_start < 0) early_start = t;
+            if (st->timer == 40 && early_start < 0) early_start = t;
         }
         if (s_results_t >= 0 && st->phase == SESSION_CSS) back_to_css = true, back_t = t;
         s32 u0 = t + 1 - K;
@@ -639,8 +639,8 @@ int main(int argc, char **argv)
         fails++;
     }
     fails += kf_report(&s_kf);
-    if (!back_to_css || early_start < 0 || back_t - s_results_t != RESULTS_GENERIC_START_TICK + 4) {
-        printf("FAIL: START on the results screen (early one ignored, the accepted one returns on its tick)\n");
+    if (!back_to_css || early_start < 0 || back_t - s_results_t != 41) {
+        printf("FAIL: START on the results screen (40 ticks in: back to the select screen on its tick)\n");
         fails++;
     }
     printf(fails ? "FAIL\n" : "ok (%d resims of %d ticks, %d with sim_checksum; state %zu B)\n", t - K + 1, K, compared_sim, n);

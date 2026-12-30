@@ -77,6 +77,11 @@ int main(int argc, char **argv)
             const s32 i = shellsong_pick(&u, 0xF & shellsong_day_mask(&u), rnd());
             if (i != 0 && i != 3) { CHECK(0, "a day draw took night song %d", i); break; }
         }
+        // the "day" tag: drawn only in day mode, never at night nor as the first song
+        shellsong_parse(&u, "90 main.ogg\n10 night a.ogg\n15 day d.ogg e.ogg\n");
+        CHECK(u.n == 4 && u.ngroups == 3 && u.day[2] && !u.day[1] && !u.night[2], "day tag parse");
+        CHECK(shellsong_day_mask(&u) == 0xD && shellsong_night_mask(&u) == 0x3 && shellsong_plain_mask(&u) == 0x1, "masks day %x night %x plain %x",
+              shellsong_day_mask(&u), shellsong_night_mask(&u), shellsong_plain_mask(&u));
     }
     shellsong_parse(&t, NULL);
     CHECK(t.n == 0 && shellsong_pick(&t, ~0u, 5) == -1, "no table: no pick");
@@ -85,10 +90,19 @@ int main(int argc, char **argv)
 
     if (argc > 1) {   // the shipped table
         FILE *f = fopen(argv[1], "rb");
-        char buf[2048] = { 0 };
+        char buf[8192] = { 0 };
         if (f) fread(buf, 1, sizeof buf - 1, f), fclose(f);
         shellsong_parse(&t, buf);
-        CHECK(t.ngroups == 2 && t.n == 4 && t.weight[0] == 90 && t.weight[1] == 10 && !t.night[0] && t.night[1], "shipped table: %d songs in %d groups", t.n, t.ngroups);
+        CHECK(t.ngroups == 3 && t.n == 6 && t.weight[0] == 1700 && t.weight[1] == 189 && t.weight[2] == 300 && !t.night[0] && !t.day[0] && t.night[1] &&
+              t.day[2], "shipped table: %d songs in %d groups", t.n, t.ngroups);
+        // the rare songs' shares with every file present: night 10 % of a night draw, day 15 % of a day draw
+        const u32 all = (1u << t.n) - 1u;
+        s32 cn = 0, cd = 0;
+        for (int k = 0; k < N; k++) {
+            const s32 a = shellsong_pick(&t, all & shellsong_night_mask(&t), rnd()), b = shellsong_pick(&t, all & shellsong_day_mask(&t), rnd());
+            cn += a >= 1 && a <= 3, cd += b >= 4;
+        }
+        CHECK(abs(cn - N / 10) < N / 100 && abs(cd - N * 15 / 100) < N / 100, "rare shares: night %d, day %d of %d", cn, cd, N);
         for (int i = 0; i < t.n; i++) CHECK(strstr(t.file[i], ".ogg"), "song %d is not an ogg", i);
     }
 

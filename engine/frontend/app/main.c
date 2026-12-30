@@ -15,6 +15,7 @@
 //               [--pacing display|timer] [--interpolate 0|1] [--normalize-music 0|1] [--gpu-sync 0|1] [--frame-limiter 0|1] [--no-pads]
 //               (FRONTEND §3.9)
 //               [--stage-select] (with --quick: open the stage select instead of loading)
+//               [--draw-music] (with --quick: the stage plays the music a match there draws, party_own_track: by day maybe a pick)
 //               [--event ID] (every stage select has that special event: tabuu) [--event-screen ID] (with --quick: start on its screen)
 //               [--event-match ID] (with --quick: start the event's own match, its screen skipped)
 //               [--stage-list FILE | --no-stage-list] [--sss-classic]   the stage select's stacks (default <data>/stage_select.toml;
@@ -71,7 +72,7 @@
 // its strip (--stage); --game2 / --fighter2 give P2 another game or fighter (a mixed match when the
 // engine runs the mix: --stage-game picks whose strip --stage indexes, any game's stage that hosts mixed
 // matches, css.c). --demo-fight: the screenshot demo's players close in and attack each other (also in
-// live play, with --quit-at T to end it: perf runs). --demo-grab: P1 grabs P2 and throws it; --demo-reflect:
+// live play, with --quit-at T to end it: perf runs). --demo-grab: P1 grabs P2 and throws it (SM_DEMO_THROW=up / down / back for another throw); --demo-reflect:
 // P1 shoots its neutral special at P2, who reflects it (a cross-game throw and reflect, M7c).
 // --demo-ko: P1 holds right from GO, runs off the stage and is KO'd (SSB64: the KO's camera quake and blast).
 //
@@ -170,6 +171,7 @@
 #include "melee_quake.h"
 #include "ddraw.h"
 #include "debug_world.h"
+#include "devkeys.h"
 #include "gamedata.h"
 #include "hybriddef.h"
 #include "gfx.h"
@@ -197,6 +199,7 @@
 #include "ult_article.h"
 #include "gcadapter.h"
 #include "input.h"
+#include "inputlog.h"
 #include "models.h"
 #include "shaderjob.h"
 #include "gameprep.h"
@@ -270,6 +273,7 @@
 #include "brawl_game.h"
 #include "melee_game.h"
 #include "sm4sh_game.h"
+#include "sm4sh_weapon.h"
 #include "ssb64_tune.h"
 #include "ult_tune.h"
 
@@ -335,6 +339,7 @@ typedef struct App {
     bool css_profile_cli;       // --css-profile: the profile character select layout whatever the theme (themes_first)
     bool css_train_rel_cli;     // --css-train-rel: the same with the figures at their true relative sizes (theme.toml train_scale = "relative")
     bool stage_select;          // --stage-select: --quick opens the stage select
+    bool draw_music;            // --draw-music: --quick's stage plays the music a match there draws (party_own_track), not its own
     const char *event_arg;      // --event ID, --event-screen ID: every stage select's Random tile is that special event (sevent.h; local sessions)
     bool event_screen;          // --event-screen: --quick starts on the event's screen itself
     bool event_match;           // --event-match: --quick starts the event's match at once (sevent_launch: the Tabuu fight), its screen skipped
@@ -485,6 +490,10 @@ typedef struct App {
     bool sync_import;           // --sync-import: no importer threads (every import on the main thread, as before)
     bool no_prefetch;           // --no-prefetch: the select screen doesn't prefetch (this run only)
     bool no_pads;               // --no-pads: no gamepads, no adapter (a measurement run that must not take a controller)
+    bool input_log;             // --input-log / $SM_INPUT_LOG=1: what the controllers send, in this run's log (input_set_log, inputlog.h)
+    u32 inlog_buttons[SESSION_MAX_PLAYERS];   // (the input log's match lines: each port's game buttons and triggers last logged)
+    u8 inlog_l[SESSION_MAX_PLAYERS], inlog_r[SESSION_MAX_PLAYERS];
+    bool inlog_have[SESSION_MAX_PLAYERS];
     u64 last_ns, acc, last_render_ns;
     u64 sec_start;
     u32 ticks_this_sec, tps;
@@ -1101,6 +1110,48 @@ static PadFrame demo_event(const FSession *s, s32 port)
 
 static s32 find_stage(const SessionContent *c, s32 g, const char *name);
 
+// --ui-demo with $SM_DEMO_CYCLE=1 (dev, tools/test_app_tvcycle.py): the select screen into a match and back, over and over, live. P1 joins,
+// rests its cursor on the Random button (the TV: its clip opens, and its sound comes in after TV_HOVER_MS), picks there and STARTs; the
+// stage select's picker presses A; in the match P1 pauses and quits to the select screen. How long each screen is held varies from cycle to
+// cycle ($SM_DEMO_CYCLE_SEED), from a START on the select screen's first ticks (its clip opening as it closes) to a few seconds. Each cycle
+// is logged ("cycle: N"); --quit-at ends the run.
+static PadFrame demo_cycle(const App *a, s32 port)
+{
+    PadFrame p;
+    memset(&p, 0, sizeof p);
+    const FSession *s = app_session((App *)a);
+    if (!s || !s->content) return p;
+    static u64 rng, last_phase_tick = ~0ull;
+    static u32 hold, cycles;
+    if (!rng) rng = SDL_getenv("SM_DEMO_CYCLE_SEED") ? (u64)atoll(SDL_getenv("SM_DEMO_CYCLE_SEED")) * 2654435761ull + 1 : 1;
+    const FsState *st = &s->st;
+    if (st->phase_tick != last_phase_tick) {   // a new screen: how long this one is held
+        last_phase_tick = st->phase_tick;
+        rng = rng * 6364136223846793005ull + 1442695040888963407ull;
+        const u32 r = (u32)(rng >> 33);
+        hold = st->phase == SESSION_CSS ? (r % 4 == 0 ? 2 + r % 8 : r % 4 == 1 ? 90 + r % 120 : 10 + r % 40) : 20 + r % 60;
+        if (st->phase == SESSION_CSS) SDL_Log("cycle: %u (the select screen held %u ticks)", (unsigned)cycles++, (unsigned)hold);
+    }
+    const u64 t = st->tick - st->phase_tick;
+    if (st->phase == SESSION_CSS && port == 0) {
+        const MenuState *m = &st->menus;
+        if (!m->active[0]) return (p.buttons = (t & 1u) ? 0 : PAD_A, p);
+        const UiRect r = css_random_aim(m, s->content);
+        const f32 dx = r.x + r.w * 0.5F - m->cursor_x[0], dy = r.y + r.h * 0.5F - m->cursor_y[0];
+        p.sx = (s8)(dx > 6.0F ? 127 : dx < -6.0F ? -127 : dx > 0.5F ? 40 : dx < -0.5F ? -40 : 0);
+        p.sy = (s8)(dy > 6.0F ? -127 : dy < -6.0F ? 127 : dy > 0.5F ? -40 : dy < -0.5F ? 40 : 0);
+        if (t >= hold && !(t & 1u)) p.buttons = m->ready[0] ? PAD_START : PAD_A;
+    } else if (st->phase == SESSION_STAGE && port == st->party.picker) {
+        if (t >= hold && !(t & 1u)) p.buttons = PAD_A;
+    } else if (st->phase == SESSION_MATCH && port == 0) {
+        if (t == hold) p.buttons = PAD_START;
+        if (t == hold + 20) p.buttons = PAD_Z;
+    } else if (st->phase == SESSION_RESULTS && port == 0) {
+        if (t >= hold && (t & 7u) < 2u) p.buttons = PAD_START;
+    }
+    return p;
+}
+
 static PadFrame demo_input(const App *a, u64 t, s32 port)
 {
     PadFrame p;
@@ -1221,6 +1272,7 @@ static PadFrame demo_input(const App *a, u64 t, s32 port)
         p.sx = (s8)(90.0F * SDL_sinf(ph)), p.sy = (s8)(90.0F * SDL_cosf(ph * 1.3F));
         return p;
     }
+    if (a->ui_demo && !a->quick && SDL_getenv("SM_DEMO_CYCLE")) return demo_cycle(a, port);
     if (a->ui_demo && !a->quick) { // the menus' sounds (FRONTEND §3.19), each action at a known tick
         // (live, without --screenshot: the same script, then the match it starts runs on; FRONTEND §3.14 "Lifecycle")
         static const struct { u16 t; u8 port; u16 buttons; s8 sx, sy; u8 len; } kSteps[] = {
@@ -1496,7 +1548,14 @@ static PadFrame demo_input(const App *a, u64 t, s32 port)
         if (a->demo_grab) {   // P1: walk in, grab, hold a moment, throw forward; P2 stands
             if (port != 0) return p;
             if (xg_holding(w, me) >= 0) {
-                if ((t % 60u) > 40u) p.sx = toward;   // the throw
+                // the throw: forward, or SM_DEMO_THROW=up / down / back (the carrying throws, Kirby's or King K. Rool's up throw)
+                const char *dir = getenv("SM_DEMO_THROW");
+                if ((t % 60u) > 40u) {
+                    if (dir && !strcmp(dir, "up")) p.sy = 127;
+                    else if (dir && !strcmp(dir, "down")) p.sy = -127;
+                    else if (dir && !strcmp(dir, "back")) p.sx = (s8)(-toward);
+                    else p.sx = toward;
+                }
                 return p;
             }
             if (adx > 7.0F) p.sx = toward;
@@ -2036,6 +2095,21 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
     // importer lock was busy then: effects.c, audio.c; the same adapters at the match's first tick either way)
     const bool present = app_effects_match_ready(a->effects) && app_audio_match_ready(a->audio);
     bool ok = assets && models && mesh_programs_pending() == 0 && present;
+    {   // $SM_DEMO_LOAD_HOLD_MS (dev, tests: tools/test_app_room_music.py; a release build refuses SM_DEMO_*): this machine's side of
+        // LOADING holds that long after it began, a slow load (the room waits for it at the barrier)
+        static long hold_ms = -1;
+        if (hold_ms < 0) hold_ms = SDL_getenv("SM_DEMO_LOAD_HOLD_MS") ? atol(SDL_getenv("SM_DEMO_LOAD_HOLD_MS")) : 0;
+        if (hold_ms > 0 && now - a->load_start_ns < (u64)hold_ms * 1000000ull) ok = false;
+        // $SM_DEMO_LOAD_STALL_MS: once, at its LOADING's first frames, the main thread blocked that long (a cold load on this thread)
+        static long stall_ms = -1;
+        static u32 stalled_match = 0xFFFFFFFFu;
+        if (stall_ms < 0) stall_ms = SDL_getenv("SM_DEMO_LOAD_STALL_MS") ? atol(SDL_getenv("SM_DEMO_LOAD_STALL_MS")) : 0;
+        if (stall_ms > 0 && stalled_match != s->st.match_count) {
+            stalled_match = s->st.match_count;
+            SDL_Log("loading: SM_DEMO_LOAD_STALL_MS: the main thread stalls %ld ms", stall_ms);
+            SDL_DelayNS((u64)stall_ms * 1000000ull);
+        }
+    }
     // The loading watchdog: LOADING that lasts over 4 s says what it is waiting for, every 5 s (a stuck load leaves its cause in
     // the log: the match's assets, the model requests still waiting, the shader programs, the importer and the model cache, the barrier)
     if (!ok && now - a->load_start_ns > 4000000000ull && now - a->load_dump_ns > 5000000000ull) {
@@ -2140,6 +2214,8 @@ static void local_replay_tick(App *a)
         fputc(']', a->replay_trace);
         for (s32 i = 0; i < w->nentities; i++)   // (Ultimate's articles too, as its trace lists them: the "items" list of probes/TRACE.md §2.2)
             if (w->entities[i].kind == SM_KIND_FIGHTER && w->entities[i].game == SM_GAME_ULTIMATE) { ult_trace_items(w, a->replay_trace); break; }
+        for (s32 i = 0; i < w->nentities; i++)   // (and Smash 4's weapons, as sm4shsim's trace lists them: a playtest note's projectiles inspected)
+            if (w->entities[i].kind == SM_KIND_FIGHTER && w->entities[i].game == SM_GAME_SM4SH) { sm4sh_trace_items(w, a->replay_trace); break; }
         fputs("}\n", a->replay_trace);
     }
     for (u32 i = 0; i < a->replay.nmarkers; i++)
@@ -2251,7 +2327,8 @@ static bool vs_fast_running(const App *a) { return a->vs_on && a->vs_fast && !a-
 static bool vs_unseen(const App *a) { return vs_hidden(a) || vs_fast_running(a) || (a->vs_ending && a->vs_ff); }
 
 // The ports' pads: a CPU port's comes from the session (MSLOT_CPU); the pads in play go to the human ports in order (the first human the
-// first lane's). In the ending the clip's pads, then (its results) the live ones. START never reaches the results: the studio leaves them.
+// first lane's). In the ending the clip's pads, then (its results) the live ones. START never reaches the match's end or the results (START
+// would leave them for the character select from the GAME! window on: fsession.c start_leaves): the studio leaves them.
 static void vs_pads(App *a, const FSession *s, PadFrame in[SESSION_MAX_PLAYERS])
 {
     if (a->vs_ending && s->st.tick >= a->vs_t0 && s->st.tick - a->vs_t0 < a->vs_n) {
@@ -2268,7 +2345,7 @@ static void vs_pads(App *a, const FSession *s, PadFrame in[SESSION_MAX_PLAYERS])
                 in[p] = lane < LOCAL_PLAYERS ? live[lane++] : (PadFrame){ 0 };
         }
     }
-    if (s->st.phase == SESSION_RESULTS)
+    if (s->st.phase == SESSION_RESULTS || (s->st.phase == SESSION_MATCH && s->st.timer))
         for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++) in[p].buttons &= ~(u32)PAD_START;
 }
 
@@ -2694,6 +2771,25 @@ static void rf_chart_arm(App *a, u64 tick)
 // $SM_THEME_STATE_SHOT=PREFIX the frame to PREFIX_PHASE_VISIT_TICKS.png; $SM_THEME_STATE_QUIT=1 ends the run once every point is logged. A fresh
 // start on the same theme must log the same values.
 static void render(App *a, f32 alpha, const char *capture_path);
+// --bench-frames N (a screenshot run, after its warm-up): N frames drawn back to back, vsync off, their wall time a frame (the CPU's
+// work and, through the swap, the GPU's) and gpuprof's breakdown ($SM_GPU_PROF) of them.
+static void bench_frames_run(App *a)
+{
+    u32 np, nf;
+    f64 cms;
+    mesh_programs_stats(&np, &nf, &cms);
+    SDL_Log("bench: %u specialised programs (%u failed), %.1f ms compiling", np, nf, cms);
+    gpuprof_report("warmup");
+    u64 t0 = SDL_GetTicksNS();
+    for (s32 i = 0; i < a->bench_frames; i++) render(a, 1.0F, NULL);
+    f64 ms = (f64)(SDL_GetTicksNS() - t0) * 1e-6 / (f64)a->bench_frames;
+    ModelsStats ms_ = models_stats(a->models);
+    SDL_Log("bench: %.3f ms/frame over %d frames; models: %u fighters, %u stages, %u images, %.1f MB GPU, "
+            "%.1f ms import total, %u model draws/frame",
+            ms, (int)a->bench_frames, ms_.fighters, ms_.stages, ms_.images, (double)ms_.gpu_bytes / 1048576.0,
+            (double)ms_.total_load_ms, ms_.draws);
+    gpuprof_report("bench");
+}
 static const char *const kPhaseKeys[] = { "css", "loading", "match", "results", "stage", "event" };
 typedef struct ThemePoint { s32 phase; u32 visit; u64 ticks; char name[48]; bool done; } ThemePoint;
 static s32 theme_points(const char *env, ThemePoint *pt, s32 max, bool named)
@@ -2796,6 +2892,31 @@ static bool load_cant(App *a, FSession *s)
     return true;
 }
 
+// The input log's match lines (inputlog.h): each fighter's InputRaw as its game read it this tick (its GameModule.input_from_pad of the
+// port's pad, with the player's options and input delay), when its buttons change or a trigger moves.
+static void inputlog_match_tick(App *a, const FSession *s)
+{
+    if (s->st.phase != SESSION_MATCH) {
+        memset(a->inlog_have, 0, sizeof a->inlog_have);
+        return;
+    }
+    const World *w = &s->sim.world;
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS && p < SM_MAX_PORTS; p++) {
+        const Entity *e = player_active_c(w, p);
+        if (!e) continue;
+        const InputRaw *r = &e->input.raw;
+        if (a->inlog_have[p] && r->buttons == a->inlog_buttons[p] && abs((s32)r->l_analog - a->inlog_l[p]) < INPUTLOG_TRIGGER_STEP &&
+            abs((s32)r->r_analog - a->inlog_r[p]) < INPUTLOG_TRIGGER_STEP && !(r->l_analog == 0 && a->inlog_l[p]) && !(r->r_analog == 0 && a->inlog_r[p]))
+            continue;
+        a->inlog_have[p] = true, a->inlog_buttons[p] = r->buttons, a->inlog_l[p] = r->l_analog, a->inlog_r[p] = r->r_analog;
+        char b[160];
+        inputlog_game_buttons(r->buttons, b, sizeof b);
+        const s32 g = fsession_player_game(s, p);
+        SDL_Log("inputlog: match tick %llu P%d %s: game [%s] L %u R %u stick %d %d", (unsigned long long)w->tick, (int)p + 1,
+                g >= 0 && g < MGAME_COUNT ? kManifestGameKeys[g] : "-", b, (unsigned)r->l_analog, (unsigned)r->r_analog, (int)r->stick_x, (int)r->stick_y);
+    }
+}
+
 static void local_tick(App *a)
 {
     if (a->replay.on) {
@@ -2806,7 +2927,7 @@ static void local_tick(App *a)
     memset(in, 0, sizeof in);
     FSession *s = a->local;
     if (vs_hidden(a)) return;   // (the victory studio between endings: nothing steps)
-    bool scripted = a->shot_path || a->css_demo || (a->quick && (a->demo_fight || a->demo_hybrid || a->demo_shoot || a->demo_sd || a->demo_tabuu || SDL_getenv("SM_DEMO_SCRIPT"))) ||
+    bool scripted = a->shot_path || a->css_demo || (a->quick && (a->demo_fight || a->demo_hybrid || a->demo_shoot || a->demo_grab || a->demo_sd || a->demo_tabuu || SDL_getenv("SM_DEMO_SCRIPT"))) ||
                     (a->ui_demo && !a->quick);   // a live --quick --demo-fight, --demo-shoot, --demo-sd or --ui-demo plays its script too (perf runs, --shot-at series)
     if (a->vs_on) {
         vs_pads(a, s, in);   // the victory studio's: CPUs and pads, or the kept ending's
@@ -2982,6 +3103,7 @@ static void local_tick(App *a)
     const u64 tick_before = s->st.tick;
     const u32 phase_before = s->st.phase, match_before = s->st.match_count;
     fsession_step(s, in);
+    if (a->input_log) inputlog_match_tick(a, s);
     if (a->vs_on && a->vs_pending && s->st.phase == SESSION_MATCH) vs_pending_ready(a);   // (a saved ending: its match is up, the snapshot goes in)
     else if (a->vs_on) vs_record(a, s, in, tick_before), vs_ff_check(a, s), vs_gallery_inject(a, s);
     gpuprof_cpu_add(GPC_TICK, SDL_GetTicksNS() - t_step);
@@ -3606,6 +3728,25 @@ static void playtest_session_started(App *a)
         if (a->bot_room && i == 0) {   // --bot-room: the room's first player adds a CPU on P2 (the session's own), then locks and starts
             b->cpus = 0x02;
             b->cpu_fighter = a->quick_fighter2 ? a->quick_fighter2 : a->quick_fighter;
+            // $SM_BOTROOM_SEQ "game:fighter,game:fighter,...": match n locks entry n (mod the count), the CPU the --fighter2 of the first
+            // entry's game (dev: tools/dev/backtoback.py --seq, a playtest's matches in the order played, in one process)
+            static char seq_buf[2048];
+            static const char *seq_f[64];
+            static s32 seq_g[64];
+            const char *sq = getenv("SM_BOTROOM_SEQ");
+            if (sq && *sq && !b->nseq) {
+                snprintf(seq_buf, sizeof seq_buf, "%s", sq);
+                for (char *save = NULL, *tok = strtok_r(seq_buf, ",", &save); tok && b->nseq < 64; tok = strtok_r(NULL, ",", &save)) {
+                    char *colon = strchr(tok, ':');
+                    if (!colon) continue;
+                    *colon = 0;
+                    const s32 g = gamedata_parse_game(tok);
+                    if (g < 0) continue;
+                    seq_g[b->nseq] = g, seq_f[b->nseq] = colon + 1, b->nseq++;
+                }
+                b->seq_fighter = seq_f, b->seq_game = seq_g;
+                SDL_Log("bot room: a sequence of %d matches ($SM_BOTROOM_SEQ)", (int)b->nseq);
+            }
             if (a->stocks_arg > 0) s->st.menus.stocks = (u8)(a->stocks_arg > 99 ? 99 : a->stocks_arg);
         }
     }
@@ -3882,6 +4023,9 @@ static void rotate_command(App *a, s32 steps, const char *by)
         m->form[port] = (u8)(fz > 0 ? fz : 0);
     }
     MatchDesc d = fsession_desc_from_menus(s);
+    // the match's notes recording ends here, at its last real tick: the restart is an edit between two ticks that a replay
+    // can't make, so the next tick (LOADING of the restarted match) recorded into it diverged at the recording's end
+    notes_session_end();
     if (!fsession_restart_match(s, &d)) {
         pt_hud_note(&a->pthud, "ROTATE: NO MATCH YET", false, now);
         return;
@@ -4229,6 +4373,16 @@ static bool session_start_local(App *a, char *err, size_t errlen)
                 session_game_label(gb), c->stages[sb].label, (int)a->nplayers, a->split_pairs ? ", each a pair" : "");
     }
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
+    if (a->draw_music && !a->stage_select && party_weird_stage(&a->local->st, c) != d.stage) {   // (--draw-music: as the stage select draws it)
+        PartyState *pa = &a->local->st.party;
+        pa->track = party_own_track(&a->local->st, c, d.stage);
+        const SessionCssTrack *pk = PARTY_TRACK_KIND(pa->track) == PARTY_TRACK_PICK ? party_stage_pick(c, d.stage, PARTY_TRACK_INDEX(pa->track)) : NULL;
+        SDL_Log("quick: the drawn music for %s %s (seed %u, %s): %s%s%s%s (track 0x%02X; %d picks of its game by day)", session_game_label(c->stages[d.stage].game),
+                c->stages[d.stage].label, (unsigned)a->local->st.seed, session_night(&a->local->st) ? "night" : "day",
+                pk ? "the game's picked track " : PARTY_TRACK_KIND(pa->track) == PARTY_TRACK_THEME ? "the night playlist's song" : "the stage's game music",
+                pk ? kManifestGameKeys[pk->game] : "", pk ? ":" : "", pk ? pk->id : "", (unsigned)pa->track,
+                (int)party_stage_picks(&a->local->st, c, d.stage, false));
+    }
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
     else fsession_start_loading(a->local, &d);
     if (a->event_screen && a->stage_select) {   // --event-screen: straight to it
@@ -4929,7 +5083,7 @@ static void frame_work(App *a, FSession *s)
     u64 st_t0 = SDL_GetTicksNS();
     // where a long one went (logged past 250 ms): models_frame, the theme's props, the importer's deliveries, the uploads, the rest
     u64 st_mark[5] = { 0 };
-    models_set_portraits(a->models, a->settings.portrait_effect, a->settings.portrait_game_art);
+    models_set_portraits(a->models, devkeys_on() ? a->settings.portrait_effect : MODELS_PORTRAIT_OFF, a->settings.portrait_game_art);   // (the DEBUG tab's test effects: devkeys.h)
     cssview_set_portrait_style(a->settings.portrait_style, a->settings.portrait_light);
     models_frame(a->models, s ? s : posestudio_models_session());   // (the pose studio's: its mod fighters' files)
     for (s32 p = 0; p < 8 && a->audio; p++)   // victory_start = "after_call": a lock-in's select motion waits for its victory sounds' shift
@@ -5185,6 +5339,10 @@ static void credits_now_card(App *a, const SessionSong *song, bool have)
     }
     c.now = true;
     credit_push("music", "now", &c);
+    static char logged[sizeof c.title + sizeof c.artist + 4];   // (the log: each song the display names, once)
+    char line[sizeof logged];
+    snprintf(line, sizeof line, "%s / %s", c.title, c.artist);
+    if (strcmp(line, logged)) snprintf(logged, sizeof logged, "%s", line), SDL_Log("music display: %s", line);
 }
 
 
@@ -5307,10 +5465,7 @@ static void shell_menu_song(App *a, SessionSong *song, bool *have)
     if (*have || app_session(a) || !a->audio || !app_audio_game_music(a->audio, &gk, &gid)) return;
     for (s32 g = 0; g < MGAME_COUNT && !*have; g++)
         if (!strcmp(kManifestGameKeys[g], gk)) {
-            if (!a->songs || !theme_songlib_track(a->songs, g, gid, song)) {
-                snprintf(song->title, sizeof song->title, "%s", gid);
-                snprintf(song->artist, sizeof song->artist, "%s", kManifestGameKeys[g]);
-            }
+            theme_songlib_track(a->songs, g, gid, song);   // (no library too: the shipped title table's name, else the id)
             for (char *c = song->title; *c; c++) *c = (char)(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);   // (the UI's type is capitals)
             for (char *c = song->artist; *c; c++) *c = (char)(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
             *have = true;
@@ -5342,6 +5497,7 @@ static bool appear_can(const App *a, const FSession *s)
 // $SM_WORLD_FEED (world_feed_run): the feed's tick being drawn (-1: no feed) and its camera ($SM_MATCH_CAMERA_FILE's line for it, an
 // SM_MATCH_CAMERA string; empty: none). Capture tooling only.
 static struct { s64 tick; char cam[192]; } s_feed = { -1, "" };
+static void feed_camera(const char *path, s64 t);
 
 // The rhythm fights' planners (the --rhythm-fight conductor, the Rhythm Game's) plan while the frame waits for the display: the swap and
 // the swapchain image run none of the engine's code (rhythmfight_idle_begin).
@@ -5381,6 +5537,8 @@ static bool perf_safe(const FSession *s)
 static void perf_knobs_apply(App *a, s32 game)
 {
     a->perf_knobs = perfgov_knobs(&a->settings, game);
+    cssview_set_lite(a->perf_knobs.menu_lite);
+    flag_set_lite(a->perf_knobs.menu_lite);
     if (a->settings.gfx_simple) a->perf_knobs.shadows = PERF_SHADOWS_OFF, a->perf_knobs.bloom = false;   // (SIMPLE graphics: simplegfx.h)
     models_set_shadow_quality(a->perf_knobs.shadows);
     models_set_lazy_stage(a->settings.gfx_simple);   // (SIMPLE: the stage's models are never drawn; their programs aren't built at the load)
@@ -5544,7 +5702,11 @@ static void render(App *a, f32 alpha, const char *capture_path)
         pd.keep_depth = true;
         gfx_pass_begin(a->gfx, &pd);
     }
-    if (!s && !studio_up()) theme_backdrop(a, w, h);
+    if (!s && !studio_up()) {
+        const GpSection was = gpuprof_section(GP_SHELL_BG);
+        theme_backdrop(a, w, h);
+        gpuprof_section(was);
+    }
     if (!s && !studio_up() && a->shell.open && (!a->shot_path || a->shot_live) && !a->css_fallback && !gfx_backend_is_gl()) shell_prewarm(a);   // (a capture draws its flames on the spot)
     // The paused match, kept: its World is copied when the pause opens; leaving the match from the pause menu starts the select screen over it
     // (appear_kind 3: the match is drawn again from that copy under the view's stencil, then the World goes back to what the session holds)
@@ -5707,6 +5869,15 @@ static void render(App *a, f32 alpha, const char *capture_path)
         // comparing a frame against an emulator's (research/sm4sh/graphics.md). Presentation only.
         const char *fixcam = SDL_getenv("SM_MATCH_CAMERA");
         if (s_feed.tick >= 0 && s_feed.cam[0]) fixcam = s_feed.cam;   // ($SM_WORLD_FEED with $SM_MATCH_CAMERA_FILE: the camera of the feed's tick)
+        // ($SM_MATCH_CAMERA_FILE without a feed: the live match's displayed tick picks the line. Capture tooling for what only live play draws, the
+        // entrance props (negative article ids, claim ult.entry.props), against the game's camera of the same match tick: tools/sidebyside.py's cam.txt)
+        static const char *s_live_camf;
+        static bool s_live_camf_read;
+        if (!s_live_camf_read) s_live_camf_read = true, s_live_camf = SDL_getenv("SM_MATCH_CAMERA_FILE");
+        if (s_feed.tick < 0 && s_live_camf) {
+            feed_camera(s_live_camf, (s64)wd->tick);
+            if (s_feed.cam[0]) fixcam = s_feed.cam;
+        }
         if (fixcam && sscanf(fixcam, "%f,%f,%f,%f,%f,%f,%f", &cp.eye.x, &cp.eye.y, &cp.eye.z, &cp.at.x, &cp.at.y, &cp.at.z,
                              &cp.fovy_deg) == 7) {
             f32 view[16], proj[16], aspect = mh ? (f32)mw / (f32)mh : CAMERA_ASPECT;
@@ -5738,7 +5909,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
             camera_persp_matrices(&cp, aspect, sc, view, proj, vp);
             models_set_match_camera(a->models, &cp, aspect);
             game_cam = true;
-        } else if (a->settings.game_camera && !a->debug_camera && !stage_only && a->mcam.active && !wd->split.on && !wd->vmask.on) {
+        } else if ((a->settings.game_camera || !devkeys_on()) && !a->debug_camera && !stage_only && a->mcam.active && !wd->split.on && !wd->vmask.on) {
             matchcam_view(&a->mcam, alpha, &cp.eye, &cp.at, &cp.fovy_deg);
             if (cam_frozen && a->fz_game) cp = a->fz_cp;
             else a->fz_cp = cp, a->fz_game = true;
@@ -5986,30 +6157,37 @@ static void render(App *a, f32 alpha, const char *capture_path)
                     mlg_hype_draw(&hy, a->audio ? app_audio_pack(a->audio) : NULL, game_cam ? vp : NULL, cc, ch, sc, w, h);
             }
             gpuprof_section(GP_DEBUG);
-            if (!drew || a->settings.debug_shapes) {
-                ddraw_begin();
-                debug_draw_world(wd, prev, alpha, sc, &a->settings.layers);
+            // the hitbox display (F4, SHOW HITBOXES; FRONTEND §3.5 "The hitbox display"): the boxes filled over the models; the
+            // developer's line layers (the stage's lines, the diamonds, the skeleton...) with them where the developer keys are
+            // (devkeys.h: a player's run takes the default layers), and the whole world so when there are no models
+            const DebugLayers lay = devkeys_on() ? a->settings.layers : debug_layers_default();
+            const bool dbg_boxes = !drew || a->settings.debug_shapes, dbg_lines = !drew || (a->settings.debug_shapes && devkeys_on());
+            ddraw_begin();
+            ddraw_set_pixel(game_cam ? ddraw_vp_pixel(vp, cc, h) : 2.0F * ch.y / (f32)(h ? h : 1u));
+            const f32 box_px = (f32)h / 720.0F > 1.5F ? (f32)h / 720.0F : 1.5F;   // (the outline: 1.5 px at 720p, 3 at 4K)
+            if (dbg_lines) {
+                DebugLayers ll = lay;
+                ll.hurtboxes = ll.hitboxes = false;   // (the boxes: debug_draw_boxes, below)
+                debug_draw_world(wd, prev, alpha, sc, &ll);
                 debug_draw_pieces(wd, false);
-                if (game_cam) ddraw_flush_vp(vp);
-                else ddraw_flush(cc, ch);
             } else {
                 // In a mixed match every game's articles' shapes over the models (its articles' own effects aren't drawn in
                 // another game's scene: M7c). A Brawl match draws none: its articles have their models and effects now (the
                 // shapes were the Thunder bolt's "red rings": its hitboxes, root diamond and velocity arrow in the port colour)
-                ddraw_begin();
                 if (match_assets_mixed(world_assets(wd)))
                     for (GameId g = 1; g < SM_GAME_COUNT; g++) debug_draw_articles(wd, prev, alpha, g);
                 debug_draw_pieces(wd, true);   // the runtime pieces without models of their own
                 if (simple) debug_draw_stage_entities(wd, prev, alpha);   // (SIMPLE graphics: the stage's hazards as their hit shapes)
                 if (wd->split.on) split_marker(wd, cc, ch);
-                if (game_cam) ddraw_flush_vp(vp);
-                else ddraw_flush(cc, ch);
             }
+            if (dbg_boxes) debug_draw_boxes(wd, prev, alpha, &lay, box_px);
+            if (game_cam) ddraw_flush_vp(vp);
+            else ddraw_flush(cc, ch);
             // the off-screen magnifier (magnify.h): who is off the screen, their bubbles and pictures, the tick sound; the HUD draws them
             {
                 f32 mx0, my0, mx1, my1;
                 ui_render_visible(w, h, &mx0, &my0, &mx1, &my1);
-                const MagnifyView mv = { game_cam ? vp : NULL, cc, ch, sc, w, h, mx0, my0, mx1, my1, prev, alpha };
+                const MagnifyView mv = { game_cam ? vp : NULL, cc, ch, sc, w, h, mx0, my0, mx1, my1, prev, alpha, a->settings.debug_shapes ? &lay : NULL };
                 magnify_update(a->models, s, &mv, drew && vfx == VFX_LIVE && a->settings.hud && !SDL_getenv("SM_NO_HUD") && !look_pres(a) && !vs_unseen(a) && !wd->vmask.on && !ghost_match && !day_scene);
                 s32 mg;
                 const char *mclip;
@@ -6023,7 +6201,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
                     const bool hud_on = a->settings.hud && !SDL_getenv("SM_NO_HUD");
                     if (hud_on && !mlgdir_hides_hud(s)) hudgame_present(s, 0, 0, (s32)w, (s32)h);
                     if (!mlgdir_hides_hud(s)) readygo_end_present(s, 0, 0, (s32)w, (s32)h);
-                    HudView cv = { cc, ch, game_cam ? vp : NULL, w, h, cx0, cy0, cx1, cy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models };
+                    HudView cv = { cc, ch, game_cam ? vp : NULL, w, h, cx0, cy0, cx1, cy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models, false };
                     a->hud_dl.count = 0;
                     if (hud_on) hud_build(s, &cv, &a->hud_dl);
                     if (!mlgdir_hides_hud(s)) readygo_end_hud(s, &cv, a->models, &a->hud_dl);
@@ -6149,7 +6327,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (s && s->st.phase == SESSION_MATCH) {
         f32 fx0, fy0, fx1, fy1;
         ui_render_visible(w, h, &fx0, &fy0, &fx1, &fy1);
-        const HudView fv = { cc, ch, game_cam ? vp : NULL, w, h, fx0, fy0, fx1, fy1, prev, alpha, false, false, a->tps, a->models };
+        const HudView fv = { cc, ch, game_cam ? vp : NULL, w, h, fx0, fy0, fx1, fy1, prev, alpha, false, false, a->tps, a->models, false };
         hudgame_fade_update(s, &fv);
     } else hudgame_fade_update(NULL, NULL);
     // the players' panels in the stage game's own HUD, its 3D parts (hudgame.h), under the 2D HUD (not under Ultimate's finish camera:
@@ -6165,7 +6343,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (s && a->reveal_s >= 0.0F && a->settings.hud && !SDL_getenv("SM_NO_HUD") && !look_pres(a)) {
         f32 hx0, hy0, hx1, hy1;
         ui_render_visible(w, h, &hx0, &hy0, &hx1, &hy1);
-        HudView hv = { cc, ch, game_cam ? vp : NULL, w, h, hx0, hy0, hx1, hy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models };
+        HudView hv = { cc, ch, game_cam ? vp : NULL, w, h, hx0, hy0, hx1, hy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models, false };
         a->hud_dl.count = 0;
         hud_build(s, &hv, &a->hud_dl);
         const f32 fk = a->reveal_s / (REVEAL_HOLD_S + REVEAL_S);
@@ -6204,7 +6382,8 @@ static void render(App *a, f32 alpha, const char *capture_path)
     ui_render_visible(w, h, &ux0, &uy0, &ux1, &uy1);
     gpuprof_section(GP_HUD);
     a->hud_dl.count = 0;
-    HudView v = { cc, ch, game_cam ? vp : NULL, w, h, ux0, uy0, ux1, uy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models };
+    HudView v = { cc, ch, game_cam ? vp : NULL, w, h, ux0, uy0, ux1, uy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models,
+                  a->settings.debug_shapes };
     if (s && !event_view && a->settings.hud && !SDL_getenv("SM_NO_HUD") && !look_pres(a) && !hud_under && !victoryfx_hud_hidden(s, alpha) && !closeup_hud && !vs_unseen(a)) {   // $SM_NO_HUD: comparison frames
         const s32 from = a->hud_dl.count;
         hud_build(s, &v, &a->hud_dl);
@@ -6218,9 +6397,18 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (mlg_own && !mlg_own_ok) mlgdir_placeholder(&mf, &a->hud_dl, ux0, uy0, ux1, uy1);   // (a shot with no module yet)
     hud_net(a->np, &v, &a->hud_dl);
     hud_net_gap(a->np, a->net_drop_hold, &a->hud_dl);   // (a gap: the pause screen over everything, then the countdown)
+    // the hitbox display's badge (hud.h): while it is on, in a match or a replay, whatever the HUD setting
+    if (s && s->st.phase == SESSION_MATCH && a->settings.debug_shapes && !event_view && !look_pres(a) && !vs_unseen(a) && !victoryfx_ui_gone(s))
+        hud_hitbox_badge(&v, &a->hud_dl);
     if (a->rf && !a->rfp && s && s->st.phase == SESSION_MATCH && rhythmfight_running(a->rf)) rhythmfight_overlay(a->rf, s->sim.world.tick, &a->hud_dl);
     if (a->tt && s && s->st.phase == SESSION_MATCH) timingtest_overlay(a->tt, s, &a->hud_dl);
-    if (a->rhg.match && s && s == a->local && !look_pres(a) && !vs_unseen(a)) rhgm_overlay(&a->rhg, s, ux0, ux1, &a->hud_dl);   // (the Rhythm Game's highway, scores and judgments; its results)
+    if (a->rhg.match && s && s == a->local && !look_pres(a) && !vs_unseen(a)) {   // (the Rhythm Game's highway, scores and judgments; its results)
+        // (on a list of its own: the HUD so far drawn first, in the same order, so the notes' faces, watertight triangles with a feathered
+        // edge, rhythm_highway.c, have the whole of UI_DL_MAX: a dense chart for four players is ~4500 commands)
+        ui_render_draw(&a->hud_dl, w, h);
+        a->hud_dl.count = 0;
+        rhgm_overlay(&a->rhg, s, ux0, ux1, &a->hud_dl);
+    }
     if (prclient_enabled() || a->replay.on || a->pthud.marker_n || a->bots_idle || a->pthud.speed[0] || prclient_sound_off() || a->pthud.rot[0][0])   // the playtest's line (playtest.h)
         pt_hud_draw(&a->pthud, &a->replay, s ? s->st.tick : 0, SDL_GetTicksNS(), ux0, uy0, ux1, &a->hud_dl);
     notes_hud_draw(&a->hud_dl, ux0, uy0, ux1, uy1, SDL_GetTicksNS());   // (the playtest notes' badge and transcript: notes.h)
@@ -6301,7 +6489,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
         const char *gk, *gid;
         if (!have && !themeplay_mutes_game_music(app_audio_theme(a->audio)) && app_audio_game_music(a->audio, &gk, &gid)) {
             for (s32 g = 0; g < MGAME_COUNT && !have; g++)
-                if (!strcmp(kManifestGameKeys[g], gk) && a->songs) have = theme_songlib_track(a->songs, g, gid, &song) || song.title[0];
+                if (!strcmp(kManifestGameKeys[g], gk)) have = theme_songlib_track(a->songs, g, gid, &song) || song.title[0];   // (no library: the table's title)
             for (s32 g = 0; g < MGAME_COUNT && have; g++)
                 if (!strcmp(kManifestGameKeys[g], gk) && song.art >= 0) {
                     a->cover.kind = 2, a->cover.game = g;
@@ -7346,7 +7534,9 @@ static void log_games(u32 games)
     "                (--relay is the address of the host's room)\n"
 #define USAGE_REPORT                                                                                                        \
     "       diagnostics: [--log-dir DIR | --no-log]; --send-report (the logs, recordings and desync dumps in one zip,\n"  \
-    "                saved in the log folder's reports/ to send by hand; this build uploads nothing)\n"
+    "                saved in the log folder's reports/ to send by hand; this build uploads nothing);\n"                    \
+    "                --input-log (or SM_INPUT_LOG=1: what each controller sends, the GameCube adapter's raw bytes, and what\n" \
+    "                each fighter's game reads, written to this run's log as they change)\n"
 static int usage(void)
 {
     fprintf(stderr,
@@ -7685,7 +7875,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         else if (!strcmp(o, "--bench-frames") && v) a->bench_frames = atoi(v), i++;
         else if (!strcmp(o, "--window") && v) sscanf(v, "%dx%d", &a->win_w, &a->win_h), i++;
         else if (!strcmp(o, "--window-pos") && v) a->win_pos = sscanf(v, "%d,%d", &a->win_x, &a->win_y) == 2, i++;
-        else if (!strcmp(o, "--headless")) a->headless = true;
+        else if (!strcmp(o, "--headless")) a->headless = true, settings_no_save(true);
         else if (!strcmp(o, "--show")) a->show = true;
         else if (!strcmp(o, "--fullscreen")) a->fullscreen_cli = true;
         else if (!strcmp(o, "--normalize-music") && v) a->music_norm_cli = atoi(v) != 0, i++;
@@ -7751,6 +7941,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         else if (!strcmp(o, "--css-train")) a->css_train_cli = true;   // the train character select layout (theme.toml `character_select = "train"` asks for it too)
         else if (!strcmp(o, "--css-train-rel")) a->css_train_cli = a->css_train_rel_cli = true;   // ... its figures at their true relative sizes (theme.toml `train_scale = "relative"`; portraitbake --relative's bakes)
         else if (!strcmp(o, "--stage-select")) a->stage_select = true;
+        else if (!strcmp(o, "--draw-music")) a->draw_music = true;   // (--quick: the music drawn as the stage select draws it)
         else if (!strcmp(o, "--event") && v) a->event_arg = v, i++;   // a special event on every stage select (sevent.h: tabuu)
         else if (!strcmp(o, "--event-screen") && v) a->event_arg = v, a->event_screen = a->stage_select = a->quick = true, i++;   // its screen at once, then its match
         else if (!strcmp(o, "--event-match") && v) a->event_arg = v, a->event_screen = a->event_match = a->stage_select = a->quick = true, i++;   // its match at once
@@ -7830,6 +8021,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         else if (!strcmp(o, "--vsync") && v) vsync_arg = atoi(v), i++;   // (unattended runs: a display that sleeps)
         else if (!strcmp(o, "--graphics") && v) graphics_arg = !strcmp(v, "simple"), i++;   // GRAPHICS for this run: full | simple (simplegfx.h)
         else if (!strcmp(o, "--no-pads")) a->no_pads = true;
+        else if (!strcmp(o, "--input-log")) a->input_log = true;
         else if (!strcmp(o, "--padrouter")) a->padrouter_cli = true;                    // tools/padrouter's pads (docs/PLAYTEST.md)
         else if (!strcmp(o, "--padrouter-port") && v) a->padrouter_port = (u16)atoi(v), a->padrouter_cli = true, i++;
         else if (!strcmp(o, "--tick-lock")) a->tick_lock = true;   // the match's pads per tick from the router, shared with the emulator
@@ -8697,12 +8889,17 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     // The adapter reader first: SDL's own GameCube driver must not claim the adapter at SDL_Init.
     input_init(a->settings.gc_direct && !a->no_pads && !a->shot_path && !a->padrouter_cli && !a->settings.padrouter);
     input_set_layout_source(device_layout, a);   // (each device's name and its layout: ctlname.h, ctlmap.h)
+    if (SDL_getenv("SM_INPUT_LOG") && SDL_atoi(SDL_getenv("SM_INPUT_LOG")) > 0) a->input_log = true;
+    if (a->input_log) input_set_log(true);
     if ((a->padrouter_cli || a->settings.padrouter) && !a->shot_path) input_set_padrouter(true, a->padrouter_port);
     if (a->tick_lock && prclient_enabled()) {
         if (a->lock_log) prclient_lock_log(fopen(a->lock_log, "w"));
         prclient_lock_enable(true);
     }
     if (a->force_debug) a->settings.debug_shapes = true;
+    // the developer keys (devkeys.h), read once here: F2, F3, F5-F10, F12 and the DEBUG tab, or not
+    SDL_Log("developer keys: %s", devkeys_on() ? "on (F2 rewind, F3 inspector, F5/F6 pause and step, F7 camera, the playtest keys)"
+                                                : "off (F1 settings, F4 hitboxes, F11 fullscreen; SM_DEV_KEYS=1 turns them on)");
     if (a->no_prefetch) a->settings.prefetch = false;
     a->insp.speed_percent = 100;
     a->pt_factor = 1.0F;
@@ -8797,6 +8994,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     // the quality's tier (perfgov.h): probed at the first launch and when the renderer changes; a capture run draws at the top level
     if (perfgov_init(&a->settings, gfx_backend_is_gl(), a->shot_path != NULL || a->nshot_at > 0) && !a->shot_path) settings_save(&a->settings);
     a->perf_knobs = perfgov_knobs(&a->settings, -1);
+    cssview_set_lite(a->perf_knobs.menu_lite);
+    flag_set_lite(a->perf_knobs.menu_lite);
     // (the GL-only renderers say "gpu backend: <name> not ported yet" and fail their init on the gpu backend, until their ports)
     const bool gl = gfx_backend_is_gl();
     if (!ddraw_init() && gl) SDL_Log("ddraw: init failed; world shapes disabled");
@@ -9047,7 +9246,10 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         }
         return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && ev->key.scancode == SDL_SCANCODE_F3 && a->shell.editing < 0 &&
+    // the developer keys (devkeys.h): a developer build's, or $SM_DEV_KEYS=1's; F1, F4 and F11 are everyone's
+    const bool dev_key_ok = !(ev->type == SDL_EVENT_KEY_DOWN || ev->type == SDL_EVENT_KEY_UP) ||
+                            devkeys_allowed(devkeys_on(), ev->key.scancode, ev->key.mod);
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && ev->key.scancode == SDL_SCANCODE_F3 && a->shell.editing < 0 &&
         a->shell.bind_action < 0 && !imgui_ui_wants_text()) {   // (before the shell, which takes every key while it is open; not wants_keyboard: any held or
                                                               // focused widget sets that, and the toggle must still open and close the windows then)
         a->insp.show = !a->insp.show;
@@ -9063,7 +9265,7 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
     if (!a->shell.open && a->rhg.open && rhgm_mouse(&a->rhg, ev, ww, wh, vis)) return SDL_APP_CONTINUE;   // (the Rhythm Game's song select: wheel, drag, click)
     if (shell_event(&a->shell, ev, ww, wh, vis)) return SDL_APP_CONTINUE;
     if (ev->type == SDL_EVENT_KEY_UP && ev->key.scancode == SDL_SCANCODE_F2) a->rewinding = false;
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && a->bot_lanes && a->local &&
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && a->bot_lanes && a->local &&
         ((ev->key.mod & SDL_KMOD_SHIFT && ev->key.scancode >= SDL_SCANCODE_F2 && ev->key.scancode <= SDL_SCANCODE_F4) ||
          ev->key.scancode == SDL_SCANCODE_F10)) {
         // the CPUs (--bots): Shift+F2..F4 that player's, F10 all (docs/PLAYTEST.md; the router's combo does the same)
@@ -9071,7 +9273,7 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         bots_command(a, lanes, PL_BOT_TOGGLE, "keyboard");
         return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && ev->key.scancode == SDL_SCANCODE_F12 && !imgui_ui_wants_keyboard() && (a->local || a->np)) {
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && ev->key.scancode == SDL_SCANCODE_F12 && !imgui_ui_wants_keyboard() && (a->local || a->np)) {
         // the speed of both sides (docs/PLAYTEST.md): F12 pause / resume, Shift+F12 one tick (repeats while held), Ctrl+F12 slower,
         // Ctrl+Shift+F12 faster, Alt+F12 back to 1x; the router tells both sides, and without one this side alone changes
         bool shift = (ev->key.mod & SDL_KMOD_SHIFT) != 0, ctrl = (ev->key.mod & SDL_KMOD_CTRL) != 0, alt = (ev->key.mod & SDL_KMOD_ALT) != 0;
@@ -9079,20 +9281,20 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         else if (!ev->key.repeat) prclient_speed_cmd(alt ? PL_CMD_NORMAL : ctrl ? (shift ? PL_CMD_FASTER : PL_CMD_SLOWER) : PL_CMD_PAUSE);
         return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && ev->key.scancode == SDL_SCANCODE_F9 &&
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && ev->key.scancode == SDL_SCANCODE_F9 &&
         (ev->key.mod & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL))) {
         // the playtest's sound (docs/PLAYTEST.md "Sound"): Shift+F9 our app's, Ctrl+F9 the emulator's (through the router)
         prclient_sound_cmd(ev->key.mod & SDL_KMOD_CTRL ? PL_SIDE_EMU : PL_SIDE_ENGINE);
         return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && ev->key.scancode == SDL_SCANCODE_F8 &&
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard() && ev->key.scancode == SDL_SCANCODE_F8 &&
         (ev->key.mod & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL)) && a->local) {
         // the rotating opponents (docs/PLAYTEST.md "Rotating the opponents"): Shift+F8 the next three, Ctrl+F8 the previous three
         // (through the router when it is there: the emulator side follows)
         prclient_rotate((ev->key.mod & SDL_KMOD_CTRL) != 0);
         return SDL_APP_CONTINUE;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard()) {
+    if (dev_key_ok && ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && !imgui_ui_wants_keyboard()) {   // (a player's run: F4 and F11 only)
         switch (ev->key.scancode) {
         case SDL_SCANCODE_F2: a->rewinding = a->local != NULL; break; // netplay has no rewind: it would desync
         case SDL_SCANCODE_F4: a->settings.debug_shapes = !a->settings.debug_shapes; settings_save(&a->settings); break;
@@ -9216,6 +9418,9 @@ static bool net_captures(App *a)
         t = s->st.phase == SESSION_MATCH ? s->st.timer : s->st.phase == SESSION_RESULTS ? (u64)FSESSION_GAME_TICKS + 1u + s->st.timer : 0u;
     if (s && a->local && getenv("SM_SHOT_WORLD")) { const World *sw = &a->local->sim.world; t = sw->go_tick && sw->tick >= sw->go_tick ? sw->tick - sw->go_tick : 0; }   // dev: --shot-at / --quit-at count World ticks from GO (the match starts a varying number of session ticks in)
     if (s && a->local && getenv("SM_SHOT_WORLD_TICK")) t = s->st.phase == SESSION_MATCH ? a->local->sim.world.tick : 0u;   // dev: count the match's World ticks from its first (the countdown and the entrances; 0 before the match: shoot from 1)
+    // ($SM_SHOT_MATCH_NAME too: the ticks are 100000 x the match's number (matches begun) + its World tick, so one --shot-at list reaches
+    // into several matches of one run: 100001 .. 100150, 200001 .. 200150; the files are <prefix>_m<N>_<tick>.png)
+    if (s && a->local && getenv("SM_SHOT_WORLD_TICK") && getenv("SM_SHOT_MATCH_NAME")) t += (u64)s->st.match_count * 100000u;
     // dev: $SM_SHOT_GAP makes --shot-at / --quit-at count a gap's milliseconds (netplay_gap: the pause screen's waited time, then 10000 + the
     // countdown's elapsed time; the highest so far, so --quit-at ends after it)
     if (a->np && getenv("SM_SHOT_GAP")) {
@@ -9231,7 +9436,13 @@ static bool net_captures(App *a)
     if (s && a->tt && getenv("SM_TT_SHOT_PLAY")) t = timingtest_play_active(a->tt) ? timingtest_play_pos(a->tt) : timingtest_judge(a->tt) ? 10000u : 0u;
     while (a->shots_done < a->nshot_at && s && t >= a->shot_at[a->shots_done]) {
         char p[512];
-        snprintf(p, sizeof p, "%s_%llu.png", a->shot_prefix ? a->shot_prefix : "shot", (unsigned long long)a->shot_at[a->shots_done]);
+        // ($SM_SHOT_MATCH_NAME with $SM_SHOT_WORLD_TICK: the shot list is walked again in each match, a match's own ticks counting from its
+        // first, and the files carry the match's number: <prefix>_m<N>_<tick>.png; tools/dev/backtoback.py)
+        if (s && a->local && getenv("SM_SHOT_MATCH_NAME") && getenv("SM_SHOT_WORLD_TICK"))
+            snprintf(p, sizeof p, "%s_m%llu_%06llu.png", a->shot_prefix ? a->shot_prefix : "shot", (unsigned long long)(a->shot_at[a->shots_done] / 100000u),
+                     (unsigned long long)(a->shot_at[a->shots_done] % 100000u));
+        else
+            snprintf(p, sizeof p, "%s_%llu.png", a->shot_prefix ? a->shot_prefix : "shot", (unsigned long long)a->shot_at[a->shots_done]);
         a->captured = false;
         if (getenv("SM_ULTFX_DBG") && a->local) fprintf(stderr, "uvshot %s world tick %llu\n", p, (unsigned long long)a->local->sim.world.tick);
         render(a, 1.0F, p);
@@ -9584,22 +9795,7 @@ static SDL_AppResult app_iterate(App *a)
             mesh_programs_pump(1000.0);
             if (a->wait_portraits) models_seq_props_pump(a->models);   // (the live panel's props: their place measured between frames)
         }
-        if (a->bench_frames > 0) { // CPU+GPU time per frame, vsync off (swap included)
-            u32 np, nf;
-            f64 cms;
-            mesh_programs_stats(&np, &nf, &cms);
-            SDL_Log("bench: %u specialised programs (%u failed), %.1f ms compiling", np, nf, cms);
-            gpuprof_report("warmup");
-            u64 t0 = SDL_GetTicksNS();
-            for (s32 i = 0; i < a->bench_frames; i++) render(a, 1.0F, NULL);
-            f64 ms = (f64)(SDL_GetTicksNS() - t0) * 1e-6 / (f64)a->bench_frames;
-            ModelsStats ms_ = models_stats(a->models);
-            SDL_Log("bench: %.3f ms/frame over %d frames; models: %u fighters, %u stages, %u images, %.1f MB GPU, "
-                    "%.1f ms import total, %u model draws/frame",
-                    ms, (int)a->bench_frames, ms_.fighters, ms_.stages, ms_.images, (double)ms_.gpu_bytes / 1048576.0,
-                    (double)ms_.total_load_ms, ms_.draws);
-            gpuprof_report("bench");
-        }
+        if (a->bench_frames > 0) bench_frames_run(a);   // CPU+GPU time per frame, vsync off (swap included)
         if (a->nspeed_at) {   // --speed-at with --screenshot: the commands at 0 ms applied, for a picture of the speed badge
             speed_scripted(a, SDL_GetTicksNS());
             speed_update(a, SDL_GetTicksNS());
@@ -9612,11 +9808,14 @@ static SDL_AppResult app_iterate(App *a)
             snprintf(dir, sizeof dir, "%s", a->shot_path);
             char *dot = strrchr(dir, '.');
             if (dot) *dot = 0;
+            // ($SM_SHOT_SEQ_TPF=N: N ticks before each frame drawn, as a live frame that came late steps them: the swing chains' catch-up, ult_swing.c)
+            const s32 tpf = getenv("SM_SHOT_SEQ_TPF") && atoi(getenv("SM_SHOT_SEQ_TPF")) > 1 ? atoi(getenv("SM_SHOT_SEQ_TPF")) : 1;
             for (const char *p = getenv("SM_SHOT_SEQ"); p && *p;) {
                 const u64 want = (u64)atoll(p);
                 while (a->local->st.tick < want) {
                     place_scripted(a);
                     local_tick(a);
+                    if (a->local->st.tick % (u64)tpf && a->local->st.tick < want) continue;
                     SDL_Delay(16);
                     render(a, 1.0F, NULL);
                 }
@@ -9704,6 +9903,10 @@ static SDL_AppResult app_iterate(App *a)
         }
         for (int i = 0; i < 4; i++) render(a, 1.0F, NULL);
         const s32 nav_bad = shell_nav_run(a);
+        if (a->bench_frames > 0) {   // --bench-frames with --shell-screen: the shell's page timed as the session's screens are
+            for (int i = 0; i < 30; i++) render(a, 1.0F, NULL);
+            bench_frames_run(a);
+        }
         render(a, 1.0F, a->shot_path);
         return nav_bad ? SDL_APP_FAILURE : SDL_APP_SUCCESS;
     }

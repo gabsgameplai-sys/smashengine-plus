@@ -96,7 +96,7 @@ id = "brawl.anim.leg-ik-fade"
 behaviour = "When the IK fades out over frames (Guard_On's 18 01 0 3) the legs follow some mix of stale and fresh heel targets we haven't pinned down; Fox's knees on Guard_On frames 1-2 and a few Escape frames."
 ours = "Targets set while a leg is on and kept while it fades (claim brawl.anim.leg-ik): knee ends up to 1.1 off on those two frames, 0.013 on four Escape frames."
 reason = "not yet understood (soSlopeModuleImpl::changeStatus's +0x68 path and setUpMtxIK's gain use); two frames of one trace"
-scenarios = ["brawl.hits_shield", "brawl.stage_pass_guard", "brawl.sp_fox_illusion_ground", "brawl.sp_falco_phantasm_ground", "brawl.roll_fox_a", "brawl.roll_fox_edge_r", "brawl.roll_fox_edge_l", "brawl.roll_fox_edge_lb", "brawl.roll_marth_mix", "brawl.roll_marth_edge_r"]   # (tools/suite.sh compares the roll_fox_* and roll_marth_* scenarios without hurtboxes; the side specials' SpecialSStart starts with 18 01 1 3: leg hurtboxes on its first 2 frames)
+scenarios = ["brawl.hits_shield", "brawl.misc_shield_a_grab", "brawl.stage_pass_guard", "brawl.sp_fox_illusion_ground", "brawl.sp_falco_phantasm_ground", "brawl.roll_fox_a", "brawl.roll_fox_edge_r", "brawl.roll_fox_edge_l", "brawl.roll_fox_edge_lb", "brawl.roll_marth_mix", "brawl.roll_marth_edge_r"]   # (tools/suite.sh compares the roll_fox_* and roll_marth_* scenarios without hurtboxes; the side specials' SpecialSStart starts with 18 01 1 3: leg hurtboxes on its first 2 frames)
 
 [[divergence]]
 id = "brawl.anim.leg-ik-toe"

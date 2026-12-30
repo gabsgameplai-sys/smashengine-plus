@@ -2186,6 +2186,7 @@ void melee_ground_step(World *w)
         melee_item_act_pass(w, it, 0);
         if (it->kind == SM_KIND_ARTICLE) melee_item_act_pass(w, it, 1);
     }
+    if (w->tick == 0) melee_sfx_bgm_stage(w);   // (the stage's music when no Melee fighter came first to start it)
     const u8 *d = gdesc(w);
     if (!d) return;
     MeleeGrState *g = ground(w);

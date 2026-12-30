@@ -38,6 +38,7 @@ f32 ult_wmodel_pitch(const struct Entity *e);
 // facing): the frontend turns it half a turn about the vertical.
 bool ult_wmodel_flip(s32 kind);
 bool ult_wmodel_owner_motion(s32 kind);
+bool ult_wmodel_right_frame(s32 kind);     // (Dr. Mario's pill stack: the fighters' facing-right turn, either facing)
 bool ult_wmodel_fighter_frame(s32 kind);   // (Toad, the Phantom: the fighters' turn facing right, its x mirror facing left)   // (Toad: drawn with his owner's motion kind)
 // The size a weapon's model is drawn at, held and in flight (1: the model's own; claim ult.link.bomb-size)
 f32 ult_wmodel_model_scale(s32 kind);
@@ -70,6 +71,8 @@ bool ult_wmodel_held_gone(const char *article, u64 motion_kind, f32 frame);
 // The motion kind (hash40) held article `article` plays while its owner plays `owner_kind`, where it is told by name (K. Rool's Blunderbuss: his motion less
 // special_n_ / special_air_n_); 0: the length rule (claim ult.krool.blunderbuss-model).
 u64 ult_wmodel_held_motion(const char *article, u64 owner_kind);
+// Fox's, Falco's and Wolf's blaster: the article motion its owner's neutral special has changed it to (open / loop / close) and that motion's frame; 0: none
+u64 ult_wmodel_blaster_motion(const char *owner, u64 owner_kind, f32 owner_frame, f32 *frame);
 // Inkling's squid form at her motion kind and frame: true while the squid shows (*squid_motion: the squid model's motion kind); *body_hidden while her body
 // is hidden (claim ult.inkling.squid-form). Presentation only.
 bool ult_wmodel_inkling_squid(u64 motion, f32 frame, bool *body_hidden, u64 *squid_motion);

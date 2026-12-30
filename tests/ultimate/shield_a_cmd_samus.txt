@@ -1,0 +1,26 @@
+# shield + A out of the standing guard (EXT-SHIELDGRAB; claim ult.input.shield-attack-catch): Samus (port 0) where she starts, far from an
+# idle Fox. Windows: a jump out of the held shield (R + X, 360) and A in the air with R still held (372: AIR_LASSO, the grab's air form, not
+# an aerial); A and R pressed in one tick 4 ticks into a dash (504: CATCH_DASH); A and R together in a walk (630: CATCH); A and R pressed in
+# one tick in the air out of a plain jump (790: AIR_LASSO, not an air dodge). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_a_cmd_samus.txt out.jsonl --ticks 900
+fighters samus fox
+stage end
+items off
+dummy 1
+
+330 0 R 0 0
+360 0 RX 0 0
+362 0 R 0 0
+372 0 RA 0 0
+374 0 R 0 0
+420 0 - 0 0
+500 0 - -1 0
+504 0 RA -1 0
+506 0 - 0 0
+600 0 - -0.4 0
+630 0 RA -0.4 0
+632 0 - 0 0
+780 0 X 0 0
+782 0 - 0 0
+790 0 RA 0 0
+792 0 - 0 0

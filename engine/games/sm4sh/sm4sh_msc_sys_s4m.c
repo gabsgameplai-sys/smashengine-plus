@@ -355,6 +355,16 @@ void sm4sh_msc_sys_s4m_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
             f32 lo = sm4sh_work_float(c->w, e, 0x08000001u), hi = sm4sh_work_float(c->w, e, 0x08000002u);
             f32 v = top > 0.0F ? lo + (hi - lo) * ch / top : lo;
             bool air = e->situation != SM_GROUND;
+            // (a roll that goes on from the other roll, off the floor's end or landing, keeps the speed it had: sp_purin_n_charge_miss 507 ..,
+            // 1.7 off Final Destination's edge braking by 0.05 a tick; the sim restarted it at the tap's 0.3. Claim sm4sh.purin.rollout-carry)
+            // (landing, it rolls on at no less than the row's column 5: 0.517 -> 0.5, sp_purin_n_air_miss 416)
+            const s32 pr = sm4sh_cext(e)->prev_status - sm4sh_char(c->w, e)->msc_first;
+            if ((pr == 7 || pr == 8) && pr != sm4sh_cext(e)->status - sm4sh_char(c->w, e)->msc_first) {
+                v = xm->en[S4_KE_STOP].speed[0] * (f32)e->posture.facing;
+                if (v < 0.0F) v = -v;
+                const f32 vmin = sm4sh_work_float(c->w, e, 0x08000005u);
+                if (pr == 8 && !air && v < vmin) v = vmin;
+            }
             sm4sh_energy_reset(c->w, e, S4_KE_STOP, 0, v * (f32)e->posture.facing, 0.0F);
             xm->en[S4_KE_STOP].stable[0] = air ? 0.0F : -1.0F;
             xm->en[S4_KE_STOP].brake[0] = air ? sm4sh_work_float(c->w, e, 0x08000004u) : 0.0F;
@@ -364,8 +374,9 @@ void sm4sh_msc_sys_s4m_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
             sm4sh_energy_enable(e, S4_KE_GRAVITY, air);
             if (air) {   // the air roll falls from the speed it had by the row's column 21 (0.07) a tick: 0.758, 0.828, 0.898 (sp_purin_n_air_miss 410 ..)
                 sm4sh_energy_reset(c->w, e, S4_KE_GRAVITY, 0, 0.0F, s_gy);
-                f32 ga = sm4sh_work_float(c->w, e, 0x08000015u);
+                f32 ga = sm4sh_work_float(c->w, e, 0x08000015u), cap = sm4sh_work_float(c->w, e, 0x08000006u);
                 if (ga > 0.0F) sm4sh_gravity_accel(e, ga);
+                if (cap > 0.0F) xm->en[S4_KE_GRAVITY].stable[1] = cap;   // (its fall to the row's column 6, 1.2, past her 0.98: sp_purin_n_charge_miss 525 ..)
                 sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
             }
             break;
@@ -373,7 +384,17 @@ void sm4sh_msc_sys_s4m_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
         if (n >= 3 && a[2] == 0x32 && e->situation != SM_GROUND && !strcmp(sm4sh_char(c->w, e)->base.name, "purin")) {
             sm4sh_energy_reset(c->w, e, S4_KE_GRAVITY, 0, 0.0F, s_gy);   // (the speed the jump had: saved by the pre form)
             sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
-            sm4sh_energy_enable(e, S4_KE_CONTROL, false);
+            // (the Rollout's start and charge fall by the N row's column 21 (0.07) to its column 6 (1.2), as its air roll: sp_purin_n_air_miss
+            // 390 .. 409, 0.642 -> 0.572 .. -0.688; claim sm4sh.purin.rollout-carry)
+            const s32 rr = sm4sh_cext(e)->status - sm4sh_char(c->w, e)->msc_first;
+            if (rr == 0 || rr == 5 || rr == 6) {
+                const f32 ga = sm4sh_work_float(c->w, e, 0x08000015u), cap = sm4sh_work_float(c->w, e, 0x08000006u);
+                if (ga > 0.0F) sm4sh_gravity_accel(e, ga);
+                if (cap > 0.0F) sm4sh_ext(e)->en[S4_KE_GRAVITY].stable[1] = cap;
+            }
+            // (the air Pound keeps its air control through the start: the drift the press gave braking by the air friction, 0.13 -> 0.0925
+            // .. 0 at 0.0375 a tick, the probe's mask 246 to frame 12: sp_purin_s_air_miss 390 .. 402; its lunge, sm4sh_msc_s4m_pound_air)
+            sm4sh_energy_enable(e, S4_KE_CONTROL, sm4sh_cext(e)->status == sm4sh_char(c->w, e)->msc_first + 1);
         }
         break;
     // Jolt Haymaker (Little Mac's SpecialS): the hop. Its start sets the gravity energy's acceleration (-gravity, sys 0x10 selector 0xF
@@ -466,6 +487,90 @@ void sm4sh_msc_sys_s4m_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
 // 0x1A), G44 with the jump button held, or (tap jump) the stick past the jump line up (common 0x1F), while falling (the energies' sum y < 0:
 // sp_peach_float_hold 411, the first tick of the fall after the full hop's apex).
 #define PEACH_FLOAT_USED 0x20000079u
+// No script of hers clears the flag (script_2292, the float's main, only sets it): the game's own code gives the float back on the ground. A status
+// begun on the ground clears it (sp_peach_float_ground: she floats from the ground at 335, lands at 448, and floats again at 610 and 805; ours refused
+// both, the flag still up from the first: playtest 2026-12-28 18:44 "float from the ground is missing"; claim sm4sh.peach.float-ground-reset)
+void sm4sh_msc_s4m_float_reset(World *w, Entity *e)
+{
+    if (e->situation != SM_GROUND || strcmp(sm4sh_char(w, e)->base.name, "peach")) return;
+    if (sm4sh_work_flag(w, e, PEACH_FLOAT_USED)) sm4sh_work_flag_set(w, e, PEACH_FLOAT_USED, false);
+}
+
+// Jigglypuff's air Pound (SpecialS in the air, kinetic type 0x32: the game's code, no native for it). The game script's status int 0x11000002
+// phases it, read before this tick's script step: 0 the start (the jump's rise falling on, the air control braking), 1 from frame 12 the lunge
+// (the stop energy at the S row's column 3 (2.6) ahead times column 4 (0.8) a tick, 2.08 on its first; the gravity energy held at 0, the control
+// off: the probe's mask 250), 2 from frame 30 the end (the gravity back from 0, the stop's speed held, 0.0468). sp_purin_s_air_miss 403 .. 434:
+// 2.08, 1.664 .. 0.0468 from x -59.70 to -48.84 at y 11.27, then the fall. The playtest of 2026-12-28 ("no sideways momentum"; the sim kept
+// her in place and let her fall). Claim sm4sh.purin.pound-air-lunge.
+void sm4sh_msc_s4m_pound_air(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    if (strcmp(ch->base.name, "purin")) return;
+    if (e->situation != SM_AIR || x->kinetic_type != 0x32 || ch->msc_first <= 0 || x->status != ch->msc_first + 1 || !sm4sh_msc_approx(w, e)) {
+        x->mw.pound_phase = 0;
+        return;
+    }
+    const s32 ph = x->mw.pound_phase;
+    x->mw.pound_phase = (u8)sm4sh_work_int(w, e, 0x11000002u);   // (the phase the script gives this tick: it acts from the next one)
+    Sm4shEnergy *st = &x->en[S4_KE_STOP], *gr = &x->en[S4_KE_GRAVITY];
+    if (ph == 1) {
+        if (!((x->en_on >> S4_KE_STOP) & 1)) {   // the lunge's first tick
+            sm4sh_energy_reset(w, e, S4_KE_STOP, 0, sm4sh_work_float(w, e, 0x08000003u) * (f32)e->posture.facing, 0.0F);
+            st->stable[0] = 0.0F;
+            st->brake[0] = 0.0F;
+            sm4sh_energy_enable(e, S4_KE_STOP, true);
+            sm4sh_energy_enable(e, S4_KE_CONTROL, false);
+            x->en[S4_KE_CONTROL].speed[0] = x->en[S4_KE_CONTROL].speed[1] = 0.0F;
+            gr->speed[0] = gr->speed[1] = 0.0F;
+            gr->accel[1] = 0.0F;
+        }
+        st->speed[0] *= sm4sh_work_float(w, e, 0x08000004u);
+    } else if (ph == 2 && gr->accel[1] == 0.0F) {
+        gr->accel[1] = -sm4sh_fp(w, e, SM4SH_FP_GRAVITY);
+    }
+}
+
+// Jigglypuff's Rollout spins the ball by the game's code, not its motions (they stand at frame 0, rate 0: claim sm4sh.s4m.rate-zero). The
+// hurtboxes of the six recordings turn about RotN by, a tick: in the charge loop (0x157) the charge's roll speed at its status frame f
+// (sm4sh_msc_s4m roll speed: 0.3 + 4.2 f / 45) / 5 radians (5.58 degrees at f 2 .. 51.57 at 45, sp_purin_n_full_miss 407 .. 450), held at the
+// full charge's (0x158, 51.57); rolling (0x159 on the floor, 0x15A in the air, 0x15B the turn) the speed it had the tick before / 2.5 radians
+// (0.3: 6.88, 1.7: 38.96, 4.5: 103.13; the air roll's braking speed a tick behind, sp_purin_n_air_miss 411 ..), forward. The end (0x15C) and the
+// bounce (0x15D) stand up again in their own motions. The playtest of 2026-12-28 ("frozen in an animation instead of rotating"). Presentation and
+// the boxes on the body's bones alike; claim sm4sh.purin.rollout-spin.
+void sm4sh_msc_s4m_roll_spin(World *w, Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    if (strcmp(ch->base.name, "purin")) return;
+    Sm4shExt *x = sm4sh_ext(e);
+    const s32 rel = ch->msc_first > 0 ? x->status - ch->msc_first : -1;
+    if (!sm4sh_msc_approx(w, e) || !(rel == 0 || (rel >= 5 && rel <= 9))) {
+        x->mw.rl_spin = x->mw.rl_rate = 0.0F;
+        return;
+    }
+    const f32 deg = 57.29578F;
+    const f32 lo = sm4sh_work_float(w, e, 0x08000001u), hi = sm4sh_work_float(w, e, 0x08000002u), top = sm4sh_work_float(w, e, 0x08000007u);
+    if (rel == 0) {   // the start: no spin, but the charge's first turn (its speed at frame 0 / 5) comes with the next status's first (406: 7.94)
+        x->mw.rl_spin = 0.0F;
+        x->mw.rl_rate = lo * (deg / 5.0F);
+        return;
+    }
+    // (run before the tick's energies move: the roll turns by the speed the tick starts with, the charge by its status frame)
+    f32 turn;
+    if (rel == 5 || rel == 6) {
+        f32 f = rel == 6 ? top : (f32)x->status_frame;
+        if (f > top) f = top;
+        turn = (top > 0.0F ? lo + (hi - lo) * f / top : lo) * (deg / 5.0F);
+    } else {
+        f32 s[2];
+        sm4sh_sum_speed(e, s);
+        turn = (s[0] < 0.0F ? -s[0] : s[0]) * (deg / 2.5F);
+    }
+    x->mw.rl_spin += x->mw.rl_rate + turn;
+    x->mw.rl_rate = 0.0F;
+    while (x->mw.rl_spin >= 360.0F) x->mw.rl_spin -= 360.0F;
+}
+
 s32 sm4sh_msc_s4m_float(World *w, Entity *e, bool after_jumps)
 {
     const Sm4shChar *ch = sm4sh_char(w, e);

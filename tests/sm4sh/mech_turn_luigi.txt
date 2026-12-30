@@ -1,0 +1,34 @@
+# Luigi's standing turn (playtest 2026-12-28 18:16, note 1: "in his turnaround animation he briefly flickers back to the direction he was
+# initially turning", the same as Sonic's of 10:09): the player's own inputs from the note's match (match.smrep ticks 1140 .. 1235, the
+# GameCube stick / 80): two turns from Wait (left, then right, neither reaching a dash). Then a turn at half tilt held into the walk (800),
+# and one from a full flick back (900: the turn dash). For the motion's frames and facing at the turn's end; the picture is the app's.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/mech_turn_luigi.txt out.jsonl --ticks 1000
+fighters luigi fox
+stage end
+items off
+dummy 1
+
+600 0 - 0.0125 -0.0125
+620 0 - 0 -0.0125
+624 0 - -0.0125 -0.0125
+626 0 - -0.1125 -0.0125
+628 0 - -0.3875 0
+630 0 - -0.5375 0
+632 0 - -0.5 0
+634 0 - -0.0125 -0.0125
+636 0 - 0.0125 -0.0125
+642 0 - 0.0125 0
+650 0 - 0.0125 -0.0125
+652 0 - 0.0125 0
+658 0 - 0.025 0
+662 0 - 0.125 0.0125
+664 0 - 0.6125 0.0375
+666 0 - 0.875 0.025
+668 0 - 0.8875 0.025
+670 0 - 0.5 0.025
+672 0 - 0.0125 0
+674 0 - 0.0125 -0.0125
+800 0 - -0.5 0
+830 0 - 0 0
+900 0 - 1 0
+904 0 - 0 0

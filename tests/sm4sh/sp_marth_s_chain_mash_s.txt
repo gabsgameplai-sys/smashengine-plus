@@ -1,0 +1,39 @@
+# marth dashes to a standing Fox (as sp_marth_s_chain_n), B with the stick forward, then mashes B (2 ticks on, 4 off) with the stick forward: the whole
+# four-slash side dance (R7-S4-MEWMARTH: its later slashes' forward movement and the last slash's reach).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_marth_s_chain_mash_s.txt out.jsonl --ticks 560
+fighters marth fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 1 0
+392 0 - 0 0
+398 0 B 1 0
+400 0 - 0 0
+404 0 B 1 0
+406 0 - 0 0
+410 0 B 1 0
+412 0 - 0 0
+416 0 B 1 0
+418 0 - 0 0
+422 0 B 1 0
+424 0 - 0 0
+428 0 B 1 0
+430 0 - 0 0
+434 0 B 1 0
+436 0 - 0 0
+440 0 B 1 0
+442 0 - 0 0
+446 0 B 1 0
+448 0 - 0 0
+452 0 B 1 0
+454 0 - 0 0
+458 0 B 1 0
+460 0 - 0 0
+464 0 B 1 0
+466 0 - 0 0
+470 0 B 1 0
+472 0 - 0 0
+476 0 B 1 0
+478 0 - 0 0

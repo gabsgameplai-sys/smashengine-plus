@@ -8,6 +8,10 @@
 //    the click alone as L/R (never the analog value), Brawl its dead zone, SSB64 the stick
 //    scaled so 80 is full tilt, Ultimate so 100 is (the Switch's full tilt; where each of its stick
 //    thresholds falls), Smash 4 as is; a pad without click bits (an XInput pad through SDL).
+// 1b. The report's bits on every port (the EXT-ADAPTER review, FRONTEND §3.9 "The input log"): each button bit of each port's two
+//    button bytes is one PAD bit of that port and of no other, whatever the status byte says (wired, wireless, with or without the
+//    rumble cable's power), Z never reads as L or R nor they as Z, a trigger's analog travel sets no button bit; and the input log's
+//    lines say what the report held.
 // 2. Melee (SKIP without the disc), Fox on Final Destination, fed through the same mapping from raw
 //    adapter bytes: the analog trigger light-shields just above PlCo's analog_shoulder_deadzone
 //    (x 140, controller.c HSD_PadClamp's clamp_analogLRMax) and not just below; with the profile's light
@@ -23,6 +27,7 @@
 #include "fsession.h"
 #include "gamedata.h"
 #include "gcpad.h"
+#include "inputlog.h"
 #include "melee_game.h"
 #include "sm_player.h"
 #include "ult_game.h"
@@ -183,6 +188,106 @@ static void test_mapping(void)
     memset(&a, 0, sizeof a);
     gcpad_triggers(MGAME_BRAWL, PAD_CLICK_ANALOG, 0, -1, -1, &a);
     CHECK(!(a.buttons & PAD_L), "Brawl, partial press on: %d is not yet a press", PAD_CLICK_ANALOG);
+}
+
+// Every port of one report: port `on` with b1 / b2 and status byte `st`, the others with what `others` says (b2 Start, a held L
+// trigger at 200), so a bit that leaked from another port would show.
+static void report4(u8 pkt[GC_REPORT_SIZE], s32 on, u8 st, u8 b1, u8 b2)
+{
+    memset(pkt, 0, GC_REPORT_SIZE);
+    pkt[0] = 0x21;
+    for (s32 i = 0; i < GC_PORTS; i++) {
+        u8 *c = pkt + 1 + 9 * i;
+        c[0] = i == on ? st : 0x14;
+        c[1] = i == on ? b1 : 0;
+        c[2] = i == on ? b2 : 0;
+        c[3] = c[4] = c[5] = c[6] = 128;
+        c[7] = i == on ? 30 : 200;   // (the other ports: L pressed most of the way, no click)
+        c[8] = 30;
+    }
+}
+
+static void test_report_bits(void)
+{
+    static const struct { u8 byte, bit; u16 pad; const char *name; } kBits[] = {
+        { 1, 0x01, PAD_A, "A" },          { 1, 0x02, PAD_B, "B" },         { 1, 0x04, PAD_X, "X" },         { 1, 0x08, PAD_Y, "Y" },
+        { 1, 0x10, PAD_DLEFT, "DLEFT" },  { 1, 0x20, PAD_DRIGHT, "DRIGHT" }, { 1, 0x40, PAD_DDOWN, "DDOWN" }, { 1, 0x80, PAD_DUP, "DUP" },
+        { 2, 0x01, PAD_START, "START" },  { 2, 0x02, PAD_Z, "Z" },         { 2, 0x04, PAD_R, "R" },         { 2, 0x08, PAD_L, "L" },
+    };
+    static const u8 kStatus[] = { 0x10, 0x14, 0x20, 0x24 };   // wired, wired + rumble power, wireless (a WaveBird), wireless + power
+    for (size_t si = 0; si < sizeof kStatus; si++)
+        for (s32 port = 0; port < GC_PORTS; port++)
+            for (size_t k = 0; k < sizeof kBits / sizeof kBits[0]; k++) {
+                u8 pkt[GC_REPORT_SIZE];
+                report4(pkt, port, kStatus[si], kBits[k].byte == 1 ? kBits[k].bit : 0, kBits[k].byte == 2 ? kBits[k].bit : 0);
+                GcRaw r[GC_PORTS];
+                CHECK(gcpad_parse_report(pkt, GC_REPORT_SIZE, r), "report didn't parse");
+                for (s32 q = 0; q < GC_PORTS; q++) {
+                    GcPort gp;
+                    memset(&gp, 0, sizeof gp);
+                    GcRaw rest = r[q];   // (the origin: the same report with nothing pressed)
+                    rest.b1 = rest.b2 = 0;
+                    gcpad_port_update(&gp, &rest, 1);
+                    CHECK(gcpad_port_update(&gp, &r[q], 2), "status %02x port %d: not connected", kStatus[si], (int)q + 1);
+                    const GcStatus st = gcpad_status(&r[q], &gp.origin);
+                    const u16 want = q == port ? kBits[k].pad : 0;
+                    CHECK(st.buttons == want, "status %02x, %s on port %d: port %d reads %04x, not %04x", kStatus[si], kBits[k].name, (int)port + 1,
+                          (int)q + 1, st.buttons, want);
+                    // and through every game's pad policy: Z stays Z, the clicks stay L / R (the analog travel adds its own L / R
+                    // where the game shields on it, never a Z)
+                    for (s32 g = 0; g < MGAME_COUNT; g++) {
+                        const PadFrame f = frame_for(&st, g);
+                        const u16 b = f.buttons;
+                        CHECK(!!(b & PAD_Z) == (want == PAD_Z), "game %d, %s on port %d: port %d Z is %d", (int)g, kBits[k].name, (int)port + 1, (int)q + 1,
+                              !!(b & PAD_Z));
+                        if (want == PAD_Z) CHECK(!(b & (PAD_L | PAD_R)) || (q != port), "game %d: Z on port %d reads as L/R (%04x)", (int)g, (int)port + 1, b);
+                        if (want == PAD_L || want == PAD_R) CHECK(b & want, "game %d: the %s click on port %d is lost (%04x)", (int)g, kBits[k].name, (int)port + 1, b);
+                    }
+                }
+            }
+    // an empty port (status 0) reads as no controller, its bytes ignored
+    u8 pkt[GC_REPORT_SIZE];
+    report4(pkt, 2, 0x00, 0xFF, 0x0F);
+    GcRaw r[GC_PORTS];
+    gcpad_parse_report(pkt, GC_REPORT_SIZE, r);
+    GcPort gp;
+    memset(&gp, 0, sizeof gp);
+    CHECK(!gcpad_port_update(&gp, &r[2], 1), "an empty port connects");
+    // the report's size and id: 37 bytes and 0x21 (Dolphin's GCAdapter.cpp check), nothing else
+    CHECK(!gcpad_parse_report(pkt, GC_REPORT_SIZE + 1, r), "a 38-byte report parses");
+
+    // The input log's lines
+    char line[256];
+    const u8 c[9] = { 0x14, 0x01, 0x02, 0x80, 0x80, 0x80, 0x80, 0x1e, 0x20 };
+    GcStatus st = { 0, 0, 0, 0, 0, 2, PAD_A | PAD_Z };
+    inputlog_adapter_port(c, &st, line, sizeof line);
+    CHECK(!strcmp(line, "14 01 02 80 80 80 80 1e 20 | wired, rumble power | [A Z] L 0 R 2 | stick 0 0 C 0 0"), "adapter line: %s", line);
+    inputlog_pad_buttons(0, line, sizeof line);
+    CHECK(!strcmp(line, "-"), "no buttons: %s", line);
+    inputlog_pad_buttons(PAD_Z | PAD_L | PAD_R | PAD_START, line, sizeof line);
+    CHECK(!strcmp(line, "Z L R START"), "pad buttons: %s", line);
+    inputlog_game_buttons(0x10 | 0x20 | 0x1000, line, sizeof line);
+    CHECK(!strcmp(line, "Z L DU"), "game buttons: %s", line);
+    char tiny[4];
+    inputlog_pad_buttons(PAD_A | PAD_B | PAD_X, tiny, sizeof tiny);
+    CHECK(strlen(tiny) < sizeof tiny, "a short buffer overflows");
+    // when a line is due
+    u8 d[9];
+    memcpy(d, c, 9);
+    CHECK(!inputlog_adapter_due(c, d), "the same bytes are due");
+    d[2] = 0x06;
+    CHECK(inputlog_adapter_due(c, d), "a button byte's change isn't due");
+    memcpy(d, c, 9), d[7] = (u8)(c[7] + INPUTLOG_TRIGGER_STEP - 1);
+    CHECK(!inputlog_adapter_due(c, d), "a trigger's small move is due");
+    d[7] = (u8)(c[7] + INPUTLOG_TRIGGER_STEP);
+    CHECK(inputlog_adapter_due(c, d), "a trigger's move isn't due");
+    memcpy(d, c, 9), d[3] = (u8)(c[3] + INPUTLOG_STICK_STEP - 1);
+    CHECK(!inputlog_adapter_due(c, d), "a stick's small move is due");
+    PadFrame f0 = { 0 }, f1 = { 0 };
+    f0.l = 3;
+    CHECK(inputlog_pad_due(&f0, &f1), "a trigger back to 0 isn't due");
+    f0.l = 0, f1.buttons = PAD_Z;
+    CHECK(inputlog_pad_due(&f0, &f1), "a pad's button isn't due");
 }
 
 // --- 2. Melee ----------------------------------------------------------------------------------------
@@ -411,6 +516,7 @@ static void test_ult_thresholds(void)
 int main(int argc, char **argv)
 {
     test_mapping();
+    test_report_bits();
     test_ult_thresholds();
     printf("mapping: %s\n", s_fails ? "FAIL" : "ok");
     GameDataPaths paths = { { 0 } };

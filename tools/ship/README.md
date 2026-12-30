@@ -6,7 +6,7 @@ never the repo, which the script refuses):
 
 | platform | what it makes | how |
 |---|---|---|
-| mac | `smashengine-macos-arm64.zip` (a zipped `smashengine.app`) | a Release build without the developer tools into `$SM_SHIP_WORK/mac-build` (default `/tmp/smashengine/ship`); the app bundle; its dylibs copied in and relinked; signed ad hoc |
+| mac | `smashengine-macos-arm64.zip` (a zipped `smashengine.app`) | a Release build without the developer tools into `$SM_SHIP_WORK/mac-build` (default `$SM_CACHE_DIR/build/ship`, else `/tmp/smashengine/build/ship`); the app bundle; its dylibs copied in and relinked; signed ad hoc |
 | windows | `smashengine-windows-x64.zip` | `tools/windows/build.sh` (all its stages; each skips work already done), its package folder written under `$SM_SHIP_WORK/windows`, then the media step |
 | linux | `smashengine-linux-x86_64.tar.gz` | the media step on a copy of `tools/linux/build.sh`'s `app/` folder (below) |
 

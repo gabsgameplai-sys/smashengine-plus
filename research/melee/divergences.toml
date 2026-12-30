@@ -1169,3 +1169,19 @@ behaviour = "Melee's YoshiEgg hides the fighter inside Yoshi's egg model and pla
 ours = "Laid by another game's Yoshi (sm_xhit.c xg_egg) the Melee fighter is drawn in the pose it was held in, at rest, without the shell; the egg's timer, mash, break and hurt volume are Melee's on Melee Yoshi's numbers (claim melee.yoshi.xg-egg-attrs)."
 reason = "the egg model and the animation are in the layer's game's files, not the victim's; cosmetic only"
 scenarios = []
+
+# --- the downed states (EXT-GETUP, 2026-12-28) ---
+
+[[divergence]]
+id = "melee.down.reflect"
+behaviour = "A fighter jabbed on the floor (DownDamage) that stays on the ground and is pushed into a wall faster than ftCommonData x1B0 bounces off it in DownReflect (ftCo_800C7CA0, fn_800C7DC4: Kirby's wall effect, the wall's normal, mv.co.downreflect.x4 against bouncing twice off one side)"
+ours = "DownDamage on the ground only falls off edges (melee_damage.c downdamage_coll); DownReflect is not simulated, so the fighter stops at the wall. In the air (where the jab puts it) the wall tech and the air bounce are the game's."
+reason = "DownDamage starts in the air (the hit's knockback lifts the fighter) and lands back; a grounded wall push needs a jab reset against a wall with ground knockback above x1B0, rare enough to leave for now"
+scenarios = []
+
+[[divergence]]
+id = "melee.throw.landing-substep"
+behaviour = "Kirby's back throw (hits_kirby_bthrow) comes down at 7.8 a frame while its animation waits for the floor (ftCo_ThrowB_Coll -> ft_80083C00): the game lands him with the frame's whole x move (35.85 at tick 275)."
+ours = "The same move in two 6-unit sub-steps (mpColl_80043754's split) lands in the first and keeps only half the x move (36.07): Kirby stays 0.22 to the right of the game's place and the thrown Fox (on his node) with him, through the release, Fox's flight and his landing (to the scenario's end); the states, frames and launch match and the positions stay inside the tolerance, the thrown fighter's hurtboxes and hitbox just inside it or a little past it. The game's loop stops at the first landing sub-step too, so what lets the game's first sub-step pass the floor was not found (the ECB's interpolation toward the desired box, or the floor test's previous point)."
+reason = "not chased (EXT-THROW-OLD, 2026-12-28): a landing faster than 6 a frame is rare; the suite ignores the hurtboxes and hitboxes from tick 275"
+scenarios = ["tests/melee/hits_kirby_bthrow.txt"]

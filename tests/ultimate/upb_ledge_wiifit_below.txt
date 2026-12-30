@@ -1,0 +1,11 @@
+# wiifit: a run off Final Destination's right edge, a fall, then the up special from well below the ledge, the stick up and a little back toward the stage and then held back: the ledge catch from below (EXT-LEDGE sweep). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/upb_ledge_wiifit_below.txt out.jsonl --ticks 560
+fighters wiifit fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+333 0 - 0 0
+362 0 B -0.4 0.9
+364 0 - -1 0

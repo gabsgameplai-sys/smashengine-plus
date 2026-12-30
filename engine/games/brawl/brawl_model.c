@@ -346,13 +346,23 @@ static f32 fbits(u32 w)
     return f;
 }
 
+// Whether script word `pc` lies inside one of the n code ranges (lo, hi) an If / And / Or skips when false.
+static bool in_cond(const u32 *lo, const u32 *hi, u32 n, u32 pc)
+{
+    for (u32 k = 0; k < n; k++)
+        if (pc > lo[k] && pc < hi[k]) return true;
+    return false;
+}
+
 // Walk a subaction's translated main script on the animation clock, collecting its model-changer
 // events (0B00 / 0B01 reference, switch, group).
+
 static void collect_events(BrawlFighterModel *m, const Script *sc, u32 *cap)
 {
     if (!sc) return;
-    u32 pc = 0, sp = 0, lsp = 0, ret[8], loop_pc[8];
+    u32 pc = 0, sp = 0, lsp = 0, ret[8], loop_pc[8], cond_lo[16], cond_hi[16], ncond = 0;   // (the code ranges an If / And / Or skips when false)
     s32 loop_n[8];
+    bool ret_cond[8], in_call_cond = false;   // (a subroutine called from under an If is conditional throughout)
     f32 frame = 0.0F;
     for (int steps = 0; steps < 4096 && pc < sc->nwords && frame < 2000.0F; steps++) {
         u32 w = sc->words[pc], op = SM_SCRIPT_OP(w), n = SM_SCRIPT_NARGS(w);
@@ -375,16 +385,21 @@ static void collect_events(BrawlFighterModel *m, const Script *sc, u32 *cap)
             }
             break;
         case SOP_CALL:
-            if (sp < 8) ret[sp++] = next;
+            if (sp < 8) ret_cond[sp] = in_call_cond, in_call_cond = in_call_cond || in_cond(cond_lo, cond_hi, ncond, pc), ret[sp++] = next;
             next = a[0];
             break;
         case SOP_RETURN:
             if (!sp) return;
             next = ret[--sp];
+            in_call_cond = ret_cond[sp];
             break;
         case SOP_GOTO: next = a[0]; break;
         case SOP_GAME:
             // a0 op, a1 raw event word, a2 target, then (type, value) pairs
+            // (an If / And / Or: the walk takes every branch, so the events up to its false target are marked conditional; the fighter's drawn
+            // state has the ones its scripts really ran (BrawlExt.vis_ev), brawl_model_parts_vis. Sonic's entrance and jumps show his yellow-eyed
+            // model only `If LA-Bit 6`: taken as always, his eyes drew yellow rings over the green. Claim brawl.model.changer-cond)
+            if (n >= 3 && (a[0] == BRAWL_SOP_IF || a[0] == BRAWL_SOP_AND || a[0] == BRAWL_SOP_OR) && a[2] > pc && ncond < 16) cond_lo[ncond] = pc, cond_hi[ncond++] = a[2];
             if (n >= 7 && a[0] == BRAWL_SOP_COSMETIC && ((a[1] >> 16) == 0x0B00 || (a[1] >> 16) == 0x0B01)) {
                 if (m->nsubs && *cap == 0) {}
                 u32 total = m->ev_first[m->nsubs - 1] + m->ev_n[m->nsubs - 1];
@@ -392,7 +407,7 @@ static void collect_events(BrawlFighterModel *m, const Script *sc, u32 *cap)
                     *cap = *cap ? *cap * 2 : 32;
                     m->ev = realloc(m->ev, sizeof *m->ev * *cap);
                 }
-                m->ev[total] = (struct BrawlVisEvent){ frame, (u8)((a[1] >> 16) & 1), (u8)a[4], (u8)a[6], 0 };
+                m->ev[total] = (struct BrawlVisEvent){ frame, (u8)((a[1] >> 16) & 1), (u8)a[4], (u8)a[6], (u8)(in_call_cond || in_cond(cond_lo, cond_hi, ncond, pc)) };
                 m->ev_n[m->nsubs - 1]++;
             }
             break;
@@ -876,7 +891,9 @@ u32 brawl_model_parts_vis(const BrawlFighterModel *m, s32 sub, const char *anim,
         for (u32 i = 0; i < m->ev_n[sub]; i++) {
             const struct BrawlVisEvent *e = &m->ev[m->ev_first[sub] + i];
             if (e->frame > frame) break;
-            if (e->sw >= m->vis_nswitch) continue;   // (0B 00 and 0B 01 both set the switch; reference 0 holds the drawn model's groups)
+            // (0B 00 and 0B 01 both set the switch; reference 0 holds the drawn model's groups. A conditional one: the scripts' own run says whether it
+            // happened, vis_ev)
+            if (e->sw >= m->vis_nswitch || (e->cond && vis_ev)) continue;
             u32 base = m->sw_first[e->sw], gn = m->sw_n[e->sw];
             for (int pass = 0; pass < 2; pass++)
                 for (u32 g = 0; g < gn; g++) {
@@ -1153,8 +1170,14 @@ static const struct { const char *stage; s16 max_model; } kStageArc0[] = {
 // back to front by the node's view z (draw_order keeps the priority only), so the tunnel, far behind, goes down before the ship
 // and after the background's asteroids it hides. In the model order the tunnel came after the ship and covered it whole (its
 // materials don't compare depth, z mode 0x100006) and before the asteroids flying in front of it.
+//
+// Battlefield's sky (aStgBattleFieldSky), its sun, moon and stars (b...) and its clouds (c...) go before its distant view
+// (yStgBattleFieldEnkei, the ARC's first model): the sky dome and the lake (suimen) are both in their models' opaque lists,
+// blended, writing no depth, so their order is the picture, and the game's frames show the lake over the sky (claim
+// brawl.render.bf-sky-order). In ARC order the sky covered the lake and the valley with the horizon's haze.
 static u8 stage_draw_rank(const char *model)
 {
+    if (!strncmp(model, "aStgBattleField", 15) || !strncmp(model, "bStgBattleField", 15) || !strncmp(model, "cStgBattleField", 15)) return 1;
     if (strncmp(model, "StgStarfox00", 12) || !strncmp(model, "StgStarfox00ZGdiff", 18)) return 2;
     return strncmp(model, "StgStarfox00Warp0", 17) ? 0 : 1;
 }

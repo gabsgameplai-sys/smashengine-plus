@@ -294,6 +294,14 @@ u32 ult_sound_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 nargs)
         // (Samus and Dark Samus only: the id is a status flag every fighter numbers its own way; Steve's is LANDING_FLAG_HIGH_PLACE, read as set his every
         // heavy landing played the fall-damage sound, 2026-12-08 playtest)
         if (!fv && lo_of(args, nargs, k0) == 0x21000013u && !strncmp(ult_char(w, e)->base.name, "samus", 5)) fv = true;
+        // FIGHTER_INSTANCE_WORK_ID_FLAG_DISABLE_CAPTURE_PULLED_SE (0x200000BF): the capture_pulled sound scripts play se_common_cliff_catch at frame 3 unless it is
+        // set; caught by Luigi's plunger the game plays none (his se_luigi_plunger_hit instead: sp_luigi_pt_grab_f 469 .. 472; a Samus grab plays it, sp_samus_pummel_throw_f
+        // 406). Who sets it is not read: it is read here as set while an Ultimate Luigi holds the fighter (claim ult.luigi.plunger-sounds)
+        if (!fv && lo_of(args, nargs, k0) == 0x200000BFu) {
+            const s32 by = ult_cext(e)->captured_by;
+            const Entity *g = by >= 0 && by < w->nentities ? &w->entities[by] : NULL;
+            fv = g && g->game == SM_GAME_ULTIMATE && g->kind == SM_KIND_FIGHTER && !strcmp(ult_char(w, g)->base.name, "luigi");
+        }
         bool t = cmp == ULT_CMP_EQ ? fv == rhs : cmp == ULT_CMP_NE ? fv != rhs : fv;
         if (flags & 1) t = !t;
         return t || target == ULT_NO_TARGET ? SM_SOP_NEXT : target;
@@ -440,6 +448,24 @@ void ult_sound_landing(World *w, Entity *e)
 // (nothing while stopped; ult_game.c keeps the sum) and plays se_common_blowaway_<size> (play_status_se) once the sum reaches damage_fly_se_dist_s / _m / _l
 // (LL uses _s), then clears the kind. One play from entering the damage statuses to leaving them: a hit on a victim already tumbling restarts the
 // status but plays none (claim ult.audio.blowaway-once). Called every frame after the sum. Unlike the rest of this file it keeps state (UltExt.fly_se_played).
+// Luigi's plunger (WEAPON_KIND_LUIGI_PLUNGER; the sim makes no weapon, ult_hit.c luigi_plunger_box rides box 0 on it): its sounds as the game's logs play them, on Luigi
+// (the game's are the weapon's own, port -1). se_luigi_plunger_shoot as the box appears (the weapon's SHOOT), se_luigi_plunger_hit_stage 32 .. 34
+// frames on as it lies on the floor (sp_luigi_pt_grab_whiff 394 / 426, 472 / 505, 548 / 582), se_luigi_plunger_hit at a catch (ult_sound_luigi_catch; sp_luigi_pt_grab_f
+// 469). Claim ult.luigi.plunger-sounds
+void ult_sound_luigi_plunger(World *w, Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || strcmp(ult_char(w, e)->base.name, "luigi")) return;
+    const UltExt *x = ult_cext(e);
+    const s32 st = x->status;
+    if (st != UST_CATCH && st != UST_CATCH + 2 && st != UST_CATCH + 4) return;   // (CATCH, CATCH_DASH, CATCH_TURN)
+    // (read before the status runs this frame: the frame before the box's first, models.c plunger_ground_tip's 13 / 15 / 16; the floor 32, 33 and 34 frames after the shot)
+    const u32 s0 = st == UST_CATCH + 2 ? 14u : st == UST_CATCH + 4 ? 15u : 12u, fl = st == UST_CATCH + 2 ? 33u : st == UST_CATCH + 4 ? 34u : 32u;
+    if (x->status_frame == s0) emit_se(w, e, 0x4f842287u, 0x16u, 0, 0, 0);
+    if (x->status_frame == s0 + fl) emit_se(w, e, 0x581ff38eu, 0x1au, 0, 0, 0);
+}
+
+void ult_sound_luigi_catch(World *w, Entity *e) { emit_se(w, e, 0xe8951c83u, 0x14u, 0, 0, 0); }
+
 void ult_sound_blowaway(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
@@ -460,6 +486,35 @@ void ult_sound_blowaway(World *w, Entity *e)
     emit_se(w, e, (u32)h, (u32)(h >> 32), USE_F_STATUS, 0, 0);
     (void)ult_wk_set_int(x, 0x11000008u, 0);
     x->fly_se_played = 1;
+}
+
+// The Pokemon Trainer's own sounds (PT1228 Trainer note 1: none played). The game's Trainer is a weapon of the Pokemon (ptrainer_ptrainer) that the sim does not
+// make (models.c draws him); his motion p_change runs through the Pokemon Change, and its sound script (lua2cpp_ptrainer sound_pchange) plays the ball's
+// swing (frame 4), the change's recovery beam (10), the ball opening (17), the new Pokemon's appearance (28), the ball's recovery (104) and its putting away
+// (115) from his bank (se_ptrainer, loaded with the Pokemon's: ult_audio.c). His motion's frame is read off the Pokemon's change as models.c reads it: the
+// leaving body's SPECIAL_LW (frames 0 .. 10), the arriving body's limbo (11 .. 23), its SPECIAL_LW_OUT (24 .. 62, 39 frames), then the status after it (63 on:
+// lost if the player moves on before frame 115; divergence ult.ptrainer.trainer-sounds). Played from the Pokemon, placed by its position. Not played: his
+// voice (the status code's VOICE flag at frame 3; main's code picks the line, not read), his run's steps (sound_runr / _l: the run is the draw's) and the
+// taunts, reactions and results lines. Emits only.
+void ult_sound_ptrainer(World *w, Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || !ult_is_pokemon(w, e)) return;
+    const UltExt *x = ult_cext(e);
+    s32 f;
+    if (x->status == UST_SPECIAL_LW) f = x->status_frame;
+    else if (x->status < 0) f = 11 + x->status_frame;
+    else if (x->status == 482 && x->prev_status == 0) f = 24 + x->status_frame;
+    else if (x->prev_status == 482) f = 63 + x->status_frame;
+    else return;
+    static const struct { s32 frame; const char *label; } kChange[] = {
+        { 4, "se_ptrainer_ball_swing" }, { 10, "se_ptrainer_change_recovery" }, { 17, "se_ptrainer_ball_open" },
+        { 28, "se_ptrainer_change_appear" }, { 104, "se_ptrainer_ball_recovery" }, { 115, "se_ptrainer_ball_putaway" },
+    };
+    for (u32 i = 0; i < sizeof kChange / sizeof kChange[0]; i++)
+        if (kChange[i].frame == f) {
+            const u64 h = ult_h40(kChange[i].label);
+            emit_se(w, e, (u32)h, (u32)(h >> 32), USE_F_REMAIN, 0, 0);
+        }
 }
 
 void ult_sound_attack(Hitbox *hb, const u32 *args, u32 nargs)

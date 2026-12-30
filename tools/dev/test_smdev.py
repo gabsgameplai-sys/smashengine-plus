@@ -54,8 +54,13 @@ def main():
         ok &= run([SMDEV, "verify", "ultimate", "fox", "--dry-run", "--seed", "1"], env, "--bots-idle --stage end\n")
         ok &= run([SMDEV, "verify", "ultimate", "fox", "--dry-run", "--seed", "1", "--stage", "kirby_pupupu64"], env,
                   "--bots-idle --stage kirby_pupupu64\n", "--stage end")
-        # the warm pool (docs/PLAYTEST.md "Warm pool"): the emulator side parked; Ultimate only
+        # the warm pool (docs/PLAYTEST.md "Warm pool"): the emulator side parked; Smash 4 and Ultimate only
         ok &= run([SMDEV, "verify", "ultimate", "fox", "--dry-run", "--seed", "1", "--warm"], env, "--no-tick-lock --park")
+        ok &= run([SMDEV, "verify", "sm4sh", "fox", "--dry-run", "--seed", "1", "--warm"], env, "--no-tick-lock --park")
+        ok &= run([SMDEV, "verify", "sm4sh", "fox", "--dry-run", "--seed", "1", "--warm"], env,
+                  "--emu-sound file:<the pool slot's probe folder>/mute.req")
+        # Smash 4's live mute (Cemu's CEMU_MUTE_REQ): a request file in emu_match's play settings folder
+        ok &= run([SMDEV, "verify", "sm4sh", "fox", "--dry-run", "--seed", "1"], env, "/cemu-padrouter/mute.req")
         ok &= run([SMDEV, "verify", "ultimate", "fox", "--dry-run", "--seed", "1"], env, None, "--park")
         r = subprocess.run([sys.executable, SMDEV, "verify", "melee", "fox", "--dry-run", "--warm"], stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, text=True, env=env, timeout=60)

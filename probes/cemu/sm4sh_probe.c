@@ -16,6 +16,14 @@
 //   fxlog=<path>    log every effect request, kill and effect-manager slot start / end during traced ticks (JSONL, v304;
 //                   on_fx_hook / fx_scan) and the ACMD sound commands run ("snd" rows: on_snd_hook); "auto" with batch=
 //                   writes <trace>.fx for each test (the FX sweep)
+//   sndlog=<path>   the sound rows alone (JSONL, v304): the ACMD sound commands run ("snd", as fxlog= writes them) and the
+//                   sound module's own play / stop calls ("sndmod": on_sndmod_hook), whoever makes them (scripts, MSC, game
+//                   code); without it the fxlog= file gets both
+//   wavticks=<path> with Cemu's CEMU_AUDIO_WAV capture (run_probe.py --wav): one "tick frame" line per traced tick, the
+//                   sample frames (48 kHz, per channel) the WAV holds when the tick's update starts (cemu_probe_audio)
+//   marks=x,y,f;... play mode: the playtest's place marks per port (data/playtest/marks.toml, tools/emu_match.py resolve_marks)
+//   placeseq=<path> play mode: the router's place count, written by emu_match's PlaceBridge; the probe places every fighter when it
+//                   grows (place_frame, docs/PLAYTEST.md §15); placelog=1 logs the fighters for 40 frames after each place
 //   padlive=1       (research) human ports 1-3 read their controller, not the script; recdump=1 logs the player
 //                   records at the setup (recdump=2 the whole 0x3A0 bytes); p2pad=N sets a human port's controller byte (record +9)
 //   gamepadlog=1    (research) log the tick of every GamePad (VPAD channel 0) read in a match
@@ -48,6 +56,8 @@
 // for the fighter's meter, instance float 0x2F (Little Mac's power meter, Cloud's Limit gauge; v304 only): a write, not a
 // fill, so the game's own side effects of a fill (Cloud's Limit flags) are not made by it.
 //
+// "place <tick> <port> <x> <y> <facing>": the playtest's place of that fighter before tick <tick>'s update (place_frame; tests).
+//
 // "gamepad" (no arguments): port 0's input lines are the GamePad's raw sample instead (VPAD channel 0, through
 // cemu_probe_vpad), so the game's own controls mapping turns them into the input source (the C-stick's action, A + B,
 // tap jump); the source is not overwritten. Letters are GamePad buttons (Z and l are ZL, r is ZR, S is +), the sticks
@@ -66,6 +76,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "cemu_probe.h"
 #include "devserver.h"
@@ -82,15 +93,25 @@ static long s_tick = -1;
 static char s_shot_trigger[512];   // research (probe arg shottrigger=PATH@TICK): create PATH once the match reaches that tick (Cemu's CEMU_DRAWLOG_TRIGGER)
 static long s_shot_tick = -1;
 static int s_shot_made;
+static FILE *s_shot_times;   // PATH.ticks: "tick wall-clock seconds" of every tick from the trigger on (tools/sidebyside.py pairs the draw log's frames,
+                             // by their files' times, with the ticks: a still scene has no traced position to place its frames by)
 static int s_seed_mode = 1;           // 1 = force s_seed, 0 = keep the game's
 static uint32_t s_seed = 0x5EED5EEDu;
 static int s_hooks_installed;
 // play=1 (tools/emu_match.sh; with direct=1): set the script's match up through the demo route, then
 // leave it to the controllers: no trace, no input override, no seed, no quit. Script match options
-// read here: "time <minutes>" (the rules' time limit, default 2) and "items on|off".
+// read here: "time <minutes>" (the rules' time limit, default 2) and "items on|off". The input watch (play_watch_*) logs
+// whether player 1 takes the GamePad's input ("sm4sh probe: play: ..." lines; docs/PLAYTEST.md §15).
 static int s_play, s_log_scenes;
 static int s_padlog;   // padlog=1 (play): the GamePad as the game read it, logged when it changes (tools/padrouter tests)
 static int s_time_min = -1;
+// park=<dir> (play; the playtest's warm pool, docs/PLAYTEST.md "Warm pool"): at the match's first fighter frame (the battle scene's
+// first update with port 0's fighter made and the battle frame counter still 0) the emulation thread writes <dir>/parked ("1")
+// and sleeps in 20 ms steps until <dir>/park.go exists, then runs the frame on. parksecs=S (traces): the same hold for S seconds
+// at the first traced update of the battle scene, so a held match can be compared with a cold one.
+static char s_park_dir[512];
+static double s_park_secs;
+static int s_parked;
 // "stocks N" (direct route): a stock match with N stocks; the time limit is the script's "time M" or none
 static int s_stocks;
 // ui_ids=a,b,c,d (research): the character-select ids to give the demo setup, logged with the kinds
@@ -242,7 +263,9 @@ static int parse_buttons(const char *s, uint32_t *out)
             case 'Z': b |= GB_GUARD | GB_CATCH; break;
             case 'd': b |= GB_APPEAL_LW; break;
             case 'u': b |= GB_APPEAL_HI; break;
-            case 'S': case 'U': case 'D': case 'l': case 'r': break; // no such input in a battle
+            case 'l': b |= GB_APPEAL_S | GB_APPEAL_SL; break;   // the side taunt, D-pad left / right (the game's own word: 0x2800 / 0x4800)
+            case 'r': b |= GB_APPEAL_S | GB_APPEAL_SR; break;
+            case 'S': case 'U': case 'D': break; // no such input in a battle
             default: return -1;
             }
         }
@@ -341,6 +364,29 @@ static int ui_id_of_kind(int kind)
 static struct { char *script, *out; long ticks; } s_batch[MAX_BATCH];
 static int s_nbatch, s_batch_i = -1;
 
+// the playtest's place: its state (the code is place_frame's section, below)
+#define PLACE_LOG_FRAMES 40
+#define PLACE_HITLAG_WAIT 120
+#define PLACE_AGAIN_FRAMES 60   // frames a place out of the air is watched for its landing
+#define SM4SH_ST_WAIT 0x00
+#define SM4SH_ST_DEAD 0xB1
+#define SM4SH_ST_REBIRTH 0xB2
+#define SM4SH_ST_STANDBY 0x14C
+typedef struct { float x, y, f; int on; } place_mark;
+static place_mark s_marks[MAX_PORTS];          // marks= (play mode)
+static char s_place_seq[600];                  // placeseq=
+static int s_placelog;
+static unsigned s_place_seen;                  // play: the router's count taken so far
+static long s_place_frame;                     // play: battle frames counted (the placelog's tick)
+static place_mark s_place_want[MAX_PORTS];     // per port: the mark it waits to be placed at
+// placed out of the air, a ledge hang or lifted off its floor: frames left to watch it for its landing (place_frame); its mark
+static int s_place_again[MAX_PORTS];
+static place_mark s_place_again_at[MAX_PORTS];
+static long s_place_since, s_placelog_until = -1;
+#define MAX_PLACE 64
+static struct { long tick; int port; float x, y, f; } s_place_lines[MAX_PLACE];   // script `place` lines
+static int s_nplace, s_next_place;
+
 static char *slurp(const char *path)
 {
     FILE *f = fopen(path, "rb");
@@ -432,6 +478,18 @@ static int parse_script(void)
                 return 1;
             }
             s_npercent++;
+        } else if (!strcmp(tok[0], "place") && n == 6) {
+            // the playtest's place before tick <tick>'s update (place_frame): place <tick> <port> <x> <y> <facing>
+            int p = atoi(tok[2]);
+            long t = atol(tok[1]);
+            if (s_nplace == MAX_PLACE || p < 0 || p >= MAX_PORTS || (s_nplace && t < s_place_lines[s_nplace - 1].tick)) {
+                fprintf(stderr, "script:%d: place TICK PORT X Y FACING (ticks in order, at most %d lines)\n", lineno, MAX_PLACE);
+                return 1;
+            }
+            s_place_lines[s_nplace].tick = t, s_place_lines[s_nplace].port = p;
+            s_place_lines[s_nplace].x = strtof(tok[3], 0), s_place_lines[s_nplace].y = strtof(tok[4], 0);
+            s_place_lines[s_nplace].f = strtof(tok[5], 0) < 0 ? -1.0f : 1.0f;
+            s_nplace++;
         } else if (n == 5 || n == 7 || n == 9) {
             input_event *e = &s_events[s_nevents];
             if (s_nevents == MAX_EVENTS || parse_buttons(tok[2], &e->buttons)) {
@@ -483,8 +541,22 @@ static void open_systrace(const char *out)
 // fxlog=PATH, or auto (with batch=): <trace>.fx per test (on_fx_hook, fx_scan)
 static FILE *s_fxlog;
 static int s_fxlog_auto;
+static FILE *s_sndlog;       // sndlog=: the sound rows (else they go to s_fxlog)
+static FILE *s_wavticks;     // wavticks=: tick -> WAV sample frame
+static uint64_t s_audio_frames;
+static uint32_t s_audio_channels;
+static FILE *snd_out(void) { return s_sndlog ? s_sndlog : s_fxlog; }
+
+// Cemu (probes branch, CEMU_AUDIO_WAV): after each 3 ms TV frame written to the WAV, the frames written so far.
+void cemu_probe_audio(uint64_t frames, uint32_t channels)
+{
+    s_audio_frames = frames;
+    s_audio_channels = channels;
+}
 static struct { uint32_t live, id, owner; } s_fxm[SM4SH_FX_SLOTS];
 static void fx_scan(long tick);
+static void sndmod_flush(void);
+static void sndmod_install(void);
 static void open_fxlog(const char *out)
 {
     char path[1024];
@@ -521,6 +593,10 @@ static void reset_test(void)
     s_item_only = 0, s_item_freq = -1;
     memset(s_item_bits, 0, sizeof s_item_bits);
     memset(s_loadout, 0xFF, sizeof s_loadout);
+    s_nplace = s_next_place = 0;
+    memset(s_place_again, 0, sizeof s_place_again);
+    memset(s_place_want, 0, sizeof s_place_want);
+    s_placelog_until = -1;
 }
 
 // Load batch test i: its script (parsed now: the fighter names are in the game's data) and trace.
@@ -684,7 +760,9 @@ static uint32_t item_at(int slot)
 {
     uint32_t b = item_base();
     if (!b) return 0;
-    if (slot && !s_it_stride && (r32(r32(SM4SH_OBJPOOL_PTR) + POOL_ITEM_COUNTS) >> 16) < 2) return 0;   // (one live item: slot 0)
+    // (a slot past the pool's high-water mark was never used. The mark, not the live count: one live item may sit in a later slot, Pac-Man's
+    // Bonus Fruit made again in the next slot at each change of kind while the one before is gone; the live count's test missed it, R8-S4-PACFRUIT)
+    if (slot && (int)(r32(r32(SM4SH_OBJPOOL_PTR) + POOL_ITEM_COUNTS) & 0xFFFFu) < slot) return 0;   // (a count or the last index: either way)
     if (slot && !s_it_stride) {   // the next slot's id word (slot 0 needs no stride)
         for (uint32_t off = 0x40; off < 0x20000; off += 4)
             if ((r32(b + off) & 0xFFFF0000u) == 0x40010000u) { s_it_stride = off; break; }
@@ -1467,6 +1545,247 @@ static int leave_step(cemu_probe_cpu *cpu)
     }
 }
 
+static double now_s(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + ts.tv_nsec * 1e-9;
+}
+
+// The hold of park= / parksecs= (single-core emulation: every guest thread waits with this one, the GPU and audio for their
+// next command). Once per boot.
+static void park_hold(void)
+{
+    s_parked = 1;
+    double t0 = now_s();
+    struct timespec step = { 0, 20 * 1000 * 1000 };
+    if (s_park_dir[0]) {
+        char parked[600], go[600];
+        snprintf(parked, sizeof parked, "%s/parked", s_park_dir);
+        snprintf(go, sizeof go, "%s/park.go", s_park_dir);
+        FILE *f = fopen(parked, "w");
+        if (f) fputs("1\n", f), fclose(f);
+        fprintf(stderr, "[probe] park: waiting at the match's first fighter frame for %s\n", go);
+        FILE *g;
+        while (!(g = fopen(go, "r"))) nanosleep(&step, NULL);
+        fclose(g);
+        fprintf(stderr, "[probe] park: go after %.1f s\n", now_s() - t0);
+    } else {
+        fprintf(stderr, "[probe] park: holding %.1f s at the match's first fighter frame\n", s_park_secs);
+        while (now_s() - t0 < s_park_secs) nanosleep(&step, NULL);
+        fprintf(stderr, "[probe] park: held %.1f s\n", now_s() - t0);
+    }
+}
+
+// The match's first fighter frame: the battle scene updating with port 0's fighter made, its frame counter still 0.
+static int at_match_start(cemu_probe_cpu *cpu)
+{
+    if (r32(H->get_gpr(cpu, 3) + SCENE_VTABLE) != SM4SH_VT_BATTLE) return 0;
+    if (s_direct && !s_direct_triggered) return 0;
+    uint32_t base = fighter_base();
+    return base && fighter_at(base, 0) && r32(SM4SH_BATTLE_FRAME) == 0;
+}
+
+// ---------------------------------------------------------------- place (the playtest's reposition)
+//
+// docs/PLAYTEST.md §2 "Place" and §15; research/sm4sh/claims.toml sm4sh.playtest.place-*. Every fighter of the match goes to
+// its mark, standing, speeds zero, facing set, as Ultimate's plugin does (probes/switch/plugin/src/place.rs). Two triggers,
+// both off unless the run asks for them (a trace without them never changes):
+//   - play mode (tools/emu_match.py sm4sh --padrouter): probe arg marks=x,y,facing;x,y,facing;... (data/playtest/marks.toml,
+//     per port) and placeseq=<file>, where emu_match's PlaceBridge (the router subscription) writes the number of place
+//     commands heard since it subscribed; the probe looks at the file once a battle frame and places when the count grew;
+//   - a trace script's `place <tick> <port> <x> <y> <facing>` lines: that fighter before tick <tick>'s update (record <tick>
+//     shows it placed), for tests.
+// What the place writes, before the fighter's update of the frame (the scene update's start): the position and the previous
+// position (so the ground module's sweep starts at the mark), the facing and the model yaw, every kinetic energy's speed
+// zero, the hitstun frames zero, and the status module's own request for Wait (+0x54, what the MSC's change-status request,
+// sys 0x18 selector 3, writes: the game makes the change in this frame's status step, with the old status's exit code and
+// Wait's own setup, which takes the situation to the ground). A fighter in hitlag is placed the frame after its hitlag ends;
+// one dead, reviving, in its entrance or not yet made is left alone. placelog=1 logs every fighter for 40 frames after a place.
+
+// The place's log lines; in play mode with the input watch's prefix, so emu_match relays them to the session's emu_match.out.
+static void place_note(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    fputs(s_play ? "sm4sh probe: play: " : "sm4sh probe: ", stderr);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+}
+
+static void parse_marks(const char *s)
+{
+    memset(s_marks, 0, sizeof s_marks);
+    for (int p = 0; s && *s && p < MAX_PORTS; p++) {
+        float x, y, f;
+        if (sscanf(s, "%f,%f,%f", &x, &y, &f) == 3) s_marks[p] = (place_mark){ x, y, f < 0 ? -1.0f : 1.0f, 1 };
+        s = strchr(s, ';');
+        if (s) s++;
+    }
+}
+
+static unsigned read_place_seq(void)
+{
+    FILE *f = fopen(s_place_seq, "r");
+    unsigned v = 0;
+    if (f) {
+        if (fscanf(f, "%u", &v) != 1) v = s_place_seen;   // (a half-written file: the bridge renames into place, so rare)
+        fclose(f);
+    }
+    return v;
+}
+
+static int place_left_alone(int32_t st)
+{
+    return st == SM4SH_ST_DEAD || st == SM4SH_ST_REBIRTH || st == SM4SH_ST_STANDBY || st == (int32_t)SM4SH_STATUS_ENTRY ||
+           st == SM4SH_STATUS_CREATED;
+}
+
+static uint32_t place_hitlag(uint32_t f)
+{
+    uint32_t sp = module(f, ACC_STOP);
+    uint32_t a = r32(sp + SP_HITLAG), b = r32(sp + SP_HITLAG_ATTACK);
+    if (a > 0x1000) a = 0;   // (not a frame count: the module isn't the layout's)
+    if (b > 0x1000) b = 0;
+    return a > b ? a : b;
+}
+
+// The statuses an airborne fighter's own status code (a jump's, a fall's, a launch's) moves it to on touching the floor it was
+// put on (Landing, LandingLight, the aerial's and the special fall's landings, DownBound, the techs): the place's request is
+// overwritten by that change in its frame, so it is asked again the frame after.
+static int place_landed(int32_t st)
+{
+    return (st >= 0x16 && st <= 0x19) || st == 0x4D || st == 0x64 || st == 0x65;
+}
+
+static void place_fighter(uint32_t f, int port, place_mark m, long when, int again)
+{
+    uint32_t pos = module(f, ACC_POSTURE), st = module(f, ACC_STATUS), ki = module(f, ACC_KINETIC), gr = module(f, ACC_GROUND);
+    int32_t was = (int32_t)r32(st + ST_KIND);
+    uint32_t sit = r32(st + ST_SITUATION);
+    float wx = rf(pos + POS_POS), wy = rf(pos + POS_POS + 4);
+    if (again && place_landed(was)) m.y = wy;   // (landed out of the air: on the floor under the mark, kept)
+    wf(pos + POS_POS, m.x), wf(pos + POS_POS + 4, m.y);
+    wf(pos + POS_PREV_POS, m.x), wf(pos + POS_PREV_POS + 4, m.y);
+    // the ground module's collision shape (ground +0x18): its box, its position, the sweep's start and its last good position,
+    // all moved to the mark (else the ground step sweeps from the old place to the mark and stops at the first wall or floor
+    // underside in between, or a ledge hang holds the fighter where it was), and the module's body centre (+0x80) with them
+    uint32_t sh = is_mem2(gr) ? r32(gr + GR_SHAPE) : 0;
+    if (is_mem2(sh)) {
+        float dx = m.x - rf(sh + GS_POS), dy = m.y - rf(sh + GS_POS + 4);
+        for (int i = 0; i < 4; i += 2) wf(sh + GS_BOX + 4 * i, rf(sh + GS_BOX + 4 * i) + dx), wf(sh + GS_BOX + 4 * i + 4, rf(sh + GS_BOX + 4 * i + 4) + dy);
+        for (uint32_t o = GS_POS; o <= GS_POS + 0x10; o += 8) wf(sh + o, m.x), wf(sh + o + 4, m.y);
+        wf(gr + GR_CENTRE, rf(gr + GR_CENTRE) + dx), wf(gr + GR_CENTRE + 4, rf(gr + GR_CENTRE + 4) + dy);
+    }
+    // a grounded fighter keeps the floor line it stands on (its y is the line's): put at another height (a platform's, the
+    // main floor's from a platform, a mark above the floor) it is made airborne, as a jump leaves the ground, and finds the
+    // floor under the mark itself (Fall, then its landing, which the place turns into Wait: place_frame)
+    int lifted = 0;
+    if (is_mem2(gr) && sit == 0 && (m.y - wy > 0.01f || wy - m.y > 0.01f)) {
+        w32(gr + GR_AIR, 4), w32(gr + GR_AIR + 4, 5);
+        w32(st + ST_SITUATION, 2), w32(st + ST_SITUATION + 4, 2), w32(st + ST_AIR, 4);
+        lifted = 1;
+    }
+    wf(pos + POS_LR, m.f), wf(pos + POS_ROT_Y, 90.0f * m.f);
+    for (int e = 0; e < KI_ENERGY_COUNT; e++) {
+        uint32_t en = r32(ki + KI_ENERGY_PTRS + KI_ENERGY_STRIDE * e);
+        if (is_mem2(en)) wf(en + EN_SPEED, 0.0f), wf(en + EN_SPEED + 4, 0.0f);
+    }
+    // the motion energy's carried speed (+0x60: what the next status's setup turns into its own speed, so Wait slid on out of
+    // a forward smash's root motion)
+    uint32_t en0 = r32(ki + KI_ENERGY_PTRS);
+    if (is_mem2(en0)) wf(en0 + EN_MOTION_CARRY, 0.0f), wf(en0 + EN_MOTION_CARRY + 4, 0.0f);
+    w32(f + FT_HITSTUN, 0);
+    w32(st + ST_REQUEST, SM4SH_ST_WAIT);
+    *G(st + ST_REQUEST_CLEAR) = 0;
+    // out of the air, a ledge hang or lifted: watched for a few frames and placed once more when it lands or stands off its mark
+    s_place_again[port] = !again && (sit != 0 || lifted) ? PLACE_AGAIN_FRAMES : 0;
+    s_place_again_at[port] = m;
+    place_note("place: tick %ld: P%d placed%s at (%g, %g) facing %g; was status %#x situation %u at (%.3f, %.3f)%s\n", when, port + 1,
+               again ? " again" : "", (double)m.x, (double)m.y, (double)m.f, (unsigned)was, sit, (double)wx, (double)wy,
+               lifted ? ", lifted off its floor" : "");
+}
+
+static void place_log_line(uint32_t f, int port, long when)
+{
+    uint32_t pos = module(f, ACC_POSTURE), st = module(f, ACC_STATUS), ki = module(f, ACC_KINETIC);
+    float vx = 0, vy = 0;
+    for (int e = 0; e < KI_ENERGY_COUNT; e++) {
+        uint32_t en = r32(ki + KI_ENERGY_PTRS + KI_ENERGY_STRIDE * e);
+        if (is_mem2(en)) vx += rf(en + EN_SPEED), vy += rf(en + EN_SPEED + 4);
+    }
+    place_note("placelog tick %ld: P%d status %d pos %.4f %.4f facing %g situation %u vel %.4f %.4f hitlag %u\n", when,
+            port + 1, (int32_t)r32(st + ST_KIND), (double)rf(pos + POS_POS), (double)rf(pos + POS_POS + 4), (double)rf(pos + POS_LR),
+            r32(st + ST_SITUATION), (double)vx, (double)vy, place_hitlag(f));
+}
+
+// At a battle scene update's start, before this frame's fighter updates. `tick`: the trace's tick being computed (the
+// script's lines), or -1 in play mode (the router's count).
+static void place_frame(long tick)
+{
+    if (!ST_REQUEST) return;   // (v304 only)
+    uint32_t base = fighter_base();
+    if (!base || !fighter_at(base, 0)) return;
+    long now = tick;
+    if (tick < 0) {
+        if (!s_place_seq[0]) return;
+        now = ++s_place_frame;
+        unsigned seq = read_place_seq();
+        if (seq != s_place_seen) {
+            place_note("place: tick %ld: place command (router count %u, %u new)\n", now, seq, seq - s_place_seen);
+            s_place_seen = seq;
+            memcpy(s_place_want, s_marks, sizeof s_marks);
+            s_place_since = now;
+            if (s_placelog) s_placelog_until = now + PLACE_LOG_FRAMES;
+        }
+    } else {
+        while (s_next_place < s_nplace && s_place_lines[s_next_place].tick <= tick) {
+            int p = s_place_lines[s_next_place].port;
+            if (s_place_lines[s_next_place].tick == tick)
+                s_place_want[p] = (place_mark){ s_place_lines[s_next_place].x, s_place_lines[s_next_place].y, s_place_lines[s_next_place].f, 1 };
+            s_place_since = tick;
+            if (s_placelog) s_placelog_until = tick + PLACE_LOG_FRAMES;
+            place_note("place: tick %ld: place (script) P%d\n", tick, p + 1);
+            s_next_place++;
+        }
+    }
+    for (int p = 0; p < MAX_PORTS; p++) {
+        uint32_t f = fighter_at(base, p);
+        if (!f) { s_place_want[p].on = 0; continue; }
+        if (s_place_again[p] && !s_place_want[p].on) {
+            uint32_t st = module(f, ACC_STATUS), pos = module(f, ACC_POSTURE);
+            int32_t k = (int32_t)r32(st + ST_KIND);
+            int grounded = r32(st + ST_SITUATION) == 0;
+            float dx = rf(pos + POS_POS) - s_place_again_at[p].x;
+            if (k == SM4SH_ST_WAIT && grounded && dx < 1e-3f && dx > -1e-3f) {
+                s_place_again[p] = 0;   // standing at its mark
+            } else if ((k == SM4SH_ST_WAIT && grounded) || place_landed(k)) {
+                place_note("place: tick %ld: P%d is in status %#x after the place: placed again\n", now, p + 1, (unsigned)k);
+                place_fighter(f, p, s_place_again_at[p], now, 1);
+                s_place_again[p] = 0;
+            } else if (grounded || --s_place_again[p] <= 0) {
+                s_place_again[p] = 0;   // (something else: the fighter's own input moved it on, or it never landed)
+            }
+        }
+        if (s_place_want[p].on) {
+            int32_t st = (int32_t)r32(module(f, ACC_STATUS) + ST_KIND);
+            int waiting = now - s_place_since < PLACE_HITLAG_WAIT;
+            if (place_left_alone(st)) {
+                s_place_want[p].on = 0;
+                place_note("place: tick %ld: P%d left alone (status %#x)\n", now, p + 1, (unsigned)st);
+            } else if (waiting && place_hitlag(f)) {
+                // placed once its hitlag has ended: at the first frame start that reads 0 (the frame before gave a flinch
+                // its knockback speed, which the place clears)
+            } else {
+                s_place_want[p].on = 0;
+                s_place_again[p] = 0;
+                place_fighter(f, p, s_place_want[p], now, 0);
+            }
+        }
+        if (now <= s_placelog_until) place_log_line(f, p, now);
+    }
+}
+
 static int on_tick(cemu_probe_cpu *cpu)
 {
     if (r32(H->get_gpr(cpu, 3) + SCENE_VTABLE) != SM4SH_VT_BATTLE) return 0;
@@ -1493,15 +1812,27 @@ static int on_tick(cemu_probe_cpu *cpu)
         return 0;
     }
     s_tick = (long)bf + 3;
+    if (s_wavticks) { fprintf(s_wavticks, "%ld %llu\n", s_tick, (unsigned long long)s_audio_frames); fflush(s_wavticks); }
     if (s_memdump[0]) memdump(s_tick);
     if (s_mempoke[0]) mempoke(s_tick);
     dump_state(s_tick, base);
     fx_scan(s_tick);
+    if (s_fxlog || s_sndlog || s_fxlog_auto) { sndmod_flush(); sndmod_install(); }
     if (s_shot_trigger[0] && !s_shot_made && s_tick >= s_shot_tick) {
         FILE *t = fopen(s_shot_trigger, "w");
         if (t) fclose(t);
         s_shot_made = 1;
         fprintf(stderr, "[probe] tick %ld: created %s\n", s_tick, s_shot_trigger);
+        char tp[600];
+        snprintf(tp, sizeof tp, "%s.ticks", s_shot_trigger);
+        if (s_shot_times) fclose(s_shot_times);
+        s_shot_times = fopen(tp, "w");
+    }
+    if (s_shot_times && s_shot_made) {
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        fprintf(s_shot_times, "%ld %lld.%09ld\n", s_tick, (long long)ts.tv_sec, ts.tv_nsec);
+        fflush(s_shot_times);
     }
     if (s_max_ticks && s_tick + 1 >= s_max_ticks) {
         if (s_direct && s_batch_i >= 0 && s_batch_i + 1 < s_nbatch) {
@@ -1541,6 +1872,7 @@ static int on_tick(cemu_probe_cpu *cpu)
     }
     s_tick++;
     advance_script(s_tick);
+    if (s_nplace) place_frame(s_tick);
     // A fighter is in play once it has left its entrance (or at GO, whichever comes first).
     for (int p = 0; p < MAX_PORTS; p++) {
         uint32_t f = fighter_at(base, p);
@@ -1745,16 +2077,172 @@ static int on_snd_hook(uint32_t addr, cemu_probe_cpu *cpu)
     size_t k = 0;
     while (k < N_SND_CMDS && s_snd_handler[k] != addr) k++;
     if (k == N_SND_CMDS) return 0;
-    if (s_tick < 0 || !s_fxlog) return 1;
+    FILE *o = snd_out();
+    if (s_tick < 0 || !o) return 1;
     // r5 the script's runner: +0 the script, +4 the command being run (its index, then its parameter words); r3 the owner's
     // object: +0 the port in the high half (Fox the dummy 0x00010000), +4 a kind word (fighters 0x2C); +0x18 the motion frame
     uint32_t r3 = H->get_gpr(cpu, 3), r5 = H->get_gpr(cpu, 5), pc = is_mem2(r5) ? r32(r5 + 4) : 0;
     char own[160];
     fx_owner_of_acc(r3, own, sizeof own);
-    fprintf(s_fxlog, "{\"t\":%ld,\"ev\":\"snd\",\"cmd\":\"%s\",\"own\":%s,\"o\":[\"%08X\",\"%08X\",\"%08X\"],\"frame\":%.6g,\"a\":[", s_tick,
+    fprintf(o, "{\"t\":%ld,\"ev\":\"snd\",\"cmd\":\"%s\",\"own\":%s,\"o\":[\"%08X\",\"%08X\",\"%08X\"],\"frame\":%.6g,\"a\":[", s_tick,
             k_snd_cmds[k].name, own, r3, is_mem2(r3) ? r32(r3) : 0, is_mem2(r3) ? r32(r3 + 4) : 0, is_mem2(r5) ? rf(r5 + 0x18) : 0.0);
-    for (int j = 1; j <= 4; j++) fprintf(s_fxlog, "%s\"%08X\"", j > 1 ? "," : "", is_mem2(pc) ? r32(pc + 4 * (uint32_t)j) : 0);
-    fputs("]}\n", s_fxlog);
+    for (int j = 1; j <= 4; j++) fprintf(o, "%s\"%08X\"", j > 1 ? "," : "", is_mem2(pc) ? r32(pc + 4 * (uint32_t)j) : 0);
+    fputs("]}\n", o);
+    return 1;
+}
+
+// The sound module's own calls (sndlog= / fxlog=, v304): the module (accessor +0xA4, ACC_SOUND) of fighter 0 gives the
+// vtable at the first traced tick; its play / stop entries are hooked (sndvt=1 hooks every entry instead, the census that
+// found them). Every object's sound module is of this class, so a hook sees the scripts', the MSC's and the game code's own
+// calls alike. Each call is logged at its return (a hook on the caller's next instruction), with the result: the handle.
+//   {"t":T,"ev":"sndmod","fn":NAME,"off":"0x54","own":OWNER,"id":"XXXXXXXX","a":[r5..r9],"f1":F,"ret":"XXXXXXXX","lr":..,"lr2":..}
+static const struct { uint32_t off; const char *name; } k_sndmod[] = {
+    {0x54, "play_se"}, {0x5C, "play_se_no3d"}, {0x6C, "play_transient"}, {0x7C, "play_voice"}, {0xB4, "play_se2"},
+    {0xD4, "play_fly_voice"}, {0x11C, "stop_se"}, {0x18C, "stop_status_se"},
+};
+#define N_SNDMOD (sizeof k_sndmod / sizeof k_sndmod[0])
+#define SNDVT_MAX 160
+static int s_sndvt;                       // sndvt=1: census, every vtable entry
+static uint32_t s_sndmod_vt;              // fighter 0's module's vtable (0 until found)
+static uint32_t s_sndmod_vts[8];          // every sound-module vtable seen (fighters', weapons')
+static int s_nsndmod_vts;
+static struct { uint32_t fn, off; } s_sndmod_fn[512];   // hooked functions and their vtable offset
+static int s_nsndmod_fn;
+static uint32_t s_sndmod_ret[64];         // return sites hooked
+static int s_nsndmod_ret;
+static struct { uint32_t ret, sp; char row[768]; } s_sndmod_pend[16];
+static int s_nsndmod_pend;
+
+static void sndmod_owner(uint32_t mod, char *buf, size_t n)
+{
+    uint32_t base = fighter_base();
+    for (int s = 0; base && s < SM4SH_FIGHTER_SLOTS; s++)
+        if (fighter_at(base, s) && module(base + (uint32_t)s * SM4SH_FIGHTER_STRIDE, ACC_SOUND) == mod) { snprintf(buf, n, "{\"f\":%d}", s); return; }
+    uint32_t cap = weapon_capacity();
+    for (uint32_t s = 0; s < cap && s < MAX_WEAPONS; s++) {
+        uint32_t w = weapon_at((int)s);
+        if (w && r32(w + WP_ACCESSOR + ACC_SOUND) == mod) { fx_owner_of_acc(w + WP_ACCESSOR, buf, n); return; }
+    }
+    // (not a fighter's nor a weapon's: maybe the module's own back pointer, as the effect module's +4, names an accessor)
+    if (is_mem2(mod)) { fx_owner_of_acc(r32(mod + 4), buf, n); return; }
+    snprintf(buf, n, "{}");
+}
+
+static void sndmod_hook_vtable(uint32_t mod, const char *who)
+{
+    if (!is_mem2(mod) || !is_mem2(r32(mod))) return;
+    uint32_t vt = r32(mod);
+    for (int i = 0; i < s_nsndmod_vts; i++) if (s_sndmod_vts[i] == vt) return;
+    if (s_nsndmod_vts == (int)(sizeof s_sndmod_vts / sizeof s_sndmod_vts[0])) return;
+    s_sndmod_vts[s_nsndmod_vts++] = vt;
+    fprintf(stderr, "[probe] sound module %08x (%s), vtable %08x\n", mod, who, vt);
+    for (int i = 0; i < SNDVT_MAX; i++) {
+        uint32_t fn = r32(vt + 4 * (uint32_t)i);
+        if (fn < 0x02000000u || fn >= 0x10000000u) continue;
+        int want = s_sndvt;
+        for (size_t k = 0; k < N_SNDMOD; k++) want |= k_sndmod[k].off == 4u * (uint32_t)i;
+        if (!want) continue;
+        int dup = 0;
+        for (int j = 0; j < s_nsndmod_fn; j++) dup |= s_sndmod_fn[j].fn == fn;
+        if (dup || s_nsndmod_fn == (int)(sizeof s_sndmod_fn / sizeof s_sndmod_fn[0])) continue;
+        s_sndmod_fn[s_nsndmod_fn].fn = fn, s_sndmod_fn[s_nsndmod_fn].off = 4u * (uint32_t)i;
+        s_nsndmod_fn++;
+        H->add_hook(fn);
+        if (s_sndvt) fprintf(stderr, "[probe] sound vtable %08x +0x%X %08x\n", vt, 4 * i, fn);
+    }
+}
+
+// each tick: the vtables of the fighters' and weapons' sound modules not seen yet
+static void sndmod_install(void)
+{
+    if (!ACC_SOUND) return;
+    uint32_t base = fighter_base();
+    for (int sl = 0; base && sl < SM4SH_FIGHTER_SLOTS; sl++) {
+        if (!fighter_at(base, sl)) continue;
+        uint32_t mod = module(base + (uint32_t)sl * SM4SH_FIGHTER_STRIDE, ACC_SOUND);
+        if (!s_sndmod_vt && sl == 0 && is_mem2(mod)) s_sndmod_vt = r32(mod);
+        sndmod_hook_vtable(mod, "fighter");
+    }
+    uint32_t cap = weapon_capacity();
+    for (uint32_t sl = 0; sl < cap && sl < MAX_WEAPONS; sl++) {
+        uint32_t w = weapon_at((int)sl);
+        if (w) sndmod_hook_vtable(r32(w + WP_ACCESSOR + ACC_SOUND), "weapon");
+    }
+}
+
+static void sndmod_flush(void)
+{
+    FILE *o = snd_out();
+    for (int i = 0; i < s_nsndmod_pend; i++) if (o) fprintf(o, "%s,\"ret\":null}\n", s_sndmod_pend[i].row);
+    s_nsndmod_pend = 0;
+}
+
+// 1 if addr was one of ours (entry or return site)
+static int on_sndmod_hook(uint32_t addr, cemu_probe_cpu *cpu)
+{
+    FILE *o = snd_out();
+    uint32_t sp = H->get_gpr(cpu, 1);
+    int ours = 0;
+    // a return site: the newest pending call with this site and stack pointer
+    for (int i = 0; i < s_nsndmod_ret; i++) if (s_sndmod_ret[i] == addr) ours = 1;
+    if (ours) {
+        for (int i = s_nsndmod_pend - 1; i >= 0; i--) {
+            if (s_sndmod_pend[i].ret != addr || s_sndmod_pend[i].sp != sp) continue;
+            if (o) fprintf(o, "%s,\"ret\":\"%08X\"}\n", s_sndmod_pend[i].row, H->get_gpr(cpu, 3));
+            memmove(&s_sndmod_pend[i], &s_sndmod_pend[i + 1], sizeof s_sndmod_pend[0] * (size_t)(s_nsndmod_pend - i - 1));
+            s_nsndmod_pend--;
+            break;
+        }
+    }
+    int e = -1;
+    for (int i = 0; i < s_nsndmod_fn && e < 0; i++) if (s_sndmod_fn[i].fn == addr) e = (int)s_sndmod_fn[i].off / 4;
+    if (e < 0) return ours;
+    if (s_tick < 0 || !o) return 1;
+    const char *name = NULL;
+    for (size_t k = 0; k < N_SNDMOD; k++) if (k_sndmod[k].off == 4u * (uint32_t)e) name = k_sndmod[k].name;
+    uint32_t lr = H->get_spr(cpu, CEMU_PROBE_SPR_LR), lr2 = 0;
+    if (sp >= 0x00800000u && sp < 0x50000000u) {
+        uint32_t up = r32(sp);
+        if (up >= 0x00800000u && up < 0x50000000u) lr2 = r32(up + 4);
+    }
+    char own[160], row[768];
+    sndmod_owner(H->get_gpr(cpu, 3), own, sizeof own);
+    snprintf(row, sizeof row, "{\"t\":%ld,\"ev\":\"sndmod\",\"fn\":\"%s\",\"off\":\"0x%X\",\"own\":%s,\"id\":\"%08X\",\"a\":[\"%08X\",\"%08X\",\"%08X\",\"%08X\",\"%08X\"],"
+             "\"f1\":%.6g,\"lr\":\"%08X\",\"lr2\":\"%08X\"", s_tick, name ? name : "?", 4 * e, own, H->get_gpr(cpu, 4), H->get_gpr(cpu, 5),
+             H->get_gpr(cpu, 6), H->get_gpr(cpu, 7), H->get_gpr(cpu, 8), H->get_gpr(cpu, 9), H->get_fpr(cpu, 1), lr, lr2);
+    // the result at the caller's next instruction (lr): hook it once
+    int known = 0;
+    for (int i = 0; i < s_nsndmod_ret; i++) known |= s_sndmod_ret[i] == lr;
+    if (!known && s_nsndmod_ret < (int)(sizeof s_sndmod_ret / sizeof s_sndmod_ret[0]) && lr >= 0x02000000u && lr < 0x10000000u) {
+        s_sndmod_ret[s_nsndmod_ret++] = lr;
+        H->add_hook(lr);
+        known = 1;
+    }
+    if (!known || s_nsndmod_pend == (int)(sizeof s_sndmod_pend / sizeof s_sndmod_pend[0])) {
+        fprintf(o, "%s,\"ret\":null}\n", row);
+        return 1;
+    }
+    s_sndmod_pend[s_nsndmod_pend].ret = lr, s_sndmod_pend[s_nsndmod_pend].sp = sp;
+    snprintf(s_sndmod_pend[s_nsndmod_pend].row, sizeof s_sndmod_pend[0].row, "%s", row);
+    s_nsndmod_pend++;
+    return 1;
+}
+
+// sndhook=ADDR,ADDR,... (research, with sndlog= / fxlog=): log r3..r10, lr and lr2 at these guest instructions, as "hk" rows
+static uint32_t s_rhook[16];
+static int s_nrhook;
+static int on_rhook(uint32_t addr, cemu_probe_cpu *cpu)
+{
+    int k = 0;
+    while (k < s_nrhook && s_rhook[k] != addr) k++;
+    if (k == s_nrhook) return 0;
+    FILE *o = snd_out();
+    if (!o) return 1;   // (before the match too: t -1, the battle load's own calls)
+    uint32_t sp = H->get_gpr(cpu, 1), lr2 = 0;
+    if (sp >= 0x00800000u && sp < 0x50000000u && r32(sp) >= 0x00800000u && r32(sp) < 0x50000000u) lr2 = r32(r32(sp) + 4);
+    fprintf(o, "{\"t\":%ld,\"ev\":\"hk\",\"pc\":\"%08X\",\"r\":[", s_tick, addr);
+    for (int i = 3; i <= 10; i++) fprintf(o, "%s\"%08X\"", i > 3 ? "," : "", H->get_gpr(cpu, i));
+    fprintf(o, "],\"f1\":%.6g,\"lr\":\"%08X\",\"lr2\":\"%08X\"}\n", H->get_fpr(cpu, 1), H->get_spr(cpu, CEMU_PROBE_SPR_LR), lr2);
     return 1;
 }
 
@@ -1769,8 +2257,68 @@ static void dump_records(const char *when)
     }
 }
 
+// Play mode's input watch (docs/PLAYTEST.md §15): whether the GamePad has input (Cemu's VPAD sample, the
+// router's pad through Cemu's DSU client) and whether player 1's input source takes it, said in the emulator's log (lines
+// "sm4sh probe: play: ...", which tools/emu_match.py repeats): the first GamePad input, the first input player 1 took, and
+// a WARNING when the GamePad has had input for PLAY_WATCH_READS reads in a match while player 1's source stayed neutral.
+// Presentation only: reads, never writes.
+#define PLAY_WATCH_MASK 0xFFF0u   // A B X Y, the d-pad, L R ZL ZR (not + - Home)
+#define PLAY_WATCH_READS 120      // GamePad reads with input (about 2 s held) before the warning
+static struct { int vpad_any, src_any, warned; long reads_unanswered; double battle_at, warned_at; } s_watch;
+
+static double wall_s(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+static void play_watch_vpad(const uint8_t *status)
+{
+    uint32_t hold = (uint32_t)status[0] << 24 | (uint32_t)status[1] << 16 | (uint32_t)status[2] << 8 | status[3];
+    float sx, sy;
+    uint32_t u = (uint32_t)status[0x0C] << 24 | (uint32_t)status[0x0D] << 16 | (uint32_t)status[0x0E] << 8 | status[0x0F];
+    memcpy(&sx, &u, 4);
+    u = (uint32_t)status[0x10] << 24 | (uint32_t)status[0x11] << 16 | (uint32_t)status[0x12] << 8 | status[0x13];
+    memcpy(&sy, &u, 4);
+    if (!(hold & PLAY_WATCH_MASK) && sx < 0.5f && sx > -0.5f && sy < 0.5f && sy > -0.5f) return;
+    if (!s_watch.vpad_any) {
+        s_watch.vpad_any = 1;
+        fprintf(stderr, "sm4sh probe: play: the GamePad's first input (hold %08x, stick %.2f %.2f)\n", hold, (double)sx, (double)sy);
+    }
+    double now = wall_s();
+    if (now - s_watch.battle_at > 0.5) return;   // (only in a match: player 1's source refreshed in the last 0.5 s)
+    if (++s_watch.reads_unanswered < PLAY_WATCH_READS || (s_watch.warned && now - s_watch.warned_at < 10.0)) return;
+    s_watch.warned = 1, s_watch.warned_at = now;
+    fprintf(stderr, "sm4sh probe: play: WARNING: the GamePad has input (%ld reads) but player 1 %s: the match isn't taking your "
+            "controller\n", s_watch.reads_unanswered, s_watch.src_any ? "hasn't taken any of it since" : "has never taken any");
+}
+
+static void play_watch_src(cemu_probe_cpu *cpu)
+{
+    uint32_t src = H->get_gpr(cpu, 31);
+    if (r32(src + SRC_PORT) != 0) return;
+    s_watch.battle_at = wall_s();
+    uint32_t b = r32(src + SRC_BUTTONS) & ~GB_FLICK_JUMP;
+    float sx = rf(src + SRC_STICK), sy = rf(src + SRC_STICK + 4);
+    if (!b && sx < 0.5f && sx > -0.5f && sy < 0.5f && sy > -0.5f) return;
+    s_watch.reads_unanswered = 0;
+    if (!s_watch.src_any) {
+        s_watch.src_any = 1;
+        fprintf(stderr, "sm4sh probe: play: player 1 takes the GamePad's input (buttons %x, stick %.2f %.2f)\n", b, (double)sx, (double)sy);
+    }
+    if (s_watch.warned) {
+        s_watch.warned = 0;
+        fprintf(stderr, "sm4sh probe: play: player 1 takes the GamePad's input again\n");
+    }
+}
+
 static void on_pad_refreshed(cemu_probe_cpu *cpu)
 {
+    if (s_play) {
+        play_watch_src(cpu);
+        return;
+    }
     if (s_tick < 0) return;
     uint32_t src = H->get_gpr(cpu, 31);
     uint32_t port = r32(src + SRC_PORT);
@@ -1830,6 +2378,11 @@ int cemu_probe_init(const cemu_probe_host *host, const char *args)
     if ((v = arg(args, "rawx"))) s_rawx = fopen(v, "wb");   // research: the modules past their first 0x400 bytes (dump_rawx)
     if ((v = arg(args, "systrace"))) { if (!strcmp(v, "auto")) s_systrace_auto = 1; else s_systrace = fopen(v, "w"); }
     if ((v = arg(args, "fxlog"))) { if (!strcmp(v, "auto")) s_fxlog_auto = 1; else s_fxlog = fopen(v, "w"); }
+    if ((v = arg(args, "sndlog"))) { s_sndlog = fopen(v, "w"); if (!s_sndlog) { fprintf(stderr, "sm4sh probe: cannot write %s\n", v); return 1; } }
+    if ((v = arg(args, "sndvt")) && atoi(v)) s_sndvt = 1;
+    if ((v = arg(args, "sndhook")))
+        for (char *q = (char *)v; *q && s_nrhook < 16; q = *q == ',' ? q + 1 : q) s_rhook[s_nrhook++] = (uint32_t)strtoul(q, &q, 0);   // research: hook every sound-module vtable entry (on_sndmod_hook)
+    if ((v = arg(args, "wavticks"))) { s_wavticks = fopen(v, "w"); if (!s_wavticks) { fprintf(stderr, "sm4sh probe: cannot write %s\n", v); return 1; } }
     if ((v = arg(args, "ticks"))) s_max_ticks = atol(v);
     if ((v = arg(args, "seed"))) {
         if (!strcmp(v, "keep")) s_seed_mode = 0;
@@ -1845,10 +2398,15 @@ int cemu_probe_init(const cemu_probe_host *host, const char *args)
     if ((v = arg(args, "cssstay"))) sm4sh_menu_css_stay(atol(v), arg(args, "csstrigger"));
     if ((v = arg(args, "direct")) && atoi(v)) s_direct = 1;
     if ((v = arg(args, "play")) && atoi(v)) s_play = 1;
+    if ((v = arg(args, "park"))) snprintf(s_park_dir, sizeof s_park_dir, "%s", v);
+    if ((v = arg(args, "parksecs"))) s_park_secs = atof(v);
     if ((v = arg(args, "scenes")) && atoi(v)) s_log_scenes = 1;
     if ((v = arg(args, "titlewait"))) s_title_wait_arg = atoi(v);
     if ((v = arg(args, "leave"))) s_leave_mode = atoi(v);
     if ((v = arg(args, "padlog")) && atoi(v)) s_padlog = 1;
+    if ((v = arg(args, "marks"))) parse_marks(v);   // the playtest's place (place_frame)
+    if ((v = arg(args, "placeseq"))) snprintf(s_place_seq, sizeof s_place_seq, "%s", v);
+    if ((v = arg(args, "placelog")) && atoi(v)) s_placelog = 1;
     if ((v = arg(args, "padlive")) && atoi(v)) s_padlive = 1;
     if ((v = arg(args, "gamepadlog")) && atoi(v)) s_gamepad_log = 1;
     if ((v = arg(args, "recdump")) && atoi(v)) s_recdump = atoi(v);   // 2: the whole record
@@ -1917,6 +2475,8 @@ void cemu_probe_module_loaded(const char *name, uint32_t text, uint32_t text_siz
         H->add_hook(SM4SH_DEMO_RULES_CALL);
         H->add_hook(SM4SH_RULES_APPLY);
         H->add_hook(SM4SH_DEMO_SETUP_DONE);
+        H->add_hook(SM4SH_PADCOPY_AFTER_REFRESH_A);   // (the input watch: play_watch_src)
+        H->add_hook(SM4SH_PADCOPY_AFTER_REFRESH_B);
         fprintf(stderr, "[probe] play mode\n");
     } else if (s_out) {
         H->add_hook(SM4SH_SCENE_UPDATE);
@@ -1931,8 +2491,9 @@ void cemu_probe_module_loaded(const char *name, uint32_t text, uint32_t text_siz
             H->add_hook(SM4SH_FX_KILL_KIND);
             H->add_hook(SM4SH_FX_DETACH_KIND);
             H->add_hook(SM4SH_FX_OFF);
-            snd_hooks_install();
         }
+        if ((s_fxlog || s_fxlog_auto || s_sndlog) && SM4SH_FX_REQ) snd_hooks_install();
+        for (int i = 0; i < s_nrhook; i++) H->add_hook(s_rhook[i]);
         if (s_systrace && SM4SH_MSC_SYS_CALL) {
             H->add_hook(SM4SH_MSC_SYS_CALL);
             H->add_hook(SM4SH_MSC_SYS_RET);
@@ -2015,6 +2576,9 @@ int cemu_probe_hook(uint32_t addr, cemu_probe_cpu *cpu)
             H->set_spr(cpu, CEMU_PROBE_SPR_PC, SM4SH_DEMO_ENTRY);
             return 1;
         }
+        if ((s_park_dir[0] || s_park_secs > 0) && !s_parked && !s_leave_step && at_match_start(cpu)) park_hold();
+        if (s_play && s_place_seq[0] && s_direct_triggered && !s_leave_step && r32(H->get_gpr(cpu, 3) + SCENE_VTABLE) == SM4SH_VT_BATTLE)
+            place_frame(-1);
         if (s_hooks_installed && on_tick(cpu)) return 1;
         return sm4sh_menu_hook(addr, cpu);
     }
@@ -2023,7 +2587,9 @@ int cemu_probe_hook(uint32_t addr, cemu_probe_cpu *cpu)
         on_fx_hook(addr, cpu);
         return 0;
     }
-    if (s_fxlog && on_snd_hook(addr, cpu)) return 0;
+    if ((s_fxlog || s_sndlog) && on_snd_hook(addr, cpu)) return 0;
+    if ((s_fxlog || s_sndlog) && s_sndmod_vt && on_sndmod_hook(addr, cpu)) return 0;
+    if (s_nrhook && on_rhook(addr, cpu)) return 0;
     if (s_systrace && (addr == SM4SH_MSC_SYS_CALL || addr == SM4SH_MSC_SYS_RET)) {
         on_msc_sys(addr, cpu);
         return 0;
@@ -2163,6 +2729,7 @@ void cemu_probe_vpad(int channel, uint8_t *status)
     sm4sh_menu_vpad(channel, status);
     if (dev_enabled) dev_on_vpad(channel, status);
     if (s_gamepad_log && channel == 0 && s_tick >= 0) fprintf(stderr, "[probe] vpad read at tick %ld\n", s_tick);
+    if (s_play && channel == 0) play_watch_vpad(status);
     if (s_gamepad && channel == 0 && s_tick >= 0) {
         // "gamepad": the script's port 0 as the GamePad's raw sample (sticks -1..1 before the game's processing),
         // the newest of the samples VPADRead returned. Neutral until port 0's first line.

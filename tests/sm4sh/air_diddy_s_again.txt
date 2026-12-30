@@ -1,0 +1,17 @@
+# R7-S4-LANDSPEC: Diddy Kong jumps, double jumps and presses B back (Monkey Flip in the air, away from Fox), then B back again twice after it (the 2026-12-28 playtest: usable forever in the air)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/air_diddy_s_again.txt out.jsonl --ticks 620
+fighters diddy fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+396 0 - 0 0
+410 0 X 0 0
+412 0 - 0 0
+420 0 B -1 0
+423 0 - 0 0
+470 0 B 1 0
+473 0 - 0 0
+520 0 B -1 0
+523 0 - 0 0

@@ -85,6 +85,10 @@ typedef struct BaEntry {
     u32 res;                   // the portrait size its bake is read at (bakeport_res, or while the size moves the old size's stand-in;
                                // 0: not chosen yet). Fixed for the entry: gameprep's bakedart_forget, as the new size's bake lands, asks again
     BakePortrait bp;           // the bake's meta (camera, rects, regions)
+    char pose_seen[96];        // get_c's parse of bp.pose ("motion@frame yaw Y") kept, redone when bp.pose differs
+    char pose_mo[32];
+    f32 pose_fr, pose_yw;
+    s32 pose_n;                // 2 + sscanf's count (0: not parsed yet)
     BakeSpec spec;
     f32 cell[4];               // the cell's crop in the bake
     uintptr_t cell_tex, full_tex;   // GL texture names, or (gpu backend) GfxTarget pointers (bakedart_gpu.h)
@@ -164,6 +168,7 @@ static struct {
     CssLook look;                // the look's composite-time keys (bakedart_set_look)
     u64 look_hash;               // css_look_bake_hash
     u64 kgen;                    // bumped when an input of the pictures' keys changes
+    u32 spec_gen;                // bumped when the specs change (ba_memo's entries go stale)
     u64 budget_ns;               // 0: BA_BUDGET_NS
     size_t keep;                 // decoded layers kept up to this (bakedart_keep_layers)
     s32 full_max;                // full portraits on the GPU at once (0: BA_FULL_MAX; bakedart_set_full_max)
@@ -611,6 +616,7 @@ bool bakedart_init(void)
     if (s_path[0]) snprintf(path, sizeof path, "%s", s_path);
     else snprintf(path, sizeof path, "%s/css/portrait_bake.toml", sm_data_dir());
     if (bake_specs_load(&B.specs, path, err, sizeof err)) SDL_Log("bakedart: %s: %s", path, err);
+    B.spec_gen++;
     B.light = BAKE_LIGHT_DEFAULT;
     css_look_default(&B.look);
     B.look_hash = css_look_bake_hash(&B.look);
@@ -835,7 +841,40 @@ static u32 ba_games(void) { return B.content && B.content->css.ok ? B.content->c
 
 // A fighter's resolved parameters (portrait_bake.toml's chain) with the layout's framing for the content's games on top
 // (csslayout.h CssFrame: the cell crop's zoom x, its offset +; composite-time, so a change only crops the cells again).
-static BakeSpec ba_resolve(s32 game, const char *id, s32 costume)
+static BakeSpec ba_resolve_now(s32 game, const char *id, s32 costume);
+// ba_resolve's results kept (the select screen asks for every cell's spec several times a frame: the chain's string lookups were a
+// tenth of its grid's main-thread time): two slots per (game, id, costume) hash, checked against everything the result reads.
+enum { BA_MEMO = 2048 };
+typedef struct BaMemo { bool ok; s32 game, costume; char id[48]; u32 spec_gen, frame_gen, games, used; f32 tilt; BakeSpec spec; } BaMemo;
+static BaMemo *s_memo;
+static const BakeSpec *ba_resolve_ref(s32 game, const char *id, s32 costume)
+{
+    static BakeSpec one;   // (not kept: off the main thread, or an id too long for a slot)
+    static u32 clock;
+    if (!id || strlen(id) >= sizeof s_memo->id || !SDL_IsMainThread() || (!s_memo && !(s_memo = calloc(BA_MEMO, sizeof *s_memo)))) {
+        one = ba_resolve_now(game, id, costume);
+        return &one;
+    }
+    const u64 h = sm_hash64(id, strlen(id), (u64)(u32)game * 0x9E3779B97F4A7C15ull + (u64)(u32)costume);
+    const u32 fg = csslayout_frame_gen(), games = ba_games();
+    const f32 tilt = ba_tilt();
+    BaMemo *pair = &s_memo[(h % BA_MEMO) & ~1ull];
+    for (s32 k = 0; k < 2; k++) {
+        BaMemo *m = &pair[k];
+        if (m->ok && m->game == game && m->costume == costume && m->spec_gen == B.spec_gen && m->frame_gen == fg && m->games == games && m->tilt == tilt &&
+            !strcmp(m->id, id)) {
+            m->used = ++clock;
+            return &m->spec;
+        }
+    }
+    BaMemo *m = !pair[0].ok || (pair[1].ok && pair[0].used <= pair[1].used) ? &pair[0] : &pair[1];
+    m->spec = ba_resolve_now(game, id, costume);
+    m->ok = true, m->game = game, m->costume = costume, m->spec_gen = B.spec_gen, m->frame_gen = fg, m->games = games, m->tilt = tilt, m->used = ++clock;
+    snprintf(m->id, sizeof m->id, "%s", id);
+    return &m->spec;
+}
+static BakeSpec ba_resolve(s32 game, const char *id, s32 costume) { return *ba_resolve_ref(game, id, costume); }
+static BakeSpec ba_resolve_now(s32 game, const char *id, s32 costume)
 {
     BakeSpec n = bake_spec_resolve(&B.specs, game, id, costume);
     CssFrame f;
@@ -2037,9 +2076,19 @@ static void entry_uncache(const BaEntry *e)
             if (B.pre[i].key == k[q]) free(B.pre[i].px), B.pre[i].px = NULL;
 }
 
+// entry_for's last answer per key hash (checked before use, so never stale): the select screen asks for each of its ~250 cells a few
+// times a frame, and the walk over BA_MAX entries was most of each ask.
+static s16 s_entry_hint[2 * BA_MAX];
 static BaEntry *entry_for(s32 game, s32 kind, s32 costume, const char *id, bool themed, bool rel, bool cellv)
 {
     if (themed) costume = 0;   // the theme costume: costume 0 recoloured
+    const u32 hk = ((u32)game * 0x9E3779B1u ^ (u32)kind * 0x85EBCA77u ^ (u32)costume * 0xC2B2AE3Du ^ (u32)themed << 29 ^ (u32)rel << 30 ^ (u32)cellv << 31) %
+                   (u32)(2 * BA_MAX);
+    {
+        const s32 hi = s_entry_hint[hk] - 1;
+        BaEntry *x = hi >= 0 ? &B.e[hi] : NULL;
+        if (x && x->used && x->game == game && x->kind == kind && x->costume == costume && x->themed == themed && x->rel == rel && x->cellv == cellv) return x;
+    }
     BaEntry *fr = NULL, *old = NULL;
     for (int i = 0; i < BA_MAX; i++) {
         BaEntry *x = &B.e[i];
@@ -2048,6 +2097,7 @@ static BaEntry *entry_for(s32 game, s32 kind, s32 costume, const char *id, bool 
             continue;
         }
         if (x->game == game && x->kind == kind && x->costume == costume && x->themed == themed && x->rel == rel && x->cellv == cellv) {
+            s_entry_hint[hk] = (s16)(i + 1);
             return x;
         }
         if (!old || x->asked < old->asked) old = x;
@@ -2063,7 +2113,17 @@ static BaEntry *entry_for(s32 game, s32 kind, s32 costume, const char *id, bool 
     snprintf(e->fid, sizeof e->fid, "%s", id);
     e->spec = ba_resolve(game, id, costume);
     if (cellv) e->spec = bake_spec_cell(&e->spec);
+    s_entry_hint[hk] = (s16)(e - B.e + 1);
     return e;
+}
+
+// snprintf(dst, n, "%s", src) without the format's cost (src at most `sn` bytes: a char array that may lack its NUL)
+static void str_put(char *dst, size_t n, const char *src, size_t sn)
+{
+    size_t k = strnlen(src, sn);
+    if (k >= n) k = n - 1;
+    memcpy(dst, src, k);
+    dst[k] = 0;
 }
 
 // cellb: a full picture of the grid cell's own bake (bake_spec_cell) when the fighter has one, the pose studio's (bakedart_full_cell)
@@ -2133,15 +2193,20 @@ static s32 get_c(s32 game, s32 kind, s32 costume, const char *id, bool themed, b
     out->body[0] = cx - hw, out->body[1] = cy - hh, out->body[2] = cx + hw, out->body[3] = cy + hh;
     memcpy(out->view, e->bp.view, sizeof out->view);
     memcpy(out->proj, e->bp.proj, sizeof out->proj);
-    snprintf(out->pose, sizeof out->pose, "%s", e->bp.pose);
-    snprintf(out->motion, sizeof out->motion, "%s", e->spec.motion);
-    snprintf(out->face, sizeof out->face, "%s", e->spec.face);
+    str_put(out->pose, sizeof out->pose, e->bp.pose, sizeof e->bp.pose);
+    str_put(out->motion, sizeof out->motion, e->spec.motion, sizeof e->spec.motion);
+    str_put(out->face, sizeof out->face, e->spec.face, sizeof e->spec.face);
     out->frame = e->spec.frame, out->face_frame = e->spec.face_frame, out->yaw = e->spec.yaw;
     // what was baked, when the bake fell back from the spec's pose (portraitbake: no victory pose, or one out of
     // sight): "motion@frame yaw Y[ face F]"
-    char mo[32];
-    f32 fr = 0.0F, yw = 0.0F;
-    if (sscanf(e->bp.pose, "%31[^@]@%f yaw %f", mo, &fr, &yw) == 3 && (strcmp(mo, e->spec.motion) || fr != e->spec.frame)) {
+    if (!e->pose_n || strcmp(e->pose_seen, e->bp.pose)) {   // (parsed once per pose: this runs for every cell several times a frame)
+        e->pose_fr = e->pose_yw = 0.0F;
+        e->pose_n = 2 + sscanf(e->bp.pose, "%31[^@]@%f yaw %f", e->pose_mo, &e->pose_fr, &e->pose_yw);
+        str_put(e->pose_seen, sizeof e->pose_seen, e->bp.pose, sizeof e->bp.pose);
+    }
+    const char *mo = e->pose_mo;
+    const f32 fr = e->pose_fr, yw = e->pose_yw;
+    if (e->pose_n - 2 == 3 && (strcmp(mo, e->spec.motion) || fr != e->spec.frame)) {
         snprintf(out->motion, sizeof out->motion, "%s", mo);
         out->frame = fr, out->yaw = yw;
         if (!strstr(e->bp.pose, " face ")) out->face[0] = 0, out->face_frame = 0.0F;
@@ -2199,6 +2264,8 @@ bool bakedart_spec(s32 game, const char *id, s32 costume, BakeSpec *out)
     return true;
 }
 
+const struct BakeSpec *bakedart_spec_ref(s32 game, const char *id, s32 costume) { return B.ok ? ba_resolve_ref(game, id, costume) : NULL; }
+
 static void ba_respec(void);
 static void ba_reframe(void)
 {
@@ -2210,6 +2277,7 @@ void bakedart_set_specs(const BakeSpecs *s)
 {
     if (!B.ok || !s) return;
     B.specs = *s;
+    B.spec_gen++;
     ba_respec();
 }
 

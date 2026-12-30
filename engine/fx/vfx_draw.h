@@ -67,6 +67,9 @@ typedef struct VfxState {
     // values; on an 8-bit target the op blends encoded like the others. The op's colours are display-encoded either way.
     u8 lin;
     u8 eft2;                 // EFT2_* bits (VFX_PROG_EFT)
+    // mix(env, prim, texture) in linear light: env and prim (display-encoded) decoded, mixed, encoded again before the gain (Smash Ultimate's sprites,
+    // whose effect programs mix their two colours in the linear scene: claim ult.vfx.combine-mix-linear). Not for VFX_PROG_TEV.
+    u8 mixlin;
     f32 eft_k[4];            // warp u, warp v, alpha gain, colour gain (VFX_PROG_PLAIN reads the colour gain alone: 0 = 1; above 1 its colour may pass 1 as EFT's)
     // VFX_FB with a GX indirect warp (any element non-zero; fb_k then unused): the copy's lookup moves by (fb_m[0] a + fb_m[1] b, fb_m[2] a + fb_m[3] b)
     // in screen fractions (y down, as the copy's rows), a b = the warp texel's alpha and blue x 255 - 128 (GX's 8-bit indirect form, its s and t)

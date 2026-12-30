@@ -260,7 +260,7 @@ static void jab_main(World *w, Entity *e)
     }
     // 267 / 268: the presses counted, the rapid jab, the restart, the end
     if (edge && x->status_frame > 0) x->sf[5] += 1.0F;   // (not the press that started the status: jab_fox_rapid has Attack12 at 400 with five)
-    if (cancel_enabled(w, e) && sm4sh_group_ground(w, e)) return;   // (CancelModule from the motion's cancel frame: the ground group, script_39;
+    if (cancel_main(w, e) && sm4sh_group_ground(w, e)) return;   // (CancelModule from the motion's cancel frame: the ground group, script_39;
                                                                      // nrm_mario_pumN's dash out of Attack12 at its frame 23, 560)
     if (fpi(w, e, FP_JAB_RAPID) && e->situation == SM_GROUND && has_motion(w, e, S4M_ATTACK100)) {
         if (x->inflicted && sm4sh_sflag(x, JF_RAPID) && held && x->combo >= n && sm4sh_sflag(x, JF_WINDOW)) { request(e, S4ST_ATTACK_100); return; }
@@ -278,8 +278,24 @@ static void rapid_begin(World *w, Entity *e)
     sm4sh_change_kinetic(w, e, S4KT_MOTION);
     x->attack_instance++;
     x->inflicted = 0;
+    x->a100_hits = 0;   // (the rebound's count of contacts is this status's: sm4sh_damage.c resolve_attacker)
     if (has_motion(w, e, S4M_ATTACK100_START)) sm4sh_change_motion(w, e, S4M_ATTACK100_START, 0.0F, 1.0F);
     x->sf[6] = 0.0F;
+}
+
+// One run of the loop's check (ref: msc script_339, without its 0x21 minimum-count branch: claim sm4sh.attack.rapid-jab).
+static void rapid_check(Sm4shExt *x)
+{
+    if ((x->pad.trigger | x->pad.release) & 0x1) sm4sh_sflag_set(x, JF_PRESSED, true);
+    if (sm4sh_sflag(x, RF_PASSED)) {
+        if (sm4sh_sflag(x, RF_POINT)) {
+            sm4sh_sflag_set(x, RF_POINT, false);
+            if (sm4sh_sflag(x, JF_PRESSED)) sm4sh_sflag_set(x, JF_PRESSED, false);
+            else if (!(x->pad.button & 0x1)) sm4sh_sflag_set(x, RF_GO_ON, false);
+        }
+    } else if (x->motion_ended || x->motion_looped) {
+        sm4sh_sflag_set(x, RF_PASSED, true);
+    }
 }
 
 static void rapid_main(World *w, Entity *e)
@@ -290,24 +306,25 @@ static void rapid_main(World *w, Entity *e)
         if (x->motion != S4M_ATTACK100_START || x->motion_ended) {
             sm4sh_sflag_set(x, RF_GO_ON, true), sm4sh_sflag_set(x, RF_POINT, false), sm4sh_sflag_set(x, RF_17, false);
             x->mw.script_lag = 1;   // (a motion the main sets runs its scripts a frame behind: the loop's first box on its frame 2, jab_fox_rapid 410)
+            // (the loop keeps the speed the start's script set: Bayonetta's Attack100Start Set_Frame_Duration(0.5), and her Attack100 then steps 2
+            // a tick, frames 0, 2, 4 at 446 .. 448 in sp_bayonetta_jab100, where ours stepped 1 and her fists' effects came at half the game's
+            // rate; Tier 4 from that trace; claim sm4sh.attack.rapid-speed). Only hers: Kirby's start sets 0.6 too but his Attack100 runs at 1 from
+            // its first tick (its script's frame-0 Set_Frame_Duration(1), which our lagged script would apply a tick late: jab_kirby_rapid 431)
+            const f32 keep = x->frame_speed_next;
             sm4sh_change_motion(w, e, S4M_ATTACK100, 0.0F, 1.0F);
+            if (!strcmp(sm4sh_char(w, e)->base.name, "bayonetta")) x->frame_speed = x->frame_speed_next = keep;
             x->sf[6] = 1.0F;
         }
         return;
     }
     if (x->sf[6] == 1.0F) {
-        if ((x->pad.trigger | x->pad.release) & 0x1) sm4sh_sflag_set(x, JF_PRESSED, true);
         // (script_339 runs as the status's system line and again from its main (sys 0x30 1 reads 0): the wrap's tick marks the pass
-        // (sys 0x12 selector 0xB) and takes the point a script raised in the same tick; jab_fox_rapid's systrace 428, the sweep's kirby
-        // jab 466: Attack100End on the wrap's tick; claim sm4sh.attack.rapid-pass)
-        if (!sm4sh_sflag(x, RF_PASSED) && (x->motion_ended || x->motion_looped)) sm4sh_sflag_set(x, RF_PASSED, true);
-        if (sm4sh_sflag(x, RF_PASSED)) {
-            if (sm4sh_sflag(x, RF_POINT)) {
-                sm4sh_sflag_set(x, RF_POINT, false);
-                if (sm4sh_sflag(x, JF_PRESSED)) sm4sh_sflag_set(x, JF_PRESSED, false);
-                else if (!(x->pad.button & 0x1)) sm4sh_sflag_set(x, RF_GO_ON, false);
-            }
-        }
+        // (sys 0x12 selector 0xB) in the first run and the second takes the point a script raised in the same tick; jab_fox_rapid's
+        // systrace 428, the sweep's kirby jab 466: Attack100End on the wrap's tick; claim sm4sh.attack.rapid-pass). Each run reads the
+        // tick's press or release again, so one on a point's tick answers that point and still counts for the next (Meta Knight's
+        // release at 472 keeps his loop past the wrap at 475 to its frame-8 point, snd_metaknight_jab_hit 484; claim sm4sh.attack.rapid-twice)
+        rapid_check(x);
+        rapid_check(x);
         if (!sm4sh_sflag(x, RF_GO_ON)) {
             x->mw.script_lag = 0;   // (but the finisher's box is on its frame 2 as its script says, jab_fox_rapid 479)
             if (has_motion(w, e, S4M_ATTACK_END)) sm4sh_change_motion(w, e, S4M_ATTACK_END, 0.0F, 1.0F);
@@ -438,6 +455,9 @@ no_throw:
 // keeps its last value while the shield is down.
 f32 sm4sh_shield_size(World *w, Entity *e, f32 health)
 {
+    // (Yoshi's egg: his guard statuses' own code sets the shield's scale to his shield size param every tick (yoshi.mscsb script_2338: sys 0x27 0x1A
+    // with 0x300002D, 7.2), so it never shrinks with the health: gfx_yoshi_shield 380 .. 469, 7.2 from 49.87 down to 36.58; claim sm4sh.yoshi.guard-egg)
+    if (sm4sh_msc_s4y_fighter(w, e)) return sm4sh_fp(w, e, SM4SH_FP_SHIELD_SIZE);
     f32 mn = cp(w, e, CP_SHIELD_MIN_SIZE), mx = cp(w, e, CP_SHIELD_HP);
     return sm4sh_fp(w, e, SM4SH_FP_SHIELD_SIZE) * (mn + cp(w, e, CP_SHIELD_SIZE_MUL) * (1.0F - mn) * health / mx);
 }
@@ -690,15 +710,15 @@ bool sm4sh_squat_attack_group(World *w, Entity *e)
 }
 
 // A smash's charge: the motion holds (rate 0) while the attack button is held, up to the hold's limit.
-// A smash's charge is a motion of its own in the game (0x62 / 0x64 / 0x67, no animation: the pose of the start motion stays,
-// the frame counts from 0 and the end frame is the charge limit, claim sm4sh.smash.hold-motion); the sim keeps the start motion
-// at rate 0 and shows the hold motion in its trace (sm4sh_game.c trace_fighter, hold_motion).
+// A smash's charge is a motion of its own in the game (0x62 / 0x64 / 0x67, playing the fighter's *Charge clip: the frame counts from 0
+// and the end frame is the charge limit, claim sm4sh.smash.hold-motion); the sim keeps the start motion at rate 0, shows the hold
+// motion in its trace (sm4sh_game.c trace_fighter, hold_motion) and poses the fighter by the Charge clip (sm4sh_skel.c).
 static void smash_hold_enter(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     sm4sh_change_kinetic(w, e, S4KT_MOTION);
     x->rate = 0.0F;
-    x->sf[0] = 0.0F;
+    x->sf[0] = x->sf[1] = 0.0F;
     sm4sh_hold_sound(w, e, true);   // (the hold motion's sound script: the charge sound)
 }
 
@@ -886,7 +906,7 @@ static bool more_main(World *w, Entity *e)
     case S4ST_ATTACK_S4_HOLD: case S4ST_ATTACK_HI4_HOLD: case S4ST_ATTACK_LW4_HOLD:
         if (air) { request(e, S4ST_FALL); return true; }
         if (!(x->pad.button & 0x1) || x->sf[0] >= S4_SMASH_HOLD_MAX) {
-            x->smash_charge = (u8)x->status_age;
+            x->smash_charge = (u8)sm4sh_smash_hold_frame(x);
             request(e, smash_of_hold(x->status));
         }
         return true;
@@ -981,6 +1001,12 @@ bool sm4sh_attack_enter(World *w, Entity *e, s32 status)
         x->smash_charge = 0;
         x->attack_instance++;
         x->inflicted = 0;
+        // Peach's file runs its own init of the forward smash (script_2330: the common script_344, then instance int 0x83 = (int + 1) % 3),
+        // which her AttackS4 game, expression, effect and sound scripts read for the weapon: 0 the frying pan, 1 the golf club, 2 the tennis
+        // racket. From 0 at the start the first swing is the club (nrm_peach_x_fsmash3; the 2026-12-28 playtest's "always the frying pan";
+        // claim sm4sh.peach.fsmash-cycle)
+        if (!strcmp(sm4sh_char(w, e)->base.name, "peach"))
+            sm4sh_work_int_set(w, e, 0x10000083u, (sm4sh_work_int(w, e, 0x10000083u) + 1) % 3);
         sm4sh_change_motion(w, e, S4M_ATTACK_S4, 0.0F, 1.0F);
         return true;
     case S4ST_ATTACK_S4:   // ref: msc script_252: the same motion goes on from the frame it reached
@@ -993,12 +1019,16 @@ bool sm4sh_attack_enter(World *w, Entity *e, s32 status)
         sm4sh_change_kinetic(w, e, S4KT_MOTION);
         sm4sh_change_motion(w, e, S4M_GUARD_ON, 0.0F, 1.0F);
         x->guard_hold = (u8)(cp(w, e, CP_SHIELD_MIN_HOLD) + 2.0F);   // (msc script_399: common 196 + 2)
+        if (sm4sh_msc_s4y_fighter(w, e)) x->guard_hold = (u8)cp(w, e, CP_SHIELD_MIN_HOLD);   // (Yoshi's own GuardOn, yoshi.mscsb script_2309: common 196 alone, 11; claim sm4sh.yoshi.guard-egg)
         x->guard_just = 0;
         x->shield_prev = e->hit.shield.health;
         guard_exec(w, e);   // the first tick drains already (the probe: 49.87 on GuardOn's first record)
         return true;
     case S4ST_GUARD:   // ref: msc script_389, 439: keeps the motion it comes from
         sm4sh_change_kinetic(w, e, S4KT_MOTION);
+        // (but Yoshi's own Guard, yoshi.mscsb script_2312, starts the Guard motion (0x48) from its frame 0, out of GuardOn and out of GuardDamage alike:
+        // gfx_yoshi_shield 386 and 409; claim sm4sh.yoshi.guard-egg)
+        if (sm4sh_msc_s4y_fighter(w, e)) sm4sh_change_motion(w, e, S4M_GUARD, 0.0F, 1.0F);
         if (x->prev_status == S4ST_GUARD_ON) guard_exec(w, e);   // (the probe: two drains on the change's tick)
         shield_up(w, e);
         return true;
@@ -1054,10 +1084,13 @@ bool sm4sh_attack_enter(World *w, Entity *e, s32 status)
         sm4sh_change_motion(w, e, S4M_CATCH_ATTACK, 0.0F, 1.0F);
         return true;
     case S4ST_THROW:   // ref: msc script_1080: the thrower is invincible while it holds
+    case S4ST_THROW_KIRBY:   // ref: msc script_1135 (pre: the same kinetic, ground correct and invincibility), 1136 (main: work flag 0x1E000093 on)
         sm4sh_change_kinetic(w, e, S4KT_MOTION);
         e->hit.body.state = SM_HURT_NORMAL + 1;
         x->throw_set = 0;
         x->attack_instance++;
+        x->sf[0] = 0.0F;   // (ThrowKirby: 1 once the throw has left the ground, the work flag 0x1E000093 off)
+        if (status == S4ST_THROW_KIRBY) sm4sh_energy_enable(e, S4_KE_ENV_WIND, false);   // ref: msc script_1136 (sys 0x10 (0xC, 5): energy_enabled 209, throw_kirby_u 415)
         return true;
     default:
         return false;
@@ -1082,7 +1115,7 @@ bool sm4sh_attack_exec(World *w, Entity *e)
         e->hit.body.state = (u8)(SM_HURT_NORMAL + (xlu ? 2 : 0));
         return true;
     }
-    case S4ST_THROW:
+    case S4ST_THROW: case S4ST_THROW_KIRBY:
         if (x->catch_target < 0) e->hit.body.state = SM_HURT_NORMAL;
         return true;
     case S4ST_ATTACK: case S4ST_ATTACK_100: case S4ST_ATTACK_S4_START: case S4ST_ATTACK_S4: case S4ST_GUARD_OFF: case S4ST_CATCH: case S4ST_CATCH_DASH:
@@ -1101,12 +1134,18 @@ static f32 throw_rate(World *w, Entity *g, const Entity *v, s32 motion)
 {
     // (from the FX sweep's throws on Fox, PB-W-S4-SIMGAPS: Bayonetta, King Dedede, Ike, Palutena and Shulk flat in all four, Cloud, Ganondorf and Link
     // but their down throw, Pikachu and Pit but their back throw, Lucario's up throw, Ness's and Kirby's down throw; Pit's back throw weighted
-    // (1.0949); claim sm4sh.throw.flat-table)
+    // (1.0949); claim sm4sh.throw.flat-table). R7-S4-THROWS's census of every throw (tools/sm4/smthrow, the thrower's anim_rate a few ticks in):
+    // R.O.B.'s up and down throws, Falco's four, Captain Falcon's but his down throw, Mewtwo's down throw, Wario's but his forward throw, Meta Knight's but his up throw (his own status), Diddy Kong's up and down throws, Toon Link's but his down
+    // throw, Greninja's down throw, Corrin's, Rosalina's, the Mii Brawler's and the Mii Swordfighter's four, Jigglypuff's forward and down throws,
+    // the down throws of Charizard, Pac-Man, Lucas and the Mii Gunner
     static const struct { const char *name; u8 flat; } kFlat[] = {
         { "fox", 0xF }, { "peach", 0xF }, { "pit", 0xD }, { "pitb", 0xD }, { "sheik", 0xF }, { "sonic", 0xF }, { "szerosuit", 0xF }, { "pikmin", 0xF },
         { "samus", 0x8 }, { "zelda", 0x8 }, { "koopa", 0xC }, { "koopajr", 0x8 },
         { "bayonetta", 0xF }, { "dedede", 0xF }, { "ike", 0xF }, { "palutena", 0xF }, { "shulk", 0xF }, { "cloud", 0x7 }, { "ganon", 0x7 },
         { "link", 0x7 }, { "pikachu", 0xD }, { "lucario", 0x4 }, { "ness", 0x8 }, { "kirby", 0x8 },
+        { "robot", 0xC }, { "falco", 0xF }, { "captain", 0x7 }, { "mewtwo", 0x8 }, { "wario", 0xE }, { "metaknight", 0xB },
+        { "diddy", 0xC }, { "toonlink", 0x7 }, { "gekkouga", 0x8 }, { "kamui", 0xF }, { "miifighter", 0xF },
+        { "lizardon", 0x8 }, { "purin", 0x9 }, { "rosetta", 0xF }, { "pacman", 0x8 }, { "lucas", 0x8 }, { "miiswordsman", 0xF }, { "miigunner", 0x8 },
     };
     const char *name = sm4sh_char(w, g)->base.name;
     s32 idx = motion == S4M_THROW_F ? 0 : motion == S4M_THROW_B ? 1 : motion == S4M_THROW_HI ? 2 : 3;
@@ -1179,6 +1218,80 @@ static s32 motion_by_name(const World *w, const Entity *e, const char *name)
     return -1;
 }
 
+// The throws a fighter's own CatchWait / CatchAttack main sends to the common ThrowKirby (0xDC) rather than Throw: Kirby's forward, back and up
+// throws (kirby.mscsb script_2269, from CatchWait's 2272 and CatchAttack's 2276), Meta Knight's and Charizard's up throw (metaknight.mscsb
+// script_2252, lizardon.mscsb script_2249). Every other fighter's file has no ThrowKirby lines (its status table registers none). Claim
+// sm4sh.throw.kirby-status
+static bool throw_kirby(const World *w, const Entity *e, s32 motion)
+{
+    const char *n = sm4sh_char(w, e)->base.name;
+    if (!strcmp(n, "kirby")) return motion == S4M_THROW_F || motion == S4M_THROW_B || motion == S4M_THROW_HI;
+    if (!strcmp(n, "metaknight") || !strcmp(n, "lizardon")) return motion == S4M_THROW_HI;
+    return false;
+}
+
+// ThrowKirby's main (ref: msc script_1137 .. 1139): the motion's game script turns the status flag 0x0D on where the throw leaves the ground
+// (Kirby's ThrowHi at its frames 5 and 50); then the root motion alone moves the fighter, x and y (kinetic 0x12), in the air, with the
+// ground correct kind 5 (the floor stops it on the way down and it goes on in the motion in the air: sm4sh_env.c, divergence
+// sm4sh.throw.kirby-land). Before the flag, the floor gone from under it: Fall; the motion's end: Fall (Kirby's up throw ends in the air
+// over the bounce, 465 .. 493 of throw_kirby_u, then Fall). The held fighter rides the ThrowN joint as in Throw. Claim sm4sh.throw.kirby-status
+static void throw_kirby_main(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (sm4sh_sflag(x, S4_SF_0D)) {   // ref: msc script_1137 (sys 0x1A 0x2710 5, script_20(2), sys 0x10 (0, 0x12))
+        sm4sh_sflag_set(x, S4_SF_0D, false);
+        x->sf[0] = 1.0F;
+        if (e->situation != SM_AIR) sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, 0x12);
+    }
+    if (x->sf[0] == 0.0F && e->situation == SM_AIR) { request(e, S4ST_FALL); return; }   // ref: msc script_1138 (0x1E000093 still on, in the air)
+    if (x->motion_ended) {   // ref: msc script_1138 (the motion's end: sys 0x10 (0, 0x13), Fall)
+        if (x->catch_target >= 0 && w->entities[x->catch_target].game == SM_GAME_SM4SH) {
+            sm4sh_capture_cut(w, e, &w->entities[x->catch_target]);   // (a throw that has not let go by its end: as Throw's)
+            x->catch_target = -1;
+        }
+        request(e, S4ST_FALL);
+    }
+}
+
+// R.O.B.'s up throw lifts him with the held fighter (claim sm4sh.robot.throw-hi-lift): his own Throw status for ThrowHi (robot.mscsb status 0x3E,
+// script_2251 for motion 0x7A, its main script_2252 and exec script_2253) runs ThrowKirby's helper script_1137 on the motion script's
+// ON_FLAG 0x2100000D (frame 5): the air, the root motion alone (kinetic 0x12), x and y, at rate 1; he stays in Throw (0x3E) and lands back on
+// the ground in it (kinetic 0xF again, throw_robot_u 464), and the motion's end is Wait on the ground, Fall in the air (status 0xE)
+static bool throw_lifts(const World *w, const Entity *e)
+{
+    return sm4sh_cext(e)->status == S4ST_THROW && sm4sh_cext(e)->motion == S4M_THROW_HI && !strcmp(sm4sh_char(w, e)->base.name, "robot");
+}
+
+static bool throw_lift_main(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (!throw_lifts(w, e)) return false;
+    if (sm4sh_sflag(x, S4_SF_0D)) {
+        sm4sh_sflag_set(x, S4_SF_0D, false);
+        x->sf[0] = 1.0F;
+        if (e->situation != SM_AIR) sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, 0x12);
+    }
+    if (x->sf[0] != 0.0F && e->situation == SM_GROUND && x->kinetic_type == 0x12) {
+        // (the landing: his exec, script_2253, holds the motion at frame 54 at rate 0 for the tick it reaches it in the air and sets frame 55 on
+        // the ground; the motion's scripts don't run through the set, so they go on a frame behind the motion: the Throw_Applier of frame 64 lets
+        // go at the motion's frame 65, throw_robot_u 475; anim_rate 0 at 464)
+        sm4sh_change_kinetic(w, e, S4KT_MOTION);
+        static const int kThreads[] = { 0, 1, SM4SH_SOUND_THREAD };
+        for (u32 k = 0; k < sizeof kThreads / sizeof kThreads[0]; k++)
+            if (e->scripts[kThreads[k]].script && e->scripts[kThreads[k]].timer < 1.0e30F) e->scripts[kThreads[k]].timer += 1.0F;
+    }
+    if (x->motion_ended) {
+        if (x->catch_target >= 0 && w->entities[x->catch_target].game == SM_GAME_SM4SH) {
+            sm4sh_capture_cut(w, e, &w->entities[x->catch_target]);
+            x->catch_target = -1;
+        }
+        request(e, e->situation == SM_AIR ? S4ST_FALL : S4ST_WAIT);
+    }
+    return true;
+}
+
 static s32 throw_motion(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
@@ -1203,10 +1316,28 @@ static bool ground_only(s32 s)
     }
 }
 
+// Ness's bat and Lucas's stick: the game script's ON_FLAG 0x2100000D turns their reflector on, 0x2100000E off (ness.mscsb / lucas.mscsb's
+// AttackS4 main; sm4sh_msc_sys_s4n.c sm4sh_msc_s4n_pk_bat), a tick after the script's frame: frames 17 and 30 put it up from 618 to 630
+// (nrm_ness_fsmash_laser), where ours runs the frame's script before the main. The flags taken are kept for the next tick in an engine
+// work int (bit 0 on, bit 1 off).
+#define S4_PK_BAT_DUE 0x10FF0011u
+static void pk_bat_main(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (!sm4sh_msc_s4n_pk_bat_has(w, e)) return;
+    s32 due = x->status_frame == 0 ? 0 : sm4sh_work_int(w, e, S4_PK_BAT_DUE);
+    if (due & 1) sm4sh_msc_s4n_pk_bat(w, e, true);
+    if (due & 2) sm4sh_msc_s4n_pk_bat(w, e, false);
+    due = 0;
+    if (sm4sh_sflag(x, S4_SF_0D)) due |= 1, sm4sh_sflag_set(x, S4_SF_0D, false);
+    if (sm4sh_sflag(x, S4_SF_0E)) due |= 2, sm4sh_sflag_set(x, S4_SF_0E, false);
+    sm4sh_work_int_set(w, e, S4_PK_BAT_DUE, due);
+}
+
 bool sm4sh_attack_main(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
-    if (e->situation == SM_AIR && ground_only(x->status)) {
+    if (e->situation == SM_AIR && ground_only(x->status) && !(throw_lifts(w, e) && x->sf[0] != 0.0F)) {
         request(e, S4ST_FALL);
         return true;
     }
@@ -1240,6 +1371,7 @@ bool sm4sh_attack_main(World *w, Entity *e)
             sm4sh_change_motion(w, e, S4M_ATTACK_S4_S2, 0.0F, 1.0F);
             return true;
         }
+        pk_bat_main(w, e);
         // ref: msc script_292: from the motion's cancel frame (CancelModule, sys23 0x2713) the ground group, as the up and down smashes'
         // (Mario's forward smash at its frame 50 takes the next smash: s4buf recordings, claim sm4sh.attack.s4-cancel)
         if (cancel_main(w, e) && sm4sh_group_ground(w, e)) return true;
@@ -1302,17 +1434,19 @@ bool sm4sh_attack_main(World *w, Entity *e)
             Entity *v = &w->entities[x->catch_target];
             if (v->game != SM_GAME_SM4SH) {
                 // another game's fighter (sm_xhit.h): the throw at its own pace (the throw rate's weight is
-                // Smash 4's rule, which stops at the boundary); the held fighter keeps its captured pose
+                // Smash 4's rule, which stops at the boundary); the held fighter takes its own thrown pose (xg_hold_thrown)
                 sm4sh_change_status(w, e, S4ST_THROW);
                 sm4sh_change_motion(w, e, k, 0.0F, 1.0F);
+                xg_hold_thrown(w, e, v, k == S4M_THROW_F ? XTHROW_F : k == S4M_THROW_B ? XTHROW_B : k == S4M_THROW_HI ? XTHROW_HI : XTHROW_LW);
                 return true;
             }
             if (k == S4M_THROW_F && sm4sh_cargo_able(w, e)) {   // Donkey Kong's forward throw: the cargo carry (sm4sh_cargo.c)
                 sm4sh_cargo_start(w, e, v);
                 return true;
             }
-            f32 rate = throw_rate(w, e, v, k);
-            sm4sh_change_status(w, e, S4ST_THROW);
+            const bool carry = throw_kirby(w, e, k);
+            f32 rate = carry ? 1.0F : throw_rate(w, e, v, k);   // (ThrowKirby's main plays the motion at rate 1: msc script_1136, Throw's at the weight's, 1082)
+            sm4sh_change_status(w, e, carry ? S4ST_THROW_KIRBY : S4ST_THROW);
             sm4sh_change_motion(w, e, k, 0.0F, rate);
             sm4sh_ext(v)->thrown_chr = (s8)e->fighter.chr;
             sm4sh_change_status(w, v, S4ST_THROWN);
@@ -1321,7 +1455,11 @@ bool sm4sh_attack_main(World *w, Entity *e)
         }
         return true;
     }
+    case S4ST_THROW_KIRBY:
+        throw_kirby_main(w, e);
+        return true;
     case S4ST_THROW:
+        if (throw_lift_main(w, e)) return true;
         if (!x->motion_ended) return true;
         if (x->catch_target >= 0 && w->entities[x->catch_target].game == SM_GAME_SM4SH) {
             // A throw that ends still holding: Donkey Kong's forward throw only lifts the held fighter (ThrowF's script has

@@ -84,9 +84,13 @@ int main(int argc, char **argv)
                 for (u32 t = 0; t < 3; t++) {
                     u16 w = 0, h = 0;
                     u8 *px = e.tex_format[t] ? s4eft_tex_rgba(b, i, k, t, 0, &w, &h, NULL) : NULL;
-                    printf("%s{\"fmt\":%u,\"decoded\":%d,\"anim\":%u,\"cells\":%u,\"period\":%d,\"used\":%d,\"slices\":%u,\"uv_anim\":%d}", t ? "," : "",
+                    printf("%s{\"fmt\":%u,\"decoded\":%d,\"anim\":%u,\"cells\":%u,\"period\":%d,\"used\":%d,\"slices\":%u,\"uv_anim\":%d,\"sel\":\"%08X\",\"wrap\":%u,"
+                           "\"uv\":[%g,%g],\"scale\":[%g,%g],\"scroll\":[%g,%g],\"scroll_inc\":[%g,%g],\"scroll_rnd\":[%g,%g]}", t ? "," : "",
                            e.tex_format[t], px != NULL, e.tex_anim_mode[t], e.tex_ptn_num[t], e.tex_ptn_period[t], e.tex_ptn_used[t], e.tex_depth[t],
-                           e.tex_uv_anim[t]);
+                           e.tex_uv_anim[t], e.tex_compsel[t], e.tex_wrap[t], (double)e.tex_uv_scale[t][0], (double)e.tex_uv_scale[t][1],
+                           (double)e.tex_uv_init_scale[t][0], (double)e.tex_uv_init_scale[t][1], (double)e.tex_uv_init_scroll[t][0],
+                           (double)e.tex_uv_init_scroll[t][1], (double)e.tex_uv_inc_scroll[t][0], (double)e.tex_uv_inc_scroll[t][1],
+                           (double)e.tex_uv_scroll_random[t][0], (double)e.tex_uv_scroll_random[t][1]);
                     free(px);
                 }
                 printf("]}\n");
@@ -114,8 +118,15 @@ int main(int argc, char **argv)
                    e.type ? "complex" : "simple ", kFn[e.emit_fn < 16 ? e.emit_fn : 0], e.mesh == 1 ? "mesh" : e.mesh == 2 ? "stripe" : "quad",
                    kVtx[e.vtx_mode < 9 ? e.vtx_mode : 9], e.blend, e.rot_mode, e.follow, e.start, e.end, e.interval + 1, (double)e.rate, e.life);
             for (u32 t = 0; t < 3; t++)
-                if (e.tex_format[t]) printf("  tex%u %ux%u fmt %u", t, e.tex_w[t], e.tex_h[t], e.tex_format[t]);
+                if (e.tex_format[t])
+                    printf("  tex%u %ux%u fmt %u wrap %02X div %ux%u uv %g,%g init %g,%g", t, e.tex_w[t], e.tex_h[t], e.tex_format[t], e.tex_wrap[t],
+                           e.tex_div[t][0], e.tex_div[t][1], (double)e.tex_uv_scale[t][0], (double)e.tex_uv_scale[t][1],
+                           (double)e.tex_uv_init_scale[t][0], (double)e.tex_uv_init_scale[t][1]),
+                    printf(" scroll %g,%g +%g,%g rnd %g,%g", (double)e.tex_uv_init_scroll[t][0], (double)e.tex_uv_init_scroll[t][1],
+                           (double)e.tex_uv_inc_scroll[t][0], (double)e.tex_uv_inc_scroll[t][1], (double)e.tex_uv_scroll_random[t][0],
+                           (double)e.tex_uv_scroll_random[t][1]);
             printf("  scale %g x %g (random %g)", (double)e.emit_scale[0], (double)e.scale_start[0], (double)e.scale_random[0]);
+            printf("  rec 0x%X", e.rec_off);   // (the emitter record's offset in the bank: its fields by sm4sh_ptcl.c's E_* offsets)
             if (e.type) printf("  child %X field %X fluct %X stripe %X", e.child, e.field, e.fluct, e.stripe);
             if (e.type && (e.vtx_mode == 5 || e.vtx_mode == 6))
                 printf("  [stripe type %u conn %u tex %u hist %u div %u every %u alpha %g..%g interp %g/%g]", e.stripe_type, e.stripe_connection,

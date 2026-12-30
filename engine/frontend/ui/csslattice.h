@@ -133,7 +133,10 @@ typedef struct CssTune {
     f32 labels;     // 1: the slices layout's game-name strip above the roster (CSS_SLICE_HEAD); 0 (the default): none, the roster starts at the top
     f32 bottom_h;   // a strip under the players' row (UI units, 0 none): padding between the boxes and the screen's bottom edge
     f32 spread;     // 1: level rows the height limits keep the whole width and share the spare column buckets among the bands; 0 (the default): centred
+    f32 mii_slow;   // a cursor over its player's Mii loadout boxes (css_mii_rect) moves at this share of its speed (CSS_MII_SLOW; 1: no slowing), so
+                    // the four small boxes are easier to land on (2026-12-29). Synced: the cursors are the select screen's shared state
 } CssTune;
+#define CSS_MII_SLOW 0.5F
 #define CSS_TUNE_MAX 32
 void css_tune_default(CssTune *t);
 // The defaults for a set of games: with CSS_LAT_FLAT_GAMES games or fewer (the level rows) taller, bigger cells, a taller

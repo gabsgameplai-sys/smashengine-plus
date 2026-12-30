@@ -1,13 +1,12 @@
 // ssb64_entry.c — SSB64's match-start entrance (sm_start.h, GameModule.entry): every fighter waits unseen in the Entry
 // status, then plays its Appear motion (an AObjEvent32 animation, ssb64_anim.c) while its entrance effect (the Mario
 // pipe, Fox's Arwing, the Poke Ball ...; presentation, ssb64_vfx.c) plays beside it, one fighter after another, and
-// ends standing in Wait (GO comes at tick 390: ssb64_game.c's countdown, sm_start.c).
+// ends standing in Wait (GO comes at tick 240: sm_start.c's shortened countdown).
 //
 //   tick 0               ftCommonEntrySetStatus: the Entry status (status 5; hidden, a ghost, not moving)
-//   ifCommonEntryAllThread sleeps 90 ticks, then ifCommonEntryFocusThread (the focus variant drawn at random from 0..2,
-//                        dIFCommonEntryFocusSleepTics = 22 / 15 / 60; variant 1 first sleeps 90 more) gives each fighter
-//                        in link order (ports) ftCommonAppearSetStatus: with fewer than three fighters the first waits one
-//                        step first (the probe traces: variant 2 on two fighters starts them at ticks 150 and 210)
+//   the focus variant    drawn at random from 0..2 (ifCommonEntryFocusThread); each fighter in link order (ports) gets
+//                        ftCommonAppearSetStatus, the first on tick 0 and the next 22 / 15 / 30 later (the game's own sleeps
+//                        of 90 + 22 / 180 + 15 / 150 + 60 trimmed: kFocusStep below; divergence ssb64.start.short-countdown)
 //   Appear               120 ticks (Ness: Start 40 + Wait 50 + End 30; Captain Falcon: Start 90 + End 30), the fighter at
 //                        its spawn point plus the motion's TransN, facing 0 (the motion turns it), a ghost; the Mario /
 //                        Luigi / Fox / DK / Samus / Yoshi models are hidden by the stream until the effect has brought
@@ -27,7 +26,17 @@
 #include "ssb64_game.h"
 #include "ssb64_states.h"
 
-// ref: src/if/ifcommon.c dIFCommonEntryFocusSleepTics; the Entry thread's first sleep
+// The schedule, trimmed (divergence ssb64.start.short-countdown: the countdown's GO is at 240, not 390). The game's own: the
+// Entry thread's first sleep of 90, the focus thread's extra 90 in variant 1, then dIFCommonEntryFocusSleepTics (22 / 15 / 60)
+// before the first fighter when fewer than three play and between fighters: the fighters wait unseen in Entry all that time
+// (the Appear motions themselves have no idle frames to trim: they are played whole). Here the first fighter's Appear starts on
+// tick 0 and the next ones follow 22 / 15 / 30 apart (variant 2's 60 halved: its camera still zooms on each, 30 after its
+// Appear), so four fighters are standing by tick 211 in every variant.
+// ref: src/if/ifcommon.c dIFCommonEntryFocusSleepTics, ifCommonEntryAllThread, ifCommonEntryFocusThread
+static const s32 kFocusStep[3] = { 22, 15, 30 };
+#define ENTRY_FIRST 0
+// The game's own, for the trace harnesses' recorded match starts (World.countdown_own): ref ifCommonEntryAllThread's sleep,
+// ifCommonEntryFocusThread's extra one in variant 1 and dIFCommonEntryFocusSleepTics.
 static const s32 kFocusSleep[3] = { 22, 15, 60 };
 #define ENTRY_ALL_SLEEP 90
 #define ENTRY_FOCUS1_EXTRA_SLEEP 90
@@ -213,6 +222,12 @@ static void entry_update(World *w, Entity *e)
 
 static const StateDef kEntryState = { "Entry", SSB64_ST_ENTRY, -1, entry_update, NULL, NULL, NULL };
 
+bool ssb64_entering(const World *w, const Entity *e)
+{
+    (void)w;
+    return ((const SSB64Ext *)e->game_ext)->entry_active != 0;
+}
+
 const StateDef *ssb64_entry_common_state(s32 status) { return status == SSB64_ST_ENTRY ? &kEntryState : NULL; }
 
 // One StateDef per Appear status id (native_id): the table's shape needs one per (kind, status), so the ids the
@@ -252,8 +267,13 @@ void ssb64_entry_begin(World *w, Entity *e)
     if (first >= 0) x->entry_focus = ssb64_ext(&w->entities[first])->entry_focus;
     else x->entry_focus = (u8)rng_gameplay(w, entity_index(w, e), "entry_focus", 3);   // syUtilsRandIntRange(3)
     s32 id = x->entry_focus < 3 ? x->entry_focus : 0;
-    s32 first_tick = ENTRY_ALL_SLEEP + (id == 1 ? ENTRY_FOCUS1_EXTRA_SLEEP : 0) + (count < 3 ? kFocusSleep[id] : 0);
-    x->entry_start = (s32)w->tick + first_tick + order * kFocusSleep[id];
+    if (w->countdown_own) {   // the game's own schedule (a recorded match start: World.countdown_own)
+        s32 first_tick = ENTRY_ALL_SLEEP + (id == 1 ? ENTRY_FOCUS1_EXTRA_SLEEP : 0) + (count < 3 ? kFocusSleep[id] : 0);
+        x->entry_start = (s32)w->tick + first_tick + order * kFocusSleep[id];
+    } else {
+        // (a mixed match brings every fighter in at once: World.entry_together)
+        x->entry_start = (s32)w->tick + ENTRY_FIRST + (w->entry_together ? 0 : order * kFocusStep[id]);
+    }
     x->entry_active = 1;
     ssb64_set_status(w, e, SSB64_ST_ENTRY, 0.0F, 1.0F, SSB64_PRESERVE_NONE);
     x->is_invisible = 1;   // ftCommonEntrySetStatus: invisible, no shadow, a ghost, no player tag

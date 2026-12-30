@@ -139,13 +139,13 @@ int main(void)
 
         // 2. the same game open with a part that left it out (as before the fix: no label lists): never READY, and says why
         SessionContent *empty = calloc(1, sizeof *empty);
-        gamedata_left_out(MGAME_ULTIMATE, "another version of Ultimate, not 13.0.2", "add the romfs (data.arc) of Ultimate 13.0.2");
+        gamedata_left_out(MGAME_ULTIMATE, "another version of Ultimate, not 13.0.*", "add the romfs (data.arc) of an Ultimate 13.0.* update");
         gamedata_publish_part(MGAME_ULTIMATE, empty);
         CHECK(ult_entry(&le), "no Ultimate card");
         printf("2: card state %d: \"%s\" / \"%s\"\n", (int)le.state, le.detail, le.hint);
         CHECK(le.state == LIB_FAILED, "a game open without its fighters shows state %d (READY is %d)", (int)le.state, (int)LIB_READY);
-        CHECK(strstr(le.detail, "not 13.0.2") != NULL, "the card doesn't say why: \"%s\"", le.detail);
-        CHECK(strstr(le.hint, "13.0.2") != NULL, "the card doesn't say what to do: \"%s\"", le.hint);
+        CHECK(strstr(le.detail, "not 13.0.*") != NULL, "the card doesn't say why: \"%s\"", le.detail);
+        CHECK(strstr(le.hint, "13.0.*") != NULL, "the card doesn't say what to do: \"%s\"", le.hint);
         library_shutdown();
     }
     rm_rf(root);

@@ -1206,6 +1206,7 @@ static int n_s_init_settings(UltVm *vm)
     c->pod->keep_flags = (u32)vm->x[6];
     c->pod->keep_ints = (u32)vm->x[7];
     c->pod->keep_floats = a64_rd32(vm, vm->sp);   // (the ninth argument, on the stack)
+    c->pod->cliff_kind = (u8)(((u32)vm->x[4] & 7u) + 1u);   // (the fourth: GROUND_CLIFF_CHECK_KIND_*, applied once the status work is reset: ult_game.c)
     u32 fs = a64_rd32(vm, vm->sp + 8);
     ult_ext(c->e)->keep_atk = (u8)(((fs & 2u) != 0) | (((fs & 0x20u) != 0) << 1) | (((fs & 0x8000u) != 0) << 3) | (((fs & 0x40u) != 0) << 6));   // (bit 6: FS_SUCCEEDS_KEEP_VISIBILITY 0x40, the visibility sets' picks carried over: ult_game.c ult_vis_keep)   // (bit 3: FS_SUCCEEDS_KEEP_TRANSITION 0x8000, the transition terms carried over: ult_game.c; claim ult.status.keep-transition)   // (the tenth: FS_KEEP_ATTACK is bit 1; Koopa's dive pre passes 2, Bayonetta's Witch Twist 0xE2; bit 0x20 FS_KEEP_HIT keeps the whole-body hit status: keep_atk bit 1, ult.shield.break-hit-keep)
     if (g_trace) {
@@ -1866,11 +1867,11 @@ static int ke_pair(UltVm *vm, const char *name, int which)
     }
     switch (which) {
     case 0: g->speed[0] = x; g->speed[1] = y; break;    // set_speed
-    case 1: g->accel[0] = x; g->accel[1] = y; g->keep_accel = 1; break;    // set_accel
+    case 1: g->accel[0] = x; g->accel[1] = y; g->keep_accel |= 1; break;    // set_accel
     // set_brake: the brake is a size (PK Thunder 2's end brake is attack_end_brake along its direction, x times the facing: (-0.0705, 0.0088) facing left brakes x by 0.0705 a tick,
     // sp_lucas_thunder2_ground 462 ..; claim ult.kinetic.brake-size)
     case 2: g->brake[0] = sm_absf(x); g->brake[1] = sm_absf(y); break;
-    case 3: g->limit[0] = x; g->limit[1] = y; break;    // set_limit_speed
+    case 3: g->limit[0] = x; g->limit[1] = y; g->keep_accel |= ULT_EN_LIMIT_SET; break;    // set_limit_speed
     default: g->stable[0] = x; g->stable[1] = y; break; // set_stable_speed
     }
     return 0;
@@ -3346,6 +3347,7 @@ bool ult_lua_pre(World *w, Entity *e, s32 status, u32 *keep_flags, u32 *keep_int
     UltLuaPod *pod = (UltLuaPod *)&ult_ext(e)->lua;
     if (!pod->on) pod_init(pod);
     pod->keep_flags = pod->keep_ints = pod->keep_floats = 0;
+    pod->cliff_kind = 0;
     // the new status starts without the last one's loop or its callbacks (keys 0x12..0x15 of the global table: the system line's, the uniq processes'; its main registers its own)
     {
         int k = 0;
@@ -3358,6 +3360,19 @@ bool ult_lua_pre(World *w, Entity *e, s32 status, u32 *keep_flags, u32 *keep_int
     *keep_ints |= pod->keep_ints;
     *keep_floats |= pod->keep_floats;
     return true;
+}
+
+// The ledge check kind the last ult_lua_pre's init_settings asked for (GROUND_CLIFF_CHECK_KIND_*), -1 when it asked none
+s32 ult_lua_pre_cliff_kind(const Entity *e)
+{
+    const UltLuaPod *pod = (const UltLuaPod *)&ult_cext(e)->lua;
+    return pod->on && pod->cliff_kind ? (s32)pod->cliff_kind - 1 : -1;
+}
+// A status the interpreter does not run asks no kind (its pre is the engine's): the next status change sees none
+void ult_lua_pre_cliff_clear(Entity *e)
+{
+    UltLuaPod *pod = (UltLuaPod *)&ult_ext(e)->lua;
+    if (pod->cliff_kind) pod->cliff_kind = 0;
 }
 
 bool ult_lua_enter(World *w, Entity *e, s32 status)

@@ -1,0 +1,19 @@
+# pokemon trainer (Squirtle): the Trainer in the background through the entrance, a short run right and back (Squirtle stays on the stage), a jab, a forward smash, a side special and
+# a Pokemon Change, for his motions against ours (models.c ult_draw_ptrainer; claim ult.ptrainer.trainer-follow). Final Destination, items off,
+# an idle Mario.
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_pt_trainer_look.txt out.jsonl --ticks 900
+fighters pzenigame mario
+stage end
+items off
+dummy 1
+300 0 - 1 0
+320 0 - -1 0
+350 0 - 0 0
+460 0 A 0 0
+462 0 - 0 0
+520 0 - 0 0 1 0
+523 0 - 0 0 0 0
+600 0 B 1 0
+602 0 - 0 0
+700 0 B 0 -1
+702 0 - 0 0

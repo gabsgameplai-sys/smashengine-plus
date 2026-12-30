@@ -198,6 +198,7 @@ enum { ULT_WS_BALL_START = 0, ULT_WS_BALL_CHARGE = 1, ULT_WS_BALL_SHOOT = 2, ULT
 // King Dedede's Gordo (WEAPON_KIND_DEDEDE_GORDO; FIGHTER_DEDEDE_GENERATE_ARTICLE_GORDO) and its statuses (claims ult.gordo.*)
 enum { ULT_WK_DEDEDE_GORDO = 0xAD, ULT_DEDEDE_ARTICLE_GORDO = 3, ULT_WS_GORDO_START = 0, ULT_WS_GORDO_THROW = 1, ULT_WS_GORDO_DEAD = 6, ULT_WS_GORDO_HOP = 8 };
 bool ult_gordo_spin(const Entity *e, f32 *deg, f32 *center_y);   // (the presentation: its spin angle, counter-clockwise, about the centre this high; false while held)
+bool ult_gordo_held(const Entity *e, f32 off[2]);   // (the presentation: held in the hand, the node's offset from the ball's centre on the Throw joint, claim ult.gordo.held-throw-joint)
 // Robin's thunder (WEAPON_KIND_REFLET_THUNDER; FIGHTER_REFLET_GENERATE_ARTICLE_THUNDER) and its statuses (SHOOT0 / SHOOT1 / SHOOT2 by the tome's kind, GIGA_SPARK; claims ult.tome.*)
 enum { ULT_WK_REFLET_THUNDER = 0x11A, ULT_REFLET_ARTICLE_THUNDER = 2, ULT_WS_TOME_SHOOT0 = 0, ULT_WS_TOME_SHOOT1 = 1, ULT_WS_TOME_SHOOT2 = 2, ULT_WS_TOME_SPARK = 3, ULT_WS_TOME_TRON0 = 4, ULT_WS_TOME_TRON1 = 5 };
 // Ness's PK Flash (WEAPON_KIND_NESS_PK_FLASH; FIGHTER_NESS_GENERATE_ARTICLE_PK_FLASH) and its statuses (claims ult.flash.*)

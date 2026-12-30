@@ -1,0 +1,13 @@
+# Falco's Fire Bird in the air, aimed back-up (the 2026-12-28 playtest: it flew straight up whatever the stick). The hold stores the stick at
+# its frame 36 (status 0x154's line 8) and the rush (0x157) flies along it: claim sm4sh.falco.hi-aim. As natives/sp_fox_hi_air_back.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_falco_hi_air_back.txt out.jsonl --ticks 480
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+310 0 - 0 0
+330 0 B -0.7 0.7
+332 0 - -0.7 0.7
+380 0 - 0 0

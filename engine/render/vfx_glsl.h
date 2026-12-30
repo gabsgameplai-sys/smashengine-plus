@@ -185,6 +185,8 @@ static const char *const vfx_glsl =
     "        }\n"
     "    }\n"
     "    vec4 c = u_tevon != 0 ? tev_run(t, u_tevs.z != 0 ? texture(u_tex2, v_uv2) : vec4(1.0)) : mix(v_env, v_prim, t);\n"
+    "    if (u_tevon == 0 && (u_eftm & 65536) != 0)\n"   // (VfxState.mixlin: the two colours mixed in linear light)
+    "        c.rgb = pow(mix(pow(max(v_env.rgb, vec3(0.0)), vec3(2.2)), pow(max(v_prim.rgb, vec3(0.0)), vec3(2.2)), t.rgb), vec3(1.0 / 2.2));\n"
     "    if (u_eft != 0) {\n"   // the game blends into a float target with the alpha unclamped (up to 2: src x a + dst x (1 - a)); a UNORM blend clamps the factor,
     "        float ea = (u_eftm & 128) != 0 ? clamp(clamp((t.a - v_env.a) * 4.0, 0.0, 1.0) * u_eftk.z, 0.0, 1.0) * v_prim.a : c.a * u_eftk.z;\n"   // (EFT_DISSOLVE)
     "        c = vec4(c.rgb * u_eftk.w, ea);\n"   // so the part above 1 goes into the colour (the - (a - 1) x dst term is lost)

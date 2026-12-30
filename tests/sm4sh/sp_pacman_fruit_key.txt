@@ -1,0 +1,10 @@
+# pacman presses B and again at 538 (charge step 12): the Key thrown forward, nobody in its way.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_fruit_key.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+538 0 B 0 0
+540 0 - 0 0

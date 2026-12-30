@@ -1,0 +1,14 @@
+# palutena dashes from a standing Fox and presses B down at 390 while Fox (walked closer) jabs at 399 (the jab meets the counter on the tick after).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_palutena_lw_jab.txt out.jsonl --ticks 560
+fighters palutena fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+380 1 - -0.75 0
+390 1 - 0 0
+390 0 B 0 -1
+393 0 - 0 0
+399 1 A 0 0
+400 1 - 0 0

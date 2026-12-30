@@ -1,0 +1,11 @@
+# Rosalina jumps (X held 6 ticks) and forward airs (A with the stick right) at the rise, then falls to the floor: the sounds after the move
+# ends in the air (--sndlog, the 2026-12-28 playtest's note 6).
+#   probes/cemu/run_probe.py --systrace auto --sndlog X.snd --wav X.wav tests/sm4sh/snd_rosetta_fair.txt out.jsonl --ticks 560
+fighters rosetta fox
+#! bodies
+stage end
+items off
+340 0 X 0 0
+346 0 - 0 0
+350 0 A 1 0
+352 0 - 0 0

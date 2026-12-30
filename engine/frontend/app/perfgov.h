@@ -40,6 +40,7 @@ typedef struct PerfKnobs {
     bool bloom;      // Ultimate's bloom (postfx.h)
     bool prefetch;   // the select screen's models and pictures made ahead (models_set_budget)
     s32 frame_div;   // ticks a drawn frame (1: 60 fps, 2: 30, 3: 20): the frame rate, never the game's speed
+    bool menu_lite;  // the menus' lighter path (the LOW tier's start level or below: the select screen's cssview_set_lite); never in a capture
 } PerfKnobs;
 
 // One drawn frame, as the governor sees it.

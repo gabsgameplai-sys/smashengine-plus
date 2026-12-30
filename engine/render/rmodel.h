@@ -83,6 +83,7 @@ enum {
     RM_POINT = 1 << 22,       // GX points: each point is a quad of two triangles at one position; RmVertex.uv2 is the corner (+-1) and uv3.x the half side in pixels of a 640 x 480 frame (clip offset in the vertex stage). Never culled
     RM_ZWRITE_BLEND = 1 << 23,// with RM_BLEND and RM_ZWRITE: the draw writes depth in the translucent pass too (GX: the z mode's update bit holds whatever
                               // the blend; Brawl), else a blending draw writes depth only in layers 2 and 3
+    RM_TEXGEN_LINEAR = 1 << 24,  // with RM_TEXGEN: N64 G_TEXTURE_GEN_LINEAR, (s, t) = acos(-n.xy) / pi instead of n.xy / 2 + 1/2 (a uniform, no shader variant)
     RM_SKYGLOW = 1 << 17,    // with RM_PIXEL: Ultimate's sky dome: the view's sun glow (MeshView.sky_sun / sky_glow) is added to the colour
 };
 
@@ -330,3 +331,5 @@ u32 rm_lr_table(const char *names, size_t stride, u32 n, const RmMtx34 *bind, s1
 // A mirrored placement's bone matrices (world[n], determinant < 0) as the traded pose (out[n], determinant > 0: the faces
 // don't turn over): out[b] = world[swap[b]] x corr[b]. The same surface for a model symmetric at rest.
 void rm_lr_unmirror(u32 n, const s16 *swap, const RmMtx34 *corr, const RmMtx34 *world, RmMtx34 *out);
+// Makes bones a and b twins after rm_lr_table (a pair its name rule misses: Ness's Bat and BatL, the bat's two hands' joints), their corr recomputed.
+void rm_lr_retwin(u32 n, const RmMtx34 *bind, s16 *swap, RmMtx34 *corr, u32 a, u32 b);

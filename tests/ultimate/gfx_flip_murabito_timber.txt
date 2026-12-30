@@ -1,0 +1,15 @@
+# murabito facing left (placed): down B three times standing (the sapling with his scoop, the watering can, the axe), for the tools he holds facing
+# left (their <name>FLIP meshes, claim ult.model.flip-twin). Final Destination, items off, an idle Fox behind him.
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_flip_murabito_timber.txt out.jsonl --ticks 720
+fighters murabito fox
+stage end
+items off
+dummy 1
+place 300 0 0 0 -1
+place 300 1 60 0 -1
+320 0 B 0 -1
+322 0 - 0 0
+460 0 B 0 -1
+462 0 - 0 0
+580 0 B 0 -1
+582 0 - 0 0

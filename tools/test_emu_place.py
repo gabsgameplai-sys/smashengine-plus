@@ -19,11 +19,17 @@ fighter in the middle of something. --game ultimate-specials (ctest tools_emu_pl
 scripted traces (the scripts' `place` lines, probes/switch/plugin/src/place.rs) out of a grab, Yoshi's egg, a ledge hang, Samus's
 grapple beam, Link's bow and held bomb, the air and a hitlag, each followed by moves that end through the game's own
 transitions; and, with build-sim/ultimatesim, our app's place (sim_place_fighter on the same lines) against the game's.
+Smash 4 (--game sm4sh, ctest tools_emu_place_sm4sh): the same through emu_match.py sm4sh --padrouter --headless (Cemu with its
+window parked at opacity 0 and never focused, no audio device; under tools/cemulock.py) on Final Destination, P1 (Mario) on the
+looping scripted pad, P2 (Fox) the play route's CPU; the probe logs the fighters for 40 frames after each place (placelog=1), twice
+with a fighter in the middle of something. --game sm4sh-specials (ctest tools_emu_place_sm4sh_specials): tick-exact places in one
+traced match (the script's `place` lines, probes/cemu/sm4sh_probe.c place_frame) out of a ledge hang, a grab (both fighters), a
+jab's hitlag, a launch, Super Jump Punch, a held shield and a double jump, then a jump and double jump again.
 Skips (77) without the game image, Dolphin's no-GUI build (Eden for Ultimate) or the padrouter binary. About a minute each
 (Ultimate's specials: six Eden boots, about two minutes).
 
-    tools/test_emu_place.py [--game melee|brawl|brawl-specials|ultimate|ultimate-specials] [PADROUTER]
-    (default: build-fe/padrouter; ports $TEST_ROUTER_PORT.., default 27870, brawl 27880, ultimate 27980)
+    tools/test_emu_place.py [--game melee|brawl|brawl-specials|ultimate|ultimate-specials|sm4sh|sm4sh-specials] [PADROUTER]
+    (default: build-fe/padrouter; ports $TEST_ROUTER_PORT.., default 27870, brawl 27880, ultimate 27980, sm4sh 28000)
 """
 import os
 import re
@@ -66,6 +72,10 @@ def main():
         return main_ultimate(router)
     if game == "ultimate-specials":
         return main_ultimate_specials()
+    if game == "sm4sh":
+        return main_sm4sh(router)
+    if game == "sm4sh-specials":
+        return main_sm4sh_specials()
     for f, what in ((ISO, "the Melee image"), (NOGUI, "Dolphin's no-GUI build"), (router, "padrouter")):
         if not os.path.exists(f):
             print(f"skip: no {what} ({f})")
@@ -795,6 +805,310 @@ def main_ultimate_specials():
     else:
         print(f"logs kept in {tmp}")
     print("tools_emu_place (ultimate-specials): " + ("FAIL" if FAILS else "all passed"))
+    return 1 if FAILS else 0
+
+
+# --- Smash 4 (Cemu; probes/cemu/sm4sh_probe.c place_frame, claims sm4sh.playtest.place-*) ---
+S4_WUA = os.path.expandvars("$SM_GAMEDATA_DIR/smash_wiiu_dlc.wua")
+CEMU = os.path.expanduser("~/emulator_codebases/cemu/bin/Cemu_release")
+S4_LOG = re.compile(r"placelog tick (\d+): P(\d) status (-?\d+) pos (\S+) (\S+) facing (\S+) situation (\d+) vel (\S+) (\S+) hitlag (\d+)")
+S4_WAS = re.compile(r"place: tick (\d+): P(\d) placed at \((\S+), (\S+)\) facing (\S+); was status (0x[0-9a-f]+|\d+) situation (\d+)")
+S4_FD_Y = 0.01   # Final Destination's floor under a standing fighter (data/playtest/marks.toml [sm4sh])
+# One traced match, tick-exact places (the script's `place` lines; record T shows the place of line T, or the first record after
+# the fighter's hitlag): both fighters off the ledge they hang on; out of a grab (both); a jab's hitlag; a launch (Fox at 50%
+# flying from a forward smash, its hitlag first); Super Jump Punch mid-rise; a held shield (L stays held: the game's GuardOn
+# follows at the mark); a double jump's rise, then a jump and a double jump again.
+S4_SCRIPT = f"""fighters mario fox
+stage end
+items off
+300 0 - -0.6 0
+300 1 - 0.6 0
+400 0 - 0 0
+400 1 - 0 0
+410 0 - 0.4 0
+410 1 - -0.4 0
+411 0 - 0 0
+411 1 - 0 0
+440 0 X -1 0
+440 1 X 1 0
+442 0 - -1 0
+442 1 - 1 0
+460 0 - 1 0
+460 1 - -1 0
+520 0 - 0 0
+520 1 - 0 0
+place 560 0 -30 {S4_FD_Y} 1
+place 560 1 30 {S4_FD_Y} -1
+place 600 0 21.7 {S4_FD_Y} 1
+620 0 Z 0 0
+622 0 - 0 0
+place 645 0 -30 {S4_FD_Y} 1
+place 645 1 30 {S4_FD_Y} -1
+place 650 0 22.7 {S4_FD_Y} 1
+670 0 A 0 0
+672 0 - 0 0
+place 672 1 30 {S4_FD_Y} -1
+percent 1 50 680
+place 690 0 20 {S4_FD_Y} 1
+720 0 A 1 0
+722 0 - 0 0
+place 736 0 -30 {S4_FD_Y} 1
+place 736 1 30 {S4_FD_Y} -1
+780 0 B 0 1
+782 0 - 0 0
+place 795 0 -30 {S4_FD_Y} 1
+830 1 L 0 0
+place 850 1 30 {S4_FD_Y} -1
+870 1 - 0 0
+900 0 X 0 0
+902 0 - 0 0
+910 0 X 0 0
+912 0 - 0 0
+place 920 0 -30 {S4_FD_Y} 1
+950 0 X 0 0
+952 0 - 0 0
+962 0 X 0 0
+964 0 - 0 0
+"""
+S4_HELD = {(850, 1)}   # places with a button held through them: the game's own status for it follows (GuardOn), at the mark
+# Battlefield: from the platforms the fighters start on to the main floor (a floor of another height: the fighter is lifted off
+# its platform and lands at the mark); a mark 30 up (another stage's floor height) above the left platform: the fighter falls
+# onto the platform; from the main floor back onto a platform's height
+S4_SCRIPT_BF = """fighters mario fox
+stage battlefield
+items off
+dummy 1
+place 240 0 -30 30 1
+place 240 1 30 0.1213 -1
+place 300 0 -40 0.1213 1
+place 360 0 -40 24.24 1
+"""
+S4_LAND = {("bf", 240, 0): 24.24}   # marks above a floor: the y it stands at (Battlefield's left platform)
+
+
+def main_sm4sh_specials():
+    """Tick-exact places in traced Cemu matches (probes/cemu/run_probe.py, headless, its window parked, no audio device)."""
+    for f, what in ((S4_WUA, "the Smash 4 image"), (CEMU, "Cemu's probes build")):
+        if not os.path.exists(f):
+            print(f"skip: no {what} ({f})")
+            return SKIP
+    os.makedirs("/tmp/smashengine", exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="emuplaces4_", dir="/tmp/smashengine")
+    for name, text in (("fd", S4_SCRIPT), ("bf", S4_SCRIPT_BF)):
+        sm4sh_place_run(tmp, name, text)
+    if not FAILS and not os.environ.get("TEST_KEEP"):
+        shutil.rmtree(tmp, ignore_errors=True)
+    else:
+        print(f"logs kept in {tmp}")
+    print("tools_emu_place (sm4sh-specials): " + ("FAIL" if FAILS else "all passed"))
+    return 1 if FAILS else 0
+
+
+def sm4sh_place_run(tmp, name, text):
+    import json
+    script, out = os.path.join(tmp, f"place_sm4sh_{name}.txt"), os.path.join(tmp, f"place_sm4sh_{name}.jsonl")
+    open(script, "w").write(f"# test_emu_place sm4sh-specials {name}\n" + text)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "probes/cemu/run_probe.py"), script, out, "--ticks", "1000" if name == "fd" else "420", "--hidden",
+                        "--build-dir", os.path.join(tmp, "probe")], capture_output=True, text=True, timeout=900)
+    if not os.path.exists(out) or os.path.getsize(out) == 0:
+        check(False, f"the probe ran ({(r.stdout + r.stderr)[-400:]})")
+        return
+    recs = {}
+    for l in open(out):
+        d = json.loads(l)
+        if "tick" in d:
+            recs[d["tick"]] = {f["port"]: f for f in d["fighters"]}
+    fs = lambda t, p: recs.get(t, {}).get(p)
+    speed = lambda a: (sum(v[0] for v in a["vel"].values()), sum(v[1] for v in a["vel"].values()))
+    places = ult_places(text)
+    log = open(out + ".cemu.log", errors="replace").read() if os.path.exists(out + ".cemu.log") else ""
+    placed = {}   # port: the ticks the probe placed it (a second place a few frames after, "placed again", is not counted)
+    for m in re.finditer(r"place: tick (\d+): P(\d) placed at", log):
+        placed.setdefault(int(m.group(2)) - 1, []).append(int(m.group(1)))
+    for T, ports in sorted(places.items()):
+        for p, (x, y, f) in ports.items():
+            t1 = next((t for t in placed.get(p, []) if T <= t < T + 30), None)
+            if t1 is None or not (abs(fs(t1, p)["pos"][0] - x) < 1e-3 and fs(t1, p)["facing"] == f) and \
+                    not (abs(fs(t1 + 1, p)["pos"][0] - x) < 1e-3 and fs(t1 + 1, p)["facing"] == f):
+                check(False, f"{name} T{T} P{p + 1}: placed at ({x:g}, {y:g}) facing {f:+g} (probe: {t1})")
+                continue
+            hit = any(fs(t, p)["hitlag"] > 0 for t in range(T - 1, t1))
+            check(t1 == T or (hit and fs(t1 - 1, p)["hitlag"] == 0), f"{name} T{T} P{p + 1}: placed in record {t1} (T, or the first after its hitlag)")
+            was = fs(T - 1, p)
+            if name == "fd" and (T, p) in S4_HELD:
+                a = fs(t1 + 2, p)
+                check(a["ground"] and abs(a["pos"][0] - x) < 1e-3, f"{name} T{T} P{p + 1}: held input: on the ground at the mark, status {a['state']:#x}")
+                continue
+            ly, within = S4_LAND.get((name, T, p), y), 40 if (name, T, p) in S4_LAND else 3
+            stand = next((t for t in range(t1, t1 + within) if fs(t, p)["state"] == 0 and fs(t, p)["ground"] and abs(fs(t, p)["pos"][0] - x) < 1e-3
+                          and abs(fs(t, p)["pos"][1] - ly) < 1e-3 and speed(fs(t, p)) == (0, 0)), None)
+            check(stand is not None, f"{name} T{T} P{p + 1}: stands in Wait on the ground at the mark (y {ly:g}) with no speed within {within - 1} "
+                  f"records (was status {was['state']:#x}; then {[hex(fs(t, p)['state']) for t in range(t1, t1 + 3)]})")
+            nxt = min([u for u, ps in places.items() if u > T and p in ps] + [stand + 10 if stand is not None else 0])
+            if stand is not None and nxt > stand:
+                # (a fighter placed next to the other is pushed apart by the game's jostle, a few tenths)
+                xs = [fs(t, p)["pos"][0] for t in range(stand, nxt) if fs(t, p)]
+                sts = {fs(t, p)["state"] for t in range(stand, nxt) if fs(t, p)}
+                check(max(xs) - min(xs) < 0.5 and sts == {0}, f"{name} T{T} P{p + 1}: and stays standing there ({min(xs):.3f} .. {max(xs):.3f}, {sts})")
+    if name == "fd":
+        # what each place was out of (so a change in the script's timing shows): the ledge, the grab, the hitlags, the air
+        want = {(560, 0): 0x74, (560, 1): 0x74, (645, 0): 0x3A, (645, 1): 0x40, (795, 0): None, (920, 0): 0xC}
+        for (T, p), st in want.items():
+            got = fs(T - 1, p)["state"]
+            check(got == st if st is not None else not fs(T - 1, p)["ground"], f"{name} T{T} P{p + 1}: placed out of status {got:#x} "
+                  f"({'CliffWait' if st == 0x74 else 'CatchWait' if st == 0x3A else 'CaptureWait' if st == 0x40 else 'JumpAerial' if st == 0xC else 'the air'})")
+        check(any(fs(t, 1)["hitlag"] for t in range(672, 678)), "T672 P2: placed in a jab's hitlag")
+        check(fs(735, 1)["state"] in (0x46, 0x47) or any(fs(t, 1)["state"] in (0x46, 0x47) for t in range(730, 760)), "T736 P2: launched (DamageFly) when placed")
+        jumps = [fs(t, 0)["state"] for t in range(950, 1000) if fs(t, 0)]
+        check(0xB in jumps and 0xC in jumps, f"after the place out of a double jump: a jump and a double jump again ({sorted(set(hex(j) for j in jumps))})")
+    check("left alone" not in log, f"{name}: no fighter left alone")
+
+
+def main_sm4sh(router):
+    """The router's place in a play session: emu_match.py sm4sh --padrouter --headless (Cemu's window parked at opacity 0, never
+    focused, muted; under tools/cemulock.py)."""
+    for f, what in ((S4_WUA, "the Smash 4 image"), (CEMU, "Cemu's probes build"), (router, "padrouter")):
+        if not os.path.exists(f):
+            print(f"skip: no {what} ({f})")
+            return SKIP
+    import cemulock
+    import emu_match
+    marks = [tuple(float(v) for v in m.split(",")) for m in emu_match.resolve_marks("sm4sh", "end").split(";")]
+    base = int(os.environ.get("TEST_ROUTER_PORT", "28000"))
+    dsu, client, control = base, base + 1, base + 2
+    os.makedirs("/tmp/smashengine", exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="emuplaces4p_", dir="/tmp/smashengine")
+    env = dict(os.environ, EMU_MATCH_TMP=tmp, PADROUTER_CONTROL_PORT=str(control), SDL_AUDIO_DRIVER="dummy", SDL_JOYSTICK_HIDAPI="0",
+               EMU_MATCH_CACHE=os.environ.get("EMU_MATCH_CACHE", os.path.join(CACHE_ROOT, "test", "emu_place_sm4sh")))
+    pad = os.path.join(tmp, "p1.pad")
+    open(pad, "w").write(ULT_PAD)
+    rlog = os.path.join(tmp, "router.jsonl")
+    log_path = os.path.join(tmp, "sm4sh.log")
+    out_path = os.path.join(tmp, "emu_match.out")
+    procs = []
+
+    def lines():
+        try:
+            with open(log_path, errors="replace") as f:
+                return f.read().splitlines()
+        except OSError:
+            return []
+
+    def wait_for(pred, seconds, what):
+        end = time.time() + seconds
+        while time.time() < end:
+            ls = lines()
+            if pred(ls):
+                return ls
+            if procs[1].poll() is not None:
+                break
+            time.sleep(0.5)
+        check(False, what)
+        return None
+
+    def router_cmd(*a):
+        r = subprocess.run([router, *a], env=env, capture_output=True, text=True, timeout=10)
+        return (r.stdout + r.stderr).strip()
+
+    def after(ls, n):
+        idx = [i for i, l in enumerate(ls) if "place command" in l]
+        return ls[idx[n]:] if len(idx) > n else []
+
+    def rows_after(ls, n):
+        return [tuple(m.groups()) for l in after(ls, n) for m in [S4_LOG.search(l)] if m]
+
+    def was_after(ls, n):
+        return {int(m.group(2)): (int(m.group(6), 0), int(m.group(7))) for l in after(ls, n)[:200] for m in [S4_WAS.search(l)] if m}
+
+    def evaluate(rows):
+        res = []
+        for port in (1, 2):
+            mine = [r for r in rows if int(r[1]) == port]
+            x, y, f = marks[port - 1]
+            if not mine:
+                res.append((False, f"P{port} logged after the place"))
+                continue
+            t0 = int(mine[0][0])
+            # P1's pad is quiet most of the time; P2 is the play route's CPU, which may act the tick it stands: on the ground there
+            st = next((r for r in mine if (int(r[2]) == 0 or port == 2) and int(r[6]) == 0 and abs(float(r[3]) - x) < 0.05), None)
+            states = []
+            for r in mine:
+                if not states or states[-1] != int(r[2]):
+                    states.append(int(r[2]))
+            print(f"     P{port}: first row tick {t0}; statuses {[hex(s) for s in states]}", flush=True)
+            what = "stands in Wait on the ground at its mark" if port == 1 else "is on the ground at its mark"
+            if st is None:
+                res.append((False, f"P{port} {what} within 40 ticks"))
+                continue
+            dt = int(st[0]) - t0
+            res.append((dt <= 3, f"P{port} {what} {dt} ticks after the place (within 3; status {st[2]})"))
+            res.append((abs(float(st[3]) - x) < 0.05 and abs(float(st[4]) - y) < 0.05, f"P{port} at its mark ({x:g}, {y:g}): ({st[3]}, {st[4]})"))
+            res.append((float(st[5]) == f, f"P{port} faces {f:+g} (the centre): {st[5]}"))
+            if port == 1:
+                res.append((abs(float(st[7])) < 1e-4 and abs(float(st[8])) < 1e-4, f"P{port} has no speed ({st[7]}, {st[8]})"))
+        return all(r[0] for r in res), res
+
+    with cemulock.held("test_emu_place sm4sh"):
+        try:
+            procs.append(subprocess.Popen([router, "--fake", pad, "--mode", "emu", "--quiet", "--log", rlog, "--dsu-port", str(dsu),
+                                           "--client-port", str(client), "--control-port", str(control)],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
+            time.sleep(0.5)
+            if procs[0].poll() is not None:
+                check(False, f"padrouter runs on ports {dsu}-{control}")
+                return 1
+            out = open(out_path, "w")
+            procs.append(subprocess.Popen([sys.executable, os.path.join(ROOT, "tools/emu_match.py"), "sm4sh", "--p1", "mario", "--p2", "fox",
+                                           "--placelog", "--padrouter", "--dsu-port", str(dsu), "--router-port", str(client), "--headless",
+                                           "--mute"], stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=True))
+            ls = wait_for(lambda ls: any("direct: starting the match" in l for l in ls), 240, "Cemu starts the match")
+            if ls is None:
+                return 1
+            time.sleep(20)   # (the match's load and the entrances)
+            got = 0
+            for nth in (1, 2):
+                for attempt in range(10):   # until a fighter was in the middle of something at the place and all went well
+                    n = sum("place command" in l for l in lines())
+                    router_cmd("place")
+                    ls = wait_for(lambda ls: sum("place command" in l for l in ls) > n and len(rows_after(ls, n)) >= 80, 60,
+                                  f"place {nth}: the probe places and logs 40 ticks")
+                    if ls is None:
+                        return 1
+                    got += 1
+                    was, rows = was_after(ls, n), rows_after(ls, n)
+                    mid = [p for p, w in was.items() if w[0] != 0 or w[1] != 0]
+                    ok, res = evaluate(rows)
+                    if (mid and ok) or attempt == 9:
+                        break
+                    print(f"     (attempt {attempt + 1}: {'standing at the place' if not mid else 'not all ok'}; again)", flush=True)
+                    time.sleep(1.0)
+                label = f"place {nth}" + (" (mid-action)" if mid else "")
+                check(bool(mid), f"{label}: a fighter was not standing at the place (P{mid}; attempt {attempt + 1})")
+                for ok1, text in res:
+                    check(ok1, f"{label}: {text}")
+                time.sleep(2)
+            st = router_cmd("status")
+            check(f"places={got}" in st, f"router status counts the places ({st.split(' source')[0]})")
+            evs = re.findall(r'"ev":"place"', open(rlog).read()) if os.path.exists(rlog) else []
+            check(len(evs) == got, f"router log: {got} place events ({len(evs)})")
+            text = open(out_path, errors="replace").read()
+            bridged = len(re.findall(r"place: router command", text))
+            check(bridged == got, f"emu_match's subscription handed the probe {got} places ({bridged})")
+            check("sm4sh: place: tick" in text, "emu_match.out relays the probe's place lines")
+        finally:
+            for p in reversed(procs):   # (only the processes this test started; emu_match quits its Cemu)
+                if p.poll() is None:
+                    p.send_signal(2) if p is procs[-1] and len(procs) > 1 else p.terminate()
+                    try:
+                        p.wait(30)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(p.pid, 9)
+                        p.wait()
+    if not FAILS and not os.environ.get("TEST_KEEP"):
+        shutil.rmtree(tmp, ignore_errors=True)
+    else:
+        print(f"logs kept in {tmp}")
+    print("tools_emu_place (sm4sh): " + ("FAIL" if FAILS else "all passed"))
     return 1 if FAILS else 0
 
 

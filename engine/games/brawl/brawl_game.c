@@ -792,6 +792,14 @@ static void input_from_pad(const SmPad *p, const SmInputOpts *opts, InputRaw *ou
 
 // Bone world positions for drawing (GameModule.bones): the posed model (animation, blend, leg IK),
 // the matrices hurtboxes and hitboxes read. Not sim state: recomputed from the motion state.
+// The hitbox display's armour (GameModule.armoured): PSA 1E 00's super or heavy armour while it is up (BrawlExt.armor_kind,
+// brawl_armor_holds). Presentation only.
+static bool armoured(const World *w, const Entity *e)
+{
+    (void)w;
+    return e->kind == SM_KIND_FIGHTER && brawl_cext(e)->armor_kind != 0;
+}
+
 static u32 bones(const World *w, const Entity *e, Vec3 *pos, s16 *parent, u32 max)
 {
     if (e->kind != SM_KIND_FIGHTER) return 0;
@@ -837,6 +845,13 @@ static void entry(World *w, Entity *e)
         return;
     }
     brawl_change_status(w, e, BST_ENTRY);
+}
+
+// GameModule.entering: in Entry (0x10E), or the Pokemon waiting for its Trainer's ball
+static bool entering(const World *w, const Entity *e)
+{
+    (void)w;
+    return brawl_cext(e)->status == BST_ENTRY || brawl_cext(e)->poke_hold > 0;
 }
 
 // GameModule.entry_delay: the players come in one after another, port k of n 1.5 s * k / (n - 1) after the first (the first's
@@ -946,10 +961,12 @@ const GameModule kBrawlGame = {
     .follow_delay = 5,   // Nana plays Popo's pad five frames late (the probe's pad rows; claim brawl.nana.follow)
     .partner_on_lead = true,   // Nana spawns on Popo (the probe's first rows; claim brawl.popo.nana-entry): 10 units behind, her entrance ended in a jump to him
     .bones = bones,
+    .armoured = armoured,
     .bone_mats = bone_mats,
     .char_save = brawl_char_save,
     .char_free = brawl_char_free,
     .entry = entry,
+    .entering = entering,
     .entry_delay = entry_delay,
     .match_hold = match_hold,
     .pve_step = brawl_pve_step,

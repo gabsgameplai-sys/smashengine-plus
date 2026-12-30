@@ -1,0 +1,11 @@
+# Charizard dashes 40 ticks toward a standing Fox, then presses B forward (Flare Blitz): the rush hits Fox, the blast and the recoil.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lizardon_s_hit.txt out.jsonl --ticks 640
+fighters lizardon fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 - 0 0
+380 0 B 1 0
+382 0 - 0 0

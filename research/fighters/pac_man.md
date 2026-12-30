@@ -115,7 +115,7 @@ SSBWiki pages fetched 2026-12-02 (summaries only, Tier 4); statuses checked agai
 | Mechanic | Game | Status | Where / what's missing | Priority |
 |---|---|---|---|---|
 | Bonus Fruit cycle by charge (cherry to key), hold, cancel, throw, flight and hit | Ultimate | IMPLEMENTED | sp_pacman_art, _hold, _hit verified (specials_audit_banjo_pacman.md; claims ult.pacman.key-throw, key-scale); the fruits held in his hand are not modelled (divergence ult.pacman.fruits-hydrant-trampoline) | H |
-| Bonus Fruit cycle and throw statuses | Smash 4 | PARTIAL | statuses, motions and energies equal (tests/sm4sh/sp_pacman_n_*); no fruit object is made, so it never hits (divergence sm4sh.pacman.fruit) | H |
+| Bonus Fruit cycle and throw statuses | Smash 4 | IMPLEMENTED | R8-S4-PACFRUIT: the fruit is an item in his hand, thrown, bouncing, lying, hitting and picked up by others (claims sm4sh.pacman.fruit-*; tests/sm4sh/sp_pacman_fruit_*, sp_pacman_n_*); left: divergence sm4sh.pacman.fruit-rest | H |
 | Opponent catches the thrown fruit; Pac-Man re-grabbing his fruit continues the cycle; one Z-drop | both | MISSING | no catch of a thrown fruit found (`FighterUtil::is_valid_auto_catch_item` answers no in `ult_lua_nat.c`) | M |
 | Fire Hydrant: fall, stand as a floor, water up or to the sides, one at a time, life | Ultimate | IMPLEMENTED | `ult_article.c` hydrant (claims ult.pacman.hydrant-floor, -shoot, -aim, -end, -search, -one) | H |
 | Fire Hydrant launched by a hit (about 13%), ownership to the hitter, reflect / pocket | Ultimate | MISSING | the hydrant takes no hits in our code | M |

@@ -1,0 +1,13 @@
+# Mario dashes to a standing Fox, taps B down at 389 and taps B down again at 430, a third of the way into the charge: the shot of
+# a part-charged F.L.U.D.D. (R2-S4-ARTICLES; the water article, claim sm4sh.mario.pumpwater).
+#   probes/cemu/run_probe.py --hidden --systrace auto --fxlog out.fx tests/sm4sh/sp_mario_lw_shoot_mid.txt out.jsonl --ticks 620
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+349 0 - 0 0
+389 0 B 0 -1
+392 0 - 0 0
+430 0 B 0 -1
+432 0 - 0 0

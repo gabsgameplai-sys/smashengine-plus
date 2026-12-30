@@ -455,8 +455,8 @@ static void load_scripts(MatchAssets *a, UltChar *c, const char *name, const Ult
         // PB-U-MODELS-A: the air grab's too (air_catch_l, air_catch_landing_l: game_aircatch makes the Poltergust and the plunger and turns
         // AIR_LASSO_FLAG_LANDING on; facing left it ran no script at all, so the Poltergust was never drawn; claim ult.luigi.air-catch-scripts)
         if (!strcmp(name, "luigi")) {
-            static const char *const kGrab[] = { "catch", "catch_pull", "catch_wait", "catch_attack", "throw_f", "throw_b", "throw_hi", "throw_lw", "air_catch", "air_catch_landing" };
-            for (u32 g = 0; g < 10; g++) {
+            static const char *const kGrab[] = { "catch", "catch_dash", "catch_pull", "catch_wait", "catch_attack", "throw_f", "throw_b", "throw_hi", "throw_lw", "air_catch", "air_catch_landing" };
+            for (u32 g = 0; g < sizeof kGrab / sizeof *kGrab; g++) {
                 char al[32];
                 snprintf(al, sizeof al, "%s_l", kGrab[g]);
                 s32 bi = ult_motion_index(c, ult_hash40(kGrab[g])), ai = ult_motion_index(c, ult_hash40(al));
@@ -1041,10 +1041,30 @@ static void load_wait_tables(UltChar *c, const char *name, UltFs *fs)
             }
             if (c->vis_nopt[k]) c->nvis++;
         }
+        memset(c->vis_flip, 0xff, sizeof c->vis_flip);
+        const UltParam *fl = vd ? ult_prc_getn(vd, "param_flip") : NULL;
+        for (u32 i = 0; fl && i < fl->n; i++) {
+            const UltParam *st = ult_prc_at(fl, i), *no = ult_prc_getn(st, "no"), *to = ult_prc_getn(st, "flip");
+            s32 a = -1, b = -1;
+            for (u32 k = 0; no && to && k < c->nvis; k++) {
+                if (c->vis_set[k] == no->h) a = (s32)k;
+                if (c->vis_set[k] == to->h) b = (s32)k;
+            }
+            if (a >= 0 && b >= 0 && a != b) c->vis_flip[a] = (u8)b;
+        }
     }
     // virtual_node_data: the nodes named by hash40 0x14d5b6ea53 and 0x142fb9d730 (no label; a joint and an offset) widen the knock-back edge (ref: main+0x6D8560)
     const UltParam *vn = ult_prc_getn(&p.root, "virtual_node_data");
     c->nedge = 0;
+    c->nvnode = 0;
+    for (u32 i = 0; vn && i < vn->n && c->nvnode < ULT_MAX_VNODES; i++) {
+        const UltParam *st = ult_prc_at(vn, i), *node = ult_prc_getn(st, "node"), *par = ult_prc_getn(st, "node_parent");
+        if (!node || !par) continue;
+        const u32 k = c->nvnode++;
+        c->vnode_h[k] = node->h, c->vnode_par[k] = par->h;
+        static const char *const kOff[3] = { "x", "y", "z" }, *const kRot[3] = { "rot_x", "rot_y", "rot_z" };
+        for (int a = 0; a < 3; a++) c->vnode_off[k][a] = ult_prc_num(ult_prc_getn(st, kOff[a])), c->vnode_rot[k][a] = ult_prc_num(ult_prc_getn(st, kRot[a]));
+    }
     for (u32 i = 0; vn && i < vn->n && c->nedge < 2; i++) {
         const UltParam *st = ult_prc_at(vn, i), *node = ult_prc_getn(st, "node"), *par = ult_prc_getn(st, "node_parent");
         if (!node || !par || (node->h != 0x14d5b6ea53ULL && node->h != 0x142fb9d730ULL)) continue;

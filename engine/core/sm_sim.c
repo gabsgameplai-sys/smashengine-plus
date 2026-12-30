@@ -1,6 +1,7 @@
 // sm_sim.c — see sm_sim.h.
 #include "sm_sim.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "sm_param.h"
@@ -131,10 +132,11 @@ static bool countdown_step(World *w)
 {
     if (!w->go_tick) return false;   // (no countdown in this match)
     const MatchAssets *a = world_assets(w);
-    const SmCountdown *cd = sm_countdown(a->stage_game);
+    const SmCountdown *cd = sm_match_countdown(w);
     // (a call may come after GO: Melee's "GO!" voice)
+    const s64 ct = sm_countdown_time(w);
     for (u32 i = 0; i < cd->ncalls; i++)
-        if (cd->call_tick[i] == w->tick) {
+        if ((s64)cd->call_tick[i] == ct) {
             u32 call = cd->call[i];
             sim_emit_game(w, a->stage_game, SM_EV_NARRATE, &call, 1);
         }
@@ -169,33 +171,33 @@ static void entry_step(World *w)
     split_side_as(w, 0);
 }
 
-void sim_countdown_enable(Sim *s)
+bool sm_entering(const World *w, const Entity *e)
 {
-    World *w = &s->world;
-    const SmCountdown *cd = sm_countdown(s->assets->stage_game);
-    // each port's entrance tick (GameModule.entry_delay of its leader: its place among the match's leaders, by port)
-    s32 count = 0;
+    if (e->kind != SM_KIND_FIGHTER) return false;
+    if (sm_entry_pending(w, e)) return true;
+    const GameModule *g = entity_game(w, e);
+    if (!g || !g->entering) return false;
+    GameId was = sim_view_ent((World *)w, e);
+    bool r = g->entering(w, e);
+    sim_view_as((World *)w, was);
+    return r;
+}
+
+// A match of more than one game: a fighter body of a game other than the stage's.
+static bool match_mixed(const World *w)
+{
+    const GameId sg = world_assets(w)->stage_game;
     for (s32 i = 0; i < w->nentities; i++) {
         const Entity *e = &w->entities[i];
-        if (e->kind == SM_KIND_FIGHTER && e->fighter.role == SM_BODY_LEADER && e->fighter.port >= 0 && e->fighter.port < SM_MAX_PORTS) count++;
+        if ((e->kind == SM_KIND_FIGHTER || e->kind == SM_KIND_DORMANT) && e->game != sg) return true;
     }
-    memset(w->entry_tick, 0, sizeof w->entry_tick);
-    for (s32 i = 0; i < w->nentities; i++) {
-        const Entity *e = &w->entities[i];
-        s32 p = e->fighter.port;
-        if (e->kind != SM_KIND_FIGHTER || e->fighter.role != SM_BODY_LEADER || p < 0 || p >= SM_MAX_PORTS) continue;
-        const GameModule *g = entity_game(w, e);
-        if (!g || !g->entry || !g->entry_delay) continue;
-        s32 order = 0;
-        for (s32 j = 0; j < w->nentities; j++) {
-            const Entity *o = &w->entities[j];
-            if (o->kind == SM_KIND_FIGHTER && o->fighter.role == SM_BODY_LEADER && o->fighter.port >= 0 && o->fighter.port < p) order++;
-        }
-        GameId was = sim_view_ent(w, e);
-        u32 d = g->entry_delay(w, e, order, count);
-        sim_view_as(w, was);
-        if (d) w->entry_tick[p] = w->tick + d;
-    }
+    return false;
+}
+
+// Every fighter body begins its entrance now, but the ports whose turn World.entry_tick puts later (entry_step); the games hold
+// what starts at GO and the countdown runs.
+static void entrances_begin(World *w)
+{
     for (s32 i = 0; i < w->nentities; i++) {
         Entity *e = &w->entities[i];
         if (e->kind != SM_KIND_FIGHTER) continue;   // (a dormant form waits its turn: it enters when swapped in)
@@ -206,7 +208,99 @@ void sim_countdown_enable(Sim *s)
     split_side_as(w, 0);
     games_hold(w, true);
     w->game_status = SM_GS_COUNTDOWN;
+}
+
+// Each port's entrance length when every fighter begins at once: the ticks until none of its bodies is in its entrance
+// (sm_entering), found by stepping a scratch copy of the sim (taken before the entrances begin) with every pad neutral and no GO
+// (the entrances run on their own: no input reaches them before GO). Deterministic: a function of the World and the match's
+// step context, like sm_kopredict.c's flights. Bounded by ENTRANCE_MAX ticks.
+#define ENTRANCE_MAX 900
+static void entrance_lengths(const Sim *src, u32 len[SM_MAX_PORTS])
+{
+    const World *w = &src->world;
+    memset(len, 0, SM_MAX_PORTS * sizeof *len);
+    Sim *s = calloc(1, sizeof *s);
+    if (!s) return;
+    memcpy(s, src, offsetof(Sim, world));   // the step context; nothing leaves the scratch
+    s->oracle = NULL;
+    s->events.emit = NULL;
+    s->events.user = NULL;
+    s->phase = NULL;
+    s->phase_user = NULL;
+    memcpy(&s->world, w, offsetof(World, entities) + (size_t)w->nentities * sizeof(Entity));
+    World *sw = &s->world;
+    memset(sw->entry_tick, 0, sizeof sw->entry_tick);
+    entrances_begin(sw);
+    sw->go_tick = 0xFFFFFFFFu;   // (no GO in the scratch: the holds stay, the pads read neutral)
+    u32 open = 0;   // the ports still entering
+    for (s32 t = 0; t <= ENTRANCE_MAX; t++) {
+        open = 0;
+        for (s32 i = 0; i < sw->nentities; i++) {
+            const Entity *e = &sw->entities[i];
+            if (e->fighter.port >= 0 && e->fighter.port < SM_MAX_PORTS && sm_entering(sw, e)) open |= 1u << e->fighter.port;
+        }
+        for (s32 p = 0; p < SM_MAX_PORTS; p++)
+            if (open >> p & 1u) len[p] = (u32)t + 1;
+        if (!open) break;
+        sim_step_pads(s, NULL, 0);
+    }
+    free(s);
+}
+
+void sim_countdown_enable(Sim *s)
+{
+    World *w = &s->world;
+    const SmCountdown *cd = sm_match_countdown(w);
+    // A mixed match brings every fighter in together (World.entry_together: no game's one-after-another schedule)
+    const bool mixed = match_mixed(w);
+    w->entry_together = mixed;
+    memset(w->entry_tick, 0, sizeof w->entry_tick);
+    w->countdown_at = w->tick;
     w->go_tick = w->tick + cd->go;
+    // A mixed match keeps the stage game's own countdown and GO, and every fighter stands by it. The entrances begin together on
+    // the match's first shown tick; one longer than the time to GO began that much earlier, before the first shown tick: the sim
+    // runs those ticks here (the pre-roll: pads neutral, the countdown's clock not started, World.countdown_at), so each game's
+    // entrance runs its own logic from its first frame and only its start goes unseen (SSB64's frames while the pipe or the
+    // Arwing brings the fighter in, the start of the others' 120-frame clips). The ports that fit wait unseen through the
+    // pre-roll (World.entry_tick).
+    u32 pre = 0;
+    if (mixed) {
+        u32 len[SM_MAX_PORTS];
+        entrance_lengths(s, len);
+        for (s32 p = 0; p < SM_MAX_PORTS; p++)
+            if (len[p] > cd->go && len[p] - cd->go > pre) pre = len[p] - cd->go;
+        for (s32 p = 0; p < SM_MAX_PORTS && pre; p++) {
+            const u32 early = len[p] > cd->go ? len[p] - cd->go : 0;
+            if (pre > early) w->entry_tick[p] = w->tick + (pre - early);
+        }
+        w->countdown_at += pre;
+        w->go_tick += pre;
+    } else {
+        // each port's entrance tick (GameModule.entry_delay of its leader: its place among the match's leaders, by port)
+        s32 count = 0;
+        for (s32 i = 0; i < w->nentities; i++) {
+            const Entity *e = &w->entities[i];
+            if (e->kind == SM_KIND_FIGHTER && e->fighter.role == SM_BODY_LEADER && e->fighter.port >= 0 && e->fighter.port < SM_MAX_PORTS) count++;
+        }
+        for (s32 i = 0; i < w->nentities; i++) {
+            const Entity *e = &w->entities[i];
+            s32 p = e->fighter.port;
+            if (e->kind != SM_KIND_FIGHTER || e->fighter.role != SM_BODY_LEADER || p < 0 || p >= SM_MAX_PORTS) continue;
+            const GameModule *g = entity_game(w, e);
+            if (!g || !g->entry || !g->entry_delay) continue;
+            s32 order = 0;
+            for (s32 j = 0; j < w->nentities; j++) {
+                const Entity *o = &w->entities[j];
+                if (o->kind == SM_KIND_FIGHTER && o->fighter.role == SM_BODY_LEADER && o->fighter.port >= 0 && o->fighter.port < p) order++;
+            }
+            GameId was = sim_view_ent(w, e);
+            u32 d = g->entry_delay(w, e, order, count);
+            sim_view_as(w, was);
+            if (d) w->entry_tick[p] = w->tick + d;
+        }
+    }
+    entrances_begin(w);
+    for (u32 t = 0; t < pre; t++) sim_step_pads(s, NULL, 0);
 }
 
 // The Subspace Army mode (MatchRules.pve): Brawl's wave logic after the tick's step, while play is on (not the countdown).

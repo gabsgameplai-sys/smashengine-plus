@@ -27,8 +27,12 @@ static const struct { const char *id; f32 cy, h; } kBands[] = {
 static struct {
     const BackdropDesc *d;   // the live backdrop's kind
     Backdrop *b;
-    char failed[32];         // the last id that couldn't be made (not tried again until another is asked for)
+    char failed[32];         // the last id that couldn't be made: tried again THEMEBD_RETRIES times, a growing wait apart, then not until another is asked for
+    int tries;               // (a launch's first try can fail on its own: the cache or the GPU not ready yet; the theme's backdrop must still come)
+    u64 retry_ms;            // when it may be tried again
 } T[SLOTS];
+#define THEMEBD_RETRIES 5
+#define THEMEBD_RETRY_MS 500u   // the first wait; each later one twice the last
 static BackdropBrawl s_brawl;   // themebd_set_brawl
 static bool s_brawl_set;
 static BackdropLook s_look;   // themebd_set_look
@@ -84,18 +88,22 @@ static bool prepare_in(int slot, const char *id)
 {
     if (!id) return false;
     if (!T[slot].b || strcmp(T[slot].d->id, id)) {
-        if (!strcmp(T[slot].failed, id)) return false;
+        if (!strcmp(T[slot].failed, id) && (T[slot].tries >= THEMEBD_RETRIES || SDL_GetTicks() < T[slot].retry_ms)) return false;
         if (T[slot].b) T[slot].d->destroy(T[slot].b);
         T[slot].b = NULL, T[slot].d = NULL;
         const BackdropDesc *d = backdrop_find(id);
         char err[256] = "";
         Backdrop *b = d ? d->create(err, sizeof err) : NULL;
         if (!b) {
-            SDL_Log("themebd: the %s backdrop can't be drawn: %s", id, d ? err : "no such backdrop");
+            if (strcmp(T[slot].failed, id)) T[slot].tries = 0;
             snprintf(T[slot].failed, sizeof T[slot].failed, "%s", id);
+            T[slot].tries = d ? T[slot].tries + 1 : THEMEBD_RETRIES;   // (no such backdrop: never)
+            T[slot].retry_ms = SDL_GetTicks() + ((u64)THEMEBD_RETRY_MS << (T[slot].tries - 1 < 8 ? T[slot].tries - 1 : 8));
+            SDL_Log("themebd: the %s backdrop can't be drawn: %s%s", id, d ? err : "no such backdrop",
+                    T[slot].tries < THEMEBD_RETRIES ? " (tried again shortly)" : "");
             return false;
         }
-        T[slot].d = d, T[slot].b = b, T[slot].failed[0] = 0;
+        T[slot].d = d, T[slot].b = b, T[slot].failed[0] = 0, T[slot].tries = 0;
         SDL_Log("themebd: the %s backdrop%s", id, slot ? " (cell window)" : "");
     }
     return true;

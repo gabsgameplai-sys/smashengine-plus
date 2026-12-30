@@ -57,6 +57,10 @@ ignores a wait opcode can spawn the same effect every tick.
   animation, colour flashes) is confirmed by frame strips and, in the end, by a playtest.
 - **One sample is not a rule.** A rule found on one recording needs a second recording (another fighter, another angle) before
   code relies on it; record it as a claim (`research/<game>/claims.toml`).
+- **A movement port starts motions, and motions carry sounds and effects.** When a follower gains new statuses (Smash 4's
+  Pikmin line jumping, falling and landing, R9-S4-PIKMIN), their motions' sound and effect scripts start running too; diff
+  the sound and effect logs of a recording that shows the new statuses before calling the port done (that pass was left
+  for the Pikmin's Jump / Fall / Landing: the positions were compared, the sounds were not).
 
 ## Facts worth not re-deriving (Brawl)
 

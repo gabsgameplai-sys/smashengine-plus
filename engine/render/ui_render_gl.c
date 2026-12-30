@@ -41,8 +41,9 @@ void ui_render_gl_draw(const UiVert *v, s32 count, const f32 xform[4])
     if (!s_gl.prog) return;   // (init failed or the gpu backend is selected)
     if (count > UI_GL_VERTS) count = UI_GL_VERTS;
     glBindBuffer(GL_ARRAY_BUFFER, s_gl.vbo);
-    glBufferData(GL_ARRAY_BUFFER, UI_GL_VERTS * (GLsizeiptr)sizeof(UiVert), NULL, GL_DYNAMIC_DRAW);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)count * (GLsizeiptr)sizeof(UiVert), v);
+    // (a fresh store of this draw's size: orphaning the whole UI_GL_VERTS buffer each call made the driver find 1.5 MB a draw, and the
+    // select screen draws a few hundred times a frame)
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)count * (GLsizeiptr)sizeof(UiVert), v, GL_STREAM_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     gfx_gl_overlay_state();
     glUseProgram(s_gl.prog);

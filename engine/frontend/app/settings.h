@@ -191,6 +191,9 @@ const s32 *settings_default_keys(s32 half);
 // Load from the pref path (missing file or keys keep defaults). Returns the path used.
 const char *settings_load(LocalSettings *s);
 bool settings_save(const LocalSettings *s);
+// On (main.c: --headless): settings_save writes nothing unless $SMASHENGINE_SETTINGS names a file, so a headless run that forgot to
+// give its own file can't overwrite the player's settings.ini.
+void settings_no_save(bool on);
 // The folder settings.ini is in (the pref path, or $SMASHENGINE_SETTINGS's folder): the controls profiles live under it
 // (ctlprofile.h: <dir>/controls/). Returns out.
 const char *settings_dir(char *out, size_t n);

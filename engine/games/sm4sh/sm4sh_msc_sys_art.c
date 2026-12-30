@@ -156,6 +156,9 @@ bool sm4sh_msc_sys_art(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     // sp_dedede_gordo_far 425, -1.823 = the last tick's -1.674 less the gravity) ---
     case SYS(0x11, 1): *ret = asu(x->speed[1]); return true;
     case SYS(0x11, 2): *ret = asu(x->speed[0]); return true;
+    // (KineticModule 0 (energy): Wario's bike's speed along its facing, which its wheelie reads to end itself under its column 43, 1.5: sp_wario_s_wheelie
+    // 414 `11: 0 1 -> 3ffeb83f` 1.99 .. 470 1.49 and its end motion; claim sm4sh.wario.bike-wheelie)
+    case SYS(0x11, 0): if (d->art != S4ART_WBIKE) return false; *ret = asu(x->speed[0] * (f32)x->lr); return true;
     // --- KineticModule: change_kinetic (type): the flowerpot's bounce off the floor (0x21, its status 1 main) ---
     case SYS(0x10, 0): if (n >= 2) sm4sh_art_kinetic(w, e, (s32)a[1]); return true;
     // --- Robin's articles (claim sm4sh.reflet.thunder-article): KineticModule 0x11 (energy, x, y) sets the flight's speed (Thoron's status 5: 7 along
@@ -180,10 +183,12 @@ bool sm4sh_msc_sys_art(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     }
     // ControlModule 0: Wario's bike reads its rider's stick x as it drives, and turns (its status 5) on one pushed back (sp_wario_s_turn 430
     // `f: 0 -> bf800000`, then `18: 9 -> 5`; unbound, the bike never turned: the 2026-12-20 playtest; claim sm4sh.wario.bike-turn)
-    case SYS(0x0F, 0): {
+    // (ControlModule 1, the stick y: its wheelie (status 3) goes on while it is held up, its end on its let go: sp_wario_s_wheelie 413 `f: 1 -> 3f19999a`,
+    // 470 the end; claim sm4sh.wario.bike-wheelie)
+    case SYS(0x0F, 0): case SYS(0x0F, 1): {
         if (d->art != S4ART_WBIKE) return false;
         const Entity *o = world_entity(w, e->art.spawner);
-        *ret = asu(o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH ? sm4sh_cext(o)->pad.stick[0] : 0.0F);
+        *ret = asu(o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH ? sm4sh_cext(o)->pad.stick[sel] : 0.0F);
         return true;
     }
     // --- MotionModule: change_motion (motion, frame, rate) in its other forms; the frame ---
@@ -337,9 +342,19 @@ bool sm4sh_msc_sys_art(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
         return true;
     case SYS(0x21, 0x19): return true;
     // --- an article's sounds (the flowerpot's bounce and break, 0x1E 0x2710 / 0x2716): emitted as its owner's (claim sm4sh.audio.msc-sound) ---
+    // (0x271E (id): is the article's sound of that id playing; Wario's bike asks it before each start of Appear01 and plays it only on 0,
+    // sp_wario_s_wheelie 399 -> 1 (the start's Appear01 of 380 still sounding), 492 -> 0. The sim doesn't know what sounds: it answers 0, and
+    // the play that follows goes out as a unique play the presentation drops while that sound plays on (claim sm4sh.wario.bike-sounds))
+    case SYS(0x1E, 0x271E): c->se_unique = n >= 2 ? a[1] : 0; *ret = 0; return true;
     case SYS(0x1E, 0x2710): case SYS(0x1E, 0x2714): case SYS(0x1E, 0x2715): case SYS(0x1E, 0x2716): case SYS(0x1E, 0x2717): case SYS(0x1E, 0x2718): {
         const Entity *o = world_entity(w, e->art.spawner);
         u32 kind = o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH ? (u32)sm4sh_char(w, o)->base.kind : 0;
+        if (sel == 0x2710 && n >= 2 && c->se_unique && a[1] == c->se_unique) {
+            sm4sh_sound_play(w, e, a[1], S4SE_F_UNIQUE, a[1]);
+            c->se_unique = 0;
+            *ret = a[1];   // (the handle: the id, as sm4sh_sound_msc answers)
+            return true;
+        }
         sm4sh_sound_msc(w, e, kind, sel, a, n, ret);
         return true;
     }

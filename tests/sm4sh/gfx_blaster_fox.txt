@@ -1,0 +1,15 @@
+# Rendering reference (R2-S4-SPECIALS): Fox's Blaster in the air (a jump, then B held), the hand and the shots, for tools/sidebyside.py
+# (the fall moves the fighter, so the frames place by position).
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 - 0 0
+370 0 X 0 0
+372 0 - 0 0
+378 0 B 0 0
+430 0 - 0 0
+# --ticks 480

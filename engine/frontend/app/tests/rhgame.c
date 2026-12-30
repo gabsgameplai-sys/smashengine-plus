@@ -209,6 +209,96 @@ static RhgMatch *make(const char *dir)
     return m;
 }
 
+// --- the highway's note faces are each one translucent shape (rhythm_highway.c, engine/render/uishape.h) -------------------------
+// A fading note (a hit's flash, a miss) and the half-alpha rims and gates are drawn with colour alpha below 1, so a point covered by two of
+// a face's triangles is blended twice (the dots, spokes and seams of 2026-12-28). Sample every face's triangles on a fine grid (offsets
+// that never land on a shared edge) and count the triangles over each point: never more than one. (The faces' lines, the trigger's and the
+// D-pad's lit top edges, are single strokes over the fill, and the letters are text: not triangles.)
+static bool glyph_ink(const UiCmd *c, bool cstick)
+{
+    const u32 rgb = c->rgba & 0x00FFFFFFu;   // (not the face: the stick's arrow, over the cap as the letters are over the fill, by its ink colours)
+    if (rgb == 0x002020FFu) return true;   // (and the first player's ring round a flash: a mark beside the face, which the wider faces reach into)
+    return rgb == (ui_rgba(12, 14, 24, 0) & 0x00FFFFFFu) || rgb == (ui_rgba(255, 220, 220, 0) & 0x00FFFFFFu) || (cstick && rgb == 0x00FFFFFFu);
+}
+static s32 tri_cover(const UiDrawList *dl, s32 from, f32 x, f32 y, bool cstick)
+{
+    s32 n = 0;
+    for (s32 i = from; i < dl->count; i++) {
+        const UiCmd *c = &dl->cmd[i];
+        if (c->kind != UI_CMD_TRI || glyph_ink(c, cstick)) continue;
+        f32 tx, ty;
+        memcpy(&tx, &c->arg[0], sizeof tx), memcpy(&ty, &c->arg[1], sizeof ty);
+        const f32 e0 = (c->w - c->x) * (y - c->y) - (c->h - c->y) * (x - c->x), e1 = (tx - c->w) * (y - c->h) - (ty - c->h) * (x - c->w),
+                  e2 = (c->x - tx) * (y - ty) - (c->y - ty) * (x - tx);
+        if ((e0 > 0.0F && e1 > 0.0F && e2 > 0.0F) || (e0 < 0.0F && e1 < 0.0F && e2 < 0.0F)) n++;
+    }
+    return n;
+}
+
+static void test_faces(void)
+{
+    static TtJudge j;
+    static UiDrawList dl;
+    const RhwLayout L = rhw_layout_play();
+    static const u8 dirs[3] = { 0, TT_DIR_R, TT_DIR_L | TT_DIR_R };
+    s32 worst = 0, faces = 0, covered = 0, twice = 0;
+    for (s32 lane = 0; lane < TTL_COUNT; lane++)
+        for (s32 d = 0; d < ((lane == TTL_STICK || lane == TTL_CSTICK) ? 3 : 1); d++)
+            for (s32 state = 0; state < 3; state++) {   // open (whole), a hit's flash mid-fade, a miss fading past the line
+                memset(&j, 0, sizeof j);
+                j.n = 1, j.last_note = -1, j.extra_tick = -1000;
+                TtNote *nt = &j.notes[0];
+                nt->lane = (u8)lane, nt->dirs = dirs[d], nt->tick = state == 0 ? 300 : 240;
+                snprintf(nt->label, sizeof nt->label, "%s", lane == TTL_A ? "A" : "B");
+                if (state == 1) nt->judgment = TTJ_GREAT, nt->judged_at = 232;   // (8 ticks old: alpha 151)
+                if (state == 2) nt->judgment = TTJ_MISS, nt->judged_at = 230;    // (10 ticks old: alpha 180)
+                static TtJudge j2;   // (the second player hit it long ago: no flash of theirs, only the first player's and its ring)
+                j2 = j;
+                j2.notes[0].judgment = TTJ_GOOD, j2.notes[0].judged_at = 100;
+                const RhwView v[2] = { { &j, NULL, -1, 0xFF2020FFu }, { &j2, NULL, -1, 0xFFFF2020u } };
+                dl.count = 0;
+                rhw_draw(&dl, &L, v, state == 1 ? 2 : 1, 240.0, 240, NULL, NULL, 0);   // (a flash with two views: the players' rings too)
+                f32 x0 = 1e9F, y0 = 1e9F, x1 = -1e9F, y1 = -1e9F;
+                for (s32 i = 0; i < dl.count; i++) {
+                    const UiCmd *c = &dl.cmd[i];
+                    if (c->kind != UI_CMD_TRI) continue;
+                    f32 tx, ty;
+                    memcpy(&tx, &c->arg[0], sizeof tx), memcpy(&ty, &c->arg[1], sizeof ty);
+                    x0 = fminf(x0, fminf(c->x, fminf(c->w, tx))), x1 = fmaxf(x1, fmaxf(c->x, fmaxf(c->w, tx)));
+                    y0 = fminf(y0, fminf(c->y, fminf(c->h, ty))), y1 = fmaxf(y1, fmaxf(c->y, fmaxf(c->h, ty)));
+                }
+                if (x1 < x0) continue;   // (Z: a box and its border, rects side by side)
+                faces++;
+                for (f32 y = y0 + 0.0137F; y < y1; y += 0.0711F)
+                    for (f32 x = x0 + 0.0291F; x < x1; x += 0.0693F) {
+                        const s32 n = tri_cover(&dl, 0, x, y, lane == TTL_CSTICK);
+                        if (n > worst) worst = n;
+                        covered += n > 0, twice += n > 1;
+                    }
+            }
+    printf("    %d faces sampled, %d points covered, %d of them by two triangles\n", (int)faces, (int)covered, (int)twice);
+    CHECK(faces == 3 * (TTL_COUNT - 1) + 2 * 2 * 3 + 1 && covered > 0, "every face but Z's box is drawn as triangles, open, flashing and missed (Z's flash: its ring)");
+    CHECK(worst == 1, "no point of a note face is under two of its triangles, its feathered edge included (a fading note blends once: no dots, spokes or seams)");
+
+    // A dense chart (a note every 6 ticks across the lanes, half of them hits flashing for four players): the faces' triangles stay within the
+    // match overlay's draw list (UI_DL_MAX commands; main.c gives the Rhythm Game's overlay a list of its own), and the time it takes to build.
+    // (The faces of 2026-12-23 took 1221 commands here; the one-shape faces with their feathered edges ~3.5x that.)
+    memset(&j, 0, sizeof j);
+    j.last_note = -1, j.extra_tick = -1000;
+    for (s32 i = 0; i < 120; i++) {
+        TtNote *nt = &j.notes[j.n++];
+        nt->tick = 150 + i * 6, nt->lane = (u8)(i % TTL_COUNT), nt->dirs = (u8)(i % 3 == 0 ? TT_DIR_U : 0);
+        snprintf(nt->label, sizeof nt->label, "A");
+        if (nt->tick <= 240) nt->judgment = (i & 1) ? TTJ_EXCELLENT : TTJ_MISS, nt->judged_at = nt->tick;
+    }
+    const RhwView v4[4] = { { &j, NULL, -1, 0xFF2020FFu }, { &j, NULL, -1, 0xFFFF2020u }, { &j, NULL, -1, 0xFF20FF20u }, { &j, NULL, -1, 0xFF20FFFFu } };
+    const u64 t0 = SDL_GetTicksNS();
+    for (s32 r = 0; r < 100; r++) dl.count = 0, rhw_draw(&dl, &L, v4, 4, 240.0, 240, NULL, NULL, 0);
+    const f64 us = (f64)(SDL_GetTicksNS() - t0) / 100.0 / 1000.0;
+    printf("    dense highway, four players: %d commands, %.0f us a frame to build\n", (int)dl.count, us);
+    CHECK(dl.count < UI_DL_MAX * 3 / 4, "a dense highway for four players fits a draw list with a quarter to spare (the overlay's strips and popups)");
+}
+
 int main(void)
 {
     char dir[] = "/tmp/rhgame_test_XXXXXX";
@@ -316,6 +406,7 @@ int main(void)
         rhg_match_destroy(m2);
     }
     rhg_match_destroy(m);
+    test_faces();
 
     // --- popups: several at once, newest first, they age out ---------------------------------------------------------
     m = make(dir);

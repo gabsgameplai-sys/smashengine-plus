@@ -1,0 +1,22 @@
+# R9-S4-ITEMPICK: the Beam Sword's smash throw down: Fox picks it up (A, 1151) and smash-throws it down (grab with the stick flicked down,
+# 1196): it bounces off the floor on that tick and flies up, lying again from 1316 (the later presses find it in the air). The pick-up's and
+# the throw's effects and sounds, the hard touch's effect (claim sm4sh.item.common-fx, sm4sh.item.land-se); the throw's flight is divergence
+# sm4sh.item.throw-down (the suite compares to 1195)
+#   probes/cemu/run_probe.py --hidden --fxlog X.fx --sndlog X.snd tests/sm4sh/item_fx_sword_smash2.txt out.jsonl --ticks 1700
+#   --ticks 1700
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -0.6 0
+1116 1 - 0 0
+1150 1 A 0 0
+1151 1 - 0 0
+1190 1 Z 0 -1
+1191 1 - 0 0
+1240 1 A 0 0
+1241 1 - 0 0
+1280 1 Z 1 0
+1281 1 - 0 0

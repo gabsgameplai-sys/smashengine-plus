@@ -29,6 +29,13 @@ bf = "battlefield"
 final_destination = "final"
 fd = "final"
 
+[alias.sm4sh]
+end = "End_f"
+fd = "End_f"
+final_destination = "End_f"
+battlefield = "BattleField_f"
+bf = "BattleField_f"
+
 [alias.ssb64]
 dream_land = "pupupu"
 peachs_castle = "castle"
@@ -76,6 +83,19 @@ y = 124.0
 
 [ssb64.hyrule]
 y = 1022.0
+
+# --- Smash 4 (its own units; floor y = where a fighter standing in Wait is in the Cemu traces, 2026-12-28: Final
+#     Destination 0.01 (build-sim/sm4sh/*.jsonl, stage end), Battlefield's main floor 0.1213 (its platforms 24.24); our
+#     app's names are the stage folders End_f / BattleField_f, the probe's end / battlefield the aliases) ---
+[sm4sh]
+x = [-30.0, 30.0, -10.0, 10.0]
+y = 0.01
+
+[sm4sh.End_f]
+y = 0.01
+
+[sm4sh.BattleField_f]
+y = 0.1213
 
 # --- Ultimate (its own units; floor y = where a fighter standing in Wait is in Eden, 2026-11-21: Final Destination and
 #     Battlefield both 0.01026, research/ultimate/claims.toml ult.playtest.place-marks; another stage needs its own table

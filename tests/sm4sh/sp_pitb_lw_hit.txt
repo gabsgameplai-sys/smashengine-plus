@@ -1,0 +1,25 @@
+# pitb: down special (Guardian Orbitars) held while Fox runs up and jabs him (jab, jab, finisher, a rapid jab), then again after the orbitars are away (what do they take, what do they turn, how many hit points do they lose?).
+# For the game's recording against ours (R2-S4-PIT, the 2026-12-28 playtest "down special: the orbitars' durability"). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pitb_lw_hit.txt out.jsonl --ticks 600
+fighters pitb fox
+stage end
+items off
+
+300 0 - 0 0
+300 1 - -1 0
+345 0 B 0 -1
+347 0 B 0 0
+350 1 - 0 0
+380 1 A 0 0
+382 1 - 0 0
+396 1 A 0 0
+398 1 - 0 0
+412 1 A 0 0
+414 1 - 0 0
+428 1 A 0 0
+430 1 - 0 0
+444 1 A 0 0
+446 1 - 0 0
+470 0 - 0 0
+500 1 A 0 0
+502 1 - 0 0

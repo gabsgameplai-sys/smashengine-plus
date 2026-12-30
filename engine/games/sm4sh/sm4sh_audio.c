@@ -43,7 +43,7 @@ static u8 s4_label_group(s32 st)
     if (st >= S4ST_GUARD_ON && st <= S4ST_GUARD_OFF) return AU_GRP_GUARD;
     if (st >= S4ST_ESCAPE && st <= S4ST_ESCAPE_AIR) return AU_GRP_DODGE;
     if (st >= S4ST_ATTACK && st <= S4ST_ATTACK_AIR) return AU_GRP_ATTACK;
-    if (st >= S4ST_CATCH && st <= S4ST_THROW) return AU_GRP_THROW;
+    if ((st >= S4ST_CATCH && st <= S4ST_THROW) || st == S4ST_THROW_KIRBY) return AU_GRP_THROW;
     if (st >= S4ST_CAPTURE_PULLED && st <= S4ST_DOWN_DAMAGE) return AU_GRP_DAMAGE;
     if (st >= S4ST_SHIELD_BREAK_FLY && st <= S4ST_FURAFURA_END) return AU_GRP_SHIELD_BREAK;
     if (st >= S4ST_CLIFF_CATCH_MOVE && st <= S4ST_CLIFF_JUMP3) return AU_GRP_LEDGE;
@@ -85,7 +85,7 @@ static u8 s4_label_element(u32 el, u32 sound, u32 game)
 
 static const AuLabelMap kS4Labels = { "sm4sh", SM_GAME_SM4SH, s4_label_group, s4_label_element, s4_label_hit_element, -9.1F };
 
-#define MAX_BANKS 24
+#define MAX_BANKS 28   // (the common bank, the two item banks, each fighter's se / vc and costume banks)
 #define MAX_KINDS 8
 #define MAX_INST 96
 #define MAX_STOPS 64
@@ -119,6 +119,8 @@ typedef struct Inst {
     u32 id, asked, flags;
     u8 loops;
     const char *name;        // the tone's (SM_SFX_LOG)
+    const u8 *stream;        // the tone's recording in its bank (two tones can share one)
+    f32 cents;               // the tone's pitch (claim sm4sh.audio.tone-pitch)
 } Inst;
 
 typedef struct Stop {
@@ -351,6 +353,22 @@ u32 sm4sh_audio_seq_pick(const Sm4shAudio *a, s32 kind, u32 id, u32 roll)
     return any ? sm4sh_seq_pick(any, roll) : NONE;
 }
 
+// A tone of any loaded bank by name (soundlabeltable row r, entry k: id r << 16 | k), NONE if absent.
+static u32 tone_id_named(const Sm4shAudio *a, const char *name)
+{
+    for (u32 i = 0; i < a->nbanks; i++) {
+        const Bank *b = &a->bank[i];
+        for (u32 r = 0; r < a->lt.nrows; r++) {
+            if (a->lt.bank[r] != b->bk.id) continue;
+            for (u32 k = 0; k < a->lt.n[r]; k++) {
+                const u32 t = a->lt.entry[a->lt.first[r] + k];
+                if (t < b->bk.ntones && !strcasecmp(b->bk.tone[t].name, name)) return r << 16 | k;
+            }
+        }
+    }
+    return NONE;
+}
+
 // ref: the common bank's hit sounds (snd_se_common_<kind>_hit_<s|m|l|ll>, fire and bomb without "_hit")
 // by the hitbox's SFX type. The numbering is taken to be Ultimate's COLLISION_SOUND_ATTR_* (1 punch,
 // 2 kick, 3 cut, 7 electric, 8 fire, 0xB bomb, 0x10 magic; Mario's jab is 1, Marth's 3, Pikachu's kick 2):
@@ -358,9 +376,23 @@ u32 sm4sh_audio_seq_pick(const Sm4shAudio *a, s32 kind, u32 id, u32 roll)
 u32 sm4sh_audio_hit_sound(const Sm4shAudio *a, u32 type, u32 level)
 {
     static const char *const kLevel[4] = { "s", "m", "l", "ll" };
+    // SFX types past the common ones name a fighter's own tone, whatever the level: 42, the Megavitamin's boxes (mariod drcapsule's game
+    // scripts), plays snd_se_MarioD_Special_N03 (0x0760002A) on the victim at the hit (sp_mariod_n_hit 425, the Cemu sound log; the 2026-12-28
+    // playtest's "the pill plays no hit sound": ours played the punch set). The game's table from type to tone is its code's (not read): each
+    // row here is a recording's (claim sm4sh.audio.hit-se-fighter)
+    static const struct { u32 type; const char *tone; } kFighterHit[] = {
+        { 42, "snd_se_MarioD_Special_N03" },
+    };
+    for (u32 i = 0; a && i < SM_ARRAY_COUNT(kFighterHit); i++)
+        if (kFighterHit[i].type == type) {
+            const u32 id = tone_id_named(a, kFighterHit[i].tone);
+            if (id != NONE) return id;
+        }
     const char *kind = "punch_hit";
     bool has_ll = false;
     switch (type) {
+    case S4_HIT_SE_ELEMENT | 5: kind = "fire_%s_Damage"; has_ll = true; break;   // (the element's tone after the hit's: sm4sh_sound_hit)
+    case S4_HIT_SE_ELEMENT | 3: kind = "Elec_%s_Damage"; has_ll = true; break;
     case 2: kind = "kick_hit"; break;
     case 3: kind = "sword_hit"; break;
     case 7: kind = "electric_hit"; has_ll = true; break;
@@ -372,7 +404,12 @@ u32 sm4sh_audio_hit_sound(const Sm4shAudio *a, u32 type, u32 level)
     if (level > 3) level = 3;
     if (level == 3 && !has_ll) level = 2;
     char name[64];
-    snprintf(name, sizeof name, "snd_se_common_%s_%s", kind, kLevel[level]);
+    if (type & S4_HIT_SE_ELEMENT) {
+        char k[32];
+        snprintf(k, sizeof k, kind, kLevel[level]);
+        snprintf(name, sizeof name, "snd_se_common_%s", k);
+    } else
+        snprintf(name, sizeof name, "snd_se_common_%s_%s", kind, kLevel[level]);
     if (!a || !a->lt.nrows || a->lt.bank[0] != COMMON_BANK) return NONE;
     Bank *b = bank_of((Sm4shAudio *)a, COMMON_BANK);
     if (!b) return NONE;
@@ -489,6 +526,18 @@ static void start(Sm4shAudio *a, FxInst *fi, u32 id, u32 asked, u32 flags, bool 
     const AuPcm *p = bank_pcm(b, t);
     if (!p) return;
     s32 owner = fi->ev.entity;
+    // another tone of the same recording, asked while the owner's first one plays on, is not heard: Cloud's entrance asks Appear01 then
+    // Appear01_02 13 ticks later, Appear02 then Appear03 16 later (two recordings, each named twice); the game's mix has the first of each
+    // pair and nothing at the second (Cemu's capture, gfx_entry_rosetta_cloud; claim sm4sh.audio.shared-tone-once). Not a tone of the recording
+    // at another pitch: Mr. Game & Watch's jab plays Wave04_Mi and, 3 ticks later, Wave04_Hi (one wave, +702 cents), and the game's mix has both
+    // (snd_gamewatch_jab: 2820 Hz, then 4230 Hz, a fifth up, over it); ours dropped the second, the 2026-12-28 playtest's "his jab sounds wrong"
+    const u8 *stream = b->file + b->bk.tone[t].off;
+    const f32 cents = b->bk.tone[t].cents;
+    for (u32 i = 0; i < MAX_INST; i++) {
+        const Inst *o = &a->inst[i];
+        if (o->active && o->owner == owner && o->stream == stream && o->cents == cents && o->id != id && !o->ducked && older(o, fi) &&
+            au_voice_alive(a->mix, o->voice)) return;
+    }
     if (b->voice)   // a fighter's new voice cuts its last one
         for (u32 i = 0; i < MAX_INST; i++) {
             Inst *o = &a->inst[i];
@@ -517,6 +566,8 @@ static void start(Sm4shAudio *a, FxInst *fi, u32 id, u32 asked, u32 flags, bool 
     in->bus = (u8)d.bus;
     in->loops = p->loop;
     in->name = b->bk.tone[t].name;
+    in->stream = stream;
+    in->cents = cents;
     if (sfx_log())
         fprintf(stderr, "sfx: tick %llu ent %d play %s flags 0x%x%s\n", (unsigned long long)fi->tick, owner, in->name ? in->name : "?", flags, p->loop ? " loop" : "");
 }
@@ -540,6 +591,13 @@ static void spawn_se(Sm4shAudio *a, FxInst *fi)
             const Inst *o = &a->inst[i];
             if (o->active && o->asked == g[0] && o->key_tick + 3 >= fi->tick && o->key_tick <= fi->tick + 3 && !(o->flags & S4SE_F_WEAPON)) return;
         }
+    }
+    // (one sound a tick: the same sound asked twice by one owner on one tick plays once. A looping motion the status restarts at each wrap (Toon Link's
+    // bow charge, SpecialNLoop) runs its sound script at the wrap and again from its restart, and the loop sound played two or three times over
+    // each pass; the game's sound is one per pass. Claim sm4sh.audio.one-per-tick)
+    for (u32 i = 0; i < MAX_INST; i++) {
+        const Inst *o = &a->inst[i];
+        if (o->active && o->owner == fi->ev.entity && o->asked == g[0] && o->flags == g[1] && o->key_tick == fi->tick && o->key_seq != fi->ev.seq) return;
     }
     if (g[1] & S4SE_F_UNIQUE)   // (the unique test's play: not while the owner's sound of the tested id plays on)
         for (u32 i = 0; i < MAX_INST; i++) {
@@ -586,7 +644,9 @@ static void spawn_stop(Sm4shAudio *a, FxInst *fi)
         // and the status's held sound, the MSC's 0x2717 (claim sm4sh.audio.msc-slot-status: Cloud's Limit Charge
         // loop, which no status code stops when a roll or a shield leaves the charge)
         else if (sflags & S4STOP_STATUS) hit = (in->flags & (S4SE_F_TRANSIENT | S4SE_F_SLOT)) != 0;
-        else hit = id && (in->id == id || in->asked == id);
+        // a stop by id leaves the transient sounds (Pit's SpecialNFireS stops the charge's N01, a Transient_SE: the game's stop_se finds nothing,
+        // -1, sp_pit_n_charge 331; claim sm4sh.audio.stop-id-transient)
+        else hit = id && (in->id == id || in->asked == id) && !(in->flags & S4SE_F_TRANSIENT);
         if (!hit) continue;
         in->ducked++;
         au_voice_duck(a->mix, in->voice, true);
@@ -887,6 +947,13 @@ static void setup_files(Sm4shFs *fs, const AuSetup *s, Files *f)
     memset(f, 0, sizeof *f);
     f->bank_kind[f->nbank] = -1;
     snprintf(f->bank[f->nbank++], 128, "sound/se/snd_se_joucyu.nus3bank");
+    // the items' banks (soundlabeltable slot 0x35 and on: the common item code's pick-up, throw and landing sounds, the items' own
+    // scripts' (the Beam Sword's PLAY_SE_REMAIN 0x350067); a fighter's item (Diddy Kong's peel, R.O.B.'s lying Gyro) is one of them with
+    // the switch off, so they load with every match (claim sm4sh.audio.item-bank)
+    for (u32 k = 0; k < 2; k++) {
+        f->bank_kind[f->nbank] = -1;
+        snprintf(f->bank[f->nbank++], 128, k ? "sound/se/snd_se_item_add.nus3bank" : "sound/se/snd_se_item.nus3bank");
+    }
     for (s32 i = 0; s && i < s->nfighters && i < AU_SETUP_FIGHTERS; i++) {
         s32 k = s->fighter_kinds[i];
         if (k < 0 || k >= SM4SH_NKINDS_V117) continue;

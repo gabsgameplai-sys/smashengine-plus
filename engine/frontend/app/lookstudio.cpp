@@ -562,7 +562,7 @@ bool key_widget(s32 i, const CssLook *res, s32 only_game = -1)
     ImGui::PopID();
     if (changed) {
         memcpy(css_look_ptr(&S.work, k), css_look_cptr(&tmp, k), k->type == CSS_LK_E ? sizeof(s32) : sizeof(f32) * (k->type == CSS_LK_C ? 3 : k->type == CSS_LK_G ? CSS_LOOK_GAMES : 1));
-        S.work.set |= (CssLookBits)1 << i;
+        css_look_mark(&S.work, i);
         ab_edited();
     }
     return done;
@@ -633,7 +633,7 @@ bool fill2_angles(const CssLook *res)
         for (int j = 0; j < 3; j++) {
             const s32 i = j == 0 ? ix : j == 1 ? iy : iz;
             *(f32 *)css_look_ptr(&S.work, &kCssLookKeys[i]) = roundf(v[j] * 1000.0F) / 1000.0F;   // (the file stays short)
-            S.work.set |= (CssLookBits)1 << i;
+            css_look_mark(&S.work, i);
         }
         ab_edited();
     }
@@ -664,7 +664,7 @@ void load_arrangement(s32 a)
         if (i < 0) continue;
         const CssLookKey *k = &kCssLookKeys[i];
         memcpy(css_look_ptr(&S.work, k), css_look_cptr(&S.saved, k), sizeof(f32));
-        S.work.set = (S.work.set & ~((CssLookBits)1 << i)) | (S.saved.set & ((CssLookBits)1 << i));
+        css_bits_put(&S.work.set, i, css_look_is_set(&S.saved, i));
     }
     char err[128] = "";
     css_look_parse(&S.work, kArrangements[a].toml, err, sizeof err);

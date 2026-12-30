@@ -40,7 +40,7 @@ static u8 klass(const World *w, const Entity *e)
     if (s >= S4ST_REBOUND_STOP && s <= S4ST_REBOUND) return SM_SC_DAMAGE;
     if (s >= S4ST_ATTACK && s < S4ST_ATTACK_AIR) return SM_SC_ATTACK;
     if (s == S4ST_ATTACK_AIR) return SM_SC_ATTACK_AIR;
-    if (s >= S4ST_CATCH && s <= S4ST_THROW) return SM_SC_CATCH;
+    if ((s >= S4ST_CATCH && s <= S4ST_THROW) || s == S4ST_THROW_KIRBY) return SM_SC_CATCH;
     if (s >= S4ST_CAPTURE_PULLED && s < S4ST_THROWN) return SM_SC_CAPTURE;
     if (s == 0xEC || s == 0xED) return SM_SC_CAPTURE;   // (Egg Lay's tongue and egg, as Melee's CaptureYoshi and YoshiEgg)
     if (s == S4ST_SHOULDERED_START || s == S4ST_SHOULDERED) return SM_SC_CAPTURE;   // (Donkey Kong's cargo carry: sm4sh_cargo.c)

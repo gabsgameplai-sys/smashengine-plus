@@ -283,8 +283,10 @@ enum { PARTY_POPUP_NONE, PARTY_POPUP_TRACK, PARTY_POPUP_THEME = 3 };   // (2 was
 #define PARTY_NONE 0xFFu
 // A stage-track option (PartyState.opt in a PARTY_POPUP_TRACK, PartyState.track): the kind in the top two
 // bits, an index below. MENU: keep the theme's menu music. THEME: one of the theme's files (a featured
-// track). GAME: the stage's own music from its game's audio adapter (index 0: the one the game picks).
-enum { PARTY_TRACK_MENU = 0x00, PARTY_TRACK_THEME = 0x40, PARTY_TRACK_GAME = 0x80 };
+// track). GAME: the stage's own music from its game's audio adapter (index 0: the one the game picks). PICK: one of
+// the stage's game's picked tracks (data/picks.toml [<game>].tracks; the index: its place among that game's in
+// SessionContent.css_picks, party_stage_pick), played by the same adapter.
+enum { PARTY_TRACK_MENU = 0x00, PARTY_TRACK_THEME = 0x40, PARTY_TRACK_GAME = 0x80, PARTY_TRACK_PICK = 0xC0 };
 #define PARTY_TRACK_KIND(t) ((t) & 0xC0u)
 #define PARTY_TRACK_INDEX(t) ((t) & 0x3Fu)
 enum { PARTY_DID_THEME = 1u << 1 };   // (bit 0 was the removed victory popup's)
@@ -577,6 +579,15 @@ enum { SESSION_CONTENT_PARTNER = 1 << 0, SESSION_CONTENT_CSS_MERGED = 1 << 1, SE
        SESSION_CONTENT_CSS_PROFILE = 1 << 8,
        SESSION_CONTENT_SSS_CLASSIC = 1 << 9 };   // SSS_CLASSIC: the stage select's earlier layout (a close-up on the left, the tiles in pages: ui/stagesel.c) instead of the stacks' grid   // PROFILE: the profile layout (ui/cssprofile.h): a tall rectangle per player, two lists and the live model in profile   // NIGHT: the room starts at night (RoomState.night; netplay: the host's, as the other rules)
 
+// The games' picked tracks (data/picks.toml [<game>].tracks, picks.h; FRONTEND §3.12 "Picked tracks by day"): a match on a stage of
+// that game may play one by day (party_music_pick). A track is a game's own, played by that game's sound from the user's files.
+#define SESSION_CSS_PICKS 256
+typedef struct SessionCssTrack {
+    u8 game;                            // ManifestGame: the copy that plays
+    u8 list;                            // ManifestGame: whose picked list it is in (the game of the stages that draw it)
+    char id[SESSION_TRACK_ID];
+} SessionCssTrack;
+
 typedef struct SessionContent {
     const Manifest *manifest;           // may be NULL
     u32 games;                          // bit per ManifestGame whose data this content has
@@ -608,6 +619,11 @@ typedef struct SessionContent {
     // session starts uses it (MatchDesc.pack). A machine that lacks the pack is sent it before the room plays.
     u64 pack_hash;
     u32 events;                         // the special events the room may draw (sevent.h, 1 << SEVENT_*): every peer's files can show them
+    // The games' picked tracks (session_content_apply_picks; party_music_pick draws among the stage's game's by day): the host's
+    // picks in list order, each as the copy of its song a game of this content has (the agreed content: every peer has the game),
+    // with the list it came from. Rides the content table (v26; the list since v27).
+    s32 ncss_picks;
+    SessionCssTrack css_picks[SESSION_CSS_PICKS];
     CssLattice css;                     // derived from the cells (css_lattice_build): the select screen's lattice
 } SessionContent;
 
@@ -1162,14 +1178,24 @@ u8 party_own_track(const FsState *st, const SessionContent *c, s32 stage);
 // party_weird_track):
 //   - the stage's game music: its picked tracks (data/picks.toml stage_tracks) by the game's odds (SessionStage.tw), else the game's
 //     own pick (PARTY_TRACK_GAME | 0);
-//   - by day always that; at night a coin (party_hash SALT_MUSIC, bit 0): heads that, tails one song of the room theme's night
-//     playlist (SessionTheme.play), each as likely. An empty playlist (or no theme): the game music.
+//   - by day a coin (party_hash SALT_MUSIC, bit 0): heads that, tails one of the stage's game's picked tracks (data/picks.toml
+//     [<game>].tracks: SessionContent.css_picks of that list, party_stage_pick), each as likely. No picks for the game, the room's
+//     theme the Subspace Army (THEME_MODE_PVE) or a weird one (night_only: the Rhythm Game is one too), or a weird theme's set
+//     stage: the game music, no coin;
+//   - at night the same coin: heads the game music, tails one song of the room theme's night playlist (SessionTheme.play), each as
+//     likely. An empty playlist (or no theme): the game music.
+//   The roll's other bits draw within the side the coin took.
 // party_music_pool lists the candidates for a mode with each one's chance in millionths (rounded down; the music tool's numbers,
-// smsong pool): the game's then the playlist's. Returns how many (at most PARTY_MAX_POOL).
-#define PARTY_MAX_POOL (THEME_MAX_PLAYLIST + SESSION_STAGE_TRACKS + 1)
+// smsong pool): the game's, then the picks' (by day) or the playlist's (at night). Returns how many (at most PARTY_MAX_POOL).
+#define PARTY_STAGE_PICKS 64   // a game's picked tracks a match draws among (PARTY_TRACK_PICK's index): the list's first 64
+#define PARTY_MAX_POOL (PARTY_STAGE_PICKS + SESSION_STAGE_TRACKS + 1)   // (PARTY_STAGE_PICKS >= THEME_MAX_PLAYLIST)
 s32 party_music_pool(const FsState *st, const SessionContent *c, s32 stage, bool night, u8 *opt, u32 *ppm);
 // The draw itself: rolled from the session's seed and match count, so every peer and resimulation picks the same.
 u8 party_music_pick(const FsState *st, const SessionContent *c, s32 stage);
+// The stage's game's picked tracks a match there may draw now (0: none, or the room's rules say none, as above; `any_time`: by day
+// or night, as the stage-track popup offers them), and the k-th of them (NULL past the end).
+s32 party_stage_picks(const FsState *st, const SessionContent *c, s32 stage, bool any_time);
+const SessionCssTrack *party_stage_pick(const SessionContent *c, s32 stage, s32 k);
 // The stage's track popup (party.c): off for now, the track drawn instead; tests turn it on.
 extern bool party_track_popup;
 // The stage select's picker: one of the joined players (port order), -1 with nobody joined.
@@ -1204,8 +1230,8 @@ bool party_weird_track(const FsState *st, const SessionContent *c, u8 *track);
 s32 party_menu_file(const FsState *st, const SessionContent *c);
 // The stage-track options for content stage `stage` under the room's theme: keep the menu music (when the
 // theme has one), the night playlist's songs (playlist.toml; the same under every theme),
-// the stage's own music where its game's audio plays one; up to four (PARTY_TRACK_*), or eight with the
-// stage's picked tracks. Returns how many.
+// the stage's own music where its game's audio plays one, then its game's picked tracks (PARTY_TRACK_PICK) while they fit; up
+// to eight (PARTY_TRACK_*; without the stage's own tracks the playlist's take four at most). Returns how many.
 s32 party_track_options(const FsState *st, const SessionContent *c, s32 stage, u8 *opt);
 // Whether a game's audio adapter plays its stages' own music (Melee, Brawl, Ultimate).
 bool party_game_has_music(s32 game);

@@ -2,8 +2,8 @@
 // section (a tab of the page) with its label, a one-line explanation and how its value steps. What was the F1 overlay; F1 now
 // opens that page.
 //
-// Sections: VIDEO, AUDIO, NETWORK, FOLDERS, and DEBUG (the developer's layers and switches: shown only when the shell's
-// debug flag is set, $SM_SHELL_DEBUG). Most rows are cyclers (left / right or A step the value); the rest (a text field, a page
+// Sections: VIDEO, AUDIO, NETWORK, FOLDERS, and DEBUG (the developer's layers and switches: shown only with the developer keys,
+// a developer build or $SM_DEV_KEYS=1: devkeys.h). VIDEO has SHOW HITBOXES, the setting F4 flips, for everyone. Most rows are cyclers (left / right or A step the value); the rest (a text field, a page
 // to open, a path to read) are drawn by the page itself from their kind (OverlayKind).
 //
 // Out of sim: it edits LocalSettings and never the Session.

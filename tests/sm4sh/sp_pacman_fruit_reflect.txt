@@ -1,0 +1,14 @@
+# Pac-Man throws the Cherry into Fox's Reflector: it turns round whole, holds 5 ticks and hits Pac-Man for 4 x 1.4. R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_pacman_fruit_reflect.txt out.jsonl --ticks 620
+fighters pacman fox
+stage end
+items off
+
+300 0 - 1 0
+330 0 - 0 0
+380 0 B 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0
+404 1 B 0 -1
+470 1 - 0 0

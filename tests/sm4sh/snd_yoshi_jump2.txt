@@ -1,0 +1,13 @@
+# R6-S4-YOSHI: Yoshi jumps from his spawn, double jumps at 400 and lands: the sound reference of his jumps (the player: "missing a few audio
+# clips for ... his double jump"). Recorded with the audio capture for tools/sm4sh_sndcmp.py (not run by the suite: snd_*).
+#   probes/cemu/run_probe.py tests/sm4sh/snd_yoshi_jump2.txt $SM_CACHE_DIR/sm4sh/sndref/snd_yoshi_jump2.jsonl --ticks 520 \
+#       --sndlog $SM_CACHE_DIR/sm4sh/sndref/snd_yoshi_jump2.jsonl.snd --wav $SM_CACHE_DIR/sm4sh/sndref/snd_yoshi_jump2.jsonl.wav
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+400 0 X 0 0
+402 0 - 0 0

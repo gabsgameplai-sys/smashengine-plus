@@ -9,9 +9,9 @@
 
 static u8 klass(const World *w, const Entity *e)
 {
-    (void)w;
     s32 s = e->sm.id;
-    if (s >= SSB64_ST_SPECIALSTART) return SM_SC_SPECIAL;   // each fighter's own statuses
+    // each fighter's own statuses: its Appear ones are the match start's entrance (ssb64_entry.c)
+    if (s >= SSB64_ST_SPECIALSTART) return ssb64_entry_state(ssb64_char(w, e)->base.kind, s) ? SM_SC_ENTRY : SM_SC_SPECIAL;
     if (s <= 6) return SM_SC_DEAD;
     if (s <= SSB64_ST_REBIRTHWAIT) return SM_SC_REVIVE;
     switch (s) {

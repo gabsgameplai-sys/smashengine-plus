@@ -1,0 +1,11 @@
+# Fox's side taunt (D-pad left, facing right) at 400, standing (R6-S4-FOXPIKA: the 2026-12-28 playtest's "side taunt glitches Fox and
+# plays the wrong animation"). The probe's 'l' / 'r' are the side taunt's left / right words (0x2800 / 0x4800).
+#   Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto --sndlog auto tests/sm4sh/appeal_fox_s.txt out.jsonl --ticks 760
+# --ticks 760
+fighters fox fox
+stage end
+items off
+dummy 1
+
+400 0 l 0 0
+402 0 - 0 0

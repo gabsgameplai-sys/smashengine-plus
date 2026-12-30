@@ -1,0 +1,15 @@
+# Greninja walks off the stage's edge holding B: the fall keeps the hold at half his air speed, no ledge catch, the strike in the air. R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto --sndlog auto tests/sm4sh/sp_gekkouga_s_walkoff2.txt out.jsonl --ticks 600
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+366 0 - -0.4 0
+368 0 - -0.6 0
+380 0 B -0.6 0
+384 0 B -0.7 0
+388 0 B -0.8 0
+392 0 B -0.9 0
+460 0 - -0.9 0
+470 0 - 0 0

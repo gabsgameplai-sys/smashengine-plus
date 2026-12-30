@@ -1,0 +1,23 @@
+# Meta Knight's looks (cape / wings / wrapped cape, claim sm4sh.model.vis-set-default) in the game's frames: dash and run (wings),
+# guard and roll (cape wrapped round him), a full hop and an air jump (wings), Shuttle Loop in the air. Fox (port 1) stands still.
+# Not a simulation test: the frames are compared with tools/sidebyside.py (docs/porting/sidebyside.md).
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_looks_metaknight.txt out.jsonl --ticks 620
+fighters metaknight fox
+stage end
+items off
+
+# dash into a run, release
+300 0 - 1 0
+345 0 - 0 0
+# guard, roll forward, stand
+390 0 R 0 0
+404 0 R 1 0
+408 0 R 0 0
+410 0 - 0 0
+# full hop, air jump, Shuttle Loop in the air
+470 0 X 0 0
+480 0 - 0 0
+510 0 X 0 0
+512 0 - 0 0
+540 0 B 0 1
+543 0 - 0 0

@@ -1,0 +1,12 @@
+# Fox's dash grab on a standing Fox (the 2026-12-28 playtest's "the grab sound plays twice", R6-S4-FOXPIKA): a run to him from 300, the grab
+# pressed in the run at 340 (CatchDash), the pull and the hold, then let go. Final Destination, items off.
+#   Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto --sndlog auto tests/sm4sh/snd_fox_dashgrab.txt out.jsonl --ticks 520
+# --ticks 520
+fighters fox fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+340 0 Z 1 0
+342 0 - 0 0

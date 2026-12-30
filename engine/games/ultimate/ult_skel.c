@@ -287,10 +287,19 @@ void ult_pose_root_posture(const World *w, const Entity *e, Mat43 *root)
     pose_root(w, e, root, ult_special_cling_turned(w, e) && strcmp(ult_char(w, e)->base.name, "captain") ? -e->posture.facing : e->posture.facing);
 }
 
+static bool luigi_l_turned(const World *w, const Entity *e)
+{
+    const UltMotionDef *md = ult_motion_def(w, e, ult_cext(e)->motion);
+    return md && ult_luigi_grab_alias(ult_char(w, e), md->kind);
+}
+
 static void pose_root(const World *w, const Entity *e, Mat43 *root, s32 facing)
 {
     f32 s = ult_fp(w, e, "scale"), lr = (f32)facing;
-    f32 side = ult_pose_flips(w, e) ? 1.0F : lr;   // the model's x goes to -z, or to +z turned left
+    // (Luigi mirrors to face left (param_motion flip), but his _l grab motions, catch_l .. throw_lw_l, are turned, not mirrored: mirrored, his hurtboxes' x and y equalled
+    // the game's and their z was the game's negated through every one of them, CATCH 462 .. THROW 560 of sp_luigi_pt_grab_f, and the Poltergust's backpack showed on
+    // his front. The clips equal the plain ones from their frame 3, the first frames turning in from the mirrored stance. Claim ult.luigi.grab-turned)
+    f32 side = ult_pose_flips(w, e) && !luigi_l_turned(w, e) ? 1.0F : lr;   // the model's x goes to -z, or to +z turned left
     memset(root, 0, sizeof *root);
     root->m[0][2] = -side * s;
     root->m[1][1] = s;

@@ -1,0 +1,19 @@
+# luigi: a run and a walk to an idle Mario, a standing grab facing left, two pummels and the forward throw. Final Destination, items off. (PT-ULTLUIGI)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_pt_grab_f.txt out.jsonl --ticks 660
+fighters luigi mario
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+412 0 - 0 0
+445 0 - -0.35 0
+454 0 - 0 0
+456 0 Z 0 0
+458 0 - 0 0
+490 0 A 0 0
+492 0 - 0 0
+505 0 A 0 0
+507 0 - 0 0
+535 0 - -1 0
+541 0 - 0 0

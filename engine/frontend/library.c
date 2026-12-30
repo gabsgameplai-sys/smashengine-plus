@@ -786,7 +786,8 @@ static const char *const kTitles[MGAME_COUNT] = {
     "SUPER SMASH BROS. ULTIMATE",
 };
 // The version each game's module targets (DESIGN §1.1): what a placeholder asks for.
-static const char *const kWant[MGAME_COUNT] = { "US 1.0", "NTSC 1.02", "NTSC rev 2", "1.1.7", "13.0.2" };
+// (Ultimate: any 13.0.x update, so the card says 13.0.*; the copy we verified against is 13.0.2, libdetect.c kUltArcs.)
+static const char *const kWant[MGAME_COUNT] = { "US 1.0", "NTSC 1.02", "NTSC rev 2", "1.1.7", "13.0.*" };
 
 // Whether the open game's published part has it (its fighters and a default stage load: session_content_part_load). Main thread.
 static bool part_has(s32 game)

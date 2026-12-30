@@ -1,9 +1,8 @@
-# Link's neutral special: the arrow's own sound script (script/animcmd/weapon/bowarrow/sound.bin, its flight motion's unk_5FC8FA49) plays
-# snd_se_Link_Special_N03 (0x30035) as the arrow flies (its motion 4 from the shot, 317: a ported article since PB-W-S4-LINK; the simple weapon of
-# PB-S4-WPNFX played it when made), a tick before the body's own release play (claims sm4sh.weapon.sound-thread, .sound-op, sm4sh.link.arrow-shot).
-# Smoke scenario, see ryu_jab_series.txt.
+# Link's neutral special: snd_se_Link_Special_N03 (0x30035) is played once, by the body's own release script (318). The arrow's own sound
+# script (script/animcmd/weapon/bowarrow/sound.bin, its flight motion's unk_5FC8FA49(0x30035, ..), 317) plays nothing from the arrow: the
+# Cemu sound log of sp_link_n_charge has the arrow's call at 345 and the only play at 346, Link's (claims sm4sh.weapon.sound-op,
+# sm4sh.link.arrow-shot). Smoke scenario, see ryu_jab_series.txt.
 # base: hits/hits_jab.jsonl
-# expect: sound 00030035 317
 # expect: sound 00030035 318
 fighters link fox
 stage end

@@ -738,7 +738,8 @@ def game_alpha(g):
 
 
 def align_check(trace, worldl, lo, hi):
-    """Our fighters against the game's on the window's ticks: max distance per port (ours' ports are the game's swapped in a --quick demo)."""
+    """Our fighters against the game's on the window's ticks: max distance per port (ours' f<N> is the game's port N: fxdrawrec.sh starts the --quick
+    match with the script's fighters in its own order)."""
     worst = {}
     for t in range(lo, hi + 1):
         if t not in trace or t not in worldl:
@@ -747,7 +748,7 @@ def align_check(trace, worldl, lo, hi):
         op = worldl[t]
         n = len(gp)
         for port, (x, y, z, fc, st) in gp.items():
-            o = op.get('f%d' % (n - 1 - port))
+            o = op.get('f%d' % port)
             if o is None:
                 continue
             d = math.hypot(o[0] - x, o[1] - y)
@@ -873,17 +874,17 @@ def roster(a):
 
 
 def demo(a):
-    """A scenario's input lines as SM_DEMO_SCRIPT lines: ticks since GO (221 before it on Final Destination), the ports swapped (a --quick match puts
-    the script's port 0 second), sticks in the pad's units."""
+    """A scenario's input lines as SM_DEMO_SCRIPT lines: ticks since GO (221 before it on Final Destination), the script's ports (fxdrawrec.sh's --quick
+    match puts --fighter, the script's port 0, where the game's port 0 stands: R5-ULT-FX found the old swap mirrored every effect), sticks in the pad's units."""
     for l in open(a.scenario):
         p = l.split()
         if len(p) >= 5 and p[0].isdigit():
             t = max(0, int(p[0]) - a.shift)
             cx = int(round(float(p[5]) * 127)) if len(p) > 5 else 0
             cy = int(round(float(p[6]) * 127)) if len(p) > 6 else 0
-            print(t, 1 - int(p[1]), p[2], int(round(float(p[3]) * 127)), int(round(float(p[4]) * 127)), cx, cy)
+            print(t, int(p[1]), p[2], int(round(float(p[3]) * 127)), int(round(float(p[4]) * 127)), cx, cy)
         elif p and p[0] == 'percent':
-            print(p[0], 1 - int(p[1]), p[2])
+            print(p[0], int(p[1]), p[2])
     return 0
 
 

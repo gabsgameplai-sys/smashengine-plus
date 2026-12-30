@@ -1,0 +1,13 @@
+# R7-S4-ROBTOON: R.O.B.'s Gyro, B tapped down at 380 and pressed again (no stick) at 420, a third of the way into the charge (0x15D): whether
+# the charge's main takes the press as the throw (its syse(0x2710, 1) test, robot.mscsb script_2312). Far from a standing no-input Fox,
+# item switches on, no items dropping.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_robot_lw_fire_mid.txt out.jsonl --ticks 700
+fighters robot fox
+stage end
+items freq 0
+dummy 1
+
+380 0 B 0 -1
+383 0 - 0 0
+420 0 B 0 0
+423 0 - 0 0

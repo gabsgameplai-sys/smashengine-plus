@@ -1079,7 +1079,11 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
         const char *anim = brawl_subaction_anim(&s_arena, &f, i);
         u32 sz;
         const u8 *chr = have_mf && anim[0] ? brawl_motion_chr0(&mf, anim, &sz) : NULL;
-        if (chr) sub->clip = match_assets_add_clip(a, brawl_clip_load(&mf.bres, chr, sz, have_sk ? &sk : NULL, NULL));
+        if (chr) {
+            const Clip *cl = brawl_clip_load(&mf.bres, chr, sz, have_sk ? &sk : NULL, NULL);
+            if ((sub->flags & 0x10) && have_sk) brawl_clip_rest_translation(cl, &sk);   // (the bones keep their own lengths: claim brawl.anim.fixed-bone-trans)
+            sub->clip = match_assets_add_clip(a, cl);
+        }
         static char names[4096][40];
         static u32 nnames;
         char *nm = names[nnames++ % SM_ARRAY_COUNT(names)];

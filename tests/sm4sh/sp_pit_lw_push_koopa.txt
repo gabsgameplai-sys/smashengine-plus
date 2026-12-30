@@ -1,0 +1,14 @@
+# pit: down special (Guardian Orbitars) held while Bowser runs into them: the orbitars' zero-damage boxes (weight-set 60) push him back.
+# For the set knockback of a flinchless push on a victim other than Fox (R4-S4-PIT: Fox's pushes all read a weight term of 1.597 where
+# 1.4 x 200 / (79 + 100) gives 1.5642; divergence sm4sh.hit.push-weight-term). Final Destination, items off.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pit_lw_push_koopa.txt out.jsonl --ticks 480
+fighters pit koopa
+stage end
+items off
+
+300 0 - 0 0
+300 1 - -1 0
+345 0 B 0 -1
+347 0 B 0 0
+430 1 - 0 0
+460 0 - 0 0

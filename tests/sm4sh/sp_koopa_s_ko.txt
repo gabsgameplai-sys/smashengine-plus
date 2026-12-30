@@ -1,0 +1,15 @@
+# Bowser runs, stops 21 short of a standing Fox and grabs him with Flying Slam (B forward at 472), the stick held forward: the slam carries
+# both past Final Destination's edge and both are KO'd. Fox must come back on the revival platform and drop to the stage; he was held in the
+# slam's capture through his KO and hung in the air under the platform for good (2026-12-28_184232 bowser-fox note 1258; claim
+# sm4sh.capture.ko-release).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_koopa_s_ko.txt out.jsonl --ticks 1060
+fighters koopa fox
+stage end
+items off
+dummy 1
+
+380 0 - 1 0
+432 0 - 0 0
+472 0 B 1 0
+474 0 - 1 0
+582 0 - 0 0

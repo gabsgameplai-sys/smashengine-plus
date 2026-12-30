@@ -3,6 +3,7 @@
 
 #if SM_PLAYTEST_NOTES
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -886,8 +887,15 @@ static void players_json(const FSession *s, char *out, size_t n)
             // Ultimate), else the native state id; its name from the game's names table
             char id[24];
             json_esc(esc, sizeof esc, hud_state_name(w, e, id, sizeof id));
-            k += (size_t)snprintf(out + k, n - k, ",\"percent\":%.1f,\"x\":%.1f,\"y\":%.1f,\"state\":%d,\"state_name\":\"%s\",\"state_frame\":%u",
-                                  (double)e->fighter.percent, (double)e->posture.pos.x, (double)e->posture.pos.y, (int)hud_state_id(e), esc, e->sm.frame);
+            // (a number that isn't finite is written null: JSON has no NaN, and a fighter at NaN, as one built from bad data was in
+            // the 2026-12-28 playtest, made the whole line unreadable)
+            char num[3][24];
+            const f32 v[3] = { e->fighter.percent, e->posture.pos.x, e->posture.pos.y };
+            for (int j = 0; j < 3; j++)
+                if (isfinite(v[j])) snprintf(num[j], sizeof num[j], "%.1f", (double)v[j]);
+                else snprintf(num[j], sizeof num[j], "null");
+            k += (size_t)snprintf(out + k, n - k, ",\"percent\":%s,\"x\":%s,\"y\":%s,\"state\":%d,\"state_name\":\"%s\",\"state_frame\":%u",
+                                  num[0], num[1], num[2], (int)hud_state_id(e), esc, e->sm.frame);
             // the states before it, newest first: [id, name, ticks since it ended] (while the match records)
             const PlayerState *t = &G.pst[p];
             if (G.rec_on && t->n) {

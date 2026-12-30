@@ -88,7 +88,7 @@ function row(c) {
   const title = c.kind === 'own' ? "the game's own pick" : (c.title || c.ref);
   const cell = (ppm) => el('td', { class: 'pct' + (ppm ? '' : ' zero') }, pct(ppm), el('div', { class: 'bar', style: `width:${ppm / 10000}%` }));
   return el('tr', {},
-    el('td', { class: 'kind' }, el('span', { class: 'tag ' + c.kind }, c.kind === 'song' || c.kind === 'theme' ? 'playlist' : 'game')),
+    el('td', { class: 'kind' }, el('span', { class: 'tag ' + c.kind }, c.kind === 'song' || c.kind === 'theme' ? 'playlist' : c.kind === 'pick' ? 'pick' : 'game')),
     el('td', { class: 'title' }, title, c.artist ? el('span', { class: 'artist' }, ' · ' + c.artist) : null, el('span', { class: 'ref' }, c.ref)),
     cell(c.day_ppm), cell(c.night_ppm));
 }
@@ -110,7 +110,14 @@ function draw() {
     const tail = nplay
       ? el('p', { class: 'note' }, `At night: the game music above ${pct(500000)} in all, the night playlist ${pct(500000)} (${nplay} songs, ${pct(Math.floor(500000 / nplay))} each).`)
       : null;
-    list.append(el('div', { class: 'stage' }, head, t, tail));
+    // by day the stage's game's picked tracks (data/picks.toml [<game>].tracks): half the matches, each as likely
+    const picks = s.candidates.filter((c) => c.kind === 'pick');
+    const day = picks.length
+      ? el('details', { class: 'note' },
+        el('summary', {}, `By day: the game music above ${pct(500000)} in all, the game's picked tracks ${pct(500000)} (${picks.length} tracks, ${pct(picks[0].day_ppm)} each).`),
+        el('table', { class: 'cands' }, ...picks.map(row)))
+      : null;
+    list.append(el('div', { class: 'stage' }, head, t, day, tail));
   }
   // the weird themes' set stages: their own songs, one drawn evenly per match (theme.toml's `music`; read only here)
   const w = $('weird');

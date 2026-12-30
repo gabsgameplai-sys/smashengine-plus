@@ -54,19 +54,19 @@ static void everything(CssLook *l)
             for (int j = 0; j < CSS_LOOK_GAMES; j++) ((f32 *)p)[j] = 0.123456F * (f32)(j + 1) + 0.1F;
             break;
         }
-        l->set |= (CssLookBits)1 << i;
+        css_look_mark(l, i);
     }
 }
 
-// The keys set (CssLook.set is 128 bits: __builtin_popcountll alone counts the low 64).
-static int popcount128(CssLookBits b) { return __builtin_popcountll((unsigned long long)b) + __builtin_popcountll((unsigned long long)(b >> 64)); }
+// The keys set.
+static int popcount128(CssLookBits b) { return css_bits_count(&b); }
 
 int main(int argc, char **argv)
 {
     // --- the defaults: today's look ---
     CssLook d;
     css_look_default(&d);
-    CHECK(d.set == 0);
+    CHECK(!css_bits_any(&d.set));
     for (int g = 0; g < CSS_LOOK_GAMES; g++) CHECK(d.game_sat[g] == kBakeGameSat[g] && d.game_exp[g] == kBakeGameExp[g]);
     // the light preset untouched (x 1, + 0)
     CHECK(d.key == 1.0F && d.fill == 1.0F && d.ambient == 1.0F && d.rim == 1.0F && d.rim_power == 1.0F && d.ao == 1.0F && d.spec == 1.0F);
@@ -165,7 +165,7 @@ int main(int argc, char **argv)
     CHECK(r.comp_rim == bd.comp_rim && r.gap == sd.cell_gap && r.name_size == sd.name_scale);
     // a set key wins over its source
     CssLook s = d;
-    s.comp_rim = 1.5F, s.set |= (CssLookBits)1 << css_look_find("composite", "rim");
+    s.comp_rim = 1.5F, css_look_mark(&s, css_look_find("composite", "rim"));
     css_look_resolve(&s, &bg, &st, &r);
     CHECK(r.comp_rim == 1.5F && r.grade == 0.61F);
 
@@ -190,12 +190,12 @@ int main(int argc, char **argv)
     free(tb);
     // a partial look: only what is set is written; the rest stays unset
     s = d;
-    s.name_blend = CSS_LOOK_BLEND_SCREEN, s.set |= (CssLookBits)1 << css_look_find("name", "blend");
-    s.ishadow = 0.25F, s.set |= (CssLookBits)1 << css_look_find("composite", "inner_shadow");
+    s.name_blend = CSS_LOOK_BLEND_SCREEN, css_look_mark(&s, css_look_find("name", "blend"));
+    s.ishadow = 0.25F, css_look_mark(&s, css_look_find("composite", "inner_shadow"));
     char *tp = css_look_write(&s);
     CHECK(strstr(tp, "\n[name]\nblend = \"screen\"\n") && strstr(tp, "\n[composite]\ninner_shadow = 0.25\n") && !strstr(tp, "\n[tile]\n"));
     css_look_default(&p);
-    CHECK(css_look_parse(&p, tp, err, sizeof err) == 0 && css_look_equal(&p, &s) && p.set == s.set);
+    CHECK(css_look_parse(&p, tp, err, sizeof err) == 0 && css_look_equal(&p, &s) && css_bits_eq(&p.set, &s.set));
     free(tp);
     // hand-written: comments, spacing, a colour as three floats, an enum as its number, the per-game array
     css_look_default(&p);
@@ -248,6 +248,48 @@ int main(int argc, char **argv)
         CHECK(c0[0] > 0.9F && c0[1] < 0.5F && c0[2] < 0.5F && c1[2] > c1[1] && c1[0] > c1[1]);
     }
 
+    // the players' boxes and cursors (2026-12-29): the defaults keep the boxes and the glows as they were, the cursor a triangle and its locked
+    // size up from 0.6; enums by name; keys past the 128th bit set, written and read back
+    css_look_default(&p);
+    CHECK(p.glow_blend == CSS_ROSTER_BM_NORMAL && p.glow_strength == 0.0F && p.glow_gain == 1.0F && p.emblem_blend == CSS_ROSTER_BM_NORMAL &&
+          p.emblem_strength == 0.0F && p.box_fill == CSS_BOX_FILL_PAPER && p.box_alpha == 0.8F && p.box_color[0] == 1.0F && p.box_color[2] == 1.0F);
+    CHECK(p.cursor_shape == CSS_CURSOR_TRIANGLE && p.cursor_locked == 0.8F && p.cursor_edge == 2.2F && p.cursor_edge_color[0] == 0.0F &&
+          p.token_text == CSS_TOKEN_TEXT_BLACK);
+    CHECK(kCssLookKeyCount > 128 && css_look_find("cursor", "token_text") >= 128);
+    CHECK(css_look_parse(&p,
+                         "[panel]\nglow_blend = \"screen\"\nglow_strength = 0.75\nglow_gain = 2\nemblem_blend = \"overlay\"\nemblem_strength = 0.5\n"
+                         "box_fill = \"none\"\nbox_color = \"#FF8000\"\nbox_alpha = 0.3\n[cursor]\nshape = \"arrow\"\nedge = 1\nlocked_size = 1.2\n"
+                         "token_text = \"auto\"\n",
+                         err, sizeof err) == 0);
+    CHECK(p.glow_blend == CSS_ROSTER_BM_SCREEN && p.glow_strength == 0.75F && p.glow_gain == 2.0F && p.emblem_blend == CSS_ROSTER_BM_OVERLAY &&
+          p.emblem_strength == 0.5F && p.box_fill == CSS_BOX_FILL_NONE && p.box_color[0] == 1.0F && p.box_alpha == 0.3F);
+    CHECK(p.cursor_shape == CSS_CURSOR_ARROW && p.cursor_edge == 1.0F && p.cursor_locked == 1.2F && p.token_text == CSS_TOKEN_TEXT_AUTO);
+    CHECK(popcount128(p.set) == 12 && css_look_is_set(&p, css_look_find("cursor", "token_text")));
+    {
+        char *tw = css_look_write(&p);
+        CssLook r;
+        css_look_default(&r);
+        CHECK(tw && strstr(tw, "\n[cursor]\nshape = \"arrow\"\n") && strstr(tw, "box_fill = \"none\"") && css_look_parse(&r, tw, err, sizeof err) == 0 &&
+              css_look_equal(&r, &p) && css_bits_eq(&r.set, &p.set));
+        free(tw);
+        // the theme overrides past bit 128: a diff holds only them, an overlay puts them back, a reset clears the bit
+        CssLook base, d;
+        css_look_default(&base);
+        css_look_diff(&p, &base, &d);
+        CHECK(css_bits_eq(&d.set, &p.set) && d.token_text == CSS_TOKEN_TEXT_AUTO);
+        css_look_overlay(&base, &d);
+        CHECK(css_look_equal(&base, &p));
+        const s32 kt = css_look_find("cursor", "token_text");
+        css_look_reset_key(&base, kt);
+        CHECK(!css_look_is_set(&base, kt) && base.token_text == CSS_TOKEN_TEXT_BLACK && css_look_key_differs(&base, &p, kt));
+    }
+    {
+        CssLook q;
+        css_look_default(&q);
+        CHECK(css_look_parse(&q, "[cursor]\nshape = \"star\"\n[panel]\nbox_fill = \"glass\"\n", err, sizeof err) == 2 && q.cursor_shape == CSS_CURSOR_TRIANGLE &&
+              q.box_fill == CSS_BOX_FILL_PAPER && !css_bits_any(&q.set));
+    }
+
     // --- errors: reported, skipped, the rest applies ---
     css_look_default(&p);
     s32 bad = css_look_parse(&p,
@@ -261,15 +303,15 @@ int main(int argc, char **argv)
 
     // --- equality: the set keys; the bake part by what applies ---
     s = d;
-    s.exposure = 1.0F, s.set |= (CssLookBits)1 << css_look_find("bake", "exposure");   // set to its default
+    s.exposure = 1.0F, css_look_mark(&s, css_look_find("bake", "exposure"));   // set to its default
     CHECK(!css_look_equal(&s, &d) && css_look_bake_equal(&s, &d));
     s.exposure = 1.1F;
     CHECK(!css_look_bake_equal(&s, &d));
     s = d;
-    s.glass = 0.5F, s.set |= (CssLookBits)1 << css_look_find("tile", "glass");   // not a composite-time key
+    s.glass = 0.5F, css_look_mark(&s, css_look_find("tile", "glass"));   // not a composite-time key
     CHECK(css_look_bake_equal(&s, &d));
     s = d;
-    s.backdrop = 0.0F, s.set |= (CssLookBits)1 << css_look_find("tile", "backdrop");
+    s.backdrop = 0.0F, css_look_mark(&s, css_look_find("tile", "backdrop"));
     CHECK(!css_look_bake_equal(&s, &d));
     // the reset: a group back to its defaults, unset
     s = all;
@@ -358,7 +400,7 @@ int main(int argc, char **argv)
             free(f);
         }
     }
-    CHECK(css_look_load(&p, "/nonexistent/look.toml", err, sizeof err) && p.set == 0);   // missing: the default look
+    CHECK(css_look_load(&p, "/nonexistent/look.toml", err, sizeof err) && !css_bits_any(&p.set));   // missing: the default look
     free(t), free(ta);
     if (fails) return fprintf(stderr, "app_look: %d failures\n", fails), 1;
     printf("app_look: ok (%d keys)\n", (int)kCssLookKeyCount);

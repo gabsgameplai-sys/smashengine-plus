@@ -1,0 +1,14 @@
+# Wario rides the Bike and tilts the stick up, slowly (no stick jump), and holds it (S4-SPECIALS-B, the 2026-12-28 playtest: the
+# bike never leaned in ours): the wheelie.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_wario_s_wheelie.txt out.jsonl --ticks 600
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+410 0 - 0 0.3
+413 0 - 0 0.6
+416 0 - 0 1
+470 0 - 0 0

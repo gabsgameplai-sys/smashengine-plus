@@ -162,7 +162,14 @@ const char *const kPtPoolNames[PT_POOL_STATES] = { "", "starting", "booting", "r
 
 bool pt_pool_game(int game)
 {
-    return game == PT_ULTIMATE;
+    return game == PT_ULTIMATE || game == PT_SM4SH;
+}
+
+int pt_pool_depth_for(const PtPoolItem *it, int n, int cur, const int depth[PT_GAMES])
+{
+    for (int i = cur < 0 ? 0 : cur + 1; i < n; i++)
+        if (it[i].waiting) return it[i].game >= 0 && it[i].game < PT_GAMES ? depth[it[i].game] : 0;
+    return 0;
 }
 
 int pt_pool_want(const PtPoolItem *it, int n, int cur, int depth, bool *want)
@@ -208,7 +215,7 @@ void pt_parse_park_out(const char *text, PtParkProgress *p)
         const char *m = strstr(line, "park: ");
         if (m) {
             m += 6;
-            if (!strncmp(m, "Eden ", 5) && strstr(m, " booting in slot ")) {
+            if ((!strncmp(m, "Eden ", 5) || !strncmp(m, "Cemu ", 5)) && strstr(m, " booting in slot ")) {
                 p->launched = true;
                 p->cold = strstr(m, "first boot") != NULL;
             } else if (!strncmp(m, "step ", 5)) {   // "step NAME (one or more words) T s"
@@ -248,6 +255,7 @@ void pt_park_describe(const PtParkProgress *p, double for_s, char *out, size_t n
 {
     static const struct { const char *step, *says; } kSteps[] = {
         { "plugin", "game starting" }, { "system startup", "game starting" }, { "lua2cpp_common", "game starting" },
+        { "game loaded", "game starting" },   // (Cemu: emu_match.py Park.CEMU_BOOT_STEPS)
         { "title", "title screen" }, { "demo taken over", "match loading" }, { "match built", "match loading" },
         { "first fighter frame", "at the match start" },
     };

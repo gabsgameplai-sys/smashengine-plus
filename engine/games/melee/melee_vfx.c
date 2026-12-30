@@ -272,13 +272,15 @@ static bool in_arena(const DataArena *a, DataAddr v, u32 n) { return v >= a->bas
 static u32 R32(const DataArena *a, DataAddr v) { return in_arena(a, v, 4) ? be_u32(data_ptr(a, v)) : 0; }
 static f32 RF(const DataArena *a, DataAddr v) { return in_arena(a, v, 4) ? be_f32(data_ptr(a, v)) : 0.0F; }
 
-static bool load_file(DataArena *a, MeleeDat *d, const char *name)
+// `ndesc` (optional): the archive's effect table length (melee_dat_eftable_count), read from the file's relocations.
+static bool load_file(DataArena *a, MeleeDat *d, const char *name, u32 *ndesc)
 {
     u32 size;
     u8 *buf = melee_read_file(name, &size);
     if (!buf) return false;
     data_arena_init(a, size + (64u << 10));
     bool ok = melee_dat_load(a, buf, size, d);
+    if (ndesc) *ndesc = ok ? melee_dat_eftable_count(buf, size) : 0;
     free(buf);
     return ok;
 }
@@ -287,19 +289,18 @@ static bool bank_load(MeleeVfx *m, u32 b)
 {
     if (b >= 50 || !kBankFile[b] || m->bank[b].loaded) return m->bank[b].loaded;
     MvBank *bk = &m->bank[b];
-    if (!load_file(&bk->arena, &bk->dat, kBankFile[b])) return false;
+    u32 ndesc = 0;
+    if (!load_file(&bk->arena, &bk->dat, kBankFile[b], &ndesc)) return false;
     bk->table = bk->dat.nroots ? bk->dat.roots[0] : 0;
     const DataArena *a = &bk->arena;
     DataAddr ptcl = R32(a, bk->table), texg = R32(a, bk->table + 4);
     // The cmd and texture banks' own offsets are relative to their starts (psInitDataBankLocate
     // relocates them at run time); hand the particle system the data block with the two offsets.
     if (ptcl && texg) mpt_bank_load(&m->ps, b, a->mem, a->used, ptcl - a->base, texg - a->base);
-    // EF_EffectDesc entries from table + 8, up to the first bank block after the table
-    DataAddr lim = a->base + a->used;
-    if (ptcl > bk->table && ptcl < lim) lim = ptcl;
-    if (texg > bk->table && texg < lim) lim = texg;
-    bk->ndesc = lim > bk->table + 8 ? (lim - bk->table - 8) / 20 : 0;
-    if (bk->ndesc > 1000) bk->ndesc = 1000;
+    // EF_EffectDesc entries from table + 8. Bounded by the relocations, not by the first bank block after the table alone: a bank
+    // with no particles (Link's, Peach's, Ness's, Donkey Kong's, ...) has none, and the rest of its file read as descs gave joints
+    // of junk (a rotation of -1.9e18 in Peach's "desc 168").
+    bk->ndesc = ndesc;
     bk->desc = calloc(bk->ndesc ? bk->ndesc : 1, sizeof *bk->desc);
     bk->loaded = true;
     if (b == 0) {
@@ -665,7 +666,7 @@ static MvFighter *fighter_data(MeleeVfx *m, s32 kind)
     if (f->loaded) return f->ftdata ? f : NULL;
     f->loaded = true;
     MeleeDat d;
-    if (!load_file(&f->arena, &d, kMeleeFighters[kind].file)) return NULL;
+    if (!load_file(&f->arena, &d, kMeleeFighters[kind].file, NULL)) return NULL;
     f->ftdata = melee_dat_root(&d, kMeleeFighters[kind].root);
     for (u32 i = 0; i < d.nroots; i++) free(d.root_names[i]);
     free(d.root_names);
@@ -2451,7 +2452,7 @@ MeleeVfx *melee_vfx_create(const MeleeVfxSetup *st, const VfxGpu *gpu)
     }
     load_materials(m, st->stage);
     // PlCo.dat's common data (Fighter_LoadCommonData: ftLoadCommonData's pData): the colour animations (pData[6])
-    if (load_file(&m->co_arena, &m->co_dat, "PlCo.dat")) {
+    if (load_file(&m->co_arena, &m->co_dat, "PlCo.dat", NULL)) {
         m->co_pdata = melee_dat_root(&m->co_dat, "ftLoadCommonData");
         m->ca.a = &m->co_arena;
         m->ca.table = m->co_pdata ? R32(&m->co_arena, m->co_pdata + 6 * 4) : 0;
@@ -2478,6 +2479,8 @@ MeleeVfx *melee_vfx_create(const MeleeVfxSetup *st, const VfxGpu *gpu)
     }
     return m;
 }
+
+const char *melee_vfx_bank_file(u32 bank) { return bank < SM_ARRAY_COUNT(kBankFile) ? kBankFile[bank] : NULL; }
 
 VfxGame melee_vfx_game(MeleeVfx *m)
 {
@@ -2538,7 +2541,7 @@ bool melee_vfx_load_stage_bank(MeleeVfx *m, const char *file)
         memset(bk, 0, sizeof *bk);
         mpt_bank_free(&m->ps, MELEE_VFX_STAGE_BANK, &m->gpu);
     }
-    if (!file || !load_file(&bk->arena, &bk->dat, file)) return false;
+    if (!file || !load_file(&bk->arena, &bk->dat, file, NULL)) return false;
     // ref: gr/grdatfiles.c:grDatFiles_801C6038 (the stage's map_ptcl / map_texg roots), gr/ground.c (psInitDataBankLoad(0x1E, ...))
     DataAddr ptcl = melee_dat_root(&bk->dat, "map_ptcl"), texg = melee_dat_root(&bk->dat, "map_texg");
     const DataArena *a = &bk->arena;

@@ -1,0 +1,16 @@
+# shulk presses B four times (SpecialN, Monado Arts): each press turns the wheel to the next art (Jump, Speed, Shield, Buster), then
+# the last one is taken. The 2026-12-28 evening playtest's "no sound when he switches between the Monado Arts" (R7-S4-DUCKSHULK).
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_shulk_n_cycle.txt out.jsonl --ticks 520
+fighters shulk fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+302 0 - 0 0
+312 0 B 0 0
+314 0 - 0 0
+324 0 B 0 0
+326 0 - 0 0
+336 0 B 0 0
+338 0 - 0 0

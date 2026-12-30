@@ -179,7 +179,7 @@ static void set_state(const VfxState *st, GLint lin)
     glUniform1i(s_v.u_fb, !eft && (st->flags & VFX_FB) ? 1 : 0);
     glUniform1i(s_v.u_mask, !eft && (st->flags & VFX_MASK) ? 1 : 0);
     glUniform1i(s_v.u_eft, eft ? 1 : 0);
-    glUniform1i(s_v.u_eftm, st->eft | st->eft2 << 8);   // (EFT_* bits, EFT2_* from bit 8)
+    glUniform1i(s_v.u_eftm, st->eft | st->eft2 << 8 | (st->mixlin ? 1 << 16 : 0));   // (EFT_* bits, EFT2_* from bit 8, VfxState.mixlin bit 16)
     glUniform4fv(s_v.u_eftk, 1, st->eft_k);   // (a plain op reads the colour gain)
     glUniform1i(s_v.u_lin, lin);
     glUniform4f(s_v.u_soft, 0.0F, 0.0F, 0.0F, 0.0F);   // (vfx_gl_draw sets a soft op's after)

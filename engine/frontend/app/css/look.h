@@ -26,8 +26,33 @@
 #include "meshlook.h"   // the per-game look ([game.<game>] tables)
 #include "sm_types.h"
 
-// One bit per key (kCssLookKeys order); 128 so the table can grow past 64 keys.
-typedef unsigned __int128 CssLookBits;
+// One bit per key (kCssLookKeys order): CSS_LOOK_MAX_KEYS bits, four words (the table outgrew 128 keys on 2026-12-29).
+#define CSS_LOOK_MAX_KEYS 256
+typedef struct CssLookBits { unsigned long long w[CSS_LOOK_MAX_KEYS / 64]; } CssLookBits;
+static inline bool css_bits_get(const CssLookBits *b, int k) { return (b->w[k >> 6] >> (k & 63) & 1u) != 0; }
+static inline void css_bits_put(CssLookBits *b, int k, bool on)
+{
+    const unsigned long long m = 1ull << (k & 63);
+    b->w[k >> 6] = on ? b->w[k >> 6] | m : b->w[k >> 6] & ~m;
+}
+static inline bool css_bits_any(const CssLookBits *b)
+{
+    unsigned long long a = 0;
+    for (int i = 0; i < CSS_LOOK_MAX_KEYS / 64; i++) a |= b->w[i];
+    return a != 0;
+}
+static inline bool css_bits_eq(const CssLookBits *a, const CssLookBits *b)
+{
+    for (int i = 0; i < CSS_LOOK_MAX_KEYS / 64; i++)
+        if (a->w[i] != b->w[i]) return false;
+    return true;
+}
+static inline int css_bits_count(const CssLookBits *b)
+{
+    int n = 0;
+    for (int i = 0; i < CSS_LOOK_MAX_KEYS / 64; i++) n += __builtin_popcountll(b->w[i]);
+    return n;
+}
 
 #ifdef __cplusplus
 extern "C" {
@@ -87,6 +112,12 @@ enum {
     CSS_ROSTER_BM_DIFFERENCE,
     CSS_ROSTER_BM_COUNT
 };
+// The player box's fill ([panel] box_fill): the background's paper at panel fill (the original), the palette's brightest at box_alpha, box_color at
+// box_alpha, or none (the box's outline over whatever is under it).
+enum { CSS_BOX_FILL_PAPER, CSS_BOX_FILL_LIGHT, CSS_BOX_FILL_COLOR, CSS_BOX_FILL_NONE, CSS_BOX_FILL_COUNT };
+// The cursor's shape ([cursor] shape) and its token's text colour ([cursor] token_text).
+enum { CSS_CURSOR_TRIANGLE, CSS_CURSOR_ARROW, CSS_CURSOR_COUNT };
+enum { CSS_TOKEN_TEXT_BLACK, CSS_TOKEN_TEXT_WHITE, CSS_TOKEN_TEXT_AUTO, CSS_TOKEN_TEXT_COUNT };
 // The masked background's extent ([roster] window): the cells holding a fighter (the original), the roster region's hexes (every cell in its
 // rectangle, empty ones and the gaps between them included; with the region's rect shape, its rectangle), or none.
 enum { CSS_ROSTER_WIN_CELLS, CSS_ROSTER_WIN_REGION, CSS_ROSTER_WIN_OFF, CSS_ROSTER_WIN_COUNT };
@@ -161,6 +192,18 @@ typedef struct CssLook {
     // [panel] (added after [colors]: the keys' bits keep their places): the chosen fighter's series emblem inside each player's box
     // (FRONTEND §3.13 "Series emblems"), tinted the port's colour
     f32 emblem, emblem_size, emblem_y;   // its opacity (0 none), its size (x the box's shorter side), its middle's offset down the box (x its height)
+    // [panel] (2026-12-29): the player colour's glows (the box's, the hexes' hover and lock rings) and the series emblem blended onto what is
+    // under them (CSS_ROSTER_BM_*, strength 0: the plain colour as before, 1: the blend alone); the box's fill
+    s32 glow_blend, emblem_blend;
+    f32 glow_strength, emblem_strength;
+    f32 glow_gain;                 // x the player colour's glows' opacity (1: as they were)
+    s32 box_fill;                  // CSS_BOX_FILL_*: the box's paper (panel_fill's alpha, today's), a light fill, box_color, none
+    f32 box_color[3], box_alpha;   // the colour fill's colour, and the light and colour fills' opacity
+    // [cursor] (2026-12-29): the players' cursors
+    s32 cursor_shape;              // CSS_CURSOR_*: a filled triangle (the default) or the arrow it was
+    f32 cursor_edge, cursor_edge_color[3];   // its contrasting edge: width (1080-line px; 0 none) and colour
+    f32 cursor_locked;             // a locked player's cursor, x the free one's size (0.6 until 2026-12-29)
+    s32 token_text;                // CSS_TOKEN_TEXT_*: the "P1" on the player's token: black, white, or by the background's brightness
     CssLookBits set;               // bit per key (kCssLookKeys order): set by the file or an edit
     GameLook game;                 // [game.<game>]: each game's fighters in the match and its portraits (meshlook.h)
 } CssLook;
@@ -196,7 +239,7 @@ extern const s32 kCssLookKeyCount;
 // A game's colour (0 ssb64 .. 4 ultimate; the games page, the slices layout's labels, the roster region, the game themes' accent):
 // a hue per game at saturation 0.55, value 0.95. Out of range: SSB64's.
 void css_game_accent(s32 game, f32 rgb[3]);
-extern const char *const kCssLookGroups[];          // "bake", "grade", "composite", "tile", "name", "panel", "roster", NULL
+extern const char *const kCssLookGroups[];          // "bake", "grade", "composite", "tile", "name", "panel", "roster", "colors", "cursor", NULL
 extern const char *const kCssLookGroupTitles[];     // the studio's headers, in that order
 extern const char *const kCssLookFontNames[];       // "body", "title", "rajdhani", "orbitron", "rajdhani_bold", NULL
 extern const char *const kCssLookBlendNames[];      // "normal", "add", "multiply", "screen", "overlay", "soft_light", "difference", "contrast", "furthest", NULL
@@ -206,7 +249,8 @@ void css_look_default(CssLook *l);
 void *css_look_ptr(CssLook *l, const CssLookKey *k);
 const void *css_look_cptr(const CssLook *l, const CssLookKey *k);
 s32 css_look_find(const char *group, const char *name);   // index in kCssLookKeys, -1
-static inline bool css_look_is_set(const CssLook *l, s32 k) { return (l->set >> k & 1u) != 0; }
+static inline bool css_look_is_set(const CssLook *l, s32 k) { return css_bits_get(&l->set, k); }
+static inline void css_look_mark(CssLook *l, s32 k) { css_bits_put(&l->set, k, true); }   // key k counts as set (its value as it stands)
 // Unset every key of a group (its values back to the constants): the studio's "reset to default".
 void css_look_reset_group(CssLook *l, const char *group);
 void css_look_reset_key(CssLook *l, s32 k);

@@ -42,7 +42,7 @@ typedef struct Sm4shModelMesh {
     char name[64];
     u32 first_group, ngroups;   // its palette groups (parts)
     u8 visible;        // default visibility (the material animations' defaults, else sm4sh_mesh_default_visible)
-    u8 eye, lid;       // "<x>_Eye_VIS": hidden while a "<x>_Blink_VIS" closed-eyelid mesh shows
+    u8 eye, lid;       // "<x>_Eye_VIS": hidden while the "<x>_Blink_VIS" closed-eyelid mesh of the same <x> shows (both: <x>'s key, 0 none)
     u8 skinned;        // bone flag 4
     s16 single_bind;
 } Sm4shModelMesh;
@@ -112,6 +112,8 @@ bool sm4sh_mii_costume(const char *fighter, s32 costume, s32 *folder, const char
 bool sm4sh_mii_head_model(Sm4shFs *fs, s32 cls, bool other, bool hair, RmModel *out);
 // The number of costumes (model/body/c00, c01, ... that exist), 0 if the fighter has none.
 s32 sm4sh_costume_count(Sm4shFs *fs, const char *fighter);
+// The data's colour of select-screen costume slot `slot` (R.O.B.'s first two are swapped: sm4sh_model.c); the slot itself for the rest.
+s32 sm4sh_costume_colour(const char *fighter, s32 slot);
 bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, Sm4shFighterModel *m, char *err,
                                 size_t errlen);
 void sm4sh_fighter_model_free(Sm4shFighterModel *m);
@@ -200,6 +202,8 @@ typedef struct Sm4shStageModel {
     // weighted vertex; -1 none): the asset catalogue's per-bone pieces (sm4sh_assets.h)
     s16 *part_bone;
     u32 npart_bone;
+    f32 (*part_org)[3];            // [npart_bone] each part's bone's place at the pose its vertices are baked at (frame 0), in the folder's space
+    u8 *part_dummy;                // [npart_bone] 1: the part is a "dummy..." mesh (an effect model's carrier: its emitter set rides the bone)
     u8 *part_set;                  // [npart_bone] each RmModel part's light set in light.bin (its folder's model.xmb lightset + 1)
     f32 set_light_k;               // the factor on a light set's colours for the lit draws (their program scales the channel back: 0.25, x 4)
     // an effect model (sm4sh_effect_model_import): its life in frames (the longer of its OMO's and its MTA's frame counts; 0: neither) and
@@ -372,7 +376,7 @@ enum {
 };
 // The art's output version in the import cache (ui_art.c keys "sm4sh/art/<piece>/<kind>/<costume>" by
 // sm4sh_source and this): bump it when what sm4sh_art_import returns changes.
-#define SM4SH_ART_CACHE_VERSION 1u
+#define SM4SH_ART_CACHE_VERSION 2u   // (2: R.O.B.'s first two costumes' art swapped, sm4sh_costume_colour)
 // The UI's name of a fighter folder ("Drmario" for mariod, "Mario" for mario), NULL if none.
 const char *sm4sh_ui_name(const char *fighter);
 bool sm4sh_art_import(Sm4shFs *fs, u32 set, const char *fighter, s32 costume, RmImage *out);
@@ -390,3 +394,7 @@ s32 sm4sh_art_costume_count(Sm4shFs *fs, const char *fighter);
 // The stage select's art (ui/replace/stage) for a stage by its match name ("End_f", "BattleField_f",
 // "end/Gw3", ...; NULL: the Random tile's), STAGE_ART_PREVIEW or STAGE_ART_ICON. Straight sRGB.
 bool sm4sh_stage_select_art(Sm4shFs *fs, const char *stage, s32 which, RmImage *out);
+// A held smash's drawn shake (presentation only; claim sm4sh.vfx.charge-shake): the whole model moves by out[0] across (along the facing)
+// and out[1] up, a fresh offset each tick from the hold's frame 2 on, about 0.33 rms an axis for the whole charge (no growth with it,
+// unlike Ultimate's); false on the hold's first two frames. The same offsets for the same tick and port.
+bool sm4sh_charge_shake(u32 hold_frame, u64 tick, s32 port, f32 out[2]);

@@ -880,7 +880,7 @@ static void picks_take(Netplay *np)
         if (k < nch) memcpy(blob + n, p + 1, (size_t)(l - 1)), n += (size_t)(l - 1);
     }
     SessionPicks *sp = malloc(sizeof *sp);
-    if (n && picks_decode(blob, n, sp) && (sp->games || sp->nstacks)) np->cpicks = sp;
+    if (n && picks_decode(blob, n, sp) && (sp->games || sp->nstacks || sp->ncss)) np->cpicks = sp;
     else {
         if (n) fprintf(stderr, "netplay: the host's stage picks are malformed; the room offers every stage\n");
         free(sp);

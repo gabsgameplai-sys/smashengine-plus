@@ -1301,7 +1301,7 @@ value = "reproduced in engine/frontend/app/hudgame_ssb64.c; strips /tmp/smasheng
 source = "ssb64 src/if/ifcommon.c ifCommonPlayerDamageUpdateDigits, ifCommonPlayerDamageProcDisplay, ifCommonPlayerDamageSetDigitPositions, ifCommonCountdownThread"
 status = "inferred"
 tests = []
-notes = "Read from the decomp; not compared with frames of the game (sidebyside.py has no SSB64 capture: m64probe --frames needs a window)."
+notes = "Read from the decomp; not compared with frames of the game (written when sidebyside.py had no SSB64 capture; it has one since R3-MISC, 2026-12-28: m64probe --offscreen)."
 
 [[claim]]
 id = "ssb64.hud.break-anim"
@@ -1600,3 +1600,84 @@ source = "the decomp's baserom (smashbrothers.us.yaml sha1 e2929e10fccc0aa84e577
 status = "verified"
 tests = ["frontend_library"]
 notes = "libdetect.c detect_n64: a US ROM of 16 MB whose header CRCs differ is named a modified ROM (unsupported, overridable). The CRCs cover the boot code's checksummed region (the first 1 MB after the boot code), so a hack that re-signs its ROM shows; one that changes only data past that region without re-signing would not, and it is still accepted as US 1.0. IMPORT-AUDIT 2026-12-23."
+
+[[claim]]
+id = "ssb64.entry.rules-ghost"
+statement = "A fighter in the match-start entrance (Entry and Appear) is out of the stock rules' reach: the game's blast check skips ghosts, and Captain Falcon's Appear motion puts him 4500 units down and left of the spawn point on its first tick"
+value = "TransN (-4500, -4500) at the first Appear tick; the rules' blast-zone check took a stock on it (every match with rules on, not only Zebes)"
+source = "ssb64 src/ft/ftcommon/ftcommonappear.c ftCommonAppearProcPhysics, src/ft/ftcommon/ftcommondead.c ftCommonDeadCheckInterruptCommon; the playtest replay 2026-12-28_082710_ssb64_captainfalcon"
+status = "confirmed"
+tests = ["ssb64_entry"]
+notes = "reviving_hook (ssb64_game.c) answers true while the entrance runs. The facing the player saw after the respawn (front) was the entrance's own: Appear sets lr 0 and the KO kept it; a KO in play keeps lr +-1 through RebirthDown. ENTRY-OLD 2026-12-28."
+
+[[claim]]
+id = "ssb64.gbi.rgba32-line"
+statement = "An RGBA32 tile's SetTile line counts half the RAM row: red/green and blue/alpha live in the two halves of TMEM, so a row of RAM is twice line x 8 bytes"
+value = "Kirby's entrance star: 16-texel rows, line 4, 64 bytes of RAM per row"
+source = "the RDP's TMEM layout; the Kirby entrance star (gFTDataKirbySpecial2 0x1DA8) decoded as stripes before, a star after"
+status = "confirmed"
+tests = ["ssb64_entry"]
+notes = "ssb64_gbi.c line_mul. ENTRY-OLD 2026-12-28."
+
+[[claim]]
+id = "ssb64.gbi.texgen-mask"
+statement = "A texture-generated draw's image is the tile's mask size (the crystals of Meta Crystal: 16 x 8 of a 160 x 80 SetTileSize window), sampled once over the normal's range"
+value = "Meta Crystal crystals: tile 0 CI4, masks 4 / 3, mirror+clamp, gSPTexture scale 0x400 / 0x200 (16 / 8 texels)"
+source = "frames of the game (m64probe --offscreen, stage metal) against ours before and after: rainbow bands became the game's dull facets"
+status = "confirmed"
+tests = []
+notes = "ssb64_gbi.c tile_texture. ENTRY-OLD 2026-12-28."
+
+
+[[claim]]
+id = "ssb64.gbi.texgen-origin"
+statement = "A texture-generated draw's S and T are the normal against the camera's right and up (the LookAt of syMatrixLookAtReflectF: right = up x look-back, up = look-back x right), mapped 0 .. the gSPTexture scale's texels with T growing toward the camera's up, and then less the tile's origin (SetTileSize uls, ult) like any texture coordinate"
+value = "Meta Crystal's three crystal tiles: uls / ult 0 / 0.5, 1.5 / 0.75, 3 / 0 texels (16 x 8 CI4, scale 0x400 / 0x200); ours had T toward the camera's down and no origin"
+source = "ssb64 src/sys/matrix.c syMatrixLookAtReflectF, src/sys/objdisplay.c (gSPLookAtX / Y); frames of the game (tools/sidebyside.py --game ssb64, rebirth_metal 400, 480) against ours with each of the four ways (origin or not, T up or down): only origin + T up gives the game's pale lime and peach crystal under the platform and its grey-blue one behind the fighters"
+status = "fitted"
+tests = []
+notes = "ssb64_gbi.c open_draw (RmDraw.texmtx[0]), mesh_gl.c's texgen (both backends upload texmtx[0] for an RM_TEXGEN draw now), rm_soft.c. Presentation only. Only Meta Crystal's crystals draw with texgen in the VS scenes looked at (26 draws, all its layer 0); a texgen draw elsewhere (the 1P game's Metal Mario) moves with the same rule, unchecked. R3-MISC."
+[[claim]]
+id = "ssb64.stage.variant-heads"
+statement = "A stage DObj with a plain display list (no DObjDLLink) draws in DL head 0 only, in its own layer: none of its material variants' parts is drawn in another layer"
+value = "Meta Crystal: layer 0's crystals (DObj 1) are drawn once, without the Z-buffer, behind layer 1's crates, girders and platform; Dream Land: the fence behind the stage stays behind the fighters"
+source = "frames of the game (m64probe --offscreen, tests/ssb64/rebirth_metal.txt ticks 400..650 and fx_kirby 450) against ssb64fxshot before and after; src/gr/grdisplay.c dGRDisplayDescs"
+status = "confirmed"
+tests = ["ssb64_models"]
+notes = "ssb64_model.c dobj_part left a variant's heads 2 and 3 unset (0) for a plain dl; ssb64_stage_eval then added part 0 (layer 0's first DObj) to that DObj's layer at heads 2 and 3. On Meta Crystal (layer 1 has 15 material variants) the background crystals were drawn a second time in layer 1 with depth, over the crates and girders (the 2026-12-28 Link playtest's 'drawing on top of each other'); on Dream Land a back fence drew in layer 2, over Fox. Presentation only. R2-OLD."
+
+[[claim]]
+id = "ssb64.model.vertex-cache"
+statement = "A fighter joint's display list may draw triangles with vertices still in the RSP's vertex cache from the joint drawn before it (the parent's list, under the parent's matrix): the joints are rigid, but the seams bend. Those vertices are the ones the previous joint's shown list loaded, not the shock skeleton's or another model part's"
+value = "Kirby: forearms (joints 11, 16) take 18 of their 48 vertices from the upper arms (10, 15); about forty joint lists across the twelve fighters reuse vertices this way"
+source = "frames of the game at 3x (a scratch m64probe build drawing 1920 x 1440, tests/ssb64/fx_kirby.txt ticks 522, 526) against ssb64fxshot before and after; the importer's count of triangles reading cache entries their own list didn't load"
+status = "confirmed"
+tests = ["ssb64_models"]
+notes = "ssb64_model.c ssb64_fighter_model_load_src keeps the vertex cache per joint like the render state (each part of a joint starts from the cache the joint before left, the next joint gets the default part's). Before, the shock's skeleton lists, decoded after a joint's parts, left their vertices for the next joint: Kirby's forearm folded into his body as a flat wedge (the 2026-12-28 Kirby playtest's 'arms geometry looks wrong'). Presentation only; portraits baked before keep the old geometry until they are baked again. R2-OLD."
+
+[[claim]]
+id = "ssb64.gbi.texgen-linear"
+statement = "A draw with G_TEXTURE_GEN and G_TEXTURE_GEN_LINEAR (geometry mode 0x00080000) takes S and T from the arc cosine of the eye-space normal's components, acos(-n) / pi over the gSPTexture scale, where plain G_TEXTURE_GEN takes n / 2 + 1/2; both then less the tile's origin (claim ssb64.gbi.texgen-origin)"
+value = "Meta Crystal: 16 of its 26 texgen draws are linear (geometry mode 0x2E0405), among them the crystal under the right platform; the other 10 (0x260404) are not"
+source = "gbi.h (G_TEXTURE_GEN_LINEAR); the RSP's linear texgen as emulators implement it (s = acos(-x) * 1024 / pi); frames of the game (tools/sidebyside.py --game ssb64 rebirth_metal 480, 630, 760) against ours before and after: the crystal under the right platform's right face olive-brown like the game's (it was mauve) and its centre facet pinker like the game's; the whole frame's mean difference to the game 9.59 -> 9.54 (480), 9.58 -> 9.52 (760)"
+status = "fitted"
+tests = []
+notes = "ssb64_gbi.c sets RM_TEXGEN_LINEAR; mesh_gl.c / mesh_gpu.c pass it in u_tms[0].w (no shader variant), rm_soft.c the same. Presentation only. The crystal's bottom facet is still gold where the game's is pale cyan: the texgen draws are not all explained. No other SSB64 draw the engine has uses texgen (a census over rebirth_star, items_star, items_starrod, items_hammer, specials_samus_n, entry_4p, rebirth_screen found none); Metal Mario, the 1P game's texgen fighter, is not in the engine. R4-OLD."
+
+[[claim]]
+id = "ssb64.fx.dead-explode-colour"
+statement = "The KO blast (efManagerDeadExplodeMakeEffect) colours its model by the player: the child DObj's and the second sibling's MObj take dEFManagerDeadExplodeEnvColorChild / Sibling[player] with MOBJ_FLAG_ENVCOLOR, and that environment colour replaces the one their own display lists set (5136FF, 00FF00)"
+value = "player 0: child A66221, sibling FF624B (the orange-peach column); 1 1FFFA1 / 007EFF; 2 3E6DFF / FFFF00; 3 FB66C7 / 00FF00"
+source = "decomp src/ef/efmanager.c efManagerDeadExplodeMakeEffect; frames of the game (sidebyside --game ssb64 rebirth_metal 652..670, Mario's bottom KO as port 0): a white and peach column; ours drew it green and yellow with the lists' own colours, and orange-peach after"
+status = "confirmed"
+tests = []
+notes = "ssb64_vfx.c live_colour: an Mfx's env_ov now wins over a literal environment colour too, not only over a MObj sentinel. Presentation only. R4-OLD. R5-SND-OLD: ports 1-3 checked against the game too (sidebyside --game ssb64 specials_donkey_cargo_walkoff 827..845, Fox as port 1: a blue column with green edges; rebirth_4p_walkoff 548..560 and 623..631, Donkey Kong as port 2: green; Samus as port 3: cyan with pink edges): the hues match the game's. The screen flash at the blast is claim ssb64.fx.screen-flash; the blast's onset is divergence ssb64.fx.dead-explode-onset."
+
+[[claim]]
+id = "ssb64.fx.screen-flash"
+statement = "The screen flash (ifScreenFlashProcDisplay) is one colour animation for the whole screen, run like a fighter's (ftMainUpdateColAnim on sIFScreenFlashColAnim) and drawn as a prim-colour fill over the scene, color1's alpha x sIFScreenFlashAlpha (0xFF in a VS match). The KO blast sets ScreenFlashDeadExplode (white, alpha 0 to 0x6E over 6 frames, then to 0 over 30) in the same fighter update that makes the blast, so it shows from that frame; a hit with knockback above 160 sets ScreenFlashDamageNormal / Fire / Electric / Ice by its element (ftCommonDamageCheckMakeScreenFlash) during the collision pass, after the interface's update, so it shows from the next frame"
+value = "dGMColScriptsDescs 81..85, priority 60 each (a later one replaces the current one); DamageNormal white 0x46 to 0 over 6, Fire FF8C78 0x50 over 8, Electric 8C8CFF 0x50 over 8, Ice 0080FF 0x8C over 6"
+source = "decomp src/if/ifscreenflash.c, src/gm/gmcolscripts.c dGMColScriptsScreenFlash*, src/ft/ftcommon/ftcommondead.c, ftcommondamage.c ftCommonDamageCheckMakeScreenFlash; frames of the game (tools/sidebyside.py --game ssb64): rebirth_metal 630..660 (a hard hit, then Mario's bottom KO at 647), the mean brightness of a background patch within 1 to 3 levels of the game's on every tick; items_bat 1264..1274 (the bat's hit), within 0.4 levels on every tick once the hit's flash waits a frame (it was one frame early); rebirth_4p_walkoff 548..560 on the tick"
+status = "confirmed"
+tests = ["tests/ssb64/rebirth_metal.txt", "tests/ssb64/items_bat.txt", "tests/ssb64/rebirth_4p_walkoff.txt"]
+notes = "ssb64_vfx.c (Ssb64Vfx.flash, col_run, flash_draw): the blast's flash comes with SSB64_EFX_DEAD_EXPLODE, the hit's with SSB64_EFX_SCREEN_FLASH (ssb64_damage.c, a cosmetic event). Presentation only. The game's option to turn the flash off (is_allow_screenflash) has no setting here; the flash is always on, as the game's default. The game fills (10,10)-(310,230) of its 320x240 frame; ours fills the whole view. R5-SND-OLD."

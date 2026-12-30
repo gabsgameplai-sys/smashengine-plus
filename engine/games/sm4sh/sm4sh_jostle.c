@@ -124,7 +124,7 @@ void sm4sh_jostle_box(World *w, Entity *e)
     // sm4sh.anim.roll-yaw). A back throw likewise: its script turns the thrower in the middle of the motion (Olimar's at
     // frame 7, Donkey Kong's at 15) and the model stays at the facing the throw began with until it ends (pikmin_throw_b
     // 447-486; claim sm4sh.anim.throw-yaw)
-    if (x->status != S4ST_ESCAPE_F && x->status != S4ST_ESCAPE_B && x->status != S4ST_THROW) x->yaw_lr = (s8)e->posture.facing;
+    if (x->status != S4ST_ESCAPE_F && x->status != S4ST_ESCAPE_B && !sm4sh_throwing(x->status)) x->yaw_lr = (s8)e->posture.facing;
 }
 
 static bool jostles(const Entity *e)
@@ -136,6 +136,13 @@ static bool jostles(const Entity *e)
     // (a fighter stepped on pushes nobody while it poses or falls from it: the short hop off it passes through its StepBack without a push,
     // mech_fs_g380 390 .. 393, and over its StepFall, mech_fs_a372_380 389; claim sm4sh.tread.jostle)
     if (x->status >= S4ST_TREAD_JUMP && x->status <= S4ST_TREAD_FALL) return false;
+    // (a thrower pushes nobody and nobody pushes it until its throw's status ends, the released fighter included: over the throw census's
+    // recordings (tests/sm4sh/throw_*) the thrower's jostle energy reads 0 in each of 6418 Throw / ThrowKirby ticks, the thrown fighter's in each
+    // of 3730 after the release, the energy enabled throughout; claim sm4sh.jostle.throw)
+    if (sm4sh_throwing(x->status)) return false;
+    // (nor one on Pac-Man's trampoline or jumping off it, 0xC9 / 0xCA: Fox over Pac-Man at the same x pushes neither until his Fall,
+    // sp_pacman_hi_other 499 .. 539; claim sm4sh.pacman.trampoline-other)
+    if (x->status == 0xC9 || x->status == 0xCA) return false;
     return true;
 }
 
@@ -241,7 +248,9 @@ void sm4sh_jostle_speed(World *w, Entity *e)
     Sm4shExt *x = sm4sh_ext(e);
     Sm4shEnergy *en = &x->en[S4_KE_JOSTLE];
     f32 brake = sm4sh_cp(w, e, CP_JOSTLE_BRAKE);
-    if (x->j_contact) {
+    // (a buried fighter is held in the floor: its own push shows 0 while the other's goes on, vic_wiifit_jab_bury 438; claim sm4sh.damage.bury)
+    if (x->status == S4ST_BURY || x->status == S4ST_BURY_WAIT) en->speed[0] = 0.0F;
+    else if (x->j_contact) {
         f32 v = sm_sqrtf(brake * x->j_ovl);
         if (x->j_lim > 0.0F && v > x->j_lim) v = x->j_lim;
         en->speed[0] = x->j_dir * (v > JOSTLE_SPEED_MAX ? JOSTLE_SPEED_MAX : v);

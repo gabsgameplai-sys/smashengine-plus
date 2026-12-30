@@ -1,0 +1,12 @@
+# R3-S4-MK: pit (port 0) and link (port 1); pit holds guard from tick 370 to 440 (GuardOn, Guard, GuardOff) while the other walks slowly
+# from 366 (a standing-still pair gives tools/sidebyside.py no positions to match the game's frames to ticks). The shield bubble's look
+# (material, colour, alpha, size) per fighter and port against the game's frames (ticks 372-444). Not a simulation test: a rendering reference.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_shield_pit_link.txt out.jsonl --ticks 450
+fighters pit link
+stage end
+items off
+
+366 1 - -0.35 0
+370 0 R 0 0
+440 0 - 0 0
+446 1 - 0 0

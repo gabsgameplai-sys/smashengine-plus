@@ -1,8 +1,8 @@
 """The music page's half of the music tool (tools/music/README.md "Music"; FRONTEND §3.12 "Music (2026-12-23)").
 
-A match's music, every normal theme alike: by day the stage's game music (its picked tracks, data/picks.toml stage_tracks, by the
-game's odds in data/music/game_songs.toml, else the game's own pick); at night a coin between that and one song of the night
-playlist, each playlist song as likely. A weird theme's set stage plays the theme's own `music` instead, listed apart (read only:
+A match's music, every normal theme alike: a coin between the stage's game music (its picked tracks, data/picks.toml stage_tracks,
+by the game's odds in data/music/game_songs.toml, else the game's own pick) and, by day, one of the stage's game's picked tracks
+(data/picks.toml [<game>].tracks), at night one song of the night playlist, each as likely. Nothing on that side: the game music. A weird theme's set stage plays the theme's own `music` instead, listed apart (read only:
 theme.toml's).
 
 The page edits the playlist (playlist.toml beside songs.toml in the content folder: add, remove and reorder any library song) and
@@ -22,16 +22,17 @@ import tomllib
 PLAYLIST_MAX = 32     # THEME_MAX_PLAYLIST
 ID_RE = r'[A-Za-z0-9_\-]{1,47}'
 PLAYLIST_HEADER = """# The night playlist (FRONTEND §3.12 "Music (2026-12-23)"): at night a match plays one of these songs half the time (each as
-# likely), the stage's own game music the other half; by day always the game music. Library song ids (songs.toml), in order.
+# likely), the stage's own game music the other half; by day the game's picked tracks take this half (data/picks.toml). Library song ids (songs.toml), in order.
 # Written by tools/music/musictool.py's music page (/pool.html); hand edits are kept as values, comments are not."""
 
 
-def chances(game_shares, nplay, night):
+def chances(game_shares, nplay, night, npicks=0):
     """Each candidate's chance in millionths (party_music_pool): the game's tracks (their shares in thousandths; all 0 equal; a
-    stage without picked tracks has one, the game's own pick), then the playlist's nplay songs at night."""
+    stage without picked tracks has one, the game's own pick), then the playlist's nplay songs at night or the game's npicks
+    picked tracks by day."""
     ws = list(game_shares) if any(game_shares) else [1] * len(game_shares)
     total = sum(ws)
-    np_ = nplay if night else 0
+    np_ = nplay if night else npicks
     game = 500000 if np_ else 1000000
     return [game * w // total for w in ws] + ([500000 // np_] * np_ if np_ else [])
 

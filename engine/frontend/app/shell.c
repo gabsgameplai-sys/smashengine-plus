@@ -16,6 +16,7 @@
 #include "assetscreen.h"
 #include "ctlroom.h"
 #include "ctlscreen.h"
+#include "devkeys.h"
 #include "shellw.h"
 #include "shell_online.h"
 #include "storage.h"
@@ -1820,8 +1821,15 @@ static void device_page(Shell *sh, UiDrawList *dl)
                 shtxt(dl, nx, y, 3.0F, C_DIM, l1);
                 shtxt(dl, x, y + 4.5F, 3.0F, C_DIM, "ORIGIN");
                 shtxt(dl, nx, y + 4.5F, 3.0F, C_DIM, l2);
+                u8 c[9];
+                if (gcadapter_port_bytes(gc, c)) {   // (the report's bytes as sent: status, the two button bytes; what --input-log writes)
+                    char l3[96];
+                    snprintf(l3, sizeof l3, "%02X  %02X %02X  %02X %02X %02X %02X  %02X %02X", c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
+                    shtxt(dl, x, y + 9.0F, 3.0F, C_DIM, "BYTES");
+                    shtxt(dl, nx, y + 9.0F, 3.0F, C_DIM, l3);
+                }
             }
-            text_fit(dl, x, y + 9.5F, w, 2.6F, C_FAINT, "X+Y+START HELD 3 S ON THE PAD DOES THE SAME");
+            text_fit(dl, x, y + 14.0F, w, 2.6F, C_FAINT, "X+Y+START HELD 3 S ON THE PAD DOES THE SAME");
         } else if (at >= 0 && d[at].rt_port >= 0) {
             // tools/padrouter holds the adapter (docs/PLAYTEST.md): it takes each port's origin itself
             text_fit(dl, x, y, w, 2.8F, C_FAINT, "PADROUTER: THE ROUTER TAKES THE ORIGIN (X+Y+START HELD 3 S ON THE PAD)");
@@ -1882,7 +1890,7 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
 {
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "SETTINGS");
     shtxt(dl, 8.0F, 16.0F, 2.8F, C_FAINT, "THIS COMPUTER ONLY: NOTHING HERE REACHES THE GAME'S STATE. SAVED AS YOU GO");
-    const s32 ntabs = sh->debug ? OV_SECTIONS : OV_DEBUG;
+    const s32 ntabs = devkeys_on() ? OV_SECTIONS : OV_DEBUG;   // (the DEBUG tab goes with the developer keys: devkeys.h)
     if (sh->settings_tab < 0 || sh->settings_tab >= ntabs) sh->settings_tab = 0;
     if (sh->page) {
         sh->settings_tab = (sh->settings_tab + sh->page + ntabs) % ntabs;

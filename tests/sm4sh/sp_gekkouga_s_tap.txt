@@ -1,0 +1,12 @@
+# gekkouga walks toward a standing Fox and taps B forward (SpecialS, Shadow Sneak) out of the walk: the shadow runs ahead, he appears at it
+# and strikes. The 2026-12-28 evening playtest's "the side special does not work properly" (R7-S4-DUCKSHULK). (B pressed with the stick's
+# first push from neutral walks in the game and starts the special late: the stick is pushed 4 ticks before.)
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_gekkouga_s_tap.txt out.jsonl --ticks 560
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+376 0 - 1 0
+380 0 B 1 0
+382 0 - 0 0

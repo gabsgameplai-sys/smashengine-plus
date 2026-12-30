@@ -9,6 +9,7 @@
 #include "sm_be.h"
 #include "sm_assets.h"   // SM_GAME_*
 #include "sm_gamefile.h"
+#include "sm_lock.h"
 
 #ifdef SM4SH_HAVE_ZSTD
 #include <zstd.h>
@@ -250,11 +251,19 @@ bool sm4sh_wua_read(Sm4shWua *w, u32 node, u64 off, void *out, u64 n)
     if (off > fs || n > fs - off) return false;
     u8 *o = out;
     u64 p = fo + off;
+    // The block cache, the compressed block's buffer and the file's position are shared by every reader of the archive,
+    // and the app reads it from several threads at once (importer jobs, and the main thread's HUD, signs, names and
+    // effects). Unguarded, two reads interleaved and handed one of them another file's bytes or a block half decoded:
+    // a match's assets built from them (a fighter's motions, its params) gave T-posed or vanishing fighters and moves
+    // without gravity, different from one launch to the next (playtest 2026-12-28, docs/PLAYTEST.md §16). One block
+    // under the lock at a time, so a long read never holds another thread for more than a block.
     while (n) {
+        sm_lock(SM_LOCK_SM4SH_WUA);
         const u8 *b = block(w, p / WUA_BLOCK);
-        if (!b) return false;
         u64 in = p % WUA_BLOCK, k = WUA_BLOCK - in < n ? WUA_BLOCK - in : n;
-        memcpy(o, b + in, (size_t)k);
+        if (b) memcpy(o, b + in, (size_t)k);
+        sm_unlock(SM_LOCK_SM4SH_WUA);
+        if (!b) return false;
         o += k, p += k, n -= k;
     }
     return true;

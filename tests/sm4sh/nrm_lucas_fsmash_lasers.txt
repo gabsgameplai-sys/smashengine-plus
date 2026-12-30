@@ -1,0 +1,29 @@
+# Lucas's forward smash reflecting Fox's blaster (R8-S4-REFLECT; divergence sm4sh.pk.bat-reflector: the swing's reflect
+# window, 610 .. 628). Lucas at -60 swings at 600 where he stands; Fox at 60 taps B every 4 ticks from 580 to 612: lasers
+# before, through and after the window.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_lucas_fsmash_lasers.txt out.jsonl --ticks 760
+fighters lucas fox
+stage end
+items off
+
+580 1 B 0 0
+581 1 - 0 0
+584 1 B 0 0
+585 1 - 0 0
+588 1 B 0 0
+589 1 - 0 0
+592 1 B 0 0
+593 1 - 0 0
+596 1 B 0 0
+597 1 - 0 0
+600 0 A 1 0
+600 1 B 0 0
+601 1 - 0 0
+602 0 - 0 0
+604 1 B 0 0
+605 1 - 0 0
+608 1 B 0 0
+609 1 - 0 0
+612 1 B 0 0
+613 1 - 0 0
+# --ticks 760

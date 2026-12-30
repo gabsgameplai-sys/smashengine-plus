@@ -20,7 +20,7 @@ static const Diamond kBody = { .top = 16.0F, .bottom = 0.0F, .side_y = 8.0F, .le
 
 #define CLIFF_STOP_INSET 0.11F      // a cliff stop stands this far in from the floor's end
 #define CLIFF_RUN_OFF_STICK 0.75F   // the stick past this toward the end runs off it (fitted range: 0..1)
-#define CLIFF_SLIDE_OFF_SPEED 1.0F  // a knockback slide this fast runs off it (fitted range: 0.444..1.316)
+#define CLIFF_SLIDE_OFF_SPEED 0.9F  // a knockback slide this fast runs off it (bracket 0.863 .. 0.901: claim sm4sh.ground.cliff-stop)
 #define CLIFF_LEAVE_Y 0.01F
 #define OTTOTTO_INSET 0.96F
 
@@ -52,8 +52,12 @@ void sm4sh_set_situation(World *w, Entity *e, Situation s)
         e->coll.ignore_line = -1;   // a platform dropped through counts again
         x->air_frames = 0;          // (instance int 0x55; and flag 0x59 lets the next ledge catch be intangible)
         x->cliff_xlu_ok = 1;
+        sm4sh_msc_air_use_reset(w, e);   // (a special's use per air time given back: claim sm4sh.special.air-use)
+        x->air_hi_n = 0;
     } else if (s == SM_LEDGE) {     // a ledge catch gives the jumps back
+        sm4sh_msc_air_use_reset(w, e);
         x->jump_count = 0;
+        x->air_hi_n = 0;   // (and Egg Throw's full rise: assumed, not recorded; claim sm4sh.yoshi.hi-rise-halves)
         x->speed_y_stable_frame = 0;
     } else if (s == SM_AIR) {
         if (x->jump_count < 1) x->jump_count = 1;
@@ -77,6 +81,8 @@ static bool floor_end(const World *w, const Entity *e, s32 dir, f32 *x_end)
     *x_end = p.x;
     return true;
 }
+
+bool sm4sh_floor_end(const World *w, const Entity *e, s32 dir, f32 *x_end) { return floor_end(w, e, dir, x_end); }
 
 // ref: msc script_686 calls it (sys 0x1A selector 0x2726, native): the floor ends less than d
 // ahead of the fighter, with a reach past d (claim sm4sh.ground.ottotto: the MSC asks for 0.86;
@@ -158,10 +164,14 @@ static void speed_y_stable(World *w, Entity *e)
 // dodges and rolls, the guard, the ground attacks, the grab and throw, the aerials' landing, Rebound and
 // the taunts (Ultimate's status_pre_* kinds, claim sm4sh.ground.correct-kind: the rolls of
 // edges_roll_mario stop 0.11 in from the edge as the squats' do).
+#define ROLL_EDGE_HOLD 0.8F   // (Yoshi's Egg Roll: below this past the floor's end the step stops at it, a tick; Tier 4, fitted)
 static bool cliff_stop(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     if (sm4sh_msc_status(w, e, x->status)) {
+        // Yoshi's Egg Roll sets kind 2 every frame (sys 0x1A 0x2710) yet runs off the floor's end with the stick held on, and stops there with it let
+        // go (sp_yoshi_s_roll_hold 468: off the stage; sp_yoshi_s_roll 470: held at 86.79): the kind 3 rule; claim sm4sh.yoshi.roll-edge
+        if (sm4sh_msc_s4y_roll_status(w, e) == 7) return false;
         u8 k = x->mw.ground_correct;
         return k == 2 || k == 9 || k == 10;
     }
@@ -174,6 +184,8 @@ static bool cliff_stop(World *w, Entity *e)
     case S4ST_ATTACK_HI4_START: case S4ST_ATTACK_HI4_HOLD: case S4ST_ATTACK_HI4:
     case S4ST_ATTACK_LW4_START: case S4ST_ATTACK_LW4_HOLD: case S4ST_ATTACK_LW4:
     case S4ST_CATCH: case S4ST_CATCH_DASH: case S4ST_CATCH_TURN: case S4ST_CATCH_PULL: case S4ST_CATCH_DASH_PULL: case S4ST_CATCH_WAIT: case S4ST_THROW:
+    case S4ST_THROW_KIRBY:   // (its pre's kind 2, as Throw's: msc script_1135)
+    case S4ST_LANDING_FALL_SPECIAL:   // (its pre's kind 2, msc script_978: stopped at the end with the stick held on, es_mario_upb_hold 377)
     case S4ST_LANDING_ATTACK_AIR: case S4ST_REBOUND: case S4ST_APPEAL: case S4ST_DOWN_STAND: case S4ST_DOWN_ROLL: case S4ST_DOWN_ATTACK: case S4ST_PASSIVE_FB:   // (the tech roll stops at the edge: mech_tech_roll_r 528, 86.79; DownStand: msc script_944 init_settings kind 2)
         return true;
     default:
@@ -196,12 +208,13 @@ static Diamond ground_body(const Sm4shExt *x)
 
 // The floor's end a running fighter leaves by: the Run with the stick held on toward it leaves the floor on the tick its position passes the
 // end (Peach 0.047 past FD's left end at -86.947, mech_ceil_peach 320), inside the rules' 0.1 line slop that keeps every other fighter on
-// (EnvRules.line_slop_run; Ultimate's run brake has the same, ult_run_off_slop). Claim sm4sh.ground.run-off-end
+// (EnvRules.line_slop_run; Ultimate's run brake has the same, ult_run_off_slop). The Walk too: Mario walking on from a stop at the end
+// leaves it 0.006 past (es_mario_upb_hold 403). Claim sm4sh.ground.run-off-end
 f32 sm4sh_run_off_slop(const World *w, const Entity *e)
 {
     (void)w;
     const Sm4shExt *x = sm4sh_cext(e);
-    return x->status == S4ST_RUN && x->pad.stick[0] * (f32)e->posture.facing > CLIFF_RUN_OFF_STICK ? 0.01F : 0.0F;
+    return (x->status == S4ST_RUN || x->status == S4ST_WALK) && x->pad.stick[0] * (f32)e->posture.facing > CLIFF_RUN_OFF_STICK ? 0.001F : 0.0F;
 }
 
 static void env_update(World *w, Entity *e)
@@ -230,6 +243,9 @@ static void env_update(World *w, Entity *e)
         return;
     }
     if (!world_stage(w)) return;
+    // a buried fighter (Bury, BuryWait) stands sunk below its floor by the status's ground offset (GroundModule 0x1A 7, msc script_1771): the
+    // correction leaves it where it is (claim sm4sh.damage.bury)
+    if (e->situation == SM_GROUND && (x->status == S4ST_BURY || x->status == S4ST_BURY_WAIT)) return;
     if (e->situation == SM_GROUND) {
         // The MSC's ground correct kinds (init_settings): 2 (cliff_stop above) stops at the floor's
         // end; 3 (Wait, Walk, Dash, Run, RunBrake, the turns, Ottotto) stops there too unless the stick
@@ -239,9 +255,11 @@ static void env_update(World *w, Entity *e)
         f32 dx = e->posture.pos.x - e->posture.pos_prev.x;
         f32 dir = dx >= 0.0F ? 1.0F : -1.0F;
         bool kind3 = !cliff_stop(w, e);
-        // a fast knockback slide (the damage energy moving the fighter that way) runs off too: Fox's Landing
-        // out of a shine's launch slides off FD at 1.316 a frame with the stick let go, while slides at
-        // 0.444 (hits_smash_000) and 0.35 (hits_grab) stop (fitted; claim sm4sh.ground.cliff-stop)
+        // a fast knockback slide (the damage energy moving the fighter that way) runs off too, in Wait or Landing alike: R.O.B.'s
+        // Landing slides off FD at 0.901 a frame with the stick let go (sp_robot_lw_pick 762), Fox's at 0.908 (sp_bayonetta_fsmash_weave
+        // 450) and 1.316 (proj_shine_hit), while 0.863 (nrm_sonic_x_fsmash 419) and slower stop. A fighter's own slide (a landing's
+        // carried air speed, on the motion energy) stops at any speed recorded, 1.045 (es_mario_land_fast) included: only the stick
+        // pushes it off (es_mario_land_hold). Claim sm4sh.ground.cliff-stop
         bool run_off = kind3 && (x->pad.stick[0] * dir >= CLIFF_RUN_OFF_STICK ||
                                  (((x->en_on >> S4_KE_DAMAGE) & 1) && x->en[S4_KE_DAMAGE].speed[0] * dir >= CLIFF_SLIDE_OFF_SPEED));
         // the knockdown (DownBound, DownWait: msc script_920 / 934, ground correct kind 1) never stops at the floor's end: it slides off
@@ -270,14 +288,53 @@ static void env_update(World *w, Entity *e)
         // Pac-Man's Pac-Jump start (ground correct kind 0) and Fire Hydrant (kind 5) leave the floor from the status's second tick: the game's
         // ground module reads such a fighter as in the air (sp_pacman_hi 381, sp_pacman_lw 381; claim sm4sh.pacman.liftoff)
         // (the Fire Hydrant's only at its start: he lands on the hydrant later in the status and stays there, sp_pacman_lw 407 .. 426)
+        // (Shulk's Air Slash, 0x154, from the ground: its rise flag sets kind 5 and his root motion in x and y (sm4sh_kinetic.c, kinetic 0x42); the
+        // step that rises leaves the floor, 6.563 over FD at the motion's frame 11, sp_shulk_hi_ground_one 311; claim sm4sh.shulk.hi-ground-rise)
+        if (x->mw.ground_correct == 5 && x->kinetic_type == 0x42 && e->posture.pos.y > e->posture.pos_prev.y && sm4sh_msc_approx(w, e) &&
+            !strcmp(sm4sh_char(w, e)->base.name, "shulk")) {
+            sm4sh_set_situation(w, e, SM_AIR);
+            return;
+        }
+        // (Charizard's Flare Blitz blown back, 0x159: kind 5 and the gravity energy's 2.5 up; in the air from its second tick, sp_lizardon_s_hit 412
+        // y 2.4; claim sm4sh.lizardon.blitz-recoil)
+        if (x->mw.ground_correct == 5 && x->status_frame >= 1.0F && sm4sh_msc_s4x_blitz_blown(w, e)) {
+            sm4sh_set_situation(w, e, SM_AIR);
+            return;
+        }
+        if (sm4sh_msc_s4y_bomb(w, e) && x->mw.ground_correct == 5 && x->status_frame >= 1.0F) {   // (Yoshi Bomb's start: the same liftoff, sm4sh_msc_sys_s4y.c)
+            sm4sh_set_situation(w, e, SM_AIR);
+            return;
+        }
         if (sm4sh_msc_s4q_fighter(w, e) && x->status_frame >= 1.0F &&
             (x->status == sm4sh_char(w, e)->msc_first + 2 || (x->status == sm4sh_char(w, e)->msc_first + 3 && x->status_frame < 2.0F) ||
              (x->status == 0x15D && x->mw.ground_correct == 5))) {   // (and the Power Pellet's move, kind 5: sp_pacman_s_hold 421, s_tap 403)
             sm4sh_set_situation(w, e, SM_AIR);
             return;
         }
+        // Samus's Screw Attack from the ground (0x154: set_correct kind 5 and the motion energy's air type on frame 5): in the air on that tick, as
+        // Pac-Man's and Yoshi's starts above, and the climb the ground frames held back comes with it: the tick's rise is TransN's from the status's
+        // start, not from the last frame (gfx_samus_looks 385: the game's situation reads air after the status's main, the motion energy 11.80 =
+        // TransN 0 .. 5, where frame 4 .. 5 alone is 7.37; ours had stayed on the floor through the whole rise; claim sm4sh.samus.screw-liftoff)
+        if (x->status == 0x154 && x->mw.ground_correct == 5 && sm4sh_msc_status(w, e, x->status) && !strcmp(sm4sh_char(w, e)->base.name, "samus")) {
+            Sm4shEnergy *en = &x->en[S4_KE_MOTION];
+            const f32 all = (sm4sh_trans_at(w, e, x->motion, x->frame).y - sm4sh_trans_at(w, e, x->motion, 0.0F).y) * sm4sh_fp(w, e, SM4SH_FP_SIZE);
+            e->posture.pos.y += all - en->speed[1];
+            en->speed[1] = en->prev[1] = all;
+            sm4sh_set_situation(w, e, SM_AIR);
+            return;
+        }
+        // (Yoshi's Egg Roll run off with the stick held on: a step that passes the floor's end by less than 0.8 stops at the end that tick and leaves from
+        // there the next: 0.42 and 0.77 past stood a tick at -86.79 (sp_yoshi_s_turn_412 447, _turn_425 467), 0.83 .. 2.68 past left at once
+        // (sp_yoshi_s_roll_left12 418, _left 420, sp_yoshi_s_roll_hold 468, sp_yoshi_s_turn 456, _turn_fast 481); claim sm4sh.yoshi.roll-edge)
+        if (run_off && sm4sh_msc_s4y_roll_status(w, e) == 7 && dx != 0.0F) {
+            f32 xe;
+            const s32 to = dx > 0.0F ? 1 : -1;
+            const f32 past = floor_end(w, e, to, &xe) ? (e->posture.pos.x - xe) * (f32)to : 0.0F;
+            if (past > 0.0F && past < ROLL_EDGE_HOLD) run_off = false;
+        }
         if (!env_ground(w, e, run_off ? SM_EDGE_RUN_OFF : SM_EDGE_STOP)) {
             sm4sh_set_situation(w, e, SM_AIR);
+            if (sm4sh_msc_s4y_roll_status(w, e) == 7) sm4sh_msc_s4y_roll_air(w, e, true);   // (Yoshi's Egg Roll goes on in the air: sm4sh_msc_sys_s4y.c)
             e->posture.pos.y += CLIFF_LEAVE_Y;   // the first airborne record stands 0.02 above FD (claim sm4sh.ground.leave-y)
             return;
         }
@@ -323,7 +380,21 @@ static void env_update(World *w, Entity *e)
             // (sp_metaknight_s_miss 415 .. 463: the probe's ground flag stays down at y 0.01; claim sm4sh.s4p.drill-air; Pac-Man's Pac-Jump and Fire Hydrant leave the floor the same way, sp_pacman_hi 381)
             f32 sp[2];
             sm4sh_sum_speed(e, sp);
-            bool hover = sm4sh_msc_status(w, e, x->status) && (x->mw.ground_correct == 5 || (x->mw.ground_correct == 0 && sm4sh_msc_s4q_fighter(w, e))) && (sm4sh_msc_s4p_fighter(w, e) || sm4sh_msc_s4q_fighter(w, e)) && sp[1] >= 0.0F;
+            bool hover = sm4sh_msc_status(w, e, x->status) && (x->mw.ground_correct == 5 || (x->mw.ground_correct == 0 && sm4sh_msc_s4q_fighter(w, e))) && (sm4sh_msc_s4p_fighter(w, e) || sm4sh_msc_s4q_fighter(w, e) || sm4sh_msc_s4y_bomb(w, e)) && sp[1] >= 0.0F;
+            // ThrowKirby's flight (ground correct kind 5 / 0, msc script_1139): the floor stops the fall and the fighter stays in the air, going on in
+            // the motion until it rises again (Meta Knight's and Charizard's up throws: throw_metaknight_u 438, throw_lizardon_u 466 .. 478 at y 0.01,
+            // the situation air; Kirby's lands for six ticks, throw_kirby_u 459 .. 464: divergence sm4sh.throw.kirby-land)
+            if (x->status == S4ST_THROW_KIRBY && x->kinetic_type == 0x12) {
+                hover = true;
+                // the step that met the floor goes as far along as it went down before it: Kirby's forward throw comes down at 449 from 4.97 by
+                // (0.879, -6.463) and moves 0.669 on, the next tick's (0.684, -1.914) from the floor 0.0025 (throw_kirby_f; the sim's 0.674 and 0;
+                // claim sm4sh.throw.kirby-status)
+                if (sp[1] < 0.0F) {
+                    f32 fr = (e->posture.pos_prev.y - e->posture.pos.y) / -sp[1];
+                    fr = fr < 0.0F ? 0.0F : fr > 1.0F ? 1.0F : fr;
+                    e->posture.pos.x = e->posture.pos_prev.x + (e->posture.pos.x - e->posture.pos_prev.x) * fr;
+                }
+            }
             if (!hover) sm4sh_set_situation(w, e, SM_GROUND);
         }
     }

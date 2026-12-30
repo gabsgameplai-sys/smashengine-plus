@@ -1757,6 +1757,7 @@ static bool win_span(const MeshGpu *g, const u32 *parts, u32 nparts, const MeshV
             const RmDraw *d = &g->d[p->first_draw + k];
             if (!d->count) continue;
             if (g_msh.skip_g == g && p->first_draw + k < g_msh.skip_n && g_msh.skip[p->first_draw + k]) continue;
+            if (mesh_layer_skips(g_msh.layer_on, g_msh.layer, g_msh.nlayers, k)) continue;   // (mesh_set_part_layer)
             if (!v->no_depth) {
                 const int dp = d->layer == 2 ? 1 : d->layer == 3 ? 0 : ((d->flags & RM_BLEND) || d->layer == 1) ? 2 : 0;
                 if ((dp == 0 && v->xlu_only) || (dp >= 1 && v->opa_only)) continue;
@@ -1895,6 +1896,7 @@ static void mesh_gpu_draw_impl(MeshGpu *g, const u32 *parts, u32 nparts, const M
                 int dp = d->layer == 2 ? 1 : d->layer == 3 ? 0 : ((d->flags & RM_BLEND) || d->layer == 1) ? 2 : 0;
                 if ((pass < 3 && dp != pass) || !d->count) continue;
                 if (g_msh.skip_g == g && p->first_draw + k < g_msh.skip_n && g_msh.skip[p->first_draw + k]) continue;   // (mesh_set_draw_skip)
+                if (mesh_layer_skips(g_msh.layer_on, g_msh.layer, g_msh.nlayers, k)) continue;   // (mesh_set_part_layer)
                 u32 fr = rc && g->dreg ? g->dreg[p->first_draw + k] : 0;
                 RmDraw flat_d;
                 s32 fsrc = RM_CSRC_NONE;
@@ -2016,6 +2018,12 @@ static void mesh_gpu_draw_impl(MeshGpu *g, const u32 *parts, u32 nparts, const M
                     put(mp, U_cc0a, c0a, 16);
                     put(mp, U_cc1c, c1c, 16);
                     put(mp, U_cc1a, c1a, 16);
+                    if (d->flags & RM_TEXGEN) {   // (the N64 texgen's placing of the image: its tile's origin, RmDraw.texmtx[0])
+                        const f32 *mm = d->texmtx[0];
+                        const f32 ts[4] = { mm[0], mm[1], mm[2], (d->flags & RM_TEXGEN_LINEAR) ? 1.0F : 0.0F }, tt[4] = { mm[3], mm[4], mm[5], 0.0F };
+                        put(mp, U_tms, ts, 16);
+                        put(mp, U_tmt, tt, 16);
+                    }
                     const f32 prim[4] = { d->prim[0] / 255.0F, d->prim[1] / 255.0F, d->prim[2] / 255.0F, d->prim[3] / 255.0F };
                     const f32 env[4] = { d->env[0] / 255.0F, d->env[1] / 255.0F, d->env[2] / 255.0F, d->env[3] / 255.0F };
                     put(mp, U_prim, prim, 16);

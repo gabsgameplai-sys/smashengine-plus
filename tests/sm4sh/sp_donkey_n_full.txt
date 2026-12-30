@@ -1,0 +1,13 @@
+# donkey holds B from 330 (Giant Punch's charge to the full swing count), lets go at 500, stands with the full charge to 640 and presses B
+# (the full punch): the playtest's "when the neutral special fully charges there is a steam effect and a body glow", 2026-12-28_144808 note 2
+# (R6-S4-DKKIRBY).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_donkey_n_full.txt out.jsonl --ticks 760 --fxlog out.jsonl.fx --sndlog out.jsonl.snd
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+330 0 B 0 0
+500 0 - 0 0
+640 0 B 0 0
+643 0 - 0 0

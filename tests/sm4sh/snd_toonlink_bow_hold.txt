@@ -1,0 +1,10 @@
+# Toon Link holds B 160 ticks at spawn: the bow's full draw (SpecialN, a 20-frame loop) holds through several passes before the shot.
+# A sound reference (the game's sound calls and mix, tools/sm4sh_sndcmp.py): its sound script plays Special_N02 once a pass.
+#   probes/cemu/run_probe.py tests/sm4sh/snd_toonlink_bow_hold.txt out.jsonl --ticks 560 --sndlog --wav
+fighters toonlink fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 0
+460 0 - 0 0

@@ -8,6 +8,7 @@
 #include "sm4sh_game.h"
 
 #define S4_HBF_COLLATERAL (1u << 30)   // Hitbox.flags: a collateral box, which skips the fighter its owner holds (sm4sh_hit.c op_hitbox)
+#define S4_HBF_NO_ORBITAR_STOP (1u << 29)   // Hitbox.flags: a Special_Hitbox with argument 35 at 0 (the rapid jab's boxes): on Pit's orbitars it drains them without a stop (sm4sh_damage.c resolve_shield)
 
 extern const HitRules kSm4shHitRules;
 // The cross-game boundary (sm_xhit.h): Smash 4's side (sm4sh_hit.c), and the victim's rules on an XHit
@@ -102,6 +103,8 @@ f32 sm4sh_stale_take(Entity *atk, s32 move, u32 instance);
 f32 sm4sh_stale_damage(const World *w, const Entity *atk, const Hitbox *hb);
 // An anchored limb's hit stops its owner `frames` (sm4sh_damage.c; the motion holds, no creep).
 void sm4sh_attack_stop_plain(World *w, Entity *e, s32 frames);
+// DamageModule add_damage (sys 0x24 9): the fighter's own damage, logged as the probe logs it (sm4sh_damage.c)
+void sm4sh_self_damage(World *w, Entity *e, f32 amount);
 void sm4sh_on_clank(World *w, Entity *other, u32 ho, Entity *self, u32 hs);
 void sm4sh_grab_phase(World *w, Entity *e);
 bool sm4sh_catched_drain(const World *w, const Entity *atk, const Entity *vic);   // atk's box on the fighter its Nosferatu holds (sm4sh_damage.c)
@@ -114,6 +117,7 @@ void sm4sh_xg_let_go(World *w, Entity *g, u8 how);
 bool sm4sh_xg_capturable(const World *w, const Entity *v, const Entity *g);
 bool sm4sh_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt);
 void sm4sh_xg_capture(World *w, Entity *v, const Entity *g);
+void sm4sh_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 Vec3 sm4sh_xg_hold_anchor(const World *w, const Entity *v);
 void sm4sh_xg_held_hit(World *w, Entity *v, const XHit *h);
 void sm4sh_xg_release(World *w, Entity *v, u8 how, const XHit *h);
@@ -129,6 +133,7 @@ bool sm4sh_throw_script(World *w, Entity *e, u32 opcode, const u32 *p, u32 np);
 // Hitlag (StopModule) at the start of the tick, after the controller: true while the fighter is stopped
 // (its status, motion and energies hold; an attacker's motion creeps on; a victim's SDI).
 bool sm4sh_hitstop_tick(World *w, Entity *e);
+void sm4sh_reverse_tick(World *w, Entity *e);   // (a cape's turn, sm4sh_damage.c reverse_hit)
 // The attacker's creep through a stop (after sm4sh_hitstop_tick said stopped): its motion and root motion.
 void sm4sh_creep_move(World *w, Entity *e);
 // Out of a stop: the hitstun count, and on the first tick after the damage stop DI and ASDI.
@@ -162,6 +167,7 @@ bool sm4sh_special_capture_foreign(World *w, Entity *g, Entity *v, u32 action); 
 bool sm4sh_inhale_victim_status(s32 s);
 bool sm4sh_inhale_enter(World *w, Entity *e, s32 status);
 void sm4sh_inhale_follow(World *w, Entity *e);
+void sm4sh_capture_ko(World *w, Entity *e);   // a KO ends the hold the fighter is held in (sm4sh_inhale.c)
 bool sm4sh_inhale_main(World *w, Entity *e);
 bool sm4sh_inhale_timed(const World *w, const Entity *g);
 bool sm4sh_inhale_hidden(const World *w, const Entity *e);
@@ -171,6 +177,10 @@ bool sm4sh_inhale_sys(struct Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *r
 void sm4sh_inhale_exec(World *w, Entity *e);
 bool sm4sh_capture_hip_place(World *w, Entity *e);
 void sm4sh_capture_hip_after(World *w, Entity *v);   // its place at the throw itself (the launch applied: sm4sh_damage.c throw_hit)   // thrown out of an oriented link: placed by its HipN this tick, no move (sm4sh_inhale.c)
+bool sm4sh_egg_lay_inside(const Entity *e);                  // in Egg Lay's egg (0xED; sm4sh_inhale.c)
+void sm4sh_egg_lay_damage(World *w, Entity *e, f32 dealt);  // a hit on it: the break nearer (sm4sh_inhale.c)
+void sm4sh_egg_lay_stop_tick(Entity *e);                     // a tick of its fighter's stop: the break counts on (sm4sh_inhale.c)
+#define S4_EGG_DAMAGE_MUL 0.66F                               // the share of a hit's damage the egg's fighter takes (claim sm4sh.yoshi.egg-hit)
 bool sm4sh_capture_victim(const Entity *v);   // in one of the other specials' capture statuses (sm4sh_inhale.c kVictims)
 bool sm4sh_capture_held_by(const World *w, const Entity *v, const Entity *atk);   // held in another special's capture by atk (sm4sh_inhale.c)
 bool sm4sh_capture_throw_keeps(const World *w, const Entity *v);                   // a throw's hit on it deals its damage only

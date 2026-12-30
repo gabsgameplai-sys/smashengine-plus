@@ -987,7 +987,18 @@ static void olm_collide(World *w, Entity *e)
         break;
     }
     case ULT_PK_PULL_LAND:
-        if (a->pkw[4] >= 24) set_status(w, e, ULT_PK_TURN);
+        if (a->pkw[4] >= 24) {
+            // R3-ULT-LOOKS (claim ult.pikmin.pull-land-turn): it turns round only when its queue place is behind it; one already on its place waits. The entrance's
+            // second Pikmin, 0.01 from its place, waits from 182 in the game (gfx_entry_pacman_pikmin) where ours turned (182 .. 189) and stepped a record the wrong way;
+            // the third, 4.8 short behind, turns (199 .. 206) in both. SM_ULT_PIK_LANDTURN=1: always turned as before
+            Entity *own = world_entity(w, e->art.spawner);
+            const f32 tx = own ? own->posture.pos.x - (f32)own->posture.facing * kOlmSlot[olm_rank(w, e)] : e->posture.pos.x;
+            // (one short of it ahead walks straight on: the first, 4.1 short, is in GROUND_FOLLOW from 164 with no turn)
+            const f32 ahead = (tx - e->posture.pos.x) * (f32)e->posture.facing;
+            if (!own || getenv("SM_ULT_PIK_LANDTURN") || ahead < -0.5F) set_status(w, e, ULT_PK_TURN);
+            else if (ahead > 0.5F) set_status(w, e, ULT_PK_FOLLOW);
+            else set_status(w, e, ULT_PK_WAIT);
+        }
         break;
     case ULT_PK_CLING_REMOVE: {
         f32 fd = 0.0F;
@@ -1042,6 +1053,13 @@ static void olm_collide(World *w, Entity *e)
         if (a->pkw[4] >= 1) set_status(w, e, ULT_PK_TURN);
         break;
     case ULT_PK_TURN: {
+        if (a->pkw[4] >= 8 && a->path_hist[30][0] > 1.5F) {   // (the turn on its place: it waits facing him, R3-ULT-LOOKS)
+            Entity *own = world_entity(w, e->art.spawner);
+            if (own) e->posture.facing = own->posture.pos.x >= e->posture.pos.x ? 1 : -1;
+            a->path_hist[30][0] = 0.0F;
+            set_status(w, e, ULT_PK_WAIT);
+            break;
+        }
         if (a->pkw[4] >= 8 && a->path_hist[30][0] > 0.5F) { olm_follow_resume(w, e); break; }   // (a turn of the queue's follow: it goes on in the same model, w39e)
         if (a->pkw[4] >= 8) {
             Entity *own = world_entity(w, e->art.spawner);
@@ -1059,8 +1077,17 @@ static void olm_collide(World *w, Entity *e)
         if (own) {
             f32 tx = own->posture.pos.x - (f32)own->posture.facing * kOlmSlot[olm_rank(w, e)];
             if ((tx > e->posture.pos.x ? tx - e->posture.pos.x : e->posture.pos.x - tx) < 0.01F) {
-                e->posture.facing = own->posture.pos.x >= e->posture.pos.x ? 1 : -1;   // (it waits facing him)
-                set_status(w, e, ULT_PK_WAIT);
+                const s32 face = own->posture.pos.x >= e->posture.pos.x ? 1 : -1;
+                // R3-ULT-LOOKS (claim ult.pikmin.pull-land-turn): on its place facing away from him it turns round first (TURN, 8 records), then waits facing him:
+                // the entrance's third Pikmin, walked back to its place, turns 219 .. 226 in the game and waits facing him from 227; ours snapped round at 218
+                // and the walk's last records showed its back to him. SM_ULT_PIK_LANDTURN=1: as before
+                if (face != e->posture.facing && !getenv("SM_ULT_PIK_LANDTURN")) {
+                    set_status(w, e, ULT_PK_TURN);
+                    a->path_hist[30][0] = 2.0F;   // (the turn ends in WAIT facing him: case ULT_PK_TURN)
+                } else {
+                    e->posture.facing = face;   // (it waits facing him)
+                    set_status(w, e, ULT_PK_WAIT);
+                }
             }
         }
         break;

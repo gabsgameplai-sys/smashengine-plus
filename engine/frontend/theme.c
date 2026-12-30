@@ -1912,6 +1912,10 @@ bool theme_songlib_track(SongLib *lib, s32 game, const char *id, SessionSong *ou
     if (game < 0 || game >= MGAME_COUNT) return false;
     const SongLibTrack *t = lib_track(lib, game, id);
     const char *title = t && t->title[0] ? t->title : NULL;
+    // the shipped table's (data/music/track_equiv.toml, gamedata.h: a player's machine has no inventory, and the table names the
+    // tracks the inventory knows only by a code, "R03_ELECTRO"), else the inventory's
+    char eq[SONG_TEXT];
+    if (!title && gamedata_track_title(game, id, eq, sizeof eq)) title = eq;
     if (!title && lib) {
         const SongLibInv *inv = inv_load(lib, game);
         for (s32 i = 0; inv && i < inv->n && !title; i++)

@@ -6,6 +6,10 @@
 
 #include "ui/results_pool.h"
 
+// The ticks the bot watches the victory screen before its START (what the screens' START tick was until 2026-12-29: tests and tools time
+// their checks over the results by it).
+#define BOT_RESULTS_WATCH 90u
+
 void bot_init(Bot *b, s32 stream)
 {
     memset(b, 0, sizeof *b);
@@ -228,11 +232,14 @@ PadFrame bot_pad(Bot *b, const FSession *fs)
             if (menu_press(b)) f.buttons = PAD_A;
             break;
         }
-        s32 game = b->game >= 0 && (c->games & (1u << b->game)) ? b->game : c->default_game;
+        const s32 sq = b->nseq > 0 ? (s32)(fs->st.match_count % (u32)b->nseq) : -1;   // (a sequence: this match's entry)
+        const s32 bg = sq >= 0 ? b->seq_game[sq] : b->game;
+        const char *const bf = sq >= 0 ? b->seq_fighter[sq] : b->fighter;
+        s32 game = bg >= 0 && (c->games & (1u << bg)) ? bg : c->default_game;
         // CPU players to set (Bot.cpus): a token in hand is placed on cpu_fighter first; then A on the next port's CPU tag
         if (m->carry[p] >= 0 && css_is_cpu(m, m->carry[p])) {
             s32 q = m->carry[p];
-            const char *id = b->cpu_fighter ? b->cpu_fighter : b->fighter ? b->fighter : "mario";
+            const char *id = b->cpu_fighter ? b->cpu_fighter : bf ? bf : "mario";
             s32 cc = session_cell_find_in(c, id, game);
             if (cc < 0) cc = session_cell_find(c, id);
             if (cc < 0) cc = 0;
@@ -252,8 +259,8 @@ PadFrame bot_pad(Bot *b, const FSession *fs)
         }
         if (adding) break;
         // the fighter's cell in that game (the slices layout: its game's slice; merged: its one cell)
-        s32 cell = session_cell_find_in(c, b->fighter ? b->fighter : "mario", game);
-        if (cell < 0) cell = session_cell_find(c, b->fighter ? b->fighter : "mario");
+        s32 cell = session_cell_find_in(c, bf ? bf : "mario", game);
+        if (cell < 0) cell = session_cell_find(c, bf ? bf : "mario");
         if (cell < 0) cell = 0;
         // A lock on the wrong fighter or game (a stray press) is undone first.
         if (m->ready[p] && (m->game[p] != game || m->pick[p] != cell)) {
@@ -316,12 +323,13 @@ PadFrame bot_pad(Bot *b, const FSession *fs)
         if (p == 0 && !fsession_barrier_waiting(fs) && fs->st.timer > SEVENT_LEAD + SEVENT_READ_AT + 40u && menu_press(b)) f.buttons = PAD_A;
         break;
     case SESSION_LOADING: b->start_sent = 0, b->stage_on = 0; break;
-    case SESSION_RESULTS: // the next theme's popup, then START once it is accepted
+    case SESSION_RESULTS: // the next theme's popup, then START a moment in
         if (fs->st.party.popup != PARTY_POPUP_NONE) {
             popup(b, fs, &f);
             break;
         }
-        if (p == 0 && fs->st.timer >= results_pool_screen(&fs->st)->start_tick && edge) f.buttons = PAD_START;
+        // (a person watching the screen a moment: START is taken from its first tick, ResultsScreen.start_tick, but the bot waits BOT_RESULTS_WATCH)
+        if (p == 0 && fs->st.timer >= results_pool_screen(&fs->st)->start_tick && fs->st.timer >= BOT_RESULTS_WATCH && edge) f.buttons = PAD_START;
         break;
     case SESSION_MATCH: {
         u64 t = fs->st.tick - fs->st.phase_tick;

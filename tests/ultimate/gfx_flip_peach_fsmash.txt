@@ -1,0 +1,15 @@
+# peach facing left (placed): forward smash three times (C-stick toward her facing), for the pan / club / racket she draws facing left (their
+# <name>FLIP meshes, claim ult.model.flip-twin). Final Destination, items off, an idle Fox to her left.
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_flip_peach_fsmash.txt out.jsonl --ticks 640
+fighters peach fox
+stage end
+items off
+dummy 1
+place 300 0 30 0 -1
+place 300 1 -40 0 1
+340 0 - 0 0 -1 0
+343 0 - 0 0 0 0
+440 0 - 0 0 -1 0
+443 0 - 0 0 0 0
+540 0 - 0 0 -1 0
+543 0 - 0 0 0 0

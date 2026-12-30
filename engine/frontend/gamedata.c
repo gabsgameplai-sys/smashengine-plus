@@ -292,6 +292,8 @@ bool gamedata_load_picks(const char *path, const char *data_dir)
     free(p);
     // the game songs' odds beside them (data/music/game_songs.toml)
     gamedata_load_game_songs(NULL, data_dir);
+    // and the songs' copies in the other games (data/music/track_equiv.toml: the games' picked tracks, and the titles of the tracks the matches play)
+    gamedata_load_track_equiv(NULL, data_dir);
     return ok || !explicit_path;
 }
 
@@ -321,6 +323,37 @@ bool gamedata_load_game_songs(const char *path, const char *data_dir)
     free(gs);
     return !explicit_path;
 }
+
+// The same song in several games (data/music/track_equiv.toml; picks.h TrackEquiv), NULL none: each pick plays from its own game only.
+static TrackEquiv *s_equiv;
+
+const TrackEquiv *gamedata_track_equiv(void) { return s_equiv; }
+
+bool gamedata_load_track_equiv(const char *path, const char *data_dir)
+{
+    char def[1024], err[400];
+    bool explicit_path = path != NULL;
+    free(s_equiv);
+    s_equiv = NULL;
+    if (!path) {
+        snprintf(def, sizeof def, "%s/music/track_equiv.toml", data_dir ? data_dir : "data");
+        path = def;
+        FILE *f = fopen(path, "rb");
+        if (!f) return true;   // none: no copies
+        fclose(f);
+    }
+    TrackEquiv *t = malloc(sizeof *t);
+    if (trackequiv_load(t, path, err, sizeof err) == 0) {
+        fprintf(stderr, "track equiv: %s: %d songs\n", path, (int)t->n);
+        s_equiv = t;
+        return true;
+    }
+    fprintf(stderr, "track equiv: %s; each picked track plays from its own game only\n", err);
+    free(t);
+    return !explicit_path;
+}
+
+bool gamedata_track_title(s32 game, const char *id, char *out, size_t n) { return trackequiv_title(s_equiv, game, id, out, n); }
 
 // The stage select's stage list (data/stage_select.toml; picks.h StageList), NULL none: no stacks.
 static StageList *s_stagelist;
@@ -377,7 +410,8 @@ bool gamedata_resolve_picks(const SessionContent *c, SessionPicks *out)
     if (s_songs) picks_set_meta(out, s_songs);
     picks_set_music(out, s_game_songs);
     stagelist_resolve(s_stagelist, c, out);
-    return out->games != 0 || out->nstacks != 0;
+    picks_set_css(out, s_picks, s_equiv);
+    return out->games != 0 || out->nstacks != 0 || out->ncss != 0;
 }
 
 int gamedata_content(SessionContent *c, const Manifest *m, u32 flags, char *err, size_t errlen)

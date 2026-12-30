@@ -1,0 +1,11 @@
+# Rendering reference (R7-S4-MEWMARTH): Falco's Blaster on the ground facing Fox (B held from 378: his ground SpecialN's shots), for the shots'
+# start and their streak's draw, for tools/sidebyside.py (the 2026-12-28 playtest's "lasers slightly too high and too narrow, not from his gun").
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (the bullets' places and lives match the trace).
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_blaster_falco_ground.txt out.jsonl --ticks 520
+fighters falco fox
+stage end
+items off
+dummy 1
+
+378 0 B 0 0
+430 0 - 0 0

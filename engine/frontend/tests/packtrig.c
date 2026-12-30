@@ -21,6 +21,7 @@
 #define MATCH_TICKS 3900   // the countdown plus ~60 s of play
 #define ROLL_AT 1900
 #define ROLL_LEN 240
+_Static_assert(ROLL_LEN < PACKTRIG_RING, "the forced rollback must be one the detector's ring replays exactly (packtrig.h \"Rollback\")");
 
 static Manifest s_manifest;
 static SessionContent s_content;

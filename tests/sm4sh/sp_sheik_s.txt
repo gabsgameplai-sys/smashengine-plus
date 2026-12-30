@@ -1,0 +1,10 @@
+# sheik taps B forward (SpecialS, Burst Grenade) far from an idle Fox: the grenade on its chain, thrown and pulled back, and its blast
+# (R7-S4-PEACHZELDA).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sheik_s.txt out.jsonl --ticks 640 --sndlog out.jsonl.snd
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+400 0 B 1 0
+402 0 - 0 0

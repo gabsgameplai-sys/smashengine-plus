@@ -16,6 +16,7 @@
 //   brawltool GAME artpose NAME GROUP MOTION FRAME [BONE...]  an article's model (the Etc ARC's group: brawl_files.h)
 //                                          posed by its MOTION-th CHR0 (-1 rest) at FRAME, root = identity
 //   brawltool GAME clips NAME               decode every CHR0 in the motion file; one line each
+//   brawltool GAME restsweep NAME [VS|-] [BONE..]  bones each CHR0 moves off the rest skeleton, whether that is drawn (flag 0x10), keyed on VS's
 //   brawltool GAME script NAME SUB [THREAD] a subaction's script (THREAD main|gfx|sfx|other, default main)
 //                                          as core IR; SUB is an index or animation name
 //   brawltool GAME articles NAME [N]        the data header's article structs (word, id, group, bone, counts) and, for article N,
@@ -31,6 +32,7 @@
 //   brawltool GAME scripts [NAME]           translate every script of one fighter, or of all fighters and
 //                                          Fighter.pac; report decode problems and unknown events
 //
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -703,6 +705,7 @@ static int cmd_pose(Ctx *c, const char *name, const char *sub, f32 frame, int nb
     u32 sz;
     const u8 *chr = anim && anim[0] ? brawl_motion_chr0(&m, anim, &sz) : NULL;
     const Clip *clip = chr ? brawl_clip_load(&m.bres, chr, sz, &sk, NULL) : NULL;
+    if (flags & 0x10) brawl_clip_rest_translation(clip, &sk);   // (as the match loads it: claim brawl.anim.fixed-bone-trans)
     Skeleton core = brawl_skeleton_core(&sk);
     static Mat43 w[SM_MAX_BONES];
     u32 n = brawl_skel_pose_clip(&core, clip, frame, (s16)sk.trans_n, (flags & 0x04) != 0, NULL, w);
@@ -751,6 +754,94 @@ static int cmd_clips(Ctx *c, const char *name)
     printf("%s: %d CHR0, %d with problems, %d with unmapped nodes (skeleton %s)\n", m.path, n, bad, unm, have_sk ? path : "none");
     if (have_sk) brawl_skeleton_free(&sk);
     brawl_motion_close(&m);
+    return 0;
+}
+
+// restsweep NAME [VS|-] [BONE..]: every CHR0 of NAME's motion file against NAME's rest skeleton: per bone, the largest distance
+// of its animated translation from the bone's rest translation and of its scale from 1, over the clip's frames, for bones off by
+// more than 0.05. "drawn" says whether that translation reaches the model: the subactions playing the CHR0 with animation flag
+// 0x10 keep the bones under HipN at their rest translation (brawl_clip_rest_translation, claim brawl.anim.fixed-bone-trans):
+// "rest (0x10)" when every subaction naming it has the flag, "some" when only some do, "no subaction" when none names it. With VS
+// (another fighter), "keyed on VS" marks a translation that is VS's rest translation of the same-named bone at every frame (an
+// animation made on the other fighter's skeleton: Luigi's on Mario's). Ends with a count of the rows drawn off rest.
+static int cmd_restsweep(Ctx *c, const char *name, const char *vs, char **bones, int nb)
+{
+    const BrawlFighterFiles *ff = fighter_arg(name), *fv = vs ? fighter_arg(vs) : NULL;
+    if (!ff || (vs && !fv)) return 1;
+    BrawlFighterData f;
+    BrawlMotionFile m;
+    BrawlSkeleton sk, sv;
+    char path[256];
+    if (!load_fighter(c, ff, &f)) return 1;
+    if (!brawl_motion_open(&c->fs, ff, &m) || !brawl_fighter_skeleton(&c->fs, ff, &sk, path, sizeof path)) {
+        fprintf(stderr, "brawltool: no motion file or skeleton\n");
+        brawl_fighter_free(&f);
+        return 1;
+    }
+    bool have_v = fv && brawl_fighter_skeleton(&c->fs, fv, &sv, path, sizeof path);
+    s32 hip = brawl_skeleton_find(&sk, "HipN");
+    int n = brawl_bres_count(&m.bres, "AnmChr(NW4R)"), rows = 0, drawn_off = 0;
+    for (int i = 0; i < n; i++) {
+        const char *nm;
+        u32 sz;
+        const u8 *chr = brawl_bres_file(&m.bres, "AnmChr(NW4R)", i, &nm, &sz);
+        const Clip *clip = chr ? brawl_clip_load(&m.bres, chr, sz, &sk, NULL) : NULL;
+        if (!clip) continue;
+        u32 subs = 0, fixed = 0;
+        for (u32 k = 0; k < f.nsubactions; k++) {
+            if (strcmp(brawl_subaction_anim(&c->arena, &f, k), nm)) continue;
+            DataAddr fl = brawl_subaction_flags(&c->arena, &f, k);
+            subs++;
+            if (fl && (data_ptr(&c->arena, fl)[1] & 0x10)) fixed++;
+        }
+        for (u32 j = 0; j < sk.nbones; j++) {
+            if ((s32)j == sk.trans_n) continue;
+            bool want = nb == 0;
+            for (int k = 0; k < nb; k++)
+                if (!strcmp(bones[k], sk.bone[j].name)) want = true;
+            if (!want) continue;
+            const AnimTrack *t[3], *s[3];
+            bool any = false;
+            for (int a = 0; a < 3; a++) {
+                t[a] = anim_find_track(clip, (u16)j, (u8)(SM_CH_TRA_X + a));
+                s[a] = anim_find_track(clip, (u16)j, (u8)(SM_CH_SCA_X + a));
+                any |= t[a] || s[a];
+            }
+            if (!any) continue;
+            const f32 *rest = &sk.bone[j].trans.x;
+            s32 vj = have_v ? brawl_skeleton_find(&sv, sk.bone[j].name) : -1;
+            const f32 *vrest = vj >= 0 ? &sv.bone[vj].trans.x : NULL;
+            f32 dt = 0, ds = 0, dv = 0, worst = 0;
+            for (f32 fr = 0; fr <= clip->length + 0.5F; fr += 1.0F) {
+                f32 e = 0, ev = 0;
+                for (int a = 0; a < 3; a++) {
+                    f32 v = t[a] ? anim_track_eval(t[a], fr) : rest[a];
+                    e += (v - rest[a]) * (v - rest[a]);
+                    if (vrest) ev += (v - vrest[a]) * (v - vrest[a]);
+                    f32 sc = s[a] ? anim_track_eval(s[a], fr) : 1.0F;
+                    if (fabsf(sc - 1.0F) > ds) ds = fabsf(sc - 1.0F);
+                }
+                if (e > dt) dt = e, worst = fr;
+                if (ev > dv) dv = ev;
+            }
+            dt = sqrtf(dt);
+            dv = sqrtf(dv);
+            if (dt <= 0.05F && ds <= 0.05F) continue;
+            bool below = false;
+            for (s32 a = sk.bone[j].parent; hip >= 0 && a >= 0 && (u32)a < sk.nbones && !below; a = sk.bone[a].parent) below = a == hip;
+            const char *drawn = !subs ? "no subaction" : !below || dt <= 0.05F || !fixed ? "drawn" : fixed == subs ? "rest (0x10)" : "some";
+            if (subs && strcmp(drawn, "rest (0x10)")) drawn_off++;
+            rows++;
+            printf("  %-24s %-12s trans off rest by %6.3f (frame %3g)  scale off 1 by %5.3f  %-12s%s%s\n", nm, sk.bone[j].name, (double)dt, (double)worst,
+                   (double)ds, drawn, vrest && dv < 0.01F && dt > 0.05F ? "  keyed on " : "", vrest && dv < 0.01F && dt > 0.05F ? vs : "");
+        }
+        brawl_clip_free(clip);
+    }
+    printf("%s: %d CHR0, %d bone rows off rest, %d of them drawn off rest\n", m.path, n, rows, drawn_off);
+    if (have_v) brawl_skeleton_free(&sv);
+    brawl_skeleton_free(&sk);
+    brawl_motion_close(&m);
+    brawl_fighter_free(&f);
     return 0;
 }
 
@@ -1708,7 +1799,7 @@ int main(int argc, char **argv)
 {
     if (argc < 3) {
         fputs("usage: brawltool GAME info|ls [FILTER]|extract PATH OUT [CHILD[/CHILD..]]|arc PATH|fighter NAME|common|skeleton NAME|\n"
-              "       subactions NAME|clip NAME SUB [JOINT]|clips NAME|script NAME SUB [THREAD]|\n"
+              "       subactions NAME|clip NAME SUB [JOINT]|clips NAME|restsweep NAME [VS|-] [BONE..]|script NAME SUB [THREAD]|\n"
               "       action NAME ID [exit]|section [NAME]|scripts [NAME]|params [NAME|common] [-v]|stage NAME|check|\n"
               "       adventure [LEVEL [TAG|-a|--svg OUT]]\n", stderr);
         return 2;
@@ -1782,6 +1873,8 @@ int main(int argc, char **argv)
         rc = cmd_pose(&c, argv[3], argv[4], (f32)atof(argv[5]), argc - 6, argv + 6);
     } else if (!strcmp(cmd, "clips") && argc > 3) {
         rc = cmd_clips(&c, argv[3]);
+    } else if (!strcmp(cmd, "restsweep") && argc > 3) {
+        rc = cmd_restsweep(&c, argv[3], argc > 4 && strcmp(argv[4], "-") ? argv[4] : NULL, argv + 5, argc > 5 ? argc - 5 : 0);
     } else if (!strcmp(cmd, "script") && argc > 4) {
         rc = cmd_script(&c, argv[3], argv[4], argc > 5 ? argv[5] : NULL, false, false);
     } else if (!strcmp(cmd, "action") && argc > 4) {

@@ -28,6 +28,7 @@ enum {
 #define G_FOG 0x00010000u
 #define G_LIGHTING 0x00020000u
 #define G_TEXTURE_GEN 0x00040000u
+#define G_TEXTURE_GEN_LINEAR 0x00080000u
 #define G_MW_SEGMENT 0x06
 enum { G_IM_FMT_RGBA, G_IM_FMT_YUV, G_IM_FMT_CI, G_IM_FMT_IA, G_IM_FMT_I };
 enum { G_IM_SIZ_4b, G_IM_SIZ_8b, G_IM_SIZ_16b, G_IM_SIZ_32b };
@@ -306,6 +307,12 @@ static u32 resolve(const Gbi *g, u32 a)
 // Texel size in bits and bytes per row for a format.
 static u32 siz_bits(u32 siz) { return 4u << siz; }
 
+// RGBA32 keeps each texel's red and green in the low half of TMEM and blue and alpha in the high half, so a tile's `line` (and a
+// load's extent) counts half of the 4 bytes a texel takes in RAM: a row is twice `line` words of RAM (the Kirby entrance star's
+// 16-texel rows have line 4: 64 bytes, not 32). Read as 32 bytes, its rows overlapped and the star came out as stripes.
+// (ref: the RDP's TMEM layout for G_IM_SIZ_32b; claim ssb64.gbi.rgba32-line)
+static u32 line_mul(u32 siz) { return siz == G_IM_SIZ_32b ? 2u : 1u; }
+
 // Where TMEM byte `tb` came from in RAM, 0 if nothing loaded it.
 static u32 tmem_src(const GbiState *s, u32 tb)
 {
@@ -314,7 +321,7 @@ static u32 tmem_src(const GbiState *s, u32 tb)
         if (!l->used || tb < (u32)l->tmem * 8 || tb >= (u32)l->tmem_end * 8) continue;
         u32 rel = tb - (u32)l->tmem * 8;
         if (l->block) return l->src + rel;
-        u32 lb = (u32)l->line * 8;
+        u32 lb = (u32)l->line * 8 * line_mul(l->siz);
         if (!lb) return 0;
         return l->src + ((u32)l->ult + rel / lb) * l->row_bytes + (((u32)l->uls * siz_bits(l->siz)) >> 3) + rel % lb;
     }
@@ -407,8 +414,15 @@ static s32 tile_texture(Gbi *g, u32 t, u16 *tw, u16 *th)
         if (!(tl->cmt & 2)) h = 1u << tl->maskt;
         else map_t = (1u << tl->maskt) < h;
     }
+    // A texture-generated draw (the crystals of Meta Crystal) samples the mask's own size, once over the normal's range: the
+    // 16 x 8 image of the 160 x 80 window its SetTileSize names, not that window read through the mirror ten times over
+    // (rainbow bands). (ref: the RSP's texgen: S, T span the gSPTexture scale, which the masks' size matches; claim ssb64.gbi.texgen-mask)
+    if ((s->geom & G_TEXTURE_GEN) && tl->masks && tl->maskt) {
+        w = 1u << tl->masks, h = 1u << tl->maskt;
+        map_s = map_t = false;
+    }
     if (w > 1024 || h > 1024 || w == 0 || h == 0) return -1;
-    u32 line = (u32)tl->line * 8;
+    u32 line = (u32)tl->line * 8 * line_mul(tl->siz);
     if (!line) line = (w * siz_bits(tl->siz) + 63) / 64 * 8;
     u32 key = 2166136261u;
     u32 src0 = tmem_src(s, (u32)tl->tmem * 8);
@@ -559,6 +573,9 @@ static void open_draw(Gbi *g)
     }
     if (((s->om_h >> 12) & 3) == 0) d->flags |= RM_FILTER_POINT;
     if (s->geom & G_TEXTURE_GEN) d->flags |= RM_TEXGEN;
+    // G_TEXTURE_GEN_LINEAR: S, T from the arc cosine of the normal's components (the RSP's acos table; ref: gbi.h), not the
+    // components themselves: Meta Crystal's background crystals (claim ssb64.gbi.texgen-linear)
+    if ((s->geom & (G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR)) == (G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR)) d->flags |= RM_TEXGEN_LINEAR;
     memcpy(d->prim, s->prim, 4);
     memcpy(d->env, s->env, 4);
     memcpy(d->fog, s->fog, 4);
@@ -593,6 +610,15 @@ static void open_draw(Gbi *g)
             if (k == 0) {
                 d->texgen_scale[0] = (f32)(s->tex_s >> 6) ;
                 d->texgen_scale[1] = (f32)(s->tex_t >> 6);
+            }
+            // A texture-generated draw: S, T from the normal against the camera's right and up (the LookAt of syMatrixLookAtReflectF,
+            // objdisplay.c), 0 .. the gSPTexture scale's texels, with T growing toward the camera's up (the shader's (0.5 x + 0.5,
+            // 0.5 y + 0.5)), less the tile's origin (SetTileSize's uls, ult) as every texture coordinate is. Meta Crystal's three
+            // crystal tiles start 0, 1.5 and 3 texels in: without the origin and with T the other way up they sampled other facets
+            // (the crystal under the platform bright yellow where the game's is pale lime and peach). claim ssb64.gbi.texgen-origin
+            if (k == 0 && (s->geom & G_TEXTURE_GEN)) {
+                d->texmtx[0][0] = 1.0F, d->texmtx[0][1] = 0.0F, d->texmtx[0][2] = -(f32)tl->uls / 4.0F / (f32)tw;
+                d->texmtx[0][3] = 0.0F, d->texmtx[0][4] = 1.0F, d->texmtx[0][5] = -(f32)tl->ult / 4.0F / (f32)th;
             }
         }
     }
@@ -956,7 +982,7 @@ static void exec(Gbi *g, u32 w0, u32 w1, u32 *pc, bool *stop)
             l.line = t->line;
             l.src = s->timg;
             l.row_bytes = ((u32)s->timg_w * siz_bits(s->timg_siz) + 7) / 8;
-            l.tmem_end = (u16)(t->tmem + rows * t->line);
+            l.tmem_end = (u16)(t->tmem + rows * t->line * line_mul(l.siz));
             (void)lrs;
         }
         // Newest last; drop older loads this one fully covers.

@@ -1,0 +1,9 @@
+# Sonic holds B right (Spin Dash) for 30 ticks, lets go, and holds the stick back through the dash: the dash's turn (status 0x162).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_turn.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+380 0 B 1 0
+410 0 - 0 0
+425 0 - -1 0
+445 0 - 0 0

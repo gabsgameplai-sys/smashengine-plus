@@ -1,0 +1,25 @@
+# sonic: Spring Jump in the air after a full jump, then B up, the jump and B again in the same air time; later a ground Spring Jump with
+# B up and B in its air (S4-SPECIALS-B, the 2026-12-28 playtest: Sonic sprang again and again in ours). Final Destination, items off, an
+# idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_sonic_spring_again.txt out.jsonl --ticks 900
+fighters sonic fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+302 0 - 0 0
+326 0 B 0 1
+328 0 - 0 0
+350 0 B 0 1
+352 0 - 0 0
+370 0 X 0 0
+372 0 - 0 0
+390 0 B 0 0
+392 0 - 0 0
+600 0 B 0 1
+602 0 - 0 0
+625 0 B 0 1
+627 0 - 0 0
+645 0 B 0 0
+647 0 - 0 0

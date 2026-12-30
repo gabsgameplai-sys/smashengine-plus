@@ -332,6 +332,23 @@ u32 rm_lr_table(const char *names, size_t stride, u32 n, const RmMtx34 *bind, s1
     return twins;
 }
 
+void rm_lr_retwin(u32 n, const RmMtx34 *bind, s16 *swap, RmMtx34 *corr, u32 a, u32 b)
+{
+    if (a >= n || b >= n || a == b) return;
+    RmMtx34 inv, t, mirror;   // (the mirror back from bone 0's correction: bind[swap[0]] x corr[0] x bind[0]^-1)
+    if (!mtx_invert(&bind[0], &inv)) return;
+    mtx_concat(&bind[swap[0]], &corr[0], &t);
+    mtx_concat(&t, &inv, &mirror);
+    swap[a] = (s16)b, swap[b] = (s16)a;
+    const u32 ab[2] = { a, b };
+    for (int i = 0; i < 2; i++) {
+        const u32 k = ab[i];
+        if (!mtx_invert(&bind[swap[k]], &inv)) continue;
+        mtx_concat(&inv, &mirror, &t);
+        mtx_concat(&t, &bind[k], &corr[k]);
+    }
+}
+
 void rm_lr_unmirror(u32 n, const s16 *swap, const RmMtx34 *corr, const RmMtx34 *world, RmMtx34 *out)
 {
     for (u32 b = 0; b < n; b++) mtx_concat(&world[swap[b]], &corr[b], &out[b]);

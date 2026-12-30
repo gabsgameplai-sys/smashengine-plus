@@ -154,6 +154,7 @@ PerfKnobs perfgov_knobs(const LocalSettings *s, s32 game)
 {
     PerfKnobs k = knobs_at(s, perfgov_level(s, game), game);
     k.frame_div = frame_div(s, game);
+    k.menu_lite = perfgov_level(s, -1) >= kTierStart[PERF_TIER_LOW];
     return k;
 }
 

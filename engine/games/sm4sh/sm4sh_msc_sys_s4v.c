@@ -104,9 +104,11 @@ bool sm4sh_msc_sys_s4v(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     case SYS(0x21, 0x3EB):
         *ret = n >= 3 && a[2] != 0 && sm4sh_pocket_pulled(c->w, c->e);
         return true;
-    // 0x3EF (float): the store starts (its count); 0x3F0 (rate, scale): 1 on the store's 15th tick, the weapon gone (407 .. 421: 0 x 14, then 1)
+    // 0x3EF (float): the store starts (its count); 0x3F0 (rate, scale): 1 on the store's 15th tick, the weapon gone (407 .. 421: 0 x 14, then 1).
+    // The release (0x15A) asks the same pair with nothing caught (0x3EF (0x100000A, 0), then 0x3F0 (0, 0) every tick): the game answers 1 from
+    // its first call (sp_murabito_n_laser_385 470 .. 505) and stores nothing, so the Pocket stays empty for the next B (sm4sh_pocket_store)
     case SYS(0x21, 0x3EF):
-        sm4sh_work_int_set(c->w, c->e, 0x10FF0004u, 0);
+        sm4sh_pocket_store_begin(c->w, c->e);
         *ret = 0;
         return true;
     case SYS(0x21, 0x3F0):

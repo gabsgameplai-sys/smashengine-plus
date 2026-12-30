@@ -13,6 +13,7 @@ Fox's blaster and reflector run on the MSC interpreter and are traced, and the r
 | Move scripts (ACMD) | `fighter/<name>/script/animcmd/body/{game,effect,sound,expression}.bin`, keyed by the motion's mtable hash; weapons in `script/animcmd/weapon/<w>/` |
 | Status code (MSC) | `fighter/<name>/script/msc/<name>.mscsb`: the common library (scripts 0..2238) plus the fighter's own; status tables with lines 0 pre, 1 main, 2 end, 3 init, 4 exec |
 | Parameters | `fighter_param.bin` (+ `fighter_param_common.bin`) and `fighter_param_vl_<name>.bin` (vl group 0 = the motion table, groups 1.. the special's values) |
+| Executable | `code/cross_f.rpx` of the title in use (its zlib sections): each fighter's motion table, whose bit 0x4 says whether the motion energy applies TransN (`sm4sh_exe.c`, found through the game's fighter-kind switch; `sm4sh.motion.exe-table`, `sm4sh.kinetic.motion-move-flag`) |
 | Stages | `stage/melee/<Folder>/param/<Folder>_00.lvd`; Omega forms `stage/end/<Name>/…/Z_<Name>_00.lvd`; `animation/light.bin` |
 | Our module | `engine/games/sm4sh/`: `sm4sh_script.c` (ACMD → core IR; only `game` affects the sim), `sm4sh_msc.[ch]` (the MSC VM), `sm4sh_msc_sys.c` (natives bound to module state, approximate natives, the watchdog), `sm4sh_status.c` / `_attack.c` / `_cliff.c` / `_damage.c` (common statuses hand-ported with `// ref: msc script_N`), `sm4sh_weapon.[ch]` (weapons as articles running their own MSC), `sm4sh_match.c` (`kMscFighters`, `kSimpleWeapons`, `kMscArticles`, the stage load; every special runs, approximate unless `kMscFighters` traced it), `sm4sh_stage.c`, `sm4sh_fs.c` / `_wua.c` / `_disc.c` / `_param.c` |
 | Generated | `gen/sm4sh_acmd.h` (`tools/sm4sh_acmd_table.py`, SALT CMD_INFO), `gen/sm4sh_param_labels.h` (`tools/sm4sh_param_labels.py`, Smash Forge labels: tier 4, names only) |
@@ -310,7 +311,8 @@ fighter's file, so decompile the status's main before guessing):
   (`sm4sh_acmd_cond.c eval_test`, `sm4sh.acmd.cond-facing`); sound scripts' tests read state through `sm4sh_acmd_peek`.
 - ACMD `Add_Momentum` adds to the energies the status has on: x into the stop energy (or the control energy when it is off), y into
   gravity (or the stop energy on the ground) (`sm4sh_kinetic.c sm4sh_energy_add_momentum`, `sm4sh.acmd.add-momentum`). Kinetic type 0x11 is
-  the root motion alone for every fighter (`sm4sh.kinetic.motion-air`). The probe's `x.sm4sh.energy_enabled` mask shows which energies a
+  the root motion alone for every fighter (`sm4sh.kinetic.motion-air`). A motion moves its fighter by TransN only when the executable's motion
+  table marks it to (`sm4sh.kinetic.motion-move-flag`): Jigglypuff's and Wii Fit Trainer's back throws keep the root in the pose and stay put. The probe's `x.sm4sh.energy_enabled` mask shows which energies a
   status has on.
 - ACMD `Body_Collision` / `Set_Bone_Intangibility` / `Undo_Bone_Collision` (`sm4sh_hit.c sm4sh_body_script`, `sm4sh.acmd.body-collision`);
   Witch Time and the Monado Arts.

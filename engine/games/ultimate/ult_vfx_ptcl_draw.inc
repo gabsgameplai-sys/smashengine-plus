@@ -107,7 +107,13 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
     // ef_cmn_smoke19 x the round ef_cmn_flare03) stood as two boxes of noise beside the axe, the game's frames a ragged puff of dust: sp_master_dhit 416 / 420)
     const bool warpq = !in->amb && !nowarp && !refr && (rd32(d + 0x910) == 2 || (rd32(d + 0x910) == 0 && d[0x8F9] == 4 && !(d[0x903] == 2 && d[0x904] == 2)));
     VfxState est = vfx_state_default();
-    const bool eftq = ((in->amb && rd32(d + 0x910) == 0) || warpq) && ult_eff_emitter_tex(p->eff, m, 1) >= 0 && !getenv("SM_ULTFX_AMBSPRITE1") && eft_state(u, p, m, &est);
+    // ENTRY-FX (claim ult.vfx.sprite-ramp-mask): a fighter's sprite whose second sampler is a colour ramp (ef_cmn_grade*, multiplied: 0x910 = 0) is drawn by the
+    // same combine, the ramp masking the first sampler. Pit's and Dark Pit's entrance light (PIT_ENTRY / PITB_ENTRY ladder1: ef_cmn_line17 x grade07 x grade05,
+    // 15 streaks rising 8 x 69 units, additive) stood as a wall of white boxes with hard tops where the game's frames show faint yellow streaks fading at both
+    // ends (2026-12-28 playtest, pit 1 / pitb 1). SM_ULTFX_NORAMPMASK=1: the first sampler alone, as before.
+    const s32 t1r = ult_eff_emitter_tex(p->eff, m, 1);
+    const bool rampq = !in->amb && !refr && rd32(d + 0x910) == 0 && t1r >= 0 && ult_vfx_ramp_tex(p->eff->tex[t1r].name) && !getenv("SM_ULTFX_NORAMPMASK");
+    const bool eftq = ((in->amb && rd32(d + 0x910) == 0) || warpq || rampq) && ult_eff_emitter_tex(p->eff, m, 1) >= 0 && !getenv("SM_ULTFX_AMBSPRITE1") && eft_state(u, p, m, &est);
     if (eftq) {
         if (u->gpu.tex_create && (!est.tex || ((est.eft & EFT_T1) && !est.tex2) || ((est.eft & EFT_T2) && !est.tex3))) return true;
         est.blend = st.blend, est.flags = st.flags, est.soft = st.soft;
@@ -158,6 +164,13 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
             hk = fmaxf(hk, fmaxf(pt[i].c0[c] * ec0[c], ccomb == 0 || ccomb == 1 ? 0.0F : pt[i].c1[c] * ec1[c]) * tl * cgain);
         }
     hk = fminf(hk, 16.0F);
+    // R5-ULT-FX (claim ult.vfx.combine-mix-linear): combine 2 / 3 mixes colour 1 and colour 0 by the texel in linear light, then scales by the gain; the mix of
+    // the two encoded colours kept colour 1's tint where the texel is mid-grey (Pit's entrance feathers: colour 1's red 0, the mix's red 0.65 x 1.24 = 0.81
+    // where the game's is (0.65 x 1.6)^(1/2.2) = 1.02, pale blue for the game's white). The vertex colours stay encoded (8-bit), the program mixes them decoded.
+    // Not refraction's (its colours are its own) nor the linear-colour quads (eftq). SM_ULTFX_MIXENC=1: the encoded mix as before.
+    static int mixenc = -1;
+    if (mixenc < 0) mixenc = getenv("SM_ULTFX_MIXENC") != NULL;
+    st.mixlin = !mixenc && (ccomb == 2 || ccomb == 3) && !refr && !eftq;
     if (hk > 1.0F) st.eft_k[3] = powf(hk, 1.0F / 2.2F);
     else if (two) st.eft_k[3] = 1.0F;   // (the effect program multiplies by its gain: 0 would be black)
     for (u32 i = 0; i < n; i++) {

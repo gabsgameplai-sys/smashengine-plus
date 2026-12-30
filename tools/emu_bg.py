@@ -16,7 +16,9 @@ def cemu_bundle():
     # (the cache volume is exFAT: a copy's mtime is truncated, so compare with a margin or every call re-copies the binary)
     if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(os.path.join(src, 'Cemu_release')) - 2:
         os.makedirs(mac, exist_ok=True)
-        shutil.copy2(os.path.join(src, 'Cemu_release'), exe)
+        # (a new file renamed over the old one: copying into the running binary in place would kill a Cemu running from it)
+        shutil.copy2(os.path.join(src, 'Cemu_release'), exe + '.new')
+        os.replace(exe + '.new', exe)
         for d in ('resources', 'gameProfiles'):
             link = os.path.join(mac, d)
             if not os.path.islink(link):
@@ -349,20 +351,24 @@ def _slot_stale(lock):
             return False
     elif alive(owner):
         return False
-    eden = _read_int(os.path.join(lock, 'eden'))
-    return not (eden and alive(eden))
+    emu = _read_int(os.path.join(lock, 'eden')) or _read_int(os.path.join(lock, 'emu'))
+    return not (emu and alive(emu))
 
 
 def eden_slot_acquire(slot=None, wait=1800.0, note=''):
     """Take a free slot (or the given one), waiting up to `wait` seconds; returns its number, or None. The lock records this
     process as the owner; eden_slot_release frees it (a lock whose owner died is taken over once its Eden is gone too)."""
+    want = [slot] if slot is not None else list(range(eden_slot_count()))
+    return _slot_acquire(eden_slot_lock, want, wait, note, 'Eden')
+
+
+def _slot_acquire(lock_of, want, wait, note, what):
     import sys
     os.makedirs(SLOT_LOCKS, exist_ok=True)
-    want = [slot] if slot is not None else list(range(eden_slot_count()))
     t0, said = time.time(), False
     while True:
         for n in want:
-            lock = eden_slot_lock(n)
+            lock = lock_of(n)
             try:
                 os.mkdir(lock)
             except FileExistsError:
@@ -381,7 +387,7 @@ def eden_slot_acquire(slot=None, wait=1800.0, note=''):
         if time.time() - t0 >= wait:
             return None
         if not said:
-            print(f'emu_bg: Eden slot(s) {want} busy; waiting', flush=True)
+            print(f'emu_bg: {what} slot(s) {want} busy; waiting', flush=True)
             said = True
         time.sleep(2)
 
@@ -677,3 +683,193 @@ def eden_slot_env(n, gpu=False, fast=True, extra=None):
     if fast and not gpu:
         env['EDEN_TRACE_FAST'] = '1'
     return env
+
+
+# ------------------------------------------------------------------ Smash 4's warm pool (Cemu; docs/PLAYTEST.md "Warm pool")
+# A pooled Cemu runs in a slot of its own: its own settings (CEMU_CONFIG_DIR), user folder (CEMU_USER_DIR: a copy of the
+# owner's mlc01, so no save file is written by two Cemus at once; log.txt, the title list) and cache folder (CEMU_CACHE_DIR:
+# the shader and pipeline caches, which two Cemus on one folder corrupt, probes/cemu/ADDRESSES.md), and runs from a bundle of
+# its own (CemuPool-slot<n>.app, its own Metal compiler cache as Eden's pool slots have). Slots CEMU_POOL_SLOT_BASE (default 0)
+# .. + CEMU_POOL_SLOTS (default 3: the session's Cemu and up to two warm ones, the launcher keeping one warm by default; each
+# holds about 1.6 GB, probes/cemu/ADDRESSES.md "Warm pool"). Their Cemus share nothing with the owner's Cemu or the agents' trace runs, so tools/cemulock.py leaves them out.
+
+CEMU_POOL_ROOT = os.environ.get('CEMU_POOL_DIR', os.path.join(os.path.dirname(CACHE), 'cemupool'))
+CEMU_USER = os.path.expanduser('~/Library/Application Support/Cemu')
+CEMU_SHARED_CACHE = os.path.expanduser('~/Library/Caches/Cemu')
+
+
+def cemu_pool_slots():
+    def env_int(k, d):
+        try:
+            return max(0, int(os.environ.get(k, d)))
+        except ValueError:
+            return d
+    base = env_int('CEMU_POOL_SLOT_BASE', 0)
+    return list(range(base, base + max(1, env_int('CEMU_POOL_SLOTS', 3))))
+
+
+def cemu_slot_lock(n):
+    return os.path.join(SLOT_LOCKS, f'cemu.pool{n}.lock.d')
+
+
+def cemu_slot_acquire(slots, wait=20.0, note=''):
+    """Take the first free pool slot of `slots`, waiting up to `wait` seconds; its number, or None."""
+    return _slot_acquire(cemu_slot_lock, list(slots), wait, note, 'Cemu pool')
+
+
+def cemu_slot_set_pid(n, pid):
+    with open(os.path.join(cemu_slot_lock(n), 'emu'), 'w') as f:
+        f.write(f'{pid}\n')
+
+
+def cemu_slot_release(n):
+    lock = cemu_slot_lock(n)
+    if _read_int(os.path.join(lock, 'pid')) == os.getpid():
+        shutil.rmtree(lock, ignore_errors=True)
+
+
+def cemu_slot_pids():
+    """The Cemu pids the pool slots' locks record now."""
+    pids = set()
+    try:
+        names = os.listdir(SLOT_LOCKS)
+    except OSError:
+        return pids
+    for name in names:
+        if name.startswith('cemu.pool') and name.endswith('.lock.d'):
+            pid = _read_int(os.path.join(SLOT_LOCKS, name, 'emu'))
+            if pid:
+                pids.add(pid)
+    return pids
+
+
+def cemu_slot_paths(n):
+    root = os.path.join(CEMU_POOL_ROOT, f'slot{n}')
+    return {'root': root, 'config': os.path.join(root, 'config'), 'user': os.path.join(root, 'user'),
+            'cache': os.path.join(root, 'cache'), 'probe': os.path.join(root, 'probe'), 'cwd': os.path.join(root, 'cwd')}
+
+
+def cemu_slot_prepare(n):
+    """Make pool slot n's folders ready (the caller holds its lock): the owner's mlc01 and sdcard copied in (saves and system
+    files, a few MB; refreshed every boot, so a pooled session starts from the owner's save as a cold one does; without the SD
+    card's album file Smash 4 never gets past its boot scenes), the probe folder emptied. Never keys or anything else of the
+    owner's user folder. Returns cemu_slot_paths(n)."""
+    p = cemu_slot_paths(n)
+    for d in ('config', 'user', 'cache', 'cwd'):
+        os.makedirs(p[d], exist_ok=True)
+    shutil.rmtree(p['probe'], ignore_errors=True)
+    os.makedirs(p['probe'])
+    for d in ('mlc01', 'sdcard'):
+        src = os.path.join(CEMU_USER, d)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(p['user'], d), dirs_exist_ok=True)
+    return p
+
+
+def cemu_shared_running():
+    """A Cemu on the shared folders (the owner's, a trace run, a cold playtest session): not one of the pool slots'."""
+    import cemulock
+    slots = cemu_slot_pids()
+    return [pid for pid in cemulock.cemu_processes() if pid not in slots]
+
+
+def cemu_pool_seed_shaders(n):
+    """Slot n's shader caches seeded from the shared ones (~/Library/Caches/Cemu/shaderCache: transferable/ and precompiled/),
+    each file copied when the shared one is larger, so a pooled boot loads what the owner's Cemu has compiled instead of
+    compiling it while the owner plays. Skipped while a Cemu on the shared folders runs (it may be writing them). The names
+    copied."""
+    if cemu_shared_running():
+        return []
+    copied = []
+    for sub in ('transferable', 'precompiled'):
+        sd = os.path.join(CEMU_SHARED_CACHE, 'shaderCache', sub)
+        dd = os.path.join(cemu_slot_paths(n)['cache'], 'shaderCache', sub)
+        try:
+            names = os.listdir(sd)
+        except OSError:
+            continue
+        for name in names:
+            s, d = os.path.join(sd, name), os.path.join(dd, name)
+            if not name.endswith('.bin'):
+                continue
+            try:
+                if os.path.getsize(s) > (os.path.getsize(d) if os.path.exists(d) else -1):
+                    os.makedirs(dd, exist_ok=True)
+                    shutil.copyfile(s, d + '.tmp')
+                    os.replace(d + '.tmp', d)
+                    copied.append(f'{sub}/{name}')
+            except OSError:
+                pass
+    return copied
+
+
+def cemu_pool_recover_cache(n):
+    """Slot n's pipeline caches moved aside (a killed boot can leave them corrupt, and Cemu then hangs before the title):
+    the names moved."""
+    moved = []
+    d = os.path.join(cemu_slot_paths(n)['cache'], 'shaderCache', 'transferable')
+    for name in (os.listdir(d) if os.path.isdir(d) else []):
+        if name.endswith('_vkpipeline.bin'):
+            os.replace(os.path.join(d, name), os.path.join(d, name + '.corrupt-' + time.strftime('%Y%m%d-%H%M%S')))
+            moved.append(name)
+    return moved
+
+
+def cemu_pool_slot_bundle(n):
+    """The bundle pool slot n's Cemu runs from: a copy of the agent copy (cemu_bundle: LSUIElement, launched with `open -g`)
+    with a bundle identifier of its own (local.smashengine.cemu-pool.slot<n>) at a path that never changes, so each slot keeps
+    one Metal compiler cache of its own warm (eden_pool_slot_bundle says why). Refreshed when Cemu's binary changes."""
+    base = cemu_bundle()
+    app = os.path.join(CACHE, f'CemuPool-slot{n}.app')
+    mac = os.path.join(app, 'Contents/MacOS')
+    exe, src = os.path.join(mac, 'Cemu_release'), os.path.join(base, 'Contents/MacOS/Cemu_release')
+    plist = os.path.join(app, 'Contents/Info.plist')
+    # LSUIElement: no Dock icon while parked (the probe also makes it a prohibited app at once, and the probes build skips
+    # wx's activation at launch, so a booting pool Cemu never takes the front). The go (CEMU_PROBE_WINDOW_REQ "show") makes
+    # it a regular app like a cold Cemu: Dock icon, app switcher, its window stays on screen when unfocused. Not
+    # LSBackgroundOnly: it did nothing the probe doesn't, and a cold Cemu isn't one.
+    info = {'CFBundleExecutable': 'Cemu_release', 'CFBundleIdentifier': f'local.smashengine.cemu-pool.slot{n}',
+            'CFBundleName': f'CemuPool{n}', 'CFBundlePackageType': 'APPL', 'LSUIElement': True}
+    try:
+        with open(plist, 'rb') as f:
+            same_info = plistlib.load(f) == info
+    except (OSError, plistlib.InvalidFileException):
+        same_info = False
+    if os.path.exists(exe) and os.path.getmtime(exe) >= os.path.getmtime(src) - 2 and same_info:
+        return app
+    os.makedirs(mac, exist_ok=True)
+    if not (os.path.exists(exe) and os.path.getmtime(exe) >= os.path.getmtime(src) - 2):
+        shutil.copy2(src, exe + '.new')
+        os.replace(exe + '.new', exe)
+    for d in ('resources', 'gameProfiles'):
+        link = os.path.join(mac, d)
+        if not os.path.islink(link):
+            os.symlink(os.readlink(os.path.join(base, 'Contents/MacOS', d)), link)
+    with open(plist, 'wb') as f:
+        plistlib.dump(info, f)
+    subprocess.run(['codesign', '--force', '--deep', '-s', '-', app], capture_output=True)
+    return app
+
+
+def cemu_has_pool(exe):
+    """True when the Cemu binary has what the pool needs from the probes branch (CEMU_USER_DIR, CEMU_MUTE_REQ,
+    CEMU_PROBE_WINDOW_REQ, CEMU_GPU_IDLE_NAP, CEMU_DSU_KEEPALIVE)."""
+    cache = cemu_has_pool.__dict__.setdefault('cache', {})
+    try:
+        key = (exe, os.path.getmtime(exe))
+        if key not in cache:
+            with open(exe, 'rb') as f:
+                data = f.read()
+            cache[key] = all(k in data for k in (b'CEMU_USER_DIR', b'CEMU_MUTE_REQ', b'CEMU_PROBE_WINDOW_REQ', b'CEMU_GPU_IDLE_NAP',
+                                                       b'CEMU_DSU_KEEPALIVE'))
+    except OSError:
+        return False
+    return cache[key]
+
+
+def cemu_pool_disk_ok():
+    """(ok, free GB) of the volume the Cemu pool slots live on."""
+    os.makedirs(CEMU_POOL_ROOT, exist_ok=True)
+    st = os.statvfs(CEMU_POOL_ROOT)
+    free = st.f_bavail * st.f_frsize / 1e9
+    return free > POOL_MIN_FREE_GB, free

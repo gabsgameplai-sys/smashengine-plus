@@ -1,0 +1,11 @@
+# zelda: a run off Final Destination's right edge, then the up special just below the ledge, the stick angled back toward the stage and then held there: the ledge catch from the side (EXT-LEDGE sweep). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/upb_ledge_zelda_side.txt out.jsonl --ticks 560
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+333 0 - 0 0
+343 0 B -0.7 0.7
+345 0 - -1 0

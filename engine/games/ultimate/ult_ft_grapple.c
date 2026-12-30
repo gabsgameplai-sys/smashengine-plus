@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "ult_game.h"
+#include "ult_sound.h"
 #include "ult_hash.h"
 #include "ult_hit.h"
 #include "ult_status.h"
@@ -42,9 +43,11 @@ bool ult_grapple_step(World *w, Entity *v, const Entity *g, Vec3 vr, f32 speed[2
 {
     UltExt *xv = ult_ext(v);
     if (ult_hook_pull_step(w, v, g, speed)) return true;   // (Young / Toon Link's hookshot pull, ult_ft_hookshot.c)
-    // Luigi's plunger: the first record after the catch's takes 0.2882 of the whole gap (1.5267 of 5.2977 in sp_luigi_w53d_grab_*, one stand-off: claim ult.w53d.luigi-pull), the next the rest
+    // Luigi's plunger: the first record after the catch's puts the held fighter's Rot on the plunger's place at the catch (kept in its throw_joint by ult_grapple_catch), the
+    // next onto the throw joint (sp_luigi_pt_grab_f / _b / _d / _u at three stand-offs and the three grabs, sp_luigi_w53d_grab_*; claim ult.luigi.plunger-pull)
     if (!strcmp(ult_char(w, g)->base.name, "luigi") && xv->status == UST_CAPTURE_PULLED && xv->status_frame == 1) {
-        speed[0] *= 0.2882F;
+        speed[0] = xv->throw_joint.x - vr.x;
+        speed[1] = xv->throw_joint.y - vr.y - 0.02F;
         return true;
     }
     if (!samus_kind(w, g) || xv->status != UST_CAPTURE_PULLED || xv->status_frame != 1) return false;
@@ -70,6 +73,13 @@ bool ult_grapple_step(World *w, Entity *v, const Entity *g, Vec3 vr, f32 speed[2
 // At the catch: the reach of the box (its distance in front of the grabber).
 void ult_grapple_catch(World *w, Entity *g, Entity *v, Vec3 box)
 {
+    if (!strcmp(ult_char(w, g)->base.name, "luigi")) {   // (Luigi's plunger: where its box was at the catch, whichever box caught; claim ult.luigi.plunger-pull)
+        ult_sound_luigi_catch(w, g);
+        const UltGrabBox *b0 = &ult_ext(g)->grab[0];
+        ult_ext(v)->throw_joint = b0->active ? b0->pos : box;
+        ult_ext(v)->throw_joint.x -= (f32)g->posture.facing * 1.5F;   // (the plunger's place: the box sits 1.5 out from it, the script's z offset on `throw`)
+        return;
+    }
     if (!samus_kind(w, g) && !ult_hook_pull_ticks(w, g, 3.6F)) return;
     f32 reach = (box.x - g->posture.pos.x) * (f32)g->posture.facing;
     ult_ext(v)->throw_joint = v3(reach, 0.0F, 0.0F);

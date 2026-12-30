@@ -10,21 +10,21 @@ static const BrawlEntryDef kEntry[] = {
     { 0x00, -1, true, false, 81, false, { 0 }, false },    // Mario: WpnMarioDokan (the pipe)
     { 0x01, -1, true, false, 41, false, { 0 }, false },    // Donkey Kong: WpnDiddyDKBarrel
     { 0x03, -1, true, false, -1, false, { 0 }, false },    // Samus: WpnSamusTransportation (her ship)
-    { 0x05, -1, true, false, -1, false, { 0 }, false },    // Kirby: WpnKirbyWarpStar
+    { 0x05, -1, true, true, -1, false, { 0 }, false },     // Kirby: WpnKirbyWarpStar (turned: with his own side's clip the star came in on the far side of him)
     { 0x06, 1, true, false, -1, false, { 0 }, false },     // Fox: WpnFoxArwing (Etc group 1), textures in the Entry file
     { 0x07, -1, true, false, -1, false, { 0 }, false },    // Pikachu: WpnPokeTrainerMBall (the Poke Ball)
     { 0x08, -1, true, false, -1, false, { 0 }, false },    // Luigi: WpnMarioDokan
     { 0x09, 0, true, true, -1, false, { 0 }, false },      // Captain Falcon: WpnCaptainBlueFalcon (Etc group 0)
-    { 0x0C, 1, true, false, -1, false, { 0 }, false },     // Peach: WpnPeachKassar (Etc group 1)
-    { 0x0F, -1, true, false, -1, false, { 0 }, false },    // Ice Climbers: WpnPopoCondor
-    { 0x13, 1, true, false, -1, false, { 0 }, false },     // Falco: WpnFoxArwing (Etc group 1)
+    { 0x0C, 1, true, true, -1, false, { 0 }, false },      // Peach: WpnPeachKassar (Etc group 1; turned: the probe's node places, claim brawl.entry.prop-nodes)
+    { 0x0F, -1, true, true, -1, false, { 0 }, false },     // Ice Climbers: WpnPopoCondor (turned: with his own side's clip the condor flew off 40 units from the game's, claim brawl.entry.prop-nodes)
+    { 0x13, 1, true, true, -1, false, { 0 }, false },      // Falco: WpnFoxArwing (Etc group 1; turned: his EntryR is not EntryL mirrored, 4-12 units off otherwise, claim brawl.entry.prop-nodes)
     { 0x15, 0, true, true, 68, false, { 0 }, false },      // Wario: ItmWarioBike (Etc group 0)
     { 0x19, -1, true, false, -1, false, { 0 }, false },    // Olimar: WpnPikminDolfin (the Hocotate ship)
     { 0x1A, -1, true, true, -1, false, { 0 }, false },     // Lucas: WpnLucasDoseiTable (turned: the table's bow trails him, the frames of misc_entry_lucas_pikmin / pikmin_lucas)
     { 0x1B, -1, true, false, 41, false, { 0 }, false },    // Diddy Kong: WpnDiddyDKBarrel
     { 0x20, -1, true, true, -1, false, { 0 }, false },     // King Dedede: WpnDededeShrine (turned: its Waddle Dees face the camera, misc_entry_dedede_wolf / wolf_dedede)
     { 0x25, -1, true, false, -1, false, { 0 }, false },    // Jigglypuff: WpnPokeTrainerMBall
-    { 0x2C, -1, true, false, -1, false, { 0 }, false },    // Wolf: WpnWolfWolfen
+    { 0x2C, -1, true, true, -1, false, { 0 }, false },     // Wolf: WpnWolfWolfen (turned: with his own side's clip the Wolfen landed on the far side of him, 20 units off; claim brawl.entry.prop-nodes)
     // Snake: article 16, his own model (costume group 0) playing FitSnakeJ00EntryL / R, shown while he is hidden: his EntryR other thread toggles
     // 0B 02 Visibility and 10 05 Article Visibility 16 in turn (hidden 1..13, 18..30, 38..44, 56..60), the stealth camouflage's flicker
     { 0x2E, 0, true, false, -1, true, { 1, 13, 18, 30, 38, 44, 56, 60 }, true },
@@ -65,12 +65,17 @@ bool brawl_entry_prop(const World *w, const Entity *e, BrawlEntryProp *o)
     o->camo = d->camo;
     o->frame = x->frame;
     o->pos = e->posture.pos;
+    // (the prop takes its fighter's model scale, attribute 0xB4, as his other articles do: the probe's node places of Olimar's ship (BRAWL_PROBE_SIMPLE,
+    // BRAWL_PROBE_NODES=133:17) are the clip's at 0.95 about his place (TransN's 35 to the side lands at 33.25, Cocpit1N's 4.11 / 9.3 at 3.905 / 8.835);
+    // at 1 it stood 5% bigger and 1.75 further out. Claim brawl.entry.prop-scale)
+    const f32 sc = brawl_char(w, e)->model_scale;
+    o->scale = sc > 0.0F ? sc : 1.0F;
     return true;
 }
 
 void brawl_entry_root(const Entity *e, const BrawlEntryProp *p, Mat43 *root)
 {
     // (Wario's bike, an item model, takes the fighter's own frame: its path and his hip's agree only so, probe entry_wario_falco; claim brawl.entry.prop)
-    const f32 lr = p->turned ? -(f32)e->posture.facing : (f32)e->posture.facing;
-    *root = (Mat43){ { { 0, 0, lr }, { 0, 1, 0 }, { -lr, 0, 0 }, { p->pos.x, p->pos.y, p->pos.z } } };
+    const f32 lr = (p->turned ? -(f32)e->posture.facing : (f32)e->posture.facing) * p->scale, s = p->scale;
+    *root = (Mat43){ { { 0, 0, lr }, { 0, s, 0 }, { -lr, 0, 0 }, { p->pos.x, p->pos.y, p->pos.z } } };
 }

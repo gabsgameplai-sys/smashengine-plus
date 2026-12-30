@@ -499,7 +499,7 @@ static bool draw_op(GfxDevice *dev, const VfxState *st, const SDL_GPUBufferBindi
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_fbk", &st->fb_k, 4);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_fbm", st->fb_m, 16);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_rect", rect, 16);
-    s32 em = st->eft | st->eft2 << 8;   // (EFT_* bits, EFT2_* from bit 8)
+    s32 em = st->eft | st->eft2 << 8 | (st->mixlin ? 1 << 16 : 0);   // (EFT_* bits, EFT2_* from bit 8, VfxState.mixlin bit 16)
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_eftm", &em, 4);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_eftk", st->eft_k, 16);   // (a plain op reads the colour gain)
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_lin", &lin, 4);

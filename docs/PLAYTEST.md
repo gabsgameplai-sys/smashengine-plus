@@ -10,6 +10,10 @@ Parts: `tools/padrouter` (the pad router), `tools/dev/smdev.py verify` (a sessio
 (the emulator side), the app's `--padrouter`, `--players`, `--bots [--bots-idle]`, `--record` and `--replay`, and
 `tools/playtest` (a launcher window that starts sessions and queues and lays the windows out, §9).
 
+Playtesting runs a developer build (`SM_DEV_TOOLS`, the local builds' default): the pad router's glue is only in one, and the
+app's playtest keys below (F8, F9, F10, F12 and their modifiers, Shift+F2..F4) are developer keys with F2, F3, F5, F6 and F7
+(FRONTEND §5.20). A build without the option ignores them unless `SM_DEV_KEYS=1` is set when the app starts.
+
 ## 1. Run a session
 
 ```sh
@@ -119,7 +123,7 @@ logs it (`"ev":"place"`) and every client applies each new one once.
   pads, so a **recorded session, a replay and netplay refuse** it (`PLACE: NOT WHILE RECORDING`, `IN A REPLAY`, `IN
   NETPLAY`): a recording holds only each tick's pad frames and stays exact. `--place-at T,T,...` does it at those session
   ticks (tests and captures).
-- **The emulator**: Melee, Brawl and Ultimate. The probe writes each fighter's position, speeds and facing at the next
+- **The emulator**: Melee, Brawl, Smash 4 and Ultimate. The probe writes each fighter's position, speeds and facing at the next
   tick and makes the game itself stand it in Wait (`research/melee/claims.toml` `melee.playtest.place-*`,
   `research/brawl/claims.toml` `brawl.playtest.place-*`, `research/ultimate/claims.toml` `ult.playtest.place-*`). It
   stands within a tick or three; a fighter in hitlag is placed when the hitlag ends; one that is dead, on its revival
@@ -128,9 +132,10 @@ logs it (`"ev":"place"`) and every client applies each new one once.
   (`probes/switch/plugin/src/place.rs`, `probes/switch/NOTES.md` "Place"): it lets go of a ledge or a grab, writes the
   position, ground and facing, clears every energy, and asks the status module for Wait. The plugin has no socket, so
   `emu_match.py` holds the router subscription and hands it the place count through a file on the emulated SD card. A
-  trace script's `place <tick> <port> <x> <y> <facing>` line does the same at that tick (tests). Marks are measured for
-  Final Destination and Battlefield; on another stage the fighter is stood at the default y and falls to that stage's
-  floor.
+  trace script's `place <tick> <port> <x> <y> <facing>` line does the same at that tick (tests). Smash 4's place is the
+  Cemu probe's (`probes/cemu/sm4sh_probe.c` `place_frame`, §15), fed the same way by emu_match's subscription. Marks are
+  measured for Final Destination and Battlefield; on another stage the fighter is stood at the default y and falls to that
+  stage's floor.
 
 The emulator's CPU (Melee) takes the same commands: the Melee probe subscribes to the router as an emulator probe
 (`tools/padrouter/prcpu.c`, role `emu_cpu`) and applies each command to its CPU port by our app's rule (`pl_bot_apply`),
@@ -248,9 +253,9 @@ Our app shows a tag on its top-left playtest lines (`APP SOUND` / `APP MUTED`, `
 | Eden (Ultimate) | yes | the probes build polls `mute.req` in `EDEN_PROBE_DIR` (`1` or `0`) every 0.25 s and sets the `audio_muted` setting live; the state applied is written to `mute.state`. A playtest's Eden starts with `audio_muted` alone at the user's volume so it can be unmuted. `tools_eden_mute`. |
 | mupen64plus (SSB64) | yes | `m64probe` reads the flag from the router's stream and sets the core's `M64CORE_AUDIO_MUTE`; `--mute emu` starts it muted with the audio plugin loaded (`--start-muted`). `tools_emu_mute_ssb64`. |
 | Dolphin (Melee, Brawl) | not yet | the router keeps and logs the state; it needs a `set_muted(int)` host call beside `set_speed`. |
-| Cemu (Smash 4) | not yet | it needs a host call that sets the TV audio device's volume. |
+| Cemu (Smash 4) | yes | the probes build (`CEMU_MUTE_REQ`, `snd_core/ax_out.cpp`) reads `mute.req` (`1` or `0`) about every 0.2 s and zeroes the samples it hands the TV and GamePad audio devices; the state applied is written to `mute.state` beside it. A playtest's Cemu runs at the user's volume so it can be unmuted (`--mute emu` alone starts it at 0 with no live control). `tools_cemu_pool` checks the round trip on a pooled Cemu. |
 
-For Dolphin and Cemu `--mute emu` still starts the emulator muted for the whole session.
+For Dolphin `--mute emu` still starts the emulator muted for the whole session.
 
 ## 3. Mappings
 
@@ -262,19 +267,20 @@ FRONTEND §3.9) and sends the console's PADStatus. Each side then maps it.
 | GameCube | DSU | Dolphin GC pad | Cemu GamePad (Smash 4) | Eden Pro Controller (Ultimate) |
 |---|---|---|---|---|
 | A / B / X / Y | Cross / Square / Circle / Triangle | A / B / X / Y | A / B / X / Y | A / B / X / Y |
-| Z | R1 | Z | R (grab) | R (grab) |
+| Z | R1 | Z | ZR (grab) | R (grab) |
 | Start | Options | Start | + | + |
 | D-pad | D-pad | D-pad | D-pad | D-pad |
-| L / R analog | L2 / R2 trigger bytes | L-Analog / R-Analog | ZL / ZR (trigger axis) | — |
+| L / R analog | L2 / R2 trigger bytes | L-Analog / R-Analog | — | — |
 | L / R click | L3 / R3 | L / R (digital) | — | — |
-| L / R click or analog > 30% | L2 / R2 digital bits | — | — | ZL / ZR (shield) |
+| L / R click or analog > 30% | L2 / R2 digital bits | — | L / R (shield) | ZL / ZR (shield) |
 | main stick / C-stick | left / right stick, 128 + v | main / C stick | left / right stick | left / right stick |
 
 - Dolphin: the stick values reach the game **unchanged** (the unit test checks every value −127..127). The analog
   triggers are the real ones and the digital L/R the real clicks (Melee's air dodge reads only the click); a click
   forces the analog trigger to full. Its config is tool-managed (`<emu cache>/dolphin-padrouter/`).
 - Cemu: the GameCube API's own axis ranges, so a stick reads as through the adapter route; a full GameCube tilt (80) is
-  0.675 there.
+  0.675 there. Smash 4's GamePad shields on L / R and grabs on ZL / ZR (§15), so the triggers go to L / R at the shield
+  point our app uses (the click or past 30%) and Z to ZR.
 - Eden: the `cemuhookudp` engine reads triggers as buttons only, so ZL/ZR are the router's digital L2/R2 bits (a click,
   or the analog past 30%, the shield point our app uses for Ultimate). Deadzone and range are Eden's defaults scaled by
   100/127.
@@ -408,7 +414,7 @@ build-fe/playtest --select melee:fox --queue all    # preselected: Fox, every ga
 build-fe/playtest --plan --select melee:fox --queue all   # print the sessions' commands and the layout, no window
 ```
 
-**Ultimate's warm pool** (§11): with **Warm pool (Ultimate)** ticked, Start session queues the chosen fighter and the ones
+**The warm pool** (§11, Ultimate and Smash 4): with **Warm pool (Smash 4, Ultimate)** ticked, Start session queues the chosen fighter and the ones
 after it in the list and keeps the next ones booted; **Next fighter** (Cmd+N; Ctrl+N elsewhere) ends the session and
 starts the next at once.
 
@@ -521,7 +527,7 @@ An Ultimate session's emulator side takes 13-15 s from launch to the match's fir
 start-up and match load (`probes/switch/NOTES.md` "Warm pool"). The warm pool hides it: the next fighters' Edens are
 booted ahead of time, each waiting at its match's start, and the next session starts the moment you ask for it.
 
-**Using it.** In the launcher (§9) pick Ultimate, a fighter and the settings, tick **Warm pool (Ultimate)** (or start with
+**Using it.** In the launcher (§9) pick Ultimate, a fighter and the settings, tick **Warm pool (Smash 4, Ultimate)** (or start with
 `build-fe/playtest --pool`), and click **Start (warm pool)**. Ticking it also warms up any pool slot that has never booted
 (about a minute per slot, once ever). The queue is the chosen fighter and every fighter after it in the list, all with the
 same settings. The first session starts at once (cold, through the pool); then the next **2** fighters (the "ahead"
@@ -582,6 +588,64 @@ Next fighter starts the Ultimate session from the pool, a quit and a crash of th
 crashed boot is relaunched (`EMU_MATCH_TEST_BOOT=die`), and Next fighter onto a stalled boot (`EMU_MATCH_TEST_BOOT=stall`)
 starts at once and shows the boot. `tools/test_eden_pool.py --windowed` adds a parked windowed boot on the display.
 `probes/switch/run_probe.py --headless --park-secs S` traces a held match.
+
+### 11.1 Smash 4's warm pool
+
+Smash 4 has the same pool, with Cemu. A Smash 4 session's emulator side takes about 12.5 s from launch to the match's
+first frame (3.7 s to the game loaded, the title and the match's load after it; `probes/cemu/ADDRESSES.md` "Warm pool").
+
+**Using it.** Pick Smash 4 in the launcher, tick **Warm pool (Smash 4, Ultimate)** (`build-fe/playtest --pool`) and Start
+(warm pool): the queue, the pool states, **Next fighter**, End session and Stop the queue work as for Ultimate. The
+"ahead" slider is per game: Smash 4 keeps **1** fighter warm by default (2 at most), Ultimate 2; `--pool-depth N` sets both.
+There is no warm-up step: a Cemu pool slot's first boot is no slower than the next ones.
+
+**How it differs from Ultimate's.**
+- `emu_match.py sm4sh --park` boots Cemu in a **Cemu pool slot** (`tools/emu_bg.py` `cemu_slot_*`; slots 0-2,
+  `CEMU_POOL_SLOT_BASE` / `CEMU_POOL_SLOTS`, under `$SM_CACHE_DIR/emu/cemupool/slot<n>`): its own settings folder
+  (`CEMU_CONFIG_DIR`, the router profile's settings copied fresh each boot), its own user folder (`CEMU_USER_DIR`: a copy of
+  your `mlc01` and `sdcard`, so two Cemus never write one save) and its own cache folder (`CEMU_CACHE_DIR`: shader caches,
+  seeded from yours when yours is larger; two Cemus on one cache folder corrupt it). Each slot runs from its own bundle
+  (`CemuPool-slot<n>.app`, for the same Metal compiler cache reason as Eden's). `tools/cemulock.py` leaves pool Cemus out,
+  so a pool never makes a trace run wait, and the trace runs never touch a slot.
+- The probe (`probes/cemu/sm4sh_probe.c`, arg `park=<dir>`) holds the scene update at the match's first fighter frame
+  (battle frame 0, the fighters built) until `park.go` appears in the slot's probe folder. Cemu runs the guest on one core
+  while a probe is loaded, so the hold stops every guest thread; with `CEMU_GPU_IDLE_NAP` its GPU thread naps when no
+  commands come, and a parked Cemu uses about 2% of a core.
+- The boot steps the launcher shows: `game loaded` (shown as game starting), `title`, `match built`, `first fighter frame`.
+  The boot watch (a crash or no match start in 90 s: killed by pid, launched again once) is the same as Ultimate's.
+- **Sound and window.** A pooled Cemu boots muted through its live mute (`mute.req` "1"; Cemu's own boot sound is off)
+  and its window is shown at opacity 0 and never activated (`CEMU_PROBE_PARK_WINDOW`; the probes build also skips wx's
+  activation at launch and keeps the app a prohibited (background) one, so a booting pool Cemu never becomes the frontmost
+  app: it used to for a moment, which took the keyboard from our app and raised the launcher over the playing Cemu). At the go emu_match writes
+  `park.go`, the router's live mute takes over (it unmutes unless you chose `--mute emu`) and `window.req` "show" makes the
+  app what a cold Cemu is: a regular app (Dock icon, app switcher), not hidden, its window at the normal level with
+  hidesOnDeactivate off, raised and focused, so it stays on screen behind other windows when you click away (e.g. to our
+  app for a voice note; it used to become an accessory app only, its window keeping the parked one's hidesOnDeactivate, and vanish). `window.state` says `shown X Y W H` and then
+  a `state policy=0 hidden=0 ...` line rewritten every second; the slot log `probe: window shown`.
+- **Pads.** A warm Smash 4 session has a DSU port of its own (smdev binds a free one when the boot starts and holds it until
+  its router takes it at the go; our app and the launcher keep the shared client and control ports), so a booting or
+  parked Cemu never reads the playing session's router: the player's pad never reaches a game that is still booting. The
+  router starts at the go, after the parked Cemu loaded its controller profile; Cemu's DSU client asks for its pad once and
+  then once per packet, so the pool's Cemu runs with `CEMU_DSU_KEEPALIVE` (the probes build asks again every 0.5 s while
+  no packet comes) and picks up the new router at once.
+- **The same match as a cold start.** A traced match held 20 s at that frame (`probes/cemu/run_probe.py --probe-arg
+  parksecs=20`) equals a cold one byte for byte (claim `sm4sh.probe.park-match-start`).
+- **Budget.** A parked Cemu holds about 1.6 GB resident (1.9 GB footprint) and about 2% of a core; a running one about 1.6
+  cores. With the session's own and one warm one that is about 3.5 GB. The pool needs Cemu built from its `probes` branch
+  with these changes (`probes/emulators/cemu.patch`); without them `--park` says so and the launcher starts the fighter
+  cold.
+
+**Checking the show and the sound (needs your eyes and ears).** Tests keep the window invisible and open no audio device.
+`build-fe/playtest --pool --select sm4sh:mario`, Start (warm pool), wait for `pool: ... ready`, Next fighter: the next
+fighter's Cemu appears in the emulator frame, focused, its sound on, your controller driving player 1.
+
+**Tests.** `tools_playtest_plan` (Smash 4's pool lines and depth), `tools_smdev` (`--warm` for sm4sh) and `tools_cemu_pool`
+(label emulator; about four minutes; skipped without the image or the probes-branch Cemu): two Smash 4 fighters, the
+second's Cemu parked while the first session runs (never visible, under 1.5 s of CPU per 5 s), Next fighter onto it (the
+router's pads and its live mute reach it; it read no pad before its go and was never the frontmost app), a quit and a
+crash while warm leave nothing behind, a crashed boot is relaunched. It uses pool slots of its own (20-22,
+`CEMU_POOL_SLOT_BASE`) in a pool folder of its own (`cemupool-test`), so it never takes or counts a playtest's slots.
+`tools/test_cemu_pool.py --trace` adds the held-trace check.
 
 ## 12. Our app's load
 
@@ -738,3 +802,122 @@ warned about, and another state layout is refused. A headless replay quits at th
 from a sample WAV through `--note-wav` (the real microphone is never opened) and `--note-at A:B`, `--pause-quit-at T`, then
 the folder's files, the transcript, the marker, a replay reaching the note's tick with the recorded checksum, and `smdev
 notes` listing and exporting it.
+
+## 15. Smash 4's controller and place (2026-12-28)
+
+Three things the player found in Smash 4 verify sessions, and what each is now.
+
+**L and R shield, Z grabs, on both sides.** Smash 4's GamePad defaults are L / R guard (the shield) and ZL / ZR guard and
+catch (the grab) (`probes/cemu/ADDRESSES.md` "Input source", claim `sm4sh.input.gamepad-layout`). The router's Cemu profile
+(`tools/emu_match.py` `cemu_dsu_map`) and the adapter profile (`CEMU_GC`) sent the GameCube L / R to ZL / ZR and Z to R, so in
+Cemu the triggers grabbed and Z shielded; our app's Smash 4 was right (`sm4sh_game.c` `input_from_pad`). Both profiles now send
+L / R to L / R (the router's digital L2 / R2 bits: the click or the analog past 30%, our app's shield point) and Z to ZR. The
+router's profile is written every session; an adapter profile still equal to the old default is replaced, one changed in
+Cemu's input dialog is kept.
+
+**Cemu getting the controller.** Cemu's DSU client asks the router for its pad once, when its controller profile loads, and then
+only again for each packet it gets back. The router used to send nothing for a pad that wasn't connected, and forgot a client
+after 5 s without a request: a router that found the adapter late, or a controller plugged in after Cemu started, lost Cemu
+for the whole session (Smash 4 then had no input at all; reproduced with Cemu headless and a pad plugged in 15 s late). The
+router now answers such a request with a "disconnected" packet every 0.1 s (`DSU_KEEPALIVE_NS`, to clients that ask by slot, as
+Cemu does), so Cemu keeps asking and takes the pad the moment it is there. What the logs say:
+
+- `router.jsonl`: `"ev":"dsu_stream"` when a pad first goes to an emulator over DSU; `"ev":"dsu_client_gone"` (with its request
+  and packet counts) when a DSU client stops asking; `"ev":"dsu_unread"` and a `WARNING: pad 1 is pressed but the emulator
+  isn't reading it` line in `router.err` when a pad pressed for the emulator has no DSU client reading it by slot
+  (`padrouter --expect-dsu 1`, which `smdev verify sm4sh` sets; at most every 10 s).
+- `emu_match.out` (in the session folder): the Cemu probe's input watch in play mode, `sm4sh: the GamePad's first input`,
+  `sm4sh: player 1 takes the GamePad's input`, and `sm4sh: WARNING: the GamePad has input ... but player 1 ...` when the GamePad
+  has had input for about 2 s of a match while player 1's input source stayed neutral (the DSU stream is fine but the match
+  isn't taking the controller). The probe only reads.
+
+If Smash 4 ignores your controller, those lines say which link broke: no `dsu_stream` (the router never reached Cemu), a
+`dsu_unread` warning (Cemu stopped asking), or the probe's warning (Cemu reads the pad, the match doesn't take it). An Eden left
+running from an earlier session asks the router for every pad as well; it doesn't hide a Cemu that isn't reading (the check
+counts clients that ask by slot).
+
+**Place in Smash 4.** `data/playtest/marks.toml` had no Smash 4 table, so our app's place (F8, the chord + Start, the
+launcher's **Place fighters**) logged `playtest: place: no marks for P1 (sm4sh on End_f)` and placed nobody. The router and the
+launcher were fine (`"ev":"place"` in every session). It now has one (Final Destination y 0.01, Battlefield's main floor
+0.1213, measured in the Cemu traces; claim `sm4sh.playtest.place-marks`), and `frontend_marks` checks that every game has a
+table.
+
+**Place in Cemu (PT-S4-PLACE).** The Cemu probe now places too, so a press moves both sides' fighters. `emu_match.py sm4sh
+--padrouter` passes the stage's marks (probe arg `marks=`) and holds the router subscription for the probe (`PlaceBridge`, as
+for Ultimate's plugin), which writes the router's place count to a file (`placeseq=`: the session's emu_match folder, or a pool
+slot's probe folder, where the bridge starts at the go). The probe looks at it at the start of every battle frame and, when the
+count grew, puts each fighter at its mark before that frame's update (`probes/cemu/sm4sh_probe.c` `place_frame`; claims
+`sm4sh.playtest.place-*`):
+- the position, in the posture module and in the ground module's collision shape (otherwise the ground step sweeps from the old
+  place and stops at a wall, under the stage, or on the ledge it hung from), the facing, every kinetic energy's speed and the
+  motion energy's carried speed zero, the hitstun zero;
+- the game's own status request for Wait (status module `+0x54`, what the scripts' change-status request writes): the old
+  status's exit (a grab lets both fighters go) and Wait's setup are the game's;
+- out of the air, a ledge hang or onto a floor of another height (from a Battlefield platform to the main floor, or a mark
+  above the floor: the fighter is lifted off the floor line it stands on), the fighter's own landing comes first (LandingLight,
+  DownBound) and is turned into Wait at the mark the frame it happens; a mark above a floor is fallen from, onto that floor;
+- a fighter in hitlag is placed the first frame after its hitlag; one dead, reviving, in its entrance or not yet made is left
+  alone; a held button acts at once (L held: GuardOn at the mark); items stay held.
+It stands in Wait within a frame or two (the tests' worst case three). The probe's `place:` lines go to the Cemu log and, in a
+session, to `emu_match.out` (`sm4sh: place: tick N: P1 placed at ...`). A trace script's `place <tick> <port> <x> <y> <facing>`
+does the same before that tick's update (tests; record `tick` shows it).
+
+**Tests.** `tools_emu_place_sm4sh` (label emulator: Cemu headless, the router's place twice in a play session, the fighters
+logged for 40 frames after each: at their marks, facing the centre, P1 in Wait with no speed) and `tools_emu_place_sm4sh_specials`
+(two traced matches: places out of a ledge hang, a grab, a jab's hitlag, a launch, Super Jump Punch, a held shield, a double jump,
+Battlefield's platforms and a mark above one). `tools_padrouter_dsu` (no emulator: a client that behaves as Cemu's gets a pad plugged in after 6.5 s; the warning
+with no client; the profiles' layout) and `tools_emu_sm4sh_pads` (label emulator: Cemu headless, a pad plugged in 15 s late, the
+GamePad bits the game read for A, L, R and Z, the router's `dsu_stream`, the probe's watch). `emu_match.py --headless` for Smash
+4 now parks Cemu's window (opacity 0, never focused) and skips SDL's HID init, as `run_probe.py` does.
+
+
+## 16. Smash 4 fighters different from one launch to the next (2026-12-28)
+
+The player's afternoon Smash 4 sessions had the same fighter behave differently from one match start to the next: Luigi
+T-posed and then vanished at the start, Mario's Fireball flew without gravity next to a wall on Final Destination and his
+down special didn't charge, Samus was sent "super high" (her position was NaN) by her neutral special, and two Pikachu
+sessions with the warm pool never started ("the match can't load ... back to the character select", `motion.mtable or
+motion/body/main.pac missing`). Two minutes later the same fighters were fine.
+
+**The cause.** Each session is its own app process, so nothing was carried over from an earlier match. The match's assets
+were built from wrong bytes. Our app reads Smash 4 from the player's `.wua` archive through one reader (`sm4sh_wua.c`): a
+64-block cache, one buffer for the compressed block and one `FILE` position, all shared by every reader. The importer jobs
+(the match's assets, its models) read it under Smash 4's domain lock, but the main thread reads it at the same time without
+that lock: the fighters' names (`costname`), the HUD, the signs (`readygo`), the camera's stage parameters, the effects'
+scripts, models and sound banks. Two interleaved reads gave one of them another file's bytes or a block half decoded, so a
+match was built from a corrupted motion table or parameter file: a T-pose, no gravity, a wall, a NaN. A read that failed
+outright (a block that no longer decoded) most likely made the two Pikachu loads fail. How often it happened depended on
+timing (a slow disk, the warm pool's Cemu loading at the same time), which is why a restart usually fixed it.
+
+**How it was found.** Each bad match's recording replays on the build that recorded it with *another* assets hash than the
+recording's and diverges on its first tick (Luigi `2026-12-28_161007` on c0537fac3, Mario `144557` on dc45b33e8, Samus
+`145218` on 899e09fbb, whose replays on that build even hit the race again: Samus's motion table or her Charge Shot's model
+"missing"), while the
+good matches of the same builds replay to the end with every checksum matched (Luigi `160431`, Mario `145034`, Fox,
+Pikachu, Donkey Kong, Samus `145244`). The setup.json files show it too: same build, same fighters, different
+`assets_hash`. A lock check in the readers (each stack that reaches a game's loader state without its domain lock) listed
+the main thread's readers above.
+
+**The fix.** The archive's reader takes its own lock (`SM_LOCK_SM4SH_WUA`, `sm_lock.h`) for each block it reads, whichever
+thread reads, so a long read never holds another thread for more than one block. No caller had to change. The sim is
+unchanged by it (a clean load builds the same assets as before).
+
+**The other games.** Melee had the same bug in October (its ISO reader's seek and read, now one step under the file's lock,
+`melee_iso.c`); SSB64's ROM loader is only reached under its lock; Brawl reads loose files, each read with its own `FILE`;
+Ultimate's reads are of cache files written whole and renamed, with its own locks for its tables. None shares the cause.
+
+**Tests.** `sm4sh_wua_threads` (four threads reading 48 fighter motion and param files over and over: every read must give
+what one thread alone read; before the fix 3 to 6 % of the reads were wrong) and `tools_app_sm4sh_matches` (three Smash 4
+matches of four fighters, ten fighters in all, in one headless process through two rotations, each recorded and replayed in
+a fresh process: the same assets hash and every checksum). The second is the check the brief asked for; the race needs
+the windowed app's timing, so it rarely shows there, and the first is the one that fails without the fix.
+
+**Found on the way.** A rotation's restart (§13) recorded the restarted match's first LOADING tick into the match before,
+so that recording's replay diverged on its last tick: the recording now ends at the restart. A fighter at NaN made the
+note's `notes.jsonl` line unreadable (`"x":nan`): such numbers are written `null` now. The "too much velocity on the side
+special" notes (Donkey Kong, Mario, Kirby) were not this bug (those matches replay clean): Mario's and Kirby's side specials
+out of a dash slid on with the dash's speed where the game stops at once (claim `sm4sh.kinetic.special-ground-dash-stop`,
+`sp_mario_s_dash`, `sp_kirby_s_dash`); Donkey Kong's kept half of it until the dash's own exit was found (claim
+`sm4sh.dash.side-special-exit`, `sp_donkey_s_dash`).
+Pikachu's "special has no gravity" (`160708`) is also a clean match (his neutral special out of a jump): a move bug, with
+no Smash 4 scenario for his Thunder Jolt yet.

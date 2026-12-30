@@ -99,6 +99,35 @@ The driver change only affects the adapter. To undo it, uninstall the device in 
 with "Delete the driver software" checked. Other controllers (Xbox, DualSense, Switch Pro, 8BitDo)
 need nothing.
 
+Only one program can read the adapter at a time: close Dolphin, Cemu or any other emulator, and
+Steam (or turn off its "GameCube Configuration Support"), before starting smashengine.exe.
+
+Controller trouble: the input log
+---------------------------------
+Some games read a button as more than its name, as they do on the console: Brawl, Smash 4 and
+Ultimate read Z as shield + grab (holding Z shields; in the air Z can air-dodge), Melee reads Z
+as a light L/R press + A, and SSB64 reads L and R as the N64's Z (its shield) and Z as the
+N64's R (its grab). If a button still does something it shouldn't (Z read as L or R, L or R
+read as Z, a trigger that shields by itself), make an input log and send it:
+
+  1. Close the app. From a command prompt in this folder:
+       smashengine.exe --input-log
+     (or put "set SM_INPUT_LOG=1" before smashengine.exe in your .bat)
+  2. In the menu (Esc), click the controller's tile at the bottom left: its DEVICE page shows the
+     adapter port's RAW, ORIGIN and BYTES lines and a LIVE panel. Press Z, L and R there, one at
+     a time, and note which boxes light.
+  3. Start a match in the game where it goes wrong. Press, one at a time with a second between
+     them: Z, L (half way, then all the way to the click), R (the same), A, B, X, Y, START.
+     Then play until the problem happens and note the game and roughly when.
+  4. Open the menu (Esc, or L/R + START held) and pick SEND REPORT, SAVE, and send the zip.
+     It holds this run's log with every line the input log wrote.
+
+Say with it: Windows version; the adapter (Nintendo's own, Mayflash or another make) and where
+its switch is (Wii U or PC); whether its second (grey) USB plug is in; the controller (Nintendo
+wired, WaveBird, or another make) and which port it is in; and whether Dolphin or Steam was
+running. The log has no personal data: what each controller sends, the adapter's raw bytes and
+what each fighter's game read.
+
 Netplay
 -------
 HOME > PLAY LAN: HOST A ROOM makes this PC the room and shows the addresses to share;

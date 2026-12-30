@@ -1,7 +1,7 @@
 // ddraw_gl.c — debug draw, GL 3.3 / GLES 3.0 half (slosh src/ddraw_gl.c).
 //
 // One program, two attributes, no texture, no depth. The VAO records the vertex format once;
-// the buffer is orphaned and refilled per draw (GL_DYNAMIC_DRAW + a full-size glBufferData(NULL)
+// the buffer (the larger of the two batches' size) is orphaned and refilled per draw (GL_DYNAMIC_DRAW + a full-size glBufferData(NULL)
 // tells the driver the old contents are dead instead of stalling on the previous frame).
 #include "ddraw.h"
 #include "gfx_gl.h"
@@ -19,7 +19,7 @@ bool ddraw_gl_init(void)
     glGenBuffers(1, &s_gl.vbo);
     glBindVertexArray(s_gl.vao);
     glBindBuffer(GL_ARRAY_BUFFER, s_gl.vbo);
-    glBufferData(GL_ARRAY_BUFFER, DDRAW_MAX_VERTS * (GLsizeiptr)sizeof(DDrawVert), NULL, GL_DYNAMIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, DDRAW_MAX_TRI_VERTS * (GLsizeiptr)sizeof(DDrawVert), NULL, GL_DYNAMIC_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(DDrawVert), (const void *)0);
     glEnableVertexAttribArray(1);
@@ -37,12 +37,11 @@ void ddraw_gl_shutdown(void)
     s_gl.vbo = s_gl.vao = s_gl.prog = 0;
 }
 
-void ddraw_gl_draw(const DDrawVert *v, s32 count, const f32 vp[16])
+void ddraw_gl_draw(const DDrawVert *v, s32 count, const f32 vp[16], bool tris)
 {
     if (!s_gl.prog) return;   // (init failed or the gpu backend is selected)
     glBindBuffer(GL_ARRAY_BUFFER, s_gl.vbo);
-    glBufferData(GL_ARRAY_BUFFER, DDRAW_MAX_VERTS * (GLsizeiptr)sizeof(DDrawVert), NULL, GL_DYNAMIC_DRAW);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)count * (GLsizeiptr)sizeof(DDrawVert), v);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)count * (GLsizeiptr)sizeof(DDrawVert), v, GL_STREAM_DRAW);   // (this draw's size: ui_render_gl.c)
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     // State is per draw: this context is shared with passes (ImGui, later the mesh pass) that
     // want other state, and inherited GL state is the bug that appears once a second pass exists.
@@ -50,7 +49,7 @@ void ddraw_gl_draw(const DDrawVert *v, s32 count, const f32 vp[16])
     glUseProgram(s_gl.prog);
     glUniformMatrix4fv(s_gl.u_vp, 1, GL_FALSE, vp);
     glBindVertexArray(s_gl.vao);
-    glDrawArrays(GL_LINES, 0, (GLsizei)count);
+    glDrawArrays(tris ? GL_TRIANGLES : GL_LINES, 0, (GLsizei)count);
     glBindVertexArray(0);
     glUseProgram(0);
 }

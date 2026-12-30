@@ -10,11 +10,10 @@
 #pragma once
 #include "sm_types.h"
 #include "vfx.h"
+#include "vfx_trail.h"
 
 // One ring sample: the two edge points in world space.
-typedef struct BrawlTrailPt {
-    f32 p[2][3];
-} BrawlTrailPt;
+typedef VfxTrailPt BrawlTrailPt;
 
 // The strip through `n` samples, newest first (n >= 2), as triangles for a VfxState with the trail's texture: `fade` (1 -> 0) scales every
 // colour channel. Returns the vertices written (a multiple of 3, at most `cap`), 0 when there is nothing to draw.

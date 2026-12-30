@@ -17,6 +17,7 @@
 
 #include "sm4sh_fighters.h"
 #include "sm4sh_hit.h"
+#include "sm4sh_sound.h"
 
 #define ART_GROUP 12u
 #define ART_COMMIT 0     // column: 46, the frames from the last press to the art
@@ -93,7 +94,12 @@ bool sm4sh_monado_press(World *w, Entity *e)
     if (!is_shulk(w, e)) return false;
     Sm4shExt *x = sm4sh_ext(e);
     if (x->art_on > 0) return true;   // (a press while an art acts: nothing shown, meter_shulk_speed_len 1050)
-    x->art_shown = x->art_pressing ? (s8)((x->art_shown + 1) % ART_COUNT) : 0;
+    // (the wheel's sounds, the game's code's (no script asks them): the first press opens it (snd_se_Shulk_Special_N01), each further one names
+    // the art turned to (N06 .. N09 Jump .. Buster, N10 Smash); claim sm4sh.shulk.art-sounds)
+    static const u32 kTurn[ART_COUNT] = { 0x0767003Du, 0x0767003Eu, 0x0767003Fu, 0x07670040u, 0x0767003Bu };
+    const s8 shown = x->art_pressing ? (s8)((x->art_shown + 1) % ART_COUNT) : 0;
+    sm4sh_sound_play(w, e, x->art_pressing ? kTurn[shown] : 0x07670029u, 0, 0);
+    x->art_shown = shown;
     x->art_pressing = 1;
     x->art_press = 0;   // (counted from this tick: 1 on it, as the game's)
     return true;
@@ -112,11 +118,14 @@ s32 sm4sh_monado_tick(World *w, Entity *e)
         return -1;
     }
     if (x->art_cool > 0) x->art_cool--;
+    // (the art's sound, snd_se_Shulk_Special_N03_01 .. _05 for Jump .. Smash, the tick after it is made: meter_shulk_art1 346, art5 386)
+    if (x->art_on > 0 && x->art_time == 0) sm4sh_sound_play(w, e, 0x07670041u + (u32)(x->art_on - 1), 0, 0);
     if (x->art_on > 0 && ++x->art_time >= ART_FRAMES) {
         x->art_cooled = (u8)(x->art_on - 1);
         x->art_on = 0;
         x->art_time = 0;
         x->art_cool = (s32)art_col(w, e, ART_COOLDOWN);
+        sm4sh_sound_play(w, e, 0x0767003Cu, 0, 0);   // (its end: snd_se_Shulk_Special_N05, meter_shulk_cool_jump 1315)
     }
     if (!x->art_pressing) return -1;
     if (++x->art_press < (s32)art_col(w, e, ART_COMMIT)) return -1;

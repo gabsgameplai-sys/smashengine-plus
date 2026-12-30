@@ -236,5 +236,23 @@ static void zss_update(World *w, Entity *e)
     }
 }
 
+// Flip Jump once a flight: the start action (0x115, ground and air alike) raises LA-Bit 61, and ftSZerosuit's notifyEventChangeSituation (m94:17e30,
+// 0x8108CC7C) takes it down on any situation but the air. While it is up a down special in the air starts nothing (the probe's
+// sp_zss_flip_air_again: the second and third presses in the Fall after an air flip leave her falling, a neutral special there comes out). The
+// code that reads the bit for the term isn't found; the bit and the probe agree. Claim brawl.zss.flip-once.
+static bool la61(const BrawlExt *x) { return (x->la_bit[1] >> (61 - 32)) & 1u; }
+
+static bool zss_refuse(World *w, Entity *e, s32 action)
+{
+    (void)w;
+    return action == ZSS_LW_START && e->situation == SM_AIR && la61(brawl_ext(e));
+}
+
+static void zss_situation(World *w, Entity *e, Situation s)
+{
+    (void)w;
+    if (s != SM_AIR) brawl_ext(e)->la_bit[1] &= ~(1u << (61 - 32));
+}
+
 const BrawlUniq kBrawlUniqZss = { .kind = 0x18, .init = zss_init, .exec = zss_exec, .exit = zss_exit, .fixpos = zss_fixpos, .exec_common = zss_exec_common,
-                                  .update = zss_update };
+                                  .update = zss_update, .refuse = zss_refuse, .situation = zss_situation };

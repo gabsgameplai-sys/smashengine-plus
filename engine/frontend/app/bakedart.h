@@ -116,6 +116,8 @@ bool bakedart_is_tex(uintptr_t tex);
 struct BakeSpec;
 struct BakeSpecs;
 bool bakedart_spec(s32 game, const char *id, s32 costume, struct BakeSpec *out);
+// The same, read in place (no copy: valid until the next bakedart call on this thread).
+const struct BakeSpec *bakedart_spec_ref(s32 game, const char *id, s32 costume);
 // The pose studio's working parameters in place of the file's: a portrait whose bake key changed (a camera, a pose) is
 // asked for again, one whose crop changed (zoom, offset, anchor, head, the globals' crop_*) is cropped again from the
 // same bake, its old cell shown meanwhile; and a fighter's portraits forgotten (re-baked: read again).

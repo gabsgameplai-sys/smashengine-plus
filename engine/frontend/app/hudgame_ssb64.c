@@ -251,11 +251,7 @@ static void draw_panel(const HgState *g, const HudPlayer *p, const World *w, u32
     }
 
     // the damage, from GO
-    const SmCountdown *cd64 = sm_countdown(SM_GAME_SSB64);
-    u32 go_call = 0;
-    for (u32 i = 0; i < cd64->ncalls && i < SM_COUNTDOWN_CALLS; i++)
-        if (cd64->call[i] == SM_CALL_GO) go_call = cd64->call_tick[i];
-    if (w->go_tick && t < go_call) return;
+    if (w->go_tick && w->tick < w->go_tick) return;
     if (p->out && (!h->breaking || t - h->break_tick >= DEAD_SHOW)) return;
     u8 ch[4];
     const s32 nc = damage_chars(h->breaking ? h->break_damage : h->damage, ch);

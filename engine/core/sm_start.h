@@ -54,6 +54,18 @@ typedef struct SmCountdown {
 
 // The countdown a match on game `stage_game`'s stage runs (never NULL: a game without one known gets the generic).
 const SmCountdown *sm_countdown(GameId stage_game);
+// The countdown this match runs: its stage game's, or the game's own where ours is shortened when World.countdown_own is set
+// (SSB64's 390-tick one, for the trace harnesses).
+const SmCountdown *sm_match_countdown(const World *w);
+
+// The countdown's own clock at the World's tick: ticks since World.countdown_at, the tick its table counts from (the match's
+// first shown tick: after a mixed match's entrance pre-roll, sim_countdown_enable); negative before it (the pre-roll). Every sign and call
+// reads its table at this time.
+static inline s64 sm_countdown_time(const World *w) { return (s64)w->tick - (s64)w->countdown_at; }
+
+// The fighter body is still in its entrance (not yet its player's): its port's turn not come (sm_entry_pending) or its game's
+// entry statuses (GameModule.entering).
+bool sm_entering(const World *w, const Entity *e);
 
 // The countdown is running: the fighters don't take input yet.
 static inline bool sm_counting_down(const World *w) { return w->game_status == SM_GS_COUNTDOWN && w->tick < w->go_tick; }

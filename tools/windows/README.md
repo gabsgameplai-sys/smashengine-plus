@@ -5,7 +5,7 @@ The Windows x64 app is cross-built on the Mac with [llvm-mingw](https://github.c
 family as the macOS build, so the flags the sim relies on (`-ffp-contract=off -fno-fast-math`,
 CMakeLists.txt) mean the same thing on both; x86-64's SSE2 float math is IEEE single precision like
 arm64's. Nothing is installed system-wide: the toolchain, the dependencies, a private rustup and every
-build tree live under `$SM_WIN_WORK` (default `/tmp/smashengine/windows`, about 2.5 GB).
+build tree live under `$SM_WIN_WORK` (default `$SM_CACHE_DIR/build/windows`, else `/tmp/smashengine/build/windows`; about 2.5 GB).
 
 | Script | What it does |
 |---|---|

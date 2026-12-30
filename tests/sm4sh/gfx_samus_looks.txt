@@ -1,0 +1,19 @@
+# Rendering reference (R6-S4-SAMUS, the 2026-12-28 playtest's Samus notes): Samus's Screw Attack from the ground (up B at 380), her side
+# taunt (r, AppealSR, at 560), a standing grab into the open (Z at 760: the Grapple Beam reaches out and comes back) and a jump into an air
+# grab (Z at 892), Fox standing 120 away. Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/gfx_samus_looks.txt out.jsonl --ticks 1000
+fighters samus fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0
+560 0 r 0 0
+562 0 - 0 0
+760 0 Z 0 0
+761 0 - 0 0
+880 0 X 0 0
+882 0 - 0 0
+892 0 Z 0 0
+893 0 - 0 0

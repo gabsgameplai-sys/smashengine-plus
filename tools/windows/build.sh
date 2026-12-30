@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build.sh — cross-build the Windows x64 frontend (smashengine.exe), its tools and tests on macOS,
 # and package it as a zip. Nothing is installed system-wide: the toolchain, the dependencies, a
-# private rustup and every build tree live under $SM_WIN_WORK (default /tmp/smashengine/windows).
+# private rustup and every build tree live under $SM_WIN_WORK (default $SM_CACHE_DIR/build/windows).
 #
 #   tools/windows/build.sh [stage...]
 #
@@ -28,7 +28,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-W="${SM_WIN_WORK:-/tmp/smashengine/windows}"
+W="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}"
 SDL3_SRC="${SM_SDL3_SRC:-$HOME/sync/extern/sdl3-libusb-src}"
 IMGUI_DIR="${SM_IMGUI_DIR:-$HOME/sync/extern/imgui-1.92.5}"
 BUILD_TYPE="${SM_WIN_BUILD_TYPE:-Release}"

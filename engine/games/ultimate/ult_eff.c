@@ -379,18 +379,18 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
         const u32 stride = rd32(b + stp);
         if (!stride || !in_buf(b, n, pool + voff, (u64)stride * vc)) return fmdl_fail(5);
         int op = -1, ou = -1, oc = -1;
-        u32 fu = 0, fp = 0;
+        u32 fu = 0, fp = 0, fc = 0;
         for (u32 a = 0; a < nattr; a++) {
             u64 r = at + 16ull * a, nmo = rd64(b + r);
             if (!in_buf(b, n, nmo, 5)) return fmdl_fail(6);
             const char *an = (const char *)b + nmo + 2;
             u32 fmt = rd16(b + r + 8), off = rd16(b + r + 12);
-            if (getenv("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr  attr %.4s fmt %04x off %u stride %u\n", an, fmt, off, stride);
+            if (getenv("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr  attr %.4s fmt %04x off %u stride %u (%s)\n", an, fmt, off, stride, out->name);
             // the position: 0x1805 three f32, or 0x1505 four halves (claim ult.eff.g3pr-half-pos: 253 emitters' models, the hit sets' impact fans and the
             // direction arrow among them, were "not found" because only f32 positions were read)
             if (!strncmp(an, "_p0", 3) && (fmt == 0x1805 || (fmt == 0x1505 && !getenv("SM_EFF_NOHALFPOS")))) op = (int)off, fp = fmt;
             else if (!strncmp(an, "_u0", 3)) ou = (int)off, fu = fmt;
-            else if (!strncmp(an, "_c0", 3) && fmt == 0x0B01) oc = (int)off;
+            else if (!strncmp(an, "_c0", 3) && (fmt == 0x0B01 || (fmt == 0x1505 && !getenv("SM_EFF_NOHALFCOL")))) oc = (int)off, fc = fmt;
         }
         if (op < 0) return fmdl_fail(7);
         const u32 icnt = rd32(b + ms + 0x2C), ifmt = rd32(b + ms + 0x28), ioff = rd32(b + ms + 0x20);
@@ -420,8 +420,16 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
                 else if (fu == 0x1202) T[0] = (f32)(s16)rd16(q) / 32767.0F, T[1] = (f32)(s16)rd16(q + 2) / 32767.0F;
                 else if (fu == 0x1205) T[0] = half_f(rd16(q)), T[1] = half_f(rd16(q + 2));
                 else if (fu == 0x0901) T[0] = (f32)q[0] / 255.0F, T[1] = (f32)q[1] / 255.0F;
+                else if (fu == 0x1705 && !getenv("SM_EFF_NOF32UV")) memcpy(&T[0], q, 4), memcpy(&T[1], q + 4, 4);
             }
-            for (int k = 0; k < 4; k++) out->col[out->nv + i][k] = oc >= 0 ? v[oc + k] : 255;
+            // (claim ult.eff.g3pr-wide-formats: the uv as two f32 (0x1705) and the colour as four halves (0x1505), as Samus's entrance models carry them
+            // (p_samusentry_glassflare1 / grass1 / body1): unread, the flare's uv was 0 everywhere and its side glows drew as flat slabs)
+            for (int k = 0; k < 4; k++) {
+                if (oc >= 0 && fc == 0x1505) {
+                    const f32 hv = half_f(rd16(v + oc + 2 * k)) * 255.0F + 0.5F;
+                    out->col[out->nv + i][k] = (u8)(hv <= 0.0F ? 0 : hv >= 255.0F ? 255 : (u32)hv);
+                } else out->col[out->nv + i][k] = oc >= 0 ? v[oc + k] : 255;
+            }
         }
         // PB-U-STEVE3 (claim ult.eff.g3pr-black-colour): a shape whose colour channel is black at every vertex carries no colour: the crafting / Monado Arts
         // gauge (p_shulkmonadartsgauge_gauge1, Steve's and Shulk's packages, the only such model of the packages read) is drawn in its emitters' colours in the

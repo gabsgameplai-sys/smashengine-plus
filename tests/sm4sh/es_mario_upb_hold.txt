@@ -1,0 +1,14 @@
+# R10-S4-EDGESLIDE: Mario walks a little right, turns left and Super Jump Punches straight up, then drifts left in the fall (FallSpecial) into
+# its landing (LandingFallSpecial, 25) by Final Destination's left end (x -86.9); the stick held on toward the end through it. Fox (port 1) stands.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/es_mario_upb_hold.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+250 0 - 0.6 0
+264 0 - 0 0
+270 0 - -0.5 0
+274 0 - 0 0
+300 0 B 0 1
+302 0 - 0 0
+360 0 - -1 0

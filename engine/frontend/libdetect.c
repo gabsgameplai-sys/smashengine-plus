@@ -563,11 +563,11 @@ static void detect_ult(const char *arc, LibDetect *d)
     snprintf(d->version, sizeof d->version, "unknown");
     d->overridable = true;
     // (the card's line says it plainly: the version is the problem, and which one is wanted)
-    if (bid[0]) snprintf(d->message, sizeof d->message, "not Ultimate 13.0.2: another version (its executable's build id is %.16s...)", bid);
-    else snprintf(d->message, sizeof d->message, "not Ultimate 13.0.2: this data.arc is another version, or a modified copy");
+    if (bid[0]) snprintf(d->message, sizeof d->message, "an Ultimate copy not checked yet (its executable's build id is %.16s...)", bid);
+    else snprintf(d->message, sizeof d->message, "an Ultimate data.arc not checked yet: another 13.0.x update, another version, or a modified copy");
     snprintf(d->hint, sizeof d->hint,
-             "the engine reads 13.0.2; 13.0.1 and 13.0.3-13.0.5 play the same (their updates changed amiibo and online play), "
-             "earlier versions don't: it is tried anyway, with a warning, and left out if its fighters don't load");
+             "the engine reads 13.0.*: checked on 13.0.2, and the other 13.0.x updates changed amiibo and online play; it is tried "
+             "anyway, with a warning, and left out if its fighters don't load (versions before 13.0 lack some)");
 }
 
 // An extracted disc folder: sys/boot.bin (game id, revision) and files/, here or under DATA/. Brawl is read
@@ -710,8 +710,8 @@ void library_detect(const char *path, LibDetect *d)
         CHECK(false, "a form the engine reads", "Ultimate's extracted romfs (data.arc)", "a Switch package (NSP / NSZ: encrypted contents)");
         snprintf(d->message, sizeof d->message, "a Switch package (NSP or NSZ): its contents are encrypted");
         snprintf(d->hint, sizeof d->hint,
-                 "the engine doesn't decrypt packages: it reads Ultimate's already-extracted romfs (data.arc, the base game with the "
-                 "13.0.2 update applied); add that folder or file");
+                 "the engine doesn't decrypt packages: it reads Ultimate's already-extracted romfs (data.arc, the base game with a "
+                 "13.0.x update applied); add that folder or file");
         return;
     }
     if (n >= 0x104 && !memcmp(h + 0x100, "HEAD", 4)) {

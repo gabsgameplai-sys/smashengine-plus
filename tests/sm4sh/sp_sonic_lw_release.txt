@@ -1,0 +1,8 @@
+# Sonic's Spin Charge (B with the stick down) let go early: the stick up out of the hold at its counter's middle, the dash it launches.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_lw_release.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+380 0 B 0 -1
+382 0 - 0 -1
+398 0 - 0 0

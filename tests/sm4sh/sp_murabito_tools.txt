@@ -1,0 +1,29 @@
+# murabito: the tools and props his moves show (R2-S4-VILLAGER): down smash (the shovel), up air and down air (the turnips), forward air (the slingshot), then Balloon Trip with B pressed again in the flight (the flaps). Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_murabito_tools.txt out.jsonl --ticks 1010
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 -1
+382 0 - 0 0
+470 0 X 0 0
+472 0 - 0 0
+481 0 A 0 1
+483 0 - 0 0
+580 0 X 0 0
+582 0 - 0 0
+591 0 A 0 -1
+593 0 - 0 0
+680 0 X 0 0
+682 0 - 0 0
+691 0 A 1 0
+693 0 - 0 0
+790 0 B 0 1
+792 0 - 0 0
+840 0 B 0 0
+842 0 - 0 0
+865 0 B 0 0
+867 0 - 0 0
+890 0 B 0 0
+892 0 - 0 0

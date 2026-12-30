@@ -5,11 +5,13 @@
 // runs the rest. Only the fighters named here see these rules. Each binding names the recording that showed it; the facts are in
 // research/sm4sh/claims.toml (sm4sh.reflet.*, sm4sh.palutena.warp, sm4sh.koopajr.abandon-kinetics, sm4sh.murabito.balloon-trip,
 // sm4sh.wiifit.deep-breathing) and docs/porting/sm4sh.md ("Reference by area", ported articles by fighter).
-#include <stdio.h>
 #include <string.h>
 
 #include "sm4sh_fighters.h"
+#include "sm4sh_hit.h"
 #include "sm4sh_msc.h"
+#include "sm4sh_msc_fx.h"
+#include "sm4sh_sound.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 
@@ -61,10 +63,23 @@ static int who_copy(const World *w, const Entity *e)
     return f;
 }
 
+static s32 rel(const World *w, const Entity *e);
+
 // Charizard's Flamethrower loop (0x152, int 4 == 1) lasts while B is held (sp_lizardon_n_hold; claim sm4sh.lizardon.flame-count)
 bool sm4sh_msc_s4x_long_hold(World *w, Entity *e)
 {
     return who(w, e) == X_LIZARDON && sm4sh_cext(e)->status == sm4sh_char(w, e)->msc_first && sm4sh_work_int(w, e, 0x11000004u) == 1;
+}
+
+// Statuses whose MSC main alone ends them, however long their motion has stood at its end: the approximate watchdog leaves them be. Mr. Game &
+// Watch's Parachute (0x157: SpecialHiOpen's 121 frames are over long before a high fall's floor; its main goes to 0x158 on the ground or a flick
+// down, script_2283) and his bucket (0x159: its main ends it on the ground only once B is let go, flag 0x2100000E with the motion's end,
+// script_2299; held, it stays out for good). Ours cut both 6 frames after their motions ended (the 2026-12-28 playtest, mrgamewatch notes 1
+// and 6: "he detaches from his parachute after a while", "holding B should keep the bucket out forever"; claim sm4sh.gamewatch.own-end)
+bool sm4sh_msc_s4x_own_end(const World *w, const Entity *e)
+{
+    const s32 r = who(w, e) == X_GAMEWATCH ? rel(w, e) : -1;
+    return r == 5 || r == 7;
 }
 bool sm4sh_msc_s4x_vet(const World *w, const Entity *e) { return who(w, e) >= X_LINK; }
 
@@ -217,12 +232,19 @@ static const u32 kPkOut = 0x10FF0001u;   // (the engine's own: Ness's / Lucas's 
 static const u32 kOilUnit = 0x10FF0010u, kOilTotal = 0x10FF0013u;
 #define AB_HEAL_SLOTS 3u
 #define AB_HEAL_DELAY 15
+#define AB_LIFEUP_SE 0x00000012u      // snd_se_common_LifeUp
+#define AB_LIFEUP_FX 0x01000035u      // the common bank's heal sparkle
+#define AB_LIFEUP_FX_SIZE 0.8F
+#define AB_NESS_HUM_SE 0x000F003Du    // snd_se_Ness_Special_L01
+#define AB_LUCAS_HUM_SE 0x001D0045u   // snd_se_Lucas_Special_L01
 static const u32 kHealWait = 0x10FF0020u, kHealAmount = 0x10FF0024u;
 
 // A column of the running special's vl row (sm4sh_work_float's kind 0x08).
 static f32 col(World *w, Entity *e, u32 k) { return sm4sh_work_float(w, e, 0x08000000u | k); }
 
 static void koopajr_kinetic(World *w, Entity *e, u32 type);
+static void rosetta_launch_kinetic(World *w, Entity *e, u32 type);
+static void rosetta_launch_step(World *w, Entity *e);
 static void judge_self_damage(World *w, Entity *e);
 static void gw_bucket(World *w, Entity *e);
 static bool mii_vortex(const World *w, const Entity *e);
@@ -270,7 +292,13 @@ void sm4sh_msc_s4x_exec(World *w, Entity *e)
         const s32 every = (s32)col(w, e, 14);
         if (every > 0 && (n - 1) % every == 0) sm4sh_work_flag_set(w, e, 0x21000010u, true);
         lizardon_fuel_step(w, e, true);
+        // (the flame's roar, Special_N01, is the game code's too: one transient tone on the count's 4th tick, held through the loop's passes and
+        // ended with the loop's motion (sp_lizardon_n_flame 471, the mix loud from 470 to the end's 524; claim sm4sh.lizardon.flame-sound))
+        if (n == 4) sm4sh_sound_play(w, e, 0x00200040u, S4SE_F_TRANSIENT, 0);
     } else if (f == X_LIZARDON && rel(w, e) != 0) lizardon_fuel_step(w, e, false);
+    // Rock Smash's rock breaks at his frame 26 (its status 1) and its break motion's sound script plays Special_L01 on its first frame; the rock
+    // is a prop here (divergence sm4sh.lizardon.rock-stones), so its tone goes out as his on the tick after (sp_lizardon_n_flame 327)
+    if (f == X_LIZARDON && rel(w, e) == 3 && sm4sh_cext(e)->frame == 26.0F) sm4sh_sound_play(w, e, 0x0020003Bu, 0, 0);
     if (f == X_MURABITO) {   // (Balloon Trip's time runs down through the flight's statuses: 0x154, 0x15F and the flap 0x160)
         sm4sh_pocket_exec(w, e);   // (and the Pocket's catch box takes what came into it: sm4sh_weapon.c)
         s32 r = rel(w, e);
@@ -530,6 +558,11 @@ void sm4sh_msc_sys_s4x_post(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
         }
         return;
     }
+    if (who(w, e) == X_ROSETTA) {   // (Launch Star's types, from change_kinetic or a status's init_settings)
+        u32 t = id == 0x10 && n >= 2 && a[0] == 0 ? a[1] : id == 0x18 && n >= 3 && a[0] == 5 ? a[2] : 0;
+        if (t >= 0x66 && t <= 0x69) rosetta_launch_kinetic(w, e, t);
+        return;
+    }
     if (who(w, e) == X_KOOPAJR) {   // (Abandon Ship's types, from change_kinetic or a status's init_settings)
         if (id == 0x10 && n >= 2 && a[0] == 0) koopajr_kinetic(w, e, a[1]);
         if (id == 0x18 && n >= 3 && a[0] == 5) koopajr_kinetic(w, e, a[2]);
@@ -665,6 +698,82 @@ void sm4sh_msc_s4x_enter(World *w, Entity *e)
         st->limit[0] = st->limit[1] = -1.0F;
         sm4sh_energy_enable(e, S4_KE_STOP, true);
     }
+}
+
+// Rosalina's Launch Star (claim sm4sh.rosetta.launch-star; the 2026-12-28 playtest, Rosalina's note 2: she never left the floor). Her up special
+// row's columns (vl group 14): the start (0x154) holds her on the floor (kinetic 0x66), in the air (0x67) it keeps the jump's speed for its
+// first tick, then brakes the rise by column 1 (0.5) a tick to her fall speed, her speed across x column 0 (0.66) unbraked (sp_rosetta_hi_air
+// 362 .. 371: 1.948, 1.448 .. -1.2; 0.16 -> 0.106). The launch (0x15A, kinetic 0x68) flies in the stop energy alone at the speed and angle its
+// MSC puts in status floats 9 and 10 (3.0 at 75 degrees from the floor ahead with the stick neutral: script_2288 lerps columns 4 .. 6 and
+// takes column 9 x the stick across off column 8); each tick the speed loses column 7 (0.01) and the path bends down toward the facing by
+// a turn that starts at column 10 (0.2) degrees (float 11) and grows by column 11 (0.1) a tick to column 12 (1.0) (sp_rosetta_hi 390 .. 408:
+// 75.0, 74.7, 74.3 .. 59.8 degrees, 3.0 .. 2.82). The drift after it (0x15B, kinetic 0x69) loses column 14 (0.02) across and column 13 x her
+// gravity (0.0682) up a tick (409 .. 453), its first tick still the launch's step. The game's code; the numbers above are all recorded.
+static void rosetta_launch_step(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    const f32 lr = (f32)e->posture.facing;
+    f32 v = sm4sh_work_float(w, e, 0x01000009u), ang = sm4sh_work_float(w, e, 0x0100000Au), turn = sm4sh_work_float(w, e, 0x0100000Bu);
+    turn += col(w, e, 11);
+    if (turn > col(w, e, 12)) turn = col(w, e, 12);
+    ang -= turn;
+    v -= col(w, e, 7);
+    if (v < 0.0F) v = 0.0F;
+    sm4sh_work_float_set(w, e, 0x01000009u, v);
+    sm4sh_work_float_set(w, e, 0x0100000Au, ang);
+    sm4sh_work_float_set(w, e, 0x0100000Bu, turn);
+    f32 sn, cs;
+    sm4sh_sincos(ang * 0.0174532925F, &sn, &cs);
+    x->en[S4_KE_STOP].speed[0] = v * cs * lr;
+    x->en[S4_KE_STOP].speed[1] = v * sn;
+}
+
+static void rosetta_launch_kinetic(World *w, Entity *e, u32 type)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    const s32 r = rel(w, e);
+    if (!((type <= 0x67 && r == 2) || (type == 0x68 && r == 8) || (type == 0x69 && r == 9))) return;
+    const f32 vx = x->en[S4_KE_CONTROL].speed[0] + x->en[S4_KE_STOP].speed[0] + x->en[S4_KE_MOTION].speed[0];
+    const f32 vy = x->en[S4_KE_GRAVITY].speed[1];
+    const f32 sx = x->en[S4_KE_STOP].speed[0], sy = x->en[S4_KE_STOP].speed[1];
+    for (int i = 0; i < S4_KE_COUNT; i++)
+        if (i != S4_KE_DAMAGE && i != S4_KE_GROUND_MOVEMENT && i != S4_KE_JOSTLE && i != S4_KE_ENV_WIND) {
+            sm4sh_energy_enable(e, i, false);
+            x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+        }
+    if (type == 0x66) return;   // (the start on the floor: nothing moves her, sp_rosetta_hi 380 .. 389)
+    if (type == 0x67) {
+        sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, vy);
+        sm4sh_gravity_accel(e, sm4sh_fp(w, e, SM4SH_FP_GRAVITY));   // (its first tick: her own gravity, 2.01 -> 1.948; then column 1, sm4sh_msc_s4x_kinetics)
+        Sm4shEnergy *ce = &x->en[S4_KE_CONTROL];   // (across: the control energy, the stick's push off)
+        ce->reset = S4_ENERGY_OWN;
+        ce->speed[0] = vx * col(w, e, 0);
+        sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+        sm4sh_energy_enable(e, S4_KE_CONTROL, true);
+        return;
+    }
+    if (e->situation == SM_GROUND) sm4sh_set_situation(w, e, SM_AIR);
+    sm4sh_energy_reset(w, e, S4_KE_STOP, 0x16, 0.0F, 0.0F);
+    Sm4shEnergy *st = &x->en[S4_KE_STOP];
+    st->brake[0] = st->brake[1] = 0.0F;
+    st->stable[0] = st->stable[1] = -1.0F;
+    st->limit[0] = st->limit[1] = -1.0F;
+    st->accel[0] = st->accel[1] = 0.0F;
+    if (type == 0x68) {   // (the floats the MSC set just before: speed, angle, the turn)
+        f32 sn, cs, v = sm4sh_work_float(w, e, 0x01000009u);
+        sm4sh_sincos(sm4sh_work_float(w, e, 0x0100000Au) * 0.0174532925F, &sn, &cs);
+        st->speed[0] = v * cs * (f32)e->posture.facing;
+        st->speed[1] = v * sn;
+    } else {
+        // (the drift: the launch's speed as its last step left it. The kinetic change before this zeroed the speed up, and the init cleared
+        // floats 9 .. 11; float 7, which it keeps, is the path's angle the launch's MSC took from the speed (script_2289): the speed up
+        // comes back from it and the speed across, sp_rosetta_hi 408)
+        f32 sn, cs;
+        sm4sh_sincos(sm4sh_work_float(w, e, 0x01000007u) * 0.0174532925F, &sn, &cs);
+        st->speed[0] = sx;
+        st->speed[1] = cs > 0.001F || cs < -0.001F ? sx * (f32)e->posture.facing * sn / cs : sy;
+    }
+    sm4sh_energy_enable(e, S4_KE_STOP, true);
 }
 
 // Bowser Jr.'s Abandon Ship kinetic types, the game's code (their numbers fall on his up special row; claim sm4sh.koopajr.abandon-kinetics):
@@ -857,12 +966,33 @@ static void luigi_missile(World *w, Entity *e)
 
 void sm4sh_msc_s4x_kinetics(World *w, Entity *e)
 {
-    // Corrin's Dragon Lunge leap (kinetic type 0x65, bound above): the stop energy at the S row's column 6 (0.65) forward from the leap's second tick
+    // Corrin's Dragon Lunge leap (kinetic type 0x65, bound above): the stop energy at the S row's column 6 (0.65) forward from the leap's second tick,
+    // when the stick is still forward on that tick; let go by then, the leap goes straight up and stays so (sp_kamui_s_stick / _pin: the B and the
+    // stick for one tick, 384, energy 3 0 through the leap; sp_kamui_s_leap / _stab: two ticks, 0.65 from 381 though the stick is back at 382).
+    // Tier 4: the stick's least push forward is not measured (sm4sh.kamui.lunge-leap)
     if (who(w, e) == X_KAMUI) {
         Sm4shExt *x = sm4sh_ext(e);
         if (x->kinetic_type == 0x65 && x->status == sm4sh_char(w, e)->msc_first + 1 && x->status_frame >= 1) {
-            x->en[S4_KE_STOP].speed[0] = sm4sh_work_float(w, e, 0x08000006u) * (f32)e->posture.facing;
+            if (x->status_frame == 1)
+                x->mw.lunge_x = x->pad.stick[0] * (f32)e->posture.facing > 0.0F ? sm4sh_work_float(w, e, 0x08000006u) * (f32)e->posture.facing : 0.0F;
+            x->en[S4_KE_STOP].speed[0] = x->mw.lunge_x;
             sm4sh_energy_enable(e, S4_KE_STOP, true);
+        }
+        return;
+    }
+    if (who(w, e) == X_ROSETTA) {   // Launch Star, one tick of each of its types (rosetta_launch_kinetic)
+        Sm4shExt *x = sm4sh_ext(e);
+        const s32 r = rel(w, e);
+        if (r == 2 && x->kinetic_type == 0x67 && x->status_frame >= 1) {
+            sm4sh_gravity_accel(e, col(w, e, 1));
+            x->en[S4_KE_GRAVITY].stable[1] = sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED);
+        } else if (r == 8 && x->kinetic_type == 0x68 && x->status_frame >= 1) {
+            rosetta_launch_step(w, e);
+        } else if (r == 9 && x->kinetic_type == 0x69 && x->status_frame >= 1) {
+                Sm4shEnergy *st = &x->en[S4_KE_STOP];
+                const f32 d = col(w, e, 14), v = st->speed[0];
+                st->speed[0] = v > d ? v - d : v < -d ? v + d : 0.0F;
+                st->speed[1] -= sm4sh_work_float(w, e, 0x01000008u);   // (float 8: her gravity x column 13, the start's MSC's, script_2283)
         }
         return;
     }
@@ -964,6 +1094,11 @@ static void wario_bike_leave(World *w, Entity *e)
 static void wario_bike_turn(World *w, Entity *e)
 {
     const s32 r = rel(w, e);
+    // (out of the wheelie with the bike: its end over, the bike back in its drive, he in his, the same tick: sp_wario_s_wheelie 492)
+    if (r == 0x13 && !sm4sh_cext(e)->stopped && sm4sh_art_status_of(w, e, 0) == 2) {
+        sm4sh_change_status(w, e, sm4sh_char(w, e)->msc_first + 0x12);
+        return;
+    }
     if (r >= 0x15 && r <= 0x17 && !sm4sh_cext(e)->stopped) {   // (he follows the bike's loop, end and drive: 442, 465, 486, the same ticks)
         const s32 b = sm4sh_art_status_of(w, e, 0), to = b == 6 ? 0x16 : b == 7 ? 0x17 : b == 2 ? 0x12 : -1;
         if (to >= 0 && to != r) sm4sh_change_status(w, e, sm4sh_char(w, e)->msc_first + to);
@@ -973,6 +1108,27 @@ static void wario_bike_turn(World *w, Entity *e)
     const Sm4shExt *x = sm4sh_cext(e);
     if (x->pad.stick[0] * (f32)e->posture.facing > -0.5F || !sm4sh_art_alive(w, e, 0)) return;
     sm4sh_change_status(w, e, sm4sh_char(w, e)->msc_first + 0x15);
+}
+
+// The bike's wheelie (claim sm4sh.wario.bike-wheelie): in the drive (0x164) the stick up starts it, the game's code with no MSC request, after both
+// mains: the bike to its status 3, then Wario to 0x165, whose main runs at once (sp_wario_s_wheelie 413: `18: 9 -> 3` on the bike, `18: 9 -> 165`,
+// then his main's change_motion 0x279, SpecialSWheelieStart, frame 0 that tick). His 0x165 and the bike's 3 are their own MSC from there (the
+// start, the loop, the end on the stick let go, back to the drive). The threshold: 0.3 does not start it (410 .. 412), 0.6 does (413); taken as
+// 0.5, the turn's (the bike's param 0x200001C). Returns his new status, or -1.
+static s32 wario_bike_wheelie(World *w, Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    if (rel(w, e) != 0x12 || x->stopped || x->pad.stick[1] < 0.5F || !sm4sh_art_alive(w, e, 0)) return -1;
+    if (!sm4sh_art_status_only(w, e, 0, 3)) return -1;
+    for (s32 i = 0; i < w->nentities; i++) {   // (the change sets its speed to its column 41, 2, read that tick: 413)
+        Entity *b = &w->entities[i];
+        if (!sm4sh_is_weapon(b) || sm4sh_cwext(b)->removed || world_entity(w, b->art.spawner) != e) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, b);
+        if (!d || d->art != S4ART_WBIKE) continue;
+        Sm4shWeaponExt *bx = sm4sh_wext(b);
+        bx->speed[0] = sm4sh_art_param(w, b, 41) * (f32)bx->lr, bx->speed[1] = 0.0F;
+    }
+    return sm4sh_char(w, e)->msc_first + 0x13;
 }
 
 static void absorb_heal_tick(World *w, Entity *e)
@@ -985,14 +1141,56 @@ static void absorb_heal_tick(World *w, Entity *e)
         if (t > 0) continue;
         f32 heal = (f32)sm4sh_work_int(w, e, kHealAmount + k) / 1000.0F;
         e->fighter.percent = e->fighter.percent > heal ? e->fighter.percent - heal : 0.0F;
+        // (the heal's tone, the game code's common snd_se_common_LifeUp, at 0 % as well: sp_ness_lw_laser 344, sp_lucas_lw_laser 342, the
+        // absorb + 15; claim sm4sh.pk.magnet-sounds)
+        sm4sh_sound_play(w, e, AB_LIFEUP_SE, 0, 0);
+        // (and its sparkle, the common 0x35, follow on joint 0 at size 0.8, flag 0: the same ticks, the slot 53 ticks; claim sm4sh.pk.magnet-fx)
+        u32 ev[12] = { 0 };
+        const f32 sz = AB_LIFEUP_FX_SIZE;
+        ev[0] = S4CODE_FOLLOW, ev[1] = AB_LIFEUP_FX, ev[2] = 0;
+        memcpy(&ev[9], &sz, 4);
+        ev[11] = sm4sh_code_fx_handle((u32)w->tick, entity_index(w, e));
+        sim_emit(w, e, S4_EV_CODE_FX, ev, 12);
     }
+}
+
+// PSI Magnet's hum, Special_L01, is the game code's too (no script or MSC call plays it): once, as the hold (0x15F) follows the start; the hold
+// the absorb goes back to plays none (sp_ness_lw_laser 309 / 345, sp_lucas_lw_laser 309 / 346). Without it the magnet was silent but for the
+// absorb's L02, the 2026-12-28 playtest's "no sound" (claim sm4sh.pk.magnet-sounds)
+static void magnet_hum(World *w, Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    const s32 first = sm4sh_char(w, e)->msc_first;
+    if (x->status_frame != 0 || x->status != first + 0xD || x->prev_status != first + 3) return;
+    sm4sh_sound_play(w, e, who(w, e) == X_NESS ? AB_NESS_HUM_SE : AB_LUCAS_HUM_SE, 0, 0);
+}
+
+// Charizard's tail flame: his game code asks PtcLizardonTailFire (0x03210000, his effect entry 0, a looping emitter) once at the match's start,
+// following joint 1021 (the tail's end) at size 1; no script asks it (sp_lizardon_s_hit's effect log, tick 3: `follow 03210000 joint 1021 size 1`).
+// Without it he showed no flame, the 2026-12-28 playtest's "no tail flame" (claim sm4sh.lizardon.tail-flame)
+#define LZ_TAIL_FX 0x03210000u
+#define LZ_TAIL_JOINT 1021
+static void lizardon_tail(World *w, Entity *e)
+{
+    u32 ev[12] = { 0 };
+    const f32 one = 1.0F;
+    ev[0] = S4CODE_FOLLOW, ev[1] = LZ_TAIL_FX, ev[2] = (u32)LZ_TAIL_JOINT;
+    memcpy(&ev[9], &one, 4);
+    ev[11] = sm4sh_code_fx_handle((u32)w->tick, entity_index(w, e));
+    sim_emit(w, e, S4_EV_CODE_FX, ev, 12);
 }
 
 s32 sm4sh_msc_s4x_tick(World *w, Entity *e)
 {
+    if (who(w, e) == X_LIZARDON && w->tick == 3) lizardon_tail(w, e);
     if (who(w, e) == X_KOOPA && sm4sh_cext(e)->status != KOOPA_BREATH) koopa_fuel_step(w, e, 0, false), koopa_fuel_step(w, e, 1, false);
-    if (who(w, e) == X_WARIO) waft_charge(w, e), wario_bike_leave(w, e), wario_bike_turn(w, e);
+    if (who(w, e) == X_WARIO) {
+        waft_charge(w, e), wario_bike_leave(w, e), wario_bike_turn(w, e);
+        const s32 wv = wario_bike_wheelie(w, e);
+        if (wv >= 0) return wv;
+    }
     if (who(w, e) == X_NESS || who(w, e) == X_LUCAS || mii_vortex(w, e)) absorb_heal_tick(w, e);
+    if (who(w, e) == X_NESS || who(w, e) == X_LUCAS) magnet_hum(w, e);
     if (sm4sh_msc_s4p_fighter(w, e)) return sm4sh_msc_s4p_tick(w, e);
     if (who(w, e) != X_ROBIN) return -1;
     for (u32 i = 0; i < RB_N; i++) {
@@ -1063,6 +1261,22 @@ void sm4sh_msc_s4x_common(World *w, Entity *e, s32 old, s32 status)
         Sm4shExt *xw = sm4sh_ext(e);
         xw->en[S4_KE_GRAVITY].speed[1] = col(w, e, 6);
         xw->en[S4_KE_CONTROL].speed[0] = col(w, e, 5) * (f32)e->posture.facing;
+        return;
+    }
+    // Villager's up and down air (motions 0x6B / 0x6C) carry one, two or three turnips, which their game scripts read in status int 0x11000004:
+    // his line of the aerial (murabito.mscsb script_2261) sets it from a random float against the weights of params 0x4000000 .. 2 (30 / 30 / 40),
+    // 3 while his instance flag 0x2000007B is up (sp_murabito_tools 481: `a: 6 -> 0.4923`, two turnips, the up air's 10 % box; claim
+    // sm4sh.murabito.uair-turnips)
+    if (who(w, e) == X_MURABITO && status == S4ST_ATTACK_AIR && (sm4sh_ext(e)->motion == 0x6B || sm4sh_ext(e)->motion == 0x6C)) {
+        s32 k = 3;
+        if (!sm4sh_work_flag(w, e, 0x2000007Bu)) {
+            // (the weights as the systrace reads them, `17: 0 4000000 -> 30.0` .. `4000002 -> 40.0`: where the 0x04 parameter kind lives in his
+            // files is not found, so they are the recorded values)
+            const f32 w0 = 30.0F, w1 = 30.0F, w2 = 40.0F, sum = w0 + w1 + w2;
+            const f32 r = (f32)rng_gameplay(w, entity_index(w, e), "msc_randf", 1u << 24) * (1.0F / 16777216.0F);
+            k = r < w0 / sum ? 1 : r < w0 / sum + w1 / sum ? 2 : 3;
+        }
+        sm4sh_work_int_set(w, e, 0x11000004u, k);
         return;
     }
     if (who(w, e) != X_ROBIN) return;
@@ -1148,6 +1362,17 @@ bool sm4sh_msc_s4x_absorber_keeps(const World *w, const Entity *e, s32 status)
 static void gw_bucket(World *w, Entity *e)
 {
     s32 r = rel(w, e);
+    // the Parachute (up special's open, 0x157, in the air): the fall stops accelerating and holds -0.62 a tick (a gravity energy at that speed, no
+    // acceleration) from the tick after it opens, the horizontal speed the rise had going on in the stop energy and braking by his air friction
+    // (0.012 a tick: sp_gamewatch_r2 500 .. 531, 0.3655 -> 0; Cemu trace, the game's code sets it: no param holds 0.62; tier 4, claim
+    // sm4sh.gamewatch.parachute-fall)
+    if (r == 5 && e->situation != SM_GROUND && sm4sh_ext(e)->status_frame == 0) {
+        Sm4shExt *x = sm4sh_ext(e);
+        air_stop_carry(w, e);
+        sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F, -0.62F);
+        sm4sh_gravity_accel(e, 0.0F);
+        x->en[S4_KE_GRAVITY].stable[1] = 0.62F;
+    }
     // the spill (0x15B): its boxes deal what the units stored, at least column 4 (18) (SSBWiki's Brawl numbers, which Smash 4's row repeats: 2.8, 18,
     // 20 a unit), in place of the script's 3.36 / 4.8 / 8.16 (s4a_gw_oil 534: three of Fox's close lasers, 3 x 3.15 x 2.8 = 26.46, dealt 27.783 with
     // the spill's staling). Taken from the units on its first tick (the MSC empties 0x2F there).
@@ -1211,9 +1436,80 @@ s32 sm4sh_msc_s4x_absorbed(World *w, Entity *e, f32 dmg)
 
 // Returns true with *ret set when this file binds the native (before the shared table).
 // The veterans' natives (PB-S4-SPECIALS2), tried before the shared table. Each names the recording that showed it.
+// Charizard's Flare Blitz (SpecialS: the rush 0x157, its end 0x158, the blown-back status 0x159; claim sm4sh.lizardon.blitz-recoil):
+// - DamageModule 0x24 9 (amount): his own damage, 5 % (the S row's column 0) as the rush starts and 1 % every 10 frames (int column 0xB) of the
+//   blown-back status, 10 % in all (sp_lizardon_s_hit 402, 411 .. 451; sm4sh_self_damage);
+// - 0x24 0xB (3, 15.0): set with the rush and read nowhere the trace shows (no reaction, armour or damage changes on any hit through it): 0;
+// - 0x30 1: whether he is in a hit's stop; the rush's main waits it out after its hit (sp_lizardon_s_hit 406 .. 410: 1 through his hitlag,
+//   the game's answer), where the shared table reads the victim's stop only.
+static bool lizardon_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
+{
+    switch (SYS(id, n ? a[0] : 0)) {
+    case SYS(0x24, 9):
+        if (n >= 2) sm4sh_self_damage(c->w, c->e, asf_x(a[1]));
+        *ret = 0;
+        return true;
+    case SYS(0x24, 0xB):
+        *ret = 0;
+        return true;
+    // StatusModule 0x18 0xD: -1 in every call of his recordings, as for the sword fighters (sm4sh_msc_sys_s4l.c); the status change's code
+    // reads it (sp_lizardon_s_ground 402, 411, 460)
+    case SYS(0x18, 0xD):
+        *ret = 0xFFFFFFFFu;
+        return true;
+    // ControlModule 0xE 0xC: as for the sword fighters and Ryu, 0 in a status its own script changed to (the rush 0x157 out of the start
+    // 0x153, sp_lizardon_s_ground 402: the rush's main then takes the branch that reads its flag 0xB and goes on rushing past frame 15;
+    // claim sm4sh.msc.changing-flag); StatusModule 0x18 3, the script's change, marks it
+    case SYS(0x18, 3):
+        sm4sh_ext(c->e)->mw.by_script = 1;
+        return false;
+    case SYS(0x0E, 0xC): {
+        const Sm4shExt *x = sm4sh_cext(c->e);
+        *ret = x->mw.changing && !x->mw.script_change;
+        return true;
+    }
+    // MotionModule set_frame (0x2713, frame): the rush's motion starts again from its frame 0 at each pass (its main, script_2273: past half the
+    // motion, (29 + 1) / 2 frames, it counts int 0x11000003 and below the S row's column 5 (2) passes sets the motion again and the frame 0:
+    // sp_lizardon_s_ground 417, frame 15 -> 0, the rush on to 432; claim sm4sh.lizardon.blitz-rush)
+    case SYS(0x12, 0x2713): {
+        if (n < 2) return false;
+        Sm4shExt *x = sm4sh_ext(c->e);
+        sm4sh_change_motion(c->w, c->e, x->motion, asf_x(a[1]), x->rate);
+        *ret = 0;
+        return true;
+    }
+    // KineticModule 0xF on the stop energy: the rush's slowing, -0.05 a tick from 4 (the S row's columns 1, 2: sp_lizardon_s_hit 403 .. 405
+    // 3.95, 3.9, 3.85), held through the hit's stop
+    case SYS(0x10, 0xF):
+        if (n < 3 || a[1] != S4_KE_STOP) return false;
+        sm4sh_ext(c->e)->mw.stop_accel = asf_x(a[2]);
+        *ret = 1;
+        return true;
+    case SYS(0x30, 1): {
+        const Sm4shExt *x = sm4sh_cext(c->e);
+        *ret = x->stop_victim > 0 || x->stop_attack > 0;
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+// The rush's hit raises its status flag 0xD (the game's code: no native of the status writes it; it is set on the contact's tick,
+// sp_lizardon_s_hit 405), which its main reads once the stop is over to go to the blown-back status 0x159 (411), the blast with it
+void sm4sh_msc_s4x_inflict(World *w, Entity *e)
+{
+    if (sm4sh_msc_s4x_blitz_rush(w, e)) sm4sh_work_flag_set(w, e, 0x2100000Du, true);
+}
+
+bool sm4sh_msc_s4x_blitz_blown(const World *w, const Entity *e) { return who(w, e) == X_LIZARDON && rel(w, e) == 7; }
+s32 sm4sh_msc_s4x_blitz_status(const World *w, const Entity *e, s32 status) { return who(w, e) == X_LIZARDON ? status - sm4sh_char(w, e)->msc_first : -1; }
+bool sm4sh_msc_s4x_blitz_rush(const World *w, const Entity *e) { return who(w, e) == X_LIZARDON && rel(w, e) == 5; }
+
 static bool vet_sys(Sm4shMscCtx *c, int f, u32 id, const u32 *a, u32 n, u32 *ret)
 {
     (void)a;
+    if (f == X_LIZARDON && lizardon_sys(c, id, a, n, ret)) return true;
     // Link's Hero's Bow: each motion change of SpecialN (0x152: the start, the hold at the start's end, the shot) restarts the status counter the trace
     // shows (sp_link_n_full 353 / 380, sp_link_n_tap 317: 0 with the new motion; claim sm4sh.link.bow-counter); the call goes on to the shared table
     if (f == X_LINK && id == 0x12 && n >= 2 && a[0] == 1 && rel(c->w, c->e) == 0) sm4sh_ext(c->e)->status_age = 0;
@@ -1383,6 +1679,17 @@ bool sm4sh_msc_sys_s4x(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
         sm4sh_energy_reset(c->w, c->e, S4_KE_STOP, 0, vx * (f32)c->e->posture.facing, vy);
         sm4sh_energy_enable(c->e, S4_KE_STOP, true);
         *ret = 0;
+        return true;
+    }
+    // Balloon Trip's flap (B again in the flight, the flap status 0x160): KineticModule 0x19 (energy, x, y) adds to the energy's speed: the control
+    // energy's rise gains 0.14 (the flap's script, `10: 19 2 0 3e0f5c29`), then loses its 0.03 that tick as every tick (sp_murabito_tools 840: -0.03
+    // -> 0.08; 865: -0.64 -> -0.53; claim sm4sh.murabito.balloon-flap)
+    if (who(c->w, c->e) == X_MURABITO && id == 0x10 && n >= 4 && a[0] == 0x19 && a[1] < S4_KE_COUNT) {
+        Sm4shEnergy *en = &sm4sh_ext(c->e)->en[a[1]];
+        // (its x is not taken: the flight's drift (0x15F's `10: 19 2 3ce56042 0`, 0.028 a tick) leaves the control energy's own 0.018 a tick, sp_murabito_hi_air
+        // 415 .. 420; every flap's x is 0)
+        en->speed[1] += asf_x(a[3]);
+        *ret = 1;
         return true;
     }
     if (who(c->w, c->e) == X_MURABITO && ((id == 0x10 && n >= 1 && a[0] == 0) || (id == 0x18 && n >= 1 && a[0] == 5))) {

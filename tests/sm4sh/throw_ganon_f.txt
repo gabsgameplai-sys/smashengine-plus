@@ -1,0 +1,15 @@
+# ganon's forward throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 8.59 and the grab at 407; the stick at 421.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_ganon_f.txt out.jsonl --ticks 577
+fighters ganon fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+384 0 - 0 0
+407 0 Z 0 0
+409 0 - 0 0
+421 0 - 1 0
+427 0 - 0 0
+# --ticks 577

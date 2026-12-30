@@ -166,6 +166,11 @@ static void control_update(World *w, Entity *e)
     Sm4shEnergy *en = &x->en[S4_KE_CONTROL];
     if (en->reset == S4_ENERGY_SHOW || en->reset == S4_ENERGY_OWN || x->air_ctrl_off) return;   // (Disallow_Certain_Movements(2): sm4sh.acmd.momentum)
     f32 sx = x->pad.stick[0];
+    // (the Dash's control takes the stick's forward part only: on the tick a stick turned back makes it a TurnDash the energy brakes by the
+    // ground friction to the 0 a stick at rest asks, before the Dash's exit keeps its 0.67: Olimar 1.47 -> 0.9447 (pk_fol_dashturn 305), Fox's
+    // mashed turns -2.4 -> -1.5678, 0.9833 -> 0.6186 (nrm_hold_mario_fox_mashs 470, 472); the reversed stick's acceleration gave 0.8997.
+    // Claim sm4sh.dash.turn-brake)
+    if (en->reset == CTRL_DASH && x->status == S4ST_DASH && sx * en->lr < 0.0F) sx = 0.0F;
     f32 stable0 = en->stable[0];
     f32 add = sx != 0.0F ? en->add_x : 0.0F;
     f32 a = (sx > 0.0F ? add : sx < 0.0F ? -add : 0.0F) + sx * en->mul_x;
@@ -175,9 +180,23 @@ static void control_update(World *w, Entity *e)
     en->stable[0] = en->stable[0] * sm_absf(sx);
     process(en);
     en->stable[0] = stable0;
+    // (Greninja's Shadow Sneak hold in the air: his air speed is held to half his maximum air speed (1.18: 0.59), a limit on the step's result, the
+    // stick's target and the air friction as before: gk_s_walkoff2 416 .. 459 walked off at -0.916, -0.59 from the next tick with the stick at
+    // -0.9; gk_s_air_hold's drift brakes by the friction. R10-S4-FIGHTLEFT; claim sm4sh.gekkouga.shadow-sneak)
+    const f32 sneak = en->reset == CTRL_FALL_ADJUST ? sm4sh_gekkouga_sneak_air_mul(w, e) : 1.0F;
+    if (sneak < 1.0F) {
+        const f32 cap = fp(w, e, SM4SH_FP_AIR_SPEED) * sneak;
+        if (sm_absf(en->speed[0]) > cap) en->speed[0] = en->speed[0] < 0.0F ? -cap : cap;
+    }
 }
 
 // --- gravity ----------------------------------------------------------------------------------------------
+
+// Diddy's Rocketbarrel in the air (claim sm4sh.diddy.barrel-air-charge, fitted on sp_diddy_hi_air_charge / _fall_charge): the start's speed up and
+// the charge's share of his gravity and fall speed. His up special row holds 0.5 in columns 2 and 3; the stick's dead zone is column 2's
+// (barrel_step), and which column (if any) these are is not told apart, so they stand as the measured numbers.
+#define DIDDY_BARREL_AIR_HOP 0.5F
+#define DIDDY_BARREL_CHARGE_FALL 0.5F
 
 static void gravity_setup(World *w, Entity *e, f32 sy)
 {
@@ -273,7 +292,7 @@ static void motion_update(World *w, Entity *e)
         f32 size = fp(w, e, SM4SH_FP_SIZE);
         s32 k = x->motion2_kind - 1;
         const Sm4shMotionDef *m2 = k >= 0 ? sm4sh_motion_def(w, e, k) : NULL;
-        if (!m2 || !m2->clip) { en->speed[0] = en->speed[1] = 0.0F; return; }
+        if (!m2 || !m2->clip || m2->no_move) { en->speed[0] = en->speed[1] = 0.0F; return; }
         f32 f0 = x->motion2_frame, f1 = f0 + 1.0F;
         if (f1 > m2->end) f1 = m2->end;
         Vec3 d = v3_sub(sm4sh_trans_at(w, e, k, f1), sm4sh_trans_at(w, e, k, f0));
@@ -283,7 +302,15 @@ static void motion_update(World *w, Entity *e)
         return;
     }
     const Sm4shMotionDef *m = sm4sh_motion_def(w, e, x->motion);
-    bool moves = en->reset != MOT_BRAKE && m && m->clip && (m->root_moves || m->trans_end[2] != 0.0F || m->trans_end[1] != 0.0F);
+    // (a motion the executable's table doesn't mark to move keeps the energy still whatever its TransN: the game's motion energy asks the
+    // motion module for the current motion's move bit before it reads TransN, the second motion's in the 0x50 type above. Wii Fit
+    // Trainer's ThrowB moves TransN 7 forward and stays, her ThrowF (the bit set) moves, throw_wiifit_b / _f; claim
+    // sm4sh.kinetic.motion-move-flag)
+    bool moves = en->reset != MOT_BRAKE && m && m->clip && !m->no_move && (m->root_moves || m->trans_end[2] != 0.0F || m->trans_end[1] != 0.0F);
+    // the aerials' landing lag (LandingAttackAir, kinetic 0xF) never moves by its motion in the game: the speed the landing carried brakes by the
+    // ground friction alone, over every LandingAttackAir recorded (Sheik's LandingAirN, whose TransN moves, slides -0.735, -0.675, -0.615 ..:
+    // es_sheik_nair 336 ..; claim sm4sh.landing.attack-air-carry)
+    if (moves && x->status == S4ST_LANDING_ATTACK_AIR && !sm4sh_msc_status(w, e, x->status)) moves = false;
     if (!moves) {
         en->accel[0] = en->accel[1] = 0.0F;
         en->stable[0] = en->stable[1] = 0.0F;
@@ -292,24 +319,56 @@ static void motion_update(World *w, Entity *e)
     }
     f32 size = fp(w, e, SM4SH_FP_SIZE);
     f32 lr = en->reset == MOT_GROUND_LOOP ? (f32)e->posture.facing : en->lr;
-    f32 mx = x->trans_delta.z * lr * size;
+    // (the first step after the code's reset of the energy (KineticModule 0x10 0xE) runs from TransN 0, not from the frame before: Shulk's
+    // second Air Slash resets it at its frame 11 and the game's next tick moves him by the whole TransN of frame 12, (2.004, 2.799),
+    // sp_shulk_hi_ground 333; claim sm4sh.kinetic.motion-code-reset)
+    const Vec3 st = (en->mflags & S4_MOTF_FROM_ZERO) ? x->trans : x->trans_delta;
+    f32 mx = st.z * lr * size;
     // (an approximate special's own kinetic type set on the ground moves it in the air too: Climhazzard)
     bool air = en->reset == MOT_AIR || (e->situation == SM_AIR && sm4sh_msc_approx(w, e));
-    f32 my = air ? x->trans_delta.y * size : 0.0F;
+    f32 my = air ? st.y * size : 0.0F;
     // (an air status's scale: change_kinetic 0x12; Witch Twist's (0x68, mul_x 1) scales the rise and the first tick past its top, then the
     // descent is the motion's own: twist3 427 -0.0405 = 1.4 x -0.0289, 428 on raw)
     if (en->mul_x > 0.0F && !(x->kinetic_type == 0x68 && en->mul_x == 1.0F && en->mul_y > 0.0F && my < 0.0F && en->prev[1] <= 0.0F))
         mx *= en->mul_x, my *= en->mul_y > 0.0F ? en->mul_y : en->mul_x;
+    // (Greninja's Shadow Sneak hold: his walk's motion energy reads 0.75 of itself while the hold's flag is up, the rate as the stick has it;
+    // gk_s_walkoff 381 .. 414 (R10-S4-FIGHTLEFT): -0.3109 for -0.4145, -0.5185 for -0.6898. Claim sm4sh.gekkouga.shadow-sneak)
+    if (e->situation == SM_GROUND && x->status == S4ST_WALK) mx *= sm4sh_gekkouga_sneak_walk_mul(w, e);
     if (x->mw.takeoff_skip) {   // (Little Mac's Rising Uppercut, the tick it leaves the ground: claim sm4sh.s4m.rising-uppercut-takeoff)
         x->mw.takeoff_skip = 0;
         my = 0.0F;
     }
     if (x->kinetic_type == 0x68 && sm4sh_msc_s4p_fighter(w, e)) sm4sh_msc_s4p_rush_turn(w, e, &mx, &my);   // (Drill Rush's steering)
+    // The super jump's climb (0x40 from the floor, 0x42 in the air) turns each step toward the stick by status float 8 degrees (Mario's 18, his up
+    // special row's column 2) while the stick's x is at least status float 6 (0.3): Mario's air Super Jump Punch, the stick forward after his
+    // turn, climbs (3.687, 7.435) where the motion's step is (1.209, 8.211), upb_ledge_mario_side 338 ..; the turn's way follows the world stick.
+    // As Ultimate's ult.kinetic.sjp-dir; claim sm4sh.kinetic.sjp-dir
+    if ((x->kinetic_type == S4KT_SJP || x->kinetic_type == S4KT_SJP_AIR_TRANS) && sm4sh_msc_approx(w, e)) {
+        const f32 deg = sm4sh_work_float(w, e, 0x01000008u), thr = sm4sh_work_float(w, e, 0x01000006u);
+        const f32 sx = x->pad.stick[0];
+        if (deg != 0.0F && thr > 0.0F && sm_absf(sx) >= thr) {
+            f32 sn, cs;
+            sm4sh_sincos(deg * (sx > 0.0F ? -1.0F : 1.0F) * (SM4SH_PI / 180.0F), &sn, &cs);
+            const f32 tx = mx * cs - my * sn;
+            my = mx * sn + my * cs;
+            mx = tx;
+        }
+    }
     // (a slowed fighter's step is rate x a frame's: its energy shows the whole frame's, sm4sh_kinetics_update moves it by the rate)
     const f32 slow = sm4sh_slow_now(e);
     if (slow < 1.0F) mx /= slow, my /= slow;
-    en->speed[0] = mx;
-    en->speed[1] = my;
+    if (en->mflags & S4_MOTF_SET) {
+        // (a speed the code set since the last step stays under the new one: the step adds what TransN moved more than the last step did.
+        // Shulk's second Air Slash writes his motion energy back as (x, 0) each tick, and the game moves him in y by this step less the
+        // last (sp_shulk_hi_ground 334: 0.581 - 2.799, 335 .. 385: -0.026 .. -0.035 a tick); claim sm4sh.kinetic.motion-code-reset)
+        en->speed[0] += mx - en->prev[0];
+        en->speed[1] += my - en->prev[1];
+    } else {
+        en->speed[0] = mx - en->rel[0];
+        en->speed[1] = my - en->rel[1];
+    }
+    en->rel[0] = en->rel[1] = 0.0F;
+    en->mflags = 0;
     en->prev[0] = mx;
     en->prev[1] = my;
 }
@@ -382,13 +441,18 @@ void sm4sh_energy_reset(World *w, Entity *e, s32 id, s32 type, f32 sx, f32 sy)
         break;
     case S4_KE_STOP:
         stop_setup(w, e, sx);
-        sm4sh_ext(e)->en[S4_KE_STOP].speed[1] = sy;
+        // (on the ground a y into the floor is dropped: Donkey Kong's Headbutt landing resets it with the fall's -1.349, the game's energy 3
+        // at rest, sp_donkey_s_air 358; one up off the floor stays, Lucas's PK Thunder ram from the ground leaves it at 0.568, sp_lucas_hi_loop
+        // 437; claim sm4sh.kinetic.same-type-motion)
+        sm4sh_ext(e)->en[S4_KE_STOP].speed[1] = air || sy > 0.0F ? sy : 0.0F;
         sm4sh_ext(e)->mw.kstop = 1;
         // reset type 0x16: no brake (Ultimate's ENERGY_STOP_RESET_TYPE_FREE, 0x17 there): the speed stays what the status sets (Flying Slam's
         // jump, 0x15F: 0.25 every frame, koopa sp_s 411 .. 455; claim sm4sh.kinetic.stop-free)
         if (type == 0x16) sm4sh_ext(e)->en[S4_KE_STOP].brake[0] = 0.0F;
         // reset type 6 in the air brakes by the air friction (Flying Slam's bounce, 0x161: -0.6 less 0.0075 a frame, koopa sp_s 473 ..)
-        if (type == 6 && air) sm4sh_ext(e)->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
+        // (and Charizard's Flare Blitz blown back, 0x159, set on the floor the tick before it leaves it: -0.7 less 0.008 a tick from its first
+        // step, sp_lizardon_s_hit 412; claim sm4sh.lizardon.blitz-recoil)
+        if (type == 6 && (air || sm4sh_msc_s4x_blitz_blown(w, e))) sm4sh_ext(e)->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
         break;
     default:
         if (id >= 0 && id < S4_KE_COUNT) setup(e, id, type, sx, sy);
@@ -569,6 +633,8 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         x->motion2_kind = 0;
         x->motion2_frame = 0.0F;
     }
+    const s32 old_type = x->kinetic_type;
+    const bool motion_was_on = on(x, S4_KE_MOTION);
     x->kinetic_type = (u8)type;
     if (sm4sh_msc_mii_kinetic(w, e, type)) return;   // (a Mii's own kinetic type: sm4sh_msc_sys_mii.c)
     // (Luigi's Green Missile landing, 0x15A's own 0x67 on the ground: the flight's ahead speed goes on, losing its column 16 a tick, the fall gone;
@@ -590,6 +656,14 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         return;
     }
     if (type == S4KT_UNIQ) {   // the status sets its energies itself
+        // (Cloud's Cross Slash on the floor, its three slashes 0x153 / 0x157 / 0x158 on 0x32: the game's mask 248, the motion, gravity and control
+        // energies off, so he stays where he stood; ours kept the stand's or the dash's and his root motion (0.56 .. 2.17 over its first frames)
+        // or the stick carried him: meter_cloud_limit_s 540 .. 600 (the Limit's, stick held: 6 ahead in ours), sp_cloud_s_left 310 .. 313
+        // (0.3). Tier 4 from those traces; claim sm4sh.cloud.cross-slash-still)
+        if (e->situation == SM_GROUND && (x->status == 0x153 || x->status == 0x157 || x->status == 0x158) && sm4sh_msc_approx(w, e) &&
+            !strcmp(sm4sh_char(w, e)->base.name, "cloud")) {
+            x->en_on &= ~(1u << S4_KE_MOTION | 1u << S4_KE_GRAVITY | 1u << S4_KE_CONTROL);   // (their speeds stay as they were, unused: the trace's -0.045)
+        }
         // (Diddy's Monkey Flip flight, 0x15B's 0x32: the gravity energy from his side special row's column 1 (1.5) up and his gravity, the stop
         // energy column 2 (2.4) ahead braking by the air friction (0.008), no air control: sp_diddy_s_flip 391 .. 407, (1.5, 2.4) -> (1.395, 2.392),
         // -0.105 and -0.008 a tick; claim sm4sh.diddy.flip-flight)
@@ -602,6 +676,88 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
             sm4sh_energy_enable(e, S4_KE_CONTROL, false);
             sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
             return;
+        }
+        // (Diddy's Rocketbarrel start and charge in the air, 0x154 / 0x166's 0x32: the start sets his speed up to 0.5 whatever he had, rising or
+        // falling, his gravity taking it down; the charge falls at half his gravity (0.0525) to half his fall speed (0.875) from its second frame
+        // (diddy_barrel). Control off, the speed ahead kept on the stop energy braked by his air friction: sp_diddy_hi_air_charge 330 .. 369,
+        // sp_diddy_hi_fall_charge 348 .. 377 (energies mask 250). Playtest 2026-12-28 (he fell at his full speed charging); claim sm4sh.diddy.barrel-air-charge)
+        if ((x->status == 0x154 || x->status == 0x166) && e->situation == SM_AIR && !strcmp(sm4sh_char(w, e)->base.name, "diddy") && sm4sh_msc_approx(w, e)) {
+            const f32 vy = x->status == 0x154 ? DIDDY_BARREL_AIR_HOP : c[1];
+            x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_ENV_WIND | 1u << S4_KE_JOSTLE;
+            for (int i = 0; i < S4_KE_COUNT; i++)
+                if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+            gravity_setup(w, e, vy);
+            stop_setup(w, e, c[0]);
+            x->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
+            sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+            sm4sh_energy_enable(e, S4_KE_STOP, true);
+            return;
+        }
+        // (Zelda's Farore's Wind, the vanish 0x159 and the reappearance 0x15A: sm4sh_msc_sys_s4z.c)
+        if (sm4sh_msc_s4z_hi_status(w, e) >= 0) {
+            sm4sh_msc_s4z_hi_kinetic(w, e);
+            return;
+        }
+        // (Yoshi's Egg Roll, kinetic 0x32 in every status of it; claim sm4sh.yoshi.roll-hop / roll-speed. The start (0x153) from the floor is in the
+        // air at once, rising at his side special row's column 4 (2.0) with the gravity of column 8 (0.13) and nothing else on: sp_yoshi_s_roll 380 -> 381
+        // 2 -> 1.87; the fall (0x15C) goes on with the energies it has; the roll (0x159) on the floor carries the stop energy alone, from column 6
+        // (1.5) forward, rising by column 10 (0.1) a tick to column 12 (3.1), sm4sh_yoshi_roll_tick)
+        if (sm4sh_msc_s4y_fighter(w, e) && sm4sh_msc_approx(w, e)) {
+            const s32 r = sm4sh_msc_s4y_roll_status(w, e);
+            if (r == 10) {   // the fall of the hop: the gravity goes on; the stick moves him in the air by 0.43 a tick to column 14 (0.7) (sp_yoshi_s_roll_hold 400: 0.43, 401: 0.7)
+                if (e->situation == SM_AIR && x->en[S4_KE_GRAVITY].stable[1] > 50.0F)
+                    x->en[S4_KE_GRAVITY].stable[1] = sm4sh_work_float(w, e, 0x08000009u);   // (the fall's cap, column 9: sp_yoshi_s_roll_air 427, -2.1)
+                if (e->situation == SM_AIR && !on(x, S4_KE_CONTROL)) {
+                    control_setup(w, e, CTRL_FALL_ADJUST, 0.0F);
+                    x->en[S4_KE_CONTROL].stable[0] = sm4sh_work_float(w, e, 0x0800000Eu);
+                    x->en[S4_KE_CONTROL].mul_x = 0.43F;
+                    x->en[S4_KE_CONTROL].add_x = 0.0F;
+                    sm4sh_energy_enable(e, S4_KE_CONTROL, true);
+                }
+                return;
+            }
+            if (r == 8) {   // the end (0x15A): the roll's speed x column 14 (0.7) on the stop energy alone, braking at 0.085 a tick (546: 3.1 -> 2.17, 2.08, 2.0 ..)
+                const f32 v = x->en[S4_KE_STOP].speed[0];
+                x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_ENV_WIND | 1u << S4_KE_JOSTLE;
+                for (int i = 0; i < S4_KE_COUNT; i++)
+                    if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+                stop_setup(w, e, v * sm4sh_work_float(w, e, 0x0800000Eu));
+                x->en[S4_KE_STOP].brake[0] = 2.0F * fp(w, e, SM4SH_FP_GROUND_FRICTION);   // (0.085 a tick: twice the ground friction)
+                sm4sh_energy_enable(e, S4_KE_STOP, true);
+                return;
+            }
+            if (r == 1 || r == 7) {
+                const f32 kept = x->en[S4_KE_STOP].speed[0];   // (the turn's speed, for the roll back from it)
+                x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_ENV_WIND | 1u << S4_KE_JOSTLE;
+                for (int i = 0; i < S4_KE_COUNT; i++)
+                    if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+                if (r == 7 && sm4sh_work_int(w, e, 0x10FF000Au)) {   // (the hop began in the air: the landing bounces, sm4sh_msc_s4y_roll_bounce)
+                    sm4sh_msc_s4y_roll_bounce(w, e);
+                } else if (r == 1 && e->situation == SM_AIR) {
+                    gravity_setup(w, e, sm4sh_work_float(w, e, 0x08000004u));
+                    sm4sh_gravity_accel(e, sm4sh_work_float(w, e, 0x08000008u));
+                    x->en[S4_KE_GRAVITY].stable[1] = 100.0F;   // (no fall speed: it fell 1.77 a tick by its landing, 409)
+                    sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+                } else if (r == 7) {
+                    // (back from the turn the roll goes on at the speed the turn left: sm4sh_msc_s4y_roll_main)
+                    const bool keep = sm4sh_work_int(w, e, 0x10FF000Du) != 0;
+                    sm4sh_work_int_set(w, e, 0x10FF000Du, 0);
+                    stop_setup(w, e, keep ? kept : sm4sh_work_float(w, e, 0x08000006u) * (f32)e->posture.facing);
+                    x->en[S4_KE_STOP].brake[0] = 0.0F;
+                    sm4sh_energy_enable(e, S4_KE_STOP, true);
+                }
+                return;
+            }
+            if (r == 9) {   // the turn (0x15B): the stop energy alone, at the speed the roll had, braked by the turn's own step (sm4sh_msc_s4y_roll_turn_step)
+                const f32 v = x->en[S4_KE_STOP].speed[0];
+                x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_ENV_WIND | 1u << S4_KE_JOSTLE;
+                for (int i = 0; i < S4_KE_COUNT; i++)
+                    if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+                stop_setup(w, e, v);
+                x->en[S4_KE_STOP].brake[0] = 0.0F;
+                sm4sh_energy_enable(e, S4_KE_STOP, true);
+                return;
+            }
         }
         // (Kirby's Final Cutter fall, 0x173 out of the rise's motion end in the air: the rise's energies go on as they were, the motion
         // energy's last speed held, not the fall motion's root motion: sp_kirby_hi_air_high 482 .. 483, energy 0 -3.02 both ticks with
@@ -654,6 +810,21 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         x->en[S4_KE_STOP].brake[0] = 0.0F;
         return;
     }
+    // Sheik's Burst Grenade on the ground (SpecialS 0x153 and its hold 0x15A, her own type 0x64): the stop energy alone (with the damage and ground movement:
+    // the enabled mask 88), no root motion; the game's Sheik stands where she pressed it through the throw (sp_sheik_s 400 .. 437: x -60,
+    // every energy 0), where the usual ground type stepped her 1.0 ahead on the motion's frame 1 and 0.6 more by frame 11 (the playtest of
+    // 2026-12-28 evening, Sheik note 3; claim sm4sh.sheik.grenade-stand). A speed she carried in is braked by her ground friction (not recorded)
+    if (type == 0x64 && sm4sh_msc_approx(w, e) && e->situation == SM_GROUND && !strcmp(sm4sh_char(w, e)->base.name, "sheik") &&
+        (x->status == sm4sh_char(w, e)->msc_first + 1 || x->status == sm4sh_char(w, e)->msc_first + 8)) {   // (and its hold, 0x15A: sp_sheik_s_hold 438 ..)
+        const f32 vx = on(x, S4_KE_CONTROL) ? x->en[S4_KE_CONTROL].speed[0] : 0.0F;
+        x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT;
+        x->en_on |= 1u << S4_KE_STOP;
+        for (int i = 0; i < S4_KE_COUNT; i++)
+            if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
+        stop_setup(w, e, vx);
+        x->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_GROUND_FRICTION);
+        return;
+    }
     if ((type == 0x6A || type == 0x6B) && sm4sh_msc_approx(w, e) && !strcmp(sm4sh_char(w, e)->base.name, "sheik") &&
         x->status == sm4sh_char(w, e)->msc_first + (type == 0x6A ? 3 : 0xD)) {
         x->en_on &= 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_ENV_WIND | 1u << S4_KE_JOSTLE;
@@ -673,16 +844,51 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         return;
     }
     if (type == S4KT_SPECIAL_GROUND && sm4sh_char(w, e)->pikmin && sm4sh_msc_approx(w, e)) c[0] = c[1] = 0.0F;   // (Olimar's ground specials start at rest: pk_throw_far 389 .. 392, the dash's 1.47 gone at once; claim sm4sh.pikmin.special-stop)
+    // (and so does an approximate ground special out of a dash or a run, its speed the control energy's own: Mario's, Kirby's and Donkey
+    // Kong's side specials stop where they start, sp_mario_s_dash / sp_kirby_s_dash / sp_donkey_s_dash 390 ..; the playtest's "too much
+    // velocity on the side special", 2026-12-28; claim sm4sh.kinetic.special-ground-dash-stop)
+    if ((type == S4KT_SPECIAL_GROUND || type == S4KT_MOTION) && e->situation == SM_GROUND && on(x, S4_KE_CONTROL) &&
+        x->en[S4_KE_CONTROL].reset == CTRL_DASH && sm4sh_msc_approx(w, e))
+        c[0] = c[1] = 0.0F;
     bool dmg = on(x, S4_KE_DAMAGE);
+    const bool stop_on = on(x, S4_KE_STOP);
     x->en_on = 1u << S4_KE_DAMAGE | 1u << S4_KE_GROUND_MOVEMENT;
     (void)dmg;
     s32 sw = type;
+    bool kept_stop = false;
     if (type == 0x64 && sm4sh_msc_s4r_fighter(w, e)) sw = 0x12;   // (Ryu's Shoryuken rise: the root motion alone, scaled by the strength; claim sm4sh.ryu.shoryuken-rise)
     // (an approximate special's type 0xD: the situation's usual one. 0x11 runs as itself for every fighter, the root motion alone: Kirby's
     // Stone end rises by its animation, sp_kirby_lw_ground 441 ..; claim sm4sh.vet.kinetics; Captain Falcon's and Ganondorf's air side
     // specials hold their height, gravity coming back from 0; claim sm4sh.kinetic.motion-air)
-    if (type == S4KT_STOP_ONLY && sm4sh_msc_approx(w, e)) sw = -1;
+    // (but one whose status has put its speed on the stop energy and turned it on runs as itself: Falco's Fire Bird rush, 0x157's init
+    // sets the aim's speed there and its main asks 0xD, as Fox's traced Fire Fox; sp_falco_hi_air_back / _down, claim sm4sh.falco.hi-aim)
+    if (type == S4KT_STOP_ONLY && sm4sh_msc_approx(w, e) && !stop_on) sw = -1;
+    // the super jump's air types (0x41 the air start, 0x42 its climb), for every fighter whose up special asks them (Mario's, Luigi's, Dr. Mario's,
+    // Cloud's, Corrin's, Charizard's, Shulk's, Zero Suit Samus's): sm4sh_sjp_air below
+    if ((type == S4KT_SJP_AIR || type == S4KT_SJP_AIR_TRANS) && sm4sh_msc_approx(w, e) && e->situation != SM_GROUND) sw = 0x1000 | type;
     switch (sw) {
+    case 0x1000 | S4KT_SJP_AIR:
+        // The super jump started in the air (KineticModule 0x41, the game's native; the S4 counterpart of Ultimate's SUPER_JUMP_PUNCH_AIR, claim
+        // sm4sh.kinetic.sjp-air): gravity goes on from the speed carried at status float 10 a tick (Mario's 0.5) to the fall speed, the carried x
+        // speed times status float 9 (Mario's 0.67, Luigi's 0, Charizard's 0.66) on the stop energy, braking by the air friction; no air control,
+        // no root motion (the probe's mask 250). upb_ledge_mario_side 332 .. 336: -1.133 -> -1.5, the stop energy 0.67 x -0.941 = -0.6305, then
+        // 0.015 less a tick; _kamui_, _szerosuit_, _cloud_, _shulk_ (0.009, 0.008 a tick: their air friction); _luigi_ (0: no x at all)
+        gravity_setup(w, e, c[1]);
+        {
+            const f32 ay = sm4sh_work_float(w, e, 0x0100000Au);
+            if (ay > 0.0F) x->en[S4_KE_GRAVITY].accel[1] = -ay;
+        }
+        stop_setup(w, e, c[0] * sm4sh_work_float(w, e, 0x01000009u));
+        x->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
+        sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+        sm4sh_energy_enable(e, S4_KE_STOP, true);
+        break;
+    case 0x1000 | S4KT_SJP_AIR_TRANS:
+        // its climb (0x42, at the status's own flag 0x2100000d): the root motion alone, x and y, the speed carried shown on the change's tick
+        // (upb_ledge_cloud_side 340: (-0.570, -1.680), the stop energy's x and the fall), turned toward the stick by motion_update
+        motion_setup(w, e, MOT_AIR, c[0], c[1]);
+        sm4sh_energy_enable(e, S4_KE_MOTION, true);
+        break;
     case S4KT_RESET:   // nothing moves the fighter (the entrance)
         sm4sh_energy_enable(e, S4_KE_DAMAGE, false);
         break;
@@ -707,6 +913,10 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
             stop_setup(w, e, 0.0F);
             sm4sh_energy_enable(e, S4_KE_STOP, true);
         }
+        break;
+    case S4KT_SLIP:   // Slip (0x83): the run's speed slides on, 0.06 (Fox's ground friction) less a tick from the next (sp_diddy_lw_slip 465 .. 492)
+        motion_setup(w, e, MOT_BRAKE, c[0], c[1]);
+        sm4sh_energy_enable(e, S4_KE_MOTION, true);
         break;
     case S4KT_MOTION_AIR:   // Illusion's air rush: the motion energy alone (claim sm4sh.s47.kinetic-11)
         // (the carried speed is shown on the change's tick, as 0x12's: Captain Falcon's air Raptor Boost, sp_captain_s_air_miss 312 (0.075, 1.177))
@@ -752,7 +962,19 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         bool ctl_off = type == S4KT_SPECIAL_AIR;
         gravity_setup(w, e, c[1]);
         if (!ctl_off) control_setup(w, e, CTRL_FALL_ADJUST, c[0]);
+        // (asked again for the type it already has, the game carries the summed speed into the stop energy as at any change, and its motion energy
+        // starts from rest but keeps the step it had: the next frame's speed is the root motion's step less the last one. Donkey Kong's air
+        // Headbutt asks 0xA in every exec (msc script_2252): the game's energy 0 runs 0.355, 0.496, 0.175, -0.146 .. where the steps are 0.355,
+        // 0.851, 1.026, 0.879, so he moves by his animation alone; the sim's whole step on top of the carried ones flew him 3.4 a tick across
+        // the stage (sp_donkey_s_air 345 .., the playtest's "launched with a lot of velocity", 2026-12-28_144808 note 3; claim
+        // sm4sh.kinetic.same-type-motion))
+        const bool again = type == S4KT_SPECIAL_AIR && old_type == type && motion_was_on && x->en[S4_KE_MOTION].reset == MOT_AIR;
+        const f32 step[2] = { x->en[S4_KE_MOTION].prev[0], x->en[S4_KE_MOTION].prev[1] };
         motion_setup(w, e, MOT_AIR, 0.0F, 0.0F);
+        if (again) {
+            x->en[S4_KE_MOTION].rel[0] = step[0];
+            x->en[S4_KE_MOTION].rel[1] = step[1];
+        }
         sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
         if (!ctl_off) sm4sh_energy_enable(e, S4_KE_CONTROL, true);
         sm4sh_energy_enable(e, S4_KE_MOTION, true);
@@ -768,6 +990,12 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
             sm4sh_energy_enable(e, S4_KE_STOP, true);
         }
         x->en_on &= ~(u32)(x->mw.kclear & ~(1u << S4_KE_CONTROL));   // (the motion energy cleared by sys 0x35 stays off through this type: claim sm4sh.s47.kutil-clear)
+        // (Shulk's Air Slash past its rise (0x154's 0xA at the motion's frame 27): no root motion, his own MSC turning the control energy on each
+        // tick; the probe's mask 254, sp_shulk_hi_ground_one 327 ..; claim sm4sh.shulk.hi-ground-rise)
+        if (ctl_off && x->status == 0x154 && sm4sh_msc_approx(w, e) && !strcmp(sm4sh_char(w, e)->base.name, "shulk")) {
+            sm4sh_energy_enable(e, S4_KE_MOTION, false);
+            x->en[S4_KE_MOTION].speed[0] = x->en[S4_KE_MOTION].speed[1] = 0.0F;
+        }
         break;
     }
     case S4KT_JUMP: {   // the carried speed · ground-to-air mul + the stick's, within the jump cap
@@ -925,7 +1153,27 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         // an approximate special's own kinetic type (0x40.. and the like): the situation's usual one, the
         // natives then set its energies (sm4sh_energy_reset)
         if (sm4sh_msc_approx(w, e)) {
-            if (e->situation == SM_GROUND) {
+            // (Shulk's Air Slash, 0x154: its 0x42 at the rise's flag 0x2100000D, set while he stands, is his root motion in x and y on the ground
+            // too: the motion's -0.085 brings him back to the floor on that tick and its 6.638 the tick after lifts him off, no gravity yet
+            // (sp_shulk_hi_ground_one 309 .. 311; ours held him on the floor and he slid along it, the 2026-12-28 playtest's "up special doesn't
+            // work from the ground"; claim sm4sh.shulk.hi-ground-rise)
+            const char *sn = type == 0x42 && e->situation == SM_GROUND ? sm4sh_char(w, e)->base.name : NULL;
+            if (sn && !strcmp(sn, "shulk")) {
+                motion_setup(w, e, MOT_AIR, c[0], 0.0F);
+                sm4sh_energy_enable(e, S4_KE_MOTION, true);
+                break;
+            }
+            const char *gk = e->situation == SM_GROUND && type == 0x66 ? sm4sh_kind_name(sm4sh_char(w, e)->base.kind) : NULL;
+            if (gk && !strcmp(gk, "captain") && x->mw.special == 3) {
+                // (the ground Falcon Kick's end, 0x15B, init script_2311: 0x66 hands the kick's speed to the stop energy alone (the mask 248), which its
+                // exec brakes (script_2312 -> 2313: the row's column 4 while flag 0x2100000D is on, then fighter_param 7). sp_captain_lw_slide 451 ..:
+                // 2.52, 2.47, 2.42, then 0.12 a tick to rest at 43.7; ours kept it on the motion energy, 0.05 a tick, and slid 22 further
+                // (playtest 2026-12-28 18:36 "slides too far after the ground Falcon Kick"; claim sm4sh.captain.kick-end-stop)
+                stop_setup(w, e, c[0]);
+                x->en[S4_KE_MOTION].speed[0] = x->en[S4_KE_MOTION].speed[1] = 0.0F;
+                sm4sh_energy_enable(e, S4_KE_MOTION, false);
+                sm4sh_energy_enable(e, S4_KE_STOP, true);
+            } else if (e->situation == SM_GROUND) {
                 motion_setup(w, e, MOT_GROUND, c[0], c[1]);
                 sm4sh_energy_enable(e, S4_KE_MOTION, true);
             } else {
@@ -944,6 +1192,71 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
                     sm4sh_air_drift(w, e, 0.0F, type == 0x65 ? c[0] * 0.5F : c[0]);
                     sm4sh_energy_enable(e, S4_KE_CONTROL, false);
                     sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+                    break;
+                }
+                // (a status that has put the carried x on the stop energy and turned it on before asking its own type keeps it there: no air
+                // control, no root motion, the stop braking by the air friction, the gravity going on from the speed it set. Sheik's Vanish (0x68)
+                // and Palutena's Warp (0x64) started in the air, upb_ledge_sheik_side 332 .. 340: energy 3 -0.884 -> -0.869 .., the enabled mask 90;
+                // upb_ledge_palutena_side 332: -0.4867 -> -0.4767; claim sm4sh.kinetic.special-air-stop-kept)
+                // (Mewtwo's Teleport and Palutena's Warp, 0x64, start that way whether or not the status set the stop's speed: the carried x on the
+                // stop energy, the fall by their up special row's column 2 to column 3 (0.04 / 0.03 to 0.75), a faster fall cut to it at once;
+                // upb_ledge_mewtwo_side 332 .. 339: -1.312 -> -0.75, -1.035 braking 0.016 a tick; _palutena_side 332 .. 342)
+                const char *tn = type == 0x64 ? sm4sh_char(w, e)->base.name : NULL;
+                const bool tele = tn && (!strcmp(tn, "mewtwo") || !strcmp(tn, "palutena"));
+                // (up specials only: Meta Knight's air Drill Rush, 0x68 with its stop energy on, is not this, sp_metaknight_s_air_up 435)
+                if (x->mw.special == 2 && (tele || (stop_on && x->en[S4_KE_STOP].speed[0] != 0.0F))) {
+                    const f32 sx = stop_on && x->en[S4_KE_STOP].speed[0] != 0.0F ? x->en[S4_KE_STOP].speed[0] : c[0];
+                    gravity_setup(w, e, c[1]);
+                    stop_setup(w, e, sx);
+                    x->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
+                    x->en[S4_KE_CONTROL].speed[0] = x->en[S4_KE_CONTROL].speed[1] = 0.0F;
+                    x->en[S4_KE_MOTION].speed[0] = x->en[S4_KE_MOTION].speed[1] = 0.0F;
+                    sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+                    sm4sh_energy_enable(e, S4_KE_STOP, true);
+                    kept_stop = true;   // (the mask 90: no wind, no jostle either)
+                    if (tele) {
+                        const f32 ay = sm4sh_work_float(w, e, 0x08000002u), cap = sm4sh_work_float(w, e, 0x08000003u);
+                        if (ay > 0.0F) x->en[S4_KE_GRAVITY].accel[1] = -ay;
+                        if (cap > 0.0F) x->en[S4_KE_GRAVITY].stable[1] = x->en[S4_KE_GRAVITY].limit[1] = cap;
+                    }
+                    // (Sheik's 0x68 falls by her up special row's column 1, 0.19, not her gravity's 0.15: _sheik_side 332 .. 350, 3.2 -> 3.01 ..;
+                    // the counterpart of Ultimate's KT_SHEIK_SPECIAL_AIR_HI accel_y, ult_kinetic.c)
+                    if (type == 0x68 && !strcmp(sm4sh_char(w, e)->base.name, "sheik")) {
+                        const f32 ay = sm4sh_work_float(w, e, 0x08000001u);
+                        if (ay > 0.0F) x->en[S4_KE_GRAVITY].accel[1] = -ay;
+                        const f32 cap = sm4sh_work_float(w, e, 0x08000002u);   // (and falls no faster than column 2, 0.25: 351 ..)
+                        if (cap > 0.0F) x->en[S4_KE_GRAVITY].stable[1] = cap;
+                    }
+                    break;
+                }
+                // (Falcon Dive and Dark Dive started in the air, 0x64 from their SpecialHi 0x154's main, script_2284: no gravity, the rise and its fall
+                // the root motion's alone, the jump's speed dropped, the stop energy on at rest (the mask 253). sp_captain_hi_air_fall 448 .. 511: vy 0 .. 0
+                // through the hover, 2.30 at the top, -1.837 at the end, which FallSpecial carries; ours kept the gravity on beside the motion and
+                // handed FallSpecial -3.67 (playtest 2026-12-28 18:36 "falls much faster after the up special"; claim sm4sh.captain.dive-air-kinetic)
+                // (Bayonetta's air Afterburner Kick, 0x65 from 0x15E's main (script_2399) with no energy call after it: the root motion alone, the gravity and
+                // the air control off (the mask 241). sp_bayonetta_hi_s_air 471 .. 515: vy the motion's, 0.25 .. -1.36, the gravity energy 0 throughout;
+                // ours fell by her gravity beside the motion, 1.77 a tick more (playtest 2026-12-28 19:47 "much more gravity after the side special";
+                // claim sm4sh.bayonetta.afterburner-air-kinetic)
+                const char *bn = type == 0x65 ? sm4sh_kind_name(sm4sh_char(w, e)->base.kind) : NULL;
+                if (bn && !strcmp(bn, "bayonetta") && x->mw.special == 1) {
+                    motion_setup(w, e, MOT_AIR, 0.0F, 0.0F);
+                    x->en[S4_KE_GRAVITY].speed[0] = x->en[S4_KE_GRAVITY].speed[1] = 0.0F;
+                    x->en[S4_KE_CONTROL].speed[0] = x->en[S4_KE_CONTROL].speed[1] = 0.0F;
+                    sm4sh_energy_enable(e, S4_KE_GRAVITY, false);
+                    sm4sh_energy_enable(e, S4_KE_CONTROL, false);
+                    sm4sh_energy_enable(e, S4_KE_MOTION, true);
+                    break;
+                }
+                const char *dn = type == 0x64 ? sm4sh_kind_name(sm4sh_char(w, e)->base.kind) : NULL;
+                if (x->mw.special == 2 && dn && (!strcmp(dn, "captain") || !strcmp(dn, "ganon"))) {
+                    control_setup(w, e, CTRL_FALL_ADJUST, 0.0F);
+                    motion_setup(w, e, MOT_AIR, 0.0F, 0.0F);
+                    stop_setup(w, e, 0.0F);
+                    x->en[S4_KE_GRAVITY].speed[0] = x->en[S4_KE_GRAVITY].speed[1] = 0.0F;
+                    sm4sh_energy_enable(e, S4_KE_GRAVITY, false);
+                    sm4sh_energy_enable(e, S4_KE_CONTROL, true);
+                    sm4sh_energy_enable(e, S4_KE_MOTION, true);
+                    sm4sh_energy_enable(e, S4_KE_STOP, true);
                     break;
                 }
                 gravity_setup(w, e, c[1]);
@@ -998,7 +1311,7 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
                 if (!on(x, i) && i != S4_KE_JOSTLE) x->en[i].speed[0] = x->en[i].speed[1] = 0.0F;
         }
     }
-    if (type != S4KT_RESET) {
+    if (type != S4KT_RESET && !kept_stop) {
         sm4sh_energy_enable(e, S4_KE_ENV_WIND, true);
         sm4sh_energy_enable(e, S4_KE_JOSTLE, true);
     }
@@ -1047,6 +1360,13 @@ static void diddy_barrel(World *w, Entity *e)
     Sm4shExt *x = sm4sh_ext(e);
     if (x->status == 0x166) {
         sm4sh_work_int_set(w, e, kBarrelCharge, (s32)x->status_frame);   // (its kinetics see frames 1 ..)
+        // (in the air the charge falls at half his gravity to half his fall speed from its second frame: its first falls by the start's full
+        // gravity, sp_diddy_hi_air_charge 337 -> 338: -0.235, -0.287; the cap -0.875 from 350. Claim sm4sh.diddy.barrel-air-charge)
+        Sm4shEnergy *g = &x->en[S4_KE_GRAVITY];
+        if (e->situation == SM_AIR && x->kinetic_type == S4KT_UNIQ && x->status_frame >= 1 && on(x, S4_KE_GRAVITY)) {
+            g->accel[1] = -fp(w, e, SM4SH_FP_GRAVITY) * DIDDY_BARREL_CHARGE_FALL;
+            g->stable[1] = fp(w, e, SM4SH_FP_FALL_SPEED) * DIDDY_BARREL_CHARGE_FALL;
+        }
         return;
     }
     // (its end, 0x16B, falls on with the flight's motion and leaves for FallSpecial (0x10) on the tick the motion ends: frame 54, sp_diddy_hi_charge 404)
@@ -1075,9 +1395,19 @@ static void diddy_barrel(World *w, Entity *e)
     if (x->status_frame >= 43) x->next_status = 0x16B;
 }
 
+// Shulk's Air Slash rise (0x154, kinetic 0x42): his MSC resets the gravity energy each tick of the rise (to the root motion's y x (float 0x34 - 1),
+// 0), so one tick of his gravity acts on every step: the game rises the motion's y less 0.085 a tick (sp_shulk_hi_ground_one 311 .. 324: 6.553 of
+// 6.638, 6.119 of 6.204); claim sm4sh.shulk.hi-ground-rise
+static bool shulk_rise(World *w, const Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    return sm4sh_cext(e)->kinetic_type == 0x42 && ch && !strcmp(ch->base.name, "shulk");
+}
+
 void sm4sh_kinetics_update(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
+    sm4sh_msc_s4m_roll_spin(w, e);   // (Jigglypuff's Rollout spin, by the speed the tick starts with: sm4sh_msc_sys_s4m.c)
     if (sm4sh_msc_s4s_fighter(w, e)) sm4sh_msc_s4s_kinetics(w, e);   // (Sonic's Spring Jump, sm4sh_msc_sys_s4s.c)
     if (sm4sh_msc_s4r_fighter(w, e)) sm4sh_msc_s4r_kinetics(w, e);   // (Ryu's Shoryuken, sm4sh_msc_sys_s4r.c)
     sm4sh_msc_s4x_kinetics(w, e);   // (Villager's Balloon Trip, sm4sh_msc_sys_s4x.c)
@@ -1115,6 +1445,8 @@ void sm4sh_kinetics_update(World *w, Entity *e)
         }
     }
     sm4sh_msc_s4p_tornado_rise(w, e);
+    sm4sh_msc_s4m_pound_air(w, e);   // (Jigglypuff's air Pound, sm4sh_msc_sys_s4m.c)
+    sm4sh_msc_s4z_tick(w, e);   // (Zelda's Farore's Wind: the start's gravity in the air, the reappearance's air control off; sm4sh_msc_sys_s4z.c)
     // an approximate special whose motion lifts the fighter (an up special's TransN) rises on it alone:
     // gravity holds at rest meanwhile (the game's own kinetic type would turn it off; ours is a guess). Not under kinetic type 0x13 (the motion
     // with the fall): its gravity falls on under the motion's rise, Meta Knight's air Drill Rush end (s4a_mk_rush_up 488 .. 498: -0.063 ..
@@ -1124,13 +1456,19 @@ void sm4sh_kinetics_update(World *w, Entity *e)
     // -0.096 a tick to -1.6 from mii_sw_hi 413; claim sm4sh.mii.variant-tables)
     if (on(x, S4_KE_MOTION) && on(x, S4_KE_GRAVITY) && x->en[S4_KE_MOTION].speed[1] > 0.0F &&
         x->en[S4_KE_GRAVITY].speed[1] <= 0.0F && sm4sh_msc_approx(w, e) && x->kinetic_type != 0x13 &&
-        !sm4sh_msc_mii_fighter(w, e))
+        !sm4sh_msc_mii_fighter(w, e) && !shulk_rise(w, e))
         x->en[S4_KE_GRAVITY].speed[1] = 0.0F;
     else if (on(x, S4_KE_GRAVITY)) {
         if (x->gravity_early) x->gravity_early = 0;   // (stepped on the aerial attacker's stop's first tick: sm4sh_creep_move)
         else gravity_update(w, e);
     }
     if (on(x, S4_KE_CONTROL)) control_update(w, e);
+    sm4sh_msc_s4y_bomb_drop(w, e);   // (Yoshi Bomb's drop, sm4sh_msc_sys_s4y.c)
+    if (sm4sh_msc_s4y_roll_status(w, e) == 7 && e->situation == SM_AIR) sm4sh_msc_s4y_roll_air(w, e, false);   // (rolled off the floor's end)
+    // Yoshi's Egg Roll on the floor: the stop energy's speed rises by the side special row's column 10 (0.1) a tick from the second frame, to
+    // column 12 (3.1); claim sm4sh.yoshi.roll-speed (sp_yoshi_s_roll 410: 1.5, 411: 1.6 .. 427: 3.1)
+    if (sm4sh_msc_s4y_roll_status(w, e) == 7 && e->situation == SM_GROUND && x->status_age >= 1 && on(x, S4_KE_STOP)) sm4sh_msc_s4y_roll_ramp(w, e, false), sm4sh_msc_s4y_roll_damage(w, e, x->en[S4_KE_STOP].speed[0]);
+    sm4sh_msc_s4y_roll_turn_step(w, e);   // (its turn's brake, sm4sh_msc_sys_s4y.c)
     if (on(x, S4_KE_STOP)) {
         Sm4shEnergy *en = &x->en[S4_KE_STOP];
         en->accel[0] = x->mw.stop_accel;   // (a native's acceleration on this energy acts until the status ends: claim sm4sh.s4m.stop-accel)

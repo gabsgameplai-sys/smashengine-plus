@@ -240,7 +240,7 @@ typedef struct Shell {
     // the settings page
     Overlay settings;
     s32 settings_tab;            // its section (OverlaySection)
-    // $SM_SHELL_DEBUG: the developer's entries (HOME's asset browser, the settings' DEBUG tab); off for players
+    // $SM_SHELL_DEBUG: the developer's entries (HOME's asset browser; the settings' DEBUG tab follows the developer keys, devkeys.h); off for players
     bool debug;
     const char *const *theme_names;   // this machine's themes, set by the app each frame (the F3 panel's room theme dropdown)
     s32 ntheme_names;

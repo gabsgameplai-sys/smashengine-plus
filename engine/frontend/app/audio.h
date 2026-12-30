@@ -90,7 +90,7 @@ bool app_audio_menu_song(const AppAudio *a, ShellSongInfo *out);
 // false when no shell song plays or it has none.
 bool app_audio_menu_song_art(const AppAudio *a, char *path, size_t n);
 // The game's stage music playing now (its adapter's track, as the loudness normaliser sees it): the game's key ("melee", ...)
-// and the track's id in it. False: none.
+// and the track's id in it (Smash 4's without its bank's "snd_bgm_" and ".nus3bank"). False: none.
 bool app_audio_game_music(const AppAudio *a, const char **game, const char **id);
 // False while some of the match's adapters wait for their game's importer lock (built by a later app_audio_frame; main.c's
 // match_ready holds LOADING for them). True with no match yet, and for NULL.

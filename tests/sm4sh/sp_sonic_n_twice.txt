@@ -1,0 +1,12 @@
+# Sonic walks toward Fox and Homing Attacks him (B held 6 ticks), lands, and Homing Attacks again: the second spin's length
+# (the 2026-12-28 playtest's note 2: the second came out at once).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_n_twice.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+300 0 - 1 0
+314 0 - 0 0
+345 0 B 0 0
+351 0 - 0 0
+482 0 B 0 0
+488 0 - 0 0

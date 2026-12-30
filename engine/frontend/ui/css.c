@@ -851,6 +851,17 @@ s32 css_mii_hit(const MenuState *m, const SessionContent *c, s32 q, f32 x, f32 y
     return -1;
 }
 
+// Whether p's cursor is over its own Mii's four loadout boxes (the rect round them, the gaps between them included, so it doesn't speed up and
+// slow down from box to box) and could press one (no CPU's token in hand): the cursor's slowing (CssTune.mii_slow). From the synced state alone.
+static bool mii_over(const MenuState *m, const SessionContent *c, s32 p)
+{
+    if (m->carry[p] >= 0) return false;
+    const UiRect a = css_mii_rect(m, c, p, 0), b = css_mii_rect(m, c, p, SM_MII_SLOTS - 1);
+    if (a.w <= 0.0F || b.w <= 0.0F) return false;
+    const f32 x0 = a.x < b.x ? a.x : b.x, y0 = a.y, x1 = (a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w), y1 = b.y + b.h;
+    return ui_hit((UiRect){ x0, y0, x1 - x0, y1 - y0 }, m->cursor_x[p], m->cursor_y[p]);
+}
+
 // A on a slot's box: its next variant the game runs.
 static void mii_cycle(MenuState *m, const SessionContent *c, s32 q, s32 slot)
 {
@@ -1511,8 +1522,8 @@ void css_step(MenuState *m, const SessionContent *c, const PadFrame *in, UiDrawL
     if (c->css.profile && c->css.ok) {   // the profile layout: the pad walks each player's own lists (cssprofile.h); no cursor, no lens
         profile_step(m, c, in, pr, mask0, took);
     } else {
-    for (s32 p = 0; p < UI_MAX_PLAYERS; p++)
-        if (m->active[p] && !css_is_cpu(m, p)) ui_move_cursor(m, in, p);
+    for (s32 p = 0; p < UI_MAX_PLAYERS; p++)   // (over its own Mii's loadout boxes a cursor slows: CssTune.mii_slow)
+        if (m->active[p] && !css_is_cpu(m, p)) ui_move_cursor_k(m, in, p, mii_over(m, c, p) ? c->css.tune.mii_slow : 1.0F);
     for (s32 p = 0; p < UI_MAX_PLAYERS; p++)   // a carried token rides its carrier's cursor (the CPU's lens leans to it)
         if (m->active[p] && m->carry[p] >= 0) m->cursor_x[m->carry[p]] = m->cursor_x[p], m->cursor_y[m->carry[p]] = m->cursor_y[p];
     // The lenses as they stand (last tick's picks, this tick's cursors), then each player's actions.

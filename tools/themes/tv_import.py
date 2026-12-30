@@ -19,7 +19,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CRF = {"A60AjGrwEyo": 32, "KhsOW-_TwfU": 32}   # busy picture: a higher CRF keeps these near the others' bitrate (the rest: 29)
-ALIAS = {"jX9hbbA-WP4": "smashdoc"}   # a clip whose source file isn't named by its YouTube id
+ALIAS = {"jX9hbbA-WP4": "smashdoc"}
+SILENT = {"JB52Tgvd_7k"}   # encoded without a sound track: the TV keeps the shell's music playing over these   # a clip whose source file isn't named by its YouTube id
 
 
 def clips(playlist):
@@ -32,17 +33,23 @@ def probe(path):
     return json.loads(out or "{}").get("streams", [])
 
 
-def encode(src, dst, crf):
+def encode(src, dst, crf, silent=False):
     st = probe(src)
     v = next((s for s in st if s.get("codec_type") == "video"), {})
     a = next((s for s in st if s.get("codec_type") == "audio"), {})
+    if silent:
+        if v.get("codec_name") == "hevc" and int(v.get("height", 9999)) <= 360:
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-map", "0:v:0", "-c", "copy", "-an",
+                            "-map_metadata", "-1", "-map_chapters", "-1", dst], check=True)
+            return
+        a = {}
     if v.get("codec_name") == "hevc" and a.get("codec_name") == "opus" and int(v.get("height", 9999)) <= 360 and src.endswith(".mkv"):
         shutil.copyfile(src, dst)
         return
-    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0",
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-map", "0:v:0"] + ([] if silent else ["-map", "0:a:0"]) + [
            "-vf", "scale=-2:360:flags=lanczos,fps=30,format=yuv420p10le", "-r", "30",
            "-c:v", "libx265", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1", "-x265-params", "log-level=error",
-           "-c:a", "libopus", "-b:a", "64k", "-ac", "2", "-ar", "48000", "-map_metadata", "-1", "-map_chapters", "-1", dst]
+           ] + (["-an"] if silent else ["-c:a", "libopus", "-b:a", "64k", "-ac", "2", "-ar", "48000"]) + ["-map_metadata", "-1", "-map_chapters", "-1", dst]
     subprocess.run(cmd, check=True)
 
 
@@ -65,7 +72,7 @@ def main():
             missing.append(f)
             continue
         print("%s <- %s" % (f, hit))
-        encode(os.path.join(a.src, hit), dst + ".part.mkv", CRF.get(vid, 29))
+        encode(os.path.join(a.src, hit), dst + ".part.mkv", CRF.get(vid, 29), vid in SILENT)
         os.replace(dst + ".part.mkv", dst)
     if missing:
         print("not in SRC (skipped): " + ", ".join(missing), file=sys.stderr)

@@ -1,0 +1,13 @@
+# R7-S4-ROBTOON: R.O.B.'s Gyro fired (the 2026-12-28 playtest: "his gyro doesn't come out"), far from a standing no-input Fox, with the item
+# switches on and no items dropping (`items freq 0`, as a match set to no items). B tapped down at 380 runs the whole charge to Wait (476, as
+# sp_robot_lw_tap: the charge is kept); B down again at 520 finds it full, and the start goes to the throw (0x15F, robot.mscsb script_2308).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_robot_lw_fire.txt out.jsonl --ticks 760
+fighters robot fox
+stage end
+items freq 0
+dummy 1
+
+380 0 B 0 -1
+383 0 - 0 0
+520 0 B 0 -1
+523 0 - 0 0

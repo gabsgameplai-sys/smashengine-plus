@@ -1,0 +1,19 @@
+# The get-up attack from DownWait: port 1 dashes left toward the middle of the stage, port 0 up-smashes it at
+# 20% and it tumbles back down without teching (landing at tick 261: DownBoundU or DownBoundD by how it lies),
+# waits on the floor (DownWait), then presses A at tick 300: DownAttackU / DownAttackD (ftCo_DownAttack.c:
+# ftCo_800984D4, from ftCo_DownWait_IASA).
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 20
+
+126 1 - -127 0
+130 0 - 127 0
+134 1 - 0 0
+146 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+300 1 A 0 0
+301 1 - 0 0
+400 1 - 0 0

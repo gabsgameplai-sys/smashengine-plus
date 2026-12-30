@@ -21,7 +21,7 @@
 #
 # Environment:
 #   SM_SHIP_OUT         where the bundles go (default $SM_CACHE_DIR/ship; never the repo)
-#   SM_SHIP_WORK        build trees and staging (default /tmp/smashengine/ship)
+#   SM_SHIP_WORK        build trees and staging (default $SM_CACHE_DIR/build/ship)
 #   SM_SHIP_MEDIA_ROOT  the checkout whose git-ignored media folders are copied (default: this one)
 #   SM_SHIP_CONTENT     the content folder (default: $SM_THEMES_DIR, else the settings' themes_dir, else $SM_CACHE_DIR/themes)
 #   SM_SHIP_WEEB        1 (default): the WEEB TRASH theme's media in (the files its tables name); 0: left out
@@ -31,7 +31,7 @@
 #   SM_SHIP_CACHE       the converted files, by source hash and settings, and the pack (default $SM_CACHE_DIR/ship_cache)
 #   SM_SHIP_KEEP        1: keep the staged folder (the .app, the Windows folder) next to its zip
 #   SM_SHIP_NO_LAUNCH   1: the check step doesn't start the app
-#   SM_MAC_FFMPEG       the LGPL FFmpeg tools/macos/ffmpeg.sh builds (default /tmp/smashengine/macos/ffmpeg; built when missing)
+#   SM_MAC_FFMPEG       the LGPL FFmpeg tools/macos/ffmpeg.sh builds (default $SM_CACHE_DIR/build/macos/ffmpeg; built when missing)
 #   SM_MAC_MIN          the macOS deployment target (default 15.0: Homebrew's dylibs are built for it)
 #   ULTX                a built ultx for the Mac (default: tools/import/ultimate/target/release/ultx, else cargo builds one)
 #   JOBS                parallel build jobs
@@ -39,7 +39,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${SM_SHIP_OUT:-${SM_CACHE_DIR:?set SM_SHIP_OUT or SM_CACHE_DIR}/ship}"
-WORK="${SM_SHIP_WORK:-/tmp/smashengine/ship}"
+WORK="${SM_SHIP_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/ship}"
 MEDIA_ROOT="${SM_SHIP_MEDIA_ROOT:-$ROOT}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)}"
 PY=(python3 "$ROOT/tools/ship/ship.py")
@@ -80,7 +80,7 @@ check_free() {   # keep 5 GB free on the disk the bundles go to
 }
 
 ship_mac() {
-    local arch build="$WORK/mac-build" ff="${SM_MAC_FFMPEG:-/tmp/smashengine/macos/ffmpeg}"
+    local arch build="$WORK/mac-build" ff="${SM_MAC_FFMPEG:-${SM_CACHE_DIR:-/tmp/smashengine}/build/macos/ffmpeg}"
     arch="$(uname -m)"
     [ -f "$ff/lib/pkgconfig/libavcodec.pc" ] || SM_MAC_FFMPEG="$ff" "$ROOT/tools/macos/ffmpeg.sh"
     log "mac: Release build -> $build"
@@ -140,7 +140,7 @@ EOF
 }
 
 ship_windows() {
-    local W="${SM_WIN_WORK:-/tmp/smashengine/windows}" pk="$WORK/windows"
+    local W="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}" pk="$WORK/windows"
     log "windows: tools/windows/build.sh -> $pk"
     check_free
     # the package folder only (the zip is made below, with the media); everything else is build.sh's own

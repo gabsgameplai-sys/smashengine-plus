@@ -1,0 +1,15 @@
+# duckhunt's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.36 and the grab at 390; the stick at 404.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_duckhunt_b.txt out.jsonl --ticks 560
+fighters duckhunt fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+404 0 - -1 0
+410 0 - 0 0
+# --ticks 560

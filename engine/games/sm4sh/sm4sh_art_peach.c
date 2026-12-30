@@ -9,6 +9,7 @@
 #include "sm4sh_game.h"
 #include "sm4sh_hit.h"
 #include "sm4sh_item.h"
+#include "sm4sh_sound.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 
@@ -39,6 +40,9 @@ static const struct { s32 motion; f32 vx, vy, d0; } kTurnipThrow[] = {
     { 283, 0.0F, 3.0412427F, 0.0F },          // ItemLightThrowHi4 (sp_peach_lw_item_up4 461: 0, 2.9612)
     { 280, 0.0F, -1.4F, 0.0F },            // ItemLightThrowLw: on the ground it lands at once (sp_peach_lw_item_down 456)
     { 291, 1.4409041F, 0.4665681F, 0.0F },       // the air forward throw (sp_peach_lw_item_air_fwd 470: 1.4384, 0.3866)
+    { 292, 1.4409041F, 0.4665681F, 0.0F },       // the air back throw, the forward one's once its script has turned her (sp_peach_lw_item_air_dirs 897: -1.4384, 0.3866)
+    { 293, 0.0F, 2.2994767F, 0.0F },          // the air up throw, the tilt's and the smash's alike (sp_peach_lw_item_air_dirs 478 / 688: 0, 2.2195; ours flew
+                                              // forward at the default's 1.42: playtest 2026-12-28 18:44 tick 7832)
     { 294, 0.0F, -1.4F, 0.0F },            // the air down throw: at the fall limit at once (sp_peach_lw_item_air_down 469)
 };
 
@@ -74,6 +78,7 @@ static void turnip_state(World *w, Entity *e, s32 status, s32 motion)
     x->status_frame = 0.0F;
     hitbox_clear_all(&e->hit);
     sm4sh_weapon_motion_start(w, e, motion);
+    if (status == TURNIP_LANDED) sm4sh_item_lost_poof(w, e);   // (its landing is its loss: the common poof on that tick, sp_peach_lw_item_down 456)
 }
 
 // The face: a draw over the pairs' weights (power, weight: 2 / 35, 2 / 6, 2 / 5, 2 / 3, 2 / 3, 6 / 4, 12 / 1, 30 / 1, of 58); its power is kept in iint[6]
@@ -167,7 +172,10 @@ bool sm4sh_artp_turnip_throw(World *w, Entity *owner, f32 dx, f32 dy)
         hb->damage = d0 > 0.0F ? d0 + (x->ifloat[6] - 2.0F) : sm4sh_artp_turnip_damage(x->ifloat[6], x->speed[0], x->speed[1]);
         hitbox_clear_records(hb);
     }
-    x->created = 1;
+    // the throw's sound: the game's code plays snd_se_item_Item_throw 0x350068 on her, on the throw's tick (sp_peach_lw_item_far 457, the air
+    // forward throw's 469; the 2026-12-28 playtest's "no item-throw sound"; claim sm4sh.peach.turnip-throw-sound)
+    sm4sh_item_hand_fx(w, owner, S4IT_FX_THROW);   // (and its effect by her throw motion, as any item's: the air smash throws' 0x01000028 / 0x01000026 with
+    x->created = 1;                              // the flash, sp_peach_lw_item_air_dirs 477 .. 1732; claim sm4sh.item.common-fx)
     return true;
 }
 

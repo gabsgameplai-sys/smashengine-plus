@@ -1,0 +1,15 @@
+# littlemac's up throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.77 and the grab at 370; the stick at 384.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_littlemac_u.txt out.jsonl --ticks 540
+fighters littlemac fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+336 0 - 0 0
+370 0 Z 0 0
+372 0 - 0 0
+384 0 - 0 1
+390 0 - 0 0
+# --ticks 540

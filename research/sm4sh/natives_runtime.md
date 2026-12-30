@@ -252,3 +252,26 @@ sm4sh.msc.up-special-arcs). Left: Donkey Kong's back throw and side special, Shu
 Watchdog rows: unchanged. Sheik's Vanish (sp_sheik_hi_vanish) holds 0x15D to 454 in the game from the int 0x17000003 (14), where ours leaves at
 440 (divergence sm4sh.sheik.vanish-rise); the rest (Greninja and Yoshi side special, Bowser's down special, R.O.B.'s and Zelda's up
 special, the Miis' customs, the Aura Sphere / Shadow Ball holds) wait on their own statuses' ints, not on a shared native.
+
+## R7-S4-LANDSPEC (2026-12-28): the fighters' own air and ground special checks
+
+The common special groups call a fighter's own check before they take a special: script_52 (air) calls G35, script_40 (ground) calls G23,
+both through script_61; G25 .. G27 (side, up, down) through script_63 (claim sm4sh.special.own-check). A check makes the special's term
+unable (WorkModule 0x17, 0x1E000062 + k: N, S, Hi, Lw) while a flag of the fighter's is up. The sim runs the common statuses in C, so a
+check is bound only where the fighter's own MSC cannot lower its flag. Swept over all 65 fighters' decompiled files
+(tools/sm4sh_msc_dec.py, every G23 / G25 .. G27 / G35 and the writers of the flags they read):
+
+| Fighters | Check reads | Lowered by | In the sim |
+|---|---|---|---|
+| Sheik (G35, Lw: 0x2000007D), Zero Suit Samus (G35, Lw: 0x20000078), Diddy Kong (G35, S: 0x20000079 / 0x2000007A) | a flag the special's status raises | nothing in MSC: the landing or a ledge catch (systraces) | bound: sm4sh_msc_air_use_off (claim sm4sh.special.air-use) |
+| Sonic, Bayonetta | their own flags | their own lines and natives | sm4sh_msc_sys_s4s.c, bayonetta_air_reset |
+| Fox, Falco, Mr. Game & Watch, Greninja, Corrin, Kirby, Pac-Man, Palutena, Wii Fit Trainer | flags their own lines of common statuses lower | MSC lines in common statuses the sim runs in C | not bound (binding would refuse every second use, as Lucario's would: claim sm4sh.special.own-check) |
+| Lucario (G26: 0x2000007A) | set and cleared by his own lines of common statuses | the same | not bound (sp_lucario_hi_air) |
+| Bowser Jr. (S: 0x20000079, raised by 0x15A), the Mii Brawler (a variant's flag 0x2000007F), Ryu (G25: 0x2000007B) | flags lowered in code | not seen | left: no recording shows a refusal; air_ryu_s_again (two Tatsumaki in one jump) matches the game unchanged |
+| R.O.B., Shulk (0x20000078 / 0x2000007D) | flags no MSC raises | — | left (never up) |
+| Link, Toon Link, Peach, Villager, King Dedede | other state (an article out, an item held) | — | as before |
+
+Specials landed in (the 2026-12-28 playtest's Falcon Punch, Needle Storm, Shield Breaker, Blade Beam, Gyro notes) were not a native's: the
+inherited motion's script catch-up dropped its wait debt (claim sm4sh.acmd.inherit-waits), the inherit ended the charge's transient sound
+(sm4sh.audio.inherit-transient), and MotionModule 0xB read 1 on a status's first tick (sm4sh.msc.wide-motion-end). Recordings and decompiled
+files: the cache drive's scratch/R7-S4-LANDSPEC.

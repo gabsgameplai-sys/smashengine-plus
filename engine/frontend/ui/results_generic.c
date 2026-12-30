@@ -17,7 +17,7 @@
 //            orbit, a boost to the profile on input); the others' are a row along the bottom, under the paper, 2nd place at the right
 //            (nearest the winner's box) and 3rd, 4th towards the left (RG_LOSERS_RIGHT_TO_LEFT), each applauding in its game's "lose".
 //            (PartyState.rtaunt, the winner's last D-pad edge, is the pose-by-name box's taunt: a fighter the sandbox can't spawn.)
-//   tic RESULTS_GENERIC_START_TICK   START is accepted
+//   tic RESULTS_GENERIC_START_TICK (0)   START is accepted and PRESS START shows (START is taken through the GAME! window before too)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -186,17 +186,13 @@ u32 results_night_t(u32 t)
     return s_night_cap ? t % (s_night_cap * VICTORY_FRAME_HOLD_TICKS) : t;
 }
 static void results_night_pic(const FsState *st, u32 t, UiDrawList *dl);
-// The night screen: its picture, then PRESS START at half the day's opacity from the tick START is accepted, fading in, under the 4:3 picture
+// The night screen: its picture, then PRESS START at half the day's opacity from the tick START is accepted (the first), under the 4:3 picture
 // (bottom centre, as the day scene's), drawn after the picture so a full-window variation keeps it on top.
 static void results_night_emit(const FsState *st, const SessionContent *c, u32 t, UiDrawList *dl)
 {
     (void)c;
     results_night_pic(st, t, dl);
-    if (t >= RESULTS_GENERIC_START_TICK) {
-        const u32 k = t - RESULTS_GENERIC_START_TICK;
-        const f32 a = k < 20u ? (f32)k / 20.0F : 1.0F;
-        press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, (u8)(0.5F * 200.0F * a)));
-    }
+    if (t >= RESULTS_GENERIC_START_TICK) press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, (u8)(0.5F * 200.0F)));
 }
 static void results_night_pic(const FsState *st, u32 t, UiDrawList *dl)
 {
@@ -237,11 +233,7 @@ void results_generic_emit(const FsState *st, const SessionContent *c, u32 t, UiD
         uidl_rect(dl, -200.0F, -200.0F, UI_SPACE_W + 400.0F, UI_SPACE_H + 400.0F, ui_rgba(0, 0, 0, 255));
         const f32 h = UI_SPACE_H, w = h * 4.0F / 3.0F;
         uidl_model(dl, (UI_SPACE_W - w) * 0.5F, 0.0F, w, h, UI_MODEL_NIGHT_PICTURE, t, RESULTS_WEEB_DANCE_MAGIC, 0u);
-        if (t >= RESULTS_GENERIC_START_TICK) {
-            const u32 k = t - RESULTS_GENERIC_START_TICK;
-            const f32 a = k < 20u ? (f32)k / 20.0F : 1.0F;
-            press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, (u8)(0.8F * 255.0F * a)));
-        }
+        if (t >= RESULTS_GENERIC_START_TICK) press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, (u8)(0.8F * 255.0F)));
         return;
     }
     if (session_night(st)) {
@@ -249,11 +241,8 @@ void results_generic_emit(const FsState *st, const SessionContent *c, u32 t, UiD
         return;
     }
     if (st->dh.on) {   // the day scene (dayhit.h): the World is the screen (the app draws it as a match); this list is its one line
-        const u32 free_at = st->dh.ok ? st->dh.free_at : 0u, from = free_at > RESULTS_GENERIC_START_TICK ? free_at : RESULTS_GENERIC_START_TICK;
-        if (t >= from) {
-            const f32 a = t < from + 20u ? (f32)(t - from) / 20.0F : 1.0F;
-            press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, (u8)(200.0F * a)));
-        }
+        // (from the first tick, over the staged finishing blow too: START leaves at any point of it)
+        if (t >= RESULTS_GENERIC_START_TICK) press_start(dl, UI_SPACE_W * 0.5F, UI_SPACE_H - 12.0F, ui_rgba(240, 240, 248, 200));
         return;
     }
     const u32 start_tick = RESULTS_GENERIC_START_TICK;

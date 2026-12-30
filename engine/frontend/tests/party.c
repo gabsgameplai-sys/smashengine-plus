@@ -22,7 +22,7 @@
 //      SSB64; the same with a winner of another game than the stage's: that game's narrator and ticks; nothing after a no contest.
 //   G. the winner's D-pad taunt record on the results screen (PartyState.rtaunt, for the pose-by-name box; synced: the winner's port only, not a
 //      loser's, not a system frame; SSB64 has the up taunt only), the fighter boxes' draw-list commands and the snapshot round trip.
-//   H. the winner fully controllable (resactor.h): a loser's input, START and an open theme popup don't reach the fighter; the stick walks it, X jumps it;
+//   H. the winner fully controllable (resactor.h): a loser's input and an open theme popup don't reach the fighter (START leaves the screen); the stick walks it, X jumps it;
 //      a rollback re-stepped with the corrected pads equals the straight run (state, camera, events); a load from past the ring or a late joiner gets a fresh actor;
 //      PartyState is back to 32 bytes.
 //   C. the picker draw: every player picks now and then; a player who left never does.
@@ -717,7 +717,7 @@ static void run_h(void)
     check(actor_fighter(ref) && actor_sum(ref) == actor_sum(lo) && actor_sum(ref) == actor_sum(st) && actor_sum(ref) == actor_sum(wk), "the same actor to begin with");
     hold(ref, 30, none), hold(lo, 30, loser), hold(st, 3, start), hold(st, 27, none), hold(wk, 30, right);
     check(actor_sum(ref) == actor_sum(lo), "a loser's stick, buttons and D-pad do nothing to the winner's fighter");
-    check(actor_sum(ref) == actor_sum(st) && st->st.phase == SESSION_RESULTS, "START does not reach the fighter (and before the screen accepts it, it does nothing else)");
+    check(st->st.phase == SESSION_CSS, "START leaves the results for the character select (it never reaches the fighter)");
     const Entity *e0 = actor_fighter(ref), *e1 = actor_fighter(wk);
     printf("  walking x %.1f, standing x %.1f\n", e1 ? (double)e1->posture.pos.x : 0.0, e0 ? (double)e0->posture.pos.x : 0.0);
     check(e0 && e1 && e1->posture.pos.x - e0->posture.pos.x > 5.0F, "the winner's stick walks the fighter");

@@ -50,6 +50,7 @@
 #include "sm_sim.h"
 #include "sm_start.h"
 #include "tri2d.h"
+#include "ui_render.h"
 
 #define INFO_ARCHIVE "info2/info_en.pac"
 #define INFO_HUD 30          // the archive's BRRES of the in-match info (the panels, the timer, the pause menu)
@@ -659,9 +660,12 @@ static bool brawl_hud_hud(HgState *g, const World *w, const HudPlayer *p, s32 np
             size_t k = 0;
             for (const char *c = g->xport[i].name; *c && k + 1 < sizeof up; c++) up[k++] = (char)(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
             up[k] = 0;
-            f32 th = h * 0.2F, tw = uidl_text_w(up, th);
-            if (tw > wdt * 1.6F) th *= wdt * 1.6F / tw, tw = wdt * 1.6F;
-            uidl_text(dl, x + wdt * 0.5F - tw * 0.5F + wdt * 0.15F, y + h + h * 0.08F, th, 0xFFFFFFFFu, up);
+            // (the shell's body face, squeezed to the room as a game's own text box does: uidl.h ui_text_fit)
+            const f32 h0 = h * 0.2F;
+            f32 sx, th;
+            ui_text_fit(ui_text_w_face(UI_FACE_TEXT, up, h0), h0, wdt * 1.6F, 0.6F, &sx, &th);
+            const f32 tw = ui_text_w_face(UI_FACE_TEXT, up, th) * sx;
+            uidl_text_face_sx(dl, UI_FACE_TEXT, x + wdt * 0.5F - tw * 0.5F + wdt * 0.15F, y + h + h * 0.08F + 0.5F * (h0 - th), th, 0xFFFFFFFFu, up, sx);
         }
         hudgame_note_dl(g->xport[i].port, dl, from);
     }

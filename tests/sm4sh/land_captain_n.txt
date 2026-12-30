@@ -1,0 +1,11 @@
+# R7-S4-LANDSPEC: Captain Falcon short hops and taps B (Falcon Punch in the air), landing in its startup: the ground motion takes the air one's frame (its startup sound not played again; the 2026-12-28 playtest)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/land_captain_n.txt out.jsonl --ticks 520 --sndlog out.jsonl.snd --wav out.jsonl.wav
+fighters captain fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0

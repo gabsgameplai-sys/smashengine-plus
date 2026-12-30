@@ -1,0 +1,65 @@
+# R6-S4-YOSHI: Yoshi jumps from his spawn, holds the stick up and presses B every 10 ticks (6 held, 4 let go) for 250 ticks: the up special
+# spammed in the air (the player: 'gains height when he spams his up special in the air', 'every other time it doesn't throw the egg').
+# Cemu 1.1.7 trace is the reference.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_hi_spam.txt out.jsonl --ticks 720
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+384 0 - 0 0.83
+386 0 B 0 0.83
+392 0 - 0 0.83
+396 0 B 0 0.83
+402 0 - 0 0.83
+406 0 B 0 0.83
+412 0 - 0 0.83
+416 0 B 0 0.83
+422 0 - 0 0.83
+426 0 B 0 0.83
+432 0 - 0 0.83
+436 0 B 0 0.83
+442 0 - 0 0.83
+446 0 B 0 0.83
+452 0 - 0 0.83
+456 0 B 0 0.83
+462 0 - 0 0.83
+466 0 B 0 0.83
+472 0 - 0 0.83
+476 0 B 0 0.83
+482 0 - 0 0.83
+486 0 B 0 0.83
+492 0 - 0 0.83
+496 0 B 0 0.83
+502 0 - 0 0.83
+506 0 B 0 0.83
+512 0 - 0 0.83
+516 0 B 0 0.83
+522 0 - 0 0.83
+526 0 B 0 0.83
+532 0 - 0 0.83
+536 0 B 0 0.83
+542 0 - 0 0.83
+546 0 B 0 0.83
+552 0 - 0 0.83
+556 0 B 0 0.83
+562 0 - 0 0.83
+566 0 B 0 0.83
+572 0 - 0 0.83
+576 0 B 0 0.83
+582 0 - 0 0.83
+586 0 B 0 0.83
+592 0 - 0 0.83
+596 0 B 0 0.83
+602 0 - 0 0.83
+606 0 B 0 0.83
+612 0 - 0 0.83
+616 0 B 0 0.83
+622 0 - 0 0.83
+626 0 B 0 0.83
+632 0 - 0 0.83
+636 0 B 0 0.83
+642 0 - 0 0.83
+646 0 - 0 0

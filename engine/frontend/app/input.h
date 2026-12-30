@@ -54,6 +54,11 @@ void input_frame(u64 now_ns, InputNav *nav);
 // little local memory (the last C-stick direction, for edge detection); it is device state, not
 // sim state. games[i]: the game local player i plays (ManifestGame; fsession_player_game).
 void input_poll(const LocalSettings *s, const u8 games[LOCAL_PLAYERS], PadFrame out[LOCAL_PLAYERS]);
+// The input log (--input-log; inputlog.h, FRONTEND §3.9 "The input log"): from here on the app's log gets each player's pad
+// before and after its controls layout (and an SDL gamepad's SDL buttons and triggers) as input_poll reads it, and the adapter's
+// report bytes per port (gcadapter_set_log), each when it changes.
+void input_set_log(bool on);
+bool input_log_on(void);
 // The controller names (FRONTEND §3.10 "Controller names"): every device reads its POSITION's name and that name's layout for
 // its type (ctlpos.h, ctlname.h) through `fn` when it appears at a position, and again after input_layouts_reload (a name assigned,
 // a layout saved). Its local part (button actions, deadzone, Brawl's trigger shield, a keyboard's keys and walk lean) is applied

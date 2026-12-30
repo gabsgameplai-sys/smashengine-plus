@@ -133,6 +133,8 @@ void bg_randomize(BgParams *p, u32 seed);   // a random look: shapes, not colour
 bool bg_init(void);
 // Draws the background into the currently bound framebuffer (fb_w x fb_h), time in seconds.
 void bg_render(const BgParams *p, f32 time, u32 fb_w, u32 fb_h, u32 target_fbo);
+// The same at `scale` of the size, scaled up into the target (GL; the LOW tier's select screen): bg_render where scale >= 1 or on SDL_GPU.
+void bg_render_small(const BgParams *p, f32 time, u32 fb_w, u32 fb_h, u32 target_fbo, f32 scale);
 // New flames render on a worker and draw once they're there; sync (screenshot runs): on the spot, in bg_render.
 void bg_set_sync(bool on);
 void bg_hud(const BgParams *p, f32 time, f32 W, f32 H);   // the garnish, through draw.c (dr_*)

@@ -1,0 +1,12 @@
+# Ness's down smash (R7-S4-NESSLUCAS, the 2026-12-28 playtest's "up and down smash missing the yo-yo"): Fox runs in and stops against Ness, who
+# down-smashes at 600: the yo-yo (articles 4 and 5) rolled along the floor in front of him and behind.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_ness_dsmash.txt out.jsonl --ticks 760
+fighters ness fox
+stage end
+items off
+
+500 1 - -1 0
+540 1 - 0 0
+600 0 A 0 -1
+602 0 - 0 0
+# --ticks 760

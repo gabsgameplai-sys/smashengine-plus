@@ -111,6 +111,21 @@ static void release(Entity *e, const Sm4shWeaponDef *d, const Entity *o)
     x->frame = 0.0F;
     x->speed[0] = -DIS_VX * (f32)x->sint[0];
     x->speed[1] = DIS_VY;
+    x->sint[3] = 0;   // (its ticks since the release: the drawn spin, sm4sh_artr_spin)
+}
+
+// Thrown, it tumbles end over end in the screen's plane, 20 degrees a tick from its held turn at the release, counter-clockwise seen from the camera
+// thrown to the left (Robin facing right): read off Cemu's frames of sp_reflet_sword_empty (sidebyside 1020 .. 1060: the blade up at the release
+// (1020), 170 degrees at 1024, 370 at 1034, 425 at 1037). Its model has no animation, so the game's code turns it; ours flew upright (the
+// 2026-12-28 evening playtest's "when Robin loses his sword, it doesn't rotate"). Thrown to the right, mirrored (clockwise; not recorded). The
+// tome does not tumble so: Cemu's frames of sp_reflet_lw_empty (722 .. 734) show its cover to the camera, swaying some 30 degrees either way,
+// where ours shows its spine, a turn of its own not read (left as it was). Tier 3, claim sm4sh.reflet.discard-spin. Radians, about the camera's axis.
+f32 sm4sh_artr_spin(const World *w, const Entity *e, f32 alpha)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    if (x->status == DIS_HELD || !is_sword(sm4sh_weapon_def(w, e))) return 0.0F;
+    const f32 n = (f32)x->sint[3] + alpha;
+    return n * 0.34906585F * (x->sint[0] < 0 ? -1.0F : 1.0F);
 }
 
 void sm4sh_artr_act(World *w, Entity *e)
@@ -133,9 +148,13 @@ void sm4sh_artr_act(World *w, Entity *e)
     }
     case DIS_THROWN:
         x->frame += 1.0F;
+        x->sint[3]++;
         if (x->sint[1] > 0 && ++x->sint[2] >= DIS_FADE_AFTER) x->status = DIS_FADE, x->frame = 0.0F;
         break;
-    case DIS_FADE: x->status = DIS_LAST; break;
+    case DIS_FADE:
+        x->status = DIS_LAST;
+        x->sint[3]++;
+        break;
     default:
         x->removed = 1;
         return;

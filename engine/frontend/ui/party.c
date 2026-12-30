@@ -15,6 +15,8 @@
 #include <string.h>
 
 #include "../fsession.h"
+#include "../gamedata.h"
+#include "../theme.h"
 
 // The draw's hash for a given count of matches begun (party_hash's, and the menu song's: party_menu_file).
 static u32 hash_at(const FsState *st, u32 salt, u32 count)
@@ -26,7 +28,7 @@ static u32 hash_at(const FsState *st, u32 salt, u32 count)
 
 u32 party_hash(const FsState *st, u32 salt) { return hash_at(st, salt, st->match_count); }
 
-enum { SALT_PICKER = 1, SALT_RANDOM_STAGE = 2, SALT_WINNER = 3, SALT_LOSER = 4, SALT_DEFAULT = 5, SALT_PASS = 6, SALT_DRAWN = 7, SALT_TRACK = 8, SALT_MENU_SONG = 9, SALT_MUSIC = 10 };
+enum { SALT_PICKER = 1, SALT_RANDOM_STAGE = 2, SALT_WINNER = 3, SALT_LOSER = 4, SALT_DEFAULT = 5, SALT_PASS = 6, SALT_DRAWN = 7, SALT_TRACK = 8, SALT_MENU_SONG = 9, SALT_MUSIC = 10 };   // (11, 12: the select screen's picked track, 2026-12-29, removed)
 // The stage's track popup (PARTY_POPUP_TRACK); false draws the track among the stage's real options instead
 // (--no-track-popup). Every peer must have the same value: it isn't synced state.
 bool party_track_popup = false;   // the song picker is off for now: the first track plays (--track-popup brings the popup back)
@@ -133,10 +135,12 @@ bool party_game_has_music(s32 game) { return game == MGAME_MELEE || game == MGAM
 // The rule, which tools/music/musictool.py's pool page shows (its numbers are smsong pool's, i.e. party_music_pool):
 //   - the game music: the stage's picked tracks (data/picks.toml stage_tracks) by their shares (SessionStage.tw: the game's odds from
 //     data/music/game_songs.toml, normalised; all 0: equal), else the game's own pick;
-//   - by day the game music; at night bit 0 of one roll (the session's seed and match count) tosses a coin: 0 the game music, 1 a
-//     song of the night playlist (SessionTheme.play: the same songs under every theme), uniformly. The roll's other bits draw within
-//     the side the coin took. No playlist (empty, none of its files at every peer, no theme): the game music.
-// A weird theme's set stage plays its `music` instead (party_weird_track, the caller's).
+//   - bit 0 of one roll (the session's seed and match count) tosses a coin: 0 the game music; 1 by day one of the stage's game's
+//     picked tracks (data/picks.toml [<game>].tracks: SessionContent.css_picks of that list), at night a song of the night playlist
+//     (SessionTheme.play: the same songs under every theme), uniformly. The roll's other bits draw within the side the coin took.
+//     Nothing on the other side (no picks for the game, or not under this room: stage_picks_ok; at night no playlist: empty, none
+//     of its files at every peer, no theme): the game music.
+// A weird theme's set stage plays its `music` instead (party_weird_track, the caller's; its stage takes no picks either).
 static s32 game_music(const SessionContent *c, s32 stage, u8 *opt, u32 *w, u32 *total)
 {
     const SessionStage *ss = &c->stages[stage];
@@ -167,19 +171,57 @@ static s32 playlist(const FsState *st, const SessionContent *c)
     return t ? (t->nplay < THEME_MAX_PLAYLIST ? t->nplay : THEME_MAX_PLAYLIST) : 0;
 }
 
+_Static_assert(PARTY_STAGE_PICKS >= THEME_MAX_PLAYLIST && PARTY_STAGE_PICKS <= 64, "the pool holds either side; PICK's index is 6 bits");
+
+// Whether this room's match on `stage` may draw its game's picks: not under the Subspace Army (THEME_MODE_PVE) or a weird theme
+// (night_only: the Rhythm Game is one too), which keep their own music, nor on a weird theme's set stage.
+static bool stage_picks_ok(const FsState *st, const SessionContent *c, s32 stage)
+{
+    const SessionTheme *t = party_theme(st, c);
+    if (t && (t->mode == THEME_MODE_PVE || t->night_only)) return false;
+    return party_weird_stage(st, c) != stage;
+}
+
+const SessionCssTrack *party_stage_pick(const SessionContent *c, s32 stage, s32 k)
+{
+    if (!c || stage < 0 || stage >= c->nstages || k < 0 || k >= PARTY_STAGE_PICKS) return NULL;
+    const u8 g = c->stages[stage].game;
+    for (s32 i = 0, at = 0; i < c->ncss_picks && i < SESSION_CSS_PICKS; i++)   // (a copy of another game: its adapter isn't the stage's)
+        if (c->css_picks[i].list == g && c->css_picks[i].game == g && at++ == k) return &c->css_picks[i];
+    return NULL;
+}
+
+s32 party_stage_picks(const FsState *st, const SessionContent *c, s32 stage, bool any_time)
+{
+    if (!c || stage < 0 || stage >= c->nstages || (!any_time && session_night(st)) || !stage_picks_ok(st, c, stage)) return 0;
+    const u8 g = c->stages[stage].game;
+    s32 n = 0;
+    for (s32 i = 0; i < c->ncss_picks && i < SESSION_CSS_PICKS && n < PARTY_STAGE_PICKS; i++) n += c->css_picks[i].list == g && c->css_picks[i].game == g;
+    return n;
+}
+
+// The other side of the coin now: by day the stage's game's picks (PARTY_TRACK_PICK), at night the playlist (PARTY_TRACK_THEME).
+static s32 other_side(const FsState *st, const SessionContent *c, s32 stage, bool night, u8 *opt)
+{
+    if (night) {
+        const s32 np = playlist(st, c);
+        for (s32 k = 0; k < np; k++) opt[k] = (u8)(PARTY_TRACK_THEME | (u8)party_theme(st, c)->play[k]);
+        return np;
+    }
+    const s32 np = party_stage_picks(st, c, stage, true);   // (any_time: the caller's `night` says which side, smsong asks both)
+    for (s32 k = 0; k < np; k++) opt[k] = (u8)(PARTY_TRACK_PICK | (u8)k);
+    return np;
+}
+
 s32 party_music_pool(const FsState *st, const SessionContent *c, s32 stage, bool night, u8 *opt, u32 *ppm)
 {
     if (!c || stage < 0 || stage >= c->nstages) return 0;
     u32 w[SESSION_STAGE_TRACKS], total;
     const s32 ng = game_music(c, stage, opt, w, &total);
-    const s32 np = night ? playlist(st, c) : 0;
+    const s32 np = other_side(st, c, stage, night, opt + ng);
     const u32 game_ppm = np ? 500000u : 1000000u;
     for (s32 k = 0; k < ng; k++) ppm[k] = (u32)((u64)game_ppm * w[k] / total);
-    const SessionTheme *t = party_theme(st, c);
-    for (s32 k = 0; k < np; k++) {
-        opt[ng + k] = (u8)(PARTY_TRACK_THEME | (u8)t->play[k]);
-        ppm[ng + k] = 500000u / (u32)np;
-    }
+    for (s32 k = 0; k < np; k++) ppm[ng + k] = 500000u / (u32)np;
     return ng + np;
 }
 
@@ -187,8 +229,9 @@ u8 party_music_pick(const FsState *st, const SessionContent *c, s32 stage)
 {
     if (!c || stage < 0 || stage >= c->nstages) return (u8)PARTY_TRACK_GAME;
     const u32 h = party_hash(st, SALT_MUSIC), roll = h >> 1;
-    const s32 np = session_night(st) ? playlist(st, c) : 0;
-    if (np && (h & 1u)) return (u8)(PARTY_TRACK_THEME | (u8)party_theme(st, c)->play[roll % (u32)np]);
+    u8 side[PARTY_STAGE_PICKS];
+    const s32 np = other_side(st, c, stage, session_night(st), side);
+    if (np && (h & 1u)) return side[roll % (u32)np];
     u8 opt[SESSION_STAGE_TRACKS];
     u32 w[SESSION_STAGE_TRACKS], total;
     const s32 ng = game_music(c, stage, opt, w, &total);
@@ -228,6 +271,9 @@ s32 party_track_options(const FsState *st, const SessionContent *c, s32 stage, u
     // the stage's own music: its picked tracks (GAME 1..own), else the game's own pick (GAME 0)
     for (s32 k = 0; k < own && n < PARTY_MAX_OPTS; k++) opt[n++] = (u8)(PARTY_TRACK_GAME | (u8)(k + 1));
     if (game && !own) opt[n++] = PARTY_TRACK_GAME;
+    // then the stage's game's picked tracks (data/picks.toml [<game>].tracks), by day or night, while they fit
+    const s32 np = party_stage_picks(st, c, stage, true);
+    for (s32 k = 0; k < np && n < PARTY_MAX_OPTS; k++) opt[n++] = (u8)(PARTY_TRACK_PICK | (u8)k);
     return n;
 }
 
@@ -516,6 +562,14 @@ bool party_option_song(const FsState *st, const SessionContent *c, s32 popup, u8
         case PARTY_TRACK_THEME:
             m = theme_song_meta(t, PARTY_TRACK_INDEX(opt));
             break;
+        case PARTY_TRACK_PICK: {   // the shipped title table's name for it (data/music/track_equiv.toml: the same file at every peer)
+            const SessionCssTrack *pk = party_stage_pick(c, st->menus.stage, PARTY_TRACK_INDEX(opt));
+            char tt[SONG_TEXT];
+            if (!pk || !gamedata_track_title(pk->game, pk->id, tt, sizeof tt)) return false;
+            theme_song_text(tt, out->title, sizeof out->title);
+            snprintf(out->artist, sizeof out->artist, "%s", session_game_label(pk->game));
+            return true;
+        }
         default: {
             s32 stg = st->menus.stage;
             u8 k = PARTY_TRACK_INDEX(opt);
@@ -555,10 +609,12 @@ void party_option_label(const FsState *st, const SessionContent *c, s32 popup, u
         s32 stg = st->menus.stage;
         u8 k = PARTY_TRACK_INDEX(opt);
         bool have = stg >= 0 && stg < c->nstages;
-        if (have && k && k <= c->stages[stg].ntracks) {   // a picked track: its id, upper case (titles live in the inventory)
+        const SessionCssTrack *pk = PARTY_TRACK_KIND(opt) == PARTY_TRACK_PICK ? party_stage_pick(c, stg, k) : NULL;
+        const char *tid = pk ? pk->id : have && k && k <= c->stages[stg].ntracks ? c->stages[stg].tracks[k - 1] : NULL;
+        if (tid) {   // a picked track: its id, upper case (titles live in the inventory)
             char id[SESSION_TRACK_ID];
             size_t i = 0;
-            for (const char *p = c->stages[stg].tracks[k - 1]; *p && i + 1 < sizeof id; p++)
+            for (const char *p = tid; *p && i + 1 < sizeof id; p++)
                 id[i++] = *p >= 'a' && *p <= 'z' ? (char)(*p - 32) : *p == '_' || *p == '-' ? ' ' : *p;
             id[i] = 0;
             snprintf(out, n, "%s: %s", session_game_label(c->stages[stg].game), id);

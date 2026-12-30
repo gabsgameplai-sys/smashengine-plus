@@ -1,0 +1,57 @@
+# Peach's float from the ground (playtest 2026-12-28 18:44, note 2: "Peach doesn't have the mechanic where you can hold down and then hold
+# jump to make Peach float on the ground"; check Melee, Brawl and Ultimate too: tests/melee/jumps_peach_float_ground.txt, tests/brawl/sp_peach_float_ground.txt, tests/ultimate/sp_peach_float_ground.txt). Four tries:
+#   300  the stick down (a crouch), then the jump button held from 330 with the stick still down, to 440
+#   600  the player's own inputs from the note's match (match.smrep ticks 2700 .. 2800, the GameCube stick / 80): the jump held from the
+#        crouch while the stick swings down-left to down-right
+#   800  the jump button pressed with the stick at rest, the stick down two ticks later (in the jump squat), the button held to 900
+#   1000 the stick down and the jump button tapped (2 ticks)
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/sp_peach_float_ground.txt out.jsonl --ticks 1150
+fighters peach fox
+stage end
+items off
+dummy 1
+
+300 0 - 0 -1
+330 0 X 0 -1
+440 0 - 0 0
+600 0 - -0.0125 -1
+605 0 X -0.0125 -1
+607 0 X -0.025 -1
+609 0 X -0.2625 -1
+611 0 X -0.5875 -1
+613 0 X -0.8625 -0.9875
+615 0 X -0.9375 -0.95
+627 0 X -0.9125 -0.95
+629 0 X -0.7375 -0.9625
+631 0 X -0.4125 -0.975
+633 0 X -0.275 -0.9875
+635 0 X -0.2625 -1
+637 0 X -0.2375 -1
+645 0 X -0.2125 -1
+647 0 X 0.1 -1
+649 0 X 0.2875 -0.9625
+651 0 X 0.5 -0.825
+653 0 X 0.7375 -0.8375
+655 0 X 0.775 -0.85
+661 0 X 0.725 -0.8375
+663 0 X 0.7375 -0.825
+665 0 X 0.75 -0.825
+669 0 X 0.7375 -0.825
+671 0 X 0.725 -0.8125
+673 0 X 0.75 -0.8125
+675 0 X 0.75 -0.8
+677 0 - 0.5375 -0.6125
+679 0 - 0 -0.2
+681 0 - 0.025 -0.0125
+683 0 - 0.025 0
+685 0 - 0.0125 0
+696 0 - 0 -0.1125
+698 0 - -0.0125 -0.85
+700 0 - -0.0125 -1
+720 0 - 0 0
+800 0 X 0 0
+802 0 X 0 -1
+900 0 - 0 0
+1000 0 X 0 -1
+1002 0 - 0 -1
+1010 0 - 0 0

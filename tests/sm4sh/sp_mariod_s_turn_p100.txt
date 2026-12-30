@@ -1,0 +1,11 @@
+# mariod dashes 68 ticks from Fox standing at 100%, then presses B forward close to him (the Super Sheet turns him round).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mariod_s_turn_p100.txt out.jsonl --ticks 500
+fighters mariod fox
+stage end
+items off
+percent 1 100
+
+300 0 - 1 0
+368 0 - 0 0
+397 0 B 1 0
+398 0 - 0 0

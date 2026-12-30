@@ -59,6 +59,8 @@ typedef struct MeshShared {
     const MeshGpu *skip_g;  // mesh_set_draw_skip: that model's draws with skip[d] != 0 left out until cleared
     const u8 *skip;
     u32 skip_n;
+    bool layer_on;          // mesh_set_part_layer: only each part's draw `layer` (the last layer: its draws from there on)
+    u32 layer, nlayers;
 } MeshShared;
 extern MeshShared g_msh;
 

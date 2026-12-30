@@ -1,0 +1,10 @@
+# pacman presses B and again at 470 (charge step 6): the Melon thrown forward, nobody in its way.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_fruit_melon.txt out.jsonl --ticks 680
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+470 0 B 0 0
+472 0 - 0 0

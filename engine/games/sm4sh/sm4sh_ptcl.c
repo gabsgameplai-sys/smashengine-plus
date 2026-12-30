@@ -246,6 +246,12 @@ bool s4eft_emitter_info(const S4Eft *b, u32 set, u32 emitter, S4EftEmitterInfo *
         o->tex_ptn_period[k] = (s16)be16(a + A_PERIOD), o->tex_ptn_used[k] = (s16)be16(a + A_USED);
         o->tex_uv_anim[k] = bef(a + A_INC_SCROLL) != 0.0F || bef(a + A_INC_SCROLL + 4) != 0.0F || bef(a + A_INC_SCALE) != 0.0F ||
                             bef(a + A_INC_SCALE + 4) != 0.0F || bef(a + A_INC_ROTATE) != 0.0F;
+        o->tex_wrap[k] = e[E_TEX + k * E_TEX_SIZE + T_WRAP];
+        o->tex_compsel[k] = be32(e + E_TEX + k * E_TEX_SIZE + T_COMPSEL);
+        o->tex_div[k][0] = a[A_DIV], o->tex_div[k][1] = a[A_DIV + 1];
+        for (u32 j = 0; j < 2; j++) o->tex_uv_scale[k][j] = bef(a + A_UV_SCALE + j * 4), o->tex_uv_init_scale[k][j] = bef(a + A_INIT_SCALE + j * 4),
+                                  o->tex_uv_init_scroll[k][j] = bef(a + A_INIT_SCROLL + j * 4), o->tex_uv_inc_scroll[k][j] = bef(a + A_INC_SCROLL + j * 4),
+                                  o->tex_uv_scroll_random[k][j] = bef(a + A_INIT_SCROLL_RANDOM + j * 4);
     }
     if (o->mesh == 1) {
         u32 pi = be32(e + E_PRIM);
@@ -357,12 +363,21 @@ u8 *s4eft_tex_rgba(const S4Eft *b, u32 set, u32 emitter, u32 slot, u32 slice, u1
     u8 *px = gx2_decode_rgba(&s, b->d + b->tex + off + slice * slice_bytes, size - slice * slice_bytes);
     if (!px) return NULL;
     // The component selection (GX2 comp sel: a byte per output, 0..3 a channel, 4 zero, 5 one), then the program's alpha source.
+    // A two-channel image (BC5) has no w: the sampler reads it as the second channel (claim sm4sh.fx.bc5-w: the Cemu reference's
+    // view swizzle, LatteTextureMtl_AdjustTextureCompSel; Yoshi's egg burst lines, sel x x x w, are shaped by it, not opaque quads).
+    // A one-channel image (BC4, R8) has no y, z or w: the sampler reads each as the first channel (claim sm4sh.fx.bc4-w: the same
+    // Cemu view swizzle; PK Flash's burst rays, sel x x x w on a BC4 quarter, were opaque squares while their program takes the w).
+    static int old_sel = -1;   // ($SM_S4FX_OLDSEL=1: a one-channel image's w read as one, as before R7-S4-FXSHAPE; the A/B)
+    if (old_sel < 0) old_sel = getenv("SM_S4FX_OLDSEL") != NULL;
+    bool two = (fmt & 0xFF) == GX2_FMT_BC5, one = !old_sel && ((fmt & 0xFF) == GX2_FMT_BC4 || (fmt & 0xFF) == GX2_FMT_R8);
     bool mask = alpha_from_red(b, e, slot);
     for (u32 i = 0; i < tw * th; i++) {
         u8 in[4], *o = px + i * 4;
         memcpy(in, o, 4);
         for (u32 c = 0; c < 4; c++) {
             u32 q = (sel >> (24 - 8 * c)) & 0xFF;
+            if (q == 3 && two) q = 1;
+            if (q >= 1 && q <= 3 && one) q = 0;
             o[c] = q < 4 ? in[q] : q == 5 ? 255 : 0;
         }
         if (mask) o[3] = o[0];
@@ -586,7 +601,10 @@ typedef struct Inst {
     M34 rt, srt;
     f32 mscale[3], color[4];
     f32 color0[3];               // colour 0 of the emitters drawn texture x colour 0 (colour mode 1) alone (s4ptcl_set_color0)
+    f32 color_sub[3];            // the set's colour on its subtractive emitters (blend 2) alone, in place of color (s4ptcl_set_color_sub)
+    bool has_sub;
     f32 pscale;                  // the particle scale (EmitterSet::SetParticleScale): the particles' size alone, not the emission's
+    f32 pscale_y;                // and its y alone (s4ptcl_set_particle_scale_y: a line's length, Sheik's grenade wire)
     bool fade;
     bool stop;                   // no calculation this frame (EmitterSet::SetStopCalc: the owner is in hitlag)
     f32 rate, racc;              // its speed (0: 1; the script's LAST_EFFECT_SET_RATE) and the frames owed
@@ -667,7 +685,7 @@ static void inst_matrix(Inst *in, const Mat43 *m)
     for (u32 j = 0; j < 3; j++) {
         f32 col[3] = { in->srt.m[0][j], in->srt.m[1][j], in->srt.m[2][j] };
         f32 l = v3_len(col);
-        in->mscale[j] = l * in->pscale;
+        in->mscale[j] = l * in->pscale * (j == 1 ? in->pscale_y : 1.0F);
         if (l > 0.0F)
             for (u32 i = 0; i < 3; i++) in->rt.m[i][j] /= l;
     }
@@ -749,7 +767,7 @@ u32 s4ptcl_spawn(S4Ptcl *p, const S4Eft *bank, u32 set, const Mat43 *m, u32 seed
     if (!p->next_handle) p->next_handle = 1;
     in->color[0] = in->color[1] = in->color[2] = in->color[3] = 1.0F;
     in->color0[0] = in->color0[1] = in->color0[2] = 1.0F;
-    in->pscale = 1.0F;
+    in->pscale = 1.0F, in->pscale_y = 1.0F;
     inst_matrix(in, m);
     in->em = calloc(ne, sizeof *in->em);
     // ref: System::CreateEmitterSetID: one seed for the set from the global generator, the emitters made last to first
@@ -776,10 +794,22 @@ void s4ptcl_set_particle_scale(S4Ptcl *p, u32 h, f32 s)
     for (u32 j = 0; j < 3; j++) in->mscale[j] *= s / in->pscale;
     in->pscale = s;
 }
+void s4ptcl_set_particle_scale_y(S4Ptcl *p, u32 h, f32 s)
+{
+    Inst *in = inst_find(p, h);
+    if (!in || s <= 0.0F) return;
+    in->mscale[1] *= s / in->pscale_y;
+    in->pscale_y = s;
+}
 void s4ptcl_set_color(S4Ptcl *p, u32 h, const f32 rgba[4])
 {
     Inst *in = inst_find(p, h);
     if (in) memcpy(in->color, rgba, sizeof in->color);
+}
+void s4ptcl_set_color_sub(S4Ptcl *p, u32 h, const f32 rgb[3])
+{
+    Inst *in = inst_find(p, h);
+    if (in) memcpy(in->color_sub, rgb, sizeof in->color_sub), in->has_sub = true;
 }
 void s4ptcl_set_color0(S4Ptcl *p, u32 h, const f32 rgba[4])
 {
@@ -1487,7 +1517,7 @@ void s4ptcl_step(S4Ptcl *p)
 // eft_Emitter.cpp _copyTexturePtnAnimParm / _copyTextureShiftAnimParm; the program itself is the bank's: claim sm4sh.fx.draw).
 typedef struct UvX { f32 a[2][2], t[2]; } UvX;
 
-static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x)
+static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x, bool stripe)
 {
     const u8 *a = d + E_TEXANIM + slot * E_TEXANIM_SIZE;
     u32 divx = a[A_DIV] ? a[A_DIV] : 1, divy = a[A_DIV + 1] ? a[A_DIV + 1] : 1, mode = be32(a + A_MODE);
@@ -1517,21 +1547,45 @@ static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x)
     f32 us = bef(a + A_UV_SCALE), vs = bef(a + A_UV_SCALE + 4);
     if (us == 0.0F) us = 1.0F / (f32)divx;
     if (vs == 0.0F) vs = 1.0F / (f32)divy;
-    f32 scr[2], sc[2], rot;
-    for (u32 k = 0; k < 2; k++) {
-        scr[k] = bef(a + A_INIT_SCROLL + k * 4) + rs * bef(a + A_INIT_SCROLL_RANDOM + k * 4) + bef(a + A_INC_SCROLL + k * 4) * t;
-        sc[k] = bef(a + A_INIT_SCALE + k * 4) + rs * bef(a + A_INIT_SCALE_RANDOM + k * 4) + bef(a + A_INC_SCALE + k * 4) * t;
-        if (sc[k] == 0.0F) sc[k] = 1.0F;
-    }
-    rot = bef(a + A_INIT_ROTATE) + rs * bef(a + A_INIT_ROTATE_RANDOM) + bef(a + A_INC_ROTATE) * t;
     f32 fu = a[A_INV_U] && q->rand4[1] > 0.5F ? -1.0F : 1.0F, fv = a[A_INV_V] && q->rand4[2] > 0.5F ? -1.0F : 1.0F;
-    // uv' = cell + uvscale x (R x S x (uv - 0.5) + 0.5 + scroll)
-    f32 c = cosf(rot), s = sinf(rot);
-    x->a[0][0] = us * c * sc[0] * fu, x->a[0][1] = us * -s * sc[1] * fv;
-    x->a[1][0] = vs * s * sc[0] * fu, x->a[1][1] = vs * c * sc[1] * fv;
     f32 cu = (f32)(cell % divx) * us, cv = (f32)(cell / divx) * vs;
-    x->t[0] = cu + us * (0.5F + scr[0]) - 0.5F * (x->a[0][0] + x->a[0][1]);
-    x->t[1] = cv + vs * (0.5F + scr[1]) - 0.5F * (x->a[1][0] + x->a[1][1]);
+    static int old_uv = -1;   // ($SM_S4FX_OLDUV=1: the inferred mapping of before R7-S4-FXSHAPE, scroll x uv scale; the A/B)
+    if (old_uv < 0) old_uv = getenv("SM_S4FX_OLDUV") != NULL;
+    // (a stripe keeps the mapping its own program was read with: claim sm4sh.fx.stripe-draw; only the quad program's was read here)
+    if (old_uv || stripe) {
+        f32 scr[2], sc[2], rot;
+        for (u32 k = 0; k < 2; k++) {
+            scr[k] = bef(a + A_INIT_SCROLL + k * 4) + rs * bef(a + A_INIT_SCROLL_RANDOM + k * 4) + bef(a + A_INC_SCROLL + k * 4) * t;
+            sc[k] = bef(a + A_INIT_SCALE + k * 4) + rs * bef(a + A_INIT_SCALE_RANDOM + k * 4) + bef(a + A_INC_SCALE + k * 4) * t;
+            if (sc[k] == 0.0F) sc[k] = 1.0F;
+        }
+        rot = bef(a + A_INIT_ROTATE) + rs * bef(a + A_INIT_ROTATE_RANDOM) + bef(a + A_INC_ROTATE) * t;
+        f32 c = cosf(rot), s = sinf(rot);
+        x->a[0][0] = us * c * sc[0] * fu, x->a[0][1] = us * -s * sc[1] * fv;
+        x->a[1][0] = vs * s * sc[0] * fu, x->a[1][1] = vs * c * sc[1] * fv;
+        x->t[0] = cu + us * (0.5F + scr[0]) - 0.5F * (x->a[0][0] + x->a[0][1]);
+        x->t[1] = cv + vs * (0.5F + scr[1]) - 0.5F * (x->a[1][0] + x->a[1][1]);
+        return;
+    }
+    // The game's particle vertex program (claim sm4sh.fx.uv-shift; Cemu draw log of jump_aerial_ness, PtcCommonFlash's FlashRing, vertex
+    // program 1f6a72da2b8e0fd5): with p the quad corner (u - 0.5, 0.5 - v), flipped by the random inverse bits and turned by the rotation,
+    //   u' = (uv scale + scale - 1) p.x + uv scale (0.5 + cell column) - scroll,   v' = -(uv scale + scale - 1) p.y + uv scale (0.5 + cell row) - scroll
+    // scroll = init + per-frame x age + random x (1 - 2 r), scale and rotation alike. The scroll is in the texture's own units, not
+    // the cells' and subtracted: FlashRing's quarter ring (centre at u 1, v 0), uv scale 2 and scroll v 1 is the whole ring about the quad's
+    // centre (v' -1 .. 1, mirrored), where a scroll x uv scale put the ring's centre on the quad's edges (the 2026-12-28 playtest's
+    // quarter circles).
+    f32 r1 = 1.0F - 2.0F * rs, scr[2], k[2];
+    for (u32 j = 0; j < 2; j++) {
+        scr[j] = bef(a + A_INIT_SCROLL + j * 4) + r1 * bef(a + A_INIT_SCROLL_RANDOM + j * 4) + bef(a + A_INC_SCROLL + j * 4) * t;
+        f32 sc = bef(a + A_INIT_SCALE + j * 4) + r1 * bef(a + A_INIT_SCALE_RANDOM + j * 4) + bef(a + A_INC_SCALE + j * 4) * t;
+        k[j] = (j ? vs : us) + sc - 1.0F;
+    }
+    f32 rot = bef(a + A_INIT_ROTATE) + r1 * bef(a + A_INIT_ROTATE_RANDOM) + bef(a + A_INC_ROTATE) * t;
+    f32 c = cosf(rot), s = sinf(rot);
+    x->a[0][0] = k[0] * c * fu, x->a[0][1] = k[0] * -s * fv;
+    x->a[1][0] = k[1] * s * fu, x->a[1][1] = k[1] * c * fv;
+    x->t[0] = cu + 0.5F * us - scr[0] - 0.5F * (x->a[0][0] + x->a[0][1]);
+    x->t[1] = cv + 0.5F * vs - scr[1] - 0.5F * (x->a[1][0] + x->a[1][1]);
 }
 static void uv_apply(const UvX *x, f32 u, f32 v, f32 o[2])
 {
@@ -1574,13 +1628,12 @@ typedef struct StripeDraw {
     f32 peak, ealpha;
     u32 cmode;
     const bool *has;
-    f32 uvs[2][2];
     u32 side;   // the faces drawn (E_SIDE)
 } StripeDraw;
 
 // One ribbon from per-slice rows: row r has the centre, the width direction, the half width and the alpha; the strip's two
-// edges are centre +/- outer * width at u = uv scale / 0 (ref: eft_RendererStripe.cpp, the vertex pairs of
-// MakeStripeAttributeBlockCore: buffer0 at +scale with u = uvScaleInit.x, buffer1 at -scale with u = 0).
+// edges are centre +/- outer * width / 2 at u = 1 / 0, then through the texture's transform (ref: eft_RendererStripe.cpp, the vertex
+// pairs of MakeStripeAttributeBlockCore: buffer0 at +scale, buffer1 at -scale; the game's program halves them: claim sm4sh.fx.stripe-draw).
 typedef struct Row { f32 pos[3], outer[3], w, alpha, v; } Row;
 
 static void stripe_ribbon(const StripeDraw *r, const Ptc *q, const Row *rows, u32 n)
@@ -1593,6 +1646,11 @@ static void stripe_ribbon(const StripeDraw *r, const Ptc *q, const Row *rows, u3
     }
     VfxVert *out = vfx_dl_tris(r->dl, r->st, (n - 1) * 6);
     if (!out) return;
+    // The textures' coordinates go through the particle's texture transform as a quad's do: the game's stripe vertex program turns
+    // (uv - 0.5) by the texture's rotation and scales and scrolls it (claim sm4sh.fx.stripe-draw: Yoshi's egg line, rotation pi).
+    UvX ux[3];
+    for (u32 k = 0; k < 3; k++)
+        if (r->has[k]) uv_setup(r->e->d, k, q, &ux[k], true);
     VfxVert vv[2][2];   // [row parity][edge]
     for (u32 i = 0; i < n; i++) {
         const Row *w = &rows[i];
@@ -1600,12 +1658,13 @@ static void stripe_ribbon(const StripeDraw *r, const Ptc *q, const Row *rows, u3
             VfxVert *v = &vv[i & 1][side];
             memset(v, 0, sizeof *v);
             f32 sgn = side == 0 ? 1.0F : -1.0F;
-            for (u32 a = 0; a < 3; a++) v->pos[a] = w->pos[a] + w->outer[a] * w->w * sgn;
+            // (the library writes +-scale per edge; the game's program halves it: the ribbon is the scale wide, claim sm4sh.fx.stripe-draw)
+            for (u32 a = 0; a < 3; a++) v->pos[a] = w->pos[a] + w->outer[a] * w->w * 0.5F * sgn;
             f32 u = side == 0 ? 1.0F : 0.0F;
-            if (r->has[0]) v->uv[0] = u * r->uvs[0][0], v->uv[1] = w->v * r->uvs[0][1];
+            if (r->has[0]) uv_apply(&ux[0], u, w->v, v->uv);
             else v->uv[0] = u, v->uv[1] = w->v;
-            if (r->has[1]) v->uv2[0] = u * r->uvs[1][0], v->uv2[1] = w->v * r->uvs[1][1];
-            if (r->has[2]) v->uv3[0] = u * r->uvs[1][0], v->uv3[1] = w->v * r->uvs[1][1];
+            if (r->has[1]) uv_apply(&ux[1], u, w->v, v->uv2);
+            if (r->has[2]) uv_apply(&ux[2], u, w->v, v->uv3);
             for (u32 c = 0; c < 3; c++) v->prim[c] = prim_c[c], v->env[c] = env_c[c];
             v->prim[3] = to_u8(w->alpha), v->env[3] = 0;
         }
@@ -1795,7 +1854,8 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     }
     // The emitter's colours: the set's colour x the colour scale x the animated emitter colours (ref: MakeEmitterUniformBlock)
     f32 cs = bef(d + E_COLOR_SCALE), ec0[3], ec1[3];
-    for (u32 i = 0; i < 3; i++) ec0[i] = in->color[i] * (cmode == 1 ? in->color0[i] : 1.0F) * cs * e->anim[11 + i], ec1[i] = in->color[i] * cs * e->anim[19 + i];
+    const f32 *sc = blend == 2 && in->has_sub ? in->color_sub : in->color;
+    for (u32 i = 0; i < 3; i++) ec0[i] = sc[i] * (cmode == 1 ? in->color0[i] : 1.0F) * cs * e->anim[11 + i], ec1[i] = sc[i] * cs * e->anim[19 + i];
     f32 ealpha = in->color[3] * e->anim[14] * e->fade_alpha;
     f32 peak = 1.0F;
     for (s32 qi = e->head; qi >= 0; qi = p->ptc[qi].next) {
@@ -1822,15 +1882,17 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     st.eft_k[3] = peak;   // colours past 1 are kept as a gain (vfx_draw.h)
     if (fmode == 1) st.eft_k[3] = peak * 2.0F;   // (the refraction's scene x 2: the game's global pixel block 9, word 9 y)
     f32 basis_off[2] = { bef(d + E_ROT_BASIS), bef(d + E_ROT_BASIS + 4) }, cam_off = bef(d + E_CAMERA_OFFSET);
+    // A subtractive emitter (blend 2) is not pulled toward the camera (claim sm4sh.fx.sub-camera-offset, tier 4): the shield bubble's
+    // circle_sub1 (offset 15, as all its emitters) darkens the space behind its fighter in the game's frames and leaves the fighter lit,
+    // where pulled 15 units forward it put the fighter in shadow (gfx_shield_p2_fox, gfx_shield_ports 380 .. 420)
+    if (blend == 2) cam_off = 0.0F;
     f32 eye[3] = { view->eye.x, view->eye.y, view->eye.z };
     f32 vr[3] = { view->inv_view[0][0], view->inv_view[1][0], view->inv_view[2][0] };
     f32 vu[3] = { view->inv_view[0][1], view->inv_view[1][1], view->inv_view[2][1] };
     f32 vf[3] = { view->inv_view[0][2], view->inv_view[1][2], view->inv_view[2][2] };   // toward the camera
     StripeD sdata;
     if ((vm == VTX_STRIPE || vm == VTX_COMPLEX_STRIPE) && stripe_data(d, &sdata)) {
-        StripeDraw sdw = { p, in, e, &sdata, &st, dl, eye, ec0, ec1, peak, ealpha, cmode, has, { { 0 } }, side };
-        for (u32 k = 0; k < 2; k++)
-            sdw.uvs[k][0] = bef(d + E_TEXANIM + k * E_TEXANIM_SIZE + A_UV_SCALE), sdw.uvs[k][1] = bef(d + E_TEXANIM + k * E_TEXANIM_SIZE + A_UV_SCALE + 4);
+        StripeDraw sdw = { p, in, e, &sdata, &st, dl, eye, ec0, ec1, peak, ealpha, cmode, has, side };
         stripes_draw(&sdw);
         return;
     }
@@ -1893,10 +1955,32 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
             m34_srt(&m, NULL, r3, zero);
             for (u32 i = 0; i < 3; i++)
                 for (u32 j = 0; j < 3; j++) R[i][j] = m.m[i][j];
+            // A directional polygon turns about its z first, then y, then x (R = Rx Ry Rz), the other vertex modes x first (claim
+            // sm4sh.fx.dir-polygon-turn-order: Mega Man's back air arcs and Metal Blade swoosh, (90, 0, 90), lie as the game's frames show only
+            // this way, gfx_s4fx_rockman_bair 397 .. 405, sp_rockman_n_fwd 396 .. 400; Greninja's Water Shuriken star, a plate (90, 0, 180)
+            // spinning about z, faces the camera as the game's only the other way, sp_gekkouga_n_tap 398 .. 404). SM_S4FX_POLY_XFIRST=1: the
+            // x-first order for directional polygons too, for an A/B.
+            static int poly_xfirst = -1;
+            if (poly_xfirst < 0) poly_xfirst = getenv("SM_S4FX_POLY_XFIRST") != NULL;
+            if (vm == VTX_DIR_POLYGON && !poly_xfirst) {
+                M34 a, b, c;
+                f32 ax[3] = { rx, 0, 0 }, ay[3] = { 0, ry, 0 }, az[3] = { 0, 0, rz };
+                m34_srt(&a, NULL, ax, zero), m34_srt(&b, NULL, ay, zero), m34_srt(&c, NULL, az, zero);
+                for (u32 i = 0; i < 3; i++)
+                    for (u32 j = 0; j < 3; j++) {
+                        f32 t = 0.0F;
+                        for (u32 k = 0; k < 3; k++) {
+                            f32 bc = 0.0F;
+                            for (u32 l = 0; l < 3; l++) bc += b.m[k][l] * c.m[l][j];
+                            t += a.m[i][k] * bc;
+                        }
+                        R[i][j] = t;
+                    }
+            }
         }
         UvX ux[3];
         for (u32 k = 0; k < 3; k++)
-            if (has[k]) uv_setup(d, k, q, &ux[k]);
+            if (has[k]) uv_setup(d, k, q, &ux[k], false);
         u8 prim_c[4], env_c[4];
         f32 pcf[3], ecf[3];   // (the colours before the bytes, for the light)
         for (u32 i = 0; i < 3; i++) {

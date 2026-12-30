@@ -76,7 +76,7 @@ bool sm4sh_msc_sys_s47_wide(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *re
     case SYS(0x10, 0x2712):                                              // is_enable_energy
     case SYS(0x19, 0x2710): case SYS(0x0C, 6): case SYS(0x0C, 0x23):
     case SYS(0x21, 0x86): case SYS(0x21, 0x18): case SYS(0x21, 0x09): case SYS(0x21, 0x0A): case SYS(0x21, 0x0C):
-    case SYS(0x3E, 0): case SYS(0x3E, 1): case SYS(0x3E, 4): case SYS(0x3E, 5): case SYS(0x3E, 0x0F): case SYS(0x3E, 0x10):
+    case SYS(0x3E, 0): case SYS(0x3E, 1): case SYS(0x3E, 4): case SYS(0x3E, 5): case SYS(0x3E, 0x0F): case SYS(0x3E, 0x10): case SYS(0x3E, 0x16):
     case SYS(0x3E, 0x11): case SYS(0x3E, 0x25):
         return s47_bind(c, id, a, n, ret, !sm4sh_msc_approx(c->w, c->e));
     case SYS(0x12, 0):   // the form without a kind only: the approximate table answers the one with a kind
@@ -116,7 +116,12 @@ static bool s47_bind(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret, bool
     // Illusion set the stop energy with them; 0x14 is a limit, not the stable speed the approximate table had it as (a stable speed above the
     // speed would stop the brake), claim sm4sh.s47.kin-params ---
     case SYS(0x10, 0xE):
-        if (n >= 5) sm4sh_energy_reset(w, e, (s32)a[1], (s32)a[2], asf(a[3]), asf(a[4]));
+        if (n >= 5) {
+            sm4sh_energy_reset(w, e, (s32)a[1], (s32)a[2], asf(a[3]), asf(a[4]));
+            // (the script's reset of the motion energy mid-motion: its next step is from TransN 0, claim sm4sh.kinetic.motion-code-reset;
+            // the natives' own resets (the approximate specials') keep the step from the frame before, as they were fitted)
+            if ((s32)a[1] == S4_KE_MOTION) sm4sh_ext(e)->en[S4_KE_MOTION].mflags = S4_MOTF_FROM_ZERO;
+        }
         return true;
     case SYS(0x10, 0x10): case SYS(0x10, 0x14):
         if (n >= 3) sm4sh_energy_param(e, (s32)a[1], sel == 0x10 ? 0 : exact ? 2 : 1, asf(a[2]), n >= 4 ? asf(a[3]) : 0.0F, n < 4);
@@ -143,17 +148,30 @@ static bool s47_bind(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret, bool
         return true;
     }
     // --- PostureModule: the facing from the stick (the sign of its x, unchanged when it is 0), claim sm4sh.s47.stick-lr ---
+    // A stick inside +-0.125 (the 2026-12-28 playtest's resting values, 1/80 .. 9/80, turned Mr. Game & Watch round in his bucket's main, which calls
+    // this every tick for any stick and leaves the facing to its cooldown) is no direction: claim sm4sh.s47.stick-lr-zone
     case SYS(0x14, 5):
-        if (x->pad.stick[0] > 0.0F) e->posture.facing = 1;
-        else if (x->pad.stick[0] < 0.0F) e->posture.facing = -1;
+        if (x->pad.stick[0] >= 0.125F) e->posture.facing = 1;
+        else if (x->pad.stick[0] <= -0.125F) e->posture.facing = -1;
         return true;
-    // --- sys 0x19 selector 0x2710 (arg 0): called once a tick by Fire Fox's start after it stores the turn rate; the game returns 1
-    // and nothing in the sim reads what it does (it is the body's lean about the flight angle: a model pose), claim sm4sh.s47.stubs ---
-    case SYS(0x19, 0x2710):
+    // --- sys 0x19 selector 0x2710 (arg 0): called once a tick by Fire Fox's start after it stores the turn so far; the game returns 1.
+    // Fox's and Falco's hold (their status 0x154's line 8, falco.mscsb script 2309) stores the lean so far in float 0x1000008 before the call:
+    // the body shows it the tick after (sp_falco_hi_air_down 367 .. 371: 12.5, 25.1 .. 62.7 degrees, the values of 366 .. 370), claim
+    // sm4sh.fox.hi-lean. The other callers (Samus, Wario, Duck Hunt, Bowser Jr.) are not read: only the return value for them.
+    case SYS(0x19, 0x2710): {
         *ret = 1;
+        const char *nm = sm4sh_char(w, e)->base.name;
+        if (!strcmp(nm, "fox") || !strcmp(nm, "falco")) {
+            x->body_rot = x->body_rot_next;
+            x->body_rot_next = sm4sh_work_float(w, e, 0x1000008u);
+            x->body_rot_end = 0;
+        }
         return true;
-    // --- ModelModule-side: sys 0xC selector 6 (the flight angle in degrees for the body's rotation): a pose, returns 0 ---
+    }
+    // --- ModelModule-side: sys 0xC selector 6, the body's turn in degrees about the model's x (RotN; nose down positive): Fire Fox's and
+    // Fire Bird's rush call it with 360 - the flight angle, the boxes and hurtboxes on the turned body (claim sm4sh.fox.hi-lean); returns 0 ---
     case SYS(0x0C, 6):
+        if (n >= 2) x->body_rot = x->body_rot_next = asf(a[1]), x->body_rot_tick = w->tick + 1u, x->body_rot_status = x->status, x->body_rot_end = 0;
         return true;
     // --- StatusModule::status_kind_interrupt: the status the system asks for this frame (-1: none; the damage statuses are the C
     // side's), claim sm4sh.s47.interrupt ---
@@ -211,7 +229,8 @@ static bool s47_bind(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret, bool
     // constant for each selector in every sample: the item queries of a fighter holding nothing), claim sm4sh.s47.stubs ---
     case SYS(0x3E, 0): case SYS(0x3E, 1): case SYS(0x3E, 4): case SYS(0x3E, 5):
         return true;
-    case SYS(0x3E, 0x0F): case SYS(0x3E, 0x10):
+    // (selector 0x16 the same: Yoshi's Egg Roll start asks it and gets 1, sp_yoshi_s_roll 380 / 399 / 410, items off)
+    case SYS(0x3E, 0x0F): case SYS(0x3E, 0x10): case SYS(0x3E, 0x16):
         *ret = 1;
         return true;
     case SYS(0x3E, 0x11): case SYS(0x3E, 0x25):

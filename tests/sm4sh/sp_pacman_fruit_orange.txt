@@ -1,0 +1,10 @@
+# pacman presses B and again at 420 (charge step 2): the Orange thrown forward, nobody in its way.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_fruit_orange.txt out.jsonl --ticks 640
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+420 0 B 0 0
+422 0 - 0 0

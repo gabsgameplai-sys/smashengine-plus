@@ -157,6 +157,15 @@ tests = ["brawl.fox_movement", "brawl.marth_movement"]
 notes = "Checked on Fox Run facing left (x decreasing). Only the delta was checked, not where it is taken from when rate != 1 across a loop wrap. brawlsim: Walk (all three walk motions, both directions) and Run match the traced motion energy to ~6e-6. Without the 0xB4 scale (Fox 1.08) the walk rate is 8% off."
 
 [[claim]]
+id = "brawl.anim.fixed-bone-trans"
+statement = "A subaction whose animation flags byte has 0x10 (tools label it 'fixed rotation') draws the bones under HipN at the model's own rest translations: the CHR0's translations for those bones are ignored. HipN and its parents (YRotN, XRotN, TransN) still take the CHR0's translations. In vanilla Brawl only Luigi's subactions carry the flag (108 of them): the jumps, falls, air dodge, damage flights, ledge jumps, ladders, swimming, hammer and the up smash hold, CHR0s made on Mario's skeleton (every bone constant at Mario's rest lengths, his nose 1.24 further out). His LightThrowAirLw (the air item throw down, two subactions) is Mario-keyed without the flag: the game's own stretched nose"
+value = "Luigi XRotN keeps the CHR0's 6.234 (Mario's rest; Luigi's own 7.084); YRotN's animated pivot in JumpAerialB is drawn; NoseN, the legs and arms take Luigi's rest"
+source = "Dolphin probe trace tests/brawl/misc_luigi_jumps (JumpSquat, JumpB, JumpAerialF, FallAerial, JumpF, JumpAerialB): every hurtbox (hurtbox 2 is on NoseN) exact with the rule, up to 1.8 off with the CHR0 translations applied; dropping HipN's or XRotN's own translations leaves 0.85..4 off. Dolphin frames at twice the internal resolution (sidebyside --scale) show Luigi's own nose and proportions in those motions. brawl_motion_share: no other vanilla fighter uses the flag"
+status = "confirmed"
+tests = ["brawl.misc_luigi_jumps", "brawl_motion_share"]
+notes = "brawl_anim.c brawl_clip_rest_translation, applied by brawl_match.c when it loads a subaction's clip (and by brawltool pose / restsweep). The game's code for the flag was not read (Tier 2 from the probe): which bones count as 'under HipN' is fitted to Luigi's skeleton, where it is everything but the root chain; ThrowN (a child of YRotN, Mario-keyed in those CHR0s) keeps the CHR0's translation, unverified (no flagged throw). Wolf's DownWaitD holds Fox's arm and mouth lengths without the flag (the game's data, drawn as it is). The 2026-12-28 playtest: 'Brawl Luigi's jump reuses Mario's animation (his nose stretches)'."
+
+[[claim]]
 id = "brawl.anim.bone-index"
 statement = "Bone numbers in scripts, hitboxes and attributes are MDL0 node ids of the fighter's model; CHR0 nodes are matched to bones by name"
 value = ""
@@ -496,6 +505,15 @@ source = "https://www.ssbwiki.com/Hitstun"
 status = "confirmed"
 tests = ["brawl.hits_jab", "brawl.hits_strong_000", "brawl.hits_strong_150"]
 notes = "The victim's soDamageLog.m_frame equals knockback * 0.4 (IC 2002) exactly in every probe trace (hits and a throw); LA-Basic 56 takes it truncated and counts down on frames out of hitlag. Engine test: the damage events' hitstun and damage_reaction_frame match in every hit trace."
+
+[[claim]]
+id = "brawl.damage.hitstun-cancel"
+statement = "Hitstun cancelling: initNormalDamageCommon sets RA-Basic 6 = IC-Basic 23088 (26) and RA-Basic 7 = IC-Basic 23089 (14), counted down once a frame out of hitlag; Damage_Fly and its roll and reflections (actions 69..72) turn on, while LA-Bit 11 is off, interrupt groups 12 and 15 (the aerials among them; the C-stick's too) once RA-Basic 6 <= 0 and groups 13 and 14 (the air dodge on R or Z, the air tether among them) once RA-Basic 7 <= 0, before the hitstun (LA-Basic 56) is out: a tumbling fighter air dodges from its 14th frame out of hitlag and attacks from its 26th; the midair jump and the specials wait for the hitstun's end (RA-Bit 17). Damage and Damage_Air (no tumble) have no such terms"
+value = "IC-Basic 23088 = 26, 23089 = 14"
+source = "the action scripts (brawltool action mario 69..72); probe traces hits_stun_cancel_dodge (Escape_Air on the 14th frame out of hitlag, tick 350), hits_stun_cancel_aerial (Attack_Air on the 26th, tick 362), hits_stun_cancel_jump (Jump_Aerial at the hitstun's end, tick 392); the same scripts pressing on the other ticks give 351 / 363"
+status = "confirmed"
+tests = ["brawl.hits_stun_cancel_dodge", "brawl.hits_stun_cancel_aerial", "brawl.hits_stun_cancel_jump", "xgame_stun"]
+notes = "brawl_damage.c init_common; the cancels are the game's action scripts, run by our PSA interpreter. rule.hitstun.cancel_aerial / _airdodge replace the counters (pm_lite.toml: 1000, never). A Brawl victim of another game's hit gets the same counters from the end of its hitlag (xgamesim --stun --check)."
 
 [[claim]]
 id = "brawl.kb.launch-speed"
@@ -3295,6 +3313,15 @@ source = "ftSZerosuitStatusUniqProcessSpecialLw*::exitStatus / SpecialLwKick::ex
 status = "confirmed"
 tests = ["brawl.sp_zss_flip", "brawl.sp_zss_flip_air", "brawl.sp_zss_flip_hit"]
 notes = "The kick's stick turn has no scenario."
+
+[[claim]]
+id = "brawl.zss.flip-once"
+statement = "Flip Jump once a flight: the start action 0x115 raises LA-Bit 61 and ftSZerosuit's notifyEventChangeSituation takes it down on any situation but the air; while it is up a down special in the air starts nothing (other specials still do)"
+value = "sp_zss_flip_air_again: after a double jump and an air Flip Jump (258), B down at 310 in the Fall leaves her falling to the landing (339); B down on the ground at 350 flips again. sp_zss_flip_air_neutral: B down at 322 nothing, B at 332 the Paralyzer (0x112)"
+source = "action 0x115 (brawltool action szerosuit 0x115: Bit Variable Set LA-Bit61), m94:17e30 (0x8108CC7C) lifted; Dolphin probe sp_zss_flip_air_again, sp_zss_flip_air_neutral (R7-S4-LANDSPEC)"
+status = "measured"
+tests = ["brawl.sp_zss_flip_air_again", "brawl.sp_zss_flip_air_neutral"]
+notes = "brawl_ft_zss.c zss_refuse / zss_situation. The code that reads LA-Bit 61 for the down special's term is not found (Tier 4: the bit's set and clear are read, the refusal is measured)."
 
 [[claim]]
 id = "brawl.zss.footstool"
@@ -10528,13 +10555,31 @@ tests = ["brawl_enemy_test", "frontend_enemy"]
 notes = "The generator's own header (+0x06's gimmick data: rate, policy byte at +5) was not read; the energy's own speed and the CHR0's policy are used."
 
 [[claim]]
+id = "brawl.render.bg-depth"
+statement = "A stage's models are drawn in one scene with the depth buffer: the distant view's opaque draws (z update on) hide whatever lies behind them, the sky dome included, whatever the order. Drawn in list order without depth, Battlefield's sky dome (aStgBattleFieldSky, after yStgBattleFieldEnkei in the ARC) covered the distant hills and mountains with the horizon's haze, and the lake plane (suimen) covered the valley floor in front of it"
+value = "the background list drawn with depth (opaque, then translucent), the depth cleared before the near list"
+source = "nw4r ScnRoot: one gather and one depth buffer for every ScnMdl (ogws src/nw4r/g3d/g3d_scnroot.cpp); Dolphin frames of stage_pass (Battlefield) ticks 250, 400, 550 against ours (tools/sidebyside.py), the hills, mountains and valley visible in the game's"
+status = "measured"
+tests = []
+notes = "models.c brawl_stage_draw: layers 0, 1 the far list (opaque, translucent) under its 4e6 far plane, mesh_clear_depth, layers 2, 3 the near list. Smashville, Final Destination and Yoshi's Island's pictures are unchanged by it (sidebyside before/after)."
+
+[[claim]]
+id = "brawl.render.bf-sky-order"
+statement = "Battlefield draws its sky (aStgBattleFieldSky), sun, moon and stars (bStgBattleFieldTaiyo / Tsuki / Hoshi) and clouds (cStgBattleFieldCloud) before its distant view (yStgBattleFieldEnkei). The sky dome's material (enkeiSky) and the lake's (suimen, suimenAlpha) are all in their models' opaque lists, blended and writing no depth, so only their order decides which covers the other; the game's frames show the lake's grey-lilac over the sky's haze"
+value = "sky, sun / moon / stars, clouds, then the distant view and the rest"
+source = "Dolphin frames of stage_pass ticks 250, 400, 550 (the lake region about (340..400, 280..320) of the 640x480 frame: game 70/68/74% grey, ours in ARC order 81/81/83% haze, in this order as the game's); the models' names carry the order (a, b, c, then y, z, zz)"
+status = "inferred"
+tests = []
+notes = "brawl_model.c stage_draw_rank. Not read from the code: the game's ScnObj sort (priority, then view z) ties for models all at the origin, and how gfSceneRoot's gather orders them was not found; the rank is kept to Battlefield. If another stage shows the same (a prefixed sky under its terrain's translucent planes), the rule may be the model name's order."
+
+[[claim]]
 id = "brawl.render.xlu-order"
 statement = "A model's translucent draws (MDL0 DrawXlu) are drawn after its opaque ones, sorted by the entry's draw priority (lowest first), then by the node's view-space z back to front (ScnMdl's default RESMDL_DRAWMODE_SORT_XLU_Z); the opaque list keeps its bytecode order. Translucent materials normally write no depth (z mode LEQUAL, no update), so this order is the picture: the Subspace Emissary level 420078's 50stageBase draws its space plate at priority 1 and its tornados at 245..250"
 value = "opaque in bytecode order; translucent by (priority, view z far to near)"
 source = "ogws src/nw4r/g3d/g3d_draw.cpp DrawResMdlDirectly / SetUpMdlZ / BackToFront; g3d_scnobj.h RESMDL_DRAWMODE_DEFAULT; 420AdvFinal_50stageBase's DrawXlu (72 entries, priorities 1..250)"
 status = "read"
 tests = []
-notes = "brawl_model.c draw_order keeps the priority sort (stable); the view-z tie break between equal priorities is not done (no camera at evaluation; the equal-priority groups seen are additive, where order doesn't matter). Matches still draw a stage's far list before its near list (separate depth ranges); the asset browser and the backdrops draw BrawlStageFrame.all, one list in the game's order."
+notes = "brawl_model.c draw_order keeps the priority sort (stable); the view-z tie break between equal priorities is not done (no camera at evaluation; the equal-priority groups seen are additive, where order doesn't matter). Matches still draw a stage's far list before its near list (separate depth ranges, each with the depth buffer: claim brawl.render.bg-depth); the asset browser and the backdrops draw BrawlStageFrame.all, one list in the game's order."
 
 [[claim]]
 id = "brawl.model.alpha-chan-source"
@@ -13073,3 +13118,41 @@ source = "brawltool extract FitGameWatch00.pac child 2 (the CLR0's values); the 
 status = "confirmed"
 tests = []
 notes = "brawl_model.c gw_colours / brawl_gw_colour; the article's colour rides in brawl_article_model_load's group bits 16..19 (BRAWL_ART_COLOUR_SHIFT). The probe's costume value is the select-screen place (a Mario test: 2 drew file 03, 5 file 02). Frames: SKIN-GW cache folder game_brawl/."
+
+# R2-OLD (2026-12-28)
+
+[[claim]]
+id = "brawl.entry.prop-scale"
+statement = "A match-start entrance prop takes its fighter's model scale (attribute 0xB4) about the fighter's place, as his other articles do: the clip's translations and the model both scale"
+value = "Olimar 0.95 (the ship's TransN 35 to his side lands at 33.25; Cocpit1N's rest 4.11 / 9.3 at 3.905 / 8.835), Wolf 1.28, Kirby 0.96, King Dedede 0.95, Fox 1.08, Falco and Captain Falcon 1.05, Samus 1.015; the others 1"
+source = "the probe's node places of the props (probes/dolphin BRAWL_PROBE_SIMPLE=1 BRAWL_PROBE_NODES=133:16: the entrance's wnSimple articles kept, their model's world matrices) in the misc_entry_* scenarios, against the clip posed with and without the scale (each fighter both sides, clip frames 26..77)"
+status = "confirmed"
+tests = ["brawl_entry_props"]
+notes = "brawl_entry.c brawl_entry_prop (BrawlEntryProp.scale) and brawl_entry_root. Without it Olimar's ship stood 5% bigger and 1.75 further out than the game's, which the 2026-12-28 playtest saw as a wrong angle (the game's camera sees the smaller, nearer ship from another angle); the ship has no turn of its own: its front faces the camera in the game too (the probe's nodes: Cocpit1N z +8.83, the hull's nodes at one x). R2-OLD."
+
+[[claim]]
+id = "brawl.entry.prop-nodes"
+statement = "Which entrance props play the other side's clip in the fighter's own frame (`turned`): the Blue Falcon, Wario's bike, Lucas's table, King Dedede's shrine, Kirby's Warp Star, and also Peach's parasol, the Ice Climbers' condor, Falco's Arwing and Wolf's Wolfen; Mario's and Luigi's pipe, the barrels, Samus's capsule, Fox's Arwing, the Poke Balls and Olimar's ship come out the same either way (their two clips mirror each other)"
+value = "with the plain rule: the condor 40 units off by clip frame 77, the Wolfen 14..22 (it came in on the far side of him), Falco's Arwing 4..12, the parasol about 1; with `turned`: every probe node within 0.01"
+source = "the probe's node places (as brawl.entry.prop-scale) in misc_entry_{mario_luigi,luigi_mario,donkey_diddy,diddy_donkey,samus_kirby,kirby_samus,pikachu_purin,purin_pikachu,popo_wario,wario_popo,lucas_pikmin,pikmin_lucas,dedede_wolf,wolf_dedede,fox_falco,falco_fox,captain_peach,peach_captain}, each prop posed both ways at three clip frames"
+status = "confirmed"
+tests = ["brawl_entry_props"]
+notes = "brawl_entry.c kEntry. Lucas's table matches the game's nodes within 0.001 at both facings and frames 12 .. 102 once the probe's node order is read (its nodes 0 .. 5 are the model's 5, 8, 11, 14, 17, 18; read in order it looked 1 .. 3 off: R3-MISC, ctest brawl_entry_props); Snake's and Meta Knight's (their own model's parts) were not probed. R2-OLD."
+
+[[claim]]
+id = "brawl.model.changer-cond"
+statement = "A Model Changer (0B 00 / 0B 01) under an If / And / Or runs only when its condition holds: the app's load-time walk of a subaction's scripts takes every branch, so the events it finds inside a conditional range are marked and, for a fighter drawn from the match's state, left to the scripts' own run (BrawlExt.vis_ev)"
+value = "Sonic: Entry, the jumps, rolls and others show EyeYellowM (the yellow-irised eyes, FitSonicEyeYellow) only `If LA-Bit 6`; the game's frames show his green eyes there (misc_entry_ness_sonic at 2x, ticks 163..213)"
+source = "brawltool ISO script sonic EntryL other (@68: Model Changer 1 0, If LA-Bit6 -> Model Changer 0 0); Dolphin frames run_probe --frames --scale 2 of misc_entry_ness_sonic; the sim's executed events (no 0B 00 switch 0 group 0 in the entrance)"
+status = "confirmed"
+tests = ["brawl_entry_props"]
+notes = "brawl_model.c collect_events (BrawlVisEvent.cond) and brawl_model_parts_vis. Before, both eye models were drawn and the yellow iris ringed the green pupil (the 2026-12-28 playtest's 'Sonic's pupils were wrong in his entrance'). Mario (subactions 167, 202, 444, 445, 454) and Sonic are the fighters with conditional Model Changers. The sim ignores a Model Changer's group -1 (vis_ev keeps group + 1 in a u8); harmless where the switch's default is -1. R2-OLD."
+
+[[claim]]
+id = "brawl.peach.float-used"
+statement = "Peach's LA-Bit 62 (the float used: Fuwafuwa's first event sets it, and the three float terms of her group script require it off) is cleared on the ground only (situation 0), not in the air or on a ledge, by ft_peach.rel's second situation handler. No PSA script clears it."
+value = "sp_peach_float_ground: the game floats from the ground on all three tries (state 286); the sim floated once, the bit still set from the first float"
+source = "Dolphin sp_peach_float_ground; the probe's RAM dump of a match: at 0x81093A00 `cmpwi r4,2; beq; cmpwi r4,1; beq;` then the bit 0x1200003E set to 0 through the variable vtable (+0x54)"
+status = "measured"
+tests = ["brawl.sp_peach_float_ground"]
+notes = "engine/games/brawl/brawl_ft_peach.c pe_situation. Melee's float from the ground already matched (jumps_peach_float_ground, the decomp's ftPe_8011BA54)."

@@ -20,7 +20,13 @@
 //      artist line and the art square; picked game tracks' titles (songs.toml, the inventory's JSON), the picks
 //      bytes v2 (v1 when they don't fit), and the content table v12;
 //   E. the stage select's stage list (data/stage_select.toml) and its grid (run_e);
-//   F. a match's music (FRONTEND §3.12 "Music (2026-12-23)"): the game's odds, the night playlist's coin, draw statistics, peers alike.
+//   F. a match's music (FRONTEND §3.12 "Music (2026-12-23)"): the game's odds, the night playlist's coin, draw statistics, peers alike;
+//   G. the games' picked tracks by day (FRONTEND §3.12 "Picked tracks by day"): `tracks`, data/music/track_equiv.toml's parser and
+//      errors, the copies' order, a content of Ultimate alone taking Ultimate's copies (each kept in its own game's list, the rest
+//      dropped), the per-game lists, the bytes (0x08) and their fit in the content round, the content table v27 (each pick's list),
+//      the match's day coin (party_music_pick: about half of 40,000 draws a pick of the stage's game, each candidate within 1 % of
+//      party_music_pool's chance, peers alike; none at night, under a weird theme, the Subspace Army or on a weird set stage), the
+//      stage-track popup's picks, the music display's title without the inventory.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1072,6 +1078,316 @@ static void run_f(void)
     free(gs);
 }
 
+// G. the games' picked tracks by day (FRONTEND §3.12 "Picked tracks by day"): picks.toml's `tracks`, the songs' copies in the other
+// games (data/music/track_equiv.toml), a content keeping the copies its games have, the bytes, the content table v27 and the match's
+// day draw.
+static TrackEquiv s_te;
+
+static s32 css_find(const SessionContent *c, s32 g, const char *id)
+{
+    for (s32 i = 0; i < c->ncss_picks; i++)
+        if (c->css_picks[i].game == (u8)g && !strcmp(c->css_picks[i].id, id)) return i;
+    return -1;
+}
+
+static void run_g(void)
+{
+    char err[200];
+    // the parser keeps `tracks` (once each); a bad id fails at its line
+    CHECK(parse("version = 1\n[melee]\ntracks = [\"menu3\", \"hyaku\", \"menu3\"]\n[brawl]\ntracks = [\n  \"X02\",\n]\n", err, sizeof err) == 0, "G: %s", err);
+    const PicksSource *ms = picks_source(&s_p, "melee"), *bs = picks_source(&s_p, "brawl");
+    CHECK(ms && ms->ntracks == 2 && !strcmp(ms->tracks[1], "hyaku") && bs && bs->ntracks == 1 && !strcmp(bs->tracks[0], "X02"),
+          "tracks parsed, a repeat once (%d)", ms ? (int)ms->ntracks : -1);
+    CHECK(parse("version = 1\n[melee]\ntracks = [\"a b\"]\n", err, sizeof err) && strstr(err, "line 3"), "a track id with a space fails (%s)", err);
+    CHECK(parse("version = 1\n[melee]\ntracks = [\"brawl:X02\"]\n", err, sizeof err) && strstr(err, "line 3"), "a track ref with a source fails (%s)", err);
+    CHECK(picks_load(&s_p, SM_SOURCE_DIR "/data/picks.toml", err, sizeof err) == 0, "data/picks.toml: %s", err);
+    const PicksSource *g4[4] = { picks_source(&s_p, "melee"), picks_source(&s_p, "brawl"), picks_source(&s_p, "sm4sh"), picks_source(&s_p, "ultimate") };
+    CHECK(g4[0] && g4[1] && g4[2] && g4[3] && g4[0]->ntracks == 16 && g4[1]->ntracks == 64 && g4[2]->ntracks == 53 && g4[3]->ntracks == 61,
+          "the player's picks: 16 Melee, 64 Brawl, 53 Smash 4, 61 Ultimate tracks");
+
+    // the table: songs, their tracks and titles; errors at their line
+    const char *tt = "version = 1\n# a comment\n[[song]]\ntracks = [\"melee:flatzone\", \"brawl:W14\", \"ultimate:w14_gw_flatzone\"]\n"
+                     "titles = [\"Flat Zone\", \"Flat Zone (Melee)\", \"Flat Zone\"]\n\n[[song]]\ntracks = [\"melee:inis2_01\"]\n"
+                     "titles = [\"Mushroom Kingdom (Alt)\"]\n[[song]]\ntracks = [\"brawl:W14\", \"sm4sh:Other\", \"sm4sh:Twice\"]\n";
+    CHECK(trackequiv_parse(&s_te, tt, strlen(tt), err, sizeof err) == 0 && s_te.n == 3, "track_equiv: %s (%d)", err, (int)s_te.n);
+    s32 at = -1;
+    const TrackEquivSong *fz = trackequiv_find(&s_te, MGAME_BRAWL, "W14", &at);
+    CHECK(fz == &s_te.s[0] && at == 1 && fz->n == 3 && fz->game[2] == MGAME_ULTIMATE && !strcmp(fz->title[1], "Flat Zone (Melee)"), "a song's tracks and titles");
+    CHECK(s_te.s[2].n == 1 && !strcmp(s_te.s[2].id[0], "Other"), "a track in another song, and a game twice in one: left out");
+    char title[SONG_TEXT];
+    CHECK(trackequiv_title(&s_te, MGAME_MELEE, "inis2_01", title, sizeof title) && !strcmp(title, "Mushroom Kingdom (Alt)"), "a lone track's title");
+    CHECK(!trackequiv_title(&s_te, MGAME_SM4SH, "Other", title, sizeof title), "no titles: none");
+    CHECK(!trackequiv_find(&s_te, MGAME_MELEE, "FLATZONE", NULL), "ids compare exactly");
+    CHECK(trackequiv_parse(&s_te, "version = 1\n[[song]]\ntracks = [\"mario:x\"]\n", 41, err, sizeof err) && strstr(err, "line 3"), "an unknown game fails (%s)", err);
+    const char *bt = "version = 1\n[[song]]\ntracks = [\"melee:a\", \"brawl:b\"]\ntitles = [\"A\"]\n";
+    CHECK(trackequiv_parse(&s_te, bt, strlen(bt), err, sizeof err) && strstr(err, "line 4"), "titles that don't pair fail (%s)", err);
+    bt = "version = 1\n[[song]]\ntracks = [\"melee:a\"]\nloop = [\"1\"]\n";
+    CHECK(trackequiv_parse(&s_te, bt, strlen(bt), err, sizeof err) && strstr(err, "line 4"), "an unknown key fails (%s)", err);
+    CHECK(trackequiv_parse(&s_te, "version = 2\n", 12, err, sizeof err) && strstr(err, "version 2"), "version 2 refused (%s)", err);
+    CHECK(trackequiv_load(&s_te, SM_SOURCE_DIR "/data/music/track_equiv.toml", err, sizeof err) == 0 && s_te.n > 500, "data/music/track_equiv.toml: %s (%d)",
+          err, (int)s_te.n);
+
+    // the picks with their copies: the pick first, then newest game first
+    SessionPicks *sp = malloc(sizeof *sp), *rt = malloc(sizeof *rt);
+    memset(sp, 0, sizeof *sp);
+    picks_set_css(sp, &s_p, &s_te);
+    CHECK(sp->ncss == 16 + 64 + 53 + 61, "every track pick (%d)", (int)sp->ncss);
+    const SessionCssPick *p0 = NULL;
+    for (s32 i = 0; i < sp->ncss && !p0; i++)
+        if (sp->css[i].t[0].game == MGAME_MELEE && !strcmp(sp->css[i].t[0].id, "flatzone")) p0 = &sp->css[i];
+    CHECK(p0 && p0->n == 4 && p0->t[1].game == MGAME_ULTIMATE && !strcmp(p0->t[1].id, "w14_gw_flatzone") && p0->t[2].game == MGAME_SM4SH &&
+              p0->t[3].game == MGAME_BRAWL && !strcmp(p0->t[3].id, "W14"),
+          "Melee's Flat Zone: its own, then Ultimate's, Smash 4's and Brawl's copies");
+
+    // only Ultimate here: Melee's, Brawl's and Smash 4's picks that Ultimate also has play from Ultimate, the rest are dropped
+    SessionContent *c = malloc(sizeof *c);
+    hand_content(c);
+    c->games = 1u << MGAME_ULTIMATE;
+    session_content_apply_picks(c, sp);
+    bool all_ult = c->ncss_picks > 61;
+    s32 inlist[MGAME_COUNT] = { 0 };
+    for (s32 i = 0; i < c->ncss_picks; i++) all_ult &= c->css_picks[i].game == MGAME_ULTIMATE, inlist[c->css_picks[i].list]++;
+    CHECK(all_ult, "Ultimate alone: every pick an Ultimate track, more than its own 61 (%d)", (int)c->ncss_picks);
+    CHECK(inlist[MGAME_ULTIMATE] == 61 && inlist[MGAME_MELEE] > 0 && inlist[MGAME_BRAWL] > 0 && inlist[MGAME_SM4SH] > 0,
+          "each copy kept in its own game's list (Ultimate %d, Melee %d, Brawl %d, Smash 4 %d)", (int)inlist[MGAME_ULTIMATE],
+          (int)inlist[MGAME_MELEE], (int)inlist[MGAME_BRAWL], (int)inlist[MGAME_SM4SH]);
+    CHECK(c->css_picks[css_find(c, MGAME_ULTIMATE, "w14_gw_flatzone")].list == MGAME_MELEE, "Melee's Flat Zone: Ultimate's copy, in Melee's list");
+    printf("G: Ultimate alone: its own list %d, the copies of Melee's %d, Brawl's %d, Smash 4's %d\n", (int)inlist[MGAME_ULTIMATE],
+           (int)inlist[MGAME_MELEE], (int)inlist[MGAME_BRAWL], (int)inlist[MGAME_SM4SH]);
+    {   // an Ultimate stage draws from Ultimate's list alone (the copies in the other lists are for those games' stages)
+        FsState fu;
+        memset(&fu, 0, sizeof fu);
+        fu.party.theme = PARTY_NONE;
+        const s32 us = MATCH_MELEE_STAGES + MATCH_SM4SH_STAGES;
+        bool own = party_stage_picks(&fu, c, us, false) == 61;
+        for (s32 k = 0; k < 61 && own; k++) own = party_stage_pick(c, us, k) && party_stage_pick(c, us, k)->list == MGAME_ULTIMATE;
+        CHECK(own, "Ultimate alone: an Ultimate stage's day picks are Ultimate's 61");
+    }
+    CHECK(css_find(c, MGAME_ULTIMATE, "w14_gw_flatzone") >= 0 && css_find(c, MGAME_ULTIMATE, "r09_1080_goldenforest") >= 0 &&
+              css_find(c, MGAME_ULTIMATE, "a40_drm_chill_ver2") >= 0,
+          "Melee's Flat Zone, Brawl's Golden Forest and Smash 4's Chill Ver. 2 resolve to Ultimate's copies");
+    s32 kiss = 0;
+    for (s32 i = 0; i < c->ncss_picks; i++) kiss += !strcmp(c->css_picks[i].id, "i09_gx_shotgunkiss");
+    CHECK(kiss == 2, "Smash 4's Shotgun Kiss and Ultimate's own pick of it: once in each list (%d)", (int)kiss);
+    CHECK(css_find(c, MGAME_ULTIMATE, "inis2_01") < 0 && css_find(c, MGAME_MELEE, "inis2_01") < 0, "a Melee pick Ultimate lacks is dropped");
+    printf("G: Ultimate alone keeps %d of the %d picks\n", (int)c->ncss_picks, (int)sp->ncss);
+    // every game here: each pick its own game's
+    hand_content(c);
+    c->games = 1u << MGAME_MELEE | 1u << MGAME_BRAWL | 1u << MGAME_SM4SH | 1u << MGAME_ULTIMATE;
+    session_content_apply_picks(c, sp);
+    CHECK(c->ncss_picks == sp->ncss && css_find(c, MGAME_MELEE, "flatzone") == 2 && css_find(c, MGAME_BRAWL, "A02") == 16,
+          "every game here: every pick from its own game, in order (%d)", (int)c->ncss_picks);
+    memset(inlist, 0, sizeof inlist);
+    bool own_game = true;
+    for (s32 i = 0; i < c->ncss_picks; i++) inlist[c->css_picks[i].list]++, own_game &= c->css_picks[i].list == c->css_picks[i].game;
+    CHECK(own_game && inlist[MGAME_MELEE] == 16 && inlist[MGAME_BRAWL] == 64 && inlist[MGAME_SM4SH] == 53 && inlist[MGAME_ULTIMATE] == 61,
+          "the per-game lists: 16 Melee, 64 Brawl, 53 Smash 4, 61 Ultimate, each its own game's");
+    // Melee and Brawl only: Smash 4's Golden Forest plays Brawl's
+    hand_content(c);
+    c->games = 1u << MGAME_MELEE | 1u << MGAME_BRAWL;
+    session_content_apply_picks(c, sp);
+    CHECK(css_find(c, MGAME_BRAWL, "R09") >= 0 && css_find(c, MGAME_BRAWL, "I09") >= 0, "Melee and Brawl: Smash 4's and Ultimate's Golden Forest / Shotgun Kiss from Brawl");
+
+    // the bytes: | 0x08, round trip, truncation refused, and the whole list fits the content round's chunks
+    u8 *bytes = malloc(32768);
+    size_t nb = picks_encode(sp, bytes, 32768);
+    CHECK(nb && (bytes[0] & 0x08) && picks_decode(bytes, nb, rt) && rt->ncss == sp->ncss && !memcmp(rt->css, sp->css, sizeof sp->css),
+          "the picks bytes carry the picked tracks (0x08; %u bytes)", (unsigned)nb);
+    CHECK(!picks_decode(bytes, nb - 1, rt) && rt->ncss == 0, "a truncated css section is refused");
+    printf("G: the player's picks are %u bytes (the content round carries %u)\n", (unsigned)nb, (unsigned)((480 - 1) * 24));
+    CHECK(nb <= (480 - 1) * 24, "they fit NP_PICKS_CHUNKS (24) exchanges (%u bytes)", (unsigned)nb);
+    size_t small = picks_encode(sp, bytes, 64);
+    CHECK(small && !(bytes[0] & 0x08) && picks_decode(bytes, small, rt) && rt->ncss == 0, "too small: without the picked tracks");
+
+    // the content table v27 carries them, each with its list
+    hand_content(c);
+    c->games = 1u << MGAME_ULTIMATE | 1u << MGAME_MELEE;
+    session_content_apply_picks(c, sp);
+    c->ncells = 1;
+    for (s32 g = 0; g < MGAME_COUNT; g++) c->cells[0].entry[g] = -1;
+    c->cells[0].fighter = -1;
+    c->css_cols = 1;
+    u8 *tb = malloc(SESSION_TABLE_MAX);
+    size_t tn = session_content_table(c, tb, SESSION_TABLE_MAX);
+    SessionContent *c2 = malloc(sizeof *c2);
+    CHECK(session_content_from_table(c2, NULL, tb, tn, err, sizeof err) == 0, "table: %s", err);
+    CHECK(c2->ncss_picks == c->ncss_picks && !memcmp(c2->css_picks, c->css_picks, sizeof c->css_picks[0] * (size_t)c->ncss_picks),
+          "the table carries the picked tracks with their lists (%d)", (int)c2->ncss_picks);
+
+    // the match's day draw (party_music_pick): a Melee and a Brawl stage, every game here
+    hand_content(c);
+    c->games = 1u << MGAME_MELEE | 1u << MGAME_BRAWL | 1u << MGAME_SM4SH | 1u << MGAME_ULTIMATE;
+    const s32 mst = 0, bst = c->nstages;
+    c->stages[c->nstages++] = (SessionStage){ .game = MGAME_BRAWL, .gkind = 0, .ok = true };
+    c->stages[mst].ntracks = 2;   // (Melee's stage with two picked stage tracks, 88 / 12, as its Battlefield)
+    snprintf(c->stages[mst].tracks[0], SESSION_TRACK_ID, "sp_zako");
+    snprintf(c->stages[mst].tracks[1], SESSION_TRACK_ID, "hyaku");
+    c->stages[mst].tw[0] = 880, c->stages[mst].tw[1] = 120;
+    session_content_apply_picks(c, sp);
+    c->nthemes = 3;
+    memset(c->themes, 0, sizeof c->themes[0] * 3);
+    c->themes[1].night_only = 1;
+    c->themes[2].mode = THEME_MODE_PVE;
+    for (s32 i = 0; i < 3; i++) c->themes[i].menu = c->themes[i].menu_alt = -1;
+    c->themes[0].nplay = 2, c->themes[0].play[0] = 0, c->themes[0].play[1] = 1;   // (a night playlist: night keeps it)
+    FsState fs, peer;
+    memset(&fs, 0, sizeof fs);
+    fs.party.theme = 0;
+    fs.phase = SESSION_STAGE;
+    const s32 stg[2] = { mst, bst }, want[2] = { 16, 64 };
+    const u8 sg[2] = { MGAME_MELEE, MGAME_BRAWL };
+    for (s32 w = 0; w < 2; w++) {
+        u8 opt[PARTY_MAX_POOL];
+        u32 ppm[PARTY_MAX_POOL];
+        const s32 n = party_music_pool(&fs, c, stg[w], false, opt, ppm);
+        CHECK(party_stage_picks(&fs, c, stg[w], false) == want[w] && n == want[w] + (w ? 1 : 2), "%s stage: its game's %d picks in the day pool (%d)",
+              w ? "Brawl's" : "Melee's", (int)want[w], (int)n);
+        s32 count[PARTY_MAX_POOL] = { 0 }, picks = 0, other = 0;
+        bool alike = true, stage_game = true;
+        const s32 draws = 40000;
+        for (s32 v = 0; v < draws; v++) {
+            fs.seed = 0x5EEDu + (u32)(v / 200) * 7919u, fs.match_count = (u32)(v % 200);
+            const u8 tr = party_music_pick(&fs, c, stg[w]);
+            peer = fs;
+            alike &= party_music_pick(&peer, c, stg[w]) == tr;
+            if (PARTY_TRACK_KIND(tr) == PARTY_TRACK_PICK) {
+                picks++;
+                const SessionCssTrack *pk = party_stage_pick(c, stg[w], PARTY_TRACK_INDEX(tr));
+                stage_game &= pk && pk->list == sg[w] && pk->game == sg[w];
+            }
+            s32 k = 0;
+            while (k < n && opt[k] != tr) k++;
+            if (k < n) count[k]++;
+            else other++;
+        }
+        double worst = 0.0;
+        for (s32 k = 0; k < n; k++) {
+            const double d = (double)count[k] / draws - ppm[k] / 1e6;
+            worst = d < 0 ? (-d > worst ? -d : worst) : (d > worst ? d : worst);
+        }
+        const double share = (double)picks / draws;
+        printf("G: %s stage by day: %d of %d draws a pick (%.2f %%), each candidate within %.3f %% of the pool (game %u + %u ppm, picks %u ppm each)\n",
+               w ? "Brawl's" : "Melee's", (int)picks, (int)draws, share * 100.0, worst * 100.0, (unsigned)ppm[0], w ? 0u : (unsigned)ppm[1],
+               (unsigned)ppm[n - 1]);
+        CHECK(alike, "a peer with the same state draws the same");
+        CHECK(stage_game, "every pick drawn is from the stage's game's list");
+        CHECK(!other, "nothing outside the pool (%d)", (int)other);
+        CHECK(share > 0.49 && share < 0.51, "the day coin: about half the draws a pick (%.4f)", share);
+        CHECK(worst < 0.01, "every candidate within 1 %% of party_music_pool's chance (%.4f)", worst);
+        CHECK(ppm[n - 1] == 500000u / (u32)want[w], "each pick 500000 / %d ppm (%u)", (int)want[w], (unsigned)ppm[n - 1]);
+    }
+    CHECK(party_stage_picks(&fs, c, MATCH_MELEE_STAGES, false) == 53 && party_stage_picks(&fs, c, MATCH_MELEE_STAGES + MATCH_SM4SH_STAGES, false) == 61,
+          "a Smash 4 stage draws Smash 4's 53, an Ultimate one Ultimate's 61");
+    // none at night (the playlist's side then), under a weird (night-only) theme, the Subspace Army, or with no picks for the game
+    s32 bad = 0, night_play = 0;
+    for (s32 v = 0; v < 2000; v++) {
+        fs.seed = 77u, fs.match_count = (u32)v;
+        fs.room.night = 1;
+        fs.party.theme = 0;
+        const u8 nt = party_music_pick(&fs, c, mst);
+        bad += PARTY_TRACK_KIND(nt) == PARTY_TRACK_PICK, night_play += PARTY_TRACK_KIND(nt) == PARTY_TRACK_THEME;
+        fs.party.theme = 1;
+        bad += PARTY_TRACK_KIND(party_music_pick(&fs, c, mst)) == PARTY_TRACK_PICK;
+        fs.room.night = 0;
+        bad += PARTY_TRACK_KIND(party_music_pick(&fs, c, mst)) == PARTY_TRACK_PICK;   // (by day not offered: still its own rule)
+        fs.party.theme = 2;
+        bad += PARTY_TRACK_KIND(party_music_pick(&fs, c, mst)) == PARTY_TRACK_PICK;
+    }
+    CHECK(!bad && night_play > 900 && night_play < 1100, "no pick at night, under a weird theme or the Subspace Army (%d); the night's playlist half (%d)",
+          (int)bad, (int)night_play);
+    fs.party.theme = PARTY_NONE;
+    CHECK(party_stage_picks(&fs, c, mst, false) == 16, "no theme: the picks still draw by day");
+    {   // the popup offers the stage's game's picks after its own music, while they fit (by day or night)
+        u8 opt[PARTY_MAX_OPTS];
+        fs.party.theme = 0;
+        fs.room.night = 1;
+        const s32 n = party_track_options(&fs, c, mst, opt);
+        CHECK(n == PARTY_MAX_OPTS && opt[n - 1] == (PARTY_TRACK_PICK | (PARTY_MAX_OPTS - 1 - 2 - 2)), "the popup: the menu-less playlist, Melee's two, then its picks (%d)",
+              (int)n);
+        char lab[64];
+        fs.menus.stage = (s16)mst;
+        party_option_label(&fs, c, PARTY_POPUP_TRACK, (u8)(PARTY_TRACK_PICK | 0), lab, sizeof lab);
+        CHECK(!strcmp(lab, "MELEE: 1P QK"), "a pick's popup label (%s)", lab);
+        fs.room.night = 0;
+    }
+    // the table's copy draws alike (a second peer's content)
+    u8 *tb2 = malloc(SESSION_TABLE_MAX);
+    c->ncells = 1;
+    for (s32 g = 0; g < MGAME_COUNT; g++) c->cells[0].entry[g] = -1;
+    c->cells[0].fighter = -1;
+    c->css_cols = 1;
+    const size_t tn2 = session_content_table(c, tb2, SESSION_TABLE_MAX);
+    CHECK(session_content_from_table(c2, NULL, tb2, tn2, err, sizeof err) == 0, "table: %s", err);
+    bool same = true;
+    for (s32 v = 0; v < 4000 && same; v++) {
+        fs.seed = 0xABCu + (u32)v * 31u, fs.match_count = (u32)v;
+        same = party_music_pick(&fs, c, bst) == party_music_pick(&fs, c2, bst);
+    }
+    CHECK(same, "the content table's copy draws the same");
+    free(tb2);
+    c->ncss_picks = 0;
+    fs.party.theme = 0;
+    CHECK(party_stage_picks(&fs, c, mst, false) == 0, "no picks: none");
+    // the music display's title on a machine without the inventory: the table's (theme_songlib_track through gamedata_track_title)
+    CHECK(gamedata_load_track_equiv(SM_SOURCE_DIR "/data/music/track_equiv.toml", NULL), "gamedata loads the table");
+    SongLib *sl = theme_songlib_load("/nonexistent_songs_dir", err, sizeof err);
+    SessionSong sm;
+    if (sl) theme_songlib_set_inventory(sl, "/nonexistent_inventory_dir");
+    CHECK(sl && theme_songlib_track(sl, MGAME_ULTIMATE, "w32_mtr2_fourside", &sm) && !strcmp(sm.title, "FOURSIDE (MELEE)") &&
+              !strcmp(sm.artist, "SUPER SMASH BROS. ULTIMATE"),
+          "no inventory: the drawn track's title from the table (%s / %s)", sm.title, sm.artist);
+    // every picked track and every stage's own picked one has a title from the table, none a raw code (the music display, its
+    // card, the popup and smsong pool name them through theme_songlib_track: songs.toml, then this table, then the inventory)
+    CHECK(picks_load(&s_p, SM_SOURCE_DIR "/data/picks.toml", err, sizeof err) == 0, "data/picks.toml: %s", err);
+    s32 named = 0, raw = 0;
+    for (s32 i = 0; sl && i < s_p.nsources; i++) {
+        const PicksSource *src = &s_p.src[i];
+        s32 g = -1;
+        for (s32 k = 0; k < MGAME_COUNT; k++)
+            if (!strcmp(kManifestGameKeys[k], src->key)) g = k;
+        if (g < 0) continue;
+        for (s32 k = 0; k < src->ntracks + src->nstages * PICKS_MAX_REFS; k++) {
+            const char *id = NULL;
+            if (k < src->ntracks) id = src->tracks[k];
+            else {
+                const PicksStage *ps = &src->stages[(k - src->ntracks) / PICKS_MAX_REFS];
+                const s32 r = (k - src->ntracks) % PICKS_MAX_REFS;
+                if (r < ps->ntracks) id = strchr(ps->tracks[r], ':') ? NULL : ps->tracks[r];
+            }
+            if (!id) continue;
+            char tt[SONG_TEXT];
+            const bool have = gamedata_track_title(g, id, tt, sizeof tt) && theme_songlib_track(sl, g, id, &sm);
+            // (a code: "R03_ELECTRO", "A24_SMB_Chijyou_Chika", "a70_smm_title", or the id itself, "D05"; "Fourside" is a title)
+            const bool code = !have || strchr(tt, '_') || !strcmp(tt, id);
+            named += !code;
+            if (code) raw++, printf("G: %s:%s shows as \"%s\"\n", src->key, id, sm.title);
+        }
+    }
+    printf("G: %d picked and stage tracks named from the table, %d as a code\n", (int)named, (int)raw);
+    CHECK(named > 190 && raw == 0, "no picked or stage track shows a raw code (%d named, %d codes)", (int)named, (int)raw);
+    {   // the stage-track popup names a pick by the table's title
+        SessionContent *pc = malloc(sizeof *pc);
+        hand_content(pc);
+        pc->games = 1u << MGAME_MELEE;
+        session_content_apply_picks(pc, sp);
+        FsState ps;
+        memset(&ps, 0, sizeof ps);
+        ps.party.theme = PARTY_NONE;
+        char lab[64];
+        party_option_label(&ps, pc, PARTY_POPUP_TRACK, (u8)(PARTY_TRACK_PICK | 0), lab, sizeof lab);
+        CHECK(!strcmp(lab, "ALL-STAR REST AREA"), "the popup names Melee's first pick by its title (%s)", lab);
+        free(pc);
+    }
+    theme_songlib_free(sl);
+    gamedata_load_track_equiv("/nonexistent_equiv.toml", NULL);
+    free(c2);
+    free(tb);
+    free(bytes);
+    free(c);
+    free(sp);
+    free(rt);
+}
+
 int main(void)
 {
     run_a();
@@ -1079,6 +1395,7 @@ int main(void)
     run_e();
     run_d();
     run_f();
+    run_g();
     run_c();
     printf(s_fail ? "FAIL (%d)\n" : "ok\n", s_fail);
     return s_fail != 0;

@@ -680,12 +680,15 @@ bool ult_act_cancel(World *w, Entity *e)
 // "wait" ends, r = sv_math::rand(state 0) % 100 walks the wait_anim_table's weights. The probe's
 // state-0 stream doesn't reproduce the traced choices (claim ult.rng.wait-motion), so a harness
 // feeds the choice (oracle point wait_motion: the table index); live play draws it.
+// A variant's end (wait_2, wait_3, ...) goes back to "wait" with no draw: the traces never show two variants in a row (Fox 11525
+// loop ends of "wait", 5925 variants, every one followed by "wait"; claim ult.rng.wait-after-variant).
 // The motion the wait picks next (a draw, or the harness's table index).
 u64 ult_wait_pick(World *w, Entity *e)
 {
     const UltChar *c = ult_char(w, e);
     s32 idx = -1;
-    if (!oracle(w, e, "wait_motion", &idx, sizeof idx)) {
+    const UltMotionDef *cur = ult_motion_def(w, e, ult_cext(e)->motion);
+    if (!oracle(w, e, "wait_motion", &idx, sizeof idx) && !(cur && cur->kind != H("wait"))) {
         s32 total = 0;
         for (u32 i = 0; i < c->nwait; i++) total += c->wait_anims[i].weight;
         u32 r = rng_gameplay(w, entity_index(w, e), "wait_motion", 0);

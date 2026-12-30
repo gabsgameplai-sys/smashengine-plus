@@ -18,7 +18,9 @@ static void hook_text(void *user, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     const f32 px = (c->x * xform[0] + xform[2] + 1.0F) * 0.5F * (f32)fb_w;
     const f32 py = (1.0F - (c->y * xform[1] + xform[3])) * 0.5F * (f32)fb_h;
     const f32 scale = xform[0] * 0.5F * (f32)fb_w;   // pixels per UI unit
-    if (c->arg[1]) tx_text_face_rot(face_index(c->arg[0]), px, py, c->h * scale, c->rgba, c->text, (f32)(s32)c->arg[1] * (3.14159265F / 1800.0F));
+    const f32 sx = uidl_text_sx(c);
+    if (sx < 1.0F) tx_text_face_sx(face_index(c->arg[0]), px, py, c->h * scale, c->rgba, c->text, sx);
+    else if (c->arg[1]) tx_text_face_rot(face_index(c->arg[0]), px, py, c->h * scale, c->rgba, c->text, (f32)(s32)c->arg[1] * (3.14159265F / 1800.0F));
     else tx_text_face(face_index(c->arg[0]), px, py, c->h * scale, c->rgba, c->text);
 }
 

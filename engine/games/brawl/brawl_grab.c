@@ -654,7 +654,12 @@ bool brawl_grab_init(World *w, Entity *e, s32 status)
         bool fixed = olimar || (idx >= 0 && idx < 31 && ((brawl_ic_basic_i(w, e, 23026) >> idx) & 1));
         f32 rate = 1.0F;
         // (another game's fighter: the throw at its own pace; the throw rate's weight is Brawl's rule, which
-        // stops at the boundary, and the held fighter keeps its captured pose: sm_xhit.h; so does ours on a split's other side, the boundary's too)
+        // stops at the boundary, and the held fighter takes its own thrown pose: sm_xhit.h; ours on a split's other side keeps its captured one)
+        // (another game's fighter: its own thrown pose on the hold point, XgRules.thrown; Throw's motions 114 .. 117 are B, F, Hi, Lw)
+        if (v && v->game != e->game && idx >= 0 && idx < 4) {
+            static const u8 kDir[4] = { XTHROW_B, XTHROW_F, XTHROW_HI, XTHROW_LW };
+            xg_hold_thrown(w, e, v, kDir[idx]);
+        }
         if (v && !entity_peer(v, e)) v = NULL;
         if (v) {
             // ref: Fighter::notifyEventLink case 11 (0x8083D35C): the victim's thrown motion and status,
@@ -1321,6 +1326,19 @@ void brawl_xg_capture(World *w, Entity *v, const Entity *g)
     brawl_change_status(w, v, BST_CAPTURE_WAIT);
     if (x->status == BST_CAPTURE_WAIT) brawl_change_motion(w, v, x->ra_int[0], 0.0F, 1.0F);   // CaptureWaitHi (its script would play it)
     v->hit.reflect.mode = 0;
+}
+
+// Another game's throw has begun (sm_xhit.h XgRules.thrown): Capture_Thrown (its init: the air, no landing while held) on its own
+// file's Thrown motion of that direction (118 B, 119 F, 120 Hi, 121 Lw: what a thrower of its own kind would lend it, notifyEventLink
+// case 11), at rate 1 (the weight's rate is Brawl's rule, which stops at the boundary)
+void brawl_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir)
+{
+    (void)g;
+    static const s32 kMotion[4] = { 119, 118, 120, 121 };
+    BrawlExt *x = brawl_ext(v);
+    x->ra_int[0] = kMotion[dir <= XTHROW_LW ? dir : XTHROW_F];
+    brawl_change_status(w, v, BST_CAPTURE_THROWN);
+    if (x->status == BST_CAPTURE_THROWN) brawl_change_motion(w, v, x->ra_int[0], 0.0F, 1.0F);
 }
 
 Vec3 brawl_xg_hold_anchor(const World *w, const Entity *v)

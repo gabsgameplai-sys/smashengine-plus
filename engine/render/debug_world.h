@@ -24,6 +24,13 @@ DebugLayers debug_layers_default(void);
 // `w` is a Sim's World (sm_sim.h: handles resolve through its MatchAssets). prev (nullable) is a
 // copy of the World one tick earlier, read for positions only; alpha in [0,1] blends from it.
 void debug_draw_world(const World *w, const World *prev, f32 alpha, f32 stage_scale, const DebugLayers *l);
+// The hitbox display (settings.debug_shapes, F4; FRONTEND §3.5 "The hitbox display"): the boxes alone, filled and see-through with
+// a thin brighter outline, through ddraw's filled shapes, in layers: the fighters' hurtboxes (yellow; invincible green, intangible
+// blue, armoured white: GameModule.armoured), the shields as their bubbles in the player's colour and the reflectors, then every
+// entity's hitboxes over them (reds and oranges by slot, grab boxes purple; a swept one's volume since the last tick faint behind
+// its sphere). l->hurtboxes / l->hitboxes pick the layers. line_px: the outline's width in pixels (ddraw_set_pixel first). The sim's
+// own world positions moved by the root's interpolation, as debug_draw_world; reads only.
+void debug_draw_boxes(const World *w, const World *prev, f32 alpha, const DebugLayers *l, f32 line_px);
 // Only the articles of one game (its projectiles have no models: Brawl's bullets are effects), with their
 // hitboxes, over a frame whose models are drawn.
 void debug_draw_articles(const World *w, const World *prev, f32 alpha, GameId game);

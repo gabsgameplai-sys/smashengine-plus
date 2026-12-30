@@ -48,6 +48,10 @@ enum {
     // the specials' (Fox's SpecialLw family, sys 0x10 selector 0): 6 on the ground as MOTION, 0xA in the air as
     // MOTION_FALL (the speed carried into gravity and control; claim sm4sh.kinetic.special)
     S4KT_SPECIAL_GROUND = 6, S4KT_SPECIAL_AIR = 0xA,
+    // the super jump's (Mario's family of up specials; claims sm4sh.kinetic.sjp-air, sm4sh.kinetic.sjp-dir): 0x40 from the floor, 0x41 the air
+    // start, 0x42 the air climb
+    S4KT_SLIP = 0x52,        // Slip (0x83): the speed carried braking by the ground friction, no root motion (claim sm4sh.diddy.banana-slip)
+    S4KT_SJP = 0x40, S4KT_SJP_AIR = 0x41, S4KT_SJP_AIR_TRANS = 0x42,
 };
 void sm4sh_change_kinetic(World *w, Entity *e, s32 type);
 // The approximate specials' KineticModule natives (sm4sh_kinetic.c): reset an energy, set its brake (which
@@ -149,6 +153,11 @@ f32 sm4sh_run_off_slop(const World *w, const Entity *e);   // EnvRules.line_slop
 void sm4sh_set_situation(World *w, Entity *e, Situation s);
 // GroundModule::is_ottotto(d): the floor ends less than d ahead of a grounded fighter.
 bool sm4sh_is_ottotto(const World *w, const Entity *e, f32 d);
+// The floor's end in direction dir (±1) of the floor the fighter stands on, following linked floor lines (sm4sh_env.c).
+bool sm4sh_floor_end(const World *w, const Entity *e, s32 dir, f32 *x_end);
+// Greninja's Shadow Sneak hold: his walk's motion energy factor (0.75 while the hold's flag is up, else 1; sm4sh_status.c).
+f32 sm4sh_gekkouga_sneak_walk_mul(World *w, Entity *e);
+f32 sm4sh_gekkouga_sneak_air_mul(World *w, Entity *e);
 
 // What the harness serves for "collide": the traced end-of-tick result.
 typedef struct Sm4shCollOracle {

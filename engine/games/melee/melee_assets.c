@@ -16,7 +16,7 @@
 #include "sm_json.h"
 #include "sm_path.h"
 
-#define CAT_VERSION 7u   // bump whenever what the indexer writes changes
+#define CAT_VERSION 8u   // bump whenever what the indexer writes changes
 
 static f64 now_ms(void)
 {
@@ -35,13 +35,16 @@ void masset_dat_free(MeleeDat *d)
 }
 
 // The archive into a fresh arena (data_arena_free it after).
-bool masset_load_dat(DataArena *a, const char *file, MeleeDat *d)
+bool masset_load_dat(DataArena *a, const char *file, MeleeDat *d) { return masset_load_eftable(a, file, d, NULL); }
+
+bool masset_load_eftable(DataArena *a, const char *file, MeleeDat *d, u32 *ndesc)
 {
     u32 size;
     u8 *buf = melee_read_file(file, &size);
     if (!buf) return false;
     data_arena_init(a, size + (1u << 20));
     bool ok = melee_dat_load(a, buf, size, d);
+    if (ndesc) *ndesc = ok ? melee_dat_eftable_count(buf, size) : 0;
     free(buf);
     if (!ok) data_arena_free(a);
     return ok;

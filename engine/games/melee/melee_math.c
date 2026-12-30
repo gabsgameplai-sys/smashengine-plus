@@ -16,12 +16,23 @@ static const f32 kPoly[10] = {
 static const f32 kFourOverPiM1[4] = { 0.25F, 0.0232393741608F, 1.70555722434e-7F, 1.86736494323e-11F };
 #define EPSILON 3.45266983e-4F
 
+// The game's (int) of a float: PowerPC fctiwz, which truncates and saturates (a NaN gives INT_MIN). C leaves an out-of-range
+// conversion undefined (arm64 saturates with NaN 0, x86 gives INT_MIN for both signs): spelled out, so an argument past
+// ±1.37e9 (|z| ≥ 2^31; no real angle) gives every platform the console's quadrant. Claim melee.math.trig-fctiwz.
+static s32 ppc_fctiwz(f32 v)
+{
+    if (!(v == v) || v < -2147483648.0F) return (s32)0x80000000u;
+    if (v >= 2147483648.0F) return 0x7FFFFFFF;
+    return (s32)v;
+}
+
 // y = x·4/π − 2n, in units of π/4; n = the nearest even quadrant.
 static f32 reduce(f32 x, s32 *quadrant)
 {
     f32 z = (2.0F / (f32)MELEE_PI) * x;
-    s32 n = (fbits(x) & 0x80000000u) ? (s32)(z - 0.5F) : (s32)(z + 0.5F);
-    f32 y = x - (f32)(n * 2) + kFourOverPiM1[0] * x + kFourOverPiM1[1] * x + kFourOverPiM1[2] * x +
+    s32 n = (fbits(x) & 0x80000000u) ? ppc_fctiwz(z - 0.5F) : ppc_fctiwz(z + 0.5F);
+    // n * 2 in 32 bits as the game's slwi wraps it (only past the saturation above)
+    f32 y = x - (f32)(s32)((u32)n << 1) + kFourOverPiM1[0] * x + kFourOverPiM1[1] * x + kFourOverPiM1[2] * x +
             kFourOverPiM1[3] * x;
     *quadrant = n & 3;
     return y;

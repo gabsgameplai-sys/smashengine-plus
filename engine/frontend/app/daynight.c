@@ -265,8 +265,10 @@ void daynight_popup(Shell *sh, const DaynightHeld *h, UiDrawList *dl)
         const f32 *m = sh->music_rect;
         uidl_border_w(dl, m[0] - 1.0F, m[1] - 1.0F, m[2] + 2.0F, m[3] + 2.0F, shw_col(SHW_ACCENT), 0.8F);
         const f32 ax = p.x, ay = p.y + p.h - 4.0F, bx = m[0] + m[2] + 1.5F, by = m[1] + m[3] * 0.5F;
+        const s32 c0 = dl->count;   // (the line and its head: one layer, no darker overlap where they meet in a see-through accent)
         uidl_line_w(dl, ax, ay, bx + 2.0F, by, shw_col(SHW_ACCENT), 0.6F);
         uidl_tri(dl, bx, by, bx + 3.2F, by - 1.6F, bx + 3.2F, by + 1.6F, shw_col(SHW_ACCENT), 0);
+        uidl_layer(dl, c0, (u32)c0 + 1u);
     }
     const UiRect ok = { p.x + p.w * 0.5F - 16.0F, p.y + p.h - 12.0F, 32.0F, 8.0F };
     const s32 before = sh->nstops;

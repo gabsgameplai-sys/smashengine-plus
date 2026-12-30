@@ -10,11 +10,13 @@
 #include "sm4sh_weapon.h"
 #include "sm4sh_hit.h"
 #include "sm_piece.h"
+#include "sm4sh_msc_fx.h"
 
 bool sm4sh_artm_is(const Sm4shWeaponDef *d)
 {
     return d && (d->art == S4ART_ILLUSION || d->art == S4ART_CANNON || d->art == S4ART_BREATH || d->art == S4ART_YSTAR || d->art == S4ART_HYDRANT ||
-                 d->art == S4ART_HWATER || d->art == S4ART_ASHOOTER || d->art == S4ART_HKNUCKLE || d->art == S4ART_GRENADE || d->art == S4ART_GBOMB || d->art == S4ART_HOOP);
+                 d->art == S4ART_HWATER || d->art == S4ART_ASHOOTER || d->art == S4ART_HKNUCKLE || d->art == S4ART_GRENADE || d->art == S4ART_GBOMB || d->art == S4ART_HOOP ||
+                 d->art == S4ART_PWATER);
 }
 
 #define SYS(id, sel) (((u32)(id) << 16) | ((sel) & 0xFFFFu))
@@ -30,6 +32,21 @@ static Entity *owner_fighter(World *w, const Entity *e)
 {
     Entity *o = article_owner(w, e);
     return o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH ? o : NULL;
+}
+
+// An effect the game's own code asks for an article (not its scripts): a presentation event on the article (sm4sh_msc_fx.h's S4_EV_CODE_FX), a
+// follow of its joint or a place at a world point (joint S4CODE_JOINT_WORLD), offset and rotation (degrees) as the effect log gives them
+static void art_code_fx(World *w, Entity *e, u32 verb, u32 id, s32 joint, Vec3 pos, Vec3 rot)
+{
+    u32 ev[12];
+    memset(ev, 0, sizeof ev);
+    const f32 one = 1.0F;
+    ev[0] = verb, ev[1] = id, ev[2] = (u32)joint;
+    memcpy(&ev[3], &pos.x, 4), memcpy(&ev[4], &pos.y, 4), memcpy(&ev[5], &pos.z, 4);
+    memcpy(&ev[6], &rot.x, 4), memcpy(&ev[7], &rot.y, 4), memcpy(&ev[8], &rot.z, 4);
+    memcpy(&ev[9], &one, 4);
+    ev[11] = sm4sh_code_fx_handle(w->tick, entity_index(w, e));
+    sim_emit(w, e, S4_EV_CODE_FX, ev, 12);
 }
 
 // --- Fox's Illusion and Falco's Falco Phantasm (illusion.mscsb, article 2; kinds 28 / 32; parameters vl group 20 / 19: 0 the hit copy's life 6,
@@ -518,6 +535,9 @@ static void hy_shoot(World *w, Entity *e)
         const Sm4shWeaponDef *vd = sm4sh_weapon_def(w, v);
         if (vd && vd->art == S4ART_HWATER && !sm4sh_wext(v)->iint[9]) wt = v;
     }
+    // (the warning its aim asked ends with the shot: its emitters stop and the last drops fade, gone 7 ticks on: sp_pacman_lw_fx 455 .. 492, 575 .. 612,
+    // the sweep's sp_lw 482 .. 519)
+    if (!(x->iflag & (1u << HY_IF_SECOND))) art_code_fx(w, e, S4CODE_OFF_KIND, 0x03310014u, 0, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, 0.0F));
     if (!wt) return;
     Sm4shWeaponExt *wx = sm4sh_wext(wt);
     f32 sp = sm4sh_art_param(w, wt, 0);
@@ -535,6 +555,12 @@ static void hy_shoot(World *w, Entity *e)
         wt->posture.facing = side;
     }
     wt->posture.pos_prev = wt->posture.pos;
+    // the water's own effects, asked by the game's code as it is made (the effect log of sp_pacman_lw_fx 484, the FX sweep's pacman sp_lw 511 and
+    // sp_lw_air 526: not its scripts'): PtcPacmanFireplugBullet (bank entry 4) on its joint 0, and PtcPacmanFireplugBulletHit (entry 0xB) placed where it
+    // is (then every 10 ticks of its flight: hw_move). Playtest 2026-12-28 evening: "the hydrant has no water effect when it shoots" (claim
+    // sm4sh.pacman.hydrant-water-fx)
+    art_code_fx(w, wt, S4CODE_FOLLOW, 0x03310004u, 0, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, 0.0F));
+    art_code_fx(w, wt, S4CODE_PLACE, 0x0331000Bu, S4CODE_JOINT_WORLD, wt->posture.pos, v3(0.0F, 0.0F, 0.0F));
 }
 
 // The pieces' rules (GameModule.piece; sm_piece.h): a hydrant's floor goes with the hydrant (its life out, removed, its status left)
@@ -558,6 +584,10 @@ static bool hy_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u3
     case SYS(0x21, 0x3EA):   // the shot's aim (hy_aim_up): its flag 0xF up
         if (hy_aim_up(w, e)) x->iflag |= 1u << HY_IF_UP;
         else x->iflag &= ~(1u << HY_IF_UP);
+        // (and the warning before the shot: the same code asks PtcPacmanFireplugAlarm (bank entry 0x14) on its joint 0, 14 up, turned to point up, 30
+        // ticks before every shot recorded, all of them up: sp_pacman_lw_fx 455 / 575, the FX sweep's sp_lw 482, sp_lw_air 497. Out to the sides is
+        // unrecorded with the effect log: the same request, Tier 4; claim sm4sh.pacman.hydrant-water-fx)
+        art_code_fx(w, e, S4CODE_FOLLOW, 0x03310014u, 0, v3(0.0F, HY_WATER_UP, 0.0F), v3(-90.0F, 0.0F, 0.0F));
         *ret = 0;
         return true;
     case SYS(0x20, 0x2710): hy_shoot(w, e); *ret = 1; return true;
@@ -583,12 +613,15 @@ static bool hy_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u3
 static void hw_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
-    (void)w;
     if (x->status != 0) x->speed[0] = x->speed[1] = 0.0F;
     e->posture.pos.x += x->speed[0];
     e->posture.pos.y += x->speed[1];
     e->kin.ch[KIN_SELF] = v3(x->speed[0], x->speed[1], 0.0F);
     x->situation = 2;
+    // its splash every 10 ticks of its flight where it is (hy_shoot asks the first; sp_pacman_lw_fx 494, 504, 514 at 13.5 a step up)
+    const s32 age = (s32)x->status_frame;
+    if (x->status == 0 && age > 0 && age % 10 == 0 && (f32)age == x->status_frame)
+        art_code_fx(w, e, S4CODE_PLACE, 0x0331000Bu, S4CODE_JOINT_WORLD, e->posture.pos, v3(0.0F, 0.0F, 0.0F));
 }
 
 static void hw_contact(World *w, Entity *e)
@@ -926,6 +959,148 @@ static bool hh_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u3
     }
 }
 
+// --- Mario's F.L.U.D.D.: the pump's shots and its water (pump.mscsb, pumpwater.mscsb: kind 3; the pump's parameters vl group 18, the water's 19, the custom
+// variant's row; claims sm4sh.mario.pumpwater-*; task R2-S4-ARTICLES, recordings sp_mario_lw_shoot / _shoot_mid / _shoot_air) ---
+// The pump stays a prop (sm4sh_match.c kPropArticles: drawn in his hand), so what its MSC does in its status 1 runs here on Mario's side: its init sets the
+// nozzle's angle to column 0 (12 degrees) and its count and timer to 0; each tick its exec steps the angle toward the stick's aim (up 12 + (column 1 - 12)
+// y, 50 at the top; down 12 + (-column 2 - 12) |y|, -18 at the bottom) by at most column 3 (1.9), and its main counts the timer down and, at 0 or
+// under, makes its article 0 (the water: sys 0x20 0x2710), sets the timer to column 6 (5) and counts the shot, to column 5 (8) shots: 529, 534 .. 564
+// for the shoot's first tick 529. The water's first record: 8.6 a tick (column 0 + column 1 x the charge's ratio, Mario's int 0x10000083 over 80;
+// 4.3 + 4.3 at the full charge, 5.536 at 23 / 80) along the nozzle's angle and the pose's turn at that shot (kPwAim), from a place off Mario that is
+// his pose's and a spread of the game's (kPwFwd / kPwUp: the mean of the two ground recordings, which scatter by up to 1 unit at the same shot; claim
+// sm4sh.mario.pumpwater-place); each tick on, column 2 (0.17) less upward speed, then the move. Its main counts its int 4 (life: column 4, 12) down,
+// twice on the tick it is made (10 on its first record), and goes to status 2 (the vanish) at 0; a hit of its box (it hits on, no stop) or a stage
+// touch is its status 1 (the splash) on the next main; both stand 5 frames and go. Its box (motion 0's script: 0 %, 55 degrees, wkb 50, radius 4)
+// takes column 7 (55) x the ratio, truncated, on its base knockback (55 at the full charge, 15 at 23 / 80: the push the flinchless-box rule gives).
+#define PW_ARTICLE 43   // (the sim's number for the pump's article 0: sm4sh_match.c)
+#define PW_PUMP_GROUP 18
+#define MARIO_LW_SHOOT 0x158
+enum { PP_COL_ANGLE = 0, PP_COL_UP = 1, PP_COL_DOWN = 2, PP_COL_STEP = 3, PP_COL_NUM = 5, PP_COL_SPAN = 6 };
+enum { PW_COL_SPEED = 0, PW_COL_SPEED_ADD = 1, PW_COL_GRAV = 2, PW_COL_REACTION = 7 };
+#define PW_ST_SPLASH 1
+#define PW_RATIO 0      // (the water's instance float 0: its charge's ratio, which its pump gave it)
+#define PW_BKB_SET 9    // (its instance int 9: its box's reaction added)
+#define PW_AGE 10       // (its instance int 10: it has moved (the tick it is made shows it unmoved))
+// The shots' turn off the nozzle's angle (the angle of the first record's speed less 12: sp_mario_lw_shoot, _shoot_mid and _shoot_air agree within 0.13)
+// and their place off Mario's (after his move that tick), by the shot's number
+static const f32 kPwAim[8] = { -7.536F, -7.497F, -7.1F, -5.445F, -6.575F, -6.74F, -6.314F, -6.84F };
+static const f32 kPwFwd[8] = { 12.24F, 10.15F, 13.31F, 11.11F, 12.41F, 11.87F, 12.35F, 12.21F };
+static const f32 kPwUp[8] = { 9.785F, 9.30F, 10.75F, 9.97F, 10.11F, 10.04F, 9.88F, 9.765F };
+
+static f32 pp_param(World *w, Entity *o, u32 k)
+{
+    const Sm4shChar *ch = sm4sh_char(w, o);
+    if (PW_PUMP_GROUP >= ch->nvl) return 0.0F;
+    const Sm4shVlGroup *g = &ch->vl[PW_PUMP_GROUP];
+    u32 row = sm4sh_cext(o)->mw.variant < g->count ? sm4sh_cext(o)->mw.variant : 0;
+    return g->v && k < g->per ? sm4sh_vl(w, o, ch, PW_PUMP_GROUP, row * g->per + k) : 0.0F;
+}
+
+// The charge's push on its box's base knockback (the game's code), once its box is up
+static void pw_reaction(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    Hitbox *hb = &e->hit.hb[0];
+    if (x->iint[PW_BKB_SET] || hb->state == SM_HB_OFF) return;
+    hb->bkb += (f32)(s32)(sm4sh_art_param(w, e, PW_COL_REACTION) * x->ifloat[PW_RATIO]);   // (truncated: 15 at 23 / 80, the pushes 1.97066 and 1.28236 are 0.03 cos 55 a unit apart)
+    x->iint[PW_BKB_SET] = 1;
+}
+
+void sm4sh_artm_pump_start(World *w, Entity *owner)
+{
+    Sm4shMscWork *m = &sm4sh_ext(owner)->mw;
+    m->pump_on = 1;
+    m->pump_n = 0;
+    m->pump_t = 0;
+    m->pump_angle = pp_param(w, owner, PP_COL_ANGLE);
+}
+
+static void pw_shoot(World *w, Entity *o)
+{
+    Sm4shMscWork *m = &sm4sh_ext(o)->mw;
+    s32 k = m->pump_n > 7 ? 7 : m->pump_n;
+    sm4sh_weapon_generate(w, o, PW_ARTICLE);
+    Entity *wt = NULL;
+    for (s32 i = w->nentities - 1; i >= 0 && !wt; i--) {   // (the one just made: the newest unplaced water of this owner)
+        Entity *v = &w->entities[i];
+        if (!sm4sh_is_weapon(v) || sm4sh_wext(v)->removed || !sm4sh_wext(v)->created || article_owner(w, v) != o) continue;
+        const Sm4shWeaponDef *vd = sm4sh_weapon_def(w, v);
+        if (vd && vd->art == S4ART_PWATER && !sm4sh_wext(v)->iint[PW_AGE] && sm4sh_wext(v)->ifloat[PW_RATIO] == 0.0F) wt = v;
+    }
+    if (!wt) return;
+    Sm4shWeaponExt *x = sm4sh_wext(wt);
+    f32 r = m->pump_ratio, lr = (f32)o->posture.facing, sn, cs;
+    f32 sp = sm4sh_art_param(w, wt, PW_COL_SPEED) + sm4sh_art_param(w, wt, PW_COL_SPEED_ADD) * r;
+    sm4sh_sincos((m->pump_angle + kPwAim[k]) * 0.0174532925F, &sn, &cs);
+    x->lr = (s8)o->posture.facing;
+    wt->posture.facing = x->lr;
+    x->speed[0] = sp * cs * lr;
+    x->speed[1] = sp * sn;
+    x->ifloat[PW_RATIO] = r > 0.0F ? r : 1e-6F;
+    x->situation = 2;
+    wt->posture.pos = wt->posture.pos_prev = v3(o->posture.pos.x + kPwFwd[k] * lr, o->posture.pos.y + kPwUp[k], o->posture.pos.z);
+    pw_reaction(w, wt);
+}
+
+void sm4sh_artm_pump_step(World *w, Entity *o)
+{
+    Sm4shExt *ox = sm4sh_ext(o);
+    Sm4shMscWork *m = &ox->mw;
+    if (!m->pump_on) return;
+    if (ox->status != MARIO_LW_SHOOT || strcmp(sm4sh_char(w, o)->base.name, "mario")) {   // (the pump goes with the shoot)
+        m->pump_on = 0;
+        return;
+    }
+    if (ox->status_age > 0) {   // (the exec: not on the tick its init ran, which set the angle; it runs before the main from the next)
+        f32 y = ox->pad.stick[1], a0 = pp_param(w, o, PP_COL_ANGLE), t, st = pp_param(w, o, PP_COL_STEP);
+        t = y >= 0.0F ? a0 + (pp_param(w, o, PP_COL_UP) - a0) * y : a0 + (-pp_param(w, o, PP_COL_DOWN) - a0) * -y;
+        f32 dd = t - m->pump_angle;
+        m->pump_angle += dd > st ? st : dd < -st ? -st : dd;
+    }
+    if ((f32)m->pump_n >= pp_param(w, o, PP_COL_NUM)) return;
+    if (--m->pump_t > 0) return;
+    pw_shoot(w, o);
+    m->pump_t = (s8)pp_param(w, o, PP_COL_SPAN);
+    m->pump_n++;
+}
+
+static void pw_move(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->iint[PW_AGE] = 1;
+    if (x->speed[0] != 0.0F || x->speed[1] != 0.0F) {   // (the splash and the vanish stand: their speed is gone after the main that began them)
+        x->speed[1] -= sm4sh_art_param(w, e, PW_COL_GRAV);
+        e->posture.pos.x += x->speed[0];
+        e->posture.pos.y += x->speed[1];
+    }
+    e->kin.ch[KIN_SELF] = v3(x->speed[0], x->speed[1], 0.0F);
+    x->situation = 2;
+}
+
+static void pw_contact(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    f32 hy;
+    if (x->status == 0 && sm4sh_weapon_floor_cross(w, (Vec2){ e->posture.pos_prev.x, e->posture.pos_prev.y }, (Vec2){ e->posture.pos.x, e->posture.pos.y }, &hy))
+        x->touch |= 8;
+    if (x->status == 0) x->touch |= sm4sh_weapon_stage_touch(w, e) & 6;
+    if (sm4sh_weapon_out_of_blast(w, (Vec2){ e->posture.pos.x, e->posture.pos.y })) x->removed = 1;
+}
+
+static bool pw_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u32 *ret)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    (void)w, (void)a, (void)n;
+    switch (SYS(id, sel)) {
+    case SYS(0x2E, 0x2726): *ret = x->hit_any; x->hit_any = 0; return true;   // its box hit since its last main: the splash
+    case SYS(0x1A, 0x2722): *ret = x->touch != 0; x->touch = 0; return true;   // a stage touch: the splash
+    case SYS(0x11, 0xA): { f32 v = x->speed[0]; u32 u; memcpy(&u, &v, sizeof u); *ret = u; return true; }   // KineticModule: its speed (its main turns its
+    case SYS(0x11, 0xB): { f32 v = x->speed[1]; u32 u; memcpy(&u, &v, sizeof u); *ret = u; return true; }   //  model along it: presentation)
+    case SYS(0x14, 4): return true;   // (its rotation: presentation)
+    default: return false;
+    }
+}
+
 // --- the hooks (sm4sh_art_dhj.c forwards) ---
 void sm4sh_artm_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDef *d)
 {
@@ -938,6 +1113,10 @@ void sm4sh_artm_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDe
     if (d->art == S4ART_GRENADE) gl_generate(w, e, owner);
     if (d->art == S4ART_GBOMB) gb_generate(w, e, owner);
     if (d->art == S4ART_HOOP) hh_generate(w, e, owner);
+    if (d->art == S4ART_PWATER) {   // (placed and sent off by its pump: pw_shoot)
+        sm4sh_wext(e)->speed[0] = sm4sh_wext(e)->speed[1] = 0.0F;
+        sm4sh_wext(e)->situation = 2;
+    }
     if (d->art == S4ART_HWATER) {   // (placed and sent off by its hydrant: hy_shoot)
         sm4sh_wext(e)->speed[0] = sm4sh_wext(e)->speed[1] = 0.0F;
         sm4sh_wext(e)->situation = 2;
@@ -980,6 +1159,10 @@ bool sm4sh_artm_move(World *w, Entity *e, const Sm4shWeaponDef *d)
         hw_move(w, e);
         return true;
     }
+    if (d->art == S4ART_PWATER) {
+        pw_move(w, e);
+        return true;
+    }
     if (d->art == S4ART_ASHOOTER || d->art == S4ART_HKNUCKLE) {
         rk_move(w, e);
         return true;
@@ -1017,6 +1200,10 @@ bool sm4sh_artm_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
         hw_contact(w, e);
         return true;
     }
+    if (d->art == S4ART_PWATER) {
+        pw_contact(w, e);
+        return true;
+    }
     if (d->art == S4ART_ASHOOTER || d->art == S4ART_HKNUCKLE) {
         rk_contact(w, e, d);
         return true;
@@ -1041,6 +1228,10 @@ bool sm4sh_artm_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
 bool sm4sh_artm_resolve(World *w, Entity *e, const Sm4shWeaponDef *d)
 {
     if (d->art == S4ART_CANNON) return cb_resolve(w, e);
+    if (d->art == S4ART_PWATER) {   // (on through its hit, no stop; its next main reads the hit: the splash)
+        sm4sh_wext(e)->hit_any = 1;
+        return true;
+    }
     if (d->art == S4ART_BREATH || d->art == S4ART_YSTAR || d->art == S4ART_HYDRANT || d->art == S4ART_HWATER || d->art == S4ART_ASHOOTER || d->art == S4ART_HOOP) return true;   // (no stop, on through what it hits)
     (void)w, (void)e;
     return d->art == S4ART_ILLUSION;   // (no stop, on through its hit: sp_fox_s_illusion 421 .. 424)
@@ -1055,6 +1246,7 @@ bool sm4sh_artm_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     if (d && d->art == S4ART_BREATH) return br_sys(c->w, c->e, id, sel, a, n, ret);
     if (d && d->art == S4ART_HYDRANT) return hy_sys(c->w, c->e, id, sel, a, n, ret);
     if (d && d->art == S4ART_HWATER) return hw_sys(c->w, c->e, id, sel, a, n, ret);
+    if (d && d->art == S4ART_PWATER) return pw_sys(c->w, c->e, id, sel, a, n, ret);
     if (d && (d->art == S4ART_ASHOOTER || d->art == S4ART_HKNUCKLE)) return rk_sys(c->w, c->e, id, sel, a, n, ret);
     if (d && (d->art == S4ART_GRENADE || d->art == S4ART_GBOMB)) return gl_sys(c->w, c->e, id, sel, a, n, ret);
     if (d && d->art == S4ART_HOOP) return hh_sys(c->w, c->e, id, sel, a, n, ret);

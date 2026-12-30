@@ -1,0 +1,26 @@
+# The jab reset, then the get-up attack hitting: as hits_down_attack_wait.txt, port 1 lies face down (DownWaitD from tick
+# 287). Port 0 walks up to it and jabs it on the floor at 38%: a weak hit on a downed fighter is DownDamageD
+# (ftCo_DownDamage.c:ftCo_8009F0F0, under ftCommonData x428 damage), which goes back to DownWaitD. Port 1 then
+# presses A in the two frames of DownWaitD left: its get-up attack (DownAttackD) hits port 0 (tick 342), who lands
+# face up (DownBoundU, DownWaitU) and presses A at tick 400: DownAttackU.
+fighters fox fox
+stage last
+skip_entry
+items off
+percent 1 20
+
+126 1 - -127 0
+130 0 - 127 0
+134 1 - 0 0
+146 0 - 0 0
+200 0 - 0 0 0 127
+202 0 - 0 0 0 0
+240 0 - 60 0
+268 0 - 0 0
+300 0 A 0 0
+301 0 - 0 0
+318 1 A 0 0
+319 1 - 0 0
+400 0 A 0 0
+401 0 - 0 0
+470 0 - 0 0

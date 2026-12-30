@@ -620,6 +620,7 @@ static void prp_collide(World *w, Entity *e);
 static bool prp_change_status(World *w, Entity *owner, s32 article_id, s32 status);
 static void prp_wpn_motion(World *w, Entity *e, u64 motion, f32 frame, f32 rate, bool inherit);
 static bool prp_change_motion(World *w, Entity *owner, s32 article_id, u64 motion);
+#define ULT_WK_MARIOD_CAPSULEBLOCK 0x100DB   // WEAPON_KIND_MARIOD_CAPSULEBLOCK | 0x10000: Dr. Mario's entrance pill stack, whose one motion is "entry" (not entry_l / entry_r)
 static bool entp_kind(s32 kind)
 {
     for (u32 i = 0; i < SM_ARRAY_COUNT(kWeaponsEntry); i++)
@@ -1060,7 +1061,7 @@ static Entity *article_generate(World *w, Entity *owner, s32 article_id)
     const UltChar *c = ult_char(w, owner);
     const UltChar *kd = ult_kirby_donor(w, owner);   // (Kirby with a copy ability makes the donor's articles: the ids are the donor's own, FIGHTER_<DONOR>_GENERATE_ARTICLE_*; claim ult.kirby.copy-articles)
     const char *fname = kd ? kd->base.name : c->base.name;
-    if (!kd && !strcmp(c->base.name, "pickel") && article_id != ULT_PICKEL_ARTICLE_PUSHOBJECT) return ult_pkobj_generate(w, owner, article_id);   // (ult_pickel_obj.c; the throws' piston is a table weapon, ult_article_scripted.inc)
+    if (!kd && !strcmp(c->base.name, "pickel") && article_id != ULT_PICKEL_ARTICLE_PUSHOBJECT && article_id >= 0) return ult_pkobj_generate(w, owner, article_id);   // (ult_pickel_obj.c; the throws' piston is a table weapon, ult_article_scripted.inc)
     const UltWeaponDef *d = NULL;
     for (u32 i = 0; i < SM_ARRAY_COUNT(kWeapons); i++)
         if (!strcmp(kWeapons[i].fighter, fname) && kWeapons[i].article_id == article_id) d = &kWeapons[i];
@@ -3763,6 +3764,35 @@ static void gordo_make(World *w, Entity *owner, Entity *e)
     set_status(w, e, ULT_WS_GORDO_START);
 }
 
+// Held (START), the Gordo rides King Dedede's Throw joint: its node is the joint's place less -6.4256 along the joint's y axis and 0.2222 along its z (the joint's frame,
+// scale included), so the ball's centre sits on the joint and the toss lifts it to y 20 and drops it in front of the hammer (sp_dedede_gordo 322 .. 348 within 1.5, most
+// within 0.3; before PT1228 it stayed where it was made, PT1228 Dedede note 3; claim ult.gordo.held-throw-joint). The offset is kept for the draw (ult_gordo_held).
+#define GD_HELD_X(a) ((a)->pkf[4])
+#define GD_HELD_Y(a) ((a)->pkf[5])
+static void gordo_held_place(World *w, Entity *e, const Entity *own)
+{
+    const UltChar *oc = ult_char(w, own);
+    Mat43 m[SM_MAX_BONES];
+    const u32 nb = ult_pose_world(w, own, m);
+    for (u32 b = 0; b < nb && b < oc->skel.njoints; b++) {
+        if (oc->bone_hash[b] != H("throw")) continue;
+        UltArticle *a = ult_art(e);
+        GD_HELD_X(a) = -6.4256F * m[b].m[1][0] + 0.2222F * m[b].m[2][0];
+        GD_HELD_Y(a) = -6.4256F * m[b].m[1][1] + 0.2222F * m[b].m[2][1];
+        e->posture.pos = v3(m[b].m[3][0] + GD_HELD_X(a), m[b].m[3][1] + GD_HELD_Y(a), 0.0F);
+        return;
+    }
+}
+
+bool ult_gordo_held(const Entity *e, f32 off[2])
+{
+    if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || e->art.kind != ULT_WK_DEDEDE_GORDO) return false;
+    const UltArticle *a = ult_cart(e);
+    if (a->status != ULT_WS_GORDO_START || (GD_HELD_X(a) == 0.0F && GD_HELD_Y(a) == 0.0F)) return false;
+    off[0] = GD_HELD_X(a), off[1] = GD_HELD_Y(a);
+    return true;
+}
+
 static void gordo_status(World *w, Entity *e, s32 status)
 {
     UltArticle *a = ult_art(e);
@@ -3836,6 +3866,7 @@ static void gordo_act(World *w, Entity *e)
         // air where the hand had been for the match (the fuzzer's obj_stuck / obj_long_lived 173). Claim ult.gordo.held-cut
         const Entity *own = world_entity(w, e->art.spawner);
         if (!own || own->kind != SM_KIND_FIGHTER || ult_cext(own)->status != UST_SPECIAL_S) { remove_weapon(w, e); return; }
+        gordo_held_place(w, e, own);
         a->frame += a->rate;
         script_step(w, e, &e->scripts[0], a->rate, a->frame - a->rate);
         return;
@@ -5664,7 +5695,7 @@ static void xart_status(World *w, Entity *e, s32 status)
         return;
     }
     if (cbf_kind(e->art.kind) || cpun_kind(e->art.kind) || zdein_kind(e->art.kind)) {
-        a->motion = zdein_kind(e->art.kind) ? 0 : entp_kind(e->art.kind) ? (e->posture.facing < 0 ? 0x7997fc339ULL : 0x76370fe5aULL) : cbf_kind(e->art.kind) ? 0x7997fc339ULL : 0xb9bdab986ULL;   // (entry_l; special_n_l: the status code's change_motion replaces it)
+        a->motion = zdein_kind(e->art.kind) ? 0 : entp_kind(e->art.kind) ? (e->art.kind == ULT_WK_MARIOD_CAPSULEBLOCK ? 0x52b219d70ULL : e->posture.facing < 0 ? 0x7997fc339ULL : 0x76370fe5aULL) : cbf_kind(e->art.kind) ? 0x7997fc339ULL : 0xb9bdab986ULL;   // (entry_l; special_n_l: the status code's change_motion replaces it)
         a->frame = 0.0F;
         return;
     }

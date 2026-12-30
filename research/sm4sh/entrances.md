@@ -164,3 +164,108 @@ As with S4-ENTRY2: S4-ENTRY1's body hide, the entrance weapon's turn and its tra
 several entrance weapons per fighter (Wii Fit Trainer's board and the kicked board: sm4sh_weapon_entry makes each), the article numbers in
 the one `kEntryArticles` table (an article per row, every branch's numbers), Wario's bike keeping the weapon root's turn, and the world feed
 waiting for the models a shot asks for (main.c feed_warm).
+
+## S4-ENTRY4 (2026-12-28): the playtest's entrance notes
+
+The player's 2026-12-28 round (voice notes, a sanitized build that loads slowly) on the Smash 4 entrances. Captures are headless quick matches
+of the normal build (`--quick --frames-out`, port 0 entering from tick 12 facing right, port 1 from 43 facing left; the player's solo matches
+start on the right, x = 60: the EntryL side), kept on the cache drive under `scratch/S4-ENTRY/`. The cache has the game's frames only for the
+pairs of the earlier passes (Meta Knight, Ness, Pac-Man, Villager, Wario, Mario, Luigi, Pikachu), not for Yoshi, Rosalina, Sonic, Cloud, Diddy
+Kong or Zero Suit Samus.
+
+Shared cause, fixed once: **the entrance props were not part of the loading screen's wait** (claim sm4sh.entry.prop-load). The match's model
+requests counted the fighters and the stage; a prop was asked for at its first drawn frame (or, from S4-ENTRY1, at the first drawn frame of its
+owner), so a slow load brought it in after the entrance was over. Every row of `kEntryArticles` is now a request of the loading screen
+(`tools_app_entry_props`).
+
+| Fighter | Result | What |
+|---|---|---|
+| Mario | partly | The pipe is there on every headless run of the normal build (rises, he jumps out, gone at frame 80); the playtest's missing pipe is the slow-load cause above. Not run on a slow build here. |
+| Yoshi | fixed | The egg stood with his face poking out of its top and no shell burst: his face meshes are hidden with the egg (claim sm4sh.yoshi.egg-hide) and `unk_0A539357`, the shell's burst effect (0x3070027), is a follow request now (claim sm4sh.fx.follow-0a539357). Before / after: `y2.png`, `y3.png` (ticks 12 .. 46). |
+| Rosalina and Luma | partly | Two Lumas: the partner is not drawn through her entrance any more (claim sm4sh.entry.tico-hidden). The Luma froze on its last idle frame after 160 ticks (motions without loop flags: claim sm4sh.tico.loops, sim change; the idle clip lifts it off the floor, which the frozen last frame did not); its eyes are **not fixed**: the face meshes now follow its material animations but Tico_Openblink draws nothing (claim sm4sh.tico.eyes). |
+| Diddy Kong | not reproduced | 150 entrance ticks, every frame compared with its neighbours (also with the display's interpolation, three frames a tick): no frame differs from both neighbours while they agree, the barrel and its pieces go at frame 44 and stay gone. The slow-load cause is the likeliest source of "sometimes" (the barrel's model arriving mid-entrance) and is covered by the wait above. |
+| Pac-Man | not reproduced | A frame of an earlier effect at the entrance did not show in a fresh match (frames 10 .. 27). The note says other fighters have it too, which points at a state the player's process carries from the match before (effect or particle pools between matches), not at a fighter; it needs two matches in one process to see and was not done. His eyes' shine is not looked at. |
+| Meta Knight | not done | The tornado and the rings differ from the game's frames (gfx_entry_metaknight_mewtwo k40 .. 84): the game's rings are flat and centred on him, ours are wide and shifted to one side from about tick 58. The effect is one request (`Graphic_Effect2(0x3170021 ...)`, frame 0); where its emitters' offsets or its joint go wrong was not found. |
+| Villager | partly | His entrance's sounds are the script's nine, in order and on frame; no sound looked wrong against the script. His results pose now shows the shovel (his body's changer 0 state 1, claim sm4sh.murabito.tools-meshes) and a fossil (the `furniture` model's furniture02, drawn in the left hand: placement is a guess, claim sm4sh.murabito.fossil-draw, no Cemu frame of the pose) |
+
+| Meta Knight | not done | The tornado and the rings differ from the game's frames (gfx_entry_metaknight_mewtwo k40 .. 84): the game's rings are flat and centred on him, ours are wide and shifted to one side from about tick 58. The effect is one request (`Graphic_Effect2(0x3170021 ...)`, frame 0); where its emitters' offsets or its joint go wrong was not found. R2-S4-MK (2026-12-28) tried the effect model's skeleton: EffMetaknightEntry's palette at frame 50 has the root scaled (2.4, 0.5, 2.4) and the wind and ring joints translated 5 .. 50 units; playing it with the children not inheriting the parent's scale (Maya-style segment scale compensation) gave a narrower, centred stack of rings but no tall column and no rings at the top; keeping the scale but not scaling the children's translation was worse. Neither matches the game (frames beside ours, ticks 40 .. 64), nothing kept. Still open: the game's column is two to three times taller than ours and its rings are narrow and centred. |
+| Villager | not done | His entrance's sounds are the script's nine, in order and on frame (`SM_SFX_LOG`: Appear03, Appear01, jump01, Landing01, step, step, Appear02, step, step); no sound looked wrong against the script. His results pose without the shovel and the fossil: his Win2 makes article 18, which has no folder or clip of its own, and his body's changer 0 (the shovel, scoop, axe meshes) has no row in `kSm4shChangers`; the state order is not known. |
+| Wario | not done | The bike's explosion and landing match the game's frames; the frames of the game's arrival (the bike coming in from the side) are not in the cache, so which way it should come from was not judged. |
+| Zero Suit Samus | not done | Her boots' effect (0x319000F on joints 11 and 7, offset (-1, -0.7, 0)) stands at her feet in ours; no game frame to say which one the player saw. The ponytail was not looked at. |
+| Ness | not done | No look at his effect placement (the game's frames are in `gfx_entry_ness_pacman`; not compared). |
+| Cloud | not a bug (script) | Four sounds at frames 15, 28, 37 and 53 (Appear01, Appear01_02, Appear02, Appear03: the script's own); the first two sound alike. Ultimate's is ULT-ENTRY-FX's. |
+| Sonic | not done | The ball's effects are 0x3210004 (frame 0, ended at frame 39 by `Terminate_Graphic_Effect(.., 0, 1)`), 0x3210003 (frame 14, never ended by the script) and 0x3210005 (ended, never started); ours ends the blue glow by about tick 54. Whether the game ends them sooner (the Terminate's third argument is read as 'fade') was not settled. |
+
+## R2-S4-ENTRY2 (2026-12-28): round 2, against fresh Cemu captures
+
+Cemu (headless) recorded `tests/sm4sh/gfx_entry_szerosuit_sonic`, `gfx_entry_rosetta_cloud`, `gfx_entry_samus_wario` (frames 8 .. 300 each, in `$SM_CACHE_DIR/sidebyside/sm4sh/`) and, with the effect / sound log (`run_probe.py --fxlog`), those and `gfx_entry_ness_pacman`; `gfx_entry_diddy_mario` is a new scenario with its frames captured. Ours: the app headless (`cap.sh`-style `--frames-out`) and `sm4shsim_fx --entry-weapons --fx-sweep` on the game's trace.
+
+| Fighter | Result | What |
+|---|---|---|
+| Mario (pipe) | confirmed | `SM_SLOW_LOAD_MS=N` (models.c) delays every Smash 4 import by N ms; at 3 s and at 15 s per import the pipe rises, he jumps out, it goes at frame 80. |
+| Sonic | fixed | The blue sphere lingered to the end of the entrance: the off command had no left id (claim sm4sh.fx.off-kind-left), so Terminate_Graphic_Effect never reached a left-facing fighter. The game's slot ends at tick 91, ours at 88 now. Affects every left-facing fighter's terminates. |
+| Wario | partly | Same fix (the bike exhaust 0316000A: game ends 101, ours 97). The bike's heading: ours matches the game's frames for port 1 (EntryL, the player's side) and port 0 is its mirror, so no change. Not done: the game's two 0x316001D follows (z +-10 on the bike at tick 43, live to 163), absent in ours. |
+| Rosalina | partly | One Luma in the game and in ours (the partner is hidden). Left: ours draws it lower than the game's frames (claim sm4sh.tico.entry-rest has the game's item positions); eyes not fixed. |
+| Zero Suit Samus | not fixed | Requests match the game's (0319000F on joints 11 and 7, 0319001D twice on 2000). The game's burner glows sit tight under the Gunship's engines; ours are not drawn (joint 2000 stays at the article's place). Riding the root drew them 0.45 hull widths too low, reverted (claim sm4sh.entry.gunship-burner-joint). The ponytail was not looked at. |
+| Ness | not done | Requests not compared beyond the frames: the portal, explosion and smoke match in place; ours' first fireball is whiter and larger. |
+| Cloud | not a bug | The game's script sounds (Cemu): 0C630066, 74, 67, 68 at frames 16, 29, 38, 54, each once; ours plays the same four once each at the same spacing. |
+| Diddy Kong, Pac-Man (stale frame) | not reproduced | The app has no way to run two matches in one headless run; the session had 15 matches back to back (`match_count`), the effects layer is rebuilt per match (effects.c drop_match / build_sm4sh). Not found. |
+| Pac-Man (eyes) | not fixed | The eye meshes (material flags 9ae11165, textures 40180023 / 40180023 / 40180022, second layer from the shader's color2 = 1) draw grey-blue squint shapes, not dark eyes; taking the second layer from another texture slot changed nothing. |
+| `gfx_entry_rosetta_pikmin` | fixed | Alone, it failed on the Luma item (kind 154, ticks 12 .. 31) and the idle pose capsules; `sp_rosetta_*` already ignore both. The full suite never ran it (gfx_* only run when SUITE_ONLY names them), so it "passed" there. suite.sh's `gfx_entry_rosetta_*` ignores the same. |
+
+## R3-S4-MK (2026-12-28)
+
+Meta Knight's air Mach Tornado against Cemu (sp_metaknight_n_air ticks 404 .. 470, frames in the cache): the request is the same (follow, joint 1, flag 32768, size 1, 0x03170013 at 416 in the game's log), but the picture differs: the game's wind is soft, translucent horizontal bands with grey dust puffs at its foot and Meta Knight inside it; ours is a wider, opaque striped column with ragged edges, his head and sword above it, and no puffs. Same family as the entrance rings (an effect model whose root is scaled and whose children are translated: EffMetaknightMachTornado's wind meshes are blended, vertex colour alpha 0x2A, texture 128x128 with vertical streaks); not fixed, the effect-model skeleton / material path (sm4sh_vfx.c model_pose, sm4sh_stage_eval) is the next place to look. The jab's doubled sound is the game's own script: its Attack100 loop plays _01 on frame 18 and again on frame 1 of the next loop, 5 ticks apart (Cemu log), and ours plays the same ticks.
+
+## R4-S4-MK (2026-12-28)
+
+Shield bubble: the fighter inside now shows lit (the subtractive emitter's camera pull dropped, claim sm4sh.fx.sub-camera-offset); ports 2-4 have the game's colours (blue, orange, green, from tests/sm4sh/gfx_shield_ports); CPU shields stay untinted. Left: the game's rim has a thin white-hot core and a darker inside (ours' inner swirls are stronger); team colours wait for team battles. Meta Knight's jab sounds match the game call for call up to 471; after that a sim difference (sm4sh.metaknight.jab-ledge-push) moves them. Mach Tornado (sm4sh.metaknight.mach-tornado-look) and Sheik's pale frames before Vanish (sm4sh.sheik.vanish-white-body) are recorded, not fixed. Meta Knight's cape in guard and roll matches the game's frames; his roll's burst differs (the game's is a small star sparkle, ours long white streaks), not looked into.
+
+## R3-S4-ENTRY (2026-12-28): round 3, against the cached Cemu frames
+
+Ours drawn headless by the app (`--quick`, `--frames-out`, a fixed camera through `SM_MATCH_CAMERA` where the game's camera is known) beside the
+game's frames of the earlier recordings (`$SM_CACHE_DIR/sidebyside/sm4sh/gfx_entry_*`); no new Cemu run was needed (the frames of R2's pairs
+hold what these rows ask). Captures and notes are under `scratch/R3-S4-ENTRY/` on the cache drive.
+
+| Fighter | Result | What |
+|---|---|---|
+| Pac-Man (eyes) | fixed | Grey-blue squints before, black eyes now. The eye material (9ae11165) is the head's and the body's too; its colour map is one flat 0x13 0x14 0x13, and the shader's highlight (exponent 0.6, nearly constant) was a flat grey sheet over it. A flat dark map takes no highlight (claim sm4sh.model.flat-dark-eye). |
+| Zero Suit Samus (burners) | fixed | The green burner glows under the Gunship's engines were not drawn (joint 2000 stayed at the article's place, 60 below the floor): joint 2000 is now the ship's TransN bone for the Gunship, and the request's offset is x 0.1 and its size x 0.5 (claim sm4sh.entry.gunship-burner-joint). Short green cones under the engines as in the game's frames 94 .. 104. Samus's capsule and Wario's bike blast also ask joint 2000 and were left on the article's place (their frames match). |
+| Zero Suit Samus (ponytail) | looked at, no change | Ours against the game's frames (k108 .. 120): the ponytail streams up and back as she falls, in the same places; its colour is a little browner than the game's gold (the hair tint, claim sm4sh.model.color-gain; not changed). |
+| Rosalina's Luma (place) | fixed | The entrance Luma's clip put its hip about 4 short of the item row's place and bobbing; its HipN now eases onto (6.69 in front, 5.41 up) from frame 38 and holds (claim sm4sh.tico.entry-rest). The follow Luma after the entrance (sim) floats at the game's place since R4-LUMA (below). |
+| Rosalina's Luma (eyes) | not a bug | The eyes draw (black ovals with a glint) when its face is seen; at rest it faces away from the camera in the game as well. Claim sm4sh.tico.eyes. |
+| Ness (first PK Fire) | not done | One effect, PtcNessEntry (0x30D000C): its 15 emitters. The big smooth white-yellow ball of ours at ticks 20 .. 24 is emitter 11 (NessEntryHaretsuB, additive, scale 20) over emitter 13 (fire1, the 3-texture flame); the game's frame shows the same white core with flame tongues and orange sooner. Where ours is "whiter and bigger" was not pinned to an emitter's colour or scale; nothing changed. |
+| Wario (bike) | not done | The two 0x316001D follows (z +-10, tick 43 .. 163) the Cemu fxlog shows are not requested by anything we run (no entrance effect script for EntryL, and `sm4shtool wscripts` shows only the bike's game scripts, not its effect scripts). |
+| Diddy Kong flicker, Pac-Man's leftover effect | tool built, see below | `tools/dev/backtoback.py`. |
+
+Back to back: `tools/dev/backtoback.py` (with `$SM_SHOT_MATCH_NAME`, main.c) plays N matches of one fighter pair in one headless `--bot-room` run, takes a picture of
+each of every match's first ticks, and reports one-frame flickers and ticks where a later match differs from the first. Diddy Kong against Pac-Man, three matches,
+160 ticks each: no flicker, and the later matches' pictures equal the first's apart from the HUD's tick counter and sparks. The player's flicker and leftover effect were NOT
+reproduced (so not fixed); the pair, stage and fighters were the bot room's, not the player's 15-match session, which may need other fighters before them.
+
+## R4-LUMA (2026-12-28): the follow Luma's place, Smash 4 and Ultimate
+
+The player asked for the Luma's place to be fixed in both games. Recorded `tests/sm4sh/sp_rosetta_luma_follow` (Cemu, headless) and
+`tests/ultimate/sp_rosetta_luma_follow` (Eden, headless): her entrance, standing, walking, dash and run, turn, turn dash, jumps, fast fall,
+landings, crouch and shield. `tools/luma_place.py` compares the Luma's item row (Smash 4 kind 154, Ultimate 230) with ours relative to
+her; the ctest `tools_luma_place` runs it on both scenarios (sm4shsim spawns the Luma with `#! bodies` and writes its item row).
+
+| Fighter | Result | What |
+|---|---|---|
+| Rosalina's Luma (Smash 4, follow) | fixed | It was 8 in front at her height, on the floor. Now 6.7 in front and 5.4 up, floating, by the law it shares with Ultimate's (Smash 4's limit 3.0), lower in her dash, run and crouch, still in her shield, carried by its FollowTurn clip in her turn (claims sm4sh.tico.follow-*). 948 ticks, worst 0.11. |
+| Rosalina's Luma (Smash 4, entrance) | fixed | The companion's own place through the entrance is the game's recorded path (claim sm4sh.tico.entry-path; the Luma drawn there is still the entrance's prop). |
+| Rosalina's Luma (Ultimate) | fixed, two parts left | Its entrance path (7.4 off before), crouch (4.7), shield (0.6) and turn (4.1) are now the game's to 0.09 (claims ult.tico.*); the suite compares the Luma from the entrance on in the sp_rosetta_nrm_* scenarios. Left: its walk start and stop (0.27, 0.62 at one tick: divergence ult.tico.walk-start) and its turn dash after the delay (1.5: ult.tico.turn-dash). |
+
+
+## R4-S4-ENTRY (2026-12-28): round 4
+
+Captures and notes under `scratch/R4-S4-ENTRY/` on the cache drive (`mk_cmp.png`: game, ours after, ours before; `ness_skip.png`; `vill/villager_win2_fossil.png`).
+
+| Fighter | Result | What |
+|---|---|---|
+| Meta Knight (rings) | fixed | EffMetaknightEntry's meshes are modelled in their bones' space (binds up to 1459 units off, meshes within 12 of the origin): drawn by the posed bone alone, the column is as tall as the game's and the rings narrow and centred on him (gfx_entry_metaknight_mewtwo 40 .. 80; claim sm4sh.fx.mk-entry-bone-space). Left: ours' column is somewhat wider and more opaque than the game's (material blend; same family as the air Mach Tornado, R4-S4-MK). |
+| Ness (first PK Fire) | not fixed | Per-emitter A/B of PtcNessEntry (one emitter left out at a time): the smooth white ball is the sum of three additive emitters (NessEntryHaretsu, NessEntryHaretsuB, fire1), not one; without HaretsuB the flame tongues show as in the game, but the game draws it too. No change made. Next: compare HaretsuB's texture-array slice choice and fire1's distortion (shader mode 2) against the game's frames 35 .. 40. |
+| Wario (bike) | fixed | The two PtcWarioBikeSpark (0x0316001D) follows the Cemu log shows at tick 43 (z -10 and +10, the second turned 180 degrees) are the game's code (in no ACMD or MSC): two kWeaponCode rows on the entrance bike only (prop 2). `sm4shsim_fx` asks them at 43 and they live 43 .. 163 as the game's slots do (claim sm4sh.wario.entry-bike-fx). |
+| Diddy Kong flicker, Pac-Man leftover | not reproduced | The bot room now plays a sequence (`$SM_BOTROOM_SEQ`, `backtoback.py --seq`): the player's exact orders (Diddy as match 15 after eleven Brawl and three Smash 4 fighters; Pac-Man as match 16 after fifteen Smash 4 fighters), with and without `--slow-load-ms 3000`. No one-frame flicker in matches 11, 15 or 16, and no effect left over in Pac-Man's match. |
+| Villager (results fossil) | read from data | Article 18 is the furniture (0x12 in both games' enums); Ultimate's win_2 ACMD shows mesh "02" of it, our furniture02. It rides LHaveN, which Win2 holds about 14 units off (buried) until frame 95 and brings into his raised left hand by 110. The draw already did this; the comment and claim sm4sh.murabito.fossil-draw now cite the data. |
+| Traces | recorded | gfx_entry_diddy_mario, gfx_entry_rosetta_cloud, gfx_entry_szerosuit_sonic recorded with Cemu (headless, 296 ticks each), copied to the main checkout's build-sim/sm4sh/. rosetta_cloud passes; diddy_mario and szerosuit_sonic differ on items (the entrance weapons, absent in the harness, as for the other gfx_entry pairs) and a few hurtbox ticks after 224. |

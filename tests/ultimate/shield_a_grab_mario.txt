@@ -1,0 +1,18 @@
+# shield + A grabs (EXT-SHIELDGRAB, an outside tester's "on Ultimate, shield + A or shield + grab doesn't grab"): Mario (port 0) stops
+# 8.6 from a no-input Fox as in hits_grab, raises the shield (R, 360) and presses A with R still held at 390, in GUARD: the game grabs
+# (CATCH 391, then CATCH_PULL / CAPTURE_PULLED: a "grab" event) though the button word shows no catch bit (0x8209), and throws forward
+# (stick toward Fox) at 430. Claim ult.input.shield-attack-catch. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/shield_a_grab_mario.txt out.jsonl --ticks 560
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+360 0 R 0 0
+390 0 RA 0 0
+392 0 R 0 0
+400 0 - 0 0
+430 0 - -1 0
+435 0 - 0 0

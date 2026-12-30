@@ -13,3 +13,7 @@ u32 xgamesim_mgame(s32 game);
 int xgamesim_hits_main(int argc, char **argv, GameDataPaths *gp);
 // xgamesim --camera ...: the mixed match's camera check, every host game (xgamesim_cam.c; its exit status).
 int xgamesim_cam_main(int argc, char **argv, GameDataPaths *gp);
+// xgamesim --stun ...: when a hit fighter can act again, same-game and cross-game (xgamesim_stun.c; its exit status).
+int xgamesim_stun_main(int argc, char **argv, GameDataPaths *gp);
+// xgamesim --throw ...: grabs and throws, same-game and cross-game, the held fighter's states (xgamesim_throw.c; its exit status).
+int xgamesim_throw_main(int argc, char **argv, GameDataPaths *gp);

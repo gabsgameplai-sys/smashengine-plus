@@ -1,0 +1,11 @@
+# Greninja jumps and taps B forward: the air press is a hold too, 0x153 at the release, 0x15B at the start's height rising 2, intangible two ticks. R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto --sndlog auto tests/sm4sh/sp_gekkouga_s_air_tap.txt out.jsonl --ticks 560
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+384 0 - 0 0
+392 0 B 1 0
+393 0 - 0 0

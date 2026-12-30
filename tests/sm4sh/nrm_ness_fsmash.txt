@@ -1,0 +1,12 @@
+# Ness's forward smash (R7-S4-NESSLUCAS, the 2026-12-28 playtest's "side smash doesn't have the bat"): Fox runs in and stops against Ness, who
+# forward-smashes at 600: the bat (his body's NormalBatM mesh, Model_Changer(1, 0) from AttackS4Start, (1, 1) at AttackS4's frame 49).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_ness_fsmash.txt out.jsonl --ticks 760
+fighters ness fox
+stage end
+items off
+
+500 1 - -1 0
+540 1 - 0 0
+600 0 A 1 0
+602 0 - 0 0
+# --ticks 760

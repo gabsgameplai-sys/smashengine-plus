@@ -91,7 +91,7 @@ static bool cp_check(u32 index, f32 *v)
 
 // ---- the hitbox / throw commands' arguments ---------------------------------------------------------------------------
 // Slot -> the command's argument (the words after the opcode and the marker, as sm4sh_hit.c reads them), its kind and range.
-// A Hitbox's arguments are listed in sm4sh_hit.c; Throw_Specifier's damage / angle / kbg / wkb / bkb are its words 2..6.
+// A Hitbox's arguments are listed in sm4sh_hit.c; Throw_Specifier's damage / angle / kbg / wkb / bkb are its words 2..6, its hitlag_mul word 9.
 typedef struct MoveSlot { const char *name; f32 lo, hi; u8 whole; } MoveSlot;
 static const MoveSlot kSlot[SM4SH_MOVE_SLOTS] = {
     { "damage", 0, 1000, 0 },       { "angle", -32768, 32767, 1 },  { "kb_growth", 0, 1000, 1 },   { "kb_weight", 0, 1000, 1 },

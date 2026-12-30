@@ -1,0 +1,19 @@
+# R4-S4-MK: four humans (ports 0-3: mario, fox, pit, link; ports 1-3 "human" lines, the probe's second-human route) hold guard together
+# from tick 370 to 440 while standing at their spawn points: each shield bubble's tint by port (claim sm4sh.fx.shield-tint) against the
+# game's frames (ticks 372-444). Not a simulation test: a rendering reference.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_shield_ports.txt out.jsonl --ticks 450
+fighters mario fox pit link
+stage end
+items off
+human 1
+human 2
+human 3
+
+370 0 R 0 0
+370 1 R 0 0
+370 2 R 0 0
+370 3 R 0 0
+440 0 - 0 0
+440 1 - 0 0
+440 2 - 0 0
+440 3 - 0 0

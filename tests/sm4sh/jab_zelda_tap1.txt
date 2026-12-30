@@ -1,0 +1,13 @@
+# R5-S4-MOVES (2026-12-28): Zelda (port 0) jabs a standing no-input Fox (port 1): one tap at 414: the jab plays to its end, Wait at 469.
+# Her jab's three hits hold her motion at frames 10 / 12 / 14 with no attacker creep (its game script loops its boxes: claim sm4sh.hit.loop-plain); a press
+# lives its buffer ticks from the end of her stop (claim sm4sh.input.stop-holds-buffer), and the ground group at the jab's cancel frame 23 takes it.
+#   probes/cemu/run_probe.py tests/sm4sh/jab_zelda_tap1.txt out.jsonl --ticks 520
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+368 0 - 0 0
+414 0 A 0 0
+416 0 - 0 0

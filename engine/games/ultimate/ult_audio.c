@@ -1328,6 +1328,18 @@ static void setup_files(const AuSetup *s, Files *f)
         for (s32 j = 0; j < i; j++) seen |= s->fighter_kinds[j] == k;
         if (!seen) snprintf(f->seq[f->nseq++], 96, "sound/sequence/fighter/%s.sqb", nm);
     }
+    // the Pokemon Trainer's banks with his Pokemon (the costume's own: the female Trainer's voice is vc_ptrainer_c01 ...): the change's ball sounds, ult_sound_ptrainer
+    for (s32 i = 0; s && i < s->nfighters && i < AU_SETUP_FIGHTERS && f->nbank + 4 <= MAX_BANKS; i++) {
+        const s32 k = s->fighter_kinds[i];
+        if (k < 0 || k >= ULT_NKINDS || (strcmp(kUltKindNames[k], "pzenigame") && strcmp(kUltKindNames[k], "pfushigisou") && strcmp(kUltKindNames[k], "plizardon"))) continue;
+        for (u32 v = 0; v < 2; v++) {
+            snprintf(f->bank[f->nbank], 96, v ? "sound/bank/fighter_voice/vc_ptrainer" : "sound/bank/fighter/se_ptrainer");
+            f->voice[f->nbank] = v != 0;
+            f->kind[f->nbank] = k;
+            f->costume[f->nbank++] = s->fighter_costumes[i];
+        }
+        break;
+    }
     snprintf(f->bank[f->nbank], 96, "sound/bank/common/se_common");
     f->kind[f->nbank] = -1;
     f->voice[f->nbank++] = false;

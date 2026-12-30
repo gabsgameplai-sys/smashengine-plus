@@ -1,0 +1,15 @@
+# luigi: Mario (port 1, scripted) runs up toward him; Luigi dashes away, turns the stick back and presses Z in the dash (a pivot grab, facing left) and catches him, the down throw. Final Destination, items off. (PT-ULTLUIGI)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_pt_grab_d.txt out.jsonl --ticks 660
+fighters luigi mario
+stage end
+items off
+
+381 1 - 1 0
+413 0 - 1 0
+420 0 - -1 0
+422 0 Z -1 0
+424 0 - -1 0
+426 0 - 0 0
+436 1 - 0 0
+501 0 - 0 -1
+507 0 - 0 0

@@ -1,0 +1,48 @@
+# Bayonetta's Witch Twist and the specials after it (playtest 2026-12-28 19:47, note 3: "much more gravity when she comes out of her up
+# special, and I think her side special as well"): the player's own inputs from the note's match (match.smrep ticks 4355 .. 4560, the
+# GameCube stick / 80): a jump, up B with the stick up, then the stick up-left with B three times (the air side special's
+# Afterburner Kick / the second twist), the stick right, down to the floor. Mirrored (x negated): she starts at -60 facing right, the match's Bayonetta stood at the right facing left
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/sp_bayonetta_hi_s_air.txt out.jsonl --ticks 640
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+400 0 - -0.025 0
+408 0 X -0.025 0
+414 0 - -0.025 0
+426 0 - -0.05 0.1625
+428 0 - -0.0375 1
+430 0 B 0 1
+432 0 B 0.0125 1
+438 0 - 0.0125 1
+450 0 - 0 1
+452 0 - -0.05 1
+454 0 - -0.125 1
+456 0 - -0.9875 0.9625
+458 0 - -1 0.875
+462 0 - -0.95 0.975
+464 0 B -0.95 0.975
+466 0 B -0.9625 0.975
+468 0 B -0.975 0.975
+470 0 - -0.975 0.975
+474 0 B -0.975 0.975
+480 0 - -0.975 0.975
+482 0 B -0.975 0.975
+488 0 - -0.975 0.975
+492 0 - -0.9875 0.95
+494 0 - -0.3625 0.4125
+496 0 - 0.0625 0.0875
+498 0 - 0.275 0.0625
+500 0 - 0.6875 0.025
+502 0 - 0.9125 0.025
+504 0 - 1 0.0125
+506 0 - 1 -0.025
+530 0 - 1 -0.0375
+532 0 - 1 -0.025
+536 0 - 1 -0.0375
+538 0 - 0.95 -0.0375
+540 0 - 0.3 -0.05
+542 0 - 0.0125 0
+544 0 - 0 0
+564 0 - -0.0125 0

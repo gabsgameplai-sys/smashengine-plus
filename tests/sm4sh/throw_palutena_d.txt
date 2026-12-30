@@ -1,0 +1,15 @@
+# palutena's down throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 10.17 and the grab at 378; the stick at 392.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_palutena_d.txt out.jsonl --ticks 548
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+350 0 - 0 0
+378 0 Z 0 0
+380 0 - 0 0
+392 0 - 0 -1
+398 0 - 0 0
+# --ticks 548

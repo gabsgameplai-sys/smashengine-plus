@@ -135,6 +135,10 @@ static Result run(const MatchAssets *as, CharId chr, s32 sp, s32 mode, const cha
             const Sm4shExt *x0 = sm4sh_cext(a0);
             const Sm4shMotionDef *m0 = sm4sh_motion_def(&sim.world, a0, x0->motion);
             bool hold = x0->status >= 0x152 && m0 && m0->loops && x0->status_frame >= 20;
+            // (but not a looping fall of an up special's recovery: Bowser Jr.'s Abandon Ship falls in its loop (0x15E) after he leaves the kart, and a
+            // B there, the stick held up and in at 45 degrees, is the next up special on his landing (claim sm4sh.input.special-up-diagonal), which
+            // carries him off the stage's other side; R6-S4-UPB-FIX)
+            if (mode == M_RECOVER && sp == 2 && a0->situation == SM_AIR && x0->en[S4_KE_GRAVITY].speed[1] < 0.0F) hold = false;
             pads_for(mode, sp, u, toward, hold, pads[u]);
         }
         sim_step_pads(&sim, pads[u], 2);

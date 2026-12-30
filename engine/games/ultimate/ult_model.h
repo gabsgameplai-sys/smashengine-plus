@@ -157,6 +157,7 @@ void ult_model_billboard(const UltModel *m, RmMtx34 *world, const f32 cam[3][3],
 // The visibility sets' picks for the next ult_fighter_model_parts_face* call (hash40s of mesh visibility keys to show / hide; NULL, 0 none)
 void ult_fighter_model_vis_sets(const u64 *on, u32 non, const u64 *off, u32 noff);
 void ult_fighter_model_vis_picks(const u64 *on, u32 non, const u64 *off, u32 noff);   // (the script-picked options: applied after the motion's tracks, PB-E12-SAMUS)
+void ult_fighter_model_vis_flip(const u64 *pairs, u32 npairs);   // (param_flip's node pairs, traded when drawn facing left; NULL none)
 // For each model bone, the index of the sim bone with the same name hash (sim_hash[nsim]), -1 none.
 void ult_model_map_bones(const UltModel *m, const u64 *sim_hash, u32 nsim, s16 *model_to_sim);
 // Bone b's world matrix at its rest offset from its parent's world[parent] (its bind at the root).
@@ -176,6 +177,7 @@ typedef struct UltFighterModel {
     s32 wait_motion;              // motion index of "wait" (demo pose), -1 none
     f32 load_ms;
 } UltFighterModel;
+bool ult_fighter_model_motion_hides(UltFighterModel *fm, s32 motion, const u64 *nodes, u32 n);   // (every node of a set held off by the motion's tracks throughout)
 
 bool ult_fighter_model_load(UltFighterModel *fm, const char *name, s32 costume, char *err, size_t errlen);
 void ult_fighter_model_free(UltFighterModel *fm);

@@ -1,0 +1,15 @@
+# rockman's forward throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 8.42 and the grab at 396; the stick at 410.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_rockman_f.txt out.jsonl --ticks 566
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+366 0 - 0 0
+396 0 Z 0 0
+398 0 - 0 0
+410 0 - 1 0
+416 0 - 0 0
+# --ticks 566

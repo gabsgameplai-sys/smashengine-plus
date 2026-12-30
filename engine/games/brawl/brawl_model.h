@@ -77,7 +77,7 @@ typedef struct BrawlFighterModel {
     u32 nsubs;
     u32 *ev_first;
     u16 *ev_n;
-    struct BrawlVisEvent { f32 frame; u8 ref, sw, grp, _pad; } *ev;   // ref: 0 for 0B 00 (set), 1 for 0B 01 (setStatusDefault); both name a switch
+    struct BrawlVisEvent { f32 frame; u8 ref, sw, grp, cond; } *ev;   // ref: 0 for 0B 00 (set), 1 for 0B 01 (setStatusDefault); both name a switch; cond: under an If (or a subroutine called under one)
     s32 demo_sub[BRAWL_DEMO_COUNT]; // subaction of each demo motion, -1 none
     u8 *motion_file;               // the motion file bytes (VIS0 lookups and demo clips)
     void *motion;                  // BrawlMotionFile (brawl_files.h)

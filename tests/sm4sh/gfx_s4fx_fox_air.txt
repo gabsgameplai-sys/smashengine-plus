@@ -1,0 +1,21 @@
+# Rendering reference (R6-S4-FOXPIKA): Fox's forward, back and up airs (their PtcCommonAttackArc kicks; the 2026-12-28 playtest's "coloured
+# in the game, plain white in ours"), each from a full hop. For tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 660
+fighters fox mario
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+410 0 - 0 0
+412 0 A 1 0
+414 0 - 0 0
+480 0 X 0 0
+490 0 - 0 0
+492 0 A -1 0
+494 0 - 0 0
+560 0 X 0 0
+570 0 - 0 0
+572 0 A 0 1
+574 0 - 0 0

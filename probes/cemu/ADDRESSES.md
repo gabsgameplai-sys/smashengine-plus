@@ -369,7 +369,8 @@ research/sm4sh/claims.toml has the numbers.
 
 Not re-found for v304 (unused by the probe): the main loop's `bctrl`, the VPAD sample buffer
 and the controller device list. The item pool counts (`POOL_ITEM_COUNTS`, entry 4 of the new
-0x40-byte entries) are unchecked: every test runs with items off.
+0x40-byte entries): the low half is the pool's high-water mark of slots used; the item list reads every slot below it
+(R8-S4-PACFRUIT: Pac-Man's Bonus Fruit lives alone in slot 1 after a change of kind; claim sm4sh.probe.item-later-slot).
 
 Cemu note: Cemu's game path `$SM_GAMEDATA_DIR` holds both the `.wux` and the
 `.wua`, and Cemu resolves the launched title by its id: `-g smash_wiiu.wux` also boots the
@@ -435,7 +436,9 @@ Rosalina .. Shulk (39-47) are 0x25-0x2D (`ui_id_of_kind`).
 **Play mode** (probe arg `play=1` with `direct=1`; `tools/emu_match.sh`, probes/TRACE.md §4): the same
 takeover, then nothing: no tracer hooks, no pad override, no seed, no quit. P1 is the GamePad human,
 every other script fighter a CPU at the demo's own level, unless the script says `human <port>`. The script's `time M` sets the rules' +1
-(minutes); `items` and `stocks` as for traces; `cpu` and `costume` are accepted and not applied.
+(minutes); `items` and `stocks` as for traces; `cpu` and `costume` are accepted and not applied. Play mode also hooks the pad
+copy (`SM4SH_PADCOPY_AFTER_REFRESH_A` / `_B`) for its input watch, read-only: player 1's input source against the GamePad's
+VPAD samples, logged as `sm4sh probe: play: ...` lines (docs/PLAYTEST.md §15).
 Cemu's side (`probes` branch): `CEMU_CONFIG_DIR` puts settings.xml and controllerProfiles/ in another
 directory (keys.txt, mlc01 and the caches stay in Cemu's own), `CEMU_NO_GC_ADAPTER` keeps the GameCube
 adapter provider from claiming the adapter at startup.
@@ -759,6 +762,63 @@ block.
 | Second pose | render camera `- 0xE0` eye, `- 0x6C` fovy | Moves with the first; its interest equals the current one tick by tick (not the controller's target) |
 | Stage block | render camera `- 0x400`: `0`, min distance, max distance, swing x, swing y, centre xyz, tilt (rad), fov (rad), 1, 1, 1, 40, the vertical offset's four (min distance, its offset, max distance, its offset) | Matches the stage's `_stprm.bin` fields 7, 8, 12, 11, 20 .. 22, 9, 6, 42 .. 45 on every stage recorded, except Final Destination's min distance (71 here, 83 in the file; claim `sm4sh.camera.stage-params`) |
 
+## The sound module and the audio capture (v304, CEMU-AUDIO; claims `sm4sh.audio.sound-module`, `sm4sh.audio.calls-checked`)
+
+A fighter's or weapon's sound requests go through its sound module, `r32(module_accessor + 0xA4)` (`ACC_SOUND` in
+sm4sh_layout.h), whose first word is a vtable of `{adjust, function}` pairs. Fighters share vtable `0x10093C64`;
+weapons `0x10100E64` and `0x100D3918`. The entries the probe hooks (the offset of the pair):
+
+| offset | entry | arguments | returns |
+|---|---|---|---|
+| +0x54 | play_se | r4 id, r5.. (flags) | a handle (1, 2, .. per owner), -1 nothing started |
+| +0x5C | play_se_no3d | r4 id | as play_se |
+| +0x6C | play_transient | r4 id | as play_se |
+| +0x7C | play_voice | r4 a sequence id (bit 31) | as play_se; play_se hands sequence ids on to it |
+| +0xB4 | play_se2 | r4 id | play_se's own inner call for some fighters (Villager's steps): the same handle |
+| +0xD4 | play_fly_voice | r4 id | as play_se |
+| +0x11C | stop_se | r4 id | 0 stopped, -1 not playing |
+| +0x18C | stop_status_se | | |
+
+Every hit asks a second play_se with id 0xFFFFFFFF after its hit sound; it returns -1. The sound system's start
+entries under the module (`0x033EC0D0`, `0x033EC2EC` the 3D one, `0x033EC688`, `0x033EC9D4`) take an archive index
+(r5), not a label id. The match's song starts at `0x033EC0D0` from `0x03120D48` at tick 12; giving that call the
+id -1 starts nothing and leaves the game running (returning at once crashes it: the caller reads the handle).
+
+`sndlog=FILE` (run_probe.py `--sndlog`) writes `{"ev":"sndmod","fn","off","own","id","a","lr","lr2","ret"}` rows
+(the return value read at the call's return site) beside the ACMD sound command rows; `sndvt=1` hooks every
+vtable entry (a census), `sndhook=ADDR,..` logs registers at any address (`"ev":"hk"`).
+
+The audio capture: Cemu with `CEMU_AUDIO_WAV=FILE` (run_probe.py `--wav`) writes the TV mix, 48 kHz 16-bit stereo,
+3 ms AX frames, header rewritten after every frame so a run cut by the probe's quit is still a valid file; no audio
+device is created. The probe's `wavticks=FILE` writes `tick frames` each tick (the frames written when the tick's
+update began): the game runs at its own pace, about 800 frames a tick (288 .. 1584 seen). The mix starts a sound
+5 .. 10 ms after its call and sits 9 .. 14 dB under ours (its master level). tools/sm4sh_sndcmp.py lines both up
+against sm4shsim's `--sfx-out` and `--wav-out`.
+
+## The playtest's place (v304, PT-S4-PLACE; claims `sm4sh.playtest.place-*`)
+
+Found by reading the MSC's change-status request down to the memory it writes, then trying the place in traces
+(`tools/test_emu_place.py --game sm4sh-specials`). The interpreter's `sys` handler for id 0x18 (CTR at `SM4SH_MSC_SYS_CALL`) and
+the code below were disassembled from a dump of cross_f's text (`memdump=02000000:2bb8670:...`, `llvm-objdump --triple=powerpc`).
+
+| Where | What |
+|---|---|
+| `0x030B2B98` | sys 0x18's handler: the owner's module accessor (`ctx+4`), its status module (`+0x20`), vfunc `+0x144` with `{argv, argc}` |
+| `0x02E882AC` | the fighter status module's (vtable `0x1012D42C`) `+0x144`: selectors 11 and 10003 its own, the rest to `0x0200D6D8` (the base class's switch over the selector, a jump table for 0..13) |
+| selector 3 (`0x0200D8FC`) | `(status, clear)`: vfunc `+0x12C` (`0x02E88618`, `stb r4, 0x96(r3)`: the clear flag), then status module `+0x54` = the status: the request. Selector 0xD returns `+0x54` (-1: none) |
+| status module `+0x54`, `+0x96` | the request and its clear flag (`ST_REQUEST`, `ST_REQUEST_CLEAR`); the game makes the change in the frame's status step; a status the fighter's own code asks for later in the frame replaces it |
+| status module `+0x7C`, `+0x84`, `+0x88` | 4 / 2 / 2 in the air, 0 / 0 / 0 on the ground (`ST_AIR`, `ST_SITUATION` and its copy) |
+| ground module `+0x18` | -> the collision shape: `+0x1C0` box (min x, min y, max x, max y), `+0x1D0` position, `+0x1D8` last frame's (the sweep's start), `+0x1E0` the last good one (`GR_SHAPE`, `GS_BOX`, `GS_POS`) |
+| ground module `+0x24`, `+0x28` | 4 / 5 in the air, 0 / 3 on the ground (`GR_AIR`); `+0x80` x, y the body centre (`GR_CENTRE`) |
+| motion energy (energy 0) `+0x60` | x, y the speed it hands the next status's setup (`EN_MOTION_CARRY`) |
+
+What the place writes, at the battle scene's update start: the posture's position and previous position, the shape's box and
+positions and the centre moved with them, the facing and yaw, every energy's `+0x00` speed and energy 0's `+0x60` zero, the
+fighter's hitstun (`FT_HITSTUN`) zero, `+0x54` = 0 (Wait) and `+0x96` = 0. A grounded fighter keeps the floor line it stands on
+(its y is the line's), so one put at another height is also written airborne (the ground and status fields above) and finds the
+floor itself; a fighter on a ledge is held there for the frame by the cliff (the request still ends CliffWait) and is placed again
+the next. Not found: the floor line the ground module is attached to.
+
 ## Not found yet
 
 - the ECB, a game-state field (pause, end of match)
@@ -771,3 +831,21 @@ block.
 - a way to join a second human on the character select screen with only a GamePad
 - the entrance skip
 - everything in the S4-9 sections for v16 (the units record, kinetic type, slot words: only v304 was read)
+
+## Warm pool (Smash 4)
+
+Measured 2026-12-28 (PT-S4-POOL) on the Studio (64 GB, 18 cores, load 12-14 from other agents), Cemu from the `probes`
+branch, a pooled boot headless (`emu_match.py sm4sh --park --headless --mute --no-pads`) from its slot's copy of the
+user folder and caches:
+- launch to `[probe] cross_f build` (the game loaded) 3.7 s, `direct: starting the match` 11.5-12 s, the match built and
+  `park: waiting` (the first fighter frame) 12.3-12.9 s. A slot's first boot ever took the same 12.3 s (its Metal compiler
+  cache is no cold cost here), so there is no prewarm step for Smash 4.
+- a parked Cemu: 1.4-1.6 GB resident, 1.9 GB footprint (`footprint`); CPU 0.17-0.20 s per 5 s (about 2-4% of a core) with
+  `CEMU_GPU_IDLE_NAP=1`, 0.6 core without it (the GPU thread's command-read loop); running, about 1.6 cores.
+- the go (SIGUSR1 to emu_match, `park.go` written) to the match running: under 0.1 s; Next fighter in the launcher to the
+  pooled session started: 0.2-0.3 s.
+- needed in a slot's user folder: `mlc01` and `sdcard` (without the SD card folder's album file the game stays in its
+  early boot scenes, vtables 0x100046C0 / 0x10004F2C / 0x10004C84, and never reaches the title).
+- the controller profile's DSU client asks once and then once per packet; the session's router starts at the go, so the
+  pool runs Cemu with `CEMU_DSU_KEEPALIVE=1` (asks again every 0.5 s while no packet comes). Without it the pooled session
+  read no pad after the go.

@@ -74,8 +74,25 @@ enum {
     CP_DOWN_STICK_Y = 92,         // 0.2: the stick up that stands a tripped / lying fighter up (msc script_1941)
     CP_DOWN_STICK_X = 93,         // 0.2: the stick across that rolls it (msc script_1941)
     CP_SAVING_FRAME = 482, CP_SAVING_BASE = 483,   // 6, 5: the crumple's motion slows from this frame to this many frames over the stun (msc script_2234)
+    // the sleep's frames (msc script_860, the init line of FuraSleepLoop and its fall): base 343 (10) + 345 (30) x sys 8 (0) + 344 (10) x (3 - sys 0x25
+    // 0xB) + 346 (25) x the hit's knockback + 347 (1) x the percent, x sys 8 (1), x common 350 (3) for effect 10 (no Smash 4 box seen with it: not taken), x fighter float 254; 348 (1) off a
+    // frame, 349 (8) a mashed input (ControlModule 0xE 6). The natives read 0, 0 and 1 in the recording (sp_purin_hi_hit 488; claim sm4sh.damage.sleep)
+    CP_SLEEP_BASE = 343, CP_SLEEP_B = 344, CP_SLEEP_A = 345, CP_SLEEP_KB = 346, CP_SLEEP_PCT = 347, CP_SLEEP_DEC = 348, CP_SLEEP_MASH = 349,
+    // the bury (msc script_1770, Bury's init): its frames base 367 (10) + 369 (30) x sys 8 (0) + 368 (15) x (3 - sys 0x21 0x1B) + 370 (1.5) x the
+    // hit's knockback + 371 (0.5) x the percent, x fighter float 254; 372 (1) off a frame, 373 (8) a mashed input (ControlModule 0xE 6). The sink
+    // takes 366 (3) frames, the jump out fighter float 0x158 x 374 (1.2) up, the air group from its frame 375 (12). Claim sm4sh.damage.bury
+    CP_BURY_SINK_FRAMES = 366, CP_BURY_BASE = 367, CP_BURY_B = 368, CP_BURY_A = 369, CP_BURY_KB = 370, CP_BURY_PCT = 371, CP_BURY_DEC = 372,
+    CP_BURY_MASH = 373, CP_BURY_JUMP_MUL = 374, CP_BURY_JUMP_CANCEL = 375,
+    // the flower (claim sm4sh.damage.flower): 1 % (530) each time its frame count passes 531 (20), counted outside the stops; its frames, the box's
+    // damage x 535 (40) up to 534 (3000), lose 532 (1) a frame and 533 (16) a mashed input
+    CP_FLOWER_DAMAGE = 530, CP_FLOWER_EVERY = 531, CP_FLOWER_DEC = 532, CP_FLOWER_MASH = 533, CP_FLOWER_MAX = 534, CP_FLOWER_MUL = 535,
 };
-enum { FP_SAVING_STUN_MUL = 254 };   // 1: the fighter's own multiplier of the crumple's stun (msc script_2234, fighter float 0xFE)
+// (the jump out of the ground multiplies fighter float 0x158, the full jump's speed derived from its height (claim sm4sh.jump.height-to-speed): Fox's
+// 3.7419 read in vic_murabito_lw4_bury 501, 4.4903 / 1.2)
+enum { FP_RAPID_REBOUND_COUNT = 88 };   // "Number of grounded hitbox connects before Pushback" (5; claim sm4sh.attack.rapid-rebound)
+#define RAPID_REBOUND_SPEED 0.55F   // the rapid jab's push back past that count (measured: no file field found that holds it; Ultimate's attack_100_rebound_speed is the same)
+enum { FP_SAVING_STUN_MUL = 254 };
+enum { FP_BURY_MOTION = 181 };   // the fighter's int "Buried Animation Type": the bury's motion height (msc script_1770, fighter int 0x130000B5)   // 1: the fighter's own multiplier of the crumple's stun (msc script_2234, fighter float 0xFE)
 // The crumple's stun by the attack level (1, 2): the native that writes status int 0x11000011 is not read; recorded on Fox (claim sm4sh.damage.crumple)
 static const s32 kSavingStun[2] = { 38, 38 };
 // The knockdown's options (claim sm4sh.damage.down-inputs): the intangible frames of the get-up roll (forward, back) and of the get-up attack,
@@ -109,13 +126,18 @@ f32 sm4sh_stale_mul(const Entity *atk, s32 move, u32 instance)
     f32 mul = 1.0F;
     bool any = false;
     u32 cur = q->next != 0 ? q->next - 1u : STALE_LEN - 1u;
-    for (u32 k = 0; k < STALE_LEN; k++) {
+    // (the hitting use's own entries take no place: Fox's lasers of one blaster use hit Ness at 614, 633 and 643 with a reflected laser's
+    // use between the first two, and the third is staled 0.92, that use counted as the newest, not 0.924 behind the second laser's entry;
+    // nrm_ness_fsmash_lasers, claim sm4sh.stale.reflected-spawner)
+    for (u32 k = 0, i = 0; i < STALE_LEN; i++) {
         const StaleEntry *s = &q->e[cur];
-        if (s->instance && s->move == move && s->instance != instance + 1u) {
+        cur = cur != 0 ? cur - 1u : STALE_LEN - 1u;
+        if (s->instance == instance + 1u && s->move == move) continue;
+        if (s->instance && s->move == move) {
             mul = mul - kStale[k];
             any = true;
         }
-        cur = cur != 0 ? cur - 1u : STALE_LEN - 1u;
+        k++;
     }
     return any ? mul : 1.05F;
 }
@@ -138,7 +160,7 @@ static bool item_attack(const World *w, const Entity *atk)
     if (sm4sh_cwext(atk)->mitem) return true;   // (a match item: the Beam Sword thrown into Mario 14.7556, item_sword_smash 1197)
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, atk);
     if (d && d->resident) return true;   // (Duck Hunt's duck, an item of kind 268: its shots 1.8 each, stale 1, sp_duckhunt_s_shoot_land 425 / 433 / 436)
-    return d && (d->art == S4ART_BLADE || d->art == S4ART_LBOMB || d->art == S4ART_TURNIP);   // (and Link's bomb's blast: 5.0 on Link and Fox, sp_link_lw_pull 535, lw_throw_hit 463;
+    return d && (d->art == S4ART_BLADE || d->art == S4ART_LBOMB || d->art == S4ART_TURNIP || d->art == S4ART_SGRENADE);   // (and Link's bomb's blast: 5.0 on Link and Fox, sp_link_lw_pull 535, lw_throw_hit 463;
                                                                                              // Peach's turnip: sp_peach_lw_item_hit*)
 }
 
@@ -214,19 +236,53 @@ f32 sm4sh_rage_mul(World *w, Entity *atk)
 // boundary; x 1 is exact without rage).
 #define ITEM_THROW_KB_MUL 0.8F
 #define S4_EFFECT_BIND 31   // (Mewtwo's Disable: its bindball's boxes)
+#define S4_EFFECT_BURY 11   // (the bury boxes: Villager's down smash, Wii Fit Trainer's third jab; below)
+#define S4_EFFECT_FLOWER 14   // (Jigglypuff's Rest: a flower on the victim's head that deals 1 % at a time; sm4sh_damage_tick)
 #define SHIELD_BREAK_FLY_FRAMES 36       // ShieldBreakFly's motion (0xF0, no animation of its own): the probe's end frame
 #define S4_EFFECT_STICK 24  // (Mega Man's Crash Bomber: the bomb's boxes; no launch, no hitstun, the stop only, claim sm4sh.rockman.crash-stick)
-static f32 knockback(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f32 d, f32 rage)
+// The slipping element (Diddy Kong's Banana Peel: its boxes, element 8; claim sm4sh.diddy.banana-slip): on a fighter on the floor a hit of no damage
+// is Slip (0x83: no stop, no launch, no hitstun; the run's speed slides on, sp_diddy_lw_slip 464), one that deals damage SlipDamage (0x84: its
+// stop, the launch along the floor, no hitstun; sp_diddy_lw_hit 395). Neither draws the trip's chance.
+#define S4_EFFECT_SLIP 8
+#define S4_EFFECT_REVERSE 7 // (Mario's Cape and Dr. Mario's Super Sheet: the turn, reverse_hit)
+// The freezing element (Lucas's PK Freeze, Giga Bowser's down smash ..): the victim is frozen, Ice (0xC5) then IceJump (0xC6). Fitted on
+// sp_lucas_n_freeze / _freeze50 / _freeze100 (Fox at 0, 50 and 100%, PK Freeze's 11.55; claim sm4sh.damage.ice):
+#define S4_EFFECT_ICE 4
+#define S4ST_ICE 0xC5
+#define S4ST_ICE_JUMP 0xC6
+#define ICE_FRAMES_PER_DAMAGE 12.0F   // (the frames frozen: 138.6 for 11.55 at all three percents, the stop's frames counted; its native count, f(5, 0))
+#define ICE_ANGLE_ADD 5.0F            // (the launch 85 degrees for the box's 80, the knockback's speed and the tumble's rise as a hit's)
+#define ICE_AIR_BRAKE 0.03F           // (the launch slows 0.03 a frame along itself, a tumble's 0.051)
+#define ICE_GRAVITY_MUL 0.7F          // (the fall gains 0.7 of the fighter's gravity a frame, 0.133 for Fox's 0.19, to its fall speed)
+#define ICE_JUMP_MUL 0.9F             // (IceJump rises at 0.9 of the full jump's speed: Fox's 3.3677)
+#define ICE_JUMP_FRAMES 15            // (then Fall: status int 0x11000002 reaching common 0x188, 15 frames)
+#define ICE_KINETIC_AIR 0x44
+#define ICE_KINETIC_GROUND 6
+#define ICE_JUMP_KINETIC 0x45
+// `push`: a flinchless box's push (below), whose weight-set term is scaled by 1 - (w - 100) / 1000 (claim sm4sh.hit.push-weight-term)
+static f32 knockback_ex(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f32 d, f32 rage, bool push);
+static f32 knockback(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f32 d, f32 rage) { return knockback_ex(w, vic, hb, p_after, d, rage, false); }
+static f32 knockback_ex(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f32 d, f32 rage, bool push)
 {
     // (Disable's knockback reads weight 100: 40.2837 on Fox and on Bowser at 50%, 25.2 + 0.29547 x the percent with d' 1.015 over 1 .. 121%,
     // sp_mewtwo_lw_hit / _hit50 / _hit120 / _hit_koopa50; claim sm4sh.mewtwo.bind-knockback)
-    f32 wgt = hb->element == S4_EFFECT_BIND ? 100.0F : fp(w, vic, SM4SH_FP_WEIGHT);
-    f32 p = p_after;
+    // (and so do the sleep (9), bury (11) and paralyze (20) boxes': Sing on Fox at 60 %, 2.64 (vic_purin_hi_sleep60 459), Villager's down smash
+    // 17.254 at 6.3 % (vic_murabito_lw4_bury 416), Zero Suit Samus's down smash 71.556 / 135.312 at 0 / 100 % and the Paralyzer's 32
+    // (sp_szerosuit_lw4_stun, vic_szerosuit_lw4_stun100, sp_szerosuit_n_stun); Rest's flower (14) reads the fighter's own, 136.054
+    // (vic_purin_lw_rest 401); claim sm4sh.damage.effect-weight)
+    const u8 el = hb->element;
+    f32 wgt = el == S4_EFFECT_BIND || el == S4_EFFECT_BURY || el == 20 || el == 9 ? 100.0F : fp(w, vic, SM4SH_FP_WEIGHT);
+    f32 p = p_after, wt = 200.0F / (wgt + 100.0F);
     if (hb->wkb != 0.0F) {
         p = 10.0F;
         d = hb->wkb;
+        // A flinchless box's weight-set push takes the weight term x (1 - (w - 100) / 1000): Fox (79) 1.597 = 1.5642 x 1.021 on every push
+        // recorded (Pit's orbitars 1.30184, the Phantom 1.98301, F.L.U.D.D. 1.97066 / 1.28236, Dedede's wind 1.678), Bowser (130) 1.18087 =
+        // 1.21739 x 0.970 (sp_pit_lw_push_koopa 356: 1.05302). A weight-set hit that flinches takes the plain term (Mario's jab on Fox, 31.296).
+        // Tier 4, two weights: claim sm4sh.hit.push-weight-term.
+        if (push) wt *= 1.0F - (wgt - 100.0F) * 0.001F;
     }
-    f32 kb = ((p * 0.1F + p * d * 0.05F) * (200.0F / (wgt + 100.0F)) * sm_param_f(SM_P_SM4SH_KB_WEIGHT_MUL, SM_PARAM_COMMON, w->tick) + sm_param_f(SM_P_SM4SH_KB_ADD, SM_PARAM_COMMON, w->tick)) * (hb->kbg * 0.01F) + hb->bkb;
+    f32 kb = ((p * 0.1F + p * d * 0.05F) * wt * sm_param_f(SM_P_SM4SH_KB_WEIGHT_MUL, SM_PARAM_COMMON, w->tick) + sm_param_f(SM_P_SM4SH_KB_ADD, SM_PARAM_COMMON, w->tick)) * (hb->kbg * 0.01F) + hb->bkb;
     kb = kb * rage;
     s32 st = sm4sh_cext(vic)->status;
     if (st == S4ST_SQUAT || st == S4ST_SQUAT_WAIT) kb = kb * cp(w, vic, CP_CROUCH_KB_MUL);
@@ -239,12 +295,17 @@ static f32 knockback(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f32 d
 // jab's 2.625 gives 6, the demo rules' 2.5 gave 5), at most 30.
 // An electric hitbox (effect 3) multiplies both sides' hitlag by 1.5 (claim sm4sh.damage.elec).
 #define S4_EFFECT_ELEC 3
+#define S4_EFFECT_FIRE 5
 // A paralyzing hitbox (effect 20: Zero Suit Samus's down smash and Paralyzer shot): the victim stands in DamageElec for (d·0.3846154 + 5) x
 // common param 336 (3.8) frames, d the box's own damage (before staleness), at most the hitlag cap (30), then launches; the attacker takes no
 // stop (sp_szerosuit_lw4_stun 386: 30 frames, ZSS's hitlag 0; sp_szerosuit_n_stun 379: 24 frames from the 4 % shot whose own hitlag multiplier 2
 // does not count; claim sm4sh.damage.paralyze; Tier 4: two recordings fit it)
 #define S4_EFFECT_PARALYZE 20
 #define CP_PARALYZE_MUL 336
+#define PARALYZE_PER_KB 0.433F   // (fitted: claim sm4sh.damage.paralyze)
+// A sleep box (effect 9: Jigglypuff's Sing) puts its victim to sleep: no stop on either side, no launch, no hitstun; FuraSleepStart (0x5F) on the
+// ground, its fall (0x61, DamageFall's motion) in the air (sp_purin_hi_hit 459: knockback 1.8, hitlag 0, launch (0, 0); claim sm4sh.damage.sleep)
+#define S4_EFFECT_SLEEP 9
 static bool script_loops(const World *w, ScriptId id)
 {
     const Script *s = id ? world_script((World *)w, id) : NULL;
@@ -308,6 +369,59 @@ static bool armor_takes(const Entity *e, f32 kb)
 // the reaction status and the damage event. A contact across the boundary (xh, sm_xhit.h) brings its
 // hitbox decoded into hb (sm4sh_xg_decode) and everything that depends on the attacker in the XHit:
 // dealt, d', rage (kb_mul), the direction; the attacker entity is then only named.
+// The reverse element (Mario's Cape, Dr. Mario's Super Sheet: angle 110, no knockback of its own) on a fighter on the ground: the damage
+// and no reaction of a hit (no hitstun, its status goes on), the attacker stopped for the hit's stop from the damage dealt, the fighter for 8 ticks
+// (its motion held, the probe's hitlag fields 0), the fighter turned round on the stop's 4th tick, and pushed away from the attacker by 0.7695 that brakes by its ground
+// friction once the stop is over. The damage event reads damage 0, knockback 0 and the launch (0.7695 x side, 0). Dr. Mario's sheet deals 1.12 of
+// its box (7 -> 8.232 with the 1.05, as his Megavitamin's 1.12: sm4sh_match.c). sp_mariod_s_turn / _p100 (Fox at 0 % and 100 %: the same push, the
+// turn at 411 of the 408 hit, the stop 8, the push from 416: 0.7095, 0.6495 ..) and sp_mario_s_hit (Mario's: 7.35, the stop 8, the same push);
+// claim sm4sh.mario.cape-reverse. Before, the cape hit as a plain flinch-free 7.35 and nothing turned: the 2026-12-28 playtest's "Super Sheet
+// doesn't turn the opponent around". In the air: not recorded, the ordinary resolution and the turn (divergence sm4sh.mario.cape-turn-air).
+#define S4_REVERSE_PUSH 0.7695453F
+#define S4_REVERSE_TURN_AT 3
+#define S4_REVERSE_STOP 8   // (the fighter's: 8 under Mario's 7-tick stop and Dr. Mario's 8; no rule found, Tier 4)
+#define S4_REVERSE_MARIOD_MUL 1.12F
+static void reverse_hit(World *w, Entity *e, Entity *atk, const Hitbox *hb, s8 hitbox, f32 s, f32 dealt)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (!strcmp(sm4sh_char(w, atk)->base.name, "mariod")) dealt *= S4_REVERSE_MARIOD_MUL;
+    dealt *= sm4sh_monado_taken(w, e);
+    f32 p_before = e->fighter.percent;
+    e->fighter.percent = p_before + dealt;
+    const f32 side = e->posture.pos.x < atk->posture.pos.x ? -1.0F : e->posture.pos.x > atk->posture.pos.x ? 1.0F : (f32)atk->posture.facing;
+    Sm4shEnergy *en = &x->en[S4_KE_DAMAGE];
+    memset(en, 0, sizeof *en);
+    en->speed[0] = side * S4_REVERSE_PUSH;
+    en->limit[0] = en->limit[1] = -1.0F;
+    en->brake[0] = fp(w, e, SM4SH_FP_GROUND_FRICTION);
+    en->brake[1] = cp(w, e, CP_DAMAGE_AIR_BRAKE);
+    sm4sh_energy_enable(e, S4_KE_DAMAGE, true);
+    const s32 n = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul);
+    x->stop_victim = S4_REVERSE_STOP;
+    x->reverse_turn = S4_REVERSE_TURN_AT;
+    HitEvent *ev = hitlog_add(w, SM_HEV_DAMAGE, (s8)entity_index(w, atk), (s8)entity_index(w, e));
+    if (ev) {
+        ev->hitbox = hitbox;
+        ev->angle = hb->angle;
+        ev->damage = 0.0F;
+        ev->launch = (Vec2){ en->speed[0], 0.0F };
+        ev->hitlag = 0;
+        ev->hitlag_attacker = n;
+        ev->hitstun = 0;
+        ev->source = SM_HSRC_HIT;
+        memcpy(&ev->game[S4_EV_STALE], &s, 4);
+    }
+}
+
+// The cape's turn, counted through the stop (sm4sh_game.c, each tick before the stop's own)
+void sm4sh_reverse_tick(World *w, Entity *e)
+{
+    (void)w;
+    Sm4shExt *x = sm4sh_ext(e);
+    if (!x->reverse_turn || --x->reverse_turn) return;
+    e->posture.facing = (s8)-e->posture.facing;
+}
+
 static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb, s8 hitbox, s8 hurtbox, u8 source, const XHit *xh)
 {
     Sm4shExt *x = sm4sh_ext(e);
@@ -328,13 +442,18 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         kd = kb_damage(w, hb, s) * pw * cm * art_pow(atk);
         // (the veterans' articles whose power the game's code sets (sm4sh_art_vet.c: Wario's bike by its speed, PK Flash's burst by its charge) knock
         // back by the powered damage: Fox's 73.35 off the bike's 7 x 0.3909, sp_wario_s_ground 460, 74.03 by the script's 7; claim sm4sh.wario.bike-attack)
-        if (sm4sh_is_weapon(atk) && sm4sh_artv_is(sm4sh_weapon_def(w, atk))) kd *= sm4sh_cwext(atk)->atk_mul;
+        // (and a reflected one by its damage after the reflector's multiplier: Pac-Man's Cherry back off Fox's Reflector, 4 x 1.4, knocks him back
+        // 56.844, the formula's for 5.6, pac_cherry_reflect 460 (R10-S4-FIGHTLEFT); 56.33 for the box's 4)
+        if (sm4sh_is_weapon(atk) && (sm4sh_artv_is(sm4sh_weapon_def(w, atk)) || atk->art.reflects > 0)) kd *= sm4sh_cwext(atk)->atk_mul;
         // (rage is the fighter's the hit is credited to: a weapon's owner)
         rage = sm4sh_rage_mul(w, (Entity *)stale_owner(w, atk));
         // (a thrown match item's hit knocks back 0.8 of the formula's: the Beam Sword's 36.385 for 45.48, the Rolling Crate's 81.94 for 102.42,
         // the Smart Bomb's 40 for 50; its blast does not: item_sword_smash 1197, item_carrier_fox 1225, item_smartbomb_fox 1197,
         // item_bombhei_fox 1198; claim sm4sh.item.throw-knockback)
-        if (sm4sh_is_item(atk) && sm4sh_cwext(atk)->status == S4IT_ST_THROW) rage *= ITEM_THROW_KB_MUL;
+        // (not Pac-Man's Bonus Fruit: the Melon's 71.14 into Fox at 12 % is the formula's whole, sp_pacman_fruit_melon 576; the Cherry's 55.90,
+        // sp_pacman_n_lv0; claim sm4sh.pacman.fruit-hit;
+        // nor R.O.B.'s Gyro thrown: 66.929 in full on R.O.B., sp_robot_lw_pick 736; one sample, claim sm4sh.robot.gyro-pickup)
+        if (sm4sh_is_item(atk) && sm4sh_cwext(atk)->status == S4IT_ST_THROW && !(sm4sh_item_def(w, atk) && (sm4sh_item_def(w, atk)->fruit || sm4sh_item_def(w, atk)->kind == 117))) rage *= ITEM_THROW_KB_MUL;
     }
     if (!xh && x->captured && x->captured_by == ai && atk->kind == SM_KIND_FIGHTER && sm4sh_cext(atk)->status == S4ST_CATCH_ATTACK && hb->bone != S4_BONE_ART) {   // (the fighter's own box; Olimar's comes from the Pikmin article: the branch below)
         // The pummel on the fighter held: its damage (no knockback, no launch), hitlag on both and CaptureDamage; the hold goes on
@@ -355,19 +474,24 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         }
         return;
     }
-    if (!xh && x->captured && x->captured_by == ai && atk->kind == SM_KIND_FIGHTER && sm4sh_cext(atk)->status == S4ST_THROW && x->status == S4ST_THROWN) {
+    // (the thrower's own shots on the fighter it holds count as its boxes: Fox's down-throw lasers, throw_fox_d 418 .. 426 (the probe's damage 0, the
+    // source 'throw', the attacker Fox, percent_delta 1.575), Falco's, throw_falco_d 438)
+    const Entity *thr_owner = !xh && x->captured && sm4sh_is_weapon(atk) ? world_entity(w, atk->art.spawner) : NULL;
+    const bool own_shot = thr_owner && thr_owner->kind == SM_KIND_FIGHTER && entity_index(w, thr_owner) == x->captured_by;
+    const s8 hold_ai = own_shot ? (s8)x->captured_by : ai;
+    if (!xh && x->captured && x->captured_by == hold_ai && (atk->kind == SM_KIND_FIGHTER || own_shot) && sm4sh_throwing(sm4sh_cext(&w->entities[hold_ai])->status) && x->status == S4ST_THROWN) {
         // A throw's own box on the fighter it throws (claim sm4sh.grab.throw-hit): its damage and the stop on both, nothing else; the fighter stays
         // Thrown and the Throw_Applier launches it (the sweep's cloud throw_u 409 / 418: 2.1 and 2.625, Fox's hitlag 5 / 6 and Cloud's; the probe logs the
         // hit and the damage event with damage 0, the percent shows it)
         e->fighter.percent += dealt;
         x->stop_victim = hitlag_frames(w, dealt, hb->hitlag_mul);
-        HitEvent *pev = hitlog_add(w, SM_HEV_DAMAGE, ai, (s8)entity_index(w, e));
+        HitEvent *pev = hitlog_add(w, SM_HEV_DAMAGE, hold_ai, (s8)entity_index(w, e));
         if (pev) {
             pev->hitbox = hitbox;
             pev->angle = hb->angle;
             pev->hitlag = 0;
             pev->hitstun = 0;
-            pev->hitlag_attacker = -1;
+            pev->hitlag_attacker = own_shot ? 0 : -1;   // (a shot's: no attacker's side fills it)
             pev->source = SM_HSRC_THROW;   // (the probe's 'throw')
             memcpy(&pev->game[S4_EV_STALE], &s, 4);
         }
@@ -407,6 +531,32 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
             dev->source = source;
             memcpy(&dev->game[S4_EV_STALE], &s, 4);
         }
+        return;
+    }
+    if (source == SM_HSRC_HIT && sm4sh_egg_lay_inside(e)) {
+        // A hit on a fighter in Egg Lay's egg (0xED; claim sm4sh.yoshi.egg-hit): 0.66 of its damage, the victim's stop of that share and the
+        // attacker's of the whole, no knockback, no reaction; the egg stays and its break comes sooner (sm4sh_egg_lay_damage). The probe logs
+        // the hit and the damage event with damage, knockback and hitlag 0; the percent shows the share (sp_yoshi_n_egg_hit 491: Yoshi's forward
+        // smash, 14.7, adds 9.702, hitlag 8 on Fox and 10 on him; sp_yoshi_n_egg_jab 490: 3.15 adds 2.079, 5 and 6). Ultimate's own rule is the
+        // same share (its param_special_n damage_mul, ult.yoshi.egg-hit)
+        const f32 share = dealt * S4_EGG_DAMAGE_MUL;
+        e->fighter.percent += share;
+        x->stop_victim = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, share, hb->hitlag_mul * elec_mul(w, hb));
+        sm4sh_egg_lay_damage(w, e, dealt);
+        HitEvent *eev = hitlog_add(w, SM_HEV_DAMAGE, ai, (s8)entity_index(w, e));
+        if (eev) {
+            eev->hitbox = hitbox;
+            eev->angle = hb->angle;
+            eev->hitlag = eev->hitstun = 0;
+            eev->hitlag_attacker = -1;   // (the attacker's side fills it, hit_late)
+            eev->source = source;
+            memcpy(&eev->game[S4_EV_STALE], &s, 4);
+            if (atk->kind == SM_KIND_ARTICLE) eev->game[S4_EV_ITEM] = (s32)atk->art.id + 1;
+        }
+        return;
+    }
+    if (hb->element == S4_EFFECT_REVERSE && source == SM_HSRC_HIT && !foreign && e->situation == SM_GROUND && atk->kind == SM_KIND_FIGHTER) {
+        reverse_hit(w, e, atk, hb, hitbox, s, dealt);
         return;
     }
     dealt *= sm4sh_monado_taken(w, e);   // (Shulk's art: the damage taken, sm4sh_monado.c)
@@ -468,6 +618,7 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     // A fighter's box launches by its FacingRestrict (claim sm4sh.hit.lr-check; Ultimate's ATTACK_LR_CHECK_*): 0 (every plain Hitbox) away from
     // the attacker's place (Bowser's up tilt on Fox 17.7 behind him: launch x +0.419 with Bowser facing +1, nrm_koopa_tilts 427), 4 against its
     // facing (Duck Hunt's up smash back hit, angle 115: launch x +0.962 with Duck Hunt facing +1, nrm_duckhunt_smash 407), 3 and the rest along it
+    if (!xh && atk->kind == SM_KIND_FIGHTER && source == SM_HSRC_THROW && S4_HB_LR(hb) == 4) dir = -dir;
     if (!xh && atk->kind == SM_KIND_FIGHTER && hitbox >= 0 && source == SM_HSRC_HIT) {
         s32 lr = S4_HB_LR(hb);
         if (lr == 0 && e->posture.pos.x != atk->posture.pos.x) dir = e->posture.pos.x < atk->posture.pos.x ? -1.0F : 1.0F;
@@ -476,7 +627,11 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     // the same for a limb's box behind it (Corrin's counter: the waterdragon's back box sends Fox the other way, launch x -0.649 in sp_kamui_lw_hit 443)
     if (!xh && sm4sh_is_weapon(atk) && hitbox >= 0) {
         const Sm4shWeaponDef *wd = sm4sh_weapon_def(w, atk);
-        if (wd && wd->limb && (hb->pos.x - atk->posture.pos.x) * (f32)atk->posture.facing < -1.0F) dir = -dir;
+        if (wd && wd->limb && wd->limb != 3 && (hb->pos.x - atk->posture.pos.x) * (f32)atk->posture.facing < -1.0F) dir = -dir;
+        // (a joint rider's box launches along its owner's facing, the other way behind him: Ness's down smash yo-yo, facing -1, sends Fox in front of
+        // him forward, launch x +0.647, nrm_ness_dsmash 622; claim sm4sh.ness.yoyo)
+        const Entity *ro = wd && wd->limb == 3 ? article_owner(w, atk) : NULL;
+        if (ro) dir = (hb->pos.x - ro->posture.pos.x) * (f32)ro->posture.facing < -1.0F ? (f32)-ro->posture.facing : (f32)ro->posture.facing;
         // a ported article launches away from itself (the Gordo falling past Fox's back, at 67.95 against his 60, sends him left while it
         // flies right: sp_dedede_gordo_twice 697, launch x -1.346; its boxes' facing restriction is 0; claim sm4sh.gordo.launch-side)
         // That is a box whose FacingRestrict is 0; the flowerpot's (3) launch along its facing, as a fighter's box (Fox in front of it at the throw
@@ -489,8 +644,17 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         // launch x -0.608, sp_toonlink_lw_throw_up 462; claim sm4sh.link.bomb-blast-side)
         else if (wd && wd->art == S4ART_LBOMB && e->posture.pos.x == atk->posture.pos.x) dir = -1.0F;
         // a match item's blast too (the Bob-omb thrown left goes off between Mario and Fox: Fox, on its right, flies right, item_bombhei_fox 1198)
-        if (sm4sh_is_item(atk) && sm4sh_cwext(atk)->status == S4IT_ST_BLAST && e->posture.pos.x != atk->posture.pos.x)
+        // (and the Banana Peel's, thrown or lying: Diddy Kong's thrown back past Fox's left, falling on him, sends him right, launch x +1.2, sp_diddy_lw_hit 395)
+        const Sm4shItemDef *idf = sm4sh_is_item(atk) ? sm4sh_item_def(w, atk) : NULL;
+        if (idf && (sm4sh_cwext(atk)->status == S4IT_ST_BLAST || idf->family == S4IT_PEEL) && e->posture.pos.x != atk->posture.pos.x)
             dir = e->posture.pos.x < atk->posture.pos.x ? -1.0F : 1.0F;
+        // (and a Bonus Fruit's box, its FacingRestrict 1: away from its place, the Bell coming down on Fox's right sends him left, launch x -1.0035,
+        // sp_pacman_n_lv11 571; every other recorded fruit hit Fox from his left; claim sm4sh.pacman.fruit-hit)
+        if (sm4sh_is_item(atk) && sm4sh_item_def(w, atk) && sm4sh_item_def(w, atk)->fruit && S4_HB_LR(hb) == 1 && e->posture.pos.x != atk->posture.pos.x)
+            dir = e->posture.pos.x < atk->posture.pos.x ? -1.0F : 1.0F;
+        // (Cloud's Limit wave's hold box, angle 367, draws its victim in: Fox at 60 right of the wave at 55.6 goes left, 58.56 .. 56.09 over
+        // meter_cloud_limit_n 535 .. 539, each of its hits; claim sm4sh.cloud.wave)
+        if (wd && wd->cwave && hb->angle == 367 && e->posture.pos.x != hb->pos.x) dir = e->posture.pos.x < hb->pos.x ? 1.0F : -1.0F;
     }
     if (source == SM_HSRC_HIT && armor_takes(e, kb)) {
         // Armour (Set_Armor, claims sm4sh.armor.*): the hit's damage and its stop on both sides, no launch, no hitstun, no change of status
@@ -533,7 +697,7 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         return;
     }
     bool lift = (hb->flags & SM_HBF_FLINCHLESS) && source == SM_HSRC_HIT && !foreign && sm4sh_is_weapon(atk) && sm4sh_weapon_def(w, atk) &&
-                sm4sh_weapon_def(w, atk)->art == S4ART_HWATER;
+                (sm4sh_weapon_def(w, atk)->art == S4ART_HWATER || (sm4sh_weapon_def(w, atk)->art == S4ART_PWATER && e->situation != SM_GROUND));
     if ((hb->flags & SM_HBF_FLINCHLESS) && source == SM_HSRC_HIT && !foreign && e->situation != SM_GROUND && !lift) {
         // A flinchless box on a fighter in the air (claim sm4sh.hit.flinchless-air): its damage only; no stop, the launch and the hitstun it has
         // kept. The damage event reads knockback 0, hitlag 0, the hitstun left and the launch's speed now (Mega Man's Air Shooter's last box, 1 %,
@@ -561,7 +725,10 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         // 478). The damage event, with knockback 0 and the launch (x, 0), is logged when it deals damage.
         // A push that lifts (Pac-Man's hydrant water straight up, angle 90: sp_pacman_lw 484) keeps its vertical part too, and the fighter is in the air
         // from the next tick (Fall, 485); the same box on a fighter in the air sets the push again, its status kept (its rehit every 5 ticks, 489 ..).
+        // F.L.U.D.D.'s water (55 degrees) pushes a grounded fighter along the floor and sets the whole push, its rise too, on one in the air (Fox off
+        // the edge: 1.97 ahead, 2.814 up, braking 0.051 along it, sp_mario_lw_shoot 550, _shoot_air 568; claim sm4sh.mario.pumpwater-push).
         f32 p_before = e->fighter.percent;
+        if (hb->wkb != 0.0F && kb > 0.0F) speed *= knockback_ex(w, e, hb, p_after, kd, rage, true) / kb;   // (the push's weight term: knockback_ex)
         e->fighter.percent = p_after;
         Sm4shEnergy *en = &x->en[S4_KE_DAMAGE];
         memset(en, 0, sizeof *en);
@@ -613,12 +780,33 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     s32 st = x->status;
     f32 hmul = hb->hitlag_mul * ((st == S4ST_SQUAT || st == S4ST_SQUAT_WAIT) ? cp(w, e, CP_CROUCH_HITLAG_MUL) : 1.0F);
     if (source == SM_HSRC_HIT) hmul *= elec_mul(w, hb);
-    l->hitlag = (hb->flags & SM_HBF_NO_HITLAG) || source == SM_HSRC_THROW ? 0 : hitlag_frames(w, dealt, hmul);
+    l->hitlag = (hb->flags & SM_HBF_NO_HITLAG) || (source == SM_HSRC_THROW && xh) ? 0 : hitlag_frames(w, dealt, hmul);   // (a throw's: throw_hit's box, claim sm4sh.throw.hitlag)
     // a weapon's 0 % box with knockback stops no one (the Gunner's grenade's contact box, 0 % with 5 knockback, on Fox: hitlag 0 on both sides, mii_g_an3_art
     // 470; claim sm4sh.miigunner.grenade)
     if (source == SM_HSRC_HIT && dealt <= 0.0F && sm4sh_is_weapon(atk) && sm4sh_weapon_def(w, atk) && sm4sh_weapon_def(w, atk)->art == S4ART_GRENADE) l->hitlag = 0;
+    if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_SLIP && dealt <= 0.0F && e->situation == SM_GROUND) l->hitlag = 0;   // (sp_diddy_lw_slip 464: hitlag 0)
     if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_STICK) l->hitlag = 5;   // (the sticking hit stops the victim 5 ticks whatever its damage: sp_rockman_s_far 449)
-    if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_PARALYZE && !(hb->flags & SM_HBF_NO_HITLAG)) l->hitlag = hitlag_frames(w, hb->damage, cp(w, e, CP_PARALYZE_MUL));
+    // the paralysis: the hit's stop times common 336 (capped as any stop), or longer by the knockback, kb x 0.433 (Zero Suit Samus's down smash on
+    // Fox at 0 / 50 / 100 / 150 %: 71.56 / 103.43 / 135.31 / 167.19 knockback stop 30 / 44 / 58 / 72; the Paralyzer's fixed 32 stops 24 at any
+    // percent: sp_szerosuit_lw4_stun, vic_szerosuit_lw4_stun50 / 100 / 150, sp_szerosuit_n_stun, vic_szerosuit_n_stun100; claim sm4sh.damage.paralyze)
+    if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_PARALYZE && !(hb->flags & SM_HBF_NO_HITLAG)) {
+        const s32 by_kb = (s32)(kb * PARALYZE_PER_KB);
+        // (Pac-Man's Bell, a match item: the knockback's stop less one, without common 336's floor: 58.32 / 100.32 / 142.32 knockback stop 24 / 42 /
+        // 60 (sp_pacman_n_lv11; pac_bell_p50, pac_bell_p100, R10-S4-FIGHTLEFT), where the fighter's rule gives 30 / 43 / 61)
+        if (sm4sh_is_weapon(atk) && sm4sh_cwext(atk)->mitem) {
+            l->hitlag = (by_kb > l->hitlag ? by_kb : l->hitlag) - 1;
+        } else {
+            l->hitlag = hitlag_frames(w, hb->damage, cp(w, e, CP_PARALYZE_MUL));
+            if (by_kb > l->hitlag) l->hitlag = by_kb;
+        }
+    }
+    const bool sleep = !xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_SLEEP;
+    if (sleep) l->hitlag = 0;
+    // a bury box (effect 11: Villager's down smash, Wii Fit Trainer's third jab) on a fighter standing on the floor buries it at any percent: the hit's
+    // stop, no launch, no hitstun, then Bury (vic_murabito_lw4_bury 416, _bury80, vic_wiifit_jab_bury 438; claim sm4sh.damage.bury); a fighter
+    // already in the ground is launched out of it as by any hit
+    const bool bury = !xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_BURY && e->situation == SM_GROUND &&
+                      x->status != S4ST_BURY && x->status != S4ST_BURY_WAIT;
     // xgame.hitlag LONGER: another game's hitbox freezes both for the longer of the two games' hitlag
     if (foreign && !(hb->flags & SM_HBF_NO_HITLAG) && w->rules.xg_hitlag == SM_XG_HITLAG_LONGER && xh->hitlag > l->hitlag)
         l->hitlag = xh->hitlag;
@@ -626,6 +814,13 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     x->xg_sdi = foreign ? 1 : 0;
     x->xg_sdi_mul = foreign ? xh->sdi_mul : 1.0F;
     e->fighter.percent = p_after;
+    // (a flower box puts its flower on the victim, or adds to the one there, for the damage dealt x common 535 frames, at most 534: Rest's 21 on
+    // Fox, 840: +1 % every common 531 + 1 frames from the stop's end, 434 .. 1253, vic_purin_lw_rest; claim sm4sh.damage.flower)
+    if (!xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_FLOWER) {
+        const f32 ft = x->flower_time + dealt * cp(w, e, CP_FLOWER_MUL), mx = cp(w, e, CP_FLOWER_MAX);
+        if (x->flower_time <= 0.0F) x->flower_count = 0;
+        x->flower_time = ft < mx ? ft : mx;
+    }
     x->hitstun = (s32)l->hitstun_f;
     l->level = damage_level(l->hitstun_f);
     l->fly = kb >= sm_param_f(SM_P_SM4SH_TUMBLE_KB, SM_PARAM_COMMON, w->tick);   // tumble from 80 knockback (claim sm4sh.damage.fly)
@@ -639,6 +834,7 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         l->speed[1] += (fp(w, e, SM4SH_FP_GRAVITY) - cp(w, e, CP_TUMBLE_GRAVITY_BASE)) * cp(w, e, CP_TUMBLE_GRAVITY_MUL);
     // (a fighter lying on the floor keeps its facing through the hit's stop: one the hit lifts turns to the attacker when the stop ends, one it
     // does not (DownDamage) keeps it; mech_downhit_mario_jab 531 .. 537, _ftilt 534 .. 680)
+    const s8 face_before = (s8)e->posture.facing;
     x->down_lr = 0;
     if (lying(x->status)) x->down_lr = (s8)(dir > 0.0F ? -1 : 1);
     else e->posture.facing = dir > 0.0F ? -1 : 1;
@@ -664,11 +860,57 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         sm4sh_change_status(w, e, S4ST_BIND);
         x->air_frames = 0;
         x->motion_changed = 0;
+    } else if (!xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_ICE && !(hb->flags & SM_HBF_FLINCHLESS)) {
+        // the freeze (claim sm4sh.damage.ice): no hitstun, the launch steeper (ICE_ANGLE_ADD), Ice for ICE_FRAMES_PER_DAMAGE x the damage frames
+        // counted from the hit, the stop's included (the sim's exec runs after it)
+        f32 sn2, cs2;
+        sincos_deg(ang + ICE_ANGLE_ADD, &sn2, &cs2);
+        l->speed[0] = dir * (speed * cs2);
+        l->speed[1] = speed * sn2;
+        if (l->fly) l->speed[1] += (fp(w, e, SM4SH_FP_GRAVITY) - cp(w, e, CP_TUMBLE_GRAVITY_BASE)) * cp(w, e, CP_TUMBLE_GRAVITY_MUL);
+        x->hitstun = 0;
+        x->elec = 0;
+        x->bind_time = ICE_FRAMES_PER_DAMAGE * dealt - (f32)l->hitlag + 1.0F;   // (IceJump on the tick the count passes 0: 783 for the hit at 644)
+        sm4sh_change_status(w, e, S4ST_ICE);
+        x->air_frames = 0;
+        x->motion_changed = 0;
+    } else if (sleep) {
+        l->speed[0] = l->speed[1] = 0.0F;
+        l->hitstun_f = 0.0F;   // (the damage event's hitstun 0: sp_purin_hi_hit 459)
+        l->fly = false;
+        x->hitstun = 0;
+        x->launch_pending = false;
+        sm4sh_change_status(w, e, e->situation == SM_GROUND ? S4ST_FURA_SLEEP_START : S4ST_FURA_SLEEP_FALL);
+        x->air_frames = 0;
+        x->motion_changed = 0;
+    } else if (bury) {
+        l->speed[0] = l->speed[1] = 0.0F;
+        l->fly = false;
+        x->hitstun = 0;
+        x->launch_pending = false;
+        // (the motion: Damage{Lw,N,Hi}{1,2,3} by the hurtbox's height and the box's sound level, sys 0x24 0; both recordings: level 2, DamageLw3)
+        l->level = (s32)((hb->sound & 0xFF) > 2 ? 3 : (hb->sound & 0xFF) + 1);
+        sm4sh_change_status(w, e, S4ST_BURY);
+        if (l->hitlag > 1) x->bind_time -= (f32)(l->hitlag - 1);   // (the game counts the stop's ticks after the hit's; the sim's exec runs after the stop)
+        x->air_frames = 0;
+        x->motion_changed = 0;
     } else if (!xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_STICK) {
         l->speed[0] = l->speed[1] = 0.0F;   // (the victim goes on as it was after the stop: sp_rockman_s_far 449)
         l->fly = false;
         x->hitstun = 0;
         x->launch_pending = false;
+    } else if (!xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_SLIP && e->situation == SM_GROUND && !l->fly) {
+        // the peel (S4_EFFECT_SLIP): Slip with no damage, the launch dropped (the event's (0, 0)); SlipDamage with it
+        x->hitstun = 0;
+        x->elec = 0;
+        if (dealt <= 0.0F) {   // (the slip keeps the facing: Fox running left onto the peel slips facing left, sp_diddy_lw_slip 464)
+            l->speed[0] = l->speed[1] = 0.0F;
+            x->launch_pending = false;
+            e->posture.facing = face_before;
+        }
+        sm4sh_change_status(w, e, dealt <= 0.0F ? S4ST_SLIP : S4ST_SLIP_DAMAGE);
+        x->air_frames = 0;
+        x->motion_changed = 0;
     } else
     set_damage_status(w, e, source == SM_HSRC_HIT && !foreign ? hb->trip : 0.0F, source == SM_HSRC_HIT && !foreign ? hb->game & 7u : 0u);
     HitEvent *ev = hitlog_add(w, SM_HEV_DAMAGE, ai, (s8)entity_index(w, e));
@@ -696,6 +938,7 @@ static void apply_damage(World *w, Entity *e, Entity *atk, const Hitbox *hb, s8 
 {
     f32 before = e->fighter.percent;
     apply_damage_body(w, e, atk, hb, hitbox, hurtbox, source, xh);
+    sm4sh_counter_vision_hit(w, atk, e);   // (Shulk's Vision attack landing ends its attacker's slow: sm4sh_msc_sys_s4l.c)
     sm4sh_meters_damage(w, e, (Entity *)stale_owner(w, atk), e->fighter.percent - before);
 }
 
@@ -802,16 +1045,25 @@ static void resolve_shield(World *w, Entity *e, HitCtx *c)
             sm4sh_work_flag_set(w, e, 0x2100000Du, true);
             nat = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul);
         } else {
+            {
+                const f32 r = xh ? xg_unit_ratio(w, atk, e) : 1.0F;
+                sm4sh_counter_from(w, e, v3(atk->posture.pos.x * r, atk->posture.pos.y * r, atk->posture.pos.z * r));
+            }
             n = sm4sh_counter_enter(w, e, dealt, xh ? atk->posture.pos.x * xg_unit_ratio(w, atk, e) : atk->posture.pos.x);
             nat = n;
             // (Corrin's Counter Surge: the attacker stops for its hit's hitlag, she for none: sp_kamui_lw_hit, Fox 10 ticks)
-            if (sm4sh_counter_kamui(w, e)) nat = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul);
+            if (sm4sh_counter_kamui(w, e) || sm4sh_counter_shulk(w, e)) nat = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul);   // (and Shulk's Vision: Fox 5, sp_shulk_lw_jab)
+            if (sm4sh_counter_gekkouga_stop(w, e) >= 0) nat = sm4sh_counter_gekkouga_stop(w, e);
+            if (sm4sh_counter_shulk(w, e)) sm4sh_counter_vision_slow(w, e, atk, xh != NULL, nat);
         }
         HitEvent *cev = hitlog_add(w, SM_HEV_SHIELD_RESOLVE, sev->attacker, (s8)entity_index(w, e));
         if (cev) {
             cev->hitbox = sev->hitbox;
             cev->hitlag = n;
             cev->hitlag_attacker = nat;
+            // (the counters without a stop of their own leave no shield event in the probe's log: Corrin's Counter Surge, Lucario's Double
+            // Team, Shulk's Vision, Greninja's Substitute; sp_kamui_lw_hit, sp_lucario_lw_jab_mid, sp_shulk_lw_jab, sp_gekkouga_lw_jab)
+            cev->mute = (u8)(dteam || sm4sh_counter_kamui(w, e) || sm4sh_counter_shulk(w, e) || sm4sh_counter_gekkouga_stop(w, e) >= 0);
             f32 sm = 1.0F;
             hit_mul(w, atk, hb, &sm);
             memcpy(&cev->game[S4_EV_STALE], &sm, sizeof sm);
@@ -823,6 +1075,36 @@ static void resolve_shield(World *w, Entity *e, HitCtx *c)
             r.record = SM_REC_SHIELD;
             r.hitlag = nat;
             xg_back(w, xh, &r);
+        }
+        return;
+    }
+    // Pit's and Dark Pit's Guardian Orbitars (claim sm4sh.pit.orbitar-hp): the hit costs them its damage, both fighters stop for a hit's hitlag and
+    // Pit is pushed 0.412 along the floor; no shield damage, stun or status change
+    if (sm4sh_orbitars_up(w, e)) {
+        sm4sh_orbitars_hit(w, e, dealt);
+        // (a rapid jab's box: the drain and the push, no stop for Pit and no shield event; the attacker's stop is its own, claim
+        // sm4sh.pit.orbitar-rapid-jab)
+        const bool nostop = !xh && (hb->flags & S4_HBF_NO_ORBITAR_STOP);
+        s32 n = nostop ? 0 : hitlag_frames(w, dealt, 1.0F);
+        x->stop_victim = n;
+        f32 away = atk->posture.pos.x * xg_unit_ratio(w, atk, e) < e->posture.pos.x ? 1.0F : -1.0F;
+        Sm4shEnergy *en = &x->en[S4_KE_DAMAGE];
+        memset(en, 0, sizeof *en);
+        en->speed[0] = away * 0.412F;
+        en->limit[0] = en->limit[1] = -1.0F;
+        en->brake[0] = fp(w, e, SM4SH_FP_GROUND_FRICTION);
+        en->brake[1] = cp(w, e, CP_DAMAGE_AIR_BRAKE);
+        sm4sh_energy_enable(e, S4_KE_DAMAGE, true);
+        if (nostop) return;
+        HitEvent *oev = hitlog_add(w, SM_HEV_SHIELD_RESOLVE, sev->attacker, (s8)entity_index(w, e));
+        if (oev) {
+            oev->hitbox = sev->hitbox;
+            oev->hitlag = n;
+            oev->hitlag_attacker = -1;
+            f32 sm = 1.0F;
+            if (xh && xh->game == SM_GAME_SM4SH) memcpy(&sm, &xh->native[0], 4);
+            else if (!xh) hit_mul(w, atk, hb, &sm);
+            memcpy(&oev->game[S4_EV_STALE], &sm, sizeof sm);
         }
         return;
     }
@@ -878,6 +1160,25 @@ const HitStage kSm4shResolve[S4_RESOLVE_STAGES] = { hit_gather, resolve_victim, 
 // (dealt x 0.04 + 0.025, claim sm4sh.guard.attacker-push).
 // The owner of an anchored limb whose box hit (sm4sh_weapon.c): stopped as long as the limb, its motion held (no creep), as the duck's
 // smash boxes stop Duck Hunt (claim sm4sh.kamui.limb-stop).
+// DamageModule's add_damage (sys 0x24 selector 9: the amount): the fighter hurts itself, no hit, no stop, no reaction. Charizard's Flare Blitz
+// (5 % as the rush starts, 1 % every 10 frames of the blown-back status: sp_lizardon_s_hit 402, 411 .. 451), Ike's and Roy's full charges,
+// Dedede's: the probe logs it as a hit and a damage event on the fighter with no attacker, damage 0, the percent showing the amount (claim
+// sm4sh.damage.self-add)
+void sm4sh_self_damage(World *w, Entity *e, f32 amount)
+{
+    if (amount <= 0.0F) return;
+    e->fighter.percent += amount;
+    if (e->fighter.percent > 999.0F) e->fighter.percent = 999.0F;
+    HitEvent *ev = hitlog_add(w, SM_HEV_DAMAGE, -1, (s8)entity_index(w, e));
+    if (ev) {
+        ev->damage = 0.0F;
+        ev->knockback = 0.0F;
+        ev->hitlag = 0;
+        ev->hitstun = 0;
+        ev->launch = (Vec2){ 0.0F, 0.0F };
+    }
+}
+
 void sm4sh_attack_stop_plain(World *w, Entity *e, s32 frames)
 {
     (void)w;
@@ -915,7 +1216,11 @@ static void resolve_attacker(World *w, Entity *e)
         if (ev->victim >= 0 && w->entities[ev->victim].game != e->game) continue;
         const Hitbox *hb = &e->hit.hb[ev->hitbox];
         f32 dealt = sm4sh_stale_damage(w, e, hb);
-        s32 n = (hb->flags & SM_HBF_NO_HITLAG) || (hb->bone == S4_BONE_ART && x->status != S4ST_CATCH_ATTACK) || (ev->kind == SM_HEV_HIT && hb->element == S4_EFFECT_PARALYZE) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul * (ev->kind == SM_HEV_HIT ? elec_mul(w, hb) : 1.0F));
+        s32 n = (hb->flags & SM_HBF_NO_HITLAG) || (hb->bone == S4_BONE_ART && x->status != S4ST_CATCH_ATTACK && !sm4sh_throwing(x->status)) || (ev->kind == SM_HEV_HIT && (hb->element == S4_EFFECT_PARALYZE || hb->element == S4_EFFECT_SLEEP)) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul * (ev->kind == SM_HEV_HIT ? elec_mul(w, hb) : 1.0F));
+        // (a cape's turn: the stop of the damage it dealt, Dr. Mario's 1.12 in it, reverse_hit's event)
+        if (ev->kind == SM_HEV_HIT && hb->element == S4_EFFECT_REVERSE)
+            for (u32 j = i + 1; j < w->hitlog.n; j++)
+                if (w->hitlog.ev[j].kind == SM_HEV_DAMAGE && w->hitlog.ev[j].attacker == me && w->hitlog.ev[j].victim == ev->victim && w->hitlog.ev[j].hitlag_attacker >= 0) n = w->hitlog.ev[j].hitlag_attacker;
         // a counter's stop is its own (the SHIELD_RESOLVE event it logged carries the frames)
         if (ev->kind == SM_HEV_SHIELD)
             for (u32 j = 0; j < w->hitlog.n; j++) {
@@ -937,6 +1242,7 @@ static void resolve_attacker(World *w, Entity *e)
     if (!any && !xany) return;
     x->inflicted = 1;
     sm4sh_msc_mii_inflict(w, e);
+    if (fighter_hit && !shield) sm4sh_msc_s4x_inflict(w, e);   // (Charizard's Flare Blitz: the rush has hit, sm4sh_msc_sys_s4x.c)
     if (xhl > best) best = xhl;
     f32 used_dealt = 0.0F;
     muted = muted && !xany;   // (only invincible bodies met: the stop, held still, and no entry in the staleness queue)
@@ -958,9 +1264,33 @@ static void resolve_attacker(World *w, Entity *e)
         x->air_plain = plain;
     }
     if (x->status == S4ST_ATTACK_100 && x->motion == S4M_ATTACK100 && !shield) plain = true;
+    // (and so does a ground move whose game script loops its boxes: Zelda's jab, whose three hits hold her frame at 10 / 12 / 14 with no
+    // attacker hitlag in the events, jab_zelda_tap1 424 .. 444; claim sm4sh.hit.loop-plain)
+    // A throw's looped boxes on the fighter it holds are not plain: Pac-Man's, Zelda's down throws stop him 7 / 2 ticks a hit with the creep (the
+    // events' hitlag_attacker, throw_pacman_d 445, his frame 16.18 in the stop; throw_zelda_d 458), Kirby's and Meta Knight's last box 5
+    // (throw_kirby_d 470); their looped ones with no hitlag (argument 37) stop no one (claim sm4sh.grab.throw-hit-stop)
+    if (e->situation == SM_GROUND && !shield && !plain && x->status < sm4sh_char(w, e)->msc_first && !sm4sh_throwing(x->status)) {
+        const Sm4shMotionDef *md = sm4sh_motion_def(w, e, x->motion);
+        plain = md && script_loops(w, md->game);
+    }
+    // A throw's box on the fighter it holds stops the thrower plainly (its frame held, the event's hitlag_attacker 0) when it has no knockback
+    // (Charizard's down throw, kbg / wkb / bkb 0: 23 held 5 ticks, throw_lizardon_d 438; Sonic's, throw_sonic_d) or loops with fire or
+    // electricity (Ness's down throw, effect 5: 9 held 5 ticks, throw_ness_d 429; Pikachu's forward throw, effect 3: throw_pikachu_f 405); the
+    // other looped ones creep (Pac-Man's effect 2, Zelda's 26, Bowser's up throw's 2) as a lone box does (Zero Suit Samus's forward throw's
+    // electric one: 8). Fitted on the census's 100 throws with boxes (Tier 4, claim sm4sh.grab.throw-hit-stop)
+    if (sm4sh_throwing(x->status) && used && !shield) {
+        const Sm4shMotionDef *md = sm4sh_motion_def(w, e, x->motion);
+        const bool loops = md && script_loops(w, md->game);
+        if ((used->kbg == 0.0F && used->wkb == 0.0F && used->bkb == 0.0F) || (loops && (used->element == S4_EFFECT_ELEC || used->element == S4_EFFECT_FIRE))) plain = true;
+        // (and a box on the Pikmin that holds the fighter, Olimar's down throw's first: his frame 22 held 5 ticks, the event's 0, throw_pikmin_d 466)
+        if (used->bone == S4_BONE_ART) plain = true;
+    }
     // (a special's capture hitting the fighter it holds stops plainly too: Dark Dive's looped boxes, its frame held at 3 through the stop and
     // its frames in the air counting on, ganon sp_hi 417 .. 424; claim sm4sh.ganon.dive-cling)
     if (x->catch_target >= 0 && sm4sh_inhale_holding(w, e) && !shield) plain = x->air_plain = true;   // (its script loops by a jump back, not a loop command; the finisher's hit creeps: 470)
+    // (and Flare Blitz's rush: its frame held at 3 through the stop, the event's hitlag_attacker 0, sp_lizardon_s_hit 405 .. 410; fitted, claim
+    // sm4sh.lizardon.blitz-recoil)
+    if (!shield && sm4sh_msc_s4x_blitz_rush(w, e)) plain = true;
     // a box that is an article's (Duck Hunt's smashes: the duck's, claim sm4sh.duckhunt.smash-delay) stops its owner without the creep and logs 0
     bool art_box = used && (x->hb_delay[used - e->hit.hb] & 0x80);
     // the attacker's hitlag into this tick's damage / shield events on its victims (its own game's)
@@ -981,9 +1311,17 @@ static void resolve_attacker(World *w, Entity *e)
         // holds frame 1)
         x->creep = !shield && !plain && !art_box && !muted;
     }
-    if (best > 0 && !shield && fighter_hit) sm4sh_msc_s4m_roll_hit(w, e);   // (Rollout's full-charge roll bounces off what it hit: sm4sh_msc_sys_s4m.c)
-    if (shield) {
-        f32 v = used_dealt * cp(w, e, CP_ATTACKER_PUSH_MUL) + cp(w, e, CP_ATTACKER_PUSH_ADD);
+    if (best > 0 && !shield && fighter_hit) { sm4sh_msc_s4m_roll_hit(w, e); sm4sh_msc_s4y_roll_hit(w, e); }   // (Yoshi's Egg Roll slows by it, sm4sh_msc_sys_s4y.c; Rollout's full-charge roll bounces off what it hit: sm4sh_msc_sys_s4m.c)
+    // The rapid jab past fighter_param 88 ("connects before pushback": 5 for every rapid jabber) contacts in its status (Attack100Start's,
+    // the loop's and the finisher's): each further hit pushes the attacker back at 0.55, braking as off a shield (Meta Knight's sixth
+    // hit, snd_metaknight_jab_hit 438: the damage energy -0.55, then -0.4895 = 0.55 - his friction 0.055 x 1.1; Kirby's finisher,
+    // jab_kirby_rapid 470; Fox's after his start's hit, sp_kirby_n_mash 558; claim sm4sh.attack.rapid-rebound). Ultimate's rule
+    // (ult.attack.rapid-rebound) with Smash 4's count.
+    bool rebound = false;
+    if (used && !shield && x->status == S4ST_ATTACK_100 && e->situation == SM_GROUND && x->a100_hits < 255 && ++x->a100_hits > (u8)fp(w, e, FP_RAPID_REBOUND_COUNT))
+        rebound = true;
+    if (shield || rebound) {
+        f32 v = rebound ? RAPID_REBOUND_SPEED : used_dealt * cp(w, e, CP_ATTACKER_PUSH_MUL) + cp(w, e, CP_ATTACKER_PUSH_ADD);
         // (off another game's shield: the push that game gave, braking by Smash 4's own rule)
         x->push_speed = used ? -(f32)e->posture.facing * v : xpush;
         Sm4shEnergy *en = &x->en[S4_KE_DAMAGE];
@@ -1178,6 +1516,9 @@ void sm4sh_grab_phase(World *w, Entity *e)
                 // (claim sm4sh.pikmin.catch-timeline: motion CatchWait 2 ticks on, status CatchWait at 13)
                 x->sf[0] = 0.0F;
                 x->age_reset = 2;   // (the game's Catch counter restarts the tick after the catch)
+                // (the standing grab's Catch motion plays its next frame at half speed already: 9 -> 9.5 the tick after the catch, then CatchWait;
+                // pikmin_throw_b 400, throw_pikmin_b 414. The dash grab's goes on at 1: pikmin_dgrab_366 376)
+                if (x->status == S4ST_CATCH) x->frame_speed = 0.5F;
             } else {
                 // (the dash grab's pull is CatchDashPull, 0x38: tether_link_dash 378; a tether's reel starts at the head: sm4sh_tether.c)
                 sm4sh_tether_catch(w, e, v);
@@ -1228,6 +1569,11 @@ bool sm4sh_throw_script(World *w, Entity *e, u32 opcode, const u32 *a, u32 n)
         x->throw_kbg = (f32)(s32)sm4sh_move_arg(w, e, mk, 2, (f32)(s32)tw(a, n, 4));
         x->throw_wkb = (f32)(s32)sm4sh_move_arg(w, e, mk, 3, (f32)(s32)tw(a, n, 5));
         x->throw_bkb = (f32)(s32)sm4sh_move_arg(w, e, mk, 4, (f32)(s32)tw(a, n, 6));
+        x->throw_lr = (u8)tw(a, n, 13);
+        // (its Hitlag multiplier, word 9, and DisableHitlag, word 14: the launch stops the thrown fighter by the hit's hitlag x the multiplier unless
+        // disabled; claim sm4sh.throw.hitlag)
+        x->throw_hitlag = sm4sh_move_arg(w, e, mk, 10, tf(a, n, 9));
+        x->throw_nolag = tw(a, n, 14) != 0;
         x->throw_set = 1;
         return true;
     }
@@ -1254,14 +1600,27 @@ static void throw_hit(World *w, Entity *e)
     Hitbox hb;
     memset(&hb, 0, sizeof hb);
     hb.damage = two ? x->throw2_damage : x->throw_damage;
+    // (Dr. Mario's throws deal 1.12 times their Throw_Specifier's damage, as his Megavitamin does: throw_mariod_f 434, 9.41 = 8 x 1.12 x the
+    // staling 1.05; throw_mariod_d 440, 5.88 = 5 x 1.12 x 1.05; his fighter hitboxes' scripts already list theirs; claim sm4sh.mariod.capsule-damage)
+    if (!strcmp(sm4sh_char(w, e)->base.name, "mariod")) hb.damage *= 1.12F;
     hb.angle = (s16)(two ? x->throw2_angle : x->throw_angle);
     hb.kbg = two ? x->throw2_kbg : x->throw_kbg;
     hb.wkb = two ? x->throw2_wkb : x->throw_wkb;
     hb.bkb = two ? x->throw2_bkb : x->throw_bkb;
-    hb.hitlag_mul = 1.0F;
+    // The launch's stop (claim sm4sh.throw.hitlag): Throw_Specifier 0's Hitlag multiplier (word 9) on the hit's hitlag, none with its DisableHitlag
+    // (word 14) or a multiplier of 0. Most throws have DisableHitlag 1; the down throws of Luigi, Palutena, Lucas, Dedede, Ike, Kirby, Charizard
+    // and the Mii Swordfighter have 0 and the multiplier 1: the thrown fighter stops 5 .. 7 ticks before it flies (throw_luigi_d 438: 6.3 %,
+    // hitlag 7, the launch event at 445), the thrower does not (the event's hitlag_attacker 0). Diddy's, Lucario's, Pit's, R.O.B.'s, Wario's ..
+    // down throws have DisableHitlag 0 and the multiplier 0: no stop. A second throw's (Confusion's) keeps none
+    hb.hitlag_mul = two ? 0.0F : x->throw_hitlag;
+    if (two || x->throw_nolag || hb.hitlag_mul <= 0.0F) hb.flags |= SM_HBF_NO_HITLAG;
     hb.sdi_mul = 1.0F;
     hb.move = x->motion;
     hb.instance = x->attack_instance;
+    // (the throw's FacingRestrict as a box's: 4 launches against the facing. Mewtwo's back throw, angle 47 with no turn, sends Fox behind him:
+    // launch x -1.88 with Mewtwo facing +1, throw_mewtwo_b 440; Rosalina's back throw, Corrin's, Bowser Jr.'s up throw and Wii Fit Trainer's
+    // down throw are the others with a 4)
+    if (!two && x->throw_lr == 4) hb.game |= (u32)(4 + 1) << S4_HB_LR_SHIFT;
     if (!entity_peer(v, e)) {
         // another game's fighter, or ours on a split's other side (sm_xhit.h): the throw's hit as an XHit at ThrowN, launched by its own game
         XHit h;
@@ -1284,8 +1643,10 @@ static void throw_hit(World *w, Entity *e)
     const bool capt = sm4sh_capture_throw_place(w, e, v);   // (another special's capture lets go where the fighter is: Dark Dive's)
     xv->captured = 0;
     xv->captured_by = -1;
+    xv->linked = 0;
     x->catch_target = -1;
     v->posture.pos.z = 0.0F;   // back on the stage's plane (the probe: z 0 from the release on)
+    const bool hip = strcmp(sm4sh_char(w, e)->base.name, "pikmin") && !(e->situation == SM_AIR && sm4sh_cargo_status(w, e, x->status));
     if (capt) goto launch;
     v->posture.pos.x = x->throw_joint.x;
     // Olimar's Pikmin holds the fighter on the side the throw began on (sm4sh_hit.c) and lets go in front of him as the throw
@@ -1305,6 +1666,17 @@ launch:
         apply_damage(w, v, e, &hb, -1, -1, SM_HSRC_THROW, NULL);
     }
     if (capt) sm4sh_capture_hip_after(w, v);   // (out of an oriented capture link: its HipN on ThrowN, sm4sh_inhale.c)
+    else if (hip && v->game == SM_GAME_SM4SH && v->kind == SM_KIND_FIGHTER) {
+        // The release place (claim sm4sh.grab.throw-release-hip): the thrown fighter's HipN, in the launch's pose, on the thrower's ThrowN, as
+        // out of the special captures' oriented links; not under the floor its thrower stands on. The up throws let go 17 to 30 over the floor
+        // (Mewtwo's 23.7 over him, throw_mewtwo_u 453; Donkey Kong's 27.9), the forward and down throws mostly on it. Over the census's 231
+        // launching throws (tools/sm4/smthrow, every fighter's four) the place's error is a mean of 2.4 (median 2.0, p90 4.1; the old rule's
+        // 7.3, median 4.4, p90 18.0 over the first 112): divergence sm4sh.grab.throw-release-place
+        xv->hip_place = (s8)(entity_index(w, e) + 1);
+        xv->hip_tick = w->tick;
+        sm4sh_capture_hip_place(w, v);
+        if (e->situation == SM_GROUND && v->posture.pos.y < e->posture.pos.y) v->posture.pos.y = e->posture.pos.y;
+    }
     stale_push(e, hb.move, hb.instance);
     x->throw_set = 0;
     x->catch_damage_set = 0;
@@ -1368,7 +1740,7 @@ void sm4sh_release_damage(World *w, Entity *g, Entity *v)
 // is simulated (the boundary's generic one stands in). Its victim: CapturePulled's pose (CaptureWait isn't
 // built), idle while held, released into a throw's launch (apply_damage on the XHit, as a throw) or a fall.
 
-static bool holding_status(s32 s) { return s == S4ST_CATCH_ATTACK || s == S4ST_CATCH || s == S4ST_CATCH_DASH || s == S4ST_CATCH_TURN || s == S4ST_CATCH_PULL || s == S4ST_CATCH_DASH_PULL || s == S4ST_CATCH_WAIT || s == S4ST_THROW; }
+static bool holding_status(s32 s) { return s == S4ST_CATCH_ATTACK || s == S4ST_CATCH || s == S4ST_CATCH_DASH || s == S4ST_CATCH_TURN || s == S4ST_CATCH_PULL || s == S4ST_CATCH_DASH_PULL || s == S4ST_CATCH_WAIT || sm4sh_throwing(s); }
 
 const Entity *sm4sh_stale_owner(const World *w, const Entity *atk) { return stale_owner(w, atk); }
 
@@ -1416,6 +1788,18 @@ void sm4sh_xg_capture(World *w, Entity *v, const Entity *g)
     (void)g;
     sm4sh_change_status(w, v, S4ST_CAPTURE_PULLED);
     v->hit.reflect.mode = 0;
+}
+
+// Another game's throw has begun (sm_xhit.h XgRules.thrown): Thrown (its init: the air, the kinetic reset) on the Thrown motion of
+// that direction as its own kind's throw would pose it (the thrower's animation: there is no Smash 4 thrower, so its own fighter's,
+// claim sm4sh.hit.thrown-anim), at rate 1 (the throw rate's weight is Smash 4's rule, which stops at the boundary)
+void sm4sh_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir)
+{
+    (void)g;
+    static const s32 kMotion[4] = { S4M_THROWN_F, S4M_THROWN_B, S4M_THROWN_HI, S4M_THROWN_LW };
+    sm4sh_ext(v)->thrown_chr = (s8)v->fighter.chr;
+    sm4sh_change_status(w, v, S4ST_THROWN);
+    if (sm4sh_cext(v)->status == S4ST_THROWN) sm4sh_change_motion(w, v, kMotion[dir <= XTHROW_LW ? dir : XTHROW_F], 0.0F, 1.0F);
 }
 
 Vec3 sm4sh_xg_hold_anchor(const World *w, const Entity *v)
@@ -1492,6 +1876,44 @@ void sm4sh_capture_follow(World *w, Entity *e)
     en->speed[0] = en->speed[1] = 0.0F;
     if (rot < 0 || (u32)rot >= nb) return;
     Vec3 t = sm4sh_ext(&w->entities[x->captured_by])->throw_joint;
+    // (ThrowN was placed at the end of the last tick, where the thrower stood then (its pos_prev); a thrower that has moved this tick before the
+    // held fighter carries ThrowN by its own step: Kirby's up throw rises 26.6 a tick and the thrown Fox stays 3.7 under him, not a tick's rise behind,
+    // throw_kirby_u 422 .. 423; claim sm4sh.throw.kirby-status)
+    if (x->status == S4ST_THROWN && xg && xg->status == S4ST_THROW_KIRBY && entity_index(w, g) < entity_index(w, e)) {
+        t.x += g->posture.pos.x - g->posture.pos_prev.x;
+        t.y += g->posture.pos.y - g->posture.pos_prev.y;
+    }
+    // The thrown fighter is held in ThrowN's orientation (claim sm4sh.grab.thrown-link): its model takes ThrowN's unit axes and its RotN stands on
+    // ThrowN as the thrower stands this tick, as a special capture's oriented link (sm4sh_inhale.c victim_follow). Over the census's 231 held
+    // throws the held hurtboxes are a mean of 2.3 from the game's (median 1.4), against 4.5 (4.4) by translation alone: Mario's back throw
+    // swings Fox round behind him at the game's height (throw_mario_b 441 .. 451: 1.8 off, 11.2 before). Not Olimar's: his Pikmin hold it upright (claim sm4sh.pikmin.throw-lag)
+    if (x->status == S4ST_THROWN && xg && strcmp(sm4sh_char(w, g)->base.name, "pikmin")) {
+        const s16 tn = sm4sh_char(w, g)->throw_node;
+        Mat43 gm[SM_MAX_BONES];
+        u32 gn = sm4sh_pose_world(w, g, gm);
+        if (tn >= 0 && (u32)tn < gn) {
+            Mat43 root;
+            sm4sh_pose_root(w, e, x->model_lr, &root);
+            const f32 o[3] = { m[rot].m[3][0] - root.m[3][0], m[rot].m[3][1] - root.m[3][1], m[rot].m[3][2] - root.m[3][2] };
+            f32 lo[3];
+            for (int i = 0; i < 3; i++) {
+                const f32 *ri = root.m[i];
+                f32 n2 = ri[0] * ri[0] + ri[1] * ri[1] + ri[2] * ri[2];
+                lo[i] = n2 > 0.0F ? (o[0] * ri[0] + o[1] * ri[1] + o[2] * ri[2]) / sm_sqrtf(n2) : 0.0F;
+            }
+            f32 p[3] = { gm[tn].m[3][0], gm[tn].m[3][1], gm[tn].m[3][2] };
+            for (int i = 0; i < 3; i++) {
+                const f32 *ui = gm[tn].m[i];
+                f32 n = sm_sqrtf(ui[0] * ui[0] + ui[1] * ui[1] + ui[2] * ui[2]);
+                for (int k = 0; k < 3; k++) x->link_rot[i][k] = n > 0.0F ? ui[k] / n : (i == k ? 1.0F : 0.0F);
+                for (int k = 0; k < 3; k++) p[k] -= lo[i] * x->link_rot[i][k];
+            }
+            x->link_off = v3(0.0F, 0.0F, 0.0F);
+            x->linked = 1;
+            e->posture.pos = v3(p[0], p[1], p[2]);
+            return;
+        }
+    }
     f32 dx = t.x - m[rot].m[3][0], dy = t.y - m[rot].m[3][1], dz = t.z - m[rot].m[3][2];
     e->posture.pos.x += dx;
     if (x->status == S4ST_THROWN || sm4sh_cargo_held_status(x->status)) {   // (the probe: the stop energy stays 0 while thrown; the carried fighter rides ThrowN the same way)
@@ -1727,6 +2149,10 @@ static void ko_check(World *w, Entity *e)
     Sm4shExt *x = sm4sh_ext(e);
     const Stage *st = world_stage(w);
     if (!st || x->sit_none || x->status == S4ST_CREATED || x->status == S4ST_ENTRY || w->rules.lap) return;   // (the victory lap: MatchRules.lap)
+    // The top of the blast zone kills only a fighter flung up by a hit (the damage energy rising) or a shield break's flight, as Ultimate's
+    // (claim ult.dead.up-damage-speed): Kirby's up throw carries him and the held Fox to y 253 / 266 over Final Destination and both live
+    // (throw_kirby_u 440, Meta Knight's 271, throw_metaknight_u 423). The game's own threshold is not read; claim sm4sh.dead.up-damage
+    const bool up_safe = !((x->en_on & 1u << S4_KE_DAMAGE) && x->en[S4_KE_DAMAGE].speed[1] > 0.0F) && x->status != S4ST_SHIELD_BREAK_FLY;
     Vec3 p = e->posture.pos;
     if (p.x > st->blast.left + KO_POSE_MARGIN && p.x < st->blast.right - KO_POSE_MARGIN &&
         p.y > st->blast.bottom + KO_POSE_MARGIN && p.y < st->blast.top - KO_POSE_MARGIN)
@@ -1736,6 +2162,7 @@ static void ko_check(World *w, Entity *e)
     Mat43 m[SM_MAX_BONES];
     u32 n = hip >= 0 ? sm4sh_pose_world(w, e, m) : 0;
     if (hip >= 0 && (u32)hip < n) p = v3(m[hip].m[3][0], m[hip].m[3][1], m[hip].m[3][2]);
+    if (p.y > st->blast.top && p.x >= st->blast.left && p.x <= st->blast.right && up_safe) return;
     if (p.x < st->blast.left || p.x > st->blast.right || p.y < st->blast.bottom || p.y > st->blast.top) {
         sm4sh_work_int_set(w, e, S4_IINT_DEAD_MODE, p.y > st->blast.top && p.x >= st->blast.left && p.x <= st->blast.right ? dead_up_mode(w, e) : S4_DEAD_NORMAL);
         sm4sh_change_status(w, e, S4ST_DEAD);
@@ -1776,8 +2203,11 @@ s32 sm4sh_ko_predict(const World *w, const Entity *e)
 // Late: the attackers' side after every victim resolved, the throw's hit, the KO.
 // A weapon's hits go into its owner's staleness queue (its first hitbox's move and use, once a tick), but a reflected one's do not go into
 // the reflector's: the Mii Gunner's held Reflector turns two of Fox's lasers back into him, both fresh (2.058 = 1.4 x 1.4 x 1.05 at 419 and
-// at 458, mii_g_lw_hold; the queue's push gave the second 0.92); claim sm4sh.stale.reflected. Then the weapon's own end of tick
-// (sm4sh_weapon.c: its removal).
+// at 458, mii_g_lw_hold; the queue's push gave the second 0.92); claim sm4sh.stale.reflected. It goes into its spawner's queue instead, as a
+// use of its own: Fox's lasers of one blaster use are one use (each fresh), but after one of them, turned by Ness's bat, hit him, his next
+// lasers of that use are staled 0.92 (nrm_ness_fsmash_lasers 614 fresh, 627 the reflected hit, 633 / 643 0.92; Lucas's alike; claim
+// sm4sh.stale.reflected-spawner). Then the weapon's own end of tick (sm4sh_weapon.c: its removal).
+#define S4_STALE_REFLECTED_USE 0x80000000u
 static void weapon_late(World *w, Entity *e)
 {
     s8 me = (s8)entity_index(w, e);
@@ -1785,10 +2215,42 @@ static void weapon_late(World *w, Entity *e)
         const HitEvent *ev = &w->hitlog.ev[i];
         if (ev->attacker != me || ev->hitbox < 0 || ev->kind != SM_HEV_HIT) continue;
         const Entity *o = stale_owner(w, e);
-        if (o != e && !item_attack(w, e) && !e->art.reflects && !sm4sh_pikmin_latched(w, e)) stale_push((Entity *)o, e->hit.hb[ev->hitbox].move, e->hit.hb[ev->hitbox].instance);   // (a latched Pikmin's use was its latch)
+        const Hitbox *hb = &e->hit.hb[ev->hitbox];
+        if (o != e && !item_attack(w, e) && !e->art.reflects && !sm4sh_pikmin_latched(w, e)) stale_push((Entity *)o, hb->move, hb->instance);   // (a latched Pikmin's use was its latch)
+        if (e->art.reflects && !item_attack(w, e)) {
+            Entity *sp = world_entity(w, e->art.spawner);
+            if (sp && sp->kind == SM_KIND_FIGHTER && sp->game == SM_GAME_SM4SH) stale_push(sp, hb->move, hb->instance | S4_STALE_REFLECTED_USE);
+        }
         break;
     }
     sm4sh_weapon_late(w, e);
+}
+
+// A hit on the tick its pair's jostle contact ends: attacker and victim both step 0.4 toward the stage plane on that tick (where the contact's
+// end alone steps 0.1), the victim then holding through its stop and the attacker going on to 0 (Fox's jab into Olimar, pk_fol_knock 381:
+// z -0.5 -> -0.1 and 0.5 -> 0.1, then the attacker 0; claim sm4sh.jostle.hit-depth-step). A contact still on at the hit ends in the stop:
+// sm4sh_game.c's stop step.
+static void hit_depth_step(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    f32 z0 = e->posture.pos_prev.z, z = e->posture.pos.z;
+    if (x->j_contact || !x->j_was || z0 == 0.0F || !(sm_absf(z) < sm_absf(z0))) return;
+    // (only a contact left at speed, its energy on the -brake exit this tick (-0.045, pk_fol_knock 381): one that had slowed to 0 steps the
+    // plain 0.1 and holds, nrm_kd_d_ga 391 (0.5 -> 0.4, energy 7 at 0 from 0.037))
+    if (x->en[S4_KE_JOSTLE].speed[0] == 0.0F) return;
+    s8 me = (s8)entity_index(w, e);
+    bool hit = false;
+    for (u32 i = 0; i < w->hitlog.n && !hit; i++) {
+        const HitEvent *ev = &w->hitlog.ev[i];
+        if (ev->kind != SM_HEV_HIT || ev->mute) continue;
+        if ((ev->attacker == me && x->stop_attack > 0) || (ev->victim == me && x->stop_victim > 0)) hit = true;
+    }
+    if (!hit) return;
+    f32 nz = z0 > 0.4F ? z0 - 0.4F : z0 < -0.4F ? z0 + 0.4F : 0.0F;
+    // (the game's step comes before its boxes are placed: the attacker's hitboxes show the stepped depth on the hit's tick, Fox's jab at 1.425)
+    for (int i = 0; i < SM_HITBOXES; i++)
+        if (e->hit.hb[i].state != SM_HB_OFF) e->hit.hb[i].pos.z += nz - z;
+    e->posture.pos.z = nz;
 }
 
 void sm4sh_hit_late(World *w, Entity *e)
@@ -1800,6 +2262,7 @@ void sm4sh_hit_late(World *w, Entity *e)
     if (e->kind != SM_KIND_FIGHTER) return;
     Sm4shExt *x = sm4sh_ext(e);
     resolve_attacker(w, e);
+    hit_depth_step(w, e);
     if (x->throw_pending) throw_hit(w, e);
     ko_check(w, e);
     x->motion_changed = 0;
@@ -1824,12 +2287,16 @@ bool sm4sh_hitstop_tick(World *w, Entity *e)
         stopped = x->stop_victim > 0;
         if (x->blend_n < x->blend_b) x->blend_n++;
         if (x->elec && stopped) {
-            // DamageElec plays on through the stop, and the frames in the air count (claim sm4sh.damage.elec)
-            x->frame += 1.0F;
+            // DamageElec plays on through the stop, and the frames in the air count (claim sm4sh.damage.elec); it holds at its end (70 on Fox) in a
+            // longer stop (the paralysis at 150 %: frame 70 on 456 and 457, vic_szerosuit_lw4_stun150; claim sm4sh.motion.hold-end)
+            const Sm4shMotionDef *md = sm4sh_motion_def(w, e, x->motion);
+            const f32 end = !md ? 0.0F : md->end_fixed > 0.0F ? md->end_fixed : md->clip ? md->end : 0.0F;
+            x->frame = end > 0.0F && x->frame + 1.0F > end ? end : x->frame + 1.0F;
             if (e->situation == SM_AIR) x->air_frames++;
         } else if (stopped && e->situation == SM_AIR && (x->status == S4ST_DAMAGE_AIR || x->status == S4ST_DAMAGE_FLY || x->status == S4ST_DAMAGE_FLY_ROLL)) {
             x->air_frames++;   // (any launched victim counts its frames in the air through the stop; claim sm4sh.damage.air-frames-stop)
         }
+        if (stopped) sm4sh_egg_lay_stop_tick(e);   // (Egg Lay's egg: its break counts on through the stop, claim sm4sh.yoshi.egg-hit)
         // (the stop's last tick reads the stick for the DI too: the stick pushed on the launch's tick turns it, mech_floor_captain_roll 452)
         if (!stopped && x->launch_pending && (x->status == S4ST_DAMAGE || x->status == S4ST_DAMAGE_AIR || x->status == S4ST_DAMAGE_FLY || x->status == S4ST_DAMAGE_FLY_ROLL)) {
             x->di_stick[0] = x->pad.stick[0];
@@ -1902,10 +2369,17 @@ void sm4sh_creep_move(World *w, Entity *e)
     // y +0.0278 a tick = gravity's 1.78 / (4 x 16); claim sm4sh.hit.air-creep. Not every air special: Kirby's air Hammer and Sonic's air Homing
     // Attack crept off the stage in frontend_sm4sh_specials)
     // (and the Mii specials of sm4sh_msc_mii_air_creep on their own types)
-    if (e->situation == SM_AIR && (x->status == S4ST_ATTACK_AIR || (x->status >= sm4sh_char(w, e)->msc_first && x->kinetic_type == 0) ||
+    if (e->situation == SM_AIR && (x->status == S4ST_ATTACK_AIR || (x->status >= sm4sh_char(w, e)->msc_first && x->kinetic_type == 0) || sm4sh_msc_s4y_bomb_drop_status(w, e) ||
                                    sm4sh_msc_mii_air_creep(w, e)))
         air_creep(w, e);
-    else if (e->situation == SM_GROUND && sm4sh_msc_mii_ground_creep(w, e)) {
+    else if (e->situation == SM_GROUND && sm4sh_msc_s4y_roll_status(w, e) == 7) {
+        // (Yoshi's Egg Roll creeps by 1 / (4 n) of its stop energy as the Miis' do, its speed stepped on the stop's first tick: sm4sh_msc_s4y_roll_ramp,
+        // sp_yoshi_s_roll 452 .. 458: 55.1687, 55.2375 .. = 2.2 / 32 a tick)
+        if (x->stop_attack == x->stop_attack_n - 1) sm4sh_msc_s4y_roll_ramp(w, e, true), sm4sh_msc_s4y_roll_damage(w, e, x->en[S4_KE_STOP].speed[0]);
+        f32 k = x->en[S4_KE_STOP].speed[0] / (4.0F * (f32)x->stop_attack_n);
+        e->posture.pos.x += k;
+        x->creep_moved += k;
+    } else if (e->situation == SM_GROUND && sm4sh_msc_mii_ground_creep(w, e)) {
         // (a ground special moved by its stop energy creeps by 1 / (4 n) of it: Gale Stab's hit, sm4sh_msc_sys_mii.c)
         f32 k = x->en[S4_KE_STOP].speed[0] / (4.0F * (f32)x->stop_attack_n);
         e->posture.pos.x += k;
@@ -1933,10 +2407,28 @@ void sm4sh_creep_move(World *w, Entity *e)
 // DI (claim sm4sh.di.angle): the launch turns toward the stick by up to 0.17 rad times the stick's part
 // across it; outside 65-115 degrees its length scales toward 1.095 (stick up) or 0.92 (down) with the
 // stick's y (LSI). ASDI: the fighter moves 0.65 along the held stick (past 0.7).
+// The flower's tick, outside the fighter's stops (claim sm4sh.damage.flower: vic_purin_lw_rest, Rest at 401 with a 13-tick stop, 1 % at 434 and every
+// 21 ticks on)
+static void flower_tick(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (x->flower_time <= 0.0F) return;
+    const Sm4shPad *p = &x->pad;
+    f32 dec = cp(w, e, CP_FLOWER_DEC);
+    if ((p->trigger & 0x1F) || p->flick[0] == 0 || p->flick[1] == 0) dec += cp(w, e, CP_FLOWER_MASH);
+    if (++x->flower_count > (s16)cp(w, e, CP_FLOWER_EVERY)) {
+        x->flower_count = 0;
+        const f32 pc = e->fighter.percent + cp(w, e, CP_FLOWER_DAMAGE);
+        e->fighter.percent = pc < 999.0F ? pc : 999.0F;
+    }
+    x->flower_time = x->flower_time > dec ? x->flower_time - dec : 0.0F;
+}
+
 void sm4sh_damage_tick(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     bool elec = x->elec;
+    flower_tick(w, e);
     sm4sh_jostle_off_exit(w, e);
     if (x->down_hit && x->down_lr) e->posture.facing = x->down_lr;
     if (x->down_hit) {   // (the stop over: the damage motion from its frame 0, advancing this tick; a tumble's at its rate from the hit's hitstun,
@@ -2120,6 +2612,40 @@ static f32 shield_break_speed(World *w, Entity *e)
     return sm_sqrtf(2.0F * fp(w, e, SM4SH_FP_GRAVITY) * 1.25F * fp(w, e, SM4SH_FP_JUMP_HEIGHT));
 }
 
+// Ice's energies by its situation (fox.mscsb script_826): in the air kinetic 0x44, the launch braking ICE_AIR_BRAKE a frame and the fall at
+// ICE_GRAVITY_MUL of the gravity (the probe's energies 242); on the floor kinetic 6, the launch braked by the ground friction, no fall (248)
+static void ice_energies(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    const bool air = e->situation != SM_GROUND;
+    Sm4shEnergy *g = &x->en[S4_KE_GRAVITY];
+    g->accel[1] = -ICE_GRAVITY_MUL * fp(w, e, SM4SH_FP_GRAVITY);
+    x->en[S4_KE_DAMAGE].brake[1] = ICE_AIR_BRAKE;
+    if (!air) g->speed[0] = g->speed[1] = 0.0F;
+    x->en_on = (air ? 1u << S4_KE_GRAVITY : 1u << S4_KE_STOP) | 1u << S4_KE_DAMAGE | 1u << S4_KE_ENV_WIND | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_JOSTLE;
+    x->kinetic_type = air ? ICE_KINETIC_AIR : ICE_KINETIC_GROUND;
+    x->sf[7] = air ? 1.0F : 0.0F;   // (the situation the energies were set for)
+}
+
+// The sleep's frames (msc script_860; claim sm4sh.damage.sleep): sys 8 (0) and sys 0x25 (0xB) read 0, sys 8 (1) 1 in the recording; sys 0x25 (8)
+// is the last hit's knockback, sys 0x25 (0) the percent.
+static f32 sleep_frames(World *w, Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    f32 t = cp(w, e, CP_SLEEP_BASE) + cp(w, e, CP_SLEEP_A) * 0.0F + cp(w, e, CP_SLEEP_B) * 3.0F + cp(w, e, CP_SLEEP_KB) * x->dlog.kb +
+            cp(w, e, CP_SLEEP_PCT) * e->fighter.percent;
+    return t * fp(w, e, FP_SAVING_STUN_MUL);
+}
+
+// The bury's frames (msc script_1770; claim sm4sh.damage.bury): sys 8 (0) and sys 0x21 (0x1B) read 0 in both recordings (vic_murabito_lw4_bury 416:
+// 10 + 45 + 1.5 x 17.254 + 0.5 x 6.3 = 84.03, the jump out 85 frames on; vic_wiifit_jab_bury 438: 85.21, 86 on)
+static f32 bury_frames(World *w, Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    f32 t = cp(w, e, CP_BURY_BASE) + cp(w, e, CP_BURY_B) * 3.0F + cp(w, e, CP_BURY_KB) * x->dlog.kb + cp(w, e, CP_BURY_PCT) * e->fighter.percent;
+    return t * fp(w, e, FP_SAVING_STUN_MUL);
+}
+
 bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
 {
     Sm4shExt *x = sm4sh_ext(e);
@@ -2185,9 +2711,17 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
         // ref: msc script_920 / 968 (pre, init): the knockdown, face up (motion 0xD5; the face-down 0xDF is never seen in the recordings);
         // the damage energy flies on along the floor (claim sm4sh.damage.tumble-fall)
         Sm4shEnergy dmg = x->en[S4_KE_DAMAGE];
+        const f32 slide = x->en[S4_KE_STOP].speed[0];
         sm4sh_change_kinetic(w, e, S4KT_RESET);
         x->en[S4_KE_DAMAGE] = dmg;
         sm4sh_energy_enable(e, S4_KE_DAMAGE, true);
+        // (Charizard's landing out of Flare Blitz's blown-back fall: its speed ahead slides on, braked by his ground friction, -0.308 less 0.04 a
+        // tick, sp_lizardon_s_hit 460 .. 467; claim sm4sh.lizardon.blitz-recoil)
+        if (sm4sh_msc_s4x_blitz_status(w, e, x->prev_status) == 7 && slide != 0.0F) {
+            sm4sh_energy_reset(w, e, S4_KE_STOP, 0, slide, 0.0F);
+            x->en[S4_KE_STOP].brake[0] = sm4sh_fp(w, e, SM4SH_FP_GROUND_FRICTION);
+            sm4sh_energy_enable(e, S4_KE_STOP, true);
+        }
         sm4sh_energy_enable(e, S4_KE_JOSTLE, true);   // (the knockdown keeps the jostle on: probe energy_enabled 0xF8 in DownBound, 0xF1 in DownWait; claim sm4sh.jostle.lying)
         // Face up or down (sysc(0) of script_968: not read from the game, a fit to the 18 recorded landings, claim sm4sh.damage.down-face):
         // from DamageFly's own landing always up; from DamageFall by the tumble's phase, the motion's frame wrapped at its end: down
@@ -2274,6 +2808,15 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
         sm4sh_change_motion(w, e, S4M_MISS_FOOT, 0.0F, 1.0F);
         return true;
     }
+    case S4ST_SLIP:   // ref: msc script_1930 / 1931 (kinetic 0x52, motion Slip 0x10B): the speed carried slides on, braking by the ground friction
+                      // (Fox running onto the peel: -2.1842 on the hit's tick, then 0.06 less a tick, sp_diddy_lw_slip 464 .. 492; claim sm4sh.diddy.banana-slip)
+        sm4sh_change_kinetic(w, e, S4KT_SLIP);
+        sm4sh_slope_off(e);
+        x->blend_n = x->blend_b = 0;
+        x->slip_nodmg = (u8)cp(w, e, CP_SLIP_FRAMES);
+        sm4sh_change_motion(w, e, S4M_SLIP, 0.0F, 1.0F);
+        e->hit.body.state = SM_HURT_INTANGIBLE;   // (from the hit's tick, then its motion's vl window: 464 .. 468)
+        return true;
     case S4ST_SLIP_WAIT:   // ref: msc script_1938 / 1939: lying tripped (kinetic 0xF) for common 142 frames, one counted at once (script_1940)
         sm4sh_change_kinetic(w, e, S4KT_MOTION);
         x->down_timer = (s16)((s32)cp(w, e, CP_SLIP_FRAMES) - 1);
@@ -2286,11 +2829,94 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
         motion_xlu(w, e);   // (shown on the status's first tick: mech_trip_wario 473)
         return true;
     }
+    case S4ST_ICE: {   // ref: fox.mscsb script_825 / 826: the launch's energies (a tumble's, ICE_*), the tumble's motion held at frame 0
+        x->motion_changed = 0;
+        if (x->dlog.speed[1] > 0.0F) sm4sh_set_situation(w, e, SM_AIR);   // (a launch off the floor lifts it, as a tumble's)
+        damage_energies(w, e, true);
+        ice_energies(w, e);
+        s32 m = damage_motion(w, e, S4ST_DAMAGE_FLY);
+        if (m >= 0) sm4sh_change_motion_ex(w, e, m, 0.0F, 0.0F, false);
+        x->blend_n = x->blend_b = 0;
+        sm4sh_slope_off(e);
+        x->cliff_xlu_ok = 1;
+        return true;
+    }
+    case S4ST_ICE_JUMP:   // ref: fox.mscsb script_830 / 831: out of the ice, a jump of ICE_JUMP_MUL x the full jump's speed, JumpF; the air's actions open
+        sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, S4KT_JUMP);
+        x->en[S4_KE_GRAVITY].speed[1] = ICE_JUMP_MUL * sm4sh_jump_speed(fp(w, e, SM4SH_FP_GRAVITY), fp(w, e, SM4SH_FP_JUMP_HEIGHT));
+        x->en[S4_KE_CONTROL].speed[0] = 0.0F;
+        x->en_on = 1u << S4_KE_GRAVITY | 1u << S4_KE_CONTROL | 1u << S4_KE_ENV_WIND | 1u << S4_KE_GROUND_MOVEMENT | 1u << S4_KE_JOSTLE;   // (the probe's 230)
+        x->kinetic_type = ICE_JUMP_KINETIC;
+        if (x->jump_count < 1) x->jump_count = 1;
+        sm4sh_change_motion(w, e, S4M_JUMP_F, 0.0F, 1.0F);
+        return true;
     case S4ST_BIND:   // ref: msc script_835 / 836: on the ground, kinetic type 0x1A (no movement), motion 0xF2 (Bind: FuraFura's length, its
                       // frame held at 0 with the rate 1: sp_mewtwo_lw_hit 394 .. 420, end frame 110 on Fox, 100 on Bowser; claim sm4sh.mewtwo.bind-motion)
         sm4sh_change_kinetic(w, e, S4KT_RESET);
         sm4sh_change_motion(w, e, S4M_BIND, 0.0F, 1.0F);
         return true;
+    // The sleep (claim sm4sh.damage.sleep; msc scripts 843 .. 859): FuraSleepStart (0xF6) on the ground, then FuraSleepLoop (0xF7) for the sleep's
+    // frames (set on the loop's entry unless it came down from the fall, which set them), FuraSleepEnd (0xF8), Wait; in the air DamageFall's
+    // motion until the floor, then the loop. Off the floor any of them falls (Fall).
+    case S4ST_FURA_SLEEP_START:   // ref: msc script_843 / 844: the ground, kinetic 0xF
+        sm4sh_change_kinetic(w, e, S4KT_MOTION);
+        sm4sh_change_motion(w, e, S4M_FURA_SLEEP_START, 0.0F, 1.0F);
+        return true;
+    case S4ST_FURA_SLEEP_LOOP:   // ref: msc script_848 / 849 / 860
+        sm4sh_change_kinetic(w, e, S4KT_MOTION);
+        sm4sh_change_motion(w, e, S4M_FURA_SLEEP_LOOP, 0.0F, 1.0F);
+        if (x->prev_status != S4ST_FURA_SLEEP_FALL) x->bind_time = sleep_frames(w, e);
+        return true;
+    case S4ST_FURA_SLEEP_FALL:   // ref: msc script_852 / 853 / 860: the air (kinetic 0x5B, not read: the gravity alone), DamageFall's motion
+        sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, S4KT_SHIELD_BREAK);
+        sm4sh_change_motion(w, e, S4M_DAMAGE_FALL, 0.0F, 1.0F);
+        x->bind_time = sleep_frames(w, e);
+        return true;
+    case S4ST_FURA_SLEEP_END:   // ref: msc script_856 / 857
+        sm4sh_change_kinetic(w, e, S4KT_MOTION);
+        sm4sh_change_motion(w, e, S4M_FURA_SLEEP_END, 0.0F, 1.0F);
+        return true;
+    // The bury (claim sm4sh.damage.bury; msc scripts 1765 .. 1799): Bury (0xC2) holds the damage motion's first frame (rate 0) and, from the
+    // stop's end, sinks the fighter common 366 (3) frames, each a share of its hip's height (joint 3 over the position / (366 - 1)), to the
+    // body shape's side less 1 (x the model's scale) under the floor; BuryWait (0xC3) stands there for the rest of the bury's frames; BuryJump
+    // (0xC4) jumps out (JumpF's motion) and from its frame 12 can act. The ground correction leaves a buried fighter where it is.
+    case S4ST_BURY: {   // ref: msc script_1765 (pre: the ground, kinetic 0x33), 1767 (init), 1770 (the motion, the frames, the sink's step)
+        sm4sh_change_kinetic(w, e, S4KT_RESET);
+        x->en[S4_KE_JOSTLE].speed[0] = 0.0F;   // (no push shown from the hit on, no exit: vic_wiifit_jab_bury 438)
+        // (the motion's height is the fighter's own, its int 181 "Buried Animation Type": 0 Lw (Fox, Jigglypuff), 1 N, 2 Hi (Bowser, Donkey Kong);
+        // the level the box's sound level + 1)
+        const s32 bt = (s32)fp(w, e, FP_BURY_MOTION);
+        x->dlog.height = bt >= 0 && bt <= 2 ? bt : 0;
+        s32 m = damage_motion(w, e, S4ST_DAMAGE);
+        sm4sh_change_motion(w, e, m >= 0 ? m : S4M_DAMAGE_FALL, 0.0F, 0.0F);
+        // (the step from joint 3 of the held pose: Fox's 5.03 over his position against the game's 5.375, and the depth from the body's sides,
+        // 4.015 against 4.095: divergence sm4sh.damage.bury-depth)
+        Mat43 mb[SM_MAX_BONES];
+        const u32 nb = sm4sh_pose_world_raw(w, e, mb);
+        const f32 hip = nb > 3 ? mb[3].m[3][1] - e->posture.pos.y : 0.0F;
+        x->bind_time = bury_frames(w, e);
+        x->bury_timer = (s8)cp(w, e, CP_BURY_SINK_FRAMES);
+        x->bury_floor_y = e->posture.pos.y;
+        x->bury_sink = 0.0F;
+        x->bury_step = x->bury_timer > 1 ? hip / (f32)(x->bury_timer - 1) : hip;
+        return true;
+    }
+    case S4ST_BURY_WAIT:   // ref: msc script_1776 / 1777: the motion held, the sink kept
+        sm4sh_change_kinetic(w, e, S4KT_RESET);
+        return true;
+    case S4ST_BURY_JUMP: {   // ref: msc script_1788 / 1789 / 1793: back on the floor, in the air, JumpF from frame 0 at rate 1, up at fighter float 0x158 x 374
+        e->posture.pos.y = x->bury_floor_y;
+        e->posture.pos.z = 0.0F;   // (the jostle's depth too: 0.4 -> 0 on the jump's first tick, vic_wiifit_jab_bury 524)
+        x->bury_sink = 0.0F;
+        sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, S4KT_DAMAGE_FALL);
+        sm4sh_energy_reset(w, e, S4_KE_GRAVITY, 0, 0.0F,
+                          sm4sh_jump_speed_y(fp(w, e, SM4SH_FP_JUMP_HEIGHT), sm4sh_fp_plain(w, e, SM4SH_FP_GRAVITY)) * cp(w, e, CP_BURY_JUMP_MUL));
+        sm4sh_change_motion(w, e, S4M_JUMP_F, 0.0F, 1.0F);
+        return true;
+    }
     // The shield break (claim sm4sh.guard.break; msc scripts 416 .. 428, mech_shield_break): ShieldBreakFly (0x59) launches the fighter straight
     // up, intangible, with the shield's health reset to common 201 (25); ShieldBreakFall (0x5A) at the fly motion's end, ShieldBreakDown (0x5B,
     // DownBound) on the floor, FuraFuraStand (0x5C, FuraFuraStart; intangible for common 785 frames more), FuraFura (0x5D) for common 134
@@ -2303,6 +2929,9 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
         x->en[S4_KE_GRAVITY].speed[1] = shield_break_speed(w, e);
         sm4sh_change_motion(w, e, S4M_SHIELD_BREAK_FLY, 0.0F, 1.0F);
         e->hit.body.state = SM_HURT_INTANGIBLE;
+        // (the break's sound, snd_se_common_GuardBreak (0x62), is the game's code's (the probe's play_se at mech_shield_break 753, beside the
+        // fly motion's own furafura loop); claim sm4sh.guard.break-sound)
+        play_msc_se(w, e, 0x62u);
         return true;
     case S4ST_SHIELD_BREAK_FALL:
         sm4sh_change_motion(w, e, S4M_DAMAGE_FALL, 0.0F, 1.0F);
@@ -2427,6 +3056,8 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
     case S4ST_DEAD: {
         // the model keeps its last pose; nothing moves (the probe: Fox's position holds from the KO on)
         sm4sh_change_kinetic(w, e, S4KT_RESET);
+        x->flower_time = 0.0F;   // (the flower goes with the KO)
+        sm4sh_capture_ko(w, e);   // (and any hold it was held in)
         // (situation 5, the whole body off, no jumps used; the probe)
         x->sit_none = 1;
         x->jump_count = 0;
@@ -2475,9 +3106,40 @@ bool sm4sh_damage_exec(World *w, Entity *e)
         if (x->shield_stun > 0) x->shield_stun--;
         if (x->guard_hold > 0) x->guard_hold--;   // (msc script_415: the minimum hold counts on through the stun)
         return true;
+    case S4ST_ICE:   // (the frames frozen fall by 1 a tick, as Bind's; a mash is not modelled: no recording mashes)
+        x->bind_time = x->bind_time > 1.0F ? x->bind_time - 1.0F : 0.0F;
+        return true;
+    case S4ST_ICE_JUMP:
+        return true;
     case S4ST_BIND:   // (the game's frames left fall by 1 a tick, the stop's ticks included: sp_mewtwo_lw_hit 394 .. 421, 26.665 .. 0)
         x->bind_time = x->bind_time > 1.0F ? x->bind_time - 1.0F : 0.0F;
         return true;
+    case S4ST_FURA_SLEEP_START: case S4ST_FURA_SLEEP_END: case S4ST_BURY_JUMP:
+        return true;
+    case S4ST_BURY: case S4ST_BURY_WAIT: {   // ref: msc script_1771 (the sink, from the stop's end), 1766 (its frames), the clatter (common 372 a frame, 373 a mash)
+        Sm4shPad *p = &x->pad;
+        f32 dec = cp(w, e, CP_BURY_DEC);
+        if ((p->trigger & 0x1F) || p->flick[0] == 0 || p->flick[1] == 0) dec += cp(w, e, CP_BURY_MASH);
+        x->bind_time = x->bind_time > dec ? x->bind_time - dec : 0.0F;
+        if (x->status == S4ST_BURY && !x->stopped) {
+            const f32 scale = fp(w, e, SM4SH_FP_SIZE);
+            const f32 lim = sm4sh_env_air_top(w, e) * 0.5F - scale;   // (the body's side points: GroundModule 0x15 / 0x17 less its bottom, 0x13)
+            f32 d = x->bury_sink + x->bury_step;
+            if (d > lim) d = lim;
+            if (d < 0.0F) d = 0.0F;
+            x->bury_sink = d;
+            e->posture.pos.y = x->bury_floor_y - d;
+            if (x->bury_timer > 0) x->bury_timer--;
+        }
+        return true;
+    }
+    case S4ST_FURA_SLEEP_LOOP: case S4ST_FURA_SLEEP_FALL: {   // ref: msc script_862: the sleep's frames, common 348 a frame, 349 a mashed input
+        Sm4shPad *p = &x->pad;
+        f32 dec = cp(w, e, CP_SLEEP_DEC);
+        if ((p->trigger & 0x1F) || p->flick[0] == 0 || p->flick[1] == 0) dec += cp(w, e, CP_SLEEP_MASH);
+        x->bind_time = x->bind_time > dec ? x->bind_time - dec : 0.0F;
+        return true;
+    }
     case S4ST_FURAFURA_END: case S4ST_SHIELD_BREAK_FLY: case S4ST_SHIELD_BREAK_FALL: case S4ST_SHIELD_BREAK_DOWN:
         return true;
     case S4ST_FURAFURA_STAND:   // ref: msc script_423: the intangible frames counted down, then the body is hit again
@@ -2513,7 +3175,7 @@ bool sm4sh_damage_exec(World *w, Entity *e)
     case S4ST_SLIP_WAIT:   // ref: msc script_1940: its frames counted down
         if (x->down_timer > 0) x->down_timer--;
         return true;
-    case S4ST_SLIP_DAMAGE: case S4ST_SLIP_STAND: case S4ST_SLIP_ATTACK: case S4ST_SLIP_ESCAPE_F: case S4ST_SLIP_ESCAPE_B:
+    case S4ST_SLIP: case S4ST_SLIP_DAMAGE: case S4ST_SLIP_STAND: case S4ST_SLIP_ATTACK: case S4ST_SLIP_ESCAPE_F: case S4ST_SLIP_ESCAPE_B:
         motion_xlu(w, e);
         return true;
     default:
@@ -2527,6 +3189,9 @@ bool sm4sh_damage_main(World *w, Entity *e)
     if (sm4sh_inhale_victim_status(x->status)) return sm4sh_inhale_main(w, e);
     switch (x->status) {
     case S4ST_DAMAGE:   // ref: msc script_786: off the floor -> MissFoot (sys 0x1A 0x2727 answers 1: mech_trip_tl_edge_* 435; claim sm4sh.damage.miss-foot)
+        // (its first line: once CancelModule is enabled, the hitstun count out, the ground group, script_39, as DamageAir's air group below, here on
+        // the tick the count shows 0; Fox flinched by R.O.B.'s lying Gyro picks it up with A as his 4 of hitstun run out, sp_robot_lw_pick 674; claim sm4sh.damage.ground-cancel)
+        if (x->hitstun <= 0 && sm4sh_group_ground(w, e)) return true;
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_MISS_FOOT); return true; }
         if (x->motion_ended) sm4sh_change_status(w, e, S4ST_WAIT);
         return true;
@@ -2577,6 +3242,15 @@ bool sm4sh_damage_main(World *w, Entity *e)
     case S4ST_GUARD_DAMAGE:   // ref: msc script_414: the stun out, Guard while the button is held (term 0x2A), else GuardOff
         if (x->shield_stun <= 1) sm4sh_change_status(w, e, ((x->pad.button & 0x8) || x->guard_hold > 0) ? S4ST_GUARD : S4ST_GUARD_OFF);
         return true;
+    case S4ST_ICE:   // ref: fox.mscsb script_828: a change of situation sets the energies again (script_826); the frames out -> IceJump (script_97)
+        if ((e->situation != SM_GROUND) != (x->sf[7] != 0.0F)) ice_energies(w, e);
+        if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_ICE_JUMP);
+        return true;
+    case S4ST_ICE_JUMP:   // ref: fox.mscsb script_833: the air's actions (script_51 / 49 / 500), Fall after ICE_JUMP_FRAMES
+        if (e->situation == SM_GROUND) { sm4sh_change_status(w, e, S4ST_LANDING); return true; }
+        if (sm4sh_group_air(w, e)) return true;
+        if (x->status_frame >= ICE_JUMP_FRAMES || x->motion_ended) sm4sh_change_status(w, e, S4ST_FALL);
+        return true;
     case S4ST_BIND:   // ref: msc script_837: off the floor -> Fall; the frames out on the ground -> FuraFuraEnd (0x5E)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
         if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_FURAFURA_END);
@@ -2599,6 +3273,32 @@ bool sm4sh_damage_main(World *w, Entity *e)
     case S4ST_FURAFURA:   // ref: msc script_426 / 97: the dizzy frames out -> FuraFuraEnd (mech_shield_break 1275: 400 frames from 875)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
         if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_FURAFURA_END);
+        return true;
+    case S4ST_BURY:   // ref: msc script_1768: the frames out -> BuryJump; in the air -> BuryJump; the sink done -> BuryWait
+    case S4ST_BURY_WAIT:   // ref: msc script_1778
+        if (x->bind_time <= 0.0F || e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_BURY_JUMP); return true; }
+        if (x->status == S4ST_BURY && x->bury_timer <= 0) sm4sh_change_status(w, e, S4ST_BURY_WAIT);
+        return true;
+    case S4ST_BURY_JUMP:   // ref: msc script_1790 / 1787: a landing -> Landing; from common 375's frame the air group; the motion's end -> Fall
+        if (e->situation == SM_GROUND) { sm4sh_change_status(w, e, S4ST_LANDING); return true; }
+        if (x->status_frame >= cp(w, e, CP_BURY_JUMP_CANCEL) && sm4sh_group_air(w, e)) return true;
+        if (x->motion_ended) sm4sh_change_status(w, e, S4ST_FALL);
+        return true;
+    case S4ST_FURA_SLEEP_START:   // ref: msc script_845: off the floor -> Fall; the motion's end -> FuraSleepLoop
+        if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
+        if (x->motion_ended) sm4sh_change_status(w, e, S4ST_FURA_SLEEP_LOOP);
+        return true;
+    case S4ST_FURA_SLEEP_LOOP:   // ref: msc script_850 / 97: off the floor -> Fall; the frames out -> FuraSleepEnd
+        if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
+        if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_FURA_SLEEP_END);
+        return true;
+    case S4ST_FURA_SLEEP_FALL:   // ref: msc script_854: the floor -> FuraSleepLoop (the frames kept); the frames out in the air -> Fall
+        if (e->situation == SM_GROUND) { sm4sh_change_status(w, e, S4ST_FURA_SLEEP_LOOP); return true; }
+        if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_FALL);
+        return true;
+    case S4ST_FURA_SLEEP_END:   // ref: msc script_858: off the floor -> Fall; the motion's end -> Wait
+        if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
+        if (x->motion_ended) sm4sh_change_status(w, e, S4ST_WAIT);
         return true;
     case S4ST_FURAFURA_END:   // ref: msc script_428: off the floor -> Fall; the motion's end on the ground -> Wait (acting out of it from Bind needs inputs)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
@@ -2650,6 +3350,10 @@ bool sm4sh_damage_main(World *w, Entity *e)
     case S4ST_SAVING_DAMAGE:   // ref: msc script_2232: off the floor -> Fall; the crumple's motion over on the floor -> DownWait (face down: flag 0x2100001E off)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
         if (x->motion_ended && x->motion != S4M_DAMAGE_HI1) sm4sh_change_status(w, e, S4ST_DOWN_WAIT);
+        return true;
+    case S4ST_SLIP:   // ref: msc script_1932 -> script_1927: the motion's end -> SlipWait (sp_diddy_lw_slip 493), off the floor -> Fall (Tier 4: not recorded)
+        if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
+        if (x->motion_ended) { sm4sh_change_status(w, e, S4ST_SLIP_WAIT); e->hit.body.state = SM_HURT_NORMAL; }
         return true;
     case S4ST_SLIP_DAMAGE:   // ref: msc script_1936: the motion's end on the floor -> SlipWait, off the floor MissFoot 0x7D (as Damage's: not recorded for a trip)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_MISS_FOOT); e->hit.body.state = SM_HURT_NORMAL; return true; }
@@ -2711,6 +3415,9 @@ bool sm4sh_damage_main(World *w, Entity *e)
     case S4ST_CAPTURE_WAIT: case S4ST_THROWN: case S4ST_STANDBY:
         return true;
     case S4ST_CATCHED_REFLET: {   // ref: msc script_1965 / 97: the clatter run out -> CaptureJump; the grabber's special goes on to its end
+        // (its motion, 0xD4, stands on its end frame (claim sm4sh.motion.hold-end): the main sees is_end and plays it again from frame 0 in
+        // the same tick, sp_reflet_lw_hit 494: frame 69, then 0)
+        if (x->motion_ended) sm4sh_change_motion_ex(w, e, S4M_CATCHED_REFLET, 0.0F, 1.0F, false);
         catched_pull(w, e, e->posture.pos_prev);   // (the next frame's pull, from where it stood before this frame's step)
         x->sf[0] -= 1.0F;
         if (x->sf[0] > 0.0F) return true;

@@ -1,0 +1,16 @@
+# Cloud's Limit Cross Slash (R7-S4-CLOUDCORBAYO, playtest 2026-12-28 194401_cloud note 5: test every Limit special): the gauge written at 99,
+# Limit Charge fills the rest, a run toward the standing Fox, then the side special with the Limit up (motion 0x216, the Limit form); the gauge
+# and the Limit flags are spent when it ends.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/meter_cloud_limit_s.txt out.jsonl --ticks 700
+fighters cloud fox
+stage end
+items off
+meter 0 99
+dummy 1
+
+400 0 B 0 -1
+430 0 - 0 0
+440 0 - 1 0
+474 0 - 0 0
+540 0 B 1 0
+543 0 - 0 0

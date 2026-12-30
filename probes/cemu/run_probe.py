@@ -66,6 +66,11 @@ def main():
                                        "<trace>.sys per test")
     ap.add_argument("--fxlog", help="also log every effect request and effect-manager slot (v304; the FX sweep, sm4sh_probe.c "
                                      "fxlog=) to this file; with --batch use 'auto': <trace>.fx per test")
+    ap.add_argument("--sndlog", help="also log the sound rows alone (v304): the ACMD sound commands and the sound module's play / "
+                                     "stop calls, whoever makes them (sm4sh_probe.c sndlog=); with --batch use 'auto': <trace>.snd")
+    ap.add_argument("--wav", help="also capture the game's audio (the TV mix, 48 kHz 16-bit) to this WAV, with no audio device opened "
+                                  "(the probes build's CEMU_AUDIO_WAV), and <wav>.ticks: each traced tick's first sample frame; with "
+                                  "--batch use 'auto': <trace>.wav. Keep WAVs out of the repo (the cache, $SM_CACHE_DIR)")
     ap.add_argument("--probe-arg", action="append", default=[], metavar="K=V", help="extra probe argument (sm4sh_probe.c), repeatable")
     ap.add_argument("--one-boot", action="store_true",
                     help="EXPERIMENTAL, with --batch and the direct route: all scripts in one Cemu boot (the probe leaves each "
@@ -114,6 +119,8 @@ def main():
                    "--seed", args.seed, "--timeout", str(args.timeout or 300)] + (["--bg"] if args.bg else ["--fg"]) + (["--hid"] if args.hid else []) \
                   + (["--systrace", o + ".sys"] if args.systrace else []) \
                   + (["--fxlog", o + ".fx"] if args.fxlog else []) \
+                  + (["--sndlog", o + ".snd"] if args.sndlog else []) \
+                  + (["--wav", o + ".wav"] if args.wav else []) \
                   + [x for pa in args.probe_arg for x in ("--probe-arg", pa)]
             r = subprocess.run(cmd, capture_output=True, text=True)
             lines = [ln for ln in r.stdout.strip().splitlines() if ln.startswith("run_probe:")]
@@ -153,6 +160,8 @@ def main():
             sys.exit("run_probe: --batch takes --fxlog auto")
         if args.fxlog:
             probe_args.append("fxlog=auto")
+        if args.sndlog or args.wav:
+            sys.exit("run_probe: --sndlog / --wav with --batch need the direct route without --one-boot (one boot per script)")
     else:
         if not args.script or not args.out:
             ap.error("need SCRIPT OUT, or --batch OUTDIR SCRIPT...")
@@ -169,6 +178,14 @@ def main():
             if args.fxlog == "auto":
                 sys.exit("run_probe: --fxlog auto needs --batch")
             probe_args.append(f"fxlog={os.path.abspath(args.fxlog)}")
+        if args.sndlog:
+            if args.sndlog == "auto":
+                sys.exit("run_probe: --sndlog auto needs --batch")
+            probe_args.append(f"sndlog={os.path.abspath(args.sndlog)}")
+        if args.wav:
+            if args.wav == "auto":
+                sys.exit("run_probe: --wav auto needs --batch")
+            probe_args.append(f"wavticks={os.path.abspath(args.wav)}.ticks")
         log_path = out + ".cemu.log"
         timeout = args.timeout or 600
     probe_args += args.probe_arg
@@ -182,13 +199,17 @@ def main():
         if " " in a:
             sys.exit(f"run_probe: paths must not contain spaces ({a})")
     env = dict(os.environ, CEMU_PROBE=lib, CEMU_PROBE_ARGS=" ".join(probe_args))
+    wav = os.path.abspath(args.wav) if args.wav and not args.batch else None
+    if wav:
+        # (the probes build: the TV mix to this file and no audio device opened at all, IAudioAPI::CreateDeviceFromConfig)
+        env["CEMU_AUDIO_WAV"] = wav
     if not args.hid:
         env["SMASH_NO_HID"] = "1"
 
     def launch(timeout):
         """One Cemu run, under the lock; the exit code (-1: timed out)."""
         for _, o, _ in tests:
-            for f in (o, o + ".sys", o + ".fx"):
+            for f in (o, o + ".sys", o + ".fx") + ((wav, wav + ".ticks") if wav else ()) + ((os.path.abspath(args.sndlog),) if args.sndlog and not args.batch else ()):
                 if os.path.exists(f):
                     os.remove(f)
         with cemulock.held("run_probe " + " ".join(os.path.basename(t[0]) for t in tests)[:120]):
@@ -199,6 +220,8 @@ def main():
                 extra = {"CEMU_PROBE": lib, "CEMU_PROBE_ARGS": env["CEMU_PROBE_ARGS"], "CEMU_CONFIG_DIR": emu_bg.cemu_trace_config(),
                          "CEMU_PROBE_PARK_WINDOW": "1",   # the probes build: the window at opacity 0, never activated or focused
                          "CEMU_NO_GC_ADAPTER": "1"}
+                if wav:
+                    extra["CEMU_AUDIO_WAV"] = wav
                 # the probes build's draw log (LatteDrawLog.h: CEMU_DRAWLOG_DIR, _TRIGGER, _FRAMES, ...) when the caller sets it
                 extra.update({k: v for k, v in os.environ.items() if k.startswith("CEMU_DRAWLOG_")})
                 if not args.hid:
