@@ -3,6 +3,14 @@
 What changed in each release, for players. The netplay version says which releases play online together: two builds
 with different netplay versions refuse each other's rooms.
 
+## 0.3.1
+
+Netplay version 0x396, the same as 0.3.0: they play online together. Themes are identified by their files, so in a shared
+room everyone should run the same release for the Brawl, Smash 4 and Ultimate themes to match.
+
+- The Brawl theme's new look: its select screen backdrop preset (brawl_look), missing from the 0.3.0 bundles, is included.
+- The Brawl, Smash 4 and Ultimate themes' looks retuned.
+
 ## 0.3.0
 
 Netplay version 0x396: it doesn't play online with 0.2.2 or earlier.

@@ -5,18 +5,32 @@
 # the TV, the Random button) is the game's own colour, the games page's.
 
 [tile]
+outline = 1.323
+outline_dim = 0.312
+fill_color = "#a66a3e"
+pop_shadow = 0.517
+pop_rim = 0
 backing = 0
-backing_size = 10
+backing_size = 0
+
+[name]
+radius = 0.918
+shadow_alpha = 0
 
 [roster]
-on = "on"
-mode = "games"
+on = "off"
+mode = "theme"
 shape = "hex"
-tint = 0.5
-margin = 1
-soft = 0
+tint = 0.626
+margin = 0.872
+pad = 0
+blend = 0.811
+soft = 47.619
 line = 2
 line_alpha = 0.6
+blend_mode = "color"
+window = "cells"
+layer = "over"
 
 [colors]
 accent_game = "sm4sh"

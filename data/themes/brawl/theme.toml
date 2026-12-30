@@ -4,6 +4,6 @@
 name = "Brawl"
 group = "default"
 order = 3
-background = "brawl_css"
+background = "brawl_css@brawl_look"
 menu_track = "brawl:X02"
 requires = ["brawl"]

@@ -1,22 +1,50 @@
-# This theme's character-select look over data/css/look.toml (FRONTEND 3.13 "Per-theme look"): one region behind the whole
-# roster (every hex in a rectangle round the game columns, the gaps and the margins), the backdrop inside it tinted toward each
-# game's colour, so the roster reads as one panel on the game's busy backdrop. The black backing behind the filled cells
-# ([tile] backing) is off; set backing = 1 to bring it back. [colors]: the select screen's accent (the ready-to-fight bar,
-# the TV, the Random button) is the game's own colour, the games page's.
+# data/css/look.toml - the character select's look (FRONTEND 3.13 "The look studio", research/ui/look_studio.md).
+# Written by the look studio (smashengine --look-studio). A key left out keeps the select screen's own value: a
+# constant in the code, the background preset's (.bgp comp_*) or the style's; an empty file is the default look.
+#
+# Tables and keys (app/css/look.c kCssLookKeys has each one's range and meaning):
+#   [bake]       key fill ambient rim rim_power ao spec exposure saturation (x the light preset's), wrap outline knee (+)
+#   [grade]      saturation exposure key fill ambient rim outline spec ao wrap contrast sss skin bounce: [ssb64, melee, brawl, sm4sh, ultimate]
+#   [composite]  black white gamma brightness contrast grade duotone rim inner_shadow inner_shadow_size
+#                inner_shadow_tint inner_shadow_color tone_dark tone_mid tone_bright
+#   [tile]       gap outline empty_outline outline_dim outline_lit border_color border_alpha slice_tint outline_series fill_color
+#                fill_alpha backdrop backdrop_dim backdrop_fall backdrop_lift art_zoom glass top_pad outline_fade
+#   [name]       size radius font color alpha blend shadow_color shadow_alpha shadow_offset shadow_ring shadow_blur shadow_falloff
+#                shadow_dx shadow_dy backing backing_pad backing_color show
+#   [panel]      fill outline glow random_fill
+#   [game.ssb64] [game.melee] [game.brawl] [game.sm4sh] [game.ultimate]  each game's fighters, in the match and in
+#                its portraits (engine/render/meshlook.c kGameLookKeys): exposure contrast gamma saturation temperature
+#                tint black white key ambient ambient_color rim rim_color spec ao wrap lut lut_gain time
+# Values: numbers, "#rrggbb" colours, quoted names (font "body"|"title"|"rajdhani"|"orbitron"; blend "normal"|"add"|
+# "multiply"|"screen"|"overlay"|"soft_light"|"difference"; shadow_ring "none"|"four"|"eight"; show "off"|"on").
 
 [tile]
+outline = 1.323
+outline_dim = 0.312
+fill_color = "#453ea6"
+pop_shadow = 0.517
+pop_rim = 0
 backing = 0
-backing_size = 10
+backing_size = 0
+
+[name]
+radius = 0.918
+shadow_alpha = 0
 
 [roster]
-on = "on"
-mode = "games"
+on = "off"
+mode = "theme"
 shape = "hex"
-tint = 0.5
-margin = 1
-soft = 0
+tint = 0.626
+margin = 0.872
+pad = 0
+blend = 0.811
+soft = 47.619
 line = 2
 line_alpha = 0.6
+blend_mode = "color"
+window = "cells"
+layer = "over"
 
 [colors]
 accent_game = "brawl"

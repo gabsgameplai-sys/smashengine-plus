@@ -1024,6 +1024,15 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
         for x in dirs:
             if x == ".git":
                 fails.append("a .git folder: " + os.path.relpath(os.path.join(d, x), bundle))
+    # every theme's background preset (theme.toml `background = "<backdrop>@<preset>"`) is in the bundle's data/css/bg/
+    # (an untracked preset never ships: 0.3.0's Brawl theme named one it lacked)
+    for tdir in (os.path.join(data, "themes"), content):
+        for d, _dirs, files in os.walk(tdir) if os.path.isdir(tdir) else []:
+            if "theme.toml" not in files:
+                continue
+            m = re.search(r'(?m)^\s*background\s*=\s*"[^"@]*@([^"]+)"', open(os.path.join(d, "theme.toml"), encoding="utf-8", errors="replace").read())
+            if m and not os.path.isfile(os.path.join(data, "css", "bg", m.group(1) + ".bgp")):
+                fails.append("%s names the background preset %s, not in data/css/bg/" % (os.path.relpath(os.path.join(d, "theme.toml"), bundle), m.group(1)))
     for name, sub in (("data", data), ("content", content)):
         for e in sorted(os.listdir(sub)) if os.path.isdir(sub) else []:
             p = os.path.join(sub, e)
