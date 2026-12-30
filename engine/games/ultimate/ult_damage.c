@@ -2508,6 +2508,7 @@ void ult_grab_phase(World *w, Entity *e)
                 u32 vst = (u32)b->_pad1[1] | (b->situation & 0x80u ? 0x100u : 0u);
                 if (vst != 0 && vst != (u32)UST_CAPTURE_PULLED && ult_special_catch(w, e, vi, vst)) return;
             }
+            if ((sp_vst == 0 || sp_vst == (u32)UST_CAPTURE_PULLED) && ult_lying_uncatchable(v)) continue;   // (a plain grab passes over a fighter lying on the floor: claim ult.grab.down-immune)
             x->catch_target = (s8)vi;
             xv->captured_by = me;
             xv->captured = 1;
@@ -2874,7 +2875,7 @@ bool ult_xg_capturable(const World *w, const Entity *v, const Entity *g)
     (void)w, (void)g;
     const UltExt *x = ult_cext(v);
     return x->in_play && !x->captured && !x->sit_none && ult_body_status(v) < 2 && x->status != UST_DEAD &&
-           x->status != UST_STANDBY && x->status != UST_REBIRTH && x->catch_target < 0;
+           x->status != UST_STANDBY && x->status != UST_REBIRTH && x->catch_target < 0 && !ult_lying_uncatchable(v);
 }
 
 bool ult_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt)

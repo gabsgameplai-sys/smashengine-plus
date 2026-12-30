@@ -31,6 +31,9 @@ void ult_hit_spawn(World *w, Entity *e);
 void ult_hit_place(World *w, Entity *e);
 // The fighter-wide status HitModule::get_total_status reports (0..3).
 u32 ult_body_status(const Entity *e);
+// A fighter lying on the floor (DOWN, DOWN_SPOT, DOWN_CONTINUE, DOWN_WAIT, DOWN_WAIT_CONTINUE, DOWN_EAT, DOWN_DAMAGE): no plain grab
+// catches it (claim ult.grab.down-immune; hits_grab_down, hits_grab_down_bound).
+bool ult_lying_uncatchable(const Entity *e);
 // Trace fields (probes/switch plugin hits.rs): body, shield, hitboxes, grab boxes, hurtboxes; and
 // the tick's events.
 void ult_trace_hits(const World *w, const Entity *e, FILE *o);

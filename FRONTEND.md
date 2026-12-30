@@ -910,6 +910,8 @@ launch ─▶ SHELL (no session)                                  local, never s
           │    + or NAME, its list)
           ├ GAMES ─────────────────▶ a card per game (library.h, the import backend behind it)
           ├ PLAY LOCAL ────────────▶ a local session, shell hidden
+          │   (no game to play: PLAY LOCAL and PLAY LAN aren't drawn; their space reads "Import a game by clicking
+          │    here." with an arrow down to GAMES, the menu's first focus)
           ├ PLAY LAN ──────────────▶ HOST A ROOM (this app runs the room server: port, password, players 2-4,
           │                          spectators) / JOIN A ROOM (the host's address, password, recent hosts)
           │                          ─▶ ROOM (addresses to share, players with round trips, kick / start / close)
@@ -1349,15 +1351,15 @@ results tick: peers with the same files show the same.
 - *Sound.* No results music and no game announcer (`results_narrate` emits nothing at night). The night song (a jingle per
   match) plays on the music bus from results tick 1, levelled to the themes' target. Narration is off by default
   (`app_audio_night_narration`: the studio's switch, else the default; on only for the MLG winner scene's own lines);
-  `$SM_VICTORY_NARRATOR=1` brings it back: "This game's winner is" (`data/victory/voice/<voice>/lead.wav`, rendered by
+  `$SM_VICTORY_NARRATOR=1` brings it back: "This game's winner is" (`data_night/victory/voice/<voice>/lead.wav`, rendered by
   `tools/voice/render_voice.py`, `$SM_VICTORY_VOICE` picks another voice) at results tick 15, then the winner's name
   (`names/<manifest id>.wav`), or the theme's TTS narrator when it has one.
-- *The pool* (`app/nightpool.[ch]`): `data/victory/night/images/` (PNG, JPG, BMP, TGA) and `jingles/` (WAV, MP3, OGG, OPUS),
+- *The pool* (`app/nightpool.[ch]`): `data_night/victory/night/images/` (PNG, JPG, BMP, TGA) and `jingles/` (WAV, MP3, OGG, OPUS),
   every file in unless `night.toml` switches it off (`off = "<kind>/<file>"`). A jingle per match and an image per scene are
   picked by a hash of the session seed, the match counter and (for an image) the scene's pose tick; the victory studio's
   every PLAY rerolls (`nightpool_reroll`). The studio's "Night" section lists both with switches, previews and delete; files
   are added by path or by dropping them on the window. Dev: `SM_VS_NIGHT_IMPORT=a.png,b.mp3`.
-- *The variations* (`app/nightvar.[ch]`): `data/victory/night/variations.toml` holds a `[key]` section per variation:
+- *The variations* (`app/nightvar.[ch]`): `data_night/victory/night/variations.toml` holds a `[key]` section per variation:
   `weight = <n>` and `jingle = "<file>"` lines (a `*` suffix names every jingle it starts, nightvar.c `entry_names`; none
   listed means any switched-on one). The top-level `default = "wire_closeup"` (also the meaning of no line) is shown on every
   night match: its screen waits for its replay (nightwcu.c idles until `nightrec_ready`); `default = "weights"` returns to
@@ -1405,7 +1407,7 @@ results tick: peers with the same files show the same.
     intervals, keys and reversed chunks; `$SM_RW_TRACE`. `flat` (`app/nightflat.[ch]`, `flat_*`): windows straight on with
     no perspective (`models_set_ortho`). *The void* (`void`, `app/nightvoid.[ch]`, `void_*`): windows on the stage without its
     background, using the stage split (`models.c` `ModelsSplit`, opt-in: each game's background pass plus a geometry
-    heuristic, with per-stage overrides in `data/victory/night/void_stages.toml` edited from the studio's part picker;
+    heuristic, with per-stage overrides in `data_night/victory/night/void_stages.toml` edited from the studio's part picker;
     `$SM_VOID_SHOW=0..3`). `solitaire` (`app/nightsol.[ch]`, `sol_*`): the busiest stretch drawn over its own trail, the
     Windows Solitaire win cascade; `SM_SOL_DUMP`. `ant` (`app/nightant.c`, `ant_*`): a wide floor camera looking up, the best
     three windows in slow motion.
@@ -1656,7 +1658,10 @@ value**, `RoomState.night`, synced like the rest of the room and read only throu
 only by the host's night frame: a system frame (pad.h, code 4, 0 day / 1 night in `cy`) on stream 0, applied by
 `room_frames` at its tick on every peer (other streams' are ignored), so it rides the input stream through rollbacks and
 spectators' feeds; a late spectator gets it in its snapshot. The request is stamped at the next tick that is neither in a
-match nor under a barrier. In the shell: with no session the buttons edit the setting; in a local session they request
+match nor under a barrier; a frame that still lands between LOADING and the match's end (the input delay, a barrier that
+clears before LOADING's window ends) is held to the results (`RoomState.night_req`, §5.22). Going to day on a night-only
+theme moves the room to the host's first theme when that is a day one, else the Default theme (`party_night_set`,
+`party_day_theme`), as does a room that starts by day on one. In the shell: with no session the buttons edit the setting; in a local session they request
 the change and keep the setting; in a room only the host's work, others see the shared value dimmed. Tests: `frontend_room`
 E, `frontend_spectate` D.
 
@@ -1682,9 +1687,48 @@ On HOME outside a session the side areas rest at 0.35 of their opacity (`SIDE_RE
 0.6 only reveals it. Each row's tick box is a click target and pad stop of its own; the rest of the row picks the theme as
 the current one (ringed in a light outline). Before a session that is `LocalSettings.theme` (the room's first theme); in a
 local session or as a host it is the room's theme now: the host's `PAD_SYS_THEME` system frame (code 9: `cy` the content
-theme) on stream 0, stamped and applied only outside a match (`netplay_request_theme`, `party_theme_select`; it counts as
-played and replaces a theme already drawn for after the results). A guest's rows are read-only. Tests: `frontend_party`
+theme) on stream 0, stamped outside a match and applied at the character select, the stage select or the results, else held
+to the results (`netplay_request_theme`, `party_theme_select`, §5.22; it counts as played and replaces a theme already drawn
+for after the results). The row of a pick not applied yet is ringed already. A guest's rows are read-only. Tests: `frontend_party`
 (rotation), `tools_app_daynight`.
+
+**The night pack** (`engine/core/sm_path.h` `sm_night_pack`, research/ui/night_pack.md). Night mode's own files are a folder of
+their own, `data_night/`, beside `data/` (the repo's beside its `data/`; a package's beside its `data/`, on macOS inside the app's
+`Contents/Resources`), so a player can leave them out: the night-only themes (`data_night/themes/<theme>/`: Downward Spiral DMCA,
+WEEB TRASH with its `media.smpack`, MLG 420 BLAZE IT, Rhythm Game), the night victory screen's tables (`victory/night/`), the
+narrator voices (`victory/voice/`), the night menu songs (`menu_music/`, `menu_music.txt`'s `night` groups; the table itself stays
+in `data/`) and, in a shipped pack, the library songs only night mode plays (`content/`: the night playlist's, the night-only
+themes', the night victory screen's jingles, the Rhythm Game's charts'; `songs.toml` stays complete in `content/`). The folder
+mirrors `data/`'s sub-paths. `data_night/night.toml` with `format = 1` (`SM_NIGHT_PACK_FORMAT`) marks it: no manifest or another
+format is no pack.
+- *Detection*: once, at start (`sm_night_pack`, cached), logged as `night pack: found, N files (<dir>)` or `night pack: absent
+  (<dir>): night mode hidden` (with `: its night.toml is not format 1` for a bad manifest). `$SM_NIGHT_PACK=<dir>` points at
+  another folder, `=0` makes it absent (tests).
+- *Reading through it*: `sm_night_path(rel)` (the pack's copy when present and there, else `data/`'s: the night victory screen's
+  tables, the voices, the night menu songs); `theme_night_dir` (scanned with the samples: the night-only themes); `theme_shipped_folder`
+  (a shipped theme's folder in either: MLG's pictures and sounds, the backdrops' pictures); `theme_lib_path` (a library file the
+  content folder lacks, from the pack's `content/`: theme files, the night jingles, the Rhythm Game's songs and art).
+- *Absent*: no DAY / NIGHT pair on HOME (the theme list moves up into its place: `ShellSession.no_night_pack`); `LocalSettings.night`
+  is read as off everywhere (the room's seed `night_flag`, the menu songs, the button) but never written, so the file keeps it;
+  `$SM_NIGHT=1` doesn't override it; the night-only themes are never scanned, the night menu songs never drawn, the night victory
+  screen never shown (the room is never at night). Nothing is logged per frame.
+- *Netplay* (netplay.h "The night pack"; `netplay_night_blocked`). Each peer's HELLO carries `HS_FLAG_NIGHT_PACK` (byte 6;
+  `NetplayConfig.no_night_pack`, the app's `!sm_night_pack()`), a spectator's HELLO too (byte 9), and a seat grant gives the
+  spectator's to its lane. The rule is the host's alone: while a seated player (a lane present or granted a seat) or a spectator
+  lacks the pack, the room is at DAY. The host keeps its own choice (`Netplay.night_want`, from `netplay_request_night`) and stamps
+  the difference as its ordinary night frame (`PAD_SYS_NIGHT`, stream 0) at the next tick outside a match and a barrier, so every
+  peer and spectator changes at the same tick from the same ordered input; one frame in flight at a time (`FS_OPT_RESEND_TICKS`).
+  A night-only theme the room is on then goes to the host's first day theme (the content's `theme_first` when it is a day theme,
+  else DEFAULT, else the first day theme) by a `PAD_SYS_THEME` frame the same way, and back when night returns unless the host
+  picked another theme meanwhile. The host's NIGHT button is greyed with who lacks it under the pair (`NIGHT: P3 HAS NO NIGHT
+  PACK`, `NIGHT: A SPECTATOR HAS NO NIGHT PACK`); when they leave (their lane gone, the spectator dropped) night returns. Night is
+  presentation and the results' flow (`session_night`); the sim never reads it. `$SM_SHELL_NIGHT_BLOCK=<line>` (dev) draws the
+  blocked look in a local session for captures.
+- *Packaging*: tools/ship/README.md "The night pack": the bundles leave it out and `smashengine-night-pack-<version>.zip` (top
+  folder `data_night/`, `README_NIGHT.txt` in it) carries it, one zip for every platform.
+- *Tests*: `frontend_nightpack` (detection: absent, bad manifest, present; the paths into the pack), `tools_app_night_pack` (HOME
+  with and without it, a bad manifest, the setting kept), `frontend_spectate` E (a spectator without it joins a night room on a
+  night-only theme: day and DEFAULT on every machine at the same tick, back to night and the theme when it leaves).
 
 #### The trophy screen (a bonus; research/trophies.md)
 
@@ -1889,7 +1933,7 @@ turns it on to test it), and when on, the chooser's B (`party_back`) returns to 
   the stage's own music); otherwise the stage select opens as usual. `[stage_mod]` (`app/stagemod.[ch]`, presentation)
   grades the match scene before the HUD (tint, veil, vignette; `hide = ["stage"]` via `models_set_stage_hidden`). A set
   stage's background (`themeview_backdrop`) is the theme's coded backdrop (themebd.h), else its image `background` cropped
-  to fill (a video gives its still, `themeplay_bg_still`). Example: Downward Spiral DMCA (data/themes/downward_spiral_dmca),
+  to fill (a video gives its still, `themeplay_bg_still`). Example: Downward Spiral DMCA (data_night/themes/downward_spiral_dmca),
   whose `dmca` background is a warped fBm noise on a log-polar map (backdrop_dmca.c; `SM_DMCA_SPIRAL=0` the older arms).
 - *Stage art.* The close-up shows `UI_IMG_STAGE(game, gkind)`, the tiles `UI_IMG_STAGE_THUMB`: the stage's own game's
   stage-select art over a placeholder card (the game's colour and the stage's initials) that a stage without art keeps
@@ -3084,7 +3128,7 @@ recordings, 4 dumps with their .txt) and its size; SAVE zips them on a thread wi
 for playtesters.
 
 **Picture: image playlists** (`nightplaylist.h`, nightpic.cpp, the victory studio's Night panel).
-`data/victory/night/playlists.toml` (`[[playlist]]`: `name`, `weight`, `pictures` = KO scenes cycled (0 all; `results_night_cap`),
+`data_night/victory/night/playlists.toml` (`[[playlist]]`: `name`, `weight`, `pictures` = KO scenes cycled (0 all; `results_night_cap`),
 `image = "<file>"` and `jingle = "<file>"` lines, none listed = all). One playlist is picked per match from the synced seed, match
 counter and reroll (`nightpl_pick`; weight 0 or no usable image: never; no file: one implicit playlist of every switched-on image).
 Per image `images/<stem>.toml` (`render = "normal"|"bump"`; `[bounds]` x / y / scale: the box, centre and size as fractions of the
@@ -3824,10 +3868,26 @@ The flame worker's results and the prepared backgrounds are keyed by the preset'
 the new theme. One limit: the select screen's layout content (`theme_content`) is the room's first theme's, because it is part of
 the synced room content.
 
+**When a switch lands** (research/ui/theme_switching.md has the matrix). The host's theme pick (`PAD_SYS_THEME`) and day / night
+(`PAD_SYS_NIGHT`) change the room at the character select, the stage select and the results (`party_theme_phase`). From LOADING
+to the match's end they are held in the synced room state (`RoomState.theme_req`, `night_req`; a spectator's snapshot carries
+them) and applied at the end of the tick that opens the results (or the character select after a match left from the pause
+menu), so the results' first frame is the new theme's; a later frame replaces a held one. The app and the host stamp them only
+outside a match (a frame in a match would replace player 1's input for a tick), so the hold catches the ones that land in
+LOADING: a pick made as the barrier clears, or a host's frame its input delay later. A change at the stage select that changes
+what the theme makes of the match (`theme_shape`: Half n Half, the Subspace Army, a wide match, a weird theme's set stage, all
+taken at the character select's START) sends the room back to the character select, everyone still locked. Going to day on a
+night-only theme moves the room to its first theme (the host's pick) when that is a day one, else the theme labelled DEFAULT, else
+the first day theme (`party_day_theme`; the night pack's rule, netplay.h "The night pack", takes the same and gives the night theme
+back when night returns). Netplay: every
+peer applies the frames at the same tick, so peers never disagree (frontend_party S checks the checksums through every case).
+
 **Testing.** `--bot-room` (a live local room played by `--bots` lanes), `$SM_THEME_AT="PHASE:VISIT:TICKS:THEME;..."` (switch
 there), `$SM_THEME_STATE="PHASE:VISIT:TICKS,..."` (log a `themestate` line: the theme player's state, `cssview_theme_state`, the
-costume rules, props and credits), `$SM_THEME_STATE_SHOT`, `$SM_THEME_STATE_QUIT=1`. `tools/test_app_theme_switch.py` (ctest
-`tools_app_theme_switch`) runs four switches against fresh rooms on the target theme and needs every value to match.
+costume rules, props and credits), `$SM_THEME_STATE_SHOT`, `$SM_THEME_STATE_QUIT=1`. `$SM_THEME_AT`'s THEME may be `@day` or `@night` (the shell's buttons). `tools/test_app_theme_switch.py` (ctest
+`tools_app_theme_switch`) runs switches against fresh rooms on the target theme and needs every value to match: at the character
+select, the stage select and the results, DAY on a night-only theme, and the held ones (a pick in LOADING and in the match, day in
+an MLG match's LOADING), which must also leave the match on the theme it was set up on. `frontend_party` S is the netplay side.
 
 ### 5.23 Preparing a game: the grid's bakes, the shaders, and the gate
 
@@ -3880,7 +3940,7 @@ A cut-out (`weebart.h` `WeebArt.cut`, named by `cut.toml` beside the pictures) i
 
 ### 5.26 WEEB TRASH's pictures in one pack file
 
-The shipped bundles keep the theme's pictures in one file, `data/themes/weeb_trash/media.smpack`, so a zip extracts quickly.
+The shipped bundles keep the theme's pictures in one file, `data_night/themes/weeb_trash/media.smpack`, so a zip extracts quickly.
 - **The format** (`engine/core/sm_filepack.h`, also written by `tools/ship/smpack.py`): a 24-byte header ("SMPACK01", the count,
   the index's length), an index sorted by name (offset, size, the loose file's time, the relative name), then the files
   uncompressed. Generic: any folder can be packed. Damaged packs (bad magic, entries past the end, unsorted or unsafe names) are

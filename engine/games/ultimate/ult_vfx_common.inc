@@ -63,10 +63,14 @@ static void vcommon_start(const char *set, const char *emitter, u32 *start)
 // claim ult.vfx.knockdown-crown (tier 4, by eye, ult30c/tumble 513-530, Fox's knockdown at 512): the game's SYS_CROWN (asked at the top joint, size 1, with SYS_DOWN_SMOKE) is a fan of
 // coloured spikes (yellow, pink, green, cyan in turn) rising about 1.2 fighter heights from the feet over +-70 degrees at the 3rd tick, shrinking and fading by the 11th, under a
 // flat white ring that opens from the feet to about two fighter widths between the 3rd and the 16th. The set's own emitters (spike sheets of ef_cmn_impact08, rotated by words
-// the generic path does not read: they drew nothing) are not drawn; the first of them draws this stand-in for the whole set. SM_W31C_NOCROWN=1 turns it off.
+// the generic path does not read: they drew nothing) are not drawn; the first of them draws this stand-in for the whole set.
+// PT1230 (claim ult.vfx.crown-meshes): retired. The set's emitters are mesh emitters (crown1..3 on p_cmncrown_crown1 / _crown2, wind1 on p_cmncrown_wind1, impact1)
+// and the record path draws them now as the game does (sp_donkey_ground 761 .. 771 side by side: the yellow spikes, then the pink, green and cyan crowns and the
+// white ring, at the game's size); this camera-facing fan was the playtest's "green and purple triangular prism at the fighter's origin" (2026-12-30, mario-fox 6,
+// donkeykong-fox 4). SM_W31C_CROWN=1: the stand-in again.
 static bool vcommon_draw_crown(const UltVfx *u, const UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
-    if (in->art || in->amb || in->handle < 0 || strcmp(p->eff->h[in->handle].name, "SYS_CROWN") || getenv("SM_W31C_NOCROWN")) return false;
+    if (in->art || in->amb || in->handle < 0 || strcmp(p->eff->h[in->handle].name, "SYS_CROWN") || !getenv("SM_W31C_CROWN")) return false;
     if (strcmp(m->name, "crown1_back")) return true;
     const f32 R[3] = { view->inv_view[0][0], view->inv_view[1][0], view->inv_view[2][0] };
     const f32 U[3] = { view->inv_view[0][1], view->inv_view[1][1], view->inv_view[2][1] };

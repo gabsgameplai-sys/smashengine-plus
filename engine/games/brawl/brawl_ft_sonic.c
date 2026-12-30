@@ -613,4 +613,29 @@ static bool sn_exit(World *w, Entity *e, s32 status, s32 next)
     return false;
 }
 
-const BrawlUniq kBrawlUniqSonic = { .kind = 0x2F, .init = sn_init, .exec = sn_exec, .exit = sn_exit, .fixpos = sn_fixpos, .attack = sn_attack, .exec_stop = sn_exec_stop, .keep_jumps = sn_keep_jumps, .kinetic = sn_kinetic, .energy = sn_energy };
+// One Spring Jump an air time: SpecialHi's action script raises LA-Bit 61 (ground and air alike) and his Fall override, with it up, plays FallSpecial
+// and turns the jumps' group (18) off. The game also starts none of his four specials while it is up in the air (the probes sp_sonic_spring_again,
+// _n, _sl: up, neutral, side and down B in the fall after the leap all leave him falling; an air attack and an air dodge come out). The code that
+// reads the bit for the specials' terms isn't found (as Zero Suit Samus's Flip Jump, claim brawl.zss.flip-once); the bit and the probes agree.
+// It goes down in his Landing, Landing_Light, Landing_Attack_Air, Landing_Fall_Special, cliff and Dead overrides' scripts (0x16..0x19, 0x74,
+// 0xBD: 12 0B LA-Bit 61), with a reacting hit (ftSonic::notifyEventOnDamage m123:9ac4; here the damage statuses' start) and his link event 6
+// (m123:9888, not ported). (ftSonic::notifyEventChangeSituation m123:9944 also takes it down for situation kind 3, none of ours: a hook that
+// cleared it on the landing itself ran before Landing's script reads it and changed the landing.) Claim brawl.sonic.spring-once.
+static bool la61(const BrawlExt *x) { return (x->la_bit[61 / 32] >> (61 % 32)) & 1u; }
+static void la61_off(BrawlExt *x) { x->la_bit[61 / 32] &= ~(1u << (61 % 32)); }
+
+static bool sn_refuse(World *w, Entity *e, s32 action)
+{
+    (void)w;
+    return action >= SN_N && action <= SN_LW && air(e) && la61(brawl_ext(e));
+}
+
+static bool sn_init_common(World *w, Entity *e, s32 status)
+{
+    (void)w;
+    if (status >= 0x43 && status <= 0x46) la61_off(brawl_ext(e));   // Damage, Damage_Air, Damage_Fly, Damage_Fly_Roll
+    return false;
+}
+
+const BrawlUniq kBrawlUniqSonic = { .kind = 0x2F, .init = sn_init, .exec = sn_exec, .exit = sn_exit, .fixpos = sn_fixpos, .attack = sn_attack, .exec_stop = sn_exec_stop, .keep_jumps = sn_keep_jumps, .kinetic = sn_kinetic, .energy = sn_energy,
+                                    .refuse = sn_refuse, .init_common = sn_init_common };

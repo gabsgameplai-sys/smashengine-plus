@@ -1,0 +1,17 @@
+# Brawl specials: Sonic's Spring Jump (up B) from a hop, then a neutral special and an air attack in the fall after it (Final Destination).
+# Port 0 (Sonic, x=+60) hops on tick 215 and presses up-B on 245, B on 305 (in the fall after the leap), A on 340.
+# Port 1 (Fox, x=-60) is a dummy.
+fighters sonic fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+245 0 B 0 127
+247 0 - 0 0
+305 0 B 0 0
+307 0 - 0 0
+340 0 A 0 0
+342 0 - 0 0
+600 0 - 0 0

@@ -47,6 +47,7 @@
 #include "manifest.h"
 #include "mesh.h"
 #include "camera.h"
+#include "debug_world.h"
 #include "sm_sim.h"
 #include "sm_start.h"
 #include "tri2d.h"
@@ -67,6 +68,7 @@
 #define TAG_PX 32.0F         // its image's pixels per info unit (the tag is ~3.2 units tall: 1/15 of the screen's height)
 #define TAG_SHOW_HUMAN 180u  // stOperatorInfo::startEventCursor: a player's tag shows this many frames from the start, a CPU's longer
 #define TAG_SHOW_CPU 300u
+#define TAG_CURSOR_IC 3080   // the cursor point over the ground shape's top (ftExternalValueAccesser::getCursorPos: 3.4)
 #define TAG_FAR_IC 3216      // ftCommonParam +0x210 (ftManager::getFighterCursorForceDispDistance): past it every tag shows
 
 // The models, in the order they're loaded (their index in the scene: brawl_menu_model_eval)
@@ -725,6 +727,14 @@ static bool brawl_tag(HgState *g, const FSession *s, const HudView *v, const Ent
     const MeshImage *im = g->tag_im[k] ? g->tag_im[k] : g->tag_im[0];
     if (!im || !v->fb_w || !v->fb_h || v->ui_x1 <= v->ui_x0 || v->ui_y1 <= v->ui_y0) return false;
     const f32 vw = (f32)v->fb_w, vh = (f32)v->fb_h;
+    {   // the game's cursor point (ftExternalValueAccesser::getCursorPos): the ground shape's top plus IC 3080 x the scale plus LA-Float 18,
+        // on the drawn position (claim brawl.hud.tag; hud.c's point, the top + 2, stood 1.4 low)
+        const f32 sc = entity_game(w, e)->unit_scale > 0.0F ? entity_game(w, e)->unit_scale : 1.0F, fs = e->posture.scale > 0.0F ? e->posture.scale : 1.0F;
+        const Vec2 p = debug_entity_pos(w, v->prev, v->alpha, (s32)(e - w->entities));
+        const Vec2 q = { p.x, p.y + (e->coll.diamond.top + brawl_icf(w, TAG_CURSOR_IC) * fs + brawl_cext(e)->la_float[18]) * sc };
+        const Vec2 u = v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
+        x = u.x, y = u.y;
+    }
     // the head point in viewport pixels from the bottom-left, the image's pixel in screen pixels
     const f32 hx = (x - v->ui_x0) / (v->ui_x1 - v->ui_x0) * vw, hy = (v->ui_y1 - y) / (v->ui_y1 - v->ui_y0) * vh;
     const f32 kp = 0.5F * vh / BRAWL_INFO_HALF_H / TAG_PX;

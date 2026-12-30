@@ -230,6 +230,13 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // SM_PBND_NOZ=1: no depth test, as before.
     st.blend = d[0x89E] == 1 ? VFX_BLEND_ADD : d[0x89E] == 2 ? VFX_BLEND_SUBA : VFX_BLEND_ALPHA;
     st.flags = (uq ? up_wrap(d) : VFX_REPEAT) | (ult_vfx_rec_ztest(d) && !getenv("SM_PBND_NOZ") ? VFX_ZTEST : 0);
+    // PT1230 (claim ult.vfx.sampler-axis-wrap): a model's first sampler clamped along one axis (record byte 0x9F8 / 0x9F9 = 2; 0 mirror, 1 repeat) wraps
+    // per axis: repeated in both, Donkey Kong's ground-pound wall (P_DonkeyHandSlap impact2: u repeat, v clamp) drew its texture's bottom row again as a
+    // wavy band over its spikes, the playtest's "sine wave" (2026-12-30 donkeykong-fox 9). SM_ULTFX_WRAPBOTH=1: as before.
+    if ((d[0x9F8] == 2) != (d[0x9F9] == 2) && d[0x9F8] <= 2 && d[0x9F9] <= 2 && !getenv("SM_ULTFX_WRAPBOTH")) {
+        static const u8 kAx[3] = { 2u, 1u, 0u };   // (record code -> VfxState code)
+        st.wrap0 = (u8)(16u | kAx[d[0x9F8]] | kAx[d[0x9F9]] << 2);
+    }
     // PB-U-STEVE3 (claim ult.vfx.custom-uv): a custom-uv emitter's first sampler slides along u by the status code's offset; its u is clamped (0x9F8 = 2), so
     // the gauge's opaque head (ef_shulk_gauge00: the first 13 of 128 columns) stretches over the bar as the offset grows. Repeated in u (up_wrap's rule
     // for a sampler with one repeated axis) the head tiled into stripes. SM_ULTFX_CUVSIGN=-1: the other sense.
@@ -331,7 +338,15 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // camera-facing arcs. 189 mesh emitters of 59 packages have a start angle with that byte clear (claim ult.vfx.mesh-start-angle-754). SM_PBND_NO754=1: the old rule.
     const bool on = getenv("SM_PBND_NO754") ? !(rd32(d + 0x8C4) & 8u) : ult_vfx_mesh_start_angles(d);
     const f32 ik = getenv("SM_PBND_INITROT") ? 1.0F : getenv("SM_PBND_NOINITROT") ? 0.0F : on ? 1.0F : 0.0F;
-    const f32 pr[3] = { uq ? uq->rot[0] : ik * rdf(d + 0x700) + rdf(d + 0x720) * spin, uq ? uq->rot[1] : ik * rdf(d + 0x704) + rdf(d + 0x724) * spin, uq ? uq->rot[2] : ik * rdf(d + 0x708) + rdf(d + 0x728) * spin };
+    f32 pr[3] = { uq ? uq->rot[0] : ik * rdf(d + 0x700) + rdf(d + 0x720) * spin, uq ? uq->rot[1] : ik * rdf(d + 0x704) + rdf(d + 0x724) * spin, uq ? uq->rot[2] : ik * rdf(d + 0x708) + rdf(d + 0x728) * spin };
+    // PT1230 (claim ult.vfx.mesh-particle-start-angle): a model particle takes the same rule's start angle on an axis its record does not let turn (0x8B0 + c clear:
+    // the evaluator gives it no angle there, the sprites' rule). DK's Headbutt spark (DONKEY_HEADBAT ring1_back / _front: p_donkeygiantpunch_impact0, a crown
+    // rising 70 along its y, kind 19, 0x754 = 0x1000001, start Rx(90), y flag only) lies with its crown along the set's -z in the game's draws, behind and below
+    // his lowered head (sp_donkey_ground 502 .. 509, the draw log's centres); standing on its y it rose over his head (the playtest of 2026-12-30, donkeykong 10).
+    // SM_PBND_NOPSTART=1: as before.
+    if (uq && on && !getenv("SM_PBND_NOPSTART"))
+        for (int c = 0; c < 3; c++)
+            if (!d[0x8B0 + c]) pr[c] += rdf(d + 0x700 + 4 * c);
     f32 us = rdf(d + 0x2E0), vs = rdf(d + 0x2E4);
     if (us == 0.0F) us = 1.0F;
     if (vs == 0.0F) vs = 1.0F;
@@ -350,12 +365,14 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // like a coin: claim ult.vfx.coin)
     bool xz = !bb && !world && (d[0x8AA] == 4 || d[0x8AA] == 6);
     if (xz && d[0x8AA] == 6 && !getenv("SM_PBND_K6LAY")) {   // (ENTRY-FX, claim ult.vfx.plane-emitter-k6-standing: a kind 6 model lies down only when it is flat in its x-y plane)
-        f32 zlo = 1e30F, zhi = -1e30F, xyext = 0.0F;
+        f32 zlo = 1e30F, zhi = -1e30F, xyext = 0.0F, lo3[3] = { 1e30F, 1e30F, 1e30F }, hi3[3] = { -1e30F, -1e30F, -1e30F };
         for (u32 i = 0; i < me->nv; i++) {
             zlo = fminf(zlo, me->pos[i][2]), zhi = fmaxf(zhi, me->pos[i][2]);
             xyext = fmaxf(xyext, fmaxf(fabsf(me->pos[i][0]), fabsf(me->pos[i][1])));
+            for (int a = 0; a < 3; a++) lo3[a] = fminf(lo3[a], me->pos[i][a]), hi3[a] = fmaxf(hi3[a], me->pos[i][a]);
         }
-        xz = ult_vfx_k6_lays(zhi - zlo, xyext);
+        // (PT1230: a ring already flat in its x-z plane lies down too, claim ult.vfx.plane-emitter-k6-xz-ring)
+        xz = getenv("SM_PBND_K6RINGSTAND") ? ult_vfx_k6_lays(zhi - zlo, xyext) : ult_vfx_k6_lays(zhi - zlo, xyext) || ult_vfx_k6_lays3(hi3[0] - lo3[0], hi3[1] - lo3[1], hi3[2] - lo3[2]);
     }
     // (a camera-facing model is drawn at 0.45 x: SYS_V_SMOKE_A's crown splash at DK's hands, pbnd dk_ds 533-536, fitted by eye; the oriented ones at 1, DK's down smash lines)
     const f32 bbk = envf("SM_PBND_BBK", uq ? 1.0F : 0.45F);   // (a particle's model at the record's size whatever its facing kind)

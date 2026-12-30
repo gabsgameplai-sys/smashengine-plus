@@ -497,8 +497,9 @@ static int pool(int argc, char **argv)
     }
     if (!gamedata_load_picks(picks, SM_SOURCE_DIR "/data")) return 1;
     if (game_songs && !gamedata_load_game_songs(game_songs, NULL)) return 1;
-    const char *dirs[2] = { theme_user_dir(content, ud, sizeof ud), theme_sample_dir(sd, sizeof sd) };
-    theme_lib_scan(&lib, dirs, 2);
+    char nd[1024];
+    const char *dirs[3] = { theme_user_dir(content, ud, sizeof ud), theme_sample_dir(sd, sizeof sd), theme_night_dir(nd, sizeof nd) };
+    theme_lib_scan(&lib, dirs, 3);
     SongLib *songs = theme_songlib_load(dirs[0], err, sizeof err);
     if (!songs) fprintf(stderr, "smsong: %s/songs.toml: %s\n", dirs[0], err);
     gamedata_set_songs(songs);

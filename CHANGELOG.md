@@ -3,6 +3,42 @@
 What changed in each release, for players. The netplay version says which releases play online together: two builds
 with different netplay versions refuse each other's rooms.
 
+## Unreleased
+
+Netplay version 0x397: it doesn't play online with 0.3.1 or earlier.
+
+- Night mode is a separate download, the night pack (`smashengine-night-pack-<version>.zip`): the night-only themes, the
+  night menu songs, the night victory screen and the songs only night mode plays. The game bundle is about a third the size
+  it was (the macOS zip 103 MB, was 356 MB). Put the zip's `data_night` folder beside the game's `data` folder (macOS:
+  inside the app, `smashengine.app/Contents/Resources`; Windows and Linux: the game's folder); `README_NIGHT.txt` in it says
+  so. Without it the NIGHT button is hidden and the game stays in day mode; your night setting is kept for when the pack is
+  back.
+- In a LAN room, while a player or spectator without the night pack is in the room it stays in day mode for everyone (a
+  night-only theme switches to the host's first day theme). The host's NIGHT button is greyed and says who lacks it
+  ("NIGHT: P3 HAS NO NIGHT PACK"); when they leave, the room goes back to night (and its theme) between matches.
+
+- Ultimate 13.0.5 is recognised as a verified version, like 13.0.2: its fighters' code, parameters and animations are
+  the same as 13.0.2's, so it loads without the "unverified version" warning.
+- Switching themes while a room is open (HOME's theme list, DAY / NIGHT): a switch picked while a match loads or plays
+  now waits for the victory screen on every player's machine. Before, one picked as the match loaded could land during
+  the loading screen, so the match played with the new theme's costumes and props over a set-up made for the old one,
+  and asking for day while an MLG match loaded dropped its cinematic. The netplay version changes (0x398).
+- DAY picked while the room is on a night-only theme (WEEB TRASH, MLG, ...) moves the room at once to the theme it started
+  on, or to the Default theme when it started on a night-only one.
+  Before, the room showed no theme until the next victory screen, kept the night theme's shirts on the fighters, and then
+  jumped to a random theme even with REPEAT on.
+- Picking Half n Half, the Subspace Army or another theme that changes how the match is set up while on the stage select
+  goes back to the character select (everyone still locked; START goes on). Before, the match played as a plain one
+  under the new theme: the Subspace Army without its enemies, Half n Half on one stage.
+- HOME's theme list rings a theme picked during a match right away, and DAY / NIGHT show a change waiting for the
+  match to end.
+- Brawl: Sonic's Spring Jump works once per jump: after it, none of his specials comes out until he lands (or is hit),
+  as in the game. Before, he could spring again and again in the air. Mr. Game & Watch's Fire likewise works once until
+  he lands. The netplay version changes (0x399).
+- The player tags over the fighters stand where each game puts them: in Smash 4 and Ultimate a little over the head
+  (they sat on Mario's cap), in Brawl at the game's own height.
+- Ultimate: the stock count beside the stock icon (past five stocks) is set in the menus' text face.
+
 ## 0.3.1
 
 Netplay version 0x396, the same as 0.3.0: they play online together. Themes are identified by their files, so in a shared

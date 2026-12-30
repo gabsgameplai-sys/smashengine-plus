@@ -971,6 +971,15 @@ tests = []
 notes = "Render-side per frame: the base (draw flags less ult.model.visibility-props, a00defaulteyelid and the wait motion at frame 0), the eyelid blink loop, then the current motion's tracks at the frame; a mesh the motion's tracks don't name keeps its base state (the game keeps a node's state across motions; before, such a mesh fell back to its draw flag, which drew Samus's morph ball in every motion but the wait). Inkling's ink overlays (inkMesh*: drawn only while inked) are not imported."
 
 [[claim]]
+id = "ult.model.eye-uv"
+statement = "A fighter's gaze and pupils are material tracks, not bones or meshes: almost every body motion (motion/body/c00/*.nuanmb) has a material group that sets the EyeL / EyeR materials' CustomVector31 (the iris layer Texture1's uv transform: scale u, scale v, offset u, offset v), most motions as a constant (compression 5, one frame), the expressive ones animated (compression 4). Mario: wait (1, 1, 0.124, -0.011) / (1, 1, -0.041, -0.011) (left / right eye), the FLUDD hold (1, 1, -0.038, 0.103) / (1, 1, 0.115, 0.103) (looking up at it), the up taunt and the FLUDD start animated over 80 / 20 frames; Donkey Kong's down taunt (j01appeallwr) scales the iris uv by 2 with offset (0.25, 0.28) from about its frame 10 to 45 (the small pupils), his wait (1, 1, 0, 0). Of 8276 motion files of 24 fighters, CustomVector31 changes between motions for 17 of them (Cloud, Donkey Kong, Fox, Incineroar, Ike, Inkling, Joker, Ken, Bowser, Link, Luigi, Mario, Peach, Mega Man, Sonic, Yoshi, Zelda); Kirby, Pikachu, Ness, Mr. Game & Watch, Pac-Man, Piranha Plant and Samus change no eye vector (their faces are visibility meshes). The motions without the track are the thrown and item-hand motions (e01thrown*, a00itemhand*): the material's own value is kept there. Other eye vectors some motions change (CustomVector0 / 11 / 30, CustomFloat6, CustomBoolean1 / 3) are not applied."
+value = "ult_mdl.c ult_matanim_parse_vec (constants kept); ult_model.c vis_bind binds each motion's CustomVector31 tracks to the meshes of that material, ult_fighter_model_eye_uv; models.c ult_draw_posed sets maps 1 and 3's texture matrices of those parts every draw (the motion's value at the frame, linear between frames, held at the ends; the face motion's first frame over it; a fighter drawn in its mirrored stance, its twins' poses traded, gives each eye its twin's value: EyeL's on EyeR). SM_ULT_NOEYEUV=1: the materials' own values; SM_ULT_EYEUV_KEEP=1: no twin trade"
+source = "own decode of the motion files (the material group as claim ult.fmt.nuanmb-material), a survey of every c00 motion of 24 fighters; compared with Eden's frames of sp_donkey_moves_fx (down taunt) and sp_mario_moves_fx / sp_mario_fludd_hit (tools/sidebyside.py); the playtest of 2026-12-30 (mario-fox notes 4, 5; donkeykong-fox note 1)"
+status = "unverified"
+tests = []
+notes = "Render-side only (presentation; no sim state). Left-facing (a _l motion reusing the _r clip, drawn mirrored by the game): the eyes' uvs mirror each other (wait: EyeL u +0.124, EyeR -0.041 for one gaze), so the twin's value as it is matches; each eye's own value put Mario's irises off the game's in every frame of the up taunt and FLUDD charge, the twin's matches them (sidebyside, 2026-12-30). The game's interpolation between a track's frames and whether it carries a value across a motion without the track are not read (here: linear, and the material's own value)."
+
+[[claim]]
 id = "ult.model.material"
 statement = "The fighters' and stages' materials are the game's physically based shaders (SFX_PBS_<program>_<pass>): Texture0 albedo (col) on map1, Texture1 a second albedo layer blended by its alpha on uvSet (eyes' irises, through CustomVector31 as a UV transform x = s.x (u - s.z), y = 1 - s.y (1 - v - s.w)), CustomVector13 the diffuse colour, Texture5/Texture14 emission x CustomVector3, CustomVector8 a final colour and alpha factor, CustomVector0.x a minimum alpha, Texture4 normal, Texture6 PRM (metalness, roughness, AO, specular), Texture7/8 cube maps, Texture3/9 baked light maps on bake1; the pass tag orders drawing opaque, far, sort, near; programs premultiply alpha or discard below 0.5 per their code"
 value = ""
@@ -14343,6 +14352,24 @@ tests = ["ultimate/sp_link_bomb_hold", "ultimate/sp_link_bomb_up"]
 notes = "Wave 28b. The link event's machinery (Lua tables, vtables) is not run: the burst is the engine's. Open: the exploded bomb's last step (0.17 up in the burst record of the up scenario), and Link's own hit stop in the self-hit (539: one tick long here)."
 
 [[claim]]
+id = "ult.link.bomb-blast-records"
+statement = "The blast of Link's bomb is a new attack: a fighter the thrown bomb already hit is hit by the blast too (sp_link_bomb_hit_blast: the throw hits Fox at 417 for 1.2, down B at 436 sets the bouncing bomb off, the blast at 448 hits Fox for 8.4 and Link for 8.4). The sim kept the thrown hitbox's records (the box stayed on in the same group, so hitbox_activate kept them) and the blast skipped the fighter the throw had hit."
+value = "ult_article.c: the burst clears the bomb's boxes (hitbox_clear_all) before it turns its box on"
+source = "Switch trace sp_link_bomb_hit_blast (2026-12-30, ULT-LS); the player's playtest note of 2026-12-30 12:41 (Link vs Fox, note 5: the bomb thrown, then set off by him in the air, did not hit Fox)"
+status = "verified"
+tests = ["ultimate/sp_link_bomb_hit_blast"]
+notes = "Tier 4. Link's own hit from the blast shows the one-tick hit stop of ult.link.bomb-blast (windowed in suite.sh)."
+
+[[claim]]
+id = "ult.link.item-shield-back"
+statement = "While Link, Young Link or Toon Link holds an item, the shield's visibility set has shield_back as its status default, so a status change while holding it (into WAIT after the bomb pull) keeps the shield on his back. With the hand empty, a status change puts it back on the arm (an Eden capture of a hit out of the bow draw: WAIT shows sword and shield back in place)."
+value = "ult_game.c link_item_shield: vis_def[shield] = shield_back while holds_item, cleared otherwise, at every status change before the defaults apply"
+source = "lua2cpp_common status_Roulette_Main: Visibility.set_status_default(shield, shield_back) for the three Links right after Item::pickup; Eden frames of pt_link_bomb_look 420 (bomb held in WAIT, shield on the back); the player's playtest note of 2026-12-30 12:41 (note 4)"
+status = "inferred"
+tests = []
+notes = "Tier 3. The native item-hold code that sets this in the game was not lifted; the rule comes from the Roulette path plus frames. SM_ULT_NOITEMSHIELD=1 turns it off. Checked by eye only (sidebyside pt_link_bomb_look 420), not by the suite: the scenario is not committed yet."
+
+[[claim]]
 id = "ult.samus.grapple-box"
 statement = "Samus' grab box (CATCH id 0) rides the grapple beam: 20.33, 23.27, 27.70, 30.70, 32.77, 34.45, 36.41, 37.88 in front of her place over the eight ticks it lives, at the beam's height 6.52, 6.46, 6.41, 6.42, 6.43, 6.59, 6.40, 6.18 above her feet and depth 0.58, 0.52, 0.41, 0.32, 0.32, 0.44, 0.56, 0.65; the dash grab's box (not listed by the game: it catches in its first record) reaches Fox 25.8 away at the 16th record of the grab and CATCH_DASH_PULL follows"
 value = "the grab box placement of ult_hit.c (a table by the box's age, Samus only)"
@@ -20137,7 +20164,7 @@ notes = "Tier 4, by eye. The game also draws a large violet aura and green spark
 [[claim]]
 id = "ult.vfx.knockdown-crown"
 statement = "A knockdown (DOWN, 512 in hits_tumble_land) asks SYS_CROWN with SYS_DOWN_SMOKE at the top joint, size 1: a fan of pastel spikes (yellow, pink, green, cyan in turn) about a fighter high over +-70 degrees at the 3rd tick, shrinking and gone by the 11th, over a flat white ring that opens to about two fighter widths between the 3rd and the 16th tick (ult30c/tumble 513-530)"
-value = "ult_vfx_common.inc vcommon_draw_crown: 11 spikes, H = 13 x size world units, ring of 24 segments flattened to 0.22 (SM_W31C_NOCROWN=1 off, SM_W31C_CROWNH); the set's own emitters (ef_cmn_impact08) are skipped"
+value = "ult_vfx_common.inc vcommon_draw_crown: 11 spikes, H = 13 x size world units, ring of 24 segments flattened to 0.22 (retired by PT1230: on only with SM_W31C_CROWN=1, SM_W31C_CROWNH; claim ult.vfx.crown-meshes draws the set's own mesh emitters instead)"
 source = "Eden frames ult30c/tumble against ours (the app's demo script now takes `percent <port> <value>`: tests/ultimate/hits_tumble_land.txt runs, Fox 87.6 %, the sim's landing asks SYS_DOWN_SMOKE + SYS_CROWN at 547)"
 status = "fitted"
 tests = []
@@ -22539,7 +22566,7 @@ value = "ult_vfx_models.c ult_wmodel_face (face on while the count is at its max
 source = "tools/ultimate_lift.py status lua2cpp_donkey.nro (SPECIAL_N_LOOP.main.loop @10df0, SPECIAL_N_ATTACK.main.loop @edf0 / end @9ff0 / exit @4750); donkey.acmd (CANCEL_FACE); ultmodeltool --meshes special_n_max_face; pbne frames 436 .. 490 and its fxlog"
 status = "measured"
 tests = []
-notes = "Tier 3. The sim does not keep the face (the natives are no-ops): the presentation derives it from the count. Not modelled: another facial of higher priority over it (a hit's), the eye flash. The smoke is requested but its single emitter (alpha keys 0.046, constant alpha 0.25) draws nothing in ours: an emitter-format question, open."
+notes = "Tier 3. The sim does not keep the face (the natives are no-ops): the presentation derives it from the count. Not modelled: another facial of higher priority over it (a hit's), the eye flash. The smoke (one endless emitter, Smoke1: 0x7F0 clear, interval 4, life 25, constant alpha 0.25) drew one puff and ended with its particles' life; since PT1230 it is a kept request (UF_KEEP), so it keeps puffing from his head until the punch removes it (the 2026-12-30 playtest, donkeykong-fox note 3; replay 4200: steam over his head where there was none). Its rate and size match the game's frames by eye (sp_donkey_charge 456 .. 500 side by side: the game draws the steam and no body flash at a stored full punch, as ours now does; replay 5010: gone once the punch is thrown)."
 
 [[claim]]
 id = "ult.link.bomb-model"
@@ -23395,6 +23422,42 @@ source = "Eden headless slot run of sp_donkey_side with --fxlog --soundlog (PB-N
 status = "fitted"
 tests = ["tools_ult_notes"]
 notes = "Tier 4: one recording with no mash; the rule behind the 12 / 6 periods and the first smoke at r = 96 (not 108 or 120) is fitted, not read (the bury's native effect code, notify_event_msc_cmd 0x14f1d80a6e, is not lifted). The look of the soil (the brown mound our renderer draws round the legs) was not compared with the game's frames."
+
+[[claim]]
+id = "ult.vfx.bury-soil-stands"
+statement = "The buried fighter's mound of soil stands on the floor for the whole bury: SYS_MERIKOMI (P_CmnPitfall) is soil1 (the mound model p_cmnpitfall_soil1, frames 0 .. 11) then soil1_long (the same model from frame 12, its particle never dying: record byte 0x8A8), with the debris soil3 / rock1 (30 frames); the common BURY / BURY_WAIT code (L2CFighterCommon::sub_update_bury_effect) puts the effect at GroundModule::get_touch_pos(DOWN) every frame (sv_module_access::effect set_pos), and that point is the floor the fighter is sunk into (GroundModule::set_offset_y moves the body, not the ground correction)."
+value = "ult_vfx.c: a status-code request, made while its fighter is in BURY (200) or BURY_WAIT (201), whose set has a never-dying emitter stands until killed (in->immortal; limited to the bury since other such sets, Byleth's MASTER_SWORDAURA, have kills not yet run and stood for good, fuzz master_clank_air; its fighter KO'd ends it; SM_ULTFX_NOIMMORTALREQ=1 off); ult_lua_nat.c n_g_touch_pos: DOWN for a buried fighter adds back the sink offset (STATUS_BURY_WORK_FLOAT_OFFSET_Y)"
+source = "Eden frame of sp_donkey_side 440 (tools/sidebyside.py cache): a brown mound round the buried Fox at floor level, 1.4 x his width; ULT_LUA_CALLTRACE of the same scenario (ultimatesim --lua2cpp-trace): sub_update_bury_effect's get_touch_pos(8) then effect(3, handle, x, y, z); ulteffecttool common raw P_CmnPitfall (soil1_long 0x7F4 = 12, 0x8A8 = 1); the playtest note 2026-12-30_123545_ultimate_donkeykong-fox 11 replayed (17240: no mound before, a mound after)"
+status = "measured"
+tests = []
+notes = "Tier 3 for the call order and the record words, Tier 4 for the look. Before: the set ended with its longest life (rock1's 30 frames) and set_pos moved it to the sunk place 5 units under the floor, so nothing showed after the first half second. The mound's colour is fainter than the game's (not fitted). The native change touches only the DOWN touch point of statuses 200 / 201, which the status code uses for the effect alone (no sim state reads it)."
+
+[[claim]]
+id = "ult.vfx.crown-meshes"
+statement = "SYS_CROWN (P_CmnCrown, asked at the top joint by 94 fighters' scripts: up specials' starts, throws, knockdowns) is nine mesh emitters drawn from their records: wind1_back / _front (p_cmncrown_wind1, start 3), crown1..3_back (p_cmncrown_crown1, starts 0 / 2 / 4) and crown1..3_front (p_cmncrown_crown2), impact1 (p_cmncrown_impact1); in the game a yellow spiky crown up to the fighter's height, then pink, green and cyan crowns opening outward over a white ring at the feet, gone by about the 12th frame."
+value = "ult_vfx.c's record mesh path (pbnd_mesh); the hand-fitted fan of ult.vfx.knockdown-crown is off (SM_W31C_CROWN=1 brings it back)"
+source = "tools/sidebyside.py sp_donkey_ground 761 .. 771 (Donkey Kong's grounded up special, SYS_CROWN at its frame 0): game and ours of the record path line up spike for spike at 761 .. 765, the later rings within a band; ulteffecttool common meshes P_CmnCrown; the playtest notes 2026-12-30 mario-fox 6 and donkeykong-fox 4 (the stand-in fan, replay 5425)"
+status = "measured"
+tests = []
+notes = "Tier 4 for the look. The thin bands ours first drew across the fighter from 767 on were the crown textures' clamped v axis repeated (claim ult.vfx.sampler-axis-wrap); with it the rings match the game's frames to within their alpha."
+
+[[claim]]
+id = "ult.vfx.quake-s"
+statement = "A script's camera quake of kind S (macros::QUAKE CAMERA_QUAKE_KIND_S, 1328 calls in the fighters' scripts: Donkey Kong's ground pound slaps, Link's forward tilt) moves the camera's eye and interest vertically only, for 22 frames from the frame after its request: -0.198, 0.062, 0.102, -0.111, -0.092, 0.076, 0.073, -0.025, -0.042, 0.033, 0.067, 0.011, -0.034, -0.015, (0.002), 0.018, 0.001, -0.009, -0.004, 0.003, 0.003, 0.001 world units (the eye's and the interest's mean; the interest moves about 1.4 x the eye); a new quake restarts it; the same at camera distances 93 and 116."
+value = "ult_vfx_blastko.inc kQuakeS (uv_camera_shake; a KO's or a kind L quake's shake wins; SM_ULTFX_NOQUAKES=1 off)"
+source = "Eden camera rows of sp_donkey_ground (tools/sidebyside.py cam.txt) 632 .. 666: the second slap's quake 644 .. 665 against the first's 633 .. 642 (equal to 0.001 until cut); sp_cloud_hit 345 .. 351 the same shape at eye distance 93; replay of 2026-12-30_123545_ultimate_donkeykong-fox at 13431 (a frame shifted with it, none without)"
+status = "measured"
+tests = []
+notes = "Tier 4: one table measured off one scenario; whether it scales with the camera's distance past camera_melee_parameter's decrease_start_distance 250 (coefficient 0.35) is not measured. The other kinds (M 787 calls, KM, KS, S_HALF, XL ...) are not measured and still draw no shake; kind L keeps the KO's table (claim ult.vfx.script-quake). Frame 15's value was not captured (between its neighbours)."
+
+[[claim]]
+id = "ult.vfx.sampler-axis-wrap"
+statement = "An effect sampler's wrap is per axis: record bytes 0x9F8 (u) and 0x9F9 (v) of the first sampler are 0 mirror, 1 repeat, 2 clamp, and a model drawn with u repeated and v clamped shows its texture once from bottom to top (P_DonkeyHandSlap impact2_back / _front: the spiky wall of Donkey Kong's ground pound, ef_donkey_line01, u 1 v 2; P_CmnCrown's crowns)."
+value = "ult_vfx_pbnd.inc: a model's first sampler with exactly one clamped axis gets VfxState.wrap0 (the renderer's per-axis wrap, render/vfx_gpu.c and vfx_gl.c); SM_ULTFX_WRAPBOTH=1: repeated in both as before"
+source = "tools/sidebyside.py sp_donkey_ground 633 / 637 (the ground pound: the game's wall has no band over its spikes; ours had a pale wavy band at shoulder height, the playtest's sine wave, 2026-12-30 donkeykong-fox 9; SM_ULTFX_EMIT=impact2_back,impact2_front isolates it) and 765 / 769 (SYS_CROWN's rings); ulteffecttool donkey raw P_DonkeyHandSlap"
+status = "measured"
+tests = []
+notes = "Tier 3 for the record bytes, Tier 4 for the look. Only models with one clamped axis changed; the sprite path keeps up_wrap's rule (either axis repeated: both repeated), which may hide the same band on some sprites."
 
 [[claim]]
 id = "ult.vfx.coin"
@@ -26453,13 +26516,22 @@ tests = []
 notes = "The .bfotf container is not a plain font file and reading it would need a de-obfuscation step: out of bounds for this project (CLAUDE.md legal rules), so the font is not loaded. The percent's digits and '%' are pictures (localize_info_melee_num_p.bntx, the layout's num textures) and are the game's."
 
 [[claim]]
+id = "ult.hud.tag-height"
+statement = "The player tag's arrow tip stands about 2.5 units over the top of the fighter's body in Wait: Mario's tip 17.9 over his feet, Fox's 18.6 (their hurtboxes' tops 15.5 and 16.0 in the trace)"
+value = "engine/frontend/app/hudgame_ult.c TAG_OVER 3.0 over the highest head hurtbox (placement 2; hudgame_head_point), fitted so our Mario's Wait puts the tip 1.21 of his height over his feet as the game's frame does"
+source = "Eden frame of the sidebyside cache (appeal_s_mario tick 300: both on Dream Land's side platforms at x +-46, 14.6 pixels a unit) and its trace's hurtboxes; the user's game (PT-MISC, playtest 2026-12-30)"
+status = "measured"
+tests = []
+notes = "Pixel reading: +-0.2 unit. hud.c's old point (the diamond's top 16 + 2) was 18 for every fighter whatever its size. Which point the game's code takes is not read; not checked for every fighter."
+
+[[claim]]
 id = "ult.hud.tag"
 statement = "The player's tag over the fighter is ui/layout/info/info_playercursor/info_playercursor/layout.arc: the layout info_playercursor (1920 x 1080) holds the parts set_cursor_p1 .. set_cursor_p8 (one per player, placed by the game's code), each the layout info_melee_lct_cursor_player (400 x 240): the arrow (pic cursor, 32 x 16 at (0, 8): its tip on the part's origin, texture info_melee_lct_cursor_player_cursor_00) under the text box set_txt_num (bottom-centred at (0, 1), glyph cell 45 x 80, font FOT-RodinNTLGPro-B64), the name box set_txt_name and the amiibo pieces (set_pic_fp, fp_lvup_bg, pic_fp_lvup, hidden). Its animation cursor (21 frames, stepped) sets the arrow's and the text's material colours by frame: 0 .. 7 the ports' colours (red, blue, yellow, green, orange, cyan, pink, purple), 8 grey (a CPU), 9 .. 12 red, blue, green, yellow (the teams), 13 .. 15 white, 16 grey, 17 teal; from frame 15 the text's vertex alpha is 0"
 value = "engine/frontend/app/hudgame_ult.c ult_tag: the part layout played at the head point, frame = the port (8 a CPU), the text 'P1'..'P8' or 'CPU' in our face (claim ult.hud.font); a player's other bodies (Nana) get none (one part per player); no team battles in the engine, so frames 9 .. 12 unused"
 source = "the user's info_playercursor layout.arc read with ultlytshot --dump / --keys, the arrow's frames rendered with ultlytshot --anim cursor"
 status = "open"
 tests = []
-notes = "The text strings ('P1', 'CPU') are filled by the game's code, not stored in the layout; what they say is from the game as played. Not checked against an Eden frame: the offset above the head (the game's own head point vs ours, hud.c's collision-diamond top + 2 units) and when the game hides the tag are not measured."
+notes = "The text strings ('P1', 'CPU') are filled by the game's code, not stored in the layout; what they say is from the game as played. The offset above the head: claim ult.hud.tag-height (PT-MISC). When the game hides the tag is not measured."
 
 [[claim]]
 id = "ult.hud.meter-text"
@@ -26513,7 +26585,7 @@ value = "ours (hudgame_ult.c): the shell's body face (UI_FACE_TEXT, Rajdhani Med
 source = "the ult.hud.names captures in <cache>/ultimate/hudnames/ (index.txt: the picture's size, scale and fill a name)"
 status = "open"
 tests = ["app_namefit"]
-notes = "Before 2026-12-29 these names were the stroke font at 0.9 of the pane's height, shrunk in both directions to fit: long names (MII SWORDFIGHTER) tiny, short ones (ENDERMAN) taller than the game's."
+notes = "Before 2026-12-29 these names were the stroke font at 0.9 of the pane's height, shrunk in both directions to fit: long names (MII SWORDFIGHTER) tiny, short ones (ENDERMAN) taller than the game's. The stock count past five (set_txt_stock_00) is set in the same face since PT-MISC (2026-12-30; it was the stroke font, the player's note), at its old height (24 layout pixels)."
 
 [[claim]]
 id = "ult.hud.out"
@@ -31207,9 +31279,9 @@ id = "ult.version.list"
 statement = "Ultimate's last versions: 13.0.0 (2021-10-18: Sora, balance changes), 13.0.1 (2021-12-01: the last balance changes), 13.0.2 (2024-02-14: Sora amiibo support only), 13.0.3 (2024-10-08: an online Global Smash Power fix), 13.0.4 (2025-06-24: Mii Fighter thumbnails, an online fix with Switch 2 players), 13.0.5 (2026-09-01: online play's handling of invalid data). From 13.0.1 on, no update lists a gameplay or balance change"
 value = "13.0.1 .. 13.0.5: the same fighters and balance as 13.0.2 by the release notes; 13.0.0 and earlier differ"
 source = "Nintendo's Ultimate update history: https://en-americas-support.nintendo.com/app/answers/detail/a_id/42809 (read 2026-12-23)"
-status = "unverified"
-tests = []
-notes = "Tier 3 (release notes, not data). What a later 13.0.x copy changes for the engine: its data.arc's sampled fingerprint and its executable's build id (neither in libdetect.c's tables, so the copy shows as 'unsupported, overridable'), the exefs curl-noise table's place (ult_exefs.c checks its CRC, so a moved table is refused, not misread). Not checked: whether those updates' data.arc differs from 13.0.2's at all (an online-only fix may leave the romfs as it was, and the fingerprint would then match). 13.0.0 and earlier: other balance (the fighter params are read from the data, so they follow the copy, but the traces are 13.0.2's), and before 13.0.0 a different kind table (Sora is kind 0x5D; fsession.c's kind check leaves Ultimate out of the content when the table differs). The label lists the import fetches are 13.0.1's (const_value_table_13.0.1.csv), whose lua constants 13.0.2 shares (every interpreted scenario passes); an older copy's constants may not match them. IMPORT-AUDIT 2026-12-23; research/import/formats.md."
+status = "verified"
+tests = ["ultimate suite: 411 scenarios (mario, fox, pikachu, cloud, ken) on the 13.0.5 copy, 2026-12-30"]
+notes = "13.0.5 checked 2026-12-30 (tier 2, the data itself): the player's 13.0.5 romfs (data.arc fingerprint d58c9eaba4eca2bc, now in libdetect.c kUltArcs) has every lua2cpp module, the 12 fighter/common/param files and each fighter's param and motion/body/c00 files (889 files) byte-identical to 13.0.2's, and the same 33810 animation entries (names and sizes); 411 suite scenarios pass on it unchanged. Tier 3 (release notes, not data). What a later 13.0.x copy changes for the engine: its data.arc's sampled fingerprint and its executable's build id (neither in libdetect.c's tables, so the copy shows as 'unsupported, overridable'), the exefs curl-noise table's place (ult_exefs.c checks its CRC, so a moved table is refused, not misread). Not checked: whether those updates' data.arc differs from 13.0.2's at all (an online-only fix may leave the romfs as it was, and the fingerprint would then match). 13.0.0 and earlier: other balance (the fighter params are read from the data, so they follow the copy, but the traces are 13.0.2's), and before 13.0.0 a different kind table (Sora is kind 0x5D; fsession.c's kind check leaves Ultimate out of the content when the table differs). The label lists the import fetches are 13.0.1's (const_value_table_13.0.1.csv), whose lua constants 13.0.2 shares (every interpreted scenario passes); an older copy's constants may not match them. IMPORT-AUDIT 2026-12-23; research/import/formats.md."
 
 [[claim]]
 id = "ult.lua.nro-source"
@@ -31761,3 +31833,66 @@ source = "frames of sp_luigi_pt_grab_f 470 .. 560 (tools/sidebyside.py)"
 status = "observed"
 tests = ["ultimate/sp_luigi_pt_grab_f"]
 notes = "Tier 3. PT-ULTLUIGI. Presentation."
+
+[[claim]]
+id = "ult.grab.down-immune"
+statement = "A plain grab (a catch box whose victim status is CAPTURE_PULLED) does not catch a fighter lying on the floor: Mario's standing grab whiffs on a Fox in DOWN (the bounce) and in DOWN_WAIT, and catches him from the same place once he stood up. The engine applies it to the whole lying family (DOWN, DOWN_SPOT, DOWN_CONTINUE, DOWN_WAIT, DOWN_WAIT_CONTINUE, DOWN_EAT, DOWN_DAMAGE, 0x50 .. 0x55 and 0x5A); a special catch (its box names another victim status) keeps its own rule, and another game's grabber is refused the same way (ult_xg_capturable)."
+value = "hits_grab_down: Mario 11.9 from the lying Fox, Z at 600 (Fox in DOWN_WAIT): CATCH 601 .. 641 and WAIT, Fox stays DOWN_WAIT; Z at 830 (Fox in WAIT since 787, same place): CATCH_PULL / CAPTURE_PULLED at 836. hits_grab_down_bound: Z at 520 (Fox in DOWN): CATCH 521 .. 561, no catch. Ours caught him at 606 before the rule (playtest 2026-12-30_123545 note 6: DK took a Fox lying in DOWN_WAIT at 9193)."
+source = "Eden recordings build-sim/ultimate/hits/b/hits_grab_down.jsonl, hits_grab_down_bound.jsonl (XG-GRABAIR, tests/ultimate/hits_grab_down*.txt). The catch test is native code not read: set_fighter_status_data's flags of the lying statuses' pre (lua2cpp_common) are shared with grabbable statuses (Wait, Dash, Landing), so the rule is not one of them"
+status = "measured"
+tests = ["ultimate.hits_grab_down", "ultimate.hits_grab_down_bound"]
+notes = "Tier 3. DOWN and DOWN_WAIT measured; DOWN_SPOT, DOWN_CONTINUE, DOWN_WAIT_CONTINUE, DOWN_EAT and DOWN_DAMAGE by analogy (Melee's DownWait / DownDamage capture mask 1 and SSB64's DownWait immune mask do the same; claims melee.* in melee_damage.c, ssb64_damage.c downwait_set). The get-ups (DOWN_STAND*) stay grabbable. Whether a special catch (Flame Choke, Koopa Klaw, Inhale) takes a lying fighter in Ultimate was not tried."
+
+[[claim]]
+id = "ult.grab.cstick-throw"
+statement = "The C-stick throws a held fighter toward its side: in CATCH_WAIT the C-stick away from the facing is the back throw (THROW, throw_b) and not a pummel, though its stick reading (0.8333 along the larger axis, claim ult.input.cstick-threshold) is short of dash_stick_x; the cat2 THROW_F / _B commands take the C-stick's tick as past it. Up and down already pass attack_hi4 / lw4_stick_y."
+value = "hits_grab_cthrow_b: Mario holds Fox (CATCH_WAIT 416), C-stick right (away, Mario facing left) at 420: THROW at 421, Fox THROWN, launched right; ours pummelled (CATCH_ATTACK 421) before the fix"
+source = "Eden recording build-sim/ultimate/hits/b/hits_grab_cthrow_b.jsonl (XG-GRABAIR, tests/ultimate/hits_grab_cthrow_b.txt); ult_attack.c ult_throw_motion"
+status = "measured"
+tests = ["ultimate.hits_grab_cthrow_b"]
+notes = "Tier 3. The C-stick forward is the forward throw by the same rule (not recorded)."
+
+[[claim]]
+id = "ult.dk.cargo-cstick"
+statement = "Donkey Kong's cargo hold (SHOULDER_START .. SHOULDER_PASS) throws by the cat2 THROW_F / _B / _HI / _LW commands as well as by IsThrowStick (lua2cpp_donkey fn_22520: with an attack command, CMD_CAT2 THROW_x or IsThrowStick's x, in the order forward, back, up, down, else forward): the C-stick away from the facing is THROW_F_B on the ground and in the air (SHOULDER_JUMP), the C-stick up THROW_F_HI. IsThrowStick reads the main stick alone (lua2cpp_common IsThrowStick: G.STICK_X past dash_stick_x), so the C-stick's back throw comes from the cat2 command."
+value = "sp_donkey_cargo_cbthrow 471: THROW_F_B (ours THROW_F_F before the fix); sp_donkey_cargo_cbthrow_air: SHOULDER_JUMP 446, C-stick back at 462, THROW_F_B at 463 (ours THROW_F_F); sp_donkey_cargo_cuthrow 471: THROW_F_HI (ours already). Playtest 2026-12-30_123545 note 7: the C-stick back in the cargo jump threw forward (0x1F5 at 10328)"
+source = "Eden recordings build-sim/ultimate/sp_donkey_cargo_cbthrow.jsonl, _cbthrow_air.jsonl, _cuthrow.jsonl (XG-GRABAIR); ultimate_lift.py nro lua2cpp_donkey.nro fn_22520 (SHOULDER_*.main.loop), lua2cpp_common.nro IsThrowStick"
+status = "measured"
+tests = ["ultimate.sp_donkey_cargo_cbthrow", "ultimate.sp_donkey_cargo_cbthrow_air", "ultimate.sp_donkey_cargo_cuthrow"]
+notes = "Tier 3. ult_cmd.c now makes the THROW_* bits in the cargo statuses too (they were CATCH_PULL / CATCH_WAIT only). The main stick with A (sp_donkey_cargo_bthrow / _uthrow / _dthrow) was right before and still is."
+
+[[claim]]
+id = "ult.vfx.plane-emitter-k6-xz-ring"
+statement = "A model particle of facing kind 6 whose model already lies in its own x-z plane (its y extent under a quarter of both its x and its z extents) is laid into the effect's ground plane too, as well as one flat in x-y (ult.vfx.plane-emitter-k6-standing). DK's Spinning Kong rings (DONKEY_SPIN_WIND ring1 / ring2 _back / _front, ring3: p_cmnspinwind_wind1 / _wind2, 45 x 9.6 x 45, emitter Rx(90)) and his Giant Punch charge rings (DONKEY_GIANTPUNCH_ARM, the same models) are horizontal circles round him and his fist in the game; left standing they were edge-on strips."
+value = "ult_vfx_rules.h ult_vfx_k6_lays3; ult_vfx_pbnd.inc pbnd_mesh xz; SM_PBND_K6RINGSTAND=1 the rings stand, as before"
+source = "Eden frames of sp_donkey_spinair 404 .. 428 and sp_donkey_charge 358 .. 374 against the app's headless shots (tools/sidebyside.py; the playtest of 2026-12-30, donkeykong notes 2 and 5)"
+status = "measured"
+tests = ["ultimate_vfx_rules"]
+notes = "Tier 4. PT1230 (ULT-FXMD). The draw-log diff cannot see a ring's orientation (centre and extent match either way): judged on frames. Samus's entrance models (solid, not flat in any plane) still stand. Left: the Spinning Kong's ring1_back is 0.74 x the game's extent and the charge rings a little brighter than the game's."
+
+[[claim]]
+id = "ult.vfx.particle-follow-emitter-anim"
+statement = "A particle that keeps its birth frame (0x753 = 1) takes the emitter's own animated transform (the EAER / EAET / EAES sections) of its birth tick too, not of now. SYS_WHIRLWIND_R's smoke2 (Mario's down smash: a 60 degree arc emitted over 6 frames while the emitter turns about 67 degrees a frame) rings Mario in the game; turned by the emitter's latest rotation all its puffs sat on one side."
+value = "ult_vfx_ptcl_draw.inc up_draw (the particle loop's no-follow branch, up_emitter at the birth age); SM_PTCL_EANOW=1 as before"
+source = "Eden frames of sp_mario_nrm_usmash_dsmash 604 .. 616 against the app's headless shots (the playtest of 2026-12-30, mario note 2)"
+status = "measured"
+tests = []
+notes = "Tier 4. PT1230 (ULT-FXMD). Left: the down smash's impact1 / impact2 shards (impact05_ani) stay bright and spread higher than the game's at 612 .. 616 (recorded in divergences.toml)."
+
+[[claim]]
+id = "ult.vfx.mesh-particle-start-angle"
+statement = "A model particle whose emitter turns its model by its start angle (ult_vfx_mesh_start_angles: kind without bit 3 and 0x754's low byte set) takes that angle on the axes its record does not let turn as well (0x8B0 + c clear, where the particle evaluator gives it none). DK's Headbutt spark (DONKEY_HEADBAT ring1_back / _front: p_donkeygiantpunch_impact0, a crown rising 70 along its y, kind 19, 0x754 = 0x1000001, start Rx(90), y flag only) lies with its crown along the set's -z in the game's draws, behind and below his lowered head; without the angle it rose over his head."
+value = "ult_vfx_pbnd.inc pbnd_mesh pr (uq && on); ulteffecttool startrot lists the emitters it reaches ('particle'); SM_PBND_NOPSTART=1 as before"
+source = "the draw log of sp_donkey_ground 500 .. 516 (tools/gfxref/fxdrawdiff.py: ring1_back centre 13.6 off before, 5.8 after) and Eden frames 502 .. 508 side by side (the playtest of 2026-12-30, donkeykong note 10)"
+status = "measured"
+tests = []
+notes = "Tier 4. PT1230 (ULT-FXMD). It reaches 6 of DK's emitters (the Headbutt's two, DONKEY_GIANTPUNCH / _MAX impact1) and 9 of ef_common's (SYS_DEAD2's kirakira1 Rz(45), SYS_DEAD2_GROUND's and the bomb's ring Rx / Rz(10), the boss finish hits), about 300 across the fighters: only the Headbutt was compared. ring1_front reads 17.8 off after (15.3 before): the game's log gives both crowns one centre (one draw matched to both names), ours draws the front one smaller and 6 units nearer the camera; not chased."
+
+[[claim]]
+id = "ult.vfx.emit-distance-units"
+statement = "An emission by distance (ult.vfx.emit-distance) counts the instance's travel in world units over its request's size, not in the effect's draw units (x 5). Mario's fireball trail (MARIO_FB_BULLET_L fire1: unit 2, per-frame clamp 0 .. 10, life 17, the fireball 1.4 .. 1.9 world units a frame) holds 13 particles in the game's draws; counted x 5 it held 53."
+value = "ult_vfx.c the instance loop (s_up_wu = unit / the instance's scale), ult_vfx_ptcl.inc up_dist_age; SM_PTCL_DISTX5=1 as before"
+source = "the draw log of sp_mario_neutral 336 .. 366 (tools/gfxref/fxdrawdiff.py: fire1 count 4.08 x the game's before, 0.8 after) and Eden frames 346 .. 362 side by side (the playtest of 2026-12-30, mario note 3); hits_smash_100 428 .. 436 side by side unchanged (the launch trail's emitters sit at their per-frame clamp either way)"
+status = "measured"
+tests = []
+notes = "Tier 4. PT1230 (ULT-FXMD). The aura's first ring (ult.vfx.emit-distance's evidence) is clamped by 0x82C = 5 a frame in both readings. Before, the base an age leaving the history added used the previous instance's factor."

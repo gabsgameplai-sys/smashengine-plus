@@ -468,7 +468,9 @@ u64 ult_throw_motion(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
     f32 sx = x->pad.stick[0], sy = x->pad.stick[1];
-    if (sm_absf(sx) >= ult_cp(w, e, "dash_stick_x")) return sx * (f32)e->posture.facing > 0.0F ? H("throw_f") : H("throw_b");
+    // (the C-stick's tick reads 0.8333 along its larger axis, short of dash_stick_x, and still throws to its side: hits_grab_cthrow_b 421, the C-stick away
+    //  throws back where the main stick at 0.8333 would not; claim ult.grab.cstick-throw)
+    if (sm_absf(sx) >= ult_cp(w, e, "dash_stick_x") || (x->pad.c_smash && sx != 0.0F)) return sx * (f32)e->posture.facing > 0.0F ? H("throw_f") : H("throw_b");
     if (sy >= ult_cp(w, e, "attack_hi4_stick_y")) return H("throw_hi");
     if (sy <= ult_cp(w, e, "attack_lw4_stick_y")) return H("throw_lw");
     return 0;

@@ -415,13 +415,15 @@ build-fe/playtest --plan --select melee:fox --queue all   # print the sessions' 
 ```
 
 **The warm pool** (§11, Ultimate and Smash 4): with **Warm pool (Smash 4, Ultimate)** ticked, Start session queues the chosen fighter and the ones
-after it in the list and keeps the next ones booted; **Next fighter** (Cmd+N; Ctrl+N elsewhere) ends the session and
+after it in the list (with **Reverse** ticked beside it, or `--pool-reverse`: the ones before it, nearest first, up to the
+top of the list) and keeps the next ones booted; **Next fighter** (Cmd+N; Ctrl+N elsewhere) ends the session and
 starts the next at once.
 
 **What it shows.** *Session*: the game, a searchable list of the game's fighters (`data/fighters.toml`, broken ones left
 out), the emulator's opponent and CPU level (0 = the router's pad 2), our side as the cross-game testbed or solo, "CPUs
 fighting" (else idle until toggled), dummies, "P2 is pad 2", our opponents (blank: drawn from the seed), the stage, where
-the pads go first, **Record our side** (§6), **Arrange windows**, and the command it will run. *Queue*: tick several
+the pads go first, **Emulator starts muted** (on by default: `--mute emu`; the emulator's sound as a session leaves it,
+by its button, Cycle or the pad combo, carries over to the sessions after it), **Record our side** (§6), **Arrange windows**, and the command it will run. *Queue*: tick several
 games (only those the fighter is in) and **Start queue**: one session per game, in game order, each started by "Start
 next" (or by itself after 5 s with "Start the next by itself"), each drawing its own testbed on its game's default
 stage. *Live*: each queued session's state, the router's (fake source / adapter connected / busy / not found), which of
@@ -529,8 +531,8 @@ booted ahead of time, each waiting at its match's start, and the next session st
 
 **Using it.** In the launcher (§9) pick Ultimate, a fighter and the settings, tick **Warm pool (Smash 4, Ultimate)** (or start with
 `build-fe/playtest --pool`), and click **Start (warm pool)**. Ticking it also warms up any pool slot that has never booted
-(about a minute per slot, once ever). The queue is the chosen fighter and every fighter after it in the list, all with the
-same settings. The first session starts at once (cold, through the pool); then the next **2** fighters (the "ahead"
+(about a minute per slot, once ever). The queue is the chosen fighter and every fighter after it in the list (**Reverse**: every
+fighter before it, going up), all with the same settings. The first session starts at once (cold, through the pool); then the next **2** fighters (the "ahead"
 slider: 1 or 2) boot one after the other. Each queue line shows its pool state: `starting`, `booting` (with where it is,
 and `(retried)` after a relaunch), `ready` (waiting at the match's start), `in use`, `stopping`, `failed`. **Next
 fighter** (the button, or Cmd+N) ends the current session exactly as End session does and starts the next fighter: from

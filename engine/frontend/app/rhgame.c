@@ -72,7 +72,7 @@ void rhg_track_art(RhgTrack *t, const char *content_dir, const char *lib_art)
     t->art_path[0] = 0;
     char p[1100];
     if (lib_art && lib_art[0]) {
-        snprintf(p, sizeof p, "%s/%s", content_dir ? content_dir : ".", lib_art);
+        theme_lib_path(content_dir ? content_dir : ".", lib_art, p, sizeof p);   // (the night pack's copy when the content folder lacks it)
         if (file_exists(p) && snprintf(t->art_path, sizeof t->art_path, "%s", p) < (int)sizeof t->art_path) return;
     }
     const char *song = t->song_path, *slash = strrchr(song, '/'), *dot = strrchr(song, '.');
@@ -125,7 +125,7 @@ void rhg_scan(RhgTrackList *l, const char *content_dir)
         if (c->music[0]) snprintf(song, sizeof song, "%s", c->music);
         else if (!strncmp(c->song, "song:", 5)) {
             const SongLibSong *so = lib ? theme_songlib_song(lib, c->song + 5) : NULL;
-            if (so) snprintf(song, sizeof song, "%s/%s", content_dir, so->file);
+            if (so) theme_lib_path(content_dir, so->file, song, sizeof song);   // (likewise)
             if (so) snprintf(t->title, sizeof t->title, "%s", so->title), snprintf(t->artist, sizeof t->artist, "%s", so->artist), lib_art = so->art;
         } else if (c->song[0]) snprintf(song, sizeof song, "%s/%s", content_dir, c->song);
         if (!song[0] || !file_exists(song)) {

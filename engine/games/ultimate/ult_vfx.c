@@ -220,6 +220,7 @@ typedef struct UvInst {
     s32 rst;                  // the requester's status when a status-code request started (-1 none): its loop handle loops while the status stands
     u8 keep;                  // PB-E2-LU: stands until killed (UF_KEEP), its looping emitters (handle flag 0x100) start over
     u8 endless;               // PB-U-PTCLALL: a script effect with an emitter that is not one-shot: it emits until its fighter's status changes (ult.vfx.endless-emitter)
+    u8 immortal;              // PT1230: a status-code request of a set with particles that never die: stands until killed, or its fighter is KO'd (ult.vfx.bury-soil-stands)
     s16 sent;                 // the fighter that asked for it (endless), -1 none
     s32 sst;                  // that fighter's status then
     u32 stopa;                // the age its emission stopped at + 1, 0 while it emits
@@ -297,6 +298,8 @@ struct UltVfx {
     f32 unit;                 // effect unit -> world units
     u64 quake_tick;           // PT1221: the last script quake of kind L (its request's tick; uv_camera_shake), quake_on false none
     bool quake_on;
+    u64 quake_s_tick;         // PT1230: the last script quake of kind S (claim ult.vfx.quake-s; uv_camera_shake), quake_s_on false none
+    bool quake_s_on;
     s32 stg_pkg;              // the stage's own package (effect/stage/<n>/ef_<n>.eff, loaded as "stage/<n>"), -1 none
     u32 white;                // a 1 x 1 white texture (a refraction's mask: up_refract), 0 none yet
     // the stage's effect locators (stage/<folder>/normal/effect/effect_locator.xmb; claim ult.vfx.effect-locator): where each of its sets plays
@@ -610,6 +613,15 @@ static u32 emitter_end(const UltEffEmitter *m, bool own)
     const u32 dur = rd32(m->d + 0x7FC);   // (claim ult.vfx.emit-duration: a fighter's own emitter keeps emitting for 0x7FC frames)
     if (own && dur > life && dur <= 300 && life > 0 && !getenv("SM_ULTFX_NOEMITDUR")) life = dur;
     return start + (u32)ceilf((f32)life * (r > 0.0F ? 1.0F : 1.0F)) + 1;
+}
+
+// A set with an emitter whose particles never die (record byte 0x8A8; claim ult.vfx.bury-soil-stands)
+static bool set_immortal(const UltEff *e, s32 si)
+{
+    if (si < 0 || si >= (s32)e->nset) return false;
+    for (u32 k = 0; k < e->set[si].count; k++)
+        if (e->em[e->set[si].first + k].d[0x8A8]) return true;
+    return false;
 }
 
 // The frame an emitter set is over (its longest emitter), 1 for none.
@@ -2720,7 +2732,9 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // SPECIAL_N_END starts in the game's log: here with the face) until the punch removes it; neither the scripts nor the lifted status code ask it (a native)
         if (pv && r->face[i] != pv->face[i] && c && c->base.name && !strcmp(c->base.name, "donkey")) {
             UvEmitter em = { emit, ectx, tick, i, seq, pkg_find(u, "donkey") };
-            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW, ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
+            // (PT1230: kept, UF_KEEP: its one emitter is endless (0x7F0 clear, a puff every 5 frames) and the game's steam rises from his head for as long as the punch is
+            // stored; as a plain request it ended with its particles' life, one puff 30 frames long. SM_ULTFX_DKSTEAMONCE=1: as before)
+            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW | (getenv("SM_ULTFX_DKSTEAMONCE") ? 0u : (u32)UF_KEEP), ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
             else emit_fx(&em, UC_OFF_KIND, 0, ult_hash40("donkey_giantpunch_smoke"), 0, 0, 0, 0, 0);
         }
         // an effect script the status code called by name (MotionAnimcmd::call_script_single(ANIMCMD_EFFECT): Mario's F.L.U.D.D. at full charge, effect_speciallwchargemax): its first
@@ -3529,6 +3543,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     }
     if (kind == UC_QUAKE) {   // (claim ult.vfx.script-quake: kind L alone is drawn, the KO's measured shake; uv_camera_shake)
         if (ev->args[1] == 7u) u->quake_tick = ev->tick, u->quake_on = true;
+        else if (ev->args[1] == 3u && ev->tick > 0) u->quake_s_tick = ev->tick, u->quake_s_on = true;   // (PT1230: kind S, claim ult.vfx.quake-s)
         return;
     }
     // (PB-W-UFX-ENDS, claim ult.vfx.no-landing-effect: a LANDING_EFFECT of a status whose code disabled them, LANDING_DAMAGE_LIGHT's. SM_ULTFX_LANDALWAYS=1: kept)
@@ -3686,7 +3701,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d effect 0x%llx not found (package %d)\n", ev->tick, ent, (unsigned long long)eff, own);
         return;
     }
-    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
+    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s 0x%llx (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, (unsigned long long)eff, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
     u64 bh = (u64)(ev->args[4] & 0xFF) << 32 | ev->args[3];
     {
         const f32 po[3] = { fbits(ev->args[5]), fbits(ev->args[6]), fbits(ev->args[7]) }, ro[3] = { fbits(ev->args[8]), fbits(ev->args[9]), fbits(ev->args[10]) };
@@ -3789,6 +3804,15 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         in->endless = 1, in->sent = (s16)ent, in->sst = pup ? s_pup->status : ult_cext(&w->entities[ent])->status;
         in->tail = (u16)up_set_tail(u->pkg[in->pkg].eff, in->set), in->end = 1u << 30;
     }
+    // PT1230 (claim ult.vfx.bury-soil-stands): a status-code request (not a script's) whose set has an emitter of particles that never die (0x8A8) stands until it is
+    // killed: the bury's SYS_MERIKOMI is soil1 (the mound's model, 12 frames) and soil1_long (the same mound, from frame 12, never dying), and the game keeps that mound
+    // round the buried fighter until the jump out kills it; the set's longest life (rock1's 30) ended it here half a second in. Bound to its fighter: gone with a KO.
+    // Only while the fighter is buried (BURY 200 / BURY_WAIT 201): other never-dying sets asked by status code (Byleth's MASTER_SWORDAURA) have their
+    // own kill the engine doesn't run yet, and stood for good (fuzz master_clank_air).
+    // SM_ULTFX_NOIMMORTALREQ=1: ended by the lives, as before.
+    if (!art && !pup && in->fxreq && !in->scr && !in->endless && in->set >= 0 && set_immortal(u->pkg[in->pkg].eff, in->set) && w->entities[ent].kind == SM_KIND_FIGHTER &&
+        w->entities[ent].game == SM_GAME_ULTIMATE && (ult_cext(&w->entities[ent])->status == 200 || ult_cext(&w->entities[ent])->status == 201) && !getenv("SM_ULTFX_NOIMMORTALREQ"))
+        in->end = 1u << 30, in->immortal = 1;
     in->mir = art ? 0 : (u8)((ev->args[0] >> 24) & 3u);
     in->age = age > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : age;
     if (flags & UF_WORLD) {
@@ -4502,6 +4526,10 @@ static void uv_step(void *self, const World *w)
             if (pup_ent(w, in->sent)) {   // (the puppet's: its status count)
                 if (s_pup->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
             } else if (!fe || fe->kind != SM_KIND_FIGHTER || fe->game != SM_GAME_ULTIMATE || ult_cext(fe)->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
+        }
+        if (in->immortal && w) {   // (PT1230: its fighter KO'd or gone: nothing kills it any more)
+            const Entity *re = in->req_ent >= 0 && in->req_ent < w->nentities ? &w->entities[in->req_ent] : NULL;
+            if (!re || re->kind != SM_KIND_FIGHTER || re->game != SM_GAME_ULTIMATE || ult_cext(re)->status == UST_DEAD) in->used = false;
         }
         if (in->age > in->end + 2 && !in->keep) in->used = false;
         if (in->keep && !in->art && w && (in->ent < 0 || in->ent >= w->nentities || w->entities[in->ent].kind != SM_KIND_FIGHTER)) in->used = false;   // (its fighter is gone)
@@ -7152,6 +7180,13 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         if (in->rig && !emodel_rig_place(u, in, pos)) continue;   // (PB-W-UFX-MODELS2: a group element on its model joint)
         if (si < 0) continue;
         if (getenv("SM_ULTFX_AXDBG")) fprintf(stderr, "uvaxes %s ent %d bone %d ok %d ex %.2f %.2f %.2f ey %.2f %.2f %.2f ez %.2f %.2f %.2f\n", p->eff->h[in->handle].name, in->ent, in->bone, s_ax_ok, (double)s_ax[0][0], (double)s_ax[0][1], (double)s_ax[0][2], (double)s_ax[1][0], (double)s_ax[1][1], (double)s_ax[1][2], (double)s_ax[2][0], (double)s_ax[2][1], (double)s_ax[2][2]);
+        // PT1230 (claim ult.vfx.emit-distance-units): an emission by distance counts the instance's travel in world units over its request's size, not
+        // in the effect's draw units (x 5): Mario's fireball trail (MARIO_FB_BULLET_L fire1: unit 2, 1.5 world units a frame, life 17) holds 13 particles
+        // in the game's draws (sp_mario_neutral 339 .. 366, the draw log's instance counts), 53 counted x 5 (the playtest of 2026-12-30, mario 3).
+        // The launch trail's emitters are mostly at their per-frame clamp (0x82C) either way. SM_PTCL_DISTX5=1: as before.
+        static int distx5 = -1;
+        if (distx5 < 0) distx5 = getenv("SM_PTCL_DISTX5") != NULL;
+        s_up_wu = distx5 ? u->unit : in->scale > 0.0F ? u->unit / in->scale : 1.0F;
         {   // (claim ult.vfx.particle-follow: this age's frame, for the particles made now)
             const u32 hs = in->age % UV_HN;
             if (in->hok[hs] && in->hage[hs] != in->age) {   // (PB-U-LAUNCHFX2: an age leaving the history keeps its travel in each emitter by distance's base)
@@ -7175,7 +7210,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         }
         if (!ult_vfx_old_bubble()) shield_bubble_prep(in, p, w, u->unit);
         const u32 vcommon_nv0 = dl->nv;
-        s_up_path = in, s_up_wu = u->unit;
+        s_up_path = in;
         for (u32 k = 0; k < p->eff->set[si].count; k++) {
             s_up_k = k;
             // (claim ult.vfx.life-rate: preset_lifetime_rate_partial scales the particle lives of the emitters a partial colour reaches, 0x99e = 2)

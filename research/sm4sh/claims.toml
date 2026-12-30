@@ -704,7 +704,16 @@ value = ""
 source = "fitted to the probe's hurtboxes (Fox's Turn -> Dash, TurnRun -> Run)"
 status = "confirmed"
 tests = ["sm4sh.movement_fox"]
-notes = "Mirroring fighters' blend sources across a facing change aren't mirrored (divergence sm4sh.anim.mirror-blend)."
+notes = "Mirroring fighters don't blend across a facing change at all (claim sm4sh.anim.mirror-blend-none). Meta Knight's, Yoshi's and the Mii Swordfighter's Turn -> Wait with the turned source still swing on the blend's first ticks (divergence sm4sh.anim.turn-blend-wait)."
+
+[[claim]]
+id = "sm4sh.anim.mirror-blend-none"
+statement = "A mirroring fighter (fighter_param 296) does not blend from a motion whose pose was placed at the other facing: Turn's last pose (drawn at the facing it turned from) is not blended into Wait or Walk at the new facing; the new motion shows its own pose from its first tick"
+value = ""
+source = "the Cemu recordings' hurtboxes on the ticks after Turn ends (S4-TURN, 2026-12-30): with no blend there, Mario (es_mario_walk_7 281 .. 286), Bowser (es_koopa_land_877 282), Jigglypuff (es_purin_land 281), Dr. Mario (gfx_left_mariod_fair 393), Mega Man (gfx_left_rockman_uair 371), Mewtwo (gfx_s4fx_mewtwo_tail 541), Luigi (mech_turn_luigi 639) and Greninja (sp_gekkouga_s_back_h60 395) fit to 0.06 or better; blending from the source as it was (the old rule) left 3.4 .. 12 off over the blend's 5 ticks, from it turned 180 degrees (the turning fighters' rule) 8, from it reflected joint by joint 5.8 (Mario)"
+status = "confirmed"
+tests = ["sm4sh_turn_facing"]
+notes = "That blend was the playtest's turn flicker (2026-12-30 Mario, 2026-12-28 Luigi and Sonic): the body swung round to face the camera over the blend and back. The ctest sm4sh_turn_facing turns every fighter four ways and checks no blend after a facing change starts away from the body drawn before it."
 
 [[claim]]
 id = "sm4sh.motion.blend-slerp"
@@ -4117,11 +4126,11 @@ notes = "Mewtwo's air jump (kinetic 0x4F) does not use the 0.8."
 
 [[claim]]
 id = "sm4sh.fly.turn"
-statement = "In Fly the facing turns to a stick held the other way once, 6 ticks into the status (the status_age 6; 9 for Kirby), by the stick of that tick; there is no back-jump motion. The turn is made by a script the systrace does not show (no native call in the ticks around it), so the tick is a measurement of the first Fly jump (motion 0x1F) only."
-value = "fly_metaknight 351 (jump at 345), fly_kirby 354, fly_pit / dedede / lizardon / purin 351; the half-stick jump of fly_metaknight at 465 turns too, 385 (same direction) does not"
-source = "measured: fly_*"
+statement = "In Fly the facing turns to a stick held the other way once, 6 ticks into the status (the status_age 6; 9 for Kirby), when the jump was taken with the stick back (the stick of Fly's first tick) and it is still back then; a stick turned back only after the jump does not turn the fighter (Meta Knight's back air with the stick back from Fly's frame 2, 4, 6 or 8 stays a back air facing the same way). There is no back-jump motion. The turn is made by a script the systrace does not show (no native call in the ticks around it), so the tick is a measurement of the first Fly jump (motion 0x1F) only."
+value = "fly_metaknight 351 (jump at 345), fly_kirby 354, fly_pit / dedede / lizardon / purin 351; the half-stick jump of fly_metaknight at 465 turns too, 385 (same direction) does not. fly_bair_metaknight_a .. d (XG-GRABAIR): the air jump at 345 with the stick at rest, the stick back from 347 / 349 / 351 / 353 and A two ticks later: AttackAir with motion 0x6A (the back air) at 349 / 351 / 353 / 355, facing unchanged; ours turned him and played the forward air for b and c before the rule took the jump's stick"
+source = "measured: fly_*; fly_bair_metaknight_* (Cemu, playtest 2026-12-30 note 8, tools/aerial_sweep.py)"
 status = "confirmed"
-tests = ["sm4sh.fly_metaknight", "sm4sh.fly_kirby"]
+tests = ["sm4sh.fly_metaknight", "sm4sh.fly_kirby", "sm4sh.fly_bair_metaknight_a", "sm4sh.fly_bair_metaknight_b", "sm4sh.fly_bair_metaknight_c", "sm4sh.fly_bair_metaknight_d"]
 notes = "Later jumps (motions 0x20 ..) of other fighters happen to agree in these recordings; why Kirby's is 9 is not known (a motion frame of his own script)."
 
 # --- S4-31 (the jostle module's raw dumps, the ground ECB) -----------------------------------------------------------------------
@@ -11446,6 +11455,15 @@ tests = []
 notes = "The script's VIS_SET_ARTICLE(16, group, state) mesh groups of the house aren't read (its door and roof look the same in both)."
 
 [[claim]]
+id = "sm4sh.hud.tag-height"
+statement = "The player tag's arrow tip stands about 2.7 to 3 units over the top of the fighter's head and follows it with the pose: Mario's tip 18.3 over the floor, Fox's 17.7 and 18.9 in two poses, each about 2.7 over the head the frame shows"
+value = "engine/frontend/app/hudgame_sm4sh.c TAG_OVER 3.1 over the highest head hurtbox (placement 2; hudgame_head_point), fitted so our Mario's Wait puts the tip 1.18 of his height over his feet as the game's frame does"
+source = "Cemu frames of the sidebyside cache (gfx_cam_fd_ko tick 300, appeal_donkey tick 332) unprojected on the plane z 0 through their recorded cameras (eye, interest, fov 30); the user's game (PT-MISC, playtest 2026-12-30: the tags were too low, on Mario's cap)"
+status = "measured"
+tests = []
+notes = "Pixel reading of the arrow's tip: +-0.1 unit. Which point the game's code takes (a head bone with an offset, a fighter parameter) is not read (no decomp); the body top + a constant fits Mario and Fox within about 0.3. Donkey Kong's tip (24.4) shows it is per fighter, not a fixed height. Not checked for every fighter."
+
+[[claim]]
 id = "sm4sh.hud.tag"
 statement = "A player's tag over the head is the Lumen movie ui/info/plycursor/plycursor.lm (LMB, 1920 x 1080; atlases img-00000..4, texlist.lst names inf_plycursor_1..8, _c, _f, _arrow, _heart, ...). Its root sprite has one frame per variant by label: p_1..p_8 the ports ('P1'..'P8' in the port's colour: P1 cmul 1.00 0.14 0.14, P2 0.27 0.43 1.00, ...), p_0 a CPU ('CPU', grey 0.55), team_<red|blue|green|orange|cyan|magenta>_p_0..8, heart, num_1..3, item, nfp, cp_1_b .. cp_3. A frame shows the arrow (entry 0: inf_plycursor_arrow, 30 x 18 movie pixels, its tip at the origin) and the label (entry 1); the ports' frames add a dark plate (black at 50%, 128 x 68 at y -88..-20) and a name text field. In the CPU frame the label sits 40 pixels up (its box y -62..-18), on the ports' frames at 0 (over the arrow) under the name plate."
 value = "plycursor.lm root labels p_0 (CPU) .. p_8; arrow tip at the origin; label at y -40 without a name"
@@ -15006,3 +15024,12 @@ source = "Cemu recordings build-sim/sm4sh/pk_fol_kill.jsonl, pk_fol_kill_dtilt.j
 status = "measured"
 tests = ["sm4sh.pk_fol_kill", "sm4sh.pk_fol_kill_dtilt"]
 notes = "Ours has no hurtboxes on the line, as the game shows. A Pikmin in its throw's flight, in a smash or in the air with Olimar was not tried."
+
+[[claim]]
+id = "sm4sh.grab.down-immune"
+statement = "A plain grab does not catch a fighter lying on the floor: Mario's standing grab whiffs on a Fox lying in DownWait 15.5 away (Catch, then Wait, Fox lying on). The engine applies it to DownBound, DownWait, DownWaitContinue and DownDamage; a special capture (Koopa Klaw, Inhale, Nosferatu ..) keeps its own rule, and another game's grabber is refused the same way (sm4sh_xg_capturable)."
+value = "mech_grab_down_mario: Z at 580, Fox in DownWait (0x50) since the footstool: the game's Catch 580 .. 620 then Wait, no capture; ours took him (CatchPull / CapturePulled at 585) before the rule"
+source = "Cemu recording build-sim/sm4sh/mech_grab_down_mario.jsonl (+ .sys) (XG-GRABAIR, tests/sm4sh/mech_grab_down_mario.txt)"
+status = "measured"
+tests = ["sm4sh.mech_grab_down_mario"]
+notes = "Tier 3. DownWait measured; DownBound, DownWaitContinue and DownDamage by analogy (Ultimate's DOWN and DOWN_WAIT measured, claim ult.grab.down-immune; Melee and SSB64 make the lying fighter immune to the common grabs in their decomps)."

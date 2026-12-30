@@ -579,6 +579,11 @@ bool ult_vis_at(const UltVisTrack *t, f32 frame)
 
 bool ult_matanim_parse(const u8 *d, u32 size, UltMatAnim *out, char *err, size_t errlen)
 {
+    return ult_matanim_parse_vec(d, size, -1, out, err, errlen);
+}
+
+bool ult_matanim_parse_vec(const u8 *d, u32 size, s32 only, UltMatAnim *out, char *err, size_t errlen)
+{
     memset(out, 0, sizeof *out);
     u16 ma, mi;
     if (!ult_ssbh_check(d, size, "MINA", &ma, &mi) || ma != 2) {
@@ -605,10 +610,14 @@ bool ult_matanim_parse(const u8 *d, u32 size, UltMatAnim *out, char *err, size_t
                 u8 comp = d[te + 9];
                 u32 frames = le32(d + te + 12), off = le32(d + te + 20);
                 u64 tsz = le64(d + te + 24);
-                if (strncmp(tn, "CustomVector", 12) || frames <= 1 || frames > 100000 || (u64)off + tsz > bsize) continue;
+                if (strncmp(tn, "CustomVector", 12) || frames > 100000 || (u64)off + tsz > bsize) continue;
+                const s32 vec = atoi(tn + 12);
+                if (only >= 0 ? vec != only || !frames : frames <= 1) continue;
                 const u8 *td = d + buf + off;
                 f32 (*v)[4] = calloc(frames, sizeof *v);
-                if (comp == 4 && tsz >= 80) {
+                if (frames == 1 && comp == 5 && tsz >= 16) {   // (a constant: the motion's own value, kept when one vector is asked for)
+                    for (u32 c = 0; c < 4; c++) v[0][c] = lef(td + 4 * c);
+                } else if (comp == 4 && tsz >= 80) {
                     u32 bits = le16(td + 6), data = le32(td + 8), cnt = le32(td + 12);
                     if (cnt < frames) frames = cnt;
                     for (u32 f = 0; f < frames; f++) {
@@ -635,7 +644,7 @@ bool ult_matanim_parse(const u8 *d, u32 size, UltMatAnim *out, char *err, size_t
                 if (out->n == cap) out->t = realloc(out->t, sizeof *out->t * (cap = cap ? cap * 2 : 8));
                 UltMatTrack *mt = &out->t[out->n++];
                 snprintf(mt->node, sizeof mt->node, "%s", node);
-                mt->vec = (u32)atoi(tn + 12);
+                mt->vec = (u32)vec;
                 mt->frames = frames;
                 mt->v = v;
             }

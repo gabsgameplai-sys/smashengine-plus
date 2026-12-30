@@ -1496,6 +1496,8 @@ void sm4sh_grab_phase(World *w, Entity *e)
             // at 372 and 377 miss a Fox the Pikmin passed, the one at 366 catches a Fox it is still short of)
             if (touch && b->art && x->motion == S4M_CATCH + 1 && (v->posture.pos.x - b->pos.x) * (f32)e->posture.facing < 0.0F) continue;
             if (!touch) continue;
+            // (a plain grab passes over a fighter lying on the floor; a special capture keeps its own rule: claim sm4sh.grab.down-immune)
+            if (b->action != S4ST_CATCHED_REFLET && !sm4sh_special_capture_able(w, e, b->action) && sm4sh_lying_uncatchable(v)) continue;
             if (b->action == S4ST_CATCHED_REFLET) {   // (no grab event: sp_reflet_lw_hit 424)
                 special_capture(w, e, v, b);
                 return;
@@ -1768,12 +1770,20 @@ void sm4sh_xg_let_go(World *w, Entity *g, u8 how)
     if (x->status == S4ST_CATCH_PULL || x->status == S4ST_CATCH_DASH_PULL || x->status == S4ST_CATCH_WAIT || ((x->status == S4ST_CATCH || x->status == S4ST_CATCH_DASH || x->status == S4ST_CATCH_TURN) && x->sf[0] >= 0.0F)) sm4sh_change_status(w, g, g->situation == SM_GROUND ? S4ST_WAIT : S4ST_FALL);
 }
 
+// ref: the game's catch test (not read): Mario's grab at 580 whiffs on a Fox lying in DownWait 15.5 away, the distance our grab caught him from
+// (mech_grab_down_mario); the bound and the down damage follow by analogy (claim sm4sh.grab.down-immune)
+bool sm4sh_lying_uncatchable(const Entity *e)
+{
+    const s32 st = sm4sh_cext(e)->status;
+    return st == S4ST_DOWN_BOUND || lying(st);
+}
+
 bool sm4sh_xg_capturable(const World *w, const Entity *v, const Entity *g)
 {
     (void)w, (void)g;
     const Sm4shExt *x = sm4sh_cext(v);
     return !x->captured && !x->sit_none && sm4sh_body_status(v) < 2 && x->catch_target < 0 && x->status != S4ST_DEAD &&
-           x->status != S4ST_STANDBY && x->status != S4ST_REBIRTH;
+           x->status != S4ST_STANDBY && x->status != S4ST_REBIRTH && !sm4sh_lying_uncatchable(v);
 }
 
 bool sm4sh_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt)

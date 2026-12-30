@@ -128,6 +128,9 @@ bool ult_vis_at(const UltVisTrack *t, f32 frame);
 typedef struct UltMatTrack { char node[80]; u32 vec; u32 frames; f32 (*v)[4]; } UltMatTrack;
 typedef struct UltMatAnim { f32 final_frame; u32 n; UltMatTrack *t; } UltMatAnim;
 bool ult_matanim_parse(const u8 *d, u32 size, UltMatAnim *out, char *err, size_t errlen);
+// The same for CustomVector`only` alone, its constant tracks kept too (compression 5: one frame, the motion's own value): a fighter's
+// motions each set their eyes' CustomVector31 (the iris layer's uv transform), most as a constant (claim ult.model.eye-uv).
+bool ult_matanim_parse_vec(const u8 *d, u32 size, s32 only, UltMatAnim *out, char *err, size_t errlen);
 void ult_matanim_free(UltMatAnim *a);
 // A track's value at `frame` (looping over its length; no interpolation: one value per frame).
 void ult_matanim_at(const UltMatTrack *t, f32 frame, f32 out[4]);

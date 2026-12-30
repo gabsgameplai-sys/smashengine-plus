@@ -792,7 +792,8 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
             const UlPane *tp = &l->pane[si];
             const f32 th = 24.0F * ps * k;
             const f32 tx = ucx + (ox + tp->t[0] * ps) * k, ty = v->ui_y1 - (0.5F * kLh + oy + tp->t[1] * ps) * k;
-            uidl_text(dl, tx, ty - 0.5F * th, th, ui_rgba(255, 255, 255, 255), buf);
+            // in the shell's body face as the names without a capture (the game's Rodin isn't read: claim ult.hud.font), not the stroke font
+            uidl_text_face(dl, UI_FACE_TEXT, tx, ty - 0.5F * th, th, ui_rgba(255, 255, 255, 255), buf);
         }
         hudgame_note_dl(hp->port, dl, from);
     }
@@ -811,6 +812,11 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
 #define TAG_ARC "ui/layout/info/info_playercursor/info_playercursor/layout.arc"
 static const char *const kTagAnims[] = { "cursor" };
 #define TAG_CPU_FRAME 8.0F
+// The arrow's tip over the top of the fighter's body (its highest hurtbox): the Eden frame of appeal_s_mario (tick 300, both on
+// Dream Land's side platforms, 92 apart: 14.6 pixels a unit) puts Mario's tip 17.9 over his feet and Fox's 18.6, 2.4 and 2.6 over their
+// hurtboxes' tops (15.5, 16.0) in the trace; 3.0 matches our Mario's Wait to the game's (tip 1.21 of his height over his feet; claim
+// ult.hud.tag-height).
+#define TAG_OVER 3.0F
 static const f32 kTagCap = 0.475F, kTagEdge = 0.06F;   // (hudgame_ult_meters.c's kCap / kEdge: Rodin B64's capitals and edge)
 
 static bool tag_load(HgState *g)
@@ -884,6 +890,11 @@ static bool ult_tag(HgState *g, const FSession *s, const HudView *v, const Entit
     f32 sc, cx, cy;
     fit(vw, vh, &sc, &cx, &cy);
     (void)cx, (void)cy;
+    // the arrow's tip TAG_OVER over the head (the body's top), not hud.c's point (claim ult.hud.tag-height)
+    if (s && e) {
+        const Vec2 hp = hudgame_head_point(&s->sim.world, v, e, TAG_OVER);
+        x = hp.x, y = hp.y;
+    }
     // the head point in viewport pixels from the bottom-left: the arrow's tip there
     const LytPlace pl = { (x - v->ui_x0) / uw * (f32)vw, (v->ui_y1 - y) / uh * (f32)vh, sc };
     char str[8];

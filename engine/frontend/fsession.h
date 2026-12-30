@@ -251,7 +251,12 @@ typedef struct RoomState {
     // assets, FRONTEND "Game files and cache files going missing"): once the barrier closes with any of them, the room goes back
     // to the character select, still locked, instead of the match. 0 outside a LOADING that one said so in.
     u8 load_cant;
-    u8 _pad2[2];
+    // The host's theme pick and day / night (PAD_SYS_THEME, PAD_SYS_NIGHT) that arrived while the room may not change them (LOADING,
+    // a special event, the match: party_theme_phase), held to the first tick it may (the results, or the select screen after a
+    // match left from the pause menu): theme_req 0 none, else content theme + 1; night_req 0 none, 1 day, 2 night. A later
+    // frame replaces a held one. FRONTEND §5.22 "The theme switch".
+    u8 theme_req;
+    u8 night_req;
     u64 pack;
 } RoomState;
 
@@ -1247,10 +1252,21 @@ bool party_open_theme(FsState *st, const SessionContent *c);
 u32 party_rot_candidates(const FsState *st, const SessionContent *c);
 u8 party_rot_next(FsState *st, const SessionContent *c);
 void party_rot_apply(FsState *st, const PadFrame *f);
-// The host's PAD_SYS_THEME frame: the room's theme becomes content theme `theme` at once (the shell's theme list), outside a match
-// only and when the theme is offered now (a night-only one at night); it counts as played, and a theme already drawn or chosen
-// over the results (next_theme) gives way to it. False: ignored.
+// The host's PAD_SYS_THEME frame: the room's theme becomes content theme `theme` at once (the shell's theme list), in a phase that
+// may change it (party_theme_phase) and when the theme is offered now (a night-only one at night); it counts as played, and a theme
+// already drawn or chosen over the results (next_theme) gives way to it. False: ignored (room_frames holds a frame that arrives in
+// another phase: RoomState.theme_req).
 bool party_theme_select(FsState *st, const SessionContent *c, u8 theme);
+// The phases where the room's theme and its day / night may change: the character select, the stage select and the results. Never
+// from LOADING to the match's end: the match was set up on the theme and the day / night it had (its stage, track, mode, costumes).
+bool party_theme_phase(const FsState *st);
+// The theme a room goes to when its theme may not appear by day (a night-only one): the room's first theme (the host's pick) when it
+// is a day one, else the theme labelled DEFAULT, else the first that may appear by day in content order; PARTY_NONE without one.
+u8 party_day_theme(const SessionContent *c);
+// The room's day / night becomes `night` (the host's PAD_SYS_NIGHT frame, in a party_theme_phase). Going to day on a night-only
+// theme moves the room to party_day_theme (counted as played), and a night-only theme drawn for after the results to the same one, so
+// a room switched to day shows what a room started by day shows.
+void party_night_set(FsState *st, const SessionContent *c, bool night);
 bool party_step(FsState *st, const SessionContent *c, const PadFrame *in);
 // The track popup's chooser pressed B (not locked, past the grace ticks): the popup closes, the track goes
 // back to the default and the caller returns to the stage select. False otherwise (nothing changes).

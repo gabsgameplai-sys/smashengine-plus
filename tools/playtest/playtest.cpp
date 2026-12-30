@@ -52,6 +52,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -78,7 +79,7 @@ extern char **environ;
 struct Opts {
     std::string root = PT_TOOLS_ROOT, python = "python3", select, queue, shot, fake;
     bool plan = false, headless = false, start = false, session_headless = false, no_emulator = false, no_arrange = false;
-    bool record = false, no_engine = false, pool = false;
+    bool record = false, no_engine = false, pool = false, pool_reverse = false;
     bool auto_next = false, exit_when_done = false, have_usable = false;
     double shot_after = 1.0, seconds = 0, end_after = 0, mark_after = 0, next_after = 0, test_stop_warm = 0;
     bool next_early = false;
@@ -89,7 +90,7 @@ struct Opts {
 static void usage(void)
 {
     fputs("usage: playtest [--select GAME:FIGHTER] [--queue GAME,GAME...] [--no-arrange] [--root DIR] [--python EXE]\n"
-          "                [--record] [--pool [--pool-depth N]]\n"
+          "                [--record] [--pool [--pool-depth N] [--pool-reverse]]\n"
           "       playtest --plan [--select GAME:FIGHTER] [--queue ...]     the sessions' commands, no window\n"
           "tests: --headless [--screenshot PNG [--shot-after S]] --start --fake SCRIPT --session-headless --no-emulator\n"
           "       --seconds S --end-after S --mark-after S --auto-next --exit-when-done --usable X,Y,W,H\n"
@@ -127,6 +128,7 @@ static bool parse_opts(int argc, char **argv, Opts *o)
         else if (a == "--record") o->record = true;
         else if (a == "--pool") o->pool = true;
         else if (a == "--pool-depth") o->pool_depth = atoi(need());
+        else if (a == "--pool-reverse") o->pool_reverse = true;
         else if (a == "--no-engine") o->no_engine = true;
         else if (a == "--next-after") o->next_after = atof(need());
         else if (a == "--next-early") o->next_early = true;
@@ -212,6 +214,7 @@ struct App {
     bool marked_once = false;
     // the warm pool
     bool pool = false;
+    bool pool_reverse = false;   // the pool goes up the list from the chosen fighter (the ones before it, nearest first)
     int pool_depth[PT_GAMES] = { 0, 0, 0, PT_POOL_DEPTH_SM4SH, PT_POOL_DEPTH };   // (the items kept warm ahead, per pool game)
     bool next_pending = false;   // Next fighter: start the next item as soon as the current session has ended
     bool restart_cur = false;    // the current session's pooled boot failed twice: once it has ended, the item starts again
@@ -295,13 +298,13 @@ static std::vector<PtSession> plan_sessions(App &a, bool queue)
     for (int g = 0; g < PT_GAMES; g++)
         if (a.queue_games[g]) games |= 1u << g;
     if ((!queue || !games) && a.pool && pt_pool_game(s.game)) {
-        // the warm pool: the chosen fighter and the ones after it in the list, with the same settings
+        // the warm pool: the chosen fighter and the ones after it in the list (Reverse: before it, nearest first), with the same settings
         std::vector<const char *> ids;
         int start = -1;
-        for (int i : a.fighters[s.game]) {
-            if (!strcmp(a.man->f[i].id, s.fighter)) start = (int)ids.size();
-            ids.push_back(a.man->f[i].id);
-        }
+        for (int i : a.fighters[s.game]) ids.push_back(a.man->f[i].id);
+        if (a.pool_reverse) std::reverse(ids.begin(), ids.end());
+        for (size_t i = 0; i < ids.size(); i++)
+            if (!strcmp(ids[i], s.fighter)) start = (int)i;
         if (start < 0) {
             out.push_back(s);
             return out;
@@ -430,6 +433,7 @@ static pid_t spawn_smdev(App &a, QItem &q, bool warm, std::string &log_path)
 {
     PtSession s = q.s;
     s.warm = warm;
+    s.mute_emu = a.base.mute_emu;   // (the emulator's mute as it is now, not as it was when the item was queued)
     PtArgv v;
     if (!pt_session_argv(&s, a.o.python.c_str(), smdev_path(a).c_str(), &v)) return 0;
     mkdir("/tmp/smashengine", 0755);
@@ -1009,6 +1013,9 @@ static void ui_setup(App &a, bool busy)
     ImGui::RadioButton("our app", &a.base.start, 1);
     ImGui::SameLine();
     ImGui::RadioButton("both", &a.base.start, 2);
+    ImGui::Checkbox("Emulator starts muted", &a.base.mute_emu);
+    help_marker("Each session starts with the emulator's sound off (smdev --mute emu); our app stays audible. Toggling the Emulator "
+                "sound during a session (its button, Cycle or the pad combo) carries over to the next sessions too.");
     ImGui::Checkbox("Record our side", &a.base.record);
     help_marker("Our app records the session (engine.smr in the session folder) so `smdev verify --replay SESSION --marker "
                 "N` replays it exactly. Off: no recording; the markers and both sides' pads are logged either way "
@@ -1047,6 +1054,11 @@ static void ui_setup(App &a, bool busy)
                 "start, its window invisible and its sound off until its turn), so Next fighter starts the next session at once. "
                 "\"ahead\" is per game: Ultimate 2, Smash 4 1 by default (a parked Cemu holds about 1.6 GB). Turning it on warms "
                 "up any Ultimate pool slot that has never booted (about a minute per slot, once). docs/PLAYTEST.md \"Warm pool\".");
+    if (a.pool) {
+        ImGui::SameLine();
+        ImGui::Checkbox("Reverse", &a.pool_reverse);
+        help_marker("The pool goes up the list instead: the chosen fighter, then the one before it, and so on to the top.");
+    }
     if (a.pool && pt_pool_game(a.base.game)) {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(90);
@@ -1253,6 +1265,7 @@ static void ui_live(App &a)
             ImGui::SameLine();
             if (off) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55F, 0.3F, 0.05F, 1));
             if (ImGui::Button(label)) router_send(a, side ? "sound emu toggle" : "sound engine toggle");
+            if (side && cur[0]) a.base.mute_emu = off;   // (the next sessions start the way the emulator is left: this button, Cycle or the pad combo)
             if (off) ImGui::PopStyleColor();
         }
         ImGui::SameLine();
@@ -1397,6 +1410,7 @@ int main(int argc, char **argv)
     a.auto_next = a.o.auto_next;
     a.base.record = a.o.record;
     a.pool = a.o.pool;
+    a.pool_reverse = a.o.pool_reverse;
     if (a.o.pool_depth >= 0)   // (--pool-depth N: every pool game's)
         for (int g = 0; g < PT_GAMES; g++)
             if (pt_pool_game(g)) a.pool_depth[g] = a.o.pool_depth;

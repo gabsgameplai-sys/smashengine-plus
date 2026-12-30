@@ -1437,6 +1437,30 @@ void ult_vis_status_default(World *w, Entity *e, u64 set, u64 option, bool reset
     }
 }
 
+// The Links hold an item with the shield on the back: while one is in the hand the "shield" set's status default is shield_back, so a status change (the bomb's
+// pull, an item pickup, into WAIT, WALK, a jump ...) keeps it there; once the hand is empty a status change brings the shield back to the arm. The item code that
+// does it in the game is native (not lifted); lua2cpp_common's Roulette main shows the rule, set_status_default(shield, shield_back) for Link, Toon Link and Young
+// Link right after its own Item::pickup, and the game holds the bomb in WAIT with the shield on the back (pt_link_bomb_look 420) while a hit out of the bow's
+// draw (sword and shield on the back) stands in WAIT with both back in place (claim ult.link.item-shield-back). Called at every status change, before the defaults apply.
+static void link_item_shield(World *w, Entity *e)
+{
+    const UltChar *c = ult_char(w, e);
+    if (!c || e->kind != SM_KIND_FIGHTER || (strcmp(c->base.name, "link") && strcmp(c->base.name, "toonlink") && strcmp(c->base.name, "younglink"))) return;
+    static u64 k_set, k_back;
+    if (!k_set) k_set = ult_h40("shield"), k_back = ult_h40("shield_back");
+    for (u32 k = 0; k < c->nvis; k++) {
+        if (c->vis_set[k] != k_set) continue;
+        for (u32 o = 0; o < c->vis_nopt[k]; o++) {
+            if (c->vis_opt[k][o] != k_back) continue;
+            UltExt *x = ult_ext(e);
+            if (x->holds_item) x->vis_def[k] = (u8)(o + 1);
+            else if (x->vis_def[k] == (u8)(o + 1)) x->vis_def[k] = 0;   // (the statuses that want it there set it again in their main: AIR_LASSO_*)
+            return;
+        }
+        return;
+    }
+}
+
 void ult_vis_keep(World *w, Entity *e, const u8 *sel, const u8 *def)
 {
     const UltChar *c = ult_char(w, e);
@@ -2735,6 +2759,9 @@ void ult_change_status(World *w, Entity *e, s32 status)
     x->cancel_forced = 0;
     u8 vis_was[ULT_VIS_SETS], vdef_was[ULT_VIS_SETS];   // (the picks before the change: FS_SUCCEEDS_KEEP_VISIBILITY below)
     memcpy(vis_was, x->vis_sel, sizeof vis_was), memcpy(vdef_was, x->vis_def, sizeof vdef_was);
+    static int no_item_shield = -1;
+    if (no_item_shield < 0) no_item_shield = getenv("SM_ULT_NOITEMSHIELD") != NULL;
+    if (!no_item_shield) link_item_shield(w, e);   // (the Links' shield on the back while an item is in the hand; claim ult.link.item-shield-back)
     ult_vis_apply_default(w, e, 0, true);   // (the visibility sets go back to their status default; claim ult.model.visibility-status-default)
     ult_pikmin_status_entered(w, e, status);   // (Olimar's Pikmin follow his statuses on the same record: ult_ft_pikmin_art.inc)
     // a special that starts has used its command up (the buffer holds 10 ticks now: Wario's START would still see the press; claim ult.input.buffer-life)

@@ -384,6 +384,15 @@ static inline bool ult_vfx_mesh_flat(float ex0, float ex1, float ex2)
 // A colour ramp texture (ef_cmn_grade00 ..): as a sprite's second sampler it masks the first (claim ult.vfx.sprite-ramp-mask, ult_vfx_ptcl_draw.inc).
 static inline bool ult_vfx_ramp_tex(const char *name) { return name && !strncmp(name, "ef_cmn_grade", 12); }
 
+// PT1230 (ULT-FXMD, claim ult.vfx.plane-emitter-k6-xz-ring): a kind 6 model that already lies in its own x-z plane (its y extent under a quarter of its x and z
+// extents: DONKEY_SPIN_WIND's rings, p_cmnspinwind_wind1, 45 x 9.6 x 45) is laid too. Left standing by the rule above, the emitter's Rx(90) (0x788) stood Spinning
+// Kong's rings on edge, two upright strips through him where the game draws flat rings round his arms (sp_donkey_spinair 412 .. 424, the playtest of
+// 2026-12-30). The capsule (as deep as it is wide, taller than both) still stands. SM_PBND_K6RINGSTAND=1: the rings stand, as before.
+static inline bool ult_vfx_k6_lays3(float xext, float yext, float zext)
+{
+    const float xy = xext > yext ? xext : yext;
+    return zext < 0.02F * xy || (yext < 0.25F * xext && yext < 0.25F * zext);
+}
 static inline bool ult_vfx_k6_lays(float zext, float xyext) { return zext < 0.02F * xyext; }
 
 static inline int ult_vfx_mesh_thin_axis(float ex0, float ex1, float ex2)

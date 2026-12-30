@@ -6501,6 +6501,14 @@ static void ult_draw_posed(Models *m, UltFighterEntry *fe, const RmMtx34 *world,
     }
     u32 n = ult_fighter_model_parts_face(&fe->m, vm, vf, blink, s_ult_face, parts);
     ult_fighter_model_vis_flip(NULL, 0);
+    // the eyes' gaze and pupils: the motion's CustomVector31 tracks, the iris layer's uv transform (set each draw: the entry's draws are shared;
+    // claim ult.model.eye-uv)
+    if (fe->gpu) {
+        static u32 epart[64];
+        static f32 emtx[64][6];
+        const u32 ne = ult_fighter_model_eye_uv(&fe->m, vm, vf, s_ult_face, traded != NULL, epart, emtx, 64);
+        for (u32 i = 0; i < ne; i++) mesh_set_part_texmtx(fe->gpu, epart[i], 1, emtx[i]), mesh_set_part_texmtx(fe->gpu, epart[i], 3, emtx[i]);
+    }
     if (s_ult_vis_prefix) {   // (one figure of several: the Wild Gunman's, ult_wmodel_vis_prefix)
         const size_t kl = strlen(s_ult_vis_prefix);
         u32 k = 0;

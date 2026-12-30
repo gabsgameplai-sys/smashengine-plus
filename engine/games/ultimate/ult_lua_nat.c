@@ -3290,6 +3290,10 @@ static int n_g_touch_pos(UltVm *vm)
         v[0] += (d.left + d.right) * 0.5F;
         if (e->situation == SM_AIR) v[1] += d.bottom;   // (the engine has put an airborne fighter's rhombus on the floor; a landed one is at it)
     }
+    // PT1230 (claim ult.vfx.bury-soil-stands): a buried fighter's ground contact is the floor it is sunk into, not its sunk place: GroundModule::set_offset_y moves the
+    // body down and leaves the ground correction (and its touch point) on the floor. sub_update_bury_effect puts SYS_MERIKOMI at this point every frame
+    // (EffectModule set_pos), so with the sunk place the mound stood 5 units under the floor, out of sight; the game's soil stays on the floor (y 0.0103).
+    else if ((u32)vm->x[1] == 8 && (ult_cext(e)->status == 200 || ult_cext(e)->status == 201) && ult_cext(e)->elec_reaction > 0.0F) v[1] += ult_cext(e)->elec_reaction;
     u64 a = a64_alloc(vm, 16);
     a64_wr(vm, a, v, sizeof v);
     vm->x[0] = a;

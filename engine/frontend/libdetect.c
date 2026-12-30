@@ -39,6 +39,7 @@
 // trace suite on it).
 static const struct { u64 fp; const char *version; } kUltArcs[] = {
     { 0xb3f0b8411ac55ac1ull, "13.0.2" },   // the patched romfs of the 13.0.2 update (claim ult.version)
+    { 0xd58c9eaba4eca2bcull, "13.0.5" },   // the 13.0.5 update's romfs: its fighters' files equal 13.0.2's (claim ult.version.list)
 };
 // Ultimate's executable (exefs/main, an NSO) by its build id (the NSO header's module id, 0x40).
 static const struct { const char *build_id; const char *version; } kUltExes[] = {
@@ -532,7 +533,7 @@ static void detect_ult(const char *arc, LibDetect *d)
     }
     bool known = false;
     for (size_t i = 0; i < sizeof kUltArcs / sizeof kUltArcs[0]; i++) known |= kUltArcs[i].fp == d->fingerprint;
-    CHECK(known, "data.arc fingerprint is a known copy's (kUltArcs)", "b3f0b8411ac55ac1 (13.0.2)", "%016llx", (unsigned long long)d->fingerprint);
+    CHECK(known, "data.arc fingerprint is a known copy's (kUltArcs)", "b3f0b8411ac55ac1 (13.0.2) or d58c9eaba4eca2bc (13.0.5)", "%016llx", (unsigned long long)d->fingerprint);
     for (size_t i = 0; i < sizeof kUltArcs / sizeof kUltArcs[0]; i++)
         if (kUltArcs[i].fp == d->fingerprint) {
             d->status = LIB_OK;
@@ -566,7 +567,7 @@ static void detect_ult(const char *arc, LibDetect *d)
     if (bid[0]) snprintf(d->message, sizeof d->message, "an Ultimate copy not checked yet (its executable's build id is %.16s...)", bid);
     else snprintf(d->message, sizeof d->message, "an Ultimate data.arc not checked yet: another 13.0.x update, another version, or a modified copy");
     snprintf(d->hint, sizeof d->hint,
-             "the engine reads 13.0.*: checked on 13.0.2, and the other 13.0.x updates changed amiibo and online play; it is tried "
+             "the engine reads 13.0.*: checked on 13.0.2 and 13.0.5, and the other 13.0.x updates changed amiibo and online play; it is tried "
              "anyway, with a warning, and left out if its fighters don't load (versions before 13.0 lack some)");
 }
 

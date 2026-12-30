@@ -4,7 +4,7 @@
     python3 tools/themes/mlg_import.py SRC [--out DIR] [--force]
 
 SRC is the folder holding the player's images/, music/ and sfx/ subfolders (the files the theme's spec names; see
-research/ui/mlg_theme.md). DIR defaults to data/themes/mlg/media (gitignored: nothing converted here is ever committed).
+research/ui/mlg_theme.md). DIR defaults to data_night/themes/mlg/media (gitignored: nothing converted here is ever committed).
 Python 3 standard library plus the ffmpeg and ffprobe binaries; nothing else. Idempotent: a finished output is kept
 (--force redoes everything). A source file the spec names but SRC lacks is listed at the end and skipped.
 
@@ -397,7 +397,7 @@ def import_frog(src, out, force, missing):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("src", help="the folder with images/, music/ and sfx/")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "themes", "mlg", "media"))
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data_night", "themes", "mlg", "media"))
     ap.add_argument("--force", action="store_true", help="redo outputs that exist")
     a = ap.parse_args()
     out = os.path.abspath(a.out)

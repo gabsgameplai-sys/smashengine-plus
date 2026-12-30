@@ -3,7 +3,7 @@
 
     python3 tools/themes/weeb_cutout.py --model ISNET.onnx [--fetch] [--media DIR] [--only GLOB] [--sheet DIR] [--force] [--rgba]
 
-Reads DIR/art.toml (default data/themes/weeb_trash/media) and every picture it names, runs an anime character segmentation model on each
+Reads DIR/art.toml (default data_night/themes/weeb_trash/media) and every picture it names, runs an anime character segmentation model on each
 and writes, beside the pictures:
 
     DIR/cut/<picture's path, .mask.png>   the character's matte alone (8-bit grey PNG, lossless, the picture's own size)
@@ -168,7 +168,7 @@ def sheet(np, cv2, out_dir, name, items, cols=6, cell=180):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--media", default=os.path.join(ROOT, "data", "themes", "weeb_trash", "media"))
+    ap.add_argument("--media", default=os.path.join(ROOT, "data_night", "themes", "weeb_trash", "media"))
     ap.add_argument("--model", required=True, help="isnetis.onnx (SkyTNT's anime-segmentation)")
     ap.add_argument("--fetch", action="store_true", help="download the model to --model when it is missing")
     ap.add_argument("--only", default="", help="only pictures whose relative path matches this glob (cut.toml then keeps the others' lines)")

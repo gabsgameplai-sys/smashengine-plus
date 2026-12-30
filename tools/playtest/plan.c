@@ -43,6 +43,7 @@ void pt_session_defaults(PtSession *s)
     s->emu_cpu = -1;
     s->dsu_port = 26760;
     s->arrange = true;
+    s->mute_emu = true;   // (the player plays with the emulator muted)
 }
 
 int pt_control_port(const PtSession *s)
@@ -89,6 +90,7 @@ bool pt_session_argv(const PtSession *s, const char *python, const char *smdev, 
         ok = ok && add2(v, "--emu-cpu", num);
     }
     if (s->bots_on) ok = ok && add(v, "--bots-on");
+    if (s->mute_emu) ok = ok && add2(v, "--mute", "emu");
     if (s->start == 1) ok = ok && add2(v, "--start", "engine");
     else if (s->start == 2) ok = ok && add2(v, "--start", "mirror");
     if (s->dsu_port && s->dsu_port != 26760) {

@@ -7,7 +7,7 @@ Every audio or video file in FOLDER (anything ffmpeg reads: .mkv, .webm, .mp4, .
 (songs.toml in the user content folder, FRONTEND §3.12 "Song metadata"), id `<prefix>_<file name>`: its first audio stream converted to a
 stereo MP3 (songs/<id>.mp3) the way the music tool converts an upload (musictool.py convert_audio), its art a frame of the video (or the
 <name>.jpg beside it). The night victory screen's default variation, the wire close-up, plays one of the songs whose id starts
-`victory_` per match (data/victory/night/variations.toml: `jingle = "song:victory_*"`; nightvar.h).
+`victory_` per match (data_night/victory/night/variations.toml: `jingle = "song:victory_*"`; nightvar.h).
 
 The credits (FRONTEND §3.21): where a `<name>.info.json` lies beside a file (a video page's metadata), its title, artist (else its
 uploader) and page URL become the song's title, artist, `url` and `credit` line, so the now-playing card names them while the song plays.

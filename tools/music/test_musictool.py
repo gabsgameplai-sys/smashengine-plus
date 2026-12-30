@@ -533,8 +533,9 @@ class PoolTest(unittest.TestCase):
         self.assertNotIn('themes', d)
         weird = {w['folder']: w for w in d['weird']}
         shipped = {}
-        for folder in musictool.Content.scan_themes(musictool.SAMPLES):
-            with open(os.path.join(musictool.SAMPLES, folder, 'theme.toml'), 'rb') as f:
+        for folder in sorted(set(musictool.Content.scan_themes(musictool.SAMPLES)) | set(musictool.Content.scan_themes(musictool.SAMPLES_NIGHT))):   # (data/themes' and the night pack's)
+            base = musictool.SAMPLES if os.path.isdir(os.path.join(musictool.SAMPLES, folder)) else musictool.SAMPLES_NIGHT
+            with open(os.path.join(base, folder, 'theme.toml'), 'rb') as f:
                 t = tomllib.load(f)
             if t.get('stage') and t.get('music'):
                 shipped[musictool.SAMPLE + folder] = t

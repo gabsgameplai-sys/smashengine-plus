@@ -2919,6 +2919,9 @@ static void set_status(World *w, Entity *e, s32 status)
             a->motion = 0x444e33ba2ULL;
             a->frame = 0.0F;
             a->speed[0] = a->speed[1] = 0.0F;
+            // a new attack: the thrown bomb's hitbox (still on, group 0) would keep its records, so a fighter the throw hit was out of the blast's reach
+            // (sp_link_bomb_hit_blast 448: the game's blast hits the Fox the throw hit at 417; the 2026-12-30 playtest; claim ult.link.bomb-blast-records)
+            hitbox_clear_all(&e->hit);
             hitbox_activate(&e->hit, 0, 0);
             Hitbox *hb = &e->hit.hb[0];
             hb->bone = ULT_BONE_TOP;

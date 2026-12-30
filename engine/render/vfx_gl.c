@@ -171,6 +171,10 @@ static void set_state(const VfxState *st, GLint lin)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, f);
         GLint ws = (st->flags & VFX_REPEAT) ? GL_REPEAT : (st->flags & VFX_MIRROR_S) ? GL_MIRRORED_REPEAT : GL_CLAMP_TO_EDGE;
         GLint wt = (st->flags & VFX_REPEAT) ? GL_REPEAT : (st->flags & VFX_MIRROR_T) ? GL_MIRRORED_REPEAT : GL_CLAMP_TO_EDGE;
+        if (st->wrap0 & 16) {   // (the sampler's own wrap: VfxState.wrap0)
+            static const GLint kW0[3] = { GL_CLAMP_TO_EDGE, GL_REPEAT, GL_MIRRORED_REPEAT };
+            ws = kW0[(st->wrap0 & 3) % 3], wt = kW0[((st->wrap0 >> 2) & 3) % 3];
+        }
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, ws);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wt);
     }

@@ -615,6 +615,10 @@ if(ZLIB_FOUND)
   # The wide rule in the Smash 4 sim (engine/games/sm4sh/tests/wide.c): SKIPs without the image.
   add_test(NAME sm4sh_wide COMMAND sm4sh_wide)
   set_tests_properties(sm4sh_wide PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+  # Every fighter's turn (standing, walking, dashing, running) never draws the body back the old way once it has turned
+  # (engine/games/sm4sh/tests/turn_facing.c); SKIPs without the image.
+  add_test(NAME sm4sh_turn_facing COMMAND sm4sh_turn_facing)
+  set_tests_properties(sm4sh_turn_facing PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
   # The .wua archive read from four threads at once (engine/games/sm4sh/tests/wua_threads.c): every read the bytes one
   # thread alone reads (the archive's lock, sm4sh_wua.c); SKIPs without the image.
   target_link_libraries(sm4sh_wua_threads PRIVATE Threads::Threads)
@@ -801,6 +805,16 @@ target_include_directories(simbench PRIVATE tools/fuzz engine/games/ssb64 engine
 add_executable(smspecials tools/specials/smspecials.c tools/fuzz/fuzz_adapt.c)
 target_link_libraries(smspecials PRIVATE smfrontend)
 target_include_directories(smspecials PRIVATE tools/fuzz engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
+# smaerial: which aerial a jump and an attack input toward a direction give, one fighter (tools/aerial_sweep.py: the roster).
+add_executable(smaerial tools/specials/smaerial.c tools/fuzz/fuzz_adapt.c)
+target_link_libraries(smaerial PRIVATE smfrontend)
+target_include_directories(smaerial PRIVATE tools/fuzz engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
+# (its test: every fighter of every game, the back air from both facings, short and full hop, the C-stick and the stick with A,
+# early and late in the jump, after a double jump; skipped (77) without any game's data)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME tools_aerial_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/aerial_sweep.py ssb64 melee brawl sm4sh ultimate --dir b -j 3 --bin $<TARGET_FILE:smaerial>)
+  set_tests_properties(tools_aerial_sweep PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+endif()
 # (its smoke test: one special of one fighter, no sweeps; skipped without Melee's disc)
 add_test(NAME tools_specials_smoke COMMAND smspecials --game melee --p mario --only n --no-sweep)
 set_tests_properties(tools_specials_smoke PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "\"special\":\"n\"")
@@ -1700,6 +1714,9 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # stream's frame (a temporary settings and themes folder; the session part skipped without SSB64's data; about 10 s)
       add_test(NAME tools_app_daynight COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_daynight.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_daynight PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+      # the night pack (sm_path.h; FRONTEND §3.10 "The night pack"): HOME with it, without it, with a bad manifest; the setting kept
+      add_test(NAME tools_app_night_pack COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_night_pack.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_night_pack PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
       # The prop studio (FRONTEND.md "The prop studio"): glasses and decal tee edits scripted on SSB64's Mario, saved into scratch copies of
       # data/anchors and data/suits, loaded back; a generated stand-in picture. SKIPs without SSB64's data; about 10 s.
       add_test(NAME tools_app_propstudio COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_propstudio.py $<TARGET_FILE:smashengine>)

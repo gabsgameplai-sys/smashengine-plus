@@ -109,7 +109,7 @@ struct AppAudio {
         RmPhase phase;                // what plays now
         u32 phase_at;                 // the results tick it began at
     } rc;
-    // The night victory screen's narrator (night_voice): Fred's lines (data/victory/voice/<voice>/, tools/voice/render_voice.py)
+    // The night victory screen's narrator (night_voice): Fred's lines (data_night/victory/voice/<voice>/, tools/voice/render_voice.py)
     struct {
         bool known;                   // worked out for results screen `match`
         u32 match;
@@ -1167,13 +1167,24 @@ bool app_audio_menu_song(const AppAudio *a, ShellSongInfo *out)
     }
     return true;
 }
+// Where the shell's song file `name` (song i's, or its art) is: a night group's in the night pack's menu_music/ (data_night, sm_path.h),
+// the others' in data/menu_music/.
+static const char *mm_path(const AppAudio *a, s32 i, const char *name, char *out, size_t n)
+{
+    char rel[SHELLSONG_NAME + 16];
+    snprintf(rel, sizeof rel, "menu_music/%s", name);
+    if (i >= 0 && i < a->mm.songs.n && a->mm.songs.night[a->mm.songs.group[i]]) return sm_night_path(rel, out, n);
+    snprintf(out, n, "%s/%s", sm_data_dir(), rel);
+    return out;
+}
+
 bool app_audio_menu_song_art(const AppAudio *a, char *path, size_t n)
 {
     ShellSongInfo si;
     char art[SHELLSONG_NAME];
     if (!app_audio_menu_song(a, &si) || !(a->mm.art >> a->mm.clip_idx & 1u) || !shellsong_art_name(a->mm.songs.file[a->mm.clip_idx], art, sizeof art))
         return false;
-    snprintf(path, n, "%s/menu_music/%s", sm_data_dir(), art);
+    mm_path(a, a->mm.clip_idx, art, path, n);
     return true;
 }
 ThemePlayer *app_audio_theme(AppAudio *a) { return a ? a->theme : NULL; }
@@ -2322,12 +2333,12 @@ static void mm_songs_refresh(AppAudio *a)
     const char *only_games = SDL_getenv("SM_MENU_MUSIC");   // =games: the games' own tracks as before (development: a loudness comparison)
     for (s32 i = 0; i < a->mm.songs.n && !(only_games && !strcmp(only_games, "games")); i++) {
         char path[4400];
-        snprintf(path, sizeof path, "%s/menu_music/%s", sm_data_dir(), a->mm.songs.file[i]);
+        mm_path(a, i, a->mm.songs.file[i], path, sizeof path);
         SDL_PathInfo pi;
         if (SDL_GetPathInfo(path, &pi) && pi.type == SDL_PATHTYPE_FILE) a->mm.present |= 1u << i;
         char art[SHELLSONG_NAME];
         if (!shellsong_art_name(a->mm.songs.file[i], art, sizeof art)) continue;
-        snprintf(path, sizeof path, "%s/menu_music/%s", sm_data_dir(), art);
+        mm_path(a, i, art, path, sizeof path);
         if (SDL_GetPathInfo(path, &pi) && pi.type == SDL_PATHTYPE_FILE) a->mm.art |= 1u << i;
     }
 }
@@ -2447,7 +2458,7 @@ static void menu_music(AppAudio *a, const FSession *s)
                 if (!strcmp(only, a->mm.songs.file[k]) && (a->mm.present & ~a->mm.bad) >> k & 1u) i = k;
         if (i < 0) return;
         char path[4400];
-        snprintf(path, sizeof path, "%s/menu_music/%s", sm_data_dir(), a->mm.songs.file[i]);
+        mm_path(a, i, a->mm.songs.file[i], path, sizeof path);
         size_t len = 0;
         u8 *bytes = SDL_LoadFile(path, &len);
         AuClipStream *st = bytes ? au_clip_stream_open(bytes, len, false, 1.0F) : NULL;
@@ -2489,7 +2500,7 @@ static void menu_music(AppAudio *a, const FSession *s)
 
 
 // --- the MLG final blow's song (ui/mlgcine.h; app/mlgdirector.h) ----------------------------------------------------------------------------
-// The pack's [music] cinematic (data/themes/mlg/pack.toml; PB-MLG-SFX's pack player will own the parse, this is the one small reader until it lands) starts at
+// The pack's [music] cinematic (data_night/themes/mlg/pack.toml; PB-MLG-SFX's pack player will own the parse, this is the one small reader until it lands) starts at
 // MLG_SONG_AT on the hit's step and is locked to the close-up's tick (app_audio_tt_sync corrects a drift past 50 ms by a seek, smaller by the rate). From the
 // hit to the resume the stage's music and every game sound are off; then the game's sounds return over it and the song plays on, through the KO and the
 // results, until the player leaves them (the match count changes or the phase leaves). Presentation only: it reads FsState.closeup and cine_end.
@@ -2548,7 +2559,7 @@ static bool mlg_song_load(AppAudio *a)
         SDL_free(file);
         if (s_mlg.pcm) return true;
     }
-    snprintf(dir, sizeof dir, "%s/themes/mlg", sm_data_dir());
+    if (!theme_shipped_folder("mlg", dir, sizeof dir)) return false;   // (the night pack's: sm_path.h)
     snprintf(path, sizeof path, "%s/pack.toml", dir);
     size_t n = 0;
     toml = SDL_LoadFile(path, &n);

@@ -3,7 +3,7 @@
 
     python3 tools/themes/dmca_import.py SRC [--out DIR] [--force]
 
-SRC is a folder holding images/ and music/. DIR defaults to data/themes/downward_spiral_dmca/media (gitignored: nothing converted
+SRC is a folder holding images/ and music/. DIR defaults to data_night/themes/downward_spiral_dmca/media (gitignored: nothing converted
 here is ever committed). Python 3 standard library plus the ffmpeg and ffprobe binaries. Idempotent: a finished output is kept
 (--force redoes everything).
 
@@ -49,7 +49,7 @@ def clean_name(fn):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("src", help="the folder with images/ and music/")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "themes",
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data_night", "themes",
                                                   "downward_spiral_dmca", "media"))
     ap.add_argument("--force", action="store_true", help="redo outputs that exist")
     a = ap.parse_args()

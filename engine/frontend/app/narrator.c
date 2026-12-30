@@ -136,8 +136,9 @@ bool narrator_set_voice(Narrator *n, const char *voice)
         clear(n);
         return false;
     }
-    char dir[1024];
-    snprintf(dir, sizeof dir, "%s/victory/voice/%s", sm_data_dir(), voice);
+    char dir[1024], rel[200];
+    snprintf(rel, sizeof rel, "victory/voice/%s", voice);
+    sm_night_path(rel, dir, sizeof dir);   // (the voices are the night pack's: sm_path.h)
     return narrator_set_dir(n, dir);
 }
 

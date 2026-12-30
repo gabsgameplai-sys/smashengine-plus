@@ -147,7 +147,7 @@ static void apply_detect(Entry *e, const LibDetect *d)
     }
     if (p->unverified)
         snprintf(p->hint, sizeof p->hint, "%s: it may behave differently or fail to load%s", p->accepted ? "accepted although unverified" : "tried although unverified",
-                 d->game == MGAME_ULTIMATE ? " (the verified version is 13.0.2)" : "");
+                 d->game == MGAME_ULTIMATE ? " (the verified versions are 13.0.2 and 13.0.5)" : "");
     snprintf(e->open_path, sizeof e->open_path, "%s", d->open_path);
     e->fingerprint = d->fingerprint;
     p->progress = 1.0F;

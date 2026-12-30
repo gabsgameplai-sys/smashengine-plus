@@ -1,0 +1,16 @@
+# Meta Knight (fighter_param 268 = 2: his air jumps are Fly) full hops at 300, air jumps at 345 with the stick at rest, holds the stick back
+# (-1: he faces right) from 349 (Fly's frame 4 or so) and presses A at 351: a back air, or Fly's turn (claim sm4sh.fly.turn, 6 ticks in)
+# first and a forward air the other way. Playtest 2026-12-30 note 8 (tools/aerial_sweep.py). Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto --ticks 520 --batch OUT tests/sm4sh/fly_bair_metaknight_b.txt
+fighters metaknight fox
+stage end
+items off
+
+300 0 X 0 0
+310 0 - 0 0
+345 0 X 0 0
+347 0 - 0 0
+349 0 - -1 0
+351 0 A -1 0
+353 0 - -1 0
+357 0 - 0 0

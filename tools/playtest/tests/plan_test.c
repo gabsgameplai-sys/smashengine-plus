@@ -104,6 +104,7 @@ static void test_session(void)
     s.game = game0;
     CHECK(!strcmp(after(&v, "--start"), "mirror") && !strcmp(after(&v, "--dsu-port"), "27760"));
     CHECK(has(&v, "--engine-window") < 0 && has(&v, "--emu-window") < 0 && has(&v, "--bots-on") < 0);
+    CHECK(!strcmp(after(&v, "--mute"), "emu"));   // (the emulator starts muted by default)
     s.start = 1;   // our app first (smdev's default is the emulator: no flag)
     s.bots_on = true;
     CHECK(pt_session_argv(&s, "python3", "smdev.py", &v));

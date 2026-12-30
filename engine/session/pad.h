@@ -55,14 +55,16 @@ enum {
     PAD_SYS_GONE = 2,  // the stream left the room: every peer retires it to this frame at one tick
     PAD_SYS_SEAT = 3,  // (the host) a spectator takes lane `cy` at the next character select (FRONTEND §3.11)
     PAD_SYS_PACK = 4,  // (the host) half of the room's param pack hash: `cy` 0 the high 32 bits, 1 the low (in sx, sy, l, r), at a character select
-    PAD_SYS_NIGHT = 5, // (the host, stream 0 only: any other stream's is ignored) the room's day / night: cy 0 day, 1 night (RoomState.night)
+    PAD_SYS_NIGHT = 5, // (the host, stream 0 only: any other stream's is ignored) the room's day / night: cy 0 day, 1 night (RoomState.night;
+                       // from LOADING to the match's end held to the results, RoomState.night_req)
     PAD_SYS_OPTS = 6,  // (any stream, its own player) 4 bytes of its sim input options (FsState.inopts): cy = game * 2 + half, the
                        // bytes in sx, sy, l, r (fsession_opts_frame)
     PAD_SYS_INRULE = 7,// (the host, stream 0 only) one option's room rule (FsState.inrule): cy the option, sx its mode, sy the forced value
     PAD_SYS_THEMES = 8,// (the host, stream 0 only) the room's theme rotation (PartyState.rot_*): cy bit 0 repeat, sx / sy the themes it may
                        // draw (bit per content theme, low byte / high byte)
     PAD_SYS_THEME = 9, // (the host, stream 0 only) the room's theme becomes content theme `cy` now (PartyState.theme; the shell's
-                       // theme list, daynight.h); ignored in a match and for an index the content lacks (party_theme_select)
+                       // theme list, daynight.h); from LOADING to the match's end held to the results (RoomState.theme_req); ignored
+                       // for an index the content lacks (party_theme_select)
 };
 static inline PadFrame pad_sys(u8 code) {
     PadFrame f = { (s8)0, (s8)0, (s8)code, (s8)0, 0, 0, (u16)PAD_SYS_MASK };

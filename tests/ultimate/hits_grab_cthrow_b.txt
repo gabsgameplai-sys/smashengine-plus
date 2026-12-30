@@ -1,0 +1,14 @@
+# Grab and back throw with the C-stick: hits_grab's grab (Mario stops 8.6 from a no-input Fox, grabs on 390), then the C-stick away from Fox
+# (the main stick at rest) on tick 420. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_grab_cthrow_b.txt out.jsonl --ticks 600
+fighters mario fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 Z 0 0
+392 0 - 0 0
+420 0 - 0 0 1 0
+424 0 - 0 0 0 0

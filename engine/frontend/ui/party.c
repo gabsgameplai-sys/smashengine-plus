@@ -388,9 +388,38 @@ void party_rot_apply(FsState *st, const PadFrame *f)
     party_rot_put(pa->rot_allow, (u32)(u8)f->sx | (u32)(u8)f->sy << 8 | (u32)f->l << 16);
 }
 
+bool party_theme_phase(const FsState *st)
+{
+    return st->phase == SESSION_CSS || st->phase == SESSION_STAGE || st->phase == SESSION_RESULTS;
+}
+
+u8 party_day_theme(const SessionContent *c)
+{
+    if (c->theme_first >= 0 && c->theme_first < c->nthemes && !c->themes[c->theme_first].night_only) return (u8)c->theme_first;
+    s32 first = -1;
+    for (s32 i = 0; i < c->nthemes; i++) {
+        if (c->themes[i].night_only) continue;
+        if (!strcmp(c->themes[i].label, "DEFAULT")) return (u8)i;
+        if (first < 0) first = i;
+    }
+    return first >= 0 ? (u8)first : (u8)PARTY_NONE;
+}
+
+void party_night_set(FsState *st, const SessionContent *c, bool night)
+{
+    PartyState *pa = &st->party;
+    st->room.night = night ? 1 : 0;
+    if (night || !c) return;
+    if (pa->theme < c->nthemes && !session_theme_offered(st, c, pa->theme)) {
+        pa->theme = party_day_theme(c);
+        rot_mark(pa, pa->theme);
+    }
+    if (pa->next_theme < c->nthemes && !session_theme_offered(st, c, pa->next_theme)) pa->next_theme = pa->theme;
+}
+
 bool party_theme_select(FsState *st, const SessionContent *c, u8 theme)
 {
-    if (st->phase == SESSION_MATCH || !c || theme >= c->nthemes || !session_theme_offered(st, c, theme)) return false;
+    if (!party_theme_phase(st) || !c || theme >= c->nthemes || !session_theme_offered(st, c, theme)) return false;
     PartyState *pa = &st->party;
     pa->theme = theme;
     rot_mark(pa, theme);

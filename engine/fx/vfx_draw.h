@@ -86,6 +86,9 @@ typedef struct VfxState {
     // VFX_PROG_EFT: tex2's (wrap23[0]) and tex3's (wrap23[1]) own wrap when bit 4 is set: s in bits 0-1 and t in 2-3, 0 clamp, 1 repeat, 2 mirror
     // (Smash Ultimate's per-sampler wrap bytes; without bit 4 they wrap as the flags say)
     u8 wrap23[2];
+    // tex's own wrap when bit 4 is set, coded as wrap23 (s bits 0-1, t 2-3: 0 clamp, 1 repeat, 2 mirror); without bit 4 the flags say (a Smash Ultimate
+    // sampler repeated along one axis and clamped along the other: Donkey Kong's ground-pound wall, whose top edge repeated as a band above it)
+    u8 wrap0;
     u32 tev_src;
     u32 tev[4][2];
     // A soft particle (NintendoWare's fragment soft fade; Smash Ultimate's record byte 0x994 = 2 with the width at 0x5F4): the alpha x

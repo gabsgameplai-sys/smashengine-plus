@@ -42,6 +42,7 @@ SHELL_DIR = os.path.join(REPO, 'data', 'menu_music')       # their files (gitign
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page')
 SAMPLES = os.path.join(REPO, 'data', 'themes')   # the shipped themes: listed after the folder's, as the app and the
 SAMPLE = 'sample:'                               # skin studio do, keyed "sample:<folder>" and edited in place
+SAMPLES_NIGHT = os.path.join(REPO, 'data_night', 'themes')   # the night pack's (the night-only themes: FRONTEND "The night pack")
 GAMES = ['ssb64', 'melee', 'brawl', 'sm4sh', 'ultimate']
 GAME_LABELS = {'ssb64': 'SSB64', 'melee': 'Melee', 'brawl': 'Brawl', 'sm4sh': 'Smash 4', 'ultimate': 'Ultimate'}
 AUDIO_EXT = ('.wav', '.ogg', '.opus', '.mp3')
@@ -321,23 +322,27 @@ class Content(themeedit.ThemeEditor, musicpool.MusicPool):
 
     def theme_dirs(self):
         """Every theme the API edits (the content folder's and the shipped ones)."""
-        return self.scan_themes(self.root) + [SAMPLE + d for d in self.scan_themes(SAMPLES)]
+        return self.scan_themes(self.root) + [SAMPLE + d for d in self.scan_samples()]
+
+    def scan_samples(self):
+        """The shipped themes' folders: data/themes' and the night pack's (data_night/themes)."""
+        return sorted(set(self.scan_themes(SAMPLES)) | set(self.scan_themes(SAMPLES_NIGHT)))
 
     def listed_themes(self):
         """The themes the pages list (2026-12-22, the player: only those of the shipped list): the shipped ones (data/themes), and a
         content-folder theme only where its folder is a shipped theme's. hidden_themes() names the others (never deleted here)."""
-        shipped = self.scan_themes(SAMPLES)
+        shipped = self.scan_samples()
         return [d for d in self.scan_themes(self.root) if d in shipped] + [SAMPLE + d for d in shipped]
 
     def hidden_themes(self):
-        shipped = set(self.scan_themes(SAMPLES))
+        shipped = set(self.scan_samples())
         return [d for d in self.scan_themes(self.root) if d not in shipped]
 
     def theme_path(self, folder):
         """A theme key's folder on disk."""
         if folder.startswith(SAMPLE):
             name = folder[len(SAMPLE):]
-            base = SAMPLES
+            base = SAMPLES_NIGHT if not os.path.isdir(os.path.join(SAMPLES, name)) and os.path.isdir(os.path.join(SAMPLES_NIGHT, name)) else SAMPLES
         else:
             name, base = folder, self.root
         if not re.fullmatch(r'[^/\\:]+', name) or name.startswith('.'):

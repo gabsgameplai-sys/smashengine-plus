@@ -219,6 +219,9 @@ int main(void)
     {   // ULT-ENTRY-FX (claims ult.vfx.plane-emitter-k6-standing, ult.vfx.sprite-ramp-mask): a solid kind 6 model stands, a flat one lies down; the ramps by name
         CHECK(!ult_vfx_k6_lays(20.0F, 10.0F));   // (a capsule-like cylinder, SAMUS_ENTRY glass1: as deep as it is wide)
         CHECK(ult_vfx_k6_lays(0.0F, 25.0F) && ult_vfx_k6_lays(0.4F, 25.0F) && !ult_vfx_k6_lays(0.6F, 25.0F));
+        CHECK(ult_vfx_k6_lays3(45.0F, 9.6F, 45.0F));    // (DONKEY_SPIN_WIND's ring, flat in its x-z plane: laid, claim ult.vfx.plane-emitter-k6-xz-ring)
+        CHECK(!ult_vfx_k6_lays3(10.0F, 20.0F, 10.0F));  // (the capsule: taller than wide, stands)
+        CHECK(ult_vfx_k6_lays3(25.0F, 25.0F, 0.2F));    // (flat in x-y: laid, as ult_vfx_k6_lays)
         CHECK(ult_vfx_ramp_tex("ef_cmn_grade07") && ult_vfx_ramp_tex("ef_cmn_grade00") && !ult_vfx_ramp_tex("ef_cmn_line17") && !ult_vfx_ramp_tex(NULL));
     }
     {   // PB-U-FXFIX (claim ult.vfx.ptcl): emission by the record. 0x808 is the interval between emissions, not a start delay; 0x7F4 is the first frame

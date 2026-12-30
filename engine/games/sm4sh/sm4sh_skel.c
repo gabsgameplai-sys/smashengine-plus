@@ -245,11 +245,13 @@ bool sm4sh_pose_local(const World *w, const Entity *e, BonePose *b)
         memcpy(s, e->pose.bone, sizeof(BonePose) * n);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
-    } else if (x->blend_n < x->blend_b && bm && bm->clip) {
+    } else if (x->blend_n < x->blend_b && bm && bm->clip && !(c->flip && x->blend_lr != x->model_lr)) {
+        // (a mirroring fighter's source placed at the other facing is not blended from: its new motion shows its own pose at once. Blended,
+        // Mario's Turn -> Wait swung his body round toward the camera and back, the playtest's turn flicker; claim sm4sh.anim.mirror-blend-none)
         BonePose s[SM_MAX_BONES];
         motion_pose(w, e, x->blend_motion, x->blend_frame, s);
         // a source placed at the other facing, for a fighter that turns rather than mirrors
-        if (x->blend_lr != x->model_lr && !c->flip) pose_turn(c, s);
+        if (x->blend_lr != x->model_lr) pose_turn(c, s);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
     }

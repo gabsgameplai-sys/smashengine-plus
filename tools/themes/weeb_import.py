@@ -35,7 +35,7 @@ on the character select's grid:
 A character whose picture is missing is skipped (the next one takes its place); one the plan lists twice is used once, as its first
 planned (`in_slot_range`) entry, else its first.
 
-Writes under DIR (default data/themes/weeb_trash/media, gitignored: the pictures are third-party and never committed):
+Writes under DIR (default data_night/themes/weeb_trash/media, gitignored: the pictures are third-party and never committed):
   img/<mal_id>.jpg   the character's picture, copied as is
   art.toml           one [[art]] block per costume and body: game, fighter id and its kind in that game, costume index, character, series,
                      MyAnimeList id (the attribution card's link https://myanimelist.net/character/<id>), image. The engine reads this.
@@ -208,7 +208,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("plan")
     ap.add_argument("maldir")
-    ap.add_argument("--out", default=os.path.join(ROOT, "data", "themes", "weeb_trash", "media"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "data_night", "themes", "weeb_trash", "media"))
     ap.add_argument("--fighters", default=os.path.join(ROOT, "data", "fighters.toml"))
     ap.add_argument("--roster", default=os.path.join(ROOT, "data", "css", "roster_order.txt"))
     ap.add_argument("--seed", type=int, default=1)

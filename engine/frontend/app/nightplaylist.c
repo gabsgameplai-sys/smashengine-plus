@@ -16,7 +16,8 @@ static bool s_loaded;
 static const char *file_path(void)
 {
     static char b[1100];
-    snprintf(b, sizeof b, "%s/victory/night/playlists.toml", sm_data_dir());
+    char d[1024];
+    snprintf(b, sizeof b, "%s/playlists.toml", sm_night_path("victory/night", d, sizeof d));   // (the night pack's: sm_path.h)
     return b;
 }
 

@@ -52,7 +52,7 @@ typedef struct UvInst UvInst;
 #endif
 static const UvInst *s_up_path;
 static u32 s_up_k;
-static f32 s_up_wu = 5.0F;   // world units -> effect units (UltVfx.unit)
+static f32 s_up_wu = 1.0F;   // world units -> the units an emission by distance counts (1 / the request's size; claim ult.vfx.emit-distance-units)
 static f32 s_up_lrate = 1.0F;   // the particle lives' factor (UvInst.lrate on the emitters it reaches; claim ult.vfx.life-rate)
 
 

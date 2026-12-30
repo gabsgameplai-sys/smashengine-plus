@@ -60,14 +60,12 @@ static bool pic_load(BdPics *b, const char *path, s32 cols, s32 rows, s32 frames
     return true;
 }
 
-// The folder holding the pictures: the shipped samples', then the user's content folder's.
+// The folder holding the pictures: the shipped samples', the night pack's (sm_path.h), then the user's content folder's.
 static bool find_dir(const char *folder, char *out, size_t n)
 {
-    char base[1024];
-    const char *roots[2] = { theme_sample_dir(base, sizeof base), NULL };
-    char ubase[1024];
-    roots[1] = theme_user_dir("", ubase, sizeof ubase);
-    for (int i = 0; i < 2; i++) {
+    char base[1024], nbase[1024], ubase[1024];
+    const char *roots[3] = { theme_sample_dir(base, sizeof base), theme_night_dir(nbase, sizeof nbase), theme_user_dir("", ubase, sizeof ubase) };
+    for (int i = 0; i < 3; i++) {
         if (!roots[i] || !roots[i][0]) continue;
         snprintf(out, n, "%s/%s/media/img", roots[i], folder);
         SDL_PathInfo info;

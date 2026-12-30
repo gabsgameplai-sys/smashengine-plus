@@ -1813,10 +1813,11 @@ static void theme_names_refresh(App *a)
 // gamedata (every content it assembles offers them) and to netplay (what this peer has, for the exchange).
 static void themes_load(App *a, const char *user_dir)
 {
-    char ud[1024], sd[1024];
-    const char *dirs[2] = { theme_user_dir(user_dir, ud, sizeof ud), theme_sample_dir(sd, sizeof sd) };
+    char ud[1024], sd[1024], nd[1024];
+    // (the night pack's night-only themes too, when it is here: sm_path.h; "" skipped)
+    const char *dirs[3] = { theme_user_dir(user_dir, ud, sizeof ud), theme_sample_dir(sd, sizeof sd), theme_night_dir(nd, sizeof nd) };
     const u64 hashed0 = sm_cache_stats().files_hashed;
-    theme_lib_scan(&a->themes, dirs, 2);
+    theme_lib_scan(&a->themes, dirs, 3);
     const u64 hashed = sm_cache_stats().files_hashed - hashed0;   // (files read for their hashes: none on a warm launch, sm_cache_file_hash)
     // the song library (FRONTEND §3.12 "Song metadata"): the picked game tracks' titles and art
     char serr[200];
@@ -1968,7 +1969,9 @@ static void rotation_view(App *a, ShellSession *ss)
             ss->rot_name[ss->rot_n] = rc->themes[i].label;
             rotation_entry(a, ss, rc->themes[i].id);
             if (rc->themes[i].night_only) ss->rot_night |= 1u << k;
-            if (rs->st.party.theme == i) ss->rot_now |= 1u << k;
+            // (a pick not stamped yet, or held over the match: the ring shows it already)
+            const u8 mine = a->np ? (a->np->host ? a->np->theme_req : 0) : a->theme_req, held = mine ? mine : rs->st.room.theme_req;
+            if (held ? held - 1 == i : rs->st.party.theme == i) ss->rot_now |= 1u << k;
             if (!settings_theme_off(&a->settings, rc->themes[i].label) && !((ss->rot_soon >> k) & 1u)) allow |= 1u << i;   // (a placeholder: never shuffled to)
             ss->rot_n++;
         }
@@ -2765,8 +2768,9 @@ static void rf_chart_arm(App *a, u64 tick)
 
 // --- the theme-switch test's hooks (dev: tools/test_app_theme_switch.py; FRONTEND "The theme switch") ---------------------
 // $SM_THEME_AT="PHASE:VISIT:TICKS:NAME;...": the shell's theme list picks theme NAME (its display or folder name) TICKS session ticks into
-// phase PHASE (css, stage, loading, results) while the session's match count is VISIT (0 the first select screen, 1 its match's results
-// and the select screen after them, ...), as a player picking it in SETTINGS > THEME would (a->theme_req). $SM_THEME_STATE="PHASE:VISIT:TICKS,
+// phase PHASE (css, stage, loading, match, results) while the session's match count is VISIT (0 the first select screen, 1 its match, its
+// results and the select screen after them, ...), as a player picking it in the shell's theme list would (a->theme_req); NAME @day or
+// @night asks for day or night as the shell's buttons would (a->night_req). $SM_THEME_STATE="PHASE:VISIT:TICKS,
 // ...": at those points every theme-derived value the app holds goes to the log as one line, "themestate PHASE:VISIT:TICKS: ...", and with
 // $SM_THEME_STATE_SHOT=PREFIX the frame to PREFIX_PHASE_VISIT_TICKS.png; $SM_THEME_STATE_QUIT=1 ends the run once every point is logged. A fresh
 // start on the same theme must log the same values.
@@ -2819,10 +2823,10 @@ static bool theme_point_now(const FSession *s, const ThemePoint *p)
 }
 static void theme_script(App *a, const FSession *s)
 {
-    static ThemePoint pt[16];
+    static ThemePoint pt[64];
     static s32 n = -1;
     if (n < 0) {
-        n = theme_points("SM_THEME_AT", pt, 16, true);
+        n = theme_points("SM_THEME_AT", pt, 64, true);
         if (n > 0 && s && s->content) {
             char l[1024] = "";
             for (s32 k = 0; k < s->content->nthemes; k++) snprintf(l + strlen(l), sizeof l - strlen(l), "%s%s", k ? ", " : "", s->content->themes[k].label);
@@ -2832,6 +2836,11 @@ static void theme_script(App *a, const FSession *s)
     for (s32 i = 0; i < n && s && s->content; i++) {
         if (!theme_point_now(s, &pt[i])) continue;
         pt[i].done = true;
+        if (!strcmp(pt[i].name, "@day") || !strcmp(pt[i].name, "@night")) {   // (the shell's DAY / NIGHT, as SHELL_ACT_NIGHT in a local session)
+            SDL_Log("themes: SM_THEME_AT %s:%u:%llu asks for %s", kPhaseKeys[pt[i].phase], (unsigned)pt[i].visit, (unsigned long long)pt[i].ticks, pt[i].name + 1);
+            a->night_req = pt[i].name[1] == 'n' ? 2 : 1;
+            continue;
+        }
         s32 found = -1;
         for (s32 k = 0; k < s->content->nthemes && found < 0; k++) {
             const Theme *t = theme_lib_find(&a->themes, s->content->themes[k].id);
@@ -2980,6 +2989,7 @@ static void local_tick(App *a)
     // the ready frame once they are there (the stage select loads nothing yet).
     bool ready = match_ready(a, s, true);
     s32 kind = fsession_barrier_kind(s);
+    theme_script(a, s);   // ($SM_THEME_AT, dev: a pick in a barrier waits for its end, as the shell's does)
     if (kind) {
         memset(&in[0], 0, sizeof in[0]);
         if (kind == 1 || ready) in[0] = kind == 3 && challenger_cant() ? pad_sys_ready_cant() : pad_sys(PAD_SYS_READY);
@@ -2990,7 +3000,6 @@ static void local_tick(App *a)
             a->night_req = 0;
             if (night != session_night(&s->st)) in[0] = pad_sys_night(night);
         }
-        theme_script(a, s);   // ($SM_THEME_AT, dev)
         if (a->theme_req && !a->replay.on && s->st.phase != SESSION_MATCH && !pad_sys_code(&in[0])) {   // the shell's theme list: the room's theme, now
             const u8 theme = (u8)(a->theme_req - 1);
             a->theme_req = 0;
@@ -4179,7 +4188,8 @@ static bool vmask_setup(App *a, char *err, size_t errlen)
 // ($SM_NIGHT=1, dev: night whatever the settings say; a --quick session starts before the settings are read)
 static void night_flag(App *a)
 {
-    const bool night = a->settings.night || (SDL_getenv("SM_NIGHT") && atoi(SDL_getenv("SM_NIGHT")));
+    // (no night pack on this machine, sm_path.h: day, the setting kept as it is in the file)
+    const bool night = (a->settings.night || (SDL_getenv("SM_NIGHT") && atoi(SDL_getenv("SM_NIGHT")))) && sm_night_pack();
     a->content.flags = (a->content.flags & ~(u32)SESSION_CONTENT_NIGHT) | (night ? (u32)SESSION_CONTENT_NIGHT : 0u);
 }
 
@@ -4400,6 +4410,7 @@ static bool session_start_net(App *a, const NetplayConfig *nc_in, char *err, siz
     if (a->local || a->np) return false;
     night_flag(a);
     NetplayConfig nc = *nc_in;
+    nc.no_night_pack = !sm_night_pack();   // (our HELLO says so: the room stays at day while we are in it, netplay_night_blocked)
     if (a->log_dir[0]) {   // every session recorded (unless --record names a file), a latched desync dumped, NETSTATS every 5 s
         if (!nc.record_path) nc.record_dir = a->log_dir;
         nc.desync_dir = a->log_dir;
@@ -5092,8 +5103,11 @@ static void frame_work(App *a, FSession *s)
     if (!skinstudio_is_open()) {   // the room theme's costume rules (FRONTEND §3.18): presentation only (the studio sets its own)
         const ThemeDef *td = themeplay_def(app_audio_theme(a->audio));
         models_set_costume_theme(a->models, td ? td->costume : NULL, td ? td->ncostume : 0);
-        // the suits and the glasses (suitdraw.h): the playing theme's props, else the room's first theme's (no audio: a headless run)
-        const Theme *rt = !td && a->tset ? theme_lib_find(&a->themes, a->tset->first) : NULL;
+        // the suits and the glasses (suitdraw.h): the playing theme's props, else (no audio: a headless run) the room's theme's while it
+        // may appear (room_theme_def: none for a night-only one by day), before a session the first theme's
+        const ThemeDef *rdef = !td && s ? room_theme_def(a, s) : NULL;
+        const SessionTheme *rst = rdef ? party_theme(&s->st, s->content) : NULL;
+        const Theme *rt = rst ? theme_lib_find(&a->themes, rst->id) : !td && !s && a->tset ? theme_lib_find(&a->themes, a->tset->first) : NULL;
         const ThemeDef *pd = td ? td : rt ? &rt->def : NULL;
         char tfolder[512] = "";
         if (td) themeplay_folder(app_audio_theme(a->audio), tfolder, sizeof tfolder);
@@ -5290,7 +5304,7 @@ static void shell_menu_music(App *a)
     was_shell = is_shell;
     const char *off = SDL_getenv("SM_MENU_MUSIC");
     app_audio_menu_music(a->audio, !app_session(a) && !a->np && !studio_up() && a->shell.open && !(off && !strcmp(off, "0")), games,
-                         a->settings.night);
+                         a->settings.night && sm_night_pack());   // (no night pack: the day songs only)
 }
 
 // --- attribution cards (credits.h) -------------------------------------------------------------------------------------------
@@ -6461,19 +6475,25 @@ static void render(App *a, f32 alpha, const char *capture_path)
     ss.themes = a->theme_names;
     ss.nthemes = a->ntheme_names;
     {   // the shell's day / night button (FRONTEND §3.10 "Day and night"): the session's value where there is one, the setting's before it
-        ss.night = a->settings.night;
+        ss.night = a->settings.night && sm_night_pack();
+        ss.no_night_pack = !sm_night_pack();
         ss.night_mode = SHELL_NIGHT_SETTING;
         if (a->np) {   // a room: the host asks, everyone else reads (the lobby has no session yet: read-only at the host's value)
             const FSession *ns = netplay_fsession(a->np);
             const bool host = a->np->host && !netplay_watching(a->np) && ns;
             ss.night_mode = host ? SHELL_NIGHT_HOST : SHELL_NIGHT_READ;
-            ss.night = ns ? session_night(&ns->st) : (a->content.flags & SESSION_CONTENT_NIGHT) != 0;
+            ss.night = ns ? (ns->st.room.night_req ? ns->st.room.night_req == 2 : session_night(&ns->st)) : (a->content.flags & SESSION_CONTENT_NIGHT) != 0;   // (one held over the match: shown)
             bool pend;
             if (host && netplay_night_pending(a->np, &pend)) ss.night = pend;
+            static char block[64];   // (someone in the room lacks the night pack: the host's NIGHT greyed, who it is under it)
+            if (host && netplay_night_blocked(a->np, block, sizeof block)) ss.night_block = block;
         } else if (a->local) {
             ss.night_mode = SHELL_NIGHT_LOCAL;
-            ss.night = a->night_req ? a->night_req == 2 : session_night(&a->local->st);
+            ss.night = a->night_req ? a->night_req == 2 : a->local->st.room.night_req ? a->local->st.room.night_req == 2 : session_night(&a->local->st);
         }
+        // ($SM_SHELL_NIGHT_BLOCK=<line>, dev: the host's blocked NIGHT drawn in any session that may change the mode, for captures)
+        const char *fake = SDL_getenv("SM_SHELL_NIGHT_BLOCK");
+        if (fake && fake[0] && ss.night_mode != SHELL_NIGHT_READ && ss.night_mode != SHELL_NIGHT_SETTING) ss.night_block = fake;
     }
     rotation_view(a, &ss);
     SessionSong song = { 0 };   // the song heard now, for the shell's audio panel: the theme's, else the game's stage music
@@ -8582,6 +8602,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         rhgm_init(&a->rhg, rud, a->headless || a->shot_path != NULL);
         fsession_set_stage_hook(rhg_stage_hook, a);
     }
+    // The night pack (sm_path.h; FRONTEND §3.10 "The night pack"): looked for once, here, before anything reads it
+    if (sm_night_pack()) SDL_Log("night pack: found, %d files (%s)", (int)sm_night_pack_files(), sm_night_dir());
+    else SDL_Log("night pack: absent (%s%s): night mode hidden", sm_night_dir(),
+                 sm_night_pack_check(sm_night_dir(), NULL) < 0 ? ": its night.toml is not format " SM_NIGHT_PACK_FORMAT_S : "");
     // UI themes before the content (it offers them): the folder from --themes-dir or the settings
     if (!no_themes) {
         LocalSettings ts = settings_default();

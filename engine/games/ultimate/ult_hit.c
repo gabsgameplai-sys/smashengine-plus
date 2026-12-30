@@ -1533,6 +1533,14 @@ void ult_trace_hits(const World *w, const Entity *e, FILE *o)
     fputs("]", o);
 }
 
+// ref: the game's catch test (native, not read): Mario's grab whiffs on a Fox in DOWN (the bounce, 520) and in DOWN_WAIT (600) and catches him at the
+// same distance once he stood up (830): hits_grab_down, hits_grab_down_bound. The other lying statuses follow by analogy (claim ult.grab.down-immune)
+bool ult_lying_uncatchable(const Entity *e)
+{
+    const s32 st = ult_cext(e)->status;
+    return (st >= 0x50 && st <= 0x55) || st == 0x5A;
+}
+
 u32 ult_body_status(const Entity *e)
 {
     const HitBody *b = &e->hit.body;

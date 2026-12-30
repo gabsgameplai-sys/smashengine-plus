@@ -7,6 +7,7 @@
 #include "sm4sh_ptcl.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -2102,13 +2103,35 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     }
 }
 
+// dev: $SM_S4FX_EMIT=a,b draws only the emitters whose "set/emitter" name contains one of these (one emitter at a time against the game's frame)
+static bool emit_wanted(const Inst *in, u32 k)
+{
+    static int init;
+    static const char *only;
+    if (!init) init = 1, only = getenv("SM_S4FX_EMIT");
+    if (!only || !*only) return true;
+    S4EftEmitterInfo info;
+    char nm[160];
+    if (!s4eft_emitter_info(in->bank, in->set, k, &info)) return false;
+    snprintf(nm, sizeof nm, "%s/%s", s4eft_set_name(in->bank, in->set), info.name ? info.name : "");
+    for (const char *a = only; *a;) {
+        const char *c = strchr(a, ',');
+        const size_t n = c ? (size_t)(c - a) : strlen(a);
+        char tok[96];
+        snprintf(tok, sizeof tok, "%.*s", (int)(n < sizeof tok - 1 ? n : sizeof tok - 1), a);
+        if (tok[0] && strstr(nm, tok)) return true;
+        a += n + (c ? 1 : 0);
+    }
+    return false;
+}
+
 void s4ptcl_draw(const S4Ptcl *p, u32 only, const VfxView *view, VfxDrawList *dl, S4PtclTexFn tex, void *user)
 {
     for (u32 i = 0; p && i < p->ninst; i++) {
         const Inst *in = &p->inst[i];
         if (only && in->handle != only) continue;
         for (u32 k = 0; k < in->nem; k++)
-            if (in->em[k].alive) em_draw(p, in, &in->em[k], view, dl, tex, user);
+            if (in->em[k].alive && emit_wanted(in, k)) em_draw(p, in, &in->em[k], view, dl, tex, user);
     }
 }
 

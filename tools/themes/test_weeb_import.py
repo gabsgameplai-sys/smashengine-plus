@@ -92,13 +92,14 @@ for g, cell in (("brawl", "pokemon_trainer"), ("ultimate", "pokemon_trainer"), (
 assert not NOT_PICKS & {a["fighter"] for a in t}
 
 # the theme's committed file: valid TOML, the partner prop (the shirt's before 2026-12-21) with a known look, not a placeholder, no personal path
-d = os.path.join(ROOT, "data", "themes", "weeb_trash")
+d = os.path.join(ROOT, "data_night", "themes", "weeb_trash")
 th = tomllib.load(open(os.path.join(d, "theme.toml"), "rb"))
 assert th["name"] == "WEEB TRASH" and not th.get("placeholder") and th["props"][0]["kind"] == "shirt" and th["props"][0]["mode"] == "decal"
 assert th["props"][0].get("look", "scene") in ("plain", "scene", "glow", "graded", "shadow", "fog", "ghost", "sticker")   # (partner.c kPartnerLookName)
 assert "/Users/" not in open(os.path.join(d, "theme.toml")).read()
 # the theme library must hold every shipped theme folder (THEME_MAX_LIB): past it the alphabetically last ones silently vanish from the picker
 cap_lib = int(re.search(r"#define THEME_MAX_LIB (\d+)", open(os.path.join(ROOT, "engine", "frontend", "theme.h")).read()).group(1))
-shipped = [x for x in os.listdir(os.path.join(ROOT, "data", "themes")) if os.path.isfile(os.path.join(ROOT, "data", "themes", x, "theme.toml"))]
+shipped = [x for t in ("data", "data_night") for x in os.listdir(os.path.join(ROOT, t, "themes"))
+           if os.path.isfile(os.path.join(ROOT, t, "themes", x, "theme.toml"))]   # (the day folder's and the night pack's)
 assert len(shipped) + 8 <= cap_lib, (len(shipped), cap_lib)   # (room left for the player's own)
 print("weeb_import: ok")

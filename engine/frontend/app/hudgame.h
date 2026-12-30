@@ -105,6 +105,10 @@ bool hudgame_hud(const FSession *s, const struct HudView *v, const HudPlayer *p,
 // The fighter's game's own over-head tag at the head point (x, y in UI units, the point hud.c computes); false: that game has
 // no tag art loaded (hud.c then draws its text tag). Each fighter wears its own game's tag (e->game), as the panels follow it.
 bool hudgame_tag(const FSession *s, const struct HudView *v, const Entity *e, s32 port, bool cpu, f32 x, f32 y, UiDrawList *dl);
+// A tag's head point in the UI space: `over` game units above the fighter's highest placed hurtbox (the collision diamond's top
+// without one), on the drawn position (Smash 4's and Ultimate's tags: their arrows follow the head, claims sm4sh.hud.tag-height,
+// ult.hud.tag-height).
+Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e, f32 over);
 
 // A tag that shows only after the fighter has stood still a while, as SSB64's and Melee's do (SSB64 FTStruct.playertag_wait, Melee
 // Fighter.x209A): a status sets a wait on entry (or keeps the one running, or clears it), the wait counts down a frame at a time to

@@ -23,26 +23,37 @@ __pycache__/
 tools/windows/.dl-secret
 
 # the user's own victory-screen media (night images and jingles, stock pictures) and rendered narrator clips (tools/voice/render_voice.py)
-data/victory/night/images/
-data/victory/night/jingles/
+data_night/victory/night/images/
+data_night/victory/night/jingles/
+data/victory/night/
 data/victory/stock/
-data/victory/voice/*/
+data_night/victory/voice/*/
+data/victory/voice/
 # encoder logs and merge leftovers
 x264_2pass.log*
 *.orig
 cfg.txt
 
 # the MLG theme's media (tools/themes/mlg_import.py fills it from the player's own files)
-data/themes/mlg/media/
+data_night/themes/mlg/media/
 # the album art tools/music/musictool.py's page saves into a theme's art/ (third-party pictures, never committed)
 data/themes/*/art/
+data_night/themes/*/art/
 # the Downward Spiral DMCA theme's media (tools/themes/dmca_import.py fills it from the player's own files)
-data/themes/downward_spiral_dmca/media/
+data_night/themes/downward_spiral_dmca/media/
 # the WEEB TRASH theme's media and art list (tools/themes/weeb_import.py fills it from the player's picks and image cache)
-data/themes/weeb_trash/media/
+data_night/themes/weeb_trash/media/
+# (the night-only themes' media where it was before the night pack: tools/ship/night_move.py moves it into data_night/)
+data/themes/mlg/
+data/themes/downward_spiral_dmca/
+data/themes/weeb_trash/
 
 # the shell's own songs (tools/themes/menu_music_import.py fills it from the player's own files)
 data/menu_music/
+# the night menu songs (menu_music.txt's `night` groups: the night pack's)
+data_night/menu_music/
+# the night-only library songs a night pack carries (tools/ship/ship.sh stages them; never the repo)
+data_night/content/
 
 # the TV channel (tools/themes/tv_import.py fills it from the player's own files; the clips are third-party videos, never committed)
 data/tv/media/

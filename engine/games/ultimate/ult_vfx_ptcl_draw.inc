@@ -182,7 +182,16 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
             f32 pb[3], axb[3][3], kb;
             bool axokb = false;
             if (nofollow && (q->age >= 1.0F || q->ef < 1.0F) && uv_frame_made(in, (u32)q->age, q->ef, pb, axb, &axokb)) {
-                up_frame_ax(u, in, &em, pb, axokb ? axb : NULL, O, M, &kb);
+                // PT1230 (claim ult.vfx.particle-follow-emitter-anim): and the emitter's own animated transform (EAER / EAET / EAES) of that tick too, not of now.
+                // SYS_WHIRLWIND_R's smoke2 (0x753 = 1, an arc of 60 degrees, its emitter turned about y by EAER while it emits for 6 frames) lays its puffs in a ring
+                // round the fighter in the game (Mario's down smash, the draw log's set matrices turn about 67 degrees a frame, sp_mario_nrm_usmash_dsmash 606 .. 612);
+                // with the turn of now every puff stood on the arc's last place, a clump on one side. SM_PTCL_EANOW=1: the emitter of now, as before.
+                static int eanow = -1;
+                if (eanow < 0) eanow = getenv("SM_PTCL_EANOW") != NULL;
+                UpEm emb;
+                const bool anim = !eanow && (m->ea[ULT_EA_ROT] || m->ea[ULT_EA_TRANS] || m->ea[ULT_EA_SCALE]);
+                if (anim) up_emitter(m, fmaxf((f32)in->age - floorf(q->age), 0.0F), &emb);
+                up_frame_ax(u, in, anim ? &emb : &em, pb, axokb ? axb : NULL, O, M, &kb);
                 if (posonly) memcpy(O, O0, sizeof O);
             } else memcpy(O, O0, sizeof O), memcpy(M, M0, sizeof M);
         }

@@ -21,6 +21,11 @@
 //   D. the room's day / night (RoomState.night): the host's content flag seeds it everywhere (the guest's own flag is not used); the host's
 //      request reaches the guest at the same tick (checksums agree through the rollbacks of the lossy link); the guest's request is
 //      refused; a spectator joining later reads the host's current value from the snapshot, then follows the next change from the feed.
+//   E. the night pack (netplay.h "The night pack"): a night room on a night-only theme (two themes: DEFAULT and a night-only one);
+//      a spectator without the pack joins in a match and asks for a seat: at the next tick outside the match the room is at day on
+//      every machine (the host's night frame) and on the first day theme (its theme frame), the host's NIGHT is blocked naming the
+//      spectator, then P3 once seated; it plays, then leaves: night and the night-only theme come back on the two left. Checksums
+//      agree at every confirmed tick throughout.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,6 +71,8 @@ typedef struct Mach {
 static Mach s_m[MACH];
 static s32 s_nm;
 static u64 s_now;
+static const SessionThemeSet *s_cfg_themes;   // (run E: each new machine's UI themes, and whether it lacks the night pack)
+static bool s_cfg_no_night;
 
 // The router: a stream's DATA to the machine playing it, a spectator address's to the machine holding it
 // (seated or not, as the relay keeps it), the log (-1) nowhere.
@@ -119,6 +126,8 @@ static void mach_new(s32 i, s32 me, u8 streams, u8 lanes, u64 seed, bool seat)
     c.on_sum = on_sum;
     c.sum_user = m;
     c.want_seat = seat;
+    c.themes = s_cfg_themes;
+    c.no_night_pack = s_cfg_no_night;
     char err[256];
     m->live = true;
     m->bot_stream = -2;
@@ -403,6 +412,93 @@ static void run_d(void)
     run_free();
 }
 
+static s32 theme_of(const Mach *m)
+{
+    const FSession *fs = m->live && m->np ? netplay_fsession(m->np) : NULL;
+    return fs ? (s32)fs->st.party.theme : -1;
+}
+
+static void run_e(void)
+{
+    printf("E: the night pack: a spectator without it joins a night room, is seated, plays, leaves\n");
+    static SessionThemeSet set;
+    memset(&set, 0, sizeof set);
+    set.n = 2;
+    for (s32 i = 0; i < 2; i++) {
+        SessionTheme *t = &set.t[i];
+        t->id = 0x7E57A000ull + (u64)i;
+        snprintf(t->label, sizeof t->label, "%s", i ? "NIGHTY" : "DEFAULT");
+        t->menu = t->menu_alt = -1;
+        t->night_only = (u8)i;
+    }
+    set.first = set.t[1].id;   // (the host's first theme: the night-only one)
+    s_now = 1000;
+    s_nm = 3;
+    const u32 flags0 = s_content.flags;
+    s_content.flags = flags0 | SESSION_CONTENT_NIGHT;
+    s_cfg_themes = &set;
+    mach_new(0, 0, 2, 3, 0xE0E0ull, false);
+    mach_new(1, 1, 2, 3, 0xE0E0ull, false);
+    s_content.flags = flags0;
+    s_m[2].live = false;
+    bool pre = false, spawned = false, blocked_spec = false, blocked_p3 = false, day_all = false, left = false, back_all = false;
+    bool day_seen = false;
+    u32 day_phase = 0;
+    u64 watch_from = 0, leave_frame = 0;
+    u32 f = 0;
+    char who[64];
+    for (; f < MAX_FRAMES && !back_all; f++) {
+        s_now += f % 3 == 0 ? 17 : 16;
+        for (s32 i = 0; i < 3; i++) mach_frame(&s_m[i], false);
+        Netplay *h = s_m[0].np;
+        FSession *hfs = netplay_fsession(h);
+        if (!hfs) continue;
+        if (!pre && h->s->tick > 30) pre = night_of(&s_m[0]) && night_of(&s_m[1]) && theme_of(&s_m[0]) == 1 && theme_of(&s_m[1]) == 1;
+        if (pre && !spawned && hfs->st.phase == SESSION_MATCH && h->s->tick > hfs->st.phase_tick + 120) {
+            s_cfg_no_night = true;   // (this one lacks the pack)
+            mach_new(2, -1, 0, 3, 0, true);
+            s_cfg_no_night = false;
+            spawned = true;
+        }
+        Netplay *sp = s_m[2].live ? s_m[2].np : NULL;
+        if (sp && !watch_from && sp->phase == NP_PLAYING) watch_from = sp->last_confirmed_tick;
+        if (netplay_night_blocked(h, who, sizeof who)) {
+            if (strstr(who, "SPECTATOR")) blocked_spec = true;
+            if (strstr(who, "P3")) blocked_p3 = true;
+        }
+        if (spawned && !day_seen && !night_of(&s_m[0])) day_seen = true, day_phase = hfs->st.phase;   // (the host's view when day came)
+        if (spawned && !day_all && watch_from && !night_of(&s_m[0]) && !night_of(&s_m[1]) && !night_of(&s_m[2]) &&
+            theme_of(&s_m[0]) == 0 && theme_of(&s_m[1]) == 0 && theme_of(&s_m[2]) == 0)
+            day_all = true;
+        // seated and through a match of its own, back on the select screen: it leaves
+        if (day_all && sp && !left && sp->me == 2 && hfs->st.match_count >= 3 && hfs->st.phase == SESSION_CSS) {
+            netplay_leave(sp);
+            left = true;
+            leave_frame = f;
+        }
+        if (left && !s_m[2].vanished && f > leave_frame + 20) s_m[2].vanished = true;   // (said BYE: silent from here)
+        if (left && night_of(&s_m[0]) && night_of(&s_m[1]) && theme_of(&s_m[0]) == 1 && theme_of(&s_m[1]) == 1 &&
+            s_m[1].np->last_confirmed_tick + 4 >= s_m[1].np->s->tick)
+            back_all = true;
+    }
+    s_cfg_themes = NULL;
+    Netplay *h = s_m[0].np;
+    check(pre, "the room starts at night on its night-only theme on both players");
+    check(spawned && watch_from, "the spectator without the pack joined in a match and caught up");
+    check(blocked_spec, "the host's NIGHT is blocked naming a spectator while it watches");
+    check(day_all, "the room went to day and to the first day theme (DEFAULT) on every machine");
+    check(day_seen && day_phase != SESSION_MATCH, "not in the middle of the match: at the next tick outside it");
+    check(blocked_p3, "once seated the block names it as P3");
+    check(left, "it played a match and left");
+    check(back_all && !netplay_night_blocked(h, NULL, 0), "night and the night-only theme came back on the two left");
+    u64 n01 = 0, l01 = 0, n02 = 0, l02 = 0;
+    check(agree(&s_m[0], &s_m[1], 1, &n01, &l01), "host and guest agree at every confirmed tick through both changes");
+    check(watch_from && agree(&s_m[0], &s_m[2], watch_from, &n02, &l02), "the spectator (then player) agrees with the host from its snapshot on");
+    printf("  %u frames; compared %llu / %llu ticks; matches %u\n", f, (unsigned long long)n01, (unsigned long long)n02,
+           netplay_fsession(h) ? netplay_fsession(h)->st.match_count : 0u);
+    run_free();
+}
+
 int main(int argc, char **argv)
 {
     const char *rom = SM_IMAGE_SSB64();
@@ -426,6 +522,7 @@ int main(int argc, char **argv)
     run_b();
     run_c();
     run_d();
+    run_e();
     asset_cache_free(&s_cache);
     printf(s_fail ? "FAIL (%d)\n" : "ok\n", s_fail);
     return s_fail != 0;

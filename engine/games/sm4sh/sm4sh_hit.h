@@ -72,6 +72,9 @@ void sm4sh_hit_spawn(World *w, Entity *e);
 void sm4sh_hit_place(World *w, Entity *e);
 // The whole-body status (0..3).
 u32 sm4sh_body_status(const Entity *e);
+// A fighter lying on the floor (DownBound, DownWait, DownWaitContinue, DownDamage): no plain grab catches it (claim sm4sh.grab.down-immune;
+// mech_grab_down_mario).
+bool sm4sh_lying_uncatchable(const Entity *e);
 // Trace fields: hitboxes, hurtboxes, body, shield; and the tick's events.
 void sm4sh_trace_hits(const World *w, const Entity *e, FILE *o);
 void sm4sh_trace_events(const World *w, FILE *o);

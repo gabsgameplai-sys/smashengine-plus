@@ -40,7 +40,7 @@ static void hs_send_to(Handshake *h, s32 dest) {
     ss_w32(b, HS_MAGIC);
     b[4] = HS_VER;
     b[5] = (u8)h->me;
-    b[6] = 0;   // (reserved: once the asset mode)
+    b[6] = h->flags;   // (HS_FLAG_*; once the asset mode)
     b[7] = h->heard;
     ss_w64(b + 8, h->build_id);
     ss_w64(b + 16, h->content.hash);
@@ -73,6 +73,7 @@ void hs_recv(Handshake *h, const u8 *b, u32 len) {
     h->their_delay_pick[p] = len >= HS_SIZE_V2 ? b[33] : HS_DELAY_NONE;
     h->their_rtt[p] = len >= HS_SIZE_V2 ? ss_r16(b + 34) : (u16)HS_RTT_NONE;
     h->their_drop_s[p] = len >= HS_SIZE ? b[36] : 0;
+    h->their_flags[p] = b[6];
     hs_judge(h, p);
     // Answer at once when they haven't heard us yet, or when we're finished (their final ack may
     // have been lost and we no longer poll).

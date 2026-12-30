@@ -50,7 +50,7 @@ int main(void)
     CHECK(parse("[[cue]]\non = \"hit\"\nfiles = [\"x.ogg\"]\nreplace = maybe\n", err) && strstr(err, "line 4"), "a bad bool: %s", err);
     // the committed pack
     char path[512];
-    snprintf(path, sizeof path, "%s/data/themes/mlg/pack.toml", SM_SOURCE_DIR);
+    snprintf(path, sizeof path, "%s/data_night/themes/mlg/pack.toml", SM_SOURCE_DIR);
     FILE *f = fopen(path, "rb");
     if (f) {
         char *txt = calloc(1, 1 << 20);

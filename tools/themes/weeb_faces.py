@@ -4,7 +4,7 @@
     python3 tools/themes/weeb_faces.py --face-model ONNX --head-model ONNX [--fetch] [--chain face,head,cascade,matte]
                                        [--model XML] [--media DIR] [--out FILE] [--only GLOB] [--sheet DIR]
 
-Reads DIR/art.toml (default data/themes/weeb_trash/media) and every picture it names, finds each one's face and writes DIR/faces.toml
+Reads DIR/art.toml (default data_night/themes/weeb_trash/media) and every picture it names, finds each one's face and writes DIR/faces.toml
 beside them (or --out FILE): one line per picture, its face box as fractions of the picture (x, y of the top-left corner, w, h), and how it
 was found:
 
@@ -235,7 +235,7 @@ def sheet(cv2, np, out_dir, name, items, cols=8, cell=220):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--media", default=os.path.join(ROOT, "data", "themes", "weeb_trash", "media"))
+    ap.add_argument("--media", default=os.path.join(ROOT, "data_night", "themes", "weeb_trash", "media"))
     ap.add_argument("--chain", default="face,head,cascade", help="the detectors in order: face, head, cascade, matte (default face,head,cascade;"
                     " cascade is skipped without --model)")
     ap.add_argument("--face-model", default="", help="DeepGHS face_detect_v1.4_s model.onnx")

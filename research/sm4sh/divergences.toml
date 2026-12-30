@@ -62,10 +62,17 @@ scenarios = ["sm4sh.movement_fox", "sm4sh.edges_fox", "sm4sh.platforms_fox", "sm
 
 [[divergence]]
 id = "sm4sh.anim.mirror-blend"
-behaviour = "A mirroring fighter's motion blend whose source was shown at the other facing (Mario's Turn -> WalkFast)."
-ours = "The source pose is used as is: only fighters that turn get their blend source turned (claim sm4sh.anim.turn-blend). Mario's Turn -> WalkFast in edges_mario is up to 1.26 off for the blend's 4 ticks."
-reason = "likely a left/right mirror of the source pose (bone pairs and their axis conventions), not worked out from one traced case"
+behaviour = "Mario's Turn -> WalkFast in edges_mario (317 .. 320, 714 .. 717): the hurtboxes up to 1.26 off over the blend's 4 ticks."
+ours = "The blend across the facing change itself is the game's since S4-TURN (claim sm4sh.anim.mirror-blend-none: no blend there); these ticks are a later blend at one facing (WalkMiddle -> WalkFast), which none of the source rules tried (as is, turned, reflected, none) changes."
+reason = "likely the walk-class blend's source (sm4sh.motion.walk-class-blend), not a mirror; not worked out"
 scenarios = ["sm4sh.edges_mario"]
+
+[[divergence]]
+id = "sm4sh.anim.turn-blend-wait"
+behaviour = "Meta Knight's, Yoshi's and the Mii Swordfighter's Turn -> Wait (Smash 4's turning fighters, the blend source turned 180 degrees by claim sm4sh.anim.turn-blend)."
+ours = "The blend's first ticks stand 2.8 (Yoshi), 3.7 (the Mii Swordfighter) and 6.7 (Meta Knight) from the body drawn on Turn's last tick, where the Wait's own pose stands 0.5 .. 4.2: the body swings on the blend's first ticks (ctest sm4sh_turn_facing reports them as KNOWN). Meta Knight's Turn -> Walk with the same rule fits his recording (movement_metaknight 931) to 0.01."
+reason = "no recording of these three's Turn -> Wait has been compared; the turned source fits Fox, Captain Falcon and Meta Knight's walk. Record a standing turn of each in Cemu and compare before changing the rule"
+scenarios = []
 
 [[divergence]]
 id = "sm4sh.anim.minor-pose"
@@ -4020,3 +4027,10 @@ behaviour = "Fox's fourth down tilt on Olimar (pk_fol_kill_dtilt 526, Olimar sta
 ours = "no push: the rebound (claim sm4sh.attack.rapid-rebound) is the rapid jab's alone, counted in its status"
 reason = "fighter_param 88 (\"grounded hitbox connects before pushback\", 5 for Fox) read as the rapid jab's count; what the game counts across statuses (and why the fourth tilt) is not known from one recording. The suite compares pk_fol_kill_dtilt to 525"
 scenarios = ["pk_fol_kill_dtilt"]
+
+[[divergence]]
+id = "sm4sh.grab.reach-back"
+behaviour = "Mario's standing grab at 720 does not catch a standing Fox 15.5 away who faces away from him (mech_grab_down_mario: Catch 720 .. 760, then Wait)"
+ours = "the same grab catches him (CatchPull 725): its box reaches Fox's farthest grabbable hurtbox (bone 22, to x 66.7) that the game's does not"
+reason = "found while recording the lying grab (claim sm4sh.grab.down-immune); Mario's grab box is not in the trace, so which of the box's reach or the hurtbox it takes differs is not known. Leaving zone 1 (forearms, tail) out of plain grabs as the inhale does breaks tether_link_grab, so it is not that. The suite compares mech_grab_down_mario to 724"
+scenarios = ["mech_grab_down_mario"]

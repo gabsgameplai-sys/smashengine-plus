@@ -1,0 +1,5 @@
+# smashengine's night pack (FRONTEND §3.10 "The night pack"). This folder, data_night/, sits beside data/ and holds what only night
+# mode uses: the night-only themes, the night menu songs, the night victory screen's tables, the narrator voices and the night-only
+# library songs (content/). The app checks for it once at start: with this file and the format below it is the night pack and night
+# mode is offered; without it (or with another format) night mode is hidden and nothing here is read.
+format = 1

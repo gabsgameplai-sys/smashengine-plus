@@ -66,6 +66,8 @@ typedef struct PtSession {
     int dsu_port;             // the router's DSU port (+1 clients, +2 control); 0 = 26760
     bool arrange;             // pass `layout` to smdev (window positions)
     PtLayout layout;
+    bool mute_emu;            // the emulator starts muted (smdev --mute emu); on by default, and the launcher keeps the last
+                              // live Emulator sound toggle for the sessions after it
     bool record;              // record our side (smdev --record: SESSION/engine.smr, for --replay); off by default
     // tests and unattended runs (smdev verify's own flags)
     char fake[160];           // padrouter --fake

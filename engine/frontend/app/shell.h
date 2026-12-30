@@ -111,6 +111,11 @@ typedef struct ShellSession {
     const char *song_title, *song_artist;   // the song heard now (the game's: themeplay_now_playing), NULL or "" none: the audio panel's card
     s32 night_mode;         // SHELL_NIGHT_*
     bool night;             // the day / night the button shows: the session's (RoomState.night, or the request made) or the setting's
+    // The night pack (sm_path.h, FRONTEND §3.10 "The night pack"): without it on this machine (no_night_pack) there is no DAY / NIGHT
+    // pair at all (the theme list moves up into its place). night_block: a room's host can't pick NIGHT now because someone in the room lacks it (NIGHT
+    // greyed, this line under the pair: "NIGHT: P3 HAS NO NIGHT PACK"); NULL or "" none.
+    bool no_night_pack;
+    const char *night_block;
     const ShellRoomView *room_view;   // netplay: the room screen's view (NULL: none)
     // The room's theme rotation under the day / night buttons (daynight.h; ship plan "Day and night mode"): the themes listed (a
     // session's content themes, else this machine's), bit per entry night-only / in the rotation / the room's theme now, and repeat.

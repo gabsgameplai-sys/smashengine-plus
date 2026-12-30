@@ -22,7 +22,7 @@ void nightpool_touch(void) { s_version++; }
 static const char *root(void)
 {
     static char b[1024];
-    snprintf(b, sizeof b, "%s/victory/night", sm_data_dir());
+    sm_night_path("victory/night", b, sizeof b);   // (the night pack's: sm_path.h)
     return b;
 }
 
@@ -130,7 +130,7 @@ bool nightpool_song_art_path(const char *ref, char *path, size_t n)
 {
     const SongLibSong *so = nightpool_jingle_song(ref);
     if (!so || !so->art[0]) return false;
-    snprintf(path, n, "%s/%s", s_lib->dir, so->art);
+    theme_lib_path(s_lib->dir, so->art, path, n);   // (the night pack's copy when the content folder lacks it)
     return true;
 }
 bool nightpool_is_song_ref(const char *ref) { return !strncmp(ref, "song:", 5) && ref[5]; }
@@ -141,7 +141,7 @@ bool nightpool_jingle_path(const char *ref, char *path, size_t n)
     if (nightpool_is_song_ref(ref)) {
         const SongLibSong *so = nightpool_jingle_song(ref);
         if (!so || !so->file[0]) return false;
-        snprintf(path, n, "%s/%s", s_lib->dir, so->file);
+        theme_lib_path(s_lib->dir, so->file, path, n);   // (the night pack's copy when the content folder lacks it)
     } else {
         if (!ref[0] || strchr(ref, '/')) return false;
         snprintf(path, n, "%s/%s", nightpool_dir(NIGHT_JINGLE), ref);

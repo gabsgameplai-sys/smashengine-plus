@@ -1,0 +1,21 @@
+# Brawl specials: Mr. Game & Watch's Fire (up B) from a hop, then up-B again, a neutral special and a jump in the fall after it (Final Destination).
+# Port 0 (Game & Watch, x=+60) hops on tick 215 and presses up-B on 245, up-B on 320 and 340 (in the parachute's fall), B on 360, a jump on 380.
+# Port 1 (Fox, x=-60) is a dummy.
+fighters gamewatch fox
+stage final
+items off
+dummy 1
+
+215 0 X 0 0
+217 0 - 0 0
+245 0 B 0 127
+247 0 - 0 0
+320 0 B 0 127
+322 0 - 0 0
+340 0 B 0 127
+342 0 - 0 0
+360 0 B 0 0
+362 0 - 0 0
+380 0 X 0 0
+382 0 - 0 0
+800 0 - 0 0

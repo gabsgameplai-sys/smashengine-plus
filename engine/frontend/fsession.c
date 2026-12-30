@@ -2367,6 +2367,7 @@ void fsession_init(FSession *s, const SessionContent *c, FSessionAssets assets, 
     sm_inrule_init(&s->st.inrule, SM_INRULE_NEW_ROOM);   // (a new room's input rules: research/ui/controls_plan.md §2)
     PartyState *pa = &s->st.party;
     pa->theme = c->nthemes ? (u8)c->theme_first : (u8)PARTY_NONE;
+    if (pa->theme < c->nthemes && !session_theme_offered(&s->st, c, pa->theme)) pa->theme = party_day_theme(c);   // (a night-only first theme by day)
     pa->next_theme = (u8)PARTY_NONE;
     pa->picker = pa->chooser = -1;
     pa->track = PARTY_TRACK_GAME;   // (a match set up without the stage select plays its stage's own music)
@@ -3446,12 +3447,23 @@ static void room_leave(FSession *s, s32 p)
     party_player_left(&s->st, s->content, p);   // a picker or chooser leaving passes it on
 }
 
+// What the room's theme makes of the match being set up (its descriptor takes it at the character select's START): Half n Half, the
+// Subspace Army, a wide match, a weird theme's set stage. A change of it at the stage select sends the room back to the character
+// select, everyone still locked (fsession_stage_back), so the match is set up whole on the new theme (FRONTEND §5.22).
+static u32 theme_shape(const FSession *s)
+{
+    const FsState *st = &s->st;
+    return (u32)party_hnh(st, s->content) | (u32)party_pve(st, s->content) << 1 | (u32)party_wide(st, s->content) << 8 |
+           (u32)(party_weird_stage(st, s->content) + 1) << 16;
+}
+
 // The system frames first (pad.h): ready frames latch into an open barrier, gone frames remove their
 // stream, night frames set the room's day or night (the host's stream only), seat frames grant a lane (applied now on the character select, else when it next opens), and
 // all of them reach the phases as neutral frames.
 static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
 {
     RoomState *r = &s->st.room;
+    const u32 shape = s->st.phase == SESSION_STAGE ? theme_shape(s) : 0;
     for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++) {
         out[p] = in[p];
         s32 code = pad_sys_code(&in[p]);
@@ -3465,7 +3477,10 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
         } else if (code == PAD_SYS_READY && r->barrier && (r->present & bit)) r->ready |= bit;
         else if (code == PAD_SYS_GONE && !(r->gone & bit)) room_leave(s, p);
         else if (code == PAD_SYS_NIGHT) {   // the host's only (stream 0; a local session's one player): day or night for the room, from this tick
-            if (p == 0 && !(r->gone & 1u)) r->night = in[p].cy != 0;
+            if (p == 0 && !(r->gone & 1u)) {   // (from LOADING to the match's end: held, RoomState.night_req)
+                if (party_theme_phase(&s->st)) party_night_set(&s->st, s->content, in[p].cy != 0), r->night_req = 0;
+                else r->night_req = in[p].cy != 0 ? 2 : 1;
+            }
         }
         else if (code == PAD_SYS_PACK && p == 0 && s->st.phase == SESSION_CSS) {
             // The host's pack change: the high half, then the low (a frame of another half out of order drops the pair).
@@ -3481,8 +3496,9 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
             inrule_frame_apply(s, &in[p]);    // (the host's room rule)
         } else if (code == PAD_SYS_THEMES && p == 0 && !(r->gone & 1u)) {
             party_rot_apply(&s->st, &in[p]);  // (the host's theme rotation)
-        } else if (code == PAD_SYS_THEME && p == 0 && !(r->gone & 1u)) {
-            party_theme_select(&s->st, s->content, (u8)in[p].cy);   // (the host's pick from the shell's theme list)
+        } else if (code == PAD_SYS_THEME && p == 0 && !(r->gone & 1u)) {   // (the host's pick from the shell's theme list)
+            if (party_theme_phase(&s->st)) party_theme_select(&s->st, s->content, (u8)in[p].cy), r->theme_req = 0;
+            else if ((u8)in[p].cy < SESSION_MAX_THEMES) r->theme_req = (u8)((u8)in[p].cy + 1);   // (held: RoomState.theme_req)
         } else if (code == PAD_SYS_SEAT && (r->present & bit)) {
             // A lane the room never had: not present, not gone, not already granted.
             s32 lane = (s32)(u8)in[p].cy;
@@ -3491,6 +3507,10 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
         }
     }
     if (r->seat && s->st.phase == SESSION_CSS) seat_apply(s);
+    if (s->st.phase == SESSION_STAGE && theme_shape(s) != shape) {   // (the host's theme or day / night changed the match's shape)
+        s->st.party.popup = PARTY_POPUP_NONE;   // (a track popup's options were the old theme's)
+        fsession_stage_back(s);
+    }
 }
 
 // The stage select: once the barrier is done, picks and locks; when everyone is locked, the draw names
@@ -3719,6 +3739,14 @@ void fsession_step(FSession *s, const PadFrame *raw)
         if (s->st.phase == SESSION_CSS) return_to_css(s);
         break;
     case SESSION_RESULTS: results_step(s, in); break;
+    }
+    RoomState *r = &s->st.room;
+    if ((r->night_req || r->theme_req) && party_theme_phase(&s->st)) {   // the host's day / night, then theme, held over the match: on
+        const u32 shape = s->st.phase == SESSION_STAGE ? theme_shape(s) : 0;   // the tick the results (or a select screen) open, so
+        if (r->night_req) party_night_set(&s->st, s->content, r->night_req == 2);   // their first frame is already the new theme's
+        if (r->theme_req) party_theme_select(&s->st, s->content, (u8)(r->theme_req - 1));   // (FRONTEND §5.22)
+        r->night_req = r->theme_req = 0;
+        if (s->st.phase == SESSION_STAGE && theme_shape(s) != shape) s->st.party.popup = PARTY_POPUP_NONE, fsession_stage_back(s);   // (after a special event)
     }
     if (ui_sounds) ui_sound_events(s, &before);
     ui_end_tick(&s->st.menus, in, SESSION_MAX_PLAYERS);

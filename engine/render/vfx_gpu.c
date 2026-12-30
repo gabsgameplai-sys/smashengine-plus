@@ -452,8 +452,8 @@ static bool draw_op(GfxDevice *dev, const VfxState *st, const SDL_GPUBufferBindi
     // samplers: the colour texture as the op's flags wrap it; the mask / warp as the GL path binds them (clamp, repeat with
     // VFX_REPEAT, a mask mirrors as the colour does: Samus's Charge Shot ball is a mirrored quarter)
     const bool nearest = (st->flags & VFX_NEAREST) != 0;
-    const int w0s = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_S) ? WRAP_MIRROR : WRAP_CLAMP;
-    const int w0t = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_T) ? WRAP_MIRROR : WRAP_CLAMP;
+    const int w0s = (st->wrap0 & 16) ? (st->wrap0 & 3) % 3 : (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_S) ? WRAP_MIRROR : WRAP_CLAMP;   // (VfxState.wrap0: the sampler's own)
+    const int w0t = (st->wrap0 & 16) ? ((st->wrap0 >> 2) & 3) % 3 : (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_T) ? WRAP_MIRROR : WRAP_CLAMP;
     int w1s = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : WRAP_CLAMP, w1t = w1s;
     if (mask && !(st->flags & VFX_REPEAT)) {
         if (st->flags & VFX_MIRROR_S) w1s = WRAP_MIRROR;

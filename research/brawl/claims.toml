@@ -7263,6 +7263,24 @@ tests = ["brawl.sp_sonic_spring_edge7","brawl.sp_sonic_spring_edge7b"]
 notes = "The area is not in the data we read; whether the width depends on the fighter's ECB is untested."
 
 [[claim]]
+id = "brawl.sonic.spring-once"
+statement = "One Spring Jump an air time: SpecialHi (0x114, ground and air) raises LA-Bit 61; while it is up in the air none of Sonic's four specials starts and his Fall override plays FallSpecial with the jumps' group (18) off; air attacks and the air dodge still come out. His landing, cliff and Dead overrides clear the bit, and so does a reacting hit"
+value = "sp_sonic_spring_again: up-B at 330 and a jump at 360 in the Fall after the leap leave him falling to the landing (367); B on the ground at 420 is the Homing Attack. sp_sonic_spring_again_n: B at 305 nothing, A at 340 Attack_Air. sp_sonic_spring_again_sl: side-B at 305 and down-B at 325 nothing, R at 345 Escape_Air"
+source = "brawltool action sonic 0x114 (Bit Variable Set LA-Bit61), 0xE (If LA-Bit61: FallSpecial, Disallow Specific Interrupt 18), 0x16..0x19 / 0x74 / 0xBD (Bit Variable Clear LA-Bit61); m123:9ac4 / 9888 / 9944 lifted; Dolphin probes sp_sonic_spring_again, _n, _sl (PT-MISC, playtest 2026-12-30)"
+status = "measured"
+tests = ["brawl.sp_sonic_spring_again", "brawl.sp_sonic_spring_again_n", "brawl.sp_sonic_spring_again_sl"]
+notes = "brawl_ft_sonic.c sn_refuse / sn_init_common. The code that reads LA-Bit 61 for the specials' terms is not found (Tier 4, as brawl.zss.flip-once): the bit's set and clears are read, the refusal is measured. Link event 6's clear is not ported."
+
+[[claim]]
+id = "brawl.gnw.fire-once"
+statement = "One Fire an air time: SpecialHiStart (0x114) raises LA-Bit 62 and its exit clears it only into Landing (0x16) or Landing_Fall_Special (0x19); while it is up an up special in the air starts nothing, his other specials still do"
+value = "sp_gnw_fire_again: B up at 340 in the Fall after the parachute (0x118 at 320, Fall at 327) leaves him falling; B at 360 is the Chef (0x112)"
+source = "brawltool action gamewatch 0x114 (Bit Variable Set LA-Bit62) and its exit (Bit Variable Clear LA-Bit62 when IC-Basic 20001 is 22 or 25); Dolphin probe sp_gnw_fire_again (PT-MISC, playtest 2026-12-30)"
+status = "measured"
+tests = ["brawl.sp_gnw_fire_again"]
+notes = "brawl_ft_gamewatch.c gw_refuse / gw_situation. Nothing in his module reads LA-Bit 62 (brawl_lift fighter gamewatch --all): the reader is not found (Tier 4). The clear on landing out of the Fall is ours (any situation but the air); whether a hit clears it is not probed."
+
+[[claim]]
 id = "brawl.sonic.spring-launch"
 statement = "Gimmick_Spring_Jump launches with the vector (0, RA-Float 4 + IC 3197 x (IC 3023 - IC 3288)) turned by RA-Float 5 degrees, the control energy in mode 1"
 value = "4.05 for Sonic"
@@ -12900,7 +12918,7 @@ value = "variants: PAT0/CLR0 frame 1..4 ports, 5 CPU; shown 180 frames (player) 
 source = "the game's code (IfPlayer::setHeadCursorMode, setHeadCursorPos, IfPlayerObjCallback::updateMatrix, IfCommon_exchangeStageObjPosToInfoPosFastInit/FastCursor, stOperatorInfo::updatePlayerCursor, startEventCursor, setPlayerCursorStatus, setPlayerNameCursorStatus, checkOnamaeForcePut, ftExternalValueAccesser::getCursorPos, ftManager::getFighterCursorForceDispDistance; tools/brawl_lift.py on a RAM dump) and the user's disc (the model and its animations)"
 status = "read"
 tests = []
-notes = "Drawn by app/hudgame_brawl.c (brawl_tag) from an image of the model at rest (games/brawl/brawl_infotag.c). Not drawn: the name mode, the stamina HP mode, the team frames, the side arrows (IfPlayer::dispArrow, InfArrow_TopN at the screen's edges while the loupe is off). Who sets the forced cursor status (setPlayerCursorStatus, through Fighter::setCursor's virtual calls) wasn't found, so nothing forces it here (a respawn's platform may: unverified). Ours: the start count from World.go_tick (the game's cursors start updating with the match camera, ~3 frames before GO), the head point hud.c's (the collision top plus 2 canonical units, not the game's IC 3080 offset), and the far test with the camera's visible half height at the fighter's depth (the game's distance x half fov: about 2% less for a 15 degree half angle; and 0xd0 being the half angle is read from CameraController::isIntersect's 2 d tan(f))."
+notes = "Drawn by app/hudgame_brawl.c (brawl_tag) from an image of the model at rest (games/brawl/brawl_infotag.c). Not drawn: the name mode, the stamina HP mode, the team frames, the side arrows (IfPlayer::dispArrow, InfArrow_TopN at the screen's edges while the loupe is off). Who sets the forced cursor status (setPlayerCursorStatus, through Fighter::setCursor's virtual calls) wasn't found, so nothing forces it here (a respawn's platform may: unverified). Ours: the start count from World.go_tick (the game's cursors start updating with the match camera, ~3 frames before GO), the head point the game's (the collision top plus IC 3080 = 3.4 x the posture scale plus LA-Float 18, hudgame_brawl.c brawl_tag since PT-MISC 2026-12-30; before it was hud.c's top + 2), and the far test with the camera's visible half height at the fighter's depth (the game's distance x half fov: about 2% less for a 15 degree half angle; and 0xd0 being the half angle is read from CameraController::isIntersect's 2 d tan(f))."
 
 
 [[claim]]

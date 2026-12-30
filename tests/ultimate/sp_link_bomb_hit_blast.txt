@@ -1,0 +1,16 @@
+# link: the Remote Bomb thrown at an idle Fox (as sp_link_bomb_hit), then set off by down B while it bounces back off him: the blast must hit the
+# Fox the thrown bomb already hit (the thrown hit's record does not carry into the explosion; the 2026-12-30 playtest). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_link_bomb_hit_blast.txt out.jsonl --ticks 560
+fighters link fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+362 0 - 0 0
+366 0 B 0 -1
+368 0 - 0 0
+400 0 A -1 0
+402 0 - 0 0
+436 0 B 0 -1
+438 0 - 0 0

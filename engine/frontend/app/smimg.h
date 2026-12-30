@@ -1,5 +1,5 @@
 // smimg.h — stb_image's file calls for a picture that may be loose or in a pack (sm_filepack.h: a shipped bundle keeps the WEEB
-// TRASH theme's photos and cut-out masks in data/themes/weeb_trash/media.smpack). Include after "stb_image.h". The same pixels as
+// TRASH theme's photos and cut-out masks in data_night/themes/weeb_trash/media.smpack). Include after "stb_image.h". The same pixels as
 // stbi_load / stbi_info on the loose file: the bytes are the file's, decoded from memory. Thread-safe (the loaders decode on
 // worker threads). Free the pixels with stbi_image_free as ever.
 #pragma once

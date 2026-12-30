@@ -11,7 +11,7 @@ import mlg_import  # noqa: E402
 
 EVENTS = set("""hit hit_small hit_medium hit_big hit_stun_small hit_stun_big swing_small swing_big jump dodge grabbed upsmash_high death
 respawn ko_cheer match_intro go stray menu_accept menu_back css_pick quickscope crowd_long""".split())
-d = os.path.join(ROOT, "data", "themes", "mlg")
+d = os.path.join(ROOT, "data_night", "themes", "mlg")
 pack = tomllib.load(open(os.path.join(d, "pack.toml"), "rb"))
 theme = tomllib.load(open(os.path.join(d, "theme.toml"), "rb"))
 made = {"media/sfx/%s.ogg" % n for _g, (_t, cl) in mlg_import.SFX.items() for n, _f in cl}

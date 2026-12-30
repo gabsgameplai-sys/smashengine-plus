@@ -6296,3 +6296,31 @@ behaviour = "Luigi's ground-grab plunger is a weapon (SHOOT, STOP_GROUND for sto
 ours = "no weapon in the sim (box 0 rides the measured line, claim ult.luigi.plunger-box). The drawing flies the cup and lays the rope straight from the hand (models.c plunger_ground_tip): six frames of flight, a drift that halves each frame, 16 frames hanging, then a fall to the stage line; the cup keeps its flight's attitude on the floor, the rope does not sag, and both go when the grab's status ends. Against another game's fighter no cup is drawn in the pull"
 reason = "presentation stand-in for an unread weapon (PORTING 9.1); the grab's reach, catch and pull equal the game"
 scenarios = ["ultimate/sp_luigi_pt_grab_whiff", "ultimate/sp_luigi_pt_grab_f"]
+
+[[divergence]]
+id = "ult.vfx.mario-dsmash-shards"
+behaviour = "The shards of Mario's down smash (SYS_WHIRLWIND_R impact1 / impact2: the impact05_ani model, a two-row texture sheet the game binds with impact08 and smoke03) fade by 612 .. 616 and stay low by his feet (sp_mario_nrm_usmash_dsmash, Eden frames and the draw log)."
+ours = "They stay bright to the end of their life and spread higher: impact1_front's centre 12 units off at its widest (z +24 at 616), its extent 0.75 x the game's. The smoke ring round him (smoke2) matches since PT1230 (claim ult.vfx.particle-follow-emitter-anim)."
+reason = "Not decoded: the sheet's pattern animation (block 0x110, 11 cells) and the two extra textures look like an alpha mask the game cycles; left for a later effects pass (PT1230, the playtest of 2026-12-30, mario note 2)."
+scenarios = ["ultimate/sp_mario_nrm_usmash_dsmash"]
+
+[[divergence]]
+id = "ult.samus.cshot-max-look"
+behaviour = "With a full charge stored, the game shows a small sparkle that repeats at the arm cannon (SAMUS_CSHOT_MAX on armr, requested at the status change into SPECIAL_N_E and kept until another status removes it)"
+ours = "the same request stands for the same time, but it draws as a full-size blue and magenta ball over half of Samus (sidebyside pt_samus_cshot_full 470 / 540 / 590)"
+reason = "not yet traced to the emitter or path that draws it; MaxFlashA / flashline2* / ring1 / flare1 are the set's emitters (2026-12-30 playtest, Samus note 1; ULT-LS stopped for a disk emergency)"
+scenarios = ["ultimate/sp_samus_cshot_store"]
+
+[[divergence]]
+id = "ult.samus.cshot-ball-look"
+behaviour = "The held charge ball at about 0.6 charge is a large, very bright ball with a wide bloom (pt_samus_cshot_full 420)"
+ours = "about half the game's radius on screen and much dimmer; the scale follows param_cshot min/max_scale by the charge, as the status code sets it"
+reason = "the difference is in the drawing (brightness and bloom of the ball's emitters), not the scale rule; not fixed (2026-12-30 playtest, Samus note 2)"
+scenarios = ["ultimate/sp_samus_cshot"]
+
+[[divergence]]
+id = "ult.link.bomb-tint"
+behaviour = "Link's held bomb is a deep blue sphere with a soft halo"
+ours = "washed-out white and cyan, and drawn a little larger"
+reason = "the material or emission gain is not isolated yet (2026-12-30 playtest, Link note 2)"
+scenarios = ["ultimate/sp_link_bomb"]

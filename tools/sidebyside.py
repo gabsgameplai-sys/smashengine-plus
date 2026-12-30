@@ -584,7 +584,8 @@ def ours(game, name, scn, ticks, cdir, out, nofx, size, aspect=None):
     shots = {}
     modes = [("fx", False), ("nofx", True)] if nofx is None else [("nofx", True)] if nofx else [("fx", False)]
     for tag, fx_off in modes:
-        env = dict(ENV, SMASHENGINE_SETTINGS=os.path.join(out, "settings.ini"), SM_NO_HUD="1", SM_WORLD_FEED=feed,   # (its own settings: never the player's) SM_WORLD_FEED_SHOTS=",".join(str(t) for t in ticks),
+        env = dict(ENV, SMASHENGINE_SETTINGS=os.path.join(out, "settings.ini"), SM_NO_HUD="1", SM_WORLD_FEED=feed,   # (its own settings: never the player's)
+                   SM_WORLD_FEED_SHOTS=",".join(str(t) for t in ticks),
                    SM_WORLD_FEED_PREFIX=os.path.join(out, "ours_" + tag), SM_MATCH_CAMERA_FILE=cams)
         if OWN_CAMERA:   # (ours with our own match camera, stepped over every fed tick: the camera against the game's)
             del env["SM_MATCH_CAMERA_FILE"]

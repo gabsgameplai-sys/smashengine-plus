@@ -1148,7 +1148,17 @@
 //        Shot by the smash charge and his buster arm in the forward smash, not the back / forward / down air (2026-12-29; the lead renumbers at
 //        the merge).
 // 0x396: PT-ULTLUIGI (2026-12-28).
-#define NETPLAY_BUILD_ID 0x534D464E45440396ull
+// 0x397: NIGHT-PACK: the HELLO's byte 6 and a spectator's HELLO byte 9 carry HS_FLAG_NIGHT_PACK; a room stays at day (and leaves a night-only
+//        theme for the first day theme) while a seated player or a spectator lacks the night pack ("The night pack" below) (2026-12-30).
+// 0x398: THEME-SWITCH: the host's theme pick and day / night arriving from LOADING to a match's end are held to the results
+// (RoomState.theme_req, night_req); going to day on a night-only theme moves the room to its first day theme at once (party_night_set,
+// party_day_theme: the host's first theme, else the Default; NIGHT-PACK's netplay rule uses the same and still gives it back).
+// 0x399: PT-MISC: Brawl: Sonic's specials refused in the air while his Spring Jump's LA-Bit 61 is up, Game & Watch's up special while Fire's
+//        LA-Bit 62 is up (2026-12-30; the lead renumbers at the merge).
+// 0x39A: S4-TURN: Smash 4: a mirroring fighter's turn shows its new motion's pose at once, no blend from the pose drawn at the other facing
+//        (its hurtboxes come from the pose) (2026-12-30; the lead renumbers at the merge).
+// 0x39B: ULT-LS: the Link bomb blast clears the thrown bomb's hit records; the Links keep the shield on the back while holding an item (2026-12-30).
+#define NETPLAY_BUILD_ID 0x534D464E4544039Bull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.
@@ -1239,6 +1249,9 @@ typedef struct NetplayConfig {
     // none: the content round carries it and the host sends the pack to the players that lack it before the room plays.
     struct PackStore *packs;
     u64 pack_hash;
+    // This machine lacks the night pack (sm_path.h; the app: !sm_night_pack()). Its HELLO says so (HS_FLAG_NIGHT_PACK clear), as a
+    // spectator's HELLO does, and the room stays at day while it is in it ("The night pack" below). A test sets it per peer.
+    bool no_night_pack;
 } NetplayConfig;
 
 #define NP_PING_RING 256
@@ -1252,6 +1265,7 @@ enum { NP_XFER_NONE, NP_XFER_SNAP, NP_XFER_CONTENT, NP_XFER_PACK };
 typedef struct NpSpecOut {
     bool active;
     u8 codecs;                 // what it decodes (its HELLO)
+    u8 flags;                  // its HELLO's HS_FLAG_* (HS_FLAG_NIGHT_PACK: it has the night pack)
     u64 heard_ms, info_ms, feed_ms, fed_thru;
     // the transfer
     AssetSender *tx;
@@ -1471,6 +1485,14 @@ typedef struct Netplay {
     // is answered again with the same lane)
     struct NpGrant { bool active, stamped; u8 lane; u64 stamped_tick; } grant[NET_MAX_SPECS];
     u8 night_req;                    // host: the room's day / night asked for and not yet stamped (0 none, 1 day, 2 night); netplay_request_night
+    // host: the night pack in the room ("The night pack" below). night_want: the host's chosen mode (-1 not yet: the room's seeded
+    // value); night_lane_set / night_lane_lack: lanes a seat grant gave a spectator, and which of those lack the pack (the others'
+    // come from the HELLO); night_sent: the tick its last night frame went out at (one in flight); night_theme_back: the night-only
+    // theme the room was on when someone without the pack made it day (+1; 0 none), night_theme_day: the day theme it went to.
+    s8 night_want;
+    u8 night_lane_set, night_lane_lack;
+    u64 night_sent, night_theme_sent;
+    u8 night_theme_back, night_theme_day;
     u8 theme_req;                    // host: the room's theme picked in the shell's list and not yet stamped (0 none, else content theme + 1); netplay_request_theme
     // The players' input options (sm_inopts.h, research/ui/controls_plan.md §2): this stream's player's profile resolved per game
     // (netplay_set_input_opts) and, the host's, the room's rules over them (netplay_set_input_rule), stamped as system frames
@@ -1612,7 +1634,8 @@ void netplay_request_seat(Netplay *np);
 // at that tick. False (nothing asked) from a peer that isn't the host.
 bool netplay_request_night(Netplay *np, bool night);
 // The host picked the room's theme (content theme index) in the shell's theme list: stamped as a PAD_SYS_THEME frame on the host's
-// stream at the next tick outside a match; every peer's room changes to it there (party_theme_select). False: not the host.
+// stream at the next tick outside a match; every peer's room changes to it there (party_theme_select), or at the results when it
+// lands in LOADING (RoomState.theme_req). False: not the host.
 bool netplay_request_theme(Netplay *np, s32 theme);
 // The host's theme rotation (ship plan "Day and night mode"; PartyState.rot_*): the themes the room may move to at a match's end (bit
 // per content theme) and repeat (stay on one) or shuffle. Stamped as PAD_SYS_THEMES frames on the host's stream outside matches and
@@ -1629,5 +1652,13 @@ bool netplay_set_input_opts(Netplay *np, const SmInputOpts want[MGAME_COUNT]);
 bool netplay_set_input_rule(Netplay *np, const SmInputRule *want);
 // The host's request not yet stamped (true, *night set), for the shell to show the choice at once.
 bool netplay_night_pending(const Netplay *np, bool *night);
+// The night pack (sm_path.h; FRONTEND §3.10 "The night pack"). Every peer's HELLO says whether it has it (HS_FLAG_NIGHT_PACK; a
+// spectator's HELLO too, and a seat grant carries the spectator's to its lane). The rule, the host's alone: while a seated player
+// (a lane present in the room or granted a seat) or a spectator lacks it, the room is at DAY; the host's choice (netplay_request_night)
+// is kept and applies again once they leave. The host stamps the change as its ordinary night frame (PAD_SYS_NIGHT on stream 0) at
+// the next tick outside a match and a barrier, so every peer and spectator changes at the same tick. A night-only theme the room is
+// on then goes to the host's first day theme the same way (PAD_SYS_THEME), and back when night returns (unless the host picked
+// another theme in between). True on the host while someone lacks it, with who in `who` ("NIGHT: P3 HAS NO NIGHT PACK").
+bool netplay_night_blocked(const Netplay *np, char *who, size_t n);
 // NP_LOOP: a datagram for this machine (the test's router calls it).
 void netplay_deliver(Netplay *np, const u8 *buf, u32 len);

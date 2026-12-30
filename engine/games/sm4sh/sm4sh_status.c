@@ -744,6 +744,7 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
         x->jump_count++;
         s32 n = x->jump_count;
         sm4sh_change_motion(w, e, n >= 2 && n <= 5 ? 0x1D + n : 0x23, 0.0F, 1.0F);
+        x->sf[7] = x->pad.stick[0] * (f32)e->posture.facing < 0.0F ? 1.0F : 0.0F;   // (the jump taken with the stick back: the turn below, claim sm4sh.fly.turn)
         break;
     }
     case S4ST_FALL: {
@@ -1344,8 +1345,10 @@ void sm4sh_status_main(World *w, Entity *e)
         }
         break;
     case S4ST_JUMP: case S4ST_JUMP_AERIAL: case S4ST_WALL_CLING_JUMP: case S4ST_FLY: case S4ST_FALL: case S4ST_FALL_AERIAL:
-        if (x->status == S4ST_FLY && x->status_age == fly_turn_age(w, e) && x->pad.stick[0] * (f32)e->posture.facing < 0.0F)
-            e->posture.facing = -e->posture.facing;   // (claim sm4sh.fly.turn: the facing follows the stick once, a few ticks in)
+        // (claim sm4sh.fly.turn: a jump taken with the stick back turns once, a few ticks in. A stick turned back only after the jump does not
+        //  turn him: Meta Knight's back air from Fly's frames 2 .. 8 stays a back air, fly_bair_metaknight_a .. d)
+        if (x->status == S4ST_FLY && x->status_age == fly_turn_age(w, e) && x->sf[7] != 0.0F && x->pad.stick[0] * (f32)e->posture.facing < 0.0F)
+            e->posture.facing = -e->posture.facing;
         air_dive(w, e);
         if (air_group(w, e)) break;
         if (x->motion_ended && x->status == S4ST_JUMP) change(e, S4ST_FALL, false);
