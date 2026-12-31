@@ -86,15 +86,15 @@ static u32 shcol(const f32 c[4])
 static void rgba4(f32 *o, s32 r, s32 g, s32 b, s32 a) { o[0] = (f32)r / 255.0F, o[1] = (f32)g / 255.0F, o[2] = (f32)b / 255.0F, o[3] = (f32)a / 255.0F; }
 void shell_colors_default(ShellColors *c)
 {
-    rgba4(c->panel, 22, 24, 36, 240);
-    rgba4(c->stroke, 78, 82, 120, 255);
-    rgba4(c->btn, 34, 37, 56, 255);
-    rgba4(c->btn_focus, 60, 68, 110, 255);
-    rgba4(c->btn_off, 24, 25, 34, 255);
-    rgba4(c->text, 232, 232, 242, 255);
-    rgba4(c->dim, 140, 142, 165, 255);
-    rgba4(c->faint, 80, 82, 98, 255);
-    rgba4(c->stroke_focus, 255, 214, 110, 255);
+    rgba4(c->panel, 18, 28, 52, 235);
+    rgba4(c->stroke, 120, 140, 190, 255);
+    rgba4(c->btn, 28, 40, 72, 255);
+    rgba4(c->btn_focus, 60, 80, 130, 255);
+    rgba4(c->btn_off, 16, 22, 40, 255);
+    rgba4(c->text, 240, 240, 250, 255);
+    rgba4(c->dim, 160, 170, 200, 255);
+    rgba4(c->faint, 90, 100, 130, 255);
+    rgba4(c->stroke_focus, 255, 200, 80, 255);
 }
 ShellColors *shell_colors(void) { return &s_col; }
 static bool light_ui(void) { return s_col.panel[0] > 0.6F; }   // (a light palette: a pale panel)
@@ -1522,7 +1522,7 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     else if (ss->running) snprintf(st, sizeof st, "ROOM %s  %s", ss->room && ss->room[0] ? ss->room : "-", ss->playing ? "(THE ROOM PLAYS ON)" : "");
     if (st[0]) text_center(dl, 160.0F, 49.0F, 3.4F, C_DIM, st);
 
-    const f32 bw = 96.0F, bh = 13.0F, gap = 4.0F, bx = 160.0F - bw * 0.5F;
+    const f32 bw = 110.0F, bh = 15.0F, gap = 5.0F, bx = 160.0F - bw * 0.5F;
     f32 y = 58.0F;   // (the button block is centred on the screen: 63 units tall)
     if (ss->running) {
         if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "RESUME", !ss->netplay || ss->playing)) act = SHELL_ACT_RESUME;
