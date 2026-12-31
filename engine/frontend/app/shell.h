@@ -241,6 +241,7 @@ typedef struct Shell {
     // the games page (games_page): the selected game card (-1 none) and its open confirmation box (0 none, 1 RESET, 2 REMOVE)
     s32 games_sel, games_confirm;
     bool games_confirm_focus;    // the box just opened: the focus to its CANCEL
+    bool games_refocus;          // the box just closed: put the focus back on the selected card when the page draws its stops again
     // the online pages (shell_online.c)
     ShellConnect conn;
     char join_addr[SETTINGS_STR];   // the join page's host address

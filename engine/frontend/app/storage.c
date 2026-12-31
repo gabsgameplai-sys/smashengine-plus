@@ -206,7 +206,7 @@ static void num(UiDrawList *dl, f32 xr, f32 y, f32 h, u32 col, u64 b, bool dash)
 // Why an action on `game` (-1: every game) can't run now; NULL when it can.
 static const char *refused(s32 game)
 {
-    if (S.job == JOB_CLEAR) return "WAIT: THE LAST ONE IS STILL BEING DONE";
+    if (S.job != JOB_NONE) return "WAIT: THE LAST ONE IS STILL BEING DONE";
     if (S.match) return "NOT DURING A MATCH: LEAVE IT FIRST";
     LibraryEntry le[LIBRARY_MAX];
     const s32 n = library_list(le, LIBRARY_MAX);

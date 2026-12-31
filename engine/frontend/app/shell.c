@@ -484,6 +484,7 @@ void shell_init(Shell *sh, LocalSettings *ls)
     sh->key_captured = -1;
     sh->dev_refocus = -1;
     sh->games_sel = -1;
+    sh->games_refocus = false;
     sh->np = (FakeNowPlaying){ false, 0, "DREAM LAND", "HIROKAZU ANDO", 3 };
     sh->conn.players = ls->room_players;
     snprintf(sh->host_port, sizeof sh->host_port, "%d", (int)ls->host_port);
@@ -529,7 +530,8 @@ static void leave_page(Shell *sh)
 void shell_open(Shell *sh, ShellScreen screen)
 {
     if (!sh->open || sh->screen != screen) sh->focus = 0;
-    if (screen == SHELL_GAMES && (!sh->open || sh->screen != SHELL_GAMES)) sh->games_confirm = 0, sh->games_confirm_focus = false;
+    if (screen == SHELL_GAMES && (!sh->open || sh->screen != SHELL_GAMES))
+        sh->games_confirm = 0, sh->games_confirm_focus = false, sh->games_refocus = false;
     leave_page(sh);
     sh->open = true;
     sh->screen = screen;
@@ -781,7 +783,7 @@ static const char *state_word(LibraryState s)
 
 static u32 state_color(LibraryState s)
 {
-    return s == LIB_READY ? C_GOOD : s == LIB_FAILED ? C_BAD : s == LIB_BUSY ? C_ACCENT : s == LIB_FOUND ? C_DIM : C_FAINT;
+    return s == LIB_READY ? C_GOOD : s == LIB_FAILED ? C_BAD : s == LIB_BUSY ? C_ACCENT : (s == LIB_FOUND || s == LIB_DISABLED) ? C_DIM : C_FAINT;
 }
 
 // The five games' names (cards, the selected card's line, the actions' messages) and the shell driver's card labels.
@@ -997,6 +999,7 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
     bool any_report = false, loose_report = false;
     for (s32 i = 0; i < n; i++) any_report |= e[i].report[0] != 0;
     bool drawn[5] = { false };   // (library_list puts each game's card first; its other sources, a standby or a missing copy, aren't drawn over it)
+    const s32 first_card = sh->nstops;   // (the five cards are stops first_card + 0..4, in game order)
     for (s32 i = 0; i < n; i++) {
         const s32 g = e[i].game;
         if (g < 0 || g >= 5) { loose++, loose_report |= e[i].report[0] != 0; continue; }
@@ -1009,6 +1012,11 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
         if (live && ((sh->clicked && hovered(sh, card)) || (cfoc && sh->accept))) {
             sh->games_sel = g;
             shell_sfx(sh, UISFX_CLICK);
+        }
+        if (live && cfoc && sh->nav_dx) {   // (left / right: the next card)
+            const s32 j = g + sh->nav_dx;
+            sh->nav_dx = 0;
+            if (j >= 0 && j < 5) sh->focus = first_card + j, sh->focus_hidden = false;
         }
         const bool sel = sh->games_sel == g;
         const bool ready = e[i].state == LIB_READY, absent = e[i].state == LIB_ABSENT;
@@ -2061,6 +2069,10 @@ static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     const s32 g = sh->games_sel >= 0 && sh->games_sel < MGAME_COUNT ? sh->games_sel : -1;
     if (sh->games_confirm != 0 && g < 0) sh->games_confirm = 0;
     const bool modal = sh->games_confirm != 0;
+    if (sh->games_refocus) {   // (after the box: the old frame counted its two stops, not the page's)
+        sh->games_refocus = false;
+        if (g >= 0) sh->focus = g, sh->focus_hidden = false;
+    }
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "GAMES");
     const bool any_report = library_panel(sh, ss, dl, (UiRect){ 0.0F, 17.0F, 320.0F, 150.0F }, !modal);
     // The selected game's sources: any, one busy, all turned off.
@@ -2079,6 +2091,7 @@ static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     if (!modal) {
         const f32 ax = 7.0F, aw = 98.0F, ag = 6.0F, ay = 151.0F, ah = 10.0F;
         const bool can = g >= 0 && any && !busy;
+        const s32 act0 = sh->nstops;
         if (button(sh, dl, (UiRect){ ax, ay, aw, ah }, "RESET", can)) sh->games_confirm = 1, sh->games_confirm_focus = true;
         if (button(sh, dl, (UiRect){ ax + aw + ag, ay, aw, ah }, "REMOVE", can)) sh->games_confirm = 2, sh->games_confirm_focus = true;
         if (button(sh, dl, (UiRect){ ax + 2.0F * (aw + ag), ay, aw, ah }, all_dis ? "ENABLE" : "DISABLE", can)) {
@@ -2089,6 +2102,11 @@ static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
                 shell_message(sh, m);
             } else shell_message(sh, "CAN'T DO THAT NOW: WAIT FOR THE IMPORT TO FINISH");
         }
+        if (sh->nav_dx && sh->focus >= act0 && sh->focus < act0 + 3) {   // (left / right: the next action button)
+            const s32 j = sh->focus - act0 + sh->nav_dx;
+            sh->nav_dx = 0;
+            if (j >= 0 && j < 3) sh->focus = act0 + j, sh->focus_hidden = false;
+        }
         if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) {
             shell_open(sh, SHELL_HOME);
             return SHELL_ACT_NONE;
@@ -2097,13 +2115,14 @@ static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
             return SHELL_ACT_IMPORT_REPORTS;
     }
     // (the selected game's state, or how to pick one, beside the title: the bottom line is left to the shell's message)
+    const f32 hx = 74.0F, hw = (any_report ? 194.0F : 258.0F) - hx;   // (before IMPORT REPORTS when it is there)
     if (g >= 0) {
         char sw[32], line[80];
         snprintf(sw, sizeof sw, "%s", ui_tr(state_word(games_selected_state(g))));
         snprintf(line, sizeof line, "%s  -  %s", kGameName[g], sw);
-        shtxt(dl, 74.0F, 7.0F, 3.4F, C_DIM, line);
+        text_fit(dl, hx, 7.2F, hw, 3.4F, C_DIM, line);
     } else if (!ss->netplay) {
-        shtxt(dl, 74.0F, 8.0F, 2.8F, C_DIM, "SELECT A GAME CARD TO RESET, REMOVE OR DISABLE IT");
+        text_fit(dl, hx, 8.0F, hw, 2.8F, C_DIM, "SELECT A GAME CARD TO RESET, REMOVE OR DISABLE IT");
     }
     if (modal) {   // (drawn next frame: this frame's page stops are not counted)
         if (sh->games_confirm_focus) sh->focus = sh->nstops, sh->focus_hidden = false, sh->games_confirm_focus = false;
@@ -2123,15 +2142,21 @@ static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         wrapped(dl, box.x + 6.0F, box.y + 16.0F, box.w - 12.0F, 3.0F, C_DIM, t2, 5);
         const UiRect cancel = { box.x + 20.0F, box.y + box.h - 16.0F, 84.0F, 10.0F };
         const UiRect ok = { box.x + box.w - 104.0F, cancel.y, 84.0F, 10.0F };
+        const s32 modal0 = sh->nstops;
         const bool no = button(sh, dl, cancel, "CANCEL", true);
         const bool yes = button(sh, dl, ok, sh->games_confirm == 1 ? "RESET" : "REMOVE", true);
+        if (sh->nav_dx && sh->focus >= modal0 && sh->focus < modal0 + 2) {   // (left / right: CANCEL <-> the action)
+            sh->focus = modal0 + (sh->focus == modal0 ? 1 : 0);
+            sh->focus_hidden = false;
+            sh->nav_dx = 0;
+        }
         if (no || sh->back) {
             sh->games_confirm = 0;
-            sh->focus = g >= 0 ? g : 0;
+            sh->games_refocus = true;
         } else if (yes) {
             const s32 what = sh->games_confirm;
             sh->games_confirm = 0;
-            sh->focus = g >= 0 ? g : 0;
+            sh->games_refocus = true;
             char m[160];
             if (what == 1) {
                 const char *why = storage_reset_game(g);
@@ -2689,9 +2714,21 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
     }
     // navigation from the last frame's stop count
     if (sh->prev_nstops > 0 && sh->editing < 0 && sh->bind_action < 0) {
-        sh->focus += sh->nav_dy;
-        while (sh->focus < 0) sh->focus += sh->prev_nstops;
-        while (sh->focus >= sh->prev_nstops) sh->focus -= sh->prev_nstops;
+        bool moved = false;
+        // (the games page is a grid: the five cards are stops 0..4 and RESET / REMOVE / DISABLE-ENABLE stops 5..7; up and down
+        // cross between the two rows instead of walking along the cards)
+        if (sh->screen == SHELL_GAMES && sh->nav_dy && !sh->games_confirm && sh->prev_nstops >= 8) {
+            if (sh->focus >= 0 && sh->focus < 5) {
+                sh->focus = sh->nav_dy > 0 ? 5 : 7, moved = true;
+            } else if (sh->focus >= 5 && sh->focus < 8 && sh->nav_dy < 0) {
+                sh->focus = sh->games_sel >= 0 && sh->games_sel < 5 ? sh->games_sel : 0, moved = true;
+            }
+        }
+        if (!moved) {
+            sh->focus += sh->nav_dy;
+            while (sh->focus < 0) sh->focus += sh->prev_nstops;
+            while (sh->focus >= sh->prev_nstops) sh->focus -= sh->prev_nstops;
+        }
     }
     shell_osk_input(sh);   // (a text field being typed into: the pad types on the on-screen keyboard, before the page reads it)
     const bool back_in = sh->back;   // (a B / Esc press the pages will see)
