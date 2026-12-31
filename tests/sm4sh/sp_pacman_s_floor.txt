@@ -1,0 +1,11 @@
+# pacman sends the Power Pellet forward, then steers it down-forward into FD's floor, B held (the 2026-12-30 playtest's note 1: the pellet
+# slides along the floor and Pac-Man's chase stays over it).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_s_floor.txt out.jsonl --ticks 620
+fighters pacman fox
+stage end
+items off
+
+380 0 B 1 0
+390 0 B 0.7 -0.7
+440 0 - 0.7 -0.7
+480 0 - 0 0

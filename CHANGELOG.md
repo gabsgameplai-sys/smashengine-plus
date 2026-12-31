@@ -3,9 +3,73 @@
 What changed in each release, for players. The netplay version says which releases play online together: two builds
 with different netplay versions refuse each other's rooms.
 
-## Unreleased
+## 0.5.0
 
-Netplay version 0x397: it doesn't play online with 0.3.1 or earlier.
+Netplay version 0x3B5: it doesn't play online with 0.4.0 or earlier.
+
+Controls
+
+- Controls: a controller's or the keyboard's tile on the main menu opens one page with its NAME at the top (the name list,
+  NEW and DELETE there) and three cards, GAMECUBE, GENERIC and KEYBOARD, each opening that controller type's settings for
+  the name. The controls page lost its name row and the hints that only confused ("SENT TO THE ROOM" and the rest); the
+  live display and RE-ORIGIN left the device page (X+Y+START held 3 s on a GameCube controller still re-origins it).
+- The name list under a device on the main menu opens beside the devices, no longer over the music controls, and a click
+  in it can't reach the volume sliders under it.
+- The keyboard is one player's now (two players on one keyboard is gone for now), with new default keys: IJKL the stick,
+  WASD the C-stick, Z A, X B, Space jump, Left Shift grab, C shield, semicolon walk, Return START. Your saved layouts keep
+  the keys you set; keys you never set follow the new default, and the keyboard page shows a key two actions share in red.
+- The keyboard sets the stick's angles the way a box controller does, with the HayBox firmware's Melee values as the
+  defaults. Two modifier keys, MOD X (N) and MOD Y (M), give each its own horizontal and vertical strength and its
+  diagonal (an angle and a strength, another with shield held); while one is held, the C-stick keys pick four finer
+  angles (the C-stick stays still then). Shield + down-diagonal gives the 44.5 degree wavedash / shield-drop angle, and
+  left + right held together is neutral. Every angle is editable on the keyboard page, where a stick view shows a dot
+  for every combination and the keys held now; RESTORE DEFAULT KEYS restores them. In Melee and Brawl a key's strength
+  is now exactly that fraction of a full tilt (the walk key's lean too: before, it read much stronger than its
+  percentage there). Online play is unchanged.
+- The music slider's 100 % plays at what 80 % was: at full volume the music no longer drowns out the fighters' sounds.
+
+Ultimate
+
+- Steve: his blocks stop at the stage's limit, as in the game, on every game's stages (on another game's stage the box
+  is that stage's own size), and he lets go of the ledge as the game does.
+- Young Link's bomb can be thrown straight up, and he can pull a new bomb while the last one is still out. Items are
+  thrown each way (up, down, forward, back) as in the game; Yoshi's grab hides the fighter he swallows.
+- Wario has one bike out at a time; Luigi's plunger in the air reaches as far as the game's; Sonic's face no longer
+  vanishes when he faces left.
+- Hero: Frizz, Zap and Woosh are the game's weapons, and his MP refills when he comes back. Banjo & Kazooie: Kazooie
+  shows in the Breegull Blaster and the forward smash, and the Golden Feathers count right. Terry: his side specials
+  and his command inputs.
+- Sora's Counterattack and Greninja's Substitute take the hit; a freeze turns its victim toward the hit.
+- Effects: Kirby (down air, Inhale, hammer flame, Final Cutter), Yoshi (Egg Lay, Egg Roll), Samus (the charge ball
+  grows as it charges, the Morph Ball bomb, the grapple beam), Min Min (the springy arms, the fists along them, the
+  arm swap), Byleth (the weapons ride along, the sword's glow, the down air's axe), Sephiroth (Shadow Flare, the
+  down smash), Kazuya, Chrom, and the screen shakes of every kind.
+- A fighter no longer spins at the end of a turn (Byleth); the hurt and KO faces match the game.
+- Fighters no longer die as they come in at the start of a match.
+
+Smash 4
+
+- Bayonetta: Bullet Arts on her jabs, tilts, smashes and forward / back airs; one air After Burner Kick per jump;
+  hit out of a smash, her Wicked Weave arm goes away.
+- Cloud: Cross Slash's chain and against a shield, Climhazzard's fall, the Limit looks.
+- Corrin: the charged Dragon Fang Shot, the lance pin and its kick, the up throw's dragon.
+- Pac-Man: the Fire Hydrant can be pushed, hit and launched, and launches fighters standing on it; the Power Pellet
+  follows floors and walls.
+- Mega Man: the Charge Shot's power by its charge, the up tilt, the Leaf Shield's timing; the Crash Bomb and a latched
+  Pikmin turn with the fighter they're stuck to.
+- Greninja walks through a turn while holding Shadow Sneak; his water effects, Hydro Pump and F.L.U.D.D.'s stream look
+  like the game's.
+- Falco's Fire Bird keeps its full speed in the air.
+- Shields: hitlag, damage and regrowth timing match the game.
+
+Everywhere
+
+- Half n Half: a sleeping body drops what it was holding, and a player's things never hit their own other body.
+- The player tags over the fighters stand at each fighter's own height in Smash 4, Ultimate and Brawl.
+
+## 0.4.0
+
+Netplay version 0x39B: it doesn't play online with 0.3.1 or earlier.
 
 - Night mode is a separate download, the night pack (`smashengine-night-pack-<version>.zip`): the night-only themes, the
   night menu songs, the night victory screen and the songs only night mode plays. The game bundle is about a third the size

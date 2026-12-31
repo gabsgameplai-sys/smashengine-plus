@@ -400,9 +400,9 @@ scenarios = []
 [[divergence]]
 id = "melee.ground.appear-carry"
 behaviour = "A collision joint that comes on or shows again at a new place (a Kongo Jungle log floating, a Poke Floats balloon shown again: mpLib_80055E9C after mpJointListAdd / mpJointUnhide) moves from where its vertices last were, and mpCheckFloorRemap / mpRemap2d carry the bodies inside its bounding box (mpBoundingCheck2: joints whose box misses the move are TooFar) by that jump."
-ours = "Such an object carries nothing on the frame it comes on (MeleeGrState.was_off: its last transform is taken as its current one, Kongo Jungle and Poke Floats only); the core keeps no joint bounding boxes, and without this every body anywhere was carried by the jump."
+ours = "Such an object carries nothing on the frame it comes on (MeleeGrState.was_off: its last transform is taken as its current one, on every stage: Kongo Jungle's logs, Poke Floats' balloons, Corneria's Arwings, whose platform coming on carried a fighter standing on the Great Fox 500 units up into the blast zone before); the core keeps no joint bounding boxes, and without this every body anywhere was carried by the jump."
 reason = "no bounding boxes in the core resolver; the jump's carry inside the box is a spawn-order glitch (DESIGN §2.1)"
-scenarios = ["tests/melee/stage_kongo_log.txt"]
+scenarios = ["tests/melee/stage_kongo_log.txt", "tools/fuzz/regress/melee/xg_spawn_corneria_arwing_carry.txt"]
 
 [[divergence]]
 id = "melee.kongo.tilt-threshold"

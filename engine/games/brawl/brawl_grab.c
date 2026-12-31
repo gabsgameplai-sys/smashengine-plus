@@ -659,6 +659,7 @@ bool brawl_grab_init(World *w, Entity *e, s32 status)
         if (v && v->game != e->game && idx >= 0 && idx < 4) {
             static const u8 kDir[4] = { XTHROW_B, XTHROW_F, XTHROW_HI, XTHROW_LW };
             xg_hold_thrown(w, e, v, kDir[idx]);
+            xg_hold_hide(w, v, false);   // (out of Yoshi's mouth for the throw, as his own victims: leaving Capture_Wait_Yoshi shows them)
         }
         if (v && !entity_peer(v, e)) v = NULL;
         if (v) {

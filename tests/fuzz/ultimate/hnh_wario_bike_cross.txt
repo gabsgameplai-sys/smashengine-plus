@@ -1,0 +1,36 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/ultimate/hnh_wario_bike_cross.txt
+# Half n Half: Ultimate Wario rides the Bike over the line (no swap while riding) and jumps off on the other half, swapping as he
+# leaves it (research/crossgame.md §18.16).
+game ultimate
+fighters ultimate:wario ultimate:mario
+stage ultimate:battlefield
+seed 1
+opp cpu
+skip_entry
+items off
+hnh ultimate:wario+brawl:mario,ultimate:mario+brawl:diddy
+stage2 brawl:BATTLEFIELD
+place 0 0 -60 1 1
+place 0 1 60 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+10 0 B 127 0 0 0
+12 0 - 127 0 0 0
+55 0 X 127 0 0 0
+56 0 - 127 0 0 0
+57 0 X 127 0 0 0
+58 0 - 127 0 0 0
+59 0 X 127 0 0 0
+60 0 - 127 0 0 0
+61 0 X 127 0 0 0
+62 0 - 127 0 0 0
+63 0 X 127 0 0 0
+64 0 - 127 0 0 0
+65 0 X 127 0 0 0
+66 0 - 127 0 0 0
+67 0 X 127 0 0 0
+68 0 - 127 0 0 0
+69 0 X 127 0 0 0
+70 0 - 127 0 0 0
+end 300

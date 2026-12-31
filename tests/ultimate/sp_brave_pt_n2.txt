@@ -1,0 +1,29 @@
+# brave: PT1230b (ULT-HERO): the neutral special pressed, then pressed again 10 ticks later (Frizz) and, in a second window, 30 ticks
+# later (Frizzle), at an idle Fox; then pressed in the air from a jump and pressed again at once. Each window starts with both fighters
+# placed back (Hero at 30 facing left, Fox at -30). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp @watch=f53" tests/ultimate/sp_brave_pt_n2.txt out.jsonl --ticks 1300
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 30 0 -1
+place 290 1 -30 0 1
+300 0 B 0 0
+302 0 - 0 0
+310 0 B 0 0
+312 0 - 0 0
+place 590 0 30 0 -1
+place 590 1 -30 0 1
+600 0 B 0 0
+602 0 - 0 0
+630 0 B 0 0
+632 0 - 0 0
+place 890 0 30 0 -1
+place 890 1 -30 0 1
+900 0 X 0 0
+903 0 - 0 0
+910 0 B 0 0
+912 0 - 0 0
+914 0 B 0 0
+916 0 - 0 0

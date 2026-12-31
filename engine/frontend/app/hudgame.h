@@ -109,6 +109,8 @@ bool hudgame_tag(const FSession *s, const struct HudView *v, const Entity *e, s3
 // without one), on the drawn position (Smash 4's and Ultimate's tags: their arrows follow the head, claims sm4sh.hud.tag-height,
 // ult.hud.tag-height).
 Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e, f32 over);
+// The same with the body's top times `mul` (a tag whose height over the head grows with the fighter's size: Ultimate's)
+Vec2 hudgame_head_point_mul(const World *w, const struct HudView *v, const Entity *e, f32 over, f32 mul);
 
 // A tag that shows only after the fighter has stood still a while, as SSB64's and Melee's do (SSB64 FTStruct.playertag_wait, Melee
 // Fighter.x209A): a status sets a wait on entry (or keeps the one running, or clears it), the wait counts down a frame at a time to

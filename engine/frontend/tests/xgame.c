@@ -161,7 +161,11 @@ static void script(const FSession *s, s32 t, PadFrame *in)
                 else f->sx = mx > 0 ? -127 : 127;
                 continue;
             }
+            // shots fly level: a shooter or a target on a platform (Battlefield's, above the floor) taps down through it, or the shots
+            // pass over or under (2026-12-30: with Smash 4's Mario for Ultimate's, no article hit in the whole match)
+            const bool raised = me->posture.pos.y * sm_game_scale(world_assets(w), me->game, w->rules.xg_size) > 12.0F;
             if (mx > 55.0F || mx < -55.0F) f->sx = mx > 0 ? -127 : 127;   // back in
+            else if (mode == 2 && raised) f->sy = (s8)((u % 12) < 2 ? -127 : 0);
             else if (mode == 1 && (dx > 9.0F || dx < -9.0F)) f->sx = toward;
             else if (mode == 1 && (dx > 0) != (me->posture.facing > 0)) f->sx = (s8)(toward / 2);
             else if (mode == 1) f->buttons = (u16)((u % 20) == 0 ? PAD_Z : (u % 20) == 1 ? (PAD_Z | PAD_A) : 0);   // grab

@@ -8,3 +8,7 @@ enum {
     ULT_TANTAN_ARTICLE_SPIRALLEFT = 0, ULT_TANTAN_ARTICLE_SPIRALRIGHT = 1, ULT_TANTAN_ARTICLE_RING = 2, ULT_TANTAN_ARTICLE_PUNCH1 = 3,
     ULT_WS_TM_SPIRAL_WAIT = 0, ULT_WS_TM_SPIRAL_SHOOT = 1, ULT_WS_TM_SPIRAL_REWIND = 3, ULT_WS_TM_PUNCH_SHOOT = 0, ULT_WS_TM_PUNCH_BACK = 1, ULT_WS_TM_PUNCH_BOUND = 2,
 };
+
+// The other article of an arm's pair (presentation, PT1230b ULT-MINMIN): a rope's fist or a fist's rope, of the attacks and the up special (the pair's art.id, TM_PAIR) and of the grab
+// (its slots: rope L 0, fist L 1, rope R 2, fist R 3); NULL when it is gone. *right: the arm's side (the rope's kind).
+const Entity *ult_tantan_pair(const World *w, const Entity *e, bool *right);

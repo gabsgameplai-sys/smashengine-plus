@@ -631,6 +631,8 @@ static bool bike_kind(s32 kind);   // (wave 10, ult_ft_wario_art.inc)
 static bool ic_kind(s32 kind);     // (wave 11b, ult_ft_popo_art.inc)
 static void ic_tilt(const Entity *e, Vec3 *p);   // (wave 14f, ult_ft_popo_art.inc)
 static bool hf_kind(s32 kind);     // (wave 11d: Hero's Flash, ult_ft_brave_art.inc)
+static bool hs_kind(s32 kind);     // (Hero's Frizz, spark and bolts, ult_ft_brave_art_spell.inc)
+static bool hs_place(World *w, Entity *e);
 static bool ex_kind(s32 kind);     // (wave 11e, ult_article_explosion.inc)
 static bool ex_boom(s32 kind);     // (Charizard's explosion alone)
 static bool rc_kind(s32 kind);     // (wave 15c, ult_ft_rockman_art.inc)
@@ -881,7 +883,7 @@ bool ult_article_no_attacker_lag(const Entity *e) { return e->kind == SM_KIND_AR
 // ref: main+0x6D8560 (claim ult.hit.knock-back-weapon): only the Illusion afterimages of Fox / Falco are traced to take the owner's box (sp_fox_ground 509); a bomb's explosion does not (sp_younglink_ground 856)
 bool ult_article_knocks_back_as_owner(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (illusion_kind(e->art.kind) || e->art.kind == ULT_WK_LUCARIO_AURABALL || e->art.kind == ULT_WK_LINK_SWORDBEAM); }   // (the Aura Sphere thrown point blank: sp_lucario_aura100 429, claim ult.hit.knock-back-weapon)
 bool ult_article_new_events(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (mk_kind(e->art.kind) || si_kind(e->art.kind) || trl_kind(e->art.kind) || rgy_kind(e->art.kind) || tm_kind(e->art.kind) || cr_kind(e->art.kind) || ci_kind(e->art.kind) || olm_kind(e->art.kind) || gfd_kind(e->art.kind) || dhg_kind(e->art.kind) || t1_new_events(e->art.kind) || rcl_kind(e->art.kind) || (sbit_kind(e->art.kind) && !smb_kind(e->art.kind)) || rg_kind(e->art.kind) || p31_veg(e->art.kind) || illusion_kind(e->art.kind) || egg_kind(e->art.kind) || fire_kind(e->art.kind) || key_kind(e->art.kind) || hyd_kind(e->art.kind) || water_kind(e->art.kind) || bunshin_kind(e->art.kind) || flare1_kind(e->art.kind) || flash_burst_kind(e->art.kind) || bbomb_kind(e->art.kind) || wave_kind(e->art.kind) || hado_kind(e->art.kind) || bbul_kind(e->art.kind) || pfla_kind(e->art.kind) || gordo_kind(e->art.kind) || (tome_kind(e->art.kind) && ult_cart(e)->status >= ULT_WS_TOME_SHOOT2) || needle_kind(e->art.kind) || ink_kind(e->art.kind) || smissile_kind(e->art.kind) || hmissile_kind(e->art.kind) || (larrow_kind(e->art.kind) && e->art.kind != ULT_WK_YOUNGLINK_BOWARROW) || blade_kind(e->art.kind) || bomb_kind(e->art.kind) || boom_kind(e->art.kind) || roller_kind(e->art.kind) || sbomb_kind(e->art.kind) || dly_kind(e->art.kind) || (gshu_kind(e->art.kind) && ult_cart(e)->status >= ULT_WS_SHUR_MAX_SHOT) || miu_kind(e->art.kind)); }
-bool ult_article_own_use_skips(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (gshu_kind(e->art.kind) || r6_kind(e->art.kind)); }   // (and the multi-hit weapons of wave PT1219 round 6: the second Air Shooter's hits stale alike, 2.785 at 587 and 590 of sp_rockman_r6_uair_bf)
+bool ult_article_own_use_skips(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (gshu_kind(e->art.kind) || r6_kind(e->art.kind) || hs_kind(e->art.kind)); }   // (and the Frizzle's two boxes: 9.828 each at 658 and 659 of sp_brave_pt_n2)   // (and the multi-hit weapons of wave PT1219 round 6: the second Air Shooter's hits stale alike, 2.785 at 587 and 590 of sp_rockman_r6_uair_bf)
 bool ult_article_fixed_lag(const World *w, const Entity *e, s32 *lag)
 {
     if (e->kind != SM_KIND_ARTICLE || !gshu_kind(e->art.kind) || ult_cart(e)->status < ULT_WS_SHUR_MAX_SHOT) return false;
@@ -1593,10 +1595,18 @@ static Entity *article_generate(World *w, Entity *owner, s32 article_id)
         a->fresh = 1;
         a->init_life = a->life = 0;   // (the probe's lifetime reads 0; the flight's count is pkw[0])
         a->pkw[0] = (s32)ult_vl(w, owner, d->params, "life");
-        // ref: lua2cpp_edge edge_flare1 FLY main: speed_x x lerp(1, speed_mul, RATIO); the damage takes lerp(1, power_mul, RATIO) (claim ult.edge.flare1-ratio: RATIO 1 / 27 reads off the speed 5.6019 and Fox's 2.03 against 1.89)
-        a->pkf[0] = 1.0F / 27.0F;
+        // ref: lua2cpp_edge edge_flare1 FLY main: speed_x x lerp(1, speed_mul, RATIO); the damage takes lerp(1, power_mul, RATIO) (claim ult.edge.flare1-ratio). RATIO is the side special's
+        // charge, the hold status's count (STATUS work int 0x11000005, kept into the shoot) over param_special_s hold_max (27): 1 / 27 tapped, 7 / 27 and 27 / 27 in the PT1230b recordings
+        // (pt_edge_sflare_mid, _full: Fox takes 2.87 and 5.67, 1.5 x lerp(1, 3, RATIO) x 1.26)
+        {
+            s32 cnt = 1;
+            (void)ult_wk_get_int(ult_cext(owner), 0x11000005u, &cnt);
+            const f32 hm = ult_vl(w, owner, "param_special_s", "hold_max");
+            const f32 r = hm > 0.0F ? (f32)cnt / hm : 1.0F / 27.0F;
+            a->pkf[0] = r < 1.0F / 27.0F ? 1.0F / 27.0F : r > 1.0F ? 1.0F : r;
+        }
         a->speed[0] = lr * ult_vl(w, owner, d->params, "speed_x") * (1.0F + (ult_vl(w, owner, d->params, "speed_mul") - 1.0F) * a->pkf[0]);
-        a->power_mul = 1.0F + (ult_vl(w, owner, d->params, "power_mul") - 1.0F) * a->pkf[0];
+        a->power_mul = (1.0F - a->pkf[0]) + ult_vl(w, owner, d->params, "power_mul") * a->pkf[0];   // (the lerp as (1 - t) a + t b: Fox's 2.8700001 of sp_edge_sflare_mid)
         a->speed[1] = 0.0F;
         a->air = owner->situation != SM_GROUND;
         a->use = ult_cext(owner)->attack_instance * 4096u + (ult_cext(owner)->status_serial & 4095u) + 1u;
@@ -2258,17 +2268,25 @@ static void do_shoot(World *w, Entity *owner, Entity *e)
 
 // --- the held item (ItemModule slot 0) -------------------------------------------------------------------------
 
-Entity *ult_item_held(World *w, Entity *owner)
+// The held item if the handle still names one in the hand (pure: ult_item_held forgets a stale handle)
+static Entity *item_held_peek(World *w, const Entity *owner)
 {
-    UltExt *x = ult_ext(owner);
+    const UltExt *x = (const UltExt *)owner->game_ext;
     if (!x->holds_item) return NULL;
     Entity *it = world_entity(w, x->held_item);
     const bool crown = it && it->kind == SM_KIND_ARTICLE && (ci_kind(it->art.kind) || si_kind(it->art.kind));   // (and the items left behind, ult_article_throwaway.inc: HAVE 2 too)   // (K. Rool's crown item in a hand: its HAVE, ult_ft_krool_art.inc)
     if (!it || it->kind != SM_KIND_ARTICLE || it->game != SM_GAME_ULTIMATE || ult_art(it)->ended || (crown && ult_art(it)->status != ULT_IS_CROWN_HAVE) ||
-        (!crown && !(mk_kind(it->art.kind) && ult_art(it)->status == ULT_MK_HAVE && !ult_art(it)->pkw[2]) && (!(bomb_kind(it->art.kind) || it->art.kind == ULT_WK_SHEIK_BURSTGRENADE || p31_veg(it->art.kind) || hw_kind(it->art.kind) || blade_kind(it->art.kind) || it->art.kind == ULT_WK_DIDDY_BANANA) || ult_art(it)->status != ULT_WS_BOMB_HOLD))) {   // (the blade: picked up, ult_article_pickup.inc)
-        x->holds_item = 0;
+        (!crown && !(mk_kind(it->art.kind) && ult_art(it)->status == ULT_MK_HAVE && !ult_art(it)->pkw[2]) && (!(bomb_kind(it->art.kind) || it->art.kind == ULT_WK_SHEIK_BURSTGRENADE || p31_veg(it->art.kind) || hw_kind(it->art.kind) || blade_kind(it->art.kind) || it->art.kind == ULT_WK_DIDDY_BANANA) || ult_art(it)->status != ULT_WS_BOMB_HOLD)))   // (the blade: picked up, ult_article_pickup.inc)
         return NULL;
-    }
+    return it;
+}
+
+Entity *ult_item_held_peek(World *w, const Entity *owner) { return item_held_peek(w, owner); }
+
+Entity *ult_item_held(World *w, Entity *owner)
+{
+    Entity *it = item_held_peek(w, owner);
+    if (!it) ult_ext(owner)->holds_item = 0;
     return it;
 }
 
@@ -2283,9 +2301,20 @@ bool ult_article_detonate(World *w, Entity *bomb)
 }
 
 // ref: ArticleModule::generate_article_have_item(boma, article, slot, hash): the article is made in the hand (only one of an id at a time)
+// Young Link's and Toon Link's next bomb comes while the last one is thrown, lying or going off: only one in the hand holds it back (pt_younglink_bomb_up 697: the
+// second bomb in the hand by the first lying on the floor; pt_younglink_bomb_count 427, pt_toonlink_bomb_count 427: by the first's blast). Ours waited for the last to be
+// gone (ArticleModule::is_generatable and the make), so a bomb thrown up and lying took the next pull's bomb away (claim ult.younglink.bomb-count). Link's Remote Bomb stays
+// one at a time (his down special sets it off). No cap past one in the hand is recorded.
+bool ult_item_pull_blocked(World *w, Entity *owner, s32 article_id)
+{
+    const char *on = ult_char(w, owner)->base.name;
+    const bool many = (article_id == ULT_YOUNGLINK_ARTICLE_BOMB && !strcmp(on, "younglink")) || (article_id == ULT_TOONLINK_ARTICLE_TOONLINKBOMB && !strcmp(on, "toonlink"));
+    return many ? ult_item_held(w, owner) != NULL : ult_article_exists(w, owner, article_id);
+}
+
 Entity *ult_item_generate_have(World *w, Entity *owner, s32 article_id)
 {
-    if (ult_article_exists(w, owner, article_id)) return NULL;
+    if (ult_item_pull_blocked(w, owner, article_id)) return NULL;
     Entity *e = ult_article_generate(w, owner, article_id);
     if (!e) return NULL;
     UltExt *x = ult_ext(owner);
@@ -2340,6 +2369,21 @@ static void blade_item_throw(World *w, Entity *owner, Entity *e, f32 ox, f32 oy)
     ult_ext(owner)->holds_item = 0;
 }
 
+// item.prc's item_throw_data row of the owner's motion (the throw's): the speed and angle the game puts in ITEM_FIGHTER_VAR_FLOAT_ITEM_THROW_SPEED / _ANGLE for the THROW_ITEM
+// scripts (every fighter's game_itemlightthrow* passes them on; claim ult.item.throw-data). False when the motion is no throw of the table (the values are left as they were).
+bool ult_item_throw_data(const World *w, const Entity *owner, f32 *speed, f32 *angle)
+{
+    const UltMotionDef *md = ult_motion_def(w, owner, ult_cext(owner)->motion);
+    const UltChar *c = ult_char(w, owner);
+    for (u32 i = 0; md && i < c->nitem_throw; i++)
+        if (c->item_throw_motion[i] == md->kind) {
+            *speed = c->item_throw_speed[i];
+            *angle = c->item_throw_angle[i];
+            return true;
+        }
+    return false;
+}
+
 // ref: ItemModule::throw_item (the game script's THROW_ITEM_OFFSET(ox, oy, angle, speed, power)): the item leaves from (ox forward, oy up) of the fighter's place at a throw angle
 // and speed (claim ult.link.bomb-throw: the smash throw of the bomb is 11 degrees at 2.2801 x throw_item_speed_mul, read off sp_link_bomb; the other throws are not traced)
 static bool item_throw(World *w, Entity *owner, f32 ox, f32 oy);
@@ -2377,22 +2421,30 @@ static bool item_throw(World *w, Entity *owner, f32 ox, f32 oy)
         bn_item_throw(w, owner, e, v3(owner->posture.pos.x + blr * ox, owner->posture.pos.y + oy, 0.0F), blr * bsp * bcs, bsp * bsn);
         return true;
     }
+    // The throw's speed and angle are item.prc's item_throw_data row of the throw's motion (ult_item_throw_data: the up throws straight up, the down ones straight down, the
+    // back ones along the facing the back throw turned to), scaled per axis by the item and by the thrower's throw_item_speed_mul. The scales are read off each item's traced
+    // throws: Link's bomb 0.626401 both ways (his tilt 17 degrees at 1.62863, forward smash 11 at 2.2801, up smash 2.5679, down smash 2.89393 before throw_item_speed_mul, sp_link_bomb*,
+    // sp_item_link_bomb_pickup: one scale for all four, to 1e-4); Toon Link's and Young Link's from their one traced forward smash throw (15.5192 degrees at 1.8171, 15.1081 at
+    // 1.91862; claim ult.younglink.bomb-thrown). Before (the playtest 2026-12-30 daisy-fox notes 1 and 3) every throw that wasn't one of Link's four flew as the forward smash
+    // throw, so the up and down throws in the air went forward. Claim ult.item.throw-data
     f32 lr = (f32)owner->posture.facing, sn, cs;
-    // (the smash throw of each bomb, read off its trace: Link's 11 degrees at 2.2801, Toon Link's 15.5192 at 1.8171, each x throw_item_speed_mul)
-    bool tl = tbomb_kind(e->art.kind), yl = ylb_kind(e->art.kind);   // (Young Link's: 15.1081 degrees at 1.91862, claim ult.younglink.bomb-thrown; it flies as Toon Link's does)
-    f32 ang = yl ? 15.108115F : tl ? 15.519237F : 11.0F, base = yl ? 1.9186228F : tl ? 1.8171F : 2.2801F;
-    if (!tl && !yl) {   // Link's other throws, by the throw's motion (claim ult.link.bomb-throw-kinds): the tilt throw 17 degrees at 1.62863 (sp_link_bomb_hold 607: (-1.5782, 0.4825)), the up smash straight up at 2.5679 (sp_link_bomb_up 391: 2.602)
-        const UltMotionDef *md = ult_motion_def(w, owner, ult_cext(owner)->motion);
-        if (md && md->kind == 0x128c67b93fULL) ang = 17.0F, base = 1.62863F;           // item_light_throw_f
-        else if (md && md->kind == 0x1434afb6ddULL) ang = 90.0F, base = 2.5679F;       // item_light_throw_hi4
-        else if (md && (md->kind == H("item_light_throw_lw4") || md->kind == H("item_light_throw_lw"))) ang = 270.0F, base = 2.89393F;   // the down smash throw: straight down at the feet, 2.9325 (sp_item_link_bomb_pickup 406; the tilt's is not recorded, taken the same)
+    bool tl = tbomb_kind(e->art.kind), yl = ylb_kind(e->art.kind);
+    f32 kx = 0.626401F, ky = 0.626401F;
+    if (tl || yl) {
+        const f32 ang = yl ? 15.108115F : 15.519237F, base = yl ? 1.9186228F : 1.8171F;
+        ult_sincos(ang * (ULT_PI / 180.0F), &sn, &cs);
+        kx = base * cs / (3.64F * 0.98162718F);   // (the forward smash throw's row: 3.64 at 11 degrees, cos 11 / sin 11)
+        ky = base * sn / (3.64F * 0.190809F);
     }
-    ult_sincos(ang * (ULT_PI / 180.0F), &sn, &cs);
-    f32 sp = base * ult_fp(w, owner, "throw_item_speed_mul");
+    f32 tsp = 3.64F, tang = 11.0F;
+    (void)ult_item_throw_data(w, owner, &tsp, &tang);
+    ult_sincos(tang * (ULT_PI / 180.0F), &sn, &cs);
+    const f32 mul = ult_fp(w, owner, "throw_item_speed_mul");
     e->posture.pos = e->posture.pos_prev = v3(owner->posture.pos.x + lr * ox, owner->posture.pos.y + oy, 0.0F);
     e->posture.facing = owner->posture.facing;
-    a->speed[0] = lr * sp * cs;
-    a->speed[1] = sp * sn;
+    a->speed[0] = lr * tsp * cs * kx * mul;
+    a->speed[1] = tsp * sn * ky * mul;
+    if (sm_absf(a->speed[0]) < 1.0e-5F) a->speed[0] = 0.0F;   // (the straight throws: cos 90 is not 0 in f32)
     if (yl && ox == 0.0F && oy <= 0.0F) a->speed[0] = 0.0F, a->speed[1] = -2.3F, a->pkw[1] = 1;   // (the throw down, offset (0, 0) on the ground, (0, -2.3) in the air: it leaves straight down at 2.3, the 1 + 2.3 / 10 = 1.23 of its explosion on his own head, sp_younglink_bomb 626)
     if (p31_veg(e->art.kind)) ult_veg_launch(w, owner, e);   // (the Vegetable's speeds are its own, ult_ft_peach_art_veg.inc)
     // The release's own sound and effects (PB-E10-LINK, claim ult.link.bomb-throw-fx: the game's log of the three Links' bomb throws, sp_link_bomb 386, sp_link_bomb_up 390,
@@ -4434,6 +4486,7 @@ static void article_move(World *w, Entity *e)
         if (a->status == ULT_WS_BOMB_EXPLODE) return;
         if (tbomb_kind(e->art.kind) || ylb_kind(e->art.kind)) {
             a->speed[1] -= 0.049F;   // (Toon Link's: a gentler fall and no air drag, sp_toonlink_bomb: vy 0.4716, 0.4226 ..., vx -1.6983 all through)
+            if (ylb_kind(e->art.kind) && a->speed[1] < -2.3F) a->speed[1] = -2.3F;   // (Young Link's falls no faster than Link's: -2.3 from 713 of pt_younglink_bomb_up, thrown straight up; claim ult.link.bomb-fall-limit)
         } else {
             a->speed[1] -= 0.07F;
             if (a->speed[1] < -2.3F) a->speed[1] = -2.3F;   // (the fall speed limit of the thrown bomb: -2.3 from 462 of sp_link_bomb_up, the bomb thrown straight up; claim ult.link.bomb-fall-limit)
@@ -5021,6 +5074,7 @@ void ult_article_place(World *w, Entity *e)
     if (hw_kind(e->art.kind)) { hw_place(w, e); return; }   // (Holy Water: wave 34c)
     if (wt_kind(e->art.kind) && wt_tree(e->art.kind)) { wt_place(w, e); return; }   // (Timber's tree: its boxes ride the model's root, wave 35e)
     if (vfw_kind(e->art.kind)) { vfw_place(w, e); return; }
+    if (hs_kind(e->art.kind) && hs_place(w, e)) return;   // (the Frizzle's boxes on its orbiting joints)
     if (r6_kind(e->art.kind) && r6_place(w, e)) return;   // (Woosh's tornado: its boxes on the turning joint, ult_article_simple.inc)   // (Villager's firework: its boxes ride the tumbling node, wave 53b)
     if (e->art.kind == ULT_WK_MURABITO_SEED) vfw_seed_place(w, e);   // (Timber's seed rides the fighter's model for its eleven records, wave 53b)
     if (roller_kind(e->art.kind)) { roller_place(w, e); return; }   // (a frozen weapon's hitboxes keep their places: pos_prev stays the step's start)
@@ -6544,7 +6598,8 @@ u32 ult_article_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 narg
                     e->hit.hb[i].damage = ult_vl(w, e, "param_inkbullet", "last_attack") + (ult_vl(w, e, "param_inkbullet", "default_attack") - ult_vl(w, e, "param_inkbullet", "last_attack")) * a->lerp;
         // the wave's ATTACK sets the 27th argument (disable_hitlag): the weapon takes no hitlag of its own, the victim still stops (sp_cloud_art 385: Fox's hitlag 4; claim ult.cloud.wave-hitlag)
         // (Failnaught's ray likewise: the victim stops 19 ticks for the 36.5 % of sp_master_ncharge 436; claim ult.master.arrow2-search)
-        if (wave_kind(e->art.kind) || e->art.kind == ULT_WK_MASTER_ARROW2)
+        // (Zap's spark likewise: Fox stands in the electric stop 8 ticks for its 11.34, sp_brave_pt_s2 322 .. 329; claim ult.brave.spark-stop)
+        if (wave_kind(e->art.kind) || e->art.kind == ULT_WK_MASTER_ARROW2 || e->art.kind == ULT_WK_BRAVE_SPARK)
             for (u32 i = 0; i < SM_HITBOXES; i++) e->hit.hb[i].flags &= ~(u32)SM_HBF_NO_HITLAG;
         // a kind that meets no hitbox (its flags lack SM_ARTF_CLANK_*) has no clanking hitboxes
         if (!(e->art.flags & (SM_ARTF_CLANK_FIGHTER | SM_ARTF_CLANK_ARTICLE)))
@@ -6625,6 +6680,13 @@ u32 ult_article_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 narg
         // a weapon's instance int (Link's arrow: INSTANCE_WORK_ID_INT_SHOOT_NUM, the arrows already shot by this use): none is kept, they read 0 (claim ult.link.arrow)
         u32 flags = args[2], cmp = (flags >> 8) & 0xFF, npairs = (nargs - 3) / 2;
         s32 v = 0, rhs = npairs >= 2 ? (s32)args[3 + 2 * (npairs - 1) + 1] : 0;
+        if (npairs >= 3 && ((e->art.kind >= 0x1F5 && e->art.kind <= 0x1FE) || (e->art.kind >= 0x25F && e->art.kind <= 0x262))) {   // (Hero's weapons read their INT_LIFE: Kaswoosh's last hit at life 2,
+            // sp_brave_pt_hi 599; the args: self, the id's pair, the literal's; claim ult.brave.tornado-finish)
+            static u32 k_life;
+            bool ok = true;
+            if (!k_life) k_life = ult_lua_cval("WEAPON_INSTANCE_WORK_ID_INT_LIFE", &ok);
+            if (ok && k_life && args[6] == k_life) v = a->life;
+        }
         bool t = cmp == ULT_CMP_NONE ? v != 0 : cmp == ULT_CMP_EQ ? v == rhs : cmp == ULT_CMP_NE ? v != rhs : cmp == ULT_CMP_LT ? v < rhs : cmp == ULT_CMP_LE ? v <= rhs
                  : cmp == ULT_CMP_GT ? v > rhs : v >= rhs;
         if (flags & 1) t = !t;

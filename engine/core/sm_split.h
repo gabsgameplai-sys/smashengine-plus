@@ -135,6 +135,12 @@ typedef struct SplitRules {
     // source): carried to the next body's wake (SplitWake.source; research/crossgame.md §20.4.1). NULL: the game
     // credits from its hits' events and keeps nothing to carry.
     s32 (*source)(const World *w, const Entity *e);
+    // The body holds an item or article in its hand (research/crossgame.md §18.16): a picked-up or pulled item, a bomb in
+    // the hand. A query (changes nothing). Runs as its game. NULL: its fighters hold nothing.
+    bool (*holds)(World *w, const Entity *e);
+    // The body is about to sleep (a swap, any of split_swap_to's): it lets go of what `holds` sees as its game drops an item
+    // (falling from where it is, no speed of its own; the item keeps its game, side, timers and hits). Runs as its game.
+    void (*release)(World *w, Entity *e);
 } SplitRules;
 
 // The other side's stage state (StageState's own part: the pieces' objects stay in World.stage).
@@ -216,6 +222,8 @@ bool split_locked(World *w, const Entity *e);
 // the line by the margin. -1 without an active body.
 f32 split_anchor(const World *w, const Entity *e);
 s32 split_wanted_side(const World *w, const Entity *e);
+// Body e holds an item or article in its hand (its game's SplitRules.holds, as its game).
+bool split_holds(World *w, const Entity *e);
 // The player's other body (its twin on the other side), NULL if none.
 Entity *split_twin(World *w, const Entity *e);
 const Entity *split_twin_c(const World *w, const Entity *e);

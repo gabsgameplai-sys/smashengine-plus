@@ -65,6 +65,10 @@ typedef struct VfxGame {
     // units (x right, y up; added to what the camera frames). `dist_ref` is the camera's distance in those units, for
     // a game that scales its quake by it. False: none now. Presentation only: it never reaches a World.
     bool (*camera_shake)(void *self, const World *w, f32 dist_ref, f32 out[2]);
+    // Optional: a camera a fighter's move plays in place of the match camera (Ultimate's motion cameras: a camera animation in the fighter's frame), on the
+    // display clock: eye / at / fovy_deg come in as the match camera's view (the eye, a point it looks at, the vertical field of view in degrees, in this
+    // game's units) and go out as the view to draw (the move's camera, or the way back from it). False: none now, the match camera's. Presentation only.
+    bool (*camera_motion)(void *self, const World *w, f32 eye[3], f32 at[3], f32 *fovy_deg);
     // Optional: the raw offset a game's own camera turns into its quake translation (Melee's Camera_SetQuakeOffset: the
     // quake animation's joint translation, before Camera_ApplyQuake scales it by the camera's depth and field of view).
     // False: none now. Presentation only.
@@ -117,6 +121,8 @@ VfxStats vfx_stats(const Vfx *v);
 bool vfx_overlay(const Vfx *v, const World *w, s32 entity, VfxOverlay *out);
 // The camera shake of game `g`'s adapter (VfxGame.camera_shake), in that game's units; false: none.
 bool vfx_camera_shake(const Vfx *v, GameId g, const World *w, f32 dist_ref, f32 out[2]);
+// The camera a move of game `g`'s plays (VfxGame.camera_motion); false: none.
+bool vfx_camera_motion(const Vfx *v, GameId g, const World *w, f32 eye[3], f32 at[3], f32 *fovy_deg);
 // The raw quake offset of game `g`'s adapter (VfxGame.camera_quake); false: none.
 bool vfx_camera_quake(const Vfx *v, GameId g, const World *w, f32 out[2]);
 // Entity `entity`'s model offset from its game's adapter (VfxGame.body_shake), false: none.

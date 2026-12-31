@@ -367,8 +367,13 @@ void melee_catch_on_grab(World *w, Entity *e, Entity *victim)
 void melee_catch_on_grab_xg(World *w, Entity *e)
 {
     u8 grab = H(e)->cb_grab;
-    if (grab == MCB_CATCH_GRAB) catchpull_enter(w, e);
-    else if (melee_ys_lay_grab(grab)) melee_ys_lay_grab_xg(w, e, xpartner(w, e));   // (Egg Lay's tongue: Yoshi's side only)
+    if (grab == MCB_CATCH_GRAB) {
+        catchpull_enter(w, e);
+        // (Yoshi's grab holds another game's fighter in his mouth, out of sight to the throw's release as his own victims: capture_hold_setup; from the catch,
+        // not the pull's end. The playtest 2026-12-30, yoshi-fox note 7)
+        Entity *v = xpartner(w, e);
+        if (v && melee_char(w, e)->base.kind == MELEE_FT_YOSHI) xg_hold_hide(w, v, true);
+    } else if (melee_ys_lay_grab(grab)) melee_ys_lay_grab_xg(w, e, xpartner(w, e));   // (Egg Lay's tongue: Yoshi's side only)
 }
 
 // ref: ftCo_CatchPull.c:fn_800DA054 (accessory1_cb): a held fighter drifting out of reach cuts the
@@ -480,6 +485,7 @@ static void throw_enter(World *w, Entity *e, s32 msid)
     }
     Entity *xv = xpartner(w, e);
     if (xv) xg_hold_thrown(w, e, xv, (u8)idx);   // (another game's fighter: its own thrown pose, no mashing out of the throw; idx is F, B, Hi, Lw as XTHROW_*)
+    if (xv) xg_hold_hide(w, xv, false);   // (out of Yoshi's mouth for the throw, as his own victims: the thrown statuses leave fp->invisible off, ftCo_Thrown.c ftCo_800DE3FC)
     melee_body_timed_invincible(e, CD(w, x348));   // ftColl_8007B7A4
 }
 

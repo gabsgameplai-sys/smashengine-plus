@@ -1,0 +1,16 @@
+# Greninja presses B forward and holds it, then pushes the stick fully back (a flick that would turn and dash) and forward again: under the
+# hold he turns and walks but never dashes (playtest 2026-12-30 15:24 note 3: "while holding side special he's stuck walking, he can't dash";
+# gekkouga.mscsb script_2378 takes the Turn's dash flag down while the hold is up). Shadow Sneak at the release, 460.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_gekkouga_s_hold_turn.txt out.jsonl --ticks 560
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+381 0 B 0 0
+392 0 B -1 0
+420 0 B 0 0
+426 0 B 1 0
+450 0 B 0 0
+460 0 - 0 0

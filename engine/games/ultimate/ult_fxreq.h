@@ -44,6 +44,10 @@ enum {
     UFX_SET_UV,           // set_custom_uv_offset: [1] the handle, [5..6] the offset (claim ult.vfx.custom-uv)
     UFX_NO_LANDING,       // effect(MA_MSC_EFFECT_SET_DISABLE_LANDING_EFFECT, bool): [11] 1 / 0; the requester's motion scripts' LANDING_EFFECTs dropped in this status (claim ult.vfx.no-landing-effect)
     UFX_SET_FRAME,        // effect(MA_MSC_EFFECT_SET_FRAME, handle, frame) (PT-U-UI): [1] the handle, [5] the frame its effect model shows (Cloud's Limit gauge; claim ult.cloud.limit-gauge-fx)
+    UFX_QUAKE,            // CameraModule::req_quake / req_quake_pos (PT1230b): [1] the CAMERA_QUAKE_KIND_* constant; the camera's shake, as an expression script's QUAKE (claim ult.vfx.status-quake)
+    // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen kinds (effect.prc common_effect_screen_data), whose scripts fill the screen's models with a colour
+    UFX_REQ_SCREEN,       // req_screen: [1] [2] the screen kind's hash40 (edge_fire3_screen1, just_shield_screen ...)
+    UFX_REMOVE_SCREEN,    // remove_screen: [1] [2] the kind, [5] the frames its fills fade out over
 };
 // UFX_F_TAG (UFX_REQ only): the event carries one more argument, [12], the handle the requester keeps for it, which its set and kill ops name instead of the
 // hash's low word (the handle a request answers is its name's, so two of one name could not be told apart: Pac-Man's Power Pellet dots, ten of PACMAN_POWER_ESA

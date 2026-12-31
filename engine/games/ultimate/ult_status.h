@@ -317,6 +317,8 @@ void ult_brave_add_sp(UltExt *x, f32 d);
 void ult_brave_hit_gain(World *w, Entity *atk, const Entity *vic, f32 power, bool shield);   // Hero's magic points from his landed attacks (claim ult.brave.sp-hit-gain)
 void ult_brave_spawn(World *w, Entity *e);
 void ult_brave_frame(World *w, Entity *e);
+bool ult_brave_check_attack(World *w, Entity *e, s32 victim, bool shield);   // Zap / Zapple / Kazap's CHECK_ATTACK: the spark's target (claim ult.brave.spark-target); true: the status's lua line is not run
+f32 ult_brave_hit_stop_mul(const World *w, const Entity *e);   // Hero's own stop on his side special's hits (hit_stop_mul_s / _m / _l, claim ult.brave.zap-stop)
 void ult_wario_frame(World *w, Entity *e);   // (Wario's gas count and Chomp's bite rate: ult_ft_wario.c)
 void ult_wario_bite_heal(World *w, Entity *atk, Entity *vic);
 void ult_curse_start(World *w, Entity *e, s32 frames, s32 interval, f32 damage);   // (wave 20d: ult_curse.c, Joker's curse)

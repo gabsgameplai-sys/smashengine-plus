@@ -1,0 +1,16 @@
+# pacman dashes 24 ticks toward a standing Fox and taps B down (the Fire Hydrant at x 0); Fox runs at it and hits it with a dash attack, then
+# a forward smash (the 2026-12-30 playtest's note 4: the hydrant is hit, launched and hits).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_lw_struck.txt out.jsonl --ticks 760
+fighters pacman fox
+stage end
+items off
+
+300 0 - 1 0
+324 0 - 0 0
+380 0 B 0 -1
+382 0 - 0 0
+400 1 - -1 0
+418 1 A -1 0
+420 1 - 0 0
+470 1 A -1 0
+472 1 - 0 0

@@ -65,7 +65,7 @@ static void r6_owner_place(World *w, Entity *e, const Entity *own)
     case ULT_WK_ROCKMAN_HARDKNUCKLE: p = v3(p.x + lr * 0.395F, p.y + 1.389F, 0.0F); break;
     case ULT_WK_INKLING_SPLASH: p = v3(p.x, p.y + 3.0F, 0.0F); break;   // (3 over her place, where she stood: sp_inkling_ground 772, sp_inkling_air 1038 and 1128)
     case ULT_WK_GAMEWATCH_BREATH: p = v3(p.x + lr * ult_vl(w, own, "param_breath", "pos_offset_x"), p.y + ult_vl(w, own, "param_breath", "pos_offset_y"), 0.0F); break;
-    case ULT_WK_BRAVE_TORNADO: p = v3(p.x, p.y + 4.0F, 0.0F); break;
+    case ULT_WK_BRAVE_TORNADO: p = v3(p.x, p.y + (ult_art(e)->status > 0 ? 0.0F : 4.0F), 0.0F); break;   // (Swoosh's and Kaswoosh's at his place, not 4 over it: y 0.01 in the first record, sp_brave_pt_hi 549, sp_brave_pt_hi2 546)
     case ULT_WK_BUDDY_PAD: p.z = 0.0F; break;   // (START rides the fighter's place: sp_buddy_r6_pad 585 .. 598)
     default: break;
     }
@@ -158,6 +158,7 @@ static void r6_make(World *w, Entity *owner, Entity *e, const UltWeaponDef *d)
     default: break;
     }
     e->art.life = (f32)a->life;
+    a->status = st;   // (the place reads it: the tornado's height)
     r6_owner_place(w, e, owner);
     e->kin.ch[KIN_SELF] = v3(a->speed[0], a->speed[1], 0.0F);
     set_status(w, e, st);
@@ -294,13 +295,13 @@ static void r6_act(World *w, Entity *e)
     }
     const f32 was = a->frame;
     a->frame += a->rate;
+    if (e->art.kind == ULT_WK_BRAVE_TORNADO) a->life--;   // (its exec's count comes before the script, which reads it: the L's last hit at life 2)
     script_step(w, e, &e->scripts[0], a->rate, was);
     r6_scale_new(e);
     hitbox_tick_records(&e->hit);   // (the scripts' rehit rates)
     switch (e->art.kind) {
     case ULT_WK_BRAVE_TORNADO:
         if (a->frame >= 16.0F) a->frame -= 16.0F;   // (the motions loop at 16 frames: special_hi1 back at 0 in sp_brave_r6_woosh 413)
-        a->life--;
         if (a->status == 1 && a->life == (s32)ult_vl(w, e, "param_tornado", "start_deccel_life_m"))   // (FLY_M: the fall is braked to 0 over the last frames)
             R6_BRAKE(a) = ult_vl(w, e, "param_tornado", "speed_y_m") / ult_vl(w, e, "param_tornado", "start_deccel_life_m");
         break;
@@ -371,6 +372,11 @@ static void r6_move(World *w, Entity *e)
         set_status(w, e, R6_STICK);
     }
     if (e->art.kind == ULT_WK_ROCKMAN_AIRSHOOTER && t3_floor(w, e, 0.0F, &fy)) remove_weapon(w, e);   // (REGULAR's loop: a ground touch ends it)
+    if (e->art.kind == ULT_WK_BRAVE_TORNADO && a->status > 0 && t3_floor(w, e, a->status == 1 ? 2.0F : 3.0F, &fy)) {   // (the M and L stand on the floor, 2 and 3 over it, from the record after
+        // the first: sp_brave_pt_hi2 547 (2.01, its fall held), sp_brave_pt_hi 552 (3.01); the S hangs where it was made, 4 over him)
+        e->posture.pos.y = fy;   // (its speed stays: the M's records show -1.2 on the floor, sp_brave_pt_hi2 548)
+        e->situation = SM_GROUND;
+    }
 }
 
 static void r6_hit(World *w, Entity *e)
@@ -410,6 +416,22 @@ static const f32 kR6TornadoBox[16][2] = {
     { 4.0039F, -3.0F }, { 2.607F, -2.8651F }, { 1.2886F, -2.3548F }, { 0.3862F, -1.305F }, { -0.0141F, -0.0029F }, { 0.3862F, 1.3402F }, { 1.2965F, 2.4311F }, { 2.6149F, 2.9003F },
 };
 
+// Swoosh's (M) and Kaswoosh's (L) turning joints, (forward, z) of the box at the script's forward offset kR6TornadoBase, read off sp_brave_pt_hi2 546 .. 561 (M) and sp_brave_pt_hi 549 .. 564 (L,
+// its even boxes; the odd ones go round opposite, kR6TornadoL1). Each box is at its own height (the script's y: 5 / 16 for the M, 4.5 / 12.5 / 21 for the L's pairs)
+static const f32 kR6TornadoM[16][2] = {
+    { 2.30F, 3.99F }, { 6.60F, 3.82F }, { 9.78F, 3.15F }, { 11.57F, 1.88F }, { 12.30F, 0.0F }, { 11.86F, -1.76F }, { 10.30F, -2.93F }, { 7.23F, -3.70F },
+    { 2.30F, -3.97F }, { -2.44F, -3.79F }, { -5.24F, -3.12F }, { -7.00F, -1.86F }, { -7.70F, 0.0F }, { -7.00F, 1.91F }, { -5.11F, 3.23F }, { -2.02F, 3.86F },
+};
+static const f32 kR6TornadoL0[16][2] = {
+    { -2.29F, 1.91F }, { -0.34F, 3.23F }, { 2.92F, 3.86F }, { 7.39F, 3.99F }, { 11.72F, 3.82F }, { 15.10F, 3.15F }, { 17.09F, 1.88F }, { 17.78F, 0.0F },
+    { 17.11F, -1.76F }, { 15.13F, -2.93F }, { 11.87F, -3.70F }, { 7.39F, -3.97F }, { 2.83F, -3.79F }, { -0.47F, -3.12F }, { -2.36F, -1.86F }, { -2.96F, 0.0F },
+};
+static const f32 kR6TornadoL1[16][2] = {
+    { 2.32F, -1.76F }, { 0.34F, -2.93F }, { -2.90F, -3.70F }, { -7.38F, -3.97F }, { -11.92F, -3.79F }, { -15.22F, -3.12F }, { -17.11F, -1.86F }, { -17.70F, 0.0F },
+    { -17.04F, 1.91F }, { -15.09F, 3.23F }, { -11.84F, 3.86F }, { -7.38F, 3.99F }, { -3.06F, 3.82F }, { 0.32F, 3.15F }, { 2.30F, 1.88F }, { 2.99F, 0.0F },
+};
+static const f32 kR6TornadoBase[3] = { 4.0F, 2.3F, 0.0F };
+
 // the tornado's boxes on its turning joint; the others on `top` (the generic place)
 static bool r6_place(World *w, Entity *e)
 {
@@ -430,12 +452,17 @@ static bool r6_place(World *w, Entity *e)
     const f32 lr = (f32)e->posture.facing;
     s32 f = (s32)a->frame;
     f = ((f % 16) + 16) % 16;
-    const Vec3 p = v3(e->posture.pos.x + lr * kR6TornadoBox[f][0], e->posture.pos.y + 4.0F, e->posture.pos.z + kR6TornadoBox[f][1]);
+    const s32 sz = a->status >= 0 && a->status <= 2 ? a->status : 0;
     for (u32 i = 0; i < SM_HITBOXES; i++) {
         Hitbox *hb = &e->hit.hb[i];
         if (hb->state == SM_HB_OFF) continue;
+        const f32 *t = sz == 0 ? kR6TornadoBox[f] : sz == 1 ? kR6TornadoM[f] : (i & 1u) ? kR6TornadoL1[f] : kR6TornadoL0[f];
+        const f32 fw = t[0] + (sz == 2 ? 0.0F : hb->offset.z - kR6TornadoBase[sz]);   // (the M's upper box 0.2 further forward: its script's 2.5 against 2.3)
+        Vec3 p = v3(e->posture.pos.x + lr * fw, e->posture.pos.y + hb->offset.y, e->posture.pos.z + lr * t[1]);   // (the z turns with the facing too: -3 facing left, sp_brave_pt_hi)
+        if (sz == 2 && i == 6) p = v3(e->posture.pos.x, e->posture.pos.y + hb->offset.y, e->posture.pos.z);   // (the L's last hit's box 6 is on `top`, which does not turn: 5 over it, sp_brave_pt_hi 599)
         if (hb->shape == SM_SHAPE_CAPSULE) hb->shape = SM_SHAPE_SPHERE;   // (the tornado's capsule: one point is all the trace shows; claim ult.r6.tornado)
-        hb->pos = hb->pos_prev = p;   // (no sweep: the records show the box's place twice)
+        hb->pos_prev = sz > 0 && hb->state != SM_HB_NEW ? hb->pos : p;   // (the S: no sweep, the records show the box's place twice; the M's and L's sweep from the last record's place)
+        hb->pos = p;
         hb->state = hb->state == SM_HB_NEW ? SM_HB_FIRST : SM_HB_SWEPT;
     }
     return true;

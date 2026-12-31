@@ -1,0 +1,16 @@
+# A mixed match on Ultimate's Final Destination, SSB64 Mario beside Ultimate's, the entrances and the countdown played (the playtest's
+# 2026-12-30_172131, note 1: "an abrupt Mario death when he spawned in"). Ultimate's floor there is 0.00027 over its start points (0.008 in
+# SSB64's units), SSB64's spawn looks for its floor only at or under the point (mpCollisionCheckProjectFloor), found none, and Mario
+# fell through the stage as his pipe entrance ended and was KO'd. Another game's start point just under its floor now goes onto it
+# (sm_sim.c start_at; tools/spawn_sweep.py, docs/FUZZ.md "The match-start sweep").
+# regress: until 900, expect no idle_ko
+game ssb64
+fighters ssb64:mario ultimate:mario
+stage ultimate:fd
+seed 1
+opp dummy
+items off
+entry
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+end 900

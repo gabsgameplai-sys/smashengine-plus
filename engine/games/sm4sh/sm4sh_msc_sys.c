@@ -233,6 +233,9 @@ static s32 get_int(World *w, Entity *e, u32 id)
         if (k == 2) return x->jump_count_max;   // (the jumps a fighter has: Greninja's Hydro Pump sets int 1 to it, sp_gekkouga_hi 396; claim sm4sh.msc.jump-count-max)
         if (k == 3) return x->cliff_no_catch;
         if (k == 0x55) return x->air_frames;
+        // (0xD: the frames at the fall speed or faster, sm4sh_env.c speed_y_stable; the common landing check, script_50, lands heavy (0x16) from
+        // fighter_param 41 (4) on: Mega Man's up tilt 5 at sp_rockman_utilt 429, Landing; claim sm4sh.rockman.utilt-air)
+        if (k == 0xD) return x->speed_y_stable_frame;
         for (u32 i = 0; i < S4_MSC_IINT; i++)
             if (x->mw.iint_id[i] == id) return x->mw.iint[i];
         return 0;
@@ -423,6 +426,10 @@ static void msc_motion_ex(World *w, Entity *e, s32 kind, f32 frame, f32 rate, bo
     // (Greninja's Water Shuriken start (0x152, Set_Frame_Duration 0.73) the same: its FRAME 12 GENERATE_ARTICLE(0) makes the shuriken at 390, the
     // motion's frame 13.7 (its frame 12.33 would be 389), sp_gekkouga_n_tap / _hold / _mid; claim sm4sh.gekkouga.shuriken)
     vlag = vlag || (!strcmp(mch->base.name, "gekkouga") && x->status == mch->msc_first);
+    // (Bayonetta's air After Burner Kick (0x15E / 0x15F, Set_Frame_Duration 0.5 to its frame 11) the same: its FRAME 11 boxes on the motion's frame 12,
+    // its FRAME 14, 19 and 24 ones on 15, 20 and 25, a frame behind, sp_bayonetta_s_air_hit 446 / 450 / 455 / 460 (the second kick, missing) and
+    // 419 after the first's stop; claim sm4sh.bayonetta.afterburner-takeoff)
+    vlag = vlag || (!strcmp(mch->base.name, "bayonetta") && (x->status == 0x15E || x->status == 0x15F));
     bool fill = !strcmp(mch->base.name, "fox") && x->status == mch->msc_first + 1;
     x->mw.script_lag = (x->mw.changing || own || fill || sm4sh_msc_approx(w, e)) && !sm4sh_msc_s4s_fighter(w, e) && !vlag ? 0 : 1;   // (Sonic's runs a frame behind: the Spin Dash's jump-out box waits 1 frame and shows on the next, sp_sonic_s_jump 432)
     // (Zelda's reappearance (0x15A, Set_Frame_Duration 1.2, rate 0.83): a step behind is a tick late, none a tick early: half a step, sp_zelda_hi_up 420 .. 432)
@@ -753,6 +760,15 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     case SYS(0x13, 9):
         if (!strcmp(sm4sh_char(w, e)->base.name, "kirby")) return asu(x->rate);
         goto fallback;
+    // (0xB: the root motion's y step, as the motion energy carries it. Mega Man's up tilt main lands on it going down (sp_rockman_utilt 428 / 429:
+    // -2.2304, -2.5813, then Landing 0x16 on the tick the floor is met); answered 0 he stood in the up tilt to its end. Bound for him alone;
+    // claim sm4sh.rockman.utilt-air)
+    case SYS(0x13, 0xB):
+        if (!strcmp(sm4sh_char(w, e)->base.name, "rockman") && x->motion >= 0) {   // (the TransN step into this frame, scaled: the floor's landing zeroes the energy)
+            const f32 f0 = x->frame - x->rate < 0.0F ? 0.0F : x->frame - x->rate;
+            return asu((sm4sh_trans_at(w, e, x->motion, x->frame).y - sm4sh_trans_at(w, e, x->motion, f0).y) * sm4sh_fp(w, e, SM4SH_FP_SIZE));
+        }
+        goto fallback;
     // --- PostureModule ---
     case SYS(0x14, 0): if (n >= 2) e->posture.facing = asf(a[1]) < 0.0F ? -1 : 1; return 0;
     case SYS(0x14, 2): return 0;   // the model's rotation follows (sm4sh_model_lr)
@@ -764,6 +780,15 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     // 0x2716 keeps him on the floor (sp_gekkouga_s_tap 405, the y read as 0: he stays on his floor's height, the x his place); bound for him alone
     // (claim sm4sh.gekkouga.shadow-sneak)
     case SYS(0x14, 3):
+        // (Corrin's hang on her stuck lance, 0x15D's init (kamui.mscsb script_2304): her height after this tick's move plus 0.2 x her rising speed
+        // (energy 1's y, if it rises), so she stands 0.168 higher on it: 9.49 + 0.2 x 0.84 = 9.658, sp_kamui_s_pin 391 `14: 3 41e911d8 411a872c`;
+        // claim sm4sh.kamui.lance-stick-height. Bound for that status alone: her common statuses' calls stay as they were)
+        if (n >= 4 && sm4sh_cext(e)->status == 0x15D && !strcmp(sm4sh_char(w, e)->base.name, "kamui")) {
+            e->posture.pos.x = asf(a[1]);
+            e->posture.pos.y = asf(a[2]);
+            sm4sh_limbs_follow(w, e);   // (the spear with her: 9.658 on that tick too)
+            return 0;
+        }
         if (n < 3 || strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) goto fallback;
         e->posture.pos.x = asf(a[1]);
         // (in the air his height is the one this tick's move started from (float 0x32 the game's: 25.332 at 416 and 417, gk_s_air_tap), and the
@@ -967,6 +992,10 @@ bool sm4sh_msc_approx(const World *w, const Entity *e)
     const Sm4shExt *x = sm4sh_cext(e);
     if (!(ch->msc_specials >> SM4SH_MSC_APPROX) || !sm4sh_msc_status(w, e, x->status)) return false;
     s32 k = special_of(ch, x, x->status);
+    // (Mega Man's Leaf Shield throw reached from an attack's pre (no special running, sm4sh_msc_own_status) is his Down special's status as from
+    // the special: its frame-19 Set_Frame_Duration(0.8) plays from the next advance, 19.375 -> 20.625 at sp_rockman_lw_attack 492, as from the
+    // special (sp_rockman_lw_throw 472); ours took it a tick late, 19.375 -> 20 -> 21.25 (S4-ATTACH; claim sm4sh.rockman.leaf-attack-rate))
+    if (k < 0 && x->status == 0x157 && !strcmp(ch->base.name, "rockman")) k = 3;
     return k >= 0 && (ch->msc_specials >> (SM4SH_MSC_APPROX + k) & 1);
 }
 
@@ -1154,7 +1183,14 @@ u32 sm4sh_msc_sys_approx(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, bool *done
         return 0;
     case SYS(0x0A, 8): return asu(x->mw.norm_y);
     // --- ControlModule: a button pressed (0x2710) or let go (0x2711) this frame (the charges' fire: Aura Sphere) ---
-    case SYS(0x0E, 0x2710): return n >= 2 && a[1] < 32 ? ((x->pad.button & ~x->pad.button_prev) >> a[1]) & 1 : 0;
+    // Cloud's Cross Slash (0x153 and its later strikes): the status's init reads B at once (script_2259) and a press it sees while its
+    // input window (flag 0x2100000D) is still off locks the next strike out (flag 0x2100000F); the game answers 0 on the status's first tick,
+    // as the sword fighters' Dancing Blade does (sm4sh_msc_sys_s4l.c, claim sm4sh.input.trigger-spent; sp_cloud_s_left 310: sys0E(2710 1) 0
+    // in the game). Before, the press that started the special was the lock-out, so no later strike came (the 2026-12-30 playtest's
+    // 151457_cloud note 1; claim sm4sh.cloud.cross-slash-chain)
+    case SYS(0x0E, 0x2710):
+        if (x->status_frame == 0 && !strcmp(sm4sh_char(w, e)->base.name, "cloud")) return 0;
+        return n >= 2 && a[1] < 32 ? ((x->pad.button & ~x->pad.button_prev) >> a[1]) & 1 : 0;
     case SYS(0x0E, 0x2711): return n >= 2 && a[1] < 32 ? ((~x->pad.button & x->pad.button_prev) >> a[1]) & 1 : 0;
     // --- KineticModule's kind; PostureModule::set_stick_lr (a B-reverse); StatusModule's change request ---
     case SYS(0x10, 0x18): return x->kinetic_type;
@@ -1403,6 +1439,11 @@ bool sm4sh_msc_own(const World *w, const Entity *e, s32 status)
     // frame for good (fuzz, sm4sh pickup softlock donkey 343)
     if (status >= 0x157 && status <= 0x15F && !strcmp(ch->base.name, "donkey"))
         return sm4sh_msc_line_of(w, e, ch->msc, status, S4MSC_MAIN) != 0;
+    // Mega Man's own up tilt (his file's lines of common status 0x29: its pre sets kinetic 0x11 and the air, so Mega Upper rises on its
+    // motion's lift and lands; sp_rockman_utilt 381 .. 429, y 21.69 at 405, Landing at 429). On the common hand port he stayed on the floor:
+    // the 2026-12-30 playtest's "his up tilt sends him in the air in the base game". Claim sm4sh.rockman.utilt-air
+    if (status == S4ST_ATTACK_HI3 && !strcmp(ch->base.name, "rockman"))
+        return sm4sh_msc_line_of(w, e, ch->msc, status, S4MSC_MAIN) != 0;
     if (ch->msc_own_hi <= 0) return false;
     return (status >= ch->msc_own_lo && status <= ch->msc_own_hi) || status == ch->msc_own_air;
 }
@@ -1411,6 +1452,13 @@ s32 sm4sh_msc_own_status(const World *w, const Entity *e, s32 status)
 {
     const Sm4shChar *ch = sm4sh_char(w, e);
     if (!ch->msc || ch->msc_own_hi <= 0 || strcmp(ch->base.name, "rockman")) return status;   // (Robin's own 0x8C is entered from Wait's pre: sm4sh_msc_s4x_redirect)
+    // ref: rockman.mscsb, his pres of the attacks (script_2255, called first by each: the jab 0x25, the dash attack 0x27, the tilts 0x28 / 0x29,
+    // the smashes' starts 0x2A, 0x2B, 0x2E, 0x31): with the Leaf Shield up (article 3 out, instance flag 0x78 down) they go to its throw 0x157.
+    // Ours went to the buster: sp_rockman_lw_attack 460 (A), 640 (the stick forward and A) throw it in the game, the grab (840) grabs; the
+    // 2026-12-30 playtest's note 4. Claim sm4sh.rockman.leaf-attack. (0x29 runs on his MSC, which asks it itself; the aerials' AttackAir 0x34 too)
+    if ((status == S4ST_ATTACK || (status >= 0x26 && status <= 0x2B) || status == 0x2E || status == 0x31) && status != S4ST_ATTACK_HI3 &&
+        sm4sh_rockman_leaf_up((World *)w, e) && !sm4sh_work_flag((World *)w, (Entity *)e, 0x20000078u))
+        return 0x157;
     // ref: rockman.mscsb, the pre line of common status 0x25 (script at 0x5533d: sys 0x20 0x2717, then change to 0x159)
     if (status == S4ST_ATTACK) return 0x159;
     if (status == S4ST_ATTACK_S3) return 0x15a;   // (the forward tilt: sp_rockman_ftilt_far 380, then 0x159 two ticks on)
@@ -1571,6 +1619,11 @@ void sm4sh_msc_status_shift(World *w, Entity *e)
         const s32 cls = sm_mii_class(ch->base.name);
         s32 v = cls >= 0 ? sm_loadout_variant(sm_entity_loadout(w, e), k) : 0;
         x->mw.variant = (u8)(cls >= 0 && sm_mii_variant_ok(SM_GAME_SM4SH, cls, k, v) ? v : 0);
+        // Cloud's Limit forms read their special's row 1 (vl groups 12 .. 15): the Limit Climhazzard's init reads 0x7000001 1.6 (the rise's
+        // scale), 0x7000002 1.85, 0x7000007 12, 0x7000008 0.8 where the plain one reads 1, 1.1, 3, 0.6 (meter_cloud_limit_hi 540's systrace).
+        // Before, every Limit special read row 0, so the Limit Climhazzard rose no higher than the plain one (y 48 at its top, the game's 77;
+        // the 2026-12-30 playtest's 151457_cloud note 2). Claim sm4sh.cloud.limit-row
+        if (!strcmp(ch->base.name, "cloud") && sm4sh_work_flag(w, e, 0x20000078u)) x->mw.variant = 1;
     } else if (k < 0 && !(x->status == S4ST_FALL_SPECIAL && sm4sh_msc_own(w, e, x->status))) x->mw.special = 0xFF;   // (Peach's own FallSpecial keeps
                                                                                                                         // the up special's: it reopens the Parasol, 0x15A)
     x->mw.kstop = 0;
@@ -1613,6 +1666,9 @@ void sm4sh_msc_status_shift(World *w, Entity *e)
         const bool armless = ak == 1 || ak == 2 || ak == 4;
         if (!sm4sh_msc_own(w, e, x->prev_status) && !armless) sm4sh_weapon_generate(w, e, S4_ROCKMAN_ARM_ARTICLE);
         sm4sh_msc_terms_default(x->mw.terms, &x->mw.tgroup);
+        // (his up tilt's landing terms 0x1B / 0x1C read as on: its main's landing check lands him into Landing 0x16 on the tick he meets the
+        // floor, sp_rockman_utilt 429; claim sm4sh.rockman.utilt-air)
+        if (x->status == S4ST_ATTACK_HI3) term_set(x, 0x1E00001Bu, true), term_set(x, 0x1E00001Cu, true);
     }   // (a normal's status starts with the common transitions enabled: sp_rockman_jab_far 415)
     robot_lw_pre(w, e);
     sm4sh_msc_slot(w, e, S4MSC_SLOT_SHIFT);
@@ -1657,6 +1713,16 @@ void sm4sh_msc_exec(World *w, Entity *e)
     sm4sh_msc_s4x_exec(w, e);
     sm4sh_inhale_exec(w, e);
     sm4sh_msc_slot(w, e, S4MSC_SLOT_SYSTEM);
+    // (Mega Man's own up tilt keeps the motion's vl intangibility window, [start - 1, end - 1) in motion frames, as the common statuses read it
+    // (sm4sh_attack.c dodge_xlu): the whole body intangible at sp_rockman_utilt 384 .. 386; claim sm4sh.rockman.utilt-air)
+    Sm4shExt *x = sm4sh_ext(e);
+    if (x->status == S4ST_ATTACK_HI3 && !strcmp(sm4sh_char(w, e)->base.name, "rockman")) {
+        const Sm4shMotionDef *m = sm4sh_motion_def(w, e, x->motion);
+        const u8 xa = m ? m->xlu_start : 0, xb = m ? m->xlu_end : 0;
+        const f32 f = x->frame + x->rate;
+        const bool xlu = xa > 0 && f >= (f32)xa - 1.0F && f < (f32)xb - 1.0F;
+        e->hit.body.state = (u8)(SM_HURT_NORMAL + (xlu ? 2 : 0));
+    }
 }
 
 void sm4sh_msc_main(World *w, Entity *e)

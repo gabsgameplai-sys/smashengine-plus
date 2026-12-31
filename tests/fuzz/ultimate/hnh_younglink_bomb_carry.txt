@@ -1,0 +1,22 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/ultimate/hnh_younglink_bomb_carry.txt
+# Half n Half: Ultimate Young Link pulls a bomb and walks over the line with it; the body went to sleep with the bomb in its hand, which hung
+# frozen there and went off (hnh_slept_holding; the player's report of 2026-12-30). The swap drops it now (research/crossgame.md §18.16).
+game ultimate
+fighters ultimate:younglink ultimate:mario
+stage ultimate:battlefield
+seed 1
+opp cpu
+skip_entry
+items off
+hnh ultimate:younglink+brawl:diddy,ultimate:mario+brawl:mario
+stage2 brawl:BATTLEFIELD
+place 0 0 -30 1.00025952 1
+place 0 1 50 1.20000005 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+10 0 B 0 -127 0 0
+13 0 - 0 0 0 0
+90 0 - 90 0 0 0
+260 0 - 0 0 0 0
+end 700

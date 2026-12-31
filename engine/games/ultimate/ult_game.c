@@ -789,8 +789,14 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
         if (e->kind == SM_KIND_FIGHTER) ult_reflet_book_throw(w, e);
         return SM_SOP_NEXT;
     }
+    // The plain macro (no offset: 167 scripts, most of them the air throws, Peach's and Daisy's down ones among them) lets the item go from where it is in the hand: Peach's
+    // turnip thrown down in the air leaves from 3.3 forward and 5.4 up of her (pt_peach_item_air_r 607), where the up smash throw's (0.221, 23.046) put it over her head and
+    // it flew down through her. Ours lets it go from the held item's place, 8 off the game's (the hold place: divergence ult.item.throw-item-place). Claim ult.item.throw-data
     if (op == ULT_SOP_ITEM && name == crc("macros::THROW_ITEM")) {
-        (void)ult_item_throw(w, e, 0.221F, 23.046F);
+        const Entity *held = e->kind == SM_KIND_FIGHTER ? ult_item_held(w, e) : NULL;
+        if (held && held->art.kind != ULT_WK_LINK_BOMB)   // (Link's bomb keeps its traced up smash throw place: sp_link_bomb_up 391)
+            (void)ult_item_throw(w, e, (held->posture.pos.x - e->posture.pos.x) * (f32)e->posture.facing, held->posture.pos.y - e->posture.pos.y);
+        else (void)ult_item_throw(w, e, 0.221F, 23.046F);
         return SM_SOP_NEXT;
     }
     if (op == ULT_SOP_ITEM && (name == crc("macros::THROW_ITEM_OFFSET") || name == crc("macros::THROW_ITEM_arg3"))) {
@@ -2841,6 +2847,7 @@ void ult_change_status(World *w, Entity *e, s32 status)
     // leaving a dodge shows the body: a script's set_whole(false) in the dodge (Greninja's roll and spot dodge hidden from frame 5, shown at 13; Palutena's air dodge from
     // frame 6) has its show call in the motion's later frames, which a hit, a landing or the status's early end skips, and nothing else would show the body again (fuzz
     // finding unseen_free, tests/fuzz/ultimate/greninja_dodge_hit_hidden.txt and palutena_airdodge_land_hidden.txt; the game's own show is not read: divergence ult.visibility.dodge-exit-shows)
+    if (x->mouth_held && !(status == UST_CAPTURE_PULLED || status == UST_CAPTURE_WAIT || status == UST_CAPTURE_DAMAGE || status == UST_THROWN)) x->mouth_held = 0;   // (out of Yoshi's mouth)
     if (x->vis_off && (old == UST_ESCAPE || old == UST_ESCAPE_F || old == UST_ESCAPE_B || old == UST_ESCAPE_AIR) &&
         !(status == UST_ESCAPE || status == UST_ESCAPE_F || status == UST_ESCAPE_B || status == UST_ESCAPE_AIR)) x->vis_off = 0;
     ult_sound_status(w, e, old, status);   // the old status's sounds end (ult_sound.h)

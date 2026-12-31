@@ -1,0 +1,29 @@
+# S4-MEGA (2026-12-30 playtest note 4): rockman puts the Leaf Shield up (B down at 380; the special ends at 438), then presses A alone
+# (a jab?) at 460; the shield again at 560 and the stick forward with A (a forward tilt) at 640; again at 760 and Z (a grab) at 840; again
+# at 940 and A with the stick up (an up tilt) at 1020.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_rockman_lw_attack.txt out.jsonl --ticks 1150
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 -1
+382 0 - 0 -1
+400 0 - 0 0
+460 0 A 0 0
+462 0 - 0 0
+560 0 B 0 -1
+562 0 - 0 -1
+580 0 - 0 0
+640 0 A 0.5 0
+642 0 - 0 0
+760 0 B 0 -1
+762 0 - 0 -1
+780 0 - 0 0
+840 0 Z 0 0
+842 0 - 0 0
+940 0 B 0 -1
+942 0 - 0 -1
+960 0 - 0 0
+1020 0 A 0 0.6
+1022 0 - 0 0

@@ -1,0 +1,10 @@
+# trail (Sora): Counterattack (down B) from the start place while Fox fires his laser across the stage (port 1, B): a weapon on the counter (not a direct hit). Final Destination, items off. PT1230b (ULT-SORA).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_counter_laser.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+
+326 0 B 0 -1
+328 0 - 0 0
+330 1 B 0 0
+332 1 - 0 0

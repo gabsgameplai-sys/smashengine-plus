@@ -3257,9 +3257,9 @@ static void names_migrate(App *a)
     LocalSettings *ls = &a->settings;
     char dir[1024], err[300];
     settings_dir(dir, sizeof dir);
-    s16 keys[2][CTLP_KEYS];
+    s16 keys[2][CTLP_KEYS] = { { 0 } };   // (the halves had no modifiers: those stay the default)
     for (s32 h = 0; h < 2; h++)
-        for (s32 k = 0; k < CTLP_KEYS; k++) keys[h][k] = (s16)(ls->keys[h][k] != settings_default_keys(h)[k] ? ls->keys[h][k] : 0);
+        for (s32 k = 0; k < KEY_ACTIONS; k++) keys[h][k] = (s16)(ls->keys[h][k] != settings_legacy_keys(h)[k] ? ls->keys[h][k] : 0);
     const s32 made = ctln_migrate_profiles(dir, keys, ls->walk_percent, &ls->names, err, sizeof err);
     if (made < 0) SDL_Log("controls: the profiles not moved to names: %s", err);
     else if (made) SDL_Log("controls: %d controls profile(s) moved to controller names", (int)made);
@@ -5925,6 +5925,11 @@ static void render(App *a, f32 alpha, const char *capture_path)
             game_cam = true;
         } else if ((a->settings.game_camera || !devkeys_on()) && !a->debug_camera && !stage_only && a->mcam.active && !wd->split.on && !wd->vmask.on) {
             matchcam_view(&a->mcam, alpha, &cp.eye, &cp.at, &cp.fovy_deg);
+            // A move's own camera (Ultimate's motion cameras: Kazuya's Heaven's Door, VfxGame.camera_motion) takes the match camera's place while it plays. Presentation only.
+            if (a->mcam.ult && a->effects && !a->look_match) {
+                f32 me[3] = { cp.eye.x, cp.eye.y, cp.eye.z }, ma[3] = { cp.at.x, cp.at.y, cp.at.z }, mf = cp.fovy_deg;   // (in: the match camera's view)
+                if (app_effects_camera_motion(a->effects, s, me, ma, &mf)) cp.eye = v3(me[0], me[1], me[2]), cp.at = v3(ma[0], ma[1], ma[2]), cp.fovy_deg = mf;
+            }
             if (cam_frozen && a->fz_game) cp = a->fz_cp;
             else a->fz_cp = cp, a->fz_game = true;
             if (!cam_frozen) {   // (no quake under the frozen camera: GAME! holds the picture)

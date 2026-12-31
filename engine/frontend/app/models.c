@@ -5472,6 +5472,23 @@ static void sm4sh_draw_entity(Models *m, const World *w, const World *prev, f32 
     }
     if (e->kind == SM_KIND_FIGHTER && fe->m.nmeshes <= 256 && sm4sh_part_meshes(&fe->m, c->base.name, mchg, x->status, x->frame, force)) s_sm4sh_force = force;
     if (e->kind == SM_KIND_FIGHTER && fe->m.nmeshes <= 256 && sm4sh_koopajr_out(w, e, c, &fe->m, force)) s_sm4sh_force = force;
+    // Bayonetta's suit through her smash attacks (Sm4shExt.weave_*: the expression scripts' unk_F6218798): while it is not whole her body is
+    // body_anim, whose stages mix the skin toward the suit by the share (sm4sh_model.c weave_stages), and body_normal is hidden; the game's draw
+    // log of gfx_s4fx_bayonetta_usmash draws body_anim from the smash's first frame to the suit's return (claim sm4sh.bayonetta.weave-suit)
+    if (e->kind == SM_KIND_FIGHTER && fe->m.nweavedraw && fe->m.nmeshes <= 256) {
+        const f32 share = sm4sh_weave_share(w, e);
+        const u8 k[4] = { 255, 255, 255, (u8)((share < 0.0F ? 0.0F : share > 1.0F ? 1.0F : share) * 255.0F + 0.5F) };
+        for (u32 q = 0; q < fe->m.nweavedraw; q++) mesh_set_draw_stage_k(fe->gpu, fe->m.weavedraw[q].draw, fe->m.weavedraw[q].stage, k);   // (shared draws: every frame)
+        if (share < 1.0F) {
+            char st[64];
+            for (u32 q = 0; q < fe->m.nmeshes; q++) {
+                sm4sh_mesh_stem(fe->m.mesh[q].name, st, sizeof st);
+                if (!strcmp(st, "body_anim") && force[q] != 2) force[q] = 1;
+                else if (!strcmp(st, "body_normal") && force[q] != 1) force[q] = 2;
+            }
+            s_sm4sh_force = force;
+        }
+    }
     {   // (her cannon's open form drawn in its place: sm4sh_samus_gun)
         s32 gclip;
         if (e->kind == SM_KIND_FIGHTER && fe->m.nmeshes <= 256 && !we && sm4sh_samus_gun(m, c, x, costume, &gclip)) {
@@ -5556,6 +5573,9 @@ static void sm4sh_draw_item(Models *m, const World *w, const World *prev, f32 al
     const Sm4shWeaponExt *x = sm4sh_cwext(e);
     const Sm4shItemDef *def = sm4sh_item_def(w, e);
     if (!def || !def->name[0] || x->status == S4IT_ST_LOST || x->status == S4IT_ST_BLAST) return;
+    // (a Bonus Fruit put away by the cancel, sm4sh_item_fruit_native 0x3E9, waits unlisted for his next hold: not shown. Drawn, it stayed in the
+    // air where his hand had been: the 2026-12-30 playtest's "the key from neutral special is stuck in the air", the replay's 2551 .. 2776)
+    if (def->fruit && x->unlisted) return;
     char name[64];
     snprintf(name, sizeof name, "item:%s/%s", sm4sh_item_model_cat(def->name), def->name);
     Sm4shFighterEntry *fe = sm4sh_entry_at(m, name, 0, true);
@@ -5603,6 +5623,24 @@ static void sm4sh_draw_item(Models *m, const World *w, const World *prev, f32 al
     if (def->fruit)
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 3; c++) root.m[r][c] *= 1.25F;
+    // (the Galaxian flies nose first: its sprite, nose up at rest, turned in the screen's plane to its flight's heading, through its loop; sidebyside
+    // sp_pacman_fruit_boss 510 .. 590: nose ahead at 510 .. 530, up at 540, back at 550, 30 degrees up at 580. Drawn at rest it flew nose up the
+    // whole way: the 2026-12-30 playtest's "the Galaga thing doesn't rotate as it should"; claim sm4sh.pacman.fruit-look)
+    // (and the Key spins as it flies, 45 degrees a tick with the clock thrown to the right (mirrored to the left), upright on its throw's frame 0:
+    // sidebyside sp_pacman_fruit_key 549 .. 575 every 2 ticks, its bow up, right, down, left, up again in 8. Ours flew upright, the same playtest's
+    // "check the rotation of the other fruit"; the other fruit fly upright in the game too)
+    const bool gal = def->fruit == 6 && x->status == S4IT_ST_THROW && (x->speed[0] != 0.0F || x->speed[1] != 0.0F);
+    const bool key = def->fruit == 8 && x->status == S4IT_ST_THROW;
+    if (gal || key) {
+        const f32 kl = x->speed[0] < 0.0F ? -1.0F : 1.0F;
+        const f32 ang = gal ? atan2f(x->speed[1], x->speed[0]) - 1.5707963F : kl * -45.0F * (x->frame + (lerp ? alpha * x->rate : 0.0F)) * (3.14159265F / 180.0F);
+        const f32 cs = cosf(ang), sn = sinf(ang);
+        for (int c = 0; c < 3; c++) {
+            const f32 r0 = root.m[0][c], r1 = root.m[1][c];
+            root.m[0][c] = cs * r0 - sn * r1;
+            root.m[1][c] = sn * r0 + cs * r1;
+        }
+    }
     // its motion's animation (every item with animation files; one without stands at rest): Mechakoopa's injection, getup and move
     // (sp_koopajr_lw), whose walk drew the model frozen (the 2026-12-28 playtest's note); the Bob-omb's walk (item_bombhei_walk)
     static RmMtx34 pose[1024];
@@ -5799,14 +5837,47 @@ static void sm4sh_draw_articles(Models *m, const World *w, const World *prev, f3
         // (Mega Man's Crash Bomb: its drill along its model's -y, which points along its flight in the game; ours pointed down, sp_rockman_s_far
         // 402 .. 422, the 2026-12-20 playtest's "Crash Bomber: its thing rotates wrong". Its x away from the camera, its z up: the effects' frame
         // on it, sm4sh_vfx.c joint_frame)
-        if (def->art == S4ART_CRASH) {
+        // (Stuck on a fighter (its status 1) it rides the victim's virtual hit node, sm4sh_hit_node, and turns with it: its drill's -y against the
+        // node's x, into the body, its x the node's z, its z the node's y. Drawn level, the 2026-12-30 playtest's "the Crash Bomb doesn't tilt with
+        // Fox"; Cemu's frames of sp_rockman_s_hit 440 .. 460 show the dome out from his hip, the claws into it, as this draws (S4-ATTACH; claim
+        // sm4sh.rockman.crash-node-draw))
+        Mat43 cnode;
+        Vec3 cpos;
+        if (def->art == S4ART_CRASH && x->status == 1 && x->stuck_node > 0 && x->stuck_vic >= 0 && x->stuck_vic < (s8)w->nentities &&
+            sm4sh_hit_node(w, &w->entities[x->stuck_vic], x->stuck_node - 1, &cpos, &cnode)) {
+            static const int kAxis[3] = { 2, 0, 1 };   // (the model's x, y, z: the node's z, x, y)
+            for (int c = 0; c < 3; c++)
+                for (int r = 0; r < 3; r++) root.m[r][c] = cnode.m[kAxis[c]][r];
+        } else if (def->art == S4ART_CRASH) {
             const f32 sl = x->lr < 0 ? -1.0F : 1.0F;
             for (int r = 0; r < 3; r++) root.m[r][0] = root.m[r][1] = root.m[r][2] = 0.0F;
             root.m[0][1] = -sl, root.m[1][2] = 1.0F, root.m[2][0] = -sl;
         }
+        // (His Hard Knuckle: the fist's model is laid out along its z (the punch's way, as a fighter's forward). On the root's turn it lay
+        // across its fall, its length along the facing, where the game's stands upright, knuckles down as it drops: sidebyside
+        // sp_rockman_dair_far 418 .. 426, the 2026-12-30 playtest's "the projectile of his down air is clearly rotated wrong". Its z down, its
+        // y along the facing, its x as the root's; claim sm4sh.rockman.hknuckle-draw)
+        if (def->art == S4ART_HKNUCKLE) {
+            const f32 sl = x->lr < 0 ? -1.0F : 1.0F;
+            for (int r = 0; r < 3; r++) root.m[r][0] = root.m[r][1] = root.m[r][2] = 0.0F;
+            root.m[2][0] = -sl, root.m[0][1] = sl, root.m[1][2] = -1.0F;
+        }
         // (Villager's Lloid Rocket lies along its flight once he rides it: the model stands nose up (y), the game's rocket carries him
         // flat, nose forward; ours flew upright, the 2026-12-28 playtest's "the rocket rotated wrong". Its y along the facing, its z
         // across the stage, from its first tick: Cemu's sp_murabito_s_hit 404 and 416, in its waiting motion 0, already shows it flat; claim sm4sh.murabito.rocket-draw)
+        // (Pac-Man's Fire Hydrant, launched (its status 4): its MSC turns its joint 0x7D1 by its float 2, the turn so far, every step; drawn upright
+        // it flew without a turn, the 2026-12-30 playtest's "the hydrant should get launched". Turned in the screen's plane about the middle of its
+        // body, rolling the way it flies; claim sm4sh.pacman.hydrant-struck)
+        if (def->art == S4ART_HYDRANT && x->status == 4 && x->ifloat[2] != 0.0F) {
+            const f32 ang = x->ifloat[2] * (3.14159265F / 180.0F) * (x->speed[0] < 0.0F ? 1.0F : -1.0F), cs = cosf(ang), sn = sinf(ang);
+            const f32 cx = root.m[0][3], cy = root.m[1][3] + 6.5F;
+            for (int c = 0; c < 4; c++) {
+                f32 a0 = root.m[0][c], a1 = root.m[1][c];
+                if (c == 3) a0 -= cx, a1 -= cy;
+                root.m[0][c] = cs * a0 - sn * a1, root.m[1][c] = sn * a0 + cs * a1;
+                if (c == 3) root.m[0][c] += cx, root.m[1][c] += cy;
+            }
+        }
         if (def->art == S4ART_ROCKET) {
             const f32 sl = x->lr < 0 ? -1.0F : 1.0F;
             for (int r = 0; r < 3; r++) root.m[r][0] = root.m[r][1] = root.m[r][2] = 0.0F;
@@ -6450,8 +6521,17 @@ static void ult_flip_parts(UltFighterEntry *fe, u32 *parts, u32 n)
             fe->flip_part[q] = -1;
             char want[112];
             snprintf(want, sizeof want, "%sFLIP", fe->m.m.mesh[q].vis);
-            for (u32 r = 0; r < nm; r++)
-                if (fe->m.m.mesh[r].part >= 0 && !strcmp(fe->m.m.mesh[r].vis, want)) { fe->flip_part[q] = (s16)fe->m.m.mesh[r].part, any = true; break; }
+            // (a mesh object of several parts, one per material: each takes the twin's part of its own material, else of its own subindex, else the twin's
+            //  first. Sonic's FaceN is a def_sonic_001 part (the head) and a skin_sonic_001 part (the muzzle and mouth): both took FaceNFLIP's first, the head,
+            //  so facing left his lower face was not drawn; ULT-STEVE, the player's report of 2026-12-30)
+            s32 best = -1, rank = 0;
+            for (u32 r = 0; r < nm; r++) {
+                const UltModelMesh *t = &fe->m.m.mesh[r];
+                if (t->part < 0 || strcmp(t->vis, want)) continue;
+                const s32 k = !strcmp(t->mat, fe->m.m.mesh[q].mat) ? 3 : t->sub == fe->m.m.mesh[q].sub ? 2 : 1;
+                if (k > rank) best = t->part, rank = k;
+            }
+            if (best >= 0) fe->flip_part[q] = (s16)best, any = true;
         }
         if (!any) { free(fe->flip_part), fe->flip_part = NULL, fe->flip_none = true; return; }
     }
@@ -6465,6 +6545,8 @@ static void ult_flip_parts(UltFighterEntry *fe, u32 *parts, u32 n)
 
 static u64 s_ult_face;   // ult_draw_posed: the face motion laid over the body's (ult_wmodel_face), 0 none
 static const char *s_ult_vis_prefix;   // ult_draw_posed: only the meshes whose visibility key starts with it (NULL: all the motion shows)
+static const char *s_ult_vis_exact;    // ult_draw_posed: only the meshes whose visibility key is it, case aside (Min Min's spring coil of one side: ult_tantan_rope_lay)
+static const char *s_ult_vis_not;      // ult_draw_posed: the meshes whose visibility key is it left out, case aside (the Dragon fist's ring while it flies: ult_draw_articles)
 static void ult_draw_posed(Models *m, UltFighterEntry *fe, const RmMtx34 *world, s32 motion, f32 frame, f32 blink, const MeshView *v)
 {
     static Mat43 pal[RM_MAX_BONES];
@@ -6516,6 +6598,16 @@ static void ult_draw_posed(Models *m, UltFighterEntry *fe, const RmMtx34 *world,
             for (u32 q = 0; q < fe->m.m.nmesh; q++)
                 if (fe->m.m.mesh[q].part == (s32)parts[i]) {
                     if (!strncmp(fe->m.m.mesh[q].vis, s_ult_vis_prefix, kl)) parts[k++] = parts[i];
+                    break;
+                }
+        n = k;
+    }
+    if (s_ult_vis_exact || s_ult_vis_not) {
+        u32 k = 0;
+        for (u32 i = 0; i < n; i++)
+            for (u32 q = 0; q < fe->m.m.nmesh; q++)
+                if (fe->m.m.mesh[q].part == (s32)parts[i]) {
+                    if ((!s_ult_vis_exact || !strcasecmp(fe->m.m.mesh[q].vis, s_ult_vis_exact)) && (!s_ult_vis_not || strcasecmp(fe->m.m.mesh[q].vis, s_ult_vis_not))) parts[k++] = parts[i];
                     break;
                 }
         n = k;
@@ -6597,6 +6689,8 @@ static void ult_draw_follow_wmodel(Models *m, const World *w, const Entity *e, c
                                  const MeshView *v);
 static void ult_draw_hookshot(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v);
 static void ult_draw_tether_whip(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v);
+static void ult_draw_master_flare(Models *m, const World *w, const Entity *owner, UltFighterEntry *sword, const RmMtx34 *world, s32 slot, u64 motion, f32 frame,
+                                  const MeshView *v);
 static void ult_draw_plunger(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v);
 static void ult_draw_gw_fire(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v);
 static void ult_draw_murabito_helmet(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v);
@@ -6849,6 +6943,37 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
                 for (u32 o = 0; o < c->vis_nopt[k]; o++)
                     if (c->vis_opt[k][o] == h_sprinkling) vis_sel_eff[k] = (u8)(o + 1);
         }
+        // PT1230b ULT-MINMIN (claim ult.tantan.arm-home-vis): Min Min's arm sets (arm_l, punch_l; arm_r, punch_r) that her status code put at their hide option while a fist
+        // is out show their status default again once that side has no rope: the game shows the arm and its fist back on her hand from the record the pair is gone (the arm's
+        // end motion, sidebyside sp_tantan_tilt 364 .. 396), by native code the sim does not run (the fist's link event), so ours kept the arm hidden until a later status
+        // change or for good (the playtest of 2026-12-30, minmin-fox 2: "snaps to another animation"). Drawn only. SM_ULT_TANTAN_ARMHIDE=1: as before
+        if (c && c->base.name && !strcmp(c->base.name, "tantan") && !getenv("SM_ULT_TANTAN_ARMHIDE")) {
+            static u64 hs[4], hh[4];
+            if (!hs[0]) {
+                static const char *const kS[4] = { "arm_l", "punch_l", "arm_r", "punch_r" }, *const kH[4] = { "arm_l_hide", "punch_l_hide", "arm_r_hide", "punch_r_hide" };
+                for (int q = 0; q < 4; q++) hs[q] = ult_hash40(kS[q]), hh[q] = ult_hash40(kH[q]);
+            }
+            bool out[2] = { false, false };
+            for (s32 k = 0; k < w->nentities; k++) {
+                const Entity *ar = &w->entities[k];
+                if (ar->kind == SM_KIND_ARTICLE && ar->game == SM_GAME_ULTIMATE && !ult_cart(ar)->ended && (ar->art.kind == ULT_WK_TANTAN_SPIRALLEFT || ar->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) &&
+                    world_entity((World *)w, ar->art.spawner) == e)
+                    out[ar->art.kind == ULT_WK_TANTAN_SPIRALRIGHT] = true;
+            }
+            static u64 hrs, hrh;
+            if (!hrs) hrs = ult_hash40("punch3_ring"), hrh = ult_hash40("punch3_ring_hide");
+            bool rhide = false;   // (the right arm hidden while its fist is out: the Dragon's ring on it goes too, which the game's frames show (sidebyside sp_tantan_side 346 .. 372: no ring on her, the fist's own ring at the fist; ours drew the arm's ring where the hidden hand had stretched to)
+            for (u32 k = 0; k < c->nvis && k < ULT_VIS_SETS; k++) {
+                for (int q = 0; q < 4; q++)
+                    if (c->vis_set[k] == hs[q] && !out[q / 2] && vis_sel_eff[k] && (u32)vis_sel_eff[k] - 1 < c->vis_nopt[k] && c->vis_opt[k][vis_sel_eff[k] - 1] == hh[q])
+                        vis_sel_eff[k] = x->vis_def[k];
+                if (c->vis_set[k] == hs[3] && vis_sel_eff[k] && (u32)vis_sel_eff[k] - 1 < c->vis_nopt[k] && c->vis_opt[k][vis_sel_eff[k] - 1] == hh[3]) rhide = true;
+            }
+            for (u32 k = 0; rhide && k < c->nvis && k < ULT_VIS_SETS; k++)
+                if (c->vis_set[k] == hrs)
+                    for (u32 o = 0; o < c->vis_nopt[k]; o++)
+                        if (c->vis_opt[k][o] == hrh) vis_sel_eff[k] = (u8)(o + 1);
+        }
         for (u32 k = 0; c && k < c->nvis; k++) {
             const u32 pick = vis_sel_eff[k] ? (u32)vis_sel_eff[k] - 1 : c->vis_reset[k];
             for (u32 o = 0; o < c->vis_nopt[k]; o++)
@@ -7061,6 +7186,7 @@ static bool ult_probe_view(const World *w, const Entity *e, const MeshView *v, M
 // The effects' hook for a motion-follow article's joints (ult_vfx_set_art_joint_fn; claim ult.vfx.follow-article-scripts): the article (Simon's whip) posed by its
 // motion of the owner's motion kind at the owner's frame, at the owner's Trans joint, as ult_draw_follow_wmodel draws it. One pose per entity and tick is kept.
 static Models *s_artj_models;
+static struct { s32 ent; u32 tick; u32 nb; RmMtx34 pw[64]; u64 hash[64]; } s_gbeam_hang;   // (the hanging grapple beam's pose: gbeam_hang_pose)
 static s32 article_motion(UltFighterEntry *ae, u64 kind);
 static s32 model_bone(const UltModel *um, const char *name);
 static bool ult_art_joint_hook(const World *w, const Entity *e, const char *art, u64 joint, Mat43 *out)
@@ -7071,6 +7197,16 @@ static bool ult_art_joint_hook(const World *w, const Entity *e, const char *art,
     if (!m || !c || !c->base.name) return false;
     const UltExt *x = ult_cext(e);
     const s32 ei = (s32)(e - w->entities);
+    if (!strcmp(art, "gbeam") && (x->status == UST_AIR_LASSO_HANG || x->status == UST_AIR_LASSO_REWIND) && s_gbeam_hang.ent == ei && s_gbeam_hang.nb &&
+        w->tick - s_gbeam_hang.tick <= 1u && !getenv("SM_ULT_GBEAM_STRAIGHT")) {   // (the hanging beam's joints: its drawn curve, gbeam_hang_pose)
+        for (u32 b = 0; b < s_gbeam_hang.nb; b++)
+            if (s_gbeam_hang.hash[b] == joint) {
+                for (int r = 0; r < 3; r++)
+                    for (int k = 0; k < 4; k++) out->m[k][r] = s_gbeam_hang.pw[b].m[r][k];
+                return true;
+            }
+        return false;
+    }
     UltWmodelHeld hh[2], *held = NULL;   // (PB-E6-INK: a held article's joints, posed as ult_draw_held_wmodel draws it: claim ult.vfx.held-article-scripts)
     const u32 nh = ult_wmodel_held(c->base.name, x->status, hh);
     for (u32 q = 0; q < nh && !held; q++)
@@ -7444,7 +7580,7 @@ static void ult_draw_rest(Models *m, const char *name, s32 slot, const RmMtx34 *
     if (s_rope_on) {
         if (getenv("SM_ULT_ROPE_DBG"))
             for (u32 b = 0; b < fe->m.m.nbones; b++)
-                fprintf(stderr, "rope bone %u %s (%.2f, %.2f, %.2f) sx %.3f\n", b, fe->m.m.bone[b].name, world[b].m[0][3], world[b].m[1][3], world[b].m[2][3], sqrtf(world[b].m[0][0] * world[b].m[0][0] + world[b].m[1][0] * world[b].m[1][0] + world[b].m[2][0] * world[b].m[2][0]));
+                fprintf(stderr, "rope bone %u %s (%.2f, %.2f, %.2f) sx %.3f\n", b, (unsigned long long)fe->m.m.bone[b].hash, world[b].m[0][3], world[b].m[1][3], world[b].m[2][3], sqrtf(world[b].m[0][0] * world[b].m[0][0] + world[b].m[1][0] * world[b].m[1][0] + world[b].m[2][0] * world[b].m[2][0]));
         ult_rodline_lay(&fe->m.m, world);
     }
     s_rope_on = false;
@@ -7749,6 +7885,47 @@ static s32 article_motion(UltFighterEntry *ae, u64 kind)
     return -1;
 }
 
+// PT1230b (claim ult.samus.gbeam-hang-sag): the hanging beam sags. The game's rope from the gun to the ledge bows down a little under its own weight (the
+// playtest of 2026-12-30, Dark Samus notes 2 / 3: "a straight line when it should curve slightly"); its own physics is the weapon's code (unread). Laid here on a
+// quadratic curve from the muzzle to the ledge point whose middle hangs kGbeamSag of the span below the straight line (a guess fitted by eye to the game's frames,
+// not a value of the game's), each joint at its rest share of the chain along the curve, turned along it. The pose is kept for the effects on the rope's joints
+// (SAMUS_GBEAM on Gbeam27, SAMUS_GBEAM_LIGHTNING on Gbeam23 / 25: ult_art_joint_hook). SM_ULT_GBEAM_STRAIGHT=1: laid straight as before.
+static const f32 kGbeamSag = 0.06F;
+static const RmMtx34 *gbeam_hang_pose(UltFighterEntry *be, s32 ent, u32 tick, const f32 a[3], const f32 b[3])
+{
+    const u32 nb = be->m.m.nbones;
+    if (!nb || nb > 64) return NULL;
+    static RmMtx34 rest[64];
+    ult_model_rest_world(&be->m.m, rest);
+    f32 zmax = 0.0F;
+    for (u32 k = 0; k < nb; k++) zmax = fmaxf(zmax, rest[k].m[2][3]);
+    if (zmax < 1.0F) return NULL;
+    const f32 d[3] = { b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+    const f32 len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (len < 1e-3F) return NULL;
+    const f32 c[3] = { (a[0] + b[0]) * 0.5F, (a[1] + b[1]) * 0.5F - 2.0F * kGbeamSag * len, (a[2] + b[2]) * 0.5F };   // (a quadratic's middle hangs half its control's drop)
+    for (u32 k = 0; k < nb; k++) {
+        const f32 t = fminf(fmaxf(rest[k].m[2][3] / zmax, 0.0F), 1.0F), u = 1.0F - t;
+        f32 p[3], tg[3];
+        for (int r = 0; r < 3; r++) p[r] = u * u * a[r] + 2.0F * u * t * c[r] + t * t * b[r], tg[r] = 2.0F * u * (c[r] - a[r]) + 2.0F * t * (b[r] - c[r]);
+        f32 lay[3][4];
+        const f32 q[3] = { p[0] + tg[0], p[1] + tg[1], p[2] + tg[2] };
+        if (!ult_lay_chain(p, q, 1.0F, lay)) return NULL;
+        for (int r = 0; r < 3; r++) {   // (along the curve the chain keeps its rest spacing stretched to the span: z scaled by len / zmax)
+            const f32 zl = sqrtf(lay[0][2] * lay[0][2] + lay[1][2] * lay[1][2] + lay[2][2] * lay[2][2]);
+            lay[r][2] = lay[r][2] / zl * len / zmax;
+        }
+        RmMtx34 L, s0 = rest[k];
+        s0.m[2][3] = 0.0F;   // (the joint's own place along the chain is the curve's)
+        for (int r = 0; r < 3; r++)
+            for (int q2 = 0; q2 < 4; q2++) L.m[r][q2] = lay[r][q2];
+        s_gbeam_hang.pw[k] = mtx34_mul(&L, &s0);
+        s_gbeam_hang.hash[k] = be->m.m.bone[k].hash;
+    }
+    s_gbeam_hang.ent = ent, s_gbeam_hang.tick = tick, s_gbeam_hang.nb = nb;
+    return s_gbeam_hang.pw;
+}
+
 static void ult_draw_gbeam(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v)
 {
     if ((strcmp(owner, "samus") && strcmp(owner, "samusd")) || getenv("SM_ULT_NOGBEAM")) return;
@@ -7791,8 +7968,13 @@ static void ult_draw_gbeam(Models *m, const World *w, const Entity *e, const cha
         RmMtx34 root;
         if (!ult_cliff_point(w, e, &a)) return;
         const f32 end[3] = { a.x, a.y, muzzle[2] };   // (at the gun's depth: the game's beam passes in front of the stage's lip, sp_samus_tether 480)
-        if (!ult_lay_chain(muzzle, end, 52.0F, root.m)) return;   // (the rest chain: Gbeam1 .. Gbeam27, 2 units apart from the model's origin along +z)
-        ult_draw_rest(m, bn, slot, &root, 1.0F, "beam_", true, v, 0);
+        if (getenv("SM_ULT_GBEAM_STRAIGHT")) {
+            if (!ult_lay_chain(muzzle, end, 52.0F, root.m)) return;   // (the rest chain: Gbeam1 .. Gbeam27, 2 units apart from the model's origin along +z)
+            ult_draw_rest(m, bn, slot, &root, 1.0F, "beam_", true, v, 0);
+            return;
+        }
+        const RmMtx34 *pw = gbeam_hang_pose(be, e - w->entities, w->tick, muzzle, end);
+        if (pw) ult_draw_meshes(m, be, pw, "beam_", true, v);
         return;
     }
     if (!be || trans < 0 || !gbeam_window(ok, x->frame)) return;
@@ -7979,7 +8161,7 @@ static void ult_draw_chain_spread(Models *m, UltFighterEntry *he, const float hp
 // (unread) flies it forward on its rope and sticks it to the stage where it touches (STOP_GROUND), the rope hanging from the Poltergust's nozzle (the game's frames,
 // sp_luigi_tether_hi 466 .. 480: it sticks to the stage's side under the ledge; AIR_LASSO takes no ledge: status_AirLasso(ARTICLE_ID_NONE, ..)). The sim makes no
 // plunger, so the drawing stands in for it: from frame 14 the plunger leaves the hand at param_plunger shoot_speed_air (2.95 a frame) along the facing,
-// falling by gravity_air / 60 a frame squared (3.3; read as the per-second units of the other lasso params), from where the hand was then (its place now less
+// slowing and falling as measured (below), from where the hand was then (its place now less
 // the owner's present speed times the frames since: the air grab's fall is steady), and stops at the first stage line its path crosses; past life_air (50) it is
 // not drawn. The rope (fighter/luigi/model/plunger: Rot, then 26 rope joints 2 apart) is laid straight from the plunger to the hand. Presentation only;
 static bool plunger_hit(const Stage *st, const float a[2], const float b[2], float out[2])
@@ -8051,7 +8233,10 @@ static void ult_draw_plunger(Models *m, const World *w, const Entity *e, const c
         return;
     }
     if (x->status != UST_AIR_LASSO || x->frame < 14.0F) return;
-    const f32 f = x->frame - 14.0F, life = 50.0F, speed = 2.95F, grav = 3.3F / 60.0F, lr = (f32)e->posture.facing;
+    // (the flight as measured, sp_luigi_tether_open 420 .. 462 side by side: in open air the game's plunger slows at once and drops slowly, about 27 out
+    // and 8 down 26 frames after the shot, 31 and 17 at 38; fit: its speed x 0.9 a frame from 2.95 (29.5 at most), gravity 0.024 a frame squared; the rope's
+    // 26 joints 2 apart hold it within 52 of the hand in flight (stuck to the stage it stays: sp_luigi_tether_place_a 456 .. 464). Before, it flew on at 2.95 for all 50 frames, about 147 out: the player's report of 2026-12-30, ULT-STEVE)
+    const f32 f = x->frame - 14.0F, life = 50.0F, speed = 2.95F, decay = 0.9F, grav = 0.024F, rope = 52.0F, lr = (f32)e->posture.facing;
     if (f > life) return;
     const s32 hand = model_bone(&fe->m.m, "haver"), slot = costume >= 0 && costume < ULT_COSTUMES ? costume : 0;
     UltFighterEntry *pe = ult_entry_at(m, "luigi/plunger", slot, true);
@@ -8062,13 +8247,20 @@ static void ult_draw_plunger(Models *m, const World *w, const Entity *e, const c
     const float o[2] = { hp[0] - vx * f, hp[1] - vy * f };   // where the hand was at the shot
     const Stage st = world_stage_view(w);
     float tip[3] = { o[0], o[1], hp[2] }, prev[2] = { o[0], o[1] };
+    f32 out = 0.0F, sp = speed;
+    bool stuck = false;
     for (f32 t = 1.0F; t <= f + 0.5F; t += 1.0F) {
-        const float nx[2] = { o[0] + lr * speed * t, o[1] - 0.5F * grav * t * t };
+        out += sp, sp *= decay;
+        const float nx[2] = { o[0] + lr * out, o[1] - 0.5F * grav * t * t };
         float hit[2];
-        if (plunger_hit(&st, prev, nx, hit)) { tip[0] = hit[0], tip[1] = hit[1]; break; }
+        if (plunger_hit(&st, prev, nx, hit)) { tip[0] = hit[0], tip[1] = hit[1], stuck = true; break; }
         tip[0] = nx[0], tip[1] = nx[1], prev[0] = nx[0], prev[1] = nx[1];
     }
-    ult_draw_chain_spread(m, pe, tip, hp, -lr, CHAIN_FROM_ROOT, v);
+    const float dx = tip[0] - hp[0], dy = tip[1] - hp[1], d = sqrtf(dx * dx + dy * dy);
+    if (!stuck && d > rope) tip[0] = hp[0] + dx * rope / d, tip[1] = hp[1] + dy * rope / d;
+    // (the cup is the rope's far end, PlungerRope26, as in the ground grabs: laid from the root the cup folded into the hand whenever the plunger was within
+    // the rope's length, which with the measured reach is all the time)
+    ult_draw_chain_spread(m, pe, hp, tip, lr, CHAIN_FROM_END, v);
 }
 
 static bool hook_tip_now(const World *w, const Entity *e, const float hand[3], float tip[3])
@@ -8281,6 +8473,13 @@ static void ult_draw_script_wmodel(Models *m, const World *w, const Entity *e, c
             // sp_palutena_nrm_fsmash 451 .. 470, sp_palutena_nrm_dsmash 443 .. 465)
             const s32 oj = shand ? model_bone(&fe->m.m, shand) : -1, aj = shand ? model_bone(&ae->m.m, "attach") : -1;
             if (oj >= 0 && aj >= 0) root = world[oj], s_pk_attach = aj;
+            // Kazooie (fighter/buddy/model/partner: no attach joint, a static Trans; her clips pose her from Banjo's right hand): her Trans on his HaveR.
+            // At his Trans she lay at his feet in the held Breegull Blaster (the playtest of 2026-12-30, banjo 1); on HaveR she matches the game's
+            // frames (sp_buddy_blaster 630, 680; Rot, Hip, Bust, K_All and Throw tried, all off). Claim ult.buddy.partner-haver. SM_ULT_BUDDY_PARTNER_TRANS=1: at Trans
+            if (!strcmp(owner, "buddy") && !strcmp(sa[i].article, "partner") && !getenv("SM_ULT_BUDDY_PARTNER_TRANS")) {
+                const s32 hr = model_bone(&fe->m.m, "haver");
+                if (hr >= 0) root = world[hr];
+            }
             // an entrance's article (its entry_r / entry_l: Link's glider) flies by its clip's Trans in its owner's frame, as the entrance props do (claim
             // ult.entry.prop-trans): with Trans held at the origin the glider lay on the floor at Link's feet while he came down from above holding nothing
             // (the playtest of 2026-12-28, link 1). SM_ULT_ENTRYART_NOTRANS=1: as before
@@ -8749,12 +8948,19 @@ static bool ult_rope_lay(const World *w, const Entity *e, UltFighterEntry *fe, u
 // game's frames show the whip from her hand to the lasso's end and on to the ledge (sp_szerosuit_tether 466 .. 500). Drawn here from the throw (the script's
 // article made) and through the hang and the reel-in: the whip's rest pose laid from her HaveR to that end (ult_rope_lay_joints). Presentation only;
 // SM_ULT_NOTETHERLAY=1 turns it off.
+//
+// PT1230b (claim ult.master.sword-lasso): Byleth's Sword of the Creator on the ledge likewise. The game's sword goes to its lasso status (5) as he catches the ledge,
+// stays at its place and plays its wait motion, its whip drawn from his hand to the ledge, glowing (its swordflare's effect_wait shows the glow): Eden's
+// sp_master_tether 464 shows the blade's segments strung straight from his hand to the ledge's corner, orange-white. The sim ends the prop there, and the prop it
+// left where it was made was all ours showed, a sword hanging in the air away from him while he hung (the playtest of 2026-12-30, byleth-fox 6). Drawn here as
+// the whip: the sword's rest pose (HaveR to sword_null along +z) laid from his HaveR to the ledge, the glow laid with it.
 static void ult_draw_tether_whip(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v)
 {
-    if (strcmp(owner, "szerosuit") || getenv("SM_ULT_NOTETHERLAY")) return;
+    const bool byleth = !strcmp(owner, "master") && !getenv("SM_ULT_MASTER_NOLASSO");
+    if ((strcmp(owner, "szerosuit") && !byleth) || getenv("SM_ULT_NOTETHERLAY")) return;
     const UltExt *x = ult_cext(e);
     if (x->status != UST_AIR_LASSO && x->status != UST_AIR_LASSO_HANG && x->status != UST_AIR_LASSO_REWIND) return;
-    if (x->status == UST_AIR_LASSO) {   // (from the script's generate_article of the whip)
+    if (x->status == UST_AIR_LASSO && !byleth) {   // (from the script's generate_article of the whip)
         UltWmodelScript sa[4];
         const u32 n = ult_wmodel_script_articles(w, e, owner, sa);
         bool made = false;
@@ -8765,8 +8971,9 @@ static void ult_draw_tether_whip(Models *m, const World *w, const Entity *e, con
     const s32 hand = model_bone(&fe->m.m, "haver");
     if (hand < 0 || !ult_tether_tip(w, e, tip)) return;
     const s32 slot = costume >= 0 && costume < ULT_COSTUMES ? costume : 0;
-    UltFighterEntry *we = ult_entry_at(m, "szerosuit/whip", slot, true);
-    if (!we && slot) we = ult_entry_at(m, "szerosuit/whip", 0, true);
+    const char *wname = byleth ? "master/sword" : "szerosuit/whip";
+    UltFighterEntry *we = ult_entry_at(m, wname, slot, true);
+    if (!we && slot) we = ult_entry_at(m, wname, 0, true);
     if (!we || !we->m.m.nbones || we->m.m.nbones > 1024) return;
     // (its rest pose: the whip straight along +z, Plasmawhip1 .. 9 to 50.2 at full size; its clips fold or scale it)
     static RmMtx34 ww[1024];
@@ -8778,6 +8985,7 @@ static void ult_draw_tether_whip(Models *m, const World *w, const Entity *e, con
     const f32 p0[3] = { world[hand].m[0][3], world[hand].m[1][3], world[hand].m[2][3] }, p1[3] = { tip[0], tip[1], p0[2] };
     if (!ult_rope_lay_joints(we, d, p0, p1, 0.0F, ww)) return;
     ult_draw_posed(m, we, ww, -1, 0.0F, 0.0F, v);
+    if (byleth) ult_draw_master_flare(m, w, e, we, ww, slot, ult_hash40("wait"), 0.0F, v);   // (the glow: claim ult.master.sword-flare)
 }
 
 // The Pokemon Trainer behind his Pokemon (claim ult.ptrainer.trainer-body; divergence ult.ptrainer.trainer-place): the game's Trainer is a weapon of the Pokemon
@@ -8978,7 +9186,222 @@ static void ult_bigpac_mouth(f32 card_frame, f32 *tz)
     *tz = kClose[k] + (kClose[k + 1] - kClose[k]) * (q - (f32)k);
 }
 
+// PT1230b ULT-MINMIN (claim ult.tantan.spring-lay): Min Min's ARMS springs. The rope articles (tantan_spiralleft / _right) draw the model fighter/tantan/model/spiral: a coil
+// laid along the chain Have, Spring01 .. Spring21, Hand (5 units a link at rest, 100 long), whose joints the game's lasso code places every record between the shoulder and
+// the fist (vl.prc param_spiral: the simulated joints joint_id_spiral are Have and Spring01 .. 12; the coil thins from stretch_start_length 24 to stretch_end_length 50 by
+// stretch_end_scale 0.65). That code is native and unread: ours drew the model in its motion's pose at the rope's place, a short braided rope (both of its coils, spiralNormal and
+// spiralNormalFLIP, shown: the fighter's param_visibility_data_spiral shows one, spiral_left = spiralNormal, spiral_right = spiralNormalFLIP) that stopped short of the fist, or the
+// whole straight 100 units through her in the grab (the playtest of 2026-12-30, minmin-fox 2 / 3 / 4: "no spring"). Here the chain is laid straight from the arm's shoulder1 joint
+// (the rope's root, claim ult.tantan.rope-root) to the fist: the simulated links spread evenly over the span, the rest gathered at the fist, the coil's girth by the stretch
+// parameters. The game's chain sags and lags in a fast swing (a physics chain); ours is straight. SM_ULT_TANTAN_NOLAY=1: as before.
+#define TANTAN_SPRING_LINKS 11   // (Spring01 .. Spring12: the simulated joints after Have, 11 links)
+static bool tantan_nolay(void)
+{
+    static int v = -1;
+    if (v < 0) v = getenv("SM_ULT_TANTAN_NOLAY") ? 1 : 0;
+    return v != 0;
+}
+
+// a fighter's joint between the last two ticks (the sim's pose), z kept
+static bool tantan_joint_lerp(const World *w, const World *prev, f32 alpha, const Entity *own, u64 joint, f32 out[3])
+{
+    Vec3 p;
+    if (!ult_joint_world(w, own, joint, &p)) return false;
+    const s32 oi = (s32)(own - w->entities);
+    Vec3 q;
+    if (prev && alpha < 1.0F && oi < prev->nentities && prev->entities[oi].kind == SM_KIND_FIGHTER && prev->entities[oi].link.serial == own->link.serial &&
+        ult_joint_world(prev, &prev->entities[oi], joint, &q))
+        p = (Vec3){ q.x + (p.x - q.x) * alpha, q.y + (p.y - q.y) * alpha, q.z + (p.z - q.z) * alpha };
+    out[0] = p.x, out[1] = p.y, out[2] = p.z;
+    return true;
+}
+static bool tantan_shoulder(const World *w, const World *prev, f32 alpha, const Entity *own, bool right, f32 out[3])
+{
+    return tantan_joint_lerp(w, prev, alpha, own, right ? 0xaaa0a8627ULL : 0xa7e4bb9f8ULL, out);   // (shoulderr1 / shoulderl1)
+}
+
+// The spring model's joints laid from p0 (the shoulder) to p1 (the fist's back), in the world's space; `face` the facing (the span's frame when it is too short to have one)
+static bool tantan_spring_lay(UltFighterEntry *fe, const f32 p0[3], const f32 p1[3], s32 face, RmMtx34 *world)
+{
+    const s32 have = model_bone(&fe->m.m, "have"), hand = model_bone(&fe->m.m, "hand");
+    if (have < 0 || hand < 0 || fe->m.m.nbones > 1024) return false;
+    ult_model_rest_world(&fe->m.m, world);
+    const f32 d[3] = { world[hand].m[0][3] - world[have].m[0][3], world[hand].m[1][3] - world[have].m[1][3], world[hand].m[2][3] - world[have].m[2][3] };
+    const f32 dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (dl < 1.0F) return false;
+    const f32 o[3] = { world[have].m[0][3], world[have].m[1][3], world[have].m[2][3] };
+    const f32 z[3] = { d[0] / dl, d[1] / dl, d[2] / dl };   // the model's chain direction and a frame round it (as ult_rope_lay_joints)
+    const f32 hnt[3] = { fabsf(z[1]) < 0.9F ? 0.0F : 1.0F, fabsf(z[1]) < 0.9F ? 1.0F : 0.0F, 0.0F };
+    f32 x[3] = { hnt[1] * z[2] - hnt[2] * z[1], hnt[2] * z[0] - hnt[0] * z[2], hnt[0] * z[1] - hnt[1] * z[0] };
+    const f32 xl = sqrtf(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
+    for (int r = 0; r < 3; r++) x[r] /= xl;
+    const f32 y[3] = { z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0] };
+    // the span's frame: A along it, D toward the camera (the world's z less its part along A), N = D x A
+    f32 A[3] = { p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2] };
+    const f32 L = sqrtf(A[0] * A[0] + A[1] * A[1] + A[2] * A[2]);
+    if (L > 1e-3F) for (int r = 0; r < 3; r++) A[r] /= L;
+    else A[0] = face < 0 ? -1.0F : 1.0F, A[1] = A[2] = 0.0F;
+    f32 D[3] = { -A[2] * A[0], -A[2] * A[1], 1.0F - A[2] * A[2] };
+    f32 dn = sqrtf(D[0] * D[0] + D[1] * D[1] + D[2] * D[2]);
+    if (dn < 1e-3F) D[0] = 0.0F, D[1] = 1.0F, D[2] = 0.0F, dn = 1.0F;
+    for (int r = 0; r < 3; r++) D[r] /= dn;
+    const f32 N[3] = { D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0] };
+    // the coil's girth: 1 to stretch_start_length, stretch_end_scale from stretch_end_length (param_spiral row 0: 24, 50, 0.65)
+    const f32 g = L <= 24.0F ? 1.0F : L >= 50.0F ? 0.65F : 1.0F - 0.35F * (L - 24.0F) / 26.0F;
+    const f32 span = dl * (f32)TANTAN_SPRING_LINKS / 20.0F;   // (the simulated part of the chain at rest: 11 of its 20 links)
+    f32 R[3][3];   // R = [D -N A] [x y z]^T: the model's chain frame onto the span's
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++) R[r][c] = D[r] * x[c] - N[r] * y[c] + A[r] * z[c];
+    for (u32 b = 0; b < fe->m.m.nbones; b++) {
+        RmMtx34 *mw = &world[b];
+        const f32 q[3] = { mw->m[0][3] - o[0], mw->m[1][3] - o[1], mw->m[2][3] - o[2] };
+        const f32 qa = q[0] * z[0] + q[1] * z[1] + q[2] * z[2], qx = q[0] * x[0] + q[1] * x[1] + q[2] * x[2], qy = q[0] * y[0] + q[1] * y[1] + q[2] * y[2];
+        const f32 at = (qa <= 0.0F ? 0.0F : qa >= span ? 1.0F : qa / span) * L;   // (its place along the span: the links past the simulated ones at the fist)
+        f32 m3[3][3];
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) m3[r][c] = R[r][0] * mw->m[0][c] + R[r][1] * mw->m[1][c] + R[r][2] * mw->m[2][c];
+        for (int c = 0; c < 3; c++) {   // (the girth: the joint's axes scaled across the span)
+            const f32 al = A[0] * m3[0][c] + A[1] * m3[1][c] + A[2] * m3[2][c];
+            for (int r = 0; r < 3; r++) m3[r][c] = A[r] * al + (m3[r][c] - A[r] * al) * g;
+        }
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) mw->m[r][c] = m3[r][c];
+            mw->m[r][3] = p0[r] + A[r] * at + (-N[r] * qy + D[r] * qx) * g;
+        }
+    }
+    return true;
+}
+
+// A fist's back, where its spring ends: the fist article's drawn place
+static bool tantan_fist_place(const World *w, const World *prev, f32 alpha, const Entity *fist, f32 out[3])
+{
+    bool l;
+    const RmMtx34 r = article_root(w, prev, alpha, (s32)(fist - w->entities), fist->posture.facing, &l);
+    out[0] = r.m[0][3], out[1] = r.m[1][3], out[2] = r.m[2][3];
+    return true;
+}
+
+// A rope article laid (world: its bones in the world's space); false: not drawn
+static bool ult_tantan_rope_lay(const World *w, const World *prev, f32 alpha, const Entity *e, UltFighterEntry *fe, RmMtx34 *world)
+{
+    bool right = e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT;
+    const Entity *fist = ult_tantan_pair(w, e, &right);
+    const Entity *own = world_entity((World *)w, e->art.spawner);
+    f32 p0[3], p1[3];
+    if (!fist || !own || own->kind != SM_KIND_FIGHTER || own->game != SM_GAME_ULTIMATE || !tantan_shoulder(w, prev, alpha, own, right, p0)) return false;
+    tantan_fist_place(w, prev, alpha, fist, p1);
+    return tantan_spring_lay(fe, p0, p1, own->posture.facing, world);
+}
+
+// A fist turned along its spring: the model's front (one of its Have joint's axes, below) from the shoulder toward the fist, its up kept up. The article's own
+// turn (its place's frame, as every weapon's) put the front across the screen: the fists flew face on to the camera (the same playtest, minmin-fox 2). world: the posed model (its space).
+static void ult_tantan_fist_turn(const World *w, const World *prev, f32 alpha, const Entity *e, UltFighterEntry *fe, const RmMtx34 *world, RmMtx34 *root)
+{
+    bool right = false;
+    const Entity *rope = ult_tantan_pair(w, e, &right);
+    const Entity *own = world_entity((World *)w, e->art.spawner);
+    const s32 have = model_bone(&fe->m.m, "have");
+    f32 p0[3], p1[3];
+    if (!rope || have < 0 || !own || own->kind != SM_KIND_FIGHTER || own->game != SM_GAME_ULTIMATE || !tantan_shoulder(w, prev, alpha, own, right, p0)) return;
+    p1[0] = root->m[0][3], p1[1] = root->m[1][3], p1[2] = root->m[2][3];
+    f32 A[3] = { p1[0] - p0[0], p1[1] - p0[1], 0.0F };
+    f32 al = sqrtf(A[0] * A[0] + A[1] * A[1]);
+    if (al < 2.0F) A[0] = own->posture.facing < 0 ? -1.0F : 1.0F, A[1] = 0.0F, al = 1.0F;
+    A[0] /= al, A[1] /= al;
+    const int fc = e->art.kind == ULT_WK_TANTAN_PUNCH3 ? 1 : 0;   // (the model's front: Have's x for tantan_punch1 / _punch2, whose parts lie along it (GimmickC / Main, Punch / Center); Have's y,
+                                                                 // the model's depth at rest, for tantan_punch3, whose ring spins about it: the game shows that ring edge on, sp_tantan_side 352)
+    f32 f[3] = { world[have].m[0][fc], world[have].m[1][fc], world[have].m[2][fc] };
+    f32 fl = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    if (fl < 1e-4F) return;
+    for (int r = 0; r < 3; r++) f[r] /= fl;
+    f32 u[3] = { -f[1] * f[0], 1.0F - f[1] * f[1], -f[1] * f[2] };   // (the model's up, less its part along the front)
+    f32 ul = sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    if (ul < 1e-3F) return;
+    for (int r = 0; r < 3; r++) u[r] /= ul;
+    const f32 s[3] = { f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0] };
+    const f32 U[3] = { -A[1], A[0], 0.0F };   // (the span's up in the screen's plane: the front turned a quarter counter-clockwise ...)
+    const f32 sg = A[0] < 0.0F ? -1.0F : 1.0F;   // (... the other way for a left punch, so its up stays up)
+    const f32 Uu[3] = { U[0] * sg, U[1] * sg, 0.0F }, S[3] = { A[1] * Uu[2] - A[2] * Uu[1], A[2] * Uu[0] - A[0] * Uu[2], A[0] * Uu[1] - A[1] * Uu[0] };
+    const f32 ms = sqrtf(root->m[0][0] * root->m[0][0] + root->m[1][0] * root->m[1][0] + root->m[2][0] * root->m[2][0]);
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++) root->m[r][c] = ms * (A[r] * f[c] + Uu[r] * u[c] + S[r] * s[c]);
+}
+
+// The grab's reach (CATCH, CATCH_DASH, CATCH_TURN): the body's motions hide its arms (catch from its last frame, catch_start, catch_return: armL / armR keyed off) while the
+// fists ride the hands out, and the game shows a spring from each shoulder to its fist (the reach's ropes, which the sim does not make: divergence ult.tantan.catch-whiff-end).
+// Ours showed the fists flying off her body with nothing between (the same playtest, minmin-fox 3; sidebyside sp_tantan_grab 349). Drawn here from the shoulder1 joint to the
+// hand's Have joint while the arm is hidden and no rope of that side is out.
+static bool tantan_reach_arms(const World *w, const Entity *own)
+{
+    const UltExt *x = ult_cext(own);
+    if (x->status != UST_CATCH && x->status != 0x39 && x->status != 0x3B) return false;
+    static u64 k[9];
+    if (!k[0]) {
+        static const char *const kN[9] = { "catch_start", "catch_dash_start", "catch_turn_start", "catch_return", "catch_dash_return", "catch_turn_return", "catch", "catch_dash", "catch_turn" };
+        for (int i = 0; i < 9; i++) k[i] = ult_h40(kN[i]);
+    }
+    const UltMotionDef *md = ult_motion_def(w, own, x->motion);
+    for (int i = 0; md && i < 9; i++)
+        if (md->kind == k[i]) return i < 6 || x->frame >= md->end - 0.5F;   // (catch keys the arms off on its last frame, the reach's: sp_tantan_grab 349)
+    return false;
+}
+static void ult_tantan_reach_springs(Models *m, const World *w, const World *prev, f32 alpha, const MatchDesc *d, const MeshView *v)
+{
+    if (tantan_nolay()) return;
+    static RmMtx34 world[1024];
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *own = &w->entities[i];
+        if (own->kind != SM_KIND_FIGHTER || own->game != SM_GAME_ULTIMATE || !split_draws(w, own)) continue;
+        const UltChar *c = ult_char(w, own);
+        if (!c || !c->base.name || strcmp(c->base.name, "tantan") || !tantan_reach_arms(w, own)) continue;
+        bool rope_out[2] = { false, false };
+        for (s32 k = 0; k < w->nentities; k++) {
+            const Entity *x = &w->entities[k];
+            if (x->kind == SM_KIND_ARTICLE && x->game == SM_GAME_ULTIMATE && world_entity((World *)w, x->art.spawner) == own && !ult_cart(x)->ended &&
+                (x->art.kind == ULT_WK_TANTAN_SPIRALLEFT || x->art.kind == ULT_WK_TANTAN_SPIRALRIGHT))
+                rope_out[x->art.kind == ULT_WK_TANTAN_SPIRALRIGHT] = true;
+        }
+        const s32 port = own->fighter.port, costume = d && port >= 0 && port < SESSION_MAX_PLAYERS ? d->slot[port].costume : 0;
+        CostumeRef r;
+        const s32 slot = costume_ref(m, MGAME_ULTIMATE, world_char(w, own->fighter.chr)->kind, costume, &r) && r.slot < ULT_COSTUMES ? r.slot : 0;
+        UltFighterEntry *fe = ult_entry_at(m, "tantan/spiral", slot, true);
+        if (!fe || !fe->m.m.nbones || fe->m.m.nbones > 1024) continue;
+        for (int side = 0; side < 2; side++) {
+            f32 p0[3], p1[3];
+            if (rope_out[side] || !tantan_shoulder(w, prev, alpha, own, side == 1, p0) || !tantan_joint_lerp(w, prev, alpha, own, ult_h40(side ? "haver" : "havel"), p1)) continue;
+            if (!tantan_spring_lay(fe, p0, p1, own->posture.facing, world)) continue;
+            theme_gate(m, d, port);
+            s_ult_vis_exact = side ? "spiralNormalFLIP" : "spiralNormal";
+            ult_draw_posed(m, fe, world, -1, 0.0F, 0.0F, v);
+            s_ult_vis_exact = NULL;
+        }
+    }
+}
+
 #define ULT_BALLOON_LEAN 0.54F   // (radians: Balloon Trip's pair, ult_draw_articles)
+// PT1230b (claim ult.master.sword-flare): the Sword of the Creator's glow. The game makes the swordflare weapon with the sword, linked to it; its model (the
+// same 58 joints, two additive meshes SwordFlair / Sword2Flair over the blade and the chain) has no motion of its own and takes the sword's pose, and its effect
+// script for the sword's motion shows it and fades it (ult_wmodel_master_flare). The sim does not make it: drawn here in the sword's pose (world, the sword
+// model's joints, matched by name), at the script's opacity. Its absence was the playtest's "the chain doesn't glow" (2026-12-30, byleth-fox 3 .. 5; Eden's
+// sp_master_tether 464: the whip to the ledge orange-white). SM_ULT_MASTER_NOFLARE=1: not drawn.
+static void ult_draw_master_flare(Models *m, const World *w, const Entity *owner, UltFighterEntry *sword, const RmMtx34 *world, s32 slot, u64 motion, f32 frame,
+                                  const MeshView *v)
+{
+    const f32 k = ult_wmodel_master_flare(w, owner, motion, frame);
+    if (k <= 0.0F) return;
+    UltFighterEntry *fl = ult_entry_at(m, "master/swordflare", slot, true);
+    if (!fl && slot) fl = ult_entry_at(m, "master/swordflare", 0, true);
+    if (!fl || !fl->m.m.nbones || fl->m.m.nbones > 1024) return;
+    static RmMtx34 fw[1024];
+    ult_model_rest_world(&fl->m.m, fw);
+    for (u32 b = 0; b < fl->m.m.nbones; b++)
+        for (u32 q = 0; q < sword->m.m.nbones; q++)
+            if (sword->m.m.bone[q].hash == fl->m.m.bone[b].hash) { fw[b] = world[q]; break; }
+    MeshView fv = *v;
+    fv.tint[3] *= k;
+    ult_draw_posed(m, fl, fw, -1, 0.0F, 0.0F, &fv);
+}
+
 static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 alpha, const MatchDesc *d, const MeshView *v)
 {
     static RmMtx34 world[1024];
@@ -8994,7 +9417,8 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // PT1221 (divergence ult.tantan.up-rope): Min Min's up special ropes are not drawn. The sim places them where she was when they were made (ult_ft_tantan_art_special_hi.inc: their places
         // are the recordings', the fists' only), so the rope model, laid out along its own axis, lay as a spring across her feet while the game's chain runs from her hand up to the
         // fist (sp_tantan_w50a_usp_air 456 / 470; the 2026-12-21 playtest's minmin-fox 4). SM_ULT_TANTAN_UPROPE=1: drawn as before.
-        if ((e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && !getenv("SM_ULT_TANTAN_UPROPE")) {
+        // (PT1230b: the ropes are laid from the shoulder to the fist instead, ult_tantan_rope_lay; this rule stands with SM_ULT_TANTAN_NOLAY=1)
+        if ((e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && tantan_nolay() && !getenv("SM_ULT_TANTAN_UPROPE")) {
             const Entity *own = world_entity((World *)w, e->art.spawner);
             if (own && own->kind == SM_KIND_FIGHTER && ult_cext(own)->status >= 500 && ult_cext(own)->status <= 505) continue;
         }
@@ -9051,6 +9475,10 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             // Yoshi's egg (WEAPON_KIND_YOSHI_TAMAGO; claim ult.yoshi.egg-model): fighter/yoshi/model/tamago whoever made it: the thrown egg (THROWED), the one Egg Lay's victim sits in
             // (HAVE, made by the victim: the trace's owner and spawner are the victim's), a copying Kirby's. In the colours of the match's Yoshi.
             art = "tamago", own = "yoshi";
+            // PT1230b ULT-YOSHI (claim ult.yoshi.egg-burst-hidden): the burst (WEAPON_YOSHI_TAMAGO_STATUS_KIND_BURST 1, burst_frame 20 records) is the shell breaking:
+            // the game draws no egg from its first record, only YOSHI_TAMAGO_KAKERA's pieces (Eden frames of sp_yoshi_egg_throw 402 .. 412); ours drew the
+            // whole egg on for the 20 records (the playtest of 2026-12-30, yoshi-fox 2). SM_ULT_EGG_BURSTDRAW=1: drawn, as before
+            if (a->status == 1 && !getenv("SM_ULT_EGG_BURSTDRAW")) continue;
             for (s32 k = 0; k < w->nentities; k++) {
                 const Entity *f = &w->entities[k];
                 const CharData *fc = f->kind == SM_KIND_FIGHTER && f->game == SM_GAME_ULTIMATE ? world_char(w, f->fighter.chr) : NULL;
@@ -9115,6 +9543,40 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // turned half round: the sword lagging behind its place toward Pyra, its spin's rings on the far side (sp_eflame_art 505 / 515). SM_ULT_ESWORD_OLDROOT=1: as before.
         if (e->art.kind == ULT_WK_EFLAME_ESWORD && !getenv("SM_ULT_ESWORD_OLDROOT")) rlr = -rlr;
         RmMtx34 root = article_root(w, prev, alpha, i, rlr, &lerp);
+        // PT1230b (claim ult.master.prop-follow): Byleth's Sword of the Creator, bow and baton ride him: the game's records give them his place every frame and his
+        // motion's frame (sp_master_usmash 340 .. 384, sp_master_tether 453 .. 460), their clips laid out in his model space (the sword's HaveR is his HaveR over
+        // attack_hi4). The sim leaves them where they were made, so his up air, up special and jumping moves drew the sword below and behind him (the playtest of
+        // 2026-12-30, byleth-fox 3 .. 6). Drawn here at his place, facing, and frame. SM_ULT_MASTER_PROPSTAY=1: as before
+        const Entity *mfollow = ult_wmodel_master_prop_follow(e) ? world_entity((World *)w, e->art.spawner) : NULL;
+        if (mfollow && (mfollow->kind != SM_KIND_FIGHTER || mfollow->game != SM_GAME_ULTIMATE)) mfollow = NULL;
+        if (mfollow) {   // (one prop of a kind on him: the sim makes the sword again for a second move while the first is still out, sp_master_usmash 366 two
+            // swords where the game's record has one; both drawn at his pose doubled the glow's additive light)
+            bool twin = false;
+            for (s32 j = 0; j < i && !twin; j++) {
+                const Entity *o = &w->entities[j];
+                twin = o->kind == SM_KIND_ARTICLE && o->game == SM_GAME_ULTIMATE && o->art.kind == e->art.kind && o->art.spawner == e->art.spawner &&
+                       ult_wmodel_master_prop_follow(o);
+            }
+            if (twin) continue;
+        }
+        const Entity *mown = e->art.kind == ULT_WK_MASTER_SWORD ? world_entity((World *)w, e->art.spawner) : NULL;
+        if (mown && mown->kind == SM_KIND_FIGHTER && mown->game == SM_GAME_ULTIMATE && !getenv("SM_ULT_MASTER_NOLASSO")) {
+            // (whatever the prop's status: the sim's lasso statuses 6 / 7 leave it where it was made, the replay's stray sword far from him, 12151 .. 12279)
+            const s32 ost = ult_cext(mown)->status;
+            // (the whip on the ledge: ult_draw_tether_whip, claim ult.master.sword-lasso; and none once he holds the ledge: the game's sword is gone from the
+            // catch, sp_master_tether 466, where the sim's prop can outlast a long lasso, the replay's CLIFF_WAIT 12280 .. 12324)
+            if (ost == UST_AIR_LASSO || ost == UST_AIR_LASSO_HANG || ost == UST_AIR_LASSO_REWIND || (ost >= UST_CLIFF_CATCH_MOVE && ost <= UST_CLIFF_JUMP3)) continue;
+        }
+        if (mfollow) root = article_root(w, prev, alpha, (s32)(mfollow - w->entities), mfollow->posture.facing, &lerp);
+        u64 mmotion = a->motion;   // (the motion it is drawn in: his own when its list has it, as the game's records show it, sp_master_usmash 366: the sword's
+        // motion back to attack_hi4 with his, where the sim's prop kept attack_hi4_charge from the hold's script)
+        if (mfollow) {
+            const UltChar *oc = ult_char(w, mfollow);
+            const UltExt *ox = ult_cext(mfollow);
+            const u64 ok = ox->motion >= 0 && (u32)ox->motion < oc->nmotions ? oc->motions[ox->motion].kind : 0;
+            for (u32 k = 0; ok && k < fe->m.nmotions; k++)
+                if (ult_fighter_model_motion_kind(&fe->m, (s32)k) == ok) { mi = (s32)k, mmotion = ok; break; }
+        }
         // K. Rool's cannonball in flight wobbles (claim ult.krool.ironball-round): krool_ironball SHOOT's exec sets Model::set_render_offset_position to
         // round_radius (1) x (cos t, sin t), t = 90 - (360 / round_frame (6)) x count x lr degrees, the count rising each update from 0 at the shot; SHOOT's end
         // puts the offset back. Drawn only: the sim's place is the item's. The playtest of 2026-12-21, kingkrool-fox 3. SM_ULT_IB_NOROUND=1: off
@@ -9124,6 +9586,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             root.m[0][3] += cosf(th), root.m[1][3] += sinf(th);
         }
         f32 frame = kcrown ? 0.0F : a->frame + (lerp ? alpha * a->rate : 0.0F);
+        if (mfollow) frame = ult_cext(mfollow)->frame;   // (his motion's frame: claim ult.master.prop-follow)
         ult_vfx_calib_pin(w->tick, root.m);   // (calibration only: SM_W33B_PIN puts the model at the game's recorded place)
         ult_vfx_calib_turn(e->art.kind, root.m);   // (the fitted turn of each weapon model about its vertical axis)
         if (e->art.kind == ULT_WK_PIKACHU_UPDUMMY) {   // (Quick Attack's dummy is Pikachu's body in the owner's turn: set_joint_rotate on rot, -90 about x stands the flight along the model's z up; claim ult.pikachu.quick-dummy-model)
@@ -9177,6 +9640,17 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             root.m[0][0] = 0.0F, root.m[0][1] = 0.0F, root.m[0][2] = 1.0F;
             root.m[1][0] = 0.0F, root.m[1][1] = 1.0F, root.m[1][2] = 0.0F;
             root.m[2][0] = -1.0F, root.m[2][1] = 0.0F, root.m[2][2] = 0.0F;
+        }
+        // PT1230b (claim ult.samus.bomb-face-camera): the Morph Ball bomb's face (the white-striped disc on its model's +z) points at the camera in the game's frames,
+        // whichever way she faces and while the bomb's facing turns (sidebyside pt_samus_bomb_squat 370 / 380); in the weapon's frame it faced along her facing, to
+        // the side (the playtest of 2026-12-30, dark samus note 1). Turned as a kind 4 billboard (z at the eye, y up). SM_ULT_BOMB_TURNED=1: as before.
+        if ((e->art.kind == ULT_WK_SAMUS_BOMB || e->art.kind == ULT_WK_SAMUSD_BOMB) && !getenv("SM_ULT_BOMB_TURNED")) {
+            const f32 *vw = v->view;
+            f32 cam[3][3], eye[3];
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 3; c++) cam[r][c] = vw[r * 4 + c];
+            for (int r = 0; r < 3; r++) eye[r] = -(cam[r][0] * vw[12] + cam[r][1] * vw[13] + cam[r][2] * vw[14]);
+            (void)ult_billboard_bone(4, root.m, cam, eye);
         }
         if (ult_wmodel_lay_front(e->art.kind)) {   // (its head (+y) along the facing, its front (+z) to the camera: the Lloid Rocket; ult_wmodel_lay_front)
             const f32 sg = e->posture.facing < 0 ? 1.0F : -1.0F;
@@ -9295,6 +9769,14 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 const f32 ts = ult_vl(w, e, "param_trampoline", "scale");
                 if (ts > 0.0F) ms *= ts;
             }
+            // PT1230b ULT-YOSHI (claim ult.yoshi.egg-lay-scale): Egg Lay's egg hangs on the laid fighter by the model constraint and takes the fighter's scale
+            // over its own (YOSHI_EGG's reduct_scale growing to egg_scale: Fox's 1.5, Donkey Kong's 2.65). At 1 it was two thirds of the game's width and floated
+            // over the floor (sidebyside sp_yoshi_egg_lay 455: 185 px against ours 125; the playtest of 2026-12-30, yoshi-fox 1). SM_ULT_EGG_NOSCALE=1: as before
+            if (e->art.kind == ULT_WK_YOSHI_TAMAGO && a->pkw[2] && !getenv("SM_ULT_EGG_NOSCALE")) {
+                const Entity *vf = world_entity((World *)w, e->art.spawner);
+                const f32 base = vf && vf->kind == SM_KIND_FIGHTER && vf->game == SM_GAME_ULTIMATE ? ult_fp(w, vf, "scale") : 0.0F;
+                if (base > 0.0F && vf->posture.scale > 0.0F) ms *= vf->posture.scale / base;
+            }
             if (ms != 1.0F)
                 for (int r = 0; r < 3; r++)
                     for (int c = 0; c < 3; c++) root.m[r][c] *= ms;
@@ -9341,6 +9823,15 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         if (getenv("SM_ULT_ARTDRAWDBG"))
             fprintf(stderr, "artdraw   mi %d posed %d last bone %.2f %.2f %.2f\n", (int)mi, posed, (double)world[fe->m.m.nbones - 1].m[0][3], (double)world[fe->m.m.nbones - 1].m[1][3],
                     (double)world[fe->m.m.nbones - 1].m[2][3]);
+        const bool tm_rope = (e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && !tantan_nolay();
+        // (the grab's pull ropes keep their own catch clips, which lay the coil from her shoulders to the victim as the game's frames show it: sp_tantan_grab 350 .. 355; regime 5)
+        if (tm_rope && a->pkw[0] != 5) {   // (Min Min's spring, shoulder to fist: ult_tantan_rope_lay)
+            if (!ult_tantan_rope_lay(w, prev, alpha, e, fe, world)) continue;
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 4; c++) root.m[r][c] = r == c ? 1.0F : 0.0F;
+            posed = true;
+        }
+        if (e->art.kind >= ULT_WK_TANTAN_PUNCH1 && e->art.kind <= ULT_WK_TANTAN_PUNCH3 && !tantan_nolay()) ult_tantan_fist_turn(w, prev, alpha, e, fe, world, &root);   // (along its spring)
         u64 tj;
         if (e->art.kind == ULT_WK_SHIZUE_FISHINGLINE && !getenv("SM_ULT_NOTETHERLAY")) continue;   // (her rod's own line is laid instead: ult_shizue_tether_hook)
         bool laid = false;
@@ -9368,6 +9859,13 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         if (e->art.kind == ULT_WK_INKLING_ROLLER && !getenv("SM_ULT_ROLLERPOS")) ult_roller_on_rider(w, prev, alpha, e, fe, world);
         theme_gate(m, d, port);
         s_ult_vis_prefix = ult_wmodel_vis_prefix(e);
+        bool tm_right = e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT;
+        if (tm_rope) (void)ult_tantan_pair(w, e, &tm_right), s_ult_vis_exact = tm_right ? "spiralNormalFLIP" : "spiralNormal";   // (param_visibility_data_spiral: spiral_left / spiral_right)
+        if (e->art.kind == ULT_WK_TANTAN_PUNCH3 && !tantan_nolay())   // (the Dragon's ring is its own article while it flies, tantan_ring: the fist shows none then, the game's frames of sp_tantan_side 362 .. 372)
+            for (s32 k = 0; k < w->nentities && !s_ult_vis_not; k++) {
+                const Entity *rg = &w->entities[k];
+                if (rg->kind == SM_KIND_ARTICLE && rg->game == SM_GAME_ULTIMATE && rg->art.kind == ULT_WK_TANTAN_RING && rg->art.spawner == e->art.spawner && !ult_cart(rg)->ended) s_ult_vis_not = "punch3Ring";
+            }
         MeshView gv = *v;
         gv.tint[3] *= ult_wmodel_ghost_alpha(e);   // (a see-through body: Photon Edge's clones)
         // (Ivysaur's vine laid: every link drawn. Its links Vine01 .. 50 are meshes of their own, each one link long, shown by their own visibility keys,
@@ -9411,9 +9909,15 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         if (e->art.kind == ULT_WK_PFUSHIGISOU_VINE && laid && !getenv("SM_ULT_NOTETHERLAY")) ult_draw_meshes(m, fe, world, "Vine", true, &gv);
         else if (lloid_top) ult_draw_meshes(m, fe, world, "clayrocket_top", false, &gv);
         else ult_draw_posed(m, fe, world, posed ? mi : -1, frame, 0.0F, &gv);
+        if (e->art.kind == ULT_WK_MASTER_SWORD)   // (its glow over it: claim ult.master.sword-flare)
+            ult_draw_master_flare(m, w, world_entity((World *)w, e->art.spawner), fe, world, slot, mmotion,
+                                  mfollow && (f32)(w->tick - a->born) < frame ? (f32)(w->tick - a->born) : frame, &gv);
+        // (the glow's clock: his frame, as the sword's, but from 0 when it was made in the middle of his motion: the game's swordflare reads 3 at sp_master_tether
+        // 456, made at 453, where the sword shows his frame 10; at sp_master_usmash 368 both read his 9)
         if (phb) ult_fighter_model_vis_picks(NULL, 0, NULL, 0);
-        s_ult_vis_prefix = NULL;
+        s_ult_vis_prefix = NULL, s_ult_vis_exact = NULL, s_ult_vis_not = NULL;
     }
+    ult_tantan_reach_springs(m, w, prev, alpha, d, v);   // (Min Min's grab reach: the springs the sim makes no ropes for)
     m->theme_draw = true;
 }
 
@@ -11301,11 +11805,13 @@ static void ssb64_shadows_draw(Models *m, const World *w, const World *prev, f32
 
 // A game's fighters' view: the host's lighting as that game takes it (guest_view), in the stage's view
 // scaled to the game's units (a mixed match's fighters keep their own game's: research/crossgame.md §1.2).
+static f32 s_char_dim[3];   // (stage_dim_set)
 static void fighters_view(const World *w, const FighterScene *fs, GameId g, MeshView *out)
 {
     MeshView lit;
     guest_view(fs, g, &lit);
     *out = unit_view(&lit, units_k(w, g));
+    for (int c = 0; c < 3; c++) out->tint[c] *= s_char_dim[c];   // (a screen fill of the fighters' layer: stage_dim_set)
 }
 
 // Every game's fighters and articles in the World, each game under its view of the scene.
@@ -11611,18 +12117,30 @@ static const u32 *stage_split(MeshGpu *g, const u32 *parts, u32 n, const Mat43 *
 // Ultimate's Witch Time darkens the stage and its background, not the fighters or the effects (bayonetta_witchtime_screen1 / 2: the Eden frames of
 // sp_bayonetta_wt40_smash 364 .. 460, the background's colour x about (0.125, 0.12, 0.195) in linear light, (0.39, 0.38, 0.48) in the frame's gamma; claim
 // ult.bayonetta.witch-time-fx). Set from the World at each world draw (ult_bayo_witch_screen: its fades), any stage game's.
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen kinds' fills (ult_vfx_screen: Sephiroth's Gigaflare, the critical hit's cut-in, the parry) multiply the stage's
+// meshes (layer GROUND) and every fighter (layer CHAR, fighters_view), whatever their game; a background effect's request hides the stage's background class (the
+// stage split's automatic one: Ultimate's far sets, the other games' background passes).
 static f32 s_stage_dim[3] = { 1.0F, 1.0F, 1.0F };
+static f32 s_char_dim[3] = { 1.0F, 1.0F, 1.0F };
+static bool s_bg_hide;
 static void stage_dim_set(const World *w)
 {
     static const f32 kDim[3] = { 0.39F, 0.38F, 0.48F };
     const f32 a = w ? ult_bayo_witch_screen(w) : 0.0F;
-    for (int c = 0; c < 3; c++) s_stage_dim[c] = 1.0F - a * (1.0F - kDim[c]);
+    UltVfxScreen sc;
+    const bool on = w && ult_vfx_screen(w, &sc);
+    for (int c = 0; c < 3; c++) {
+        s_stage_dim[c] = (1.0F - a * (1.0F - kDim[c])) * (on ? sc.mul[0][c] : 1.0F);
+        s_char_dim[c] = on ? sc.mul[1][c] : 1.0F;
+    }
+    s_bg_hide = on && sc.bg_hide;
 }
 
 static void stage_mesh_draw(MeshGpu *g, const u32 *parts, u32 n, const Mat43 *bones, u32 nbones, const MeshView *v, s32 pass, bool bg, u32 set)
 {
     u32 k;
     const u32 *p = stage_split(g, parts, n, bones, nbones, pass, bg, set, &k);
+    if (s_bg_hide && bg) return;   // (the background hidden behind a background effect: the critical hit's cut-in)
     MeshView dv;
     if (s_stage_dim[0] < 1.0F || s_stage_dim[1] < 1.0F || s_stage_dim[2] < 1.0F) {
         dv = *v;

@@ -6082,6 +6082,7 @@ static void art_vs_fighter(World *w, Entity *a, Entity *vic)
     // notifyEventCollisionAttackCheck; the probe's reflected Ice Shot hits Popo and Nana on one tick. Its reflector, absorber and shield tests are past)
     bool again = x->hit && (a->art.outcome & SM_AOUT_HIT);
     if (!art_hits_fighters(x) || (x->hit && !again) || (a->art.outcome & SM_AOUT_REFLECT) || (art_same_player(w, a, vi) && !brawl_snake_hits_owner(x) && !brawl_link_hits_owner(x) && !brawl_peach_hits_owner(x))) return;
+    if (hit_other_body_object(w, a, vic)) return;   // (the player's other body's: research/crossgame.md §18.16)
     if (brawl_cext(vic)->sit_special == 5) return;
     // (the Pikmin of the Chain hit at once: the first one's hit puts the victim in the Chain's capture, and the others, whose hitboxes are on the same tick, find it
     // taken: the probe logs one hit of three, claim brawl.pikmin.chain-hit-victim)
@@ -6730,6 +6731,31 @@ bool brawl_item_held(World *w, const Entity *e, s32 *kind, s32 *wait_kind, u32 *
 }
 
 s32 brawl_item_hand_sub(const World *w, const Entity *e) { return brawl_peach_hand_sub(w, e); }
+
+void brawl_item_release(World *w, Entity *owner)
+{
+    s32 k, wk;
+    u32 tr;
+    if (!brawl_item_held(w, owner, &k, &wk, &tr)) return;
+    const bool ground = owner->situation == SM_GROUND;
+    BrawlExt *x = brawl_ext(owner);
+    const s32 mot = x->motion;
+    bool placed = false;
+    // (the order of brawl_item_throw's)
+    if (brawl_gyro_held(w, owner, &k, &wk, &tr) || brawl_banana_held(w, owner, &k, &wk, &tr) || brawl_zarmor_held(w, owner, &k, &wk, &tr))
+        x->motion = ground ? 258 : -1;   // (on the ground the down throw's drop at the feet, lying at once; in the air no throw row: no speed)
+    else if (brawl_wbike_held(w, owner, &k, &wk, &tr))
+        x->motion = -1;
+    else if (brawl_peach_held(w, owner, &k, &wk, &tr)) {
+        brawl_peach_drop_item(w, owner);
+        return;
+    } else {
+        x->motion = -1;   // (Link's bomb: from the hand, no speed)
+        placed = true;
+    }
+    brawl_item_throw(w, owner, 0.0F, 0.0F, placed);
+    x->motion = mot;
+}
 
 void brawl_item_throw(World *w, Entity *owner, f32 ox, f32 oy, bool placed)
 {

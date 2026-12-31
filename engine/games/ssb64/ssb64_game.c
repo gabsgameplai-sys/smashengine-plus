@@ -983,12 +983,16 @@ Entity *ssb64_spawn_fighter(World *w, CharId chr, s32 port, Vec3 pos, s32 facing
 }
 
 // Onto the floor below the position, grounded in Wait; with no floor below, airborne in Fall.
+// The spawn's floor (ref: ftmanager.c:ftManagerMakeFighter): the floor under the point, grounded only within 300 units of it (its
+// floor_dist > -300); farther, the fighter starts in the air. Every SSB64 start point stands on its floor; another game's can be high
+// over one (Melee's Corneria: from its points ~217 canonical units down onto lines under the stage's blast zone, where the fighter
+// was KO'd as its entrance ended; tools/spawn_sweep.py).
 static void place_on_floor(World *w, Entity *e)
 {
     f32 d;
     Vec2 p = { e->posture.pos.x, e->posture.pos.y };
     s32 line = env_floor_below(w, p, &d);
-    if (line >= 0) {
+    if (line >= 0 && d > -300.0F) {
         e->posture.pos.y += d;
         e->posture.pos_prev = e->posture.pos;
         Vec2 n = { 0.0F, 1.0F };

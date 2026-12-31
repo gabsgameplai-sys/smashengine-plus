@@ -149,7 +149,14 @@ static void speed_y_stable(World *w, Entity *e)
     // at 444; claim sm4sh.mii.feint-jump)
     f32 sum[2];
     sm4sh_sum_speed(e, sum);
-    if (sm4sh_msc_mii_fighter(w, e) && sum[1] <= -sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED))
+    // (and Mega Man's up tilt, his own status on kinetic 0x11, the root motion alone: 5 at its landing, sp_rockman_utilt 429; claim sm4sh.rockman.utilt-air)
+    const bool rm_hi3 = x->status == S4ST_ATTACK_HI3 && x->kinetic_type == 0x11 && !strcmp(sm4sh_char(w, e)->base.name, "rockman");
+    // (the Fall a flinch in the air ends in counts none: every DamageAir -> Fall landing recorded is LandingLight, 1 .. 8 frames of Fall at the fall
+    // speed after 25 .. 30 in DamageAir: sp_pacman_lw_smash 550, pk_latch_attack 554, throw_wario_u 492, nrm_pit_tilts 448 and six more; claim
+    // sm4sh.landing.damage-fall-light)
+    if (x->status == S4ST_FALL && x->prev_status == S4ST_DAMAGE_AIR)
+        x->speed_y_stable_frame = 0;
+    else if ((sm4sh_msc_mii_fighter(w, e) || rm_hi3) && sum[1] <= -sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED))
         x->speed_y_stable_frame++;
     else if (((x->en_on >> S4_KE_GRAVITY) & 1) && g->speed[1] <= -sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED))
         x->speed_y_stable_frame++;
@@ -301,13 +308,21 @@ static void env_update(World *w, Entity *e)
             sm4sh_set_situation(w, e, SM_AIR);
             return;
         }
+        // (Mega Man's up tilt, his own status 0x29 (kind 5, kinetic 0x11): in the air from its second tick, sp_rockman_utilt 381; claim sm4sh.rockman.utilt-air)
+        if (x->status == S4ST_ATTACK_HI3 && x->mw.ground_correct == 5 && x->status_frame >= 1.0F && x->status_frame < 2.0F && sm4sh_msc_status(w, e, x->status) &&
+            !strcmp(sm4sh_char(w, e)->base.name, "rockman")) {
+            sm4sh_set_situation(w, e, SM_AIR);
+            return;
+        }
         if (sm4sh_msc_s4y_bomb(w, e) && x->mw.ground_correct == 5 && x->status_frame >= 1.0F) {   // (Yoshi Bomb's start: the same liftoff, sm4sh_msc_sys_s4y.c)
             sm4sh_set_situation(w, e, SM_AIR);
             return;
         }
         if (sm4sh_msc_s4q_fighter(w, e) && x->status_frame >= 1.0F &&
             (x->status == sm4sh_char(w, e)->msc_first + 2 || (x->status == sm4sh_char(w, e)->msc_first + 3 && x->status_frame < 2.0F) ||
-             (x->status == 0x15D && x->mw.ground_correct == 5))) {   // (and the Power Pellet's move, kind 5: sp_pacman_s_hold 421, s_tap 403)
+             (x->status == 0x15D && x->mw.ground_correct == 5 && (x->status_frame < 2.0F || e->posture.pos.y > e->posture.pos_prev.y)))) {
+            // (and the Power Pellet's move, kind 5, on its second tick: sp_pacman_s_hold 421, s_tap 403; a chase that comes down onto the floor stays
+            // on it and goes along it, sp_pacman_s_floor 424 .., s_down 428 ..: off it again only on a step up)
             sm4sh_set_situation(w, e, SM_AIR);
             return;
         }

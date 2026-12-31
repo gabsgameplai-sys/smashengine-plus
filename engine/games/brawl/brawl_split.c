@@ -2,6 +2,7 @@
 // classes and a twin waking where the player's other body was.
 #include <string.h>
 
+#include "brawl_article_int.h"
 #include "brawl_damage.h"
 #include "brawl_env.h"
 #include "brawl_game.h"
@@ -247,4 +248,13 @@ static void wake(World *w, Entity *e, const SplitWake *k)
     x->pad_view = view;
 }
 
-const SplitRules kBrawlSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake };
+// What the body holds in its hand, and its letting go of it before it sleeps (sm_split.h SplitRules.holds / release, research/crossgame.md §18.16)
+static bool holds(World *w, const Entity *e)
+{
+    s32 k, wk;
+    u32 tr;
+    return brawl_item_held(w, e, &k, &wk, &tr);   // (ItemManage.haveItem's answer: a query)
+}
+static void release(World *w, Entity *e) { brawl_item_release(w, e); }
+
+const SplitRules kBrawlSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .holds = holds, .release = release };

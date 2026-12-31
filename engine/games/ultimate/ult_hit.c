@@ -157,6 +157,13 @@ static u64 dance_stale_kind(const World *w, const Entity *e, u64 kind)
         if (kind == ult_h40("special_air_n_2") || kind == ult_h40("special_air_n_3")) return ult_h40("special_air_n");
         return kind;
     }
+    if (!strcmp(nm, "brave")) {   // Hero's Zap / Zapple / Kazap and its append are one move in the queue (the statuses' LOG_ATTACK_KIND_SPECIAL_S): the Kazap's boxes stale by the Zap's use,
+        // 4 x 1.092 = 4.368 at 640 of sp_brave_pt_s2 (claim ult.brave.zap-stale)
+        static const char *const zs[] = { "special_s1", "special_s2", "special_s3", "special_s32", "special_air_s1", "special_air_s2", "special_air_s3", "special_air_s32" };
+        for (u32 i = 0; i < sizeof zs / sizeof *zs; i++)
+            if (kind == ult_h40(zs[i])) return ult_h40("special_s1");
+        return kind;
+    }
     if (strcmp(nm, "chrom") && strcmp(nm, "marth") && strcmp(nm, "lucina") && strcmp(nm, "roy")) return kind;
     static const char *const suf[] = { "", "_hi", "_lw", "_s" };
     for (int air = 0; air < 2; air++)
@@ -882,6 +889,11 @@ static void hit_place_impl(World *w, Entity *e)
         h->shield.pos = hitbox_point(&root, v3(ult_vl(w, e, "special_lw_shield_data", "offset1_x"), (ult_vl(w, e, "special_lw_shield_data", "offset1_y") + ult_vl(w, e, "special_lw_shield_data", "offset2_y")) * 0.5F,
                                                (ult_vl(w, e, "special_lw_shield_data", "offset1_z") + ult_vl(w, e, "special_lw_shield_data", "offset2_z")) * 0.5F), sc);
         h->shield.radius = ult_vl(w, e, "special_lw_shield_data", "size") * sc;
+    } else if (h->shield.counter && x->status == UST_SPECIAL_LW && !strcmp(ult_char(w, e)->base.name, "trail")) {
+        // Sora's Counterattack (claim ult.trail.counter): param_special_lw shield_offset_x1 .. z2, a capsule of shield_size on the top node (shield_parts_no top), from 2 to 16.1 up at 7 in front
+        // (shield.pos is the first end; shield_end gives the second from the same parameters)
+        h->shield.pos = hitbox_point(&root, v3(ult_vl(w, e, "param_special_lw", "shield_offset_x1"), ult_vl(w, e, "param_special_lw", "shield_offset_y1"), ult_vl(w, e, "param_special_lw", "shield_offset_z1")), sc);
+        h->shield.radius = ult_vl(w, e, "param_special_lw", "shield_size") * sc;
     } else if (h->shield.counter && ult_lucario_split(w, e)) {
         // Lucario's Double Team (claim ult.lucario.double-team): special_lw_shield_data[0], a capsule of 8 between (0, 9.7, 0) and (0, 7, 0) on the top node, tested as the sphere at its middle
         h->shield.pos = hitbox_point(&root, v3(0.0F, (ult_vl(w, e, "special_lw_shield_data", "offset1_y") + ult_vl(w, e, "special_lw_shield_data", "offset2_y")) * 0.5F, 0.0F), sc);
@@ -1170,6 +1182,18 @@ static bool test_clank(World *w, const Entity *a, const Hitbox *ha, const Entity
 #ifndef ULT_WEAPON_SHIELD_MARGIN
 #define ULT_WEAPON_SHIELD_MARGIN 0.5F
 #endif
+// The shield's second end: Sora's counter shield is a capsule (param_special_lw shield_offset_*1 .. *2 on the top node, which turns only with the facing: the
+// offset's z runs along it); every other shield is the sphere at shield.pos (claim ult.trail.counter)
+static Vec3 shield_end(const World *w, const Entity *vic)
+{
+    Vec3 p = vic->hit.shield.pos;
+    if (vic->kind != SM_KIND_FIGHTER || !vic->hit.shield.counter || ult_cext(vic)->status != UST_SPECIAL_LW || strcmp(ult_char(w, vic)->base.name, "trail")) return p;
+    const f32 sz = ult_vl(w, vic, "param_special_lw", "shield_size"), sc = sz > 0.0F ? vic->hit.shield.radius / sz : 1.0F;
+    p.x += (f32)vic->posture.facing * (ult_vl(w, vic, "param_special_lw", "shield_offset_z2") - ult_vl(w, vic, "param_special_lw", "shield_offset_z1")) * sc;
+    p.y += (ult_vl(w, vic, "param_special_lw", "shield_offset_y2") - ult_vl(w, vic, "param_special_lw", "shield_offset_y1")) * sc;
+    return p;
+}
+
 static bool test_shield(World *w, const Entity *atk, const Hitbox *hb, const Entity *vic)
 {
     Vec3 a0, a1;
@@ -1183,7 +1207,7 @@ static bool test_shield(World *w, const Entity *atk, const Hitbox *hb, const Ent
     // (wave 28 merge: a fighter's box meets the 0.92 sphere above; a weapon keeps its absolute margin, whose bracket (0.41 .. 1.3 deep) is narrower than 0.92 of a bubble allows for Luigi's fireball)
     f32 shr = atk->kind == SM_KIND_ARTICLE ? vic->hit.shield.radius - ULT_WEAPON_SHIELD_MARGIN : vic->hit.shield.radius * 0.92F;
     if (vic->kind == SM_KIND_FIGHTER && ult_wide_k(w, vic) != 1.0F) shr = sm_wide_radius(ult_wide_k(w, vic), shr);   // (the wide rule: the bubble grows with the body, as a hit sphere does)
-    return hit_test_capsules(a0, a1, hb_radius(w, atk, hb), vic->hit.shield.pos, vic->hit.shield.pos, shr);
+    return hit_test_capsules(a0, a1, hb_radius(w, atk, hb), vic->hit.shield.pos, shield_end(w, vic), shr);
 }
 
 // COLLISION_SITUATION_MASK: the victim's situation (ground, air)
@@ -1829,7 +1853,7 @@ static void xg_back_hook(World *w, Entity *atk, const XHit *x, const XHitResult 
 static bool xg_test_shield(World *w, Entity *vic, const XHit *x)
 {
     (void)w;
-    return hit_test_capsules(x->pos_prev, x->pos, x->radius, vic->hit.shield.pos, vic->hit.shield.pos, ult_wide_k(w, vic) != 1.0F ? sm_wide_radius(ult_wide_k(w, vic), vic->hit.shield.radius) : vic->hit.shield.radius);
+    return hit_test_capsules(x->pos_prev, x->pos, x->radius, vic->hit.shield.pos, shield_end(w, vic), ult_wide_k(w, vic) != 1.0F ? sm_wide_radius(ult_wide_k(w, vic), vic->hit.shield.radius) : vic->hit.shield.radius);
 }
 
 static bool xg_test_hurt(World *w, Entity *vic, const XHit *x, u32 hurt)
@@ -1882,7 +1906,7 @@ static void xg_in(World *w, Entity *vic, const XHit *x, u8 kind, u32 hurt)
             // a counter's absorb: the attacker stops for the counter's attack_time (21 for Marth), no push; a counter that stops only the
             // attacker (Slip Counter, Vision, Counter Surge, Double Team, Scintilla) for a plain hit's stop (ult_damage.c's attacker stop)
             const char *n = ult_char(w, vic)->base.name;
-            bool slip = ult_vl_has(w, vic, "param_special_lw", "special_lw_counter_speed_x_") || !strcmp(n, "edge") || !strcmp(n, "shulk") || !strcmp(n, "kamui") || !strcmp(n, "lucario");
+            bool slip = ult_vl_has(w, vic, "param_special_lw", "special_lw_counter_speed_x_") || !strcmp(n, "edge") || !strcmp(n, "shulk") || !strcmp(n, "kamui") || !strcmp(n, "lucario") || !strcmp(n, "trail");
             f32 at = ult_counter_param(w, vic, "attack_time");
             if (slip) r.hitlag = (x->flags & XHF_NO_HITLAG) ? 0 : ult_hitstop_frames(w, vic, d, x->hitlag_mul);
             else r.hitlag = at > 1.0F ? (s32)at : 21;
@@ -2094,6 +2118,16 @@ s32 ult_counter_hit_status(World *w, Entity *e)
         s32 mst = mc == SM_MII_SWORDFIGHTER && v == 0 ? 0x1F5 : mc == SM_MII_BRAWLER && v == 2 ? 0x201 : 0;
         return mst && ult_lua_has(w, e, mst) ? mst : 0;
     }
+    if (!strcmp(n, "gekkouga")) {   // Greninja's Substitute (claim ult.gekkouga.substitute): SPECIAL_LW_HIT in the hit's own tick
+        bool ok;
+        s32 hs = (s32)ult_lua_cval("FIGHTER_GEKKOUGA_STATUS_KIND_SPECIAL_LW_HIT", &ok);
+        return ok && ult_lua_has(w, e, hs) ? hs : 0;
+    }
+    if (!strcmp(n, "trail")) {   // Sora's Counterattack: no hit status of its own; the lua's SPECIAL_LW loop reads the shield-hit work the absorb sets (resolve_counter; claim ult.trail.counter)
+        bool ok;
+        s32 at = (s32)ult_lua_cval("FIGHTER_TRAIL_STATUS_KIND_SPECIAL_LW_ATTACK", &ok);
+        return ok && ult_lua_has(w, e, at) ? at : 0;
+    }
     s32 st = !strcmp(n, "shulk") ? 0x1E6 : (!strcmp(n, "marth") || !strcmp(n, "lucina")) ? 0x1E7 : (!strcmp(n, "roy") || !strcmp(n, "chrom")) ? 0x1ED
            : !strcmp(n, "ike") ? 0x1EC : !strcmp(n, "palutena") ? 0x1E3 : !strcmp(n, "littlemac") ? 0x1EE : !strcmp(n, "krool") ? 495
            : !strcmp(n, "edge") || !strcmp(n, "kamui") ? 0x1EE : !strcmp(n, "jack") && ult_jack_guard(w, e) ? 493 : 0;   // (Joker's Tetrakarn, SPECIAL_LW2_COUNTER 493: ult.jack.guard-counter)   // (K. Rool's Belly Armor 495: ult.krool.belly; Sephiroth's Scintilla, SPECIAL_LW_HIT 494: ult.edge.scintilla-counter; Corrin's Counter Surge, 494: ult.kamui.counter)
@@ -2133,9 +2167,11 @@ f32 ult_counter_param(const World *w, const Entity *e, const char *base)
         if (!strcmp(base, "shield_offset_y")) return 9.0F;
         return 0.0F;
     }
-    if (!strcmp(base, "shield_size")) return ult_vl(w, e, "param_special_lw", "special_lw_radius_size");
+    // (Greninja's Substitute names them bare: radius_size 8, offset_x / _y / _z (0, 6.5, 0) on the top node; claim ult.gekkouga.substitute)
+    if (!strcmp(base, "shield_size")) return ult_vl(w, e, "param_special_lw", ult_vl_has(w, e, "param_special_lw", "special_lw_radius_size") || !ult_vl_has(w, e, "param_special_lw", "radius_size") ? "special_lw_radius_size" : "radius_size");
     if (!strncmp(base, "shield_offset_", 14)) {
         snprintf(nm, sizeof nm, "special_lw_offset_%s", base + 14);
+        if (!ult_vl_has(w, e, "param_special_lw", nm) && ult_vl_has(w, e, "param_special_lw", "radius_size")) snprintf(nm, sizeof nm, "offset_%s", base + 14);
         return ult_vl(w, e, "param_special_lw", nm);
     }
     return 0.0F;

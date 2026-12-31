@@ -101,6 +101,13 @@ bool ult_wmodel_worn(s32 kind, UltWmodelWorn *out);
 // The same for an article as it is now: also a bomb while it is in its owner's hand (Link's, Toon Link's, Young Link's: the item's model,
 // "item:<kind>", its Have joint on the owner's HaveL; claim ult.link.bomb-model).
 bool ult_wmodel_worn_now(const struct Entity *e, UltWmodelWorn *out);
+// PT1230b (claim ult.master.prop-follow): Byleth's Sword of the Creator, Failnaught's bow and the baton while they are linked to him (status 0): the game's
+// records put each at his place every frame, playing its motion at his motion's frame; the sim leaves the props where they were made. True for such a prop.
+bool ult_wmodel_master_prop_follow(const struct Entity *e);
+// PT1230b (claim ult.master.sword-flare): the Sword of the Creator's glow, the swordflare weapon's model drawn over the sword in its pose (it has no motion of its
+// own). Its effect script for the sword's motion shows it (VisibilityModule::set_int64 flare / flare2 on) from one frame and fades it
+// (WeaponSpecializer_MasterSwordflare::fade_out_flare) from another: the glow's opacity at motion frame `frame`, 0 hidden. `owner`: the sword's owner.
+f32 ult_wmodel_master_flare(const struct World *w, const struct Entity *owner, u64 motion, f32 frame);
 // The motion kind (hash40 of its name) worn article `kind` plays while its owner plays motion kind `owner_kind` (both from the model's motion
 // lists: the owner's status code changes the article's motion with its own, ArticleModule::change_motion), 0 for none.
 u64 ult_wmodel_worn_motion(s32 kind, u64 owner_kind);

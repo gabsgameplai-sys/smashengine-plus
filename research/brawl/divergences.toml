@@ -4588,3 +4588,10 @@ behaviour = "Brawl's Capture_Yoshi_Egg (BST_YOSHI_EGG) hides the fighter in the 
 ours = "Laid by another game's Yoshi (brawl_egg.c brawl_xg_egg) the Brawl fighter enters its own egg status (its timer, mash and break as at home) but no shell is made: it is shown in the motion it was held in. The lay's damage is the layer's game's; the clatter takes it as Brawl's own lay does."
 reason = "no Brawl Yoshi to own the shell article; cosmetic only"
 scenarios = []
+
+[[divergence]]
+id = "brawl.ecb.appeal-hold"
+behaviour = "Meta Knight's up taunt (Appeal 268, motion 445 AppealHi) holds the ground shape it had at the status's start through the whole motion: its top 9.644 from 220 to 300 of misc_mk_taunt_u while the cape wraps him. R.O.B.'s three taunts and Mr. Game & Watch's hold it too; every other recorded taunt (Captain Falcon, Dedede, Ganondorf, Kirby, Bowser, Lucas, Peach, Samus, Snake, Meta Knight's down taunt) follows the pose."
+ours = "The shape follows MK's scaled AppealHi pose (YRotN / HipN scale tracks): its top 11.9 .. 12.0 at 230 .. 240, 48 at 260, 7.4 at 290. The scenario passes (the shape is not compared there); the overhead tag, placed on the shape's top (claim brawl.hud.tag), stands 2.6 high in that motion."
+reason = "What holds the shape is not read: the motion's script sets no flag (AppealHi: a wait and the interrupt only) and the Fix flag comes only from ftUtil::adjustWall / adjustCeil (claim brawl.wall.adjust-shape). A scan of every recorded trace (game ecb_rhombus per tick in a grounded status, the motion frame moving) found the holds above; the rule behind them (a skeleton or scale condition, a per-motion attribute) is open. S4-ATTACH, 2026-12-30."
+scenarios = ["brawl.misc_mk_taunt_u"]

@@ -1,0 +1,9 @@
+# S4-GREN: four fighters of different sizes (Bowser, Kirby, Donkey Kong, Fox: port 0 and three CPUs whose input the probe holds at rest)
+# stand at their spawn points: each one's tag over the head against the game's frames (claim sm4sh.hud.tag-height, fitted on Mario and
+# Fox only). Not a simulation test: a rendering reference (tools/sidebyside.py with SIDEBYSIDE_HUD=1).
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/gfx_tag_heights.txt out.jsonl --ticks 450
+fighters koopa kirby donkey fox
+stage end
+items off
+
+440 0 - 0 0

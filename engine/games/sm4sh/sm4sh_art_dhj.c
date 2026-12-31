@@ -731,6 +731,7 @@ static void tree_fall(World *w, Entity *e, const Sm4shWeaponDef *d)
 bool sm4sh_art_target_shape(const World *w, const Entity *e, Vec3 *a, Vec3 *b, f32 *r)
 {
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    if (d && d->art == S4ART_HYDRANT) return sm4sh_artm_target_shape(w, e, a, b, r);
     if (!d || d->art != S4ART_TREE || sm4sh_cwext(e)->status != 2) return false;
     *a = *b = v3(e->posture.pos.x, e->posture.pos.y + TREE_HURT_UP, e->posture.pos.z);
     *r = TREE_HURT_R;
@@ -741,6 +742,7 @@ bool sm4sh_art_target_hit(World *w, Entity *e, Entity *atk, u32 hbi)
 {
     (void)hbi;
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    if (d && d->art == S4ART_HYDRANT) return sm4sh_artm_target_hit(w, e, atk, hbi);
     if (!d || d->art != S4ART_TREE) return false;
     Sm4shWeaponExt *x = sm4sh_wext(e);
     x->iflag |= 1u << 5;
@@ -1056,8 +1058,7 @@ static bool mii_resolve(Entity *e, const Sm4shWeaponDef *d)
 // (5) along from its last point it raises its status flag 0 and its next 0x3ED leaves a point of his path: his status floats 0x100000D + i / 0x1000017 + i
 // the point's place from him, his int 0x10000095 + i its dot effect's handle (392, 397 .. : 13, 18, 23 ahead, 6 up). Its 0x3EB writes its place in
 // his status floats 0x100000A / B every tick (his move's last target). Once his move (0x15D) is on, its instance flag 4 is up and the next point
-// stops it there (status 2, 422 at -17). His move eats it on reaching it (0x3EE, ArticleModule 0x2712 (0): 438). Its touches of the stage (the
-// main's slides along a floor or a wall) are not modelled: it flies through.
+// stops it there (status 2, 422 at -17). His move eats it on reaching it (0x3EE, ArticleModule 0x2712 (0): 438). Its touches of the stage: esa_contact.
 enum { ESA_ST_FLY = 1, ESA_IF_STOP = 4, ESA_DX = 8, ESA_DY = 6, ESA_POINTS = 10 };
 enum { PAC_ST_SPECIAL_S = 0x153, PAC_ST_S_HOLD = 0x15B, PAC_ST_S_MOVE = 0x15D, PAC_ST_S_END = 0x160 };
 #define ESA_NORM_Y 11   // (its ifloat slot keeping the y of the last sys 0xA 0xA normalize, which sys 0xA 8 reads)
@@ -1198,8 +1199,68 @@ static bool esa_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u
     }
     case SYS(0x21, 0x3EC): return true;
     case SYS(0x21, 0x3ED): esa_point(w, e); return true;
+    case SYS(0x1A, 0x2722): *ret = (x->touch & (n >= 2 ? a[1] : 0xFFu)) != 0; return true;   // (its touch of the last tick: esa_contact)
     default: return false;
     }
+}
+
+// Its stage touch (GroundModule on its shape, vl group 50: 5.9 up, down and to either side; claim sm4sh.pacman.pellet-touch): its step stops
+// against a floor 5.91 over it (its ground point 0.01 over the line, as a fighter stands), a ceiling or a wall, the step's other part kept, its
+// speed left as it was. On a floor it is on the ground (situation 0). Its main reads the touch the next tick (GroundModule 0x2722 in the
+// touch's own bits: 1 up, 2 left, 4 right, 8 down): a touch it runs into nearly straight (0.9 of its speed into it) turns it along that floor
+// (its facing's way) or up that wall (sp_pacman_s_down 400 / 401: from (0.396, -0.918) on FD's floor to (1, 0), then its turn toward the stick).
+// Flying through, it led Pac-Man's chase into the stage and under it: the 2026-12-30 playtest's "the side special won't curve going into the
+// stage" (sp_pacman_s_floor: the game's 5.91 from 391, his chase along the floor; ours had gone to -13.7 with him under the stage).
+#define ESA_HALF 5.9F
+enum { ESA_T_UP = 1, ESA_T_LEFT = 2, ESA_T_RIGHT = 4, ESA_T_DOWN = 8 };
+static void esa_contact(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->touch = 0;
+    if (x->created || x->removed) return;
+    const Vec3 p0 = e->posture.pos_prev;
+    Vec3 p1 = e->posture.pos;
+    f32 hx, hy, nx, ny;
+    bool floor = false;
+    // (resting on a floor, a level step stays on it: the touch's test reaches the line's 0.01 under the ground point)
+    if (p1.y <= p0.y && sm4sh_weapon_line_cross(w, (Vec2){ p0.x, p0.y - ESA_HALF + 0.011F }, (Vec2){ p1.x, p1.y - ESA_HALF - 0.011F }, SM_LINE_FLOOR, &hx, &hy, &nx, &ny)) {
+        const f32 fy = hy + (p1.x - hx) * (ny != 0.0F ? -nx / ny : 0.0F);
+        if (p1.y < fy + ESA_HALF + 0.01F) p1.y = fy + ESA_HALF + 0.01F;
+        x->touch |= ESA_T_DOWN;
+        floor = true;
+    } else if (p1.y > p0.y && sm4sh_weapon_line_cross(w, (Vec2){ p0.x, p0.y + ESA_HALF }, (Vec2){ p1.x, p1.y + ESA_HALF }, SM_LINE_CEIL, &hx, &hy, &nx, &ny)) {
+        p1.y = hy - ESA_HALF - 0.01F;
+        x->touch |= ESA_T_UP;
+    }
+    // A wall: its side point (5.9 out at its middle's height) along its step; on a slanted wall it stays on the wall at the step's height, the
+    // step's down or up part kept (sliding down the slanted wall under FD's ledge, sp_pacman_s_wall_low 414 .. 422: 0.63 out for each 1 down)
+    for (int sd = -1; sd <= 1; sd += 2) {   // (a wall on its right, moving right; on its left, moving left)
+        if (!(sd > 0 ? p1.x > p0.x : p1.x < p0.x)) continue;
+        const f32 o = ESA_HALF * (f32)sd;
+        const Vec2 a = { p0.x + o, p0.y }, b = { p1.x + o, p1.y };
+        if (sm4sh_weapon_line_cross(w, a, b, SM_LINE_LWALL, &hx, &hy, &nx, &ny) || sm4sh_weapon_line_cross(w, a, b, SM_LINE_RWALL, &hx, &hy, &nx, &ny)) {
+            const f32 xw = nx != 0.0F ? hx - ny * (p1.y - hy) / nx : hx;
+            p1.x = xw - o - 0.01F * (f32)sd;
+            x->touch |= sd > 0 ? ESA_T_RIGHT : ESA_T_LEFT;
+        }
+    }
+    // A wall's top corner met by its diamond's lower edge (a side point to its bottom point) over its step, the edge's place then and now: it is
+    // put back across, 0.02 off the corner along the edge's line, its height kept, without a touch (FD's ledge corner falling past it,
+    // sp_pacman_s_wall 401 .. 403: -91.854, -92.789, -93.760 with the corner 0.966 under, 0.031 under, 0.94 over its middle; free at 404)
+    Stage st = world_stage_view(w);
+    for (s32 l = 0; l < st.nlines; l++) {
+        if ((!stage_line_own(&st, l) && !stage_line_on(&st, l)) || (st.lines[l].kind != SM_LINE_LWALL && st.lines[l].kind != SM_LINE_RWALL)) continue;
+        for (s32 sg = 0; sg <= stage_line_nsegs(&st, l); sg++) {
+            const s32 nb = sg == 0 ? st.lines[l].prev : sg == stage_line_nsegs(&st, l) ? st.lines[l].next : -1;
+            if (nb < 0 || st.lines[nb].kind != SM_LINE_FLOOR) continue;   // (only where the wall meets a floor, not between two walls)
+            const Vec2 c = stage_line_vert(&st, l, sg);
+            if (!(c.y >= p1.y - ESA_HALF && c.y <= (p0.y > p1.y ? p0.y : p1.y))) continue;
+            const f32 sd = c.x >= p1.x ? 1.0F : -1.0F, reach = ESA_HALF - (p1.y - c.y);
+            if (sd * (c.x - (p1.x + sd * reach)) < 0.0F && sd * (c.x - (p0.x + sd * ESA_HALF)) < ESA_HALF) p1.x = c.x - sd * (reach + 0.02F);
+        }
+    }
+    e->posture.pos = p1;
+    x->situation = floor ? 0 : 2;
 }
 
 // After its main: his step of the tick (esa_follow)
@@ -1882,7 +1943,11 @@ bool sm4sh_artd_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
         water_contact(w, e);
         return true;
     }
-    if (d->art == S4ART_TREE || d->art == S4ART_STUMP || d->art == S4ART_ESA || d->art == S4ART_TRAMP) return true;
+    if (d->art == S4ART_ESA) {
+        esa_contact(w, e);
+        return true;
+    }
+    if (d->art == S4ART_TREE || d->art == S4ART_STUMP || d->art == S4ART_TRAMP) return true;
     if (d->art == S4ART_BBALL) {
         bball_contact(w, e);
         return true;
@@ -1899,7 +1964,7 @@ bool sm4sh_artd_resolve(World *w, Entity *e, s32 hitlag)
     Sm4shWeaponExt *x = sm4sh_wext(e);
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
     if (!d) return false;
-    if (sm4sh_artm_is(d)) return sm4sh_artm_resolve(w, e, d);
+    if (sm4sh_artm_is(d)) return sm4sh_artm_resolve(w, e, d, hitlag);
     if (mii_shot(d)) return mii_resolve(e, d);
     if (d->art == S4ART_CAN) {
         if (x->status == 1) x->iflag |= 1u << CAN_IF_HIT;

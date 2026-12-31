@@ -1,0 +1,21 @@
+# the turns' ends (ULT-ANIM, the playtest of 2026-12-30 byleth-fox note 1: "flashes a bad frame of the animation at the end"): mario (P1) starts on the right facing
+# left; a tilt tap each way (TURN -> WAIT), a held tilt (TURN -> WALK), a smash from standing (TURN_DASH -> DASH -> RUN) and a run turned round
+# (TURN_RUN -> RUN_BRAKE); Fox (P2) idles. Final Destination, items off. Compare the frames at each turn's end with the game's (tools/sidebyside.py).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_turn_mario.txt out.jsonl --ticks 800
+fighters mario fox
+stage end
+items off
+dummy 1
+place 300 0 20 0 -1
+place 300 1 -60 0 1
+340 0 - 0.4 0
+343 0 - 0 0
+400 0 - -0.4 0
+403 0 - 0 0
+460 0 - 0.4 0
+500 0 - 0 0
+560 0 - -1 0
+600 0 - 0 0
+660 0 - 1 0
+690 0 - -1 0
+705 0 - 0 0

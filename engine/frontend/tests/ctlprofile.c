@@ -107,9 +107,85 @@ int main(void)
     check(len < sizeof text && strstr(text, "[all]") && strstr(text, "[melee]") && strstr(text, "ucf = \"off\"") && !strstr(text, "[brawl]") &&
               strstr(text, "deadzone = 12") && strstr(text, "layout = \"n64\""),
           "the text: every All games field, only the overridden tabs");
+    // a keyboard layout's stick angles (2026-12-31): written only where not the default, read back the same
+    p.keys[0] = 13, p.keys[16] = 20;   // (MOD Y on another key)
+    p.ang_deg[CTLA_X_C_LEFT] = 3250, p.ang_str[CTLA_X_C_LEFT] = 9000, p.ang_str[CTLA_Y_VERT] = 7000;
+    p.ang_deg[CTLA_DIAG] = 4500;   // (the default's own value: not written)
+    len = ctlp_write(&p, text, sizeof text);
+    check(strstr(text, "[keys]") && strstr(text, "mod_y = 20") && strstr(text, "modx_c_left = \"32.50 0.9000\"") &&
+              strstr(text, "mody_vertical = \"0.7000\"") && !strstr(text, "diagonal ="),
+          "the angles: MOD X C LEFT and MOD Y VERTICAL written, the plain diagonal (its default) not");
+    p.ang_deg[CTLA_DIAG] = 0;
     CtlProfile q;
     ctlp_init(&q, NULL);
     check(ctlp_parse(&q, text, len, err, sizeof err) == 0 && !memcmp(&p, &q, sizeof p), "write then parse is the same profile");
+    {
+        const char *old = "version = 1\nname = \"R\"\n[keys]\nreach_up = 60\nreach_left = 2\n";   // (the stick reach of the same day)
+        CtlProfile r;
+        ctlp_init(&r, NULL);
+        check(ctlp_parse(&r, old, strlen(old), err, sizeof err) == 0, "a layout with the old reach_* lines loads (they are ignored)");
+        const char *bad[] = { "version = 1\nname = \"R\"\n[keys]\nmodx_diagonal = \"95 0.8\"\n",
+                              "version = 1\nname = \"R\"\n[keys]\nmodx_diagonal = \"30 1.5\"\n",
+                              "version = 1\nname = \"R\"\n[keys]\nmodx_horizontal = \"20 0.5\"\n",
+                              "version = 1\nname = \"R\"\n[keys]\nmodx_diagonal = 30\n" };
+        bool refused = true;
+        for (s32 i = 0; i < 4; i++) {
+            ctlp_init(&r, NULL);
+            refused &= ctlp_parse(&r, bad[i], strlen(bad[i]), err, sizeof err) != 0;
+        }
+        check(refused, "an angle past 89, a strength past 1, an angle on a strength-only entry, a bare number: refused");
+    }
+    {   // what the keys give (ctlp_key_stick): HayBox's Melee mode's bytes (x 80) exactly, by default
+        CtlProfile d;
+        ctlp_init(&d, "D");
+        static const struct { u32 held; s32 x, y, e; } kCases[] = {
+            { CTLK_RIGHT, 80, 0, -1 },
+            { CTLK_LEFT | CTLK_UP, -56, 56, CTLA_DIAG },
+            { CTLK_RIGHT | CTLK_DOWN | CTLK_SHIELD, 56, -55, CTLA_SHIELD_DOWN },
+            { CTLK_RIGHT | CTLK_UP | CTLK_SHIELD, 56, 56, CTLA_DIAG },
+            { CTLK_LEFT | CTLK_MODX, -53, 0, CTLA_X_HORIZ },
+            { CTLK_DOWN | CTLK_MODX, 0, -43, CTLA_X_VERT },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX, 59, 25, CTLA_X_DIAG },
+            { CTLK_RIGHT | CTLK_DOWN | CTLK_MODX | CTLK_SHIELD, 51, -30, CTLA_X_SHIELD },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_C_DOWN, 56, 29, CTLA_X_C_DOWN },
+            { CTLK_LEFT | CTLK_UP | CTLK_MODX | CTLK_C_LEFT, -63, 39, CTLA_X_C_LEFT },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_C_UP, 56, 41, CTLA_X_C_UP },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_C_RIGHT, 49, 42, CTLA_X_C_RIGHT },
+            { CTLK_RIGHT | CTLK_MODY, 27, 0, CTLA_Y_HORIZ },
+            { CTLK_UP | CTLK_MODY, 0, 59, CTLA_Y_VERT },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY, 25, 59, CTLA_Y_DIAG },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY | CTLK_SHIELD, 38, 70, CTLA_Y_SHIELD_UP },
+            { CTLK_LEFT | CTLK_DOWN | CTLK_MODY | CTLK_SHIELD, -40, -68, CTLA_Y_SHIELD_DOWN },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY | CTLK_C_DOWN, 29, 56, CTLA_Y_C_DOWN },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY | CTLK_C_LEFT, 39, 63, CTLA_Y_C_LEFT },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY | CTLK_C_UP, 41, 56, CTLA_Y_C_UP },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODY | CTLK_C_RIGHT, 51, 61, CTLA_Y_C_RIGHT },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_MODY, 56, 56, CTLA_DIAG },             // (both modifiers: neither)
+            { CTLK_LEFT | CTLK_RIGHT | CTLK_UP, 0, 80, -1 },                                  // (left + right: neutral x)
+            { CTLK_LEFT | CTLK_RIGHT | CTLK_UP | CTLK_DOWN, 0, 0, -2 },
+            { CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_C_DOWN | CTLK_C_RIGHT, 49, 42, CTLA_X_C_RIGHT },   // (C right wins, as HayBox)
+            { CTLK_RIGHT | CTLK_WALK, 36, 0, -1 },                                            // (the walk lean, 45 %)
+        };
+        bool all = true;
+        for (size_t i = 0; i < sizeof kCases / sizeof kCases[0]; i++) {
+            f32 x, y;
+            const s32 e = ctlp_key_stick(&d, kCases[i].held, &x, &y);
+            const s32 bx = (s32)(x * 80.0F + (x < 0.0F ? -0.5F : 0.5F)), by = (s32)(y * 80.0F + (y < 0.0F ? -0.5F : 0.5F));
+            if (bx != kCases[i].x || by != kCases[i].y || e != kCases[i].e) {
+                printf("    keys %03x: %d, %d from %d (want %d, %d from %d)\n", (unsigned)kCases[i].held, (int)bx, (int)by, (int)e,
+                       (int)kCases[i].x, (int)kCases[i].y, (int)kCases[i].e);
+                all = false;
+            }
+        }
+        check(all, "the keys give HayBox's Melee bytes by default (plain, MOD X, MOD Y, the shield, the C angles, both, SOCD, walk)");
+        check(ctlp_key_cstick_taken(CTLK_MODX) && ctlp_key_cstick_taken(CTLK_MODY) && !ctlp_key_cstick_taken(CTLK_MODX | CTLK_MODY) &&
+                  !ctlp_key_cstick_taken(0),
+              "one modifier held takes the C keys; both or none leave them the C-stick");
+        f32 x, y;
+        d.ang_deg[CTLA_X_C_LEFT] = 4500, d.ang_str[CTLA_X_C_LEFT] = 10000;
+        ctlp_key_stick(&d, CTLK_RIGHT | CTLK_UP | CTLK_MODX | CTLK_C_LEFT, &x, &y);
+        check(x > 0.7070F && x < 0.7073F && y > 0.7070F && y < 0.7073F, "an edited angle (45 degrees, strength 1) is what the keys give");
+    }
     if (s_fail) printf("%s\n(%s)\n", text, err);
 
     printf("the store\n");

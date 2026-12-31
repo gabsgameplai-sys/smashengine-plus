@@ -55,6 +55,7 @@ enum {
     OP_REMOVE_HITBOX = 0xFF379EB6u, OP_CHANGE_HITBOX_SIZE = 0x684264C9u, OP_MOVE_HITBOX = 0x1AFDA8E6u,
     OP_GRAB_COLLISION = 0x548F2D4Cu, OP_GRAB_COLLISION2 = 0x1EAF840Cu, OP_EXTENDED_GRAB = 0x7B48FE1Cu, OP_EXTENDED_GRAB2 = 0xEF787D43u, OP_GRAB_COLLISION3 = 0x323FB9D4u,
     OP_REMOVE_GRAB = 0x2F08F54Fu, OP_REMOVE_ALL_GRABS = 0xF3A464ACu, OP_ATTACK_LEVEL = 0xAEAE97FFu,
+    OP_SET_WEIGHT_ALL = 0x853CD75Eu, OP_SET_WEIGHT = 0x83197B9Au,
 };
 
 // A hitbox command's argument as the sim reads it (lab mode's committed or packed value over the script's: sm4sh_tune.c); `slot` is
@@ -143,12 +144,18 @@ static void op_hitbox(World *w, Entity *e, u32 opcode, const u32 *a, u32 n)
         hb->game |= ((face & 7u) + 1u) << S4_HB_LR_SHIFT;
     }
     sm4sh_hb_check_inherit(h, id);
-    // the attack's staleness identity: its motion, and this use of it
-    hb->move = x->motion;
-    // an approximate special's statuses are one move whatever their motion (Dancing Blade's slashes stale each other: the
-    // second hit of sp_*_s_chain_* has the staling 0.92; claim sm4sh.stale.special-move)
-    if (sm4sh_msc_approx(w, e) && x->mw.special < 4) hb->move = 0x10000 + (s32)x->mw.special;
+    hb->move = sm4sh_stale_move(w, e);   // (the attack's staleness identity, and this use of it)
     hb->instance = x->attack_instance;
+}
+
+// The attack's staleness identity: its motion; a special's statuses are one move whatever their motion (Dancing Blade's slashes stale each other:
+// the second hit of sp_*_s_chain_* has the staling 0.92; Corrin's kick off her stuck lance, 0.92 after the lance's hit of another motion,
+// sp_kamui_s_pin_kick 429; claim sm4sh.stale.special-move)
+s32 sm4sh_stale_move(const World *w, const Entity *e)
+{
+    (void)w;
+    const Sm4shExt *x = sm4sh_cext(e);
+    return x->mw.special < 4 ? 0x10000 + (s32)x->mw.special : x->motion;
 }
 
 // Grab_Collision(ID, Bone, Size, X, Y, Z, Action, Ground/Air); Extended_Grab_Collision adds X2, Y2, Z2 (Extended_Grab_Collision2 the same
@@ -272,6 +279,15 @@ bool sm4sh_hit_script(World *w, Entity *e, u32 opcode, const u32 *a, u32 n)
     case OP_REMOVE_ALL_HITBOXES:
         sm4sh_hit_clear_attacks(e);
         return true;
+    case OP_SET_WEIGHT_ALL: case OP_SET_WEIGHT: {   // the boxes made so far (all, or the one) weight-set or not (S4_HB_WSET)
+        const bool all = opcode == OP_SET_WEIGHT_ALL;
+        const bool on = pw(a, n, all ? 0 : 1) != 0;
+        for (u32 i = 0; i < SM_HITBOXES; i++) {
+            if ((!all && i != pw(a, n, 0)) || e->hit.hb[i].state == SM_HB_OFF) continue;
+            e->hit.hb[i].game = on ? e->hit.hb[i].game | S4_HB_WSET : e->hit.hb[i].game & ~S4_HB_WSET;
+        }
+        return true;
+    }
     case OP_ATTACK_LEVEL: {   // ATTACK_SET_ATTACK_LEVEL(id, level): the box's attack level (Ryu's Focus Attack: 0, 1, 2 by the charge), kept in Hitbox.game
         // as level + 1; a level of 1 or more crumples a standing fighter (sm4sh_damage.c, claim sm4sh.damage.crumple)
         u32 id = pw(a, n, 0);
@@ -556,6 +572,61 @@ static bool test_hurt(World *w, const Entity *atk, const Hitbox *hb, const Entit
 }
 
 // A live hitbox against a sphere (Witch Time's search: sm4sh_slow.c)
+#define S4_VNODE_GROUP 9   // fighter_param_vl group 9: the virtual hit nodes (claim sm4sh.hit.virtual-node)
+
+static const f32 *hit_node_def(const Sm4shChar *c, s32 row)
+{
+    if (!c || c->nvl <= S4_VNODE_GROUP) return NULL;
+    const Sm4shVlGroup *g = &c->vl[S4_VNODE_GROUP];
+    if (!g->v || g->per < 7 || row < 0 || row >= g->count) return NULL;
+    return &g->v[(u32)row * g->per];
+}
+
+s32 sm4sh_hit_node_row(const World *w, const Entity *v, s32 hurt)
+{
+    if (!v || v->kind != SM_KIND_FIGHTER || v->game != SM_GAME_SM4SH) return -1;
+    const Sm4shChar *c = sm4sh_char(w, v);
+    if (hurt < 0 || (u32)hurt >= c->nhurt) return -1;
+    const s32 joint = c->hurt[hurt].joint;
+    const f32 *q = hit_node_def(c, hurt);
+    if (q && (s32)q[0] == joint) return hurt;   // (Fox's eight rows name his eight hurtboxes' joints in order)
+    for (s32 r = 0; (q = hit_node_def(c, r)) != NULL; r++)   // (Jigglypuff's nine rows, two of them before her seven hurtboxes': by the joint)
+        if ((s32)q[0] == joint) return r;
+    return -1;
+}
+
+bool sm4sh_hit_node(const World *w, const Entity *v, s32 row, Vec3 *p, Mat43 *frame)
+{
+    const Sm4shChar *c = v && v->kind == SM_KIND_FIGHTER && v->game == SM_GAME_SM4SH ? sm4sh_char(w, v) : NULL;
+    const f32 *q = hit_node_def(c, row);
+    if (!q) return false;
+    const s16 b = sm4sh_joint_bone(c, (s32)q[0]);
+    Mat43 m[SM_MAX_BONES];
+    const u32 nb = b >= 0 ? sm4sh_pose_world(w, v, m) : 0;
+    if (b < 0 || (u32)b >= nb) return false;
+    *p = mat43_apply(&m[b], v3(q[1], q[2], q[3]));
+    if (frame) {
+        // the node's axes in the joint's frame: the rows of Rz Ry Rx (x innermost), then through the joint's unit axes
+        const f32 d = SM4SH_PI / 180.0F;
+        f32 cx, sx, cy, sy, cz, sz;
+        sm4sh_sincos(q[4] * d, &sx, &cx);
+        sm4sh_sincos(q[5] * d, &sy, &cy);
+        sm4sh_sincos(q[6] * d, &sz, &cz);
+        const f32 R[3][3] = { { cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx },
+                              { sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx },
+                              { -sy, cy * sx, cy * cx } };
+        f32 J[3][3];
+        for (int a = 0; a < 3; a++) {
+            const f32 l = sm_sqrtf(m[b].m[a][0] * m[b].m[a][0] + m[b].m[a][1] * m[b].m[a][1] + m[b].m[a][2] * m[b].m[a][2]);
+            for (int k = 0; k < 3; k++) J[a][k] = l > 1e-6F ? m[b].m[a][k] / l : (a == k ? 1.0F : 0.0F);
+        }
+        for (int a = 0; a < 3; a++)   // (node axis a = column a of R, in the joint's axes)
+            for (int k = 0; k < 3; k++) frame->m[a][k] = R[0][a] * J[0][k] + R[1][a] * J[1][k] + R[2][a] * J[2][k];
+        frame->m[3][0] = p->x, frame->m[3][1] = p->y, frame->m[3][2] = p->z;
+    }
+    return true;
+}
+
 bool sm4sh_box_meets_sphere(World *w, const Entity *atk, const Hitbox *hb, Vec3 c, f32 r)
 {
     Vec3 a0, a1;
@@ -605,6 +676,7 @@ static bool hitbox_applies(World *w, const Entity *atk, const Hitbox *hb, const 
 {
     if (vic->kind != SM_KIND_FIGHTER || sm4sh_cext(vic)->sit_none) return false;
     if (search_box(atk, hb)) return false;   // (searched for by search_detect)
+    if (sm4sh_artm_box_inert(w, atk, hb)) return false;   // (the standing Fire Hydrant's empty box: no hit on Fox against it, sp_pacman_lw_smash 425 .. 448)
     if ((hb->flags & S4_HBF_COLLATERAL) && atk->kind == SM_KIND_FIGHTER && sm4sh_cext(atk)->catch_target == entity_index(w, vic)) return false;
     if (!hb_check_side(atk, hb, vic)) return false;
     // (a sleep box finds no fighter already asleep: Sing's later boxes on the sleeping Fox log nothing, sp_purin_hi_hit 503 / 552; claim sm4sh.damage.sleep)
@@ -1189,7 +1261,7 @@ static void xg_in(World *w, Entity *vic, const XHit *x, u8 kind, u32 hurt)
     r.dealt = (s32)x->damage;
     if (xg_cross(atk, vic)) {
         f32 dealt = x->damage;
-        r.hitlag = (hb.flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, dealt, hb.hitlag_mul * (shield ? 1.0F : sm4sh_elec_mul(w, &hb)));
+        r.hitlag = (hb.flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, dealt, shield ? sm4sh_shield_hitlag_mul(hb.hitlag_mul) : hb.hitlag_mul * sm4sh_elec_mul(w, &hb));
         // (a counter's contact: no shield stop or push; the counter's stop goes back from the resolve, sm4sh_damage.c resolve_shield)
         if (shield && sm4sh_counter_ready(w, vic)) r.hitlag = 0;
         else if (shield) {

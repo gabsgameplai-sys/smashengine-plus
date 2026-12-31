@@ -140,6 +140,7 @@ void sm4sh_jostle_off_exit(World *w, Entity *e);
 // The enabled energies' sum, jostle excluded (KineticModule::get_sum_speed).
 void sm4sh_sum_speed(const Entity *e, f32 out[2]);
 void sm4sh_gravity_step(World *w, Entity *e);
+void sm4sh_stop_step(World *w, Entity *e);   // (one step of the stop energy: its brake and limit)
 void sm4sh_energy_enable(Entity *e, s32 id, bool on);
 // The launch speed that climbs h under gravity g one frame at a time (claim sm4sh.jump.height-to-speed).
 f32 sm4sh_jump_speed_y(f32 h, f32 g);
@@ -158,6 +159,7 @@ bool sm4sh_floor_end(const World *w, const Entity *e, s32 dir, f32 *x_end);
 // Greninja's Shadow Sneak hold: his walk's motion energy factor (0.75 while the hold's flag is up, else 1; sm4sh_status.c).
 f32 sm4sh_gekkouga_sneak_walk_mul(World *w, Entity *e);
 f32 sm4sh_gekkouga_sneak_air_mul(World *w, Entity *e);
+f32 sm4sh_gekkouga_sneak_turn_mul(World *w, Entity *e);
 
 // What the harness serves for "collide": the traced end-of-tick result.
 typedef struct Sm4shCollOracle {

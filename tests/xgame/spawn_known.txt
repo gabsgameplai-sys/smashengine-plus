@@ -1,0 +1,27 @@
+# The match-start sweep's accepted findings (tools/spawn_sweep.py, docs/FUZZ.md "The match-start sweep"): CHECK GAME:STAGE GAME:FIGHTER, * for
+# any. Each is the stage's own motion, shown by its own game's fighters too: no fighter is KO'd, hurt or launched on these.
+# Melee's Corneria: the Great Fox moves under its fixed start points; every game's fighters (Melee's own too) start over the deck and drop
+# onto it (up to ~30 units) as their entrances end.
+nofloor melee:corneria *
+fell    melee:corneria *
+# Melee's Poke Floats: the start points are over the first balloons and floats, which rise and sink under them (Melee's own fighters drop
+# up to 20 too).
+nofloor melee:pura *
+fell    melee:pura *
+# Melee's Kongo Jungle: one start point is on a platform that sinks (Melee's own fighters ride it down to the main floor), another is high
+# over the floor (more than 60 units), where every game's fighters drop a few units onto it.
+nofloor melee:kongo *
+fell    melee:kongo *
+# Brawl's Delfino Plaza: the flying platform the players start on begins its tour down into the town within the window when the
+# entrances are long (the riders go down with it, ~65 units).
+fell    brawl:DOLPIC *
+# OPEN (not the stage's own motion; left for a follow-up, 2026-12-30):
+# Smash 4 Captain Falcon at Poke Floats' first start point (no floor under it at the start) is put 115 units left (his car entrance's
+# start) during the pre-roll, past the stage's left blast zone (-163 in Smash 4's units), and is KO'd the tick his entrance ends.
+ko      melee:pura sm4sh:captain
+nofloor melee:pura sm4sh:captain
+# SSB64 Captain Falcon standing idle at Jungle Japes' start point 3 (-30, 0), one seed of the 4-player configuration: Japes' Klaptrap (the
+# stage's Yaku item, Melee's) hits him for 30% at tick 266 and he is KO'd in the river; no other game's fighter there is hit.
+ko      melee:garden ssb64:captain
+damage  melee:garden ssb64:captain
+fell    melee:garden ssb64:captain

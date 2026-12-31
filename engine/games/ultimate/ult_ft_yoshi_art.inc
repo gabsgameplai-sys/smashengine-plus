@@ -260,6 +260,14 @@ static void yeg_collide(World *w, Entity *e)
     if (ys_kind(e->art.kind)) return;
     Entity *own = world_entity(w, e->art.spawner);
     if (ult_cart(e)->pkw[2] && (!own || own->kind != SM_KIND_FIGHTER || ult_cext(own)->status != 0xF4)) {   // (Egg Lay's egg goes with the fighter's YOSHI_EGG: its exit sends the removal event, sp_yoshi_egg_lay 492)
+        // PT1230b ULT-YOSHI (claim ult.yoshi.egg-lay-break-fx): the shell breaks into YOSHI_TAMAGO_KAKERA on the egg's "have" joint (the game's effect log of
+        // Egg Lay in fxsweep yoshi: req_on_joint by the egg, the one request of the break); asked by the spitter (its package), placed at the egg, the colour
+        // by its costume (ult_vfx.c variation_effect). A cosmetic event: nothing read back
+        const s32 yi = (s32)ult_cart(e)->pkw[3] - 1;
+        const Entity *ye = yi >= 0 && yi < w->nentities ? &w->entities[yi] : NULL;
+        // (at size 1: at the egg's 1.5 the pieces flew half again as far and big as the game's, sidebyside sp_yoshi_egg_lay 493 .. 499)
+        if (ye && ye->kind == SM_KIND_FIGHTER && ye->game == SM_GAME_ULTIMATE)
+            ult_fxreq_emit(w, ye, UFX_REQ, UFX_F_WORLD, ult_h40("tamago_kakera"), 0, (const f32[3]){ e->posture.pos.x, e->posture.pos.y, e->posture.pos.z }, NULL, 1.0F);
         remove_weapon(w, e);
         return;
     }

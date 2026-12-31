@@ -1,0 +1,26 @@
+# brave: PT1230b (ULT-HERO): the neutral special held and released at three lengths (Frizz, Frizzle, Kafrizz), then tapped twice, at an
+# idle Fox; each window starts with both fighters placed back (Hero at 30 facing left, Fox at -30). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp" tests/ultimate/sp_brave_pt_n.txt out.jsonl --ticks 1500
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 30 0 -1
+place 290 1 -30 0 1
+300 0 B 0 0
+320 0 - 0 0
+place 540 0 30 0 -1
+place 540 1 -30 0 1
+550 0 B 0 0
+610 0 - 0 0
+place 800 0 30 0 -1
+place 800 1 -30 0 1
+810 0 B 0 0
+960 0 - 0 0
+place 1190 0 30 0 -1
+place 1190 1 -30 0 1
+1200 0 B 0 0
+1202 0 - 0 0
+1240 0 B 0 0
+1242 0 - 0 0

@@ -311,9 +311,16 @@ static u32 up_eval(const u8 *d, const u8 *const *ea, u32 seed, f32 age, f32 stop
                 const f32 fr = lstream ? 1.0F - (f32)(((u32)j * cnt1 + i) % parts) / (f32)(parts - 1) : vt == 13 ? (parts > 1 ? (f32)(i % parts) / (f32)(parts - 1) : 0.5F) : rnd01(&s);
                 // (R4-U-FXA, claim ult.vfx.line-parts-stream: the centre 0x854 is in half lengths: the Charge Shot's -1 on a line of 10 centres it 5 ahead, where
                 // the whole length put its rings 5 ahead of the game's; SM_ULTFX_LINECENTRELEN=1: as before)
-                static int clen = -1;
+                // (PT1230b ULT-FXLEFT, claim ult.vfx.line-centre-sign: a line that is not streamed in parts has its centre on the other side, -0x854 half lengths:
+                // SYS_HIT_CUT's flash line (line1_alpha, centre 1 on a line of 50) stands 25 along the set's -z in the game's draws, its tip just above the hit and
+                // most of it below the floor, sp_kirby_cutter_hit 447 .. 452; at +z it rose as a wide white blade over every slash hit. The streamed rings of Mega
+                // Man's Charge Shot keep the fitted +0x854 (frames of sp_rockman_fsmash_full: negated, they stood behind the cannon). SM_ULTFX_LINECENTREPOS=1:
+                // +0x854 for every line, as before.)
+                static int clen = -1, cpos = -1;
                 if (clen < 0) clen = getenv("SM_ULTFX_LINECENTRELEN") != NULL;
-                p0[2] = clen ? (fr - 0.5F + rdf(d + 0x854)) * rdf(d + 0x858) * rdf(d + 0x870) : (fr - 0.5F + 0.5F * rdf(d + 0x854)) * rdf(d + 0x858) * rdf(d + 0x870);
+                if (cpos < 0) cpos = getenv("SM_ULTFX_LINECENTREPOS") != NULL;
+                const f32 csgn = lstream || cpos ? 0.5F : -0.5F;
+                p0[2] = clen ? (fr - 0.5F + rdf(d + 0x854)) * rdf(d + 0x858) * rdf(d + 0x870) : (fr - 0.5F + csgn * rdf(d + 0x854)) * rdf(d + 0x858) * rdf(d + 0x870);
                 break;
             }
             default:

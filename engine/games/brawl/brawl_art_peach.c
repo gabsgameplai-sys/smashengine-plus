@@ -256,6 +256,22 @@ static f32 turnip_mul(const World *w, const BrawlArtExt *x)
 }
 
 // ref: Throw Item (1F 0E offsets, 1F 01 placed at the hand): by the throw's motion (the LightThrow* subactions 254..271 of her moveset)
+// The turnip (or a pulled light item) let go from her hand with no speed of its own (a Half n Half swap, brawl_item_release): on the ground
+// the down throw's drop at her feet (lying at once), but for the Bob-omb (its down throw sets it off) and Mr. Saturn (thrown up); in the air,
+// or those two, its throw from the hand with no throw motion and its speed taken off
+void brawl_peach_drop_item(World *w, Entity *owner)
+{
+    Entity *a = turnip_of(w, owner, TP_HAVE);
+    if (!a) return;
+    BrawlExt *fx = brawl_ext(owner);
+    const s32 mot = fx->motion, kind = it_of(w, brawl_art(a))->itkind;
+    const bool feet = owner->situation == SM_GROUND && kind != 6 && kind != 19;
+    fx->motion = feet ? 258 : -1;
+    brawl_peach_throw_item(w, owner, 0.0F, 0.0F, !feet);
+    fx->motion = mot;
+    if (!feet) brawl_art(a)->speed[0] = brawl_art(a)->speed[1] = 0.0F;
+}
+
 void brawl_peach_throw_item(World *w, Entity *owner, f32 ox, f32 oy, bool placed)
 {
     Entity *a = turnip_of(w, owner, TP_HAVE);

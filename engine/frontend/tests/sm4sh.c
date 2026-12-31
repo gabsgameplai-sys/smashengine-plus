@@ -169,7 +169,7 @@ static void script(const FSession *s, s32 t, PadFrame *in)
             if (s0 == S4ST_CATCH_WAIT) {
                 in[0].sx = (s8)-toward;                                             // a back throw
             } else if (s0 == S4ST_WAIT || s0 == S4ST_WALK) {
-                if (dx > 12.0F || dx < -12.0F) in[0].sx = (s8)(toward / 2);         // walk up (a dash would make the dash attack)
+                if (dx > 12.0F || dx < -12.0F) in[0].sx = (s8)(toward > 0 ? 81 : -81);   // walk up at 0.79 (the stick curve: gc_main_stick; a dash would make the dash attack)
                 else if (s0 == S4ST_WAIT && u >= next_act) {
                     s32 k = act++ % 6;
                     // (the grab comes before the smash: the smash sends the dummy off the stage when it lands, and a dummy that

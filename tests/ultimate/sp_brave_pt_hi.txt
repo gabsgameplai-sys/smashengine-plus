@@ -1,0 +1,27 @@
+# brave: PT1230b (ULT-HERO): the up special held and released at three lengths (Woosh, Swoosh, Kaswoosh) beside an idle Fox, then
+# Hero walks off the left edge and falls to a KO (does the gauge refill at the revival?). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp" tests/ultimate/sp_brave_pt_hi.txt out.jsonl --ticks 1700
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 10 0 -1
+place 290 1 -10 0 1
+300 0 B 0 1
+302 0 B 0 0
+310 0 - 0 0
+place 500 0 10 0 -1
+place 500 1 -10 0 1
+510 0 B 0 1
+512 0 B 0 0
+550 0 - 0 0
+place 720 0 10 0 -1
+place 720 1 -10 0 1
+730 0 B 0 1
+732 0 B 0 0
+830 0 - 0 0
+place 1000 0 -60 0 -1
+place 1000 1 30 0 1
+1010 0 - -1 0
+1100 0 - 0 0

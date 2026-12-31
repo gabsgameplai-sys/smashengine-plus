@@ -1,0 +1,21 @@
+# kirby: Link's bomb (Link pulls it and throws it down at his feet), Kirby placed by it takes it (A), then a short hop and the stick up with A (flick): the multi-jumper's air throw (claim ult.item.air-throw-press)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_kirby_item_flick.txt out.jsonl --ticks 800
+fighters kirby link
+stage end
+items off
+place 300 0 -40 0 1
+place 300 1 -5 0 1
+340 1 B 0 -1
+342 1 - 0 0
+400 1 - 0 -0.5
+403 1 A 0 -0.5
+405 1 - 0 0
+place 560 1 60 0 -1
+place 560 0 -9 0 1
+580 0 A 0 0
+582 0 - 0 0
+640 0 X 0 0
+641 0 - 0 0
+648 0 - 0 1
+649 0 A 0 1
+651 0 - 0 0

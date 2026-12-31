@@ -1,0 +1,15 @@
+# Melee's Corneria, Melee Mario and Fox idle, the entrances and the countdown played (tools/spawn_sweep.py, 2026-12-30). ~565 frames after GO
+# the first Arwing's platform comes on; its lines' last transform was from before it was off, so the floor remap (mpRemap2d) carried Fox,
+# standing on the Great Fox, 500 units up in one frame into the blast zone. An object that comes on carries nothing on that frame now on
+# every stage, not only Kongo Jungle and Poke Floats (melee_ground.c; divergence melee.ground.appear-carry).
+# regress: until 1000, expect no idle_ko
+game melee
+fighters melee:mario melee:fox
+stage melee:corneria
+seed 1
+opp dummy
+items off
+entry
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+end 1000

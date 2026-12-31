@@ -450,18 +450,16 @@ static void pik_latch(World *w, Entity *e, Entity *v)
     x->ifloat[7] = o ? sm4sh_stale_take(o, PIK_LATCH_MOVE, (u32)x->instance) : 1.05F;
 }
 
-#define PIK_LATCH_BODY_DX 0.0F   // (the latched one's place from its victim's first hurtbox's middle: pk_latch_attack 400 .. 494, 0.02 and 0.38)
-#define PIK_LATCH_BODY_DY 0.38F
-// Where a latched Pikmin is: on its victim's body, the middle of the victim's first hurtbox (Fox's waist, bone 3) 0.38 up (pk_latch_attack 400 .. 494:
-// 0.15 from it over the jab, the smash and the waits; claim sm4sh.pikmin.latch-knock). Before, a fixed place over the victim's: the victim's
-// swings went by it. Another game's victim, or one with no hurtbox placed, keeps the fixed place (claim sm4sh.pikmin.latch).
-static void pik_latch_place(Entity *e, const Entity *v)
+// Where a latched Pikmin is: on its victim's virtual hit node of the first hurtbox (fighter_param_vl group 9 row 0, Fox's on his hip joint 3;
+// sm4sh_hit_node, claim sm4sh.hit.virtual-node), moving with the victim's pose: pk_latch_attack and pk_latch_long to 1e-6 (z too) but for the
+// victim's hit shake 474 .. 489. Before S4-ATTACH, the middle of that hurtbox 0.38 up (0.15 from the game's: claim sm4sh.pikmin.latch-knock), and
+// before that a fixed place over the victim's. Another game's victim, or one with no node table, keeps the fixed place (claim sm4sh.pikmin.latch).
+static void pik_latch_place(const World *w, Entity *e, const Entity *v)
 {
     const Sm4shWeaponExt *x = sm4sh_cwext(e);
-    const Hurtbox *hu = v->game == SM_GAME_SM4SH && v->hit.body.nhurt ? &v->hit.hurt[0] : NULL;
-    if (hu && (hu->wa.x != 0.0F || hu->wa.y != 0.0F || hu->wb.x != 0.0F || hu->wb.y != 0.0F)) {
-        e->posture.pos.x = 0.5F * (hu->wa.x + hu->wb.x) + PIK_LATCH_BODY_DX * (f32)v->posture.facing;
-        e->posture.pos.y = 0.5F * (hu->wa.y + hu->wb.y) + PIK_LATCH_BODY_DY;
+    Vec3 p;
+    if (sm4sh_hit_node(w, v, sm4sh_hit_node_row(w, v, 0), &p, NULL)) {
+        e->posture.pos = p;
         return;
     }
     e->posture.pos.x = v->posture.pos.x + x->ifloat[0];
@@ -1169,7 +1167,7 @@ void sm4sh_pikmin_resolve(World *w, Entity *e)
         // (its place on the body as the victim's pose is this tick: the act's came before the victim's place, a tick behind the game's at
         // pk_latch_attack 430 .. 431)
         const Entity *v = x->iint[3] > 0 ? &w->entities[x->iint[3] - 1] : NULL;
-        if (v && v->kind == SM_KIND_FIGHTER) pik_latch_place(e, v);
+        if (v && v->kind == SM_KIND_FIGHTER) pik_latch_place(w, e, v);
         const Entity *o = article_owner(w, e);
         Entity *by = NULL;
         const Hitbox *hb = o ? pik_knocker(w, e, o, &by) : NULL;
@@ -1238,7 +1236,7 @@ void sm4sh_pikmin_act(World *w, Entity *e)
             Entity *v = nearest_foe(w, o, e->posture.pos.x, e->posture.pos.y, 5.0F, -4.0F, 16.0F);   // (the contact search runs on the start tick too: pk_throw_hit 398)
             if (v) {
                 pik_latch(w, e, v);
-                pik_latch_place(e, v);
+                pik_latch_place(w, e, v);
             }
         }
         break;
@@ -1246,7 +1244,7 @@ void sm4sh_pikmin_act(World *w, Entity *e)
         Entity *v = nearest_foe(w, o, e->posture.pos.x, e->posture.pos.y, 5.0F, -4.0F, 16.0F);   // (the contact search runs on the start tick too)
         if (v) {
             pik_latch(w, e, v);
-            pik_latch_place(e, v);
+            pik_latch_place(w, e, v);
             break;
         }
         if (t >= 1) {   // (the start tick showed the start place)
@@ -1299,7 +1297,7 @@ void sm4sh_pikmin_act(World *w, Entity *e)
             pik_let_go(w, e, v);
             break;
         }
-        pik_latch_place(e, v);
+        pik_latch_place(w, e, v);
         break;
     }
     case S4PIK_ST_LOST:   // (Olimar KO'd: it falls from rest, then dies; pk_fol_ko 418 .. 424: -0.07, -0.14 .. -0.49)

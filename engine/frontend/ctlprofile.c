@@ -3,6 +3,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,7 +23,7 @@ static const char *const kLocalNames[CTL_F_COUNT - CTL_F_SIM_COUNT] = {
     "deadzone", "rumble", "light_shield", "brawl_shield", "walk",
 };
 static const char *const kKeyNames[CTLP_KEYS] = { "stick_left", "stick_right", "stick_down", "stick_up", "walk", "a", "b", "jump",
-                                                  "shield", "grab", "c_left", "c_right", "c_down", "c_up", "start" };
+                                                  "shield", "grab", "c_left", "c_right", "c_down", "c_up", "start", "mod_x", "mod_y" };
 static const char *const kBrawlShield[2] = { "default", "click" };
 static const char *const kActs[CTL_ACT_COUNT] = { "default", "attack", "special", "jump", "shield", "grab", "taunt", "smash", "none" };
 static const char *const kFlag[3] = { "default", "off", "on" };
@@ -85,6 +86,25 @@ static s32 parse_uint(const char *t, size_t len)
     return v;
 }
 
+// A decimal ("22.96", "0.8", "1") as an integer in units of 10^-places (2296 for "22.96" at 2 places); -1 not one, or more digits
+// after the point than `places`.
+static s32 parse_fixed(const char *t, size_t len, s32 places)
+{
+    s32 v = 0, frac = -1;
+    if (!len) return -1;
+    for (size_t i = 0; i < len; i++) {
+        if (t[i] == '.' && frac < 0) {
+            frac = 0;
+            continue;
+        }
+        if (t[i] < '0' || t[i] > '9' || v > 100000000) return -1;
+        if (frac >= 0 && ++frac > places) return -1;
+        v = v * 10 + (t[i] - '0');
+    }
+    for (s32 f = frac < 0 ? 0 : frac; f < places; f++) v *= 10;
+    return v;
+}
+
 s32 ctlp_parse_value(CtlField f, const char *text, size_t len)
 {
     if (ctlp_field_is_sim(f)) return sm_inopt_parse_value((SmInOpt)f, text, len);
@@ -122,6 +142,95 @@ void ctlp_init(CtlProfile *p, const char *name)
 }
 
 static bool tab_ok(s32 tab) { return tab >= 0 && tab < CTLP_TABS; }
+
+// --- the stick keys' angles ---
+
+// Each entry's file key, label and default (HayBox's Melee mode, src/modes/Melee20Button.cpp: its x, y pairs in Melee units as
+// an angle and a strength; each gives HayBox's own byte, x 80, exactly). Deg 0: a strength only.
+static const struct { const char *key, *label; s16 deg, str; } kAngles[CTLA_COUNT] = {
+    { "diagonal", "DIAGONAL", 4500, 9899 },                      // 0.7, 0.7
+    { "shield_down", "SHIELD + DOWN DIAGONAL", 4448, 9812 },     // 0.7, 0.6875 (the shield drop's, a 44.5 degree wavedash)
+    { "modx_horizontal", "HORIZONTAL", 0, 6625 },
+    { "modx_vertical", "VERTICAL", 0, 5375 },
+    { "modx_diagonal", "DIAGONAL", 2296, 8010 },                 // 0.7375, 0.3125
+    { "modx_shield", "SHIELD DIAGONAL", 3047, 7396 },            // 0.6375, 0.375
+    { "modx_c_down", "C DOWN", 2738, 7883 },                     // 0.7, 0.3625
+    { "modx_c_left", "C LEFT", 3176, 9262 },                     // 0.7875, 0.4875
+    { "modx_c_up", "C UP", 3621, 8676 },                         // 0.7, 0.5125
+    { "modx_c_right", "C RIGHT", 4060, 8067 },                   // 0.6125, 0.525
+    { "mody_horizontal", "HORIZONTAL", 0, 3375 },
+    { "mody_vertical", "VERTICAL", 0, 7375 },
+    { "mody_diagonal", "DIAGONAL", 6704, 8010 },                 // 0.3125, 0.7375
+    { "mody_shield_up", "SHIELD + UP DIAGONAL", 6150, 9956 },    // 0.475, 0.875
+    { "mody_shield_down", "SHIELD + DOWN DIAGONAL", 5953, 9862 },// 0.5, 0.85
+    { "mody_c_down", "C DOWN", 6262, 7883 },                     // 0.3625, 0.7
+    { "mody_c_left", "C LEFT", 5824, 9262 },                     // 0.4875, 0.7875
+    { "mody_c_up", "C UP", 5379, 8676 },                         // 0.5125, 0.7
+    { "mody_c_right", "C RIGHT", 5010, 9939 },                   // 0.6375, 0.7625
+};
+// The [keys] lines of the stick reach (2026-12-31 until the angles replaced it the same day): read and ignored.
+static const char *const kReachNames[4] = { "reach_left", "reach_right", "reach_down", "reach_up" };
+
+static bool angle_ok(s32 e) { return e >= 0 && e < CTLA_COUNT; }
+const char *ctlp_angle_key(s32 e) { return angle_ok(e) ? kAngles[e].key : "?"; }
+const char *ctlp_angle_label(s32 e) { return angle_ok(e) ? kAngles[e].label : "?"; }
+bool ctlp_angle_is_strength(s32 e) { return angle_ok(e) && kAngles[e].deg == 0; }
+
+void ctlp_angle_default(s32 e, s32 *deg, s32 *str)
+{
+    *deg = angle_ok(e) ? kAngles[e].deg : 0;
+    *str = angle_ok(e) ? kAngles[e].str : CTLA_STR_MAX;
+}
+
+void ctlp_angle(const CtlProfile *p, s32 e, s32 *deg, s32 *str)
+{
+    ctlp_angle_default(e, deg, str);
+    if (!angle_ok(e) || !p) return;
+    const s32 d = p->ang_deg[e], s = p->ang_str[e];
+    if (!ctlp_angle_is_strength(e) && d >= CTLA_DEG_MIN && d <= CTLA_DEG_MAX) *deg = d;
+    if (s >= CTLA_STR_MIN && s <= CTLA_STR_MAX) *str = s;
+}
+
+bool ctlp_key_cstick_taken(u32 held) { return ((held & CTLK_MODX) != 0) != ((held & CTLK_MODY) != 0); }
+
+s32 ctlp_key_stick(const CtlProfile *p, u32 held, f32 *x, f32 *y)
+{
+    const s32 dx = ((held & CTLK_RIGHT) ? 1 : 0) - ((held & CTLK_LEFT) ? 1 : 0);   // (opposite keys: 0, neutral SOCD)
+    const s32 dy = ((held & CTLK_UP) ? 1 : 0) - ((held & CTLK_DOWN) ? 1 : 0);
+    *x = *y = 0.0F;
+    if (!dx && !dy) return -2;
+    const bool mx = ctlp_key_cstick_taken(held) && (held & CTLK_MODX), my = ctlp_key_cstick_taken(held) && (held & CTLK_MODY);
+    const bool diag = dx && dy, shield = (held & CTLK_SHIELD) != 0;
+    s32 e = -1;
+    if (mx || my) {
+        const s32 b = mx ? CTLA_X_HORIZ : CTLA_Y_HORIZ;   // (the two modifiers' entries are in the same order from HORIZONTAL)
+        if (!diag) e = dx ? b : b + 1;
+        else if (shield) e = mx ? CTLA_X_SHIELD : dy > 0 ? CTLA_Y_SHIELD_UP : CTLA_Y_SHIELD_DOWN;
+        else {
+            const s32 c0 = mx ? CTLA_X_C_DOWN : CTLA_Y_C_DOWN;
+            e = b + 2;   // (its DIAGONAL)
+            if (held & CTLK_C_DOWN) e = c0;
+            if (held & CTLK_C_LEFT) e = c0 + 1;
+            if (held & CTLK_C_UP) e = c0 + 2;
+            if (held & CTLK_C_RIGHT) e = c0 + 3;
+        }
+    } else if (diag) e = shield && dy < 0 ? CTLA_SHIELD_DOWN : CTLA_DIAG;
+    f32 ax = 1.0F, ay = 1.0F;
+    if (e >= 0) {
+        s32 deg, str;
+        ctlp_angle(p, e, &deg, &str);
+        const f32 s = (f32)str / 10000.0F, a = (f32)deg * (3.14159265F / 18000.0F);
+        if (ctlp_angle_is_strength(e)) ax = ay = s;
+        else ax = s * cosf(a), ay = s * sinf(a);
+    }
+    f32 k = 1.0F;
+    if (held & CTLK_WALK) {   // (the walk key's lean scales whatever the keys give)
+        const s32 w = p ? ctlp_get(p, CTLP_TAB_ALL, CTL_F_WALK) : 0;
+        k = (f32)(w >= CTL_WALK_MIN && w <= CTL_WALK_MAX ? w : CTL_WALK_DEFAULT) / 100.0F;
+    }
+    *x = (f32)dx * ax * k, *y = (f32)dy * ay * k;
+    return e;
+}
 
 s32 ctlp_get(const CtlProfile *p, s32 tab, CtlField f)
 {
@@ -294,8 +403,28 @@ int ctlp_parse(CtlProfile *p, const char *text, size_t len, char *err, size_t er
             }
             continue;
         }
-        if (tab == KEYS_TABLE) {   // an action's key: a scancode (1..1023)
+        if (tab == KEYS_TABLE) {   // an action's key: a scancode (1..1023); or an angle entry ("DEG STRENGTH", a strength only "STRENGTH")
             s32 a = -1, code = quoted ? -1 : parse_uint(v, vl);
+            for (s32 i = 0; i < 4; i++)
+                if (word_eq(k, kl, kReachNames[i])) a = i;
+            if (a >= 0) continue;   // (the stick reach of the same day: ignored)
+            for (s32 i = 0; i < CTLA_COUNT; i++)
+                if (word_eq(k, kl, kAngles[i].key)) a = i;
+            if (a >= 0) {
+                s32 deg = 0, str = -1;
+                const char *sp = quoted ? memchr(v, ' ', vl) : NULL;
+                if (!quoted) str = -1;
+                else if (ctlp_angle_is_strength(a)) str = sp ? -1 : parse_fixed(v, vl, 4);
+                else if (sp) deg = parse_fixed(v, (size_t)(sp - v), 2), str = parse_fixed(sp + 1, vl - (size_t)(sp + 1 - v), 4);
+                if (str < CTLA_STR_MIN || str > CTLA_STR_MAX || (!ctlp_angle_is_strength(a) && (deg < CTLA_DEG_MIN || deg > CTLA_DEG_MAX))) {
+                    snprintf(err, errlen, "line %d: %s '%.*s = %.*s'", (int)lineno,
+                             ctlp_angle_is_strength(a) ? "a strength is \"0.05\" to \"1\"" : "an angle is \"DEGREES STRENGTH\", 1 to 89 and 0.05 to 1",
+                             (int)kl, k, (int)vl, v);
+                    return -1;
+                }
+                p->ang_deg[a] = (s16)deg, p->ang_str[a] = (s16)str;
+                continue;
+            }
             for (s32 i = 0; i < CTLP_KEYS; i++)
                 if (word_eq(k, kl, kKeyNames[i])) a = i;
             if (a < 0 || code < 0 || code > 1023) {
@@ -340,6 +469,15 @@ static void put(Out *o, const char *fmt, ...)
     o->len += (size_t)w;
 }
 
+// An angle entry the layout sets to something other than its default.
+static bool angle_custom(const CtlProfile *p, s32 e)
+{
+    s32 d0, s0, d, st;
+    ctlp_angle_default(e, &d0, &s0);
+    ctlp_angle(p, e, &d, &st);
+    return d != d0 || st != s0;
+}
+
 static void put_field(Out *o, CtlField f, s32 v)
 {
     char vb[24];
@@ -367,10 +505,18 @@ size_t ctlp_write(const CtlProfile *p, char *buf, size_t cap)
     }
     bool keys = false;
     for (s32 i = 0; i < CTLP_KEYS; i++) keys |= p->keys[i] != 0;
-    if (keys) {   // (a keyboard layout's keys: SDL scancodes, only the ones set)
+    for (s32 i = 0; i < CTLA_COUNT; i++) keys |= angle_custom(p, i);
+    if (keys) {   // (a keyboard layout's keys: SDL scancodes, only the ones set; the angle entries, only where not the default)
         put(&o, "\n[keys]\n");
         for (s32 i = 0; i < CTLP_KEYS; i++)
             if (p->keys[i]) put(&o, "%s = %d\n", kKeyNames[i], (int)p->keys[i]);
+        for (s32 i = 0; i < CTLA_COUNT; i++) {
+            if (!angle_custom(p, i)) continue;
+            s32 deg, str;
+            ctlp_angle(p, i, &deg, &str);
+            if (ctlp_angle_is_strength(i)) put(&o, "%s = \"%d.%04d\"\n", kAngles[i].key, (int)(str / 10000), (int)(str % 10000));
+            else put(&o, "%s = \"%d.%02d %d.%04d\"\n", kAngles[i].key, (int)(deg / 100), (int)(deg % 100), (int)(str / 10000), (int)(str % 10000));
+        }
     }
     return o.len;
 }

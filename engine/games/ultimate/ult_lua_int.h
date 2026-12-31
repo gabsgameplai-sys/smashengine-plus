@@ -147,6 +147,7 @@ u64 ult_lua_rect_table(UltVm *vm, const f32 r[4]);   // lib::Rect::store_l2c_tab
 u64 ult_lua_attackdata_table(UltVm *vm, const f32 *offset);   // AttackData::store_l2c_table: {serial_hit_frame_, offset_ {x, y, z} when offset is given}
 u64 ult_lua_rhombus_table(UltVm *vm, const f32 p[4][2]);   // Rhombus2::store_l2c_table: {up, down, left, right} of {x, y}
 bool ult_lua_table_hash_get(UltVm *vm, u64 t, u64 key, UltLuaVal *out);   // a hash-keyed entry of an L2CTable
+void ult_lua_table_set_bool(UltVm *vm, u64 t, u64 key, bool v);   // set a hash-keyed bool entry of an L2CTable (Kazap's link event answer)
 u64 ult_lua_linkevent_table(UltVm *vm);      // a link event's table: its constructor callback (ult_lua_nat.c ult$linkevent_new)
 extern FILE *g_ult_lua_trace;
 

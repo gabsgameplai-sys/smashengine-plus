@@ -21,6 +21,7 @@
 #include "ult_fighters.h"
 #include "ult_game.h"
 #include "ult_math.h"
+#include "ult_prc.h"
 #include "ult_stage.h"
 #include "ult_status.h"
 #include "ult_tune.h"
@@ -384,7 +385,7 @@ static char *read_text(const char *path)
 // extraction the motions run no scripts (a warning says so).
 // Each motion's expression script too (that category's script whose hash is one of the motion list's
 // other script names): the legs' IK switches (slope!, ult_ik.c) run from them.
-#define ULT_ART_FX_PARTS 16
+#define ULT_ART_FX_PARTS 32   // (PT1230b: 16 cut the list short: Min Min has 25 weapon kinds, Villager, Isabelle and Steve 23, so their last ones (her fists, ropes and ring; the tree, the sword ...) ran no effect or sound script)
 static void load_common_fx(MatchAssets *a, UltChar *c, UltFs *fs, const char *common, const UltConsts *consts);
 static void load_scripts(MatchAssets *a, UltChar *c, const char *name, const UltMotionList *ml, char (*parts)[32], u32 *nparts)
 {
@@ -630,6 +631,24 @@ static void load_bury_effect_data(UltChar *c, UltFs *fs)
                 const UltParam *v = ult_prc_getn(ult_prc_at(l, r), kField[f]);
                 c->bury_fx[k][r][f] = v ? ult_prc_num(v) : 0.0F;
             }
+    }
+    ult_prc_free(&p);
+}
+
+// item.prc's item_throw_data (motion_kind, speed, angle, power per row): the speed and angle of a held item's throw by the throw's motion (claim ult.item.throw-data)
+static void load_item_throw_data(UltChar *c, UltFs *fs)
+{
+    UltPrc p;
+    c->nitem_throw = 0;
+    if (!load_prc_fs(fs, "fighter/common/param/item.prc", &p) && !load_prc_fs(fs, "fighter/common/param/0x085694261f", &p)) return;
+    const UltParam *l = ult_prc_getn(&p.root, "item_throw_data");
+    for (u32 r = 0; l && r < l->n && c->nitem_throw < ULT_MAX_ITEM_THROW; r++) {
+        const UltParam *row = ult_prc_at(l, r);
+        const UltParam *m = ult_prc_getn(row, "motion_kind"), *sp = ult_prc_getn(row, "speed"), *an = ult_prc_getn(row, "angle");
+        if (!m || m->type != ULT_P_HASH || !sp || !an) continue;
+        c->item_throw_motion[c->nitem_throw] = m->h & 0xFFFFFFFFFFull;
+        c->item_throw_speed[c->nitem_throw] = ult_prc_num(sp);
+        c->item_throw_angle[c->nitem_throw++] = ult_prc_num(an);
     }
     ult_prc_free(&p);
 }
@@ -1092,6 +1111,7 @@ static void char_free(CharData *cd)
     free(c->asnd);
     free(c->asfx);
     free(c->cfx);
+    free(c->sfx);
     free(c->teamcol);
     for (u32 i = 0; i < c->nwpath; i++) free(c->wpath[i].p);
     free(c->wpath);
@@ -1325,6 +1345,38 @@ static bool sample_bone(UltFighter *f, u32 motion, s32 bone, u64 part_h, u64 bon
 // EffectModule::req_common(id) runs that script on the fighter, its own of the name where its module has one, else the common agent's (Lucario's stored
 // full Aura Sphere: charge_max -> effect_chargemax -> common's effect_ChargeMax, a white flash every 6 frames). The common scripts named by the table are
 // translated from common.acmd once per fighter (a few dozen short scripts).
+// The rows of one of effect.prc's kind lists (id, name = an effect script): the fighter's own script of the name, else the common agent's out of `f`
+static struct UltCommonFx *common_fx_rows(MatchAssets *a, const UltChar *c, const UltParam *list, const UltAcmdFile *f, u32 *nout)
+{
+    struct UltCommonFx *out = calloc(list->n ? list->n : 1, sizeof *out);
+    *nout = 0;
+    for (u32 i = 0; i < list->n && out; i++) {
+        const UltParam *row = ult_prc_at(list, i), *id = ult_prc_get(row, ult_hash40("id")), *nmp = ult_prc_get(row, ult_hash40("name")), *st = ult_prc_get(row, ult_hash40("status"));
+        if (!id || !nmp || nmp->type != ULT_P_HASH) continue;
+        ScriptId sid = 0;
+        for (u32 k = 0; k < c->nascripts && !sid; k++)   // (the fighter's own script of that name first)
+            if (c->ascripts[k].agent == c->own_agent && c->ascripts[k].category == ULT_CAT_EFFECT && c->ascripts[k].name == nmp->h) sid = c->ascripts[k].script;
+        for (u32 k = 0; f && k < f->n && !sid; k++) {
+            char lo[96];   // (the hash is of the lower-case name: effect_ChargeMax)
+            u32 q = 0;
+            for (; f->s[k].name[q] && q + 1 < sizeof lo; q++) lo[q] = (char)tolower((unsigned char)f->s[k].name[q]);
+            lo[q] = 0;
+            if (strtoull(f->s[k].name, NULL, 16) != nmp->h && ult_hash40(lo) != nmp->h) continue;
+            Script *cp = calloc(1, sizeof *cp);
+            u32 *words = malloc(sizeof *words * (f->s[k].script->nwords ? f->s[k].script->nwords : 1));
+            if (!cp || !words) { free(cp), free(words); break; }
+            memcpy(words, f->s[k].script->words, sizeof *words * f->s[k].script->nwords);
+            cp->name = f->s[k].name;
+            cp->nwords = f->s[k].script->nwords;
+            cp->words = words;
+            sid = match_assets_add_script(a, cp);
+        }
+        if (!sid) continue;
+        out[(*nout)++] = (struct UltCommonFx){ id->h, sid, (u8)(st ? ult_prc_int(st) : 0) };
+    }
+    return out;
+}
+
 static void load_common_fx(MatchAssets *a, UltChar *c, UltFs *fs, const char *common, const UltConsts *consts)
 {
     UltPrc p;
@@ -1347,9 +1399,12 @@ static void load_common_fx(MatchAssets *a, UltChar *c, UltFs *fs, const char *co
             t->rgb[i][2] = ult_prc_num(ult_prc_get(e, ult_hash40("b")));
         }
     }
-    const UltParam *list = NULL;
+    const UltParam *list = NULL, *slist = NULL;
     for (u32 k = 0; k < p.root.n && !list; k++)
         if (p.root.kid[k].type == ULT_P_LIST && p.root.kid[k].n && ult_prc_get(ult_prc_at(&p.root.kid[k], 0), ult_hash40("id"))) list = &p.root.kid[k];
+    // the screen kinds (EffectModule::req_screen: edge_fire3_screen1, bg_criticalhit, just_shield_screen ...), the same rows in their own list
+    for (u32 k = 0; k < p.root.n && !slist; k++)
+        if (p.root.key[k] == ult_hash40("common_effect_screen_data") && p.root.kid[k].type == ULT_P_LIST && p.root.kid[k].n) slist = &p.root.kid[k];
     if (!list) { ult_prc_free(&p); return; }
     // the common agent's scripts of those names, cut out of common.acmd ("script effect <name> <hash> common <offset>" .. "end")
     size_t cap = 1, len = 0;
@@ -1363,6 +1418,10 @@ static void load_common_fx(MatchAssets *a, UltChar *c, UltFs *fs, const char *co
             bool want = false;
             for (u32 i = 0; i < list->n && !want; i++) {
                 const UltParam *nmp = ult_prc_get(ult_prc_at(list, i), ult_hash40("name"));
+                want = nmp && nmp->type == ULT_P_HASH && nmp->h == h;
+            }
+            for (u32 i = 0; slist && i < slist->n && !want; i++) {
+                const UltParam *nmp = ult_prc_get(ult_prc_at(slist, i), ult_hash40("name"));
                 want = nmp && nmp->type == ULT_P_HASH && nmp->h == h;
             }
             const char *end = want ? strstr(q, "\nend\n") : NULL;
@@ -1382,31 +1441,8 @@ static void load_common_fx(MatchAssets *a, UltChar *c, UltFs *fs, const char *co
     memset(&f, 0, sizeof f);
     const bool ok = len && ult_acmd_translate_ext(sub, common, consts, &f, &d);
     free(sub);
-    c->cfx = calloc(list->n ? list->n : 1, sizeof *c->cfx);
-    for (u32 i = 0; i < list->n && c->cfx; i++) {
-        const UltParam *row = ult_prc_at(list, i), *id = ult_prc_get(row, ult_hash40("id")), *nmp = ult_prc_get(row, ult_hash40("name")), *st = ult_prc_get(row, ult_hash40("status"));
-        if (!id || !nmp || nmp->type != ULT_P_HASH) continue;
-        ScriptId sid = 0;
-        for (u32 k = 0; k < c->nascripts && !sid; k++)   // (the fighter's own script of that name first)
-            if (c->ascripts[k].agent == c->own_agent && c->ascripts[k].category == ULT_CAT_EFFECT && c->ascripts[k].name == nmp->h) sid = c->ascripts[k].script;
-        for (u32 k = 0; ok && k < f.n && !sid; k++) {
-            char lo[96];   // (the hash is of the lower-case name: effect_ChargeMax)
-            u32 q = 0;
-            for (; f.s[k].name[q] && q + 1 < sizeof lo; q++) lo[q] = (char)tolower((unsigned char)f.s[k].name[q]);
-            lo[q] = 0;
-            if (strtoull(f.s[k].name, NULL, 16) != nmp->h && ult_hash40(lo) != nmp->h) continue;
-            Script *cp = calloc(1, sizeof *cp);
-            u32 *words = malloc(sizeof *words * (f.s[k].script->nwords ? f.s[k].script->nwords : 1));
-            if (!cp || !words) { free(cp), free(words); break; }
-            memcpy(words, f.s[k].script->words, sizeof *words * f.s[k].script->nwords);
-            cp->name = f.s[k].name;
-            cp->nwords = f.s[k].script->nwords;
-            cp->words = words;
-            sid = match_assets_add_script(a, cp);
-        }
-        if (!sid) continue;
-        c->cfx[c->ncfx++] = (struct UltCommonFx){ id->h, sid, (u8)(st ? ult_prc_int(st) : 0) };
-    }
+    c->cfx = common_fx_rows(a, c, list, ok ? &f : NULL, &c->ncfx);
+    c->sfx = slist ? common_fx_rows(a, c, slist, ok ? &f : NULL, &c->nsfx) : NULL;
     if (ok) ult_acmd_file_free(&f);
     ult_prc_free(&p);
 }
@@ -1537,6 +1573,7 @@ static void load_wpaths(UltChar *c, const UltGame *g, const char *name)
         { "eflame", "esword", { "sword1", "haver", NULL }, true, { NULL } },
         { "elight", "bunshin", { "haver", "trans", NULL }, true, { NULL } },   // (wave 42a: the Photon Edge clone's HaveR carries its sword, ult.elight.esword-clone-hand)
         { "brave", "deathball", { "trans", NULL, NULL }, true, { NULL } },
+        { "brave", "fireball", { "fireball1", "fireball2", NULL }, true, { "special_n2", NULL } },   // (the Frizzle's two boxes orbit on these joints: claim ult.brave.fireball-m-boxes)
         { "jack", "doyle", { "trans", "hip", "neck", "arml", "armr", "kneel", "kneer", "handl", "handr" }, true, { NULL } },   // (wave 32b: Arsene's clips: which motions he has, their lengths; ult.jack.doyle-*) (PB-E3-JK: the joints his effect scripts follow, the aura's five, the hip and the hands: ult.vfx.weapon-joint; "trans" stays first, ult_wpath_get with bone 0 takes it)
         { "murabito", "tree", { "tree", NULL, NULL }, true, { NULL } },   // (wave 35e: Villager's tree, its boxes ride `top`: ult.murabito.tree-*)
         { "shizue", "fishingrod", { "top", "have", NULL }, true, { NULL } },   // (wave 36a: Isabelle's Fishing Rod, ult.shizue.rod-*)
@@ -1714,6 +1751,7 @@ static s32 add_char(MatchAssets *a, const UltGame *g, const char *name, char *er
     merge_common_params(c, g->fs, "fighter/common/param/effect.prc", "fighter/common/param/0x0a6bab3522");
     merge_common_params(c, g->fs, "fighter/common/param/sound.prc", "fighter/common/param/0x091b5e8249");
     load_bury_effect_data(c, g->fs);
+    load_item_throw_data(c, g->fs);
     // item.prc's top-level values are read as "common" too: item_air_catch_frame_escape (5: an air dodge takes a light item in reach in its first frames, sub_escape_air_uniq;
     // item_autocatch_dodge_link 463), escape_throw_item_frame, item_throw_4_flick ... (claim ult.item.escape-catch)
     merge_common_params(c, g->fs, "fighter/common/param/item.prc", "fighter/common/param/0x085694261f");
@@ -2170,6 +2208,36 @@ static int load_omega(MatchAssets *a, const UltStageDef *def, char *err, size_t 
     return 0;
 }
 
+// The stage form's block grid insets (ULT_WORD_GRID): groundconfig.prc keys its entries by the stage folder, "battle_<folder>" for the Battlefield form
+// and "end_<folder>" for the Omega form (Final Destination itself: "end")
+static u32 grid_word(const UltStageDef *def, UltForm form)
+{
+    static const char kPath[] = "stage/common/shared/param/groundconfig.prc";
+    u32 n = 0;
+    u8 *b = s_fs ? ult_fs_read(s_fs, kPath, &n) : NULL;
+    if (!b) return 0;
+    UltPrc prc;
+    char perr[128];
+    const bool ok = ult_prc_parse(b, n, &prc, perr, sizeof perr);
+    free(b);
+    if (!ok) return 0;
+    char key[96];
+    if (!strcmp(def->folder, "end") || form == ULT_FORM_NORMAL) snprintf(key, sizeof key, "%s", def->folder);
+    else snprintf(key, sizeof key, "%s_%s", form == ULT_FORM_BATTLE ? "battle" : "end", def->folder);
+    const UltParam *st = ult_prc_getn(&prc.root, key);
+    u32 word = 0;
+    static const char *const kName[3] = { "cell_minilen_side", "cell_minilen_top", "cell_minilen_bottom" };
+    for (int i = 0; st && i < 3; i++) {
+        const UltParam *v = ult_prc_getn(st, kName[i]);
+        f32 x = v ? ult_prc_num(v) * 2.0F + 0.5F : 0.0F;
+        u32 q = x <= 0.0F ? 0u : x >= 255.0F ? 255u : (u32)x;
+        word |= q << (8 * i);
+    }
+    if (st) word |= 1u << 24;
+    ult_prc_free(&prc);
+    return word;
+}
+
 int ult_match_set_stage(MatchAssets *a, const char *name, char *err, size_t errlen)
 {
     const UltStageDef *def = ult_stage_def(name);
@@ -2180,6 +2248,7 @@ int ult_match_set_stage(MatchAssets *a, const char *name, char *err, size_t errl
     const UltForm form = ult_stage_form(name, NULL, 0);
     a->game_words[SM_GAME_ULTIMATE][ULT_WORD_STAGE_WIND] = 0;
     a->game_words[SM_GAME_ULTIMATE][ULT_WORD_STAGE_TILT] = 0;
+    a->game_words[SM_GAME_ULTIMATE][ULT_WORD_GRID] = grid_word(def, form);   // (Steve's block limits; claim ult.pickel.block-limit)
     if (form == ULT_FORM_END || (form == ULT_FORM_NORMAL && !strcmp(def->folder, "end"))) return load_omega(a, def, err, errlen);
     Stage st;
     UltStageInfo info;

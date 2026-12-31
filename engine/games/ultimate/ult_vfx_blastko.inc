@@ -24,25 +24,79 @@ static const UvInst *ko_latest(const UltVfx *u)
     return best;
 }
 
-// claim ult.vfx.ko-shake: the camera's offset (world units at the game's distance of 168, x right and y up) by the blast's age, the translation of the
-// game's eye and interest against a straight line through the frames before and after the shake (movement_mariod_air: the request at 481, the shake from
-// 483 to 501; the interest moves 1.1 to 1.2 x the eye, a small turn, taken here as the eye's and the interest's mean). Ages 0 and 1: none.
-static const f32 kKoShake[][2] = {
-    { -0.047F, -0.502F }, { 0.367F, 0.135F }, { -0.406F, 0.263F }, { -0.322F, -0.461F }, { 0.274F, -0.199F }, { -0.111F, 0.276F },
-    { -0.483F, -0.159F }, { -0.045F, -0.445F }, { 0.178F, -0.029F }, { -0.202F, 0.147F }, { -0.344F, -0.201F }, { -0.025F, -0.345F },
-    { 0.002F, -0.290F }, { -0.050F, 0.088F }, { -0.197F, -0.058F }, { -0.075F, -0.210F }, { 0.101F, -0.145F }, { 0.116F, 0.007F }, { 0.030F, 0.054F },
-};
-#define KO_SHAKE_FIRST 2u
-#define KO_SHAKE_DIST 168.0F
+// The camera's quakes (claim ult.vfx.quake-curves): every kind's shake is the game's own curve, camera/system/<kind>/model.nuanmb (its one bone's x and y
+// translation per frame), times a scale that grows with the camera's distance. Measured on the game's cameras (tools/sidebyside.py cam.txt: each row's
+// eye-and-interest mean against the mean of its neighbours, correlated with the curve's same residual): kind S in sp_donkey_ground (r 0.999) and sp_cloud_hit
+// (0.992), kind L in movement_mariod_air, sp_captain_ko_us110, sp_captain_ko_fs70, hits_smash_150 and ko_sd_walkoff (0.98 .. 0.999; a KO's quake is kind L).
+// The scale per curve unit at camera distances 93 .. 370: 0.0705, 0.0781, 0.110, 0.162, 0.154 / 0.162, 0.169, which 0.0197 + 0.000529 x d fits within 5%
+// once the distance past camera_melee_parameter's camera_quake_decrease_start_distance (250) counts camera_quake_decrease_coefficient (0.35) of itself.
+// The curve's small pitch turn (its rotation track) is not applied: the eye and the interest move together (main.c).
+enum { UQ_KINDS = 14 };
+// CAMERA_QUAKE_KIND_* (lua_const): 1 KS / KEEPSMALL, 2 S_HALF, 3 S, 4 KM, 5 M, 6 KL, 7 L, 8 KXL, 9 XL, 10 POW_BLOCK, 11 KNOCKOUT, 12 DOLLY_STAGE, 13 XXL
+static const char *const kQuakeDir[UQ_KINDS] = { NULL, "s_loop", "s_half", "s", "m_loop", "m", "l_loop", "l", "xl_loop", "xl", "pow_block", "knockout",
+                                                 "l_dolly_stadium", "xxl" };
+static bool quake_loops(u32 kind) { return kind == 1u || kind == 4u || kind == 6u || kind == 8u; }
+#define UQ_FRAMES 256u
+static struct { bool tried; u32 n[UQ_KINDS]; f32 (*xy)[2]; } s_qc;   // (xy: UQ_KINDS x UQ_FRAMES; read once a run, presentation only)
 
-// PT1230 (claim ult.vfx.quake-s): a script's quake of kind S (CAMERA_QUAKE_KIND_S, the scripts' commonest: Donkey Kong's ground pound, Link's forward tilt), the
-// camera's vertical offset in world units by the frames after its request: the mean of the game's eye and interest against the frames before and after
-// (sp_donkey_ground 643 .. 665, the loop's second slap; its first, 632 .. 642, the same to 0.001 until the second cuts it; sp_cloud_hit's the same shape at
-// another distance, so it is not scaled with the camera's distance). Frames 2 and 15 lacked a game frame: 2 from the first slap's, 15 between its neighbours.
-static const f32 kQuakeS[] = {
-    -0.198F, 0.062F, 0.102F, -0.111F, -0.092F, 0.076F, 0.073F, -0.025F, -0.042F, 0.033F, 0.067F, 0.011F, -0.034F, -0.015F, 0.002F, 0.018F, 0.001F, -0.009F,
-    -0.004F, 0.003F, 0.003F, 0.001F,
-};
+static void quake_curves_load(void)
+{
+    s_qc.tried = true;
+    const UltGame *g = ult_loader();
+    if (!g || !g->fs || getenv("SM_ULTFX_NOQUAKES")) return;
+    s_qc.xy = calloc((size_t)UQ_KINDS * UQ_FRAMES, sizeof *s_qc.xy);
+    if (!s_qc.xy) return;
+    for (u32 k = 1; k < UQ_KINDS; k++) {
+        char path[96], err[96];
+        snprintf(path, sizeof path, "camera/system/%s/model.nuanmb", kQuakeDir[k]);
+        u32 sz = 0;
+        u8 *b = ult_fs_read(g->fs, path, &sz);
+        UltAnim a;
+        if (b && ult_anim_parse(b, sz, NULL, &a, err, sizeof err)) {
+            if (a.ntracks >= 1) {
+                const UltTransformTrack *t = &a.t[0];
+                s_qc.n[k] = t->frames < UQ_FRAMES ? t->frames : UQ_FRAMES;
+                for (u32 f = 0; f < s_qc.n[k]; f++) s_qc.xy[k * UQ_FRAMES + f][0] = t->v[f][7], s_qc.xy[k * UQ_FRAMES + f][1] = t->v[f][8];
+            }
+            ult_anim_free(&a);
+        }
+        free(b);
+    }
+}
+
+// The curve's offset of kind `kind` at `frame` (a loop kind wraps), false past its end or without the file.
+static bool quake_at(u32 kind, u64 frame, f32 out[2])
+{
+    if (!s_qc.tried) quake_curves_load();
+    if (!s_qc.xy || kind == 0 || kind >= UQ_KINDS || !s_qc.n[kind]) return false;
+    const u32 n = s_qc.n[kind];
+    if (quake_loops(kind)) frame %= n;
+    else if (frame >= n) return false;
+    out[0] = s_qc.xy[kind * UQ_FRAMES + frame][0], out[1] = s_qc.xy[kind * UQ_FRAMES + frame][1];
+    return true;
+}
+
+static f32 quake_scale(f32 dist)
+{
+    const f32 d = dist > 1.0F ? dist : 120.0F;   // (no camera distance handed over: a usual close one)
+    const f32 de = d <= 250.0F ? d : 250.0F + (d - 250.0F) * 0.35F;
+    return 0.0197F + 0.000529F * de;
+}
+
+// A script's request (macros::QUAKE kind, QUAKE_STOP kind): a new quake replaces the one playing unless that one is a bigger kind still running
+// (a KO's L is not cut by an S); QUAKE_STOP ends its kind.
+static void quake_request(UltVfx *u, u32 kind, bool stop, u64 tick, s32 ent, const World *w)
+{
+    if (stop) {
+        if (u->quake_on && u->quake_kind == kind) u->quake_on = false;
+        return;
+    }
+    if (kind == 0 || kind >= UQ_KINDS) return;
+    f32 o[2];
+    if (u->quake_on && u->quake_kind > kind && w && w->tick >= u->quake_tick && quake_at(u->quake_kind, w->tick - u->quake_tick + 1u, o)) return;
+    u->quake_on = true, u->quake_kind = kind, u->quake_tick = tick, u->quake_ent = ent;
+    u->quake_motion = w && ent >= 0 && ent < w->nentities ? ult_cext(&w->entities[ent])->motion : 0;
+}
 
 static bool uv_camera_shake(void *self, const World *w, f32 dist_ref, f32 out[2])
 {
@@ -50,30 +104,23 @@ static bool uv_camera_shake(void *self, const World *w, f32 dist_ref, f32 out[2]
     static int off = -1, offs = -1;
     if (off < 0) off = getenv("SM_ULTFX_NOKOSHAKE") != NULL;
     if (offs < 0) offs = getenv("SM_ULTFX_NOQUAKES") != NULL;
-    if (off) return false;
-    // (a KO's or an L quake's shake wins: kind S is the smaller; SM_ULTFX_NOQUAKES=1: none of kind S)
-    bool big = false;
-    {
-        const UvInst *k = ko_latest(u);
-        if (k && k->age >= KO_SHAKE_FIRST && k->age - KO_SHAKE_FIRST < sizeof kKoShake / sizeof kKoShake[0]) big = true;
-        if (u->quake_on && w && w->tick >= 1 && w->tick - 1 >= u->quake_tick && w->tick - 1 - u->quake_tick - KO_SHAKE_FIRST < sizeof kKoShake / sizeof kKoShake[0]) big = true;
+    f32 c[2];
+    bool on = false;
+    // (a KO blast's quake, kind L on the blast's age: the blast's request is Camera.req_quake, claim ult.dead.blast-parts; it wins over a script's)
+    const UvInst *in = off ? NULL : ko_latest(u);
+    if (in) on = quake_at(7u, in->age, c);
+    if (!on && !offs && u->quake_on && w && w->tick >= u->quake_tick) {
+        // (a loop kind ends with its asker's motion too, should a QUAKE_STOP never come: a status left early)
+        if (quake_loops(u->quake_kind) && u->quake_ent >= 0 && u->quake_ent < w->nentities && ult_cext(&w->entities[u->quake_ent])->motion != u->quake_motion)
+            u->quake_on = false;
+        else on = quake_at(u->quake_kind, w->tick - u->quake_tick + 1u, c);
     }
-    if (!big && !offs && u->quake_s_on && w && w->tick >= u->quake_s_tick + 1u) {
-        const u64 a = w->tick - u->quake_s_tick - 1u;
-        if (a < sizeof kQuakeS / sizeof kQuakeS[0]) { out[0] = 0.0F, out[1] = kQuakeS[a]; (void)dist_ref; return true; }
-    }
-    const UvInst *in = ko_latest(u);
-    u32 age = in ? in->age : 0;
-    // PT1221 (claim ult.vfx.script-quake): a script's quake of kind L, when no KO blast shakes: the same table on the world's clock from its request
-    // (the KO's request is Camera.req_quake of kind L too: claim ult.dead.blast-parts)
-    if ((!in || in->age < KO_SHAKE_FIRST || in->age - KO_SHAKE_FIRST >= sizeof kKoShake / sizeof kKoShake[0]) && u->quake_on && w && w->tick >= 1 && w->tick - 1 >= u->quake_tick)
-        in = NULL, age = (u32)(w->tick - 1 - u->quake_tick);
-    else if (!in) return false;
-    if (age < KO_SHAKE_FIRST || age - KO_SHAKE_FIRST >= sizeof kKoShake / sizeof kKoShake[0]) return false;
-    // (a shake of the same size on the screen at any distance: the game's table is the one camera distance it was measured at)
-    const f32 k = dist_ref > 1.0F ? dist_ref / KO_SHAKE_DIST : 1.0F;
-    const f32 *s = kKoShake[age - KO_SHAKE_FIRST];
-    out[0] = s[0] * k, out[1] = s[1] * k;   // (the game's world axes are the app's: tools/sidebyside.py hands the captured camera over as it is)
+    if (!on) return false;
+    const f32 k = quake_scale(dist_ref);
+    out[0] = c[0] * k, out[1] = c[1] * k;   // (the game's world axes are the app's: tools/sidebyside.py hands the captured camera over as it is)
+    static int log_on = -1;   // (research aid: SM_ULTFX_QUAKELOG=1 prints each offset)
+    if (log_on < 0) log_on = getenv("SM_ULTFX_QUAKELOG") != NULL;
+    if (log_on && w) fprintf(stderr, "ultquake tick %u kind %u from %u dist %.1f -> %.3f %.3f\n", (unsigned)w->tick, in ? 7u : u->quake_kind, in ? 0u : (unsigned)u->quake_tick, dist_ref, out[0], out[1]);
     return true;
 }
 

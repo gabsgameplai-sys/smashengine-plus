@@ -114,6 +114,17 @@ void split_carry(World *w, const Entity *e, SplitCarry *c)
     }
 }
 
+bool split_holds(World *w, const Entity *e)
+{
+    const GameModule *g = entity_game(w, e);
+    if (!g || !g->split || !g->split->holds) return false;
+    s32 side = split_side_now(w);
+    GameId was = sim_view_ent(w, e);
+    bool r = g->split->holds(w, e);
+    view_back(w, was, side);
+    return r;
+}
+
 bool split_state_swappable(World *w, const Entity *e)
 {
     if (split_class_swappable(split_class(w, e))) return true;
@@ -296,6 +307,13 @@ bool split_swap_to(World *w, Entity *e, Entity *t)
     // every live hitbox that has touched the old body has touched the twin: the move that launched it doesn't hit
     // the twin again (a swap in hitstun can come while the attack is still out)
     split_carry_records(w, (s8)entity_index(w, e), (s8)entity_index(w, t));
+    // what the old body holds in its hand it lets go of before it sleeps: a held item would otherwise hang frozen at a hand
+    // no longer moving, its hits live, and snap back to the hand when the body wakes (research/crossgame.md §18.16)
+    if (ge->split && ge->split->release) {
+        sim_view_ent(w, e);   // (as its game, its side's stage in place; the twin's back for its wake)
+        ge->split->release(w, e);
+        sim_view_ent(w, t);
+    }
     // the twin is the player's active body from now on; the body it replaces sleeps with its state kept
     player_set_active(w, port, t->fighter.body);
     const Sim *s = sim_ofc(w);

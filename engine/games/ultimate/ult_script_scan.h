@@ -129,6 +129,10 @@ static inline void ult_scan_visit_artmot(void *user, const uint32_t *a, uint32_t
     const uint32_t k = ult_scan_tag(a, na, 0) == ULT_ARG_SELF ? 1 : 0;
     const uint32_t tag = ult_scan_tag(a, na, k);
     if ((tag != ULT_ARG_CONST && tag != ULT_ARG_INT) || (int32_t)(uint32_t)ult_scan_val(a, na, k) != m->id || ult_scan_tag(a, na, k + 1) != ULT_ARG_HASH40) return;
+    // (a smash attack's resume, `change_motion(id, same motion, true, get_float(SMASH_RESTART_FRAME))` at the hold frame: the article goes on from that frame,
+    //  not from 0; Kazooie in Banjo's forward smash ran 9 frames behind his body, sp_buddy_nrm_fsmash 449-470. Claim ult.model.article-motion-restart.
+    //  Inkling's, Byleth's and Isabelle's smash articles use the same call)
+    if (m->found && m->kind == ult_scan_val(a, na, k + 1) && ult_scan_tag(a, na, k + 3) != ULT_ARG_FLOAT) return;
     m->kind = ult_scan_val(a, na, k + 1), m->at = t, m->found = true;
 }
 static inline bool ult_scan_article_motion(const uint32_t *words, uint32_t nwords, float frame, uint32_t crc, int32_t id, uint64_t *kind, float *at)

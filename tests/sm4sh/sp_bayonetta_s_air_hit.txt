@@ -1,0 +1,17 @@
+# Bayonetta's air side special meeting Fox, then again twice (playtest 2026-12-30 150843_bayonetta note 3; the wiki's second After Burner Kick
+# after one that connects): a run toward Fox, a jump at 390, B forward on the first tick in the air (394: the kick into Fox), B forward again at 440 and 480.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_bayonetta_s_air_hit.txt out.jsonl --ticks 600
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+390 0 X 0 0
+394 0 B 1 0
+398 0 - 0 0
+440 0 B 1 0
+444 0 - 0 0
+480 0 B 1 0
+484 0 - 0 0

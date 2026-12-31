@@ -439,7 +439,9 @@ static const struct {
     { "sheik", "fusin", 2, 0.0F, 5.0F, 0.0F, 5.0F },   // (Vanish's burst: SpecialHi's article 2, standing 5 over her, its box 3 frames; R6-S4-ARTS, claim sm4sh.sheik.vanish-burst)
     // PB-X-SM4BRAWL: the straight shots the fuzzer's audit found generated with no definition (claim sm4sh.articles.numbers names them)
     { "bayonetta", "specialn_bullet", 0, 4.0F, 20.0F, 10.0F, 10.0F },
-    { "kamui", "ryusensya", 0, 2.0F, 50.0F, 10.0F, 9.0F },
+    // (Dragon Fang Shot's tapped ball: 1.33 a tick from 10 ahead, 10 up of her, 45 ticks (gfx_kamui_n_far 407 .. 451); the charged ball's own
+    // numbers (2.8 a tick, 36 ticks, one box of 11, gfx_kamui_n_far_hold) are not read: divergence sm4sh.kamui.shot-freeze; claim sm4sh.kamui.shot-flight)
+    { "kamui", "ryusensya", 0, 1.33F, 46.0F, 10.0F, 10.0F },
     { "kirby", "finalcutter", 22, 2.0F, 30.0F, 8.0F, 2.0F },
     { "rockman", "chargeshot", 4, 2.0F, 60.0F, 10.0F, 9.0F },
     { "rockman", "rockmanx", S4_ROCKMAN_ARM_ARTICLE, 0.0F, 6.0F, 0.0F, 0.0F },   // (the buster arm article, kind 124: made as a normal starts, gone 6 ticks on; claim sm4sh.rockman.buster-arm)
@@ -686,9 +688,20 @@ static void simple_weapons(MatchAssets *a, Sm4shChar *c)
             d->kind = 107;
             d->smash_shot = 1;
             d->shot_scale = g[3] - g[2];
+            d->shot_pow = g[0], d->shot_pow_charge = g[1] - g[0];
             d->speed = g[4], d->charge_speed = g[5] - g[4];
             d->life = (s32)g[6], d->charge_life = g[7] - g[6];
             d->spawn_x = 4.9461F, d->spawn_y = 7.3012F;
+        }
+        // Corrin's Dragon Fang Shot ball: the game's kind 383, its numbers her vl group 16 row 0 (0 / 1 the speed 1.33 .. 2.8, 2 / 3 the life
+        // count 47 .. 45, 4 / 5 the ball's scale 0.45 .. 1.35, its boxes' radius x it: 2.25 / 6.345 on the probe's records) by her charge (Sm4shWeaponDef.bite_charge; claim sm4sh.kamui.shot-charge)
+        if (!strcmp(c->base.name, "kamui") && !strcmp(d->name, "ryusensya") && c->nvl > 16 && c->vl[16].v && c->vl[16].per >= 6) {
+            const f32 *g = c->vl[16].v;
+            d->bite_charge = 1;
+            d->kind = 383;
+            d->speed = g[0], d->charge_speed = g[1] - g[0];
+            d->life = (s32)g[2] - 1, d->charge_life = g[3] - g[2];   // (the count read on its first record is the column's less its making's tick: 45 / 43)
+            d->ball_scale = g[4], d->ball_scale_charge = g[5] - g[4];
         }
         if (!strcmp(c->base.name, "rockman") && !strcmp(d->name, "rockbuster")) d->kind = 103;
         if (!strcmp(c->base.name, "rockman") && !strcmp(d->name, "rockmanx")) d->kind = 124;

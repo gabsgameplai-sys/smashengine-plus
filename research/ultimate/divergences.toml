@@ -1475,6 +1475,20 @@ reason = "not modelled"
 scenarios = ["ultimate/sp_edge_scin_hit"]
 
 [[divergence]]
+id = "ult.edge.flare-second-hit"
+behaviour = "A second Shadow Flare hitting a fighter who already has Flare 2 balls about him: the game's dummy has parameters for it (param_flaredummy orbit_damage_mul 0.07, orbit_life_ext_min / _max 30 / 180, orbit_life_max 210, shot_max 5 as the victim's most balls)"
+ours = "each Flare that hits makes its own dummy with its own balls (two full charges: six balls on two orbits); the life extension, the damage growth and the cap are not modelled"
+reason = "not recorded (PT1230b recorded one Flare per scenario); the native code that makes the dummy was not read"
+scenarios = []
+
+[[divergence]]
+id = "ult.edge.flare2-converge"
+behaviour = "Shadow Flare's balls converging on the victim (TRY) when there are two or three (sp_edge_sflare_h16 605 .. 621, sp_edge_sflare_full 639); and the last ball's explosion launches Fox harder than the others (knockback 91.9 against our 78.2 at 30 %: sp_edge_sflare_full 639; 621 of _h16), though its damage is the same 8.19"
+ours = "the balls' places in the converge are up to 0.3 units off, and every ball's explosion has the same knockback; the suite compares Fox to the last ball's hit"
+reason = "the last ball's knockback (a growth by the balls that hit before? param_flaredummy conve_power_mul 1.35) was not read; one ball (sp_edge_sflare_mid, sp_edge_scin_hit) is equal"
+scenarios = ["ultimate/sp_edge_sflare_h16", "ultimate/sp_edge_sflare_full"]
+
+[[divergence]]
 id = "ult.edge.octaslash"
 behaviour = "Octaslash (down special, sp_edge_octa_hit 366): the first launch is (0.0922, 2.3955) and the following hits come from an article (attacker_item 0) at 371"
 ours = "(0.0898, 2.3316), no article; compared to 365"
@@ -4642,7 +4656,7 @@ scenarios = []
 id = "ult.tantan.catch-whiff-end"
 behaviour = "Min Min's grab that catches nothing: the reach's ropes (tantan_spiralleft / _right) extend and rewind; when the rewinding rope's motion ends, CATCH / CATCH_DASH / CATCH_TURN's exec (lua2cpp_tantan fn_1ead0) changes the fighter to catch_end (catch_dash_end, catch_turn_end, catch_air_end) and the status ends with it"
 ours = "the reach's ropes are not simulated (only the pull's arms are, ult_ft_tantan_art_grab.inc): the fighter's own *_return motion ending stands for the rope's (ult_tantan_catch_return). Before PB-X-ULTSIM the lua never saw a rope and the status held catch_return's last frame for good (fuzz softlock CATCH / 57); the opponent the CPU caught in it sat in JUMP_SQUAT for the same time"
-reason = "the rope is the game's spring chain and lasso C++ (divergence ult.tantan.arm-articles); no whiff recording: the return's length (catch_return at the reach's rate) is not compared"
+reason = "the rope is the game's spring chain and lasso C++ (divergence ult.tantan.arm-articles); no whiff recording: the return's length (catch_return at the reach's rate) is not compared. PT1230b: the reach's springs are drawn from her shoulders to her hands while the catch motions hide her arms (claim ult.tantan.reach-springs), so the fists no longer fly off with nothing between"
 scenarios = []
 
 [[divergence]]
@@ -5766,8 +5780,8 @@ scenarios = ["ultimate/sp_trail_magic3", "ultimate/sp_brave_m16"]
 [[divergence]]
 id = "ult.vfx.buddy-feathers"
 behaviour = "Banjo & Kazooie's Golden Feathers over his head (BUDDY_SPECIAL_S_COUNT) show one feather per Wonderwing left, opaque gold with a white sheen; the one just used drifts off larger and sparkles away (sp_buddy_feathers 342: four in the row, the fifth leaving)"
-ours = "requested at the game's ticks (R4-U-FXB, claim ult.buddy.feather-fx) and drawn where the game draws them, but all five always (the count is the custom-uv mask the C++ sets, not in the log) and as a faint additive orange, not opaque gold; the request's size 0.5 and half turn about z are fitted to frame 322"
-reason = "R4-U-FXB: the request, its place and its plane are done; the count's uv offset and the mesh emitter's look (kind 59 with a mask sampler) are a renderer task"
+ours = "the row shows the feathers left (claim ult.buddy.feather-mask: four at 342, as the game's), but the one just used is gone at once rather than drifting off larger; the request's size 0.5 and half turn about z are fitted to frame 322"
+reason = "the leaving feather is another emitter's draw of the mask's slide (the custom uv value the C++ sets, unread); ours hides spent feathers by the mesh's vertex groups instead (ULT-BANJO, playtest 2026-12-30 banjo 3)"
 scenarios = ["ultimate/sp_buddy_feathers"]
 
 [[divergence]]
@@ -5924,10 +5938,10 @@ scenarios = ["ultimate/sp_edge_wing", "ultimate/upb_land_fox", "ultimate/hits_gr
 
 [[divergence]]
 id = "ult.samus.cshot-ball-look"
-behaviour = "Samus's held charge ball is a white core in a blue spiky halo that grows with the charge, about 0.46 of a full ball at t 0.05 and 0.74 at t 0.38 (sidebyside sp_samus_cshot 340 / 378); the flying ball keeps the hold's size"
-ours = "the ball is sized by the charge since R10-U-CHARS (claim ult.samus.cshot-ball-scale: 0.3 + 0.7 t); the flying ball is the game's size, the held one smaller (0.34 / 0.56), and the core is magenta with a hard ring where the game's is white"
-reason = "the hold's extra size (SAMUS_CSHOT_HOLD on the arm, or the game's own growth of the ball) and the core's colour (an emitter's colour or blend) were not traced; presentation only"
-scenarios = ["ultimate/sp_samus_cshot"]
+behaviour = "Samus's charge ball, held and flying, is a white core in a blue spiky halo with a wide soft bloom (sidebyside pt_samus_cshot_full 400 / 440 / 618)"
+ours = "since PT1230b the size (claim ult.samus.cshot-ball-scale) and the white star of the core (claim ult.vfx.facing-kind-1) match; the halo's spikes are a little smaller and dimmer, the bloom round the ball weaker, and a few blue gaps show through the core"
+reason = "the alpha-blended emitters' colour is scaled by the frame's shared constants (buffer 16 words 0 / 8 in the game's fragment programs, ab0c3f: rgb x colour0 x c16[0] x c16[8]), which the draw log does not record; presentation only"
+scenarios = ["ultimate/sp_samus_cshot", "ultimate/pt_samus_cshot_full"]
 
 [[divergence]]
 id = "ult.r10.inkling-tank-level"
@@ -6049,13 +6063,6 @@ reason = "not looked into (MU-FXB found it while checking the wings); presentati
 scenarios = ["ultimate/sp_duckhunt_uphit"]
 
 [[divergence]]
-id = "ult.buddy.blaster-partner"
-behaviour = "In the held Breegull Blaster (SPECIAL_N_SHOOT and its walk / turn / jump statuses, 481 ..) Kazooie stands out of the backpack with the blaster pose while Banjo walks"
-ours = "Banjo's own motion of the status is drawn alone, so Kazooie stays in the backpack (the playtest of 2026-12-21, banjo 2). The tap's SPECIAL_N (476) draws her (sp_buddy_blaster 345 .. 360 match)"
-reason = "Kazooie's pose is a second motion part the C++ plays on the upper body (FighterSpecializer_Buddy::update_special_n_partner_motion, set_blend_waist); the model draw has no partial motion layer yet"
-scenarios = ["ultimate/sp_buddy_blaster"]
-
-[[divergence]]
 id = "ult.gaogaen.idle-haze"
 behaviour = "Incineroar idling shows no heat haze on his body"
 ours = "the player saw a heat haze on his body while he idles that goes when he walks (playtest 2026-12-21, incineroar 1); not found in still captures of the replay (1700, 1834): his body looks the same with effects off (SM_NO_FX)"
@@ -6068,13 +6075,6 @@ behaviour = "Blazing End's flame rings lie flat round the thrown sword (an ellip
 ours = "the rings stand upright facing the camera, centred a little behind the sword (sp_eflame_art 500 .. 515); taking the Sword1 joint's axes for the sword's own effects changed nothing, so they come from another request (the fighter's or a status request)"
 reason = "not found which request draws them (PT1221-JOKBANJO ran out of time)"
 scenarios = ["ultimate/sp_eflame_art"]
-
-[[divergence]]
-id = "ult.buddy.feather-count"
-behaviour = "The Golden Feathers counter over Banjo & Kazooie shows the feathers left (five, then four after a Wonderwing ...)"
-ours = "all five feathers drawn whatever the count (playtest 2026-12-21, banjo 3)"
-reason = "the mesh's five feathers share one uv0; the game hides the used ones with the mask ef_buddy_gauge00 slid by a custom uv value its C++ sets (unread), on a second uv set the effect renderer does not take"
-scenarios = []
 
 [[divergence]]
 id = "ult.jack.arsene-look"
@@ -6148,9 +6148,9 @@ scenarios = ["ultimate/sp_master_ncharge"]
 
 [[divergence]]
 id = "ult.vfx.script-quake-kinds"
-behaviour = "scripts ask camera quakes of many kinds (S, M, L, XL, the keep kinds); the game shakes the camera for each by its quake table"
-ours = "only kind L shakes the camera (the KO's measured table); S, M and the others are read and dropped. Byleth's Aymr shakes once at its landing (L) and not at the swing's frame 67 (S)"
-reason = "the quake table is not in the extracted data and no recording isolates an S or M shake from camera motion (PT1221)"
+behaviour = "scripts ask camera quakes of many kinds (S, M, L, XL, the keep kinds); the game shakes the camera for each by its curve, turning the view a little as well"
+ours = "every kind plays its curve from the game data at the fitted distance scale (claim ult.vfx.quake-curves); the curves' rotation keys are not applied, and kind M's size on screen is the S / L fit, matched by one whiff within 2.4 % (claim ult.vfx.quake-m)"
+reason = "the turn is small and was not compared (PT1230b)"
 scenarios = ["ultimate/sp_master_dhit"]
 
 [[divergence]]
@@ -6163,8 +6163,8 @@ scenarios = ["ultimate/sp_master_dhit"]
 [[divergence]]
 id = "ult.tantan.up-rope"
 behaviour = "Min Min's up special: the arm's spring chain runs from her hand to the flying fist (the left rope article, a spring chain the game simulates per record)"
-ours = "the up special's ropes (tantan_spiralleft / spiralright while she is in SPECIAL_HI 500 .. 505) are not drawn; the fists are. The sim keeps the ropes where she was when they were made, and the rope model drawn there lay coiled across her feet"
-reason = "the chain's per-record shape between hand and fist is not modelled (the fists' places are a recorded table, claim ult.w52e.up-places); hiding it was the cheaper fix to the stray coil (PT1221 minmin-fox 4). SM_ULT_TANTAN_UPROPE=1 draws it as before"
+ours = "PT1230b: the ropes are laid straight from her shoulder to each fist (claim ult.tantan.spring-lay), as for every arm; the game's chain bends and lags as she rises. Before, they were hidden (PT1221 minmin-fox 4: the rope model drawn at the place where they were made lay coiled across her feet)"
+reason = "the chain's per-record shape between hand and fist is not modelled (the fists' places are a recorded table, claim ult.w52e.up-places). SM_ULT_TANTAN_NOLAY=1 hides them again; with it, SM_ULT_TANTAN_UPROPE=1 draws the old coil"
 scenarios = ["ultimate/sp_tantan_w50a_usp_air", "ultimate/sp_tantan_w50a_usp_g"]
 
 [[divergence]]
@@ -6301,26 +6301,215 @@ scenarios = ["ultimate/sp_luigi_pt_grab_whiff", "ultimate/sp_luigi_pt_grab_f"]
 id = "ult.vfx.mario-dsmash-shards"
 behaviour = "The shards of Mario's down smash (SYS_WHIRLWIND_R impact1 / impact2: the impact05_ani model, a two-row texture sheet the game binds with impact08 and smoke03) fade by 612 .. 616 and stay low by his feet (sp_mario_nrm_usmash_dsmash, Eden frames and the draw log)."
 ours = "They stay bright to the end of their life and spread higher: impact1_front's centre 12 units off at its widest (z +24 at 616), its extent 0.75 x the game's. The smoke ring round him (smoke2) matches since PT1230 (claim ult.vfx.particle-follow-emitter-anim)."
-reason = "Not decoded: the sheet's pattern animation (block 0x110, 11 cells) and the two extra textures look like an alpha mask the game cycles; left for a later effects pass (PT1230, the playtest of 2026-12-30, mario note 2)."
-scenarios = ["ultimate/sp_mario_nrm_usmash_dsmash"]
-
-[[divergence]]
-id = "ult.samus.cshot-max-look"
-behaviour = "With a full charge stored, the game shows a small sparkle that repeats at the arm cannon (SAMUS_CSHOT_MAX on armr, requested at the status change into SPECIAL_N_E and kept until another status removes it)"
-ours = "the same request stands for the same time, but it draws as a full-size blue and magenta ball over half of Samus (sidebyside pt_samus_cshot_full 470 / 540 / 590)"
-reason = "not yet traced to the emitter or path that draws it; MaxFlashA / flashline2* / ring1 / flare1 are the set's emitters (2026-12-30 playtest, Samus note 1; ULT-LS stopped for a disk emergency)"
-scenarios = ["ultimate/sp_samus_cshot_store"]
-
-[[divergence]]
-id = "ult.samus.cshot-ball-look"
-behaviour = "The held charge ball at about 0.6 charge is a large, very bright ball with a wide bloom (pt_samus_cshot_full 420)"
-ours = "about half the game's radius on screen and much dimmer; the scale follows param_cshot min/max_scale by the charge, as the status code sets it"
-reason = "the difference is in the drawing (brightness and bloom of the ball's emitters), not the scale rule; not fixed (2026-12-30 playtest, Samus note 2)"
-scenarios = ["ultimate/sp_samus_cshot"]
+reason = "Not decoded: the sheet's pattern animation (block 0x110, 11 cells) and the two extra textures look like an alpha mask the game cycles; left for a later effects pass (PT1230, the playtest of 2026-12-30, mario note 2). PT1230b (Kirby's down-air landing, SYS_WHIRLWIND_L, the same impact05_ani model, kirby note 2): ruled out are the sheet (1 x 2 cells, 0x308 / 0x30C, read: the mesh shows the crown cell, never the star cell below it), the uv scroll's sign and the v clamp (eft_uv already subtracts the scroll, so the crown slides down, as the game's), and the pattern (type byte 0xA50 = 0: cell 0 throughout). What still differs on pt_kirby_dair 399 .. 410: the game's plume is soft-edged and opaque, ours has crisp spikes with gaps between them and stays a few frames longer; the cause is not found. PT1230b ULT-FXLEFT: not the texture's mips (a full trilinear chain for every effect texture changed no pixel of pt_kirby_dair 399 .. 403: the plume is near enough to sample level 0), and not extra maps (the game's draw binds one 256 x 256 texture; the impact08 / smoke03 names above are the draw log's ambiguous texture hashes). Its fragment program (2c1f70f2) is the one SYS_HIT_CUT's flash line uses, a plain one-map draw."
+scenarios = ["ultimate/sp_mario_nrm_usmash_dsmash", "ultimate/pt_kirby_dair"]
 
 [[divergence]]
 id = "ult.link.bomb-tint"
 behaviour = "Link's held bomb is a deep blue sphere with a soft halo"
 ours = "washed-out white and cyan, and drawn a little larger"
-reason = "the material or emission gain is not isolated yet (2026-12-30 playtest, Link note 2)"
+reason = "the material or emission gain is not isolated yet (2026-12-30 playtest, Link note 2). PT1230b ULT-FXLEFT, the game's draw log of pt_link_bomb_look 356 .. 366 against ours at 360 (fxdrawdiff, world feed): the halo is the item's LINK_BOMB_AURA set, and of its three emitters only aura1 (one 3.5 particle) has the game's extent; aura2 (20 particles on a hollow sphere of radius 2.3, ef_link_aura01 over ef_link_grade02) is 0.42 x the game's (5.4 against 12.8) and flare1 (the cmn_flare1 mesh) 0.57 x (15.6 against 27.5): the game's halo is the larger, darker blue shell round the bomb and ours sits inside the bomb's model, so its white emissive map (metal_linkbomb_001_emi) shows unveiled. Why aura2 and flare1 alone are smaller (the request size 5 reaching the volume or the mesh scale) is not found."
 scenarios = ["ultimate/sp_link_bomb"]
+
+[[divergence]]
+id = "ult.master.sword-flare-colour"
+behaviour = "the Sword of the Creator's glow (the swordflare's additive meshes) reads yellow-white at its core with orange edges in the game's frames (sp_master_usmash 372, sp_master_tether 464)"
+ours = "the glow is drawn (claim ult.master.sword-flare) but reads deeper orange-red, the chain's segments red (material def_sword_004: CustomVector8 (1, 0, 0) over its texture), with no bright core"
+reason = "the game's brighter core is most likely its bloom over an additive light past 1, which our renderer does not run; the materials' shader (SFX_PBS_0100000000098100_sort) is drawn as our general additive path. Not chased (PT1230b)"
+scenarios = ["ultimate/sp_master_usmash", "ultimate/sp_master_tether"]
+
+[[divergence]]
+id = "ult.master.sword-lasso-shape"
+behaviour = "Byleth's sword on a caught ledge: the game's chain physics (WEAPON_MASTER_SWORD FLAG_PHYSICS) hang the blade's segments from his hand to the ledge, swaying as he swings below"
+ours = "the sword's rest pose is laid straight from his HaveR to the tether's tip (claim ult.master.sword-lasso), no sway; while he holds the ledge the sword is not drawn (the game's is gone from the catch)"
+reason = "the chain's per-record physics are not modelled (claim ult.master.sword-whip notes); the straight lay matches the game's frame at sp_master_tether 464 and replaces the stray prop the playtest saw (PT1230b byleth-fox 6)"
+scenarios = ["ultimate/sp_master_tether"]
+
+[[divergence]]
+id = "ult.master.prop-place"
+behaviour = "Byleth's sword, bow and baton are at his place every record and play his motion at his frame; one sword at a time"
+ours = "the sim's props keep the place they were made at and their own frame count, and the up smash makes a second sword while the first is out (sp_master_usmash from 366); the draw puts them on him at his frame and draws one (claim ult.master.prop-follow), so the screen is the game's"
+reason = "a sim-side fix would change the articles' compared records and the netplay build; the probe does not compare these props' places (PT1230b)"
+scenarios = ["ultimate/sp_master_usmash", "ultimate/sp_master_tether"]
+
+[[divergence]]
+id = "ult.side-sweep.open"
+behaviour = "tools/side_sweep.py against Eden: Yoshi's ground Egg Roll behind does not travel in its first 40 ticks; Wario's air side special goes straight to SPECIAL_S_SEARCH (492) and his ground one starts travelling forward at once; Lucas's air PK Fire pushes him back (dx b toward, f away); Greninja's air Shadow Sneak behind turns him; Steve's Minecart behind on the left (SPECIAL_S_FAILED) turns him"
+ours = "Yoshi rolls back at once, Wario enters SPECIAL_S_START (491) in the air and stands on the ground, Lucas does not move, Greninja and Steve keep the facing"
+reason = "not looked into: found by the sweep of 2026-12-30, out of the playtest notes' scope (research/ultimate/side_specials.toml holds the game's answer)"
+scenarios = []
+
+[[divergence]]
+id = "ult.side-sweep.carry"
+behaviour = "In the sweep the game's Pac-Man and Bayonetta start their later air side specials (and Bayonetta her ground ones) after the first air one"
+ours = "none starts (Bayonetta's ground ones are a dash): Pac-Man's first Power Pellet takes him off the stage and the place leaves its fall flag up; Bayonetta's air side special use count / reuse frames (IW_INT_SPECIAL_AIR_S_USED_COUNT, _REUSE_FRAME) are not given back"
+reason = "the sweep's cases follow one another in one match (the probe's place keeps a fighter's state); Bayonetta's air side special limits are not ported"
+scenarios = []
+
+[[divergence]]
+id = "ult.cmd.squat-side-special"
+behaviour = "From a crouch, B on or just after the squat's last tick: Ryu, Ken and Terry start the side special (477) with the stick let go and pushed forward (2, 5 for three ticks, 6 + B; 2 5 3 6 + B), Terry the neutral special (476) with the stick let go (2 4 3 6, B nine ticks later)"
+ours = "the squat motion ends on that tick, SQUAT_WAIT (whose common param shuts CONT_SPECIAL_S and CONT_SPECIAL_N, status_SquatWait_common_param) is entered and the stick makes a dash (3) or a walk, or nothing comes"
+reason = "the squat's motion end one tick early, or the game's order of the status change against the special check; not isolated (Eden cmd_dolly_b, cmd_ryu_a, cmd_ken_a, cmd_dolly_c3, cmd_dolly_c5, 2026-12-30)"
+scenarios = []
+
+[[divergence]]
+id = "ult.demon.numpad-normals"
+behaviour = "Kazuya's forward, down-forward + A (6 3 A) starts ATTACK_STAND_3 (500) in Eden"
+ours = "a tilt (41): Kazuya's command normals other than the 623 family, 6N6 and 323 are not read"
+reason = "not modelled (cmd_demon_a, 2026-12-30)"
+scenarios = []
+
+[[divergence]]
+id = "ult.samus.gbeam-air-lasso"
+behaviour = "Samus's and Dark Samus's air grapple (AIR_LASSO): the beam's own code asks SAMUS_GBEAM_LIGHTNING once per rope joint over ticks 8 .. 13 of the lasso (the game's fx log of sp_samus_zair_apex: 433 .. 438, on gbeam25, 23, ... down the chain), a big spark stands at the tip as it reaches (442), and the rope bends behind her as she falls (448)"
+ours = "the beam's effect script runs from the weapon through AIR_LASSO and the ledge hang (claim ult.samus.gbeam-lasso-fx): SAMUS_GBEAM on the tip, and in the hang the two LIGHTNING requests of the script. The per-joint lightning of the beam's code is not asked, the tip spark is smaller, and the air rope is the air_catch motion's straight pose. The hanging rope sags by a fitted curve (claim ult.samus.gbeam-hang-sag)"
+reason = "the per-joint requests and the rope's physics are the weapon's native code (not read); presentation only. Playtest 2026-12-30_150051 darksamus-fox notes 2 / 3 (PT1230b)"
+scenarios = ["ultimate/sp_samus_zair_apex", "ultimate/sp_samus_tether"]
+
+[[divergence]]
+id = "ult.camera.motion-camera-checks"
+behaviour = "Kazuya's motion cameras are asked only after the game's scale, stage and ray checks (check_disabled_motion_camera_of_scale / _of_stage, is_enable_motion_camera_ray_check_*), and a camera blocked by them is not played"
+ours = "the checks are not modelled: the camera plays in every one-on-one match; it ends after its last frame and comes back at a fitted rate; the camera's roll is not applied"
+reason = "the checks' rules are in natives not lifted (PT1230b); the playtest stage and the scenario pass them"
+scenarios = ["ultimate/sp_demon_dhit"]
+
+[[divergence]]
+id = "ult.demon.blaster-bolt"
+behaviour = "the Devil Blaster's beam carries a lightning bolt along its whole length (DEMON_BLASTER_BEAM lightning1)"
+ours = "the beam's body and its lightning strips stretch to the shot, the bolt model does not: stretched, it ran the other way (its start angle z pi and spin y pi a frame are not ours); the beam is thinner and dimmer than the game's"
+reason = "the bolt's turn rules were not found in the time of PT1230b"
+scenarios = ["ultimate/sp_demon_nhit"]
+
+[[divergence]]
+id = "ult.chrom.volcano-early"
+behaviour = "Chrom's Flare Blade landing burst (CHROM_VOLCANO_E / _F) first shows at sp_chrom_neutral 348"
+ours = "a tick early, at 347"
+reason = "not looked into (PT1230b)"
+scenarios = ["ultimate/sp_chrom_neutral"]
+
+[[divergence]]
+id = "ult.kirby.dair-spinwind-tilt"
+behaviour = "The twirls round Kirby in his down air (SYS_SPIN_WIND, five EFFECT_FOLLOW_FLIP_RND requests on joint rot) are rings tilted about 25 degrees, seen as slanted arcs across his body (pt_kirby_dair 370 .. 375; the draw log's extents y 9 against x 14, z 16)"
+ours = "the rings are requested at the game's ticks, places and sizes since PT1230b (claim ult.vfx.follow-flip-rnd) but lie flat, seen almost edge-on as level streaks, and are gone a few frames sooner"
+reason = "the tilt is not in the request (the game logs a rotation about y only) nor in the joint (its axis is within 8 degrees of upright in the draw log); not found (PT1230b, the playtest of 2026-12-30, kirby note 3)"
+scenarios = ["ultimate/pt_kirby_dair"]
+
+[[divergence]]
+id = "ult.vfx.critical-hit-screen"
+behaviour = "A critical hit (the KO cut-in of Kirby's fully charged hammer and every kCriticalMoves move: Falcon Punch, Warlock Punch, Luigi's sweet spot, Hero's, Dedede's, Chrom's, Ike's ...) plays common effect_BGCriticalHit: FILL_SCREEN_MODEL_COLOR on the ground (0.6 grey, 0.75) and the fighters (0.8, 0.77), EFFECT_GLOBAL_BACK_GROUND_CUT_IN_CENTER_POS SYS_BG_CRITICALHIT (a deep blue background with lightning: ciecle1, lightning1 / 2, impact1, pointlight1), the stage's background hidden, until frame 40 and a 14-frame CANCEL_FILL_SCREEN (sp_kirby_w39b_hammer_max 534 .. 556; the game's log kills SYS_BG_CRITICALHIT at 545, the cut-in's end)"
+ours = "since PT1230b ULT-SEPH (claim ult.vfx.screen-fill) the fills are drawn (the stage to about two thirds of its colour, the fighters to 0.87, a 14-frame fade from the cut-in's end) and the stage's background parts are hidden; SYS_BG_CRITICALHIT itself, the deep blue background with its lightning, is not drawn, so the hidden background shows the sky behind it; the fills' power k is a guess (Tier 4)"
+reason = "no draw for global background effects (EFFECT_GLOBAL_BACK_GROUND*: an effect locked to the camera behind the stage); the fill's colour model is fitted on Sephiroth's Gigaflare charge only"
+scenarios = ["ultimate/sp_kirby_w39b_hammer_max"]
+
+[[divergence]]
+id = "ult.kirby.stone-landing-shake"
+behaviour = "The camera jitters, sideways as well as up and down, for about 17 frames as Kirby's Stone lands on Fox (sp_kirby_stone_hit, cam.txt 433 .. 450: the eye's offset from the interest moves by 0.05 .. 0.1 a frame)"
+ours = "no shake there"
+reason = "neither the stone's scripts (expression_landingheavy: rumble and slope only) nor the interpreted status code (no req_quake, claim ult.vfx.status-quake) ask it; it may be the hit's own camera quake, which is not modelled; its kind is not measured (PT1230b, the playtest of 2026-12-30, kirby note 7: the note's green shake read as screen shake; the green sparkles at the hit are on both sides)"
+scenarios = ["ultimate/sp_kirby_stone_hit"]
+
+[[divergence]]
+id = "ult.trail.counter-rebound-slide"
+behaviour = "The fighter whose hit Sora's Counterattack took slides back in TRAIL_REBOUND (Fox from -36.5 to -46.8 in sp_trail_counter): its main motion (0x191c45f026) has no animation, the movement comes from a second motion layer (the fighter's param trail_special_lw_rebound_ground) at the rate ground_frame / rebound_start_ground, scaled by the rebound speed lerp"
+ours = "the attacker stays in place through TRAIL_REBOUND; the statuses, stops and the strike's damage and launch equal the game's, but Sora's approach distance (lerped from the gap) and both places differ from the rebound on, and the strike's hurtbox name and Fox's damage motion after it"
+reason = "the second motion layer's translation is not modelled for this status; left as an accepted difference (PT1230b, Sora note 3/4)"
+scenarios = ["ultimate/sp_trail_counter", "ultimate/sp_trail_counter_late", "ultimate/sp_trail_counter_air", "ultimate/sp_trail_counter_back", "ultimate/sp_trail_ctr_fsmash"]
+
+[[divergence]]
+id = "ult.trail.counter-weapon"
+behaviour = "A projectile caught by Sora's Counterattack (Fox's laser) is reflected: it becomes Sora's and flies on along its line"
+ours = "the counter capsule takes the laser away; Sora's strike from frame 4 is the game's"
+reason = "the counter is not also a reflector in the sim; left (PT1230b, Sora note 3/4)"
+scenarios = ["ultimate/sp_trail_counter_laser"]
+
+[[divergence]]
+id = "ult.gekkouga.substitute-after"
+behaviour = "After Greninja's Substitute absorbs a hit the attacker creeps at a quarter speed for 50 frames and a log or doll (item kind 145) is left where he stood; the rush lands on the ground and strikes at 379"
+ours = "the absorb, the attacker's 22-tick stop and the warp to its place equal the game's; the creep's speed, the log and the rush's ground flag differ, and the strike lands at 378"
+reason = "the slow's creep for this counter and the log item are not modelled; left (PT1230b, Sora note 3/4 counter roster)"
+scenarios = ["ultimate/sp_gekkouga_counter_hit"]
+
+[[divergence]]
+id = "ult.item.throw-item-place"
+behaviour = "The game scripts' plain macros::THROW_ITEM (no offset: 167 scripts, most of them the air throws) let the item go from where it is in the hand: Peach's Vegetable thrown down in the air leaves 3.3 forward and 5.4 up of her (pt_peach_item_air_r 607), Kirby's bomb thrown up out of a flap 0.9 above ours (pt_kirby_item_flick 661)"
+ours = "The item leaves from the held item's place as ours keeps it (the hand's place is not modelled for every item: ult.item.air-throw-place), up to 8 off the game's; its speed is the game's, so it flies the same path shifted (the down throw's bounce 3 ticks late). Link's bomb keeps its traced up smash place (0.221, 23.046)."
+reason = "the held item's place in the hand (its have joint per fighter and motion) is not read; the speeds, the motions and the fighter's statuses are what the playtest notes were about"
+scenarios = ["ultimate/pt_peach_item_air_r", "ultimate/pt_peach_item_air_l", "ultimate/pt_peach_item_air2", "ultimate/pt_peach_item_air3", "ultimate/pt_peach_item_ground", "ultimate/pt_kirby_item_hold", "ultimate/pt_kirby_item_flick"]
+
+[[divergence]]
+id = "ult.younglink.bomb-owner-fall"
+behaviour = "Young Link's bomb thrown straight up falls back through him and goes off on the floor (pt_younglink_bomb_up 732, at 1.66)"
+ours = "It goes off on his head as it comes down (724: the proximity test counts its owner five ticks after the throw, the rule the bomb dropped at his feet fits, sp_younglink_bomb 626), and he takes its blast"
+reason = "which of the owner's touches the game takes (the dropped bomb's at once, the falling one's not) is not read; one recording each"
+scenarios = ["ultimate/pt_younglink_bomb_up"]
+
+[[divergence]]
+id = "ult.item.throw-special-cancel"
+behaviour = "A special pressed in a light item's ground throw starts at the throw's 25th record: Young Link's and Toon Link's down special out of the C-stick forward bomb throw at 411 (pt_younglink_bomb_count, pt_toonlink_bomb_count; the press at 410)"
+ours = "The hand-ported ground throw runs to its motion's end (Young Link's at 420, Toon Link's at 413) before the special starts"
+reason = "the throw's cancel frame (its CancelModule enable) is not read for the ground throw's hand port"
+scenarios = ["ultimate/pt_younglink_bomb_count", "ultimate/pt_toonlink_bomb_count"]
+
+[[divergence]]
+id = "ult.tantan.spring-shape"
+behaviour = "Min Min's springs between her shoulder and each fist are the game's simulated chain. In a fast swing (the smashes, the up special, a turning grab pull) they sag, bend and trail behind the fist."
+ours = "laid straight from the shoulder1 joint to the fist, the simulated links spread evenly, the coil thinned by the stretch parameters (claim ult.tantan.spring-lay). The grab's pull ropes keep their own catch clips."
+reason = "the lasso's chain physics is native code (not read); a straight span shows the spring where the game has one, at no sim cost (DESIGN 2.1)"
+scenarios = []
+
+[[divergence]]
+id = "ult.tantan.extra-sounds"
+behaviour = "In sp_tantan_w48c_air1 the game plays no vc_tantan_punch_06 at 1197 (the back air's twist landing) and no se_tantan_attack02_catch at 1628 (the Megawatt air punch's landing). Ours plays both."
+ours = "both are fighter scripts' sounds on statuses the sim reaches a record or more off the game's (the landing after an arm in the air)"
+reason = "found by ult_sndcmp after the weapon sounds were fixed (PT1230b ULT-MINMIN); not traced to a cause in the time"
+scenarios = []
+
+[[divergence]]
+id = "ult.tantan.behind-after-landing"
+behaviour = "sp_tantan_w45b_air 1051: an A press with the stick behind her (stick -1, facing +1), on the record LANDING_LIGHT gives way to ATTACK_WAIT, is the behind left arm in the game (attack_legs_long_start_lb, the fist going -x)"
+ours = "the forward one (attack_legs_long_start_l): the arm reaches away from the game's side. Found by the reach check of PT1230b ULT-MINMIN (playtest minmin-fox 6)"
+reason = "not traced in the time (the stick's side read on the landing's last record); the suite compares the scenario to 377"
+scenarios = ["ultimate/sp_tantan_w45b_air"]
+
+[[divergence]]
+id = "ult.tantan.arm-swap-look"
+behaviour = "Min Min's arm swap in the game's frames (sp_tantan_w48c_air2 340 .. 347): the right arm keeps the old fist on the press's record and shows the new one from the next. The new fist looks a little larger for a few records (the playtest's 'slight model tweak')."
+ours = "the new fist shows on the press's record. Its flash (tantan_change_flash_wep*, now asked: claim ult.tantan.arm-swap-fx) draws larger and brighter than the game's at 342, and the fist keeps its size"
+reason = "the arm's model follows the kind the sim sets on the press (tantan_arm_vis); the game's C++ (set_punch_kind and what calls it) is not read, and the size change was not measured (PT1230b ULT-MINMIN)"
+scenarios = ["ultimate/sp_tantan_w48c_air2"]
+
+[[divergence]]
+id = "ult.vfx.buddy-nair-arcs"
+behaviour = "In Banjo & Kazooie's neutral air, thick yellow-orange arcs (BUDDY_AIR_N arc1 / arc2, ef_buddy_arc00 on the cone mesh p_packunatkairn_arc1) circle Kazooie in the screen plane through the spin (sp_buddy_nrm_nair 452 .. 485)"
+ours = "the arcs are made, placed and turned as the game's (the drawn mesh spans the same 20 x 20 units about Kazooie, facing the camera; the set axes ex (0,-1,0) ey (0,0,1)), but only the ends of the C show, at 452; from 456 on nothing shows"
+reason = "the first sampler is clamped on both axes (0x9F8 / 0x9F9 = 2 / 2) and scrolls v 0.75 a frame from offset -1.75, so arc00's alpha band crosses the arc in about three frames. Repeated (SM_ULTFX_WRAP0SHARED=1, the rule before claim ult.vfx.sampler0-clamp-own) the arcs show through the whole spin, close to the game's, but that rule breaks Yoshi's arcs, which have the same sampler bytes with a slow scroll (-0.08). No rule that tells the two apart is known (ULT-BANJO, playtest 2026-12-30 banjo 4)"
+scenarios = ["ultimate/sp_buddy_nrm_nair"]
+
+[[divergence]]
+id = "ult.brave.spark-victim-pose"
+behaviour = "Fox hit by the Zap's spark while already in damage shows damage_air_1 frozen (anim rate 0) through the spark's electric stop (sp_brave_pt_s2 322 .. 349)"
+ours = "damage_elec at rate 1; the spark's box records differ in its hit list"
+reason = "the frozen pose of a hit in hitlag on a victim already in DAMAGE is not modelled; the knockback and the stop's length are the game's (2026-12-30 playtest, Hero notes 2 / 4)"
+scenarios = ["ultimate/sp_brave_pt_s2"]
+
+[[divergence]]
+id = "ult.brave.fireball-l-graze"
+behaviour = "Kafrizz's ball hits Fox one record after its box first overlaps his tail hurtbox by 0.2 (sp_brave_pt_n3 459)"
+ours = "the hit at 458, the first overlap; the burst and later places follow one record early"
+reason = "the game's test for that graze is not found (no sweep, previous place or hurtbox lag rule explains the three samples); recorded, not fitted"
+scenarios = ["ultimate/sp_brave_pt_n3"]
+
+[[divergence]]
+id = "ult.brave.fall-air-speed"
+behaviour = "Hero running off the stage's edge into FALL keeps 1.01 (air_speed_x_stable) with the stick held (sp_brave_pt_hi 1022 ..)"
+ours = "the control's stable speed is 0.909 (0.9 x) and the speed brakes by air_brake_x"
+reason = "where the 0.9 comes from in our control setup is not found; outside the playtest's notes, not chased"
+scenarios = ["ultimate/sp_brave_pt_hi"]
+
+[[divergence]]
+id = "ult.brave.zap-looks"
+behaviour = "The Zap's spark is a purple bolt across to the target and a yellow flash at him; the Kazap shows a large yellow ring over Hero (630), lightning from above (650) and a wide horizontal golden swirl (690)"
+ours = "the spark set's lightning stands upright over the target with a glow 15 above him; the Kazap ring is missing and the swirl is a tilted ring with upright lines"
+reason = "the request lists match the game's (tools/ult_fxcmp.py on sp_brave_pt_s / s2); the weapon sets' axes (the spark's top joint) and the BRAVE_LIGHTNING* sets on the fitted mesh path are not fixed (2026-12-30 playtest, Hero note 4)"
+scenarios = ["ultimate/sp_brave_pt_s2"]

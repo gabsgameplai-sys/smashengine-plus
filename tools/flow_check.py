@@ -107,8 +107,13 @@ def main():
     p = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
     with open(os.path.join(base, "app.txt"), "w") as f:
         f.write(p.stdout)
-    if "play local: theme content" not in p.stdout:
-        print(f"skip: no local session started (no {a.games} game on this machine?)")
+    # (the app logs "game KEY: ..." for each game it opened; without one PLAY LOCAL still logs its theme content, then shows nothing:
+    # every frame stayed the white shell on a machine without the game's data, 2026-12-30)
+    missing = [g for g in a.games.split(",") if g and f"game {g}:" not in p.stdout]
+    if missing or "play local: theme content" not in p.stdout:
+        print(f"skip: no local session started (no {','.join(missing) or a.games} data on this machine?)")
+        if not a.keep:
+            shutil.rmtree(base, ignore_errors=True)
         return 77
     fails = []
     for l in p.stdout.splitlines():

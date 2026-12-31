@@ -1,0 +1,10 @@
+# edge: a dash at Fox, then Shadow Flare (side B) held 100 ticks (the charge's most) into him; the orbs that circle him (PT1230b, the playtest of 2026-12-30, sephiroth note 2). Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_edge_sflare_full.txt out.jsonl --ticks 900
+fighters edge fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+326 0 B -1 0
+426 0 - 0 0

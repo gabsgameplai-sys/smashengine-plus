@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include "ult_article.h"
 #include "ult_hash.h"
+#include "ult_hit.h"
 #include "ult_fighters.h"
 #include "ult_lua_int.h"
 #include "ult_status.h"
@@ -122,7 +123,12 @@ bool ult_is_limbo(const Entity *e) { return e->kind == SM_KIND_FIGHTER && ult_ce
 bool ult_body_unseen(const Entity *e)
 {
     s32 s = ult_cext(e)->status;
-    return ult_is_limbo(e) || (s == 0xF4 && !ult_cext(e)->xg_egg) || s == 0xE6 || s == 0xE9 || s == 0xEA || s == 0xEC;
+    // Yoshi's grab's victim in his mouth (CAPTURE_PULLED_YOSHI 0xF5 .. CAPTURE_DAMAGE_YOSHI 0xF7, ours the common CAPTURE_PULLED / WAIT / DAMAGE: divergence ult.yoshi.grab-tongue)
+    // to the throw's release (THROWN), and Egg Lay's after the swallow (CAPTURE_YOSHI 0xF3 with FIGHTER_INSTANCE_WORK_ID_FLAG_CAPTURE_YOSHI): the game draws neither
+    // (Eden, sp_yoshi_nrm_grab_f 480 .. 520, sp_yoshi_nrm_grab_u 535 .. 543 hidden, 547 shown; sp_yoshi_egg_lay 395 .. 407; claim ult.yoshi.grab-hidden). The playtest
+    // 2026-12-30's "the victim is not correctly hidden when Yoshi grabs the victim and puts him in his mouth" (yoshi-fox note 6)
+    const bool mouth = ult_cext(e)->mouth_held && (s == UST_CAPTURE_PULLED || s == UST_CAPTURE_WAIT || s == UST_CAPTURE_DAMAGE || s == UST_THROWN);
+    return ult_is_limbo(e) || (s == 0xF4 && !ult_cext(e)->xg_egg) || s == 0xE6 || s == 0xE9 || s == 0xEA || s == 0xEC || mouth || (s == 0xF3 && ult_yoshi_swallowed(e));
 }
 
 // FIGHTER_ELEMENT_INSTANCE_WORK_ID_FLAG_ENABLE_CHANGE (0x200000E0): the fighter's C++ raises it while the other form can take over; the down special's check

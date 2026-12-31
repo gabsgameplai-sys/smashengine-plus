@@ -527,6 +527,15 @@ static int n_c_item_throw_fb_kind(UltVm *vm)
     vm->x[0] = (sx != 0.0F && (sx > 0.0F) != (e->posture.facing > 0.0F)) ? 1 : 0;
     return 0;
 }
+// ref: ControlModule::item_light_throw_air_fb_kind(boma): the air throw's FB (ITEM_LIGHT_THROW_AIR_FB, no flick) is the back throw only for the stick back past the air throw's
+// stick (pt_peach_item_air3: back at 0.375 is item_light_throw_air_f, at 0.433 _b; the same threshold as ult_cmd.c's ULT_ITEM_AIR_STICK; claim ult.item.air-throw-press)
+static int n_c_item_throw_air_fb_kind(UltVm *vm)
+{
+    NEED_ENT(vm);
+    const Entity *e = E(vm);
+    vm->x[0] = ult_cext(e)->pad.stick[0] * (f32)e->posture.facing <= -0.4F ? 1 : 0;
+    return 0;
+}
 // ref: MotionModule::is_end_2nd(boma): the second layer's motion has played to its end (a looping one never ends); AttackAir's main changes the jump's JUMP_AERIAL_MOTION_2ND to the fall
 // on it (pt_djair_mewtwo 426: kinetic 20 when jump_aerial_f's 53 frames are out; claim ult.kinetic.jump-aerial-motion-2nd)
 static int n_m_is_end_2nd(UltVm *vm)
@@ -866,8 +875,10 @@ static int n_w_set_customize_no(UltVm *vm)
     }
     return 0;
 }
-// ref: ControlModule::special_s_turn(boma): how the side special's stick sits against the facing: 2 = held the other way (Terry's side special in the air then starts the status 494, sp_dolly_air 547:
-// stick +1 with facing -1), 1 = forward, 0 = in the dead zone (0.3); claim ult.special.s-turn
+// ref: ControlModule::special_s_turn(boma) -> COMMAND_TURN_LR: the side the side special's stick points to in the world (1 LEFT, 2 RIGHT, 0 in the 0.3 dead zone), not against the
+// facing: the status code compares it with lr itself (lua2cpp_dolly SPECIAL_S pre @29fc0: lr -1 and RIGHT, or lr 1 and LEFT, is Crack Shoot's SPECIAL_B 494; lua2cpp_jack's gun escape: lr -1
+// and LEFT is ESCAPE_F). The answer "1 = toward the facing" matched sp_dolly_air 547 (facing -1, stick +1) only by the facing being left: Terry facing right took the stick toward him
+// for Crack Shoot and away for Burn Knuckle (playtest 2026-12-30 Terry note 1). Claim ult.special.s-turn
 // ref: FighterControlModuleImpl::get_special_s_turn / get_attack_s3_turn / get_attack_s4_turn(boma) -> COMMAND_TURN_LR (0 none, 1 left, 2 right): the side input's direction while the stick is past the dead
 // zone; Min Min's code compares it with the facing (fn_4efb0: facing left and RIGHT, or facing right and LEFT, is a turn = the BEHIND arm motions; claim ult.tantan.turn-command)
 static int n_c_turn_command(UltVm *vm)
@@ -875,13 +886,6 @@ static int n_c_turn_command(UltVm *vm)
     NEED_ENT(vm);
     f32 sx = ult_cext(E(vm))->pad.stick[0];
     vm->x[0] = sx > 0.3F ? 2 : sx < -0.3F ? 1 : 0;
-    return 0;
-}
-static int n_c_special_s_turn(UltVm *vm)
-{
-    NEED_ENT(vm);
-    f32 sx = ult_cext(E(vm))->pad.stick[0];
-    vm->x[0] = sm_absf(sx) <= 0.3F ? 0 : (sx > 0.0F) == (E(vm)->posture.facing > 0) ? 1 : 2;
     return 0;
 }
 // ref: GroundModule::select_cliff_hangdata(boma, index): the ledge catch box set for the status (vl.prc cliff_hang_data[index]; ult_cliff.c find_ledge)
@@ -1668,9 +1672,32 @@ static Entity *pk_thunder_link(UltVm *vm)
     return ult_article_pkthunder_link(W(vm), E(vm));
 }
 // ref: LinkModule::is_link(boma, link no): a link of that number is up. Steve's minecart is link 0x1c (the cart made and not gone: claim ult.pickel.cart-link); the rest are none
+// The fighter in TRAIL_REBOUND is linked to the Sora that sent it there (LINK_NO_TRAIL_REBOUND; status_TrailRebound's main links it to IW_INT_TRAIL_REBOUND_OBJECT_ID and its
+// loop leaves for WAIT / FALL once the link is gone): taken as held while that Sora is in play (claim ult.trail.counter; the game's unlink by the parent is not read)
+static bool trail_rebound_link(UltVm *vm)
+{
+    bool ok, ok2;
+    const u32 ln = ult_lua_cval("FIGHTER_LINK_NO_TRAIL_REBOUND", &ok), st = ult_lua_cval("FIGHTER_STATUS_KIND_TRAIL_REBOUND", &ok2);
+    if (!ok || !ok2 || (u32)vm->x[1] != ln || ult_cext(E(vm))->status != (s32)st) return false;
+    s32 id = 0;
+    if (!ult_wk_get_int(ult_cext(E(vm)), ult_lua_cval("FIGHTER_INSTANCE_WORK_ID_INT_TRAIL_REBOUND_OBJECT_ID", &ok), &id) || !ok) return false;
+    const s32 i = (s32)((u32)id - 0x50000001u);
+    return i >= 0 && i < W(vm)->nentities && W(vm)->entities[i].kind == SM_KIND_FIGHTER && W(vm)->entities[i].game == SM_GAME_ULTIMATE;
+}
+// ref: LinkModule::link(boma, link_no, object_id) -> bool: TRAIL_REBOUND's link to Sora holds (trail_rebound_link); the other links are not modelled (the thrown star's article)
+static int n_link_link(UltVm *vm)
+{
+    NEED_ENT(vm);
+    bool ok;
+    const u32 ln = ult_lua_cval("FIGHTER_LINK_NO_TRAIL_REBOUND", &ok);
+    if (ok && (u32)vm->x[1] == ln) vm->x[0] = 1;   // (the others keep the old no-op's register, as before)
+    return 0;
+}
+
 static int n_link_is_link(UltVm *vm)
 {
     NEED_ENT(vm);
+    if (trail_rebound_link(vm)) { vm->x[0] = 1; return 0; }
     vm->x[0] = vm->x[1] == 0x1c && ult_pickel_is(W(vm), E(vm)) && pk_cart_of(W(vm), E(vm)) != NULL;
     if (vm->x[1] == 3 && ult_tread_linked(W(vm), E(vm))) vm->x[0] = 1;   // (LINK_NO_CONSTRAINT: the tread jump rides the stomped fighter; ult_tread.c)
     bool ok;
@@ -1716,10 +1743,21 @@ static int n_link_send_event_parents(UltVm *vm)
 // the held fighter leaves as a star (SWALLOWED_THROWN_STAR, sp_kirby_copy_mario 433). Claim ult.kirby.star-spit
 void ult_special_star_shot(World *w, Entity *kirby);
 void ult_ridley_rush_event(World *w, Entity *ridley);
+bool ult_brave_link_event(World *w, Entity *owner, u64 kind);
+static u64 g_brave_event_obj;   // Hero's Kazap: the event object the bolts answered (LinkEvent::store_l2c_table hands the answer back), 0 none
+static bool g_brave_event_reached;
 static int n_link_send_event_nodes(UltVm *vm)
 {
     NEED_ENT(vm);
     const UltExt *x = ult_cext(E(vm));
+    if (vm->x[2] && !strcmp(ult_char(W(vm), E(vm))->base.name, "brave")) {   // (Kazap asks its bolts, then takes them away: ult_ft_brave_art_spell.inc ult_brave_link_event, claim ult.brave.lightning-reach)
+        const u64 k = a64_rd64(vm, vm->x[2] + 8);
+        if (k == 0x170f3942d7ull || k == 0x1e72e7f68eull) {
+            g_brave_event_reached = ult_brave_link_event(W(vm), E(vm), k);
+            g_brave_event_obj = vm->x[2];
+            return 0;
+        }
+    }
     if (vm->x[2]) ult_demon_link_event(W(vm), E(vm), a64_rd64(vm, vm->x[2] + 8), a64_rd64(vm, vm->x[2] + 16));   // (Kazuya's hold: the held fighter's motion, the throw; 55g)
     if (vm->x[2]) { extern void ult_diddy_cling_event(World * w, Entity * e, u64 kind, u64 motion); ult_diddy_cling_event(W(vm), E(vm), a64_rd64(vm, vm->x[2] + 8), a64_rd64(vm, vm->x[2] + 16)); }   // (Monkey Flip's scratch and kick, claim ult.diddy.cling-attack)
     ult_ridley_rush_event(W(vm), E(vm));   // (Space Pirate Rush's catch loop tells the victim to go on: ult.ridley.rush)
@@ -3571,7 +3609,7 @@ static int n_art_is_generatable(UltVm *vm)
         vm->x[0] = !ult_pikmin_party_full(W(vm), E(vm));   // (a free place in the party of three: claim ult.pikmin.party-full)
         return 0;
     }
-    vm->x[0] = !ult_article_exists(W(vm), E(vm), (s32)vm->x[1]);
+    vm->x[0] = !ult_item_pull_blocked(W(vm), E(vm), (s32)vm->x[1]);   // (Young / Toon Link's bombs: generatable but for one in the hand, ult_item_pull_blocked)
     return 0;
 }
 
@@ -4333,6 +4371,26 @@ static int n_s_change_status_request(UltVm *vm)
 {
     NEED_ENT(vm);
     ult_request_status(E(vm), (s32)vm->x[1]);
+    // Sora's Counterattack sends its attacker into TRAIL_REBOUND from SPECIAL_LW_REBOUND's main (the request on the attacker's accessor): the change is taken in that tick through
+    // the attacker's hit stop, which it ends (sp_trail_counter 354: Fox's hitlag 6 -> 0, TRAIL_REBOUND frame 0; claim ult.trail.counter)
+    bool ok;
+    const s32 trb = (s32)ult_lua_cval("FIGHTER_STATUS_KIND_TRAIL_REBOUND", &ok);
+    if (ok && (s32)vm->x[1] == trb && E(vm)->kind == SM_KIND_FIGHTER) {
+        UltExt *x = ult_ext(E(vm));
+        x->stop_hit = x->stop_hit_total = x->stop_damage = 0;
+        x->stopped = 0;
+    }
+    return 0;
+}
+// ref: MotionModule::set_frame_sync_anim_cmd(boma, f32 frame, bool, bool, bool): the motion jumps to the frame with its scripts brought along. Only Sora's
+// counter strike out of a reflected weapon is modelled (SPECIAL_LW_ATTACK from rebound_attack_start_frame 4: sp_trail_counter_laser 352, claim ult.trail.counter);
+// the other callers stay as before (no jump) until a recording checks them
+static int n_m_set_frame_sync(UltVm *vm)
+{
+    NEED_ENT(vm);
+    UltExt *x = ult_ext(E(vm));
+    const UltMotionDef *m = ult_motion_def(W(vm), E(vm), x->motion);
+    if (m && !strcmp(ult_char(W(vm), E(vm))->base.name, "trail")) ult_change_motion(W(vm), E(vm), m->kind, a64_f(vm, 0), x->rate);   // (the game script brought to the frame: the strike's boxes of frame(7) at the third record, 354)
     return 0;
 }
 // ref: MotionModule::set_frame(boma, f32 frame, bool): the playing motion jumps to that frame
@@ -4563,6 +4621,10 @@ static int n_linkevent_table(UltVm *vm)
 {
     u64 t = ult_lua_linkevent_table(vm);
     if (!t) return a64_fault(vm, "link event table");
+    if (g_brave_event_obj && vm->x[0] == g_brave_event_obj) {   // (the stored event of Kazap's question: its answer under 0x7ad7b88f7, which SPECIAL_S_ATTACK3's loop reads)
+        ult_lua_table_set_bool(vm, t, 0x7ad7b88f7ull, g_brave_event_reached);
+        g_brave_event_obj = 0;
+    }
     wrv(vm, vm->x[8], L2C_TABLE, t);
     return 0;
 }
@@ -5307,7 +5369,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind33FighterCutInManager__is_play_implEPNS_19FighterCutInManagerE", n_zero },
     { "_ZN3app8lua_bind52FighterKineticEnergyController__get_accel_x_add_implEPNS_30FighterKineticEnergyControllerE", n_m_zero_f },
     { "_ZN3app8lua_bind26PostureModule__pos_2d_implEPNS_26BattleObjectModuleAccessorE", n_p_pos_2d },
-    { "_ZN3app8lua_bind34ControlModule__special_s_turn_implEPNS_26BattleObjectModuleAccessorE", n_c_special_s_turn },
+    { "_ZN3app8lua_bind34ControlModule__special_s_turn_implEPNS_26BattleObjectModuleAccessorE", n_c_turn_command },
     { "_ZN3app13GroundUtility18get_degree_gravityERKN3phx8Vector3fEf", n_m_zero_f },
     { "_ZN3app17SlopeModuleSimple13gravity_angleERKNS_26BattleObjectModuleAccessorE", n_m_zero_f },   // (the slope under a ride: flat stages only so far)
     { "_ZN3app26FighterSpecializer_Inkling11get_ink_maxERNS_7FighterE", n_inkling_ink_max },
@@ -5422,6 +5484,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind30CaptureModule__thrown_cut_implEPNS_26BattleObjectModuleAccessorEbb", n_misc_nop },
     { "_ZN3app8lua_bind25StopModule__is_other_implEPNS_26BattleObjectModuleAccessorE", n_zero },
     { "_ZN3app8lua_bind24StopModule__is_item_implEPNS_26BattleObjectModuleAccessorE", n_zero },   // (no item stop: wave 48a)
+    { "_ZN3app8lua_bind32StopModule__is_special_stop_implEPNS_26BattleObjectModuleAccessorE", n_zero },   // (no special stop kind modelled: Sora's Counterattack asks it, PT1230b)
     { "_ZN3app8lua_bind35CaptureModule__update_node_pos_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },   // (wave 28a: Egg Lay's victim, CAPTURE_YOSHI)
     { "_ZN3app11FighterUtil19adjust_butterflynetERNS_26BattleObjectModuleAccessorE", n_misc_nop },
     { "_ZN3app8lua_bind50CaptureModule__capture_to_catch_node_pos_diff_implEPNS_26BattleObjectModuleAccessorE", n_capture_pos_diff },
@@ -5520,6 +5583,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind21ShakeModule__req_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40EibRKNS3_8Vector2fEffbb", n_shake_nop },
     { "_ZN3app8lua_bind32ShakeModule__set_scale_kind_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ef", n_shake_nop },
     { "_ZN3app8lua_bind27ShakeModule__stop_kind_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40E", n_shake_nop },
+    { "_ZN3app8lua_bind32ShakeModule__req_time_scale_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40EibRKNS3_8Vector2fEffbbif", n_shake_nop },   // (TRAIL_REBOUND's shake by the absorbed power)
     { "_ZN3app8lua_bind32ShakeModule__disable_offset_implEPNS_26BattleObjectModuleAccessorE", n_shake_nop },   // (w26e: Kirby's EAT_WAIT)
     { "_ZN3app24FighterSpecializer_Kirby10copy_setupERNS_21FighterModuleAccessorEiNS_11FighterKindEbb", n_kirby_copy_setup },
     { "_ZN3app24FighterSpecializer_Kirby13get_copy_kindERKNS_21FighterModuleAccessorE", n_kirby_get_copy_kind },
@@ -5527,7 +5591,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app16sv_battle_object8entry_idEj", n_sv_bo_entry_id },
     { "_ZN3app17LinkEventStarShot13new_l2c_tableEv", n_linkevent_table },   // (Kirby's star spit event)
     { "_ZN3app8lua_bind37LinkModule__get_parent_sum_speed_implEPNS_26BattleObjectModuleAccessorEii", n_link_parent_sum_speed },
-    { "_ZN3app8lua_bind21LinkModule__link_implEPNS_26BattleObjectModuleAccessorEij", n_misc_nop },   // (the thrown star links the star article: not modelled)
+    { "_ZN3app8lua_bind21LinkModule__link_implEPNS_26BattleObjectModuleAccessorEij", n_link_link },   // (the thrown star links the star article: not modelled; TRAIL_REBOUND's link to Sora)
     { "_ZN3app8lua_bind23LinkModule__unlink_implEPNS_26BattleObjectModuleAccessorEi", n_misc_nop },
     { "_ZN3app8lua_bind48LinkModule__adjust_model_constraint_posture_implEPNS_26BattleObjectModuleAccessorEPKN3phx8Vector3fES6_", n_misc_nop },
     { "_ZN3app8lua_bind60FighterMotionModuleImpl__end_frame_from_hash_kirby_copy_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40E", n_m_end_frame_from_hash_kirby_copy },
@@ -5583,6 +5647,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app25FighterSpecializer_ELight22kirby_esword_update_lrERNS_21FighterModuleAccessorE", n_misc_nop },   // (the same turn: the ground module follows the new lr)
     { "_ZN3app8lua_bind35MotionModule__set_next_no_comp_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },   // (the end of a behind arm turns him round and asks the next motion not to blend: Min Min, sp_tantan_side 556; claim ult.tantan.attack-reverse)
     { "_ZN3app8lua_bind31MotionModule__set_rate_2nd_implEPNS_26BattleObjectModuleAccessorEf", n_misc_nop },
+    { "_ZN3app8lua_bind30MotionModule__set_link_no_implEPNS_26BattleObjectModuleAccessorEi", n_misc_nop },   // (the link a motion follows: TRAIL_REBOUND's; no linked motion is modelled)
     { "_ZN3app8lua_bind44MotionAnimcmdModule__call_script_single_implEPNS_26BattleObjectModuleAccessorEiN3phx6Hash40Ei", n_m_call_script_single },
     { "_ZN3app7sv_math11vec2_lengthEff", n_sv_vec2_length },
     { "_ZN3app7sv_math14vec2_normalizeEff", n_sv_vec2_normalize },
@@ -5936,7 +6001,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind45ControlModule__item_light_throw_fb4_kind_implEPNS_26BattleObjectModuleAccessorE", n_c_item_throw_fb_kind },
     { "_ZN3app8lua_bind44ControlModule__item_light_throw_fb_kind_implEPNS_26BattleObjectModuleAccessorE", n_c_item_throw_fb_kind },
     { "_ZN3app8lua_bind49ControlModule__item_light_throw_air_fb4_kind_implEPNS_26BattleObjectModuleAccessorE", n_c_item_throw_fb_kind },
-    { "_ZN3app8lua_bind48ControlModule__item_light_throw_air_fb_kind_implEPNS_26BattleObjectModuleAccessorE", n_c_item_throw_fb_kind },
+    { "_ZN3app8lua_bind48ControlModule__item_light_throw_air_fb_kind_implEPNS_26BattleObjectModuleAccessorE", n_c_item_throw_air_fb_kind },
     { "_ZN3app8lua_bind25TurnModule__end_turn_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },
     { "_ZN3app8lua_bind27TurnModule__ry_reverse_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },   // (the model's y rotation turned over: the facing is the sim's own)
     { "_ZN3app8lua_bind35ArticleModule__motion_kind_2nd_implEPNS_26BattleObjectModuleAccessorEiNS_22ArticleOperationTargetE", n_art_motion_kind_2nd },
@@ -6043,7 +6108,7 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind32HitModule__set_status_joint_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40ENS_9HitStatusEi", n_misc_nop },
     { "_ZN3app8lua_bind28AreaModule__enable_area_implEPNS_26BattleObjectModuleAccessorEibi", n_misc_nop },
     { "_ZN3app8lua_bind26WorkModule__clear_all_implEPNS_26BattleObjectModuleAccessorENS_8WorkKindE", n_misc_nop },
-    { "_ZN3app8lua_bind42MotionModule__set_frame_sync_anim_cmd_implEPNS_26BattleObjectModuleAccessorEfbbb", n_misc_nop },
+    { "_ZN3app8lua_bind42MotionModule__set_frame_sync_anim_cmd_implEPNS_26BattleObjectModuleAccessorEfbbb", n_m_set_frame_sync },
     { "_ZN3app8lua_bind31AbsorberModule__set_status_implEPNS_26BattleObjectModuleAccessorEiNS_12ShieldStatusEi", n_absorber_set_status },
     { "_ZN3app8lua_bind29ArticleModule__set_frame_implEPNS_26BattleObjectModuleAccessorEif", n_art_set_frame },
     { "_ZN3app8lua_bind26ArticleModule__remove_implEPNS_26BattleObjectModuleAccessorEiNS_22ArticleOperationTargetE", n_art_remove },   // (as remove_exist: Corrin's status ends let the spear / dragon hand go with it; a nop left them on the stage for good when the move was cut short, PB-T-TETHER fuzz obj_stuck)
@@ -6060,8 +6125,6 @@ static const UltLuaNative kNat[] = {
     // (the parry's gold eyes, the same main: presentation only)
     { "_ZN3app8lua_bind33ModelModule__enable_gold_eye_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },
     { "_ZN3app8lua_bind34ModelModule__disable_gold_eye_implEPNS_26BattleObjectModuleAccessorE", n_misc_nop },
-    // (the parry's screen flash, just_shield_screen, after a GuardOff: presentation, drawn from the status by ult_vfx.c)
-    { "_ZN3app8lua_bind29EffectModule__req_screen_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ebbb", n_misc_nop },
     { "_ZN3app8lua_bind48ColorBlendModule__set_last_attack_direction_implEPNS_26BattleObjectModuleAccessorERKN3phx8Vector3fE", n_misc_nop },
     { "_ZN3app11FighterUtil18get_just_shield_seEi", n_just_shield_se },
     { "_ZN3app8lua_bind57ControlModule__set_special_command_life_count_extend_implEPNS_26BattleObjectModuleAccessorEh", n_misc_nop },
@@ -6143,7 +6206,6 @@ static const UltLuaNative kNat[] = {
     { "_ZN3app8lua_bind36AttackModule__set_power_mul_5th_implEPNS_26BattleObjectModuleAccessorEf", n_misc_nop },
     { "_ZN3app8lua_bind33WorkModule__set_customize_no_implEPNS_26BattleObjectModuleAccessorEii", n_w_set_customize_no },
     { "_ZN3app8lua_bind34DamageModule__set_damage_lock_implEPNS_26BattleObjectModuleAccessorEb", n_misc_nop },
-    { "_ZN3app8lua_bind32EffectModule__remove_screen_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ei", n_misc_nop },
     { "_ZN3app8lua_bind27EffectModule__set_rate_implEPNS_26BattleObjectModuleAccessorEjf", n_misc_nop },
     { "_ZN3app8lua_bind32EffectModule__set_rate_last_implEPNS_26BattleObjectModuleAccessorEf", n_misc_nop },   // (Inkling's ink charge status: the last effect's rate)
     { "_ZN3app8lua_bind27EffectModule__end_kind_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ei", n_misc_nop },

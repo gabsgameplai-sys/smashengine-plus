@@ -33,7 +33,7 @@
 #include "ui/ui.h"
 
 typedef enum ShellScreen { SHELL_HOME, SHELL_DEVICE, SHELL_ONLINE, SHELL_SETTINGS, SHELL_REPORT, SHELL_GAMES, SHELL_TROPHY, SHELL_ASSETS, SHELL_CONTROLS, SHELL_INRULE,
-                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
+                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE, SHELL_KEYS } ShellScreen;   // (SHELL_DEVICE: the controller page; SHELL_KEYS: the keyboard page)   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
 
 typedef enum ShellAction {
     SHELL_ACT_NONE,
@@ -214,19 +214,25 @@ typedef struct Shell {
     bool focus_hidden;           // the mouse is far from every stop: the focus (kept in `focus`) is not shown until a pad or key press
     f32 near_d;                  // this frame: the mouse's distance to the nearest stop
     s32 editing;                 // the text field being typed into (its stop), -1
-    // the device screen: the position it shows (ctlpos.h) and the device there now (input.h kind and index; found each frame)
+    // the controller page: the position it was opened on (ctlpos.h; CPOS_NONE: no device) and the device there now (input.h kind
+    // and index; found each frame); the stop to focus when it is next drawn (-1 none: the page's first)
     CtlPos dev_pos;
     s32 dev_kind, dev_index;
-    // the controller-name list (shell_names_popup): open, for which position, where (the box it hangs off: above it when `up`), the
+    s32 dev_refocus;
+    // the keyboard page's preview (dev: the driver's hold:KEYS step, captures): keys taken as held (ctlprofile.h CTLK_*) on top of
+    // the keyboard's
+    u32 keys_hold;
+    s32 keys_tab;                // the keyboard page's STICK ANGLES tab: 0 no modifier, 1 MOD X, 2 MOD Y
+    // the controller-name list (shell_names_popup): open, for which position, where (the box it hangs off: SHELL_NPOP_*), the
     // focused row, and whether it was opened by a pad or the keyboard (the focus shows)
     bool npop;
     CtlPos npop_pos;
     f32 npop_rect[4];
-    bool npop_up;
+    s32 npop_where;
     s32 npop_row;
     ShellCapture cap;            // the device screen's controller capture (shellcap.h): while on, a pad's buttons only light the live display
     bool pad_start;              // a pad's START this frame (shell_nav_start)
-    s32 bind_action;             // KEY_ACTIONS index awaiting a key, -1
+    s32 bind_action;             // KEY_BINDS index awaiting a key, -1
     s32 scroll;
     // the online pages (shell_online.c)
     ShellConnect conn;
@@ -257,9 +263,11 @@ typedef struct Shell {
 } Shell;
 
 void shell_init(Shell *sh, LocalSettings *ls);
-// The controller-name list (FRONTEND §3.10 "Controller names") for `pos`, hanging off `anchor` (above it when `up`, else below):
-// "-" (unset), the names, "+" (a new name: the device page with the name entry). Holds the shell's input while open.
-void shell_names_popup(Shell *sh, CtlPos pos, UiRect anchor, bool up);
+// The controller-name list (FRONTEND §3.10 "Controller names") for `pos` (CPOS_NONE: the controller page's own session),
+// hanging off `anchor` (SHELL_NPOP_BELOW it, ABOVE it, or BESIDE: to its right, its foot on the anchor's foot): "-" (unset), the
+// names, "+" (a new name: the controller page with the name entry). Holds the shell's input (the mouse too) while open.
+enum { SHELL_NPOP_BELOW, SHELL_NPOP_ABOVE, SHELL_NPOP_BESIDE };
+void shell_names_popup(Shell *sh, CtlPos pos, UiRect anchor, s32 where);
 void shell_open(Shell *sh, ShellScreen screen);
 void shell_close(Shell *sh);
 // An SDL event; true if the shell consumed it (while open it owns the keyboard and the mouse). The

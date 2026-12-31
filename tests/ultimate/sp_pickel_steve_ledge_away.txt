@@ -1,0 +1,8 @@
+# pickel: placed in the air at (90, 6) facing the stage, he falls onto Final Destination's right ledge; from 460 the stick held away from the stage: he lets go and falls, and does not catch the ledge again (the player's report of 2026-12-30, ULT-STEVE: the hand port's ledge statuses left no CLIFF_NO_CATCH_FRAME)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_ledge_away.txt out.jsonl --ticks 700
+fighters pickel fox
+stage end
+items off
+dummy 1
+place 400 0 90 6 -1
+460 0 - 1 0

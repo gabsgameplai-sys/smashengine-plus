@@ -772,6 +772,9 @@ static void yoshi_exit_common(World *w, Entity *e, s32 status, s32 next)
     if ((status == 0x35 || status == 0x37) && next == 0x39) {
         s8 vi = brawl_cext(e)->catch_victim;
         if (vi >= 0 && vi < w->nentities && w->entities[vi].game == SM_GAME_BRAWL && brawl_cext(&w->entities[vi])->status == 0x107) brawl_change_status(w, &w->entities[vi], 0x108);
+        // (another game's fighter goes into the mouth at the same point: out of sight as Capture_Wait_Yoshi's Visibility.setWhole(0) hides ours, to the throw's
+        // release. The playtest 2026-12-30, yoshi-fox note 7)
+        else if (vi >= 0 && vi < w->nentities && xg_held_by(w, &w->entities[vi]) == entity_index(w, e)) xg_hold_hide(w, &w->entities[vi], true);
     }
 }
 

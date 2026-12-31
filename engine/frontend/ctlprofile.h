@@ -75,14 +75,59 @@ typedef struct CtlTab {
 } CtlTab;
 
 // A keyboard layout's keys (a controller name's keyboard layout, ctlname.h): an SDL scancode per keyboard action (the app's
-// KEY_ACTIONS order: stick left, right, down, up, walk, A, B, jump, shield, grab, C left, right, down, up, START), 0 the half's
-// default key. Written as the file's [keys] table when any is set.
-#define CTLP_KEYS 15
+// KEY_BINDS order: stick left, right, down, up, walk, A, B, jump, shield, grab, C left, right, down, up, START, MOD X, MOD Y), 0
+// the default key. Written as the file's [keys] table when any is set.
+#define CTLP_KEYS 17
+
+// The stick keys' angles (2026-12-31, the keyboard page's STICK ANGLES; HayBox's Melee mode by default, src/modes/Melee20Button.cpp):
+// what the stick keys give, alone, with a modifier (MOD X, MOD Y), with the shield key, and with a modifier and a C-stick key (the
+// C keys pick fine angles while one modifier is held, and the C-stick stays neutral). Values in full tilts (1.0 a full tilt, the
+// rim; Melee's own units: x 80 is the GameCube pad's byte). Opposite keys held give 0 on that axis (neutral SOCD). With no
+// modifier a direction is a full tilt and a diagonal CTLA_DIAG (with the shield key and down, CTLA_SHIELD_DOWN). With MOD X or MOD
+// Y (not both: both held is neither) a direction is that modifier's HORIZONTAL or VERTICAL strength; a diagonal its DIAGONAL,
+// with the shield key its SHIELD entry (MOD Y's differs up and down), else with a C key that key's entry (C right over C up over
+// C left over C down when several are held, as HayBox). A diagonal is an angle from the horizontal (1..89 degrees, mirrored into
+// the quadrant the keys point at) and a strength (how far from the centre, 0.05..1); a HORIZONTAL or VERTICAL entry is a
+// strength only. The walk key scales the result. Each value is 0 for its default (ctlp_angle_default).
+enum {
+    CTLA_DIAG, CTLA_SHIELD_DOWN,
+    CTLA_X_HORIZ, CTLA_X_VERT, CTLA_X_DIAG, CTLA_X_SHIELD, CTLA_X_C_DOWN, CTLA_X_C_LEFT, CTLA_X_C_UP, CTLA_X_C_RIGHT,
+    CTLA_Y_HORIZ, CTLA_Y_VERT, CTLA_Y_DIAG, CTLA_Y_SHIELD_UP, CTLA_Y_SHIELD_DOWN, CTLA_Y_C_DOWN, CTLA_Y_C_LEFT, CTLA_Y_C_UP, CTLA_Y_C_RIGHT,
+    CTLA_COUNT
+};
+#define CTLA_DEG_MIN 100      // a diagonal's angle in hundredths of a degree
+#define CTLA_DEG_MAX 8900
+#define CTLA_STR_MIN 500      // a strength in ten-thousandths of a full tilt
+#define CTLA_STR_MAX 10000
+// The keys held, for ctlp_key_stick (bit order: the stick's four, walk, the modifiers, the shield key, the C-stick's four).
+enum {
+    CTLK_LEFT = 1u << 0, CTLK_RIGHT = 1u << 1, CTLK_DOWN = 1u << 2, CTLK_UP = 1u << 3, CTLK_WALK = 1u << 4, CTLK_MODX = 1u << 5,
+    CTLK_MODY = 1u << 6, CTLK_SHIELD = 1u << 7, CTLK_C_LEFT = 1u << 8, CTLK_C_RIGHT = 1u << 9, CTLK_C_DOWN = 1u << 10,
+    CTLK_C_UP = 1u << 11
+};
+
 typedef struct CtlProfile {
     char name[CTLP_NAME_MAX];
     CtlTab tab[CTLP_TABS];
     s16 keys[CTLP_KEYS];
+    s16 ang_deg[CTLA_COUNT];   // a diagonal's angle (hundredths of a degree), 0 the default (HORIZONTAL / VERTICAL: unused, 0)
+    s16 ang_str[CTLA_COUNT];   // its strength (ten-thousandths of a full tilt), 0 the default
 } CtlProfile;
+
+// An entry's file key ("diagonal", "modx_c_left", ...), its label on the keyboard page ("MOD X C LEFT"), whether it is a
+// strength only (a HORIZONTAL or VERTICAL), and its default (HayBox's Melee mode): angle (hundredths of a degree; 0 for a
+// strength only) and strength (ten-thousandths).
+const char *ctlp_angle_key(s32 e);
+const char *ctlp_angle_label(s32 e);
+bool ctlp_angle_is_strength(s32 e);
+void ctlp_angle_default(s32 e, s32 *deg, s32 *str);
+// An entry's angle and strength as the layout gives them (its default where unset or out of range).
+void ctlp_angle(const CtlProfile *p, s32 e, s32 *deg, s32 *str);
+// The main stick the keys held (CTLK_*) give, in full tilts (each axis -1..1; the walk key's lean, the layout's, applied), and
+// the entry it came from (CTLA_*; -1 a plain direction at a full tilt, -2 nothing: no stick key, or only opposite ones).
+s32 ctlp_key_stick(const CtlProfile *p, u32 held, f32 *x, f32 *y);
+// Whether the C-stick keys pick angles instead of moving the C-stick: exactly one modifier held.
+bool ctlp_key_cstick_taken(u32 held);
 
 // --- fields ---
 const char *ctlp_field_name(CtlField f);          // "buffer", ..., "map_a", ..., "deadzone", "rumble", "light_shield"

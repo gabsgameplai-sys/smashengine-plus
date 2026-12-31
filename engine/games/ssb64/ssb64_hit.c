@@ -1026,6 +1026,9 @@ static void rules_grab(World *w, Entity *e)
             }
             ssb64_proc_catch(w, e);
             if (tongue) xg_hold_carry(w, v, false);   // (held until the lay, the catch's own end or its let-go: no grab timer)
+            // (Yoshi's grab holds another game's fighter in his mouth, out of sight to the throw's release as his own victims: ssb64_attack.c yoshi_mouth;
+            // from the catch, not the pull's end. The playtest 2026-12-30, yoshi-fox note 7)
+            else if (ssb64_char(w, e)->base.kind == 6 || ssb64_char(w, e)->base.kind == 20) xg_hold_hide(w, v, true);
             return;
         }
         ssb64_proc_catch(w, e);
@@ -1461,6 +1464,9 @@ static bool xg_test_shield(World *w, Entity *vic, const XHit *x)
 
 static bool xg_test_hurt(World *w, Entity *vic, const XHit *x, u32 hurt)
 {
+    // A ghost (the entrance, ftCommonAppearInitStatusVars) is hit by nothing, as the game's own search skips it (ref:
+    // ftMainProcSearchHitAll): Melee's Jungle Japes Klaptrap hit SSB64 Captain Falcon's car entrance under the stage (tools/spawn_sweep.py)
+    if (ssb64_ext(vic)->is_ghost) return false;
     Hitbox hb;
     xg_decode(x, &hb);
     return in_range(w, NULL, &hb, vic) && test_hurt(w, NULL, &hb, vic, &vic->hit.hurt[hurt]);

@@ -25,6 +25,12 @@ def main():
     if not (arc and os.path.isfile(arc) and wua and os.path.exists(wua)):
         print("SKIP: needs $ULT_ARC and $SM4SH_WUA")
         return 77
+    # ultx prepares Ultimate's data.arc (ultprep.h): $ULTX, else the checkout's own build (a worktree has none until it's built)
+    ultx = os.environ.get("ULTX") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                  "tools", "import", "ultimate", "target", "release", "ultx")
+    if not os.access(ultx, os.X_OK):
+        print("SKIP: needs ultx (%s: set $ULTX, or build tools/import/ultimate)" % ultx)
+        return 77
     base = os.environ.get("ULTPREP_TEST_DIR") or None
     root = tempfile.mkdtemp(prefix="tools_mii_keys.", dir=base)
     try:

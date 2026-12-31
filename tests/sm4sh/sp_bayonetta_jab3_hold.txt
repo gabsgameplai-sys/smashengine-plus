@@ -1,0 +1,16 @@
+# Bayonetta's jab tapped twice, the third press held, facing away from Fox (playtest 2026-12-30 150843_bayonetta note 4: "after the third hit, if
+# you hold down the A button for the third hit of her jab, it also does that"): A at 380, 392, then 404 held to 520.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_bayonetta_jab3_hold.txt out.jsonl --ticks 620
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.5 0
+330 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+392 0 A 0 0
+394 0 - 0 0
+404 0 A 0 0
+520 0 - 0 0

@@ -1,0 +1,23 @@
+# wario: the side special left, a jump off at 350 (the riderless bike rolls on and stops), a walk to it, the side special next to it at 470, 560, 650, 740 and 830: SEARCH every time, the bike stays an item (claim ult.wario.bike-one; ULT-STEVE)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_wario_rebike_near.txt out.jsonl --ticks 900
+fighters wario fox
+stage end
+items off
+
+300 1 - -1 0
+340 0 B -1 0
+342 0 - 0 0
+350 0 X 0 0
+352 0 - 0 0
+420 0 - -0.5 0
+460 0 - 0 0
+470 0 B -1 0
+472 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0
+650 0 B -1 0
+652 0 - 0 0
+740 0 B -1 0
+742 0 - 0 0
+830 0 B -1 0
+832 0 - 0 0

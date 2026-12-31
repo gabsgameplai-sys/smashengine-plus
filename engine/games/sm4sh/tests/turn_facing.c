@@ -31,18 +31,17 @@
 static int s_fail;
 static bool s_verbose;
 
-// Known, not yet resolved (divergence sm4sh.anim.turn-blend-wait): three fighters that turn rather than mirror, whose Turn -> Wait blends
-// from Turn's last pose turned 180 degrees (claim sm4sh.anim.turn-blend, fitted to Fox and matching Meta Knight's Turn -> Walk) and still
-// stand far from where the body was on the blend's first ticks. No recording of their Turn -> Wait has been compared yet. Reported, not
-// failed; one that passes is reported too, so the list can shrink.
-static const char *const kKnown[] = { "metaknight stand", "yoshi stand", "miiswordsman stand" };
+// Known, not yet resolved: none. (Meta Knight's, Yoshi's and the Mii Swordfighter's Turn -> Wait were, while a turning fighter's blend
+// started from Turn's last pose turned 180 degrees; their recordings, movement_turnwait_*, show the game doesn't blend there: claim
+// sm4sh.anim.turn-blend.) A fighter listed here is reported, not failed; one that passes is reported too, so the list can shrink.
+static const char *const kKnown[] = { NULL };
 
 static bool known(const char *name, const char *way)
 {
     char k[64];
     snprintf(k, sizeof k, "%s %s", name, way);
     for (size_t i = 0; i < sizeof kKnown / sizeof kKnown[0]; i++)
-        if (!strcmp(kKnown[i], k)) return true;
+        if (kKnown[i] && !strcmp(kKnown[i], k)) return true;
     return false;
 }
 

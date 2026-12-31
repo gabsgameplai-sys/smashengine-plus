@@ -190,7 +190,7 @@ static bool fighter_box(const World *w, const struct HudView *v, s32 i, f32 out[
 // The player tag's head point (hudgame.h): `over` game units above the top of the fighter's head, its highest placed head hurtbox
 // (a capsule's world ends plus its radius; any hurtbox without a head one, the collision diamond's top without any), on the drawn (interpolated) position,
 // through the match camera at z 0.
-Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e, f32 over)
+Vec2 hudgame_head_point_mul(const World *w, const struct HudView *v, const Entity *e, f32 over, f32 mul)
 {
     const GameModule *gm = entity_game(w, e);
     const f32 s = gm && gm->unit_scale > 0.0F ? gm->unit_scale : 1.0F;
@@ -209,8 +209,13 @@ Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e
             top = fmaxf(top, t);
         }
     if (top < -1e29F) top = e->coll.diamond.top;
-    const Vec2 q = { p.x, p.y + (top + over) * s };
+    const Vec2 q = { p.x, p.y + (top * mul + over) * s };
     return v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
+}
+
+Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e, f32 over)
+{
+    return hudgame_head_point_mul(w, v, e, over, 1.0F);
 }
 
 static f32 s_dbg_fbox[16][4];   // (SM_HUD_FADE_DBG: the boxes drawn)

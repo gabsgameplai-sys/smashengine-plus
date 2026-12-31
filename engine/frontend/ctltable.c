@@ -227,9 +227,9 @@ const char *ctlt_button_default(s32 tab, CtlField f)
     case CTL_F_MAP_A: return "ATTACK";
     case CTL_F_MAP_B: return "SPECIAL";
     case CTL_F_MAP_X: case CTL_F_MAP_Y: return "JUMP";
-    case CTL_F_MAP_Z: return g == MGAME_SSB64 ? "GRAB (N64 R)" : g < 0 ? "GRAB (SSB64: ITS LAYOUT)" : "GRAB";
+    case CTL_F_MAP_Z: return g == MGAME_SSB64 ? "GRAB (N64 R)" : "GRAB";
     case CTL_F_MAP_L: return "SHIELD";
-    case CTL_F_MAP_R: return g == MGAME_SSB64 ? "SHIELD (N64 Z)" : g < 0 ? "SHIELD (SSB64: ITS LAYOUT)" : "SHIELD";
+    case CTL_F_MAP_R: return g == MGAME_SSB64 ? "SHIELD (N64 Z)" : "SHIELD";
     case CTL_F_MAP_DUP: return "TAUNT";
     case CTL_F_MAP_DDOWN: return g == MGAME_SSB64 ? "NOTHING" : "TAUNT";
     case CTL_F_MAP_DLEFT: case CTL_F_MAP_DRIGHT: return g == MGAME_SSB64 || g == MGAME_MELEE ? "NOTHING" : "TAUNT";

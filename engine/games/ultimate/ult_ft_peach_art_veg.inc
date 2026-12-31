@@ -87,20 +87,26 @@ static void p31_veg_status(World *w, Entity *e, s32 status)
     }
 }
 
-// the launch (ult_item_throw): the speed the first record shows, by the throw motion
+// the launch (ult_item_throw): item.prc's item_throw_data row of the throw motion (ult_item_throw_data), x scaled by 0.5635 and y by 0.7 of throw_item_speed_mul x
+// daikon_throw_speed_mul (Peach 0.963333 x 1.15). Read off the traces: the tilt (1.55216, 0.58950: sp_peach_veg 2.6 at 17 degrees), the forward smash (2.23057, 0.53861:
+// 3.64 at 11), the air forward (1.57487, 0.48778: fx sweep peach db_air, 2.6 at 14), the up and down smash throws (3.17948, -3.583: 4.1 and 4.62, sp_peach_veg2) and every
+// air throw of pt_peach_item_air_r / _l / air2 (the up ones 3.1 / 4.1 straight up, the down ones 3.3 / 4.62 straight down, the back ones along the turned facing). Before
+// (the playtest 2026-12-30 daisy-fox notes 1, 3) the air up, down and back throws fell to the tilt's (1.55, 0.59) and went forward. Claim ult.item.throw-data
 void ult_veg_launch(World *w, Entity *owner, Entity *e)
 {
     UltArticle *a = ult_art(e);
     const UltMotionDef *md = ult_motion_def(w, owner, ult_cext(owner)->motion);
     u64 k = md ? md->kind : 0;
     f32 lr = (f32)owner->posture.facing;
-    f32 vx = 1.5521647F, vy = 0.58949614F;   // item_light_throw_f (the tilt throw)
-    bool smash = k == H("item_light_throw_f4") || k == H("item_light_throw_air_f4");   // (the C-stick in the air is the air smash throw: (2.231, 0.539) at pt_peach_item_cs 438, the ground one's; claim ult.item.air-throw-cstick)
-    a->pkw[6] = 0;
-    if (smash) vx = 2.2305713F, vy = 0.53860766F;
-    if (k == H("item_light_throw_air_f")) vx = 1.5748733F, vy = 0.4877765F;   // (the air throw: fx sweep peach db_air 4378, claim ult.item.air-throw; the other air throws are not recorded)
-    if (k == H("item_light_throw_hi") || k == H("item_light_throw_hi4")) vx = 0.0F, vy = 3.17948F;   // (straight up: sp_peach_veg2 881)
-    if (k == H("item_light_throw_lw") || k == H("item_light_throw_lw4")) vx = 0.0F, vy = -3.583F, a->pkw[6] = 1;   // (down from 0.1 over the feet: on the floor in the record of the throw, sp_peach_veg2 1097)
+    f32 tsp = 2.6F, tang = 17.0F, sn, cs;
+    (void)ult_item_throw_data(w, owner, &tsp, &tang);
+    ult_sincos(tang * (ULT_PI / 180.0F), &sn, &cs);
+    const f32 m = ult_fp(w, owner, "throw_item_speed_mul") * ult_vl(w, owner, p31_vgroup(w, owner), "daikon_throw_speed_mul");
+    f32 vx = tsp * cs * 0.5635F * m, vy = tsp * sn * 0.7F * m;
+    if (sm_absf(vx) < 1.0e-5F) vx = 0.0F;
+    // the forward and back smash throws (on the floor and in the air: pt_peach_item_cs 438) hit and spin as the forward smash throw
+    bool smash = k == H("item_light_throw_f4") || k == H("item_light_throw_air_f4") || k == H("item_light_throw_b4") || k == H("item_light_throw_air_b4");
+    a->pkw[6] = k == H("item_light_throw_lw") || k == H("item_light_throw_lw4");   // (the floor's down throws: from 0.1 over the feet, on the floor in the record of the throw, sp_peach_veg2 1097)
     a->speed[0] = lr * vx;
     a->speed[1] = vy;
     // the thrown item's damage (a fit of the two traced throws; claim ult.peach.veg-damage)

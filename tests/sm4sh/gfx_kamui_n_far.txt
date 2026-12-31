@@ -1,0 +1,11 @@
+# Corrin's Dragon Fang Shot tapped from her spawn point with Fox far away (S4-CORRIN, the 2026-12-30 playtest's "the neutral special's ball
+# has no effects, it's invisible", 151223_corrin-fox note 1): the ball's whole flight and its end, for its effects against the game's frames.
+# Not a simulation test: a rendering reference (tools/sidebyside.py).
+#   probes/cemu/run_probe.py --fxlog auto tests/sm4sh/gfx_kamui_n_far.txt out.jsonl --ticks 520
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+393 0 B 0 0
+394 0 - 0 0

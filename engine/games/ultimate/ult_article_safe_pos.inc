@@ -11,7 +11,7 @@
 
 static const char *const kSafePosKinds[] = {
     "gekkouga_shuriken", "kamui_ryusensya", "link_bomb", "yoshi_tamago",   // (wave 53e: their sweep radius is the box size times the weapon's own scale, safepos_sweep_radius)
-    "bayonetta_specialn_bullet", "brave_explosion", "brave_flash", "buddy_bomb", "buddy_bullet", "daisydaikon", "diddy_peanuts_item", "duckhunt_clay", "edge_fire",
+    "bayonetta_specialn_bullet", "brave_explosion", "brave_fireball", "brave_flash", "buddy_bomb", "buddy_bullet", "daisydaikon", "diddy_peanuts_item", "duckhunt_clay", "edge_fire",
     "explosionbomb", "falco_blaster_bullet", "inkling_inkbullet", "krool_ironball", "link_boomerang", "link_bowarrow", "luigi_fireball", "mario_fireball",
     "master_arrow1", "murabito_bullet", "peachdaikon", "pfushigisou_leafcutter", "pickel_fire", "pickel_melt", "pit_bowarrow", "pitb_bowarrow", "pzenigame_water", "reflet_thunder",
     "rockman_metalblade", "samus_missile", "samus_supermissile", "samusd_missile", "samusd_supermissile", "snake_grenade", "szerosuit_paralyzer_bullet", "tantan_punch1", "tantan_punch2", "tantan_punch3",

@@ -821,6 +821,13 @@ bool app_effects_camera_shake(AppEffects *fx, const FSession *s, f32 dist_ref, f
     return vfx_camera_shake(&fx->vfx, g, &s->sim.world, dist_ref, out);
 }
 
+bool app_effects_camera_motion(AppEffects *fx, const FSession *s, f32 eye[3], f32 at[3], f32 *fovy_deg)
+{
+    if (!fx || !fx->have_match || !s || s->st.phase != SESSION_MATCH || !s->sim.assets) return false;
+    GameId g = s->sim.assets->stage_game;   // (the stage's game's units: a camera of another game's fighter on it is not drawn)
+    return vfx_camera_motion(&fx->vfx, g, &s->sim.world, eye, at, fovy_deg);
+}
+
 bool app_effects_camera_quake(AppEffects *fx, const FSession *s, f32 out[2])
 {
     out[0] = out[1] = 0.0F;

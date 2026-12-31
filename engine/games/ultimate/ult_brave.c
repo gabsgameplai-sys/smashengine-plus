@@ -12,6 +12,7 @@
 
 #define SP_MAX_ID 0x52u
 #define SP_ID 0x53u
+#define SPARK_PEND_ID 0x1100000Eu   // (the side special's spark target waiting for the next running frame: spark_store_apply)
 #define SPEED_ID 0x100000FCu   // Speed Up's ticks left: a work int of the sim's own
 #define POISON_ID 0x100000FBu   // Hocus Pocus' poison: ticks left, and the count to the next damage (0x100000FAu): work ints of the sim's own
 #define POISON_CTR_ID 0x100000FAu
@@ -84,9 +85,21 @@ void ult_brave_spawn(World *w, Entity *e)
 }
 
 // Each tick the fighter is not in a stop: the recovery clock (the match tick counts it: the first point comes at tick 60)
+static void spark_store_apply(Entity *e);
 void ult_brave_frame(World *w, Entity *e)
 {
     if (!is_brave(w, e)) return;
+    spark_store_apply(e);
+    {   // A KO's gauge: 0 from the first STANDBY record, full again from the first REBIRTH record (sp_brave_pt_hi2, @watch=f53: 94 at 871, 0 at 887 (STANDBY), 100 at 948 (REBIRTH);
+        // the probe's @sp hook sees no add_sp / set_sp call: the write is the fighter's C++; claim ult.brave.sp-rebirth)
+        const UltExt *cx = ult_cext(e);
+        if (cx->status == UST_STANDBY) (void)ult_wk_set_float(ult_ext(e), SP_ID, 0.0F);
+        else if (cx->status == UST_REBIRTH && cx->prev_status == UST_STANDBY && cx->status_frame <= 2) {   // (the first frames of the revival this hook runs on: it sees the status at its frame 2)
+            f32 mx = 0.0F;
+            if (!ult_wk_get_float(ult_ext(e), SP_MAX_ID, &mx) || mx <= 0.0F) mx = ult_param_hash(w, e, ult_hash40("param_private"), ult_hash40("sp_max"));   // (the spawn's own fill, ult_brave_spawn)
+            (void)ult_wk_set_float(ult_ext(e), SP_ID, mx);
+        }
+    }
     {   // Hocus Pocus' poison
         UltExt *px = ult_ext(e);
         s32 left = 0, ctr = 0;
@@ -802,4 +815,75 @@ f32 ult_brave_attack_up(const World *w, const Entity *e, bool blow)
     s32 left = 0;
     if (e->kind != SM_KIND_FIGHTER || !is_brave(w, e) || !ult_wk_get_int(ult_cext(e), ATKUP_ID, &left) || left <= 0) return 1.0F;
     return ult_param_hash(w, e, ult_hash40("param_special_lw"), ult_hash40(blow ? "attack_up_blow_mul" : "attack_up_attack_power_mul"));
+}
+
+// The spark's stored side waits for the fighter's next running frame (its status loop sees STORE_TARGET there, not in the hit's record or its stop): the spark stands
+// activate_wait_frame_* + 1 running frames after the hit's stop, 322 for the Zap's hit at 316 (stop to 318) and 690 for the Kazap's at 683 (stop to 686) in sp_brave_pt_s2, 334 for the
+// Zapple's at 330 (no stop) in sp_brave_pt_s. A status int no line of the side special uses (its ints end at 0x1100000D).
+static void spark_store_apply(Entity *e)
+{
+    UltExt *x = ult_ext(e);
+    s32 pend = 0;
+    if (x->stopped || !ult_wk_get_int(x, SPARK_PEND_ID, &pend) || !pend) return;
+    if (pend & 1) (void)ult_wk_set_flag(x, 0x2100000Du, true);   // FIGHTER_BRAVE_STATUS_SPECIAL_S_FLAG_STORE_TARGET_RIGHT
+    if (pend & 2) (void)ult_wk_set_flag(x, 0x2100000Eu, true);   // _LEFT
+    (void)ult_wk_set_int(x, SPARK_PEND_ID, 0);
+}
+
+// Zap / Zapple / Kazap's target: the status's CHECK_ATTACK line (fn_3730 of lua2cpp_brave, check_attack of SPECIAL_S_ATTACK1 / _ATTACK2 / _ATTACK3_APPEND) stores where the spark is to stand, once
+// STATUS_SPECIAL_S_FLAG_ENABLE_SPARK is up (the motion's game script) and the side's DECIDE flag is not: a fighter hit on that side (Kazap's append looks both ways, the others ahead) stores its
+// place (its Posture.pos at the hit) with priority 1, a nearer one of the same priority replacing it. The loop's fn_28ce0 then makes the spark activate_wait_frame_* frames on (sp_brave_pt_s2:
+// the Zap hits Fox at 316, its spark stands at Fox's 10, 0.01 at 322; the Kazap at 683 for a spark at 690 on Fox's 16.464, 2.257 of that record). The line reads the victim's module
+// (Hit.status, the shield log), which the interpreter's table does not carry: it is done here and the lua line is not run (claim ult.brave.spark-target). Items, enemies and shields are not modelled.
+bool ult_brave_check_attack(World *w, Entity *e, s32 victim, bool shield)
+{
+    if (e->kind != SM_KIND_FIGHTER || !is_brave(w, e)) return false;
+    const s32 st = ult_cext(e)->status;
+    if (st != 0x1E7 && st != 0x1E8 && st != 0x1EA) return false;
+    UltExt *x = ult_ext(e);
+    bool en = false;
+    (void)ult_wk_get_flag(x, 0x2100000Fu, &en);   // FIGHTER_BRAVE_STATUS_SPECIAL_S_FLAG_ENABLE_SPARK
+    if (!en || shield || victim < 0 || victim >= w->nentities || w->entities[victim].kind != SM_KIND_FIGHTER) return true;
+    const Vec3 me = e->posture.pos, vp = w->entities[victim].posture.pos;
+    for (s32 side = 1; side >= -1; side -= 2) {
+        if (st != 0x1EA && side != e->posture.facing) continue;
+        const bool right = side == 1;
+        const u32 decide = right ? 0x21000010u : 0x21000011u, store = right ? 0x2100000Du : 0x2100000Eu, prio = right ? 0x11000006u : 0x11000007u;
+        const u32 px = right ? 0x1000007u : 0x1000008u, py = right ? 0x1000009u : 0x100000Au;
+        bool dec = false, sto = false;
+        (void)ult_wk_get_flag(x, decide, &dec);
+        if (dec) continue;
+        if (right ? vp.x < me.x : me.x < vp.x) continue;   // (the side's half: right takes x >= Hero's, left x <= his)
+        s32 pend = 0;
+        (void)ult_wk_get_int(x, SPARK_PEND_ID, &pend);
+        (void)ult_wk_get_flag(x, store, &sto);
+        sto = sto || (pend & (right ? 1 : 2));
+        bool take = !sto;
+        if (sto) {
+            s32 pr = 0;
+            f32 ox = vp.x;
+            (void)ult_wk_get_int(x, prio, &pr);
+            (void)ult_wk_get_float(x, px, &ox);
+            const f32 dn = me.x - vp.x, dold = me.x - ox;
+            take = pr > 1 || (pr == 1 && (dn < 0.0F ? -dn : dn) < (dold < 0.0F ? -dold : dold));
+        }
+        if (!take) continue;
+        (void)ult_wk_set_int(x, SPARK_PEND_ID, pend | (right ? 1 : 2));   // (the flag itself from the next running frame: ult_brave_frame)
+        (void)ult_wk_set_int(x, prio, 1);
+        (void)ult_wk_set_float(x, px, vp.x);
+        (void)ult_wk_set_float(x, py, vp.y);
+    }
+    return true;
+}
+
+// Hero's own stop on Zap / Zapple / Kazap's hits: param_special_s hit_stop_mul_s / _m / _l (0.2, 0, 0.5) on the stop the hit gives him (sp_brave_pt_s2: 2 frames for the Zap's 5.0 box at 316,
+// none for the Zapple, 10 for the Kazap append's 4.0 at 640; claim ult.brave.zap-stop). 1 elsewhere.
+f32 ult_brave_hit_stop_mul(const World *w, const Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || !is_brave(w, e)) return 1.0F;
+    const s32 st = ult_cext(e)->status;
+    if (st == 0x1E7) return ult_vl(w, e, "param_special_s", "hit_stop_mul_s");
+    if (st == 0x1E8) return ult_vl(w, e, "param_special_s", "hit_stop_mul_m");
+    if (st == 0x1E9 || st == 0x1EA) return ult_vl(w, e, "param_special_s", "hit_stop_mul_l");
+    return 1.0F;
 }

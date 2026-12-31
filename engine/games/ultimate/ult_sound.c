@@ -11,6 +11,7 @@
 #include "ult_article.h"
 #include "ult_article_simple.h"
 #include "ult_audit.h"
+#include "ult_ft_tantan_art.h"
 #include "ult_game.h"
 #include "ult_sound_native.h"
 #include "ult_status.h"
@@ -249,20 +250,33 @@ void ult_sound_weapon(World *w, Entity *e)
     if (a->pending || a->snd_tick == w->tick + 1) return;
     a->snd_tick = w->tick + 1;
     ScriptThread *th = &e->scripts[ULT_SOUND_THREAD];
-    if (a->snd_motion != a->motion) {
+    // R7-U-HITFX (claim ult.r6.shizue-pot): Isabelle's pot breaking on the floor plays its STAY sound script's se_shizue_attackdash_03 (0x1781009bcb), not
+    // sound_burst's _02, though its effects are effect_burst's (the game's logs of sp_shizue_r6_sling_pot 661). Which the BURST status picks is not read;
+    // the floor break is the only BURST the port makes.
+    u64 smot = a->motion;
+    if (e->art.kind == ULT_WK_SHIZUE_POT && a->motion == ult_hash40("burst")) smot = ult_hash40("stay");
+    // PT1230b ULT-MINMIN (claim ult.tantan.fist-back-sound): Min Min's fist keeps its motion (attack_long / attack_short) through BACK, and the game plays
+    // sound_backlong / sound_backshort as it turns (se_tantan_attack0N_long_pull on the record of the turn: the sound logs of sp_tantan_side 362 / 506 and
+    // sp_tantan_w48c_air1 600 / 1200 / 1608); which call picks that script is not read, so the back motion's name stands in for the turn
+    if (e->art.kind >= ULT_WK_TANTAN_PUNCH1 && e->art.kind <= ULT_WK_TANTAN_PUNCH3 && a->status == ULT_WS_TM_PUNCH_BACK) {
+        if (a->motion == ult_hash40("attack_long")) smot = ult_hash40("back_long");
+        else if (a->motion == ult_hash40("attack_short")) smot = ult_hash40("back_short");
+    }
+    if (a->snd_motion != smot) {
         memset(th, 0, sizeof *th);
         const char *module, *agent;
         const UltChar *c = ult_article_agent(w, e, &module, &agent) ? ult_char(w, e) : NULL;
-        // R7-U-HITFX (claim ult.r6.shizue-pot): Isabelle's pot breaking on the floor plays its STAY sound script's se_shizue_attackdash_03 (0x1781009bcb), not
-        // sound_burst's _02, though its effects are effect_burst's (the game's logs of sp_shizue_r6_sling_pot 661). Which the BURST status picks is not read;
-        // the floor break is the only BURST the port makes.
-        u64 smot = a->motion;
-        if (e->art.kind == ULT_WK_SHIZUE_POT && a->motion == ult_hash40("burst")) smot = ult_hash40("stay");
         ScriptId sid = c ? ult_article_sound_script(c, ult_hash40(agent), smot) : 0;
+        if (c && !sid && smot != a->motion) {   // (the back scripts by their names: sound_backlong / sound_backshort; no motion of the list names them)
+            const u64 nm = ult_hash40(smot == ult_hash40("back_long") ? "sound_backlong" : "sound_backshort"), ag = ult_hash40(agent);
+            for (u32 i = 0; i < c->nasnd && !sid; i++)
+                if (c->asnd[i].agent == ag && c->asnd[i].name == nm) sid = c->asnd[i].script;
+        }
         if (sid) {
             const f32 r = a->rate > 0.0F ? a->rate : 1.0F;
-            script_start(th, sid, r, a->frame, false);
-            script_step(w, e, th, r, a->frame - 1.0F);
+            const f32 f0 = smot != a->motion ? 1.0F : a->frame;   // (the turn's script starts at its own first frame)
+            script_start(th, sid, r, f0, false);
+            script_step(w, e, th, r, f0 - 1.0F);
         }
     } else if (th->script && a->frame != a->snd_frame && !a->frozen) {
         f32 step = a->frame - a->snd_frame;
@@ -272,7 +286,7 @@ void ult_sound_weapon(World *w, Entity *e)
         }
         script_step(w, e, th, step, a->frame - 1.0F);
     }
-    a->snd_motion = a->motion;
+    a->snd_motion = smot;
     a->snd_frame = a->frame;
 }
 

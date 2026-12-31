@@ -79,6 +79,7 @@ void ctledit_begin(Shell *sh, CtlPos pos, CtlDevType type)
 bool ctledit_on(CtlPos pos) { return S.on && ctlpos_eq(S.pos, pos); }
 CtlProfile *ctledit_layout(void) { return &S.lay; }
 const char *ctledit_name(void) { return S.name; }
+CtlDevType ctledit_type(void) { return S.type; }
 
 void ctledit_touch(Shell *sh)
 {
@@ -161,8 +162,45 @@ static bool finish_entry(Shell *sh)
     return true;
 }
 
+static void delete_panel(Shell *sh, UiDrawList *dl)
+{
+    UiRect p = { 90.0F, 60.0F, 140.0F, 40.0F };
+    shw_frame(dl, p, shw_col(SHW_PANEL), shw_col(SHW_BAD));
+    char t[96];
+    snprintf(t, sizeof t, "DELETE %s?", S.name);
+    shw_text_fit(dl, p.x + 4.0F, p.y + 5.0F, p.w - 8.0F, 5.0F, shw_col(SHW_TEXT), t);
+    shw_text_fit(dl, p.x + 4.0F, p.y + 13.0F, p.w - 8.0F, 2.8F, shw_col(SHW_DIM), "EVERY LAYOUT OF IT GOES; CONTROLLERS WEARING IT SHOW + AGAIN");
+    if (shw_button(sh, dl, (UiRect){ p.x + p.w - 64.0F, p.y + 24.0F, 60.0F, 9.0F }, "CANCEL", true) || sh->back || sh->esc)
+        S.del = false, sh->back = sh->esc = false;
+    else if (shw_button(sh, dl, (UiRect){ p.x + 4.0F, p.y + 24.0F, 60.0F, 9.0F }, "CONFIRM DELETE", S.name[0] != 0)) {
+        char err[300];
+        if (ctln_delete(S.dir, S.name, err, sizeof err) != 0) shell_message(sh, err);
+        if (ctlpos_rename_all(&sh->ls->names, S.name, NULL)) settings_save(sh->ls);
+        S.changed = true, S.del = false;
+        relist();
+        S.name[0] = 0;
+        if (!ctlpos_valid(S.pos)) {   // (no device: on to the first name left)
+            char names[CTLN_MAX][CTLN_LEN];
+            if (ctlnames_list(sh, names, CTLN_MAX)) snprintf(S.name, sizeof S.name, "%s", names[0]);
+        }
+        load();
+    }
+}
+
+void ctledit_delete(Shell *sh)
+{
+    if (!S.name[0]) return;
+    S.del = true;
+    sh->focus = 0;
+}
+
 s32 ctledit_modal(Shell *sh, UiDrawList *dl)
 {
+    if (S.del && !S.entry) {
+        uidl_rect(dl, -200.0F, -200.0F, 720.0F, 580.0F, ui_rgba(0, 0, 0, 140));
+        delete_panel(sh, dl);
+        return 1;
+    }
     if (!S.entry) return 0;
     uidl_rect(dl, -200.0F, -200.0F, 720.0F, 580.0F, ui_rgba(0, 0, 0, 140));   // (the page dimmed under it)
     const UiRect p = { 85.0F, 40.0F, 150.0F, 58.0F };
@@ -207,7 +245,7 @@ s32 ctledit_modal(Shell *sh, UiDrawList *dl)
 void ctlscreen_open(Shell *sh)
 {
     need_dir();
-    S.back_to = sh->open && sh->screen == SHELL_DEVICE ? SHELL_DEVICE : SHELL_HOME;
+    S.back_to = sh->open && (sh->screen == SHELL_DEVICE || sh->screen == SHELL_KEYS) ? sh->screen : SHELL_HOME;
     if (!S.on || S.back_to == SHELL_HOME) ctledit_begin(sh, (CtlPos){ 0 }, S.on ? S.type : CTLD_GC);
     S.del = false;
     relist();
@@ -321,7 +359,6 @@ bool ctlw_pad(Shell *sh, UiDrawList *dl, UiRect r, CtlProfile *p, s32 tab)
 {
     shw_frame(dl, r, shw_col(SHW_PANEL), shw_col(SHW_FRAME));
     shw_sub(dl, r.x + 2.0F, r.y + 1.5F, 3.0F, shw_col(SHW_DIM), "LAYOUT");
-    shw_text_fit(dl, r.x + 6.0F + shw_sub_w("LAYOUT", 3.0F), r.y + 1.9F, r.w - 8.0F - shw_sub_w("LAYOUT", 3.0F), 2.4F, shw_col(SHW_FAINT), "EACH BUTTON'S ACTION: THIS COMPUTER, BEFORE THE WIRE");
     // the GameCube controller in the middle, the buttons in two columns round it (left: L and the D-pad; right: R, Z, the face
     // buttons and the C-stick, as they sit on the pad)
     const f32 colw = (r.w - 6.0F) * 0.36F, artw = r.w - 6.0F - 2.0F * colw;
@@ -379,30 +416,6 @@ bool ctlw_option(Shell *sh, UiDrawList *dl, UiRect r, CtlProfile *p, s32 tab, co
 
 // --- the page ---------------------------------------------------------------------------------------------------------------
 
-static void delete_panel(Shell *sh, UiDrawList *dl)
-{
-    UiRect p = { 90.0F, 60.0F, 140.0F, 40.0F };
-    shw_frame(dl, p, shw_col(SHW_PANEL), shw_col(SHW_BAD));
-    char t[96];
-    snprintf(t, sizeof t, "DELETE %s?", S.name);
-    shw_text_fit(dl, p.x + 4.0F, p.y + 5.0F, p.w - 8.0F, 5.0F, shw_col(SHW_TEXT), t);
-    shw_text_fit(dl, p.x + 4.0F, p.y + 13.0F, p.w - 8.0F, 2.8F, shw_col(SHW_DIM), "EVERY LAYOUT OF IT GOES; CONTROLLERS WEARING IT SHOW + AGAIN");
-    if (shw_button(sh, dl, (UiRect){ p.x + p.w - 64.0F, p.y + 24.0F, 60.0F, 9.0F }, "CANCEL", true) || sh->back) S.del = false, sh->back = false;
-    else if (shw_button(sh, dl, (UiRect){ p.x + 4.0F, p.y + 24.0F, 60.0F, 9.0F }, "CONFIRM DELETE", S.name[0] != 0)) {
-        char err[300];
-        if (ctln_delete(S.dir, S.name, err, sizeof err) != 0) shell_message(sh, err);
-        if (ctlpos_rename_all(&sh->ls->names, S.name, NULL)) settings_save(sh->ls);
-        S.changed = true, S.del = false;
-        relist();
-        S.name[0] = 0;
-        if (!ctlpos_valid(S.pos)) {   // (no device: on to the first name left)
-            char names[CTLN_MAX][CTLN_LEN];
-            if (ctlnames_list(sh, names, CTLN_MAX)) snprintf(S.name, sizeof S.name, "%s", names[0]);
-        }
-        load();
-    }
-}
-
 bool ctlscreen_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
 {
     (void)vis;
@@ -411,70 +424,23 @@ bool ctlscreen_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     const s32 m = ctledit_modal(sh, dl);
     if (m == 2) return true;
     if (m == 1) return false;
-    if (S.del) {
-        delete_panel(sh, dl);
-        return false;
-    }
+    // (whose layout and which controller type were picked on the page before: the controller page, shell.c device_page)
     if (shw_button(sh, dl, (UiRect){ 270.0F, 5.0F, 42.0F, 9.0F }, "BACK", true) || sh->back) {
-        if (S.back_to == SHELL_DEVICE) return true;   // (the device page's session goes on: it asks for a name when IT is left)
         sh->back = false;
-        return ctledit_leave(sh);
+        return ctledit_leave(sh);   // (unnamed changes: the name entry first, a second close discards)
     }
-
-    // whose layout: the name (on the device's position, or stepped through with no device) and the controller type
-    {
-        const bool dev = ctlpos_valid(S.pos);
-        char v[48];
-        snprintf(v, sizeof v, "%s", S.name[0] ? S.name : "+ (UNNAMED)");
-        if (dev) {
-            const UiRect nb = { 8.0F, 17.0F, 60.0F, 7.0F };
-            shw_frame(dl, nb, shw_col(SHW_PANEL), shw_col(SHW_FRAME));
-            shw_text(dl, nb.x + 2.0F, nb.y + 2.0F, 2.8F, shw_col(SHW_DIM), "NAME");
-            if (shw_button(sh, dl, (UiRect){ nb.x + 16.0F, nb.y, nb.w - 16.0F, nb.h }, v, true))
-                shell_names_popup(sh, S.pos, (UiRect){ nb.x + 16.0F, nb.y + nb.h, nb.w - 16.0F, 0.0F }, false);
-            char pt[64], t[96];
-            snprintf(t, sizeof t, "%s LAYOUT  -  %s", ctld_type_title(S.type), ctlpos_title(S.pos, pt, sizeof pt));
-            shw_text_fit(dl, 71.0F, 19.0F, 61.0F, 3.0F, shw_col(SHW_DIM), t);
-        } else {
-            char names[CTLN_MAX][CTLN_LEN];
-            const s32 n = ctlnames_list(sh, names, CTLN_MAX);
-            s32 d = shw_cycler(sh, dl, (UiRect){ 8.0F, 17.0F, 60.0F, 7.0F }, "NAME", v);
-            if (d && n > 0 && ctledit_leave(sh)) {
-                s32 at = -1;
-                for (s32 i = 0; i < n; i++)
-                    if (!strcmp(names[i], S.name)) at = i;
-                at = ((at + d) % n + n) % n;
-                snprintf(S.name, sizeof S.name, "%s", names[at]);
-                load();
-            }
-            d = shw_cycler(sh, dl, (UiRect){ 70.0F, 17.0F, 60.0F, 7.0F }, "TYPE", ctld_type_title(S.type));
-            if (d && ctledit_leave(sh)) {
-                S.type = (CtlDevType)(((s32)S.type + d + CTLD_TYPES) % CTLD_TYPES);
-                load();
-            }
-        }
-        if (shw_button(sh, dl, (UiRect){ 134.0F, 17.0F, 18.0F, 7.0F }, "NEW", true)) ctledit_new_name(sh);
-        if (shw_button(sh, dl, (UiRect){ 154.0F, 17.0F, 22.0F, 7.0F }, "DELETE", S.name[0] != 0)) S.del = true, sh->focus = 0;
-        if (!S.name[0]) shw_text_fit(dl, 180.0F, 19.0F, 86.0F, 2.6F, shw_col(SHW_ACCENT), "UNNAMED: NAME IT TO KEEP CHANGES");
-        if (S.err[0]) shw_text_fit(dl, 180.0F, 24.0F, 130.0F, 2.4F, shw_col(SHW_BAD), S.err);
-    }
-    ctlw_tabs(sh, dl, (UiRect){ 8.0F, 27.0F, 304.0F, 8.0F }, &S.tab);
-    bool ch = ctlw_pad(sh, dl, (UiRect){ 8.0F, 38.0F, 160.0F, 84.0F }, &S.lay, S.tab);
+    if (S.err[0]) shw_text_fit(dl, 120.0F, 9.0F, 146.0F, 2.4F, shw_col(SHW_BAD), S.err);
+    ctlw_tabs(sh, dl, (UiRect){ 8.0F, 17.0F, 304.0F, 8.0F }, &S.tab);
+    bool ch = ctlw_pad(sh, dl, (UiRect){ 8.0F, 28.0F, 160.0F, 84.0F }, &S.lay, S.tab);
 
     // the options: BUTTONS (local), then GAMEPLAY (synced)
     const CtltRow *rows;
     const s32 n = ctlt_rows(S.tab, &rows);
     const f32 ox = 172.0F, ow = 140.0F, rh = 6.4F;
-    f32 y = 38.0F;
+    f32 y = 28.0F;
     const char *note = NULL;
     for (s32 g = CTLT_GROUP_BUTTONS; g <= CTLT_GROUP_GAMEPLAY; g++) {
-        if (g == CTLT_GROUP_BUTTONS) shw_text(dl, ox, y, 2.9F, shw_col(SHW_DIM), "BUTTONS  -  THIS COMPUTER");
-        else {
-            shw_text(dl, ox, y, 2.9F, shw_col(SHW_DIM), "GAMEPLAY");
-            const f32 mx = ox + shw_text_w("GAMEPLAY", 2.9F) + 3.0F;   // the "sent to the room" marker
-            shw_frame(dl, (UiRect){ mx, y - 0.4F, shw_text_w("SENT TO THE ROOM", 2.3F) + 3.0F, 3.6F }, shw_col(SHW_BTN), shw_col(SHW_GOOD));
-            shw_text(dl, mx + 1.5F, y + 0.25F, 2.3F, shw_col(SHW_GOOD), "SENT TO THE ROOM");
-        }
+        shw_text(dl, ox, y, 2.9F, shw_col(SHW_DIM), g == CTLT_GROUP_BUTTONS ? "BUTTONS" : "GAMEPLAY");
         y += 4.6F;
         for (s32 i = 0; i < n; i++) {
             if ((s32)rows[i].group != g) continue;
@@ -488,7 +454,7 @@ bool ctlscreen_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
     if (note) shw_text_fit(dl, ox, y, ow, 2.5F, shw_col(SHW_FAINT), note);
 
     // the tab's own actions
-    const f32 by = 126.0F;
+    const f32 by = 116.0F;
     if (S.tab != CTLP_TAB_ALL) {
         shw_text_fit(dl, 8.0F, by, 160.0F, 2.7F, shw_col(SHW_DIM), "DIM: FROM ALL GAMES.  HIGHLIGHTED: SET HERE (ITS X, DELETE OR A PAD'S WEST BUTTON RESETS IT)");
         if (S.copy_to == S.tab || S.copy_to == CTLP_TAB_ALL) S.copy_to = S.tab % (CTLP_TABS - 1) + 1;
@@ -508,12 +474,7 @@ bool ctlscreen_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
             ctlp_reset_tab(&S.lay, S.tab);
             ch = true;
         }
-    } else {
-        shw_text_fit(dl, 8.0F, by, 160.0F, 2.7F, shw_col(SHW_DIM), "THE BASE EVERY GAME USES: A GAME'S TAB OVERRIDES ANY OF IT");
     }
-    shw_text_fit(dl, 8.0F, 172.0F, 304.0F, 2.5F, shw_col(SHW_FAINT),
-                 S.name[0] ? "Q / E OR THE SHOULDERS: TABS.  LEFT / RIGHT OR A: CHANGE.  B: BACK.  SAVED AS YOU GO"
-                           : "Q / E OR THE SHOULDERS: TABS.  LEFT / RIGHT OR A: CHANGE.  B: BACK (CHANGES ASK FOR A NAME)");
     if (ch) ctledit_touch(sh);
     return false;
 }

@@ -422,9 +422,11 @@ bool ult_article_lr_pos(const Entity *art);   // the Ice Shot with no speed: its
 // The held item (ItemModule slot 0): ArticleModule::generate_article_have_item makes a modelled item and puts it in the owner's hand; ult_item_held is it (NULL none);
 // the game script's THROW_ITEM_OFFSET lets it go from (ox forward, oy up) of the owner (ItemModule::throw_item); ult_item_throw returns false with nothing held.
 Entity *ult_item_generate_have(World *w, Entity *owner, s32 article_id);
+bool ult_item_pull_blocked(World *w, Entity *owner, s32 article_id);   // a have-item article's make refused: one out (Young / Toon Link's bombs: one in the hand)
 f32 ult_veg_stop_damage(const Entity *atk, f32 dealt);   // the damage the Vegetable's hit stop reads (without its throw multiplier)
 void ult_veg_pull(World *w, Entity *owner);   // Peach's / Daisy's down special puts a Vegetable in the hand (ult_ft_peach_art_pull.inc)
 Entity *ult_item_held(World *w, Entity *owner);
+Entity *ult_item_held_peek(World *w, const Entity *owner);   // (the same without forgetting a stale handle: a query that changes nothing, ult_split.c)
 // Picking items up (ult_article_pickup.inc, PB-U-ITEMS): is an item lying in the fighter's item area (ItemModule::get_pickable_item_size LIGHT), take it into the hand
 // (ItemModule::pickup_item; false with none), and the fighter that holds an item (NULL none).
 bool ult_item_pickable(World *w, Entity *f);
@@ -432,6 +434,7 @@ void ult_blade_recall(World *w, Entity *owner);   // Mega Man's special with his
 bool ult_item_pickup(World *w, Entity *f);
 bool ult_article_detonate(World *w, Entity *bomb);   // Link's Remote Bomb blast: the bomb goes off
 bool ult_item_throw(World *w, Entity *owner, f32 ox, f32 oy);
+bool ult_item_throw_data(const World *w, const Entity *owner, f32 *speed, f32 *angle);   // item.prc item_throw_data by the owner's throw motion (claim ult.item.throw-data)
 bool ult_item_drop(World *w, Entity *owner);   // (the Z-drop: MA_MSC_CMD_ITEM_THROW_DROP_ITEM, claim ult.item.zdrop)
 void ult_item_throw_angle(World *w, Entity *owner, f32 angle, f32 speed);   // (the status code's item!(7, angle, speed): Sheik's Burst Grenade, wave 17c)
 // ArticleModule::shoot(owner, article_id): the owner's held weapon of that id is let go (Pit's arrow).

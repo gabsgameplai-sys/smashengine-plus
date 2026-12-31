@@ -1,0 +1,23 @@
+# brave: PT1230b (ULT-HERO): the side special tapped (Zap) at an idle Fox 20 units away, then held to the full charge (Kazap) with Fox
+# 12 units away (the bolts' boxes), then held 13 ticks (Zapple) at Fox 40 units away. Each window starts with both fighters placed
+# back. Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp @watch=f53" tests/ultimate/sp_brave_pt_s2.txt out.jsonl --ticks 1200
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 30 0 -1
+place 290 1 10 0 1
+300 0 B -1 0
+302 0 - 0 0
+place 580 0 30 0 -1
+place 580 1 18 0 1
+590 0 B -1 0
+592 0 B 0 0
+640 0 - 0 0
+place 880 0 30 0 -1
+place 880 1 -10 0 1
+890 0 B -1 0
+892 0 B 0 0
+905 0 - 0 0

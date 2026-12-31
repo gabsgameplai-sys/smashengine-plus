@@ -7,10 +7,12 @@
 //      a folder without a cache (the cache off) gives 0, as a .wua's fingerprint does.
 //
 //   build/sm4sh_disc_folder DIR   (DIR: a scratch folder of its own, made and emptied here)
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "sm4sh_disc.h"
 #include "sm_cache.h"
@@ -44,6 +46,31 @@ static void mkdirs(const char *path)
             *s = '/';
         }
     mkdir_one(p);
+}
+
+// `path` and everything under it removed, in C (no shell: Windows has no rm). True when it's gone (or was never there).
+static bool rm_tree(const char *path)
+{
+    struct stat st;
+#ifdef _WIN32
+    if (stat(path, &st) != 0) return true;
+#else
+    if (lstat(path, &st) != 0) return true;   // (a link is removed, never followed)
+#endif
+    if (S_ISDIR(st.st_mode)) {
+        DIR *d = opendir(path);
+        if (!d) return false;
+        struct dirent *e;
+        char p[1400];
+        while ((e = readdir(d)))
+            if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) {
+                snprintf(p, sizeof p, "%s/%s", path, e->d_name);
+                rm_tree(p);
+            }
+        closedir(d);
+        return rmdir(path) == 0;
+    }
+    return remove(path) == 0;
 }
 
 static void put(const char *root, const char *rel, const void *b, size_t n)
@@ -120,9 +147,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2) { printf("usage: sm4sh_disc_folder DIR\n"); return 2; }
     const char *dir = argv[1];
-    char cmd[1200];
-    snprintf(cmd, sizeof cmd, "rm -rf \"%s\"", dir);   // (its own folder, given by the test's command)
-    if (system(cmd) != 0) printf("note: couldn't empty %s\n", dir);
+    if (!rm_tree(dir)) printf("note: couldn't empty %s\n", dir);   // (its own folder, given by the test's command)
     mkdirs(dir);
     char a[1024], b[1024], c[1024], e[1024], m[1024], cache[1024];
     snprintf(a, sizeof a, "%s/a", dir);
@@ -185,17 +210,16 @@ int main(int argc, char **argv)
     const u64 fc = fingerprint(c);
     CHECK(fc && fc != fa, "a changed file: %016llx, the original %016llx", (unsigned long long)fc, (unsigned long long)fa);
     puts_(c, "Smash DLC/content/patch/data/fighter/z.bin", "new");   // a file added (c's own memo is from before: a new path)
-    snprintf(cmd, sizeof cmd, "mv \"%s\" \"%s\"", c, e);
-    CHECK(system(cmd) == 0, "%s", cmd);
+    CHECK(rename(c, e) == 0, "%s not moved to %s", c, e);
     const u64 fe = fingerprint(e);
     CHECK(fe && fe != fc && fe != fa, "a file added: %016llx", (unsigned long long)fe);
-    snprintf(cmd, sizeof cmd, "rm -rf \"%s/Smash DLC\"", b);   // a title gone
-    CHECK(system(cmd) == 0, "%s", cmd);
+    char gone[1100];
+    snprintf(gone, sizeof gone, "%s/Smash DLC", b);   // a title gone
+    CHECK(rm_tree(gone), "%s not removed", gone);
     const u64 fb2 = fingerprint(b);
     CHECK(fb2 && fb2 != fa, "the DLC gone: %016llx, with it %016llx", (unsigned long long)fb2, (unsigned long long)fa);
 
-    snprintf(cmd, sizeof cmd, "rm -rf \"%s\"", dir);
-    if (system(cmd) != 0) printf("note: couldn't remove %s\n", dir);
+    if (!rm_tree(dir)) printf("note: couldn't remove %s\n", dir);
     printf("%s\n", s_fail ? "sm4sh_disc_folder: FAILED" : "sm4sh_disc_folder: ok");
     return s_fail;
 }

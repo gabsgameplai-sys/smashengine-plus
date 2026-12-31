@@ -112,6 +112,15 @@ static void blast_place(World *w, Entity *e, const Entity *owner)
 
 static bool art_cross(World *w, Vec2 a, Vec2 b, u8 kind, f32 *hx, f32 *hy, f32 *nx, f32 *ny);
 static void art_move(World *w, Entity *e, const Sm4shWeaponDef *d);
+// The stuck Crash Bomb's place: its victim's virtual hit node of the hurtbox it touched, moving with the victim's pose (claims sm4sh.hit.virtual-node,
+// sm4sh.rockman.crash-stick); a victim with no node table, the fitted offset of its place
+static void crash_ride(const World *w, Entity *e, const Entity *v)
+{
+    const Sm4shWeaponExt *x = sm4sh_wext(e);
+    Vec3 p;
+    if (x->stuck_node > 0 && sm4sh_hit_node(w, v, x->stuck_node - 1, &p, NULL)) e->posture.pos = p;
+    else e->posture.pos = v3(v->posture.pos.x + x->stuck_off[0], v->posture.pos.y + x->stuck_off[1], v->posture.pos.z + x->stuck_off[2]);
+}
 static void leaf_place(World *w, Entity *e);
 static Entity *art_of(World *w, const Entity *owner, s32 article);
 static void art_contact(World *w, Entity *e, const Sm4shWeaponDef *d);
@@ -573,6 +582,9 @@ void sm4sh_weapon_generate(World *w, Entity *owner, s32 article)
     const Sm4shWeaponDef *d = &ch->weapons[def];
     if (d->art == S4ART_LEAF && art_of(w, owner, article) && sm4sh_wext(art_of(w, owner, article))->status == 0)
         return;   // (one Leaf Shield over him: the landing's SpecialLw replays the air one's script, the game makes no second, sp_rockman_lw_air 331)
+    // (a new shield puts his instance flag 0x78 down, which the throw put up (0x157's script, 2710 at 480): his attacks' pres read it down again
+    // with the second shield and throw it, sp_rockman_lw_attack 640 / 1020, with no native call between in the game; claim sm4sh.rockman.leaf-attack)
+    if (d->art == S4ART_LEAF) sm4sh_work_flag_set(w, owner, 0x20000078u, false);
     if (d->art == S4ART_BLADE) {   // Mega Man's Metal Blade: an item, numbered as the items (no weapon id taken)
         blade_generate(w, owner, def);
         return;
@@ -778,6 +790,10 @@ void sm4sh_weapon_generate(World *w, Entity *owner, s32 article)
             const f32 c = (f32)ox->smash_charge / 60.0F;
             x->speed[0] = (d->speed + d->charge_speed * c) * (f32)x->lr;
             x->size_mul = 1.0F + d->shot_scale * c;
+            // (its power by the charge, in place of the smash's own 1 + 0.4 c, which a weapon doesn't take: Fox took 20.475 from a full charge
+            // (10 x 1.95 x 1.05) and 13.615 from 11 ticks (10 x 1.2967 x 1.05), sp_rockman_fsmash_full_hit 490, _h20_hit 446; ours dealt 10.5 at
+            // every charge, the 2026-12-30 playtest's "about 9% in ours, 15% in the game". Claim sm4sh.rockman.charge-shot-power)
+            if (d->shot_pow > 0.0F) x->atk_pow = d->shot_pow + d->shot_pow_charge * c;
             const s32 life = (s32)((f32)d->life + d->charge_life * c);
             // (the probe's count is its instance int 3; the life it reads, 2 under it, on its first record: 24 / 22 at a tap, rm_fsmash_tap 398)
             x->iint[3] = life;
@@ -788,7 +804,24 @@ void sm4sh_weapon_generate(World *w, Entity *owner, s32 article)
         // degrees, knockback 150 / 20, size 2), not the Bullet Arts' motion 0 (1.35, 0 degrees, 45): sp_bayonetta_n_mash 441 .., n_hold 541 ..;
         // ours fired the weak ones. A tap (0x15B straight from 0x152) fires motion 0: sp_bayonetta_n_fire 403, 1.4175. Claim sm4sh.bayonetta.climax-bullets)
         const bool climax = ox->status == 0x15B && ox->prev_status == 0x15A && !strcmp(d->name, "specialn_bullet") && !strcmp(sm4sh_char(w, owner)->base.name, "bayonetta");
-        motion_start(w, e, d->aim_joint1 > 0 && ox->status == S4ST_THROW ? throw_shot_motion(d, ox->motion, 0) : climax ? 1 : 0);
+        // (Corrin's Dragon Fang Shot ball by her charge, her float 0x1000007 that her shot's main sets just before the generate (kamui.mscsb script_2279:
+        // her hold's float 6 over its full count, at most 1); the ball's own MSC starts motion 1 at a charge of exactly 1, else motion 0 (ryusensya.mscsb
+        // script_46), whose two boxes the script's ATK_LERP blends by it. gfx_kamui_n_far 407: 1.33 a tick, the 4 % box, life 45; gfx_kamui_n_far_hold 437:
+        // 2.8, the 11 % box of motion 1, life 43. Before, every ball the tapped one: the 2026-12-30 playtest's "the charged ball stays small and slow";
+        // claim sm4sh.kamui.shot-charge)
+        s32 m0 = 0;
+        if (d->bite_charge) {
+            f32 c = sm4sh_work_float(w, owner, 0x01000007u);
+            c = !(c > 0.0F) ? 0.0F : c > 1.0F ? 1.0F : c;
+            x->charge = c;
+            x->speed[0] = (d->speed + d->charge_speed * c) * (f32)x->lr;
+            const s32 life = (s32)((f32)d->life + d->charge_life * c);
+            x->iint[3] = x->iint[4] = life;
+            e->art.life = (f32)life;
+            x->size_mul = d->ball_scale + d->ball_scale_charge * c;   // (its boxes' radius 5 x 0.45 = 2.25 tapped, 4.7 x 1.35 = 6.345 full: the probe's)
+            m0 = c >= 1.0F ? 1 : 0;
+        }
+        motion_start(w, e, d->aim_joint1 > 0 && ox->status == S4ST_THROW ? throw_shot_motion(d, ox->motion, 0) : climax ? 1 : m0);
         x->created = 1;
         return;
     }
@@ -1591,8 +1624,16 @@ bool sm4sh_weapon_script(World *w, Entity *e, u32 op, u32 opcode, const u32 *a, 
     case OP_REMOVE_ALL_HITBOXES:
         hitbox_clear_all(&e->hit);
         return true;
-    case 0xCC26B487u:   // ATK_LERP(a, b): Greninja's Water Shuriken's boxes blended by its charge (sm4sh_art_samus.c); the others' scripts keep both boxes
-        return sm4sh_arts_gs_lerp(e, sm4sh_weapon_def(w, e), pw(a, n, 0), pw(a, n, 1));
+    case 0xCC26B487u: {   // ATK_LERP(a, b): Greninja's Water Shuriken's boxes blended by its charge (sm4sh_art_samus.c); the others' scripts keep both boxes
+        // (and Corrin's ball's motion 0: its 4 % box and 9 % box blended by her charge, the Charge Shot's blend; a tap's ball shows the 4 % box alone,
+        // gfx_kamui_n_far 407; claim sm4sh.kamui.shot-charge)
+        const Sm4shWeaponDef *ld = sm4sh_weapon_def(w, e);
+        if (ld && ld->bite_charge && pw(a, n, 0) == 0 && pw(a, n, 1) == 1) {
+            sm4sh_arts_lerp(e, sm4sh_cwext(e)->charge);
+            return true;
+        }
+        return sm4sh_arts_gs_lerp(e, ld, pw(a, n, 0), pw(a, n, 1));
+    }
     case 0x300A0A85u: {   // (unnamed in the command table) the flowerpot's break motion starts with it and the pot is gone on that tick: its status
         // end runs right after the motion change and the probe lists it no more (sp_murabito_pot_land 404; claim sm4sh.pot.break)
         const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
@@ -1857,7 +1898,7 @@ void sm4sh_weapon_resolve(World *w, Entity *e)
             const HitEvent *ev = &w->hitlog.ev[i];
             if (ev->attacker != me || ev->hitbox < 0 || (ev->kind != SM_HEV_HIT && ev->kind != SM_HEV_SHIELD)) continue;
             const Hitbox *hb = &e->hit.hb[ev->hitbox];
-            s32 n = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, sm4sh_stale_damage(w, e, hb), hb->hitlag_mul * (ev->kind == SM_HEV_HIT ? sm4sh_elec_mul(w, hb) : 1.0F));
+            s32 n = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, sm4sh_stale_damage(w, e, hb), ev->kind == SM_HEV_HIT ? hb->hitlag_mul * sm4sh_elec_mul(w, hb) : sm4sh_shield_hitlag_mul(hb->hitlag_mul));
             if (n > best) best = n;
         }
         for (u32 i = 0; i < w->hitlog.n; i++) {
@@ -2003,7 +2044,7 @@ bool sm4sh_limb_motion_ex(World *w, Entity *owner, s32 article, s32 motion, bool
     x->motion = motion;
     x->frame = 0.0F;
     x->created = 1;   // (the new motion shows frame 0 on this tick, whatever phase set it: sp_kamui_n_hold 402)
-    x->move = sm4sh_ext(owner)->motion;   // (its hits stale as the owner's move)
+    x->move = sm4sh_stale_move(w, owner);   // (its hits stale as the owner's move)
     x->instance = sm4sh_ext(owner)->attack_instance;
     for (u32 i = 0; i < SM_HITBOXES; i++) hitbox_clear_records(&e->hit.hb[i]);
     x->limb_lag = lag;
@@ -2020,6 +2061,18 @@ bool sm4sh_limb_motion(World *w, Entity *owner, s32 article, s32 motion)
     const s32 st = sm4sh_ext(owner)->status;
     const bool lag = (st == 0x15B || st == 0x15D) && !strcmp(sm4sh_char(w, owner)->base.name, "kamui");
     return sm4sh_limb_motion_ex(w, owner, article, motion, lag);
+}
+
+// The owner set at a new place by its MSC (PostureModule set_pos): its anchored limbs stand with it at once (Corrin's hang init on her stuck
+// lance: the spear's place 9.658 on the tick she is raised to it, sp_kamui_s_pin 391; claim sm4sh.kamui.lance-stick-height)
+void sm4sh_limbs_follow(World *w, Entity *owner)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *e = &w->entities[i];
+        if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || article_owner(w, e) != owner) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+        if (d && d->limb == 1) e->posture.pos = owner->posture.pos;
+    }
 }
 
 bool sm4sh_limb_frame(World *w, Entity *owner, s32 article, f32 frame)
@@ -2159,8 +2212,24 @@ static void limb_act(World *w, Entity *e)
     if (d && d->limb == 2) {   // a still limb: on the floor where made, its frame its owner's since then (through her hit's stop too: 418 .., 14.0178)
         Entity *o = article_owner(w, e);
         if (x->motion < 0) return;
+        // (its owner hit out of the smash: it ends, held on its frame through her hitlag, and is gone on the tick after it, the motion not
+        // played out: gfx_s4fx_bayonetta_weave_hit, her up smash's arm made at 607 as Fox's jab meets her, its state 2 at frame 0 to 612, gone
+        // at 613 where her damage motion goes on at 612; ours played it out to 650 and its boxes hit him; S4-BAYO2)
+        if (o && sm4sh_ext(o)->status >= S4ST_DAMAGE && sm4sh_ext(o)->status <= S4ST_DAMAGE_FALL) {
+            if (sm4sh_cext(o)->stopped) return;
+            if (x->iint[0] != -2) {   // (her first tick out of the hitlag: still there, gone on the next)
+                x->iint[0] = -2;
+                return;
+            }
+            x->removed = 1;
+            hitbox_clear_all(&e->hit);
+            if (d->article >= 0 && d->article < 32) sm4sh_ext(o)->mw.articles &= ~(1u << d->article);
+            return;
+        }
         // (its owner's frame while she plays the move it was made in, 1 a tick after: 69 at her Wait 486, 105 at 522, gone at its motion's end 523)
-        const bool with = o && sm4sh_ext(o)->motion == x->iint[0] && sm4sh_ext(o)->status == x->iint[1];
+        // (and not through her Bullet Arts hold: her frame stops there and the limb goes on at 1 a tick, on its own clock from then on, its end
+        // with it: sp_bayonetta_bat_fsmash 462 .. 550, _usmash, _dsmash; S4-BAYO2)
+        const bool with = o && sm4sh_ext(o)->motion == x->iint[0] && sm4sh_ext(o)->status == x->iint[1] && !sm4sh_guns_used(o);
         const f32 f = with ? sm4sh_ext(o)->frame - x->sfloat[3] : x->frame + 1.0F, df = f - x->frame;
         if (!with) x->iint[0] = -1;   // (once left it stays on its own clock)
         x->frame = f;
@@ -2182,13 +2251,28 @@ static void limb_act(World *w, Entity *e)
     if (x->stop) {
         if (--x->stop) return;
     }
+    // (an anchored limb's frame holds while its owner stands in a stop: Corrin's up throw's water dragon at its frame 11 through her throw's
+    // 11-tick stop, where her own frame creeps, throw_kamui_u 419 .. 429; then on at 1 a tick less the owner's creep, so it stays that far behind
+    // her (430: 11.77 against 12.00; her kick off the lance's spear 9.775 against 10.000 after her 9-tick creep of 0.225, sp_kamui_s_pin_kick 439);
+    // claim sm4sh.kamui.limb-owner-stop)
+    f32 lag = 0.0F;
+    if (d && d->limb == 1 && x->motion >= 0) {
+        const Entity *o = article_owner(w, e);
+        if (o && o->kind == SM_KIND_FIGHTER && sm4sh_cext(o)->stopped) {
+            const Sm4shExt *ox = sm4sh_cext(o);
+            x->owner_creep = ox->frame - ox->stop_frame0 > 0.0F ? ox->frame - ox->stop_frame0 : 0.0F;
+            return;
+        }
+        lag = x->owner_creep;
+        x->owner_creep = 0.0F;
+    }
     // (a joint rider's box's rehit rate lapses its records: the down smash's frame-17 box, rehit 4, strikes Fox again on its frame-20 box, nrm_ness_dsmash 622, 630)
     if (d && d->limb == 3) hitbox_tick_records(&e->hit);
     if (x->motion < 0) return;
-    x->frame += x->rate;
+    x->frame += x->rate - lag;
     x->status_frame += 1.0F;
-    wsound_step(w, e, x->rate, x->frame - x->frame0);
-    script_step(w, e, &e->scripts[0], x->rate, x->frame - x->frame0 - ((d && d->limb == 3) || x->limb_lag ? x->rate : 0.0F));
+    wsound_step(w, e, x->rate - lag, x->frame - x->frame0);
+    script_step(w, e, &e->scripts[0], x->rate - lag, x->frame - x->frame0 - ((d && d->limb == 3) || x->limb_lag ? x->rate : 0.0F));
 }
 
 bool sm4sh_weapon_own_joint(World *w, Entity *e, s32 joint, f32 frame, Vec2 *out)
@@ -2761,8 +2845,7 @@ static void art_move(World *w, Entity *e, const Sm4shWeaponDef *d)
         return;
     }
     if (d->art == S4ART_CRASH && x->status == 1 && x->stuck_vic >= 0 && x->stuck_vic < (s8)w->nentities) {   // the stuck bomb rides its victim
-        const Entity *v = &w->entities[x->stuck_vic];
-        e->posture.pos = v3(v->posture.pos.x + x->stuck_off[0], v->posture.pos.y + x->stuck_off[1], v->posture.pos.z + x->stuck_off[2]);
+        crash_ride(w, e, &w->entities[x->stuck_vic]);
         e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
         return;
     }
@@ -2856,6 +2939,8 @@ static bool art_cross(World *w, Vec2 a, Vec2 b, u8 kind, f32 *hx, f32 *hy, f32 *
 
 // For the articles that move by their own rules (Olimar's Pikmin, sm4sh_pikmin.c): a step a -> b against the stage's floors (true with the floor's
 // height at the crossing) and the blast zone test (the generic end of a weapon's flight, below).
+bool sm4sh_weapon_line_cross(World *w, Vec2 a, Vec2 b, u8 kind, f32 *hx, f32 *hy, f32 *nx, f32 *ny) { return art_cross(w, a, b, kind, hx, hy, nx, ny); }
+
 bool sm4sh_weapon_floor_cross(World *w, Vec2 a, Vec2 b, f32 *hy)
 {
     f32 hx, nx, ny;
@@ -3158,17 +3243,18 @@ static void art_resolve(World *w, Entity *e, s8 me)
         x->removed = 1;
         return;
     }
-    if (d && d->art == S4ART_CRASH) {   // the bomb sticks at once, no stop (its box's hitlag is 0): on the side it came from, 1.818 out, 7.393 up, 0.538 behind
-        if (x->status != 0) return;     // (the game's node of the hit hurtbox, claim sm4sh.rockman.crash-node: fitted on a standing Fox)
+    if (d && d->art == S4ART_CRASH) {   // the bomb sticks at once, no stop (its box's hitlag is 0), on the victim's virtual hit node of the hurtbox it touched
+        if (x->status != 0) return;     // (claim sm4sh.hit.virtual-node; crash_ride)
         for (u32 i = 0; i < w->hitlog.n; i++) {
             const HitEvent *ev = &w->hitlog.ev[i];
             if (ev->attacker != me || ev->kind != SM_HEV_HIT || ev->victim < 0 || ev->victim >= w->nentities) continue;
             const Entity *v = &w->entities[ev->victim];
             x->stuck_vic = ev->victim;
-            x->stuck_off[0] = (e->posture.pos.x < v->posture.pos.x ? -1.818F : 1.818F);
+            x->stuck_node = (s8)(sm4sh_hit_node_row(w, v, ev->other) + 1);
+            x->stuck_off[0] = (e->posture.pos.x < v->posture.pos.x ? -1.818F : 1.818F);   // (no node: the fit of a standing Fox's chest hit, sp_rockman_s_far 449)
             x->stuck_off[1] = 7.393F;
             x->stuck_off[2] = -0.538F;
-            e->posture.pos = v3(v->posture.pos.x + x->stuck_off[0], v->posture.pos.y + x->stuck_off[1], v->posture.pos.z + x->stuck_off[2]);
+            crash_ride(w, e, v);
             break;
         }
         status_change(w, e, d->hit_status);
@@ -3440,6 +3526,18 @@ static Entity *art_of(World *w, const Entity *owner, s32 article)
     return NULL;
 }
 
+// Mega Man's Leaf Shield up over him (status 0, not thrown): his attacks' pres go to its throw then (claim sm4sh.rockman.leaf-attack)
+bool sm4sh_rockman_leaf_up(World *w, const Entity *owner)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *e = &w->entities[i];
+        if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || world_entity(w, e->art.spawner) != owner) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+        if (d && d->art == S4ART_LEAF && sm4sh_wext(e)->status == 0) return true;
+    }
+    return false;
+}
+
 void sm4sh_art_spawn_from(World *w, Entity *art, s32 article)
 {
     Entity *o = article_owner(w, art);
@@ -3566,8 +3664,10 @@ void sm4sh_trace_items(const World *w, FILE *o)
         const Sm4shWeaponDef *od = sm4sh_weapon_def(w, e);
         if (od && (od->art == S4ART_BLADE || od->art == S4ART_LBOMB || od->art == S4ART_TURNIP || od->art == S4ART_DISCARD || od->art == S4ART_SGRENADE || od->art == S4ART_GYRO)) owner = -1;   // (an item: the probe reads no owner, sp_rockman_n_fwd 386)
         if (x->mitem) owner = -1;   // (a match item too, in a hand or thrown: item_bat_fox 1157 .. 1430)
+        // (a motion begun in a stop reads its unstepped -1 until it steps: the launched Fire Hydrant, sp_pacman_lw_smash 482 .. 491; the duck's -7 start
+        // reads 0)
         fprintf(o, "%s{\"id\":%u,\"kind\":%d,\"owner\":%d,\"state\":%d,\"anim_frame\":%.9g", j || luma ? "," : ",\"items\":[", e->art.id,
-                e->art.kind, owner, x->mitem ? sm4sh_item_trace_state(w, e) : x->status, x->frame < 0.0F ? 0.0F : x->frame);
+                e->art.kind, owner, x->mitem ? sm4sh_item_trace_state(w, e) : x->status, x->frame < 0.0F && !x->stop ? 0.0F : x->frame);
         put_v3(o, "pos", e->posture.pos);
         // (a ported article's fall is a gravity energy of its own, not the flight energy the probe reads: its y reads 0, sp_dedede_gordo_*;
         // a straight shot's is the flight's, sp_dedede_hi_star 470)

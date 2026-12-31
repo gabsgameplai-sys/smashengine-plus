@@ -415,10 +415,27 @@ static void ys_move(World *w, Entity *e)
 // is a floor 13.01 high (Pac-Man stands on it at 13.02, 407) and its main counts its int 9 down from column 7 (90) to its shot: its own article 0, the
 // water (sys 0x20 0x2710), 14 over it going up (a chance of 80 in 100: the game's code, sys 0x21 0x3EA, sets its flag 0xF) or one to each side
 // 5 off and 7.5 up (flag 0xE marks the second), at column 0 of the water's group a tick (1.35); then every column 8 (120) ticks, column 6 (2) shots.
-// Its life (int 4) from column 0 (400); at 0 its status 3 removes it. Hit away by an attack (status 5) is not made here (divergence
-// sm4sh.pacman.hydrant-open).
-enum { HY_ST_STAND = 1, HY_ST_FALL = 2, HY_ST_END = 3, HY_KIN_FALL = 0x22 };
-enum { HY_COL_LIFE = 0, HY_COL_FALL0 = 2, HY_COL_GRAV = 3, HY_COL_FALL_MAX = 4, HY_COL_UP_RATIO = 9 };
+// Its life (int 4) from column 0 (400); at 0 its status 3 removes it.
+// Struck (claim sm4sh.pacman.hydrant-struck): standing or falling it is a target of the fighters' boxes (hy_target_*); a hit stops it for the hit's
+// hitlag (the attacker's: Fox's dash attack 7, sp_pacman_lw_struck 421 .. 427, its frame and life held) and counts the hit's damage against its
+// column 22 (13, its int 8: status 1's init). The hit that reaches it launches it: status 4 (the game's code, after its main that tick), Fox's
+// own from then on (its hits are his: it hits Pac-Man, sp_pacman_lw_smash 492), kinetic 0x20: out and up by the launching box (hy_launch),
+// its gravity column 3 to column 4 (3.2) down; its MSC turns it a tick by its float 3, from column 27
+// (7) to column 26 (18) by the launching hit's damage from column 29 (0) to column 28 (20) (15.085 for 14.7, both recordings), bounces off the
+// floor at column 30 (0.86) of its speed for column 32 (4) bounces, and goes with its life (column 23, 150) or out of the blast zone. Its hit
+// stops it for its hitlag (493 .. 501). Who stands on it loses his floor at the launch, in his stop too (claim sm4sh.damage.stop-miss-foot); launched it
+// still pushes fighters (sm4sh_artm_push_body).
+enum { HY_ST_STAND = 1, HY_ST_FALL = 2, HY_ST_END = 3, HY_ST_SMASH = 4, HY_ST_SLIDE = 5, HY_ST_SLIDE2 = 6, HY_KIN_FALL = 0x22, HY_KIN_SMASH = 0x20 };
+enum { HY_COL_LIFE = 0, HY_COL_FALL0 = 2, HY_COL_GRAV = 3, HY_COL_FALL_MAX = 4, HY_COL_UP_RATIO = 9, HY_COL_SMASH_VY = 25, HY_COL_ROT_MAX = 26,
+       HY_COL_ROT_MIN = 27, HY_COL_POW_MAX = 28, HY_COL_POW_MIN = 29, HY_COL_REFLECT = 30 };
+#define HY_HP_INT 8                   // (its int 8: its hit points, column 22, set by status 1's init)
+#define HY_DMG_F 8                    // (instance float 8, unused by its MSC: the damage it took; 9 the launch's speed out, signed)
+#define HY_LAUNCH_F 9
+#define HY_RAW_F 10                   // (instance float 10: the hits' damage as their boxes give it, unstaled: the launch's percent; 11 the launch's speed up)
+#define HY_LAUNCH_Y_F 11
+#define HY_ROT_F 3                    // (its MSC's float 3: its turn a tick in status 4; float 2 the turn so far)
+#define HY_HURT_LO 2.0F               // its damage shape: a capsule up its body, its floor's half width round (Tier 4: the recorded hits meet it with
+#define HY_HURT_HI 11.0F              // Fox's dash attack 2.9 and his forward smash 1.5 off its side; the game's own shape is not in its parameters)
 #define HY_WATER_ARTICLE 42           // (the sim's number for the hydrant's article 0: sm4sh_match.c)
 #define HY_TOP 13.01F                 // its floor's height over its place (the fighter on it stands at 13.0203: sp_pacman_lw 407; Ultimate's the same)
 #define HY_HALF_W 4.0F                // its floor's half width (Ultimate's map_collision_firehydrant half_width 4: not in Smash 4's parameters)
@@ -448,6 +465,11 @@ static void hy_kinetic(World *w, Entity *e, s32 kin)
     if (kin == HY_KIN_FALL) {
         x->speed[0] = 0.0F;
         x->speed[1] = -sm4sh_art_param(w, e, HY_COL_FALL0);
+        x->accel[1] = -sm4sh_art_param(w, e, HY_COL_GRAV);
+    } else if (kin == HY_KIN_SMASH) {   // (launched: hy_target_hit stored the speed out)
+        x->speed[0] = x->ifloat[HY_LAUNCH_F];
+        x->speed[1] = x->ifloat[HY_LAUNCH_Y_F];
+        x->accel[0] = 0.0F;
         x->accel[1] = -sm4sh_art_param(w, e, HY_COL_GRAV);
     } else {
         x->speed[0] = x->speed[1] = x->accel[0] = x->accel[1] = 0.0F;
@@ -484,7 +506,7 @@ static void hy_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     (void)w;
-    if (x->kin == HY_KIN_FALL) {
+    if (x->kin == HY_KIN_FALL || x->kin == HY_KIN_SMASH) {
         x->speed[1] += x->accel[1];
         f32 lim = sm4sh_art_param(w, e, HY_COL_FALL_MAX);
         if (x->speed[1] < -lim) x->speed[1] = -lim;
@@ -508,6 +530,25 @@ static void hy_contact(World *w, Entity *e)
         x->speed[1] = 0.0F;
         x->touch |= 8;
         x->situation = 0;
+    }
+    if (x->status == HY_ST_SMASH) {   // launched: its touches for its bounce (its MSC's script_67 reads them; 8 the floor, 2 / 4 the walls, 1 the ceiling)
+        x->situation = 2;
+        // (a floor crossed going down is its bounce's touch; its place is not put back on the floor: it bounces from under it, sp_pacman_lw_usmash
+        // 536 -1.097 then 0.886, 586 -1.777 then -0.142; on the ground while its middle is over a floor and its place under it, 587)
+        if (x->speed[1] <= 0.0F && sm4sh_weapon_floor_cross(w, a, b, &hy)) x->touch |= 8;
+        const Vec2 g0 = { e->posture.pos.x, e->posture.pos.y + 0.5F * HY_TOP }, g1 = { e->posture.pos.x, e->posture.pos.y };
+        if ((x->touch & 8) || sm4sh_weapon_floor_cross(w, g0, g1, &hy)) x->situation = 0;
+        f32 hx, hy2, nx, ny;
+        const Vec2 m0 = { e->posture.pos_prev.x, e->posture.pos_prev.y + 0.5F * HY_TOP }, m1 = { e->posture.pos.x, e->posture.pos.y + 0.5F * HY_TOP };
+        if (sm4sh_weapon_line_cross(w, m0, m1, SM_LINE_LWALL, &hx, &hy2, &nx, &ny) || sm4sh_weapon_line_cross(w, m0, m1, SM_LINE_RWALL, &hx, &hy2, &nx, &ny)) {
+            e->posture.pos.x = hx + (nx > 0.0F ? 0.01F : -0.01F);
+            x->touch |= nx > 0.0F ? 2u : 4u;
+        }
+        const Vec2 t0 = { e->posture.pos_prev.x, e->posture.pos_prev.y + HY_TOP }, t1 = { e->posture.pos.x, e->posture.pos.y + HY_TOP };
+        if (x->speed[1] > 0.0F && sm4sh_weapon_line_cross(w, t0, t1, SM_LINE_CEIL, &hx, &hy2, &nx, &ny)) {
+            e->posture.pos.y = hy2 - HY_TOP - 0.01F;
+            x->touch |= 1;
+        }
     }
     if (sm4sh_weapon_out_of_blast(w, (Vec2){ e->posture.pos.x, e->posture.pos.y })) x->removed = 1;
 }
@@ -559,7 +600,11 @@ static void hy_shoot(World *w, Entity *e)
     // sp_lw_air 526: not its scripts'): PtcPacmanFireplugBullet (bank entry 4) on its joint 0, and PtcPacmanFireplugBulletHit (entry 0xB) placed where it
     // is (then every 10 ticks of its flight: hw_move). Playtest 2026-12-28 evening: "the hydrant has no water effect when it shoots" (claim
     // sm4sh.pacman.hydrant-water-fx)
-    art_code_fx(w, wt, S4CODE_FOLLOW, 0x03310004u, 0, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, 0.0F));
+    // The jet's streak runs along its joint's x: going up it is turned a quarter about z, its head up and its tail down to the hydrant (sidebyside
+    // sp_pacman_lw_fx 492 .. 516, the game's upright column; drawn along x it lay level through Pac-Man: the 2026-12-30 playtest's "the water from
+    // the top of the hydrant isn't rotated correctly"; claim sm4sh.pacman.hydrant-water-fx)
+    const f32 turn = (x->iflag & (1u << HY_IF_UP)) ? 90.0F : 0.0F;
+    art_code_fx(w, wt, S4CODE_FOLLOW, 0x03310004u, 0, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, turn));
     art_code_fx(w, wt, S4CODE_PLACE, 0x0331000Bu, S4CODE_JOINT_WORLD, wt->posture.pos, v3(0.0F, 0.0F, 0.0F));
 }
 
@@ -574,6 +619,98 @@ static void hy_piece_step(World *w, s32 slot)
 }
 
 const PieceRules kSm4shPieceRules = { .step = hy_piece_step };
+
+// Struck (claim sm4sh.pacman.hydrant-struck). Its damage shape while it stands or falls: a capsule up its body (HY_HURT_LO .. HY_HURT_HI over its
+// place, HY_HALF_W round)
+bool sm4sh_artm_target_shape(const World *w, const Entity *e, Vec3 *a, Vec3 *b, f32 *r)
+{
+    (void)w;
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    if (x->removed || !(x->status == HY_ST_STAND || x->status == HY_ST_FALL || x->status == HY_ST_SLIDE || x->status == HY_ST_SLIDE2)) return false;
+    *a = v3(e->posture.pos.x, e->posture.pos.y + HY_HURT_LO, e->posture.pos.z);
+    *b = v3(e->posture.pos.x, e->posture.pos.y + HY_HURT_HI, e->posture.pos.z);
+    *r = HY_HALF_W;
+    return true;
+}
+
+// Its box while it stands has no damage, no knockback: Fox stands in it through the push and nothing is logged (sp_pacman_lw_smash 425 .. 448,
+// _struck 431 .. 453); launched it is a hit (13, 45 degrees)
+bool sm4sh_artm_box_inert(const World *w, const Entity *e, const Hitbox *hb)
+{
+    if (!sm4sh_is_weapon(e) || hb->damage != 0.0F || hb->kbg != 0.0F || hb->bkb != 0.0F || hb->wkb != 0.0F) return false;
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    return d && d->art == S4ART_HYDRANT && sm4sh_cwext(e)->status != HY_ST_SMASH;
+}
+
+// Its body against the fighters' jostle boxes (claim sm4sh.pacman.hydrant-push): 5 either side of its place, up to its top, standing and launched
+// alike; the push's overlap counts 10 times while it stands and once launched (fitted: sp_pacman_lw_smash / _struck, standing 425 .. 482 within 0.004,
+// launched 483 .. 496 the half width 5.00 of every tick against Fox's box, through its first stop and its flight)
+#define HY_PUSH_HALF 5.0F
+#define HY_PUSH_MUL_STAND 10.0F
+bool sm4sh_artm_push_body(const World *w, const Entity *e, f32 *x, f32 *y0, f32 *y1, f32 *half, f32 *mul)
+{
+    if (!sm4sh_is_weapon(e) || !entity_live(e)) return false;
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    const Sm4shWeaponExt *xe = sm4sh_cwext(e);
+    if (!d || d->art != S4ART_HYDRANT || xe->removed || (xe->status != HY_ST_STAND && xe->status != HY_ST_SMASH)) return false;
+    *x = e->posture.pos.x, *y0 = e->posture.pos.y, *y1 = e->posture.pos.y + HY_TOP, *half = HY_PUSH_HALF;
+    *mul = xe->status == HY_ST_STAND ? HY_PUSH_MUL_STAND : 1.0F;
+    return true;
+}
+
+// The launch (Tier 4, fitted: the game's code, its MSC reads no speed; claim sm4sh.pacman.hydrant-struck): the knockback formula with the hydrant's
+// percent the boxes' damage it took in all (unstaled), the launching box's damage, a weight of 88, then times 0.03 and its column 24 (1.25) as its
+// speed, along the box's angle the way the attacker faces; up at least column 25 (2). Six recordings, all within 0.0002: up smash 16 at 80 degrees
+// 0.43683 out, 2.4774 up, after the dash attack's 6 0.48607 (sp_pacman_lw_usmash, _usmash2 477); down smash 14 at 25, 1.90359 and 2.08581 out,
+// 2 up (_dsmash, _dsmash2 475). The forward smash's 361 (Sakurai) gives 11.7 degrees at 67.5 (1.98250, sp_pacman_lw_smash 482) and 24.2 at 76.25
+// (2.08620, _struck): 40 degrees over 28 of the speed / 0.03 from 59.3, a fit of two (the game's grounded rule from 60 would give 10.7, 22.9)
+#define HY_WEIGHT 88.0F
+static void hy_launch(World *w, Entity *e, const Hitbox *hb, f32 facing, f32 *vx, f32 *vy)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const f32 p = x->ifloat[HY_RAW_F], d = hb->damage;
+    const f32 kb = ((p * 0.1F + p * d * 0.05F) * (200.0F / (HY_WEIGHT + 100.0F)) * 1.4F + 18.0F) * (f32)hb->kbg * 0.01F + (f32)hb->bkb;
+    const f32 v = kb * 0.03F * sm4sh_art_param(w, e, 24);
+    f32 deg = (f32)hb->angle;
+    if (hb->angle == 361) {
+        deg = (v * (1.0F / 0.03F) - 59.3F) * (40.0F / 28.0F);
+        deg = deg < 0.0F ? 0.0F : deg > 40.0F ? 40.0F : deg;
+    }
+    f32 sn, cs;
+    sm4sh_sincos(deg * (3.14159265F / 180.0F), &sn, &cs);
+    const f32 up = sm4sh_art_param(w, e, HY_COL_SMASH_VY);
+    *vx = facing * v * cs;
+    *vy = v * sn > up ? v * sn : up;
+}
+
+bool sm4sh_artm_target_hit(World *w, Entity *e, Entity *atk, u32 hbi)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const Hitbox *hb = &atk->hit.hb[hbi];
+    const f32 dealt = sm4sh_stale_damage(w, atk, hb);   // (with the attacker's staling and freshness: Fox's forward smash 14 -> 14.7)
+    const s32 hl = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, hb->damage, hb->hitlag_mul * sm4sh_elec_mul(w, hb));
+    x->stop = (u8)(hl > 255 ? 255 : hl);
+    x->ifloat[HY_DMG_F] += dealt;
+    x->ifloat[HY_RAW_F] += hb->damage;
+    if (x->ifloat[HY_DMG_F] < (f32)x->iint[HY_HP_INT]) return true;
+    // launched: out the way the attacker faces (Fox facing left, -x: both recordings; its own facing kept), turning by the launching hit's damage
+    hy_launch(w, e, hb, (f32)atk->posture.facing, &x->ifloat[HY_LAUNCH_F], &x->ifloat[HY_LAUNCH_Y_F]);
+    const f32 pmin = sm4sh_art_param(w, e, HY_COL_POW_MIN), pmax = sm4sh_art_param(w, e, HY_COL_POW_MAX);
+    f32 t = pmax > pmin ? (dealt - pmin) / (pmax - pmin) : 1.0F;
+    t = t < 0.0F ? 0.0F : t > 1.0F ? 1.0F : t;
+    const f32 rmin = sm4sh_art_param(w, e, HY_COL_ROT_MIN);
+    x->ifloat[HY_ROT_F] = rmin + (sm4sh_art_param(w, e, HY_COL_ROT_MAX) - rmin) * t;
+    article_hand_over(w, e, atk);   // (its hits are the attacker's from now on: Fox's, on Pac-Man, sp_pacman_lw_smash 492)
+    e->posture.facing = atk->posture.facing;   // (and they send the way it flies: Pac-Man on it to -x, 492, its own lr still reading 1)
+    hy_floor(w, e, false);
+    // (and its shot's warning goes: hit at 482 before its first shot, 484, the game's frames show none on the flying hydrant, sidebyside
+    // sp_pacman_lw_smash 506 .. 530, where ours kept it on its top)
+    art_code_fx(w, e, S4CODE_OFF_KIND, 0x03310014u, 0, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, 0.0F));
+    sm4sh_art_set_status(w, e, HY_ST_SMASH);
+    x->frame = -1.0F;   // (its motion 12 has no frames: -1 through the stop, 0 on its first step, 492; then one a step)
+    sm4sh_weapon_place(w, e);   // (its launched box is there on the launch's tick, in its stop: sp_pacman_lw_smash 482, 13 damage at its place 6 up)
+    return true;
+}
 
 static bool hy_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u32 *ret)
 {
@@ -591,6 +728,16 @@ static bool hy_sys(World *w, Entity *e, u32 id, u32 sel, const u32 *a, u32 n, u3
         *ret = 0;
         return true;
     case SYS(0x20, 0x2710): hy_shoot(w, e); *ret = 1; return true;
+    case SYS(0x21, 0xA): {   // launched, its bounce (script_67): its speed back off what it touched, column 30 (0.86) of it (sp_pacman_lw_smash 539:
+        const f32 k = sm4sh_art_param(w, e, HY_COL_REFLECT);   // -1.9825 out, 1.9 down -> -1.705, 1.634 up)
+        if (x->touch & 9u) x->speed[1] = -x->speed[1];
+        if (x->touch & 6u) x->speed[0] = -x->speed[0];
+        x->speed[0] *= k, x->speed[1] *= k;
+        *ret = 0;
+        return true;
+    }
+    case SYS(0x27, 1): *ret = 0; return true;   // (its spin: its joint 0x7D1 turned by its float 2, which the model reads: models.c)
+    case SYS(0x1C, 0x2714): *ret = 0; return true;   // (its bounce's effect on the floor)
     case SYS(0x2D, 0x2716): *ret = 1; return true;   // (its floor on: hy_move makes it while it stands)
     case SYS(0x21, 0x3E9): case SYS(0x0D, 0x2710): case SYS(0x1E, 0x2710): case SYS(0x1C, 0x2712): case SYS(0x1C, 6): *ret = 0; return true;   // (effects, sounds)
     // its ints 0x11 and 0x12 hold the handles of its shot's effects (script_55 kills them with sys 0x1C 6): presentation, none kept
@@ -1225,11 +1372,24 @@ bool sm4sh_artm_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
     return d->art == S4ART_ILLUSION;   // (it touches nothing: it stands where its owner stood)
 }
 
-bool sm4sh_artm_resolve(World *w, Entity *e, const Sm4shWeaponDef *d)
+bool sm4sh_artm_resolve(World *w, Entity *e, const Sm4shWeaponDef *d, s32 hitlag)
 {
     if (d->art == S4ART_CANNON) return cb_resolve(w, e);
     if (d->art == S4ART_PWATER) {   // (on through its hit, no stop; its next main reads the hit: the splash)
         sm4sh_wext(e)->hit_any = 1;
+        return true;
+    }
+    if (d->art == S4ART_HYDRANT && sm4sh_wext(e)->status == HY_ST_SMASH) {   // launched, its hit stops it for the hit's hitlag, its box's multiplier left out
+        s32 best = -1;                                                         // (13.65 on Pac-Man: 10, his 15; sp_pacman_lw_smash 492 .. 501)
+        const s8 me = (s8)entity_index(w, e);
+        for (u32 i = 0; i < w->hitlog.n; i++) {
+            const HitEvent *ev = &w->hitlog.ev[i];
+            if (ev->attacker != me || ev->hitbox < 0 || ev->kind != SM_HEV_HIT) continue;
+            const s32 n = sm4sh_hitlag_frames(w, sm4sh_stale_damage(w, e, &e->hit.hb[ev->hitbox]), 1.0F);
+            if (n > best) best = n;
+        }
+        (void)hitlag;
+        if (best >= 0) sm4sh_wext(e)->stop = (u8)(best > 255 ? 255 : best);
         return true;
     }
     if (d->art == S4ART_BREATH || d->art == S4ART_YSTAR || d->art == S4ART_HYDRANT || d->art == S4ART_HWATER || d->art == S4ART_ASHOOTER || d->art == S4ART_HOOP) return true;   // (no stop, on through what it hits)

@@ -1,0 +1,24 @@
+# pacman dashes 24 ticks toward a standing Fox and taps B down (the Fire Hydrant at x 0), then runs off it to the left; Fox runs at it and
+# forward-tilts it until it is launched (the launch from three small hits: claim sm4sh.pacman.hydrant-struck).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_lw_ftilt.txt out.jsonl --ticks 700
+fighters pacman fox
+stage end
+items off
+
+300 0 - 1 0
+324 0 - 0 0
+380 0 B 0 -1
+382 0 - 0 0
+400 1 - -1 0
+418 1 - 0 0
+420 0 - -1 0
+432 0 - 0 0
+466 1 - -0.4 0
+470 1 A -0.4 0
+472 1 - -0.4 0
+496 1 A -0.4 0
+498 1 - -0.4 0
+522 1 A -0.4 0
+524 1 - -0.4 0
+548 1 A -0.4 0
+550 1 - 0 0

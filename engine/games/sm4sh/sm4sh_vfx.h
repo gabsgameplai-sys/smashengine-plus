@@ -92,16 +92,21 @@ u32 sm4sh_vfx_live(Sm4shVfx *v, const World *w, const VfxView *view, Sm4shVfxLiv
 enum { S4VFX_VERB_PLACE, S4VFX_VERB_FOLLOW, S4VFX_VERB_OFF_KIND, S4VFX_VERB_TRAIL, S4VFX_VERB_TRAIL_OFF, S4VFX_VERB_OVERLAY,
        S4VFX_VERB_OVERLAY_OFF };
 // A request event's args[0]: the verb, and in its top byte the EF_FLIP axis of a *_FLIP request made facing left (Sm4shVfxCmd.mirror);
-// bit 23 the request's S4VFX_FL_COLOR0 (args[10]'s flags hold 16 bits, all taken)
-#define S4VFX_VERB(a0) ((a0) & 0x7FFFFFu)
+// bit 23 the request's S4VFX_FL_COLOR0, bit 22 its S4VFX_FL_TINT, bits 21 / 20 two of sm4sh_vfx.c's own row flags (FL_ART_SCALE, FL_TILL_LAND)
+// (args[10]'s flags hold 16 bits, all taken)
+#define S4VFX_VERB(a0) ((a0) & 0xFFFFFu)
+#define S4VFX_A0_ART_SCALE 0x200000u
+#define S4VFX_A0_TILL_LAND 0x100000u
 #define S4VFX_A0_COLOR0 0x800000u
+#define S4VFX_A0_TINT 0x400000u
 #define S4VFX_MIRROR(a0) ((a0) >> 24)
 enum { S4VFX_FL_TERMINATE = 1, S4VFX_FL_JOINT_FRAME = 2, S4VFX_FL_COLOR = 4, S4VFX_FL_NO_STOP = 8,   // NO_STOP: runs through its fighter's hitlag
        S4VFX_FL_OFF_KILL = 0x10,     // (VERB_OFF_KIND: end the kind's instances at once, not by a fade)
        S4VFX_FL_DETACH = 0x20,       // (VERB_OFF_KIND: EFFECT_DETACH_KIND, let go of the owner instead)
        S4VFX_FL_BY_FLAG = 0x40,      // (VERB_OFF_KIND: EFFECT_OFF(0x4000, kill), every Terminate instance of the owner, any id)
        S4VFX_FL_ALPHA = 0x80,        // (a *_ALPHA request: its alpha, 0 .. 255, in the colour's first slot; claim sm4sh.fx.alpha)
-       S4VFX_FL_COLOR0 = 0x10000 };  // (Sm4shVfxCmd only, the event's args[0] bit 23: the colour multiplies the emitters' colour 0 alone, Bayonetta's
+       S4VFX_FL_COLOR0 = 0x10000,
+       S4VFX_FL_TINT = 0x20000 };    // (Sm4shVfxCmd only, the event's args[0] bit 22: the colour tints the entry's model too, Cloud's Cross Slash strokes)  // (Sm4shVfxCmd only, the event's args[0] bit 23: the colour multiplies the emitters' colour 0 alone, Bayonetta's
                                      // weave circle, claim sm4sh.bayonetta.weave-fx-color)
 typedef struct Sm4shVfxCmd {
     u32 verb, id, id_left, flags;   // S4VFX_VERB_*; the effect id (facing left: id_left); S4VFX_FL_*

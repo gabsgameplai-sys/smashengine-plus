@@ -2278,7 +2278,7 @@ def status_mode(a, consts, labels):
             cap, lf.capture = lf.capture, None
             for stv, cdv, fn in cap:
                 sn = lf.ex(stv) if stv[0] != '?' else '?'
-                cn = consts[cdv[1][1]] if cdv[0] == 'i' and isinstance(cdv[1], tuple) and cdv[1][0] == 'const' else '?'
+                cn = consts[cdv[1][1]] if cdv[0] == 'i' and isinstance(cdv[1], tuple) and cdv[1][0] == 'const' and 0 <= cdv[1][1] < len(consts) else '?'
                 sn = re.sub(r'^.*?S_', '', sn)
                 ph = PHASES.get(cn.replace('LUA_SCRIPT_STATUS_FUNC_', ''), cn.replace('LUA_SCRIPT_STATUS_FUNC_', '').lower())
                 regs.append((aname, sn, ph, fn if is_int(fn) else None, vt))

@@ -4,7 +4,7 @@
 #   tools/windows/test.sh [HOST] [ctest name regex]      (default host: $SM_WIN_HOST, every test)
 #
 # Copies the build tree's programs (tools/windows/build.sh engine), SDL3.dll and the source tree's
-# fixtures (data/, tests/, research/, engine/render/tests/data/) to $SM_WIN_DIR on HOST (default below,
+# fixtures (data/, data_night/, tests/, research/, engine/render/tests/data/) to $SM_WIN_DIR on HOST (default below,
 # the path the build baked in as SM_RUNTIME_SOURCE_DIR's parent), then runs each ctest there, in the
 # build tree's order, with the same arguments. Game data is whatever HOST has at the default paths
 # or in its environment: tests that need a missing game SKIP (and pass), as on macOS.
@@ -15,15 +15,15 @@ W="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}"
 HOST="${1:-${SM_WIN_HOST:?name the Windows machine: tools/windows/test.sh HOST, or set SM_WIN_HOST}}"
 FILTER="${2:-}"
 WIN_DIR="${SM_WIN_DIR:-C:/smashengine-build}"   # (no user name: the build bakes it in as SM_RUNTIME_SOURCE_DIR's parent)
-B="$W/build"
-STAGE="$W/test-stage"
+B="${SM_WIN_BUILD_DIR:-$W/build}"   # (the build tree build.sh wrote: another checkout's has its own, as there)
+STAGE="$B-test-stage"
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/src"
 cp "$B"/*.exe "$W/deps/bin/SDL3.dll" "$STAGE/bin/"
 # FFmpeg's DLLs: the app and app_video.exe link them unless the build was SM_VIDEO=OFF
 if grep -q '^SM_VIDEO:BOOL=ON' "$B/CMakeCache.txt"; then cp "$W"/deps/bin/av*-[0-9]*.dll "$W"/deps/bin/sw*-[0-9]*.dll "$STAGE/bin/"; fi
-cp -R "$ROOT/data" "$ROOT/tests" "$ROOT/research" "$STAGE/src/"
+cp -R "$ROOT/data" "$ROOT/data_night" "$ROOT/tests" "$ROOT/research" "$STAGE/src/"   # (data_night: the night themes the party tests read)
 mkdir -p "$STAGE/src/engine/render/tests" && cp -R "$ROOT/engine/render/tests/data" "$STAGE/src/engine/render/tests/"   # (the camera tests' captures)
 
 # One block per test: its program and arguments, from ctest's own list, with what ctest applies around them: ENVIRONMENT,
@@ -71,11 +71,11 @@ out += ["echo passed %pass% failed %fail% skipped %skip%", "exit /b %fail%"]
 open(sys.argv[2], "w", newline="\r\n").write("\n".join(out) + "\n")
 ' "$FILTER" "$STAGE/run_tests.bat" "$ROOT" "$B" "$STAGE"
 
-tar -C "$STAGE" -czf "$W/test-stage.tgz" .
+tar -C "$STAGE" -czf "$STAGE.tgz" .
 # Replace only what this script puts there (the unpacked package and other runs' files stay).
 ssh "$HOST" "if not exist \"$WIN_DIR\" mkdir \"$WIN_DIR\""
 ssh "$HOST" "cd /d \"$WIN_DIR\" && (if exist bin rmdir /s /q bin) & (if exist src rmdir /s /q src) & del /q log_*.txt run_tests.bat 2>nul" || true
-scp -q "$W/test-stage.tgz" "$HOST:$WIN_DIR/test-stage.tgz"
+scp -q "$STAGE.tgz" "$HOST:$WIN_DIR/test-stage.tgz"
 ssh "$HOST" "cd /d \"$WIN_DIR\" && tar -xzf test-stage.tgz && del test-stage.tgz"
-rm -f "$W/test-stage.tgz"
+rm -f "$STAGE.tgz"
 ssh "$HOST" "cd /d \"$WIN_DIR\" && run_tests.bat"

@@ -92,46 +92,6 @@ static void qmul(const f32 a[4], const f32 b[4], f32 o[4])
     memcpy(o, r, sizeof r);
 }
 
-static Vec3 qrot(const f32 q[4], Vec3 v)
-{
-    f32 p[4] = { v.x, v.y, v.z, 0.0F }, c[4] = { -q[0], -q[1], -q[2], q[3] }, t[4];
-    qmul(q, p, t);
-    qmul(t, c, t);
-    return v3(t[0], t[1], t[2]);
-}
-
-// A pose placed at the other facing, seen from this one: turned 180 degrees about y (claim
-// sm4sh.anim.turn-blend). Smash 4's turn motions spin HipN, below RotN, so the turn is pushed down past
-// the root children (RotN): their translation turns, their rotation stays, and their children take the
-// turn conjugated into the root child's frame. (Turned at RotN itself, RotN and HipN would both swing
-// through the blend: Fox's Turn -> Walk is off by up to 9 units that way.)
-static void pose_turn(const Sm4shChar *c, BonePose *b)
-{
-    const f32 qy[4] = { 0.0F, 1.0F, 0.0F, 0.0F };
-    for (u16 j = 0; j < c->skel.njoints; j++) {
-        s16 p = c->skel.parent[j];
-        if (c->trans >= 0 ? p != c->trans : p >= 0) continue;
-        f32 qr[4];
-        if (b[j].flags & SM_BONE_QUAT) memcpy(qr, b[j].r, sizeof qr);
-        else anim_euler_to_quat(b[j].r, qr);
-        anim_quat_normalize(qr);
-        b[j].t.x = -b[j].t.x, b[j].t.z = -b[j].t.z;
-        f32 cj[4] = { -qr[0], -qr[1], -qr[2], qr[3] }, qc[4];
-        qmul(cj, qy, qc);
-        qmul(qc, qr, qc);
-        for (u16 k = 0; k < c->skel.njoints; k++) {
-            if (c->skel.parent[k] != (s16)j) continue;
-            f32 q[4];
-            if (b[k].flags & SM_BONE_QUAT) memcpy(q, b[k].r, sizeof q);
-            else anim_euler_to_quat(b[k].r, q);
-            qmul(qc, q, q);
-            memcpy(b[k].r, q, sizeof q);
-            b[k].flags |= SM_BONE_QUAT;
-            b[k].t = qrot(qc, b[k].t);
-        }
-    }
-}
-
 // The motion blend's interpolation (claim sm4sh.motion.blend-slerp): translation and scale linearly,
 // rotation by spherical interpolation the shorter way (the probe's hurtboxes through Mario's Wait ->
 // WalkSlow fit weights n/6 only with slerp: nlerp is off by up to 0.18 at 1/6, 2/6, 4/6, 5/6 and agrees
@@ -245,13 +205,14 @@ bool sm4sh_pose_local(const World *w, const Entity *e, BonePose *b)
         memcpy(s, e->pose.bone, sizeof(BonePose) * n);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
-    } else if (x->blend_n < x->blend_b && bm && bm->clip && !(c->flip && x->blend_lr != x->model_lr)) {
-        // (a mirroring fighter's source placed at the other facing is not blended from: its new motion shows its own pose at once. Blended,
-        // Mario's Turn -> Wait swung his body round toward the camera and back, the playtest's turn flicker; claim sm4sh.anim.mirror-blend-none)
+    } else if (x->blend_n < x->blend_b && bm && bm->clip && x->blend_lr == x->model_lr) {
+        // (a source placed at the other facing is not blended from: the new motion shows its own pose at once, whether the fighter mirrors or
+        // turns. Blended, Mario's Turn -> Wait swung his body round toward the camera and back, the playtest's turn flicker (claim
+        // sm4sh.anim.mirror-blend-none); turned 180 degrees first, Meta Knight's, Yoshi's and the Mii Swordfighter's still swung, 4 .. 9 units
+        // off their recordings on the blend's first ticks, where the unblended Wait fits them to 0.01 (movement_turnwait_*; claim
+        // sm4sh.anim.turn-blend))
         BonePose s[SM_MAX_BONES];
         motion_pose(w, e, x->blend_motion, x->blend_frame, s);
-        // a source placed at the other facing, for a fighter that turns rather than mirrors
-        if (x->blend_lr != x->model_lr) pose_turn(c, s);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
     }

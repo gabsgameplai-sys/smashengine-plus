@@ -64,6 +64,8 @@ enum {
     CP_ATTACKER_PUSH_BRAKE = 220, // 1.1 (the attacker's push brakes by its ground friction x this; fitted)
     CP_TUMBLE_GRAVITY_BASE = 280, // 0.075
     CP_TUMBLE_GRAVITY_MUL = 281,  // 5
+    CP_WSET_GRAVITY = 842,        // 0.087: a weight-set hit's fall (claim sm4sh.hit.weight-set-gravity)
+    CP_WSET_FRAMES = 844,         // 10: its frames
     CP_DI_MAX = 282,              // 0.17 rad
     CP_LSI_MAX = 283,             // 1.095
     CP_LSI_MIN = 284,             // 0.92
@@ -239,6 +241,7 @@ f32 sm4sh_rage_mul(World *w, Entity *atk)
 #define S4_EFFECT_BURY 11   // (the bury boxes: Villager's down smash, Wii Fit Trainer's third jab; below)
 #define S4_EFFECT_FLOWER 14   // (Jigglypuff's Rest: a flower on the victim's head that deals 1 % at a time; sm4sh_damage_tick)
 #define SHIELD_BREAK_FLY_FRAMES 36       // ShieldBreakFly's motion (0xF0, no animation of its own): the probe's end frame
+#define S4_EFFECT_PIN 32    // (the near box of Corrin's Dragon Lunge lance, the one that pins: claim sm4sh.kamui.lance-pin-weight)
 #define S4_EFFECT_STICK 24  // (Mega Man's Crash Bomber: the bomb's boxes; no launch, no hitstun, the stop only, claim sm4sh.rockman.crash-stick)
 // The slipping element (Diddy Kong's Banana Peel: its boxes, element 8; claim sm4sh.diddy.banana-slip): on a fighter on the floor a hit of no damage
 // is Slip (0x83: no stop, no launch, no hitstun; the run's speed slides on, sp_diddy_lw_slip 464), one that deals damage SlipDamage (0x84: its
@@ -271,7 +274,12 @@ static f32 knockback_ex(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f3
     // (sp_szerosuit_lw4_stun, vic_szerosuit_lw4_stun100, sp_szerosuit_n_stun); Rest's flower (14) reads the fighter's own, 136.054
     // (vic_purin_lw_rest 401); claim sm4sh.damage.effect-weight)
     const u8 el = hb->element;
-    f32 wgt = el == S4_EFFECT_BIND || el == S4_EFFECT_BURY || el == 20 || el == 9 ? 100.0F : fp(w, vic, SM4SH_FP_WEIGHT);
+    // (and a weight-set box's, HITBOX_MOD Set_Weight: Cross Slash's strikes on Fox, 36.9236 at 4.2 % where his own weight gave 36.9967 and
+    // the third strike's set knockback (wkb 20) 33.4 where it gave 35.2, sp_cloud_s_hold 549 / 588; a box with no Set_Weight reads the
+    // fighter's, Mario's jab below. Claim sm4sh.hit.weight-set-gravity)
+    // (and the effect 32 box, the near box of Dragon Lunge's lance (her spearhand's SpecialSAttack scripts; no fighter's own script has the
+    // effect), the one that pins: 47.6845 on Fox at 7.35 % where his own weight 79 gave 48.2341, sp_kamui_s_pin 391; claim sm4sh.kamui.lance-pin-weight)
+    f32 wgt = el == S4_EFFECT_BIND || el == S4_EFFECT_BURY || el == 20 || el == 9 || el == S4_EFFECT_PIN || (hb->game & S4_HB_WSET) ? 100.0F : fp(w, vic, SM4SH_FP_WEIGHT);
     f32 p = p_after, wt = 200.0F / (wgt + 100.0F);
     if (hb->wkb != 0.0F) {
         p = 10.0F;
@@ -324,6 +332,18 @@ static s32 hitlag_frames(const World *w, f32 dealt, f32 mul)
 }
 
 s32 sm4sh_hitlag_frames(const World *w, f32 dealt, f32 mul) { return hitlag_frames(w, dealt, mul); }
+
+// A shield contact's hitlag multiplier (claim sm4sh.hitlag.shield-mul): a box's multiplier above 1 is taken x 0.8 against a shield, not
+// below 1; 1 and less as it is (both sides, 1.1.7: Cross Slash's 1.2 gives the shield 6 frames and its finisher's 2.5 gives 14,
+// sp_cloud_s_shield 567 / 612; its 0.5 strike 3 as on a hit)
+#define SHIELD_HITLAG_MUL 0.8F
+static f32 shield_hitlag_mul(f32 m)
+{
+    if (m <= 1.0F) return m;
+    const f32 s = m * SHIELD_HITLAG_MUL;
+    return s < 1.0F ? 1.0F : s;
+}
+f32 sm4sh_shield_hitlag_mul(f32 m) { return shield_hitlag_mul(m); }
 f32 sm4sh_elec_mul(const World *w, const Hitbox *hb) { return elec_mul(w, hb); }
 
 // The Sakurai angle (361) against a grounded fighter: 0 up to 60 knockback, 40 degrees from 88, in
@@ -341,6 +361,56 @@ static f32 launch_angle_deg(const Entity *vic, const Hitbox *hb, f32 kb)
 
 static void sincos_deg(f32 deg, f32 *s, f32 *c) { sm4sh_sincos(deg * (SM4SH_PI / 180.0F), s, c); }
 
+// The autolink angle 366 (claim sm4sh.hit.autolink-366; Ultimate's 367 rule, claim ult.hit.pull, with the same values: fitted to the Cemu
+// recordings, the common params that hold them not identified). The box's centre is a capsule's midpoint (the probe's contact point) or a
+// sphere's place; the victim's reference its HipN in this tick's pose.
+#define AUTOLINK_GROUND_ANGLE 80.0F   // (meter_cloud_limit_s 549, sp_peach_n_jab_mid 455, nrm_littlemac_air 373: the plain speed at 80 degrees)
+#define AUTOLINK_PULL_MUL 0.2F        // (sp_peach_n_jab_mid 447 .. 463, sp_metaknight_n_hit 411 / 431, nrm_samus_smash 416 / 425: the hip within 0.5)
+#define AUTOLINK_ATK_MAX 3.0F         // (sp_littlemac_hi_hit 406 / 414: Little Mac rising at 3.22 / 3.393 adds 3)
+#define AUTOLINK_ATK_Y_MIN -1.0F      // (Ultimate's damage_pull_attack_speed_y_max; no Smash 4 recording falls faster than 1)
+#define AUTOLINK_DOWN_MUL 0.3F        // (meter_cloud_limit_s 555: the Limit Cross Slash's second strike pulls Fox down by (-0.182, -0.503))
+static void autolink_366(const World *w, const Entity *e, const Entity *atk, const Hitbox *hb, f32 dir, f32 speed, Sm4shDamageLog *l)
+{
+    if (e->situation == SM_GROUND) {
+        f32 sn, cs;
+        sincos_deg(AUTOLINK_GROUND_ANGLE, &sn, &cs);
+        l->angle = AUTOLINK_GROUND_ANGLE;
+        l->speed[0] = dir * (speed * cs);
+        l->speed[1] = speed * sn;
+        return;
+    }
+    Vec3 hip = e->posture.pos;
+    const s16 bone = sm4sh_joint_bone(sm4sh_char(w, e), 3);
+    Mat43 m[SM_MAX_BONES];
+    const u32 n = bone >= 0 ? sm4sh_pose_world(w, e, m) : 0;
+    if (bone < 0 || (u32)bone >= n) return;   // (no skeleton: the plain angle stands)
+    hip = v3(m[bone].m[3][0], m[bone].m[3][1], m[bone].m[3][2]);
+    const Vec3 c = hb->shape == SM_SHAPE_CAPSULE ? v3(0.5F * (hb->pos.x + hb->pos_prev.x), 0.5F * (hb->pos.y + hb->pos_prev.y), 0.0F) : hb->pos;
+    // the attacker's speed: its step this tick (the probe's energies' sum equals it at every recorded 366 hit; an approximate special's root
+    // motion moves the sim's fighter with no energy: Peach's Parasol rising 3.127, sp_peach_hi_hit 426)
+    f32 a[2] = { 0.0F, 0.0F };
+    if (atk->kind == SM_KIND_FIGHTER && atk->game == SM_GAME_SM4SH) a[0] = atk->posture.pos.x - atk->posture.pos_prev.x, a[1] = atk->posture.pos.y - atk->posture.pos_prev.y;
+    if (a[1] < AUTOLINK_ATK_Y_MIN) a[1] = AUTOLINK_ATK_Y_MIN;
+    const f32 a2 = a[0] * a[0] + a[1] * a[1];
+    if (a2 > AUTOLINK_ATK_MAX * AUTOLINK_ATK_MAX) {
+        const f32 sc = AUTOLINK_ATK_MAX / sm_sqrtf(a2);
+        a[0] *= sc, a[1] *= sc;
+    }
+    f32 wx = AUTOLINK_PULL_MUL * (c.x - hip.x) + a[0], wy = AUTOLINK_PULL_MUL * (c.y - hip.y) + a[1];
+    if (wy < 0.0F && (wx != 0.0F || wy != 0.0F)) {   // pointing down: t = |angle - 270| / 90 of the way back to the whole length
+        f32 deg = sm4sh_atan2(wy, wx) * (180.0F / SM4SH_PI);
+        if (deg < 0.0F) deg += 360.0F;
+        const f32 t = sm_absf(deg - 270.0F) / 90.0F, f = t + (1.0F - t) * AUTOLINK_DOWN_MUL;
+        wx *= f, wy *= f;
+    }
+    l->speed[0] = wx;
+    l->speed[1] = wy;
+    l->autolink = l->pull_arm = 1;
+    l->pull_tgt[0] = a[0], l->pull_tgt[1] = a[1];
+    f32 deg = sm4sh_atan2(wy, wx * dir) * (180.0F / SM4SH_PI);
+    l->angle = deg < 0.0F ? deg + 360.0F : deg;
+}
+
 // The damage level (the damage motion's 1 / 2 / 3) from the hitstun frames: fitted to the traces
 // (12 frames -> 2, 25 and 30 -> 3; claim sm4sh.damage.level). Read on the float hitstun: 10.64 plays level 1, 12.4 level 2,
 // 20.94 level 2, 21.28 level 3 (S4-16: the lower edge is bracketed only to 10.64 .. 12.4; PB-S4-MEGAMAN: 11.83 plays level 1, the Metal
@@ -350,6 +420,15 @@ static s32 damage_level(f32 hitstun) { return hitstun < 12.0F ? 1 : hitstun < 21
 // --- the damage -----------------------------------------------------------------------------------------
 
 static void set_damage_status(World *w, Entity *e, f32 trip, u32 level);
+static s32 damage_motion(World *w, Entity *e, s32 status);
+
+// Corrin's Dragon Lunge (claim sm4sh.kamui.lance-pin): her hang on the stuck lance (0x15D) and its kick (0x15F); the pinned one's motion rate
+// and its place from her (sp_kamui_s_pin 398: (48.510, 0.5088) under her (29.134, 9.658), facing right)
+enum { KAMUI_ST_S_HANG = 0x15D, KAMUI_ST_S_KICK = 0x15F };
+#define KAMUI_PIN_RATE 0.002F
+#define KAMUI_PIN_AHEAD 19.3765F
+#define KAMUI_PIN_UP (-9.1492F)
+
 static void motion_xlu(World *w, Entity *e);
 
 // Ryu's Focus Attack armour: the damage it lets through and its stop's multiplier (sp_ryu_lw_armor_two; claim sm4sh.ryu.focus-armor)
@@ -758,6 +837,7 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     memset(l, 0, sizeof *l);
     l->kb = kb;
     l->angle = ang;
+    l->wset = (hb->game & S4_HB_WSET) && !xh;
     l->speed[0] = dir * (speed * cs);
     l->speed[1] = speed * sn;
     // the autolink angle 365 (claim sm4sh.hit.autolink-365): the launch is the attacker's speed this frame (its energies' sum), whatever the
@@ -767,7 +847,12 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         sm4sh_sum_speed(atk, as);
         l->speed[0] = as[0];
         l->speed[1] = as[1];
+        if (e->situation == SM_GROUND && l->speed[1] < 0.0F) l->speed[1] = 0.0F;   // (on the floor not into it: Bowser Jr.'s falling neutral air, nrm_koopajr_air2 426 .. 452)
     }
+    // the autolink angle 366 (claim sm4sh.hit.autolink-366): a victim on the floor launches at 80 degrees at the plain speed; one in the air is pulled
+    // toward the box's centre: AUTOLINK_PULL_MUL x (the centre - the victim's HipN) + the attacker's speed (its y at least AUTOLINK_ATK_Y_MIN, its length
+    // at most AUTOLINK_ATK_MAX), the knockback's length not read; a pull pointing down is shortened toward AUTOLINK_DOWN_MUL straight down
+    if (hb->angle == 366 && !xh && source == SM_HSRC_HIT) autolink_366(w, e, atk, hb, dir, speed, l);
     l->hitstun_f = kb * cp(w, e, CP_HITSTUN_MUL);
     l->damage = dealt;
     l->attacker = ai;
@@ -830,7 +915,7 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     l->roll = l->fly && e->situation == SM_GROUND && l->speed[1] < 0.0F && source == SM_HSRC_HIT;
     if (l->roll) l->speed[1] = -l->speed[1] * GROUND_BOUNCE_KEEP;
     // a tumble's launch rises by (gravity - 0.075) x 5 (claim sm4sh.launch.speed: Fox 0.575)
-    if (l->fly)
+    if (l->fly)   // (a pull's too: sp_peach_hi_hit 426, 0.385 + 3 + 0.575; Ultimate's pull has none)
         l->speed[1] += (fp(w, e, SM4SH_FP_GRAVITY) - cp(w, e, CP_TUMBLE_GRAVITY_BASE)) * cp(w, e, CP_TUMBLE_GRAVITY_MUL);
     // (a fighter lying on the floor keeps its facing through the hit's stop: one the hit lifts turns to the attacker when the stop ends, one it
     // does not (DownDamage) keeps it; mech_downhit_mario_jab 531 .. 537, _ftilt 534 .. 680)
@@ -930,6 +1015,23 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
         ev->source = source;
         memcpy(&ev->game[S4_EV_HITSTUN], &l->hitstun_f, 4);
         memcpy(&ev->game[S4_EV_STALE], &s, 4);
+    }
+    // Corrin's lance stuck in the floor pins the one its sticking hit struck (claim sm4sh.kamui.lance-pin): the hit's stop as any (DamageAir), but
+    // the ground's Hi damage motion of the hit's level (DamageHi2 on Fox) at a rate of 0.002, and at the stop's end no launch, S4ST_KAMUI_PIN below
+    // (sp_kamui_s_pin 391 .. 398)
+    const Entity *po = stale_owner(w, atk);
+    x->pin_by = 0;
+    if (!xh && source == SM_HSRC_HIT && sm4sh_is_weapon(atk) && po != atk && po->kind == SM_KIND_FIGHTER && po->game == SM_GAME_SM4SH &&
+        sm4sh_cext(po)->status == KAMUI_ST_S_HANG && !strcmp(sm4sh_char(w, po)->base.name, "kamui") && x->launch_pending &&
+        (x->status == S4ST_DAMAGE || x->status == S4ST_DAMAGE_AIR || x->status == S4ST_DAMAGE_FLY)) {
+        x->pin_by = (s8)(entity_index(w, po) + 1);
+        const s32 h = x->dlog.height;   // (the Hi set whatever the hurtbox: DamageHi2 where the hurtbox's height asks DamageN2, sp_kamui_s_pin 391)
+        x->dlog.height = 2;
+        const s32 m = damage_motion(w, e, S4ST_DAMAGE);
+        x->dlog.height = h;
+        if (m >= 0) sm4sh_change_motion_ex(w, e, m, 0.0F, KAMUI_PIN_RATE, false);
+        x->motion_changed = 0;
+        x->blend_n = x->blend_b = 0;
     }
 }
 
@@ -1118,7 +1220,7 @@ static void resolve_shield(World *w, Entity *e, HitCtx *c)
     e->hit.shield.size = sm4sh_shield_size(w, e, e->hit.shield.health);
     x->shield_prev = e->hit.shield.health;
     f32 stun = dealt * cp(w, e, CP_SHIELDSTUN_MUL) * (just ? cp(w, e, CP_JUST_STUN_MUL) : 1.0F) + cp(w, e, CP_SHIELDSTUN_ADD);
-    s32 n = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul);
+    s32 n = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : hitlag_frames(w, dealt, shield_hitlag_mul(hb->hitlag_mul));
     x->stop_victim = n;
     x->shield_stun = (s32)stun;
     f32 away = atk->posture.pos.x * xg_unit_ratio(w, atk, e) < e->posture.pos.x ? 1.0F : -1.0F;
@@ -1190,6 +1292,7 @@ void sm4sh_attack_stop_plain(World *w, Entity *e, s32 frames)
     x->stop_frame0 = x->frame;
     x->creep_moved = x->creep_moved_y = 0.0F;
     x->gravity_early = 0;
+    x->stop_early = 0;
     x->creep = 0;
 }
 
@@ -1216,7 +1319,7 @@ static void resolve_attacker(World *w, Entity *e)
         if (ev->victim >= 0 && w->entities[ev->victim].game != e->game) continue;
         const Hitbox *hb = &e->hit.hb[ev->hitbox];
         f32 dealt = sm4sh_stale_damage(w, e, hb);
-        s32 n = (hb->flags & SM_HBF_NO_HITLAG) || (hb->bone == S4_BONE_ART && x->status != S4ST_CATCH_ATTACK && !sm4sh_throwing(x->status)) || (ev->kind == SM_HEV_HIT && (hb->element == S4_EFFECT_PARALYZE || hb->element == S4_EFFECT_SLEEP)) ? 0 : hitlag_frames(w, dealt, hb->hitlag_mul * (ev->kind == SM_HEV_HIT ? elec_mul(w, hb) : 1.0F));
+        s32 n = (hb->flags & SM_HBF_NO_HITLAG) || (hb->bone == S4_BONE_ART && x->status != S4ST_CATCH_ATTACK && !sm4sh_throwing(x->status)) || (ev->kind == SM_HEV_HIT && (hb->element == S4_EFFECT_PARALYZE || hb->element == S4_EFFECT_SLEEP)) ? 0 : hitlag_frames(w, dealt, ev->kind == SM_HEV_HIT ? hb->hitlag_mul * elec_mul(w, hb) : shield_hitlag_mul(hb->hitlag_mul));
         // (a cape's turn: the stop of the damage it dealt, Dr. Mario's 1.12 in it, reverse_hit's event)
         if (ev->kind == SM_HEV_HIT && hb->element == S4_EFFECT_REVERSE)
             for (u32 j = i + 1; j < w->hitlog.n; j++)
@@ -1242,6 +1345,10 @@ static void resolve_attacker(World *w, Entity *e)
     if (!any && !xany) return;
     x->inflicted = 1;
     sm4sh_msc_mii_inflict(w, e);
+    // Cloud's Cross Slash strikes (0x153, 0x157) take the next strike only after a contact: the status reads its flag 0x21000011 (script_2264)
+    // and no script sets it, the game's code does at the contact (sp_cloud_s_hold 566: sys16(10 21000011) 1 after the first strike hit Fox;
+    // sp_cloud_s_left, no one in reach: 0 to the end). Claim sm4sh.cloud.cross-slash-chain (a shield's contact is not recorded)
+    if ((x->status == 0x153 || x->status == 0x157) && !strcmp(sm4sh_char(w, e)->base.name, "cloud")) sm4sh_work_flag_set(w, e, 0x21000011u, true);
     if (fighter_hit && !shield) sm4sh_msc_s4x_inflict(w, e);   // (Charizard's Flare Blitz: the rush has hit, sm4sh_msc_sys_s4x.c)
     if (xhl > best) best = xhl;
     f32 used_dealt = 0.0F;
@@ -1307,6 +1414,7 @@ static void resolve_attacker(World *w, Entity *e)
         x->stop_frame0 = x->frame;
         x->creep_moved = x->creep_moved_y = 0.0F;
         x->gravity_early = 0;
+        x->stop_early = 0;
         // the motion creeps through a hit's stop, not a shield's (the probe: Mario's jab on a shield
         // holds frame 1)
         x->creep = !shield && !plain && !art_box && !muted;
@@ -1465,6 +1573,9 @@ void sm4sh_grab_phase(World *w, Entity *e)
                 // a special capture (Koopa Klaw, Flame Choke, Falcon Dive, Monkey Flip ..): the holder's own status as at home, the fighter held until its throw
                 if (sm4sh_special_capture_able(w, e, b->action) && sm4sh_special_capture_foreign(w, e, v, b->action)) return;
                 x->xg_special = 0;
+                // (Yoshi's grab holds another game's fighter in his mouth, out of sight to the throw's release, from the catch: the other games' own victims
+                // are (ssb64 ftCommonCaptureWaitSetStatus, Melee ftCo_CaptureWait, Ultimate's CAPTURE_*_YOSHI). The playtest 2026-12-30, yoshi-fox note 7)
+                if (!strcmp(sm4sh_char(w, e)->base.name, "yoshi")) xg_hold_hide(w, v, true);
                 sm4sh_hit_clear_grabs(e);
                 sm4sh_change_status(w, e, S4ST_CATCH_PULL);
                 x->motion_changed = 0;
@@ -2226,7 +2337,10 @@ static void weapon_late(World *w, Entity *e)
         if (ev->attacker != me || ev->hitbox < 0 || ev->kind != SM_HEV_HIT) continue;
         const Entity *o = stale_owner(w, e);
         const Hitbox *hb = &e->hit.hb[ev->hitbox];
-        if (o != e && !item_attack(w, e) && !e->art.reflects && !sm4sh_pikmin_latched(w, e)) stale_push((Entity *)o, hb->move, hb->instance);   // (a latched Pikmin's use was its latch)
+        // (one entry per weapon: Mega Man's thrown Leaf Shield hits Fox with two leaves, 526 and 537, and his next shield's hit is staled by one
+        // use, 0.92: sp_rockman_lw_attack 716; each of Fox's lasers, a weapon each, adds its own: proj_laser_hit 374; claim sm4sh.stale.one-per-use)
+        Sm4shWeaponExt *wx = sm4sh_wext(e);
+        if (o != e && !item_attack(w, e) && !e->art.reflects && !sm4sh_pikmin_latched(w, e) && !wx->staled) stale_push((Entity *)o, hb->move, hb->instance), wx->staled = 1;   // (a latched Pikmin's use was its latch)
         if (e->art.reflects && !item_attack(w, e)) {
             Entity *sp = world_entity(w, e->art.spawner);
             if (sp && sp->kind == SM_KIND_FIGHTER && sp->game == SM_GAME_SM4SH) stale_push(sp, hb->move, hb->instance | S4_STALE_REFLECTED_USE);
@@ -2303,8 +2417,10 @@ bool sm4sh_hitstop_tick(World *w, Entity *e)
             const f32 end = !md ? 0.0F : md->end_fixed > 0.0F ? md->end_fixed : md->clip ? md->end : 0.0F;
             x->frame = end > 0.0F && x->frame + 1.0F > end ? end : x->frame + 1.0F;
             if (e->situation == SM_AIR) x->air_frames++;
-        } else if (stopped && e->situation == SM_AIR && (x->status == S4ST_DAMAGE_AIR || x->status == S4ST_DAMAGE_FLY || x->status == S4ST_DAMAGE_FLY_ROLL)) {
-            x->air_frames++;   // (any launched victim counts its frames in the air through the stop; claim sm4sh.damage.air-frames-stop)
+        } else if (stopped && e->situation == SM_AIR && (x->status == S4ST_DAMAGE_AIR || x->status == S4ST_DAMAGE_FLY || x->status == S4ST_DAMAGE_FLY_ROLL ||
+                                                     x->status == S4ST_MISS_FOOT)) {
+            x->air_frames++;   // (any launched victim counts its frames in the air through the stop; claim sm4sh.damage.air-frames-stop; a MissFoot
+                               // begun in the stop too: claim sm4sh.damage.stop-miss-foot)
         }
         if (stopped) sm4sh_egg_lay_stop_tick(e);   // (Egg Lay's egg: its break counts on through the stop, claim sm4sh.yoshi.egg-hit)
         // (the stop's last tick reads the stick for the DI too: the stick pushed on the launch's tick turns it, mech_floor_captain_roll 452)
@@ -2379,8 +2495,16 @@ void sm4sh_creep_move(World *w, Entity *e)
     // y +0.0278 a tick = gravity's 1.78 / (4 x 16); claim sm4sh.hit.air-creep. Not every air special: Kirby's air Hammer and Sonic's air Homing
     // Attack crept off the stage in frontend_sm4sh_specials)
     // (and the Mii specials of sm4sh_msc_mii_air_creep on their own types)
+    // (and Corrin's kick off her stuck lance, 0x15F on kinetic type 0x32: she and the lance creep 0.0625 = 2.5 / 40 a tick through its 10-tick stop, the
+    // gravity energy stepped at the stop's start, 0.35 -> 0.28, sp_kamui_s_pin_kick 430 .. 438; claim sm4sh.kamui.lance-kick-stop)
+    // and her stop energy steps there too (2.6 -> 2.5, its limit; claim sm4sh.kinetic.stop-air-limit), the resuming tick not: 2.5 at 439, 2.48 at 440
+    const bool kamui_kick = x->status == 0x15F && !strcmp(sm4sh_char(w, e)->base.name, "kamui");
+    if (kamui_kick && e->situation == SM_AIR && x->stop_attack == x->stop_attack_n - 1 && ((x->en_on >> S4_KE_STOP) & 1)) {
+        sm4sh_stop_step(w, e);
+        x->stop_early = 1;
+    }
     if (e->situation == SM_AIR && (x->status == S4ST_ATTACK_AIR || (x->status >= sm4sh_char(w, e)->msc_first && x->kinetic_type == 0) || sm4sh_msc_s4y_bomb_drop_status(w, e) ||
-                                   sm4sh_msc_mii_air_creep(w, e)))
+                                   sm4sh_msc_mii_air_creep(w, e) || kamui_kick))
         air_creep(w, e);
     else if (e->situation == SM_GROUND && sm4sh_msc_s4y_roll_status(w, e) == 7) {
         // (Yoshi's Egg Roll creeps by 1 / (4 n) of its stop energy as the Miis' do, its speed stepped on the stop's first tick: sm4sh_msc_s4y_roll_ramp,
@@ -2471,6 +2595,12 @@ void sm4sh_damage_tick(World *w, Entity *e)
     }
     if (!x->launch_pending) return;
     x->launch_pending = 0;
+    if (x->pin_by > 0) {   // (the lance's pin: the launch event of a launch of (0, 0); the hitstun counts on in the pin, 18 at 398)
+        sm4sh_change_status(w, e, S4ST_KAMUI_PIN);
+        x->en[S4_KE_DAMAGE].speed[0] = x->en[S4_KE_DAMAGE].speed[1] = 0.0F;
+        x->launch_event = 1;
+        return;
+    }
     if (x->status != S4ST_DAMAGE && x->status != S4ST_DAMAGE_AIR && x->status != S4ST_DAMAGE_FLY && x->status != S4ST_DAMAGE_FLY_ROLL && x->status != S4ST_DOWN_DAMAGE && x->status != S4ST_SAVING_DAMAGE) return;
     x->launch_event = !elec;
     // the launch puts a victim the jostle had pushed into depth back on the stage plane (claim sm4sh.damage.launch-z)
@@ -2607,6 +2737,15 @@ static void damage_energies(World *w, Entity *e, bool air)
         g->brake[1] = fp(w, e, SM4SH_FP_AIR_BRAKE_Y);
         g->limit[0] = g->limit[1] = -1.0F;
         sm4sh_energy_enable(e, S4_KE_GRAVITY, true);
+    }
+    // A weight-set box's DamageAir falls by common 842 (0.087) for its first common 844 (10) frames, then by the fighter's gravity: Fox under
+    // Cross Slash, Marth's and Lucina's neutral airs, Robin's jab (sp_cloud_s_hold 555 .. 564: -0.087 a frame, 565 -0.19; nrm_marth_air 390,
+    // nrm_reflet_tilts 644, sp_marth_s_chain_n 418); a plain box's falls by Fox's 0.19 from its first frame (meter_cloud_limit_n). Claim
+    // sm4sh.hit.weight-set-gravity (only Fox measured under it; the tumble's not recorded, so it keeps the plain fall)
+    x->wset_fall = 0;
+    if (air && x->dlog.wset && !x->dlog.fly) {
+        x->en[S4_KE_GRAVITY].accel[1] = -cp(w, e, CP_WSET_GRAVITY);
+        x->wset_fall = (u8)cp(w, e, CP_WSET_FRAMES);
     }
 }
 
@@ -2892,6 +3031,19 @@ bool sm4sh_damage_enter(World *w, Entity *e, s32 status)
     // stop's end, sinks the fighter common 366 (3) frames, each a share of its hip's height (joint 3 over the position / (366 - 1)), to the
     // body shape's side less 1 (x the model's scale) under the floor; BuryWait (0xC3) stands there for the rest of the bury's frames; BuryJump
     // (0xC4) jumps out (JumpF's motion) and from its frame 12 can act. The ground correction leaves a buried fighter where it is.
+    case S4ST_KAMUI_PIN: {   // (the game's native status 0x147: in the air, every energy off, the damage motion on at its rate; placed under her once)
+        sm4sh_set_situation(w, e, SM_AIR);
+        sm4sh_change_kinetic(w, e, S4KT_RESET);
+        for (u32 k = 0; k < S4_KE_COUNT; k++) sm4sh_energy_enable(e, k, false);
+        const s32 oi = x->pin_by - 1;
+        if (oi >= 0 && oi < w->nentities) {
+            const Entity *o = &w->entities[oi];
+            e->posture.pos.x = o->posture.pos.x + (f32)o->posture.facing * KAMUI_PIN_AHEAD;
+            e->posture.pos.y = o->posture.pos.y + KAMUI_PIN_UP;
+            e->posture.pos.z = 0.0F;
+        }
+        return true;
+    }
     case S4ST_BURY: {   // ref: msc script_1765 (pre: the ground, kinetic 0x33), 1767 (init), 1770 (the motion, the frames, the sink's step)
         sm4sh_change_kinetic(w, e, S4KT_RESET);
         x->en[S4_KE_JOSTLE].speed[0] = 0.0F;   // (no push shown from the hit on, no exit: vic_wiifit_jab_bury 438)
@@ -3261,6 +3413,18 @@ bool sm4sh_damage_main(World *w, Entity *e)
         if (sm4sh_group_air(w, e)) return true;
         if (x->status_frame >= ICE_JUMP_FRAMES || x->motion_ended) sm4sh_change_status(w, e, S4ST_FALL);
         return true;
+    case S4ST_KAMUI_PIN: {   // held while she hangs or kicks; the tick after she leaves them, DamageFall (sp_kamui_s_pin 516 -> 517)
+        const s32 oi = x->pin_by - 1;
+        const Entity *o = oi >= 0 && oi < w->nentities ? &w->entities[oi] : NULL;
+        const s32 os = o ? sm4sh_cext(o)->status : -1;
+        if (x->sf[0] != 0.0F) {
+            x->pin_by = 0;
+            sm4sh_change_status(w, e, S4ST_DAMAGE_FALL);
+            return true;
+        }
+        if (!o || (os != KAMUI_ST_S_HANG && os != KAMUI_ST_S_KICK)) x->sf[0] = 1.0F;
+        return true;
+    }
     case S4ST_BIND:   // ref: msc script_837: off the floor -> Fall; the frames out on the ground -> FuraFuraEnd (0x5E)
         if (e->situation != SM_GROUND) { sm4sh_change_status(w, e, S4ST_FALL); return true; }
         if (x->bind_time <= 0.0F) sm4sh_change_status(w, e, S4ST_FURAFURA_END);

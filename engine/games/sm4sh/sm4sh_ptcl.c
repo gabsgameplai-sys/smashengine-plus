@@ -604,6 +604,8 @@ typedef struct Inst {
     f32 color0[3];               // colour 0 of the emitters drawn texture x colour 0 (colour mode 1) alone (s4ptcl_set_color0)
     f32 color_sub[3];            // the set's colour on its subtractive emitters (blend 2) alone, in place of color (s4ptcl_set_color_sub)
     bool has_sub;
+    s32 tint_em;                 // the emitter whose colours tint_rgb multiplies alone (-1: none; s4ptcl_set_emitter_color)
+    f32 tint_rgb[3];
     f32 pscale;                  // the particle scale (EmitterSet::SetParticleScale): the particles' size alone, not the emission's
     f32 pscale_y;                // and its y alone (s4ptcl_set_particle_scale_y: a line's length, Sheik's grenade wire)
     bool fade;
@@ -768,6 +770,7 @@ u32 s4ptcl_spawn(S4Ptcl *p, const S4Eft *bank, u32 set, const Mat43 *m, u32 seed
     if (!p->next_handle) p->next_handle = 1;
     in->color[0] = in->color[1] = in->color[2] = in->color[3] = 1.0F;
     in->color0[0] = in->color0[1] = in->color0[2] = 1.0F;
+    in->tint_em = -1;
     in->pscale = 1.0F, in->pscale_y = 1.0F;
     inst_matrix(in, m);
     in->em = calloc(ne, sizeof *in->em);
@@ -811,6 +814,11 @@ void s4ptcl_set_color_sub(S4Ptcl *p, u32 h, const f32 rgb[3])
 {
     Inst *in = inst_find(p, h);
     if (in) memcpy(in->color_sub, rgb, sizeof in->color_sub), in->has_sub = true;
+}
+void s4ptcl_set_emitter_color(S4Ptcl *p, u32 h, u32 emitter, const f32 rgb[3])
+{
+    Inst *in = inst_find(p, h);
+    if (in) in->tint_em = (s32)emitter, memcpy(in->tint_rgb, rgb, sizeof in->tint_rgb);
 }
 void s4ptcl_set_color0(S4Ptcl *p, u32 h, const f32 rgba[4])
 {
@@ -1530,10 +1538,15 @@ static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x, bool stripe)
     // several cells, every mode-2 / 4 one a period): 1 fitted to the life, 2 looped on the period (from a random cell with the random
     // start), 3 one cell at random (the cell number itself, not the table's), 4 stepped on the period and held on the last.
     u32 num = a[A_PTN_NUM];
+    static int ptn0_old = -1;
+    if (ptn0_old < 0) ptn0_old = getenv("SM_S4FX_PTN0_OLD") != NULL;
     if (mode == 3 && num > 1) {
         u32 k = (u32)(q->rand4[3] * (f32)num);
         cell = k < num ? k : num - 1;
-    } else if (used > 0) {
+    } else if (used > 0 && (ptn0_old || (mode >= 1 && mode <= 4))) {
+        // (mode 0, no pattern animation: the program takes none of its table branches and shows cell 0, whatever the table holds;
+        // claim sm4sh.fx.ptn-none: Hydro Pump's blob, water2's texture 1, has table 1 2 in a 1 x 1 grid, so cell 1 moved it off its
+        // clamped texture and it drew nothing. SM_S4FX_PTN0_OLD=1: the table's first cell, as before, for an A/B)
         s32 k = 0;
         switch (mode) {
         case 1: k = q->life > 0 ? (s32)((f32)used * t / (f32)q->life) : 0; break;
@@ -1704,6 +1717,17 @@ static void stripes_draw(const StripeDraw *r)
                 const Slice *sl = &st->q[si];
                 Row *w = &rows[m++];
                 memcpy(w->pos, sl->pos, sizeof w->pos), memcpy(w->outer, sl->outer, sizeof w->outer);
+                // A billboard stripe (type 0) faces the camera: its width is the direction crossed with the eye's ray, as the connection
+                // stripes' below (claim sm4sh.fx.stripe-billboard: F.L.U.D.D.'s stream, PtcMarioPump's shibuki2 ribbons, is a band as wide
+                // as the game's, sp_mario_lw_shoot 545 .. 550, where the emitter's y crossed with it laid it edge-on, a thin line; Yoshi's
+                // egg line draws the same either way, sp_yoshi_egg_air 404 .. 420). SM_S4FX_STRIPE_OLD=1: the emitter's y, for an A/B.
+                static int stripe_old = -1;
+                if (stripe_old < 0) stripe_old = getenv("SM_S4FX_STRIPE_OLD") != NULL;
+                if (sd->type == 0 && !stripe_old) {
+                    f32 ev[3] = { r->eye[0] - sl->pos[0], r->eye[1] - sl->pos[1], r->eye[2] - sl->pos[2] };
+                    v3_cross(w->outer, sl->dir, ev);
+                    if (!v3_norm(w->outer)) memcpy(w->outer, sl->outer, sizeof w->outer);
+                }
                 w->w = sl->scale;
                 w->alpha = (sd->alpha0 + arange * ratio) * q->alpha[0] * q->fluct_alpha * r->ealpha;
                 w->v = tex;
@@ -1853,10 +1877,22 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     } else {
         fmode = 0;
     }
+    // A user flag 8 emitter (record byte 0x831 bit 3; claim sm4sh.fx.user-dissolve): the game's program cuts the particle where its alpha falls
+    // under the particle's alpha 1 and is opaque 0.15 above it: alpha = clamp((alpha x the samples' alpha - alpha 1) / 0.15), discarded below
+    // (Bayonetta's arcs, jab lines and twist winds: 78 of her bank's emitters; gfx_trail_bayonetta_air's draw log 436 .. 446, program
+    // 4d7fe7ba). Drawn as EFT_DISSOLVE (its slope 4 x eft_k.z = 1 / 0.15), the threshold alpha 1 over the particle's alpha in env's alpha (below).
+    const bool user_cut = fmode == 0 && (d[E_USER_FLAGS] & 8) && has[0];
+    if (user_cut) {
+        st.prog = VFX_PROG_EFT;
+        st.eft |= EFT_DISSOLVE;
+        st.eft_k[2] = 1.0F / (0.15F * 4.0F);
+    }
     // The emitter's colours: the set's colour x the colour scale x the animated emitter colours (ref: MakeEmitterUniformBlock)
     f32 cs = bef(d + E_COLOR_SCALE), ec0[3], ec1[3];
     const f32 *sc = blend == 2 && in->has_sub ? in->color_sub : in->color;
     for (u32 i = 0; i < 3; i++) ec0[i] = sc[i] * (cmode == 1 ? in->color0[i] : 1.0F) * cs * e->anim[11 + i], ec1[i] = sc[i] * cs * e->anim[19 + i];
+    if (in->tint_em >= 0 && (u32)in->tint_em == e->index)
+        for (u32 i = 0; i < 3; i++) ec0[i] *= in->tint_rgb[i];   // (colour 0 alone: the game's colour 1 of that emitter stays white, gfx_shield_ports' draw log)
     f32 ealpha = in->color[3] * e->anim[14] * e->fade_alpha;
     f32 peak = 1.0F;
     for (s32 qi = e->head; qi >= 0; qi = p->ptc[qi].next) {
@@ -1990,7 +2026,11 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
             // colour modes (claim sm4sh.fx.draw): 0 the colour alone, 1 texture x colour 0, 2 colour 1 -> colour 0 by the texture, 3 as 2
             prim_c[i] = to_u8(c0), env_c[i] = cmode >= 2 ? to_u8(c1) : cmode == 0 ? to_u8(c0) : 0;
         }
-        prim_c[3] = to_u8(alpha), env_c[3] = 0;
+        prim_c[3] = to_u8(alpha), env_c[3] = user_cut ? to_u8(q->alpha[1]) : 0;
+        // (the game's cut is on alpha x the samples' alpha: (a t - cut) / 0.15 = a (t - cut / a) / 0.15, so the cut moved to cut / a and the
+        // particle's alpha left out after it keeps the game's shape: a fading arc thins from its edge and stays solid where it is drawn; its edge
+        // is 1 / a softer than the game's, the shared stage's slope being one per draw. Claim sm4sh.fx.user-dissolve; S4-BAYO2)
+        if (user_cut) prim_c[3] = 255, env_c[3] = alpha > 0.0F ? to_u8(q->alpha[1] / alpha) : 255;
         if (fmode) {   // the shader parameter's animation over the particle's life (ref: eft_ResData.h shaderParamAnim; the vertex program's 3 values over 4 keys)
             f32 pa = param_anim(d, q->life > 0 ? q->counter / (f32)q->life : 0.0F);
             if (fmode == 2) st.eft_k[0] = sparam[0] * pa, st.eft_k[1] = sparam[1] * pa;

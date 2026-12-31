@@ -505,6 +505,9 @@ static void steve(Stg st, Ftr other, s32 pk)
     // nine blocks, landing between: the ninth takes the oldest (generate_max 8). With his dirt and wood spent he builds
     // stone and iron (16 and 20 HP), which outlast nine blocks' time
     ult_ext(fighter(0))->pk_material[0] = ult_ext(fighter(0))->pk_material[1] = 0;
+    // (the nine stack in one tower, which the stage's block box stops at its top (6 or 7 high: claim ult.pickel.block-limit): the box is off
+    //  for this count, generate_max being the rule under test)
+    setenv("SM_ULT_NOBLOCKGRID", "1", 1);
     s32 most = 0;
     for (s32 b = 0; b < 9; b++) {
         memset(s_pad, 0, sizeof s_pad);
@@ -524,6 +527,7 @@ static void steve(Stg st, Ftr other, s32 pk)
         }
     }
     printf("  steve on %-6s %-14s nine blocks: at most %d at once\n", gname(st.game), st.name, most);
+    unsetenv("SM_ULT_NOBLOCKGRID");
     CHECK(most == 8, "steve on %s: generate_max (at most %d at once)", st.name, most);
     // restore and resim: his blocks made, stood on, hit, aged
     size_t n = sim_state_size(&s_sim);
