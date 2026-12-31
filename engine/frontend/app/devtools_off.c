@@ -10,6 +10,8 @@
 #include "rhstudio.h"
 #include "stagecycle.h"
 #include "studio.h"
+#include "imgui_ui.h"
+#include "labpanel.h"
 #include "trailer.h"
 #include "trophyscreen.h"
 
@@ -27,6 +29,9 @@ void posestudio_open(const PoseStudioEnv *env, const PoseStudioArgs *args) { (vo
 bool posestudio_is_open(void) { return false; }
 void posestudio_frame(void) {}
 void posestudio_pre_frame(void) {}
+
+void imgui_ui_frame(const FSession *s, const PadFrame *last_input, InspectorCtl *ctl, struct Shell *shell) { (void)s;(void)last_input;(void)ctl;(void)shell; }
+void labpanel_select_tab(const char *name) { (void)name; }
 bool posestudio_busy(void) { return false; }
 void posestudio_shutdown(void) {}
 const struct FSession *posestudio_models_session(void) { return NULL; }

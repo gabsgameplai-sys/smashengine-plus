@@ -1,0 +1,21 @@
+# Cloth (swing bones) reference (PT1230b, the keychain: Sora note 1) for tools/sidebyside.py: trail (port 0) walks, turns, runs, turns the run, jumps with a neutral air;
+# fox (port 1, a CPU held neutral by the probe) stands. Final Destination, items off. Not a simulation test (gfx_: the suite skips it).
+#   probes/switch/run_probe.py tests/ultimate/gfx_cloth_trail.txt $SM_TRACES/ultimate/gfx_cloth_trail.jsonl --ticks 860 --headless
+fighters trail fox
+stage end
+items off
+
+# walk right, stop; walk left (a turn), stop
+300 0 - 0.4 0
+350 0 - 0 0
+390 0 - -0.4 0
+440 0 - 0 0
+# dash right into a run, then turn the run left, release
+480 0 - 1 0
+505 0 - -1 0
+545 0 - 0 0
+# full hop, neutral air, land
+640 0 X 0 0
+650 0 - 0 0
+656 0 A 0 0
+658 0 - 0 0

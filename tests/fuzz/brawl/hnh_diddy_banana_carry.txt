@@ -1,0 +1,28 @@
+# smfuzz repro (docs/FUZZ.md) of a fixed finding; ctest fuzz_repro_* replays it and expects no finding.
+#   smfuzz --replay fuzz/brawl/hnh_diddy_banana_carry.txt
+# Half n Half: Brawl Diddy Kong picks his banana up and runs over the line; the banana hung frozen in the sleeping body's hand and
+# snapped back to it on the wake (hnh_slept_holding). Dropped at the swap, it slipped the player's own twin waking on it (hnh_own_hit) until
+# a player's things stopped hitting its other body; then Young Link walks back over it (research/crossgame.md §18.16).
+game brawl
+fighters brawl:diddy brawl:mario
+stage brawl:BATTLEFIELD
+seed 1
+opp cpu
+skip_entry
+items off
+hnh brawl:diddy+ultimate:younglink,brawl:mario+ultimate:mario
+stage2 ultimate:battlefield
+place 0 0 -30 1 1
+place 0 1 50 1 -1
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+10 0 B 0 -127 0 0
+13 0 - 0 0 0 0
+place 130 0 -60 1 -1
+132 0 A 0 0 0 0
+134 0 - 0 0 0 0
+180 0 - 90 0 0 0
+330 0 - 0 0 0 0
+420 0 - -90 0 0 0
+520 0 - 0 0 0 0
+end 700

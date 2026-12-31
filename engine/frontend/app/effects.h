@@ -66,6 +66,9 @@ bool app_effects_body_shake(void *user, const World *w, s32 entity, f32 out[3]);
 // offset of the camera's look-at point in that game's own units, for `dist_ref` the camera's distance in them.
 // Presentation only (never in a World). False: none now.
 bool app_effects_camera_shake(AppEffects *fx, const FSession *s, f32 dist_ref, f32 out[2]);
+// The camera a fighter's move plays in place of the match camera (VfxGame.camera_motion: Ultimate's motion cameras), in the stage game's units:
+// eye, look-at point, vertical field of view in degrees. Presentation only. False: none now.
+bool app_effects_camera_motion(AppEffects *fx, const FSession *s, f32 eye[3], f32 at[3], f32 *fovy_deg);
 // The stage game's raw quake offset (VfxGame.camera_quake: Melee's, which its camera turns into a translation by its depth and
 // field of view). Presentation only. False: none now.
 bool app_effects_camera_quake(AppEffects *fx, const FSession *s, f32 out[2]);

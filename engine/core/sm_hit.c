@@ -329,6 +329,21 @@ static u32 candidates(World *w, const Entity *a, const Entity *b, const HitDetec
     return mask;
 }
 
+bool hit_other_body_object(World *w, const Entity *obj, const Entity *vic)
+{
+    if ((obj->kind != SM_KIND_ARTICLE && obj->kind != SM_KIND_ITEM) || vic->kind != SM_KIND_FIGHTER || vic->fighter.port < 0 ||
+        vic->fighter.port >= SM_MAX_PORTS || w->players[vic->fighter.port].n < 2)
+        return false;
+    // (its owner's game's own rule doesn't know the body across the line, another game's entity or its own game's other side: a dropped
+    // banana slipped the player's twin waking on it)
+    const Entity *of = obj;
+    for (s32 k = 0; k < 4 && of && (of->kind == SM_KIND_ARTICLE || of->kind == SM_KIND_ITEM); k++) of = article_owner(w, of);
+    // (a body asleep, or one on the other side: a partner in play beside its leader, the Ice Climbers' Nana or Luma, is its game's own
+    // business, its items that hit their owner hitting the partner too)
+    return of && of != vic && (of->kind == SM_KIND_DORMANT || (of->kind == SM_KIND_FIGHTER && of->side != vic->side)) &&
+           of->fighter.port == vic->fighter.port;
+}
+
 void hit_detect_victim(World *w, Entity *vic, const HitDetect *d)
 {
     s32 vi = entity_index(w, vic);
@@ -343,6 +358,8 @@ void hit_detect_victim(World *w, Entity *vic, const HitDetect *d)
         if (atk->kind == SM_KIND_FIGHTER && vic->kind == SM_KIND_FIGHTER && atk->fighter.port == vic->fighter.port &&
             atk->fighter.port >= 0 && atk->fighter.port < SM_MAX_PORTS && w->players[vic->fighter.port].n > 1)
             continue;
+        // ... nor do a player's articles and items hit its other bodies (research/crossgame.md §18.16)
+        if (hit_other_body_object(w, atk, vic)) continue;
         // Two games' fighters (or one game's under the loopback rule) meet through the boundary
         // (sm_xhit.h); anything else of two games doesn't interact yet.
         if (xg_crossing(w, atk, vic)) {

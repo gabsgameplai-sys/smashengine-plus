@@ -1,0 +1,9 @@
+# S4-MEGA (2026-12-30 playtest note 3): rockman's up tilt (Mega Upper) from Wait, far from Fox: whether it lifts him off the floor.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_rockman_utilt.txt out.jsonl --ticks 520
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 A 0 0.6
+382 0 - 0 0

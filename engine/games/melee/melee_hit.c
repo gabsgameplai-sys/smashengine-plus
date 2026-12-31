@@ -2562,6 +2562,7 @@ void melee_item_detect_fighter(World *w, Entity *vic)
         Entity *it = &w->entities[order[k]];
         const Entity *owner = melee_item_owner(w, it);
         if (owner && owner->fighter.port == vic->fighter.port && !(melee_citem(it)->flags & MIT_HITS_OWNER)) continue;   // ftLib_IsSamePlayer (xDCD_b5 off)
+        if (hit_other_body_object(w, it, vic)) continue;   // (the player's other body's: research/crossgame.md §18.16)
         // the fighter's hitboxes that can clank with an item (x42_b5, against the item's situation)
         u32 own = 0;
         if (!(vh->victim >= 0 && vh->holding)) {
@@ -2788,6 +2789,7 @@ static void fed_touches(World *w, Entity *e, const MeleeContactFeed *feed)
         const Entity *it = &w->entities[ai];
         const Entity *owner = melee_item_owner(w, it);
         if (owner && owner->fighter.port == e->fighter.port && !(melee_citem(it)->flags & MIT_HITS_OWNER)) continue;
+        if (hit_other_body_object(w, it, e)) continue;
         u32 groups_met = 0;   // a contact records the hitbox's group: its other hitboxes skip us
         u32 sid = melee_citem(it)->ignore_id;
         for (u32 i = 0; i < 4; i++) {

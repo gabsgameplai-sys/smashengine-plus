@@ -1,0 +1,15 @@
+# Bayonetta's Bullet Arts on her back air (a jump at 380, A with the stick back at 386, A held to 500) (S4-BAYO2; the follow-up of playtest 2026-12-30 150843_bayonetta note 4): she walks left, away from Fox,
+# and stops; the move's button held on to its hold frame and past it.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_bayonetta_bat_bair.txt out.jsonl --ticks 600
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.5 0
+330 0 - 0 0
+380 0 X 0 0
+382 0 - 0 0
+386 0 A 1 0
+388 0 A 0 0
+500 0 - 0 0

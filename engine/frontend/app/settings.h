@@ -38,10 +38,13 @@ extern const char *const kPacingNames[PACING_COUNT];
 
 #define PORTRAIT_EFFECT_COUNT 5   // models.h MODELS_PORTRAIT_EFFECTS
 
-// The keyboard's actions, per half (input.h has the defaults): stick left, right, down, up, walk, A, B,
-// jump (X), shield, grab, C-stick left, right, down, up, START. The device screen rebinds them.
+// The keyboard's actions (input.h has the defaults): stick left, right, down, up, walk, A, B, jump (X), shield, grab, C-stick
+// left, right, down, up, START (KEY_ACTIONS: the older settings' keyboard halves, keys.<half>.<action>), then MOD X and MOD Y
+// (KEY_BINDS: a keyboard layout's, ctlprofile.h CTLP_KEYS). The keyboard page rebinds them.
 #define KEY_ACTIONS 15
-extern const char *const kKeyActionNames[KEY_ACTIONS];
+#define KEY_BINDS 17
+enum { KEY_MOD_X = 15, KEY_MOD_Y = 16 };
+extern const char *const kKeyActionNames[KEY_BINDS];
 // A gamepad's remappable buttons: the PadFrame's first eight (A B X Y Z L R START), by bit.
 #define PAD_MAP_BUTTONS 8
 extern const char *const kPadButtonNames[PAD_MAP_BUTTONS];
@@ -54,7 +57,7 @@ extern const char *const kPadButtonNames[PAD_MAP_BUTTONS];
 #define HOST_SPECS_MAX 8          // spectators a hosted room can admit (NET_MAX_SPECS)
 
 typedef struct PlayerBinding {
-    s32 keys;          // keyboard half: -1 none, 0 left (WASD), 1 right (arrows)
+    s32 keys;          // the keyboard: -1 none, 0 it (P1; one keyboard, one player since 2026-12-31)
     s32 pad;           // gamepad slot: -1 none, 0..3 in connection order
 } PlayerBinding;
 
@@ -201,8 +204,10 @@ bool settings_theme_off(const LocalSettings *s, const char *name);
 bool settings_theme_set_off(LocalSettings *s, const char *name, bool off);
 
 LocalSettings settings_default(void);
-// A keyboard half's default keys (KEY_ACTIONS scancodes; input.h's layout): what a keyboard layout's unset key is.
-const s32 *settings_default_keys(s32 half);
+// The keyboard's default keys (KEY_BINDS scancodes; input.h's layout): what a keyboard layout's unset key is.
+const s32 *settings_default_keys(void);
+// A keyboard half's default keys before 2026-12-31 (two players on one keyboard): the older settings' keys move against these.
+const s32 *settings_legacy_keys(s32 half);
 // Load from the pref path (missing file or keys keep defaults). Returns the path used.
 const char *settings_load(LocalSettings *s);
 bool settings_save(const LocalSettings *s);

@@ -204,6 +204,12 @@ void ult_sound_native_status(World *w, Entity *e, s32 old_status, s32 new_status
     if (e->kind != SM_KIND_FIGHTER) return;
     // the shield's break (SHIELD_BREAK_FLY): se_common_guardbreak on the fighter (claim ult.audio.shield-break-se)
     if (new_status == ST_SHIELD_BREAK_FLY && old_status != ST_SHIELD_BREAK_FLY) emit_label(w, e, "se_common_guardbreak", 0);
+    // Hero's Command Selection (claim ult.audio.brave-command-se): the menu's opening se_brave_special_l18 as SPECIAL_LW_START (479) begins, the pick's se_brave_special_l01 as
+    // the chosen command starts (SPECIAL_LW_SELECT 493 -> 497); the game plays both from its C++ (play_se_no3d, no script line): sp_brave_m10 1527 / 1677, every sp_brave_m* and vk_*
+    if (new_status != old_status && (new_status == 479 || (new_status == 497 && old_status == 493))) {
+        const char *fn = ult_kind_name(ult_char(w, e)->base.kind);
+        if (fn && !strcmp(fn, "brave")) emit_label(w, e, new_status == 479 ? "se_brave_special_l18" : "se_brave_special_l01", 0);
+    }
     // the KO (DEAD): se_common_stage_fall and the fighter's own cry vc_<fighter>_missfoot01 (claim ult.audio.ko-se: Mario 1 sample, Fox 11, of which 2 are the cry's 02 take; the
     // take is the game's own random pick, ours plays 01). Where the interpreter runs the Dead status (every fighter by default) its init plays both itself
     // (sub_dead_uniq_process_init: se_common_stage_fall and get_common_sound_label(DEAD); claim ult.dead.area-out): this is only for a fighter on its hand port

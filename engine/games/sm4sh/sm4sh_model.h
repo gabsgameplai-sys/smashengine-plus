@@ -92,6 +92,10 @@ typedef struct Sm4shFighterModel {
     struct Sm4shPatDraw { u32 draw; u8 slot; } patdraw[8];
     u32 npattex;
     s32 pattex[16];
+    // Bayonetta's suit going and coming back (body_anim's materials with an animated NU_alphaBlendParams; claim sm4sh.bayonetta.weave-suit):
+    // the draws and the stage whose constant's alpha carries the suit's share (sm4sh_model_weave_k); at most 8
+    u32 nweavedraw;
+    struct Sm4shWeaveDraw { u32 draw; u8 stage; } weavedraw[8];
 } Sm4shFighterModel;
 enum { SM4SH_DRAW_SOFT = 1 };
 // The RmModel texture an item's pattern (Sm4shFighterModel.pattex) shows at `frame` (its last frame past the end), -1 when it has none.

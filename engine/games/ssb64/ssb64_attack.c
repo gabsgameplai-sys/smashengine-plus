@@ -26,7 +26,7 @@
 #define CATCH_THROW_STICK_RANGE_MIN 20
 
 enum { KIND_MARIO = 0, KIND_FOX = 1, KIND_DONKEY = 2, KIND_LUIGI = 4, KIND_LINK = 5, KIND_YOSHI = 6, KIND_CAPTAIN = 7,
-       KIND_KIRBY = 8, KIND_PIKACHU = 9, KIND_NESS = 11 };
+       KIND_KIRBY = 8, KIND_PIKACHU = 9, KIND_NESS = 11, KIND_NYOSHI = 20 };
 // Motion attack ids set by the jab statuses' proc_status (ref: nFTMotionAttackID*)
 enum { ATTACKID_ATTACK11 = 1, ATTACKID_ATTACKLW3 = 8 };
 
@@ -888,6 +888,18 @@ static void capture_attach(World *w, Entity *e, Vec3 *pos, Vec3 *rot)
 
 void ssb64_capture_attach(World *w, Entity *e, Vec3 *pos, Vec3 *rot) { capture_attach(w, e, pos, rot); }   // ssb64_ft_yoshi.c
 
+// ref: ftCommonCaptureWaitSetStatus / ftCommonThrownSetStatusQueue / _Immediate: held by Yoshi (or Polygon Yoshi), the fighter is in his mouth: not drawn
+// and intangible, from the hold's wait to the throw's release (the next status shows it again: ssb64_set_status). The playtest 2026-12-30 (yoshi-fox note 7)
+static void yoshi_mouth(World *w, Entity *e)
+{
+    Entity *h = ssb64_partner(w, ssb64_ext(e)->capture_partner);
+    if (!h || h->game != SM_GAME_SSB64) return;
+    const s32 k = ssb64_char(w, h)->base.kind;
+    if (k != KIND_YOSHI && k != KIND_NYOSHI) return;
+    ssb64_ext(e)->is_invisible = 1;
+    ssb64_set_hitstatus_all(e, SSB64_HITSTATUS_INTANGIBLE);
+}
+
 // ref: ftCommonCapturePulledProcPhysics
 void ssb64_capture_pulled_physics(World *w, Entity *e)
 {
@@ -899,6 +911,7 @@ void ssb64_capture_pulled_physics(World *w, Entity *e)
     if (e->sm.id == SSB64_ST_CAPTUREPULLED && S64_VARS(e, SSB64CaptureVars)->is_goto_pulled_wait) {
         // ref: ftCommonCaptureWaitSetStatus
         ssb64_set_status(w, e, SSB64_ST_CAPTUREWAIT, 0.0F, 1.0F, SSB64_PRESERVE_NONE);
+        yoshi_mouth(w, e);
         ssb64_ext(e)->capture_immune_mask = SSB64_CATCH_MASK_ALL;
     }
 }
@@ -964,6 +977,7 @@ static void thrown_set_status(World *w, Entity *e, s32 st, s32 queue)
     e->fighter.jumps_used = 1;
     ssb64_set_status(w, e, st, 0.0F, 1.0F, SSB64_PRESERVE_NONE);
     ssb64_play_anim_events(w, e);
+    yoshi_mouth(w, e);
     ssb64_ext(e)->capture_immune_mask = SSB64_CATCH_MASK_ALL;
     if (queue != -1) S64_VARS(e, SSB64ThrownVars)->status_id = queue;
 }

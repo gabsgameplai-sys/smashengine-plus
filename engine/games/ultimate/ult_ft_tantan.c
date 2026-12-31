@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ult_fxreq.h"
+#include "ult_sound.h"
 #include "ult_status.h"
 #include "ult_work.h"
 
@@ -53,5 +55,17 @@ void ult_tantan_special_lw(World *w, Entity *e)
     }
     s32 k = 2;
     (void)ult_wk_get_int(x, 0x100000D0u, &k);
-    (void)ult_wk_set_int(x, 0x100000D0u, (k + 2) % 3);
+    const s32 nk = (k + 2) % 3;
+    (void)ult_wk_set_int(x, 0x100000D0u, nk);
+    // PT1230b ULT-MINMIN (claim ult.tantan.arm-swap-fx): the swap's flash on the right hand and its sound, both by the new kind (Ram Ram 0, Megawatt 1, Dragon 2):
+    // tantan_change_flash_wep<kind + 1> followed on HandR at (2.5, 0, 0), size 0.45, and se_tantan_special_l01_0<kind + 1>, on the press's record (the game's logs of
+    // sp_tantan_w48c_air2 341 / 501: wep2 + _02 for the first press, 2 -> 1, wep1 + _01 for the second). The C++ that asks them (set_punch_kind's caller) is not read;
+    // ours made neither (the playtest of 2026-12-30, minmin-fox 5). Events only: no state is written
+    static const char *const kFlash[3] = { "tantan_change_flash_wep1", "tantan_change_flash_wep2", "tantan_change_flash_wep3" };
+    static const char *const kSe[3] = { "se_tantan_special_l01_01", "se_tantan_special_l01_02", "se_tantan_special_l01_03" };
+    const f32 off[3] = { 2.5F, 0.0F, 0.0F }, rot[3] = { 0.0F, 0.0F, 0.0F };
+    ult_fxreq_emit(w, e, UFX_REQ, UFX_F_FOLLOW, ult_h40(kFlash[nk]), ult_h40("handr"), off, rot, 0.45F);
+    const u64 se = ult_h40(kSe[nk]);
+    const u32 a[USE_NARGS] = { (u32)se, (u32)(se >> 32) & 0xFF, 0, 0, 0 };
+    sim_emit(w, e, ULT_EV_SE, a, USE_NARGS);
 }

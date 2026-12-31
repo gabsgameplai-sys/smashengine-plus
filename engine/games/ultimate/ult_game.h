@@ -107,6 +107,7 @@ typedef struct UltWaitAnim { u64 kind; s32 weight; } UltWaitAnim;   // param wai
 #define ULT_VIS_SETS 10
 #define ULT_VIS_OPTS 24
 #define ULT_VIS_NODES 256
+#define ULT_MAX_ITEM_THROW 32   // (item.prc's item_throw_data has 28 rows)
 typedef struct UltChar {
     CharData base;            // base.kind = fighter_param_table index (FIGHTER_KIND_*)
     u32 nfp, ncommon, npm;
@@ -116,6 +117,11 @@ typedef struct UltChar {
     u32 nbo;
     UltParamKV *bo;           // fighter/common/param/battle_object.prc (jostle solver constants)
     f32 bury_fx[2][3][4];     // effect.prc bury_effect_data / bury_effect2_data: per row frame_ratio, effect_interval, effect_scale, shake_scale (FighterUtil::get_bury_effect_data)
+    // item.prc item_throw_data: per throw motion (item_light_throw_f .. _air_lw4, item_heavy_throw_*) the speed and the angle the held item leaves at (ItemModule::throw_item
+    // through ITEM_FIGHTER_VAR_FLOAT_ITEM_THROW_SPEED / _ANGLE, the THROW_ITEM scripts' arguments); ult_article.c ult_item_throw_data. Claim ult.item.throw-data
+    u8 nitem_throw;
+    u64 item_throw_motion[ULT_MAX_ITEM_THROW];
+    f32 item_throw_speed[ULT_MAX_ITEM_THROW], item_throw_angle[ULT_MAX_ITEM_THROW];
     u8 njostle;               // vl.prc jostle_map_coll_data: the jostle box's nodes
     u8 flat_z;                // Mr. Game & Watch: the model is flat, every joint's world z is 0.01 of the model's (claim ult.gamewatch.flat-z)
     s16 reflector_node;       // vl.prc param_reflector's node when it is a joint (skeleton index + 1; 0: "top" or none): Zelda's hip (claim ult.zelda.reflector-hip)
@@ -195,6 +201,10 @@ typedef struct UltChar {
     // the common agent's; claim ult.vfx.req-common): presentation only (ult_vfx.c)
     u32 ncfx;
     struct UltCommonFx { u64 id; ScriptId script; u8 status; } *cfx;
+    // the screen kinds EffectModule::req_screen starts (effect.prc common_effect_screen_data: id -> a common effect script that fills the screen's models with a
+    // colour, FILL_SCREEN_MODEL_COLOR, and may show a background effect; claim ult.vfx.screen-fill): presentation only (ult_vfx.c ult_vfx_screen)
+    u32 nsfx;
+    struct UltCommonFx *sfx;
     // fighter_param fire_hit_size (a hash: s or l): l picks the fire hits' _l common kinds (fire_hit_s_l ..; claim ult.vfx.elem-hit-common). Presentation only
     bool fire_hit_l;
     // effect.prc's colour lists by player colour (claim ult.vfx.effect-team-colour: flyroll_smoke_effect_color, flyroll_aura_effect_color, dead_effect_color ...,
@@ -426,7 +436,7 @@ typedef struct UltPad {       // ControlModule, as the statuses read it
     u8 trig_seen;             // bit b: button b has been triggered
     s8 stick_lr;              // the side the stick's x last crossed 0.25 on (PostureModule's lr_stick: a smash buffered from a flick turns that way after the stick is let go; claim ult.input.stick-lr)
     u8 _pad0b;
-    u8 dir_hist[16];          // Ryu's / Ken's command inputs: the stick's direction code (ult_cmd.c ult_cmd_dir) of the last 16 ticks, [0] the latest
+    u8 dir_hist[16];          // the command inputs (Ryu, Ken, Terry, Kazuya): the stick's direction code (ult_cmd.c dir_code) of the last 32 ticks, a nibble each, the low one of [0] the latest
     u8 cmd4[6];               // CAT4 command flags ULT_C4_* seen (bit set) and their frames left, ult_cmd.c: 0 SPECIAL_N, 1 N2, 2 S, 3 HI, 4 .. 5 spare
     u8 cmd4_life[6];
     u8 c_age;                 // ticks the C-stick has been out of its neutral zone (this one counted, 255 = long), 0 = in
@@ -564,6 +574,7 @@ typedef struct UltExt {
     u8 part_changed;          // set this tick: its first advance is skipped
     u8 part_slot;             // Min Min (tantan): 1 + the part id (MPS_UPPER_BODY_L / _R) the partial was added on, 0 for the others (one slot: claim ult.tantan.arm-partial)
     u8 vis_off;               // VisibilityModule::set_whole(false): the whole model hidden until set_whole(true) (claim ult.model.visibility-whole); read by the presentation
+    u8 mouth_held;            // caught by Yoshi's grab: in his mouth, not drawn while held and thrown (ult_body_unseen; claim ult.yoshi.grab-hidden); read by the presentation
     u64 motion2;             // MotionModule::add_motion_2nd's motion kind (the walk's blend with the run: motion_kind_2nd), 0 none; cleared by a motion change
     f32 rot[3];               // PostureModule::rot (degrees about the model's x, y, z; Steve's glide), 0 none
     // work variables (WorkModule): status-scoped floats/ints/flags, instance values

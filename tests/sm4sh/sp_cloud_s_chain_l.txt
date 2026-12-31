@@ -1,0 +1,24 @@
+# sp_cloud_s_chain_l: Cloud runs past a standing Fox, turns back to him and does Cross Slash facing left, pressing B again (stick neutral) for each
+# strike: the follow-up strikes after hits and the left facing's boxes and look (the playtest of 2026-12-30 151457_cloud notes 1 and 5)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_cloud_s_chain_l.txt out.jsonl --ticks 700
+fighters cloud fox
+stage end
+items off
+dummy 1
+
+440 0 - 1 0
+505 0 - 0 0
+525 0 - -0.5 0
+528 0 - 0 0
+540 0 B -1 0
+543 0 - 0 0
+556 0 B 0 0
+559 0 - 0 0
+570 0 B 0 0
+573 0 - 0 0
+584 0 B 0 0
+587 0 - 0 0
+598 0 B 0 0
+601 0 - 0 0
+612 0 B 0 0
+615 0 - 0 0

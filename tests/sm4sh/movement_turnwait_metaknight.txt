@@ -1,0 +1,15 @@
+# metaknight's standing turn into Wait (divergence sm4sh.anim.turn-blend-wait: the Turn -> Wait blend of the fighters that turn rather than
+# mirror): the stick back at half tilt for four ticks, short of a dash, then let go, so Turn plays out into Wait; again the other way
+# (700), and once held into the walk (800). For the pose on the blend's first ticks (hurtboxes); the picture is the app's.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/movement_turnwait_metaknight.txt out.jsonl --ticks 900
+fighters metaknight fox
+stage end
+items off
+dummy 1
+
+600 0 - -0.5 0
+604 0 - 0 0
+700 0 - 0.5 0
+704 0 - 0 0
+800 0 - -0.5 0
+830 0 - 0 0

@@ -596,6 +596,13 @@ u64 ult_lua_linkevent_table(UltVm *vm)
     a64_wr(vm, s, &v, sizeof v);
     return t;
 }
+void ult_lua_table_set_bool(UltVm *vm, u64 t, u64 key, bool v)
+{
+    u64 s = t ? tab_slot(vm, t, L2C_HASH, key & 0xFFFFFFFFFFull, true) : 0;
+    if (!s) return;
+    UltLuaVal b = { L2C_BOOL, 0, v ? 1u : 0u };
+    a64_wr(vm, s, &b, sizeof b);
+}
 // A hash-keyed entry of a table (the link events' kind and motion: LinkEvent::load_from_l2c_table, claim ult.demon.dive-hold)
 bool ult_lua_table_hash_get(UltVm *vm, u64 t, u64 key, UltLuaVal *out)
 {
@@ -1665,7 +1672,15 @@ static int n_fs_set_status_data(UltVm *vm)
     // sp_trail_side_b 341); the stick must be out of its dead zone (0.3, as the template fighters' TM_FACE_STICK); claim ult.status.start-turn
     // Kirby's Hammer Flip (SPECIAL_S 477) sets no attribute but turns to the stick as well (sp_kirby_air 547: the air Hammer with the stick away from his facing; the code that does it is not found, fitted;
     // claim ult.kirby.hammer-start-turn)
-    bool kturn = CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER && ult_cext(CX(vm)->e)->status == 477 && (!strcmp(ult_char(W(vm), CX(vm)->e)->base.name, "kirby") || !strcmp(ult_char(W(vm), CX(vm)->e)->base.name, "elight"));   // (Mythra's Photon Edge in the air turns the same way, its SPECIAL_S sets no attribute either: sp_elight_airs 547; claim ult.elight.air-side-turn)
+    // The same holds for every fighter's side special (SPECIAL_S 477) whatever its attribute: the game's answer to the side special with the stick behind, on the ground and in the air, is the
+    // fighter turned round on the status's first ticks for 76 of the 86 recorded (research/ultimate/side_specials.toml, tools/side_sweep.py; Palutena, Greninja, Pac-Man, Bayonetta, Inkling,
+    // Isabelle and Byleth have no attribute and no turn in their status code). Not Terry (his back side special is Crack Shoot, facing kept) nor Min Min (her arm is aimed, she keeps her
+    // facing); the code that turns them is not found (claim ult.status.side-special-turn)
+    bool kturn = false;
+    if (CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER && ult_cext(CX(vm)->e)->status == 477) {
+        const char *fn = ult_char(W(vm), CX(vm)->e)->base.name;
+        kturn = strcmp(fn, "dolly") && strcmp(fn, "tantan");
+    }
     if ((vm->x[7] & 0x1000u) && CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER) ult_ext(CX(vm)->e)->keep_atk |= 0x10;   // (and its window for the B-reversal: ult_start_turn_tick)
     if (((vm->x[7] & 0x1000u) || kturn) && CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER) {
         Entity *fe = CX(vm)->e;
@@ -2884,6 +2899,7 @@ static const char *const kVerifiedCommon[] = {
     "CATCHED_REFLET", "CAPTURE_JUMP",   // wave 38d (54d): Nosferatu's victim and the hop it lets go with (ult.reflet.nosferatu-catch)
     "TREAD_JUMP", "TREAD_DAMAGE", "TREAD_DAMAGE_RV", "TREAD_DAMAGE_AIR", "TREAD_FALL",   // wave 38f (54f): the tread jump (ult_tread.c; ult.tread-jump.trigger)
     "ICE", "ICE_JUMP",   // wave 36d (52d): the freeze of an ice hit (Sora's Blizzard; ult.trail.ice-freeze)
+    "TRAIL_REBOUND",   // PT1230b: the fighter whose hit Sora's Counterattack took (status_TrailRebound of lua2cpp_common; ult.trail.counter)
     "SLIP", "SLIP_DAMAGE", "SLIP_WAIT", "SLIP_STAND", "SLIP_STAND_ATTACK", "SLIP_STAND_F", "SLIP_STAND_B",   // wave 43a (59a): the trip hits' statuses (ult.hit.slip-attr)
     "THROW_KIRBY",   // wave 43f (59f): the special up throw of Charizard and Meta Knight (status_THROW_KIRBY of lua2cpp_common)
     "DOLLY_SUPER_SPECIAL2_CAPTURE",   // wave 48a (64a): Buster Wolf's victim (ult.dolly.buster-catch)

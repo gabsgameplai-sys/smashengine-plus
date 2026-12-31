@@ -184,20 +184,32 @@ int ult_demon_turn_dash_term(World *w, Entity *e)
 // for the rest of the air time; the game gives them back on the floor or the ledge (an air Wing after a Flip that landed in between starts at once: sp_demon_air 987, SPECIAL_HI 478 on the
 // jump's frame 18). The flags are read by native code, so the lifted statuses never clear them; the floor, the ledge and a respawn do here (claim ult.demon.air-special-flags).
 // ref: lua2cpp_demon SPECIAL_S main / SPECIAL_HI main
+// The same for the other fighters whose air side special raises an instance flag that native code reads and clears on the floor (found by tools/side_sweep.py: the second air side special
+// of the sweep never came in our sim, research/ultimate/side_specials.toml): Ridley's Space Pirate Rush (UNABLE_SPECIAL_S, ridley SPECIAL_S main in the air), Diddy Kong's Monkey Flip
+// (SPECIAL_S_INPUT_UNABLE, SPECIAL_S_JUMP end into the fall) and Bayonetta's After Burner Kick (DISABLE_AIR_SPECIAL_S). Claim ult.status.air-side-flags
+static const struct { const char *agent, *flag; } kAirFlags[] = {
+    { "demon", "FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_DISABLE_AIR_SPECIAL_S" },
+    { "demon", "FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_DISABLE_AIR_SPECIAL_HI" },
+    { "ridley", "FIGHTER_RIDLEY_INSTANCE_WORK_ID_FLAG_UNABLE_SPECIAL_S" },
+    { "diddy", "FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_S_INPUT_UNABLE" },
+    { "bayonetta", "FIGHTER_BAYONETTA_INSTANCE_WORK_ID_FLAG_DISABLE_AIR_SPECIAL_S" },
+};
+enum { N_AIR_FLAGS = sizeof kAirFlags / sizeof kAirFlags[0] };
 void ult_demon_ground_flags(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
     if (!(e->situation == SM_GROUND || x->status == UST_CLIFF_CATCH || x->status == UST_CLIFF_WAIT || x->status == UST_DEAD || x->status == UST_REBIRTH)) return;
-    if (ult_char(w, e)->own_agent != ult_hash40("demon")) return;
-    static u32 s_id[2];
-    static bool s_ok;
-    if (!s_ok) {
-        bool a, b;
-        s_id[0] = ult_lua_cval("FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_DISABLE_AIR_SPECIAL_S", &a);
-        s_id[1] = ult_lua_cval("FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_DISABLE_AIR_SPECIAL_HI", &b);
-        if (!a || !b) return;
-        s_ok = true;
+    static u64 s_agent[N_AIR_FLAGS];
+    static u32 s_id[N_AIR_FLAGS];
+    static bool s_init, s_ok[N_AIR_FLAGS];
+    if (!s_init) {
+        s_init = true;
+        for (int i = 0; i < N_AIR_FLAGS; i++) {
+            s_agent[i] = ult_hash40(kAirFlags[i].agent);
+            s_id[i] = ult_lua_cval(kAirFlags[i].flag, &s_ok[i]);
+        }
     }
-    (void)ult_wk_set_flag(x, s_id[0], false);
-    (void)ult_wk_set_flag(x, s_id[1], false);
+    const u64 own = ult_char(w, e)->own_agent;
+    for (int i = 0; i < N_AIR_FLAGS; i++)
+        if (s_ok[i] && own == s_agent[i]) (void)ult_wk_set_flag(x, s_id[i], false);
 }

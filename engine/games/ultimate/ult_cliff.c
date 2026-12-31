@@ -63,7 +63,11 @@ static bool holds_ledge(s32 s)
 }
 
 // Whether the status's lines run from lua2cpp_common (ULT_LUA): its status work is in the banks (si, sf, sflag), not the hand port's fields.
-static bool in_lua(World *w, Entity *e) { return ult_lua_common_has(w, e, ult_ext(e)->status); }
+// (the status runs interpreted: registered in lua2cpp_common and in the interpreter's scope. Steve's common statuses are registered but stay his
+// hand port's (ult_lua.c in_scope): their exit must do the ledge's counters here, else letting go with the stick away left no CLIFF_NO_CATCH_FRAME
+// and he caught the ledge again the next frame; ULT-STEVE, the player's report of 2026-12-30)
+static bool lua_runs(World *w, const Entity *e, s32 status) { return ult_lua_common_has(w, e, status) && ult_lua_owns(w, e, status); }
+static bool in_lua(World *w, Entity *e) { return lua_runs(w, e, ult_ext(e)->status); }
 
 // ref: GroundModule::entry_cliff: the ledge is held from here (is_status_cliff); whoever held it lets go (FLAG_TO_ROB, seen by its CliffWait)
 void ult_cliff_entry(World *w, Entity *e)
@@ -577,7 +581,7 @@ void ult_rebirth_prepare(World *w, Entity *e)
 void ult_cliff_exit(World *w, Entity *e, s32 status, s32 next)
 {
     UltExt *x = ult_ext(e);
-    bool lua = status != UST_REBIRTH && ult_lua_common_has(w, e, status);   // (the interpreted statuses' own exit does the ledge's counters)
+    bool lua = status != UST_REBIRTH && lua_runs(w, e, status);   // (the interpreted statuses' own exit does the ledge's counters)
     if (!lua && (holds_ledge(status) || status == UST_CLIFF_CATCH_MOVE)) x->cliff_held = holds_ledge(next) || next == UST_CLIFF_CATCH;
     // the placed statuses' motion speed is only shown: nothing carries into the next status
     if (holds_ledge(status) || status == UST_CLIFF_CATCH_MOVE) x->en[ULT_KE_MOTION].speed[0] = x->en[ULT_KE_MOTION].speed[1] = 0.0F;

@@ -245,8 +245,8 @@ foreach(t ${SSB64_TESTS})
   if(n STREQUAL "models")
     target_link_libraries(ssb64_${n} PRIVATE ssb64render)
   endif()
-  if(n STREQUAL "allchars" OR n STREQUAL "rebirth" OR n STREQUAL "specials" OR n STREQUAL "effects" OR n STREQUAL "models")
-    add_test(NAME ssb64_${n} COMMAND ssb64_${n})   # SKIPs (passes) without the ROM
+  if(n STREQUAL "allchars" OR n STREQUAL "rebirth" OR n STREQUAL "specials" OR n STREQUAL "effects" OR n STREQUAL "models" OR n STREQUAL "romload")
+    add_test(NAME ssb64_${n} COMMAND ssb64_${n})   # SKIPs (passes) without the ROM (romload: its no-ROM and odd-file parts run anyway)
   endif()
 endforeach()
 
@@ -815,6 +815,24 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME tools_aerial_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/aerial_sweep.py ssb64 melee brawl sm4sh ultimate --dir b -j 3 --bin $<TARGET_FILE:smaerial>)
   set_tests_properties(tools_aerial_sweep PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 endif()
+# smside: one Ultimate fighter's side special toward and away from its facing, on the ground and in the air (tools/side_sweep.py:
+# the roster against the game's, research/ultimate/side_specials.toml)
+add_executable(smside tools/specials/smside.c tools/fuzz/fuzz_adapt.c)
+target_link_libraries(smside PRIVATE smfrontend)
+target_include_directories(smside PRIVATE tools/fuzz engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME tools_side_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/side_sweep.py -j 3 --bin $<TARGET_FILE:smside>)
+  set_tests_properties(tools_side_sweep PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+endif()
+# smitemthrow: which item throw a held item and an attack input give, one Ultimate fighter (tools/item_throw_sweep.py: the roster;
+# the playtest 2026-12-30 daisy-fox notes 1, 3)
+add_executable(smitemthrow tools/specials/smitemthrow.c tools/fuzz/fuzz_adapt.c)
+target_link_libraries(smitemthrow PRIVATE smfrontend)
+target_include_directories(smitemthrow PRIVATE tools/fuzz engine/games/ultimate)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME tools_item_throw_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/item_throw_sweep.py -j 3 --bin $<TARGET_FILE:smitemthrow>)
+  set_tests_properties(tools_item_throw_sweep PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+endif()
 # (its smoke test: one special of one fighter, no sweeps; skipped without Melee's disc)
 add_test(NAME tools_specials_smoke COMMAND smspecials --game melee --p mario --only n --no-sweep)
 set_tests_properties(tools_specials_smoke PROPERTIES SKIP_RETURN_CODE 77 PASS_REGULAR_EXPRESSION "\"special\":\"n\"")
@@ -864,6 +882,11 @@ if(Python3_Interpreter_FOUND)
   # starting and reviving in their own halves, no self-destruct; known.toml's oracle "hnh_spawn" entries left out
   add_test(NAME fuzz_hnh_spawn COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/fuzz/fuzz.py all --hnh-spawn --smoke -j 4 --bin $<TARGET_FILE:smfuzz>)
   set_tests_properties(fuzz_hnh_spawn PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+  # The match-start sweep's sample (docs/FUZZ.md "The match-start sweep", tools/spawn_sweep.py): a stage of each game and Ultimate's two,
+  # same-game and mixed, every player configuration; idle players in their entrances and the first seconds after GO are not KO'd, don't
+  # fall, rise or take damage and end on the ground (tests/xgame/spawn_known.txt lists the accepted findings). The whole sweep: ~20 min.
+  add_test(NAME fuzz_spawn_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/spawn_sweep.py --smoke -j 4 --bin $<TARGET_FILE:smfuzz>)
+  set_tests_properties(fuzz_spawn_sweep PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
   # The Half n Half driver's own placing, played live (a replay keeps the recorded places): a body put over SSB64 Peach's
   # Castle's tower stands on its top, not inside it (HNH-FIX-A; docs/FUZZ.md §11)
   add_test(NAME fuzz_hnh_place_castle COMMAND $<TARGET_FILE:smfuzz> --game ssb64 --p x --seed 3 --hnh ssb64:mario+ssb64:samus,ssb64:fox+ssb64:donkey
@@ -1657,7 +1680,7 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # The controls screen (research/ui/controls_plan.md §5, app/ctlscreen.h) driven headless through the shell's UI driver
       # (--shell-nav): profiles made, copied, renamed and deleted, a game tab's overrides, their reset and copy, every tab captured
       # (a temporary settings folder, no game data; about 15 s)
-      # The device screen's controller capture (app/shell.c, shellcap.h) driven headless with a made-up pad (about 10 s)
+      # The controller page and the keyboard page (app/shell.c) and the controller names, driven headless with made-up devices (about 20 s)
       add_test(NAME tools_app_device COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_device.py $<TARGET_FILE:smashengine>)
       # No compiled-in developer location (engine/core/sm_imagepath.h, sm_cache.h): headless with every game variable, $SM_GAMEDATA_DIR
       # and $SM_CACHE_DIR unset and an empty library, every game is reported not found and nothing names a developer path (about 2 s)

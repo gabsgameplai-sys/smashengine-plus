@@ -1,0 +1,839 @@
+# The game's side specials toward and away from the facing (tools/side_sweep.py --record-eden; Eden, Ultimate 13.0.2).
+# Per fighter and case (side_sweep.py's docstring): f0 the facing before the input, sit g / a, st the status entered,
+# f5 / f30 the facing 5 and 30 ticks into it, dx the way it travelled against f0 (f, b, 0), name the game's status name.
+# Tier 3 (measured on the game). Regenerate with --record-eden; don't edit by hand.
+
+[fighter.bayonetta]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 488, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_AIR_S_U" }
+air_b_r = { f0 = 1, sit = "a", st = 488, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_AIR_S_U" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 488, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_AIR_S_U" }
+air_b_l = { f0 = -1, sit = "a", st = 488, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_AIR_S_U" }
+
+[fighter.brave]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.buddy]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 496, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_FAIL" }
+air_b_l = { f0 = -1, sit = "a", st = 496, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_FAIL" }
+
+[fighter.captain]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.chrom]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.cloud]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.daisy]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.dedede]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.demon]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.diddy]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.dolly]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 494, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_B" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 494, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_B" }
+
+[fighter.donkey]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.duckhunt]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 7, f5 = -1, f30 = -1, dx = "b", name = "TURN_DASH" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = -1, f5 = 0, f30 = 0, dx = "0", name = "" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 7, f5 = 1, f30 = 1, dx = "b", name = "TURN_DASH" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = -1, f5 = 0, f30 = 0, dx = "0", name = "" }
+
+[fighter.edge]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.eflame]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.elight]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.falco]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.fox]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.gamewatch]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.ganon]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.gaogaen]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.gekkouga]
+ground_f_r = { f0 = 1, sit = "g", st = 1, f5 = 1, f30 = 1, dx = "f", name = "WALK" }
+ground_b_r = { f0 = 1, sit = "g", st = 6, f5 = -1, f30 = -1, dx = "b", name = "TURN" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 1, f5 = -1, f30 = -1, dx = "f", name = "WALK" }
+ground_b_l = { f0 = -1, sit = "g", st = 6, f5 = 1, f30 = 1, dx = "b", name = "TURN" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.ike]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.inkling]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.jack]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.kamui]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 485, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_ATTACK" }
+air_b_r = { f0 = 1, sit = "a", st = 485, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_ATTACK" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 485, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_ATTACK" }
+air_b_l = { f0 = -1, sit = "a", st = 485, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_ATTACK" }
+
+[fighter.ken]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.kirby]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.koopa]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.koopajr]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.krool]
+ground_f_r = { f0 = 1, sit = "g", st = 486, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_THROW" }
+ground_b_r = { f0 = 1, sit = "g", st = 486, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_THROW" }
+air_f_r = { f0 = 1, sit = "a", st = 486, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_THROW" }
+air_b_r = { f0 = 1, sit = "a", st = 486, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_THROW" }
+ground_f_l = { f0 = -1, sit = "g", st = 486, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_THROW" }
+ground_b_l = { f0 = -1, sit = "g", st = 486, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_THROW" }
+air_f_l = { f0 = -1, sit = "a", st = 486, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_THROW" }
+air_b_l = { f0 = -1, sit = "a", st = 486, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_THROW" }
+
+[fighter.link]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.littlemac]
+ground_f_r = { f0 = 1, sit = "g", st = 488, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S_JUMP" }
+ground_b_r = { f0 = 1, sit = "g", st = 488, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S_JUMP" }
+air_f_r = { f0 = 1, sit = "a", st = 488, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S_JUMP" }
+air_b_r = { f0 = 1, sit = "a", st = 488, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S_JUMP" }
+ground_f_l = { f0 = -1, sit = "g", st = 488, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S_JUMP" }
+ground_b_l = { f0 = -1, sit = "g", st = 488, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S_JUMP" }
+air_f_l = { f0 = -1, sit = "a", st = 488, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S_JUMP" }
+air_b_l = { f0 = -1, sit = "a", st = 488, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S_JUMP" }
+
+[fighter.lucario]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.lucas]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+
+[fighter.lucina]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.luigi]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.mario]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.mariod]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.marth]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.master]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.metaknight]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.mewtwo]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.murabito]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.ness]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+
+[fighter.packun]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.pacman]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.palutena]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.peach]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.pfushigisou]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.pichu]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.pickel]
+ground_f_r = { f0 = 1, sit = "g", st = 519, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S_RIDE" }
+air_f_r = { f0 = 1, sit = "a", st = 519, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S_RIDE" }
+ground_f_l = { f0 = -1, sit = "g", st = 518, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_FAILED" }
+ground_b_l = { f0 = -1, sit = "g", st = 518, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_FAILED" }
+air_f_l = { f0 = -1, sit = "a", st = 518, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_FAILED" }
+air_b_l = { f0 = -1, sit = "a", st = 518, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_FAILED" }
+
+[fighter.pikachu]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.pikmin]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.pit]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.pitb]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.plizardon]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.popo]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.purin]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.pzenigame]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.reflet]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.richter]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.ridley]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.robot]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.rockman]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.rosetta]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.roy]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.ryu]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.samus]
+ground_f_r = { f0 = 1, sit = "g", st = 493, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S2G" }
+ground_b_r = { f0 = 1, sit = "g", st = 493, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S2G" }
+air_f_r = { f0 = 1, sit = "a", st = 494, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S2A" }
+air_b_r = { f0 = 1, sit = "a", st = 494, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S2A" }
+ground_f_l = { f0 = -1, sit = "g", st = 493, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S2G" }
+ground_b_l = { f0 = -1, sit = "g", st = 493, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S2G" }
+air_f_l = { f0 = -1, sit = "a", st = 494, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S2A" }
+air_b_l = { f0 = -1, sit = "a", st = 494, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S2A" }
+
+[fighter.samusd]
+ground_f_r = { f0 = 1, sit = "g", st = 493, f5 = 1, f30 = 1, dx = "0", name = "" }
+ground_b_r = { f0 = 1, sit = "g", st = 493, f5 = -1, f30 = -1, dx = "0", name = "" }
+air_f_r = { f0 = 1, sit = "a", st = 494, f5 = 1, f30 = 1, dx = "0", name = "" }
+air_b_r = { f0 = 1, sit = "a", st = 494, f5 = -1, f30 = -1, dx = "0", name = "" }
+ground_f_l = { f0 = -1, sit = "g", st = 493, f5 = -1, f30 = -1, dx = "0", name = "" }
+ground_b_l = { f0 = -1, sit = "g", st = 493, f5 = 1, f30 = 1, dx = "0", name = "" }
+air_f_l = { f0 = -1, sit = "a", st = 494, f5 = -1, f30 = -1, dx = "0", name = "" }
+air_b_l = { f0 = -1, sit = "a", st = 494, f5 = 1, f30 = 1, dx = "0", name = "" }
+
+[fighter.sheik]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.shizue]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.shulk]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.simon]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.snake]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.sonic]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.szerosuit]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.tantan]
+ground_f_r = { f0 = 1, sit = "g", st = 481, f5 = 1, f30 = 1, dx = "0", name = "ATTACK_WAIT" }
+ground_b_r = { f0 = 1, sit = "g", st = 481, f5 = 1, f30 = 1, dx = "0", name = "ATTACK_WAIT" }
+air_f_r = { f0 = 1, sit = "a", st = 485, f5 = 1, f30 = 1, dx = "0", name = "ATTACK_JUMP" }
+air_b_r = { f0 = 1, sit = "a", st = 485, f5 = 1, f30 = 1, dx = "0", name = "ATTACK_JUMP" }
+ground_f_l = { f0 = -1, sit = "g", st = 481, f5 = -1, f30 = -1, dx = "0", name = "ATTACK_WAIT" }
+ground_b_l = { f0 = -1, sit = "g", st = 481, f5 = -1, f30 = -1, dx = "0", name = "ATTACK_WAIT" }
+air_f_l = { f0 = -1, sit = "a", st = 485, f5 = -1, f30 = -1, dx = "0", name = "ATTACK_JUMP" }
+air_b_l = { f0 = -1, sit = "a", st = 485, f5 = -1, f30 = -1, dx = "0", name = "ATTACK_JUMP" }
+
+[fighter.toonlink]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.trail]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.wario]
+ground_f_r = { f0 = 1, sit = "g", st = 491, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S_START" }
+air_f_r = { f0 = 1, sit = "a", st = 492, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_SEARCH" }
+air_b_r = { f0 = 1, sit = "a", st = 492, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_SEARCH" }
+ground_f_l = { f0 = -1, sit = "g", st = 491, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S_START" }
+air_f_l = { f0 = -1, sit = "a", st = 492, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S_SEARCH" }
+air_b_l = { f0 = -1, sit = "a", st = 492, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S_SEARCH" }
+
+[fighter.wiifit]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.wolf]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "b", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "b", name = "SPECIAL_S" }
+
+[fighter.yoshi]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "f", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "f", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.younglink]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+
+[fighter.zelda]
+ground_f_r = { f0 = 1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+ground_b_r = { f0 = 1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_f_r = { f0 = 1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_b_r = { f0 = 1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_f_l = { f0 = -1, sit = "g", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+ground_b_l = { f0 = -1, sit = "g", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }
+air_f_l = { f0 = -1, sit = "a", st = 477, f5 = -1, f30 = -1, dx = "0", name = "SPECIAL_S" }
+air_b_l = { f0 = -1, sit = "a", st = 477, f5 = 1, f30 = 1, dx = "0", name = "SPECIAL_S" }

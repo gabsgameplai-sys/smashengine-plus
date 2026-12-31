@@ -1158,7 +1158,70 @@
 // 0x39A: S4-TURN: Smash 4: a mirroring fighter's turn shows its new motion's pose at once, no blend from the pose drawn at the other facing
 //        (its hurtboxes come from the pose) (2026-12-30; the lead renumbers at the merge).
 // 0x39B: ULT-LS: the Link bomb blast clears the thrown bomb's hit records; the Links keep the shield on the back while holding an item (2026-12-30).
-#define NETPLAY_BUILD_ID 0x534D464E4544039Bull
+// 0x39C: ULT-YOSHI: Ultimate Egg Lay's break asks its shell pieces (a cosmetic effect event from the egg's removal, ult_ft_yoshi_art.inc) (2026-12-30).
+// 0x39D: S4-CORRIN: Smash 4: Corrin's tapped Dragon Fang Shot flies as the game's; Article_Event ends a limb in any status and a limb holds in
+//        its owner's stop; the stuck lance pins its victim (0x147); a special's statuses stale as one move (2026-12-30; the lead renumbers at the merge).
+// 0x39E: S4-CLOUD: Smash 4: Cloud's Cross Slash strikes chain as one attack, weight-set hits' knockback weight and fall, Climhazzard's Limit
+//        rise and fall, the Limit's fall speed put back at its end (2026-12-30; the lead renumbers at the merge).
+// 0x39F: S4-BAYO: Smash 4 Bayonetta: Bullet Arts on her jabs (the hold and the shots' boxes), the air After Burner Kick once a flight (a second
+//        after a hit), her suit's share through the smash attacks (Sm4shExt.bat_*, weave_*) (2026-12-30; the lead renumbers at the merge).
+// 0x3A0: S4-PAC: Smash 4 Pac-Man: the Power Pellet touches the stage and his chase stays on the floor; the Fire Hydrant pushes fighters, takes
+//        hits and is launched (2026-12-30; the lead renumbers at the merge).
+// 0x3A1: S4-MEGA: Smash 4: the GameCube stick through the measured curve (dead zone 32, 25 + 100 x over 118); Mega Man's Charge Shot power by
+//        its charge, his up tilt on his own status (it rises and lands), his attacks throw a Leaf Shield that is up; one staleness entry per use
+//        (2026-12-30; the lead renumbers at the merge).
+// 0x3A2: S4-GREN: Smash 4: Greninja holding Shadow Sneak through a turn walks, never dashes (the turn's dash flag taken down, its
+//        acceleration 0.6); no turn blends from a pose drawn at the other facing for any fighter (its hurtboxes come from the pose)
+//        (2026-12-30; the lead renumbers at the merge).
+// 0x3A3: ULT-KIRBY: Ultimate's CameraModule::req_quake from status code now emits a cosmetic camera-quake event (the interpreter's natives);
+//        presentation only (2026-12-30; the lead renumbers at the merge).
+// 0x3A4: ULT-SORA: Ultimate: Sora's Counterattack and Greninja's Substitute absorb hits (the attacker's TRAIL_REBOUND, the Substitute's warp), a freeze
+//        turns its victim to the hit's side (2026-12-30; the lead renumbers at the merge).
+// 0x3A5: ULT-ITEMS: Ultimate's item throws from item.prc's item_throw_data and every air attack press with an item a throw (the fliers' FLY too); a human
+//        port's air stick flick jumps; Yoshi's grab victims hidden (UltExt grows mouth_held); SSB64 Yoshi's held and thrown victims invisible and
+//        intangible; Young / Toon Link pull a bomb while the last is out, Young Link's thrown bomb falls at most 2.3 (2026-12-30; the lead renumbers at the merge).
+// 0x3A6: HNH-ART: a split's or a to-the-beat match's swap drops the old body's held item (SplitRules.holds / release); a player's
+//        articles and items never hit its other bodies asleep or across the line (hit_other_body_object) (2026-12-30; the lead renumbers at the merge).
+// 0x3A7: ULT-ANIM: Ultimate: a turn's blend into the next motion turns the captured pose at Rot's children when the clip left Rot at rest
+//        (Byleth's turns, nearly every fighter's turn dash; claim ult.anim.turn-blend-level) (2026-12-30; the lead renumbers at the merge).
+// 0x3A8: ULT-SEPH: Ultimate Sephiroth's Shadow Flare charge sets the flame's RATIO and the dummy's POWER (1 to 3 orbs, made in one tick, newest first into the
+//        converge); the screen fills are presentation only (2026-12-30; the lead renumbers at the merge).
+// 0x3A9: ULT-BYLETH: Ultimate's script compiler keeps WeaponSpecializer_MasterSwordflare::* calls as cosmetic ops (Byleth's sword glow fades,
+//        read by the presentation) (2026-12-30; the lead renumbers at the merge).
+// 0x3AA: XG-SPAWN: the match start: another game's start point just under its floor goes onto it (sm_sim.c start_at: SSB64's fighters
+//        fell through Ultimate's Final Destination); SSB64's spawn grounds only on a floor within 300 units; Melee's objects coming on
+//        carry nothing on every stage (Corneria's Arwings) (2026-12-30; the lead renumbers at the merge).
+// 0x3AB: S4-CORRIN2: Smash 4 Corrin's charged Dragon Fang Shot (speed, life, scale, motion and box blend by her charge), her lance pin's stand,
+//        weight-100 knockback and air frames, her kick's creep and stop-energy step (Sm4shExt grows stop_early, the stop energy's air limit),
+//        anchored limbs carry their owner's creep (Sm4shWeaponExt grows owner_creep and charge) (2026-12-30; the lead renumbers at the merge).
+// 0x3AC: S4-CLOUD2: Smash 4: the autolink angle 366 (the pull toward the box and the attacker's step, Ultimate's 367 rule), 365 leaves a
+//        grounded victim's y at 0; Cloud's Limit aura fades from the Limit special's frame 19; a shield contact takes a hitlag multiplier
+//        above 1 x 0.8 (not below 1); Guard drains on its first tick out of GuardDamage and the shield regrows from the tick after the
+//        guard ends (2026-12-30; the lead renumbers at the merge).
+// 0x3AD: S4-ATTACH: Smash 4: the stuck Crash Bomb and the latched Pikmin ride the victim's virtual hit node (Sm4shWeaponExt.stuck_node); the Leaf
+//        Shield thrown from an attack's pre speeds up on the game's tick; Greninja's walk under the Shadow Sneak hold reads 0.6 of its params; a walk's
+//        class change holds blend - 2 ticks (2026-12-30; the lead renumbers at the merge).
+// 0x3AE: ULT-STEVE: Ultimate: Steve's blocks inside the stage's grid (groundconfig.prc, ULT_WORD_GRID), his ledge release with the stick away
+//        sets the no-catch frames (the hand port's common statuses), Wario's side special is SEARCH while his bike is out and for
+//        interval_time after it (work ints 0x100000F6 / F7) (2026-12-30; the lead renumbers at the merge).
+// 0x3AF: ULT-MINMIN: Ultimate's weapon list holds 32 kinds (Min Min's, Villager's, Isabelle's and Steve's last weapons run their effect and sound scripts; the assets
+//        digest changes); Min Min's fist plays its back sound, the arm swap emits its flash and sound, and an air fist sinks with her (2026-12-30; the lead renumbers at the merge).
+// 0x3B0: S4-PAC2: Smash 4 Pac-Man: a fighter on the Fire Hydrant goes to MissFoot in his stop as it is launched; the launched hydrant pushes (through
+//        the attacker's stop too, Sm4shExt grows j_stop_push); its launch by the box's knockback and angle, its bounce from under the floor; the
+//        Power Pellet against walls and FD's ledge corner (2026-12-30; the lead renumbers at the merge).
+// 0x3B1: S4-BAYO2: Smash 4 Bayonetta: Bullet Arts on her tilts, smashes and forward / back airs (Sm4shExt's guns grow to four, bat_after),
+//        her side special refused 3 ticks after a jump (int 0x10000086) and her air kick's script a frame behind, a Wicked Weave limb on its
+//        own clock through her hold and ended when she is hit out of the smash (2026-12-30; the lead renumbers at the merge).
+// 0x3B2: ULT-TERRY: Ultimate: special_s_turn in world terms (Terry's Burn Knuckle / Crack Shoot), the command motions of Ryu, Ken, Terry and Kazuya
+//        and Terry's super windows from Eden measurements (UltPad.dir_hist a 32-tick nibble history), every SPECIAL_S turns to the stick at its start,
+//        Ridley's and Diddy Kong's air side special flags given back on the floor (2026-12-30; the lead renumbers at the merge).
+// 0x3B3: ULT-HERO: Hero's Frizz / Zap / Kazap weapons (brave_fireball / _spark / _lightning), Swoosh / Kaswoosh tornados on the floor with their box paths and last hit,
+//        the side special's hit stop and staleness, MP refill on revival (2026-12-30; the lead renumbers at the merge).
+// 0x3B4: Ultimate Steve's block box on another game's stage reads that stage's camera range in its own units, times k (scaled twice it
+//        took no block on SSB64's Dream Land) (2026-12-30).
+// 0x3B5: S4-FALCO: Smash 4: a change to kinetic type 0xD (the stop energy alone) lifts the stop energy's air limit, so Falco's Fire Bird rushes at
+//        its full speed again (2026-12-30; the lead renumbers at the merge).
+#define NETPLAY_BUILD_ID 0x534D464E454403B5ull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.

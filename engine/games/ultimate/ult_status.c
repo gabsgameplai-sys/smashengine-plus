@@ -8,6 +8,7 @@
 // on the command flags ControlModule makes (ult_game.c) and the stick.
 #include <stdlib.h>
 #include "ult_status.h"
+#include "ult_cmd.h"
 #include "ult_article.h"
 #include "ult_hit.h"
 #include "ult_lua.h"
@@ -437,20 +438,20 @@ static bool appeal_check(World *w, Entity *e)
 static const char *const kItemThrow[8] = { "item_light_throw_f", "item_light_throw_b", "item_light_throw_hi", "item_light_throw_lw",
                                            "item_light_throw_f4", "item_light_throw_b4", "item_light_throw_hi4", "item_light_throw_lw4" };
 
-// which throw the commands ask for (1-based into kItemThrow), 0 none
-static int item_throw_kind(Entity *e)
+// which throw the commands ask for (1-based into kItemThrow), 0 none: CAT3's ITEM_LIGHT_THROW_* bits (ult_cmd.c, the same the interpreted group reads: HI4 0x2, LW4 0x4,
+// FB4 0x1, HI 0x8, LW 0x10, FB 0x40), forward or back by the stick against the facing. (The hand port read CAT1's smash commands and missed the up smash throw out of a stick
+// jump's squat, which CAT3 takes from the flick without its resets: pt_peach_item_ground 1111.)
+static int item_throw_kind(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
-    const u32 c = x->pad.cmd;
+    const u32 c = ult_cmd_cat(w, e, 2);
     f32 s = x->pad.stick[0] * lr(e);
-    if (c & ULT_CMD_ATTACK_HI4) return 7;
-    if (c & ULT_CMD_ATTACK_LW4) return 8;
-    // (CAT3's FB4 also from a tilt press whose flick a status reset: the no-reset counter's, ult_game.c pad_commands; claim ult.item.throw-flick-no-reset)
-    if ((c & ULT_CMD_ATTACK_S4) || ((c & ULT_CMD_ATTACK_S3) && x->pad.item_s4)) return s < 0.0F ? 6 : 5;
-    if (c & ULT_CMD_ATTACK_HI3) return 3;
-    if (c & ULT_CMD_ATTACK_LW3) return 4;
-    if (c & ULT_CMD_ATTACK_S3) return s < 0.0F ? 2 : 1;
-    if (c & ULT_CMD_ATTACK_N) return 1;
+    if (c & 0x2) return 7;
+    if (c & 0x4) return 8;
+    if (c & 0x1) return s < 0.0F ? 6 : 5;
+    if (c & 0x8) return 3;
+    if (c & 0x10) return 4;
+    if (c & 0x40) return (x->pad.cmd & ULT_CMD_ATTACK_S3) && s < 0.0F ? 2 : 1;
     return 0;
 }
 
@@ -459,7 +460,7 @@ static bool item_throw_check(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
     if (!ult_item_held(w, e)) return false;
-    int k = item_throw_kind(e);
+    int k = item_throw_kind(w, e);
     if (!k || !ult_has_motion(w, e, kItemThrow[k - 1])) return false;
     x->appeal = (u8)k;
     change(e, UST_ITEM_THROW, true);
@@ -602,6 +603,15 @@ static bool air_group(World *w, Entity *e)
     if (ult_cliff_check(w, e)) return true;   // sub_transition_group_check_air_cliff (ult_cliff.c)
     if (!ult_pickel_restrict(e) && ult_special_group(w, e)) return true;   // sub_transition_group_check_air_special (ult_ft_fox.c)
     if (!ult_pickel_restrict(e) && ult_pickel_attack_start(w, e, true)) return true;   // Steve's neutral and up airs
+    // ref: common sub_transition_group_check_air_item_throw: a held item and an air attack command (CAT3's ITEM_LIGHT_THROW_AIR_ALL, ult_cmd.c) make ITEM_THROW, whose
+    // interpreted status_ItemThrow picks item_light_throw_air_* from the same flags. For the fliers' FLY (13), the one air status still on the hand port: Kirby's stick up
+    // with A out of a flap is item_light_throw_air_hi (pt_kirby_item_hold 654, _flick 650: _hi4), never the up air (tools/item_throw_sweep.py: Kirby, King Dedede,
+    // Meta Knight, Jigglypuff, Pit, Dark Pit, Charizard, Ridley, Banjo; claim ult.item.air-throw-press)
+    // (the commands stay for the throw's main to read, as the interpreted group's change_status_request leaves them: cleared, every throw was _f)
+    if (ult_item_held(w, e) && (ult_cmd_cat(w, e, 2) & 0x1F80u)) {
+        change(e, UST_ITEM_THROW, false);
+        return true;
+    }
     if (!ult_pickel_restrict(e) && ult_air_attack_group(w, e)) return true;   // aerials, the air dodge (frontend play)
     // ref: sub_is_fly_next(STATUS_JUMP_FLAG_FLY_NEXT) / sub_is_fly_next_jump_trigger (metaknight's ATTACK_AIR main, TT_CONT_FLY_NEXT): out of a flap the next one waits for the flap's
     // game script to raise FIGHTER_STATUS_JUMP_FLY_NEXT (0x2100000D; Jigglypuff's at frame 29, Kirby's / Meta Knight's / Dedede's 25, Pit's 30, Charizard's 32) and takes a fresh jump
@@ -923,7 +933,7 @@ void ult_status_enter(World *w, Entity *e, s32 status)
         break;
     }
     case UST_ITEM_THROW: {
-        u32 k = x->appeal >= 1 && x->appeal <= 8 ? x->appeal : (u32)item_throw_kind(e);
+        u32 k = x->appeal >= 1 && x->appeal <= 8 ? x->appeal : (u32)item_throw_kind(w, e);
         if (k < 1 || k > 8) k = 1;
         ult_change_kinetic(w, e, 16);
         // Robin's WAIT sends a spent tome here (THROWAWAY_TABLE): the book in his hand, thrown away by item_light_throw_drop (sp_reflet_pt_bookthrow 804; ult_article_throwaway.inc)

@@ -4,6 +4,7 @@
 //  - Chomp's heal: each bite on a fighter heals him bite_recover (claim ult.wario.bite-heal; ult_wario_bite_heal, called from the hit).
 #include <string.h>
 
+#include "ult_article.h"
 #include "ult_game.h"
 #include "ult_hash.h"
 #include "ult_status.h"
@@ -85,6 +86,7 @@ void ult_wario_frame(World *w, Entity *e)
     if (!is_wario(w, e)) return;
     gass_frame(w, e);
     bite_frame(w, e);
+    ult_bike_owner_frame(w, e);   // (the interval before the next bike: ult_ft_wario_art.inc)
 }
 
 // ref: main 13.0.2 sub_128bf10 (Wario's attack-hit callback): a hit on the fighter his mouth holds (LinkModule's link 0) heals him param_special_n bite_recover (0.6), with the

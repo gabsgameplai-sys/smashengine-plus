@@ -174,7 +174,9 @@ static void control_update(World *w, Entity *e)
     f32 stable0 = en->stable[0];
     f32 add = sx != 0.0F ? en->add_x : 0.0F;
     f32 a = (sx > 0.0F ? add : sx < 0.0F ? -add : 0.0F) + sx * en->mul_x;
-    if (en->reset == CTRL_TURN) a *= fp(w, e, SM4SH_FP_TURN_ACCEL_MUL);
+    // (a Turn under Greninja's Shadow Sneak hold speeds up by 0.6 of its plain acceleration, the run factor the hold puts on his params:
+    // sp_gekkouga_s_hold_turn 393 .. 402, -0.036 a tick for -0.06; claim sm4sh.gekkouga.shadow-sneak)
+    if (en->reset == CTRL_TURN) a *= fp(w, e, SM4SH_FP_TURN_ACCEL_MUL) * sm4sh_gekkouga_sneak_turn_mul(w, e);
     en->accel[0] = a;
     en->accel[1] = 0.0F;
     en->stable[0] = en->stable[0] * sm_absf(sx);
@@ -229,12 +231,18 @@ static void gravity_update(World *w, Entity *e)
     f32 a = en->accel[1];
     if (a * (*v + a) > 0.0F) a = brake_sub(*v, a, en->stable[1], en->brake[1]);
     *v += a;
+    // (a weight-set hit's lighter fall ends after its frames: sm4sh_damage.c damage_energies, claim sm4sh.hit.weight-set-gravity)
+    if (x->wset_fall && (x->status != S4ST_DAMAGE_AIR || --x->wset_fall == 0)) {
+        x->wset_fall = 0;
+        if (x->status == S4ST_DAMAGE_AIR) en->accel[1] = -fp(w, e, SM4SH_FP_GRAVITY);
+    }
     // the hard limit KineticModule 0x15 sets (Pac-Man's held Bonus Fruit in the air falls at most 1.215: sp_pacman_n_air 454)
     if (en->limit[1] > 0.0F && *v < -en->limit[1]) *v = -en->limit[1];   // (the fall's: a rise faster than it, Fire Hydrant's 2.4 against 1.35, is not cut, sp_pacman_lw_air 393)
 }
 
 // One gravity step outside the update order (an aerial attacker's stop, sm4sh_creep_move).
 void sm4sh_gravity_step(World *w, Entity *e) { gravity_update(w, e); }
+void sm4sh_stop_step(World *w, Entity *e) { (void)w; process(&sm4sh_ext(e)->en[S4_KE_STOP]); }
 
 // --- motion -----------------------------------------------------------------------------------------------
 
@@ -395,10 +403,30 @@ static void stop_setup(World *w, Entity *e, f32 sx)
 // The launch (and the shield pushes): on the ground it brakes by brake[0] (the ground friction, or a
 // multiple of it) with no vertical part; in the air along its direction by brake[1] (0.051 for a launch;
 // claim sm4sh.launch.speed).
+// An angle 366 pull (claim sm4sh.hit.autolink-366, Ultimate's damage_pull_speed_intp_frame run): from the second update on the speed runs toward
+// the attacker's speed at the hit, (A - speed) / n with n = 5, 4 .. 1, and the air brake scales the result by the old length's (len - brake) / len
+// (sp_metaknight_n_hit 416 .. 418: -2.287 -> -2.238 -> -1.752 -> -1.277; sp_peach_n_jab_mid 450: 1.248 -> 0.958)
+#define AUTOLINK_RUN_FRAMES 5
 static void damage_update(Entity *e)
 {
-    Sm4shEnergy *en = &sm4sh_ext(e)->en[S4_KE_DAMAGE];
+    Sm4shExt *x = sm4sh_ext(e);
+    Sm4shEnergy *en = &x->en[S4_KE_DAMAGE];
     f32 *v = en->speed;
+    Sm4shDamageLog *dl = &x->dlog;
+    f32 pre = -1.0F;
+    if (dl->pull_n > 0) {
+        pre = sm_sqrtf(v[0] * v[0] + v[1] * v[1]);
+        v[0] += (dl->pull_tgt[0] - v[0]) / (f32)dl->pull_n;
+        v[1] += (dl->pull_tgt[1] - v[1]) / (f32)dl->pull_n;
+        dl->pull_n--;
+    }
+    if (dl->pull_arm) dl->pull_n = AUTOLINK_RUN_FRAMES, dl->pull_arm = 0;
+    if (pre >= 0.0F && e->situation != SM_GROUND) {   // (on the floor the step is braked by the ground's rule: sp_metaknight_n_hit 420, -0.818 -> -0.409 - 0.06)
+        const f32 b = en->brake[1];
+        if (pre <= b || !(pre > 0.0F)) v[0] = v[1] = 0.0F;
+        else v[0] *= (pre - b) / pre, v[1] *= (pre - b) / pre;
+        return;
+    }
     if (e->situation == SM_GROUND) {
         v[1] = 0.0F;
         f32 b = en->brake[0];
@@ -453,6 +481,10 @@ void sm4sh_energy_reset(World *w, Entity *e, s32 id, s32 type, f32 sx, f32 sy)
         // (and Charizard's Flare Blitz blown back, 0x159, set on the floor the tick before it leaves it: -0.7 less 0.008 a tick from its first
         // step, sp_lizardon_s_hit 412; claim sm4sh.lizardon.blitz-recoil)
         if (type == 6 && (air || sm4sh_msc_s4x_blitz_blown(w, e))) sm4sh_ext(e)->en[S4_KE_STOP].brake[0] = fp(w, e, SM4SH_FP_AIR_FRICTION);
+        // (and limits the speed to fighter param 36, 2.5 for everyone, from its first step: Corrin's kick off her lance set to 2.6 reads 2.5 on its next
+        // tick, then 2.48 .. by its brake 0.02, sp_kamui_s_pin_kick 429 .. 440; the other type-6 air resets recorded are under it. Tier 4, one recording:
+        // claim sm4sh.kinetic.stop-air-limit)
+        if (type == 6 && air) sm4sh_ext(e)->en[S4_KE_STOP].limit[0] = fp(w, e, SM4SH_FP_STOP_AIR_LIMIT);
         break;
     default:
         if (id >= 0 && id < S4_KE_COUNT) setup(e, id, type, sx, sy);
@@ -930,6 +962,10 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         sm4sh_energy_enable(e, S4_KE_CONTROL, true);
         break;
     case S4KT_STOP_ONLY:   // Fire Fox's flight, ground and air (claim sm4sh.s47.kinetic-0d): only the stop energy (the status sets its speed each frame)
+        // (with no limit: the air limit of the hold's type-6 reset is gone, the speed kept. Falco's Fire Bird hold resets it so in the air, the
+        // rush sets -2.97 ahead and asks 0xD, and the game's stays -2.97 through brake 0: sp_falco_hi_air_back 372 .. 376, upb_ledge_falco_side;
+        // claim sm4sh.kinetic.stop-air-limit)
+        x->en[S4_KE_STOP].limit[0] = x->en[S4_KE_STOP].limit[1] = -1.0F;
         sm4sh_energy_enable(e, S4_KE_STOP, true);
         break;
     case S4KT_MOTION_LOOP:
@@ -992,7 +1028,11 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
         x->en_on &= ~(u32)(x->mw.kclear & ~(1u << S4_KE_CONTROL));   // (the motion energy cleared by sys 0x35 stays off through this type: claim sm4sh.s47.kutil-clear)
         // (Shulk's Air Slash past its rise (0x154's 0xA at the motion's frame 27): no root motion, his own MSC turning the control energy on each
         // tick; the probe's mask 254, sp_shulk_hi_ground_one 327 ..; claim sm4sh.shulk.hi-ground-rise)
-        if (ctl_off && x->status == 0x154 && sm4sh_msc_approx(w, e) && !strcmp(sm4sh_char(w, e)->base.name, "shulk")) {
+        // Cloud's Climhazzard the same (0x154's 0xA at the motion's frame 25, past the rise, plain and Limit): mask 254 from sp_cloud_hi_rise 405,
+        // energy 0 at 0 where the sim ran the motion's falling root on top of the gravity (y 1.2 at 432 against the game's 21.1; the 2026-12-30
+        // playtest's 151457_cloud notes 2 and 3, "more gravity than it should"; claim sm4sh.cloud.hi-fall-motion)
+        if (ctl_off && x->status == 0x154 && sm4sh_msc_approx(w, e) &&
+            (!strcmp(sm4sh_char(w, e)->base.name, "shulk") || !strcmp(sm4sh_char(w, e)->base.name, "cloud"))) {
             sm4sh_energy_enable(e, S4_KE_MOTION, false);
             x->en[S4_KE_MOTION].speed[0] = x->en[S4_KE_MOTION].speed[1] = 0.0F;
         }
@@ -1292,6 +1332,14 @@ void sm4sh_change_kinetic(World *w, Entity *e, s32 type)
     if (sm4sh_msc_mii_fighter(w, e)) sm4sh_msc_mii_kinetic_after(w, e, type);   // (a Mii variant's changes to a common type: sm4sh_msc_sys_mii.c)
     if (type == 0x64 && sm4sh_msc_s4r_fighter(w, e)) x->en[S4_KE_MOTION].mul_x = sm4sh_msc_s4r_rise_scale(w, e), x->en[S4_KE_MOTION].mul_y = 0.0F;
     if (type == 0x6A && sm4sh_msc_s4p_fighter(w, e)) sm4sh_msc_s4p_cape_move(w, e, c[0]);
+    // Climhazzard's climb (0x154's 0x42) runs its root motion x status float 0x100000D, x and y: the init's 0x7000001 of the special's row, 1 plain
+    // and 1.6 in Limit (claim sm4sh.cloud.limit-row). The game's code, no MSC call: meter_cloud_limit_hi 566 moves 0.508 where the motion's own
+    // step is 0.317 (1.6 x); the Limit climb rose to y 48 where the game's rises to 77 (the 2026-12-30 playtest's 151457_cloud note 2). Claim
+    // sm4sh.cloud.hi-limit-climb
+    if (type == 0x42 && x->status == 0x154 && sm4sh_msc_approx(w, e) && !strcmp(sm4sh_char(w, e)->base.name, "cloud")) {
+        const f32 k = sm4sh_work_float(w, e, 0x0100000Du);
+        if (k > 0.0F && k != 1.0F) x->en[S4_KE_MOTION].mul_x = x->en[S4_KE_MOTION].mul_y = k;
+    }
     // Witch Twist's rise (Bayonetta's status first + 0x11, 0x163; kinetic 0x68): her root motion's height x her group 14 row 0 column 5 (1.3) from the ground
     // (the start's flag 0x21000013, script_2426), column 6 (1.4) for the first twist in the air, column 7 (1.25) for the second (count 0x10000087):
     // the game's code, no MSC call (S4P-G4; playtest 2026-12-20 miibrawler-bayonetta: her up special lacked height; sp_bayonetta_hi_ground 388 ..
@@ -1469,7 +1517,8 @@ void sm4sh_kinetics_update(World *w, Entity *e)
     // column 12 (3.1); claim sm4sh.yoshi.roll-speed (sp_yoshi_s_roll 410: 1.5, 411: 1.6 .. 427: 3.1)
     if (sm4sh_msc_s4y_roll_status(w, e) == 7 && e->situation == SM_GROUND && x->status_age >= 1 && on(x, S4_KE_STOP)) sm4sh_msc_s4y_roll_ramp(w, e, false), sm4sh_msc_s4y_roll_damage(w, e, x->en[S4_KE_STOP].speed[0]);
     sm4sh_msc_s4y_roll_turn_step(w, e);   // (its turn's brake, sm4sh_msc_sys_s4y.c)
-    if (on(x, S4_KE_STOP)) {
+    if (on(x, S4_KE_STOP) && x->stop_early) x->stop_early = 0;   // (stepped on the stop's first tick: sm4sh_creep_move)
+    else if (on(x, S4_KE_STOP)) {
         Sm4shEnergy *en = &x->en[S4_KE_STOP];
         en->accel[0] = x->mw.stop_accel;   // (a native's acceleration on this energy acts until the status ends: claim sm4sh.s4m.stop-accel)
         en->accel[1] = 0.0F;

@@ -59,6 +59,7 @@
 #include "ult_sound.h"
 
 #define NARRATOR_PACK_DUCK 0.5F   // the pack's event cues while the theme's narrator speaks (-6 dB, eased over ~150 ms)
+#define MUSIC_SCALE 0.8F   // the music bus at the slider's 100 % (about -2 dB): the music sat over the games' sound effects at equal sliders
 #define QUEUE_FRAMES (AU_RATE / 20)   // ~50 ms queued ahead: the output latency
 #define QUEUE_CINE_FRAMES (AU_RATE * 3 / 20)   // ~150 ms while a cinematic's song is all there is to hear: a slow frame doesn't empty the queue
 
@@ -3317,7 +3318,9 @@ void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettin
     a->mix.bus_vol[AU_BUS_SFX] = (f32)set->vol_sfx / 100.0F;
     xg_sound_set_mode((u32)set->xg_hit_sound);   // (sm_xhit.h: whose game plays a cross-game hit's sound; the sim's events only)
     a->mix.bus_vol[AU_BUS_VOICE] = (f32)set->vol_voice / 100.0F;
-    a->mix.bus_vol[AU_BUS_MUSIC] = (f32)set->vol_music / 100.0F;
+    // (the music slider's 100 % plays at MUSIC_SCALE: with both sliders at 100 % the music stood over the games' sounds. The slider and
+    //  the settings keep their numbers; the menus, the theme player and the TV channel all take this bus level)
+    a->mix.bus_vol[AU_BUS_MUSIC] = (f32)set->vol_music / 100.0F * MUSIC_SCALE;
     static int solo = -1;   // $SM_AUDIO_SOLO (dev, offline renders: tools/test_app_sfx_pitch.py): "music" the music bus alone, "sounds" the others alone
     if (solo < 0) solo = SDL_getenv("SM_AUDIO_SOLO") ? !strcmp(SDL_getenv("SM_AUDIO_SOLO"), "music") ? 1 : !strcmp(SDL_getenv("SM_AUDIO_SOLO"), "sounds") ? 2 : 0 : 0;
     if (solo == 1) a->mix.bus_vol[AU_BUS_SFX] = a->mix.bus_vol[AU_BUS_VOICE] = 0.0F;

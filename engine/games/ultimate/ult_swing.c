@@ -15,6 +15,10 @@
 // unlifted solver): per tick the velocity is kept 1 / (1 + airresistance x K_AIR), the tip is pulled goalstrength x K_GOAL of the way to
 // its animated place (at most all of it), and gravity is fallspeedscale x localgravity x K_GRAV world units a tick squared.
 static f32 K_AIR = 0.1F, K_GOAL = 1.0F / 600.0F, K_GRAV = 0.08F;
+// At most this share of the velocity is kept a tick, whatever the airresistance: a chain with none (Sora's keychain: airresistance 0, goalstrength 1,
+// localgravity 0.1 .. 0.4) otherwise swings for ever, where the game's hangs straight down from the pommel and settles (PT1230b, the 2026-12-30 playtest's
+// Sora note 1; sidebyside gfx_cloth_trail 300 .. 470). SM_ULT_SWING_KEEPMAX overrides it, for fitting.
+static f32 K_KEEP = 0.9F;
 static bool s_nolimit, s_nocoll, s_noblend;   // SM_ULT_SWING_NOLIMIT / _NOCOLL: without the angle limits / the colliders (comparisons)
 static void swing_tune(void)   // SM_ULT_SWING_K="air,goal,grav": the scales, for fitting
 {
@@ -24,6 +28,7 @@ static void swing_tune(void)   // SM_ULT_SWING_K="air,goal,grav": the scales, fo
     s_nolimit = getenv("SM_ULT_SWING_NOLIMIT") != NULL;
     const char *s = getenv("SM_ULT_SWING_K");
     if (s) sscanf(s, "%f,%f,%f", &K_AIR, &K_GOAL, &K_GRAV);
+    if ((s = getenv("SM_ULT_SWING_KEEPMAX"))) K_KEEP = (f32)atof(s);
 }
 #define MAX_CHAIN 64     // joints a chain
 #define MAX_NODE_COLL 24 // colliders a joint
@@ -596,6 +601,7 @@ static void swing_step(UltSwing *h, const UltSwingDesc *d, const RmMtx34 *world,
         f32 gl[3] = { g[0] - o[0], g[1] - o[1], g[2] - o[2] }, len = len3(gl);
         const f32 ws = world_scale(F);
         f32 keep = 1.0F / (1.0F + nd->air * K_AIR), pull = nd->goal * K_GOAL;
+        keep = keep > K_KEEP ? K_KEEP : keep;
         pull = pull > 1.0F ? 1.0F : pull;
         for (int a = 0; a < 3; a++) x[a] = h->p[i][a] + (h->p[i][a] - h->pp[i][a]) * keep;
         if (fl & 1) x[1] -= nd->grav * K_GRAV * ws;

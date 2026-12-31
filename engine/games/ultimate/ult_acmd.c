@@ -128,7 +128,9 @@ static const struct { const char *pat; u32 cls; } kClass[] = {
     { "macros::FT_SET_FINAL_FEAR_FACE", ULT_SOP_COSMETIC }, { "macros::GET_VOICE_REGION", ULT_SOP_COSMETIC },
     { "EffectModule::*", ULT_SOP_COSMETIC }, { "SoundModule::*", ULT_SOP_COSMETIC }, { "VisibilityModule::*", ULT_SOP_COSMETIC },
     { "CameraModule::*", ULT_SOP_COSMETIC }, { "lua_bind::FighterCutInManager::*", ULT_SOP_COSMETIC }, { "slope!", ULT_SOP_COSMETIC },
-    { "camera!", ULT_SOP_COSMETIC }, { "sound!", ULT_SOP_COSMETIC }, { "effect!", ULT_SOP_COSMETIC }, { "color_blend!", ULT_SOP_COSMETIC },
+    { "camera!", ULT_SOP_COSMETIC },
+    { "WeaponSpecializer_MasterSwordflare::*", ULT_SOP_COSMETIC },   // (PT1230b: the Sword of the Creator's glow fades, read by the presentation: claim ult.master.sword-flare)
+    { "sound!", ULT_SOP_COSMETIC }, { "effect!", ULT_SOP_COSMETIC }, { "color_blend!", ULT_SOP_COSMETIC },
 };
 
 static bool match(const char *pat, const char *s)

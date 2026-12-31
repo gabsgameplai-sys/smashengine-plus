@@ -105,7 +105,8 @@ static bool light_ui(void) { return s_col.panel[0] > 0.6F; }   // (a light palet
 
 // --- widgets --------------------------------------------------------------------------------------
 
-#define ICON_T 0.35F   // the controller icons
+static f32 s_icon_t = 0.35F;   // the controller icons' stroke (the controller page's large icons scale it)
+#define ICON_T s_icon_t
 #define ART_T 0.3F   // the stroke of the icons and the games tiles (the default 0.7 is for buttons)
 
 static void text_fit(UiDrawList *dl, f32 x, f32 y, f32 w, f32 h_max, u32 col, const char *s)
@@ -241,8 +242,8 @@ static s32 cycler(Shell *sh, UiDrawList *dl, UiRect r, const char *label, const 
     frame_rect(dl, r, foc ? C_BTN_FOCUS : C_BTN, foc ? C_ACCENT : C_FRAME);
     f32 h = r.h * 0.5F > 4.0F ? 4.0F : r.h * 0.5F;
     text_fit(dl, r.x + 2.0F, r.y + (r.h - h) * 0.5F, r.w * 0.55F - 3.0F, h, C_DIM, label);
-    char v[64];
-    snprintf(v, sizeof v, "< %s >", value);
+    char v[128];
+    snprintf(v, sizeof v, "< %s >", ui_tr(value));
     text_fit(dl, r.x + r.w * 0.55F, r.y + (r.h - h) * 0.5F, r.w * 0.45F - 2.0F, h, foc ? C_ACCENT : C_TEXT, v);
     if (foc && sh->nav_dx) return shell_sfx(sh, UISFX_CLICK), sh->nav_dx;
     if ((sh->clicked && hovered(sh, r)) || (foc && sh->accept)) return shell_sfx(sh, UISFX_CLICK), 1;
@@ -366,17 +367,23 @@ static s32 shell_devices(const Shell *sh, InputDevice *dev, s32 cap)
     return n;
 }
 
-// The device page on a device: its position's edit session (ctlscreen.h) begins. `mouse`: opened with a click (a pad is for the
-// live display then: shellcap.h).
+// The controller page's stops, in order (device_page): the name, NEW, DELETE, then the three controller types, then BACK.
+enum { DEVP_NAME, DEVP_NEW, DEVP_DELETE, DEVP_TYPE0, DEVP_BACK = DEVP_TYPE0 + 3 };
+// The controller types in the page's order (the devices strip's): GameCube, generic, keyboard.
+static const CtlDevType kDevpTypes[3] = { CTLD_GC, CTLD_PAD, CTLD_KEYS };
+static s32 devp_type_index(CtlDevType t) { return t == CTLD_PAD ? 1 : t == CTLD_KEYS ? 2 : 0; }
+
+// The controller page on a device: its position's edit session (ctlscreen.h) begins, the focus on the device's own type.
 static void open_device(Shell *sh, const InputDevice *d, bool mouse)
 {
+    (void)mouse;
     sh->dev_pos = d->pos, sh->dev_kind = d->kind, sh->dev_index = d->index;
     shell_open(sh, SHELL_DEVICE);
     ctledit_begin(sh, d->pos, ctlpos_type(d->pos));
-    if (mouse && d->kind == INPUT_DEV_PAD) shellcap_event(&sh->cap, SHCAP_OPEN_MOUSE);
+    sh->dev_refocus = DEVP_TYPE0 + devp_type_index(ctlpos_type(d->pos));
 }
 
-// The device page on a position (the name list's "+"), with the name entry open.
+// The controller page on a position (the name list's "+"), with the name entry open.
 static void open_device_naming(Shell *sh, CtlPos pos)
 {
     InputDevice d[16];
@@ -389,16 +396,24 @@ static void open_device_naming(Shell *sh, CtlPos pos)
         }
 }
 
-void shell_names_popup(Shell *sh, CtlPos pos, UiRect anchor, bool up)
+// A new name for `pos`: on the controller page already (its own position, or no device), the name entry over it; else that
+// position's controller page with the name entry open.
+static void new_name_for(Shell *sh, CtlPos pos)
+{
+    if (sh->open && sh->screen == SHELL_DEVICE && (!ctlpos_valid(pos) || ctlpos_eq(pos, sh->dev_pos))) ctledit_new_name(sh);
+    else open_device_naming(sh, pos);
+}
+
+void shell_names_popup(Shell *sh, CtlPos pos, UiRect anchor, s32 where)
 {
     char names[CTLN_MAX][CTLN_LEN];
-    if (!ctlnames_list(sh, names, CTLN_MAX)) {   // (no names yet: straight to the device page to make one)
-        open_device_naming(sh, pos);
+    if (!ctlnames_list(sh, names, CTLN_MAX)) {   // (no names yet: straight to the name entry)
+        new_name_for(sh, pos);
         return;
     }
-    sh->npop = true, sh->npop_pos = pos, sh->npop_up = up;
+    sh->npop = true, sh->npop_pos = pos, sh->npop_where = where;
     sh->npop_rect[0] = anchor.x, sh->npop_rect[1] = anchor.y, sh->npop_rect[2] = anchor.w, sh->npop_rect[3] = anchor.h;
-    const char *cur = ctlpos_name(&sh->ls->names, pos);
+    const char *cur = ctlpos_valid(pos) ? ctlpos_name(&sh->ls->names, pos) : ctledit_name();
     const s32 n = ctlnames_list(sh, names, CTLN_MAX);
     sh->npop_row = 0;
     for (s32 i = 0; i < n; i++)
@@ -413,12 +428,14 @@ static void names_popup(Shell *sh, const NpopHeld *h, UiDrawList *dl)
     char names[CTLN_MAX][CTLN_LEN];
     const s32 n = ctlnames_list(sh, names, CTLN_MAX), rows = n + 2;
     const f32 rh = 5.4F, w = sh->npop_rect[2] > 16.0F ? sh->npop_rect[2] : 16.0F;
-    const f32 x = sh->npop_rect[0] + (sh->npop_rect[2] - w) * 0.5F;
-    const f32 top = sh->npop_up ? sh->npop_rect[1] - 1.0F - rh * (f32)rows : sh->npop_rect[1] + sh->npop_rect[3] + 1.0F;
+    const f32 x = sh->npop_where == SHELL_NPOP_BESIDE ? sh->npop_rect[0] : sh->npop_rect[0] + (sh->npop_rect[2] - w) * 0.5F;
+    const f32 top = sh->npop_where == SHELL_NPOP_ABOVE ? sh->npop_rect[1] - 1.0F - rh * (f32)rows
+                    : sh->npop_where == SHELL_NPOP_BESIDE ? sh->npop_rect[1] + sh->npop_rect[3] - rh * (f32)rows
+                                                          : sh->npop_rect[1] + sh->npop_rect[3] + 1.0F;
     const f32 y0 = top < 2.0F ? 2.0F : top;
     sh->npop_row = ((sh->npop_row + h->nav_dy) % rows + rows) % rows;
     frame_rect(dl, (UiRect){ x - 0.8F, y0 - 0.8F, w + 1.6F, rh * (f32)rows + 1.6F }, C_PANEL, C_ACCENT);
-    const char *cur = ctlpos_name(&sh->ls->names, sh->npop_pos);
+    const char *cur = ctlpos_valid(sh->npop_pos) ? ctlpos_name(&sh->ls->names, sh->npop_pos) : ctledit_name();
     s32 picked = -1;
     for (s32 r = 0; r < rows; r++) {
         const UiRect b = { x, y0 + rh * (f32)r, w, rh - 0.4F };
@@ -441,7 +458,7 @@ static void names_popup(Shell *sh, const NpopHeld *h, UiDrawList *dl)
         sh->npop = false;
         if (picked >= 0) shell_sfx(sh, UISFX_CLICK);
         else shell_sfx(sh, UISFX_BACK);
-        if (picked == rows - 1) open_device_naming(sh, sh->npop_pos);
+        if (picked == rows - 1) new_name_for(sh, sh->npop_pos);
     }
 }
 
@@ -465,6 +482,7 @@ void shell_init(Shell *sh, LocalSettings *ls)
     sh->drag = -1;
     sh->bind_action = -1;
     sh->key_captured = -1;
+    sh->dev_refocus = -1;
     sh->np = (FakeNowPlaying){ false, 0, "DREAM LAND", "HIROKAZU ANDO", 3 };
     sh->conn.players = ls->room_players;
     snprintf(sh->host_port, sizeof sh->host_port, "%d", (int)ls->host_port);
@@ -490,7 +508,8 @@ static s32 screen_depth(ShellScreen s)
     switch (s) {
     case SHELL_HOME: return 0;
     case SHELL_HOSTROOM: case SHELL_JOINROOM: return 2;
-    case SHELL_CONTROLS: return 3;   // (from a device's page)
+    case SHELL_KEYS: return 2;       // (from the controller page)
+    case SHELL_CONTROLS: return 3;   // (from the controller page or the keyboard page)
     default: return 1;
     }
 }
@@ -576,8 +595,8 @@ bool shell_drive(Shell *sh, const char *st)
             { "home", SHELL_HOME }, { "online", SHELL_ONLINE }, { "host", SHELL_HOSTROOM }, { "join", SHELL_JOINROOM },
             { "room", SHELL_ROOM },
         };
-        // open:device (the first pad: with $SM_FAKE_DEVICES a made-up one), open:keyboard (its left half), open:device:POSITION
-        // (a position's key, ctlpos.h: gamepad.2, gamecube.1.3, keyboard.1)
+        // open:device (the first pad: with $SM_FAKE_DEVICES a made-up one), open:keyboard (the keyboard), open:device:POSITION
+        // (a position's key, ctlpos.h: gamepad.2, gamecube.1.3, keyboard.1): its controller page
         if (!strncmp(st + 5, "device", 6) || !strcmp(st + 5, "keyboard")) {
             InputDevice d[16];
             const s32 n = shell_devices(sh, d, 16);
@@ -615,6 +634,17 @@ bool shell_drive(Shell *sh, const char *st)
         shell_nav(sh, !strcmp(b, "up") ? -1 : !strcmp(b, "down") ? 1 : 0, !strcmp(b, "left") ? -1 : !strcmp(b, "right") ? 1 : 0, !strcmp(b, "a"), !strcmp(b, "b"));
         if (!strcmp(b, "start")) shell_nav_start(sh);
         if (!strcmp(b, "l") || !strcmp(b, "r") || !strcmp(b, "west")) shell_nav_page(sh, !strcmp(b, "l") ? -1 : !strcmp(b, "r") ? 1 : 0, !strcmp(b, "west"));
+    }
+    else if (!strncmp(st, "hold:", 5)) {   // hold:left+up+modx+cleft (left right down up walk modx mody shield cleft cright cdown cup, or none):
+        sh->keys_hold = 0;                 // the keyboard page's preview takes them as held (ctlprofile.h CTLK_* order)
+        static const char *const kd[12] = { "left", "right", "down", "up", "walk", "modx", "mody", "shield", "cleft", "cright", "cdown", "cup" };
+        for (const char *t = st + 5; *t;) {
+            const char *e = strchr(t, '+');
+            const size_t n = e ? (size_t)(e - t) : strlen(t);
+            for (s32 i = 0; i < 12; i++)
+                if (strlen(kd[i]) == n && !strncmp(t, kd[i], n)) sh->keys_hold |= 1u << i;
+            t += n + (e ? 1 : 0);
+        }
     }
     else if (!strcmp(st, "expect:captured") || !strcmp(st, "expect:free")) return shell_pad_captured(sh) == (st[7] == 'c');   // (a failed expectation is a step that did nothing)
     else if (!strcmp(st, "pgup")) sh->page = -1;
@@ -1054,7 +1084,6 @@ static void devices_panel(Shell *sh, UiDrawList *dl, UiRect r)
         if (button(sh, dl, b, "", true)) {
             sh->dev_kind = d[i].kind, sh->dev_index = d[i].index;
             shell_open(sh, SHELL_DEVICE);
-            if (sh->clicked && d[i].kind == INPUT_DEV_PAD) shellcap_event(&sh->cap, SHCAP_OPEN_MOUSE);   // (opened with the mouse: the pad is for the display)
         }
         text_fit(dl, b.x + 2.0F, b.y + 2.2F, b.w - 16.0F, 3.4F, pl >= 0 ? C_TEXT : C_DIM, label);
         char tag[8];
@@ -1066,6 +1095,7 @@ static void devices_panel(Shell *sh, UiDrawList *dl, UiRect r)
 // --- the audio corner: the song playing, and the volumes (this computer's, settings.h): master, music, and the game's
 // sound effects with its voices (one slider moves both; the settings page keeps them apart). The card has several
 // layouts to choose from (the debug panel); all are thin, bottom left.
+#define HOME_AUDIO_W 76.0F   // the music panel's width (bottom left, over the devices strip)
 enum { NP_CARD_ABOVE, NP_ART_LEFT, NP_TICKER, NP_MUSIC_ROW, NP_BARE, NP_VBARS, NP_VARIANTS };
 
 // A vertical hairline slider with no text: the track, its fill from the bottom, a small cross-tick for the thumb.
@@ -1166,7 +1196,7 @@ static void audio_panel(Shell *sh, UiDrawList *dl, f32 x, f32 bottom)
 {
     LocalSettings *ls = sh->ls;
     const FakeNowPlaying *np = sh->np.on ? &sh->np : &sh->np_live;   // (the debug panel's song, else the game's)
-    const f32 W = 76.0F, rh = 4.2F, g = 0.8F, pd = 2.5F;
+    const f32 W = HOME_AUDIO_W, rh = 4.2F, g = 0.8F, pd = 2.5F;
     f32 y = bottom - audio_h(np);
     bool ch = false;
     // the three sliders from (sx, sy), in a width of sw
@@ -1370,10 +1400,30 @@ static void pad_labels(UiDrawList *dl, ArtPlace p, bool ps, u32 col)
     }
 }
 
+// A device type's icon (DT_*) fitted into b, as the devices strip draws it: the traced GameCube pad with its filled buttons, a
+// generic pad with A B X Y (or PlayStation symbols: ps), the keyboard. One anti-aliased layer, opaque where its strokes cross
+// (uidl_layer).
+static void device_icon(UiDrawList *dl, UiRect b, s32 g, bool ps, u32 col)
+{
+    const s32 art0 = dl->count;
+    if (g == DT_GC) {
+        ArtPlace p = art_draw(dl, b, CAU_GC, CAU_GC_W, CAU_GC_H, col);
+        art_fill(dl, p, CAU_GC_FILL, CAU_GC_NFILL, col);
+    } else if (g == DT_KEYS) {
+        art_draw(dl, b, CA_KEYS_DIM, CA_KEYS_DIM_W, CA_KEYS_DIM_H, C_FAINT);   // (the other keys, dimmed)
+        art_draw(dl, b, CA_KEYS, CA_KEYS_W, CA_KEYS_H, col);
+    } else {
+        ArtPlace p = art_draw(dl, b, CA_PAD, CA_PAD_W, CA_PAD_H, col);
+        pad_labels(dl, p, ps, col);
+    }
+    uidl_layer(dl, art0, (u32)art0 + 1u);
+}
+
 // The devices: a rectangle on the window's left edge with one cropped tile per connected device, grouped by type
 // (GameCube, generic, keyboard), and under each tile its position's controller NAME (FRONTEND §3.10 "Controller names"): "+"
 // when it has none. Nothing is drawn for a device that is not there, and nothing says which player has it: ports are the game's
-// to assign, not this screen's. A tile opens its device page; its name opens the name list above the box.
+// to assign, not this screen's. A tile opens its controller page; its name opens the name list beside the box (never over the
+// music panel above it).
 static f32 devices_strip(Shell *sh, UiDrawList *dl, f32 x, f32 bottom)
 {
     InputDevice dev[16];
@@ -1419,25 +1469,15 @@ static f32 devices_strip(Shell *sh, UiDrawList *dl, f32 x, f32 bottom)
                 const bool nf = focused(sh, nid), nh = hovered(sh, nb);
                 if (nf || nh) uidl_rect(dl, nb.x, nb.y, nb.w, nb.h, C_BTN_FOCUS);
                 text_center(dl, nb.x + nb.w * 0.5F, nb.y + (nb.h - 3.2F) * 0.5F, 3.2F, nf ? C_ACCENT : nm[0] ? C_TEXT : C_DIM, nm[0] ? nm : "+");
-                if ((sh->clicked && nh) || (nf && sh->accept))
-                    shell_names_popup(sh, d->pos, (UiRect){ cx + tw * 0.5F - 9.0F, y, 18.0F, 0.0F }, true);   // (over its column)
+                if ((sh->clicked && nh) || (nf && sh->accept)) {   // (beside the box; a list taller than it clears the music panel above it)
+                    char nl[CTLN_MAX][CTLN_LEN];
+                    const f32 bh = th + lh + 2.0F * pad, list_h = 5.4F * (f32)(ctlnames_list(sh, nl, CTLN_MAX) + 2);
+                    const f32 px = list_h <= bh + 0.5F ? x + w + 2.0F : fmaxf(x + w, x + HOME_AUDIO_W) + 2.0F;
+                    shell_names_popup(sh, d->pos, (UiRect){ px, y, 18.0F, bh }, SHELL_NPOP_BESIDE);
+                }
             }
             if (open) open_device(sh, d, sh->clicked);
-            const s32 art0 = dl->count;   // (the tile's icon is one anti-aliased layer, opaque where its strokes cross: uidl_layer)
-            if (g == DT_GC) {   // (a GameCube pad: always the traced one, its whole half with filled buttons)
-                const bool gc = g == DT_GC, ps = !gc && dev_is_playstation(d);
-                const float *poly = gc ? CAU_GC : ps ? CAU_PS : CAU_PRO, *fill = gc ? CAU_GC_FILL : ps ? CAU_PS_FILL : CAU_PRO_FILL;
-                ArtPlace p = art_draw(dl, b, poly, gc ? CAU_GC_W : ps ? CAU_PS_W : CAU_PRO_W, gc ? CAU_GC_H : ps ? CAU_PS_H : CAU_PRO_H, col);
-                art_fill(dl, p, fill, gc ? CAU_GC_NFILL : ps ? CAU_PS_NFILL : CAU_PRO_NFILL, col);
-            } else if (g == DT_GC) art_draw(dl, b, CA_GC, CA_GC_W, CA_GC_H, col);
-            else if (g == DT_KEYS) {
-                art_draw(dl, b, CA_KEYS_DIM, CA_KEYS_DIM_W, CA_KEYS_DIM_H, C_FAINT);   // (the other keys, dimmed)
-                art_draw(dl, b, CA_KEYS, CA_KEYS_W, CA_KEYS_H, col);
-            } else {
-                ArtPlace p = art_draw(dl, b, CA_PAD, CA_PAD_W, CA_PAD_H, col);
-                pad_labels(dl, p, dev_is_playstation(d), col);
-            }
-            uidl_layer(dl, art0, (u32)art0 + 1u);
+            device_icon(dl, b, g, dev_is_playstation(d), col);
         }
     }
     return y;
@@ -1629,86 +1669,17 @@ static const char *key_name(s32 sc)
     return n && n[0] ? n : "?";
 }
 
-// The device screen's live display: the sticks, triggers and every button as the bound player's game reads them (Melee's
-// GameCube units). For a pad it is a focus stop and the controller capture (shellcap.h): captured, the pad's buttons only
-// light this display and never move the menu (the app drops them in shell_nav; shellin keeps them out of the session
-// whatever happens here). Entered with A / Enter / a click, left with START, a click outside, or the keyboard moving the
-// focus. A keyboard device is shown without the capture (its keys always work).
-static void live_panel(Shell *sh, UiDrawList *dl, UiRect r, bool connected)
+// The controller page (FRONTEND §3.10 "The controller page"; the player's design, 2026-12-31), opened from a device's tile on
+// HOME (a controller or the keyboard) or with no device (--shell-screen device): the position's NAME centred at the top (the name
+// list: unset, switch, or make one; NEW and DELETE under it), then three cards, GAMECUBE, GENERIC and KEYBOARD, with the devices
+// strip's icons. A card opens that controller type's settings for the name: the controls screen (ctlscreen.h) for a GameCube or
+// a generic controller, the keyboard page for the keyboard. The device's own type is marked THIS CONTROLLER and has the focus
+// when the page opens. Stops: the name, NEW, DELETE, the three cards (left / right move between them), BACK.
+static void open_type(Shell *sh, CtlDevType t)
 {
-    const bool pad = sh->dev_kind == INPUT_DEV_PAD;
-    if (!connected || !pad) shellcap_event(&sh->cap, SHCAP_LEAVE);
-    PadFrame f;
-    bool have = false;
-    if (connected) {
-        have = input_device_state(sh->ls, sh->dev_kind, sh->dev_index, MGAME_MELEE, &f);
-        if (!have && sh->fake.on && pad) {   // (a made-up pad: A, Y and R held, the sticks leaning)
-            memset(&f, 0, sizeof f);
-            f.buttons = PAD_A | PAD_Y | PAD_R | PAD_DLEFT, f.sx = 70, f.sy = 40, f.cx = -30, f.cy = 100, f.l = 40, f.r = 200;
-            have = true;
-        }
-    }
-    s32 id = -1;
-    bool foc = false;
-    if (pad && connected) {
-        id = stop_named(sh, r, "LIVE");
-        foc = focused(sh, id);
-        const bool inside = hovered(sh, r);
-        if (sh->clicked && inside) shellcap_event(&sh->cap, SHCAP_ACTIVATE);
-        else if (sh->clicked) shellcap_event(&sh->cap, SHCAP_CLICK_OUT);
-        else if (foc && sh->accept) shellcap_event(&sh->cap, SHCAP_ACTIVATE);
-        else if (sh->nav_dy && sh->cap.on) shellcap_event(&sh->cap, SHCAP_KEY_NAV);   // (only the keyboard gets here: a pad's is dropped)
-        if (sh->pad_start) shellcap_event(&sh->cap, SHCAP_PAD_START);
-    }
-    const bool cap = pad && sh->cap.on;
-    frame_rect(dl, r, cap ? C_BTN_FOCUS : C_PANEL, cap || foc ? C_ACCENT : C_FRAME);
-    if (cap) uidl_border_w(dl, r.x + 0.8F, r.y + 0.8F, r.w - 1.6F, r.h - 1.6F, C_ACCENT, 0.35F);
-    const f32 lx = r.x, ly = r.y;
-    shtitle(dl, lx + 4.0F, ly + 3.0F, 3.8F, C_TEXT, "LIVE");
-    if (pad && connected) {
-        const char *hint = cap ? "START: RELEASE CONTROLLER" : "A: TEST BUTTONS";
-        shsub(dl, lx + r.w - 4.0F - shsub_w(hint, 3.0F), ly + 3.2F, 3.0F, cap ? C_TEXT : C_DIM, hint);
-        if (cap) shsub(dl, lx + 24.0F, ly + 3.2F, 3.0F, C_TEXT, "CAPTURED: THE PAD ONLY LIGHTS THIS DISPLAY");
-    }
-    if (!have) {
-        shtxt(dl, lx + 6.0F, ly + 22.0F, 3.6F, C_DIM, "NOT CONNECTED");
-        return;
-    }
-    // the sticks: a square each with a cross, a dot where they point
-    const f32 bs = 44.0F, top = ly + 11.0F;
-    const UiRect sq[2] = { { lx + 8.0F, top, bs, bs }, { lx + 60.0F, top, bs, bs } };
-    const s32 sv[2][2] = { { f.sx, f.sy }, { f.cx, f.cy } };
-    const u32 sc[2] = { C_ACCENT, ui_rgba(250, 230, 60, 255) };
-    for (s32 k = 0; k < 2; k++) {
-        frame_rect(dl, sq[k], C_BTN, C_FRAME);
-        uidl_line(dl, sq[k].x + bs * 0.5F, sq[k].y + 1.0F, sq[k].x + bs * 0.5F, sq[k].y + bs - 1.0F, C_FAINT);
-        uidl_line(dl, sq[k].x + 1.0F, sq[k].y + bs * 0.5F, sq[k].x + bs - 1.0F, sq[k].y + bs * 0.5F, C_FAINT);
-        const f32 px = sq[k].x + bs * 0.5F + (f32)sv[k][0] / 128.0F * bs * 0.5F, py = sq[k].y + bs * 0.5F - (f32)sv[k][1] / 128.0F * bs * 0.5F;
-        uidl_rect(dl, px - 1.6F, py - 1.6F, 3.2F, 3.2F, sc[k]);
-        shsub(dl, sq[k].x, sq[k].y + bs + 1.2F, 2.6F, C_DIM, k ? "C-STICK" : "STICK");
-    }
-    // the triggers
-    for (s32 k = 0; k < 2; k++) {
-        const f32 tv = (f32)(k ? f.r : f.l) / 255.0F, tx = lx + 114.0F + (f32)k * 9.0F;
-        uidl_rect(dl, tx, top + bs * (1.0F - tv), 6.0F, bs * tv, C_GOOD);
-        uidl_border(dl, tx, top, 6.0F, bs, C_FRAME);
-        shsub(dl, tx + 0.5F, top + bs + 1.2F, 2.6F, C_DIM, k ? "R" : "L");
-    }
-    // the buttons, each a box that fills when it is down
-    static const char *const kBits[12] = { "A", "B", "X", "Y", "Z", "L", "R", "S", "UP", "DOWN", "LEFT", "RIGHT" };
-    const f32 bw = 24.0F, bh = 15.0F, bgx = 2.5F;
-    for (s32 b = 0; b < 12; b++) {
-        const bool on = (f.buttons >> b) & 1u;
-        const UiRect br = { lx + 142.0F + (f32)(b % 6) * (bw + bgx), top + (f32)(b / 6) * (bh + bgx), bw, bh };
-        frame_rect(dl, br, on ? C_ACCENT : C_BTN, on ? C_ACCENT : C_FRAME);
-        const f32 th = 4.4F, tw = shsub_w(kBits[b], th);
-        const f32 k2 = tw > bw - 2.0F ? (bw - 2.0F) / tw : 1.0F;
-        shsub(dl, br.x + (bw - tw * k2) * 0.5F, br.y + (bh - th * k2) * 0.5F, th * k2, on ? ui_rgba(10, 12, 24, 255) : C_DIM, kBits[b]);
-    }
-    char nums[96];
-    snprintf(nums, sizeof nums, "STICK %d, %d     C %d, %d     L %u     R %u", f.sx, f.sy, f.cx, f.cy, f.l, f.r);
-    text_fit(dl, lx + 142.0F, top + 2.0F * (bh + bgx) + 2.0F, r.w - 146.0F, 3.4F, C_TEXT, nums);
-    text_fit(dl, lx + 142.0F, top + 2.0F * (bh + bgx) + 8.0F, r.w - 146.0F, 2.6F, C_FAINT, "IN MELEE'S UNITS, AFTER THE NAME'S LAYOUT");
+    ctledit_begin(sh, sh->dev_pos, t);   // (the name's layout for that type; ctledit_leave asked for a name before the last one went)
+    if (t == CTLD_KEYS) shell_open(sh, SHELL_KEYS);
+    else ctlscreen_open(sh);
 }
 
 static void device_page(Shell *sh, UiDrawList *dl)
@@ -1718,16 +1689,10 @@ static void device_page(Shell *sh, UiDrawList *dl)
     for (s32 i = 0; i < n; i++)
         if (ctlpos_eq(d[i].pos, sh->dev_pos)) at = i;
     if (at >= 0) sh->dev_kind = d[at].kind, sh->dev_index = d[at].index;   // (the device at the position now)
-    const bool fake_pad = sh->fake.on && at >= 0 && sh->dev_kind == INPUT_DEV_PAD;   // ($SM_FAKE_DEVICES: a made-up pad, for captures)
-    if (!ctledit_on(sh->dev_pos)) ctledit_begin(sh, sh->dev_pos, ctlpos_type(sh->dev_pos));
-    char title[96];
-    snprintf(title, sizeof title, "DEVICE  %s", at >= 0 ? d[at].name : "(DISCONNECTED)");
-    {   // (a heading, fitted to the room left of BACK)
-        f32 th = 6.0F, tw = shtitle_w(title, 1.0F);
-        if (tw * th > 255.0F && tw > 0.0F) th = 255.0F / tw;
-        shtitle(dl, 8.0F, 6.5F + (6.0F - th) * 0.5F, th, C_TEXT, title);
-    }
-    {   // the name entry over the page (ctlscreen.h): naming, or a leave that asked for a name
+    const bool dev = ctlpos_valid(sh->dev_pos);
+    const CtlDevType own = dev ? ctlpos_type(sh->dev_pos) : CTLD_TYPES;
+    if (!ctledit_on(sh->dev_pos)) ctledit_begin(sh, sh->dev_pos, dev ? own : CTLD_GC);
+    {   // the name entry or DELETE's confirmation over the page (ctlscreen.h)
         const s32 m = ctledit_modal(sh, dl);
         if (m == 2) {
             shell_open(sh, SHELL_HOME);
@@ -1735,116 +1700,333 @@ static void device_page(Shell *sh, UiDrawList *dl)
         }
         if (m == 1) return;
     }
+    if (sh->dev_refocus >= 0) sh->focus = sh->dev_refocus, sh->dev_refocus = -1;
+    const char *nm = ctledit_name();
+    {   // the name, centred: the name list hangs under it
+        char v[CTLN_LEN + 2];
+        snprintf(v, sizeof v, "%s", nm[0] ? nm : "+");
+        const f32 lh = 3.0F;
+        shsub(dl, 160.0F - shsub_w("NAME", lh) * 0.5F, 5.0F, lh, C_DIM, "NAME");
+        const UiRect nb = { 160.0F - 26.0F, 9.5F, 52.0F, 12.0F };
+        if (button(sh, dl, nb, v, true)) shell_names_popup(sh, sh->dev_pos, (UiRect){ nb.x, nb.y + nb.h, nb.w, 0.0F }, SHELL_NPOP_BELOW);
+        if (button(sh, dl, (UiRect){ 160.0F - 27.0F, 24.0F, 26.0F, 7.0F }, "NEW", true)) ctledit_new_name(sh);
+        if (button(sh, dl, (UiRect){ 161.0F, 24.0F, 26.0F, 7.0F }, "DELETE", nm[0] != 0)) ctledit_delete(sh);
+        char pt[64], line[96];
+        if (dev) snprintf(line, sizeof line, "%s%s", ui_tr(ctlpos_title(sh->dev_pos, pt, sizeof pt)),
+                          at >= 0 ? "" : ui_tr("  (DISCONNECTED)"));
+        else snprintf(line, sizeof line, "NO CONTROLLER: THE NAME'S LAYOUTS");
+        text_fit_c(dl, 60.0F, 33.5F, 200.0F, 2.8F, C_DIM, line);
+        text_fit_c(dl, 40.0F, 37.8F, 240.0F, 2.5F, C_FAINT,
+                   nm[0] ? "PICK A CONTROLLER TYPE: ITS BUTTONS AND OPTIONS FOR THIS NAME, SAVED AS YOU GO"
+                         : "NO NAME: THE DEFAULTS. CHANGE SOMETHING AND YOU NAME IT BEFORE LEAVING (OR LEAVE TWICE TO DISCARD)");
+    }
+    {   // the three controller types
+        static const char *const kTitle[3] = { "GAMECUBE", "GENERIC", "KEYBOARD" };
+        static const s32 kIcon[3] = { DT_GC, DT_PAD, DT_KEYS };
+        const f32 cw = 88.0F, ch = 104.0F, gap = 10.0F, x0 = 160.0F - (3.0F * cw + 2.0F * gap) * 0.5F, y0 = 46.0F;
+        const s32 first = sh->nstops;
+        s32 open = -1;
+        for (s32 i = 0; i < 3; i++) {
+            const UiRect r = { x0 + (f32)i * (cw + gap), y0, cw, ch };
+            const s32 id = stop_named(sh, r, kTitle[i]);
+            const bool foc = focused(sh, id), mine = kDevpTypes[i] == own;
+            frame_rect(dl, r, foc ? C_BTN_FOCUS : C_BTN, foc ? C_ACCENT : mine ? C_TEXT : C_FRAME);
+            const f32 iw = 46.0F, ih = iw * CA_GC_H / CA_GC_W;   // (the strip's tile shape, larger)
+            const f32 t0 = s_icon_t;
+            s_icon_t = 0.9F;
+            device_icon(dl, (UiRect){ r.x + (cw - iw) * 0.5F, r.y + 6.0F, iw, ih }, kIcon[i], mine && at >= 0 && dev_is_playstation(&d[at]),
+                        foc ? C_ACCENT : C_TEXT);
+            s_icon_t = t0;
+            sub_fit_c(dl, r.x + 2.0F, r.y + ch - 18.0F, cw - 4.0F, 6.0F, foc ? C_ACCENT : C_TEXT, kTitle[i]);
+            if (mine) text_fit_c(dl, r.x + 2.0F, r.y + ch - 9.0F, cw - 4.0F, 2.8F, C_DIM, "THIS CONTROLLER");
+            if ((sh->clicked && hovered(sh, r)) || (foc && sh->accept)) open = i;
+            if (foc && sh->nav_dx) {   // (left / right: the next card)
+                const s32 j = i + sh->nav_dx;
+                if (j >= 0 && j < 3) sh->focus = first + j;
+                sh->nav_dx = 0;
+            }
+        }
+        if (open >= 0) {
+            shell_sfx(sh, UISFX_CLICK);
+            open_type(sh, kDevpTypes[open]);
+            return;
+        }
+    }
     if (button(sh, dl, (UiRect){ 270.0F, 5.0F, 42.0F, 9.0F }, "BACK", true) || (sh->back && sh->bind_action < 0)) {
         sh->back = false;
         if (ctledit_leave(sh)) shell_open(sh, SHELL_HOME);   // (unnamed changes: the name entry first, a second close discards)
-        return;
     }
-    const f32 x = 10.0F, w = 150.0F, rh = 7.0F;
-    f32 y = 20.0F;
-    {   // whose layout this device plays with: its position's NAME (the name list: unset, switch, or make one)
-        char pt[64], v[24];
-        const char *nm = ctledit_name();
-        snprintf(v, sizeof v, "%s", nm[0] ? nm : "+");
-        const UiRect nb = { x, y, w, rh - 1.0F };
-        frame_rect(dl, nb, C_PANEL, C_FRAME);
-        shsub(dl, nb.x + 2.0F, nb.y + 1.6F, 3.0F, C_DIM, "NAME");
-        const UiRect vb = { nb.x + 40.0F, nb.y, 40.0F, nb.h };
-        if (button(sh, dl, vb, v, true)) shell_names_popup(sh, sh->dev_pos, (UiRect){ vb.x, vb.y + vb.h, vb.w, 0.0F }, false);
-        text_fit(dl, vb.x + vb.w + 3.0F, nb.y + 1.8F, nb.w - vb.w - 45.0F, 2.6F, C_DIM, ctlpos_title(sh->dev_pos, pt, sizeof pt));
-        y += rh;
-        text_fit(dl, x + 1.0F, y, w - 2.0F, 2.6F, C_FAINT,
-                 nm[0] ? "THIS CONTROLLER PLAYS WITH THE NAME'S LAYOUT FOR ITS TYPE: CHANGES ARE SAVED AS YOU GO"
-                       : "NO NAME: THE DEFAULTS. CHANGE SOMETHING AND YOU NAME IT BEFORE LEAVING (OR LEAVE TWICE TO DISCARD)");
-        y += 5.0F;
+}
+
+// The keyboard page (FRONTEND §3.10 "The keyboard page"): a name's keyboard layout, from the controller page's KEYBOARD card. Each
+// action's key (A or a click, then the key; Esc cancels), RESTORE DEFAULT KEYS (the angles too), the walk key's lean, BUTTONS AND
+// OPTIONS (the controls screen on this layout: the button actions and the six tabs' options); on the right STICK ANGLES (ctlprofile.h
+// CTLA_*: HayBox's Melee mode by default), a tab per modifier (none, MOD X, MOD Y) with its entries' angles and strengths, and the
+// stick they give: a dot for every entry in every direction it applies to, the focused (or hovered) row's dots bright, the keys
+// held now (or the driver's hold:KEYS) as the highlighted one with its numbers. A key two actions share shows red.
+#define C_MODY (light_ui() ? ui_rgba(170, 105, 20, 255) : ui_rgba(240, 190, 90, 255))
+
+// The keys that give entry e in quadrant q (0..3: x right / left by bit 0, y up / down by bit 1; a HORIZONTAL or VERTICAL entry:
+// q 0, 1 its two directions): false where the entry doesn't apply (the down-only and up-only shield entries).
+static bool angle_combo(s32 e, s32 q, u32 *held)
+{
+    const u32 lr = (q & 1) ? CTLK_LEFT : CTLK_RIGHT, du = (q & 2) ? CTLK_DOWN : CTLK_UP;
+    const bool down = (q & 2) != 0;
+    u32 m = e >= CTLA_Y_HORIZ ? CTLK_MODY : e >= CTLA_X_HORIZ ? CTLK_MODX : 0;
+    const s32 base = e >= CTLA_Y_HORIZ ? CTLA_Y_HORIZ : CTLA_X_HORIZ;
+    if (ctlp_angle_is_strength(e)) {
+        if (q > 1) return false;
+        *held = m | (e == base ? ((q & 1) ? CTLK_LEFT : CTLK_RIGHT) : ((q & 1) ? CTLK_DOWN : CTLK_UP));
+        return true;
+    }
+    *held = m | lr | du;
+    switch (e) {
+    case CTLA_SHIELD_DOWN: *held |= CTLK_SHIELD; return down;
+    case CTLA_X_SHIELD: *held |= CTLK_SHIELD; return true;
+    case CTLA_Y_SHIELD_UP: *held |= CTLK_SHIELD; return !down;
+    case CTLA_Y_SHIELD_DOWN: *held |= CTLK_SHIELD; return down;
+    default: break;
+    }
+    static const u32 kC[4] = { CTLK_C_DOWN, CTLK_C_LEFT, CTLK_C_UP, CTLK_C_RIGHT };
+    if (e >= CTLA_X_C_DOWN && e <= CTLA_X_C_RIGHT) *held |= kC[e - CTLA_X_C_DOWN];
+    if (e >= CTLA_Y_C_DOWN && e <= CTLA_Y_C_RIGHT) *held |= kC[e - CTLA_Y_C_DOWN];
+    return true;
+}
+
+static u32 angle_col(s32 e) { return e >= CTLA_Y_HORIZ ? C_MODY : e >= CTLA_X_HORIZ ? C_GOOD : C_TEXT; }
+
+// An entry's stop label ("MODX C LEFT ANGLE"): its file key in capitals, and the part.
+static void angle_stop_label(s32 e, const char *part, char *out, size_t n)
+{
+    char k[32];
+    snprintf(k, sizeof k, "%s", ctlp_angle_key(e));
+    for (char *c = k; *c; c++) *c = *c == '_' ? ' ' : (char)(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
+    snprintf(out, n, "%s %s", k, part);
+}
+
+// The names of the keys held (CTLK_* bits), "LEFT + UP + MOD X + C LEFT".
+static void held_names(u32 held, char *out, size_t n)
+{
+    static const char *const kN[12] = { "LEFT", "RIGHT", "DOWN", "UP", "WALK", "MOD X", "MOD Y", "SHIELD", "C LEFT", "C RIGHT", "C DOWN", "C UP" };
+    out[0] = 0;
+    for (s32 i = 0; i < 12; i++)
+        if (held & (1u << i)) {
+            const size_t l = strlen(out);
+            snprintf(out + l, n - l, "%s%s", l ? " + " : "", ui_tr(kN[i]));
+        }
+}
+
+// The stick view: hl the focused row's entry (-1 none). The keys held (with a stick key) win the readout; else the focused row's.
+static void stick_view(Shell *sh, UiDrawList *dl, UiRect r, const CtlProfile *lay, s32 hl)
+{
+    frame_rect(dl, r, C_PANEL, C_FRAME);
+    const f32 cx = r.x + r.w * 0.5F, cy = r.y + r.h * 0.5F, R = r.w * 0.5F - 4.0F;
+    uidl_line(dl, cx, r.y + 1.0F, cx, r.y + r.h - 1.0F, C_FAINT);
+    uidl_line(dl, r.x + 1.0F, cy, r.x + r.w - 1.0F, cy, C_FAINT);
+    for (s32 i = 0; i < 48; i++) {   // the rim: a full tilt
+        const f32 a0 = (f32)i * 0.1308997F, a1 = (f32)(i + 1) * 0.1308997F;
+        uidl_line(dl, cx + R * cosf(a0), cy - R * sinf(a0), cx + R * cosf(a1), cy - R * sinf(a1), C_FRAME);
+    }
+    for (s32 q = 0; q < 4; q++) {   // a plain direction: the rim
+        const f32 px = cx + (q == 0 ? R : q == 1 ? -R : 0.0F), py = cy + (q == 2 ? -R : q == 3 ? R : 0.0F);
+        uidl_rect(dl, px - 0.7F, py - 0.7F, 1.4F, 1.4F, C_DIM);
+    }
+    for (s32 pass = 0; pass < 2; pass++)   // every entry's dots, the focused row's last and larger
+        for (s32 e = 0; e < CTLA_COUNT; e++) {
+            if ((e == hl) != (pass == 1)) continue;
+            for (s32 q = 0; q < 4; q++) {
+                u32 h;
+                f32 x, y;
+                if (!angle_combo(e, q, &h)) continue;
+                ctlp_key_stick(lay, h, &x, &y);
+                const f32 px = cx + x * R, py = cy - y * R, d = pass ? 1.3F : 0.6F;
+                if (pass) uidl_line(dl, cx, cy, px, py, C_DIM);
+                uidl_rect(dl, px - d, py - d, 2.0F * d, 2.0F * d, pass ? C_ACCENT : angle_col(e));
+            }
+        }
+    const u32 held = (input_keys_held(lay) | sh->keys_hold) & 0xFFFu;
+    f32 x = 0.0F, y = 0.0F;
+    s32 from = ctlp_key_stick(lay, held, &x, &y);
+    bool show = from != -2;
+    char what[96];
+    if (show) {
+        held_names(held, what, sizeof what);
+        uidl_line_w(dl, cx, cy, cx + x * R, cy - y * R, C_ACCENT, 0.6F);
+        uidl_rect(dl, cx + x * R - 1.8F, cy - y * R - 1.8F, 3.6F, 3.6F, C_ACCENT);
+    } else if (hl >= 0) {   // (nothing held: the focused row's, up and right where it applies)
+        u32 h = 0;
+        for (s32 q = 0; q < 4; q++)
+            if (angle_combo(hl, q, &h)) break;
+        from = ctlp_key_stick(lay, h, &x, &y), show = true;
+        held_names(h, what, sizeof what);
+    }
+    // the numbers, right of the view
+    const f32 tx = r.x + r.w + 4.0F, tw = 312.0F - tx;
+    char line[96];
+    shsub(dl, tx, r.y + 1.0F, 3.0F, C_DIM, held & 15 ? "HELD" : hl >= 0 ? "THIS ROW" : "HELD");
+    if (!show) text_fit(dl, tx, r.y + 5.0F, tw, 3.0F, C_FAINT, "NOTHING: HOLD THE STICK KEYS");
+    else {
+        wrapped(dl, tx, r.y + 5.0F, tw, 2.8F, C_ACCENT, what, 2);
+        const f32 len = sqrtf(x * x + y * y);
+        f32 ang = atan2f(y, x) * 57.29578F;
+        if (ang < 0.0F) ang += 360.0F;
+        const s32 bx = (s32)(x * 80.0F + (x < 0.0F ? -0.5F : 0.5F)), by = (s32)(y * 80.0F + (y < 0.0F ? -0.5F : 0.5F));
+        snprintf(line, sizeof line, "X %.4f (%d)", (double)x, (int)bx);
+        text_fit(dl, tx, r.y + 13.0F, tw, 3.0F, C_TEXT, line);
+        snprintf(line, sizeof line, "Y %.4f (%d)", (double)y, (int)by);
+        text_fit(dl, tx, r.y + 17.5F, tw, 3.0F, C_TEXT, line);
+        snprintf(line, sizeof line, "ANGLE %.2f DEG", (double)ang);
+        text_fit(dl, tx, r.y + 22.0F, tw, 3.0F, C_TEXT, line);
+        snprintf(line, sizeof line, "TILT %d%%", (int)(fminf(len, 1.0F) * 100.0F + 0.5F));
+        text_fit(dl, tx, r.y + 26.5F, tw, 3.0F, C_TEXT, line);
+        if (from >= 0) {
+            snprintf(line, sizeof line, "%s%s", from >= CTLA_Y_HORIZ ? "MOD Y " : from >= CTLA_X_HORIZ ? "MOD X " : "",
+                     ui_tr(ctlp_angle_label(from)));
+            text_fit(dl, tx, r.y + 31.0F, tw, 2.6F, angle_col(from), line);
+        } else text_fit(dl, tx, r.y + 31.0F, tw, 2.6F, C_DIM, "FULL TILT");
+    }
+    wrapped(dl, tx, r.y + r.h - 22.0F, tw, 2.3F, C_FAINT,
+            "(N): MELEE'S BYTE. WHITE: NO MODIFIER, GREEN: MOD X, GOLD: MOD Y. WITH ONE MODIFIER HELD THE C KEYS PICK ITS C ANGLES "
+            "AND THE C-STICK STAYS STILL; LEFT + RIGHT IS NEUTRAL", 8);
+}
+
+// A value stepped with left / right while focused, or a click on its left (-1) or right (+1) half.
+static s32 stepper(Shell *sh, UiDrawList *dl, UiRect r, const char *label, const char *value)
+{
+    const s32 id = stop_named(sh, r, label);
+    const bool foc = focused(sh, id);
+    frame_rect(dl, r, foc ? C_BTN_FOCUS : C_BTN, foc ? C_ACCENT : C_FRAME);
+    char v[96];
+    snprintf(v, sizeof v, "<  %s  >", ui_tr(value));
+    text_fit_c(dl, r.x + 1.0F, r.y + (r.h - 3.0F) * 0.5F, r.w - 2.0F, 3.0F, foc ? C_ACCENT : C_TEXT, v);
+    if (foc && sh->nav_dx) return shell_sfx(sh, UISFX_CLICK), sh->nav_dx;
+    if (sh->clicked && hovered(sh, r)) return shell_sfx(sh, UISFX_CLICK), sh->mx < r.x + r.w * 0.5F ? -1 : 1;
+    if (foc && sh->accept) return shell_sfx(sh, UISFX_CLICK), 1;
+    return 0;
+}
+
+// The STICK ANGLES tab's rows; the entry whose row has the focus (-1 none).
+static s32 angle_rows(Shell *sh, UiDrawList *dl, f32 rx, f32 y, f32 rw, f32 rh, CtlProfile *lay)
+{
+    static const s32 kTabRows[3][2] = { { CTLA_DIAG, CTLA_SHIELD_DOWN }, { CTLA_X_HORIZ, CTLA_X_C_RIGHT }, { CTLA_Y_HORIZ, CTLA_Y_C_RIGHT } };
+    const s32 t = sh->keys_tab >= 0 && sh->keys_tab < 3 ? sh->keys_tab : 0;
+    const f32 lw = rw - 2.0F * 44.0F - 2.0F, vw = 44.0F;
+    s32 hl = -1;
+    for (s32 e = kTabRows[t][0]; e <= kTabRows[t][1]; e++, y += rh + 0.6F) {
+        s32 deg, str, d0, s0;
+        ctlp_angle(lay, e, &deg, &str);
+        ctlp_angle_default(e, &d0, &s0);
+        const bool custom = deg != d0 || str != s0;
+        text_fit(dl, rx + 1.0F, y + (rh - 2.8F) * 0.5F, lw - 2.0F, 2.8F, custom ? C_ACCENT : angle_col(e), ctlp_angle_label(e));
+        char lab[SHELL_STOP_LABEL_LEN], v[24];
+        s32 dd = 0, ds = 0;
+        if (!ctlp_angle_is_strength(e)) {
+            angle_stop_label(e, "ANGLE", lab, sizeof lab);
+            snprintf(v, sizeof v, "%d.%02d DEG", (int)(deg / 100), (int)(deg % 100));
+            dd = stepper(sh, dl, (UiRect){ rx + lw, y, vw, rh }, lab, v);
+            if (focused(sh, sh->nstops - 1)) hl = e;
+        }
+        angle_stop_label(e, "STRENGTH", lab, sizeof lab);
+        snprintf(v, sizeof v, "%d.%04d", (int)(str / 10000), (int)(str % 10000));
+        ds = stepper(sh, dl, (UiRect){ rx + lw + vw + 2.0F, y, vw, rh }, lab, v);
+        if (focused(sh, sh->nstops - 1)) hl = e;
+        if (dd || ds) {   // (0.25 degree, 0.0125 a step: one 80th of a full tilt, Melee's own unit; held at the ends)
+            deg += 25 * dd, str += 125 * ds;
+            deg = deg < CTLA_DEG_MIN ? CTLA_DEG_MIN : deg > CTLA_DEG_MAX ? CTLA_DEG_MAX : deg;
+            str = str < CTLA_STR_MIN ? CTLA_STR_MIN : str > CTLA_STR_MAX ? CTLA_STR_MAX : str;
+            lay->ang_deg[e] = (s16)(ctlp_angle_is_strength(e) || deg == d0 ? 0 : deg);
+            lay->ang_str[e] = (s16)(str == s0 ? 0 : str);
+            ctledit_touch(sh);
+        }
+    }
+    return hl;
+}
+
+static void keys_page(Shell *sh, UiDrawList *dl)
+{
+    if (!ctledit_on(sh->dev_pos) || ctledit_type() != CTLD_KEYS) ctledit_begin(sh, sh->dev_pos, CTLD_KEYS);
+    shtitle(dl, 8.0F, 6.5F, 6.0F, C_TEXT, "KEYBOARD");
+    {
+        const s32 m = ctledit_modal(sh, dl);
+        if (m == 2) {
+            shell_open(sh, SHELL_DEVICE);
+            sh->dev_refocus = DEVP_TYPE0 + 2;
+            return;
+        }
+        if (m == 1) return;
     }
     CtlProfile *lay = ctledit_layout();
-    if (sh->dev_kind == INPUT_DEV_KEYBOARD) {
-        s32 half = sh->dev_pos.a & 1;
-        const s32 *def = settings_default_keys(half);
-        if (sh->bind_action >= 0 && sh->key_captured >= 0) {
-            lay->keys[sh->bind_action] = (s16)(sh->key_captured == def[sh->bind_action] ? 0 : sh->key_captured);
-            sh->bind_action = -1;
+    const s32 *def = settings_default_keys();
+    if (sh->bind_action >= 0 && sh->key_captured >= 0) {
+        lay->keys[sh->bind_action] = (s16)(sh->key_captured == def[sh->bind_action] ? 0 : sh->key_captured);
+        sh->bind_action = -1;
+        ctledit_touch(sh);
+    }
+    if (sh->bind_action >= 0 && sh->back) sh->bind_action = -1, sh->back = false;   // (a pad's B while waiting: cancel)
+    s32 key[KEY_BINDS];
+    for (s32 a = 0; a < KEY_BINDS; a++) key[a] = lay->keys[a] > 0 ? lay->keys[a] : def[a];
+    const f32 x = 8.0F, w = 148.0F, rh = 6.4F;
+    f32 y = 18.0F;
+    for (s32 a = 0; a < KEY_BINDS; a++, y += rh) {   // each action's key
+        const UiRect r = { x, y, w, rh - 0.8F };
+        const bool waiting = sh->bind_action == a;
+        bool shared = false;
+        for (s32 b = 0; b < KEY_BINDS; b++) shared |= b != a && key[b] == key[a];
+        char lab[SHELL_STOP_LABEL_LEN];
+        snprintf(lab, sizeof lab, "KEY %s", kKeyActionNames[a]);
+        if (button(sh, dl, r, "", true) && sh->bind_action < 0) sh->bind_action = a;
+        if (sh->nstops - 1 < SHELL_STOP_LABELS) snprintf(sh->stop_label[sh->nstops - 1], SHELL_STOP_LABEL_LEN, "%s", lab);
+        text_fit(dl, r.x + 2.0F, r.y + 1.3F, r.w * 0.45F - 2.0F, 3.0F, C_DIM, kKeyActionNames[a]);
+        text_fit(dl, r.x + r.w * 0.45F, r.y + 1.3F, r.w * 0.55F - 2.0F, 3.0F,
+                 waiting ? C_ACCENT : shared ? C_BAD : lay->keys[a] > 0 ? C_ACCENT : C_TEXT, waiting ? "PRESS A KEY (ESC CANCELS)" : key_name(key[a]));
+    }
+    y += 1.5F;
+    if (button(sh, dl, (UiRect){ x, y, (w - 2.0F) * 0.5F, rh }, "RESTORE DEFAULT KEYS", true)) {   // (the keys and the angles)
+        memset(lay->keys, 0, sizeof lay->keys);
+        memset(lay->ang_deg, 0, sizeof lay->ang_deg);
+        memset(lay->ang_str, 0, sizeof lay->ang_str);
+        ctledit_touch(sh);
+    }
+    {   // the walk key's lean (was the settings' KEYBOARD WALK; a keyboard layout's since 2026-12-17)
+        const s32 wv0 = ctlp_get(lay, CTLP_TAB_ALL, CTL_F_WALK);
+        s32 wp = wv0 >= CTL_WALK_MIN && wv0 <= CTL_WALK_MAX ? wv0 : CTL_WALK_DEFAULT;
+        char wv[16];
+        snprintf(wv, sizeof wv, "%d%%", (int)wp);
+        const s32 dw = cycler(sh, dl, (UiRect){ x + (w + 2.0F) * 0.5F, y, (w - 2.0F) * 0.5F, rh }, "WALK LEAN", wv);
+        if (dw) {
+            wp += 5 * dw;
+            if (wp > CTL_WALK_MAX) wp = CTL_WALK_MIN;
+            if (wp < CTL_WALK_MIN) wp = CTL_WALK_MAX;
+            ctlp_set(lay, CTLP_TAB_ALL, CTL_F_WALK, wp == CTL_WALK_DEFAULT ? 0 : wp);
             ctledit_touch(sh);
-        }
-        const f32 cw2 = (w + 2.0F * 8.0F), colx[2] = { x, x + cw2 / 2.0F + 4.0F };   // (two columns: the live panel takes the bottom)
-        const s32 per = (KEY_ACTIONS + 1) / 2;
-        if (button(sh, dl, (UiRect){ colx[1] + cw2 / 2.0F + 4.0F, y, 300.0F - colx[1] - cw2 / 2.0F, rh - 1.0F }, "OPTIONS: CONTROLS", true)) {
-            ctlscreen_open(sh);   // (the keyboard layout's game options: the session goes on there)
-            return;
-        }
-        for (s32 a = 0; a < KEY_ACTIONS; a++) {
-            UiRect r = { colx[a / per], y + (f32)(a % per) * rh, cw2 / 2.0F - 2.0F, rh - 1.0F };
-            bool waiting = sh->bind_action == a;
-            char lab[64];
-            snprintf(lab, sizeof lab, "%s", waiting ? "PRESS A KEY (ESC CANCELS)" : key_name(lay->keys[a] > 0 ? lay->keys[a] : def[a]));
-            if (button(sh, dl, r, "", true) && sh->bind_action < 0) sh->bind_action = a;
-            text_fit(dl, r.x + 2.0F, r.y + 1.6F, r.w * 0.5F - 2.0F, 3.2F, C_DIM, kKeyActionNames[a]);
-            text_fit(dl, r.x + r.w * 0.5F, r.y + 1.6F, r.w * 0.5F - 2.0F, 3.2F, waiting ? C_ACCENT : lay->keys[a] > 0 ? C_ACCENT : C_TEXT, lab);
-        }
-        y += (f32)per * rh;
-        if (button(sh, dl, (UiRect){ x, y + 1.0F, cw2 / 2.0F - 2.0F, rh - 1.0F }, "RESTORE DEFAULT KEYS", true)) {
-            memset(lay->keys, 0, sizeof lay->keys);
-            ctledit_touch(sh);
-        }
-        {   // the walk key's lean (was the settings' KEYBOARD WALK; a keyboard layout's since 2026-12-17)
-            const s32 wv0 = ctlp_get(lay, CTLP_TAB_ALL, CTL_F_WALK);
-            s32 wp = wv0 >= CTL_WALK_MIN && wv0 <= CTL_WALK_MAX ? wv0 : CTL_WALK_DEFAULT;
-            char wv[16];
-            snprintf(wv, sizeof wv, "%d%%", (int)wp);
-            const s32 dw = cycler(sh, dl, (UiRect){ colx[1], y + 1.0F, cw2 / 2.0F - 2.0F, rh - 1.0F }, "WALK LEAN", wv);
-            if (dw) {
-                wp += 5 * dw;
-                if (wp > CTL_WALK_MAX) wp = CTL_WALK_MIN;
-                if (wp < CTL_WALK_MIN) wp = CTL_WALK_MAX;
-                ctlp_set(lay, CTLP_TAB_ALL, CTL_F_WALK, wp == CTL_WALK_DEFAULT ? 0 : wp);
-                ctledit_touch(sh);
-            }
-        }
-    } else {
-        // the buttons' actions, the deadzone and the options: the name's layout for this type (the CONTROLS screen, ctlscreen.h)
-        if (button(sh, dl, (UiRect){ x, y, w, rh }, "BUTTONS AND OPTIONS: CONTROLS", true)) {
-            ctlscreen_open(sh);   // (this position's layout: the session goes on there)
-            return;
-        }
-        y += rh + 3.0F;   // (Brawl's partial shield: the layout's Brawl tab, TRIGGER SHIELD)
-        s32 gc = at >= 0 ? d[at].gc_port : -1;
-        if (gc >= 0) {
-            if (button(sh, dl, (UiRect){ x, y, w, rh + 1.0F }, "RE-ORIGIN (HANDS OFF THE STICKS)", true))
-                shell_message(sh, gcadapter_reorigin(gc) ? "RE-ORIGINED: THE STICKS AND TRIGGERS AT REST ARE THE NEW CENTRE" : "THE PORT IS EMPTY");
-            y += rh + 3.0F;
-            GcRaw raw, org;
-            if (gcadapter_raw(gc, &raw, &org)) {
-                char l1[96], l2[96];
-                snprintf(l1, sizeof l1, "STICK %u, %u     C %u, %u     L %u     R %u", raw.sx, raw.sy, raw.cx, raw.cy, raw.l, raw.r);
-                snprintf(l2, sizeof l2, "STICK %u, %u     C %u, %u     L %u     R %u", org.sx, org.sy, org.cx, org.cy, org.l, org.r);
-                const f32 nx = x + shtxt_w("ORIGIN ", 3.0F);   // (proportional type: the numbers start in one column)
-                shtxt(dl, x, y, 3.0F, C_DIM, "RAW");
-                shtxt(dl, nx, y, 3.0F, C_DIM, l1);
-                shtxt(dl, x, y + 4.5F, 3.0F, C_DIM, "ORIGIN");
-                shtxt(dl, nx, y + 4.5F, 3.0F, C_DIM, l2);
-                u8 c[9];
-                if (gcadapter_port_bytes(gc, c)) {   // (the report's bytes as sent: status, the two button bytes; what --input-log writes)
-                    char l3[96];
-                    snprintf(l3, sizeof l3, "%02X  %02X %02X  %02X %02X %02X %02X  %02X %02X", c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
-                    shtxt(dl, x, y + 9.0F, 3.0F, C_DIM, "BYTES");
-                    shtxt(dl, nx, y + 9.0F, 3.0F, C_DIM, l3);
-                }
-            }
-            text_fit(dl, x, y + 14.0F, w, 2.6F, C_FAINT, "X+Y+START HELD 3 S ON THE PAD DOES THE SAME");
-        } else if (at >= 0 && d[at].rt_port >= 0) {
-            // tools/padrouter holds the adapter (docs/PLAYTEST.md): it takes each port's origin itself
-            text_fit(dl, x, y, w, 2.8F, C_FAINT, "PADROUTER: THE ROUTER TAKES THE ORIGIN (X+Y+START HELD 3 S ON THE PAD)");
-            s32 m = prclient_mode();
-            char rl[96];
-            snprintf(rl, sizeof rl, "ROUTING: %s%s", m >= 0 ? kPlModeNames[m] : "NO ROUTER", m >= 0 && !prclient_live() ? " (NEUTRAL HERE)" : "");
-            for (char *c = rl; *c; c++) *c = (char)(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
-            text_fit(dl, x, y + 4.0F, w, 2.8F, C_DIM, rl);
-        } else if (at >= 0) {
-            text_fit(dl, x, y, w, 2.8F, C_FAINT, "SDL GAMEPAD: CALIBRATED BY SDL (NO ORIGIN TO TAKE)");
         }
     }
-    live_panel(sh, dl, (UiRect){ 8.0F, 103.0F, 304.0F, 70.0F }, at >= 0 || fake_pad);
+    y += rh + 1.5F;
+    if (button(sh, dl, (UiRect){ x, y, w, rh + 1.0F }, "BUTTONS AND OPTIONS", true)) {
+        ctlscreen_open(sh);   // (this layout's button actions and the six tabs' options: the session goes on there)
+        return;
+    }
+    {   // the stick angles: a tab per modifier, its rows, and the stick they give
+        const f32 rx = 166.0F, rw = 146.0F;
+        shsub(dl, rx, 18.0F, 3.0F, C_DIM, "STICK ANGLES");
+        static const char *const kTabs[3] = { "NO MODIFIER", "MOD X", "MOD Y" };
+        const f32 tw = (rw - 4.0F) / 3.0F;
+        for (s32 t = 0; t < 3; t++) {
+            const UiRect r = { rx + (f32)t * (tw + 2.0F), 22.5F, tw, rh };
+            if (button(sh, dl, r, kTabs[t], true)) sh->keys_tab = t;
+            if (sh->keys_tab == t) uidl_rect(dl, r.x + 1.0F, r.y + r.h - 0.9F, r.w - 2.0F, 0.6F, t == 1 ? C_GOOD : t == 2 ? C_MODY : C_TEXT);
+        }
+        const s32 hl = angle_rows(sh, dl, rx, 30.5F, rw, 5.6F, lay);
+        stick_view(sh, dl, (UiRect){ rx, 92.0F, 76.0F, 76.0F }, lay, hl);
+    }
+    if (button(sh, dl, (UiRect){ 270.0F, 5.0F, 42.0F, 9.0F }, "BACK", true) || (sh->back && sh->bind_action < 0)) {
+        sh->back = false;
+        sh->bind_action = -1;
+        if (ctledit_leave(sh)) {   // (unnamed changes: the name entry first, a second close discards)
+            shell_open(sh, SHELL_DEVICE);
+            sh->dev_refocus = DEVP_TYPE0 + 2;
+        }
+    }
 }
 
 // The games page; IMPORT REPORTS (beside BACK) once a source has an import report: the app shows their folder.
@@ -2075,6 +2257,9 @@ static void settings_page(Shell *sh, UiDrawList *dl, const f32 vis[4])
 // Lines of at most `w` UI units from s, broken at spaces (or anywhere in a long path), up to `max` of them.
 static void wrapped(UiDrawList *dl, f32 x, f32 y, f32 w, f32 h, u32 col, const char *s, s32 max)
 {
+    char tr[512];   // (the whole text translated before it is broken into lines: the pieces are no table keys)
+    snprintf(tr, sizeof tr, "%s", ui_tr(s));
+    s = tr;
     for (s32 line = 0; *s && line < max; line++, y += h * 1.4F) {
         s32 n = (s32)strlen(s);
         // the longest run that fits w (measured: the type is proportional), broken at a space when one is near
@@ -2082,7 +2267,7 @@ static void wrapped(UiDrawList *dl, f32 x, f32 y, f32 w, f32 h, u32 col, const c
         s32 per = 1;
         for (; per < n && per < 255; per++) {
             snprintf(probe, sizeof probe, "%.*s", (int)(per + 1), s);
-            if (shtxt_w(probe, h) > w) break;
+            if (ui_text_w_face(UI_FACE_TEXT, probe, h) > w) break;   // (s is already translated: no ui_tr per probe)
         }
         if (n > per) {
             n = per;
@@ -2412,14 +2597,19 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
     else (void)0;   // (mockup: no opaque launch fill; the theme background shows through)
     NpopHeld npop_held = { 0 };   // the controller-name list holds the page's input while it is open (it is drawn over the page)
     const bool npop = sh->npop;
+    f32 npop_mx = sh->mx, npop_my = sh->my;
+    bool npop_moved = sh->mouse_moved, npop_down = sh->mouse_down;
     if (npop) {
         npop_held = (NpopHeld){ sh->clicked, sh->accept, sh->back, sh->enter, sh->nav_dy, sh->nav_dx, sh->page };
         sh->clicked = sh->accept = sh->back = sh->enter = sh->alt = false;
         sh->nav_dy = sh->nav_dx = sh->page = sh->key = 0;
+        // ... the mouse too: the page under the list sees it nowhere (no hover focus, no slider drag, no side area shown by it)
+        sh->mx = sh->my = -1.0e4F, sh->mouse_moved = sh->mouse_down = false;
     }
     switch (sh->screen) {
     case SHELL_HOME: act = home(sh, ss, dl); break;
     case SHELL_DEVICE: device_page(sh, dl); break;
+    case SHELL_KEYS: keys_page(sh, dl); break;
     case SHELL_ONLINE: act = online_page(sh, ss, dl); break;
     case SHELL_HOSTROOM: act = host_page(sh, ss, dl); break;
     case SHELL_JOINROOM: act = join_page(sh, ss, dl); break;
@@ -2440,7 +2630,10 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
         }
         break;
     case SHELL_CONTROLS:
-        if (ctlscreen_page(sh, dl, vis)) shell_open(sh, ctlscreen_return_screen());
+        if (ctlscreen_page(sh, dl, vis)) {
+            shell_open(sh, ctlscreen_return_screen());
+            if (sh->screen == SHELL_DEVICE) sh->dev_refocus = DEVP_TYPE0 + devp_type_index(ctledit_type());   // (back on the card it opened)
+        }
         break;
     case SHELL_INRULE:
         if (ctlroom_rules_page(sh, dl, vis)) shell_open(sh, SHELL_SETTINGS);   // (reached from SETTINGS > NETWORK)
@@ -2455,6 +2648,7 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
         if (mods_page(sh, dl, vis)) shell_open(sh, SHELL_HOME);   // (reached from HOME below GAMES)
         break;
     }
+    if (npop) sh->mx = npop_mx, sh->my = npop_my, sh->mouse_moved = npop_moved, sh->mouse_down = npop_down;
     if (npop && sh->npop) names_popup(sh, &npop_held, dl);
     shell_osk_draw(sh, dl);   // (over the page: while a text field is being typed into)
     if (sh->message[0] && now_ns - sh->message_ns < 8000000000ull) text_center(dl, 160.0F, 166.0F, 3.4F, C_ACCENT, sh->message);

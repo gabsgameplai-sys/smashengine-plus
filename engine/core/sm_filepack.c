@@ -77,7 +77,9 @@ SmPack *smpack_open(const char *path)
     SmPack *p = calloc(1, sizeof *p);
     if (!p) return NULL;
 #ifdef _WIN32
-    p->h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    // (FILE_SHARE_DELETE: a kept pack can still be deleted or renamed over while open, as on POSIX; without it a pack the
+    // app has read stays on disk after remove(), and the next lookup opens it again)
+    p->h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     LARGE_INTEGER sz;
     if (p->h == INVALID_HANDLE_VALUE || !GetFileSizeEx(p->h, &sz)) {
         if (p->h != INVALID_HANDLE_VALUE) CloseHandle(p->h);

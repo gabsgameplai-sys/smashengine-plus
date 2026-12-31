@@ -58,10 +58,10 @@ enum { WK_INT_COLOR = 0x10000042 };
 int ult_vcond_if(const unsigned int *args, unsigned int nargs)
 {
     if (!s_e || nargs < 3) return -1;
-    static u32 k_lr, k_flag, k_int64, k_int, k_status, k_init;
+    static u32 k_lr, k_flag, k_int64, k_int, k_status, k_cat, k_init;
     if (!k_init) {
         k_lr = crc("get_value_float"), k_flag = crc("WorkModule::is_flag"), k_int64 = crc("WorkModule::get_int64"), k_int = crc("WorkModule::get_int");
-        k_status = crc("macros::IS_FIGHTER_STATUS_KIND"), k_init = 1;
+        k_status = crc("macros::IS_FIGHTER_STATUS_KIND"), k_cat = crc("macros::FT_IS_SAME_FIGHTER_CATEGORY"), k_init = 1;
     }
     const u32 name = args[0], flags = args[2], cmp = (flags >> 8) & 0xFF, npairs = (nargs - 3) / 2;
     const u32 k0 = pair_tag(args, nargs, 0) == ULT_ARG_SELF ? 1 : 0;   // (the first pair is `self`)
@@ -69,6 +69,16 @@ int ult_vcond_if(const unsigned int *args, unsigned int nargs)
     const bool has_rhs = cmp != ULT_CMP_NONE && npairs >= 2 + k0;
     const u32 id = pair_lo(args, nargs, k0);
     int t = -1;
+    // PT1230b ULT-YOSHI (claim ult.vfx.fighter-category-false): FT_IS_SAME_FIGHTER_CATEGORY(self, FighterCategory::METAMON / LIGHT / DARK) asks whether the fighter
+    // is a spirit battle's Ditto copy or a World of Light / Dark fighter; no fighter of ours is, so it is false. Taken as true (an unknown condition), Yoshi's
+    // Egg Roll drew YOSHI_GOROGOROTAMAGO_METAMON where the game requests _01 (fxsweep yoshi's game log; the playtest of 2026-12-30, yoshi-fox 5); Corrin's
+    // and Kirby's scripts branch the same way. SM_ULTFX_CATEGORY_UNKNOWN=1: unknown, as before
+    if (name == k_cat && !getenv("SM_ULTFX_CATEGORY_UNKNOWN")) {
+        const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true;
+        t = cmp == ULT_CMP_NONE ? 0 : cmp == ULT_CMP_EQ ? (false == rhs) : cmp == ULT_CMP_NE ? (false != rhs) : 0;
+        if (flags & 1) t = !t;
+        return t;
+    }
     if (s_e->kind == SM_KIND_ARTICLE) {   // a weapon's own effect script (ult_vfx.c derive_art_scripts): its work, a hand port's fields or the interpreted weapon's (claim ult.vfx.weapon-hand-work)
         if (name != k_flag && name != k_int && name != k_int64) return -1;
         u32 v = 0;
@@ -101,6 +111,13 @@ int ult_vcond_if(const unsigned int *args, unsigned int nargs)
         if (id == 0x2100000Fu && x->status == 0x1E7 && ch && ch->base.name && (!strcmp(ch->base.name, "pikachu") || !strcmp(ch->base.name, "pichu")) && !getenv("SM_ULTFX_NOKAMINARIHIT")) {
             const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true, b = x->inflicted != 0;
             t = cmp == ULT_CMP_NONE ? b : cmp == ULT_CMP_EQ ? b == rhs : cmp == ULT_CMP_NE ? b != rhs : b;
+        } else if ((id == 0x200000EDu || id == 0x21000011u) && ch && ch->base.name && !strcmp(ch->base.name, "demon") && !getenv("SM_ULTFX_MCAMWORK")) {
+            // PT1230b (claim ult.camera.motion-camera): Kazuya's FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_ENABLE_THROW_MOTION_CAMERA and
+            // FIGHTER_DEMON_STATUS_SPECIAL_LW_FLAG_ENABLE_MOTION_CAMERA are raised by the executable's natives (the special's camera ray check,
+            // FighterSpecializer_Demon::is_enable_motion_camera_ray_check_special_lw, a stub answering 0 in the sim): the sim's work never holds them, so the
+            // motion camera's chain takes them as on (mcam_request tests the one-on-one). SM_ULTFX_MCAMWORK=1: the work.
+            const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true;
+            t = cmp == ULT_CMP_NONE ? 1 : cmp == ULT_CMP_EQ ? rhs : cmp == ULT_CMP_NE ? !rhs : 1;
         } else if (ult_wk_get_flag(x, id, &v)) {
             const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true;
             t = cmp == ULT_CMP_NONE ? v : cmp == ULT_CMP_EQ ? v == rhs : cmp == ULT_CMP_NE ? v != rhs : v;

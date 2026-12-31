@@ -815,6 +815,14 @@ static bool sm4sh_hud_hud(HgState *g, const World *w, const HudPlayer *p, s32 np
 // our Mario's Wait to the game's (tip 1.18 of his height over his feet; claim sm4sh.hud.tag-height). hud.c's point (the collision top
 // + 2: 14.65 for Mario) put the arrow on his cap.
 #define TAG_OVER 3.1F
+// The game's point is its ground shape's top (the jostle nodes' highest, coll.diamond.top) plus the fighter's fighter_param field 113 (Smash
+// Forge's label "Tag Height": Mario 5.7, Fox 5.8, Donkey Kong 8.5, Bowser 7.8, Kirby 3.5; v16's field 112, one field being inserted at 112 on
+// 1.1.7) plus 0.6, as Brawl's cursor point (the shape's top + a fighter attribute): gfx_tag_heights 420 (Cemu, S4-GREN's unprojection) puts
+// the four tips 0.47 .. 0.78 over top + field, where the head's capsule + 3.1 stood 1.0 under Donkey Kong's. SM_S4_TAG_HEAD=1: the old rule.
+// Claim sm4sh.hud.tag-height (S4-ATTACH).
+#define TAG_HEIGHT_FIELD 113u
+#define TAG_HEIGHT_FIELD_V16 112u
+#define TAG_OVER_TH 0.6F
 
 #ifdef SM_HAVE_SM4SH
 static bool tag_load(HgState *g)
@@ -889,9 +897,15 @@ static bool sm4sh_tag(HgState *g, const FSession *s, const HudView *v, const Ent
     return false;
 #else
     if (!g || !v || port < 0 || !tag_load(g) || !v->fb_w || !v->fb_h || v->ui_x1 <= v->ui_x0 || v->ui_y1 <= v->ui_y0) return false;
-    // the arrow's tip TAG_OVER over the head (the body's top), not hud.c's point (claim sm4sh.hud.tag-height)
+    // the arrow's tip at the ground shape's top + the fighter's tag height (TAG_HEIGHT_FIELD), not hud.c's point (claim sm4sh.hud.tag-height)
     if (s && e) {
-        const Vec2 hp = hudgame_head_point(&s->sim.world, v, e, TAG_OVER);
+        const World *tw = &s->sim.world;
+        const Sm4shChar *c = e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_SM4SH ? sm4sh_char(tw, e) : NULL;
+        const u32 th_field = c && c->nfp == 360 ? TAG_HEIGHT_FIELD_V16 : TAG_HEIGHT_FIELD;
+        static int old = -1;
+        if (old < 0) old = getenv("SM_S4_TAG_HEAD") != NULL;
+        const Vec2 hp = c && !old && c->fp && c->nfp > th_field ? hudgame_head_point_mul(tw, v, e, e->coll.diamond.top + c->fp[th_field] + TAG_OVER_TH, 0.0F)
+                                                                : hudgame_head_point(tw, v, e, TAG_OVER);
         x = hp.x, y = hp.y;
     }
     char lab[8];

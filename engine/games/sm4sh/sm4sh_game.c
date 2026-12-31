@@ -569,9 +569,11 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
     }
     if (op == SM4SH_SOP_ARTICLE && opcode == 0x501A7157u) {   // Article_Event(id): Link's caught boomerang goes (sm4sh_art_link.c)
         sm4sh_artl_event(w, e, (s32)p0);
-        // (Corrin's entrance: the event ends her water dragon, article 3, at frame 51, where she shows; the game's item is gone from that tick,
-        // entry_kamui 63 / 94; claim sm4sh.kamui.entry-dragon. Her counter's and throws' events are left to their status code)
-        if (x->status == S4ST_ENTRY) sm4sh_limb_remove(w, e, (s32)p0);
+        // (an anchored limb's event ends it: Corrin's water dragon, article 3, gone from the event's frame in her entrance (frame 51, entry_kamui
+        // 63 / 94), her up and down throws (frames 42 / 44: throw_kamui_u 460, throw_kamui_d 470) and Counter Surge's hit (frame 39: sp_kamui_lw_hit
+        // 467). Before, the throws' dragon stayed to the status's end and its motion ran on into its start again: the 2026-12-30 playtest's
+        // "the dragon flickers back after it disappears"; claims sm4sh.kamui.entry-dragon, sm4sh.kamui.dragon-event)
+        sm4sh_limb_remove(w, e, (s32)p0);
         return SM_SOP_NEXT;
     }
     if (op == SM4SH_SOP_ARTICLE && opcode == 0xC436BF6Eu) {   // Remove_Article(id): a prop's existence ends (sm4sh_match.c kPropArticles)
@@ -594,6 +596,8 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
         sm4sh_limb_frame(w, e, (s32)p0, fr);
         return SM_SOP_NEXT;
     }
+    // Bayonetta's gun commands and the hold frame's ON_FLAG (sm4sh_guns.c; the flag goes on to the variables as well)
+    if ((op == SM4SH_SOP_OTHER || op == SM4SH_SOP_VARIABLE) && sm4sh_guns_cmd(w, e, th, opcode, args, nargs)) return SM_SOP_NEXT;
     if (op == SM4SH_SOP_VARIABLE) {   // ON_FLAG / OFF_FLAG / SET_INT ... on the MSC work variables (sm4sh_acmd_cond.c)
         sm4sh_acmd_variable(w, e, args, nargs);
         return SM_SOP_NEXT;
@@ -614,6 +618,17 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
     // Model_Changer(changer, state) / Item_Visibility(state): the prop meshes and the held item the picture shows (models.c; claim sm4sh.model.changer);
     // Article_Visibility(article, state): a prop article hidden or shown again (claim sm4sh.model.article-visibility)
     if (vis_command(x, op, opcode, args, nargs)) return SM_SOP_NEXT;
+    // unk_F6218798(frames, -1 / 0, to): Bayonetta's suit (Sm4shExt.weave_*): her smash attacks' expressions take it away over 25 or 18 frames at
+    // their start and bring it back over 30 (AttackS4, AttackHi4 at 63, AttackLw4 at 67); the game's draw log of gfx_s4fx_bayonetta_usmash (claim
+    // sm4sh.bayonetta.weave-suit)
+    if (op == SM4SH_SOP_OTHER && opcode == 0xF6218798u) {
+        const s32 len = nargs > 2 ? (s32)args[2] : 0, to = nargs > 4 ? (s32)args[4] : 1;
+        x->weave_from = sm4sh_weave_share(w, e);
+        x->weave_t0 = (u32)w->tick + 1u;
+        x->weave_len = (u8)(len < 1 ? 1 : len > 255 ? 255 : len);
+        x->weave_to = (u8)(to ? 1 : 0);
+        return SM_SOP_NEXT;
+    }
     if (op == SM4SH_SOP_ITEM && opcode == 0x8FF62E3Du) {
         x->item_hide = (u8)(p0 == 0 ? x->item_hide | S4_HIDE_ITEM : x->item_hide & ~S4_HIDE_ITEM);
         return SM_SOP_NEXT;
@@ -1003,6 +1018,7 @@ static void motion_update(World *w, Entity *e)
     const Sm4shMotionDef *m = sm4sh_motion_def(w, e, x->motion);
     x->trans_delta = v3(0.0F, 0.0F, 0.0F);
     x->motion_looped = 0;
+    sm4sh_guns_step(w, e);   // (Bayonetta's Bullet Arts: the jab's hold and its shots, sm4sh_guns.c)
     sm4sh_item_part_step(w, e);   // (a partial motion on its own clock: a gun's fire, sm4sh_item.c)
     if (x->motion < 0) return;
     if (x->motion_changed) {
@@ -1064,6 +1080,7 @@ static void motion_update(World *w, Entity *e)
     // (Mega Man's game script only: Robin's Nosferatu, sp_reflet_lw_*, keeps the plain test; claim sm4sh.acmd.wait-residue)
     e->scripts[0].residue_late = (u8)(clock != x->rate && !strcmp(sm4sh_char(w, e)->base.name, "rockman"));
     script_step(w, e, &e->scripts[0], clock, x->frame - lag);
+    sm4sh_guns_after_script(e);
     x->mom_defer = 0;
     script_step(w, e, &e->scripts[1], clock, x->frame - lag);
     // (a smash's charge: the sound thread plays the hold motion's script on the charge's own frame, sm4sh_hold_sound)
@@ -1144,6 +1161,7 @@ static void act(World *w, Entity *e)
     // still runs (the game's system line runs through a stop: claim sm4sh.msc.stop)
     if (x->age_reset && --x->age_reset == 0) x->status_age = 0;
     else x->status_age++;   // (the game's counter runs through a stop; status_frame, which the scripts read, holds)
+    sm4sh_guns_tick(w, e);   // (Bayonetta's air kick refused in the jump's first ticks: sm4sh_guns.c)
     if (x->stop_victim > 1 && sm4sh_smash_hold_motion(x->status) >= 0) x->sf[1] += 1.0F;   // (a smash's charge holds through a stop but its last tick: sm4sh_smash_hold_frame)
     sm4sh_hold_tick(w, e);
     sm4sh_tread_tick(e);   // (the wait before the next footstool, sm4sh_tread.c)
@@ -1168,6 +1186,13 @@ static void act(World *w, Entity *e)
         if (x->stop_victim <= 0 && x->stop_attack > 0 && !x->j_contact && e->posture.pos.z != 0.0F) {
             f32 z = e->posture.pos.z, st = x->stop_attack == x->stop_attack_n - 1 ? 0.4F : 0.1F;
             e->posture.pos.z = z > st ? z - st : z < -st ? z + st : 0.0F;
+        }
+        // (an attacker still in a contact through its stop, the Fire Hydrant's push (sm4sh_jostle.c), separates in depth as out of a stop and is
+        // pushed by it: Fox past the launched hydrant, 0.5 -> 0.1 -> -0.3 -> -0.5 and on by his energy 7 a tick, sp_pacman_lw_smash 483 .. 491)
+        if (x->stop_victim <= 0 && x->stop_attack > 0 && x->j_contact && e->situation == SM_GROUND && ((x->en_on >> S4_KE_JOSTLE) & 1)) {
+            f32 dz = x->j_zt - e->posture.pos.z;
+            e->posture.pos.z += dz > 0.4F ? 0.4F : dz < -0.4F ? -0.4F : dz;
+            x->j_stop_push = 1;
         }
         return;
     }
@@ -1223,6 +1248,7 @@ static void move(World *w, Entity *e)
     sm4sh_egg_lay_xg(w, e);   // (Egg Lay holding another game's fighter: the swallow and the lay, its victim's side at home; sm4sh_inhale.c)
     if (x->stopped) {
         sm4sh_creep_move(w, e);
+        if (x->j_stop_push) e->posture.pos.x += x->en[S4_KE_JOSTLE].speed[0], x->j_stop_push = 0;   // (the push through the stop: act)
         // a moving floor carries a fighter in a stop too (the floor moves, not the fighter; Melee's mpGetSpeed
         // carry runs through hitlag as well): research/crossgame.md §17, claim sm4sh.ground.stop-carry. Smash 4's
         // own stages here don't move, so only another game's moving floors do this.
@@ -1265,6 +1291,16 @@ static void collide(World *w, Entity *e)
     }
     Sm4shExt *x = sm4sh_ext(e);
     if (x->stopped) {
+        // (the ground check runs through a victim's stop: a floor taken away under it puts it in the air there, and a ground reaction to
+        // MissFoot at once (Pac-Man flinched on his Fire Hydrant as Fox's forward smash launches it, sp_pacman_lw_smash 483: MissFoot with 9
+        // of the stop left; claim sm4sh.damage.stop-miss-foot)
+        if (x->stop_victim > 0 && e->situation == SM_GROUND && e->coll.floor_line >= 0 && world_stage(w) &&
+            world_line_absent(w, world_stage(w), e->coll.floor_line)) {
+            e->coll.floor_line = -1;
+            sm4sh_set_situation(w, e, SM_AIR);
+            if (x->status == S4ST_DAMAGE) sm4sh_change_status(w, e, S4ST_MISS_FOOT);
+            sm4sh_air_frames(w, e);   // (its first frame in the air: 1 on that tick)
+        }
         // (an MSC status's main runs through a stop too: its status frame creeps, claim sm4sh.msc.stop)
         if (sm4sh_msc_status(w, e, x->status)) sm4sh_status_main(w, e);
         // Sonic's spins change status inside the stop of their hit: the Homing Attack's flight to its hit status 0x15D on the stop's second tick
@@ -1297,6 +1333,8 @@ static void collide(World *w, Entity *e)
         }
         sm4sh_msc_s4x_tick(w, e);   // (Robin's books count through a stop too; no status change in it)
         if (x->status == 0xC5) sm4sh_air_frames(w, e);   // (a frozen fighter counts its frames in the air through the hit's stop: sp_lucas_n_freeze 645 .. 653, 1 .. 9)
+        // (and Corrin on her stuck lance through the stop of its pinning hit: 8 .. 13 over sp_kamui_s_pin 392 .. 397; claim sm4sh.kamui.lance-pin)
+        else if (x->status == 0x15D && !strcmp(sm4sh_char(w, e)->base.name, "kamui")) sm4sh_air_frames(w, e);
         sound_step_pending(w, e);
         return;
     }
@@ -1403,6 +1441,7 @@ void sm4sh_change_status(World *w, Entity *e, s32 status)
     e->hit.body.state = SM_HURT_NORMAL;
     sm4sh_hurt_reset(e);   // (the parts a script set: sm4sh_body_script)
     sm4sh_slow_status_change(w, e, old);   // (Witch Time's search and window: sm4sh_slow.c)
+    sm4sh_guns_status_change(w, e, old, status);   // (Bayonetta's guns put away, her air kick's use: sm4sh_guns.c)
     if (!sm4sh_msc_s4x_absorber_keeps(w, e, status)) e->hit.reflect.mode = 0;   // (the reflector goes with the status: SpecialLwHit's init sets it again; an absorber stays through its special's statuses)
     x->armor = 0;              // (the armour too: a script that sets it ends it before its status does)
     x->item_hide = 0;   // (the held item's picture: back to rest)
@@ -1415,7 +1454,7 @@ void sm4sh_change_status(World *w, Entity *e, s32 status)
     const bool chop_hit = old == 0x173 && status == 0x174 && !strcmp(sm4sh_char(w, e)->base.name, "murabito");
     if (!chop_hit &&
         !(old >= S4ST_ATTACK_S4_START && old <= 0x33 && status >= S4ST_ATTACK_S4_START && status <= 0x33 && (old - S4ST_ATTACK_S4_START) / 3 == (status - S4ST_ATTACK_S4_START) / 3))
-        memset(x->mchg, 0, sizeof x->mchg), x->art_hide = 0;
+        memset(x->mchg, 0, sizeof x->mchg), x->art_hide = 0, x->weave_t0 = 0;
     if (sm4sh_msc_s4r_focus_status(w, e, status)) x->armor = S4_ARMOR_FOCUS;   // (Ryu's Focus Attack: one hit; claim sm4sh.ryu.focus-armor)
     x->inflicted = 0;
     if (status != S4ST_ATTACK && status != S4ST_ATTACK_100) x->combo = 0;   // (the jab series counts within the jab statuses only)
@@ -1445,8 +1484,11 @@ void sm4sh_change_status(World *w, Entity *e, s32 status)
     sm4sh_sound_status(w, e);   // the old status's sounds end (sm4sh_sound.h)
     if (sm4sh_msc_status(w, e, status)) {
         // a special: its pre (init_settings: situation, kinetic type, what status work survives), main and
-        // init come from the MSC's shift (sm4sh_msc_sys.c); each is a fresh use of the fighter's attack
-        x->attack_instance++;
+        // init come from the MSC's shift (sm4sh_msc_sys.c); each is a fresh use of the fighter's attack. Not Cloud's Cross Slash's later
+        // strikes (0x157, 0x158 from the one before): the chain is one use, each strike's hit fresh at 1.05 (sp_cloud_s_hold 549, 567, 588,
+        // 597, 613; claim sm4sh.cloud.cross-slash-chain)
+        if (!((status == 0x157 && old == 0x153) || (status == 0x158 && old == 0x157)) || strcmp(sm4sh_char(w, e)->base.name, "cloud"))
+            x->attack_instance++;
         sm4sh_msc_s4x_common(w, e, old, status);   // (leaving a smash for Robin's own status: the sword's end line)
         sm4sh_msc_status_shift(w, e);
         return;
@@ -1516,11 +1558,17 @@ static const StateDef *state_def(s32 id)
 }
 
 // The canonical pad (a GameCube pad, FRONTEND §3.2) -> the input source, as Smash 4 reads a GameCube
-// controller through the Wii U adapter with its default controls (claim sm4sh.input.gc-pad, tier 4):
-// the stick's signed byte with 80 as full tilt (the GC gate, as the Brawl module reads it), each axis
-// clamped to ±1; A attack, B special, X/Y jump, Z grab, L/R shield (the digital click, or the analog
-// trigger past SM4SH_GC_SHIELD_ANALOG), the C-stick the smash stick (controller_update), D-pad up/down
-// the taunts. Tap jump is the default (the input source's 0x8000 bit, set at spawn).
+// controller with its default controls (claim sm4sh.input.gc-pad, tier 4): A attack, B special, X/Y jump, Z grab, L/R shield (the digital
+// click, or the analog trigger past SM4SH_GC_SHIELD_ANALOG), the C-stick the smash stick (controller_update), D-pad up/down the taunts.
+// Tap jump is the default (the input source's 0x8000 bit, set at spawn).
+// The main stick (claim sm4sh.input.stick-curve): the game's controls mapping turns the controller's stick into a byte of 118 steps with
+// 25 added to any tilt, 100 x the stick + 25 (the GamePad's 0.05 reads 30 / 118, 0.5 76 / 118, 0.93 and over 1: ctl_gamepad_stick_curve),
+// after the controller's own dead zone. A GameCube stick through the playtest's Cemu profile (tools/emu_match.py: dead zone 0.25 of the
+// byte's 127.5, range 1.2) gives nothing under 32 and the GamePad 1.2 x b / 127.5 - 0.25 over 0.75 from there: 1.2549 x b - 8.33 steps,
+// full tilt at 101 (a GameCube stick reaches 90 .. 105 in its gate). Read as b / 80 with no dead zone (until 2026-12-30), a nudge of 32 walked at 0.4 where the game's is 0.27 and 50
+// at 0.63 for its 0.46: the 2026-12-30 playtest's "just nudging the stick moves me way more". Per axis, as the game's mapping is (its
+// diagonal 0.5, 0.5 reads 0.644 on both); the dead zone on the stick's radius, as Cemu's. The C-stick keeps b / 80 (only its direction
+// past 0.7 is read).
 #define SM4SH_GC_STICK_FULL 80
 #define SM4SH_GC_SHIELD_ANALOG 77   // 30% of the trigger's travel
 static s16 gc_axis(s8 v)
@@ -1528,13 +1576,34 @@ static s16 gc_axis(s8 v)
     s32 u = (s32)v * SM4SH_STICK_UNIT / SM4SH_GC_STICK_FULL;
     return (s16)(u > SM4SH_STICK_UNIT ? SM4SH_STICK_UNIT : u < -SM4SH_STICK_UNIT ? -SM4SH_STICK_UNIT : u);
 }
+// the stick's two axes: Cemu's scaled radial dead zone on the GameCube byte (Controller.cpp apply_axis_setting), then the game's 25 + 100 x
+// each axis over 118 (a 0 axis stays 0)
+static void gc_main_stick(s8 sx, s8 sy, s16 *ox, s16 *oy)
+{
+    const f32 vx = (f32)sx / 127.5F, vy = (f32)sy / 127.5F;
+    const f32 len = sm_sqrtf(vx * vx + vy * vy);
+    *ox = *oy = 0;
+    if (len < 0.25F) return;
+    f32 r = (len * 1.2F - 0.25F) / 0.75F;
+    if (r > 1.0F) r = 1.0F;
+    const f32 k = r / len;
+    const f32 ax[2] = { vx * k, vy * k };
+    s16 *out[2] = { ox, oy };
+    for (int i = 0; i < 2; i++) {
+        const f32 m = ax[i] < 0.0F ? -ax[i] : ax[i];
+        if (m == 0.0F) continue;
+        f32 g = (25.0F + 100.0F * m) / 118.0F;
+        if (g > 1.0F) g = 1.0F;
+        const s32 u = (s32)(g * (f32)SM4SH_STICK_UNIT + 0.5F);
+        *out[i] = (s16)(ax[i] < 0.0F ? -u : u);
+    }
+}
 
 static void input_from_pad(const SmPad *p, const SmInputOpts *opts, InputRaw *out)
 {
     (void)opts;   // no option reads the pad conversion yet
     memset(out, 0, sizeof *out);
-    out->stick_x = gc_axis(p->sx);
-    out->stick_y = gc_axis(p->sy);
+    gc_main_stick(p->sx, p->sy, &out->stick_x, &out->stick_y);
     out->cstick_x = gc_axis(p->cx);
     out->cstick_y = gc_axis(p->cy);
     out->l_analog = p->l;
@@ -1818,6 +1887,7 @@ static const struct { s32 id; const char *name; } kNames[] = {
     { S4ST_SHOULDERED_THROWN, "ShoulderedDonkeyThrown" },
     { S4ST_FURA_SLEEP_START, "FuraSleepStart" }, { S4ST_FURA_SLEEP_LOOP, "FuraSleepLoop" }, { S4ST_FURA_SLEEP_FALL, "FuraSleepFall" },
     { S4ST_FURA_SLEEP_END, "FuraSleepEnd" }, { S4ST_BURY, "Bury" }, { S4ST_BURY_WAIT, "BuryWait" }, { S4ST_BURY_JUMP, "BuryJump" },
+    { S4ST_KAMUI_PIN, "KamuiPin" },
     // the specials (every fighter's SpecialN..SpecialLw; the statuses past them are each fighter's own)
     { 0x152, "SpecialN" }, { 0x153, "SpecialS" }, { 0x154, "SpecialHi" }, { 0x155, "SpecialLw" },
 };

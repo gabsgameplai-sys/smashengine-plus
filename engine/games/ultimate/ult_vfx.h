@@ -56,6 +56,11 @@ void ult_vfx_house_setup(VfxHouseSetup *hs);
 // (claim ult.vfx.fd-set-colour). Presentation only; set by the stage's draw.
 void ult_vfx_set_stage_tint(const f32 *rgb);
 bool ult_vfx_stage_tint(f32 out[3]);   // the correction set for this frame (false, out untouched: none)
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen kinds' fills at World w's tick (Sephiroth's Gigaflare, the critical hit's cut-in, the parry): the factor the
+// models of each layer take in the frame (mul[0] the stage and its background, mul[1] the fighters; 1 none), and whether the stage's background is hidden behind a
+// background effect. Read from the last presenter stepped with a World. False: no fill.
+typedef struct UltVfxScreen { f32 mul[2][3]; bool bg_hide, on; } UltVfxScreen;
+bool ult_vfx_screen(const World *w, UltVfxScreen *out);
 void ult_vfx_derive(UltVfx *u, Vfx *v, const World *w, u64 tick);
 void ult_vfx_loaded(UltVfx *u, const World *w, u64 next_tick);
 

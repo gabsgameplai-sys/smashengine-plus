@@ -475,6 +475,8 @@ into a second Sim and played again with the same pads: the checksum must equal t
 | `hnh_dormant_article_hit` | (info) an article of a body dormant for 600 ticks hit someone; the old body's articles fly on by design (§18.3) |
 | `hnh_dormant_holds` | a hold across games with a dormant end, or a body that went dormant holding someone |
 | `hnh_holds_dormant` | a live fighter holding a dormant body |
+| `hnh_slept_holding` | a body went dormant with an item still in its hand (the swap drops it: research/crossgame.md §18.16) |
+| `hnh_own_hit` | a hit on a body by an article or item of its player's other body |
 | `hnh_slept_locked` | a body went dormant in a locked class (a catch, a hold, an attack, a special, a dodge, the ledge, the entry, KO) |
 | `hnh_article_side` | an article born on the other half from its owner |
 | `hnh_side_changed` | a body's half changed (bodies never move between halves; players do) |
@@ -487,6 +489,9 @@ into a second Sim and played again with the same pads: the checksum must equal t
 after. The `softlock` count is the active body's: it starts again when the player's body changes and on any tick the
 body is free. An article of a dormant body is filed under that body, and an out player's dormant body leaves with its
 articles.
+
+`SMFUZZ_HNH_TRACE=N` prints every N ticks each body (side, status, holding, pending swap) and each article with its owner, for a
+hand-written script.
 
 Driver rules worth knowing: `hnh_place` puts a body on the highest solid floor under its own x (`solid_floor_at`; the ctest
 `fuzz_hnh_place_castle` plays that line live, since a replay keeps the recorded places). Another game's fighter held
@@ -529,3 +534,43 @@ with no input for 240 ticks, no hit for 600 and nothing placed: a self-destruct;
 `hnh_entry`, idle players, since a fuzzed player left idle is KO'd by its game's own rules too, a Melee ledge hang timing out) and
 `hnh_wake_launched` (a body that woke with no input and no hit rises 60 within 90 ticks, free). A hand-written script can set
 `hnh_homes_flipped` (side A's players at the odd ports) and `hnh_entry` (the entrances played) in its header.
+
+## 12. The match-start sweep
+
+`tools/spawn_sweep.py` (with `smfuzz --spawn-sweep PLAN`, `tools/fuzz/xg_spawn.inc`) starts matches as the session does
+(`sim_start_match`, the stock rules, `sim_countdown_enable`: the stage game's start points and facings, every entrance, the
+countdown) and leaves every player idle until 300 ticks after GO. The playtest of 2026-12-30 asked for it after SSB64's Mario fell
+through Ultimate's Final Destination at the end of his pipe entrance. On each stage of every game (each is also a mixed match's):
+
+- every playable fighter of every game, four a match at ports 1-4: the stage's own game's fighters together (same-game matches), the
+  others mixed a game each (cross-game), the ports rotated from one stage to the next (`--every-port`: each fighter at every port on
+  every stage);
+- the eleven player configurations (2, 3 and 4 players at every choice of ports: the stage's game picks the start points by count and
+  order, Ultimate swapping a 1v1's two, Brawl drawing them) with every SSB64 fighter and each other game's Mario.
+
+A player fails a check when
+
+| check | when |
+|---|---|
+| `nofloor` | no floor of the stage within 60 canonical units under its start point |
+| `ko` | it lost a stock, or its game's KO check has it, at any time (the entrance too) |
+| `damage` | its percent rose above 0 |
+| `fell` | after its entrance, 20 canonical units under its start |
+| `launched` | after its entrance, 50 over its start |
+| `airborne` | not on the ground at the end |
+| `load_fail` | the assets didn't build or a fighter didn't spawn |
+
+`tests/xgame/spawn_known.txt` lists the accepted findings (`CHECK GAME:STAGE GAME:FIGHTER  why`, `*` for any): they print apart and
+don't fail.
+
+```sh
+python3 tools/spawn_sweep.py -j 5                         # the whole sweep (~22,000 matches, ~25 min at -j 5)
+python3 tools/spawn_sweep.py --smoke -j 4                 # the ctest fuzz_spawn_sweep (240 matches, ~15 s)
+python3 tools/spawn_sweep.py ssb64 --fighters ssb64:mario,ssb64:captain --configs 4    # one game's stages, two fighters
+python3 tools/spawn_sweep.py --stages ultimate:fd --plan-only    # the plan's lines: ID GAME:STAGE SEED GAME:FIGHTER@PORT ...
+SPW_TRACE=2 build-fe/smfuzz --spawn-sweep PLAN            # port 3's body each tick (stderr)
+```
+
+The fuzz scripts have the same check for any input: a script with `entry` in its header plays the entrances and the countdown, and
+the oracle `idle_ko` reports a player KO'd with no input for 240 ticks, no hit for 600 and nothing placed
+(`tools/fuzz/regress/ssb64/xg_spawn_ult_fd_fall.txt`; a Half n Half script's is `hnh_idle_ko`).

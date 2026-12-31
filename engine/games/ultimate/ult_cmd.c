@@ -20,6 +20,10 @@
 #include "ult_status.h"
 #include "ult_work.h"
 
+// The stick an air throw takes a direction from (pt_peach_item_air3: 0.375 any way is still the forward throw, 0.433 that way's; no parameter of common.prc or item.prc
+// holds it, the middle is taken; claim ult.item.air-throw-press)
+#define ULT_ITEM_AIR_STICK 0.4F
+
 u64 ult_throw_motion(World *w, Entity *e);
 
 static const struct { u32 eng, game; } kMap[] = {
@@ -125,23 +129,42 @@ u32 ult_cmd_cat(World *w, Entity *e, int cat)
             if ((c & ULT_CMD_CATCH) && e->situation != SM_GROUND) r |= 0x2000;   // ITEM_LIGHT_DROP_AIR: the grab button in the air (the Z-drop, claim ult.item.zdrop)
             // (FB4 from the press whose flick a status's reset_flick_x cleared: the tilt command stands for it, ult_game.c pad_commands item_s4)
             const bool s4 = (c & ULT_CMD_ATTACK_S4) || ((c & ULT_CMD_ATTACK_S3) && ult_cext(e)->pad.item_s4);
-            if (s4) r |= 0x1;            if (c & ULT_CMD_ATTACK_HI4) r |= 0x2;
-            if (c & ULT_CMD_ATTACK_LW4) r |= 0x4;
+            // HI4 / LW4 read the stick's flick without its resets too (get_flick_no_reset_y, as FB4's x): a stick flicked up on the floor starts the stick jump, whose squat resets
+            // the flick, and A on the next frame is still the up smash throw out of the squat (pt_peach_item_ground 1111: item_light_throw_hi4); the window stays the smash's
+            // (the player's slow stick, 4 frames from 0.25, is the tilt throw item_light_throw_hi there: 1621). Claim ult.item.air-throw-press
+            const UltPad *gp = &ult_cext(e)->pad;
+            const bool press = (c & ULT_CMD_ATTACK_AIR) && !s4;
+            const bool hi4 = (c & ULT_CMD_ATTACK_HI4) || (press && gp->stick[1] >= ult_cp(w, e, "attack_hi4_stick_y") && (f32)gp->flick_nr[1] < ult_smash_flick(w, e, ULT_FLICK_HI4));
+            const bool lw4 = (c & ULT_CMD_ATTACK_LW4) || (press && gp->stick[1] <= ult_cp(w, e, "attack_lw4_stick_y") && (f32)gp->flick_nr[1] < ult_smash_flick(w, e, ULT_FLICK_LW4));
+            if (s4) r |= 0x1;
+            if (hi4) r |= 0x2;
+            if (lw4) r |= 0x4;
             if (c & ULT_CMD_ATTACK_HI3) r |= 0x8;
             if (c & ULT_CMD_ATTACK_LW3) r |= 0x10;
             if ((c & (ULT_CMD_ATTACK_S3 | ULT_CMD_ATTACK_N)) && !s4) r |= 0x40;
-            // ITEM_LIGHT_THROW_AIR_FB4 0x100, _HI4 0x400, _LW4 0x1000: a smash input in the air throws the held item (the air item group, sub_transition_group_check_air_item_throw, tests
-            // ITEM_LIGHT_THROW_AIR_ALL 0x1F80 and not the ground bits). The C-stick's (its CAT1 smash bits are taken off in the air, ult_game.c pad_commands) by its larger axis: pt_peach_item_cs 430,
-            // the C-stick forward is ITEM_THROW with item_light_throw_air_f4 and no aerial (claim ult.item.air-throw-cstick). The attack button with a flicked stick gives the same bits (unrecorded).
-            if (e->situation != SM_GROUND) {
+            // ITEM_LIGHT_THROW_AIR_FB 0x80 / _FB4 0x100 / _HI 0x200 / _HI4 0x400 / _LW 0x800 / _LW4 0x1000: in the air every attack press throws the held item (the air item
+            // group, sub_transition_group_check_air_item_throw, tests ITEM_LIGHT_THROW_AIR_ALL 0x1F80 and not the ground bits), never an aerial: the stick past ULT_ITEM_AIR_STICK
+            // along its larger axis picks up / down / forward-back (below it, and with the stick at rest, the forward throw), and a stick that crossed 0.25 within
+            // item_air_throw_4_flick (8) frames makes it the smash throw. The C-stick's (its CAT1 smash bits are taken off in the air, ult_game.c pad_commands) is a fresh flick
+            // along its larger axis. Recorded: pt_peach_item_cs 430 (the C-stick forward), pt_peach_item_air_r / _l (the C-stick and the flicked stick each way, the player's slow
+            // stick up and down over 5 ticks: the smash throws; the stick held up 9 ticks: item_light_throw_air_hi), pt_peach_item_air2 / air3 (the stick held at 0.26 .. 0.375
+            // any way and at rest: item_light_throw_air_f; at 0.433 and past: that way's throw). Before, only a smash command threw (the playtest 2026-12-30 daisy-fox note 3:
+            // the stick up with A was the up air). Claim ult.item.air-throw-cstick, ult.item.air-throw-press
+            if (e->situation != SM_GROUND && (c & ULT_CMD_ATTACK_AIR)) {
                 const UltPad *pp = &ult_cext(e)->pad;
-                if (pp->c_smash && (c & ULT_CMD_ATTACK_AIR)) {
-                    const f32 ax = sm_absf(pp->stick[0]), ay = sm_absf(pp->stick[1]);
+                const f32 ax = sm_absf(pp->stick[0]), ay = sm_absf(pp->stick[1]);
+                if (pp->c_smash) {
                     r |= ay > ax ? (pp->stick[1] > 0.0F ? 0x400u : 0x1000u) : 0x100u;
                 } else {
-                    if (c & ULT_CMD_ATTACK_S4) r |= 0x100;
-                    if (c & ULT_CMD_ATTACK_HI4) r |= 0x400;
-                    if (c & ULT_CMD_ATTACK_LW4) r |= 0x1000;
+                    const f32 win = ult_cp(w, e, "item_air_throw_4_flick");
+                    if (ay > ax && ay >= ULT_ITEM_AIR_STICK) {
+                        const bool f4 = (f32)pp->flick_nr[1] < win;
+                        r |= pp->stick[1] > 0.0F ? (f4 ? 0x400u : 0x200u) : (f4 ? 0x1000u : 0x800u);
+                    } else if (ax >= ULT_ITEM_AIR_STICK && (f32)pp->flick_nr[0] < win) {
+                        r |= 0x100u;
+                    } else {
+                        r |= 0x80u;
+                    }
                 }
             }
         }
@@ -176,9 +199,10 @@ u32 ult_cmd_cat(World *w, Entity *e, int cat)
     // a fighter lying on the floor: the attack button with the stick tilted is still ATTACK_N (the get-up attack; down_attack_up 560: A with the stick up is DOWN_STAND_ATTACK, not the stand-up; claim ult.down.getup-attack)
     if ((ult_cext(e)->status == 0x50 || ult_cext(e)->status == 0x53 || ult_cext(e)->status == 0x54) &&
         (c & (ULT_CMD_ATTACK_S3 | ULT_CMD_ATTACK_HI3 | ULT_CMD_ATTACK_LW3 | ULT_CMD_ATTACK_S4 | ULT_CMD_ATTACK_HI4 | ULT_CMD_ATTACK_LW4))) r |= 0x1;
-    // the stick flick makes no air jump from the probe's pad: a short hop's flick at its 14th frame and a flick in DamageFall (26 frames in, and 6) do nothing in the game while the jump button
-    // double jumps out of the tumble (tumble2_flick / _flick_late / _flick_air, tumble2_xjump; claim ult.input.air-flick-jump)
-    if (e->situation != SM_GROUND && (ult_cext(e)->status == UST_JUMP || ult_cext(e)->status == UST_DAMAGE_FALL || ult_cext(e)->status == UST_FALL))
+    // a CPU's stick flick makes no air jump: a short hop's flick at its 14th frame and a flick in DamageFall (26 frames in, and 6) do nothing in the game while the jump button
+    // double jumps out of the tumble (tumble2_flick / _flick_late / _flick_air, tumble2_xjump: the probe's port 2, a CPU; claim ult.input.air-flick-jump). A player's does: the
+    // human port's flick 6 and 11 frames into a short hop's Jump is JUMP_AERIAL on the next record for Peach and Mario (pt_flick_peach / pt_flick_mario, pt_peach_item_air_r 1110)
+    if (e->situation != SM_GROUND && ult_cext(e)->cpu && (ult_cext(e)->status == UST_JUMP || ult_cext(e)->status == UST_DAMAGE_FALL || ult_cext(e)->status == UST_FALL))
         r &= ~game_flag(w, e, ULT_CMD_JUMP);
     r |= ult_wall_jump_cmd(w, e);   // WALL_JUMP_LEFT 0x8000000 / _RIGHT 0x10000000 (ult_wall.c; claim ult.wall.jump-command)
     return r;
@@ -225,43 +249,99 @@ void ult_cmd_clear_flag(World *w, Entity *e, int cat, u32 flag)
         }
 }
 
-// --- Ryu's and Ken's command inputs ---------------------------------------------------------------------------------------------------------------
-// The game's exec_command reads the stick history for the CAT4 flags of these two (native code, not read). The rule here: when the special button is pressed, the stick's last 16 ticks (dir_hist,
-// codes relative to the facing: 1 forward, 2 back, 4 down) must hold the quarter circle in order, ending on the press tick: 236 (down, down-forward, forward) -> SPECIAL_N_COMMAND, 214 (down,
-// down-back, back) -> SPECIAL_S_COMMAND, 623 (forward, down, down-forward) -> SPECIAL_HI_COMMAND. The thresholds are 0.4 of the stick and the window 16 ticks (the recording sp_ryu_cmd has its
-// stick held three ticks a step; untested against slower or faster ones); the flag stays two ticks. Claim ult.ryu.command-input.
+// --- Ryu's, Ken's and Terry's command inputs ---------------------------------------------------------------------------------------------------------------
+// The game's exec_command reads the stick history for the CAT4 flags of these fighters (native code, not read). Each tick the stick is classified as the native code's params lay it out
+// (common.prc special_command_neutral_threshold 0.2, special_command_stick_range: forward within 32.5 degrees of the x axis, the diagonals to 57.5, down / up to 122.5, the back diagonals to
+// 153.5, back beyond; facing-relative codes 1 forward, 2 back, 4 down, 8 up, combined for the diagonals, 0 neutral) into a 32-tick history (UltPad.dir_hist, a nibble a tick). The shapes
+// were measured in Eden on Ryu, Ken and Terry (claim ult.cmd.motion-rules): see qc and dp below. The flag stays two ticks. Claims ult.ryu.command-input, ult.dolly.command-input.
+enum { K_HIST = 32, K_LIFE = 10 };   // (the history's ticks; the ticks a finished motion stays good while its last direction is held: special_command_life_max 10)
 static u8 dir_code(const UltPad *p, f32 facing)
 {
-    u8 c = 0;
-    f32 fx = p->stick[0] * facing;
-    if (fx >= 0.4F) c |= 1;
-    if (fx <= -0.4F) c |= 2;
-    if (p->stick[1] <= -0.4F) c |= 4;
-    return c;
+    const f32 fx = p->stick[0] * facing, y = p->stick[1];
+    if (fx * fx + y * y < 0.2F * 0.2F) return 0;   // (special_command_neutral_threshold)
+    const f32 ax = sm_absf(fx), ay = sm_absf(y);
+    const u8 h = fx >= 0.0F ? 1 : 2, v = y < 0.0F ? 4 : 8;
+    // (the sectors' edges as slopes, no libm: tan 32.5 = 0.637070, tan 26.5 = 0.498582 (the back's 153.5), tan 57.5 = 1.569686)
+    if (ay <= ax * (fx >= 0.0F ? 0.637070F : 0.498582F)) return h;
+    if (ay <= ax * 1.569686F) return (u8)(h | v);
+    return v;
+}
+static u8 hist_at(const UltPad *p, int i) { return (u8)((p->dir_hist[i >> 1] >> ((i & 1) * 4)) & 0xF); }
+u8 ult_cmd_dir_now(const UltPad *p) { return hist_at(p, 0); }   // (ult_ft_dolly.c's super chains)
+u8 ult_cmd_dir_at(const UltPad *p, int i) { return i >= 0 && i < K_HIST ? hist_at(p, i) : 0; }
+static void hist_push(UltPad *p, u8 code)
+{
+    for (int i = K_HIST - 1; i > 0; i--) {
+        const u8 c = hist_at(p, i - 1);
+        p->dir_hist[i >> 1] = (u8)((p->dir_hist[i >> 1] & ~(0xF << ((i & 1) * 4))) | c << ((i & 1) * 4));
+    }
+    p->dir_hist[0] = (u8)((p->dir_hist[0] & 0xF0) | (code & 0xF));
 }
 
-// the three codes in order inside the history (hist[0] the latest): each step at the same tick as the one before or later; the last must be the latest tick
+// the three codes in order inside the last 16 ticks (hist[0] the latest): each step at the same tick as the one before or later; the last must be the latest tick (Ken's 632, Kazuya's shapes)
 static bool seq3(const UltPad *p, bool (*s1)(u8), bool (*s2)(u8), bool (*s3)(u8))
 {
-    if (!s3(p->dir_hist[0])) return false;
+    if (!s3(hist_at(p, 0))) return false;
     int i = 15;
-    while (i >= 0 && !s1(p->dir_hist[i])) i--;
+    while (i >= 0 && !s1(hist_at(p, i))) i--;
     if (i < 0) return false;
-    while (i >= 0 && !s2(p->dir_hist[i])) i--;
+    while (i >= 0 && !s2(hist_at(p, i))) i--;
     return i >= 0;
 }
-static bool k_down(u8 c) { return (c & 4) != 0; }
-static bool k_df(u8 c) { return (c & 5) == 5; }
-static bool k_db(u8 c) { return (c & 6) == 6; }
-static bool k_fwd_only(u8 c) { return (c & 5) == 1; }
-static bool k_back_only(u8 c) { return (c & 6) == 2; }
+// the end of a run of the code c from index i (the index of the first tick that is not c)
+static int run_end(const UltPad *p, int i, u8 c)
+{
+    while (i < K_HIST && hist_at(p, i) == c) i++;
+    return i;
+}
+// The quarter circles 236 (fin 1, diag 5) and 214 (fin 2, diag 6), measured in Eden (cmd experiments of 2026-12-30, Terry, Ryu, Ken): the button on a tick the stick holds the last direction,
+// at most K_LIFE ticks into it (9 in: the command; 11 in, or on the release tick: the plain special); right before that direction the diagonal or the down itself (2 6 + B is the command: the
+// diagonal may be skipped), never a neutral (2 3 5 6 and 2 5 6 are the plain special, even one tick of it); between the diagonal and the down other directions may pass but no neutral (2 6 3 6
+// and 2 1 3 6 are commands, 2 5 3 6 is not). How long the down is held does not matter (30 ticks: the command).
+static bool qc(const UltPad *p, u8 fin, u8 diag)
+{
+    if (hist_at(p, 0) != fin) return false;
+    int i = run_end(p, 0, fin);
+    if (i > K_LIFE || i >= K_HIST) return false;
+    u8 c = hist_at(p, i);
+    if (c == 4) return true;
+    if (c != diag) return false;
+    i = run_end(p, i, diag);
+    for (const int lim = i + K_LIFE; i < K_HIST && i < lim; i++) {
+        c = hist_at(p, i);
+        if (c == 4) return true;
+        if (c == 0) return false;
+    }
+    return false;
+}
+// The dragon punch 623, measured the same way: the last direction down-forward or forward (6 2 6 + B is the command too), held at most K_LIFE ticks; before it the down (a neutral may sit
+// between: 6 2 5 3), before that the forward, neutrals allowed between them (6 5 2 3); the forward's last tick at most 11 ticks before the last direction's first (seven neutrals after the
+// forward: the command, eight: not; a down held 20 ticks between them: not). It is read ahead of the quarter circles (6 2 6 is 623, 2 6 is 236).
+static bool dp(const UltPad *p)
+{
+    const u8 fin = hist_at(p, 0);
+    if (fin != 5 && fin != 1) return false;
+    int i = run_end(p, 0, fin);
+    if (i > K_LIFE) return false;
+    const int fin_first = i - 1;
+    if (fin == 1) i = run_end(p, i, 5);   // (6 2 3 6: the down-forward on the way)
+    i = run_end(p, i, 0);
+    if (i >= K_HIST || hist_at(p, i) != 4) return false;
+    i = run_end(p, i, 4);
+    i = run_end(p, i, 0);
+    return i < K_HIST && hist_at(p, i) == 1 && i - fin_first <= 11;
+}
+static bool k_down(u8 c) { return (c & 4) != 0; }   // (the codes: dir_code; 8 up never combines with 4)
+static bool k_df(u8 c) { return c == 5; }
+static bool k_fwd_only(u8 c) { return c == 1; }
+static bool k_back_only(u8 c) { return c == 2; }
 static bool k_down_only(u8 c);
 // 41236 (back, down, forward in order, ending on the press tick): the half circle takes longer than the history holds (6 ticks a step, a span of 24, is recognized: sp_ken_w47a_slow41236), so
 // the spare cmd4 bytes keep a chain: cmd4[0] the chain's age + 1 since its first back (0: none), cmd4[1] a down came after it. The window is 30 ticks (24 is the longest recorded). Claim ult.ryu.command-attack
 enum { K_CHAIN_WINDOW = 30 };
 static void chain41236(UltPad *p)
 {
-    const u8 h = p->dir_hist[0];
+    const u8 h = hist_at(p, 0);
     if (p->cmd4[0]) {
         if (p->cmd4[0] > K_CHAIN_WINDOW) { p->cmd4[0] = 0; p->cmd4[1] = 0; }
         else p->cmd4[0]++;
@@ -271,7 +351,7 @@ static void chain41236(UltPad *p)
 }
 static bool shape41236(const UltPad *p)
 {
-    return k_fwd_only(p->dir_hist[0]) && p->cmd4[0] && p->cmd4[1];
+    return k_fwd_only(hist_at(p, 0)) && p->cmd4[0] && p->cmd4[1];
 }
 
 // --- Kazuya's command inputs (52g; claim ult.demon.command-inputs) ----------------------------------------------------------------------------------------------------------------
@@ -280,26 +360,26 @@ static bool shape41236(const UltPad *p)
 // SPECIAL_HI_COMMAND (ATTACK_STEP_2S 495: b_stand 387). The attack button one tick later is still STRICT (a_late1: STEP 387, 2F 388); later ones (4 and 6 ticks on) are COMMAND_623A
 // (ATTACK_STEP_2 492: a_late4 391, a_slow 399). Down-forward, down, down-forward with the grab button is COMMAND_323CATCH (CATCH_COMMAND 513: 323z 387); forward, neutral, forward with
 // attack and special together COMMAND_6N6AB (the game starts ATTACK_STAND_1 498 at once: 6n6ab 387). The flags live two ticks (the status reads them the next tick).
-static bool k_down_only(u8 c) { return (c & 7) == 4; }
-static bool k_neutral(u8 c) { return (c & 7) == 0; }
+static bool k_down_only(u8 c) { return c == 4; }
+static bool k_neutral(u8 c) { return c == 0; }
 
 // the 623 shape ending `off` ticks ago (hist[off] the down-forward): forward, then down, in order, a neutral allowed between them
 static bool shape623_at(const UltPad *p, int off)
 {
-    if (off > 14 || !k_df(p->dir_hist[off])) return false;
+    if (off > 14 || !k_df(hist_at(p, off))) return false;
     int i = 15;
-    while (i > off && !k_fwd_only(p->dir_hist[i])) i--;
+    while (i > off && !k_fwd_only(hist_at(p, i))) i--;
     if (i <= off) return false;
-    while (i > off && !k_down_only(p->dir_hist[i])) i--;
+    while (i > off && !k_down_only(hist_at(p, i))) i--;
     return i > off;
 }
 
 static void demon_commands(UltPad *p)
 {
-    u8 h0 = p->dir_hist[0];
+    u8 h0 = hist_at(p, 0);
     u32 a = p->trigger & 0x1u, b = p->trigger & 0x2u, z = p->trigger & 0x10u;
     int held = 0;
-    while (held < 15 && k_df(p->dir_hist[held])) held++;   // ticks the down-forward has been held (1 on its first tick)
+    while (held < 15 && k_df(hist_at(p, held))) held++;   // ticks the down-forward has been held (1 on its first tick)
     if (held > 0 && shape623_at(p, held - 1) && !z) {
         int age = held - 1;
         if (age == 0) {
@@ -311,21 +391,24 @@ static void demon_commands(UltPad *p)
             else p->cmd4_life[1] = 2;
         }
     }
+    // 6 2 6 with the attack button is COMMAND_623A too (ATTACK_STEP_2 492 in Eden, cmd experiments of 2026-12-30: the forward on the end, its first tick; the strict 623's down-forward
+    // never comes). Read like Terry's 6 2 6: dp() (claim ult.demon.command-inputs)
+    else if (a && !b && k_fwd_only(h0) && dp(p)) p->cmd4_life[1] = 2;
     // 323: down-forward, down, down-forward with the grab button
     if (z && k_df(h0)) {
         int i = 1;
-        while (i < 15 && k_df(p->dir_hist[i])) i++;
+        while (i < 15 && k_df(hist_at(p, i))) i++;
         int j = i;
-        while (j < 15 && k_down_only(p->dir_hist[j])) j++;
-        if (i < 15 && k_down_only(p->dir_hist[i]) && j < 15 && k_df(p->dir_hist[j])) p->cmd4_life[0] = 2;
+        while (j < 15 && k_down_only(hist_at(p, j))) j++;
+        if (i < 15 && k_down_only(hist_at(p, i)) && j < 15 && k_df(hist_at(p, j))) p->cmd4_life[0] = 2;
     }
     // 6N6 with attack and special together
     if (a && (p->button & 0x20u) && k_fwd_only(h0)) {   // (a simultaneous A + B is the pad's smash button, buttons 0x28b21 in the game and here)
         int i = 1;
-        while (i < 15 && k_fwd_only(p->dir_hist[i])) i++;
+        while (i < 15 && k_fwd_only(hist_at(p, i))) i++;
         int j = i;
-        while (j < 15 && k_neutral(p->dir_hist[j])) j++;
-        if (i < 15 && j > i && j < 15 && k_fwd_only(p->dir_hist[j])) p->cmd4_life[2] = 2;
+        while (j < 15 && k_neutral(hist_at(p, j))) j++;
+        if (i < 15 && j > i && j < 15 && k_fwd_only(hist_at(p, j))) p->cmd4_life[2] = 2;
     }
 }
 
@@ -335,8 +418,7 @@ void ult_cmd_update(World *w, Entity *e)
     bool demon = !strcmp(n, "demon");   // (Kazuya's 623: ult_special_command.c, claim ult.demon.command-inputs)
     if (!demon && strcmp(n, "ryu") && strcmp(n, "ken") && strcmp(n, "dolly")) return;   // (Terry's quarter circles and dragon punch: the same shapes, other statuses; claim ult.dolly.command-input)
     UltPad *p = &ult_ext(e)->pad;
-    memmove(p->dir_hist + 1, p->dir_hist, sizeof p->dir_hist - 1);
-    p->dir_hist[0] = dir_code(p, (f32)e->posture.facing);
+    hist_push(p, dir_code(p, (f32)e->posture.facing));
     for (int i = 0; i < 6; i++)
         if (p->cmd4_life[i]) p->cmd4_life[i]--;
     if (demon) {
@@ -347,16 +429,17 @@ void ult_cmd_update(World *w, Entity *e)
     // The half circle 41236 (SPECIAL_N2_COMMAND 0x2: Ryu's with A or B, Ken's with A only; the lifted slot-0x3c function of Ken turns it into ATTACK_COMMAND2 on the ground, sp_ken_w47a_c41236)
     // and Ken's 632 + A (ATTACK_COMMAND1 0x40, sp_ken_w47a_c632): the quarter circles take A as well as B (sp_*_w47a_a236). Claim ult.ryu.command-attack
     const bool ryu = !strcmp(n, "ryu"), ken = !strcmp(n, "ken");
-    const bool btn_a = (ryu || ken) && (p->trigger & 0x1u) && !(p->trigger & 0x2u), btn_b = (p->trigger & 0x2u) != 0;   // (Terry's A commands are not recorded)
+    // (Terry's commands take A too: 236 / 214 / 623 + A start the same statuses as with B, Eden cmd experiments of 2026-12-30; claim ult.dolly.command-input)
+    const bool btn_a = (p->trigger & 0x1u) && !(p->trigger & 0x2u), btn_b = (p->trigger & 0x2u) != 0;
     if ((ryu || ken) && (btn_a || btn_b) && shape41236(p) && (ryu || btn_a)) {
         p->cmd4_life[1] = 2;
         p->cmd4[0] = p->cmd4[1] = 0;   // (the chain is spent)
     } else if (ken && btn_a && seq3(p, k_fwd_only, k_df, k_down_only)) {
         p->cmd4_life[4] = 2;
     } else if (btn_a || btn_b) {
-        if (seq3(p, k_down, k_df, k_fwd_only)) p->cmd4_life[0] = 2;
-        else if (seq3(p, k_down, k_db, k_back_only)) p->cmd4_life[2] = 2;
-        else if (seq3(p, k_fwd_only, k_down, k_df)) p->cmd4_life[3] = 2;
+        if (dp(p)) p->cmd4_life[3] = 2;
+        else if (qc(p, 1, 5)) p->cmd4_life[0] = 2;
+        else if (qc(p, 2, 6)) p->cmd4_life[2] = 2;
     }
     }
     if (!strcmp(n, "dolly")) (void)ult_dolly_super_update(w, e);   // (Buster Wolf / Power Geyser: ult_ft_dolly.c, claim ult.dolly.super-command)

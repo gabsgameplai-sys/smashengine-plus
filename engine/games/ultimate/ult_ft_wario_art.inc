@@ -820,6 +820,37 @@ static Entity *bike_of(World *w, const Entity *owner)
     return NULL;
 }
 
+// One bike at a time (claim ult.wario.bike-one): Wario's bike out, as the weapon he rides or as the abandoned bike item, any status (not the entrance's)
+static bool bike_out(World *w, const Entity *owner)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *b = &w->entities[i];
+        if (b->kind == SM_KIND_ARTICLE && b->game == SM_GAME_ULTIMATE && bike_kind(b->art.kind) && world_entity(w, b->art.spawner) == owner && !ult_cart(b)->ended &&
+            ult_cart(b)->status != ULT_WS_BIKE_ENTRY)
+            return true;
+    }
+    return false;
+}
+
+#define BK_INTERVAL_ID 0x100000F6u   // the frames left before the next bike (param_special_s interval_time from the last one's end): a work int of the sim's own
+#define BK_SEEN_ID 0x100000F7u       // a bike was out in the frame before (none of Wario's own ids is 0x100000F6 / F7)
+
+// Wario's frame (ult_wario_frame): the interval starts when his last bike is gone (the item fallen off the stage, broken), and counts down each frame after.
+// sp_wario_rebike_lost: the item gone at 470, the side special SEARCH up to 811 and START at 850 (470 + 360 = 830); a KO does not end it (SEARCH at 1171 after the
+// rebirth, the second bike gone at 944). Tier 4 from the param's name and those records (claim ult.wario.bike-interval)
+void ult_bike_owner_frame(World *w, Entity *owner)
+{
+    UltExt *x = ult_ext(owner);
+    s32 left = 0, seen = 0;
+    (void)ult_wk_get_int(x, BK_INTERVAL_ID, &left);
+    (void)ult_wk_get_int(x, BK_SEEN_ID, &seen);
+    const bool out = bike_out(w, owner);
+    if (seen && !out) left = (s32)ult_vl(w, owner, "param_special_s", "interval_time");
+    else if (left > 0) left--;
+    (void)ult_wk_set_int(x, BK_INTERVAL_ID, left);
+    (void)ult_wk_set_int(x, BK_SEEN_ID, out ? 1 : 0);
+}
+
 void ult_bike_fighter_status(World *w, Entity *owner, s32 status)
 {
     if (owner->kind != SM_KIND_FIGHTER || strcmp(ult_char(w, owner)->base.name, "wario")) return;
@@ -830,7 +861,11 @@ void ult_bike_fighter_status(World *w, Entity *owner, s32 status)
         return;
     }
     if (status == ULT_WARIO_SPECIAL_S) {   // the native part of SPECIAL_S: a free bike is ridden from START at once (claim ult.wario.special-s-start)
-        ult_change_status(w, owner, ULT_WARIO_S_START);
+        // with his bike out (ridden or abandoned) or its interval running he only looks for it: SEARCH (sp_wario_rebike_near / _far / _lost, claim ult.wario.bike-one).
+        // Before, every press made another bike: a dozen of them each running its interpreted statuses every frame (the player's report of 2026-12-30: heavy lag)
+        s32 left = 0;
+        (void)ult_wk_get_int(ult_ext(owner), BK_INTERVAL_ID, &left);
+        ult_change_status(w, owner, bike_out(w, owner) || left > 0 ? ULT_WARIO_S_SEARCH : ULT_WARIO_S_START);
         ult_ext(owner)->status_frame = 1;   // (the game's START shows state_frame 1 on its first record: the change is made inside the tick's status update, before its count; claim ult.wario.special-s-start)
         return;
     }

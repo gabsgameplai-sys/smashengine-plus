@@ -394,6 +394,13 @@ static inline bool ult_vfx_k6_lays3(float xext, float yext, float zext)
     return zext < 0.02F * xy || (yext < 0.25F * xext && yext < 0.25F * zext);
 }
 static inline bool ult_vfx_k6_lays(float zext, float xyext) { return zext < 0.02F * xyext; }
+// PT1230b (claim ult.vfx.plane-emitter-k6-994): a kind 6 model whose record has bit 1 of word 0x994 set is laid down too, whatever its shape. Kirby's Inhale rings
+// (KIRBY_VACUUM tornado1_b / _f, tornado3_b / _f: p_kirbyvacuum_tornado1 / 2, wavy rings 19 x 12 x 20 in their x-z plane, 0x994 = 2) stand across the pull in the
+// game's draws (sp_kirby_inhale_hold 356 .. 372: world extents x 11, y 25, z 25 in front of him), where neither shape rule laid them: ours lay flat, a horizontal
+// streak (the 2026-12-30 playtest, kirby 1: "radial, not a vortex"). The bit is set on DK's Spinning Kong rings (laid by the shape rule already) and clear on Samus's
+// entrance capsule and every other standing kind 6 model checked; 34 kind 6 emitters of the roster have it and were left standing before (Dedede's Inhale, the
+// Zero Laser's beam, Bowser Jr.'s forward smash tornado, Charizard's Flare Blitz smoke, Joker's Gokumon wave ...), only Kirby's compared. SM_PBND_NO994=1: as before.
+static inline bool ult_vfx_k6_lays994(uint32_t w994) { return (w994 & 2u) != 0; }
 
 static inline int ult_vfx_mesh_thin_axis(float ex0, float ex1, float ex2)
 {

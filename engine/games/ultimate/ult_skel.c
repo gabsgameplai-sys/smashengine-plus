@@ -256,20 +256,40 @@ s32 ult_pose_lr_shown(const World *w, const Entity *e, s32 motion, s32 facing)
 // Turn the captured pose round (180 degrees about y, at the bones under Trans): a blend from a pose
 // placed at the other facing, for a fighter that turns (claim ult.anim.turn-blend; a mirroring
 // fighter's is left as it is, divergence ult.anim.flip-blend).
+static void bone_turn_180(BonePose *b)
+{
+    f32 q[4];
+    if (b->flags & SM_BONE_QUAT) memcpy(q, b->r, sizeof q);
+    else anim_euler_to_quat(b->r, q);
+    // (0, 1, 0, 0) * q
+    b->r[0] = q[2], b->r[1] = q[3], b->r[2] = -q[0], b->r[3] = -q[1];
+    b->flags |= SM_BONE_QUAT;
+    b->t.x = -b->t.x, b->t.z = -b->t.z;
+}
+
 void ult_pose_capture_turn(const World *w, Entity *e)
 {
     const UltChar *c = ult_char(w, e);
-    for (u16 j = 0; j < c->skel.njoints && j < SM_MAX_BONES; j++) {
+    const u16 n = c->skel.njoints < SM_MAX_BONES ? c->skel.njoints : SM_MAX_BONES;
+    for (u16 j = 0; j < n; j++) {
         s16 p = c->skel.parent[j];
         if (c->trans >= 0 ? p != c->trans : p >= 0) continue;
         BonePose *b = &e->pose.bone[j];
         f32 q[4];
         if (b->flags & SM_BONE_QUAT) memcpy(q, b->r, sizeof q);
         else anim_euler_to_quat(b->r, q);
-        // (0, 1, 0, 0) * q
-        b->r[0] = q[2], b->r[1] = q[3], b->r[2] = -q[0], b->r[3] = -q[1];
-        b->flags |= SM_BONE_QUAT;
-        b->t.x = -b->t.x, b->t.z = -b->t.z;
+        // The turn goes where the clip turned the body. Fox's turn ends with Rot at 180 degrees: turned there, Rot is back at its rest and nothing
+        // spins. Byleth's (master) keeps Rot at rest and turns the Hip under it: turned at Rot, the blend swung Rot through 180 degrees one way while
+        // the Hip swung back the other, and the pose spun through the next motion's first frames (hurtboxes 0.77 off at gfx_turn_master 352 .. 356,
+        // "flashes a bad frame at the end", the playtest of 2026-12-30). A Rot turned less than 90 degrees about y passes the turn to its children
+        // (claim ult.anim.turn-blend-level).
+        const f32 ay = q[1] < 0.0F ? -q[1] : q[1], aw = q[3] < 0.0F ? -q[3] : q[3];
+        if (ay >= aw) {
+            bone_turn_180(b);
+            continue;
+        }
+        for (u16 k = 0; k < n; k++)
+            if (c->skel.parent[k] == (s16)j) bone_turn_180(&e->pose.bone[k]);
     }
 }
 

@@ -68,13 +68,6 @@ reason = "likely the walk-class blend's source (sm4sh.motion.walk-class-blend), 
 scenarios = ["sm4sh.edges_mario"]
 
 [[divergence]]
-id = "sm4sh.anim.turn-blend-wait"
-behaviour = "Meta Knight's, Yoshi's and the Mii Swordfighter's Turn -> Wait (Smash 4's turning fighters, the blend source turned 180 degrees by claim sm4sh.anim.turn-blend)."
-ours = "The blend's first ticks stand 2.8 (Yoshi), 3.7 (the Mii Swordfighter) and 6.7 (Meta Knight) from the body drawn on Turn's last tick, where the Wait's own pose stands 0.5 .. 4.2: the body swings on the blend's first ticks (ctest sm4sh_turn_facing reports them as KNOWN). Meta Knight's Turn -> Walk with the same rule fits his recording (movement_metaknight 931) to 0.01."
-reason = "no recording of these three's Turn -> Wait has been compared; the turned source fits Fox, Captain Falcon and Meta Knight's walk. Record a standing turn of each in Cemu and compare before changing the rule"
-scenarios = []
-
-[[divergence]]
 id = "sm4sh.anim.minor-pose"
 behaviour = "Bayonetta's pose on a few isolated ticks (run-brake and landing frames, hurtbox 10, her heel), Fox's leg after a tumble's landing (hits_smash_000, 0.017), and Fox's arm in Run a frame from its loop's end (proj_shine_hit 328: hurtbox 4, 0.0115)."
 ours = "The same posing rules, 0.02-0.07 off on 23 of Bayonetta's 956 ticks; Fox's landing is off 0.017 free and exact with the traced position fed; his running arm 0.0115 on one tick (the tolerance is 0.01)."
@@ -421,7 +414,7 @@ scenarios = ["sp_marth_hi_hit", "sp_marth_s_air", "sp_marth_lw_air", "sp_marth_l
 id = "sm4sh.roy.blazer-hit"
 behaviour = "Roy's Blazer hits with the link angle 366 and set knockback (fkb 160, a second box weight-based): the victim's launches are [0.88, 4.54] at knockback 144.7 and [0.32, 3.15] at 103.4 on the first hit, and the first hit is box 0 (ground / air bits 2) although a box with bit 1 shares its place"
 ours = "The first hit takes box 1 (bit 1 = ground) with knockback 144.7 and the later hits' angle is read as the plain 366 (a launch of [4.3, 1.0]); the multi-hit's victim goes elsewhere"
-reason = "the link angles (365-367) and the set knockback of the first hit are not modelled, and the ground / air bits' reading (the recorded shine hits agree with bit 1 = ground, Roy's first hit with bit 2) is unresolved; the scenario compares through the tick before the first hit"
+reason = "the set knockback of the first hit is not modelled (the later hits' 366 pull is since S4-CLOUD2, claim sm4sh.hit.autolink-366: 406 / 413 / 420 launch (0.89, 4.39), (0.77, 3.87), (0.67, 3.45) against the game's (0.88, 4.54), (0.77, 3.94), (0.67, 3.49), Fox's tumble pose after the first hit differing), and the ground / air bits' reading (the recorded shine hits agree with bit 1 = ground, Roy's first hit with bit 2) is unresolved; the scenario compares through the tick before the first hit"
 scenarios = ["sp_roy_hi_hit"]
 
 [[divergence]]
@@ -1103,11 +1096,10 @@ scenarios = ["sp_kamui_n_hold", "sp_kamui_n_tap"]
 
 [[divergence]]
 id = "sm4sh.kamui.shot-freeze"
-behaviour = "Dragon Fang Shot's ball (ryusensya, kind 383, its boxes' effect 20) freezes the victim: hitlag 23 and no hitstun on a 4.2 hit (sp_kamui_n_tap 407); the held shot's charge changes the ball (11, size 4.7)."
-ours = "The ball is a simple weapon (sm4sh_match.c kSimpleWeapons) with its first motion's boxes and a plain hit's hitlag; the charge is not read."
-reason = "The freeze effect is a damage mechanic of its own (not the limbs of this task); the scenarios are compared to the tick before the shot hits."
-scenarios = ["sp_kamui_n_tap", "sp_kamui_n_hold"]
-
+behaviour = "Dragon Fang Shot's ball (ryusensya, kind 383, its boxes' effect 20) freezes the victim: hitlag 23 and no hitstun on a 4.2 hit (sp_kamui_n_tap 407), hitlag 43 on the full ball's 11.55 (sp_kamui_n_hold 438), the ball gone on its hit"
+ours = "a plain hit's hitlag (31 on the full ball) and hitstun; the ball itself (speed, life, motion, boxes by the charge) is the game's (claim sm4sh.kamui.shot-charge)"
+reason = "the freeze effect is a damage mechanic of its own, not in this task; sp_kamui_n_tap and sp_kamui_n_hold are compared to the shot's hit tick, its hitlag left out"
+scenarios = ["sm4sh.sp_kamui_n_tap", "sm4sh.sp_kamui_n_hold"]
 [[divergence]]
 id = "sm4sh.kamui.counter-after"
 behaviour = "After Counter Surge takes the attack the game logs no event for it, the attacker's motion creeps on (1/6 a tick) after its stop, and Corrin's hit status moves her 4.7 forward before the waterdragon hits."
@@ -1266,10 +1258,10 @@ scenarios = ["sp_pacman_fruit_charge", "sp_pacman_fruit_straw", "sp_pacman_fruit
 
 [[divergence]]
 id = "sm4sh.pacman.hydrant"
-behaviour = "Fire Hydrant's article (kind 301) falls from Pac-Man's place, stands as a solid Pac-Man lands on (y 13.02 at tick 407), shoots its water article (kind 302) up or out to both sides and pushes Pac-Man up with it (state 14 at 485); hit by an attack it is launched (statuses 4 .. 6) and its water too; on a slope past its limit it slides off (status 5)."
-ours = "Since R7-S4-ARTS2 both are ported articles (claims sm4sh.pacman.hydrant-*): sp_pacman_lw_air is compared whole, sp_pacman_lw and _hit to before the second shot (the aim is a draw, 80 in 100 up: the sim's own number). His gravity on the tick he lands on it in 341 is the sim's cap (-1.35) where the game's reads -1.38 for 20 ticks (407 .. 426), windowed. The hydrant's launched statuses (4 .. 6: an attack's hit sends it flying with its box) and its slope slide are not ported: an attack on it does nothing; its water's push on other fighters, the hydrant's floor under them and its width (8) are Tier 4. The recordings carry no article speed (items.*.vel ignored)."
-reason = "No recording hits the hydrant or puts another fighter on it; the aim's draw is the game's random stream. The gravity reading on landing in a special status (the cap not applied that tick) shows only here."
-scenarios = ["sp_pacman_lw", "sp_pacman_lw_air", "sp_pacman_lw_hit"]
+behaviour = "Fire Hydrant's article (kind 301) falls from Pac-Man's place, stands as a solid Pac-Man lands on (y 13.02 at tick 407), shoots its water article (kind 302) up or out to both sides and pushes Pac-Man up with it (state 14 at 485); fighters running into it are pushed off it; hit by an attack it is launched (status 4) with its box; on a slope past its limit it slides off (status 5). A fighter standing on it when it is launched goes to MissFoot in his hitlag; the launched hydrant still pushes the fighter by it through its first stop."
+ours = "Since R7-S4-ARTS2 both are ported articles (claims sm4sh.pacman.hydrant-*): sp_pacman_lw_air is compared whole, sp_pacman_lw and _hit to before the second shot (the aim is a draw, 80 in 100 up: the sim's own number). His gravity on the tick he lands on it in 341 is the sim's cap (-1.35) where the game's reads -1.38 for 20 ticks (407 .. 426), windowed. Since S4-PAC its push and launch are made; since S4-PAC2 the MissFoot of a fighter on it at the launch (claim sm4sh.damage.stop-miss-foot), the launched hydrant's push, its frame and box on the launch's tick, the launch's speed by the box's knockback and angle, and its bounce from under the floor are made: sp_pacman_lw_smash, _struck, _dsmash and _dsmash2 compared whole (the down smash's push on Fox's edge a tick off, 0.005 of overlap). Left: (1) Fox pushed through his own stop by the still launched hydrant after his up smash falls off faster in the game (0.2397, 0.2114, 0.1823, 0.1517, 0.1187, 0.0812, 0.0263 against the sim's 0.2397, 0.216, 0.192, 0.168, 0.144, 0.119, 0.094 .. 0.040, sp_pacman_lw_usmash 478 .. 487: the game's overlap loses one brake more a tick, 0.27 short by the end); from there he and Pac-Man jostle apart and its bounce meets Pac-Man two ticks early (_usmash, _usmash2 compared to 536, Fox windowed 479 .. 490); (2) the first shot's aim is a draw, so the forward tilts' and the charged smash's recordings (_ftilt to 489, _charge to 483) part at it before they launch it; (3) its slope slide (statuses 5 / 6) is not made and unrecorded; (4) its damage shape, its floor under other fighters and its width (8) are Tier 4. The recordings carry no article speed (items.*.vel ignored)."
+reason = "(1) the stop push's falloff fits one more brake a tick of the stop in that recording but the same rule breaks the forward smash's (sp_pacman_lw_smash 483 .. 491), so no one rule is found from the two; (2) the aim's draw is the game's random stream; (3) the probe's stage tile for Windy Hill (kind 44) loaded a flat stage (Pac-Man's floor 0.01 from -67.5 to 28.7), so no slope was recorded and the tile is not kept; the slide needs a stage with a slope past column 11 (30 degrees) and its MSC's statuses 5 / 6 (script_70 .. 85). The gravity reading on landing in a special status (the cap not applied that tick) shows only here."
+scenarios = ["sp_pacman_lw", "sp_pacman_lw_air", "sp_pacman_lw_hit", "sp_pacman_lw_smash", "sp_pacman_lw_struck", "sp_pacman_lw_usmash", "sp_pacman_lw_usmash2", "sp_pacman_lw_dsmash", "sp_pacman_lw_dsmash2", "sp_pacman_lw_ftilt", "sp_pacman_lw_charge"]
 
 [[divergence]]
 id = "sm4sh.pacman.trampoline-pellet"
@@ -1282,8 +1274,15 @@ scenarios = ["sp_pacman_hi", "sp_pacman_hi_air", "sp_pacman_hi_bounce", "sp_pacm
 id = "sm4sh.pacman.pellet-dash"
 behaviour = "Pac-Man's Power Pellet dash: his box meets Fox (60, standing) at 418 in sp_pacman_s_hit; along a slanted path his body (joint 2, sys 0x27) turns with the path and the box with it (sp_pacman_s_air 423 .. 439, 0.2 higher or lower)."
 ours = "The sim's box meets Fox at 416, two ticks early: in the game's own poses the box and Fox's nearest hurtbox are 0.09 apart at 416 (the hurtbox 1.3 off the stage plane). The joint turn is not made (the box stays level on him), and the box's power, interpolated by the speed, is a float step off along the air path (4.24545479 against 4.24545431)."
-reason = "Accepted: a knife-edge contact of the hurtbox poses (the shared pose family) and presentation of the turn; the damage step follows from the speed's last bits. _hit compared to 415, _air with those ticks windowed."
-scenarios = ["sp_pacman_s_hit", "sp_pacman_s_air"]
+reason = "Accepted: a knife-edge contact of the hurtbox poses (the shared pose family) and presentation of the turn; the damage step follows from the speed's last bits. _hit compared to 415, _air with those ticks windowed; _floor (the chase along the floor, S4-PAC) the same float step on its box's power at 422 .. 432 and the unturned box at 429 .. 431."
+scenarios = ["sp_pacman_s_hit", "sp_pacman_s_air", "sp_pacman_s_floor"]
+
+[[divergence]]
+id = "sm4sh.pacman.pellet-wall"
+behaviour = "The Power Pellet steered down past FD's left ledge (sp_pacman_s_wall, sp_pacman_s_wall_low): its lower edge meets the ledge's corner and is held 0.02 off it along the edge (401 .. 403), it then runs down the wall 5.9 off, and under the ledge along the slanted wall it slides on it; Pac-Man's dash follows it off the ledge into the air."
+ours = "Since S4-PAC2 the corner (where a wall meets a floor) and the side point on a wall at the step's height (esa_contact) are made: the path past the corner and down the upright wall is the game's to 0.02 (_wall to 411; 402 .. 404 0.02 off, and its ground flag a tick long at 394), and along the slanted wall to 0.1 (_wall_low to 420). Left: on the slanted wall the game's step is shorter than the sim's (sp_pacman_s_wall 412: (0.27, -0.431) along the wall for the speed's (0.905, -0.509); ours keeps the step's down part, 0.1 lower by 413); the pellet stops a tick early at the end of _wall_low (421); Pac-Man's chase stays on the ledge's floor where the game's leaves it after the pellet (430). The ceiling is unrecorded."
+reason = "The slide's step along a slanted wall fits no projection tried (the step's length, its down part, the wall's direction): one recording; the chase off a ledge is the fighter's status (0x15D) with the path points' height, a larger piece. Compared with windows in tools/suite.sh."
+scenarios = ["sp_pacman_s_wall", "sp_pacman_s_wall_low"]
 
 [[divergence]]
 id = "sm4sh.murabito.articles-open"
@@ -1364,13 +1363,6 @@ behaviour = "The forward tilt (stick 0.5 and A) is status 0x15a with motion 589 
 ours = "The sim redirects straight to 0x15a (no 0x28 pre) and leaves 0x271B / 0x271F unbound: its words keep 0x4000 (category 1) and 0x8000000 (category 0, life 13) past 382, the walk-fire natives of script_752 / 754 / 771 read them and the status reads 0x159 at 380, 0x15a at 381. The pellet comes two ticks early."
 reason = "PB-S4-MEGAMAN tried 0x271B as the flick natives' clear: category 1 then equals at 381 and 382 but category 0's flick goes too early and the level bit 0x80 stays at 383, so neither clear is the game's; the words' lives (sm4sh_cmdwords.c) are shared with every fighter. Needs a recording that isolates 0x271B (a status that calls it with words of each category up). sp_rockman_ftilt_far is a recorded specification (skipped without SUITE_RECORDED_ALL)."
 scenarios = ["sp_rockman_ftilt_far"]
-
-[[divergence]]
-id = "sm4sh.rockman.crash-node"
-behaviour = "The stuck Crash Bomb rides the victim's virtual hit node of the hurtbox it touched (a joint and an offset): (57.691, 6.4787, -0.4205) on a Fox hit low (sp_rockman_s_hit 435), (58.182, 7.4028, -0.538) hit at the chest (sp_rockman_s_far 449), moving with Fox's pose."
-ours = "A fixed offset of the victim's place (1.818 toward the bomb, 7.393 up, 0.538 behind) that does not follow the pose: it equals the game's on s_far from the hit to tick 453 and differs by under 0.2 after; sp_rockman_s_hit and _s_air differ from the hit on."
-reason = "The node table (which joint and offset per hurtbox) is unread in Smash 4's files. sp_rockman_s_far is compared with the places after 453 and the hit's event count left out; _s_hit and _s_air are recorded specifications."
-scenarios = ["sp_rockman_s_far", "sp_rockman_s_hit", "sp_rockman_s_air"]
 
 [[divergence]]
 id = "sm4sh.rockman.crash-explode"
@@ -1620,9 +1612,9 @@ scenarios = ["sp_murabito_hi_ground", "sp_murabito_hi_air", "sp_murabito_hi_lase
 
 [[divergence]]
 id = "sm4sh.reflet.arcthunder-pull"
-behaviour = "Arcthunder's blast hits Fox again on the tick after the shot's hit and every 6 ticks after (sp_reflet_n_arc 572, 578 ..): those hits pull him toward the blast (launch (-1.416, 0.865) at 572 with knockback 32.08, more than its plain 0.962), its box 1's angle 366, and the last one launches him away and out (605). Over the whole move Fox takes 10.50 in the game and 7.35 here (PT-S4-MISC): the 572 launch decides whether he stays in the blast for the later hits."
-ours = "The blast and its hits' timing and damage are the game's (claim sm4sh.reflet.arcthunder), but a 366 box launches at 6 degrees: Fox and the hits are compared to 571 in sp_reflet_n_arc; Robin, the blast and the Thoron that follows are compared whole."
-reason = "Smash 4's pull angle (366) is not ported for any hit; the launch's length is not knockback x 0.03 there, which needs more recordings than this one."
+behaviour = "Arcthunder's blast hits Fox again on the tick after the shot's hit and every 6 ticks after (sp_reflet_n_arc 572, 578 ..): those hits pull him toward the blast (its box 1's angle 366), the last one launches him away and out (605). The later pulls (578 ..) leave him 9 frames of hitstun and the probe names box 0 for them."
+ours = "Since S4-CLOUD2 the pulls are the game's (claim sm4sh.hit.autolink-366: every launch to 1e-3, Fox's flight compared whole); the later pulls give 0 frames of hitstun and name box 1."
+reason = "the later pulls' hitstun (9 where 32.08 knockback gives 12.8) is not read; the box the probe names is the multi-hit pick (sm4sh.hit.multihit-pick). sp_reflet_n_arc ignores those fields from 572."
 scenarios = ["sp_reflet_n_arc"]
 
 [[divergence]]
@@ -2423,9 +2415,9 @@ scenarios = ["sm4sh.sp_mario_hi_link"]
 
 [[divergence]]
 id = "sm4sh.hit.autolink-other"
-behaviour = "Angles 366 (Ike's Aether, Fox's and Kirby's forward airs, Palutena's up tilt) and 367 (Cloud's Cross Slash) launch by other rules: small launches toward the attacker (Ike sp_hi 453: (-0.26, 1.94))."
-ours = "Taken as plain angles (366 = 6 degrees): Ike's Aether's victim aura ends early (the FX sweep's ike sp_hi_air 440: 25 against 32)."
-reason = "Their rule (toward the box's or the attacker's place, its speed) is not fitted; a port of its own. R5-S4-PACVILL2's data for the next pass: Toad's spores (Peach's SpecialNHit box 0, angle 366, knockback 35.21, box at (71.058, 8.01), Peach still) launch Fox in the air by his place, not by the knockback's length: (1.2986, -0.1904) at 447 with Fox at (63.83, 1.79), (0.8558, 0.1047) at 451 (66.72, 0.23), (0.3178, -0.1510) at 459 (69.02, 1.69), (0.2855, 0.0924) at 463 (69.57, 0.29), roughly 0.19 x (the box's x - his, 0.78 - his y) (sp_peach_n_jab_mid, _late 18 ticks later); on the ground (455, 467) the plain 80 degrees at 1.0563 (35.21 x 0.03). No one of his hurtboxes' centres gives a constant factor: the reference point is not found yet."
+behaviour = "Angle 367 (Cloud's Limit Blade Beam wave's hold box; Cloud's plain Cross Slash box 2 and Lucas's neutral air carry it too but no recording has them hit) and 363 (no recorded box) launch by rules of their own."
+ours = "367 on the Limit wave's hold draws the victim in by the wave's side (claim sm4sh.cloud.wave), its last hit's launch not (divergence sm4sh.cloud.wave-finish); any other 367 or 363 box is a plain angle (367 or 363 degrees). 366 is ported since S4-CLOUD2 (claim sm4sh.hit.autolink-366), 361 and 365 before it (claims sm4sh.kb.sakurai, sm4sh.hit.autolink-365)."
+reason = "no recorded hit of those boxes beyond the Limit wave's (the census of every 363 .. 368 hit over the Smash 4 recordings, S4-CLOUD2 2026-12-30: 34 of 366, 4 of 365, the wave's 367)"
 scenarios = []
 
 [[divergence]]
@@ -2910,8 +2902,8 @@ scenarios = ["sp_rockman_uair_hit"]
 id = "sm4sh.msc.up-special-arcs"
 behaviour = "The ground up specials far from Fox (recorded R7-S4-UNBOUND): Kirby's Final Cutter tops out at y 50.1 (tick 416) and lands at 432 (0x172 from 402, 0x174 from 432); Zero Suit Samus's Boost Kick at 52.2 (404), landing at 456; Cloud's Climhazzard at 48.2, then FallSpecial at 437 from y 12.7 and the landing at 445."
 ours = "Final Cutter tops out at 57.6 and lands 4 ticks late (436); Boost Kick at 47.5, landing 2 ticks early (454); Climhazzard rises the same (47.6 at 404) but comes down faster and lands at 433 without the FallSpecial."
-reason = "approximate specials (sm4sh.msc.approx-all); their rise and fall come from the status's kinetic, not the motion's Trans curve alone, so the per-move audit's travel rows for them were the tool (its sum reads only the motions with a curve). Recorded specifications sp_kirby_hi_rise, sp_szerosuit_hi_rise, sp_cloud_hi_rise (SUITE_RECORDED_ALL)."
-scenarios = ["sp_kirby_hi_rise", "sp_szerosuit_hi_rise", "sp_cloud_hi_rise"]
+reason = "approximate specials (sm4sh.msc.approx-all); their rise and fall come from the status's kinetic, not the motion's Trans curve alone, so the per-move audit's travel rows for them were the tool (its sum reads only the motions with a curve). Recorded specifications sp_kirby_hi_rise, sp_szerosuit_hi_rise (SUITE_RECORDED_ALL). Climhazzard's rise and fall equal the game's since S4-CLOUD (claim sm4sh.cloud.hi-fall-motion): sp_cloud_hi_rise is in the default suite."
+scenarios = ["sp_kirby_hi_rise", "sp_szerosuit_hi_rise"]
 
 # --- S4P-G1 (wave PT1219, the Smash 4 playtest of 2026-12-20) -------------------------------------------------------------------------------
 
@@ -3224,13 +3216,6 @@ reason = "presentation only; the particle distortion pass is a shared Smash 4 ef
 scenarios = ["sm4sh.sp_bayonetta_wt_fsmash"]
 
 [[divergence]]
-id = "sm4sh.bayonetta.weave-body"
-behaviour = "During a Wicked Weave (forward smash 424 in gfx_s4fx_bayonetta_fsmash) the game draws her suit pulled back from the limb that becomes the weave (a body mesh swap by native code)"
-ours = "the suit stays on"
-reason = "the swap's native is not read; presentation only"
-scenarios = ["sm4sh.gfx_s4fx_bayonetta_fsmash"]
-
-[[divergence]]
 id = "sm4sh.yoshi.xg-egg-model"
 behaviour = "Smash 4's egg status (0xED) is entered with Yoshi's egg article made around the fighter, which is hidden in it."
 ours = "Laid by another game's Yoshi (sm4sh_inhale.c sm4sh_xg_egg) the Smash 4 fighter enters 0xED and flies and breaks out as at home, shown in its own motion, with no article. The lay's damage is added to its percent with no hit event (Smash 4's resolve would deal the event a second time)."
@@ -3518,8 +3503,8 @@ scenarios = ["sp_sheik_hi_vanish"]
 [[divergence]]
 id = "sm4sh.fx.trail-leftovers"
 behaviour = "The game's sword trails (Sword_Glow, unk_2953BFDE, Sword_Trace) and the effects the players read as trails: each trail's glint (the command's 13th argument: Marth's Shield Breaker glows white-purple along the blade, sp_marth_n_tap_hit 403 .. 407); Bayonetta's aerial arcs (PtcBayonettaAttackArc1Blue through EFFECT_FOLLOW_WORK) bright cyan with a white core from her up air's frame 10 (gfx_trail_bayonetta_air 440 .. 444); at each Dancing Blade hit a thin slanted red line with a purple flare (sp_marth_s_chain_n 403 .. 406); Shulk's Back Slash ribbon still seen a tick after its Terminate_Sword_Glow(1) (gfx_trail_shulk_s 333)."
-ours = "R8-S4-TRAILS2: fixed since the R7 list: the trail colours (NTP3 texel order, claim sm4sh.fmt.ntp3-order: Robin's Levin crescent yellow, Toon Link's Spin Attack green, Marth's side hits crimson, Meta Knight's arcs yellow), Shulk's Monado-art pairs (Back Slash crimson, Air Slash pink: claim sm4sh.fx.trail-tex), Cloud's Climhazzard column and Meta Knight's jab arcs (bone-space effect models, claim sm4sh.fx.cloud-clim-bone-space), Sword_Trace drawn with its one texture (claim sm4sh.fx.trail-cmd). Not bugs: Ike's up smash swings as the game's (gfx_trail_ike_usmash 403 .. 423, pose and ribbon the same); Cloud's ribbon after Terminate_Sword_Glow(1) (the game's draw log of sp_cloud_hi_rise 384 .. 402 has no trail draw: what was seen was the column). R10-S4-FXBONE: the glints are drawn (the command's effect on its joint while the trail lasts, claim sm4sh.fx.trail-glint: Marth's blade glow on nrm_marth_x_fsmash 400 as the game's). Left: Bayonetta's arcs are drawn dimmer and softer and two ticks earlier (particle drawing, not the trail code); the Dancing Blade hit's line is the hit set's turn (ours a vertical purple streak: PtcCommonHitSting placed without the attack's reference joint, divergence sm4sh.fx.hit-dir-joint); ours ends Shulk's ribbon on Terminate_Sword_Glow(1) a tick sooner (sidebyside places the game's frames to within a tick, so this needs a draw log of gfx_trail_shulk_s 332 .. 334 before the fade changes; not read in R10-S4-FXBONE); the hitlag samples' u step is the motion's creep (the game's not read); Marth's upward and downward Dancing Blade hits' colours were not separated from the hit effects in the frames."
-reason = "presentation only; Bayonetta's arcs are the particle renderer's (EFFECT_FOLLOW_WORK sets, not the trail or the hit turn: R10-S4-FXBONE left them), the hit line belongs to the shared hit-effect turn (divergence sm4sh.fx.hit-dir-joint), the glint's exact end tick against the game's is not checked"
+ours = "R8-S4-TRAILS2: fixed since the R7 list: the trail colours (NTP3 texel order, claim sm4sh.fmt.ntp3-order: Robin's Levin crescent yellow, Toon Link's Spin Attack green, Marth's side hits crimson, Meta Knight's arcs yellow), Shulk's Monado-art pairs (Back Slash crimson, Air Slash pink: claim sm4sh.fx.trail-tex), Cloud's Climhazzard column and Meta Knight's jab arcs (bone-space effect models, claim sm4sh.fx.cloud-clim-bone-space), Sword_Trace drawn with its one texture (claim sm4sh.fx.trail-cmd). Not bugs: Ike's up smash swings as the game's (gfx_trail_ike_usmash 403 .. 423, pose and ribbon the same); Cloud's ribbon after Terminate_Sword_Glow(1) (the game's draw log of sp_cloud_hi_rise 384 .. 402 has no trail draw: what was seen was the column). R10-S4-FXBONE: the glints are drawn (the command's effect on its joint while the trail lasts, claim sm4sh.fx.trail-glint: Marth's blade glow on nrm_marth_x_fsmash 400 as the game's). S4-BAYO: Bayonetta's arcs are bright and solid as the game's (her emitters' user flag 8, the dissolve program: claim sm4sh.fx.user-dissolve). Left: the Dancing Blade hit's line is the hit set's turn (ours a vertical purple streak: PtcCommonHitSting placed without the attack's reference joint, divergence sm4sh.fx.hit-dir-joint); ours ends Shulk's ribbon on Terminate_Sword_Glow(1) a tick sooner (sidebyside places the game's frames to within a tick, so this needs a draw log of gfx_trail_shulk_s 332 .. 334 before the fade changes; not read in R10-S4-FXBONE); the hitlag samples' u step is the motion's creep (the game's not read); Marth's upward and downward Dancing Blade hits' colours were not separated from the hit effects in the frames."
+reason = "presentation only; the hit line belongs to the shared hit-effect turn (divergence sm4sh.fx.hit-dir-joint), the glint's exact end tick against the game's is not checked"
 scenarios = ["nrm_reflet_air2", "sp_marth_s_chain_n", "sp_marth_s_chain_u", "sp_marth_s_chain_d", "sp_marth_n_tap_hit", "sp_cloud_hi_rise", "sp_toonlink_hi_air", "gfx_trail_bayonetta_air", "gfx_trail_shulk_s", "sp_shulk_hi_ground_one"]
 
 [[divergence]]
@@ -3964,18 +3949,32 @@ reason = "the article's MSC is not run (claim sm4sh.cloud.wave); Final Destinati
 scenarios = []
 
 [[divergence]]
-id = "sm4sh.cloud.climhazard-limit-air"
-behaviour = "The Limit Climhazzard (SpecialHi_LB 0x222) is in the air from its frame 7 while still at the floor's height (meter_cloud_limit_hi 564: situation 2, y 0.01), its root motion then the air's"
-ours = "the sim keeps it on the ground until it rises; the root motion's step at 566 is 0.19 shorter, the rest follows"
-reason = "the situation change comes from the game's code at that frame (not read); meter_cloud_limit_hi is compared to 563"
-scenarios = ["sm4sh.meter_cloud_limit_hi"]
+id = "sm4sh.cloud.stroke-shape"
+behaviour = "Cross Slash's strokes (EffCloudKyogiriStroke with PtcCloudKyogiriStroke1 .. 4) show as thin bright slashes with a white core, yellow plain and blue with the Limit"
+ours = "the colours are the game's since the request colour tints the model (claim sm4sh.cloud.stroke-color), but the stroke is drawn as the bank's whole brush texture (PtcCloudKyogiriStroke1 line1_back, line1, line1_bk: 192x512 BC3 brush, plate-xy quads), a fan about twice the game's width, translucent tan where the game's is a saturated orange crescent with a white core, and sitting further back along the swing"
+reason = "not found in the bank records: drawn one emitter at a time (SM_S4FX_EMIT, sp_cloud_s_hold 565) line1_back is an opaque orange fan and line1 a translucent tan one (colour mode 2, lit: light entry 26), with nothing in their fragment options (mode 0, no soft edge, fresnel, near/far alpha or dissolve flag, both faces, alpha mode 0) that would cut the texture down to the game's thin crescent; the model EffCloudKyogiriStroke itself is two quads with a plain white 32x32 texture (shader b0201000, blend 0/0, NU_effColorGain 1) whose model.mta only toggles dummy1's visibility. The narrowing is likely in the bank's compiled fragment program or its colour/alpha keys, not read; graphics are tier 2 (sidebyside sp_cloud_s_hold 565 .. 597, meter_cloud_limit_s 553 .. 574, S4-CLOUD and S4-CLOUD2 2026-12-30)"
+scenarios = ["sp_cloud_s_hold", "meter_cloud_limit_s"]
 
 [[divergence]]
-id = "sm4sh.kamui.lance-pin"
-behaviour = "A fighter the stuck lance hit is pinned under it: after the hit's stop Fox enters status 0x147 at Corrin's place + (19.38 x facing, -9.15) and is held there until she leaves the hang (516), then DamageFall; her kick from the hang (0x15F, 429) hits him there"
-ours = "Fox is launched by the hit as by any other; the kick misses"
-reason = "the pin is the game's native status and its link to the lance (unread); sp_kamui_s_pin and _pin_kick are compared to 390"
-scenarios = ["sm4sh.sp_kamui_s_pin", "sm4sh.sp_kamui_s_pin_kick"]
+id = "sm4sh.cloud.limit-aura-climhazzard"
+behaviour = "The Limit's body aura (PtcCloudLimitBreakAura 0x337000F on six joints) after the Limit Climhazzard: its slots end at 629 (meter_cloud_limit_hi, the special from 540, its motion frame 36, after two long hit stops)"
+ours = "the aura fades from the Limit special's motion frame 19 (claim sm4sh.cloud.limit-aura-end): its slots end at 612, 17 ticks early (29 late before S4-CLOUD2, at the Limit's end)"
+reason = "the game's rule behind the aura's end is not read (no request, kill or off of its id in the effect log before its slots end); the one frame that fits the Blade Beam on the ground and in the air does not fit the Climhazzard (S4-CLOUD2 2026-12-30)"
+scenarios = ["meter_cloud_limit_hi"]
+
+[[divergence]]
+id = "sm4sh.cloud.limit-strike-lag"
+behaviour = "The Limit Cross Slash's second and third strikes (SpecialS2_LB / S3_LB, 0x218 / 0x21A), whose game scripts open on Set_Frame_Duration(0.75), make their boxes one frame later than their WAIT_ABS says: the second strike's box at its frame 2 (motion frame 2.67, meter_cloud_limit_s 555), the third's at 562 and 569; the plain strikes' at their frame 1 (sp_cloud_s_hold 567)"
+ours = "the boxes come at the waits' frames on the motion's clock (1.33 at frame 1): each Limit strike after the first hits a tick early (554, 561, 568; the last 578 against 581), Fox a little lower between them; every launch is the game's"
+reason = "the rule that delays a script opening on a speed command by a frame is not found (the ACMD clock against the motion's, sm4sh_game.c motion_update); one-tick timing, the strikes' look and the final launch equal (S4-CLOUD2 2026-12-30)"
+scenarios = ["meter_cloud_limit_s"]
+
+[[divergence]]
+id = "sm4sh.cloud.climhazard-limit-air"
+behaviour = "The Limit Climhazzard (SpecialHi_LB 0x222) is in the air from its frame 7 while still at the floor's height (meter_cloud_limit_hi 564: situation 2, y 0.01), its root motion then the air's"
+ours = "the sim keeps it on the ground a tick longer (564); since S4-CLOUD the climb's scale (claim sm4sh.cloud.hi-limit-climb) and the fall are the game's, and the only other differences are the air frame count one behind and the creep of the hit's stop on Fox (0.12 a frame against the game's 0.014, 567 .. 586)"
+reason = "the situation change comes from the game's code at that frame (not read); meter_cloud_limit_hi is compared whole with those fields windowed"
+scenarios = ["sm4sh.meter_cloud_limit_hi"]
 
 [[divergence]]
 id = "sm4sh.kamui.lance-jump"
@@ -3983,13 +3982,6 @@ behaviour = "The jump off the stuck lance (0x161, sp_kamui_s_stick_jump 421 ..) 
 ours = "the jump starts with the rise (energy 1 at 4) and a stop energy of 0.6"
 reason = "the jump's energies come from her MSC's natives not bound to these numbers; sp_kamui_s_stick_jump is compared to 420"
 scenarios = ["sm4sh.sp_kamui_s_stick_jump"]
-
-[[divergence]]
-id = "sm4sh.kamui.lance-stick-height"
-behaviour = "The lance stuck in the floor stands at y 9.66 (sp_kamui_s_stick 391 ..)"
-ours = "9.49: 0.17 lower; its first box 0.14 lower on the sticking tick"
-reason = "the stuck pose's last step (the game's placement of the anchored article) is not read; presentation-sized (PORTING section 9.1)"
-scenarios = ["sm4sh.sp_kamui_s_stick", "sm4sh.sp_kamui_s_stick_jump"]
 
 [[divergence]]
 id = "sm4sh.bayonetta.climax-flight"
@@ -4034,3 +4026,98 @@ behaviour = "Mario's standing grab at 720 does not catch a standing Fox 15.5 awa
 ours = "the same grab catches him (CatchPull 725): its box reaches Fox's farthest grabbable hurtbox (bone 22, to x 66.7) that the game's does not"
 reason = "found while recording the lying grab (claim sm4sh.grab.down-immune); Mario's grab box is not in the trace, so which of the box's reach or the hurtbox it takes differs is not known. Leaving zone 1 (forearms, tail) out of plain grabs as the inhale does breaks tether_link_grab, so it is not that. The suite compares mech_grab_down_mario to 724"
 scenarios = ["mech_grab_down_mario"]
+
+[[divergence]]
+id = "sm4sh.bayonetta.bullet-arts-other"
+behaviour = "Bullet Arts on Bayonetta's moves other than her jabs, tilts, smashes and forward / back airs: the neutral and up airs fire while she spins (AttackAirN / AttackAirHi go into a loop motion, 533 / 538, whose shots turn with her: sp_bayonetta_bat_nair 411 .. 421 boxes 2 .. 4 every 5 ticks on joint 0 with turning reaches; _uair 405 .. 419 boxes 7 / 9 on her limbs' joints 17, 6, 23, 10 every 3 or 4 ticks); the dash attack, the forward tilt's and forward air's follow-ups (AttackS32 / S33, AttackAirF2 / F3), Attack100End, LandingAirLw and the specials (SpecialHi, SpecialS, SpecialAirSU ...) arm guns too. Her forward air is her own status 343 (the chain's first)."
+ours = "Those moves' gun commands are read but no muzzle row exists for them, so they fire nothing and their motions go on; the forward air runs the common AttackAir (52) with the game's frames, place and shots. Two shots on one tick (the down tilt) take boxes 5 / 7 and 4 / 6 where the game's are 7 / 9 and 6 / 8 (the engine has 8 boxes). Drawing (tools/sidebyside.py sp_bayonetta_bat_dtilt 399 .. 403, 470, S4-BAYO2): the hand gun's flash is drawn as the game's, the foot gun's on joint 6 does not show in ours at 399, the game's pink circles round her guns (not among its effect requests: the shots' own look) are not drawn, and her held down tilt's pose at 399 .. 403 is lower in the game's frames than ours (the sim's motion and frame equal the game's)."
+reason = "the spinning loops place their shots from the turning pose (another mechanism than the fixed table) and the other moves are unrecorded; the nair and uair recordings are kept as recorded specifications (tools/suite.sh, SUITE_RECORDED_ALL). S4-BAYO2 ported the tilts, smashes and forward / back airs (claim sm4sh.bayonetta.bullet-arts-moves)."
+scenarios = ["sm4sh.sp_bayonetta_bat_nair", "sm4sh.sp_bayonetta_bat_uair", "sm4sh.sp_bayonetta_bat_fair", "sm4sh.sp_bayonetta_bat_dtilt"]
+
+[[divergence]]
+id = "sm4sh.bayonetta.jab-muzzle-fit"
+behaviour = "The jab's bullets start at fixed places from her position per motion and gun and fly along a fixed direction (Attack13's second gun backward and up at 142 degrees from forward)."
+ours = "The same places and directions per motion and gun (sm4sh_guns.c kMuzzles), read off the recorded boxes, equal to them; only the recorded motions have a row, and whether the game's table moves a place on a slope or in a turned hold is not seen."
+reason = "the game's shots leave from round numbers of her place (Attack11 9 forward 11 up, Attack12 8 / 10.5, Attack13 2 / 11 and 4 behind / 19.2 up with a 75-long sweep at 38 degrees: the recorded boxes on joint 0, to the 1e-4 of the probe), not from her gun joints, which the posed hands only come near; so the places are a table of the game's native code, not in her files (her param groups and scripts searched, S4-BAYO and S4-BAYO2), and reading the joints would move the boxes off the game's."
+scenarios = ["sm4sh.sp_bayonetta_jab_hold", "sm4sh.sp_bayonetta_jab3_hold", "sm4sh.sp_bayonetta_jab2_hold"]
+
+[[divergence]]
+id = "sm4sh.bayonetta.afterburner-air-grant"
+behaviour = "The air After Burner Kick's second use: the game sets int 0x10000084 to 60 when the first kick connects (sp_bayonetta_s_air_hit 441) and clears it when the second starts (480); whether it counts down in between is not seen."
+ours = "84 is set to 60 on the tick the first kick's hit lands and held until the second kick or the reset; the outcome, one more kick after a hit and no third, is the game's. (S4-BAYO2: the first kick's 3 ticks early was the takeoff's refusal, claim sm4sh.bayonetta.afterburner-takeoff; the scenario is back in the suite.)"
+reason = "the grant is a native's (the hit callback), inferred from the systrace; one recording."
+scenarios = ["sm4sh.sp_bayonetta_s_air_hit"]
+
+[[divergence]]
+id = "sm4sh.damage.jab-push-near"
+behaviour = "Fox hit by Bayonetta's first jab at close range (sp_bayonetta_jab_hold_near 403): the jostle pushes the pair apart at 0.3188 each through the hitlag (energy 7, 403 .. 407). The game's jostle module (accessor +0x8C, raw dump of the same script, S4-BAYO2) holds the overlap 2.2582 from the solve on the state of 402, where she lunges in Attack11 (frame 11.67, at 55.33) and Fox stands in Wait at 60."
+ours = "The same contact on the same tick but an overlap of 0.5998 (her box's front 3.27: her nodes NeckN, the shoulders, the knees and HipN through model.jtb, the forward knee the farthest; Fox's front the 2.0 minimum), so 0.1643 a tick and Fox 0.155 nearer her from 403 on (within the tolerance); from 440 the game's near shot (box 6) reaches him where ours meets him with box 7. His reaction itself is the game's since release's later merges (DamageN, its length, standing at 423; S4-BAYO's kinetic type 33 / 51 is the probe's bookkeeping field the suite ignores everywhere)."
+reason = "the jostle box of a posed fighter (divergence sm4sh.jostle.air-pose): the game's box would need a front of about 4.9 here, which none of her six nodes reach in our pose, and the module dump holds only the solve's result, not the box; not the damage code (S4-BAYO2). The suite windows energy 7 over the stop and the hits' box id."
+scenarios = ["sm4sh.sp_bayonetta_jab_hold_near"]
+
+# --- S4-MEGA (wave PT1230b, the 2026-12-30 Mega Man playtest) ---------------------------------------------------------------------------------
+
+[[divergence]]
+id = "sm4sh.input.gc-adapter-curve"
+behaviour = "How Smash 4 reads a GameCube controller on the real Wii U adapter (its dead zone and full-tilt byte) is unrecorded: Cemu feeds the game a GamePad, whose mapping is measured (claim sm4sh.input.stick-curve: 25 + 100 x the axis over 118)."
+ours = "A GameCube stick goes through the playtest's Cemu profile's dead zone (0.25 of 127.5, radial) and range (1.2) and then the GamePad's mapping, so our app's walk from a given stick matches what the player gets in Cemu: nothing under a byte of 32, 0.27 there, 1 from 101. Before 2026-12-30 it was byte / 80 with no dead zone (a nudge walked half again as fast)."
+reason = "No recording of the adapter path; the stand-in is the comparison the playtests make. The C-stick keeps byte / 80."
+scenarios = []
+
+[[divergence]]
+id = "sm4sh.rockman.leaf-attack-rate"
+behaviour = "The Leaf Shield's throw (0x157) entered from an attack's pre with the shield up speeds up at frame 19 (Set_Frame_Duration(0.8)) on the advance after the frame passes 19: 19.375 -> 20.625 at sp_rockman_lw_attack 492, as from the special (sp_rockman_lw_throw 472)."
+ours = "From the special the same; from an attack's pre a tick late (19.375 -> 20 -> 21.25), the motion 0.625 frames behind to its end; the throw, the leaves and the hits are the game's."
+reason = "The script clock of a status the pre redirects to; one frame step of a presentation motion (PORTING 9.1). sp_rockman_lw_attack windows anim_frame 492-515, 672-695, 1052-1075."
+scenarios = ["sp_rockman_lw_attack"]
+
+[[divergence]]
+id = "sm4sh.gekkouga.sneak-turn-walk"
+behaviour = "Greninja's walk out of a turn under the Shadow Sneak hold: the game's Walk starts at rate 1.573 with the turn's -0.396 and its motion energy reads -0.266, -0.324, -0.384 .. on the next ticks (sp_gekkouga_s_hold_turn 403 ..); its class goes to WalkMiddle at 414"
+ours = "The statuses are the game's (Turn, Walk, no Dash, the strike at 460), but our walk starts at rate 0.618 and moves about half as fast for ten ticks (-0.133, -0.195 ..), then faster (-0.463 at 409), and stays WalkSlow; the place differs from 403 by up to a few units"
+reason = "The hold's factors on the walk (the walk's motion energy at 0.75, the run speed param at 0.6) fit the walk begun from a stand (sp_gekkouga_s_walkoff); which of his params the hold changes for a walk that starts with a turn's speed (the walk speed fraction's max, the rate's ratio) is not read from the code. S4-GREN, 2026-12-30"
+scenarios = ["sm4sh.sp_gekkouga_s_hold_turn"]
+
+[[divergence]]
+id = "sm4sh.mario.pump-nozzle-glow"
+behaviour = "F.L.U.D.D.'s shot (0x03030006, PtcMarioPumpShoot on the pump's joint 2004, size 1.25): its light1 burst at the nozzle is about as long as Mario's arm span and soft in the game's frames (sp_mario_lw_shoot 532 .. 540)"
+ours = "light1's directional quads (life 4, emit scale 10 x 21.25, growing 0.5 -> 1.5 by its three-key scale) reach about twice the game's length and are brighter (colour scale 1.5, additive); the set's other two emitters draw: PtcMarioPumpShoot's mist as the game's, PumpShootTsubu (the droplets, distortion mode 2) as a few faint blobs where the game shows a white droplet cloud"
+reason = "Not found in S4-WATER: the particles' sizes follow the reference's scale animation and the request's 1.25; whether the game's directional program shortens the quad, or the texture's 2 x 1 cells (uv scale 1, mode 3) mean a half-width cell, needs the Cemu draw log of the burst's draw (its attributes), not read. S4-WATER, 2026-12-30"
+scenarios = ["sm4sh.sp_mario_lw_shoot"]
+
+[[divergence]]
+id = "sm4sh.mario.pump-dash-smoke"
+behaviour = "The white smoke under F.L.U.D.D.'s nozzle as the full shot starts is the common dash smoke (0x01000009: PtcCommonDashSmoke and its model EffCommonDashSmoke), asked by Mario at 529 on joint 0, 8 ahead, turned 180, size 0.8 (sp_mario_lw_shoot's effect log); the game's is a small puff and a few streaks by his feet (531 .. 538)"
+ours = "The same request; its puffs rise about twice as tall and stay more opaque than the game's (the same in R.O.B.'s Robo Burner start, sp_robot_hi 395: the common smokes' size or alpha, not F.L.U.D.D.'s)"
+reason = "Identified in S4-WATER (the playtest's unidentified white smoke); the common smoke's look is shared with every dash and is left for a pass on the common smokes against their own captures. S4-WATER, 2026-12-30"
+scenarios = ["sm4sh.sp_mario_lw_shoot", "sm4sh.sp_robot_hi"]
+
+[[divergence]]
+id = "sm4sh.gekkouga.shuriken-flight-star"
+behaviour = "The flying Water Shuriken's star and its afterimages (PtcGekkougaMizusyuriken syuriken1_alpha / _add / _zanzo) face the camera and are small in the game: the tapped star about a third of ours (sp_gekkouga_n_tap 402 .. 408)"
+ours = "In flight ours keeps the frame with z along the flight and y up, so the star lies edge-on (a line); turned to face the camera (SM_S4FX_GSHURIKEN_OLD unset and the held frame used throughout) it and its afterimages draw about three times the game's size, a row of big stars"
+reason = "The star's size in flight (the weapon's scale 0.4 .. 1.2 is applied to the set) does not match the game's frames and its cause is not found; the face-on frame is kept to the held star until it is. S4-GREN, 2026-12-30"
+scenarios = ["sm4sh.sp_gekkouga_n_tap", "sm4sh.sp_gekkouga_n_hold"]
+
+[[divergence]]
+id = "sm4sh.gekkouga.pump-water-column"
+behaviour = "Hydro Pump's water: each jet (kind 250) has PtcGekkougaPump (0x03300000) from its making (sp_gekkouga_hi's effect log: 397, 402, 408, 413); its water2 / water2_alpha (point emitters, frames 2 .. 3, life 20, directional quads, water2 with fragment mode 2) draw the white column under him and the blue blob at its head (sp_gekkouga_hi 404 .. 420)"
+ours = "The set is requested on each jet and its splashes (water1, shibuki1) draw, but water2 and water2_alpha draw nothing in the app (alone with SM_S4FX_EMIT, with SM_S4FX_NOMODE too), though sm4shfxtool play emits their particles at the set's frame 2: no column, no blob (the 2026-12-30 playtest's \"no water particles\")"
+reason = "Not found in this pass (the jets live 6 ticks; whether the set's instance or its emitters end with the jet before frame 2 in ours is the next thing to check). S4-GREN, 2026-12-30"
+scenarios = ["sm4sh.sp_gekkouga_hi"]
+
+# --- S4-CORRIN2 (2026-12-30) ---
+
+[[divergence]]
+id = "sm4sh.kamui.lance-kick-item"
+behaviour = "Through Corrin's kick off her stuck lance (0x15F, sp_kamui_s_pin_kick 420 .. 560) the lance's item row stays at the stick point (29.13, 9.66) while its boxes are out, then trails her by about 15"
+ours = "the lance's row follows her (the anchored limb's place, sm4sh_weapon.c limb_act); its boxes (out 391 .. 397 only) are the game's"
+reason = "the row is the lance's own bookkeeping place and carries no box after 397; what the game updates it from is native. The suite leaves items.*.pos 420 .. 560 out of sp_kamui_s_pin_kick"
+scenarios = ["sm4sh.sp_kamui_s_pin_kick"]
+
+[[divergence]]
+id = "sm4sh.bayonetta.hit-rose"
+behaviour = "Bayonetta hit out of her up smash (sp_bayonetta_smash_hit 607 .. 613, the game's frames): a red rose shows at her chest through the hit and its hitlag."
+ours = "No rose (the suit, the hit's flash and her Wicked Weave arm's end are drawn as the game's)."
+reason = "presentation only; not among the effect requests read for her (no fx log of this scenario was taken), so its source (her damage effect, the suit's model) is not found. S4-BAYO2."
+scenarios = ["sm4sh.sp_bayonetta_smash_hit"]

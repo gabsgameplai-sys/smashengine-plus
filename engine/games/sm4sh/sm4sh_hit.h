@@ -21,6 +21,7 @@ f32 sm4sh_kb_damage(const World *w, const Hitbox *hb, f32 s);
 f32 sm4sh_rage_mul(World *w, Entity *atk);
 s32 sm4sh_hitlag_frames(const World *w, f32 dealt, f32 mul);
 f32 sm4sh_elec_mul(const World *w, const Hitbox *hb);
+f32 sm4sh_shield_hitlag_mul(f32 mul);   // a shield contact's hitlag multiplier (sm4sh_damage.c)
 f32 sm4sh_attacker_push(World *w, Entity *vic, f32 dealt);
 void sm4sh_clank_side(World *w, Entity *e, f32 d);
 
@@ -88,6 +89,13 @@ void sm4sh_hit_clear_grabs(Entity *e);
 void sm4sh_body_script(World *w, Entity *e, u32 opcode, const u32 *p, u32 np);
 void sm4sh_hurt_reset(Entity *e);
 bool sm4sh_box_meets_sphere(World *w, const Entity *atk, const Hitbox *hb, Vec3 c, f32 r);
+// A fighter's virtual hit nodes, fighter_param_vl group 9: a row per hurtbox, {joint, x, y, z, rx, ry, rz}, the offset in the joint's frame and the
+// node's turn in degrees (Rz Ry Rx, as Ultimate's virtual nodes); what sticks to a fighter rides the node of the hurtbox it touched (Mega Man's
+// Crash Bomb: claim sm4sh.hit.virtual-node). The row of hurtbox h (h itself when its joint is the hurtbox's, else the first row on that joint), -1 none.
+s32 sm4sh_hit_node_row(const World *w, const Entity *v, s32 hurt);
+// The node's place in the world and, when frame is not NULL, its axes (rows 0..2, unit length, the joint's turn then the node's; row 3 the place).
+// False when the row or its joint is missing.
+bool sm4sh_hit_node(const World *w, const Entity *v, s32 row, Vec3 *p, Mat43 *frame);
 // --- the time scale and Witch Time (sm4sh_slow.c) ---
 void sm4sh_slow_begin(World *w, Entity *e);
 void sm4sh_slow_after_scripts(World *w, Entity *e);
@@ -102,6 +110,7 @@ bool sm4sh_bayonetta_wait4(const World *w, const Entity *e, s32 prev, s32 motion
 // --- resolution (sm4sh_damage.c) ---
 // Staleness: a hitbox's damage as dealt (fresh moves x 1.05, claim sm4sh.stale.fresh).
 f32 sm4sh_stale_mul(const Entity *atk, s32 move, u32 instance);
+s32 sm4sh_stale_move(const World *w, const Entity *e);   // a hit's staleness move: the special's, else the motion
 f32 sm4sh_stale_take(Entity *atk, s32 move, u32 instance);
 f32 sm4sh_stale_damage(const World *w, const Entity *atk, const Hitbox *hb);
 // An anchored limb's hit stops its owner `frames` (sm4sh_damage.c; the motion holds, no creep).
@@ -258,6 +267,9 @@ enum { S4_HEV_LAUNCH = 10 };
 #define S4_HB_CHECK_SHIFT 12u
 #define S4_HB_CHECK_MASK (3u << S4_HB_CHECK_SHIFT)
 enum { S4_HB_CHECK_FRONT = 1, S4_HB_CHECK_BACK = 2, S4_HB_CHECK_FRONT_LR = 3 };
+// bit 14: the box is weight-set (HITBOX_MOD Set_Weight_All_Hitboxes(1) / Set_Weight_Hitbox(id, 1)): a fighter it sends into DamageAir falls by
+// common 842 (0.087) a frame for its first common 844 (10) frames (sm4sh_damage.c damage_energies; claim sm4sh.hit.weight-set-gravity)
+#define S4_HB_WSET (1u << 14)
 // The HITBOX_MOD command (ATTACK_SET_CHECK_FRONT / _BACK / _FRONT_LR(part)) as a check, -1 another command.
 s32 sm4sh_hb_check_op(u32 opcode);
 // Mark every live box of `part` with the check, and a box just made with the check its part's live boxes have (the game keeps it by part).

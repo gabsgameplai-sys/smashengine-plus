@@ -294,6 +294,11 @@ typedef struct HitDetect {
 // against vic's hurtboxes in slot order, stopping at the first that connects. Every contact goes
 // through the hooks, which record and log it.
 void hit_detect_victim(World *w, Entity *vic, const HitDetect *d);
+// An article or item of another body of fighter vic's player (its owner chain's body, asleep or on the other side of a split: a
+// split's twin, a to-the-beat match's last fighter; research/crossgame.md §18.16): it never hits vic. A partner in play beside it
+// (the Ice Climbers) is its game's own rule. hit_detect_victim passes it by; a game's
+// own article detection asks it beside its owner rule.
+bool hit_other_body_object(World *w, const Entity *obj, const Entity *vic);
 // Default contact handlers (usable from game hooks).
 void hit_default_on_shield(World *w, Entity *atk, u32 hb, Entity *vic, u32 nrec);
 void hit_default_on_hurt(World *w, Entity *atk, u32 hb, Entity *vic, u32 hurt, u32 nrec);

@@ -80,6 +80,8 @@ static VfxState uv_state_default(void)
 
 #define UV_PKGS 9
 #define UV_INST 128
+#define UV_SCR 48       // the screen fills' log (UltVfx.scr)
+#define UV_SCR_USER 0x40000000u   // FxInst.user of a screen log entry: UV_SCR_USER + its index + 1 (uv_cancel)
 #define UV_LOCS 32            // a stage's effect locators kept at most
 #define UV_MAXP 48            // particles per emitter and burst drawn at most
 
@@ -112,17 +114,19 @@ typedef struct UvHist {
     s32 status[SM_MAX_ENTITIES];     // the status edges the game's status code starts effects at (status_fx)
     f32 vy[SM_MAX_ENTITIES];
     u8 rheal[SM_MAX_ENTITIES];       // PT1219: Nosferatu's SYS_RECOVERY asked in this capture (once per capture)
+    u8 khold[SM_MAX_ENTITIES];       // PT1230b: Kirby's hammer hold, bit 0 the quarter's flag, bit 1 the full charge's (status_fx's KIRBY_ONIGOROSHI_*)
     f32 rgath[SM_MAX_ENTITIES];      // PT1219: Robin's drain gathered for Nosferatu's heal (work float 0x1000008: status_fx's SYS_RECOVERY)
     bool dive[SM_MAX_ENTITIES];
     bool guard[SM_MAX_ENTITIES];     // the guard button's command bit this tick (a tech's window)
     s32 lag[SM_MAX_ENTITIES], pstatus[SM_MAX_ENTITIES];   // hitlag left, the status before this one
+    u8 kocut[SM_MAX_ENTITIES];       // PT1230b: the critical hit's cut-in holds this victim (UltExt.ko_cut counting down; claim ult.vfx.screen-fill)
     u16 bcnt[SM_MAX_ENTITIES][2];    // PB-W-UFX-ENDS: BURY_WAIT's smoke counters after this tick (STATUS_BURY_WORK_INT_SMOKE_EFFECT_FRAME / SMOKE2_EFFECT_FRAME; ult_vfx_pbnotes.inc)
     f32 stun[SM_MAX_ENTITIES], pct[SM_MAX_ENTITIES];      // the hitstun the hit gave, the percent
     s32 hspeed[SM_MAX_ENTITIES], hatk[SM_MAX_ENTITIES], hpoison[SM_MAX_ENTITIES];   // Hero: Speed Up / Attack Up clocks (-1 armed, 0 off), Hocus Pocus poison ticks left (ult_brave.c work ints)
     // the weapons (articles): its kind (-1 none / ended), the tick it was made on, place, vertical speed, facing, whether this tick hit / was shielded / clanked
     s32 akind[SM_MAX_ENTITIES];
     u32 aborn[SM_MAX_ENTITIES];
-    f32 apos[SM_MAX_ENTITIES][2], avy[SM_MAX_ENTITIES];
+    f32 apos[SM_MAX_ENTITIES][2], avy[SM_MAX_ENTITIES], avx[SM_MAX_ENTITIES];
     s8 afac[SM_MAX_ENTITIES];
     u8 ahit[SM_MAX_ENTITIES], aend[SM_MAX_ENTITIES];   // (aend: it is flagged ended this tick: its last record)
     s32 astatus[SM_MAX_ENTITIES];
@@ -287,6 +291,7 @@ struct UltVfx {
     VfxGpu gpu;
     UvPkg pkg[UV_PKGS];
     UvInst inst[UV_INST];
+    u8 feathers[SM_MAX_ENTITIES];    // Banjo's Golden Feathers left + 1 per fighter (0: not Banjo), for BUDDY_SPECIAL_S_COUNT's mask (feathers_update, feather_masked)
     u32 serial;
     UvHist hist[24];
     s32 last[32];             // per entity: the instance its script started last (LAST_EFFECT_SET_*), -1 none
@@ -296,10 +301,16 @@ struct UltVfx {
     UltVfxStats st;
     FILE *life;               // ultimatesim --fx-out: every effect started or stopped, one JSON line (life_line)
     f32 unit;                 // effect unit -> world units
-    u64 quake_tick;           // PT1221: the last script quake of kind L (its request's tick; uv_camera_shake), quake_on false none
-    bool quake_on;
-    u64 quake_s_tick;         // PT1230: the last script quake of kind S (claim ult.vfx.quake-s; uv_camera_shake), quake_s_on false none
-    bool quake_s_on;
+    u64 quake_tick;           // the script quake playing (claim ult.vfx.quake-curves; uv_camera_shake): its request's tick, kind (CAMERA_QUAKE_KIND_*), asker and
+    bool quake_on;            // the asker's motion then (a loop kind ends with it); quake_on false none
+    u32 quake_kind;
+    s32 quake_ent, quake_motion;
+    bool mcam_on;             // PT1230b: a motion camera playing (ult_vfx_mcam.inc): its file's hash, request tick, asker and costume slot
+    u64 mcam_file, mcam_tick;
+    s32 mcam_ent, mcam_costume;
+    bool mcam_back;           // (the match camera coming back from the motion camera's last view, from mcam_back_tick)
+    u64 mcam_back_tick;
+    f32 mcam_last[2][3], mcam_last_fov;
     s32 stg_pkg;              // the stage's own package (effect/stage/<n>/ef_<n>.eff, loaded as "stage/<n>"), -1 none
     u32 white;                // a 1 x 1 white texture (a refraction's mask: up_refract), 0 none yet
     // the stage's effect locators (stage/<folder>/normal/effect/effect_locator.xmb; claim ult.vfx.effect-locator): where each of its sets plays
@@ -319,7 +330,13 @@ struct UltVfx {
     // PB-E2-LU: the common effect kinds running (EffectModule::req_common, claim ult.vfx.req-common): the kind's script walked from the tick it was asked on
     // until remove_common, the fighter's death or (a row with status 1) its status change
     // prio: an element hit's kind (claim ult.vfx.elem-hit-common: effect.prc's priority, 85 .. 100), 0 for the others
-    struct UvCom { u8 on, status_bound, prio; s32 ent, status; u64 id, t0; ScriptId sc; f32 clk, end; } com[8];   // end: an element kind's last command's frame (it ends there)
+    // scr: a screen kind (EffectModule::req_screen, effect.prc common_effect_screen_data; claim ult.vfx.screen-fill), its script ends with its last command; fin: walk
+    // the rest of its script on the next tick and end (the critical hit's cut-in has ended: derive_events)
+    struct UvCom { u8 on, status_bound, prio; s32 ent, status; u64 id, t0; ScriptId sc; f32 clk, end; u8 scr, fin; } com[8];   // end: an element kind's last command's frame (it ends there)
+    // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen fills the screen kinds' scripts asked (FILL_SCREEN_MODEL_COLOR, CANCEL_FILL_SCREEN, remove_screen)
+    // and the stage background's hiding (BACK_GROUND_EFFECT_STAGE_SET_HIDING_FOR_DIRECTION), each with its tick and order: ult_vfx_screen reads them at a tick
+    struct UvScr { u8 used, op, slot, layer; u32 tick, seq; u16 fade; u64 id; f32 v[8]; } scr[UV_SCR];
+    u32 scr_seq;
     // PB-U-FXNAT (claim ult.lua.fx-last-ops): per entity, the screen's post-effect line the fighter asked (request_post_effect_line_circle; not drawn, ult.fx.post-effect-line)
     // and the particle lifetime rate preset for its next request (preset_lifetime_rate_partial)
     struct UvPline { u8 on; u64 name; u32 tick; } pline[32];
@@ -474,6 +491,9 @@ static bool load_pkg(UltVfx *u, UvPkg *p, const char *name)
 // The GPU texture of package texture t: decoded on first use. The effect textures carry the colour mix in
 // red and the shape in alpha; one with no alpha of its own (a gradient) takes its red as the alpha too.
 static f32 envf(const char *name, f32 dflt);
+static void quake_request(UltVfx *u, u32 kind, bool stop, u64 tick, s32 ent, const World *w);   // (ult_vfx_blastko.inc)
+static void mcam_request(UltVfx *u, u64 file, u64 tick, s32 ent, const World *w);   // (ult_vfx_mcam.inc)
+static bool mcam_script_has(const Script *sc);
 static u8 u8c(f32 v);
 static u32 tex_of(UltVfx *u, UvPkg *p, s32 t)
 {
@@ -912,11 +932,12 @@ static const char *house_name(const SimEvent *ev, const World *w)
 // so a resimulation derives the same events. Divergence ult.vfx.partial.
 
 #define UV_BONE_ARTJ (-3)   // UvInst.bone: a joint of the owner's motion-follow article (UvInst.artj, inst_bone)
-enum { UC_EFFECT, UC_OFF_KIND, UC_DETACH, UC_SET_COLOR, UC_SET_ALPHA, UC_SET_RATE, UC_TRAIL_ON, UC_TRAIL_OFF, UC_FLASH, UC_COL_NORMAL, UC_LASTOP, UC_QUAKE, UC_COLDEPTH };   // (FLASH: PB-MISS-AUDIT; LASTOP: PB-U-FXNAT)
+enum { UC_EFFECT, UC_OFF_KIND, UC_DETACH, UC_SET_COLOR, UC_SET_ALPHA, UC_SET_RATE, UC_TRAIL_ON, UC_TRAIL_OFF, UC_FLASH, UC_COL_NORMAL, UC_LASTOP, UC_QUAKE, UC_COLDEPTH, UC_QUAKE_STOP, UC_MCAM, UC_FILL, UC_FILL_OFF, UC_BG_HIDE, UC_SCREEN };   // (FLASH: PB-MISS-AUDIT; LASTOP: PB-U-FXNAT)
 // UC_LASTOP's sub-operation (the def's flags): the effect natives' commands that adjust the last request or the screen's lines (claim ult.lua.fx-last-ops)
 enum { LO_SYNC = 1, LO_ZOFF, LO_NOROFF, LO_POSTLINE, LO_POSTLINE_OFF, LO_KEEP_LAST, LO_KILL_KEPT };   // (KEEP_LAST / KILL_KEPT: a frame code's kept handle, a[5] its slot: ult_vfx_kamui.inc)
 // (PLACED, PT1219: an OFF_KIND that also ends the requester's placed-once requests of that kind, found by req_ent: a weapon's kill list)
-enum { UF_LAND = 1u << 16, UF_PLACED = 1u << 17 };   // (a LANDING_EFFECT start: dropped while the requester's status code has disabled them, UFX_NO_LANDING; carried past the u16 command flags)
+enum { UF_LAND = 1u << 16, UF_PLACED = 1u << 17 };
+enum { SCR_FILL = 1, SCR_CANCEL, SCR_HIDE, SCR_REMOVE };   // UltVfx.scr ops (REMOVE: remove_screen, every slot its kind filled)   // (a LANDING_EFFECT start: dropped while the requester's status code has disabled them, UFX_NO_LANDING; carried past the u16 command flags)
 enum { UF_FOLLOW = 1, UF_POSONLY = 2, UF_FLIP = 4, UF_FOOT = 8, UF_WORLD = 16, UF_ART = 32, UF_SOFT = 64, UF_SCRIPT = 128, UF_FXREQ = 256, UF_BRANCH = 512, UF_KEEP = 1024, UF_WORK = 2048, UF_ARTJ = 4096, UF_LIN = 8192, UF_JFR = 16384, UF_XFR = 32768 };   // JFR / XFR: a placed-once request's last argument (claim ult.vfx.effect-frame-flag)
 //   // LIN (a colour command): its colour is linear, the game's (stored encoded, UvInst.tenc)   // ARTJ: the joint is one of the owner's motion-follow article's (derive_follow_art)   // WORK (a command's def only, never in an event): its effect is a work's value (UvCmd.wk)   // KEEP: stands until killed, its looping emitters start over (Lucario's aura, derive_aura)   // BRANCH: (ground effect, air effect, joint, ...) picked by the situation   // FXREQ: the status code's request (ult_fxreq.h)   // SCRIPT: a fighter's effect_* script command (PB-NOTES-D)   // SOFT (a kill): the effect lives on a few frames (the shield bubble through a dodge's first ticks)
 //    // WORLD: the offset is a world position (status_fx's KO)
@@ -937,6 +958,10 @@ static const UvCmdDef kCmds[] = {
     { "macros::EFFECT_FOLLOW_NO_SCALE", UC_EFFECT, UF_FOLLOW },
     { "macros::EFFECT_FOLLOW_FLIP", UC_EFFECT, UF_FOLLOW | UF_FLIP },
     { "macros::EFFECT_FOLLOW_FLIP_ALPHA", UC_EFFECT, UF_FOLLOW | UF_FLIP },
+    // PT1230b (claim ult.vfx.follow-flip-rnd): EFFECT_FOLLOW_FLIP_RND is EFFECT_FOLLOW_FLIP's effect pair, joint and seven numbers, then EFFECT_FOLLOW_RND's six random
+    // ranges, the terminate flag and the EF_FLIP_* axis. Its only five calls are Kirby's down air (the SYS_SPIN_WIND twirls round his body, frames 17 .. 21); the game
+    // logs them as follow requests with the drawn offsets and angles (pt_kirby_dair 368 .. 372). Unread, the twirls were never asked for.
+    { "macros::EFFECT_FOLLOW_FLIP_RND", UC_EFFECT, UF_FOLLOW | UF_FLIP },   // (SM_ULTFX_NOFLIPRND=1: not read, as before)
     { "macros::EFFECT_FOLLOW_NO_STOP_FLIP", UC_EFFECT, UF_FOLLOW | UF_FLIP },
     { "macros::EFFECT_FLW_POS", UC_EFFECT, UF_FOLLOW | UF_POSONLY },
     { "macros::EFFECT_FLW_POS_NO_STOP", UC_EFFECT, UF_FOLLOW | UF_POSONLY },
@@ -953,6 +978,10 @@ static const UvCmdDef kCmds[] = {
     { "macros::EFFECT_COLOR", UC_EFFECT, 0 },
     { "macros::EFFECT_ATTR", UC_EFFECT, 0 },
     { "macros::EFFECT_FOLLOW_COLOR", UC_EFFECT, UF_FOLLOW },
+    // PT1230b ULT-YOSHI (claim ult.vfx.effect-variation): EFFECT_VARIATION / EFFECT_FOLLOW_VARIATION are EFFECT's / EFFECT_FOLLOW's arguments, then a variation (the
+    // costume colour work); the effect named is a base the variation completes (variation_effect). Yoshi's alone (3 calls): his egg's shell pieces, tamago_kakera
+    { "macros::EFFECT_VARIATION", UC_EFFECT, 0 },
+    { "macros::EFFECT_FOLLOW_VARIATION", UC_EFFECT, UF_FOLLOW },
     // PB-E12-SAMUS (claim ult.vfx.follow-light): EFFECT_FOLLOW_LIGHT is EFFECT_FOLLOW's nine numbers, then the dynamic light (flag, rgb, frames, ...); the effect is the
     // request (Samus's charge-shot hold and Screw Attack's ball, 162 calls in the audit). The light itself (EFFECT_LIGHT_END's fade) is not drawn.
     { "macros::EFFECT_FOLLOW_LIGHT", UC_EFFECT, UF_FOLLOW },
@@ -994,6 +1023,19 @@ static const UvCmdDef kCmds[] = {
     { "EffectModule::enable_sync_init_pos_last", UC_LASTOP, LO_SYNC },
     // PT1221 (claim ult.vfx.script-quake): the camera's quake a script asks (macros::QUAKE, its CAMERA_QUAKE_KIND_* constant); an expression script's too (derive_events)
     { "macros::QUAKE", UC_QUAKE, 0 },
+    { "macros::QUAKE_STOP", UC_QUAKE_STOP, 0 },
+    // PT1230b (claim ult.camera.motion-camera): a game script's motion camera (Kazuya's Heaven's Door and throws: the camera plays camera/fighter/<name>/c<NN>/<file>)
+    { "macros::REQ_MOTION_CAMERA", UC_MCAM, 0 },
+    // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen kinds' commands. FILL_SCREEN_MODEL_COLOR(slot, fade frames, r, g, b, r2, g2, b2, a, b, layer, prio) fills
+    // the models of a layer (EffectScreenLayer GROUND 0: the stage and its background, CHAR 1: the fighters) with a colour, CANCEL_FILL_SCREEN(slot, frames) fades the
+    // slot out; BACK_GROUND_EFFECT_STAGE_SET_HIDING_FOR_DIRECTION(hide, ...) hides the stage's background behind a background effect
+    { "macros::FILL_SCREEN_MODEL_COLOR", UC_FILL, 0 },
+    { "macros::CANCEL_FILL_SCREEN", UC_FILL_OFF, 0 },
+    { "macros::BACK_GROUND_EFFECT_STAGE_SET_HIDING_FOR_DIRECTION", UC_BG_HIDE, 0 },
+    // the effect scripts' own screen requests (Sephiroth's effect_specialnstart frame 100: edge_fire3_screen1, the Gigaflare's charge; Kazuya's demon_ragedrive_bg;
+    // the Final Smashes' bg_*_final): flags 0 req_screen(kind, ...), 1 remove_screen(kind, frames)
+    { "EffectModule::req_screen", UC_SCREEN, 0 },
+    { "EffectModule::remove_screen", UC_SCREEN, 1 },
     { "macros::LAST_EFFECT_SET_OFFSET_TO_CAMERA_FLAT", UC_LASTOP, LO_ZOFF },
     { "EffectModule::set_disable_render_offset_last", UC_LASTOP, LO_NOROFF },
     { "EffectModule::request_post_effect_line_circle", UC_LASTOP, LO_POSTLINE },
@@ -1003,6 +1045,9 @@ static const UvCmdDef kCmds[] = {
 
 static const UvCmdDef *cmd_of(u32 crc)
 {
+    static int nofr = -1;
+    if (nofr < 0) nofr = getenv("SM_ULTFX_NOFLIPRND") != NULL;
+    if (nofr && crc == ult_crc32("macros::EFFECT_FOLLOW_FLIP_RND", 30)) return NULL;
     static u32 key[UV_NCMDS];
     static bool init;
     if (!init) {
@@ -1340,10 +1385,17 @@ static void uv_record(UvHist *r, const World *w, u64 tick)
         r->vy[i] = sp[1];
         r->rgath[i] = 0.0F;
         r->rheal[i] = 0;
+        r->khold[i] = 0;
+        if (ok && e->kind == SM_KIND_FIGHTER && ult_char(w, e) && ult_char(w, e)->base.name && !strcmp(ult_char(w, e)->base.name, "kirby") && ult_cext(e)->status >= 0x1F3 && ult_cext(e)->status <= 0x1FA) {
+            bool hq = false, hm = false;   // (FIGHTER_KIRBY_STATUS_SPECIAL_S_FLAG_HOLD_QUARTER / _HOLD_MAX: status work, other fighters' flags under the same ids)
+            (void)ult_wk_get_flag(ult_cext(e), 0x21000011u, &hq), (void)ult_wk_get_flag(ult_cext(e), 0x2100000Fu, &hm);
+            r->khold[i] = (u8)((hq ? 1u : 0u) | (hm ? 2u : 0u));
+        }
         if (ok && e->kind == SM_KIND_FIGHTER && ult_char(w, e) && !strcmp(ult_char(w, e)->base.name, "reflet")) (void)ult_wk_get_float(ult_cext(e), 0x01000008u, &r->rgath[i]);   // (Robin's alone: the id is another work for others)
         r->dive[i] = ok && ult_sflag(ult_cext(e), ULT_SF_DIVE);
         r->guard[i] = ok && (ult_cext(e)->trace_buttons & 0x8u) != 0;
         r->lag[i] = ok ? ult_hitlag(ult_cext(e)) : 0;
+        r->kocut[i] = (u8)(ok && ult_cext(e)->ko_cut > 0 && ult_cext(e)->ko_cut < 0x80);
         r->pstatus[i] = ok ? ult_cext(e)->prev_status : -2;
         r->stun[i] = ok ? ult_cext(e)->reaction_frame : 0.0F;
         r->pct[i] = ok ? e->fighter.percent : 0.0F;
@@ -1371,7 +1423,7 @@ static void uv_record(UvHist *r, const World *w, u64 tick)
         r->akind[i] = art ? e->art.kind : -1;
         r->aborn[i] = art ? ult_cart(e)->born : 0;
         r->apos[i][0] = art ? e->posture.pos.x : 0.0F, r->apos[i][1] = art ? e->posture.pos.y : 0.0F;
-        r->avy[i] = art ? ult_cart(e)->speed[1] : 0.0F;
+        r->avy[i] = art ? ult_cart(e)->speed[1] : 0.0F, r->avx[i] = art ? ult_cart(e)->speed[0] : 0.0F;
         r->afac[i] = art ? (s8)(e->posture.facing < 0 ? -1 : 1) : 1;
         r->ahit[i] = art && (ult_cart(e)->hit_victim >= 0 || ult_cart(e)->shield_victim >= 0 || ult_cart(e)->clank_other >= 0);
         wfx_record(r, w, i, art ? e : NULL);
@@ -1623,6 +1675,29 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
             s_force_rot[1] = 0.0F;
         }
     }
+    // PT1230b (claim ult.kirby.hammer-hold-fx): the hammer's charge effects come from the hammer article's status code, not a script (the game's fx log, port -1 on the
+    // article's "have" joint 0x04d27eea40: sp_kirby_hammer_charge / sp_kirby_w39b_hammer_max). KIRBY_ONIGOROSHI_LIGHT, at the joint, on the tick the hold's quarter flag
+    // (0x21000011, 30 frames held) rises; KIRBY_ONIGOROSHI_HOLD, 10 up the joint, the tick after; KIRBY_ONIGOROSHI_HOLD_MAX, 10 up, when the full charge's flag
+    // (0x2100000F, 120 frames) rises: the flame round the head the playtest missed (2026-12-30 kirby-fox 4). Both held ones end as the hold leaves for its swing
+    // (kill_kind on the ATTACK status' first tick, 436 / 520). Here from the hold-family statuses (0x1F3 .. 0x1FA) on Kirby himself, on the held hammer's joint (UF_ARTJ,
+    // as its BODY / SMOKE script requests: Kirby's own skeleton has no "have", and on "top" the flame burned at his hand). SM_ULTFX_NOHAMMERHOLD=1: none.
+    if (!getenv("SM_ULTFX_NOHAMMERHOLD")) {
+        u8 kn = 0;
+        const UltChar *hc = ult_char(w, e);
+        if (hc && hc->base.name && !strcmp(hc->base.name, "kirby") && st >= 0x1F3 && st <= 0x1FA) {
+            bool hq = false, hm = false;
+            (void)ult_wk_get_flag(x, 0x21000011u, &hq), (void)ult_wk_get_flag(x, 0x2100000Fu, &hm);
+            kn = (u8)((hq ? 1u : 0u) | (hm ? 2u : 0u));
+        }
+        const u8 kp = pv->khold[i], kpp = ppv ? ppv->khold[i] : kp;
+        if ((kn & 1u) && !(kp & 1u)) emit_fx(c, UC_EFFECT, UF_FOLLOW | UF_ARTJ, ult_hash40("kirby_onigoroshi_light"), 0x04d27eea40ull, 0, 0, 0, 1.0F);
+        if ((kn & 1u) && (kp & 1u) && !(kpp & 1u)) emit_fx(c, UC_EFFECT, UF_FOLLOW | UF_ARTJ, ult_hash40("kirby_onigoroshi_hold"), 0x04d27eea40ull, 0, 10.0F, 0, 1.0F);
+        if ((kn & 2u) && !(kp & 2u)) emit_fx(c, UC_EFFECT, UF_FOLLOW | UF_ARTJ, ult_hash40("kirby_onigoroshi_hold_max"), 0x04d27eea40ull, 0, 10.0F, 0, 1.0F);
+        if (!kn && kp) {
+            emit_fx(c, UC_OFF_KIND, 0, ult_hash40("kirby_onigoroshi_hold"), 0, 0, 0, 0, 0);
+            emit_fx(c, UC_OFF_KIND, 0, ult_hash40("kirby_onigoroshi_hold_max"), 0, 0, 0, 0, 0);
+        }
+    }
     vstatus_fx(c, x, st, entered);
     vcommon_status_fx(c, w, e, x, st, entered);   // (round 31c: the freeze)
     pbn_bury_fx(u, c, w, e, x, st, entered, p1, pv);   // (PB-NOTES: the buried fighter's soil and smoke)
@@ -1827,6 +1902,7 @@ static void emit_wfx_here(const UvEmitter *c, const UvWFx *f, const UvHist *r, s
 }
 
 #include "ult_vfx_bind_star.inc"
+#include "ult_vfx_demon_blaster.inc"
 
 static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 tick, u32 *seq, const UvHist *r, const UvHist *pv)
 {
@@ -1844,6 +1920,7 @@ static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 t
             if (oi >= 0 && oi < SM_MAX_ENTITIES && r->status[oi] == 487 && pv->status[oi] != 487) emit_fx(&em, UC_DETACH, 0, 0, 0, 10.0F, 0, 0, 0);
         }
         if (getenv("SM_ULTFX_ARTDBG") && (now || was)) fprintf(stderr, "art tick %llu ent %d kind %d now %d was %d same %d st %d stf %u fr %.1f vy %.3f hit %d end %d\n", (unsigned long long)tick, i, r->akind[i], now, was, same, r->astatus[i], r->astf[i], r->afr[i], r->avy[i], r->ahit[i], r->aend[i]);
+        if (derive_demon_blaster(&em, r, pv, i, now, was, same, tick)) continue;
         if (was) {
             const UvWeapon *wp = NULL;
             for (u32 k = 0; k < sizeof kWeapons / sizeof *kWeapons; k++)
@@ -1965,6 +2042,24 @@ static bool work_colour(const UltVfx *u, const World *w, const Entity *e, u32 id
     return true;
 }
 
+// The effect an EFFECT_VARIATION / EFFECT_FOLLOW_VARIATION names (claim ult.vfx.effect-variation): the base "tamago_kakera" with the variation (the costume colour,
+// FIGHTER_INSTANCE_WORK_ID_INT_COLOR / WEAPON_YOSHI_TAMAGO_INSTANCE_WORK_ID_INT_COLOR) is YOSHI_TAMAGO_KAKERA_<colour + 1> (ef_yoshi.eff entries 14 .. 21; the game's
+// request for costume 0 is _01: fxsweep yoshi's game log, 4 placed and 2 following). An unknown base is asked as written (it names no effect: nothing starts).
+// A weapon's (the thrown egg's burst) colour is its spawner's.
+static u64 variation_effect(const UltVfx *u, const World *w, const Entity *e, u64 base)
+{
+    static u64 k_kakera;
+    if (!k_kakera) k_kakera = ult_hash40("tamago_kakera");
+    if (base != k_kakera || getenv("SM_ULTFX_NOVARIATION")) return base;
+    const Entity *f = e;
+    if (w && e->kind == SM_KIND_ARTICLE) f = world_entity((World *)w, e->art.spawner);
+    const s32 port = f && f->kind == SM_KIND_FIGHTER ? f->fighter.port : 0;
+    const s32 cs = port >= 0 && port < UV_PORTS ? u->costume[port] : 0;
+    char name[40];
+    snprintf(name, sizeof name, "yoshi_tamago_kakera_%02d", (int)((u32)cs % 8u) + 1);
+    return ult_hash40(name);
+}
+
 // A fighter's effect script commands scanned for this tick (scan_script) as UVFX_EV_EFFECT events: the motion's script, or one call_script_single named (ult_call_script_single_cat).
 #include "ult_vfx_kamui.inc"
 
@@ -2026,6 +2121,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             // (null, SYS_ATK_SMOKE) and the game logs SYS_ATK_SMOKE, sp_zelda_art 740 / 777; the calls' first is null / none where only the ground has dust;
             // claim ult.vfx.branch-situation-order)
             if (br && e->situation == SM_GROUND) eff = a_hash(cm->args, cm->nargs, ai + 1);
+            if (strstr(cm->def->name, "_VARIATION")) eff = variation_effect(u, w, e, eff);
             u64 bone = a_hash(cm->args, cm->nargs, ai + (flip || br ? 2 : 1));
             u32 b = ai + (flip || br ? 3 : 2);
             a[1] = (u32)eff, a[2] = (u32)(eff >> 32);
@@ -2035,7 +2131,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             // claim ult.vfx.follow-rnd-range: EFFECT_FOLLOW_RND (_WORK) ends in six random ranges after the size (offset x y z, angle x y z) and the game's request carries the
             // drawn values (Bowser Jr.'s air down special's SYS_SPIN_WIND_S, ranges 3 2 2 / 10 360 10: x 4.5 +- 1.5, the angles 90 +- 5 ...); they ride with the placed
             // EFFECT's in 13 .. 18. SM_ULTFX_NORANGE=1: not read, as before.
-            if (!strncmp(cm->def->name, "macros::EFFECT_FOLLOW_RND", 25) && !getenv("SM_ULTFX_NORANGE"))
+            if ((!strncmp(cm->def->name, "macros::EFFECT_FOLLOW_RND", 25) || !strcmp(cm->def->name, "macros::EFFECT_FOLLOW_FLIP_RND")) && !getenv("SM_ULTFX_NORANGE"))
                 for (u32 q = 0; q < 6; q++) a[13 + q] = bitsf(a_num(cm->args, cm->nargs, b + 7 + q, 0.0F));
             // PT1219 (claim ult.rockman.chargeshot-look): an effect following a scaled weapon's joint takes the weapon's model scale: the Charge Shot's ROCKMAN_CHARGESHOT_BULLET
             // (effect_regular's EFFECT_FOLLOW on top, size 0.52) on a shot of scale 1.0 .. 2.7 by the charge. At 0.52 alone the ball was a speck under the forward smash's rings.
@@ -2083,7 +2179,35 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
         }
         case UC_COL_NORMAL: break;
         case UC_COLDEPTH: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_BOOL ? (u32)(a_hash(cm->args, cm->nargs, ai) & 1u) : 0u; break;
-        case UC_QUAKE: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_CONST ? cm->args[3 + 2 * ai + 1] : 0; break;   // (the kind)
+        case UC_QUAKE:
+        case UC_QUAKE_STOP: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_CONST ? cm->args[3 + 2 * ai + 1] : 0; break;   // (the kind)
+        case UC_MCAM: {   // (a[1] a[2] the camera file's name hash)
+            const u64 h = a_hash(cm->args, cm->nargs, ai);
+            a[1] = (u32)h, a[2] = (u32)(h >> 32);
+            break;
+        }
+        case UC_FILL:   // a[1] the slot, a[2] the fade's frames, a[3..5] the colour, a[6..8] the second colour, a[9] [10] the two numbers after them, a[11] the layer
+            a[1] = (u32)(s32)a_num(cm->args, cm->nargs, ai, 0.0F), a[2] = (u32)(s32)a_num(cm->args, cm->nargs, ai + 1, 0.0F);
+            for (u32 q = 0; q < 8; q++) a[3 + q] = bitsf(a_num(cm->args, cm->nargs, ai + 2 + q, 0.0F));
+            {   // (the layer: EffectScreenLayer::CHAR 1, else GROUND; the constant by value, or by name where the table lacks it)
+                static u32 kChar;
+                if (!kChar) kChar = ult_crc32("EffectScreenLayer::CHAR", 23);
+                const u32 lt = a_tag(cm->args, cm->nargs, ai + 10), lv = 3 + 2 * (ai + 10) + 1 < cm->nargs ? cm->args[3 + 2 * (ai + 10) + 1] : 0u;
+                a[11] = (lt == ULT_ARG_CONST && lv == 1u) || (lt == ULT_ARG_CONSTNAME && lv == kChar) ? 1u : 0u;
+            }
+            a[13] = (u32)s_cmd_com, a[14] = (u32)(s_cmd_com >> 32);
+            break;
+        case UC_FILL_OFF:
+            a[1] = (u32)(s32)a_num(cm->args, cm->nargs, ai, 0.0F), a[2] = (u32)(s32)a_num(cm->args, cm->nargs, ai + 1, 0.0F);
+            a[13] = (u32)s_cmd_com, a[14] = (u32)(s_cmd_com >> 32);
+            break;
+        case UC_SCREEN: {   // a[1] [2] the kind, a[3] 1 a remove, a[4] its frames
+            const u64 kd = a_hash(cm->args, cm->nargs, ai);
+            a[1] = (u32)kd, a[2] = (u32)(kd >> 32) & 0xFF, a[3] = cm->def->flags & 1u;
+            a[4] = a[3] ? (u32)(s32)a_num(cm->args, cm->nargs, ai + 1, 0.0F) : 0u;
+            break;
+        }
+        case UC_BG_HIDE: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_BOOL ? (u32)(a_hash(cm->args, cm->nargs, ai) & 1u) : 0u; break;
         case UC_LASTOP:   // a[4] the sub-operation; a[5] the offset toward the camera / the fade's frames; a[1] [2] the post line's name
             a[4] = cm->def->flags;
             if (cm->def->flags == LO_ZOFF || cm->def->flags == LO_POSTLINE_OFF) a[5] = bitsf(a_num(cm->args, cm->nargs, ai, 0.0F));
@@ -2102,7 +2226,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
         ev.kind = UVFX_EV_EFFECT;
         // (a placed-once EFFECT's six random ranges ride in 13 .. 18 (claim ult.vfx.effect-frame-flag): the event carried 13 words, so inst_place never saw them and every
         // such request stood at its base offset and angle. SM_ULTFX_NORANGE=1: 13, as before)
-        ev.nargs = cm->def->kind == UC_TRAIL_ON ? 18 : cm->def->kind == UC_EFFECT && (a[13] | a[14] | a[15] | a[16] | a[17] | a[18]) && !getenv("SM_ULTFX_NORANGE") ? 19 : 13;   // (a trail: pbnd_trail_event's 18 words)
+        ev.nargs = cm->def->kind == UC_FILL || cm->def->kind == UC_FILL_OFF ? 15 : cm->def->kind == UC_TRAIL_ON ? 18 : cm->def->kind == UC_EFFECT && (a[13] | a[14] | a[15] | a[16] | a[17] | a[18]) && !getenv("SM_ULTFX_NORANGE") ? 19 : 13;   // (a trail: pbnd_trail_event's 18 words)
         memcpy(ev.args, a, sizeof(u32) * ev.nargs);
         emit(ectx, &ev);
     }
@@ -2138,6 +2262,17 @@ static ScriptId follow_art_script(const UltChar *c, u64 kind)
 
 static bool follow_art_listed(const UltChar *c, u64 kind) { return follow_art_script(c, kind) != 0; }
 
+// PT1230b (claim ult.samus.gbeam-lasso-fx): in the air tether (AIR_LASSO and what follows) the grapple beam's effects are its own weapon's: the game's fx log of
+// sp_samus_tether asks SAMUS_GBEAM on the beam's tip and SAMUS_GBEAM_LIGHTNING x2 on its rope from the weapon (port -1) at 452 / 453, a tick into the lasso, while
+// her motion has already gone on to air_catch_pose; walked by her motion (air_catch, one record) they were never asked. SM_ULTFX_LASSO_OWNERFX=1: as before.
+static bool gbeam_lasso(const World *w, const Entity *owner)
+{
+    if (!owner || owner->kind != SM_KIND_FIGHTER || owner->game != SM_GAME_ULTIMATE || getenv("SM_ULTFX_LASSO_OWNERFX")) return false;
+    const s32 st = ult_cext(owner)->status;
+    (void)w;
+    return st >= UST_AIR_LASSO && st <= UST_AIR_LASSO_LANDING;
+}
+
 static void derive_follow_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, const Entity *e, s32 i, u32 *seq, u64 tick, u64 kind, f32 pf, f32 cf)
 {
     const UltChar *c = ult_char(w, e);
@@ -2146,7 +2281,7 @@ static void derive_follow_art(UltVfx *u, UvEmit emit, void *ectx, const World *w
     if (!sc) return;
     {   // (an effect-only article that exists in windows of the owner's motion: the grapple beam, ult_wmodel_gbeam_window; its scripts run over the part of the frames inside)
         const char *arts[2];
-        if (c && c->base.name && ult_wmodel_follow(c->base.name, arts) && ult_wmodel_follow_fx_only(c->base.name, arts[0]) && !strcmp(arts[0], "gbeam") && !ult_wmodel_gbeam_window_span(kind, pf, cf)) return;
+        if (c && c->base.name && ult_wmodel_follow(c->base.name, arts) && ult_wmodel_follow_fx_only(c->base.name, arts[0]) && !strcmp(arts[0], "gbeam") && (!ult_wmodel_gbeam_window_span(kind, pf, cf) || gbeam_lasso(w, e))) return;
     }
     UvCmd cmds[24], keep[24];
     const u32 n = scan_script(sc, pf + 0.0001F, cf + 0.0001F, cmds, 24);
@@ -2232,7 +2367,7 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || r->akind[i] < 0 || ult_cart(e)->pending) continue;
         // (PB-W-UFX-SPARK: the grapple beam's scripts are walked by its owner's motion window, derive_follow_art (claim ult.vfx.follow-fx-only); since the sim makes
         // the beam (claim ult.props.grab-articles) its own walk asked every throw's GBEAM / _FLASH / _LIGHTNING a second time on the same tick. SM_ULTFX_GBEAMART=1: both.)
-        if ((e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) && !getenv("SM_ULTFX_GBEAMART")) continue;
+        if ((e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) && !getenv("SM_ULTFX_GBEAMART") && !gbeam_lasso(w, world_entity((World *)w, e->art.spawner))) continue;
         bool row = false;
         for (u32 k = 0; k < sizeof kWeapons / sizeof *kWeapons && !row; k++) row = kWeapons[k].kind == r->akind[i] && !kWeapons[k].keep_scripts;
         if (row) continue;
@@ -2301,6 +2436,13 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         UvCmd cmds[24];
         ult_vcond_begin(w, e);   // (the script's conditions read the weapon's work: claim ult.vfx.weapon-hand-work)
         u32 n = scan_script(sc, pf + 0.0001F, cf + 0.0001F, cmds, 24);
+        const Entity *lo = (e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) ? world_entity((World *)w, e->art.spawner) : NULL;
+        if (lo && gbeam_lasso(w, lo)) {   // (the lasso's: on the beam's joints as drawn, through its owner's follow-article hook: inst_bone UV_BONE_ARTJ)
+            s_cmd_flags = UF_ARTJ;
+            emit_script_cmds(u, w, emit, ectx, lo, (s32)(lo - w->entities), seq, tick, cmds, n, pkg_find(u, module));
+            s_cmd_flags = 0;
+            continue;
+        }
         emit_script_cmds(u, w, emit, ectx, e, i, seq, tick, cmds, n, pkg_find(u, module));
     }
 }
@@ -2377,6 +2519,32 @@ static bool com_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 i
                 free(all);
                 if (u->com[k].end < 0.0F) u->com[k].end = 0.0F;
             }
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): starts the screen kind `id` (EffectModule::req_screen; effect.prc common_effect_screen_data) on entity `ent`, its
+// script walked from tick t0 by derive_common until its last command. A kind asked again while it runs starts over. False when no script has the kind's name.
+static bool scr_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 id, u64 t0)
+{
+    const UltChar *c = ult_char(w, e);
+    if (getenv("SM_ULTFX_SCRDBG")) fprintf(stderr, "scr_start %010llx ent %d tick %llu (%u kinds)\n", (unsigned long long)id, (int)ent, (unsigned long long)t0, c ? c->nsfx : 0u);
+    for (u32 i = 0; c && i < c->nsfx; i++) {
+        if (c->sfx[i].id != id) continue;
+        const Script *sc = world_script(w, c->sfx[i].script);
+        if (!sc) return false;
+        for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
+            if (u->com[k].on && u->com[k].scr && u->com[k].id == id) u->com[k].on = 0;
+        for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++) {
+            if (u->com[k].on) continue;
+            u->com[k] = (struct UvCom){ 1, 0, 0, ent, ult_cext(e)->status, id, t0, c->sfx[i].script, -1.0F, 0.0F, 1, 0 };
+            UvCmd *all = malloc(sizeof *all * 128);
+            const u32 n = all ? scan_script(sc, -1.0F, 1.0e6F, all, 128) : 0;
+            for (u32 q = 0; q < n; q++) u->com[k].end = all[q].time > u->com[k].end ? all[q].time : u->com[k].end;
+            free(all);
             return true;
         }
         return false;
@@ -2477,7 +2645,7 @@ static void derive_common(UltVfx *u, UvEmit emit, void *ectx, const World *w, u3
         // Jigglypuff's full Rollout charge (the common kind "rolling", asked by SPECIAL_N_HOLD_MAX; no status of hers removes it, the game's C++ does: its follow effects stop with the
         // roll's hit, pt_purin_rollout_flash 482) ends when she is back in a common status; kept, its FLASH loop stood on her for the rest of the match (the playtest 2026-12-19's
         // "Jigglypuff's body is stuck flashing after Rollout"; claim ult.vfx.purin-rolling-end, Tier 4: the end's status is not read)
-        const bool roll_out = e && cm->id == 0x075da53379ull && e->kind == SM_KIND_FIGHTER && ult_cext(e)->status < UST_SPECIAL_N && !getenv("SM_ULTFX_OLDROLLING");
+        const bool roll_out = !cm->scr && e && cm->id == 0x075da53379ull && e->kind == SM_KIND_FIGHTER && ult_cext(e)->status < UST_SPECIAL_N && !getenv("SM_ULTFX_OLDROLLING");
         if (!e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || ult_cext(e)->status == UST_DEAD || (cm->status_bound && ult_cext(e)->status != cm->status) || tick < cm->t0 || roll_out) {
             // (both colours end with the kind: the electric hit's BURN_COLOR, set across statuses, stood as a glow on a fighter KO'd inside its run; the playtest 2026-12-19,
             // pichu-fox 1 / 2, mewtwo-fox 4. SM_ULTFX_OLDCOMEND=1: the flash alone, as before)
@@ -2488,7 +2656,8 @@ static void derive_common(UltVfx *u, UvEmit emit, void *ectx, const World *w, u3
         const Script *sc = world_script(w, cm->sc);
         if (!sc) { cm->on = 0; continue; }
         f32 lo = cm->clk, hi = (f32)(tick - cm->t0);   // (clk -1 on the first walk: frame 0's commands)
-        const f32 turn = loop_turn(sc);
+        if (cm->fin) hi = 1.0e6F;   // (a screen ended early: the rest of its script now)
+        const f32 turn = cm->scr ? 0.0F : loop_turn(sc);
         if (turn > 0.0F) while (lo >= turn) lo -= turn, hi -= turn, cm->t0 += (u64)turn;   // (a whole turn of a loop for ever: the same commands)
         UvCmd cmds[24];
         ult_vcond_begin(w, e);
@@ -2498,7 +2667,7 @@ static void derive_common(UltVfx *u, UvEmit emit, void *ectx, const World *w, u3
         s_cmd_flags = UF_KEEP, s_cmd_com = cm->id, s_cmd_keep_col = cm->prio != 0;
         emit_script_cmds(u, w, emit, ectx, e, cm->ent, seq, tick, cmds, n, c && c->base.kind >= 0 && c->base.kind < ULT_NKINDS ? pkg_find(u, kUltKindNames[c->base.kind]) : -1);
         s_cmd_flags = 0, s_cmd_com = 0, s_cmd_keep_col = false;
-        if (cm->prio && hi >= cm->end) cm->on = 0;   // (its script has run out)
+        if ((cm->prio || cm->scr) && hi >= cm->end) cm->on = 0;   // (its script has run out)
     }
 }
 
@@ -2713,6 +2882,18 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
             }
         }
         if (c && c->base.kind >= 0 && c->base.kind < ULT_NKINDS) derive_aura(u, emit, ectx, w, e, i, seq, tick, pkg_find(u, kUltKindNames[c->base.kind]), r, pv);   // (PB-E2-LU)
+        // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the critical hit's cut-in (ult_damage_critical.inc: Falcon Punch, Warlock Punch, Kirby's full hammer, Luigi's sweet
+        // spot ...) plays the screen kind bg_criticalhit (common effect_BGCriticalHit: the stage and the fighters filled, the background hidden behind SYS_BG_CRITICALHIT)
+        // from the victim's first cut-in record; its script's end (the background back, the fills' 14-frame fade) runs when the cut-in ends, as the game's log of
+        // sp_kirby_w39b_hammer_max kills SYS_BG_CRITICALHIT at the cut-in's end (545), not at the script's frame 40. SM_ULTFX_NOCRITSCREEN=1: none
+        if (pv && r->kocut[i] != pv->kocut[i] && !getenv("SM_ULTFX_NOCRITSCREEN")) {
+            static u64 kCrit;
+            if (!kCrit) kCrit = ult_hash40("bg_criticalhit");
+            if (r->kocut[i]) (void)scr_start(u, w, e, i, kCrit, tick);
+            else
+                for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
+                    if (u->com[k].on && u->com[k].scr && u->com[k].id == kCrit && u->com[k].ent == i) u->com[k].fin = 1;
+        }
         // Lucario's full charge (claim ult.lucario.max-hand-flash): a flash on each hand (LUCARIO_HADOUDAN_MAX_L on HandL, _R on HandR, req_follow, size 1, one 6-frame emitter) on
         // the record SPECIAL_N_MAX (0x1E2) starts, from no script or lifted status code (sp_lucario_aurasphere 419, _ground 439, _w43e_air 425, _w43e_palmhit)
         // Mewtwo's full charge (claim ult.mewtwo.shadowball-max-hand): MEWTWO_SHADOWBALL_MAX_HAND on each hand (HandL 0x05eb263e0d, HandR 0x051129036e, req_follow,
@@ -2816,8 +2997,20 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
             const u32 qn = scan_script(xs, pf + 0.0001F, cf + 0.0001F, qc, 24);
             u32 nq = 0;
             for (u32 q = 0; q < qn; q++)
-                if (qc[q].def->kind == UC_QUAKE) qc[nq++] = qc[q];
+                if (qc[q].def->kind == UC_QUAKE || qc[q].def->kind == UC_QUAKE_STOP) qc[nq++] = qc[q];
             if (nq) emit_script_cmds(u, w, emit, ectx, e, i, seq, tick, qc, nq, -1);
+        }
+        // PT1230b (claim ult.camera.motion-camera): the game script's REQ_MOTION_CAMERA (cosmetic in the sim: the camera is presentation), read here over the same frames;
+        // its conditions are tested where it is asked (mcam_request). Only scripts that hold the call are walked (mcam_script_has).
+        const Script *gs = md->game ? world_script(w, md->game) : NULL;
+        if (gs && mcam_script_has(gs)) {
+            UvCmd mc[24];
+            ult_vcond_begin(w, e);
+            const u32 mn = scan_script(gs, pf + 0.0001F, cf + 0.0001F, mc, 24);
+            u32 nm = 0;
+            for (u32 q = 0; q < mn; q++)
+                if (mc[q].def->kind == UC_MCAM) mc[nm++] = mc[q];
+            if (nm) emit_script_cmds(u, w, emit, ectx, e, i, seq, tick, mc, nm, -1);
         }
         const Script *sc = md->effect ? world_script(w, md->effect) : NULL;
         if (!sc) continue;
@@ -2848,9 +3041,47 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
 // (PB-U-BUG-LOOK, Pikachu's down smash). `tick` is the host's and is not used.
 static u64 uv_world_step(const World *w, u64 tick) { return w && w->tick ? w->tick - 1 : tick; }
 
+static void feathers_update(UltVfx *u, const World *w);
 void ult_vfx_derive(UltVfx *u, Vfx *v, const World *w, u64 tick)
 {
     if (v) derive_events(u, uv_emit_vfx, v, w, uv_world_step(w, tick));
+    if (u && w) feathers_update(u, w);
+}
+
+// PT1230b ULT-BANJO (the playtest of 2026-12-30, banjo 3; claim ult.buddy.feather-mask; was divergence ult.buddy.feather-count): Banjo's Golden Feathers
+// (BUDDY_SPECIAL_S_COUNT, one mesh p_buddyspecialscount_count1 of five feathers side by side along its x, -13.8 .. 13.8) show one feather per Wonderwing
+// left (FIGHTER_BUDDY_INSTANCE_WORK_ID_INT_SPECIAL_S_REMAIN, 0xBE). The game hides the spent ones with a mask its C++ slides by a custom uv value (unread);
+// ours drops the spent feathers' triangles (by their vertex group), the -x end first (the game's frames of sp_buddy_feathers 342: four left, the row's
+// screen-right one gone, under the request's half turn about z). SM_ULTFX_ALLFEATHERS=1: all five, as before.
+static void feathers_update(UltVfx *u, const World *w)
+{
+    static int s_all = -1;
+    if (s_all < 0) s_all = getenv("SM_ULTFX_ALLFEATHERS") != NULL;
+    for (s32 i = 0; i < SM_MAX_ENTITIES; i++) {
+        const Entity *e = i < w->nentities ? &w->entities[i] : NULL;
+        u->feathers[i] = 0;
+        if (s_all || !e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE) continue;
+        const UltChar *c = ult_char(w, e);
+        if (!c || !c->base.name || strcmp(c->base.name, "buddy")) continue;
+        const s32 n = ult_cext(e)->wi[0xBE];
+        u->feathers[i] = (u8)(1 + (n < 0 ? 0 : n > 5 ? 5 : n));
+    }
+}
+
+static bool feather_masked(const UltVfx *u, const UvPkg *p, const UvInst *in, const UltEffEmitter *m, const UltEffMesh *me, u32 q)
+{
+    if (in->ent < 0 || in->ent >= SM_MAX_ENTITIES || in->handle < 0) return false;
+    const u8 f = u->feathers[in->ent];
+    if (f == 0 || f >= 6 || strcmp(p->eff->h[in->handle].name, "BUDDY_SPECIAL_S_COUNT")) return false;
+    // (the mesh's 135 vertices are the five feathers' 27 each in turn, centred at x 10, 5, 0, -5, -10; the feathers overlap in x, so the triangle's feather is
+    //  its vertices' group, not its place)
+    if (me->nv != 135) return false;
+    // (the set's *_offset50 copies of each emitter differ from *_offset0 in two record words (0x8AC 0 against 2, 0x914 bit 0), read here as the mask slid
+    //  further so that they show nothing at rest (not confirmed in the game's draws); drawn, they stood as a second, smaller row between the first's feathers. The game's frames of sp_buddy_feathers 330,
+    //  342 and 460 show one row only)
+    const size_t ln = strlen(m->name);
+    if (ln > 9 && !strcmp(m->name + ln - 9, "_offset50")) return true;
+    return (s32)(me->idx[q] / 27u) >= (s32)f - 1;
 }
 
 void ult_vfx_loaded(UltVfx *u, const World *w, u64 next_tick)
@@ -2858,6 +3089,7 @@ void ult_vfx_loaded(UltVfx *u, const World *w, u64 next_tick)
     if (u && w && next_tick) {
         const u64 t = uv_world_step(w, next_tick - 1);
         uv_record(&u->hist[t % UV_HIST], w, t);
+        feathers_update(u, w);   // (a loaded state: its count at once)
     }
 }
 
@@ -3049,7 +3281,7 @@ static bool artj_gone(const UvInst *in, const World *w)
     const UltExt *x = ult_cext(e);
     const char *arts[2];
     if (!c || !c->base.name || !ult_wmodel_follow(c->base.name, arts) || !ult_wmodel_follow_fx_only(c->base.name, arts[0])) return false;
-    if (x->motion < 0 || (u32)x->motion >= c->nmotions) return false;
+    if (x->motion < 0 || (u32)x->motion >= c->nmotions || gbeam_lasso(w, e)) return false;   // (the air tether's beam is out through its statuses: gbeam_lasso)
     return !follow_art_listed(c, c->motions[x->motion].kind);   // (the article plays no script for the owner's motion: it is not out, derive_follow_art)
 }
 
@@ -3114,6 +3346,10 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
         return true;
     }
     if (in->art && in->hold >= 0 && in->hold < w->nentities) {   // claim ult.vfx.held-joint: the charge ball follows the owner's gun joint (the held article does not move with it)
+        // (PT1230b, claim ult.samus.cshot-store-end: the held ball goes with its weapon. A charge stored by the hold's end removes the weapon; the ball stayed on the arm,
+        //  looping at full size until the next shot: the playtest's "charge projectile stuck charging on her arm", pt_samus_cshot_full 470 .. 615)
+        const Entity *ae = in->ent < w->nentities ? &w->entities[in->ent] : NULL;
+        if (!ae || ae->kind != SM_KIND_ARTICLE || ae->game != SM_GAME_ULTIMATE || ult_cart(ae)->ended) return false;
         Mat43 hm;
         if (bone_matrix(w, in->hold, in->bone, &hm)) {
             *p = mat43_apply(&hm, in->off);
@@ -3526,6 +3762,34 @@ static void aud_who(const World *w, s32 ent, const char **f, u64 *ctx)
 
 static const char *aud_site(u32 flags) { return flags & UF_ART ? "vfx:article" : flags & UF_SCRIPT ? "vfx:script" : "vfx:status"; }
 
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): one entry of the screen fills' log (UltVfx.scr), the oldest dropped when it is full. The FxInst keeps its index so a
+// rolled-back request leaves the log (uv_cancel).
+static struct UvScr *scr_add(UltVfx *u, FxInst *fi, u8 op, u32 tick)
+{
+    s32 at = -1;
+    for (u32 k = 0; k < UV_SCR && at < 0; k++)
+        if (!u->scr[k].used) at = (s32)k;
+    if (at < 0) {
+        at = 0;
+        for (u32 k = 1; k < UV_SCR; k++)
+            if (u->scr[k].seq < u->scr[at].seq) at = (s32)k;
+    }
+    struct UvScr *sr = &u->scr[at];
+    memset(sr, 0, sizeof *sr);
+    sr->used = 1, sr->op = op, sr->tick = tick, sr->seq = ++u->scr_seq;
+    if (fi) fi->user = UV_SCR_USER + (u32)at + 1u;
+    return sr;
+}
+
+// remove_screen(kind, frames): the kind's script stops and every slot it filled fades out over the frames
+static void scr_remove(UltVfx *u, FxInst *fi, u64 id, u32 tick, f32 frames)
+{
+    for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
+        if (u->com[k].on && u->com[k].scr && u->com[k].id == id) u->com[k].on = 0;
+    struct UvScr *sr = scr_add(u, fi, SCR_REMOVE, tick);
+    sr->id = id, sr->fade = (u16)(frames > 0.0F ? (frames < 600.0F ? frames : 600.0F) : 0.0F);
+}
+
 static bool up_scope(const UvPkg *p, const UvInst *in);   // (ult_vfx_ptcl.inc)
 static bool up_set_endless(const UltEff *e, s32 si);
 static u32 up_set_tail(const UltEff *e, s32 si);
@@ -3541,9 +3805,41 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         if (!art) pbnd_trail_spawn(u, ev, w, kind);
         return;
     }
-    if (kind == UC_QUAKE) {   // (claim ult.vfx.script-quake: kind L alone is drawn, the KO's measured shake; uv_camera_shake)
-        if (ev->args[1] == 7u) u->quake_tick = ev->tick, u->quake_on = true;
-        else if (ev->args[1] == 3u && ev->tick > 0) u->quake_s_tick = ev->tick, u->quake_s_on = true;   // (PT1230: kind S, claim ult.vfx.quake-s)
+    if (kind == UC_QUAKE) {   // (claims ult.vfx.script-quake, ult.vfx.quake-curves: every kind plays its curve; uv_camera_shake)
+        if (ev->tick > 0) quake_request(u, ev->args[1], false, ev->tick, art ? -1 : ent, w);
+        return;
+    }
+    if (kind == UC_QUAKE_STOP) {
+        quake_request(u, ev->args[1], true, ev->tick, art ? -1 : ent, w);
+        return;
+    }
+    if (kind == UC_MCAM) {   // (ult_vfx_mcam.inc)
+        if (!art) mcam_request(u, (u64)ev->args[2] << 32 | ev->args[1], ev->tick, ent, w);
+        return;
+    }
+    if (kind == UC_SCREEN) {   // (PT1230b ULT-SEPH: a screen kind asked or removed by an effect script, as the status code's UFX_REQ_SCREEN / UFX_REMOVE_SCREEN)
+        if (pup || !w) return;
+        s32 fe = ent;   // (an article's script: its owner fighter's, as Sephiroth's fire's effect_burstl asks edge_fire3_screen2 on frame 6)
+        if (art) fe = w->entities[ent].link.owner >= 0 ? (s32)(w->entities[ent].link.owner & 0xFF) : -1;
+        if (fe < 0 || fe >= 32 || fe >= w->nentities || w->entities[fe].kind != SM_KIND_FIGHTER) return;
+        ent = fe;
+        const u64 id = (u64)(ev->args[2] & 0xFF) << 32 | ev->args[1];
+        const f32 z[3] = { 0, 0, 0 };
+        life_line(u, ev, ev->args[3] ? "remove_screen" : "req_screen", "script", "", id, 0, z, z, (f32)ev->args[4]);
+        if (!ev->args[3]) { (void)scr_start(u, w, &w->entities[ent], ent, id, ev->tick); return; }
+        scr_remove(u, fi, id, ev->tick, (f32)ev->args[4]);
+        return;
+    }
+    if (kind == UC_FILL || kind == UC_FILL_OFF || kind == UC_BG_HIDE) {   // (PT1230b: a screen kind's fills and the background's hiding, the log ult_vfx_screen reads)
+        struct UvScr *sr = scr_add(u, fi, kind == UC_FILL ? SCR_FILL : kind == UC_FILL_OFF ? SCR_CANCEL : SCR_HIDE, ev->tick);
+        sr->slot = (u8)(ev->args[1] & 3u), sr->fade = (u16)(ev->args[2] > 600u ? 600u : ev->args[2]);
+        sr->id = (u64)ev->args[14] << 32 | ev->args[13];
+        if (kind == UC_FILL) {
+            sr->layer = ev->args[11] == 1u ? 1 : 0;
+            for (u32 q = 0; q < 8; q++) sr->v[q] = fbits(ev->args[3 + q]);
+        } else if (kind == UC_BG_HIDE) sr->v[0] = (f32)(ev->args[1] & 1u);
+        const f32 lc[3] = { sr->v[0], sr->v[1], sr->v[2] }, lp[3] = { (f32)sr->slot, (f32)sr->fade, (f32)sr->layer };
+        life_line(u, ev, kind == UC_FILL ? "fill_screen" : kind == UC_FILL_OFF ? "cancel_fill_screen" : "bg_hide", "screen", "", sr->id, 0, lp, lc, sr->v[6]);
         return;
     }
     // (PB-W-UFX-ENDS, claim ult.vfx.no-landing-effect: a LANDING_EFFECT of a status whose code disabled them, LANDING_DAMAGE_LIGHT's. SM_ULTFX_LANDALWAYS=1: kept)
@@ -3713,6 +4009,11 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     if ((flags & UF_FXREQ) && fxreq_dup(u, ent, (u32)eff, ~0u)) return;   // (the adapter already plays it for this entity: status_fx's hand-made copy of the same status code)
     const bool hand = ev->seq >= UVFX_SEQ0 && !(flags & (UF_SCRIPT | UF_FXREQ)), script = (flags & UF_SCRIPT) != 0;
     if (!getenv("SM_ULTFX_HANDDUP") && script_hand_dup(u, ent, (u32)eff, hand, script)) return;
+    // Banjo's Golden Feathers (claim ult.buddy.feather-mask): the request at each Wonderwing replaces the one of GO or of the last Wonderwing; both kept, the
+    // old row stood between the new one's feathers at another size (sp_buddy_feathers 342: six feathers where the game shows four). SM_ULTFX_FEATHERS_KEEP=1: both
+    if (!strcmp(u->pkg[pk].eff->h[h].name, "BUDDY_SPECIAL_S_COUNT") && !getenv("SM_ULTFX_FEATHERS_KEEP"))
+        for (u32 i = 0; i < UV_INST; i++)
+            if (u->inst[i].used && u->inst[i].ent == ent && u->inst[i].pkg == pk && u->inst[i].handle == h) u->inst[i].used = false;
     UvInst *in = inst_start(u, pk, h);
     if (!in) return;
     in->req_ent = (s16)ent;
@@ -4006,12 +4307,32 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
         }
         return;
     }
+    if (op == UFX_QUAKE) {   // (PT1230b, claim ult.vfx.status-quake: the status code's camera shake, drawn as the scripts' QUAKE)
+        if (!art && !getenv("SM_ULTFX_NOSTATUSQUAKE")) {
+            // (through the script quakes' request since ULT-LCK's curves, claim ult.vfx.quake-curves: every kind plays its own curve)
+            if (ev->tick > 0) quake_request(u, ev->args[1], false, ev->tick, ent, w);
+            const f32 z[3] = { 0, 0, 0 };
+            life_line(u, ev, "quake", "status", "", 0, 0, z, z, (f32)ev->args[1]);   // (the kind as the line's size)
+        }
+        return;
+    }
     if (op == UFX_NO_LANDING) {   // (PB-W-UFX-ENDS, claim ult.vfx.no-landing-effect: kept for the status it was asked in)
         if (!art && ent < 32) u->noland[ent] = (struct UvNoLand){ fbits(ev->args[11]) != 0.0F, ult_cext(e)->status };
         return;
     }
     if (op == UFX_LIFE_RATE) {   // (PB-U-FXNAT: the factor the requester's next request's particle lifetimes take; 0 clears)
         if (!art && ent < 32) u->lrate[ent] = fbits(ev->args[5]);
+        return;
+    }
+    if (op == UFX_REQ_SCREEN || op == UFX_REMOVE_SCREEN) {   // (PT1230b ULT-SEPH, claim ult.vfx.screen-fill: a screen kind, derive_common walks its script)
+        const u64 id = (u64)(ev->args[2] & 0xFF) << 32 | ev->args[1];
+        { const f32 z[3] = { 0, 0, 0 }; life_line(u, ev, op == UFX_REQ_SCREEN ? "req_screen" : "remove_screen", "status", "", id, 0, z, z, fbits(ev->args[5])); }
+        if (op == UFX_REQ_SCREEN) {
+            const bool found = !art && scr_start(u, w, e, ent, id, ev->tick);
+            if (g_ult_audit) ult_audit_note(UA_EFFECT, found ? UA_REALISED : UA_UNRESOLVED, "", 0, "req_screen", id, "lua");
+            return;
+        }
+        scr_remove(u, fi, id, ev->tick, fbits(ev->args[5]));
         return;
     }
     if (op == UFX_REQ_COMMON || op == UFX_REMOVE_COMMON) {   // (PB-E2-LU: a common effect kind, derive_common walks its script)
@@ -4051,6 +4372,10 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
         flags |= (fl & UFX_F_FOLLOW ? UF_FOLLOW : 0) | (fl & UFX_F_WORLD ? UF_WORLD : 0);
         for (u32 k = 1; k <= 11; k++) t.args[k] = ev->args[k];
         if (!fbits(t.args[11])) t.args[11] = 0x3F800000u;   // (size 0: 1)
+        {   // (a variation's base, Egg Lay's shell pieces: the costume's effect, as the scripts' EFFECT_VARIATION; claim ult.vfx.effect-variation)
+            const u64 h0 = (u64)ev->args[1] | (u64)(ev->args[2] & 0xFFu) << 32, h1 = variation_effect(u, w, e, h0);
+            if (h1 != h0) t.args[1] = (u32)h1, t.args[2] = (u32)(h1 >> 32);
+        }
     } else if (op == UFX_SYNC_INIT || op == UFX_SET_ZOFF || op == UFX_NO_ROFF || op == UFX_POST_LINE || op == UFX_POST_LINE_OFF) {   // (PB-U-FXNAT: UC_LASTOP's layout)
         kind = UC_LASTOP;
         t.args[4] = op == UFX_SYNC_INIT ? LO_SYNC : op == UFX_SET_ZOFF ? LO_ZOFF : op == UFX_NO_ROFF ? LO_NOROFF : op == UFX_POST_LINE ? LO_POSTLINE : LO_POSTLINE_OFF;
@@ -4467,6 +4792,11 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
 static void uv_cancel(void *self, FxInst *fi)
 {
     UltVfx *u = self;
+    if (fi->user > UV_SCR_USER && fi->user <= UV_SCR_USER + UV_SCR) {   // (a screen fill's entry: claim ult.vfx.screen-fill)
+        u->scr[fi->user - UV_SCR_USER - 1].used = 0;
+        fi->user = 0;
+        return;
+    }
     if (fi->user && fi->user <= UV_INST) {
         u->inst[fi->user - 1].used = false;
         u->st.cancelled++;
@@ -4476,9 +4806,12 @@ static void uv_cancel(void *self, FxInst *fi)
 
 static void aud_end(UltVfx *u, UvInst *in);
 
+static UltVfx *s_scr_vfx;   // the presenter whose screen fills ult_vfx_screen reads: the last one stepped with a World
+
 static void uv_step(void *self, const World *w)
 {
     UltVfx *u = self;
+    if (w) s_scr_vfx = u;
     if (!w) s_pup = u->pup;   // (no World: the puppet's, if any)
     pbnd_trail_step(u, w);   // (PB-NOTES-D)
     for (u32 i = 0; i < UV_INST; i++) {
@@ -5008,7 +5341,7 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
         const f32 e1[3] = { B[0] - A[0], B[1] - A[1], B[2] - A[2] }, e2[3] = { C[0] - A[0], C[1] - A[1], C[2] - A[2] };
         const f32 n[3] = { e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0] };
         const f32 dt = n[0] * (eye[0] - A[0]) + n[1] * (eye[1] - A[1]) + n[2] * (eye[2] - A[2]);
-        keep += !((back && dt > 0.0F) || (front && dt < 0.0F));
+        keep += !((back && dt > 0.0F) || (front && dt < 0.0F)) && !feather_masked(u, p, in, m, me, q);
     }
     if (keep) {
         VfxVert *v = vfx_dl_tris(dl, &st, keep * 3);
@@ -5018,7 +5351,7 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
             const f32 e1[3] = { B[0] - A[0], B[1] - A[1], B[2] - A[2] }, e2[3] = { C[0] - A[0], C[1] - A[1], C[2] - A[2] };
             const f32 n[3] = { e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0] };
             const f32 dt = n[0] * (eye[0] - A[0]) + n[1] * (eye[1] - A[1]) + n[2] * (eye[2] - A[2]);
-            if ((back && dt > 0.0F) || (front && dt < 0.0F)) continue;
+            if ((back && dt > 0.0F) || (front && dt < 0.0F) || feather_masked(u, p, in, m, me, q)) continue;
             for (u32 c = 0; c < 3; c++, o++) {
                 const u32 ix = me->idx[q + c];
                 memset(&v[o], 0, sizeof v[o]);
@@ -5167,7 +5500,7 @@ static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
         const f32 e1[3] = { B[0] - A[0], B[1] - A[1], B[2] - A[2] }, e2[3] = { C[0] - A[0], C[1] - A[1], C[2] - A[2] };
         const f32 nrm[3] = { e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0] };
         f32 dt = nrm[0] * (eye[0] - A[0]) + nrm[1] * (eye[1] - A[1]) + nrm[2] * (eye[2] - A[2]);
-        ok[q] = !((back && dt > 0.0F) || (front && dt < 0.0F));
+        ok[q] = !((back && dt > 0.0F) || (front && dt < 0.0F)) && !feather_masked(u, p, in, m, me, 3 * q);
         keep += ok[q];
         const f32 nl = sqrtf(nrm[0] * nrm[0] + nrm[1] * nrm[1] + nrm[2] * nrm[2]) * sqrtf((eye[0] - A[0]) * (eye[0] - A[0]) + (eye[1] - A[1]) * (eye[1] - A[1]) + (eye[2] - A[2]) * (eye[2] - A[2]));
         fac[q] = nl > 0.0F ? fabsf(dt) / nl : 0.0F;   // (how squarely the face looks at the camera: the tube's body is lit, its rim fades)
@@ -5764,6 +6097,7 @@ static f32 fan_big(const UvInst *in, const UltVfx *u)
 #include "ult_vfx_ko_streaks.inc"
 #include "ult_vfx_ko_star.inc"
 #include "ult_vfx_blastko.inc"   // (ULT-BLASTKO: the KO's screen lines and camera shake)
+#include "ult_vfx_mcam.inc"      // (PT1230b: the fighters' motion cameras)
 
 #include "ult_vfx_blaster.inc"
 
@@ -5818,7 +6152,9 @@ static f32 art_grow_scale(const UvInst *in)
         if (ult_cart(e)->status == 0) {   // (held: the hold's count so far)
             s32 cnt = 0;
             const f32 cf = ult_vl(s_dw, owner, "param_special_n", "cshot_charge_frame");
-            t = ult_wk_get_int(ult_cext(owner), 0x11000005u, &cnt) && cf > 0.0F ? (f32)cnt / cf : 1.0F;
+            // (PT1230b: the hold counts in the instance int 0x100000BE, the fighter's SPECIAL_N_COUNT, which the stored charge keeps; the status int COUNT the
+            //  shot reads is 0 through the hold, and the ball stood at min_scale for the whole charge: pt_samus_cshot_full 360 .. 440, the playtest's "doesn't grow")
+            t = (ult_wk_get_int(ult_cext(owner), 0x100000BEu, &cnt) && cnt > 0) || ult_wk_get_int(ult_cext(owner), 0x11000005u, &cnt) ? (cf > 0.0F ? (f32)cnt / cf : 1.0F) : 1.0F;
         }
         t = t < 0.0F ? 0.0F : t > 1.0F ? 1.0F : t;
         const f32 mn = ult_vl(s_dw, owner, "param_cshot", "min_scale"), mx = ult_vl(s_dw, owner, "param_cshot", "max_scale");
@@ -6097,7 +6433,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         memcpy(s_ax, kWorldAx, sizeof s_ax), s_ax_ok = true;   // (s_ax / s_ax_ok are per instance: draw_frame sets them again for the next one)
     }
     const bool planar = (ptype == 4 || ptype == 6) && s_ax_ok && !hitn && !in->art && !in->amb && !getenv("SM_ULTFX_NOPLANE");
-    const bool glowall = t0 >= 0 && p->grad[t0] == 2 && !getenv("SM_ULTFX_NOGLOWALL");   // claim ult.vfx.weapon-glow: the radial glow textures (ef_cmn_grade) of every set follow the hit sets' glow rule (other gradients are not radial: rectangles) rule (quad = key x 38 x size, alpha 0.38) for every set
+    const bool glowall = t0 >= 0 && p->grad[t0] == 2 && !getenv("SM_ULTFX_NOGLOWALL");
     const bool dissolve = t0 >= 0 && !blaster_sphere_is_flare(p->eff->tex[t0].name) && (!strncmp(m->name, "sphere", 6) || !strncmp(m->name, "ciecle", 6)) && !getenv("SM_ULTFX_NODISSOLVE");   // claim ult.vfx.noise-dissolve
     if (dissolve) {
         f32 tq = (f32)(in->age - start) / (f32)life;
@@ -7258,6 +7594,7 @@ static void pkg_free(UltVfx *u, UvPkg *p)
 static void uv_destroy(void *self)
 {
     UltVfx *u = self;
+    if (s_scr_vfx == u) s_scr_vfx = NULL;
     if (u->white && u->gpu.tex_destroy) u->gpu.tex_destroy(u->gpu.user, u->white);
     free(u->pkr);
     u->pkr = NULL;
@@ -7427,6 +7764,80 @@ UltVfx *ult_vfx_create(const UltVfxSetup *st, const VfxGpu *gpu)
     return u;
 }
 
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): a fill's colour as the factor the layer's models take in the frame (encoded light: models.c multiplies the
+// meshes' output by it). FILL_SCREEN_MODEL_COLOR(slot, fade, r, g, b, r2, g2, b2, a, k, layer, ...): the colour (linear, encoded here), plus the second
+// colour (every call in the game's scripts leaves it 0), mixed with 1 by `a`: 1 - a + a x (colour)^(1/2.2). Fitted on Gigaflare's charge (EdgeFire3Screen1
+// (0.25, 0.2, 0.35), a 0.5: the game's stage top falls to 0.51 / 0.51 / 0.62 of its light, 0.74 / 0.74 / 0.80 encoded, between sp_edge_flare_charge 663 and
+// 690 against ours without the fill; the model gives 0.77 / 0.74 / 0.81). `k` raises the colour to its power (tier 4: 1 for Sephiroth and Witch Time; the
+// critical hit's 0.6 grey at 2.5 on the stage and 0.8 at 1.8 on the fighters darken the stage to about two thirds and the fighters to 0.87, where the game's
+// frames of sp_kirby_w39b_hammer_max 540 .. 548 show a dark stage and Kirby and Fox near their own colours; as a gain the stage would brighten).
+static void scr_factor(const struct UvScr *sr, f32 out[3])
+{
+    const f32 a = sr->v[6] > 0.0F ? (sr->v[6] < 1.0F ? sr->v[6] : 1.0F) : 0.0F, k = sr->v[7] > 0.0F ? sr->v[7] : 1.0F;
+    for (int c = 0; c < 3; c++) {
+        const f32 t = sr->v[c] + sr->v[3 + c];
+        out[c] = 1.0F - a + a * (t > 0.0F ? powf(t, k / 2.2F) : 0.0F);
+    }
+}
+
+bool ult_vfx_screen(const World *w, UltVfxScreen *out)
+{
+    memset(out, 0, sizeof *out);
+    for (int l = 0; l < 2; l++) out->mul[l][0] = out->mul[l][1] = out->mul[l][2] = 1.0F;
+    const UltVfx *u = s_scr_vfx;
+    if (!u || !w || getenv("SM_ULTFX_NOSCREEN")) return false;
+    const u64 now = w->tick ? w->tick - 1 : 0;
+    // the entries up to now in the order asked (by tick, then by arrival)
+    u32 ord[UV_SCR], n = 0;
+    for (u32 k = 0; k < UV_SCR; k++)
+        if (u->scr[k].used && u->scr[k].tick <= now) ord[n++] = k;
+    for (u32 i = 1; i < n; i++)
+        for (u32 j = i; j > 0; j--) {
+            const struct UvScr *x = &u->scr[ord[j - 1]], *y = &u->scr[ord[j]];
+            if (x->tick < y->tick || (x->tick == y->tick && x->seq < y->seq)) break;
+            const u32 t = ord[j - 1];
+            ord[j - 1] = ord[j], ord[j] = t;
+        }
+    // each slot: a fade from the factor it had when the entry came to the entry's target, over the entry's frames (1 a tick per frame; 0 at once)
+    struct { f32 from[3], to[3]; u64 t0; u16 fade; u8 layer, on; u64 id; } sl[4];
+    memset(sl, 0, sizeof sl);
+    bool any = false;
+    for (u32 i = 0; i < n; i++) {
+        const struct UvScr *sr = &u->scr[ord[i]];
+        if (sr->op == SCR_HIDE) {
+            out->bg_hide = sr->v[0] > 0.5F;
+            continue;
+        }
+        for (u32 q = 0; q < 4; q++) {
+            if (sr->op == SCR_FILL ? q != sr->slot : sr->op == SCR_CANCEL ? q != sr->slot : (!sl[q].on || sl[q].id != sr->id)) continue;
+            f32 cur[3] = { 1.0F, 1.0F, 1.0F };
+            if (sl[q].on) {
+                const f32 k = sl[q].fade ? (f32)(s64)(sr->tick - sl[q].t0 + 1u) / (f32)sl[q].fade : 1.0F;
+                for (int c = 0; c < 3; c++) cur[c] = sl[q].from[c] + (sl[q].to[c] - sl[q].from[c]) * (k < 1.0F ? k : 1.0F);
+            }
+            memcpy(sl[q].from, cur, sizeof cur);
+            if (sr->op == SCR_FILL) {
+                scr_factor(sr, sl[q].to);
+                sl[q].layer = sr->layer, sl[q].id = sr->id;
+            } else sl[q].to[0] = sl[q].to[1] = sl[q].to[2] = 1.0F;
+            sl[q].t0 = sr->tick, sl[q].fade = sr->fade, sl[q].on = 1;
+        }
+    }
+    for (u32 q = 0; q < 4; q++) {
+        if (!sl[q].on) continue;
+        const f32 k = sl[q].fade ? (f32)(s64)(now - sl[q].t0 + 1u) / (f32)sl[q].fade : 1.0F;
+        for (int c = 0; c < 3; c++) {
+            const f32 v = sl[q].from[c] + (sl[q].to[c] - sl[q].from[c]) * (k < 1.0F ? k : 1.0F);
+            out->mul[sl[q].layer][c] *= v;
+            any |= v != 1.0F;
+        }
+    }
+    out->on = any || out->bg_hide;
+    if (getenv("SM_ULTFX_SCRDBG")) fprintf(stderr, "screen tick %llu: %u entries, ground %.3f %.3f %.3f char %.3f %.3f %.3f hide %d\n", (unsigned long long)now, n, out->mul[0][0], out->mul[0][1], out->mul[0][2],
+                                           out->mul[1][0], out->mul[1][1], out->mul[1][2], (int)out->bg_hide);
+    return out->on;
+}
+
 VfxGame ult_vfx_game(UltVfx *u)
 {
     VfxGame g;
@@ -7439,7 +7850,8 @@ VfxGame ult_vfx_game(UltVfx *u)
     g.step = uv_step;
     g.draw = uv_draw;
     g.overlay = uv_overlay;   // (PB-MISS-AUDIT: the scripts' FLASH / BURN_COLOR)
-    g.camera_shake = uv_camera_shake;   // (ULT-BLASTKO: the KO's quake, claim ult.vfx.ko-shake)
+    g.camera_shake = uv_camera_shake;
+    g.camera_motion = uv_camera_motion;   // (PT1230b: Kazuya's motion cameras, ult_vfx_mcam.inc)   // (ULT-BLASTKO: the KO's quake, claim ult.vfx.ko-shake)
     g.destroy = uv_destroy;
     g.live = uv_live;
     return g;

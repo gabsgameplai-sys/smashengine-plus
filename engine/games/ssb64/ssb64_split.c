@@ -243,4 +243,8 @@ static s32 source(const World *w, const Entity *e)
     return ((const SSB64Ext *)e->game_ext)->damage_player;
 }
 
-const SplitRules kSSB64SplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .source = source };
+// What the body holds in its hand, and its letting go of it before it sleeps (sm_split.h SplitRules.holds / release, research/crossgame.md §18.16)
+static bool holds(World *w, const Entity *e) { return ssb64_held_item(w, (Entity *)e) != NULL; }   // (fp->item_gobj: a query, nothing changed)
+static void release(World *w, Entity *e) { ssb64_item_drop(w, e); }   // ftSetupDropItem: let go with no speed
+
+const SplitRules kSSB64SplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .source = source, .holds = holds, .release = release };

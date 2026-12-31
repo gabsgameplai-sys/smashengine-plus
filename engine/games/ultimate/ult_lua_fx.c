@@ -184,6 +184,16 @@ static int n_fx_dead_scale(UltVm *vm)
 // ref: EffectModule::req_common(boma, Hash40 kind, f32) / remove_common(boma, Hash40 kind): a common effect kind (fighter/common/param/effect.prc: an effect script run on
 // the fighter until removed; Lucario's stored full Aura Sphere, charge_max; claim ult.vfx.req-common)
 static int n_fx_req_common(UltVm *vm) { emit_fx(vm, UFX_REQ_COMMON, 0, vm->x[1] & 0xFFFFFFFFFFull, 0, NULL, NULL, 0.0F); return 0; }
+// PT1230b ULT-SEPH (claim ult.vfx.screen-fill): EffectModule::req_screen(boma, kind, bool, bool, bool) / remove_screen(boma, kind, frames): a screen kind's script
+// (effect.prc common_effect_screen_data) fills the stage's and the fighters' models with a colour; remove_screen fades its fills out (Sephiroth's special_n end:
+// edge_fire3_screen1 over 14 frames, param_special_n screen_effect_fade_frame). Cosmetic events only (the parry's just_shield_screen after a GuardOff too).
+static int n_fx_req_screen(UltVm *vm) { emit_fx(vm, UFX_REQ_SCREEN, 0, vm->x[1] & 0xFFFFFFFFFFull, 0, NULL, NULL, 0.0F); return 0; }
+static int n_fx_remove_screen(UltVm *vm)
+{
+    const f32 fr[3] = { (f32)(s32)(u32)vm->x[2], 0.0F, 0.0F };
+    emit_fx(vm, UFX_REMOVE_SCREEN, 0, vm->x[1] & 0xFFFFFFFFFFull, 0, fr, NULL, 0.0F);
+    return 0;
+}
 static int n_fx_remove_common(UltVm *vm) { emit_fx(vm, UFX_REMOVE_COMMON, 0, vm->x[1] & 0xFFFFFFFFFFull, 0, NULL, NULL, 0.0F); return 0; }
 // ref: EffectModule::kill_kind(boma, Hash40, bool, bool) / end_kind(boma, Hash40, i32) / detach_kind(boma, Hash40, i32): the requester's effects of that name
 static int n_fx_kill_kind(UltVm *vm) { emit_fx(vm, UFX_KILL_KIND, 0, vm->x[1] & 0xFFFFFFFFFFull, 0, NULL, NULL, 0.0F); return 0; }
@@ -471,8 +481,21 @@ static int n_sv_effect(UltVm *vm)
     return 0;
 }
 
+// ref: CameraModule::req_quake(boma, i32 kind) / req_quake_pos(boma, i32 kind, const Vector3f&): the camera's shake of a CAMERA_QUAKE_KIND_* (S 3, M 5, L 7 ...).
+// PT1230b (claim ult.vfx.status-quake): these were no-ops, so a shake the status code asks (the common Dead status' sub_get_dead_quake_kind(L) and its star / screen
+// KOs' LARGE / XL, Lucas's and Wario's status code) never reached the camera. Now a cosmetic event only, drawn as the expression scripts' QUAKE (ult_vfx.c
+// UC_QUAKE: kinds S and L); the place is not read. No sim state changes.
+static int n_cam_quake(UltVm *vm)
+{
+    emit_fx(vm, UFX_QUAKE, 0, (u32)vm->x[1], 0, NULL, NULL, 0.0F);
+    vm->x[0] = 0;
+    return 0;
+}
+
 #define LB(n, s) "_ZN3app8lua_bind" #n s
 static const UltLuaNative kFx[] = {
+    { LB(28, "CameraModule__req_quake_implEPNS_26BattleObjectModuleAccessorEi"), n_cam_quake },
+    { LB(32, "CameraModule__req_quake_pos_implEPNS_26BattleObjectModuleAccessorEiRKN3phx8Vector3fE"), n_cam_quake },
     { LB(29, "EffectModule__req_follow_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40ES4_RKNS3_8Vector3fES7_fbjiiiibb"), n_fx_req_follow },
     { LB(31, "EffectModule__req_on_joint_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40ES4_RKNS3_8Vector3fES7_fS7_S7_bjii"), n_fx_req_on_joint },
     { LB(22, "EffectModule__req_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40ERKNS3_8Vector3fES7_fjibi"), n_fx_req },
@@ -486,6 +509,8 @@ static const UltLuaNative kFx[] = {
     { LB(25, "EffectModule__detach_implEPNS_26BattleObjectModuleAccessorEji"), n_fx_detach },
     { LB(29, "EffectModule__req_common_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ef"), n_fx_req_common },
     { LB(32, "EffectModule__remove_common_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40E"), n_fx_remove_common },
+    { LB(29, "EffectModule__req_screen_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ebbb"), n_fx_req_screen },
+    { LB(32, "EffectModule__remove_screen_implEPNS_26BattleObjectModuleAccessorEN3phx6Hash40Ei"), n_fx_remove_screen },
     { LB(26, "EffectModule__set_rgb_implEPNS_26BattleObjectModuleAccessorEjfff"), n_fx_set_rgb },
     { LB(39, "EffectModule__set_rgb_partial_last_implEPNS_26BattleObjectModuleAccessorEfff"), n_fx_set_rgb_last },
     { LB(28, "EffectModule__set_alpha_implEPNS_26BattleObjectModuleAccessorEjf"), n_fx_set_alpha },

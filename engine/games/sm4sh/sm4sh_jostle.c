@@ -26,6 +26,7 @@
 #include "sm4sh_fighters.h"
 #include "sm4sh_hit.h"
 #include "sm4sh_status.h"
+#include "sm4sh_weapon.h"
 
 enum { CP_JOSTLE_BRAKE = 162 };
 #define JOSTLE_MIN 2.0F
@@ -33,6 +34,7 @@ enum { CP_JOSTLE_BRAKE = 162 };
 #define JOSTLE_SPEED_MAX 0.7F   // the push's speed limit (claim sm4sh.jostle.speed-cap; a heavy overlap, Bowser's, reaches it)
 #define JOSTLE_TOP 16.0F
 #define JOSTLE_HIT_IGNORE 8
+#define ART_PUSH_MUL 10.0F   // an article body's push against the brake's (the hydrant's: claim sm4sh.pacman.hydrant-push)
 
 static void quat_mat(const f32 q[4], f32 m[3][3])
 {
@@ -226,6 +228,41 @@ void sm4sh_jostle_update(World *w)
             xa->j_contact = 1;
         }
     }
+    // Pac-Man's Fire Hydrant (claim sm4sh.pacman.hydrant-push): a body 5 either side of its place, up to its top, that pushes and is not pushed:
+    // the overlap with the fighter's box on the side its place is, the push sqrt(brake · overlap · its factor, 10 standing, 1 launched), not
+    // capped (Fox running into it and forward-smashing it, sp_pacman_lw_smash 425 .. 482, sp_pacman_lw_struck 431 .. 482: within 0.004 of every
+    // tick; launched by the smash, it pushes him on through his own stop and its flight, 483 .. 496); the depth separation and the -brake exit
+    // as a fighter pair's. A hit's ignore count is the fighter pair's alone: Fox, stopped by his hit on Pac-Man, is still pushed. Who stands on
+    // it is not pushed.
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *a = &w->entities[i];
+        if (a->kind != SM_KIND_FIGHTER || a->game != SM_GAME_SM4SH) continue;
+        Sm4shExt *xa = sm4sh_ext(a);
+        if (xa->j_skip) {   // (out of the pairs for a hit's stop and count: back in for the article alone)
+            xa->j_skip = 0;
+            const bool in = jostles(a);
+            xa->j_skip = 1;
+            if (!in || (xa->stop_victim > 1 && xa->j_hitv)) continue;
+        } else if (!jostles(a)) continue;
+        for (s32 k = 0; k < w->nentities; k++) {
+            f32 hx, hy0, hy1, hw, mul;
+            if (!sm4sh_artm_push_body(w, &w->entities[k], &hx, &hy0, &hy1, &hw, &mul)) continue;
+            // (standing, factor 10, it pushes those on the ground alone: Pac-Man running off its top falls past its side unpushed, sp_pacman_lw_dsmash
+            // 426; launched it pushes those in the air too: Pac-Man knocked off it, sp_pacman_lw_smash 507)
+            if (mul > 1.0F && a->situation != SM_GROUND) continue;
+            const f32 fy = a->posture.pos.y;
+            if (!(fy < hy1 - 0.005F) || fy + xa->jtop < hy0) continue;
+            const f32 fx = a->posture.pos.x;
+            const bool right = fx >= hx;
+            const f32 ovl = right ? (hx + hw) - (fx + xa->jbox[0]) : (fx + xa->jbox[1]) - (hx - hw);
+            if (!(ovl > 0.0F)) continue;
+            xa->j_zt = right ? JOSTLE_DEPTH : -JOSTLE_DEPTH;   // (the depth side follows its side: Fox past the launched one goes to -0.5, 483 .. 485)
+            xa->j_dir = right ? 1.0F : -1.0F;
+            xa->j_ovl = mul * ovl;
+            xa->j_lim = -1.0F;   // (an article's push: not capped, sm4sh_jostle_speed)
+            xa->j_contact = 1;
+        }
+    }
 }
 
 // XgRules.jostle_box: the box other games' bodies meet, while this fighter takes part in the solve.
@@ -253,7 +290,7 @@ void sm4sh_jostle_speed(World *w, Entity *e)
     else if (x->j_contact) {
         f32 v = sm_sqrtf(brake * x->j_ovl);
         if (x->j_lim > 0.0F && v > x->j_lim) v = x->j_lim;
-        en->speed[0] = x->j_dir * (v > JOSTLE_SPEED_MAX ? JOSTLE_SPEED_MAX : v);
+        en->speed[0] = x->j_dir * (x->j_lim < 0.0F || v <= JOSTLE_SPEED_MAX ? v : JOSTLE_SPEED_MAX);
     }
     else if (x->j_was && x->j_last > brake) en->speed[0] = -brake;   // (Fox's exit at 0.023: 0 at once)
     else en->speed[0] = 0.0F;

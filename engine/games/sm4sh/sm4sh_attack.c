@@ -218,7 +218,8 @@ static void jab_main(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     const s32 n = fpi(w, e, FP_JAB_COUNT), kind = fpi(w, e, FP_JAB_KIND);
-    const bool held = (x->pad.button & 0x1) != 0, edge = ((x->pad.trigger | x->pad.release) & 0x1) != 0;
+    // (a jab whose hold fired Bayonetta's guns: the held button asks nothing more, sp_bayonetta_jab_hold_near 488 .. 525; sm4sh_guns.c)
+    const bool held = (x->pad.button & 0x1) != 0 && !sm4sh_guns_used(e), edge = ((x->pad.trigger | x->pad.release) & 0x1) != 0;
     const bool buffered = x->mw.trig[0] != 0;   // (the trigger buffer's attack press: the MSC's G38 & 1)
     // 264: the next jab, asked on an earlier tick
     if (x->combo < n && sm4sh_sflag(x, JF_NEXT)) {
@@ -264,7 +265,8 @@ static void jab_main(World *w, Entity *e)
                                                                      // nrm_mario_pumN's dash out of Attack12 at its frame 23, 560)
     if (fpi(w, e, FP_JAB_RAPID) && e->situation == SM_GROUND && has_motion(w, e, S4M_ATTACK100)) {
         if (x->inflicted && sm4sh_sflag(x, JF_RAPID) && held && x->combo >= n && sm4sh_sflag(x, JF_WINDOW)) { request(e, S4ST_ATTACK_100); return; }
-        if (sm4sh_sflag(x, JF_RAPID) && x->sf[5] >= (f32)fpi(w, e, FP_JAB_RAPID_PRESSES)) { request(e, S4ST_ATTACK_100); return; }   // (term 0x53, on from the init)
+        // (term 0x53, on from the init; not after Bayonetta's gun hold: sp_bayonetta_jab3_hold's five edges end in Attack13's end, 532)
+        if (sm4sh_sflag(x, JF_RAPID) && x->sf[5] >= (f32)fpi(w, e, FP_JAB_RAPID_PRESSES) && !sm4sh_guns_used(e)) { request(e, S4ST_ATTACK_100); return; }
     }
     if ((kind == 0 || kind == 1) && sm4sh_sflag(x, JF_AGAIN)) { request(e, S4ST_ATTACK); return; }
     if (x->motion_ended && x->next_status < 0) request(e, S4ST_WAIT);
@@ -474,14 +476,17 @@ static void shield_up(World *w, Entity *e)
 }
 
 // Shield health outside the guard: recovery (claim sm4sh.guard.health: +0.08 a tick from the tick after
-// the shield goes down).
+// the shield goes down). The guard's statuses end in their main, after this tick's recovery, so the first recovery off the
+// guard is already the next tick's: GuardOff from 440 grows on 441 (hits_shield; mech_shield_drop 401, the shield break's Wait
+// 1325; one tick later before S4-CLOUD2, within the comparison's tolerance).
 void sm4sh_shield_recover(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     Hits *h = &e->hit;
     if (guard_status(x->status)) return;
     f32 mx = cp(w, e, CP_SHIELD_HP);
-    if (x->shield_off_frames++ > 0 && h->shield.health < mx) {
+    x->shield_off_frames++;
+    if (h->shield.health < mx) {
         h->shield.health += cp(w, e, CP_SHIELD_REGEN);
         if (h->shield.health > mx) h->shield.health = mx;
     }
@@ -1030,6 +1035,9 @@ bool sm4sh_attack_enter(World *w, Entity *e, s32 status)
         // gfx_yoshi_shield 386 and 409; claim sm4sh.yoshi.guard-egg)
         if (sm4sh_msc_s4y_fighter(w, e)) sm4sh_change_motion(w, e, S4M_GUARD, 0.0F, 1.0F);
         if (x->prev_status == S4ST_GUARD_ON) guard_exec(w, e);   // (the probe: two drains on the change's tick)
+        // out of GuardDamage the change's tick drains once (its exec is GuardDamage's, which has none): 0.13 on Guard's first record
+        // (hits_shield 400, sp_cloud_s_shield 559 / 576 / 602)
+        else if (x->prev_status == S4ST_GUARD_DAMAGE) guard_exec(w, e);
         shield_up(w, e);
         return true;
     case S4ST_GUARD_OFF:   // ref: msc script_390: GuardOff; the shield goes down (408: after a perfect shield, the attacks' terms)

@@ -5,6 +5,7 @@
 //
 //   build/core_filepack [DIR]     (default: a fresh directory under $TMPDIR)
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,7 +50,7 @@ static void *reader(void *arg)
         bad += !same(b, n, k);
         free(b);
     }
-    return (void *)bad;
+    return (void *)(intptr_t)bad;   // (via intptr_t: long is 32 bits on Windows)
 }
 
 int main(int argc, char **argv)
@@ -171,7 +172,7 @@ int main(int argc, char **argv)
         b = smfile_read(p, &n);
         CHECK(b && n == 5 && !memcmp(b, "inner", 5));
         free(b);
-        remove(q);
+        CHECK(remove(q) == 0);   // (the pack is still open, kept: removable anyway, on Windows too)
         smfile_forget();
     }
     // a checkout with no pack: loose files as ever
@@ -198,7 +199,7 @@ int main(int argc, char **argv)
         smfile_forget();
         CHECK(sm_cache_file_hash(q, 0x54484D46ull, &hp, &sp) && hp == hl && sp == sl);
         printf("content hash: loose %016llx, packed %016llx\n", (unsigned long long)hl, (unsigned long long)hp);
-        remove(qp);
+        CHECK(remove(qp) == 0);
         rmdir(p);
         smfile_forget();
     }
@@ -211,7 +212,7 @@ int main(int argc, char **argv)
     for (int t = 0; t < 8; t++) {
         void *r;
         pthread_join(th[t], &r);
-        bad += (long)r;
+        bad += (long)(intptr_t)r;
     }
     u64 nl, np, npk;
     smfile_counts(&nl, &np, &npk);

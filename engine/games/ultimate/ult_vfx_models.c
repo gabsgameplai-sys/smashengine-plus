@@ -10,6 +10,7 @@
 #include "sm_world.h"
 #include "ult_acmd.h"
 #include "ult_article.h"
+#include "ult_status.h"
 #include "ult_ft_duckhunt_art_gunman.h"
 #include "ult_article_tier1.h"
 #include "ult_ft_jack_art_fire.h"
@@ -940,6 +941,56 @@ const char *ult_wmodel_script_hand(const char *owner, const char *art)
     return NULL;
 }
 
+// Kazooie in the held Breegull Blaster (PT1230b ULT-BANJO, the playtest of 2026-12-30 note 1; claim ult.buddy.blaster-partner-motion): from
+// special_n_shoot_start (game_specialnstart makes FIGHTER_BUDDY_GENERATE_ARTICLE_PARTNER, fighter/buddy/model/partner) to frame 30 of
+// special_n_shoot_end (game_specialnend removes it) Banjo's body shows no Kazooie: she is the partner article in his arms, and the C++ sets her
+// motion from his. ref: main 13.0.2 FighterSpecializer_Buddy::update_special_n_partner_motion (main+0x895490), called by every SPECIAL_N_SHOOT
+// status of lua2cpp_buddy: the upper-body partial's kind picks it first (special_n_shoot_upper_wait / _fire), else the motion's kind, by the
+// tables below; the article's change_motion starts it from frame 0 on each change, so its frame is the frame of the motion that picked it.
+// The two 32-character partial kinds and the main kinds not in Banjo's motion list are the tables' own (Kirby's copy shares the function).
+// SM_ULT_BUDDY_NOPARTNER=1: as before (not drawn).
+static u64 buddy_partner_kind(u64 k, bool partial)
+{
+    static const struct { u64 from; const char *to; } kPart[] = {
+        { 0x1a5c0b8105ull, "special_n_wait" }, { 0x2011cd1176ull, "special_n_wait" }, { 0x1a793b0b2full, "special_n_fire" }, { 0x2034fd9b5cull, "special_n_fire" },
+    }, kMain[] = {
+        { 0x155fcf4b87ull, "special_n_start" }, { 0x19530b2052ull, "special_n_start" }, { 0x1b8831e5bfull, "special_n_start" }, { 0x1f27fa0b32ull, "special_n_start" },
+        { 0x14719c269aull, "special_n_wait" },  { 0x1a82e0f07bull, "special_n_wait" },
+        { 0x1454acacb0ull, "special_n_fire" },  { 0x1826dc417bull, "special_n_fire" },  { 0x1aa7d07a51ull, "special_n_fire" },  { 0x1e6625bbf8ull, "special_n_fire" },
+        { 0x142c52b038ull, "special_n_turn" },  { 0x185e225df3ull, "special_n_turn" },  { 0x1adf2e66d9ull, "special_n_turn" },  { 0x1e1edba770ull, "special_n_turn" },
+        { 0x14abc1a369ull, "special_n_jump" },  { 0x1a58bd7588ull, "special_n_jump" },
+        { 0x14f7227a73ull, "special_n_fall" },  { 0x1a045eac92ull, "special_n_fall" },
+        { 0x13c442747aull, "special_n_end" },   { 0x17b3c83abcull, "special_n_end" },   { 0x1901e5dd68ull, "special_n_end" },   { 0x1d9539df56ull, "special_n_end" },
+        { 0x1effcaf365ull, "special_n_jump_aerial_f1" }, { 0x24ee9e0902ull, "special_n_jump_aerial_f1" },
+        { 0x1de0b1705dull, NULL }, { 0x23b5404b86ull, NULL },   // (special_air_n_shoot_jump_fire: the partner's 0x13e5d8385c, its fire3 clip)
+    };
+    const u32 n = partial ? sizeof kPart / sizeof *kPart : sizeof kMain / sizeof *kMain;
+    for (u32 i = 0; i < n; i++) {
+        const u64 f = partial ? kPart[i].from : kMain[i].from;
+        const char *t = partial ? kPart[i].to : kMain[i].to;
+        if ((k & 0xFFFFFFFFFFull) == f) return t ? ult_hash40(t) : 0x13e5d8385cull;
+    }
+    return 0;
+}
+
+static u32 buddy_partner(const World *w, const Entity *e, UltWmodelScript *out, u32 n)
+{
+    if (getenv("SM_ULT_BUDDY_NOPARTNER") || n >= 4) return n;
+    const UltExt *x = ult_cext(e);
+    const UltMotionDef *pm = x->part_motion >= 0 && x->part_script != 3 ? ult_motion_def(w, e, x->part_motion) : NULL, *mm = ult_motion_def(w, e, x->motion);
+    u64 k = pm ? buddy_partner_kind(pm->kind, true) : 0;
+    f32 fr = x->part_frame;
+    if (!k && mm) k = buddy_partner_kind(mm->kind, false), fr = x->frame;
+    if (!k) return n;
+    if (k == ult_hash40("special_n_end") && x->frame >= 30.0F) return n;   // (game_specialnend's remove_exist at 30)
+    u32 i = 0;
+    while (i < n && strcmp(out[i].article, "partner")) i++;
+    if (i == n) memset(&out[n++], 0, sizeof *out), strcpy(out[i].article, "partner");
+    out[i].linked = false, out[i].at = 0.0F;
+    out[i].motion = k, out[i].motion_at = x->frame - fr;   // (the draw's frame: owner frame - motion_at)
+    return n;
+}
+
 u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owner, UltWmodelScript out[4])
 {
     static u32 crc[4];
@@ -949,7 +1000,7 @@ u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owne
     }
     if (getenv("SM_ULT_NOSCRIPTART") || ult_kirby_donor(w, e)) return 0;
     const Script *sc = motion_game_script(w, e);
-    if (!sc && strcmp(owner, "luigi")) return 0;   // (Luigi's catch_pull has no script, yet his Poltergust stays: below)
+    if (!sc && strcmp(owner, "luigi") && strcmp(owner, "buddy")) return 0;   // (Luigi's catch_pull has no script, yet his Poltergust stays: below; Kazooie's held Blaster too)
     UltScanArt s;
     memset(&s, 0, sizeof s);
     if (sc) ult_scan_articles(sc->words, sc->nwords, ult_cext(e)->frame, crc, &s, 8);
@@ -992,6 +1043,7 @@ u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owne
             n++;
         }
     }
+    if (!strcmp(owner, "buddy")) n = buddy_partner(w, e, out, n);
     return n;
 }
 
@@ -1030,17 +1082,33 @@ static bool esword_pose(const World *w, const Entity *owner, u64 *kind, f32 *fra
     return true;
 }
 
+// PT1230b (claim ult.master.axe-air-hand): Aymr in Byleth's down air. Its attack_air_lw clip (fighter/master/motion/axe c05attackairlw) keeps the axe's HaveR at
+// the model's origin for the whole move, where its down special's and down smash's clips carry HaveR in his model space (special_lw frame 0: (-1.33, 6.90, -6.46),
+// his own HaveR's place to 0.01): the down air's axe is held, its HaveR on his. Laid out at his feet as the other clips, the axe hung under him whatever his arms
+// did (the playtest of 2026-12-30, byleth-fox 2). SM_ULT_AXE_AIR_FEET=1: as before
+static bool master_axe_in_hand(const Entity *e)
+{
+    static int off = -1;
+    if (off < 0) off = getenv("SM_ULT_AXE_AIR_FEET") != NULL;
+    return !off && e->art.kind == ULT_WK_MASTER_AXE && ult_cart(e)->motion == ult_hash40("attack_air_lw");
+}
+
 bool ult_wmodel_worn_pose(const World *w, const Entity *owner, const Entity *art, u64 *kind, f32 *frame)
 {
     if (!w || !owner || !art || owner->kind != SM_KIND_FIGHTER) return false;
     if (art->art.kind == ULT_WK_EFLAME_ESWORD || art->art.kind == ULT_WK_ELIGHT_ESWORD) return esword_pose(w, owner, kind, frame);
     if (linked_row(art) >= 0) { *kind = ult_cart(art)->motion, *frame = ult_cart(art)->frame; return true; }   // (its own motion: claim ult.model.link-turn)
+    if (master_axe_in_hand(art)) { *kind = ult_cart(art)->motion, *frame = ult_cart(art)->frame; return true; }   // (claim ult.master.axe-air-hand)
     return false;
 }
 
 bool ult_wmodel_worn_now(const Entity *e, UltWmodelWorn *out)
 {
     const s32 k = e->art.kind;
+    if (master_axe_in_hand(e)) {   // (Aymr in Byleth's down air, claim ult.master.axe-air-hand)
+        *out = (UltWmodelWorn){ "axe", "haver", "haver", false, false };   // (its HaveR as the clip poses it, turned half round about z, on his)
+        return true;
+    }
     // the Aegis while held (Pyra's in HAVE: thrown it flies as a model of its own at its place; Mythra's is always held, a Photon Edge clone's in the
     // clone's hand): its HaveR joint on the holder's HaveR (claim ult.eflame.esword-model)
     if ((k == ULT_WK_EFLAME_ESWORD && ult_cart(e)->status == ULT_WS_ESWORD_HAVE) || k == ULT_WK_ELIGHT_ESWORD) {
@@ -1094,6 +1162,48 @@ bool ult_wmodel_worn_now(const Entity *e, UltWmodelWorn *out)
         return true;
     }
     return ult_wmodel_worn(k, out);
+}
+
+bool ult_wmodel_master_prop_follow(const Entity *e)
+{
+    static int off = -1;
+    if (off < 0) off = getenv("SM_ULT_MASTER_PROPSTAY") != NULL;   // (the props drawn where the sim made them, as before)
+    const s32 k = e->art.kind;
+    return !off && (k == ULT_WK_MASTER_SWORD || k == ULT_WK_MASTER_BOW || k == ULT_WK_MASTER_BATON) && ult_cart(e)->status == 0;
+}
+
+// The swordflare script's calls over the frames walked: the last flare on / off and the fade's frame after the last on (ult_script_scan.h)
+typedef struct { u32 crc_vis, crc_fade; f32 on_at, fade_at; bool on, fade; } MasterFlareScan;
+static void master_flare_visit(void *user, const uint32_t *a, uint32_t na, float t)
+{
+    MasterFlareScan *f = user;
+    if (a[1] == f->crc_vis && ult_scan_tag(a, na, 1) == ULT_ARG_HASH40 && ult_scan_val(a, na, 1) == ult_hash40("flare")) {
+        const u64 v = ult_scan_val(a, na, 2);
+        if (v == ult_hash40("flare_on")) f->on = true, f->fade = false, f->on_at = t;
+        else if (v == ult_hash40("flare_off")) f->on = false, f->fade = false;
+    } else if (a[1] == f->crc_fade && f->on) {
+        f->fade = true, f->fade_at = t;
+    }
+}
+
+// fade_out_flare's length is native code (unread): the scripts that turn the glow off after a fade put it 5 frames later (effect_specialhiend: fade 7, off 12;
+// effect_win3: 125 / 127), taken here as a linear fade over 5 frames (tier 2)
+#define MASTER_FLARE_FADE 5.0F
+f32 ult_wmodel_master_flare(const World *w, const Entity *owner, u64 motion, f32 frame)
+{
+    static int off = -1;
+    if (off < 0) off = getenv("SM_ULT_MASTER_NOFLARE") != NULL;
+    const UltChar *c = !off && owner && owner->kind == SM_KIND_FIGHTER && owner->game == SM_GAME_ULTIMATE ? ult_char(w, owner) : NULL;
+    const ScriptId sid = c ? ult_article_effect_script(c, ult_hash40("master_swordflare"), motion) : 0;
+    const Script *sc = sid ? world_script(w, sid) : NULL;
+    if (!sc) return 0.0F;
+    MasterFlareScan f = { ult_crc32("VisibilityModule::set_int64", strlen("VisibilityModule::set_int64")),
+                          ult_crc32("WeaponSpecializer_MasterSwordflare::fade_out_flare", strlen("WeaponSpecializer_MasterSwordflare::fade_out_flare")), 0.0F, 0.0F, false, false };
+    ult_script_scan(sc->words, sc->nwords, frame, master_flare_visit, &f);
+    if (!f.on) return 0.0F;
+    if (!f.fade) return 1.0F;
+    const f32 k = 1.0F - (frame - f.fade_at) / MASTER_FLARE_FADE;
+    return k <= 0.0F ? 0.0F : k > 1.0F ? 1.0F : k;
 }
 
 // Donkey Kong's max face (claim ult.dk.max-face; lua2cpp_donkey): SPECIAL_N_LOOP's main loop, at INT_SPECIAL_N_COUNT = max_charge_frame,

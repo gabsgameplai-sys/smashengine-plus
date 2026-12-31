@@ -144,11 +144,14 @@ static f32 walk_motion_rate(World *w, Entity *e, s32 kind, f32 s, const s32 *k)
     return r > mx ? mx : r;
 }
 
-// ref: msc script_768 (init) / 770 (exec)
+// ref: msc script_768 (init) / 770 (exec). Under Greninja's Shadow Sneak hold his walk's params read 0.6 of themselves (the max, the
+// acceleration's mul and add): the init's fraction and ratio come from 0.6 x the max, the exec's brake is the friction over it; the walk out of a
+// turn under the hold then starts at the game's rate 1.573 (sp_gekkouga_s_hold_turn 403; ours was 0.618), claim sm4sh.gekkouga.sneak-turn-walk
+static f32 gekkouga_sneak_run_mul(World *w, Entity *e);
 void sm4sh_walk_init_with(World *w, Entity *e, const s32 *k)
 {
     Sm4shExt *x = sm4sh_ext(e);
-    speed_init(w, e, k[2], fp(w, e, SM4SH_FP_WALK_MAX));
+    speed_init(w, e, k[2], fp(w, e, SM4SH_FP_WALK_MAX) * gekkouga_sneak_run_mul(w, e));
     f32 s = sm_absf(x->sf[WF_SPEED]);
     s32 kind = walk_motion_kind(w, e, s, k);
     sm4sh_change_motion(w, e, kind, 0.0F, walk_motion_rate(w, e, kind, s, k));
@@ -179,8 +182,9 @@ static void walk_init(World *w, Entity *e)
 void sm4sh_walk_exec_with(World *w, Entity *e, const s32 *k)
 {
     Sm4shExt *x = sm4sh_ext(e);
-    x->sf[WF_SPEED] = calc_walk_speed(w, e, x->sf[WF_SPEED], fp(w, e, SM4SH_FP_WALK_MAX), fp(w, e, SM4SH_FP_WALK_ACCEL_MUL),
-                                      fp(w, e, SM4SH_FP_WALK_ACCEL_ADD), cp(w, e, SM4SH_CP_WALK_ACCEL_K));
+    const f32 hm = gekkouga_sneak_run_mul(w, e);   // (the Shadow Sneak hold's 0.6 on his walk's params, as in the init)
+    x->sf[WF_SPEED] = calc_walk_speed(w, e, x->sf[WF_SPEED], fp(w, e, SM4SH_FP_WALK_MAX) * hm, fp(w, e, SM4SH_FP_WALK_ACCEL_MUL) * hm,
+                                      fp(w, e, SM4SH_FP_WALK_ACCEL_ADD) * hm, cp(w, e, SM4SH_CP_WALK_ACCEL_K));
     f32 s = sm_absf(x->sf[WF_SPEED]);
     // ref: msc script_771: while the motion blend is under way the class stays (Mario's walk out of a
     // turn stays WalkSlow, at rates past 2, until the 6-frame blend ends)
@@ -199,7 +203,8 @@ void sm4sh_walk_exec_with(World *w, Entity *e, const s32 *k)
         // sm4sh.motion.walk-class-blend; here the change is outright. A blend of the old pose frozen at the change
         // was tried and was worse on movement_mario and edges_mario: the second motion's source is not known)
         sm4sh_change_motion_ex(w, e, kind, frame, rate, false);
-        x->sf[WF_HOLD] = nm && nm->blend > 1 ? (f32)(nm->blend - 1) : 0.0F;
+        // (held blend - 2 ticks: WalkMiddle -> WalkFast at 414 after the change at 409, sp_gekkouga_s_hold_turn; claim sm4sh.walk.class-hold)
+        x->sf[WF_HOLD] = nm && nm->blend > 2 ? (f32)(nm->blend - 2) : 0.0F;
         x->motion_changed = 0;
     }
     x->rate = rate;
@@ -299,6 +304,7 @@ static bool gekkouga_sneak_on(World *w, Entity *e)
 static f32 gekkouga_sneak_run_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.6F : 1.0F; }
 f32 sm4sh_gekkouga_sneak_walk_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.75F : 1.0F; }
 f32 sm4sh_gekkouga_sneak_air_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.5F : 1.0F; }
+f32 sm4sh_gekkouga_sneak_turn_mul(World *w, Entity *e) { return gekkouga_sneak_run_mul(w, e); }
 
 static void run_brake_exec(World *w, Entity *e)
 {
@@ -1180,6 +1186,10 @@ static bool gekkouga_sneak(World *w, Entity *e)
         }
     }
     // (the terms its flag shuts: the attacks, the specials, the jumps, the dash; the walk, the turn and the squat stay)
+    // ref: gekkouga.mscsb script_2378's tail, each tick the flag is up: in a Turn (status 6) or a Turn Dash (7) it takes flag 0x2100000D down, the
+    // dash the turn's exec made due (script_760), so the turn's main (script_725 / 727) doesn't go on into a Dash: he turns and walks, never dashes,
+    // while he holds the button (playtest 2026-12-30 15:24 note 3: our Turn dashed at 5679 and ran under the hold)
+    if (st == S4ST_TURN || st == S4ST_TURN_DASH) sm4sh_sflag_set(x, S4_SF_0D, false);
     x->pad.cmd &= ~(u32)(S4_CMD_TURN_DASH | S4_CMD_DASH | S4_CMD_JUMP_BUTTON | S4_CMD_JUMP | S4_CMD_ATTACK_N | S4_CMD_ATTACK_S4 | S4_CMD_CATCH |
                          S4_CMD_ATTACK_S3 | S4_CMD_ATTACK_HI3 | S4_CMD_ATTACK_LW3 | S4_CMD_ATTACK_HI4 | S4_CMD_ATTACK_LW4 | S4_CMD_ATTACK_AIR |
                          S4_CMD_SPECIAL_N | S4_CMD_SPECIAL_S | S4_CMD_SPECIAL_HI | S4_CMD_SPECIAL_LW);

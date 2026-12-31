@@ -3037,7 +3037,7 @@ void ult_change_kinetic(World *w, Entity *e, s32 type)
         break;
     case 24: { // MOTION_CLIFF_ROBBED: pushed off (common status_CliffRobbed's add_speed), falling
         f32 lr = (f32)e->posture.facing;
-        bool lua = ult_lua_common_has(w, e, UST_CLIFF_ROBBED);   // (interpreted: the status's own add_speed gives the push)
+        bool lua = ult_lua_common_has(w, e, UST_CLIFF_ROBBED) && ult_lua_owns(w, e, UST_CLIFF_ROBBED);   // (interpreted: the status's own add_speed gives the push; Steve's hand port, out of the interpreter's scope, gets it here)
         gravity_setup(w, e, GRAV_GRAVITY, lua ? 0.0F : ult_cp(w, e, "cliff_robbed_speed_y") * ult_fp(w, e, "air_accel_y"));
         control_setup(w, e, CTRL_FALL_ADJUST, lua ? 0.0F : -lr * ult_cp(w, e, "cliff_robbed_speed_x"), 0.0F);
         motion_setup(w, e, MOT_AIR_TRANS, 0.0F, 0.0F);

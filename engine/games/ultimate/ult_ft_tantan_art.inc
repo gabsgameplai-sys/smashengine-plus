@@ -142,6 +142,25 @@ static Entity *tm_find(World *w, const Entity *e, bool want_spiral)
     return NULL;
 }
 
+// the other article of an arm's pair (ult_ft_tantan_art.h)
+const Entity *ult_tantan_pair(const World *w, const Entity *e, bool *right)
+{
+    if (!e || e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || !(tms_kind(e->art.kind) || tmp_kind(e->art.kind))) return NULL;
+    const UltArticle *a = ult_cart(e);
+    const bool rope = tms_kind(e->art.kind), grab = TM_REGIME(a) == 5;
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *x = &w->entities[i];
+        if (x == e || x->kind != SM_KIND_ARTICLE || x->game != SM_GAME_ULTIMATE || ult_cart(x)->ended || x->art.spawner != e->art.spawner) continue;
+        if (rope ? !tmp_kind(x->art.kind) : !tms_kind(x->art.kind)) continue;
+        const UltArticle *b = ult_cart(x);
+        if (grab ? TM_REGIME(b) == 5 && b->pkw[3] == (a->pkw[3] ^ 1) : TM_REGIME(b) != 5 && x->art.id == (u32)TM_PAIR(a)) {
+            if (right) *right = (rope ? e : x)->art.kind == ULT_WK_TANTAN_SPIRALRIGHT;
+            return x;
+        }
+    }
+    return NULL;
+}
+
 // the rope's root: a joint of the owner's upper body
 static Vec3 tm_root(World *w, const Entity *owner, bool right)
 {
@@ -527,8 +546,21 @@ static void tm_move(World *w, Entity *e)
         Entity *s = tm_find(w, e, true);
         if (!s) return;
         f32 lr = (f32)e->posture.facing;
+        const f32 ox = e->posture.pos.x;
         if (TM_REGIME(a) == 3 && TM_L_HIT(a)) e->posture.pos.x = TM_L_HELD(a) - lr * tm_dist(e);   // (held at the place of the hit, in the world: the rope's root moves on)
         else e->posture.pos.x = (TM_REGIME(a) == 3 ? a->pkf[5] : s->posture.pos.x) + lr * tm_dist(e);   // (the left fist counts from the rope's root of the record it was made in: 577 .. 580 of sp_tantan_fsmash_hit, claim ult.tantan.punch1-hit)
+        // PT1230b ULT-MINMIN (claim ult.tantan.fist-air-sink): in the air the fist sinks with her, 0.9 of her own fall each record (sp_tantan_w48c_air1 1583 .. 1597, sp_tantan_air
+        // 563 .. 571, sp_tantan_w45b_air 365 .. 377: 0.900 of the fighter's step from her second record on), and BACK takes it home along the line to the rope's root (the game's
+        // 1610 .. 1612 of _air1: 0.17 down for each unit across). Ours flew it on at the height it was made at: an aerial's fist hit up to 16 units above the game's by the landing
+        // (the playtest of 2026-12-30, minmin-fox 6: "check her range")
+        if (own->situation == SM_AIR && a->born != w->tick && a->status == ULT_WS_TM_PUNCH_SHOOT) a->pkf[6] += 0.9F * (own->posture.pos.y - own->posture.pos_prev.y);
+        if (a->status == ULT_WS_TM_PUNCH_BACK) {
+            const f32 px = ox - s->posture.pos_prev.x, nx = e->posture.pos.x - s->posture.pos.x;
+            if (px * px > 1e-4F) {
+                const f32 rt = (nx < 0.0F ? -nx : nx) / (px < 0.0F ? -px : px);
+                a->pkf[6] = s->posture.pos.y + (a->pkf[6] - s->posture.pos_prev.y) * (rt < 1.0F ? rt : 1.0F);
+            }
+        }
         e->posture.pos.y = a->pkf[6];   // (the fist flies at the height of the rope root of the record it was made in: sp_tantan_swap 578 .. 583, claim ult.tantan.rope-root)
     }
 }

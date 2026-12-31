@@ -174,6 +174,7 @@ typedef struct Opts {
     char fighter2[NPORTS][32];
     s32 kind2[NPORTS], pgame2[NPORTS];
     char stage2[48];
+    bool entry;                            // a script's "entry": the entrances and the countdown played, as the session starts a match (idle_ko)
     bool hnh_flip, hnh_entry;              // the homes flipped (B, A, B, A: a script's "hnh_homes_flipped", the session's lone player in slot 2)
     s32 stage2_game, stage2_idx;
 } Opts;
@@ -2721,6 +2722,8 @@ static bool drive(Sim *s, long t, SmPad *pads)
 //   hnh_dormant_holds  a dormant body still holds a fighter (its game's holding link), or a hold across games
 //                      (World.xholds) names a dormant body as holder or held
 //   hnh_holds_dormant  a fighter in play holds a body that has gone dormant
+//   hnh_own_hit        a hit on a body by an article or item of the same player's other body
+//   hnh_slept_holding  a body went dormant with an item or article still in its hand (SplitRules.holds; the swap lets it go)
 //   hnh_dormant_hit    a hit whose attacker or victim is a dormant body
 //   hnh_wake_hitbox    a woken body, free (standing, walking, falling ...) 2 to 30 ticks after its wake, with a hitbox out
 //   hnh_side_changed   a body's side (Entity.side) changed: a body lives on its own half's stage for good
@@ -3141,9 +3144,56 @@ static const char *body_name(const World *w, const Entity *e)
     return o;
 }
 
+// idle_ko (a script with "entry", not a split's: hnh_idle_ko is that one's): a player KO'd with no input for IDLE_KO_TICKS and no hit
+// for HNH_IDLE_HIT_TICKS, nothing placed either: a fighter that dies by itself as it comes in or stands idle (SSB64's Mario through
+// Ultimate's Final Destination in his entrance, playtest 2026-12-30; tools/spawn_sweep.py sweeps every stage for it)
+#define IDLE_KO_TICKS 240
+static long s_ein[NPORTS], s_ehit[NPORTS];
+static u16 s_ekos[NPORTS];
+static void entry_oracles(World *w, long t, const SmPad *pads)
+{
+    if (!O.entry || O.hnh) return;
+    if (t == 0)
+        for (s32 p = 0; p < NPORTS; p++) s_ein[p] = s_ehit[p] = -1000, s_ekos[p] = 0;
+    const HitLog *hl = &w->hitlog;
+    for (u32 i = 0; i < (hl->n < SM_HIT_EVENTS ? hl->n : SM_HIT_EVENTS); i++) {
+        const HitEvent *ev = &hl->ev[i];
+        const Entity *vic = ev->victim >= 0 && ev->victim < w->nentities ? &w->entities[ev->victim] : NULL;
+        if (vic && vic->kind == SM_KIND_FIGHTER && vic->fighter.port >= 0 && vic->fighter.port < NPORTS) s_ehit[vic->fighter.port] = t;
+    }
+    for (s32 p = 0; p < s_np && p < NPORTS; p++) {
+        if (!fz_pad_eq(&pads[p], &(SmPad){ 0 })) s_ein[p] = t;
+        if (w->rules.kos[p] == s_ekos[p]) continue;
+        s_ekos[p] = w->rules.kos[p];
+        const Entity *e = active(w, p);
+        if (t - s_ein[p] > IDLE_KO_TICKS && t - s_ehit[p] > HNH_IDLE_HIT_TICKS && (s_place_tick < 0 || t - s_place_tick > IDLE_KO_TICKS))
+            find(w, t, "idle_ko", e && e->kind == SM_KIND_FIGHTER ? e : NULL, "", "KO'd with no input for %ld ticks and no hit for %ld",
+                 t - s_ein[p] > t ? t : t - s_ein[p], t - s_ehit[p] > t ? t : t - s_ehit[p]);
+    }
+}
+
 static void hnh_oracles(World *w, long t)
 {
     if (!O.hnh || !w->split.on) return;
+    {   // $SMFUZZ_HNH_TRACE=N: every N ticks, each body and article (debugging a script; nothing else reads it)
+        static long every = -1;
+        if (every < 0) every = getenv("SMFUZZ_HNH_TRACE") ? atol(getenv("SMFUZZ_HNH_TRACE")) : 0;
+        if (every > 0 && t % every == 0) {
+            printf("t %ld line %.1f\n", t, (double)w->split.line);
+            for (s32 i = 0; i < w->nentities; i++) {
+                const Entity *e = &w->entities[i];
+                if (e->kind == SM_KIND_FIGHTER || e->kind == SM_KIND_DORMANT)
+                    printf("  %d %s p%d side %u %s pos %.2f %.2f class %s (%s) holds %d pending %u\n", i, e->kind == SM_KIND_FIGHTER ? "body" : "dorm", e->fighter.port, e->side,
+                           body_name(w, e), (double)e->posture.pos.x, (double)e->posture.pos.y, split_class_name(klass_of(w, e)), status_name(w, e), split_holds(w, e),
+                           e->fighter.port >= 0 && e->fighter.port < SM_SPLIT_PORTS ? w->split.pending[e->fighter.port] : 0);
+                else if (e->kind == SM_KIND_ARTICLE || e->kind == SM_KIND_ITEM) {
+                    const Entity *of = owner_fighter(w, e);
+                    printf("  %d art kind %d side %u owner %d pos %.2f %.2f hitbox %d\n", i, e->kind == SM_KIND_ARTICLE ? e->art.kind : e->sm.id, e->side,
+                           of ? entity_index(w, of) : -1, (double)e->posture.pos.x, (double)e->posture.pos.y, any_hitbox(e));
+                }
+            }
+        }
+    }
     // the softlock count is the active body's: it starts again when the player swaps to its twin (the old body's stall isn't the
     // new one's) and on any tick the body is free, not only on the probes' (every 60 ticks): FUZZ-HNH's Brawl Sonic "softlock"
     // was Ike's shield break and dizziness (Shield_Break_Fly .. Furafura_End, ~520 ticks) carried over the swap to Sonic,
@@ -3170,6 +3220,12 @@ static void hnh_oracles(World *w, long t)
         if (vic && (vic->kind == SM_KIND_FIGHTER || vic->kind == SM_KIND_DORMANT) && vic->fighter.port >= 0 && vic->fighter.port < NPORTS) s_hhit[vic->fighter.port] = t;
         if (vic && vic->kind == SM_KIND_DORMANT && s_htr[ev->victim].kind_prev == SM_KIND_DORMANT)
             find(w, t, "hnh_dormant_hit", atk && atk->kind == SM_KIND_FIGHTER ? atk : NULL, "victim", "a hit (event kind %u) on a dormant body (entity %d)", ev->kind, ev->victim);
+        if (atk && (atk->kind == SM_KIND_ARTICLE || atk->kind == SM_KIND_ITEM) && vic && vic->kind == SM_KIND_FIGHTER && ev->kind != SM_HEV_DAMAGE) {
+            const Entity *of = owner_fighter(w, atk);   // (a player's own things never hit its other body: sm_hit.c)
+            if (of && of != vic && of->fighter.port == vic->fighter.port)
+                find(w, t, "hnh_own_hit", vic, atk->kind == SM_KIND_ARTICLE ? "article" : "item", "hit by an object of the player's other body (kind %d)",
+                     atk->kind == SM_KIND_ARTICLE ? atk->art.kind : atk->sm.id);
+        }
         if (atk && (atk->kind == SM_KIND_ARTICLE || atk->kind == SM_KIND_ITEM)) {
             const Entity *of = owner_fighter(w, atk);
             if (of && of->kind == SM_KIND_DORMANT && t - s_htr[entity_index(w, of)].slept_t >= HNH_ARTICLE_TICKS)
@@ -3221,6 +3277,8 @@ static void hnh_oracles(World *w, long t)
                     find(w, t, "hnh_slept_locked", NULL, what, "went dormant in a locked state (class %s)", split_class_name(c));
                 s32 v = holding_of(w, e);
                 if (v >= 0) find(w, t, "hnh_dormant_holds", NULL, what, "went dormant holding entity %d", v);
+                // (its held item is let go first, SplitRules.release: else it hangs at a hand that no longer moves, its hits live)
+                if (split_holds(w, e)) find(w, t, "hnh_slept_holding", NULL, what, "went dormant with an item in its hand");
             }
             ht->kind_prev = e->kind;
             ht->special_since = -1;
@@ -3375,6 +3433,7 @@ static bool start(Sim *s, u32 seed)
         return false;
     }
     sim_rules_enable(s, 99);
+    if (O.entry) sim_countdown_enable(s);
     s->world.rules.items = O.items;   // (the spawners read it at their first step)
     if (O.ncycle && !sim_cycle_enable(s, O.ncycle + 1, O.cycle_every, O.cycle_defer)) {
         fprintf(stderr, "smfuzz: the stage cycle didn't start\n");
@@ -3633,6 +3692,7 @@ static int fuzz_seed(u32 seed)
         oracles(&S.world, t);
         ix_oracles(&S.world, t);
         hnh_oracles(&S.world, t);
+        entry_oracles(&S.world, t, pads);
         ua_tick(&S.world, t);
         if (t % 30 == 29) stage_info(&S.world, NULL);   // (a moving stage: its main floor and platforms where they are now)
         if (!O.hnh) cam_oracles(&S.world, t);   // (a split's camera is the generic framing of both stages, not a game's: §11)
@@ -3696,6 +3756,8 @@ static bool script_load(const char *path, FzScript *s, u32 *seed, s32 *opp, long
             snprintf(O.fighter[1], sizeof O.fighter[1], "%s", b);
         } else if (!strncmp(ln, "hnh_homes_flipped", 17)) {   // (a hand-written script's: side A's players at the odd ports)
             O.hnh_flip = true;
+        } else if (!strncmp(ln, "entry", 5) && (ln[5] == '\n' || ln[5] == '\r' || ln[5] == 0 || ln[5] == ' ')) {   // (the entrances and the countdown)
+            O.entry = true;
         } else if (!strncmp(ln, "hnh_entry", 9)) {   // (... the entrances and the countdown played, as the session starts a match)
             O.hnh_entry = true;
         } else if (sscanf(ln, "stage2 %47s", a) == 1) {   // (before "stage": its pattern reads "stage2 X" as stage "2")
@@ -3786,6 +3848,7 @@ static long replay(const FzScript *sc, long until)
         oracles(&S.world, t);
         ix_oracles(&S.world, t);
         hnh_oracles(&S.world, t);
+        entry_oracles(&S.world, t, &sc->pad[t * NPORTS]);
         ua_tick(&S.world, t);
         if (t % 30 == 29) stage_info(&S.world, NULL);   // (a moving stage: its main floor and platforms where they are now)
         if (!O.hnh) cam_oracles(&S.world, t);
@@ -4049,6 +4112,7 @@ static int hnh_refused(const char *list)
 }
 
 #include "hnh_spawn.inc"
+#include "xg_spawn.inc"
 
 static int usage(void)
 {
@@ -4062,6 +4126,7 @@ static int usage(void)
                     "       smfuzz --list-stages GAME\n"
                     "       smfuzz " GAMEDATA_USAGE " --hnh-spawn GAME[,GAME|all] [--ref GAME:STAGE] [--self] [--only GAME:STAGE,..] [--ticks T] [--resp T]\n"
                     "              [--shard I/N] [--expect-clean] [--quiet]   (the Half n Half spawn sweep: docs/FUZZ.md §11)\n"
+                    "       smfuzz " GAMEDATA_USAGE " --spawn-sweep PLAN|- [--after T]   (the match-start sweep: docs/FUZZ.md, tools/spawn_sweep.py)\n"
                     "       smfuzz " GAMEDATA_USAGE " --replay SCRIPT [--until T] [--shrink ORACLE:STATUS --write OUT]\n");
     return 2;
 }
@@ -4083,6 +4148,8 @@ int main(int argc, char **argv)
     memset(&gp, 0, sizeof gp);
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--hnh-spawn")) return hnh_spawn_main(argc, argv, &gp);
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--spawn-sweep")) return spawn_sweep_main(argc, argv, &gp);
     const char *game = NULL;
     for (int i = 1; i < argc; i++) {
         if (gamedata_arg(&gp, argc, argv, &i)) continue;

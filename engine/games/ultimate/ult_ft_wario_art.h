@@ -17,3 +17,5 @@ enum {
 };
 // The fighter entered a status (ult_change_status): Wario's SPECIAL_S goes on to START at once (the game's native code; claim ult.wario.special-s-start), and his bike follows his statuses.
 void ult_bike_fighter_status(World *w, Entity *owner, s32 status);
+// Wario's frame: the interval before his next bike (claim ult.wario.bike-interval)
+void ult_bike_owner_frame(World *w, Entity *owner);

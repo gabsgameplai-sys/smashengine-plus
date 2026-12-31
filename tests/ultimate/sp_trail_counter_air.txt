@@ -1,0 +1,14 @@
+# trail (Sora): a dash at Fox, a jump and Counterattack low in the air (down B four ticks after leaving the floor) while Fox jabs (port 1, A). Final Destination, items off. PT1230b (ULT-SORA).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_counter_air.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+332 0 X 0 0
+334 0 - 0 0
+339 0 B 0 -1
+341 0 - 0 0
+349 1 A 0 0
+351 1 - 0 0

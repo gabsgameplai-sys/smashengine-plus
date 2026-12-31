@@ -1,0 +1,14 @@
+# Bayonetta hit out of her up smash (S4-BAYO2): Fox runs in and stops against her, she up-smashes at 601 and his jab meets her at 607,
+# the tick her Wicked Weave arm is made: the arm ends, held on its frame through her hitlag, and is gone at 613, the tick after it (sm4sh_weapon.c
+# limb_act); before S4-BAYO2 ours played it out and its boxes hit him. Also the reference for her suit's return when the smash is cut (tools/sidebyside.py).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_bayonetta_smash_hit.txt out.jsonl --ticks 700
+fighters bayonetta fox
+stage end
+items off
+
+500 1 - -1 0
+540 1 - 0 0
+601 0 A 0 1
+603 0 - 0 0
+606 1 A 0 0
+608 1 - 0 0

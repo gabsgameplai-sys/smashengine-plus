@@ -169,13 +169,12 @@ def cmd_media(media_root, data):
             continue
         if rel.startswith(WEEB + "/"):
             continue   # (below: the files its tables name)
-        for s in (os.path.join(media_root, NIGHT_DIR, rel), os.path.join(src, rel)):   # (the night pack's folder first)
+        # (both places: a folder can be split between them, as menu_music is: the day songs in data/, the night ones in
+        #  data_night/. data/'s first, so the night pack's copy of a file in both wins. Taking only the first found left the
+        #  day menu songs out of the 0.4.0 bundle.)
+        for s, tag in ((os.path.join(src, rel), rel), (os.path.join(media_root, NIGHT_DIR, rel), NIGHT_DIR + "/" + rel)):
             if os.path.isdir(s):
-                add(rel, *copy_tree(s, os.path.join(data, rel)))
-                break
-    nm = os.path.join(media_root, NIGHT_DIR, "menu_music")   # (the night menu songs where the night pack keeps them)
-    if os.path.isdir(nm):
-        add(NIGHT_DIR + "/menu_music", *copy_tree(nm, os.path.join(data, "menu_music")))
+                add(tag, *copy_tree(s, os.path.join(data, rel)))
     wm = os.path.join(media_root, NIGHT_DIR, WEEB, "media")
     if not os.path.isdir(wm):
         wm = os.path.join(src, WEEB, "media")

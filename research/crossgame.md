@@ -940,6 +940,13 @@ cannon and Klaptrap, Brawl's Yoshi's Island tilt and Lylat sway, SSB64's hazards
   the stage's game (Melee: `melee_ground_contact`, e.g. Kongo's plank kick on a landing), through the view.
 - **Revivals start inside the stage** (`xg_revival_rise`): on another game's stage a revival that comes down from above starts
   no higher than the stage's camera top nor 20 canonical units under the blast top.
+- **Start points onto their floor** (`sm_sim.c` `start_at`, 2026-12-30): another game's start point read in a fighter's units can
+  sit a hair under its floor (Ultimate's Final Destination and most of its Omega forms: the floor 0.00027 over the points, 0.008 in
+  SSB64's units). SSB64's spawn projects only at or under the point (`mpCollisionCheckProjectFloor`), found nothing, and every SSB64
+  fighter fell through the stage as its entrance ended. A point under a floor by less than 1 canonical unit now starts 0.01 over it;
+  a game's own stage is left alone. SSB64's spawn also grounds only on a floor within 300 of the point (`ftManagerMakeFighter`), so
+  Corneria's high points no longer put its fighters on lines under the blast zone. `tools/spawn_sweep.py` (docs/FUZZ.md §12) checks
+  every fighter on every stage in its entrance and first seconds.
 - **A stop doesn't detach a rider** (Smash 4, Ultimate; claims `sm4sh.ground.stop-carry`, `ult.ground.stop-carry`, unverified).
   Brawl's hitlag on a moving floor still drifts off its surface by up to ~4 units for a few ticks.
 - **A held ledge moves with its floor** (Brawl's and Smash 4's `cliff_pos` take the ledge's carry each frame); untested in a
@@ -1009,6 +1016,7 @@ per percent point), clamp (20 %), ease (8/256 of the gap a tick), band half-widt
 5. **The twin while dormant is not simulated**: it keeps the state it had; what the picture shows of it is a puppet (18.5).
 6. **Camera.** One generic camera frames both fighters and the union of the two stages; a game's own camera is off.
 7. **Projectiles and articles** belong to the body that spawned them and keep their game; a dormant body's articles are kept.
+   An item in the hand is let go as the body goes to sleep, and a player's things never hit its other body (§18.16).
    Runtime pieces (§15) collide for every body of both sides.
 
 ### 18.4 The Falcon Dive case
@@ -1170,6 +1178,44 @@ floor's lines import as ceilings), Ultimate Town and City's revival (a travellin
 A split body's panel art (stock icons, portrait, emblem) and costume go by the body's side, not its body index
 (`fsession_split_pick`), so a second, fourth, ... player's leading body (its second pick) shows its own fighter. Presentation
 only; `frontend_split` checks every body of every Half n Half session.
+
+### 18.16 What a player carries across the line: held items, vehicles, other articles
+
+Tier "Ours" (the original games have no second body). The rule, by what the object is to its owner:
+
+- **An item in the hand is dropped** as the body goes to sleep: a picked-up or pulled item (Young Link's bomb, Diddy Kong's banana,
+  Peach's turnip, a match item). Each game lets go of it as its own drop does, with no speed of its own (`SplitRules.release`: SSB64's
+  ftSetupDropItem, Melee's Item_8026ABD8 place, Brawl's ground down throw's drop at the feet or, in the air, a throw with no throw row,
+  Smash 4's and Ultimate's Z-drop). The item keeps its game, side, owner, timers and hits, and lives on by its game's rules from there (a
+  turnip that lands ends, a bomb's fuse runs). Before: it stayed in the sleeping body's hand, frozen where the hand was, its hits live
+  (a bomb went off there), and snapped back to the hand when the body woke wherever it was (the player's report, 2026-12-30). Neither
+  carrying it over (no game has the other's item) nor removing it (a thrown-away bomb would vanish) keeps what the player did; a drop
+  does (the item stays where the player let it go, still theirs). `split_swap_to` calls it, so a to-the-beat match's change of
+  fighter (§20) and a video-mask stage's (§21, `sm_vmask.c`) drop too; a hybrid's (§19) donor bodies keep theirs (§19.8).
+- **A player's things never hit its other body** (`hit_other_body_object`, sm_hit.c: in `hit_detect_victim` and in the games' own
+  article detections, Brawl's `art_vs_fighter`, Melee's items, SSB64's weapons): an article or item whose owner (up its owner chain)
+  is a body of the victim's player asleep or on the other side, other than the victim itself, passes through it (a partner in play
+  beside its leader, the Ice Climbers' Nana, stays its game's own rule). The owner's game's own rule for its things can't
+  see a body across the line (another game's entity, or its own game's with the owner asleep): the dropped banana slipped the
+  player's own twin the tick it woke on it, and with same-game pairs a sleeping body's articles hit the player's other body of
+  the same game (Brawl Ness and Ness, Melee Link and Marth, SSB64 Link and Kirby: the fuzzer's `hnh_own_hit`, before). A body's own items hitting the body itself (a bomb's blast) stay its game's business.
+- **A vehicle is a special: it keeps its rider**. Steve's Minecart and Wario's Bike (Ultimate; Brawl's Wario Bike the same) are their
+  fighter's special statuses, locked by rule 2, so the rider stays itself past the line, riding its own stage's floor (rule 3), and
+  swaps the moment it leaves the vehicle into a swappable state (jumping off, falling off, a hit's hitstun). Intended: the vehicle is
+  the special's article and its rider's statuses, with no equivalent in another game; a swap mid-ride would need the other game's
+  fighter to drive another game's cart. The empty vehicle stays the sleeping body's article (rule 7): it drives on, or lies where it
+  was left, on its own stage. Jumping out of the Minecart is refused for the first 90 ticks of the drive in every mode (the game's own
+  rule, claim ult.pickel.cart-jump-disable); the Bike's escape has no such wait. Both jumps work on either half (`smfuzz` scripts,
+  below).
+- **Every other article flies on** (rule 7): a thrown bomb, a projectile, a boomerang, a placed trap, a cart driving on empty.
+
+Verification: two oracles of the fuzzer's family (docs/FUZZ.md §11): `hnh_slept_holding` (a body went dormant with something still in
+its hand: `SplitRules.holds`) and `hnh_own_hit` (a hit on a body by an object of its player's other body). The repro scripts
+`tests/fuzz/ultimate/hnh_younglink_bomb_carry.txt` and `tests/fuzz/brawl/hnh_diddy_banana_carry.txt` carry the item over the line (both
+oracles fired on them before), and `tests/fuzz/ultimate/hnh_pickel_cart_cross.txt` / `hnh_wario_bike_cross.txt` ride the vehicle over
+and jump out on the other half (no swap while riding: `hnh_slept_locked`). Every game's held item was checked the same way by hand
+(SSB64 Link's bomb, Melee and Smash 4 Peach's turnip, Smash 4 Link's bomb, Brawl Link's bomb and Peach's turnip, Ultimate Link's and
+Peach's): `hnh_slept_holding` before, nothing after.
 
 ## 19. Hybrid fighters: one player, a move from another fighter
 

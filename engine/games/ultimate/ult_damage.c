@@ -1359,6 +1359,10 @@ static void apply_hit(World *w, Entity *e, const UltHitIn *in, s8 hitbox, s8 hur
         ev->launch = (Vec2){ l->speed[0], l->speed[1] };
         ev->hitlag = x->elec_stop ? 0 : x->stop_damage;
         ev->hitlag_attacker = l->hitstop > 0 ? l->hitstop - 1 : 0;
+        if (ai >= 0 && ai < w->nentities && w->entities[ai].kind == SM_KIND_FIGHTER && l->hitstop > 0) {   // (Hero's side special scales his own stop: the event's too, 2 for the Zap at 316 of sp_brave_pt_s2; claim ult.brave.zap-stop)
+            const f32 hm = ult_brave_hit_stop_mul(w, &w->entities[ai]);
+            if (hm != 1.0F) { const s32 an = (s32)((f32)l->hitstop * hm); ev->hitlag_attacker = an > 0 ? an - 1 : 0; }
+        }
         if (source == SM_HSRC_HIT && in->paralyze && !in->no_hitlag && ai >= 0 && ai < w->nentities && w->entities[ai].kind == SM_KIND_FIGHTER && w->entities[ai].game == SM_GAME_ULTIMATE && !strcmp(ult_char(w, &w->entities[ai])->base.name, "demon")) {
             s32 an = hitstop_frames(w, e, dealt, in->hitlag_mul);   // (Kazuya's own stop: the plain formula at the box's mul, not the victim's paralysis stop; ult.demon.step-hitlag-data)
             ev->hitlag_attacker = an > 0 ? an - 1 : 0;
@@ -1627,7 +1631,7 @@ static void resolve_attacker(World *w, Entity *e, HitCtx *c)
         const Hitbox *hb = via ? &art->hit.hb[ev->hitbox] : &e->hit.hb[ev->hitbox];
         // Little Mac's Slip Counter (a counter that stops only the attacker): the stop is a plain hit's, not a shield's (Fox's jab 13 ticks, 8 on a shield; claim ult.counter.slip-stop)
         bool slip = ev->mute == 2 && ev->victim >= 0 && (ult_vl_has(w, &w->entities[ev->victim], "param_special_lw", "special_lw_counter_speed_x_") ||
-                    !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "edge") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "shulk") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "kamui") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "lucario"));   // (Double Team too: Fox's jab 12, sp_lucario_pt_counter 329)   // (Sephiroth's Scintilla: the attacker's stop is a plain hit's too, Fox's jab 12 ticks against the counter's 20: sp_edge_ctr_d 351; claim ult.edge.scintilla-counter)
+                    !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "edge") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "shulk") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "kamui") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "lucario") || !strcmp(ult_char(w, &w->entities[ev->victim])->base.name, "trail"));   // (Double Team too: Fox's jab 12, sp_lucario_pt_counter 329)   // (Sephiroth's Scintilla: the attacker's stop is a plain hit's too, Fox's jab 12 ticks against the counter's 20: sp_edge_ctr_d 351; claim ult.edge.scintilla-counter)
         bool shd = ev->kind == SM_HEV_SHIELD && !slip;
         f32 dealt = ult_stale_damage(w, e, hb, shd);
         if (ev->victim >= 0 && ev->victim < w->nentities) dealt *= ult_shulk_taken_mul(w, &w->entities[ev->victim]);
@@ -1678,8 +1682,9 @@ static void resolve_attacker(World *w, Entity *e, HitCtx *c)
     }
     if (!used && !xg_c) return;
     if (xg_c && xg_hs > best) best = xg_hs;
+    if (used && !used_via && best > 0) best = (s32)((f32)best * ult_brave_hit_stop_mul(w, e));   // (Zap / Zapple / Kazap: Hero's own stop scaled, claim ult.brave.zap-stop)
     x->inflicted = (used ? shield : xg_c == SM_XC_SHIELD) ? 2 : 1;   // (2: the contact was a shield; its stop holds the attacker's depth, claim ult.hit.stop-jostle-shield)
-    if (used && !ignored) (void)ult_lua_check_attack(w, e, shield);   // (the status's CHECK_ATTACK line, ult.lua.check-attack)
+    if (used && !ignored && !ult_brave_check_attack(w, e, used_vic, shield)) (void)ult_lua_check_attack(w, e, shield);   // (the status's CHECK_ATTACK line, ult.lua.check-attack)
     ult_cpp_inflicted(w, e, used ? shield : xg_c == SM_XC_SHIELD);
     ult_cpp_contact(w, e, used ? shield : xg_c == SM_XC_SHIELD);
     ult_pickel_inflicted(w, e);   // Steve's tool: this attack's wear (ult_ft_pickel.c)
@@ -1953,6 +1958,49 @@ static void resolve_counter(World *w, Entity *e, const HitEvent *sev)
         ult_wk_set_int(x, 0x11000007u, atk->kind == SM_KIND_FIGHTER && !cross ? (s32)(0x50000001u + (u32)entity_index(w, atk)) : 0);   // (LUA_OBJID, ult_lua_int.h)
         ult_wk_set_float(x, 0x01000009u, ax);
         ult_wk_set_float(x, 0x0100000Au, ay);
+        return;
+    }
+    if (!strcmp(ult_char(w, e)->base.name, "gekkouga")) {   // Greninja's Substitute (claim ult.gekkouga.substitute)
+        // he takes no stop, the attacker param_special_lw attack_time (22: the generic counter stop) and then creeps at 1 / slow_speed_mul for slow_frame (Fox's tilt at 0.25 from
+        // 360); the C++ hands SPECIAL_LW_ATTACK's init the attacker's place at the hit (WORK_FLOAT_ATTACKER_POS_X / _Y / _Z: the warp starts from it, sp_gekkouga_counter_hit 374)
+        x->stop_damage = 0;
+        bool ok;
+        const char *const kPos[3] = { "FIGHTER_GEKKOUGA_STATUS_SPECIAL_LW_WORK_FLOAT_ATTACKER_POS_X", "FIGHTER_GEKKOUGA_STATUS_SPECIAL_LW_WORK_FLOAT_ATTACKER_POS_Y", "FIGHTER_GEKKOUGA_STATUS_SPECIAL_LW_WORK_FLOAT_ATTACKER_POS_Z" };
+        const f32 kv[3] = { ax, ay, cross ? 0.0F : atk->posture.pos.z };
+        for (u32 i = 0; i < 3; i++) {
+            u32 id = ult_lua_cval(kPos[i], &ok);
+            if (ok) ult_wk_set_float(x, id, kv[i]);
+        }
+        if (atk->kind == SM_KIND_FIGHTER && !cross) ult_slow_set(w, atk, (s32)ult_vl(w, e, "param_special_lw", "slow_speed_mul"), (s32)ult_vl(w, e, "param_special_lw", "slow_frame"));
+        ult_change_status(w, e, hit_st);
+        return;
+    }
+    if (!strcmp(ult_char(w, e)->base.name, "trail")) {   // Sora's Counterattack (claim ult.trail.counter): the status stays SPECIAL_LW; its loop reads the work next frame
+        // the C++'s shield-hit work: FLAG_SHIELD_HIT, FLOAT_SHIELD_LR (the attacker's side), FLAG_DIRECT (a fighter's own box: the REBOUND path, else straight to the
+        // ATTACK as for a weapon), INT_TARGET_ID, FLOAT_ATTACK_POWER (the absorbed damage; SPECIAL_LW_ATTACK's main takes x attack_mul, at least attack_min, at most
+        // attack_max), FLAG_IS_ATTACK_ENEMY; the attacker gets IW_FLAG_TRAIL_SPECIAL_LW_REBOUND, which REBOUND's main reads to send it into TRAIL_REBOUND.
+        // Sora takes no stop in the hit's tick (the loop sets hitstop_frame_direct / hitstop_frame itself), the attacker the plain hit's (resolve_attacker's slip list).
+        // sp_trail_counter 347 .. 354, sp_trail_ctr_fsmash 350 (FLOAT_ATTACK_POWER 14.7 -> 22.05, the strike 27.78)
+        x->stop_damage = 0;
+        const bool direct = atk->kind == SM_KIND_FIGHTER && !cross;
+        bool ok;
+        const char *const kNm[] = { "FIGHTER_TRAIL_STATUS_SPECIAL_LW_FLAG_SHIELD_HIT", "FIGHTER_TRAIL_STATUS_SPECIAL_LW_FLAG_DIRECT", "FIGHTER_TRAIL_STATUS_SPECIAL_LW_FLAG_IS_ATTACK_ENEMY" };
+        const bool kVal[] = { true, direct, atk->kind == SM_KIND_FIGHTER };
+        for (u32 i = 0; i < 3; i++) {
+            u32 id = ult_lua_cval(kNm[i], &ok);
+            if (ok) ult_wk_set_flag(x, id, kVal[i]);
+        }
+        u32 id = ult_lua_cval("FIGHTER_TRAIL_STATUS_SPECIAL_LW_FLOAT_SHIELD_LR", &ok);
+        if (ok) ult_wk_set_float(x, id, ax_prev < e->posture.pos.x ? -1.0F : 1.0F);
+        id = ult_lua_cval("FIGHTER_TRAIL_STATUS_SPECIAL_LW_FLOAT_ATTACK_POWER", &ok);
+        if (ok) ult_wk_set_float(x, id, dealt);
+        id = ult_lua_cval("FIGHTER_TRAIL_STATUS_SPECIAL_LW_INT_TARGET_ID", &ok);
+        // (LUA_OBJID, ult_lua_int.h; 0x50000000 none. A weapon's: its fighter, which SPECIAL_LW_ATTACK's main needs active to scale the strike's step to rebound_distance_min:
+        // x 0.711 for Fox's laser, sp_trail_counter_laser 353)
+        Entity *tf = direct ? atk : atk->kind == SM_KIND_ARTICLE ? ult_article_credit_fighter(w, atk) : NULL;
+        if (ok) ult_wk_set_int(x, id, tf && !cross ? (s32)(0x50000001u + (u32)entity_index(w, tf)) : 0x50000000);
+        id = ult_lua_cval("FIGHTER_INSTANCE_WORK_ID_FLAG_TRAIL_SPECIAL_LW_REBOUND", &ok);
+        if (ok && direct && atk->game == e->game) ult_wk_set_flag(ult_ext(atk), id, true);
         return;
     }
     if (!strcmp(ult_char(w, e)->base.name, "kamui")) {   // Corrin's Counter Surge: the hit status's first main reads SHIELD_LR (0x1000008) to pick the turned motion, so the work is set before the change (ult.kamui.counter)
@@ -2456,6 +2504,8 @@ void ult_grab_phase(World *w, Entity *e)
                 x->catch_target = (s8)vi;
                 ult_change_status(w, e, UST_CATCH_PULL);
                 ult_joint_world(w, e, H("throw"), &x->throw_joint);
+                // (Yoshi's grab: another game's fighter in his mouth is out of sight to the throw's release, as ours (ult_body_unseen). The playtest 2026-12-30, yoshi-fox note 7)
+                if (!strcmp(ult_char(w, e)->base.name, "yoshi")) xg_hold_hide(w, v, true);
                 return;
             }
             UltExt *xv = ult_ext(v);
@@ -2524,6 +2574,7 @@ void ult_grab_phase(World *w, Entity *e)
             Vec3 grapple_box = b->pos;
             if (!chain) ult_change_status(w, e, palm >= 0 ? palm : dash ? 0x3A : UST_CATCH_PULL);
             ult_change_status(w, v, UST_CAPTURE_PULLED);
+            xv->mouth_held = !strcmp(ult_char(w, e)->base.name, "yoshi");   // (in his mouth: ult_body_unseen)
             if (!chain) ult_tantan_catch_arms(w, e, v);   // (Min Min's pull shows her arms, ult_ft_tantan_art_grab.inc; the dash grab's too, sp_tantan_w41e_dgrab 344)
             ult_grapple_catch(w, e, v, grapple_box);
             ult_joint_world(w, e, H("throw"), &x->throw_joint);
@@ -3234,6 +3285,9 @@ static void set_damage_status(World *w, Entity *e)
     // ref: collision_attr_ice freezes the victim: ICE (0xCB; lua2cpp_common status_Ice, claim ult.trail.ice-freeze)
     if (l->source == SM_HSRC_HIT && (l->level >= 1 || x->status == 203) && l->attacker >= 0 && l->attacker < w->nentities && hb_attr_of(&w->entities[l->attacker], l->hitbox) == H("collision_attr_ice") && ult_lua_has(w, e, 203)) {   // (a flinch of level 0 is no freeze: the Ice Climbers' Ice Shot hits with the same attribute and leaves DAMAGE, sp_popo_ice_hit 358; the level threshold is a bracket between 0 and Blizzard's 2)
         x->reaction_frame = l->reaction_frame;
+        // (the freeze turns the victim to the hit's side as it starts, as a flinch does: Fox with his back to Sora's Blizzard faces him in the hit's record, sp_trail_blizz_back 595;
+        // PT1230b, the 2026-12-30 playtest's Sora note 2. A further hit on the block from the other side is not recorded, so only the start turns)
+        if (x->status != 203) e->posture.facing = l->lr < 0.0F ? -1 : 1;
         ult_change_status(w, e, 203);
         return;
     }

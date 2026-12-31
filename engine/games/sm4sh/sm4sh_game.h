@@ -393,6 +393,10 @@ typedef struct Sm4shDamageLog {
     s32 level, height, hitlag;
     s8 attacker, hitbox, hurtbox, air;
     u8 source, fly, roll, saving;   // (roll: a tumble launched into the floor from it, DamageFlyRoll; saving: the crumple's attack level - 1)
+    u8 wset;                        // the box was weight-set (S4_HB_WSET)
+    u8 autolink, pull_arm;          // an angle 366 pull in the air (claim sm4sh.hit.autolink-366): the run toward pull_tgt, armed by the first update
+    s8 pull_n;                      // (the run's steps left)
+    f32 pull_tgt[2];                // the attacker's speed (clamped) at the hit
 } Sm4shDamageLog;
 
 // Sm4shExt.blend_motion when the blend runs from a captured pose (a change during an earlier blend)
@@ -559,7 +563,7 @@ typedef struct Sm4shExt {
     f32 jbox[2];
     f32 jtop;                 // the same nodes' highest point above the position (the body's height: sm4sh.jostle.height)
     f32 j_dir, j_ovl, j_zt, j_last, j_lim;   // j_lim: the pair table's speed limit of a ground / air or air / air push (0: none)
-    u8 j_contact, j_was;
+    u8 j_contact, j_was, j_stop_push;   // j_stop_push: an attacker pushed through its stop this tick (sm4sh_game.c act, move)
     u8 j_ign, j_skip, j_hit, j_hitv;         // after a hit (either fighter) the solve leaves the pair out for the stop and 8 more ticks (claim sm4sh.jostle.hit-ignore)
     s8 yaw_lr;                // the model's yaw (posture +0x64) as a facing: it takes the facing a tick late
     u8 combo;                 // ComboModule's count: the jabs of the series so far (sm4sh_attack.c jab_next; 0 outside the jab statuses)
@@ -573,6 +577,7 @@ typedef struct Sm4shExt {
     u8 sit_none;              // out of the stage (Dead, Standby): no hits, no collision
     u8 captured;              // held by a grab (no hurtbox contacts)
     s8 catch_target, captured_by;
+    s8 pin_by;                // the fighter whose stuck lance's hit pins this one, + 1 (0 none): S4ST_KAMUI_PIN after the stop (sm4sh_damage.c)
     s16 hold_t, hold_limit;   // the hold's tick count and its time-out (claim sm4sh.catch.hold-time)
     s8 thrown_chr;            // the CharId whose Thrown motions this fighter plays (-1: its own)
     u8 linked;                // held by an oriented capture link: the model's axes are link_rot (sm4sh_inhale.c, sm4sh_pose_root)
@@ -597,6 +602,8 @@ typedef struct Sm4shExt {
     f32 creep_moved_y;        // the same, up (an aerial attacker's: claim sm4sh.hit.air-creep)
     u8 air_plain;             // the aerial's script loops (a multi-hit move): its hits stop the attacker plainly (claim sm4sh.hit.air-creep)
     u8 gravity_early;         // an aerial attacker's gravity stepped on the stop's first tick (the resuming tick doesn't)
+    u8 stop_early;            // the same for the stop energy (Corrin's kick off her lance: claim sm4sh.kamui.lance-kick-stop)
+    u8 wset_fall;             // a weight-set hit's DamageAir: the frames left of its lighter fall (sm4sh_damage.c damage_energies)
     u8 creep;                 // the attacker's stop creeps (a hit's, not a shield's)
     u8 resume;                // the tick after the attacker's stop: the motion steps from where it began
     u8 resumed;               // this tick's step resumed: the creep's movement comes off the position
@@ -728,7 +735,7 @@ typedef struct Sm4shExt {
     f32 armor_thr;
     // the fighters' meters the game's own code keeps (sm4sh_meters.c, claims sm4sh.meter.*)
     f32 meter;                // instance float 0x2F: Little Mac's power meter, Cloud's Limit gauge (0 .. 100)
-    u8 limit_used;            // Cloud: a special began with the Limit up (it is spent when he leaves the specials)
+    u8 limit_used;            // Cloud: a special began with the Limit up (it is spent when he leaves the specials); 2: its aura faded
     u8 orbitar_init;          // Pit, Dark Pit: the Guardian Orbitars' hit points are set (meter; sm4sh_meters.c)
     u8 orbitar_up;            // (and the orbitars stand in the shield's place now: the hold's shield.active is theirs)
     // the fighter's own time scale (core sm_slow.h; sm4sh_slow.c): Witch Time's slow on its attacker and on Bayonetta
@@ -778,6 +785,18 @@ typedef struct Sm4shExt {
     u8 wt_fx_done;
     u8 _pad_wt_fx[2];
     s32 wt_fx_len;
+    // Bayonetta's Bullet Arts on her jabs (sm4sh_guns.c, claim sm4sh.bayonetta.jab-guns): the guns the motion's commands armed (bit per gun,
+    // in arming order: bat_order), the shots each has left, the rounds fired (the last-armed gun's shots), the rate the motion takes after
+    // its hold frame (unk_B2E91D0C), the hold's first tick + 1 (0: no hold), the tick of the last shot, the tick the step last ran
+    u8 bat_guns, bat_order[4], bat_left[4], bat_rounds, bat_boxes, bat_after, _pad_bat[2];   // (bat_after: the ticks the hold goes on past the last shot)
+    f32 bat_rate, bat_clk;   // (bat_clk: the hold frame's put-back, lent to the game thread's clock for the rest of its step)
+    u32 bat_t0, bat_last, bat_stepped;
+    // Bayonetta's suit (the hair it is made of) going and coming back through her smash attacks: the expression command unk_F6218798(frames, _,
+    // to) moves the suit's share from what it is to `to` (0 bare, 1 the suit) over `frames` ticks, from tick weave_t0 (0: the suit, at rest).
+    // Presentation only, read by models.c (sm4sh_weave_share; claim sm4sh.bayonetta.weave-suit); back to the suit when the changers go to rest
+    u32 weave_t0;
+    f32 weave_from;
+    u8 weave_len, weave_to, _pad_weave[2];
 } Sm4shExt;
 
 // Sm4shExt.item_hide's bits
@@ -816,6 +835,8 @@ enum {
     S4ST_DAMAGE_AIR = 0x46, S4ST_DAMAGE_FLY = 0x47, S4ST_DEAD = 0xB1, S4ST_STANDBY = 0x14C,
     // a special's capture (the grab box's own status: Robin's Nosferatu, msc scripts 1963 .. 1967) and the jump out of it (scripts 1124 .. 1127)
     S4ST_CATCHED_REFLET = 0xF6, S4ST_CAPTURE_JUMP = 0x43,
+    // pinned under Corrin's stuck lance (Dragon Lunge's hang, her 0x15D, and its kick 0x15F; sm4sh_damage.c, claim sm4sh.kamui.lance-pin)
+    S4ST_KAMUI_PIN = 0x147,
     // the inhale's caught fighter (sm4sh_inhale.c; msc scripts 1867 .. 1878): pulled to the mouth, in it, swallowed
     S4ST_INHALED_PULL = 0xDF, S4ST_INHALED_EAT = 0xE3, S4ST_INHALED = 0xE2,
     // the air tether (sm4sh_tether.c; msc scripts 123 .. 146, the tether fighters' 2391 .. 2396; claim sm4sh.tether.air-statuses): the throw, the reach that
@@ -962,6 +983,14 @@ bool sm4sh_monado_press(World *w, Entity *e);
 s32 sm4sh_monado_tick(World *w, Entity *e);
 f32 sm4sh_fp_plain(const World *w, const Entity *e, u32 field);   // sm4sh_fp without the art's factor
 f32 sm4sh_slow_now(const Entity *e);   // the fighter's rate this tick (1, or 1/8 in Witch Time's slow: sm4sh_slow.c)
+// Bayonetta's Bullet Arts on her jabs and her After Burner Kick's uses in the air (sm4sh_guns.c)
+bool sm4sh_guns_cmd(World *w, Entity *e, ScriptThread *th, u32 opcode, const u32 *args, u32 nargs);   // her gun commands and the hold frame's ON_FLAG; true: taken
+void sm4sh_guns_after_script(Entity *e);   // after the game thread's step
+void sm4sh_guns_step(World *w, Entity *e);   // each tick, before the motion's advance: the hold, the shots
+bool sm4sh_guns_used(const Entity *e);       // this jab held its guns (a held button no longer goes on with the series)
+void sm4sh_guns_status_change(World *w, Entity *e, s32 old, s32 status);
+void sm4sh_guns_tick(World *w, Entity *e);   // each tick before the mains (the air kick's takeoff count)
+f32 sm4sh_weave_share(const World *w, const Entity *e);   // Bayonetta's suit's share at this tick (1 the suit, 0 bare; Sm4shExt.weave_t0)
 bool sm4sh_meter_float(const World *w, const Entity *e);   // instance float 0x2F is this fighter's meter
 s32 sm4sh_meters_tick(World *w, Entity *e);   // a status to begin now, or -1
 s32 sm4sh_lance_tick(World *w, Entity *e);    // Corrin's lance meeting the stage: SpecialSWall to begin now, or -1 (sm4sh_lance.c)

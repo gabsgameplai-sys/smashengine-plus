@@ -1,0 +1,11 @@
+# pacman sends the Power Pellet forward, steers it straight down into FD's floor, then forward again, B held.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_s_down.txt out.jsonl --ticks 620
+fighters pacman fox
+stage end
+items off
+
+380 0 B 1 0
+392 0 B 0 -1
+420 0 B 1 0
+430 0 - 1 0
+480 0 - 0 0

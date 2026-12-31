@@ -8,7 +8,7 @@
 //   xgamesim --throw [--atk GAME:FIGHTER] [--vic GAME:FIGHTER] [--dirs f,b,hi,lw] [--table] [--check] [-v]
 //
 // Without --table one pair (default ssb64:mario on ultimate:mario), a line per throw: the victim's states and motions per
-// phase. --table: every game's Mario (Kirby, Fox and Donkey Kong for SSB64 too) grabbing every game's Mario, the 5x5 table.
+// phase, and how many ticks of each the victim was not drawn (player_body_hidden: in Yoshi's mouth). --table: every game's Mario (Kirby, Fox and Donkey Kong for SSB64 too) grabbing every game's Mario, the 5x5 table.
 // --check (ctest xgame_throw): the table, failing when a victim held by any grabber is out of its own game's captured
 // states (SM_SC_CAPTURE) while held, out of its thrown states (SM_SC_THROWN) from the throw's first frame to the release
 // (the grabber's own game's victims as at home; another game's through XgRules.thrown), on a motion its assets have no
@@ -21,6 +21,7 @@
 #include "fuzz_adapt.h"
 #include "gamedata.h"
 #include "sm_split.h"
+#include "playertag.h"
 #include "sm_xhit.h"
 #include "xgamesim_hits.h"
 
@@ -39,6 +40,7 @@ typedef struct ThrowRun {
     Seen seen[PH_N][PHASE_SEEN];
     s32 nseen[PH_N];
     s32 bad_class[PH_N], missing[PH_N];
+    s32 hidden[PH_N], ticks[PH_N];   // the ticks the victim was not drawn (player_body_hidden: Yoshi's mouth), of the phase's
     char first_bad[PH_N][80];
     char after[48];   // the victim's state class / status right after the launch
 } ThrowRun;
@@ -180,6 +182,8 @@ static bool throw_run(MatchAssets *a, s32 achr, s32 vchr, f32 dist, const ThrowD
             if (!r->bad_class[ph]++) snprintf(r->first_bad[ph], sizeof r->first_bad[ph], "t+%d %s", t - r->grab_t, what);
         }
         if (ps.clip_missing) r->missing[ph]++;
+        r->ticks[ph]++;
+        if (player_body_hidden(w, vi)) r->hidden[ph]++;
         if (s_verbose) {
             char gb[16];
             printf("    t%3d %-5s atk %-22s vic %s f%.1f%s\n", t - r->grab_t, kPhase[ph], sname(w, at, gb, sizeof gb), what, (double)ps.frame,
@@ -250,7 +254,9 @@ static int throw_pair(const char *an, const char *vn, const char *dirs, bool che
         char held[400], thr[400];
         seen_str(&r, PH_HELD, held, sizeof held);
         seen_str(&r, PH_THROW, thr, sizeof thr);
-        printf("  %-16s %-16s %-2s held %s | throw %s | -> %s\n", an, vn, d->name, held, thr, r.launched ? r.after : "NOT LAUNCHED");
+        char hid[64] = "";
+        if (r.hidden[PH_HELD] || r.hidden[PH_THROW]) snprintf(hid, sizeof hid, " (not drawn: held %d/%d, throw %d/%d)", r.hidden[PH_HELD], r.ticks[PH_HELD], r.hidden[PH_THROW], r.ticks[PH_THROW]);
+        printf("  %-16s %-16s %-2s held %s | throw %s | -> %s%s\n", an, vn, d->name, held, thr, r.launched ? r.after : "NOT LAUNCHED", hid);
         if (!check) continue;
         const char *why = known(an, vn, d->name);
         if (why) {

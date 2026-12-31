@@ -1,0 +1,14 @@
+# trail (Sora): Sora turns away from Fox (a light tilt), Fox dashes up behind him and jabs (port 1, A) into Counterattack (down B) from behind: the turned counter. Final Destination, items off. PT1230b (ULT-SORA).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_counter_back.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+
+310 0 - 0.4 0
+312 0 - 0 0
+312 1 - 1 0
+336 1 - 0 0
+344 0 B 0 -1
+346 0 - 0 0
+354 1 A 0 0
+356 1 - 0 0

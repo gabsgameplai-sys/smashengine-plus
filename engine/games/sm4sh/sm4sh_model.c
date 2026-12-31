@@ -702,6 +702,27 @@ static struct Sm4shVis *vis_load(Sm4shFs *fs, const char *fighter, const char *d
         free(d);
     }
     free(pl.path);
+    // the costume's own model.mta, as one more set's default on the clock: its colour-UV tracks only (Bayonetta's: the strands' sheet
+    // scrolled down its v over 30 frames on her hair-made suit's materials, hairanim2, a loop the game's draw log of gfx_s4fx_bayonetta_usmash
+    // shows in their texture matrix; claim sm4sh.bayonetta.weave-suit). Its visibility tracks, if any, are left out
+    if (v->nsets < VIS_SETS) {
+        u32 n = 0;
+        u8 *d = rd(fs, &n, "%s/model.mta", dir);
+        Sm4shMta mta;
+        if (d && sm4sh_mta_parse(d, n, &mta)) {
+            const u32 nvis = mta.nvis;
+            mta.nvis = 0;
+            const s32 a = vis_add_anim(v, nud, &mh, &mta, named, &caps);
+            mta.nvis = nvis;
+            sm4sh_mta_free(&mta);
+            if (a >= 0) {
+                const u32 set = v->nsets++;
+                v->def[set] = a;
+                snprintf(stem[set], sizeof stem[set], "%s/model.mta", dir);
+            }
+        }
+        free(d);
+    }
     if (v->row) qsort(v->row, v->nrow, sizeof *v->row, cmp_row);
     // motion kind -> its animation's row
     u32 mn = 0, pn = 0;
@@ -1074,6 +1095,57 @@ static void material_s4(RmModel *rm, RmDraw *d, const Sm4shNudMat *m, const Sm4s
         d->rim[0] = fc->v[0], d->rim[1] = fc->v[1], d->rim[2] = fc->v[2];
         d->rim[3] = fc->n >= 4 ? clampf(fc->v[3], 0.0F, 8.0F) * 0.15F : 0.0F;   // (the colour tint's amount x 0.15)
     }
+}
+
+// Bayonetta's suit (body_anim, the mesh her smash attacks show: claim sm4sh.bayonetta.weave-suit). The game's program for its body material
+// (NU_alphaBlendParams (1, s, 12, 0.5), s the suit's share as 2 x share - 1: 1 at rest, -1 bare) mixes the skin's colour map (colorSampler, the
+// first UV set) toward the suit's (color2Sampler, the second) by clamp(colorSampler's alpha read on the second UV set + s) x color2Sampler's
+// alpha (the draw log of gfx_s4fx_bayonetta_usmash, program ef8155fa71eef390); its strands' layer (NU_alphaBlendParams (0, 1, ..)) fades
+// with the share. Built as stages whose constant alpha is the share (sm4sh_model_weave_k sets it each frame); the stage it is in, or -1.
+static s32 weave_stages(RmDraw *d, const Sm4shNudMesh *me, const Sm4shNudPoly *p)
+{
+    if (!p->nmat || strncasecmp(me->name, "body_anim", 9)) return -1;
+    const Sm4shNudMat *m = &p->mat[0];
+    const Sm4shNudProp *ab = sm4sh_nud_prop(m, "NU_alphaBlendParams");
+    if (!ab || ab->n < 2 || ab->v[1] == 0.0F || d->tex[0] < 0) return -1;
+    if (ab->v[0] == 0.0F) {   // the strands' layer: its alpha x the share
+        if (d->nstages < 1 || d->nstages >= RM_STAGES) return -1;
+        const u8 prev = (u8)(d->nstages - 1);
+        RmStage *g = &d->stage[d->nstages];
+        memset(g, 0, sizeof *g);
+        g->cin[0] = g->cin[1] = g->cin[2] = RM_IN_ZERO, g->cin[3] = (u8)(RM_IN_STAGEC + prev);
+        g->ain[0] = RM_IN_ZERO, g->ain[1] = (u8)(RM_IN_STAGEA + prev), g->ain[2] = RM_IN_KA, g->ain[3] = RM_IN_ZERO;
+        g->cclamp = g->aclamp = 1, g->map = -1;
+        memset(g->k, 255, sizeof g->k);
+        return d->nstages++;
+    }
+    if (m->ntex < 2 || (m->tex[1].hash >> 24) == 0x10) return -1;
+    if (d->tex[1] < 0) return -1;   // (the suit's map: the material's color2Sampler, set by material_draw on the second UV set)
+    d->tex[2] = d->tex[0], d->texgen[2] = RM_TG_UV1, d->wrap[2][0] = d->wrap[0][0], d->wrap[2][1] = d->wrap[0][1];
+    d->texmtx[2][0] = d->texmtx[2][4] = 1.0F;
+    d->texgen[1] = RM_TG_UV1;
+    RmStage *s0 = &d->stage[0], *s1 = &d->stage[1], *s2 = &d->stage[2], *s3 = &d->stage[3];
+    memset(s0, 0, sizeof *s0 * 4);
+    // 0: the mask, colorSampler's alpha on the second set, + 2 x share - 1 ((d + b/2 - 1/2) x 2 with d the share)
+    s0->cin[0] = s0->cin[1] = s0->cin[2] = s0->cin[3] = RM_IN_ZERO;
+    s0->ain[0] = RM_IN_ZERO, s0->ain[1] = RM_IN_TEXA, s0->ain[2] = RM_IN_HALF, s0->ain[3] = RM_IN_KA;
+    s0->abias = RM_BIAS_MHALF, s0->ascale = RM_SCALE_2, s0->map = 2;
+    memset(s0->k, 255, sizeof s0->k);
+    // 1: the suit's colour, its weight the mask x its alpha
+    s1->cin[0] = s1->cin[1] = s1->cin[2] = RM_IN_ZERO, s1->cin[3] = RM_IN_TEXC;
+    s1->ain[0] = RM_IN_ZERO, s1->ain[1] = RM_IN_STAGEA + 0, s1->ain[2] = RM_IN_TEXA, s1->ain[3] = RM_IN_ZERO;
+    s1->map = 1;
+    // 2: the skin's colour toward the suit's by the weight
+    s2->cin[0] = RM_IN_TEXC, s2->cin[1] = RM_IN_STAGEC + 1, s2->cin[2] = RM_IN_STAGEA + 1, s2->cin[3] = RM_IN_ZERO;
+    s2->ain[0] = s2->ain[1] = s2->ain[2] = RM_IN_ZERO, s2->ain[3] = RM_IN_TEXA;
+    s2->map = 0;
+    // 3: x channel 0, as the plain draw
+    s3->cin[0] = RM_IN_ZERO, s3->cin[1] = RM_IN_RAS0C, s3->cin[2] = RM_IN_STAGEC + 2, s3->cin[3] = RM_IN_ZERO;
+    s3->ain[0] = RM_IN_ZERO, s3->ain[1] = RM_IN_RAS0A, s3->ain[2] = RM_IN_STAGEA + 2, s3->ain[3] = RM_IN_ZERO;
+    s3->map = -1;
+    for (int k = 0; k < 4; k++) d->stage[k].cclamp = d->stage[k].aclamp = 1;
+    d->nstages = 4;
+    return 0;
 }
 
 // db: the game's shader table (fighters; NULL keeps the heuristics and the generic RM_PIXEL light: the stages)
@@ -1765,6 +1837,7 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
             const Sm4shNudPoly *p = &me->poly[j];
             if (!p->v || !p->ntri) continue;
             material_draw(&m->rm, &gb.tmpl, p, &nut, &m->st, sdb);
+            const s32 weave = weave_stages(&gb.tmpl, me, p);
             gb.draw_open = false;
             u8 dflags = 0;
             if (p->nmat) {   // the texture labels' inputs: the colour layers' hashes, a soft (skin) material
@@ -1819,6 +1892,7 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
                         const s32 t0 = m->npattex ? m->pattex[0] : -1;
                         m->patdraw[m->npatdraw++] = (struct Sm4shPatDraw){ m->rm.nd - 1, (u8)(t0 >= 0 && pd->tex[1] == t0 ? 1 : 0) };
                     }
+                    if (weave >= 0 && m->nweavedraw < 8) m->weavedraw[m->nweavedraw++] = (struct Sm4shWeaveDraw){ m->rm.nd - 1, (u8)weave };
                     if (anim && m->nuvdraw < 64) {
                         m->uvdraw = realloc(m->uvdraw, sizeof *m->uvdraw * (m->nuvdraw + 1));
                         const f32 *tm = gb.tmpl.texmtx[0];

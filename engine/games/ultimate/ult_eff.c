@@ -420,6 +420,9 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
                 else if (fu == 0x1202) T[0] = (f32)(s16)rd16(q) / 32767.0F, T[1] = (f32)(s16)rd16(q + 2) / 32767.0F;
                 else if (fu == 0x1205) T[0] = half_f(rd16(q)), T[1] = half_f(rd16(q + 2));
                 else if (fu == 0x0901) T[0] = (f32)q[0] / 255.0F, T[1] = (f32)q[1] / 255.0F;
+                // (PT1230b, claim ult.eff.g3pr-snorm8-uv: 0x0902 is two signed bytes over 127, as 0x1202 is two signed halves over 32767; Kirby's Final Cutter
+                // wave (p_kirbyfinalcutter_body1, KIRBY_FCUT body / body_echo) carries its uv so: unread, its uv was 0 everywhere and the blue wave drew nothing)
+                else if (fu == 0x0902 && !getenv("SM_EFF_NOSNORM8UV")) T[0] = fmaxf((f32)(s8)q[0] / 127.0F, -1.0F), T[1] = fmaxf((f32)(s8)q[1] / 127.0F, -1.0F);
                 else if (fu == 0x1705 && !getenv("SM_EFF_NOF32UV")) memcpy(&T[0], q, 4), memcpy(&T[1], q + 4, 4);
             }
             // (claim ult.eff.g3pr-wide-formats: the uv as two f32 (0x1705) and the colour as four halves (0x1505), as Samus's entrance models carry them

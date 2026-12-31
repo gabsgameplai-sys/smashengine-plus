@@ -82,6 +82,15 @@ static void f2_orbit(World *w, Entity *e, f32 len)
     a->pkf[1] = len;
 }
 
+// POWER of a Flare's dummy (PT1230b, sephiroth note 2): param_special_s loop_max (3) x the Flare's RATIO, at least 1; its balls are ceil(POWER). pt_edge_sflare_mid / _h16 / _full, charges of
+// 7, 16 and 27 frames of hold_max 27, make 1, 2 and 3 balls, and their orbit's turn (lerp(orbit_speed_min, _max, POWER / 5)) and TRY fit POWER 1, 1.78 and 3; the tapped one 1. The
+// native code was not read (claim ult.edge.flaredummy-power)
+static f32 fd_power(World *w, const Entity *own, f32 ratio)
+{
+    const f32 p = ult_vl(w, own, "param_special_s", "loop_max") * ratio;
+    return p > 1.0F ? p : 1.0F;
+}
+
 // a Flare that hurt a fighter makes the dummy (WeaponSpecializer / the Flare's hit; the dummy's work is the Flare's RATIO and the victim)
 static void f2_flare_hit(World *w, Entity *fl)
 {
@@ -114,7 +123,7 @@ static void f2_flare_hit(World *w, Entity *fl)
     a->pkw[1] = 0;                                            // COUNT (the Flare 2s made)
     a->pkw[2] = fa->hit_victim;                               // the victim
     a->pkw[5] = 0;                                            // gone next tick
-    a->pkf[0] = 1.0F;                                         // POWER
+    a->pkf[0] = fd_power(w, own, fa->pkf[0]);                 // POWER (the Flare's charge)
     a->pkf[1] = ult_vl(w, e, d->params, "orbit_speed_min");   // SPEED
     a->pkf[2] = 0.0F;
     a->pkf[3] = 0.0F;                                         // rot_x
@@ -158,10 +167,16 @@ static void fd_generate(World *w, Entity *dm, s32 dm_idx)
     a->use = da->use;
     const Entity *v = f2_victim(w, dm);
     a->pkw[2] = dm_idx;                                   // the dummy
-    a->pkw[4] = f2_count(w, dm_idx);                      // the index among the dummy's balls (get_flare2_index)
+    a->pkw[4] = f2_count(w, dm_idx) - 1;                  // the index among the dummy's balls (get_flare2_index): one less than the count with it, from 0 (sp_edge_sflare_full 371: the balls' turns)
     a->pkw[3] = (s32)ult_vl(w, dm, "param_flaredummy", "orbit_xlu_frame");   // XLU_FRAME
     a->pkw[1] = -1;                                       // DELAY
-    a->pkf[2] = a->pkf[3] = 0.0F;                         // the first ball's offset (edge_flare_variable_*: the others')
+    // the ball's offset: none for the first, the victim's edge_flare_variable_x1 / _y1 for the second and _x2 / _y2 for the third (Fox: 0.1 / 0.1, -0.1 / -0.1;
+    // sp_edge_sflare_h16 / _full 372 ..; claim ult.edge.flaredummy-power)
+    a->pkf[2] = a->pkf[3] = 0.0F;
+    if (v && (a->pkw[4] == 1 || a->pkw[4] == 2)) {
+        a->pkf[2] = ult_param_hash(w, v, a->pkw[4] == 1 ? H("edge_flare_variable_x1") : H("edge_flare_variable_x2"), 0);
+        a->pkf[3] = ult_param_hash(w, v, a->pkw[4] == 1 ? H("edge_flare_variable_y1") : H("edge_flare_variable_y2"), 0);
+    }
     a->pkf[4] = v ? ult_param_hash(w, v, H("edge_flare_radius"), 0) : 13.0F;   // RADIUS
     e->posture.pos = e->posture.pos_prev = dm->posture.pos;
     set_status(w, e, ULT_WS_FL2_PRE);
@@ -293,16 +308,17 @@ static void f2_collide(World *w, Entity *e)
             if (a->pkw[0] > 0) {
                 if (a->status_frame != 0) {
                     s32 want = (s32)a->pkf[0] + (a->pkf[0] > (f32)(s32)a->pkf[0] ? 1 : 0);   // ceil(POWER)
-                    while (a->pkw[1] < want) {
+                    while (a->pkw[1] < want) {   // (all of them in the one tick: sp_edge_sflare_full 370)
+                        const s32 had = f2_count(w, me);
                         fd_generate(w, e, me);
-                        if (f2_count(w, me) != a->pkw[1] + 1) break;
+                        if (f2_count(w, me) != had + 1) break;   // (no room for another)
                     }
                 }
             } else {
                 set_status(w, e, ULT_WS_FDUM_TRY);   // ref: edge_flaredummy TRY main: the balls are told (their DELAY)
                 s32 k = 0;
                 s32 conve = (s32)ult_vl(w, e, "param_flaredummy", "conve_frame");
-                for (s32 i = 0; i < w->nentities; i++) {
+                for (s32 i = w->nentities - 1; i >= 0; i--) {   // (the newest ball first: sp_edge_sflare_full 609, 617, 625 for the third, second and first)
                     Entity *x = &w->entities[i];
                     if (x->kind == SM_KIND_ARTICLE && x->art.kind == ULT_WK_EDGE_FLARE2 && !ult_cart(x)->ended && ult_cart(x)->pkw[2] == me) ult_art(x)->pkw[1] = k++ * conve;
                 }

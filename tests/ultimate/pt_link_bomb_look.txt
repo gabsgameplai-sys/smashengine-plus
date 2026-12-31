@@ -1,0 +1,13 @@
+# link: the Remote Bomb pulled (down B), held standing for about two seconds, then thrown at the dummy Fox (A, stick toward him); for frames of the bomb
+# (its glow and blue tint, its place in the hand) and of Link holding it (his shield on his back) beside the game's (the 2026-12-30 playtest, notes 2 and 4).
+# Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_link_bomb_look.txt out.jsonl --ticks 520
+fighters link fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 -1
+322 0 - 0 0
+460 0 A -1 0
+462 0 - 0 0

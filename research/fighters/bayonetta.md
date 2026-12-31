@@ -160,8 +160,8 @@ Sources: https://www.ssbwiki.com/Bayonetta_(SSBU), https://www.ssbwiki.com/Witch
 | Witch Time | Smash 4 | IMPLEMENTED | PB-W-S4-BODYCOL: the stance's search sphere, the attacker at 1/8 for 180 less the penalty, her own 22, her 42 frames of intangibility, Wait4 after it (`sm4sh_slow.c`, core `sm_slow.h`; claims sm4sh.bayonetta.witch-search, .witch-time-slow, .witch-time-duration, .wait4); sp_bayonetta_wt_fsmash, _pct, _stale pass | H |
 | Witch Time duration (180 frames; the penalty 75 a use + 20 a success, decaying 0.06 a frame) | Smash 4 | IMPLEMENTED | vl group 15 row 0 columns 9 .. 11, 16 (claim sm4sh.bayonetta.witch-time-duration); the percent term and a floor unrecorded (div sm4sh.bayonetta.witch-time-gaps) | H |
 | Bat Within | Smash 4 | MISSING | no code, unrecorded (div sm4sh.bayonetta.witch-time-gaps) | M |
-| Witch Twist / ABK air limits and the landing lag they add | Smash 4 | PARTIAL | her MSC on approximate natives (kApproxSpecials 0xf); unrecorded | H |
-| Bullet Climax shots / Bullet Arts on normals | Smash 4 | PARTIAL | the neutral special's bullets are kSimpleWeapons approximate straight shots (sm4sh_match.c); the normals' extensions (hitboxes, not projectiles) are unrecorded | H |
+| Witch Twist / ABK air limits and the landing lag they add | Smash 4 | PARTIAL | S4-BAYO: ABK once a flight, a second only after the first connects, never a third (claim sm4sh.bayonetta.afterburner-air-use; sp_bayonetta_s_air_twice, _hit, _jump); Witch Twist's twice per double jump (claim sm4sh.special.own-check); the landing lag unrecorded | H |
+| Bullet Climax shots / Bullet Arts on normals | Smash 4 | PARTIAL | the neutral special's bullets are kSimpleWeapons approximate straight shots (sm4sh_match.c); the normals' extensions are hitboxes, not projectiles. S4-BAYO: the jabs' Bullet Arts (the hold, the shots' boxes, the muzzle flash and sounds: claim sm4sh.bayonetta.jab-guns; sp_bayonetta_jab_hold and five more); the other normals not (div sm4sh.bayonetta.bullet-arts-other) | H |
 | Infernal Climax | both | N/A | Final Smash | L |
 
 Sources: https://www.ssbwiki.com/Bayonetta_(SSB4), https://www.ssbwiki.com/Bayonetta_(SSBU)

@@ -1426,6 +1426,11 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         // round dots, white and large over the light domes, where the game shows a faint partial arc (divergence ult.stage.fd-light-sky-dots).
         // $SM_ULT_FDRING=1 draws it again.
         if (mt && tl_stage_import && tl_fd && mt->label && !strcmp(mt->label, "Shader_f_ring01") && !getenv("SM_ULT_FDRING")) mm->draw = 0;
+        // A stage mesh of material "castshadow" only casts the stage's shadow (Final Destination's shadow_end_ring_set: castshadow_end_ringShape, a
+        // 15-vertex outline of the platform's underside with an emissive white map): the game never shows it in the picture. Drawn, its edge showed as a
+        // white streak along the platform's lower rim wherever the rim's seams let it through (claim ult.stage.castshadow-hidden; sp_cloud_moves_fx,
+        // sp_fox_moves_fx, pt_kirby_dair 400). $SM_ULT_CASTSHADOWDRAW=1 draws it again.
+        if (mt && tl_stage_import && mt->label && !strcmp(mt->label, "castshadow") && !getenv("SM_ULT_CASTSHADOWDRAW")) mm->draw = 0;
         if (mt && tl_stage_import && getenv("SM_ULT_HIDEMAT") && mt->label && list_has(getenv("SM_ULT_HIDEMAT"), mt->label)) mm->draw = 0;   // debugging: hide stage meshes by their material's label (a comma list of exact labels)
         if (tl_stage_import && getenv("SM_ULT_HIDEMESH") && strstr(mm->name, getenv("SM_ULT_HIDEMESH"))) mm->draw = 0;   // debugging: or by its own name
         if (mt && tl_stage_import && getenv("SM_ULT_ONLYMAT") && !(mt->label && strstr(mt->label, getenv("SM_ULT_ONLYMAT")))) mm->draw = 0;   // debugging: draw only the stage meshes whose material label contains this

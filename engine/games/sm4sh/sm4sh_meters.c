@@ -147,6 +147,11 @@ void sm4sh_meters_damage(World *w, Entity *vic, Entity *atk, f32 taken)
 // both 0 on 562, the Wait's first tick). Claim sm4sh.meter.cloud-limit.
 #define S4ST_SPECIAL_FIRST 0x152
 #define CLOUD_CHARGE_END_STATUS 0x15D
+// The aura's end (claim sm4sh.cloud.limit-aura-end): its slots end 14 ticks after the fade's start; the game's all end 33 ticks after the Limit
+// Blade Beam's start, on the ground and in the air (meter_cloud_limit_n 513, meter_cloud_limit_n_air 509), so it fades from the special's motion
+// frame 19 (a frame that holds in a hit's stop). The rule is fitted, not read: the Limit Climhazzard's end (629, its motion frame 36) comes 17 ticks
+// after this rule's; the Limit Cross Slash's own Terminate_Graphic_Effect (frame 8) and Finishing Touch's end come before it
+#define CLOUD_AURA_FADE_FRAME 19.0F
 #define CLOUD_GAUGE_INT 0x10000083u   // instance int: the Limit gauge effect's handle (his init names it with float 0x2F, sys 0x21 selector 0x32)
 // Limit Charge's loop: 0.25 a frame, 400 frames from an empty gauge (claim sm4sh.meter.cloud-limit's research run: 590 .. 956), so the
 // approximate watchdog's 300-frame cap is not its end
@@ -252,13 +257,29 @@ s32 sm4sh_meters_tick(World *w, Entity *e)
         meter_add(w, e, CLOUD_CHARGE);
         if (x->meter >= METER_MAX) return CLOUD_CHARGE_END_STATUS;
     }
-    else if (limit && x->status >= S4ST_SPECIAL_FIRST && x->status != CLOUD_CHARGE_END_STATUS) x->limit_used = 1;
+    else if (limit && x->status >= S4ST_SPECIAL_FIRST && x->status != CLOUD_CHARGE_END_STATUS) {
+        if (!x->limit_used) x->limit_used = 1;
+        // the aura fades from the Limit special's motion frame CLOUD_AURA_FADE_FRAME, the Limit still up (claim sm4sh.cloud.limit-aura-end)
+        if (x->limit_used == 1 && x->frame >= CLOUD_AURA_FADE_FRAME) {
+            x->limit_used = 2;
+            cloud_limit_fx(w, e, false);
+        }
+    }
     else if (x->limit_used && x->status < S4ST_SPECIAL_FIRST) {
+        // (the fall the special left him in falls to his plain fall speed: the FallSpecial after the Limit Climhazzard brakes from the
+        // Limit's 1.848 by his air brake 0.009 a frame to 1.68, meter_cloud_limit_hi 644 ..; ours kept 1.848, its setup read while the flag
+        // was up. Claim sm4sh.meter.cloud-limit-buffs)
+        const f32 fall = sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED);
         x->limit_used = 0;
         x->meter = 0.0F;
         iflag(x, FLAG_LIMIT, false);
         iflag(x, FLAG_LIMIT_2, false);
         cloud_limit_fx(w, e, false);
+        Sm4shEnergy *g = &x->en[S4_KE_GRAVITY];
+        if (g->stable[1] == fall) {
+            g->stable[1] = sm4sh_fp(w, e, SM4SH_FP_FALL_SPEED);
+            g->accel[1] = -sm4sh_fp(w, e, SM4SH_FP_GRAVITY);
+        }
     }
     // The gauge's handle: Limit Charge's main asks for the gauge only while instance int 0x10000083 is 0 and keeps the handle there
     // (cloud.mscsb script_2301); the game's meter code, which owns the gauge from then on, lets it go with the charge. Kept, every charge

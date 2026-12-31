@@ -1,0 +1,13 @@
+# S4-MEGA (2026-12-30 playtest note 2): rockman runs toward a standing Fox (as sp_rockman_s_hit), then charges his forward smash
+# 20 ticks and the Charge Shot hits Fox: the damage of a partial charge.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_rockman_fsmash_h20_hit.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+336 0 - 0 0
+400 0 A 1 0
+402 0 A 0 0
+420 0 - 0 0

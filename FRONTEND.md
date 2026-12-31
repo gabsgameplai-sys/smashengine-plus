@@ -759,8 +759,8 @@ produce it. The origin is the first report after a controller is plugged in; X+Y
   of them; each player's pad from its device before the controls layout and after it (for an SDL gamepad also the SDL buttons
   and trigger axes it was read from); and in a match each fighter's `InputRaw` as its game read it that tick. With it on, the
   log also says what SDL's hid list shows (057e:0337, and PC-mode adapters, which the direct reader doesn't read). Every
-  SDL gamepad's vendor:product, type and mapping string are logged when it connects, log or not. The DEVICE page shows the
-  port's bytes too (BYTES).
+  SDL gamepad's vendor:product, type and mapping string are logged when it connects, log or not. (The device page showed the
+  port's bytes and a RE-ORIGIN button until 2026-12-31; X+Y+START held 3 s on the pad still takes its origin.)
 - **Not bugs that look like swaps** (EXT1228's "Z read as L and R"): the games themselves read Z as more than a grab. Melee
   turns Z into L/R at `z_press_analog_value` plus A (`melee_game.c` input_latch, `Fighter_procInput`); Brawl's Z is
   attack + guard (`brawl_game.c`, `ipPadConfig::setupPadStatusGc`); Smash 4's and Ultimate's are guard + catch while held
@@ -905,9 +905,11 @@ Two layers: a per-machine **shell** that never enters synced state, and the sync
 
 ```
 launch ─▶ SHELL (no session)                                  local, never synced/snapshotted/hashed
-          ├ devices (bottom left) ─▶ DEVICE: its position's NAME, keyboard keys and walk lean, GC re-origin
-          │   (a name under each:    ─▶ CONTROLS: the name's layout for that type: six tabs, buttons and options
-          │    + or NAME, its list)
+          ├ devices (bottom left) ─▶ the CONTROLLER page: its position's NAME (list, NEW, DELETE), three cards
+          │   (a name under each:      GAMECUBE / GENERIC / KEYBOARD
+          │    + or NAME, its list     ├ GAMECUBE, GENERIC ─▶ CONTROLS: the name's layout for that type: six tabs,
+          │    beside the strip)       │                      buttons and options
+          │                            └ KEYBOARD ─▶ KEYBOARD: keys, walk lean, stick angles ─▶ CONTROLS
           ├ GAMES ─────────────────▶ a card per game (library.h, the import backend behind it)
           ├ PLAY LOCAL ────────────▶ a local session, shell hidden
           │   (no game to play: PLAY LOCAL and PLAY LAN aren't drawn; their space reads "Import a game by clicking
@@ -1006,24 +1008,66 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   (`sfxloop:on|off`).
 - **Controller names** (`ctlpos.[ch]`, `ctlname.[ch]`, tested in `frontend_ctlpos`). The shell has no ports.
   - A **position** is a connected device's stable identity (`gamepad.2`, `gamecube.1.3` for adapter 1's port 3,
-    `keyboard.1` for the keyboard's left half, a pad router's port). Per type a device takes the lowest free index when it
+    `keyboard.1` for the keyboard, a pad router's port). Per type a device takes the lowest free index when it
     connects and keeps it until it disconnects (`CtlPosAlloc`), as a console's ports would. A GameCube controller's
     position is its adapter and the adapter's printed port.
   - A **name** (1 to 4 upper-case letters or digits) owns one layout per controller type in
     `controls/names/<NAME>/{gamecube,keyboard,gamepad}.toml` (full controls profiles, ctlprofile.h). A position carries at
     most one name (`name.<position>=NAME` in settings.ini; local, never synced); a device plays with its position's name's
-    layout, else the defaults. The devices strip shows a name under each tile ("+" for none) that opens the name list.
-  - The device page and its CONTROLS screen edit the name's layout, saved as you go; unnamed changes ask "NAME YOUR
-    CHANGES" on leaving.
-  - Streams stay fixed underneath (keyboard halves and pad slots feed streams 1..4; the select screen seats whoever
-    presses); a stream's GAMEPLAY options come from its pad's name, else its keyboard half's.
+    layout, else the defaults. The devices strip shows a name under each tile ("+" for none) that opens the name list beside
+    the strip (to its right; a list taller than the strip moves right of the music panel too, so it never covers it). While
+    the list is open it holds every input, the mouse included: the page under it sees no hover, click or drag.
+  - **The controller page** (`shell.c device_page`; 2026-12-31): a device's tile (a controller or the keyboard) opens it. The
+    position's NAME centred at the top (its list; NEW and DELETE under it), the position below, then three cards with the
+    strip's icons, GAMECUBE, GENERIC and KEYBOARD: each opens that controller type's layout of the name, the controls screen
+    for the first two, the keyboard page for the third. The device's own type is marked THIS CONTROLLER and holds the focus
+    when the page opens and when a card's page is left; left / right move between the cards. With no device
+    (`--shell-screen device`) the NAME is the page's own (no position). Stops: NAME, NEW, DELETE, GAMECUBE, GENERIC, KEYBOARD,
+    BACK.
+  - **The keyboard page** (`shell.c keys_page`): the name's keyboard layout. Each action's key (A or a click, then the key;
+    Esc or a pad's B cancels; a key two actions share shows red), RESTORE DEFAULT KEYS, WALK LEAN, BUTTONS AND OPTIONS (the
+    controls screen on this layout; RESTORE DEFAULT KEYS restores the angles too). STICK ANGLES (2026-12-31, replacing the
+    same day's per-key STICK REACH): what the stick keys give, as a box controller's firmware does it, HayBox's Melee mode
+    (`src/modes/Melee20Button.cpp`) by default. Two modifier keys, MOD X (N) and MOD Y (M). A tab per modifier (NO
+    MODIFIER, MOD X, MOD Y) lists its entries (`ctlprofile.h CTLA_*`), each a diagonal's ANGLE (degrees from the
+    horizontal, 1..89, mirrored into the quadrant the keys point at; 0.25 a step) and STRENGTH (how far from the centre, a
+    fraction of a full tilt, 0.05..1; 0.0125, Melee's 1/80, a step), or a strength only for a modifier's HORIZONTAL and
+    VERTICAL. `ctlp_key_stick` picks the entry: no modifier, a direction is a full tilt and a diagonal DIAGONAL (0.7, 0.7),
+    with the shield key and down SHIELD + DOWN DIAGONAL (0.7, 0.6875: the shield drop and 44.5° wavedash); one modifier,
+    its HORIZONTAL / VERTICAL, its DIAGONAL, with the shield key its SHIELD entry (MOD Y's up and down differ), with a C key
+    that key's angle (HayBox's fine up-B angles: C right over C up over C left over C down). While exactly one modifier is
+    held the C keys don't move the C-stick; both held is neither. Opposite keys give 0 on that axis (neutral SOCD, as
+    tournament box rules ask). The walk key scales the result. Saved in the layout's `[keys]` table (`mod_x`, `mod_y`
+    keys; `modx_c_left = "31.76 0.9262"`, `mody_vertical = "0.7375"`: only entries not at their default); the stick
+    reach's `reach_*` lines are read and ignored. Each default gives HayBox's own GameCube byte exactly (x 80). A strength
+    is a fraction of a full tilt in every game (`input.c keys_full`): Melee and Brawl read the pad's byte as the
+    GameCube's (80 a full tilt), so there it is x 80; the others scale the byte by 127, so x 127 (menus 127). Before,
+    every key sent 127, which Melee clamped to the rim; so a walk lean is now that fraction of a tilt in Melee and Brawl
+    too. Beside the rows the stick they give: a dot per entry in every direction it applies to (white no modifier, green
+    MOD X, gold MOD Y, the plain directions on the rim), the focused or hovered row's dots bright with a line, the keys
+    held now as the highlighted one with X and Y (and Melee's byte), angle, tilt and the entry; nothing held, the focused
+    row's. Only what the keys map to changed: the frame is the same s8 stick, so the wire and NETPLAY_BUILD_ID are
+    untouched. Driver: `hold:left+up+modx+cleft` (left right down up walk modx mody shield cleft cright cdown cup) holds
+    keys for the preview; stops `NO MODIFIER` / `MOD X` / `MOD Y` (the tabs), `MODX C LEFT ANGLE`, `MODY VERTICAL
+    STRENGTH`, ... (an entry's file key in capitals).
+  - **One keyboard, one player** (2026-12-31): two players on one keyboard went; the keyboard is `keyboard.1` and feeds
+    stream 1. Its default keys (`settings.c`, a player's scheme): IJKL the stick, WASD the C-stick, Z A, X B, Space jump (X),
+    Left Shift grab (Z), C shield, semicolon walk, Return START, N MOD X, M MOD Y. A layout's unset keys follow the default (only the
+    built-in default changed; no saved layout or settings file is rewritten), so a layout that set some keys under the old
+    WASD default may now share a key with a new default: the keyboard page shows it red. The old halves' defaults stay as
+    `settings_legacy_keys` for `ctln_migrate_profiles`.
+  - Changes on the controls screen and the keyboard page are saved as you go; unnamed changes ask "NAME YOUR CHANGES" when
+    that page is left (a second close discards them).
+  - Streams stay fixed underneath (the keyboard and pad slot 1 feed stream 1, pad slot i stream i; the select screen seats
+    whoever presses); a stream's GAMEPLAY options come from its pad's name, else the keyboard's.
   - `ctln_migrate_profiles` turns settings older than version 8 into names once.
   - Driver: `open:device:<position>`, `esc`; `$SM_FAKE_DEVICES` fakes up to 8 GameCube controllers. Tests:
     `frontend_ctlpos`, `tools_app_device`, `tools_app_controls`, `tools_app_roomui`.
-- **The controls screen** (`app/ctlscreen.[ch]`; research/ui/controls_plan.md §5). Opened from a device page on that
-  position's name and type (NAME, NEW, DELETE). Six tabs, ALL GAMES first: the controller picture with each button's action
-  and the tab's options from one table (`ctltable.[ch]`) grouped BUTTONS (local) and GAMEPLAY (synced, "sent to the room";
-  "set by room" when a room rule decides, `ctlscreen_set_room_rule`). A game tab shows inherited values dim and overrides
+- **The controls screen** (`app/ctlscreen.[ch]`; research/ui/controls_plan.md §5). Opened from the controller page's GAMECUBE
+  or GENERIC card, or the keyboard page's BUTTONS AND OPTIONS, on that name and type (picked there: the screen has no NAME,
+  TYPE, NEW or DELETE of its own since 2026-12-31). Six tabs, ALL GAMES first: the controller picture with each button's action
+  and the tab's options from one table (`ctltable.[ch]`) grouped BUTTONS (local) and GAMEPLAY (synced; "set by room" when a
+  room rule decides, `ctlscreen_set_room_rule`). A game tab shows inherited values dim and overrides
   highlighted with a reset x; "copy overrides to" and "reset tab to All games". The Brawl tab has BUFFER IN A PACK under
   BUFFER FRAMES (it replaces BUFFER FRAMES in a match whose pack takes the buffer over, as PM-lite does); every game tab has
   INPUT DELAY (OFF, 1..10 frames). Changes save at once (`ctln_save`) and reload layouts (`input_layouts_reload`). The
@@ -1250,17 +1294,10 @@ fighters) are set in the body face (`UI_FACE_TEXT`) that way, squeezed to the bo
 (`imgui_ui.cpp`) loads `data/fonts/Rajdhani-SemiBold.ttf` at 15 points (baked at the framebuffer scale), falling back to its
 built-in font.
 
-**The device screen** (`device_page`, `live_panel`): the player slot and the key bindings on top, the *live* display along
-the bottom (both sticks, the trigger bars, every button as a box that fills when pressed, the numbers). For a pad the live
-panel is a focus stop (label LIVE) and the **controller capture** (`shellcap.[ch]`, SDL-free, tested by `frontend_shellcap`):
-captured, the pad's D-pad, A, B, shoulders, west and Back never move the menu (`shell_nav` / `shell_nav_page` drop them;
-`gamepad_nav` keeps Back from toggling the shell) and only light the display ("START: RELEASE CONTROLLER"); free, it shows
-"A: TEST BUTTONS". Enter: A / Enter on the panel, a click on it, a pad's START (`shell_nav_start`), or opening the screen with a
-mouse click (the mouse is in use, so the pad is for testing; a pad opening leaves it free). Leave: START, a click outside, the
-keyboard moving the focus, leaving the screen or the device vanishing. Mouse and keyboard are never blocked. Keyboard devices
-show the display with no capture. Nothing here touches the session. Dev: `$SM_FAKE_DEVICES` also gives the device screen a
-made-up pad; driver steps `open:device`, `pad:up|down|left|right|a|b|start|l|r|west` and `expect:captured|free`; test
-`tools_app_device` (`tools/test_app_device.py`).
+**The device screen's live display** (`live_panel`) and its **controller capture** (`shellcap.[ch]`, SDL-free, tested by
+`frontend_shellcap`) left the page on 2026-12-31 with the controller page (§3.10): nothing turns the capture on now, so a pad
+always navigates (`shell_pad_captured` stays false; the driver's `expect:free` holds). The module and its test stay for a later
+live view.
 
 **SDL_GPU backend, phase 1** (docs/sdl_gpu_port.md). The graphics seam `gfx.h` has two backends: SDL_GPU (`gfx_gpu.c`,
 the default where built) and GL (`gfx_gl.c`, the fallback). **`SM_GFX=gl|gpu`** chooses (`gfx_backend_select_from_env`, the

@@ -973,7 +973,7 @@ void ssb64_weapon_detect_fighter(World *w, Entity *vic)
         if (wp->kind != SM_KIND_ARTICLE) continue;
         SSB64Weapon *x = ssb64_weapon(wp);
         if ((!x->owner_none && article_owner(w, wp) == vic) || x->is_hold || x->attack_state == ATK_OFF ||
-            !(x->interact_mask & INTERACT_FIGHTER))
+            !(x->interact_mask & INTERACT_FIGHTER) || hit_other_body_object(w, wp, vic))   // (the player's other body's: research/crossgame.md §18.16)
             continue;
         const HitRecord *r = record_of(wp, vi);
         if (r && r->flags) continue;   // hurt, shield, reflect, absorb or a clank group already

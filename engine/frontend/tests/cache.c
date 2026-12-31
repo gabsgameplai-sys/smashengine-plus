@@ -70,11 +70,13 @@ static void pick_keys(const SessionContent *c)
     }
 }
 
+static u32 s_games;   // the games checked (SSB64, Melee, Brawl: those whose data opened)
+
 static void run(Run *r, const char *what)
 {
     char err[256];
     sm_cache_stats_reset();
-    CHECK(session_content_load(&r->content, &s_manifest, 7u, err, sizeof err) == 0);
+    CHECK(session_content_load(&r->content, &s_manifest, s_games, err, sizeof err) == 0);
     r->table_len = session_content_table(&r->content, r->table, sizeof r->table);
     if (!s_nkeys) pick_keys(&r->content);
     AssetCache ac;
@@ -137,9 +139,12 @@ int main(int argc, char **argv)
     sm_cache_set_root(root);
     sm_cache_set_enabled(true);
     if (manifest_load(&s_manifest, SM_SOURCE_DIR "/data/fighters.toml", err, sizeof err)) printf("(no manifest: %s)\n", err);
-    u32 games = gamedata_open(&paths, GAMEDATA_ALL_GAMES);
+    // Only the games this test checks are opened, and only those that opened are loaded: a machine with another game's data alone
+    // (Smash 4's, say) skips, and the content never asks a game whose data is missing for its stages.
+    const u32 checked = (1u << MGAME_SSB64) | (1u << MGAME_MELEE) | (1u << MGAME_BRAWL);
+    u32 games = s_games = gamedata_open(&paths, checked) & checked;
     if (!games) {
-        printf("SKIP: no game data\n");
+        printf("SKIP: no SSB64, Melee or Brawl data\n");
         return 0;
     }
     printf("games 0x%x, scratch cache %s\n", games, sm_cache_root());

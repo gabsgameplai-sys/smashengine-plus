@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "sm_split.h"
+#include "ult_article.h"
 #include "ult_game.h"
 #include "ult_hit.h"
 #include "ult_status.h"
@@ -283,4 +284,9 @@ static void wake(World *w, Entity *e, const SplitWake *k)
     if (k->helpless) x->jump_count = x->jump_count_max;
 }
 
-const SplitRules kUltSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake };
+// What the body holds in its hand, and its letting go of it before it sleeps (sm_split.h SplitRules.holds / release, research/crossgame.md §18.16)
+static bool holds(World *w, const Entity *e) { return ult_item_held_peek(w, e) != NULL; }
+// The Z-drop (MA_MSC_CMD_ITEM_THROW_DROP_ITEM, ult_item_drop): let go where it is, no speed
+static void release(World *w, Entity *e) { ult_item_drop(w, e); }
+
+const SplitRules kUltSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .holds = holds, .release = release };

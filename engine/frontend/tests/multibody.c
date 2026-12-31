@@ -539,14 +539,18 @@ static s32 s_l_play, s_l_near, s_l_follow, s_l_hits, s_l_ahead, s_l_self;
 
 static void luma_script(const FSession *s, s32 u, PadFrame *in)
 {
-    (void)s;
-    if (u < 60) in[0].sx = 80;                                   // walk
+    // (Smash 4 reads the GameCube byte through its stick curve, sm4sh_game.c gc_main_stick: 101 and 77 walk as 80 and 60 did when it read
+    // b / 80, the speeds this script was set to)
+    const Entity *r = player_active_c(&s->sim.world, 0);
+    const bool s4 = r && r->game == SM_GAME_SM4SH;
+    const s8 walk = s4 ? 101 : 80, slow = s4 ? 77 : 60;
+    if (u < 60) in[0].sx = walk;                                 // walk
     else if (u < 120) in[0].sx = (s8)(u < 90 ? -127 : 0);         // dash back, stop
     else if (u < 200) in[0].buttons = (u % 12 < 2) ? PAD_A : 0;   // jabs
     else if (u < 260) in[0].sx = (s8)(u == 230 || u == 231 ? 127 : 0), in[0].buttons = u == 230 ? PAD_A : 0;   // a forward smash
     else if (u < 330) in[0].sx = 0;
     else if (u < 400) in[0].buttons = u < 370 ? PAD_B : 0;        // Luma Shot, charged
-    else if (u < 480) in[0].sx = (s8)(u < 440 ? 60 : -60);
+    else if (u < 480) in[0].sx = (s8)(u < 440 ? slow : -slow);
     in[1].sx = 0;
 }
 

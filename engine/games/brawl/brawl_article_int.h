@@ -280,6 +280,10 @@ s32 brawl_peach_item_hitlag(const BrawlArtExt *x);
 bool brawl_item_held(World *w, const Entity *e, s32 *kind, s32 *wait_kind, u32 *trait);
 // PSA 1F 0E / 1F 01 Throw Item
 void brawl_item_throw(World *w, Entity *owner, f32 ox, f32 oy, bool placed);
+// The held item let go with no speed of its own (a Half n Half swap putting him to sleep: brawl_split.c, research/crossgame.md §18.16): its
+// ground down throw's drop at his feet where the item has one, else its throw with no throw motion (no throw row: no speed; its throw sound)
+void brawl_item_release(World *w, Entity *owner);
+void brawl_peach_drop_item(World *w, Entity *owner);
 s32 brawl_item_pickable_size(World *w, const Entity *e);
 // 1F 00 Pickup Item: the nearest item in the fighter's item-get area is his (a lying banana, or a thrown one, turnip or banana still in the air; claims
 // brawl.item.pickup, brawl.item.catch)

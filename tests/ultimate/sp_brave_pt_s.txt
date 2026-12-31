@@ -1,0 +1,23 @@
+# brave: PT1230b (ULT-HERO): the side special held and released at three lengths (Zap, Zapple, Kazap) toward an idle Fox; each window
+# starts with both fighters placed back (Hero at 30 facing left, Fox at -30). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp" tests/ultimate/sp_brave_pt_s.txt out.jsonl --ticks 1300
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 30 0 -1
+place 290 1 -30 0 1
+300 0 B -1 0
+302 0 B 0 0
+320 0 - 0 0
+place 580 0 30 0 -1
+place 580 1 -30 0 1
+590 0 B -1 0
+592 0 B 0 0
+650 0 - 0 0
+place 880 0 30 0 -1
+place 880 1 -30 0 1
+890 0 B -1 0
+892 0 B 0 0
+1040 0 - 0 0

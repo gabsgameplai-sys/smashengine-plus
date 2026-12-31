@@ -1,0 +1,20 @@
+# the hurt faces (ULT-ANIM): Fox (P1) hits a standing Mario (P2, no input) close in front of him with a jab, a forward tilt, an up tilt and a
+# down tilt, then a forward smash; Mario's flinch and launch faces (the damage motions' face meshes and eye tracks) against the game's
+# (tools/sidebyside.py). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_face_hurt_mario.txt out.jsonl --ticks 720
+fighters fox mario
+stage end
+items off
+dummy 1
+place 300 0 -6 0 1
+place 300 1 6 0 -1
+340 0 A 0 0
+342 0 - 0 0
+400 0 A 0.5 0
+402 0 - 0 0
+460 0 A 0 0.5
+462 0 - 0 0
+520 0 A 0 -0.5
+522 0 - 0 0
+600 0 A 1 0
+602 0 - 0 0

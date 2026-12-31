@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sm_env.h"
 #include "sm_param.h"
 #include "sm_player.h"
 
@@ -419,6 +420,9 @@ s32 sim_char_for(const MatchAssets *a, GameId game, s32 kind)
     return -1;
 }
 
+#define START_LIFT 1.0F    // canonical units
+#define START_OVER 0.01F
+
 // The start point of slot i (GameModule.start_point of the stage's game; by default its port's), in game `view`'s units.
 static Vec3 start_at(Sim *s, const SimSlot *slots, s32 n, s32 i, GameId view)
 {
@@ -432,6 +436,18 @@ static Vec3 start_at(Sim *s, const SimSlot *slots, s32 n, s32 i, GameId view)
     }
     GameId was = sim_view_as(w, view);
     Vec3 p = stage_point(world_stage(w), SM_POINT_SPAWN, index, false);
+    // Another game's start point, in this game's units, can sit a hair under its floor: Ultimate's Final Destination has its floor
+    // 0.00027 over its start points (0.008 in SSB64's units), and a game whose spawn looks for its floor only at or under the point
+    // (SSB64: mpCollisionCheckProjectFloor's fpos <= y, on its own stages' whole-unit vertices always met) found none, fell through it
+    // at the end of its entrance and was KO'd (playtest 2026-12-30). A point under a floor by less than START_LIFT canonical units
+    // goes just over it (START_OVER), where every game's spawn puts its fighter on that floor. A game's own stage is left alone.
+    if (view != s->assets->stage_game) {
+        const GameModule *g = view < SM_GAME_COUNT ? s->assets->games[view] : NULL;
+        const f32 sc = g && g->unit_scale > 0.0F ? g->unit_scale : 1.0F;
+        const f32 lift = START_LIFT / sc;
+        f32 d = 0.0F;
+        if (env_floor_below(w, (Vec2){ p.x, p.y + lift }, &d) >= 0 && d > -lift) p.y = p.y + lift + d + START_OVER / sc;
+    }
     sim_view_as(w, was);
     return p;
 }

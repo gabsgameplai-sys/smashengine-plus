@@ -203,6 +203,12 @@ bool vfx_body_shake(const Vfx *v, const World *w, s32 entity, f32 out[3])
     return v->game[g].body_shake(v->game[g].self, w, entity, out);
 }
 
+bool vfx_camera_motion(const Vfx *v, GameId g, const World *w, f32 eye[3], f32 at[3], f32 *fovy_deg)
+{
+    if ((u32)g >= SM_GAME_COUNT || !v->game[g].self || !v->game[g].camera_motion) return false;
+    return v->game[g].camera_motion(v->game[g].self, w, eye, at, fovy_deg);
+}
+
 bool vfx_camera_shake(const Vfx *v, GameId g, const World *w, f32 dist_ref, f32 out[2])
 {
     out[0] = out[1] = 0.0F;

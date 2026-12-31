@@ -1,0 +1,10 @@
+# luigi: placed in the air at (0, 70) over Final Destination's middle facing right, Z at 403 (the Poltergust's air grab, AIR_LASSO): the plunger shot into open air,
+# nothing to stick to; how far it goes and when it goes (ULT-STEVE, the player's report of 2026-12-30: the rope went too far before it vanished)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_tether_open.txt out.jsonl --ticks 520
+fighters luigi fox
+stage end
+items off
+dummy 1
+place 400 0 0 70 1
+403 0 Z 0 0
+405 0 - 0 0

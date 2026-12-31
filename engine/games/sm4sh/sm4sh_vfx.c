@@ -35,7 +35,7 @@ enum { OV_COLOR, OV_LIGHT, OV_COLOR_TO, OV_LIGHT_TO };
 enum { FL_TERMINATE = S4VFX_FL_TERMINATE, FL_JOINT_FRAME = S4VFX_FL_JOINT_FRAME, FL_COLOR = S4VFX_FL_COLOR, FL_NO_STOP = S4VFX_FL_NO_STOP,
        FL_OFF_KILL = S4VFX_FL_OFF_KILL, FL_FLY = 0x100, FL_FLY_AURA = 0x200,
        FL_ENT_LIFE = 0x400, FL_ART_LIFE = 0x800, FL_TIMED = 0x1000, FL_DETACH_END = 0x2000,
-       FL_ART_ON = 0x4000, FL_GAUGE = 0x8000, FL_TILL_LAND = 0x10000, FL_ART_SCALE = 0x20000 };   // (FL_ART_SCALE: sized by its weapon's scale each tick, Greninja's Water Shuriken)   // (FL_TILL_LAND: ends as its fighter lands, once it was in the air: R.O.B.'s jets)   // (FL_GAUGE: Cloud's Limit gauge, its frame the gauge's value: code_request)   // (FL_ART_ON: ends at once with Shulk's Monado Art, sm4sh_monado.c)   // (FL_DETACH_END: its weapon's end lets it
+       FL_ART_ON = 0x4000, FL_GAUGE = 0x8000, FL_TILL_LAND = 0x40000, FL_ART_SCALE = 0x80000, FL_REQ_SCALE = 0x100000 };   // (FL_REQ_SCALE: a weapon code request's size times its weapon's scale as it is asked: Corrin's ball)   // (both past S4VFX_FL_COLOR0 / _TINT, 0x10000 / 0x20000, and carried in the event's args[0]: S4VFX_A0_TILL_LAND / _ART_SCALE)   // (FL_ART_SCALE: sized by its weapon's scale each tick, Greninja's Water Shuriken)   // (FL_TILL_LAND: ends as its fighter lands, once it was in the air: R.O.B.'s jets)   // (FL_GAUGE: Cloud's Limit gauge, its frame the gauge's value: code_request)   // (FL_ART_ON: ends at once with Shulk's Monado Art, sm4sh_monado.c)   // (FL_DETACH_END: its weapon's end lets it
                                                  // go to play out, as the weapon's MSC detaches it, instead of the removal's kill)   // (FL_ART_LIFE: ends at once when its fighter's last article is
                                                  // gone, once it had one; FL_TIMED: ends at once kFighterCode's life on)   // (FL_FLY: the code's tumble smoke, which stops emitting as its fighter's launch slows; FL_FLY_AURA the
                                                  // flyroll aura, ended at a faster speed; FL_ENT_LIFE: its model runs again
@@ -111,6 +111,8 @@ typedef struct FxLive {
     bool air_seen;           // (FL_TILL_LAND) its fighter has been in the air since it began
     bool world_axes;         // (S4CODE_FL_WORLD_AXES) on its joint's place with the world's axes: Witch Time's clock stands upright
     bool face_on;            // (face_on_set) its offset on the joint's axes, its own axes the world's: Pac-Man's fruit ring
+    bool tinted;             // (S4VFX_FL_TINT) its model's colour times `tint` (a last stage on each of its draws: model_pose)
+    f32 tint[3];
 } FxLive;
 
 // An effect table entry's model folder (claim sm4sh.fx.model): loaded on first use, its CPU side kept (the poses and material tracks), one
@@ -130,6 +132,7 @@ typedef struct FxModel {
     bool world_axes;         // (or drawn on the world's axes at the frame's place and size)
     void *gpu[MODEL_POOL];
     bool busy[MODEL_POOL];
+    bool tinted[MODEL_POOL];   // the copy's materials were last set by a tinted instance (model_pose sets them all back for the next)
 } FxModel;
 
 // One of the stage's ambient emitter sets (sm4sh_vfx.h): where it stands and how often it starts.
@@ -686,11 +689,22 @@ static u32 scan_script(const Script *sc, const World *w, const Entity *e, f32 lo
             // emitters' colour 0 alone: the game's circle shows its hair swirl near black (texture x colour 0, the texture light grey) and
             // its ring bright; as the whole set's colour the ring went dark too. Tier 4, fitted on sidebyside gfx_s4fx_bayonetta_fsmash
             // 398 .. 428 (ours' ring stays dimmer than the game's; divergence sm4sh.bayonetta.weave-ring); Cloud's body scripts use the
-            // command too and are left as they were. Claim sm4sh.bayonetta.weave-fx-color.
+            // command too (below). Claim sm4sh.bayonetta.weave-fx-color.
             if (t > lo && t <= hi && n && na > 5 && e && e->kind == SM_KIND_ARTICLE && (out[n - 1].verb == VERB_PLACE || out[n - 1].verb == VERB_FOLLOW)
                 && !strcmp(sm4sh_acmd_name(a[1]), "unk_8F27D612")) {
                 for (u32 i = 0; i < 3; i++) out[n - 1].color[i] = fbits(a[3 + i]);
                 out[n - 1].flags |= S4VFX_FL_COLOR0;
+                break;
+            }
+            // and after a request in Cloud's own scripts: the whole request's colour, its set's and its model's. Cross Slash's strokes
+            // (SpecialS1 .. S3, air and Limit forms: PtcCloudKyogiriStroke1 .. 4 with the model EffCloudKyogiriStroke) are (0.58, 0.39, 0.02)
+            // plain and (0.07, 0.52, 1.5) with the Limit: the game's strokes are thin yellow slashes, the Limit's blue; ours drew the
+            // model's own pale cream fan for both (sidebyside sp_cloud_s_hold 565 .. 597, meter_cloud_limit_s; the 2026-12-30 playtest's
+            // 151457_cloud notes 1 and 5). Tier 4, the command's meaning fitted to frames: claim sm4sh.cloud.stroke-color
+            if (t > lo && t <= hi && n && na > 5 && e && e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_SM4SH && !strcmp(sm4sh_char(w, e)->base.name, "cloud")
+                && (out[n - 1].verb == VERB_PLACE || out[n - 1].verb == VERB_FOLLOW) && !strcmp(sm4sh_acmd_name(a[1]), "unk_8F27D612")) {
+                for (u32 i = 0; i < 3; i++) out[n - 1].color[i] = fbits(a[3 + i]);
+                out[n - 1].flags |= FL_COLOR | S4VFX_FL_TINT;
                 break;
             }
             if (t > lo && t <= hi && (a[0] == SM4SH_SOP_COSMETIC || a[0] == SM4SH_SOP_OTHER) && cmd_parse(a, na, &out[n])) n++;
@@ -783,6 +797,18 @@ static bool joint_frame(const World *w, s32 ent, s32 joint, bool own_axes, Mat43
         if (own_axes && wd && wd->art == S4ART_HKNUCKLE)
             out->m[0][0] = 0.0F, out->m[0][1] = 0.0F, out->m[0][2] = -f, out->m[1][0] = -f, out->m[1][1] = 0.0F, out->m[1][2] = 0.0F,
             out->m[2][0] = 0.0F, out->m[2][1] = 1.0F, out->m[2][2] = 0.0F;
+        // (Greninja's Water Shuriken, held and flying: its y toward the camera, z along its facing. Its star, PtcGekkougaMizusyuriken's
+        // syuriken1_alpha / _add (plate meshes turning about their y), faces the camera in the game's frames as it grows in his hand
+        // (sp_gekkouga_n_hold 405 .. 445) and as it flies (sp_gekkouga_n_tap 402 .. 410), and lay edge-on in ours, a white line: the
+        // 2026-12-30 playtests' "rotated slightly wrong while charging" and "faces the wrong way in flight". Tier 4, fitted to those captures
+        // (claim sm4sh.gekkouga.shuriken-fx-frame); the weapon has no model of its own to read a root joint from. The flying star once
+        // looked three times too big in this frame: its weapon's scale never reached it (claim sm4sh.gekkouga.shuriken-fx-scale).
+        // SM_S4FX_GSHURIKEN_OLD=1: the flight frame throughout, for an A/B)
+        static int gs_old = -1;
+        if (gs_old < 0) gs_old = getenv("SM_S4FX_GSHURIKEN_OLD") != NULL;
+        if (own_axes && wd && wd->art == S4ART_GSHURIKEN && !gs_old)
+            out->m[0][0] = 0.0F, out->m[0][1] = f, out->m[0][2] = 0.0F, out->m[1][0] = 0.0F, out->m[1][1] = 0.0F, out->m[1][2] = 1.0F,
+            out->m[2][0] = f, out->m[2][1] = 0.0F, out->m[2][2] = 0.0F;
         return true;
     }
     const Sm4shChar *c = sm4sh_char(w, e);
@@ -1326,15 +1352,45 @@ static u32 model_pose(Sm4shVfx *v, const FxLive *l, void *g, Mat43 *pal, u32 cap
     *npal = n;
     const u8 *on = NULL;
     const Sm4shStageDraw *sd = sm4sh_stage_mta_eval(&fm->sm, fr, &nd, &on, &non);
-    for (u32 i = 0; g && sd && v->gpu.model_part_material && i < nd; i++) {
-        if (sd[i].draw >= fm->sm.rm.nd || fm->draw_part[sd[i].draw] < 0) continue;
-        RmDraw t = fm->sm.rm.d[sd[i].draw];
+    // (a tinted instance sets every draw's material, its colour times the tint by a last stage: x 2 by the stage's scale, so a channel
+    // past 1, the Limit stroke's blue 1.5, is kept)
+    const bool all = l->tinted || (l->pool >= 0 && fm->tinted[l->pool]);
+    if (g && l->pool >= 0) fm->tinted[l->pool] = l->tinted;
+    const u32 ndraw = all ? fm->sm.rm.nd : nd;
+    for (u32 i = 0; g && (sd || all) && v->gpu.model_part_material && i < ndraw; i++) {
+        s32 di = -1;
+        if (all) {
+            for (u32 k = 0; sd && k < nd; k++)
+                if (sd[k].draw == i) di = (s32)k;
+        } else di = (s32)i;
+        const u32 dr = di >= 0 ? sd[di].draw : i;
+        if (dr >= fm->sm.rm.nd || fm->draw_part[dr] < 0) continue;
+        RmDraw t = fm->sm.rm.d[dr];
         static const u8 kMap[3] = { 0, 1, 3 };
-        for (int j = 0; j < 3; j++)
-            if (sd[i].mask & (1 << j)) memcpy(t.texmtx[kMap[j]], sd[i].mtx[j], sizeof t.texmtx[0]);
-        if (sd[i].gain_stage && sd[i].gain_stage < RM_STAGES) memcpy(t.stage[sd[i].gain_stage].k, sd[i].k, 4);
-        if (sd[i].tex_slot >= 0 && sd[i].tex_slot < RM_MAPS) t.tex[sd[i].tex_slot] = sd[i].tex;
-        v->gpu.model_part_material(v->gpu.user, g, (u32)fm->draw_part[sd[i].draw], &t);
+        if (di >= 0) {
+            for (int j = 0; j < 3; j++)
+                if (sd[di].mask & (1 << j)) memcpy(t.texmtx[kMap[j]], sd[di].mtx[j], sizeof t.texmtx[0]);
+            if (sd[di].gain_stage && sd[di].gain_stage < RM_STAGES) memcpy(t.stage[sd[di].gain_stage].k, sd[di].k, 4);
+            if (sd[di].tex_slot >= 0 && sd[di].tex_slot < RM_MAPS) t.tex[sd[di].tex_slot] = sd[di].tex;
+        }
+        if (l->tinted && t.nstages > 0 && t.nstages < RM_STAGES) {
+            RmStage *st = &t.stage[t.nstages];
+            memset(st, 0, sizeof *st);
+            st->cin[0] = st->ain[0] = RM_IN_ZERO;
+            st->cin[1] = (u8)(RM_IN_STAGEC + t.nstages - 1), st->ain[1] = (u8)(RM_IN_STAGEA + t.nstages - 1);
+            st->cin[2] = RM_IN_KC, st->ain[2] = RM_IN_ONE;
+            st->cin[3] = st->ain[3] = RM_IN_ZERO;
+            st->cop = st->aop = RM_OP_ADD;
+            st->cscale = RM_SCALE_2, st->ascale = RM_SCALE_1;
+            st->map = -1;
+            for (u32 c = 0; c < 3; c++) {
+                const f32 k = l->tint[c] * 127.5F;
+                st->k[c] = (u8)(k < 0.0F ? 0.0F : k > 255.0F ? 255.0F : k + 0.5F);
+            }
+            st->k[3] = 255;
+            t.nstages++;
+        }
+        v->gpu.model_part_material(v->gpu.user, g, (u32)fm->draw_part[dr], &t);
     }
     u32 np = 0;
     for (u32 i = 0; i < fm->sm.nparts; i++) {
@@ -1661,6 +1717,12 @@ static void cmd_event(u64 tick, s32 ent, u32 seq, const Cmd *c, s32 facing, SimE
     }
     ev.args[9] = ubits(c->size), ev.args[10] = c->flags & 0xFFFFu;
     if (c->flags & S4VFX_FL_COLOR0) ev.args[0] |= S4VFX_A0_COLOR0;
+    if (c->flags & S4VFX_FL_TINT) ev.args[0] |= S4VFX_A0_TINT;
+    // (the code rows' own flags past the 16 bits args[10] holds: before, they were cut off there and read back as S4VFX_FL_COLOR0 / _TINT,
+    // so R.O.B.'s jets never ended as he landed and Greninja's Water Shuriken star was never sized by its weapon (drawn at 1 for 0.4 .. 1.2:
+    // the 2026-12-30 playtest's "the star is the wrong size"; claim sm4sh.gekkouga.shuriken-fx-scale))
+    if (c->flags & FL_TILL_LAND) ev.args[0] |= S4VFX_A0_TILL_LAND;
+    if (c->flags & FL_ART_SCALE) ev.args[0] |= S4VFX_A0_ART_SCALE;
     if ((c->verb == VERB_PLACE || c->verb == VERB_FOLLOW) && c->rate > 0.0F && c->rate != 1.0F)   // (the rate in thousandths, flags' top half)
         ev.args[10] |= (u32)(c->rate * 1000.0F + 0.5F) << 16;
     if (c->verb == VERB_TRAIL || c->verb == VERB_TRAIL_OFF) ev.args[2] = (u32)c->joint, ev.args[9] = c->len, ev.args[10] = (u32)c->joint2, ev.args[11] = c->id2;
@@ -1675,6 +1737,9 @@ static void cmd_event(u64 tick, s32 ent, u32 seq, const Cmd *c, s32 facing, SimE
 // command's joint, offset, rotation and size joined to the game's request; Bayonetta's Blue sets, Cloud's sword flare out of Limit).
 static const struct { const char *fighter; u32 var, id; } kWorkIds[] = {
     { "cloud", 0x10000088u, 0x03370000u },     { "cloud", 0x10000089u, 0x0337001Fu },
+    // (the Limit Climhazzard's sword, SpecialHi_LB / SpecialAirHi_LB's EFFECT_FOLLOW_WORK 0x1000008A at frame 6: EffCloudClimhazzardSwordLB,
+    // 0x3370020 on joint 25, meter_cloud_limit_hi 545. Unset, ours asked nothing and the Limit climb had no blue sword)
+    { "cloud", 0x1000008Au, 0x03370020u },
     { "bayonetta", 0x10000090u, 0x0338000Cu }, { "bayonetta", 0x10000091u, 0x0338000Du }, { "bayonetta", 0x10000092u, 0x0338000Eu },
     { "bayonetta", 0x10000093u, 0x0338000Fu }, { "bayonetta", 0x10000097u, 0x0338001Bu }, { "bayonetta", 0x10000098u, 0x0338002Bu },
     { "bayonetta", 0x10000099u, 0x0338002Fu }, { "bayonetta", 0x1000009Au, 0x03380030u },
@@ -1887,6 +1952,7 @@ static u32 dmg_script(Sm4shVfx *v, const World *w, const HitEvent *d)
 //    SpecialLwMax / SpecialAirLwMax, the script run on the owner's motion frame.
 static void kill_kind(Sm4shVfx *v, s32 ent, u32 id, bool now);
 static bool kind_alive(const Sm4shVfx *v, s32 ent, u32 id);
+#define KAMUI_SWORD_FX 0x03390000u   // (Corrin's sword flame, her bank's entry 0: the derive step below)
 #define FLYROLL_AURA_DELAY 3u
 #define ICE_BLOCK_AFTER 25u   // (the ice block's end after the break out of Ice: sp_lucas_n_freeze / 50 / 100, 783 -> 808)
 #define FLYROLL_AURA_SPEED 3.95F   // (at the request: a launch of about 4.15, four ticks of Fox's 0.051 decay before; fitted between 4.12 and 4.18)
@@ -2077,6 +2143,13 @@ static const WeaponCode kWeaponCode[] = {
     // The weapon drew nothing before (a simple weapon at motion -1 until its release): the 2026-12-28 playtest's "Shadow Ball missing"; claim
     // sm4sh.mewtwo.shadowball-fx
     { "mewtwo", "shadowball", 0, -1, 0x03330000u, 0, true, FL_ENT_LIFE, 0, 0.0F, 0.0F },
+    // Corrin's Dragon Fang Shot: its ball (ryusensya, kind 383; ours a simple weapon) asks 0x03390002 on its joint 0, follow, size 0.5, flag 0,
+    // on its first tick, tapped or charged; its end (the hit's or the flight's kill) lets the slot play out 24 ticks where it was (the game's
+    // slot restarts under the module's owner: gfx_kamui_n_far 407 .. 452 .. 476, gfx_kamui_n_far_hold 437 .. 473 .. 499, sp_kamui_n_tap 407 ..
+    // 414). The request's 0.5 times the ball's scale (FL_REQ_SCALE, the particles' own size: her vl group 16's 0.45 tapped .. 1.35 full, by her charge; S4-CORRIN had fitted
+    // 0.2 to the tapped ball's frames, sidebyside 422 / 434): the full ball three times the tapped one (S4-CORRIN2, gfx_kamui_n_far_hold).
+    // Before, none: the ball drew nothing, the 2026-12-30 playtest's "the neutral special's ball is invisible"; claims sm4sh.kamui.shot-fx, sm4sh.kamui.shot-charge
+    { "kamui", "ryusensya", 0, -1, 0x03390002u, 0, true, FL_DETACH_END | FL_REQ_SCALE, 0, 0.5F, 0.0F },
     // Thunder Jolt: the running ball (dengeki, kind 21; the air ball, dengekidama, kind 20, has its effect script's 0x030A0002 alone): its ball (sp_n 395)
     // and its start (the ground's generate; since R6-S4-FOXPIKA the sim's own weapon too, made on the ground or where the air ball meets the stage)
     { "pikachu", "dengeki", 0, -1, 0x030A0004u, 2002, true, 0, 0, 0.0F, 0.0F },
@@ -2112,9 +2185,15 @@ static const WeaponCode kWeaponCode[] = {
     { "reflet", "gigafire", 0, -1, 0x032C0008u, 0, true, FL_TERMINATE, 0, 0.0F, 0.0F },
     { "reflet", "elwind", 0, -1, 0x032C000Au, 0, true, FL_DETACH_END, 0, 0.0F, 0.0F },
     // Blade Beam (its MSC's): the ground's (the game's motion 4, 401) and the air's (motion 2, 413); its end detaches them (detach_kind:
-    // they play out 8 ticks)
-    { "cloud", "wave", 0, -1, 0x03370001u, 0, true, FL_DETACH_END, 1, 0.0F, 0.0F },
-    { "cloud", "wave", 0, -1, 0x03370002u, 0, true, FL_DETACH_END, -1, 0.0F, 0.0F },
+    // they play out 8 ticks). The Limit's wave (its motion 1 on the ground, 3 in the air: cwave_made) asks the blue PtcCloudHakogekiWaveLB
+    // (0x10) where the plain one asks PtcCloudHakogekiWave (0x01): meter_cloud_limit_n 495 (the Limit's) and 617 (the plain one after it),
+    // follow, joint 0, flag 0x8000 both. Before, every wave asked 0x01, so the Limit Blade Beam was green (the 2026-12-30 playtest's
+    // 151457_cloud note 4). Its hit (the wave held where it stands, motion 5 / 7) lets it go to play out: the game's detach_kind at 532, the
+    // slot's end 548. The air one asks 0x11 (WaveLB2, beside Wave2's 0x02: meter_cloud_limit_n_air 490). Claim sm4sh.cloud.wave-limit-fx
+    { "cloud", "wave", -1, 0, 0x03370001u, 0, true, FL_DETACH_END, 0, 0.0F, 0.0F },
+    { "cloud", "wave", -1, 2, 0x03370002u, 0, true, FL_DETACH_END, 0, 0.0F, 0.0F },
+    { "cloud", "wave", -1, 1, 0x03370010u, 0, true, FL_DETACH_END | FL_TERMINATE, 0, 0.0F, 0.0F },
+    { "cloud", "wave", -1, 3, 0x03370011u, 0, true, FL_DETACH_END | FL_TERMINATE, 0, 0.0F, 0.0F },
     { "dedede", "gordo", -1, 32, 0x031C0011u, S4CODE_JOINT_WORLD, false, 0, 0, 0.0F, 0.0F }, // Gordo's end: a world point where it stands (482)
     // Fire Breath: each breath weapon's flame (PtcKoopaBreath, 0x00) on its first tick, follow, joint 0, flag 0; the weapon's end (10 ticks on)
     // lets it go and it plays out (the game's slot restarts under the module's owner and ends 23 ticks later: sp_n 399 .. 409 .. 432)
@@ -2572,6 +2651,22 @@ void sm4sh_vfx_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick)
                 emit(v, vfx, w, tick, i, &seq[i], &fc, e->posture.facing);
             }
             if (had) magnet_field(v, vfx, w, tick, i, &seq[i], c, r, pv);
+            // Corrin's Omega Yato flame: her game code asks 0x03390000 (her bank's entry 0) on joint 25, the sword, follow, size 1, as she is made and as
+            // she comes back (rebirth), and it lives on (FX sweep kamui: every run's request at tick 3, sp_kamui_s_pin_kick 606). The sword hidden
+            // (Model_Changer(1, 1): her up smash's frame 8) ends it and it is asked again as the sword shows (fx sweep kamui usmash: its end at 396,
+            // its start again at 433 as the smash ends). Kept from the World on display, as the shield bubble: a seek or a rollback needs nothing
+            // re-derived. Before, none: the 2026-12-30 playtest's "no flame on his sword"; claim sm4sh.kamui.sword-flame
+            if (!strcmp(c->base.name, "kamui")) {
+                const bool shown = sm4sh_cext(e)->mchg[1] != 2 && r->status[i] != S4ST_DEAD && r->status[i] != S4ST_STANDBY;
+                const bool on = kind_alive(v, i, KAMUI_SWORD_FX);
+                if (!shown && on) kill_kind(v, i, KAMUI_SWORD_FX, true);
+                if (shown && !on) {
+                    Cmd ks;
+                    memset(&ks, 0, sizeof ks);
+                    ks.verb = VERB_FOLLOW, ks.id = ks.id_left = KAMUI_SWORD_FX, ks.joint = 25, ks.size = 1.0F, ks.flags = FL_JOINT_FRAME;
+                    emit(v, vfx, w, tick, i, &seq[i], &ks, e->posture.facing);
+                }
+            }
             if (!strcmp(c->base.name, "shulk")) shulk_derive(v, vfx, w, tick, i, &seq[i], r, had ? pv : NULL);
             if (!strcmp(c->base.name, "donkey")) donkey_derive(v, vfx, w, tick, i, &seq[i]);
             if (!strcmp(c->base.name, "reflet")) robin_derive(v, vfx, w, tick, i, &seq[i], c, r, had ? pv : NULL);
@@ -2647,7 +2742,8 @@ void sm4sh_vfx_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick)
                 wb.verb = q->follow ? VERB_FOLLOW : VERB_PLACE, wb.id = wb.id_left = q->id, wb.joint = q->joint, wb.size = q->size > 0.0F ? q->size : 1.0F;
                 wb.pos[1] = q->y, wb.pos[2] = q->z, wb.rot[1] = q->roty;
                 if (q->joint == S4CODE_JOINT_WORLD) wb.pos[0] = e->posture.pos.x, wb.pos[1] = e->posture.pos.y, wb.pos[2] = e->posture.pos.z;
-                wb.flags = FL_JOINT_FRAME | q->flags;
+                if ((q->flags & FL_REQ_SCALE) && x->size_mul > 0.0F) wb.size *= x->size_mul;
+                wb.flags = FL_JOINT_FRAME | (q->flags & ~(u32)FL_REQ_SCALE);
                 emit(v, vfx, w, tick, i, &seq[i], &wb, e->posture.facing);
             }
             // Duck Hunt's reticle (our weapon "duck", the game's kind 268) in his smashes: the game's code asks each shot's two effects at its point,
@@ -3291,7 +3387,13 @@ static void s4_spawn(void *self, FxInst *fi, const World *w, u32 age)
         if (ev->args[10] & S4VFX_FL_ALPHA) col[3] = col[0], col[0] = col[1] = col[2] = 1.0F;
         slot = start_effect(v, w, ev->entity, verb, ev->args[1], (s32)ev->args[2], &local, ev->args[10], seed,
                             ev->args[10] & (FL_COLOR | S4VFX_FL_ALPHA) ? col : NULL);
+        if (slot && slot <= MAX_INST)
+            v->live[slot - 1].flags |= ((ev->args[0] & S4VFX_A0_TILL_LAND) ? FL_TILL_LAND : 0u) | ((ev->args[0] & S4VFX_A0_ART_SCALE) ? FL_ART_SCALE : 0u);
         if (slot && (ev->args[0] & S4VFX_A0_COLOR0) && v->live[slot - 1].handle) s4ptcl_set_color0(v->ptcl, v->live[slot - 1].handle, col);
+        if (slot && slot <= MAX_INST && (ev->args[0] & S4VFX_A0_TINT)) {
+            v->live[slot - 1].tinted = true;
+            for (u32 i = 0; i < 3; i++) v->live[slot - 1].tint[i] = col[i];
+        }
     } else if (w) {
         // the house's events arrive in the stage's units: into this game's
         f32 k = sm_units_to_stage(world_assets(w), SM_GAME_SM4SH, w->rules.xg_size);
@@ -3432,29 +3534,36 @@ static void s4_cancel(void *self, FxInst *fi)
     }
 }
 
-// The player's colour on shield bubble `h` of fighter `e` (claim sm4sh.fx.shield-tint): P1 red, P2 blue, P3 orange, P4 green on its
-// glowing emitters, its subtractive one (circle_sub1, the dark disc behind the fighter) left uncoloured: tinted, it took the player's own
-// channel out least and left the inside a pale wash of the colour, where the game's is dark and saturated. A CPU's stays the set's own white.
-// $SM_S4_SHIELDCOL="r,g,b,a[,mode]" (research) replaces the tint of every port; mode 0 the set's colour, 1 colour 0 alone.
-static void shield_tint(Sm4shVfx *v, const Entity *e, u32 h)
+// The player's colour on shield bubble `h` of fighter `e` (claim sm4sh.fx.shield-tint): the game colours one emitter of PtcCommonShield alone,
+// its 16 x 32 one, with the port's colour (P1 1, 0.2, 0.2; P2 0.26, 0.44, 1; P3 0.72, 0.45, 0.07; P4 0.18, 0.78, 0.22: that emitter's particle
+// colour 0 in the draw log of gfx_shield_ports, the same in each frame read), and leaves its other emitters (the 64 x 64 and 64 x 128 ones)
+// and the bubble's second set white. Before S4-CORRIN2, ours tinted every glowing emitter with colours fitted by eye, which coloured the
+// bubble's whites and bright highlights the game keeps. A CPU's stays the set's own white (unrecorded here: gfx_shield_ports' four are humans).
+// $SM_S4_SHIELDCOL="r,g,b,a[,mode]" (research) replaces the tint of every port on every emitter; mode 0 the set's colour, 1 colour 0 alone.
+#define SHIELD_TINT_TEX_W 16
+#define SHIELD_TINT_TEX_H 32
+static void shield_tint(Sm4shVfx *v, const Entity *e, u32 h, const S4Eft *bank, u32 set)
 {
-    // fitted by eye to the four humans of gfx_shield_ports (ticks 380 .. 420)
-    static const f32 kPort[4][4] = { { 1.0F, 0.22F, 0.25F, 1.0F }, { 0.25F, 0.4F, 1.0F, 1.0F }, { 1.0F, 0.6F, 0.15F, 1.0F }, { 0.25F, 1.0F, 0.3F, 1.0F } };
-    static const f32 kWhite[3] = { 1.0F, 1.0F, 1.0F };
-    f32 c[4] = { 1.0F, 1.0F, 1.0F, 1.0F };
-    int mode = 0;
+    static const f32 kPort[4][3] = { { 1.0F, 0.2F, 0.2F }, { 0.26F, 0.44F, 1.0F }, { 0.72F, 0.45F, 0.07F }, { 0.18F, 0.78F, 0.22F } };
     const char *ov = getenv("SM_S4_SHIELDCOL");
     const u32 port = (u32)e->fighter.port & 3u;
     if (ov) {
+        f32 c[4] = { 1.0F, 1.0F, 1.0F, 1.0F };
+        int mode = 0;
         if (sscanf(ov, "%f,%f,%f,%f,%d", &c[0], &c[1], &c[2], &c[3], &mode) < 4) return;
-    } else if (v->cpu_ports & (1u << port)) {
+        if (mode) s4ptcl_set_color0(v->ptcl, h, c);
+        else s4ptcl_set_color(v->ptcl, h, c);
         return;
-    } else {
-        memcpy(c, kPort[port], sizeof c);
     }
-    if (mode) s4ptcl_set_color0(v->ptcl, h, c);
-    else s4ptcl_set_color(v->ptcl, h, c);
-    s4ptcl_set_color_sub(v->ptcl, h, kWhite);
+    if (v->cpu_ports & (1u << port)) return;
+    const u32 n = s4eft_set_nemitters(bank, set);
+    for (u32 k = 0; k < n; k++) {
+        S4EftEmitterInfo in;
+        if (s4eft_emitter_info(bank, set, k, &in) && in.tex_w[0] == SHIELD_TINT_TEX_W && in.tex_h[0] == SHIELD_TINT_TEX_H) {
+            s4ptcl_set_emitter_color(v->ptcl, h, k, kPort[port]);
+            return;
+        }
+    }
 }
 
 // Whether a Smash 4 fighter's shield is the guard's bubble: the sim also raises hit.shield.active for a counter's window (the probe shows
@@ -3497,7 +3606,7 @@ static void shield_step(Sm4shVfx *v, const World *w)
         const Sm4shEfcEntry en = b ? sm4sh_efc_entry(&b->efc, FX_SHIELD) : (Sm4shEfcEntry){ 0, -1, NULL, 0 };
         if (en.set < 0) continue;
         *h = s4ptcl_spawn(v->ptcl, b->eft, (u32)en.set, &m, 0x5100u + (u32)i);
-        shield_tint(v, e, *h);
+        shield_tint(v, e, *h, b->eft, (u32)en.set);
     }
 }
 

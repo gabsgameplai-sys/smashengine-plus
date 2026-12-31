@@ -1,0 +1,12 @@
+# samus: the Charge Shot (B) held past full (it stores itself), then she stands with the full charge kept on the arm cannon (the stored-charge effect,
+# samus_cshot_max on the arm; the 2026-12-30 playtest), then fires it. Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_samus_cshot_full.txt out.jsonl --ticks 640
+fighters samus fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 0
+500 0 - 0 0
+600 0 B 0 0
+602 0 - 0 0

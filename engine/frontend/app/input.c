@@ -44,7 +44,7 @@ typedef struct DevLayout {
     CtlLocalMap map[MGAME_COUNT];
     CtlMapState st;
 } DevLayout;
-static DevLayout s_lay_keys[2], s_lay_pad[MAX_PADS];
+static DevLayout s_lay_keys, s_lay_pad[MAX_PADS];
 static InputLayoutFn s_layout_fn;
 static void *s_layout_user;
 static bool s_layouts_changed;
@@ -287,6 +287,23 @@ static s8 clamp127(s32 v) { return (s8)(v > 127 ? 127 : v < -127 ? -127 : v); }
 
 static s32 axis127(Sint16 v) { return v >= 0 ? (s32)v * 127 / 32767 : (s32)v * 127 / 32768; }
 
+// The keys of a layout held now, as ctlp_key_stick takes them (CTLK_*), from the keyboard state k and the keys m.
+static u32 keys_bits(const bool *k, const s32 *m)
+{
+    static const s8 kBit[KEY_BINDS] = { 0, 1, 2, 3, 4, -1, -1, -1, 7, -1, 8, 9, 10, 11, -1, 5, 6 };   // (action -> CTLK bit)
+    u32 held = 0;
+    for (s32 a = 0; a < KEY_BINDS; a++)
+        if (kBit[a] >= 0 && k[m[a]]) held |= 1u << kBit[a];
+    return held;
+}
+
+// A full tilt in the frame's bytes for `game`: Melee and Brawl read the pad's byte as the GameCube's (80 a full tilt: Melee's
+// clamp to 80, Brawl's raw x 0.0125), the others as a fraction of 127 (SSB64 x 80 / 127, Smash 4 / 127.5, Ultimate its own
+// curve). So a key's strength (a fraction of a full tilt, ctlprofile.h CTLA_*) is the same tilt in every game; HayBox's Melee
+// values give HayBox's bytes exactly. Outside a match (menus): 127.
+static f32 keys_full(s32 game) { return game == MGAME_MELEE || game == MGAME_BRAWL ? 80.0F : 127.0F; }
+static s32 keys_byte(f32 v) { return v >= 0.0F ? (s32)(v + 0.5F) : -(s32)(-v + 0.5F); }
+
 // The keyboard names actions (shield, grab); which pad buttons they are depends on the game the
 // player plays: SSB64 reads L as its Z shield and, in its GameCube layout (the default; ssb64_game.c
 // input_from_pad), Z as its grab (the N64 R; the classic N64 layout grabs with R, which this key doesn't
@@ -295,13 +312,14 @@ static s32 axis127(Sint16 v) { return v >= 0 ? (s32)v * 127 / 32767 : (s32)v * 1
 // (its attack + guard) and shields with L/R, analog or not (it has no light shield); Smash 4 reads a
 // GameCube pad the same way (Z grab, L/R shield past 30% of the trigger, no light shield), and so does
 // Ultimate.
-static void keys(const bool *k, const s32 *m, s32 walk_percent, s32 game, PadContrib *a)
+static void keys(const bool *k, const s32 *m, const CtlProfile *lay, s32 game, PadContrib *a)
 {
-    // m: scancodes by KEY_ACTIONS (stick L R D U, walk, A, B, jump, shield, grab, C L R D U, start),
-    // LocalSettings.keys[half]
-    s32 full = k[m[4]] ? 127 * walk_percent / 100 : 127;
-    a->sx += (k[m[1]] ? full : 0) - (k[m[0]] ? full : 0);
-    a->sy += (k[m[3]] ? full : 0) - (k[m[2]] ? full : 0);
+    // m: scancodes by KEY_BINDS (stick L R D U, walk, A, B, jump, shield, grab, C L R D U, start, MOD X, MOD Y), the layout's
+    // (settings.c's default where unset)
+    const u32 held = keys_bits(k, m);
+    f32 fx, fy;
+    ctlp_key_stick(lay, held, &fx, &fy);   // (the angles, the modifiers, neutral SOCD, the walk lean)
+    a->sx += keys_byte(fx * keys_full(game)), a->sy += keys_byte(fy * keys_full(game));
     if (k[m[5]]) a->buttons |= PAD_A;
     if (k[m[6]]) a->buttons |= PAD_B;
     if (k[m[7]]) a->buttons |= PAD_X;
@@ -310,8 +328,10 @@ static void keys(const bool *k, const s32 *m, s32 walk_percent, s32 game, PadCon
     if (k[m[8]] && melee && k[m[4]]) { if (a->l < 100) a->l = 100; }   // Melee light shield
     else if (k[m[8]]) { a->buttons |= PAD_L; a->l = 255; }
     if (k[m[9]]) a->buttons |= PAD_Z;
-    a->cx += (k[m[11]] ? 127 : 0) - (k[m[10]] ? 127 : 0);
-    a->cy += (k[m[13]] ? 127 : 0) - (k[m[12]] ? 127 : 0);
+    if (!ctlp_key_cstick_taken(held)) {   // (one modifier held: the C keys pick the stick's angle instead)
+        a->cx += (k[m[11]] ? 127 : 0) - (k[m[10]] ? 127 : 0);
+        a->cy += (k[m[13]] ? 127 : 0) - (k[m[12]] ? 127 : 0);
+    }
     if (k[m[14]]) a->buttons |= PAD_START;
 }
 
@@ -414,7 +434,7 @@ void input_set_layout_source(InputLayoutFn fn, void *user)
 
 void input_layouts_reload(void)
 {
-    for (s32 i = 0; i < 2; i++) s_lay_keys[i].loaded = false;
+    s_lay_keys.loaded = false;
     for (s32 i = 0; i < MAX_PADS; i++) s_lay_pad[i].loaded = false;
 }
 
@@ -425,14 +445,14 @@ bool input_take_layouts_changed(void)
     return c;
 }
 
-// The layout of a device (a keyboard half, a pad slot), read for its position now (NULL: no such device).
+// The layout of a device (the keyboard, a pad slot), read for its position now (NULL: no such device).
 static DevLayout *dev_layout(s32 kind, s32 index)
 {
     DevLayout *L;
     CtlPos pos;
     if (kind == INPUT_DEV_KEYBOARD) {
-        if (index < 0 || index > 1) return NULL;
-        L = &s_lay_keys[index], pos = ctlpos_keys(index);
+        if (index != 0) return NULL;   // (one keyboard: its position is keyboard.1)
+        L = &s_lay_keys, pos = ctlpos_keys(0);
     } else {
         if (index < 0 || index >= MAX_PADS || !slot_used(index)) return NULL;
         L = &s_lay_pad[index], pos = slot_pos(index);
@@ -448,16 +468,25 @@ static DevLayout *dev_layout(s32 kind, s32 index)
     return L;
 }
 
-// A keyboard half's keys: its layout's (ctlprofile.h CtlProfile.keys), the half's default where unset; and the walk lean.
-static void layout_keys(const DevLayout *L, s32 half, s32 out[KEY_ACTIONS], s32 *walk)
+// A keyboard layout's keys (ctlprofile.h CtlProfile.keys), the default where unset.
+static void layout_keys(const CtlProfile *p, s32 out[KEY_BINDS])
 {
-    const s32 *def = settings_default_keys(half);
-    for (s32 a = 0; a < KEY_ACTIONS; a++) out[a] = L && L->prof.keys[a] > 0 && L->prof.keys[a] < SDL_SCANCODE_COUNT ? L->prof.keys[a] : def[a];
-    const s32 w = L ? ctlp_get(&L->prof, CTLP_TAB_ALL, CTL_F_WALK) : 0;
-    *walk = w >= CTL_WALK_MIN && w <= CTL_WALK_MAX ? w : CTL_WALK_DEFAULT;
+    const s32 *def = settings_default_keys();
+    for (s32 a = 0; a < KEY_BINDS; a++) out[a] = p && p->keys[a] > 0 && p->keys[a] < SDL_SCANCODE_COUNT ? p->keys[a] : def[a];
 }
 
-// One device's frame (a keyboard half, or a gamepad slot) with its own layout applied for `game` (st: the press-edge memory to
+u32 input_keys_held(const CtlProfile *lay)
+{
+    s32 m[KEY_BINDS], nk = 0;
+    layout_keys(lay, m);
+    const bool *k = SDL_GetKeyboardState(&nk);
+    if (!k) return 0;
+    for (s32 a = 0; a < KEY_BINDS; a++)
+        if (m[a] >= nk) return 0;
+    return keys_bits(k, m);
+}
+
+// One device's frame (the keyboard, or a gamepad slot) with its own layout applied for `game` (st: the press-edge memory to
 // use; NULL the layout's own), false if absent.
 static bool device_frame(const bool *k, s32 kind, s32 index, s32 game, CtlMapState *st, PadFrame *out)
 {
@@ -465,9 +494,9 @@ static bool device_frame(const bool *k, s32 kind, s32 index, s32 game, CtlMapSta
     if (!L) return false;
     PadContrib a = { 0 };
     if (kind == INPUT_DEV_KEYBOARD) {
-        s32 m[KEY_ACTIONS], walk;
-        layout_keys(L, index, m, &walk);
-        keys(k, m, walk, game, &a);
+        s32 m[KEY_BINDS];
+        layout_keys(&L->prof, m);
+        keys(k, m, &L->prof, game, &a);
     } else {
         gcpad_set_brawl_partial_shield(!L->map[MGAME_BRAWL].brawl_click);   // (Brawl's trigger: the layout's TRIGGER SHIELD)
         GcStatus gs;
@@ -516,10 +545,9 @@ static void to_frame(const PadContrib *a, PadFrame *p)
 s32 input_devices(InputDevice *out, s32 cap)
 {
     s32 n = 0;
-    static const char *const kKeys[2] = { "KEYBOARD (LEFT)", "KEYBOARD (RIGHT)" };
-    for (s32 h = 0; h < 2 && n < cap; h++) {
-        out[n] = (InputDevice){ INPUT_DEV_KEYBOARD, h, -1, -1, { 0 }, ctlpos_keys(h) };
-        snprintf(out[n].name, sizeof out[n].name, "%s", kKeys[h]);
+    if (n < cap) {   // (one keyboard: one player's, 2026-12-31)
+        out[n] = (InputDevice){ INPUT_DEV_KEYBOARD, 0, -1, -1, { 0 }, ctlpos_keys(0) };
+        snprintf(out[n].name, sizeof out[n].name, "KEYBOARD");
         n++;
     }
     for (s32 i = 0; i < MAX_PADS && n < cap; i++) {
@@ -555,7 +583,7 @@ bool input_player_layout(const LocalSettings *s, s32 player, CtlProfile *out, ch
     const PlayerBinding *b = &s->player[player];
     const DevLayout *L = NULL;
     if (b->pad >= 0 && b->pad < MAX_PADS && slot_used(b->pad)) L = dev_layout(INPUT_DEV_PAD, b->pad);
-    if ((!L || !L->name[0]) && (b->keys == 0 || b->keys == 1)) {
+    if ((!L || !L->name[0]) && b->keys == 0) {
         const DevLayout *K = dev_layout(INPUT_DEV_KEYBOARD, b->keys);
         if (!L || (K && K->name[0])) L = K;
     }
@@ -597,7 +625,7 @@ static void log_player(s32 i, const PlayerBinding *b, s32 game, const PadFrame *
                 }
             if (k < sizeof sdl) snprintf(sdl + k, sizeof sdl - k, " lefttrigger %d righttrigger %d", (int)s_pre_sdl_lt, (int)s_pre_sdl_rt);
         }
-    } else snprintf(from, sizeof from, "keyboard %s", b->keys == 1 ? "right" : "left");
+    } else snprintf(from, sizeof from, "keyboard");
     SDL_Log("inputlog: %.3f s P%d %s, %s: %slayout %s%s", (double)SDL_GetTicksNS() / 1e9, (int)i + 1, from,
             game >= 0 && game < MGAME_COUNT ? kManifestGameKeys[game] : "-", d, o, sdl);
 }
@@ -626,12 +654,12 @@ void input_poll(const LocalSettings *s, const u8 games[LOCAL_PLAYERS], PadFrame 
         memset(p, 0, sizeof *p);
         // each device with its own name's layout for its type (button actions, deadzone, keys: ctlmap.h), then merged. (The
         // C-stick goes on the wire as it is: what it does is the player's sim option, SmInputOpts.cstick.)
-        if ((b->keys == 0 || b->keys == 1) && device_frame(k, INPUT_DEV_KEYBOARD, b->keys, games[i], NULL, &f)) merge(p, &f);
+        if (b->keys == 0 && device_frame(k, INPUT_DEV_KEYBOARD, 0, games[i], NULL, &f)) merge(p, &f);
         PadFrame dev;
         bool pad_in = false;
         if (b->pad >= 0 && b->pad < MAX_PADS && device_frame(k, INPUT_DEV_PAD, b->pad, games[i], NULL, &f)) merge(p, &f), dev = s_pre_layout, pad_in = true;
         pad_sanitize(p);
-        if (s_log && (pad_in || b->keys == 0 || b->keys == 1)) log_player(i, b, games[i], pad_in ? &dev : NULL, p);
+        if (s_log && (pad_in || b->keys == 0)) log_player(i, b, games[i], pad_in ? &dev : NULL, p);
     }
     s_poll_take = false;
 }

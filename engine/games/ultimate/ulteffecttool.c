@@ -191,7 +191,7 @@ int main(int argc, char **argv)
     } else if (!strcmp(cmd, "scan")) {
         for (u32 k = 0; k < e->nem; k++) {
             const UltEffEmitter *m = &e->em[k];
-            printf("%-28s %-20s life %4d\n", e->set[m->set].name, m->name, (int)ult_eff_rd32(m, 0x8B8));
+            printf("%-28s %-20s life %4d face %u model %08x\n", e->set[m->set].name, m->name, (int)ult_eff_rd32(m, 0x8B8), m->d[0x8AA], ult_eff_rd32(m, 0x8C8));   // (facing kind 0x8AA, the primitive model's hash 0x8C8: -1 a sprite)
         }
     } else if (!strcmp(cmd, "g3pr") && a0) {   // the primitive-model section's bytes to a file (offline analysis; the file is game data: keep it out of the repo)
         FILE *f = e->g3pr ? fopen(a0, "wb") : NULL;

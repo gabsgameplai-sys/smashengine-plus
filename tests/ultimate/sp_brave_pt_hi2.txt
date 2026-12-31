@@ -1,0 +1,22 @@
+# brave: PT1230b (ULT-HERO): the up special tapped (Woosh) beside an idle Fox (its box on him), then Kaswoosh (held 30 ticks) with Fox
+# 8 units away, then Hero walks off the left edge and falls to a KO, the gauge watched (@watch=f53: does it refill at the KO?).
+# Final Destination, items off.
+#   probes/switch/run_probe.py --headless --fxlog --soundlog --wlog "@sp @watch=f53" tests/ultimate/sp_brave_pt_hi2.txt out.jsonl --ticks 1400
+fighters brave fox
+stage end
+items off
+dummy 1
+
+place 290 0 10 0 -1
+place 290 1 4 0 1
+300 0 B 0 1
+302 0 - 0 0
+place 500 0 10 0 -1
+place 500 1 2 0 1
+510 0 B 0 1
+512 0 B 0 0
+540 0 - 0 0
+place 760 0 -60 0 -1
+place 760 1 30 0 1
+770 0 - -1 0
+860 0 - 0 0

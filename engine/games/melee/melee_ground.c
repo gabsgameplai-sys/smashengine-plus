@@ -2215,10 +2215,11 @@ void melee_ground_step(World *w)
         break;
     }
     place_joints(w);
-    if (gd(d, MELEE_GD_KIND) == MELEE_GR_KONGO || gd(d, MELEE_GD_KIND) == MELEE_GR_PURA) {
-        // An object that comes on (a log floating, a balloon shown again) carries nothing this frame: in
-        // the game the bodies far from it are outside its joint's bounding box (mpBoundingCheck2's TooFar),
-        // and we don't keep those boxes (melee.ground.appear-carry)
+    {
+        // An object that comes on (a log floating, a balloon shown again, an Arwing flying in over Corneria) carries nothing
+        // this frame: in the game the bodies far from it are outside its joint's bounding box (mpBoundingCheck2's TooFar), and
+        // we don't keep those boxes (melee.ground.appear-carry). Every stage: on Corneria an Arwing's platform coming on ~565
+        // frames after GO carried a fighter standing on the Great Fox 500 units up into the blast zone (tools/spawn_sweep.py)
         for (s32 o = 0; o < MELEE_GR_OBJS && o < w->stage.nobjects; o++)
             if (((g->was_off[o / 32] >> (o % 32)) & 1u) && !(w->stage.obj[o].flags & SM_OBJ_OFF)) {
                 g->prev[o].off = w->stage.obj[o].offset;

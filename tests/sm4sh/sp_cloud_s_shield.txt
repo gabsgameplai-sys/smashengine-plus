@@ -1,0 +1,25 @@
+# sp_cloud_s_shield: Cloud runs to Fox, who holds his shield from before Cloud arrives, and does Cross Slash with the stick held toward
+# him, pressing B again for each strike: the strikes meet the shield (the S4-CLOUD2 brief: Cross Slash against a shield; the chain's
+# contact flag 0x21000011 counts a shield's contact, claim sm4sh.cloud.cross-slash-chain). Fox lets go at 640.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_cloud_s_shield.txt out.jsonl --ticks 700
+fighters cloud fox
+stage end
+items off
+
+440 0 - 1 0
+474 0 - 0 0
+500 1 R 0 0
+540 0 B 1 0
+543 0 - 1 0
+552 0 B 1 0
+555 0 - 1 0
+566 0 B 1 0
+569 0 - 1 0
+580 0 B 1 0
+583 0 - 1 0
+594 0 B 1 0
+597 0 - 1 0
+608 0 B 1 0
+611 0 - 1 0
+640 1 - 0 0
+660 0 - 0 0

@@ -1,0 +1,17 @@
+# trail (Sora): Fire far away, a dash at Fox, who turns his back to Sora, then Blizzard behind him (the freeze's facing).
+# PT1230b (ULT-SORA): the 2026-12-30 playtest's Sora note 2.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_blizz_back.txt out.jsonl --ticks 800
+fighters trail fox
+stage end
+items off
+
+340 0 B 0 0
+342 0 - 0 0
+440 0 B 0 0
+442 0 - 0 0
+540 0 - -1 0
+556 1 - -0.4 0
+557 1 - 0 0
+574 0 - 0 0
+580 0 B 0 0
+582 0 - 0 0

@@ -4,6 +4,8 @@
 
 #include "sm4sh_game.h"
 #include "sm4sh_hit.h"
+#include "sm4sh_item.h"
+#include "sm4sh_weapon.h"
 #include "sm4sh_fighters.h"
 #include "sm4sh_status.h"
 #include "sm_split.h"
@@ -255,4 +257,14 @@ static void wake(World *w, Entity *e, const SplitWake *k)
     if (k->helpless) x->jump_count = x->jump_count_max;
 }
 
-const SplitRules kSm4shSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake };
+// What the body holds in its hand, and its letting go of it before it sleeps (sm_split.h SplitRules.holds / release, research/crossgame.md §18.16)
+static bool holds(World *w, const Entity *e) { return sm4sh_item_held(w, e); }   // (Link's bomb, Peach's turnip or a match item)
+// The Z-drop's let-go (no speed, from the hand): Link's bomb, Peach's turnip, a match item
+static void release(World *w, Entity *e)
+{
+    if (sm4sh_artl_bomb_held(w, e)) sm4sh_artl_bomb_drop(w, e);
+    else if (sm4sh_artp_turnip_held(w, e)) sm4sh_artp_turnip_drop(w, e);
+    else if (sm4sh_item_of(w, e)) sm4sh_item_zdrop(w, e);
+}
+
+const SplitRules kSm4shSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .holds = holds, .release = release };

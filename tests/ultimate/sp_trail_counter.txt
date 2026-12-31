@@ -1,0 +1,12 @@
+# trail (Sora): a dash at Fox, Counterattack (down B) while Fox jabs (port 1, A); the jab lands about 12 ticks into the counter (its shield is up on motion frames 8 .. 26). Final Destination, items off. PT1230b (ULT-SORA).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_counter.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+
+300 0 - -1 0
+332 0 - 0 0
+336 0 B 0 -1
+338 0 - 0 0
+346 1 A 0 0
+348 1 - 0 0

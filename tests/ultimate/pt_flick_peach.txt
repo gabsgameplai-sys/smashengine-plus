@@ -1,0 +1,24 @@
+# peach: hops with the stick flicked up (one tick) in the human port's Jump: 9 and 14 ticks after a short hop's press, 9 and 14 after a full hop's (X held 9 and 10 ticks);
+# the game double jumps on the next record each time (claim ult.input.air-flick-jump: a CPU's flick does not)
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_flick_peach.txt out.jsonl --ticks 900
+fighters peach fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 60 0 -1
+400 0 X 0 0
+401 0 - 0 0
+409 0 - 0 1
+412 0 - 0 0
+520 0 X 0 0
+521 0 - 0 0
+534 0 - 0 1
+537 0 - 0 0
+640 0 X 0 0
+649 0 - 0 1
+650 0 - 0 0
+760 0 X 0 0
+770 0 - 0 0
+774 0 - 0 1
+777 0 - 0 0

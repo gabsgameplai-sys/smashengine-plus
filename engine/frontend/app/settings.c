@@ -11,12 +11,22 @@
 #include <string.h>
 
 const char *const kPacingNames[PACING_COUNT] = { "DISPLAY", "TIMER" };
-const char *const kKeyActionNames[KEY_ACTIONS] = { "STICK LEFT", "STICK RIGHT", "STICK DOWN", "STICK UP", "WALK", "A", "B", "JUMP (X)",
-                                                   "SHIELD", "GRAB", "C LEFT", "C RIGHT", "C DOWN", "C UP", "START" };
+const char *const kKeyActionNames[KEY_BINDS] = { "STICK LEFT", "STICK RIGHT", "STICK DOWN", "STICK UP", "WALK", "A", "B", "JUMP (X)",
+                                                 "SHIELD", "GRAB", "C LEFT", "C RIGHT", "C DOWN", "C UP", "START", "MOD X", "MOD Y" };
 const char *const kPadButtonNames[PAD_MAP_BUTTONS] = { "A", "B", "X", "Y", "Z", "L", "R", "START" };
 
-// The keyboard halves' default keys (input.h's layout).
-static const s32 kDefaultKeys[2][KEY_ACTIONS] = {
+// The keyboard's default keys (input.h's layout; a player's scheme, 2026-12-31): IJKL the stick, WASD the C-stick, Z A, X B,
+// Space jump (X), Left Shift grab (Z), C shield, semicolon walk, Return START; and the stick modifiers (ctlprofile.h CTLA_*) under
+// the right thumb, below the stick keys: N MOD X, M MOD Y (left to right, as a HayBox box has them).
+static const s32 kDefaultKeys[KEY_BINDS] = {
+    SDL_SCANCODE_J, SDL_SCANCODE_L, SDL_SCANCODE_K, SDL_SCANCODE_I, SDL_SCANCODE_SEMICOLON, SDL_SCANCODE_Z, SDL_SCANCODE_X,
+    SDL_SCANCODE_SPACE, SDL_SCANCODE_C, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_S, SDL_SCANCODE_W,
+    SDL_SCANCODE_RETURN, SDL_SCANCODE_N, SDL_SCANCODE_M,
+};
+_Static_assert(KEY_BINDS == CTLP_KEYS, "a keyboard layout holds a key per action");
+// The keyboard halves' defaults before 2026-12-31 (two players on one keyboard): what an older settings file's keys.<half>.* were
+// measured against when they moved into the names (main.c names_migrate).
+static const s32 kLegacyKeys[2][KEY_ACTIONS] = {
     { SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_S, SDL_SCANCODE_W, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_J, SDL_SCANCODE_K,
       SDL_SCANCODE_SPACE, SDL_SCANCODE_L, SDL_SCANCODE_I, SDL_SCANCODE_F, SDL_SCANCODE_H, SDL_SCANCODE_G, SDL_SCANCODE_T,
       SDL_SCANCODE_TAB },
@@ -25,7 +35,8 @@ static const s32 kDefaultKeys[2][KEY_ACTIONS] = {
       SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_5, SDL_SCANCODE_KP_8, SDL_SCANCODE_RETURN },
 };
 
-const s32 *settings_default_keys(s32 half) { return kDefaultKeys[half & 1]; }
+const s32 *settings_default_keys(void) { return kDefaultKeys; }
+const s32 *settings_legacy_keys(s32 half) { return kLegacyKeys[half & 1]; }
 
 // The debug tab's default: on in developer builds, off in release; $SM_SHELL_DEBUG=0 opts out in both and
 // $SM_SHELL_DEBUG=1 turns it on in a release build. The INTERFACE > DEBUG MODE row writes this value and
@@ -45,7 +56,7 @@ LocalSettings settings_default(void)
     LocalSettings s;
     memset(&s, 0, sizeof s);
     for (int i = 0; i < LOCAL_PLAYERS; i++) {
-        s.player[i].keys = i < 2 ? i : -1;
+        s.player[i].keys = i == 0 ? 0 : -1;   // (one keyboard, one player: P1's; 2026-12-31)
         s.player[i].pad = i;
     }
     s.walk_percent = 45;
@@ -74,7 +85,7 @@ LocalSettings settings_default(void)
     s.perf_tier = -1;
     for (int g = 0; g < PERF_GAMES; g++) s.perf_level[g] = -1;
     s.note_key = SDL_SCANCODE_GRAVE;
-    memcpy(s.keys, kDefaultKeys, sizeof s.keys);
+    memcpy(s.keys, kLegacyKeys, sizeof s.keys);   // (an older file's keys.<half>.* go over these: names_migrate)
     for (int p = 0; p < PAD_SLOTS; p++)
         for (int b = 0; b < PAD_MAP_BUTTONS; b++) s.pad_map[p][b] = b;
     s.room_players = 2;
@@ -330,7 +341,7 @@ const char *settings_load(LocalSettings *s)
     if (s->portrait_size_from == s->portrait_size || bake_size_index((u32)s->portrait_size_from) < 0) s->portrait_size_from = 0;
     for (int a = 0; a < 2; a++)
         for (int b = 0; b < KEY_ACTIONS; b++)
-            if (s->keys[a][b] < 0 || s->keys[a][b] >= SDL_SCANCODE_COUNT) s->keys[a][b] = kDefaultKeys[a][b];
+            if (s->keys[a][b] < 0 || s->keys[a][b] >= SDL_SCANCODE_COUNT) s->keys[a][b] = kLegacyKeys[a][b];
     for (int a = 0; a < PAD_SLOTS; a++) {
         for (int b = 0; b < PAD_MAP_BUTTONS; b++)
             if (s->pad_map[a][b] < -1 || s->pad_map[a][b] >= PAD_MAP_BUTTONS) s->pad_map[a][b] = b;

@@ -1,6 +1,7 @@
 // melee_split.c — Melee's part in split matches (sm_split.h, research/crossgame.md §18): its motion states'
 // broad classes and a twin waking where the player's other body was.
 #include "melee_env.h"
+#include "melee_item.h"
 #include "melee_specials.h"
 #include "sm_split.h"
 
@@ -190,4 +191,13 @@ static s32 source(const World *w, const Entity *e)
     return melee_cext(e)->h.source;
 }
 
-const SplitRules kMeleeSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .source = source };
+// What the body holds in its hand, and its letting go of it before it sleeps (sm_split.h SplitRules.holds / release, research/crossgame.md §18.16)
+static bool holds(World *w, const Entity *e) { return melee_held_item(w, e) != NULL; }
+// Item_8026ABD8: let go where the hand is, no speed (as a launch knocks one loose, melee_held_on_damage)
+static void release(World *w, Entity *e)
+{
+    Entity *it = melee_held_item(w, e);
+    if (it) melee_item_release(w, it, v3(0.0F, 0.0F, 0.0F), v3(0.0F, 0.0F, 0.0F), 1.0F, MELEE_RELEASE_PLACE);
+}
+
+const SplitRules kMeleeSplitRules = { .klass = klass, .jumps = jumps, .carry = carry, .wake = wake, .source = source, .holds = holds, .release = release };

@@ -6,10 +6,11 @@ their labels, a step a frame) in a fresh settings folder ($SMASHENGINE_SETTINGS:
 back:
   0. old settings: a version-5 pad remap into P1's profile, then the profiles into controller names (P1's three layouts, P1 on the
      positions port 1 had);
-  1. the names through the UI with no device: NEW (typed in lower case: kept upper case), DELETE with its confirmation;
+  1. the names through the controller page with no device (--shell-screen device): NEW (typed in lower case: kept upper case),
+     DELETE with its confirmation;
   2. inherited and overridden values in a name's GameCube layout: a button and a gameplay option overridden on Melee's tab (only
      those fields under [melee]), the button's reset to All games, All games' own change, "copy this game's overrides to another
-     game"; the TYPE step to the keyboard layout, untouched;
+     game"; the keyboard layout untouched;
   2b. INPUT DELAY stepped on Ultimate's and Melee's tabs, saved per game;
   3. a capture of every tab over the layout of (2).
 Nothing audible (SDL's dummy audio driver), no window (headless), no game data (an empty library), the app's own log folder.
@@ -100,7 +101,7 @@ def main():
     for k in ("name.keyboard.1=P1", "name.gamepad.1=P1", "name.gamecube.1.1=P1"):
         check(re.search("^" + re.escape(k) + "$", ini, re.M) is not None, f"P1 (port 1's default) is on its positions: {k}")
 
-    print("1. the names (no device: the screen's NAME and TYPE, NEW, DELETE)")
+    print("1. the names (no device: the controller page's NAME, NEW, DELETE)")
     nav = ";".join([
         f"shot:{o('01_first_visit.png')}",
         "press:NEW", "type:fox", f"shot:{o('02_new_name.png')}", "enter",
@@ -108,7 +109,7 @@ def main():
         f"shot:{o('03_wolf.png')}",
         "press:DELETE", f"shot:{o('05_delete_confirm.png')}", "press:CONFIRM DELETE",
     ])
-    check(run(exe, env, tmp, o("06_after_delete.png"), ["--shell-screen", "controls"], nav), "the script ran (every stop found)")
+    check(run(exe, env, tmp, o("06_after_delete.png"), ["--shell-screen", "device"], nav), "the script ran (every stop found)")
     got = sorted(os.listdir(names)) if os.path.isdir(names) else []
     check(got == ["FOX"], f"FOX made (typed in lower case: upper case), WOLF made then deleted: {got}")
     check(sorted(os.listdir(os.path.join(names, "FOX"))) == ["gamecube.toml", "gamepad.toml", "keyboard.toml"] if got else False,
@@ -124,7 +125,6 @@ def main():
         "press:ALL GAMES", "step:A:-1", "step:BUFFER FRAMES:+1", "step:BUFFER FRAMES:+1", "step:BUFFER FRAMES:+1",
         f"shot:{o('09_all_games_changed.png')}",
         "press:SMASH 4", f"shot:{o('10_sm4sh_inherits.png')}",
-        "step:TYPE:+1", f"shot:{o('10b_keyboard_type.png')}",   # (on to FOX's keyboard layout: untouched)
     ])
     check(run(exe, env, tmp, o("11_end.png"), ["--shell-screen", "controls"], nav), "the script ran (every stop found)")
     t = tables(os.path.join(names, "FOX", "gamecube.toml")) or {}

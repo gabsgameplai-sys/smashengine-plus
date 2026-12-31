@@ -806,6 +806,15 @@ status = "confirmed"
 tests = ["ultimate/edges_fox"]
 notes = "edges_fox 312-316: with the turn at Rot (Trans's child) the hurtboxes match to 0.002; turned at Trans instead the blend swings through 0.18, and without it the pose is 3 off. Fox's turn ends with Rot at 180 degrees, so the turned Rot is identity and nothing spins. Flip fighters: divergence ult.anim.flip-blend."
 
+
+[[claim]]
+id = "ult.anim.turn-blend-level"
+statement = "The 180-degree turn of a captured pose (ult.anim.turn-blend) lies where the clip turned the body: at the Trans bone's child (Rot) when the clip's Rot ends turned more than 90 degrees about y (Fox's turn), else at Rot's children (Byleth's turn turns the Hip under a Rot at rest; nearly every fighter's turn_dash does the same)"
+value = "ult_skel.c ult_pose_capture_turn: |Rot.q.y| >= |Rot.q.w| turns Rot, else each child of Rot"
+source = "Eden traces gfx_turn_master (Byleth: Turn -> Wait 352 .. 356 and 412 .. 416, Turn -> Walk 472 .. 476, TurnDash -> Run 573 .. 574), gfx_turn_mario, gfx_turn_sonic (ULT-ANIM, 2026-12-30); the clips' Rot at their last frame (ultimatetool clip NAME turn Rot): Rot turned in 48 fighters' turn, 46 turn_run, 7 turn_dash"
+status = "confirmed"
+tests = ["ultimate/gfx_turn_master"]
+notes = "With the turn always at Rot, the blend swung Rot through 180 degrees one way while the Hip swung back the other (a quaternion slerp between poses 180 degrees apart): Byleth's hurtboxes were up to 4.1 off on the Wait's first frame, 8.5 through the Walk's blend and 14.9 through the Run's, his body spinning round on the screen (the playtest of 2026-12-30, byleth-fox note 1: 'flashes a bad frame of the animation at the end'). Turned at the children: within 0.003 of the game's on the Wait and Walk blends, 0.44 on the Run's first two frames (TurnDash -> Run, a 3-frame blend: not chased). Mirroring fighters (Mario, Sonic) don't blend out of a turn (ult.anim.flip-blend), so the rule doesn't reach them."
 # --- leg IK (the pose after the animation) ------------------------------------------------------
 
 [[claim]]
@@ -977,7 +986,7 @@ value = "ult_mdl.c ult_matanim_parse_vec (constants kept); ult_model.c vis_bind 
 source = "own decode of the motion files (the material group as claim ult.fmt.nuanmb-material), a survey of every c00 motion of 24 fighters; compared with Eden's frames of sp_donkey_moves_fx (down taunt) and sp_mario_moves_fx / sp_mario_fludd_hit (tools/sidebyside.py); the playtest of 2026-12-30 (mario-fox notes 4, 5; donkeykong-fox note 1)"
 status = "unverified"
 tests = []
-notes = "Render-side only (presentation; no sim state). Left-facing (a _l motion reusing the _r clip, drawn mirrored by the game): the eyes' uvs mirror each other (wait: EyeL u +0.124, EyeR -0.041 for one gaze), so the twin's value as it is matches; each eye's own value put Mario's irises off the game's in every frame of the up taunt and FLUDD charge, the twin's matches them (sidebyside, 2026-12-30). The game's interpolation between a track's frames and whether it carries a value across a motion without the track are not read (here: linear, and the material's own value)."
+notes = "Render-side only (presentation; no sim state). Left-facing (a _l motion reusing the _r clip, drawn mirrored by the game): the eyes' uvs mirror each other (wait: EyeL u +0.124, EyeR -0.041 for one gaze), so the twin's value as it is matches; each eye's own value put Mario's irises off the game's in every frame of the up taunt and FLUDD charge, the twin's matches them (sidebyside, 2026-12-30). The game's interpolation between a track's frames and whether it carries a value across a motion without the track are not read (here: linear, and the material's own value). ULT-ANIM (2026-12-30): the other eye values surveyed over every c00 motion of Mario, Fox, Donkey Kong, Link, Cloud, Bowser, Luigi and Peach: CustomVector0 / 11 / 30 and CustomBoolean1 / 3 are the eyes' subsurface colour and strength and the fighter program's PRM flags (ult_model.c material_draw); they are constants equal across a fighter's motions except Donkey Kong's (two sets: 204 motions with CV30 (0.5, 4, 1, 1), CV11 (0.757, 0.286, 0.098), CV0.x 1 against 108 with (0.5, 1.5), (0.25, 0.02, 0.01), 0) and Luigi's (CB1 / CV0.x 0 in 183 motions, 1 in 146). CustomFloat6, CustomVector16 / 34 change in a few air and throw motions of Mario and Fox. None of these is an expression (the irises, eyelids and mouths are CustomVector31 and the face meshes); they shade the eye whites a little, and stay unapplied (no per-draw subsurface override exists). The screen KO's face (ko_up_screen 425, Fox) matches the game's expression; the flinch faces were compared on gfx_face_hurt_mario (a new Eden reference)."
 
 [[claim]]
 id = "ult.model.material"
@@ -12229,7 +12238,7 @@ value = "ult_cmd_update / ult_cmd_cat (cat 3) in ult_cmd.c, ult_special_command 
 source = "Switch traces sp_ryu_cmd 347 / 487 / 627 and sp_ken_cmd (states, the 13.608 and 19.656 damages)"
 status = "fitted"
 tests = ["ultimate/sp_ryu_cmd", "ultimate/sp_ken_cmd"]
-notes = "Tier 3 for the statuses and powers, Tier 4 for the recognition (the 0.4 thresholds, the 16 tick window, the flag's 2 ticks; one stick speed recorded: three ticks a step). The air commands, the half circle and the attack button are ult.ryu.command-attack / ult.ryu.air-s-command (wave 47a); the double quarter circle is not modelled. UltPad grew by 28 bytes and Entity.game_ext to 5440."
+notes = "Tier 3 for the statuses and powers. The recognition was rewritten from the Eden measurements of ult.cmd.motion-rules (2026-12-30: the angle sectors, the neutral breaks, the ten-tick life; the earlier 0.4 thresholds and 16-tick window are gone); the flag still lives 2 ticks. The air commands, the half circle and the attack button are ult.ryu.command-attack / ult.ryu.air-s-command (wave 47a); the double quarter circle is not modelled. UltPad grew by 28 bytes and Entity.game_ext to 5440."
 
 [[claim]]
 id = "ult.acmd.entry-wait-calls"
@@ -13435,12 +13444,12 @@ notes = "A tech roll on the floor is PassiveFb; the wall and ceiling techs (Pass
 
 [[claim]]
 id = "ult.input.air-flick-jump"
-statement = "A stick flick up (the tap jump that makes a jump squat on the floor) makes no air jump from the probe's pad in Jump, Fall or DamageFall: a short hop's flick at its 14th frame, a flick 6 ticks into DamageFall and one 26 ticks into it all leave the fighter as it was, while the jump button double jumps out of the tumble at once (tumble2_xjump, JUMP_AERIAL the same tick). The sim made the air jump from the flick (the CAT1 JUMP flag, ULT_CMD_JUMP), so down_hold_pre and the three tumble2 flicks differed from the first tick."
-value = "ult_cmd_cat drops the JUMP (tap) flag of CAT1 while the fighter is airborne in JUMP, FALL or DAMAGE_FALL (ult_cmd.c); the jump button's flag stays; the ground jump and the ledge options read the engine's own command (unchanged)"
-source = "Switch recordings tumble2_flick (500), tumble2_flick_late (480), tumble2_flick_air (362), tumble2_xjump (500) and the older down_hold_pre: 0 differing ticks each"
+statement = "A stick flick up in the air is an air jump for a human player's port and not for a CPU's: the probe's CPU-port recordings (port 2: a short hop's flick at its 14th frame, a flick 6 ticks into DamageFall and one 26 ticks into it) leave the fighter as it was, while the jump button double jumps out of the tumble at once (tumble2_xjump, JUMP_AERIAL the same tick); on the human port (port 1) a one-tick flick up in Jump double jumps on the next record, 9 and 14 ticks after a short hop's press and 9 and 14 after a full hop's (pt_flick_peach, pt_flick_mario), as the player's flick in Peach's hop did (pt_peach_item_air_r 1110)"
+value = "ult_cmd_cat drops the JUMP (tap) flag of CAT1 for a CPU's fighter airborne in JUMP, FALL or DAMAGE_FALL (ult_cmd.c, UltExt.cpu); the jump button's flag stays; the ground jump and the ledge options read the engine's own command (unchanged)"
+source = "Switch recordings tumble2_flick (500), tumble2_flick_late (480), tumble2_flick_air (362), tumble2_xjump (500) and the older down_hold_pre (the CPU port): 0 differing ticks each; pt_flick_peach, pt_flick_mario (2026-12-30, Eden, the human port): 0 differing ticks; pt_peach_item_air_r / _l (the human port, the flick up cycle at 1110)"
 status = "confirmed"
-tests = ["tumble2_flick", "tumble2_flick_late", "tumble2_flick_air", "tumble2_xjump", "down_hold_pre"]
-notes = "Only those three air statuses are recorded (the double jump from FALL_AERIAL / JUMP_AERIAL by a flick, or Pit's flight, is not). Whether the game's tap jump is off in the air or the flick needs a pad input the probe cannot make (the stick is a float the script writes: flick 0 -> 1 in one tick) is not known; the ground flick jumps (movement_mario 800)."
+tests = ["ultimate/tumble2_flick", "ultimate/tumble2_flick_late", "ultimate/tumble2_flick_air", "ultimate/tumble2_xjump", "ultimate/down_hold_pre", "ultimate/pt_flick_peach", "ultimate/pt_flick_mario", "ultimate/pt_peach_item_air_r"]
+notes = "Why a CPU's flick makes no air jump is not read (the CPU's own command path, or the probe writing a CPU's stick): the rule is what the two ports' recordings show. The ground flick jumps on both (movement_mario 800). Until 2026-12-30 the drop applied to every port, so a player's tap jump in the air never double jumped."
 
 [[claim]]
 id = "ult.hit.early-reaction-speedup"
@@ -15506,7 +15515,7 @@ value = "a fitted stick-history detector for Kazuya's 623 (ult_cmd_update, demon
 source = "Switch traces sp_demon_cmd_a / _b; lua2cpp_demon lifted (the ATTACK_STEP main loop reads the flags)"
 status = "fitted"
 tests = ["ultimate/sp_demon_cmd_a", "ultimate/sp_demon_cmd_b"]
-notes = "Tier 4 for the recognition (one stick speed recorded: three ticks a step; the window, the 0.4 thresholds and the flag lives are Ryu's). The game's detector is the FighterControlModuleImpl object's command array ([ctl+0x7f0], an object per CAT4 flag with a step byte at +9, lives at +0xc / +0xd; the 623 step at +0x901); the update function that writes the steps was not found in the main executable. sp_demon_cmd_a / _b equal the game through the first sword hit (to 393 / 396); then the attacker stop (3 against 6, ult.demon.step-hitlag) and the XLU nodes of the script differ. 623 + B (547) and 236 + A (566, a plain smash in the game) follow once the first move ends on the game's tick. Recordings still wanted: see section 51c."
+notes = "Tier 4 for the recognition (one stick speed recorded: three ticks a step; the window, the 0.4 thresholds and the flag lives are Ryu's). The game's detector is the FighterControlModuleImpl object's command array ([ctl+0x7f0], an object per CAT4 flag with a step byte at +9, lives at +0xc / +0xd; the 623 step at +0x901); the update function that writes the steps was not found in the main executable. sp_demon_cmd_a / _b equal the game through the first sword hit (to 393 / 396); then the attacker stop (3 against 6, ult.demon.step-hitlag) and the XLU nodes of the script differ. 623 + B (547) and 236 + A (566, a plain smash in the game) follow once the first move ends on the game's tick. Recordings still wanted: see section 51c. Eden 2026-12-30 (cmd_demon_a): 6 2 6 + A is COMMAND_623A as well (ATTACK_STEP_2 492; dp() of ult_cmd.c); 6 3 + A is his ATTACK_STAND_3 (500), not read (ult.demon.numpad-normals)."
 
 [[claim]]
 id = "ult.demon.run-brake-attack"
@@ -15533,7 +15542,7 @@ value = "ult_ft_edge_art.inc (f2_status / f2_act / f2_move / f2_collide, fd_gene
 source = "Switch traces sp_edge_scin_hit 343 .. 602 (items equal to the game for 700 ticks), sp_edge_flare_air_hit 420 .. 581; lua2cpp_edge edge_flare2 PRE / FLY / TRY / EXP / END and fn_290f0; the TRY fit of 584 .. 599 (RATIO 0.2 to 0.07 units)"
 status = "fitted"
 tests = ["ultimate/sp_edge_scin_hit", "ultimate/sp_edge_flare_air_hit"]
-notes = "Tier 3. The native code that makes the dummy (POWER, the first ball's offsets edge_flare_variable_*, a second Flare on the same victim: orbit_damage_mul, orbit_life_ext_*) was not read: one ball with zero offset. The ball's TRY box (game_try, 6.5) is left untested (a->notest): the game's ball hurts Fox once, with the explosion's box, though the TRY box overlaps his hand a tick before (claim ult.edge.flare2-try-box)."
+notes = "Tier 3. The native code that makes the dummy (a second Flare on the same victim: orbit_damage_mul, orbit_life_ext_*) was not read; POWER and the balls' count and order by the charge are claim ult.edge.flaredummy-power. The ball's TRY box (game_try, 6.5) is left untested (a->notest): the game's ball hurts Fox once, with the explosion's box, though the TRY box overlaps his hand a tick before (claim ult.edge.flare2-try-box)."
 
 [[claim]]
 id = "ult.edge.flaredummy"
@@ -15542,16 +15551,25 @@ value = "ult_ft_edge_art.inc (f2_flare_hit, fd_follow, fd_ratio)"
 source = "Switch traces sp_edge_scin_hit 343 .. 602, sp_edge_flare_air_hit 420; lua2cpp_edge edge_flaredummy FLY / TRY, fn_2f8d0 / fn_2fb30"
 status = "fitted"
 tests = ["ultimate/sp_edge_scin_hit", "ultimate/sp_edge_flare_air_hit"]
-notes = "Tier 3. Not modelled: the constraint's special victims (Yoshi's egg, barrels, capture statuses: fn_2fb30), a second dummy / POWER growth on a second Flare, the Final Smash flags."
+notes = "Tier 3. POWER by the charge: claim ult.edge.flaredummy-power. Not modelled: the constraint's special victims (Yoshi's egg, barrels, capture statuses: fn_2fb30), a second Flare on a victim who has a dummy (divergence ult.edge.flare-second-hit), the Final Smash flags."
+
+[[claim]]
+id = "ult.edge.flaredummy-power"
+statement = "Sephiroth's Shadow Flare charge sets its dummy's POWER: param_special_s loop_max (3) x the flame's RATIO (claim ult.edge.flare1-ratio), at least 1. The dummy makes ceil(POWER) Flare 2 balls, all in the one tick a tick after it (charges of 1, 7, 16 and 27 frames of hold_max 27 make 1, 1, 2 and 3), and the fractional POWER drives its turn (lerp(orbit_speed_min 0.4, orbit_speed_max 0.8, POWER / 5)) and its TRY (RATIO = POWER / 5). A ball's index (get_flare2_index) is one less than the count with it (0, 1, 2), its orbit turned 360 / COUNT x index degrees, and the second and third stand the victim's edge_flare_variable_x1 / _y1 and _x2 / _y2 off it (Fox 0.1 / 0.1 and -0.1 / -0.1); at the dummy's TRY the newest ball goes first and each older one conve_frame (8) ticks later (sp_edge_sflare_full: TRY at 609, 617, 625; EXP 623, 631, 639, 8.19 each on Fox)"
+value = "ult_ft_edge_art.inc (fd_power, f2_flare_hit, fd_generate, f2_collide)"
+source = "Switch traces sp_edge_sflare_mid (7 frames: 1 ball), sp_edge_sflare_h16 (16: 2 balls), sp_edge_sflare_full (27: 3 balls), sp_edge_scin_hit (1: 1 ball): the items' places equal to 0.1 .. 1 unit through the orbit and the TRY, Fox's percent equal"
+status = "fitted"
+tests = ["ultimate/sp_edge_sflare_mid", "ultimate/sp_edge_sflare_h16", "ultimate/sp_edge_sflare_full", "ultimate/sp_edge_scin_hit"]
+notes = "Tier 3 (PT1230b, the playtest of 2026-12-30, sephiroth note 2: our dummy made one ball whatever the charge). The balls' converge and the last ball's harder launch: divergence ult.edge.flare2-converge. POWER 1.78 for the 16-frame charge is the fit of its orbit (POWER 2 turned it 26 degrees too far by the TRY); lerp(1, loop_max, RATIO) would give the 7-frame charge two balls where the game makes one. The native code was not read."
 
 [[claim]]
 id = "ult.edge.flare1-ratio"
-statement = "Octaslash's flame (edge_flare1, 584) has the work float RATIO 1 / 27: FLY main flies it at speed_x x lerp(1, speed_mul 1.5, RATIO) = 5.5 x 1.018519 (what claim ult.edge.flare1-speed fitted as 55 / 54) and its box takes lerp(1, power_mul 3, RATIO) = 1.0741 of the script's damage (Fox takes 2.03 where 1.5 x his 1.26 is 1.89). The ratio comes from native code that was not read; every recorded flame has it"
-value = "ult_article.c flare1 make (pkf[0] = 1 / 27, power_mul)"
+statement = "Octaslash's flame (edge_flare1, 584) has the work float RATIO, the side special's charge: the hold status's count (SPECIAL_S_CHARGE 488, status work int 0x11000005, which the shoot status 489 keeps) over param_special_s hold_max (27); tapped it is 1 / 27. FLY main flies it at speed_x x lerp(1, speed_mul 1.5, RATIO) = 5.5 x 1.018519 (what claim ult.edge.flare1-speed fitted as 55 / 54) and its box takes lerp(1, power_mul 3, RATIO) = 1.0741 of the script's damage (Fox takes 2.03 where 1.5 x his 1.26 is 1.89). The ratio comes from native code that was not read; every recorded flame has it"
+value = "ult_article.c flare1 make (pkf[0] = the charge count / hold_max, power_mul)"
 source = "Switch traces sp_edge_scin_hit 343 (2.03), sp_edge_art 496 (speed 5.6019)"
 status = "fitted"
-tests = ["ultimate/sp_edge_scin_hit", "ultimate/sp_edge_art"]
-notes = "Tier 3. 1 / 27 is read off two numbers; whatever sets it (the number of Octaslash's slashes over 27?) is not known."
+tests = ["ultimate/sp_edge_scin_hit", "ultimate/sp_edge_art", "ultimate/sp_edge_sflare_mid", "ultimate/sp_edge_sflare_full"]
+notes = "Tier 3. The tapped 1 / 27 was read off two numbers; PT1230b (sephiroth note 2) recorded charges of 7 and 27 frames (sp_edge_sflare_mid, sp_edge_sflare_full): Fox takes 2.87 and 5.67, 1.5 x lerp(1, 3, 7 / 27) x 1.26 and 1.5 x 3 x 1.26. The native code that copies the count into the flame was not read."
 
 [[claim]]
 id = "ult.edge.flare2-try-box"
@@ -16361,7 +16379,7 @@ value = "ult_cmd_update / ult_special_command, n_attack_power_mul_status"
 source = "Switch trace sp_dolly_cmd 307 / 447 / 587, 452"
 status = "fitted"
 tests = ["ultimate/sp_dolly_cmd"]
-notes = "Tier 3 for statuses and power, Tier 4 for recognition (as ult.ryu.command-input). The air commands and the Rising Tackle command (SPECIAL_HI_COMMAND) are not recorded."
+notes = "Tier 3 for statuses and power; the recognition is ult.cmd.motion-rules (Eden, 2026-12-30), where the attack button was found to make the same commands (236A, 214A, 623A). The air commands and the Rising Tackle command (SPECIAL_HI_COMMAND) are not recorded."
 
 [[claim]]
 id = "ult.dolly.air-b-check"
@@ -17180,8 +17198,8 @@ statement = "An ice hit (collision_attr_ice 0x12c7990841, hit level 1 or more: t
 value = "ICE / ICE_JUMP are in kVerifiedCommon (ult_lua.c, the uniq counters sub_IceUniq / sub_IceJumpUniq), ult_damage.c's ice branch of the damage status pick, n_fu_get_ice_frame (ult_lua_nat.c), kinetic types 71 / 72 (ult_kinetic.c), the clatter drain in ult_special_catch_tick (ult_catch_special.c)"
 source = "Switch trace sp_trail_thunder_hit 595 .. 700 (five shard hits, ICE_JUMP 635, FALL 651, landing 684); lifted lua2cpp_common Ice statuses and FighterUtil::get_ice_frame"
 status = "fitted"
-tests = ["ultimate/sp_trail_thunder_hit"]
-notes = "Tier 3. Verified over the whole 960 ticks of sp_trail_thunder_hit (the first hit on the floor, four hits on the block, the hop out and the fall). Not recorded: mashing out (the clatter takes no stick input), a thaw on the floor, the ice against a wall / the ceiling (exec_fix_pos's reflect: ground_touch_flag reads 0), the ICE_DAMAGE_COUNT reset (ice_damage_reset_frame 20) between two freezes, ice_damage_max."
+tests = ["ultimate/sp_trail_thunder_hit", "ultimate/sp_trail_blizz_back"]
+notes = "Tier 3. Verified over the whole 960 ticks of sp_trail_thunder_hit (the first hit on the floor, four hits on the block, the hop out and the fall). Not recorded: mashing out (the clatter takes no stick input), a thaw on the floor, the ice against a wall / the ceiling (exec_fix_pos's reflect: ground_touch_flag reads 0), the ICE_DAMAGE_COUNT reset (ice_damage_reset_frame 20) between two freezes, ice_damage_max. PT1230b: the freeze turns the victim to the hit's side (the log's lr) in the hit's record, as a flinch does: Fox with his back to Sora faces him at 595 (sp_trail_blizz_back, Eden); a further hit on the block from the other side is not recorded."
 
 [[claim]]
 id = "ult.trail.ice-block"
@@ -20717,7 +20735,7 @@ value = "ult_ft_dolly.c step_chain / ult_dolly_super_update (six chains in UltPa
 source = "Switch traces sp_dolly_w47f_buster / _geyser (362 / 362) and sp_dolly_w48a_buster_a, _late, _nodiag, _slow, _p99, _p100, _r, geyser_a, _r, _21416, _23634"
 status = "fitted"
 tests = ["ultimate/sp_dolly_w48a_buster_a", "ultimate/sp_dolly_w48a_buster_late", "ultimate/sp_dolly_w48a_buster_nodiag", "ultimate/sp_dolly_w48a_buster_slow", "ultimate/sp_dolly_w48a_buster_p100", "ultimate/sp_dolly_w48a_buster_r", "ultimate/sp_dolly_w48a_geyser_a", "ultimate/sp_dolly_w48a_geyser_r", "ultimate/sp_dolly_w48a_geyser_21416", "ultimate/sp_dolly_w48a_geyser_23634"]
-notes = "Tier 3 for the shapes and the percent, Tier 4 for the windows (the native step counters special_command_236236_step >= 6, 214214 >= 6, 21416 >= 5, 23634 >= 5 were not read). The Go! gauge (a full gauge without 100 percent) is not modelled: no recording of a gauge fill exists. The button window beyond three ticks, the step gap beyond six and the A button at the 99 percent boundary are unrecorded."
+notes = "Tier 3 for the shapes and the percent, Tier 4 for the windows (the native step counters special_command_236236_step >= 6, 214214 >= 6, 21416 >= 5, 23634 >= 5 were not read). The Go! gauge (a full gauge without 100 percent) is not modelled: no recording of a gauge fill exists. The windows were measured in Eden on 2026-12-30: ult.dolly.super-windows. The A button at the 99 percent boundary is unrecorded."
 
 [[claim]]
 id = "ult.dolly.burst"
@@ -23448,7 +23466,7 @@ value = "ult_vfx_blastko.inc kQuakeS (uv_camera_shake; a KO's or a kind L quake'
 source = "Eden camera rows of sp_donkey_ground (tools/sidebyside.py cam.txt) 632 .. 666: the second slap's quake 644 .. 665 against the first's 633 .. 642 (equal to 0.001 until cut); sp_cloud_hit 345 .. 351 the same shape at eye distance 93; replay of 2026-12-30_123545_ultimate_donkeykong-fox at 13431 (a frame shifted with it, none without)"
 status = "measured"
 tests = []
-notes = "Tier 4: one table measured off one scenario; whether it scales with the camera's distance past camera_melee_parameter's decrease_start_distance 250 (coefficient 0.35) is not measured. The other kinds (M 787 calls, KM, KS, S_HALF, XL ...) are not measured and still draw no shake; kind L keeps the KO's table (claim ult.vfx.script-quake). Frame 15's value was not captured (between its neighbours)."
+notes = "Tier 4: one table measured off one scenario; whether it scales with the camera's distance past camera_melee_parameter's decrease_start_distance 250 (coefficient 0.35) is not measured. The other kinds (M 787 calls, KM, KS, S_HALF, XL ...) are not measured and still draw no shake; kind L keeps the KO's table (claim ult.vfx.script-quake). Frame 15's value was not captured (between its neighbours). PT1230b: superseded by ult.vfx.quake-curves: the table is the game curve camera/system/s frames 2 .. x 0.0788 (residual under 0.01); every kind now plays its own curve."
 
 [[claim]]
 id = "ult.vfx.sampler-axis-wrap"
@@ -26518,10 +26536,10 @@ notes = "The .bfotf container is not a plain font file and reading it would need
 [[claim]]
 id = "ult.hud.tag-height"
 statement = "The player tag's arrow tip stands about 2.5 units over the top of the fighter's body in Wait: Mario's tip 17.9 over his feet, Fox's 18.6 (their hurtboxes' tops 15.5 and 16.0 in the trace)"
-value = "engine/frontend/app/hudgame_ult.c TAG_OVER 3.0 over the highest head hurtbox (placement 2; hudgame_head_point), fitted so our Mario's Wait puts the tip 1.21 of his height over his feet as the game's frame does"
+value = "engine/frontend/app/hudgame_ult.c TAG_MUL 1.176: the tip at 1.176 times the highest head hurtbox's top (placement 2; hudgame_head_point_mul), fitted on five fighters"
 source = "Eden frame of the sidebyside cache (appeal_s_mario tick 300: both on Dream Land's side platforms at x +-46, 14.6 pixels a unit) and its trace's hurtboxes; the user's game (PT-MISC, playtest 2026-12-30)"
 status = "measured"
-tests = []
+tests = ["ultimate.gfx_tag_heights"]
 notes = "Pixel reading: +-0.2 unit. hud.c's old point (the diamond's top 16 + 2) was 18 for every fighter whatever its size. Which point the game's code takes is not read; not checked for every fighter."
 
 [[claim]]
@@ -27688,8 +27706,8 @@ statement = "Luigi's air grab takes no ledge in Ultimate: lua2cpp_luigi AIR_LASS
 value = "models.c ult_draw_plunger, plunger_hit"
 source = "tools/ultimate_lift.py status lua2cpp_luigi.nro (luigi AIR_LASSO main @aa80, luigi_plunger statuses); ultimatetool vl luigi; Eden frames sp_luigi_tether_hi 451 .. 480; Switch traces sp_luigi_tether_place_a / _b / _c (placed in the air 10, 14 and 20 out, 6, 18 and 2 above the floor: AIR_LASSO runs out and he falls in all three)"
 status = "measured"
-tests = ["ultimate/sp_luigi_tether_place_a", "ultimate/sp_luigi_tether_place_b", "ultimate/sp_luigi_tether_place_c"]
-notes = "Tier 3 for the look, tier 4 for the params. The sim makes no plunger: the drawing stands in for it (flight from frame 14 at 2.95 along the facing, gravity_air / 60, stopped at the first stage line it crosses; the rope straight, not sagging). The plunger's own physics (the rope, modify_physics_param, the 2nd params, the pull back) are not read. PB-U-MODELS-A."
+tests = ["ultimate/sp_luigi_tether_place_a", "ultimate/sp_luigi_tether_place_b", "ultimate/sp_luigi_tether_place_c", "ultimate/sp_luigi_tether_open"]
+notes = "Tier 3 for the look, tier 4 for the params. The sim makes no plunger: the drawing stands in for it (flight from frame 14 at 2.95 along the facing, stopped at the first stage line it crosses; the rope straight, not sagging). The open-air flight is fitted to Eden's frames of sp_luigi_tether_open 420 .. 462 (ULT-STEVE, the player's report of 2026-12-30: the rope went too far): the game's plunger slows at once (about 27 out 26 frames after the shot, 31 at 38) and drops slowly (8, then 17), so its speed is x 0.9 a frame (29.5 out at most) and its gravity 0.024 a frame squared, held within the rope's 52 of the hand; before, at 2.95 throughout with gravity_air / 60, it went some 147 out. The fit is read off frames to a few units; the game's rope sags where ours is straight; stuck to the stage the cup stays there, and when he falls more than the rope's length below it the game draws the cup alone where ours still lays the rope's 52 from his hand (sp_luigi_tether_place_a 456 .. 464). The cup is the rope's far end (PlungerRope26): the air plunger was laid from its root, which folded the cup into the hand whenever it was within the rope's length. The plunger's own physics (the rope, modify_physics_param, the 2nd params, the pull back) are not read. PB-U-MODELS-A."
 
 # --- controls verification (PB-CTL-VERIFY, research/ui/controls_plan.md 8 step 1; Eden traces build-sim/ultimate/controls/) ---
 
@@ -28975,12 +28993,12 @@ notes = "Tier 3. Before: type 84 had no set-up, every energy off, and the fighte
 
 [[claim]]
 id = "ult.item.air-throw-cstick"
-statement = "With a light item in the hand, the C-stick in the air throws it: CAT3 carries ITEM_LIGHT_THROW_AIR_FB4 0x100 / _HI4 0x400 / _LW4 0x1000 (by the C-stick's larger axis; a smash input of the attack button the same), status_ItemThrow plays item_light_throw_air_f4 / _b4 by ControlModule::item_light_throw_air_fb4_kind (KIND_F 0 / KIND_B 1, the stick's x against the facing) and the Vegetable leaves at the smash throw's speed (2.231, 0.539); no aerial"
-value = "ult_cmd.c ult_cmd_cat (the air bits), ult_lua_nat.c n_c_item_throw_fb_kind, ult_ft_peach_art_veg.inc (the air smash throw's speed)"
-source = "Switch trace pt_peach_item_cs (C-stick forward at 430 in the hop: ITEM_THROW with item_light_throw_air_f4 at 431, the Vegetable's state 5 at 438 with 2.231, 0.539); lua2cpp_common status_ItemThrow main 0x1a0e90 .. 0x1a1390"
+statement = "With a light item in the hand, the C-stick in the air throws it: CAT3 carries ITEM_LIGHT_THROW_AIR_FB4 0x100 / _HI4 0x400 / _LW4 0x1000 (by the C-stick's larger axis), status_ItemThrow plays item_light_throw_air_f4 / _b4 / _hi4 / _lw4 (forward or back by ControlModule::item_light_throw_air_fb4_kind: KIND_F 0 / KIND_B 1, the stick's x against the facing; a back throw turns the fighter) and the item leaves at that row of item.prc's item_throw_data (claim ult.item.throw-data): the Vegetable up at (0, 3.03), down at (0, -3.23), forward and back at the smash throw's (2.231, 0.539); no aerial"
+value = "ult_cmd.c ult_cmd_cat (the air bits), ult_lua_nat.c n_c_item_throw_fb_kind, ult_article.c item_throw / ult_ft_peach_art_veg.inc ult_veg_launch (the item_throw_data row of the motion)"
+source = "Switch traces pt_peach_item_cs (C-stick forward at 430 in the hop: ITEM_THROW with item_light_throw_air_f4 at 431, the Vegetable's state 5 at 438 with 2.231, 0.539); pt_peach_item_air_r / _l (2026-12-30, Eden: the C-stick up, down, back and forward from a short hop, facing right and left, 0 cycles differing in motion, status and the item's speed); lua2cpp_common status_ItemThrow main 0x1a0e90 .. 0x1a1390"
 status = "verified"
-tests = ["ultimate/pt_peach_item_cs", "ultimate/pt_peach_item_z"]
-notes = "Tier 3 for the C-stick forward; the up / down / back variants and the attack button's smash flick in the air are taken the same, unrecorded. Before: the C-stick did the aerial with the item kept (the playtest 2026-12-19, peach-fox 1 .. 2). SM_ULT_NOAIRTHROW=1: the old commands."
+tests = ["ultimate/pt_peach_item_cs", "ultimate/pt_peach_item_z", "ultimate/pt_peach_item_air_r", "ultimate/pt_peach_item_air_l"]
+notes = "Tier 3. Before 2026-12-30 the up and down variants played their motion but the item flew forward at the tilt throw's speed (the playtest 2026-12-30, daisy-fox note 1: the C-stick down threw forward). Before 2026-12-19 the C-stick did the aerial with the item kept (peach-fox 1 .. 2). SM_ULT_NOAIRTHROW=1: the old commands. tools/item_throw_sweep.py (ctest tools_item_throw_sweep) checks every fighter's throw motion and the item's way in our sim."
 
 [[claim]]
 id = "ult.flier.fly-next"
@@ -29367,6 +29385,24 @@ source = "the game's fx sweep sound log of Palutena (play_sequence 0x1a868b9d93 
 status = "verified"
 tests = ["ultimate/sp_palutena_art"]
 notes = "Ours plays the sequence at sp_palutena_art 348 (the reticle's first record). The sequence's roll is ours: the game's 30 percent silence stays."
+
+[[claim]]
+id = "ult.vfx.screen-fill"
+statement = "Ultimate's screen kinds (fighter/common/param/effect.prc common_effect_screen_data: id -> a common.acmd effect script) colour the frame's models by layer: EffectModule::req_screen(kind) starts the kind's script, remove_screen(kind, frames) stops it and fades the fills it made over the frames. FILL_SCREEN_MODEL_COLOR(slot, fade, r, g, b, r2, g2, b2, a, k, layer, prio) fades slot's factor from its value to the colour's over fade frames on layer GROUND (the stage and its background) or CHAR (the fighters); CANCEL_FILL_SCREEN(slot, fade) back to none; BACK_GROUND_EFFECT_STAGE_SET_HIDING_FOR_DIRECTION(hide) hides the stage's background behind a background effect. Sephiroth: effect_specialnstart frame 100 asks edge_fire3_screen1 (the charge's dim, (0.25, 0.2, 0.35) a 0.5 over 14 frames: sp_edge_flare_charge 664), the fire article's effect_burstl frame 6 edge_fire3_screen2 (the explosion's red pulses, 742 .. 779), the shoot status's end remove_screen(edge_fire3_screen1, 14) (794); the critical hit's cut-in plays bg_criticalhit (ground 0.6 grey a 0.75 k 2.5, fighters 0.8 a 0.77 k 1.8, the background hidden) from the victim's first cut-in record, its end block when the cut-in ends"
+value = "ult_vfx.c (scr_start, scr_add, scr_remove, scr_factor, ult_vfx_screen; the UC_FILL / UC_FILL_OFF / UC_BG_HIDE / UC_SCREEN commands; the kocut rule in derive_events), ult_lua_fx.c (n_fx_req_screen, n_fx_remove_screen), ult_match.c (common_fx_rows: c->sfx), models.c (stage_dim_set, fighters_view, stage_mesh_draw)"
+source = "fighter/common/param/effect.prc; common.acmd EdgeFire3Screen1 / 2, BGCriticalHit; edge.acmd effect_specialnstart, effect_burstl; the lua2cpp call trace of sp_edge_flare_charge (remove_screen 0x128938c1af, 14 at 794); Eden frames sp_edge_flare_charge 560 .. 783 and sp_kirby_w39b_hammer_max 530 .. 556 against ours with and without the fill (SM_ULTFX_NOSCREEN=1)"
+status = "fitted"
+tests = []
+notes = "Tier 3 for the commands and their timing, tier 4 for the colour model: factor = 1 - a + a x colour^(k / 2.2) in the encoded frame (the stage top of sp_edge_flare_charge falls to 0.51 / 0.51 / 0.62 of its light at 690, the model 0.77 / 0.74 / 0.81 encoded; k as a power is a guess that darkens the critical hit's stage as the frames show). Presentation only (outside the sim). Not drawn: the background effects themselves (EFFECT_GLOBAL_BACK_GROUND*: SYS_BG_CRITICALHIT's deep blue), the effects of the GROUND layer (the game dims Final Destination's cyan ring and the stage's effects too), and the game's background dims further than its stage (divergence ult.vfx.critical-hit-screen). SM_ULTFX_NOSCREEN=1: no fill; SM_ULTFX_NOCRITSCREEN=1: no critical-hit kind."
+
+[[claim]]
+id = "ult.vfx.sprite-second-alpha"
+statement = "A fighter's sprite of two multiplied samplers (record 0x910 = 0) whose alpha comes from the second (0x903 = 0, 0x904 = 1) is the product of both: Sephiroth's down smash ground patch EDGE_SMASHLW_IMPACT plan1_s (ef_cmn_ground00 repeated x ef_cmn_flare00 mirrored, a round mask) and plan2_L (ground00 x ef_item_debris05 clamped) are round patches of dirt"
+value = "ult_vfx_ptcl_draw.inc (maskq: drawn by eft_state's combine, each sampler with its own wrap)"
+source = "ulteffecttool edge raw (the records' bytes); our frames of sp_edge_moves_fx 826 / 834 from above (SM_MATCH_CAMERA, --own-camera) with and without the rule; the game's own camera of that scenario sees the floor edge-on"
+status = "fitted"
+tests = []
+notes = "Tier 4 for what 0x903 / 0x904 mean (29 sprites of six fighter packages have 0 / 1, among them Sephiroth's and Kirby's lightning, whose look did not change in sp_edge_flare_charge 665 / 668). PT1230b (the playtest of 2026-12-30, sephiroth note 3: the square on the ground). SM_ULTFX_NOSECONDALPHA=1: the first sampler alone, as before."
 
 [[claim]]
 id = "ult.vfx.sampler-wrap"
@@ -30306,7 +30342,7 @@ value = "ult_vfx.c art_grow_scale (Samus branch); SM_ULTFX_NOCSHOTSCALE=1 draws 
 source = "sidebyside sp_samus_cshot 340, 360, 378, 386, 398 (t 0.05 .. 0.42): at a constant 1 our ball stood about 1.7 times the game's on a short charge; with the rule the flying ball's ring is the game's size within a few pixels (386, 398). param_cshot min_scale 0.3, max_scale 1 (vl.prc)"
 status = "fitted"
 tests = []
-notes = "Tier 4: the rule is the weapon's model scale range applied to the follower, as for the Mii Gunner's Charge Blast (ult.mii.weapon-fx); the game's own scale call is native code and was not read. Left: while held the game's ball is larger than this rule gives (about 0.46 / 0.74 of our full ball at t 0.05 / 0.38 against 0.34 / 0.56): the SAMUS_CSHOT_HOLD effect on the arm or the hold's own growth is not matched; the core is magenta in ours, white in the game's (divergence ult.samus.cshot-ball-look)."
+notes = "Tier 4: the rule is the weapon's model scale range applied to the follower, as for the Mii Gunner's Charge Blast (ult.mii.weapon-fx); the game's own scale call is native code and was not read. PT1230b: while held, t counts the fighter's instance int 0x100000BE (SPECIAL_N_COUNT, kept by a stored charge): the status int COUNT the shot reads stays 0 through the hold, so the held ball had stood at min_scale for the whole charge (the 'larger in the game' of R10-U-CHARS). With it the held ball's ring is the game's size at pt_samus_cshot_full 360 / 400 / 440 (t 0.05 / 0.41 / 0.77)."
 
 [[claim]]
 id = "ult.reflet.sword-revival-fx"
@@ -30460,7 +30496,7 @@ value = "ult_vfx_blastko.inc kKoShake (the bottom KO's offsets by the blast's ag
 source = "the game camera rows tools/sidebyside.py captured tick by tick (cam.txt): movement_mariod_air 479-530, the offsets against a straight line through 482 and 502; sp_captain_ko_fs70 393-444, against 396 and 416"
 status = "fitted"
 tests = []
-notes = "Tier 4, presentation only: the table is the one KO's measured jitter, not the game's quake kind L (whose table was not found). The top KO's camera (sp_captain_ko_us110) moves too fast after the KO to separate a shake from its glide. Ours shakes only under the app's game camera; tools/sidebyside.py hands the game's camera over as it is, so its frames are unshaken by ours."
+notes = "Tier 4, presentation only: the table is the one KO's measured jitter, not the game's quake kind L (whose table was not found). The top KO's camera (sp_captain_ko_us110) moves too fast after the KO to separate a shake from its glide. Ours shakes only under the app's game camera; tools/sidebyside.py hands the game's camera over as it is, so its frames are unshaken by ours. PT1230b: superseded by ult.vfx.quake-curves: kKoShake is the kind L curve (camera/system/l) at offset 2 x 0.109 at distance 168; the KO now plays that curve by the blast age."
 
 [[claim]]
 id = "ult.vfx.ko-lines"
@@ -30797,7 +30833,7 @@ value = "ult_swing.c (K_AIR 0.1, K_GOAL 1/600, K_GRAV 0.08; SM_ULT_SWING_K=air,g
 source = "Eden headless shots of tests/ultimate/gfx_cloth_{richter,marth,ike,master,jack,ganon} (walk 330, turn 400, run 500, turned run 520 / 545, neutral air 665) against ours (tools/sidebyside.py, game | before | after sheets in the PT1221-CLOTH report)"
 status = "fitted"
 tests = []
-notes = "Tier 4: the scales are fitted by eye, the parameter meanings are guesses that keep the data's wide ranges sane: the walks fit (Ganondorf's cape and Richter's bandanna hang behind as the game's), Byleth's run does not (the game's coat streams straight back at blend_rate 0.5 and fallspeedscale 16, ours droops). About 50 us a fighter a draw (SM_ULT_SWING_PROF). Not done: inertialmass, frictionrate, groundhit (the stage), wind, waterresistance, isskirt, rotateorder, curverotatex, the blends' durations and final_rate, the swingblend preset lists. Presentation only: the sim's pose (hurtboxes, hitboxes, traces) is unchanged."
+notes = "Tier 4: the scales are fitted by eye, the parameter meanings are guesses that keep the data's wide ranges sane: the walks fit (Ganondorf's cape and Richter's bandanna hang behind as the game's), Byleth's run does not (the game's coat streams straight back at blend_rate 0.5 and fallspeedscale 16, ours droops). About 50 us a fighter a draw (SM_ULT_SWING_PROF). Not done: inertialmass, frictionrate, groundhit (the stage), wind, waterresistance, isskirt, rotateorder, curverotatex, the blends' durations and final_rate, the swingblend preset lists. Presentation only: the sim's pose (hurtboxes, hitboxes, traces) is unchanged. PT1230b: the kept velocity is capped at 0.9 a tick whatever the airresistance (K_KEEP, SM_ULT_SWING_KEEPMAX): Sora's keychain (airresistance 0, goalstrength 1) swung for ever and floated sideways where the game's hangs from the pommel (sidebyside gfx_cloth_trail 300 .. 360, the 2026-12-30 playtest's Sora note 1); it changes only chains under airresistance 1.1 (hair with a strong pull, Joker's front coat tails at 0.1 / 0.5)."
 
 [[claim]]
 id = "ult.vfx.eft-uv-repeat-byte"
@@ -31097,7 +31133,7 @@ value = "ult_vfx.c (UC_QUAKE, derive_events' expression walk), ult_vfx_blastko.i
 source = "master.acmd expression scripts 0x1726cebb76 / 0x143b32ff32; lua_const CAMERA_QUAKE_KIND_S 3, M 5, L 7; the shake table from claim ult.vfx.ko-shake"
 status = "partial"
 tests = ["ultimate/sp_master_dhit"]
-notes = "Tier 4 for the shape: the quake table (param kinds camera_quake_kind_*) is not in the extracted data, and the game's camera in sp_master_dhit is the critical-hit zoom, so the L shake there could not be measured apart from the zoom. Kinds other than L are read but not drawn (divergence ult.vfx.script-quake-kinds). Presentation only; the sidebyside tool draws the game's camera, so only the app's own camera shakes."
+notes = "Tier 4 for the shape: the quake table (param kinds camera_quake_kind_*) is not in the extracted data, and the game's camera in sp_master_dhit is the critical-hit zoom, so the L shake there could not be measured apart from the zoom. Kinds other than L are read but not drawn (divergence ult.vfx.script-quake-kinds). Presentation only; the sidebyside tool draws the game's camera, so only the app's own camera shakes. PT1230b: every kind is now drawn from its own curve (ult.vfx.quake-curves); QUAKE_STOP ends a running kind."
 
 [[claim]]
 id = "ult.tantan.arm-swap-vis"
@@ -31456,7 +31492,10 @@ value = "models.c ult_flip_parts (UltFighterEntry.flip_part), called from ult_dr
 source = "Eden's frames (playtest 2026-12-28, iceclimbers 1 and 2); the body models' mesh names: only flip = 1 fighters have \"FLIP\" twins (Peach's and Daisy's pan, club, racket, crown; Villager's and Isabelle's tools; Ness's and Lucas's bats; Steve's items; faces of Sonic, Pikachu, Pichu, Mega Man, Incineroar, Squirtle, Ivysaur, Pac-Man, Terry, Nana's hammer and cliff mouth)"
 status = "measured"
 tests = []
-notes = "Tier 3: checked on the Ice Climbers, and in R3-ULT-LOOKS on Peach's club facing left (gfx_flip_peach_fsmash 452 .. 468: in the hand where the game holds it) and Villager's watering can facing left (gfx_flip_murabito_timber 470 .. 500, once the can is drawn at all: ult.murabito.sprinkling-pick); Sonic's face facing right (gfx_flip_sonic_face 400 .. 404, wait) and left (590 .. 600, appeal) matches; the other fighters' twins follow by the same naming. Mr. Game & Watch's DiverFLIPM and flagman*M_FLIP are not twins by this rule. SM_ULT_NOFLIPMESH=1: off."
+notes = "Tier 3: checked on the Ice Climbers, and in R3-ULT-LOOKS on Peach's club facing left (gfx_flip_peach_fsmash 452 .. 468: in the hand where the game holds it) and Villager's watering can facing left (gfx_flip_murabito_timber 470 .. 500, once the can is drawn at all: ult.murabito.sprinkling-pick); Sonic's face facing right (gfx_flip_sonic_face 400 .. 404, wait) and left (590 .. 600, appeal) matches; the other fighters' twins follow by the same naming. Mr. Game & Watch's DiverFLIPM and flagman*M_FLIP are not twins by this rule. SM_ULT_NOFLIPMESH=1: off. ULT-ANIM (2026-12-30): a mesh of several materials has a twin of each (Sonic's FaceN and FaceNFLIP are both def_sonic_001 + skin_sonic_001, the muzzle; Down / Down2 the same with skin_sonic_006); each part takes the twin of its own material. Matched by name alone both took the twin's first part and Sonic's muzzle vanished facing left (a player's report); gfx_flip_sonic_face 400 / 596 against Eden's frames shows it drawn as the game does."
+
+[[claim]]
+notes = "Tier 3: checked on the Ice Climbers, and in R3-ULT-LOOKS on Peach's club facing left (gfx_flip_peach_fsmash 452 .. 468: in the hand where the game holds it) and Villager's watering can facing left (gfx_flip_murabito_timber 470 .. 500, once the can is drawn at all: ult.murabito.sprinkling-pick); Sonic's face facing right (gfx_flip_sonic_face 400 .. 404, wait) and left (590 .. 600, appeal) matches; the other fighters' twins follow by the same naming. A mesh with several parts (Sonic's FaceN: a def part and a skin part, the muzzle) takes the twin's part with the same material (else the same subindex, else the first): with the first FLIP part for every part, Sonic's muzzle was the def part's and his lower face went missing facing left (ULT-STEVE, the player's report of 2026-12-30; gfx_flip_sonic_face 330 and 600 side by side, before and after). Mr. Game & Watch's DiverFLIPM and flagman*M_FLIP are not twins by this rule. SM_ULT_NOFLIPMESH=1: off."
 
 [[claim]]
 id = "ult.dolly.face-sheet"
@@ -31896,3 +31935,629 @@ source = "the draw log of sp_mario_neutral 336 .. 366 (tools/gfxref/fxdrawdiff.p
 status = "measured"
 tests = []
 notes = "Tier 4. PT1230 (ULT-FXMD). The aura's first ring (ult.vfx.emit-distance's evidence) is clamped by 0x82C = 5 a frame in both readings. Before, the base an age leaving the history added used the previous instance's factor."
+
+[[claim]]
+id = "ult.vfx.quake-curves"
+statement = "The camera quake of every kind (CAMERA_QUAKE_KIND_* 1 KS / KEEPSMALL, 2 S_HALF, 3 S, 4 KM, 5 M, 6 KL, 7 L, 8 KXL, 9 XL, 0xA POW_BLOCK, 0xB KNOCKOUT, 0xC DOLLY_STAGE, 0xD XXL) is an animation in the game data, camera/system/<s_loop | s_half | s | m_loop | m | l_loop | l | xl_loop | xl | pow_block | knockout | l_dolly_stadium | xxl>/model.nuanmb: one transform track whose translation x / y a frame is the camera's offset; the keep kinds loop. Its size on screen is the curve x k(d), k = 0.0197 + 0.000529 d_eff, d_eff = d up to 250 and 250 + (d - 250) x 0.35 past it (camera_melee_parameter's decrease_start_distance 250, coefficient 0.35), d the camera's distance. A script quake plays from frame 1 on the tick after its request; a KO's quake is kind L by the blast's age; a bigger kind running is not replaced; QUAKE_STOP ends a running kind; a keep kind ends when the asker's motion changes."
+value = "ult_vfx_blastko.inc quake_curves_load / quake_at / quake_scale / quake_request / uv_camera_shake (SM_ULTFX_NOQUAKES=1 off, SM_ULTFX_NOKOSHAKE=1 no KO quake, SM_ULTFX_QUAKELOG=1 each offset)"
+source = "the curves read from the game data (ult_anim_parse); Eden camera rows (tools/sidebyside.py cam.txt) matched against them: S sp_donkey_ground 644 (r 0.999, eye distance 116, scale 0.0781), sp_cloud_hit 345 (93, 0.0705); L movement_mariod_air 483 (168, 0.110), sp_captain_ko_us110 389 (260, 0.162), sp_captain_ko_fs70 397 (303, 0.154), hits_smash_150 430 (302, 0.162), ko_sd_walkoff 543 (about 370, 0.169); the fit holds every match within 5 %"
+status = "fitted"
+tests = []
+notes = "Tier 4 for the scale law (a fit of seven matches of two kinds) and for the stop / keep / priority rules (read off the script calls, not measured). Kind M was not isolated in a recording at first (a weak 0.90 overlap inside KO captures only); a whiffed down smash since matches its curve at the same law within 2.4 % (claim ult.vfx.quake-m, PT1230b). The curves' own pitch turn (rotation keys) is not applied. Script use counts: S 1326, M 755, L 260, XL 7, SMALL_HF 5, KEEPSMALL 4, XXL 2, S_HALF 1."
+
+[[claim]]
+id = "ult.camera.motion-camera"
+statement = "macros::REQ_MOTION_CAMERA(file, bool) in a game script plays a camera animation in place of the match camera: camera/fighter/<fighter>/c<NN>/<file>.nuanmb, one transform track (gya_camera) and a camera group with FieldOfView in radians. The node's frame is the world's turned 90 degrees about y and mirrored on x by the asker's facing, at the asker's place on every frame: eye = place + (lr tz, ty, -tx), the view the node's -z turned the same way; frame 0 on the tick after the request's (frame 2 of Kazuya's SPECIAL_LW_CATCH), the last frame held one tick. Only Kazuya asks one (demon.acmd: game_speciallwcatch and two variants d03speciallwcatch, game_throwf / b / lw / command e01throw*), behind: not VR mode, a one-on-one match (is_one_on_one_including_thrown), the scale and stage checks, ENABLE_THROW_MOTION_CAMERA (0x200000ED) on, SPECIAL_LW_FLAG_ENABLE_MOTION_CAMERA (0x21000011) on, DISABLE_THROW_MOTION_CAMERA (0x200000EE) off."
+value = "ult_vfx_mcam.inc mcam_request / uv_camera_motion (VfxGame.camera_motion; main.c puts it in place of the match camera); ult_vfx_cond.c answers the two enable flags on for Kazuya (SM_ULTFX_NOMOTIONCAM=1 off)"
+source = "demon.acmd (the seven calls and their condition chain); the camera files read from the game data; Eden camera rows of sp_demon_dhit 356 .. 408 against the file's frames 0 .. 51 (eye to 0.05 units, the view and the field of view 28.07 -> 30.30 degrees as the file's)"
+status = "measured"
+tests = []
+notes = "Tier 3 for the placement and timing (one scenario, Kazuya facing left; the right-facing mirror is read off the rule, not compared). The enable flags are set by status code the sim does not run (its natives answer 0), so ours answers them on for Kazuya: Tier 4. The scale and stage checks and the ray checks (is_enable_motion_camera_ray_check_*) are not modelled (divergence ult.camera.motion-camera-checks). The throws' cameras use the same path, not compared."
+
+[[claim]]
+id = "ult.camera.motion-camera-return"
+statement = "After a motion camera's last frame the match camera comes back from where it left the view, about 6 % of the remaining way a tick (eye z 75.03 -> 75.94 -> 78.12 -> 78.81 -> 79.92 over ticks 408 .. 414 of sp_demon_dhit, toward the match camera's 92)."
+value = "ult_vfx_mcam.inc uv_camera_motion's way back (SM_ULTFX_MCAMBACK the rate)"
+source = "Eden camera rows of sp_demon_dhit 408 .. 414"
+status = "fitted"
+tests = []
+notes = "Tier 4: a fit of four rows; the game's own camera smoothing is likely the cause and is not modelled as such."
+
+[[claim]]
+id = "ult.demon.blaster-fx"
+statement = "Kazuya's Devil Blaster (WEAPON_KIND_DEMON_BLASTER) asks, on the record it is made (port -1, its own status code): DEMON_BLASTER_BEAM placed at the shot, turned (a, 0, 0); DEMON_BLASTER_SHOT at the same place, turned (a, -90, 0); DEMON_BLASTER_HEAD following its top joint (0x031ed91fca), a the shot's angle (0, 15, -45 degrees in the sweep). When its life (17) runs out it detaches and kills them and places DEMON_BLASTER_BEAM_END near where the beam started. The beam's models are one unit long along y and stretch to the shot: 10 units a tick (param_blaster speed) for its life."
+value = "ult_vfx_demon_blaster.inc derive_demon_blaster; ult_vfx_pbnd.inc the beam's y stretch (SM_ULTFX_NODBLFX=1 off)"
+source = "the game's fx sweep demon.jsonl.log ticks 2288 .. 2305, 3496 .. 3513, 5265 .. 5274; Eden frames of sp_demon_nhit 369 .. 387 against ours"
+status = "partial"
+tests = []
+notes = "Tier 4 for the stretch rule (the status code's scale call is not in the log) and for our facing turns (180 degrees facing right, -90 left, found against frames). The bolt along the beam (lightning1) is not stretched (divergence ult.demon.blaster-bolt); tilted shots are not compared."
+
+[[claim]]
+id = "ult.vfx.ground-flare-model"
+statement = "An additive glow model laid flat (facing kind 0x8AA 3 / 4 / 6) on a gradient ramp (ef_cmn_grade*) is sized by its size track divided by its first key: Chrom's Flare Blade ground flash (CHROM_VOLCANO_F flareGroundAdd1: cmn_flare1, radius 24.5, 0x9C0 1.4, keys 4.16 -> 1.07 -> 1.75, v of the ramp radial) tints the floor about 25 units around him in the game's frames (sp_chrom_neutral 348 .. 349); at 4.16 x it reached 127 units and lit the whole stage yellow."
+value = "ult_vfx_pbnd.inc (S / first key; SM_PBND_NOFLATKEY0=1 as before)"
+source = "Eden frames of sp_chrom_neutral 347 .. 356 against ours with the emitter isolated (SM_ULTFX_EMIT=flareGroundAdd1) at sizes 1 and 0.24; the replay of 2026-12-30_145616_ultimate_chrom-fox at 3230"
+status = "partial"
+tests = []
+notes = "Tier 4: one emitter compared; the rule's reach (other flat additive ramp models: the bombs' flareGround) is not checked, and the cause in the game's runtime is not known. Ours shows the burst a tick before the game's (347 against 348), not fixed."
+
+# ---- PT1230b ULT-YOSHI (2026-12-30): the player's Yoshi notes (yoshi-fox 1 .. 5) ----
+
+[[claim]]
+id = "ult.yoshi.egg-lay-scale"
+statement = "Egg Lay's egg (WEAPON_KIND_YOSHI_TAMAGO in HAVE around the laid fighter) is drawn at the laid fighter's scale over its own: YOSHI_EGG's reduct_scale growing to the fighter's egg_scale (Fox 1.5, Mario 1.45, Donkey Kong 2.65). Fox's egg is 185 px wide in the game's frame where the unscaled model was 125 px."
+value = "models.c ult_draw_articles (the tamago row with pkw[2]: x victim posture.scale / fighter_param scale); SM_ULT_EGG_NOSCALE=1 as before"
+source = "Eden frames of sp_yoshi_egg_lay 425 .. 470 side by side (tools/sidebyside.py), before and after; the playtest of 2026-12-30 (yoshi-fox note 1)"
+status = "measured"
+tests = []
+notes = "Tier 4: one fighter measured (Fox). The egg's lean (the special_n_egg clip's frame) differs from the game's at 455; at 410 the game shows no egg yet where ours shows the small one behind Yoshi."
+
+[[claim]]
+id = "ult.yoshi.egg-burst-hidden"
+statement = "The thrown egg's BURST status (1, special_hi_data burst_frame 20 records) draws no egg: from its first record the game shows only the shell pieces (YOSHI_TAMAGO_KAKERA) and the burst's hit."
+value = "models.c ult_draw_articles (the tamago row skips status 1); SM_ULT_EGG_BURSTDRAW=1 as before"
+source = "Eden frames of sp_yoshi_egg_throw 398 .. 412 side by side (burst from 402): the game's egg gone, ours whole until 421; the playtest of 2026-12-30 (yoshi-fox note 2)"
+status = "measured"
+tests = []
+notes = "Tier 3."
+
+[[claim]]
+id = "ult.vfx.effect-variation"
+statement = "EFFECT_VARIATION / EFFECT_FOLLOW_VARIATION take EFFECT's / EFFECT_FOLLOW's arguments and then a variation (the costume colour work); the effect named is a base completed by it: Yoshi's tamago_kakera with colour 0 is YOSHI_TAMAGO_KAKERA_01 (ef_yoshi.eff entries 14 .. 21, _01 .. _08). Only Yoshi's scripts use them (3 calls: the egg's burst, the Egg Roll's end). Unread before, so the shell pieces never appeared."
+value = "ult_vfx.c kCmds (the two commands), variation_effect (colour + 1, the requester's or a weapon's spawner's costume); SM_ULTFX_NOVARIATION=1 the base as written"
+source = "the game's effect log of Yoshi's moves (fxsweep yoshi: 0x166665836f YOSHI_TAMAGO_KAKERA_01 asked 4 times placed, 2 following; no request of the base hash); Eden frames sp_yoshi_egg_throw 404 .. 410 (the green shell pieces), ours after"
+status = "measured"
+tests = []
+notes = "Tier 4 for costumes 1 .. 7 (colour + 1 inferred from the eight entries; only costume 0 was logged). The game asks the burst's pieces a record after YOSHI_TAMAGONAGE (frame 1 of effect_burst), ours in the same record: the weapon script's frame 1 falls in its first record in our walk."
+
+[[claim]]
+id = "ult.yoshi.egg-lay-break-fx"
+statement = "When Egg Lay's egg breaks (the laid fighter leaves YOSHI_EGG), the egg asks YOSHI_TAMAGO_KAKERA on its have joint: the one effect request of the break."
+value = "ult_ft_yoshi_art.inc yeg_collide (ult_fxreq_emit UFX_REQ, world-placed at the egg, by the spitter for its package; the colour by ult_vfx.c variation_effect)"
+source = "the game's effect log of the Egg Lay window (fxsweep yoshi 2387, 3597: req_on_joint 0x166665836f, joint have, port -1: an article)"
+status = "measured"
+tests = []
+notes = "Tier 3 for the request, Tier 4 for its place (the egg's centre stands for the have joint). A cosmetic event: the sim reads nothing back."
+
+[[claim]]
+id = "ult.vfx.fighter-category-false"
+statement = "FT_IS_SAME_FIGHTER_CATEGORY(self, FighterCategory::METAMON / LIGHT / DARK) in an effect script is false for every fighter of a normal match: Yoshi's Egg Roll asks YOSHI_GOROGOROTAMAGO_01 (the costume's), not the _METAMON branch. 87 calls each in Yoshi's, Kirby's and Corrin's scripts."
+value = "ult_vfx_cond.c ult_vcond_if (the condition answered false); SM_ULTFX_CATEGORY_UNKNOWN=1 unknown, the walk takes the branch as before"
+source = "the game's effect log of the Egg Roll (fxsweep yoshi 2621, 3833: 0x1741ad3cae YOSHI_GOROGOROTAMAGO_01 on the egg joint); ours drew YOSHI_GOROGOROTAMAGO_METAMON (sp_yoshi_roll_a 388); Eden frames sp_yoshi_roll_a 388 .. 420 side by side after; the playtest of 2026-12-30 (yoshi-fox note 5)"
+status = "measured"
+tests = []
+notes = "Tier 3. The categories are spirit-battle / World of Light fighter kinds, which the engine has no form of."
+
+[[claim]]
+id = "ult.vfx.sampler0-clamp-own"
+statement = "An effect model's first sampler clamped on both axes (record 0x9F8 / 0x9F9 = 2 / 2) stays clamped when a second sampler repeats. SYS_ATTACK_ARC_D's ArcAlpha1 (ef_cmn_line16 clamped, ef_cmn_grade00 repeated in u) and Yoshi's YOSHI_AIR_TRACE_01 .. 08 Arc1 / Arc2 (line16 clamped, ef_yoshi_leg00 repeated) show one stretch of the streak on the ring; repeated with the second sampler, the streak tiled the whole ring: a full circle round Yoshi's jab and wide blocky arcs round his down air."
+value = "ult_vfx_pbnd.inc (VfxState.wrap0 = clamp / clamp when the draw repeats for another sampler); SM_ULTFX_WRAP0SHARED=1 as before"
+source = "Eden frames sp_yoshi_nrm_jab 455 .. 467 and sp_yoshi_nrm_dair 462 .. 498 side by side, before and after; the draw log of sp_yoshi_nrm_jab 450 .. 470 (tools/gfxref/fxdrawrec.sh: ArcAlpha1's set axes and centre equal the game's, so the shape was the sampling); the playtest of 2026-12-30 (yoshi-fox notes 3 and 4)"
+status = "measured"
+tests = []
+notes = "Tier 4 (the sampler state is read from the record, the game's sampler objects were not logged). Mario's SYS_ATTACK_ARC / _B / _C and MARIO_SMASH_ARC records are not of this form (first sampler 0 / 2) and do not change. Left: in a hit's hitlag the game's arc clock runs on slowly (1.5 on the request's record, then 0.05 a record: 1.5 .. 1.8 over 456 .. 467) where ours stands at 0, so the streak's scroll lags by about 0.14 of the ring in the hit's records."
+
+[[claim]]
+id = "ult.vfx.quake-m"
+statement = "Kind M (CAMERA_QUAKE_KIND_M: Byleth's down smash at expression frame 16) plays the camera/system/m curve at the same distance law as S and L (claim ult.vfx.quake-curves): a down smash whiffed under a still camera (eye 115 from the fighters) moves the eye-and-interest mean by (x, y) 0.240 0.022, -0.046 0.236, -0.226 -0.065, 0.076 -0.206, 0.186 0.082, ... over 24 frames from the tick after the request, the curve's x and y frame by frame times 0.0786 (the law gives 0.0805 at 115: 2.4 % under); the interest moves 1.4 x the eye, no depth. A hit's hit-stop does not hold it: sp_master_dsmash's request on the hit's record (357) shakes the game's camera over its drift from 358, as ours plays it."
+value = "no new rule: ult_vfx_blastko.inc quake_at / quake_scale (claim ult.vfx.quake-curves) for kind 5"
+source = "Eden camera rows (run_probe.py --gpu with EDEN_DRAWLOG_CAM=1; the camera's world matrix) of Byleth's down smash in place at 320, Fox far, Final Destination (a scenario kept in the agent's scratch, not recorded as a trace), 341 .. 365, two runs equal to 0.0001; sp_master_dsmash 352 .. 392; ours by SM_ULTFX_QUAKELOG=1 on sp_master_dsmash (dist 309.5: 0.498 0.045, -0.096 0.491, ... = the whiff's x 2.08 throughout)"
+status = "measured"
+tests = []
+notes = "Tier 4: one match of kind M at one distance. PT1230b (playtest 2026-12-30 byleth-fox 7, the down smash had no screen shake: the curves, merged from release while this was checked, play it; the playtest build predates them)."
+
+[[claim]]
+id = "ult.master.prop-follow"
+statement = "Byleth's Sword of the Creator (WEAPON_KIND_MASTER_SWORD 529), Failnaught (the bow) and the baton, while linked to him, are at his place every record and play the motion he plays at his motion's frame: in sp_master_usmash 340 .. 400 the sword's record shows his motion kind and anim_frame (attack_hi4_charge, then attack_hi4 from 366 with him); in sp_master_tether 453 .. 460 the sword made at 453 shows his frame 10 at 456. The sword's clips are laid out in his model space: its HaveR is his HaveR over attack_hi4 (to 0.01). The swordflare (533) is made with the sword; its anim_frame counts from its making (3 at 456)."
+value = "presentation: engine/frontend/app/models.c ult_draw_articles roots the three props at the owner (article_root on his entity), his facing, his motion when the prop's model has it, his frame (ult_wmodel_master_prop_follow, ult_vfx_models.c); one prop of a kind per owner is drawn. SM_ULT_MASTER_PROPSTAY=1: as before"
+source = "Switch traces sp_master_usmash, sp_master_tether (items 529 / 533: place, motion, anim_frame); the sword model's attack_hi4 clip against Byleth's (joint world places, a scratch dump tool)"
+status = "measured"
+tests = []
+notes = "Tier 3. The sim's props keep the place they were made at and their own frame count (ult_article_tier1.inc mprop tick), and the sim makes the sword a second time for a second move while the first is out (two 529 in sp_master_usmash from 366 where the game has one); neither changes the sim's compared state, so the fix is the draw's. PT1230b (playtest 2026-12-30 byleth-fox 3 .. 6: the sword left below and behind him)."
+
+[[claim]]
+id = "ult.master.sword-flare"
+statement = "The Sword of the Creator's glow is the swordflare weapon (WEAPON_KIND_MASTER_SWORDFLARE, model fighter/master/model/swordflare: the sword's 58 joints by name, no motions, meshes SwordFlair / Sword2Flair in additive materials def_sword_003 / 004, CustomVector8 (0.465, 0.256, 0) and (1, 0, 0)), linked to the sword and drawn in its pose. Its effect script for the sword's motion sets its visibility (VisibilityModule::set_int64 flare / flare2 to flare_on / flare_off) and fades it (WeaponSpecializer_MasterSwordflare::fade_out_flare): attack_100 on from 0; attack_100_end on, fade 10; attack_lw3 10 / 19; attack_hi4 11 / 32; attack_air_hi 8 / 27; landing_air_hi off; throw_f 8 / 30; throw_b 1 / 32; throw_lw 1 / 20; appeal_lw 20 / 44; win_3 25 / 125, off 127; special_hi and special_air_hi on from 15; extend and wait on; special_hi_end / special_air_hi_end on, fade 7, off 12; special_air_hi_overtake on, fade 2; final_end 46, final_air_end 40. Eden sp_master_usmash 372 (attack_hi4 frame 12) shows the chain lit, 368 (frame 9) not; sp_master_tether 464 the chain to the ledge lit."
+value = "presentation: models.c ult_draw_master_flare (the swordflare model on the sword's posed joints, opacity ult_wmodel_master_flare: on, or after a fade 1 - frames since / 5); ult_acmd.c keeps WeaponSpecializer_MasterSwordflare::* as a cosmetic op. SM_ULT_MASTER_NOFLARE=1: not drawn"
+source = "agent master_swordflare effect scripts (the extracted acmd); the swordflare model and materials; Eden frames sp_master_usmash 340 .. 372, sp_master_tether 456 .. 472 (tools/sidebyside.py)"
+status = "partial"
+tests = []
+notes = "Tier 3. The fade's length is native code: 5 frames is taken from the scripts that turn the glow off after a fade (special_hi_end 7 / 12, win_3 125 / 127), tier 2. Only the flare group is read (flare2's windows are the same in the scripts read). The glow's colour is ours (the additive material's colour times its texture): the game's reads yellow-white at the core, ours deeper orange-red; see divergence ult.master.sword-flare-colour."
+
+[[claim]]
+id = "ult.master.axe-air-hand"
+statement = "Aymr in Byleth's down air: the axe's attack_air_lw clip (fighter/master/motion/axe) keeps its HaveR at the model's origin, turned half round about z, for the whole move, where its special_lw and attack_lw4 clips carry HaveR through Byleth's model space (equal to his HaveR, place and turn, to 0.01); in every clip the blade (Blade1) sits at (0, 12.9, -1.18) in the axe's HaveR. So the down air's axe is held: its posed HaveR on his HaveR. Eden frames of a down air in place (frames 0, 4, 8, 13, 16) show the handle up through his hands and the head below and ahead of him, which this gives; the axe's HaveR at its rest (no turn) put the head above his fists."
+value = "presentation: ult_vfx_models.c master_axe_in_hand (ult_wmodel_worn_now: the axe's posed haver on the owner's haver; ult_wmodel_worn_pose: the axe's own motion and frame). SM_ULT_AXE_AIR_FEET=1: as before"
+source = "the axe's and Byleth's clips (joint places and turns, a scratch dump tool); Eden shots of a full jump and down air in place (Final Destination, the scenario kept in the agent's scratch, not a trace), 314 .. 338; the replay of 2026-12-30_173149_ultimate_byleth-fox 6562 .. 6600 (before: the axe hung under his feet; after: as the game's)"
+status = "partial"
+tests = []
+notes = "Tier 3. The game's axe also glows orange over frames 13 .. 18 (its own flare effect), not checked. PT1230b (playtest 2026-12-30 byleth-fox 2)."
+
+[[claim]]
+id = "ult.master.sword-lasso"
+statement = "Byleth's up special catching a ledge (AIR_LASSO, then the hang and the rewind): the game's sword goes to its lasso status (5) at its place and plays its wait motion; Eden sp_master_tether 464 shows the blade's segments strung straight from his hand to the ledge's corner, lit (the swordflare's effect_wait: on); at 468 a white catch flash at the ledge."
+value = "presentation: models.c ult_draw_tether_whip lays master/sword's rest pose from his HaveR to the tether's tip (as Zero Suit Samus's whip), the glow laid with it; the prop is not drawn on him then. SM_ULT_MASTER_NOLASSO=1: as before"
+source = "Switch trace sp_master_tether (item 529 status, motion 0x47dee83e5 wait); Eden frames sp_master_tether 456 .. 472"
+status = "partial"
+tests = []
+notes = "Tier 3. In sp_master_tether our fighter goes from the up special straight to the ledge catch (462: ours 117, the game AIR_LASSO 250 for 2 records), so the lay is seen in the replay's longer lasso (12151 .. 12270), not there; the tether's tip is the sim's; the chain's sag and its physics (FLAG_PHYSICS) are not modelled: a straight lay."
+
+[[claim]]
+id = "ult.special.s-turn"
+statement = "ControlModule::special_s_turn answers COMMAND_TURN_LR in world terms (0 none, 1 LEFT, 2 RIGHT: the side the stick was pushed to with the side special), not toward / away from the facing. Terry's SPECIAL_S pre (lua2cpp_dolly @29fc0) goes to SPECIAL_B (Crack Shoot, 494) when lr != 1 and the answer is RIGHT, or lr == 1 and it is LEFT; otherwise Burn Knuckle (477). So the stick toward the facing is Burn Knuckle and away is Crack Shoot, both kept facing the same way; Joker's gun escape reads it the same way"
+value = "ControlModule__special_s_turn_impl -> n_c_turn_command (ult_lua_nat.c)"
+source = "Eden: research/ultimate/side_specials.toml (dolly: ground and air, toward / away, facing +1 and -1); the 2026-12-30 playtest (Terry note 1: facing right, toward gave Crack Shoot)"
+status = "measured"
+tests = ["tools_side_sweep"]
+notes = "Tier 3. The earlier answer (1 toward, 2 away, relative to the facing) gave the opposite special whenever Terry faced right."
+
+[[claim]]
+id = "ult.status.side-special-turn"
+statement = "A side special (SPECIAL_S 477) with the stick behind turns the fighter round on its first ticks, on the ground and in the air, whatever its status attribute: 76 of the 86 fighters recorded do it, Palutena, Greninja, Pac-Man, Bayonetta, Inkling, Isabelle and Byleth with no FIGHTER_STATUS_ATTR_START_TURN and no turn in their status code. Terry (Crack Shoot, facing kept) and Min Min do not turn"
+value = "n_fs_set_status_data (ult_lua.c): the start turn for every SPECIAL_S 477 but dolly's and tantan's"
+source = "Eden: research/ultimate/side_specials.toml (tools/side_sweep.py --record-eden, 2026-12-30)"
+status = "fitted"
+tests = ["tools_side_sweep"]
+notes = "Tier 3 for the outcome, Tier 4 for where it is done (the native code that turns them was not found; it replaces the per-fighter Kirby / Mythra rules of ult.kirby.hammer-start-turn and ult.elight.air-side-turn). Greninja's air Shadow Sneak still keeps its facing here (ult.side-sweep.open)."
+
+[[claim]]
+id = "ult.status.air-side-flags"
+statement = "The air side specials of Ridley (FIGHTER_RIDLEY_INSTANCE_WORK_ID_FLAG_UNABLE_SPECIAL_S, raised by SPECIAL_S main in the air) and Diddy Kong (SPECIAL_S_INPUT_UNABLE, raised when SPECIAL_S_JUMP ends in a fall) come again after the fighter has been on the floor: the game's second air side special of the sweep starts. No lifted code clears the flags; the floor, the ledge and a respawn do here, as Kazuya's (ult.demon.air-special-flags)"
+value = "kAirFlags / ult_demon_ground_flags (ult_ft_demon.c)"
+source = "Eden: research/ultimate/side_specials.toml (ridley, diddy: air_b_r, air_f_l, air_b_l after air_f_r)"
+status = "fitted"
+tests = ["tools_side_sweep"]
+notes = "Tier 3 for the outcome, Tier 4 for when the flag goes (on the floor at all, not checked against a landing on a platform or the ledge). Bayonetta's DISABLE_AIR_SPECIAL_S is cleared the same way but her air side special has a use count and reuse frames as well, still open (ult.side-sweep.carry)."
+
+[[claim]]
+id = "ult.cmd.motion-rules"
+statement = "The command motions of Ryu, Ken and Terry (Eden, 2026-12-30, three to thirty ticks a step). The stick reads as the params lay it out: neutral under special_command_neutral_threshold (0.2), forward within 32.5 degrees of the x axis, the diagonals to 57.5, down to 122.5, the back diagonal to 153.5. 236 / 214 + button: the button on a tick the last direction is held, at most nine or ten ticks into it (4, 6, 8, 9: the command; 11, 14: the plain special; on the release tick: the plain special); the diagonal may be skipped (2 6 + B, 2 4 + B are commands); one neutral tick anywhere between the down and the last direction breaks it (2 3 5 6, 2 5 6, 2 5 3 6: plain); other directions between do not (2 1 3 6, 2 6 3 6: commands); the down may be held 30 ticks. 623 + button: forward, down, then down-forward or forward (6 2 6 is the command too); up to seven neutral ticks between the forward and the down (eight, nine, ten: not), a neutral between the down and the last direction allowed; the down held 20 ticks between them: not. Terry's commands take the attack button as well (236A -> 491, 214A -> 495, 623A -> 502). The button one or two ticks before the last direction (on the diagonal) is the plain special"
+value = "dir_code, qc, dp in ult_cmd.c (a 32-tick nibble history in UltPad.dir_hist)"
+source = "Eden traces cmd_dolly_a, _b, _c, _c3, _c4, _c5, cmd_ryu_a, cmd_ken_a (the agent's scratch, 2026-12-30)"
+status = "measured"
+tests = ["ultimate/sp_dolly_cmd", "ultimate/sp_ryu_cmd", "ultimate/sp_ken_cmd"]
+notes = "Tier 3 for the outcomes; the rule is fitted to them (the native counters of exec_command were not read). Not recorded: up-forward / up-back endings, the air, stick speeds under one tick a step."
+
+[[claim]]
+id = "ult.dolly.super-windows"
+statement = "Terry's super commands (100 percent): the button up to 14 ticks after the last direction was let go (15: the plain special), the stick held on the last direction as long as wanted; up to 17 neutral ticks between two steps (18: the chain is lost, 6 2 6 then reads as 623); the first step may be held 20 ticks. A motion slowed down as a whole fails: 2 4 2 4 with each later step held nine ticks and five or six neutral ticks between them is the plain Crack Shoot (step 2 to step 4 in 29 ticks), the same with three-tick steps a super, and 236236 at nine ticks a step (27) a super. The playtest's Power Geyser (2, ten neutral, 6, nine, 2, six, 4, eight neutral, A at 102.6 percent) comes out in the game"
+value = "W_GAP, W_BUF and the step span in ult_ft_dolly.c step_chain"
+source = "Eden traces cmd_dolly_sup, _sup3 .. _sup7 and cmd_dolly_raw2 (the playtest's own pad, 2026-12-30)"
+status = "measured"
+tests = ["ultimate/sp_dolly_w48a_buster_late", "ultimate/sp_dolly_w48a_buster_slow"]
+notes = "Tier 3 for the outcomes, Tier 4 for the span rule (fitted to 12 timings; the native step counters were not read)."
+
+[[claim]]
+id = "ult.samus.cshot-store-end"
+statement = "Samus's (and Dark Samus's) held charge ball SAMUS_CSHOT_BULLET ends with its weapon: a charge stored at the hold's end removes the weapon (the trace's item list is empty from 470 of pt_samus_cshot_full) and the ball goes with it; only SAMUS_CSHOT_MAX stays on the arm cannon"
+value = "ult_vfx.c inst_place0 (the held-joint branch checks its weapon)"
+source = "sidebyside pt_samus_cshot_full 440 .. 600 (PT1230b, the 2026-12-30 playtest's Samus note 1)"
+status = "verified"
+tests = ["ultimate/pt_samus_cshot_full"]
+notes = "Tier 4: the held ball's place rides the owner's gun joint (ult.vfx.held-joint) and never looked at the weapon; the stored charge's ball stood on the arm at full size until the next shot. The MAX set's own sparkle (life 5 .. 10, flag 0x100) was not compared frame by frame."
+
+[[claim]]
+id = "ult.vfx.facing-kind-1"
+statement = "An effect model particle of facing kind 1 (record byte 0x8AA) turns to the camera as kind 0 does"
+value = "ult_vfx_pbnd.inc (bb); SM_PBND_K1FRAME=1 draws kind 1 in the effect frame"
+source = "Eden draw log of pt_samus_cshot_full 612 .. 622 (tools/gfxref/fxdrawrec.sh): SAMUS_CSHOT_BULLET flash1 (p_samuschargeshotbullet_flash1, a star in its y-z plane) spans 19 x 22 x 3.3 world units, flat toward the camera, under a set matrix that maps the star's plane onto x-z; ours drew it edge on (a thin streak). After: the star faces the camera and the ball's core is white as the game's (sidebyside 618 / 622)."
+status = "fitted"
+tests = []
+notes = "Tier 4, one emitter traced. Thunder Jolt's PIKACHU_DENGEKI ring1 (kind 1) and the hit sets' kind 1 impact models draw unchanged (sp_pikachu_ground 370, sp_samus_screw_hit 374 .. 378: identical frames with and without the rule; hit models take their own turn). Kind 1 is read as the camera-facing billboard with a turn of its own; the other kind 1 models (SAMUS_CSHOT_BULLET_SUB flare1, SAMUS_DASH_ATTACK flare1) were not compared."
+
+[[claim]]
+id = "ult.samus.bomb-face-camera"
+statement = "The Morph Ball bomb's model (fighter/<owner>/model/bomb) is drawn with its face (the white-striped disc on its +z) toward the camera, whatever the weapon's facing"
+value = "models.c ult_draw_articles (a kind 4 billboard of the root); SM_ULT_BOMB_TURNED=1 draws it in the weapon's frame"
+source = "sidebyside pt_samus_bomb_squat 360 .. 380 (PT1230b, the 2026-12-30 playtest's Dark Samus note 1): the game's bomb shows its disc to the camera; in the weapon's frame ours showed it edge on, toward her facing"
+status = "fitted"
+tests = []
+notes = "Tier 4: the model has one joint and no billboard kind in its skeleton; how the game turns it (its own code or a material) is not read. Left: the game's stripes lean about 45 degrees on the disc where ours stand upright, and its disc is a little brighter."
+
+[[claim]]
+id = "ult.samus.gbeam-lasso-fx"
+statement = "In the air tether (AIR_LASSO through AIR_LASSO_LANDING) the grapple beam's effects are asked by the beam weapon itself (port -1): SAMUS_GBEAM on its tip joint gbeam27 when it is shot, and SAMUS_GBEAM_LIGHTNING on gbeam25 / gbeam23 as the hang starts. The owner's motion asks only SAMUS_GBEAM_FLASH / _SHOT"
+value = "ult_vfx.c gbeam_lasso: the weapon's script walked on the owner's follow-article joints (UF_ARTJ), the owner's motion window skipped, artj_gone kept off; SM_ULTFX_LASSO_OWNERFX=1 restores the old walk"
+source = "run_probe.py --fxlog of sp_samus_tether (452: SAMUS_GBEAM port -1 on 0x0751cbc212 gbeam27; 453: LIGHTNING on gbeam25, gbeam23) and sp_samus_zair_apex (425: SAMUS_GBEAM port -1); sidebyside sp_samus_tether 456 / 466: the tip glow now stands at the ledge as the game's (PT1230b)"
+status = "verified"
+tests = []
+notes = "Tier 3. The beam's per-joint lightning during the air lasso (433 .. 438 in sp_samus_zair_apex) is its native code: divergence ult.samus.gbeam-air-lasso."
+
+[[claim]]
+id = "ult.samus.gbeam-hang-sag"
+statement = "The grapple beam hanging from a ledge bows a little below the straight line from the gun to the ledge"
+value = "models.c gbeam_hang_pose: a quadratic from the muzzle to the ledge point whose middle hangs 0.06 x the span below the chord (kGbeamSag); SM_ULT_GBEAM_STRAIGHT=1 lays it straight"
+source = "the playtest of 2026-12-30 (150051 darksamus-fox notes 2 / 3: 'a straight line when it should curve'); the amount is fitted by eye, not measured"
+status = "fitted"
+tests = []
+notes = "Tier 4, presentation only. Supersedes claim ult.tether.beam-draw's straight lay for Samus's hang."
+
+[[claim]]
+id = "ult.vfx.follow-flip-rnd"
+statement = "macros::EFFECT_FOLLOW_FLIP_RND takes EFFECT_FOLLOW_FLIP's arguments (the effect pair, the joint, the offset, the rotation, the size, the terminate flag) followed by EFFECT_FOLLOW_RND's six random ranges (offset x y z, rotation x y z), the terminate flag and the EF_FLIP_* axis. Its only five calls in the roster are Kirby's down air (effect script 0x12da378d13, frames 17, 19, 21: SYS_SPIN_WIND on joint rot, ranges (1, 1, 1, 0, 90, 0)); the game's log has the five requests with the rotation's y spread over 90 degrees round each base (log values -16.5, 31.1, 141.0, 71.6, 5.7 against bases 0, 0, 110, 40, 0)."
+value = "ult_vfx.c kCmds (UC_EFFECT, UF_FOLLOW | UF_FLIP) and the random-range read beside EFFECT_FOLLOW_RND; SM_ULTFX_NOFLIPRND=1 drops it, as before"
+source = "kirby.acmd effect script 0x12da378d13; the game's fx log of pt_kirby_dair 368 .. 372 and 562 .. 566 (ult_fxcmp: 10 game-only SYS_SPIN_WIND rows before, all matched after); tools/sidebyside.py pt_kirby_dair 370 / 372 / 375"
+status = "measured"
+tests = ["ultimate/pt_kirby_dair"]
+notes = "Tier 4: the argument layout is read off the five calls (the RND tail as EFFECT_FOLLOW_RND's). The rings' tilt in the game's frames is not matched (divergence ult.kirby.dair-spinwind-tilt)."
+
+[[claim]]
+id = "ult.vfx.status-quake"
+statement = "CameraModule::req_quake and req_quake_pos, called from status code, ask the same camera shake as an expression script's macros::QUAKE of that CAMERA_QUAKE_KIND_* constant (S 3, M 5, L 7, LARGE, XL). The common Dead status asks sub_get_dead_quake_kind(L) at the KO and LARGE / XL in its star and screen KOs; Lucas's and Wario's status code call it too. Kirby's Stone does not (no request in the interpreter's run of sp_kirby_stone_hit)."
+value = "ult_lua_fx.c n_cam_quake (UFX_QUAKE), ult_vfx.c fxreq_spawn (kinds S and L drawn as UC_QUAKE); SM_ULTFX_NOSTATUSQUAKE=1 off"
+source = "common_dead.lst (Camera.req_quake 3 calls), lucas.lst / wario.lst (2 each); our fx log of sp_kirby_w39b_hammer_max: one quake of kind 7 on Fox's Dead at 598"
+status = "partial"
+tests = []
+notes = "Tier 4. The KO's own shake already ran from the blast (ult.vfx.ko-shake) on the same tick, so the KO looks the same. Kinds other than S and L draw nothing (divergence ult.vfx.script-quake-kinds)."
+
+[[claim]]
+id = "ult.vfx.plane-emitter-k6-994"
+statement = "A model particle of facing kind 6 whose record word 0x994 has bit 1 (value 2) set lies in the effect's ground plane whatever its shape. Kirby's Inhale tornado (KIRBY_VACUUM tornado1_b / _f, tornado3: 0x994 = 2, models standing in their x-y plane) is a ring standing across his mouth in the game's draws (extents x 11, y 25, z 25 on sp_kirby_inhale_hold 356 .. 372); kept upright on its own axes it was a flat streak along the floor. King Dedede's Inhale (DEDEDE_VACUUM) the same (sp_dedede_inhale_miss 368). Donkey Kong's Spinning Kong wind (bit set) was laid already; Samus's entrance capsule and Cloud's crowns (bit clear) keep standing."
+value = "ult_vfx_rules.h ult_vfx_k6_lays994, ult_vfx_pbnd.inc pbnd_mesh xz; SM_PBND_NO994=1 off"
+source = "tools/gfxref/fxdrawrec.sh draw log of sp_kirby_inhale_hold (the game's extents); tools/sidebyside.py sp_kirby_inhale_hold 384 and sp_dedede_inhale_miss 368 with and without SM_PBND_NO994; a survey of the kind 6 records of common and 94 fighter packages (34 emitters change)"
+status = "measured"
+tests = []
+notes = "Tier 4: what the bit means in the runtime is not known; it is the one record difference found between laid and standing kind 6 models. The 34 emitters it changes include Dedede's vacuum, Zero Suit Samus's Final Smash beam, Bowser Jr.'s forward smash tornado, Charizard's Flare Blitz smoke, Joker's Gokumon wave, Pac-Man's final streaks, Greninja's catch spring, the Mii Swordfighter's rocket aura and Byleth's; only Kirby's and Dedede's were compared. A shape rule (laid when its y extent is its least) would have changed 296 and laid the crowns."
+
+[[claim]]
+id = "ult.kirby.hammer-hold-fx"
+statement = "The hammer's charge effects come from the hammer article's status code, port -1 on its joint have (0x04d27eea40), not from a script: KIRBY_ONIGOROSHI_LIGHT at the joint on the tick the hold's quarter flag (FIGHTER_KIRBY_STATUS_SPECIAL_S_FLAG 0x21000011, 30 frames held) rises, KIRBY_ONIGOROSHI_HOLD at (0, 10, 0) the tick after, KIRBY_ONIGOROSHI_HOLD_MAX at (0, 10, 0) when the full charge's flag (0x2100000F, 120 frames) rises; both held ones are killed on the swing's first tick."
+value = "ult_vfx.c status_fx (UvHist.khold, the hold-family statuses 0x1F3 .. 0x1FA, UF_ARTJ); SM_ULTFX_NOHAMMERHOLD=1 off"
+source = "the game's fx log of sp_kirby_hammer_charge (LIGHT 421, HOLD 422, kills 436) and sp_kirby_w39b_hammer_max (LIGHT 421, HOLD 422, HOLD_MAX 511, kills 520), ours one tick later as every request (shift -1); tools/sidebyside.py sp_kirby_w39b_hammer_max 500 / 515"
+status = "measured"
+tests = []
+notes = "Tier 4. The game also kills 0x115c410de9 there, which no package names. The flame is a little redder and darker than the game's."
+
+[[claim]]
+id = "ult.eff.g3pr-snorm8-uv"
+statement = "An effect model's uv attribute of format 0x0902 is two signed bytes over 127, as 0x1202 is two signed halves over 32767. Six models carry it: Kirby's Final Cutter wave (p_kirbyfinalcutter_body1: v from -0.66 to 1 along the wave), p_kirbyfinalswordthunder_thunder1, Ness's and Lucas's PSI Magnet spheres, Mewtwo's final impact and Steve's sword2. Unread, their uv was 0 everywhere and the Final Cutter wave's blue body drew nothing."
+value = "ult_eff.c load_fmdl; SM_EFF_NOSNORM8UV=1 off"
+source = "SM_EFF_MESHDBG=1 ulteffecttool over common and 94 fighter packages (uv formats 0901 964, 0902 6, 1201 1024, 1202 647, 1205 1443, 1705 14); tools/sidebyside.py sp_kirby_cutter_hit 449 / 452 / 455 (SM_ULTFX_SETONLY=KIRBY_FCUT: the blue wave as the game's)"
+status = "measured"
+tests = []
+notes = "Tier 3 for the format (the Switch's attribute format table); only Kirby's wave was compared."
+
+[[claim]]
+id = "ult.trail.counter"
+statement = "Sora's Counterattack (SPECIAL_LW 479): the game script's FLAG_SHIELD (frames 8 .. 26) raises a counter capsule on top from (shield_offset_x1, y1, z1) = (0, 2, 7) to (x2, y2, z2) = (0, 16.1, 7.1), radius 4 (param_special_lw); a hit in it does no damage and leaves the status SPECIAL_LW, the C++ sets FLAG_SHIELD_HIT, FLAG_DIRECT (a fighter's own hit) or not (a weapon), FLAG_IS_ATTACK_ENEMY, FLOAT_SHIELD_LR (-1 when the attacker is to its left), FLOAT_ATTACK_POWER (the hit's damage) and INT_TARGET_ID (the attacker, or a weapon's fighter), and on a direct hit the attacker's IW FLAG_TRAIL_SPECIAL_LW_REBOUND; Sora's main goes to SPECIAL_LW_REBOUND (or SPECIAL_LW_TURN first when the hit came from behind) and sends the attacker to common TRAIL_REBOUND in the same tick, its hit stop cleared. The attacker's own stop is the plain hit stop (Fox's jab 12, forward smash 14); Sora's is hitstop_frame_direct 6. The strike (SPECIAL_LW_ATTACK) deals max(attack_min 9, power x attack_mul 1.5) clamped to attack_max 30 (11.34 for the jab = 9 x 1.05 x 1.2, 27.783 for the smash's 14.7). Against a weapon (Fox's laser) there is no REBOUND: ATTACK starts at once at rebound_attack_start_frame 4 (set_frame_sync_anim_cmd) and the laser is reflected (Sora's, on its line)."
+value = "ult_counter_hit_status / shield placement / shield_end in ult_hit.c; resolve_counter (trail) in ult_damage.c; StopModule::is_special_stop, set_link_no, ShakeModule::req_time_scale, LinkModule link/is_link for FIGHTER_LINK_NO_TRAIL_REBOUND, set_frame_sync_anim_cmd (Sora only) in ult_lua_nat.c; TRAIL_REBOUND in kVerifiedCommon (ult_lua.c)"
+source = "Switch traces sp_trail_counter, sp_trail_counter_late, sp_trail_counter_air, sp_trail_counter_back, sp_trail_ctr_fsmash, sp_trail_counter_laser (Eden, PT1230b); lifted lua2cpp_trail SPECIAL_LW* and lua2cpp_common TrailRebound"
+status = "fitted"
+tests = ["ultimate/sp_trail_counter", "ultimate/sp_trail_counter_late", "ultimate/sp_trail_counter_air", "ultimate/sp_trail_counter_back", "ultimate/sp_trail_ctr_fsmash", "ultimate/sp_trail_counter_laser"]
+notes = "Tier 3. PT1230b (2026-12-30 playtest, Sora notes 3/4: the counter did nothing, the hit landed). The statuses, stops, strike damage and launch match the recordings; the attacker's slide in TRAIL_REBOUND and the weapon reflect are divergences ult.trail.counter-rebound-slide / ult.trail.counter-weapon. set_frame_sync_anim_cmd is applied for Sora only (other callers were a no-op and stay so until a recording checks them)."
+
+[[claim]]
+id = "ult.gekkouga.substitute"
+statement = "Greninja's Substitute (SPECIAL_LW 479): the status's SHIELD flag raises a counter sphere of param_special_lw radius_size 8 at offset (0, 6.5, 0) on top; a hit in it sends him to SPECIAL_LW_HIT (490) in the hit's tick, with no damage and no stop for him; the attacker takes a 22-tick stop (attack_time) and is slowed by slow_speed_mul 4 for slow_frame 50; the C++ stores the attacker's place in STATUS_SPECIAL_LW_WORK_FLOAT_ATTACKER_POS_X / _Y / _Z, and SPECIAL_LW_ATTACK (491, after warp_frame 35) starts the rush from there (sp_gekkouga_counter_hit 339 .. 374, the strike 13.86 at 379)."
+value = "ult_counter_hit_status (gekkouga), the bare offset_* / radius_size shield names in ult_hit.c; resolve_counter (gekkouga) in ult_damage.c"
+source = "Switch trace sp_gekkouga_counter_hit (Eden, PT1230b); lifted lua2cpp_gekkouga SPECIAL_LW / _HIT / _ATTACK; fighter/gekkouga/param/vl.prc param_special_lw"
+status = "fitted"
+tests = ["ultimate/sp_gekkouga_counter_hit"]
+notes = "Tier 3. Before PT1230b the Substitute was not modelled (the hit landed). The sim's strike is one tick early (378 vs 379) and Fox's slowed creep differs: divergence ult.gekkouga.substitute-after. sp_gekkouga_counter (Fox's hit outside the window) stays as it was."
+
+[[claim]]
+id = "ult.item.throw-data"
+statement = "A light item's throw speed and angle come from fighter/common/param/item.prc's item_throw_data, a row per throw motion (motion_kind, speed, angle, power): item_light_throw_f 2.6 at 17, _f4 3.64 at 11, _hi 3.1 at 90, _hi4 4.1 at 90, _lw 3.3 at -90, _lw4 4.62 at -90, the _b rows the _f rows', item_light_throw_air_f 2.6 at 14, _air_f4 3.64 at 11 and so on; the item scales the row by its own factors (the Vegetable 0.5635 in x and 0.7 in y, Link's Remote Bomb 0.626401 both ways) and by the fighter's throw_item_speed_mul (Peach's and Daisy's Vegetable also by daikon_throw_speed_mul 1.15). The game scripts' THROW_ITEM / THROW_ITEM_OFFSET pass the row on (ITEM_FIGHTER_VAR_FLOAT_ITEM_THROW_SPEED / _ANGLE)."
+value = "ult_match.c load_item_throw_data (UltChar.item_throw_*), ult_article.c ult_item_throw_data / item_throw (the bomb, Toon Link's and Young Link's from their forward smash fits), ult_ft_peach_art_veg.inc ult_veg_launch"
+source = "fighter/common/param/item.prc (the game's data, read at load); Switch traces pt_peach_item_air_r / _l / air2 / air3 / ground (2026-12-30, Eden: each throw's Vegetable speed to 3 decimals, 0 cycles differing), sp_link_bomb, sp_link_bomb_up, sp_link_bomb_hold, sp_item_link_bomb_pickup (Link's four fits at 17, 11, 90, -90 with one scale)"
+status = "verified"
+tests = ["ultimate/pt_peach_item_air_r", "ultimate/pt_peach_item_air_l", "ultimate/pt_peach_item_air2", "ultimate/pt_peach_item_air3", "ultimate/pt_peach_item_ground", "ultimate/sp_link_bomb", "ultimate/sp_link_bomb_up", "ultimate/pt_younglink_bomb_up", "ultimate/pt_link_bomb_up"]
+notes = "Tier 3. Before, the Vegetable had its four ground fits and every other throw fell to the tilt throw's speed (the air up and down throws flew forward: the playtest 2026-12-30, daisy-fox note 1). The per-item factors are fitted (the Vegetable's two, the bomb's one), not read from the items' params. The player's report of 2026-12-30 (Young Link cannot throw bombs up, on the floor or in the air) was this: his bomb's up throws flew as the forward smash throw. pt_younglink_bomb_up (Eden, 2026-12-30: the C-stick up, the stick flicked, tilted and held up with A, on the floor and in a short hop, both facings) has every throw's motion and the bomb's speed (0, 2.834) (the tilt (0, 2.143)) equal in all 8 cycles; pt_link_bomb_up the same for Link's (0, 2.602), (0, 1.968). The suite compares them to their first unrelated divergence."
+
+[[claim]]
+id = "ult.item.air-throw-press"
+statement = "In the air, with a light item in the hand, every attack press throws it and never does an aerial: the stick past 0.4 (between 0.375, which is not, and 0.433, which is) along its larger axis picks the up / down / forward-back throw, below it and at rest the forward throw (item_light_throw_air_f); a stick that crossed 0.25 within item_air_throw_4_flick (8) frames makes it the smash throw (_hi4 / _lw4 / _f4 / _b4), otherwise the plain one (_hi / _lw / _f / _b: the stick held up 9 ticks with A is item_light_throw_air_hi). The back throw is ControlModule::item_light_throw_air_fb_kind: the stick back past the same 0.4. On the floor the up and down smash throws also read the flick without its resets (A on the frame after a stick jump's squat began is item_light_throw_hi4). The fliers' FLY (Kirby, King Dedede, Meta Knight, Jigglypuff, Pit, Dark Pit, Charizard, Ridley, Banjo) throws the same: Kirby's stick up with A out of a flap is item_light_throw_air_hi, flicked _hi4."
+value = "ult_cmd.c ult_cmd_cat (CAT3's air bits, ULT_ITEM_AIR_STICK 0.4; the ground HI4 / LW4 from flick_nr), ult_lua_nat.c n_c_item_throw_air_fb_kind, ult_status.c item_throw_kind (the hand port's ground throw from the same bits) and air_group (the FLY's air item throw, the commands kept for status_ItemThrow's main)"
+source = "Switch traces (2026-12-30, Eden, Peach with a Vegetable, Kirby with Link's bomb): pt_peach_item_air_r / _l (flicked, ramped, slow and tilted sticks each way, both facings), pt_peach_item_air2 (sticks at 0.26 .. 0.5 held, at rest), pt_peach_item_air3 (held at 0.3 .. 0.45: 0.375 is _f, 0.433 is that way's), pt_peach_item_ground (C-stick, flicks, tilts, a stick jump's squat with A), pt_kirby_item_hold / _flick (FLY 13 then ITEM_THROW with item_light_throw_air_hi / _hi4 at 654 / 650); all 0 cycles differing in motion, status and the item's speed"
+status = "verified"
+tests = ["ultimate/pt_peach_item_air_r", "ultimate/pt_peach_item_air_l", "ultimate/pt_peach_item_air2", "ultimate/pt_peach_item_air3", "ultimate/pt_peach_item_ground", "ultimate/pt_kirby_item_hold", "ultimate/pt_kirby_item_flick"]
+notes = "Tier 3. The threshold is bracketed (0.375 .. 0.433), 0.4 taken. Before 2026-12-30 only a smash command threw in the air, so the player's stick up with A (a 5-tick ramp) did the up air (the playtest 2026-12-30, daisy-fox note 3), and the fliers' FLY had no air item check at all. tools/item_throw_sweep.py: every fighter, 72 runs each (the C-stick, flicked, held, tilted, A alone; floor, short and full hop; both facings)."
+
+[[claim]]
+id = "ult.yoshi.grab-hidden"
+statement = "The fighter Yoshi's grab holds is not drawn: from the pull (CAPTURE_PULLED_YOSHI 0xF5) through CAPTURE_WAIT_YOSHI / CAPTURE_DAMAGE_YOSHI and the throw's THROWN to its release (sp_yoshi_nrm_grab_f: Fox gone at 476 .. 520; sp_yoshi_nrm_grab_u: gone at 535 .. 543, shown at 547 as the up throw lets him go). Egg Lay's victim is not drawn after the swallow either (CAPTURE_YOSHI 0xF3 with FIGHTER_INSTANCE_WORK_ID_FLAG_CAPTURE_YOSHI: sp_yoshi_egg_lay gone at 395 .. 407, on the tongue at 391), before the egg (YOSHI_EGG 0xF4, claim ult.yoshi.egg-model)."
+value = "ult_players.c ult_body_unseen (UltExt.mouth_held, set by ult_damage.c's grab when the grabber is Yoshi, cleared out of CAPTURE_PULLED / WAIT / DAMAGE / THROWN in ult_game.c; ult_yoshi_swallowed); another game's fighter in Ultimate Yoshi's grab: xg_hold_hide (ult_damage.c)"
+source = "Eden frames against ours (tools/sidebyside.py, 2026-12-30): sp_yoshi_nrm_grab_f 476, 480, 488 .. 520; sp_yoshi_nrm_grab_u 535 .. 555; sp_yoshi_egg_lay 383 .. 411"
+status = "measured"
+tests = []
+notes = "Tier 3, frames only (the probe's trace has no visibility field). Ours holds the grab's victim in the common capture statuses (divergence ult.yoshi.grab-tongue); the hide follows the grabber. The playtest 2026-12-30, yoshi-fox notes 6 (the victim drawn in Yoshi's mouth) and 7 (cross-game victims): the other games' Yoshi grabs hide another game's fighter too (ssb64 ftCommonCaptureWaitSetStatus and ftCommonThrownSetStatus*, also added for SSB64's own victims with their intangibility; Melee's ftCo_CaptureWait and Brawl's Capture_Wait_Yoshi to the throw's start, as theirs; Smash 4's from the catch to the release). xgamesim --throw prints the ticks each pair's victim was not drawn."
+
+[[claim]]
+id = "ult.younglink.bomb-count"
+statement = "Young Link's and Toon Link's down special pulls a new bomb while the last one is thrown, lying on the floor or going off: only a bomb (an item) in the hand holds it back. Young Link's second bomb comes into the hand at 697 of pt_younglink_bomb_up's second cycle with the first lying at his feet; in pt_younglink_bomb_count and pt_toonlink_bomb_count the next bomb comes at 427 beside the last one's blast."
+value = "ult_article.c ult_item_pull_blocked (ult_item_generate_have, and ArticleModule::is_generatable in ult_lua_nat.c n_art_is_generatable); Link's Remote Bomb keeps one at a time"
+source = "Switch traces pt_younglink_bomb_up (2026-12-30, Eden, 300-tick cycles), pt_younglink_bomb_count, pt_toonlink_bomb_count (four pulls 70 ticks apart)"
+status = "measured"
+tests = ["ultimate/pt_younglink_bomb_count", "ultimate/pt_toonlink_bomb_count"]
+notes = "Tier 3. Before, ours made no bomb while the last one was still out (is_generatable and the make both read 'one exists'), so a bomb thrown up and left lying took the next pull's bomb away. A cap past one in the hand (two bombs lying, three, ...) is not recorded."
+
+[[claim]]
+id = "ult.link.bomb-fall-limit"
+statement = "A thrown bomb of Link's or Young Link's falls no faster than 2.3 a frame: Link's thrown straight up from 462 of sp_link_bomb_up, Young Link's from 713 of pt_younglink_bomb_up (ours went to -2.36 before the cap)"
+value = "ult_article.c (the thrown bomb's move: Link's gravity 0.07 and the cap, Young Link's and Toon Link's 0.049 with the cap for Young Link's)"
+source = "Switch traces sp_link_bomb_up 462, pt_younglink_bomb_up 713 (2026-12-30)"
+status = "measured"
+tests = ["ultimate/sp_link_bomb_up", "ultimate/pt_younglink_bomb_up"]
+notes = "Tier 3. Toon Link's bomb's fall limit is not recorded (no trace falls far enough)."
+
+# ---- PT1230b ULT-FXLEFT (2026-12-30): shared effect leftovers ----
+
+[[claim]]
+id = "ult.vfx.line-centre-sign"
+statement = "A line volume (0x838 = 12 / 13) that is not streamed in equal parts has its centre on the set's -z side: z = (part - 0.5 - 0.5 x 0x854) x 0x858 x 0x870. SYS_HIT_CUT's flash line (P_CmnHitCut line1_alpha: one particle, centre 1, length 50, a flashline01 diamond stretched along its velocity) stands 25 x the request size along -z of the set, so in the game its tip shows just above the hit and most of it is below the floor; at +z it rose over the hit as a wide white blade edged green on every cutting hit."
+value = "ult_vfx_ptcl.inc (the line case: csgn); SM_ULTFX_LINECENTREPOS=1: +0x854 for every line, as before"
+source = "the game's draw log of sp_kirby_cutter_hit 440 .. 458 (tools/gfxref/fxdrawrec.sh, fxdrawdiff --detail SYS_HIT_CUT/line1_alpha): the set matrix moves with the emitter's EAET z (-30 -> 25, x size 0.714) and the particle stands about -25 x 0.714 along the set's z from it at every age; ours stood +25 (centre 43.5 units off, after: 5.9, the report's 'ok'). Eden frames sp_kirby_cutter_hit 446 .. 452 side by side before and after"
+status = "measured"
+tests = []
+notes = "Tier 4. Contradicts the fitted part of claim ult.vfx.line-parts-stream: Mega Man's streamed Charge Shot rings (centre -1, 3 parts) stand ahead of the cannon only with +0x854 (sidebyside sp_rockman_fsmash_full 442 .. 448 with the sign negated: behind it), so streamed lines keep +0x854. The two cannot both follow one sign rule; the streamed fit is from frames only and is the likelier to be wrong (a facing flip of the rings' frame would explain it), not checked. 121 line emitters in 95 packages have a non-zero centre (54 random, 67 in parts); only SYS_HIT_CUT's line1_alpha was compared in world space (linr3 moved from 29.8 units off to 14.8 the other way: a random line, its sprites 2.6 x the game's extent)."
+
+[[claim]]
+id = "ult.stage.castshadow-hidden"
+statement = "A stage mesh whose material is labelled castshadow is a shadow caster only and is not drawn in the picture: Final Destination's shadow_end_ring_set (castshadow_end_ringShape, 15 vertices along the platform's underside, an emissive ring_line_base_02_col map). Drawn, its edge showed through the seams of the platform's lower rim as a white streak on some camera angles; with every other stage material hidden it is a wide white band under the platform, which no frame of the game shows."
+value = "ult_model.c (stage import: mm->draw = 0 for the castshadow label); SM_ULT_CASTSHADOWDRAW=1 draws it again"
+source = "tools/sidebyside.py pt_kirby_dair 400 --no-fx with SM_ULT_ONLYMAT / SM_ULT_HIDEMAT bisection over Final Destination's 79 materials (the streak is gone with castshadow alone hidden); pt_kirby_dair 400 / 404 and sp_fox_moves_fx 400 / 500 after: no streak, as the game's frames"
+status = "measured"
+tests = []
+notes = "Tier 3 for the label's role (a caster-only mesh in a set named shadow_*), Tier 4 for every other stage carrying it (only Final Destination was checked). The engine draws no stage shadow from casters, so nothing else reads the mesh."
+
+[[claim]]
+id = "ult.vfx.sprite-axis-wrap"
+statement = "A particle sprite's first sampler wraps per axis by its record's bytes (0x9F8 u, 0x9F9 v: 0 mirror, 1 repeat, 2 clamp, 3 mirror once), as a model emitter's does (claim ult.vfx.sampler-axis-wrap); the draw had clamped both."
+value = "ult_vfx_ptcl_draw.inc (st.wrap0 from 0x9F8 / 0x9F9; mirror once drawn as mirror); SM_ULTFX_SPRITECLAMP=1: clamped, as before"
+source = "the record layout of claim ult.vfx.sampler-axis-wrap, applied to sprites; sidebyside sp_cloud_moves_fx 460 / 520 with and without: no pixel moved by more than 8 (a quad's uvs stay inside its cell, so only the sheet's border texels can differ)"
+status = "inferred"
+tests = []
+notes = "Tier 4. No sprite was found that shows the difference; the change is for faithfulness, presentation only."
+
+[[claim]]
+id = "ult.pickel.block-limit"
+statement = "Steve's blocks are made only inside a box set per stage: the stage's camera range less groundconfig.prc's cell_minilen_side / top / bottom (stage/common/shared/param; the entry keyed by the stage's folder, battle_<folder> / end_<folder> for its forms, \"end\" for Final Destination: 50 / 70 / 10). On Final Destination (camera l -180, r 180, t 130, b -60) a tower stops at the row [50, 60] and a stair to the right at the column [120, 130]; a Create Block over [130, 140] makes nothing."
+value = "ult_ft_pickel.c cell_in_grid; ult_match.c grid_word (ULT_WORD_GRID)"
+source = "Switch traces sp_pickel_steve_blocklimit_top (the tower's last block under him at 60, later casts make none) and sp_pickel_steve_blocklimit_side (the last block [120, 130] at y 60; the cast at x 132.96 makes none); groundconfig.prc read with ultimatetool prc"
+status = "measured"
+tests = ["ultimate/sp_pickel_steve_blocklimit_top", "ultimate/sp_pickel_steve_blocklimit_side"]
+notes = "Tier 3. The bottom inset is read by analogy and not traced. The camera range is the one the engine already reads for the stage (ult_stage.h); a block of a stage of another game uses Battlefield's insets (40 / 60 / 30). The two scenarios are recorded specifications: their records part from the first air Create Block (the cast's rising speed, x 0.75 in the sim, and the overlay status ids). Before: no limit at all (the player's report of 2026-12-30, ULT-STEVE)."
+
+[[claim]]
+id = "ult.wario.bike-one"
+statement = "Wario's side special goes to SPECIAL_S_SEARCH (0x1EC), not START (0x1EB), while a bike of his is out: ridden or riderless (the weapon, kind 0x8A) or left as the item (kind 0x7C). SEARCH makes no bike, so he has one at a time."
+value = "ult_bike_fighter_status SPECIAL_S, bike_out (ult_ft_wario_art.inc)"
+source = "Switch traces sp_wario_rebike_near (the item beside him: SEARCH at 471, 561, ..), sp_wario_rebike_far (the riderless weapon at 421, the item after), sp_wario_rebike_lost (SEARCH to 811)"
+status = "measured"
+tests = ["ultimate/sp_wario_rebike_near", "ultimate/sp_wario_rebike_far", "ultimate/sp_wario_rebike_lost"]
+notes = "Tier 3. SEARCH next to the item (picking it up, RIDE) is not modelled: the trace's SEARCH beside the item makes no ride either within the window. Before: START every time, a new bike each press, each running its interpreted status per frame: the lag the player reported (2026-12-30, ULT-STEVE); the stage cycle keeps the World, so the bikes stayed into the next stage."
+
+[[claim]]
+id = "ult.wario.bike-interval"
+statement = "After his bike is gone (rolled off and removed), Wario's side special stays SEARCH for param_special_s interval_time (360) frames; his KO does not reset it."
+value = "ult_bike_owner_frame (work ints 0x100000F6 / 0x100000F7, ult_ft_wario_art.inc)"
+source = "Switch trace sp_wario_rebike_lost: the item is gone at 470, SEARCH at 781 and 811, START at 850 (the presses are 30 apart: the change lies in 812 .. 850, 360 after 470 is 830)"
+status = "measured"
+tests = ["ultimate/sp_wario_rebike_lost"]
+notes = "Tier 3: the frame the interval starts from (the item's removal) is read from one run; the presses bracket START to 30 frames."
+
+[[claim]]
+id = "ult.pickel.cliff-release"
+statement = "Steve lets go of a ledge with the stick away and falls; he does not catch it again (CLIFF_NO_CATCH_FRAME is set on leaving CLIFF_WAIT as for every fighter). His common statuses are registered with the interpreter but run his hand port, whose exit skipped the ledge's counters: he caught the ledge again the next frame, over and over."
+value = "ult_cliff.c lua_runs (registered and in the interpreter's scope), ult_kinetic.c MOTION_CLIFF_ROBBED"
+source = "Switch trace sp_pickel_steve_ledge_away (FALL at 461, KO at 563, no catch)"
+status = "measured"
+tests = ["ultimate/sp_pickel_steve_ledge_away"]
+notes = "Tier 3. Mario, Fox, Luigi, Wario and Sonic did not catch again before the fix (their statuses run interpreted); Steve is the only pickel_default fighter (the player's report of 2026-12-30, ULT-STEVE)."
+
+[[claim]]
+id = "ult.art.fx-parts"
+statement = "A fighter's weapons are every WEAPON_KIND_<FIGHTER>_* constant: up to 25 of them (Min Min 25; Villager, Isabelle and Steve 23; Kirby and Mega Man 16). Each weapon's motion list names its effect and sound scripts by motion."
+value = "ult_match.c ULT_ART_FX_PARTS 32 (it was 16, so the list stopped short: Min Min's fists, ropes and ring, Villager's tree, stump and umbrella, Isabelle's sign and umbrella, and Steve's sword, shovel, table and trolley ran none of their weapons' effect or sound scripts)"
+source = "lua_const.rs's WEAPON_KIND_* names counted by fighter; the game's sound logs of sp_tantan_side and sp_tantan_w48c_air1 (PT1230b ULT-MINMIN): se_tantan_attack03_long on the fist's first record (port -1), missing in ours before, matched after"
+status = "verified"
+tests = []
+notes = "Tier 2. Sim change: the weapons' sound threads emit more events, and UltChar.asfx goes into the assets digest. Only Min Min's weapons were compared against the game's logs. The other three fighters' new scripts were not checked."
+
+[[claim]]
+id = "ult.tantan.fist-back-sound"
+statement = "Min Min's fist keeps its motion (attack_long / attack_short) through BACK. As it turns, the game plays its sound_backlong / sound_backshort script (se_tantan_attack01..03_long_pull, port -1, on the record of the turn). No motion of the fist's list names those two scripts."
+value = "ult_sound.c ult_sound_weapon: for tantan_punch1..3 in BACK the sound thread takes back_long / back_short as its motion and finds the script by name"
+source = "the game's sound logs of sp_tantan_side 362 / 506 and sp_tantan_w48c_air1 600 / 1200 / 1608 (PT1230b ULT-MINMIN, run_probe --soundlog) against ultimatesim --sfx-out: all five match after"
+status = "verified"
+tests = []
+notes = "Tier 3: which call starts the script (the weapon's BACK status code, not interpreted: the fists are hand-ported) is not read. The script names were found by hashing sound_<word><word> candidates against the extracted ACMD's hashes."
+
+[[claim]]
+id = "ult.tantan.arm-swap-fx"
+statement = "Min Min's arm swap (the down special press) asks, on the press's record, for tantan_change_flash_wep<k+1> followed on HandR at (2.5, 0, 0), size 0.45, and plays se_tantan_special_l01_0<k+1>. k is the right arm's new kind (0 Ram Ram, 1 Megawatt, 2 Dragon)."
+value = "ult_ft_tantan.c ult_tantan_special_lw (ult_fxreq_emit + an ULT_EV_SE event)"
+source = "the game's logs of sp_tantan_w48c_air2 (run_probe --fxlog --soundlog): 341 req_follow 0x18cd601857 (wep2) + se_tantan_special_l01_02 for the first press (2 -> 1), 501 wep1 + _01 for the second; ult_fxcmp / ult_sndcmp match both after (PT1230b ULT-MINMIN)"
+status = "verified"
+tests = []
+notes = "Tier 3 for the third press's wep3 / _03 (by the pattern, not logged). The C++ that asks them is not read. The playtest's 'slight model tweak' at the swap was not found in the logs (no motion or visibility change is logged); not built."
+
+[[claim]]
+id = "ult.tantan.spring-lay"
+statement = "Min Min's ARMS springs (tantan_spiralleft / _right) draw the spiral model laid from the arm's shoulder1 joint to the fist. The game's lasso code places the simulated joints (vl.prc param_spiral joint_id_spiral: Have, Spring01..12) along that span. It shows one coil per side (param_visibility_data_spiral: spiral_left spiralNormal, spiral_right spiralNormalFLIP). The coil thins between stretch_start_length 24 and stretch_end_length 50 to stretch_end_scale 0.65."
+value = "models.c tantan_spring_lay / ult_tantan_rope_lay (s_ult_vis_exact picks the coil); the grab's pull ropes (regime 5) keep their catch clips. SM_ULT_TANTAN_NOLAY=1: as before"
+source = "Eden frames of sp_tantan_tilt 340 .. 385, sp_tantan_side 346 .. 372 and sp_tantan_grab 347 .. 355 side by side (tools/sidebyside.py) before and after (PT1230b ULT-MINMIN): a thin gold single coil from her shoulder to the fist, as the game's"
+status = "measured"
+tests = []
+notes = "Tier 4 (presentation; the lasso's native chain is not read). Ours is straight. The game's chain sags and trails in fast swings. The links past the simulated twelve are gathered at the fist."
+
+[[claim]]
+id = "ult.tantan.fist-turn"
+statement = "Min Min's fists fly pointing along the spring, from her shoulder to the fist, with their top kept up. The front is Have's x for tantan_punch1 / _punch2 (their parts lie along it) and Have's y for tantan_punch3 (its ring spins about it and shows edge on)."
+value = "models.c ult_tantan_fist_turn"
+source = "Eden frames of sp_tantan_tilt 340 / 348 / 356 and sp_tantan_side 352 / 372 side by side (PT1230b ULT-MINMIN): before, the fists showed face on to the camera"
+status = "measured"
+tests = []
+notes = "Tier 4. The game's own fist turn (the chain's end node) is native and not read."
+
+[[claim]]
+id = "ult.tantan.arm-home-vis"
+statement = "Min Min's arm (arm_l + punch_l, arm_r + punch_r) shows again once its fist is home: after the arm's ropes are gone, the game draws the arm and fist back on her hand, although the status code set them hidden when the arm was made. While the right fist is out, the Dragon's ring on her arm (punch3_ring) is hidden too. The Dragon fist's own ring (mesh punch3Ring) is hidden while the thrown ring (tantan_ring) flies."
+value = "models.c ult_draw_entity (the arm sets back to their status default when no rope of that side lives; SM_ULT_TANTAN_ARMHIDE=1 off) and ult_draw_articles (s_ult_vis_not)"
+source = "Eden frames of sp_tantan_tilt 364 .. 396 (the fist back on her arm) and sp_tantan_side 346 .. 372 (no ring on her or on the fist while the ring flies); the playtest replay of 2026-12-30 minmin-fox, where the left arm stayed hidden after a punch from 3542 on"
+status = "measured"
+tests = []
+notes = "Tier 4. The game's own restore is the fist's link event (native, not read). Ours is drawn only: the sim's visibility sets still hold the hide."
+
+[[claim]]
+id = "ult.tantan.reach-springs"
+statement = "Min Min's grab reach shows a spring from each shoulder to its fist while the body's catch motions hide her arms (from catch's last frame, and through catch_start / catch_return and their dash and turn kinds). The sim makes no reach ropes."
+value = "models.c ult_tantan_reach_springs / tantan_reach_arms (laid to the hand's havel / haver joint)"
+source = "Eden frames of sp_tantan_grab 347 .. 353 side by side (PT1230b ULT-MINMIN)"
+status = "measured"
+tests = []
+notes = "Tier 4. Divergence ult.tantan.catch-whiff-end: the reach's ropes are not simulated."
+
+[[claim]]
+id = "ult.tantan.fist-air-sink"
+statement = "In the air, Min Min's fist sinks with her while it flies out: each record it moves 0.9 of her own vertical step (from her second record on). On the way back (BACK) it goes home along the line to the rope's root. When she lands, it holds its height."
+value = "ult_ft_tantan_art.inc tm_move (UltArticle.pkf[6] of the fist)"
+source = "the recorded traces sp_tantan_w48c_air1 1583 .. 1597, sp_tantan_air 563 .. 571 and sp_tantan_w45b_air 365 .. 377 (the fist's y step / the fighter's: 0.900); BACK 1610 .. 1612 of _air1. The fists' largest reach from her against the game's, over 20 sp_tantan scenarios (PT1230b ULT-MINMIN): the aerials' left fist was 4.7 .. 7.4 units long before and is 0.4 .. 0.9 after, the air side special's 3.0 before and -0.15 after"
+status = "fitted"
+tests = ["ultimate/sp_tantan_w48c_air1", "ultimate/sp_tantan_air", "ultimate/sp_tantan_w45b_air"]
+notes = "Tier 3 (a fit; the game's chain is native). The first two records step 0.95 / 0.91 of hers, which is not fitted. After the landing the game's fist settles 0.05 .. 0.3 in a few records, which ours does not do. The suite still windows items.*.pos in these scenarios."
+
+[[claim]]
+id = "ult.buddy.blaster-partner-motion"
+statement = "In the held Breegull Blaster Kazooie is the partner article (FIGHTER_BUDDY_GENERATE_ARTICLE_PARTNER, fighter/buddy/model/partner) and plays the partner motion that matches Banjo's motion, chosen first from his partial (upper-body) motion and then from his main motion, from its frame 0 at each change: special_n_shoot_upper_wait / _upper_fire and the walk / turn / jump / fall statuses (481 ..) map to special_n_wait / fire / turn / jump / fall, the fire3 clips to 0x13e5d8385c. game_specialnend takes her away at frame 30"
+value = "ult_vfx_models.c buddy_partner / buddy_partner_kind (the script article list for buddy); SM_ULT_BUDDY_NOPARTNER=1: not drawn, as before"
+source = "main 13.0.2 FighterSpecializer_Buddy::update_special_n_partner_motion (main+0x895490): partial motion kinds 0x1a5c0b8105 / 0x1a793b0b2f / 0x2011cd1176 / 0x2034fd9b5c first, then the motion table, Article.change_motion from 0; buddy game_specialnstart / game_specialnend; Eden frames sp_buddy_blaster 630 .. 700 side by side (ULT-BANJO)"
+status = "measured"
+tests = []
+notes = "Tier 3. Presentation only (the sim's n_misc_nop for the native is kept: the partner has no collision). Replaces divergence ult.buddy.blaster-partner. The partial motion's blend weight (set_blend_waist) is not read: she is drawn whole."
+
+[[claim]]
+id = "ult.buddy.partner-haver"
+statement = "Kazooie's partner model has no attach joint and a static Trans; her clips pose her from Banjo's right hand: her Trans stands on his HaveR joint. Of Trans, Rot, Hip, Bust, K_All, HaveR and Throw only HaveR matches the game's frames"
+value = "models.c ult_draw_script_wmodel (buddy / partner on haver); SM_ULT_BUDDY_PARTNER_TRANS=1: on his Trans"
+source = "Eden frames sp_buddy_blaster 630 / 680 and sp_buddy_nrm_fsmash 456 .. 495 side by side with each joint tried (ULT-BANJO)"
+status = "measured"
+tests = []
+notes = "Tier 4 (fitted by frames: the attach is not read from the C++)."
+
+[[claim]]
+id = "ult.buddy.feather-mask"
+statement = "The Golden Feathers row (BUDDY_SPECIAL_S_COUNT, mesh p_buddyspecialscount_count1: 135 vertices, the five feathers' 27 each in turn, centred at x 10, 5, 0, -5, -10) shows the feathers left (UltExt wi[0xBE]), the -x end's first going: four after the first Wonderwing at 342 as the game's frame. Its *_offset50 emitters (0x8AC 0 where *_offset0 have 2, 0x914 bit 0) show nothing at rest: drawn, they stood a second smaller row between the first's feathers"
+value = "ult_vfx.c feathers_update / feather_masked (the mesh and pbnd paths); SM_ULTFX_ALLFEATHERS=1: all five, as before. A new request replaces the fighter's last one (SM_ULTFX_FEATHERS_KEEP=1: both)"
+source = "Eden frames sp_buddy_feathers 330 / 342 / 440 / 460 side by side; ulteffecttool verts 15d0d03d; the emitters' records compared word by word (ULT-BANJO)"
+status = "measured"
+tests = []
+notes = "Tier 4. The game hides spent feathers with ef_buddy_gauge00 slid by a custom uv value its C++ sets (unread); the vertex groups give the same row. Replaces divergence ult.buddy.feather-count. The leaving feather's drift is ult.vfx.buddy-feathers."
+
+[[claim]]
+id = "ult.model.article-motion-restart"
+statement = "A smash attack's resume, ArticleModule::change_motion(id, the same motion, true, get_float(FIGHTER_STATUS_ATTACK_WORK_FLOAT_SMASH_RESTART_FRAME)) at the hold frame, goes on from that frame: the article's clip keeps the fighter's frame instead of starting again. Kazooie in Banjo's forward smash (0x0db656c7d4, frame 10) ran 9 frames behind his body before"
+value = "ult_script_scan.h ult_scan_visit_artmot (a same-motion change_motion whose frame is not a literal is skipped)"
+source = "buddy.acmd 0x0db656c7d4; Eden frames sp_buddy_nrm_fsmash 452 .. 495 side by side before and after (ULT-BANJO)"
+status = "measured"
+tests = []
+notes = "Tier 3. Inkling's, Byleth's and Isabelle's smash articles make the same call (inkling, master, shizue acmd) and follow the rule; not compared with their frames."
+
+
+[[claim]]
+id = "ult.brave.fireball"
+statement = "Hero's Frizz / Frizzle / Kafrizz (brave_fireball, kind 501): the fighter's game_specialn1/2/3 generate it; FLY_S/M/L (statuses 0..2, motions special_n1/_n2/_n3) fly at param_fireball speed_x_s / speed_x_m / init_speed_x_l (the L accelerating to max_speed_x_l) for life_s/_m/_l, the S braking from deccel_start_frame_s; a hit (FLAG_ATTACK 0x20000007) or the life's end sends it to BURST_S/M/L (status + 3, motions burst_s/_m/_l) where it stands; BURST_L keeps its box for burst_frame_l. The record that reaches life 0 is its last. It is made at the owner's place plus (lr x offset_x_*, offset_y_*) (plus the next gravity step when he is airborne)."
+value = "ult_ft_brave_art_spell.inc hs_generate / hs_act / hs_hit"
+source = "the lifted lua (tools/ultimate_lift.py status lua2cpp_brave.nro: brave_fireball FLY_* / BURST_*); traces sp_brave_pt_n 550 .. 590, sp_brave_pt_n2 330 .. 360 and 640 .. 670, sp_brave_pt_n3 440 .. 480 (place, speed, life and burst match)"
+status = "measured"
+tests = ["sp_brave_pt_n2", "sp_brave_pt_n3"]
+notes = "Tier 3. The fireball stales and gives MP as an own use of the move (ult_article_own_use_skips): the Frizzle's two hits are both 9.828."
+
+[[claim]]
+id = "ult.brave.fireball-m-boxes"
+statement = "The Frizzle (FLY_M) has two boxes on its model's joints (box 0 on fireball2, box 1 on fireball1, motion special_n2), placed at (x + lr t2, y + t1, -lr t0) of the joint; a box that hits is cleared, and the fireball bursts when both are gone."
+value = "ult_ft_brave_art_spell.inc hs_place, hs_hit; ult_match.c kW brave fireball"
+source = "sp_brave_pt_n2 640 .. 660 (box places and the one-by-one clear)"
+status = "measured"
+tests = ["sp_brave_pt_n2"]
+notes = "Tier 3."
+
+[[claim]]
+id = "ult.brave.spark-target"
+statement = "Zap / Zapple / Kazap's spark (brave_spark, kind 502): the side special's CHECK_ATTACK line (fn_3730) stores, while FLAG_ENABLE_SPARK (0x2100000F) is set, the victim it hits (a fighter, not shielding) on the facing side (both sides in SPECIAL_S_ATTACK3_APPEND), a stored side being replaced only by a nearer target: STORE_TARGET R/L (0x2100000D/E), TARGET_POS_X/Y R/L (0x1000007..A), priority R/L (0x11000006/7). The flag takes effect on the fighter's next running frame (not in its hit stop); SPARK_WAIT_COUNT R/L (0x11000008/9) counts in exec, and at activate_wait_frame (3) the spark is generated at TARGET_GENERATE_X/Y (0x100000B/C) facing LR (0x100000D), life param_spark life (8), motion special_s1 / _s2 / _s32 by the level."
+value = "ult_brave.c ult_brave_check_attack, spark_store_apply; ult_ft_brave_art_spell.inc hs_generate"
+source = "lifted lua (brave SPECIAL_S1/2/3 and fn_3730, fn_28ce0); sp_brave_pt_s2 the first spark records 322 (Zap), 334 (Zapple), 690 (Kazap), as the game"
+status = "measured"
+tests = ["sp_brave_pt_s2"]
+notes = "Tier 3. The deferral of the store flag to the next running frame is fitted to the first spark record of each level (one record early with hit stop otherwise)."
+
+[[claim]]
+id = "ult.brave.spark-stop"
+statement = "The spark's hit gives the victim the electric hit stop (the box's hit_stop_mul 0.4 x the electric factor: 8 frames on Fox at sp_brave_pt_s2 322): its box keeps the hit stop although the attack's disable_hitlag argument is set."
+value = "ult_article.c (the spark with the kinds whose SM_HBF_NO_HITLAG is cleared)"
+source = "sp_brave_pt_s2 322 .. 330"
+status = "measured"
+tests = ["sp_brave_pt_s2"]
+notes = "Tier 3."
+
+[[claim]]
+id = "ult.brave.lightning-reach"
+statement = "Kazap's bolts (brave_lightning, kind 503, motion regular) fall at param speed (-10 a frame) for flying_dist x 10 / -speed (30) frames from the owner's place plus (LIGHTNING_OFFSET_X 0x100000E, offset_y_lightning); SPECIAL_S_ATTACK3 makes one every 4 frames (|32 / -10|) and asks link event 0x170f3942d7 each frame: the reply's 0x7ad7b88f7 is true once a bolt is at or below the owner's y + 15.5, and then the status sends 0x1e72e7f68e (the bolts removed) and goes to SPECIAL_S_ATTACK3_APPEND (0x1EA)."
+value = "ult_ft_brave_art_spell.inc ult_brave_link_event; ult_lua_nat.c n_link_send_event_nodes / n_linkevent_table"
+source = "lifted lua (brave SPECIAL_S_ATTACK3 loop); sp_brave_pt_s2 APPEND from 640, as the game"
+status = "measured"
+tests = ["sp_brave_pt_s2"]
+notes = "Tier 4: the 15.5 reach is fitted (the event's handler is the weapon's C++, not lifted)."
+
+[[claim]]
+id = "ult.brave.zap-stop"
+statement = "The side special's own hits take param_special_s hit_stop_mul_s / _m / _l for SPECIAL_S1 (0x1E7) / S2 (0x1E8) / S3 and its APPEND (0x1E9 / 0x1EA) on the attacker's hit stop, and the damage event's hitlag_attacker shows hitstop x mul - 1."
+value = "ult_brave.c ult_brave_hit_stop_mul; ult_damage.c"
+source = "sp_brave_pt_s2 Zap hit (hitlag 2) and the event's hitlag_attacker"
+status = "measured"
+tests = ["sp_brave_pt_s2"]
+notes = "Tier 3."
+
+[[claim]]
+id = "ult.brave.zap-stale"
+statement = "Zap, Zapple, Kazap (special_s1 / s2 / s3 / s32 and the air ones) are one move in Hero's staleness queue: the Kazap's append boxes stale by the Zap's earlier use, 4 x 1.092 = 4.368 at sp_brave_pt_s2 640."
+value = "ult_hit.c dance_stale_kind (brave)"
+source = "sp_brave_pt_s2 640 (4.368 in the game; 5.04 fresh before)"
+status = "measured"
+tests = ["sp_brave_pt_s2"]
+notes = "Tier 3. Hero's other specials keep their own motion's key."
+
+[[claim]]
+id = "ult.brave.sp-rebirth"
+statement = "Hero's magic points are 0 from the first STANDBY record after a knock-out and back to sp_max on the revival (REBIRTH): sp_brave_pt_hi2 @watch=f53, 94 at 871, 0 at 887 (STANDBY), 100 at 948 (REBIRTH). The probe's @sp hook sees no add_sp / set_sp call: the write is the fighter's C++."
+value = "ult_brave.c ult_brave_frame (the KO gauge block)"
+source = "sp_brave_pt_hi2 (game trace with @watch); ours 0 from STANDBY and 100 from the revival's frame 2 record"
+status = "measured"
+tests = ["sp_brave_pt_hi2"]
+notes = "Tier 3. Our hook sees REBIRTH first at its frame 2: the refill is 1 record after the game's (not in the trace's compared fields)."
+
+[[claim]]
+id = "ult.brave.tornado-ground"
+statement = "Woosh's Swoosh (FLY_M) and Kaswoosh (FLY_L) tornados are made at Hero's place (y + 0 in their first record; the S 4 over it) and stand on the floor 2.0 (M) / 3.0 (L) over it from the next record, the M's speed (-1.2) still shown. Each box is at its script's height (M 5 / 16, L 4.5 / 12.5 / 21) on the turning joint, a 16-frame loop: the M's box at the script's forward offset (2.3 / 2.5) on a 10 x 4 ellipse, the L's even and odd boxes going round opposite on a 17.7 x 4 one; their records sweep from the last record's place."
+value = "ult_article_simple.inc r6_owner_place, r6_move, kR6TornadoM / L0 / L1, r6_place"
+source = "sp_brave_pt_hi2 546 .. 561 (M), sp_brave_pt_hi 549 .. 564 (L)"
+status = "measured"
+tests = ["sp_brave_pt_hi", "sp_brave_pt_hi2"]
+notes = "Tier 4: the joint paths are read off the trace (the motion's joint is not sampled)."
+
+[[claim]]
+id = "ult.brave.tornado-finish"
+statement = "The Kaswoosh's game_specialhi3 loop sets its last hit (boxes 0..5 at 4 damage, 120 degrees, and box 6 on `top`, 5 over it) when WEAPON_INSTANCE_WORK_ID_INT_LIFE is 2: the script's get_int64 reads the weapon's life, counted before the script runs."
+value = "ult_article.c the article script IF (Hero's weapon kinds read INT_LIFE); ult_article_simple.inc (the tornado's life counted before script_step)"
+source = "the game's ACMD (brave_tornado game_specialhi3); sp_brave_pt_hi 599: the 7th box and the 4.368 hit, as the game"
+status = "measured"
+tests = ["sp_brave_pt_hi"]
+notes = "Tier 3. Only Hero's weapon kinds read the life in their scripts here; the other weapons' scripts still read 0 (claim ult.link.arrow)."
+
+[[claim]]
+id = "ult.vfx.brave-chant-rings"
+statement = "Hero's rune rings (BRAVE_CHANT / BRAVE_CHANT_FINISH magicring1/2, blueline1/2: p_bravechant_magicring1 / 2, a band about 13 high on a ring 140 across in the model's x-y plane, facing kind 4, start angles (45, 180, +-20 degrees) with only y and z let turn) lie round him like a hoop, laid into the floor's plane before their own turn, so the two cross at +-20 degrees about the camera axis. Drawn by the fitted path they stood upright (it lays down only a model flat in its x-y plane)."
+value = "ult_vfx_pbnd.inc pbnd_mesh_want (BRAVE_CHANT* drawn from the records), the lay-down before the turn for BRAVE_CHANT*"
+source = "sidebyside sp_brave_pt_n 310 / 330 / 400 (game | ours): before, a tilted standing ring; after, horizontal crossing bands as the game's"
+status = "measured"
+tests = []
+notes = "Tier 4. The game's rings still look about 1.2 x ours at 330 and it shows a third band at 400; not fitted. SM_PBND_BRAVECHANTOLD=1 / SM_PBND_BRAVECHANTAFTER=1 restore the old draws."
+
+[[claim]]
+id = "ult.audio.brave-command-se"
+statement = "Hero's Command Selection plays se_brave_special_l18 (play_se_no3d) as SPECIAL_LW_START (479) begins and se_brave_special_l01 as the picked command's status (497) follows the menu (493), from the fighter's C++: sp_brave_m10 1527 / 1677 and every sp_brave_m* / vk_* game log."
+value = "ult_sound_native.c ult_sound_native_status"
+source = "the game's sound logs of sp_brave_m0 .. m18, vk_* (run_probe --soundlog), tools/ult_sndcmp.py: game-only before, matched after"
+status = "measured"
+tests = []
+notes = "Tier 3. The cursor's moves play nothing in the logs."

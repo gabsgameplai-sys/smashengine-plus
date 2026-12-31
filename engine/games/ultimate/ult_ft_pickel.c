@@ -61,6 +61,7 @@
 #include "ult_lua.h"
 #include "ult_math.h"
 #include "ult_pickel.h"
+#include "ult_stage.h"
 #include "ult_work.h"
 
 #define H(s) ult_h40(s)
@@ -512,6 +513,26 @@ static bool cell_clear(World *w, Vec2 lo, Vec2 hi)
     return kind != SM_LINE_FLOOR;
 }
 
+// Inside the stage's block grid? groundconfig.prc's cell_minilen_side / _top / _bottom for the stage's form (ULT_WORD_GRID, ult_match.c) are how far a cell
+// must keep inside the camera range: on Final Destination (camera -180 .. 180, -60 .. 130; insets 50 / 70 / 10) the stair of sp_pickel_steve_far2 rose to the
+// row [50, 60] and went along it to the column [120, 130]; the cast over [130, 140] made nothing and he fell (914), and the tower of sp_pickel_steve_tower
+// stopped at the same row. The bottom inset by analogy (not recorded). Another game's stage: Battlefield's insets (40 / 60 / 30) on its camera range.
+// Before, Steve could build to the blast zones (the player's report of 2026-12-30). Claim ult.pickel.block-limit
+static bool cell_in_grid(World *w, Vec2 lo, Vec2 hi)
+{
+    // (the camera range in the stage's own units, times k into Ultimate's: world_stage is the running game's view, already in Ultimate's units
+    //  here, and scaling that by k again shrank another game's stage to nothing: SSB64's Dream Land (k 1/30) took no block at all)
+    const Stage *st = world_stage_for(w, (GameId)world_assets(w)->stage_game);
+    if (!st || getenv("SM_ULT_NOBLOCKGRID")) return true;   // (SM_ULT_NOBLOCKGRID=1: no box, as before the limit: frontend_pieces' nine-block count)
+    const u32 g = world_assets(w)->game_words[SM_GAME_ULTIMATE][ULT_WORD_GRID];
+    const bool own = world_assets(w)->stage_game == SM_GAME_ULTIMATE && (g >> 24);
+    const f32 side = own ? (f32)(g & 0xffu) * 0.5F : 40.0F, top = own ? (f32)((g >> 8) & 0xffu) * 0.5F : 60.0F, bottom = own ? (f32)((g >> 16) & 0xffu) * 0.5F : 30.0F;
+    const f32 k = piece_k(w, SM_GAME_ULTIMATE);
+    const StageRect *c = &st->camera;
+    const f32 eps = 0.001F;   // (a cell edge on the limit is inside)
+    return lo.x >= c->left * k + side - eps && hi.x <= c->right * k - side + eps && lo.y >= c->bottom * k + bottom - eps && hi.y <= c->top * k - top + eps;
+}
+
 // A solid piece (a block, TNT; not the table standing behind, a cart's body, a plate) in the box?
 static bool solid_overlap(World *w, Vec2 lo, Vec2 hi)
 {
@@ -545,7 +566,7 @@ static s32 make_block(World *w, Entity *e)
     Vec2 lo = { (cx - 0.5F) * PK_CELL, cy * PK_CELL }, hi = { (cx + 0.5F) * PK_CELL, (cy + 1.0F) * PK_CELL };
     Vec2 ilo = { lo.x + 0.01F, lo.y + 0.01F }, ihi = { hi.x - 0.01F, hi.y - 0.01F };
     Vec2 clo = { lo.x + 1.0F, lo.y + 1.0F }, chi = { hi.x - 1.0F, hi.y - 1.0F };
-    if (solid_overlap(w, ilo, ihi) || !cell_clear(w, clo, chi)) return -1;
+    if (!cell_in_grid(w, lo, hi) || solid_overlap(w, ilo, ihi) || !cell_clear(w, clo, chi)) return -1;
     s32 oldest;
     if (my_blocks(w, e, &oldest) >= (s32)sn(w, e, "generate_max") && oldest >= 0) piece_destroy(w, oldest);   // LIMIT_OVER
     static const char *const kHp[4] = { "hp_grade_1", "hp_wood", "hp_stone", "hp_iron" };

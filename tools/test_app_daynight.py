@@ -75,6 +75,8 @@ def main():
     o = lambda n: os.path.join(out, n)
 
     print("1. day by default: the night-only theme isn't listed")
+    # (--shell-screen home: the shell alone, no session, so this part runs on a machine without any game's data; without it a screenshot
+    # run wants a session and the app quits when no game opens: 2026-12-30, the mini)
     ok, bad, _ = run(exe, env, tmp, o("00_unused.png"), ["--shell-screen", "home"], f"open:home;shot:{o('00_home_day.png')};focus:THEME:NIGHT FIXTURE")
     check(os.path.exists(o("00_unused.png")) and len(bad) == 1 and "NIGHT FIXTURE" in bad[0], "by day the night-only theme isn't listed")
 

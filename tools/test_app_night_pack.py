@@ -38,8 +38,10 @@ def run(exe, base, pack, shot, nav):
     with open(ini, "w") as f:
         f.write("night=1\nnight_warned=1\n")
     env = dict(os.environ, SDL_AUDIO_DRIVER="dummy", SDL_JOYSTICK_HIDAPI="0", SMASHENGINE_SETTINGS=ini, SM_NIGHT_PACK=pack)
+    # (--shell-screen home: the shell alone, no session, so the test needs no game's data; without it a screenshot run wants a session
+    # and the app quits when no game opens: 2026-12-30, the mini)
     cmd = [exe, "--library", os.path.join(base, "library.txt"), "--log-dir", os.path.join(base, "logs"), "--no-pads", "--headless",
-           "--themes-dir", os.path.join(base, "themes"), "--screenshot", shot, "--shell-nav", nav]
+           "--themes-dir", os.path.join(base, "themes"), "--shell-screen", "home", "--screenshot", shot, "--shell-nav", nav]
     p = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
     kv = {}
     for line in open(ini):

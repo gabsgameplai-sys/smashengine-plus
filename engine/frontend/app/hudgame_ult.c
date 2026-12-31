@@ -812,11 +812,13 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
 #define TAG_ARC "ui/layout/info/info_playercursor/info_playercursor/layout.arc"
 static const char *const kTagAnims[] = { "cursor" };
 #define TAG_CPU_FRAME 8.0F
-// The arrow's tip over the top of the fighter's body (its highest hurtbox): the Eden frame of appeal_s_mario (tick 300, both on
-// Dream Land's side platforms, 92 apart: 14.6 pixels a unit) puts Mario's tip 17.9 over his feet and Fox's 18.6, 2.4 and 2.6 over their
-// hurtboxes' tops (15.5, 16.0) in the trace; 3.0 matches our Mario's Wait to the game's (tip 1.21 of his height over his feet; claim
-// ult.hud.tag-height).
-#define TAG_OVER 3.0F
+// The arrow's tip over the top of the fighter's body (its highest hurtbox), in proportion to it: 1.176 times the top. The Eden frame of
+// appeal_s_mario (tick 300, both on Dream Land's side platforms, 92 apart: 14.6 pixels a unit) puts Mario's tip 17.9 over his feet
+// and Fox's 18.6; gfx_tag_heights (tick 400, its frame unprojected on the plane z 0 through its camera) Bowser's 27.6, Donkey Kong's
+// 24.0, Fox's 19.5, Kirby's 11.5. The top times 1.176 fits all five within 0.5 (a fixed 3.0 over it put Bowser's 1.5 low and Kirby's
+// 1.3 high; claim ult.hud.tag-height).
+#define TAG_OVER 0.0F
+#define TAG_MUL 1.176F
 static const f32 kTagCap = 0.475F, kTagEdge = 0.06F;   // (hudgame_ult_meters.c's kCap / kEdge: Rodin B64's capitals and edge)
 
 static bool tag_load(HgState *g)
@@ -890,9 +892,9 @@ static bool ult_tag(HgState *g, const FSession *s, const HudView *v, const Entit
     f32 sc, cx, cy;
     fit(vw, vh, &sc, &cx, &cy);
     (void)cx, (void)cy;
-    // the arrow's tip TAG_OVER over the head (the body's top), not hud.c's point (claim ult.hud.tag-height)
+    // the arrow's tip at TAG_MUL times the body's top (the head's), not hud.c's point (claim ult.hud.tag-height)
     if (s && e) {
-        const Vec2 hp = hudgame_head_point(&s->sim.world, v, e, TAG_OVER);
+        const Vec2 hp = hudgame_head_point_mul(&s->sim.world, v, e, TAG_OVER, TAG_MUL);
         x = hp.x, y = hp.y;
     }
     // the head point in viewport pixels from the bottom-left: the arrow's tip there

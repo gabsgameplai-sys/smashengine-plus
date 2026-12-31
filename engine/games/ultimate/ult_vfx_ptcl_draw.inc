@@ -50,6 +50,13 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
     // (0x89E, from the game's blend state per kind: 0 src-alpha / one-minus-src-alpha, 1 src-alpha / one, 2 reverse subtract src-alpha / one; claim ult.vfx.blend-kinds)
     st.blend = bt == 1 ? VFX_BLEND_ADD : bt == 2 ? VFX_BLEND_SUBA : VFX_BLEND_ALPHA;
     st.flags = ult_vfx_rec_ztest(d) ? VFX_ZTEST : 0;
+    // PT1230b ULT-FXLEFT (claim ult.vfx.sprite-axis-wrap): a sprite's first sampler wraps per axis by its own bytes, as a model's does (0x9F8 u, 0x9F9 v: 0 mirror,
+    // 1 repeat, 2 clamp, 3 mirror once, drawn as mirror). A quad's uvs stay within its cell, so only the texels at the sheet's border are sampled differently
+    // (a repeated axis blends its far edge in). Clamped on both, as before, with SM_ULTFX_SPRITECLAMP=1.
+    if (d[0x9F8] <= 3 && d[0x9F9] <= 3 && !getenv("SM_ULTFX_SPRITECLAMP")) {
+        static const u8 kAx[4] = { 2u, 1u, 0u, 2u };   // (record code -> VfxState code)
+        st.wrap0 = (u8)(16u | kAx[d[0x9F8]] | kAx[d[0x9F9]] << 2);
+    }
     st.soft = ult_vfx_rec_soft(d);   // (PB-W-UFX-SOFT, claim ult.vfx.soft-particle)
     up_box(&st, m);   // (PB-W-UFX-SOFT2, claim ult.vfx.stage-box-fade)
     static UpP pt[UP_MAX];
@@ -113,7 +120,12 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
     // ends (2026-12-28 playtest, pit 1 / pitb 1). SM_ULTFX_NORAMPMASK=1: the first sampler alone, as before.
     const s32 t1r = ult_eff_emitter_tex(p->eff, m, 1);
     const bool rampq = !in->amb && !refr && rd32(d + 0x910) == 0 && t1r >= 0 && ult_vfx_ramp_tex(p->eff->tex[t1r].name) && !getenv("SM_ULTFX_NORAMPMASK");
-    const bool eftq = ((in->amb && rd32(d + 0x910) == 0) || warpq || rampq) && ult_eff_emitter_tex(p->eff, m, 1) >= 0 && !getenv("SM_ULTFX_AMBSPRITE1") && eft_state(u, p, m, &est);
+    // PT1230b ULT-SEPH (claim ult.vfx.sprite-second-alpha): a fighter's sprite of two multiplied samplers (0x910 = 0) whose second gives the alpha (0x904 = 1) is
+    // drawn by the same combine, the second sampler shaping the first. Sephiroth's down smash ground patch (EDGE_SMASHLW_IMPACT plan1_s: ef_cmn_ground00, the
+    // dirt, repeated, x ef_cmn_flare00, a mirrored round mask; plan2_L the same dirt x ef_item_debris05, clamped) drew as a square of dirt on the floor, the
+    // playtest's "square that should be a dirt patch" (2026-12-30 sephiroth-fox 3). SM_ULTFX_NOSECONDALPHA=1: the first sampler alone, as before.
+    const bool maskq = !in->amb && !refr && rd32(d + 0x910) == 0 && t1r >= 0 && d[0x904] == 1 && d[0x903] == 0 && !getenv("SM_ULTFX_NOSECONDALPHA");
+    const bool eftq = ((in->amb && rd32(d + 0x910) == 0) || warpq || rampq || maskq) && ult_eff_emitter_tex(p->eff, m, 1) >= 0 && !getenv("SM_ULTFX_AMBSPRITE1") && eft_state(u, p, m, &est);
     if (eftq) {
         if (u->gpu.tex_create && (!est.tex || ((est.eft & EFT_T1) && !est.tex2) || ((est.eft & EFT_T2) && !est.tex3))) return true;
         est.blend = st.blend, est.flags = st.flags, est.soft = st.soft;

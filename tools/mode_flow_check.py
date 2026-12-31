@@ -67,20 +67,25 @@ def main():
     open(os.path.join(base, "library.txt"), "w").close()
     weird = "DOWNWARD SPIRAL DMCA"
     nav = ["live", "press:NIGHT", f"seq:10:{base}/w", "press:OK", f"seq:6:{base}/v", "playlocal", f"seq:70:{base}/a",
-           "open:home", "press:STOP GAME", f"seq:3:{base}/h", f"focus:THEME:{weird}", f"seq:16:{base}/x", f"press:THEME:{weird}",
+           "wait:3000", f"seq:1:{base}/r", "open:home", "press:STOP GAME", f"seq:3:{base}/h", f"focus:THEME:{weird}", f"seq:16:{base}/x", f"press:THEME:{weird}",
            f"seq:2:{base}/p", "playlocal", f"seq:130:{base}/f"]
     env = dict(os.environ, SDL_AUDIO_DRIVER="dummy", SDL_JOYSTICK_HIDAPI="0", SM_FLOW_DEBUG="1", SM_SHOT_SEQ_PACED="1",
                SM_CSS_TARGETS="0:fox@1:lock,1:marth@1:lock40", SM_DEMO_START="90", SMASHENGINE_SETTINGS=os.path.join(base, "settings.ini"))
     for k in ("SM_SHOT_SEQ", "SM_NIGHT", "SM_DEMO_STAGE"):
         env.pop(k, None)
+    # --seed: the local sessions' seed fixed, so the stage select's picker (party_draw: port 1 here) and the menu song are the same on
+    # every run, and so is the reference picture.
     cmd = [a.exe, "--no-pads", "--headless", "--library", os.path.join(base, "library.txt"), "--log-dir", os.path.join(base, "logs"),
-           "--games", "melee", "--window", a.window, "--screenshot", os.path.join(base, "final.png"), "--audio-wav", os.path.join(base, "audio.wav"),
+           "--seed", "5", "--games", "melee", "--window", a.window, "--screenshot", os.path.join(base, "final.png"), "--audio-wav", os.path.join(base, "audio.wav"),
            "--shell-screen", "home", "--shell-nav", ";".join(nav)]
     p = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
     with open(os.path.join(base, "app.txt"), "w") as f:
         f.write(p.stdout)
-    if p.stdout.count("play local: theme content") < 2:
+    # (the app logs "game melee: ..." for a game it opened; without it PLAY LOCAL still logs its theme content, then shows nothing)
+    if "game melee:" not in p.stdout or p.stdout.count("play local: theme content") < 2:
         print("skip: no local session started (no Melee on this machine?)")
+        if not a.keep:
+            shutil.rmtree(base, ignore_errors=True)
         return 77
     fails = []
     for l in p.stdout.splitlines():
@@ -100,6 +105,10 @@ def main():
         if m and last:
             info[os.path.basename(m.group(1))] = last
     a_frames = sorted(f for f in os.listdir(base) if re.fullmatch(r"a_\d{4}\.png", f))
+    # The reference: the stage select 3 s after it opened (r_0000), its stage art in. The art is imported off the main thread (stagesel.c):
+    # 70 frames in, a loaded machine (2026-12-30: the mini, six agents building) still drew the tiles' placeholders, a dark picture within
+    # SSS_NEAR of the weird room's select screen, and every frame of part 2 "looked like" it.
+    a_frames += sorted(f for f in os.listdir(base) if re.fullmatch(r"r_\d{4}\.png", f))
     f_frames = sorted(f for f in os.listdir(base) if re.fullmatch(r"f_\d{4}\.png", f))
     if not a_frames or not f_frames:
         fails.append(f"frames missing ({len(a_frames)} of the default room, {len(f_frames)} of the weird one)")

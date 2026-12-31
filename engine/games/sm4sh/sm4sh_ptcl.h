@@ -96,6 +96,7 @@ void s4ptcl_set_particle_scale_y(S4Ptcl *p, u32 h, f32 s);      // the particles
 void s4ptcl_set_particle_scale(S4Ptcl *p, u32 h, f32 s);
 void s4ptcl_set_color(S4Ptcl *p, u32 h, const f32 rgba[4]);     // the set's colour (multiplies both emitter colours)
 void s4ptcl_set_color_sub(S4Ptcl *p, u32 h, const f32 rgb[3]);  // the set's colour on its subtractive emitters alone (the shield bubble's dark interior)
+void s4ptcl_set_emitter_color(S4Ptcl *p, u32 h, u32 emitter, const f32 rgb[3]);   // one emitter's colour 0 times rgb (the shield bubble's player colour)
 void s4ptcl_set_color0(S4Ptcl *p, u32 h, const f32 rgba[4]);    // colour 0 of its texture x colour 0 emitters alone (rgb; Bayonetta's weave circle)
 void s4ptcl_set_stop(S4Ptcl *p, u32 h, bool stop);             // hold the set: no emission, no particle step (its owner's hitlag)
 void s4ptcl_set_rate(S4Ptcl *p, u32 h, f32 rate);   // its speed: whole frames stepped at that rate on average (1: one a frame)

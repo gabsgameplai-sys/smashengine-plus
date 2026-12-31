@@ -82,6 +82,9 @@ bool ult_stage_form_lvd(const UltStageDef *def, UltForm form, char *out, size_t 
 // Lylat Cruise's tilt (ult_stage_dyn.c ult_stage_tilt; claim ult.stage.lylat-tilt): 1 when the match is on it
 struct World;
 #define ULT_WORD_STAGE_TILT 2
+// Steve's block grid limits (groundconfig.prc, the stage's form's entry: cell_minilen_side / _top / _bottom, the insets from the camera range a block's cell must keep;
+// claim ult.pickel.block-limit): bytes 0 .. 2 the three insets x 2 (0.5 steps), byte 3 1 when read. 0: none read (no limit)
+#define ULT_WORD_GRID 3
 // The Great Fox's roll at match tick `tick` in degrees (counter-clockwise about the stage's origin, + = the right wing up): a pure function of
 // the tick and the match seed. ult_line_speed is Ultimate's EnvRules.line_speed (a rotating floor carries what stands on it).
 f32 ult_stage_tilt_deg(const struct World *w, u32 tick);

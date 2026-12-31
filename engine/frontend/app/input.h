@@ -1,15 +1,15 @@
 // input.h — local devices -> one PadFrame per local stream (the pre-wire half of FRONTEND §3.2).
 //
-// Keyboard halves and gamepads are merged per stream as settings.h binds them (fixed: the select screen seats whoever presses);
+// The keyboard and gamepads are merged per stream as settings.h binds them (fixed: the select screen seats whoever presses);
 // each device first goes through its own layout, then the C-stick remap, all before the wire. Hardware calibration never enters
 // the sim.
 //
-// Keyboard, left half (P1 by default):  WASD stick, LShift walk, J A, K B, Space jump (X),
-//   L shield, I grab, TFGH C-stick, Tab start.
-// Keyboard, right half (P2 by default): arrows stick, RCtrl walk, comma A, period B, RShift jump,
-//   slash shield, apostrophe grab, numpad 8456 C-stick, Return start.
-// Those are the defaults (settings.c). Each device has a POSITION (ctlpos.h: the 2nd connected generic pad, adapter 1's port 3,
-// the keyboard's left half) and a position may carry a controller NAME (FRONTEND §3.10 "Controller names"); the name's layout for
+// The keyboard is one player's (P1's stream; two players on one keyboard went on 2026-12-31). Its default keys (settings.c, a
+// player's scheme): IJKL stick, WASD C-stick, Z A, X B, Space jump (X), Left Shift grab (Z), C shield, semicolon walk, Return
+// start, N MOD X, M MOD Y. A layout sets the stick's angles and strengths with and without the modifiers (ctlprofile.h CTLA_*,
+// HayBox's Melee mode by default); the frame is still one s8 per axis as before (nothing about the wire changed).
+// Each device has a POSITION (ctlpos.h: the 2nd connected generic pad, adapter 1's port 3,
+// the keyboard) and a position may carry a controller NAME (FRONTEND §3.10 "Controller names"); the name's layout for
 // the device's type (ctlname.h: its keys for a keyboard, its button actions, deadzone and options; input_set_layout_source) maps
 // the canonical buttons to actions and applies its stick deadzone (ctlmap.h), per device, before the devices of a stream merge.
 // A position without a name plays with the defaults. Opposed D-pad directions are cleared (pad_sanitize): local
@@ -71,17 +71,17 @@ void input_layouts_reload(void);
 // players' sim options then).
 bool input_take_layouts_changed(void);
 // Local player `player`'s layout as a whole (its GAMEPLAY options are what their stream stamps): the layout of their pad when one
-// is connected and named, else their keyboard half's, else the pad's (unnamed: the defaults). name: the name ("" none). True when
+// is connected and named, else their keyboard's, else the pad's (unnamed: the defaults). name: the name ("" none). True when
 // named.
 bool input_player_layout(const LocalSettings *s, s32 player, CtlProfile *out, char name[CTLN_LEN]);
 // Name of gamepad slot i, or NULL if empty.
 const char *input_pad_name(int i);
 
-// The devices the shell lists (FRONTEND §3.10): both keyboard halves, then every gamepad slot in use.
+// The devices the shell lists (FRONTEND §3.10): the keyboard, then every gamepad slot in use.
 typedef enum InputDevKind { INPUT_DEV_KEYBOARD, INPUT_DEV_PAD } InputDevKind;
 typedef struct InputDevice {
     s32 kind;        // InputDevKind
-    s32 index;       // keyboard half (0 left, 1 right) or gamepad slot 0..3
+    s32 index;       // the keyboard (0) or gamepad slot 0..3
     s32 gc_port;     // the adapter port behind a pad slot read directly, -1 otherwise
     s32 rt_port;     // the pad router's port behind a pad slot, -1 otherwise
     char name[48];
@@ -89,12 +89,15 @@ typedef struct InputDevice {
 } InputDevice;
 s32 input_devices(InputDevice *out, s32 cap);
 // The local stream (0..3) a device feeds, -1 none. Not the player's choice (no "port" is shown anywhere since 2026-12-17): the
-// keyboard's halves feed streams 1 and 2, pad slot i stream i+1 (LocalSettings.player, fixed); the select screen seats whoever
+// keyboard feeds stream 1, pad slot i stream i+1 (LocalSettings.player, fixed); the select screen seats whoever
 // presses a button on a stream.
 s32 input_device_player(const LocalSettings *s, s32 kind, s32 index);
 // A device's live state as `game` (ManifestGame) would get it, its own layout applied, for the device screen: false if it isn't
 // connected.
 bool input_device_state(const LocalSettings *s, s32 kind, s32 index, s32 game, PadFrame *out);
+// Which of a keyboard layout's keys that shape the stick are held on the keyboard now (ctlprofile.h CTLK_*: the stick's four, walk,
+// MOD X, MOD Y, the shield key, the C-stick's four), for the keyboard page's preview (ctlp_key_stick gives what they make).
+u32 input_keys_held(const CtlProfile *lay);
 
 // --- Time-stamped samples (the rhythm studio's takes, the rhythm mode's judge; FRONTEND.md "Input timing") ---------------------------
 // A gamepad slot's state at each instant it CHANGED, on SDL's clock (SDL_GetTicksNS), instead of once a display frame:

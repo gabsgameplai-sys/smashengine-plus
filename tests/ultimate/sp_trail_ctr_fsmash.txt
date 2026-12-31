@@ -1,0 +1,12 @@
+# trail (Sora): a dash at Fox, Counterattack (down B) while Fox forward-smashes (port 1, A with the stick pressed toward Sora): a strong hit on the counter (the stop and the strike's power by the absorbed damage). Final Destination, items off. PT1230b (ULT-SORA).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_trail_ctr_fsmash.txt out.jsonl --ticks 700
+fighters trail fox
+stage end
+items off
+
+300 0 - -1 0
+332 0 - 0 0
+336 0 B 0 -1
+338 0 - 0 0
+338 1 A 1 0
+340 1 - 0 0

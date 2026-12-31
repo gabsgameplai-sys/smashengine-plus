@@ -1,0 +1,15 @@
+# A mixed match on Melee's Corneria, SSB64 Donkey Kong beside Melee's Mario, the entrances and the countdown played (tools/spawn_sweep.py,
+# 2026-12-30). Corneria's start points are high over the Great Fox; SSB64's spawn put its fighter on the floor under the point however far
+# down it was, ~217 canonical units onto lines under the stage's blast zone, and every SSB64 fighter was KO'd as its entrance ended. The
+# game grounds a fighter only on a floor within 300 of its point (ftManagerMakeFighter's floor_dist > -300; ssb64_game.c place_on_floor).
+# regress: until 900, expect no idle_ko
+game ssb64
+fighters ssb64:donkey melee:mario
+stage melee:corneria
+seed 1
+opp dummy
+items off
+entry
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+end 900

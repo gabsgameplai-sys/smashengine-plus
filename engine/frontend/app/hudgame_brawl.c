@@ -68,7 +68,7 @@
 #define TAG_PX 32.0F         // its image's pixels per info unit (the tag is ~3.2 units tall: 1/15 of the screen's height)
 #define TAG_SHOW_HUMAN 180u  // stOperatorInfo::startEventCursor: a player's tag shows this many frames from the start, a CPU's longer
 #define TAG_SHOW_CPU 300u
-#define TAG_CURSOR_IC 3080   // the cursor point over the ground shape's top (ftExternalValueAccesser::getCursorPos: 3.4)
+#define TAG_CURSOR_IC 3080   // the cursor point over the ground shape's top (ftExternalValueAccesser::getCursorPos): a fighter attribute (ftParamCustomize 80: Meta Knight 4.2, Toon Link 3.5)
 #define TAG_FAR_IC 3216      // ftCommonParam +0x210 (ftManager::getFighterCursorForceDispDistance): past it every tag shows
 
 // The models, in the order they're loaded (their index in the scene: brawl_menu_model_eval)
@@ -721,7 +721,7 @@ static bool brawl_tag(HgState *g, const FSession *s, const HudView *v, const Ent
     const f32 far_at = brawl_icf(w, TAG_FAR_IC), half = tag_view_half(w, v, e);
     g->tag_far[port] = far_at > 0.0F && half > (g->tag_far[port] ? far_at : far_at + 1.0F);
     const u32 from = w->go_tick, len = cpu ? TAG_SHOW_CPU : TAG_SHOW_HUMAN;
-    const bool start = w->tick >= from && w->tick < from + len;
+    const bool start = (w->tick >= from && w->tick < from + len) || SDL_getenv("SM_HUD_TAG_ALWAYS");   // (captures: every tag, whatever the wait)
     if (!start && !g->tag_far[port]) return true;   // (the game hides it now)
     const s32 k = cpu ? 4 : port & 3;
     const MeshImage *im = g->tag_im[k] ? g->tag_im[k] : g->tag_im[0];
@@ -731,7 +731,8 @@ static bool brawl_tag(HgState *g, const FSession *s, const HudView *v, const Ent
         // on the drawn position (claim brawl.hud.tag; hud.c's point, the top + 2, stood 1.4 low)
         const f32 sc = entity_game(w, e)->unit_scale > 0.0F ? entity_game(w, e)->unit_scale : 1.0F, fs = e->posture.scale > 0.0F ? e->posture.scale : 1.0F;
         const Vec2 p = debug_entity_pos(w, v->prev, v->alpha, (s32)(e - w->entities));
-        const Vec2 q = { p.x, p.y + (e->coll.diamond.top + brawl_icf(w, TAG_CURSOR_IC) * fs + brawl_cext(e)->la_float[18]) * sc };
+        const f32 over = brawl_char(w, e)->icf[TAG_CURSOR_IC - 3000];   // (a fighter attribute: ftParamCustomize, IC 3000..3115)
+        const Vec2 q = { p.x, p.y + (e->coll.diamond.top + over * fs + brawl_cext(e)->la_float[18]) * sc };
         const Vec2 u = v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
         x = u.x, y = u.y;
     }

@@ -103,6 +103,7 @@ enum {
     SM4SH_FP_LANDING_DAIR = 32,
     SM4SH_FP_WEIGHT = 33,
     SM4SH_FP_JUMPS = 34,
+    SM4SH_FP_STOP_AIR_LIMIT = 36,  // (unlabelled) 2.5 for every fighter: the air stop energy's speed limit after a reset of type 6 (claim sm4sh.kinetic.stop-air-limit)
     SM4SH_FP_LANDING_LIGHT = 39,   // "Soft Landing Lag": LandingLight's stiff frames
     SM4SH_FP_LANDING_HEAVY = 40,   // "Hard Landing Lag (Adds onto Soft Landing Lag)"
     SM4SH_FP_LANDING_HEAVY_FRAME = 41, // frames at the fall speed after which a landing is heavy
