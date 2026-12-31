@@ -90,7 +90,7 @@ typedef struct SessionSong {
 // SM_MAX_ENTITIES (a third body of a player, a partner of a Zelda, takes an item slot). Each slot is a
 // whole Entity in every snapshot (FRONTEND §2.3).
 #define FSESSION_FIGHTER_SLOTS (2 * SESSION_MAX_PLAYERS)
-#define FSESSION_ITEM_SLOTS 24
+#define FSESSION_ITEM_SLOTS (SM_MAX_ENTITIES - FSESSION_FIGHTER_SLOTS)
 #define FSESSION_ENTITY_CAP (FSESSION_FIGHTER_SLOTS + FSESSION_ITEM_SLOTS)
 _Static_assert(FSESSION_ENTITY_CAP == SM_MAX_ENTITIES, "the frontend's match uses every entity slot");
 #define FSESSION_LOAD_TICKS 30     // > delay 2 + max prediction 8, with room for a round trip
@@ -372,7 +372,7 @@ typedef struct FsState {
     RoomState room;
     StageSelState stagesel;
     u32 content_epoch;// which content the session runs on (fsession_schedule_content); 0 = fsession_init's
-    u8 _pad_v[SESSION_MAX_PLAYERS];   // (was the removed game variant; padding to 8 bytes: RoomState grew by the seats, FRONTEND §3.11)
+    u8 _pad_v[SESSION_MAX_PLAYERS + 4];   // (was the removed game variant; padding to 8 bytes: RoomState grew by the seats, FRONTEND §3.11)
     PartyState party; // the theme, the stage picker and the popups (research/ui/party_flow.md)
     MenuState menus;
     MatchDesc desc;

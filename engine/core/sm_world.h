@@ -21,7 +21,7 @@
 #include "sm_cycle.h"
 #include "sm_xhit.h"
 
-#define SM_MAX_ENTITIES 32
+#define SM_MAX_ENTITIES 64
 #define SM_MAX_PORTS 8
 
 typedef struct MatchAssets MatchAssets;

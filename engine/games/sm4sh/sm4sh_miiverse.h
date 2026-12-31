@@ -21,6 +21,7 @@
 
 #define SM4SH_MIIVERSE_SLOTS 10
 #define SM4SH_MIIVERSE_MAX_POSTS 48
+#define SM4SH_MIIVERSE_PLAYERS 8
 
 typedef struct Sm4shMiiverse {
     RmModel rm;      // one part per post: its frame (shadow, rim) and its board, every vertex on palette slot 0
@@ -28,11 +29,11 @@ typedef struct Sm4shMiiverse {
 } Sm4shMiiverse;
 
 // Build the cards: the posts from `posts_path` (missing or empty: a few built-in ones), the text in the TrueType
-// font at `font_path` (unreadable: cards without text), names[0..3] the players ("P1 FOX"; NULL or "" for an
-// empty port) and colors[0..3] their colours (RGBA, r in the low byte) for "{name}" and the icon. False with err
+// font at `font_path` (unreadable: cards without text), names[0..7] the players ("P1 FOX"; NULL or "" for an
+// empty port) and colors[0..7] their colours (RGBA, r in the low byte) for "{name}" and the icon. False with err
 // if nothing could be built.
-bool sm4sh_miiverse_build(Sm4shMiiverse *mv, const char *posts_path, const char *font_path, const char *const names[4],
-                          const u32 colors[4], char *err, size_t errlen);
+bool sm4sh_miiverse_build(Sm4shMiiverse *mv, const char *posts_path, const char *font_path,
+                          const char *const names[SM4SH_MIIVERSE_PLAYERS], const u32 colors[SM4SH_MIIVERSE_PLAYERS], char *err, size_t errlen);
 void sm4sh_miiverse_free(Sm4shMiiverse *mv);
 
 // The cards to draw at `frame` of the match clock: each a part of mv->rm and its transform (palette slot 0).

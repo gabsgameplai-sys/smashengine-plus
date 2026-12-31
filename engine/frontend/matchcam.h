@@ -23,7 +23,7 @@
 #include "sm_sim.h"
 #include "ultcam.h"
 
-// Another game's fighter's KO subject on a Brawl, Smash 4 or Ultimate stage (matchcam.c foreign_subjects), per slot (port + 4 x partner).
+// Another game's fighter's KO subject on a Brawl, Smash 4 or Ultimate stage (matchcam.c foreign_subjects), per slot (port + 8 x partner).
 typedef struct MatchCamKo {
     bool seen;
     Vec2 ko;          // where it was lost, easing to its revival point (stage units)
@@ -54,7 +54,7 @@ typedef struct MatchCam {
     Sm4CamFeed sfeed;
     Sm4CamStageParams sparams;
     char sm4_stage[48], sm4_params_of[48];
-    MatchCamKo xko[8];                 // the other games' fighters' KO subjects (Brawl's, Smash 4's and Ultimate's cameras)
+    MatchCamKo xko[16];                // the other games' fighters' KO subjects (Brawl's, Smash 4's and Ultimate's cameras)
     u64 enemy_in;                      // the Subspace enemies framed last step (bit: entity index), Brawl's, Smash 4's and Ultimate's cameras (matchcam.c enemy_subjects)
 } MatchCam;
 
@@ -74,7 +74,7 @@ void matchcam_sm4sh_stage(MatchCam *c, const char *folder);
 // The view between the previous displayed tick and the last one (alpha 0..1): eye, interest, fov.
 void matchcam_view(const MatchCam *c, f32 alpha, Vec3 *eye, Vec3 *interest, f32 *fov_deg);
 
-// The camera's inputs from a World (a subject per fighter body: port + 4 × its body index, so Nana and
+// The camera's inputs from a World (a subject per fighter body: port + 8 x × its body index, so Nana and
 // the sleeping half of Zelda/Sheik have their own, as in the game): the stage's params and each
 // fighter's box mode. `prev_state` is each subject's motion state at the last step (-1: none), to see
 // a revival (Fighter_Spawn) or a form taking over start; `first` marks the match's first tick.

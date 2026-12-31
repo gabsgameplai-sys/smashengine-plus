@@ -15,7 +15,7 @@
 
 #define ASSET_CACHE_MAX 8
 #define ASSET_CACHE_KEEP_TICKS 600   // far beyond the snapshot ring (16 ticks)
-#define MATCH_KEY_CHARS 8   // four players' fighters and the other bodies they bring (Nana, Zelda and Sheik)
+#define MATCH_KEY_CHARS 32   // eight players' fighters and the other bodies they bring (Nana, Zelda and Sheik: up to four each)
 #define MATCH_KEY_ENEMIES 32   // Brawl's Subspace enemy kinds a match can hold (BEN_KINDS, checked where both are seen)
 
 // What a match's assets are built from. Pointer-free, compared bytewise (always memset first).

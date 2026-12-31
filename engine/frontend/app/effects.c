@@ -427,8 +427,11 @@ static void build_house(AppEffects *fx, const MatchDesc *d)
     // ... and the shield's bubble is the game's own effect (ef_common 20, started by the guard statuses' scripts): Yoshi's has none (his egg is the shield), so the house's
     // stand-in bubble must not stand in for it (the playtest of 2026-10-22; claim brawl.yoshi.egg-darken)
     if (fx->brawl) hs.own[SM_GAME_BRAWL] |= VFXH_OWN_BUBBLE;
-    static const f32 kPort[4][3] = { { 1.0F, 0.3F, 0.25F }, { 0.3F, 0.55F, 1.0F }, { 1.0F, 0.85F, 0.25F }, { 0.35F, 0.95F, 0.4F } };
-    memcpy(hs.port_rgb, kPort, sizeof kPort);
+    static const f32 kPort[8][3] = {
+        { 1.0F, 0.3F, 0.25F }, { 0.3F, 0.55F, 1.0F }, { 1.0F, 0.85F, 0.25F }, { 0.35F, 0.95F, 0.4F },
+        { 1.0F, 0.55F, 0.16F }, { 0.16F, 0.78F, 1.0F }, { 1.0F, 0.47F, 0.78F }, { 0.63F, 0.31F, 1.0F },   // P5..P8: orange, cyan, pink, purple
+    };
+    memcpy(hs.port_rgb, kPort, sizeof hs.port_rgb);
     // Ultimate's adapter plays the effects the house derives for its fighters (hit sparks, dust, ...) from the game's own packages
     if (fx->ult) ult_vfx_house_setup(&hs);
     // Smash 4's adapter plays the hit sparks, shield hits and KO blasts from the game's banks; its fighters' scripts ask for their own dust
@@ -557,7 +560,7 @@ static void build_sm4sh(AppEffects *fx, const MatchDesc *d, const SessionContent
         vfx_set_game(&fx->vfx, SM_GAME_SM4SH, &g);
         fx->sm4sh = m;
         u32 cpu = 0;
-        for (s32 p = 0; p < 4 && p < SESSION_MAX_PLAYERS; p++) cpu |= mslot_cpu(&d->slot[p]) ? 1u << p : 0u;
+        for (s32 p = 0; p < SESSION_MAX_PLAYERS && p < 32; p++) cpu |= mslot_cpu(&d->slot[p]) ? 1u << p : 0u;
         sm4sh_vfx_set_players(m, cpu);   // (the shield bubble's tint: a human's port colour, a CPU's none)
         if (SDL_getenv("SM_S4FX_LOG")) sm4sh_vfx_set_log(m, stderr);   // research: every request, one JSON line each
     }

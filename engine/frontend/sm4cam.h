@@ -31,12 +31,12 @@ void sm4_cam_stage_params(const char *folder, Sm4CamStageParams *out);
 // The controller's stage block for World `w` on a Smash 4 stage (false on another game's stage).
 bool sm4_cam_stage(const World *w, const Sm4CamStageParams *sp, BrawlCamStage *out);
 
-#define SM4_CAM_FIGHTERS 8   // port + 4 x partner
+#define SM4_CAM_FIGHTERS 16  // port + 8 x partner
 typedef struct Sm4CamSlot {
     bool seen;
     Vec2 ko;             // the KO subject's place
 } Sm4CamSlot;
 typedef struct Sm4CamFeed { Sm4CamSlot f[SM4_CAM_FIGHTERS]; } Sm4CamFeed;
 void sm4_cam_feed_reset(Sm4CamFeed *f);
-// The Smash 4 fighters' subjects this tick (ids 0..7 up, 8..15 the KO subjects), after the sim's tick.
+// The Smash 4 fighters' subjects this tick (ids 0..15 up, 16..31 the KO subjects), after the sim's tick.
 s32 sm4_cam_subjects(const World *w, Sm4CamFeed *feed, BrawlCamSubject *out, s32 max);

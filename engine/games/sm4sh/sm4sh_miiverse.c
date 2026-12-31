@@ -63,11 +63,11 @@ static u32 hash32(u32 x)
 }
 
 // "{name}" -> a player of the match (the post's index picks which).
-static void expand(const char *in, char *out, size_t n, const char *const names[4], u32 pick)
+static void expand(const char *in, char *out, size_t n, const char *const names[SM4SH_MIIVERSE_PLAYERS], u32 pick)
 {
-    const char *have[4];
+    const char *have[SM4SH_MIIVERSE_PLAYERS];
     u32 nh = 0;
-    for (u32 i = 0; i < 4; i++)
+    for (u32 i = 0; i < SM4SH_MIIVERSE_PLAYERS; i++)
         if (names && names[i] && names[i][0]) have[nh++] = names[i];
     size_t k = 0;
     for (const char *p = in; *p && k + 1 < n;) {
@@ -82,7 +82,7 @@ static void expand(const char *in, char *out, size_t n, const char *const names[
     out[k] = 0;
 }
 
-static u32 read_posts(const char *path, Post *posts, u32 cap, const char *const names[4])
+static u32 read_posts(const char *path, Post *posts, u32 cap, const char *const names[SM4SH_MIIVERSE_PLAYERS])
 {
     u32 n = 0;
     FILE *f = path ? fopen(path, "r") : NULL;
@@ -301,8 +301,8 @@ static void ring(RmModel *rm, RmDraw *d, f32 ox, f32 oy, f32 iw, f32 ih, f32 ow,
     }
 }
 
-bool sm4sh_miiverse_build(Sm4shMiiverse *mv, const char *posts_path, const char *font_path, const char *const names[4],
-                          const u32 colors[4], char *err, size_t errlen)
+bool sm4sh_miiverse_build(Sm4shMiiverse *mv, const char *posts_path, const char *font_path,
+                          const char *const names[SM4SH_MIIVERSE_PLAYERS], const u32 colors[SM4SH_MIIVERSE_PLAYERS], char *err, size_t errlen)
 {
     (void)colors;
     memset(mv, 0, sizeof *mv);

@@ -57,7 +57,7 @@
 //
 // The default layout ("the wings" in the code: every content but the poster's): the hex lattice of the slices (or the
 // merged) layout, fitted to the screen above a row of eight rectangular player boxes along the bottom edge (ports 1 to 8, left to
-// right; only the first four are playable for now, the rest wait as `ghost` outlines). No flowers (the roster never moves for a
+// right). No flowers (the roster never moves for a
 // join), no Random button. The fit is the largest R whose slots above the row hold every cell. The row is short (CssTune.wing_h);
 // each box's fighter is drawn in a taller frame (CssTune.wing_view_h, css_wing_frame) standing on the box's bottom, up out of it over the
 // roster, its name and notes in front of its legs (cssview.c; FRONTEND §3.13 "The wings' standing fighters"); input stays the box's.
@@ -91,8 +91,8 @@
                                    //     is drawn over its legs (css_wing_frame; 34 with the rules bar and the feet above the name)
 #define CSS_WING_M 2.0F            // ... the margin round a box
 #define CSS_WING_GAP 1.5F          // ... between two boxes in the row
-#define CSS_LAT_MASKS 16           // joined-player sets
-#define CSS_LAT_PLAYERS 4
+#define CSS_LAT_MASKS 256          // joined-player sets (one bit per player)
+#define CSS_LAT_PLAYERS 8
 #define CSS_LATTICE_DEG 10.0F      // the rows' tilt with three games or more (CssLattice.tilt: level, 0, with one or two)
 #define CSS_LAT_COS 0.98480775F    // cos 10 degrees
 #define CSS_LAT_SIN 0.17364818F    // sin 10 degrees
@@ -209,7 +209,6 @@ typedef struct CssLattice {
     f32 wing_h;    // the wings layout: the row of boxes' height from the screen's bottom (UI units)
     f32 rules[4];  // the stock count's box (x, y, w, h; css.c rules_rect): the wings', the Random button's mirror at the row's left end;
                    // the poster's, along the top of the hole above the players' boxes
-    f32 ghost[4][2];   // the wings layout: the centres of the boxes of ports 5 to 8 (not playable yet)
     // The train layout ("The train layout" above; also wings): slot q (cell order, row by row) is a box pw x ph whose bottom edge
     // is row slot[q].j's baseline, tbase0 + j tpitch; slot[q].x its middle, slot[q].i its place in the row. trows rows, the
     // widest tcols boxes.

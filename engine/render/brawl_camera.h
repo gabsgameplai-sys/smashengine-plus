@@ -27,7 +27,7 @@
 #pragma once
 #include "sm_types.h"
 
-#define BCAM_MAX_SUBJECTS 16
+#define BCAM_MAX_SUBJECTS 48
 
 // The stage's camera block (CameraController +0x84 .. +0xC0 and the ranges at +0x148 / +0x158), game units.
 typedef struct BrawlCamStage {

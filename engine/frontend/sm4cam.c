@@ -120,8 +120,8 @@ s32 sm4_cam_subjects(const World *w, Sm4CamFeed *feed, BrawlCamSubject *out, s32
     for (s32 i = 0; i < w->nentities; i++) {
         const Entity *e = &w->entities[i];
         if (e->game != SM_GAME_SM4SH || e->kind != SM_KIND_FIGHTER) continue;
-        s32 slot = e->fighter.port + 4 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
-        if (e->fighter.port < 0 || e->fighter.port > 3 || slot >= SM4_CAM_FIGHTERS) continue;
+        s32 slot = e->fighter.port + 8 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
+        if (e->fighter.port < 0 || e->fighter.port >= SM_MAX_PORTS || slot >= SM4_CAM_FIGHTERS) continue;
         // ref: fighter_param.bin fields 117 .. 121 (claim sm4sh.camera.subject): the centre's height above the feet, front, back,
         // up, down; front / back mirrored with the facing, up / down about the centre (the subject stands at it)
         const Sm4shChar *ch = sm4sh_char(w, e);
@@ -148,7 +148,7 @@ s32 sm4_cam_subjects(const World *w, Sm4CamFeed *feed, BrawlCamSubject *out, s32
                 fs->ko.x += (end.x - fs->ko.x) * 0.094F;
                 fs->ko.y += (end.y - fs->ko.y) * 0.094F;
             }
-            if (n < max) s.id = (u32)slot + 8u, s.pos = fs->ko, out[n++] = s;
+            if (n < max) s.id = (u32)slot + 16u, s.pos = fs->ko, out[n++] = s;
         }
         fs->seen = true;
     }

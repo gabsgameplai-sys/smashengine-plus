@@ -71,7 +71,12 @@ enum {
 };
 static const s32 kPanelX[4] = { 55, 125, 195, 265 };   // dIFCommonPlayerDamagePositionOffsetsX
 static const s32 kCharW[SSB64_HUD_DAMAGE_CHARS] = { 14, 9, 15, 14, 15, 13, 15, 14, 15, 15, 17, 20 };   // dIFCommonPlayerDamageDigitWidths
-static const u8 kDigitRgb[4][3] = { { 0xFF, 0xF0, 0xF0 }, { 0xF0, 0xFF, 0xF0 }, { 0xF0, 0xF0, 0xFF }, { 0xFF, 0xFF, 0xFF } };
+static const u8 kDigitRgb[8][3] = {
+    { 0xFF, 0xF0, 0xF0 }, { 0xF0, 0xFF, 0xF0 }, { 0xF0, 0xF0, 0xFF }, { 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0xE0, 0xC8 }, { 0xC8, 0xF0, 0xFF }, { 0xFF, 0xD0, 0xE8 }, { 0xE0, 0xC8, 0xFF },
+};
+// P5..P8 stand in a second row above the N64 screen's four places (a stem portrait's layout, full row 2).
+#define N64_ROW_STEP 42
 
 typedef struct PortHud {
     bool seen;
@@ -201,7 +206,7 @@ static u32 foreign_stock(const HudPlayer *p, s32 kind)
 static void draw_panel(const HgState *g, const HudPlayer *p, const World *w, u32 t, f32 px, const Scr *c, Models *m, UiDrawList *dl)
 {
     const PortHud *h = &g->port[p->port];
-    const f32 py = (f32)N64_PANEL_Y;
+    const f32 py = (f32)(N64_PANEL_Y - N64_ROW_STEP * (p->port >> 2));   // P1..P4 the screen's row, P5..P8 the row above
     // the body's own fighter (a hybrid's or a rotation's active one), else the slot's
     const CharData *cd = p->e ? entity_char(w, p->e) : NULL;
     const s32 kind = cd ? (s32)cd->kind : p->kind;
@@ -261,7 +266,7 @@ static void draw_panel(const HgState *g, const HudPlayer *p, const World *w, u32
     if (!flash) {
         f32 k = 1.0F - (f32)h->damage / 300.0F;
         if (k < 0.0F) k = 0.0F;
-        const u8 *b = kDigitRgb[p->port & 3];
+        const u8 *b = kDigitRgb[p->port & 7];
         tint = ui_rgba((u8)((s32)((f32)(b[0] - 0x64) * k) + 0x64), (u8)((s32)((f32)(b[1] - 0x14) * k) + 0x14),
                        (u8)((s32)((f32)(b[2] - 0x14) * k) + 0x14), 255);
     }

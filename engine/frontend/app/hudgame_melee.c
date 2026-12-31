@@ -118,7 +118,7 @@ struct HgState {
     HgModel num, mrk, stc;
     s32 digit_j[D_N];     // DmgNum's root children
     s32 digit_d[D_N];     // their first DObjs
-    Vec3 place[HG_MAX_PLAYERS];   // the four players' panel places (ScInfDmg model 0, joints 2..5)
+    Vec3 place[HG_MAX_PLAYERS];   // the players' panel places (ScInfDmg model 0, joints 2..5 for P1..P4; P5..P8 a second row above)
     u16 proj;
     Vec3 eye, at;
     f32 roll, znear, zfar, p[4];
@@ -270,6 +270,13 @@ static void model_dump(const char *what, const HgModel *m)
     }
 }
 
+typedef struct HgView {
+    MeshView v;
+    s32 gx, gy, gw, gh;   // the game's 4:3 screen in GL pixels
+} HgView;
+
+static void project(const HgView *hv, Vec3 p, f32 out[2]);
+
 static HgState *melee_hud_create(char *err, size_t errlen)
 {
     if (!melee_is_open()) {
@@ -317,11 +324,45 @@ static HgState *melee_hud_create(char *err, size_t errlen)
         return NULL;
     }
     hsd_tree_world(&tree);
-    for (s32 i = 0; i < HG_MAX_PLAYERS; i++) {
+    for (s32 i = 0; i < 4; i++) {
         const RmMtx34 *w = &tree.world[2 + i];
         g->place[i] = (Vec3){ w->m[0][3], w->m[1][3], w->m[2][3] };
     }
     hsd_tree_free(&tree);
+    // P5..P8 have no joints in ScInfDmg: a second row above P1..P4, shifted along the HUD camera's up axis so that the
+    // 640x480 HUD screen puts it 60 px higher (a panel row).
+    {
+        HgView hv;
+        memset(&hv, 0, sizeof hv);
+        hv.gw = 640, hv.gh = 480;
+        f32 proj[16];
+        if (g->proj == 1) mesh_mat_perspective(proj, g->p[0], 4.0F / 3.0F, g->znear, g->zfar);
+        else {
+            const f32 l = g->p[2], r = g->p[3], b = g->p[1], tp = g->p[0], n = g->znear, f = g->zfar;
+            memset(proj, 0, sizeof proj);
+            proj[0] = 2.0F / (r - l), proj[5] = 2.0F / (tp - b), proj[10] = -2.0F / (f - n);
+            proj[12] = -(r + l) / (r - l), proj[13] = -(tp + b) / (tp - b), proj[14] = -(f + n) / (f - n), proj[15] = 1.0F;
+        }
+        mesh_mat_lookat(hv.v.view, g->eye, g->at, (Vec3){ 0.0F, 1.0F, 0.0F });
+        mesh_mat_mul(hv.v.view_proj, proj, hv.v.view);
+        Vec3 fw = { g->at.x - g->eye.x, g->at.y - g->eye.y, g->at.z - g->eye.z };
+        const f32 fl = sqrtf(fw.x * fw.x + fw.y * fw.y + fw.z * fw.z);
+        if (fl > 0.0F) fw.x /= fl, fw.y /= fl, fw.z /= fl;
+        Vec3 rt = { -fw.z, 0.0F, fw.x };   // fw x (0,1,0)
+        const f32 rl = sqrtf(rt.x * rt.x + rt.z * rt.z);
+        if (rl > 0.0F) rt.x /= rl, rt.z /= rl;
+        const Vec3 up = { rt.y * fw.z - rt.z * fw.y, rt.z * fw.x - rt.x * fw.z, rt.x * fw.y - rt.y * fw.x };   // rt x fw
+        f32 a[2], b[2];
+        project(&hv, g->place[0], a), project(&hv, (Vec3){ g->place[0].x + up.x, g->place[0].y + up.y, g->place[0].z + up.z }, b);
+        const f32 dy = b[1] - a[1];
+        for (s32 i = 0; i < 4; i++) {
+            g->place[4 + i] = g->place[i];
+            if (fabsf(dy) > 1e-5F) {
+                const f32 off = 60.0F / dy;
+                g->place[4 + i].x += up.x * off, g->place[4 + i].y += up.y * off, g->place[4 + i].z += up.z * off;
+            }
+        }
+    }
     // the models: DmgNum's two sets (0 appearing, 1 the healing), DmgMrk's and Stc's set 0
     if (!model_load(g, &g->num, R32(&g->a, num), 2) || !model_load(g, &g->mrk, R32(&g->a, mrk), 1) ||
         !model_load(g, &g->stc, R32(&g->a, stc), 1)) {
@@ -428,8 +469,12 @@ static s32 hud_index(const World *w, const HudPlayer *p, bool stock)
 // The player's colour (gm_80160854 / gm_80160968, no teams): a human's by port, a CPU's grey.
 static void port_color(const HudPlayer *p, u8 out[4])
 {
-    static const u8 k[5][3] = { { 0x99, 0x1A, 0x1A }, { 0x33, 0x33, 0x80 }, { 0x80, 0x66, 0x00 }, { 0x1A, 0x66, 0x1A }, { 0x66, 0x66, 0x66 } };
-    s32 i = p->cpu || p->port < 0 || p->port > 3 ? 4 : p->port;
+    static const u8 k[8][3] = {
+        { 0x99, 0x1A, 0x1A }, { 0x33, 0x33, 0x80 }, { 0x80, 0x66, 0x00 }, { 0x1A, 0x66, 0x1A }, { 0x66, 0x66, 0x66 },
+        { 0x99, 0x55, 0x1A }, { 0x1A, 0x70, 0x99 }, { 0x99, 0x3A, 0x6A }, { 0x5A, 0x2A, 0x99 },   // P5..P8: orange, cyan, pink, purple
+    };
+    // (P5..P8 keep their own colours as CPUs: four grey panels would not tell them apart)
+    s32 i = p->cpu && p->port < 4 ? 4 : p->port >= 0 && p->port < 8 ? p->port : 4;
     memcpy(out, k[i], 3);
     out[3] = 255;
 }
@@ -480,11 +525,6 @@ static void port_update(HgState *g, const World *w, const HudPlayer *p, u32 t)
 }
 
 // --- drawing ---------------------------------------------------------------------------------------
-
-typedef struct HgView {
-    MeshView v;
-    s32 gx, gy, gw, gh;   // the game's 4:3 screen in GL pixels
-} HgView;
 
 static void model_render(HgModel *m, f32 clock, const HgView *hv)
 {

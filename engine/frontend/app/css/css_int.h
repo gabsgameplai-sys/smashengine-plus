@@ -16,7 +16,7 @@
 #include "look.h"
 
 #define CSSV_MAXPTS 4096    // lattice points on the torus
-#define CSSV_NP 4
+#define CSSV_NP 8
 #define CSSV_REF_H 1080.0F  // sizes are given in pixels of a 1080-line screen and scaled to the window
 
 enum { TRANS_REWIND, TRANS_SETTLE, TRANS_COUNT };

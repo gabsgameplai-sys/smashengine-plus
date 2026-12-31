@@ -20,8 +20,8 @@
 #pragma once
 #include "sm_types.h"
 
-#define MCAM_FIGHTER_SUBJECTS 10  // a fighter body's subject: port + 4 x its body index (0..7), then the Classic bosses' two (8 / 9: ftCamera_UpdateCameraBox of the hands)
-#define MCAM_MAX_SUBJECTS 35      // then the stage's (Poke Floats: 25)
+#define MCAM_FIGHTER_SUBJECTS 18  // a fighter body's subject: port + 8 x its body index (0..15), then the Classic bosses' two (16 / 17: ftCamera_UpdateCameraBox of the hands)
+#define MCAM_MAX_SUBJECTS 43      // then the stage's (Poke Floats: 25)
 
 // The stage's camera info (StageInfo.cam_info after Ground_801C0800, Ground_801C39C0), world units.
 typedef struct MeleeCamStage {

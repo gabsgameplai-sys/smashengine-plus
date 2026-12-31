@@ -64,8 +64,8 @@ s32 brawl_cam_subjects(const World *w, BrawlCamFeed *feed, BrawlCamSubject *out,
     for (s32 i = 0; i < w->nentities; i++) {
         const Entity *e = &w->entities[i];
         if (e->game != SM_GAME_BRAWL || e->kind != SM_KIND_FIGHTER) continue;
-        s32 slot = e->fighter.port + 4 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
-        if (e->fighter.port < 0 || e->fighter.port > 3 || slot >= BRAWL_CAM_FIGHTERS) continue;
+        s32 slot = e->fighter.port + 8 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
+        if (e->fighter.port < 0 || e->fighter.port >= SM_MAX_PORTS || slot >= BRAWL_CAM_FIGHTERS) continue;
         const BrawlExt *x = brawl_cext(e);
         const BrawlChar *c = brawl_char(w, e);
         if (!c || !c->attr) continue;
@@ -102,7 +102,7 @@ s32 brawl_cam_subjects(const World *w, BrawlCamFeed *feed, BrawlCamSubject *out,
             }
             fs->up = false;
             if (n < max) {
-                s.id = (u32)slot + 8u, s.pos = fs->ko;
+                s.id = (u32)slot + 16u, s.pos = fs->ko;
                 out[n++] = s;
             }
         }

@@ -772,7 +772,7 @@ typedef struct App {
     void *replay_snap;
     PtHud pthud;
     DataMiss dmiss;              // a game's files lost, a match that can't load: the line shown once (datamiss.h)
-    // --players G:F[:C],... (up to four, P1 first; a verify session's cross-game testbed) and --bots LANES (1-based:
+    // --players G:F[:C],... (up to eight, P1 first; a verify session's cross-game testbed) and --bots LANES (1-based:
     // those players are the app's bot, bot.h, fighting; the others stand still unless a device is bound to them)
     const char *players_arg;
     // --input-opts P<n>[.GAME]:LIST (repeatable) and --room-input-rule NAME=force:V|default|choose,... (repeatable): the players'

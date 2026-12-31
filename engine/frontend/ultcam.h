@@ -29,12 +29,12 @@ void ult_cam_stage_params(const char *stage_id, UltCamStageParams *out);
 // The controller's stage block for World `w` on an Ultimate stage (false on another game's stage).
 bool ult_cam_stage(const World *w, const UltCamStageParams *sp, BrawlCamStage *out);
 
-#define ULT_CAM_FIGHTERS 8   // port + 4 x partner
+#define ULT_CAM_FIGHTERS 16  // port + 8 x partner
 typedef struct UltCamSlot {
     bool seen;
     Vec2 ko;             // the KO subject's place
 } UltCamSlot;
 typedef struct UltCamFeed { UltCamSlot f[ULT_CAM_FIGHTERS]; } UltCamFeed;
 void ult_cam_feed_reset(UltCamFeed *f);
-// The Ultimate fighters' subjects this tick (ids 0..7 up, 8..15 the KO subjects), after the sim's tick.
+// The Ultimate fighters' subjects this tick (ids 0..15 up, 16..31 the KO subjects), after the sim's tick.
 s32 ult_cam_subjects(const World *w, UltCamFeed *feed, BrawlCamSubject *out, s32 max);

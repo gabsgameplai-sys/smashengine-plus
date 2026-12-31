@@ -17,7 +17,7 @@
 #include "pad.h"
 #include "uidl.h"
 
-#define UI_MAX_PLAYERS 4
+#define UI_MAX_PLAYERS 8
 #define UI_CURSOR_SPEED 4.0F   // UI units per tick at full deflection (slosh's value)
 #define UI_STICK_DEADZONE 0.25F
 
@@ -90,7 +90,7 @@ typedef struct MenuState {
     f32 pcam_pan_x, pcam_pan_y;    // the centre moved along the view's right and up (stage units)
 } MenuState;                       // (the size stays 4 past a multiple of 8: FsState's MatchDesc after it is 8-aligned)
 #ifndef __cplusplus
-_Static_assert(sizeof(MenuState) == 164, "MenuState has no implicit padding");
+_Static_assert(sizeof(MenuState) == 284, "MenuState has no implicit padding");
 #endif
 
 // A player's costume (FRONTEND §3.13 "Costumes"): CSS_COSTUME_DEFAULT is where a player starts and where hovering

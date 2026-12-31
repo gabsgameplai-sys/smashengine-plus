@@ -410,8 +410,8 @@ static s32 lattice_at(CssLattice *L, Build *b, f32 R, bool zig)
         L->strip = true, L->wings = true, L->rect = true;
         const f32 m = CSS_WING_M, g = CSS_WING_GAP, ph = L->tune.wing_h - 2.0F * m;
         // The Random button: its left part (the black one, the "?" centred on the line between the corners next to its left point, room to spare
-        // beyond it) is as wide as the whole button at eight boxes, which sets the room kept at each end of the row; its widest has the picture a
-        // 16:9 beside that part. (wing_hex needs the height.)
+        // beyond it) is the narrowest it gets; its widest has the picture a 16:9 beside that part. (wing_hex needs the height.) The row of eight
+        // boxes fits between the stock count (the narrowest width, at the left end) and the Random button at its widest (the right end).
         L->wing_rh = 0.85F * ph;   // (a little under the band)
         L->wing_slice = 0.85F * 0.5F * L->wing_rh / L->tc;
         f32 tmp[12], tmx;
@@ -419,21 +419,17 @@ static s32 lattice_at(CssLattice *L, Build *b, f32 R, bool zig)
         f32 wl1 = L->wing_slice + (16.0F / 9.0F) * L->wing_rh;   // (the picture is as tall as the hexagon at that width: 16:9 of it, a little less for the end's slants)
         for (s32 k = 0; k < 4; k++) wl1 = L->wing_slice + (16.0F / 9.0F) * 0.92F * 2.0F * ((0.5F * L->wing_rh - 0.25F * wl1 * L->ts) / L->tc);
         L->wing_rw1 = wing_hex(L, wl1, tmp, &tmx);
-        const f32 pw = (W - 2.0F * (m + L->wing_rw0 + g) - 7.0F * g) * 0.125F;
+        const f32 pw = (W - 2.0F * m - L->wing_rw0 - L->wing_rw1 - 9.0F * g) * 0.125F;
         L->wing_h = L->tune.wing_h, L->panel_r = pw / 1.8F, L->panel_k = ph / pw;
-        L->wing_cx = 0.5F * W, L->wing_pitch = pw + g;
+        L->wing_cx = 0.5F * (W + L->wing_rw0 - L->wing_rw1), L->wing_pitch = pw + g;   // (centred between the stock count and the wide button)
         L->wing_rx = W - m, L->wing_ry = H - L->tune.bottom_h - m - 0.5F * ph,
         css_wing_random(L, L->wing_rw1, L->rnd);
-        // the stock count's box: the room the row keeps at its left end (the Random button's narrowest, mirrored), as tall as the button
+        // the stock count's box: the room the row keeps at its left end (the Random button's narrowest width), as tall as the button
         L->rules[0] = m, L->rules[1] = L->wing_ry - 0.5F * L->wing_rh, L->rules[2] = L->wing_rw0, L->rules[3] = L->wing_rh;
-        for (s32 p = 0; p < 2 * CSS_LAT_PLAYERS; p++) {
-            const f32 x = m + (f32)p * (pw + g) + 0.5F * pw, y = H - L->tune.bottom_h - m - 0.5F * ph;
-            if (p < CSS_LAT_PLAYERS) {
-                for (s32 k = 0; k < 7; k++) L->flower[p][k] = -1;
-                L->panel[p][0] = x, L->panel[p][1] = y;
-            } else {
-                L->ghost[p - CSS_LAT_PLAYERS][0] = x, L->ghost[p - CSS_LAT_PLAYERS][1] = y;
-            }
+        for (s32 p = 0; p < CSS_LAT_PLAYERS; p++) {
+            const f32 x = L->wing_cx + ((f32)p - 0.5F * (f32)(CSS_LAT_PLAYERS - 1)) * (pw + g), y = H - L->tune.bottom_h - m - 0.5F * ph;
+            for (s32 k = 0; k < 7; k++) L->flower[p][k] = -1;
+            L->panel[p][0] = x, L->panel[p][1] = y;
         }
         return L->nslot;
     }
@@ -925,17 +921,21 @@ static bool poster_build(SessionContent *c)
     L->nslot = total;
     L->hole[0] = mx + (f32)side * (pw + gx), L->hole[1] = y0 + ph + gy;
     L->hole[2] = (f32)hole_cols * (pw + gx) - gx, L->hole[3] = 2.0F * ph + gy;
-    // the central block: the stock count along its top, the four players' boxes filling the rest (tall, side by side), no title and no
-    // Random button
-    const f32 pg = 1.2F, rh = CSS_POSTER_RULES_H, bw = (L->hole[2] - 5.0F * pg) * 0.25F, bh = L->hole[3] - 3.0F * pg - rh, pr = bw / 1.6F;
+    // the central block: the stock count along its top, the eight players' boxes filling the rest (four columns, two rows), no title and
+    // no Random button
+    const s32 pcols = 4, prows = (CSS_LAT_PLAYERS + pcols - 1) / pcols;
+    const f32 pg = 1.2F, rh = CSS_POSTER_RULES_H, bw = (L->hole[2] - (f32)(pcols + 1) * pg) / (f32)pcols;
+    const f32 bh = (L->hole[3] - (f32)(prows + 1) * pg - rh) / (f32)prows, pr = bw / 1.6F;
     L->rules[2] = L->hole[2] - 2.0F * pg < 60.0F ? L->hole[2] - 2.0F * pg : 60.0F, L->rules[3] = rh;
     L->rules[0] = L->hole[0] + 0.5F * (L->hole[2] - L->rules[2]), L->rules[1] = L->hole[1] + pg;
     L->panel_k = bh / bw;
     L->R = pr / CSS_ROW_PANEL_K;
     L->strip = true, L->panel_r = pr;
     for (s32 p = 0; p < CSS_LAT_PLAYERS; p++) {
+        const s32 col = p % pcols, row = p / pcols;
         for (s32 k = 0; k < 7; k++) L->flower[p][k] = -1;
-        L->panel[p][0] = L->hole[0] + pg + 0.5F * bw + (f32)p * (bw + pg), L->panel[p][1] = L->hole[1] + 2.0F * pg + rh + 0.5F * bh;
+        L->panel[p][0] = L->hole[0] + pg + 0.5F * bw + (f32)col * (bw + pg);
+        L->panel[p][1] = L->hole[1] + 2.0F * pg + rh + 0.5F * bh + (f32)row * (bh + pg);
     }
     L->rnd_ok = false;
     // Each cell's slot: the game's own select order (kUltOrder: fighters as they joined, echoes beside theirs, the Miis last),

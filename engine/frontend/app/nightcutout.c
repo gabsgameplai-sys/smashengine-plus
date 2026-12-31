@@ -73,7 +73,7 @@ static struct {
     MeshTarget *stage, *spos, *fpos;
     bool drew;
     // the still on show: the composite's inputs
-    f32 inv[16], pc[4][4];
+    f32 inv[16], pc[SESSION_MAX_PLAYERS][4];
     f32 roll, flash;
     f32 jit[2];
     f32 hash;
@@ -279,7 +279,7 @@ void nightcutout_pre_frame(Models *m, const FSession *s)
     camera_persp_matrices(&cam, aspect, 1.0F, view, proj, vp);
     mat4_inverse_rigid(view, D.inv);
     memset(D.pc, 0, sizeof D.pc);
-    for (s32 p = 0; p < SESSION_MAX_PLAYERS && p < 4; p++) {
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++) {
         f32 c[3];
         if (body3(&D.cur->world, p, c)) D.pc[p][0] = c[0], D.pc[p][1] = c[1], D.pc[p][2] = c[2], D.pc[p][3] = 1.0F;
     }
@@ -349,8 +349,8 @@ static const char *const kGLSL =
     "uniform sampler2D u_fpos;\n"
     "uniform sampler2D u_spos;\n"
     "uniform mat4 u_inv;\n"
-    "uniform vec4 u_pc[4];\n"    // the bodies' centres (world), w: there
-    "uniform vec4 u_pal[4];\n"   // the paper colours
+    "uniform vec4 u_pc[8];\n"    // the bodies' centres (world), w: there
+    "uniform vec4 u_pal[8];\n"   // the paper colours
     "uniform vec4 u_k0;\n"       // border (target pixels), shadow, grain, shade
     "uniform vec4 u_k1;\n"       // roll cos, sin, crop zoom, aspect
     "uniform vec4 u_k2;\n"       // target texel x, y, near, flash
@@ -395,7 +395,7 @@ static const char *const kGLSL =
     "  vec3 Xw = (u_inv * vec4(ep, 1.0)).xyz;\n"
     "  int id = 0;\n"
     "  float best = 1e30;\n"
-    "  for (int i = 0; i < 4; i++) { vec3 d = Xw - u_pc[i].xyz; float dd = dot(d, d) + (u_pc[i].w > 0.5 ? 0.0 : 1e20); if (dd < best) best = dd, id = i; }\n"
+    "  for (int i = 0; i < 8; i++) { vec3 d = Xw - u_pc[i].xyz; float dd = dot(d, d) + (u_pc[i].w > 0.5 ? 0.0 : 1e20); if (dd < best) best = dd, id = i; }\n"
     "  return id;\n"
     "}\n"
     "void main() {\n"
@@ -482,9 +482,11 @@ void nightcutout_draw(const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h)
     const f32 qa[4] = { x0, y0, x1, y0 }, qb[4] = { x1, y1, x0, y1 };
     Gpu2DBlocks u;
     gpu2d_blocks_init(&u);
-    static const f32 kPal[NCT_PALS][4][4] = {
-        { { 0.93F, 0.27F, 0.23F, 1 }, { 0.22F, 0.48F, 0.95F, 1 }, { 0.98F, 0.80F, 0.20F, 1 }, { 0.28F, 0.76F, 0.38F, 1 } },
-        { { 0.99F, 0.30F, 0.52F, 1 }, { 0.10F, 0.74F, 0.80F, 1 }, { 1.00F, 0.60F, 0.12F, 1 }, { 0.56F, 0.34F, 0.86F, 1 } },
+    static const f32 kPal[NCT_PALS][SESSION_MAX_PLAYERS][4] = {
+        { { 0.93F, 0.27F, 0.23F, 1 }, { 0.22F, 0.48F, 0.95F, 1 }, { 0.98F, 0.80F, 0.20F, 1 }, { 0.28F, 0.76F, 0.38F, 1 },
+          { 1.00F, 0.55F, 0.15F, 1 }, { 0.15F, 0.78F, 1.00F, 1 }, { 1.00F, 0.47F, 0.78F, 1 }, { 0.63F, 0.31F, 1.00F, 1 } },
+        { { 0.99F, 0.30F, 0.52F, 1 }, { 0.10F, 0.74F, 0.80F, 1 }, { 1.00F, 0.60F, 0.12F, 1 }, { 0.56F, 0.34F, 0.86F, 1 },
+          { 1.00F, 0.42F, 0.20F, 1 }, { 0.30F, 0.86F, 0.95F, 1 }, { 1.00F, 0.55F, 0.72F, 1 }, { 0.72F, 0.45F, 1.00F, 1 } },
     };
     const NctConfig *cf0 = nightcutout_config();
     const f32 hs = (f32)NCT_H / 720.0F;
@@ -494,7 +496,7 @@ void nightcutout_draw(const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h)
     const f32 k2[4] = { 1.0F / (f32)NCT_W, 1.0F / (f32)NCT_H, 0.5F, D.flash };
     const f32 k3[4] = { D.jit[0] * hs, D.jit[1] * hs, D.hash, (f32)(fb_h ? fb_h : 720u) / 720.0F };
     cg_set(&u, &G.prog, "u_a", qa, 16), cg_set(&u, &G.prog, "u_b", qb, 16), cg_set(&u, &G.prog, "u_inv", D.inv, 64);
-    cg_set(&u, &G.prog, "u_pc", D.pc, sizeof D.pc), cg_set(&u, &G.prog, "u_pal", kPal[SDL_clamp(cf0->pal, 0, NCT_PALS - 1)], 64);
+    cg_set(&u, &G.prog, "u_pc", D.pc, sizeof D.pc), cg_set(&u, &G.prog, "u_pal", kPal[SDL_clamp(cf0->pal, 0, NCT_PALS - 1)], sizeof kPal[0]);
     cg_set(&u, &G.prog, "u_k0", k0, 16), cg_set(&u, &G.prog, "u_k1", k1, 16), cg_set(&u, &G.prog, "u_k2", k2, 16), cg_set(&u, &G.prog, "u_k3", k3, 16);
     CgTex t[3] = {
         { "u_stage", (SDL_GPUTexture *)mesh_target_native(D.stage), true, false },

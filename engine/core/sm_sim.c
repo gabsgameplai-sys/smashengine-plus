@@ -405,6 +405,17 @@ static Vec3 stage_point(const Stage *st, s32 kind, s32 index, bool any_index)
 {
     for (s32 i = 0; st && i < st->npoints; i++)
         if (st->points[i].kind == kind && (any_index || st->points[i].index == index)) return st->points[i].pos;
+    // More players than the stage's spawn points (P5..P8; the games' stages hold four): stand them beside
+    // the matching one, a little off its side, so they don't drop onto a rival.
+    if (st && kind == SM_POINT_SPAWN && index >= 4) {
+        const f32 wd = st->bounds.right - st->bounds.left;
+        for (s32 i = 0; i < st->npoints; i++)
+            if (st->points[i].kind == kind && st->points[i].index == (index & 3)) {
+                Vec3 p = st->points[i].pos;
+                p.x += (((index - 4) & 1) ? 0.06F : -0.06F) * wd;
+                return p;
+            }
+    }
     if (!st) return v3(0.0F, 0.0F, 0.0F);
     // No such point: spread along the collision extent, above it.
     f32 wd = st->bounds.right - st->bounds.left;

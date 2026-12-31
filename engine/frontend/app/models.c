@@ -13392,12 +13392,12 @@ static void miiverse_free(void)
 
 static void miiverse_draw(Models *m, const World *w, const MatchDesc *d, const MeshView *v)
 {
-    char names[4][48];
-    const char *np[4] = { NULL, NULL, NULL, NULL };
-    u32 col[4];
+    char names[SM4SH_MIIVERSE_PLAYERS][48];
+    const char *np[SM4SH_MIIVERSE_PLAYERS] = { NULL };
+    u32 col[SM4SH_MIIVERSE_PLAYERS];
     u64 key = 0x4D49495645525345ull;
     const SessionContent *c = m->s ? m->s->content : NULL;
-    for (s32 p = 0; p < 4; p++) {
+    for (s32 p = 0; p < SM4SH_MIIVERSE_PLAYERS; p++) {
         col[p] = ui_player_color(p);
         if (!d || !d->slot[p].active) continue;
         s32 r = c ? session_roster_find(c, d->slot[p].game, d->slot[p].kind) : -1;
@@ -13422,7 +13422,7 @@ static void miiverse_draw(Models *m, const World *w, const MatchDesc *d, const M
     }
     // a KO: the active ports' stocks went down since the last frame drawn (a rewind or a new match resets it)
     s32 stocks = 0;
-    for (s32 p = 0; p < SM_MAX_PORTS && p < 4; p++) stocks += w->rules.stocks[p];
+    for (s32 p = 0; p < SM_MAX_PORTS; p++) stocks += w->rules.stocks[p];
     if (w->tick < s_mii.last_tick) s_mii.ko = false;
     else if (stocks < s_mii.stocks) s_mii.ko = true, s_mii.ko_tick = w->tick;
     s_mii.stocks = stocks, s_mii.last_tick = w->tick;

@@ -34,17 +34,17 @@
 #pragma once
 #include "sm_world.h"
 
-#define KF_PORTS 4                 // == SESSION_MAX_PLAYERS (fsession.c asserts it)
+#define KF_PORTS 8                 // == SESSION_MAX_PLAYERS (fsession.c asserts it)
 #define KF_PREHIT_TICKS 4u         // the pose: this many World ticks before the step the killing hit landed in
 #define KF_RING_TICKS 16u          // recent ticks' fighters kept: a hit's BEFORE pose is read KF_PREHIT_TICKS back, and a rollback to a tick can have
                                    // overwritten the ring's last KF_RING_TICKS of the discarded future: this covers rollbacks up to 12 ticks deep
 #define KF_PER_PLAYER 8            // kill frames kept per attacker (its most recent)
 #define KF_SHOW_MAX 8              // kill frames the scene cycles through (the winner's most recent)
 #define KF_AFTER_TICKS 4u          // the AFTER moment: this many World ticks after the impact
-#define KF_POOL 160                // poses kept: three moments of everything the log can reference (12 candidates, 32 kills, 4 hits: 49 ticks
-                                   // at most, x3) and the final frame, 147 + 1. Poses are allocated as used (a pose is the header + its bodies)
-#define KF_PENDING 64              // AFTER captures waiting for their tick
-#define KF_BODIES 8                // fighter bodies a pose holds (every player's, partners included)
+#define KF_POOL 448                // poses kept: three moments of everything the log can reference (64 candidates, 64 kills, 8 hits: 137 ticks
+                                   // at most, x3 = 411) and the final frame, 412. Poses are allocated as used (a pose is the header + its bodies)
+#define KF_PENDING 256             // AFTER captures waiting for their tick
+#define KF_BODIES 16               // fighter bodies a pose holds (every player's, partners included)
 #define KF_TICK_FINAL 0xFFFFFFFFu  // the pool's key for the match's last frame (taken as the results open)
 // The moments of a kill frame (see the log's text above). The victory screen shows one: KF_SHOW_MOMENT (the scene's draw list carries the
 // moment's tick; $SM_KF_MOMENT=before|impact|after overrides it for trying them out: development only, see results_generic.c).

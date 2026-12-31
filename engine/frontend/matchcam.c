@@ -64,25 +64,25 @@ static u8 box_mode(const World *w, const Entity *e)
     return MCAM_BOX_FOLLOW;
 }
 
-// A fighter body's camera subject: port + 4 × its body index (each of a player's fighters has one in
+// A fighter body's camera subject: port + 8 x × its body index (each of a player's fighters has one in
 // Melee: Popo and Nana, Zelda and Sheik), -1 past the table.
 // A hybrid's bodies (research/crossgame.md §19) are one subject, its first: the active one fills it, the camera follows
 // it across a swap; its dormant bodies are none (-2).
 static s32 subject_of(const World *w, const Entity *e)
 {
-    s32 port = e->fighter.port, s = port + 4 * (s32)e->fighter.body;
+    s32 port = e->fighter.port, s = port + 8 * (s32)e->fighter.body;
     // a Classic boss (Master / Crazy Hand, no player's): its camera box frames it with the players (ftCamera_UpdateCameraBox, melee_ft_masterhand.c)
-    if (e->game == SM_GAME_MELEE && port >= 4 && port < SM_MAX_PORTS) {
+    if (e->game == SM_GAME_MELEE && port == SM_MAX_PORTS - 1) {
         const MeleeSpecials *sp = melee_specials(w, e);
         if (sp && sp->boss) return MCAM_FIGHTER_SUBJECTS - 2 + (port & 1);
     }
     // (a to-the-beat rotation's fighters likewise: research/crossgame.md §20)
-    if (port >= 0 && port < 4 && (hybrid_def(w, port) || (w->beat.on && w->beat.p[port].n >= 2))) return e->kind == SM_KIND_DORMANT ? -2 : port;
+    if (port >= 0 && port < SM_MAX_PORTS && (hybrid_def(w, port) || (w->beat.on && w->beat.p[port].n >= 2))) return e->kind == SM_KIND_DORMANT ? -2 : port;
     // another game's fighter: its port's subject, a partner's the second (its body index is its own game's: Ultimate's Pokemon
     // Trainer numbers its Pokemon 0..2, and Charizard's 2 fell past the table, so the camera framed nobody of that port); its
     // sleeping bodies are none, so they can't turn the active one's subject off
-    if (e->game != SM_GAME_MELEE && port >= 0 && port < 4) return e->kind == SM_KIND_DORMANT ? -2 : port + 4 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
-    return port >= 0 && port < 4 && s < MCAM_FIGHTER_SUBJECTS ? s : -1;
+    if (e->game != SM_GAME_MELEE && port >= 0 && port < SM_MAX_PORTS) return e->kind == SM_KIND_DORMANT ? -2 : port + 8 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
+    return port >= 0 && port < SM_MAX_PORTS && s < MCAM_FIGHTER_SUBJECTS ? s : -1;
 }
 
 // Another game's fighter in a match on a Melee, Brawl or Ultimate stage (research/crossgame.md §6.4, §22.2, §22.4): a generic camera
@@ -238,7 +238,9 @@ s32 matchcam_fighters(const World *w, const s32 *prev_state, bool first, MeleeCa
 #define MCAM_ENEMY_REACH_Y 60.0F
 #define MCAM_ENEMY_KEEP 25.0F
 #define MCAM_ENEMY_MAX 4
-#define MCAM_ENEMY_ID 32u   // subject ids: 32 + the enemy's entity index
+#define MCAM_FOREIGN_ID 0x40u   // subject ids: 64 + the other game's fighter slot (0..15), its KO 0x100 + slot
+#define MCAM_BOSS_ID 0x60u      // the Subspace boss's subject
+#define MCAM_ENEMY_ID 0x80u     // 128 + the enemy's entity index (0..63)
 static s32 enemy_subjects(MatchCam *c, const World *w, BrawlCamSubject *sub, s32 n, s32 nf, f32 k)
 {
     struct { s32 i; f32 d; BrawlCamSubject s; } pick[MCAM_ENEMY_MAX + 1];
@@ -299,7 +301,7 @@ void matchcam_reset(MatchCam *c)
 }
 
 // The other games' fighters on a Brawl, Smash 4 or Ultimate stage (the home game's feed has its own only): a generic subject each (ids
-// 16 + slot, past the home ones' 0..15), and through a KO the home game's KO subject (brawl_cam.c, ultcam.c, sm4cam.c:
+// 0x40 + slot, past the home ones' 0..31), and through a KO the foreign KO subject (brawl_cam.c, ultcam.c, sm4cam.c:
 // claims brawl.camera.ko-subject, ult.camera.ko-subject, sm4sh.camera.ko-subject): held where the fighter was lost until its revival, then easing 0.094 of the way
 // a tick to the revival point (ids 0x100 + slot). Without it the camera closed in on the others the moment a foreign fighter was
 // KO'd. Presentation only. Returns the new count.
@@ -308,8 +310,8 @@ static s32 foreign_subjects(MatchCam *c, const World *w, s32 home, BrawlCamSubje
     for (s32 i = 0; i < w->nentities && n < BCAM_MAX_SUBJECTS; i++) {
         const Entity *e = &w->entities[i];
         GenericSubject g;
-        if (e->game == home || e->kind != SM_KIND_FIGHTER || e->fighter.port < 0 || e->fighter.port > 3) continue;
-        const s32 slot = e->fighter.port + 4 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
+        if (e->game == home || e->kind != SM_KIND_FIGHTER || e->fighter.port < 0 || e->fighter.port >= SM_MAX_PORTS) continue;
+        const s32 slot = e->fighter.port + 8 * (e->fighter.role == SM_BODY_PARTNER ? 1 : 0);
         const s32 phase = generic_subject(w, e, &g);
         BrawlCamSubject *s = &sub[n++];
         const Vec2 pos = { g.pos.x, g.pos.y + g.yoff };
@@ -317,7 +319,7 @@ static s32 foreign_subjects(MatchCam *c, const World *w, s32 home, BrawlCamSubje
         MatchCamKo *k = &c->xko[slot];
         if (phase == GEN_PLAY) {
             k->ko = pos, k->rebirth = 0;
-            s->id = 16u + (u32)slot, s->pos = pos;
+            s->id = MCAM_FOREIGN_ID + (u32)slot, s->pos = pos;
         } else {
             if (!k->seen) k->ko = pos;   // (first seen already down)
             if (phase == GEN_REVIVE) {
@@ -364,7 +366,7 @@ static bool brawl_tick(MatchCam *c, const World *w)
         bool br;
         if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_BRAWL || !brawl_enemy_view(w, e, &bk, &bs, &bf, &bp, &br) || !brawl_enemy_is_boss(bk)) continue;
         BrawlCamSubject *s = &sub[n++];
-        s->id = 24u;
+        s->id = MCAM_BOSS_ID;
         s->pos = (Vec2){ bp.x, bp.y + 27.5F };
         s->left = -20.0F, s->right = 20.0F, s->top = 27.5F, s->bottom = -27.5F;
         Vec2 lo, hi;

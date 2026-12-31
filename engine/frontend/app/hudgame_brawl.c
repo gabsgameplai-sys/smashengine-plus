@@ -380,7 +380,7 @@ static void draw_hud(Draw *d, u32 k, const BrawlMenuFrames *f, const Mat43 *pare
 }
 
 // The player's colour (IfPlayer::appear: the port's, a CPU's grey 4) -> the plate's CLR0 frame (setStockMarkColor)
-static s32 color_index(const HudPlayer *p) { return p->cpu ? 4 : p->port & 3; }
+static s32 color_index(const HudPlayer *p) { return p->cpu && p->port < 4 ? 4 : p->port & 3; }   // (P5..P8 keep a port colour frame; the plate art has four + the CPU's)
 static f32 color_frame(s32 col) { return col < 4 ? 1.0F + (f32)col : 9.0F + (f32)(col - 4); }
 
 static void draw_digits(Draw *d, const PortState *s, const HudPlayer *p, u32 t)
@@ -545,8 +545,8 @@ static void brawl_hud_present(HgState *g, const World *w, const HudPlayer *p, s3
     s32 old[4];
     mesh_viewport_get(old);
     mesh_viewport(gx, gy, gw, gh, true);
-    // the layout: InfPos_TopN at frame <players> (+ 10 wide), the panel at node pos0<slot + 1> (sessions have four players at most,
-    // as the file's frames: SESSION_MAX_PLAYERS)
+    // the layout: InfPos_TopN at frame <players> (+ 10 wide), the panel at node pos0<slot + 1> (the file's frames hold two to four;
+    // five players on use the four-player frame, P5..P8 in a second row above it: shifted along the HUD camera's up axis)
     for (s32 i = 0; i < np; i++) {
         const HudPlayer *pl = &p[i];
         // a player whose staggered entrance has not begun has no panel yet: the game makes it with the fighter
@@ -578,6 +578,27 @@ static void brawl_hud_present(HgState *g, const World *w, const HudPlayer *p, s3
                 project(d.v.view_proj, &o, (Vec3){ 0, 0, 0 }, gx, gy, gw, gh, &nx, &ny);
                 const f32 per = nx - ox;
                 if (per != 0.0F) d.player.m[3][0] += hg_row_shift(pl->mpos, fabsf(bx - ax) / (f32)vw) * (f32)vw / per;
+            }
+        }
+        // P5..P8: a second row above the four-player frame's places (InfPos has only four nodes): a panel row is 11.5% of
+        // the HUD screen's height, moved along the camera's up axis (perpendicular to its view, so the panel's depth stays)
+        if (pl->port >= 4) {
+            Vec3 fw = { c->target.x - c->pos.x, c->target.y - c->pos.y, c->target.z - c->pos.z };
+            const f32 fl = sqrtf(fw.x * fw.x + fw.y * fw.y + fw.z * fw.z);
+            if (fl > 0.0F) fw.x /= fl, fw.y /= fl, fw.z /= fl;
+            Vec3 rt = { -fw.z, 0.0F, fw.x };
+            const f32 rl = sqrtf(rt.x * rt.x + rt.z * rt.z);
+            if (rl > 0.0F) rt.x /= rl, rt.z /= rl;
+            const Vec3 up = { rt.y * fw.z - rt.z * fw.y, rt.z * fw.x - rt.x * fw.z, rt.x * fw.y - rt.y * fw.x };
+            f32 ox, oy, nx, ny;
+            project(d.v.view_proj, &d.player, (Vec3){ 0, 0, 0 }, gx, gy, gw, gh, &ox, &oy);
+            Mat43 o = d.player;
+            o.m[3][0] += up.x, o.m[3][1] += up.y, o.m[3][2] += up.z;
+            project(d.v.view_proj, &o, (Vec3){ 0, 0, 0 }, gx, gy, gw, gh, &nx, &ny);
+            const f32 per = ny - oy;
+            if (fabsf(per) > 1e-6F) {
+                const f32 off = 0.115F * (f32)gh / per;
+                d.player.m[3][0] += up.x * off, d.player.m[3][1] += up.y * off, d.player.m[3][2] += up.z * off;
             }
         }
         PortState *s = &g->port[(u32)pl->port % HG_MAX_PLAYERS];

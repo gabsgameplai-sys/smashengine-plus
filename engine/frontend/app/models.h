@@ -224,7 +224,7 @@ bool models_draw_ssb64_roster(Models *m, s32 kind, s32 costume, f32 t, f32 aspec
 // refitted to the panel's aspect) and pose (the bake's ModelsBakePose), holds them a few frames, then blends into its own
 // framing, wait loop and turntable. fixed in [0, 1]: the blend held there (screenshots), < 0 by time. view NULL: off.
 // The select screen's live fighter slots: one per port, then one per port for Half n Half's second fighter (port + SESSION_MAX_PLAYERS).
-#define MODELS_CSS_SLOTS (2 * 4)
+#define MODELS_CSS_SLOTS (2 * SESSION_MAX_PLAYERS)
 
 // The pose's motion's last frame.
 f32 models_bake_length(const ModelsBake *b);

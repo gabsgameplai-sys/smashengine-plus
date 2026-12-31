@@ -33,10 +33,14 @@ void ui_move_cursor_k(MenuState *m, const PadFrame *in, s32 i, f32 k)
 u32 ui_player_color(s32 i)
 {
     static const u32 k[UI_MAX_PLAYERS] = {
-        0xFF4848E8u, // r | g<<8 | b<<16 | a<<24: (232,72,72)
-        0xFFE87848u, // (72,120,232)
-        0xFF30D0F0u, // (240,208,48)
-        0xFF58C858u, // (88,200,88)
+        0xFF4848E8u, // r | g<<8 | b<<16 | a<<24: P1 red (232,72,72)
+        0xFFE87848u, // P2 blue (72,120,232)
+        0xFF30D0F0u, // P3 yellow (240,208,48)
+        0xFF58C858u, // P4 green (88,200,88)
+        0xFF288CFFu, // P5 orange (255,140,40)
+        0xFFFFC828u, // P6 cyan (40,200,255)
+        0xFFC878FFu, // P7 pink (255,120,200)
+        0xFFFF50A0u, // P8 purple (160,80,255)
     };
-    return k[i & 3];
+    return i >= 0 && i < UI_MAX_PLAYERS ? k[i] : k[0];
 }

@@ -45,23 +45,23 @@
 #include "ui/vtrans.h"
 
 _Static_assert(sizeof(MatchSlot) == 8 + sizeof(SmInputOpts) + 4, "MatchSlot has no implicit padding");
-_Static_assert(SESSION_MAX_PLAYERS <= 4, "a camera subject and a stock line per port (four)");
+_Static_assert(SESSION_MAX_PLAYERS <= 8, "a camera subject and a stock line per port (eight)");
 _Static_assert(sizeof(MatchRot) == 20 && MATCH_ROT_MAX == SM_BEAT_FIGHTERS, "MatchRot has no implicit padding");
 _Static_assert(sizeof(MatchDesc) == 24 + (sizeof(MatchSlot) + sizeof(HybridDef)) * SESSION_MAX_PLAYERS + sizeof(BeatRule) + sizeof(MatchRot) * SESSION_MAX_PLAYERS +
                                       sizeof(VmaskRule) + 4 + 8 + sizeof(MatchCycle),   // + the pad, the pack's hash, the stage cycle
                "MatchDesc has no implicit padding");
 _Static_assert(sizeof(MatchCycle) == 32 && MATCH_CYCLE_MAX == SM_CYCLE_MAX, "MatchCycle has no implicit padding");
 _Static_assert(CSS_XG_RULES == sizeof(((MatchDesc *)0)->xg) && CSS_XG_RULES == sizeof(((MenuState *)0)->xg), "a byte per cross-game rule");
-_Static_assert(sizeof(MatchStats) == 48, "MatchStats has no implicit padding");
+_Static_assert(sizeof(MatchStats) == 48 + 5 * SESSION_MAX_PLAYERS, "MatchStats has no implicit padding");
 _Static_assert(sizeof(CpuBrain) == 16 && MSLOT_CPU < 16 && CSS_CPU_LEVEL_MAX < 16, "CpuBrain is packed; a level fits MatchSlot.flags' top bits");
-_Static_assert(sizeof(RoomState) == 24 && sizeof(StageSelState) == 5 * SESSION_MAX_PLAYERS, "room and stage select state are packed");
+_Static_assert(sizeof(RoomState) == 24 && sizeof(StageSelState) == 3 * SESSION_MAX_PLAYERS + 8, "room and stage select state are packed");
 _Static_assert(sizeof(PartyState) == 40 && sizeof(PartyState) % 8 == 0, "PartyState is packed to 8 bytes");
 _Static_assert(SESSION_MAX_THEMES <= 24, "the theme rotation's masks (PartyState.rot_allow / rot_played) hold a bit per theme");
-_Static_assert(sizeof(FsState) == 32 + sizeof(RoomState) + sizeof(StageSelState) + 8 + sizeof(PartyState) + sizeof(MenuState) + sizeof(MatchDesc) +
+_Static_assert(sizeof(FsState) == 32 + sizeof(RoomState) + sizeof(StageSelState) + 4 + SESSION_MAX_PLAYERS + 4 + sizeof(PartyState) + sizeof(MenuState) + 4 + sizeof(MatchDesc) +
                                       sizeof(MatchStats) + sizeof(CpuBrain) * SESSION_MAX_PLAYERS +
                                       sizeof(HybridDef) * SESSION_MAX_PLAYERS + sizeof(BeatRule) + sizeof(MatchRot) * SESSION_MAX_PLAYERS +
                                       sizeof(VmaskRule) + sizeof(KillLog) + sizeof(SmInputOpts) * SESSION_MAX_PLAYERS * MGAME_COUNT +
-                                      sizeof(SmInputRule) + 12 + 48 + sizeof(DayHitPlan),
+                                      sizeof(SmInputRule) + 12 + 9 * SESSION_MAX_PLAYERS + 12 + sizeof(DayHitPlan) + 4,
                "FsState has no implicit padding");
 _Static_assert(sizeof(FsState) % 8 == 0, "FsState is a multiple of 8 bytes");
 _Static_assert(KF_PORTS == SESSION_MAX_PLAYERS && KF_BODIES <= FSESSION_FIGHTER_SLOTS, "the kill frames' log has a row per player");
@@ -2161,7 +2161,10 @@ static void begin_match(FSession *s)
         else fprintf(stderr, "pve: %d of %d Subspace enemies in play: %s\n", (int)made, (int)s->pve_count, list);
     }
     // the debug boss (FSession.boss_kind): Master Hand, Crazy Hand or both, after every fighter is in play (port 7: no player owns it)
-    if (s->boss_kind && !split) {
+    const bool boss_port_used = SM_MAX_PORTS - 1 < SESSION_MAX_PLAYERS && d->slot[SM_MAX_PORTS - 1].active;
+    if (s->boss_kind && !split && boss_port_used)
+        fprintf(stderr, "boss: P%d already holds the boss's port (port %d): no boss in this match\n", (int)SM_MAX_PORTS, (int)SM_MAX_PORTS - 1);
+    if (s->boss_kind && !split && !boss_port_used) {
         s32 bk[2], nb = melee_boss_kinds(s->boss_kind, bk);
         CharId bc[2] = { 0, 0 };
         bool have = nb > 0;

@@ -778,8 +778,8 @@ static void overlay(UiDrawList *dl, const FsState *st, u32 t, f32 ux0, f32 uy0, 
             const bool win = m->place[p] == 0;
             const u32 pc = ui_player_color(p), ink = win ? ui_rgba(255, 235, 110, 255) : ui_rgba(225, 225, 240, 255);
             const f32 x = sx + cw * (f32)i + 2.0F;
-            static const char *const kPlace[4] = { "1ST", "2ND", "3RD", "4TH" };
-            const char *pl = m->place[p] < 4 ? kPlace[m->place[p]] : "-";
+            static const char *const kPlace[8] = { "1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH" };
+            const char *pl = m->place[p] < 8 ? kPlace[m->place[p]] : "-";
             char who[96], num[96];
             const char *label = V.s && V.s->content ? session_slot_label(V.s->content, &st->desc.slot[p]) : "?";
             snprintf(who, sizeof who, "%s  P%d%s  %s", pl, (int)p + 1, mslot_cpu(&st->desc.slot[p]) ? " CPU" : "", label);

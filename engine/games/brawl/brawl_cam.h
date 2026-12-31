@@ -22,7 +22,7 @@ void brawl_cam_block_from_stage(const Stage *st, const BrawlStageInfo *info, f32
 // The match's camera stage from the World; false: not a Brawl-stage match / assets without the block.
 bool brawl_cam_stage(const World *w, BrawlCamStage *out);
 
-#define BRAWL_CAM_FIGHTERS 8
+#define BRAWL_CAM_FIGHTERS 16
 typedef struct BrawlCamSlot {
     bool seen;             // the fighter has been seen
     bool up;               // the normal subject was on last tick

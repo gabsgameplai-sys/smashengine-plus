@@ -207,10 +207,14 @@ static void mark_pose(f32 m, f32 *s, f32 *tx, f32 *ty)
 // grey are approximations of the game's player colours).
 static void player_colour(const FsState *st, f32 c[4])
 {
-    static const u8 k[4][3] = { { 254, 56, 56 }, { 40, 150, 255 }, { 255, 200, 0 }, { 50, 200, 80 } };
+    static const u8 k[8][3] = {
+        { 254, 56, 56 }, { 40, 150, 255 }, { 255, 200, 0 }, { 50, 200, 80 },
+        { 255, 140, 40 }, { 40, 200, 255 }, { 255, 120, 200 }, { 160, 80, 255 },   // P5..P8: orange, cyan, pink, purple
+    };
     const s32 w = st->stats.winner;
     const bool cpu = w >= 0 && w < SESSION_MAX_PLAYERS && mslot_cpu(&st->desc.slot[w]);
-    const u8 *rgb = cpu ? (const u8[3]){ 150, 150, 150 } : k[(w < 0 ? 0 : w) & 3];
+    const s32 wi = w < 0 || w >= SESSION_MAX_PLAYERS ? 0 : w;
+    const u8 *rgb = cpu && wi < 4 ? (const u8[3]){ 150, 150, 150 } : k[wi];
     c[0] = (f32)rgb[0] / 255.0F, c[1] = (f32)rgb[1] / 255.0F, c[2] = (f32)rgb[2] / 255.0F;
 }
 

@@ -72,7 +72,8 @@ static void failsafe_tests(void)
     printf("2. the failsafe order\n");
     KillLog l;
     kf_log_reset(&l);
-    CHECK(kf_shot_at(&l, -1, 0, 0).src == KF_SRC_NONE && kf_shot_at(&l, 4, 0, 0).src == KF_SRC_NONE, "no winner: nothing");
+    CHECK(kf_shot_at(&l, -1, 0, 0).src == KF_SRC_NONE && kf_shot_at(&l, KF_PORTS, 0, 0).src == KF_SRC_NONE, "no winner: nothing");
+    CHECK(kf_shot_at(&l, 4, 0, 0).src == KF_SRC_PLAIN && kf_shot_at(&l, 7, 0, 0).src == KF_SRC_PLAIN, "P5..P8: a winner's plain pose too");
     KfShot s = kf_shot_at(&l, 0, 0, 0);
     CHECK(s.src == KF_SRC_PLAIN && s.attacker == 0 && s.tick == 0, "nothing recorded: a plain pose of the winner");
     kf_log_decided(&l, 500);

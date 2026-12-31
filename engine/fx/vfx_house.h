@@ -42,7 +42,7 @@ typedef struct VfxHouse VfxHouse;
 typedef struct VfxHouseSetup {
     u32 games;                        // bit g: game g's fighters get the house effects
     VfxHouseElement element;          // NULL: every hit is normal
-    f32 port_rgb[4][3];               // the ports' colours (shield bubbles, KO blasts)
+    f32 port_rgb[8][3];               // the ports' colours (shield bubbles, KO blasts)
     // Per game: the kinds its own effects adapter plays (bit VFXH_OWN(kind), VFXH_OWN_BUBBLE): the house leaves
     // those out for its fighters (SSB64's adapter plays its own sparks, dust, KO blasts and shields).
     u32 own[SM_GAME_COUNT];

@@ -67,7 +67,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-static const u32 kPlayerRGB[CSSV_NP] = { 0xe8413c, 0x3c78e8, 0xf0c030, 0x3cc060 };
+static const u32 kPlayerRGB[CSSV_NP] = { 0xe8413c, 0x3c78e8, 0xf0c030, 0x3cc060, 0xff8c28, 0x28c8ff, 0xff78c8, 0xa050ff };
 #define SUBDIV_MAXV 96
 // (the transition lengths, landing width, lens easing, cell gap, outlines, tint and name size: g_css_style)
 CssStyle g_css_style = { 1.8F, 0.9F, 0.12F, 26.0F, 18.0F, 0.93F, 2.0F, 1.5F, 0.22F, 0.7F, 0.12F, 1.0F };
@@ -1580,7 +1580,7 @@ static void draw_players(bool rings)
         return;
     }
     const f32 R = S.g.R;
-    static const f32 kAng[CSSV_NP] = { 3.927F, 5.498F, 2.967F, 0.175F };
+    static const f32 kAng[CSSV_NP] = { 3.927F, 5.498F, 2.967F, 0.175F, 1.309F, 4.712F, 0.873F, 2.182F };
     for (s32 i = 0; i < CSSV_NP; i++) {
         const Player *pl = &S.pl[i];
         if (!pl->active) continue;

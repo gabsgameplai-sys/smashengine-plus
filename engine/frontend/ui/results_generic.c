@@ -125,8 +125,8 @@ static void emit_box(const FsState *st, const SessionContent *c, u32 t, UiDrawLi
     }
     if (winner) uidl_text(dl, x + 3.0F, y + 3.0F, 5.0F, ui_rgba(255, 230, 90, 255), "1ST");
     else {
-        static const char *const kPlace[4] = { "1ST", "2ND", "3RD", "4TH" };
-        const char *pl = st->stats.place[p] < 4 ? kPlace[st->stats.place[p]] : "-";
+        static const char *const kPlace[8] = { "1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH" };
+        const char *pl = st->stats.place[p] < 8 ? kPlace[st->stats.place[p]] : "-";
         uidl_text(dl, x + 2.5F, y + 2.5F, 3.6F, ui_rgba(200, 200, 215, 255), pl);
     }
 }

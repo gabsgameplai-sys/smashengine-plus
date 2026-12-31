@@ -98,7 +98,10 @@ static const MagSpec kSpec[SM_GAME_COUNT] = {
 };
 
 // SSB64's ring colours (ref: ifcommon.c dIFCommonPlayerMagnifyColorsR/G/B: P1..P4, then the CPU's)
-static const u8 kSsb64Colors[5][3] = { { 0xEF, 0x0D, 0x17 }, { 0x00, 0x00, 0xFF }, { 0xFF, 0xE1, 0x00 }, { 0x00, 0xFF, 0x00 }, { 0xFF, 0xFF, 0xFF } };
+static const u8 kSsb64Colors[8][3] = {
+    { 0xEF, 0x0D, 0x17 }, { 0x00, 0x00, 0xFF }, { 0xFF, 0xE1, 0x00 }, { 0x00, 0xFF, 0x00 }, { 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0x80, 0x00 }, { 0x00, 0xC8, 0xFF }, { 0xFF, 0x80, 0xC0 }, { 0x90, 0x50, 0xFF },   // P5..P8: orange, cyan, pink, purple
+};
 
 typedef struct MagBubble {
     bool on;
@@ -146,7 +149,7 @@ static u32 ring_color(s32 game, s32 port, bool cpu, f32 dim, f32 grey)
 {
     u8 c[3];
     if (game == SM_GAME_SSB64) {
-        const u8 *k = kSsb64Colors[cpu ? 4 : port & 3];
+        const u8 *k = kSsb64Colors[cpu && port < 4 ? 4 : port >= 0 && port < 8 ? port : 4];
         c[0] = k[0], c[1] = k[1], c[2] = k[2];
     } else {
         const u32 p = ui_player_color(port);
