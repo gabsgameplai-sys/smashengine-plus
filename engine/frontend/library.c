@@ -167,8 +167,10 @@ static void save(void)
     for (s32 i = 0; i < L.n; i++) {
         const Entry *e = &L.e[i];
         if (!e->used || e->pub.external || e->from_scan) continue;
-        // (the game it was, on a comment line older builds skip: a source missing at the next start keeps its game's card)
+        // (the game it was and whether the player disabled it, on comment lines older builds skip: a source missing at the next
+        // start keeps its game's card, and a disabled one stays off across runs)
         if (e->known_game >= 0) fprintf(f, "#game\t%s\t%s\n", kManifestGameKeys[e->known_game], e->pub.path);
+        if (e->pub.disabled) fprintf(f, "#disabled\t%s\n", e->pub.path);
         fprintf(f, "%s\t%s\n", e->pub.accepted ? "accept" : "source", e->pub.path);
     }
     if (fclose(f) == 0) {
@@ -225,10 +227,15 @@ void library_init(const char *list_path, const Manifest *m)
         FILE *f = fopen(list_path, "rb");
         char line[LIB_PATH_MAX + 32];
         static char known[LIB_MAX][LIB_PATH_MAX];   // ("#game" lines: the game each saved source was)
-        s32 known_g[LIB_MAX], nknown = 0;
+        static char disabled[LIB_MAX][LIB_PATH_MAX];   // ("#disabled" lines: the sources the player turned off)
+        s32 known_g[LIB_MAX], nknown = 0, ndisabled = 0;
         while (f && fgets(line, sizeof line, f)) {
             line[strcspn(line, "\r\n")] = 0;
             char *tab = strchr(line, '\t');
+            if (!strncmp(line, "#disabled\t", 10) && ndisabled < LIB_MAX) {
+                snprintf(disabled[ndisabled++], LIB_PATH_MAX, "%s", line + 10);
+                continue;
+            }
             if (!strncmp(line, "#game\t", 6) && nknown < LIB_MAX) {
                 char *t2 = strchr(line + 6, '\t');
                 if (!t2) continue;
@@ -255,6 +262,12 @@ void library_init(const char *list_path, const Manifest *m)
             Entry *e = by_path(path);
             if (e) e->known_game = known_g[k];
         }
+        for (s32 k = 0; k < ndisabled; k++) {
+            char path[LIB_PATH_MAX];
+            normalize(disabled[k], path, sizeof path);
+            Entry *e = by_path(path);
+            if (e) e->pub.disabled = true;
+        }
     }
     // Detection now (headers only; the start-up path opens the active sources itself). A saved source that is refused
     // (or accepted although unverified) keeps an import report; one already there for the same failure is left alone.
@@ -280,11 +293,11 @@ void library_init(const char *list_path, const Manifest *m)
         touch(e);
     }
     if (learned) save();
-    // One active OK source per game: the first.
+    // One active OK source per game: the first (a source the player disabled is never active).
     for (s32 i = 0; i < L.n; i++) {
         Entry *e = &L.e[i];
-        bool first = e->pub.status == LIB_OK && e->pub.game >= 0;
-        for (s32 k = 0; k < i && first; k++) first = !(L.e[k].pub.status == LIB_OK && L.e[k].pub.game == e->pub.game);
+        bool first = e->pub.status == LIB_OK && e->pub.game >= 0 && !e->pub.disabled;
+        for (s32 k = 0; k < i && first; k++) first = !(L.e[k].pub.status == LIB_OK && L.e[k].pub.game == e->pub.game && !L.e[k].pub.disabled);
         e->pub.active = first;
     }
 }
@@ -412,6 +425,7 @@ u32 library_add(const char *path_in, char *err, size_t errlen)
     Entry *e = by_path(path);
     if (e) {
         u32 id = e->pub.id;
+        if (e->pub.disabled) e->pub.disabled = false, e->pub.status = LIB_CHECKING, e->pub.progress = -1.0F;   // (dropping it again enables it)
         // Re-check a source that wasn't usable (a key added, the drive plugged in), one only noted, or one whose file was replaced
         // at its path since it was detected (another copy dropped over it: its fingerprint, which follows the file's stat).
         bool replaced = e->pub.status == LIB_OK && e->fingerprint && e->open_path[0] && sm_cache_fingerprint_file(e->open_path) != e->fingerprint;
@@ -463,6 +477,70 @@ bool library_remove(u32 id)
     return ok;
 }
 
+bool library_set_game_disabled(s32 game, bool disabled)
+{
+    if (!L.init || game < 0 || game >= MGAME_COUNT) return false;
+    lock();
+    bool any = false, busy = false;
+    for (s32 i = 0; i < L.n; i++) {
+        Entry *e = &L.e[i];
+        if (!e->used || e->pub.game != game) continue;
+        any = true;
+        busy |= e->busy;
+    }
+    if (!any || busy) {
+        unlock();
+        return false;
+    }
+    for (s32 i = 0; i < L.n; i++) {
+        Entry *e = &L.e[i];
+        if (!e->used || e->pub.game != game) continue;
+        e->pub.disabled = disabled;
+        if (disabled) e->pub.active = false;
+        touch(e);
+    }
+    if (!disabled) {   // (the first OK source in the list becomes the game's active one again)
+        for (s32 i = 0; i < L.n; i++) {
+            Entry *e = &L.e[i];
+            if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.disabled) {
+                e->pub.active = true;
+                break;
+            }
+        }
+    }
+    unlock();
+    save();
+    // (turned back on and its game isn't open: open it in the background, its content arrives as any import's)
+    if (!disabled && !gamedata_is_open(game)) library_open_later(game);
+    return true;
+}
+
+bool library_remove_game(s32 game)
+{
+    if (!L.init || game < 0 || game >= MGAME_COUNT) return false;
+    lock();
+    bool any = false, busy = false;
+    for (s32 i = 0; i < L.n; i++) {
+        Entry *e = &L.e[i];
+        if (!e->used || e->pub.game != game) continue;
+        any = true;
+        busy |= e->busy;
+    }
+    if (!any || busy) {
+        unlock();
+        return false;
+    }
+    for (s32 i = 0; i < L.n; i++) {
+        Entry *e = &L.e[i];
+        if (!e->used || e->pub.game != game) continue;
+        e->used = false;
+        L.rev++;
+    }
+    unlock();
+    save();
+    return true;
+}
+
 
 // --- the app's API -------------------------------------------------------------------------------------
 
@@ -474,7 +552,7 @@ const char *library_active_path(s32 game)
     const char *any = NULL;
     for (s32 i = 0; i < L.n; i++) {
         const Entry *e = &L.e[i];
-        if (!e->used || e->pub.game != game || e->pub.status != LIB_OK || e->pub.external) continue;
+        if (!e->used || e->pub.game != game || e->pub.status != LIB_OK || e->pub.external || e->pub.disabled) continue;
         if (e->pub.active) return e->open_path;
         if (!any) any = e->open_path;
     }
@@ -488,11 +566,11 @@ bool library_open_later(s32 game)
     Entry *pick = NULL;
     for (s32 i = 0; i < L.n && !pick; i++) {   // (library_active_path's choice: the active one, else the first OK one)
         Entry *e = &L.e[i];
-        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external && e->pub.active) pick = e;
+        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external && !e->pub.disabled && e->pub.active) pick = e;
     }
     for (s32 i = 0; i < L.n && !pick; i++) {
         Entry *e = &L.e[i];
-        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external) pick = e;
+        if (e->used && e->pub.game == game && e->pub.status == LIB_OK && !e->pub.external && !e->pub.disabled) pick = e;
     }
     bool ok = pick && !pick->busy;
     if (ok) {
@@ -536,7 +614,7 @@ static void mark_open_locked(s32 game)
     const SessionContent *p = gamedata_part(game);
     for (s32 i = 0; i < L.n; i++) {
         Entry *e = &L.e[i];
-        if (!e->used || e->pub.game != game) continue;
+        if (!e->used || e->pub.game != game || e->pub.disabled) continue;
         bool mine = op && (!strcmp(e->open_path, op) || !strcmp(e->pub.path, op));
         if (mine) {
             e->pub.active = true;
@@ -591,6 +669,14 @@ static void job_run(LibraryJob *j)
     if (!usable || j->game < 0) return;
     lock();
     Entry *e = by_id(j->id);
+    if (e && e->pub.disabled) {   // (turned off meanwhile: detect it, but don't open or import it)
+        apply_detect(e, &j->det);
+        touch(e);
+        unlock();
+        j->status = LIB_OK;
+        j->standby = true;
+        return;
+    }
     if (e) apply_detect(e, &j->det), e->pub.status = LIB_IMPORTING, touch(e);
     unlock();
     s32 g = j->game;
@@ -736,7 +822,7 @@ bool library_pump(void)
         for (s32 i = 0; i < L.n; i++) {
             Entry *e = &L.e[i];
             struct stat st;
-            if (!e->used || e->busy || e->pub.status != LIB_MISSING || stat(e->pub.path, &st) != 0) continue;
+            if (!e->used || e->busy || e->pub.disabled || e->pub.status != LIB_MISSING || stat(e->pub.path, &st) != 0) continue;
             e->pub.status = LIB_CHECKING;
             e->pub.progress = -1.0F;
             touch(e);
@@ -819,6 +905,13 @@ static void to_entry(const Entry *e, LibraryEntry *o)
     snprintf(o->source, sizeof o->source, "%s", p->path);
     snprintf(o->hint, sizeof o->hint, "%s", p->hint);
     snprintf(o->report, sizeof o->report, "%s", p->report);
+    if (p->disabled) {
+        o->state = LIB_DISABLED;
+        if (p->game >= 0 && gamedata_is_open(p->game))
+            snprintf(o->detail, sizeof o->detail, "%s", "it stays open until the program restarts");
+        snprintf(o->hint, sizeof o->hint, "%s", "enable it to use it again");
+        return;
+    }
     switch (p->status) {
     case LIB_OK:
         o->state = p->active && p->game >= 0 && gamedata_is_open(p->game) ? LIB_READY : LIB_FOUND;

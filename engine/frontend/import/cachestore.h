@@ -19,6 +19,7 @@
 //   CS_CLEAR_IMPORTED   the game's other kinds' entries (built again on next use, as a damaged entry is); the importers' own trees
 //                       (Ultimate's extracted files, Melee's fighters JSON, ...) are kept;
 //   CS_PRUNE            the old copies (sm_cache_prune_kind: an item's entries but its newest) of bakeport, bakeport_rel, bakeport_v.
+//   CS_CLEAR_GAME       both of the game's own kinds above (portraits and imported data, extracted files included): the GAMES page's RESET.
 #pragma once
 #include <stdbool.h>
 
@@ -51,7 +52,7 @@ bool cachestore_measure(CacheUsage *u);
 // (the size they were made at): bakeport_res's ratio, kBakeSizeDisk. The portraits' other kinds don't change with the size.
 u64 cachestore_bakes_at(const CacheUsage *u, s32 game, u32 cur, u32 res);
 
-enum { CS_CLEAR_PORTRAITS, CS_CLEAR_IMPORTED, CS_PRUNE };
+enum { CS_CLEAR_PORTRAITS, CS_CLEAR_IMPORTED, CS_PRUNE, CS_CLEAR_GAME };
 typedef struct CacheFreed { u64 files, bytes, failed; } CacheFreed;
 // One of the actions above on a game (-1: every game). False: no root (nothing done). out's counts what went.
 bool cachestore_clear(s32 what, s32 game, CacheFreed *out);

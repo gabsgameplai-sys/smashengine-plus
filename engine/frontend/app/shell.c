@@ -483,6 +483,7 @@ void shell_init(Shell *sh, LocalSettings *ls)
     sh->bind_action = -1;
     sh->key_captured = -1;
     sh->dev_refocus = -1;
+    sh->games_sel = -1;
     sh->np = (FakeNowPlaying){ false, 0, "DREAM LAND", "HIROKAZU ANDO", 3 };
     sh->conn.players = ls->room_players;
     snprintf(sh->host_port, sizeof sh->host_port, "%d", (int)ls->host_port);
@@ -528,6 +529,7 @@ static void leave_page(Shell *sh)
 void shell_open(Shell *sh, ShellScreen screen)
 {
     if (!sh->open || sh->screen != screen) sh->focus = 0;
+    if (screen == SHELL_GAMES && (!sh->open || sh->screen != SHELL_GAMES)) sh->games_confirm = 0, sh->games_confirm_focus = false;
     leave_page(sh);
     sh->open = true;
     sh->screen = screen;
@@ -772,6 +774,7 @@ static const char *state_word(LibraryState s)
     case LIB_FOUND: return "FOUND";
     case LIB_BUSY: return "IMPORTING";
     case LIB_FAILED: return "FAILED";
+    case LIB_DISABLED: return "DISABLED";
     default: return "MISSING";
     }
 }
@@ -780,6 +783,10 @@ static u32 state_color(LibraryState s)
 {
     return s == LIB_READY ? C_GOOD : s == LIB_FAILED ? C_BAD : s == LIB_BUSY ? C_ACCENT : s == LIB_FOUND ? C_DIM : C_FAINT;
 }
+
+// The five games' names (cards, the selected card's line, the actions' messages) and the shell driver's card labels.
+static const char *const kGameName[MGAME_COUNT] = { "SSB64", "MELEE", "BRAWL", "SMASH 4", "ULTIMATE" };
+static const char *const kGameStop[MGAME_COUNT] = { "GAME SSB64", "GAME MELEE", "GAME BRAWL", "GAME SMASH 4", "GAME ULTIMATE" };
 
 // What each game's image can be, by ManifestGame (the drop target takes these; the hint says which).
 static const char *game_formats(s32 game)
@@ -965,9 +972,8 @@ static s32 prep_lines(s32 g, char text[2][40], f32 k[2], bool on[2])
     return n;
 }
 
-static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiRect r)
+static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiRect r, bool live)
 {
-    (void)sh;
     static const struct { const char *year; s32 media; } kInfo[] = {
         { "1999", MEDIA_N64 }, { "2001", MEDIA_GCDISC }, { "2008", MEDIA_DISC }, { "2014", MEDIA_WIIU }, { "2018", MEDIA_SWITCH },
     };
@@ -987,7 +993,7 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
             else if (ch == 'P') e[i].state = LIB_READY, e[i].navailable = e[i].nfighters > 2 ? e[i].nfighters - 2 : e[i].nfighters, snprintf(e[i].detail, sizeof e[i].detail, "%d of %d fighters in this copy", (int)e[i].navailable, (int)e[i].nfighters), e[i].hint[0] = 0;
         }
     }
-    const f32 cw = 58.0F, gap = 4.0F, ch = 140.0F, x0 = r.x + (r.w - 5.0F * cw - 4.0F * gap) * 0.5F, y = r.y + 4.0F;
+    const f32 cw = 58.0F, gap = 4.0F, ch = 126.0F, x0 = r.x + (r.w - 5.0F * cw - 4.0F * gap) * 0.5F, y = r.y + 4.0F;
     bool any_report = false, loose_report = false;
     for (s32 i = 0; i < n; i++) any_report |= e[i].report[0] != 0;
     bool drawn[5] = { false };   // (library_list puts each game's card first; its other sources, a standby or a missing copy, aren't drawn over it)
@@ -997,10 +1003,18 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
         if (drawn[g]) continue;
         drawn[g] = true;
         const f32 x = x0 + (f32)g * (cw + gap), pd = 3.0F, iw = cw - 2.0F * pd;
+        const UiRect card = { x, y, cw, ch };
+        const s32 cid = live ? stop_named(sh, card, kGameStop[g]) : -1;
+        const bool cfoc = live && focused(sh, cid);
+        if (live && ((sh->clicked && hovered(sh, card)) || (cfoc && sh->accept))) {
+            sh->games_sel = g;
+            shell_sfx(sh, UISFX_CLICK);
+        }
+        const bool sel = sh->games_sel == g;
         const bool ready = e[i].state == LIB_READY, absent = e[i].state == LIB_ABSENT;
         const u32 sc = state_color(e[i].state);
-        uidl_rect(dl, x, y, cw, ch, C_PANEL);
-        uidl_border_w(dl, x, y, cw, ch, C_FRAME, ART_T);   // (the buttons' edge colour, whatever the state)
+        uidl_rect(dl, x, y, cw, ch, sel ? C_BTN_FOCUS : C_PANEL);
+        uidl_border_w(dl, x, y, cw, ch, (sel || cfoc) ? C_ACCENT : C_FRAME, sel ? 0.55F : ART_T);   // (the buttons' edge colour, whatever the state)
         shtxt(dl, x + pd, y + 3.0F, 2.8F, C_DIM, kInfo[g].year);   // (the medium says which game it is; the year is the only label)
         // The card's lines stack up from its foot (the formats, the file, then the state and what there is to say about it), so the media
         // gets all the room between the header and the stack: the import's progress and the messages show in the same place.
@@ -1057,15 +1071,15 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
         if (e[i].report[0] && !ready) text_fit(dl, x + pd, y + ch - 6.0F, iw, 2.4F, C_DIM, "IMPORT REPORT SAVED");
         else text_fit(dl, x + pd, y + ch - 6.0F, iw, 2.4F, C_FAINT, game_formats(g));
     }
-    const f32 by = y + ch + 5.0F;
     if (loose) {
         char m[48];
         snprintf(m, sizeof m, "%d UNRECOGNISED FILE%s%s", (int)loose, loose == 1 ? "" : "S", loose_report ? " (IMPORT REPORT SAVED)" : "");
-        text_center(dl, r.x + r.w * 0.5F, by - 1.0F, 2.4F, C_BAD, m);
+        text_center(dl, r.x + r.w * 0.5F, 170.5F, 2.4F, C_BAD, m);
+    } else if (ss->netplay) {   // (a room's games are fixed when it is made or joined: netplay.h)
+        text_center(dl, r.x + r.w * 0.5F, 170.5F, 2.4F, C_DIM, "A ROOM KEEPS ITS GAMES: LEAVE IT, THEN MAKE OR JOIN ONE AGAIN");
+    } else {
+        text_center(dl, r.x + r.w * 0.5F, 170.5F, 2.4F, C_DIM, "DROP A GAME'S FILE OR FOLDER ON THE WINDOW TO ADD IT");
     }
-    if (ss->netplay) { // a room's games are fixed when it is made or joined (netplay.h)
-        text_center(dl, r.x + r.w * 0.5F, by + 4.0F, 2.4F, C_DIM, "A ROOM KEEPS ITS GAMES: LEAVE IT, THEN MAKE OR JOIN ONE AGAIN");
-    } else text_center(dl, r.x + r.w * 0.5F, by + 4.0F, 2.6F, C_DIM, "DROP A GAME'S FILE OR FOLDER ON THE WINDOW TO ADD IT");
     return any_report;
 }
 
@@ -2029,16 +2043,107 @@ static void keys_page(Shell *sh, UiDrawList *dl)
     }
 }
 
-// The games page; IMPORT REPORTS (beside BACK) once a source has an import report: the app shows their folder.
+// The selected game's card state (for the line under the cards).
+static LibraryState games_selected_state(s32 game)
+{
+    LibraryEntry le[LIBRARY_MAX];
+    const s32 n = library_list(le, LIBRARY_MAX);
+    for (s32 i = 0; i < n; i++)
+        if (le[i].game == game) return le[i].state;
+    return LIB_ABSENT;
+}
+
+// The games page: the cards (a click or A selects one), the selected game's actions (RESET: clears the data and portraits made
+// from its files; REMOVE: takes it out of the library, files untouched; DISABLE / ENABLE: keeps it out of play), their
+// confirmation box, and IMPORT REPORTS (beside BACK) once a source has an import report: the app shows their folder.
 static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
+    const s32 g = sh->games_sel >= 0 && sh->games_sel < MGAME_COUNT ? sh->games_sel : -1;
+    if (sh->games_confirm != 0 && g < 0) sh->games_confirm = 0;
+    const bool modal = sh->games_confirm != 0;
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "GAMES");
-    if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) {
-        shell_open(sh, SHELL_HOME);
-        return SHELL_ACT_NONE;
+    const bool any_report = library_panel(sh, ss, dl, (UiRect){ 0.0F, 17.0F, 320.0F, 150.0F }, !modal);
+    // The selected game's sources: any, one busy, all turned off.
+    bool any = false, busy = false, all_dis = true;
+    if (g >= 0) {
+        const s32 ns = library_count();
+        for (s32 i = 0; i < ns; i++) {
+            LibrarySource src;
+            if (!library_source_at(i, &src) || src.game != g) continue;
+            any = true;
+            if (src.status == LIB_CHECKING || src.status == LIB_IMPORTING) busy = true;
+            if (!src.disabled) all_dis = false;
+        }
     }
-    if (library_panel(sh, ss, dl, (UiRect){ 0.0F, 17.0F, 320.0F, 150.0F }) && button(sh, dl, (UiRect){ 196.0F, 5.0F, 62.0F, 9.0F }, "IMPORT REPORTS", true))
-        return SHELL_ACT_IMPORT_REPORTS;
+    if (!any) all_dis = false;
+    if (!modal) {
+        const f32 ax = 7.0F, aw = 98.0F, ag = 6.0F, ay = 151.0F, ah = 10.0F;
+        const bool can = g >= 0 && any && !busy;
+        if (button(sh, dl, (UiRect){ ax, ay, aw, ah }, "RESET", can)) sh->games_confirm = 1, sh->games_confirm_focus = true;
+        if (button(sh, dl, (UiRect){ ax + aw + ag, ay, aw, ah }, "REMOVE", can)) sh->games_confirm = 2, sh->games_confirm_focus = true;
+        if (button(sh, dl, (UiRect){ ax + 2.0F * (aw + ag), ay, aw, ah }, all_dis ? "ENABLE" : "DISABLE", can)) {
+            const bool off = !all_dis;
+            if (library_set_game_disabled(g, off)) {
+                char m[96];
+                snprintf(m, sizeof m, off ? "%s DISABLED" : "%s ENABLED", kGameName[g]);
+                shell_message(sh, m);
+            } else shell_message(sh, "CAN'T DO THAT NOW: WAIT FOR THE IMPORT TO FINISH");
+        }
+        if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) {
+            shell_open(sh, SHELL_HOME);
+            return SHELL_ACT_NONE;
+        }
+        if (any_report && button(sh, dl, (UiRect){ 196.0F, 5.0F, 62.0F, 9.0F }, "IMPORT REPORTS", true))
+            return SHELL_ACT_IMPORT_REPORTS;
+    }
+    // (the selected game's state, or how to pick one, beside the title: the bottom line is left to the shell's message)
+    if (g >= 0) {
+        char sw[32], line[80];
+        snprintf(sw, sizeof sw, "%s", ui_tr(state_word(games_selected_state(g))));
+        snprintf(line, sizeof line, "%s  -  %s", kGameName[g], sw);
+        shtxt(dl, 74.0F, 7.0F, 3.4F, C_DIM, line);
+    } else if (!ss->netplay) {
+        shtxt(dl, 74.0F, 8.0F, 2.8F, C_DIM, "SELECT A GAME CARD TO RESET, REMOVE OR DISABLE IT");
+    }
+    if (modal) {   // (drawn next frame: this frame's page stops are not counted)
+        if (sh->games_confirm_focus) sh->focus = sh->nstops, sh->focus_hidden = false, sh->games_confirm_focus = false;
+        const UiRect box = { 40.0F, 46.0F, 240.0F, 86.0F };
+        frame_rect(dl, box, C_PANEL, C_ACCENT);
+        char t1[64], t2[320];
+        if (sh->games_confirm == 1) {
+            snprintf(t1, sizeof t1, "RESET %s?", kGameName[g]);
+            snprintf(t2, sizeof t2, "DELETES THE DATA AND PORTRAITS MADE FROM THIS GAME'S FILES. THEY ARE MADE AGAIN IN THE BACKGROUND "
+                                    "WHEN NEXT NEEDED. YOUR GAME FILES ARE NOT TOUCHED.");
+        } else {
+            snprintf(t1, sizeof t1, "REMOVE %s?", kGameName[g]);
+            snprintf(t2, sizeof t2, "TAKES THIS GAME OUT OF THE LIBRARY. ITS FILES ON THIS COMPUTER ARE NOT DELETED. IF IT IS OPEN NOW, "
+                                    "IT STAYS OPEN UNTIL THE PROGRAM RESTARTS.");
+        }
+        shsub(dl, box.x + 6.0F, box.y + 6.0F, 4.4F, C_TEXT, t1);
+        wrapped(dl, box.x + 6.0F, box.y + 16.0F, box.w - 12.0F, 3.0F, C_DIM, t2, 5);
+        const UiRect cancel = { box.x + 20.0F, box.y + box.h - 16.0F, 84.0F, 10.0F };
+        const UiRect ok = { box.x + box.w - 104.0F, cancel.y, 84.0F, 10.0F };
+        const bool no = button(sh, dl, cancel, "CANCEL", true);
+        const bool yes = button(sh, dl, ok, sh->games_confirm == 1 ? "RESET" : "REMOVE", true);
+        if (no || sh->back) {
+            sh->games_confirm = 0;
+            sh->focus = g >= 0 ? g : 0;
+        } else if (yes) {
+            const s32 what = sh->games_confirm;
+            sh->games_confirm = 0;
+            sh->focus = g >= 0 ? g : 0;
+            char m[160];
+            if (what == 1) {
+                const char *why = storage_reset_game(g);
+                if (why) snprintf(m, sizeof m, "%s", why);
+                else snprintf(m, sizeof m, "RESETTING %s: ITS DATA IS MADE AGAIN IN THE BACKGROUND", kGameName[g]);
+                shell_message(sh, m);
+            } else if (library_remove_game(g)) {
+                snprintf(m, sizeof m, "%s REMOVED FROM THE LIBRARY", kGameName[g]);
+                shell_message(sh, m);
+            } else shell_message(sh, "CAN'T DO THAT NOW: WAIT FOR THE IMPORT TO FINISH");
+        }
+    }
     return SHELL_ACT_NONE;
 }
 

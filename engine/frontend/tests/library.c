@@ -380,13 +380,29 @@ static void list(void)
     CHECK(library_source_find(c, &e) && e.status == LIB_UNRECOGNIZED, "junk: %s", kLibraryStatusNames[e.status]);
     CHECK(library_source_find(a, &e) && e.game == MGAME_SSB64 && e.status == LIB_UNSUPPORTED && e.hint[0], "jp.z64: %s %s",
           kLibraryStatusNames[e.status], e.message);
+    // The GAMES page's disable: the source stays in the list and is detected, marked #disabled and loaded turned off next start
+    CHECK(library_set_game_disabled(MGAME_SM4SH, true), "disable Smash 4");
+    CHECK(library_source_find(b, &e) && e.disabled && e.game == MGAME_SM4SH && e.status == LIB_NEEDS_UPDATE, "disabled source kept");
+    CHECK(library_set_game_disabled(MGAME_SM4SH, false) && library_source_find(b, &e) && !e.disabled, "enabled again");
+    CHECK(library_set_game_disabled(MGAME_SM4SH, true), "disabled again");
     CHECK(library_remove(c), "remove");
     CHECK(library_count() == 2, "two entries left (%d)", (int)library_count());
     library_shutdown();
     // Persistence: paths only, detected again.
     library_init(lp, NULL);
     CHECK(library_count() == 2, "the list reloads (%d)", (int)library_count());
-    CHECK(library_source_at(1, &e) && e.status == LIB_NEEDS_UPDATE && strstr(e.path, "wiiu16"), "reloaded entry detected again");
+    CHECK(library_source_at(1, &e) && e.status == LIB_NEEDS_UPDATE && strstr(e.path, "wiiu16") && e.disabled,
+          "reloaded entry detected again, still disabled");
+    // The GAMES page's enable and remove: removed sources are forgotten (saved list too), another game's stay
+    CHECK(library_set_game_disabled(MGAME_SM4SH, false) && library_source_find(b, &e) && !e.disabled, "enabled after a reload");
+    CHECK(library_remove_game(MGAME_SM4SH) && library_count() == 1 && !library_source_find(b, &e), "Smash 4 removed (%d)",
+          (int)library_count());
+    CHECK(library_source_find(a, &e) && e.game == MGAME_SSB64, "SSB64 kept");
+    CHECK(!library_remove_game(MGAME_SM4SH), "nothing left to remove");
+    library_shutdown();
+    library_init(lp, NULL);
+    CHECK(library_count() == 1 && library_source_at(0, &e) && e.game == MGAME_SSB64, "the removal is saved (%d)",
+          (int)library_count());
     library_shutdown();
     // A folder that isn't a game: its games are found one level down, its non-games dropped.
     remove(lp);

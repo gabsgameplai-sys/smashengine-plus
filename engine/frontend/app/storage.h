@@ -37,3 +37,6 @@ void storage_set_size(LocalSettings *ls, s32 res);
 // The cache folder shown in the system's file browser; quiet (a headless or scripted run): only logged.
 void storage_open_folder(void);
 void storage_set_quiet(bool q);
+// The GAMES page's RESET: deletes the data, extracted files and portraits made from a game's files (CS_CLEAR_GAME; made
+// again when next needed). Runs on the page's own thread, refused as its actions are. NULL when it started, else why.
+const char *storage_reset_game(s32 game);

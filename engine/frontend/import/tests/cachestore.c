@@ -241,6 +241,33 @@ static void test_clear(void)
           (unsigned long long)u.bytes[1][CS_IMPORTED]);
 }
 
+static void test_clear_game(void)
+{
+    build();
+    CacheFreed f;
+    // RESET of one game: its portraits, data and extracted files; the other games and every non-cache file stay
+    CHECK(cachestore_clear(CS_CLEAR_GAME, 4, &f) && f.files == 3 && !f.failed, "reset ultimate %llu", (unsigned long long)f.files);
+    CHECK(!has("ultimate", "bakeport", "1/0", 31) && !has("ultimate", "assets", "mario", 32), "ultimate's portraits and data gone");
+    CHECK(!exists("ultimate/arc/fighter/mario/model.numdlb"), "ultimate's extracted files gone");
+    CHECK(has("melee", "bakeport", "3/0", 12) && has("melee", "assets", "fox", 15) && has("ssb64", "art", "0", 22), "the other games kept");
+    CHECK(exists("melee/fighters/fox.json") && exists("import_reports/melee.txt") && has("ui", "bakecells", "cells", 41), "non-cache files kept");
+    // Melee: the two bakes (old and new copy), the 2D portrait, the data and the sound; its importer's tree and the look-alike stay
+    CHECK(cachestore_clear(CS_CLEAR_GAME, 1, &f) && f.files == 6 && !f.failed, "reset melee %llu", (unsigned long long)f.files);
+    CHECK(!has("melee", "bakeport", "3/0", 12) && !has("melee", "portrait", "3/0", 14) && !has("melee", "assets", "fox", 15) &&
+          !has("melee", "sound", "bank0", 16), "melee's portraits and data gone");
+    CHECK(exists("melee/fighters/fox.json") && exists("melee/notes.smc.txt"), "the importer's tree and the look-alike kept");
+    CHECK(has("ssb64", "cellart", "0", 21) && has("ssb64", "art", "0", 22), "ssb64 kept");
+    // every game's reset
+    CHECK(cachestore_clear(CS_CLEAR_GAME, -1, &f) && f.files == 2 && !f.failed, "reset all %llu", (unsigned long long)f.files);
+    CacheUsage u;
+    CHECK(cachestore_measure(&u) && u.game_total[0] == 0 && u.game_total[2] == 0 && u.game_total[3] == 0 && u.game_total[4] == 0 &&
+          u.bytes[1][CS_PORTRAITS] == 0 && u.bytes[1][CS_IMPORTED] == 410, "every game's cache empty (melee's own files: %llu)",
+          (unsigned long long)u.bytes[1][CS_IMPORTED]);
+    CHECK(has("ui", "bakecells", "cells", 41) && has("gpu", "progset", "melee.scan", 42), "the shared entries kept");
+    CHECK(exists("themes/mine/theme.toml") && exists("playtest_notes/a/match.smrep") && exists("import_reports/melee.txt"), "the player's files kept");
+    CHECK(!cachestore_clear(CS_CLEAR_GAME, 7, &f), "no such game");
+}
+
 int main(int argc, char **argv)
 {
     snprintf(s_root, sizeof s_root, "%s", argc > 1 ? argv[1] : "test_cachestore_cache");
@@ -250,6 +277,7 @@ int main(int argc, char **argv)
     test_sizes();
     test_measure();
     test_clear();
+    test_clear_game();
     rm_tree(s_root);
     if (!s_fail) printf("uiart_cachestore: ok\n");
     return s_fail;

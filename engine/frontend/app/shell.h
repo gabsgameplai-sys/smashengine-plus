@@ -238,6 +238,9 @@ typedef struct Shell {
     bool pad_start;              // a pad's START this frame (shell_nav_start)
     s32 bind_action;             // KEY_BINDS index awaiting a key, -1
     s32 scroll;
+    // the games page (games_page): the selected game card (-1 none) and its open confirmation box (0 none, 1 RESET, 2 REMOVE)
+    s32 games_sel, games_confirm;
+    bool games_confirm_focus;    // the box just opened: the focus to its CANCEL
     // the online pages (shell_online.c)
     ShellConnect conn;
     char join_addr[SETTINGS_STR];   // the join page's host address

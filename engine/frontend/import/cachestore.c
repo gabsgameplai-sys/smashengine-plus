@@ -107,17 +107,23 @@ u64 cachestore_bakes_at(const CacheUsage *u, s32 game, u32 cur, u32 res)
     return (u64)((f64)b * (f64)kBakeSizeDisk[ir] / (f64)kBakeSizeDisk[ic] + 0.5);
 }
 
-typedef struct ClearCtx { bool portraits; CacheFreed *out; } ClearCtx;
+typedef struct ClearCtx { s32 what; CacheFreed *out; } ClearCtx;
 
 static void clear_fn(const char *path, const char *rel, u64 size, f64 mtime, void *user)
 {
     (void)mtime;
     ClearCtx *c = user;
     const char *base = strrchr(rel, '/');
-    if (!entry_file(base ? base + 1 : rel)) return;   // (only the cache's own files)
     s32 g;
     const s32 k = cachestore_classify(rel, &g);
-    if (g < 0 || (c->portraits ? k != CS_PORTRAITS : k != CS_IMPORTED)) return;
+    if (g < 0) return;
+    // (the cache's own files: an entry's .smc, or Ultimate's extracted files, which only CS_CLEAR_GAME takes)
+    const bool extracted = k == CS_EXTRACTED;
+    if (!extracted && !entry_file(base ? base + 1 : rel)) return;
+    const bool take = c->what == CS_CLEAR_PORTRAITS ? k == CS_PORTRAITS
+                    : c->what == CS_CLEAR_IMPORTED ? k == CS_IMPORTED
+                    : extracted || k == CS_PORTRAITS || k == CS_IMPORTED;
+    if (!take) return;
     if (remove(path) == 0) c->out->files++, c->out->bytes += size;
     else c->out->failed++;
 }
@@ -136,8 +142,8 @@ bool cachestore_clear(s32 what, s32 game, CacheFreed *out)
             }
             continue;
         }
-        ClearCtx c = { what == CS_CLEAR_PORTRAITS, out };
-        if (c.portraits) {   // (the portraits' kind folders alone: the rest of the game's folder isn't walked)
+        ClearCtx c = { what, out };
+        if (what == CS_CLEAR_PORTRAITS) {   // (the portraits' kind folders alone: the rest of the game's folder isn't walked)
             for (size_t i = 0; i < sizeof kPortraitKinds / sizeof *kPortraitKinds; i++) {
                 char sub[128];
                 snprintf(sub, sizeof sub, "%s/%s", kCacheGameDirs[g], kPortraitKinds[i]);

@@ -123,7 +123,7 @@ void storage_frame(bool match)
     if (job == JOB_CLEAR) {
         // the in-memory copies that name a deleted file let go of it (bakedart: its bake ids and the bakes' stamps), then the bakes
         // made again (gameprep: every phase of that game), the runner free again
-        if (what == CS_CLEAR_PORTRAITS) bakedart_forget_game(game), gameprep_rebake(game);
+        if (what == CS_CLEAR_PORTRAITS || what == CS_CLEAR_GAME) bakedart_forget_game(game), gameprep_rebake(game);
         gameprep_hold(false);
         char b[32];
         const char *who = game >= 0 ? kCacheGameNames[game] : "EVERY GAME";
@@ -131,6 +131,9 @@ void storage_frame(bool match)
         if (what == CS_PRUNE) status(false, "PRUNED: %s FREED (%llu OLD COPIES)", b, (unsigned long long)S.freed.files);
         else if (what == CS_CLEAR_PORTRAITS)
             status(false, "%s: %s OF PORTRAITS DELETED (%llu FILES). THEY ARE BEING MADE AGAIN IN THE BACKGROUND", who, b, (unsigned long long)S.freed.files);
+        else if (what == CS_CLEAR_GAME)
+            status(false, "%s: %s OF GAME DATA AND PORTRAITS DELETED (%llu FILES). THEY ARE MADE AGAIN IN THE BACKGROUND", who, b,
+                   (unsigned long long)S.freed.files);
         else status(false, "%s: %s OF GAME DATA DELETED (%llu FILES). IT IS MADE AGAIN WHEN IT IS NEXT NEEDED", who, b, (unsigned long long)S.freed.files);
         if (S.freed.failed) status(true, "%s (%llu FILES COULD NOT BE REMOVED)", S.status, (unsigned long long)S.freed.failed);
     }
@@ -220,6 +223,15 @@ static void ask(s32 what, s32 game)
         return;
     }
     S.confirm = what, S.confirm_game = game, S.focus_modal = true;
+}
+
+const char *storage_reset_game(s32 game)
+{
+    if (game < 0 || game >= CS_GAMES) return "no such game";
+    const char *why = refused(game);
+    if (why) return why;
+    if (!job_start(JOB_CLEAR, CS_CLEAR_GAME, game)) return "COULDN'T START";
+    return NULL;
 }
 
 // The size cycler's words: "MEDIUM 768: ABOUT 2.4 GB".

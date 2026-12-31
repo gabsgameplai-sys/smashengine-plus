@@ -38,6 +38,7 @@ typedef enum LibraryState {
     LIB_READY,       // open: its content is in play
     LIB_BUSY,        // an import or preparation is running (progress, detail)
     LIB_FAILED,      // the last import failed, or the copy can't be used (detail and hint say why)
+    LIB_DISABLED,    // the player turned this game's source(s) off in the GAMES page (kept in the list; not loaded)
 } LibraryState;
 
 typedef struct LibraryEntry {
@@ -94,6 +95,7 @@ typedef struct LibrarySource {
     LibraryStatus status;
     bool active;                  // this source feeds its game's content
     bool external;                // from the command line or an environment variable (not saved)
+    bool disabled;                // turned off in the GAMES page: kept in the list, never opened or imported
     bool accepted;                // the user accepted an unverified version (library_accept)
     bool overridable;             // library_accept would make it usable
     bool unverified;              // in play although its version isn't verified (accepted, or Ultimate's: always tried, with a warning)
@@ -128,6 +130,13 @@ u32 library_add(const char *path, char *err, size_t errlen);
 // Forget a source (saved list too). Its game stays open until the program restarts (a running session
 // keeps its content); another source of the same game becomes active at the next start.
 bool library_remove(u32 id);
+// The GAMES page's actions on one game (every source of it):
+//   DISABLE / ENABLE: a disabled source stays in the list and is detected, but never feeds a game, opens at
+//     start or imports. Enabling one whose game isn't open asks for it to open in the background.
+//   REMOVE: forget every source of the game (their files on disk are untouched). Refused while one is busy.
+// Both false when the game has no source or one is busy/importing.
+bool library_set_game_disabled(s32 game, bool disabled);
+bool library_remove_game(s32 game);
 // Called from library_pump (main thread) with the id of each entry that changed.
 typedef void (*LibraryListener)(void *user, u32 id);
 void library_set_listener(LibraryListener fn, void *user);
