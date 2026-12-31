@@ -1491,38 +1491,17 @@ static void side_fade_to(Shell *sh, UiDrawList *dl, s32 c0, s32 c1, s32 s0, s32 
 
 static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
-    // The mockup's launch screen: no title (SMASHENGINE is a faint label in the corner), two buttons (PLAY LOCAL / PLAY LAN, or RESUME / STOP GAME
-    // or LEAVE ROOM over a session), SETTINGS and QUIT, and the build in the bottom right corner. The devices,
-    // volume, library and theme panels (devices_panel, audio_panel, library_panel, theme_cycler) are parked.
+    // SSBU-style: large centered title at top
     ShellAction act = SHELL_ACT_NONE;
-    DaynightHeld held;   // the first night's popup (daynight.h) holds HOME's input while it is open
+    DaynightHeld held;
     const bool modal = daynight_popup_open(sh);
     if (modal) daynight_hold(sh, &held);
-    ShcreditHeld cheld;   // an attribution card's modal (shellcredits.h) holds it the same way
+    ShcreditHeld cheld;
     const bool cmodal = sh->credit_modal;
     if (cmodal) shcredit_hold(sh, &cheld);
-    sh->music_rect[2] = 0.0F;   // (audio_panel records its MUSIC slider: the popup points at it)
-    {
-        u32 lc = C_DIM;
-        f32 la = sh->label_alpha < 0.0F ? 0.0F : sh->label_alpha > 1.0F ? 1.0F : sh->label_alpha;
-        if (sh->label_size > 0.0F) lc = (lc & 0x00FFFFFFu) | ((u32)((f32)(lc >> 24) * la + 0.5F) << 24);   // (size 0: not set by the host)
-        shtxt(dl, 6.0F, 6.0F, sh->label_size > 0.0F ? sh->label_size : 3.0F, lc, "SMASHENGINE");
-    }   // (faint, top left: the build text's twin)
-    {   // the build: what a friend reads out when the room says their build differs
-        char b[64];
-        snprintf(b, sizeof b, "BUILD %s%s%s", applog_build_short() + 2, applog_git_rev()[0] ? "  REV " : "", applog_git_rev());
-        shtxt(dl, 314.0F - shtxt_w(b, 3.0F), 172.0F, 3.0F, C_DIM, b);
-    }
-    char st[200];
-    st[0] = 0;
-    if (ss->running && !ss->netplay) snprintf(st, sizeof st, "LOCAL SESSION (PAUSED UNDER THIS MENU)");
-    else if (ss->running && ss->spectating)
-        snprintf(st, sizeof st, "ROOM %s  SPECTATING%s", ss->room && ss->room[0] ? ss->room : "-",
-                 ss->seat == 1 ? " (A SEAT AT THE NEXT CHARACTER SELECT)" : ss->seat == 2 ? " (THE ROOM IS FULL)" : ss->seat == 0 ? " (ASKING FOR A SEAT)" : "");
-    else if (ss->running) snprintf(st, sizeof st, "ROOM %s  %s", ss->room && ss->room[0] ? ss->room : "-", ss->playing ? "(THE ROOM PLAYS ON)" : "");
-    if (st[0]) text_center(dl, 160.0F, 49.0F, 3.4F, C_DIM, st);
-
-    const f32 bw = 110.0F, bh = 15.0F, gap = 5.0F, bx = 160.0F - bw * 0.5F;
+    sh->music_rect[2] = 0.0F;
+    shtitle(dl, 160.0F - shtitle_w("SMASHENGINE", 8.0F) * 0.5F, 24.0F, 8.0F, C_ACCENT, "SMASHENGINE");
+    const f32 bw = 150.0F, bh = 14.0F, gap = 6.0F, bx = 160.0F - bw * 0.5F;
     f32 y = 58.0F;   // (the button block is centred on the screen: 63 units tall)
     if (ss->running) {
         if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "RESUME", !ss->netplay || ss->playing)) act = SHELL_ACT_RESUME;
