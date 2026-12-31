@@ -1,0 +1,24 @@
+# Mario (port 0) jabs Fox (port 1, 0%) once at 380 (hit at 382, hitlag to 394): a flinch on the floor (DAMAGE). From 395, the first
+# tick out of the hitlag, Fox presses aerial (A; a jab on the floor) on every other tick to 405: the first tick he can act with it (presses stop there: a later A would chain the jab, in whose stop the record's buttons read 0).
+# Final Destination, items off. (ULT-STUN)
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_stun_flinch_aerial.txt out.jsonl --ticks 480
+fighters mario fox
+stage end
+items off
+
+300 0 - -1 0
+330 0 - 0 0
+380 0 A 0 0
+382 0 - 0 0
+395 1 A 0 0
+396 1 - 0 0
+397 1 A 0 0
+398 1 - 0 0
+399 1 A 0 0
+400 1 - 0 0
+401 1 A 0 0
+402 1 - 0 0
+403 1 A 0 0
+404 1 - 0 0
+405 1 A 0 0
+406 1 - 0 0

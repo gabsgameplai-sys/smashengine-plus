@@ -1,0 +1,9 @@
+# Luigi taps B (Fireball) far from Fox: the shot's smoke at his hand and the fireball's bounce (R2-S4-ARTICLES, the 2026-12-28 playtest:
+# "neutral special has a smoke effect that's not animated").
+#   probes/cemu/run_probe.py --hidden --systrace auto --fxlog out.fx tests/sm4sh/sp_luigi_n_tap.txt out.jsonl --ticks 520
+fighters luigi fox
+stage end
+items off
+
+390 0 B 0 0
+392 0 - 0 0

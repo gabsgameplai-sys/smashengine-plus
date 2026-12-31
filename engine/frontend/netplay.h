@@ -74,7 +74,7 @@
 
 // The content rounds' exchanges: A, B, C, then the host's stage picks (picks.h: picks_encode's bytes, split in
 // chunks of up to CX_MAX_PAYLOAD - 1 bytes; the other peers send empty ones), exchanged beside A.
-#define NP_PICKS_CHUNKS 4
+#define NP_PICKS_CHUNKS 24   // (the games' picked tracks with their copies: ~8 KB for the player's 194 picks)
 #define NP_CX_PACK (3 + NP_PICKS_CHUNKS)   // the exchange in which every player says it holds the room's pack
 #define NP_CX_STAGES (4 + NP_PICKS_CHUNKS)
 
@@ -943,7 +943,222 @@
 //        the barrier closes; every match that loads runs as before (2026-12-26).
 // 0x346: VILLAGER-ART: Smash 4 Villager's Balloon Trip makes its balloons and helmet (two entities riding his ThrowN, one his HeadN; the
 //        balloons let go at the landing draw two numbers each from the gameplay RNG) (2026-12-27).
-#define NETPLAY_BUILD_ID 0x534D464E45440346ull
+// 0x347: GW-FACING: Smash 4's PostureModule facing-from-stick (sys 0x14 selector 5) ignores a stick inside +-0.125 (Mr. Game & Watch's Oil Panic no
+//        longer turns on a resting stick); VIS_SET_DEFAULT / VIS_RESET_DEFAULT set the model changers (picture state only) (2026-12-28).
+// 0x348: ENTRY-OLD + S4-ENTRY: SSB64's stock rules leave an entering fighter's ghost alone (Captain Falcon lost a stock on his first Appear
+//        tick); Smash 4's Luma idle motions loop instead of stopping on their last frame (claim sm4sh.tico.loops) (2026-12-28).
+// 0x349: S4-SPECIALS-A: Smash 4 approximate specials run their status's line 8 (Falco's Fire Bird stores its aim there) and an approximate
+//        special's kinetic type 0xD runs as itself when its status has turned the stop energy on (the Fire Bird's rush) (2026-12-28).
+// 0x34A: S4-SPECIALS-B: Smash 4 Sonic's Spring Jump once per air time (the other specials and the air jump shut until a landing); Bowser Jr.'s
+//        kart sound scripts run on his article thread (2026-12-28).
+// 0x34B: ULT-ENTRY-PROPS + ULT-ENTRY-FX: Ultimate's live entrance props: Isabelle's office, Steve's stone blocks, Greninja's Poke Ball, Pac-Man's
+//        2D card, Dr. Mario's pill stack and Palutena's gate made; Rosalina's second, model-only Luma no longer made (ult_article_entry_defs.inc) (2026-12-28).
+// 0x34C: BRAWL-LUIGI: Brawl animation flag 0x10 keeps the bones under HipN at the model's own translations (Luigi's Mario-keyed jumps,
+//        falls and damage motions: his hurtboxes, nose included, at his own lengths) (2026-12-28).
+// 0x34D: ULT-MOVES: Ultimate's sv_kinetic_energy::friction_off keeps the energy's brake (Link's, Young Link's and Toon Link's down air
+//        landing brakes by ground_brake instead of sliding at the air speed; claim ult.kinetic.friction-off) (2026-12-28).
+// 0x34E: R2-S4-ARTICLES: Smash 4 Mario's F.L.U.D.D. water is made (its shots, flight, push on the ground and in the air) and his shot's push back;
+//        the pump's motion kept for its effect scripts (2026-12-28).
+// 0x34F: PIT-ARROW + ORBITARS: Pit's and Dark Pit's down special reflects (claim sm4sh.pit.orbitar-reflect); Smash 4 Pit's and Dark Pit's Palutena Arrow starts 13.9 ahead of him and flies at 3.5667 / 3.7625 a tick, as Cemu's
+//        recording does (it was 8 ahead and 4 a tick) (claim sm4sh.pit.arrow-flight) (2026-12-28).
+// 0x350: R2-S4-YOSHIZELDA: Yoshi's Egg Roll (hop, roll, edge, air bounce) and the ground Yoshi Bomb's rise and drop run as the game's; Zelda's Farore's Wind
+//        (vanish, reappearance, the air start) too; sys 0x3E 0x16 is bound (2026-12-28; the lead renumbers at the merge).
+// 0x351: R2-S4-SPECIALS: Smash 4 sys 0xC 6 turns the body (RotN) and Fox's / Falco's up special leans along the flight, its boxes and hurtboxes with
+//        it; their end's change_motion honours its own 6 blend frames; Sm4shExt layout changed (2026-12-28).
+// 0x34C: R2-S4-SPECIALS: Smash 4 Falco's Blaster shot at 3.8 a tick (kind 31, its place and life); Wario's Bike wheelie (stick up in the drive)
+//        (2026-12-28).
+// 0x352: CEMU-AUDIO: a Smash 4 script's Loop_Rest the frame test released waits for the next wrap if it comes round again in the same update
+//        (Toon Link's full draw plays Special_N02 once a pass, not to the script's iteration guard; claim sm4sh.acmd.loop-rest-once) (2026-12-28;
+//        the lead renumbers at the merge).
+// 0x353: R2-S4-TOONGW: Smash 4's wait_loop wrap runs once a tick per thread (Toon Link's bow loop played its sound 255 times a pass); Mr. Game & Watch's Parachute falls at 0.62
+//        (claims sm4sh.acmd.wait-loop-once, sm4sh.gamewatch.parachute-fall) (2026-12-28).
+// 0x354: R3-S4-VILLAGER: Smash 4 Villager's Timber tree takes hits and falls (sm4sh_hit.c, sm4sh_weapon.c, sm4sh_match.c) (2026-12-28).
+// 0x355: R3-S4-PIT: Smash 4 Pit's and Dark Pit's Guardian Orbitars and arrow (sm4sh_damage.c, sm4sh_hit.c, sm4sh_weapon.c) (2026-12-28).
+// 0x356: R3-S4-YOSHIZELDA: Smash 4 Yoshi's own guard statuses (the Guard motion, the 11-frame minimum hold, the shield's size kept at his param:
+//        claim sm4sh.yoshi.guard-egg); Yoshi Bomb's drop sets its frame without restarting its scripts (sm4sh.yoshi.bomb-set-frame) (2026-12-28; the lead
+//        renumbers at the merge).
+// 0x357: R4-S4-LOOPS: Smash 4's is_end answers 0 at a looping motion's wrap; Wait1 .. 5, SquatWait1, DamageElec and a few specials hold at their end
+//        (claims sm4sh.msc.is-end-loop, sm4sh.motion.hold-end); Loop_Rest waits for the reported wrap (sm4sh.acmd.loop-rest-once); the sound script
+//        steps after the status main (sm4sh.audio.script-after-main); Toon Link's full-draw sound; weapons' unk_5FC8FA49 plays nothing, weapon boxes keep
+//        their hit sound, fire / electric hits add their damage tone, footsteps unflipped (sound events only) (2026-12-28; the lead renumbers at the merge).
+// 0x358: R3-ULT-LOOKS: Olimar's Pikmin out of the entrance's pull turn round only when their queue place is behind them, walk straight on when it is ahead,
+//        wait when on it, and turn round on their place before waiting facing him (claim ult.pikmin.pull-land-turn) (2026-12-28; the lead renumbers at the merge).
+// 0x359: R4-S4-TOONGW: Smash 4 Mr. Game & Watch's motion changes don't blend (his walk into his idle; claim sm4sh.gamewatch.no-blend) (2026-12-28; the lead
+//        renumbers at the merge).
+// 0x35A: R5-SND-OLD: Smash 4 sounds from the game's own code (Pac-Man's fruit cycle, Charizard's roar and rock, Wario's bike's start and its
+//        is-playing test); a partial motion runs its sound script on entity script thread 5 (Villager's watering can); the felled tree counts its
+//        trunk motion's starts in its status int 2 (claims sm4sh.pacman.fruit-sound, sm4sh.lizardon.flame-sound, sm4sh.wario.bike-sounds,
+//        sm4sh.murabito.tree-chop) (2026-12-28; the lead renumbers at the merge).
+// 0x35B: PT-S4-STATE: Smash 4's approximate ground specials out of a dash start at rest (Mario's Cape, Kirby's Hammer; claim
+//        sm4sh.kinetic.special-ground-dash-stop) (2026-12-28; the lead renumbers at the merge).
+// 0x35C: R5-S4-MOVES: Smash 4's rapid jab rebound and twice-a-tick loop check, a fighter's own stop holds its command lives, looping ground scripts stop
+//        plainly, relative waits after absolute ones drop their overshoot, MSC scripts opening on a relative wait lead the motion, Fire Bird's hold
+//        turns at once, Wario follows his bike's wheelie on its tick, Mr. Game & Watch's Rescue and Parachute articles (2026-12-28; the lead renumbers
+//        at the merge).
+// 0x35D: EXT-GETUP: Melee's get-up attack (DownAttackU / DownAttackD, out of DownBound and DownWait), and the jab reset
+//        (DownDamage) lifting the fighter with Damage's physics and landing it back instead of floating into Fall
+//        (2026-12-28; the lead renumbers at the merge).
+// 0x35E: EXT-THROW-OLD: Melee's Kirby up throw keeps both fighters out of the blast zones (x2219_b2) and the stock rules leave the top's
+//        KO to the game (x2222_b3 for the frozen and Jigglypuff's shield break); an airborne throw's landing runs its animation callback and
+//        steps the thrown fighter (claims melee.throw.kirby-hi-no-blast, melee.throw.aerial-landing) (2026-12-28; the lead renumbers at the merge).
+// 0x35F: EXT-THROW-NEW: Smash 4's carrying throws run the common ThrowKirby status (Kirby's forward, back and up throws, Meta Knight's and Charizard's
+//        up throws leave the ground with the victim; claim sm4sh.throw.kirby-status), the top of the blast zone kills only a fighter flung up by a hit
+//        (claim sm4sh.dead.up-damage) (2026-12-28; the lead renumbers at the merge).
+// 0x360: EXT-SHIELDGRAB: Ultimate's attack press with the guard button held is the grab command (shield + A grabs out of a guard, from Wait,
+//        out of a dash, Samus's air lasso in the air; claim ult.input.shield-attack-catch) (2026-12-28; the lead renumbers at the merge).
+// 0x361: EXT-LEDGE: Ultimate's status pres set their ledge check kind (K. Rool's Propellerpack catches the ledge on the way up), a status-set gravity
+//        limit cuts a faster fall, and the super jump's climb turns toward the stick for every fighter (2026-12-28; the lead renumbers at the merge).
+// 0x362: R4-LUMA: Rosalina's Luma's follow place: Smash 4's floats 6.7 in front and 5.4 up by the follow law it now shares with Ultimate's
+//        (sm_companion_follow_law; Sm4shExt grows its follow fields), its drop, shield, turn clip and entrance path; Ultimate's entrance path, crouch,
+//        shield, turn and turn dash (sm4sh_tico.c, ult_tico.c) (2026-12-28; the lead renumbers at the merge).
+// 0x363: R4-S4-VILLAGER: Smash 4 Villager's felled tree (its fall, bound and lying, the wood item, hits on articles made general), the stop-change
+//        creep, Balloon Trip's flap (y only), the balloons' status 2 and count, the slingshot's held shot (2026-12-28; the lead renumbers at the merge).
+// 0x364: R4-S4-PIT: Smash 4 Pit's arrow by its charge (vl group 19), the orbitars' break end, rapid-jab drain and reflect life; flinchless
+//        weight-set pushes' weight term; RunBrake's speed without the push; weapons' hit-sound types (2026-12-28; the lead renumbers at the merge).
+// 0x365: R6-S4-UPB: Smash 4's up specials started in the air: the stick's diagonal up gives the up special, the turnaround keeps the speed, the
+//        super jump's air types (0x41 / 0x42) and its climb's turn, the teleports' start and travel turn, a status's cliff check off / set this tick
+//        (2026-12-28; the lead renumbers at the merge).
+// 0x366: R6-S4-FOXPIKA: Smash 4 Pikachu's Thunder Jolt is the game's two balls (the air one falling at 58 degrees, the one that runs along the stage;
+//        claims sm4sh.pikachu.jolt-*), Fox's / Falco's / Pit's side taunt plays its side-less animation (claim sm4sh.anim.appeal-stage-group)
+//        (2026-12-28; the lead renumbers at the merge; release is at 0x364).
+// 0x367: R6-S4-DKKIRBY: Smash 4's dash into a forward smash or side special drops the control energy's x (Donkey Kong's Headbutt from a dash),
+//        a special's air kinetic set again each tick keeps its motion step (his air Headbutt), GroundModule::is_touch's floor and ceiling bits,
+//        Kirby's Hammer Flip motions (2026-12-28; the lead renumbers at the merge).
+// 0x368: R6-S4-YOSHI: Smash 4 Yoshi: the air Yoshi Bomb drops on to the floor, each air Egg Throw rises half the last and makes its own egg,
+//        the Egg Roll turns round by the stick and stops a tick at the floor's end on a short pass, the air roll keeps a slower speed, a hit on
+//        Egg Lay's egg deals 0.66 and shortens it, sound scripts' IS_RANDOM is one in n (2026-12-28; the lead renumbers at the merge).
+// 0x369: R7-S4-LANDSPEC: Smash 4 specials landed in: an inherited motion's script catch-up keeps its wait debt, the inherit keeps the charge's
+//        transient sound, MotionModule 0xB reads 0 on a status's first tick; Sheik's, Zero Suit Samus's and Diddy Kong's specials once per air
+//        time (G35); Brawl Zero Suit Samus's Flip Jump once a flight (2026-12-28; the lead renumbers at the merge).
+// 0x36A: R7-S4-NESSLUCAS: Smash 4 Ness's up / down smash yo-yo (a joint-rider article on his ThrowN, its boxes and launch direction), a
+//        freezing hit's Ice / IceJump (PK Freeze; air frames counted through its stop), PK Freeze gone on its hit (2026-12-28; the lead
+//        renumbers at the merge).
+// 0x36B: R7-S4-PEACHZELDA: Smash 4's Peach cycles her forward smash's weapon (club, racket, pan; claim sm4sh.peach.fsmash-cycle), Sheik's Burst
+//        Grenade is made, thrown, pulled and bursts (claim sm4sh.sheik.grenade) and her ground side special stands still (sm4sh.sheik.grenade-stand)
+//        (2026-12-28; the lead renumbers at the merge).
+// 0x36C: R7-S4-OLIDIDDY: Smash 4 Diddy's Rocketbarrel charged in the air (the 0.5 hop, half gravity); Olimar's latched Pikmin knocked off by
+//        others' hitboxes and placed on the victim's body, waiting out the victim's own hit's stop; the Pikmin's follow starts, walks back and
+//        turns and their waits; a smash's charge held through a stop (2026-12-28; the lead renumbers at the merge).
+// 0x36D: R7-S4-ROBTOON: Smash 4's R.O.B.: Arm Rotor's upper-body spin (his hurtboxes and arm boxes), the Gyro's fire motion and the Gyro item
+//        it makes (2026-12-29; the lead renumbers at the merge).
+// 0x36E: R6-S4-SAMUS: Smash 4 Samus's Screw Attack from the ground leaves the floor on frame 5 with the climb the ground frames held back (claim
+//        sm4sh.samus.screw-liftoff), her Charge Shot's held ball carries the charge (claim sm4sh.samus.cshot-glow), the air grab's beam is a
+//        counted prop (article 9) (2026-12-28; the lead renumbers at the merge).
+// 0x36F: a Smash 4 weapon another game's fighter reflected reads no Smash 4 fields from it (sm4sh_fp: size 1, the rest 0), and Pikachu's
+//        Thunder Jolt reflected that way keeps running on the stage (xgame_defend crashed on brawl:wolf) (2026-12-29).
+// 0x370: R7-S4-PACMEGA: Smash 4: other fighters bounce on Pac-Man's trampoline (0xC9 / 0xCA, then Fall), his hydrant's water asks its
+//        code effects (2026-12-28; the lead renumbers at the merge).
+// 0x371: R7-S4-DUCKSHULK: Smash 4 Duck Hunt's second side press shoots the clay (claim sm4sh.duckhunt.clay-side-press), the gunman's sprite and
+//        the can's spin kept by the sim (presentation fields); Shulk's ground Air Slash rises (claim sm4sh.shulk.hi-ground-rise) and the Monado
+//        Arts sounds; Greninja's Shadow Sneak keeps its status lengths (2026-12-28; the lead renumbers at the merge).
+// 0x372: R7-S4-COUNTER: Smash 4's counters (Ike, Palutena, Greninja's Substitute, Shulk's Vision and its slow), Falco's Reflector on its joint,
+//        PSI Magnet's absorb end, hum, heal sound and effects, the capes' reverse hit (turn, hold, push; Sm4shExt grows reverse_turn)
+//        (2026-12-28; the lead renumbers at the merge).
+// 0x373: R7-S4-THROWS: Smash 4 throws: the thrown fighter let go with its HipN on ThrowN (claim sm4sh.grab.throw-release-hip), Throw_Specifier's
+//        FacingRestrict 4 (claim sm4sh.hit.throw-lr), R.O.B.'s up-throw lift, Mewtwo's forward-throw Shadow Balls, Falco's throw lasers, rate-1 throws, Dr. Mario's throw damage
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x374: R7-S4-VICTIM: Smash 4's victim states: sleep (FuraSleep*), bury (Bury / BuryWait / BuryJump), the sleep / bury / paralyze boxes'
+//        weight 100, the flower's damage over time, the paralysis length by knockback; Sm4shExt grew (2026-12-29; the lead renumbers at the merge).
+// 0x375: R7-S4-INPUT: the 2026-12-28 playtest's input and fall notes: Smash 4's Turn into a due dash and RunBrake's teeter, the air Falcon Dive
+//        without gravity and the Falcon Kick's end on the stop energy, Bayonetta's twist jump back / air up-diagonal commands / air Afterburner
+//        Kick on its motion, Peach's float from the ground again and her air back and up turnip throws; Brawl Peach's float-used bit cleared on landing.
+// 0x376: R7-MATCH: the idle animations as the games pick them: Smash 4 draws over the fighter's own table (fighter_param_vl group 1) at
+//        Wait1's end, and Smash 4 and Ultimate go back to the plain wait after a variant (claims sm4sh.rng.wait-motion,
+//        ult.rng.wait-after-variant) (2026-12-29; the lead renumbers at the merge).
+// 0x377: CSS-CURSOR: the select screen's cursor slows over its own Mii's loadout boxes (CssTune.mii_slow, 0.5; ui/css.c mii_over)
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x379: R7-S4-GW: Smash 4 Mr. Game & Watch's Parachute and bucket end only by their own mains, their motions wrap, the Parachute's head
+//        and hands after the init's air Fall (claim sm4sh.gamewatch.own-end) (2026-12-29; the lead renumbers at the merge).
+// 0x37A: R7-S4-MEWMARTH: Smash 4 Mewtwo's Shadow Ball ported (held on the hand's path, the charge's speed / boxes / life, the weave, his push back,
+//        the blast zone), Dancing Blade's third and fourth slashes moving by their motion (Marth, Lucina) and a new dance after a dropped chain,
+//        Falco's ground Blaster shot from his gun; Sm4shWeaponDef grew (2026-12-29; the lead renumbers at the merge).
+// 0x37B: R7-S4-FALCJIGG: Smash 4 Jigglypuff's Rollout spin, roll carry and air fall, her air Pound's lunge (Sm4shMscWork grew), the ground
+//        TransN y kept in the pose (Bowser's up smash), a KO ending a capture hold, Jigglypuff's air SpecialAirN animation (2026-12-29).
+// 0x37C: R7-S4-ZARDLUC: Smash 4 Charizard's Flare Blitz (the recoil, the blown-back status and its blast, the landing's slide) and
+//        Lucario's Force Palm blast (articles of kind S4ART_BLAST), self-damage (claims sm4sh.lizardon.blitz-recoil, sm4sh.lucario.force-palm-blast)
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x37D: R7-S4-WFTPALU: Smash 4 Robin's Arcfire turns into the pillar on the fighter it hits (claim sm4sh.reflet.arcfire-hit), his thrown sword's
+//        tick count for its spin, Palutena hidden through Warp, each status-script effect request its own handle (claim
+//        sm4sh.fx.msc-handle-per-request) (2026-12-29; the lead renumbers at the merge).
+// 0x37E: R7-S4-SONICROSA: Smash 4 Sonic's Spin Dash turn, hop steering and jump, Spin Charge's mash and release, the spring bounce
+//        (status 0xCA), the status floats 8 .. 31 cleared by init_settings; Rosalina's Launch Star kinetics and the Luma's attack restart;
+//        Sm4shMscWork grew (2026-12-29; the lead renumbers at the merge).
+// 0x37F: R8-S4-GRENINJA: Smash 4 Greninja's Water Shuriken as an MSC article (charge, shot by its length, the full one's multi-hit) and Shadow
+//        Sneak's ground hold (the strike at B's release, the travel by the hold, the teleport); the shuriken's generate and shot ticks (2026-12-29;
+//        the lead renumbers at the merge).
+// 0x380: R8-S4-PACFRUIT: Pac-Man's Bonus Fruit as Smash 4 items (his hold's natives make, hold, throw and put away the fruit; flights,
+//        bounces, boxes, hits, pickup by others; claims sm4sh.pacman.fruit-*); a thrown fruit's knockback leaves out the thrown item's 0.8
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x381: R8-S4-ITEMFX: Smash 4's Banana Peel (Diddy Kong's down special: the peel item, Slip / SlipDamage, its pick-up), R.O.B.'s lying Gyro
+//        as a match item (its box, pick-up, throw, loss), the ground flinch's hitstun cancel, Sheik's grenade wire and the items' effect clock
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x382: R8-S4-MOVEFIX: Smash 4's motion energy after the MSC resets it steps from TransN 0, and a speed the MSC sets is kept with the next
+//        steps added (Shulk's second Air Slash; claim sm4sh.kinetic.motion-code-reset; Sm4shEnergy grows mflags) (2026-12-29; the lead renumbers
+//        at the merge).
+// 0x383: CSS-PICKS: the select screen's picked music (data/picks.toml `tracks`; FRONTEND §3.12 "Picked tracks on the select screen"):
+//        the host's picks carry them with their copies in the other games (picks_encode | 0x08, NP_PICKS_CHUNKS 4 -> 24), the
+//        content table v26 (SessionContent.css_picks), party_css_pick's draw (2026-12-29; the lead renumbers at the merge).
+// 0x384: R7-S4-FXMODEL: Smash 4's smash charges pose the fighter (and its hurtboxes) by the *Charge clips instead of the start motion's
+//        frozen frame (claim sm4sh.smash.hold-motion corrected; sm4sh_skel.c sm4sh_pose_local) (2026-12-29; the lead renumbers at the merge).
+// 0x385: R7-S4-MINIFIX: Smash 4 Villager's Pocket stays empty after a release (the release's 0x3F0 stores nothing), so a later B opens it again;
+//        his axe stays through Timber's chop hit (0x173 -> 0x174 keeps the model changers); the Luma's FollowWaitTurn after a turn
+//        (claim sm4sh.tico.wait-turn) (2026-12-29; the lead renumbers at the merge).
+// 0x386: R8-S4-THROWAFTER: Smash 4's throws: the launch's hitlag by Throw_Specifier's words 9 / 14, the script boxes' stops in a throw, the thrown
+//        fighter held in ThrowN's orientation, ThrowKirby's floor contact, the Mii Gunner's throw shots (claims sm4sh.throw.hitlag,
+//        sm4sh.grab.throw-hit-stop, sm4sh.grab.thrown-link; Sm4shExt grows throw_nolag / throw_hitlag) (2026-12-29; the lead renumbers at the merge).
+// 0x387: R8-S4-REFLECT: Smash 4 Ness's bat and Lucas's stick reflect in forward smash (claim sm4sh.pk.bat-reflector), a reflected
+//        weapon's hit in its spawner's stale queue and the hitting use's own entries taking no place (claim sm4sh.stale.reflected-spawner)
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x388: R9-S4-PIKMIN: Smash 4: Olimar's Pikmin line trails him in the air, falls off edges and jumps back, starts on the follow state's
+//        delay, and is not made anew at his rebirth; Sm4shExt and Sm4shWeaponExt layouts changed (2026-12-29; the lead renumbers at the merge).
+// 0x389: R9-S4-ITEMPICK: Smash 4's item past the blast line takes its lost state for a tick before it goes, and an item's lost motion runs
+//        its sound thread from frame -1 (claim sm4sh.fx.item-lost-poof) (2026-12-29; the lead renumbers at the merge).
+// 0x38A: R7-S4-CLOUDCORBAYO: Smash 4: Cloud's Limit buffs (vl group 16), gauge handle let go, the Blade Beam's wave article and Cross Slash
+//        standing still; Corrin's Dragon Lunge sticking to floors and walls; Bayonetta's Climax hold loop, Climax shots and rapid jab speed;
+//        Sm4shWeaponExt (limb_lag) and Sm4shMscWork (lunge_x) layouts changed (2026-12-29; the lead renumbers at the merge).
+// 0x38B: MATCH-PICKS: the games' picked tracks move from the select screen to the match: by day a coin between the stage's game music
+//        and its game's picks (PARTY_TRACK_PICK; party_music_pick's day side), the select screen's draw gone; content table v27
+//        (SessionCssTrack.list) (2026-12-29; the lead renumbers at the merge).
+// 0x38C: R10-S4-EDGESLIDE: Smash 4: a damage slide runs off a floor's end from 0.9 a frame (was 1.0); LandingFallSpecial stops at it;
+//        a Walk with the stick held leaves it as the Run does; FallSpecial's drift scaled by instance float 1; LandingAttackAir carries
+//        the landing's speed without its TransN (2026-12-29; the lead renumbers at the merge).
+// 0x38D: ULT-STUN: Ultimate's enable_transition_term_group_ex on a single term lifts its forbid and turns it on only if it is on underneath (UltExt.term_masked; a tumble's air dodge waits for
+//        damage_fly_escape_frame, claim ult.damage.hitstun-cancel), and an SDI flick up in a floor flinch's stop keeps the victim on the floor
+//        (claim ult.hit.sdi), the DI reads the first frame out's stick (claim ult.hit.di) (2026-12-29; the lead renumbers at the merge).
+// 0x38E: R10-S4-PIKMIN2: Smash 4: Olimar's line falls and dies after his KO (statuses 31 / 30, AirDeath) and keeps its facing in the air;
+//        the line's gaps under a slow walk; TurnDash's brake; the hit-tick jostle depth step; the Pikmin catch's half speed
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x38F: R10-S4-THROWROOT: Smash 4: a motion moves its fighter by TransN only when the executable's motion table marks it to (claim
+//        sm4sh.kinetic.motion-move-flag; Sm4shMotionDef grows no_move) (2026-12-29; the lead renumbers at the merge).
+// 0x390: PT-ENTRY64: the shared match start: a mixed match's GO waits for every entrance (World.countdown_at, GameModule.entering);
+//        SSB64's countdown at 240 and its entrance schedule trimmed (divergence ssb64.start.short-countdown; World.countdown_own)
+//        (2026-12-29; the lead renumbers at the merge).
+// 0x391: PT-MUSICFIX: a Melee stage whose match's first fighter is another game's emits Melee's stage music event (MELEE_EV_BGM)
+//        itself on tick 0 (melee_sfx_bgm_stage: one cosmetic roll more) (2026-12-29; the lead renumbers at the merge).
+// 0x392: PT-ENTRY64b: a mixed match keeps the stage game's own GO; every entrance begins together (World.entry_together) and one
+//        longer than the time to GO is pre-rolled before the first shown tick (no countdown_at shift of GO) (2026-12-29; the lead
+//        renumbers at the merge).
+// 0x393: PT-SKIPRESULTS: START leaves a decided match for the character select from the GAME! window's first tick through the whole
+//        victory screen (fsession.c start_leaves; RESULTS_GENERIC_START_TICK 0, was 90) (2026-12-29; the lead renumbers at the merge).
+// 0x394: PT-XTHROW64: across games the victim enters its own game's thrown state when the throw starts (XgRules.thrown); SSB64 Kirby's
+//        forward throw holds through ThrowF/ThrowFFall/ThrowFLanding and sets is_ignore_dead (SSB64Ext grows is_ignore_dead); a
+//        Melee victim released by another game's throw is placed airborne (2026-12-29; the lead renumbers at the merge).
+// 0x395: R10-S4-FIGHTLEFT: Smash 4: Greninja's Shadow Sneak held in the air, past 90 ticks, stick back and at the stage's edge; Pac-Man's fruit
+//        in hand at a motion change, reflected, the Bell's paralysis, not picked up by him; the Banana Peel's thrown damage; Mega Man's Charge
+//        Shot by the smash charge and his buster arm in the forward smash, not the back / forward / down air (2026-12-29; the lead renumbers at
+//        the merge).
+// 0x396: PT-ULTLUIGI (2026-12-28).
+// 0x397: NIGHT-PACK: the HELLO's byte 6 and a spectator's HELLO byte 9 carry HS_FLAG_NIGHT_PACK; a room stays at day (and leaves a night-only
+//        theme for the first day theme) while a seated player or a spectator lacks the night pack ("The night pack" below) (2026-12-30).
+// 0x398: THEME-SWITCH: the host's theme pick and day / night arriving from LOADING to a match's end are held to the results
+// (RoomState.theme_req, night_req); going to day on a night-only theme moves the room to its first day theme at once (party_night_set,
+// party_day_theme: the host's first theme, else the Default; NIGHT-PACK's netplay rule uses the same and still gives it back).
+// 0x399: PT-MISC: Brawl: Sonic's specials refused in the air while his Spring Jump's LA-Bit 61 is up, Game & Watch's up special while Fire's
+//        LA-Bit 62 is up (2026-12-30; the lead renumbers at the merge).
+// 0x39A: S4-TURN: Smash 4: a mirroring fighter's turn shows its new motion's pose at once, no blend from the pose drawn at the other facing
+//        (its hurtboxes come from the pose) (2026-12-30; the lead renumbers at the merge).
+// 0x39B: ULT-LS: the Link bomb blast clears the thrown bomb's hit records; the Links keep the shield on the back while holding an item (2026-12-30).
+#define NETPLAY_BUILD_ID 0x534D464E4544039Bull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.
@@ -1034,6 +1249,9 @@ typedef struct NetplayConfig {
     // none: the content round carries it and the host sends the pack to the players that lack it before the room plays.
     struct PackStore *packs;
     u64 pack_hash;
+    // This machine lacks the night pack (sm_path.h; the app: !sm_night_pack()). Its HELLO says so (HS_FLAG_NIGHT_PACK clear), as a
+    // spectator's HELLO does, and the room stays at day while it is in it ("The night pack" below). A test sets it per peer.
+    bool no_night_pack;
 } NetplayConfig;
 
 #define NP_PING_RING 256
@@ -1047,6 +1265,7 @@ enum { NP_XFER_NONE, NP_XFER_SNAP, NP_XFER_CONTENT, NP_XFER_PACK };
 typedef struct NpSpecOut {
     bool active;
     u8 codecs;                 // what it decodes (its HELLO)
+    u8 flags;                  // its HELLO's HS_FLAG_* (HS_FLAG_NIGHT_PACK: it has the night pack)
     u64 heard_ms, info_ms, feed_ms, fed_thru;
     // the transfer
     AssetSender *tx;
@@ -1266,6 +1485,14 @@ typedef struct Netplay {
     // is answered again with the same lane)
     struct NpGrant { bool active, stamped; u8 lane; u64 stamped_tick; } grant[NET_MAX_SPECS];
     u8 night_req;                    // host: the room's day / night asked for and not yet stamped (0 none, 1 day, 2 night); netplay_request_night
+    // host: the night pack in the room ("The night pack" below). night_want: the host's chosen mode (-1 not yet: the room's seeded
+    // value); night_lane_set / night_lane_lack: lanes a seat grant gave a spectator, and which of those lack the pack (the others'
+    // come from the HELLO); night_sent: the tick its last night frame went out at (one in flight); night_theme_back: the night-only
+    // theme the room was on when someone without the pack made it day (+1; 0 none), night_theme_day: the day theme it went to.
+    s8 night_want;
+    u8 night_lane_set, night_lane_lack;
+    u64 night_sent, night_theme_sent;
+    u8 night_theme_back, night_theme_day;
     u8 theme_req;                    // host: the room's theme picked in the shell's list and not yet stamped (0 none, else content theme + 1); netplay_request_theme
     // The players' input options (sm_inopts.h, research/ui/controls_plan.md §2): this stream's player's profile resolved per game
     // (netplay_set_input_opts) and, the host's, the room's rules over them (netplay_set_input_rule), stamped as system frames
@@ -1407,7 +1634,8 @@ void netplay_request_seat(Netplay *np);
 // at that tick. False (nothing asked) from a peer that isn't the host.
 bool netplay_request_night(Netplay *np, bool night);
 // The host picked the room's theme (content theme index) in the shell's theme list: stamped as a PAD_SYS_THEME frame on the host's
-// stream at the next tick outside a match; every peer's room changes to it there (party_theme_select). False: not the host.
+// stream at the next tick outside a match; every peer's room changes to it there (party_theme_select), or at the results when it
+// lands in LOADING (RoomState.theme_req). False: not the host.
 bool netplay_request_theme(Netplay *np, s32 theme);
 // The host's theme rotation (ship plan "Day and night mode"; PartyState.rot_*): the themes the room may move to at a match's end (bit
 // per content theme) and repeat (stay on one) or shuffle. Stamped as PAD_SYS_THEMES frames on the host's stream outside matches and
@@ -1424,5 +1652,13 @@ bool netplay_set_input_opts(Netplay *np, const SmInputOpts want[MGAME_COUNT]);
 bool netplay_set_input_rule(Netplay *np, const SmInputRule *want);
 // The host's request not yet stamped (true, *night set), for the shell to show the choice at once.
 bool netplay_night_pending(const Netplay *np, bool *night);
+// The night pack (sm_path.h; FRONTEND §3.10 "The night pack"). Every peer's HELLO says whether it has it (HS_FLAG_NIGHT_PACK; a
+// spectator's HELLO too, and a seat grant carries the spectator's to its lane). The rule, the host's alone: while a seated player
+// (a lane present in the room or granted a seat) or a spectator lacks it, the room is at DAY; the host's choice (netplay_request_night)
+// is kept and applies again once they leave. The host stamps the change as its ordinary night frame (PAD_SYS_NIGHT on stream 0) at
+// the next tick outside a match and a barrier, so every peer and spectator changes at the same tick. A night-only theme the room is
+// on then goes to the host's first day theme the same way (PAD_SYS_THEME), and back when night returns (unless the host picked
+// another theme in between). True on the host while someone lacks it, with who in `who` ("NIGHT: P3 HAS NO NIGHT PACK").
+bool netplay_night_blocked(const Netplay *np, char *who, size_t n);
 // NP_LOOP: a datagram for this machine (the test's router calls it).
 void netplay_deliver(Netplay *np, const u8 *buf, u32 len);

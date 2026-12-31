@@ -67,6 +67,11 @@ void ult_sound_landing(World *w, Entity *e);
 void ult_sound_stop_all(World *w, Entity *e);
 // Every frame: the tumble's blowaway sound (se_common_blowaway_s .. ll) once its flight reaches the size's distance (ult_sound.c).
 void ult_sound_blowaway(World *w, Entity *e);
+// Every frame: Luigi's plunger's shot and floor sounds in his ground grabs; at a catch its hit sound (ult_sound.c; claim ult.luigi.plunger-sounds).
+void ult_sound_luigi_plunger(World *w, Entity *e);
+void ult_sound_luigi_catch(World *w, Entity *e);
+// Every frame, before the limbo's act: the Pokemon Trainer's ball and change sounds on his Pokemon's change (ult_sound.c; divergence ult.ptrainer.trainer-sounds).
+void ult_sound_ptrainer(World *w, Entity *e);
 // ATTACK's sound fields (arguments 34, 35: level, attribute) kept on the hitbox: Hitbox.sound = the
 // attribute | the level << 8 (Hitbox.element stays the element: Ultimate's is its collision attr).
 struct Hitbox;

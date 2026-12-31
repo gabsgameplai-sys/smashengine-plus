@@ -1,0 +1,18 @@
+# R8-S4-ITEMFX: R.O.B.'s Gyro (sp_robot_lw_fire_mid's fire), left to spin out and lie on the floor; Fox walks to it, picks it up (A) and
+# throws it back toward R.O.B. (A with the stick tilted toward him).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_robot_lw_pick.txt out.jsonl --ticks 900
+fighters robot fox
+stage end
+items freq 0
+
+380 0 B 0 -1
+383 0 - 0 0
+420 0 B 0 0
+423 0 - 0 0
+610 1 - -0.5 0
+669 1 - 0 0
+672 1 A 0 0
+673 1 - 0 0
+698 1 - -0.4 0
+700 1 A -0.4 0
+701 1 - 0 0

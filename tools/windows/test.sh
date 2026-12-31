@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-W="${SM_WIN_WORK:-/tmp/smashengine/windows}"
+W="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}"
 HOST="${1:-${SM_WIN_HOST:?name the Windows machine: tools/windows/test.sh HOST, or set SM_WIN_HOST}}"
 FILTER="${2:-}"
 WIN_DIR="${SM_WIN_DIR:-C:/smashengine-build}"   # (no user name: the build bakes it in as SM_RUNTIME_SOURCE_DIR's parent)

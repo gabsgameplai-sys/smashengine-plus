@@ -15,8 +15,12 @@ enum {
     OP_SOUND_EFFECT4 = 0xF7016A91u, OP_STOP_SOUND_EFFECT = 0xF920748Au, OP_TRANSIENT_SE = 0xFB98EE28u,
     OP_PLAY_SE_NO_3D = 0x3A775D26u, OP_LOW_VOICE_CLIP = 0x3D2CFA86u, OP_PLAY_FLY_VOICE = 0x7F0F890Eu,
     OP_PLAY_SE_REMAIN = 0xB73EF69Cu, OP_STOP_SE_STATUS = 0xF4B1C95Bu, OP_STOP_SE_ALL = 0x602DD264u,
-    // a weapon's play command (claim sm4sh.weapon.sound-op, inferred): the argument is always a sound id of a fighter's bank, and a "fly" motion's whole script
-    // is this call (Fox's blaster shot: unk_5FC8FA49(720970) one tick into the flight)
+    // a weapon's sound command: its first argument is always a sound id of the owner's bank, and a "fly" motion's whole script is often this call
+    // (Fox's blaster shot: unk_5FC8FA49(720970) one tick into the flight). The weapon plays nothing for it: 22 calls over the Cemu sound logs
+    // (Toon Link's and Link's arrows, Bowser's and Charizard's breath, Villager's watering can), none played by the weapon, the same id
+    // played only where the owner's own script plays it (claim sm4sh.weapon.sound-op)
+    // (Pit's arrow's unk_5FC8FA49(0x4002C) beside its Transient_SE(0x4002D), sp_pit_n_charge 335 / 528: only the transient plays; the id is
+    // the one Pit's own SpecialNFireS plays on that tick)
     OP_WEAPON_SE = 0x5FC8FA49u,
     OP_STEP = 0x01A5A27Cu,      // unk_01A5A27C(id, id): the walk/run cycle's footsteps, left / right
     OP_INHIBIT = 0x687F9320u,   // unk_687F9320(id, frames): after RunBrake's sound, as Ultimate's SET_PLAY_INHIVIT
@@ -25,6 +29,7 @@ enum {
     // cut isn't reproduced (the next voice or the status's stop ends it): claim sm4sh.audio.damagestop
     OP_PLAY_DAMAGESTOP = 0x3A1C50C4u, OP_PLAY_SEQUENCE_DAMAGESTOP = 0x40639C05u,
     OP_COSTUME_SET = 0x5121D3C3u,   // unk_5121D3C3(k, 0, 1): a test (sm4sh_sound_script_op)
+    OP_IS_RANDOM = 0xCD0D7079u,     // IS_RANDOM(n), a test
     // unk_A0FA2515(id, 0, 0): a test, always followed by True() and a play (of that id, or a sibling): read as "the owner's sound `id` isn't
     // playing", so a looping motion's pass doesn't start its loop again (Kirby's inhale loop, SpecialNLoop; Bowser's Whirling Fortress spin,
     // SpecialHi / SpecialAirHi; Pit's). Claim sm4sh.audio.se-unique-test
@@ -60,6 +65,10 @@ static void emit_stop(World *w, Entity *e, u32 id, u32 flags)
 // Every sound the owner holds (the results sandbox's taunt cancel).
 void sm4sh_sound_stop_all(World *w, Entity *e) { emit_stop(w, e, 0, S4STOP_ALL); }
 
+// A sound the game's own code plays or stops (no script, no MSC call of it: Charizard's Flamethrower tone, Wario's bike's start).
+void sm4sh_sound_play(World *w, Entity *e, u32 id, u32 flags, u32 alt) { emit_se(w, e, id, flags, alt); }
+void sm4sh_sound_stop(World *w, Entity *e, u32 id) { emit_stop(w, e, id, 0); }
+
 bool sm4sh_sound_msc(World *w, Entity *e, u32 kind, u32 sel, const u32 *a, u32 n, u32 *ret)
 {
     u32 id = n >= 2 ? a[1] : 0;
@@ -94,7 +103,9 @@ static bool sound_call(World *w, Entity *e, u32 opcode, const u32 *a, u32 n, u32
     case OP_SOUND_EFFECT2: emit_se(w, e, p0, extra | 2u << 4, 0); return true;
     case OP_SOUND_EFFECT3: emit_se(w, e, p0, extra | 3u << 4, 0); return true;
     case OP_SOUND_EFFECT4: emit_se(w, e, p0, extra | 4u << 4, 0); return true;
-    case OP_WEAPON_SE: emit_se(w, e, p0, extra | S4SE_F_WEAPON, 0); return true;
+    case OP_WEAPON_SE:
+        if (e->kind == SM_KIND_FIGHTER) emit_se(w, e, p0, extra | S4SE_F_WEAPON, 0);
+        return true;
     case OP_TRANSIENT_SE: emit_se(w, e, p0, extra | S4SE_F_TRANSIENT, 0); return true;
     case OP_PLAY_SE_NO_3D: emit_se(w, e, p0, extra | S4SE_F_NO3D, 0); return true;
     case OP_PLAY_SE_REMAIN: emit_se(w, e, p0, extra | S4SE_F_REMAIN, 0); return true;
@@ -103,8 +114,10 @@ static bool sound_call(World *w, Entity *e, u32 opcode, const u32 *a, u32 n, u32
     case OP_PLAY_SEQUENCE_DAMAGESTOP: emit_se(w, e, p0, extra, 0); return true;
     case OP_PLAY_FLY_VOICE: emit_se(w, e, p0, extra, p1); return true;  // the first plays (claim sm4sh.audio.fly-voice)
     case OP_STEP:
-        // the second when the fighter faces left, as Ultimate's PLAY_STEP_FLIPPABLE (claim sm4sh.audio.step-op)
-        emit_se(w, e, e->posture.facing < 0 ? p1 : p0, extra | S4SE_F_STEP, 0);
+        // the first id whichever way the fighter faces (not flipped as Ultimate's PLAY_STEP_FLIPPABLE: movement_rockman 466, 477, 885
+        // facing left play the first; claim sm4sh.audio.step-op)
+        (void)p1;
+        emit_se(w, e, p0, extra | S4SE_F_STEP, 0);
         return true;
     case OP_STOP_SOUND_EFFECT: emit_stop(w, e, p0, 0); return true;
     case OP_STOP_SE_STATUS: emit_stop(w, e, 0, S4STOP_STATUS); return true;
@@ -136,20 +149,37 @@ static bool unique_call(World *w, Entity *e, u32 opcode, const u32 *a, u32 n, u3
 
 u32 sm4sh_sound_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 nargs)
 {
+    return sm4sh_sound_thread_op(w, e, &e->scripts[SM4SH_SOUND_THREAD], op, args, nargs, false);
+}
+
+// The same on another thread th; prop: a prop article's sound script on the article thread (Bowser Jr.'s kart, claim sm4sh.koopajr.kart-sound):
+// its tests read the article's own work, which the sim doesn't keep (false), and its Transient_SE ends with the article's motion, not the
+// fighter's: the kart's driving loop 0x8630038 starts with SpecialSStart and plays through SpecialS until the kart's next script stops it by
+// id (fx_sp_koopajr_s_dash 380 .. 490), so it goes out without S4SE_F_TRANSIENT (the special's end still stops its loops)
+u32 sm4sh_sound_thread_op(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *args, u32 nargs, bool prop)
+{
     u32 opcode = nargs > 0 ? args[0] : 0;
     u32 target = nargs > 1 ? args[1] : SM4SH_NO_TARGET;
     if (e->kind != SM_KIND_FIGHTER && !sm4sh_is_weapon(e)) return SM_SOP_NEXT;
     // The condition the next True / False reads, kept in the thread's first local (bit 0): the tests read the
     // state as the game scripts' do (sm4sh_acmd_peek, read-only: the work flags and values, the facing; claim
-    // sm4sh.audio.sound-tests), a test whose meaning isn't known (IS_RANDOM, the unnamed ones, Bayonetta's
-    // costume int) false; and unk_5121D3C3(k, 0, 1), which Bayonetta's sound scripts ask with k = 0 then 1
+    // sm4sh.audio.sound-tests), a test whose meaning isn't known (the unnamed ones, Bayonetta's costume int) false; IS_RANDOM(n) one in
+    // n (below); and unk_5121D3C3(k, 0, 1), which Bayonetta's sound scripts ask with k = 0 then 1
     // before the same sounds with each costume set's voice sequences: taken as "the costume's sound set is k",
     // true for set 0 (the sim doesn't know the costume; the presentation plays the costume's own voice bank:
     // claim sm4sh.audio.costume-test)
-    ScriptThread *th = &e->scripts[SM4SH_SOUND_THREAD];
-    if (op == SM4SH_SOP_TEST) {
+    if (op == SM4SH_SOP_TEST && opcode == OP_IS_RANDOM) {
+        // IS_RANDOM(n): one in n (claim sm4sh.audio.sound-is-random). 80 sound scripts gate a voice on it, IS_RANDOM(2) before most fighters'
+        // double-jump and ledge-catch voices (Yoshi's JumpAerialFront / Back: snd_vc_Yoshi_Jump02, which the game said on snd_yoshi_jump2's
+        // double jump and ours never did). The game draws its own RNG, which nothing here keeps; ours is a hash of the tick, the entity and n,
+        // so a replay or a peer plays the same voices and the sim's state does not change (Ultimate's rule: ult_sound.c)
+        const u32 k = param(args, nargs, 0);
+        u32 h = (u32)w->tick * 0x9E3779B1u ^ ((u32)(e - w->entities) + 1u) * 0x85EBCA77u ^ k * 0xC2B2AE3Du ^ 0x5D1u;
+        h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12, h *= 0x297A2D39u, h ^= h >> 15;
+        th->local[0] = k > 0 && (h >> 8) % k == 0u ? 1u : 0u;
+    } else if (op == SM4SH_SOP_TEST) {
         bool known = false;
-        th->local[0] = sm4sh_acmd_peek(w, e, args, nargs, &known) ? 1u : 0u;
+        th->local[0] = !prop && sm4sh_acmd_peek(w, e, args, nargs, &known) ? 1u : 0u;
     }
     if (op == SM4SH_SOP_OTHER && opcode == OP_COSTUME_SET) th->local[0] = param(args, nargs, 0) == 0;
     // (the unique test: true here, its id kept in local 1 and bit 1 of local 0 set, so the play after it goes out with S4SE_F_UNIQUE: the
@@ -172,7 +202,8 @@ u32 sm4sh_sound_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 narg
             th->local[0] &= ~2u;
             if (unique_call(w, e, opcode, args, nargs, th->local[1])) return SM_SOP_NEXT;
         }
-        sound_call(w, e, opcode, args, nargs, 0);
+        if (prop && opcode == OP_TRANSIENT_SE) emit_se(w, e, param(args, nargs, 0), 0, 0);
+        else sound_call(w, e, opcode, args, nargs, 0);
     }
     return SM_SOP_NEXT;   // everything else: skipped
 }
@@ -182,6 +213,8 @@ bool sm4sh_sound_game_op(World *w, Entity *e, u32 op, const u32 *args, u32 nargs
     if ((op != SM4SH_SOP_COSMETIC && op != SM4SH_SOP_OTHER) || e->kind != SM_KIND_FIGHTER || nargs < 1) return false;
     return sound_call(w, e, args[0], args, nargs, S4SE_F_GAME);
 }
+
+void sm4sh_sound_weapon_se(World *w, Entity *e, u32 id) { emit_se(w, e, id, S4SE_F_WEAPON, 0); }
 
 void sm4sh_sound_weapon_gone(World *w, Entity *e)
 {
@@ -226,6 +259,16 @@ void sm4sh_sound_hitbox(Hitbox *hb, s32 level, s32 type) { hb->sound = (u32)(lev
 void sm4sh_sound_hit(World *w, Entity *victim, const Entity *atk, const Hitbox *hb)
 {
     if (!victim || !hb) return;
+    // a box of sound type 0 plays no hit sound (Pit's orbitars' pushing boxes on Fox: sp_pit_lw_hit 353 .. 428, the game's sound module gets no
+    // call; as another game's hit of no type, sm4sh_hit.c xg_play_hit; claim sm4sh.audio.hit-se)
+    if (!((hb->sound >> 8) & 0xFF)) return;
     u32 ev[4] = { (hb->sound >> 8) & 0xFF, hb->sound & 0xFF, (u32)(atk ? entity_index(w, atk) : -1), 0 };
     sim_emit(w, victim, S4_EV_HIT_SE, ev, 4);
+    // a flame (element 5) or electric (3) box's hit plays its element's damage tone too, at the same level, from the same game routine
+    // right after the hit sound (sp_koopa_n_breath 424: fire_s then fire_s_Damage; sp_samus_n_fire 394: kick_hit_s then Elec_s_Damage;
+    // claim sm4sh.audio.element-damage-sound)
+    if (hb->element == 5 || hb->element == 3) {
+        ev[0] = S4_HIT_SE_ELEMENT | hb->element;
+        sim_emit(w, victim, S4_EV_HIT_SE, ev, 4);
+    }
 }

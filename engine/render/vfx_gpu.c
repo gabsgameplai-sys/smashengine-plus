@@ -452,8 +452,8 @@ static bool draw_op(GfxDevice *dev, const VfxState *st, const SDL_GPUBufferBindi
     // samplers: the colour texture as the op's flags wrap it; the mask / warp as the GL path binds them (clamp, repeat with
     // VFX_REPEAT, a mask mirrors as the colour does: Samus's Charge Shot ball is a mirrored quarter)
     const bool nearest = (st->flags & VFX_NEAREST) != 0;
-    const int w0s = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_S) ? WRAP_MIRROR : WRAP_CLAMP;
-    const int w0t = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_T) ? WRAP_MIRROR : WRAP_CLAMP;
+    const int w0s = (st->wrap0 & 16) ? (st->wrap0 & 3) % 3 : (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_S) ? WRAP_MIRROR : WRAP_CLAMP;   // (VfxState.wrap0: the sampler's own)
+    const int w0t = (st->wrap0 & 16) ? ((st->wrap0 >> 2) & 3) % 3 : (st->flags & VFX_REPEAT) ? WRAP_REPEAT : (st->flags & VFX_MIRROR_T) ? WRAP_MIRROR : WRAP_CLAMP;
     int w1s = (st->flags & VFX_REPEAT) ? WRAP_REPEAT : WRAP_CLAMP, w1t = w1s;
     if (mask && !(st->flags & VFX_REPEAT)) {
         if (st->flags & VFX_MIRROR_S) w1s = WRAP_MIRROR;
@@ -499,7 +499,7 @@ static bool draw_op(GfxDevice *dev, const VfxState *st, const SDL_GPUBufferBindi
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_fbk", &st->fb_k, 4);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_fbm", st->fb_m, 16);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_rect", rect, 16);
-    s32 em = st->eft | st->eft2 << 8;   // (EFT_* bits, EFT2_* from bit 8)
+    s32 em = st->eft | st->eft2 << 8 | (st->mixlin ? 1 << 16 : 0);   // (EFT_* bits, EFT2_* from bit 8, VfxState.mixlin bit 16)
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_eftm", &em, 4);
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_eftk", st->eft_k, 16);   // (a plain op reads the colour gain)
     gpu2d_set(&u, p, GFX_STAGE_FRAGMENT, "u_lin", &lin, 4);

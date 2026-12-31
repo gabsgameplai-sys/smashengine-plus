@@ -35,12 +35,33 @@ static const f32 kKoShake[][2] = {
 #define KO_SHAKE_FIRST 2u
 #define KO_SHAKE_DIST 168.0F
 
+// PT1230 (claim ult.vfx.quake-s): a script's quake of kind S (CAMERA_QUAKE_KIND_S, the scripts' commonest: Donkey Kong's ground pound, Link's forward tilt), the
+// camera's vertical offset in world units by the frames after its request: the mean of the game's eye and interest against the frames before and after
+// (sp_donkey_ground 643 .. 665, the loop's second slap; its first, 632 .. 642, the same to 0.001 until the second cuts it; sp_cloud_hit's the same shape at
+// another distance, so it is not scaled with the camera's distance). Frames 2 and 15 lacked a game frame: 2 from the first slap's, 15 between its neighbours.
+static const f32 kQuakeS[] = {
+    -0.198F, 0.062F, 0.102F, -0.111F, -0.092F, 0.076F, 0.073F, -0.025F, -0.042F, 0.033F, 0.067F, 0.011F, -0.034F, -0.015F, 0.002F, 0.018F, 0.001F, -0.009F,
+    -0.004F, 0.003F, 0.003F, 0.001F,
+};
+
 static bool uv_camera_shake(void *self, const World *w, f32 dist_ref, f32 out[2])
 {
     UltVfx *u = self;
-    static int off = -1;
+    static int off = -1, offs = -1;
     if (off < 0) off = getenv("SM_ULTFX_NOKOSHAKE") != NULL;
+    if (offs < 0) offs = getenv("SM_ULTFX_NOQUAKES") != NULL;
     if (off) return false;
+    // (a KO's or an L quake's shake wins: kind S is the smaller; SM_ULTFX_NOQUAKES=1: none of kind S)
+    bool big = false;
+    {
+        const UvInst *k = ko_latest(u);
+        if (k && k->age >= KO_SHAKE_FIRST && k->age - KO_SHAKE_FIRST < sizeof kKoShake / sizeof kKoShake[0]) big = true;
+        if (u->quake_on && w && w->tick >= 1 && w->tick - 1 >= u->quake_tick && w->tick - 1 - u->quake_tick - KO_SHAKE_FIRST < sizeof kKoShake / sizeof kKoShake[0]) big = true;
+    }
+    if (!big && !offs && u->quake_s_on && w && w->tick >= u->quake_s_tick + 1u) {
+        const u64 a = w->tick - u->quake_s_tick - 1u;
+        if (a < sizeof kQuakeS / sizeof kQuakeS[0]) { out[0] = 0.0F, out[1] = kQuakeS[a]; (void)dist_ref; return true; }
+    }
     const UvInst *in = ko_latest(u);
     u32 age = in ? in->age : 0;
     // PT1221 (claim ult.vfx.script-quake): a script's quake of kind L, when no KO blast shakes: the same table on the world's clock from its request

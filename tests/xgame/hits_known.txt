@@ -36,6 +36,7 @@ melee:mario          up_b         sm4sh:mario      open: damage 8.6 (baseline 14
 melee:mario          up_b         ultimate:mario   open: damage 8.6 (baseline 14.1); launch angle 77 (baseline 46); actionable after 103 ticks (baseline 31)
 sm4sh:captain        up_b         *                open: Falcon Dive's cling hit (a catch-only box) is not dealt to another game's fighter here; the throw is
 sm4sh:dedede         inhale_spit  *                open: the swallow waits on the victim's own arrival in the mouth; another game's fighter is held to the boundary's cap and let go
+sm4sh:diddy          banana       *                open: the Banana Peel's slip is Smash 4's own trip (claim sm4sh.diddy.banana-slip, since R8-S4-ITEMFX); another game's fighter takes the peel's plain hit (launched, actionable sooner)
 sm4sh:diddy          side_b       *                open: Monkey Flip without the kick: the cling's own jump-off is the victim's status flow
 sm4sh:ganon          side_b       ssb64:mario      known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
 sm4sh:ganon          side_b       brawl:mario      known: Flame Choke's release: the victim's own game times the knockdown (actionable later), launch speed differs by game
@@ -194,3 +195,5 @@ ultimate:snake       grenade      ssb64:mario      open: the grenade's arc lands
 ultimate:snake       grenade      sm4sh:mario      open: the grenade's arc lands past another game's Mario at the check's distance (the throw's geometry)
 brawl:diddy          banana       *                open: the banana's trip is its own game's reaction; no cross-game trip (an XHit flag and each game's trip status) yet: a plain hit
 ultimate:diddy       banana       *                open: the banana's trip is its own game's reaction; no cross-game trip (an XHit flag and each game's trip status) yet: a plain hit
+ultimate:luigi       grab_fthrow  *                open: another game's victim never enters a thrown state (the boundary has no thrown pose): held on Luigi's throw joint through THROW, whose swing pulls the hold's mean in (Ultimate Mario's throws show it too, inside the band)
+ultimate:luigi       grab_bthrow  ssb64:mario      known: the check's stage: thrown into SSB64's tumble it passes the ledge its own game doesn't catch from DamageFly, and falls (the baseline catches it, CLIFF_CATCH_MOVE)

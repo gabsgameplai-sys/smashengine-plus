@@ -25,17 +25,24 @@ enum {
     // shown only (S4P-G4): the smashes' and the Whistle's motions. Their game scripts are not loaded: the smash's boxes are the body's article
     // thread (Sm4shMotionDef.art), which runs the same scripts (AttackS4SJump, AttackHi4, AttackLw4)
     S4PIK_M_S4_WAIT, S4PIK_M_S4_CHARGE, S4PIK_M_S4_JUMP, S4PIK_M_S4_LANDING, S4PIK_M_HI4_WAIT, S4PIK_M_HI4_CHARGE, S4PIK_M_HI4,
-    S4PIK_M_HI4_LANDING, S4PIK_M_LW4_WAIT, S4PIK_M_LW4_CHARGE, S4PIK_M_LW4, S4PIK_M_LW_RESPOND, S4PIK_MOTIONS
+    S4PIK_M_HI4_LANDING, S4PIK_M_LW4_WAIT, S4PIK_M_LW4_CHARGE, S4PIK_M_LW4, S4PIK_M_LW_RESPOND,
+    // shown only (R7-S4-OLIDIDDY): the other waits a standing Pikmin plays in turn with Wait1 (claim sm4sh.pikmin.waits)
+    S4PIK_M_WAIT2, S4PIK_M_WAIT3, S4PIK_M_WAIT4, S4PIK_M_WAIT5, S4PIK_M_WAIT6,
+    S4PIK_M_WALKING, S4PIK_M_TURN,   // (the follow's walk and turn: claim sm4sh.pikmin.follow-motions)
+    S4PIK_M_AIR_DEATH,   // (its death in the air: knocked off a victim or lost with Olimar; claim sm4sh.pikmin.death-motion)
+    S4PIK_MOTIONS
 };
 #define S4PIK_M_SHOWN_ONLY S4PIK_M_S4_WAIT   // the first motion without a game script
 extern const char *const kPikminMotionName[S4PIK_MOTIONS];
 // The article's statuses (the numbers of the probe's items list: `state`).
 enum {
-    S4PIK_ST_WAIT = 0, S4PIK_ST_WALK = 1, S4PIK_ST_PLUCK_START = 3, S4PIK_ST_PLUCK_HOP = 4, S4PIK_ST_PLUCK_LAND = 5, S4PIK_ST_RUN = 6, S4PIK_ST_FALL = 8, S4PIK_ST_LAND = 10, S4PIK_ST_THROWN_START = 20, S4PIK_ST_FLIGHT = 21,
+    S4PIK_ST_WAIT = 0, S4PIK_ST_WALK = 1, S4PIK_ST_TURN = 2, S4PIK_ST_PLUCK_START = 3, S4PIK_ST_PLUCK_HOP = 4, S4PIK_ST_PLUCK_LAND = 5, S4PIK_ST_RUN = 6, S4PIK_ST_FALL = 8, S4PIK_ST_LANDING = 9, S4PIK_ST_LAND = 10, S4PIK_ST_AIR_JUMP = 13, S4PIK_ST_THROWN_START = 20, S4PIK_ST_FLIGHT = 21,
     S4PIK_ST_THROWN_LAND = 22, S4PIK_ST_LATCH = 23, S4PIK_ST_LET_GO = 24, S4PIK_ST_HI_SET = 54, S4PIK_ST_HI_HOLD = 55, S4PIK_ST_HI_HANG = 56, S4PIK_ST_DEAD = 60,
     // the smashes (S4P-G4, pikmin_smash_f / _hi / _lw) and the Whistle's call (pk_lw_recall)
     S4PIK_ST_S4_WAIT = 15, S4PIK_ST_S4_JUMP = 16, S4PIK_ST_S4_LAND = 17, S4PIK_ST_LW4_WAIT = 18, S4PIK_ST_LW4 = 19, S4PIK_ST_LW_RESPOND = 25,
-    S4PIK_ST_LW_JUMP = 26, S4PIK_ST_HI4_WAIT = 27, S4PIK_ST_HI4 = 28, S4PIK_ST_HI4_LAND = 29
+    S4PIK_ST_LW_JUMP = 26, S4PIK_ST_HI4_WAIT = 27, S4PIK_ST_HI4 = 28, S4PIK_ST_HI4_LAND = 29,
+    S4PIK_ST_KNOCKED = 30,   // its death: a latched one a hit knocked off (pk_latch_attack; claim sm4sh.pikmin.latch-knock), or one lost with Olimar
+    S4PIK_ST_LOST = 31       // Olimar KO'd: it falls a while before its death (claim sm4sh.pikmin.ko-line)
 };
 
 // The fighter's tick (every Olimar): makes the party when the entrance is over, runs the side special's throw, the up special's hold and

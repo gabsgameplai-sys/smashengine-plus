@@ -525,6 +525,10 @@ static void build_ultimate(AppEffects *fx, const MatchDesc *d, const SessionCont
         vfx_set_game(&fx->vfx, SM_GAME_ULTIMATE, &g);
         fx->ult = m;
         ult_models_start(fx);
+        // $SM_ULTFX_LIFE=FILE (dev): the adapter's per-command log of the live match, as ultimatesim --fx-out writes it (starts, kills, flashes)
+        static FILE *life;
+        if (!life && SDL_getenv("SM_ULTFX_LIFE")) life = fopen(SDL_getenv("SM_ULTFX_LIFE"), "w");
+        if (life) ult_vfx_set_life_log(m, life);
     }
     SDL_Log("effects: Ultimate effects for %d fighters: %s (%.1f ms)", (int)st.nfighters, m ? "ready" : "unavailable (the house effects)",
             (double)(SDL_GetTicksNS() - t0) * 1e-6);
@@ -544,11 +548,17 @@ static void build_sm4sh(AppEffects *fx, const MatchDesc *d, const SessionContent
     const s32 npk = match_picks(d, pk);
     for (s32 i = 0; i < npk; i++) any |= pk[i].game == MGAME_SM4SH;
     if (!any || !fx->gl_ok || SDL_getenv("SM_S4FX_OFF")) return;
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS && p < 32; p++)
+        if (mslot_cpu(&d->slot[p])) st.cpu_ports |= 1u << p;
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS && p < 8; p++) st.port_costume[p] = d->slot[p].active ? d->slot[p].costume : 0;
     Sm4shVfx *m = sm4sh_vfx_create(&st, &fx->gpu);
     if (m) {
         VfxGame g = sm4sh_vfx_game(m);
         vfx_set_game(&fx->vfx, SM_GAME_SM4SH, &g);
         fx->sm4sh = m;
+        u32 cpu = 0;
+        for (s32 p = 0; p < 4 && p < SESSION_MAX_PLAYERS; p++) cpu |= mslot_cpu(&d->slot[p]) ? 1u << p : 0u;
+        sm4sh_vfx_set_players(m, cpu);   // (the shield bubble's tint: a human's port colour, a CPU's none)
         if (SDL_getenv("SM_S4FX_LOG")) sm4sh_vfx_set_log(m, stderr);   // research: every request, one JSON line each
     }
     SDL_Log("effects: Smash 4 effects: %s", m ? "ready" : "unavailable (the house effects)");

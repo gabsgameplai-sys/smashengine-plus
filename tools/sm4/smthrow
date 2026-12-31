@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""smthrow: every Smash 4 throw, its launch checked against the game (R7-S4-THROWS).
+
+One scenario per fighter and throw, tests/sm4sh/throw_<fighter>_<f|b|u|d>.txt: the fighter dashes to a stand-off of about 9
+from an idle Fox (a dummy) on Final Destination, grabs (Z) and throws with the stick 14 ticks later (tools/sm4/s4fxsweep.py's
+grab flow and stand-off fit). Recorded in Cemu into $SM_TRACES/sm4sh/, the suite runs them as any scenario; this tool reads the
+game's and our sim's traces of them and prints the throw's census: per throw the launch (the throw's damage event: tick, damage,
+knockback, the launch vector, the hitstun), the released fighter's first ticks of flight and the thrower's own motion.
+
+    tools/sm4/smthrow gen     [--fighters a,b] [--force]    write the scenarios (stand-offs fitted with our sim; existing kept)
+    tools/sm4/smthrow record  [--fighters a,b] [--dry]      record the scenarios that have no trace yet (run_probe --batch, headless)
+    tools/sm4/smthrow check   [--fighters a,b] [--only RE] [--full] [-j N] [-b BUILD] [--json OUT]
+                                                            our sim on each recorded scenario, the census against the game
+
+check's verdict per throw: ok (launch tick within 1, damage within 0.05, knockback within 0.5 %, launch vector within 2 % and the
+same direction, the thrower's motion by the release within 0.5 and its peak height within 1, the released fighter's place from the
+thrower within 5), or the first of: nograb (no capture in the game's trace: the scenario missed), nolaunch (no launching throw hit in
+the game's trace: Donkey Kong's forward throw, the cargo carry), nothrow (no throw hit in ours), dir (launch x of the other sign),
+angle, speed, damage, tick, rate (the throw motion's rate, the victim's weight's or 1, within 0.005), thrower, place. The last launching hit is the throw's own or a shot's it fires (Falco's lasers, Mewtwo's
+Shadow Balls). The summary line ends with the place's error over the throws (mean, median, 90th percentile).
+"""
+import argparse, concurrent.futures as cf, glob, json, math, os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+import smlib  # noqa: E402
+from smlib import ROOT  # noqa: E402
+
+TR = smlib.TR
+DIRS = {"f": 1, "b": -1, "u": 0, "d": 0}
+STICK = {"f": (1, 0), "b": (-1, 0), "u": (0, 1), "d": (0, -1)}
+START, AFTER = 300, 170
+# the grabs that reach CatchWait late (tethers, Yoshi's tongue, Olimar's Pikmin, Villager's net): the stick this many ticks after Z, not 14
+LATE = {"samus": 40, "yoshi": 40, "szerosuit": 40, "pikmin": 40, "murabito": 40, "lucas": 40}
+CAPTURE = (63, 64, 65, 66, 67, 68)   # CapturePulled .. Thrown (and the carrying throws' held states are past 68)
+THROWN = 68
+PLACE_TOL = 5.0   # the released fighter's place from the thrower on the launch's tick (divergence sm4sh.grab.throw-release-place: mean 2.4)
+
+
+def roster():
+    sys.path.insert(0, HERE)
+    import s4fxsweep
+    return s4fxsweep.ROSTER + ["miifighter"]
+
+
+def scen(f, d):
+    return f"throw_{f}_{d}"
+
+
+def spath(n):
+    return os.path.join(ROOT, "tests", "sm4sh", n + ".txt")
+
+
+def tpath(n):
+    return os.path.join(TR, "sm4sh", n + ".jsonl")
+
+
+# ------------------------------------------------------------------------------------------------------------------- gen
+
+def gen(fighters, force):
+    import s4fxsweep as fx
+    tmp = tempfile.mkdtemp(prefix="smthrow_cal_", dir=os.environ.get("SM4_OUT_TMP") or None)
+    for f in fighters:
+        todo = [d for d in DIRS if force or not os.path.exists(spath(scen(f, d)))]
+        if not todo:
+            continue
+        old = os.path.join(fx.RUNS, f, "calibration.json")   # the FX sweep's fit, when it was made (its grabs were recorded with it)
+        cal = json.load(open(old)) if os.path.exists(old) else fx.calibrate(f, tmp)
+        c = cal.get("grab")
+        if not c:
+            print(f"smthrow: {f}: no stand-off fitted; skipped")
+            continue
+        t0 = c["stand"] + 3
+        k = LATE.get(f, 14)
+        for d in todo:
+            sx, sy = STICK[d]
+            lines = [(START, "-", 1, 0), (c["release"], "-", 0, 0), (t0, "Z", 0, 0), (t0 + 2, "-", 0, 0), (t0 + k, "-", sx, sy),
+                     (t0 + k + 6, "-", 0, 0)]
+            head = (f"# {f}'s {dict(f='forward', b='back', u='up', d='down')[d]} throw on the standing Fox (R7-S4-THROWS, every throw's launch "
+                    f"against the game: tools/sm4/smthrow check).\n# The dash to a stand-off of {c['gap']} and the grab at {t0}; the stick "
+                    f"at {t0 + k}.\n#   probes/cemu/run_probe.py tests/sm4sh/{scen(f, d)}.txt out.jsonl --ticks {t0 + AFTER + k - 14}\n")
+            body = [f"fighters {f} fox", "stage end", "items off", "dummy 1", ""]
+            body += ["%d 0 %s %g %g" % e for e in lines]
+            with open(spath(scen(f, d)), "w") as fh:
+                fh.write(head + "\n".join(body) + f"\n# --ticks {t0 + AFTER + k - 14}\n")
+        print(f"smthrow: {f}: {len(todo)} scenario(s), grab at {t0} (stand-off {c['gap']})")
+
+
+def record(fighters, dry):
+    todo = [spath(scen(f, d)) for f in fighters for d in DIRS
+            if os.path.exists(spath(scen(f, d))) and not os.path.exists(tpath(scen(f, d)))]
+    print(f"smthrow: {len(todo)} scenario(s) to record")
+    if not todo or dry:
+        print("\n".join(todo))
+        return 0
+    cmd = [sys.executable, os.path.join(ROOT, "probes/cemu/run_probe.py"), "--hidden", "--batch", os.path.join(TR, "sm4sh")] + todo
+    return subprocess.call(cmd)
+
+
+# ----------------------------------------------------------------------------------------------------------------- check
+
+def rows(path):
+    out = []
+    if not os.path.exists(path):
+        return out
+    for ln in open(path):
+        try:
+            out.append(json.loads(ln))
+        except ValueError:
+            pass
+    return out
+
+
+def summary(tr):
+    """the throw in a trace: capture tick, throw start, the throw's damage events, the thrower's track, the victim's flight"""
+    s = {"capture": None, "throw": None, "hits": [], "release": None}
+    by = {}
+    for r in tr:
+        fs = r.get("fighters") or []
+        if len(fs) < 2:
+            continue
+        t = r["tick"]
+        a, v = fs[0], fs[1]
+        by[t] = (a, v)
+        if s["capture"] is None and v.get("state") in CAPTURE:
+            s["capture"] = t
+        if s["capture"] is not None and s["throw"] is None and v.get("state") == THROWN:
+            s["throw"] = t
+            s["facing"] = a.get("facing")
+            s["a0"] = a["pos"][:2]
+        for e in r.get("events") or []:
+            if e.get("type") == "damage" and e.get("victim") == 1 and e.get("attacker") in (0, None) and s["capture"] is not None:
+                s["hits"].append({"tick": t, "damage": e.get("damage", 0), "kb": e.get("knockback", 0), "launch": e.get("launch") or [0, 0],
+                                  "hitstun": e.get("hitstun", 0), "src": e.get("source")})
+    launch = [h for h in s["hits"] if (h["kb"] or 0) > 0 and any(abs(c) > 1e-4 for c in h["launch"])]
+    if launch:
+        h = launch[-1]
+        s["launch"] = h
+        t = h["tick"]
+        s["release"] = t
+        if t in by:
+            s["a_rel"] = by[t][0]["pos"][:2]
+            s["v_rel"] = by[t][1]["pos"][:2]
+        t5 = t + 5
+        if t5 in by and t in by:
+            s["v_d5"] = [by[t5][1]["pos"][0] - by[t][1]["pos"][0], by[t5][1]["pos"][1] - by[t][1]["pos"][1]]
+    if s["throw"] is not None and s["throw"] in by:
+        t, end = s["throw"], max(by)
+        xs = [by[k][0]["pos"][:2] for k in range(t, min(end, t + 90) + 1) if k in by]
+        s["a_peak"] = max(p[1] for p in xs) if xs else 0
+        s["a_dx"] = (xs[-1][0] - xs[0][0]) if xs else 0
+        rt = [by[k][0].get("anim_rate") for k in range(t + 1, t + 4) if k in by and by[k][0].get("anim_rate") is not None]
+        s["rate"] = rt[-1] if rt else None   # (the throw motion's rate, a few ticks in: the weight's or 1, sm4sh_attack.c throw_rate)
+        s["a_air"] = any(not by[k][0].get("ground", True) for k in range(t, min(end, t + 90) + 1) if k in by)
+    return s
+
+
+def angle(v):
+    return math.degrees(math.atan2(v[1], v[0])) % 360
+
+
+def verdict(g, o):
+    if g["capture"] is None:
+        return "nograb", ""
+    if "launch" not in g:
+        return "nolaunch", "no launching throw hit in the game"
+    if "launch" not in o:
+        return "nothrow", "no launching throw hit in ours"
+    gl, ol = g["launch"], o["launch"]
+    gv, ov = gl["launch"], ol["launch"]
+    gs, os_ = math.hypot(*gv), math.hypot(*ov)
+    why = []
+    if abs(gv[0]) > 0.05 and (gv[0] > 0) != (ov[0] > 0):
+        return "dir", "launch x %+.2f / ours %+.2f" % (gv[0], ov[0])
+    da = abs((angle(gv) - angle(ov) + 180) % 360 - 180)
+    if da > 2:
+        return "angle", "%.1f / ours %.1f deg" % (angle(gv), angle(ov))
+    if gs > 0 and abs(gs - os_) / gs > 0.02:
+        return "speed", "%.3f / ours %.3f" % (gs, os_)
+    if abs(gl["damage"] - ol["damage"]) > 0.05:
+        return "damage", "%.2f / ours %.2f" % (gl["damage"], ol["damage"])
+    if abs(gl["tick"] - ol["tick"]) > 1:
+        return "tick", "%d / ours %d" % (gl["tick"], ol["tick"])
+    if g.get("rate") is not None and o.get("rate") is not None and abs(g["rate"] - o["rate"]) > 0.005:
+        return "rate", "the throw's motion rate %.4f / ours %.4f" % (g["rate"], o["rate"])
+    if "a_rel" in g and "a_rel" in o and "a0" in g and "a0" in o:
+        gm = [g["a_rel"][0] - g["a0"][0], g["a_rel"][1] - g["a0"][1]]
+        om = [o["a_rel"][0] - o["a0"][0], o["a_rel"][1] - o["a0"][1]]
+        if math.hypot(gm[0] - om[0], gm[1] - om[1]) > 0.5:
+            return "thrower", "thrower moved (%.1f, %.1f) / ours (%.1f, %.1f) by the release" % (*gm, *om)
+    if "v_rel" in g and "v_rel" in o and "a_rel" in g and "a_rel" in o:
+        gp = [g["v_rel"][0] - g["a_rel"][0], g["v_rel"][1] - g["a_rel"][1]]
+        op = [o["v_rel"][0] - o["a_rel"][0], o["v_rel"][1] - o["a_rel"][1]]
+        if math.hypot(gp[0] - op[0], gp[1] - op[1]) > PLACE_TOL:
+            return "place", "released at (%.1f, %.1f) / ours (%.1f, %.1f) from the thrower" % (*gp, *op)
+    if abs(g.get("a_peak", 0) - o.get("a_peak", 0)) > 1.0:
+        return "thrower", "thrower's peak height %.1f / ours %.1f" % (g.get("a_peak", 0), o.get("a_peak", 0))
+    if "a0" in g and "a0" in o and abs(g["a0"][0] - o["a0"][0]) > 0.5:
+        return "ok", "(the grab's place differs before the throw: %.1f / ours %.1f)" % (g["a0"][0], o["a0"][0])
+    return "ok", ""
+
+
+def run_sim(build, n, out):
+    tr = tpath(n)
+    ticks = int(re.search(r"--ticks (\d+)", open(spath(n)).read()).group(1))
+    o = os.path.join(out, n + ".jsonl")
+    r = subprocess.run([os.path.join(build, "sm4shsim"), "--inputs", spath(n), "--trace", tr, "--out", o, "--ticks", str(ticks)],
+                       capture_output=True, text=True, timeout=600)
+    return o if r.returncode == 0 else None
+
+
+def check(names, build, jobs, full, jout):
+    out = tempfile.mkdtemp(prefix="smthrow_", dir=os.environ.get("SM4_OUT_TMP") or None)
+    names = [n for n in names if os.path.exists(tpath(n))]
+    with cf.ThreadPoolExecutor(jobs) as ex:
+        sims = dict(zip(names, ex.map(lambda n: run_sim(build, n, out), names)))
+    res, counts = [], {}
+    for n in names:
+        g = summary(rows(tpath(n)))
+        o = summary(rows(sims[n])) if sims[n] else {"capture": None, "hits": []}
+        v, why = verdict(g, o)
+        counts[v] = counts.get(v, 0) + 1
+        res.append({"name": n, "verdict": v, "why": why, "game": g, "ours": o})
+        if full or v != "ok" or why:
+            gl = g.get("launch") or {}
+            print("%-26s %-8s %s" % (n, v, why) + (("   game t%d dmg %.2f kb %.2f launch (%.2f, %.2f) thrower dx %.1f peak %.1f"
+                                                     % (gl["tick"], gl["damage"], gl["kb"], *gl["launch"], g.get("a_dx", 0), g.get("a_peak", 0))) if gl else ""))
+        for p in (sims[n],):
+            if p and os.path.exists(p):
+                os.unlink(p)
+    os.rmdir(out) if not os.listdir(out) else None
+    errs = sorted(math.hypot(r["game"]["v_rel"][0] - r["ours"]["v_rel"][0], r["game"]["v_rel"][1] - r["ours"]["v_rel"][1])
+                  for r in res if r["game"].get("v_rel") and r["ours"].get("v_rel"))
+    place = (";  place error mean %.2f, median %.2f, p90 %.2f over %d" % (sum(errs) / len(errs), errs[len(errs) // 2], errs[int(len(errs) * 0.9)], len(errs))) if errs else ""
+    print("smthrow: %d throws: %s%s" % (len(res), ", ".join("%s %d" % kv for kv in sorted(counts.items(), key=lambda kv: -kv[1])), place))
+    if jout:
+        json.dump(res, open(jout, "w"), indent=1)
+    return 0 if counts.get("ok", 0) == len(res) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["gen", "record", "check"])
+    ap.add_argument("--fighters")
+    ap.add_argument("--only", help="check: a regex on the scenario names")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("-j", type=int, default=4)
+    ap.add_argument("-b", default=smlib.default_build())
+    ap.add_argument("--json")
+    a = ap.parse_args()
+    fighters = a.fighters.split(",") if a.fighters else roster()
+    if a.cmd == "gen":
+        return gen(fighters, a.force)
+    if a.cmd == "record":
+        return record(fighters, a.dry)
+    names = [scen(f, d) for f in fighters for d in DIRS]
+    if a.only:
+        names = [n for n in names if re.search(a.only, n)]
+    return check(names, a.b, a.j, a.full, a.json)
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

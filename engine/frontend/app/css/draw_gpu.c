@@ -9,7 +9,9 @@
 
 // The blend batch's shader (dg_blend): the colour c of the corner over the canvas's copy d (natural rows: v = y / H), blended by u_mode
 // (look.h CSS_ROSTER_BM_*), laid over at the corner's alpha (premultiplied out). hue/color/luminosity/saturation: the W3C compositing
-// spec's non-separable modes; soft light: its formula.
+// spec's non-separable modes; soft light: its formula. With a mask (u_mrect's width > 0: dr_blend_image) the colour is the corner's times the
+// picture's at the pixel (u_mask over the rect u_mrect, pixels; straight or premultiplied alpha, u_mpre) and its alpha the corner's times
+// the picture's.
 static const char *const kBlendGLSL =
     "#ifdef VERTEX\n"
     "layout(location = 0) in vec2 a_pos;\n"
@@ -25,6 +27,9 @@ static const char *const kBlendGLSL =
     "uniform sampler2D u_dst;\n"
     "uniform vec2 u_scr;\n"
     "uniform float u_mode;\n"
+    "uniform sampler2D u_mask;\n"
+    "uniform vec4 u_mrect;\n"
+    "uniform float u_mpre;\n"
     "layout(location = 0) out vec4 o;\n"
     "float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }\n"
     "vec3 clipc(vec3 c) {\n"
@@ -45,7 +50,14 @@ static const char *const kBlendGLSL =
     "}\n"
     "vec3 hardl(vec3 d, vec3 c) { return mix(2.0 * d * c, 1.0 - 2.0 * (1.0 - d) * (1.0 - c), step(0.5, c)); }\n"
     "void main() {\n"
-    "  vec3 d = texture(u_dst, v_pos / u_scr).rgb, c = v_col.rgb, r = c;\n"
+    "  vec3 d = texture(u_dst, v_pos / u_scr).rgb, c = v_col.rgb;\n"
+    "  float a = v_col.a;\n"
+    "  if (u_mrect.z > 0.0) {\n"
+    "    vec4 t = texture(u_mask, (v_pos - u_mrect.xy) / u_mrect.zw);\n"
+    "    c *= u_mpre > 0.5 ? t.rgb / max(t.a, 1e-4) : t.rgb;\n"
+    "    a *= t.a;\n"
+    "  }\n"
+    "  vec3 r = c;\n"
     "  int m = int(u_mode + 0.5);\n"
     "  if (m == 1) r = setlum(setsat(c, sat(d)), lum(d));\n"
     "  else if (m == 2) r = setlum(c, lum(d));\n"
@@ -58,7 +70,7 @@ static const char *const kBlendGLSL =
     "  else if (m == 9) r = hardl(d, c);\n"
     "  else if (m == 10) r = min(d + c, 1.0);\n"
     "  else if (m == 11) r = abs(d - c);\n"
-    "  o = vec4(clamp(r, 0.0, 1.0) * v_col.a, v_col.a);   // premultiplied: r over d at the corner's alpha\n"
+    "  o = vec4(clamp(r, 0.0, 1.0) * a, a);   // premultiplied: r over d at the corner's alpha\n"
     "}\n"
     "#endif\n";
 
@@ -136,8 +148,10 @@ void dg_flush(const PVert *v, s32 n, const DrTex *t, const DrComposite *c, f32 W
     cg_draw(&G.prog, pl, &u, tx, 2, &vb, (u32)n);
 }
 
-bool dg_blend(const UiVert *v, s32 n, s32 mode, f32 W, f32 H)
+bool dg_blend(const UiVert *v, s32 n, s32 mode, f32 W, f32 H, const DrTex *mask, const f32 mrect[4])
 {
+    if (mask && (mask->array || !mask->tex)) return false;   // (a texture array's layer: not here)
+    if (!G.ready && !dg_init()) return false;   // (G.blank: the mask unit's texture without one)
     GfxDevice *dev = cg_dev();
     if (!dev || n <= 0) return false;
     if (!G.blend_tried) {   // (built at the first use: only a look with a blend mode past normal needs it)
@@ -167,8 +181,10 @@ bool dg_blend(const UiVert *v, s32 n, s32 mode, f32 W, f32 H)
     Gpu2DBlocks u;
     gpu2d_blocks_init(&u);
     const f32 xf[4] = { 2.0F / W, -2.0F / H, -1.0F, 1.0F }, scr[2] = { W, H }, m = (f32)mode;
+    const f32 mr[4] = { mask ? mrect[0] : 0.0F, mask ? mrect[1] : 0.0F, mask ? mrect[2] : 0.0F, mask ? mrect[3] : 0.0F }, mpre = mask && mask->premul ? 1.0F : 0.0F;
     cg_set(&u, &G.blend, "u_xf", xf, 16), cg_set(&u, &G.blend, "u_scr", scr, 8), cg_set(&u, &G.blend, "u_mode", &m, 4);
-    CgTex tx = { "u_dst", dst, false, false };
-    return cg_draw(&G.blend, pl, &u, &tx, 1, &vb, (u32)n);
+    cg_set(&u, &G.blend, "u_mrect", mr, 16), cg_set(&u, &G.blend, "u_mpre", &mpre, 4);
+    CgTex tx[2] = { { "u_dst", dst, false, false }, { "u_mask", mask ? (SDL_GPUTexture *)mask->tex : G.blank, true, false } };
+    return cg_draw(&G.blend, pl, &u, tx, 2, &vb, (u32)n);
 }
 #endif

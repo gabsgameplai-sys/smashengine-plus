@@ -339,9 +339,36 @@ static inline void uidl_tri(UiDrawList *dl, f32 x0, f32 y0, f32 x1, f32 y1, f32 
     memcpy(&c->arg[1], &y2, sizeof y2);
     c->arg[2] = edge;
 }
+// UI_TEXTF_SX (either font): the text squeezed horizontally, its glyphs and advances times the factor in arg[2]'s top 16 bits
+// (65535 = 1.0; uidl_text_face_sx, uidl_text_sx reads it).
+enum { UI_TEXTF_ROT = 1, UI_TEXTF_SX = 2 };
+static inline f32 uidl_text_sx(const UiCmd *c)
+{
+    return (c->arg[2] & UI_TEXTF_SX) ? (f32)(c->arg[2] >> 16) * (1.0F / 65535.0F) : 1.0F;
+}
+// A face's text squeezed to `sx` of its width (0 < sx <= 1; 1 is uidl_text_face). Level only.
+static inline void uidl_text_face_sx(UiDrawList *dl, u32 face, f32 x, f32 y, f32 h, u32 c, const char *s, f32 sx)
+{
+    uidl_text_face(dl, face, x, y, h, c, s);
+    if (dl->count <= 0 || sx >= 1.0F) return;
+    UiCmd *k = &dl->cmd[dl->count - 1];
+    const f32 q = (sx > 0.0F ? sx : 0.0F) * 65535.0F + 0.5F;
+    k->arg[2] = UI_TEXTF_SX | (u32)q << 16;
+    k->w *= sx;
+}
+// Fitting one line into a box `box_w` wide: the line measured `w` wide at cap height `h`. Too wide, it is squeezed
+// horizontally (the height kept, as the games' own text boxes do) down to `min_sx`; past that both shrink, keeping that
+// squeeze. *sx and *h_out: what to draw it with (its width then w * *sx * *h_out / h <= box_w).
+static inline void ui_text_fit(f32 w, f32 h, f32 box_w, f32 min_sx, f32 *sx, f32 *h_out)
+{
+    *sx = 1.0F, *h_out = h;
+    if (w <= box_w || w <= 0.0F || box_w <= 0.0F) return;
+    const f32 k = box_w / w;
+    if (k >= min_sx) *sx = k;
+    else *sx = min_sx, *h_out = h * k / min_sx;
+}
 // Stroke-font text turned `deg` degrees clockwise about its top-left (x, y) (the stroke font only: a face's own is
 // uidl_text_face_rot). arg[0] stays 0 (the stroke font), arg[1] holds tenths of a degree, arg[2] = UI_TEXTF_ROT.
-enum { UI_TEXTF_ROT = 1 };
 static inline void uidl_text_rot(UiDrawList *dl, f32 x, f32 y, f32 h, u32 c, const char *s, f32 deg)
 {
     uidl_text(dl, x, y, h, c, s);

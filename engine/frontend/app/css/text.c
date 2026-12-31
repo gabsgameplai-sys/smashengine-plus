@@ -416,8 +416,9 @@ f32 tx_measure(s32 face, f32 h, const char *s)
     return w;
 }
 
-// Rotated by `ang` (radians, screen y down) about (x, y), the top-left of the capitals.
-void tx_text_rot(f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang)
+// Rotated by `ang` (radians, screen y down) about (x, y), the top-left of the capitals, and squeezed along the line to `sx`
+// of its width (glyphs and advances; 1 none).
+static void text_xf(f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang, f32 sx)
 {
     const f32 ux = cosf(ang), uy = sinf(ang), nx = -uy, ny = ux;   // along the line, down the glyphs
     f32 pen = 0;
@@ -429,7 +430,7 @@ void tx_text_rot(f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang)
         if (!g) continue;
         if (g->w && T.nq < MAXQ) {
             // the baseline is at y + h (the cap height)
-            const f32 x0 = pen + (f32)g->ox * k, y0 = h + (f32)g->oy * k, x1 = x0 + (f32)g->w * k, y1 = y0 + (f32)g->h * k;
+            const f32 x0 = pen + (f32)g->ox * k * sx, y0 = h + (f32)g->oy * k, x1 = x0 + (f32)g->w * k * sx, y1 = y0 + (f32)g->h * k;
             const f32 u0 = (f32)g->x / TX_ATLAS, v0 = (f32)g->y / TX_ATLAS, u1 = (f32)(g->x + g->w) / TX_ATLAS, v1 = (f32)(g->y + g->h) / TX_ATLAS;
 #define TV(lx, ly, u, v) (TVert){ x + ux * (lx) + nx * (ly), y + uy * (lx) + ny * (ly), u, v, col }
             T.qmode[T.nq] = (u8)T.mode;
@@ -438,8 +439,19 @@ void tx_text_rot(f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang)
             q[3] = q[0], q[4] = q[2], q[5] = TV(x0, y1, u0, v1);
 #undef TV
         }
-        pen += g->adv * k;
+        pen += g->adv * k * sx;
     }
+}
+
+void tx_text_rot(f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang) { text_xf(x, y, h, col, s, ang, 1.0F); }
+
+void tx_text_face_sx(s32 face, f32 x, f32 y, f32 h, u32 col, const char *s, f32 sx)
+{
+    if (face < 0 || face >= NFACE) face = 0;
+    const s32 f0 = T.face, m0 = T.mode;
+    T.face = face, T.mode = CSS_LOOK_BLEND_NORMAL;
+    text_xf(x, y, h, col, s, 0.0F, sx);
+    T.face = f0, T.mode = m0;
 }
 
 void tx_text_face_rot(s32 face, f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang)

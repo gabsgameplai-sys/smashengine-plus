@@ -1,4 +1,4 @@
-// nightplaylist.h — the night picture's IMAGE PLAYLISTS (research/ui/night_variations.md item 1; FRONTEND §3.10). <data>/victory/night/
+// nightplaylist.h — the night picture's IMAGE PLAYLISTS (research/ui/night_variations.md item 1; FRONTEND §3.10). <night pack>/victory/night/
 // playlists.toml holds several playlists, one picked per match (weighted, deterministic from the synced seed, the match counter and the
 // studio's reroll, as nightvar_pick): each names the images it shows, how many pictures (KO scenes) the screen cycles, and the jingles it
 // may play (intersected with the night variation's filter; empty intersection: the playlist's own list). No file (or none in it): one

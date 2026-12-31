@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "../ult_article.h"
+#include "../ult_article_tier1.h"
 #include "../ult_ft_krool_art.h"
 #include "../ult_ft_duckhunt_art_gunman.h"
 #include "sm_world.h"
@@ -114,6 +115,19 @@ int main(void)
         int crown = 0;
         for (u32 i = 0; i < n; i++) crown |= !strcmp(pre[i], "crown");
         CHECK(n > 0 && n <= 16 && crown);
+    }
+    // the entrance's props (ENTRY1228): Villager's house turned as a fighter is (claim ult.entry.house-turn); Diddy Kong's Rocketbarrels in his win_2 on
+    // his Shaft, Ganondorf's sword still in his right hand (claim ult.diddy.barreljet-win2)
+    CHECK(ult_wmodel_flip(ULT_WK_MURABITO_HOUSE));
+    CHECK(ult_wmodel_script_hand("diddy", "barreljet") && !strcmp(ult_wmodel_script_hand("diddy", "barreljet"), "shaft"));
+    CHECK(ult_wmodel_script_hand("ganon", "sword") && !strcmp(ult_wmodel_script_hand("ganon", "sword"), "haver"));
+    CHECK(ult_wmodel_script_hand("diddy", "gun") == NULL);
+    {   // ULT-ENTRY-FX (claims ult.entry.props-gate-luma, ult.mariod.entry-capsuleblock): the live entrance's props by fighter. Palutena's gate and Dr. Mario's
+        // pill stack are made; Rosalina's Luma is her companion body, never a second, model-only one; the pill stack keeps the facing-right frame
+        CHECK(ult_article_entry_agent("palutena", 0) && !strcmp(ult_article_entry_agent("palutena", 0), "palutena_gate") && !ult_article_entry_agent("palutena", 1));
+        CHECK(ult_article_entry_agent("mariod", 0) && !strcmp(ult_article_entry_agent("mariod", 0), "mariod_capsuleblock"));
+        CHECK(!ult_article_entry_agent("rosetta", 0));
+        CHECK(ult_wmodel_right_frame(0x100DB) && !ult_wmodel_right_frame(0x1001A));
     }
     if (fails) return 1;
     printf("ultimate_art_draw: ok\n");

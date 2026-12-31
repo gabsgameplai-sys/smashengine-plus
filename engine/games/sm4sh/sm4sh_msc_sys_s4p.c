@@ -7,6 +7,7 @@
 #include "sm4sh_fighters.h"
 #include "sm4sh_hit.h"
 #include "sm4sh_msc.h"
+#include "sm4sh_msc_fx.h"
 #include "sm4sh_status.h"
 
 #define SYS(id, sel) (((u32)(id) << 16) | ((sel) & 0xFFFFu))
@@ -133,9 +134,36 @@ void sm4sh_msc_s4p_tornado_rise(World *w, Entity *e)
 // Drill Rush meeting the floor (the rush, situation air at most: its game code sets status flag 0x2100000E and goes to its end 0x15A, whose init
 // then bounces: control energy at the S row's column 7 (-1, back), gravity's at column 8 (2.5) up, motion 0x239; s4a_mk_rush_down 458, the
 // rush steered down into the floor). The rush begun on the floor runs along it and doesn't end there (sp_metaknight_s_miss).
+// Mach Tornado's wind: the game's own status code (not a script) asks for EffMetaknightMachTornado, id 0x03170013, following his joint 1 with
+// the flag 0x8000, one tick into the spin (0x157: sp_n 388 the status, 389 the request; sp_n_air 400 / 401), and the slot frees 20 ticks into
+// the end (0x158: sp_n 422 -> 442, sp_n_air 430 -> 450), so the spin's length (the mash's) does not matter. Presentation only; a hit out of
+// the spin or the end takes it away at once. Claim sm4sh.metaknight.tornado-wind.
+enum { MK_WIND_END_FRAME = 19 };
+static void mk_tornado_wind(World *w, Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    if (x->mw.special != 0 || strcmp(sm4sh_char(w, e)->base.name, "metaknight")) return;
+    const s32 spin = sm4sh_char(w, e)->msc_first + 5;
+    u32 ev[12] = { 0 };
+    if (x->status == spin && x->status_frame == 1) {
+        const f32 one = 1.0F;
+        ev[0] = S4CODE_FOLLOW, ev[1] = 0x03170013u, ev[2] = 1;
+        memcpy(&ev[9], &one, 4);
+        ev[10] = S4CODE_FL_JOINT_FRAME, ev[11] = sm4sh_code_fx_handle((u32)w->tick, (s32)(e - w->entities));
+        sim_emit(w, e, S4_EV_CODE_FX, ev, 12);
+        return;
+    }
+    const bool away = x->status_frame == 0 && (x->prev_status == spin || x->prev_status == spin + 1) && x->status != spin && x->status != spin + 1;
+    if (away || (x->status == spin + 1 && x->status_frame == MK_WIND_END_FRAME)) {
+        ev[0] = S4CODE_OFF_KIND, ev[1] = 0x03170013u, ev[10] = away ? S4CODE_FL_KILL : 0;
+        sim_emit(w, e, S4_EV_CODE_FX, ev, 12);
+    }
+}
+
 s32 sm4sh_msc_s4p_tick(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
+    mk_tornado_wind(w, e);
     if (strcmp(sm4sh_char(w, e)->base.name, "metaknight") || x->mw.special != 1 || x->status != sm4sh_char(w, e)->msc_first + 7) return -1;
     if (e->situation != SM_GROUND || sm4sh_work_int(w, e, kRushAngle) >= 0) return -1;
     sm4sh_work_flag_set(w, e, 0x2100000Eu, true);
@@ -341,7 +369,8 @@ bool sm4sh_msc_sys_s4p(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
             sm4sh_energy_enable(e, S4_KE_GRAVITY, false);
             sm4sh_energy_enable(e, S4_KE_CONTROL, false);
         }
-        if (x->motion_looped && !strcmp(sm4sh_char(c->w, e)->base.name, "lucario") && x->status == sm4sh_char(c->w, e)->msc_first + 9)
+        // (SpecialHiMove stands on its end frame since claim sm4sh.motion.hold-end: its end, not a wrap, ends the travel)
+        if ((x->motion_looped || x->motion_ended) && !strcmp(sm4sh_char(c->w, e)->base.name, "lucario") && x->status == sm4sh_char(c->w, e)->msc_first + 9)
             sm4sh_ext(e)->next_status = x->status + 1;
         return false;
     // StatusModule sel 0x2713 (the status's data) of the air Double Team: the vertical speed starts at the Lw row's column 0 (0.5) and falls

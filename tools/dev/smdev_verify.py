@@ -33,11 +33,22 @@ ROOT = L.ROOT
 PLAYTEST_DIR = os.environ.get("SMDEV_PLAYTEST_DIR", os.path.join(L.CACHE_ROOT, "playtest"))
 EMU_GAMES = ("ssb64", "melee", "brawl", "sm4sh", "ultimate")
 # The emulator's live mute (docs/PLAYTEST.md "Sound"; padrouter --emu-sound): Eden's probes build takes a request file in its
-# probe folder (tools/emu_match.py PROBE_DIR); mupen64plus's probe (m64probe) reads the router's stream itself; Dolphin and
-# Cemu have no live hook yet (the router keeps their state and says so; --mute emu still starts them muted).
+# probe folder (tools/emu_match.py PROBE_DIR); mupen64plus's probe (m64probe) reads the router's stream itself; Cemu's probes
+# build (CEMU_MUTE_REQ, since 2026-12-28) a request file in emu_match's play settings folder, or in a warm pool slot's probe
+# folder; Dolphin has no live hook yet (the router keeps its state and says so; --mute emu still starts it muted).
 EDEN_MUTE_REQ = os.path.expanduser("~/.local/share/eden/sdmc/smashprobe/mute.req")
+CEMU_MUTE_REQ = os.path.join(os.environ.get("EMU_MATCH_CACHE", os.path.join(L.CACHE_ROOT, "emu")), "cemu-padrouter", "mute.req")
 EMU_SOUND = {"ultimate": "file:" + EDEN_MUTE_REQ, "ssb64": "probe", "melee": "none:Dolphin (Melee)",
              "brawl": "none:Dolphin (Brawl)", "sm4sh": "none:Cemu (Smash 4)"}
+# the pool games (docs/PLAYTEST.md "Warm pool"): smdev --warm, emu_match --park
+POOL_GAMES = ("sm4sh", "ultimate")
+
+
+def cemu_live_mute():
+    """True when Cemu's build has the live mute (CEMU_MUTE_REQ; tools/emu_bg.py cemu_has_pool)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import emu_bg
+    return emu_bg.cemu_has_pool(os.path.expanduser("~/emulator_codebases/cemu/bin/Cemu_release"))
 # The cross-game testbed's opponents: well-ported fighters (DESIGN §1.1, docs/PORTING.md §1), so a problem points at
 # the fighter under test. One game from each group, never the tested fighter's own.
 WELL_PORTED = {"ssb64": ["fox", "mario"], "melee": ["fox", "falco", "marth", "captain_falcon", "jigglypuff"],
@@ -389,6 +400,8 @@ def sound_lines(a):
     lines = [f"  sound: {start}; L + R + Z, then D-pad right (0.5 s) cycles: both -> the emulator alone -> our app alone -> both",
              "  our app: Shift+F9 mutes / unmutes our app, Ctrl+F9 the emulator; the APP / EMU buttons on its F1 settings page"]
     hook = EMU_SOUND.get(getattr(a, "game", None), "none")
+    if getattr(a, "game", None) == "sm4sh" and (getattr(a, "warm", False) or getattr(a, "dry_run", False) or cemu_live_mute()):
+        hook = "file"   # (the probes build's live mute: the pool's Cemu always, a cold one with that build)
     if not getattr(a, "no_emulator", False) and hook.startswith("none"):
         lines.append(f"  the emulator ({hook[5:]}) has no live mute yet: the router logs the state only; --mute emu starts it muted")
     return lines
@@ -421,7 +434,7 @@ def rotate_emu_ports(a, batch):
 def emu_command(a, lock, session, batch=None):
     """The emulator side's command (tools/emu_match.py --padrouter) and its P2: (command, emu_cpu, emu_cpu_idle, emu_human2).
     `batch` (a rotation's three (game, fighter)): its fighters on ports 2-4 (rotate_emu_ports)."""
-    ports = dict(dsu=a.dsu_port, client=a.dsu_port + 1)
+    ports = dict(dsu=getattr(a, "emu_dsu_port", None) or a.dsu_port, client=a.dsu_port + 1)
     emu_opp = a.opponent or DEFAULT_OPPONENT
     rot_ports = rotate_emu_ports(a, batch) if batch else None
     emu = [sys.executable, os.path.join(ROOT, "tools/emu_match.py"), a.game, "--p1", a.fighter]
@@ -508,7 +521,8 @@ def warm_wait(a, emu):
             if slot is None and os.path.exists(slot_file):
                 try:
                     slot = json.loads(_read(slot_file))
-                    print(f"warm: slot {slot['slot']} (Eden pid {slot['eden_pid']}{', windowed' if slot.get('windowed') else ''})", flush=True)
+                    print(f"warm: slot {slot['slot']} ({slot.get('emu', 'Eden')} pid {slot.get('emu_pid', slot['eden_pid'])}"
+                          f"{', windowed' if slot.get('windowed') else ''})", flush=True)
                 except (ValueError, KeyError):
                     slot = None
             if not ready and "park: ready" in _read(out):
@@ -554,8 +568,8 @@ def cmd_verify(a, game_env):
             L.die(f"--rotate: no fighters in {a.game}'s roster to rotate through")
         if not a.rotate_cpus:
             a.dummies = True   # (the opponents stand: no bot on our side, no CPU on the emulator's)
-    if a.warm and (a.game != "ultimate" or a.no_emulator):
-        L.die("--warm: Ultimate's emulator side only (the warm pool, docs/PLAYTEST.md \"Warm pool\")")
+    if a.warm and (a.game not in POOL_GAMES or a.no_emulator):
+        L.die("--warm: Smash 4's and Ultimate's emulator side only (the warm pool, docs/PLAYTEST.md \"Warm pool\")")
     warm = None
     if a.warm and not a.dry_run:
         # the emulator first, parked; the session (its folder, the router, our app) only from the go (the tools are looked
@@ -563,7 +577,16 @@ def cmd_verify(a, game_env):
         L.tool("padrouter")
         if not a.no_engine:
             L.tool("smashengine")
-        emu0 = emu_command(a, False, None)[0]   # (Ultimate has no tick lock)
+        if a.game == "sm4sh":
+            # a DSU port of the warm session's own (this socket holds it until the router takes it at the go): a pooled Cemu
+            # asks for its pads from its launch, and on the shared port it would read the playing session's router, the
+            # player's pad reaching a game that is still booting (our app and the launcher keep the shared client and
+            # control ports)
+            import socket
+            dsu_hold = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            dsu_hold.bind(("127.0.0.1", 0))
+            a.emu_dsu_port, a.dsu_hold = dsu_hold.getsockname()[1], dsu_hold
+        emu0 = emu_command(a, False, None)[0]   # (Smash 4 and Ultimate have no tick lock)
         warm = warm_wait(a, emu0)
         if isinstance(warm, str):
             return 0 if warm == "stopped" else 1
@@ -588,7 +611,7 @@ def cmd_verify(a, game_env):
     start = a.start or ("engine" if a.no_emulator else "emu")
     router = "padrouter" if a.dry_run else L.tool("padrouter")   # (a plan needs no build: ctest tools_smdev)
     app = "smashengine" if a.dry_run or a.no_engine else L.tool("smashengine")
-    ports = dict(dsu=a.dsu_port, client=a.dsu_port + 1, control=a.dsu_port + 2)
+    ports = dict(dsu=getattr(a, "emu_dsu_port", None) or a.dsu_port, client=a.dsu_port + 1, control=a.dsu_port + 2)
     rcmd = [router, "--log", os.path.join(session, "router.jsonl"), "--dsu-port", str(ports["dsu"]), "--client-port",
             str(ports["client"]), "--control-port", str(ports["control"]), "--mode", start]
     if a.fake:
@@ -598,11 +621,17 @@ def cmd_verify(a, game_env):
     if a.mute:
         rcmd += ["--sound-start", a.mute]
     emu_sound = EMU_SOUND[a.game]
-    if warm:   # (a pooled Eden's probe folder is its slot's)
+    if a.game == "sm4sh" and not a.headless and (a.dry_run or cemu_live_mute()):
+        emu_sound = "file:" + CEMU_MUTE_REQ
+    if warm:   # (a pooled emulator's probe folder is its slot's)
         emu_sound = "file:" + os.path.join(warm[1]["probe"], "mute.req")
     elif a.warm:
         emu_sound = "file:<the pool slot's probe folder>/mute.req"
     rcmd += ["--emu-sound", "none:no emulator (--no-emulator)" if a.no_emulator else emu_sound]
+    # Smash 4: Cemu reads its pads over DSU by slot; the router says so when a pad pressed for it isn't being read (docs/PLAYTEST.md
+    # §15): pad 1, and pad 2 when it is a second human
+    if a.game == "sm4sh" and not a.no_emulator:
+        rcmd += ["--expect-dsu", "1,2" if 2 in a.human_ports else "1"]
     # The tick lock (docs/PLAYTEST.md §10): with both sides open and an emulator route whose probe has it (SSB64, Melee,
     # Brawl; not Smash 4 / Ultimate: those stay on the live stream), the router fixes each match tick's pads
     # once for both and the sides wait for each other at the match's first tick.
@@ -643,7 +672,8 @@ def cmd_verify(a, game_env):
                 bots_on=bool(bots and a.bots_on), start=start, human_ports=sorted(a.human_ports),
                 emu_cpu=emu_cpu if a.game in ("ssb64", "melee", "brawl") or emu_human2 else None,
                 emu_cpu_idle=emu_cpu_idle and a.game == "melee", record=bool(a.record), tick_lock=lock,
-                warm=dict(slot=warm[1]["slot"], eden_pid=warm[1]["eden_pid"], windowed=bool(warm[1].get("windowed")))
+                warm=dict(slot=warm[1]["slot"], emu=warm[1].get("emu", "Eden"), emu_pid=warm[1].get("emu_pid", warm[1]["eden_pid"]),
+                          eden_pid=warm[1]["eden_pid"], windowed=bool(warm[1].get("windowed")))
                 if warm else None)
     print(f"verify {a.game} {a.fighter}: session {session}")
     cpus = "none (--dummies: they stand)" if not bots else f"P{bots.replace(',', ', P')}, " + (
@@ -670,6 +700,8 @@ def cmd_verify(a, game_env):
         json.dump(info, f, indent=1)
     rlog = open(os.path.join(session, "router.err"), "w")
     t_router = time.time()
+    if getattr(a, "dsu_hold", None):   # (the warm session's own DSU port, held since the boot: the router takes it now)
+        a.dsu_hold.close()
     rproc = subprocess.Popen(rcmd, stdout=rlog, stderr=subprocess.STDOUT, start_new_session=True)
     # the router up: its control port answers (a few ms; this was a fixed 0.5 s wait); one that exits at once ends here
     up = wait_router(rproc, ports["control"], 0.5 if a.dry_run else 2.0)
@@ -860,7 +892,7 @@ def add_parser(sub, fn):
     p.add_argument("--padlog", action="store_true", help="the emulator logs port 1's pad as the game read it (emu_match --padlog)")
     p.add_argument("--console-timing", action="store_true", help="Melee/Brawl: the emulator boots at the console's speed "
                    "instead of the fast boot (emu_match --console-timing; docs/PLAYTEST.md §1)")
-    p.add_argument("--warm", action="store_true", help="Ultimate, the warm pool (docs/PLAYTEST.md \"Warm pool\"; tools/playtest): boot "
+    p.add_argument("--warm", action="store_true", help="Smash 4, Ultimate: the warm pool (docs/PLAYTEST.md \"Warm pool\"; tools/playtest): boot "
                    "the emulator alone in a pool slot, parked at the match's start, and wait; SIGUSR1 starts the session "
                    "(the router, our app, the match runs on), SIGINT / SIGTERM or the parent gone stop it")
     p.add_argument("--dry-run", action="store_true", help="print the plan (the testbed, the commands) and stop")

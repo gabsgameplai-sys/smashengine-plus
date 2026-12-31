@@ -430,6 +430,7 @@ static void begin_handshake(Netplay *np)
     ContentId content = { 0, 0 };
     u8 mask = (u8)((1u << np->streams) - 1u);
     hs_init(&np->hs, np->me, mask, NETPLAY_BUILD_ID, content);
+    np->hs.flags = np->cfg.no_night_pack ? 0u : HS_FLAG_NIGHT_PACK;   // (the night pack: netplay_night_blocked)
     np->hs.send = pre_send;
     np->hs.user = np;
     // The room's input delay: the host's choice and every member's round trip to the relay ride the HELLO.
@@ -462,6 +463,7 @@ Netplay *netplay_create(const NetplayConfig *cfg, char *err, size_t errlen)
     np->now = netplay_now_ms();
     np->harvested = 0;
     np->app_ready = true;
+    np->night_want = -1;
     if (!spec_init(np)) {
         snprintf(err, errlen, "out of memory");
         spec_free(np);
@@ -880,7 +882,7 @@ static void picks_take(Netplay *np)
         if (k < nch) memcpy(blob + n, p + 1, (size_t)(l - 1)), n += (size_t)(l - 1);
     }
     SessionPicks *sp = malloc(sizeof *sp);
-    if (n && picks_decode(blob, n, sp) && (sp->games || sp->nstacks)) np->cpicks = sp;
+    if (n && picks_decode(blob, n, sp) && (sp->games || sp->nstacks || sp->ncss)) np->cpicks = sp;
     else {
         if (n) fprintf(stderr, "netplay: the host's stage picks are malformed; the room offers every stage\n");
         free(sp);
@@ -1768,6 +1770,89 @@ bool netplay_request_night(Netplay *np, bool night)
     return true;
 }
 
+// Who in the room lacks the night pack (netplay.h "The night pack"): a lane present in the room or granted a seat whose HELLO (or,
+// for a lane a spectator was seated on, that spectator's HELLO) said so, this machine itself, or a spectator still watching.
+bool netplay_night_blocked(const Netplay *np, char *who, size_t n)
+{
+    if (who && n) who[0] = 0;
+    if (!np || !np->host || !np->fs) return false;
+    const RoomState *r = &np->fs->st.room;
+    const u8 lanes = (u8)((r->present | r->seat) & ~r->gone);
+    for (s32 l = 0; l < NET_MAX_STREAMS; l++) {
+        if (!((lanes >> l) & 1u)) continue;
+        bool lacks;
+        if (l == np->me) lacks = np->cfg.no_night_pack;
+        else if ((np->night_lane_set >> l) & 1u) lacks = ((np->night_lane_lack >> l) & 1u) != 0;
+        else if ((np->hs.heard >> l) & 1u) lacks = !(np->hs.their_flags[l] & HS_FLAG_NIGHT_PACK);
+        else continue;   // (not heard yet: nothing known)
+        if (!lacks) continue;
+        if (who && n) snprintf(who, n, "NIGHT: P%d HAS NO NIGHT PACK", (int)l + 1);
+        return true;
+    }
+    for (s32 i = 0; i < NET_MAX_SPECS; i++) {
+        const NpSpecOut *o = &np->spec[i];
+        if (!o->active || np->grant[i].stamped || (o->flags & HS_FLAG_NIGHT_PACK)) continue;   // (a seated one counts by its lane)
+        if (who && n) snprintf(who, n, "NIGHT: A SPECTATOR HAS NO NIGHT PACK");
+        return true;
+    }
+    return false;
+}
+
+// The room's first day theme for one that can't stay on a night-only theme (party_day_theme: the host's first theme when it is a day
+// one, else the Default, else the first day one). -1: none.
+static s32 night_day_theme(const SessionContent *c)
+{
+    const u8 t = c ? party_day_theme(c) : (u8)PARTY_NONE;
+    return t != (u8)PARTY_NONE ? (s32)t : -1;
+}
+
+// The host's night frame (outside a match and a barrier): the room's mode is the host's choice unless someone lacks the night pack
+// (netplay_night_blocked), then day. Then, the same way, a night-only theme left by day for the first day theme, and back.
+static bool night_frame(Netplay *np, PadFrame *f)
+{
+    FSession *fs = np->fs;
+    if (!np->host || !fs || fs->st.phase == SESSION_MATCH) return false;
+    if (np->night_req) np->night_want = np->night_req == 2 ? 1 : 0, np->night_req = 0;
+    const bool now = session_night(&fs->st);
+    if (np->night_want < 0) np->night_want = now ? 1 : 0;
+    char who[48];
+    const bool blocked = netplay_night_blocked(np, who, sizeof who);
+    const bool want = np->night_want == 1 && !blocked;
+    if (want != now) {
+        if (np->night_sent && fs->st.tick < np->night_sent + FS_OPT_RESEND_TICKS) return false;   // (one in flight: its tick is not here yet)
+        np->night_sent = fs->st.tick ? fs->st.tick : 1;
+        // (the day frame itself moves a night-only theme to the first day theme, party_night_set: remember it to give it back)
+        const SessionContent *c0 = fs->content;
+        const u8 th0 = fs->st.party.theme;
+        if (!want && blocked && c0 && th0 < c0->nthemes && c0->themes[th0].night_only && night_day_theme(c0) >= 0)
+            np->night_theme_back = (u8)(th0 + 1), np->night_theme_day = (u8)night_day_theme(c0);
+        printf("NIGHT frame %s stamped at tick %llu%s%s\n", want ? "night" : "day", (unsigned long long)np->s->tick, blocked ? ": " : "", blocked ? who : "");
+        fflush(stdout);
+        *f = pad_sys_night(want);
+        return true;
+    }
+    np->night_sent = 0;
+    const SessionContent *c = fs->content;
+    const u8 th = fs->st.party.theme;
+    s32 to = -1;
+    if (!now && blocked && c && th < c->nthemes && c->themes[th].night_only) {   // a night-only theme by day: the first day theme
+        to = night_day_theme(c);
+        if (to >= 0 && !np->night_theme_back) np->night_theme_back = (u8)(th + 1), np->night_theme_day = (u8)to;
+    } else if (now && np->night_theme_back && th == np->night_theme_day) {   // night again: back to it
+        to = np->night_theme_back - 1;
+    } else if (now || th != np->night_theme_day) {
+        np->night_theme_back = 0;   // (the host has moved the room elsewhere since: nothing to give back)
+    }
+    if (to < 0 || to == th) return false;
+    if (np->night_theme_sent && fs->st.tick < np->night_theme_sent + FS_OPT_RESEND_TICKS) return false;
+    np->night_theme_sent = fs->st.tick ? fs->st.tick : 1;
+    if (now) np->night_theme_back = 0;
+    printf("NIGHT theme %d -> %d stamped at tick %llu\n", (int)th, (int)to, (unsigned long long)np->s->tick);
+    fflush(stdout);
+    *f = pad_sys_theme((u8)to);
+    return true;
+}
+
 bool netplay_request_theme(Netplay *np, s32 theme)
 {
     if (!np || !np->host || !np->fs || theme < 0 || theme >= 24) return false;
@@ -1793,11 +1878,7 @@ static PadFrame barrier_frame(Netplay *np, const PadFrame *pad)
     if (!kind) {
         if (pack_frame(np, &f)) return f;        // the host's change of the room's pack
         if (spec_seat_frame(np, &f)) return f;   // the host grants a seat (FRONTEND §3.11)
-        if (np->host && np->night_req && fs && fs->st.phase != SESSION_MATCH) {   // the host's day / night, over no match's input
-            const bool night = np->night_req == 2;
-            np->night_req = 0;
-            if (night != session_night(&fs->st)) return pad_sys_night(night);
-        }
+        if (night_frame(np, &f)) return f;   // the host's day / night, over no match's input (and the night pack's rule)
         if (np->host && np->theme_req && fs && fs->st.phase != SESSION_MATCH) {   // the host's pick from the shell's theme list
             const u8 theme = (u8)(np->theme_req - 1);
             np->theme_req = 0;

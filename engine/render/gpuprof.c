@@ -12,12 +12,14 @@
 #define GP_QUERIES 1
 
 #define GPUPROF_RING 4   // frames in flight before a frame's queries are read
-#define GP_MAXQ 128      // section switches a frame
+#define GP_MAXQ 512      // section switches a frame (the select screen's text batches switch twice each)
 
 static const char *kNames[GP_N] = { "clear",        "stage bg",       "stage",         "offscreen",   "shadows",
                                     "ftr ssb64",    "ftr melee",      "ftr brawl",     "ftr sm4sh",   "ftr ult",
                                     "stage fg",     "effects",        "debug draw",    "ui/css",
-                                    "hud",          "shell/theme",    "imgui",         "assets" };
+                                    "hud",          "shell/theme",    "imgui",         "assets",
+                                    "shell bg",     "css backdrop",   "css grid",      "css panels",  "css cursors",
+                                    "css post",     "text" };
 static const char *kCpu[GPC_N] = { "sim tick", "render submit", "swap", "frame" };
 
 typedef struct GpFrame {
@@ -38,6 +40,7 @@ static struct {
     GpSection sec;      // the current section (GP_NONE: none open)
     u64 sec_t0;         // when it began (CPU)
     f64 cpu_sec[GP_N], last_cpu_sec[GP_N];   // this frame's / the last frame's CPU time per section
+    f64 cpu_sec_sum[GP_N];                   // the CPU time per section, summed since the last report
     f64 gpu_ns[GP_N];   // sums since the last report
     u32 gpu_frames;     // frames whose queries were read
     u32 frames;
@@ -136,6 +139,7 @@ void gpuprof_frame_end(void)
     if (s_gp.on != 1 || !s_gp.in_frame) return;
     gpuprof_section(GP_NONE);
     memcpy(s_gp.last_cpu_sec, s_gp.cpu_sec, sizeof s_gp.cpu_sec);
+    for (int i = 0; i < GP_N; i++) s_gp.cpu_sec_sum[i] += s_gp.cpu_sec[i];
     s_gp.f[s_gp.cur].pending = true;
     s_gp.in_frame = false;
     s_gp.frames++;
@@ -181,6 +185,14 @@ void gpuprof_report(const char *label)
             o += (size_t)snprintf(line + o, sizeof line - o, " %s %.3f/%.3f", kCpu[i], s_gp.cpu_ns[i] / s_gp.cpu_n[i] * 1e-6,
                                   s_gp.cpu_max[i] * 1e-6);
     SDL_Log("%s", line);
+    o = 0;   // each section's main-thread time (its calls; on the gpu backend, the recording of its commands)
+    const u32 nf = s_gp.frames ? s_gp.frames : 1;
+    o += (size_t)snprintf(line + o, sizeof line - o, "gpuprof %s: cpu ms/frame by section (%u frames):", label ? label : "", s_gp.frames);
+    for (int i = 0; i < GP_N && o < sizeof line; i++)
+        if (s_gp.cpu_sec_sum[i] / nf >= 1000.0)
+            o += (size_t)snprintf(line + o, sizeof line - o, " %s %.3f", kNames[i], s_gp.cpu_sec_sum[i] / nf * 1e-6);
+    SDL_Log("%s", line);
+    memset(s_gp.cpu_sec_sum, 0, sizeof s_gp.cpu_sec_sum);
     memset(s_gp.gpu_ns, 0, sizeof s_gp.gpu_ns);
     memset(s_gp.cpu_ns, 0, sizeof s_gp.cpu_ns);
     memset(s_gp.cpu_n, 0, sizeof s_gp.cpu_n);

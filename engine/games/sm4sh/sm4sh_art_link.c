@@ -9,6 +9,7 @@
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
 #include "sm4sh_hit.h"
+#include "sm4sh_item.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 
@@ -411,6 +412,7 @@ enum { BOMB_M_BLAST_END = 3, BOMB_M_BLAST = 4, BOMB_M_FLY = 6, BOMB_M_LIT = 9, B
 #define BOMB_FALL_MAX 2.3F   // (its fall's limit: sp_link_lw_throw_up4 478 .., _back 457)
 #define BOMB_REST_Y 1.66F        // (a dropped bomb at rest on the floor: 1.66 over it, item_link_bomb_zdrop 377, 403)
 #define BOMB_BOUNCE_K 0.4F
+#define BOMB_ITEM_KIND 115        // (item linkbomb: its landing sound's row, sm4sh_item_land_se)
 #define BOMB_BOUNCE_MIN 0.1F      // (the third touch's 0.067 is no bounce: at rest, 403)
 // Its touch: its flight's search box (size 1.5, its Search_Collision's) meeting a fighter's hurtbox (unscaled) blasts it on the next tick, where it has
 // moved to (sp_link_lw_throw_hit: Fox's head 1.13 off at 462, the blast at 463 and its hit at once)
@@ -429,6 +431,19 @@ static Entity *bomb_of(World *w, const Entity *owner)
 
 bool sm4sh_artl_bomb_held(const World *w, const Entity *owner) { return bomb_of((World *)w, owner) != NULL; }
 
+// Toon Link's bomb is drawn at 0.6 of its model's size and turns once thrown, 19.75 degrees a tick from the throw's first tick (the game's draw log of
+// sp_toonlink_r2; claim sm4sh.toonlink.bomb-draw); Link's at its model's size, unturned (not recorded).
+#define TLBOMB_SCALE 0.6F
+#define TLBOMB_ROLL 0.34470F   // (radians a tick, clockwise going right)
+void sm4sh_artl_bomb_draw(const World *w, const Entity *e, f32 alpha, f32 *scale, f32 *roll)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    *scale = 1.0F, *roll = 0.0F;
+    if (tune_of(sm4sh_weapon_def(w, e)) == &kLinkTune[0]) return;
+    *scale = TLBOMB_SCALE;
+    if (x->status == BOMB_THROWN) *roll = (x->lr < 0 ? 1.0F : -1.0F) * TLBOMB_ROLL * (x->status_frame + alpha);
+}
+
 // The item command word (ControlModule 0xE 0xA category 2) of an attack with an item in hand: what the common item throw reads in its global 29. The
 // words the game answers (sp_link_lw_throw_hit 441: A with the stick at rest 0x40280; Peach's turnip, sp_peach_lw_item_*: the tilt forward 0x40480, the
 // smash forward 0x401, the tilt up 0x4010, the smash up 0x4004, the tilt down 0x10020); the smash down is not recorded (the tilt's word)
@@ -443,7 +458,9 @@ u32 sm4sh_artl_item_cmd(const Entity *e)
     // (out of the run's turn the tilt forward throws as the smash does: A with the stick held back throws ItemLightThrowF4, mech_turnrun_link_bomb 379,
     // as the flick, _smash 379; claim sm4sh.run.turn-run-item)
     if ((cm & S4_CMD_ATTACK_S3) && sm4sh_cext(e)->prev_status == S4ST_TURN_RUN) return 0x401u;
-    if (cm & S4_CMD_ATTACK_S3) return 0x40480u;
+    // (the tilt back: 0x81100, the back throw, ItemLightThrowB / AirB, which turns her; claim sm4sh.input.commands. Peach's air throw with the stick
+    // held back, sp_peach_lw_item_air_dirs 886: motion 292, the turnip behind her; ours threw it forward: playtest 2026-12-28 18:44 tick 9202)
+    if (cm & S4_CMD_ATTACK_S3) return sm4sh_cext(e)->pad.stick[0] * (f32)e->posture.facing < 0.0F ? 0x81100u : 0x40480u;
     if (cm & S4_CMD_ATTACK_N) return 0x40280u;
     return 0;
 }
@@ -538,6 +555,7 @@ void sm4sh_artl_bomb_throw(World *w, Entity *owner, f32 dx, f32 dy)
     x->sfloat[0] = dx, x->sfloat[1] = dy;
     x->sint[1] = 1;
     bomb_throw_from(w, owner, e);
+    sm4sh_item_hand_fx(w, owner, S4IT_FX_THROW);   // (the common item code's throw effect and sound: sp_link_lw_throw_back 368, _dash 375)
 }
 
 // Throw_Item2 (the up throws, the air back smash throw): from where it is in his hand on that frame (the sim's hand: divergence sm4sh.link.held-place)
@@ -552,6 +570,7 @@ bool sm4sh_artl_bomb_throw_held(World *w, Entity *owner)
     e->posture.pos.z = 0.0F;
     e->posture.pos_prev = e->posture.pos;
     bomb_throw_from(w, owner, e);
+    sm4sh_item_hand_fx(w, owner, S4IT_FX_THROW);   // (sp_link_lw_throw_up4 370, _air_back 370)
     return true;
 }
 
@@ -698,6 +717,7 @@ void sm4sh_artl_bomb_collide(World *w, Entity *e)
         f32 v = -(x->speed[1] + BOMB_GRAVITY);   // (the speed it hit with: its last step's, the gravity already taken off after the step)
         f32 up = v * BOMB_BOUNCE_K;
         e->posture.pos.y = fy + BOMB_REST_Y;
+        sm4sh_item_land_se(w, e, BOMB_ITEM_KIND, x->speed[0], v);   // (the common item code's landing sound, each touch: claim sm4sh.item.land-se)
         x->speed[0] = 0.0F;
         if (up > BOMB_BOUNCE_MIN) {
             x->speed[1] = up - BOMB_GRAVITY;   // (its next step is the bounce less a tick's gravity)
@@ -713,6 +733,7 @@ void sm4sh_artl_bomb_collide(World *w, Entity *e)
     if (p1.y < p0.y && sm4sh_weapon_floor_cross(w, (Vec2){ p0.x, p0.y }, (Vec2){ p1.x, p1.y - BOMB_REST_Y - 0.001F }, &fy)) {
         const f32 vx = x->speed[0], vy = x->speed[1] + BOMB_GRAVITY;   // (the step it came down with)
         e->posture.pos.y = fy + BOMB_REST_Y;
+        sm4sh_item_land_se(w, e, BOMB_ITEM_KIND, vx, vy);   // (its landing sound as it blasts: sp_link_lw_throw_up4 503)
         bomb_blast(w, e, BOMB_FUSE_END);
         x->speed[0] = vx * BOMB_BOUNCE_K, x->speed[1] = -vy * BOMB_BOUNCE_K - BOMB_GRAVITY;
         x->sint[2] = 1;

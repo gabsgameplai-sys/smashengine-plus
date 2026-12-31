@@ -5,7 +5,9 @@
 
 #include "sm4sh_fighters.h"
 #include "sm4sh_hit.h"
+#include "sm4sh_item.h"
 #include "sm4sh_msc.h"
+#include "sm4sh_sound.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
 
@@ -76,6 +78,28 @@ bool sm4sh_msc_sys_s4q(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     case SYS(0x21, 0x3EC): case SYS(0x21, 0x3EE):
         return sm4sh_artd_esa_owner(c->w, c->e, n ? a[0] : 0, ret);
     case SYS(0x21, 0x3ED): case SYS(0x21, 0x3EF): *ret = 0; return true;
+    // --- the Bonus Fruit's cycle: 0x3E8 (), called by the hold's init and after each +1 of its charge count (WorkModule int 0x10000087, every
+    // 12 ticks): the game's code plays the fruit's tone, Special_N01 (the Cherry) .. N08 (the Key), when the count reaches a fruit's step
+    // (0, 1, 2, 4, 6, 8, 10, 12) and nothing at the others (sp_pacman_n_hit 387, 398, 410, 434, 458, 482, 506, 530, the calls at 422, 446 ..
+    // silent; claim sm4sh.pacman.fruit-sound). Presentation only ---
+    case SYS(0x21, 0x3E8): {
+        static const s8 kFruitAt[13] = { 0, 1, 2, -1, 3, -1, 4, -1, 5, -1, 6, -1, 7 };
+        const s32 k = sm4sh_work_int(c->w, c->e, 0x10000087u);
+        if (k >= 0 && k < 13 && kFruitAt[k] >= 0) {
+            const u32 se[2] = { 0x2716u, 0x0769002Cu + (u32)kFruitAt[k] };
+            u32 r = 0;
+            (void)sm4sh_sound_msc(c->w, c->e, (u32)sm4sh_char(c->w, c->e)->base.kind, 0x2716u, se, 2, &r);
+        }
+        (void)sm4sh_item_fruit_native(c->w, c->e, 0x3E8u);   // (the count's fruit in his hand: sm4sh_item.c)
+        *ret = 0;
+        return true;
+    }
+    // 0x3EB the hold's start: the fruit in his hand; 0x3EA the throw's release (SpecialN's frame 11); 0x3E9 the cancel: the fruit put away
+    // (sp_pacman_fruit_charge 387 / 546, sp_pacman_fruit_straw 415; claims sm4sh.pacman.fruit-*)
+    case SYS(0x21, 0x3EB): case SYS(0x21, 0x3EA): case SYS(0x21, 0x3E9):
+        (void)sm4sh_item_fruit_native(c->w, c->e, a[0]);
+        *ret = 0;
+        return true;
     // AttackModule 0x271F (scale): the boxes' offsets from their joints (SpecialAirHiLoop's init after a trampoline bounce, 1.2 ^ bounces: the box
     // 0.6 ahead of and 3.6 over his joint where it was 0.5 / 3, sp_pacman_hi_bounce 438; 1.44 at 517; its end line sets 1 again); 0x273A the same
     // factor for something the probe does not show (the effects': presentation). Claim sm4sh.pacman.trampoline-box

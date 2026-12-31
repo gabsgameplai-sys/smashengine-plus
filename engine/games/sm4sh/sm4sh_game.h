@@ -26,6 +26,7 @@
 // Record t of a probe trace is the state after tick t's step on tick t's input (the probe logs
 // at the start of the next tick; claim sm4sh.probe.tick-timing).
 #pragma once
+#include <stdio.h>
 #include "sm4sh_script.h"
 #include "sm_sim.h"
 #include "sm_slow.h"
@@ -37,6 +38,8 @@ extern const GameModule kSm4shGame;
 #define SM4SH_CAPT_N 12    // the specials' capture motions a grabber poses the fighter it holds with (sm4sh_inhale.c kCaptMotion)
 #define SM4SH_THROWN_ALL (SM4SH_THROWN_N + SM4SH_CAPT_N)
 #define SM4SH_PI 3.14159265358979323846F
+#define S4PIK_HIST 32      // Olimar's place and class kept for his Pikmin line, ticks (sm4sh_pikmin.c)
+#define S4PIK_TRAIL 8      // a Pikmin's own places kept for the one behind it, ticks
 void sm4sh_sincos(f32 rad, f32 *s, f32 *c);
 f32 sm4sh_atan2(f32 y, f32 x);
 
@@ -56,6 +59,9 @@ s32 sm4sh_match_add_char(MatchAssets *a, const char *name);   // CharId, or -1
 // A stage by its folder under stage/melee ("End_f": Final Destination) or the probe's name ("end").
 int sm4sh_match_set_stage(MatchAssets *a, const char *name, char *err, size_t errlen);
 void sm4sh_match_end(MatchAssets *a);
+// The models of a fighter's entrance weapons ("dokan" for Mario: fighter/<f>/model/<weapon>), up to `max` of them into `out`; the count. The loading
+// screen waits for them with the fighters (a prop requested at its first drawn frame is missing for a whole entrance on a slow load).
+u32 sm4sh_entry_weapon_models(const char *fighter, const char **out, u32 max);
 
 // --- characters -------------------------------------------------------------------------------------
 typedef struct Sm4shMotionDef {
@@ -70,13 +76,15 @@ typedef struct Sm4shMotionDef {
     u8 _pad[2];
     f32 trans_end[3];         // TransN's translation at the end frame (less at frame 0)
     u8 root_moves;            // TransN translates somewhere in the motion (root motion)
-    u8 _pad2[3];
+    u8 no_move;               // the executable's motion table clears the move bit: the motion energy doesn't apply TransN (sm4sh_exe.h)
+    u8 _pad2[2];
     ScriptId game;            // the motion's ACMD game script, 0 = none
     ScriptId expr;            // its expression script (the legs' IK switches), 0 = none
     u32 hash;                 // motion.mtable's hash of its name (CRC-32 of the lowercase name)
     ScriptId sound;           // its sound script (sm4sh_sound.h: emits only), 0 = none
     ScriptId art;             // the article's game script it stands in for (Olimar's Pikmin: sm4sh.pikmin.stub), 0 = none
     ScriptId art_c[4];        // the same script of the yellow, blue, white and purple Pikmin (the red one's is `art`): the lead's colour picks (claim sm4sh.pikmin.colours)
+    ScriptId art_sound;       // a prop article's sound script for this motion, run on the article thread (Bowser Jr.'s kart: claim sm4sh.koopajr.kart-sound), 0 = none
 } Sm4shMotionDef;
 #define SM4SH_ART_THREAD 3    // Entity.scripts[3]: that script (hitboxes and grab / throw commands only)
 
@@ -129,6 +137,7 @@ typedef struct Sm4shChar {
     Sm4shMotionDef *motions;  // by motion kind (motion.mtable index)
     s16 trans;                // skeleton index of TransN (root motion), -1 if none
     s16 neck;                 // the wide rule's neck joint (sm_wide.h; NeckN, else the rest pose's shape), -1 none: derived from the image, not serialized
+    s16 spin_joint;           // R.O.B.'s Waist6N, which Arm Rotor's spin turns (sm4sh_skel.c robot_rotor_pose), -1 none: derived from the image, not serialized
     u8 njostle;               // the jostle box's nodes (fighter_param_vl group 3)
     u8 flip;                  // stance mirroring: the model is mirrored facing left (claim sm4sh.anim.flip)
     s16 jostle_node[8];       // skeleton index (-1 = missing)
@@ -136,6 +145,11 @@ typedef struct Sm4shChar {
     // The ledge catch box (fighter_param_vl group 6 row 0: x, y, width, height from the feet, x forward;
     // claim sm4sh.cliff.catch-box); [4..7] row 1, whose width is the reach behind (claim sm4sh.cliff.catch-back)
     f32 cliff_box[8];
+    // The idle motions Wait's loop picks from (fighter_param_vl group 1: rows {motion kind, weight} to -1; Mario 0 70 / 1 15 /
+    // 2 15, Fox 0 50 / 1 25 / 2 25; claim sm4sh.rng.wait-motion)
+    u8 nwait;
+    s8 wait_kind[6];
+    u8 wait_weight[6];
     Skeleton skel;
     // hits
     u8 nhurt, njoint_extra;
@@ -264,7 +278,7 @@ enum {
     S4M_APPEAL_HI_R = 0x1A7, S4M_APPEAL_HI_L = 0x1A8, S4M_APPEAL_S_R = 0x1A9, S4M_APPEAL_S_L = 0x1AA, S4M_APPEAL_LW_R = 0x1AB,
     S4M_APPEAL_LW_L = 0x1AC,
     // the ledge and the rebirth (sm4sh_cliff.c, sm4sh_rebirth.c)
-    S4M_DAMAGE_FALL = 0x2E, S4M_MISS_FOOT = 0x102, S4M_BIND = 0xF2, S4M_FURAFURA_END = 0xF5, S4M_SHIELD_BREAK_FLY = 0xF0, S4M_FURAFURA = 0xF1, S4M_FURAFURA_START_D = 0xF4, S4M_DOWN_BOUND_U = 0xD5, S4M_DOWN_WAIT_U = 0xD6, S4M_DOWN_STAND_U = 0xDA, S4M_DOWN_BOUND_D = 0xDF, S4M_DOWN_WAIT_D = 0xE0, S4M_DOWN_DAMAGE_U3 = 0xD8, S4M_DOWN_DAMAGE_D3 = 0xE2, S4M_DOWN_STAND_D = 0xE4,
+    S4M_DAMAGE_FALL = 0x2E, S4M_MISS_FOOT = 0x102, S4M_BIND = 0xF2, S4M_FURAFURA_END = 0xF5, S4M_SHIELD_BREAK_FLY = 0xF0, S4M_FURAFURA = 0xF1, S4M_FURAFURA_START_D = 0xF4, S4M_FURA_SLEEP_START = 0xF6, S4M_FURA_SLEEP_LOOP = 0xF7, S4M_FURA_SLEEP_END = 0xF8, S4M_DOWN_BOUND_U = 0xD5, S4M_DOWN_WAIT_U = 0xD6, S4M_DOWN_STAND_U = 0xDA, S4M_DOWN_BOUND_D = 0xDF, S4M_DOWN_WAIT_D = 0xE0, S4M_DOWN_DAMAGE_U3 = 0xD8, S4M_DOWN_DAMAGE_D3 = 0xE2, S4M_DOWN_STAND_D = 0xE4,
     S4M_DOWN_ATTACK_U = 0xDB, S4M_DOWN_FWD_U = 0xDC, S4M_DOWN_BACK_U = 0xDD, S4M_DOWN_ATTACK_D = 0xE5, S4M_DOWN_FWD_D = 0xE6, S4M_DOWN_BACK_D = 0xE7, S4M_PASSIVE = 0xE9, S4M_PASSIVE_STAND_F = 0xEA, S4M_PASSIVE_STAND_B = 0xEB, S4M_DAMAGE_AIR2 = 0xCD, S4M_CLIFF_CATCH = 0x103, S4M_CLIFF_WAIT = 0x104,
     S4M_CLIFF_CLIMB = 0x105, S4M_CLIFF_ATTACK = 0x106, S4M_CLIFF_ESCAPE = 0x107, S4M_CLIFF_JUMP1 = 0x108,
     S4M_CLIFF_JUMP2 = 0x109,
@@ -293,7 +307,13 @@ typedef struct Sm4shEnergy {  // a KineticEnergy: speed, acceleration, the stabl
     f32 mul_x, add_x;         // control: accel = add * sign(stick) + mul * stick; motion: the root motion's scale
     f32 mul_y;                // motion: its vertical scale when it differs from mul_x (0: mul_x's; Ryu's Shoryuken)
     f32 prev[2];              // motion: last frame's speed
+    f32 rel[2];               // motion: taken off the next frame's step once (a reset of the same kinetic type keeps the step it had: sm4sh_kinetic.c)
+    u32 mflags;               // motion: S4_MOTF_* (the step after a code reset, a speed the code set: sm4sh_kinetic.c motion_update)
 } Sm4shEnergy;
+enum {
+    S4_MOTF_FROM_ZERO = 1u << 0,   // the next step is from TransN 0 (the MSC's reset mid-motion: claim sm4sh.kinetic.motion-code-reset)
+    S4_MOTF_SET = 1u << 1,         // the speed was set by the code since the last step: the next step adds onto it
+};
 
 // Command flags (the MSC's global 0x18, Ultimate's FIGHTER_PAD_CMD_CAT1_FLAG_* bits) the movement
 // statuses read.
@@ -414,7 +434,10 @@ typedef struct Sm4shMscWork {
     u8 script_change;             // the change in flight was the status's own request (by_script, latched)
     u8 by_script;                 // the status change in flight was requested by the status's own script (sys 0x18 selector 3)
     f32 stop_accel;               // an acceleration a native set on the stop energy, kept until the status changes (Little Mac's Straight Lunge)
+    f32 lunge_x;                  // Corrin: her Dragon Lunge leap's forward speed, taken from the stick on its second tick (sm4sh_msc_s4x_kinetics)
     u8 rl_charge;                 // Jigglypuff: the frames its Rollout charge loop ran (read by the roll's start)
+    u8 pound_phase;               // Jigglypuff: her air Pound's phase (status int 0x11000002) as last tick's script left it (sm4sh_msc_s4m_pound_air)
+    f32 rl_spin, rl_rate;         // Jigglypuff: her Rollout's spin about the model's x (degrees, forward positive) and the start's turn still to come (sm4sh_msc_s4m_roll_spin)
     u8 sit0;                     // the situation (0 ground, 1 ledge, 2 air) a special was entered from (Little Mac, Jigglypuff, Peach)
     u8 takeoff_skip;              // Little Mac's Rising Uppercut left the ground this tick: its root motion's vertical part starts a tick later
     u8 air_start;                // the status began in the air (its status data call saw it)
@@ -422,6 +445,8 @@ typedef struct Sm4shMscWork {
     u8 stop_q;                    // the attack stop as sys 0x49 selector 2 saw it last tick (selector 3 answers with it)
     u8 gen_wait;                  // Mario / Dr. Mario: the article their script generated this tick (index + 1), made on the next tick's motion advance (claim sm4sh.mario.fireball-spawn); Robin: bit k, article k made in this status
     u8 cliff_kind;                // the status's init_settings cliff check (1 and 3 the front alone, 2 and 4 both sides; in the padding before keep_flag)
+    u8 cliff_fresh;               // the cliff check was set (init_settings, GroundModule 0x2711) in this tick's main: no catch before the next (also padding)
+    u8 cliff_off;                 // GroundModule 0x2711 turned the status's cliff check off (0); init_settings' 0 does not (also padding)
     u32 keep_flag, keep_int, keep_float;   // the status's init_settings keep masks
     u32 tgroup;                   // transition term groups made unable (bit = group; sys 0x16 selector 0x19; only group 9 is modelled)
     // the approximate specials' extra work (sm4sh_msc_sys.c approx natives; research/sm4sh/divergences.toml)
@@ -433,6 +458,14 @@ typedef struct Sm4shMscWork {
     u8 ryu_air;                   // Ryu: the Shoryuken's rise began in the air (its vertical scale)
     u8 hold;                      // Ryu: the ticks the special button has been held in his Shoryuken's status (its strength)
     u8 wd_count, wd_long;         // times the watchdog ended one (wd_long: after 300 frames); the smoke test reads them
+    // Mario's F.L.U.D.D. shooting (his SpecialLwShoot asks the pump into its status 1: sm4sh_art_more.c pw_*, claim sm4sh.mario.pumpwater-shots): on, the
+    // shots made, the ticks to the next, the nozzle's angle in degrees, the charge's ratio (sys 0x21 0x3E8 of the shot's init)
+    u8 pump_on, pump_n;
+    u8 pump_motion, pump_mseq;   // (the motion Mario's ArticleModule 0x2715 (2, m) last gave the pump, and a count of those calls: its effect script, sm4sh_vfx.c)
+    s8 pump_t;
+    f32 pump_angle, pump_ratio;
+    f32 dash_turn_v0;   // (Sonic's Spin Dash turn: the speed it began at, for the slide back out of it; sm4sh_msc_sys_s4s.c)
+    f32 charge_hold;    // (Sonic's Spin Charge: its counter as its last tick's main read it, for the dash it lets go into; sm4sh_msc_sys_s4s.c)
 } Sm4shMscWork;
 
 #define S4_MCHG 8   // the Model_Changer changers kept (Mr. Game & Watch uses 0 .. 7)
@@ -451,7 +484,9 @@ typedef struct Sm4shExt {
     f32 end_override;         // > 0: the motion's end frame when it has no animation (the entry)
     f32 end_kept;             // > 0: the end frame a veteran's clipless motion reports, the motion's before it (sm4sh_change_motion_ex)
     u8 motion_changed;        // set this tick: the first advance is skipped
-    u8 motion_ended, motion_looped, _pad0;
+    u8 motion_ended, motion_looped;
+    u8 snd_pending;           // 1: the tick's motion update left the sound script's step for after the status main (2: defer it), sm4sh_game.c
+    f32 snd_clock, snd_frame; // that step's clock and frame
     // the motion blend (the pose eases from the old motion's frozen pose over the new motion's vl
     // blend frames; only the jostle box reads the pose)
     s32 blend_motion;         // the blend's source motion, or S4_BLEND_CAPTURED (Entity.pose.bone)
@@ -556,6 +591,7 @@ typedef struct Sm4shExt {
     // left, the attacker's, the frames the attacker's stop began with (its motion creeps on by
     // rate / (4 n) a tick meanwhile) and the frame it began at
     s32 stop_victim, stop_attack, stop_attack_n;
+    u8 reverse_turn;              // a cape's (reverse element) hit: ticks to the turn it gives (sm4sh_damage.c reverse_hit)
     f32 stop_frame0;
     f32 creep_moved;          // how far the creep moved the fighter (taken back from the resuming step)
     f32 creep_moved_y;        // the same, up (an aerial attacker's: claim sm4sh.hit.air-creep)
@@ -565,13 +601,17 @@ typedef struct Sm4shExt {
     u8 resume;                // the tick after the attacker's stop: the motion steps from where it began
     u8 resumed;               // this tick's step resumed: the creep's movement comes off the position
     u8 inflicted;             // this status's attacks made a contact
+    u8 a100_hits;             // the rapid jab's contacts in this Attack100 (past fighter_param 88 each pushes the attacker back: claim sm4sh.attack.rapid-rebound)
     u8 throw_set, throw_pending, launch_event;
+    u8 throw_lr;              // Throw_Specifier 0's FacingRestrict (its 14th word): 4 launches against the thrower's facing (claim sm4sh.hit.throw-lr)
+    u8 throw_nolag;           // Throw_Specifier 0's DisableHitlag (word 14): the launch stops no one (claim sm4sh.throw.hitlag)
     f32 art_frame;            // the article script thread's own clock (-1: not started; Sm4shMotionDef.art_start)
     Vec3 art_origin;          // the fighter's place when the article's script started (the Pikmin's attack boxes are placed from it, sm4sh_pikmin.c)
     u8 age_reset;             // the status counter restarts on the next tick (the Pikmin's catch: claim sm4sh.pikmin.catch-timeline)
     u8 in_art_thread;         // set while the article thread's hit commands run: their boxes are the Pikmin's (S4_BONE_ART)
     u8 xg_special;            // holding another game's fighter in a special capture (its own status: Koopa Klaw, Flame Choke ..; sm4sh_special_capture_foreign)
-    u8 _pad_art;              // (was the second Model_Changer state: Sm4shExt.mchg below holds every changer's)
+    u8 vis_set1;              // VIS_SET_DEFAULT(1, n) of the expression scripts: the model's default look n, kept until another motion sets it (Meta Knight's 0 cape,
+                              // 1 wings, 2 wrapped in the cape; models.c; claim sm4sh.model.vis-set-default). Presentation only
     s32 art_path_clock;       // the dash grab's Pikmin path: the clock it is advanced to (-1: not started) and its x (sm4sh_pikmin.c)
     f32 art_path_x;
     // Olimar's party (sm4sh_pikmin.c, claim sm4sh.pikmin.party): the colours lead first (0 red, 1 yellow, 2 blue, 3 white, 4 purple), the next
@@ -579,7 +619,11 @@ typedef struct Sm4shExt {
     u8 pik_n, pik_next, pik_init, pik_away;
     u8 pik_col[6];
     u8 pik_dead;              // the Pikmin lost since the party was made (the count a Pluck refills)
-    u8 _pad_pk;
+    u8 pik_hn;                // pik_h* hold the ticks up to this many back (the ring fills from the party's start)
+    // and Olimar as his line sees him: his place and his class (claim sm4sh.pikmin.owner-class) at the end of each of the last S4PIK_HIST
+    // ticks, a ring by tick (the lead trails him 3 ticks late, the follow state reaches the k-th of the line 4 + 4k ticks late)
+    f32 pik_hx[S4PIK_HIST], pik_hy[S4PIK_HIST];
+    u8 pik_hc[S4PIK_HIST];
     f32 art_x0;               // the stub Pikmin's x when its motion started (a follower's place behind the fighter, sm4sh.pikmin.path)
     u8 air_kind;              // the aerial last started (0 n, 1 f, 2 b, 3 hi, 4 lw): its landing lag
     u8 elec;                  // an electric hit's stop: DamageElec plays through it (claim sm4sh.damage.elec)
@@ -600,6 +644,7 @@ typedef struct Sm4shExt {
     s32 rebound_frames;       // Rebound's length
     Vec3 throw_joint;         // the ThrowN joint at the last place (a held fighter follows it)
     f32 throw_damage, throw_kbg, throw_wkb, throw_bkb;
+    f32 throw_hitlag;         // Throw_Specifier 0's Hitlag multiplier (word 9: 1 or 0; claim sm4sh.throw.hitlag)
     s32 throw_angle;
     f32 catch_damage;         // Throw_Specifier 1's damage, the released grab's (Donkey Kong's ThrowF: 6, dealt when the carried fighter gets away)
     u8 catch_damage_set, throw2_set, _pad_cd[2];
@@ -616,6 +661,8 @@ typedef struct Sm4shExt {
     u8 cliff_xlu_ok;          // the next catch is intangible (instance flag 0x20000059): set on the ground
     u8 cliff_held;            // a ledge status set instance flag 0x20000002: leaving it starts the lockout
     s8 cliff_lr;              // the held ledge's side: the facing that holds it
+    u8 air_hi_n;              // Yoshi's Egg Throws in the air since the ground or a ledge (each rises by vl 14 col 4 of the last: sm4sh_msc_sys.c)
+    f32 roll_turn_v0;         // Yoshi's Egg Roll turn: the speed it began at (sm4sh_msc_sys_s4y.c)
     u8 slip_nodmg;            // frames after a trip in which no hit trips again (instance int 0x1000000A, common 142; sm4sh_damage.c)
     s32 cliff_line;           // the held ledge's floor line, -1 none
     Vec2 cliff_pos;           // the held ledge's corner
@@ -631,6 +678,13 @@ typedef struct Sm4shExt {
     // 0x1000006), the second motion it plays (status int 4, -1 none) and that motion's weight
     f32 lean, lean_w;
     s32 lean_motion;
+    // the body's turn about the model's x (degrees, nose down positive): sys 0xC selector 6 sets it, Fire Fox's / Fire Bird's hold
+    // eases it in a tick late (body_rot_next), a motion change ends it after its tick (body_rot_end, the last tick shown + 1; 0 while it
+    // holds); claim sm4sh.fox.hi-lean (sm4sh_skel.c body_turn)
+    f32 body_rot, body_rot_next;
+    u32 body_rot_end;
+    u32 body_rot_tick;        // the tick sys 0xC 6 last set it, + 1 (0 never), and the status it was in
+    s32 body_rot_status;
     // --- the MSC-run statuses (sm4sh_msc.h: the specials) ---
     Sm4shMscState msc;
     Sm4shMscWork mw;
@@ -652,7 +706,22 @@ typedef struct Sm4shExt {
     s32 co_deaths;            // its KOs (the revival wait's index)
     f32 co_vel[2];            // its own velocity
     f32 co_shot[3];           // Luma Shot: speed, deceleration, frames
+    f32 co_speed;             // the follow law's last speed (sm_companion_follow_law)
+    f32 co_drop;              // the follow target's drop below its height (her dash, her crouch)
+    s16 co_ease;              // ticks into the drop's ease
+    s8 co_turn;               // its own turn: the turn clip's frame + 1 (0 none)
+    u8 co_crouched;           // the drop is the crouch's (its way back is slower)
+    s32 co_lead_status;       // her status of the tick before
+    s32 co_entry;             // ticks into her entrance (its path: sm4sh_tico.c kEntryPath)
     f32 bind_time;            // Bind (0x63, Mewtwo's Disable): the frames left (claim sm4sh.mewtwo.bind-time)
+    // the bury (Bury 0xC2 / BuryWait 0xC3, sm4sh_damage.c; claim sm4sh.damage.bury): the depth sunk below the floor, its step a frame, the floor's
+    // height the fighter stands sunk from, and the sinking frames left (status int 0x11000002); its frames left to the jump out are bind_time's
+    f32 bury_sink, bury_step, bury_floor_y;
+    s8 bury_timer;
+    // the flower (effect 14: Jigglypuff's Rest; sm4sh_damage.c, claim sm4sh.damage.flower): its frames left on the head, and the frames since its
+    // last 1 % of damage
+    f32 flower_time;
+    s16 flower_count;
     // Set_Armor(state, threshold) of the motion script (claims sm4sh.armor.*): state 1 takes a hit with no reaction (its damage and
     // the stop only); a threshold above 0 limits it to hits of that knockback or less. A status change ends it.
     u8 armor;                 // S4_ARMOR_*
@@ -660,6 +729,8 @@ typedef struct Sm4shExt {
     // the fighters' meters the game's own code keeps (sm4sh_meters.c, claims sm4sh.meter.*)
     f32 meter;                // instance float 0x2F: Little Mac's power meter, Cloud's Limit gauge (0 .. 100)
     u8 limit_used;            // Cloud: a special began with the Limit up (it is spent when he leaves the specials)
+    u8 orbitar_init;          // Pit, Dark Pit: the Guardian Orbitars' hit points are set (meter; sm4sh_meters.c)
+    u8 orbitar_up;            // (and the orbitars stand in the shield's place now: the hold's shield.active is theirs)
     // the fighter's own time scale (core sm_slow.h; sm4sh_slow.c): Witch Time's slow on its attacker and on Bayonetta
     SmSlow slow;
     // Bayonetta's Witch Time (sm4sh_slow.c, claims sm4sh.bayonetta.*): the stance's search sphere (Search_Collision), the success of
@@ -738,6 +809,9 @@ enum {
     S4ST_GUARD_ON = 0x1B, S4ST_GUARD = 0x1C, S4ST_GUARD_OFF = 0x1D, S4ST_GUARD_DAMAGE = 0x1E, S4ST_ESCAPE = 0x1F,
     S4ST_REBOUND_STOP = 0x23, S4ST_REBOUND = 0x24, S4ST_ATTACK = 0x25, S4ST_ATTACK_100 = 0x26, S4ST_ATTACK_S4_START = 0x2B,
     S4ST_ATTACK_S4_HOLD = 0x2C, S4ST_ATTACK_S4 = 0x2D, S4ST_CATCH = 0x35, S4ST_CATCH_PULL = 0x36, S4ST_CATCH_DASH = 0x37, S4ST_CATCH_DASH_PULL = 0x38, S4ST_CATCH_TURN = 0x39, S4ST_CATCH_WAIT = 0x3A, S4ST_CATCH_ATTACK = 0x3B, S4ST_CATCH_CUT = 0x3C, S4ST_CAPTURE_CUT = 0x42, S4ST_CAPTURE_DAMAGE = 0x41,
+    // the common ThrowKirby (msc scripts 1135 .. 1142): the throw that carries the held fighter through the air, which Kirby's (f, b, hi), Meta Knight's
+    // and Charizard's (hi) own CatchWait picks in place of Throw (claim sm4sh.throw.kirby-status)
+    S4ST_THROW_KIRBY = 0xDC,
     S4ST_THROW = 0x3E, S4ST_CAPTURE_PULLED = 0x3F, S4ST_CAPTURE_WAIT = 0x40, S4ST_THROWN = 0x44, S4ST_DAMAGE = 0x45,
     S4ST_DAMAGE_AIR = 0x46, S4ST_DAMAGE_FLY = 0x47, S4ST_DEAD = 0xB1, S4ST_STANDBY = 0x14C,
     // a special's capture (the grab box's own status: Robin's Nosferatu, msc scripts 1963 .. 1967) and the jump out of it (scripts 1124 .. 1127)
@@ -767,7 +841,12 @@ enum {
     // the tumble's bounce off a wall / a ceiling and the techs against them (sm4sh_wall.c; msc scripts 900 .. 912, 1705 .. 1718)
     S4ST_DAMAGE_FLY_REFLECT_LR = 0x49, S4ST_DAMAGE_FLY_REFLECT_U = 0x4A, S4ST_PASSIVE_WALL = 0x66, S4ST_PASSIVE_WALL_JUMP = 0x67, S4ST_PASSIVE_CEIL = 0x68,
     S4ST_STOP_WALL = 0x69,   // (a ground move stopped by a wall: Ike's Quick Draw; sm4sh_wall.c, msc scripts 633 / 635 / 1721)
-    S4ST_DAMAGE_FALL = 0x4C, S4ST_DOWN_BOUND = 0x4D, S4ST_DOWN_WAIT = 0x50, S4ST_DOWN_WAIT_CONTINUE = 0x51, S4ST_DOWN_DAMAGE = 0x57, S4ST_DOWN_STAND = 0x54, S4ST_DOWN_ROLL = 0x55, S4ST_DOWN_ATTACK = 0x56, S4ST_SHIELD_BREAK_FLY = 0x59, S4ST_SHIELD_BREAK_FALL = 0x5A, S4ST_SHIELD_BREAK_DOWN = 0x5B, S4ST_FURAFURA_STAND = 0x5C, S4ST_FURAFURA = 0x5D, S4ST_FURAFURA_END = 0x5E, S4ST_BIND = 0x63, S4ST_PASSIVE = 0x64, S4ST_PASSIVE_FB = 0x65, S4ST_CLIFF_CATCH_MOVE = 0x72, S4ST_CLIFF_CATCH = 0x73, S4ST_CLIFF_WAIT = 0x74,
+    S4ST_DAMAGE_FALL = 0x4C, S4ST_DOWN_BOUND = 0x4D, S4ST_DOWN_WAIT = 0x50, S4ST_DOWN_WAIT_CONTINUE = 0x51, S4ST_DOWN_DAMAGE = 0x57, S4ST_DOWN_STAND = 0x54, S4ST_DOWN_ROLL = 0x55, S4ST_DOWN_ATTACK = 0x56, S4ST_SHIELD_BREAK_FLY = 0x59, S4ST_SHIELD_BREAK_FALL = 0x5A, S4ST_SHIELD_BREAK_DOWN = 0x5B, S4ST_FURAFURA_STAND = 0x5C, S4ST_FURAFURA = 0x5D, S4ST_FURAFURA_END = 0x5E, S4ST_BIND = 0x63,
+    // the sleep (a sleep box, effect 9: Jigglypuff's Sing; msc scripts 843 .. 859): FuraSleepStart on the ground, FuraSleepLoop, its fall in the air, FuraSleepEnd
+    S4ST_FURA_SLEEP_START = 0x5F, S4ST_FURA_SLEEP_LOOP = 0x60, S4ST_FURA_SLEEP_FALL = 0x61, S4ST_FURA_SLEEP_END = 0x62,
+    // the bury (a bury box, effect 11: Villager's down smash, Wii Fit Trainer's third jab; msc scripts 1765 .. 1799): sunk, stuck, the jump out
+    S4ST_BURY = 0xC2, S4ST_BURY_WAIT = 0xC3, S4ST_BURY_JUMP = 0xC4,
+    S4ST_PASSIVE = 0x64, S4ST_PASSIVE_FB = 0x65, S4ST_CLIFF_CATCH_MOVE = 0x72, S4ST_CLIFF_CATCH = 0x73, S4ST_CLIFF_WAIT = 0x74,
     S4ST_CLIFF_ATTACK = 0x75, S4ST_CLIFF_CLIMB = 0x76, S4ST_CLIFF_ESCAPE = 0x77, S4ST_CLIFF_JUMP1 = 0x78,
     S4ST_CLIFF_JUMP2 = 0x79, S4ST_CLIFF_JUMP3 = 0x7A, S4ST_REBIRTH = 0xB2, S4ST_CLIFF_ROBBED = 0x108,
     // the tumble's bounce off the floor (sm4sh_wall.c; msc scripts 913 .. 917)
@@ -800,6 +879,8 @@ enum { S4_IF_RUN_FALL = 1 << 0 };
 enum { S4_TERM_DASH_TO_RUN = 1 << 0 };
 // (the status flags past 31 aren't kept: sm4sh_msc_sys.c sets only k < 32; reading one shifted a u32 past its width, UB that read bit n & 31
 // instead: Ryu's jab window 0x25 read flag 5, smfuzz sanitizer pass)
+// A throw's status: the common Throw, or ThrowKirby (the carrying throw), both holding the fighter until the throw's hit lets it go
+static inline bool sm4sh_throwing(s32 s) { return s == S4ST_THROW || s == S4ST_THROW_KIRBY; }
 static inline bool sm4sh_sflag(const Sm4shExt *x, int b) { return b >= 0 && b < 32 && ((x->sflag >> b) & 1); }
 static inline void sm4sh_sflag_set(Sm4shExt *x, int b, bool v) { if (b < 0 || b >= 32) return; if (v) x->sflag |= 1u << b; else x->sflag &= ~(1u << b); }
 
@@ -819,7 +900,15 @@ Entity *sm4sh_spawn_fighter(World *w, CharId chr, s32 port, Vec3 pos, s32 facing
 // requests the entry.
 Entity *sm4sh_spawn_created(World *w, CharId chr, s32 port, Vec3 pos, s32 facing);
 void sm4sh_change_status(World *w, Entity *e, s32 status);
+// A smash's charge's motion (AttackS4Hold / AttackHi4Hold / AttackLw4Hold) for its hold status, -1 for another: the sim keeps the start motion
+// at rate 0 and plays the hold motion's sound and effect scripts on the charge's own frame, Sm4shExt.status_age (claim sm4sh.smash.hold-motion)
+// The charge's own frame: the status's ticks less those a hit's stop held (sf[1]; R7-S4-OLIDIDDY, pk_latch_attack: a latched Pikmin's
+// bite on Fox at the charge's frame 11, a 3-tick stop, holds its frame two ticks, 11 11 11 12, and the smash's damage is the 16-tick
+// charge's 18.59, not 18.82; claim sm4sh.smash.hold-stop)
+static inline u32 sm4sh_smash_hold_frame(const Sm4shExt *x) { return x->status_age - (u32)x->sf[1]; }
+s32 sm4sh_smash_hold_motion(s32 status);
 void sm4sh_change_motion(World *w, Entity *e, s32 kind, f32 frame, f32 rate);
+void sm4sh_motion_blend_frames(World *w, Entity *e, u8 frames);   // (a change_motion's own blend frames when its motion's vl has none)
 // A smash's init (AttackS4 / Hi4 / Lw4): status flag 0x1C, the script run again from its frame when it tests the flag (sm4sh_game.c).
 void sm4sh_smash_flag(World *w, Entity *e);
 // The same; blend = false changes without the motion blend (a walk speed class change keeps the phase).
@@ -846,6 +935,9 @@ void sm4sh_tico_act(World *w, Entity *e);
 void sm4sh_tico_move(World *w, Entity *e);
 void sm4sh_tico_collide(World *w, Entity *e);
 void sm4sh_tico_owner(World *w, Entity *lead);
+// The trace (sm4shsim `bodies`): whether a Luma is in play, and its row in the items (the game's kind 154, id 0)
+bool sm4sh_tico_listed(const World *w);
+void sm4sh_tico_trace_row(const World *w, FILE *o);
 const char *sm4sh_status_name(s32 status);
 
 // A fighter's MSC work variables by id (claim sm4sh.msc.work-ids), the stores the ACMD conditions read
@@ -856,6 +948,7 @@ s32 sm4sh_work_int(World *w, Entity *e, u32 id);
 void sm4sh_work_int_set(World *w, Entity *e, u32 id, s32 v);
 f32 sm4sh_work_float(World *w, Entity *e, u32 id);
 void sm4sh_work_float_set(World *w, Entity *e, u32 id, f32 v);
+void sm4sh_work_ifloat_set(World *w, Entity *e, u32 id, f32 v);   // an instance float 0x000000nn, whatever the status (sm4sh_msc_sys.c)
 // The fighters' meters the game's own code keeps (sm4sh_meters.c, claims sm4sh.meter.*): Lucario's aura (a power factor on his hits), Little
 // Mac's power meter and Cloud's Limit gauge (instance float 0x2F, filled by the damage taken and dealt; Cloud's by Limit Charge too).
 #define S4_METER_FLOAT 0x2Fu   // the meter's work id (an instance float)
@@ -871,7 +964,13 @@ f32 sm4sh_fp_plain(const World *w, const Entity *e, u32 field);   // sm4sh_fp wi
 f32 sm4sh_slow_now(const Entity *e);   // the fighter's rate this tick (1, or 1/8 in Witch Time's slow: sm4sh_slow.c)
 bool sm4sh_meter_float(const World *w, const Entity *e);   // instance float 0x2F is this fighter's meter
 s32 sm4sh_meters_tick(World *w, Entity *e);   // a status to begin now, or -1
-bool sm4sh_meters_charging(const World *w, const Entity *e);   // in Limit Charge's loop (it ends at the full gauge)
+s32 sm4sh_lance_tick(World *w, Entity *e);    // Corrin's lance meeting the stage: SpecialSWall to begin now, or -1 (sm4sh_lance.c)
+bool sm4sh_orbitars_up(const World *w, const Entity *e);   // Pit's / Dark Pit's Guardian Orbitars hold: they take melee hits while they have hit points
+bool sm4sh_orbitars_spheres(const World *w, const Entity *e, Vec3 out[2], f32 *radius);   // the two orbitars (a front one and a back one)
+void sm4sh_orbitars_hit(World *w, Entity *e, f32 dealt);   // a hit's damage taken off their hit points
+void sm4sh_orbitars_stop_tick(World *w, Entity *e);   // a tick of the fighter's stop: emptied orbitars are put away (the shield off)
+bool sm4sh_meters_charging(const World *w, const Entity *e);
+f32 sm4sh_meters_fp(const World *w, const Entity *e, u32 field);   // Cloud's Limit's factor on a fighter_param field (1 otherwise)   // in Limit Charge's loop (it ends at the full gauge)
 void sm4sh_meters_rebirth(World *w, Entity *e);
 s32 sm4sh_meter_motion(const World *w, const Entity *e, s32 kind);   // the motion a change asks for, as the meter makes it
 // ACMD conditions (sm4sh_acmd_cond.c): a test op (SM4SH_SOP_TEST) stores its result in the thread; an IF op

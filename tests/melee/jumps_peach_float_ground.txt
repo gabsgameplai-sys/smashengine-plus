@@ -1,0 +1,51 @@
+# Peach's float from the ground (Smash 4 playtest 2026-12-28 18:44, note 2: "hold down and then hold jump to make Peach float on the
+# ground"; check the other games): (ref: ftpeachfloat.c ftPe_8011BA54, from ftCo_Jump_IASA). Three tries: the stick down (a crouch) and
+# then the jump held with it (130); the player's own GameCube stick and buttons from that Smash 4 match (match.smrep 2700 .. 2800, the
+# raw bytes; 330); the jump pressed with the stick at rest and the stick down two ticks later, held (520).
+#   probes/dolphin/run_probe.py --iso $SM_GAMEDATA_DIR/melee_usa.iso --inputs tests/melee/jumps_peach_float_ground.txt --out out.jsonl --ticks 700
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 -127
+160 0 X 0 -127
+250 0 - 0 0
+330 0 - -1 -106
+335 0 X -1 -106
+337 0 X -2 -106
+339 0 X -21 -98
+341 0 X -47 -88
+343 0 X -69 -79
+345 0 X -75 -76
+357 0 X -73 -76
+359 0 X -59 -77
+361 0 X -33 -78
+363 0 X -22 -79
+365 0 X -21 -80
+367 0 X -19 -93
+369 0 X -19 -95
+375 0 X -17 -94
+377 0 X 8 -88
+379 0 X 23 -77
+381 0 X 40 -66
+383 0 X 59 -67
+385 0 X 62 -68
+391 0 X 58 -67
+393 0 X 59 -66
+395 0 X 60 -66
+399 0 X 59 -66
+401 0 X 58 -65
+403 0 X 60 -65
+405 0 X 60 -64
+407 0 - 43 -49
+409 0 - 0 -16
+411 0 - 2 -1
+413 0 - 2 0
+415 0 - 1 0
+425 0 - 0 0
+520 0 X 0 0
+522 0 X 0 -127
+620 0 - 0 0
+700 0 - 0 0

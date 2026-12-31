@@ -131,12 +131,12 @@ static f32 clamp01(f32 x) { return x < 0.0F ? 0.0F : x > 1.0F ? 1.0F : x; }
 static f32 smooth(f32 x) { x = clamp01(x); return x * x * (3.0F - 2.0F * x); }
 static f32 lerp(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
 
-// ---- the pictures (data/themes/mlg/media/img: the importer's, never shipped) -----------------------------------------------------
+// ---- the pictures (data_night/themes/mlg/media/img: the importer's, never shipped) -----------------------------------------------------
 static bool find_dir(char *out, size_t n)
 {
-    char base[1024], ubase[1024];
-    const char *roots[2] = { theme_sample_dir(base, sizeof base), theme_user_dir("", ubase, sizeof ubase) };
-    for (int i = 0; i < 2; i++) {
+    char base[1024], nbase[1024], ubase[1024];   // (the samples', the night pack's: sm_path.h, the user's content folder's)
+    const char *roots[3] = { theme_sample_dir(base, sizeof base), theme_night_dir(nbase, sizeof nbase), theme_user_dir("", ubase, sizeof ubase) };
+    for (int i = 0; i < 3; i++) {
         if (!roots[i] || !roots[i][0]) continue;
         snprintf(out, n, "%s/mlg/media/img", roots[i]);
         SDL_PathInfo info;
@@ -174,7 +174,7 @@ static void pics_load(void)
     P.white = mesh_image_upload(&one, false, false);
     char dir[1100];
     if (!find_dir(dir, sizeof dir)) {
-        SDL_Log("mlg victor: no data/themes/mlg/media/img: the effects draw without pictures");
+        SDL_Log("mlg victor: no mlg/media/img (data_night/themes, or the content folder): the effects draw without pictures");
         return;
     }
     static const char *const kName[] = { "mlg_logo", "illuminati", "dorito", "doritos_bag", "mountain_dew", "joint", "sunglasses" };

@@ -1,0 +1,22 @@
+# Bayonetta's Bullet Climax charged a little, then B pressed again and again through the shots (R7-S4-CLOUDCORBAYO, playtest 2026-12-28
+# 194704_bayonetta note 4: the gun animations' variations): the presses keep her firing.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_bayonetta_n_mash.txt out.jsonl --ticks 680
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+352 0 - 0 0
+387 0 B 0 0
+440 0 - 0 0
+446 0 B 0 0
+450 0 - 0 0
+456 0 B 0 0
+460 0 - 0 0
+466 0 B 0 0
+470 0 - 0 0
+476 0 B 0 0
+480 0 - 0 0
+486 0 B 0 0
+490 0 - 0 0

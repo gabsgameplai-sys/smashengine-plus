@@ -40,8 +40,15 @@ static void motion_pose(const World *w, const Entity *e, s32 motion, f32 frame, 
     anim_pose_rest(&c->skel, b);
     if (!m || !m->clip) return;
     anim_pose_apply(world_clip(w, m->clip), frame, b, n);
+    // (a floor motion of kinetic type 0xF whose TransN never moves along the floor keeps TransN's y in the pose: Bowser's up smash, AttackHi4,
+    // lifts him by TransN y 1.17 .. 20.98 at frames 15 .. 33 with his place on the floor, the hurtboxes up with it, nrm_koopa_smash 396 .. 428;
+    // the 2026-12-28 playtest's "he doesn't jump correctly in his up smash". One that moves along it drops the y as before: Cloud's dash
+    // attack's 0.14 (meter_cloud_dealt 353), the specials' own kinetics too (Little Mac's SpecialNDash, the Super Jump Punches). Which of the
+    // game's switches tells them apart is not read; claim sm4sh.anim.ground-trans-y)
+    bool keep_y = false;
+    if (e && e->situation == SM_GROUND && sm4sh_cext(e)->kinetic_type == S4KT_MOTION && m->trans_end[0] == 0.0F && m->trans_end[2] == 0.0F) keep_y = true;
     if (c->trans >= 0 && c->trans < (s16)n)
-        b[c->trans].t = v3(0.0F, 0.0F, 0.0F);
+        b[c->trans].t = v3(0.0F, keep_y ? b[c->trans].t.y : 0.0F, 0.0F);
 }
 
 // Motions animated turning round (claim sm4sh.anim.turn-motion): placed at the facing the fighter turns
@@ -163,6 +170,45 @@ static void pose_slerp(BonePose *b, const BonePose *t, f32 w, u16 n)
     }
 }
 
+// The body's turn (Sm4shExt.body_rot, sys 0xC 6): the first joint under TransN (RotN) turned about the model's x by the angle in degrees, nose
+// down for a positive one, about its own place. Fire Bird's rush at 435.26 (the flight 75.26 degrees below ahead) puts the game's boxes and
+// hurtboxes where ours stand turned by -75.26 about a point 8.9 above the position, Falco's RotN (8.481 x his size 1.05): claim sm4sh.fox.hi-lean.
+static void body_turn(const Sm4shChar *c, BonePose *b, f32 deg)
+{
+    if (deg == 0.0F || c->trans < 0) return;
+    s16 j = -1;
+    for (u16 k = 0; k < c->skel.njoints; k++)
+        if (c->skel.parent[k] == c->trans && k != (u16)c->trans) {
+            j = (s16)k;
+            break;
+        }
+    if (j < 0) return;
+    while (deg > 180.0F) deg -= 360.0F;
+    while (deg <= -180.0F) deg += 360.0F;
+    f32 sn, cs, q[4], qr[4];
+    sm4sh_sincos(deg * 0.5F * 0.017453292F, &sn, &cs);
+    const f32 qx[4] = { sn, 0.0F, 0.0F, cs };
+    if (b[j].flags & SM_BONE_QUAT) memcpy(qr, b[j].r, sizeof qr);
+    else anim_euler_to_quat(b[j].r, qr);
+    anim_quat_normalize(qr);
+    qmul(qx, qr, q);
+    memcpy(b[j].r, q, sizeof q);
+    b[j].flags |= SM_BONE_QUAT;
+}
+
+// R.O.B.'s Arm Rotor (SpecialS 0x157, ground and air): his upper body's joint Waist6N turns about its own x by the turn kept in
+// S4_ROBOT_SPIN_FLOAT, in place of the motion's slow 1 degree a frame (sm4sh_msc_sys.c sm4sh_msc_robot_charge; claim sm4sh.robot.arm-rotor-spin)
+static void robot_rotor_pose(const Sm4shChar *c, const Sm4shExt *x, BonePose *b)
+{
+    if (c->spin_joint <= 0 || c->spin_joint >= (s16)c->skel.njoints || x->status != c->msc_first + 5) return;
+    const u32 k = (S4_ROBOT_SPIN_FLOAT & 0xFFFFFFu) - 8u;
+    f32 sn, cs;
+    sm4sh_sincos(x->mw.sf_hi[k] * (0.017453292F * 0.5F), &sn, &cs);
+    BonePose *p = &b[c->spin_joint];
+    p->r[0] = sn, p->r[1] = 0.0F, p->r[2] = 0.0F, p->r[3] = cs;
+    p->flags |= SM_BONE_QUAT;
+}
+
 bool sm4sh_pose_local(const World *w, const Entity *e, BonePose *b)
 {
     const Sm4shExt *x = sm4sh_cext(e);
@@ -175,7 +221,11 @@ bool sm4sh_pose_local(const World *w, const Entity *e, BonePose *b)
         memcpy(b, e->pose.bone, sizeof *b * n);
         return true;
     }
-    motion_pose(w, e, x->motion, x->frame, b);
+    // a smash's charge: the hold motion's own animation (the *Charge file) at the charge's frame, where the sim keeps the start motion at
+    // rate 0 (claim sm4sh.smash.hold-motion: Fox's tail and body drift through AttackS4Charge's 61 frames, Cemu gfx_fox_smash_hold 412 .. 446)
+    const s32 hm = e->kind == SM_KIND_FIGHTER ? sm4sh_smash_hold_motion(x->status) : -1;
+    if (hm >= 0 && sm4sh_motion_animated(w, e, hm)) motion_pose(w, e, hm, (f32)sm4sh_smash_hold_frame(x), b);
+    else motion_pose(w, e, x->motion, x->frame, b);
     // a fall's lean: its second motion (FallF / FallB ...) weighted by the stick it follows (claim
     // sm4sh.anim.fall-lean)
     if (x->lean_motion >= 0 && x->lean_w > 0.0F) {
@@ -195,14 +245,20 @@ bool sm4sh_pose_local(const World *w, const Entity *e, BonePose *b)
         memcpy(s, e->pose.bone, sizeof(BonePose) * n);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
-    } else if (x->blend_n < x->blend_b && bm && bm->clip) {
+    } else if (x->blend_n < x->blend_b && bm && bm->clip && !(c->flip && x->blend_lr != x->model_lr)) {
+        // (a mirroring fighter's source placed at the other facing is not blended from: its new motion shows its own pose at once. Blended,
+        // Mario's Turn -> Wait swung his body round toward the camera and back, the playtest's turn flicker; claim sm4sh.anim.mirror-blend-none)
         BonePose s[SM_MAX_BONES];
         motion_pose(w, e, x->blend_motion, x->blend_frame, s);
         // a source placed at the other facing, for a fighter that turns rather than mirrors
-        if (x->blend_lr != x->model_lr && !c->flip) pose_turn(c, s);
+        if (x->blend_lr != x->model_lr) pose_turn(c, s);
         pose_slerp(s, b, (f32)x->blend_n / (f32)x->blend_b, n);
         memcpy(b, s, sizeof(BonePose) * n);
     }
+    // the body's turn on the pose as shown, blend and all (sp_falco_hi_air_back 396: the end's first blended pose turned 45 degrees whole)
+    if (!x->body_rot_end || w->tick + 1u <= x->body_rot_end) body_turn(c, b, x->body_rot);
+    robot_rotor_pose(c, x, b);
+    if (x->mw.rl_spin != 0.0F && c->msc_first > 0 && x->status >= c->msc_first + 5 && x->status <= c->msc_first + 9) body_turn(c, b, x->mw.rl_spin);   // (Jigglypuff's Rollout: sm4sh_msc_s4m_roll_spin)
     return true;
 }
 
@@ -220,7 +276,7 @@ void sm4sh_pose_root(const World *w, const Entity *e, s32 facing, Mat43 *root)
     root->m[2][0] = lr * s;
     // a fighter held by an oriented capture link (Flying Slam, Chomp: sm4sh_inhale.c) has the link's axes, whatever its facing
     const Sm4shExt *x = sm4sh_cext(e);
-    if (x->linked && sm4sh_capture_victim(e)) {
+    if (x->linked && (sm4sh_capture_victim(e) || (x->captured && x->status == S4ST_THROWN))) {
         for (int i = 0; i < 3; i++)
             for (int k = 0; k < 3; k++) root->m[i][k] = x->link_rot[i][k] * s;
         root->m[3][0] = e->posture.pos.x + x->link_off.x;

@@ -1,5 +1,5 @@
 // app_narrator — the narrator module (app/narrator.h) on a voice made here (synthetic WAVs in a temp folder), and on Daniel's real
-// clips where this machine has them (data/victory/voice/Daniel: SKIPped, never failed, without):
+// clips where this machine has them (data_night/victory/voice/Daniel, the night pack's: SKIPped, never failed, without):
 //   1. a voice loads its lead, calls and names; a missing clip says so and plays nothing; a missing folder is no voice (the games'
 //      announcers keep speaking);
 //   2. lead / lead_done / name: the lead is not done before it starts, is done once it has played, and a voice without a lead is done at once;
@@ -140,7 +140,7 @@ int main(void)
     CHECK(!narrator_event_takes(s_nar, &g, NULL) && narrator_lead_done(s_nar) && narrator_lead(s_nar) == 0, "...takes nothing and its lead is done at once");
 
     // 5. Daniel's real clips against every game's countdown
-    snprintf(p, sizeof p, "%s/victory/voice/Daniel", sm_data_dir());
+    sm_night_path("victory/voice/Daniel", p, sizeof p);
     if (narrator_set_dir(s_nar, p) && narrator_has_call(s_nar, SM_CALL_GO)) {
         for (s32 g2 = SM_GAME_NONE; g2 < SM_GAME_COUNT; g2++) {
             const SmCountdown *cd = sm_countdown((GameId)g2);

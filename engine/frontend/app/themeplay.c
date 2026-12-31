@@ -638,7 +638,7 @@ static TpMusic wanted(ThemePlayer *tp, const FSession *s, bool *owned)
     m.id = t->id;
     if (ph == SESSION_MATCH && !decided) {
         u8 tr = pa->track;
-        if (PARTY_TRACK_KIND(tr) == PARTY_TRACK_GAME) return (TpMusic){ 0, -1, true, false };   // the stage's own
+        if (PARTY_TRACK_KIND(tr) == PARTY_TRACK_GAME || PARTY_TRACK_KIND(tr) == PARTY_TRACK_PICK) return (TpMusic){ 0, -1, true, false };   // the stage's game plays it
         *owned = true;
         m.file = PARTY_TRACK_KIND(tr) == PARTY_TRACK_THEME ? PARTY_TRACK_INDEX(tr) : party_menu_file(&s->st, s->content);
         return m;
@@ -970,6 +970,7 @@ void themeplay_frame(ThemePlayer *tp, const FSession *s, u64 final_tick, u64 now
 }
 
 bool themeplay_mutes_game_music(const ThemePlayer *tp) { return tp && tp->owned; }
+bool themeplay_music_on(const ThemePlayer *tp) { return tp && tp->cur.live && tp->cur.sound >= 0; }
 
 void themeplay_yield_results(ThemePlayer *tp, bool yield)
 {

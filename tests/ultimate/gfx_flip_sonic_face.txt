@@ -1,0 +1,18 @@
+# the FLIP rule (claims ult.model.flip-twin, ult.model.visibility-flip) on Sonic's face: Sonic (P1) faces left from the start (the right side), stands, walks
+# right (turned to face right), stands, then taunts facing right and facing left; Mario (P2) idles. Final Destination, items off. Compare his eyes and mouth
+# (the face meshes with FLIP twins) facing each way against the game's (tools/sidebyside.py).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_flip_sonic_face.txt out.jsonl --ticks 700
+fighters sonic mario
+stage end
+items off
+dummy 1
+place 300 0 20 0 -1
+place 300 1 -60 0 1
+340 0 - 0.4 0
+380 0 - 0 0
+420 0 u 0 0
+422 0 - 0 0
+520 0 - -0.4 0
+540 0 - 0 0
+580 0 u 0 0
+582 0 - 0 0

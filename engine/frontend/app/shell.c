@@ -18,6 +18,7 @@
 #include "mods.h"
 #include "ctlroom.h"
 #include "ctlscreen.h"
+#include "devkeys.h"
 #include "shellw.h"
 #include "shell_online.h"
 #include "storage.h"
@@ -1545,12 +1546,23 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         // checks it at launch, and the note would flicker)
         char prep[96];
         const bool preparing = SDL_GetTicks() >= 1000 && prep_note(prep, sizeof prep);
-        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", ss->can_play)) act = SHELL_ACT_PLAY_LOCAL;
-        if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
-        y += bh + gap;
-        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) shell_open(sh, SHELL_ONLINE);
-        if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
-        y += bh + gap;
+        if (ss->can_play) {
+            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", true)) act = SHELL_ACT_PLAY_LOCAL;
+            if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
+            y += bh + gap;
+            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) shell_open(sh, SHELL_ONLINE);
+            if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
+            y += bh + gap;
+        } else {
+            // No game to play: PLAY LOCAL and PLAY LAN aren't drawn (nothing to click or focus there; the menu keeps their
+            // space), and in their place a line saying where games come from, with an arrow down to GAMES below.
+            const f32 top = y, th = 4.0F, ty = top + bh * 0.5F - th * 0.5F, gy = top + 2.0F * (bh + gap);
+            text_center(dl, 160.0F, ty, th, C_TEXT, "Import a game by clicking here.");
+            const f32 ax = 160.0F, a0 = ty + th + 3.0F, a1 = gy - 2.0F, hw = 2.6F, hh = 3.0F;
+            uidl_line_w(dl, ax, a0, ax, a1 - hh, C_TEXT, 0.8F);
+            uidl_tri(dl, ax - hw, a1 - hh, ax + hw, a1 - hh, ax, a1, C_TEXT, 0);
+            y = gy;
+        }
     }
     {   // GAMES: full width, the label on the left; on the right how many are installed (green) and, when some failed, how many (red)
         LibraryEntry le[LIBRARY_MAX];
@@ -1590,7 +1602,6 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     const f32 hw = (bw - gap) * 0.5F;
     if (button(sh, dl, (UiRect){ bx, y, hw, bh * 0.75F }, "SETTINGS", true)) shell_open(sh, SHELL_SETTINGS);
     if (button(sh, dl, (UiRect){ bx + hw + gap, y, hw, bh * 0.75F }, "QUIT", true)) act = SHELL_ACT_QUIT;
-    if (!ss->can_play && !ss->running) text_center(dl, 160.0F, y + bh + 2.0F, 2.8F, C_DIM, "NO GAME DATA OPEN");
     // the asset browser is a developer's tool ($SM_SHELL_DEBUG; --assets opens it from the command line)
     if (sh->debug && assetscreen_available() && button(sh, dl, (UiRect){ 206.0F, 161.0F, 52.0F, 7.0F }, "ASSETS (DEBUG)", true)) {
         if (assetscreen_open(sh, -1, NULL)) act = SHELL_ACT_NONE;
@@ -1833,8 +1844,15 @@ static void device_page(Shell *sh, UiDrawList *dl)
                 shtxt(dl, nx, y, 3.0F, C_DIM, l1);
                 shtxt(dl, x, y + 4.5F, 3.0F, C_DIM, "ORIGIN");
                 shtxt(dl, nx, y + 4.5F, 3.0F, C_DIM, l2);
+                u8 c[9];
+                if (gcadapter_port_bytes(gc, c)) {   // (the report's bytes as sent: status, the two button bytes; what --input-log writes)
+                    char l3[96];
+                    snprintf(l3, sizeof l3, "%02X  %02X %02X  %02X %02X %02X %02X  %02X %02X", c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
+                    shtxt(dl, x, y + 9.0F, 3.0F, C_DIM, "BYTES");
+                    shtxt(dl, nx, y + 9.0F, 3.0F, C_DIM, l3);
+                }
             }
-            text_fit(dl, x, y + 9.5F, w, 2.6F, C_FAINT, "X+Y+START HELD 3 S ON THE PAD DOES THE SAME");
+            text_fit(dl, x, y + 14.0F, w, 2.6F, C_FAINT, "X+Y+START HELD 3 S ON THE PAD DOES THE SAME");
         } else if (at >= 0 && d[at].rt_port >= 0) {
             // tools/padrouter holds the adapter (docs/PLAYTEST.md): it takes each port's origin itself
             text_fit(dl, x, y, w, 2.8F, C_FAINT, "PADROUTER: THE ROUTER TAKES THE ORIGIN (X+Y+START HELD 3 S ON THE PAD)");

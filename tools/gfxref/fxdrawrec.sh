@@ -41,10 +41,11 @@ fi
 if [ "${OURS:-1}" = 1 ]; then
   python3 "$T" demo "$SC" > "$FXDD_DIR/o/$NAME.demo.txt"
   F1=$(awk '/^fighters/{print $2}' "$SC"); F2=$(awk '/^fighters/{print $3}' "$SC")
-  # (a --quick match: the script's port 0 is our second fighter; ticks since GO = the trace's ticks - 221 on Final Destination)
+  # (a --quick match: the script's port 0 is --fighter and stands where the game's port 0 does; ticks since GO = the trace's ticks - 221 on Final
+  #  Destination; the match's GO comes about 380 app ticks in, so the run lasts 500 past the window)
   env SM_SHOT_WORLD=1 SM_DEMO_SCRIPT="$FXDD_DIR/o/$NAME.demo.txt" SM_DRAWLOG="$FXDD_DIR/o/$NAME.dl.txt" SM_DRAWLOG_EVERY=1 SM_DRAWLOG_FROM=$((A - 221)) \
       SM_DRAWLOG_TO=$((B - 221)) SM_ULT_TEXHASH=1 "$@" \
-    "$APP" --library "$FXDD_DIR/lib/library.txt" --log-dir "$FXDD_DIR/logs" --games ultimate --quick --game ultimate --fighter "$F2" --fighter2 "$F1" --stage end \
-      --no-pads --interpolate 0 --headless --window 1280x720 --quit-at $((B - 221 + 330)) > "$FXDD_DIR/o/$NAME.log" 2>&1
+    "$APP" --library "$FXDD_DIR/lib/library.txt" --log-dir "$FXDD_DIR/logs" --games ultimate --quick --game ultimate --fighter "$F1" --fighter2 "$F2" --stage end \
+      --no-pads --interpolate 0 --headless --window 1280x720 --quit-at $((B - 221 + 500)) > "$FXDD_DIR/o/$NAME.log" 2>&1
   echo "fxdrawrec: ours $(grep -c '^E' "$FXDD_DIR/o/$NAME.dl.txt") emitter lines"
 fi

@@ -16,6 +16,8 @@
 #include "sm4sh_fs.h"
 #include "sm4sh_model.h"
 
+#define SM4SH_ART_ALIASES 32
+
 typedef struct Sm4shArticleMotions {
     Sm4shSkeleton *sk;            // the article costume's VBN (the clips' joints)
     u32 n;
@@ -24,13 +26,16 @@ typedef struct Sm4shArticleMotions {
     const Clip **clip;            // [n]
     s32 dflt;                     // what a motion without an animation of its name plays, -1 none (the rest pose)
     u32 nalias;                   // motions that play an animation of another name, beyond hash[] (one animation for several motions:
-    u32 alias_hash[8];            // the Leaf Shield's Shield and Fly both play SpecialLwLoopFlipL)
-    s32 alias_clip[8];
+    u32 alias_hash[SM4SH_ART_ALIASES];   // the Leaf Shield's Shield and Fly both play SpecialLwLoopFlipL)
+    s32 alias_clip[SM4SH_ART_ALIASES];
 } Sm4shArticleMotions;
 
 // fighter: the owner's folder ("link"); article: the weapon's ("boomerang"). False (out empty) without a
 // pack or a skeleton: the model then draws at rest.
 bool sm4sh_article_motions_load(Sm4shFs *fs, const char *fighter, const char *article, s32 costume, Sm4shArticleMotions *out);
+// An item's own animations (item/<cat>/<name>/motion/body/main: one .omo a motion, named "Itm<Name>D03item<name><motion>Mot"), keyed
+// as an article's by its motion's hash; false without any (the model then draws at rest). Claim sm4sh.item.motions-draw.
+bool sm4sh_item_motions_load(Sm4shFs *fs, const char *cat, const char *name, Sm4shArticleMotions *out);
 void sm4sh_article_motions_free(Sm4shArticleMotions *am);
 // The animation a weapon motion plays (by its mtable hash), the default when none has its name; -1 none.
 s32 sm4sh_article_motion(const Sm4shArticleMotions *am, u32 motion_hash);
@@ -46,3 +51,8 @@ bool sm4sh_article_pose(const Sm4shFighterModel *m, const Sm4shArticleMotions *a
 // The same keeping TransN's translation: an entrance weapon's flight is its root motion (the Warp Star from the sky; the place of the
 // weapon stays the fighter's). Claim sm4sh.entry.root-motion.
 bool sm4sh_article_pose_root(const Sm4shFighterModel *m, const Sm4shArticleMotions *am, s32 k, f32 frame, RmMtx34 *world);
+
+// The Gale Boomerang's frame as it flies (Link's and Toon Link's; claim sm4sh.toonlink.boomerang-spin-draw): out[c] is the model's axis c in the world,
+// for its status (2 out, 3 back; false for any other: at rest in the hand), its status frame `t` (fractional: the draw's alpha added) and its side lr.
+// The model and the effects on its joint 2002 (its Flare and its Trace ghosts) take it. Presentation only.
+bool sm4sh_boomerang_frame(s32 status, f32 t, s32 lr, f32 out[3][3]);

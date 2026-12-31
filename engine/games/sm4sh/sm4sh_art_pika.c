@@ -37,7 +37,11 @@ enum { BOLT_SPEED = 0, BOLT_PASS = 2 };
 
 static const Sm4shWeaponDef *pdef(const World *w, const Entity *e) { return sm4sh_weapon_def(w, e); }
 
-bool sm4sh_artk_is(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_CLOUD || d->art == S4ART_KAMINARI); }
+bool sm4sh_artk_is(const Sm4shWeaponDef *d)
+{
+    return d && (d->art == S4ART_CLOUD || d->art == S4ART_KAMINARI || d->art == S4ART_JOLT || d->art == S4ART_JOLTG);
+}
+static bool is_jolt(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_JOLT || d->art == S4ART_JOLTG); }
 
 static Entity *spawn(World *w, Entity *owner, s32 def)
 {
@@ -129,6 +133,186 @@ static void bolt_generate(World *w, Entity *cloud)
     node_keep(w, e);
 }
 
+// --- Thunder Jolt (claims sm4sh.pikachu.jolt-*) ---
+// SpecialN / SpecialAirN's GENERATE_ARTICLE(0) at frame 18 makes the ball (dengekidama, kind 20) in the air: a straight shot at 2.0 and 58 degrees
+// under the facing (Pikachu's vl group 12, row 0: 4 its life 100, 5 the angle -58, 6 the speed 2), 6.5 ahead and 1 up of him times his size
+// (sp_pikachu_n_air 430: 6.24, 0.96 off his place after the tick's move). Where it meets the stage it becomes the ball that runs along it (dengeki,
+// kind 21, a new weapon id: 451): its root on the surface 2.01 out (the step's end brought onto it), its life 84 (column 7), its motion at 0.9 a
+// frame (column 8). Made on the ground, the generate makes that one at once, 2.0 over his place (sp_pikachu_n_ground 418). Both read their life
+// less 2 in their first record and count it down; at 0 they go (sp_kirby_copy_pikachu_b3 629 / 630).
+// The running ball's model turns its ball (joint 2002, TamaKaitenN) half round over its root, 11 out (the motion's TamaN), in the plane of its
+// surface: its box goes over the top and down again in front (sp_pikachu_n_ground 418 .. 433, within 0.01). Where that path crosses the stage
+// (any line, 2.01 out) after the top, the root goes there and the motion starts again on the new surface's frame: a floor every 16 ticks, 21.87
+// on (434, 450 ..); off FD's edge it turns on round the corner (frames to 16.2) and runs down the side and under the stage (sp_kirby_copy_pikachu_b3
+// 580 .. 629). The ground flag reads on the first tick of each run on a floor. The game's own code (dengeki has no MSC of the run): fitted.
+enum { JOLT_GX = 0, JOLT_GY = 1, JOLT_AX = 2, JOLT_AY = 3, JOLT_ALIFE = 4, JOLT_ANGLE = 5, JOLT_SPEED = 6, JOLT_GLIFE = 7, JOLT_GRATE = 8 };
+#define JOLT_OFF 2.01F     // (its root's distance from the surface: 2.01 over FD's floor at 0)
+#define JOLT_BALL 2002     // (the ball's joint: the box's)
+#define JOLT_TOP 7.0F      // (no touch before the frame of the top: its first frames start on the surface)
+#define JOLT_END 36.0F     // (its motion's last frame: no surface met by then, it goes)
+// (the model's size: its ball 10.93 out of its root, not the motion's 11 at Pikachu's 0.96, nor at 1; Kirby's copy the same at his 0.96:
+// sp_pikachu_n_ground 418 .. 433, sp_kirby_copy_pikachu_b3 548 .. 563, the runs 21.87 apart)
+#define JOLT_SCALE 0.99405F
+
+static f32 jolt_param(const World *w, const Entity *owner, CharId chr, u32 k)
+{
+    const Sm4shChar *ch = (const Sm4shChar *)world_char(w, chr);
+    (void)owner;
+    if (!ch || 12u >= ch->nvl || !ch->vl[12].v || k >= ch->vl[12].per) return 0.0F;
+    return ch->vl[12].v[k];   // (row 0, Kirby's copy too: sp_kirby_copy_pikachu_b3's balls read life 84 and the same run)
+}
+
+static s32 def_in(const Sm4shChar *ch, u8 art)
+{
+    for (u32 i = 0; ch && i < ch->nweapons; i++)
+        if (ch->weapons[i].art == art) return (s32)i;
+    return -1;
+}
+
+static Entity *jolt_spawn(World *w, Entity *owner, CharId chr, s32 def, s8 lr)
+{
+    u32 *serial = sm4sh_weapon_serial(w);
+    const Sm4shChar *ch = (const Sm4shChar *)world_char(w, chr);
+    // (owner: Pikachu, or another game's fighter that reflected the air ball (no Smash 4 ext: the run takes the ball's move, jolt_run))
+    const Sm4shExt *ox = owner->game == SM_GAME_SM4SH ? sm4sh_ext(owner) : NULL;
+    Entity *e = article_spawn(w, &kSm4shGame, owner, ch->weapons[def].kind, (*serial)++, SM_ARTF_PROJECTILE | SM_ARTF_SHIELDABLE);
+    if (!e) return NULL;
+    memset(e->game_ext, 0, sizeof e->game_ext);
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->magic = S4_WEAPON_MAGIC;
+    x->def = (u8)def;
+    x->chr = chr;
+    x->lr = lr;
+    x->situation = 2;
+    x->prev_status = x->next_status = -1;
+    x->atk_mul = 1.0F;
+    x->move = ox ? ox->motion : 0;
+    x->instance = ox ? ox->attack_instance : 0;
+    x->gen_status = ox ? ox->status : -1;
+    x->stuck_vic = -1;
+    x->ifloat[0] = 0.0F, x->ifloat[1] = 1.0F;   // (its surface's normal: a floor's)
+    e->posture.facing = lr;
+    e->situation = SM_AIR;
+    for (u32 i = 0; i < SM_HITBOXES; i++) hitbox_clear_records(&e->hit.hb[i]);
+    x->created = 1;
+    return e;
+}
+
+// The running ball on a surface of normal n at root p (from the air ball `from`, or the generate)
+static Entity *jolt_run(World *w, Entity *owner, CharId chr, s8 lr, Vec2 p, Vec2 n, const Entity *from)
+{
+    s32 def = def_in((const Sm4shChar *)world_char(w, chr), S4ART_JOLTG);
+    if (def < 0) return NULL;
+    Entity *e = jolt_spawn(w, owner, chr, def, lr);
+    if (!e) return NULL;
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    if (from) x->move = sm4sh_cwext(from)->move, x->instance = sm4sh_cwext(from)->instance;
+    x->ifloat[0] = n.x, x->ifloat[1] = n.y;
+    s32 life = (s32)jolt_param(w, owner, chr, JOLT_GLIFE);
+    x->iint[3] = life, x->iint[4] = life - 2;
+    e->posture.pos = e->posture.pos_prev = v3(p.x, p.y, 0.0F);
+    sm4sh_weapon_motion_start(w, e, 0);
+    f32 r = jolt_param(w, owner, chr, JOLT_GRATE);
+    x->rate = r > 0.0F ? r : 1.0F;
+    return e;
+}
+
+void sm4sh_artk_jolt_generate(World *w, Entity *owner, s32 def, CharId chr)
+{
+    s8 lr = (s8)(owner->posture.facing < 0 ? -1 : 1);
+    f32 s0 = sm4sh_fp(w, owner, SM4SH_FP_SIZE);
+    Vec2 o = { owner->posture.pos.x, owner->posture.pos.y };
+    if (owner->situation == SM_GROUND) {
+        jolt_run(w, owner, chr, lr, (Vec2){ o.x + jolt_param(w, owner, chr, JOLT_GX) * s0 * (f32)lr, o.y + 2.0F }, (Vec2){ 0.0F, 1.0F }, NULL);
+        return;
+    }
+    Entity *e = jolt_spawn(w, owner, chr, def, lr);
+    if (!e) return;
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    s32 life = (s32)jolt_param(w, owner, chr, JOLT_ALIFE);
+    x->iint[3] = life, x->iint[4] = life - 2;
+    x->ifloat[2] = jolt_param(w, owner, chr, JOLT_AX) * s0 * (f32)lr, x->ifloat[3] = jolt_param(w, owner, chr, JOLT_AY) * s0;
+    e->posture.pos = e->posture.pos_prev = v3(o.x + x->ifloat[2], o.y + x->ifloat[3], 0.0F);   // (again at his place after his move: jolt_move)
+    f32 sn, cs, sp = jolt_param(w, owner, chr, JOLT_SPEED);
+    sm4sh_sincos(jolt_param(w, owner, chr, JOLT_ANGLE) * 0.017453292F, &sn, &cs);
+    x->speed[0] = sp * cs * (f32)lr, x->speed[1] = sp * sn;
+    x->straight = 1;
+    sm4sh_weapon_motion_start(w, e, 0);
+}
+
+void sm4sh_artk_jolt_base(const Entity *e, Mat43 *base)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    f32 lr = x->lr < 0 ? -1.0F : 1.0F, nx = x->ifloat[0], ny = x->ifloat[1], k = JOLT_SCALE;
+    f32 tx = lr * ny, ty = -lr * nx;   // (along the surface, the facing's way)
+    base->m[0][0] = 0.0F, base->m[0][1] = 0.0F, base->m[0][2] = -lr * k;
+    base->m[1][0] = nx * k, base->m[1][1] = ny * k, base->m[1][2] = 0.0F;
+    base->m[2][0] = tx * k, base->m[2][1] = ty * k, base->m[2][2] = 0.0F;
+}
+
+static void jolt_act(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    if (--x->iint[4] <= 0) {
+        x->removed = 1;
+        return;
+    }
+    if (x->situation == 0) x->situation = 2;   // (the ground flag of a run's first tick)
+    sm4sh_weapon_advance(w, e);
+}
+
+static void jolt_move(World *w, Entity *e)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const Sm4shWeaponDef *d = pdef(w, e);
+    if (x->removed) return;
+    Entity *o = article_owner(w, e);
+    if (!o) {
+        x->removed = 1;
+        return;
+    }
+    if (x->created) {   // (the air ball's first place is off his place after the tick's move: sp_pikachu_n_air 430, 0.96 over 35.505)
+        if (d->art == S4ART_JOLT) e->posture.pos = e->posture.pos_prev = v3(o->posture.pos.x + x->ifloat[2], o->posture.pos.y + x->ifloat[3], 0.0F);
+        return;
+    }
+    if (d->art == S4ART_JOLT) {   // the air ball's flight, to the stage
+        Vec2 a = { e->posture.pos.x, e->posture.pos.y }, b = { a.x + x->speed[0], a.y + x->speed[1] }, hit, n;
+        if (sm4sh_weapon_offset_cross(w, a, b, JOLT_OFF, &hit, &n)) {
+            f32 k = (b.x - hit.x) * n.x + (b.y - hit.y) * n.y;
+            x->removed = 1;
+            Entity *g = jolt_run(w, o, x->chr, x->lr, (Vec2){ b.x - n.x * k, b.y - n.y * k }, n, e);
+            if (g) sm4sh_wext(g)->created = 0;   // (its record is this tick's: it runs from the next)
+            return;
+        }
+        e->posture.pos.x = b.x, e->posture.pos.y = b.y;
+        e->kin.ch[KIN_SELF] = v3(x->speed[0], x->speed[1], 0.0F);
+        if (sm4sh_weapon_out_of_blast(w, b)) x->removed = 1;
+        return;
+    }
+    // the running ball: its path this tick against the stage
+    Vec2 p0, p1, hit, n;
+    if (x->frame - x->rate >= JOLT_TOP && sm4sh_weapon_own_joint(w, e, JOLT_BALL, x->frame - x->rate, &p0) &&
+        sm4sh_weapon_own_joint(w, e, JOLT_BALL, x->frame, &p1) && sm4sh_weapon_offset_cross(w, p0, p1, JOLT_OFF, &hit, &n)) {
+        // the frame the ball's path meets it, halved down to (a floor: the half turn's end, 2 x 10.93 on, sp_pikachu_n_ground 434)
+        f32 f0 = x->frame - x->rate, f1 = x->frame;
+        for (int it = 0; it < 12; it++) {
+            f32 fm = 0.5F * (f0 + f1);
+            Vec2 pm, hm, nm;
+            if (!sm4sh_weapon_own_joint(w, e, JOLT_BALL, fm, &pm)) break;
+            if (sm4sh_weapon_offset_cross(w, p0, pm, JOLT_OFF, &hm, &nm)) f1 = fm, p1 = pm, hit = hm, n = nm;
+            else f0 = fm, p0 = pm;
+        }
+        f32 k = (p1.x - hit.x) * n.x + (p1.y - hit.y) * n.y;
+        e->posture.pos.x = p1.x - n.x * k, e->posture.pos.y = p1.y - n.y * k;
+        x->ifloat[0] = n.x, x->ifloat[1] = n.y;
+        x->frame = 0.0F;
+        x->situation = n.y > 0.7F ? 0 : 2;
+    } else if (x->frame >= JOLT_END || sm4sh_weapon_out_of_blast(w, (Vec2){ e->posture.pos.x, e->posture.pos.y })) {
+        x->removed = 1;
+    }
+    e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
+}
+
 // --- act: the cloud's count, the bolt's frame ---
 void sm4sh_artk_act(World *w, Entity *e)
 {
@@ -136,6 +320,10 @@ void sm4sh_artk_act(World *w, Entity *e)
     const Sm4shWeaponDef *d = pdef(w, e);
     if (x->created || x->removed || !d) return;
     e->posture.pos_prev = e->posture.pos;
+    if (is_jolt(d)) {
+        jolt_act(w, e);
+        return;
+    }
     if (d->art == S4ART_CLOUD) {
         // it goes when Pikachu leaves Thunder and its strike (the cloud's flag 8, set by his status end: sp_pikachu_lw_ground 487)
         const Entity *o = article_owner(w, e);
@@ -201,6 +389,10 @@ void sm4sh_artk_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     const Sm4shWeaponDef *d = pdef(w, e);
+    if (is_jolt(d)) {
+        jolt_move(w, e);
+        return;
+    }
     if (x->removed || !d || d->art != S4ART_KAMINARI) return;
     Entity *o = article_owner(w, e);
     bool mine = o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH;

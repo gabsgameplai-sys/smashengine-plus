@@ -203,6 +203,7 @@ typedef struct UvInst {
     u8 neg;                   // PT1219 (claim ult.vfx.negative-size): asked at a negative size: the effect's frame turned inside out (every axis negated)
     u8 mir;                   // PB-NOTES-D: a *_FLIP request made facing left mirrors its effect frame: 0 none, 1 x (EF_FLIP_YZ), 2 y (EF_FLIP_ZX), 3 z (EF_FLIP_XY)
     u8 foot;                  // PB-NOTES-D: a FOOT_EFFECT / LANDING_EFFECT request (its "top" frame is the ground's: x along the facing)
+    u8 vnode;                 // R5-ULT-FX: asked on a virtual node (vnode_compose): its frame is the node's, the parent joint turned by the node's turn
     u8 scr;                   // PB-NOTES-D: started by a fighter's effect script command (not the status-code / hit effects)
     u8 own;                   // PB-EFFECTS-RESEARCH: the set is from a fighter's / weapon's own package, not ef_common (top_swap)
     u8 cec;                   // PB-U-FXFIX: tint holds the fighter's common effect colour (linear, may pass 1)
@@ -219,10 +220,12 @@ typedef struct UvInst {
     s32 rst;                  // the requester's status when a status-code request started (-1 none): its loop handle loops while the status stands
     u8 keep;                  // PB-E2-LU: stands until killed (UF_KEEP), its looping emitters (handle flag 0x100) start over
     u8 endless;               // PB-U-PTCLALL: a script effect with an emitter that is not one-shot: it emits until its fighter's status changes (ult.vfx.endless-emitter)
+    u8 immortal;              // PT1230: a status-code request of a set with particles that never die: stands until killed, or its fighter is KO'd (ult.vfx.bury-soil-stands)
     s16 sent;                 // the fighter that asked for it (endless), -1 none
     s32 sst;                  // that fighter's status then
     u32 stopa;                // the age its emission stopped at + 1, 0 while it emits
     u16 tail;                 // the set's longest particle life: frames it still shows after the stop
+    u8 hold1;                 // R5-ULT-FX: asked before GO, first drawn a tick after the request (claim ult.vfx.entry-request-late)
     u8 hide;                  // PB-E2-GR: hidden by the status code's set_visible_kind / set_visible (not drawn; it keeps running)
     u8 setrot;                // PB-E2-GR: a world-placed request turned by set_rot: sax holds its axes
     u8 sync, noroff;          // PB-U-FXNAT: enable_sync_init_pos_last / set_disable_render_offset_last were asked (sync: the sprites stay on the emitter, claim ult.vfx.sync-init-pos)
@@ -295,6 +298,8 @@ struct UltVfx {
     f32 unit;                 // effect unit -> world units
     u64 quake_tick;           // PT1221: the last script quake of kind L (its request's tick; uv_camera_shake), quake_on false none
     bool quake_on;
+    u64 quake_s_tick;         // PT1230: the last script quake of kind S (claim ult.vfx.quake-s; uv_camera_shake), quake_s_on false none
+    bool quake_s_on;
     s32 stg_pkg;              // the stage's own package (effect/stage/<n>/ef_<n>.eff, loaded as "stage/<n>"), -1 none
     u32 white;                // a 1 x 1 white texture (a refraction's mask: up_refract), 0 none yet
     // the stage's effect locators (stage/<folder>/normal/effect/effect_locator.xmb; claim ult.vfx.effect-locator): where each of its sets plays
@@ -307,6 +312,7 @@ struct UltVfx {
     // PB-MISS-AUDIT: the effect scripts' colour blend per fighter (macros::FLASH* / COL_NORMAL: [0], BURN_COLOR* / BURN_COLOR_NORMAL: [1]): the colour reached
     // `frames` frames after `tick` from `from` (FLASH_FRM's fade; 0 at once), until the fighter's status changes (uv_overlay; claim ult.vfx.flash)
     struct UvCol { u8 on; u32 tick, frames; f32 from[4], to[4]; s32 status; } col[32][2];
+    struct UvColDepth { u8 off; s32 status; } coldepth[32];   // ColorBlendModule::set_disable_camera_depth_influence, until the status changes (uv_overlay)
     s8 costume[UV_PORTS];     // each port's costume slot (UltVfxSetup.port_costume): the *_WORK effects (work_effect)
     f32 ink[8][3];            // fighter/common/param/effect.prc ink_effect_color by costume (work_colour), ink_n entries (0: not read)
     u32 ink_n;
@@ -339,6 +345,47 @@ static s16 pup_bone(u64 h)
 }
 // An owner's bone by its hash40: the World's fighter's (c), or the puppet's.
 static s16 owner_bone(const World *w, s32 ent, const UltChar *c, u64 h) { return pup_ent(w, ent) ? pup_bone(h) : c ? ult_bone_find(c, h) : -1; }
+
+// An effect asked on a virtual node (the fighter's param file #0x112a8760d5 virtual_node_data: a node, its parent joint, an offset and a turn in the parent's frame), which
+// is not a joint of the skeleton: the request's offset and turn are taken into the parent's frame, offset + R(node) offset_request, turn R(node) R(request) (the node's
+// Rx Ry Rz, the request's Rz Ry Rx as ult_vfx_axes_turn). Before PT1228 such requests fell back to the model's placement: King Dedede's Inhale wind (DEDEDE_VACUUM on virtualmouth = head + (0, 2.6, 0)
+// turned (-90, -90, 0)) blew along the floor at his feet (PT1228 Dedede note 2; claim ult.vfx.virtual-node). SM_ULTFX_NOVNODE=1: as before.
+static void vnode_compose(const UltChar *c, s32 k, Vec3 *off, f32 rot[3])
+{
+    const f32 d = 0.01745329252F;
+    f32 A[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, B[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+    {   // (the node's turn is Rz Ry Rx, x innermost, as the request's own turn: R5-ULT-FX read King Dedede's DEDEDE_VACUUM set matrix off the game's draws
+        //  (sp_dedede_inhale_miss 364, virtualmouth (-90, -90, 0) on the head): its x points to the camera, y up, z along his facing, which is this order on
+        //  the head's axes (x up, y facing, z to the camera). Rx Ry Rz, fitted before on frames, laid z down and y into the screen. SM_ULTFX_VNODE_XYZ=1: as before.)
+        static int xyz = -1;
+        if (xyz < 0) xyz = getenv("SM_ULTFX_VNODE_XYZ") != NULL;
+        const f32 cx = cosf(c->vnode_rot[k][0] * d), sx = sinf(c->vnode_rot[k][0] * d), cy = cosf(c->vnode_rot[k][1] * d), sy = sinf(c->vnode_rot[k][1] * d);
+        const f32 cz = cosf(c->vnode_rot[k][2] * d), sz = sinf(c->vnode_rot[k][2] * d);
+        const f32 Rxyz[3][3] = { { cy * cz, -cy * sz, sy },
+                                 { sx * sy * cz + cx * sz, -sx * sy * sz + cx * cz, -sx * cy },
+                                 { -cx * sy * cz + sx * sz, cx * sy * sz + sx * cz, cx * cy } };
+        const f32 Rzyx[3][3] = { { cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx },
+                                 { sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx },
+                                 { -sy, cy * sx, cy * cx } };
+        const f32 (*R)[3] = xyz ? Rxyz : Rzyx;
+        for (int cc = 0; cc < 3; cc++)
+            for (int a = 0; a < 3; a++) A[cc][a] = R[a][cc];
+    }
+    ult_vfx_axes_turn(rot, B);
+    const f32 o[3] = { off->x, off->y, off->z };
+    f32 r[3];
+    for (int a = 0; a < 3; a++) r[a] = c->vnode_off[k][a] + o[0] * A[0][a] + o[1] * A[1][a] + o[2] * A[2][a];
+    *off = (Vec3){ r[0], r[1], r[2] };
+    f32 M[3][3];   // (the request's axes in the parent's frame: row c = B's row c through A)
+    for (int i = 0; i < 3; i++)
+        for (int a = 0; a < 3; a++) M[i][a] = B[i][0] * A[0][a] + B[i][1] * A[1][a] + B[i][2] * A[2][a];
+    // back to the Euler angles of Rz Ry Rx: the rotation matrix R (columns = M's rows) has R[2][0] = -sin y, R[2][1] = cos y sin x, R[2][2] = cos y cos x, R[1][0] = sin z cos y, R[0][0] = cos z cos y
+    const f32 r20 = M[0][2], r21 = M[1][2], r22 = M[2][2], r10 = M[0][1], r00 = M[0][0];
+    const f32 sy = -r20 > 1.0F ? 1.0F : -r20 < -1.0F ? -1.0F : -r20;
+    rot[1] = asinf(sy) / d;
+    if (fabsf(sy) < 0.9999F) rot[0] = atan2f(r21, r22) / d, rot[2] = atan2f(r10, r00) / d;
+    else rot[0] = atan2f(-M[2][1], M[1][1]) / d, rot[2] = 0.0F;
+}
 
 static u32 bitsf(f32 f)
 {
@@ -566,6 +613,15 @@ static u32 emitter_end(const UltEffEmitter *m, bool own)
     const u32 dur = rd32(m->d + 0x7FC);   // (claim ult.vfx.emit-duration: a fighter's own emitter keeps emitting for 0x7FC frames)
     if (own && dur > life && dur <= 300 && life > 0 && !getenv("SM_ULTFX_NOEMITDUR")) life = dur;
     return start + (u32)ceilf((f32)life * (r > 0.0F ? 1.0F : 1.0F)) + 1;
+}
+
+// A set with an emitter whose particles never die (record byte 0x8A8; claim ult.vfx.bury-soil-stands)
+static bool set_immortal(const UltEff *e, s32 si)
+{
+    if (si < 0 || si >= (s32)e->nset) return false;
+    for (u32 k = 0; k < e->set[si].count; k++)
+        if (e->em[e->set[si].first + k].d[0x8A8]) return true;
+    return false;
 }
 
 // The frame an emitter set is over (its longest emitter), 1 for none.
@@ -856,7 +912,7 @@ static const char *house_name(const SimEvent *ev, const World *w)
 // so a resimulation derives the same events. Divergence ult.vfx.partial.
 
 #define UV_BONE_ARTJ (-3)   // UvInst.bone: a joint of the owner's motion-follow article (UvInst.artj, inst_bone)
-enum { UC_EFFECT, UC_OFF_KIND, UC_DETACH, UC_SET_COLOR, UC_SET_ALPHA, UC_SET_RATE, UC_TRAIL_ON, UC_TRAIL_OFF, UC_FLASH, UC_COL_NORMAL, UC_LASTOP, UC_QUAKE };   // (FLASH: PB-MISS-AUDIT; LASTOP: PB-U-FXNAT)
+enum { UC_EFFECT, UC_OFF_KIND, UC_DETACH, UC_SET_COLOR, UC_SET_ALPHA, UC_SET_RATE, UC_TRAIL_ON, UC_TRAIL_OFF, UC_FLASH, UC_COL_NORMAL, UC_LASTOP, UC_QUAKE, UC_COLDEPTH };   // (FLASH: PB-MISS-AUDIT; LASTOP: PB-U-FXNAT)
 // UC_LASTOP's sub-operation (the def's flags): the effect natives' commands that adjust the last request or the screen's lines (claim ult.lua.fx-last-ops)
 enum { LO_SYNC = 1, LO_ZOFF, LO_NOROFF, LO_POSTLINE, LO_POSTLINE_OFF, LO_KEEP_LAST, LO_KILL_KEPT };   // (KEEP_LAST / KILL_KEPT: a frame code's kept handle, a[5] its slot: ult_vfx_kamui.inc)
 // (PLACED, PT1219: an OFF_KIND that also ends the requester's placed-once requests of that kind, found by req_ent: a weapon's kill list)
@@ -932,6 +988,8 @@ static const UvCmdDef kCmds[] = {
     { "macros::BURN_COLOR", UC_FLASH, 2 },
     { "macros::BURN_COLOR_FRAME", UC_FLASH, 3 },
     { "macros::BURN_COLOR_NORMAL", UC_COL_NORMAL, 2 },
+    // ENTRY-FX (claim ult.vfx.flash-depth-influence): the colour blend at its full alpha while the script has turned the camera's depth influence off
+    { "ColorBlendModule::set_disable_camera_depth_influence", UC_COLDEPTH, 0 },
     // PB-U-FXNAT (claim ult.lua.fx-last-ops): the EffectModule calls and macros the effect scripts make on the request just made, and the screen's post-effect lines
     { "EffectModule::enable_sync_init_pos_last", UC_LASTOP, LO_SYNC },
     // PT1221 (claim ult.vfx.script-quake): the camera's quake a script asks (macros::QUAKE, its CAMERA_QUAKE_KIND_* constant); an expression script's too (derive_events)
@@ -1036,6 +1094,11 @@ static const UvCmdDef kMasterAura[2] = { { "master_swordaura/req", UC_EFFECT, UF
 // (0x200000E7 / E8); his frame code answers REQ with the effect script of the motion's own (a table by motion kind: ult_vfx_kamui.inc) and OFF with a kill of
 // the handles it kept. Corrin only (emit_script_cmds), as above.
 static const UvCmdDef kKamuiTf[2] = { { "kamui_transform/req", UC_EFFECT, 0 }, { "kamui_transform/off", UC_LASTOP, 0 } };
+// R3-ULT-FX (claim ult.vfx.palutena-sight-range): Palutena's SPECIAL_N effect scripts raise FIGHTER_PALUTENA_STATUS_SPECIAL_N_FLAG_SIGHT_EFFECT_ON (0x21000011) at frame 7,
+// with or without a target; her status code answers on the next frame with PALUTENA_SIGHT_RANGE placed (the game's fx log: fxsweep palutena 2269 ground,
+// 3477 air, the same tick as the script's frame 8 requests) 4.78 behind her and 16.7 over her place (17.2 in the air: one height here), turned 90 degrees
+// about y toward her facing: the big cyan cone from her toward the target. Palutena only (emit_script_cmds). SM_ULTFX_NOPALSIGHT=1: not asked.
+static const UvCmdDef kPalSight = { "palutena_sight_range/req", UC_EFFECT, UF_WORLD };
 
 static u32 scan_script(const Script *sc, f32 lo, f32 hi, UvCmd *out, u32 max)
 {
@@ -1128,6 +1191,9 @@ static u32 scan_script(const Script *sc, f32 lo, f32 hi, UvCmd *out, u32 max)
                 lwf[pend] = na >= 3 && a[1] == get_float_crc && a_tag(a + 1, na - 1, 1) == ULT_ARG_CONST ? (u32)a_hash(a + 1, na - 1, 1) + 1u : 0u;
                 pend = -1;
             }
+            if (na >= 3 && a[1] == on_flag_crc && a_tag(a + 1, na - 1, 1) == ULT_ARG_CONST && (u32)a_hash(a + 1, na - 1, 1) == 0x21000011u && t + 1.0F > lo && t + 1.0F <= hi && n < max &&
+                !getenv("SM_ULTFX_NOPALSIGHT"))
+                out[n++] = (UvCmd){ t + 1.0F, &kPalSight, a + 1, na - 1, 0, 0, { 0, 0, 0 } };   // (asked a frame after the flag: kPalSight)
             if (na >= 3 && a[1] == on_flag_crc && a_tag(a + 1, na - 1, 1) == ULT_ARG_CONST && t > lo && t <= hi && n < max) {
                 const u32 v = (u32)a_hash(a + 1, na - 1, 1);
                 if (v == 0x200000E4u || v == 0x200000E5u) out[n++] = (UvCmd){ t, &kMasterAura[v - 0x200000E4u], a + 1, na - 1, 0, 0, { 0, 0, 0 } };
@@ -1918,6 +1984,21 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             kamui_transform(u, w, emit, ectx, e, i, seq, tick, pk, cm->def == &kKamuiTf[1]);
             continue;
         }
+        if (cm->def == &kPalSight) {   // (Palutena's sight cone, placed: kPalSight)
+            const UltChar *pc = ult_char(w, e);
+            if (e->kind != SM_KIND_FIGHTER || !pc || !pc->base.name || strcmp(pc->base.name, "palutena")) continue;
+            const u64 h = ult_hash40("palutena_sight_range");
+            const f32 lr = e->posture.facing < 0 ? -1.0F : 1.0F;
+            a[1] = (u32)h, a[2] = (u32)(h >> 32);
+            a[5] = bitsf(e->posture.pos.x - lr * 4.78F), a[6] = bitsf(e->posture.pos.y + 16.66F), a[7] = bitsf(0.31F);
+            a[9] = bitsf(90.0F * lr), a[11] = bitsf(1.0F);
+            SimEvent kv;
+            memset(&kv, 0, sizeof kv);
+            kv.tick = (u32)tick, kv.entity = i, kv.seq = UVFX_SEQ0 + seq[i]++, kv.game = SM_GAME_ULTIMATE, kv.kind = UVFX_EV_EFFECT, kv.nargs = 13;
+            memcpy(kv.args, a, sizeof(u32) * kv.nargs);
+            emit(ectx, &kv);
+            continue;
+        }
         if (cm->def == &kMasterAura[0] || cm->def == &kMasterAura[1]) {   // (Byleth's aura flags: kill any old aura, then for REQ the aura on sword1)
             const UltChar *mc = ult_char(w, e);
             if (e->kind != SM_KIND_FIGHTER || !mc || !mc->base.name || strcmp(mc->base.name, "master")) continue;
@@ -2001,6 +2082,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             break;
         }
         case UC_COL_NORMAL: break;
+        case UC_COLDEPTH: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_BOOL ? (u32)(a_hash(cm->args, cm->nargs, ai) & 1u) : 0u; break;
         case UC_QUAKE: a[1] = a_tag(cm->args, cm->nargs, ai) == ULT_ARG_CONST ? cm->args[3 + 2 * ai + 1] : 0; break;   // (the kind)
         case UC_LASTOP:   // a[4] the sub-operation; a[5] the offset toward the camera / the fade's frames; a[1] [2] the post line's name
             a[4] = cm->def->flags;
@@ -2650,7 +2732,9 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // SPECIAL_N_END starts in the game's log: here with the face) until the punch removes it; neither the scripts nor the lifted status code ask it (a native)
         if (pv && r->face[i] != pv->face[i] && c && c->base.name && !strcmp(c->base.name, "donkey")) {
             UvEmitter em = { emit, ectx, tick, i, seq, pkg_find(u, "donkey") };
-            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW, ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
+            // (PT1230: kept, UF_KEEP: its one emitter is endless (0x7F0 clear, a puff every 5 frames) and the game's steam rises from his head for as long as the punch is
+            // stored; as a plain request it ended with its particles' life, one puff 30 frames long. SM_ULTFX_DKSTEAMONCE=1: as before)
+            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW | (getenv("SM_ULTFX_DKSTEAMONCE") ? 0u : (u32)UF_KEEP), ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
             else emit_fx(&em, UC_OFF_KIND, 0, ult_hash40("donkey_giantpunch_smoke"), 0, 0, 0, 0, 0);
         }
         // an effect script the status code called by name (MotionAnimcmd::call_script_single(ANIMCMD_EFFECT): Mario's F.L.U.D.D. at full charge, effect_speciallwchargemax): its first
@@ -3122,8 +3206,11 @@ static bool inst_axes0(const UvInst *in, const World *w, f32 ax[3][3])
         // PB-U-PTCL2 (claim ult.vfx.weapon-frame): a weapon's request has the frame a fighter's "top" request has, the facing's turn: z along the facing, x
         // across. The game's set matrices: SYS_DOWN_SMOKE asked by Thunder Jolt flying left (0, 0, 1) (0, 1, 0) (-1, 0, 0), its smoke leaving along the
         // flight's line; FOX_BLASTER_BULLET's z along the flight. SM_ULTFX_ARTAX=0: x along the facing, as before.
-        if (envf("SM_ULTFX_ARTAX", 1.0F) != 0.0F) ult_vfx_weapon_frame(fx, ax);
         const Entity *ae = in->ent < w->nentities ? &w->entities[in->ent] : NULL;
+        // (Palutena's Autoreticle keeps the world's axes: its PALUTENA_TARGET ring faces the camera on the target in the game's frames, sp_palutena_ground 348 .. 352;
+        //  in the weapon's frame it stood edge on, a thin upright line, and its arrows ran up and down the screen: PT1228 Palutena note; claim ult.vfx.reticle-axes)
+        const bool world_ax = ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_PAL_RETICLE && !getenv("SM_ULTFX_RETICLE_TURNED");
+        if (envf("SM_ULTFX_ARTAX", 1.0F) != 0.0F && !world_ax) ult_vfx_weapon_frame(fx, ax);
         if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && !getenv("SM_ULTFX_NOMIIPITCH") &&
             (ae->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET || (ae->art.kind == ULT_WK_MIIGUNNER_FLAMEPILLAR && ult_cart(ae)->status == 1))) {
             // R7-U-MIIARTS2 (claim ult.vfx.mii-weapon-pitch): the Gunner's bolt (Laser Blaze and the back / up throws' shots) and Flame Pillar's shot turn their effects with
@@ -3400,7 +3487,14 @@ static bool uv_overlay(void *self, const World *w, s32 ent, VfxOverlay *out)
         any = true;
         if (k == 0) {
             for (int q = 0; q < 3; q++) out->col[q] = linear ? (c[q] < 0.0F ? 0.0F : c[q]) : c[q] > 1.0F ? 1.0F : c[q] < 0.0F ? 0.0F : c[q];
-            out->col[3] = (c[3] > 1.0F ? 1.0F : c[3]) * (linear ? flash_s : 1.0F);
+            // ENTRY-FX (claim ult.vfx.flash-depth-influence): flash_s stands for the camera's depth influence on the blend at a match's distance; a script that
+            // turns the influence off (ColorBlendModule::set_disable_camera_depth_influence(true): 138 calls in 25 fighters' scripts, 40 of them their entrances) gets the blend's own alpha.
+            // Palutena's and Ken's entrances (FLASH 0, 0, 0.039, 0.9 / 0.176 grey, 1) are silhouettes in the game's first frames; at 0.6 they stood lit
+            // (2026-12-28 playtest, palutena 1, ken 1). SM_ULTFX_NOCOLDEPTH=1: flash_s always, as before.
+            struct UvColDepth *cd = &u->coldepth[ent];
+            if (cd->off && ult_cext(e)->status != cd->status) cd->off = 0;
+            const bool full = cd->off && !getenv("SM_ULTFX_NOCOLDEPTH");
+            out->col[3] = (c[3] > 1.0F ? 1.0F : c[3]) * (linear && !full ? flash_s : 1.0F);
         } else {
             for (int q = 0; q < 3; q++) out->add[q] = (c[q] > 0.0F ? c[q] : 0.0F) * (c[3] > 1.0F ? 1.0F : c[3]) * burn_k;
         }
@@ -3449,6 +3543,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     }
     if (kind == UC_QUAKE) {   // (claim ult.vfx.script-quake: kind L alone is drawn, the KO's measured shake; uv_camera_shake)
         if (ev->args[1] == 7u) u->quake_tick = ev->tick, u->quake_on = true;
+        else if (ev->args[1] == 3u && ev->tick > 0) u->quake_s_tick = ev->tick, u->quake_s_on = true;   // (PT1230: kind S, claim ult.vfx.quake-s)
         return;
     }
     // (PB-W-UFX-ENDS, claim ult.vfx.no-landing-effect: a LANDING_EFFECT of a status whose code disabled them, LANDING_DAMAGE_LIGHT's. SM_ULTFX_LANDALWAYS=1: kept)
@@ -3487,6 +3582,12 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         }
         return;
     }
+    if (kind == UC_COLDEPTH) {   // (the camera's depth influence on the colour blend off / on: uv_overlay)
+        if (art || ent >= 32 || pup || w->entities[ent].kind != SM_KIND_FIGHTER) return;
+        u->coldepth[ent].off = (u8)(ev->args[1] & 1u);
+        u->coldepth[ent].status = ult_cext(&w->entities[ent])->status;
+        return;
+    }
     if (kind == UC_FLASH || kind == UC_COL_NORMAL) {   // (PB-MISS-AUDIT: the colour blend, uv_overlay)
         if (art || ent >= 32 || pup || w->entities[ent].kind != SM_KIND_FIGHTER) return;   // (the puppet's: not drawn, docs/ui/victory_fx.md)
         struct UvCol *cl = &u->col[ent][(flags & 2u) ? 1 : 0];
@@ -3519,10 +3620,15 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     if (kind == UC_OFF_KIND || kind == UC_DETACH) {
         // (PB-U-WFX: a detach with no effect is EffectModule::detach_all, every follower of the requester; a[5] its frames, after which a looping or kept one ends: ult_vfx_wfx.inc)
         const bool all = kind == UC_DETACH && !eff;
+        // ENTRY-FX (claim ult.vfx.script-kill-placed): a fighter's own script's EFFECT_OFF_KIND ends its placed-once requests of that kind too (EffectModule::kill_kind
+        // goes through every effect the module holds, placed or following). Meta Knight's entrance tornado (METAKNIGHT_ENTRY1, an EFFECT at frame 0 killed at frame
+        // 33) stood about 45 frames past the kill, over him as he posed; the game's frames have it gone by frame 37 (2026-12-28 playtest, metaknight 1).
+        // SM_ULTFX_KILLFOLLOWONLY=1: only the following ones, as before.
+        const bool script_kill = kind == UC_OFF_KIND && (flags & UF_SCRIPT) && !art && !getenv("SM_ULTFX_KILLFOLLOWONLY");
         { const f32 z[3] = { 0, 0, 0 }; life_line(u, ev, kind == UC_OFF_KIND ? "kill_kind" : all ? "detach_all" : "detach", "script", "", eff, 0, z, z, 0.0F); }
         for (u32 i = 0; i < UV_INST; i++) {
             UvInst *in = &u->inst[i];
-            if (!in->used || (in->ent != ent && !((in->fxreq || (kind == UC_OFF_KIND && (flags & UF_PLACED))) && in->req_ent == ent)) || (!all && !fxreq_key_is(in->key, eff))) continue;   // (a status-code request placed once is still its requester's, ult_fxreq.h)
+            if (!in->used || (in->ent != ent && !((in->fxreq || (kind == UC_OFF_KIND && ((flags & UF_PLACED) || script_kill))) && in->req_ent == ent)) || (!all && !fxreq_key_is(in->key, eff))) continue;   // (a status-code request placed once is still its requester's, ult_fxreq.h)
             if (kind == UC_OFF_KIND && (flags & UF_SOFT) && fbits(ev->args[5]) >= 1.0F && !getenv("SM_ULTFX_NOSOFT")) {   // (a remove with frames: the emitters stop, the particles run out)
                 const f32 fr = fbits(ev->args[5]);
                 if (!in->stopa) in->stopa = in->age + 1;
@@ -3595,7 +3701,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d effect 0x%llx not found (package %d)\n", ev->tick, ent, (unsigned long long)eff, own);
         return;
     }
-    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
+    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s 0x%llx (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, (unsigned long long)eff, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
     u64 bh = (u64)(ev->args[4] & 0xFF) << 32 | ev->args[3];
     {
         const f32 po[3] = { fbits(ev->args[5]), fbits(ev->args[6]), fbits(ev->args[7]) }, ro[3] = { fbits(ev->args[8]), fbits(ev->args[9]), fbits(ev->args[10]) };
@@ -3622,11 +3728,16 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     in->ajoint = art && bh != ult_hash40("top") ? bh : 0;
     if (in->bone < 0 && bh == UB_HIP) in->bone = owner_bone(w, ent, c, 0x035dbfe258ull);   // claim ult.vfx.hip-joint: the badge's joint (13 characters, 0x0de223373b) is not in our skeletons: the "hip" bone stands in (the badge was at the feet)
     if (in->bone < 0 && bh == 0x048ee4e595ull) in->bone = owner_bone(w, ent, c, (u64)envf("SM_ULTFX_EMITJ", 0) ? 0x0de223373bull : 0x035dbfe258ull);   // the fighters carry no "emit" joint: the body centre stands in (claim ult.vfx.emit-joint)
+    s32 vnode = -1;
+    for (u32 k = 0; in->bone < 0 && bh != 0 && c && k < c->nvnode && !getenv("SM_ULTFX_NOVNODE"); k++)
+        if (c->vnode_h[k] == bh && (in->bone = owner_bone(w, ent, c, c->vnode_par[k])) >= 0) vnode = (s32)k;
     if (in->bone < 0 && bh != 0) in->bone = ULT_BONE_TOP;
     in->artj = 0;
     if ((flags & UF_ARTJ) && !art && bh) in->bone = UV_BONE_ARTJ, in->artj = bh;   // (the whip's Hookshot joints: inst_bone)
     in->off = (Vec3){ fbits(ev->args[5]), fbits(ev->args[6]), fbits(ev->args[7]) };
     for (int k = 0; k < 3; k++) in->rot[k] = fbits(ev->args[8 + k]);
+    in->vnode = vnode >= 0;
+    if (vnode >= 0) vnode_compose(c, vnode, &in->off, in->rot);   // (a virtual node: the request in its parent joint's frame)
     f32 sz = fbits(ev->args[11]);
     in->neg = sz < 0.0F && !getenv("SM_ULTFX_NONEGSIZE");
     if (in->neg) sz = -sz;
@@ -3656,6 +3767,12 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     }
     in->foot = (flags & UF_FOOT) != 0;
     in->scr = (flags & UF_SCRIPT) != 0;
+    // R5-ULT-FX (claim ult.vfx.entry-request-late): a script request made before GO (the entrances) is first drawn on the tick after it. The game's draw log of
+    // gfx_entry_pikachu_gekkouga has the Poke Ball's SYS_MBALL (req_follow at 22 in its fx log) first drawn at clock 23 (flare1 / 2, start 0), its rings
+    // (start 3) at 26 and light1 (start 4) at 27, each a tick after ours; Greninja's own SYS_MBALL (req_on_joint) bursts a tick after ours in the frames of
+    // gfx_entry_gekkouga_pacman the same way. Only before GO for now: some in-play script requests lag the same way (Falco's muzzle, held by hand in
+    // ult_vfx_blaster.inc), but widening it moves every fighter's script effects a tick (see the claim's notes). SM_ULTFX_ENTRYNOW=1: drawn on the request's tick.
+    in->hold1 = w && w->go_tick && w->tick < w->go_tick && age == 0 && !getenv("SM_ULTFX_ENTRYNOW");
     in->tfr = (flags & UF_JFR) ? 2 : (flags & UF_XFR) ? 1 : 0;
     // the request's random ranges (a placed EFFECT's, an EFFECT_FOLLOW_RND's): each offset and angle within +- half its range, drawn from the instance's seed (claims
     // ult.vfx.effect-frame-flag, ult.vfx.follow-rnd-range: the half width read off the game's FOLLOW_RND requests, which carry the drawn values)
@@ -3687,6 +3804,15 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         in->endless = 1, in->sent = (s16)ent, in->sst = pup ? s_pup->status : ult_cext(&w->entities[ent])->status;
         in->tail = (u16)up_set_tail(u->pkg[in->pkg].eff, in->set), in->end = 1u << 30;
     }
+    // PT1230 (claim ult.vfx.bury-soil-stands): a status-code request (not a script's) whose set has an emitter of particles that never die (0x8A8) stands until it is
+    // killed: the bury's SYS_MERIKOMI is soil1 (the mound's model, 12 frames) and soil1_long (the same mound, from frame 12, never dying), and the game keeps that mound
+    // round the buried fighter until the jump out kills it; the set's longest life (rock1's 30) ended it here half a second in. Bound to its fighter: gone with a KO.
+    // Only while the fighter is buried (BURY 200 / BURY_WAIT 201): other never-dying sets asked by status code (Byleth's MASTER_SWORDAURA) have their
+    // own kill the engine doesn't run yet, and stood for good (fuzz master_clank_air).
+    // SM_ULTFX_NOIMMORTALREQ=1: ended by the lives, as before.
+    if (!art && !pup && in->fxreq && !in->scr && !in->endless && in->set >= 0 && set_immortal(u->pkg[in->pkg].eff, in->set) && w->entities[ent].kind == SM_KIND_FIGHTER &&
+        w->entities[ent].game == SM_GAME_ULTIMATE && (ult_cext(&w->entities[ent])->status == 200 || ult_cext(&w->entities[ent])->status == 201) && !getenv("SM_ULTFX_NOIMMORTALREQ"))
+        in->end = 1u << 30, in->immortal = 1;
     in->mir = art ? 0 : (u8)((ev->args[0] >> 24) & 3u);
     in->age = age > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : age;
     if (flags & UF_WORLD) {
@@ -3729,7 +3855,12 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         // PT1219 (claim ult.vfx.weapon-loop-handle): a looping handle (flag 0x100) that follows a weapon stands, its one-shot emitters starting over, until the
         // weapon or a kill ends it. Ryu's Hadoken: RYU_HADOKEN_BULLET (emitters of 5 .. 10 frames, the set's end at 22) went out at 374 while the ball flew to
         // 433 (sp_ryu_away; the playtest's ryu-fox 1, "the effect just goes away"). Before, only the charge shots looped. SM_ULTFX_NOARTLOOP=1: as before.
-        if (in->follow && (u->pkg[pk].eff->h[h].flags & 0x100) && !getenv("SM_ULTFX_NOARTLOOP")) in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[pk].eff, in->set);
+        // R5-ULT-FX (claim ult.vfx.weapon-loop-handle-common): not a common set (ef_common's). The Poke Ball's SYS_MBALL (flags 0x100, asked by the ball's script
+        // on its open frame) bursts once in the game's frames of gfx_entry_pikachu_gekkouga (23 .. 46, nothing from 47 to 60 though the ball stands to 124); kept
+        // looping, its one-shot emitters started over and ours burst again over 47 .. 60. 40 of ef_common's handles carry the flag (SYS_DEAD_FLASH, SYS_EXPLOSION_FLASH among
+        // them). SM_ULTFX_COMMONARTLOOP=1: as before.
+        const bool cmn_pkg = !strcmp(u->pkg[pk].name, "common") && !getenv("SM_ULTFX_COMMONARTLOOP");
+        if (in->follow && (u->pkg[pk].eff->h[h].flags & 0x100) && !cmn_pkg && !getenv("SM_ULTFX_NOARTLOOP")) in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[pk].eff, in->set);
         // MU-FXA (claim ult.vfx.weapon-endless-set): a weapon's own script request of an endless set (every emitter's 0x7F0 clear) stands the same way, emitting until
         // its kill or the weapon's end. Mewtwo's charging Shadow Ball: MEWTWO_SHADOWBALL_HOLD (handle flags 0) is asked at 332 and killed at 455 in the game's fx log
         // of sp_mewtwo_shadowball_far, its five emitters (the purple flame aura ring1, flere1, line1 / line2, lightning1) drawn throughout; ours ended it at its
@@ -4372,6 +4503,7 @@ static void uv_step(void *self, const World *w)
             continue;
         }
         if (in->fresh && !getenv("SM_ULTFX_STALE")) { in->fresh = false; continue; }
+        if (in->hold1) { in->hold1 = 0; continue; }   // (claim ult.vfx.entry-request-late: its age 0 drawn a tick later)
         // PB-U-PTCL2 (claim ult.vfx.hitstop-rate): a fighter's own requests crawl through its hit stop. FOX_REF_START's emitters step their clock by 0.02273
         // (1 / 44) a frame on the ten frames Fox's reflector start holds him against the fighter it hit (set block words 10 / 11, clock 1 .. 1.205), then by 1
         // again; the hit's own set (asked in the world by the other port) runs at 1 throughout. SM_ULTFX_NOSTOPRATE=1: the full rate as before.
@@ -4394,6 +4526,10 @@ static void uv_step(void *self, const World *w)
             if (pup_ent(w, in->sent)) {   // (the puppet's: its status count)
                 if (s_pup->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
             } else if (!fe || fe->kind != SM_KIND_FIGHTER || fe->game != SM_GAME_ULTIMATE || ult_cext(fe)->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
+        }
+        if (in->immortal && w) {   // (PT1230: its fighter KO'd or gone: nothing kills it any more)
+            const Entity *re = in->req_ent >= 0 && in->req_ent < w->nentities ? &w->entities[in->req_ent] : NULL;
+            if (!re || re->kind != SM_KIND_FIGHTER || re->game != SM_GAME_ULTIMATE || ult_cext(re)->status == UST_DEAD) in->used = false;
         }
         if (in->age > in->end + 2 && !in->keep) in->used = false;
         if (in->keep && !in->art && w && (in->ent < 0 || in->ent >= w->nentities || w->entities[in->ent].kind != SM_KIND_FIGHTER)) in->used = false;   // (its fighter is gone)
@@ -4659,7 +4795,12 @@ static bool eft_state(UltVfx *u, UvPkg *p, const UltEffEmitter *m, VfxState *st)
     st->prog = VFX_PROG_EFT;
     st->tex = tex_raw(u, p, t0);
     st->eft = 0;
-    if (t1 >= 0) st->tex2 = tex_raw(u, p, t1), st->eft |= EFT_T1;
+    // R3-ULT-FX (claim ult.vfx.dissolve-normal-map): under the dissolve alpha (0x8F9 = 4) a second sampler that is a normal map (ef_*_nor) lights the model, it
+    // does not colour it nor carry its alpha; and an added third sampler (0x8FB = 1) leaves the alpha alone (below). Inkling's entrance dome
+    // (INKLING_ENTRY_DOME sphere1: splash00 x splash00_nor + sphere03, threshold 0 -> 0.71 over the first third of its life) is a solid orange shell of ink
+    // that tears apart in the game's frames; with the map's and the ramp's alpha in the product it was gone by its ninth frame, under the flash. SM_ULTFX_DISSOLVENOR=1: as before.
+    const bool dnor = d[0x8F9] == 4 && !getenv("SM_ULTFX_DISSOLVENOR");
+    if (t1 >= 0 && !(dnor && strstr(p->eff->tex[t1].name, "_nor"))) st->tex2 = tex_raw(u, p, t1), st->eft |= EFT_T1;
     // (PB-U-FD8, claim ult.vfx.eft-ramp-second: a colour ramp as the second sampler gives its red as its alpha too: ELEC's rings, lightning05 x
     // grade02, fragment program d00c6955: alpha = ramp.r x texture.a; with the ramp's own alpha, 1, the bolts were as thick as the texture)
     if (t1 >= 0 && rd32(m->d + 0x910) != 2 && strstr(p->eff->tex[t1].name, "grade") && !getenv("SM_ULTFX_EFTNOT1RED") && !grey_alpha(p, t1)) st->eft |= EFT_T1_RED;
@@ -4693,7 +4834,7 @@ static bool eft_state(UltVfx *u, UvPkg *p, const UltEffEmitter *m, VfxState *st)
         static int a2 = -1;
         if (a2 < 0) a2 = getenv("SM_ULTFX_EFTALPHA2") != NULL;
         if (!a2 && (st->eft & EFT_T1) && d[0x904] == 2) st->eft2 |= EFT2_T1_A1;
-        if (!a2 && (st->eft & EFT_T2) && d[0x905] == 2) st->eft2 |= EFT2_T2_A1;
+        if (!a2 && (st->eft & EFT_T2) && (d[0x905] == 2 || (dnor && d[0x8FB] == 1))) st->eft2 |= EFT2_T2_A1;
     }
     // MU-FXA (claim ult.vfx.eft-sampler-inputs): each sampler's colour and alpha sources (rec_src_kind). Bayonetta's attack arcs (0x901 = 1: the noise mask
     // gives its alpha only) drew dark navy, the additive streak multiplied by the grey noise all but gone (sp_bayonetta_mufxa_arcs nair, divergence
@@ -4939,6 +5080,13 @@ static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     s32 t0 = ult_eff_emitter_tex(p->eff, m, 0);
     VfxState st = vfx_state_default();
     st.tex = t0 >= 0 ? tex_of(u, p, t0) : 0;
+    // ENTRY-FX (claim ult.vfx.mesh-alpha-red): the record's alpha source 1 (the texture's red) here too, as the particle and pbnd draws read it. The Hero's
+    // entrance glow (BRAVE_FLYING flare1 / flare2: a dome, ef_cmn_grade00, whose red fades along v and whose alpha is 1) stood as a solid blue dome over
+    // him where the game's frames show a soft light rising from the floor (2026-12-28 playtest, hero 1). SM_ULTFX_MESHRAWALPHA=1: the texture's alpha, as before.
+    if (t0 >= 0 && d[0x903] == 1 && !getenv("SM_ULTFX_MESHRAWALPHA")) {
+        const u32 tr = tex_rec_k(u, p, t0, 1);
+        if (tr) st.tex = tr;
+    }
     if (t0 >= 0 && !st.tex && u->gpu.tex_create) return true;
     st.blend = d[0x89E] == 0 ? VFX_BLEND_ALPHA : VFX_BLEND_ADD;
     st.flags = VFX_REPEAT | (in->amb ? VFX_ZTEST : 0);
@@ -7023,7 +7171,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         if (in->art && in->follow && in->ent >= 0 && in->ent < w->nentities && w->entities[in->ent].kind == SM_KIND_ARTICLE && w->entities[in->ent].game == SM_GAME_ULTIMATE && ult_cart(&w->entities[in->ent])->pending) continue;
         f32 pos[3] = { pp.x, pp.y, pp.z };
         s_ax_ok = inst_axes(in, w, s_ax);
-        if (in->hide) continue;   // (PB-E2-GR: set_visible_kind)
+        if (in->hide || in->hold1) continue;   // (PB-E2-GR: set_visible_kind; hold1: claim ult.vfx.entry-request-late)
         // (PB-U-DRAWDIFF, claim ult.vfx.joint-axes: the status code's too. SYS_DAMAGE_ELEC asked on a hit fighter's hip joint keeps that joint's turned frame in the game's set matrix)
         if (!s_ax_ok && in->saxk && (!in->art || envf("SM_ULTFX_ARTAX", 1.0F) != 0.0F) && (wdir_muzzle(p->eff->h[in->handle].name) || in->setrot || (in->scr || !ult_vfx_swap_axes()))) memcpy(s_ax, in->sax, sizeof s_ax), s_ax_ok = true;   // (round 33a: Wolf's muzzle is placed once, not following; PB-NOTES-D: every script effect placed once keeps the axes it had)
         if (!s_ax_ok && hit_frame(p, in, s_ax)) s_ax_ok = true;   // (R7-U-HITFX, claim ult.vfx.hit-set-frame)
@@ -7032,6 +7180,13 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         if (in->rig && !emodel_rig_place(u, in, pos)) continue;   // (PB-W-UFX-MODELS2: a group element on its model joint)
         if (si < 0) continue;
         if (getenv("SM_ULTFX_AXDBG")) fprintf(stderr, "uvaxes %s ent %d bone %d ok %d ex %.2f %.2f %.2f ey %.2f %.2f %.2f ez %.2f %.2f %.2f\n", p->eff->h[in->handle].name, in->ent, in->bone, s_ax_ok, (double)s_ax[0][0], (double)s_ax[0][1], (double)s_ax[0][2], (double)s_ax[1][0], (double)s_ax[1][1], (double)s_ax[1][2], (double)s_ax[2][0], (double)s_ax[2][1], (double)s_ax[2][2]);
+        // PT1230 (claim ult.vfx.emit-distance-units): an emission by distance counts the instance's travel in world units over its request's size, not
+        // in the effect's draw units (x 5): Mario's fireball trail (MARIO_FB_BULLET_L fire1: unit 2, 1.5 world units a frame, life 17) holds 13 particles
+        // in the game's draws (sp_mario_neutral 339 .. 366, the draw log's instance counts), 53 counted x 5 (the playtest of 2026-12-30, mario 3).
+        // The launch trail's emitters are mostly at their per-frame clamp (0x82C) either way. SM_PTCL_DISTX5=1: as before.
+        static int distx5 = -1;
+        if (distx5 < 0) distx5 = getenv("SM_PTCL_DISTX5") != NULL;
+        s_up_wu = distx5 ? u->unit : in->scale > 0.0F ? u->unit / in->scale : 1.0F;
         {   // (claim ult.vfx.particle-follow: this age's frame, for the particles made now)
             const u32 hs = in->age % UV_HN;
             if (in->hok[hs] && in->hage[hs] != in->age) {   // (PB-U-LAUNCHFX2: an age leaving the history keeps its travel in each emitter by distance's base)
@@ -7055,7 +7210,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         }
         if (!ult_vfx_old_bubble()) shield_bubble_prep(in, p, w, u->unit);
         const u32 vcommon_nv0 = dl->nv;
-        s_up_path = in, s_up_wu = u->unit;
+        s_up_path = in;
         for (u32 k = 0; k < p->eff->set[si].count; k++) {
             s_up_k = k;
             // (claim ult.vfx.life-rate: preset_lifetime_rate_partial scales the particle lives of the emitters a partial colour reaches, 0x99e = 2)

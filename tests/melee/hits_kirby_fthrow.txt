@@ -1,0 +1,15 @@
+# Melee hits: Kirby's forward throw on a standing Fox dummy (Final Destination): a run in, a standing grab
+# (Z) at tick 222 and the throw at 252 from CatchWait. Kirby's forward, back and up throws lift him off
+# the floor and carry Fox with them (EXT1228: "you can't do throws that move the opponent").
+fighters kirby fox
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 - 127 0
+196 0 - 0 0
+222 0 Z 0 0
+224 0 - 0 0
+252 0 - 127 0
+256 0 - 0 0

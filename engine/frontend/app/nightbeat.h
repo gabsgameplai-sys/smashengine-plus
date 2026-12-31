@@ -1,5 +1,5 @@
 // nightbeat.h — the night victory screen's beat markers (FRONTEND §3.10 "Beats"): where a jingle's beats fall, and which of them are CUES, the
-// ones a change on the victory screen (a picture cut, a scene cut) may land on. One small sidecar per song in <data>/victory/night/beats/
+// ones a change on the victory screen (a picture cut, a scene cut) may land on. One small sidecar per song in <night pack>/victory/night/beats/
 // (<ref>.toml: bpm, offset_ms, length_ms, beats = [ms...], cues = [beat index...]), written only by the beat editor (nightbeat_ui.cpp) or an
 // explicit nightbeat_save; a song without one is detected in memory when it starts (rhythm_beats.h: the rhythm studio's tracker) and never written.
 // A song is named by its reference: a jingles/ file name ("untitled-003.opus") or a library song ("song:bump_0053").
@@ -30,7 +30,7 @@ typedef struct NbSong {
 } NbSong;
 
 // --- the sidecars --------------------------------------------------------------------------------------------------------
-const char *nightbeat_dir(void);   // <data>/victory/night/beats (not created until a save)
+const char *nightbeat_dir(void);   // <night pack>/victory/night/beats (not created until a save)
 bool nightbeat_load(const char *ref, NbSong *out);   // false: no sidecar
 bool nightbeat_save(const NbSong *s);                // creates the folder; false on a write error
 bool nightbeat_remove(const char *ref);              // deletes the sidecar (back to detection)

@@ -1,0 +1,13 @@
+# R10-S4-EDGESLIDE: Mario full-jumps in place and drifts left at full air speed into a Landing about 2 from the end (1.045 a frame there in the sim), toward Final Destination's left end (x -86.9); the stick let go on the landing tick (366). Fox (port 1) stands.
+# Whether the landing's slide stops at the floor's end (0.11 in) or carries the fighter off it, and how the fall begins.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/es_mario_land_fast.txt out.jsonl --ticks 520
+fighters mario fox
+stage end
+items off
+dummy 1
+270 0 - -0.5 0
+274 0 - 0 0
+300 0 X 0 0
+316 0 - 0 0
+339 0 - -1 0
+366 0 - 0 0

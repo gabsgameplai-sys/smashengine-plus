@@ -1,0 +1,35 @@
+# Captain Falcon's Falcon Kick on the ground (playtest 2026-12-28 18:36, note 6: "he slides a lot farther if he Falcon Kicks across the
+# stage"): the player's own inputs from the note's match (match.smrep ticks 8812 .. 8900, the GameCube stick / 80): the stick down
+# (a crouch), B, the kick's slide, its end (0x15B) and the stand-up. Fox far off.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/sp_captain_lw_slide.txt out.jsonl --ticks 600
+fighters captain fox
+stage end
+items off
+dummy 1
+
+400 0 - -0.0125 0
+402 0 - -0.0125 -0.025 0 0.0125
+404 0 - -0.025 -0.075
+406 0 - -0.075 -1 0 0.0125
+408 0 - -0.0625 -1 0 0.0125
+410 0 B -0.0625 -1
+412 0 B -0.05 -1
+418 0 - -0.05 -1
+420 0 - -0.05 -1 0 0.0125
+422 0 - -0.05 -0.4125
+424 0 - -0.0125 -0.025
+426 0 - -0.0125 -0.0125 0 0.0125
+430 0 - -0.0125 -0.0125
+436 0 - -0.0125 -0.0125 0 0.0125
+438 0 - -0.0125 -0.0125
+440 0 - -0.0125 -0.0125 0 0.0125
+454 0 - -0.0125 -0.0125
+458 0 - -0.0125 -0.0125 0 0.0125
+460 0 - -0.0125 -0.0125
+462 0 - -0.0125 -0.0125 0 0.0125
+466 0 - -0.0125 -0.0125
+468 0 - -0.0125 -0.0125 0 0.0125
+470 0 - -0.0125 -0.0125
+472 0 - -0.0125 -0.0125 0 0.0125
+482 0 - -0.0125 -0.0125
+484 0 - -0.0125 -0.0125 0 0.0125

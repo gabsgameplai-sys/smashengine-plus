@@ -277,6 +277,11 @@ f32 ult_wmodel_model_scale(s32 kind)
     if (getenv("SM_ULT_BOMB_FULLSIZE")) return 1.0F;
     if (kind == ULT_WK_LINK_BOMB || kind == ULT_WK_TOONLINK_BOMB) return 0.8F;
     if (kind == ULT_WK_YOUNGLINK_BOMB) return 0.58F;
+    // R3-ULT-LOOKS (claim ult.entry.ball-scale): the entrance Poke Balls (Pikachu's, Pichu's, Jigglypuff's, Incineroar's, Greninja's: kind | 0x10000) at half their
+    // model's size: Eden's frames of gfx_entry_pikachu_gekkouga 16 .. 22 and gfx_entry_gekkouga_pacman 14 .. 20 show each about half of ours at 1 on the same path
+    // (fitted 0.5 .. 0.55; no scale track or parameter found). SM_ULT_BALL_FULLSIZE=1: as before
+    if ((kind == 0x10051 || kind == 0x100E1 || kind == 0x100D6 || kind == 0x101BC || kind == 0x1013B) && !getenv("SM_ULT_BALL_FULLSIZE"))
+        return getenv("SM_ULT_BALL_SCALE") ? (f32)atof(getenv("SM_ULT_BALL_SCALE")) : 0.5F;
     return 1.0F;
 }
 
@@ -288,7 +293,10 @@ bool ult_wmodel_flip(s32 kind)
         return true;
     // (Bowser Jr.'s Mechakoopa: its item motions are laid out like a fighter's, +z forward; drawn without the turn it walked backwards, sp_koopajr_dwnhit2 408 of the game
     // against ours: R7-U-MECHAKOOPA)
-    return kind == ULT_WK_LINK_BOWARROW || kind == ULT_WK_TOONLINK_BOWARROW || kind == ULT_WK_YOUNGLINK_BOWARROW || kind == ULT_WK_KOOPAJR_MECHAKOOPA;
+    // (Villager's entrance house: its entry_l / entry_r clips set the house 10 behind him in his own frame (Base x -10 / +10, the owner's model x) with its door to
+    // the camera; drawn without the turn it stood turned away, on his place, its side over him: the playtest of 2026-12-28, villager 1, against Eden's frames of
+    // the match start; claim ult.entry.house-turn)
+    return kind == ULT_WK_LINK_BOWARROW || kind == ULT_WK_TOONLINK_BOWARROW || kind == ULT_WK_YOUNGLINK_BOWARROW || kind == ULT_WK_KOOPAJR_MECHAKOOPA || kind == ULT_WK_MURABITO_HOUSE;
 }
 
 // The script models whose motion is their owner's motion kind (one entry each in their motion list, of the owner's names): Peach's and Daisy's Toad
@@ -306,6 +314,11 @@ bool ult_wmodel_fighter_frame(s32 kind)
 {
     return (ult_wmodel_owner_motion(kind) || (kind == ULT_WK_ZELDA_PHANTOM && !getenv("SM_ULT_PHANTOMROOT"))) && !getenv("SM_ULT_TOADROOT");
 }
+
+// Dr. Mario's entrance pill stack (WEAPON_KIND_MARIOD_CAPSULEBLOCK | 0x10000, claim ult.mariod.entry-capsuleblock): its one motion ("entry", no entry_l /
+// entry_r) is drawn in the fighters' facing-right frame (+z along +x) whichever way he faces, which puts the stack's front face between him and the camera
+// as the game's frames show it (he peeks out over the pills as they clear). In the plain article turn the stack stood behind him, edge on.
+bool ult_wmodel_right_frame(s32 kind) { return kind == 0x100DB && !getenv("SM_ULT_CAPBLOCK_TURN"); }
 
 // Held weapons: owner, the status they are held in, the article and the joints. Tier 4 for the folders (the archive), tier 3 for the joints (the
 // article's own "Have" joint is the one a game script links to the owner's hand; which hand is read off the game's frames).
@@ -536,6 +549,41 @@ u64 ult_wmodel_held_motion(const char *article, u64 owner_kind)
     for (u32 i = 0; i < 8; i++)
         if (owner_kind == own[i][0] || owner_kind == own[i][1]) return art[i];
     return 0;
+}
+
+// Fox's, Falco's and Wolf's blaster unfolds: the game scripts of the neutral special change the article's motion (ArticleModule::change_motion
+// BLASTER): open at frame 4 of special_n_start (Wolf: 2 of special_n), loop at frame 4 of each special_n_loop, close at special_n_end's start (Falco: frame 1;
+// Wolf: 38 of special_n), the air forms the same. The draw picked the motion by the owner's motion's length, so the blaster stayed folded, small and flat
+// against the hand (PT1228 Fox / Falco note; claim ult.blaster.motion). Before the first change of a motion the last one holds: folded at the start, open
+// through the loop. Returns the article motion's hash and its frame; 0 if the owner's motion has no such change.
+u64 ult_wmodel_blaster_motion(const char *owner, u64 owner_kind, f32 owner_frame, f32 *frame)
+{
+    if (strcmp(owner, "fox") && strcmp(owner, "falco") && strcmp(owner, "wolf")) return 0;
+    const bool wolf = !strcmp(owner, "wolf");
+    typedef struct { const char *own; f32 at; const char *art; } Change;
+    static const Change kFox[] = { { "special_n_start", 4.0F, "open" }, { "special_air_n_start", 4.0F, "open" }, { "special_n_loop", 4.0F, "loop" },
+                                   { "special_air_n_loop", 4.0F, "loop" }, { "special_n_end", 0.0F, "close" }, { "special_air_n_end", 0.0F, "close" } };
+    static const Change kWolf[] = { { "special_n", 2.0F, "open" }, { "special_air_n", 2.0F, "open" }, { "special_n", 38.0F, "close" }, { "special_air_n", 38.0F, "close" } };
+    const Change *t = wolf ? kWolf : kFox;
+    const u32 n = wolf ? 4u : 6u;
+    const f32 end_at = !strcmp(owner, "falco") ? 1.0F : 0.0F;
+    const char *art = NULL;
+    f32 at = 0.0F;
+    bool mine = false;
+    for (u32 i = 0; i < n; i++) {
+        if (ult_hash40(t[i].own) != owner_kind) continue;
+        mine = true;
+        const f32 a = !strcmp(t[i].art, "close") && !wolf ? end_at : t[i].at;
+        if (owner_frame >= a && (!art || a >= at)) art = t[i].art, at = a;
+    }
+    if (!mine) return 0;
+    if (!art) {   // (before the motion's first change: the last one's end holds)
+        const bool loop = owner_kind == ult_hash40("special_n_loop") || owner_kind == ult_hash40("special_air_n_loop");
+        *frame = 1e6F;   // (clamped to the motion's last frame by the draw)
+        return ult_hash40(loop ? "open" : "close");
+    }
+    *frame = owner_frame - at;
+    return ult_hash40(art);
 }
 
 // Toon Link's and Young Link's bow is hidden by their expression scripts (ArticleModule::set_visibility_whole BOW): expression_specialnstart /
@@ -841,6 +889,7 @@ const char *ult_wmodel_script_skip(const char *owner, const char *art)
     if (!strcmp(owner, "samus") || !strcmp(owner, "samusd")) {
         if (!strcmp(art, "gun") || !strcmp(art, "gbeam")) return "ult_draw_gbeam draws it";
     }
+    if (!strcmp(owner, "luigi") && !strcmp(art, "plunger")) return "ult_draw_plunger draws it (models.c: its flight, the rope)";
     return NULL;
 }
 
@@ -853,6 +902,11 @@ const char *ult_wmodel_script_skip(const char *owner, const char *art)
 static const struct { const char *owner, *article, *hand; } kScriptHand[] = {
     { "ganon", "sword", "haver" },
     { "palutena", "godwing", "bust" },
+    // Diddy Kong's Rocketbarrels (FIGHTER_DIDDY_GENERATE_ARTICLE_BARRELJET 0, root joint Attach): game_win2 makes them unlinked on frame 0 and sets his body's
+    // barrel set to barrel_invisible, so the article is the pack he flies in on; its win2 motion has no clip (fighter/diddy/motion/barreljet holds only its
+    // motion list) and its WIN2 status does nothing, so at his Trans it stood on the floor while he fell (the playtest of 2026-12-28, diddykong 1, on the
+    // select screen). On his Shaft joint (under Bust, at his back) it is where his body's own Barreljet mesh rides. Tier 3: claim ult.diddy.barreljet-win2
+    { "diddy", "barreljet", "shaft" },
 };
 
 // PT1221 (claim ult.shizue.script-article-draw): Isabelle's script articles have no status code, and laid at her Trans by their motions (Simon's whip rule) or not drawn
@@ -895,9 +949,10 @@ u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owne
     }
     if (getenv("SM_ULT_NOSCRIPTART") || ult_kirby_donor(w, e)) return 0;
     const Script *sc = motion_game_script(w, e);
-    if (!sc) return 0;
+    if (!sc && strcmp(owner, "luigi")) return 0;   // (Luigi's catch_pull has no script, yet his Poltergust stays: below)
     UltScanArt s;
-    ult_scan_articles(sc->words, sc->nwords, ult_cext(e)->frame, crc, &s, 8);
+    memset(&s, 0, sizeof s);
+    if (sc) ult_scan_articles(sc->words, sc->nwords, ult_cext(e)->frame, crc, &s, 8);
     char prefix[64];
     size_t pn = (size_t)snprintf(prefix, sizeof prefix, "FIGHTER_");
     for (const char *p = owner; *p && pn + 24 < sizeof prefix; p++) prefix[pn++] = *p >= 'a' && *p <= 'z' ? (char)(*p - 32) : *p;
@@ -920,6 +975,22 @@ u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owne
         out[n].motion = 0, out[n].motion_at = 0.0F;
         if (!ult_scan_article_motion(sc->words, sc->nwords, ult_cext(e)->frame, crc_mot, s.id[i], &out[n].motion, &out[n].motion_at)) out[n].motion = 0;
         n++;
+    }
+    // Luigi's Poltergust lives on past the grab's script that made it (game_catch*): CATCH_PULL's, CATCH_WAIT's, CATCH_ATTACK's, CATCH_CUT's and THROW's scripts only
+    // change its motion (IS_EXIST_ARTICLE, change_motion), and only their status ends' other ways out remove it (lua2cpp_luigi CATCH_PULL end ...). Without this the rule
+    // drew it in CATCH alone and he held Mario with no Poltergust on his back (sp_luigi_pt_grab_f 470 .. 560; claim ult.luigi.obakyumu-hold)
+    if (!strcmp(owner, "luigi") && n < 4) {
+        const s32 st = ult_cext(e)->status;
+        bool have = false;
+        for (u32 i = 0; i < n; i++) have = have || !strcmp(out[i].article, "obakyumu");
+        if (!have && (st == UST_CATCH_PULL || st == UST_CATCH_DASH_PULL || st == UST_CATCH_WAIT || st == UST_CATCH_WAIT + 1 || st == UST_CATCH_WAIT + 2 || st == UST_THROW)) {
+            static u32 crc_mot;
+            if (!crc_mot) crc_mot = ult_crc32("ArticleModule::change_motion", strlen("ArticleModule::change_motion"));
+            memset(&out[n], 0, sizeof out[n]);
+            strcpy(out[n].article, "obakyumu");
+            if (!sc || !ult_scan_article_motion(sc->words, sc->nwords, ult_cext(e)->frame, crc_mot, 2, &out[n].motion, &out[n].motion_at)) out[n].motion = 0;   // (FIGHTER_LUIGI_GENERATE_ARTICLE_OBAKYUMU 2)
+            n++;
+        }
     }
     return n;
 }

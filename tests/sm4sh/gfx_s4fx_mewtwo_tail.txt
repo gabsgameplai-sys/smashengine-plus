@@ -1,0 +1,20 @@
+# Rendering reference (R8-S4-MOVEFIX): Mewtwo's tail swipes, the effect command unk_9E3105F2 (a follow-flip effect with a turn and a flip
+# word) that R.O.B.'s Arm Rotor blur shares: forward tilt, up tilt and down tilt facing right, then a turn and the forward tilt facing left.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (tools/sidebyside.py does).
+#   probes/cemu/run_probe.py --hidden --fxlog out.fx tests/sm4sh/gfx_s4fx_mewtwo_tail.txt out.jsonl --ticks 640
+fighters mewtwo fox
+stage end
+items off
+dummy 1
+
+380 0 A 0.6 0
+382 0 - 0 0
+430 0 A 0 0.6
+432 0 - 0 0
+480 0 A 0 -0.6
+482 0 - 0 0
+530 0 - -0.3 0
+534 0 - 0 0
+570 0 A -0.6 0
+572 0 - 0 0
+# --ticks 640

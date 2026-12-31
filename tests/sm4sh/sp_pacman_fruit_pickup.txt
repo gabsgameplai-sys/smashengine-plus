@@ -1,0 +1,16 @@
+# pacman throws the Cherry (B, again at 392); it lands and lies; fox dashes to it (450 .. 459), picks it up (A at 510) and throws it at pacman (A at 540).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_fruit_pickup.txt out.jsonl --ticks 660
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0
+450 1 - -1 0
+459 1 - 0 0
+510 1 A 0 0
+512 1 - 0 0
+540 1 A 0 0
+542 1 - 0 0

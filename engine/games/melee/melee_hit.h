@@ -275,7 +275,7 @@ typedef struct MeleeHit {
     // the frame's damage logs (scratch between Detect and the knockback pick; kept empty after)
     u8 damage_log_n, phantom_log_n;
     u8 turbo_conn;           // rules.turbo: the move in progress has connected (1 a hit, 2 a shield): set in Resolve, put away by a motion change
-    u8 _pad6;
+    u8 no_blast;             // x2219_b2: the blast zones don't KO (Kirby's up throw, both fighters, until its pause); a motion change clears it
     MeleeDmgEntry damage_log[MELEE_DMG_LOG];
     MeleeDmgEntry phantom_log[MELEE_DMG_LOG];
     f32 last_overlap;        // the last capsule test's overlap (HitCapsule.coll_distance)
@@ -288,7 +288,7 @@ typedef struct MeleeHit {
     u8 reflect_done;         // reflect_hit.skip_update_pos: its centre was computed this frame
     u8 cb_reflect;           // reflect_hit_cb (MCB_*)
     u8 reflect_keep;         // x2218_b4: a reflect leaves the item with its owner (Confusion)
-    u8 _pad_reflect;
+    u8 top_ko;               // x2222_b3: past the top blast zone is a KO in the air too (DamageIce, Jigglypuff's ShieldBreakFly); a motion change clears it
     f32 reflect_dir;         // x1A2C_reflectHitDirection: a reflect happened this frame (0 none)
     s32 reflect_over;        // x1A3C_damageOver: a hit too strong to reflect
     // the absorber (ref: ftcoll.c:ftColl_CreateAbsorbHit, Fighter.absorb_hit / AbsorbAttr): on (x2218_b6),
@@ -530,6 +530,7 @@ bool melee_xg_hold_timer(const World *w, const Entity *g, const Entity *v, f32 *
 bool melee_xg_capturable(const World *w, const Entity *v, const Entity *g);
 void melee_xg_capture(World *w, Entity *v, const Entity *g);
 void melee_xg_held(World *w, Entity *v);
+void melee_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 void melee_xg_pinned(World *w, Entity *v);
 Vec3 melee_xg_hold_anchor(const World *w, const Entity *v);
 void melee_xg_held_hit(World *w, Entity *v, const XHit *h);

@@ -36,6 +36,13 @@ typedef enum GpSection {
     GP_SHELL,          // the shell overlay, themes' video
     GP_IMGUI,
     GP_ASSETS,         // the frame's asset work: the importer's deliveries, model uploads
+    GP_SHELL_BG,       // the shell's own backdrop with no session (theme_backdrop: the main menu, games, settings)
+    GP_CSS_BG,         // the select screen's backdrop (a game's themebd, the flames, a shader/image/video background) and its captures
+    GP_CSS_GRID,       // its grid: the backing, the windows, the roster's region, the cells and their portraits
+    GP_CSS_PANELS,     // the players' tokens, panels (boxes, fighters, names), the Random button, the rules bar
+    GP_CSS_CURSORS,    // the cursors
+    GP_CSS_POST,       // the stencils (appear / reveal) and the canvas's blit to the screen
+    GP_TEXT,           // the select screen's text batches (dr_flush's), wherever they are flushed
     GP_N
 } GpSection;
 

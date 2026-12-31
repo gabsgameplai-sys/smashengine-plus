@@ -1,0 +1,12 @@
+# R7-S4-VICTIM: purin dashes to a standing Fox at 60% and presses B up (Sing): the sleep's length at that percent
+# (FuraSleepStart 0x5F, FuraSleepLoop 0x60, FuraSleepEnd 0x62; claim sm4sh.damage.sleep).
+#   probes/cemu/run_probe.py --hidden --systrace auto --fxlog X.fx tests/sm4sh/vic_purin_hi_sleep60.txt out.jsonl --ticks 900
+fighters purin fox
+stage end
+items off
+percent 1 60
+
+300 0 - 1 0
+386 0 - 0 0
+431 0 B 0 1
+432 0 - 0 0

@@ -525,14 +525,16 @@ static bool fighter_vcol_alpha(const UltMatl1 *mt, const UltMeshObj *o)
     return !off && !tl_stage_import && mt && mt->has_blend && !(mt->blend[0] == 1 && mt->blend[2] == 0) && ult_mesh_find_attr(o, ULT_ATTR_COLOR, "colorSet1");
 }
 
-// A fighter model whose sprite-sheet materials (CustomBoolean9 + CustomVector18) show one cell, as the stages' do: Steve's (fighter/pickel/...) only
-// unless $SM_ULT_SPRITE_FIGHTERS says otherwise (1 every fighter, 0 none)
+// A fighter model whose sprite-sheet materials (CustomBoolean9 + CustomVector18) show one cell, as the stages' do: Steve's (fighter/pickel/...) and Terry's
+// (fighter/dolly/...: his face's skin_dolly_001_b and alp_dolly_003 are 1 x 2 sheets, CustomVector18 (1, 2, 1, 2); drawn whole, both faces of the sheet lay
+// over his one, a dark band across his eyes in the match and on the select screen: the playtest of 2026-12-28, terry 1, against Eden's frames; claim
+// ult.dolly.face-sheet) unless $SM_ULT_SPRITE_FIGHTERS says otherwise (1 every fighter, 0 none)
 static bool fighter_sprite(const char *dir)
 {
     if (tl_stage_import || !dir) return false;
     const char *v = getenv("SM_ULT_SPRITE_FIGHTERS");
     if (v && *v) return atoi(v) != 0 && strstr(dir, "fighter/") != NULL;
-    return strstr(dir, "fighter/pickel/") != NULL;
+    return strstr(dir, "fighter/pickel/") != NULL || strstr(dir, "fighter/dolly/") != NULL;
 }
 
 static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const UltMeshObj *o, UltModel *um, RmDraw *d)
@@ -1507,6 +1509,12 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         m->last_emi = -1;
         m->last_cv8 = -1;
         material_draw(fs, m->dir, mt, o, m, &tmpl);
+        {   // (CustomVector31 as maps 1 and 3's uv transform, material_draw's ordinary layout: the eyes' animated gaze, ult_fighter_model_eye_uv)
+            static const f32 kId[4] = { 1, 1, 0, 0 };
+            mm->uv31 = mt && !tl_stage_import && !is_dome3(mt) && !is_water3(mt);
+            mm->uv31_anim = 0;
+            memcpy(mm->cv31, mt && ((mt->has_vec >> 31) & 1) ? mt->vec[31] : kId, sizeof mm->cv31);
+        }
         mm->emi_stage = m->last_emi;
         mm->cv8_stage = m->last_cv8;
         memcpy(mm->cv8_base, m->last_cv8_base, sizeof mm->cv8_base);
@@ -2062,6 +2070,9 @@ typedef struct MotionVis {
     UltVisAnim anim;
     u32 nref;
     VisRef *ref;          // (track, mesh) pairs: the track shows/hides the mesh
+    UltMatAnim eye;       // the motion's CustomVector31 tracks (the eyes' iris uv transform; claim ult.model.eye-uv)
+    u32 neref;
+    VisRef *eref;         // (track, mesh) pairs: the track sets the mesh's maps 1 and 3
     const Clip *clip;     // demo poses (built on first use)
     bool clip_tried;
 } MotionVis;
@@ -2087,6 +2098,17 @@ static void vis_bind(UltFighterModel *fm, MotionVis *mv, const char *path)
     u8 *d = ult_fs_read(fx->f.game->fs, path, &n);
     if (!d) return;
     mv->ok = ult_vis_parse(d, n, &mv->anim, err, sizeof err);
+    if (ult_matanim_parse_vec(d, n, 31, &mv->eye, err, sizeof err)) {
+        u32 ecap = 0;
+        for (u32 t = 0; t < mv->eye.n; t++)
+            for (u32 i = 0; i < fm->m.nmesh; i++) {
+                UltModelMesh *mm = &fm->m.mesh[i];
+                if (!mm->uv31 || mm->part < 0 || strcmp(mm->mat, mv->eye.t[t].node)) continue;
+                if (mv->neref == ecap) mv->eref = realloc(mv->eref, sizeof *mv->eref * (ecap = ecap ? ecap * 2 : 8));
+                mv->eref[mv->neref++] = (VisRef){ t, i };
+                mm->uv31_anim = 1;
+            }
+    }
     free(d);
     if (!mv->ok) return;
     u32 cap = 0;
@@ -2099,6 +2121,7 @@ static void vis_bind(UltFighterModel *fm, MotionVis *mv, const char *path)
         }
 }
 
+static u64 vis_key_hash(const char *vis);
 static void motion_vis_load(UltFighterModel *fm, s32 motion)
 {
     FighterMotions *fx = fm->motions;
@@ -2108,6 +2131,32 @@ static void motion_vis_load(UltFighterModel *fm, s32 motion)
     mv->loaded = true;
     char path[256];
     if (ult_fighter_anim_path(&fx->f, (u32)motion, 0, path, sizeof path)) vis_bind(fm, mv, path);
+}
+
+// Whether motion `motion`'s visibility tracks name every node of `nodes` (ult_hash40 of the lowercase name; "invalid" skipped) and hold each one off in every frame:
+// a clip that hides a whole visibility set from start to end (claim ult.model.visibility-set-blank)
+bool ult_fighter_model_motion_hides(UltFighterModel *fm, s32 motion, const u64 *nodes, u32 n)
+{
+    FighterMotions *fx = fm->motions;
+    if (!fx || motion < 0 || (u32)motion >= fx->f.motions.n || !n) return false;
+    motion_vis_load(fm, motion);
+    const MotionVis *mv = &fx->mv[motion];
+    if (!mv->ok) return false;
+    const u64 hinv = ult_hash40("invalid");
+    u32 named = 0;
+    for (u32 k = 0; k < n; k++) {
+        if (nodes[k] == hinv) continue;
+        bool found = false;
+        for (u32 t = 0; t < mv->anim.n && !found; t++) {
+            if (vis_key_hash(mv->anim.t[t].node) != nodes[k]) continue;
+            found = true;
+            for (u32 f = 0; f < mv->anim.t[t].frames; f++)
+                if (mv->anim.t[t].v[f]) return false;
+        }
+        if (!found) return false;
+        named++;
+    }
+    return named > 0;
 }
 
 static void vis_apply(const MotionVis *mv, f32 frame, u8 *v)
@@ -2385,11 +2434,15 @@ void ult_fighter_model_free(UltFighterModel *fm)
         for (u32 i = 0; fx->mv && i < fm->nmotions; i++) {
             ult_vis_free(&fx->mv[i].anim);
             free(fx->mv[i].ref);
+            ult_matanim_free(&fx->mv[i].eye);
+            free(fx->mv[i].eref);
             if (fx->mv[i].clip) ult_clip_free(fx->mv[i].clip);
         }
         free(fx->mv);
         ult_vis_free(&fx->eyelid.anim);
         free(fx->eyelid.ref);
+        ult_matanim_free(&fx->eyelid.eye);
+        free(fx->eyelid.eref);
         free(fx->model_to_c00);
         free(fx->head);
         if (fx->have_f || fx->f.have_motions || fx->f.have_skel || fx->f.have_vl) ult_fighter_free(&fx->f);
@@ -2420,6 +2473,15 @@ static u32 s_nvis_top_on, s_nvis_top_off;
 void ult_fighter_model_vis_picks(const u64 *on, u32 non, const u64 *off, u32 noff)
 {
     s_vis_top_on = on, s_nvis_top_on = on ? non : 0, s_vis_top_off = off, s_nvis_top_off = off ? noff : 0;
+}
+
+// The visibility nodes traded when the fighter is drawn turned to face left (param_flip; claim ult.model.visibility-flip): pairs (a, b), each mesh keyed a drawn as b's
+// meshes would be and the other way round, after every other layer
+static const u64 *s_vis_flip;
+static u32 s_nvis_flip;
+void ult_fighter_model_vis_flip(const u64 *pairs, u32 npairs)
+{
+    s_vis_flip = pairs, s_nvis_flip = pairs ? npairs : 0;
 }
 
 static u64 vis_key_hash(const char *vis)
@@ -2479,12 +2541,100 @@ u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32
             for (u32 k = 0; k < s_nvis_top_on; k++)
                 if (s_vis_top_on[k] == h) v[i] = 1;
         }
+    for (u32 q = 0; q < s_nvis_flip; q++) {
+        const u64 a = s_vis_flip[2 * q], b = s_vis_flip[2 * q + 1];
+        u8 va = 0, vb = 0;
+        for (u32 i = 0; i < nm; i++)
+            if (fm->m.mesh[i].vis[0]) {
+                const u64 h = vis_key_hash(fm->m.mesh[i].vis);
+                if (h == a) va |= v[i];
+                if (h == b) vb |= v[i];
+            }
+        for (u32 i = 0; i < nm; i++)
+            if (fm->m.mesh[i].vis[0]) {
+                const u64 h = vis_key_hash(fm->m.mesh[i].vis);
+                if (h == a) v[i] = vb;
+                if (h == b) v[i] = va;
+            }
+    }
     static const char *voff = (const char *)1;   // debugging: $SM_ULT_VISOFF hides the meshes whose name contains it
     if (voff == (const char *)1) voff = getenv("SM_ULT_VISOFF");
     u32 n = 0;
     for (u32 i = 0; i < nm; i++)
         if (v[i] && fm->m.mesh[i].part >= 0 && !(voff && (strstr(fm->m.mesh[i].name, voff) || !strcmp(fm->m.mesh[i].mat, voff)))) parts[n++] = (u32)fm->m.mesh[i].part;
     if (v != vis) free(v);
+    return n;
+}
+
+// A CustomVector31 track at `frame`: whole frames blended linearly, held at the ends (a fighter's motion does not loop its material here)
+static void eye_track_at(const UltMatTrack *t, f32 frame, f32 out[4])
+{
+    if (t->frames <= 1 || frame <= 0.0F) {
+        memcpy(out, t->v[0], 4 * sizeof(f32));
+        return;
+    }
+    const f32 last = (f32)(t->frames - 1);
+    if (frame >= last) {
+        memcpy(out, t->v[t->frames - 1], 4 * sizeof(f32));
+        return;
+    }
+    const u32 f0 = (u32)frame;
+    const f32 a = frame - (f32)f0;
+    for (int c = 0; c < 4; c++) out[c] = t->v[f0][c] + (t->v[f0 + 1][c] - t->v[f0][c]) * a;
+}
+
+static void eye_apply(const MotionVis *mv, f32 frame, f32 (*cv)[4], u8 *set)
+{
+    for (u32 r = 0; r < mv->neref; r++) {
+        eye_track_at(&mv->eye.t[mv->eref[r].track], frame, cv[mv->eref[r].mesh]);
+        set[mv->eref[r].mesh] = 1;
+    }
+}
+
+// Whether material labels a and b are left / right twins: equal but for one 'L' against 'R' ("EyeL" / "EyeR", Sonic's "EyeL1" / "EyeR1")
+static bool lr_twin_label(const char *a, const char *b)
+{
+    u32 diff = 0;
+    for (; *a && *b; a++, b++)
+        if (*a != *b) {
+            if (!((*a == 'L' && *b == 'R') || (*a == 'R' && *b == 'L'))) return false;
+            diff++;
+        }
+    return !*a && !*b && diff == 1;
+}
+
+u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 face, bool traded, u32 *part, f32 (*mtx)[6], u32 cap)
+{
+    FighterMotions *fx = fm->motions;
+    static int off = -1;   // SM_ULT_NOEYEUV=1: the materials' own values (the eyes fixed, as before 2026-12-30)
+    if (off < 0) off = getenv("SM_ULT_NOEYEUV") && atoi(getenv("SM_ULT_NOEYEUV")) != 0;
+    if (!fx || off || fm->m.nmesh > 1024) return 0;
+    if (motion >= 0 && (u32)motion < fm->nmotions) motion_vis_load(fm, motion);
+    const s32 fi = face ? ult_fighter_model_motion_by_kind(fm, face) : -1;
+    if (fi >= 0) motion_vis_load(fm, fi);
+    static f32 cv[1024][4];
+    static u8 set[1024];
+    u32 n = 0;
+    bool any = false;
+    for (u32 i = 0; i < fm->m.nmesh && !any; i++) any = fm->m.mesh[i].uv31_anim;
+    if (!any) return 0;
+    memset(set, 0, fm->m.nmesh);
+    if (motion >= 0 && (u32)motion < fm->nmotions) eye_apply(&fx->mv[motion], frame, cv, set);
+    if (fi >= 0) eye_apply(&fx->mv[fi], 0.0F, cv, set);
+    static int keep = -1;   // SM_ULT_EYEUV_KEEP=1: a mirrored stance's eyes keep their own values (not their twins')
+    if (keep < 0) keep = getenv("SM_ULT_EYEUV_KEEP") && atoi(getenv("SM_ULT_EYEUV_KEEP")) != 0;
+    for (u32 i = 0; i < fm->m.nmesh && n < cap; i++) {
+        const UltModelMesh *mm = &fm->m.mesh[i];
+        if (!mm->uv31_anim || mm->part < 0) continue;
+        // (a fighter drawn in its mirrored stance, its twins' poses traded (models.c ult_lr_unmirrored): the game draws the clip mirrored, so the eye on
+        //  this side is its twin's mirror image; the eyes' uvs mirror each other, so the twin's value is drawn as it is)
+        u32 src = i;
+        if (traded && !keep)
+            for (u32 k = 0; k < fm->m.nmesh; k++)
+                if (k != i && fm->m.mesh[k].uv31_anim && lr_twin_label(mm->mat, fm->m.mesh[k].mat)) { src = k; break; }
+        uv_matrix(set[src] ? cv[src] : fm->m.mesh[src].cv31, mtx[n]);
+        part[n++] = (u32)mm->part;
+    }
     return n;
 }
 

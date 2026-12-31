@@ -150,7 +150,10 @@ bool sm4sh_msc_sys_wide(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     // --- MotionModule selector 0xB: the motion reached its end this tick, a looping one too (as is_end, sys 0x12 0x2712; claim
     // sm4sh.msc.wide-motion-end): 1 on Fox's rapid jab loop's wrap (nrm_hold_mario_fox_mashb 511) and on Lucario's counter
     // motion's last frame (sp_lucario_lw_jab_mid 459, _late 468), 0 in the other 93 calls ---
-    case SYS(0x12, 0xB): *ret = x->motion_ended || x->motion_looped; return true;
+    // (0 on a status's first tick, though the motion the last status played just ended: Sheik's Needle Storm, SpecialAirNStart ending into the
+    // charge 0x157 reads 0 at land_sheik_n 397 and counts its first needle a loop later, 415; ours read 1, a needle early, and the charge
+    // was full a loop early (470 against 488); the Mii Brawler's flurry the same, sm4sh_msc_sys_mii.c; claim sm4sh.msc.wide-motion-end)
+    case SYS(0x12, 0xB): *ret = x->status_frame != 0 && (x->motion_ended || x->motion_looped); return true;
     // --- R7-S4-UNBOUND (research/sm4sh/natives_runtime.md "R7-S4-UNBOUND"): KineticModule selector 6 (energy, k): mul_x_speed_max, the
     // energy's top x speed times k, kept to its next reset (claim sm4sh.msc.wide-mul-speed-max). Luigi's own fall after Super Jump Punch
     // reads an instance float and calls it only when it isn't 1 (`L2 = float(1); if L2 != 1: sys10(6, 2, L2)`), the shape of Ultimate's

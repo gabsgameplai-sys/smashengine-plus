@@ -2060,6 +2060,7 @@ const XgRules kBrawlXgRules = {
     .test_grab = brawl_xg_test_grab,
     .capture = brawl_xg_capture,
     .held = brawl_xg_held,
+    .thrown = brawl_xg_thrown,
     .hold_anchor = brawl_xg_hold_anchor,
     .held_hit = brawl_xg_held_hit,
     .release = brawl_xg_release,

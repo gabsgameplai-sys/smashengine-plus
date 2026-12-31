@@ -1,0 +1,15 @@
+# Rendering reference (R6-S4-FOXPIKA): Pikachu's neutral air from a full hop (the tail's ring: the 2026-12-28 playtest's "missing a circular
+# effect on his tail"), then his forward smash at 520 (its sparks on release). For tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 620
+fighters pikachu mario
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+410 0 - 0 0
+412 0 A 0 0
+414 0 - 0 0
+520 0 A 1 0
+522 0 - 0 0

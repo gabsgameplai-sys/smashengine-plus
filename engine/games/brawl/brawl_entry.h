@@ -25,8 +25,8 @@ const BrawlEntryDef *brawl_entry_def(s32 kind);
 #define BRAWL_ART_GROUP_ENTRY 243
 
 // What to draw for fighter `e` now: its prop's clip (EntryR when `right`), the clip frame and where the prop's root sits.
-typedef struct BrawlEntryProp { s32 kind; bool right, turned, camo; f32 frame; Vec3 pos; } BrawlEntryProp;
+typedef struct BrawlEntryProp { s32 kind; bool right, turned, camo; f32 frame; Vec3 pos; f32 scale; } BrawlEntryProp;   // (scale: the fighter's model scale)
 bool brawl_entry_prop(const World *w, const Entity *e, BrawlEntryProp *out);
 // The prop's root for fighter `e`: its place, turned by the facing the other way round (the props' x axis is the fighters' -z; a turned prop takes the
-// fighter's own frame). The draw (models.c) and the props' own effects (brawl_vfx.c) pose the clip under it.
+// fighter's own frame), at the fighter's model scale. The draw (models.c) and the props' own effects (brawl_vfx.c) pose the clip under it.
 void brawl_entry_root(const Entity *e, const BrawlEntryProp *p, Mat43 *root);

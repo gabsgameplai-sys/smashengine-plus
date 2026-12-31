@@ -345,3 +345,11 @@ void melee_sfx_bgm(World *w, Entity *e, u32 stkind)
     u32 a[2] = { rng_cosmetic(w, 0), stkind };
     sim_emit(w, e, MELEE_EV_BGM, a, 2);   // an entity's event: it names the game (SimEvent.game)
 }
+
+void melee_sfx_bgm_stage(World *w)
+{
+    const Entity *e0 = w->nentities > 0 ? &w->entities[0] : NULL;
+    if (e0 && e0->game == SM_GAME_MELEE && (e0->kind == SM_KIND_FIGHTER || e0->kind == SM_KIND_DORMANT)) return;   // (melee_spawn_fighter's)
+    u32 a[2] = { rng_cosmetic(w, 0), 0 };
+    sim_emit_game(w, SM_GAME_MELEE, MELEE_EV_BGM, a, 2);
+}

@@ -32,7 +32,8 @@ static struct { GfxProgram *prog; GfxVertexLayout lay; } s_f;
 #else
 static struct { void *prog; } s_f;
 #endif
-static struct { GLuint prog, vao, vbo; } s_gl;
+static struct { GLuint prog, vao, vbo, vao_bd, vbo_bd; } s_gl;   // (vao_bd / vbo_bd: the LOW tier's kept backdrop, flag_draw)
+static bool s_gl_bd, s_gl_reuse;   // flag_gl_flush: into the kept backdrop's buffer; draw it as it is (no upload)
 static FVert *s_v;
 static s32 s_n;
 static f32 s_pxw, s_pxh, s_scale;   // framebuffer size, and pixels per 720p pixel
@@ -1540,14 +1541,18 @@ static bool flag_gl_init(void)
     if (!s_gl.prog) return false;
     glGenVertexArrays(1, &s_gl.vao);
     glGenBuffers(1, &s_gl.vbo);
-    glBindVertexArray(s_gl.vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_gl.vbo);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)0);
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)8);
-    glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)16);
+    glGenVertexArrays(1, &s_gl.vao_bd);
+    glGenBuffers(1, &s_gl.vbo_bd);
+    for (int k = 0; k < 2; k++) {
+        glBindVertexArray(k ? s_gl.vao_bd : s_gl.vao);
+        glBindBuffer(GL_ARRAY_BUFFER, k ? s_gl.vbo_bd : s_gl.vbo);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)0);
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)8);
+        glEnableVertexAttribArray(2);
+        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(FVert), (const void *)16);
+    }
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     return true;
@@ -1558,17 +1563,19 @@ static void flag_gl_flush(void)
     if (!s_gl.prog || s_n <= 0) return;
     GLint prev_vao = 0;
     glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &prev_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s_gl.vbo);
-    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)((size_t)s_n * sizeof(FVert)), NULL, GL_STREAM_DRAW);   // (orphaned: no wait on last frame's)
-    glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)((size_t)s_n * sizeof(FVert)), s_v);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    if (!s_gl_reuse) {
+        glBindBuffer(GL_ARRAY_BUFFER, s_gl_bd ? s_gl.vbo_bd : s_gl.vbo);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)((size_t)s_n * sizeof(FVert)), NULL, GL_STREAM_DRAW);   // (orphaned: no wait on last frame's)
+        glBufferSubData(GL_ARRAY_BUFFER, 0, (GLsizeiptr)((size_t)s_n * sizeof(FVert)), s_v);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+    }
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE);
     glBlendEquation(GL_FUNC_ADD);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glUseProgram(s_gl.prog);
-    glBindVertexArray(s_gl.vao);
+    glBindVertexArray(s_gl_bd ? s_gl.vao_bd : s_gl.vao);
     glDrawArrays(GL_TRIANGLES, 0, s_n);
     glBindVertexArray((GLuint)prev_vao);
     glUseProgram(0);
@@ -1612,6 +1619,8 @@ void flag_shutdown(void)
         glDeleteProgram(s_gl.prog);
         glDeleteBuffers(1, &s_gl.vbo);
         glDeleteVertexArrays(1, &s_gl.vao);
+        glDeleteBuffers(1, &s_gl.vbo_bd);
+        glDeleteVertexArrays(1, &s_gl.vao_bd);
     } else {
 #ifdef SM_GPU
         GfxDevice *dev = gfx_gpu_current();
@@ -1645,11 +1654,33 @@ static void flush_quads(void)
 #endif
 }
 
+static bool s_lite;
+void flag_set_lite(bool on) { s_lite = on; }
+
 void flag_draw(f32 t, u32 fb_w, u32 fb_h)
 {
     if (!s_f.prog) return;
     static f32 s_last_t;
     if (P.pause) t = s_last_t; else s_last_t = t;
+    // LOW (flag_set_lite): every other frame draws the vertices the last one built, so the strands' CPU work (most of the shell's
+    // frame on a slow machine) halves and they move at 30 updates a second. GL keeps them in a buffer of their own and draws it again
+    // with no upload; SDL_GPU keeps a copy (the wisp buttons reuse s_v) and streams it again.
+    static FVert *s_keep;
+    static s32 s_keep_n = -1;
+    static u32 s_keep_w, s_keep_h, s_lite_frame;
+    if (!s_lite) s_keep_n = -1;
+    else if (s_keep_n >= 0 && s_keep_w == fb_w && s_keep_h == fb_h && (++s_lite_frame & 1u)) {
+        s_n = s_keep_n;
+        if (s_gl.prog) {
+            s_gl_bd = s_gl_reuse = true;
+            flush_quads();
+            s_gl_bd = s_gl_reuse = false;
+        } else if (s_keep) {
+            memcpy(s_v, s_keep, (size_t)s_keep_n * sizeof *s_v);
+            flush_quads();
+        }
+        return;
+    }
     s_pxw = (f32)fb_w, s_pxh = (f32)fb_h, s_scale = (f32)fb_h / 720.0F;
     s_n = 0;
     {   // the backdrop gradient: the strands' blue, added over the flat background, strongest at the top right
@@ -1675,6 +1706,17 @@ void flag_draw(f32 t, u32 fb_w, u32 fb_h)
         s_cam.yaw = P.yaw, s_cam.pit = P.pitch, s_cam.zx = P.zoom * 0.81F, s_cam.zy = P.zoom, s_cam.ox = P.off_x, s_cam.oy = P.off_y;
         cloth_mouse_update(t);
         build(t);
+    }
+    if (s_lite && s_gl.prog) {
+        s_keep_n = s_n, s_keep_w = fb_w, s_keep_h = fb_h;
+        s_gl_bd = true;
+        flush_quads();
+        s_gl_bd = false;
+        return;
+    }
+    if (s_lite && (s_keep || (s_keep = malloc((size_t)MAX_VERTS * sizeof *s_keep)))) {
+        memcpy(s_keep, s_v, (size_t)s_n * sizeof *s_v);
+        s_keep_n = s_n, s_keep_w = fb_w, s_keep_h = fb_h;
     }
     flush_quads();
 }

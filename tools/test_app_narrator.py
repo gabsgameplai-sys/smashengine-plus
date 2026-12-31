@@ -50,8 +50,9 @@ def run(exe, tmp, game, ticks, themes_dir, name):
 
 def main():
     exe = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build-fe", "smashengine")
-    if not os.path.exists(exe) or not os.path.exists(os.path.join(ROOT, "data/victory/voice/Daniel/calls/go.wav")) \
-            or not os.path.exists(os.path.join(ROOT, "data/themes/mlg/theme.toml")):
+    # (the voices are the night pack's, data_night/victory/voice; a checkout from before it keeps them in data/victory/voice)
+    voice = any(os.path.exists(os.path.join(ROOT, d, "victory/voice/Daniel/calls/go.wav")) for d in ("data_night", "data"))
+    if not os.path.exists(exe) or not voice or not os.path.exists(os.path.join(ROOT, "data_night/themes/mlg/theme.toml")):
         print("skip: no smashengine, no Daniel clips (tools/voice/render_voice.py --voice Daniel) or no MLG theme")
         return SKIP
     tmp = tempfile.mkdtemp(prefix="appnarr_", dir="/tmp/smashengine" if os.path.isdir("/tmp/smashengine") else None)
@@ -61,8 +62,8 @@ def main():
         # a themes folder whose MLG theme names a voice this machine lacks
         nov = os.path.join(tmp, "themes_novoice", "mlg")
         os.makedirs(nov)
-        shutil.copy(os.path.join(ROOT, "data/themes/mlg/theme.toml"), nov)
-        shutil.copy(os.path.join(ROOT, "data/themes/mlg/pack.toml"), nov)
+        shutil.copy(os.path.join(ROOT, "data_night/themes/mlg/theme.toml"), nov)
+        shutil.copy(os.path.join(ROOT, "data_night/themes/mlg/pack.toml"), nov)
         t = open(os.path.join(nov, "theme.toml")).read().replace('narrator = "Daniel"', 'narrator = "NoSuchVoice"')
         open(os.path.join(nov, "theme.toml"), "w").write(t)
         for game, ticks, want in GAMES:

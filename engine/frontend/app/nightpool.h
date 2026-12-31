@@ -1,5 +1,5 @@
 // nightpool.h — the night victory screen's own images and jingles (FRONTEND §3.10 "The night victory screen"): files the user adds, one
-// of each picked at random per match. Kept in <data>/victory/night/: images/ (PNG, JPG, BMP, TGA) and jingles/ (WAV, MP3, OGG, OPUS); every
+// of each picked at random per match. Kept in <night pack>/victory/night/: images/ (PNG, JPG, BMP, TGA) and jingles/ (WAV, MP3, OGG, OPUS); every
 // file there is in the pool unless night.toml switches it off (`off = "<kind>/<file>"` lines). The image goes into the night picture's
 // image layer (nightpic.cpp), the jingle plays from the victory screen's first tick (audio.c). The pick is a function of the synced
 // session seed and match counter: peers with the same files pick the same. Presentation only.
@@ -23,7 +23,7 @@ typedef struct NightEntry {
     bool on;
 } NightEntry;
 
-// The folder of a kind ("<data>/victory/night/images"); nightpool_import makes it when missing.
+// The folder of a kind ("<night pack>/victory/night/images"); nightpool_import makes it when missing.
 const char *nightpool_dir(s32 kind);
 // The kind's files, sorted by name; returns how many. Read from disk each call (cheap: a folder listing).
 s32 nightpool_list(s32 kind, NightEntry *out, s32 max);

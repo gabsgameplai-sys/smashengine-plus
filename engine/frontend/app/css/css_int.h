@@ -160,6 +160,10 @@ void dr_window_end(void);
 // Modes past normal need SDL_GPU (a copy of the canvas); the GL backend, or a copy that can't be had, draws them as normal.
 void dr_blend_begin(s32 mode);
 void dr_blend_end(void);
+// A picture (t, 2D: not an array's layer) over the rect x, y, w, h, tinted c (its colour x the picture's, its alpha x the picture's), blended by
+// `mode` (CSS_ROSTER_BM_* past normal) onto what is drawn so far: the series emblem's blend. False: it can't be (the GL backend, normal, a
+// texture array): the caller draws it plainly.
+bool dr_blend_image(const DrTex *t, f32 x, f32 y, f32 w, f32 h, u32 c, s32 mode);
 void dr_set_target(u32 fbo);   // the framebuffer the view draws into (restored after its passes)
 
 // ---- text.c ----
@@ -175,6 +179,7 @@ void tx_blend(s32 mode);       // look.h CSS_LOOK_BLEND_*: the quads from here o
 void tx_flush(f32 W, f32 H);
 void tx_text_face(s32 face, f32 x, f32 y, f32 h, u32 col, const char *s);   // face 0 the body (Orbitron), 1 Michroma, 2 Orbitron, 3 Rajdhani Bold (uitext.c)
 void tx_text_face_rot(s32 face, f32 x, f32 y, f32 h, u32 col, const char *s, f32 ang);   // turned `ang` radians about (x, y)
+void tx_text_face_sx(s32 face, f32 x, f32 y, f32 h, u32 col, const char *s, f32 sx);   // squeezed to `sx` of its width (level)
 // The meme face's index for tx_text_face* / tx_measure (the MLG cinematic's words): the system's Impact where it has one (*system true), else the shipped
 // Anton (OFL), else Rajdhani Bold. Loaded on the first call (tx_init first).
 s32 tx_impact_face(bool *system);

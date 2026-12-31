@@ -1,5 +1,5 @@
 // backdrop_mlg.c — the MLG theme's background (backdrop.h "mlg:rain"; theme.toml `background = "mlg"`): a saturated rainbow
-// that spirals slowly round a drifting centre, with the theme's pictures raining over it (data/themes/mlg/media/img, which
+// that spirals slowly round a drifting centre, with the theme's pictures raining over it (data_night/themes/mlg/media/img, which
 // tools/themes/mlg_import.py fills from the player's own files; nothing of them is in the repo).
 //
 // The gradient is one fragment shader over the viewport (SDL_GPU): a hue that turns with the angle round the centre (a whole

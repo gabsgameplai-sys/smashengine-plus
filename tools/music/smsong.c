@@ -24,8 +24,8 @@
 //                                   assembled as the app's (the picks, data/music/game_songs.toml, the themes of DIR and the
 //                                   samples, the library, its night playlist), the room on THEME (default "Default"; every normal
 //                                   theme draws alike), the playlist, and each stage's candidates (party_music_pool: the game's,
-//                                   then the playlist's) with their chance by day and at night (millionths) and a game track's
-//                                   share. One JSON object. The music tool's pool page shows it.
+//                                   then the day's picks of the stage's game, kind "pick", then the night's playlist) with their
+//                                   chance by day and at night (millionths) and a game track's share. One JSON object. The music tool's pool page shows it.
 //   smsong parse --game-songs FILE  data/music/game_songs.toml through its parser (gamesongs_parse): ok and the count.
 //   smsong parse --playlist FILE    a playlist.toml through its parser (theme_playlist_parse): ok and the ids.
 //   smsong parse --lib FILE         the same for a songs.toml (theme_songlib_parse): ok and the song count.
@@ -425,13 +425,22 @@ static int games(int argc, char **argv)
 
 // --- the music pool (smsong pool) -----------------------------------------------------------------------------------------------
 
-static void pool_candidate(const SessionContent *c, const ThemeLib *lib, const SessionTheme *t, s32 stage, u8 o, u32 day, u32 night, bool first)
+static void pool_candidate(const SessionContent *c, const ThemeLib *lib, SongLib *songs, const SessionTheme *t, s32 stage, u8 o, u32 day, u32 night,
+                           bool first)
 {
     const SessionStage *ss = &c->stages[stage];
     const char *kind = "game", *ref = "*", *title = "", *artist = "";
     char buf[THEME_PATH_MAX];
     u16 share = 0;
-    if (PARTY_TRACK_KIND(o) == PARTY_TRACK_GAME) {
+    SessionSong pm;
+    if (PARTY_TRACK_KIND(o) == PARTY_TRACK_PICK) {   // one of the stage's game's picked tracks (by day)
+        const SessionCssTrack *pk = party_stage_pick(c, stage, PARTY_TRACK_INDEX(o));
+        kind = "pick";
+        snprintf(buf, sizeof buf, "%s:%s", pk ? kManifestGameKeys[pk->game] : "?", pk ? pk->id : "?");
+        ref = buf;
+        memset(&pm, 0, sizeof pm);
+        if (pk && (theme_songlib_track(songs, pk->game, pk->id, &pm) || pm.title[0])) title = pm.title, artist = pm.artist;
+    } else if (PARTY_TRACK_KIND(o) == PARTY_TRACK_GAME) {
         const u8 i = PARTY_TRACK_INDEX(o);
         if (i && i <= ss->ntracks) {
             ref = ss->tracks[i - 1];
@@ -488,8 +497,9 @@ static int pool(int argc, char **argv)
     }
     if (!gamedata_load_picks(picks, SM_SOURCE_DIR "/data")) return 1;
     if (game_songs && !gamedata_load_game_songs(game_songs, NULL)) return 1;
-    const char *dirs[2] = { theme_user_dir(content, ud, sizeof ud), theme_sample_dir(sd, sizeof sd) };
-    theme_lib_scan(&lib, dirs, 2);
+    char nd[1024];
+    const char *dirs[3] = { theme_user_dir(content, ud, sizeof ud), theme_sample_dir(sd, sizeof sd), theme_night_dir(nd, sizeof nd) };
+    theme_lib_scan(&lib, dirs, 3);
     SongLib *songs = theme_songlib_load(dirs[0], err, sizeof err);
     if (!songs) fprintf(stderr, "smsong: %s/songs.toml: %s\n", dirs[0], err);
     gamedata_set_songs(songs);
@@ -532,8 +542,12 @@ static int pool(int argc, char **argv)
         printf(", \"label\": ");
         json_str(ss->label);
         printf(", \"candidates\": [");
-        // (the game's come first in both lists, the same ones: the day's list is the night's without the playlist)
-        for (s32 k = 0; k < nn; k++) pool_candidate(&c, &lib, t, i, nopt[k], k < nd ? dppm[k] : 0, nppm[k], k == 0);
+        // the game's come first in both lists, the same ones; then the day's picks (none at night), then the night's playlist (none by day)
+        s32 ng = 0;
+        while (ng < nd && PARTY_TRACK_KIND(dopt[ng]) == PARTY_TRACK_GAME) ng++;
+        for (s32 k = 0; k < ng; k++) pool_candidate(&c, &lib, songs, t, i, dopt[k], dppm[k], nppm[k], k == 0);
+        for (s32 k = ng; k < nd; k++) pool_candidate(&c, &lib, songs, t, i, dopt[k], dppm[k], 0, false);
+        for (s32 k = ng; k < nn; k++) pool_candidate(&c, &lib, songs, t, i, nopt[k], 0, nppm[k], false);
         printf("]}");
     }
     printf("\n]}\n");

@@ -1,0 +1,13 @@
+# szerosuit walks toward Fox and fires the Paralyzer (B, uncharged) at Fox at 100%: the shot's hit holds him in place
+# (R7-S4-VICTIM: does the stun grow with the percent?)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/vic_szerosuit_n_stun100.txt out.jsonl --ticks 560
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+percent 1 100
+
+300 0 - 1 0
+320 0 - 0 0
+340 0 B 0 0
+342 0 - 0 0

@@ -74,7 +74,10 @@ static bool pbnd_mesh_want(const UltVfx *u, const UvPkg *p, const UvInst *in, co
     // a model emitter (shockwave1; NORMAL_SHOCK and ICE_SHOCK are sprites only), and the game asks it on every cut hit and draws it (claim ult.vfx.cut-shock-drawn:
     // 100k-390k pixels over the 7 ticks after marth/ftilt's hit in the fx sweep's level-3 frames). Left out it was the sweep's largest never-drawn set (586 hits).
     if (upm && !strncmp(hn, "SYS_HIT_", 8) && !getenv("SM_PBND_NOHITMESH")) return true;
-    if (!strncmp(hn, "SYS_HIT_", 8) || !strncmp(hn, "BRAVE_", 6) || !strncmp(hn, "SYS_SPECIAL_", 12) || !strncmp(hn, "SYS_STATUS_", 11) || !strncmp(hn, "MARIO_SUPERMANT", 15))
+    // R3-ULT-FX (claim ult.vfx.brave-flying-models): the Hero's entrance (BRAVE_FLYING) is drawn from its records like the other fighters' sets: on the old fitted
+    // mesh path its swirl (tornado1 / tornado2: constant alpha 4 on thin wind streaks, which that path cut to 1 and read from unused keys) all but vanished
+    // where the game's frames show bright white whirls round his feet. His other sets keep their fitted path. SM_PBND_BRAVEFLYOLD=1: as before.
+    if (!strncmp(hn, "SYS_HIT_", 8) || (!strncmp(hn, "BRAVE_", 6) && (strcmp(hn, "BRAVE_FLYING") || getenv("SM_PBND_BRAVEFLYOLD"))) || !strncmp(hn, "SYS_SPECIAL_", 12) || !strncmp(hn, "SYS_STATUS_", 11) || !strncmp(hn, "MARIO_SUPERMANT", 15))
         return false;
     return true;
 }
@@ -109,7 +112,10 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // ult.vfx.upright-frame, the rule in ult_draw_rules.h ult_vfx_upright_frame). SYS_PIYOPIYO's ring (line1, on the head joint) lies round the head as in
     // the game (sp_mewtwo_disable_hit 408-416) instead of standing as a vertical streak. SM_PBND_NOUPRIGHT=1: the joint's frame as before.
     // (Not a weapon's: its frame above is its model's convention turned by the request, which this would drop.)
-    if (!in->art && !getenv("SM_PBND_NOUPRIGHT") && ult_vfx_upright_frame(d)) {
+    // R5-ULT-FX (claim ult.vfx.vnode-no-upright): not on a virtual node. King Dedede's DEDEDE_VACUUM funnels and ribbons (0x754 = 0x1010001, on virtualmouth)
+    // draw in the node's whole frame in the game (their set matrices in sp_dedede_inhale_miss: y 10 degrees off the world's up with his head); levelled from
+    // the head joint, whose x points up, the frame fell apart and the cyan ribbon rose 20 units over him. SM_ULTFX_VNODE_UPRIGHT=1: levelled, as before.
+    if (!in->art && !getenv("SM_PBND_NOUPRIGHT") && ult_vfx_upright_frame(d) && !(in->vnode && !getenv("SM_ULTFX_VNODE_UPRIGHT"))) {
         // (PB-E8-FOX, claim ult.vfx.upright-frame: the upright frame is the joint's alone; the request's own rotation turns it after. Fox's smash arc (FOX_SMASH_ARC,
         // 0x754 = 0x1000100, request rotation 180 / -160 / 70) is a tilted crescent in the game, a level ring edge-on when the rotation was taken out with the joint's turn)
         if (in->rot[0] != 0.0F || in->rot[1] != 0.0F || in->rot[2] != 0.0F) {
@@ -203,7 +209,15 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     }
     st.soft = ult_vfx_rec_soft(d);   // (PB-W-UFX-SOFT, claim ult.vfx.soft-particle: 844 of the 1106 soft emitters are meshes: DK's spin wind rings, the slashes)
     up_box(&st, m);   // (PB-W-UFX-SOFT2, claim ult.vfx.stage-box-fade)
-    if (uq && t0 >= 0) {   // (the record's alpha source for sampler 0)
+    // ENTRY-FX (claim ult.vfx.model-alpha-one): a model's sampler 0 whose alpha source is 2 (one) on its own colour (0x900 = 0, 0x903 = 2) draws opaque: the
+    // mesh is the shape. Banjo-Kazooie's entrance jigsaw piece (BUDDY_ENTRY jigsaw_start_a / _mid / _end: a piece-shaped model, ef_buddy_flare00, alpha blend) is
+    // solid navy in the game's frames; with the texture's own alpha it was half see-through, the stage showing through it (2026-12-28 playtest, banjo 1).
+    // Models only: a sprite with the byte takes its shape from another sampler (the erosion, ult_vfx_ptcl_draw.inc). SM_PBND_NOALPHAONE=1: as before.
+    const bool one0 = uq && t0 >= 0 && d[0x900] == 0 && d[0x903] == 2 && !getenv("SM_PBND_NOALPHAONE");
+    if (one0) {
+        const u32 tr = tex_rec_k(u, p, eft ? ult_eff_emitter_tex(p->eff, m, 0) : t0, 7);   // (tex_rec_k's colour source 0 (rgb), alpha source 2 (one))
+        if (tr) st.tex = tr;
+    } else if (uq && t0 >= 0) {   // (the record's alpha source for sampler 0)
         const u32 tr = tex_rec_d(u, p, eft ? ult_eff_emitter_tex(p->eff, m, 0) : t0, d);
         if (tr) st.tex = tr;
     } else if (t0 >= 0 && rec_picture(u, p, eft ? ult_eff_emitter_tex(p->eff, m, 0) : t0, d)) {
@@ -216,6 +230,13 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // SM_PBND_NOZ=1: no depth test, as before.
     st.blend = d[0x89E] == 1 ? VFX_BLEND_ADD : d[0x89E] == 2 ? VFX_BLEND_SUBA : VFX_BLEND_ALPHA;
     st.flags = (uq ? up_wrap(d) : VFX_REPEAT) | (ult_vfx_rec_ztest(d) && !getenv("SM_PBND_NOZ") ? VFX_ZTEST : 0);
+    // PT1230 (claim ult.vfx.sampler-axis-wrap): a model's first sampler clamped along one axis (record byte 0x9F8 / 0x9F9 = 2; 0 mirror, 1 repeat) wraps
+    // per axis: repeated in both, Donkey Kong's ground-pound wall (P_DonkeyHandSlap impact2: u repeat, v clamp) drew its texture's bottom row again as a
+    // wavy band over its spikes, the playtest's "sine wave" (2026-12-30 donkeykong-fox 9). SM_ULTFX_WRAPBOTH=1: as before.
+    if ((d[0x9F8] == 2) != (d[0x9F9] == 2) && d[0x9F8] <= 2 && d[0x9F9] <= 2 && !getenv("SM_ULTFX_WRAPBOTH")) {
+        static const u8 kAx[3] = { 2u, 1u, 0u };   // (record code -> VfxState code)
+        st.wrap0 = (u8)(16u | kAx[d[0x9F8]] | kAx[d[0x9F9]] << 2);
+    }
     // PB-U-STEVE3 (claim ult.vfx.custom-uv): a custom-uv emitter's first sampler slides along u by the status code's offset; its u is clamped (0x9F8 = 2), so
     // the gauge's opaque head (ef_shulk_gauge00: the first 13 of 128 columns) stretches over the bar as the offset grows. Repeated in u (up_wrap's rule
     // for a sampler with one repeated axis) the head tiled into stripes. SM_ULTFX_CUVSIGN=-1: the other sense.
@@ -302,6 +323,12 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     const f32 S[3] = { uq ? uq->sc[0] : rdf(d + 0x9C0) * sc[0], uq ? uq->sc[1] : rdf(d + 0x9C4) * sc[1], uq ? uq->sc[2] : rdf(d + 0x9C8) * sc[2] };
     uem.t[0] *= wax_face(in);   // (claim ult.r10.ink-gauge-side)
     const f32 *es = uem.s, *et = uem.t, *er = uem.r;
+    // (claim ult.vfx.emitter-scale-anim-places: an emitter's animated scale (EAES) spreads its particles, not their models. Palutena's Autoreticle arrows
+    // (PALUTENA_TARGET target2_1: scale 8 -> 2.4 over five frames) come in from far out at the model's own size in the game (sp_palutena_ground 348-352);
+    // with the scale on the model too they were three to five times the game's. The record's own scale (0x7A0) still sizes the model. SM_ULTFX_EASMESH=1: as before.)
+    f32 esm[3] = { es[0], es[1], es[2] };
+    if (uq && m->ea[ULT_EA_SCALE] && !getenv("SM_ULTFX_EASMESH"))
+        for (int c = 0; c < 3; c++) esm[c] = rdf(d + 0x7A0 + 4 * c) > 0.0F ? rdf(d + 0x7A0 + 4 * c) : 1.0F;
     const f32 dk = rdf(d + 0x72C), nfr = age;
     const f32 spin = dk > 0.0F && dk < 0.9999F ? dk * (1.0F - powf(dk, nfr)) / (1.0F - dk) : nfr;
     // the start angles 0x700: applied for emitter kind 0x8C4 without bit 3 (DK's smash slap, kind 19: the game's particle turn is Ry(0x704 + the spin)), not
@@ -311,7 +338,15 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // camera-facing arcs. 189 mesh emitters of 59 packages have a start angle with that byte clear (claim ult.vfx.mesh-start-angle-754). SM_PBND_NO754=1: the old rule.
     const bool on = getenv("SM_PBND_NO754") ? !(rd32(d + 0x8C4) & 8u) : ult_vfx_mesh_start_angles(d);
     const f32 ik = getenv("SM_PBND_INITROT") ? 1.0F : getenv("SM_PBND_NOINITROT") ? 0.0F : on ? 1.0F : 0.0F;
-    const f32 pr[3] = { uq ? uq->rot[0] : ik * rdf(d + 0x700) + rdf(d + 0x720) * spin, uq ? uq->rot[1] : ik * rdf(d + 0x704) + rdf(d + 0x724) * spin, uq ? uq->rot[2] : ik * rdf(d + 0x708) + rdf(d + 0x728) * spin };
+    f32 pr[3] = { uq ? uq->rot[0] : ik * rdf(d + 0x700) + rdf(d + 0x720) * spin, uq ? uq->rot[1] : ik * rdf(d + 0x704) + rdf(d + 0x724) * spin, uq ? uq->rot[2] : ik * rdf(d + 0x708) + rdf(d + 0x728) * spin };
+    // PT1230 (claim ult.vfx.mesh-particle-start-angle): a model particle takes the same rule's start angle on an axis its record does not let turn (0x8B0 + c clear:
+    // the evaluator gives it no angle there, the sprites' rule). DK's Headbutt spark (DONKEY_HEADBAT ring1_back / _front: p_donkeygiantpunch_impact0, a crown
+    // rising 70 along its y, kind 19, 0x754 = 0x1000001, start Rx(90), y flag only) lies with its crown along the set's -z in the game's draws, behind and below
+    // his lowered head (sp_donkey_ground 502 .. 509, the draw log's centres); standing on its y it rose over his head (the playtest of 2026-12-30, donkeykong 10).
+    // SM_PBND_NOPSTART=1: as before.
+    if (uq && on && !getenv("SM_PBND_NOPSTART"))
+        for (int c = 0; c < 3; c++)
+            if (!d[0x8B0 + c]) pr[c] += rdf(d + 0x700 + 4 * c);
     f32 us = rdf(d + 0x2E0), vs = rdf(d + 0x2E4);
     if (us == 0.0F) us = 1.0F;
     if (vs == 0.0F) vs = 1.0F;
@@ -328,7 +363,17 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // Spinning Kong wind then lies round him (pbnd dk_hi 760-768), where kind 3 (DK's down smash lines, the same Rx in 0x788 undone by the request) stands
     // (not the world-placed coin: laid into x-z it stood edge-on to the camera, a thin line 10 over the hit; upright, its turn about y (0x724, 15 degrees a frame) spins it
     // like a coin: claim ult.vfx.coin)
-    const bool xz = !bb && !world && (d[0x8AA] == 4 || d[0x8AA] == 6);
+    bool xz = !bb && !world && (d[0x8AA] == 4 || d[0x8AA] == 6);
+    if (xz && d[0x8AA] == 6 && !getenv("SM_PBND_K6LAY")) {   // (ENTRY-FX, claim ult.vfx.plane-emitter-k6-standing: a kind 6 model lies down only when it is flat in its x-y plane)
+        f32 zlo = 1e30F, zhi = -1e30F, xyext = 0.0F, lo3[3] = { 1e30F, 1e30F, 1e30F }, hi3[3] = { -1e30F, -1e30F, -1e30F };
+        for (u32 i = 0; i < me->nv; i++) {
+            zlo = fminf(zlo, me->pos[i][2]), zhi = fmaxf(zhi, me->pos[i][2]);
+            xyext = fmaxf(xyext, fmaxf(fabsf(me->pos[i][0]), fabsf(me->pos[i][1])));
+            for (int a = 0; a < 3; a++) lo3[a] = fminf(lo3[a], me->pos[i][a]), hi3[a] = fmaxf(hi3[a], me->pos[i][a]);
+        }
+        // (PT1230: a ring already flat in its x-z plane lies down too, claim ult.vfx.plane-emitter-k6-xz-ring)
+        xz = getenv("SM_PBND_K6RINGSTAND") ? ult_vfx_k6_lays(zhi - zlo, xyext) : ult_vfx_k6_lays(zhi - zlo, xyext) || ult_vfx_k6_lays3(hi3[0] - lo3[0], hi3[1] - lo3[1], hi3[2] - lo3[2]);
+    }
     // (a camera-facing model is drawn at 0.45 x: SYS_V_SMOKE_A's crown splash at DK's hands, pbnd dk_ds 533-536, fitted by eye; the oriented ones at 1, DK's down smash lines)
     const f32 bbk = envf("SM_PBND_BBK", uq ? 1.0F : 0.45F);   // (a particle's model at the record's size whatever its facing kind)
     // the particle's axes: the camera's (kind 0) or the effect frame's, both after the emitter's transform
@@ -336,6 +381,15 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
                             { view->inv_view[0][2], view->inv_view[1][2], view->inv_view[2][2] } };
     f32 org[3];   // (the matrix T R S: the emitter's translation is not turned by its own rotation)
     for (int a = 0; a < 3; a++) org[a] = pos[a] + (AX[0][a] * et[0] + AX[1][a] * et[1] + AX[2][a] * et[2]) * k;
+    // (claim ult.vfx.weapon-stretch-offset: a stretched bolt's emitter offsets are not stretched with its set. Fox's and Falco's bolt emitters stand 3.5 / 4 along
+    // the set's z; scaled by the set's z stretch (up to 3) the drawn bolt began 7 to 8 units behind the game's (sp_falco_blaster 332-334, sp_fox_ground 356-357).
+    // Only a z stretch with unit x / y (the blasters' and the Gunner's bolts); Thunder's y stretch is left as it was. SM_ULTFX_ETSTRETCH=1: stretched as before.)
+    if (in->art && !getenv("SM_ULTFX_ETSTRETCH")) {
+        f32 n[3];
+        for (int r = 0; r < 3; r++) n[r] = sqrtf(AX[r][0] * AX[r][0] + AX[r][1] * AX[r][1] + AX[r][2] * AX[r][2]);
+        if (fabsf(n[0] - 1.0F) < 1e-3F && fabsf(n[1] - 1.0F) < 1e-3F && n[2] > 1e-4F && fabsf(n[2] - 1.0F) >= 1e-3F)
+            for (int a = 0; a < 3; a++) org[a] = pos[a] + (AX[0][a] * et[0] + AX[1][a] * et[1] + AX[2][a] * et[2] / n[2]) * k;
+    }
     if (uq) {   // the particle's place in the emitter's frame
         f32 pl[3] = { uq->pos[0] * es[0], uq->pos[1] * es[1], uq->pos[2] * es[2] }, pw[3];
         pbnd_rot(er, pl, pw);
@@ -412,7 +466,7 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
             for (int a = 0; a < 3; a++) W[i][a] = org[a] + (cam[0][a] * v1[0] * es[0] + cam[1][a] * v1[1] * es[1] + cam[2][a] * v1[2] * es[2]) * k * bbk;
             continue;
         }
-        for (int a = 0; a < 3; a++) v1[a] *= es[a];
+        for (int a = 0; a < 3; a++) v1[a] *= esm[a];
         pbnd_rot(er, v1, v2);   // the emitter's turn
         for (int a = 0; a < 3; a++) W[i][a] = org[a] + (AX[0][a] * v2[0] + AX[1][a] * v2[1] + AX[2][a] * v2[2]) * k;
     }
@@ -453,8 +507,8 @@ static bool pbnd_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
         fprintf(stderr, "pbndmeshx %s/%s x %.1f .. %.1f y %.1f .. %.1f\n", p->eff->h[in->handle].name, m->name, (double)xlo, (double)xhi, (double)ylo, (double)yhi);
     }
     if (getenv("SM_ULTFX_DBG"))
-        fprintf(stderr, "pbndmesh prim %u %u %u %u env %u %u %u eft %x k %.2f %.2f\n", prim[0], prim[1], prim[2], prim[3], env[0], env[1], env[2], st.eft, (double)st.eft_k[2], (double)st.eft_k[3]), fprintf(stderr, "pbndmesh %s/%s model %s tris %u/%u age %.0f/%u alpha %.2f S %.2f %.2f %.2f k %.2f T %.1f %.1f %.1f bb %d pos %.1f %.1f %.1f\n", p->eff->h[in->handle].name, m->name, me->name, keep, me->ni / 3,
-                (double)age, life, (double)av[0], (double)S[0], (double)S[1], (double)S[2], (double)k, (double)et[0], (double)et[1], (double)et[2], (int)bb, (double)pos[0], (double)pos[1], (double)pos[2]);
+        fprintf(stderr, "pbndmesh prim %u %u %u %u env %u %u %u eft %x k %.2f %.2f\n", prim[0], prim[1], prim[2], prim[3], env[0], env[1], env[2], st.eft, (double)st.eft_k[2], (double)st.eft_k[3]), fprintf(stderr, "pbndmesh %s/%s model %s tris %u/%u age %.0f/%u alpha %.2f S %.2f %.2f %.2f k %.2f T %.1f %.1f %.1f bb %d pos %.1f %.1f %.1f es %.2f %.2f %.2f\n", p->eff->h[in->handle].name, m->name, me->name, keep, me->ni / 3,
+                (double)age, life, (double)av[0], (double)S[0], (double)S[1], (double)S[2], (double)k, (double)et[0], (double)et[1], (double)et[2], (int)bb, (double)pos[0], (double)pos[1], (double)pos[2], (double)es[0], (double)es[1], (double)es[2]);
     if (keep && eft) {   // the game's combine: three uv sets animated on the particle's clock, the rim fade smoothstep(0x5C8, 0x5CC, |n . v|) on smooth normals
         f32 r[3][3];
         u32 sd = (uq ? uq->seed : in->seed) ^ 0x5EEDu ^ rd32(d + 0x10) * 0x85EBCA6Bu;

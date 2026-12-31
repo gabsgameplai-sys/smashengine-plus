@@ -24,7 +24,8 @@ static s32 s_logged[NB_KEYS];
 const char *nightbeat_dir(void)
 {
     static char b[1100];
-    snprintf(b, sizeof b, "%s/victory/night/beats", sm_data_dir());
+    char d[1024];
+    snprintf(b, sizeof b, "%s/beats", sm_night_path("victory/night", d, sizeof d));   // (the night pack's: sm_path.h)
     return b;
 }
 

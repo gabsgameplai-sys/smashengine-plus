@@ -1,0 +1,17 @@
+# R10-S4-EDGESLIDE: Sheik's neutral air landed into its landing lag (LandingAttackAir, 24) by the end, toward Final Destination's left end (x -86.9); the stick let go on the landing tick (336). Fox (port 1) stands.
+# Whether the landing's slide stops at the floor's end (0.11 in) or carries the fighter off it, and how the fall begins.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/es_sheik_nair.txt out.jsonl --ticks 520
+fighters sheik fox
+stage end
+items off
+dummy 1
+270 0 - -0.5 0
+274 0 - 0 0
+276 0 - -0.6 0
+290 0 - 0 0
+300 0 X 0 0
+301 0 - 0 0
+316 0 - -1 0
+326 0 A 0 0
+327 0 - 0 0
+336 0 - 0 0

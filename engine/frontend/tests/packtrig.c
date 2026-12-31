@@ -21,6 +21,7 @@
 #define MATCH_TICKS 3900   // the countdown plus ~60 s of play
 #define ROLL_AT 1900
 #define ROLL_LEN 240
+_Static_assert(ROLL_LEN < PACKTRIG_RING, "the forced rollback must be one the detector's ring replays exactly (packtrig.h \"Rollback\")");
 
 static Manifest s_manifest;
 static SessionContent s_content;
@@ -267,7 +268,7 @@ int main(int argc, char **argv)
         printf("SKIP: no game's data\n");
         return 0;
     }
-    FILE *f = fopen(SM_SOURCE_DIR "/data/themes/mlg/pack.toml", "rb");
+    FILE *f = fopen(SM_SOURCE_DIR "/data_night/themes/mlg/pack.toml", "rb");
     if (!f) { printf("SKIP: no pack\n"); return 0; }
     char *txt = calloc(1, 1 << 20);
     fread(txt, 1, (1 << 20) - 1, f);

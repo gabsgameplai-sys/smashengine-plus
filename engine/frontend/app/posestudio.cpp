@@ -3074,6 +3074,8 @@ void lab_controls()
     ch |= lab_slider("players' row", &t.wing_h, 20.0F, 80.0F, "%.1f", "the players' boxes along the bottom: their row's height, UI units of 180 (51)");
     ch |= lab_slider("fighter render", &t.wing_view_h, 10.0F, 80.0F, "%.1f",
                      "the fighter in each player's box: its square frame's side, UI units of 180, the feet on the box's bottom (67): taller than the box, the fighter stands out of it");
+    ch |= lab_slider("Mii boxes' slowing", &t.mii_slow, 0.1F, 1.0F, "%.2f",
+                     "a cursor over its player's four Mii loadout boxes moves at this share of its speed (0.5; 1: no slowing), so they're easier to hit; synced, like the layout");
     ch |= lab_slider("bottom strip", &t.bottom_h, 0.0F, 30.0F, "%.1f", "a strip under the players' row, UI units of 180 (0: none): padding between the boxes and the screen's bottom edge");
     {
         bool lb = t.labels > 0.5F;

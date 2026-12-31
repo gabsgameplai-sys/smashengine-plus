@@ -1,0 +1,16 @@
+# Palutena's forward smash held a while (the stick right with A at 374, A kept to 400), then her down smash held briefly (the stick down
+# with A at 500, A kept to 512): her wings' charge animation through the hold and their swing from the smash's frame 11 / 14.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/nrm_palutena_smash.txt out.jsonl --ticks 640
+fighters palutena fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+346 0 - 0 0
+374 0 A 1 0
+376 0 A 0 0
+400 0 - 0 0
+500 0 A 0 -1
+502 0 A 0 0
+512 0 - 0 0

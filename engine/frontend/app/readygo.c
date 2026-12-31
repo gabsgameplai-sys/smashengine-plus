@@ -48,12 +48,13 @@ void readygo_present(const FSession *s, s32 x, s32 y, s32 w, s32 h)
     if (!s || s->st.phase != SESSION_MATCH || !s->sim.assets) return;
     const World *wd = &s->sim.world;
     if (!wd->go_tick || s->st.timer) return;
-    const SmCountdown *cd = sm_countdown(s->sim.assets->stage_game);
-    if (wd->tick >= (u32)cd->go + cd->go_show + 120u) return;   // (well past every game's sign)
+    const SmCountdown *cd = sm_match_countdown(wd);
+    const s64 ct = sm_countdown_time(wd);   // (the sign's own clock: a mixed match may start it late, sim_countdown_enable)
+    if (ct < 0 || ct >= (s64)cd->go + cd->go_show + 120) return;   // (not begun; well past every game's sign)
     s32 i = sign_of(s->sim.assets->stage_game);
     RgSign *g = i >= 0 && kSigns[i]->draw ? sign_get(i) : NULL;
     if (!g) return;
-    kSigns[i]->draw(g, wd->tick, x, y, w, h);
+    kSigns[i]->draw(g, (u32)ct, x, y, w, h);
     s_up = i;
 }
 
@@ -87,7 +88,10 @@ static const Traffic kTraffic[15] = {   // dIFCommonTrafficSpriteData: position,
     { 119, 21, 4 },  { 132, 21, 4 },  { 145, 21, 4 },  { 162, 20, 5 },  { 115, -26, 6 }, { 131, 32, 7 },
     { 144, 32, 7 },  { 157, 32, 7 },  { 167, 23, 8 },
 };
-enum { SSB64_LIGHT_AT = 90, SSB64_SLIDE = 60, SSB64_STATUS0 = 120, SSB64_OUT_AT = 360, SSB64_GO_LETTERS = 60 };
+// The light's timing follows the countdown table (sm_start.c). The game's own makes it at 90 and lights "Three" at its timer 120
+// (tick 210); the shortened table (divergence ssb64.start.short-countdown) has "Three" at 60, so the light comes at 0 and lights
+// it at its timer 60, the 60-frame slide whole: the light comes at the first call - status0, status0 = min(120, the first call).
+enum { SSB64_SLIDE = 60, SSB64_STATUS0 = 120, SSB64_GO_LETTERS = 60 };
 #define SSB64_SLIDE_PX 0.8833333F
 
 typedef struct N64Screen { f32 x0, y0, s; } N64Screen;
@@ -117,24 +121,29 @@ static bool ssb64_hud(const World *w, const struct HudView *v, Models *m, UiDraw
         f32 pw, ph;
         if (!ssb64_size(m, p, &pw, &ph)) return false;
     }
-    const u32 t = w->tick;
+    const s64 ct = sm_countdown_time(w);
+    if (ct < 0) return true;
+    const u32 t = (u32)ct;
+    const SmCountdown *cd = sm_match_countdown(w);
+    const u32 status0 = cd->call_tick[0] < SSB64_STATUS0 ? cd->call_tick[0] : SSB64_STATUS0;   // (the "Three" call's timer)
+    const u32 light_at = cd->call_tick[0] - status0, out_at = status0 + 4u * 60u;   // (the game's 90 and 360)
     const f32 vh = v->ui_y1 - v->ui_y0;
     const N64Screen sc = { (v->ui_x0 + v->ui_x1) * 0.5F - 160.0F * vh / 240.0F, v->ui_y0, vh / 240.0F };
-    if (t >= SSB64_LIGHT_AT && t < SSB64_LIGHT_AT + SSB64_OUT_AT + SSB64_SLIDE) {
-        const u32 timer = t - SSB64_LIGHT_AT;
+    if (t >= light_at && t < light_at + out_at + SSB64_SLIDE) {
+        const u32 timer = t - light_at;
         // the slide: pieces made before it moved with it; those made after it stood in the screen's own place
         f32 dy = timer < SSB64_SLIDE ? SSB64_SLIDE_PX * (f32)(timer + 1u) : SSB64_SLIDE_PX * (f32)SSB64_SLIDE;
-        if (timer >= SSB64_OUT_AT) dy -= SSB64_SLIDE_PX * (f32)(timer - SSB64_OUT_AT + 1u);
+        if (timer >= out_at) dy -= SSB64_SLIDE_PX * (f32)(timer - out_at + 1u);
         const f32 dy_late = dy - SSB64_SLIDE_PX * (f32)SSB64_SLIDE;
         // the lit lamp: entry 5 (and light 10) until the first call, then 6..9 (and 11..14) a second apart
         s32 lamp = 5, light = 10;
         u32 since = 0;
         f32 ldy = dy, scale = 1.0F;
-        if (timer >= SSB64_STATUS0) {
-            u32 k = (timer - SSB64_STATUS0) / 60u;
+        if (timer >= status0) {
+            u32 k = (timer - status0) / 60u;
             if (k > 3) k = 3;
             lamp = 6 + (s32)k, light = lamp + 5, ldy = dy_late;
-            since = timer - SSB64_STATUS0 - k * 60u;
+            since = timer - status0 - k * 60u;
             scale = 3.0F - 0.2F * (f32)(since + 1u);
             if (scale < 1.0F) scale = 1.0F;
         }
@@ -147,7 +156,7 @@ static bool ssb64_hud(const World *w, const struct HudView *v, Models *m, UiDraw
         ssb64_put(dl, m, &sc, SSB64_CD_LAMP + kTraffic[light].color, kTraffic[light].x, kTraffic[light].y + ldy, 1.0F);
         if (go) ssb64_put(dl, m, &sc, SSB64_CD_SHADOW_GO, 182.0F, -11.0F + dy, 1.0F);
     }
-    const u32 go_t = SSB64_LIGHT_AT + SSB64_STATUS0 + 3u * 60u;   // (sm_start.c: 390)
+    const u32 go_t = cd->go;
     if (t >= go_t && t < go_t + SSB64_GO_LETTERS) {
         ssb64_put(dl, m, &sc, SSB64_CD_G, 82.0F, 93.0F, 1.0F);
         ssb64_put(dl, m, &sc, SSB64_CD_O, 144.0F, 93.0F, 1.0F);

@@ -31,6 +31,9 @@ void ult_hit_spawn(World *w, Entity *e);
 void ult_hit_place(World *w, Entity *e);
 // The fighter-wide status HitModule::get_total_status reports (0..3).
 u32 ult_body_status(const Entity *e);
+// A fighter lying on the floor (DOWN, DOWN_SPOT, DOWN_CONTINUE, DOWN_WAIT, DOWN_WAIT_CONTINUE, DOWN_EAT, DOWN_DAMAGE): no plain grab
+// catches it (claim ult.grab.down-immune; hits_grab_down, hits_grab_down_bound).
+bool ult_lying_uncatchable(const Entity *e);
 // Trace fields (probes/switch plugin hits.rs): body, shield, hitboxes, grab boxes, hurtboxes; and
 // the tick's events.
 void ult_trace_hits(const World *w, const Entity *e, FILE *o);
@@ -173,6 +176,7 @@ void ult_xg_let_go(World *w, Entity *g, u8 how);
 bool ult_xg_capturable(const World *w, const Entity *v, const Entity *g);
 bool ult_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt);
 void ult_xg_capture(World *w, Entity *v, const Entity *g);
+void ult_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 void ult_xg_egg(World *w, Entity *v, const XEggLay *lay);
 Vec3 ult_xg_hold_anchor(const World *w, const Entity *v);
 void ult_xg_held_hit(World *w, Entity *v, const XHit *h);

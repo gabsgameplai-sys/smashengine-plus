@@ -1,0 +1,14 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-turn): a dash right turned back in its first ticks (dash turn), a stand, then a run
+# left turned round (the run's turn) and a stand
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_dashturn.txt --ticks 600
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+305 0 - -1 0
+322 0 - 0 0
+380 0 - -1 0
+405 0 - 1 0
+425 0 - 0 0

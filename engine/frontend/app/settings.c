@@ -363,8 +363,15 @@ const char *settings_load(LocalSettings *s)
     return path();
 }
 
+static bool s_no_save;
+
+void settings_no_save(bool on) { s_no_save = on; }
+
 bool settings_save(const LocalSettings *s)
 {
+    // a headless run without $SMASHENGINE_SETTINGS of its own never writes the player's file (it may still read it)
+    const char *over = SDL_getenv("SMASHENGINE_SETTINGS");
+    if (s_no_save && !(over && *over)) return true;
     FILE *f = fopen(path(), "w");
     if (!f) return false;
     for (int i = 0; i < SM_ARRAY_COUNT(kFields); i++) {

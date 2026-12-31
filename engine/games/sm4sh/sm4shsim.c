@@ -2,7 +2,7 @@
 // Cemu probe's format (probes/cemu, probes/TRACE.md), for comparison with tools/tracediff.py.
 //
 //   sm4shsim [--img IMG] --inputs SCRIPT --trace EXPECTED.jsonl [--feed collide] [--out OUT]
-//            [--ticks N] [--sfx-out SFX.jsonl] [--wav-out MIX.wav] [harness options, sm_harness.h]
+//            [--ticks N] [--sfx-out SFX.jsonl [--sfx-names ID,..]] [--wav-out MIX.wav [--wav-no-music]] [harness options, sm_harness.h]
 //            (the sm4shsim_fx build also: --fx-out FILE, the weapons' effect census; --fx-sweep FILE, the FX sweep's effect log;
 //            --entry-weapons: the entrance's weapons made as the app's entrance makes them, for an entrance's effects and sounds)
 //
@@ -32,6 +32,8 @@
 #include "sm_harness.h"
 #include "sm_json.h"
 #include "sm_mii.h"
+#include "sm_player.h"
+#include "sm_sim.h"
 #include "sm4sh_audio.h"
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
@@ -69,6 +71,7 @@ static f32 s_entry_end[NPORTS];
 static long s_flick_bit[NPORTS] = { -1, -1, -1, -1 };
 static CharId s_chr[NPORTS];
 
+static bool s_bodies;   // `#! bodies`: a player's other bodies are in play (Rosalina's Luma); the probe's trace lists one fighter per player and the Luma as an item
 static int s_stocks;   // `stocks N`: a stock match (the Cemu probe's stock rule, probes/cemu/ADDRESSES.md "Stock matches"); 0: the timed match, no rules
 
 static void die(const char *msg) { fprintf(stderr, "sm4shsim: %s\n", msg); exit(1); }
@@ -82,6 +85,7 @@ static u32 parse_buttons(const char *s)
         case 'Y': b |= SM_BTN_Y; break; case 'Z': b |= SM_BTN_Z; break; case 'R': b |= SM_BTN_R; break;
         case 'L': b |= SM_BTN_L; break; case 'S': b |= SM_BTN_START; break;
         case 'u': b |= SM_BTN_DU; break; case 'd': b |= SM_BTN_DD; break;
+        case 'l': b |= SM_BTN_DL; break; case 'r': b |= SM_BTN_DR; break;   // the side taunt (the probe's 'l' / 'r')
     }
     return b;
 }
@@ -92,6 +96,11 @@ static void load_script(const char *path)
     if (!f) die("cannot open input script");
     char line[512];
     while (fgets(line, sizeof line, f)) {
+        if (!strncmp(line, "#!", 2)) {   // a line for this simulator only (the probe's script reader sees a comment): `#! bodies`
+            char *t = strtok(line + 2, " \t\r\n");
+            if (t && !strcmp(t, "bodies")) s_bodies = true;
+            continue;
+        }
         char *h = strchr(line, '#');
         if (h) *h = 0;
         char *tok[12];
@@ -247,7 +256,7 @@ static bool oracle_contacts(World *w, s32 entity, u32 tick, Sm4shContactFeed *o)
         int aport = (int)json_num(json_get(e, "attacker"), -1);
         s32 ai = -1;
         for (s32 k = 0; k < w->nentities; k++)
-            if (w->entities[k].kind == SM_KIND_FIGHTER && w->entities[k].fighter.port == aport) ai = k;
+            if (w->entities[k].kind == SM_KIND_FIGHTER && w->entities[k].fighter.port == aport && w->entities[k].fighter.role != SM_BODY_COMPANION) ai = k;
         if (ai < 0) continue;
         o->c[o->n].kind = kind;
         o->c[o->n].attacker = (s8)ai;
@@ -322,8 +331,9 @@ static void load_draws(const char *trace)
             continue;
         }
         // Luigi's Green Missile misfire chance (luigi.mscsb script_2286: sysA(6) at pc 0x55b2d against column 18 / 100): oracle point
-        // rng.msc_randf on the fighter, that tick's draw (claim sm4sh.luigi.misfire)
-        if (!ctx_weapon[c] && id == 0xA && pc == 0x55b2d && sscanf(rest, " %lx -> %lx", &a0, &r) == 2 && a0 == 6) {
+        // rng.msc_randf on the fighter, that tick's draw (claim sm4sh.luigi.misfire). Villager's up air picks its one, two or three turnips the same
+        // way (murabito.mscsb script_2261: sysA(6) at pc 0x55880 against the weights of params 0x4000000 .. 2, 30 / 30 / 40; claim sm4sh.murabito.uair-turnips)
+        if (!ctx_weapon[c] && id == 0xA && (pc == 0x55b2d || pc == 0x55880) && sscanf(rest, " %lx -> %lx", &a0, &r) == 2 && a0 == 6) {
             f32 fv;
             u32 u = (u32)r;
             memcpy(&fv, &u, sizeof fv);
@@ -347,7 +357,23 @@ static void load_draws(const char *trace)
             s_draws[s_ndraws++] = (TracedDraw){ (u32)t, 264, 4, 0, (u32)r };
             continue;
         }
-        if (id == 0xA && sscanf(rest, " %lx -> %lx", &a0, &r) == 2 && a0 == 6) {
+        // Villager's felled tree: its wood's count (sys 0x21 0x3F0, the game's code's: oracle point rng.wood_count) and its MSC's two-argument draws
+        // (sysA(6, range): the draw is the answer over the range; claim sm4sh.murabito.wood)
+        if (ctx_kind[c] == 142 && id == 0x21 && sscanf(rest, " %lx -> %lx", &a0, &r) == 2 && a0 == 0x3f0) {
+            if (s_ndraws == cap) {
+                cap = cap ? cap * 2 : 64;
+                s_draws = realloc(s_draws, cap * sizeof *s_draws);
+            }
+            s_draws[s_ndraws++] = (TracedDraw){ (u32)t, 142, 6, 0, (u32)r };
+            continue;
+        }
+        if (ctx_kind[c] == 142 && id == 0xA && sscanf(rest, " %lx %lx -> %lx", &a0, &a1, &r) == 3 && a0 == 6) {
+            f32 fv, fr;
+            u32 u = (u32)r, ua = (u32)a1;
+            memcpy(&fv, &u, sizeof fv);
+            memcpy(&fr, &ua, sizeof fr);
+            type = 1, val = fr > 0.0F ? (u32)(fv / fr * 16777216.0F) : 0u;
+        } else if (id == 0xA && sscanf(rest, " %lx -> %lx", &a0, &r) == 2 && a0 == 6) {
             f32 fv;
             u32 u = (u32)r;
             memcpy(&fv, &u, sizeof fv);
@@ -434,8 +460,29 @@ static bool oracle_item_spawn(u32 tick, ItemSpawnFeed *o)
     return true;
 }
 
+// R.O.B.'s spinning Gyro's wander (oracle point gyro.wander; sm4sh_art_gyro.c): the traced Gyro's (kind 117, spinning: state 4) step in x this tick, so
+// the game's own back-and-forth (a native draw: divergence sm4sh.robot.gyro-wander) is the trace's; not answered off the spin
+static bool oracle_gyro_wander(u32 tick, f32 *o)
+{
+    const Json *its = (long)tick < s_ntrace && s_trace[tick] ? json_get(s_trace[tick], "items") : NULL;
+    const Json *prev = tick > 0 && (long)tick - 1 < s_ntrace && s_trace[tick - 1] ? json_get(s_trace[tick - 1], "items") : NULL;
+    for (int i = 0; its && prev && i < its->nkids; i++) {
+        const Json *it = &its->kids[i];
+        if ((s32)json_num(json_get(it, "kind"), -1) != 117) continue;
+        const s32 id = (s32)json_num(json_get(it, "id"), -1);
+        for (int k = 0; k < prev->nkids; k++) {
+            const Json *pv = &prev->kids[k];
+            if ((s32)json_num(json_get(pv, "id"), -2) != id || (s32)json_num(json_get(pv, "state"), -1) != 4) continue;
+            *o = jvec3(json_get(it, "pos")).x - jvec3(json_get(pv, "pos")).x;
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool oracle_get(OracleSource *src, s32 entity, const char *point, u32 tick, void *out, size_t size)
 {
+    if (!strcmp(point, "gyro.wander") && size == sizeof(f32)) return oracle_gyro_wander(tick, out);
     if (!strcmp(point, "item.spawn") && size == sizeof(ItemSpawnFeed)) return oracle_item_spawn(tick, out);
     World *w = src->user;
     if (entity < 0) return false;
@@ -445,6 +492,7 @@ static bool oracle_get(OracleSource *src, s32 entity, const char *point, u32 tic
     if (!strcmp(point, "rng.msc_randf") && size == sizeof(u32)) return oracle_draw(w, entity, tick, 1, out);
     if (!strcmp(point, "rng.msc_rand") && size == sizeof(u32)) return oracle_draw(w, entity, tick, 2, out);
     if (!strcmp(point, "rng.gunman_kind") && size == sizeof(u32)) return oracle_draw(w, entity, tick, 4, out);
+    if (!strcmp(point, "rng.wood_count") && size == sizeof(u32)) return oracle_draw(w, entity, tick, 6, out);
     if (!strcmp(point, "rng.dead_up") && size == sizeof(u32)) return oracle_draw(w, entity, tick, 3, out);
     if (!strcmp(point, "rng.slip_damage") && size == sizeof(u32)) return oracle_slip(w, entity, tick, out);
     if (strcmp(point, "collide") || !s_feed_collide || size != sizeof(Sm4shCollOracle)) return false;
@@ -491,7 +539,7 @@ static void prepare(Sim *s, long t, void *user)
     w->tick = (u32)t;
     for (s32 i = 0; i < w->nentities; i++) {
         Entity *e = &w->entities[i];
-        if (e->kind != SM_KIND_FIGHTER) continue;
+        if (e->kind != SM_KIND_FIGHTER || e->fighter.role == SM_BODY_COMPANION) continue;   // (a companion has no pad and no traced row of its own)
         int p = e->fighter.port;
         Sm4shExt *x = sm4sh_ext(e);
         // the entrance begins on its record with motion frame 0 and status frame 0
@@ -798,7 +846,7 @@ static void write_tick(const Sim *s, long t, FILE *out, void *user)
     fputs(",\"fighters\":[", out);
     int n = 0;
     for (s32 i = 0; i < w->nentities; i++) {
-        if (w->entities[i].kind != SM_KIND_FIGHTER) continue;
+        if (w->entities[i].kind != SM_KIND_FIGHTER || w->entities[i].fighter.role == SM_BODY_COMPANION) continue;   // (the Luma is an item of the trace)
         if (n++) fputc(',', out);
         entity_game(w, &w->entities[i])->trace_fighter(w, &w->entities[i], out);
     }
@@ -839,7 +887,7 @@ static void sim_events(void *user, const SimEvent *ev)
 static void sfx_emit(void *user, const SimEvent *ev)
 {
     (void)user;
-    if (ev->kind < S4_EV_SE || ev->kind > S4_EV_HIT_SE) return;
+    if (ev->kind < S4_EV_SE || ev->kind > S4_EV_COMMON_SE) return;
     long t = (long)(s32)ev->tick;
     for (int i = s_nsfx - 1; i >= 0 && s_sfx[i].tick >= t; i--)
         if (s_sfx[i].tick == t && s_sfx[i].ev.entity == ev->entity && s_sfx[i].ev.seq == ev->seq) {
@@ -851,6 +899,10 @@ static void sfx_emit(void *user, const SimEvent *ev)
     const World *w = &s_sfx_sim->world;
     s32 port = ev->entity >= 0 && ev->entity < w->nentities && w->entities[ev->entity].kind == SM_KIND_FIGHTER
                    ? w->entities[ev->entity].fighter.port : -1;
+    if (port < 0 && ev->entity >= 0 && ev->entity < w->nentities && sm4sh_is_weapon(&w->entities[ev->entity])) {   // (a weapon's: its owner's port, as the game's sound log names it)
+        const Entity *ow = article_owner((World *)w, &w->entities[ev->entity]);
+        if (ow && ow->kind == SM_KIND_FIGHTER) port = ow->fighter.port;
+    }
     s_sfx[s_nsfx] = (SfxRec){ t, port, *ev, "", { 0 } };
     au_cause_from_world(&s_sfx_sim->world, ev, &s_sfx[s_nsfx].why);   // (what started it, for the sounds\' labels: au_label.h)
     // a weapon's sound (its sound script): "<owner>/<weapon folder>"
@@ -859,6 +911,9 @@ static void sfx_emit(void *user, const SimEvent *ev)
         const Sm4shWeaponDef *wd = sm4sh_weapon_def(w, we);
         const CharData *oc = world_char(w, sm4sh_cwext(we)->chr);
         if (wd && oc) snprintf(s_sfx[s_nsfx].wpn, sizeof s_sfx[s_nsfx].wpn, "%s/%s", oc->name, wd->name);
+        // (its owner's port, as the game's sound log names a weapon's calls: tools/sm4sh_sndcmp.py matches them by it)
+        for (int p = 0; oc && s_sfx[s_nsfx].port < 0 && p < NPORTS; p++)
+            if (s_name[p][0] && !strcmp(s_name[p], oc->name)) s_sfx[s_nsfx].port = p;
     }
     s_nsfx++;
 }
@@ -895,6 +950,8 @@ static FxInst sfx_inst(const SfxRec *r)
     return fi;
 }
 
+static bool s_wav_no_music;   // --wav-no-music: the sounds without the stage's song (tools/sm4sh_sndcmp.py)
+static const char *s_sfx_names;   // --sfx-names ID,ID,...: also a "name" row per id in --sfx-out (the game's ids, for tools/sm4sh_sndcmp.py)
 static bool s_wav_weapons;   // --wav-weapons: no music, only the weapons' sounds (and the fighters' plays of the same sound within 3 ticks)
 
 static bool wav_keep(int k)
@@ -923,7 +980,7 @@ static void write_wav(const char *path, long ticks)
     au_label_set_source(label_src, NULL);
     AuSetup st;
     sfx_setup(&st);
-    if (s_wav_weapons) st.music = false;
+    if (s_wav_weapons || s_wav_no_music) st.music = false;
     static AuMixer mix;
     au_mix_init(&mix);
     Sm4shAudio *sa = sm4sh_audio_create(&mix, &st);
@@ -974,7 +1031,7 @@ static void write_sfx(const char *path)
     au_mix_init(&mix);
     Sm4shAudio *sa = sm4sh_audio_create(&mix, &st);
     qsort(s_sfx, (size_t)s_nsfx, sizeof *s_sfx, cmp_sfx);
-    u32 counts[4] = { 0 };
+    u32 counts[5] = { 0 };
     for (int i = 0; i < s_nsfx; i++) {
         const SfxRec *r = &s_sfx[i];
         const u32 *a = r->ev.args;
@@ -993,15 +1050,32 @@ static void write_sfx(const char *path)
             fprintf(f, ",\"type\":\"stop\",\"id\":\"0x%08x\",\"flags\":%u}\n", a[0], a[1]);
         } else if (r->ev.kind == S4_EV_SE_INHIBIT) {
             fprintf(f, ",\"type\":\"inhibit\",\"id\":\"0x%08x\",\"frames\":%u}\n", a[0], a[1]);
-        } else {
+        } else if (r->ev.kind == S4_EV_HIT_SE) {
             const char *nm = "";
             u32 id = sm4sh_audio_hit_sound(sa, a[0], a[1]);
             if (id != 0xFFFFFFFFu) sm4sh_audio_sound(sa, id, &nm);
-            fprintf(f, ",\"type\":\"hit\",\"sfx\":%u,\"level\":%u,\"attacker\":%d,\"name\":\"%s\"}\n", a[0], a[1], (s32)a[2], nm);
+            fprintf(f, ",\"type\":\"hit\",\"sfx\":%u,\"level\":%u,\"attacker\":%d,\"id\":\"0x%08x\",\"name\":\"%s\"}\n", a[0], a[1], (s32)a[2], id, nm);
+        } else {   // S4_EV_COMMON_SE (sm4sh_audio.c spawn: the clank's tone, the KO voice's pick)
+            const char *nm = "";
+            u32 id = 0xFFFFFFFFu;
+            if (a[0] == S4_COMMON_KO_VOICE && r->ev.nargs >= 3) id = sm4sh_audio_ko_voice(sa, (s32)a[2], a[1]);
+            if (id != 0xFFFFFFFFu) sm4sh_audio_sound(sa, id, &nm);
+            else if (a[0] == S4_COMMON_CLANK) nm = "snd_se_common_Sousatu";
+            fprintf(f, ",\"type\":\"common\",\"what\":%u,\"id\":\"0x%08x\",\"name\":\"%s\"}\n", a[0], id, nm);
         }
     }
-    fprintf(stderr, "sm4shsim: %d sound events: %u play, %u stop, %u inhibit, %u hit\n", s_nsfx, counts[0], counts[1], counts[2],
-            counts[3]);
+    for (const char *q = s_sfx_names; q && *q;) {   // --sfx-names
+        char *e;
+        u32 id = (u32)strtoul(q, &e, 0);
+        if (e == q) break;
+        const char *nm = "";
+        const AuPcm *p = id >> 31 ? NULL : sm4sh_audio_sound(sa, id, &nm);
+        fprintf(f, "{\"type\":\"name\",\"id\":\"0x%08x\",\"name\":\"%s\",\"frames\":%u,\"loop\":%u}\n", id, nm ? nm : "", p ? p->frames : 0,
+                p ? p->loop : 0);
+        q = *e == ',' ? e + 1 : e;
+    }
+    fprintf(stderr, "sm4shsim: %d sound events: %u play, %u stop, %u inhibit, %u hit, %u common\n", s_nsfx, counts[0], counts[1], counts[2],
+            counts[3], counts[4]);
     sm4sh_audio_destroy(sa);
     fclose(f);
 }
@@ -1022,6 +1096,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sfx-out") && i + 1 < argc) sfx_out = argv[++i];
         else if (!strcmp(argv[i], "--wav-out") && i + 1 < argc) wav_out = argv[++i];
         else if (!strcmp(argv[i], "--wav-weapons")) s_wav_weapons = true;
+        else if (!strcmp(argv[i], "--wav-no-music")) s_wav_no_music = true;
+        else if (!strcmp(argv[i], "--sfx-names") && i + 1 < argc) s_sfx_names = argv[++i];
         else if (!strcmp(argv[i], "--fx-out") && i + 1 < argc) fx_out = argv[++i];
         else if (!strcmp(argv[i], "--fx-sweep") && i + 1 < argc) fx_sweep = argv[++i];
 #ifdef SM4SHSIM_FX
@@ -1035,7 +1111,7 @@ int main(int argc, char **argv)
             else if (!strcmp(argv[i], "hits")) s_feed_hits = true;
         }
         else if (harness_arg(&ho, argc, argv, &i)) continue;
-        else die("usage: sm4shsim [--img IMG] --inputs SCRIPT --trace EXPECTED [--feed collide|hits]... [--out OUT] [--ticks N] [--msc-trace FILE] [--msc-profile] [--sfx-out FILE] [--wav-out FILE] [--entry-weapons] " HARNESS_USAGE);
+        else die("usage: sm4shsim [--img IMG] --inputs SCRIPT --trace EXPECTED [--feed collide|hits]... [--out OUT] [--ticks N] [--msc-trace FILE] [--msc-profile] [--sfx-out FILE [--sfx-names ID,..]] [--wav-out FILE [--wav-no-music]] [--entry-weapons] " HARNESS_USAGE);
     }
     if (!inputs || !trace) die("--inputs and --trace are required");
     s_feed_entry |= ho.world_feed != NULL;
@@ -1063,6 +1139,24 @@ int main(int argc, char **argv)
         s_chr[port] = (CharId)id;
         nfighters++;
     }
+    // `bodies`: the players' other bodies (Rosalina's Luma, sm4sh_bodies), loaded as the app loads them ("rosetta/tico")
+    static CharId s_body_chr[NPORTS];
+    static bool s_has_body[NPORTS];
+    for (int port = 0; s_bodies && port < NPORTS; port++) {
+        if (!s_name[port][0]) continue;
+        s32 kind = -1;
+        for (s32 k = 0; k < SM4SH_NKINDS_V117; k++)
+            if (!strcmp(kSm4shKindNamesV117[k], s_name[port])) kind = k;
+        SmBodySpec b[SM_PLAYER_BODIES];
+        if (kind < 0 || !sm4sh_bodies(kind, b, SM_PLAYER_BODIES - 1)) continue;
+        char bn[48];
+        snprintf(bn, sizeof bn, "%s/tico", s_name[port]);
+        s32 id = sm4sh_match_add_char(assets, bn);
+        if (id < 0) die("a body's fighter could not be loaded");
+        s_body_chr[port] = (CharId)id;
+        s_has_body[port] = true;
+        nfighters++;
+    }
     if (sm4sh_match_set_stage(assets, s_stage, err, sizeof err)) die(err);
     sm4sh_match_end(assets);
 
@@ -1080,8 +1174,12 @@ int main(int argc, char **argv)
         if (!f0) die("a scripted fighter is missing from the trace's first record");
         Vec3 pos = jvec3(json_get(f0, "pos"));
         s32 facing = json_num(json_get(f0, "facing"), 1) < 0 ? -1 : 1;
-        if (!sm4sh_spawn_created(w, s_chr[port], port, pos, facing)) die("fighter not supported");
+        Entity *fe = sm4sh_spawn_created(w, s_chr[port], port, pos, facing);
+        if (!fe) die("fighter not supported");
+        if (s_bodies) player_add_body(w, fe, SM_BODY_LEADER);
     }
+    for (int port = 0; s_bodies && port < NPORTS; port++)   // (after every player's first, as sim_start_match makes them)
+        if (s_has_body[port] && !sim_add_body(&sim, port, s_body_chr[port], SM_BODY_COMPANION)) die("a body could not be spawned");
 
     // Weapons the match's entrance makes (Fox's Arwing) aren't simulated but take spawn numbers: the trace's
     // items first seen before GO (the probe numbers every weapon it sees; probes/TRACE.md §2.2)

@@ -224,9 +224,9 @@ static int cmd_clip(Ctx *c, const char *name, const char *motion, const char *jo
     const Clip *cl = k >= 0 ? sm4sh_fighter_clip(&f, (u32)k, &ci) : NULL;
     if (!cl) { fprintf(stderr, "sm4shtool: %s has no animation for %s\n", name, motion); sm4sh_fighter_free(&f); return 1; }
     const Sm4shMotion *m = &f.motions.m[k];
-    printf("%s motion 0x%X %s -> %s (%s): %u frames, end frame %.0f, %s, %u nodes (%u mapped, %u unmapped, %u bad), frame size %u\n",
+    printf("%s motion 0x%X %s -> %s (%s): %u frames, end frame %.0f, %s, %u nodes (%u mapped, %u unmapped, %u bad), frame size %u, OMO flags %08X\n",
            f.name, k, m->name, m->anim, m->omo->name, ci.frames, cl->length, cl->loops ? "loops" : "no loop", ci.nodes,
-           ci.mapped, ci.unmapped, ci.bad, ci.frame_size);
+           ci.mapped, ci.unmapped, ci.bad, ci.frame_size, ci.flags);
     printf("  formats: trans 08/20/04 %u/%u/%u, rot 50/60/70/A0 %u/%u/%u/%u, scale const/interp %u/%u; %u tracks; root %s\n",
            ci.fmt_trans[0], ci.fmt_trans[1], ci.fmt_trans[2], ci.fmt_rot[0], ci.fmt_rot[1], ci.fmt_rot[2], ci.fmt_rot[3],
            ci.fmt_scale[0], ci.fmt_scale[1], cl->ntracks, ci.root_moves ? "moves" : "static");
@@ -252,11 +252,13 @@ static int cmd_aclip(Ctx *c, const char *name, const char *article, const char *
     char path[256];
     u32 vn = 0, pn = 0;
     // (an effect model's folder, "fighter/fox/effect/fox/model/EffFoxBlasterBullet" with ARTICLE "-": its model.vbn and its one model.omo)
-    const bool folder = !strcmp(article, "-");
-    if (folder) snprintf(path, sizeof path, "%s/model.vbn", name);
+    // (ARTICLE "cam": a camera motion folder, "motion/camera/quake_camera/m": its camera_motion.vbn and .omo)
+    const bool cam = !strcmp(article, "cam"), folder = cam || !strcmp(article, "-");
+    const char *base = cam ? "camera_motion" : "model";
+    if (folder) snprintf(path, sizeof path, "%s/%s.vbn", name, base);
     else snprintf(path, sizeof path, "fighter/%s/model/%s/c00/model.vbn", name, article);
     u8 *vb = sm4sh_fs_read(c->fs, path, &vn);
-    if (folder) snprintf(path, sizeof path, "%s/model.omo", name);
+    if (folder) snprintf(path, sizeof path, "%s/%s.omo", name, base);
     else snprintf(path, sizeof path, "fighter/%s/motion/%s/main.pac", name, article);
     u8 *pb = sm4sh_fs_read(c->fs, path, &pn);
     Sm4shSkeleton sk;

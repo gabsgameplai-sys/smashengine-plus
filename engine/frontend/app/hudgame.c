@@ -187,6 +187,32 @@ static bool fighter_box(const World *w, const struct HudView *v, s32 i, f32 out[
     return out[2] > v->ui_x0 && out[0] < v->ui_x1 && out[3] > v->ui_y0 && out[1] < v->ui_y1;
 }
 
+// The player tag's head point (hudgame.h): `over` game units above the top of the fighter's head, its highest placed head hurtbox
+// (a capsule's world ends plus its radius; any hurtbox without a head one, the collision diamond's top without any), on the drawn (interpolated) position,
+// through the match camera at z 0.
+Vec2 hudgame_head_point(const World *w, const struct HudView *v, const Entity *e, f32 over)
+{
+    const GameModule *gm = entity_game(w, e);
+    const f32 s = gm && gm->unit_scale > 0.0F ? gm->unit_scale : 1.0F;
+    const Vec2 p = debug_entity_pos(w, v->prev, v->alpha, (s32)(e - w->entities));
+    // the head's capsules (placement 2: the high zone, the head's) when it has any, else all of them: a raised arm doesn't lift the tag
+    f32 top = -1e30F;
+    const Hits *h = &e->hit;
+    for (int pass = 0; pass < 2 && top < -1e29F; pass++)
+        for (u32 k = 0; k < h->body.nhurt && k < SM_HURTBOXES; k++) {
+            const Hurtbox *hu = &h->hurt[k];
+            if (hu->state == SM_HURT_NONE || hu->shape != SM_SHAPE_CAPSULE || (pass == 0 && hu->placement != 2) ||
+                (hu->wa.x == 0.0F && hu->wa.y == 0.0F && hu->wb.x == 0.0F && hu->wb.y == 0.0F))
+                continue;
+            const f32 t = fmaxf(hu->wa.y, hu->wb.y) + hu->radius - e->posture.pos.y;
+            if (fabsf(hu->wa.x - e->posture.pos.x) > 60.0F || t > 60.0F) continue;   // (not his body: fighter_box's reach)
+            top = fmaxf(top, t);
+        }
+    if (top < -1e29F) top = e->coll.diamond.top;
+    const Vec2 q = { p.x, p.y + (top + over) * s };
+    return v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
+}
+
 static f32 s_dbg_fbox[16][4];   // (SM_HUD_FADE_DBG: the boxes drawn)
 static s32 s_dbg_nf;
 

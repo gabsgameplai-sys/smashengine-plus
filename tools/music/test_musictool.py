@@ -485,16 +485,19 @@ class PoolTest(unittest.TestCase):
         n = len(d['playlist'])
         for s in d['stages']:
             game = [c for c in s['candidates'] if c['kind'] in ('game', 'own')]
-            play = [c for c in s['candidates'] if c['kind'] not in ('game', 'own')]
+            picks = [c for c in s['candidates'] if c['kind'] == 'pick']
+            play = [c for c in s['candidates'] if c['kind'] not in ('game', 'own', 'pick')]
             self.assertEqual(len(play), n, '%s:%s: the playlist at night' % (s['game'], s['id']))
             self.assertEqual(s['candidates'][:len(game)], game, 'the game\'s first')
+            self.assertTrue(all(c['ref'].startswith(s['game'] + ':') for c in picks), 'the stage\'s own game\'s picks only')
             shares = [c['share'] for c in game]
             for mode in ('day', 'night'):
-                want = musicpool.chances(shares, n, mode == 'night')
-                got = [c[mode + '_ppm'] for c in game] + ([c['night_ppm'] for c in play] if mode == 'night' else [])
+                want = musicpool.chances(shares, n, mode == 'night', len(picks))
+                got = [c[mode + '_ppm'] for c in game] + [c[mode + '_ppm'] for c in (play if mode == 'night' else picks)]
                 self.assertEqual(got, want, '%s:%s %s' % (s['game'], s['id'], mode))
                 self.assertTrue(999000 <= sum(got) <= 1000000)
             self.assertTrue(all(c['day_ppm'] == 0 for c in play), 'no playlist song by day')
+            self.assertTrue(all(c['night_ppm'] == 0 for c in picks), 'no picked track at night')
 
     def test_matches_engine(self):
         d = self.pool()
@@ -503,18 +506,25 @@ class PoolTest(unittest.TestCase):
             self.skipTest('no Melee Battlefield on offer here')
         self.assertEqual(d['playlist'], [])
         self.check_engine(d)
-        # an empty playlist: the game's alone, day and night (Melee's 88 / 12; the songs' old `stages` mean nothing)
-        refs = [(c['kind'], c['ref'], c['share'], c['day_ppm'], c['night_ppm']) for c in bf[0]['candidates']]
-        self.assertEqual(sorted(refs), [('game', 'hyaku', 120, 120000, 120000), ('game', 'sp_zako', 880, 880000, 880000)])
+        # an empty playlist: the game's alone at night (Melee's 88 / 12; the songs' old `stages` mean nothing); by day half of it,
+        # the other half Melee's picked tracks (data/picks.toml [melee].tracks), each as likely
+        with open(os.path.join(musictool.REPO, 'data', 'picks.toml'), 'rb') as f:
+            mpicks = ['melee:' + t for t in tomllib.load(f)['melee']['tracks']]
+        cands = bf[0]['candidates']
+        refs = [(c['kind'], c['ref'], c['share'], c['day_ppm'], c['night_ppm']) for c in cands if c['kind'] == 'game']
+        self.assertEqual(sorted(refs), [('game', 'hyaku', 120, 60000, 120000), ('game', 'sp_zako', 880, 440000, 880000)])
+        self.assertEqual([c['ref'] for c in cands if c['kind'] == 'pick'], mpicks)
+        self.assertTrue(all(c['day_ppm'] == 500000 // len(mpicks) for c in cands if c['kind'] == 'pick'))
         self.c.put_playlist({'night': ['gamma', 'alpha']})
         d = self.pool()
         self.assertEqual(d['playlist'], ['song:gamma', 'song:alpha'])
         self.assertEqual(d['night'], ['gamma', 'alpha'])
         self.check_engine(d)
         bf = [s for s in d['stages'] if (s['game'], s['id']) == ('melee', 'battle')][0]
-        night = {c['ref']: c['night_ppm'] for c in bf['candidates']}
+        night = {c['ref']: c['night_ppm'] for c in bf['candidates'] if c['kind'] != 'pick'}
         self.assertEqual(night, {'sp_zako': 440000, 'hyaku': 60000, 'song:gamma': 250000, 'song:alpha': 250000})
-        self.assertEqual({c['ref']: c['day_ppm'] for c in bf['candidates']}, {'sp_zako': 880000, 'hyaku': 120000, 'song:gamma': 0, 'song:alpha': 0})
+        day = {c['ref']: c['day_ppm'] for c in bf['candidates'] if c['kind'] != 'pick'}
+        self.assertEqual(day, {'sp_zako': 440000, 'hyaku': 60000, 'song:gamma': 0, 'song:alpha': 0})
 
     def test_one_pool_and_weird_stages(self):
         """No theme to choose (every normal theme draws alike), and the weird themes' set stages apart, read from the shipped
@@ -523,8 +533,9 @@ class PoolTest(unittest.TestCase):
         self.assertNotIn('themes', d)
         weird = {w['folder']: w for w in d['weird']}
         shipped = {}
-        for folder in musictool.Content.scan_themes(musictool.SAMPLES):
-            with open(os.path.join(musictool.SAMPLES, folder, 'theme.toml'), 'rb') as f:
+        for folder in sorted(set(musictool.Content.scan_themes(musictool.SAMPLES)) | set(musictool.Content.scan_themes(musictool.SAMPLES_NIGHT))):   # (data/themes' and the night pack's)
+            base = musictool.SAMPLES if os.path.isdir(os.path.join(musictool.SAMPLES, folder)) else musictool.SAMPLES_NIGHT
+            with open(os.path.join(base, folder, 'theme.toml'), 'rb') as f:
                 t = tomllib.load(f)
             if t.get('stage') and t.get('music'):
                 shipped[musictool.SAMPLE + folder] = t

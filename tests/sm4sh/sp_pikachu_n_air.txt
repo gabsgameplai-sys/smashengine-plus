@@ -1,0 +1,13 @@
+# Pikachu's Thunder Jolt in the air: a full hop at 400, B at 412 on the way up (the ball's arc down to the floor, then along it;
+# Pikachu's fall through the move). R6-S4-FOXPIKA: the 2026-12-28 playtest's "special has no gravity".
+#   Cemu 1.1.7: probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_pikachu_n_air.txt out.jsonl --ticks 640
+# --ticks 640
+fighters pikachu fox
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+410 0 - 0 0
+412 0 B 0 0
+414 0 - 0 0

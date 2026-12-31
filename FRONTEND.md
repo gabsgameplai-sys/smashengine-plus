@@ -305,12 +305,13 @@ Models come from per-game importers (§3.5).
 
 ### 3.5 Rendering
 
-- **Debug shapes** (F4, a local setting) draw through `ddraw` in canonical units (`GameModule.unit_scale`): stage
-  lines coloured by kind and flags, blast zones and the camera rect, the collision diamond and ledge probe, the
-  skeleton (`GameModule.bones`), hurtboxes, swept hitboxes, grab boxes and shields, articles in the owner's port
-  colour. Over the models, or the whole picture when a match has no models.
+- **The hitbox display** (F4 or SETTINGS > VIDEO > SHOW HITBOXES, a local setting, `debug_shapes`; every build):
+  see "The hitbox display" below. With the developer keys (§5.20) the debug lines come with it: stage lines coloured
+  by kind and flags, blast zones and the camera rect, the collision diamond and ledge probe, the skeleton
+  (`GameModule.bones`), articles in the owner's port colour (the DEBUG tab's layers). All through `ddraw` in canonical
+  units (`GameModule.unit_scale`), over the models, or the whole picture when a match has no models.
 - **The camera:** each game's match camera where it is built (Melee's, Brawl's controller for Brawl, Smash 4 and
-  Ultimate stages, SSB64's), else a follow-all debug framing; F7 toggles the game camera locally, `--debug-camera`
+  Ultimate stages, SSB64's), else a follow-all debug framing; F7 (a developer key, §5.20) toggles the game camera locally, `--debug-camera`
   forces the debug one. The camera's smoothing is presentation state outside the session: stepped once per
   displayed tick after the session advanced, never inside a resim, so a rollback's correction is absorbed by the
   smoothing instead of making the view jump.
@@ -455,7 +456,8 @@ A run that only makes pictures never shows a window or takes the keyboard focus:
   `$SM_MIP_DUMP=DIR` writes the levels as PNGs.
 - **Comparison hooks** (presentation only): `$SM_SHOT_IDLE` (a `--quick` screenshot's scripted inputs off),
   `$SM_NO_HUD`, `$SM_MATCH_CAMERA="ex,ey,ez,ax,ay,az,fovy"` (a fixed camera), `$SM_FIGHTERS_ONLY` (a mask of the
-  fighters), `$SM_GFX_GAIN` (the Smash 4 / Ultimate stage lighting's gains).
+  fighters), `$SM_GFX_GAIN` (the Smash 4 / Ultimate stage lighting's gains), `$SM_ULT_NO_HUDNAMES` (Ultimate's HUD names
+  without the captured pictures: every name in the fallback face, as a player without the capture sees them).
 - **The emulators** (`tools/emu_match.py --headless`, `tools/emu_bg.py`) run as background apps that never take
   focus.
 
@@ -465,6 +467,26 @@ A run that only makes pictures never shows a window or takes the keyboard focus:
   where it was lost (claims `sm4sh.camera.*`). Another game's fighter gets matchcam.c's generic subject
   (`foreign_subjects`); `xgame_camera` checks every host. Presentation only. Divergences in
   research/sm4sh/divergences.toml `sm4sh.camera.*`.
+
+#### The hitbox display
+
+F4 (everyone's key) or SETTINGS > VIDEO > SHOW HITBOXES flips `debug_shapes` (settings.ini; `--debug-shapes` starts with it on).
+While it is on, every match and replay shows the boxes the sims test, in the common training-mode look
+(`debug_world.c debug_draw_boxes`, `ddraw_fill_capsule` / `ddraw_fill_poly`): a see-through fill inside a thin brighter outline
+(1.5 px at 720p, scaled with the frame's height: 3 px at 4K), drawn over the models without a depth test, so nothing z-fights or
+flickers, in three layers:
+- the fighters' hurtboxes: yellow; green while invincible, blue while intangible (the box's, the body's or the timer's state, the
+  strongest), white while the fighter's armour is up (`GameModule.armoured`: Melee's knockback and Stone armour, Brawl's PSA
+  armour, Smash 4's Set_Armor / Focus / Bat Within, Ultimate's no-reaction modes; SSB64 has none). SSB64's joint-space boxes
+  are drawn as their eight corners through the joint's matrix (`GameModule.bone_mats`), the others as their capsules;
+- the shields as their bubbles in the player's colour, reflectors (teal) and absorbers (pink) while they are up;
+- every entity's hitboxes over them: the fighters', projectiles', items' and stage hazards', reds and oranges by slot, grab
+  boxes purple, a swept hitbox's volume since the last tick faint behind its sphere.
+The game camera, the debug framing and the off-screen magnifier's bubbles (`MagnifyView.boxes`) all show them. A badge,
+`HITBOXES ON` with the `F4` key cap (`hud_hitbox_badge`), holds the top right in the theme's palette (`shell_colors`) on its own
+panel, whatever the HUD setting, with nothing beside it in a player's run (with the developer keys the key hint moves left of it). Presentation only: the sims' own positions this tick moved by the
+root's interpolation, read and never changed; nothing synced. Not drawn: ledge-grab boxes (the games keep a probe point, not a
+box). Captures with `--debug-shapes` (and `SM_DEV_KEYS=0` in a developer build for a player's look).
 
 ### 3.6 Unified portraits and character renders
 
@@ -579,8 +601,8 @@ fail, and every harness has a negative control (§1.7). The entries say what eac
 - **M0 — Rollback-ready World.** Handles instead of pointers (§2.2 #1), the oracle in a step context, the
   `MatchAssets` preload (§2.2 #2), the rollback contract in ARCHITECTURE, and a resim-injection run of the trace
   suites (§3.3).
-- **M1 — Local play.** The SDL3 app, debug shapes, `PadFrame` from keyboard or pad. The ImGui inspector with F2
-  rewind through the ring (local play only) and F5 pause / F6 step. Its focus camera (the inspector's "focus camera"
+- **M1 — Local play.** The SDL3 app, debug shapes, `PadFrame` from keyboard or pad. The ImGui inspector (F3) with F2
+  rewind through the ring (local play only) and F5 pause / F6 step (developer keys since 2026-12-28, §5.20). Its focus camera (the inspector's "focus camera"
   section, or `--focus-cam PORT[:LON[:LAT[:DIST]]]`) puts a local perspective camera on one fighter in any game:
   longitude and latitude orbit it, distance and aim height are in the fighter's heights; right-drag orbits, the
   wheel zooms. Presentation only.
@@ -731,6 +753,33 @@ produce it. The origin is the first report after a controller is plugged in; X+Y
   1.5 s, SDL's driver takes over (logged); the GAMECUBE ADAPTER setting is in the DEBUG tab (shown by the INTERFACE > DEBUG MODE toggle; on by default in developer builds).
 - Tests: `frontend_gcpad` (raw report → PadFrame per game; with Melee's data: the light shield's threshold, no air
   dodge without the click, a wavedash from raw bytes).
+- **The input log** (`--input-log` or `SM_INPUT_LOG=1`; `engine/frontend/inputlog.[ch]`, written by gcadapter.c, input.c and
+  main.c into the run's log, so SEND REPORT carries it; the player's steps: the Windows README's "Controller trouble"). Three
+  kinds of line, each when what it shows changes: an adapter port's nine report bytes as sent plus the `PADStatus` gcpad.c made
+  of them; each player's pad from its device before the controls layout and after it (for an SDL gamepad also the SDL buttons
+  and trigger axes it was read from); and in a match each fighter's `InputRaw` as its game read it that tick. With it on, the
+  log also says what SDL's hid list shows (057e:0337, and PC-mode adapters, which the direct reader doesn't read). Every
+  SDL gamepad's vendor:product, type and mapping string are logged when it connects, log or not. The DEVICE page shows the
+  port's bytes too (BYTES).
+- **Not bugs that look like swaps** (EXT1228's "Z read as L and R"): the games themselves read Z as more than a grab. Melee
+  turns Z into L/R at `z_press_analog_value` plus A (`melee_game.c` input_latch, `Fighter_procInput`); Brawl's Z is
+  attack + guard (`brawl_game.c`, `ipPadConfig::setupPadStatusGc`); Smash 4's and Ultimate's are guard + catch while held
+  (`sm4sh_pad_buttons`, `ult_pad_buttons`, claim `ult.input.buttons`), so holding Z shields and Z in the air is a guard
+  press; SSB64's GameCube layout reads L/R as the N64 Z (shield) and Z as its R (grab).
+- **Known limits** (the EXT-ADAPTER review, 2026-12-28; none of them misreads a bit of the official adapter's report, which
+  `frontend_gcpad` checks bit by bit on all four ports):
+  - While the direct reader is on, `SDL_HINT_JOYSTICK_HIDAPI_GAMECUBE=0` also turns off SDL's driver for adapters in PC mode
+    (DragonRise/EVORETRO 0079:1843/1844/1846), which the direct reader doesn't read: such an adapter falls to SDL's generic
+    joystick support and its database mapping (no trigger clicks; on some systems no input at all, since SDL's driver sends
+    the command that starts their reports). Workaround: the adapter's switch on Wii U, or GAMECUBE ADAPTER: SYSTEM DRIVER.
+    A fix would keep SDL's driver on and hide only 057e:0337 from it (`SDL_HINT_JOYSTICK_BLACKLIST_DEVICES`), which needs a
+    runtime hand-over that can't be checked without the hardware.
+  - The Linux build's SDL has no libusb (tools/linux/build.sh), and SDL's hid layer leaves 057e:0337 to libusb alone
+    (`SDL_hidapi.c` RequiresLibUSB), so neither the direct reader nor SDL's driver sees the official adapter there.
+  - Only the first adapter found is read directly; a second one's ports go unread while the reader is on.
+  - SDL gamepads' trigger clicks (misc3 / misc4) are taken from any GameCube-type pad whose mapping has them (the adapter
+    under SDL's driver, a PC-mode adapter, the Switch 2's GameCube controller), not from the Wii U adapter's vendor:product
+    (whose mapping might lack them: Melee would never see a click), since 2026-12-28.
 
 **Latency.** The loop polls input right after the display's flip, ticks, renders and swaps, so the newest tick is always
 on screen, like a console.
@@ -783,6 +832,12 @@ differently.
   60% then 50%. The scene is drawn into a smaller target and scaled into the window before the HUD, which stays at full
   size (gl only; some full-screen effects always draw at full size). HIGH starts every game at level 0, MEDIUM at 2,
   LOW at 4; the select screen's prefetch follows the tier (off on LOW).
+- *Lighter menus on LOW.* When the menus' level is LOW's start level or below (`PerfKnobs.menu_lite`), the select and
+  stage screens leave out the pop-out pictures' soft drop shadow, and a preset backdrop (`css/bg.h`) redraws its
+  flames, 3D scene and bloom every other frame (the grade, grain included, still runs every frame) with its scene at
+  no more than the window's resolution (on GL drawn at half the window's size and scaled up); the shell's flag backdrop builds its strands every other frame and draws the
+  kept ones between. HIGH and MEDIUM draw exactly as before, and so do captures. Measured in
+  research/perf/ui_perf.md.
 - *Governor.* In a live match only, each frame's cost is the larger of its main-thread work and its GPU time
   (`GL_TIMESTAMP` queries read four frames later, never waited on), against the tick's 16.7 ms; the first 120 frames
   of a match and loads are left out. It steps down a level when the 75th percentile of the last 1.5 s is over budget
@@ -855,6 +910,8 @@ launch ─▶ SHELL (no session)                                  local, never s
           │    + or NAME, its list)
           ├ GAMES ─────────────────▶ a card per game (library.h, the import backend behind it)
           ├ PLAY LOCAL ────────────▶ a local session, shell hidden
+          │   (no game to play: PLAY LOCAL and PLAY LAN aren't drawn; their space reads "Import a game by clicking
+          │    here." with an arrow down to GAMES, the menu's first focus)
           ├ PLAY LAN ──────────────▶ HOST A ROOM (this app runs the room server: port, password, players 2-4,
           │                          spectators) / JOIN A ROOM (the host's address, password, recent hosts)
           │                          ─▶ ROOM (addresses to share, players with round trips, kick / start / close)
@@ -910,7 +967,9 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
    user typed are drawn as they are. Developer entries (the DEBUG tab: debug layers, F4 /
   F7, the pad router, portrait test effects; HOME's asset browser) show only when the DEBUG tab is on (INTERFACE > DEBUG MODE; on by
    default in developer builds, off in release, `$SM_SHELL_DEBUG=0` opts out of the default).
-- **Menu music.** `data/menu_music.txt` lists the shell's own songs as weighted groups (`<weight> <file> ...`), the files
+- **Menu music.** `data/menu_music.txt` lists the shell's own songs as weighted groups (`<weight> [night|day] <file> ...`: a
+  "night" group only in night mode, a "day" group only in day mode, neither as the first song after the app opens; the shipped weights
+  give the night songs 10 % of a night draw and the day songs 15 % of a day draw), the files
   in the gitignored `data/menu_music/`, written by `tools/themes/menu_music_import.py SRC` from the player's own files
   (Ogg Vorbis, levelled to the games' menu tracks). A song is drawn (`shellsong.[ch]`, unit-tested) each time the music
   starts and when one ends, decoded as the mixer pulls it; its album art is the `.jpg` beside it (`shellsong_art_name`,
@@ -929,7 +988,8 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   its status says the playlist is off until the toggle is back on. The page and its labels are pt-br translated like
   the rest of the shell; captures drive it with `--shell-nav "press:INTERFACE;press:MUSIC PLAYER;..."` and hear it with
   `--audio-wav FILE`.
-- **Settings.** VIDEO's BLOOM is BLOOM (ULTIMATE). CHARACTER SELECT (`css_layout`) and PORTRAITS (`css.portrait_game_art`)
+- **Settings.** `$SMASHENGINE_SETTINGS` names another settings file (tests and agents use their own); a `--headless` run without it
+  never writes the player's settings.ini (`settings_no_save`). VIDEO's BLOOM is BLOOM (ULTIMATE). CHARACTER SELECT (`css_layout`) and PORTRAITS (`css.portrait_game_art`)
   are hidden (still read and written). Music normalization is always on. The keyboard's walk is the keyboard layout's WALK
   LEAN on its device screen. Brawl's shield is a layout's Brawl-tab option TRIGGER SHIELD (`brawl_shield = "default" |
   "click"`, CTL_F_BRAWL_SHIELD, local: `CtlLocalMap.brawl_click`); an older `brawl_partial_shield=0` is migrated once by
@@ -1071,13 +1131,37 @@ A match starts the way the **stage's** game starts one, whoever the fighters are
 - **Countdown (sim).** `begin_match` calls `sim_countdown_enable` after the stock rules: `World.game_status` is
   `SM_GS_COUNTDOWN` and `World.go_tick` the stage game's GO; until then `sim_step_pads` feeds every fighter a neutral pad,
   so the countdown is synced, rolls back and replays like any other state. Per game (`sm_countdown`): SSB64 3-2-1 at
-  210/270/330, GO 390 (ifcommon.c); Melee "Ready" at 0, control at 85, "GO!" at 95, no 3-2-1 in VS (gmvs.c); Brawl GO 211,
+  60/120/180, GO 240 (ifcommon.c's 210/270/330/390 with its 90-tick sleep and 60-tick wait left out, the player's call of
+  2026-12-29: divergence ssb64.start.short-countdown; `World.countdown_own`, set by `ssb64sim --entry`, keeps the game's own
+  for the recorded match starts); Melee "Ready" at 0, control at 85, "GO!" at 95, no 3-2-1 in VS (gmvs.c); Brawl GO 211,
   Smash 4 228, Ultimate 217 (probe traces; their 3-2-1 a second apart is a tier-4 claim). `SESSION_CONTENT_NO_COUNTDOWN`
   starts matches at once (tests scripted from the first tick).
+- **The shared start (sim).** Every fighter is its player's at GO, whatever the mix, and GO is always the stage game's own
+  tick (the countdown never lasts longer than the stage game's). In a match of more than one game every fighter's entrance
+  begins together (`World.entry_together`: no game's one-after-another schedule; `GameModule.entry_delay` unused, SSB64's
+  focus steps and Melee's per-slot wait dropped), and an entrance longer than the time to GO is pre-rolled:
+  `sim_countdown_enable` measures each port's entrance on a scratch copy of the sim (pads neutral, no GO; `sm_entering`: its
+  port's turn not come, or `GameModule.entering`: SSB64 Entry/Appear, Melee Entry..EntryEnd, Brawl Entry or the Pokemon's
+  ball, Smash 4 and Ultimate ENTRY), then runs the real sim for the longest one's excess before the match's first shown tick
+  (the pre-roll; the countdown's clock `sm_countdown_time` starts after it, at `World.countdown_at`, and the signs, the HUD and
+  the calls read it). Each entrance begins so that it ends at GO at the latest: the long ones that far before the first shown
+  tick, the ones that fit on it (the pre-roll's ports wait unseen, `World.entry_tick`). So each game's entrance runs its own
+  logic from its first frame and only its start goes unseen: on Melee's stage (GO 85) a 120-tick entrance loses its first 35
+  or 36 frames (SSB64's are the frames while the pipe, the Arwing or the barrel brings the fighter in), and Melee's own
+  entrance, which fits, plays whole. The effects an entrance's pre-roll started are fast-forwarded by its age when the match
+  is first shown (fx/vfx.c `q_spawn`, up to `VFX_MAX_PREROLL`; SSB64's models catch up all of it, the other adapters' up to
+  `VFX_MAX_CATCHUP`; the other games' entrance props are drawn from the fighter's state). A match of one game keeps its own
+  schedule and GO. Measured (frontend_countdown, two players, the second entering last, own stage): SSB64 stands at 121-151
+  (GO 240), Melee 65-70 (85), Brawl 120-209 (211), Smash 4 133-164 (228), Ultimate 124-155 (217). Before this rule a mixed
+  match on Melee's stage gave control at 85 with the SSB64 fighter still in its Appear until about 232-345, Smash 4's and
+  Ultimate's until 164 and 155, and Brawl's second player never entered at all (its turn came after GO). Table:
+  research/entrances.md "The match start's timing".
 - **Entrances (sim).** `GameModule.entry` puts each fighter body into its game's entrance: Melee Entry/EntryStart/EntryEnd
   (melee_entry.c: the delay per slot, the fighter rising on the trophy stand, which isn't drawn), Brawl Entry (0x10E), Smash
-  4 ENTRY, Ultimate ENTRY. SSB64's fighters stand (its Appear motions are not built). `GameModule.match_hold` holds what a
-  game starts at GO (Melee's stage callbacks, the others' input_enabled).
+  4 ENTRY, Ultimate ENTRY, SSB64 Entry then Appear (ssb64_entry.c: the Appear motions whole, the game's idle sleeps before
+  them trimmed so the first starts at tick 0 and the next 22 / 15 / 30 later, standing by 211 with four players;
+  divergence ssb64.start.short-countdown). `GameModule.match_hold` holds what a game starts at GO (Melee's stage callbacks,
+  the others' input_enabled).
 - **The players one after another (sim).** SSB64, Brawl, Smash 4 and Ultimate bring the players in one at a time; Melee all
   at once. `GameModule.entry_delay(w, e, order, count)` gives a leader's entrance tick; `sim_countdown_enable` stores it per
   port in `World.entry_tick` (synced) and the countdown's step calls `entry` for that port's bodies on the tick; until then
@@ -1138,8 +1222,12 @@ A match starts the way the **stage's** game starts one, whoever the fighters are
   `names/<fighter id>.wav`; nothing of it enters the repo. The clips are dry (`aux_bypass`): live effects are added where they
   play. `tools/announcers.py page` writes `<cache>/announcers/index.html`, a static page to listen to all of them.
 - **Checked by** `frontend_countdown` (the tables; per game the lock until GO, the entrance, the calls on the stage game's
-  ticks, a resim across GO; a Brawl fighter on Melee's stage hearing Melee and the reverse).
-- **Known gaps:** SSB64's entrances; entrance articles (pipes, Arwings) and Melee's stand model; a HUD panel appearing with
+  ticks, a resim across GO; a Brawl fighter on Melee's stage hearing Melee and the reverse; the shared start: every pair of
+  games, the same game too, on every game's stage, four SSB64 fighters and a Brawl + Ultimate + SSB64 + Melee four on each,
+  GO exactly the stage game's own tick, every body out of its entrance by GO and nobody damaged before it, every SSB64 fighter against itself and against a Melee Fox on Melee's stage, and with
+  `SM_COUNTDOWN_ROSTER=1` every fighter of every game; `SM_COUNTDOWN_APPEAR=1` prints each SSB64 Appear's timing) and
+  `ssb64_entry` (both SSB64 schedules).
+- **Known gaps:** entrance articles (pipes, Arwings) and Melee's stand model; a HUD panel appearing with
   its player; the games' start places (Brawl's port 0 is on the right of Final Destination, ours on the left); team results;
   the timer's calls.
 
@@ -1154,7 +1242,11 @@ stays app-free: `ui_render_set_text_hook` (`UiTextHook`: `text`, `flush`, `width
 (`uitext_install`, after `ui_render_init`) on top of `css/text.c`'s atlas (`tx_text_face`, `tx_measure`). `ui_render_draw`
 flushes its triangle batch before a face string and the hook's quads before any other command, so text interleaves with
 rects and images in list order. Layout widths come from `ui_text_w_face(face, s, h)`, used by the shell through `shtxt` /
-`shtitle` / `shsub` and their `_w` forms; `h` is the cap height. Missing font files: no hook, the stroke font. ImGui
+`shtitle` / `shsub` and their `_w` forms; `h` is the cap height. Missing font files: no hook, the stroke font.
+`uidl_text_face_sx` squeezes a line horizontally (`UI_TEXTF_SX`, both fonts honour it) and `ui_text_fit` picks the squeeze
+for a box: the HUD names without a picture of their own (Ultimate's, claim `ult.hud.name-fit`; Brawl's other-game
+fighters) are set in the body face (`UI_FACE_TEXT`) that way, squeezed to the box down to 0.6 before the height gives
+(ctest `app_namefit`). ImGui
 (`imgui_ui.cpp`) loads `data/fonts/Rajdhani-SemiBold.ttf` at 15 points (baked at the framebuffer scale), falling back to its
 built-in font.
 
@@ -1268,9 +1360,10 @@ end. The pace is synced (`FsState.end_kind`). Each slowed step holds 3 frames (n
 (this machine, never in a room) gives the day the wireframe end; `$SM_SHOT_END=1` makes `--shot-at` / `--quit-at` count the
 GAME! timer, then `134 + the results' tick`.
 
-**PRESS START**: the victory screens' prompt is in the UI's subheading face (UI_FACE_SUB), `PS_H` 5 units high, on the day
-scene (fading in from `max(free_at, RESULTS_GENERIC_START_TICK)`), the classic day screen (blinking), the MLG winner scene,
-and the night screen (half the day's opacity, bottom centre, fading in from RESULTS_GENERIC_START_TICK).
+**PRESS START**: the victory screens' prompt is in the UI's subheading face (UI_FACE_SUB), `PS_H` 5 units high, from the
+results' first tick (`RESULTS_GENERIC_START_TICK` 0) on every kind, with no fade-in: the day scene (bottom centre, over the
+staged finishing blow too), the classic day screen (blinking), the MLG winner scene (blinking), the theme's own screen and
+the night screen (half the day's opacity, bottom centre).
 
 **The night victory screen** (`results_generic.c` results_night_emit, `app/audio.c` night_voice; plan in
 research/ui/night_variations.md). When the room is at night (`session_night`) the victory screen is its own screen: a black
@@ -1280,15 +1373,15 @@ results tick: peers with the same files show the same.
 - *Sound.* No results music and no game announcer (`results_narrate` emits nothing at night). The night song (a jingle per
   match) plays on the music bus from results tick 1, levelled to the themes' target. Narration is off by default
   (`app_audio_night_narration`: the studio's switch, else the default; on only for the MLG winner scene's own lines);
-  `$SM_VICTORY_NARRATOR=1` brings it back: "This game's winner is" (`data/victory/voice/<voice>/lead.wav`, rendered by
+  `$SM_VICTORY_NARRATOR=1` brings it back: "This game's winner is" (`data_night/victory/voice/<voice>/lead.wav`, rendered by
   `tools/voice/render_voice.py`, `$SM_VICTORY_VOICE` picks another voice) at results tick 15, then the winner's name
   (`names/<manifest id>.wav`), or the theme's TTS narrator when it has one.
-- *The pool* (`app/nightpool.[ch]`): `data/victory/night/images/` (PNG, JPG, BMP, TGA) and `jingles/` (WAV, MP3, OGG, OPUS),
+- *The pool* (`app/nightpool.[ch]`): `data_night/victory/night/images/` (PNG, JPG, BMP, TGA) and `jingles/` (WAV, MP3, OGG, OPUS),
   every file in unless `night.toml` switches it off (`off = "<kind>/<file>"`). A jingle per match and an image per scene are
   picked by a hash of the session seed, the match counter and (for an image) the scene's pose tick; the victory studio's
   every PLAY rerolls (`nightpool_reroll`). The studio's "Night" section lists both with switches, previews and delete; files
   are added by path or by dropping them on the window. Dev: `SM_VS_NIGHT_IMPORT=a.png,b.mp3`.
-- *The variations* (`app/nightvar.[ch]`): `data/victory/night/variations.toml` holds a `[key]` section per variation:
+- *The variations* (`app/nightvar.[ch]`): `data_night/victory/night/variations.toml` holds a `[key]` section per variation:
   `weight = <n>` and `jingle = "<file>"` lines (a `*` suffix names every jingle it starts, nightvar.c `entry_names`; none
   listed means any switched-on one). The top-level `default = "wire_closeup"` (also the meaning of no line) is shown on every
   night match: its screen waits for its replay (nightwcu.c idles until `nightrec_ready`); `default = "weights"` returns to
@@ -1336,7 +1429,7 @@ results tick: peers with the same files show the same.
     intervals, keys and reversed chunks; `$SM_RW_TRACE`. `flat` (`app/nightflat.[ch]`, `flat_*`): windows straight on with
     no perspective (`models_set_ortho`). *The void* (`void`, `app/nightvoid.[ch]`, `void_*`): windows on the stage without its
     background, using the stage split (`models.c` `ModelsSplit`, opt-in: each game's background pass plus a geometry
-    heuristic, with per-stage overrides in `data/victory/night/void_stages.toml` edited from the studio's part picker;
+    heuristic, with per-stage overrides in `data_night/victory/night/void_stages.toml` edited from the studio's part picker;
     `$SM_VOID_SHOW=0..3`). `solitaire` (`app/nightsol.[ch]`, `sol_*`): the busiest stretch drawn over its own trail, the
     Windows Solitaire win cascade; `SM_SOL_DUMP`. `ant` (`app/nightant.c`, `ant_*`): a wide floor camera looking up, the best
     three windows in slow motion.
@@ -1419,7 +1512,20 @@ results tick: peers with the same files show the same.
   round. `results_pool_deal(seed, match, n)` is pure and `results_pool_screen(st)` reads `FsState.seed` and `match_count`,
   so peers, spectators, replays and resimulations agree. *Adding a screen*: write its emit (`results_generic_emit` is the
   model; a synced surface, ui.h rules), add its line, bump `NETPLAY_BUILD_ID`.
-- *The generic screen* (entry 0, START from tick 90; `ui/paperfx.[ch]`). A 4:3 sheet of paper (an 8 margin, a 20 caption
+- *Leaving* (`fsession.c` `start_leaves`; the player's call, 2026-12-29: "press start when the match ends to skip the victory
+  screen"). START is taken from the step after the decision (the GAME! window's first tick, whichever end the game has:
+  the engine's, Ultimate's ink, Smash 4's wipe, the day's slow lap) through the whole victory screen (every kind starts
+  taking it on its first tick: `ResultsScreen.start_tick` 0): one press by a joined human still in the room (once every one
+  of the match's players has left, by anyone still here) goes straight to the character select, on the tick of the press.
+  In the GAME! window it skips the rest of it: the places are set as the results would set them, the room theme's next
+  draw is taken as leaving the results takes it (`party_open_theme`; a chooser's theme popup, which only a test's content
+  allows, closes unchosen), and the screen, its narration and its music end as leaving the results ends them. Only a fresh
+  press counts (`ui_pressed`, an edge on that tick): a START held down from before the decision (a pause's resume with START
+  on the deciding step) does nothing until it is let go and pressed again. During play START still pauses; the pause menu
+  isn't open in the GAME! window (`match_step` returns before `pause_step` once decided). The press is a synced pad frame, so
+  every peer, spectator and resimulation leaves on the same tick (`frontend_skipresults`: local runs on the exact ticks and
+  two netplay peers over a lossy loopback). The theme popup over the results still holds START until it locks (unchanged).
+- *The generic screen* (entry 0, START from its first tick; `ui/paperfx.[ch]`). A 4:3 sheet of paper (an 8 margin, a 20 caption
   strip, a soft shadow, a slight rest tilt) comes on with one of `PAPER_ANIMS` (8) entrances dealt by `paper_seed(session
   seed, match, winner)`: drop, spin-in, pop, slam, flip, unroll, flutter, swing; each lands by `paper_land_tick` and then
   floats. The strip is stamped "<NAME> WINS!" two ticks after it lands. The background is the theme's select-screen
@@ -1558,7 +1664,9 @@ results tick: peers with the same files show the same.
   presentation is keyed by the match and the decided tick; a rollback that takes the decision back drops it. The GL backend
   draws the lap live and no transition over it.
 - *Tests*: `frontend_resultspool` (the bag, the generic screen's draw list, the transition's phases), `render_meshwire`,
-  `frontend_results` and each game's test (START from tick 90, rollback identity through the end; the victory lap,
+  `frontend_skipresults` (START on the match's last tick + 1, on the results' first tick and held from before the decision,
+  locally and between two netplay peers), `frontend_results` and each game's test (START 40 ticks in, rollback identity
+  through the end; the victory lap,
   tests/lap_check.h: survivors put past the blast line during the lap are not KO'd and the latched result stands),
   `frontend_party`.
 - *Known gaps*: no occlusion in the wireframe (hidden edges show); stages drawn mostly as wallpapers (SSB64's backdrops) give
@@ -1572,7 +1680,10 @@ value**, `RoomState.night`, synced like the rest of the room and read only throu
 only by the host's night frame: a system frame (pad.h, code 4, 0 day / 1 night in `cy`) on stream 0, applied by
 `room_frames` at its tick on every peer (other streams' are ignored), so it rides the input stream through rollbacks and
 spectators' feeds; a late spectator gets it in its snapshot. The request is stamped at the next tick that is neither in a
-match nor under a barrier. In the shell: with no session the buttons edit the setting; in a local session they request
+match nor under a barrier; a frame that still lands between LOADING and the match's end (the input delay, a barrier that
+clears before LOADING's window ends) is held to the results (`RoomState.night_req`, §5.22). Going to day on a night-only
+theme moves the room to the host's first theme when that is a day one, else the Default theme (`party_night_set`,
+`party_day_theme`), as does a room that starts by day on one. In the shell: with no session the buttons edit the setting; in a local session they request
 the change and keep the setting; in a room only the host's work, others see the shared value dimmed. Tests: `frontend_room`
 E, `frontend_spectate` D.
 
@@ -1597,9 +1708,48 @@ On HOME outside a session the side areas rest at 0.35 of their opacity (`SIDE_RE
 0.6 only reveals it. Each row's tick box is a click target and pad stop of its own; the rest of the row picks the theme as
 the current one (ringed in a light outline). Before a session that is `LocalSettings.theme` (the room's first theme); in a
 local session or as a host it is the room's theme now: the host's `PAD_SYS_THEME` system frame (code 9: `cy` the content
-theme) on stream 0, stamped and applied only outside a match (`netplay_request_theme`, `party_theme_select`; it counts as
-played and replaces a theme already drawn for after the results). A guest's rows are read-only. Tests: `frontend_party`
+theme) on stream 0, stamped outside a match and applied at the character select, the stage select or the results, else held
+to the results (`netplay_request_theme`, `party_theme_select`, §5.22; it counts as played and replaces a theme already drawn
+for after the results). The row of a pick not applied yet is ringed already. A guest's rows are read-only. Tests: `frontend_party`
 (rotation), `tools_app_daynight`.
+
+**The night pack** (`engine/core/sm_path.h` `sm_night_pack`, research/ui/night_pack.md). Night mode's own files are a folder of
+their own, `data_night/`, beside `data/` (the repo's beside its `data/`; a package's beside its `data/`, on macOS inside the app's
+`Contents/Resources`), so a player can leave them out: the night-only themes (`data_night/themes/<theme>/`: Downward Spiral DMCA,
+WEEB TRASH with its `media.smpack`, MLG 420 BLAZE IT, Rhythm Game), the night victory screen's tables (`victory/night/`), the
+narrator voices (`victory/voice/`), the night menu songs (`menu_music/`, `menu_music.txt`'s `night` groups; the table itself stays
+in `data/`) and, in a shipped pack, the library songs only night mode plays (`content/`: the night playlist's, the night-only
+themes', the night victory screen's jingles, the Rhythm Game's charts'; `songs.toml` stays complete in `content/`). The folder
+mirrors `data/`'s sub-paths. `data_night/night.toml` with `format = 1` (`SM_NIGHT_PACK_FORMAT`) marks it: no manifest or another
+format is no pack.
+- *Detection*: once, at start (`sm_night_pack`, cached), logged as `night pack: found, N files (<dir>)` or `night pack: absent
+  (<dir>): night mode hidden` (with `: its night.toml is not format 1` for a bad manifest). `$SM_NIGHT_PACK=<dir>` points at
+  another folder, `=0` makes it absent (tests).
+- *Reading through it*: `sm_night_path(rel)` (the pack's copy when present and there, else `data/`'s: the night victory screen's
+  tables, the voices, the night menu songs); `theme_night_dir` (scanned with the samples: the night-only themes); `theme_shipped_folder`
+  (a shipped theme's folder in either: MLG's pictures and sounds, the backdrops' pictures); `theme_lib_path` (a library file the
+  content folder lacks, from the pack's `content/`: theme files, the night jingles, the Rhythm Game's songs and art).
+- *Absent*: no DAY / NIGHT pair on HOME (the theme list moves up into its place: `ShellSession.no_night_pack`); `LocalSettings.night`
+  is read as off everywhere (the room's seed `night_flag`, the menu songs, the button) but never written, so the file keeps it;
+  `$SM_NIGHT=1` doesn't override it; the night-only themes are never scanned, the night menu songs never drawn, the night victory
+  screen never shown (the room is never at night). Nothing is logged per frame.
+- *Netplay* (netplay.h "The night pack"; `netplay_night_blocked`). Each peer's HELLO carries `HS_FLAG_NIGHT_PACK` (byte 6;
+  `NetplayConfig.no_night_pack`, the app's `!sm_night_pack()`), a spectator's HELLO too (byte 9), and a seat grant gives the
+  spectator's to its lane. The rule is the host's alone: while a seated player (a lane present or granted a seat) or a spectator
+  lacks the pack, the room is at DAY. The host keeps its own choice (`Netplay.night_want`, from `netplay_request_night`) and stamps
+  the difference as its ordinary night frame (`PAD_SYS_NIGHT`, stream 0) at the next tick outside a match and a barrier, so every
+  peer and spectator changes at the same tick from the same ordered input; one frame in flight at a time (`FS_OPT_RESEND_TICKS`).
+  A night-only theme the room is on then goes to the host's first day theme (the content's `theme_first` when it is a day theme,
+  else DEFAULT, else the first day theme) by a `PAD_SYS_THEME` frame the same way, and back when night returns unless the host
+  picked another theme meanwhile. The host's NIGHT button is greyed with who lacks it under the pair (`NIGHT: P3 HAS NO NIGHT
+  PACK`, `NIGHT: A SPECTATOR HAS NO NIGHT PACK`); when they leave (their lane gone, the spectator dropped) night returns. Night is
+  presentation and the results' flow (`session_night`); the sim never reads it. `$SM_SHELL_NIGHT_BLOCK=<line>` (dev) draws the
+  blocked look in a local session for captures.
+- *Packaging*: tools/ship/README.md "The night pack": the bundles leave it out and `smashengine-night-pack-<version>.zip` (top
+  folder `data_night/`, `README_NIGHT.txt` in it) carries it, one zip for every platform.
+- *Tests*: `frontend_nightpack` (detection: absent, bad manifest, present; the paths into the pack), `tools_app_night_pack` (HOME
+  with and without it, a bad manifest, the setting kept), `frontend_spectate` E (a spectator without it joins a night room on a
+  night-only theme: day and DEFAULT on every machine at the same tick, back to night and the theme when it leaves).
 
 #### The trophy screen (a bonus; research/trophies.md)
 
@@ -1804,7 +1954,7 @@ turns it on to test it), and when on, the chooser's B (`party_back`) returns to 
   the stage's own music); otherwise the stage select opens as usual. `[stage_mod]` (`app/stagemod.[ch]`, presentation)
   grades the match scene before the HUD (tint, veil, vignette; `hide = ["stage"]` via `models_set_stage_hidden`). A set
   stage's background (`themeview_backdrop`) is the theme's coded backdrop (themebd.h), else its image `background` cropped
-  to fill (a video gives its still, `themeplay_bg_still`). Example: Downward Spiral DMCA (data/themes/downward_spiral_dmca),
+  to fill (a video gives its still, `themeplay_bg_still`). Example: Downward Spiral DMCA (data_night/themes/downward_spiral_dmca),
   whose `dmca` background is a warped fBm noise on a log-polar map (backdrop_dmca.c; `SM_DMCA_SPIRAL=0` the older arms).
 - *Stage art.* The close-up shows `UI_IMG_STAGE(game, gkind)`, the tiles `UI_IMG_STAGE_THUMB`: the stage's own game's
   stage-select art over a placeholder card (the game's colour and the stage's initials) that a stage without art keeps
@@ -1946,14 +2096,15 @@ music tool's music page, tools/music/README.md "Music"). Every normal theme pick
     chance, claim `melee.audio.alt-song-chance`; tracks without odds share equally), else the game's own pick
     (`PARTY_TRACK_GAME | 0`: the adapter's own, e.g. Brawl's My Music main song, Smash 4's and Ultimate's lists by their
     weights);
-  - **by day** always the game music;
-  - **at night** one roll, `party_hash(SALT_MUSIC)` (the session's seed and match count: every peer and resimulation the
-    same): its bit 0 a coin, 0 the game music, 1 one song of the **night playlist**, uniformly; the roll's other bits draw
-    within the side the coin took. An empty playlist (none written, all its ids unknown, none of its files at every peer,
-    or no theme): the game music.
+  - one roll, `party_hash(SALT_MUSIC)` (the session's seed and match count: every peer and resimulation the same): its
+    bit 0 a coin, 0 the game music; 1 **by day** one of the **stage's game's picked tracks** (data/picks.toml
+    `[<game>].tracks`, "Picked tracks by day" below: a Melee stage draws Melee's list whatever the theme), **at night** one
+    song of the **night playlist**, uniformly; the roll's other bits draw within the side the coin took. Nothing on that side
+    (by day no picks for the stage's game; at night an empty playlist: none written, all its ids unknown, none of its files at
+    every peer, or no theme): the game music, no coin.
   - Also: a weird theme's set stage plays its `music` (`party_weird_track`; its other stages follow the rule), the Rhythm
     Game's chart song plays over everything (the draw is hushed), and with `--track-popup` the popup's options are the
-    menu music, the playlist's songs and the stage's own.
+    menu music, the playlist's songs, the stage's own and then its game's picks while they fit (eight options).
 - *The playlist*: `playlist.toml` beside songs.toml in the user content folder (never the repo): `version = 1`, `night =
   ["<song id>", ...]` (at most `THEME_MAX_PLAYLIST` 32, once each). `theme_lib_scan` reads it once for every theme, leaves
   out an id the library lacks (logged), and every theme carries the songs as its "song:<id>" files in the playlist's order
@@ -1965,13 +2116,59 @@ music tool's music page, tools/music/README.md "Music"). Every normal theme pick
   `ntracks x u16` shares; the host's picks bytes carry the shares under version flag `| 0x40` (`ntracks x u16` per picked
   stage; older layouts are refused). The sim is unchanged.
 - *The music pool*: `party_music_pool(st, c, stage, night, opt, ppm)` lists the candidates with their chance in millionths
-  (rounded down): by day the game's shares; at night half of each game share and 500000 / n per playlist song. `smsong
+  (rounded down): half of each game share and 500000 / n per pick (by day) or per playlist song (at night); all of each
+  game share when that side is empty. `smsong
   pool` prints them per stage; the music tool's page shows them and edits the playlist (add, remove, reorder). `smsong
   parse --playlist FILE` checks a playlist.
 - *Tests.* `frontend_picks` D and F (the playlist in every theme and in the theme's id, odds and shares in the picks
   bytes, 40,000 draws per stage and mode within 1 % of `party_music_pool`'s chances, two peers' separately scanned folders
   drawing the same song, empty and partial playlists), `frontend_party`, `tools_musictool` PoolTest,
   `tools_app_rhythm_audio`.
+
+**Picked tracks by day** (2026-12-29, MATCH-PICKS; it replaced the select screen's picked music of CSS-PICKS earlier that day:
+the character select plays the theme's menu music again. `party_music_pick`, `party_stage_picks`, `party_stage_pick` in
+ui/party.c; data/picks.toml `tracks`, data/music/track_equiv.toml). By day half the matches play one of the stage's game's picked
+tracks, the night pool's shape (Music above):
+  - *The lists*: each game's `tracks` in data/picks.toml (§3.16) is that game's list; a match draws from the list of **the stage's
+    game** (the player's choice: a Melee stage draws Melee's picks under a Brawl theme too). The room's content keeps them
+    (`SessionContent.css_picks`, each with its `list`): per pick the first copy of its song whose game the content has (the pick's
+    own game, then the other games newest first; a pick no game of the room has is dropped), once per list. A stage only ever
+    draws its own game's tracks (`list` and `game` both the stage's: its game's adapter plays them; the copies matter for a room
+    without the list's game, which then has none of its stages either). A game's first 64 (`PARTY_STAGE_PICKS`, the 6-bit index
+    of `PARTY_TRACK_PICK`); the player's lists are 16 Melee, 64 Brawl, 53 Smash 4, 61 Ultimate, none for SSB64.
+  - *The copies*: `data/music/track_equiv.toml`, `[[song]]` tables of `tracks = ["<game>:<id>", ...]` and their `titles`, written by
+    `tools/inventory/track_equiv.py` from the inventory's records (its docstring has the rules: normalised titles and version marks,
+    the track codes Smash 4 and Ultimate keep from Brawl and Smash 4, and the loops' lengths as the audio's fingerprint), so a
+    player's machine needs no inventory. 544 songs are in two or more games. `track_equiv.py --report` lists every match and
+    rejected candidate; `--check` compares.
+  - *The draw*: the night's roll (`party_hash(SALT_MUSIC)`, bit 0 the coin): heads the game music, tails a pick, uniformly
+    (`PARTY_TRACK_PICK | k`, k its place among the stage's game's picks). Synced: the host's picks ride the content table (v27: u8
+    game, u8 list, id), so every peer, spectator and resimulation draws the same. No picks under the Subspace Army
+    (`THEME_MODE_PVE`), a weird theme (`night_only`; the Rhythm Game is one), or on a weird theme's set stage: they keep what they
+    played before. A room without a theme draws them too. Night is unchanged.
+  - *Playing it*: `PARTY_TRACK_PICK` reaches the stage's game's adapter as `AuSetup.song` (`chosen_song`; Melee's
+    `melee_audio_set_song`), like a stage's own picked track; the theme player yields as for the game music. A track missing from
+    this copy of the game is handled as a missing stage track is (the adapter's, unchanged; not checked here).
+  - *Names*: the music display, its card, smsong pool and the stage-track popup name a track by `theme_songlib_track`: songs.toml's
+    title, else track_equiv.toml's `titles`, else the inventory's (the table first: it names tracks the inventory knows only by a
+    code), the game as the artist; the display no longer needs a song library for it. The table titles every picked track, every
+    `stage_tracks` one and every song of the picked stages (the inventory's stage `tracks`), SSB64's included; a title the inventory
+    took from a code (Brawl's sound archive symbols, Smash 4's untitled file names, Ultimate's stream names) takes a copy's real
+    title or its base song's (a lettered hurry-up variant), and none is left a code today. The log names each song the display
+    shows ("music display: ..."); `--quick --draw-music` draws the quick match's music as the stage select would and logs it.
+  - Tests: `frontend_picks` G (the lists, Ultimate alone, the bytes, the table, 40,000 day draws per stage on a Melee and a Brawl
+    stage: the coin 49.85 %, every candidate within 0.2 % of the pool; the exclusions, the popup, the titles), `frontend_packroom`
+    P (two loopback peers' contents and day draws alike), `tools_track_equiv` (the table up to date with the inventory, every
+    picked or stage track titled), `tools_musictool` PoolTest.
+  - *Starting and keeping it* (PT-MUSICFIX, 2026-12-29). Melee's stage music is a sim event (`MELEE_EV_BGM`) its first fighter
+    emits as it spawns; a match whose first fighter is another game's has the stage emit it instead, on tick 0
+    (`melee_sfx_bgm_stage`, from `melee_ground_step`), so a cross-game match on a Melee stage has its music (it had none). The
+    other games start theirs as their adapter is built. A match's adapters are dropped before the select screen's track starts
+    (`app_audio_frame`): dropping them after cut that track (a theme's `menu_track`, played by a music-only adapter) on every
+    select screen after a match. The audio log names what is heard 45 frames into each phase ("audio: music 45 frames into CSS
+    ...: ON"). Tests: `frontend_countdown` 3 (the event, once on tick 0), `tools_app_room_music` (cross-game WAV renders on Melee's
+    Final Destination; the Brawl theme's select screen on every visit of a `--bot-room`; two `--direct` peers, one holding its
+    LOADING 6 s with `$SM_DEMO_LOAD_HOLD_MS`, both hearing the match).
 
 **Known gaps.** Props are parsed only (costumes: §3.18). The stage's own music has no preview. There is no team mode, so "a
 random winner" is drawn among the first-placed players. Theme folders are read at start-up only. A theme file's gain is
@@ -2099,7 +2296,8 @@ scripts it. Tests: `frontend_csslattice` "random_button", `frontend_uisnd` C, `a
 of the theme's art, falling back to it when no clip is present. The clips are other people's videos: `data/tv/media/` is
 gitignored and `tools/themes/tv_import.py SRC` fills it from the player's own copies. What is on is the wall clock modulo the cycle
 (`tv_schedule`; `$SM_TV_AT=<epoch s>` fixes it). A local cursor resting on the button for `TV_HOVER_MS` (1 s) crossfades the music
-out and the clip's sound in over 3 s; leaving fades back. Idle, the picture is a dim, choppy bad signal on a grey ramp
+out and the clip's sound in over 3 s; leaving fades back. A clip without a sound track (`tv_import.py`'s `SILENT`) still plays
+clean and shows its card, but the music keeps playing. Idle, the picture is a dim, choppy bad signal on a grey ramp
 (`css/tvfx.[ch]`, `tvfx_at`, `tv_quiet`; the stage select's pop-in uses the same look, §3.12 "The pop-in"); hovered, clean and in
 colour (`TV_EASE_S`). While its sound plays the clip's credit card `("tv", "now")` (§3.21) is shown and links the source
 (`shcredit_tv_closed`). Capture with `--css-random hover --ticks 330 --audio-wav out.wav`. Tests: `app_tvchan`, `app_tvfx`.
@@ -2108,7 +2306,10 @@ colour (`TV_EASE_S`). While its sound plays the clip's credit card `("tv", "now"
 ("1312"). While a human's pick is a Mii, four boxes down their panel's edge cycle with A (skipping variants the module doesn't run,
 `sm_mii_variant_ok`), a card listing the slot's moves. Synced in `MenuState.mii[player][game * 3 + class]` (`sm_mii.h`); the
 descriptor derives `MatchSlot.loadout`, bound by `sim_set_loadout` and read via `sm_entity_loadout` (claims `ult.mii.loadout`,
-`sm4sh.mii.loadout`). `SM_CSS_TARGETS` takes `:mii=NNNN`. Tests: `frontend_miipick`, `frontend_mii`.
+`sm4sh.mii.loadout`). `SM_CSS_TARGETS` takes `:mii=NNNN`. A cursor over its own Mii's four boxes (the rect round them, gaps
+included; not while carrying a CPU's token) moves at `CssTune.mii_slow` of its speed (0.5, `CSS_MII_SLOW`; layout.toml `mii_slow`,
+the layout lab's "Mii boxes' slowing"), so they're easier to hit (`css.c mii_over`, `ui_move_cursor_k`): the cursors are synced, so
+the slowing is the sim's, from the shared state (NETPLAY_BUILD_ID 0x373). Tests: `frontend_miipick`, `frontend_mii`.
 
 **CPU players.** Any port no human holds can be a computer player, set from the select screen with a human's cursor.
 - *Controls* (any joined human; hints on screen): A on an empty port's **+ CPU** tag adds one and puts its token in your hand;
@@ -2201,6 +2402,24 @@ read from the fighter's own game through the import cache (`UI_IMG_SERIES(game, 
 DmgMrk, Brawl InfMark_TopN via `brawl_menu_series`, Smash 4 `mark_30_<series>.nut`, Ultimate `series_1_<series>.bntx`) as a white
 coverage shape. `[panel]` keys `emblem` (opacity 0.3), `emblem_size`, `emblem_y`; a new mark fades in over 0.25 s.
 `$SM_SERIES_DUMP=DIR` writes them.
+
+**The players' colour, boxes and cursors** (2026-12-29; look.c kCssLookKeys). Local presentation, every key in the look studio and F3's
+CSS panel, savable per theme.
+- *Rings*: the hover's glow and outline and the lock's outline and flash lie outside the cell's art polygon (`art_poly`: the polygon at
+  0.9 cut to the art's hexagon, or an edge expansion's grown hexagon), each grown by half its width (`grow_poly`), so none cuts into the
+  picture; players on one cell stack outward. Under the pop-outs as before.
+- *The player colour's blend*: `[panel] glow_blend` (the roster region's blend names: normal, hue, color, luminosity, saturation,
+  multiply, screen, overlay, soft_light, hard_light, add, difference) at `glow_strength` (0 the plain colour, the default; 1 the blend
+  alone) for the box's glow and lock glow and the rings (`dr_blend_begin`; SDL_GPU only); `glow_gain` (1) scales those glows' opacity,
+  which on a near-white background no blend mode can deepen. `emblem_blend` / `emblem_strength` blend the series emblem onto the box
+  (`dr_blend_image`: the blend batch's shader with the picture as a mask). Mirrored keys, not shared: the glows and the emblem want
+  different modes.
+- *The box's fill*: `[panel] box_fill` = `paper` (the background's paper at `fill`, the original), `light` (the palette's brightest
+  at `box_alpha`, 0.8), `color` (`box_color`, white, at `box_alpha`) or `none`.
+- *Cursors* (`[cursor]`): `shape` = `triangle` (default: a slim filled triangle in the player's colour, its tip the synced point) or
+  `arrow` (the old one); `edge` (2.2 px of 1080) and `edge_color` (black) its contrasting border; `locked_size` (0.8; 0.6 before) a
+  locked player's cursor against a free one's; `token_text` = `black` (default), `white` or `auto` for the "P1" on the tokens (auto:
+  white over a light background: Brawl's own select backdrop, unless its look recolours it, else the preset's colours' luminance).
 
 **The wings' standing fighters.** In the wings layout the players' boxes are a short row along the bottom (27 UI units, 32 with one
 or two games) and each fighter stands in a square above its box's bottom (`css_wing_frame`, `CssTune.wing_view_h`), over the
@@ -2343,11 +2562,12 @@ fighter's portrait and sequence:
 
 **The look studio** (`app/lookstudio.cpp`, `app/css/look.h`; research/ui/look_studio.md has the pipeline and every knob). The
 select screen's post-processing and the portraits' light in one place, presentation only.
-- *The look file* `data/css/look.toml` (`--look FILE`; format: research/ui/look_studio.md "The look file") has six groups in
+- *The look file* `data/css/look.toml` (`--look FILE`; format: research/ui/look_studio.md "The look file") has its groups in
   pipeline order: `[bake]` (the light: key, fill, a second fill `fill2`, ambient with `sky` / `ground`, rim, wrap, AO, spec,
   outline, exposure, saturation, knee; directions `key_turn`/`key_tilt`, `fill_turn`/`fill_tilt`), `[grade]` (per game, with
   portrait-only terms off by default), `[composite]` (draw.c's shader), `[tile]`, `[name]` (including blend modes, which
-  `text.c` supports per quad) and `[panel]`. An unset key keeps the code's default. `[bake]`, `[grade]` and the backdrop keys
+  `text.c` supports per quad), `[panel]` (the players' boxes) and `[cursor]` (with `[roster]` and `[colors]`: §3.13's own sections).
+An unset key keeps the code's default. `[bake]`, `[grade]` and the backdrop keys
   re-composite from the cache (`bakedart_set_look`); the rest apply next frame.
 - *Launch*: `SDL_AUDIO_DRIVER=dummy smashengine --no-pads --look-studio [--studio-view lineup|select|match] [--studio-game G
   --studio-fighter ID] [--look FILE]`. Stage 1, lineup: twelve fighters per game (`cssview_lineup_frame`) as cells or full
@@ -2401,7 +2621,8 @@ the others use the select panel's measured extent. Dev: `$SM_PROFILE_ZOOM=k`, `$
 
 The lattice's shape and room are tuned per set of games (csslattice.h `CssTune`; app/csslayout.[ch]): the cell aspect, the
 largest cell, the players' row height (27 by default), the fighter render's size (`wing_view_h`), the roster's span and height
-share, centring, and the rows' tilt (automatic: level with one or two games, 10 degrees with more). The defaults are constants,
+share, centring, the rows' tilt (automatic: level with one or two games, 10 degrees with more), and the cursor's slowing over a Mii's
+loadout boxes (`mii_slow`, 0.5). The defaults are constants,
 with a second set for one or two games (`css_tune_default_for`, `CSS_TUNE_FLAT_*`, `CSS_FRAME_FLAT_ZOOM`).
 `data/css/layout.toml` overrides them per game set, one table per set (keys joined by `+`: `[melee]`, `[ssb64+melee]`), and a
 content's lattice takes the table whose games are exactly its own. Every reader takes the lattice's values (`CssLattice.tune`,
@@ -2529,7 +2750,8 @@ a play button per clip (one at a time, only on a click) and a checkbox per pick;
 import from `picks.toml`.
 
 **picks.toml v1** (spec: `tools/inventory/page/README.md`), a strict TOML subset: `version = 1`, then a table per game (`ssb64`,
-`melee`, `brawl`, `sm4sh`, `ultimate`) with `stages` (stage ids), `tracks` (tracks picked on their own) and
+`melee`, `brawl`, `sm4sh`, `ultimate`) with `stages` (stage ids), `tracks` (tracks picked on their own: the game's day music,
+§3.12 "Picked tracks by day") and
 `[<game>.stage_tracks]` (`stage id = [track refs]`, a ref a bare id or `"<game>:<id>"`). Ids never contain whitespace, `"`, `\` or
 `:`.
 
@@ -2543,15 +2765,20 @@ ignored); smpeer only with `--picks FILE`. The shipped file is `data/picks.toml`
   `SessionPicks`: per game the stages in order, each with up to 6 tracks.
 - `session_content_apply_picks` (after `session_content_assemble`) makes each governed game's stages its loadable picks, each
   `SessionStage` carrying its `tracks`; the default stage is kept if picked, else the first. The list is in the content table.
+- `tracks` (at most 128 a game, once each; an id never names another source) become `SessionPicks.css` through `picks_set_css`,
+  each with its song's copies in the other games from `data/music/track_equiv.toml`; `session_content_apply_picks` keeps per pick
+  the first copy whose game the content has, with the list it is in (`SessionContent.css_picks`, content table v27). §3.12
+  "Picked tracks by day".
 - **Netplay**: the host's picks govern a room. The host sends `picks_encode`'s bytes beside the content round's stage A
-  (`NP_PICKS_CHUNKS`, 4 exchanges); every peer applies stream 0's, so the table hash covers the list. smpeer prints
-  `STAGES round N: game:LABEL|...`.
+  (`NP_PICKS_CHUNKS`, 24 exchanges since the picked tracks, about 11 KB; the player's 194 track picks with their copies
+  are 7.5 KB); every peer applies stream 0's, so the table hash covers the list. smpeer prints `STAGES round N: game:LABEL|...`.
 - **The stage-track popup** (§3.12; `party_track_options`): a stage's picked tracks are offered as `PARTY_TRACK_GAME | k`, labelled
-  by id (`MELEE: HYAKU`). With the popup off (the default) the match music follows §3.12 "Music (2026-12-23)". The chosen track
+  by id (`MELEE: HYAKU`), then its game's `tracks` as `PARTY_TRACK_PICK | k` while they fit, by their table titles. With the popup off (the default) the match music follows §3.12 "Music (2026-12-23)". The chosen track
   reaches the adapter (`AuSetup.song`; `melee_audio_set_song`). SSB64's sequenced music offers no picks.
 - `SESSION_MAX_STAGES` 256, `SESSION_PICKS_MAX` 64.
 - Tests: `frontend_picks` A (parser), B (resolve, apply, popup, netplay bytes), C (with the data, each stage select offers exactly
-  the playable picks in order); `netplay_e2e.sh` `picks`.
+  the playable picks in order), G (the picked tracks: `tracks`, the copies table, a content of one game, the bytes, the
+  table, the day draw, the titles); `frontend_packroom` P (the host's picks reach the player in a room, both draw alike); `netplay_e2e.sh` `picks`.
 - Known gaps: stages without select-screen art have no image; the Smash 4 stage ↔ My Music mapping is inferred (tier 4); Brawl's
   `kStageList` gives Melee Pokémon Stadium Brinstar's My Music list (41 for 37), recorded in `brawl.sound.mymusic-lists`.
 
@@ -2922,7 +3149,7 @@ recordings, 4 dumps with their .txt) and its size; SAVE zips them on a thread wi
 for playtesters.
 
 **Picture: image playlists** (`nightplaylist.h`, nightpic.cpp, the victory studio's Night panel).
-`data/victory/night/playlists.toml` (`[[playlist]]`: `name`, `weight`, `pictures` = KO scenes cycled (0 all; `results_night_cap`),
+`data_night/victory/night/playlists.toml` (`[[playlist]]`: `name`, `weight`, `pictures` = KO scenes cycled (0 all; `results_night_cap`),
 `image = "<file>"` and `jingle = "<file>"` lines, none listed = all). One playlist is picked per match from the synced seed, match
 counter and reroll (`nightpl_pick`; weight 0 or no usable image: never; no file: one implicit playlist of every switched-on image).
 Per image `images/<stem>.toml` (`render = "normal"|"bump"`; `[bounds]` x / y / scale: the box, centre and size as fractions of the
@@ -3611,9 +3838,21 @@ so the sims, the frontend library and the app agree.
   ULT_LABELS_DIR) are not switches.
 - **Lab mode in the pause menu** (`pausemenu_has_lab`): a local match's menu has no LAB MODE row without the option. A room keeps
   the row in every build (the rows are synced state and builds may mix); there it reads N/A.
-- **Stays in every build** (decision 1): the developer keys (F2 rewind, F3 inspector, F4 hitboxes, F5/F6 pause and step, F7
-  camera) and the settings' DEBUG tab (present in every build: on by default in developer builds, off in release, and
-  toggleable from INTERFACE).
+- **The developer keys** (the player's decision of 2026-12-28, replacing decision 1: players pressed them by accident;
+  `app/devkeys.[ch]`): F2 rewind, F3 inspector, F5 / F6 pause and step, F7 game camera and the playtest router's keys (F8,
+  Shift / Ctrl+F8, F9, Shift / Ctrl+F9, Shift+F2..F4, F10, F12 with its modifiers: docs/PLAYTEST.md) act in a developer build,
+  and in a build without the option only when `SM_DEV_KEYS=1` is in the environment at the start (read once; `SM_DEV_KEYS=0`
+  turns them off in a developer build too, to see a player's run). The settings' DEBUG tab follows INTERFACE > DEBUG MODE (on by default in developer builds, off in release, `$SM_SHELL_DEBUG=0` opts out; present in every build and toggleable from INTERFACE). Without them the
+  settings those keys and that tab change take their defaults whatever settings.ini says (the game camera on, the debug
+  layers, no portrait test effect), so a player who once pressed F7 is not stuck in the debug framing; the file keeps its
+  values. The placeholder text of `hud_build` goes with them too: the tick counter (`TICK N  N TPS`, top left in a match,
+  bottom left in the menus) and the key hint (`F1 SETTINGS  F3 INSPECTOR`, top right) show only with the developer keys, so a
+  player's match, replay or pause screen has neither (the Rhythm Game's matches draw through the same HUD). The playtest
+  replay's own `REPLAY N/M` line (playtest.c, `--replay`) stays. The log says which at the start (`developer keys: on|off`).
+  Test `app_devkeys` (this build), `app_devkeys_player` / `app_devkeys_player_env` (devkeys.c built as a player's build,
+  without and with `SM_DEV_KEYS=1`).
+- **Everyone's keys:** F1 settings, F4 the hitbox display, F11 fullscreen. The playtest notes' push-to-talk follows
+  `SM_PLAYTEST_NOTES` (notes.h), not this gate.
 - **The package's data:** tools/package_exclude.py lists what the packages leave out of data/: unlisted themes (`unlisted = true`),
   CSS background presets no listed theme reaches, and developer files and test fixtures the app never loads.
 - **Tests:** a build without the option disables the ctests that drive a developer tool ("Not Run (Disabled)", not failed).
@@ -3650,10 +3889,26 @@ The flame worker's results and the prepared backgrounds are keyed by the preset'
 the new theme. One limit: the select screen's layout content (`theme_content`) is the room's first theme's, because it is part of
 the synced room content.
 
+**When a switch lands** (research/ui/theme_switching.md has the matrix). The host's theme pick (`PAD_SYS_THEME`) and day / night
+(`PAD_SYS_NIGHT`) change the room at the character select, the stage select and the results (`party_theme_phase`). From LOADING
+to the match's end they are held in the synced room state (`RoomState.theme_req`, `night_req`; a spectator's snapshot carries
+them) and applied at the end of the tick that opens the results (or the character select after a match left from the pause
+menu), so the results' first frame is the new theme's; a later frame replaces a held one. The app and the host stamp them only
+outside a match (a frame in a match would replace player 1's input for a tick), so the hold catches the ones that land in
+LOADING: a pick made as the barrier clears, or a host's frame its input delay later. A change at the stage select that changes
+what the theme makes of the match (`theme_shape`: Half n Half, the Subspace Army, a wide match, a weird theme's set stage, all
+taken at the character select's START) sends the room back to the character select, everyone still locked. Going to day on a
+night-only theme moves the room to its first theme (the host's pick) when that is a day one, else the theme labelled DEFAULT, else
+the first day theme (`party_day_theme`; the night pack's rule, netplay.h "The night pack", takes the same and gives the night theme
+back when night returns). Netplay: every
+peer applies the frames at the same tick, so peers never disagree (frontend_party S checks the checksums through every case).
+
 **Testing.** `--bot-room` (a live local room played by `--bots` lanes), `$SM_THEME_AT="PHASE:VISIT:TICKS:THEME;..."` (switch
 there), `$SM_THEME_STATE="PHASE:VISIT:TICKS,..."` (log a `themestate` line: the theme player's state, `cssview_theme_state`, the
-costume rules, props and credits), `$SM_THEME_STATE_SHOT`, `$SM_THEME_STATE_QUIT=1`. `tools/test_app_theme_switch.py` (ctest
-`tools_app_theme_switch`) runs four switches against fresh rooms on the target theme and needs every value to match.
+costume rules, props and credits), `$SM_THEME_STATE_SHOT`, `$SM_THEME_STATE_QUIT=1`. `$SM_THEME_AT`'s THEME may be `@day` or `@night` (the shell's buttons). `tools/test_app_theme_switch.py` (ctest
+`tools_app_theme_switch`) runs switches against fresh rooms on the target theme and needs every value to match: at the character
+select, the stage select and the results, DAY on a night-only theme, and the held ones (a pick in LOADING and in the match, day in
+an MLG match's LOADING), which must also leave the match on the theme it was set up on. `frontend_party` S is the netplay side.
 
 ### 5.23 Preparing a game: the grid's bakes, the shaders, and the gate
 
@@ -3706,7 +3961,7 @@ A cut-out (`weebart.h` `WeebArt.cut`, named by `cut.toml` beside the pictures) i
 
 ### 5.26 WEEB TRASH's pictures in one pack file
 
-The shipped bundles keep the theme's pictures in one file, `data/themes/weeb_trash/media.smpack`, so a zip extracts quickly.
+The shipped bundles keep the theme's pictures in one file, `data_night/themes/weeb_trash/media.smpack`, so a zip extracts quickly.
 - **The format** (`engine/core/sm_filepack.h`, also written by `tools/ship/smpack.py`): a 24-byte header ("SMPACK01", the count,
   the index's length), an index sorted by name (offset, size, the loose file's time, the relative name), then the files
   uncompressed. Generic: any folder can be packed. Damaged packs (bad magic, entries past the end, unsorted or unsafe names) are
@@ -3874,3 +4129,39 @@ a max on the branch taken. Pictures are unchanged.
   without removing dead branches, and lists every constant index out of its array or vector. The ctest
   `render_mesh_spec_index` runs it on the shared program and on specialised sources whose selectors take every input value.
 - Any new indexing in the model pass's GLSL by something a specialisation makes constant needs the same care.
+
+### 5.34 The rhythm notes drawn as one shape
+
+The note faces on the rhythm highway (`app/rhythm_highway.c`), used by the Rhythm Game's match, the timing test's play mode and the
+rhythm studio's preview, were built from pieces that overlapped. Each disc was wedges overlapping by a third of a step and drawn
+twice, each rim was a ring of line segments whose ends crossed, each stick gate was an octagon fan drawn twice, and the D-pad was two
+crossing rects. While opaque that looked fine. But a hit's flash and a miss fade out, and the rims (half alpha) and gates (half or a
+quarter) are always see-through, so every overlap blended twice: dots at the rim joints, spokes and seams in the fading discs and gates,
+a darker square in the D-pad, and gaps along the beans' inner edge.
+- **One shape on the GPU** (`engine/render/uishape.h`, header-only on `uidl.h`): `uidl_fan` (a polygon star-shaped about a centre),
+  `uidl_band` (the strip between two polylines) and `uidl_ring` emit watertight triangles that never overlap. The silhouette's edge
+  is a thin strip that fades to clear over `UIS_FEATHER` (0.16 units, about 1 px at 1080p), so the faces are anti-aliased too.
+  A face of several colours is pieces that touch along shared vertices rather than stacking: the rim is a band inside the
+  silhouette, its colour the rim's over the fill's (`ui_over`), so the whole note fades as one. `uis_fringe2` blends two colours
+  across an inner boundary (the stick's cap into its gate).
+- The faces keep their shapes: A and B discs with a lit rim, the X / Y beans (one strip from tip to tip, the rim on the outer side),
+  the L / R triggers and the D-pad's plus (one polygon each, with their lit top edges as single lines), the stick gates (cap |
+  gate band | outline band) and the stick arrows (one polygon; the double arrow is two heads base to base). The hold tails, their
+  glow and their end mark sit side by side. A player's ring round a hit is a `uidl_ring`.
+- **Not one shape:** the letters are text (the text hook), drawn over the fill, and the arrow sits over the cap, so a fading note's
+  letter is tinted a little by the fill under it. Two players' flashes of one note are two shapes.
+- **Why not `uidl_layer`** (§3 "The games page's media and the draw list's layers"): it rasterizes on the CPU and emits a rect per
+  run of equal coverage. For dozens of large notes at 4K that would be ~9000 vertices a note and milliseconds of rasterizing a frame.
+- **Cost:** about 120 to 220 draw-list commands a face (it was about 65). A dense chart for four players (a note every 6 ticks,
+  flashes for all) is ~4300 commands and 30 to 45 µs a frame to build (it was ~1200 and 6 µs). The Rhythm Game's overlay gets a
+  draw list of its own (`main.c`: the HUD so far is drawn first, the order kept).
+- The studio's ImGui bridge (`rhstudio.cpp` `uidl_imgui`) now draws `UI_CMD_TRI` as `ui_render.c` does, with the second vertex
+  colour and no ImGui anti-aliasing fringe, which would blend twice along shared edges.
+- **The sweep** for the same pattern elsewhere. Fixed: the CONTROLS screen's reset cross and the night-mode popup's arrow are now
+  layers (`uidl_layer`), and the studio's paste-mode ghost's hold bar no longer runs under its note. Left as they are: the song
+  select's cards (a see-through card with its accent, thumbnail and border on top, a layered design rather than one shape), the
+  select screens' cursor arrows (three lines, opaque), and the TV glitch's portrait bands in the character select (a half pixel of
+  overlap that shows as faint lines only while the portrait is fading).
+- Test `app_rhgame` samples every face (open, mid-flash with a player's ring, missed) and requires no point under two of its
+  triangles. The faces of 2026-12-23 had 98 % of their points covered twice. It also bounds a dense four-player highway to three
+  quarters of a draw list.

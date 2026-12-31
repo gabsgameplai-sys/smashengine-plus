@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "gfx_gl.h"
+#include "gpuprof.h"
 #include "css_int.h"
 #include "ui_render.h"
 #include "draw_gpu.h"
@@ -563,10 +564,25 @@ void dr_blend_end(void)
     const s32 mode = s_bmode, n = s_nb;
     s_bmode = 0, s_nb = 0;
 #ifdef SM_GPU
-    if (!gfx_backend_is_gl() && dg_blend(s_b, n, mode, s_W, s_H)) return;
+    if (!gfx_backend_is_gl() && dg_blend(s_b, n, mode, s_W, s_H, NULL, NULL)) return;
 #endif
     (void)mode;
     for (s32 i = 0; i < n && s_nv < DR_MAXV; i++) s_v[s_nv++] = s_b[i];   // (no blend pass: the triangles as normal)
+}
+
+bool dr_blend_image(const DrTex *t, f32 x, f32 y, f32 w, f32 h, u32 c, s32 mode)
+{
+    if (s_bmode || mode <= 0 || mode >= CSS_ROSTER_BM_COUNT || !t || !t->tex || t->array || w <= 0.0F || h <= 0.0F) return false;
+#ifdef SM_GPU
+    if (gfx_backend_is_gl()) return false;
+    flush_under_portraits();   // (everything so far drawn: the blend reads it)
+    const UiVert q[6] = { { x, y, c }, { x + w, y, c }, { x + w, y + h, c }, { x, y, c }, { x + w, y + h, c }, { x, y + h, c } };
+    const f32 r[4] = { x, y, w, h };
+    return dg_blend(q, 6, mode, s_W, s_H, t, r);
+#else
+    (void)c;
+    return false;
+#endif
 }
 
 void dr_composite(const DrComposite *c) { s_comp = *c; }
@@ -617,33 +633,54 @@ static void flush_portraits(void)
         return;
     }
 #endif
-    GLuint pg = s_pprog[s_ptex.array ? 1 : 0];
+    const s32 pi = s_ptex.array ? 1 : 0;
+    GLuint pg = s_pprog[pi];
     if (!pg) {
         s_npv = 0;
         return;
     }
+    // (the uniforms' locations looked up once a program, and the composite's sent again only when it, the screen or the backdrop's
+    // blur changed: a frame flushes a few hundred times, once per picture, and the lookups were most of each flush on a GL driver)
+    static struct { GLuint prog; GLint xf, tex, scr, comp, dark, mid, bright, levels, bc, ishadow, ishcol, shadow, shcol, rimc, bdon, premul, bd;
+                    bool sent; DrComposite comp_v; f32 W, H, bdon_v, premul_v; } L[2];
+    if (L[pi].prog != pg) {
+#define LOC(f, n) L[pi].f = glGetUniformLocation(pg, n)
+        LOC(xf, "u_xf"), LOC(tex, "u_tex"), LOC(scr, "u_scr"), LOC(comp, "u_comp"), LOC(dark, "u_dark"), LOC(mid, "u_mid"), LOC(bright, "u_bright");
+        LOC(levels, "u_levels"), LOC(bc, "u_bc"), LOC(ishadow, "u_ishadow"), LOC(ishcol, "u_ishcol"), LOC(shadow, "u_shadow"), LOC(shcol, "u_shcol");
+        LOC(rimc, "u_rimc"), LOC(bdon, "u_bdon"), LOC(premul, "u_premul"), LOC(bd, "u_bd");
+#undef LOC
+        L[pi].prog = pg, L[pi].sent = false;
+    }
     glUseProgram(pg);
-    glUniform4f(glGetUniformLocation(pg, "u_xf"), 2.0F / s_W, -2.0F / s_H, -1.0F, 1.0F);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(s_ptex.array ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D, s_ptex.tex);
-    glUniform1i(glGetUniformLocation(pg, "u_tex"), 0);
-    glUniform2f(glGetUniformLocation(pg, "u_scr"), s_W, s_H);
-    glUniform3f(glGetUniformLocation(pg, "u_comp"), s_comp.rim, s_comp.grade, s_comp.duo);
-    glUniform3fv(glGetUniformLocation(pg, "u_dark"), 1, s_comp.dark);
-    glUniform3fv(glGetUniformLocation(pg, "u_mid"), 1, s_comp.mid);
-    glUniform3fv(glGetUniformLocation(pg, "u_bright"), 1, s_comp.bright_col);
-    glUniform4f(glGetUniformLocation(pg, "u_levels"), s_comp.black, s_comp.white, s_comp.gamma, 0.0F);
-    glUniform2f(glGetUniformLocation(pg, "u_bc"), s_comp.bright, s_comp.contrast);
-    glUniform3f(glGetUniformLocation(pg, "u_ishadow"), s_comp.ishadow, s_comp.ishadow_size, s_comp.ishadow_tint);
-    glUniform3fv(glGetUniformLocation(pg, "u_ishcol"), 1, s_comp.ishadow_col);
-    glUniform4f(glGetUniformLocation(pg, "u_shadow"), s_comp.shadow_size, s_comp.shadow_dx, s_comp.shadow_dy, s_comp.rim_px);
-    glUniform3fv(glGetUniformLocation(pg, "u_shcol"), 1, s_comp.shadow_col);
-    glUniform4fv(glGetUniformLocation(pg, "u_rimc"), 1, s_comp.rim_col);
-    glUniform1f(glGetUniformLocation(pg, "u_bdon"), s_bd[2] ? 1.0F : 0.0F);
-    glUniform1f(glGetUniformLocation(pg, "u_premul"), s_ptex.premul ? 1.0F : 0.0F);
+    const f32 bdon = s_bd[2] ? 1.0F : 0.0F, premul = s_ptex.premul ? 1.0F : 0.0F;
+    if (!L[pi].sent || L[pi].W != s_W || L[pi].H != s_H) {
+        glUniform4f(L[pi].xf, 2.0F / s_W, -2.0F / s_H, -1.0F, 1.0F);
+        glUniform1i(L[pi].tex, 0);
+        glUniform2f(L[pi].scr, s_W, s_H);
+        glUniform1i(L[pi].bd, 1);
+        L[pi].W = s_W, L[pi].H = s_H;
+    }
+    if (!L[pi].sent || memcmp(&L[pi].comp_v, &s_comp, sizeof s_comp)) {
+        glUniform3f(L[pi].comp, s_comp.rim, s_comp.grade, s_comp.duo);
+        glUniform3fv(L[pi].dark, 1, s_comp.dark);
+        glUniform3fv(L[pi].mid, 1, s_comp.mid);
+        glUniform3fv(L[pi].bright, 1, s_comp.bright_col);
+        glUniform4f(L[pi].levels, s_comp.black, s_comp.white, s_comp.gamma, 0.0F);
+        glUniform2f(L[pi].bc, s_comp.bright, s_comp.contrast);
+        glUniform3f(L[pi].ishadow, s_comp.ishadow, s_comp.ishadow_size, s_comp.ishadow_tint);
+        glUniform3fv(L[pi].ishcol, 1, s_comp.ishadow_col);
+        glUniform4f(L[pi].shadow, s_comp.shadow_size, s_comp.shadow_dx, s_comp.shadow_dy, s_comp.rim_px);
+        glUniform3fv(L[pi].shcol, 1, s_comp.shadow_col);
+        glUniform4fv(L[pi].rimc, 1, s_comp.rim_col);
+        L[pi].comp_v = s_comp;
+    }
+    if (!L[pi].sent || L[pi].bdon_v != bdon) glUniform1f(L[pi].bdon, bdon), L[pi].bdon_v = bdon;
+    if (!L[pi].sent || L[pi].premul_v != premul) glUniform1f(L[pi].premul, premul), L[pi].premul_v = premul;
+    L[pi].sent = true;
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, s_bd[2]);
-    glUniform1i(glGetUniformLocation(pg, "u_bd"), 1);
     glActiveTexture(GL_TEXTURE0);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -679,9 +716,11 @@ void dr_flush(void)
     flush_portraits();
     for (s32 o = 0; o < s_no; o += DR_CHUNK) ui_render_backend_draw(s_o + o, s_no - o < DR_CHUNK ? s_no - o : DR_CHUNK, xf);   // (over the portraits: the glass, the bands)
     s_no = 0;
+    const GpSection was = gpuprof_section(GP_TEXT);
     tx_flush(s_W, s_H);
     if (s_text.count) ui_render_draw(&s_text, (u32)s_W, (u32)s_H);
     s_text.count = 0;
+    gpuprof_section(was);
 }
 
 // A placeholder silhouette `h` tall with its top at `top`: four body plans, so a screen of them isn't

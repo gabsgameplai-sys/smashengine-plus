@@ -1,0 +1,14 @@
+# R2-S4-YOSHIZELDA: Zelda jumps, presses B up in the air (the air Farore's Wind) and steers it forward and up: the air disappearance, the
+# reappearance and the helpless fall that follows.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_zelda_hi_air.txt out.jsonl --ticks 800
+fighters zelda fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+400 0 B 0 1
+402 0 - 0 0
+425 0 - 1 0.7
+470 0 - 0 0

@@ -67,6 +67,9 @@ typedef struct VfxState {
     // values; on an 8-bit target the op blends encoded like the others. The op's colours are display-encoded either way.
     u8 lin;
     u8 eft2;                 // EFT2_* bits (VFX_PROG_EFT)
+    // mix(env, prim, texture) in linear light: env and prim (display-encoded) decoded, mixed, encoded again before the gain (Smash Ultimate's sprites,
+    // whose effect programs mix their two colours in the linear scene: claim ult.vfx.combine-mix-linear). Not for VFX_PROG_TEV.
+    u8 mixlin;
     f32 eft_k[4];            // warp u, warp v, alpha gain, colour gain (VFX_PROG_PLAIN reads the colour gain alone: 0 = 1; above 1 its colour may pass 1 as EFT's)
     // VFX_FB with a GX indirect warp (any element non-zero; fb_k then unused): the copy's lookup moves by (fb_m[0] a + fb_m[1] b, fb_m[2] a + fb_m[3] b)
     // in screen fractions (y down, as the copy's rows), a b = the warp texel's alpha and blue x 255 - 128 (GX's 8-bit indirect form, its s and t)
@@ -83,6 +86,9 @@ typedef struct VfxState {
     // VFX_PROG_EFT: tex2's (wrap23[0]) and tex3's (wrap23[1]) own wrap when bit 4 is set: s in bits 0-1 and t in 2-3, 0 clamp, 1 repeat, 2 mirror
     // (Smash Ultimate's per-sampler wrap bytes; without bit 4 they wrap as the flags say)
     u8 wrap23[2];
+    // tex's own wrap when bit 4 is set, coded as wrap23 (s bits 0-1, t 2-3: 0 clamp, 1 repeat, 2 mirror); without bit 4 the flags say (a Smash Ultimate
+    // sampler repeated along one axis and clamped along the other: Donkey Kong's ground-pound wall, whose top edge repeated as a band above it)
+    u8 wrap0;
     u32 tev_src;
     u32 tev[4][2];
     // A soft particle (NintendoWare's fragment soft fade; Smash Ultimate's record byte 0x994 = 2 with the width at 0x5F4): the alpha x

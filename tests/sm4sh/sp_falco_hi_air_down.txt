@@ -1,0 +1,12 @@
+# Falco's Fire Bird in the air, aimed down-forward as the 2026-12-28 playtest held it (claim sm4sh.falco.hi-aim); its boxes on the turned body.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_falco_hi_air_down.txt out.jsonl --ticks 480
+fighters falco fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+310 0 - 0 0
+330 0 B 0 1
+332 0 - 0.25 -0.95
+380 0 - 0 0

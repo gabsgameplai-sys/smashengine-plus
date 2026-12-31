@@ -1,0 +1,13 @@
+# R8-S4-ITEMFX: Diddy Kong's Banana Peel (B down) tossed behind him toward the middle (he turns left first), where it lands and lies; Fox
+# runs left over it and slips. Then the peel's life after the slip.
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_diddy_lw_slip.txt out.jsonl --ticks 760
+fighters diddy fox
+stage end
+items freq 0
+
+290 0 - -0.35 0
+292 0 - 0 0
+310 0 B 0 -1
+311 0 - 0 0
+430 1 - -1 0
+470 1 - 0 0

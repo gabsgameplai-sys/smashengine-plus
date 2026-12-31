@@ -1,0 +1,17 @@
+# The get-up attack: Mario forward-smashes Fox (0%) into a tumble that lands at tick ~503 (hits_smash_000) without a tech;
+# Fox bounces (DownBounce), lies (DownWait) and presses A at tick 540: DownAttackD / DownAttackU by how he lies
+# (ftCommonDownAttackCheckInterruptDownWait). Hyrule Castle; GO at tick ~391.
+fighters mario fox
+stage hyrule
+skip_entry
+percent 1 0
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 A 80 0
+461 0 - 0 0
+540 1 A 0 0
+541 1 - 0 0
+640 1 - 0 0

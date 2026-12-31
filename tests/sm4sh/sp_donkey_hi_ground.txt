@@ -1,0 +1,10 @@
+# donkey presses B up on the ground (Spinning Kong from a stand: its whirlwind effect, the playtest's "the wind effect should be more like a
+# sphere", 2026-12-28_144808 note 1; R6-S4-DKKIRBY).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_donkey_hi_ground.txt out.jsonl --ticks 520 --fxlog out.jsonl.fx --sndlog out.jsonl.snd
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+330 0 B 0 1
+332 0 - 0 0

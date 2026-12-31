@@ -32,6 +32,7 @@ typedef struct ShellSongs {
     s32 ngroups;
     u32 weight[SHELLSONG_GROUPS];
     u8 night[SHELLSONG_GROUPS];             // the group is tagged "night": drawn only in night mode
+    u8 day[SHELLSONG_GROUPS];               // the group is tagged "day": drawn only in day mode (never the first song either)
 } ShellSongs;
 
 // An optional line after the groups names a song's details, fields split by '|' (empty ones allowed):
@@ -46,6 +47,9 @@ bool shellsong_art_name(const char *file, char *out, size_t n);
 // The song for the 64-bit random number r: an index into t->file, or -1 when none of the songs in `present` (bit i: file i is
 // there) exists. Groups without a present song take no share.
 s32 shellsong_pick(const ShellSongs *t, u32 present, u64 r);
-// The songs a day draw may take (bit i: song i is in a group not tagged "night"). The caller ands it into `present` for a draw in
-// day mode and for the first song after the app opens; a night draw takes every present song.
+// The songs a draw may take, as a mask the caller ands into `present` (bit i: song i): shellsong_day_mask a day draw's (the groups not
+// tagged "night"), shellsong_night_mask a night draw's (not tagged "day"), shellsong_plain_mask the first song after the app opens
+// (the untagged groups: the launcher's song).
 u32 shellsong_day_mask(const ShellSongs *t);
+u32 shellsong_night_mask(const ShellSongs *t);
+u32 shellsong_plain_mask(const ShellSongs *t);

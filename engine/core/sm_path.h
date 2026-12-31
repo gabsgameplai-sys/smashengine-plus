@@ -14,3 +14,21 @@ bool sm_exe_dir(char *out, size_t n);
 const char *sm_data_dir(void);
 // The program runs from a package (its data/ found next to it, as above), not from a build tree.
 bool sm_packaged(void);
+
+// The night pack (FRONTEND §3.10 "The night pack"): night mode's own files (the night-only themes, the night menu songs, the night
+// victory screen's tables, the narrator voices, the night-only library songs) in a folder of their own, data_night/, beside data/
+// (the repo's beside its data/, a package's beside its data/: on macOS in the app's Contents/Resources). The player puts it there by
+// hand; data_night/night.toml with `format = SM_NIGHT_PACK_FORMAT` marks it as present and whole. Without it night mode is hidden.
+#define SM_NIGHT_PACK_FORMAT 1
+#define SM_NIGHT_PACK_FORMAT_S "1"
+// "<data/'s parent>/data_night", there or not ($SM_NIGHT_PACK=<dir> names another folder: tests). The string is static.
+const char *sm_night_dir(void);
+// The pack is present and valid (checked once, at the first call; $SM_NIGHT_PACK=0: absent whatever is there).
+bool sm_night_pack(void);
+// Its files (night.toml and everything under the folder), counted at that check; 0 when absent.
+s32 sm_night_pack_files(void);
+// Checks a folder as the pack: 1 present (*files counted when files is given), 0 no folder or no night.toml, -1 a night.toml without
+// the right `format` line.
+s32 sm_night_pack_check(const char *dir, s32 *files);
+// A data file that may be the pack's: "<night dir>/<rel>" when the pack is present and holds it, else "<data dir>/<rel>". Returns out.
+const char *sm_night_path(const char *rel, char *out, size_t n);

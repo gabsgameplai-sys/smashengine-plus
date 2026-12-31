@@ -1,0 +1,14 @@
+# R6-S4-YOSHI: Yoshi turned round in Wait and walked 12 ticks, then Egg Roll to the left with the stick held on, off FD's left end: whether the roll stands a
+# tick at the end before it leaves the floor as the turned rolls do (sp_yoshi_s_turn_412) or leaves at once as the roll to the right does
+# (sp_yoshi_s_roll_hold). Cemu 1.1.7 trace is the reference.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_s_roll_left12.txt out.jsonl --ticks 560
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.3 0
+303 0 - -0.4 0
+315 0 - 0 0
+380 0 B -1 0
+384 0 - -1 0

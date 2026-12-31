@@ -39,6 +39,9 @@ import smpack  # noqa: E402  (tools/ship/smpack.py: the pack format)
 MEDIA_DIRS = ["tv/media", "menu_music", "ui_sfx/media", "themes/mlg/media", "themes/downward_spiral_dmca/media"]
 MEDIA_GLOBS = ["victory/voice/*/", "themes/*/art/"]     # narrator clips (one folder a voice), a theme's album art
 WEEB = "themes/weeb_trash"
+# The night pack (FRONTEND §3.10 "The night pack"; engine/core/sm_path.h): data_night/ beside data/, marked by its night.toml
+NIGHT_DIR = "data_night"
+NIGHT_MANIFEST = "night.toml"
 MEDIA_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".gif", ".wav", ".mp3", ".ogg", ".opus", ".flac", ".mp4", ".webm",
              ".mkv", ".mov", ".m4a")
 # Never in a bundle whatever the folders hold: game images, savestates, archives of game files, cache blobs, settings, logs, notes
@@ -95,19 +98,25 @@ def mb(n):
 # --- data ----------------------------------------------------------------------------------------------------------
 
 def cmd_data(root, dest):
-    files = subprocess.run(["git", "-C", root, "ls-files", "-z", "data"], check=True, capture_output=True).stdout.split(b"\0")
-    drop = [p[len("data/"):] for p in package_exclude_list(root)] + leave_out()["data"]
-    n = 0
+    """data/ and the night pack's data_night/ as git tracks them, both into DEST at their data-relative paths (the night pack's
+    manifest aside): the later steps see one data folder, and `nightsplit` moves the night pack's share out after them."""
+    files = subprocess.run(["git", "-C", root, "ls-files", "-z", "data", NIGHT_DIR], check=True, capture_output=True).stdout.split(b"\0")
+    excl = package_exclude_list(root)
+    drop = [p[len("data/"):] for p in excl if p.startswith("data/")] + leave_out()["data"]
+    drop += [p[len(NIGHT_DIR) + 1:] for p in excl if p.startswith(NIGHT_DIR + "/")]
+    n = nn = 0
     for f in files:
         f = f.decode()
-        if not f or not os.path.isfile(os.path.join(root, f)):
+        if not f or not os.path.isfile(os.path.join(root, f)) or f == NIGHT_DIR + "/" + NIGHT_MANIFEST:
             continue
-        rel = f[len("data/"):]
+        night = f.startswith(NIGHT_DIR + "/")
+        rel = f[len(NIGHT_DIR) + 1:] if night else f[len("data/"):]
         if any(rel == d or (d.endswith("/") and rel.startswith(d)) for d in drop):
             continue
         copy_file(os.path.join(root, f), os.path.join(dest, rel))
         n += 1
-    log("data: %d tracked files into %s (less %d left-out paths)" % (n, dest, len(drop)))
+        nn += night
+    log("data: %d tracked files into %s (%d of them the night pack's; less %d left-out paths)" % (n, dest, nn, len(drop)))
 
 
 def package_exclude_list(root):
@@ -146,9 +155,10 @@ def cmd_media(media_root, data):
     dirs = list(MEDIA_DIRS)
     for g in MEDIA_GLOBS:
         base, _, rest = g.partition("*")
-        b = os.path.join(src, base)
-        if os.path.isdir(b):
-            dirs += [base + x + rest.rstrip("/") for x in sorted(os.listdir(b)) if os.path.isdir(os.path.join(b, x, rest.strip("/")))]
+        for b in (os.path.join(src, base), os.path.join(media_root, NIGHT_DIR, base)):
+            if os.path.isdir(b):
+                dirs += [base + x + rest.rstrip("/") for x in sorted(os.listdir(b)) if os.path.isdir(os.path.join(b, x, rest.strip("/")))
+                         and base + x + rest.rstrip("/") not in dirs]
     drop = leave_out()["data"]
     for rel in dirs:
         parts = rel.split("/")
@@ -159,10 +169,16 @@ def cmd_media(media_root, data):
             continue
         if rel.startswith(WEEB + "/"):
             continue   # (below: the files its tables name)
-        s = os.path.join(src, rel)
-        if os.path.isdir(s):
-            add(rel, *copy_tree(s, os.path.join(data, rel)))
-    wm = os.path.join(src, WEEB, "media")
+        for s in (os.path.join(media_root, NIGHT_DIR, rel), os.path.join(src, rel)):   # (the night pack's folder first)
+            if os.path.isdir(s):
+                add(rel, *copy_tree(s, os.path.join(data, rel)))
+                break
+    nm = os.path.join(media_root, NIGHT_DIR, "menu_music")   # (the night menu songs where the night pack keeps them)
+    if os.path.isdir(nm):
+        add(NIGHT_DIR + "/menu_music", *copy_tree(nm, os.path.join(data, "menu_music")))
+    wm = os.path.join(media_root, NIGHT_DIR, WEEB, "media")
+    if not os.path.isdir(wm):
+        wm = os.path.join(src, WEEB, "media")
     if not weeb_on():
         log("media: %s/media left out (SM_SHIP_WEEB=0)" % WEEB)
     elif os.path.isdir(wm) and "weeb_trash" in shipped_themes:
@@ -782,7 +798,7 @@ def cmd_slim(data, content, manifest):
 
 # --- the pack: WEEB TRASH's pictures in one file -------------------------------------------------------------------
 # A zip of thousands of small files extracts slowly (Windows Explorer above all), so the theme's pictures (bg.png, img/, cut/: every
-# file of the staged media/ but its tables) go into data/themes/weeb_trash/media.smpack (engine/core/sm_filepack.h: the app reads a
+# file of the staged media/ but its tables) go into data_night/themes/weeb_trash/media.smpack (engine/core/sm_filepack.h: the app reads a
 # file missing from media/ there) and their loose copies leave the staging folder. The tables stay loose (a few hundred KB of
 # text). The pack is kept in the ship cache by its files' names, sizes, times and contents; the last one built is kept.
 PACK_LOOSE = ("art.toml", "faces.toml", "faces_fix.toml", "cut.toml")
@@ -885,6 +901,198 @@ def weeb_head(data, name, packed, n=1 << 16):
     with open(weeb_pack_path(data), "rb") as f:
         f.seek(e[1])
         return f.read(min(n, e[2]))
+
+
+# --- the night pack: night mode's share of a staged bundle in a folder of its own -------------------------------------
+#
+# FRONTEND §3.10 "The night pack": the app offers night mode only when data_night/ (with its night.toml) is beside its data/.
+# After the slim step the staged bundle holds everything; `nightsplit` moves what only night mode uses into a data_night/
+# staging folder with data/'s sub-paths (content's songs under data_night/content/), and the check step's `--night` proves the
+# day bundle has none of it and still works, and the night folder holds exactly that list.
+
+README_NIGHT = """smashengine night pack
+======================
+
+This folder, data_night, holds what only night mode uses: the night-only themes (Downward Spiral DMCA, WEEB TRASH, MLG 420
+BLAZE IT, Rhythm Game), the night menu songs, the night victory screen's tables and voices, and the songs only night mode
+plays. Without it the game runs in day mode only and the NIGHT button is hidden.
+
+Where to put it (beside the game's data folder; nothing else to do, the game finds it the next time it starts):
+
+  macOS     inside the app: right-click smashengine.app, Show Package Contents, open Contents/Resources and put
+            data_night there, beside data.
+  Windows   in the game's folder, beside data (next to smashengine.exe).
+  Linux     in the game's folder, beside data (next to the smashengine program).
+
+The folder's night.toml marks it as the night pack: keep it. A night pack from another release may not match the game: use
+the one released with your version. In a LAN room, if anyone in the room has no night pack the room stays in day mode.
+"""
+
+
+def night_themes(data):
+    """The staged data/themes folders whose theme.toml says night_only = true."""
+    out = []
+    td = os.path.join(data, "themes")
+    for t in sorted(os.listdir(td)) if os.path.isdir(td) else []:
+        f = os.path.join(td, t, "theme.toml")
+        if os.path.isfile(f):
+            with open(f, "rb") as fp:
+                if tomllib.load(fp).get("night_only") is True:
+                    out.append(t)
+    return out
+
+
+def menu_night_files(data):
+    """menu_music.txt's `night` groups' files (and each one's art beside it), as the staged data/menu_music names them."""
+    p = os.path.join(data, "menu_music.txt")
+    out = []
+    for line in open(p, encoding="utf-8") if os.path.isfile(p) else []:
+        w = line.split("#", 1)[0].split()
+        if len(w) >= 3 and w[1] == "night" and w[0].isdigit():
+            for f in w[2:]:
+                out.append(f)
+                out.append(os.path.splitext(f)[0] + ".jpg")
+    return out
+
+
+def night_inventory(data, content):
+    """What only night mode uses in a staged bundle: paths relative to the bundle's root folder of data/ and content/ ("data/...",
+    "content/..."), each a file. Night-only: the night-only themes' folders, victory/night/, victory/voice/, the night menu songs,
+    and the content folder's library songs (with their art) that only night things name: the night playlist, a night-only theme,
+    the night victory screen's tables, the Rhythm Game's charts (the Rhythm Game is a night-only theme)."""
+    files = []
+
+    def walk(base, rel):
+        for d, _, fs in os.walk(os.path.join(base, rel)):
+            for f in fs:
+                files.append(os.path.relpath(os.path.join(d, f), os.path.dirname(base)))
+
+    nt = night_themes(data)
+    for t in nt:
+        walk(data, os.path.join("themes", t))
+    for rel in (os.path.join("victory", "night"), os.path.join("victory", "voice")):
+        walk(data, rel)
+    for f in menu_night_files(data):
+        if os.path.isfile(os.path.join(data, "menu_music", f)):
+            files.append(os.path.join(os.path.basename(data), "menu_music", f))
+    # the library songs: who names each (song_users, as the content step) and whether all of them are night ones
+    sp = os.path.join(content, "songs.toml")
+    if os.path.isfile(sp):
+        with open(sp, "rb") as f:
+            lib = tomllib.load(f).get("song", {})
+        playlist = []
+        if os.path.isfile(os.path.join(content, "playlist.toml")):
+            with open(os.path.join(content, "playlist.toml"), "rb") as f:
+                playlist = [x for v in tomllib.load(f).values() if isinstance(v, list) for x in v]
+        night_dirs = [os.path.join("data", "themes", t) for t in nt] + [os.path.join("data", "victory", "night"), os.path.join("content", "rhythm")]
+        texts = []
+        for base, tag in ((data, "data"), (content, "content")):
+            for d, dirs, fs in os.walk(base):
+                dirs[:] = [x for x in dirs if not x.startswith(".") and x != "media"]
+                for f in fs:
+                    if f.endswith(".toml") and f not in ("songs.toml", "playlist.toml"):
+                        rel = os.path.join(tag, os.path.relpath(os.path.join(d, f), base))
+                        texts.append((rel, open(os.path.join(d, f), encoding="utf-8", errors="replace").read()))
+        # (a content-folder theme is night-only by its own flag)
+        for rel, t in texts:
+            if rel.startswith("content" + os.sep) and rel.endswith(os.sep + "theme.toml") and re.search(r"(?m)^\s*night_only\s*=\s*true", t):
+                night_dirs.append(os.path.dirname(rel))
+        for sid, song in sorted(lib.items()):
+            why = song_users(sid, song, texts, playlist)
+            if not why:
+                continue
+            night = all(w == "night playlist" or any(w == x or w.startswith(x + os.sep) for x in night_dirs) for w in why)
+            if not night:
+                continue
+            for k in ("file", "art"):
+                v = song.get(k)
+                if isinstance(v, str) and v and os.path.isfile(os.path.join(content, v)):
+                    files.append(os.path.join(os.path.basename(content), os.path.normpath(v)))
+    return sorted(set(files))
+
+
+def cmd_nightsplit(data, content, night, listing):
+    """Moves night_inventory's files out of the staged bundle into NIGHT (data/'s sub-paths; content's under NIGHT/content/), with
+    the manifest and README_NIGHT.txt; the list into LISTING (JSON) for the check."""
+    root = os.path.dirname(data)
+    if os.path.basename(data) != "data" or os.path.dirname(content) != root or os.path.basename(content) != "content":
+        sys.exit("nightsplit: DATA and CONTENT must be the bundle's data/ and content/ side by side")
+    inv = night_inventory(data, content)
+    if os.path.exists(night):
+        shutil.rmtree(night)
+    os.makedirs(night)
+    size = 0
+    by = {}
+    for rel in inv:
+        top, _, sub = rel.partition(os.sep)
+        dst = os.path.join(night, sub) if top == "data" else os.path.join(night, "content", sub)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.move(os.path.join(root, rel), dst)
+        n = os.path.getsize(dst)
+        size += n
+        k = sub.split(os.sep)[0] if top == "data" else "content/" + sub.split(os.sep)[0]
+        if k == "themes":
+            k = "themes/" + sub.split(os.sep)[1]
+        by.setdefault(k, [0, 0])
+        by[k][0] += 1
+        by[k][1] += n
+    for d, dirs, fs in os.walk(root, topdown=False):   # (folders the move emptied)
+        if d != root and not os.listdir(d) and (d.startswith(data + os.sep) or d.startswith(content + os.sep)):
+            os.rmdir(d)
+    shutil.copyfile(os.path.join(REPO, NIGHT_DIR, NIGHT_MANIFEST), os.path.join(night, NIGHT_MANIFEST))
+    open(os.path.join(night, "README_NIGHT.txt"), "w", encoding="utf-8").write(README_NIGHT)
+    json.dump({"files": inv, "bytes": size}, open(listing, "w"), indent=1)
+    for k, (n, b) in sorted(by.items(), key=lambda kv: -kv[1][1]):
+        log("nightsplit: %-40s %5d files %10s" % (k, n, mb(b)))
+    log("nightsplit: %d files, %s, into %s" % (len(inv), mb(size), night))
+
+
+STORED_EXT = MEDIA_EXT + (".smpack",)   # (already compressed, or a pack of such: stored in the night zip, not deflated)
+
+
+def cmd_nightzip(night, zpath):
+    """The night pack's zip: its top folder data_night/ (NIGHT's files under it), media stored, text deflated."""
+    import zipfile
+    tmp = zpath + ".part"
+    n = 0
+    with zipfile.ZipFile(tmp, "w") as z:
+        for d, dirs, fs in os.walk(night):
+            dirs.sort()
+            for f in sorted(fs):
+                p = os.path.join(d, f)
+                arc = NIGHT_DIR + "/" + os.path.relpath(p, night).replace(os.sep, "/")
+                z.write(p, arc, zipfile.ZIP_STORED if f.lower().endswith(STORED_EXT) else zipfile.ZIP_DEFLATED)
+                n += 1
+    os.replace(tmp, zpath)
+    log("nightzip: %d files into %s (%s)" % (n, zpath, mb(os.path.getsize(zpath))))
+
+
+def night_check(bundle, data, content, night, listing):
+    """The day bundle against the night pack nightsplit made: none of its files left in the bundle, the night folder exactly the
+    list (and its manifest and README), the manifest of the format the app wants, WEEB TRASH's pictures whole in it."""
+    fails = []
+    want = json.load(open(listing))["files"]
+    root = os.path.dirname(data)
+    left = [r for r in want if os.path.exists(os.path.join(root, r))]
+    fails += ["the day bundle still has the night pack's %s" % r for r in left[:20]]
+    again = night_inventory(data, content)
+    fails += ["the day bundle has a night-only file: %s" % r for r in again[:20]]
+    have = set()
+    for d, _, fs in os.walk(night):
+        for f in fs:
+            have.add(os.path.relpath(os.path.join(d, f), night))
+    exp = {os.path.join(*r.split(os.sep)[1:]) if r.startswith("data" + os.sep) else os.path.join("content", *r.split(os.sep)[1:]) for r in want}
+    exp |= {NIGHT_MANIFEST, "README_NIGHT.txt"}
+    fails += ["the night pack lacks %s" % x for x in sorted(exp - have)[:20]]
+    fails += ["the night pack has %s, not in the list" % x for x in sorted(have - exp)[:20]]
+    m = re.search(r"(?m)^format\s*=\s*(\d+)", open(os.path.join(night, NIGHT_MANIFEST), encoding="utf-8").read()) if os.path.isfile(os.path.join(night, NIGHT_MANIFEST)) else None
+    fmt = re.search(r"#define SM_NIGHT_PACK_FORMAT (\d+)", open(os.path.join(REPO, "engine", "core", "sm_path.h"), encoding="utf-8").read())
+    if not m or not fmt or m.group(1) != fmt.group(1):
+        fails.append("the night pack's night.toml isn't format %s (sm_path.h)" % (fmt.group(1) if fmt else "?"))
+    fails += check_weeb(night)
+    size = sum(os.path.getsize(os.path.join(night, x)) for x in have)
+    log("  night pack: %d files, %s (the list: %d)" % (len(have), mb(size), len(want)))
+    return fails
 
 
 # --- macOS dylibs --------------------------------------------------------------------------------------------------
@@ -1006,8 +1214,14 @@ def kind_of(path):
     return "other"
 
 
-def cmd_check(bundle, data, content, exe=None, slim=None):
+def cmd_check(bundle, data, content, exe=None, slim=None, night=None, night_list=None):
     lo = leave_out()
+    nroots = [x for x in (night, os.path.join(night, "themes") if night else None, os.path.join(night, "menu_music") if night else None,
+                          os.path.join(night, "content") if night else None) if x and os.path.isdir(x)]   # (the night pack's, with --night)
+    ncontent = os.path.join(night, "content") if night else None
+
+    def in_content(rel):   # a content file, in content/ or the night pack's content/
+        return os.path.isfile(os.path.join(content, rel)) or bool(ncontent and os.path.isfile(os.path.join(ncontent, rel)))
     kinds, top = {}, {}
     fails = []
     for d, dirs, files in os.walk(bundle):
@@ -1024,6 +1238,15 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
         for x in dirs:
             if x == ".git":
                 fails.append("a .git folder: " + os.path.relpath(os.path.join(d, x), bundle))
+    # every theme's background preset (theme.toml `background = "<backdrop>@<preset>"`) is in the bundle's data/css/bg/
+    # (an untracked preset never ships: 0.3.0's Brawl theme named one it lacked)
+    for tdir in (os.path.join(data, "themes"), content) + ((os.path.join(night, "themes"),) if night else ()):
+        for d, _dirs, files in os.walk(tdir) if os.path.isdir(tdir) else []:
+            if "theme.toml" not in files:
+                continue
+            m = re.search(r'(?m)^\s*background\s*=\s*"[^"@]*@([^"]+)"', open(os.path.join(d, "theme.toml"), encoding="utf-8", errors="replace").read())
+            if m and not os.path.isfile(os.path.join(data, "css", "bg", m.group(1) + ".bgp")):
+                fails.append("%s names the background preset %s, not in data/css/bg/" % (os.path.relpath(os.path.join(d, "theme.toml"), bundle), m.group(1)))
     for name, sub in (("data", data), ("content", content)):
         for e in sorted(os.listdir(sub)) if os.path.isdir(sub) else []:
             p = os.path.join(sub, e)
@@ -1057,8 +1280,9 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
             if any(fnmatch.fnmatch(rel, p) or ("/" not in p and fnmatch.fnmatch(x, p)) for p in lo["content"]):
                 fails.append("left-out content path is in the bundle: content/" + rel)
     for p in package_exclude_list(REPO):
-        if os.path.exists(os.path.join(data, p[len("data/"):])):
-            fails.append("package_exclude.py path is in the bundle: " + p)
+        for top, base in (("data/", data), (NIGHT_DIR + "/", night)):
+            if base and p.startswith(top) and os.path.exists(os.path.join(base, p[len(top):])):
+                fails.append("package_exclude.py path is in the bundle: " + p)
     if not weeb_on() and os.path.exists(os.path.join(data, WEEB, "media")):
         fails.append("SM_SHIP_WEEB=0 but %s/media is in the bundle" % WEEB)
     if not weeb_on() and os.path.exists(weeb_pack_path(data)):
@@ -1083,19 +1307,18 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
         with open(os.path.join(rd, f), "rb") as fp:
             c = tomllib.load(fp)
         s = c.get("song", "")
-        ok = (c.get("music") and os.path.isfile(os.path.join(content, c["music"]))) or \
-             (s.startswith("song:") and s[5:] in lib and os.path.isfile(os.path.join(content, lib[s[5:]]["file"])))
+        ok = (c.get("music") and in_content(c["music"])) or (s.startswith("song:") and s[5:] in lib and in_content(lib[s[5:]]["file"]))
         if ok:
             listed.append(f[:-5])
     log("  the Rhythm Game's charts with their songs here (%d): %s" % (len(listed), " ".join(listed)))
     for key in lo["chart"]:
         if key in listed:
             fails.append("the song select would list %s" % key)
-    missing = [sid for sid, s in lib.items() if not os.path.isfile(os.path.join(content, s.get("file", "")))]
+    missing = [sid for sid, s in lib.items() if not in_content(s.get("file", ""))]
     if missing:
         fails.append("library songs without their file: " + " ".join(missing))
     # every sound a list names is there (the slim step's renames included), comments aside
-    roots, nnamed, unnamed = bundle_roots(data, content), 0, []
+    roots, nnamed, unnamed = bundle_roots(data, content) + nroots, 0, []
     for t in text_files(data, content):
         s = open(t, encoding="utf-8", errors="replace").read()
         for a, b, ext in refs(s, code_only=True):
@@ -1104,10 +1327,23 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
                 unnamed.append("%s: %s" % (os.path.relpath(t, bundle), s[a:b]))
     log("  the sound files the lists name: %d, %d not there" % (nnamed, len(unnamed)))
     fails += ["a list names a sound that isn't there: " + u for u in unnamed]
+    if night:
+        fails += night_check(bundle, data, content, night, night_list)
     if slim:
-        fails += check_slim(bundle, data, content, slim)
+        fails += check_slim(bundle, data, content, slim, night)
     if exe:
-        fails += launch(exe, content, len(lib), slim_menu_song(data))
+        # (with --night: the day bundle as shipped says the pack is absent; then with the pack beside its data/, found)
+        fails += launch(exe, content, len(lib), slim_menu_song(data), expect=[(r"night pack: absent", "the day bundle's app says the night pack is absent")] if night else None)
+        if night:
+            link = os.path.join(os.path.dirname(data), NIGHT_DIR)
+            if os.path.lexists(link):
+                fails.append("%s is already there" % link)
+            else:
+                os.symlink(os.path.abspath(night), link)
+                try:
+                    fails += launch(exe, content, len(lib), None, expect=[(r"night pack: found, \d+ files", "with the night pack beside data/ the app finds it")])
+                finally:
+                    os.remove(link)
     if fails:
         log("check: FAILED")
         for f in fails:
@@ -1116,7 +1352,7 @@ def cmd_check(bundle, data, content, exe=None, slim=None):
     log("check: OK")
 
 
-def check_slim(bundle, data, content, manifest):
+def check_slim(bundle, data, content, manifest, night=None):
     """The slim step's files: each decodes (ffmpeg, no error), its length within DURATION_TOL_S of its source's; no .mp3/.ogg it
     replaced left beside it; the charts' first beats where they were."""
     fails = []
@@ -1125,10 +1361,19 @@ def check_slim(bundle, data, content, manifest):
     worst = 0.0
     from concurrent.futures import ThreadPoolExecutor
     items = sorted(rep.get("audio", {}).items())
-    with ThreadPoolExecutor(SLIM_JOBS) as ex:
-        res = list(ex.map(lambda kv: ff_frames(os.path.join(root, kv[0]), 48000), items))
-    for (rel, r), (fr, err) in zip(items, res):
+
+    def where(rel):   # (a converted file the night split moved: data/X -> night/X, content/X -> night/content/X)
         p = os.path.join(root, rel)
+        if night and not os.path.exists(p):
+            top, _, sub = rel.partition("/")
+            q = os.path.join(night, sub) if top == "data" else os.path.join(night, "content", sub)
+            if os.path.exists(q):
+                return q
+        return p
+    with ThreadPoolExecutor(SLIM_JOBS) as ex:
+        res = list(ex.map(lambda kv: ff_frames(where(kv[0]), 48000), items))
+    for (rel, r), (fr, err) in zip(items, res):
+        p = where(rel)
         if not os.path.isfile(p):
             fails.append("slim: %s isn't in the bundle" % rel)
             continue
@@ -1146,6 +1391,8 @@ def check_slim(bundle, data, content, manifest):
     log("  slim: %d Opus files decode, lengths within %.1f ms of their sources" % (len(items), worst * 1e3))
     # WEEB TRASH's masks are joined with their decoded pictures (weebcut.h): each picture is still its mask's size (a few ".jpg" are
     # PNGs: those are never re-saved)
+    if night and not os.path.isdir(os.path.join(data, WEEB)) and os.path.isdir(os.path.join(night, WEEB)):
+        data = night   # (WEEB TRASH is the night pack's: its masks and pictures checked there)
     cut = os.path.join(data, WEEB, "media", "cut.toml")
     if rep.get("jpeg", {}).get("resaved") and os.path.isfile(cut):
         media = os.path.dirname(cut)
@@ -1179,8 +1426,9 @@ def slim_menu_song(data):
     return None
 
 
-def launch(exe, content, nsongs, song=None):
-    """The bundled app started headless: a screenshot, its log read for the data and content folders it found."""
+def launch(exe, content, nsongs, song=None, expect=None):
+    """The bundled app started headless: a screenshot, its log read for the data and content folders it found (and `expect`'s
+    (regex, what) lines, each a failure when the log lacks it)."""
     fails = []
     tmp = tempfile.mkdtemp(prefix="ship_check_", dir=os.environ.get("SM_SHIP_SCRATCH") or None)
     try:
@@ -1194,7 +1442,12 @@ def launch(exe, content, nsongs, song=None):
         for d, _, files in os.walk(os.path.join(tmp, "logs")):
             for f in files:
                 out += open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
-        lines = [l for l in out.split("\n") if re.search(r"themes: \d+ from|songs:|data:|sm_cache|rhythm game|error|refused", l)]
+        lines = [l for l in out.split("\n") if re.search(r"themes: \d+ from|songs:|data:|sm_cache|rhythm game|night pack|error|refused", l)]
+        for rx, what in expect or []:
+            if re.search(rx, out):
+                log("check: %s" % what)
+            else:
+                fails.append("not so: " + what)
         for l in lines[:20]:
             log("    | " + l.strip()[:220])
         if r.returncode != 0:
@@ -1293,9 +1546,15 @@ def main():
         cmd_macdeps(a[1])
     elif c == "slim" and len(a) == 4:
         cmd_slim(a[1], a[2], a[3])
-    elif c == "check" and len(a) >= 4 and len(a) % 2 == 0 and all(x in ("--exe", "--slim") for x in a[4::2]):
+    elif c == "check" and len(a) >= 4 and len(a) % 2 == 0 and all(x in ("--exe", "--slim", "--night", "--night-list") for x in a[4::2]):
         opt = dict(zip(a[4::2], a[5::2]))
-        cmd_check(a[1], a[2], a[3], opt.get("--exe"), opt.get("--slim"))
+        if ("--night" in opt) != ("--night-list" in opt):
+            sys.exit("check: --night and --night-list go together")
+        cmd_check(a[1], a[2], a[3], opt.get("--exe"), opt.get("--slim"), opt.get("--night"), opt.get("--night-list"))
+    elif c == "nightsplit" and len(a) == 5:
+        cmd_nightsplit(a[1], a[2], a[3], a[4])
+    elif c == "nightzip" and len(a) == 3:
+        cmd_nightzip(a[1], a[2])
     else:
         sys.exit(__doc__)
 

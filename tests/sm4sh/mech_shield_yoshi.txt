@@ -1,0 +1,13 @@
+# R3-S4-YOSHIZELDA: Yoshi holds his shield (GuardOn, Guard) from 380 and lets go at 470; Fox dashes in (300 .. 330) and jabs it at 400, so the shield is hit while it
+# is up. Yoshi's shield is an egg shell around him, not the common bubble (the player: "the shield is lacking Yoshi's egg").
+#   probes/cemu/run_probe.py --systrace auto --fxlog FILE tests/sm4sh/mech_shield_yoshi.txt out.jsonl --ticks 520
+fighters yoshi fox
+stage end
+items off
+
+300 1 - -1 0
+330 1 - 0 0
+380 0 R 0 0
+400 1 A 0 0
+402 1 - 0 0
+470 0 - 0 0

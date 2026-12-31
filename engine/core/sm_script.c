@@ -60,10 +60,17 @@ void script_step(World *w, Entity *e, ScriptThread *th, f32 anim_rate, f32 anim_
     if (th->timer != PAUSED) th->timer -= anim_rate;
     bool wrapped = th->wrapped;
     th->wrapped = 0;
+    bool wrap_used = false;   // a WAIT_LOOP of this update has taken the update's wrap (Smash 4)
 
     for (int guard = 0; guard < 4096 && th->script; guard++) {
         if (th->timer == PAUSED) {
             if (th->wait_reported ? !wrapped : anim_rate <= anim_frame) break;   // not wrapped yet
+            // (Smash 4: one wrap releases one wait. A body of no time between two waits for the wrap (Toon Link's bow loop sound: frame(0) SE wait(1) wait_loop goto
+            // start, on a pass whose wrap lands on motion frame 0) took the same wrap again and again to the iteration guard: 256 plays a pass, the "spamming" of
+            // the player's 2026-12-28 note; claims sm4sh.acmd.wait-loop-once, sm4sh.acmd.loop-rest-once: the game's audio log plays Special_N02 once a pass,
+            // snd_toonlink_bow_hold 359, 379 .. 459)
+            if (e->game == SM_GAME_SM4SH && wrap_used) break;
+            wrap_used = true;
             th->timer = -anim_frame;
             // (Smash 4: a script a frame behind its motion (anim_frame -1 on the wrap) goes on at the reported wrap at once, not a frame later:
             // Fox's rapid jab raises its point before the status's main reads it, jab_fox_rapid's systrace 428; claim sm4sh.acmd.wait-loop-clr)
@@ -101,6 +108,15 @@ void script_step(World *w, Entity *e, ScriptThread *th, f32 anim_rate, f32 anim_
             // (the leftover of a wait that rule held back is the whole step, not an overshoot: the next wait starts from nothing; DK's headbutt, the second wait(1) after a frame(5) released by a
             // 1.333 step: the boxes live two records)
             if (e->game == SM_GAME_ULTIMATE && th->timer < 0.0F && th->timer + anim_rate > -1e-3F * anim_rate && th->timer + anim_rate < 1e-3F * anim_rate) th->timer = 0.0F;
+            // Smash 4: a relative wait right after an absolute one counts from the absolute wait's frame, not from the frame the step that released it
+            // reached (its overshoot is dropped): Bayonetta's jab, frame(12) released at 13.33 by a 1.667 step, then wait(4): the boxes clear at 18.33,
+            // four frames of the next speed after 12 rounded up to a step; her down tilt (frame 11 at 12, wait 3: 15.75) and dash attack (frame 17 at
+            // 17.5, wait 4 wait 4: 26.07) the same (the FX sweep's recordings; claim sm4sh.acmd.abs-rel-overshoot)
+            // (not while a thread catches up to an inherited frame: there the waits add up to the frame reached, the debt is the skip itself; Falcon Punch
+            // landing at frame 30 of SpecialN, whose sound script is frame(1) wait(3) wait(12) wait(4) wait(17): its creak at 37, land_captain_n 429, where
+            // the dropped debt put every later sound 29 frames late and played the frame 5 one again; claim sm4sh.acmd.inherit-waits)
+            if (e->game == SM_GAME_SM4SH && th->abs_wait && th->timer < 0.0F && !th->fast_forward) th->timer = 0.0F;
+            th->abs_wait = 0;
             th->timer += argf(sc, th, 0);
             if (e->game == SM_GAME_ULTIMATE && th->timer <= 0.0F && argf(sc, th, 0) > 0.0F && anim_rate > 1.0001F) th->timer = 1e-6F;   // (a faster-than-1 step: the overshoot can cover the wait)
             if (e->game == SM_GAME_ULTIMATE || e->game == SM_GAME_SM4SH) th->rel_wait = 1;
@@ -116,11 +132,13 @@ void script_step(World *w, Entity *e, ScriptThread *th, f32 anim_rate, f32 anim_
             if (e->game == SM_GAME_ULTIMATE && th->lsp > 0 && th->timer < -1.0F) th->timer = 0.0F;
             // Smash 4: the same with no loop block needed: a frame(N) the motion has passed by more than a frame (a goto back to the script's start) waits for nothing
             // (Greninja's rapid jab sounds, frame(0) SE wait(4) SE wait(3) goto: every 7 .. 8 ticks in the game; ours carried the debt and spun to the guard, 1365 sounds a tick)
-            if (e->game == SM_GAME_SM4SH && th->timer < -1.0F) th->timer = 0.0F;
+            if (e->game == SM_GAME_SM4SH && th->timer < -1.0F && !th->fast_forward) th->timer = 0.0F;   // (a catch-up keeps it: claim sm4sh.acmd.inherit-waits)
             if (e->game == SM_GAME_ULTIMATE || e->game == SM_GAME_SM4SH) th->rel_wait = 0;
+            th->abs_wait = e->game == SM_GAME_SM4SH;
             break;
         case SOP_WAIT_LOOP:
             th->timer = PAUSED;
+            th->abs_wait = 0;
             th->wait_reported = nargs > 0 && (arg(sc, th, 0) & 2);
             // a wrap reported before the wait began doesn't release it; but Ultimate's reported wrap of this very update does, when the body's last wait ran past it (Captain Falcon's rapid
             // jab: loop { frame(2) sub .. frame(16) sub; wait_loop_clear } on a 16-frame loop, each sub { boxes; wait(1); clear; 100_CONTINUE_CHECK }: the last check falls in the update

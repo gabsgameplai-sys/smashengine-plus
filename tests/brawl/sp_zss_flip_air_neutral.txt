@@ -1,0 +1,17 @@
+# Brawl: Zero Suit Samus double jumps and Flip Jumps, then presses B down in the Fall after it (nothing: once a flight) and B (the Paralyzer comes out; R7-S4-LANDSPEC)
+#   probes/dolphin/run_probe.py --iso BRAWL_ISO --inputs tests/brawl/sp_zss_flip_air_neutral.txt --out out.jsonl --ticks 420
+fighters szerosuit fox
+stage final
+items off
+dummy 1
+
+220 0 X 0 0
+236 0 - 0 0
+250 0 X 0 0
+252 0 - 0 0
+258 0 B 0 -127
+260 0 - 0 0
+322 0 B 0 -127
+324 0 - 0 0
+332 0 B 0 0
+334 0 - 0 0

@@ -134,7 +134,7 @@ A row marked for both games counts once in each. Per fighter:
 | [dark_samus](dark_samus.md) | Ultimate | 6 | 1 | 0 | 2 |
 | [duck_hunt](duck_hunt.md) | Smash 4 | 1 | 3 | 3 | 1 |
 | [duck_hunt](duck_hunt.md) | Ultimate | 5 | 3 | 2 | 1 |
-| [greninja](greninja.md) | Smash 4 | 0 | 3 | 2 | 0 |
+| [greninja](greninja.md) | Smash 4 | 2 | 1 | 2 | 0 |
 | [greninja](greninja.md) | Ultimate | 4 | 0 | 1 | 0 |
 | [hero](hero.md) | Ultimate | 10 | 3 | 2 | 1 |
 | [incineroar](incineroar.md) | Ultimate | 3 | 2 | 3 | 2 |
@@ -260,8 +260,8 @@ Sorted by priority (H, M, L), then status (missing, partial, implemented, n/a), 
 | dark_pit | Smash 4 | Silver Bow (stronger, faster, steers less) | PARTIAL | a straight "simple weapon" arrow (sm4sh_match.c kSimpleWeapons pitb bowarrow): no charge, no steering | H |
 | duck_hunt | Ultimate | The duck places the smash attacks' boxes | PARTIAL | the smashes compare with windows (ult.w51e.duckhunt-smash-box) | H |
 | duck_hunt | Smash 4 | Trick Shot can (kick, gravity, shot by further presses) | PARTIAL | the can is a straight "simple weapon" (sm4sh_match.c kSimpleWeapons): no fall, no shot, no hop; traces exist (tests/sm4sh/sp_duckhunt_n_*) but the article is not built | H |
-| greninja | Smash 4 | Water Shuriken | PARTIAL | kSimpleWeapons "shuriken": one approximate straight projectile, no charge scaling or multi-hit | H |
-| greninja | Smash 4 | Shadow Sneak | PARTIAL | approximate side special (guessed natives) | H |
+| greninja | Smash 4 | Water Shuriken | IMPLEMENTED | MSC article S4ART_GSHURIKEN (`sm4sh_art_samus.c` gs_*): charge-lerped scale, speed, life and boxes, the full charge's multi-hit and burst (R8-S4-GRENINJA; claim sm4sh.gekkouga.shuriken; sp_gekkouga_n_*) | H |
+| greninja | Smash 4 | Shadow Sneak | IMPLEMENTED | on the ground: the hold before the strike (he walks or stands, a dash brakes), started at the release, travel by the hold, the teleport (`sm4sh_status.c` gekkouga_sneak; claim sm4sh.gekkouga.shadow-sneak; sp_gekkouga_s_*). The air one, the stick-back kick and the stage edge are unrecorded | H |
 | greninja | Smash 4 | Hydro Pump | PARTIAL | water article fitted (`sm4sh_match.c` S4ART_WATER; claims sm4sh.gekkouga.water-*); the model lean moves its source (divergence sm4sh.gekkouga.water-lean) | H |
 | hero | Ultimate | Command Selection: four commands drawn per menu, cursor, flick, re-roll by closing | PARTIAL | the menu statuses run on the interpreter (claims ult.brave.menu-*; sp_brave_m0 .. m18 replay the recorded draws). Outside the recorded ticks `ult_brave_open_menu` draws four distinct commands uniformly: the game's weights (lot_prob), the exclusive pairs (Bang / Kaboom, Sizz / Sizzle, Whack / Thwack) and the late-match Kaclang rule are not applied | H |
 | incineroar | Ultimate | Alolan Whip lariat / back body drop / failure by input timing | PARTIAL | the holder's choice equals the game's (claims ult.gaogaen.lariat-rate, -lariat-log verified), but the held fighter's swing is fitted (ult.gaogaen.rope-swing, -follow-*) | H |
@@ -286,7 +286,7 @@ Sorted by priority (H, M, L), then status (missing, partial, implemented, n/a), 
 | mii_swordfighter | Ultimate | Specials run from the game code | PARTIAL | the interpreter enters them (status_interpreter.md §21b), but no recording exists (a Mii match never starts in the probe, §28e / §29b) and the frontend does not offer the Miis | H |
 | min_min | Ultimate | ARMS Change: the down special cycles the right ARM (2 -> 1 -> 0 -> 2), no status of its own | PARTIAL | `ult_ft_tantan.c` ult_tantan_special_lw (claim ult.tantan.arm-swap, fitted); the cool-down ints and the untraced air statuses are guessed (divergence ult.tantan.arm-swap-open) | H |
 | min_min | Ultimate | Arm flight: the rope and fist articles, reach, hold on hit, return | PARTIAL | `ult_ft_tantan_art.inc` with reach tables read off the traces (claims ult.tantan.arm-reach, -ram, -megawatt, -fist-box, -ring-flight, -arm-end); the game simulates a spring chain (divergences ult.tantan.arm-articles, -arm-places-open) | H |
-| pac_man | Smash 4 | Bonus Fruit cycle and throw statuses | PARTIAL | statuses, motions and energies equal (tests/sm4sh/sp_pacman_n_*); no fruit object is made, so it never hits (divergence sm4sh.pacman.fruit) | H |
+| pac_man | Smash 4 | Bonus Fruit cycle and throw statuses | IMPLEMENTED | R8-S4-PACFRUIT: the fruit is an item in his hand, thrown, bouncing, lying, hitting and picked up by others (claims sm4sh.pacman.fruit-*; tests/sm4sh/sp_pacman_fruit_*, sp_pacman_n_*); left: divergence sm4sh.pacman.fruit-rest | H |
 | pac_man | Smash 4 | Power Pellet | PARTIAL | start statuses run; the pellet's steering and the chase are not (divergence sm4sh.pacman.trampoline-pellet) | H |
 | pac_man | Smash 4 | Pac-Jump | PARTIAL | the rise runs to the apex; no trampoline article (divergence sm4sh.pacman.trampoline-pellet) | H |
 | palutena | Smash 4 | Autoreticle | PARTIAL | approximate neutral special; no reticle or shot article (no kSimpleWeapons row) | H |

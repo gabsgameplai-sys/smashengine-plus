@@ -558,6 +558,11 @@ bool spec_seat_frame(Netplay *np, PadFrame *f)
         if (!g->active || g->stamped) continue;
         g->stamped = true;
         g->stamped_tick = np->s->tick;
+        // (the lane's night pack is now this spectator's: its HELLO said; netplay_night_blocked)
+        const u8 lb = (u8)(1u << g->lane);
+        np->night_lane_set |= lb;
+        if (np->spec[i].flags & HS_FLAG_NIGHT_PACK) np->night_lane_lack &= (u8)~lb;
+        else np->night_lane_lack |= lb;
         *f = pad_sys_seat(g->lane);
         printf("SEAT frame for lane %d (address %d) stamped at tick %llu\n", (int)g->lane, (int)(NET_SPEC_BASE + i), (unsigned long long)np->s->tick);
         fflush(stdout);
@@ -584,6 +589,7 @@ static void seated_recv(Netplay *np, u8 kind, u8 from, const u8 *b, u32 len)
         }
         o->heard_ms = np->now;
         o->codecs = p[8];
+        o->flags = p[9];   // (HS_FLAG_*: the night pack, netplay_night_blocked)
         if (np->now >= o->info_ms + 200) {
             send_info(np, from);
             o->info_ms = np->now;
@@ -670,7 +676,8 @@ static void send_hellos(Netplay *np)
     u8 body[12];
     ss_w64(body, NETPLAY_BUILD_ID);
     body[8] = asset_codecs();
-    body[9] = body[10] = body[11] = 0;
+    body[9] = np->cfg.no_night_pack ? 0u : HS_FLAG_NIGHT_PACK;   // (the night pack: netplay_night_blocked)
+    body[10] = body[11] = 0;
     s32 n = np->w.have_room && np->w.room.lanes ? np->w.room.lanes : NET_MAX_STREAMS;
     for (s32 s = 0; s < n && s < NET_MAX_STREAMS; s++) {
         if (s == np->me) continue;   // (a new player's own lane)

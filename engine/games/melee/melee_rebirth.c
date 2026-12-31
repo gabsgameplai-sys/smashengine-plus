@@ -381,6 +381,17 @@ void melee_rebirth_ko(World *w, Entity *e)
     if (!melee_reviving(w, e)) melee_dead_force(w, e);
 }
 
+// GameModule.ko (with ko_top_own): a KO off the top is the game's own (ftCo_800D3158 asks for the ground, x2222_b3 or an
+// upward launch, and nothing during Kirby's up throw, x2219_b2), counted once its check put the fighter in a top Dead state;
+// the sides and the bottom are counted by the position, as before. (The rules counted every fighter past the top line: Kirby's
+// up throw, which takes both fighters past it, KO'd both.)
+bool melee_ko(const World *w, const Entity *e)
+{
+    (void)w;
+    if (e->kind != SM_KIND_FIGHTER || melee_cext(e)->rebirth_ko) return false;
+    return e->sm.id >= MS_DEADUP && e->sm.id <= MS_DEADUPFALLHITCAMERAICE;
+}
+
 // GameModule.reviving: Dead*, Sleep, Rebirth and RebirthWait (msid 0..13) for a KO the rules
 // counted
 bool melee_reviving(const World *w, const Entity *e)

@@ -809,17 +809,13 @@ static void index_bank(Ctx *c, u32 k, int pass, ModelInfo **models, u32 *nmodels
 {
     DataArena a;
     MeleeDat d;
-    if (!masset_has_file(c->b, kBanks[k].file) || !masset_load_dat(&a, kBanks[k].file, &d)) return;
+    u32 ndesc = 0;
+    if (!masset_has_file(c->b, kBanks[k].file) || !masset_load_eftable(&a, kBanks[k].file, &d, &ndesc)) return;
     DataAddr table = d.nroots ? d.roots[0] : 0;
     masset_dat_free(&d);
     char own[80];
     bank_owner(kBanks[k].owner, own, sizeof own);
-    DataAddr ptcl = R32(&a, table), texg = R32(&a, table + 4), lim = a.base + a.used;
-    if (ptcl > table && ptcl < lim) lim = ptcl;
-    if (texg > table && texg < lim) lim = texg;
-    u32 ndesc = lim > table + 8 ? (lim - table - 8) / 20 : 0;
-    if (ndesc > 1000) ndesc = 1000;
-    // the model effects
+    // the model effects (the table's length from the relocations: a bank without particles has no block to end it, melee_vfx.c bank_load)
     for (u32 i = 0; pass == 0 && table && i < ndesc; i++) {
         DataAddr e0 = table + 8 + 20 * i, joint = R32(&a, e0 + 4);
         if (!ptr_ok(&a, joint)) continue;
@@ -857,7 +853,7 @@ static void index_bank(Ctx *c, u32 k, int pass, ModelInfo **models, u32 *nmodels
     }
     // the particle generators
     u32 base, count;
-    DataAddr first;
+    DataAddr first, ptcl = R32(&a, table);
     if (pass == 1 && ptcl && cmd_table(&a, ptcl, &base, &count, &first)) {
         for (u32 i = 0; i < count; i++) {
             if (!R32(&a, first + 4 * i)) continue;

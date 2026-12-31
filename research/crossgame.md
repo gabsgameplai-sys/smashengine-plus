@@ -119,6 +119,7 @@ fighter's own physics against the shared geometry.
 | Wind, conveyors, carry | stage's game writes `KIN_WIND`/`KIN_PLATFORM`; the fighter's game integrates them | ARCHITECTURE §2.3 |
 | Items | none appear in mixed matches (§4) | |
 | Music | stage's game | §6.5 |
+| Countdown and GO | stage's game (its calls, sign and timing), each fighter's game its own entrance | GO is the stage game's own; every fighter's entrance begins together (no game's stagger), one longer than the time to GO pre-rolled before the first shown tick so that it ends by GO: no fighter is in play while another is still entering (FRONTEND §3.10 "The shared start") |
 
 ### 1.5 Ledges
 
@@ -335,8 +336,9 @@ The grabber's game drives; the victim's body is attached (built in §12.1). The 
 foreign hurtboxes through the core shape tests, after the victim's game says whether its body can be caught); the victim's game
 enters its own captured pose, pinned to a hold point the grabber's game publishes; pummels are ordinary XHits from the grabber's
 script; the throw is an `XHit` at the throw point that the victim's game launches with its own formula and weight. **No
-animation retargeting across games**: the thrower's thrown animations exist for its own game's skeletons only, so a foreign
-victim keeps its captured pose through the throw. Release by mash is the grabber's timer fed by a core rule over the victim's
+animation retargeting across games**: the thrower's thrown animations exist for its own game's skeletons only, so when the
+throw starts the victim's game puts it in its own generic thrown state for the throw's direction (`XgRules.thrown`, §12.1),
+still pinned to the thrower's hold point, until the throw's XHit launches it. Release by mash is the grabber's timer fed by a core rule over the victim's
 canonical pad (approximate). Grab-versus-hit priority at home: SSB64, Melee, Smash 4 and Ultimate (in our code) let the grab win;
 Brawl resolves both; Ultimate's real rule (hit beats grab) isn't modelled; across games `xgame.grab_priority` decides.
 
@@ -547,7 +549,7 @@ The §9 match rules landed with the milestone that needed them (`xgame.hitlag` i
 the shared HUD in M7b; `xgame.grab_priority` in M7c).
 
 **Standing risks.** Per-game victim code is more entangled than a table shows (the loopback measures it); a foreign victim held
-in its own captured pose looks stiff; SSB64's fighters are ~20% smaller (the fix is `xgame.size`, not the unit); stage hooks that
+in its own captured and thrown poses looks stiffer than a native throw; SSB64's fighters are ~20% smaller (the fix is `xgame.size`, not the unit); stage hooks that
 read fighter ext must go through core fields; the hit log (48 events a frame) is tight with four fighters trading clanks. Every
 special with a victim-side effect needs a cross-game case: native if possible, else disabled, recorded in §4.
 
@@ -674,6 +676,7 @@ The grabber's game finds and drives the grab; the victim's game only answers for
 | commit | `xg_capture`: `xgame.grab_priority`, then the victim's `capture` puts it in its own captured pose (hitboxes, shield and reflector off, no link to the grabber) and the pair is recorded in `World.xholds`; the grabber's game enters its own CatchPull | `capture` |
 | held | the victim skips Act, Move and Collide (`world_step`); `held` advances its captured animation; after everyone else's Place it is pinned: its anchor (`hold_anchor`) on the grabber's hold point (`hold_point`, converted to its units), facing the grabber, velocities cleared | `held`, `hold_anchor`, `hold_point`, `pinned` |
 | pummels | any hitbox of the holder that reaches the held fighter is a pummel: damage only (`held_hit`), the holder told as for a hit | `held_hit` |
+| throw start | the grabber's game enters its throw and calls `xg_hold_thrown` with the direction (forward, back, up, down); the victim's `thrown` puts it in its own thrown state for it: SSB64's ThrownCommon, Melee's ThrownF / B / Hi / Lw, Brawl's Capture_Thrown with motion 119 / 118 / 120 / 121, Smash 4's Thrown with its own Thrown motions, Ultimate's THROWN with `thrown_f` / `_b` / `_hi` / `_lw`; the hold's recorded state becomes that one, so `xg_holds_step` doesn't read it as a let-go, and the victim stays pinned to the hold point | `thrown` |
 | throw | the grabber's game lets go natively and describes the throw's hit as an XHit at its throw point (`xg_throw`); the victim's `release(THROW)` launches it by its own formula, weight and hitstun | `release` |
 | end | after Late, `xg_holds_step` checks every hold: a victim whose game changed its state frees the grabber (`let_go`); a grabber that stopped holding drops the victim (`release(DROP)`); the grab timer runs down with the victim's mashing (a new button or a stick flick past 40) and cuts the grab (`release(CUT)`) | `holding`, `let_go`, `hold_timer` |
 
@@ -686,6 +689,16 @@ weight (Melee's throw weight constant x10C is not used).
 
 The generic grab timer (Brawl's, Smash 4's and Ultimate's own aren't simulated: their grabs hold until a throw) is 90 frames
 plus one per percent, at most 300, less 6 a mash (`xg_hold_timer_generic`).
+
+**The throw check.** `xgamesim --throw` (ctest `xgame_throw`, `--check`) has SSB64 Mario, Fox, Donkey Kong and Kirby and each
+other game's Mario grab a Mario of every game on Brawl's Final Destination, pummel (not SSB64: its A throws), and throw in every
+direction the grabber's game has (SSB64: forward and back). For each case it records the victim's status and motion while held
+and through the throw, and fails when a held victim isn't in a capture status, a thrown one isn't in a thrown status, a clip is
+missing, or the victim isn't launched. Before `XgRules.thrown`, every victim of another game stayed in its captured pose through
+the throw. Two fixes came out of it: SSB64 Kirby's forward throw now counts as holding (ThrowF, ThrowFFall, ThrowFLanding) and
+sets both fighters' `is_ignore_dead` as the game does (ref: ssb64 src/ft/ftcommon/ftcommonthrow.c:ftCommonThrowSetStatus,
+src/ft/ftchar/ftkirby/ftkirbythrowf.c:ftKirbyThrowFFallSetStatus), so the jump no longer star-KOs both on a taller stage; and a
+Melee victim released by a throw is placed as airborne (`melee_xg_release`), so it no longer lands in DownBoundU.
 
 **`xgame.grab_priority`** (`xg_capture`; `MatchRules.xg_grab_priority`): when the grab commits, the rule decides what the
 victim's hitboxes that would hit the grabber this frame do. GRABBER: the grabber's game's own (`XgRules.grab_priority`: SSB64,
@@ -735,7 +748,10 @@ or spawns an item entity in a mixed match; companions (Luma) are never caught ac
 
 - Players with several bodies across games, holds included (a companion held across games, Nana grabbing while Popo holds, a
   transform while held), and a trump releasing the right body.
-- The captured pose is static per game; a per-game thrown pose table would look less stiff.
+- A pummel across games is damage only: the victim doesn't play its own CaptureDamage.
+- SSB64 Donkey Kong's forward throw (the cargo carry) doesn't cross: another game's victim stays in its captured pose and isn't
+  launched (`xgamesim --throw` lists it as known).
+- A held victim of another game shows its game's generic thrown animation, not the thrower's own (no retargeting, §2.10).
 - A fighter's hitbox against another game's article (clank, setoff), and Melee's shield bounce across games.
 - The grab timers Brawl, Smash 4 and Ultimate really have (the generic stand-in until then), and Ultimate's hit-beats-grab rule.
 

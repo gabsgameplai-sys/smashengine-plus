@@ -37,6 +37,14 @@ static void q_spawn(void *u, FxInst *fi)
         u64 d = v->clock - fi->tick;
         age = d > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : (u32)d;
     }
+    // An effect a mixed match's entrance pre-roll started (sm_sim.c sim_countdown_enable: World ticks run before the match's
+    // first shown one, World.countdown_at) is that much along when the match is first shown: the pipe has risen as far as the
+    // fighter it brings. (The pre-roll's ticks are World ticks: SimEvent.tick.)
+    const World *w = v->world;
+    if (w && w->go_tick && fi->ev.tick < w->countdown_at) {
+        const u32 pre = w->countdown_at - fi->ev.tick;
+        age += pre > VFX_MAX_PREROLL ? VFX_MAX_PREROLL : pre;
+    }
     g->spawn(g->self, fi, v->world, age);
 }
 

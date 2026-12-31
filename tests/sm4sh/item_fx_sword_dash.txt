@@ -1,0 +1,17 @@
+# R9-S4-ITEMPICK: the dash attack's pick-up: Fox dashes at the lying Beam Sword and presses A next to it (1107): the game's dash attack takes
+# it in his hand (divergence sm4sh.item.dash-pickup: the suite compares to 1105); then he jumps and presses A in the air with the sword
+#   probes/cemu/run_probe.py --hidden --fxlog X.fx --sndlog X.snd tests/sm4sh/item_fx_sword_dash.txt out.jsonl --ticks 1500
+#   --ticks 1500
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0
+1100 1 - -1 0
+1107 1 A -1 0
+1108 1 - 0 0
+1150 1 X 0 0
+1151 1 - 0 0
+1157 1 A -1 0
+1158 1 - 0 0

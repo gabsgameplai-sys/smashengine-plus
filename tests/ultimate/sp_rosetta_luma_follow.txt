@@ -1,0 +1,41 @@
+# Rosalina's Luma following her (R4-LUMA, 2026-12-28): where the follow Luma floats in front of her while she stands, walks,
+# dashes and runs, turns, jumps and falls, lands, crouches and shields (the twin of tests/sm4sh/sp_rosetta_luma_follow.txt).
+# The game records the Luma as an item (kind 230, id 1000); tools/luma_place.py compares its place with our companion's.
+# Fox (port 1) is a dummy. Final Destination; Rosalina starts on the right, facing left.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_rosetta_luma_follow.txt out.jsonl --ticks 1040
+fighters rosetta fox
+stage end
+items off
+dummy 1
+#! bodies
+
+# walk left (partial tilt), then a full dash into a run, release (run brake)
+380 0 - -0.4 0
+420 0 - 0 0
+440 0 - -1 0
+480 0 - 0 0
+# turn in place (a light tilt back), stand
+510 0 - 0.3 0
+514 0 - 0 0
+# turn dash into a run right; release
+540 0 - 1 0
+570 0 - 0 0
+# full hop (jump held 10 ticks), drift left, double jump, fall, land
+610 0 X 0 0
+620 0 - -0.6 0
+640 0 X 0 0
+642 0 - 0 0
+680 0 - 0 -1
+690 0 - 0 0
+# short hop, land
+740 0 X 0 0
+742 0 - 0 0
+# crouch, stand up
+800 0 - 0 -1
+840 0 - 0 0
+# shield, let go
+870 0 R 0 0
+910 0 - 0 0
+# walk right from standing
+940 0 - 0.4 0
+980 0 - 0 0

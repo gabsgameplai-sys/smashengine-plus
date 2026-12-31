@@ -107,9 +107,13 @@ void sm4sh_nud_free(Sm4shNud *nud);
 // A material property by name (NULL if absent).
 const Sm4shNudProp *sm4sh_nud_prop(const Sm4shNudMat *m, const char *name);
 
+// A NUT texture's 32-bit texel byte order (NTP3's formats 14 and 17: claim sm4sh.fmt.ntp3-order), put right on decode.
+enum { NUT_ORDER_RGBA, NUT_ORDER_ARGB };
+
 typedef struct Sm4shNutTex {
     u32 hash;
-    bool bgra;            // NTP3's BGRA8 (swapped on decode)
+    bool bgra;            // texels B, G, R, A (swapped on decode); no reader sets it now (NTP3's orders are `order`)
+    u8 order;             // NUT_ORDER_*: NTP3's formats 14 and 17 are A, R, G, B
     u8 nut_format, mips;
     u16 width, height;
     Gx2Surface surf;

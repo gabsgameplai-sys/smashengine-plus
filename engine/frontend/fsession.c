@@ -530,8 +530,8 @@ static void ult_content_load(SessionContent *c, const Manifest *m)
                          ult_loader_labels_dir());
                 gamedata_left_out(MGAME_ULTIMATE, "its fighters can't be named", hint);
             } else {
-                gamedata_left_out(MGAME_ULTIMATE, "another version of Ultimate, not 13.0.2",
-                                  "its fighter table isn't 13.0.2's, so it can't be played: add the romfs (data.arc) of Ultimate 13.0.2");
+                gamedata_left_out(MGAME_ULTIMATE, "another version of Ultimate, not 13.0.*",
+                                  "its fighter table isn't 13.0's, so it can't be played: add the romfs (data.arc) of an Ultimate 13.0.* update");
             }
             fprintf(stderr, "session: Ultimate's kind %d is not %s in this data.arc (%s); Ultimate left out\n", (int)k, kUltKindNames[k],
                     have ? "another version: its table has another fighter there" : "no name for it: the label lists are missing");
@@ -892,7 +892,7 @@ bool session_content_filter(const u8 *const summaries[], const size_t lens[], s3
 // s32 manifest index, u8 ok, u8 status, u8 specials) each; u32 ncells, (s32 manifest index, s16 entry per game)
 // each; u32 nstages, (u8 game, s32 id, u8 ok) each; s32 default stage per game.
 #define CT_MAGIC 0x54434D53u
-#define CT_VER 25u  // 4: Smash 4, 5: Ultimate (a cell carries an entry per game: MGAME_COUNT grew), 6: flags,
+#define CT_VER 27u  // 4: Smash 4, 5: Ultimate (a cell carries an entry per game: MGAME_COUNT grew), 6: flags,
                     // 8: the UI themes (research/ui/party_flow.md), 9: per fighter its
                     // costumes, then the costumes after the themes,
                     // 10: each stage's own tracks (data/picks.toml, picks.h) at the end,
@@ -910,6 +910,8 @@ bool session_content_filter(const u8 *const summaries[], const size_t lens[], s3
                     // (24: no featured stages' tracks, 2026-12-22: written up as v24, the number left at 23)
                     // 25: a match's music (FRONTEND §3.12 "Music (2026-12-23)"): a theme's night playlist in place of its stage songs, each
                     // stage's track shares (u16 each) in place of the pool's weights and modes, no per-theme pool section
+                    // 26: the select screen's picked music (SessionContent.css_picks) at the end
+                    // 27: each pick's list (SessionCssTrack.list: the game whose stages draw it by day, FRONTEND §3.12 "Picked tracks by day")
 static size_t put32(u8 *out, size_t at, size_t cap, u32 v)
 {
     for (int i = 0; i < 4; i++)
@@ -1056,6 +1058,13 @@ size_t session_content_table(const SessionContent *c, u8 *out, size_t cap)
     // the game music's shares (v25): per stage ntracks x u16 (thousandths; all 0 equal)
     for (s32 i = 0; i < c->nstages; i++)
         for (s32 k = 0; k < c->stages[i].ntracks && k < SESSION_STAGE_TRACKS; k++) n = put16(out, n, cap, c->stages[i].tw[k]);
+    // the games' picked tracks (v26; the list v27): u16 count, then (u8 game, u8 list, id) each
+    n = put16(out, n, cap, (u16)c->ncss_picks);
+    for (s32 i = 0; i < c->ncss_picks; i++) {
+        n = put8(out, n, cap, c->css_picks[i].game);
+        n = put8(out, n, cap, c->css_picks[i].list);
+        n = put_str(out, n, cap, c->css_picks[i].id, SESSION_TRACK_ID - 1);
+    }
     return n;
 }
 
@@ -1259,6 +1268,17 @@ int session_content_from_table(SessionContent *c, const Manifest *m, const u8 *b
     c->events = rd32(&r);   // (v20)
     for (s32 i = 0; i < c->nstages && !r.bad; i++)   // (v25) the game music's shares
         for (s32 k = 0; k < c->stages[i].ntracks && k < SESSION_STAGE_TRACKS; k++) c->stages[i].tw[k] = rd16(&r);
+    if (!r.bad) {   // (v26, the list v27) the games' picked tracks
+        u32 np = rd16(&r);
+        if (np > SESSION_CSS_PICKS) r.bad = true;
+        for (u32 i = 0; i < np && !r.bad; i++) {
+            c->css_picks[i].game = rd8(&r);
+            c->css_picks[i].list = rd8(&r);
+            rd_str(&r, c->css_picks[i].id, SESSION_TRACK_ID);
+            if (c->css_picks[i].game >= MGAME_COUNT || c->css_picks[i].list >= MGAME_COUNT || !c->css_picks[i].id[0]) r.bad = true;
+        }
+        c->ncss_picks = r.bad ? 0 : (s32)np;
+    }
     if (r.bad || c->default_game < 0 || c->default_game >= MGAME_COUNT || c->default_stage[c->default_game] < 0 ||
         c->css_cols <= 0 || !c->ncells) {
         snprintf(err, errlen, "truncated or inconsistent content table");
@@ -2347,6 +2367,7 @@ void fsession_init(FSession *s, const SessionContent *c, FSessionAssets assets, 
     sm_inrule_init(&s->st.inrule, SM_INRULE_NEW_ROOM);   // (a new room's input rules: research/ui/controls_plan.md §2)
     PartyState *pa = &s->st.party;
     pa->theme = c->nthemes ? (u8)c->theme_first : (u8)PARTY_NONE;
+    if (pa->theme < c->nthemes && !session_theme_offered(&s->st, c, pa->theme)) pa->theme = party_day_theme(c);   // (a night-only first theme by day)
     pa->next_theme = (u8)PARTY_NONE;
     pa->picker = pa->chooser = -1;
     pa->track = PARTY_TRACK_GAME;   // (a match set up without the stage select plays its stage's own music)
@@ -2923,7 +2944,7 @@ static bool results_handoff(FSession *s)
 // src/mn/mnvsmode/mnvsresults.c mnVSResultsInitRankings). The victory screen shows kill frames (killframe.h), not the
 // games' victory motions: the World's last frame goes into the poses' store first (the renderer's failsafe for a peer
 // that lacks the frames the log names).
-static void open_results(FSession *s)
+static void results_places(FSession *s)
 {
     MatchStats *m = &s->st.stats;
     const MatchDesc *d = &s->st.desc;
@@ -2934,6 +2955,11 @@ static void open_results(FSession *s)
         m->place[p] = m->out_order[p] ? (u8)(m->nplayers - m->out_order[p]) : 0;
         if (m->place[p] == 0 && m->winner == 0xFF) m->winner = (u8)p;
     }
+}
+
+static void open_results(FSession *s)
+{
+    results_places(s);
     const bool live = results_handoff(s);   // (the live winner: the World goes on; false: the old paths, the World is cleared)
     if (!live && s->kf && s->sim.world.nentities) kf_store_keep_world(s->kf, &s->sim.world, s->st.match_count, KF_TICK_FINAL, &s->st.kills);
     // No victory screen of today's (2026-12-24): by day the day scene (a winner and a 2nd place: not a lone player, as in a Subspace run), by
@@ -3141,9 +3167,36 @@ static bool rewind_check(FSession *s, const u8 *out0, const s8 *stocks0, s32 in0
     return true;
 }
 
+// START leaves the match's end for the character select (FRONTEND §3.10 "The victory screen"): from the step after the decision (the GAME!
+// window's first tick) through the whole victory screen. A fresh press only (ui_pressed: an edge on this tick, so a START held down from before
+// the decision, a pause's resume at the final KO, is no press) by a joined human player still in the room; once every one of the match's players
+// has left, by anyone still here. The press is a synced pad frame: every peer, spectator and resimulation leaves on the same tick. in_match: the
+// GAME! window, where cpu_inputs wrote the CPU slots' frames (a CPU's pad is never a press).
+static bool start_leaves(const FSession *s, const PadFrame *in, bool in_match)
+{
+    bool anyone = false;   // the match's players have all left: anyone still here may go on
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
+        anyone |= s->st.desc.slot[p].active && !mslot_cpu(&s->st.desc.slot[p]) && !((s->st.room.gone >> p) & 1u);
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++) {
+        const MatchSlot *sl = &s->st.desc.slot[p];
+        if (((s->st.room.gone >> p) & 1u) || !(ui_pressed(&s->st.menus, in, p) & PAD_START)) continue;
+        if (anyone ? sl->active && !mslot_cpu(sl) : !(in_match && sl->active && mslot_cpu(sl))) return true;
+    }
+    return false;
+}
+
 static void match_step(FSession *s, const PadFrame *in)
 {
     if (s->st.timer > 0) { // decided: GAME!, the presentation's transition (ui/vtrans.h), then the results screen
+        // START skips the rest of the end and the victory screen: the places as the results would have them, the room theme's next draw as
+        // leaving the results takes it (party_open_theme: a chooser's popup closes with the screen, the theme staying), then the character
+        // select (fsession_step finishes the return as for the pause menu's QUIT)
+        if (start_leaves(s, in, true)) {
+            results_places(s);
+            party_open_theme(&s->st, s->content);
+            s->st.phase = SESSION_CSS;
+            return;
+        }
         // (its sign, the stage game's own "GAME!" or the UI's text, is the app's: app/readygo.h readygo_end_*)
         const u32 kind = s->st.end_kind, full = s->st.end_full;
         if (s->st.timer == game_call_delay(s) && !s->st.end_lead) game_call(s);   // (a close-up's sign was called with it)
@@ -3213,8 +3266,8 @@ static void match_step(FSession *s, const PadFrame *in)
     if (!rewind && game_decided(s)) decision(s);
 }
 
-// The results screen, the one the victory screens' bag deals (ui/results_pool.h): START (any joined player) once
-// it is accepted returns to the select screen.
+// The results screen, the one the victory screens' bag deals (ui/results_pool.h): START (any joined player, start_leaves) from its first
+// tick returns to the select screen.
 // The results' narrator (every game in the "the winner is... <name>" form, the user's choice: Ultimate's own is
 // "<name> wins!"): SM_EV_NARRATE on these ticks of the results screen, in the voice of the WINNING FIGHTER's game (not the stage's:
 // a mixed match's winner is announced by their own game's narrator, both "the winner is..." and the name), after a match with a
@@ -3363,21 +3416,9 @@ static void results_step(FSession *s, const PadFrame *in)
         s->st.timer++;
         return;
     }
-    if (s->st.timer >= start) {
-        bool anyone = false;   // the match's players have all left: anyone still here may go on
-        for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
-            anyone |= s->st.desc.slot[p].active && !mslot_cpu(&s->st.desc.slot[p]) && !((s->st.room.gone >> p) & 1u);
-        for (s32 p = 0; p < SESSION_MAX_PLAYERS && !anyone; p++)
-            if (!((s->st.room.gone >> p) & 1u) && (ui_pressed(&s->st.menus, in, p) & PAD_START)) {
-                return_to_css(s);
-                return;
-            }
-        for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
-            if (s->st.desc.slot[p].active && !mslot_cpu(&s->st.desc.slot[p]) && !((s->st.room.gone >> p) & 1u) &&
-                (ui_pressed(&s->st.menus, in, p) & PAD_START)) {
-                return_to_css(s);
-                return;
-            }
+    if (s->st.timer >= start && start_leaves(s, in, false)) {
+        return_to_css(s);
+        return;
     }
     s->st.timer++;
 }
@@ -3406,12 +3447,23 @@ static void room_leave(FSession *s, s32 p)
     party_player_left(&s->st, s->content, p);   // a picker or chooser leaving passes it on
 }
 
+// What the room's theme makes of the match being set up (its descriptor takes it at the character select's START): Half n Half, the
+// Subspace Army, a wide match, a weird theme's set stage. A change of it at the stage select sends the room back to the character
+// select, everyone still locked (fsession_stage_back), so the match is set up whole on the new theme (FRONTEND §5.22).
+static u32 theme_shape(const FSession *s)
+{
+    const FsState *st = &s->st;
+    return (u32)party_hnh(st, s->content) | (u32)party_pve(st, s->content) << 1 | (u32)party_wide(st, s->content) << 8 |
+           (u32)(party_weird_stage(st, s->content) + 1) << 16;
+}
+
 // The system frames first (pad.h): ready frames latch into an open barrier, gone frames remove their
 // stream, night frames set the room's day or night (the host's stream only), seat frames grant a lane (applied now on the character select, else when it next opens), and
 // all of them reach the phases as neutral frames.
 static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
 {
     RoomState *r = &s->st.room;
+    const u32 shape = s->st.phase == SESSION_STAGE ? theme_shape(s) : 0;
     for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++) {
         out[p] = in[p];
         s32 code = pad_sys_code(&in[p]);
@@ -3425,7 +3477,10 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
         } else if (code == PAD_SYS_READY && r->barrier && (r->present & bit)) r->ready |= bit;
         else if (code == PAD_SYS_GONE && !(r->gone & bit)) room_leave(s, p);
         else if (code == PAD_SYS_NIGHT) {   // the host's only (stream 0; a local session's one player): day or night for the room, from this tick
-            if (p == 0 && !(r->gone & 1u)) r->night = in[p].cy != 0;
+            if (p == 0 && !(r->gone & 1u)) {   // (from LOADING to the match's end: held, RoomState.night_req)
+                if (party_theme_phase(&s->st)) party_night_set(&s->st, s->content, in[p].cy != 0), r->night_req = 0;
+                else r->night_req = in[p].cy != 0 ? 2 : 1;
+            }
         }
         else if (code == PAD_SYS_PACK && p == 0 && s->st.phase == SESSION_CSS) {
             // The host's pack change: the high half, then the low (a frame of another half out of order drops the pair).
@@ -3441,8 +3496,9 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
             inrule_frame_apply(s, &in[p]);    // (the host's room rule)
         } else if (code == PAD_SYS_THEMES && p == 0 && !(r->gone & 1u)) {
             party_rot_apply(&s->st, &in[p]);  // (the host's theme rotation)
-        } else if (code == PAD_SYS_THEME && p == 0 && !(r->gone & 1u)) {
-            party_theme_select(&s->st, s->content, (u8)in[p].cy);   // (the host's pick from the shell's theme list)
+        } else if (code == PAD_SYS_THEME && p == 0 && !(r->gone & 1u)) {   // (the host's pick from the shell's theme list)
+            if (party_theme_phase(&s->st)) party_theme_select(&s->st, s->content, (u8)in[p].cy), r->theme_req = 0;
+            else if ((u8)in[p].cy < SESSION_MAX_THEMES) r->theme_req = (u8)((u8)in[p].cy + 1);   // (held: RoomState.theme_req)
         } else if (code == PAD_SYS_SEAT && (r->present & bit)) {
             // A lane the room never had: not present, not gone, not already granted.
             s32 lane = (s32)(u8)in[p].cy;
@@ -3451,6 +3507,10 @@ static void room_frames(FSession *s, const PadFrame *in, PadFrame *out)
         }
     }
     if (r->seat && s->st.phase == SESSION_CSS) seat_apply(s);
+    if (s->st.phase == SESSION_STAGE && theme_shape(s) != shape) {   // (the host's theme or day / night changed the match's shape)
+        s->st.party.popup = PARTY_POPUP_NONE;   // (a track popup's options were the old theme's)
+        fsession_stage_back(s);
+    }
 }
 
 // The stage select: once the barrier is done, picks and locks; when everyone is locked, the draw names
@@ -3679,6 +3739,14 @@ void fsession_step(FSession *s, const PadFrame *raw)
         if (s->st.phase == SESSION_CSS) return_to_css(s);
         break;
     case SESSION_RESULTS: results_step(s, in); break;
+    }
+    RoomState *r = &s->st.room;
+    if ((r->night_req || r->theme_req) && party_theme_phase(&s->st)) {   // the host's day / night, then theme, held over the match: on
+        const u32 shape = s->st.phase == SESSION_STAGE ? theme_shape(s) : 0;   // the tick the results (or a select screen) open, so
+        if (r->night_req) party_night_set(&s->st, s->content, r->night_req == 2);   // their first frame is already the new theme's
+        if (r->theme_req) party_theme_select(&s->st, s->content, (u8)(r->theme_req - 1));   // (FRONTEND §5.22)
+        r->night_req = r->theme_req = 0;
+        if (s->st.phase == SESSION_STAGE && theme_shape(s) != shape) s->st.party.popup = PARTY_POPUP_NONE, fsession_stage_back(s);   // (after a special event)
     }
     if (ui_sounds) ui_sound_events(s, &before);
     ui_end_tick(&s->st.menus, in, SESSION_MAX_PLAYERS);

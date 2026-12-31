@@ -316,7 +316,7 @@ static void synthetic(void)
     u8 arc[64] = { 0x10, 0x32, 0x54, 0x76, 0x98, 0xEF, 0xCD, 0xAB };
     mk("romfs");
     write_file("romfs/data.arc", arc, sizeof arc, 1u << 20);
-    expect("romfs", MGAME_ULTIMATE, LIB_UNSUPPORTED, "13.0.2");
+    expect("romfs", MGAME_ULTIMATE, LIB_UNSUPPORTED, "13.0.*");
     CHECK(det("romfs").overridable, "an unknown data.arc is overridable");
 }
 

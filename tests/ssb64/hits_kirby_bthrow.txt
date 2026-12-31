@@ -1,0 +1,16 @@
+# Kirby's back throw on Fox (a no-input dummy), Hyrule Castle: the approach of hits_throw_back.txt, a grab (R)
+# at 460 and the throw at 480. Kirby's throws carry Fox with him (EXT1228: "you can't do throws that move the opponent").
+# GO at tick ~391.
+fighters kirby fox
+stage hyrule
+skip_entry
+dummy 1
+
+395 0 - 80 0
+404 0 - 0 0
+420 0 - 30 0
+450 0 - 0 0
+460 0 R 0 0
+461 0 - 0 0
+480 0 - -80 0
+482 0 - 0 0

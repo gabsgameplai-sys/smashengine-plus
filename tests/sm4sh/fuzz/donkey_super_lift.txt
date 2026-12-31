@@ -1,10 +1,11 @@
 # Donkey Kong's heavy item carry (0x157 .. 0x15F, his Super Lift) ran neither his MSC nor a hand port: he stood in 0x157 on HeavyGet's last frame for good (softlock / frozen 343, FUZZ-FIX-A, 2026-12-21); its SuperLift* motions play the shoulder files
+# (R7-MATCH 2026-12-29: reseeded. The replay depends on the random stream, which moved when idle animations started drawing the game's wait table only from Wait1)
 # expect-status donkey:343
 # expect-none softlock:343 frozen:343 stuck_status:343 motion_missing:343 motion_missing:344
 game sm4sh
 fighters donkey ike
 stage End_f
-seed 1
+seed 9
 opp target
 skip_entry
 interact pickup

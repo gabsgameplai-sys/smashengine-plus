@@ -12,6 +12,7 @@
 #include "sm4sh_disc.h"
 #include "sm_importreport.h"
 #include "sm4sh_fighter.h"
+#include "sm4sh_exe.h"
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
 #include "sm4sh_hit.h"
@@ -185,6 +186,7 @@ static void put_motion(SmWriter *w, const Sm4shMotionDef *m)
     sm_put_u8(w, m->xlu_end);
     for (int k = 0; k < 3; k++) sm_put_f32(w, m->trans_end[k]);
     sm_put_u8(w, m->root_moves);
+    sm_put_u8(w, m->no_move);
     sm_put_u32(w, m->game);
     sm_put_u32(w, m->expr);
     sm_put_u32(w, m->hash);
@@ -213,6 +215,8 @@ void sm4sh_char_save(const MatchAssets *a, const CharData *cd, SmWriter *w)
         for (int k = 0; k < 3; k++) sm_put_f32(w, c->jostle_off[i][k]);
     }
     for (int k = 0; k < 8; k++) sm_put_f32(w, c->cliff_box[k]);
+    sm_put_u8(w, c->nwait);
+    for (u32 k = 0; k < c->nwait; k++) sm_put_u8(w, (u8)c->wait_kind[k]), sm_put_u8(w, c->wait_weight[k]);
     for (int k = 0; k < 3; k++) {
         sm_put_u8(w, c->teth_nhead[k]);
         for (u32 f = 0; f < c->teth_nhead[k]; f++) sm_put_f32(w, c->teth_head[k][f][0]), sm_put_f32(w, c->teth_head[k][f][1]);
@@ -308,6 +312,7 @@ void sm4sh_char_save(const MatchAssets *a, const CharData *cd, SmWriter *w)
         sm_put_u8(w, d->limb);
         if (d->limb || d->limb_sk.njoints) {   // an anchored limb, an article with boxes on its joints: its joint table, skeleton and animations
             sm_put_u16(w, (u16)d->limb_attach);
+            sm_put_u8(w, (u8)d->limb_hi), sm_put_u8(w, (u8)d->limb_lw);
             sm_put_u8(w, d->limb_njtb);
             for (u32 k = 0; k < d->limb_njtb; k++) sm_put_u16(w, (u16)d->limb_jtb[k]);
             const Skeleton *ls = &d->limb_sk;
@@ -411,22 +416,22 @@ static const struct {
 } kSimpleWeapons[] = {
     { "mario", "fireball", 0, 1.6F, 60.0F, 6.0F, 8.0F },
     { "mariod", "drcapsule", 0, 1.6F, 60.0F, 6.0F, 8.0F },
-    { "luigi", "fireball", 0, 1.3F, 60.0F, 6.0F, 8.0F },
-    { "pikachu", "dengekidama", 0, 1.6F, 70.0F, 6.0F, 4.0F },
-    { "falco", "blaster_bullet", 1, 6.5F, 22.0F, 12.0F, 9.0F },
+    { "luigi", "fireball", 0, 1.25F, 50.0F, 8.078F, 7.461F },   // (sp_luigi_n_tap 406 .. 454: 1.25 a tick level, 8.078 ahead and 7.461 up, life 49 .. 1; R2-S4-ARTICLES)
+    { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Pikachu's Thunder Jolt, now ported articles (kMscArticles, sm4sh_art_pika.c); kept for the kinds after it)
+    { "falco", "blaster_bullet", 1, 3.8F, 35.0F, 3.84F, 12.09F },   // (gfx_blaster_falco: 3.8 a tick, his vl group 12 column 4; first seen 386 at 22.18, 25.95, life 33 there)
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Toon Link's arrow, now a ported article as Link's (kMscArticles, S4P-G1); kept for the kinds after it)
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Toon Link's boomerang, the same)
-    { "pit", "bowarrow", 1, 4.0F, 50.0F, 8.0F, 9.0F },
-    { "pitb", "bowarrow", 1, 4.0F, 50.0F, 8.0F, 9.0F },
+    { "pit", "bowarrow", 1, 3.5667F, 50.0F, 13.9287F, 9.1526F },    // (Cemu's sp_pit_look, sp_pit_n_charge: first flying tick 13.9287 ahead and 9.1526 up of him; its speed and life from
+    { "pitb", "bowarrow", 1, 3.7625F, 50.0F, 13.9287F, 9.1526F },   // his vl group 19 with the charge, simple_weapons; claims sm4sh.pit.arrow-flight, sm4sh.pit.arrow-charge)
     { "szerosuit", "paralyzer_bullet", 1, 2.1F, 30.0F, 10.4F, 8.9F },   // (the uncharged shot: 2.1 a tick from 10.35 ahead, 8.9 up of her, sp_szerosuit_n_stun 360; its life a guess)
     { "diddy", "peanuts", 0, 2.0F, 50.0F, 8.0F, 8.0F },   // (article 0 is the popgun; its peanut stands in)
     { "wiifit", "sunbullet", 1, 2.0F, 50.0F, 8.0F, 10.0F },   // (article 1: 0 is the up special's hoop; claim sm4sh.articles.numbers)
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Pac-Man's Power Pellet, now a ported article (kMscArticles, R4-S4-PACPEACH); kept for the kinds after it)
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Duck Hunt's can, now a ported article (kMscArticles); kept so the rows after keep their kinds 0x1000 + i, which suite.sh names)
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Duck Hunt's clay, now a ported article; kept for the same reason)
-    { "cloud", "wave", 0, 2.0F, 40.0F, 8.0F, 6.0F },
+    { "cloud", "wave", 0, 2.0F, 50.0F, 12.0F, 0.0F },   // (the Blade Beam's wave: its numbers by the Limit and the situation below, Sm4shWeaponDef.cwave)
     { "lucario", "auraball", 0, 2.0F, 60.0F, 8.0F, 9.0F },
-    { "gekkouga", "shuriken", 0, 2.5F, 40.0F, 8.0F, 8.0F },
+    { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was Greninja's Water Shuriken, now a ported article (kMscArticles, R8-S4-GRENINJA); kept for the same reason)
     { "mewtwo", "shadowball", 0, 2.5F, 60.0F, 8.0F, 10.0F },
     { "", "", 0, 0.0F, 0.0F, 0.0F, 0.0F },   // (was the Mii Swordfighter's Shuriken of Light, now a ported article (kMscArticles); kept for the same reason)
     { "miiswordsman", "tornadoshot", 3, 1.5F, 60.0F, 8.0F, 8.0F },
@@ -456,7 +461,6 @@ static const struct {
     { "pitb", "bowarrow", 0 },        // (the same)
     { "lucario", "auraball", 0 },     // SpecialNStart's GENERATE_ARTICLE(0); SpecialNShoot's Set_ExAnchored_Article_Action(0, 2)
     { "mewtwo", "shadowball", 0 },    // (the same)
-    { "gekkouga", "shuriken", 0 },    // SpecialNStart's GENERATE_ARTICLE(0); his MSC's 0x271A(0) in 0x158 / 0x15A
     { "wiifit", "sunbullet", 0x158 }, // her MSC's 0x2710(1) at the charge's start; the sun's own MSC flies it as she enters 0x158 (the shot)
     { "diddy", "peanuts", 0x158 },    // SpecialNStart's GENERATE_ARTICLE(0) (the popgun, the peanut stands in); the gun fires as he enters 0x158 (SpecialNShoot)
 };
@@ -467,13 +471,15 @@ static const struct {
 // numbers are the GENERATE_ARTICLE / sys 0x20 0x2710 arguments read off the scripts, the names the folders under
 // fighter/<f>/script/animcmd/weapon (claim sm4sh.articles.numbers; "-" for a prop with no folder of its own).
 static const struct { const char *fighter, *weapon; s32 article; } kPropArticles[] = {
-    { "dedede", "jethammer", 0 }, { "falco", "blaster", 0 }, { "gamewatch", "-", 1 }, { "gamewatch", "-", 2 }, { "gamewatch", "-", 3 }, { "gamewatch", "-", 4 }, { "gamewatch", "-", 6 },
+    { "dedede", "jethammer", 0 }, { "falco", "blaster", 0 }, { "gamewatch", "panel", 3 }, { "gamewatch", "-", 4 }, { "gamewatch", "-", 6 },
     { "kirby", "hammer", 21 }, { "koopajr", "kart", 4 }, { "link", "bow", 0 }, { "link", "clawshot", 3 }, { "link", "clawshotall", 4 },
     { "toonlink", "bow", 0 }, { "toonlink", "hookshot", 3 }, { "toonlink", "hookshotall", 4 }, { "pit", "bow", 0 }, { "pitb", "bow", 0 },
     { "lizardon", "rock", 1 }, { "lucas", "himohebi", 4 }, { "mario", "mantle", 1 }, { "mario", "pump", 2 }, { "mariod", "drmantle", 2 },
     { "metaknight", "mantle", 0 }, { "murabito", "-", 1 }, { "palutena", "godwing", 0 }, { "peach", "kassar", 0 }, { "peach", "kinopio", 1 },
     { "rosetta", "pointer", 1 }, { "rosetta", "ring", 2 },   // (the pointer: Gravitational Pull's field, no box in its scripts; its pull is sm4sh.rosetta.pull-capture)
-    { "samus", "gbeam", 7 }, { "sheik", "needle_have", 1 }, { "szerosuit", "whip", 2 },
+    { "samus", "gbeam", 7 }, { "samus", "gbeamall", 9 }, { "sheik", "needle_have", 1 }, { "szerosuit", "whip", 2 },
+    // (gbeamall, article 9: the air grab's beam, AirCatch's GENERATE_ARTICLE(9); it has scripts of its own and no model or motions, the gbeam's
+    // model and pack play it (models.c sm4sh_prop_clip; claim sm4sh.samus.gbeam-air))
 };
 
 static void prop_articles(Sm4shChar *c)
@@ -508,6 +514,14 @@ static const struct { const char *fighter, *weapon; s32 article; } kEntryArticle
     { "reflet", "book", -3 }, { "rosetta", "tico", -3 }, { "roy", "roysword", 0 }, { "samus", "transportation", 7 }, { "szerosuit", "gunship", -3 },
     { "wario", "wariobike", 0 }, { "warioman", "wariobike", 0 }, { "wiifit", "balanceboard", 2 }, { "wiifit", "wiibo", 3 },
 };
+
+u32 sm4sh_entry_weapon_models(const char *fighter, const char **out, u32 max)
+{
+    u32 n = 0;
+    for (u32 i = 0; fighter && i < SM_ARRAY_COUNT(kEntryArticles) && n < max; i++)
+        if (!strcmp(kEntryArticles[i].fighter, fighter)) out[n++] = kEntryArticles[i].weapon;
+    return n;
+}
 
 static void entry_articles(Sm4shChar *c)
 {
@@ -602,6 +616,32 @@ static void weapon_sounds(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs)
     }
 }
 
+// A prop article whose sound scripts key on the fighter's own motion hashes (its motion.mtable copies the fighter's rows: Bowser Jr.'s kart, whose
+// motion follows his, SpecialSStart's 43293E83 at its row 0). The prop has no entity: its script for the fighter's motion runs on the fighter's
+// article thread (sm4sh_game.c change_motion), emitting only. Claim sm4sh.koopajr.kart-sound; the other props' sound.bin files are not checked.
+static const struct { const char *fighter, *weapon; } kPropSounds[] = { { "koopajr", "kart" } };
+
+static void prop_sounds(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs)
+{
+    for (u32 i = 0; i < SM_ARRAY_COUNT(kPropSounds); i++) {
+        if (strcmp(kPropSounds[i].fighter, c->base.name)) continue;
+        char path[256];
+        snprintf(path, sizeof path, "fighter/%s/script/animcmd/weapon/%s/sound.bin", c->base.name, kPropSounds[i].weapon);
+        u32 ns = 0;
+        u8 *sb = sm4sh_fs_read(fs, path, &ns);
+        Sm4shAcmdFile af;
+        if (sb && sm4sh_acmd_open(sb, ns, &af)) {
+            for (u32 k = 0; k < c->nmotions; k++) {
+                Sm4shMotionDef *m = &c->motions[k];
+                if (!m->hash || m->art) continue;
+                const Script *sc = sm4sh_script_translate(&af, NULL, m->hash, "prop-sound", NULL);
+                if (sc) m->art_sound = match_assets_add_script(a, sc);
+            }
+        }
+        free(sb);
+    }
+}
+
 static void simple_weapons(MatchAssets *a, Sm4shChar *c)
 {
     char path[256];
@@ -620,8 +660,74 @@ static void simple_weapons(MatchAssets *a, Sm4shChar *c)
         for (u32 k = 0; k < SM_ARRAY_COUNT(kHeldWeapons); k++)
             if (!strcmp(kHeldWeapons[k].fighter, c->base.name) && !strcmp(kHeldWeapons[k].weapon, d->name))
                 d->hold = 1, d->release_status = kHeldWeapons[k].release_status;
+        // Pit's and Dark Pit's drawn arrow rides the bow hand: 12.1 .. 13.7 ahead of him and 11.5 down to 10.0 up while it is held (the game's item
+        // record, sp_pit_look 312 .. 318, its mean here), 1.4 short of the launch point ahead and 1.3 above it; claim sm4sh.pit.arrow-draw
+        if (!strcmp(d->name, "bowarrow") && (!strcmp(c->base.name, "pit") || !strcmp(c->base.name, "pitb"))) {
+            d->hold_x = 12.5F, d->hold_y = 10.5F;
+            // its numbers are the bowarrow MSC's parameters, the owner's vl group 19 row 0 (claim sm4sh.pit.arrow-charge): 1 / 2 the speed and its gain
+            // per tick of the charge, 7 / 8 the power and its gain, 10 / 11 the life and its gain; the charge is 1 + the ticks of SpecialNHold (0x157).
+            // The game's item kinds: 79 Pit's, 350 Dark Pit's (sp_pit_look, sp_pitb_look; the bow is 78 / 349, not made here)
+            d->kind = !strcmp(c->base.name, "pit") ? 79 : 350;
+            if (c->nvl > 19 && c->vl[19].v && c->vl[19].per >= 12) {
+                const f32 *g = c->vl[19].v;
+                d->speed = g[1], d->charge_speed = g[2];
+                d->charge_power0 = g[7], d->charge_power = g[8];
+                d->life = (s32)g[10], d->charge_life = g[11];
+                d->charge_status = 0x157;
+                d->z_forward = 1;
+                d->hi_flag = 0x2100000Eu, d->hi_x = -2.5384F, d->hi_y = 20.4723F;
+            }
+        }
+        // Mega Man's Charge Shot (claim sm4sh.rockman.charge-shot): the game's item kind 107; his vl group 17 row 0's columns 2 .. 7 (its box's scale 1 .. 2.7,
+        // its speed 2 .. 2.9, its life count 24 .. 30) by his forward smash's charge, made 4.946 ahead and 7.301 up of him (rm_fsmash_tap / _h20 / _h40,
+        // gfx_s4fx_rockman_fsmash: the first records at -51.554, 7.311 with him stepped to -56.5, 0.01)
+        if (!strcmp(c->base.name, "rockman") && !strcmp(d->name, "chargeshot") && c->nvl > 17 && c->vl[17].v && c->vl[17].per >= 8) {
+            const f32 *g = c->vl[17].v;
+            d->kind = 107;
+            d->smash_shot = 1;
+            d->shot_scale = g[3] - g[2];
+            d->speed = g[4], d->charge_speed = g[5] - g[4];
+            d->life = (s32)g[6], d->charge_life = g[7] - g[6];
+            d->spawn_x = 4.9461F, d->spawn_y = 7.3012F;
+        }
         if (!strcmp(c->base.name, "rockman") && !strcmp(d->name, "rockbuster")) d->kind = 103;
         if (!strcmp(c->base.name, "rockman") && !strcmp(d->name, "rockmanx")) d->kind = 124;
+        // Mewtwo's Shadow Ball (claim sm4sh.mewtwo.shadowball): its numbers are his vl group 16 row 0 (0 the life 80, 2 / 3 the speed 1.6 .. 2.3 by
+        // the charge, 4 the weave's turn 10 ticks) and group 12 (0 the full charge, 120 ticks; 1 / 2 his push back 0.2 .. 1.4 by the charge); held on the
+        // hand's path through SpecialNStart (sm4sh_weapon.c kSballStart), then 6.5 behind and 9.3 up of him through the hold (sp_mewtwo_n_fire_hit 389 .. 399;
+        // _full_hit's long hold drifts to 8.5 behind and 10.7 up: the hand it rides is not followed), let go 6.869 ahead and 9.122 over the floor (_fire_hit
+        // 405, _full_hit 565, _fire_miss 423)
+        if (!strcmp(c->base.name, "mewtwo") && !strcmp(d->name, "shadowball") && c->nvl > 16 && c->vl[16].v && c->vl[16].per >= 5 && c->vl[12].v) {
+            const f32 *g = c->vl[16].v;
+            d->kind = 358;
+            d->sball = 1;
+            d->life = (s32)g[0];
+            d->speed = g[2], d->charge_speed = g[3] - g[2];
+            d->sball_period = g[4];
+            d->sball_full = c->vl[12].v[0];
+            if (c->vl[12].per >= 3) d->sball_kick0 = c->vl[12].v[1], d->sball_kick1 = c->vl[12].v[2];
+            d->hold_x = -6.5F, d->hold_y = 9.3F;
+            d->spawn_x = 6.869F, d->spawn_y = 9.112F;   // (from his position, 0.01 over the floor)
+        }
+        if (!strcmp(c->base.name, "falco") && !strcmp(d->name, "blaster_bullet")) {   // (the game's item kind, gfx_blaster_falco)
+            d->kind = 31;
+            // its start by the situation: on the ground 1.42 ahead and 8.46 up of him, from his gun (gfx_blaster_falco_ground 388: -54.78, 8.47 at the first
+            // record, life 33; the 2026-12-28 playtest's "lasers too high, not from his gun": the air's 12.09 was used on the ground); in the air 3.84
+            // and 12.09 (gfx_blaster_falco 386); claim sm4sh.falco.blaster-bullet
+            d->air_spawn_x = d->spawn_x, d->air_spawn_y = d->spawn_y;
+            d->spawn_x = 1.42F, d->spawn_y = 8.46F;
+        }
+        // Cloud's Blade Beam wave (claim sm4sh.cloud.wave): the game's kind; made 12 ahead of him, on the floor (made 2 up and put on it: its first
+        // record's previous place 2.01, meter_cloud_limit_n 617) or 2 up in the air, flying level (gfx_left_cloud_n_air 401, land_cloud_n 422: 1.6 a
+        // tick); its numbers by the row (plain, Limit) of his vl group 17: life 50 / 41, air speed 1.6 / 2.24, ground speed 2 / 2.8
+        if (!strcmp(c->base.name, "cloud") && !strcmp(d->name, "wave") && c->nvl > 17 && c->vl[17].v && c->vl[17].per >= 3 && c->vl[17].count >= 2) {
+            const f32 *g = c->vl[17].v;
+            const u32 per = c->vl[17].per;
+            d->kind = 375;
+            d->cwave = 1;
+            for (u32 r = 0; r < 2; r++) d->cwave_life[r] = g[r * per], d->cwave_vair[r] = g[r * per + 1], d->cwave_vground[r] = g[r * per + 2];
+            d->air_spawn_x = 12.0F, d->air_spawn_y = 2.0F;
+        }
         if (!strcmp(c->base.name, "sheik") && !strcmp(d->name, "fusin")) d->kind = 67;   // (the game's item kind, sp_sheik_hi_vanish 435)   // (the game's item kind, sp_rockman_jab_far)
         // Mario's Fireball and Dr. Mario's Megavitamin: a ball that falls and bounces; its numbers are the owner's weapon group 17, row 0 (gravity, the speed,
         // the angle in degrees, the life, the bounce's speed), the start measured on the ground and in the air (claims sm4sh.mario.fireball-flight, -spawn)
@@ -807,6 +913,8 @@ static void load_msc(MatchAssets *a, Sm4shChar *c, const Sm4shFighter *f)
         if (!strcmp(c->base.name, "peach") && c->nmotions > 0x126) {   // (her air item throws, kinds with no file: the game reports ends 30 and 25 for AirF4 / AirLw4,
             c->motions[0x123].end_fixed = c->motions[0x11F].end_fixed = 30.0F;   // sp_peach_lw_item_air_fwd / _air_down 462; the light ones' AirF / AirLw unrecorded:
             c->motions[0x126].end_fixed = c->motions[0x122].end_fixed = 25.0F;   // the same; claim sm4sh.peach.turnip-motions)
+            c->motions[0x124].end_fixed = c->motions[0x120].end_fixed = 30.0F;   // (and AirB4, 30, and AirHi4, 29: sp_peach_lw_item_air_dirs 886 / 466;
+            c->motions[0x125].end_fixed = c->motions[0x121].end_fixed = 29.0F;   // the light AirB / AirHi taken alike)
         }
         if (!strcmp(c->base.name, "bayonetta") && c->nmotions > 0x227) {   // (Bullet Climax's shots, SpecialNFireH / SpecialAirNFireH, kinds with no file: the game
             c->motions[0x222].end_fixed = c->motions[0x227].end_fixed = 29.0F;   // reports end 29, the loop's length, and its main leaves the loop status 0x15B at
@@ -931,12 +1039,18 @@ static void load_article_scripts(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, cons
 // the root hangs from the owner's TransN (fitted to the forward smash's recorded boxes, claim sm4sh.kamui.limb-joints).
 // A still limb (still 1: Bayonetta's Wicked Weave arm, claim sm4sh.bayonetta.weave-arm) stands where it was made, 1 over its owner's place, and plays
 // the motion named as its owner's at its owner's frame since it was made; its boxes are on its joint 0 (its place).
-static const struct { const char *fighter, *weapon; s32 article, kind; const char *attach; u8 still; } kLimbArticles[] = {
-    { "kamui", "dragonhand", 1, 384, "TransN", 0 },
-    { "kamui", "spearhand", 2, 385, "TransN", 0 },
-    { "kamui", "waterdragon", 3, 386, "TransN", 0 },
-    { "bayonetta", "wickedweavearm", 1, 377, "TransN", 1 },   // (her smashes' Wicked Weave arm: sp_bayonetta_fsmash_weave)
-    { "bayonetta", "wickedweaveleg", 2, 378, "TransN", 1 },   // (her down smash's Wicked Weave leg, GENERATE_ARTICLE(2): sp_bayonetta_smash_hi_lw 488 ..; S4P-G4)
+// A joint rider (still 2: Ness's yo-yo, its string and head, claim sm4sh.ness.yoyo) stands on its owner's joint `attach` as his pose puts it (no animation
+// of its own), its boxes on its place; made as his up and down smashes start, its motion `hi` / `lw` set as their attack starts (sm4sh_weapon.c rider_*).
+static const struct { const char *fighter, *weapon; s32 article, kind; const char *attach; u8 still; s8 hi, lw; } kLimbArticles[] = {
+    { "kamui", "dragonhand", 1, 384, "TransN", 0, -1, -1 },
+    { "kamui", "spearhand", 2, 385, "TransN", 0, -1, -1 },
+    { "kamui", "waterdragon", 3, 386, "TransN", 0, -1, -1 },
+    { "bayonetta", "wickedweavearm", 1, 377, "TransN", 1, -1, -1 },   // (her smashes' Wicked Weave arm: sp_bayonetta_fsmash_weave)
+    { "bayonetta", "wickedweaveleg", 2, 378, "TransN", 1, -1, -1 },   // (her down smash's Wicked Weave leg, GENERATE_ARTICLE(2): sp_bayonetta_smash_hi_lw 488 ..; S4P-G4)
+    // (Ness's yo-yo: the string (article 4, kind 89; no boxes, no motion of its own) is made first, then the head (5, kind 90), whose motions 1 and 2 hold the
+    // up and down smashes' boxes; nrm_ness_usmash / nrm_ness_dsmash 600 .. 604)
+    { "ness", "yoyo", 4, 89, "RHaveN", 2, -1, -1 },
+    { "ness", "yoyohead", 5, 90, "ThrowN", 2, 1, 2 },
 };
 
 bool sm4sh_limb_kind(s32 kind)
@@ -978,6 +1092,8 @@ static const struct { const char *weapon, *anim, *motion; } kArtAnimAlias[] = {
     { "leafshield", "SpecialLwLoopL", "FlyReverse" },
     // (Wii Fit Trainer's hoop: its Wait is SpecialHiJump_hoop, its Shoot SpecialHiEnd_hoop; _hoop2 / _hoop3 the other sets', claim sm4sh.wiifit.hulahoop)
     { "hulahoop", HH_ANIM, "Wait" }, { "hulahoop", "SpecialHiEnd_hoop", "Shoot" },
+    // (Pikachu's running Thunder Jolt: its one animation FitPikachuDengekiMain is its motion Regular, motion 0)
+    { "dengeki", "Main", "Regular" },
 };
 
 static void article_model(MatchAssets *a, Sm4shWeaponDef *d, const u8 *jb, u32 nj, const Sm4shSkeleton *skp, const Sm4shPack *pk)
@@ -1004,7 +1120,20 @@ static void article_model(MatchAssets *a, Sm4shWeaponDef *d, const u8 *jb, u32 n
     for (u32 e = 0; pk && e < pk->n; e++) {
         char an[64];
         limb_anim_name(pk->e[e].name, an, sizeof an);
-        if (!an[0]) continue;
+        if (!an[0]) {   // (an animation of no motion name, <Fit...>Main.omo: its motion from the alias table alone, as "Main")
+            size_t L = strlen(pk->e[e].name);
+            if (L < 8 || strcmp(pk->e[e].name + L - 8, "Main.omo")) continue;
+            for (u32 i = 0; i < SM_ARRAY_COUNT(kArtAnimAlias); i++) {
+                if (strcmp(kArtAnimAlias[i].weapon, d->name) || strcmp(kArtAnimAlias[i].anim, "Main")) continue;
+                u32 hm = sm4sh_crc32_lower(kArtAnimAlias[i].motion);
+                for (u32 k = 0; k < d->nmotions; k++) {
+                    if (d->motion_hash[k] != hm || d->limb_clip[k]) continue;
+                    const Clip *cl = sm4sh_clip_load(pk->e[e].data, pk->e[e].size, &sk, "Main", false, NULL);
+                    if (cl) d->limb_clip[k] = match_assets_add_clip(a, cl);
+                }
+            }
+            continue;
+        }
         u32 h = sm4sh_crc32_lower(an);
         // (the forward smash's animation is AttackS4S for the motion attacks4, as the body's: claim sm4sh.motion.anim-alias)
         char al[64];
@@ -1048,7 +1177,7 @@ static void article_model(MatchAssets *a, Sm4shWeaponDef *d, const u8 *jb, u32 n
             { "sprout", "SproutUp", 0 }, { "sprout", "Purupuru", 12 },
             // (the tree's TreeGrow is its motion 0, Appear (crc32 of the name: 0x6C767E32), 50 frames to its status 2 at sp_murabito_lw_full 549; its
             // motion 4 Stand has no animation; TreeDamage, motion 8 Damage, is matched by name)
-            { "tree", "TreeGrow", 0 },
+            { "tree", "TreeGrow", 0 }, { "tree", "TreeCutR", 12 }, { "tree", "TreeCutL", 16 }, { "tree", "TreeCutDown", 20 },   // (the felled tree: sm4sh_art_dhj.c)
         };
         for (u32 k = 0; k < SM_ARRAY_COUNT(kAlias); k++) {
             if (strcmp(kAlias[k].weapon, d->name) || strcmp(kAlias[k].anim, an) || kAlias[k].motion >= d->nmotions || d->limb_clip[kAlias[k].motion]) continue;
@@ -1088,7 +1217,8 @@ static void limb_articles(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, const Sm4sh
             snprintf(d->name, sizeof d->name, "%s", wn);
             d->kind = kLimbArticles[i].kind;
             d->article = kLimbArticles[i].article;
-            d->limb = kLimbArticles[i].still ? 2 : 1;
+            d->limb = (u8)(1 + kLimbArticles[i].still);
+            d->limb_hi = kLimbArticles[i].hi, d->limb_lw = kLimbArticles[i].lw;
             d->limb_attach = (s16)attach;
             d->nmotions = nm / 4;
             d->motion_hash = calloc(d->nmotions, sizeof(u32));
@@ -1294,6 +1424,12 @@ static const struct {
     { .fighter = "samus", .weapon = "bomb", .article = 1, .kind = 71, .pgroup = 27, .shoot_status = -1, .hit_status = 1, .art = S4ART_SBOMB,
       .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .spawn_x = 0.0075340F,
       .spawn_y = 3.25F, .air_spawn_x = 0.0075340F, .air_spawn_y = 3.25F },
+    // Greninja's Water Shuriken (article 0, kind 249; parameters vl group 17, sm4sh_art_samus.c GS_*; claim sm4sh.gekkouga.shuriken): made held by
+    // SpecialNStart's GENERATE_ARTICLE(0) (status 0), its charge (status 1) from his 0x157's 0x21 0x3F3, let go by his 0x158 / 0x15A's 0x2719(0) into
+    // status 2 (or 4 at the full charge) with its speed, life, size and boxes by the charge; the part-charged one ends on its hit, the full one
+    // flies on through its hits. Held, it is drawn at his hand (its place is not compared)
+    { .fighter = "gekkouga", .weapon = "shuriken", .article = 0, .kind = 249, .pgroup = 17, .shoot_status = 2, .hit_status = -1, .art = S4ART_GSHURIKEN,
+      .hold_joint = "RHaveN", .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = 2, .first_status = 0 },
     // Samus's Charge Shot (article 0, kind 70; parameters vl group 18, sm4sh_art_samus.c CS_*; claim sm4sh.samus.cshot): made held by SpecialNStart's
     // GENERATE_ARTICLE_ENABLE(0) (status 0, at her arm cannon), let go by SpecialNFire's SHOOT_EXIST_ARTICLE(0) into status 1 with her charge, flying
     // at its speed and with its boxes' blend by the charge; a hit ends it
@@ -1370,6 +1506,10 @@ static const struct {
     // row 0: 1 its life 600): claim sm4sh.murabito.timber-water, sm4sh_art_dhj.c
     { .fighter = "murabito", .weapon = "sprinkling_water", .article = 11, .kind = 144, .pgroup = 24, .shoot_status = -1, .hit_status = -1,
       .art = S4ART_WATERING, .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0 },
+    // The tree's stump (kind 143, stump.mscsb): made by the tree's status 3 (its GENERATE_ARTICLE(0)) at the tree's place as it falls; the article number 13
+    // is the sim's (12 is Balloon Trip's helmet); claim sm4sh.murabito.tree-chop
+    { .fighter = "murabito", .weapon = "stump", .article = 13, .kind = 143, .pgroup = 25, .shoot_status = -1, .hit_status = -1, .art = S4ART_STUMP,
+      .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .model = 1 },
     { .fighter = "murabito", .weapon = "tree", .article = 10, .kind = 142, .pgroup = 25, .shoot_status = -1, .hit_status = -1, .art = S4ART_TREE,
       .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .model = 1 },
     // Villager's bowling ball (article 2, kind 132; parameters the block of vl group 16 from value 26: 4 its gravity 0.19, 5 its fall limit 2.8, 7 its
@@ -1393,6 +1533,11 @@ static const struct {
     // sm4sh.pacman.hydrant-*): made by SpecialLw's GENERATE_ARTICLE(2) at his place, it falls with its box, stands as a floor 13.01 high and shoots
     // its water (sm4sh_art_more.c hy_*). The water (kind 302, firehydrantwater.mscsb; vl group 59: 0 its speed 1.35, int 1 its life 40) is the
     // hydrant's own article 0 (sys 0x20 0x2710 from its MSC): its number here is the sim's (HY_WATER_ARTICLE), Pac-Man never makes it himself.
+    // Mario's F.L.U.D.D. water (kind 3, pumpwater.mscsb; parameters vl group 19 row 0: 0 / 1 its speed 4.3 + 4.3 x the charge, 2 its fall 0.17 a tick, 4 its
+    // life 12, 7 the push 55 x the charge; claims sm4sh.mario.pumpwater-*): the pump's article 0 (its MSC's sys 0x20 0x2710), made by the pump's shots on
+    // Mario's side (sm4sh_art_more.c pw_*; the pump itself is a prop, kPropArticles): its number here is the sim's (PW_ARTICLE)
+    { .fighter = "mario", .weapon = "pumpwater", .article = 43, .kind = 3, .pgroup = 19, .shoot_status = -1, .hit_status = -2, .art = S4ART_PWATER,
+      .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = 4, .first_status = 0, .pierce = 1 },
     { .fighter = "pacman", .weapon = "firehydrant", .article = 2, .kind = 301, .pgroup = 57, .shoot_status = -1, .hit_status = -2, .art = S4ART_HYDRANT,
       .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .pierce = 1 },
     { .fighter = "pacman", .weapon = "firehydrantwater", .article = 42, .kind = 302, .pgroup = 59, .shoot_status = -1, .hit_status = -2, .art = S4ART_HWATER,
@@ -1433,6 +1578,13 @@ static const struct {
       .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0 },
     { .fighter = "pikachu", .weapon = "kaminari", .article = 2, .kind = 22, .pgroup = 18, .shoot_status = -1, .hit_status = -2, .art = S4ART_KAMINARI,
       .hold_joint = "BustN", .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0 },
+    // Pikachu's Thunder Jolt (sm4sh_art_pika.c; claims sm4sh.pikachu.jolt-*): the air ball (dengekidama, article 0, kind 20) and the ball that runs
+    // along the stage (dengeki, kind 21: made by the game's code, its article number here the sim's own, 40; its model's ball carries its boxes);
+    // parameters vl group 12, row 0
+    { .fighter = "pikachu", .weapon = "dengekidama", .article = 0, .kind = 20, .pgroup = 12, .shoot_status = -1, .hit_status = -2, .art = S4ART_JOLT,
+      .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0 },
+    { .fighter = "pikachu", .weapon = "dengeki", .article = 40, .kind = 21, .pgroup = 12, .shoot_status = -1, .hit_status = -2, .art = S4ART_JOLTG,
+      .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .model = 1 },
     // Duck Hunt's can (article 2, kind 267; parameters vl group 18, the variant's row; sm4sh_art_dhj.c)
     { .fighter = "duckhunt", .weapon = "can", .article = 2, .kind = 267, .pgroup = 18, .shoot_status = -1, .hit_status = -2, .art = S4ART_CAN,
       .hold_joint = "RHaveN", .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0 },
@@ -1485,6 +1637,18 @@ static const struct {
     // sm4sh.lizardon.flame)
     { .fighter = "lizardon", .weapon = "breath", .article = 0, .kind = 221, .pgroup = 19, .shoot_status = -1, .hit_status = -1, .art = S4ART_BREATH,
       .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = 1, .first_status = 0, .pierce = 1 },
+    // Lucario's Force Palm blast (article 1, kind 84, qigong.mscsb): SpecialS's game script makes it at its frame 23 when nothing was caught
+    // (IS_GENERATABLE_ARTICLE(1)), 13 ahead of him and 7 up (sp_lucario_s_miss 413: (-47, 7.01) by his (-60, 0.01)); its motion 0's two boxes
+    // (11 % size 5.6 and 7 % size 3, angle 43, the aura's) for two frames, then gone at its frame 10 (unk_300A0A85, 423); claim
+    // sm4sh.lucario.force-palm-blast
+    { .fighter = "lucario", .weapon = "qigong", .article = 1, .kind = 84, .pgroup = 13, .shoot_status = -1, .hit_status = -1, .art = S4ART_BLAST,
+      .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .pierce = 1,
+      .spawn_x = 13.0F, .spawn_y = 7.0F },
+    // Charizard's Flare Blitz blast (article 2, kind 224, explosion.mscsb; parameters his side special's vl group 13): the blown-back status 0x159 makes it
+    // at his HeadN (sp_lizardon_s_hit 411: (63.87, 7.86, 0.55), the joint to 0.01) as it begins (`20: 2718 2`, sp_lizardon_s_hit 411) once the rush has hit; it stands where it is made, its motion 0's game script two 15 % boxes
+    // (radii 11 and 5, angle 361, fire), its life 3 ticks (the game's code: no column of the row holds it); claim sm4sh.lizardon.blitz-blast
+    { .fighter = "lizardon", .weapon = "explosion", .article = 2, .kind = 224, .pgroup = 13, .shoot_status = -1, .hit_status = -1, .art = S4ART_BLAST,
+      .hold_joint = "HeadN", .drop_status = -1, .drop_status2 = -1, .drop_dmg_mul = 1.0F, .straight_col = -1, .life_col = -1, .first_status = 0, .pierce = 1 },
     // Bowser Jr.'s Clown Cannon ball (article 3, kind 308, parameters vl group 17: life column 11; cannonball.mscsb; sm4sh_art_more.c, claim
     // sm4sh.koopajr.cannon): made ahead of him as he fires, straight on; a hit bounces it back (status 1)
     { .fighter = "koopajr", .weapon = "cannonball", .article = 3, .kind = 308, .pgroup = 17, .shoot_status = -1, .hit_status = -1, .art = S4ART_CANNON,
@@ -1608,6 +1772,10 @@ static void msc_articles(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, const Sm4shS
 static const struct { const char *fighter, *weapon; s32 article, kind, pgroup; u8 art; const char *joint; } kRideArticles[] = {
     { "murabito", "balloon", 6, 138, 20, S4ART_BALLOON, "ThrowN" },
     { "murabito", "helmet", 12, 145, -1, S4ART_HELMET, "HeadN" },
+    // (Mr. Game & Watch's Fire: the Rescue (article 1, kind 230) stands where the up special began, the Parachute (article 2, kind 231) on him and,
+    // open, on his TopHaveN; claim sm4sh.gamewatch.parachute-article)
+    { "gamewatch", "rescue", 1, 230, -1, S4ART_GWRESCUE, "TransN" },
+    { "gamewatch", "parachute", 2, 231, -1, S4ART_GWCHUTE, "TopHaveN" },
 };
 
 static void ride_articles(Sm4shChar *c, Sm4shFs *fs, const Sm4shSkeleton *owner_sk)
@@ -1681,6 +1849,54 @@ static void linkbomb_item(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, const Sm4sh
     for (int ci = 0; ci < 2; ci++) {
         char path[96];
         snprintf(path, sizeof path, "animcmd/item/%s/%s.bin", folder, kCat[ci]);
+        u32 ns = 0;
+        u8 *sb = sm4sh_fs_read(fs, path, &ns);
+        Sm4shAcmdFile af;
+        if (sb && sm4sh_acmd_open(sb, ns, &af)) {
+            ScriptId *dst = ci == 0 ? d->game : (d->sound = calloc(cnt, sizeof(ScriptId)));
+            for (u32 k = 0; k < cnt; k++) {
+                const Script *sc = sm4sh_script_translate(&af, NULL, d->motion_hash[k], ci == 0 ? "weapon" : "weapon-sound", NULL);
+                if (sc) dst[k] = match_assets_add_script(a, sc);
+            }
+        }
+        free(sb);
+    }
+}
+
+// Sheik's Burst Grenade (claims sm4sh.sheik.grenade-*): an item of the item module (item/etc/explosionbomb, the probe's item kind 139) as Peach's
+// turnip, its motions and scripts under animcmd/item/explosionbomb/; her side special's MSC makes it in her right hand (ArticleModule 0x2728 (5)),
+// throws it (ItemModule 7) and pulls it (0x271A (5)). Its life is sm4sh_art_sheik.c.
+static void sgrenade_item(MatchAssets *a, Sm4shChar *c, Sm4shFs *fs, const Sm4shSkeleton *owner_sk)
+{
+    if (strcmp(c->base.name, "sheik")) return;
+    if (!c->weapons) c->weapons = calloc(SM4SH_WEAPON_DEFS, sizeof *c->weapons);
+    if (c->nweapons >= SM4SH_WEAPON_DEFS) return;
+    u32 nm = 0;
+    u8 *mt = sm4sh_fs_read(fs, "animcmd/item/explosionbomb/motion.bin", &nm);
+    u32 cnt = mt && nm >= 4 ? be_u32(mt) : 0;
+    if (!cnt || nm < 4 + 4 * cnt) {
+        free(mt);
+        return;
+    }
+    Sm4shWeaponDef *d = &c->weapons[c->nweapons++];
+    snprintf(d->name, sizeof d->name, "explosionbomb");
+    d->kind = 139;
+    d->article = 5;
+    d->art = S4ART_SGRENADE;
+    d->hold_joint = (s16)(owner_sk ? sm4sh_skeleton_find(owner_sk, "RHaveN") : -1);
+    d->drop_status = d->drop_status2 = -1;
+    d->straight_col = -1;
+    d->life_col = -1;
+    d->shoot_status = d->hit_status = -1;
+    d->nmotions = cnt;
+    d->motion_hash = calloc(cnt, sizeof(u32));
+    d->game = calloc(cnt, sizeof(ScriptId));
+    for (u32 k = 0; k < cnt; k++) d->motion_hash[k] = be_u32(mt + 4 + 4 * k);
+    free(mt);
+    static const char *const kCat[2] = { "game", "sound" };
+    for (int ci = 0; ci < 2; ci++) {
+        char path[96];
+        snprintf(path, sizeof path, "animcmd/item/explosionbomb/%s.bin", kCat[ci]);
         u32 ns = 0;
         u8 *sb = sm4sh_fs_read(fs, path, &ns);
         Sm4shAcmdFile af;
@@ -1821,6 +2037,25 @@ static void reflet_discards(Sm4shChar *c)
     }
 }
 
+// R.O.B.'s Gyro fired (sm4sh_art_gyro.c): an item of the item module, kind 117 (item/etc/robotgyro); its boxes are its own code's (claim
+// sm4sh.robot.gyro-shot)
+static void robot_gyro(Sm4shChar *c)
+{
+    if (strcmp(c->base.name, "robot")) return;
+    if (!c->weapons) c->weapons = calloc(SM4SH_WEAPON_DEFS, sizeof *c->weapons);
+    if (c->nweapons >= SM4SH_WEAPON_DEFS) return;
+    Sm4shWeaponDef *d = &c->weapons[c->nweapons++];
+    snprintf(d->name, sizeof d->name, "robotgyro");
+    d->kind = 117;
+    d->article = 30;   // (no script generates it: his fire's code does)
+    d->art = S4ART_GYRO;
+    d->hold_joint = -1;
+    d->drop_status = d->drop_status2 = -1;
+    d->straight_col = -1;
+    d->life_col = -1;
+    d->shoot_status = d->hit_status = -1;
+}
+
 // Kirby's copy hat (sm4sh_art_inhale.c): the hat article (fighter/kirby/script/msc/hat, kind 12), no motion table and no script run; the Drink's
 // star makes it (claim sm4sh.inhale.star-article)
 static void kirby_hat(Sm4shChar *c, const Sm4shSkeleton *owner_sk)
@@ -1947,6 +2182,7 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     free(b);
     c->trans = f.have_skel ? (s16)f.skel.trans_n : -1;
     c->neck = f.have_skel ? (s16)f.skel.neck : -1;
+    c->spin_joint = f.have_skel && !strcmp(f.name, "robot") ? (s16)sm4sh_skeleton_find(&f.skel, "Waist6N") : -1;
     // Joint numbers (claim sm4sh.data.joint-numbers): model.jtb, big-endian u16 standard count n, u16
     // own count m, then n + m u16 VBN indices: joint k (1..n) is entry k - 1, joint 1000 + k is entry
     // n + k (Fox's 1001, a tail hurtbox, is TailNb). Without the file, the standard joints by name.
@@ -1983,6 +2219,14 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     // (Mario's and Pit's 9.6, Fox's 9) is how far behind a ledge is caught (claim sm4sh.cliff.catch-back).
     if (f.have_vl && f.vl.ngroups > 6 && f.vl.g[6].per_entry == 4 && f.vl.g[6].count > 0)
         for (int k = 0; k < 4 * (f.vl.g[6].count > 1 ? 2 : 1); k++) c->cliff_box[k] = (f32)sm4sh_param_num(&f.vl.g[6].v[k]);
+    // The idle motions' table: fighter_param_vl group 1, rows {motion kind, weight} ending at -1 (claim sm4sh.rng.wait-motion)
+    if (!part && f.have_vl && f.vl.ngroups > 1 && f.vl.g[1].per_entry == 2)
+        for (s32 r = 0; r < f.vl.g[1].count && c->nwait < SM_ARRAY_COUNT(c->wait_kind); r++) {
+            const s32 kind = (s32)sm4sh_param_num(&f.vl.g[1].v[r * 2]), weight = (s32)sm4sh_param_num(&f.vl.g[1].v[r * 2 + 1]);
+            if (kind < 0) break;
+            if (weight <= 0 || weight > 255 || kind > 127) continue;
+            c->wait_kind[c->nwait] = (s8)kind, c->wait_weight[c->nwait] = (u8)weight, c->nwait++;
+        }
     c->throw_node = f.have_skel ? (s16)sm4sh_skeleton_find(&f.skel, "ThrowN") : -1;
     load_leg_ik(c, &f);
     // (the cargo carry's, by file name: Donkey Kong's ThrownFF .. ThrownFLw and ThrownZitabata; the motion table names
@@ -2050,9 +2294,13 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     }
     c->nmotions = f.motions.n;
     c->motions = calloc(c->nmotions + 1, sizeof *c->motions);
+    // The executable's motion table (sm4sh_exe.h): whether the motion energy applies each motion's TransN (claim
+    // sm4sh.kinetic.motion-move-flag). Without it (no executable, a part's own motions) every motion's TransN applies.
+    const u16 *exe_flags = part ? NULL : sm4sh_exe_motion_flags(sm4sh_loader_disc(), sm4sh_fs_patched(fs), f.kinds->n, f.kind, f.motions.n);
     for (u32 i = 0; i < f.motions.n; i++) {
         const Sm4shMotion *sm = &f.motions.m[i];
         Sm4shMotionDef *m = &c->motions[i];
+        m->no_move = exe_flags && !(exe_flags[i] & SM4SH_EXE_MOTION_MOVE);
         m->loops = sm->have_vl ? sm->vl[0] == 0 : 0;
         // (a charge loop the vl flag calls a one-shot plays over and over: Zelda's SpecialLwLoop (vl flag 1) wraps from frame 15 to 0 while
         // she holds the button, sp_zelda_lw_max 414 / 415; claim sm4sh.motion.special-loop. Not every Special*Loop: Meta Knight's
@@ -2068,9 +2316,44 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
             // the Mii Brawler's Flashing Mach Punch flurry wraps until its count (vl group 12 row 1 column 2, 7) is made (mii_b_n2 422 / 423:
             // frame 37 -> 1, the status out at 523; claim sm4sh.mii.mach-punch)
             { "miifighter", "SpecialN2Loop" }, { "miifighter", "SpecialAirN2Loop" },
+            // Mr. Game & Watch's bucket held (0x159, B down) wraps its SpecialLw (vl flag 1) every 36 frames, and a let-go B ends it at the next wrap
+            // (sp_gamewatch_lw_hold 536 .. 542: 30 -> 0; B up at 700, 0x15C at 722 on frame 36's wrap; claim sm4sh.gamewatch.own-end)
+            { "gamewatch", "SpecialLw" }, { "gamewatch", "SpecialAirLw" },
+            // and his Parachute's sway, SpecialHiOpen (121 frames), wraps 120 -> 0 through a long fall (sp_gamewatch_hi_high 604 / 605; the canopy
+            // swings on with it)
+            { "gamewatch", "SpecialHiOpen" },
         };
         for (u32 k = 0; k < SM_ARRAY_COUNT(kLoopKinds); k++)
             if (!strcmp(kLoopKinds[k].fighter, c->base.name) && !strcmp(kLoopKinds[k].motion, sm->name)) m->loops = 1;
+        // The other way: motions the vl flag calls looping that the game's MotionModule holds on their end frame (no wrap; is_end answers 1
+        // there and the status restarts or changes the motion): the idle motions Wait1 .. Wait5 (not WaitItem, which wraps), SquatWait1 and
+        // DamageElec of every fighter, and a few specials. Each was read off the MotionModule frame (sys 0x13 1) the status main sees on the
+        // tick its frame reaches the end, over the Cemu systraces: Fox's Wait1 reads 100.0 (its end) where his Run, Fall, CatchWait and Toon
+        // Link's bow loop SpecialN read the wrapped frame; claim sm4sh.motion.hold-end. Falco's blaster loop is taken as Fox's (not recorded)
+        static const struct { const char *fighter, *motion; } kHoldKinds[] = {
+            { NULL, "Wait1" }, { NULL, "Wait2" }, { NULL, "Wait3" }, { NULL, "Wait4" }, { NULL, "Wait5" }, { NULL, "SquatWait1" }, { NULL, "DamageElec" },
+            { "fox", "SpecialNLoop" }, { "fox", "SpecialAirNLoop" }, { "falco", "SpecialNLoop" }, { "falco", "SpecialAirNLoop" },
+            { "kirby", "FoxSpecialNLoop" }, { "kirby", "FoxSpecialAirNLoop" }, { "kirby", "FalcoSpecialNLoop" }, { "kirby", "FalcoSpecialAirNLoop" },
+            { "lucario", "SpecialHiMove" }, { "murabito", "SpecialAirHiFlap2" }, { "sonic", "SpecialSSpin" },
+            { "captain", "SpecialHiCatch" },   // (Falcon Dive's catch: its throw at the end, frame 16: sp_captain_hi_dive 410)
+            // (Donkey Kong's Hand Slap: not recorded; Ultimate's motion_list clears its loop bit as for every motion above, and the status
+            // decides the next slap or the end at the motion's end: wrapped, it never ended, frontend_sm4sh_specials)
+            { "donkey", "SpecialLwLoop" },
+            // (Ness's PSI Magnet absorb: is_end answers 1 at frame 16 and its status goes back to the hold, sp_ness_lw_laser 345; wrapped, he stood
+            // in the absorb for good, the 2026-12-28 playtest's "animation lingers after it ends". Lucas's own carries the one-shot flag)
+            { "ness", "SpecialLwHit" },
+        };
+        for (u32 k = 0; k < SM_ARRAY_COUNT(kHoldKinds); k++)
+            if ((!kHoldKinds[k].fighter || !strcmp(kHoldKinds[k].fighter, c->base.name)) && !strcmp(kHoldKinds[k].motion, sm->name)) m->loops = 0;
+        // Rosalina's Luma has no loop flags of its own (the vl rows are her body's): its idle motions wrap, the rest play once. Without it
+        // FollowWait1 stopped on its last frame (160) and the Luma stood frozen after its first three seconds, the playtest's "it doesn't
+        // animate if you idle it"; claim sm4sh.tico.loops
+        if (c->base.kind == SM4SH_KIND_TICO) {
+            static const char *const kTicoLoops[] = { "FollowWait1", "FollowWalk", "FollowRun", "FollowFall", "FollowGuard", "FreeWait1", "FreeWalk",
+                                                      "FreeFall", "SpecialNCharge" };
+            for (u32 k = 0; k < SM_ARRAY_COUNT(kTicoLoops); k++)
+                if (sm->hash == sm4sh_crc32_lower(kTicoLoops[k])) m->loops = 1;
+        }
         m->blend = sm->vl[1];
         m->cancel_frame = sm->vl[2];
         m->xlu_start = sm->vl[3];
@@ -2124,6 +2407,11 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     // the footstool's StepPoseAir (62) and StepPoseBack (64) have no animation found by name either: the game reports 8 for the first, StepPose's
     // (61) end, and 29 for the second (mech_fs_a376_384 384, mech_fs_g380 388). StepPoseBack is drawn with StepPose's held to its end; StepPoseAir holds the
     // pose it began with (the motions without an animation), which the stepper on it follows within 1.4 (claim sm4sh.tread.motions)
+    // Bayonetta's Bullet Climax hold (SpecialNLoopH 0x221, its air twin SpecialNLoopF 0x22B): the game loops it at 14, not at its animation's 29
+    // (sp_bayonetta_n_hold 416 .., the motion's frames 0 .. 13 over and over, the end frame the probe reads 14; no MSC call sets it, its change_motion
+    // is once at 416). Ours played the whole 30 frames, whose second half turns into the shot (the 2026-12-28 playtest's "the firing animation starts
+    // while she holds the full charge", 194704_bayonetta note 1). LoopF is not recorded: taken as its twin. Claim sm4sh.bayonetta.climax-loop
+    if (!strcmp(c->base.name, "bayonetta") && c->nmotions > 0x22B) c->motions[0x221].end_fixed = c->motions[0x22B].end_fixed = 14.0F;
     if (c->nmotions > 64 && c->motions[61].clip) {
         if (!c->motions[62].clip) c->motions[62].end_fixed = c->motions[61].end;
         if (!c->motions[64].clip) c->motions[64].clip = c->motions[61].clip, c->motions[64].end_fixed = 29.0F;
@@ -2135,16 +2423,20 @@ static s32 add_char(MatchAssets *a, Sm4shFs *fs, const char *name, char *err, si
     if (!part) sm4sh_tether_load(a, c, fs);
     if (!part) msc_articles(a, c, fs, f.have_skel ? &f.skel : NULL);
     if (!part) ride_articles(c, fs, f.have_skel ? &f.skel : NULL);
+    if (!part) prop_sounds(a, c, fs);
     if (!part) entry_articles(c);   // (a fighter whose specials run on the traced natives, Fox, has no simple_weapons pass: his Arwing, S4-ENTRY1)
     // Fox's bullet in his throws flies from the gun on his RHaveN (claim sm4sh.fox.throw-laser-aim)
-    for (u32 k = 0; k < c->nweapons && f.have_skel && !strcmp(c->base.name, "fox"); k++)
-        if (c->weapons[k].kind == 0x1B) c->weapons[k].aim_joint1 = (s16)(sm4sh_skeleton_find(&f.skel, "RHaveN") + 1);
+    for (u32 k = 0; k < c->nweapons && f.have_skel; k++)
+        if ((!strcmp(c->base.name, "fox") && c->weapons[k].kind == 0x1B) || (!strcmp(c->base.name, "falco") && c->weapons[k].kind == 31))
+            c->weapons[k].aim_joint1 = (s16)(sm4sh_skeleton_find(&f.skel, "RHaveN") + 1);
     if (!part) weapon_sounds(a, c, fs);
     if (!part) blade_item(a, c, fs, f.have_skel ? &f.skel : NULL);
     if (!part) reflet_discards(c);
+    if (!part) robot_gyro(c);
     if (!part) kirby_hat(c, f.have_skel ? &f.skel : NULL);
     if (!part) linkbomb_item(a, c, fs, f.have_skel ? &f.skel : NULL);
     if (!part) turnip_item(a, c, fs, f.have_skel ? &f.skel : NULL);
+    if (!part) sgrenade_item(a, c, fs, f.have_skel ? &f.skel : NULL);
     if (f.have_skel) {
         c->skel4 = malloc(sizeof *c->skel4);
         *c->skel4 = f.skel;   // taken over

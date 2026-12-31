@@ -79,6 +79,8 @@ def cemu_processes():
             return False
         if os.path.basename(c.split(None, 1)[0]) in ("zsh", "bash", "sh", "-zsh", "-bash"):   # (a shell naming Cemu in its text: S4P-FX)
             return False
+        if "/CemuPool-slot" in exe:   # (the playtest's warm pool: its own settings, user and cache folders; tools/emu_bg.py)
+            return False
         return re.search(r"Cemu(_release)?\)?\s*$|Contents/MacOS/Cemu", exe) is not None
     return [pid for pid, cmd in emu_bg.live_procs(is_cemu)]
 

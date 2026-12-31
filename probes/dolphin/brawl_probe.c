@@ -1257,8 +1257,11 @@ static void wn_on_hook(uint32_t pc)
         memmove(&s_wn[k], &s_wn[k + 1], sizeof *s_wn * (size_t)(s_nwn - k - 1));
         s_nwn--;
     } else if (pc == WN_ACTIVATE) {
-        // wnSimple is left out (and takes no id), so ids count the articles a fighter's moves make
-        if (k >= 0 || s_nwn == MAX_WN || mem_r32(wn + WN_KIND) == WN_KIND_SIMPLE) return;
+        // wnSimple is left out (and takes no id), so ids count the articles a fighter's moves make. research: BRAWL_PROBE_SIMPLE=1
+        // keeps them (the entrance props: with BRAWL_PROBE_NODES=133:N their nodes' world places, to check a prop's pose against ours)
+        static int keep_simple = -1;
+        if (keep_simple < 0) keep_simple = getenv("BRAWL_PROBE_SIMPLE") != NULL;
+        if (k >= 0 || s_nwn == MAX_WN || (mem_r32(wn + WN_KIND) == WN_KIND_SIMPLE && !keep_simple)) return;
         s_wn[s_nwn].wn = wn;
         s_wn[s_nwn].id = s_wn_serial++;
         s_wn[s_nwn].owner = -2;

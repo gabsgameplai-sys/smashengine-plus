@@ -1,7 +1,7 @@
 // nightvoid.h — the night victory screen's VOID variation (NV_VOID; nightex.h; the plan: research/ui/night_variations.md item 5): a stationary
 // camera at the stage's middle, a bit in front, turned toward one edge, so what lies past the edge is black: the match's windows replayed (from
 // the match log, nightrec.h) on the stage WITHOUT its background parts (models.h "The stage split"). Which parts are background: the game's own
-// background passes, then a per-stage override table (<data>/victory/night/void_stages.toml, "[<game>:<stage>]" with `stage = ids` and
+// background passes, then a per-stage override table (<night pack>/victory/night/void_stages.toml, "[<game>:<stage>]" with `stage = ids` and
 // `bg = ids` lines: part ids as the studio's picker lists them) that the studio's picker edits. Presentation only.
 #pragma once
 #include "models.h"

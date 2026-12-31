@@ -1,6 +1,6 @@
 // narrator.h — a narrator's voice clips and how they play: the match's calls, a fighter's name, the winner's lead and name.
 //
-// A voice is a folder under <data>/victory/voice/<voice>/ (tools/voice/render_voice.py renders it from a system voice; never
+// A voice is a folder under <night pack>/victory/voice/<voice>/ (tools/voice/render_voice.py renders it from a system voice; never
 // shipped with the repository):
 //     lead.wav               "This game's winner is": the night victory screen's lead (also the winner_is call)
 //     names/<fighter_id>.wav the fighter's name (data/fighters.toml ids)

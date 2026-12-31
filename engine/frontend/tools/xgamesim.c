@@ -31,6 +31,9 @@
 // going (99 for a whole Poke Floats course). XG_VERBOSE=1 prints the first misses (and Kongo Jungle's logs and planks).
 // --dump-stage: print the stage as every game of the match sees it (lines with each polyline's vertices, surface,
 // material and game flags; points; blast, camera and bounds) and exit (tools/dev/smdev.py stage, docs/PORTING.md).
+// --stun (xgamesim_stun.c): when a hit fighter can act again, and with what, same-game and cross-game; --stun --check is ctest xgame_stun.
+// --throw (xgamesim_throw.c): a grab, a pummel and each throw, every game grabbing every game, and the held fighter's states and
+// motions; --throw --check is ctest xgame_throw.
 // --kb-check: every cross-game hit's knockback against the victim game's own formula applied to the
 // hit's XHit (its percent before the hit), computed here apart from the game's Resolve.
 // --inputs grab / proj (M7c): each fighter walks in and grabs, pummels, throws, and mashes when held; or one
@@ -1655,7 +1658,8 @@ int main(int argc, char **argv)
     bool symmetry = false, dump_stage = false, stand = false;
     const char *stand_list = NULL;
     for (int i = 1; i < argc; i++)
-        if (!strcmp(argv[i], "--hits") || !strcmp(argv[i], "--defend") || !strcmp(argv[i], "--defend-all") || !strcmp(argv[i], "--camera")) {
+        if (!strcmp(argv[i], "--hits") || !strcmp(argv[i], "--defend") || !strcmp(argv[i], "--defend-all") || !strcmp(argv[i], "--camera") ||
+            !strcmp(argv[i], "--stun") || !strcmp(argv[i], "--throw")) {
             // (the hit check parses its own options; the game data's are taken out first)
             char **rest = calloc((size_t)argc + 1, sizeof *rest);
             int nr = 0;
@@ -1663,7 +1667,10 @@ int main(int argc, char **argv)
                 if (j > 0 && gamedata_arg(&gp, argc, argv, &j)) continue;
                 rest[nr++] = argv[j];
             }
-            int rc = !strcmp(argv[i], "--camera") ? xgamesim_cam_main(nr, rest, &gp) : xgamesim_hits_main(nr, rest, &gp);
+            int rc = !strcmp(argv[i], "--camera") ? xgamesim_cam_main(nr, rest, &gp)
+                     : !strcmp(argv[i], "--stun") ? xgamesim_stun_main(nr, rest, &gp)
+                     : !strcmp(argv[i], "--throw") ? xgamesim_throw_main(nr, rest, &gp)
+                                                  : xgamesim_hits_main(nr, rest, &gp);
             free(rest);
             return rc;
         }

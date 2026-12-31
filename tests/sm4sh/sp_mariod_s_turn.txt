@@ -1,0 +1,10 @@
+# mariod dashes 68 ticks from a standing Fox, then presses B forward close to him (the Super Sheet's hit turns him round).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mariod_s_turn.txt out.jsonl --ticks 500
+fighters mariod fox
+stage end
+items off
+
+300 0 - 1 0
+368 0 - 0 0
+397 0 B 1 0
+398 0 - 0 0

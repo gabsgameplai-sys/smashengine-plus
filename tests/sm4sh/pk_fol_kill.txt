@@ -1,0 +1,18 @@
+# Olimar's Pikmin line under Fox's attacks (R10-S4-PIKMIN2, divergence sm4sh.pikmin.hp): Olimar dashes left and stands (the line on his right, between
+# him and Fox); Fox runs left, brakes short of the line and down-smashes three times (the last Pikmin of the line in reach, Olimar out of it).
+# The game's line is not hit: Fox's box passes over the Pikmin (claim sm4sh.pikmin.line-unhittable).
+#   probes/cemu/run_probe.py --hidden --systrace auto --fxlog auto --sndlog auto --batch OUTDIR tests/sm4sh/pk_fol_kill.txt --ticks 640
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - -1 0
+306 0 - 0 0
+339 1 - 0 0
+400 1 A 0 -1
+401 1 - 0 0
+460 1 A 0 -1
+461 1 - 0 0
+520 1 A 0 -1
+521 1 - 0 0

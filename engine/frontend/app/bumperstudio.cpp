@@ -949,7 +949,7 @@ void solitaire_panel()
 }
 
 // The night screen's variations (nightvar.h): what this PLAY shows (one, or the weighted pick), each one's weight and odds, the jingles
-// each may play. Saved at once to data/victory/night/variations.toml (the game's own: live play picks by it too).
+// each may play. Saved at once to data_night/victory/night/variations.toml (the game's own: live play picks by it too).
 // The rewind variation's settings (nightrewind.h): the speed (automatic: the match's length over ~25 s, held to 2..4x), the camera's distance
 // and the tape look. Every change shows at once while the rewind is on screen.
 void rewind_panel()
@@ -1116,7 +1116,7 @@ void variations_panel()
 }
 
 // The void variation's settings (nightvoid.h): the camera, and the stage split's picker: the stage's parts as the last void frames drew them, each
-// the game's own class (a far background pass: background) or forced either way, saved to data/victory/night/void_stages.toml. SOLO shows one part alone.
+// the game's own class (a far background pass: background) or forced either way, saved to data_night/victory/night/void_stages.toml. SOLO shows one part alone.
 void void_panel()
 {
     NvVoidConfig *c = nightvoid_config();

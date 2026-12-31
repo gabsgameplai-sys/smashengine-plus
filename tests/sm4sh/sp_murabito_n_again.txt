@@ -1,0 +1,20 @@
+# Villager's Pocket twice: Fox fires his blaster at 380; murabito pockets the laser (B at 385), lets it go (B at 470), and at 560 presses B
+# again: the Pocket is empty after the release, so it opens again (0x157) rather than playing the release once more (playtest 2026-12-28
+# Villager note 1); Fox fires again at 640 and a B at 645 opens the Pocket for the new laser.
+#   probes/cemu/run_probe.py tests/sm4sh/sp_murabito_n_again.txt out.jsonl --ticks 760 --systrace auto
+fighters murabito fox
+stage end
+items off
+
+380 1 B 0 0
+381 1 - 0 0
+385 0 B 0 0
+386 0 - 0 0
+470 0 B 0 0
+471 0 - 0 0
+560 0 B 0 0
+561 0 - 0 0
+640 1 B 0 0
+641 1 - 0 0
+645 0 B 0 0
+646 0 - 0 0

@@ -1,0 +1,17 @@
+# R6-S4-YOSHI: Yoshi full hops from his spawn, double jumps at 407 and presses B down at 442 near the double jump's top (the playtest's
+# inputs, 2026-12-28_145521 note 3: "down special still not correct"): the air Yoshi Bomb from high, its start, drop and landing.
+# Cemu 1.1.7 trace is the reference.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_lw_high.txt out.jsonl --ticks 600
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+400 0 - 0 0
+407 0 X 0 0
+410 0 - 0 0
+440 0 - 0 -0.83
+442 0 B 0 -0.83
+448 0 - 0 -0.83
+452 0 - 0 0

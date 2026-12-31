@@ -1,0 +1,15 @@
+# lucas's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.01 and the grab at 405; the stick at 445.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_lucas_b.txt out.jsonl --ticks 601
+fighters lucas fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+362 0 - 0 0
+405 0 Z 0 0
+407 0 - 0 0
+445 0 - -1 0
+451 0 - 0 0
+# --ticks 601

@@ -2,9 +2,9 @@
 """render_voice.py — render the narrator's lines with a macOS `say` voice (the night victory screen's lead and names; a theme's
 `narrator` also uses the match calls: app/narrator.h).
 
-Silent: `say -o` writes files, nothing plays. Lines and respellings: data/victory/voice/lines.toml.
+Silent: `say -o` writes files, nothing plays. Lines and respellings: data_night/victory/voice/lines.toml.
 
-  render_voice.py --voice Fred [--only id ...]     -> data/victory/voice/<voice>/lead.wav, names/<fighter_id>.wav
+  render_voice.py --voice Fred [--only id ...]     -> data_night/victory/voice/<voice>/lead.wav, names/<fighter_id>.wav
                                                       and, for a voice with [voice.X.calls], calls/<call>.wav (the match's calls:
                                                       ready, 3, 2, 1, go, game, time, sudden_death, no_contest, winner_is)
                                                       A voice with `polish = true` ([voice.X]): each clip's leading silence trimmed (the
@@ -88,10 +88,10 @@ def main():
     ap.add_argument('--compare', metavar='DIR')
     ap.add_argument('--report', action='store_true', help='print the rendered clips\' durations')
     ap.add_argument('--no-calls', action='store_true', help='skip the match calls')
-    ap.add_argument('--out', default=os.path.join(REPO, 'data/victory/voice'))
+    ap.add_argument('--out', default=os.path.join(REPO, 'data_night/victory/voice'))
     a = ap.parse_args()
     fighters = tomllib.load(open(os.path.join(REPO, 'data/fighters.toml'), 'rb'))['fighter']
-    lines = tomllib.load(open(os.path.join(REPO, 'data/victory/voice/lines.toml'), 'rb'))
+    lines = tomllib.load(open(os.path.join(REPO, 'data_night/victory/voice/lines.toml'), 'rb'))
     vt = lines.get('voice', {}).get(a.voice, {})
     table = vt.get('say', {})
     calls = {**lines.get('calls', {}), **vt.get('calls', {})} if 'calls' in vt else {}

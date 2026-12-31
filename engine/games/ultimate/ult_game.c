@@ -184,6 +184,11 @@ static void pad_commands(World *w, Entity *e)
     // attacks, catch, escape (ref: main+0x6BAC10 exec_command; the thresholds as in the attack
     // groups: attack_s3_stick_x / attack_hi3_stick_y / attack_lw3_stick_y for a neutral attack, the
     // smash's flick as attack_hi4's (claim ult.input.attack-commands))
+    // The grab is the catch button's press, or the attack button pressed with the guard button down (shield + A): the word stays 0x8209 with no catch bit, yet the game
+    // grabs out of a guard, out of GUARD_ON, from Wait / Walk with both pressed in one tick, out of a dash (CATCH_DASH), and in the air it is Samus' AIR_LASSO, not an
+    // aerial or an air dodge (shield_a_cmd_mario / _samus; claim ult.input.shield-attack-catch). Unlike Z's press it keeps the attack commands: Mario's
+    // attack in the air with the shield held is his aerial (shield_a_air_mario 372), and on the ground the groups take the catch before the attacks.
+    const bool catch_press = (p->trigger & 0x10) || ((p->trigger & 0x1) && (p->button & 0x8));
     if ((p->trigger & 0x1) && !(p->trigger & 0x10)) {   // (Z shows the attack bit on its first frame but is the grab alone: spot dodge + Z grabs at the escape frame, never a jab at the attack frame; claim ult.input.dodge-cancel)
         f32 ax = sm_absf(p->stick[0]);
         // CAT3 ITEM_LIGHT_THROW_FB4 reads get_flick_no_reset_x (exec_command main+0x6BCD24: ControlModule vtable +0x1B8, the slot the
@@ -195,7 +200,7 @@ static void pad_commands(World *w, Entity *e)
                  p->stick[1] > ult_cp(w, e, "attack_lw3_stick_y"))
             set |= ULT_CMD_ATTACK_N;
     }
-    if (p->trigger & 0x10) set |= ULT_CMD_CATCH;
+    if (catch_press) set |= ULT_CMD_CATCH;
     if (p->trigger & 0x2000) set |= ULT_CMD_APPEAL_S_L;   // (the D-pad: ult_pad_buttons, left 0x2000, right 0x4000, up 0x400, down 0x1000; claim ult.lua.appeal-cat2)
     if (p->trigger & 0x4000) set |= ULT_CMD_APPEAL_S_R;
     if (p->trigger & 0x400) set |= ULT_CMD_APPEAL_HI;
@@ -288,7 +293,7 @@ static void pad_commands(World *w, Entity *e)
         if (p->hold >> i & 1) {
             u32 bit = 1u << i;
             bool held = i == 3 ? (p->button & 0x4) != 0 : i == 4 ? p->stick[1] >= jy
-                      : (bit & a_cmds) ? (p->button & 0x1) != 0 : (bit & ULT_CMD_CATCH) ? (p->button & 0x10) != 0 : bit == ULT_CMD_AIR_ESCAPE ? (p->button & 0x8) != 0 : (p->button & 0x2) != 0;
+                      : (bit & a_cmds) ? (p->button & 0x1) != 0 : (bit & ULT_CMD_CATCH) ? ((p->button & 0x10) != 0 || (p->button & 0x9) == 0x9) : bit == ULT_CMD_AIR_ESCAPE ? (p->button & 0x8) != 0 : (p->button & 0x2) != 0;
             if (held) {
                 if (p->life[i] == 1) p->life[i] = 2;
             } else {
@@ -1432,6 +1437,30 @@ void ult_vis_status_default(World *w, Entity *e, u64 set, u64 option, bool reset
     }
 }
 
+// The Links hold an item with the shield on the back: while one is in the hand the "shield" set's status default is shield_back, so a status change (the bomb's
+// pull, an item pickup, into WAIT, WALK, a jump ...) keeps it there; once the hand is empty a status change brings the shield back to the arm. The item code that
+// does it in the game is native (not lifted); lua2cpp_common's Roulette main shows the rule, set_status_default(shield, shield_back) for Link, Toon Link and Young
+// Link right after its own Item::pickup, and the game holds the bomb in WAIT with the shield on the back (pt_link_bomb_look 420) while a hit out of the bow's
+// draw (sword and shield on the back) stands in WAIT with both back in place (claim ult.link.item-shield-back). Called at every status change, before the defaults apply.
+static void link_item_shield(World *w, Entity *e)
+{
+    const UltChar *c = ult_char(w, e);
+    if (!c || e->kind != SM_KIND_FIGHTER || (strcmp(c->base.name, "link") && strcmp(c->base.name, "toonlink") && strcmp(c->base.name, "younglink"))) return;
+    static u64 k_set, k_back;
+    if (!k_set) k_set = ult_h40("shield"), k_back = ult_h40("shield_back");
+    for (u32 k = 0; k < c->nvis; k++) {
+        if (c->vis_set[k] != k_set) continue;
+        for (u32 o = 0; o < c->vis_nopt[k]; o++) {
+            if (c->vis_opt[k][o] != k_back) continue;
+            UltExt *x = ult_ext(e);
+            if (x->holds_item) x->vis_def[k] = (u8)(o + 1);
+            else if (x->vis_def[k] == (u8)(o + 1)) x->vis_def[k] = 0;   // (the statuses that want it there set it again in their main: AIR_LASSO_*)
+            return;
+        }
+        return;
+    }
+}
+
 void ult_vis_keep(World *w, Entity *e, const u8 *sel, const u8 *def)
 {
     const UltChar *c = ult_char(w, e);
@@ -1507,7 +1536,7 @@ void ult_call_script_single_cat(World *w, Entity *e, s32 category, u64 hash)
 // `turn`, but the game shows them at the facing (wave 53d, claim ult.w53d.luigi-grab-motions: sp_luigi_w53d_grab_f / _b / _u / _d record the _l names in all four throws; only the left
 // facing is recorded and the game's selection rule is not known: facing right keeps the plain names). The air grab is the same (PB-T-TETHER: sp_luigi_tether_hi / _lo / _atk record
 // air_catch_l for AIR_LASSO facing left; air_catch_landing_l, its landing, is listed beside it; claim ult.luigi.air-catch-motion)
-static const char *const kLuigiGrab[] = { "catch", "catch_pull", "catch_wait", "catch_attack", "throw_f", "throw_b", "throw_hi", "throw_lw", "air_catch", "air_catch_landing" };
+static const char *const kLuigiGrab[] = { "catch", "catch_dash", "catch_pull", "catch_wait", "catch_attack", "throw_f", "throw_b", "throw_hi", "throw_lw", "air_catch", "air_catch_landing" };
 #define LUIGI_GRAB_N ((u32)(sizeof kLuigiGrab / sizeof kLuigiGrab[0]))
 static u64 luigi_grab_hash(u32 i, bool alias)
 {
@@ -2258,6 +2287,7 @@ static void act(World *w, Entity *e)
         ult_match_rules_start(w);   // the start-of-match rules, once (the 1v1 multiplier)
         ult_jostle_update(w);
     }
+    ult_sound_ptrainer(w, e);   // (the Trainer's ball and change sounds: PT1228)
     if (x->status < 0 && ult_element_limbo(w, e)) return;   // (a form the swap woke: no status yet)
     if (e->fighter.role == SM_BODY_PARTNER) ult_nana_act(w, e);
     e->posture.pos_prev = e->posture.pos;
@@ -2399,6 +2429,7 @@ static void act(World *w, Entity *e)
         (void)ult_wk_get_float(x, 0x1000008u, &fd);
         (void)ult_wk_set_float(x, 0x1000008u, fd + sm_sqrtf(sp[0] * sp[0] + sp[1] * sp[1]));
     }
+    ult_sound_luigi_plunger(w, e);
     ult_sound_blowaway(w, e);   // (the blowaway sound, once the flight reaches its distance: claim ult.audio.blowaway-dist)
     ult_reaction_tick(w, e);
     ult_status_exec(w, e);
@@ -2728,6 +2759,9 @@ void ult_change_status(World *w, Entity *e, s32 status)
     x->cancel_forced = 0;
     u8 vis_was[ULT_VIS_SETS], vdef_was[ULT_VIS_SETS];   // (the picks before the change: FS_SUCCEEDS_KEEP_VISIBILITY below)
     memcpy(vis_was, x->vis_sel, sizeof vis_was), memcpy(vdef_was, x->vis_def, sizeof vdef_was);
+    static int no_item_shield = -1;
+    if (no_item_shield < 0) no_item_shield = getenv("SM_ULT_NOITEMSHIELD") != NULL;
+    if (!no_item_shield) link_item_shield(w, e);   // (the Links' shield on the back while an item is in the hand; claim ult.link.item-shield-back)
     ult_vis_apply_default(w, e, 0, true);   // (the visibility sets go back to their status default; claim ult.model.visibility-status-default)
     ult_pikmin_status_entered(w, e, status);   // (Olimar's Pikmin follow his statuses on the same record: ult_ft_pikmin_art.inc)
     // a special that starts has used its command up (the buffer holds 10 ticks now: Wario's START would still see the press; claim ult.input.buffer-life)
@@ -2751,7 +2785,9 @@ void ult_change_status(World *w, Entity *e, s32 status)
     if (status == UST_ATTACK_AIR || status == UST_ESCAPE_AIR) keep = 1u << ULT_SF_DIVE;   // (frontend play)
     if (status == UST_JUMP) keep = 1u << ULT_SF_JUMP_MINI;
     if (status == UST_WAIT) ult_spcmd_wait_refresh(w, e, old);   // (Ryu / Ken: the opponent side the lua pre reads is the fresh one)
-    if (!ult_lua_pre(w, e, status, &keep, &keep_ints, &keep_floats)) ult_special_keep(status, &keep, &keep_ints);   // (ULT_LUA: the status's own pre sets the masks)
+    const s32 cliff_was = ult_lua_pre_cliff_kind(e);   // (the ending status's ledge check kind, for the new status's first check: ult_cliff_pre_kind)
+    const bool lua_pre = ult_lua_pre(w, e, status, &keep, &keep_ints, &keep_floats);
+    if (!lua_pre) ult_special_keep(status, &keep, &keep_ints), ult_lua_pre_cliff_clear(e);   // (ULT_LUA: the status's own pre sets the masks)
     if (status == UST_WAIT) ult_spcmd_wait_pre(w, e, old);   // (Ryu / Ken: Wait's pre interrupts into TURN_AUTO, 51c)
     // FS_SUCCEEDS_KEEP_VISIBILITY (init_settings' last argument 0x40, keep_atk bit 6): the new status keeps the sets' picks of the one before (Bowser Jr.'s cannon, picked in
     // SPECIAL_N's main, stays out through SPECIAL_N_HOLD and _SHOOT: sp_koopajr_nhold 430; claim ult.model.visibility-keep). A set whose status default the new pre changed keeps the new pick.
@@ -2762,10 +2798,11 @@ void ult_change_status(World *w, Entity *e, s32 status)
     // (a status whose pre interrupted into another (StatusModule::set_status_kind_interrupt: Min Min's ATTACK_AIR -> her ATTACK_JUMP_AERIAL) never begins: its terms are not
     // cleared for it; the status it hands over to clears them unless it keeps them)
     const bool keep_terms = (x->keep_atk & 8) != 0, handed_on = x->next_interrupt && x->next_status >= 0;
-    u32 kt[ULT_TERM_WORDS], kt_off[ULT_TERM_WORDS], kt_forbid[ULT_TERM_WORDS], kt_single[ULT_TERM_WORDS];
-    if (keep_terms || handed_on) memcpy(kt, x->term, sizeof kt), memcpy(kt_off, x->term_off, sizeof kt_off), memcpy(kt_forbid, x->term_forbid, sizeof kt_forbid), memcpy(kt_single, x->term_single, sizeof kt_single);
+    u32 kt[ULT_TERM_WORDS], kt_off[ULT_TERM_WORDS], kt_forbid[ULT_TERM_WORDS], kt_single[ULT_TERM_WORDS], kt_masked[ULT_TERM_WORDS];
+    if (keep_terms || handed_on) memcpy(kt, x->term, sizeof kt), memcpy(kt_off, x->term_off, sizeof kt_off), memcpy(kt_forbid, x->term_forbid, sizeof kt_forbid), memcpy(kt_single, x->term_single, sizeof kt_single), memcpy(kt_masked, x->term_masked, sizeof kt_masked);
     ult_wk_status_change(x, keep, keep_ints, keep_floats);
-    if (keep_terms || handed_on) memcpy(x->term, kt, sizeof kt), memcpy(x->term_off, kt_off, sizeof kt_off), memcpy(x->term_forbid, kt_forbid, sizeof kt_forbid), memcpy(x->term_single, kt_single, sizeof kt_single);
+    if (lua_pre) ult_cliff_pre_kind(e, ult_lua_pre_cliff_kind(e), cliff_was);   // (init_settings' GroundCliffCheckKind: K. Rool's Propellerpack catches a ledge on the way up, ult_cliff.c)
+    if (keep_terms || handed_on) memcpy(x->term, kt, sizeof kt), memcpy(x->term_off, kt_off, sizeof kt_off), memcpy(x->term_forbid, kt_forbid, sizeof kt_forbid), memcpy(x->term_single, kt_single, sizeof kt_single), memcpy(x->term_masked, kt_masked, sizeof kt_masked);
     if (status != UST_ATTACK_AIR && status != UST_DAMAGE_AIR) (void)ult_term_enable(x, 0x1E00001Fu);   // (TT_CLIFF_CATCH: on unless the status's pre says CLIFF_NONE, which only the air attacks and DamageAir do among the common statuses; the lua's sub_fighter_cliff_check turns it on later; claim ult.w55d.air-cliff-term)
     ult_edge_owa_status_change(w, e);   // (Sephiroth's wing: the extra jump's flags, vtable slot 43; ult_edge_owa.c)
     ult_krool_waist_status_change(w, e);   // (K. Rool's belly: slot 43, ult_krool_waist.c)
@@ -2973,6 +3010,14 @@ static bool last_stock_ending(const World *w, const Entity *e)
 
 // Bone world positions for the debug skeleton (drawing only, never reached by a trace): the
 // hurtboxes' bone matrices (ult_pose_world).
+// The hitbox display's armour (GameModule.armoured): the status's no-reaction mode while it is set (UltExt.nr_mode, ult_damage.c
+// armor_holds). Presentation only.
+static bool armoured(const World *w, const Entity *e)
+{
+    (void)w;
+    return e->kind == SM_KIND_FIGHTER && ult_cext(e)->nr_mode != 0;
+}
+
 static u32 bones(const World *w, const Entity *e, Vec3 *pos, s16 *parent, u32 max)
 {
     if (e->kind != SM_KIND_FIGHTER) return 0;
@@ -3001,6 +3046,13 @@ static void entry(World *w, Entity *e)
         ult_change_status(w, e, UST_ENTRY);
         ult_article_entry_props(w, e);   // (Mario's pipe, Fox's Arwing ...: presentation only, live play only; claim ult.entry.props)
     }
+}
+
+// GameModule.entering: in ENTRY
+static bool entering(const World *w, const Entity *e)
+{
+    (void)w;
+    return ult_cext(e)->status == UST_ENTRY;
 }
 
 // GameModule.entry_delay: the players come in one after another, the first on tick 4 and the next 31 ticks later (the Eden probe
@@ -3074,6 +3126,7 @@ const GameModule kUltGame = {
     .respawn = respawn,
     .start_point = start_point,
     .bones = bones,
+    .armoured = armoured,
     .ko = ko,
     // the top of the blast zone is the game's own (ult_damage.c ko_check: only a fighter flung up by a hit dies there, claim ult.dead.up-damage-speed); the
     // stock rules' plain position test KO'd Charizard's up throw (the throw's flight to y 233 over Final Destination's 180) with its victim, and every
@@ -3091,6 +3144,7 @@ const GameModule kUltGame = {
     .char_save = ult_char_save,
     .char_free = ult_char_free,
     .entry = entry,
+    .entering = entering,
     .entry_delay = entry_delay,
     .match_hold = match_hold,
     .results_cancel = results_cancel,

@@ -15,9 +15,16 @@ typedef struct HudView {
     bool rewinding;              // F2 held (local play)
     u32 ticks_per_second;
     struct Models *models;       // the art (the countdown sign's sprites, readygo.h); NULL: none
+    bool hitboxes;               // the hitbox display is on (its badge holds the top right: the developer's key hint moves left of it)
 } HudView;
 
 void hud_build(const FSession *s, const HudView *v, UiDrawList *dl);
+// The hitbox display's badge (settings.debug_shapes, F4; FRONTEND §3.5 "The hitbox display"): "HITBOXES ON" and the key that hides
+// it, at the top right of the visible UI rectangle, in the theme's palette (shell_colors.h) on its own panel, so it reads on any
+// stage. Drawn in a match (and a replay) while the display is on, whatever the HUD setting.
+void hud_hitbox_badge(const HudView *v, UiDrawList *dl);
+// The badge's left edge in UI units (where the key hints end when it is up).
+f32 hud_hitbox_badge_x(const HudView *v);
 // A fighter's current state as the HUD's debug labels show it (the voice notes' players too): its id (Brawl's, Smash 4's and
 // Ultimate's status, else the native state id) and its name (the game's names table; else "0x<id>" in buf, or "?").
 s32 hud_state_id(const Entity *e);

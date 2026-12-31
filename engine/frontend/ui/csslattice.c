@@ -811,7 +811,7 @@ static struct { s32 n; u32 games[CSS_TUNE_MAX]; CssTune t[CSS_TUNE_MAX]; } s_tun
 
 void css_tune_default(CssTune *t)
 {
-    *t = (CssTune){ CSS_CELL_ASPECT, CSS_LAT_R_MAX, CSS_WING_H, 0.0F, 1.0F, 1.0F, 1.0F, -1.0F, CSS_WING_VIEW_H, 0.0F, 0.0F, 0.0F };
+    *t = (CssTune){ CSS_CELL_ASPECT, CSS_LAT_R_MAX, CSS_WING_H, 0.0F, 1.0F, 1.0F, 1.0F, -1.0F, CSS_WING_VIEW_H, 0.0F, 0.0F, 0.0F, CSS_MII_SLOW };
 }
 
 void css_tune_set(const u32 *games, const CssTune *tunes, s32 n)
@@ -856,7 +856,7 @@ static void lat_tilt(CssLattice *L, const SessionContent *c)
     css_tune_for(games, &L->tune);
     CssTune *t = &L->tune;
     t->aspect = clampf_(t->aspect, 0.3F, 2.0F), t->r_max = clampf_(t->r_max, 2.0F, 30.0F), t->wing_h = clampf_(t->wing_h, 20.0F, 90.0F);
-    t->wing_view_h = clampf_(t->wing_view_h, 10.0F, 90.0F);
+    t->wing_view_h = clampf_(t->wing_view_h, 10.0F, 90.0F), t->mii_slow = clampf_(t->mii_slow, 0.1F, 1.0F);
     t->spread = t->spread > 0.5F ? 1.0F : 0.0F, t->labels = t->labels > 0.5F ? 1.0F : 0.0F, t->bottom_h = clampf_(t->bottom_h, 0.0F, 30.0F);
     t->span0 = clampf_(t->span0, 0.0F, 0.9F), t->span1 = clampf_(t->span1, t->span0 + 0.1F, 1.0F), t->area_h = clampf_(t->area_h, 0.2F, 1.0F);
     const bool flat = t->tilt < 0.0F ? n <= CSS_LAT_FLAT_GAMES : t->tilt < 5.0F;

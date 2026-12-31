@@ -1,0 +1,9 @@
+# Sonic taps B right (the shortest Spin Dash) and jumps out of the slide with A: the jump's speed up at the slide's slowest speed.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_jump_short.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+380 0 B 1 0
+386 0 - 0 0
+418 0 A 0 0
+424 0 - 0 0

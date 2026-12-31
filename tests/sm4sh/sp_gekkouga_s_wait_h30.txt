@@ -1,0 +1,10 @@
+# Greninja stands and presses B forward and holds B 30 ticks: Shadow Sneak starts as B is let go, the shadow's travel by the hold (3.2 + 1.2 a tick). R8-S4-GRENINJA
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_gekkouga_s_wait_h30.txt out.jsonl --ticks 520
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+381 0 B 0 0
+410 0 - 0 0

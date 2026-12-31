@@ -12,6 +12,7 @@
 //   area_h = 1         # the roster's share of the height above the players' row
 //   center = 0         # 1: a narrower roster centred in its span
 //   tilt = -1          # -1 automatic, 0 level, 10 tilted
+//   mii_slow = 0.5     # a cursor over its Mii's four loadout boxes moves at this share of its speed (1: no slowing; synced)
 //   frame_zoom = 0.85  # the portraits' framing in this layout, on top of portrait_bake.toml's crops (composite-time, presentation
 //   frame_x = 0        #   only): the cell crop's zoom x this (< 1 shows more of the fighter), its offset + these (fractions of
 //   frame_y = 0.05     #   the crop, y down: > 0 shows more below, the upper body moving up into the cell)

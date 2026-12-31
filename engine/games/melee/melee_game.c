@@ -1414,6 +1414,16 @@ static void input_from_pad(const SmPad *p, const SmInputOpts *opts, InputRaw *ou
 
 // Bone world positions for drawing (GameModule.bones): the displayed skeleton, TopN at the
 // fighter's position.
+// The hitbox display's armour (GameModule.armoured): Yoshi's double jump's knockback armour (dmg.armor1) or Kirby's Stone's
+// damage armour (x221C_b4) while it is up. Presentation only.
+static bool armoured(const World *w, const Entity *e)
+{
+    (void)w;
+    if (e->kind != SM_KIND_FIGHTER) return false;
+    const MeleeHit *h = &melee_cext(e)->h;
+    return h->armor1 > 0.0F || h->hp_armor;
+}
+
 static u32 bones(const World *w, const Entity *e, Vec3 *pos, s16 *parent, u32 max)
 {
     if (e->kind != SM_KIND_FIGHTER) return 0;
@@ -1697,6 +1707,13 @@ static void respawn(World *w, Entity *e, Vec3 pos, s32 facing);
 
 // GameModule.match_hold: the stage's GO-started logic waits for GO (fn_8016B7F8: Stage_802252E4, the Pokemon
 // Stadium's timer), on a Melee stage; the fighters' input is the core's countdown's (ftLib_EnableAllInput at GO).
+// GameModule.entering: Entry, EntryStart or EntryEnd
+static bool entering(const World *w, const Entity *e)
+{
+    (void)w;
+    return e->sm.id >= MS_ENTRY && e->sm.id <= MS_ENTRYEND;
+}
+
 static void match_hold(World *w, bool hold)
 {
     if (world_assets(w)->stage_game == SM_GAME_MELEE) melee_ground_hold(w, hold);
@@ -1745,7 +1762,10 @@ const GameModule kMeleeGame = {
     .respawn = respawn,
     .start_lr = start_lr,
     .reviving = melee_reviving,
+    .ko = melee_ko,             // the top's KO is the game's (ftCo_800D3158: melee_dead_check)
+    .ko_top_own = true,
     .bones = bones,
+    .armoured = armoured,
     .bone_mats = bone_mats,
     .char_save = char_save,
     .char_free = char_free,
@@ -1758,6 +1778,7 @@ const GameModule kMeleeGame = {
     .own_follow = true,
     .own_bodies = true,
     .entry = melee_entry_begin,
+    .entering = entering,
     .match_hold = match_hold,
     .results_cancel = results_cancel,
     .results_silence = results_silence,

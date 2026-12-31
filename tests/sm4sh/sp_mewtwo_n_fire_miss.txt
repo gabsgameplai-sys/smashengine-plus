@@ -1,0 +1,13 @@
+# mewtwo turns away from Fox (the stick tilted back, no dash), taps B (the charge starts) and presses B again 28 ticks later: the partly charged Shadow Ball's
+# whole flight off the stage's left side, with nothing in its way (R7-S4-MEWMARTH: its wave, its speed by the charge and its life).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_n_fire_miss.txt out.jsonl --ticks 560
+fighters mewtwo fox
+stage end
+items off
+
+370 0 - -0.4 0
+374 0 - 0 0
+390 0 B 0 0
+393 0 - 0 0
+418 0 B 0 0
+421 0 - 0 0

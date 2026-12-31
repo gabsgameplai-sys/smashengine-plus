@@ -193,7 +193,8 @@ typedef struct SSB64Ext {
     u16 hammer_tics;                // fp->hammer_tics: frames left on the held hammer (ftHammerUpdateStats)
     u16 star_tics;                  // fp->star_invincible_tics: the Starman's frames left (ftMainProcUpdateInterrupt)
     u8 star_invincible;             // fp->star_hitstatus == nGMHitStatusInvincible (the Starman's layer of ftParamGetBestHitStatusAll)
-    u8 _pad_star[3];
+    u8 is_ignore_dead;              // fp->is_ignore_dead: the blast lines pass it by (Kirby's forward throw's jump, both fighters; every status change clears it)
+    u8 _pad_star[2];
 } SSB64Ext;
 
 // ref: ftParamHideModelPartAll / ftParamResetModelPartAll called from code (Yoshi's shield and roll)
@@ -365,6 +366,7 @@ const StateDef *ssb64_special_state_def(s32 fkind, s32 status);
 // The match start's entrance (ssb64_entry.c; sm_start.h): GameModule.entry, the Entry status (common, id 5) and a
 // fighter's Appear statuses (its own table's AppearR / AppearL, Ness's and Captain Falcon's sequences).
 void ssb64_entry_begin(World *w, Entity *e);
+bool ssb64_entering(const World *w, const Entity *e);   // GameModule.entering: in Entry or an Appear status
 const StateDef *ssb64_entry_common_state(s32 status);
 const StateDef *ssb64_entry_state(s32 fkind, s32 status);
 // Kirby's hat: the model part joint 6 shows by default, for the ability he has copied (FTKirbyCopy.copy_modelpart_id; 0 none).

@@ -1,0 +1,8 @@
+# The idle animations' rule (R7-MATCH, the 2026-12-28 evening playtest: "the wait animation plays far more often than in the game"):
+# Fox and Mario stand untouched for the whole timed match (two minutes:
+# the trace stops before its Sudden Death), so every end of Wait1's loop shows the game's next idle motion (Wait1 again,
+# Wait2 or Wait3; claim sm4sh.rng.wait-motion). A measurement, not a simulation test: the draw is the game's RNG.
+#   probes/cemu/run_probe.py tests/sm4sh/idle_wait_fox_mario.txt out.jsonl --ticks 7400
+fighters fox mario
+stage end
+items off

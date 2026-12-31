@@ -1,0 +1,2639 @@
+# The same song in several games, and the titles of the tracks the matches play (FRONTEND §3.12 "Picked tracks by day",
+# "Song metadata"): written by tools/inventory/track_equiv.py from the stage and music inventory's records (its rules are
+# there); edit the tool, not this file. [[song]]: its tracks, "<game>:<id>" (the ids data/picks.toml uses), and each one's
+# title ("" none: the engine shows the id). A song with one track only gives that track its title (a picked track, a
+# stage's own song).
+
+version = 1
+
+[[song]]
+tracks = ["melee:1p_qk", "ultimate:w42_sbdx_rest"]
+titles = ["All-Star Rest Area", "All-Star Intro"]
+
+[[song]]
+tracks = ["melee:akaneia", "brawl:W17", "sm4sh:W17_FEM_FireEmblem", "ultimate:w17_fem_fireemblem"]
+titles = ["Fire Emblem (Meeting Theme)", "Fire Emblem (Melee)", "Fire Emblem", "Story 5 Meeting"]
+
+[[song]]
+tracks = ["melee:bigblue", "brawl:W11", "sm4sh:W11_FZR_BigBlue", "ultimate:w11_fzr_bigblue"]
+titles = ["Big Blue", "Big Blue (Melee)", "Big Blue", "Big Blue (Melee)"]
+
+[[song]]
+tracks = ["melee:castle", "brawl:W01", "sm4sh:W01_SMB_PeachJyou", "ultimate:w01_smb_peachjyou"]
+titles = ["Princess Peach's Castle", "Princess Peach's Castle (Melee)", "Princess Peach's Castle", "Ground Theme - Super Mario Bros. (Melee"]
+
+[[song]]
+tracks = ["melee:corneria", "brawl:W08", "sm4sh:W08_SFX_Cornelia", "ultimate:w08_sfx_cornelia"]
+titles = ["Corneria", "Corneria (Melee)", "Corneria", "Star Fox Medley"]
+
+[[song]]
+tracks = ["melee:docmari", "brawl:W20", "sm4sh:W20_DRM_DrMario", "ultimate:w20_drm_drmario"]
+titles = ["Doctor Mario (Fever)", "Dr. Mario (Melee)", "Dr. Mario", "Fever"]
+
+[[song]]
+tracks = ["melee:flatzone", "brawl:W14", "sm4sh:W14_GW_FlatZone", "ultimate:w14_gw_flatzone"]
+titles = ["Flat Zone", "Flat Zone (Melee)", "Flat Zone", "Flat Zone"]
+
+[[song]]
+tracks = ["melee:fourside", "ultimate:w32_mtr2_fourside"]
+titles = ["Fourside", "Fourside (Melee)"]
+
+[[song]]
+tracks = ["melee:garden", "brawl:W26"]
+titles = ["Kongo Jungle", "Kong Jungle (Melee)"]
+
+[[song]]
+tracks = ["melee:greatbay", "sm4sh:W36_ZLD_GreatBay", "ultimate:w36_zld_greatbay"]
+titles = ["Great Bay", "Main Theme (The Legend of Zelda)", "Overworld Theme - The Legend of Zelda ("]
+
+[[song]]
+tracks = ["melee:greens", "brawl:W07", "sm4sh:W07_KBY_GreenGreens", "ultimate:w07_kby_greengreens"]
+titles = ["Green Greens", "Green Greens (Melee)", "Green Greens (Melee)", "Green Greens (Melee)"]
+
+[[song]]
+tracks = ["melee:hyaku", "brawl:W23", "ultimate:w23_sbdx_hyakuninkumite"]
+titles = ["Multi-Man Melee", "Multi-Man Melee 1 (Melee)", "Multi-Man Melee"]
+
+[[song]]
+tracks = ["melee:hyaku2", "sm4sh:W39_SBDX_HyakuninKumite2", "ultimate:w39_sbdx_hyakuninkumite2"]
+titles = ["Multi-Man Melee (Alt)", "Multi-Man Melee 2 (Melee)", "Multi-Man Melee 2"]
+
+[[song]]
+tracks = ["melee:icemt", "sm4sh:W13_ICE_IcicleMountain", "ultimate:w13_ice_iciclemountain"]
+titles = ["Icicle Mountain", "Icicle Mountain", "Ice Climber (Melee)"]
+
+[[song]]
+tracks = ["melee:izumi", "brawl:W06", "sm4sh:W06_SDX_YumeNoIzumi", "ultimate:w06_sdx_yumenoizumi"]
+titles = ["Fountain of Dreams", "Fountain of Dreams (Melee)", "The Fountain of Dreams", "Gourmet Race (Melee)"]
+
+[[song]]
+tracks = ["melee:kongo", "brawl:W03", "ultimate:w03_spr_junglegarden"]
+titles = ["Jungle Japes", "Jungle Japes (Melee)", "Jungle Level (Melee)"]
+
+[[song]]
+tracks = ["melee:kraid", "brawl:W04", "sm4sh:W04_MR_BrinstarShinbu", "ultimate:w04_mr_brinstarshinbu"]
+titles = ["Brinstar Depths", "Brinstar Depths (Melee)", "Brinstar Depths", "Brinstar Depths (Melee)"]
+
+[[song]]
+tracks = ["melee:menu01", "brawl:W30", "sm4sh:W30_SBDX_Menu", "ultimate:w30_sbdx_menu"]
+titles = ["Menu", "Menu (Melee)", "Menu (Melee)", "Menu - Super Smash Bros. Melee"]
+
+[[song]]
+tracks = ["melee:menu3", "sm4sh:W33_SBDX_Menu2", "ultimate:w33_sbdx_menu2"]
+titles = ["Menu Alternate", "Menu 2 (Melee)", "Menu 2 - Super Smash Bros. Melee"]
+
+[[song]]
+tracks = ["melee:mrider", "sm4sh:W18_MRD_MachRider", "ultimate:w18_mrd_machrider"]
+titles = ["Mach Rider", "Mach Rider", "Mach Rider"]
+
+[[song]]
+tracks = ["melee:mutecity", "brawl:W29", "sm4sh:W29_FZR_Mutecity", "ultimate:w29_fzr_mutecity"]
+titles = ["Mute City", "Mute City (Melee)", "Mute City", "Mute City (Melee)"]
+
+[[song]]
+tracks = ["melee:onetto", "sm4sh:W12_MTR_Onet", "ultimate:w12_mtr_onet"]
+titles = ["Onett", "Onett", "Bein' Friends"]
+
+[[song]]
+tracks = ["melee:pokesta", "brawl:W16", "sm4sh:W16_KG_PekemonStadiumKinGin", "ultimate:w16_kg_pekemonstadiumkingin"]
+titles = ["Battle Theme", "Battle Theme (Melee)", "Pokémon Stadium 2", "Pokémon Gold / Pokémon Silver Medley"]
+
+[[song]]
+tracks = ["melee:pstadium", "sm4sh:W09_PM_PokemonStadium", "ultimate:w09_pm_pokemonstadium"]
+titles = ["Pokemon Stadium", "Pokémon Stadium", "Main Theme - Pokémon Red & Pokémon Bl"]
+
+[[song]]
+tracks = ["melee:pura", "brawl:W10", "sm4sh:W10_PM_PokemonAkuukan", "ultimate:w10_pm_pokemonakuukan"]
+titles = ["Poke Floats", "Poké Floats (Melee)", "Poké Floats", "Pokémon Red / Pokémon Blue Medley"]
+
+[[song]]
+tracks = ["melee:rcruise", "brawl:W02", "sm4sh:W02_SM64_RainbowCruise", "ultimate:w02_sm64_rainbowcruise"]
+titles = ["Rainbow Cruise", "Rainbow Cruise (Melee)", "Rainbow Cruise", "Slide"]
+
+[[song]]
+tracks = ["melee:shrine", "brawl:W24", "sm4sh:W24_LNK_Shinden", "ultimate:w24_lnk_shinden"]
+titles = ["Temple", "Temple (Melee)", "Temple Theme", "Temple Theme"]
+
+[[song]]
+tracks = ["melee:sp_end", "brawl:W25", "sm4sh:W25_SBDX_Shuuten", "ultimate:w25_sbdx_shuuten"]
+titles = ["Final Destination", "Final Destination (Melee)", "Final Destination (Melee)", "Final Destination - Super Smash Bros. M"]
+
+[[song]]
+tracks = ["melee:sp_giga", "brawl:W31", "sm4sh:W31_SBDX_GigaKoopa", "ultimate:w31_sbdx_gigakoopa"]
+titles = ["Giga Bowser", "Giga Bowser (Melee)", "Giga Bowser (Melee)", "Giga Bowser"]
+
+[[song]]
+tracks = ["melee:sp_metal", "sm4sh:W40_SBDX_MetalBattle", "ultimate:w40_sbdx_metalbattle"]
+titles = ["Metal Battle", "Metal Battle (Melee)", "Metal Battle"]
+
+[[song]]
+tracks = ["melee:sp_zako", "brawl:W21", "ultimate:w21_sbdx_senjyou"]
+titles = ["Battlefield", "Battlefield (Melee)", "Battlefield - Super Smash Bros. Melee"]
+
+[[song]]
+tracks = ["melee:target", "ultimate:w44_sbdx_targetwokowase"]
+titles = ["Targets!", "Targets!"]
+
+[[song]]
+tracks = ["melee:venom", "brawl:W28", "sm4sh:W28_SFX_WakuseiVenom", "ultimate:w28_sfx_wakuseivenom"]
+titles = ["Venom", "Venom (Melee)", "Venom", "Main Theme - Star Fox 64 (Melee)"]
+
+[[song]]
+tracks = ["melee:yorster", "brawl:W05", "sm4sh:W05_WLD_YosterTou", "ultimate:w05_wld_yostertou"]
+titles = ["Yoshi's Island", "Yoshi's Island (Melee)", "Yoshi's Island (Melee)", "Athletic Theme - Super Mario World"]
+
+[[song]]
+tracks = ["melee:ystory", "sm4sh:W37_STR_YoshiStory", "ultimate:w37_str_yoshistory"]
+titles = ["Yoshi's Story", "Yoshi's Story Ver. 2", "Yoshi's Story (Melee)"]
+
+[[song]]
+tracks = ["melee:zebes", "brawl:W27"]
+titles = ["Brinstar", "Brinstar (Melee)"]
+
+[[song]]
+tracks = ["brawl:A01", "sm4sh:A01_SMB_Chijyou", "ultimate:a01_smb_chijyou"]
+titles = ["Ground Theme (Super Mario Bros.)", "Ground Theme (Super Mario Bros.)", "Ground Theme - Super Mario Bros. (Brawl"]
+
+[[song]]
+tracks = ["brawl:A02", "ultimate:a02_smb_chika"]
+titles = ["Underground Theme (Super Mario Bros.)", "Underground Theme - Super Mario Bros."]
+
+[[song]]
+tracks = ["brawl:A03", "sm4sh:A03_SMB_Suichu", "ultimate:a03_smb_suichu"]
+titles = ["Underwater Theme (Super Mario Bros.)", "Underwater Theme (Super Mario Bros.)", "Underwater Theme - Super Mario Bros."]
+
+[[song]]
+tracks = ["brawl:A04", "sm4sh:A04_LND_Chika", "ultimate:a04_lnd_chika"]
+titles = ["Underground Theme (Super Mario Land)", "Underground Theme (Super Mario Land)", "Underground Theme - Super Mario Land"]
+
+[[song]]
+tracks = ["brawl:A05", "sm4sh:A05_SMB3_Hikousen", "ultimate:a05_smb3_hikousen"]
+titles = ["Airship Theme (Super Mario Bros. 3)", "Airship Theme (Super Mario Bros. 3)", "Airship Theme - Super Mario Bros. 3"]
+
+[[song]]
+tracks = ["brawl:A06", "sm4sh:A06_WLD_Castle_Toride", "ultimate:a06_wld_castle_toride"]
+titles = ["Castle / Boss Fortress (Super Mario Wor", "Castle / Boss Fortress (Super Mario Wor", "Castle / Boss Fortress - Super Mario Wo"]
+
+[[song]]
+tracks = ["brawl:A07", "sm4sh:A07_WLD_Title_Ending", "ultimate:a07_wld_title_ending"]
+titles = ["Title / Ending (Super Mario World)", "Title/Ending (Super Mario World)", "Title/Ending - Super Mario World"]
+
+[[song]]
+tracks = ["brawl:A08", "sm4sh:A08_NEW_MainTheme", "ultimate:a08_new_maintheme"]
+titles = ["Main Theme (New Super Mario Bros.)", "Main Theme (New Super Mario Bros.)", "Main Theme - New Super Mario Bros."]
+
+[[song]]
+tracks = ["brawl:A09", "sm4sh:A09_LM_Theme", "ultimate:a09_lm_theme"]
+titles = ["Luigi's Mansion Theme", "Luigi's Mansion Theme", "Main Theme - Luigi's Mansion (Brawl)"]
+
+[[song]]
+tracks = ["brawl:A10", "ultimate:a10_malrpg2_zarazarasabaku"]
+titles = ["Gritzy Desert", "Gritzy Desert"]
+
+[[song]]
+tracks = ["brawl:A13", "sm4sh:A13_SMS_DolpikTown", "ultimate:a13_sms_dolpiktown"]
+titles = ["Delfino Plaza", "Delfino Plaza", "Delfino Plaza"]
+
+[[song]]
+tracks = ["brawl:A14", "sm4sh:A14_SMS_RiccoHarbor", "ultimate:a14_sms_riccoharbor"]
+titles = ["Ricco Harbor", "Ricco Harbor", "Ricco Harbor"]
+
+[[song]]
+tracks = ["brawl:A15", "sm4sh:A15_SM64_MainTheme", "ultimate:a15_sm64_maintheme"]
+titles = ["Main Theme (Super Mario 64)", "Main Theme (Super Mario 64)", "Main Theme - Super Mario 64"]
+
+[[song]]
+tracks = ["brawl:A17", "sm4sh:A17_MB_MarioBrothers", "ultimate:a17_mb_mariobrothers"]
+titles = ["Mario Bros.", "Mario Bros.", "Mario Bros."]
+
+[[song]]
+tracks = ["brawl:A20", "sm4sh:A20_SMK_MarioCircuit", "ultimate:a20_smk_mariocircuit"]
+titles = ["Mario Circuit", "Mario Circuit", "Mario Circuit - Super Mario Kart"]
+
+[[song]]
+tracks = ["brawl:A21", "sm4sh:A21_MK64_LuigiCircuit", "ultimate:a21_mk64_luigicircuit"]
+titles = ["Luigi Circuit", "Luigi Raceway", "Luigi Raceway - Mario Kart 64"]
+
+[[song]]
+tracks = ["brawl:A22", "sm4sh:A22_MKDS_WaluigiPinball", "ultimate:a22_mkds_waluigipinball"]
+titles = ["Waluigi Pinball", "Waluigi Pinball", "Waluigi Pinball - Mario Kart DS"]
+
+[[song]]
+tracks = ["brawl:A23", "sm4sh:A23_MKDD_RainbowRoad", "ultimate:a23_mkdd_rainbowroad"]
+titles = ["Rainbow Road", "Rainbow Road (Mario Kart: Double Dash!!", "Rainbow Road - Mario Kart: Double Dash!"]
+
+[[song]]
+tracks = ["brawl:B01", "sm4sh:B01_SPR_JungleLevel_ver2", "ultimate:b01_spr_junglelevel_ver2"]
+titles = ["Jungle Level Ver.2", "Jungle Level Ver. 2", "Jungle Level (Brawl)"]
+
+[[song]]
+tracks = ["brawl:B02", "ultimate:b02_spr_mappage_bonuslevel"]
+titles = ["The Map Page / Bonus Level", "The Map Page / Bonus Level"]
+
+[[song]]
+tracks = ["brawl:B03", "sm4sh:B03_DK_Opening", "ultimate:b03_dk_opening"]
+titles = ["Opening (Donkey Kong)", "Opening (Donkey Kong)", "Opening - Donkey Kong"]
+
+[[song]]
+tracks = ["brawl:B04", "sm4sh:B04_DK_DonkeyKong", "ultimate:b04_dk_donkeykong"]
+titles = ["Donkey Kong", "Donkey Kong", "Donkey Kong"]
+
+[[song]]
+tracks = ["brawl:B05", "sm4sh:B05_SPR_KingKRool_ShipDeck2", "ultimate:b05_spr_kingkrool_shipdeck2"]
+titles = ["King K.Rool / Ship Deck 2", "King K. Rool / Ship Deck 2", "King K. Rool / Ship Deck 2"]
+
+[[song]]
+tracks = ["brawl:B06", "sm4sh:B06_SPR2_TogetogeTaruMeiro", "ultimate:b06_spr2_togetogetarumeiro"]
+titles = ["Bramble Blast", "Stickerbush Symphony", "Stickerbush Symphony"]
+
+[[song]]
+tracks = ["brawl:B07", "sm4sh:B07_JBT_ArashigaokaNoTatakai", "ultimate:b07_jbt_arashigaokanotatakai"]
+titles = ["Battle for Storm Hill", "Battle for Storm Hill", "Battle for Storm Hill"]
+
+[[song]]
+tracks = ["brawl:B09", "sm4sh:B09_DK_25mBGM", "ultimate:b09_dk_25mbgm"]
+titles = ["25m BGM", "25m Theme", "25m Theme"]
+
+[[song]]
+tracks = ["brawl:C01", "sm4sh:C01_ZLD_Title", "ultimate:c01_zld_title"]
+titles = ["Title (The Legend of Zelda)", "Title (The Legend of Zelda)", "Title Theme - The Legend of Zelda"]
+
+[[song]]
+tracks = ["brawl:C02", "sm4sh:C02_ZLD_MainTheme", "ultimate:c02_zld_maintheme"]
+titles = ["Main Theme (The Legend of Zelda)", "Main Theme Ver. 2 (The Legend of Zelda)", "Overworld Theme - The Legend of Zelda ("]
+
+[[song]]
+tracks = ["brawl:C03", "sm4sh:C03_LNK_DaiShinden_Shinden", "ultimate:c03_lnk_daishinden_shinden"]
+titles = ["Great Temple / Temple", "Great Temple / Temple", "Great Temple / Temple"]
+
+[[song]]
+tracks = ["brawl:C04", "sm4sh:C04_TRI_YamiNoSekai", "ultimate:c04_tri_yaminosekai"]
+titles = ["The Dark World", "The Dark World", "Dark World (Brawl)"]
+
+[[song]]
+tracks = ["brawl:C05", "sm4sh:C05_TRI_UraNoYamaToMori", "ultimate:c05_tri_uranoyamatomori"]
+titles = ["Hidden Mountain & Forest", "Hidden Mountain & Forest", "Hidden Mountain & Forest"]
+
+[[song]]
+tracks = ["brawl:C07", "sm4sh:C07_YMS_TarutaruKougen", "ultimate:c07_yms_tarutarukougen"]
+titles = ["Tal Tal Heights", "Tal Tal Heights", "Tal Tal Heights"]
+
+[[song]]
+tracks = ["brawl:C08", "sm4sh:C08_TNO_HyruleMainTheme", "ultimate:c08_tno_hyrulemaintheme"]
+titles = ["Hyrule Field Theme", "Hyrule Field Theme", "Hyrule Field Theme"]
+
+[[song]]
+tracks = ["brawl:C09", "sm4sh:C09_TNO_Medley", "ultimate:c09_tno_medley"]
+titles = ["Ocarina of Time Medley", "Ocarina of Time Medley", "Ocarina of Time Medley"]
+
+[[song]]
+tracks = ["brawl:C10", "sm4sh:C10_TNO_ArashiNoUta", "ultimate:c10_tno_arashinouta"]
+titles = ["Song of Storms", "Song of Storms", "Song of Storms"]
+
+[[song]]
+tracks = ["brawl:C12", "sm4sh:C12_4SW_AoNoMikoNoMura", "ultimate:c12_4sw_aonomikonomura"]
+titles = ["Village of the Blue Maiden", "Village of the Blue Maiden", "Village of the Blue Maiden"]
+
+[[song]]
+tracks = ["brawl:C14", "sm4sh:C14_MNK_TerminaHeigen", "ultimate:c14_mnk_terminaheigen"]
+titles = ["Termina Field", "Termina Field", "Termina Field"]
+
+[[song]]
+tracks = ["brawl:C15", "sm4sh:C15_KZT_RyuuNoShima", "ultimate:c15_kzt_ryuunoshima"]
+titles = ["Dragon Roost Island", "Dragon Roost Island", "Dragon Roost Island"]
+
+[[song]]
+tracks = ["brawl:C17", "sm4sh:C17_TPR_MainTheme", "ultimate:c17_tpr_maintheme"]
+titles = ["Main Theme (Twilight Princess)", "Main Theme (Twilight Princess)", "Main Theme - The Legend of Zelda: Twili"]
+
+[[song]]
+tracks = ["brawl:C18", "sm4sh:C18_TPR_WasureraretaSato", "ultimate:c18_tpr_wasureraretasato"]
+titles = ["The Hidden Village", "The Hidden Village", "The Hidden Village"]
+
+[[song]]
+tracks = ["brawl:C19", "sm4sh:C19_TPR_KizudarakeNoMidna"]
+titles = ["Midna's Lament", "Midna's Lament"]
+
+[[song]]
+tracks = ["brawl:D02", "sm4sh:D02_MR_Norfair", "ultimate:d02_mr_norfair"]
+titles = ["Norfair", "Norfair", "Norfair"]
+
+[[song]]
+tracks = ["brawl:D03", "sm4sh:D03_MR_Ending", "ultimate:d03_mr_ending"]
+titles = ["Ending (Metroid)", "Ending (Metroid)", "Ending - Metroid"]
+
+[[song]]
+tracks = ["brawl:D04", "sm4sh:D04_SMR_VsRidley", "ultimate:d04_smr_vsridley"]
+titles = ["Vs. Ridley", "Vs. Ridley", "Vs. Ridley (Brawl)"]
+
+[[song]]
+tracks = ["brawl:D05", "sm4sh:D05_SMR_SamusAranNoTheme", "ultimate:d05_smr_samusarannotheme"]
+titles = ["Theme of Samus Aran, Space Warrior", "Theme of Samus Aran, Space Warrior", "Theme of Samus Aran, Space Warrior"]
+
+[[song]]
+tracks = ["brawl:D06", "sm4sh:D06_FSN_Sector1", "ultimate:d06_fsn_sector1"]
+titles = ["Sector 1", "Sector 1", "Sector 1"]
+
+[[song]]
+tracks = ["brawl:D07", "ultimate:d07_prm_opnening_menu"]
+titles = ["Opening / Menu (Metroid Prime)", "Opening/Menu - Metroid Prime"]
+
+[[song]]
+tracks = ["brawl:D08", "sm4sh:D08_PRM_VsParasiteQueen"]
+titles = ["Vs. Parasite Queen", "Vs. Parasite Queen"]
+
+[[song]]
+tracks = ["brawl:D09", "sm4sh:D09_PRM_VsMetaRidley", "ultimate:d09_prm_vsmetaridley"]
+titles = ["Vs. Meta Ridley", "Vs. Meta Ridley", "Vs. Meta Ridley"]
+
+[[song]]
+tracks = ["brawl:D10", "sm4sh:D10_PRM2_MultiPlay", "ultimate:d10_prm2_multiplay"]
+titles = ["Multiplayer (Metroid Prime 2)", "Multiplayer (Metroid Prime 2: Echoes)", "Multiplayer - Metroid Prime 2: Echoes"]
+
+[[song]]
+tracks = ["brawl:E01", "sm4sh:E01_STR_Ending", "ultimate:e01_str_ending"]
+titles = ["Ending (Yoshi's Story)", "Ending (Yoshi's Story)", "Yoshi's Tale"]
+
+[[song]]
+tracks = ["brawl:E03", "ultimate:e03_ild_yoshiisland"]
+titles = ["Yoshi's Island", "Yoshi's Island (Brawl)"]
+
+[[song]]
+tracks = ["brawl:E05", "sm4sh:E05_CTY_Ohanabatake", "ultimate:e05_cty_ohanabatake"]
+titles = ["Flower Field", "Flower Field", "Flower Field"]
+
+[[song]]
+tracks = ["brawl:E06", "sm4sh:E06_ILDS_KouyaNoTheme", "ultimate:e06_ilds_kouyanotheme"]
+titles = ["Wildlands", "Wildlands", "Wildlands"]
+
+[[song]]
+tracks = ["brawl:F01", "sm4sh:F01_AIR_AirRideMachine", "ultimate:f01_air_airridemachine"]
+titles = ["The Legendary Air Ride Machine", "The Legendary Air Ride Machine", "The Legendary Air Ride Machine"]
+
+[[song]]
+tracks = ["brawl:F02", "sm4sh:F02_KBY_DededeOuNoTheme", "ultimate:f02_kby_dededeounotheme"]
+titles = ["King Dedede's Theme", "King Dedede's Theme", "King Dedede's Theme (Brawl)"]
+
+[[song]]
+tracks = ["brawl:F03", "sm4sh:F03_KBY_BossThemeMedley", "ultimate:f03_kby_bossthememedley"]
+titles = ["Boss Theme Medley", "Boss Theme Medley", "Boss Theme Medley - Kirby Series"]
+
+[[song]]
+tracks = ["brawl:F04", "sm4sh:F04_YIM_ButterBuilding", "ultimate:f04_yim_butterbuilding"]
+titles = ["Butter Building", "Butter Building", "Butter Building (Brawl)"]
+
+[[song]]
+tracks = ["brawl:F05", "sm4sh:F05_SDX_GekitotsuGourmetRace", "ultimate:f05_sdx_gekitotsugourmetrace"]
+titles = ["Gourmet Race", "Gourmet Race", "Gourmet Race (Brawl)"]
+
+[[song]]
+tracks = ["brawl:F06", "sm4sh:F06_SDX_MetaKnightNoGyakushuu", "ultimate:f06_sdx_metaknightnogyakushuu"]
+titles = ["Meta Knight's Revenge", "Meta Knight's Revenge", "Meta Knight's Revenge"]
+
+[[song]]
+tracks = ["brawl:F07", "sm4sh:F07_SDX_VsMarx", "ultimate:f07_sdx_vsmarx"]
+titles = ["Vs. Marx", "Vs. Marx", "Vs. Marx"]
+
+[[song]]
+tracks = ["brawl:F08", "sm4sh:F08_KBY64_ZeroTwoSen", "ultimate:f08_kby64_zerotwosen"]
+titles = ["0² Battle", "02 Battle", "02 Battle"]
+
+[[song]]
+tracks = ["brawl:F11", "sm4sh:F11_AIR_Colda", "ultimate:f11_air_colda"]
+titles = ["Frozen Hillside", "Frozen Hillside", "Frozen Hillside"]
+
+[[song]]
+tracks = ["brawl:F12", "sm4sh:F12_SDD_DorocheDanNoTheme", "ultimate:f12_sdd_dorochedannotheme"]
+titles = ["Squeak Squad Theme", "Squeak Squad Theme", "Squeak Squad Theme"]
+
+[[song]]
+tracks = ["brawl:G01", "sm4sh:G01_SFX_MainTheme", "ultimate:g01_sfx_maintheme"]
+titles = ["Main Theme (Star Fox)", "Main Theme (Star Fox)", "Main Theme - Star Fox"]
+
+[[song]]
+tracks = ["brawl:G02", "sm4sh:G02_SFX_Corneria", "ultimate:g02_sfx_corneria"]
+titles = ["Corneria", "Corneria (Brawl)", "Corneria - Star Fox"]
+
+[[song]]
+tracks = ["brawl:G03", "sm4sh:G03_SFX64_MainTheme", "ultimate:g03_sfx64_maintheme"]
+titles = ["Main Theme (Star Fox 64)", "Main Theme (Star Fox 64)", "Main Theme - Star Fox 64 (Brawl)"]
+
+[[song]]
+tracks = ["brawl:G04", "sm4sh:G04_SFX64_Area6", "ultimate:g04_sfx64_area6"]
+titles = ["Area 6", "Area 6", "Area 6 - Star Fox 64"]
+
+[[song]]
+tracks = ["brawl:G05", "sm4sh:G05_SFX64_StarWolf", "ultimate:g05_sfx64_starwolf"]
+titles = ["Star Wolf", "Star Wolf", "Star Wolf (Brawl)"]
+
+[[song]]
+tracks = ["brawl:G07", "sm4sh:G07_AST_SentouTyuuiki", "ultimate:g07_ast_sentoutyuuiki"]
+titles = ["Space Battleground", "Space Battleground", "Space Battleground"]
+
+[[song]]
+tracks = ["brawl:G08", "sm4sh:G08_AST_HyougenToppaSeyo", "ultimate:g08_ast_hyougentoppaseyo"]
+titles = ["Break Through the Ice", "Break: Through the Ice", "Break: Through the Ice"]
+
+[[song]]
+tracks = ["brawl:G09", "sm4sh:G09_AST_StarWolf", "ultimate:g09_ast_starwolf"]
+titles = ["Star Wolf (Star Fox: Assault)", "Star Wolf (Star Fox: Assault)", "Star Wolf"]
+
+[[song]]
+tracks = ["brawl:G10", "sm4sh:G10_SFX_SpaceArmada", "ultimate:g10_sfx_spacearmada"]
+titles = ["Space Armada", "Space Armada", "Space Armada"]
+
+[[song]]
+tracks = ["brawl:G11", "sm4sh:G11_SFX64_Area6Ver2", "ultimate:g11_sfx64_area6ver2"]
+titles = ["Area 6 Ver. 2", "Area 6 Ver. 2", "Area 6 Ver. 2 - Star Fox 64"]
+
+[[song]]
+tracks = ["brawl:H01", "sm4sh:H01_PM_MainTheme", "ultimate:h01_pm_maintheme"]
+titles = ["Pokémon Main Theme", "Pokémon Main Theme (Pokémon Red / Pok", "Main Theme - Pokémon Red & Pokémon Bl"]
+
+[[song]]
+tracks = ["brawl:H02", "sm4sh:H02_PM_PokemonCenter", "ultimate:h02_pm_pokemoncenter"]
+titles = ["Pokémon Center", "Pokémon Center (Pokémon Red / Pokémo", "Pokémon Center - Pokémon Red / Pokém"]
+
+[[song]]
+tracks = ["brawl:H03", "sm4sh:H03_PM_TokiwaHenoMichi_NibiCity", "ultimate:h03_pm_tokiwahenomichi_nibicity"]
+titles = ["Road to Viridian City (From Pallet Town", "Road to Viridian City (From Pallet Town", "Road to Viridian City - Pokémon Red /"]
+
+[[song]]
+tracks = ["brawl:H04", "sm4sh:H04_PM_PokemonGym_Shinka", "ultimate:h04_pm_pokemongym_shinka"]
+titles = ["Pokémon Gym / Evolution", "Pokémon Gym/Evolution (Pokémon Red /", "Pokémon Gym/Evolution - Pokémon Red /"]
+
+[[song]]
+tracks = ["brawl:H05", "sm4sh:H05_RS_Sentou_YaseiPokemon", "ultimate:h05_rs_sentou_yaseipokemon"]
+titles = ["Wild Pokémon Battle! (Ruby / Sapphire)", "Battle! (Wild Pokémon) (Pokémon Ruby", "Battle! (Wild Pokémon) - Pokémon Ruby"]
+
+[[song]]
+tracks = ["brawl:H06", "sm4sh:H06_RS_ChampionRoad", "ultimate:h06_rs_championroad"]
+titles = ["Victory Road", "Victory Road (Pokémon Ruby / Pokémon", "Victory Road - Pokémon Ruby / Pokémon"]
+
+[[song]]
+tracks = ["brawl:H07", "ultimate:h07_dp_sentou_yaseipokemon"]
+titles = ["Wild Pokémon Battle! (Diamond / Pearl)", "Battle! (Wild Pokémon) - Pokémon Diam"]
+
+[[song]]
+tracks = ["brawl:H08", "sm4sh:H08_DP_DialgaPalkia_YariNoHashira", "ultimate:h08_dp_dialgapalkia_yarinohashira"]
+titles = ["Dialga / Palkia Battle at Spear Pillar!", "Battle! (Dialga/Palkia) / Spear Pillar", "Battle! (Dialga/Palkia) / Spear Pillar"]
+
+[[song]]
+tracks = ["brawl:H09", "sm4sh:H09_DP_GingaDan", "ultimate:h09_dp_gingadan"]
+titles = ["Team Galactic Battle!", "Battle! (Team Galactic)", "Battle! (Team Galactic)"]
+
+[[song]]
+tracks = ["brawl:H10", "sm4sh:H10_DP_209BanDouro", "ultimate:h10_dp_209bandouro"]
+titles = ["Route 209", "Route 209 (Pokémon Diamond / Pokémon", "Route 209 - Pokémon Diamond / Pokémon"]
+
+[[song]]
+tracks = ["brawl:I01", "sm4sh:I01_FZR_MuteCity", "ultimate:i01_fzr_mutecity"]
+titles = ["Mute City", "Mute City Ver. 2", "Mute City (Brawl)"]
+
+[[song]]
+tracks = ["brawl:I02", "sm4sh:I02_FZR_WhiteLand", "ultimate:i02_fzr_whiteland"]
+titles = ["White Land", "White Land", "White Land"]
+
+[[song]]
+tracks = ["brawl:I03", "sm4sh:I03_FZR_FireField", "ultimate:i03_fzr_firefield"]
+titles = ["Fire Field", "Fire Field", "Fire Field"]
+
+[[song]]
+tracks = ["brawl:I04", "sm4sh:I04_FZX_CarSelect", "ultimate:i04_fzx_carselect"]
+titles = ["Car Select", "Car Select", "Car Select"]
+
+[[song]]
+tracks = ["brawl:I05", "sm4sh:I05_FZX_DreamChaser", "ultimate:i05_fzx_dreamchaser"]
+titles = ["Dream Chaser", "Dream Chaser", "Dream Chaser"]
+
+[[song]]
+tracks = ["brawl:I06", "sm4sh:I06_FZX_DevilsCallInYourHeart", "ultimate:i06_fzx_devilscallinyourheart"]
+titles = ["Devil's Call in Your Heart", "Devil's Call in Your Heart", "Devil's Call in Your Heart"]
+
+[[song]]
+tracks = ["brawl:I07", "sm4sh:I07_FZX_ClimbUp_AndGetTheLastChance", "ultimate:i07_fzx_climbup_andgetthelastchance"]
+titles = ["Climb Up! And Get The Last Chance!", "Climb Up! And Get the Last Chance!", "Climb Up! And Get the Last Chance!"]
+
+[[song]]
+tracks = ["brawl:I08", "sm4sh:I08_GX_BrainCleaner", "ultimate:i08_gx_braincleaner"]
+titles = ["Brain Cleaner", "Brain Cleaner", "Brain Cleaner"]
+
+[[song]]
+tracks = ["brawl:I09", "sm4sh:I09_GX_ShotgunKiss", "ultimate:i09_gx_shotgunkiss"]
+titles = ["Shotgun Kiss", "Shotgun Kiss", "Shotgun Kiss"]
+
+[[song]]
+tracks = ["brawl:I10", "sm4sh:I10_GX_PlanetColors", "ultimate:i10_gx_planetcolors"]
+titles = ["Planet Colors", "Planet Colors", "Planet Colors"]
+
+[[song]]
+tracks = ["brawl:J02", "sm4sh:J02_FEM_Theme", "ultimate:j02_fem_theme"]
+titles = ["Fire Emblem Theme", "Fire Emblem Theme", "Fire Emblem Theme"]
+
+[[song]]
+tracks = ["brawl:J03", "sm4sh:J03_FEM_AankokuRyuuMedley", "ultimate:j03_fem_aankokuryuumedley"]
+titles = ["Shadow Dragon Medley", "Shadow Dragon Medley", "Shadow Dragon Medley"]
+
+[[song]]
+tracks = ["brawl:J04", "sm4sh:J04_GDN_MiraNoKagoToTomoni", "ultimate:j04_gdn_miranokagototomoni"]
+titles = ["With Mila's Divine Protection (Celica M", "With Mila's Divine Protection (Celica M", "With Mila's Divine Protection (Celica M"]
+
+[[song]]
+tracks = ["brawl:J06", "sm4sh:J06_SNK_ShingekiJunbi", "ultimate:j06_snk_shingekijunbi"]
+titles = ["Preparing to Advance", "Preparing to Advance", "Preparing to Advance"]
+
+[[song]]
+tracks = ["brawl:J07", "sm4sh:J07_FNK_WinningRoad_RoyNoKibou", "ultimate:j07_fnk_winningroad_roynokibou"]
+titles = ["Winning Road - Roy's Hope", "Winning Road - Roy's Hope", "Winning Road - Roy's Hope"]
+
+[[song]]
+tracks = ["brawl:J08", "sm4sh:J08_RNK_Kougeki", "ultimate:j08_rnk_kougeki"]
+titles = ["Attack", "Attack (Fire Emblem)", "Attack - Fire Emblem"]
+
+[[song]]
+tracks = ["brawl:J09", "sm4sh:J09_SEK_AgainstTheDarkKnight", "ultimate:j09_sek_againstthedarkknight"]
+titles = ["Against the Dark Knight", "Against the Dark Knight", "Against the Dark Knight"]
+
+[[song]]
+tracks = ["brawl:J11", "sm4sh:J11_SEK_PowerhungryFool", "ultimate:j11_sek_powerhungryfool"]
+titles = ["Power-Hungry Fool", "Power-Hungry Fool", "Power-Hungry Fool"]
+
+[[song]]
+tracks = ["brawl:J12", "sm4sh:J12_SEK_VictoryIsNear", "ultimate:j12_sek_victoryisnear"]
+titles = ["Victory Is Near", "Victory Is Near", "Victory Is Near"]
+
+[[song]]
+tracks = ["brawl:J13", "sm4sh:J13_ANM_IkeNoTheme", "ultimate:j13_anm_ikenotheme"]
+titles = ["Ike's Theme", "Ike's Theme", "Eternal Bond"]
+
+[[song]]
+tracks = ["brawl:K01", "sm4sh:K01_MTR_Snowman", "ultimate:k01_mtr_snowman"]
+titles = ["Snowman", "Snowman", "Snowman"]
+
+[[song]]
+tracks = ["brawl:K05", "ultimate:k05_mtr_humoresqueofalittledog"]
+titles = ["Humoresque of a Little Dog", "Humoresque of a Little Dog"]
+
+[[song]]
+tracks = ["brawl:K07", "sm4sh:K07_MTR_PorkyNoTheme", "ultimate:k07_mtr_porkynotheme"]
+titles = ["Porky's Theme", "Porky's Theme", "Porky's Theme"]
+
+[[song]]
+tracks = ["brawl:K08", "sm4sh:K08_MTR3_AiNoTheme", "ultimate:k08_mtr3_ainotheme"]
+titles = ["Mother 3 Love Theme", "Mother 3 Love Theme", "Mother 3 Love Theme"]
+
+[[song]]
+tracks = ["brawl:K09", "sm4sh:K09_MTR3_Revenge_BukkowashiSanka", "ultimate:k09_mtr3_revenge_bukkowashisanka"]
+titles = ["Unfounded Revenge / Smashing Song of Pr", "Unfounded Revenge / Smashing Song of Pr", "Unfounded Revenge / Smashing Song of Pr"]
+
+[[song]]
+tracks = ["brawl:K10", "ultimate:k10_mtr3_utopiadesho"]
+titles = ["You Call This a Utopia?!", "You Call This a Utopia?!"]
+
+[[song]]
+tracks = ["brawl:L01", "sm4sh:L01_PIK2_WorldMap", "ultimate:l01_pik2_worldmap"]
+titles = ["World Map (Pikmin 2)", "World Map (Pikmin 2)", "World Map - Pikmin 2"]
+
+[[song]]
+tracks = ["brawl:L02", "sm4sh:L02_PIK_KibouNoMori", "ultimate:l02_pik_kibounomori"]
+titles = ["Forest of Hope", "Forest of Hope", "Forest of Hope"]
+
+[[song]]
+tracks = ["brawl:L03", "sm4sh:L03_PIK_KankyouOn", "ultimate:l03_pik_kankyouon"]
+titles = ["Environmental Noises", "Environmental Noises", "Environmental Noises"]
+
+[[song]]
+tracks = ["brawl:L06", "sm4sh:L06_PIK_MainTheme", "ultimate:l06_pik_maintheme"]
+titles = ["Main Theme (Pikmin)", "Main Theme (Pikmin)", "Main Theme - Pikmin"]
+
+[[song]]
+tracks = ["brawl:L07", "sm4sh:L07_PIK_Clear_Title", "ultimate:l07_pik_clear_title"]
+titles = ["Stage Clear / Title (Pikmin)", "Stage Clear / Title (Pikmin)", "Stage Clear / Title Theme - Pikmin"]
+
+[[song]]
+tracks = ["brawl:M01", "sm4sh:M01_MIW_MadeInWario", "ultimate:m01_miw_madeinwario"]
+titles = ["WarioWare, Inc.", "WarioWare, Inc.", "WarioWare, Inc."]
+
+[[song]]
+tracks = ["brawl:M02", "sm4sh:M02_MIW_Medley", "ultimate:m02_miw_medley"]
+titles = ["WarioWare, Inc. Medley", "WarioWare, Inc. Medley", "WarioWare, Inc. Medley"]
+
+[[song]]
+tracks = ["brawl:M03", "ultimate:m03_mmw_kochiramonapizza"]
+titles = ["Mona Pizza's Song (JP)", "Mona Pizza's Song (JP)"]
+
+[[song]]
+tracks = ["brawl:M04", "ultimate:m04_mmw_monapizzassong"]
+titles = ["Mona Pizza's Song", "Mona Pizza's Song"]
+
+[[song]]
+tracks = ["brawl:M05", "ultimate:m05_smw_mikegasukisuki"]
+titles = ["Mike's Song (JP)", "Mike's Song (JP)"]
+
+[[song]]
+tracks = ["brawl:M06", "ultimate:m06_smw_mikessong"]
+titles = ["Mike's Song", "Mike's Song"]
+
+[[song]]
+tracks = ["brawl:M07", "sm4sh:M07_SMW_AshreyNoTheme", "ultimate:m07_smw_ashreynotheme"]
+titles = ["Ashley's Song (JP)", "Ashley's Song (JP)", "Ashley's Song (JP) (Brawl)"]
+
+[[song]]
+tracks = ["brawl:M08", "sm4sh:M08_SMW_AshreysSong", "ultimate:m08_smw_ashreyssong"]
+titles = ["Ashley's Song", "Ashley's Song", "Ashley's Song"]
+
+[[song]]
+tracks = ["brawl:N01", "sm4sh:N01_DNM_Title", "ultimate:n01_dnm_title"]
+titles = ["Title (Animal Crossing)", "Title (Animal Crossing)", "Title Theme - Animal Crossing: Wild Wor"]
+
+[[song]]
+tracks = ["brawl:N02", "sm4sh:N02_DNM_Yuke_KekeRider", "ultimate:n02_dnm_yuke_kekerider"]
+titles = ["Go K.K. Rider!", "Go K.K. Rider!", "Go K.K. Rider!"]
+
+[[song]]
+tracks = ["brawl:N03", "sm4sh:N03_DNM_200AM", "ultimate:n03_dnm_200am"]
+titles = ["2:00 a.m.", "2:00 a.m.", "2:00 a.m. - Animal Crossing: Wild World"]
+
+[[song]]
+tracks = ["brawl:N05", "sm4sh:N05_OID_JunKissa_HatoNoSu", "ultimate:n05_oid_junkissa_hatonosu"]
+titles = ["The Roost", "The Roost (Animal Crossing: Wild World)", "The Roost - Animal Crossing: Wild World"]
+
+[[song]]
+tracks = ["brawl:N06", "sm4sh:N06_OID_YakubaToTanukichi", "ultimate:n06_oid_yakubatotanukichi"]
+titles = ["Town Hall and Tom Nook's Store", "Town Hall and Tom Nook's Store", "Town Hall and Tom Nook's Store - Animal"]
+
+[[song]]
+tracks = ["brawl:N07", "sm4sh:N07_DNM_KK_Urban", "ultimate:n07_dnm_kk_urban"]
+titles = ["K.K. Crusin'", "K.K. Cruisin'", "K.K. Cruisin'"]
+
+[[song]]
+tracks = ["brawl:N08", "sm4sh:N08_DNM_KK_Western", "ultimate:n08_dnm_kk_western"]
+titles = ["K.K. Western", "K.K. Western", "K.K. Western"]
+
+[[song]]
+tracks = ["brawl:N09", "sm4sh:N09_DNM_KK_NewOrleans", "ultimate:n09_dnm_kk_neworleans"]
+titles = ["K.K. Gumbo", "K.K. Gumbo", "K.K. Gumbo"]
+
+[[song]]
+tracks = ["brawl:N10", "sm4sh:N10_DNM_KK_RocknRoll", "ultimate:n10_dnm_kk_rocknroll"]
+titles = ["Rockin' K.K.", "Rockin' K.K.", "Rockin' K.K."]
+
+[[song]]
+tracks = ["brawl:N11", "sm4sh:N11_DNM_KK_Eurobeat", "ultimate:n11_dnm_kk_eurobeat"]
+titles = ["DJ K.K.", "DJ K.K.", "DJ K.K."]
+
+[[song]]
+tracks = ["brawl:N12", "sm4sh:N12_DNM_KK_PeruNoUta", "ultimate:n12_dnm_kk_perunouta"]
+titles = ["K.K. Condor", "K.K. Condor", "K.K. Condor"]
+
+[[song]]
+tracks = ["brawl:P01", "sm4sh:P01_PNK_Meifukai", "ultimate:p01_pnk_meifukai"]
+titles = ["Underworld", "Underworld", "Underworld"]
+
+[[song]]
+tracks = ["brawl:P02", "sm4sh:P02_PNK_Title", "ultimate:p02_pnk_title"]
+titles = ["Title (Kid Icarus)", "Title (Kid Icarus)", "Title Theme - Kid Icarus"]
+
+[[song]]
+tracks = ["brawl:P03", "sm4sh:P03_PNK_Chijyoukai", "ultimate:p03_pnk_chijyoukai"]
+titles = ["Skyworld", "Overworld", "Overworld"]
+
+[[song]]
+tracks = ["brawl:P04", "sm4sh:P04_PNK_GenkyokuMedley", "ultimate:p04_pnk_genkyokumedley"]
+titles = ["Kid Icarus Original Medley", "Kid Icarus Retro Medley", "Kid Icarus Retro Medley"]
+
+[[song]]
+tracks = ["brawl:Q02", "sm4sh:Q02_ROB_BlockAndGyro", "ultimate:q02_rob_blockandgyro"]
+titles = ["Gyromite", "Stack-Up/Gyromite", "Stack-Up/Gyromite"]
+
+[[song]]
+tracks = ["brawl:Q04", "sm4sh:Q04_DRM_Chill", "ultimate:q04_drm_chill"]
+titles = ["Chill (Dr. Mario)", "Chill (Dr. Mario)", "Chill (Brawl)"]
+
+[[song]]
+tracks = ["brawl:Q05", "sm4sh:Q05_CLU_CluCluLand", "ultimate:q05_clu_clucluland"]
+titles = ["Clu Clu Land", "Clu Clu Land", "Clu Clu Land"]
+
+[[song]]
+tracks = ["brawl:Q06", "ultimate:q06_bft_balloontrip"]
+titles = ["Balloon Trip", "Balloon Trip (Brawl)"]
+
+[[song]]
+tracks = ["brawl:Q07", "sm4sh:Q07_ICE_IceClimber", "ultimate:q07_ice_iceclimber"]
+titles = ["Ice Climber", "Ice Climber", "Ice Climber (Brawl)"]
+
+[[song]]
+tracks = ["brawl:Q08", "sm4sh:Q08_ONI_ShinOnigashima", "ultimate:q08_oni_shinonigashima"]
+titles = ["Shin Onigashima", "Shin Onigashima Medley", "Shin Onigashima Medley"]
+
+[[song]]
+tracks = ["brawl:Q09", "sm4sh:Q09_3HR_Title", "ultimate:q09_3hr_title"]
+titles = ["Title (3D Hot Rally)", "Title (3D Hot Rally)", "Title Theme - 3D Hot Rally"]
+
+[[song]]
+tracks = ["brawl:Q10", "sm4sh:Q10_TRS_TypeA", "ultimate:q10_trs_typea"]
+titles = ["Tetris: Type A", "Tetris: Type A", "Tetris: Type A"]
+
+[[song]]
+tracks = ["brawl:Q11", "sm4sh:Q11_TRS_TypeB", "ultimate:q11_trs_typeb"]
+titles = ["Tetris: Type B", "Tetris: Type B", "Tetris: Type B"]
+
+[[song]]
+tracks = ["brawl:Q12", "sm4sh:Q12_X_TunnelScene", "ultimate:q12_x_tunnelscene"]
+titles = ["Tunnel Scene (X)", "Tunnel Scene (X)", "Tunnel Scene - X"]
+
+[[song]]
+tracks = ["brawl:Q13", "ultimate:q13_wcr_powerup"]
+titles = ["Power-Up Music", "Power-Up Music - Wrecking Crew"]
+
+[[song]]
+tracks = ["brawl:Q14", "ultimate:q14_nmj_douchu"]
+titles = ["Douchuumen (Nazo no Murasamejo)", "Douchuumen - The Mysterious Murasame Ca"]
+
+[[song]]
+tracks = ["brawl:R02", "sm4sh:R02_PictoChat", "ultimate:r02_pictochat"]
+titles = ["PictoChat", "PictoChat", "PictoChat"]
+
+[[song]]
+tracks = ["brawl:R03", "ultimate:r03_electroplankton"]
+titles = ["Electroplankton", "Electroplankton"]
+
+[[song]]
+tracks = ["brawl:R04", "sm4sh:R04_GW_FlatZone2", "ultimate:r04_gw_flatzone2"]
+titles = ["Flat Zone 2", "Flat Zone 2", "Flat Zone 2"]
+
+[[song]]
+tracks = ["brawl:R05", "sm4sh:R05_MTG_MarioTennis_MarioGolf", "ultimate:r05_mtg_mariotennis_mariogolf"]
+titles = ["Mario Tennis / Mario Golf", "Mario Tennis / Mario Golf", "Mario Tennis / Mario Golf"]
+
+[[song]]
+tracks = ["brawl:R06", "sm4sh:R06_PDP_LipNoTheme", "ultimate:r06_pdp_lipnotheme"]
+titles = ["Lip's Theme (Panel de Pon)", "Lip's Theme (Panel de Pon)", "Lip's Theme - Panel de Pon"]
+
+[[song]]
+tracks = ["brawl:R07", "sm4sh:R07_MMG_MarionationGear", "ultimate:r07_mmg_marionationgear"]
+titles = ["Marionation Gear", "Marionation Gear", "Marionation Gear"]
+
+[[song]]
+tracks = ["brawl:R08", "sm4sh:R08_YAJ_Title", "ultimate:r08_yaj_title"]
+titles = ["Title (Big Brain Academy)", "Title (Big Brain Academy)", "Title Theme - Big Brain Academy"]
+
+[[song]]
+tracks = ["brawl:R09", "sm4sh:R09_1080_GoldenForest", "ultimate:r09_1080_goldenforest"]
+titles = ["Golden Forest (1080°Snowboarding)", "Golden Forest", "Golden Forest"]
+
+[[song]]
+tracks = ["brawl:R10", "ultimate:r10_ngc_nigaoechannel"]
+titles = ["Mii Channel", "Mii Channel"]
+
+[[song]]
+tracks = ["brawl:R12", "sm4sh:R12_ONT_Sentou_Boss", "ultimate:r12_ont_sentou_boss"]
+titles = ["Battle Scene / Final Boss (Golden Sun)", "Battle Scene / Final Boss (Golden Sun)", "Battle Scene / Final Boss - Golden Sun"]
+
+[[song]]
+tracks = ["brawl:R13", "ultimate:r13_onv_shaberuoryourinavi"]
+titles = ["Shaberu! DS Cooking Navi", "Personal Trainer: Cooking"]
+
+[[song]]
+tracks = ["brawl:R14", "sm4sh:R14_EXT_ExciteTruck", "ultimate:r14_ext_excitetruck"]
+titles = ["Excite Truck", "Excite Truck", "Excite Truck"]
+
+[[song]]
+tracks = ["brawl:R15", "sm4sh:R15_NOU_DSTraning", "ultimate:r15_nou_dstraning"]
+titles = ["Brain Age: Train Your Brain in Minutes", "Brain Age: Train Your Brain in Minutes", "Brain Age: Train Your Brain in Minutes"]
+
+[[song]]
+tracks = ["brawl:R16", "sm4sh:R16_WSP_OpeningTheme_Select"]
+titles = ["Opening Theme (Wii Sports)", "Opening Theme / Select (Wii Sports)"]
+
+[[song]]
+tracks = ["brawl:R17", "ultimate:r17_hwi_ushidash"]
+titles = ["Charge! (Wii Play)", "Charge! - Wii Play"]
+
+[[song]]
+tracks = ["brawl:T01", "sm4sh:T01_SB_StaffRoll", "ultimate:t01_sb_staffroll"]
+titles = ["Credits (Super Smash Bros.)", "Credits (Super Smash Bros.)", "Credits - Super Smash Bros. (Brawl)"]
+
+[[song]]
+tracks = ["brawl:U01", "sm4sh:U01_SNC_GreenHillZone", "ultimate:u01_snc_greenhillzone"]
+titles = ["Green Hill Zone", "Green Hill Zone", "Green Hill Zone"]
+
+[[song]]
+tracks = ["brawl:U02", "ultimate:u02_snc_scrapbrainzone"]
+titles = ["Scrap Brain Zone", "Scrap Brain Zone"]
+
+[[song]]
+tracks = ["brawl:U03", "ultimate:u03_snc2_emeraldhillzone"]
+titles = ["Emerald Hill Zone", "Emerald Hill Zone"]
+
+[[song]]
+tracks = ["brawl:U04", "sm4sh:U04_SNC3_AngelIslandZone", "ultimate:u04_snc3_angelislandzone"]
+titles = ["Angel Island Zone", "Angel Island Zone", "Angel Island Zone"]
+
+[[song]]
+tracks = ["brawl:U06", "ultimate:u06_snccd_sonicboom"]
+titles = ["Sonic Boom", "Sonic Boom"]
+
+[[song]]
+tracks = ["brawl:U07", "ultimate:u07_sncr_supersonicracing"]
+titles = ["Super Sonic Racing", "Super Sonic Racing"]
+
+[[song]]
+tracks = ["brawl:U08", "sm4sh:U08_SADV_OpenYourHeart", "ultimate:u08_sadv_openyourheart"]
+titles = ["Open Your Heart", "Open Your Heart", "Open Your Heart"]
+
+[[song]]
+tracks = ["brawl:U09", "sm4sh:U09_SADV2_LiveAndLearn", "ultimate:u09_sadv2_liveandlearn"]
+titles = ["Live & Learn", "Live & Learn", "Live & Learn"]
+
+[[song]]
+tracks = ["brawl:U10", "sm4sh:U10_SHRS_SonicHeroes", "ultimate:u10_shrs_sonicheroes"]
+titles = ["Sonic Heroes", "Sonic Heroes", "Sonic Heroes"]
+
+[[song]]
+tracks = ["brawl:U11", "sm4sh:U11_SRSH_RightThereRideOn"]
+titles = ["Right There, Ride On", "Right There, Ride On"]
+
+[[song]]
+tracks = ["brawl:U12", "sm4sh:U12_SNC06_HisWorld_Instrumental", "ultimate:u12_snc06_hisworld_instrumental"]
+titles = ["HIS WORLD (Instrumental)", "His World (Instrumental)", "His World (Theme of Sonic The Hedgehog"]
+
+[[song]]
+tracks = ["brawl:U13", "sm4sh:U13_SRNG_SevenRingsInHand", "ultimate:u13_srng_sevenringsinhand"]
+titles = ["Seven Rings In Hand", "Seven Rings in Hand", "Seven Rings in Hand"]
+
+[[song]]
+tracks = ["brawl:X01", "ultimate:x01_sbx_maintheme"]
+titles = ["Super Smash Bros. Brawl Main Theme", "Main Theme - Super Smash Bros. Brawl"]
+
+[[song]]
+tracks = ["brawl:X02", "sm4sh:X02_SBX_Menu1", "ultimate:x02_sbx_menu1"]
+titles = ["Menu 1", "Menu (Brawl)", "Menu - Super Smash Bros. Brawl"]
+
+[[song]]
+tracks = ["brawl:X04", "sm4sh:X04_SBX_Senjyou", "ultimate:x04_sbx_senjyou"]
+titles = ["Battlefield", "Battlefield (Brawl)", "Battlefield - Super Smash Bros. Brawl"]
+
+[[song]]
+tracks = ["brawl:X05", "sm4sh:X05_SBX_Shuuten", "ultimate:x05_sbx_shuuten"]
+titles = ["Final Destination", "Final Destination (Brawl)", "Final Destination - Super Smash Bros. B"]
+
+[[song]]
+tracks = ["brawl:X07", "sm4sh:X07_SBX_OnlineRenshuuStage", "ultimate:x07_sbx_onlinerenshuustage"]
+titles = ["Online Practice Stage", "Online Practice Stage (Brawl)", "Online Practice Stage - Super Smash Bro"]
+
+[[song]]
+tracks = ["brawl:X09", "ultimate:x09_sbx_tornament_entry"]
+titles = ["Tournament Registration", "Tournament Registration"]
+
+[[song]]
+tracks = ["brawl:X10", "ultimate:x10_sbx_tornament_table"]
+titles = ["Tournament Grid", "Tournament Grid"]
+
+[[song]]
+tracks = ["brawl:X11", "ultimate:x11_sbx_tornament_finish"]
+titles = ["Tournament Match End", "Tournament Match End"]
+
+[[song]]
+tracks = ["brawl:X15", "ultimate:x15_sbx_rest"]
+titles = ["All-Star Rest Area", "All-Star Rest Area - Super Smash Bros."]
+
+[[song]]
+tracks = ["brawl:X16", "sm4sh:X16_SBX_HomerunContest", "ultimate:x16_sbx_homeruncontest"]
+titles = ["Home-Run Contest", "Home-Run Contest", "Home-Run Contest"]
+
+[[song]]
+tracks = ["brawl:X17", "sm4sh:X17_SBX_NasakeMuyouKumite", "ultimate:x17_sbx_nasakemuyoukumite"]
+titles = ["Cruel Brawl", "Cruel Smash (Brawl)", "Cruel Smash"]
+
+[[song]]
+tracks = ["brawl:X18", "sm4sh:X18_SBX_BossBattle", "ultimate:x18_sbx_bossbattle"]
+titles = ["Boss Battle", "Boss Battle (Melee)", "Boss Battle - Super Smash Bros. Brawl"]
+
+[[song]]
+tracks = ["brawl:X19", "sm4sh:X19_SBX_FigureMeikan", "ultimate:x19_sbx_figuremeikan"]
+titles = ["Trophy Gallery", "Trophy Gallery (Brawl)", "Trophy Gallery"]
+
+[[song]]
+tracks = ["brawl:X20", "ultimate:x20_sealmeikan"]
+titles = ["Sticker Album / Album / Chronicle", "Sticker Album / Album / Chronicle"]
+
+[[song]]
+tracks = ["brawl:X21", "ultimate:x21_coinshooter"]
+titles = ["Coin Launcher", "Coin Launcher"]
+
+[[song]]
+tracks = ["brawl:X23", "ultimate:x23_stageedit"]
+titles = ["Stage Builder", "Stage Builder"]
+
+[[song]]
+tracks = ["brawl:X25", "sm4sh:X25_SBX_Senjyou_ver2", "ultimate:x25_sbx_senjyou_ver2"]
+titles = ["Battlefield Ver. 2", "Battlefield Ver. 2 (Brawl)", "Battlefield Ver. 2 - Super Smash Bros."]
+
+[[song]]
+tracks = ["brawl:X26", "ultimate:x26_sbx_targetwokowase"]
+titles = ["Target Smash!!", "Target Smash!"]
+
+[[song]]
+tracks = ["brawl:X27", "ultimate:x27_sbx_staffroll"]
+titles = ["Credits", "Credits - Super Smash Bros. Brawl"]
+
+[[song]]
+tracks = ["brawl:Y01", "ultimate:y01_sbx_adv_map"]
+titles = ["Adventure Map", "Adventure Map"]
+
+[[song]]
+tracks = ["brawl:Y02", "ultimate:y02_sbx_step_heichi"]
+titles = ["Step: The Plain", "Step: The Plain"]
+
+[[song]]
+tracks = ["brawl:Y04", "ultimate:y04_sbx_step_akuukan"]
+titles = ["Step: Subspace", "Step: Subspace"]
+
+[[song]]
+tracks = ["brawl:Y05", "sm4sh:Y05_SBX_BossSentouKyoku1", "ultimate:y05_sbx_bosssentoukyoku1"]
+titles = ["Boss Battle Song 1", "Boss Battle Song 1 (Brawl)", "Boss Battle Song 1"]
+
+[[song]]
+tracks = ["brawl:Y07", "sm4sh:Y07_SBX_BossSentouKyoku2", "ultimate:y07_sbx_bosssentoukyoku2"]
+titles = ["Boss Battle Song 2", "Boss Battle Song 2 (Brawl)", "Boss Battle Song 2"]
+
+[[song]]
+tracks = ["brawl:Y15", "ultimate:y15_sbx_step_akuukan_ver3"]
+titles = ["Step: Subspace Ver.3", "Step: Subspace Ver. 3"]
+
+[[song]]
+tracks = ["sm4sh:A24_SMB_Chijyou_Chika", "ultimate:a24_smb_chijyou_chika"]
+titles = ["Ground Theme / Underground Theme", "Ground Theme / Underground Theme - Supe"]
+
+[[song]]
+tracks = ["sm4sh:A25_SMB3_Medley", "ultimate:a25_smb3_medley"]
+titles = ["Super Mario Bros. 3 Medley", "Super Mario Bros. 3 Medley"]
+
+[[song]]
+tracks = ["sm4sh:A26_NEW2_Athletic_Chijyou", "ultimate:a26_new2_athletic_chijyou"]
+titles = ["Athletic Theme / Ground Theme", "Athletic Theme - New Super Mario Bros."]
+
+[[song]]
+tracks = ["sm4sh:A27_3DL_SMB_Theme", "ultimate:a27_3dl_smb_theme"]
+titles = ["Super Mario 3D Land Theme / Beach Theme", "Ground Theme / Underwater Theme - Super"]
+
+[[song]]
+tracks = ["sm4sh:A28_MALRPG4_TryAndTry", "ultimate:a28_malrpg4_tryandtry"]
+titles = ["Try, Try Again", "Try, Try Again"]
+
+[[song]]
+tracks = ["sm4sh:A29_PPM_Medley", "ultimate:a29_ppm_medley"]
+titles = ["Paper Mario Medley", "Paper Mario Medley"]
+
+[[song]]
+tracks = ["sm4sh:A30_MKT_RainbowRoad_Medley", "ultimate:a30_mkt_rainbowroad_medley"]
+titles = ["Rainbow Road Medley", "Rainbow Road Medley"]
+
+[[song]]
+tracks = ["sm4sh:A31_MKT7_RainbowRoad", "ultimate:a31_mkt7_rainbowroad"]
+titles = ["Rainbow Road (Mario Kart 7)", "Rainbow Road - Mario Kart 7"]
+
+[[song]]
+tracks = ["sm4sh:A32_SMB_Medley", "ultimate:a32_smb_medley"]
+titles = ["Super Mario Bros. Medley", "Super Mario Bros. Medley"]
+
+[[song]]
+tracks = ["sm4sh:A33_SMB2_Medley", "ultimate:a33_smb2_medley"]
+titles = ["Super Mario Bros.: The Lost Levels Medl", "Super Mario Bros.: The Lost Levels Medl"]
+
+[[song]]
+tracks = ["sm4sh:A34_NEW2_TouBoss", "ultimate:a34_new2_touboss"]
+titles = ["Fortress Boss (Super Mario World)", "Fortress Boss - Super Mario World"]
+
+[[song]]
+tracks = ["sm4sh:A35_WLD_Medley", "ultimate:a35_wld_medley"]
+titles = ["Super Mario World Medley", "Super Mario World Medley"]
+
+[[song]]
+tracks = ["sm4sh:A36_MKT7_Circuit", "ultimate:a36_mkt7_circuit"]
+titles = ["Circuit (Mario Kart 7)", "Circuit - Mario Kart 7"]
+
+[[song]]
+tracks = ["sm4sh:A37_MKT8_SkyGarden", "ultimate:a37_mkt8_skygarden"]
+titles = ["Cloudtop Cruise", "Cloudtop Cruise - Mario Kart 8"]
+
+[[song]]
+tracks = ["sm4sh:A38_GLX_EggPlanet", "ultimate:a38_glx_eggplanet"]
+titles = ["Egg Planet", "Egg Planet"]
+
+[[song]]
+tracks = ["sm4sh:A39_GLX_TenmondaiNoRosetta", "ultimate:a39_glx_tenmondainorosetta"]
+titles = ["Rosalina in the Observatory / Luma's Th", "Rosalina in the Observatory / Luma's Th"]
+
+[[song]]
+tracks = ["sm4sh:A40_DRM_Chill_ver2", "ultimate:a40_drm_chill_ver2"]
+titles = ["Chill (Dr. Mario) Ver. 2", "Chill (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:A41_MPT_Medley", "ultimate:a41_mpt_medley"]
+titles = ["Mario Paint Medley", "Mario Paint Medley"]
+
+[[song]]
+tracks = ["sm4sh:A42_LM_Medley", "ultimate:a42_lm_medley"]
+titles = ["Luigi's Mansion Series Medley", "Luigi's Mansion Series Medley"]
+
+[[song]]
+tracks = ["sm4sh:A44_NEW2_Chijyou", "ultimate:a44_new2_chijyou"]
+titles = ["Ground Theme (New Super Mario Bros. 2)", "Ground Theme - New Super Mario Bros. 2"]
+
+[[song]]
+tracks = ["sm4sh:A45_NEWU_Chijyou", "ultimate:a45_newu_chijyou"]
+titles = ["Ground Theme (New Super Mario Bros. U)", "Ground Theme - New Super Mario Bros. U"]
+
+[[song]]
+tracks = ["sm4sh:A45a_NEWU_Chijyou_SMMLink", "ultimate:a45a_newu_chijyou_smmlink"]
+titles = ["Ground Theme (New Super Mario Bros. U)", "Ground Theme - Super Mario series"]
+
+[[song]]
+tracks = ["sm4sh:A47_PTY9_MiniGame", "ultimate:a47_pty9_minigame"]
+titles = ["Minigame Theme (Mario Party 9)", "Pandemonium"]
+
+[[song]]
+tracks = ["sm4sh:A48_MALRPG3_ChoitoTsuyoiYatsura", "ultimate:a48_malrpg3_choitotsuyoiyatsura"]
+titles = ["Tough Guy Alert!", "Tough Guy Alert!"]
+
+[[song]]
+tracks = ["sm4sh:A49_MALRPG3_InTheFinal", "ultimate:a49_malrpg3_inthefinal"]
+titles = ["The Grand Finale", "The Grand Finale"]
+
+[[song]]
+tracks = ["sm4sh:A50_MKTW_KinokoCanyon", "ultimate:a50_mktw_kinokocanyon"]
+titles = ["Mushroom Gorge", "Mushroom Gorge - Mario Kart Wii"]
+
+[[song]]
+tracks = ["sm4sh:A51_MKT8_MarioKartStadium", "ultimate:a51_mkt8_mariokartstadium"]
+titles = ["Mario Kart Stadium", "Mario Kart Stadium - Mario Kart 8"]
+
+[[song]]
+tracks = ["sm4sh:A52_MKT8_MarioCircuit", "ultimate:a52_mkt8_mariocircuit"]
+titles = ["Mario Circuit (Mario Kart 8)", "Mario Circuit - Mario Kart 8"]
+
+[[song]]
+tracks = ["sm4sh:A53_MKT8_RainbowRoad", "ultimate:a53_mkt8_rainbowroad"]
+titles = ["Rainbow Road (Mario Kart 8)", "Rainbow Road - Mario Kart 8"]
+
+[[song]]
+tracks = ["sm4sh:A54_GLX_EggPlanet", "ultimate:a54_glx_eggplanet"]
+titles = ["Egg Planet", "Egg Planet"]
+
+[[song]]
+tracks = ["sm4sh:A55_GLX_WindGarden", "ultimate:a55_glx_windgarden"]
+titles = ["Gusty Garden Galaxy", "Gusty Garden Galaxy"]
+
+[[song]]
+tracks = ["sm4sh:A56_GLX_SuperMarioGalaxy", "ultimate:a56_glx_supermariogalaxy"]
+titles = ["Super Mario Galaxy", "Super Mario Galaxy"]
+
+[[song]]
+tracks = ["sm4sh:A57_GLX2_SoraJima", "ultimate:a57_glx2_sorajima"]
+titles = ["Sky Station", "Sky Station"]
+
+[[song]]
+tracks = ["sm4sh:A58_GLX2_ShinGingaTeikoku", "ultimate:a58_glx2_shingingateikoku"]
+titles = ["Bowser's Galaxy Generator", "Bowser's Galaxy Generator"]
+
+[[song]]
+tracks = ["sm4sh:A59_GLX2_ShukumeiNoKessen", "ultimate:a59_glx2_shukumeinokessen"]
+titles = ["Fated Battle", "Fated Battle"]
+
+[[song]]
+tracks = ["sm4sh:A60_GLX2_ThemeofSMG2", "ultimate:a60_glx2_themeofsmg2"]
+titles = ["Theme of SMG2", "Theme of SMG2"]
+
+[[song]]
+tracks = ["sm4sh:A62_LM2_UrameshiYashiki", "ultimate:a62_lm2_urameshiyashiki"]
+titles = ["On the Hunt -Gloomy Manor Ver.- (Instru", "On the Hunt -Gloomy Manor Ver.- (Instru"]
+
+[[song]]
+tracks = ["sm4sh:A63_3DW_Field01", "ultimate:a63_3dw_field01"]
+titles = ["Super Bell Hill", "Super Bell Hill"]
+
+[[song]]
+tracks = ["sm4sh:A64_3DW_Finkoopa02", "ultimate:a64_3dw_finkoopa02"]
+titles = ["The Great Tower Showdown 2", "The Great Tower Showdown 2"]
+
+[[song]]
+tracks = ["sm4sh:A65_3DW_Milkyway", "ultimate:a65_3dw_milkyway"]
+titles = ["Champion Road", "Champion Road"]
+
+[[song]]
+tracks = ["sm4sh:A66a_SMB3_Chijyou_SMMLink", "ultimate:a66a_smb3_chijyou_smmlink"]
+titles = ["Ground Theme (Super Mario Bros. 3) (Sup", "Ground Theme - Super Mario series"]
+
+[[song]]
+tracks = ["sm4sh:A67_SM64_Slider", "ultimate:a67_sm64_slider"]
+titles = ["Slide", "Slide"]
+
+[[song]]
+tracks = ["sm4sh:A68_MUSA_Chijyou", "ultimate:a68_musa_chijyou"]
+titles = ["Ground Theme (Super Mario Bros. 2)", "Ground Theme - Super Mario Bros. 2"]
+
+[[song]]
+tracks = ["sm4sh:A69_SM64_MainTheme", "ultimate:a69_sm64_maintheme"]
+titles = ["Main Theme (Super Mario 64)", "Main Theme - Super Mario 64"]
+
+[[song]]
+tracks = ["sm4sh:A70_SMM_Title", "ultimate:a70_smm_title"]
+titles = ["Title (Super Mario Maker)", "Title Theme - Super Mario Maker"]
+
+[[song]]
+tracks = ["sm4sh:A71_SMB_Chijyou", "ultimate:a71_smb_chijyou"]
+titles = ["Ground Theme (Super Mario Bros.)", "Ground Theme - Super Mario Bros."]
+
+[[song]]
+tracks = ["sm4sh:A71a_SMB_Chijyou_SMMLink", "ultimate:a71a_smb_chijyou_smmlink"]
+titles = ["Ground Theme (Super Mario Bros.) (Super", "Ground Theme - Super Mario series"]
+
+[[song]]
+tracks = ["sm4sh:A72_WLD_Chijyou", "ultimate:a72_wld_chijyou"]
+titles = ["Ground Theme (Super Mario World)", "Ground Theme - Super Mario World"]
+
+[[song]]
+tracks = ["sm4sh:A72a_WLD_Chijyou_SMMLink", "ultimate:a72a_wld_chijyou_smmlink"]
+titles = ["Ground Theme (Super Mario World) (Super", "Ground Theme - Super Mario series"]
+
+[[song]]
+tracks = ["sm4sh:B11_RTN_ThrillGearFlight", "ultimate:b11_rtn_thrillgearflight"]
+titles = ["Gear Getaway", "Gear Getaway"]
+
+[[song]]
+tracks = ["sm4sh:B12_SPR_JungleLevel", "ultimate:b12_spr_junglelevel"]
+titles = ["Jungle Level Jazz Style", "Jungle Level Jazz Style (for 3DS / Wii"]
+
+[[song]]
+tracks = ["sm4sh:B13_RTN_DonkeyKongReturnes_CV", "ultimate:b13_rtn_donkeykongreturnes_cv"]
+titles = ["Donkey Kong Country Returns (Vocals)", "Donkey Kong Country Returns (Vocals)"]
+
+[[song]]
+tracks = ["sm4sh:B14_RTN_DonkeyKongReturnes", "ultimate:b14_rtn_donkeykongreturnes"]
+titles = ["Donkey Kong Country Returns", "Donkey Kong Country Returns"]
+
+[[song]]
+tracks = ["sm4sh:B15_RTN_BananaJungle", "ultimate:b15_rtn_bananajungle"]
+titles = ["Jungle Hijinxs", "Jungle Hijinxs"]
+
+[[song]]
+tracks = ["sm4sh:B16_RTN_MogryaNoKoujigenba", "ultimate:b16_rtn_mogryanokoujigenba"]
+titles = ["Mole Patrol", "Mole Patrol"]
+
+[[song]]
+tracks = ["sm4sh:B17_TFR_Mangroves", "ultimate:b17_tfr_mangroves"]
+titles = ["Mangrove Cove", "Mangrove Cove"]
+
+[[song]]
+tracks = ["sm4sh:B18_TFR_Theme03", "ultimate:b18_tfr_theme03"]
+titles = ["Swinger Flinger", "Swinger Flinger"]
+
+[[song]]
+tracks = ["sm4sh:B19_SPR_JungleLevel_Ethnic", "ultimate:b19_spr_junglelevel_ethnic"]
+titles = ["Jungle Level Tribal Style", "Jungle Level Tribal Style (for 3DS / Wi"]
+
+[[song]]
+tracks = ["sm4sh:BY01_BY_OneOfAKind", "ultimate:by01_by_oneofakind"]
+titles = ["One Of A Kind", "One Of A Kind"]
+
+[[song]]
+tracks = ["sm4sh:BY02_BY_RidersOfTheLight", "ultimate:by02_by_ridersofthelight"]
+titles = ["Riders Of The Light", "Riders Of The Light"]
+
+[[song]]
+tracks = ["sm4sh:BY03_BY_MysteriousDestiny", "ultimate:by03_by_mysteriousdestiny"]
+titles = ["Theme Of Bayonetta - Mysterious Destiny", "Theme Of Bayonetta - Mysterious Destiny"]
+
+[[song]]
+tracks = ["sm4sh:BY04_BY_LetsHitTheClimax", "ultimate:by04_by_letshittheclimax"]
+titles = ["Let's Hit The Climax!", "Let's Hit The Climax!"]
+
+[[song]]
+tracks = ["sm4sh:BY05_BY_RedandBlack", "ultimate:by05_by_redandblack"]
+titles = ["Red & Black", "Red & Black"]
+
+[[song]]
+tracks = ["sm4sh:BY06_BY_AfterBurnerClimaxMix", "ultimate:by06_by_afterburnerclimaxmix"]
+titles = ["After Burner (∞ Climax Mix)", "After Burner (∞ Climax Mix)"]
+
+[[song]]
+tracks = ["sm4sh:BY07_BY_TomoYo", "ultimate:by07_by_tomoyo"]
+titles = ["Friendship", "Friendship"]
+
+[[song]]
+tracks = ["sm4sh:BY08_BY_LetsDanceBoys", "ultimate:by08_by_letsdanceboys"]
+titles = ["Let's Dance, Boys!", "Let's Dance, Boys!"]
+
+[[song]]
+tracks = ["sm4sh:BY09_BY2_TheLegendofAesir", "ultimate:by09_by2_thelegendofaesir"]
+titles = ["The Legend Of Aesir", "The Legend Of Aesir"]
+
+[[song]]
+tracks = ["sm4sh:BY10_BY2_TomorrowIsMine", "ultimate:by10_by2_tomorrowismine"]
+titles = ["Tomorrow Is Mine (Bayonetta 2 Theme) (I", "Tomorrow Is Mine (Bayonetta 2 Theme) (I"]
+
+[[song]]
+tracks = ["sm4sh:BY11_BY2_TimeForTheClimax", "ultimate:by11_by2_timefortheclimax"]
+titles = ["Time For The Climax!", "Time For The Climax!"]
+
+[[song]]
+tracks = ["sm4sh:C20_ZLD_MainTheme_Chika", "ultimate:c20_zld_maintheme_chika"]
+titles = ["Main Theme / Underworld Theme", "Overworld & Underworld - The Legend of"]
+
+[[song]]
+tracks = ["sm4sh:C21_TRI_UraNoChijyou_UraDungeon", "ultimate:c21_tri_uranochijyou_uradungeon"]
+titles = ["Dark World / Dark World Dungeon", "Dark World (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:C22_TNO_GerudoNoTani", "ultimate:c22_tno_gerudonotani"]
+titles = ["Gerudo Valley", "Gerudo Valley"]
+
+[[song]]
+tracks = ["sm4sh:C23_DNK_TrainField2", "ultimate:c23_dnk_trainfield2"]
+titles = ["Full Steam Ahead (Spirit Tracks)", "Full Steam Ahead"]
+
+[[song]]
+tracks = ["sm4sh:C24_SWS_MegamiNoUta_Ghirahim", "ultimate:c24_sws_megaminouta_ghirahim"]
+titles = ["Ballad of the Goddess / Ghirahim's Them", "Ballad of the Goddess"]
+
+[[song]]
+tracks = ["sm4sh:C25_TNO_SariaNoUta", "ultimate:c25_tno_sarianouta"]
+titles = ["Saria's Song / Middle Boss Battle", "Saria's Song / Middle Boss Battle"]
+
+[[song]]
+tracks = ["sm4sh:C26_KZT_Oounabara_MenuSelect", "ultimate:c26_kzt_oounabara_menuselect"]
+titles = ["The Great Sea / Menu Select", "The Great Sea / Menu Select"]
+
+[[song]]
+tracks = ["sm4sh:C28_TNO_GerudoNoTani", "ultimate:c28_tno_gerudonotani"]
+titles = ["Gerudo Valley", "Gerudo Valley"]
+
+[[song]]
+tracks = ["sm4sh:C29_SWS_MegamiNoUta", "ultimate:c29_sws_megaminouta"]
+titles = ["Ballad of the Goddess", "Ballad of the Goddess"]
+
+[[song]]
+tracks = ["sm4sh:C30_TRI2_HyruleMainTheme", "ultimate:c30_tri2_hyrulemaintheme"]
+titles = ["Hyrule Main Theme", "Hyrule Main Theme"]
+
+[[song]]
+tracks = ["sm4sh:C31_TRI2_LoruleMainTheme", "ultimate:c31_tri2_lorulemaintheme"]
+titles = ["Lorule Main Theme", "Lorule Main Theme"]
+
+[[song]]
+tracks = ["sm4sh:C32_TRI2_YugaNoTheme", "ultimate:c32_tri2_yuganotheme"]
+titles = ["Yuga Battle (Hyrule Castle)", "Yuga Battle (Hyrule Castle)"]
+
+[[song]]
+tracks = ["sm4sh:C33_ZLD_Chijiyou", "ultimate:c33_zld_chijiyou"]
+titles = ["Overworld Theme (The Legend of Zelda)", "Overworld Theme - The Legend of Zelda"]
+
+[[song]]
+tracks = ["sm4sh:C34_TRI_OmoteNoChijiyou", "ultimate:c34_tri_omotenochijiyou"]
+titles = ["Overworld Theme (A Link to the Past)", "Overworld Theme - The Legend of Zelda:"]
+
+[[song]]
+tracks = ["sm4sh:C35_TNO_HyruleMainTheme", "ultimate:c35_tno_hyrulemaintheme"]
+titles = ["Hyrule Field Theme", "Hyrule Field Theme"]
+
+[[song]]
+tracks = ["sm4sh:C36_ZLD_Medley", "ultimate:c36_zld_medley"]
+titles = ["The Legend of Zelda Medley", "The Legend of Zelda Medley"]
+
+[[song]]
+tracks = ["sm4sh:CRS01_Menu", "ultimate:crs01_menu"]
+titles = ["Menu", "Menu - Super Smash Bros. for 3DS / Wii"]
+
+[[song]]
+tracks = ["sm4sh:CRS02_Senjyou", "ultimate:crs02_senjyou"]
+titles = ["Battlefield", "Battlefield - Super Smash Bros. for 3DS"]
+
+[[song]]
+tracks = ["sm4sh:CRS03_Shuuten", "ultimate:crs03_shuuten"]
+titles = ["Final Destination", "Final Destination - Super Smash Bros. f"]
+
+[[song]]
+tracks = ["sm4sh:CRS04_Kumite", "ultimate:crs04_kumite"]
+titles = ["Multi-Man Smash", "Multi-Man Smash"]
+
+[[song]]
+tracks = ["sm4sh:CRS05_MasterHand", "ultimate:crs05_masterhand"]
+titles = ["Master Hand", "Master Hand - Super Smash Bros. for 3DS"]
+
+[[song]]
+tracks = ["sm4sh:CRS06_MasterCore", "ultimate:crs06_mastercore"]
+titles = ["Master Core", "Master Core"]
+
+[[song]]
+tracks = ["sm4sh:CRS07_Online", "ultimate:crs07_online"]
+titles = ["Online Practice Stage", "Online Practice Stage - Super Smash Bro"]
+
+[[song]]
+tracks = ["sm4sh:CRS11_Simple_Result", "ultimate:crs11_simple_result"]
+titles = ["Classic: Results Screen", "Classic: Results Screen"]
+
+[[song]]
+tracks = ["sm4sh:CRS12_Simple_Result_Final", "ultimate:crs12_simple_result_final"]
+titles = ["Classic: Final Results", "Classic: Final Results"]
+
+[[song]]
+tracks = ["sm4sh:CRS13_Simple_Result_Failure", "ultimate:crs13_simple_result_failure"]
+titles = ["Classic: Fail", "Classic: Fail"]
+
+[[song]]
+tracks = ["sm4sh:CRS15_Rest", "ultimate:crs15_rest"]
+titles = ["All-Star Rest Area", "All-Star Rest Area - Super Smash Bros."]
+
+[[song]]
+tracks = ["sm4sh:CRS18_FigureMeikan", "ultimate:crs18_figuremeikan"]
+titles = ["Gallery/Hoard", "Gallery/Hoard"]
+
+[[song]]
+tracks = ["sm4sh:CRS19_FigureShop", "ultimate:crs19_figureshop"]
+titles = ["Trophy Shop", "Trophy Shop"]
+
+[[song]]
+tracks = ["sm4sh:CRS20_FigureRush", "ultimate:crs20_figurerush"]
+titles = ["Trophy Rush", "Trophy Rush"]
+
+[[song]]
+tracks = ["sm4sh:CRS21_Album", "ultimate:crs21_album"]
+titles = ["Replay/Album/Records", "Replay/Album/Records"]
+
+[[song]]
+tracks = ["sm4sh:CRS23_Asobikata", "ultimate:crs23_asobikata"]
+titles = ["How to Play", "How to Play - Super Smash Bros. Melee"]
+
+[[song]]
+tracks = ["sm4sh:CRS24_VS_Result", "ultimate:crs24_vs_result"]
+titles = ["Results Display Screen", "Results Screen - Super Smash Bros. for"]
+
+[[song]]
+tracks = ["sm4sh:CRS26_Shuuten_ver2", "ultimate:crs26_shuuten_ver2"]
+titles = ["Final Destination Ver. 2", "Final Destination Ver. 2"]
+
+[[song]]
+tracks = ["sm4sh:CRS27_MasterFortress01", "ultimate:crs27_masterfortress01"]
+titles = ["Master Fortress: First Wave", "Master Fortress: First Wave"]
+
+[[song]]
+tracks = ["sm4sh:CRS28_MasterFortress02", "ultimate:crs28_masterfortress02"]
+titles = ["Master Fortress: Second Wave", "Master Fortress: Second Wave"]
+
+[[song]]
+tracks = ["sm4sh:CRS31_World_Map", "ultimate:crs31_world_map"]
+titles = ["Smash Tour: Map", "Smash Tour: Map"]
+
+[[song]]
+tracks = ["sm4sh:CRS36_Tournament_Table", "ultimate:crs36_tournament_table"]
+titles = ["Events", "Events"]
+
+[[song]]
+tracks = ["sm4sh:CRS39_Order_MasterSide", "ultimate:crs39_order_masterside"]
+titles = ["Master Orders: Ticket Selection", "Master Orders: Ticket Selection"]
+
+[[song]]
+tracks = ["sm4sh:D01_MR_MainTheme", "ultimate:d01_mr_maintheme"]
+titles = ["Main Theme (Metroid)", "Brinstar (Brawl)"]
+
+[[song]]
+tracks = ["sm4sh:D11_MR_Title", "ultimate:d11_mr_title"]
+titles = ["Title (Metroid)", "Title Theme - Metroid"]
+
+[[song]]
+tracks = ["sm4sh:D12_MR_Dasshutu", "ultimate:d12_mr_dasshutu"]
+titles = ["Escape", "Escape"]
+
+[[song]]
+tracks = ["sm4sh:D13_PHT_PsychoBits", "ultimate:d13_pht_psychobits"]
+titles = ["Psycho Bits", "Psycho Bits"]
+
+[[song]]
+tracks = ["sm4sh:D14_OTM_YougangyoBattle", "ultimate:d14_otm_yougangyobattle"]
+titles = ["The Burning Lava Fish", "The Burning Lava Fish"]
+
+[[song]]
+tracks = ["sm4sh:D15_OTM_HanyouTojikomeBattle", "ultimate:d15_otm_hanyoutojikomebattle"]
+titles = ["Lockdown Battle Theme", "Lockdown Battle Theme"]
+
+[[song]]
+tracks = ["sm4sh:D16_OTM_RidleyBattle", "ultimate:d16_otm_ridleybattle"]
+titles = ["Nemesis Ridley", "Nemesis Ridley"]
+
+[[song]]
+tracks = ["sm4sh:E02_ILD_Athletic", "ultimate:e02_ild_athletic"]
+titles = ["Obstacle Course (Yoshi's Island)", "Obstacle Course - Yoshi's Island"]
+
+[[song]]
+tracks = ["sm4sh:E07_ILD_Stage1_1", "ultimate:e07_ild_stage1_1"]
+titles = ["Yoshi's Island", "Yoshi's Island (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:E08_KNY_KeitoNoYoshi", "ultimate:e08_kny_keitonoyoshi"]
+titles = ["Yoshi's Woolly World", "Main Theme - Yoshi's Woolly World"]
+
+[[song]]
+tracks = ["sm4sh:E09_NILD_MainTheme", "ultimate:e09_nild_maintheme"]
+titles = ["Main Theme (Yoshi's New Island)", "Main Theme - Yoshi's New Island"]
+
+[[song]]
+tracks = ["sm4sh:E10_NILD_Gypsy", "ultimate:e10_nild_gypsy"]
+titles = ["Bandit Valley (Yoshi's New Island)", "Bandit Valley"]
+
+[[song]]
+tracks = ["sm4sh:E11_WOL_YoshiWoolWorld", "ultimate:e11_wol_yoshiwoolworld"]
+titles = ["Yoshi's Woolly World", "Main Theme - Yoshi's Woolly World"]
+
+[[song]]
+tracks = ["sm4sh:F13_KBY_GreenGreens_ver2", "ultimate:f13_kby_greengreens_ver2"]
+titles = ["Green Greens Ver. 2", "Green Greens (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:F19_YIM_ButterBuilding", "ultimate:f19_yim_butterbuilding"]
+titles = ["Butter Building Ver. 2", "Butter Building (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:F20_SDX_DededeDaiouNoTheme", "ultimate:f20_sdx_dedededaiounotheme"]
+titles = ["King Dedede's Theme Ver. 2", "King Dedede's Theme (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:F21_SDX_DoukutsuDaiSakusen", "ultimate:f21_sdx_doukutsudaisakusen"]
+titles = ["The Great Cave Offensive", "The Great Cave Offensive"]
+
+[[song]]
+tracks = ["sm4sh:F22_KND_MoriShizenArea", "ultimate:f22_knd_morishizenarea"]
+titles = ["Forest/Nature Area", "Forest/Nature Area"]
+
+[[song]]
+tracks = ["sm4sh:F23_AIR_Vallerion", "ultimate:f23_air_vallerion"]
+titles = ["Celestial Valley", "Celestial Valley"]
+
+[[song]]
+tracks = ["sm4sh:F24_KBYW_BoukenNoHajimari", "ultimate:f24_kbyw_boukennohajimari"]
+titles = ["The Adventure Begins", "The Adventure Begins"]
+
+[[song]]
+tracks = ["sm4sh:F25_KBYW_MoriWoNukete", "ultimate:f25_kbyw_moriwonukete"]
+titles = ["Through the Forest", "Through the Forest"]
+
+[[song]]
+tracks = ["sm4sh:F26_TDX_FuyuuTairikuNoHanabatake", "ultimate:f26_tdx_fuyuutairikunohanabatake"]
+titles = ["Floral Fields", "Floral Fields"]
+
+[[song]]
+tracks = ["sm4sh:F27_AIR_MoriStage", "ultimate:f27_air_moristage"]
+titles = ["Forest Stage", "Forest Stage"]
+
+[[song]]
+tracks = ["sm4sh:F28_KBY64_PopStar", "ultimate:f28_kby64_popstar"]
+titles = ["Planet Popstar", "Planet Popstar"]
+
+[[song]]
+tracks = ["sm4sh:F29_TDX_TamashiiNoTatakai", "ultimate:f29_tdx_tamashiinotatakai"]
+titles = ["The World to Win", "The World to Win"]
+
+[[song]]
+tracks = ["sm4sh:F30_YIM_IceCreamIsland", "ultimate:f30_yim_icecreamisland"]
+titles = ["Ice Cream Island", "Ice Cream Island"]
+
+[[song]]
+tracks = ["sm4sh:FF01_FF7_TatakauMonotachi", "ultimate:ff01_ff7_tatakaumonotachi"]
+titles = ["Let the Battles Begin!", "Let the Battles Begin!"]
+
+[[song]]
+tracks = ["sm4sh:FF02_FF7_SaraniTatakauMonotachi", "ultimate:ff02_ff7_saranitatakaumonotachi"]
+titles = ["Fight On!", "Fight On!"]
+
+[[song]]
+tracks = ["sm4sh:G12_SFX64_StarWolf_SectorZ", "ultimate:g12_sfx64_starwolf_sectorz"]
+titles = ["Star Wolf's Theme / Sector Z", "Star Wolf's Theme / Sector Z (for 3DS /"]
+
+[[song]]
+tracks = ["sm4sh:G13_SFX64_CMD_Area6_Missle", "ultimate:g13_sfx64_cmd_area6_missle"]
+titles = ["Theme from Area 6 / Missile Slipstream", "Theme from Area 6 / Missile Slipstream"]
+
+[[song]]
+tracks = ["sm4sh:H11_BW_N_Medley", "ultimate:h11_bw_n_medley"]
+titles = ["N's Castle Medley", "N's Castle"]
+
+[[song]]
+tracks = ["sm4sh:H12_BW_Sentou_Zekrom_Reshiram", "ultimate:h12_bw_sentou_zekrom_reshiram"]
+titles = ["Battle! (Reshiram/Zekrom)", "Battle! (Reshiram/Zekrom)"]
+
+[[song]]
+tracks = ["sm4sh:H13_XY_Sentou_Trainer", "ultimate:h13_xy_sentou_trainer"]
+titles = ["Battle! (Trainer Battle) (Pokémon X /", "Battle! (Trainer Battle) - Pokémon X /"]
+
+[[song]]
+tracks = ["sm4sh:H16_DP_Sentou_Champion", "ultimate:h16_dp_sentou_champion"]
+titles = ["Battle! (Champion) / Champion Cynthia", "Battle! (Champion) / Champion Cynthia"]
+
+[[song]]
+tracks = ["sm4sh:H17_BW_10banDouro", "ultimate:h17_bw_10bandouro"]
+titles = ["Route 10", "Route 10 - Pokémon Black / Pokémon Wh"]
+
+[[song]]
+tracks = ["sm4sh:H18_B2W2_23banDouro", "ultimate:h18_b2w2_23bandouro"]
+titles = ["Route 23", "Route 23 - Pokémon Black 2 / Pokémon"]
+
+[[song]]
+tracks = ["sm4sh:H19_XY_VS_Flare", "ultimate:h19_xy_vs_flare"]
+titles = ["Battle! (Team Flare)", "Battle! (Team Flare)"]
+
+[[song]]
+tracks = ["sm4sh:H20_XY_Sentou_YaseiPokemon", "ultimate:h20_xy_sentou_yaseipokemon"]
+titles = ["Battle! (Wild Pokémon) (Pokémon X / P", "Battle! (Wild Pokémon) - Pokémon X /"]
+
+[[song]]
+tracks = ["sm4sh:H21_XY_ChampionRoad", "ultimate:h21_xy_championroad"]
+titles = ["Victory Road (Pokémon X / Pokémon Y)", "Victory Road - Pokémon X / Pokémon Y"]
+
+[[song]]
+tracks = ["sm4sh:H22_XY_Sentou_Champion", "ultimate:h22_xy_sentou_champion"]
+titles = ["Battle! (Champion) (Pokémon X / Pokém", "Battle! (Champion) - Pokémon X / Poké"]
+
+[[song]]
+tracks = ["sm4sh:I11_FZR_MuteCity", "ultimate:i11_fzr_mutecity"]
+titles = ["Mute City Ver. 3", "Mute City (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:I12_FZR_SFC_MuteCity", "ultimate:i12_fzr_sfc_mutecity"]
+titles = ["Mute City", "Mute City"]
+
+[[song]]
+tracks = ["sm4sh:I14_FZR_RedCanyon", "ultimate:i14_fzr_redcanyon"]
+titles = ["Red Canyon", "Red Canyon"]
+
+[[song]]
+tracks = ["sm4sh:J10_SEK_CrimeaArmySortie", "ultimate:j10_sek_crimeaarmysortie"]
+titles = ["Crimean Army Sortie", "Crimean Army Sortie"]
+
+[[song]]
+tracks = ["sm4sh:J14_KSI_I_I", "ultimate:j14_ksi_i_i"]
+titles = ["Id (Purpose)", "Id (Purpose)"]
+
+[[song]]
+tracks = ["sm4sh:J15_GDN_Tatakai1", "ultimate:j15_gdn_tatakai1"]
+titles = ["Fight 1 (Fire Emblem Gaiden)", "Fight 1 - Fire Emblem Gaiden"]
+
+[[song]]
+tracks = ["sm4sh:J16_MNN_DeaiNoTheme", "ultimate:j16_mnn_deainotheme"]
+titles = ["Meeting Theme Series Medley", "Meeting Theme Series Medley"]
+
+[[song]]
+tracks = ["sm4sh:J17_MNN_Singeki", "ultimate:j17_mnn_singeki"]
+titles = ["Fire Emblem: Mystery of the Emblem Medl", "Fire Emblem: Mystery of the Emblem Medl"]
+
+[[song]]
+tracks = ["sm4sh:J18_SSK_Tougijyou", "ultimate:j18_ssk_tougijyou"]
+titles = ["Coliseum Series Medley", "Coliseum Series Medley"]
+
+[[song]]
+tracks = ["sm4sh:J20_ANM_TyuugiTsukusan", "ultimate:j20_anm_tyuugitsukusan"]
+titles = ["The Devoted", "The Devoted"]
+
+[[song]]
+tracks = ["sm4sh:J21_ANM_KekkiNoToki", "ultimate:j21_anm_kekkinotoki"]
+titles = ["Time of Action", "Time of Action"]
+
+[[song]]
+tracks = ["sm4sh:J22_KSI_Shimei_Honoo", "ultimate:j22_ksi_shimei_honoo"]
+titles = ["Duty (Ablaze)", "Duty (Ablaze)"]
+
+[[song]]
+tracks = ["sm4sh:J23_KSI_Ensei_Honoo", "ultimate:j23_ksi_ensei_honoo"]
+titles = ["Conquest (Ablaze)", "Conquest (Ablaze)"]
+
+[[song]]
+tracks = ["sm4sh:J24_IF_HitoriOmou", "ultimate:j24_if_hitoriomou"]
+titles = ["Lost in Thoughts All Alone", "Lost in Thoughts All Alone (for 3DS / W"]
+
+[[song]]
+tracks = ["sm4sh:J25_IF_HitoriOmou", "ultimate:j25_if_hitoriomou"]
+titles = ["Lost in Thoughts All Alone (JP)", "Lost in Thoughts All Alone (JP)"]
+
+[[song]]
+tracks = ["sm4sh:J26_IF_LostinThoughtsAllAlone", "ultimate:j26_if_lostinthoughtsallalone"]
+titles = ["Lost in Thoughts All Alone", "Lost in Thoughts All Alone"]
+
+[[song]]
+tracks = ["sm4sh:K11_MTR_Magicant_EightMelodies", "ultimate:k11_mtr_magicant_eightmelodies"]
+titles = ["Magicant / Eight Melodies (Mother)", "Magicant (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:K12_MTR2_SmileAndTears", "ultimate:k12_mtr2_smileandtears"]
+titles = ["Smiles and Tears", "Smiles and Tears"]
+
+[[song]]
+tracks = ["sm4sh:K13_MTR2_OnettNoTheme", "ultimate:k13_mtr2_onettnotheme"]
+titles = ["Onett Theme / Winters Theme", "Onett Theme / Winters Theme"]
+
+[[song]]
+tracks = ["sm4sh:L09_PIK2_StageSelect", "ultimate:l09_pik2_stageselect"]
+titles = ["Stage Select (Pikmin 2)", "Stage Select - Pikmin 2"]
+
+[[song]]
+tracks = ["sm4sh:L10_PIK3_MissionMode", "ultimate:l10_pik3_missionmode"]
+titles = ["Mission Mode", "Mission Mode - Pikmin 3"]
+
+[[song]]
+tracks = ["sm4sh:L11_PIK3_SaikaiNoHanazono", "ultimate:l11_pik3_saikainohanazono"]
+titles = ["Garden of Hope", "Garden of Hope"]
+
+[[song]]
+tracks = ["sm4sh:M19_SMW_AshreyNoTheme", "ultimate:m19_smw_ashreynotheme"]
+titles = ["Ashley's Song Ver. 2", "Ashley's Song (JP) (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:M20_WLS_1_1_1_Iseki", "ultimate:m20_wls_1_1_1_iseki"]
+titles = ["Ruins (Wario Land: Shake It!)", "Ruins - Wario Land: Shake It!"]
+
+[[song]]
+tracks = ["sm4sh:M21a_GAW_Gamer_Normal", "ultimate:m21a_gaw_gamer_normal"]
+titles = ["Gamer", "Gamer"]
+
+[[song]]
+tracks = ["sm4sh:M21b_GAW_Gamer_Mom", "ultimate:m21b_gaw_gamer_mom"]
+titles = ["Gamer", "Gamer"]
+
+[[song]]
+tracks = ["sm4sh:N13_TBD_KotobukiLand_Medley", "ultimate:n13_tbd_kotobukiland_medley"]
+titles = ["Tortimer Island Medley", "Tortimer Island Medley"]
+
+[[song]]
+tracks = ["sm4sh:N14_TBD_KappeiNoUta", "ultimate:n14_tbd_kappeinouta"]
+titles = ["Kapp'n's Song", "Kapp'n's Song"]
+
+[[song]]
+tracks = ["sm4sh:N15_MHI_Town_Main", "ultimate:n15_mhi_town_main"]
+titles = ["Plaza / Title (Animal Crossing: City Fo", "Plaza / Title Theme - Animal Crossing:"]
+
+[[song]]
+tracks = ["sm4sh:N16_TBD_Feild19Ji_Hare", "ultimate:n16_tbd_feild19ji_hare"]
+titles = ["Outdoors at 7 p.m. (Sunny) / Main Stree", "Outdoors at 7 p.m. (Sunny) / Main Stree"]
+
+[[song]]
+tracks = ["sm4sh:N17_TBD_Tour", "ultimate:n17_tbd_tour"]
+titles = ["Tour", "Tour - Animal Crossing: New Leaf"]
+
+[[song]]
+tracks = ["sm4sh:N18_TBD_KekeIdol", "ultimate:n18_tbd_kekeidol"]
+titles = ["Bubblegum K.K.", "Bubblegum K.K."]
+
+[[song]]
+tracks = ["sm4sh:P05_SHS_SyokikaBakudanNoKyoufu", "ultimate:p05_shs_syokikabakudannokyoufu"]
+titles = ["Wrath of the Reset Bomb", "Wrath of the Reset Bomb"]
+
+[[song]]
+tracks = ["sm4sh:P06_SHS_SeizokuSen", "ultimate:p06_shs_seizokusen"]
+titles = ["In the Space-Pirate Ship", "In the Space-Pirate Ship"]
+
+[[song]]
+tracks = ["sm4sh:P07_SHS_BossSen1", "ultimate:p07_shs_bosssen1"]
+titles = ["Boss Fight 1 (Kid Icarus: Uprising)", "Boss Fight 1 - Kid Icarus: Uprising"]
+
+[[song]]
+tracks = ["sm4sh:P09_SHS_BlackPitNoTheme", "ultimate:p09_shs_blackpitnotheme"]
+titles = ["Dark Pit's Theme", "Dark Pit's Theme"]
+
+[[song]]
+tracks = ["sm4sh:P11_SHS_GingaNoSeiiki", "ultimate:p11_shs_ginganoseiiki"]
+titles = ["Lightning Chariot Base", "Lightning Chariot Base"]
+
+[[song]]
+tracks = ["sm4sh:P12_SHS_HoukaiEngeland", "ultimate:p12_shs_houkaiengeland"]
+titles = ["Destroyed Skyworld", "Destroyed Skyworld"]
+
+[[song]]
+tracks = ["sm4sh:P13_SHS_MagnaNoTheme", "ultimate:p13_shs_magnanotheme"]
+titles = ["Magnus's Theme", "Magnus's Theme"]
+
+[[song]]
+tracks = ["sm4sh:P15_SHS_HadesNoTheme", "ultimate:p15_shs_hadesnotheme"]
+titles = ["Hades's Infernal Theme", "Hades's Infernal Theme"]
+
+[[song]]
+tracks = ["sm4sh:P16_SHS_RaiunNoTeien", "ultimate:p16_shs_raiunnoteien"]
+titles = ["Thunder Cloud Temple", "Thunder Cloud Temple"]
+
+[[song]]
+tracks = ["sm4sh:Q01_FC_FamicomMedley", "ultimate:q01_fc_famicommedley"]
+titles = ["Famicom Medley", "Famicom Medley"]
+
+[[song]]
+tracks = ["sm4sh:Q15_BFT_Medley", "ultimate:q15_bft_medley"]
+titles = ["Balloon Fight Medley", "Balloon Fight Medley"]
+
+[[song]]
+tracks = ["sm4sh:Q16_BFT_BalloonTrip", "ultimate:q16_bft_balloontrip"]
+titles = ["Balloon Trip", "Balloon Trip (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:Q17_NMJ_Medley", "ultimate:q17_nmj_medley"]
+titles = ["The Mysterious Murasame Castle Medley", "The Mysterious Murasame Castle Medley"]
+
+[[song]]
+tracks = ["sm4sh:Q18_PO_Running_CountDown", "ultimate:q18_po_running_countdown"]
+titles = ["Jogging/Countdown", "Jogging / Countdown"]
+
+[[song]]
+tracks = ["sm4sh:Q19_DKH_Title", "ultimate:q19_dkh_title"]
+titles = ["Duck Hunt Medley", "Duck Hunt Medley (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:Q20_WCR_GameStart", "ultimate:q20_wcr_gamestart"]
+titles = ["Wrecking Crew Medley", "Wrecking Crew Medley (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:Q21_MPO_ShiaiTyuu", "ultimate:q21_mpo_shiaityuu"]
+titles = ["Minor Circuit", "Minor Circuit"]
+
+[[song]]
+tracks = ["sm4sh:Q22_PW_LightPlane", "ultimate:q22_pw_lightplane"]
+titles = ["Light Plane", "Light Plane (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:Q23_PW_LightPlane_ver2", "ultimate:q23_pw_lightplane_ver2"]
+titles = ["Light Plane (Vocal Mix)", "Light Plane (Vocal Mix) (for 3DS / Wii"]
+
+[[song]]
+tracks = ["sm4sh:Q24_WCR_BgmA", "ultimate:q24_wcr_bgma"]
+titles = ["Wrecking Crew Retro Medley", "Wrecking Crew Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:Q26_PW_LightPlane", "ultimate:q26_pw_lightplane"]
+titles = ["Light Plane", "Light Plane"]
+
+[[song]]
+tracks = ["sm4sh:R11_SPC_WiiShopingChannel", "ultimate:r11_spc_wiishopingchannel"]
+titles = ["Wii Shop Channel", "Wii Shop Channel"]
+
+[[song]]
+tracks = ["sm4sh:R18_NTD_Shower", "ultimate:r18_ntd_shower"]
+titles = ["Bathtime Theme", "Bathtime Theme (for 3DS / Wii U)"]
+
+[[song]]
+tracks = ["sm4sh:R19_NTD_Shower_ver2", "ultimate:r19_ntd_shower_ver2"]
+titles = ["Bathtime Theme (Vocal Mix)", "Bathtime Theme (Vocal Mix) (for 3DS / W"]
+
+[[song]]
+tracks = ["sm4sh:R20_NGC_NigaoeHiroba", "ultimate:r20_ngc_nigaoehiroba"]
+titles = ["Mii Plaza", "Mii Plaza"]
+
+[[song]]
+tracks = ["sm4sh:R21_WPO_MinorCircuit", "ultimate:r21_wpo_minorcircuit"]
+titles = ["Minor Circuit", "Minor Circuit"]
+
+[[song]]
+tracks = ["sm4sh:R22_TDCS_TomodachiCollection", "ultimate:r22_tdcs_tomodachicollection"]
+titles = ["Tomodachi Life", "Afternoon on the Island (for 3DS / Wii"]
+
+[[song]]
+tracks = ["sm4sh:R23_XBD_GaurHeigen", "ultimate:r23_xbd_gaurheigen"]
+titles = ["Gaur Plain", "Gaur Plain"]
+
+[[song]]
+tracks = ["sm4sh:R24_XBD_NawoKansuruMonotachi", "ultimate:r24_xbd_nawokansurumonotachi"]
+titles = ["You Will Know Our Names", "You Will Know Our Names"]
+
+[[song]]
+tracks = ["sm4sh:R25_XBD_KiNoRitsudou", "ultimate:r25_xbd_kinoritsudou"]
+titles = ["Mechanical Rhythm", "Mechanical Rhythm"]
+
+[[song]]
+tracks = ["sm4sh:R26_SCD2_SekaiWoSukueYuushayo", "ultimate:r26_scd2_sekaiwosukueyuushayo"]
+titles = ["Save the World, Heroes!", "Save the World, Heroes!"]
+
+[[song]]
+tracks = ["sm4sh:R27_SCD2_YamiNoOu", "ultimate:r27_scd2_yaminoou"]
+titles = ["Dark Lord", "Dark Lord"]
+
+[[song]]
+tracks = ["sm4sh:R28_WFT_HoopDance", "ultimate:r28_wft_hoopdance"]
+titles = ["Super Hoop", "Super Hoop"]
+
+[[song]]
+tracks = ["sm4sh:R29_WFTP_AthleticMii", "ultimate:r29_wftp_athleticmii"]
+titles = ["Wii Fit Plus Medley", "Wii Fit Plus Medley"]
+
+[[song]]
+tracks = ["sm4sh:R30_WFTP_Skebo_FreeMode", "ultimate:r30_wftp_skebo_freemode"]
+titles = ["Skateboard Arena (Free Mode)", "Skateboard Arena (Free Mode)"]
+
+[[song]]
+tracks = ["sm4sh:R31_WSP_Title", "ultimate:r31_wsp_title"]
+titles = ["Wii Sports Series Medley", "Wii Sports Series Medley"]
+
+[[song]]
+tracks = ["sm4sh:R32_WSR_Title", "ultimate:r32_wsr_title"]
+titles = ["Wii Sports Resort", "Wii Sports Resort"]
+
+[[song]]
+tracks = ["sm4sh:R33_WSR_Title_ver2", "ultimate:r33_wsr_title_ver2"]
+titles = ["Wii Sports Resort Ver. 2", "Wii Sports Resort Ver. 2"]
+
+[[song]]
+tracks = ["sm4sh:R34_BT2_TheValedictoryElegy", "ultimate:r34_bt2_thevaledictoryelegy"]
+titles = ["The valedictory elegy", "The Valedictory Elegy"]
+
+[[song]]
+tracks = ["sm4sh:R35_HNE_BattleAreaA_Greecce", "ultimate:r35_hne_battleareaa_greecce"]
+titles = ["Glory of Heracles", "Glory of Heracles"]
+
+[[song]]
+tracks = ["sm4sh:R36_XBD_ArrangeMedley", "ultimate:r36_xbd_arrangemedley"]
+titles = ["Xenoblade Chronicles Medley", "Xenoblade Chronicles Medley"]
+
+[[song]]
+tracks = ["sm4sh:R37_HSZ_Boss1", "ultimate:r37_hsz_boss1"]
+titles = ["Boss 1 (Sakura Samurai: Art of the Swor", "Boss 1 - Sakura Samurai: Art of the Swo"]
+
+[[song]]
+tracks = ["sm4sh:R38_IKI_MainTheme", "ultimate:r38_iki_maintheme"]
+titles = ["Freakyforms: Your Creations, Alive! Med", "Freakyforms: Your Creations, Alive! Med"]
+
+[[song]]
+tracks = ["sm4sh:R39_PWR_Hikouki", "ultimate:r39_pwr_hikouki"]
+titles = ["Turbo Jet", "Turbo Jet"]
+
+[[song]]
+tracks = ["sm4sh:R40_PWR_HangGlider", "ultimate:r40_pwr_hangglider"]
+titles = ["Pedal Glider", "Pedal Glider"]
+
+[[song]]
+tracks = ["sm4sh:R41_CCT_Opening", "ultimate:r41_cct_opening"]
+titles = ["Culdcept", "Culdcept"]
+
+[[song]]
+tracks = ["sm4sh:R42_NLD_Title", "ultimate:r42_nld_title"]
+titles = ["Nintendo Land Medley", "Nintendo Land Medley"]
+
+[[song]]
+tracks = ["sm4sh:R43_WGF_Title", "ultimate:r43_wgf_title"]
+titles = ["Style Savvy: Trendsetters", "Style Savvy: Trendsetters"]
+
+[[song]]
+tracks = ["sm4sh:R44_WFT_RhythmBoxing", "ultimate:r44_wft_rhythmboxing"]
+titles = ["Rhythm Boxing", "Rhythm Boxing"]
+
+[[song]]
+tracks = ["sm4sh:R45_WFTP_SegwayChallange_Tyuukyuu", "ultimate:r45_wftp_segwaychallange_tyuukyuu"]
+titles = ["Mischievous Mole-way", "Mischievous Mole-way"]
+
+[[song]]
+tracks = ["sm4sh:R46_WFTU_Luge", "ultimate:r46_wftu_luge"]
+titles = ["Core Luge", "Core Luge"]
+
+[[song]]
+tracks = ["sm4sh:R47_WPTU_Theme_1", "ultimate:r47_wptu_theme_1"]
+titles = ["Final Results (Wii Party U)", "Final Results - Wii Party U"]
+
+[[song]]
+tracks = ["sm4sh:R48_WSR_Title", "ultimate:r48_wsr_title"]
+titles = ["Title Theme (Wii Sports Resort)", "Title Theme - Wii Sports Resort"]
+
+[[song]]
+tracks = ["sm4sh:R49_MOTTO_Menu", "ultimate:r49_motto_menu"]
+titles = ["Menu (Brain Age 2: More Training in Min", "Menu - Brain Age 2: More Training in Mi"]
+
+[[song]]
+tracks = ["sm4sh:R50_SBG_BosskyuuMonsterBattle", "ultimate:r50_sbg_bosskyuumonsterbattle"]
+titles = ["Attack (Soma Bringer)", "Attack - Soma Bringer"]
+
+[[song]]
+tracks = ["sm4sh:R51_CAP_MacNoUta", "ultimate:r51_cap_macnouta"]
+titles = ["Tomorrow's Passion", "Tomorrow's Passion"]
+
+[[song]]
+tracks = ["sm4sh:R52_BBDX_Performance", "ultimate:r52_bbdx_performance"]
+titles = ["PERFORMANCE", "PERFORMANCE"]
+
+[[song]]
+tracks = ["sm4sh:R53_PO_SplashScreen", "ultimate:r53_po_splashscreen"]
+titles = ["Title (Punch-Out!!)", "Title Theme - Punch-Out!! (Wii)"]
+
+[[song]]
+tracks = ["sm4sh:R54_PO_WorldCircuitFight", "ultimate:r54_po_worldcircuitfight"]
+titles = ["World Circuit Theme", "World Circuit Theme"]
+
+[[song]]
+tracks = ["sm4sh:R55_XBD_TekiTonoTaiji", "ultimate:r55_xbd_tekitonotaiji"]
+titles = ["Engage the Enemy", "Engage the Enemy"]
+
+[[song]]
+tracks = ["sm4sh:R56_XBD_Sentou", "ultimate:r56_xbd_sentou"]
+titles = ["Time to Fight!", "Time to Fight! - Xenoblade Chronicles"]
+
+[[song]]
+tracks = ["sm4sh:R57_XBD_GaurHeigen_Yoru", "ultimate:r57_xbd_gaurheigen_yoru"]
+titles = ["Gaur Plain (Night)", "Gaur Plain (Night)"]
+
+[[song]]
+tracks = ["sm4sh:R58_XBD_YukuteWoHabamuMono", "ultimate:r58_xbd_yukutewohabamumono"]
+titles = ["An Obstacle in Our Path", "An Obstacle in Our Path - Xenoblade Chr"]
+
+[[song]]
+tracks = ["sm4sh:R59_XRT_TunnelNormal", "ultimate:r59_xrt_tunnelnormal"]
+titles = ["Tunnel Theme (X-Scape)", "Tunnel Theme - X-Scape"]
+
+[[song]]
+tracks = ["sm4sh:R60_ONT_WorldMap", "ultimate:r60_ont_worldmap"]
+titles = ["Weyard", "Weyard"]
+
+[[song]]
+tracks = ["sm4sh:R61_EGK_Swan_Lesson", "ultimate:r61_egk_swan_lesson"]
+titles = ["Swan Lesson", "Swan Lesson"]
+
+[[song]]
+tracks = ["sm4sh:R63_ARG_DragonNoTatakai", "ultimate:r63_arg_dragonnotatakai"]
+titles = ["Dragon Battle", "Dragon Battle"]
+
+[[song]]
+tracks = ["sm4sh:R64_NLD_Title", "ultimate:r64_nld_title"]
+titles = ["Title Theme (Nintendo Land)", "Title Theme - Nintendo Land"]
+
+[[song]]
+tracks = ["sm4sh:R65_WGF_FashonShow", "ultimate:r65_wgf_fashonshow"]
+titles = ["Pop Fashion Show", "Pop Fashion Show"]
+
+[[song]]
+tracks = ["sm4sh:R66_RLW_Move2", "ultimate:r66_rlw_move2"]
+titles = ["Dillon's Rolling Western: The Last Rang", "Dillon's Rolling Western: The Last Rang"]
+
+[[song]]
+tracks = ["sm4sh:R67_RMX_Remix2_Title", "ultimate:r67_rmx_remix2_title"]
+titles = ["Title Theme (NES Remix 2)", "Title Theme - NES Remix 2"]
+
+[[song]]
+tracks = ["sm4sh:R68_101_RollOutWonderful100", "ultimate:r68_101_rolloutwonderful100"]
+titles = ["ST01: Roll Out, Wonderful 100!", "ST01: Roll Out, Wonderful 100!"]
+
+[[song]]
+tracks = ["sm4sh:R69_101_JerginghaPlanetDestructionForm", "ultimate:r69_101_jerginghaplanetdestructionform"]
+titles = ["Jergingha - Planet Destruction Form", "Jergingha - Planet Destruction Form"]
+
+[[song]]
+tracks = ["sm4sh:R70_RTG_BlueBirds", "ultimate:r70_rtg_bluebirds"]
+titles = ["Blue Birds", "Blue Birds"]
+
+[[song]]
+tracks = ["sm4sh:R71_MRT_SaruDokei", "ultimate:r71_mrt_sarudokei"]
+titles = ["Monkey Watch", "Monkey Watch"]
+
+[[song]]
+tracks = ["sm4sh:S01_RM2_Medley", "ultimate:s01_rm2_medley"]
+titles = ["Mega Man 2 Medley", "Mega Man 2 Medley"]
+
+[[song]]
+tracks = ["sm4sh:S02_RM2_AirMan_Stage", "ultimate:s02_rm2_airman_stage"]
+titles = ["Air Man Stage", "Air Man Stage"]
+
+[[song]]
+tracks = ["sm4sh:S03_RM3_SparkMan_Stage", "ultimate:s03_rm3_sparkman_stage"]
+titles = ["Spark Man Stage", "Spark Man Stage"]
+
+[[song]]
+tracks = ["sm4sh:S04_RM2_OriginalMedley", "ultimate:s04_rm2_originalmedley"]
+titles = ["Mega Man 2 Retro Medley", "Mega Man 2 Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:S05_RM_CutMan_Stage", "ultimate:s05_rm_cutman_stage"]
+titles = ["Cut Man Stage", "Cut Man Stage"]
+
+[[song]]
+tracks = ["sm4sh:S06_RM2_QuickMan_Stage", "ultimate:s06_rm2_quickman_stage"]
+titles = ["Quick Man Stage", "Quick Man Stage"]
+
+[[song]]
+tracks = ["sm4sh:S07_RM3_ShadowMan_Stage", "ultimate:s07_rm3_shadowman_stage"]
+titles = ["Shadow Man Stage", "Shadow Man Stage"]
+
+[[song]]
+tracks = ["sm4sh:S08_RM_OriginalMedley", "ultimate:s08_rm_originalmedley"]
+titles = ["Mega Man Retro Medley", "Mega Man Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:S09_RM3_OriginalMedley", "ultimate:s09_rm3_originalmedley"]
+titles = ["Mega Man 3 Retro Medley", "Mega Man 3 Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:S10_RM4_6_OriginalMedley", "ultimate:s10_rm4_6_originalmedley"]
+titles = ["Mega Man 4-6 Retro Medley", "Mega Man 4-6 Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:SEQ_item_Goldenhammer", "ultimate:seq_item_goldenhammer"]
+titles = ["", ""]
+
+[[song]]
+tracks = ["sm4sh:SEQ_item_Superstar", "ultimate:seq_item_superstar"]
+titles = ["", ""]
+
+[[song]]
+tracks = ["sm4sh:SF01a_SF2_Ryu", "ultimate:sf01a_sf2_ryu"]
+titles = ["Ryu Stage Type A", "Ryu Stage Type A"]
+
+[[song]]
+tracks = ["sm4sh:SF01b_SF2_Ryu_Pinch", "ultimate:sf01b_sf2_ryu_pinch"]
+titles = ["Ryu Stage Type A", "Ryu Stage Type A"]
+
+[[song]]
+tracks = ["sm4sh:SF02a_SF2_Ryu_2", "ultimate:sf02a_sf2_ryu_2"]
+titles = ["Ryu Stage Type B", "Ryu Stage Type B"]
+
+[[song]]
+tracks = ["sm4sh:SF02b_SF2_Ryu_2_Pinch", "ultimate:sf02b_sf2_ryu_2_pinch"]
+titles = ["Ryu Stage Type B", "Ryu Stage Type B"]
+
+[[song]]
+tracks = ["sm4sh:SF03a_SF2_Ken", "ultimate:sf03a_sf2_ken"]
+titles = ["Ken Stage Type A", "Ken Stage Type A"]
+
+[[song]]
+tracks = ["sm4sh:SF03b_SF2_Ken_Pinch", "ultimate:sf03b_sf2_ken_pinch"]
+titles = ["Ken Stage Type A", "Ken Stage Type A"]
+
+[[song]]
+tracks = ["sm4sh:SF04a_SF2_Ken_2", "ultimate:sf04a_sf2_ken_2"]
+titles = ["Ken Stage Type B", "Ken Stage Type B"]
+
+[[song]]
+tracks = ["sm4sh:SF04b_SF2_Ken_2_Pinch", "ultimate:sf04b_sf2_ken_2_pinch"]
+titles = ["Ken Stage Type B", "Ken Stage Type B"]
+
+[[song]]
+tracks = ["sm4sh:SF05_SF2_RyuStage", "ultimate:sf05_sf2_ryustage"]
+titles = ["Ryu Stage", "Ryu Stage"]
+
+[[song]]
+tracks = ["sm4sh:SF06_SF2_KenStage", "ultimate:sf06_sf2_kenstage"]
+titles = ["Ken Stage", "Ken Stage"]
+
+[[song]]
+tracks = ["sm4sh:T06_SPR_KongoJungle", "ultimate:t06_spr_kongojungle"]
+titles = ["Kongo Jungle", "Jungle Level (64)"]
+
+[[song]]
+tracks = ["sm4sh:T07_SB_StaffRoll", "ultimate:t07_sb_staffroll"]
+titles = ["Credits (Smash Bros.): Ver. 2", "Credits - Super Smash Bros. (for 3DS /"]
+
+[[song]]
+tracks = ["sm4sh:T08_SB_YoshiIsland", "ultimate:t08_sb_yoshiisland"]
+titles = ["Yoshi's Story", "Yoshi's Story (64)"]
+
+[[song]]
+tracks = ["sm4sh:T09_SDX_PupupuLand", "ultimate:t09_sdx_pupupuland"]
+titles = ["Dream Land", "Gourmet Race (64)"]
+
+[[song]]
+tracks = ["sm4sh:T10_SMB_PeachJyouJoku", "ultimate:t10_smb_peachjyoujoku"]
+titles = ["Peach's Castle Stage", "Ground Theme - Super Mario Bros. (64)"]
+
+[[song]]
+tracks = ["sm4sh:T11_ZLD_HyruleJiyou", "ultimate:t11_zld_hyrulejiyou"]
+titles = ["Hyrule Castle Stage", "Overworld Theme - The Legend of Zelda ("]
+
+[[song]]
+tracks = ["sm4sh:U14_SADV2_EscapeFromTheCity", "ultimate:u14_sadv2_escapefromthecity"]
+titles = ["Escape from the City", "Escape from the City"]
+
+[[song]]
+tracks = ["sm4sh:U15_SBLK_KnightOfTheWind", "ultimate:u15_sblk_knightofthewind"]
+titles = ["Knight of the Wind", "Knight of the Wind"]
+
+[[song]]
+tracks = ["sm4sh:U16_SCLR_ReachForTheStars", "ultimate:u16_sclr_reachforthestars"]
+titles = ["Reach for the Stars", "Reach for the Stars"]
+
+[[song]]
+tracks = ["sm4sh:U17_SGEN_RooftopRun", "ultimate:u17_sgen_rooftoprun"]
+titles = ["Rooftop Run", "Rooftop Run"]
+
+[[song]]
+tracks = ["sm4sh:U18_SLST_WonderWorld", "ultimate:u18_slst_wonderworld"]
+titles = ["Wonder World", "Wonder World"]
+
+[[song]]
+tracks = ["sm4sh:U19_SLST_WindyHill_Zone1", "ultimate:u19_slst_windyhill_zone1"]
+titles = ["Windy Hill - Zone 1", "Windy Hill - Zone 1"]
+
+[[song]]
+tracks = ["sm4sh:V02_PAC_PacMan_ClubMix", "ultimate:v02_pac_pacman_clubmix"]
+titles = ["PAC-MAN (Club Mix)", "PAC-MAN (Club Mix)"]
+
+[[song]]
+tracks = ["sm4sh:V03_MNA_PacMansPark_BlockTown", "ultimate:v03_mna_pacmanspark_blocktown"]
+titles = ["PAC-MAN'S PARK / BLOCK TOWN", "PAC-MAN'S PARK / BLOCK TOWN"]
+
+[[song]]
+tracks = ["sm4sh:V04_LBL_LibbleLabble_Medley", "ultimate:v04_lbl_libblelabble_medley"]
+titles = ["Libble Rabble Retro Medley", "Libble Rabble Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:V05_MCR_MetroCross_Medley", "ultimate:v05_mcr_metrocross_medley"]
+titles = ["Metro-Cross Retro Medley", "Metro-Cross Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:V06_NMC_80sMedley1", "ultimate:v06_nmc_80smedley1"]
+titles = ["Namco Arcade '80s Retro Medley 1", "Namco Arcade '80s Retro Medley 1"]
+
+[[song]]
+tracks = ["sm4sh:V07_NMC_80sMedley2", "ultimate:v07_nmc_80smedley2"]
+titles = ["Namco Arcade '80s Retro Medley 2", "Namco Arcade '80s Retro Medley 2"]
+
+[[song]]
+tracks = ["sm4sh:V08_SKD_SkyKid_Medley", "ultimate:v08_skd_skykid_medley"]
+titles = ["Sky Kid Retro Medley", "Sky Kid Retro Medley"]
+
+[[song]]
+tracks = ["sm4sh:W15_SMB3_SuperMario3", "ultimate:w15_smb3_supermario3"]
+titles = ["Ground Theme (Super Mario Bros. 3)", "Ground Theme - Super Mario Bros. 3 (Mel"]
+
+[[song]]
+tracks = ["sm4sh:W19_MTR_Pollyanna", "ultimate:w19_mtr_pollyanna"]
+titles = ["Pollyanna (I Believe in You)", "Pollyanna (I Believe in You)"]
+
+[[song]]
+tracks = ["sm4sh:W26_DK64_MonkyRap", "ultimate:w26_dk64_monkyrap"]
+titles = ["DK Rap", "DK Rap"]
+
+[[song]]
+tracks = ["sm4sh:W27_MR_Brinstar", "ultimate:w27_mr_brinstar"]
+titles = ["Brinstar", "Brinstar (Melee)"]
+
+[[song]]
+tracks = ["sm4sh:W34_SBDX_Menu", "ultimate:w34_sbdx_menu"]
+titles = ["Menu (Melee)", "Menu - Super Smash Bros. Melee (Brawl)"]
+
+[[song]]
+tracks = ["sm4sh:W35_SBDX_Menu_ver2", "ultimate:w35_sbdx_menu_ver2"]
+titles = ["Menu (Melee): Ver. 2", "Battlefield - Super Smash Bros. Melee ("]
+
+[[song]]
+tracks = ["sm4sh:W41_SBDX_FigureMeikan", "ultimate:w41_sbdx_figuremeikan"]
+titles = ["Trophies (Melee)", "Trophies"]
+
+[[song]]
+tracks = ["sm4sh:Z84_J_Orekyoku_SMM_Chijyou_Link", "ultimate:z84_j_orekyoku_smm_chijyou_link"]
+titles = ["Style Switch: Ground Theme", "Ground Theme - Super Mario series"]
+
+[[song]]
+tracks = ["sm4sh:Z85_F_Cloud", "ultimate:z85_f_cloud"]
+titles = ["Victory fanfare (Cloud)", "Victory fanfare (Cloud)"]
+
+[[song]]
+tracks = ["melee:inis2_01"]
+titles = ["Mushroom Kingdom (Alt)"]
+
+[[song]]
+tracks = ["brawl:B10"]
+titles = ["DK Jungle 1 Theme (Barrel Blast)"]
+
+[[song]]
+tracks = ["brawl:D01"]
+titles = ["Main Theme (Metroid)"]
+
+[[song]]
+tracks = ["brawl:L04"]
+titles = ["Ai no Uta"]
+
+[[song]]
+tracks = ["brawl:S02"]
+titles = ["Encounter"]
+
+[[song]]
+tracks = ["brawl:S03"]
+titles = ["Theme of Tara"]
+
+[[song]]
+tracks = ["brawl:S07"]
+titles = ["Cavern"]
+
+[[song]]
+tracks = ["brawl:S08"]
+titles = ["Battle in the Base"]
+
+[[song]]
+tracks = ["brawl:T02"]
+titles = ["Menu (Super Smash Bros. Melee)"]
+
+[[song]]
+tracks = ["brawl:T03"]
+titles = ["Opening (Super Smash Bros. Melee)"]
+
+[[song]]
+tracks = ["brawl:R11"]
+titles = ["Wii Shop Channel"]
+
+[[song]]
+tracks = ["ultimate:a78_smo_jumpupsuperstar"]
+titles = ["Jump Up, Super Star!"]
+
+[[song]]
+tracks = ["ultimate:aa08_malpmm_attackendrun"]
+titles = ["Attack and Run!"]
+
+[[song]]
+tracks = ["ultimate:aa17_mkt8d_excitebike"]
+titles = ["Excitebike - Mario Kart 8"]
+
+[[song]]
+tracks = ["ultimate:aa19_mkt8d_tsurutsurutwister"]
+titles = ["Ice Ice Outpost"]
+
+[[song]]
+tracks = ["ultimate:ad04_dc2_bloodytears"]
+titles = ["Bloody Tears / Monster Dance"]
+
+[[song]]
+tracks = ["ultimate:ad24_hd_yamiyonogekitotsu"]
+titles = ["Crash in the Dark Night"]
+
+[[song]]
+tracks = ["ultimate:ad29_hd_hikyounokikoushi"]
+titles = ["The Tragic Prince"]
+
+[[song]]
+tracks = ["ultimate:ad38_ju_vampirekiller"]
+titles = ["Vampire Killer"]
+
+[[song]]
+tracks = ["ultimate:am07_am_scrapyard"]
+titles = ["Scrapyard"]
+
+[[song]]
+tracks = ["ultimate:am11_am_dnalab"]
+titles = ["DNA Lab"]
+
+[[song]]
+tracks = ["ultimate:b21_spr2_crocodilecacophony"]
+titles = ["Crocodile Cacophony"]
+
+[[song]]
+tracks = ["ultimate:b24_spr_thepirateship"]
+titles = ["Gang-Plank Galleon"]
+
+[[song]]
+tracks = ["ultimate:bk04_bk_otakarazakuzakubeach"]
+titles = ["Treasure Trove Cove"]
+
+[[song]]
+tracks = ["ultimate:bk08_bk2_vsklungo"]
+titles = ["Vs. Klungo"]
+
+[[song]]
+tracks = ["ultimate:c40_bow_maintheme"]
+titles = ["Main Theme - The Legend of Zelda: Breat"]
+
+[[song]]
+tracks = ["ultimate:c41_zds_3rdtrailertheme"]
+titles = ["Nintendo Switch Presentation 2017 Trail"]
+
+[[song]]
+tracks = ["ultimate:crs2_47_maintheme_piano"]
+titles = ["Main Theme Piano Solo"]
+
+[[song]]
+tracks = ["ultimate:ff10_ff7ac_saranitatakaumonotachi_ac"]
+titles = ["Those Who Fight Further (AC Version)"]
+
+[[song]]
+tracks = ["ultimate:g14_sfz_stgcorneria2"]
+titles = ["Return to Corneria - Star Fox Zero"]
+
+[[song]]
+tracks = ["ultimate:g15_sfz_stgdefence"]
+titles = ["Corneria - Star Fox Zero"]
+
+[[song]]
+tracks = ["ultimate:gd05_gd2_pasta"]
+titles = ["Pasta - FATAL FURY 2"]
+
+[[song]]
+tracks = ["ultimate:gd24_kof02um_esaka"]
+titles = ["ESAKA!! - KOF 2002 UM"]
+
+[[song]]
+tracks = ["ultimate:gd36_kofiv_geesenishouyu_xivver"]
+titles = ["Soy Sauce for Geese - KOF XIV"]
+
+[[song]]
+tracks = ["ultimate:gd45_ssp_shizennoutage"]
+titles = ["Banquet of Nature - SAMURAI SHODOWN"]
+
+[[song]]
+tracks = ["ultimate:gd50_mts2_judgment"]
+titles = ["Judgment - METAL SLUG 2"]
+
+[[song]]
+tracks = ["ultimate:h26_sm_sentou_gladion"]
+titles = ["Battle! (Gladion)"]
+
+[[song]]
+tracks = ["ultimate:j42_fsg_fodlanogyoufu"]
+titles = ["Fódlan Winds"]
+
+[[song]]
+tracks = ["ultimate:j44_fsg_tensakuryuusei"]
+titles = ["Tearing Through Heaven"]
+
+[[song]]
+tracks = ["ultimate:j47_fsg_tentochinokyoukai"]
+titles = ["Between Heaven and Earth"]
+
+[[song]]
+tracks = ["ultimate:ps02_p3_subetenohitono_tamashiinotatakai"]
+titles = ["Battle Hymn of the Soul"]
+
+[[song]]
+tracks = ["ultimate:ps08_p5_riversin_thedesert"]
+titles = ["Rivers In the Desert"]
+
+[[song]]
+tracks = ["ultimate:r90_btc_title_maintheme"]
+titles = ["Title Theme - Nintendo Badge Arcade"]
+
+[[song]]
+tracks = ["ultimate:rr22_xbd2_majiwarutsurugi"]
+titles = ["Crossing Swords"]
+
+[[song]]
+tracks = ["ultimate:rr28_xbd2_saraninawokansurumonotachi"]
+titles = ["You Will Recall Our Names"]
+
+[[song]]
+tracks = ["ultimate:rr35_shgh_burningtown"]
+titles = ["Burning Town"]
+
+[[song]]
+tracks = ["ultimate:s19_rm4_medley"]
+titles = ["Mega Man 4 Medley"]
+
+[[song]]
+tracks = ["ultimate:s23_rmx_openingstage"]
+titles = ["Opening Stage"]
+
+[[song]]
+tracks = ["ultimate:s30_rm3_snakemanstage"]
+titles = ["Snake Man Stage"]
+
+[[song]]
+tracks = ["ultimate:sf12b_sf2_guile_2_pinch"]
+titles = ["Guile Stage Type B"]
+
+[[song]]
+tracks = ["ultimate:sf28a_sf2_vega_2"]
+titles = ["M. Bison Stage Type B"]
+
+[[song]]
+tracks = ["ultimate:sf32a_sf2_thawk_2"]
+titles = ["T. Hawk Stage Type B"]
+
+[[song]]
+tracks = ["ultimate:sf36a_sf2_cammy_2"]
+titles = ["Cammy Stage Type B"]
+
+[[song]]
+tracks = ["ultimate:sf37a_sf2_playerselect"]
+titles = ["Player Select Type A"]
+
+[[song]]
+tracks = ["ultimate:sp15_sp_tokimekibombrush"]
+titles = ["Bomb Rush Blush"]
+
+[[song]]
+tracks = ["ultimate:sp17_sp_splattack"]
+titles = ["Splattack!"]
+
+[[song]]
+tracks = ["ultimate:sp20_sp2_undertow"]
+titles = ["Undertow"]
+
+[[song]]
+tracks = ["ultimate:sp21_sp2_dontslip"]
+titles = ["Don't Slip"]
+
+[[song]]
+tracks = ["ultimate:sp24_sp2_ripplerefrain"]
+titles = ["Acid Hues"]
+
+[[song]]
+tracks = ["ultimate:sp25_sp2_redhotegoist"]
+titles = ["Muck Warfare"]
+
+[[song]]
+tracks = ["ultimate:tk20_tk5dr_resurrection"]
+titles = ["RESURRECTION"]
+
+[[song]]
+tracks = ["ultimate:tk28_tt2_abyss_of_time"]
+titles = ["Abyss of Time"]
+
+[[song]]
+tracks = ["ultimate:tk35_tk7_duomo_di_sirio"]
+titles = ["DUOMO DI SIRIO 1st"]
+
+[[song]]
+tracks = ["ultimate:tk39_tk2_kazuya_mishima_devil_kazuya"]
+titles = ["Kazuya Mishima, Devil Kazuya"]
+
+[[song]]
+tracks = ["ultimate:u22_sfo_sunsetheight"]
+titles = ["Sunset Heights"]
+
+[[song]]
+tracks = ["ultimate:crs2_02_senjyou"]
+titles = ["Battlefield"]
+
+[[song]]
+tracks = ["ultimate:crs2_03_shuuten"]
+titles = ["Final Destination"]
+
+[[song]]
+tracks = ["ultimate:crs2_04_kumite"]
+titles = ["Mob Smash"]
+
+[[song]]
+tracks = ["ultimate:crs2_16_bonusstage"]
+titles = ["Classic Mode: Bonus Stage"]
+
+[[song]]
+tracks = ["ultimate:crs2_05_masterhand"]
+titles = ["Master Hand"]
+
+[[song]]
+tracks = ["ultimate:crs2_42_crazyhand"]
+titles = ["Crazy Hand"]
+
+[[song]]
+tracks = ["ultimate:crs2_43_masterhand_crazyhand"]
+titles = ["Master Hand / Crazy Hand"]
+
+[[song]]
+tracks = ["ultimate:crs2_12_adv_map_light"]
+titles = ["The Light Realm: Prologue"]
+
+[[song]]
+tracks = ["ultimate:crs2_48_adv_map_light_later"]
+titles = ["The Light Realm: March"]
+
+[[song]]
+tracks = ["ultimate:crs2_13_adv_map_light_subcommon"]
+titles = ["The Light Realm: Base"]
+
+[[song]]
+tracks = ["ultimate:crs2_14_adv_map_dark"]
+titles = ["The Dark Realm"]
+
+[[song]]
+tracks = ["ultimate:crs2_45_adv_map_dark_subcommon"]
+titles = ["The Dark Realm: The Mysterious Space"]
+
+[[song]]
+tracks = ["ultimate:crs2_15_adv_map_final"]
+titles = ["The Final Battle"]
+
+[[song]]
+tracks = ["ultimate:crs2_17_vs_kiila1"]
+titles = ["Galeem"]
+
+[[song]]
+tracks = ["ultimate:crs2_19_vs_darz1"]
+titles = ["Dharkon"]
+
+[[song]]
+tracks = ["ultimate:crs2_21_vs_kiila_darz"]
+titles = ["Galeem/Dharkon"]
+
+[[song]]
+tracks = ["ultimate:crs2_11_trainingstage"]
+titles = ["Training"]
+
+[[song]]
+tracks = ["ultimate:crs2_36_simulationstage"]
+titles = ["Practice Fights"]
+
+[[song]]
+tracks = ["ultimate:w49_sbdx_opening"]
+titles = ["Opening - Super Smash Bros. Melee (Braw"]
+
+[[song]]
+tracks = ["ultimate:w48_sbdx_asobikata"]
+titles = ["How to Play - Super Smash Bros. Melee"]
+
+[[song]]
+tracks = ["ultimate:t25_sb_shuuten"]
+titles = ["Final Destination - Super Smash Bros."]
+
+[[song]]
+tracks = ["ultimate:t23_sb_bonusgame"]
+titles = ["Bonus Game - Super Smash Bros."]
+
+[[song]]
+tracks = ["ultimate:t22_sb_metacristal"]
+titles = ["Meta Crystal"]
+
+[[song]]
+tracks = ["ultimate:t24_sb_duelzone"]
+titles = ["Duel Zone"]
+
+[[song]]
+tracks = ["ultimate:t19_sb_trainingmode"]
+titles = ["Training Mode"]
+
+[[song]]
+tracks = ["ultimate:crs2_46_adv_map_final_later"]
+titles = ["The Final Battle: After the Transformat"]
+
+[[song]]
+tracks = ["ultimate:f42_kby_gb_medley"]
+titles = ["Kirby Retro Medley"]
+
+[[song]]
+tracks = ["ultimate:f32_kby_staffroll"]
+titles = ["Staff Credits - Kirby's Dream Land"]
+
+[[song]]
+tracks = ["ultimate:f31_air_citytrial"]
+titles = ["City Trial"]
+
+[[song]]
+tracks = ["ultimate:f33_wii_skytower"]
+titles = ["Sky Tower"]
+
+[[song]]
+tracks = ["ultimate:f34_wii_dagerousdiner"]
+titles = ["Dangerous Dinner"]
+
+[[song]]
+tracks = ["ultimate:f35_wii_crowned"]
+titles = ["CROWNED"]
+
+[[song]]
+tracks = ["ultimate:f36_tdx_kyoukasuigetsu"]
+titles = ["Fatal Blooms in Moonlight"]
+
+[[song]]
+tracks = ["ultimate:f37_ddz_crowned_ver2"]
+titles = ["CROWNED: Ver.2"]
+
+[[song]]
+tracks = ["ultimate:f38_rbp_kikainosekainodaibouken"]
+titles = ["Venturing Into the Mechanized World"]
+
+[[song]]
+tracks = ["ultimate:f39_rbp_roboboarmor"]
+titles = ["Pink Ball Activate!"]
+
+[[song]]
+tracks = ["ultimate:f40_bdx_maintheme"]
+titles = ["Kirby Battle Royale: Main Theme"]
+
+[[song]]
+tracks = ["ultimate:f41_sta_tomotokizunanotatakai2"]
+titles = ["A Battle of Friends and Bonds 2"]
+
+[[song]]
+tracks = ["ultimate:f42a_kby_gb_medley_scenelink"]
+titles = ["Kirby Retro Medley"]
+
+[[song]]
+tracks = ["ultimate:t14_sfx64_sectorz"]
+titles = ["Main Theme - Star Fox 64 (64)"]
+
+[[song]]
+tracks = ["ultimate:g16_sfz_stgspace4"]
+titles = ["Sector Ω"]
+
+[[song]]
+tracks = ["ultimate:e12_nild_maintheme"]
+titles = ["Main Theme - Yoshi's New Island"]
+
+[[song]]
+tracks = ["ultimate:e02c_ild_athletic_scenelink"]
+titles = ["Obstacle Course - Yoshi's Island"]
+
+[[song]]
+tracks = ["ultimate:m01a_miw_madeinwario_scenelink"]
+titles = ["WarioWare, Inc."]
+
+[[song]]
+tracks = ["ultimate:m21c_gaw_gamer_scenelink"]
+titles = ["Gamer"]
+
+[[song]]
+tracks = ["ssb64:Castle"]
+titles = ["Peach's Castle"]
+
+[[song]]
+tracks = ["ssb64:Hyrule"]
+titles = ["Hyrule Castle"]
+
+[[song]]
+tracks = ["ssb64:Metal"]
+titles = ["Meta Crystal"]
+
+[[song]]
+tracks = ["ssb64:Pupupu"]
+titles = ["Dream Land"]

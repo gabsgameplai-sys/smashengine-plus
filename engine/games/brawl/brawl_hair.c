@@ -663,7 +663,8 @@ struct BrawlHair {
     const BrawlHairDesc *desc;
     Vec3 tip[BH_MAX_NODES], tipv[BH_MAX_NODES];   // each node's tip (the segment's far end; tipv is only the rest-pose copy)
     Vec3 root;                                    // the first chain bone's position a tick ago (a jump restarts)
-    RmMtx34 *cur, *prev;                          // [naff]
+    RmMtx34 *cur, *prev;                          // [ncap]: the poses of the description in use (its naff)
+    u32 ncap;
     // the wind (claim brawl.hair.wind): this tick's areas, and the gusts' state (the game's is ph2ndaryWorld's +0x58 .. +0x68, one for the
     // whole world; here one per fighter, with this module's own random numbers: the game's randf draws are not reproduced)
     const BrawlWindArea *wind;
@@ -927,9 +928,13 @@ void brawl_hair_update(BrawlHair *h, const BrawlHairDesc *d, const BrawlMdl *mdl
 {
     HairGround gr = { ground, ground_k > 0.0F ? 1.0F / ground_k : 1.0F };
     if (!h || !d || mdl->nbones != d->nbones) return;
-    if (!h->cur) {
+    if (!h->cur || d->naff > h->ncap) {   // (sized for the description in use: another one, a costume or model of more bones, may follow)
+        free(h->cur), free(h->prev);
         h->cur = calloc(d->naff, sizeof *h->cur);
         h->prev = calloc(d->naff, sizeof *h->prev);
+        h->ncap = h->cur && h->prev ? d->naff : 0;
+        h->init = false;
+        if (!h->ncap) return;
     }
     Vec3 root = mpos(&cw[d->aff[0]]);
     Vec3 dr = vsub(root, h->root);

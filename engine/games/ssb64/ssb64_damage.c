@@ -162,6 +162,8 @@ void ssb64_damage_launch(World *w, Entity *e, s32 status_replace, s32 damage, f3
         st = (level == 3) ? SSB64_ST_DAMAGEE2 : SSB64_ST_DAMAGEE1;
     }
     if (damage != 0) ssb64_fx_damage_colanim(w, e, element, level);   // ref: ftCommonDamageCheckElementSetColAnim
+    // ref: ftCommonDamageCheckMakeScreenFlash (FTCOMMON_DAMAGE_KNOCKBACK_VERYHIGH)
+    if (kb > 160.0F) ssb64_fx_at(w, e, SSB64_EFX_SCREEN_FLASH, e->posture.pos, 0, 0.0F, element);
     // ref: is_allow_losecopy (every hit and throw that does damage; not the releases of a hold)
     if (level == 3 && (!from_throw || damage != 0) && ssb64_char(w, e)->base.kind == 8) ssb64_kirby_lose_copy_check(w, e);
     ssb64_set_status(w, e, st, 0.0F, 1.0F, SSB64_PRESERVE_DAMAGEPLAYER);
@@ -917,6 +919,7 @@ static void dead_up_fall_update(World *w, Entity *e)
 bool ssb64_dead_check(World *w, Entity *e)
 {
     if (ssb64_ext(e)->is_ghost || w->rules.lap) return false;   // (the victory lap: nobody is KO'd, sm_world.h MatchRules.lap)
+    if (ssb64_ext(e)->is_ignore_dead) return false;
     const Stage *st = world_stage(w);
     if (!st) return false;
     Vec3 p = e->posture.pos;

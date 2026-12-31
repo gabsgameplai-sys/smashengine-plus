@@ -163,11 +163,11 @@ def video_art(sp, op, side=720):
     return True
 
 
-def music_to_ogg(sp, op, bitrate="192k", gain_db=0.0):
+def music_to_ogg(sp, op, bitrate="192k", gain_db=0.0, start=0.0):
     """Audio only (-vn: a video's picture never reaches the encoder), stereo 48 kHz Ogg Vorbis, no tags or chapters.
-    gain_db (not 0): a level change applied before the encoder."""
+    gain_db (not 0): a level change applied before the encoder. start (not 0): seconds cut from the source's start."""
     tmp = op + ".part.ogg"
     af = ["-af", "volume=%.3fdB" % gain_db] if gain_db else []
-    run(["-i", sp, "-vn", "-map", "0:a:0"] + af + ["-ac", "2", "-ar", str(RATE), "-c:a", "vorbis", "-strict", "-2", "-b:a", bitrate,
+    run((["-ss", "%.3f" % start] if start else []) + ["-i", sp, "-vn", "-map", "0:a:0"] + af + ["-ac", "2", "-ar", str(RATE), "-c:a", "vorbis", "-strict", "-2", "-b:a", bitrate,
          "-map_metadata", "-1", "-map_chapters", "-1", "-fflags", "+bitexact", tmp])
     os.replace(tmp, op)

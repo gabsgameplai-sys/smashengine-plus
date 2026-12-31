@@ -1,0 +1,79 @@
+# Mario (port 0) up-smashes Fox (port 1, 70%) at 390 (hit at 402, hitlag to 416): a tumble (DAMAGE_FLY). From 417, the first tick
+# out of the hitlag, Fox presses aerial (A; a jab on the floor) on every other tick to 480: the first tick he can act with it
+# (the hitstun cancel, claim ult.damage.hitstun-cancel).
+# Final Destination, items off. (ULT-STUN)
+#   probes/switch/run_probe.py --headless tests/ultimate/hits_stun_tumble70_aerial.txt out.jsonl --ticks 620
+fighters mario fox
+stage end
+items off
+
+percent 1 70
+
+300 0 - -1 0
+330 0 - 0 0
+390 0 A 0 1
+392 0 - 0 0
+417 1 A 0 0
+418 1 - 0 0
+419 1 A 0 0
+420 1 - 0 0
+421 1 A 0 0
+422 1 - 0 0
+423 1 A 0 0
+424 1 - 0 0
+425 1 A 0 0
+426 1 - 0 0
+427 1 A 0 0
+428 1 - 0 0
+429 1 A 0 0
+430 1 - 0 0
+431 1 A 0 0
+432 1 - 0 0
+433 1 A 0 0
+434 1 - 0 0
+435 1 A 0 0
+436 1 - 0 0
+437 1 A 0 0
+438 1 - 0 0
+439 1 A 0 0
+440 1 - 0 0
+441 1 A 0 0
+442 1 - 0 0
+443 1 A 0 0
+444 1 - 0 0
+445 1 A 0 0
+446 1 - 0 0
+447 1 A 0 0
+448 1 - 0 0
+449 1 A 0 0
+450 1 - 0 0
+451 1 A 0 0
+452 1 - 0 0
+453 1 A 0 0
+454 1 - 0 0
+455 1 A 0 0
+456 1 - 0 0
+457 1 A 0 0
+458 1 - 0 0
+459 1 A 0 0
+460 1 - 0 0
+461 1 A 0 0
+462 1 - 0 0
+463 1 A 0 0
+464 1 - 0 0
+465 1 A 0 0
+466 1 - 0 0
+467 1 A 0 0
+468 1 - 0 0
+469 1 A 0 0
+470 1 - 0 0
+471 1 A 0 0
+472 1 - 0 0
+473 1 A 0 0
+474 1 - 0 0
+475 1 A 0 0
+476 1 - 0 0
+477 1 A 0 0
+478 1 - 0 0
+479 1 A 0 0
+480 1 - 0 0

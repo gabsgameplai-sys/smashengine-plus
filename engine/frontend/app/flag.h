@@ -123,6 +123,9 @@ void flag_mouse(f32 cx, f32 cy, bool present, f32 dt);
 // Clears what the mouse (and its collisions) did to the cloth, the disc and the keys: they go back to their own animation.
 void flag_reset_sims(void);
 void flag_draw(f32 t, u32 fb_w, u32 fb_h);
+// The LOW quality tier's lighter shell (perfgov.h PerfKnobs.menu_lite): the background's strands built every other frame, the last
+// frame's drawn again between. Off at every other tier and in captures.
+void flag_set_lite(bool on);
 s32 flag_def_count(const FlagParamDef *d);   // floats in a def (1; a colour 3; type_weights 4)
 
 #ifdef __cplusplus

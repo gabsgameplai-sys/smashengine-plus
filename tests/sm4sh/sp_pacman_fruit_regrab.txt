@@ -1,0 +1,16 @@
+# Pac-Man throws the Cherry, walks to it lying and presses A twice: his jab, he does not pick up his own fruit. R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_pacman_fruit_regrab.txt out.jsonl --ticks 660
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0
+450 0 - 1 0
+466 0 - 0 0
+510 0 A 0 0
+512 0 - 0 0
+560 0 A 0 0
+562 0 - 0 0

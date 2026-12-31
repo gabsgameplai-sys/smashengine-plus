@@ -1,0 +1,18 @@
+# Olimar's party (R7-S4-OLIDIDDY, playtest 2026-12-28 19:08 note 1): a Pikmin latched on Fox by the side special, then Fox attacks: a jab,
+# an up smash and a down smash (the game knocks a latched Pikmin off with the victim's attacks). pk_throw_hit's inputs latch the lead on Fox.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/pk_latch_attack.txt out.jsonl --ticks 640
+fighters pikmin fox
+stage end
+items off
+
+300 0 - 1 0
+362 0 - 0 0
+388 0 - 1 0
+390 0 B 1 0
+393 0 - 0 0
+430 1 A 0 0
+432 1 - 0 0
+470 1 A 0 1
+490 1 - 0 0
+540 1 A 0 -1
+560 1 - 0 0

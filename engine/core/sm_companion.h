@@ -12,6 +12,22 @@ typedef struct SmFollowParams {
     f32 catch_range, catch_mul;  // farther than catch_range in x: accel and limit times catch_mul
 } SmFollowParams;
 
+// The follow law of Rosalina's Luma, the same in Smash 4 and Ultimate (each game's numbers: claims ult.w53a.luma-follow,
+// sm4sh.tico.follow-law). Its place moves toward the target (the leader's place of the tick before plus `off`, x by `side`)
+// at a speed that is the smaller of limit x min(distance / range, 1) and the last speed + accel (both x damage_mul), at
+// least 0.01, never past the target; the leader's own displacement of this tick is added by (1 - distance / sync_range)
+// per axis (all of it within a tenth of the range). Each axis of the target vector and of the displacement has a 0.01
+// dead zone. Called in the companion's move, after the leader's own move and before her collide (her displacement is
+// then her speed: a landing's last fall step is in it).
+typedef struct SmFollowLaw {
+    f32 accel, limit, range;     // speed gained per frame; the most; the distance that reaches it
+    f32 sync_range;              // the leader's displacement is added in full within a tenth of this
+    f32 min_speed;               // the last speed is at least this (Ultimate's param_tico follow_speed)
+    f32 damage_mul;              // accel and limit times this (the companion's damage slows it: ult_tico.c)
+} SmFollowLaw;
+// vel[] gets this frame's velocity; *speed is the law's last speed (kept by the caller, 0 at rest).
+void sm_companion_follow_law(const Entity *lead, const Entity *e, f32 ox, f32 oy, s32 side, const SmFollowLaw *p, f32 *speed, f32 vel[2]);
+
 // Launched: braking in x, falling.
 typedef struct SmLaunchParams {
     f32 brake, gravity, max_fall;

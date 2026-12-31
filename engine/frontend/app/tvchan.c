@@ -211,16 +211,19 @@ void tv_frame(TvChan *t, u64 now_ms, bool screen, bool hover)
         }
         if (t->v) video_tick(t->v, now_ms);
     }
-    // the sound: a cursor that has rested turns it on over TV_FADE_IN_MS; leaving turns it off over TV_FADE_OUT_MS
-    const bool can = t->v && video_has_picture(t->v) && t->au.read;
+    // the sound: a cursor that has rested turns it on over TV_FADE_IN_MS; leaving turns it off over TV_FADE_OUT_MS. A clip without a
+    // sound track still goes live and shows its card, but the music isn't faded out for silence (g stays 0).
+    const bool pic = t->v && video_has_picture(t->v), can = pic && t->au.read;
     t->hover_ms = hover && screen ? t->hover_ms + dt : 0;
     const bool heard = can && hover && t->hover_ms >= TV_HOVER_MS;
     if (heard) t->g += (f32)dt / (f32)TV_FADE_IN_MS;
     else t->g -= (f32)dt / (f32)TV_FADE_OUT_MS;
     t->g = t->g < 0.0F ? 0.0F : t->g > 1.0F ? 1.0F : t->g;
     if (!can) t->g = 0.0F;
-    const bool card = can && hover && t->hover_ms >= TV_HOVER_MS;
-    if (card != t->card) SDL_Log("tv: %s at %llu ms", card ? "the sound fades in (the card is up)" : "the cursor left: the music fades back", (unsigned long long)now_ms);
+    const bool card = pic && hover && t->hover_ms >= TV_HOVER_MS;
+    if (card != t->card)
+        SDL_Log("tv: %s at %llu ms", card ? (can ? "the sound fades in (the card is up)" : "the card is up (a silent clip: the music plays on)")
+                                          : "the cursor left: the music fades back", (unsigned long long)now_ms);
     t->card = card;
 }
 

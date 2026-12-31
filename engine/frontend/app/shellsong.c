@@ -56,6 +56,8 @@ void shellsong_parse(ShellSongs *t, const char *text)
         while (isspace((unsigned char)*q)) q++;
         const bool night = !strncmp(q, "night", 5) && (isspace((unsigned char)q[5]) || !q[5]);
         if (night) q += 5;
+        const bool day = !night && !strncmp(q, "day", 3) && (isspace((unsigned char)q[3]) || !q[3]);
+        if (day) q += 3;
         const s32 g = t->ngroups;
         s32 added = 0;
         for (;;) {
@@ -68,7 +70,7 @@ void shellsong_parse(ShellSongs *t, const char *text)
             }
             q += l;
         }
-        if (added) t->night[t->ngroups] = night, t->weight[t->ngroups++] = (u32)w;
+        if (added) t->night[t->ngroups] = night, t->day[t->ngroups] = day, t->weight[t->ngroups++] = (u32)w;
     }
 }
 
@@ -86,6 +88,18 @@ u32 shellsong_day_mask(const ShellSongs *t)
     u32 m = 0;
     for (s32 i = 0; i < t->n; i++) if (!t->night[t->group[i]]) m |= 1u << i;
     return m;
+}
+
+u32 shellsong_night_mask(const ShellSongs *t)
+{
+    u32 m = 0;
+    for (s32 i = 0; i < t->n; i++) if (!t->day[t->group[i]]) m |= 1u << i;
+    return m;
+}
+
+u32 shellsong_plain_mask(const ShellSongs *t)
+{
+    return shellsong_day_mask(t) & shellsong_night_mask(t);
 }
 
 s32 shellsong_pick(const ShellSongs *t, u32 present, u64 r)

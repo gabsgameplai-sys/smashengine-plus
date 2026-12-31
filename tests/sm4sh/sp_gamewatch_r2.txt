@@ -1,0 +1,23 @@
+# Mr. Game & Watch, the round-2 recording of the 2026-12-28 playtest (R2-S4-TOONGW): a walk and stop twice (the walk into the idle: is it blended?),
+# the up special (Fire: the trampoline, the firemen, the parachute), then in a full hop the up air (the breath) and the forward air (the block).
+# Fox stands far off at spawn. Drawn against Cemu's frames with tools/sidebyside.py.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_gamewatch_r2.txt out.jsonl --ticks 1010
+fighters gamewatch fox
+stage end
+items off
+dummy 1
+
+300 0 - 0.4 0
+340 0 - 0 0
+380 0 - 0.4 0
+420 0 - 0 0
+460 0 B 0 1
+461 0 - 0 0
+760 0 X 0 0
+770 0 - 0 0
+786 0 A 0 1
+788 0 - 0 0
+860 0 X 0 0
+870 0 - 0 0
+886 0 A 1 0
+888 0 - 0 0

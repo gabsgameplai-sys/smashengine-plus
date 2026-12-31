@@ -1,0 +1,11 @@
+# R7-S4-VICTIM: Jigglypuff dashes into a standing Fox and presses B down at contact (Rest): the flower (effect 14) on the launched Fox
+# (the 2026-12-28 playtest: no flower on the opponent).
+#   probes/cemu/run_probe.py --hidden --systrace auto --sndlog X.snd --fxlog X.fx tests/sm4sh/vic_purin_lw_rest.txt out.jsonl --ticks 1500
+fighters purin fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+400 0 B 0 -1
+401 0 - 0 0

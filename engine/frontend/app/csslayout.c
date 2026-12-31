@@ -61,6 +61,7 @@ static const struct { const char *key; size_t off; } kKeys[] = {
     { "span0", offsetof(CssTune, span0) },   { "span1", offsetof(CssTune, span1) },   { "area_h", offsetof(CssTune, area_h) },
     { "center", offsetof(CssTune, center) }, { "tilt", offsetof(CssTune, tilt) },   { "wing_view_h", offsetof(CssTune, wing_view_h) },
     { "labels", offsetof(CssTune, labels) }, { "bottom_h", offsetof(CssTune, bottom_h) }, { "spread", offsetof(CssTune, spread) },
+    { "mii_slow", offsetof(CssTune, mii_slow) },
 };
 #define NKEYS ((s32)(sizeof kKeys / sizeof kKeys[0]))
 

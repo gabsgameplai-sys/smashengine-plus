@@ -1,0 +1,15 @@
+# Mr. Game & Watch holds Oil Panic (down B held 300 ticks, then released) while Fox fires his blaster twice into the bucket (two units: not full,
+# so it stays out): the bucket stays out while B is held and shows two fill lines (the 2026-12-28 playtest, mrgamewatch notes 6 and 7: ours put
+# it away while B was still held, and drew no fill lines).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_gamewatch_lw_hold.txt out.jsonl --ticks 800
+fighters gamewatch fox
+stage end
+items off
+
+400 0 B 0 -1
+404 0 B 0 0
+420 1 B 0 0
+422 1 - 0 0
+450 1 B 0 0
+452 1 - 0 0
+700 0 - 0 0

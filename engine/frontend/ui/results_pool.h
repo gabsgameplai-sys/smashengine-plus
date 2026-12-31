@@ -51,7 +51,8 @@ void results_night_scenes(bool on);
 void results_night_wide(bool on, u32 ground);   // ground: the colour under it (0: black)
 // The kill-frame moment the generic screen shows (KF_SHOW_MOMENT; $SM_KF_MOMENT overrides it, development only).
 s32 results_generic_moment(void);
-#define RESULTS_GENERIC_START_TICK 90
+// START is accepted from the results' first tick (and before them, through the GAME! window: fsession.c start_leaves); PRESS START shows from it.
+#define RESULTS_GENERIC_START_TICK 0
 // The MLG theme's winner scene (app/mlg_victor.h): a night results screen of a match that ended with the final-blow cinematic (FsState.cine_end) emits one
 // UI_MODEL_NIGHT_PICTURE command, arg[0] the results tick and arg[1] this marker, over the whole screen; the app draws the scene for it.
 #define RESULTS_MLG_VICTOR_MAGIC 0x4D4C4756u

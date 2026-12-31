@@ -684,6 +684,7 @@ void melee_shieldbreak_enter(World *w, Entity *e)
     melee_anim_step(w, e);
     SELF(e).x = 0.0F;
     SELF(e).y = ATTR(w, e, shield_break_initial_velocity);
+    if (melee_char(w, e)->base.kind == MELEE_FT_PURIN) H(e)->top_ko = 1;   // x2222_b3: Jigglypuff's flight past the top is a KO
     melee_sfx_play(w, e, 130, 127, 64);   // the shield's shatter
     // ftColl_8007B62C(gobj, 2): the body intangible until the stand
     e->hit.body.state = SM_HURT_INTANGIBLE;

@@ -7,7 +7,7 @@
   smpack.py verify PACK FOLDER            every entry's bytes equal to FOLDER's loose file of its name
 
 The app reads "<folder>.smpack" in place of "<folder>/" when a file isn't there loose (smfile_read), so a pack built from
-data/themes/weeb_trash/media is data/themes/weeb_trash/media.smpack. tools/ship/ship.py's slim step builds the bundles' packs with
+data_night/themes/weeb_trash/media is data_night/themes/weeb_trash/media.smpack. tools/ship/ship.py's slim step builds the bundles' packs with
 write_pack; nothing in the repo is ever a pack.
 """
 import os

@@ -2,7 +2,7 @@
 // research/ui/night_variations.md). Each match's night screen is one variation, picked at random by weight: the two main ones (the still
 // picture, the scenes) show most, the exotic ones (the void, the ant's view, the rewind, the solitaire trail, the light sphere) rarely.
 // Each has its weight (0: never) and the jingles it may play (none listed: any switched-on one; an entry ending in '*' names every jingle it
-// starts: "song:victory_*", the victory songs tools/music/import_victory_songs.py adds). Kept in <data>/victory/night/variations.toml.
+// starts: "song:victory_*", the victory songs tools/music/import_victory_songs.py adds). Kept in <night pack>/victory/night/variations.toml.
 // Since 2026-12-22 a DEFAULT (the wire close-up) shows whenever it can, the draw only when it can't (nightvar_default below).
 // The pick is a function of the synced session seed, the match counter and the studio's reroll (nightpool.h), among the variations that
 // can show now (built, weight > 0, and for the scenes their recording: the match log's, nightrec.h, or the studio's replays): peers with the same

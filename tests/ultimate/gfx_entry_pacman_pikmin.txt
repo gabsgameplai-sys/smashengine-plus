@@ -1,0 +1,8 @@
+# entrances: Pac-Man (P1, on the right facing left: his 2D arcade card rises and turns 3D; the camera opens on him) and Olimar (P2, on the
+# left facing right: his rocket, the Pikmin he plucks and their walk to their places behind him in the wait after it, as in the playtest of 2026-12-28, olimar 1).
+# Final Destination, items off, nothing pressed (tools/sidebyside.py).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_entry_pacman_pikmin.txt out.jsonl --ticks 320
+fighters pacman pikmin
+stage end
+items off
+dummy 1

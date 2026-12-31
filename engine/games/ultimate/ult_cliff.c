@@ -304,6 +304,24 @@ bool ult_cliff_check_force(World *w, Entity *e)
     return true;
 }
 
+// ref: StatusModule::init_settings(.., cliff_check, ..): the status's ledge check kind. ALWAYS (1), ALWAYS_BOTH_SIDES (2), ALWAYS_BACK (5) and ALWAYS_BOTH_SIDES_NEAR (6) catch a
+// ledge whatever the vertical speed; the ON_DROP kinds (3, 4) only while dropping (claim ult.cliff.check-kind). NONE (0) leaves the kind the work kept: Sheik's Vanish move and
+// Zelda's Farore's Wind move (SPECIAL_HI_MOVE / SPECIAL_HI_2, NONE with every work int kept) catch the ledge with the speed y 0 as the up special's first status allowed
+// (upb_ledge_sheik_side 396, upb_ledge_zelda_side 362). The kind is ULT_WK_CLIFF's bit 0; TERM (7) or no kind (a status the interpreter does not run) changes nothing. K. Rool's SPECIAL_HI / _AIR_END / _FALL pres
+// ask ALWAYS_BOTH_SIDES: the Propellerpack catches the ledge as it rises past it, from in front or behind (sp_krool_hi_ledge_front, _back; claim ult.cliff.pre-kind).
+// The ground module looks for the ledge after the status's main with the kind then in force, and the main's catch reads that search: in the first record of a status that follows
+// one whose pre asked NONE, nothing is found (K. Rool's SPECIAL_HI_START (NONE) -> SPECIAL_HI with the ledge already in the box: SPECIAL_HI's record 355, the catch at 356,
+// sp_krool_hi_ledge_back). The work is written only when it changes (a status int written for every fighter disturbed Fox's Disable bind before: ult_tether_frame_start).
+void ult_cliff_pre_kind(Entity *e, s32 kind, s32 kind_was)
+{
+    UltExt *x = ult_ext(e);
+    s32 cw = 0;
+    (void)ult_wk_get_int(x, ULT_WK_CLIFF, &cw);
+    s32 nw = (cw & ~ULT_CW_NONE_BEFORE) | (kind_was == 0 ? ULT_CW_NONE_BEFORE : 0);
+    if (kind >= 1 && kind <= 6) nw = (nw & ~1) | ((kind == 1 || kind == 2 || kind == 5 || kind == 6) ? 1 : 0);
+    if (nw != cw) (void)ult_wk_set_int(x, ULT_WK_CLIFF, nw);
+}
+
 bool ult_cliff_check(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
@@ -316,8 +334,9 @@ bool ult_cliff_check(World *w, Entity *e)
     f32 s[2];
     ult_sum_speed(e, s);
     s32 cw = 0;
-    (void)ult_wk_get_int(x, ULT_WK_CLIFF, &cw);   // (bit 0: a script turned the ALWAYS kinds on, ult_game.c)
+    (void)ult_wk_get_int(x, ULT_WK_CLIFF, &cw);   // (bit 0: a script or the status's pre turned the ALWAYS kinds on, ult_game.c, ult_cliff_pre_kind)
     if (!(cw & 1) && !(s[1] < 0.0F)) return false;   // ON_DROP: only while dropping
+    if ((cw & ULT_CW_NONE_BEFORE) && x->status_frame == 0) return false;   // (the search of the record before ran with the last status's NONE: ult_cliff_pre_kind)
     s8 lr;
     s32 line = find_ledge(w, e, &lr);
     if (line < 0) return false;
@@ -986,7 +1005,7 @@ void ult_tether_frame_start(World *w, Entity *e)
         (void)ult_wk_set_int(x, ULT_WK_CLIFF, cw | ULT_CW_WHIP);   // (the whip aerial's check began in an earlier record: whip_air_check)
     cw = 0;
     if (!ult_wk_get_int(x, ULT_WK_CLIFF, &cw) || !(cw & ULT_CW_PENDING)) return;
-    (void)ult_wk_set_int(x, ULT_WK_CLIFF, (cw & (1 | ULT_CW_WHIP)) | (ULT_CW_PBOX(cw) << 1));
+    (void)ult_wk_set_int(x, ULT_WK_CLIFF, (cw & (1 | ULT_CW_WHIP | ULT_CW_NONE_BEFORE)) | (ULT_CW_PBOX(cw) << 1));
 }
 
 // After the status's main (ult_status_main): REACH -> HANG, the hang's frame count, the rewind's end

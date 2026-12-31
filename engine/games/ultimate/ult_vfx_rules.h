@@ -376,6 +376,25 @@ static inline bool ult_vfx_mesh_flat(float ex0, float ex1, float ex2)
 
 // The thinnest of a model's three extents (0 x, 1 y, 2 z; ties to the lower index): a kind 4 / 6 emitter's model whose thinnest axis is y already lies in its
 // x-z plane (claim ult.vfx.plane-emitter-xz-model, ult_vfx_pbnd.inc).
+// A model particle of facing kind 6 (record byte 0x8AA) is laid into the effect's ground plane only when it is flat in its own x-y plane (its z extent under 2 % of
+// its widest x / y reach), as the effect-model path lays kinds 4 / 6 (ult_vfx.c, "a standing model keeps its own axes"); a solid kind 6 model stands. Samus's
+// entrance capsule (SAMUS_ENTRY_L / _R glass1, glass1_alpha, samus1: a cylinder and her figure, 0x754 = 0x1000001 / 1) lay on its side across the floor beside
+// the door (the 2026-12-28 playtest, samus 1); the game's frames show them standing in the capsule (claim ult.vfx.plane-emitter-k6-standing). Kind 4 models
+// keep their lay-down whatever their shape (claim ult.vfx.plane-emitter-lay-after).
+// A colour ramp texture (ef_cmn_grade00 ..): as a sprite's second sampler it masks the first (claim ult.vfx.sprite-ramp-mask, ult_vfx_ptcl_draw.inc).
+static inline bool ult_vfx_ramp_tex(const char *name) { return name && !strncmp(name, "ef_cmn_grade", 12); }
+
+// PT1230 (ULT-FXMD, claim ult.vfx.plane-emitter-k6-xz-ring): a kind 6 model that already lies in its own x-z plane (its y extent under a quarter of its x and z
+// extents: DONKEY_SPIN_WIND's rings, p_cmnspinwind_wind1, 45 x 9.6 x 45) is laid too. Left standing by the rule above, the emitter's Rx(90) (0x788) stood Spinning
+// Kong's rings on edge, two upright strips through him where the game draws flat rings round his arms (sp_donkey_spinair 412 .. 424, the playtest of
+// 2026-12-30). The capsule (as deep as it is wide, taller than both) still stands. SM_PBND_K6RINGSTAND=1: the rings stand, as before.
+static inline bool ult_vfx_k6_lays3(float xext, float yext, float zext)
+{
+    const float xy = xext > yext ? xext : yext;
+    return zext < 0.02F * xy || (yext < 0.25F * xext && yext < 0.25F * zext);
+}
+static inline bool ult_vfx_k6_lays(float zext, float xyext) { return zext < 0.02F * xyext; }
+
 static inline int ult_vfx_mesh_thin_axis(float ex0, float ex1, float ex2)
 {
     return ex1 < ex0 && ex1 <= ex2 ? 1 : ex2 < ex0 && ex2 < ex1 ? 2 : 0;

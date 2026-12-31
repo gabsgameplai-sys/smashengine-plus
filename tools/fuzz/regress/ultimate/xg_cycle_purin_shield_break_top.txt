@@ -1,5 +1,7 @@
 # Jigglypuff's shield-break flight in a stage cycle (SSB64 Sector Z, then Ultimate Battlefield) passed the top blast line without a KO and she
 # hung in status 93 (softlock; FUZZ-NEW's cycle family; fixed by FUZZ-RERUN's shield-break KO, script FUZZ-FIX-B, 2026-12-21).
+# Since R7-MATCH's idle pick (2026-12-28) the top KO at 17659 (status 92) is her last stock: the recorded probes from 18089 find her out
+# of the match and are skipped (smfuzz apply_events); without the shield-break KO she still hangs in 93 and the probes report it.
 # regress: until 18710, expect no softlock
 game ultimate
 fighters ultimate:purin melee:luigi

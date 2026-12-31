@@ -346,6 +346,21 @@ static void victim_release(World *w, Entity *g, Entity *v, s32 status)
     if (from == 0xBC && status == S4ST_DAMAGE_FALL) xv->en[S4_KE_GRAVITY].speed[1] = -sm4sh_cp(w, v, 0x251);
 }
 
+// A KO of the held fighter ends its hold: it is held by nobody and its grabber holds nobody (its own status goes on: Bowser's Flying Slam
+// fall, 0x160, carries him on to his own KO a tick later). Without this the flag outlived the KO: Fox, KO'd in the Flying Slam off the edge,
+// came back from his rebirth still `captured` and hung at the rebirth's place in Fall for good (no kinetics run, no hurtbox contacts; the
+// 2026-12-28 playtest, 184232 bowser-fox 1258). A KO'd grabber needs nothing here: its Dead is no hold status, so the held one's own follow
+// lets it go on the next tick (sm4sh_inhale_follow, sm4sh_capture_follow).
+void sm4sh_capture_ko(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (!x->captured && x->captured_by < 0) return;
+    Entity *g = grabber_of(w, e);
+    if (g && is_sm4sh_fighter(g) && sm4sh_cext(g)->catch_target == entity_index(w, e)) sm4sh_ext(g)->catch_target = -1;
+    x->captured = 0;
+    x->captured_by = -1;
+}
+
 bool sm4sh_inhale_enter(World *w, Entity *e, s32 status)
 {
     Sm4shExt *x = sm4sh_ext(e);
@@ -875,6 +890,27 @@ bool sm4sh_inhale_hidden(const World *w, const Entity *e)
     // (swallowed; in Egg Lay's egg or the spat star (0xE5), whose articles are drawn in its place: sm4sh_art_inhale.c. The game hides the
     // fighter in the star: playtest 2026-12-20, a fighter Dedede spat drawn in its bind pose, the status having no motion)
     return is_sm4sh_fighter(e) && (sm4sh_cext(e)->status == S4ST_INHALED || (sm4sh_cext(e)->status == 0xED && sm4sh_cext(e)->sf[2] == 0.0F) || sm4sh_cext(e)->status == 0xE5);
+}
+
+bool sm4sh_egg_lay_inside(const Entity *e) { return is_sm4sh_fighter(e) && sm4sh_cext(e)->status == 0xED; }
+
+// A hit on the egg's fighter (sm4sh_damage.c) brings the break nearer by EGG_HIT_FRAMES frames a point of the hit's whole damage (before the
+// egg's share): sp_yoshi_n_egg_hit's 14.7 at frame 58 of the egg breaks it at 66, not 86 (20 sooner); _jab's 3.15 at 57 at 82 (4 sooner). Tier 4,
+// fitted to those two (the game's counter is native code; Ultimate's is a clatter taken down by twice the damage, ult.yoshi.egg-hit); claim
+// sm4sh.yoshi.egg-hit
+#define EGG_HIT_FRAMES 1.4F
+void sm4sh_egg_lay_damage(World *w, Entity *e, f32 dealt)
+{
+    (void)w;
+    if (!sm4sh_egg_lay_inside(e)) return;
+    sm4sh_ext(e)->sf[1] += EGG_HIT_FRAMES * dealt;
+}
+
+// A tick of the egg's fighter's stop: the counter goes on (the break comes on the stop's end when it is due by then: sp_yoshi_n_egg_hit, the stop
+// 491 .. 498, out at 499; the egg's frame holds meanwhile, sm4sh_art_inhale.c)
+void sm4sh_egg_lay_stop_tick(Entity *e)
+{
+    if (sm4sh_egg_lay_inside(e)) sm4sh_ext(e)->sf[1] += 1.0F;
 }
 
 bool sm4sh_capture_victim(const Entity *v) { return is_sm4sh_fighter(v) && sm4sh_cext(v)->captured && victim_def(sm4sh_cext(v)->status) && sm4sh_cext(v)->status != 0xE5; }

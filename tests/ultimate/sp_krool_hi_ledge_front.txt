@@ -1,0 +1,14 @@
+# krool: a run off Final Destination's right edge and a drift back onto the ledge, a drop from it (stick down), then Propellerpack (up B) straight up facing the stage: the ledge catch while rising (EXT-LEDGE). Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_krool_hi_ledge_front.txt out.jsonl --ticks 620
+fighters krool fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+333 0 - -1 0
+360 0 - 0 0
+400 0 - 0 -1
+403 0 - 0 0
+412 0 B 0 1
+414 0 - 0 0

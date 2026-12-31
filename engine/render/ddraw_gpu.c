@@ -1,4 +1,4 @@
-// ddraw_gpu.c — debug draw, SDL_GPU half (ddraw_gl.c is the GL one): the same GLSL body, GL_LINES as a line list, the batch
+// ddraw_gpu.c — debug draw, SDL_GPU half (ddraw_gl.c is the GL one): the same GLSL body, GL_LINES as a line list (the filled shapes a triangle list), the batch
 // streamed through gfx_gpu_stream_write. Needs an open render pass.
 #ifdef SM_GPU
 #include "ddraw.h"
@@ -22,6 +22,7 @@ bool ddraw_gpu_init(void)
     l->attr[0].location = 0, l->attr[0].buffer = 0, l->attr[0].offset = 0, l->attr[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
     l->attr[1].location = 1, l->attr[1].buffer = 0, l->attr[1].offset = 8, l->attr[1].format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM;
     gpu2d_warm(dev, s_g.prog, l, GFX_PRIM_LINES, 1u << G2D_ALPHA);
+    gpu2d_warm(dev, s_g.prog, l, GFX_PRIM_TRIANGLES, 1u << G2D_ALPHA);   // (the filled shapes)
     return true;
 }
 
@@ -32,7 +33,7 @@ void ddraw_gpu_shutdown(void)
     s_g.prog = NULL;
 }
 
-void ddraw_gpu_draw(const DDrawVert *v, s32 count, const f32 vp[16])
+void ddraw_gpu_draw(const DDrawVert *v, s32 count, const f32 vp[16], bool tris)
 {
     GfxDevice *dev = gfx_gpu_current();
     if (!dev || !s_g.prog || count <= 0) return;
@@ -44,7 +45,7 @@ void ddraw_gpu_draw(const DDrawVert *v, s32 count, const f32 vp[16])
     SDL_GPUBufferBinding vb;
     if (!gfx_gpu_stream_write(dev, v, (u32)count * (u32)sizeof(DDrawVert), &vb)) return;
     SDL_GPURenderPass *rp = gfx_gpu_pass(dev);
-    SDL_GPUGraphicsPipeline *pl = rp ? gpu2d_pipeline(dev, s_g.prog, &s_g.lay, GFX_PRIM_LINES, G2D_ALPHA) : NULL;
+    SDL_GPUGraphicsPipeline *pl = rp ? gpu2d_pipeline(dev, s_g.prog, &s_g.lay, tris ? GFX_PRIM_TRIANGLES : GFX_PRIM_LINES, G2D_ALPHA) : NULL;
     if (!pl) return;
     Gpu2DBlocks u;
     gpu2d_blocks_init(&u);

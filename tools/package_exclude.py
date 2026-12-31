@@ -22,7 +22,7 @@ import tomllib
 DEV_FILES = [
     "data/art/src/",                    # gc_controller.svg, switch_joycon.svg: compiled into ctrl_art.h
     "data/series.toml",                 # tools/art/series_symbols.py's
-    "data/victory/voice/lines.toml",    # tools/voice/render_voice.py's
+    "data_night/victory/voice/lines.toml",   # tools/voice/render_voice.py's (the night pack's folder)
     "data/victory/victory_studio.toml", # the victory studio's saved settings (a developer build's tool)
     "data/specials_corrections.toml",   # tools/specials.py's
     "data/rhythm/contest_test.toml",    # test fixtures (tools/test_app_rhythm_audio.py, app_chartfight)
@@ -48,23 +48,25 @@ def main():
     out = []
     table = backdrop_presets(root)
     reached = {FALLBACK_PRESET}
-    tdir = os.path.join(root, "data/themes")
-    for name in sorted(os.listdir(tdir)):
-        f = os.path.join(tdir, name, "theme.toml")
-        if not os.path.isfile(f):
-            continue
-        with open(f, "rb") as fp:
-            t = tomllib.load(fp)
-        if t.get("unlisted") is True:
-            out.append("data/themes/%s/" % name)
-            continue
-        bg = t.get("background")
-        if isinstance(bg, str):
-            back, _, look = bg.partition("@")
-            if look:
-                reached.add(look)
-            if back in table:
-                reached.add(table[back])
+    # (the night pack's themes too: its presets stay in data/css/bg, shared by both, a few KB each)
+    for top in ("data", "data_night"):
+        tdir = os.path.join(root, top, "themes")
+        for name in sorted(os.listdir(tdir)) if os.path.isdir(tdir) else []:
+            f = os.path.join(tdir, name, "theme.toml")
+            if not os.path.isfile(f):
+                continue
+            with open(f, "rb") as fp:
+                t = tomllib.load(fp)
+            if t.get("unlisted") is True:
+                out.append("%s/themes/%s/" % (top, name))
+                continue
+            bg = t.get("background")
+            if isinstance(bg, str):
+                back, _, look = bg.partition("@")
+                if look:
+                    reached.add(look)
+                if back in table:
+                    reached.add(table[back])
     bdir = os.path.join(root, "data/css/bg")
     for f in sorted(os.listdir(bdir)):
         if f.endswith(".bgp") and f[:-4] not in reached:

@@ -38,6 +38,7 @@
 //           [--library FILE] (a game library list)
 //           UI themes (theme.h; research/ui/party_flow.md): [--themes DIR] (this peer's theme folder; default the
 //           sample in data/themes; the tests' fixtures: <build>/test_themes) [--no-themes] [--theme NAME] (the room's first theme: the host's pick)
+//           [--no-night-pack] (this peer's HELLO says it lacks the night pack; default: it has it when sm_night_pack())
 //           [--popup-pick N] (the bot's option in a popup it chooses in; -1 lets the timer choose) [--popup-preview]
 //           (it previews first)
 //           [--picks FILE] (the stage and track picks, picks.h: data/picks.toml's format; a host's govern the room)
@@ -397,6 +398,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--vanish-mid-snapshot")) vanish_snap = true;   // (the e2e: a snapshot source that dies)
         else if (!strcmp(a, "--themes") && v) themes_dir = v, i++;
         else if (!strcmp(a, "--no-themes")) no_themes = true;
+        else if (!strcmp(a, "--no-night-pack")) c.no_night_pack = true;   // (this peer says it lacks the night pack: the room stays at day)
         else if (!strcmp(a, "--picks") && v) picks_path = v, i++;
         else if (!strcmp(a, "--theme") && v) theme_name = v, i++;
         else if (!strcmp(a, "--popup-pick") && v) popup_pick = atoi(v), i++;
@@ -423,9 +425,10 @@ int main(int argc, char **argv)
     static ThemeLib themes;
     static SessionThemeSet tset;
     if (!no_themes) {
-        char sd[1024];
-        const char *dirs[1] = { themes_dir ? themes_dir : theme_sample_dir(sd, sizeof sd) };
-        theme_lib_scan(&themes, dirs, 1);
+        char sd[1024], nd[1024];
+        // (the samples and the night pack's themes when it is here; --themes-dir alone otherwise)
+        const char *dirs[2] = { themes_dir ? themes_dir : theme_sample_dir(sd, sizeof sd), themes_dir ? "" : theme_night_dir(nd, sizeof nd) };
+        theme_lib_scan(&themes, dirs, 2);
         // the song library of that folder (the picked tracks' titles a host sends with its picks)
         char serr[200];
         static SongLib *songs;
@@ -475,6 +478,7 @@ int main(int argc, char **argv)
         s_import_at = import_at, s_import_path = import_path, s_manifest = &manifest;
         return do_local(&content, &cache, &bot, game2, fighter2, (u64)timeout_s * 60u);
     }
+    if (!sm_night_pack()) c.no_night_pack = true;   // (no data_night/ here: sm_path.h)
     Netplay *np = netplay_create(&c, err, sizeof err);
     if (!np) {
         fprintf(stderr, "netplay: %s\n", err);

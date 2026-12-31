@@ -25,6 +25,7 @@
 #include "sm4sh_pikmin.h"
 #include "sm4sh_weapon.h"
 #include "sm_devenv.h"
+#include "sm4sh_sound.h"
 
 #define S4_WARN_SYS (16u << 24)
 #define SYS(id, sel) (((u32)(id) << 16) | ((sel) & 0xFFFFu))
@@ -333,6 +334,10 @@ static f32 get_float(World *w, Entity *e, u32 id)
                 // (instance float 0x18, the walk scripts' rate scale (script_767's last factor): 1 in each of the 6358 recorded reads, none
                 // writes it; read as 0 it held Mega Man's walking buster 0x15a at rate 0, standing still: claim sm4sh.msc.walk-rate)
                 if (id == 0x18) return 1.0F;
+                // (Shulk's instance float 0x34: Air Slash's rise scale, its main resetting his gravity to the root motion's y x (it - 1) each
+                // tick of the rise; 1 in each of the 48 recorded reads, no art on (sp_shulk_hi_ground*); read as 0 it pulled him down by his
+                // whole rise. What an art makes of it is not recorded: claim sm4sh.shulk.hi-ground-rise)
+                if (id == 0x34 && !strcmp(sm4sh_char(w, e)->base.name, "shulk")) return 1.0F;
                 return 0.0F;
             }
             if ((id >> 24) == 0x01) return k >= 8 && k < 33 ? x->mw.sf_hi[k - 8] : 0.0F;
@@ -411,8 +416,22 @@ static void msc_motion_ex(World *w, Entity *e, s32 kind, f32 frame, f32 rate, bo
     bool vlag = sm4sh_msc_s4v_fighter(w, e) && (x->status == mch->msc_first + 0x14 || x->status == mch->msc_first + 0x15);
     // (Fox's SpecialS, set by his side special's main: its FRAME 1 and FRAME 3 GENERATE_ARTICLE make the Illusion's copy and trail on its frames 1
     // and 3, sp_fox_s_illusion 420 / 422; its script holds nothing else; claim sm4sh.fox.illusion)
+    // (Zelda's Farore's Wind start (0x154, Set_Frame_Duration 0.6) runs its script a frame behind too: its box is seen at 387, the motion's frame 11.7
+    // (its FRAME 11 on 10.0 would be 386), sp_zelda_hi_up; claim sm4sh.zelda.hi-script-lag. The reappearance (0x15A, 1.2) falls between: a tick early
+    // without the lag, a tick late with it, so it gets half a step (below); claim sm4sh.zelda.hi-script-lag)
+    vlag = vlag || (sm4sh_msc_s4z_fighter(w, e) && x->status == mch->msc_first + 2);
+    // (Greninja's Water Shuriken start (0x152, Set_Frame_Duration 0.73) the same: its FRAME 12 GENERATE_ARTICLE(0) makes the shuriken at 390, the
+    // motion's frame 13.7 (its frame 12.33 would be 389), sp_gekkouga_n_tap / _hold / _mid; claim sm4sh.gekkouga.shuriken)
+    vlag = vlag || (!strcmp(mch->base.name, "gekkouga") && x->status == mch->msc_first);
     bool fill = !strcmp(mch->base.name, "fox") && x->status == mch->msc_first + 1;
     x->mw.script_lag = (x->mw.changing || own || fill || sm4sh_msc_approx(w, e)) && !sm4sh_msc_s4s_fighter(w, e) && !vlag ? 0 : 1;   // (Sonic's runs a frame behind: the Spin Dash's jump-out box waits 1 frame and shows on the next, sp_sonic_s_jump 432)
+    // (Zelda's reappearance (0x15A, Set_Frame_Duration 1.2, rate 0.83): a step behind is a tick late, none a tick early: half a step, sp_zelda_hi_up 420 .. 432)
+    if (sm4sh_msc_s4z_fighter(w, e) && x->status == mch->msc_first + 8 && sm4sh_msc_approx(w, e)) x->mw.script_lag = 2;
+    // (the air Fall that sys 0x0E 0x12 puts on in a status's init stands in for the aerial kind; when the same init then sets the status's own
+    // motion, Fall's frame-0 Model_Changer calls (1, 1) and (7, 3) must not stay: Mr. Game & Watch's Parachute (0x157: Fall, then SpecialHiOpen)
+    // has his open mouth, nose and open hands in the game's frames (sp_gamewatch_r2 520 .. 600), ours kept Fall's shut mouth and holding hands
+    // (the 2026-12-28 playtest, mrgamewatch note 1; claim sm4sh.gamewatch.head-meshes)
+    if (x->mw.changing && x->status_frame == 0 && x->motion == S4M_FALL && kind != S4M_FALL) memset(x->mchg, 0, sizeof x->mchg);
     if (inherit) sm4sh_change_motion_inherit(w, e, kind, frame, rate);
     else sm4sh_change_motion(w, e, kind, frame, rate);
 }
@@ -428,12 +447,14 @@ static void energy_set(Entity *e, u32 id, const u32 *a, u32 n, bool accel)
     }
     v[0] = asf(a[0]);
     if (n >= 2) v[1] = asf(a[1]);
+    if (id == S4_KE_MOTION && !accel) en->mflags |= S4_MOTF_SET;   // (the next step adds onto it: sm4sh_kinetic.c motion_update)
 }
 
 // The reflector (sys 0x36): Fox's is a sphere of his vl group 16's size (column 1) at 6.5 above his
 // position, turning what it meets with the group's damage and speed multipliers (columns 2, 3) up to
 // its damage limit (column 0) (claim sm4sh.reflect.shape: the size and the multipliers from the data, the
 // centre fitted to the reflect ticks of the probe's scenarios).
+#define S4_FALCO_REFLECTOR_JOINT 1002
 static void reflector_on(World *w, Entity *e)
 {
     const Sm4shChar *ch = sm4sh_char(w, e);
@@ -471,6 +492,16 @@ static u32 fighter_own(Sm4shMscCtx *c, u32 sel, const u32 *a, u32 n)
     if (sel == 0x3F0 && n >= 2 && !strcmp(ch->base.name, "bayonetta")) {
         const Sm4shMotionDef *m = sm4sh_motion_def(w, e, (s32)a[1]);
         set_float(w, e, 0x1000008u, m && m->clip ? (f32)m->end : 0.0F);
+        return 0;
+    }
+    // Toon Link's 0x3F2 (), called once by his bow's status (0x152) as the draw reaches full (SpecialNStart's end): the game runs a
+    // one-line sound script of his, Sound_Effect(Special_N04 0x04A80050), on that tick (snd_toonlink_bow_hold 359; three unnamed scripts
+    // of his sound.bin, BFD278B2 / C8D54824 / DA09E3A2, hold only that command; claim sm4sh.toonlink.full-draw-sound). Link's bow makes
+    // the same call (sp_link_n_full 353) and his sound.bin has no such script: nothing is asked for him
+    if (sel == 0x3F2 && !strcmp(ch->base.name, "toonlink")) {
+        const u32 se[2] = { 0x2716u, 0x04A80050u };
+        u32 r = 0;
+        (void)sm4sh_sound_msc(w, e, (u32)ch->base.kind, 0x2716u, se, 2, &r);
         return 0;
     }
     if (sel == 0x3EA && !strcmp(ch->base.name, "fox")) {
@@ -542,6 +573,7 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     u32 sel = n ? a[0] : 0;
     {
         u32 r;
+        if (sm4sh_artsg_sys(w, e, id, a, n, &r)) return r;   // Sheik's Burst Grenade: made, thrown and pulled (sm4sh_art_sheik.c)
         if (sm4sh_part_sys(w, e, id, a, n, &r)) return r;   // a partial motion's natives (sm4sh_item.c: a gun's fire, Mega Man's buster)
         if (sm4sh_item_sys(w, e, id, a, n, &r)) return r;   // the item module's natives with a match item about (sm4sh_item.c)
         if (sm4sh_msc_sys_s4r(c, id, a, n, &r)) return r;   // Ryu (sm4sh_msc_sys_s4r.c)
@@ -549,14 +581,37 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
         if (sm4sh_msc_sys_s4m(c, id, a, n, &r)) return r;   // Little Mac, Jigglypuff, Peach (sm4sh_msc_sys_s4m.c)
         if (sm4sh_msc_sys_s4n(c, id, a, n, &r)) return r;   // Mario, Dr. Mario (sm4sh_msc_sys_s4n.c)
         if (sm4sh_msc_sys_s4v(c, id, a, n, &r)) return r;   // Villager (sm4sh_msc_sys_s4v.c)
+        if (sm4sh_msc_sys_s4z(c, id, a, n, &r)) return r;   // Zelda's Farore's Wind (sm4sh_msc_sys_s4z.c)
+        if (sm4sh_msc_sys_s4y(c, id, a, n, &r)) return r;   // Yoshi's Egg Roll (sm4sh_msc_sys_s4y.c)
         if (zss_flip_search(c, id, a, n, &r)) return r;     // Zero Suit Samus's Flip Jump (above)
         if (sm4sh_inhale_sys(c, id, a, n, &r)) return r;   // the inhale hold's walk and turn (sm4sh_inhale.c)
         if (sm4sh_msc_sys_s4x(c, id, a, n, &r)) return r;   // Robin (sm4sh_msc_sys_s4x.c)
         if (sm4sh_msc_sys_s4p(c, id, a, n, &r)) return r;   // Lucario, Mewtwo, Meta Knight (sm4sh_msc_sys_s4p.c)
+        // Sheik's Vanish: its travel's main (script_2273, 0x15D) calls module 0x39 selector 0x2710 with 0 and its end (script_2341) with 1: her body
+        // is not drawn between them (presentation only; claim sm4sh.sheik.vanish-hidden). The status change shows her again as well.
+        // Zelda's Farore's Wind the same: its vanish's main (script_2283, 0x159) hides her, the reappearance's init (script_2292, 0x15A)
+        // shows her (sp_zelda_hi_up's systrace: 0 at 400, 1 at 419; the 2026-12-28 playtest's "Zelda doesn't disappear in her up special";
+        // claim sm4sh.zelda.hi-hidden). Palutena's Warp the same: its travel's main (script_2392, 0x15C) hides her, the end's init and end
+        // (script_2401 / script_2400, 0x15D) show her (the 2026-12-28 evening playtest's "Warp doesn't make her disappear"; claim
+        // sm4sh.palutena.warp-hidden)
+        if (id == 0x39 && sel == 0x2710 && n >= 2 && (!strcmp(sm4sh_char(w, e)->base.name, "sheik") || !strcmp(sm4sh_char(w, e)->base.name, "zelda") ||
+                                                      !strcmp(sm4sh_char(w, e)->base.name, "palutena"))) {
+            x->item_hide = (u8)(a[1] == 0 ? x->item_hide | S4_HIDE_BODY : x->item_hide & ~S4_HIDE_BODY);
+            return 1;
+        }
         if (sm4sh_msc_sys_s4s(c, id, a, n, &r)) return r;   // Sonic (sm4sh_msc_sys_s4s.c)
 
         if (sm4sh_msc_sys_s4q(c, id, a, n, &r)) return r;   // Pac-Man (sm4sh_msc_sys_s4q.c)
         if (sm4sh_msc_sys_mii(c, id, a, n, &r)) return r;   // the Miis (sm4sh_msc_sys_mii.c)
+        // Samus's Charge Shot hold: the charge's ratio onto the held shot (sm4sh_art_samus.c; claim sm4sh.samus.cshot-glow); the call answers as before
+        if (id == 0x21 && sel == 0x3E8 && n >= 2 && x->status == sm4sh_char(w, e)->msc_first + 6 && !strcmp(sm4sh_char(w, e)->base.name, "samus"))
+            sm4sh_arts_charge(w, e, a[1]);
+        // Greninja's Water Shuriken: his 0x157's init (SpecialNHold) starts the held shuriken's charge, its status 1 made inside the call (sp_gekkouga_n_tap
+        // 394; sm4sh_art_samus.c, claim sm4sh.gekkouga.shuriken)
+        if (id == 0x21 && sel == 0x3F3 && !strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) {
+            sm4sh_arts_gshuriken_charge(w, e);
+            return 0;
+        }
     }
     switch (SYS(id, sel)) {
     // --- ControlModule ---
@@ -636,7 +691,13 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
         return asu(s[0] < 0.0F ? -s[0] : s[0]);
     }
     // --- MotionModule ---
-    case SYS(0x12, 1): if (n >= 4) msc_motion(w, e, (s32)a[1], asf(a[2]), asf(a[3]), false); return 0;
+    case SYS(0x12, 1):
+        if (n >= 4) msc_motion(w, e, (s32)a[1], asf(a[2]), asf(a[3]), false);
+        // (its fifth argument, the blend frames: Fire Fox's and Fire Bird's end asks 6, `12: 1 256 0 3f800000 40c00000`, and eases out of the
+        // rush's turned body, sp_falco_hi_air_back 396 .. 400; the roster's other calls with one keep their vl's blend, claim sm4sh.fox.hi-lean)
+        if (n >= 5 && asf(a[4]) >= 1.0F && asf(a[4]) < 64.0F && (!strcmp(sm4sh_char(w, e)->base.name, "fox") || !strcmp(sm4sh_char(w, e)->base.name, "falco")))
+            sm4sh_motion_blend_frames(w, e, (u8)asf(a[4]));
+        return 0;
     // (0x2B (kind, frame, rate): Kirby's copies change to the copy's motion with it, his own kind of its name: FoxSpecialNStart 0x31F,
     // sp_kirby_n_copy_fox_b 530 `12: 2b 31f 0 3f800000`; claim sm4sh.kirby.copy-motions)
     case SYS(0x12, 0x2B): if (n >= 4) msc_motion(w, e, (s32)a[1], asf(a[2]), asf(a[3]), false); return 0;
@@ -679,7 +740,11 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
         return mk ? asu(sm4sh_trans_at(w, e, (s32)a[1], mk->end).z * sm4sh_fp(w, e, SM4SH_FP_SIZE)) : 0;
     }
     case SYS(0x12, 0x15): return 0xFFFFFFFFu;   // (the kind of the motion on a partial layer: none is set, Mega Man's buster arm asks layer 4, sp_rockman_jab_far 381)
-    case SYS(0x12, 0x2712): return x->motion_ended || x->motion_looped;   // is_end: a looping motion too, the tick it reaches its end
+    // is_end: the motion stands at its end. A looping motion never does: it answers 0 at its wraps (Toon Link's bow loop SpecialN at 379,
+    // 399 ..., snd_toonlink_bow_hold; Bowser Jr.'s kart SpecialS at 429, 459, sp_koopajr_s_dash; Charizard's Flamethrower, whose 0xB reads 1
+    // on the same tick), and the motions the game holds on their end frame (kHoldKinds, sm4sh_match.c) answer 1 there; claims
+    // sm4sh.msc.is-end-loop, sm4sh.motion.hold-end. (Before, 1 at every wrap too: those statuses changed to their own motion again each pass)
+    case SYS(0x12, 0x2712): return x->motion_ended;
     case SYS(0x13, 1): return asu(x->frame);
     case SYS(0x13, 2): return asu(x->rate);
     // (9: the motion's rate now, as Meta Knight's and Robin's (claim sm4sh.s4p.motion-rate). Kirby's copies swap the ground and air motions by it:
@@ -695,6 +760,19 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     // tick, sp_dedede_lw_walk 450; claim sm4sh.msc.posture-reverse)
     case SYS(0x14, 1): e->posture.facing = -e->posture.facing; return 0;
     case SYS(0x14, 0x2710): e->posture.facing = -e->posture.facing; return 0;
+    // 3: set_pos(x, y, z). Greninja's Shadow Sneak strike (0x15B's init) puts him at the shadow's end, his floats 0x31 / 0x32, then GroundModule
+    // 0x2716 keeps him on the floor (sp_gekkouga_s_tap 405, the y read as 0: he stays on his floor's height, the x his place); bound for him alone
+    // (claim sm4sh.gekkouga.shadow-sneak)
+    case SYS(0x14, 3):
+        if (n < 3 || strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) goto fallback;
+        e->posture.pos.x = asf(a[1]);
+        // (in the air his height is the one this tick's move started from (float 0x32 the game's: 25.332 at 416 and 417, gk_s_air_tap), and the
+        // strike's motion script rises from it (SpecialAirSAttackF's Add/Set_Momentum, sm4sh_acmd_s428.c). On the floor his height stays (GroundModule
+        // 0x2716 below))
+        if (e->situation != SM_GROUND) {
+            e->posture.pos.y = e->posture.pos_prev.y;
+        }
+        return 0;
     case SYS(0x15, 0): return asu((f32)e->posture.facing);
     // --- WorkModule ---
     case SYS(0x16, 6): return n >= 2 ? (u32)get_int(w, e, a[1]) : 0;
@@ -728,6 +806,8 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
         sm4sh_change_kinetic(w, e, (s32)a[2]);
         x->mw.ground_correct = (u8)a[3];
         x->mw.cliff_kind = (u8)a[4];
+        x->mw.cliff_fresh = 1;
+        x->mw.cliff_off = 0;
         x->mw.keep_flag = a[6];
         x->mw.keep_int = a[7];
         x->mw.keep_float = a[8];
@@ -737,20 +817,55 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
             if (!(a[7] >> i & 1)) x->mw.sint[i] = 0;
         for (u32 i = 0; i < 8; i++)
             if (!(a[8] >> i & 1)) x->sf[i] = 0.0F;
+        // (and the floats past 8 alike: kept over a status change they made a second Homing Attack skip its spin, its float 8, the spin's
+        // count, still at 30 from the first: the 2026-12-28 playtest, Sonic's note 2; claim sm4sh.msc.status-float-clear)
+        for (u32 i = 8; i < 33; i++)
+            if (i >= 32 || !(a[8] >> i & 1)) x->mw.sf_hi[i - 8] = 0.0F;
         return 0;   // (the transition terms and groups stay as they are: claim sm4sh.s47.term-groups)
     }
     case SYS(0x18, 6): return x->mw.changing || x->next_status >= 0;
     case SYS(0x18, 9): return (u32)x->mw.next;
-    // set_fighter_status_data: its logging and attack classes aren't modelled; attribute 0x10000 (the neutral specials': Mario's and Fox's 0x11192)
-    // arms the status-start turn, the air B-reverse (sm4sh_start_turn_tick)
+    // set_fighter_status_data: its logging and attack classes aren't modelled; its 8th argument's bits turn the fighter (below)
     case SYS(0x18, 0x2713):
-        if (n >= 7 && (a[6] & 0x1000u)) x->mw.start_turn = 1;
+        // Its 8th argument's 0x1000 (the neutral specials' and most up specials': Mario's 0x11192 / 0x1000, Fox's Fire Fox 0x1422 / 0x1000):
+        // the stick behind as the status begins turns the fighter at once, before its first record, the speed keeping its way in the world
+        // (the turnaround: sp_falco_hi_air_back 330; Lucario's, Little Mac's, Samus's .. air up specials out of a drift away from the stage,
+        // upb_ledge_*_side 332: facing +1, the carried -0.8 still -0.8); else the stick pushed behind in its frames 1 .. 3 turns it at frame 3,
+        // speed and all (the B-reverse, sm4sh_start_turn_tick). The up specials whose 8th argument is 0 (Mario's, Luigi's, Captain Falcon's ..:
+        // 0x1422 / 0) neither turn nor reverse with the stick held behind (upb_ledge_luigi_side, _captain_side ..: facing -1 throughout; Mario's
+        // turn at frame 3 is his own script's, script_33). Claims sm4sh.special.start-turn-now, sm4sh.special.b-reverse.
+        if (n >= 8 && (a[7] & 0x1000u)) {
+            // (the model turns with it, on that first record: the hurtboxes posed at the new facing, upb_ledge_falco_side 332)
+            if (x->pad.stick[0] * (f32)e->posture.facing <= -0.25F) e->posture.facing = -e->posture.facing, x->yaw_lr = (s8)e->posture.facing;
+            else x->mw.start_turn = 1;
+        }
+        // its 0x10000000 (only the teleports' travels: Mewtwo's 0x15D, Palutena's 0x15C, Zelda's Farore's Wind 0x15A, and one of Cloud's):
+        // the fighter faces the stick's side as the travel begins (upb_ledge_mewtwo_side 340, _palutena_side 347: facing -1 -> +1 with the
+        // stick at (1, 0), the ledge caught facing it; the threshold is the turn's above, Tier 4; claim sm4sh.special.travel-turn)
+        if (n >= 8 && (a[7] & 0x10000000u) && x->pad.stick[0] * (f32)e->posture.facing <= -0.25F)
+            e->posture.facing = -e->posture.facing, x->yaw_lr = (s8)e->posture.facing;
         return 1;
     // --- GroundModule ---
     case SYS(0x1A, 0x2710): if (n >= 2) x->mw.ground_correct = (u8)a[1]; return 0;
+    // GroundModule 0x2711: the status's cliff check set anew. 0 turns it off: Palutena's Warp travel turns it off at its start and back on, 2,
+    // as the travel ends (upb_ledge_palutena_side 347 / 351: the game's 0x2725 answering 0 until then, 1 after, its 0x2724 0 on the tick it
+    // came back; the catch at 352); init_settings' own 0 does not (Bowser's air Whirling Fortress, kind 0, catches: upb_ledge_koopa_below 424).
+    // Claim sm4sh.cliff.special-kind
+    case SYS(0x1A, 0x2716):   // (Greninja's, after the set_pos above: the game answers 1 on the floor, 0 in the air: gk_s_air_tap 417, R10-S4-FIGHTLEFT)
+        if (strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) goto fallback;
+        return e->situation == SM_GROUND ? 1 : 0;
+    case SYS(0x1A, 0x2711):
+        if (n >= 2) {
+            x->mw.cliff_fresh = a[1] != 0;
+            x->mw.cliff_off = a[1] == 0;
+            x->mw.cliff_kind = (u8)a[1];
+        }
+        return 0;
     // --- ArticleModule (the blaster gun: counted, not simulated) ---
     // is_exist(article): a counted prop, or a live ported article (Yoshi's up special lets go of the egg only while it exists: sp_yoshi_egg_far 394)
-    case SYS(0x20, 0x2717): return n >= 2 && ((a[1] < 32 && ((x->mw.articles >> a[1]) & 1)) || sm4sh_art_alive(w, e, (s32)a[1]));
+    case SYS(0x20, 0x2717):
+        if (n >= 2 && sm4sh_art_is(w, e, (s32)a[1], S4ART_EGG)) return sm4sh_art_held_alive(w, e, (s32)a[1]);   // (the egg thrown is not his: claim sm4sh.yoshi.hi-egg-exist)
+        return n >= 2 && ((a[1] < 32 && ((x->mw.articles >> a[1]) & 1)) || sm4sh_art_alive(w, e, (s32)a[1]));
     // change_status(article, status): the ported article to that status at once (Zelda's 0x155 end puts the Phantom in its charge status 1 or
     // its vanish 4, sp_zelda_lw_max 399); another article's: 1, the unbound answer
     // count(article): how many of that ported article are out (Mega Man's up special removes the older Rush Coil when two would stand)
@@ -780,6 +895,7 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     // update (claim sm4sh.egg.shoot)
     // (the Leaf Shield is thrown on the call's tick, its status 1 then: sp_rockman_lw_throw 460)
     case SYS(0x20, 0x2719):
+        if (n >= 2 && sm4sh_ride_shoot(w, e, (s32)a[1])) return 1;   // (Villager's balloons: sm4sh_art_dhj.c)
         if (n >= 2 && !sm4sh_weapon_release_held(w, e, (s32)a[1]) && !sm4sh_art_shoot_now(w, e, (s32)a[1])) sm4sh_art_shoot_later(w, e, (s32)a[1]);
         return 1;
     // can_generate(article): 0 while a ported article of that number is out (sp_dedede_gordo_twice 470: Dedede's second Gordo is refused
@@ -801,6 +917,20 @@ static u32 sys_fighter_core(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n)
     case SYS(0x4C, 0): return asu(x->stop_attack_n > 0 ? x->rate / (4.0F * (f32)x->stop_attack_n) : 0.0F);
     // --- the reflector ---
     case SYS(0x36, 0): reflector_on(w, e); return 0;
+    // Falco's Reflector: his SpecialLw main turns it on with 0x2710 (3, 0, 3) as the status begins and off with 0x2711 (3, 0, 3) from the
+    // window's end (falco.mscsb 0x58a02 / 0x58a6e; sp_falco_lw_laser 318 on, 351 .. off, both answered 1), the same reflector as Fox's
+    // from his own group 16 (50, 9, x1.2, x1.3): it turns Fox's laser at 323, which hits Fox for 1.47 x 1.2 = 1.764 at 335. Read as the
+    // constant 1 (sm4sh_msc_sys_wide.c) the Reflector turned nothing: the 2026-12-28 playtest's "not reflecting" (claim sm4sh.falco.reflector)
+    case SYS(0x36, 0x2710): case SYS(0x36, 0x2711):
+        if (n != 4 || a[1] != 3 || a[3] != 3 || strcmp(sm4sh_char(w, e)->base.name, "falco")) goto fallback;
+        if (a[0] == 0x2710) {
+            reflector_on(w, e);
+            // (on the Reflector's own joint 1002, which his kick sends out 37 ahead and brings back: the bone the SpecialLw script's box
+            // rides, 49.1 at 322, 39.9 at 323 as it turns the laser, 23.0 at 331; the sphere the shared rule's, at its centre)
+            const s16 bj = sm4sh_joint_bone(sm4sh_char(w, e), S4_FALCO_REFLECTOR_JOINT);
+            if (e->hit.reflect.mode && bj >= 0) e->hit.reflect.bone = bj, e->hit.reflect.offset = v3(0.0F, 0.0F, 0.0F);
+        } else if (e->hit.reflect.mode == SM_RFL_REFLECT) memset(&e->hit.reflect, 0, sizeof e->hit.reflect);
+        return 1;
     default:
     fallback:
         if (id == 0x21 && sel >= 1000) return fighter_own(c, sel, a, n);
@@ -863,14 +993,22 @@ static void yoshi_hi_turn(World *w, Entity *e, s32 article)
 // Entered in the air, the status sets his gravity energy to its own rise: up at column 1 of his vl group 14's row (1.9), falling by
 // column 2 (0.07) to column 3 (1.29), not his own 0.08 and fall speed (sp_yoshi_egg_air 392: 1.9 on the status's first tick, 1.83 ..
 // 0.01 at 419, -1.29 from 440). Row 0 (the special's default form).
+// Each further throw in the same time in the air rises by column 4 (0.5) of the last: 1.9, 0.95, 0.475 (sp_yoshi_hi_spam_high 412, 465,
+// 518; _spam 386, 439); the double jump between keeps the count (sp_yoshi_hi_jump2 448: 0.95 after the jump at 445), the ground sets it
+// back (that scenario's first recording, after a landing: 1.9). Claim sm4sh.yoshi.hi-rise-halves.
 static void yoshi_hi_enter(World *w, Entity *e)
 {
     if (!sm4sh_msc_yoshi_hi(w, e) || e->situation != SM_AIR) return;
     const Sm4shChar *ch = sm4sh_char(w, e);
-    enum { G = 14, RISE = 1, ACCEL = 2, FALL = 3 };
+    enum { G = 14, RISE = 1, ACCEL = 2, FALL = 3, DECAY = 4 };
     if (ch->nvl <= G || !ch->vl[G].v || ch->vl[G].per <= FALL) return;
-    Sm4shEnergy *en = &sm4sh_ext(e)->en[S4_KE_GRAVITY];
-    en->speed[1] = sm4sh_vl(w, e, ch, G, RISE);
+    Sm4shExt *x = sm4sh_ext(e);
+    Sm4shEnergy *en = &x->en[S4_KE_GRAVITY];
+    f32 rise = sm4sh_vl(w, e, ch, G, RISE);
+    if (ch->vl[G].per > DECAY)
+        for (u8 i = 0; i < x->air_hi_n; i++) rise *= sm4sh_vl(w, e, ch, G, DECAY);
+    if (x->air_hi_n < 255) x->air_hi_n++;
+    en->speed[1] = rise;
     en->accel[1] = -sm4sh_vl(w, e, ch, G, ACCEL);
     en->stable[1] = sm4sh_vl(w, e, ch, G, FALL);
 }
@@ -881,6 +1019,29 @@ static void yoshi_hi_enter(World *w, Entity *e)
 // default form's motions (the custom ones are _C2 / _C3, the next two kinds: Tier 4).
 // The start's end and the charge read the charge's top in status float 6 (90: `17: 0 1000006 -> 42b40000` at 386 .. 475), his down special
 // row's column 0 (vl group 15), likewise the game's code's: set as each of the three starts.
+// The fire (0x15F): its main plays the motion in int 0x11000003 / 4 as the start's do, which the game's code sets to SpecialLw (0x255) and
+// SpecialAirLw (0x26D) before the status's first run (sp_robot_lw_fire_mid 420: `16: 6 11000003 -> 255`, read in its first tick); ours set none
+// and it replayed the start's SpecialLwStart. With his Gyro already out, the miss motions (SpecialLwMiss 0x259, SpecialAirLwMiss 0x271: Tier 4,
+// unrecorded; claim sm4sh.robot.gyro-shot)
+static void robot_lw_pre(World *w, Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    if (!ch || strcmp(ch->base.name, "robot") || sm4sh_ext(e)->status - ch->msc_first != 0xD) return;
+    const bool out = sm4sh_artg_out(w, e);
+    sm4sh_work_int_set(w, e, 0x11000003u, out ? 0x259 : 0x255);
+    sm4sh_work_int_set(w, e, 0x11000004u, out ? 0x271 : 0x26D);
+}
+
+// Diddy Kong's down special (SpecialLw 0x155): its MSC plays SpecialLw / SpecialAirLw when status flag 0x21000012 is on, the miss motions when
+// off, which the game's code sets as the status starts: on while no peel of his is in the match (sp_diddy_lw_slip 310: `16: 10 21000012 -> 1`;
+// ours read 0 and played SpecialLwMiss; claim sm4sh.diddy.banana-throw)
+static void diddy_lw_pre(World *w, Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    if (!ch || strcmp(ch->base.name, "diddy") || sm4sh_ext(e)->status - ch->msc_first != 3) return;
+    sm4sh_work_flag_set(w, e, 0x21000012u, !sm4sh_item_peel_out(w, e));
+}
+
 static void robot_lw_enter(World *w, Entity *e)
 {
     const Sm4shChar *ch = sm4sh_char(w, e);
@@ -892,6 +1053,7 @@ static void robot_lw_enter(World *w, Entity *e)
     }
     if (r == 5) {   // (Arm Rotor's spin: below)
         enum { S = 13, FUEL = 6, END = 7 };
+        sm4sh_work_float_set(w, e, S4_ROBOT_SPIN_FLOAT, 0.0F);
         if (ch->nvl > S && ch->vl[S].v && ch->vl[S].per > END) {
             sm4sh_work_float_set(w, e, 0x01000006u, sm4sh_vl(w, e, ch, S, FUEL));
             sm4sh_work_float_set(w, e, 0x01000008u, sm4sh_vl(w, e, ch, S, END));
@@ -911,7 +1073,10 @@ static void robot_lw_enter(World *w, Entity *e)
 // is at or under status float 8; the game's code sets them as the status starts to his side special row's columns 6 and 7 (60 and 30, vl
 // group 13) and takes column 10 (0.6) off float 6 each tick of the status's first column-11 (30) frames, column 12 (1.7) after
 // (`17: 0 1000006` 395: 60, 396: 59.4 .. 424: 42.6, 425: 40.9 .. 432: 29; claim sm4sh.robot.arm-rotor). The B presses that lengthen it
-// are not recorded.
+// are not recorded. The spin itself is that fuel too: his upper body (Waist6N) turns by the fuel's degrees each tick, the motion's own 1 degree a
+// frame not added (sp_robot_s's traced hurtboxes: the arm turns 60, 59.4, 58.8 .. 42.6, 40.9 .. 30.7 degrees a tick, 396 .. 432; the 2026-12-28
+// playtest: "that special is missing a rotation"); the turn so far is kept in status float S4_ROBOT_SPIN_FLOAT (ours: the game's place is not
+// read) and sm4sh_skel.c poses the joint by it (claim sm4sh.robot.arm-rotor-spin).
 // The charge's count (instance float 0x30, which its main compares with the top): one more each tick of the charge (0x15D on the ground, 0x15E in
 // the air) after its first, by the game's code (sp_robot_lw_hold 386: 0, 387: 1 .. 476: 90, then Wait). Kept between uses (Tier 4: no
 // recording charges twice or fires a charged Gyro).
@@ -950,9 +1115,17 @@ void sm4sh_msc_robot_charge(World *w, Entity *e)
     if (r == 5) {   // (Arm Rotor's spin)
         enum { S = 13, SLOW_FRAMES = 11, SLOW = 10, FAST = 12 };
         if (ch->nvl > S && ch->vl[S].v && ch->vl[S].per > FAST) {
+            // the upper body's turn: the fuel left, in degrees, each tick (below)
+            f32 a = sm4sh_work_float(w, e, S4_ROBOT_SPIN_FLOAT) + sm4sh_work_float(w, e, 0x01000006u);
+            if (a >= 360.0F) a -= 360.0F;
+            sm4sh_work_float_set(w, e, S4_ROBOT_SPIN_FLOAT, a);
             const f32 d = (f32)sm4sh_ext(e)->status_frame < sm4sh_vl(w, e, ch, S, SLOW_FRAMES) ? sm4sh_vl(w, e, ch, S, SLOW) : sm4sh_vl(w, e, ch, S, FAST);
             sm4sh_work_float_set(w, e, 0x01000006u, sm4sh_work_float(w, e, 0x01000006u) - d);
         }
+        return;
+    }
+    if (r == 0xD) {   // (the fire: its Gyro, sm4sh_art_gyro.c)
+        sm4sh_artg_fire_tick(w, e);
         return;
     }
     if (r != 0xB && r != 0xC) return;
@@ -1022,13 +1195,17 @@ u32 sm4sh_msc_sys_approx(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, bool *done
         if (n >= 2 && asf(a[1]) > 0.0F) x->rate = asf(a[1]);
         return 0;
     // (16 0x11 / 0x12 on_flag / off_flag moved to sm4sh_msc_sys_s47.c)
-    // --- GroundModule::is_touch(sides): 1 the floor, 2 / 4 the walls, 8 the ceiling ---
+    // --- GroundModule::is_touch(sides): 8 the floor, 2 / 4 the walls, 1 the ceiling ---
     // (this tick's contacts, CollState.mask_curr: the line fields keep the last wall and ceiling met for good, so a fighter that had once
     // touched a wall read as touching it ever after; Ike's Quick Draw then went to StopWall 0x69 in the open, a status not ported: fuzz)
+    // (8 is the floor, 1 the ceiling, as Ultimate's GROUND_TOUCH_FLAG_DOWN / _UP: Donkey Kong's Spinning Kong on the ground asks 8 in its exec
+    // (msc script_2259) and the game answers 1, sp_donkey_hi_ground 330 `1a: 2722 8 -> 1`, so it keeps the gravity off and the ground's
+    // brakes; Pac-Man's move along the floor the same, sp_pacman_s_hold 420; every recorded `2722 1` answers 0. The table had 1 and 8 the other
+    // way round: claim sm4sh.msc.ground-touch-sides)
     case SYS(0x1A, 0x2722): {
         const u32 m = e->coll.mask_curr;
-        u32 t = (e->situation == SM_GROUND ? 1u : 0u) | ((m & SM_COLL_RWALL) ? 2u : 0u) | ((m & SM_COLL_LWALL) ? 4u : 0u) |
-                ((m & SM_COLL_CEIL) ? 8u : 0u);
+        u32 t = (e->situation == SM_GROUND ? 8u : 0u) | ((m & SM_COLL_RWALL) ? 2u : 0u) | ((m & SM_COLL_LWALL) ? 4u : 0u) |
+                ((m & SM_COLL_CEIL) ? 1u : 0u);
         return n >= 2 && (t & a[1]) != 0;
     }
     // --- ArticleModule::generate(article) from the MSC ---
@@ -1153,8 +1330,12 @@ bool sm4sh_msc_native(Sm4shMscCtx *c, u32 fn, u32 *ret)
         return true;
     }
     // script_51 (the air statuses' ledge check) for an approximate special: sm4sh_cliff.c's
+    // (none with the status's cliff check turned off by GroundModule 0x2711, nor on the tick it was set: init_settings or 0x2711 in this
+    // main, the game's 0x2725 or 0x2724 answering 0 then: Charizard's air Flare Blitz start, upb_ledge_lizardon_side 332 / 333, Diddy's
+    // barrel flight 339; claim sm4sh.cliff.special-kind)
     if (fn == c->f->script[51] && sm4sh_msc_approx(c->w, c->e)) {
-        *ret = c->e->situation != SM_GROUND && sm4sh_cliff_check(c->w, c->e);
+        const Sm4shExt *cx = sm4sh_cext(c->e);
+        *ret = c->e->situation != SM_GROUND && !cx->mw.cliff_off && !cx->mw.cliff_fresh && sm4sh_cliff_check(c->w, c->e);
         return true;
     }
     return false;
@@ -1259,6 +1440,7 @@ void sm4sh_msc_fighter_init(World *w, Entity *e)
         x->mw.iint[0] = -1;
     }
     sm4sh_msc_s4x_init(w, e);   // (Robin's tomes' uses: sm4sh_msc_sys_s4x.c)
+    sm4sh_counter_init(w, e);   // (Shulk's Vision window: sm4sh_msc_sys_s4l.c)
     // (the transition terms the game reads as enabled with no script having enabled them: sm4sh_msc_sys_s47.c)
     u32 ms = sm4sh_char(w, e)->msc_specials;
     if (((ms & 0xF) & ~(ms >> SM4SH_MSC_APPROX)) || sm4sh_msc_s4p_fighter(w, e)) sm4sh_msc_terms_default(x->mw.terms, &x->mw.tgroup);   // (the approximate fighters' terms start off, as before)
@@ -1302,12 +1484,85 @@ static void bayonetta_air_reset(World *w, Entity *e, s32 status)
     if (lag >= 0) x->mw.ifloat[lag] = 0.0F;
 }
 
+// Bayonetta's file has a line of its own in JumpAerial's end (status 0xC, script_2304): Witch Twist (0x154) begun within her up special row's column
+// 12 frames of the air jump gives the jump back, the jump count set to the one the jump began with (status int 0x11000004). sp_bayonetta_hi_s_air 430:
+// jumps_used 2 -> 1 as the twist starts 4 frames after the air jump (the systrace's set_int(1, 0x10000001) from script_2304); claim
+// sm4sh.bayonetta.twist-jump-back. The sim runs JumpAerial in C, where the count before the jump is one less than the jump's own.
+void sm4sh_msc_bayonetta_jump_end(World *w, Entity *e, s32 old, s32 status)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    Sm4shExt *x = sm4sh_ext(e);
+    if (old != S4ST_JUMP_AERIAL || !ch->msc || status != ch->msc_first + 2 || ch->msc_param_group < 0 || strcmp(ch->base.name, "bayonetta")) return;
+    const u32 g = (u32)ch->msc_param_group + 2u;
+    if (g >= ch->nvl || ch->vl[g].per <= 12) return;
+    if ((f32)x->status_frame <= sm4sh_vl(w, e, ch, g, 12) && x->jump_count > 0) x->jump_count--;
+}
+
+// --- A special's use per air time (claim sm4sh.special.air-use) ---
+// The common air group (script_52) calls the fighter's own air check G35 (script_61) before it takes a special; the check makes the
+// special's transition term unable (WorkModule 0x17: 0x1E000062 + k for N, S, Hi, Lw) while one of the fighter's instance flags is up. The
+// special's status raises the flag; nothing in the fighter's MSC lowers it: the game's code does when the fighter touches the ground (or a
+// ledge), not at the double jump. Sheik's Bouncing Fish (flag 0x2000007D, raised by 0x155's init; air_sheik_lw_again: B down in the Fall after
+// it does nothing, air_sheik_lw_reset: the landing of 0x161 gives it back), Zero Suit Samus's Flip Jump (0x20000078 by 0x155: air_szerosuit_lw_again,
+// _reset: refused after the double jump, back after the landing), Diddy Kong's Monkey Flip (0x20000079 by 0x15B, 0x2000007A by 0x15C / 0x160:
+// air_diddy_s_again, _reset). Only these: the other fighters' air checks read flags their own lines of common statuses lower (Fox, Falco,
+// Mr. Game & Watch, Greninja, Corrin, Kirby, Pac-Man, Palutena, Wii Fit Trainer), which the sim runs in C, or flags no recording shows
+// (Bowser Jr.'s 0x20000079); Sonic's and Bayonetta's are their own (sm4sh_msc_sys_s4s.c, bayonetta_air_reset). research/sm4sh/natives_runtime.md
+// "R7-S4-LANDSPEC" lists them all.
+typedef struct AirUse { const char *name; u32 flag[2]; } AirUse;
+static const AirUse kAirUse[] = {
+    { "sheik", { 0x2000007Du, 0 } },
+    { "szerosuit", { 0x20000078u, 0 } },
+    { "diddy", { 0x20000079u, 0x2000007Au } },
+};
+
+static const AirUse *air_use(const World *w, const Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return NULL;
+    const Sm4shChar *ch = sm4sh_char((World *)w, e);
+    if (!ch->msc) return NULL;
+    for (u32 i = 0; i < SM_ARRAY_COUNT(kAirUse); i++)
+        if (!strcmp(ch->base.name, kAirUse[i].name)) return &kAirUse[i];
+    return NULL;
+}
+
+bool sm4sh_msc_air_use_off(World *w, Entity *e, s32 k)
+{
+    if (k < 0 || k > 3 || e->situation != SM_AIR || !air_use(w, e)) return false;
+    Sm4shExt *x = sm4sh_ext(e);
+    const u32 fn = x->msc.glob[35];
+    if (!fn) return false;
+    // the check on this tick's state: the terms enabled, the status and situation globals as the game's callbacks keep them
+    u32 terms[SM_ARRAY_COUNT(x->mw.terms)];
+    memcpy(terms, x->mw.terms, sizeof terms);
+    const u32 g4 = x->msc.glob[4], g18 = x->msc.glob[18];
+    for (u32 i = 0; i < 4; i++) term_set(x, 0x1E000062u + i, true);
+    x->msc.glob[4] = (u32)x->status;
+    x->msc.glob[18] = 2;
+    sm4sh_msc_run(w, e, S4MSC_SLOT_MAIN, fn, NULL, 0);
+    const bool off = !term(x, 0x1E000062u + (u32)k);
+    memcpy(x->mw.terms, terms, sizeof terms);
+    x->msc.glob[4] = g4;
+    x->msc.glob[18] = g18;
+    return off;
+}
+
+void sm4sh_msc_air_use_reset(World *w, Entity *e)
+{
+    const AirUse *u = air_use(w, e);
+    if (!u) return;
+    for (u32 i = 0; i < 2; i++)
+        if (u->flag[i]) sm4sh_work_flag_set(w, e, u->flag[i], false);
+}
+
 void sm4sh_msc_status_shift(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     const Sm4shChar *ch = sm4sh_char(w, e);
     if (!ch->msc) return;
     if (x->status < ch->msc_first && !sm4sh_msc_status(w, e, x->status) && !strcmp(ch->base.name, "bayonetta")) bayonetta_air_reset(w, e, x->status);
+    if (x->status < ch->msc_first && !sm4sh_msc_status(w, e, x->status)) sm4sh_msc_s4s_status_shift(w, e, x->status);   // (Sonic's springs back)
+    sm4sh_msc_s4m_float_reset(w, e);   // (Peach's float back on the ground)
     s32 k = special_of(ch, x, x->status);
     if (x->status >= ch->msc_first && x->status < ch->msc_first + 4) {
         x->mw.special = (u8)k;
@@ -1346,10 +1601,20 @@ void sm4sh_msc_status_shift(World *w, Entity *e)
     else if (sm4sh_msc_mii_fighter(w, e) && !sm4sh_msc_status(w, e, x->prev_status))   // (the Miis: the start's situation alone, the
         x->mw.sit0 = e->situation == SM_GROUND ? 0 : e->situation == SM_LEDGE ? 1 : 2;   // globals left; the Gunner's Cannon Jump Kick)
     x->mw.stop_accel = 0.0F;
+    // (and his forward smash's start, a common status: the arm stands from 380 in gfx_s4fx_rockman_fsmash, the Charge Shot after it item 2; not his back,
+    // forward or down air, R10-S4-FIGHTLEFT)
+    if (x->status == S4ST_ATTACK_S4_START && x->prev_status != S4ST_ATTACK_S4_START && !strcmp(ch->base.name, "rockman"))
+        sm4sh_weapon_generate(w, e, S4_ROCKMAN_ARM_ARTICLE);
     if (sm4sh_msc_own(w, e, x->status)) {
-        if (!sm4sh_msc_own(w, e, x->prev_status)) sm4sh_weapon_generate(w, e, S4_ROCKMAN_ARM_ARTICLE);   // (the buster arm article stands from a normal's start: sp_rockman_jab_far 380)
+        // (the buster arm article stands from a normal's start: sp_rockman_jab_far 380; of the aerials only the neutral and up air's, which shoot:
+        // none in gfx_s4fx_rockman_bair, the game's items there, R10-S4-FIGHTLEFT)
+        // (the aerial its init will pick: the stick's, sm4sh_air_kind; this runs before it)
+        const s32 ak = x->status == S4ST_ATTACK_AIR ? sm4sh_air_kind(w, e) : 0;
+        const bool armless = ak == 1 || ak == 2 || ak == 4;
+        if (!sm4sh_msc_own(w, e, x->prev_status) && !armless) sm4sh_weapon_generate(w, e, S4_ROCKMAN_ARM_ARTICLE);
         sm4sh_msc_terms_default(x->mw.terms, &x->mw.tgroup);
     }   // (a normal's status starts with the common transitions enabled: sp_rockman_jab_far 415)
+    robot_lw_pre(w, e);
     sm4sh_msc_slot(w, e, S4MSC_SLOT_SHIFT);
     // the shift ran the pre of a status the pre asked for (0x18 0x2711) in place: that status is the status now, its previous one the
     // status before the asking one, whose main and end never ran (sp_dedede_gordo_twice 470: 0x153 -> 0x169, previous 0; claim sm4sh.msc.pre-change)
@@ -1360,6 +1625,7 @@ void sm4sh_msc_status_shift(World *w, Entity *e)
     }
     yoshi_hi_enter(w, e);
     robot_lw_enter(w, e);
+    diddy_lw_pre(w, e);   // (after the status's pre, which clears its flags)
     sm4sh_msc_s4x_enter(w, e);   // (Palutena's Warp: sm4sh_msc_sys_s4x.c)
     x->mw.next = -1;
     if (!sm4sh_msc_status(w, e, x->status)) x->mw.changing = 0;
@@ -1399,10 +1665,15 @@ void sm4sh_msc_main(World *w, Entity *e)
     sm4sh_msc_slot(w, e, S4MSC_SLOT_CONTROL);
     sm4sh_msc_slot(w, e, S4MSC_SLOT_MAIN);
     sm4sh_msc_s4x_main(w, e);   // (Robin's: sm4sh_msc_sys_s4x.c)
-    if (x->next_status < 0 && !sm4sh_msc_approx(w, e)) sm4sh_msc_slot(w, e, S4MSC_SLOT_POST);   // the status table's line 8 (claim sm4sh.s47.slot-post); a change requested in the main ran its shift already in the game, which cleared it
+    // the status table's line 8 (claim sm4sh.s47.slot-post); a change requested in the main ran its shift already in the game, which cleared it.
+    // An approximate special's too: only three statuses of the roster have a line 8 that does anything, Fox's, Falco's and Greninja's 0x154;
+    // Falco's Fire Bird stores its aim there (the stick into floats 0x3F / 0x40 for the rush's init), and without it he flew straight up
+    // whatever the stick (the 2026-12-28 playtest; claim sm4sh.falco.hi-aim)
+    if (x->next_status < 0) sm4sh_msc_slot(w, e, S4MSC_SLOT_POST);
     x->mw.changing = 0;
     if (sm4sh_counter_status(w, e) >= 0)
         e->hit.shield.active = (u8)sm4sh_counter_ready(w, e);   // (the counter's window is the probe's shield up: sm4sh_msc_sys_s4l.c)
+    sm4sh_counter_tick(w, e);   // (Shulk's Vision slow: sm4sh_msc_sys_s4l.c)
     if (sm4sh_msc_approx(w, e)) {
         // the motion's intangibility window [start - 1, end - 1) in motion frames (vl bytes 3 and 4, claim
         // sm4sh.fmt.vl-motion), as the dodges': Marth's SpecialLw 5 / 7 is intangible on frames 4 and 5, SpecialHi 4 / 6
@@ -1410,12 +1681,14 @@ void sm4sh_msc_main(World *w, Entity *e)
         const Sm4shMotionDef *m = sm4sh_motion_def(w, e, x->motion);
         u8 xa = m ? m->xlu_start : 0, xb = m ? m->xlu_end : 0;
         f32 f = x->frame;   // (the frame the trace shows this tick: the Cemu traces' body state, Marth's SpecialHi 4 / 6 on 3 and 4)
-        if (xa > 0) {
-            bool xlu = f >= (f32)xa - 1.0F && f < (f32)xb - 1.0F;
+        // (a window from 0 is its first xb ticks: Greninja's SpecialAirSAttackF / B, 0 / 2 at rate 0.91, frames 0 and 0.91, gk_s_air_tap 417 / 418;
+        // Sonic's SpecialSDashHop, 0 / 6, frames 0 .. 5, sp_sonic_s_tap 396 .. 401; R10-S4-FIGHTLEFT)
+        if (xa > 0 || xb > 0) {
+            bool xlu = xa > 0 ? f >= (f32)xa - 1.0F && f < (f32)xb - 1.0F : f < ((f32)xb - 0.5F) * x->rate;
             if (xlu) e->hit.body.state = (u8)(SM_HURT_NORMAL + 2);
             else if (e->hit.body.state == SM_HURT_NORMAL + 2) e->hit.body.state = SM_HURT_NORMAL;
         }
-        if (sm4sh_s4p_intangible(w, e) || sm4sh_msc_s4x_intangible(w, e)) e->hit.body.state = (u8)(SM_HURT_NORMAL + 2);   // (Mewtwo's Teleport move: sm4sh_msc_sys_s4p.c; Palutena's Warp: _s4x.c)
+        if (sm4sh_s4p_intangible(w, e) || sm4sh_msc_s4x_intangible(w, e) || sm4sh_msc_s4z_hi_status(w, e) == 7) e->hit.body.state = (u8)(SM_HURT_NORMAL + 2);   // (Mewtwo's Teleport move: sm4sh_msc_sys_s4p.c; Palutena's Warp: _s4x.c; Zelda's Farore's Wind vanish: _s4z.c)
         if (sm4sh_msc_s4v_xlu_off(w, e) && e->hit.body.state == SM_HURT_NORMAL + 2) e->hit.body.state = SM_HURT_NORMAL;   // (Villager's Pocket: its catch ends it)
     }
 }
@@ -1437,10 +1710,18 @@ void sm4sh_msc_approx_watchdog(World *w, Entity *e)
     // (a motion without an animation has no end: 60 frames)
     bool over = x->motion_ended || !m || (!m->loops && m->end > 0.0F && x->frame >= m->end) ||
                 (!m->clip && m->end <= 0.0F && x->frame >= 60.0F) || long_run;
-    if (sm4sh_msc_s4p_fighter(w, e) || sm4sh_msc_s4x_bound(w, e)) over = long_run;   // (Lucario, Mewtwo, Meta Knight, and the bound ones of sm4sh_msc_sys_s4x.c: their natives are bound, the statuses end by their own counters: sp_lucario_lw_jab_mid's Split waits 26 ticks)
+    if (sm4sh_msc_s4p_fighter(w, e) || sm4sh_msc_s4x_bound(w, e)) over = long_run;
+    if (sm4sh_msc_s4x_own_end(w, e)) over = false;   // (Mr. Game & Watch's Parachute and bucket: sm4sh_msc_sys_s4x.c)   // (Lucario, Mewtwo, Meta Knight, and the bound ones of sm4sh_msc_sys_s4x.c: their natives are bound, the statuses end by their own counters: sp_lucario_lw_jab_mid's Split waits 26 ticks)
     // (Sheik's Vanish travel, 0x15D: its motion is over before it starts, its counter (vl int 0x17000003, 20) ends it: sp_sheik_hi_vanish 435 .. 453)
     if (x->status == sm4sh_char(w, e)->msc_first + 0xB && !strcmp(sm4sh_char(w, e)->base.name, "sheik")) over = long_run;
+    // (Greninja's Shadow Sneak, 0x153: the shadow's run holds the motion's last frame, its counter (int 0x11000002 up to vl int 0x16000007, 10, after
+    // the hold) moves it on to the strike, 0x15B: sp_gekkouga_s_tap 385 .. 405)
+    if (x->status == sm4sh_char(w, e)->msc_first + 1 && !strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) over = long_run;
+    if (sm4sh_msc_s4y_roll_status(w, e) >= 0 || sm4sh_msc_s4y_bomb_drop_status(w, e) || sm4sh_msc_s4z_hi_status(w, e) >= 0) over = long_run;   // (Yoshi's Egg Roll: its statuses end by their own counters and the floor, sm4sh_msc_sys_s4y.c)
     if (sm4sh_inhale_timed(w, e)) over = false;   // (the inhale's hold: its own timer ends it, sm4sh_inhale.c)
+    // (a counter's hit status waits on its own count: Greninja's Substitute, 0x160, holds its 9-frame motion's end until status frame vl
+    // column 4 (35) and goes to the attack 0x161, gekkouga.mscsb script_2347; sp_gekkouga_lw_jab 400 .. 435)
+    if ((s32)x->status == sm4sh_counter_status(w, e)) over = long_run;
     x->mw.stuck = over ? (u16)(x->mw.stuck + 1) : 0;
     if (x->mw.stuck < 6) return;
     x->mw.stuck = 0;
@@ -1464,5 +1745,17 @@ bool sm4sh_work_flag(World *w, Entity *e, u32 id) { return get_flag(w, e, id); }
 void sm4sh_work_flag_set(World *w, Entity *e, u32 id, bool v) { set_flag(w, e, id, v); }
 s32 sm4sh_work_int(World *w, Entity *e, u32 id) { return get_int(w, e, id); }
 void sm4sh_work_int_set(World *w, Entity *e, u32 id, s32 v) { set_int(w, e, id, v); }
+void sm4sh_work_ifloat_set(World *w, Entity *e, u32 id, f32 v)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if ((id >> 24) != 0x00) return;
+    for (u32 pass = 0; pass < 2; pass++)
+        for (u32 i = 0; i < 8; i++)
+            if (x->mw.ifloat_id[i] == id + 1 || (pass && x->mw.ifloat_id[i] == 0)) {
+                x->mw.ifloat_id[i] = id + 1;
+                x->mw.ifloat[i] = v;
+                return;
+            }
+}
 f32 sm4sh_work_float(World *w, Entity *e, u32 id) { return get_float(w, e, id); }
 void sm4sh_work_float_set(World *w, Entity *e, u32 id, f32 v) { set_float(w, e, id, v); }

@@ -1,0 +1,19 @@
+# R7-S4-LANDSPEC: Zero Suit Samus's Flip Jump in the air, then the double jump and B down again (whether the jump gives it back), then the landing, a jump and B down again (whether the landing does)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/air_szerosuit_lw_reset.txt out.jsonl --ticks 680
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+396 0 - 0 0
+400 0 B 0 -1
+402 0 - 0 0
+455 0 X 0 0
+457 0 - 0 0
+465 0 B 0 -1
+467 0 - 0 0
+580 0 X 0 0
+596 0 - 0 0
+600 0 B 0 -1
+602 0 - 0 0

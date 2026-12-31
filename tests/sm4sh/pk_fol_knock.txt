@@ -1,0 +1,39 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-ai): Olimar dashes left and stands (the line trails on his right); Fox runs
+# through the line and jabs Olimar off the left edge (his jabs pass over the Pikmin); the line runs and jumps after him and is lost with him
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_knock.txt --ticks 680
+fighters pikmin fox
+stage end
+items off
+
+300 0 - -1 0
+300 1 - -1 0
+306 0 - 0 0
+347 1 - 0 0
+380 1 A 0 0
+381 1 - 0 0
+398 1 A 0 0
+399 1 - 0 0
+416 1 A 0 0
+417 1 - 0 0
+434 1 A 0 0
+435 1 - 0 0
+452 1 A 0 0
+453 1 - 0 0
+470 1 A 0 0
+471 1 - 0 0
+488 1 A 0 0
+489 1 - 0 0
+506 1 A 0 0
+507 1 - 0 0
+524 1 A 0 0
+525 1 - 0 0
+542 1 A 0 0
+543 1 - 0 0
+560 1 A 0 0
+561 1 - 0 0
+578 1 A 0 0
+579 1 - 0 0
+596 1 A 0 0
+597 1 - 0 0
+614 1 A 0 0
+615 1 - 0 0

@@ -1,12 +1,13 @@
 # Ike's Quick Draw against a real wall (Melee Pokemon Stadium, a cross match) goes to StopWall (0x69, the common check script_642), which nothing ran: he stood in it for good, softlock 105 (FUZZ-FIX-A, 2026-12-21)
 # (FT-NOTES 2026-12-23: Ike placed on the floor at 58 for the last Quick Draw, which now hits the wall itself. The recorded place, in the air at
 # (38, 22.5), made an air Quick Draw; once its motion kinds were named (claim sm4sh.motion.air-kind-names) it ended before Link's hit and went elsewhere)
+# (R7-MATCH 2026-12-29: reseeded. The replay depends on the random stream, which moved when idle animations started drawing the game's wait table only from Wait1)
 # expect-status ike:105
 # expect-none softlock:105 frozen:105 stuck_status:105
 game ssb64
 fighters ssb64:link sm4sh:ike
 stage melee:pstadium
-seed 2
+seed 3
 opp target
 skip_entry
 items off

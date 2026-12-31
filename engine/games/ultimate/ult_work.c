@@ -254,6 +254,7 @@ void ult_wk_status_change(UltExt *x, u32 keep_flags, u32 keep_ints, u32 keep_flo
     memset(x->term_off, 0, sizeof x->term_off);
     memset(x->term_forbid, 0, sizeof x->term_forbid);
     memset(x->term_single, 0, sizeof x->term_single);
+    memset(x->term_masked, 0, sizeof x->term_masked);
 }
 
 // --- transition terms -------------------------------------------------------------------------------------------
@@ -297,6 +298,7 @@ static bool term_enable_core(UltExt *x, u32 id)
     u32 n = tn(id);
     if (n >= ULT_TERM_WORDS * 32) return false;
     if (!ult_term_is_forbidden(x, id)) ult_term_set(x, n, true);
+    else x->term_masked[n / 32] |= 1u << (n % 32);
     x->term_off[n / 32] &= ~(1u << (n % 32));
     return true;
 }
@@ -316,6 +318,7 @@ bool ult_term_unable(UltExt *x, u32 id)
     ult_term_set(x, n, false);
     x->term_off[n / 32] |= 1u << (n % 32);
     x->term_single[n / 32] &= ~(1u << (n % 32));
+    x->term_masked[n / 32] &= ~(1u << (n % 32));
     return true;
 }
 bool ult_term_turned_off(const UltExt *x, u32 id)
@@ -328,6 +331,7 @@ void ult_term_forbid(UltExt *x, u32 id, bool on)
     u32 n = tn(id);
     if (n >= ULT_TERM_WORDS * 32) return;
     if (on) {
+        if (ult_term_get(x, n)) x->term_masked[n / 32] |= 1u << (n % 32);
         x->term_forbid[n / 32] |= 1u << (n % 32);
         x->term_off[n / 32] &= ~(1u << (n % 32));   // (an own forbid after a group's unable_ex: the script's enable is blocked from now on, ult_term_script_blocked; the group form sets term_off again after this)
         ult_term_set(x, n, false);
@@ -336,8 +340,8 @@ void ult_term_forbid(UltExt *x, u32 id, bool on)
     }
 }
 // The group functions: enable / unable act on the group's terms (an enable leaves a forbidden term off); the _ex forms are the forbid kind: unable_ex
-// forbids the terms (off, and the group's enables skip them), enable_ex lifts the forbid and enables. A single term id (0x1E000000 | n) is taken
-// where a group id (0x1F000000 | g) is. (Claim ult.work.term-groups.)
+// forbids the terms (off, and the group's enables skip them), enable_ex lifts the forbid and enables a group's terms. A single term id (0x1E000000 | n)
+// is taken where a group id (0x1F000000 | g) is; enable_ex on one lifts its forbid and turns it on only if it is on underneath (term_masked). (Claims ult.work.term-groups, ult.damage.hitstun-cancel.)
 bool ult_term_group_op(UltExt *x, u32 group, int op, bool ex)
 {
     u32 base = 0, cnt = 0;
@@ -359,6 +363,16 @@ bool ult_term_group_op(UltExt *x, u32 group, int op, bool ex)
         u32 t = terms[i];
         if (op == ULT_TG_ENABLE) {
             if (ex) ult_term_forbid(x, t, false);
+            // enable_transition_term_group_ex on one term lifts its forbid and shows it again only if it is on underneath (on when it was forbidden, or enabled
+            // since): the tumble's sub_DamageFlyChkUniq calls it for CONT_ESCAPE_AIR on every frame its reflect counter (SW_INT_RESERVE_DAMAGE_REFLECT_ESCAPE_DISABLE_FRAME)
+            // is out, and the air dodge waits for the CHK_AIR_ESCAPE group it enables once STATUS_DAMAGE_WORK_INT_ESCAPE_DISABLE_FRAME (damage_fly_escape_frame, 40)
+            // is out and the launch is under damage_fly_escape_speed (2.5): the game's dodge is 40 ticks after the stop, never 2 (hits_stun_tumble70_dodge 457;
+            // claim ult.damage.hitstun-cancel). A term that was on (the landing's dash, edges_fox 525) comes back.
+            if (ex && (group >> 24) == 0x1E) {
+                const bool masked = (x->term_masked[t / 32] >> (t % 32)) & 1;
+                x->term_masked[t / 32] &= ~(1u << (t % 32));
+                if (!masked) continue;
+            }
             term_enable_core(x, t);
         } else {
             // unable_transition_term_group_ex on one term the status enabled by itself leaves it on (sub_landing_uniq_check shuts CONT_SQUAT_WAIT, enabled the tick before, yet the game squats into

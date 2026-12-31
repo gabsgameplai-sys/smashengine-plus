@@ -138,6 +138,15 @@ static bool eval_test(World *w, Entity *e, u32 opcode, const u32 *a, u32 n, bool
         if (weapon) {
             const f32 *p = weapon_float(e, id);
             v = p ? *p : 0.0F;
+            // (Mewtwo's Shadow Ball's flight sound script reads its instance float 0xA, the charge: under 0.45 the fire N03, under 0.9 N04, else
+            // N05; sp_mewtwo_n_fire_hit 406 0x0BFC0049, _full_hit 566 0x0BFC004B; claim sm4sh.mewtwo.shadowball)
+            const Sm4shWeaponDef *wd = sm4sh_weapon_def(w, e);
+            if (!p && id == 0xAu && wd && wd->sball) v = sm4sh_wext(e)->ifloat[10];
+            // (Greninja's Water Shuriken's sound script asks Float_Var_Compare(5, >, 0.5) before its part-charged shot's N02 (else N03): the
+            // game plays N02 at charges 0 and 0.28 (sp_gekkouga_n_tap 400, _mid 411), so the value is not the charge; what it is isn't known,
+            // read as 1; claim sm4sh.gekkouga.shuriken)
+            const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+            if (id == 5 && d && d->art == S4ART_GSHURIKEN) v = 1.0F;
         } else v = sm4sh_work_float(w, e, id);
         return compare_f(v, param(a, n, 1), as_f32(param(a, n, 2)));
     }
@@ -230,6 +239,16 @@ bool sm4sh_acmd_peek(const World *w, const Entity *e, const u32 *a, u32 n, bool 
         if (ch && ch->base.name && !strcmp(ch->base.name, "bayonetta")) {
             *known = false;
             return false;
+        }
+    }
+    // Link's and Toon Link's bomb (an item the game's own code runs: no MSC sets its flags) turns its blast 180 degrees about y unless its
+    // item flag 1 is up; the game's two recorded blasts (sp_toonlink_r2 553, 915, both bombs facing right) are unturned. The flag is read as
+    // the bomb's facing right (claim sm4sh.toonlink.bomb-blast-flag, inferred: no left-facing blast recorded); ours read 0 and turned it.
+    if (opcode == OP_IS_FLAG && param(a, n, 0) == 0x20000001u && sm4sh_is_weapon(e)) {
+        const Sm4shWeaponDef *d = sm4sh_weapon_def((World *)w, (Entity *)e);
+        if (d && d->art == S4ART_LBOMB) {
+            *known = true;
+            return e->posture.facing >= 0.0F;
         }
     }
     // (eval_test only reads; its accessors take the sim's non-const pointers)

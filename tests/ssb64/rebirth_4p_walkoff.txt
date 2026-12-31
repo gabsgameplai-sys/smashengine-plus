@@ -1,0 +1,13 @@
+# The KO blast and the revival of ports 2 and 3 (their blast colours: claim ssb64.fx.dead-explode-colour, and the KO screen
+# flash): four fighters on Dream Land, Donkey Kong (port 2) walks off the right edge and Samus (port 3) off the left one, both
+# fall past the bottom blast line (DeadDown) and revive (RebirthDown). Mario and Fox stand still. Go starts at tick ~390.
+fighters mario fox donkey samus
+stage pupupu
+skip_entry
+dummy 0
+dummy 1
+
+400 2 - 80 0
+400 3 - -80 0
+640 2 - 0 0
+640 3 - 0 0

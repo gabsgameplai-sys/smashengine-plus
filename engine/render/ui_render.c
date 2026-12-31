@@ -5,6 +5,7 @@
 #include "gfx.h"
 
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -228,6 +229,37 @@ static void layer_bounds(const UiCmd *c, f32 *x0, f32 *y0, f32 *x1, f32 *y1)
     *x0 = fminf(c->x, fminf(c->w, tx)), *x1 = fmaxf(c->x, fmaxf(c->w, tx)), *y0 = fminf(c->y, fminf(c->h, ty)), *y1 = fmaxf(c->y, fmaxf(c->h, ty));
 }
 
+// A layer's mask rect in pixels from its commands' bounds (x0..x1, y0..y1 in UI units): px0, py0 and the size W x H, clamped to the target.
+static void layer_px(f32 bx0, f32 by0, f32 bx1, f32 by1, f32 ux0, f32 uy0, f32 s, u32 fb_w, u32 fb_h, s32 *opx0, s32 *opy0, s32 *W, s32 *H)
+{
+    s32 px0 = (s32)floorf((bx0 - ux0) * s) - 1, py0 = (s32)floorf((by0 - uy0) * s) - 1;
+    s32 px1 = (s32)ceilf((bx1 - ux0) * s) + 1, py1 = (s32)ceilf((by1 - uy0) * s) + 1;
+    if (px0 < 0) px0 = 0;
+    if (py0 < 0) py0 = 0;
+    if (px1 > (s32)fb_w) px1 = (s32)fb_w;
+    if (py1 > (s32)fb_h) py1 = (s32)fb_h;
+    *opx0 = px0, *opy0 = py0, *W = px1 - px0, *H = py1 - py0;
+}
+
+// Commands [i, j) of one layer that won't fit the mask whole: the first k > i from which the rest [k, j) does (layer_emit takes it), or j
+// (none does: all drawn plainly). Each suffix's bounds once, from the end, instead of layer_emit trying every suffix in turn (quadratic: a
+// big icon of a few thousand strokes was most of the games page's frame).
+static s32 layer_fit_from(const UiCmd *cmd, s32 i, s32 j, f32 ux0, f32 uy0, f32 s, u32 fb_w, u32 fb_h)
+{
+    f32 bx0 = 1e9F, by0 = 1e9F, bx1 = -1e9F, by1 = -1e9F;
+    s32 from = j;
+    for (s32 k = j - 1; k > i; k--) {
+        f32 a, b, c, d;
+        layer_bounds(&cmd[k], &a, &b, &c, &d);
+        bx0 = fminf(bx0, a), by0 = fminf(by0, b), bx1 = fmaxf(bx1, c), by1 = fmaxf(by1, d);
+        s32 px0, py0, W, H;
+        layer_px(bx0, by0, bx1, by1, ux0, uy0, s, fb_w, fb_h, &px0, &py0, &W, &H);
+        if (W <= 0 || H <= 0 || (s64)W * H <= LAYER_MAXPX) from = k;   // (the bounds only grow toward i: once one doesn't fit, none before it does)
+        else break;
+    }
+    return from;
+}
+
 // Rasterize and emit commands [i, j) of one layer; false when it does not fit the mask (the caller draws them plainly).
 static bool layer_emit(const UiCmd *cmd, s32 i, s32 j, f32 ux0, f32 uy0, f32 s, u32 fb_w, u32 fb_h)
 {
@@ -237,13 +269,8 @@ static bool layer_emit(const UiCmd *cmd, s32 i, s32 j, f32 ux0, f32 uy0, f32 s, 
         layer_bounds(&cmd[k], &a, &b, &c, &d);
         bx0 = fminf(bx0, a), by0 = fminf(by0, b), bx1 = fmaxf(bx1, c), by1 = fmaxf(by1, d);
     }
-    s32 px0 = (s32)floorf((bx0 - ux0) * s) - 1, py0 = (s32)floorf((by0 - uy0) * s) - 1;
-    s32 px1 = (s32)ceilf((bx1 - ux0) * s) + 1, py1 = (s32)ceilf((by1 - uy0) * s) + 1;
-    if (px0 < 0) px0 = 0;
-    if (py0 < 0) py0 = 0;
-    if (px1 > (s32)fb_w) px1 = (s32)fb_w;
-    if (py1 > (s32)fb_h) py1 = (s32)fb_h;
-    const s32 W = px1 - px0, H = py1 - py0;
+    s32 px0, py0, W, H;
+    layer_px(bx0, by0, bx1, by1, ux0, uy0, s, fb_w, fb_h, &px0, &py0, &W, &H);
     if (W <= 0 || H <= 0) return true;   // (off screen)
     if ((s64)W * H > LAYER_MAXPX) return false;
     memset(s_layer_mask, 0, (size_t)W * (size_t)H * sizeof s_layer_mask[0]);
@@ -331,6 +358,72 @@ static bool layer_emit(const UiCmd *cmd, s32 i, s32 j, f32 ux0, f32 uy0, f32 s, 
     return true;
 }
 
+// The emitted runs of the layers drawn lately, kept by their commands (every byte that shapes them: kind, geometry, colour, id, args)
+// and the target: a layer drawn again unchanged next frame (the shell's icons, still most of the time) copies its vertices instead of
+// rasterizing its mask again. The same vertices either way, so the pixels are the same.
+#define LAYER_CACHE_N 96
+#define LAYER_CACHE_BYTES (8u << 20)
+#define LAYER_KEY_BYTES offsetof(UiCmd, text)   // (text: not read for a layer's strokes)
+typedef struct LayerCached { u64 h; s32 ncmd, nv; f32 ux0, uy0, s; u32 fb_w, fb_h, used; u8 *key; UiVert *v; } LayerCached;
+static LayerCached s_lc[LAYER_CACHE_N];
+static size_t s_lc_bytes;
+static u32 s_lc_clock;
+
+static bool layer_emit_cached(const UiCmd *cmd, s32 i, s32 j, f32 ux0, f32 uy0, f32 s, u32 fb_w, u32 fb_h)
+{
+    u64 h = 1469598103934665603ull ^ (u64)(j - i);
+    for (s32 k = i; k < j; k++) {
+        const u32 *w = (const u32 *)(const void *)&cmd[k];
+        for (size_t q = 0; q < LAYER_KEY_BYTES / 4; q++) h = (h ^ w[q]) * 1099511628211ull;
+    }
+    const s32 n = j - i;
+    LayerCached *lru = &s_lc[0];
+    s_lc_clock++;
+    for (s32 e = 0; e < LAYER_CACHE_N; e++) {
+        LayerCached *c = &s_lc[e];
+        if (c->key && c->h == h && c->ncmd == n && c->ux0 == ux0 && c->uy0 == uy0 && c->s == s && c->fb_w == fb_w && c->fb_h == fb_h) {
+            bool same = true;
+            for (s32 k = 0; k < n && same; k++) same = !memcmp(c->key + (size_t)k * LAYER_KEY_BYTES, &cmd[i + k], LAYER_KEY_BYTES);
+            if (same && s_ui.count + c->nv <= UI_MAX_VERTS) {
+                memcpy(&s_ui.cpu[s_ui.count], c->v, (size_t)c->nv * sizeof *c->v);
+                s_ui.count += c->nv;
+                c->used = s_lc_clock;
+                return true;
+            }
+        }
+        if (!lru->key) continue;
+        if (!c->key || c->used < lru->used) lru = c;
+    }
+    const s32 start = s_ui.count;
+    if (!layer_emit(cmd, i, j, ux0, uy0, s, fb_w, fb_h)) return false;
+    const s32 nv = s_ui.count - start;
+    const size_t bytes = (size_t)n * LAYER_KEY_BYTES + (size_t)nv * sizeof(UiVert);
+    if (s_ui.count + 6 > UI_MAX_VERTS || bytes > LAYER_CACHE_BYTES / 4) return true;   // (a run may have been dropped at the end of the buffer; or too big to keep)
+    while (s_lc_bytes + bytes > LAYER_CACHE_BYTES) {   // (room: the least recently drawn go first)
+        LayerCached *old = NULL;
+        for (s32 e = 0; e < LAYER_CACHE_N; e++)
+            if (s_lc[e].key && (!old || s_lc[e].used < old->used)) old = &s_lc[e];
+        if (!old) break;
+        s_lc_bytes -= (size_t)old->ncmd * LAYER_KEY_BYTES + (size_t)old->nv * sizeof(UiVert);
+        free(old->key);
+        *old = (LayerCached){ 0 };
+        if (!lru->key || old == lru) lru = old;
+    }
+    if (lru->key) {
+        s_lc_bytes -= (size_t)lru->ncmd * LAYER_KEY_BYTES + (size_t)lru->nv * sizeof(UiVert);
+        free(lru->key);
+        *lru = (LayerCached){ 0 };
+    }
+    u8 *mem = malloc(bytes);
+    if (!mem) return true;
+    for (s32 k = 0; k < n; k++) memcpy(mem + (size_t)k * LAYER_KEY_BYTES, &cmd[i + k], LAYER_KEY_BYTES);
+    UiVert *v = (UiVert *)(void *)(mem + (size_t)n * LAYER_KEY_BYTES);
+    memcpy(v, &s_ui.cpu[start], (size_t)nv * sizeof *v);
+    *lru = (LayerCached){ h, n, nv, ux0, uy0, s, fb_w, fb_h, s_lc_clock, mem, v };
+    s_lc_bytes += bytes;
+    return true;
+}
+
 // Stroke font on a 4x6 grid (+y down); each glyph is 4-digit segments "x0y0x1y1".
 static const char *glyph(char c)
 {
@@ -399,10 +492,11 @@ static const char *glyph(char c)
     }
 }
 
-// `deg`: clockwise on screen about (x, y) (UI_TEXTF_ROT; 0 for the level text every other surface draws).
-static void text(f32 x, f32 y, f32 h, u32 c, const char *s, f32 deg)
+// `deg`: clockwise on screen about (x, y) (UI_TEXTF_ROT; 0 for the level text every other surface draws); `sx`: the horizontal
+// squeeze (UI_TEXTF_SX; 1 none).
+static void text(f32 x, f32 y, f32 h, u32 c, const char *s, f32 deg, f32 sx)
 {
-    f32 sc = h * (1.0F / 6.0F), t = h * 0.14F, adv = h * UI_TEXT_ADVANCE, ox = 0.0F;
+    f32 sc = h * (1.0F / 6.0F), t = h * 0.14F, adv = h * UI_TEXT_ADVANCE * sx, ox = 0.0F;
     const f32 cs = deg != 0.0F ? cosf(deg * 0.017453292519943295F) : 1.0F, sn = deg != 0.0F ? sinf(deg * 0.017453292519943295F) : 0.0F;
     if (t < 0.35F) t = 0.35F;
 #define TX(lx, ly) (x + (lx) * cs - (ly) * sn)
@@ -410,7 +504,7 @@ static void text(f32 x, f32 y, f32 h, u32 c, const char *s, f32 deg)
     for (int i = 0; s[i]; i++) {
         const char *g = glyph(s[i]);
         for (int k = 0; g[k] && g[k + 1] && g[k + 2] && g[k + 3]; k += 4) {
-            const f32 x0 = ox + (f32)(g[k] - '0') * sc, y0 = (f32)(g[k + 1] - '0') * sc, x1 = ox + (f32)(g[k + 2] - '0') * sc,
+            const f32 x0 = ox + (f32)(g[k] - '0') * sc * sx, y0 = (f32)(g[k + 1] - '0') * sc, x1 = ox + (f32)(g[k + 2] - '0') * sc * sx,
                       y1 = (f32)(g[k + 3] - '0') * sc;
             seg(TX(x0, y0), TY(x0, y0), TX(x1, y1), TY(x1, y1), t, c);
         }
@@ -441,6 +535,7 @@ void ui_render_draw(const UiDrawList *dl, u32 fb_w, u32 fb_h)
     const f32 xform[4] = { 1.0F / hx, -1.0F / hy, -(UI_SPACE_W * 0.5F) / hx, (UI_SPACE_H * 0.5F) / hy };
     s_ui.count = 0;
     bool pend = false;   // face text queued in the hook, to be drawn before anything else
+    s32 plain_to = -1;   // commands of a layer too big for the mask, drawn plainly up to here (the rest of it fits: layer_fit_from)
     for (s32 i = 0; i < dl->count; i++) {
         const UiCmd *c = &dl->cmd[i];
         const bool ft = c->kind == UI_CMD_TEXT && c->arg[0] && s_ui.text.text && s_ui.text.flush;
@@ -452,16 +547,18 @@ void ui_render_draw(const UiDrawList *dl, u32 fb_w, u32 fb_h)
             pend = true;
             continue;
         }
-        if (c->id && layer_member(c, c->id, c->rgba) && fb_w && fb_h && layers_on()) {   // (a layer: strokes drawn as one shape, anti-aliased)
+        if (i >= plain_to && c->id && layer_member(c, c->id, c->rgba) && fb_w && fb_h && layers_on()) {   // (a layer: strokes drawn as one shape, anti-aliased)
             s32 j = i + 1;
             while (j < dl->count && layer_member(&dl->cmd[j], c->id, c->rgba)) j++;
-            if (layer_emit(dl->cmd, i, j, x0, y0, (f32)fb_w / (x1 - x0), fb_w, fb_h)) { i = j - 1; continue; }
+            const f32 sc = (f32)fb_w / (x1 - x0);
+            if (layer_emit_cached(dl->cmd, i, j, x0, y0, sc, fb_w, fb_h)) { i = j - 1; continue; }
+            plain_to = layer_fit_from(dl->cmd, i, j, x0, y0, sc, fb_w, fb_h);   // (this one and those up to plain_to plainly; the rest as one layer)
         }
         switch (c->kind) {
         case UI_CMD_RECT: rect(c->x, c->y, c->w, c->h, c->rgba); break;
         case UI_CMD_BORDER: border(c->x, c->y, c->w, c->h, c->rgba, stroke_of(c)); break;
         case UI_CMD_LINE: seg(c->x, c->y, c->w, c->h, stroke_of(c), c->rgba); break;
-        case UI_CMD_TEXT: text(c->x, c->y, c->h, c->rgba, c->text, (c->arg[2] & UI_TEXTF_ROT) ? (f32)(s32)c->arg[1] * 0.1F : 0.0F); break;
+        case UI_CMD_TEXT: text(c->x, c->y, c->h, c->rgba, c->text, (c->arg[2] & UI_TEXTF_ROT) ? (f32)(s32)c->arg[1] * 0.1F : 0.0F, uidl_text_sx(c)); break;
         case UI_CMD_QUAD: quad(c); break;
         case UI_CMD_TRI: tric(c->x, c->y, c->rgba, c->w, c->h, c->arg[2] ? c->arg[2] : c->rgba, arg_f(c->arg[0]), arg_f(c->arg[1]), c->arg[2] ? c->arg[2] : c->rgba); break;
         case UI_CMD_IMAGE:

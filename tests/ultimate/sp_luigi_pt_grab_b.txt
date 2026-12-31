@@ -1,0 +1,13 @@
+# luigi: a run at an idle Mario and a dash grab (Z in the run) facing left, the back throw. Final Destination, items off. (PT-ULTLUIGI)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_luigi_pt_grab_b.txt out.jsonl --ticks 660
+fighters luigi mario
+stage end
+items off
+dummy 1
+
+381 0 - -1 0
+421 0 Z -1 0
+423 0 - -1 0
+425 0 - 0 0
+481 0 - 1 0
+487 0 - 0 0

@@ -8,8 +8,9 @@
 // Where. Every subfolder of each directory scanned: the user's content folder (theme_user_dir: the setting
 // `themes_dir`, else $SM_THEMES_DIR, else a shipped package's own content/ beside its data/ (tools/ship/ship.sh), else
 // "<import cache root>/themes": sm_cache.h's default
-// root on macOS, %LOCALAPPDATA%\smashengine\cache\themes on Windows) and the samples shipped in data/themes
-// (sm_data_dir: generated tones and procedural backgrounds only). The user's files are only ever read.
+// root on macOS, %LOCALAPPDATA%\smashengine\cache\themes on Windows), the samples shipped in data/themes
+// (sm_data_dir: generated tones and procedural backgrounds only) and, when the night pack is there (sm_path.h), its night-only themes
+// in data_night/themes. The user's files are only ever read.
 //
 // Identity. A theme's id is its theme.toml's hash (sm_hash64 of the bytes): two machines have "the same
 // theme" when their definitions are byte-identical. Its files are named by index in the definition's
@@ -79,7 +80,7 @@
 //                                             the CSS only, SDL_GPU; local presentation, nothing synced)
 //   css_disco = true                        the select screen's disco box: one player box at a time, a random one, gets a turning rainbow
 //                                             behind its fighter for a few seconds, then another (cssview.c draw_disco; local presentation)
-//   narrator = "Daniel"                     a voice folder (data/victory/voice/<voice>/, app/narrator.h): its clips replace the games'
+//   narrator = "Daniel"                     a voice folder (data_night/victory/voice/<voice>/, app/narrator.h): its clips replace the games'
 //                                           announcers in a match and speak the victory screen's lines. Local presentation, never
 //                                           synced, not among the agreed files; a machine without the clips keeps the announcers
 //   unlisted = true                         in no theme list: only --theme names it (the special events' themes, and the
@@ -304,6 +305,13 @@ int theme_load(Theme *t, const char *dir, char *err, size_t errlen);
 const char *theme_user_dir(const char *setting, char *out, size_t n);
 // The samples' folder (data/themes next to fighters.toml).
 const char *theme_sample_dir(char *out, size_t n);
+// The night pack's themes (sm_path.h: data_night/themes), the night-only ones; "" when the pack is absent. Returns out.
+const char *theme_night_dir(char *out, size_t n);
+// A shipped theme's folder by its folder name: data/themes/<folder>, else the night pack's (when present). False when neither has it.
+bool theme_shipped_folder(const char *folder, char *out, size_t n);
+// A library file (songs.toml's `file` or `art`, relative to the content folder `libdir`): "<libdir>/<rel>", or the night pack's copy
+// ("<night>/content/<rel>") when the content folder lacks it and the pack has it (a shipped bundle's night-only songs). Returns out.
+const char *theme_lib_path(const char *libdir, const char *rel, char *out, size_t n);
 // Scan the folders (each subfolder with a theme.toml is a theme; a theme whose id is already in is skipped).
 // The first folder's songs.toml is every theme's library, and its playlist.toml's songs are every theme's night playlist (the
 // same under every theme: FRONTEND §3.12 "Music (2026-12-23)"). Returns the count. theme_lib_free releases them.
@@ -403,7 +411,8 @@ const SongLibSong *theme_songlib_song(const SongLib *lib, const char *id);
 // (<dir>/<game>.json, tools/inventory: the games' own title tables), read on first use. The default is the
 // import cache's inventory/data.
 void theme_songlib_set_inventory(SongLib *lib, const char *dir);
-// A picked game track's metadata (picks.h): songs.toml's [track."<game>:<id>"], else the inventory's title;
+// A picked game track's metadata (picks.h): songs.toml's [track."<game>:<id>"], else data/music/track_equiv.toml's title
+// (gamedata_track_title: every track the matches play, also on a player's machine without the inventory), else the inventory's;
 // the artist defaults to the game's name; art 0 when songs.toml names an image that is here, else -1. False
 // when nothing is known beyond the id (out then holds the id as the title and the game as the artist).
 bool theme_songlib_track(SongLib *lib, s32 game, const char *id, SessionSong *out);

@@ -22,7 +22,7 @@
 //      SSB64; the same with a winner of another game than the stage's: that game's narrator and ticks; nothing after a no contest.
 //   G. the winner's D-pad taunt record on the results screen (PartyState.rtaunt, for the pose-by-name box; synced: the winner's port only, not a
 //      loser's, not a system frame; SSB64 has the up taunt only), the fighter boxes' draw-list commands and the snapshot round trip.
-//   H. the winner fully controllable (resactor.h): a loser's input, START and an open theme popup don't reach the fighter; the stick walks it, X jumps it;
+//   H. the winner fully controllable (resactor.h): a loser's input and an open theme popup don't reach the fighter (START leaves the screen); the stick walks it, X jumps it;
 //      a rollback re-stepped with the corrected pads equals the straight run (state, camera, events); a load from past the ring or a late joiner gets a fresh actor;
 //      PartyState is back to 32 bytes.
 //   C. the picker draw: every player picks now and then; a player who left never does.
@@ -30,6 +30,10 @@
 //   W. weird themes (data/themes/README.md "Weird themes"): the shipped Downward Spiral DMCA and the keys' errors parse (no game
 //      data); a night-only theme with a set stage the room lacks falls back to an alternative, START at night goes straight to
 //      its LOADING with its track (no stage select), the content table carries it, and by day it isn't offered.
+//   S. theme switching in a room (FRONTEND §5.22 "The theme switch"; real netplay, NP_LOOP, 40 +- 30 ms, 5% loss, two matches): the host's
+//      pick at the character select and at the stage select is the room's at once on both peers; a pick and a day / night change landing in
+//      LOADING are held by both (RoomState.theme_req, night_req) through the match, a spectator joining then has them from its snapshot, and
+//      every machine takes them on the next character select; a pick in the second match waits for its end; every checksum agrees.
 //   D. the sound map (themesnd.h): Sine Party's hit = boop.wav takes SSB64's and Melee's hit sounds, not their
 //      voices; a file outside the agreed bits never plays; a malformed definition fails with its line.
 #include <math.h>
@@ -152,6 +156,7 @@ typedef struct Mach {
 static Mach s_m[MACH];
 static s32 s_nm;
 static u64 s_now;
+static s32 s_rounds = 1;   // the bots' matches (run_s: two)
 
 static void route(void *user, s32 dest, const u8 *buf, u32 len)
 {
@@ -222,7 +227,7 @@ static void mach_frame(Mach *m)
     if (fs && np->me >= 0) {
         if (m->bot_stream != np->me) {
             bot_init(&m->bot, np->me);
-            m->bot.rounds = 1;
+            m->bot.rounds = s_rounds;
             m->bot.match_ticks = 400;   // quit from the pause menu: no popups after it
             m->bot.popup_pick = -1;     // nobody chooses: the timer's default
             m->bot_stream = np->me;
@@ -300,6 +305,148 @@ static void run_a(void)
         free(s_m[i].box);
     }
     s_nm = 0;
+}
+
+// S. Theme switching in a room (FRONTEND §5.22 "The theme switch"): the host's picks and day / night under real netplay (NP_LOOP,
+// 40 +- 30 ms, 5% loss), with a spectator joining while a pick is held.
+static const FSession *mach_fs(s32 i) { return s_m[i].live && s_m[i].np ? netplay_fsession(s_m[i].np) : NULL; }
+static void run_s(void)
+{
+    printf("S: theme switching in a room: picks at the character select, the stage select, LOADING and the match; day / night\n");
+    s_now = 1000;
+    s_nm = 3;
+    s_rounds = 2;
+    mach_new(0, 0, &s_set_a);
+    mach_new(1, 1, &s_set_a);
+    s_m[2].live = false;
+    enum { S_CSS, S_CSS_WAIT, S_STAGE, S_STAGE_WAIT, S_LOADING, S_HELD, S_AFTER, S_MATCH2, S_SPEC2, S_DONE };
+    s32 stage = S_CSS;
+    u8 want[4] = { 0 };
+    bool css_now = false, stage_now = false, held_seen = false, held_kept = true, spec_held = false, after_ok = false, match2_ok = false;
+    bool night0 = false, never_in_match = true, spec2_ok = false;
+    u64 held_from = 0, css_at = 0, css2_at = 0;
+    s32 css_phase = 0, spec_after = 0;
+    u32 frames = 0;
+    for (; frames < 3 * MAX_FRAMES && stage != S_DONE; frames++) {
+        const u32 f = frames;
+        // LOADING waits for the asset workers, in real time: while a machine's are still building, each frame also waits a millisecond of
+        // it (a busy machine would otherwise race the fake clock through LOADING and the room's timers)
+        bool building = false;
+        for (s32 i = 0; i < 3; i++) {
+            const FSession *m = mach_fs(i);
+            building |= m && s_m[i].np->me >= 0 && fsession_barrier_kind(m) == 2 && !s_m[i].np->assets_ready;
+        }
+        for (const u64 t = building ? netplay_now_ms() : 0; building && netplay_now_ms() - t < 1;) {}
+        s_now += f % 3 == 0 ? 17 : 16;
+        for (s32 i = 0; i < 3; i++) mach_frame(&s_m[i]);
+        Netplay *h = s_m[0].np;
+        const FSession *hs = mach_fs(0), *gs = mach_fs(1), *ss = mach_fs(2);
+        if (!hs || !gs || !hs->content || hs->content->nthemes < 4) continue;
+        const SessionContent *c = hs->content;
+        const u8 cur = hs->st.party.theme;
+        // (both views confirmed to within two ticks: what they show is what every peer has there)
+    const bool settled = h->last_confirmed_tick + 2 >= hs->st.tick && s_m[1].np->last_confirmed_tick + 2 >= gs->st.tick;
+        // (a theme of the room's that isn't `a`, `b`: the next pick)
+#define S_OTHER(a, b) ((u8)(((a) + 1 == (b) ? (a) + 2 : (a) + 1) % (u32)c->nthemes))
+        switch (stage) {
+        case S_CSS:   // the character select: applied at once on both peers
+            if (hs->st.phase == SESSION_CSS && hs->st.tick > 40) {
+                want[0] = S_OTHER(cur, cur);
+                netplay_request_theme(h, want[0]);
+                stage = S_CSS_WAIT;
+            }
+            break;
+        case S_CSS_WAIT:   // (the host's own view: its frame is never predicted)
+            if (hs->st.party.theme == want[0] && !css_phase) css_phase = (s32)hs->st.phase + 1;
+            if (settled && hs->st.party.theme == want[0] && gs->st.party.theme == want[0]) css_now = css_phase == SESSION_CSS + 1, stage = S_STAGE;
+            break;
+        case S_STAGE:   // the stage select: at once too
+            if (hs->st.phase == SESSION_STAGE && !fsession_barrier_waiting(hs)) {
+                want[1] = S_OTHER(cur, cur);
+                netplay_request_theme(h, want[1]);
+                stage = S_STAGE_WAIT;
+            }
+            break;
+        case S_STAGE_WAIT:
+            if (settled && hs->st.party.theme == want[1] && gs->st.party.theme == want[1]) stage_now = true, stage = S_LOADING;
+            break;
+        case S_LOADING:   // LOADING, its barrier done (the frame lands inside its window): held to the match's end, with the night frame
+            if (hs->st.phase == SESSION_LOADING && !fsession_barrier_waiting(hs) && hs->st.timer > 12) {
+                want[2] = S_OTHER(cur, cur);
+                night0 = session_night(&hs->st);
+                netplay_request_theme(h, want[2]);
+                netplay_request_night(h, !night0);
+                stage = S_HELD;
+            }
+            break;
+        case S_HELD:
+            if (hs->st.phase == SESSION_MATCH && settled) {
+                const bool both = hs->st.room.theme_req == want[2] + 1 && gs->st.room.theme_req == want[2] + 1 && hs->st.room.night_req && gs->st.room.night_req;
+                if (both && !held_from) held_from = hs->st.tick, held_seen = true;
+                if (held_from) held_kept &= hs->st.party.theme == want[1] && gs->st.party.theme == want[1] && session_night(&hs->st) == night0;
+                if (held_from && !s_m[2].live && hs->st.tick > held_from + 20) mach_new(2, -1, NULL);   // a spectator joins while it is held
+                if (ss && ss->st.phase == SESSION_MATCH && ss->st.room.theme_req == want[2] + 1 && ss->st.room.night_req) spec_held = true;
+            }
+            if (held_from && hs->st.phase == SESSION_CSS && gs->st.tick > hs->st.phase_tick + 3 && settled) stage = S_AFTER;   // (applied on its first tick)   // (the bots quit the match from the pause menu)
+            break;
+        case S_AFTER:   // back on the character select: the held pick and day / night are the room's, on both peers
+            after_ok = true;
+            for (s32 i = 0; i < 2; i++) {
+                const FSession *m = mach_fs(i);
+                after_ok &= m && m->st.party.theme == want[2] && session_night(&m->st) != night0 && !m->st.room.theme_req && !m->st.room.night_req;
+            }
+            css_at = hs->st.phase_tick;
+            stage = S_MATCH2;
+            break;
+        case S_MATCH2:   // a pick in the second match: the host's own stays unstamped until it is over, then the room's (its input delay later)
+            if (hs->st.phase == SESSION_MATCH && !want[3]) {
+                want[3] = S_OTHER(cur, cur);
+                netplay_request_theme(h, want[3]);
+            }
+            if (want[3] && hs->st.phase == SESSION_MATCH) never_in_match &= hs->st.party.theme != want[3];
+            if (want[3] && hs->st.phase == SESSION_CSS && gs->st.tick > hs->st.phase_tick + 12 && settled && bot_done(&s_m[0].bot, hs)) {
+                match2_ok = hs->st.party.theme == want[3] && gs->st.party.theme == want[3];
+                css2_at = hs->st.phase_tick;
+                stage = S_SPEC2;
+            }
+            break;
+        case S_SPEC2:   // (the spectator, behind: on that character select too)
+            if (ss && ss->st.tick > css2_at + 12) spec2_ok = ss->st.party.theme == want[3], stage = S_DONE;
+            break;
+        }
+#undef S_OTHER
+        // the spectator (it steps confirmed ticks only, behind the players): on that character select, the same
+        if (css_at && !spec_after && ss && ss->st.tick > css_at + 3 && ss->st.tick < css_at + 30)
+            spec_after = 1 + (ss->st.party.theme == want[2] && session_night(&ss->st) != night0 && !ss->st.room.theme_req && !ss->st.room.night_req);
+    }
+    if (stage != S_DONE) printf("  (ran out of frames at step %d)\n", (int)stage);
+    printf("  themes %u (css), %u (stage select), %u (LOADING, held from tick %llu), %u (second match)\n", (unsigned)want[0], (unsigned)want[1],
+           (unsigned)want[2], (unsigned long long)held_from, (unsigned)want[3]);
+    check(css_now, "a pick at the character select is the room's at once, on both peers");
+    check(stage_now, "a pick at the stage select too");
+    check(held_seen, "a pick and a day / night change landing in LOADING are held by both peers (RoomState.theme_req, night_req)");
+    check(held_kept, "... and the match keeps its theme and its day / night");
+    check(spec_held, "a spectator joining while they are held has them (its snapshot)");
+    check(after_ok, "after the match both peers are on the held theme and day / night, nothing held");
+    check(spec_after == 2, "the spectator too, on the same character select");
+    if (!match2_ok || !never_in_match) printf("  (second match: %s; host on %u)\n", never_in_match ? "never applied in it" : "APPLIED in it", (unsigned)(mach_fs(0) ? mach_fs(0)->st.party.theme : 255));
+    check(match2_ok && never_in_match, "a pick in the second match waits for its end, then is both peers'");
+    check(spec2_ok, "and the spectator's");
+    bool same = true;
+    u64 n01 = 0, n02 = 0;
+    for (u64 t = 0; t < SUMS; t++) {
+        if (s_m[0].have[t] && s_m[1].have[t]) n01++, same &= s_m[0].sums[t] == s_m[1].sums[t];
+        if (s_m[0].have[t] && s_m[2].have[t]) n02++, same &= s_m[0].sums[t] == s_m[2].sums[t];
+    }
+    printf("  compared %llu ticks (guest), %llu (spectator)\n", (unsigned long long)n01, (unsigned long long)n02);
+    check(same && n01 > 0 && n02 > 0, "every checksum agrees through every switch");
+    for (s32 i = 0; i < s_nm; i++) {
+        if (s_m[i].np) netplay_destroy(s_m[i].np);
+        free(s_m[i].box);
+        s_m[i].box = NULL;
+    }
+    s_nm = 0;
+    s_rounds = 1;
 }
 
 // --- local sessions ------------------------------------------------------------------------------------
@@ -717,7 +864,7 @@ static void run_h(void)
     check(actor_fighter(ref) && actor_sum(ref) == actor_sum(lo) && actor_sum(ref) == actor_sum(st) && actor_sum(ref) == actor_sum(wk), "the same actor to begin with");
     hold(ref, 30, none), hold(lo, 30, loser), hold(st, 3, start), hold(st, 27, none), hold(wk, 30, right);
     check(actor_sum(ref) == actor_sum(lo), "a loser's stick, buttons and D-pad do nothing to the winner's fighter");
-    check(actor_sum(ref) == actor_sum(st) && st->st.phase == SESSION_RESULTS, "START does not reach the fighter (and before the screen accepts it, it does nothing else)");
+    check(st->st.phase == SESSION_CSS, "START leaves the results for the character select (it never reaches the fighter)");
     const Entity *e0 = actor_fighter(ref), *e1 = actor_fighter(wk);
     printf("  walking x %.1f, standing x %.1f\n", e1 ? (double)e1->posture.pos.x : 0.0, e0 ? (double)e0->posture.pos.x : 0.0);
     check(e0 && e1 && e1->posture.pos.x - e0->posture.pos.x > 5.0F, "the winner's stick walks the fighter");
@@ -981,8 +1128,9 @@ static void run_default_themes(void)
     char dir[1024];
     theme_sample_dir(dir, sizeof dir);
     ThemeLib *lib = calloc(1, sizeof *lib);
-    const char *dirs[1] = { dir };
-    theme_lib_scan(lib, dirs, 1);
+    char ndir[1024];
+    const char *dirs[2] = { dir, theme_night_dir(ndir, sizeof ndir) };   // (the night-only themes are the night pack's: data_night/themes)
+    theme_lib_scan(lib, dirs, 2);
     static const struct { const char *folder, *name; s32 game; u8 bg; const char *track; } kGames[] = {
         { "ssb64", "SSB64", MGAME_SSB64, THEME_BG_ROSTER_SSB64, "BattleSelect" },
         { "melee", "Melee", MGAME_MELEE, THEME_BG_MELEE_MENU, "menu01" },
@@ -1172,7 +1320,31 @@ static void run_rotation(void)
     const u32 ph = st.phase;
     st.phase = SESSION_MATCH;
     check(!party_theme_select(&st, c, 0) && st.party.theme == 4, "in a match the pick is ignored");
+    st.phase = SESSION_LOADING;
+    check(!party_theme_select(&st, c, 0) && st.party.theme == 4, "in LOADING too (the match was set up on the theme it has: room_frames holds it)");
     st.phase = ph;
+    // DAY on a night-only theme (FRONTEND §5.22): the room goes to its first theme when that is a day one, else the Default theme, else the
+    // first day one
+    c->theme_first = 3;   // (a room started on the night-only theme)
+    st.room.night = 1;
+    check(party_theme_select(&st, c, 3) && st.party.theme == 3, "at night the night-only theme can be picked");
+    st.party.next_theme = 3;
+    party_night_set(&st, c, false);
+    check(!session_night(&st) && st.party.theme == 0 && st.party.next_theme == 0, "day on it: the first day theme (no DEFAULT here), the one drawn for after the results too");
+    snprintf(c->themes[2].label, sizeof c->themes[2].label, "DEFAULT");
+    party_night_set(&st, c, true);
+    party_theme_select(&st, c, 3);
+    st.party.next_theme = 1;
+    party_night_set(&st, c, false);
+    check(st.party.theme == 2 && st.party.next_theme == 1, "with a DEFAULT theme: that one; a day theme drawn for after the results stays");
+    party_night_set(&st, c, true);
+    check(session_night(&st) && st.party.theme == 2, "night again: the room stays where it is");
+    c->theme_first = 4;
+    party_theme_select(&st, c, 3);
+    party_night_set(&st, c, false);
+    check(st.party.theme == 4, "a room started on a day theme: back to that one");
+    c->themes[0].night_only = c->themes[1].night_only = c->themes[2].night_only = c->themes[4].night_only = 1;
+    check(party_day_theme(c) == PARTY_NONE, "no day theme at all: none");
     free(c);
 }
 
@@ -1184,7 +1356,7 @@ static void run_weird_parse(void)
     printf("W1: the weird theme keys parse\n");
     ThemeDef *d = malloc(sizeof *d);
     char err[200];
-    FILE *f = fopen(SM_SOURCE_DIR "/data/themes/downward_spiral_dmca/theme.toml", "rb");
+    FILE *f = fopen(SM_SOURCE_DIR "/data_night/themes/downward_spiral_dmca/theme.toml", "rb");
     static char text[8192];
     size_t n = f ? fread(text, 1, sizeof text - 1, f) : 0;
     if (f) fclose(f);
@@ -1250,7 +1422,7 @@ static void run_weird_parse(void)
           "[stage_mod] sfx_pitch out of range fails");
 
     // MLG 420 BLAZE IT: the shipped theme.toml parses, and loads without its media (the files are named, never read here).
-    f = fopen(SM_SOURCE_DIR "/data/themes/mlg/theme.toml", "rb");
+    f = fopen(SM_SOURCE_DIR "/data_night/themes/mlg/theme.toml", "rb");
     n = f ? fread(text, 1, sizeof text - 1, f) : 0;
     if (f) fclose(f);
     text[n] = 0;
@@ -1262,7 +1434,7 @@ static void run_weird_parse(void)
     bool menu_start = false;
     for (s32 i = 0; !r && i < d->nsongs; i++) menu_start |= d->songs[i].file == d->menu && d->songs[i].has_start && d->songs[i].start == 90.0F;
     check(menu_start, "MLG: the menu track starts at 1:30");
-    f = fopen(SM_SOURCE_DIR "/data/themes/mlg/pack.toml", "rb");
+    f = fopen(SM_SOURCE_DIR "/data_night/themes/mlg/pack.toml", "rb");
     n = f ? fread(text, 1, sizeof text - 1, f) : 0;
     if (f) fclose(f);
     text[n] = 0;
@@ -1352,6 +1524,35 @@ static void run_weird_flow(void)
             check(!session_theme_offered(&fs->st, &s_weird, wi) && session_theme_offered(&fs->st, &s_weird, di) && party_weird_stage(&fs->st, &s_weird) < 0,
                   "by day the night-only theme isn't offered (the Default is)");
             check(fs->st.phase == SESSION_STAGE, "START by day: the stage select as usual");
+            // the host's NIGHT there (FRONTEND §5.22): the room's theme may appear now, with its set stage: the match's shape changed, so the
+            // room goes back to the character select, everyone still locked; START goes to its LOADING
+            PadFrame sys[SESSION_MAX_PLAYERS];
+            memset(sys, 0, sizeof sys);
+            sys[0] = pad_sys_night(true);
+            fsession_step(fs, sys);
+            check(session_night(&fs->st) && fs->st.phase == SESSION_CSS && fs->st.menus.css_phase == CSS_READY,
+                  "night at the stage select on a weird theme: back to the character select, still locked");
+            steps(fs, 1, 0, st);
+            check(fs->st.phase == SESSION_LOADING && fs->st.desc.stage == metal, "START: the set stage's LOADING");
+            // a pick of the weird theme at the stage select does the same (by night, from the Default)
+            FSession *f2 = calloc(1, sizeof *f2);
+            fsession_init(f2, &s_weird, (FSessionAssets){ get_assets, &s_cache }, 31);
+            f2->st.room.night = 1;
+            f2->st.party.theme = (u8)di;
+            fsession_set_room(f2, 3u);
+            for (s32 p = 0; p < 2; p++) f2->st.menus.active[p] = f2->st.menus.ready[p] = 1, f2->st.menus.pick[p] = m->pick[p], f2->st.menus.game[p] = MGAME_SSB64;
+            steps(f2, 2, 0, NULL);
+            steps(f2, 1, 0, st);
+            const bool at_stage = f2->st.phase == SESSION_STAGE;
+            memset(sys, 0, sizeof sys);
+            sys[0] = pad_sys_theme((u8)di);   // (the theme it is on: nothing changes)
+            fsession_step(f2, sys);
+            const bool stays = f2->st.phase == SESSION_STAGE;
+            sys[0] = pad_sys_theme((u8)wi);
+            fsession_step(f2, sys);
+            check(at_stage && stays && f2->st.party.theme == wi && f2->st.phase == SESSION_CSS && f2->st.menus.css_phase == CSS_READY,
+                  "a pick of the weird theme at the stage select: back to the character select too (the same theme again: no)");
+            free(f2);
         }
         free(fs);
     }
@@ -1533,6 +1734,7 @@ int main(int argc, char **argv)
     run_g();
     run_h();
     run_a();
+    run_s();
     theme_lib_free(&s_lib_a);
     theme_lib_free(&s_lib_b);
     asset_cache_free(&s_cache);

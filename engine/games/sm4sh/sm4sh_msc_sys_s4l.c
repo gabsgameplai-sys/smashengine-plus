@@ -76,6 +76,10 @@ bool sm4sh_msc_sys_s4l(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
     // sm4sh.kinetic.counter-air. The core binds the call itself.
     case SYS(0x18, 0x2713):
         sm4sh_ext(c->e)->mw.air_start = c->e->situation != SM_GROUND;
+        // the second slash's hold (below) ends with it: any other status of the special moves by its motion again, its kinetic type kept (the third and
+        // fourth slashes, sp_marth_s_chain_t26 430 ..; a new dance after the chain dropped, sp_marth_s_chain_mash_s 448 .., 52.6 -> 56.9)
+        if (x->mw.special == 1 && sm4sh_ext(c->e)->en[S4_KE_MOTION].reset == S4_ENERGY_SHOW && sm4sh_msc_approx(c->w, c->e))
+            sm4sh_ext(c->e)->en[S4_KE_MOTION].reset = c->e->situation != SM_GROUND ? 4 : 2;   // (MOT_AIR / MOT_GROUND, sm4sh_kinetic.c)
         if (n >= 7 && (a[6] & 0x20) && c->e->situation != SM_GROUND && sm4sh_msc_approx(c->w, c->e)) {
             sm4sh_energy_reset(c->w, c->e, S4_KE_GRAVITY, 0, 0.0F, 0.0F);
             sm4sh_energy_reset(c->w, c->e, S4_KE_CONTROL, 0, 0.0F, 0.0F);
@@ -95,10 +99,13 @@ bool sm4sh_msc_sys_s4l(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
             f32 drift = sm4sh_fp(c->w, c->e, SM4SH_FP_AIR_ACCEL_ADD) + sm4sh_fp(c->w, c->e, SM4SH_FP_AIR_ACCEL_MUL);   // (Marth 0.08, Roy 0.05)
             sm4sh_air_drift(c->w, c->e, drift * (f32)c->e->posture.facing, 0.04F * (f32)c->e->posture.facing);
         } else if (n >= 7 && sm4sh_msc_approx(c->w, c->e) && x->mw.special == 1 && x->status != sm4sh_char(c->w, c->e)->msc_first + 1) {
-            // the later slashes of the dance (ground and air): the motion energy keeps the speed it had and moves nothing (the
-            // recordings show 0.19 held and the position still), and in the air the drift is gone (energies 2 and 3) on their
-            // first tick; claim sm4sh.kinetic.sword-chain-hold
-            if (strcmp(sm4sh_char(c->w, c->e)->base.name, "roy") && (sm4sh_ext(c->e)->en_on >> S4_KE_MOTION & 1))
+            // the later slashes of the dance (ground and air): Marth's and Lucina's second (status first + 8) keeps the motion
+            // energy's speed and moves nothing (0.19 held and the position still), and in the air the drift is gone (energies 2
+            // and 3) on their first tick; claim sm4sh.kinetic.sword-chain-hold. Their third and fourth (first + 9, + 10) move by
+            // their motion's root as any status does (sp_marth_s_chain_t26 430 .. 455: 52.60 -> 67.54 -> 66.72, then 66.72 ->
+            // 80.54 -> 72.87; the 2026-12-28 playtest's "Dancing Blade has no forward momentum": the hold was on every later slash)
+            if (strcmp(sm4sh_char(c->w, c->e)->base.name, "roy") && x->status == sm4sh_char(c->w, c->e)->msc_first + 8 &&
+                (sm4sh_ext(c->e)->en_on >> S4_KE_MOTION & 1))
                 sm4sh_ext(c->e)->en[S4_KE_MOTION].reset = S4_ENERGY_SHOW;   // (Roy's later slashes keep moving)
             if (c->e->situation != SM_GROUND) {
                 sm4sh_energy_enable(c->e, S4_KE_CONTROL, false);
@@ -216,7 +223,107 @@ static const struct { const char *fighter; s32 hit; s32 special; } kCounter[] = 
     { "lucario", 0x15E, 3 },   // (Double Team, S4-27: its hit status is the Split, 0x15E; the window is the same flag 0x0E, motion frames 4 .. 39)
     { "miiswordsman", 0x16B, 3 },   // (Blade Counter, the default down special: its hit status SpecialLw1Hit 0x16B, the window flag 0x0E; mii_sw_lw_ctr2 396, claim sm4sh.mii.blade-counter)
     { "kamui", 0x164, 3 },     // (Counter Surge: the window is flag 0x0E, frames 6 .. 24 of its script; the hit status SpecialLwHit, claim sm4sh.kamui.counter)
+    { "ike", 0x162, 3 },       // (Ike's Counter: the hit status 0x162, the swords' stop and hit-back; sp_ike_lw_jab, claim sm4sh.counter.ike-palutena)
+    { "palutena", 0x161, 3 },  // (Palutena's Counter: the hit status 0x161; sp_palutena_lw_jab, the same claim)
+    { "gekkouga", 0x160, 3 },  // (Substitute: the window is flag 0x0E; the hit status 0x160, the log's 0x161 attack; sp_gekkouga_lw_jab, claim sm4sh.gekkouga.substitute)
+    { "shulk", 0x15B, 3 },     // (Vision: the window is flag 0x0E from frame 6 for his instance float 0x32's frames; the hit status 0x15B, claim sm4sh.shulk.vision)
 };
+
+// Shulk's Vision window is his instance float 0x32 (frames): its main turns the window flag off once the motion frame passes the frame it
+// opened + float 0x32 (shulk.mscsb script_2281), and each use shrinks it (script_2282: x column 11, 0.66, at least column 10, 5). The game's
+// code starts it at his down special row's column 9 (35: sp_shulk_lw_jab 396 `17: 0 32 -> 35`); unset, it read 0 and the window closed on
+// the tick it opened, so Vision took no hit (the 2026-12-28 playtest; claim sm4sh.shulk.vision). What brings it back over time is the game's
+// code, not recorded (divergence sm4sh.shulk.vision-regrow).
+#define S4L_VISION_GROUP 15u
+#define S4L_VISION_LEN_COL 9u
+void sm4sh_counter_init(World *w, Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH || strcmp(sm4sh_char(w, e)->base.name, "shulk")) return;
+    Sm4shExt *x = sm4sh_ext(e);
+    for (u32 i = 8; i-- > 0;)
+        if (x->mw.ifloat_id[i] == 0 || x->mw.ifloat_id[i] == 0x32u + 1u) {
+            x->mw.ifloat_id[i] = 0x32u + 1u;
+            x->mw.ifloat[i] = sm4sh_vl(w, e, sm4sh_char(w, e), S4L_VISION_GROUP, S4L_VISION_LEN_COL);
+            return;
+        }
+}
+
+// Shulk's Vision takes the attack as Corrin's Counter Surge does: no stop of his own (the hit status starts at once), the attacker stopping
+// for its hit's hitlag (sp_shulk_lw_jab: Fox's jab, 5 from 400), no shield event in the probe's log; his counter attack hits for its box's own
+// damage (10 x 1.05 = 10.5 at 444; his row's columns 16 .. 18, 1.3, 8, 50, are not what the hit dealt: claim sm4sh.shulk.vision)
+bool sm4sh_counter_shulk(const World *w, const Entity *e)
+{
+    return e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_SM4SH && !strcmp(sm4sh_char(w, e)->base.name, "shulk");
+}
+
+// The Vision's slow on its attacker (sp_shulk_lw_jab: Fox's jab, after its 5-tick stop, steps a quarter frame a tick from 405 to 443, and
+// runs whole again from the counter attack's hit at 444): the game's code, not the MSC (shulk.mscsb's Vision statuses call no slow), so
+// the rule is the recording's: the divisor is his row's column 13 (4), and it lasts while Shulk is in the Vision's statuses (0x15B .. 0x15D)
+// until his hit lands on it (claim sm4sh.shulk.vision-slow; the game's effects on the slowed fighter, 0x0100008D / 0x0100008F, are not asked).
+// The slowed fighter is kept in an engine-own instance int (its entity index + 1).
+#define S4L_VISION_SLOW_COL 13u
+#define S4L_VISION_TARGET 0x10FF0010u
+#define S4L_VISION_FIRST 0x15B
+#define S4L_VISION_LAST 0x15D
+static SmSlow *vision_slow_of(World *w, Entity *t)
+{
+    (void)w;
+    if (t->kind != SM_KIND_FIGHTER) return NULL;
+    return t->game == SM_GAME_SM4SH ? &sm4sh_ext(t)->slow : &t->fighter.xslow;
+}
+
+void sm4sh_counter_vision_slow(World *w, Entity *e, Entity *atk, bool foreign, s32 stop)
+{
+    (void)foreign;
+    if (!atk || atk->kind != SM_KIND_FIGHTER) return;   // (a weapon's owner is not slowed: not recorded)
+    SmSlow *sl = vision_slow_of(w, atk);
+    if (!sl) return;
+    u8 mag = (u8)sm4sh_vl(w, e, sm4sh_char(w, e), S4L_VISION_GROUP, S4L_VISION_SLOW_COL);
+    sm_slow_set(sl, mag, stop + 600);   // (ended by sm4sh_counter_tick / _vision_hit, the 600 only a bound)
+    sm4sh_work_int_set(w, e, S4L_VISION_TARGET, entity_index(w, atk) + 1);
+}
+
+static void vision_end(World *w, Entity *e)
+{
+    s32 t = sm4sh_work_int(w, e, S4L_VISION_TARGET) - 1;
+    sm4sh_work_int_set(w, e, S4L_VISION_TARGET, 0);
+    if (t < 0 || t >= w->nentities) return;
+    SmSlow *sl = vision_slow_of(w, &w->entities[t]);
+    if (sl) sm_slow_set(sl, 0, 0);
+}
+
+void sm4sh_counter_vision_hit(World *w, const Entity *atk, Entity *vic)
+{
+    if (!atk || !sm4sh_counter_shulk(w, atk) || sm4sh_work_int(w, (Entity *)atk, S4L_VISION_TARGET) != entity_index(w, vic) + 1) return;
+    vision_end(w, (Entity *)atk);
+}
+
+void sm4sh_counter_tick(World *w, Entity *e)
+{
+    if (!sm4sh_counter_shulk(w, e) || !sm4sh_work_int(w, e, S4L_VISION_TARGET)) return;
+    const s32 st = (s32)sm4sh_cext(e)->status;
+    if (st < S4L_VISION_FIRST || st > S4L_VISION_LAST) vision_end(w, e);
+}
+
+// Greninja's Substitute as well: no stop of his own (his hit status 0x160 counts its 35 frames from the contact, 0x161 at 435), the
+// attacker stopped for his row's column 26 (22: Fox 400 .. 421 in sp_gekkouga_lw_jab), the attack for its box's own damage (11 x 1.05);
+// claim sm4sh.gekkouga.substitute
+#define S4L_GEKKOUGA_STOP_COL 26u
+s32 sm4sh_counter_gekkouga_stop(const World *w, const Entity *e)
+{
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH || strcmp(sm4sh_char(w, e)->base.name, "gekkouga")) return -1;
+    return (s32)sm4sh_vl(w, e, sm4sh_char(w, e), 15u, S4L_GEKKOUGA_STOP_COL);
+}
+
+// The attacker's place at the contact, kept in the status floats 0x1000008 .. 0x100000A, the game's code (the MSC never writes them): the
+// attack status 0x161 reads them 35 frames later to put Greninja 30 in front of or behind where the attacker stood (sp_gekkouga_lw_jab 435:
+// Fox's 56.86 / 0.01 / 0.2 of tick 400; claim sm4sh.gekkouga.substitute). Read as 0, he went to the stage's middle.
+void sm4sh_counter_from(World *w, Entity *e, Vec3 p)
+{
+    if (sm4sh_counter_gekkouga_stop(w, e) < 0) return;
+    Sm4shExt *x = sm4sh_ext(e);
+    x->mw.sf_hi[0] = p.x, x->mw.sf_hi[1] = p.y, x->mw.sf_hi[2] = p.z;
+}
 
 bool sm4sh_counter_kamui(const World *w, const Entity *e)
 {
@@ -275,13 +382,20 @@ s32 sm4sh_counter_enter(World *w, Entity *e, f32 dealt, f32 from_x)
     // Corrin: no stop of her own (the hit status starts at once, the attacker stops for its hit's hitlag), the bounds in columns 10 / 11
     // of her row (10, 50; columns 6 / 7 are 0.01 / 0.1): sp_kamui_lw_hit, Fox's 14.7 hit back for 17.64 (claim sm4sh.kamui.counter)
     if (sm4sh_counter_kamui(w, e)) n = 0, lo = sm4sh_work_float(w, e, 0x0800000Au), hi = sm4sh_work_float(w, e, 0x0800000Bu);
+    if (sm4sh_counter_shulk(w, e) || sm4sh_counter_gekkouga_stop(w, e) >= 0) n = 0;
     // the Mii Swordfighter's Blade Counter: its row (vl group 15) has the stop in column 4 (16), the least in column 5 (8), the most in column 7 (50):
     // mii_sw_lw_ctr2, Fox's 2.1 jab hit back for 8.4 (8 x 1.05) at 416 after a 16-tick stop from 396 (claim sm4sh.mii.blade-counter)
     if (!strcmp(sm4sh_char(w, e)->base.name, "miiswordsman"))
         n = (s32)sm4sh_work_float(w, e, 0x08000004u), lo = sm4sh_work_float(w, e, 0x08000005u), hi = sm4sh_work_float(w, e, 0x08000007u);
+    // Palutena's Counter: her row (vl group 15) has two more columns in front, the multiplier in column 5 (1.2; column 6 1.3), the stop in 7 (16),
+    // the least in 8 (10), the most in 9 (50): sp_palutena_lw_jab, Fox's 2.1 jab hit back for 10.5 (10 x 1.05) after a 16-tick stop from 400
+    // (claim sm4sh.counter.ike-palutena; which of 1.2 / 1.3 multiplies is not told by a hit under the least)
+    if (!strcmp(sm4sh_char(w, e)->base.name, "palutena"))
+        n = (s32)sm4sh_work_float(w, e, 0x08000007u), d = dealt * sm4sh_work_float(w, e, 0x08000005u), lo = sm4sh_work_float(w, e, 0x08000008u),
+        hi = sm4sh_work_float(w, e, 0x08000009u);
     if (d < lo) d = lo;
     if (hi > 0.0F && d > hi) d = hi;
-    x->mw.counter_dmg = (!strcmp(sm4sh_char(w, e)->base.name, "littlemac") || !strcmp(sm4sh_char(w, e)->base.name, "peach")) ? 0.0F : d;   // (Little Mac and Peach hit back for their hitbox's own damage)
+    x->mw.counter_dmg = (!strcmp(sm4sh_char(w, e)->base.name, "littlemac") || !strcmp(sm4sh_char(w, e)->base.name, "peach") || sm4sh_counter_shulk(w, e) || sm4sh_counter_gekkouga_stop(w, e) >= 0) ? 0.0F : d;   // (Little Mac and Peach hit back for their hitbox's own damage)
     sm4sh_change_status(w, e, sm4sh_counter_status(w, e));
     // Corrin's hit status picks SpecialLwHit or its Turn twin by whether status float 7 (the side the attack came from) differs from her
     // facing (kamui.mscsb script_2351 / 2352; sp_kamui_lw_hit: Fox 0.5 in front, no turn)

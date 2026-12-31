@@ -192,12 +192,28 @@ bool sm4sh_tether_head(const World *w, const Entity *e, Vec3 *out)
 
 // The head as drawn (presentation only): sm4sh_tether_head, and past Toon Link's Catch table the hook's way back (kToonCatchBack), so the chain
 // stays out until it is home. The sim's grab box never reads these frames.
+// Toon Link's air grab (AirLasso 0xF1, sp_toonlink_z_air 314 .. 345): the hook is shot at its frame 10 and its box runs out level with the hand,
+// 6.49 ahead and 5.58 up, 3.5 a frame to 28.49 (frames 10 .. 17, boxed to 19); the game's chain stays out at that reach, the fighter falling
+// with it, to the status's end (Cemu frames 326 .. 344; the playtest of 2026-12-28: "the hookshot doesn't come out if he grabs in the air").
+// Presentation only: the box is the sim's own (the motion's script).
+#define TOON_AIR_SHOT 10
+#define TOON_AIR_X0 6.49F
+#define TOON_AIR_DX 3.5F
+#define TOON_AIR_REACH 28.49F
+#define TOON_AIR_Y 5.58F
+
 bool sm4sh_tether_head_shown(const World *w, const Entity *e, Vec3 *out)
 {
     if (sm4sh_tether_head(w, e, out)) return true;
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return false;
     const Sm4shExt *x = sm4sh_cext(e);
     const TethDef *d = teth_def(w, e);
+    if (d && x->status == S4ST_AIR_LASSO && !strcmp(d->fighter, "toonlink")) {
+        if (x->frame < (f32)TOON_AIR_SHOT) return false;
+        f32 dx = TOON_AIR_X0 + TOON_AIR_DX * (x->frame - (f32)TOON_AIR_SHOT);
+        *out = place(e, dx < TOON_AIR_REACH ? dx : TOON_AIR_REACH, TOON_AIR_Y);
+        return true;
+    }
     if (!d || x->status != S4ST_CATCH || strcmp(d->fighter, "toonlink")) return false;
     const TethPath back = PATH((u8)(d->path[0].f0 + d->path[0].n), kToonCatchBack);
     f32 dx, dy;

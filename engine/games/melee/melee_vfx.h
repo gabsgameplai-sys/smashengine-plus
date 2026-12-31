@@ -42,6 +42,8 @@ typedef struct MeleeVfxStats {
 MeleeVfxStats melee_vfx_stats(const MeleeVfx *m);
 // The particle system (tests, tools).
 MptSystem *melee_vfx_particles(MeleeVfx *m);
+// The effect bank file of a bank number (efAsync_DatEntries; gfx id / 1000), NULL none (tests, tools).
+const char *melee_vfx_bank_file(u32 bank);
 
 // The asset browser's replay (research/assets.md): one effect played on its own clock, outside a match (presentation
 // only; nothing reads a World). Drive it with the adapter's step and draw (melee_vfx_game) with a NULL World.

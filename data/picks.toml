@@ -15,7 +15,7 @@ Pupupu = ["Pupupu"]
 
 [melee]   # Melee (NTSC 1.02)
 stages = ["battle", "corneria", "garden", "izumi", "kongo", "last", "pstadium", "pura", "story"]
-tracks = []
+tracks = ["1p_qk", "akaneia", "flatzone", "fourside", "garden", "greatbay", "hyaku", "hyaku2", "inis2_01", "kongo", "kraid", "menu3", "mrider", "shrine", "sp_metal", "zebes"]
 
 [melee.stage_tracks]
 battle = ["hyaku", "sp_zako"]
@@ -30,7 +30,7 @@ story = ["ystory"]
 
 [brawl]   # Brawl (NTSC-U rev 2)
 stages = ["BATTLEFIELD", "FINAL", "MADEIN", "VILLAGE", "NORFAIR", "PLANKTON", "GREENHILL", "DOLPIC", "MANSION", "PICTCHAT"]
-tracks = []
+tracks = ["A02", "B06", "B10", "C04", "C07", "C09", "C15", "C18", "C19", "D01", "D02", "D05", "D06", "D10", "E01", "F01", "F02", "F04", "F06", "G05", "G11", "H10", "I01", "I03", "I04", "I06", "I07", "J04", "J08", "J13", "K08", "K09", "L02", "L04", "M01", "M02", "M04", "M08", "N03", "N06", "N07", "Q04", "Q07", "R02", "R04", "R06", "R08", "R09", "R14", "R16", "S02", "S03", "S07", "S08", "U04", "U08", "U09", "U10", "U13", "X07", "X09", "X15", "X17", "X23"]
 
 [brawl.stage_tracks]
 BATTLEFIELD = ["X04", "X25"]
@@ -42,7 +42,7 @@ GREENHILL = ["U01", "U02", "U03", "U04", "U06", "U07"]
 
 [sm4sh]   # Smash 4 (Wii U 1.1.7 + DLC): eight stages (the player, 2026-12-21: "lets limit it to these stages for simplicity")
 stages = ["BattleField_f", "End_f", "Gw3", "Miiverse", "PunchOut", "64JungleOmega", "DKReturnsOmega", "WufuOmega"]
-tracks = []
+tracks = ["A24_SMB_Chijyou_Chika", "A34_NEW2_TouBoss", "A40_DRM_Chill_ver2", "A48_MALRPG3_ChoitoTsuyoiYatsura", "A49_MALRPG3_InTheFinal", "A51_MKT8_MarioKartStadium", "A64_3DW_Finkoopa02", "A70_SMM_Title", "BY03_BY_MysteriousDestiny", "BY08_BY_LetsDanceBoys", "BY10_BY2_TomorrowIsMine", "C26_KZT_Oounabara_MenuSelect", "CRS07_Online", "CRS26_Shuuten_ver2", "CRS39_Order_MasterSide", "D16_OTM_RidleyBattle", "E07_ILD_Stage1_1", "F20_SDX_DededeDaiouNoTheme", "F26_TDX_FuyuuTairikuNoHanabatake", "F30_YIM_IceCreamIsland", "FF02_FF7_SaraniTatakauMonotachi", "H11_BW_N_Medley", "H12_BW_Sentou_Zekrom_Reshiram", "H22_XY_Sentou_Champion", "I02_FZR_WhiteLand", "I04_FZX_CarSelect", "I06_FZX_DevilsCallInYourHeart", "I09_GX_ShotgunKiss", "J24_IF_HitoriOmou", "L09_PIK2_StageSelect", "M20_WLS_1_1_1_Iseki", "N13_TBD_KotobukiLand_Medley", "N14_TBD_KappeiNoUta", "P09_SHS_BlackPitNoTheme", "P13_SHS_MagnaNoTheme", "Q18_PO_Running_CountDown", "Q21_MPO_ShiaiTyuu", "R09_1080_GoldenForest", "R14_EXT_ExciteTruck", "R22_TDCS_TomodachiCollection", "R23_XBD_GaurHeigen", "R32_WSR_Title", "R33_WSR_Title_ver2", "R46_WFTU_Luge", "R54_PO_WorldCircuitFight", "R67_RMX_Remix2_Title", "S01_RM2_Medley", "S03_RM3_SparkMan_Stage", "S06_RM2_QuickMan_Stage", "S07_RM3_ShadowMan_Stage", "SF05_SF2_RyuStage", "SF06_SF2_KenStage", "U11_SRSH_RightThereRideOn"]
 
 [sm4sh.stage_tracks]
 BattleField_f = ["CRS02_Senjyou"]
@@ -52,7 +52,7 @@ PunchOut = ["R21_WPO_MinorCircuit"]
 
 [ultimate]   # Ultimate (13.0.2)
 stages = ["battle_field", "end", "kirby_pupupu64", "fox_lylatcruise", "yoshi_island", "wario_madein"]
-tracks = []
+tracks = ["a70_smm_title", "a78_smo_jumpupsuperstar", "aa08_malpmm_attackendrun", "aa17_mkt8d_excitebike", "aa19_mkt8d_tsurutsurutwister", "ad04_dc2_bloodytears", "ad24_hd_yamiyonogekitotsu", "ad29_hd_hikyounokikoushi", "ad38_ju_vampirekiller", "am07_am_scrapyard", "am11_am_dnalab", "b21_spr2_crocodilecacophony", "b24_spr_thepirateship", "bk04_bk_otakarazakuzakubeach", "bk08_bk2_vsklungo", "c22_tno_gerudonotani", "c40_bow_maintheme", "c41_zds_3rdtrailertheme", "crs19_figureshop", "crs2_47_maintheme_piano", "ff10_ff7ac_saranitatakaumonotachi_ac", "g14_sfz_stgcorneria2", "g15_sfz_stgdefence", "gd05_gd2_pasta", "gd24_kof02um_esaka", "gd36_kofiv_geesenishouyu_xivver", "gd45_ssp_shizennoutage", "gd50_mts2_judgment", "h26_sm_sentou_gladion", "i09_gx_shotgunkiss", "j42_fsg_fodlanogyoufu", "j44_fsg_tensakuryuusei", "j47_fsg_tentochinokyoukai", "ps02_p3_subetenohitono_tamashiinotatakai", "ps08_p5_riversin_thedesert", "r11_spc_wiishopingchannel", "r21_wpo_minorcircuit", "r90_btc_title_maintheme", "rr22_xbd2_majiwarutsurugi", "rr28_xbd2_saraninawokansurumonotachi", "rr35_shgh_burningtown", "s19_rm4_medley", "s23_rmx_openingstage", "s30_rm3_snakemanstage", "sf12b_sf2_guile_2_pinch", "sf28a_sf2_vega_2", "sf32a_sf2_thawk_2", "sf36a_sf2_cammy_2", "sf37a_sf2_playerselect", "sp15_sp_tokimekibombrush", "sp17_sp_splattack", "sp20_sp2_undertow", "sp21_sp2_dontslip", "sp24_sp2_ripplerefrain", "sp25_sp2_redhotegoist", "tk20_tk5dr_resurrection", "tk28_tt2_abyss_of_time", "tk35_tk7_duomo_di_sirio", "tk39_tk2_kazuya_mishima_devil_kazuya", "u12_snc06_hisworld_instrumental", "u22_sfo_sunsetheight"]
 
 [ultimate.stage_tracks]
 battle_field = ["crs2_02_senjyou"]

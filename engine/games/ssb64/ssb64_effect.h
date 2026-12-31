@@ -135,6 +135,9 @@ enum {
     SSB64_EFX_FFLOWER_FLAME,         // (pos, f1 vel.x, f2 vel.y) itFFlowerWeaponFlameMakeWeapon's two particles (item bank 2, 0)
     SSB64_EFX_DUST_LIGHT,            // (pos, lr, scale) efManagerDustLightMakeEffect (a spinning shell's dust)
     SSB64_EFX_DUST_HEAVY_DOUBLE,     // (pos, lr, f_index) efManagerDustHeavyDoubleMakeEffect (a Bob-omb's explosion)
+    // the screen flash of a hard hit (ftCommonDamageCheckMakeScreenFlash: knockback above 160; i1 = the hit's element). The KO
+    // blast's own flash comes with SSB64_EFX_DEAD_EXPLODE.
+    SSB64_EFX_SCREEN_FLASH,
     SSB64_EFX_COUNT
 };
 enum {

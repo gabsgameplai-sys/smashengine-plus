@@ -13,8 +13,12 @@
 #include "ult_game.h"
 #include "camera.h"
 #include "debug_world.h"
+#include "devkeys.h"
+#include "shell_colors.h"
+#include "ui_render.h"
 #include "readygo.h"
 #include "hudgame.h"
+#include "playertag.h"
 #include "sm_start.h"
 
 static const char *fighter_label(const FSession *s, const Entity *e)
@@ -215,15 +219,18 @@ static u32 stock_art(s32 game, s32 kind, s32 costume)
 // out; the lamp statuses at timer 120/180/240/300)
 static void draw_ssb64_light(const World *w, const HudView *v, UiDrawList *dl)
 {
-    const u32 t = (u32)w->tick;
-    if (t < 90 || t >= 510) return;
-    f32 slide = t < 150 ? (f32)(t - 90) / 60.0F : t < 450 ? 1.0F : 1.0F - (f32)(t - 450) / 60.0F;
+    // (the countdown's clock, the light from 60 before "Three" as sm_start.c's shortened table has it: readygo.c's light)
+    const SmCountdown *cd = sm_match_countdown(w);
+    const s64 ct = sm_countdown_time(w), at = (s64)cd->call_tick[0] - 60;
+    if (ct < at || ct >= at + 300) return;
+    const u32 t = (u32)(ct - at);
+    f32 slide = t < 60 ? (f32)t / 60.0F : t < 240 ? 1.0F : 1.0F - (f32)(t - 240) / 60.0F;
     f32 cx = (v->ui_x0 + v->ui_x1) * 0.5F, bw = 26.0F, bh = 9.0F;
     f32 y = v->ui_y0 - bh + slide * (bh + 12.0F);
     uidl_rect(dl, cx - 0.8F, v->ui_y0, 1.6F, y - v->ui_y0 > 0.0F ? y - v->ui_y0 : 0.0F, ui_rgba(60, 60, 70, 255));   // (the rod)
     uidl_rect(dl, cx - bw * 0.5F - 1.0F, y - 1.0F, bw + 2.0F, bh + 2.0F, ui_rgba(15, 15, 22, 255));
     uidl_rect(dl, cx - bw * 0.5F, y, bw, bh, ui_rgba(45, 45, 58, 255));
-    u32 lit = t >= 390 ? 4 : t >= 330 ? 3 : t >= 270 ? 2 : t >= 210 ? 1 : 0;
+    u32 lit = t >= 240 ? 4 : t >= 180 ? 3 : t >= 120 ? 2 : t >= 60 ? 1 : 0;
     for (u32 i = 0; i < 3; i++) {
         u32 c = lit == 4 ? ui_rgba(60, 230, 90, 255) : i < lit ? ui_rgba(240, 40, 40, 255) : ui_rgba(90, 30, 32, 255);
         uidl_rect(dl, cx - bw * 0.5F + 2.0F + (f32)i * 8.0F, y + 1.5F, 6.0F, 6.0F, c);
@@ -238,7 +245,9 @@ static void draw_countdown(const FSession *s, const HudView *v, UiDrawList *dl)
     GameId g = s->sim.assets->stage_game;
     if (g == SM_GAME_SSB64) draw_ssb64_light(w, v, dl);
     u32 age = 0;
-    SmCall c = sm_countdown_call_at(sm_countdown(g), w->tick, &age);
+    const s64 ct = sm_countdown_time(w);
+    if (ct < 0) return;
+    SmCall c = sm_countdown_call_at(sm_match_countdown(w), (u32)ct, &age);
     if (c == SM_CALL_COUNT) return;
     const char *t = c == SM_CALL_3 ? "3" : c == SM_CALL_2 ? "2" : c == SM_CALL_1 ? "1" : c == SM_CALL_GO ? "GO!" : c == SM_CALL_READY ? "READY" : NULL;
     if (!t) return;
@@ -258,8 +267,8 @@ static void draw_countdown(const FSession *s, const HudView *v, UiDrawList *dl)
     h *= k;
     u32 a = 255;
     if (c == SM_CALL_GO) {
-        const SmCountdown *cd = sm_countdown(g);
-        u32 left = (u32)cd->go + cd->go_show - w->tick;
+        const SmCountdown *cd = sm_match_countdown(w);
+        u32 left = (u32)cd->go + cd->go_show - (u32)ct;
         if (left < 10) a = left * 25;
     }
     fill = (fill & 0x00FFFFFFu) | (a << 24);   // (ui_rgba packs alpha highest)
@@ -336,8 +345,6 @@ s32 hud_players(const FSession *s, HudPlayer *out, s32 max)
     return n;
 }
 
-// A Brawl fighter whose script turned its tag off (0C 25 Tag Display false: the entrances' arrivals by Arwing, pipe or bike; claim brawl.entry.tag-display)
-static bool tag_hidden(const Entity *e) { return e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_BRAWL && brawl_cext(e)->tag_off; }
 
 void hud_build(const FSession *s, const HudView *v, UiDrawList *dl)
 {
@@ -358,20 +365,8 @@ void hud_build(const FSession *s, const HudView *v, UiDrawList *dl)
         s32 nhp = hud_players(s, hp, HG_MAX_PLAYERS);
         bool drawn[HG_MAX_PLAYERS] = { false };   // per hp[] entry: its fighter's game drew its panel
         if (nhp) hudgame_hud(s, v, hp, nhp, dl, drawn);
-        // The player's tag over each of its other bodies in play (Nana, a partner).
-        for (s32 i = 0; i < w->nentities; i++) {
-            const Entity *e = &w->entities[i];
-            s32 port = e->fighter.port;
-            if (e->kind != SM_KIND_FIGHTER || !fsession_body_entity(e) || player_is_active(w, e) || !s->st.desc.slot[port].active || sm_entry_pending(w, e) || tag_hidden(e)) continue;
-            f32 sc = entity_game(w, e)->unit_scale;
-            Vec2 p = debug_entity_pos(w, v->prev, v->alpha, i);
-            Vec2 top = { p.x, p.y + e->coll.diamond.top * sc + 2.0F };
-            Vec2 head = v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, top)
-                                     : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, top);
-            if (hudgame_tag(s, v, e, port, mslot_cpu(&s->st.desc.slot[port]), head.x, head.y, dl)) continue;   // (the fighter's game's own tag)
-            snprintf(buf, sizeof buf, mslot_cpu(&s->st.desc.slot[port]) ? "CP%d" : "P%d", (int)port + 1);   // (a CPU: "CP", as the games tag theirs)
-            uidl_text(dl, head.x - 3.0F, head.y - 6.0F, 3.0F, ui_player_color(port), buf);
-        }
+        // The player's tag is over its active body alone: a companion or a second body in play (Nana, Rosalina's Luma, a partner)
+        // has none (the player's call, 2026-12-28 playtest; playertag.h).
         // in port order (a player's active body may be any of its slots: a split's twin, a hybrid's donor)
         for (s32 k = 0; k < SESSION_MAX_PLAYERS * w->nentities; k++) {
             s32 i = k % w->nentities;
@@ -380,7 +375,7 @@ void hud_build(const FSession *s, const HudView *v, UiDrawList *dl)
             if (port != k / w->nentities || !fsession_player_entity(w, e) || !s->st.desc.slot[port].active) continue;
             bool out = w->rules.out[port] != 0;
             u32 pc = ui_player_color(port);
-            if (!out && !sm_entry_pending(w, e) && !tag_hidden(e)) {   // (a staggered entrance not begun: nobody there yet)
+            if (!out && player_tag_shown(w, e)) {   // (none in the entrance or while KO'd: playertag.h)
                 // Tag over the head.
                 f32 sc = entity_game(w, e)->unit_scale;
                 Vec2 p = debug_entity_pos(w, v->prev, v->alpha, i);
@@ -482,6 +477,9 @@ void hud_build(const FSession *s, const HudView *v, UiDrawList *dl)
         draw_pve(s, v, dl);
         hud_sse(s, v, dl);
     }
+    // The placeholder debug text (the tick counter and the key hint) is the developer's: a player's run (devkeys.h: no
+    // SM_DEV_TOOLS and no SM_DEV_KEYS=1) shows neither, in a match, a replay, the pause screen or the menus (2026-12-28).
+    if (!devkeys_on()) return;
     snprintf(buf, sizeof buf, "TICK %llu  %u TPS", (unsigned long long)s->st.tick, (unsigned)v->ticks_per_second);
     // top-left in a match (the games' own panels fill the bottom: hudgame.h), bottom-left elsewhere (clear of the menus' titles)
     if (s->st.phase == SESSION_MATCH) uidl_text(dl, v->ui_x0 + 3.0F, v->ui_y0 + 3.0F, 3.0F, dim, buf);
@@ -492,10 +490,50 @@ void hud_build(const FSession *s, const HudView *v, UiDrawList *dl)
     } else uidl_text(dl, v->ui_x0 + 3.0F, v->ui_y1 - 5.0F, 3.0F, dim, buf);
     if (v->debug_paused) uidl_text(dl, v->ui_x0 + 3.0F, v->ui_y0 + 8.0F, 4.0F, ui_rgba(255, 200, 80, 255), "DEBUG PAUSE  F5 RESUME  F6 STEP");
     if (v->rewinding) uidl_text(dl, v->ui_x0 + 3.0F, v->ui_y0 + 8.0F, 4.0F, ui_rgba(120, 200, 255, 255), "REWIND (F2)");
-    // (not over the character select's slice labels, FRONTEND §3.13)
-    if (!(s->st.phase == SESSION_CSS && s->content && s->content->css.slices))
-        uidl_text(dl, v->ui_x1 - uidl_text_w("F1 SETTINGS  F3 INSPECTOR", 3.0F) - 3.0F, v->ui_y0 + 3.0F, 3.0F, dim,
-                  "F1 SETTINGS  F3 INSPECTOR");
+    // (not over the character select's slice labels, FRONTEND §3.13; left of the hitbox display's badge while it is up)
+    if (!(s->st.phase == SESSION_CSS && s->content && s->content->css.slices)) {
+        const char *keys = "F1 SETTINGS  F3 INSPECTOR";
+        const f32 right = v->hitboxes && s->st.phase == SESSION_MATCH ? hud_hitbox_badge_x(v) - 3.0F : v->ui_x1 - 3.0F;
+        uidl_text(dl, right - uidl_text_w(keys, 3.0F), v->ui_y0 + 3.0F, 3.0F, dim, keys);
+    }
+}
+
+// The badge's layout (UI units): the title, then the key in a small cap, on a panel with the theme's accent down its left edge.
+#define BADGE_TH 3.4F    // the title's height
+#define BADGE_KH 2.6F    // the key's
+#define BADGE_PAD 2.0F
+#define BADGE_H 6.4F    // (from 1.2 under the top: clear of the net panel at 8, hud_net)
+static const char *const kBadgeTitle = "HITBOXES ON", *const kBadgeKey = "F4";
+
+static f32 badge_w(void)
+{
+    const f32 tw = ui_text_w_face(UI_FACE_TITLE, kBadgeTitle, BADGE_TH), kw = ui_text_w_face(UI_FACE_BODY, kBadgeKey, BADGE_KH);
+    return 1.0F + BADGE_PAD + tw + 2.5F + (kw + 2.0F) + BADGE_PAD;
+}
+
+f32 hud_hitbox_badge_x(const HudView *v) { return v->ui_x1 - 2.0F - badge_w(); }
+
+static u32 badge_col(const f32 c[4], f32 a_min)
+{
+    const f32 a = c[3] > a_min ? c[3] : a_min;
+    return ui_rgba((u8)(c[0] * 255.0F + 0.5F), (u8)(c[1] * 255.0F + 0.5F), (u8)(c[2] * 255.0F + 0.5F), (u8)(a * 255.0F + 0.5F));
+}
+
+void hud_hitbox_badge(const HudView *v, UiDrawList *dl)
+{
+    const ShellColors *pc = shell_colors();
+    const f32 x = hud_hitbox_badge_x(v), y = v->ui_y0 + 1.2F, w = badge_w();
+    const u32 accent = badge_col(pc->stroke_focus, 1.0F), text = badge_col(pc->text, 1.0F), dim = badge_col(pc->dim, 1.0F);
+    uidl_rect(dl, x - 0.4F, y - 0.4F, w + 0.8F, BADGE_H + 0.8F, ui_rgba(0, 0, 0, 110));   // a soft edge against a bright stage
+    uidl_rect(dl, x, y, w, BADGE_H, badge_col(pc->panel, 0.9F));                           // (the panel nearly opaque: any stage behind)
+    uidl_border(dl, x, y, w, BADGE_H, accent);
+    uidl_rect(dl, x, y, 1.0F, BADGE_H, accent);
+    f32 tx = x + 1.0F + BADGE_PAD;
+    uidl_text_face(dl, UI_FACE_TITLE, tx, y + (BADGE_H - BADGE_TH) * 0.5F, BADGE_TH, text, kBadgeTitle);
+    tx += ui_text_w_face(UI_FACE_TITLE, kBadgeTitle, BADGE_TH) + 2.5F;
+    const f32 kw = ui_text_w_face(UI_FACE_BODY, kBadgeKey, BADGE_KH) + 2.0F, kh = BADGE_KH + 1.6F, ky = y + (BADGE_H - kh) * 0.5F;
+    uidl_border(dl, tx, ky, kw, kh, dim);   // the key that turns it off, as a key cap
+    uidl_text_face(dl, UI_FACE_BODY, tx + 1.0F, ky + 0.8F, BADGE_KH, dim, kBadgeKey);
 }
 
 void hud_net(const Netplay *np, const HudView *v, UiDrawList *dl)

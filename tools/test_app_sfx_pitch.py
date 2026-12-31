@@ -24,7 +24,7 @@ FAILS = []
 CASES = [("ssb64", "mario"), ("melee", "mario"), ("brawl", "mario"), ("sm4sh", "mario"), ("ultimate", "mario")]
 VOICE = re.compile(r"audio: voice \d+ started: bus (\d+) label (\S+) keep (\d) owner -?\d+, phase \d+ results tick \d+.* rate ([\d.]+) tag (\d+)")
 SET_STAGE = re.compile(r"quick: the theme's set stage, (.*)")
-PITCH = 0.8   # data/themes/weeb_trash/theme.toml [stage_mod] sfx_pitch
+PITCH = 0.8   # data_night/themes/weeb_trash/theme.toml [stage_mod] sfx_pitch
 
 
 def check(cond, what):

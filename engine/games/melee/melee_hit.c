@@ -344,6 +344,8 @@ void melee_hit_change_motion(World *w, Entity *e, s32 msid, u32 mflags, s32 move
     h->smash_state = 0;       // ftCo_800DEEA8
     h->smash_since_hitbox = -1.0F;
     h->dead = 0;              // x2219_b1
+    h->no_blast = 0;          // x2219_b2
+    h->top_ko = 0;            // x2222_b3
     e->hit.shield.active = 0;
     if (msid != MS_WAIT && msid != MS_WALKSLOW && msid != MS_WALKMIDDLE && msid != MS_WALKFAST) h->jab_window = 0.0F;
     set_move(w, e, move_id);
@@ -2038,6 +2040,7 @@ const XgRules kMeleeXgRules = {
     .capturable = melee_xg_capturable,
     .capture = melee_xg_capture,
     .held = melee_xg_held,
+    .thrown = melee_xg_thrown,
     .hold_anchor = melee_xg_hold_anchor,
     .pinned = melee_xg_pinned,
     .held_hit = melee_xg_held_hit,

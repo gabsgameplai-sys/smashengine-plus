@@ -36,6 +36,8 @@ bool ult_lua_common_has(const World *w, const Entity *e, s32 status);
 bool ult_lua_runs_dead(const World *w, const Entity *e);   // the Dead status's init runs interpreted for this fighter (its KO blast and sounds come from there)
 // A status change: pre (keep masks into *keep_flags / *keep_ints), then (ult_lua_enter) init and main.
 bool ult_lua_pre(World *w, Entity *e, s32 status, u32 *keep_flags, u32 *keep_ints, u32 *keep_floats);
+s32 ult_lua_pre_cliff_kind(const Entity *e);
+void ult_lua_pre_cliff_clear(Entity *e);
 bool ult_lua_enter(World *w, Entity *e, s32 status);
 bool ult_lua_exec(World *w, Entity *e);
 bool ult_lua_main(World *w, Entity *e);

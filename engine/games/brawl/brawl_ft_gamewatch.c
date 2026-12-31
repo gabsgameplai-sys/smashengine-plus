@@ -235,4 +235,22 @@ void brawl_gnw_absorbed(World *w, Entity *vic, f32 damage, Vec3 at)
     x->gw_hold_pose = 1;   // (the hurt parts of the same tick are placed before the status change in the game: the probe's first Catch tick shows the bucket's last pose)
 }
 
-const BrawlUniq kBrawlUniqGnw = { .kind = 0x12, .init = gw_init, .exec = gw_exec, .exit = gw_exit, .fixpos = gw_fixpos_pre, .kinetic = gw_kinetic, .attack = gw_attack };
+// One Fire an air time: SpecialHiStart's action script raises LA-Bit 62 and its exit script takes it down only into Landing (0x16) or
+// Landing_Fall_Special (0x19), so it stays up through the parachute and the Fall after it. While it is up an up special in the air starts
+// nothing (the probe sp_gnw_fire_again: B up at 340 in the Fall leaves him falling; B at 360 is the Chef). The code that reads the bit for
+// the term isn't found (as Sonic's LA-Bit 61, claim brawl.sonic.spring-once); here it goes down with any situation but the air.
+// Claim brawl.gnw.fire-once.
+static bool gw_refuse(World *w, Entity *e, s32 action)
+{
+    (void)w;
+    return action == GW_HI && e->situation == SM_AIR && ((brawl_ext(e)->la_bit[62 / 32] >> (62 % 32)) & 1u);
+}
+
+static void gw_situation(World *w, Entity *e, Situation s)
+{
+    (void)w;
+    if (s != SM_AIR) brawl_ext(e)->la_bit[62 / 32] &= ~(1u << (62 % 32));
+}
+
+const BrawlUniq kBrawlUniqGnw = { .kind = 0x12, .init = gw_init, .exec = gw_exec, .exit = gw_exit, .fixpos = gw_fixpos_pre, .kinetic = gw_kinetic, .attack = gw_attack,
+                                  .refuse = gw_refuse, .situation = gw_situation };

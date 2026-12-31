@@ -111,7 +111,7 @@ bool themelook_save_theme(ThemeLook *t, const CssLook *eff, const CssStyle *est,
         CssLook d;
         css_look_diff(eff, &t->glook, &d);
         // (the game look tables aren't theme-specific: a theme file carries none)
-        if (d.set) {
+        if (css_bits_any(&d.set)) {
             if (!css_look_save(&d, lp, err, en)) return false;
         } else {
             remove(lp);

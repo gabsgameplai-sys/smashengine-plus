@@ -720,7 +720,10 @@ int ssb64sim_main(int argc, char **argv, const Ssb64simEmbed *embed)
         if (mc) ssb64_world(w)->motion_count = (u32)json_num(mc, 1);
     }
 
-    if (s_entry) sim_countdown_enable(&sim);   // the fighters begin in the Entry status (ssb64_entry.c)
+    if (s_entry) {   // the fighters begin in the Entry status (ssb64_entry.c), on the game's own schedule (the trace's)
+        sim.world.countdown_own = 1;
+        sim_countdown_enable(&sim);
+    }
     if (sfx_out || wav_out) {
         s_sfx_sim = &sim;
         sim.events = (SimEventSink){ sfx_emit, NULL };

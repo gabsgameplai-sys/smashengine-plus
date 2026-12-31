@@ -584,6 +584,32 @@ static bool pickel_line_box(const World *w, const Entity *e, Vec3 *p)
     return true;
 }
 
+// Luigi's grabs (CATCH / CATCH_DASH / CATCH_TURN): the script's box 0 is on his joint `throw`, which the game moves with the plunger (WEAPON_LUIGI_PLUNGER, shot by game_catch* in
+// the box's first frame): the box leaves a point in front of where he stood when it appeared (10.23 / 8.22 / 8.59 forward, 6.80 / 6.80 / 6.92 up) and flies along his facing at
+// param_plunger shoot_speed (2.8 a record) whatever he does meanwhile (the dash grab's slide does not carry it), until it is 25.2 in front of him (fitted: the stand and turn grabs lose the script's last record, the
+// dash grab keeps it).
+// The skeleton's `throw` stays 9.25 in front of him, so the sim's grab reached 9 where the game's reaches 24 (sp_luigi_pt_grab_whiff 395 .. 400, 473 .. 478, 549 .. 554; the
+// player's report of 2026-12-29). The start place and the age ride the box's unused second centre (offset2: x the age, y, z the start place), the start also pk_line_dir. Claim ult.luigi.plunger-box.
+static bool luigi_plunger_box(const World *w, Entity *e, UltGrabBox *g, Vec3 *p)
+{
+    UltExt *x = ult_ext(e);
+    if (x->status != UST_CATCH && x->status != 0x39 && x->status != 0x3B) return false;   // (CATCH 55, CATCH_DASH 57, CATCH_TURN 59)
+    const UltChar *c = ult_char(w, e);
+    if (!c || !c->base.name || strcmp(c->base.name, "luigi") || g->capsule) return false;
+    if (g->fresh) {
+        g->offset2.x = 0.0F, g->offset2.y = e->posture.pos.x, g->offset2.z = e->posture.pos.y;
+        x->pk_line_dir[0] = e->posture.pos.x, x->pk_line_dir[1] = e->posture.pos.y;   // (the shot's place kept past the script's clear, for the drawing: Steve's / Samus's field, models.c plunger_ground_tip)
+    } else g->offset2.x += 1.0F;
+    const f32 k = g->offset2.x, lr = (f32)e->posture.facing;
+    const f32 fwd = x->status == 0x39 ? 8.2193F : x->status == 0x3B ? 8.5945F : 10.2332F;
+    const f32 up = x->status == 0x3B ? 6.9211F + 0.01108F * k : 6.8020F - 0.00137F * k;
+    const f32 dz = x->status == 0x39 ? 1.5231F + 0.00094F * k : x->status == 0x3B ? 1.5043F - 0.00183F * k : 1.5145F + 0.00347F * k;   // (the depth, facing left: one side recorded)
+    *p = v3(g->offset2.y + lr * (fwd + 2.8F * k), g->offset2.z + up, lr * dz);
+    // (gone once it is more than 25.2 in front of him: the stand and turn grabs lose the script's last record (27.03 / 25.39 out), the dash grab keeps it (24.92 out, he slid after it))
+    if ((p->x - e->posture.pos.x) * lr > 25.2F) { g->active = false; return false; }
+    return true;
+}
+
 bool ult_szerosuit_whip_box(const World *w, const Entity *e, Vec3 *p)
 {
     const UltExt *x = ult_cext(e);
@@ -813,6 +839,8 @@ static void hit_place_impl(World *w, Entity *e)
         else if ((g->situation & 0x40) && ult_pikmin_chain_box(w, e, g, &p)) p2 = p;   // (Olimar's Chain: the boxes ride the front Pikmin, ult_ft_pikmin_art_chain.inc)
         else if (i == 0 && !g->capsule && ult_szerosuit_whip_box(w, e, &p)) p2 = p;   // (Zero Suit Samus's Plasma Whip grab: the box rides the whip's tip, ult.szerosuit.whip-catch)
         else if (i == 0 && pickel_line_box(w, e, &p)) p2 = p;   // (Steve's: the box rides the fishing line's end, ult.pickel.catch-line-box)
+        else if (i == 0 && luigi_plunger_box(w, e, g, &p)) p2 = p;   // (Luigi's: the box rides the plunger, ult.luigi.plunger-box)
+        else if (i == 0 && !g->active) continue;
         else if (i == 0 && !g->capsule && !strcmp(ult_char(w, e)->base.name, "samus")) {
             static const f32 kReach[8] = { 20.3292055F, 23.270408F, 27.696623F, 30.698542F, 32.766943F, 34.446617F, 36.40497F, 37.882398F }, kHeight[8] = { 6.523358F, 6.464521F, 6.407862F, 6.422164F, 6.431930F, 6.585310F, 6.403514F, 6.181227F }, kDepth[8] = { 0.577991F, 0.522765F, 0.413180F, 0.322451F, 0.319998F, 0.435061F, 0.564182F, 0.645751F };
             if (g->fresh) g->offset2.x = 0.0F;
@@ -1505,6 +1533,14 @@ void ult_trace_hits(const World *w, const Entity *e, FILE *o)
     fputs("]", o);
 }
 
+// ref: the game's catch test (native, not read): Mario's grab whiffs on a Fox in DOWN (the bounce, 520) and in DOWN_WAIT (600) and catches him at the
+// same distance once he stood up (830): hits_grab_down, hits_grab_down_bound. The other lying statuses follow by analogy (claim ult.grab.down-immune)
+bool ult_lying_uncatchable(const Entity *e)
+{
+    const s32 st = ult_cext(e)->status;
+    return (st >= 0x50 && st <= 0x55) || st == 0x5A;
+}
+
 u32 ult_body_status(const Entity *e)
 {
     const HitBody *b = &e->hit.body;
@@ -1993,6 +2029,7 @@ const XgRules kUltXgRules = {
     .test_grab = ult_xg_test_grab,
     .capture = ult_xg_capture,
     .held = ult_xg_held,
+    .thrown = ult_xg_thrown,
     .hold_anchor = ult_xg_hold_anchor,
     .held_hit = ult_xg_held_hit,
     .release = ult_xg_release,

@@ -1,0 +1,9 @@
+# Sonic taps B right (the shortest Spin Dash), lets the hop land in the slide and holds the stick back: the turn (0x162) at the slide's slowest speed.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_turn_short.txt out.jsonl --ticks 640
+fighters sonic fox
+stage end
+items off
+380 0 B 1 0
+386 0 - 0 0
+414 0 - -1 0
+440 0 - 0 0

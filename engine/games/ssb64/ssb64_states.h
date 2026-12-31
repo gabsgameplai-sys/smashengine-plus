@@ -306,6 +306,7 @@ s32 ssb64_xg_holding(const World *w, const Entity *g);
 void ssb64_xg_let_go(World *w, Entity *g, u8 how);
 bool ssb64_xg_capturable(const World *w, const Entity *v, const Entity *g);
 void ssb64_xg_capture(World *w, Entity *v, const Entity *g);
+void ssb64_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 void ssb64_xg_egg(World *w, Entity *e, const XEggLay *lay);   // (ssb64_ft_yoshi.c)
 Vec3 ssb64_xg_hold_anchor(const World *w, const Entity *v);
 void ssb64_xg_held_hit(World *w, Entity *v, const XHit *h);

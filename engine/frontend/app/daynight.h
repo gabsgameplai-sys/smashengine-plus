@@ -9,7 +9,7 @@
 // right margin (a click target and pad stop of its own) for whether the shuffle may draw it. Picking a row (click, or A on it)
 // makes its theme the current one, ringed in a light outline: before a session LocalSettings.theme (the room's first theme, as
 // HOME's THEME cycler keeps it); in a local session or as a room's host the room's theme now, for every peer (SHELL_ACT_THEME:
-// a PAD_SYS_THEME frame, party_theme_select, applied outside a match only); a guest's rows are read-only. Night-only themes (theme.toml `night_only`) are listed only at night; themes whose `requires` aren't met are
+// a PAD_SYS_THEME frame, party_theme_select; from LOADING to the match's end held to the results, FRONTEND §5.22); a guest's rows are read-only. Night-only themes (theme.toml `night_only`) are listed only at night; themes whose `requires` aren't met are
 // never listed (the content leaves them out). The ticks and the mode are this machine's settings (LocalSettings.theme_off,
 // theme_repeat); as a room's host the app stamps them for every peer (PAD_SYS_THEMES, party_rot_*), so the pick is the room's.
 //

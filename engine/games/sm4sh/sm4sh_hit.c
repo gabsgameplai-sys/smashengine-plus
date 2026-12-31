@@ -132,6 +132,9 @@ static void op_hitbox(World *w, Entity *e, u32 opcode, const u32 *a, u32 n)
         hb->rehit = (u8)pi(a, n, 31);
         if (pi(a, n, 37)) hb->flags |= SM_HBF_NO_HITLAG;
         if (pi(a, n, 39)) hb->flags |= SM_HBF_FLINCHLESS;
+        // argument 35: 1 on Fox's forward smash, 0 on his rapid jab's start and loop boxes, which drain Pit's orbitars without stopping
+        // him, pushing him or a shield event (sp_pit_lw_hit 414, 420, 428; plain Hitboxes, his jabs, stop him). Tier 4: claim sm4sh.pit.orbitar-rapid-jab
+        if (!pi(a, n, 35)) hb->flags |= S4_HBF_NO_ORBITAR_STOP;
     }
     // its FacingRestrict (the launch's side; Ultimate's ATTACK_LR_CHECK_*): a Special_Hitbox's argument 34, 0 for a plain Hitbox (claim
     // sm4sh.hit.lr-check), kept in Hitbox.game bits 8..11 as the value + 1 (bits 0..2 the attack level)
@@ -331,6 +334,29 @@ static Vec3 hitbox_point(const Mat43 *m, Vec3 off, f32 scale)
     return p;
 }
 
+// Duck Hunt's smash box made on this tick, still unplaced (claim sm4sh.duckhunt.smash-delay): the place it will take 5 ticks on, read now (the
+// fighter stands still through his smashes); presentation only, nothing changes. False without one.
+bool sm4sh_duck_box_new(const World *w, const Entity *e, Vec3 *out)
+{
+    if (e->kind != SM_KIND_FIGHTER) return false;
+    const Sm4shExt *x = sm4sh_cext(e);
+    const u8 life = sm4sh_duck_box_life(w, e, x->motion);
+    if (!life) return false;
+    for (u32 i = 0; i < SM_HITBOXES; i++) {
+        const Hitbox *hb = &e->hit.hb[i];
+        if (hb->state != SM_HB_NEW || x->hb_delay[i] != (u8)(0x80 | (life - 1))) continue;
+        Mat43 mr[SM_MAX_BONES], root;
+        const u32 nb = sm4sh_pose_world_raw(w, e, mr);
+        sm4sh_pose_root(w, e, x->model_lr, &root);
+        const Mat43 *bm = hb->bone == S4_BONE_TOP ? &root : hb->bone >= 0 && (u32)hb->bone < nb ? &mr[hb->bone] : NULL;
+        Vec3 p = bm ? hitbox_point(bm, hb->offset, x->atk_scale > 0.0F ? x->atk_scale : 1.0F) : hb->offset;
+        p.y += sm4sh_duck_box_dy(x->motion, i);
+        *out = p;
+        return true;
+    }
+    return false;
+}
+
 void sm4sh_hit_place(World *w, Entity *e)
 {
     if (sm4sh_is_weapon(e)) {
@@ -338,7 +364,7 @@ void sm4sh_hit_place(World *w, Entity *e)
         return;
     }
     if (e->kind != SM_KIND_FIGHTER) return;
-    if (e->hit.reflect.mode) e->hit.reflect.pos = v3_add(e->posture.pos, e->hit.reflect.offset);
+    if (e->hit.reflect.mode && e->hit.reflect.bone < 0) e->hit.reflect.pos = v3_add(e->posture.pos, e->hit.reflect.offset);
     const Sm4shChar *c = sm4sh_char(w, e);
     Sm4shExt *x = sm4sh_ext(e);
     Hits *h = &e->hit;
@@ -354,6 +380,9 @@ void sm4sh_hit_place(World *w, Entity *e)
     Mat43 mr[SM_MAX_BONES], ms[SM_MAX_BONES], root;
     u32 nb = sm4sh_pose_world_raw(w, e, mr);
     sm4sh_pose_root(w, e, x->model_lr, &root);
+    // (a reflector on a joint: Falco's Reflector on its own joint 1002, sm4sh_msc_sys.c)
+    if (e->hit.reflect.mode && e->hit.reflect.bone >= 0)
+        e->hit.reflect.pos = (u32)e->hit.reflect.bone < nb ? mat43_apply(&mr[e->hit.reflect.bone], e->hit.reflect.offset) : v3_add(e->posture.pos, e->hit.reflect.offset);
     S4Wide wd;
     sm4sh_wide_begin(w, e, mr, nb, &root, &wd);
     Mat43 *m = mr;
@@ -466,7 +495,7 @@ void sm4sh_hit_place(World *w, Entity *e)
         x->throw_joint = t;
     }
     // Olimar's Pikmin holds the fighter a fixed distance in front of him (recorded; claim sm4sh.pikmin.catch-timeline)
-    if (!strcmp(c->base.name, "pikmin")) x->throw_joint.x = e->posture.pos.x + S4_PIKMIN_HOLD * (f32)(x->status == S4ST_THROW ? x->yaw_lr : e->posture.facing);
+    if (!strcmp(c->base.name, "pikmin")) x->throw_joint.x = e->posture.pos.x + S4_PIKMIN_HOLD * (f32)(sm4sh_throwing(x->status) ? x->yaw_lr : e->posture.facing);
 }
 
 void sm4sh_hit_spawn(World *w, Entity *e)
@@ -536,6 +565,9 @@ bool sm4sh_box_meets_sphere(World *w, const Entity *atk, const Hitbox *hb, Vec3 
 
 static bool test_clank(World *w, const Entity *a, const Hitbox *ha, const Entity *b, const Hitbox *hb)
 {
+    // Pit's Guardian Orbitars' own boxes (no damage; the hold's SHIELD_ON, ids 0 .. 3 at 8 either side) clank with nothing: a forward smash that
+    // meets them is a hit on the orbitars (sp_pit_lw_break 452; claim sm4sh.pit.orbitar-hp)
+    if ((ha->damage == 0.0F && sm4sh_orbitars_up(w, a)) || (hb->damage == 0.0F && sm4sh_orbitars_up(w, b))) return false;
     Vec3 a0, a1, b0, b1;
     hb_segment(ha, &a0, &a1);
     hb_segment(hb, &b0, &b1);
@@ -553,6 +585,10 @@ static bool test_shield(World *w, const Entity *atk, const Hitbox *hb, const Ent
     }
     Vec3 a0, a1;
     hb_segment(hb, &a0, &a1);
+    Vec3 orb[2];
+    f32 orb_r;
+    if (sm4sh_orbitars_up(w, vic) && sm4sh_orbitars_spheres(w, vic, orb, &orb_r))   // (Pit's Guardian Orbitars: a sphere each, sm4sh_meters.c)
+        return hit_test_capsules(a0, a1, hb_radius(w, atk, hb), orb[0], orb[0], orb_r) || hit_test_capsules(a0, a1, hb_radius(w, atk, hb), orb[1], orb[1], orb_r);
     return hit_test_capsules(a0, a1, hb_radius(w, atk, hb), vic->hit.shield.pos, vic->hit.shield.pos, vic->hit.shield.radius);
 }
 
@@ -571,6 +607,8 @@ static bool hitbox_applies(World *w, const Entity *atk, const Hitbox *hb, const 
     if (search_box(atk, hb)) return false;   // (searched for by search_detect)
     if ((hb->flags & S4_HBF_COLLATERAL) && atk->kind == SM_KIND_FIGHTER && sm4sh_cext(atk)->catch_target == entity_index(w, vic)) return false;
     if (!hb_check_side(atk, hb, vic)) return false;
+    // (a sleep box finds no fighter already asleep: Sing's later boxes on the sleeping Fox log nothing, sp_purin_hi_hit 503 / 552; claim sm4sh.damage.sleep)
+    if (hb->element == 9 && sm4sh_cext(vic)->status >= S4ST_FURA_SLEEP_START && sm4sh_cext(vic)->status <= S4ST_FURA_SLEEP_END) return false;
     return (vic->situation == SM_GROUND) ? (hb->flags & SM_HBF_GROUND) != 0 : (hb->flags & SM_HBF_AIR) != 0;
 }
 
@@ -584,7 +622,7 @@ static bool hurt_open(World *w, const Entity *vic)
     return sm4sh_body_status(vic) < 2 && (!xv->captured || xv->status == S4ST_CATCHED_REFLET || sm4sh_capture_victim(vic) ||
                                           (xv->captured_by >= 0 && w->entities[xv->captured_by].game == SM_GAME_SM4SH &&
                                            (sm4sh_cext(&w->entities[xv->captured_by])->status == S4ST_CATCH_ATTACK ||
-                                            sm4sh_cext(&w->entities[xv->captured_by])->status == S4ST_THROW)));
+                                            sm4sh_throwing(sm4sh_cext(&w->entities[xv->captured_by])->status))));
 }
 
 // A held fighter and its grabber don't hit each other (the throw's hit is the throw's).
@@ -606,7 +644,7 @@ static bool can_target(World *w, const Entity *atk, const Entity *vic)
     // (the holder's pummel hits the fighter it holds: CatchAttack, msc script_1067; claim sm4sh.catch.pummel)
     // (and Nosferatu's drain the fighter it caught: sm4sh_catched_drain)
     // (and the throw's own boxes the fighter it throws: Cloud's up throw, sm4sh.grab.throw-hit)
-    return (xa->catch_target != vi || xa->status == S4ST_CATCH_ATTACK || xa->status == S4ST_THROW || sm4sh_catched_drain(w, atk, vic) || sm4sh_capture_held_by(w, vic, atk)) && xv->catch_target != ai;
+    return (xa->catch_target != vi || xa->status == S4ST_CATCH_ATTACK || sm4sh_throwing(xa->status) || sm4sh_catched_drain(w, atk, vic) || sm4sh_capture_held_by(w, vic, atk)) && xv->catch_target != ai;
 }
 
 static bool shield_up(World *w, const Entity *vic) { (void)w; return vic->hit.shield.active != 0; }
@@ -770,8 +808,45 @@ static void search_detect(World *w, Entity *vic)
     }
 }
 
+// Articles a fighter's boxes hit (the game's damage shapes on weapons: Villager's tree; claim sm4sh.hit.article-target). An article with a shape
+// (sm4sh_art_target_shape: a capsule and its radius while it takes hits) is a target of every live box of a fighter that may hit it: the first one
+// that reaches it is recorded on its group, the article's own hit callback takes it (sm4sh_art_target_hit: its flags, counts), and the attacker
+// stops for the hit's hitlag (the unstaled damage: Timber's 14 gives the traced 10, sp_murabito_lw_hit 765) through the cross-game intake
+// resolve_attacker already reads (xg_*). One hit a tick.
+static void article_target_detect(World *w, Entity *art)
+{
+    Vec3 a, b;
+    f32 r;
+    if (sm4sh_wext(art)->removed || !sm4sh_art_target_shape(w, art, &a, &b, &r)) return;
+    const s8 ti = (s8)entity_index(w, art);
+    for (s32 ai = 0; ai < w->nentities; ai++) {
+        Entity *atk = &w->entities[ai];
+        if (!entity_live(atk) || atk->kind != SM_KIND_FIGHTER || atk->game != SM_GAME_SM4SH) continue;
+        Sm4shExt *ax = sm4sh_ext(atk);
+        for (u32 i = 0; i < SM_HITBOXES; i++) {
+            const Hitbox *hb = &atk->hit.hb[i];
+            if (!hb_live(hb) || !hitbox_may_hit(hb, ti) || hb->damage <= 0.0F) continue;
+            if (!hit_test_capsules(hb->pos_prev, hb->pos, hb->radius, a, b, r)) continue;
+            hitbox_record_group(&atk->hit, hb->group, ti, SM_REC_HURT, 0, SM_HIT_RECORDS);
+            if (!sm4sh_art_target_hit(w, art, atk, i)) continue;
+            const s32 hl = (hb->flags & SM_HBF_NO_HITLAG) ? 0 : sm4sh_hitlag_frames(w, hb->damage, hb->hitlag_mul * sm4sh_elec_mul(w, hb));
+            if (!ax->xg_any) {
+                ax->xg_any = 1;
+                ax->xg_move = hb->move;
+                ax->xg_instance = hb->instance;
+            }
+            if (hl > ax->xg_hitlag) ax->xg_hitlag = hl;
+            return;
+        }
+    }
+}
+
 static void detect(World *w, Entity *e)
 {
+    if (sm4sh_is_weapon(e)) {
+        article_target_detect(w, e);
+        return;
+    }
     if (e->kind != SM_KIND_FIGHTER) return;
     sm4sh_witch_detect(w, e);   // (Witch Time's search: sm4sh_slow.c)
     search_detect(w, e);
@@ -879,10 +954,14 @@ void sm4sh_trace_events(const World *w, FILE *o)
         for (s32 f = f0; f < f1; f++) {
             for (u32 i = 0; i < l->n; i++) {
                 const HitEvent *ev = &l->ev[i];
-                bool want = pass == 0 ? ev->kind == SM_HEV_CLANK || ev->kind == SM_HEV_REFLECT
+                bool want = pass == 0 ? ev->kind == SM_HEV_CLANK || (ev->kind == SM_HEV_REFLECT && !ev->mute)
                           : pass == 1 ? ev->kind == SM_HEV_GRAB
                                       : ev->victim == f && (ev->kind == SM_HEV_DAMAGE || ev->kind == S4_HEV_LAUNCH ||
-                                                            ev->kind == SM_HEV_SHIELD_RESOLVE);
+                                                            (ev->kind == SM_HEV_SHIELD_RESOLVE && !ev->mute));
+                // (a launch on the tick a new hit lands on the same fighter: the probe reads the damage log at the tick's end, where the new hit
+                // stands in its place; none of the recordings has both: Flare Blitz's blast on Fox as the rush's stop ends, sp_lizardon_s_hit 411)
+                if (want && ev->kind == S4_HEV_LAUNCH)
+                    for (u32 j = 0; j < l->n && want; j++) want = !(l->ev[j].kind == SM_HEV_DAMAGE && l->ev[j].victim == ev->victim);
                 if (!want) continue;
                 fputs(n++ ? "," : ",\"events\":[", o);
                 switch (ev->kind) {
@@ -1257,6 +1336,7 @@ const XgRules kSm4shXgRules = {
     .test_grab = sm4sh_xg_test_grab,
     .capture = sm4sh_xg_capture,
     .held = xg_held,
+    .thrown = sm4sh_xg_thrown,
     .hold_anchor = sm4sh_xg_hold_anchor,
     .held_hit = sm4sh_xg_held_hit,
     .release = sm4sh_xg_release,

@@ -26,6 +26,7 @@
 
 #define VFX_GAME_STAGE_UNITS SM_GAME_NONE   // the adapter slot drawn in the stage's units (the house's)
 #define VFX_MAX_CATCHUP 8      // frames an effect is fast-forwarded at most (spawn age, display gaps)
+#define VFX_MAX_PREROLL 600    // ... and at most for a mixed match's entrance pre-roll (World.countdown_at; once, at the match's start)
 
 // A fighter's colour overlay this frame (a flash, a glow: Melee's ColAnim), for the renderer's model pass
 // (mesh.h MeshOverlay, the same terms): after the material's colour, c += c * mul * N.L + add * N.L with `dir`

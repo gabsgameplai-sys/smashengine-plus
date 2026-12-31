@@ -270,7 +270,9 @@ static s32 run_brake_motion(World *w, Entity *e)
     // A fighter whose motion table has no RunBrakeL (0x15) brakes with the one RunBrake, 0x13 (Meta Knight; script_720's first test)
     const Sm4shMotionDef *lm = mdef(w, e, S4M_RUN_BRAKE_L);
     if (!lm || !lm->clip) return S4M_RUN_BRAKE;
-    if (x->motion != S4M_RUN) return S4M_RUN_BRAKE_R;
+    // (script_720 reads the frame of whatever motion plays: a dash braked by Greninja's Shadow Sneak hold, frame 4 of 0x11 in the window 13 .. 5,
+    // brakes on the left foot, sp_gekkouga_s_hold 380; claim sm4sh.gekkouga.shadow-sneak)
+    if (x->motion != S4M_RUN && x->motion != S4M_DASH) return S4M_RUN_BRAKE_R;
     f32 f = x->frame;
     if (in_window(fp(w, e, FP_RUN_LEFT_START), fp(w, e, FP_RUN_LEFT_END), f)) return S4M_RUN_BRAKE_L;
     f32 s2 = fp(w, e, FP_RUN_LEFT_START2), e2 = fp(w, e, FP_RUN_LEFT_END2);
@@ -280,13 +282,34 @@ static s32 run_brake_motion(World *w, Entity *e)
 
 // ref: msc script_757 — until the stop, the brake animation is timed to it: n = (speed - run max ·
 // common 17) / (friction · common 16) frames cover the motion up to its cancel frame; then rate 1.
+// The speed is KineticModule's sum of the main energies (sys 0x11 0 with attribute 1): a push's damage energy, the wind and the jostle
+// are left out (Fox braking into Pit's Guardian Orbitars, whose zero-damage boxes push him 1.30 back: the game's rate stays 0.7308,
+// sp_pit_lw_hit 353 .. 371; summed with the push the brake had ended at once, its frame jumping to 19)
+// Greninja's Shadow Sneak hold (gekkouga_sneak, below). While its flag is up his run speed (param 0x300000B, 2.08) reads 1.248, six tenths of it, so a dash it brakes is timed on that
+// (script_757: rate 19 / 24 on its first tick, sp_gekkouga_s_tap 381; the factor fitted), and the status the press starts or keeps plays at
+// 0.75 on the press's tick (the walk's or the brake's first, 380 in each recording; his vl row's 0.75, assumed to be it).
+#define GK_SNEAK_FLAG 0x2000007Cu
+#define GK_SNEAK_TICK 0x10FF0050u
+#define GK_SNEAK_WAY 0x36u
+static bool gekkouga_sneak_on(World *w, Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    return ch->msc && !strcmp(ch->base.name, "gekkouga") && sm4sh_work_flag(w, e, GK_SNEAK_FLAG);
+}
+static f32 gekkouga_sneak_run_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.6F : 1.0F; }
+f32 sm4sh_gekkouga_sneak_walk_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.75F : 1.0F; }
+f32 sm4sh_gekkouga_sneak_air_mul(World *w, Entity *e) { return gekkouga_sneak_on(w, e) ? 0.5F : 1.0F; }
+
 static void run_brake_exec(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
     if (sm4sh_sflag(x, S4_SF_STOP_START)) return;
     f32 stop = fp(w, e, SM4SH_FP_RUN_MAX) * cp(w, e, CP_RUN_BRAKE_STOP);
+    stop *= gekkouga_sneak_run_mul(w, e);
     f32 s[2];
     sm4sh_sum_speed(e, s);
+    if (((x->en_on >> S4_KE_DAMAGE) & 1u) && x->en[S4_KE_DAMAGE].reset != S4_ENERGY_SHOW) s[0] -= x->en[S4_KE_DAMAGE].speed[0];
+    if (((x->en_on >> S4_KE_ENV_WIND) & 1u) && x->en[S4_KE_ENV_WIND].reset != S4_ENERGY_SHOW) s[0] -= x->en[S4_KE_ENV_WIND].speed[0];
     f32 v = sm_absf(s[0]);
     const Sm4shMotionDef *m = mdef(w, e, x->motion);
     f32 c = m ? (f32)m->cancel_frame - 1.0F : 0.0F;
@@ -363,6 +386,9 @@ static bool special_group(World *w, Entity *e, bool air)
         // script_40 / 52 call through script_63 and skip the special on 0): Bayonetta's Witch Twist once until she lands (script_2253, flag
         // 0x2000007B); claim sm4sh.special.own-check. Only where the sim keeps what the check reads: Lucario's (G26, flag 0x2000007A) is set by
         // his own lines of common statuses the sim runs in C, so his would refuse every air Extreme Speed (sp_lucario_hi_air 404)
+        // (Sonic's checks after Spring Jump, G35 / G23: sm4sh_msc_sys_s4s.c)
+        if (sm4sh_msc_s4s_special_off(w, e, k)) continue;
+        if (air && sm4sh_msc_air_use_off(w, e, k)) continue;   // (Sheik's, Zero Suit Samus's and Diddy Kong's once per air time: claim sm4sh.special.air-use)
         if (k >= 1 && !strcmp(ch->base.name, "bayonetta")) {
             u32 fn = sm4sh_ext(e)->msc.glob[24 + k];
             if (fn && !sm4sh_msc_run(w, e, S4MSC_SLOT_MAIN, fn, NULL, 0)) continue;
@@ -434,8 +460,9 @@ static void air_dive(World *w, Entity *e)
 static bool air_rest(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
-    // ref: msc script_49 -> 51: the ledge, right after the landing (sm4sh_cliff.c)
-    if (sm4sh_cliff_check(w, e)) return true;
+    // ref: msc script_49 -> 51: the ledge, right after the landing (sm4sh_cliff.c); not while Greninja holds a Shadow Sneak (he falls past the ledge
+    // he walked off: gk_s_walkoff2 424, R10-S4-FIGHTLEFT)
+    if (!gekkouga_sneak_on(w, e) && sm4sh_cliff_check(w, e)) return true;
     if (special_group(w, e, true)) return true;      // ref: msc script_52
     // a fighter's own item in the hand (Peach's turnip, Link's bomb: weapons of the item module) Z-drops as a match item does, no speed, and the grab
     // button still does what it does in the air: Link's Hookshot goes out on the same tick (item_link_bomb_zdrop 352: the bomb in state 5 and AirLasso
@@ -455,7 +482,8 @@ static bool air_rest(World *w, Entity *e)
     const bool fly_gated = fly && x->jump_count >= 2 &&
                            ((!(x->pad.trigger & 0x4u) && !cmd(e, S4_CMD_JUMP)) ||
                             ((x->status == S4ST_FLY || x->status == 0xA4) && !sm4sh_sflag(x, S4_SF_0E)));
-    if (!fly_gated && x->jump_count < x->jump_count_max && (cmd(e, S4_CMD_JUMP_BUTTON) || cmd(e, S4_CMD_JUMP))) {
+    // (Sonic's G43 after Spring Jump shuts the air jump: sm4sh_msc_sys_s4s.c)
+    if (!fly_gated && x->jump_count < x->jump_count_max && (cmd(e, S4_CMD_JUMP_BUTTON) || cmd(e, S4_CMD_JUMP)) && !sm4sh_msc_s4s_jump_off(w, e)) {
         // ref: msc script_59: the multi-jump flag (fighter_param 268) 2 takes the air jump in Fly, 1 in JumpAerial
         change(e, fly ? S4ST_FLY : S4ST_JUMP_AERIAL, true);
         return true;
@@ -562,21 +590,32 @@ bool sm4sh_act_cancel(World *w, Entity *e)
     return true;
 }
 
-// ref: msc script_674: when Wait's motion ends, a native draw (sys 0xC) picks the next idle
-// motion. The draw isn't simulated: a harness feeds the choice (oracle point wait_motion: the
-// motion kind); live play draws among Wait1-3 evenly (claim sm4sh.rng.wait-motion).
+// ref: msc script_674: when Wait's motion ends, a native draw (sys 0xC selector 0xD) picks the next idle motion. As the game
+// plays it (claim sm4sh.rng.wait-motion; the Cemu recording idle_wait_fox_mario and the suite's traces): at the end of Wait1 a
+// weighted draw over the fighter's table (fighter_param_vl group 1: Mario Wait1 70 / Wait2 15 / Wait3 15, Fox 50 / 25 / 25),
+// and at the end of any other idle motion Wait1 again, never a second variant in a row. The draw's own RNG isn't simulated:
+// a harness feeds the choice (oracle point wait_motion: the motion kind); live play draws from the gameplay RNG.
 static void wait_next_motion(World *w, Entity *e)
 {
     // holding an item (Link's bomb) Wait plays WaitItem (kind 5) again, no draw (sp_link_lw_pull 339 .. 459, its end 120, then frame 0; claim
     // sm4sh.link.bomb-wait)
-    if (sm4sh_item_held(w, e) && !(sm4sh_item_traits(w, e) & (S4IT_TRAIT_SWING | S4IT_TRAIT_SHOOT))) {   // (a battering item, a gun: the plain Wait, item_bat_fox 1157, item_raygun_fox 1157)
+    if (sm4sh_item_held(w, e) && !sm4sh_item_wait_plain(w, e)) {   // (a battering item, a gun: the plain Wait, item_bat_fox 1157, item_raygun_fox 1157)
         sm4sh_change_motion_ex(w, e, S4M_WAIT_ITEM, 0.0F, 1.0F, sm4sh_cext(e)->motion != S4M_WAIT_ITEM);
         return;
     }
     s32 kind = -1;
     if (!oracle(w, e, "wait_motion", &kind, sizeof kind)) {
-        u32 r = rng_gameplay(w, entity_index(w, e), "wait_motion", 3);
-        kind = (s32)r;
+        const Sm4shChar *c = sm4sh_char(w, e);
+        kind = S4M_WAIT1;
+        u32 total = 0;
+        for (u32 i = 0; c && i < c->nwait; i++) total += c->wait_weight[i];
+        if (sm4sh_cext(e)->motion == S4M_WAIT1 && total) {   // (a variant's end: Wait1, no draw)
+            u32 r = rng_gameplay(w, entity_index(w, e), "wait_motion", total), acc = 0;
+            for (u32 i = 0; i < c->nwait; i++) {
+                acc += c->wait_weight[i];
+                if (r < acc) { kind = c->wait_kind[i]; break; }
+            }
+        }
     }
     const Sm4shMotionDef *m = mdef(w, e, kind);
     if (!m || !m->clip) kind = S4M_WAIT1;
@@ -623,7 +662,7 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
     case S4ST_WAIT:   // ref: msc script_670 (pre), 672 (main setup: Wait1; WaitItem with an item in the hand)
         sm4sh_change_kinetic(w, e, S4KT_MOTION);
         if (!sm4sh_item_held(w, e) && sm4sh_bayonetta_wait4(w, e, prev, x->motion)) sm4sh_change_motion(w, e, 3, 0.0F, 1.0F);   // (her own Wait: sm4sh_slow.c)
-        else sm4sh_change_motion(w, e, sm4sh_item_held(w, e) && !(sm4sh_item_traits(w, e) & (S4IT_TRAIT_SWING | S4IT_TRAIT_SHOOT)) ? S4M_WAIT_ITEM : S4M_WAIT1, 0.0F, 1.0F);
+        else sm4sh_change_motion(w, e, sm4sh_item_held(w, e) && !sm4sh_item_wait_plain(w, e) ? S4M_WAIT_ITEM : S4M_WAIT1, 0.0F, 1.0F);
         break;
     case S4ST_WALK:   // ref: msc script_698 (pre), 769 (init)
         sm4sh_change_kinetic(w, e, S4KT_MOTION_LOOP);
@@ -685,8 +724,16 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
     case S4ST_JUMP_AERIAL: {
         // Mewtwo's, Ness's and Lucas's own JumpAerial pre (msc script_2251, 2255, 2272) ask kinetic 0x4F, the root-motion rise (claims
         // sm4sh.mewtwo.air-jump, sm4sh.jump.aerial-motion)
+        const f32 hop_vx = x->en[S4_KE_CONTROL].speed[0];
         sm4sh_change_kinetic(w, e, sm4sh_jump_aerial_motion(w, e) ? 0x4F : S4KT_JUMP_AERIAL);
         x->jump_count++;
+        // Sonic's own JumpAerial out of the Spin Dash's hop (his pre asks kinetic 0x71): the hop's speed across x his ground-to-air multiplier
+        // (0.5) and no stick's share, his air control from there; and the jump takes his last (instance int 1 set to his jumps, 2) (sp_sonic_s_aturn
+        // 404: 1.24 -> 0.62, s_hop_stick 407: 1.69 -> 0.845; claim sm4sh.sonic.hop-jump)
+        if (sm4sh_msc_s4s_fighter(w, e) && prev == sm4sh_char(w, e)->msc_first + 14) {
+            x->en[S4_KE_CONTROL].speed[0] = hop_vx * fp(w, e, SM4SH_FP_GROUND_TO_AIR_MUL);
+            x->jump_count = (s32)fp(w, e, SM4SH_FP_JUMPS);
+        }
         x->wall_nojump = (u8)cp(w, e, 0xAD);   // ref: msc script_504: no wall jump for common 0xAD frames (flag 0x2000006C)
         bool back = x->pad.stick[0] * -lr(e) >= cp(w, e, SM4SH_CP_JUMP_NEUTRAL_X);
         sm4sh_change_motion(w, e, back ? S4M_JUMP_AERIAL_B : S4M_JUMP_AERIAL_F, 0.0F, 1.0F);
@@ -697,6 +744,7 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
         x->jump_count++;
         s32 n = x->jump_count;
         sm4sh_change_motion(w, e, n >= 2 && n <= 5 ? 0x1D + n : 0x23, 0.0F, 1.0F);
+        x->sf[7] = x->pad.stick[0] * (f32)e->posture.facing < 0.0F ? 1.0F : 0.0F;   // (the jump taken with the stick back: the turn below, claim sm4sh.fly.turn)
         break;
     }
     case S4ST_FALL: {
@@ -727,10 +775,23 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
         break;
     case S4ST_FALL_SPECIAL: {   // the helpless fall after an (approximate) special: drift, no jumps or attacks
         sm4sh_change_kinetic(w, e, S4KT_MOTION_FALL);
+        // the fall's init (msc script_581, Fall / FallAerial / FallSpecial's line 3) scales the control energy's top x speed by instance float 1
+        // when it isn't 1 (sys 0x10 selector 6, mul_x_speed_max): an up special leaves its FallSpecial factor there, Mario's Super Jump Punch
+        // 0.6, so his drift tops out at 0.69 (es_mario_upb_hold 368 ..; claim sm4sh.fall-special.x-max-mul)
+        {
+            const f32 mul = sm4sh_msc_ifloat(e, 1);
+            Sm4shEnergy *ce = &sm4sh_ext(e)->en[S4_KE_CONTROL];
+            if (mul > 0.0F && mul != 1.0F && ce->stable[0] >= 0.0F) ce->stable[0] *= mul;
+        }
         // Dedede's file has its own FallSpecial pre (script_2307: kinetic 0x65): he falls at 2.0, not his 1.95 (sp_dedede_hi_flick 448
         // .. 469 after SpecialAirHiTurn; claim sm4sh.dedede.fall-special-speed)
         const char *kn = sm4sh_kind_name(sm4sh_char(w, e)->base.kind);
         if (kn && !strcmp(kn, "dedede")) sm4sh_ext(e)->en[S4_KE_GRAVITY].stable[1] = 2.0F;
+        // out of Rosalina's Launch Star drift (0x15B) the speed across goes on losing her up special row's column 14 (0.02) a tick, not her air
+        // friction's 0.01 (sp_rosetta_hi 454 .. 463: 0.499, 0.479 ..; claim sm4sh.rosetta.launch-star)
+        const Sm4shChar *fc = sm4sh_char(w, e);
+        if (kn && !strcmp(kn, "rosetta") && prev == fc->msc_first + 9 && fc->nvl > 14 && fc->vl[14].per > 14)
+            sm4sh_ext(e)->en[S4_KE_CONTROL].brake[0] = sm4sh_vl(w, e, fc, 14, 14);
         sm4sh_change_motion(w, e, S4M_FALL_SPECIAL, 0.0F, 1.0F);
         break;
     }
@@ -781,7 +842,8 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
         sm4sh_change_motion(w, e, status == S4ST_SQUAT_F ? S4M_SQUAT_F : S4M_SQUAT_B, 0.0F, 1.0F);
         crawl_init(w, e);
         break;
-    case 0xC9:   // (Pac-Man's trampoline: its touch sets him up and its ride holds him, sm4sh_art_dhj.c sm4sh_artd_tramp_touch / _ride)
+    case 0xC9:   // (Pac-Man's trampoline: its touch sets him up and its ride holds him, sm4sh_art_dhj.c sm4sh_artd_tramp_touch / _ride;
+    case 0xCA:   // another fighter's jump off it the same, claim sm4sh.pacman.trampoline-other)
         break;
     default:
         if (sm4sh_cargo_enter(w, e, status)) break;
@@ -793,6 +855,7 @@ void sm4sh_status_enter(World *w, Entity *e, s32 status)
                     sm4sh_status_name(status) ? sm4sh_status_name(status) : "?");
         break;
     }
+    if (gekkouga_sneak_on(w, e) && sm4sh_work_int(w, e, GK_SNEAK_TICK) == (s32)w->tick) x->rate = 0.75F;   // (Shadow Sneak's press: below)
 }
 
 // --- exec ----------------------------------------------------------------------------------------------------
@@ -907,7 +970,6 @@ static void turn_run_exec(World *w, Entity *e)
 static void turn_exec(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
-    (void)w;
     sm4sh_sflag_set(x, S4_SF_0E, false);
     if (x->sf[1] > 0.0F) {
         x->sf[1] -= 1.0F;
@@ -915,6 +977,12 @@ static void turn_exec(World *w, Entity *e)
         sm4sh_sflag_set(x, S4_SF_0F, true);
         sm4sh_sflag_set(x, S4_SF_0E, true);
     }
+    // ref: msc script_760 (the exec of Turn and TurnDash): the stick past the dash line (common 7) the new way within the dash flick (x flick count
+    // under common 8) makes the dash due (flag 0x2100000D), which Turn's main (script_725) takes into Dash once the turn's frames are out (flag 0x0E).
+    // A Turn begun with the stick at 0.3 and flicked on to full the next tick dashes on the tick after (mech_dash_lines_captain 460 / 540); without it
+    // the turn ran to its end and walked (playtest 2026-12-28 18:36 "dash parsing"; claim sm4sh.turn.dash-due)
+    if (x->pad.stick[0] * -x->sf[0] > cp(w, e, SM4SH_CP_DASH_STICK_X) && (f32)x->pad.flick[0] < cp(w, e, SM4SH_CP_DASH_FLICK_X))
+        sm4sh_sflag_set(x, S4_SF_0D, true);
 }
 
 // ref: msc script_623 (Squat's exec): a drop through becomes due common 105 frames after the
@@ -1016,6 +1084,7 @@ void sm4sh_status_exec(World *w, Entity *e)
     sm4sh_msc_robot_tick(w, e);   // (R.O.B.'s Robo Beam charge: sm4sh_msc_sys.c)
     if (sm4sh_msc_status(w, e, x->status)) {   // a special: its MSC (the system line, the status's exec line)
         sm4sh_msc_robot_charge(w, e);   // (R.O.B.'s Gyro charge: the game's code, sm4sh_msc_sys.c)
+        sm4sh_item_peel_tick(w, e);     // (Diddy Kong's Banana Peel: the game's code, sm4sh_item.c)
         sm4sh_msc_exec(w, e);
         return;
     }
@@ -1043,11 +1112,94 @@ void sm4sh_status_exec(World *w, Entity *e)
 
 // --- main (transitions) -----------------------------------------------------------------------------------
 
+// Greninja's Shadow Sneak on the ground (claim sm4sh.gekkouga.shadow-sneak). His G23 check (gekkouga.mscsb script_2378, run by his ground
+// statuses' transition checks before their own) takes the side special command as the start of a hold: it raises his instance flag 0x2000007C,
+// keeps the way the stick points (float 0x36: his facing, turned when the stick is back past his 0x6000003, which the systraces read 0.3),
+// shuts his attacks', specials' and jumps' transition terms while the flag is up, and brakes a dash or a run (Dash, Run, TurnRun -> RunBrake)
+// and drops a shield (-> GuardOff);
+// a walk or a stand goes on (sp_gekkouga_s_wait_h12: Walk at 380, Wait from 381). The game's own code then starts the strike's first status
+// (0x153) as B is let go, 5 ticks after the press at the soonest, and puts the shadow's end, where 0x15B puts him, in floats 0x31 / 0x32: the
+// press's ticks n to that start make a travel of 3.2 + 1.2 n, at most 70 (his vl group 13 row 0: 5, ..., 1.2, 70, 90; the 3.2 fitted):
+// sp_gekkouga_s_wait_tap (n 5: 9.2), _h12 (12: 17.6), _h30 (30: 39.2), sp_gekkouga_s_tap (5, out of a dash's brake: 9.2), sp_gekkouga_s_hold
+// (60: 70). The press's tick is kept here (a native int of ours, 0x10FF0050). R10-S4-FIGHTLEFT's recordings: a hold past 90 starts it too (the
+// row's 90: gk_s_h120, 0x153 at 470); the stick back past 0.3 sends the shadow behind him (gk_s_back_h12); a walk into the floor's end teeters
+// (Ottotto, OttottoWait) and the hold goes on there (gk_s_walkoff); the shadow's end stops at the floor's end, 0.09 short of it (-86.9 on Final
+// Destination's -86.99: gk_s_back_h60, gk_s_walkoff); his walk's motion energy reads 0.75 of itself while the flag is up (sm4sh_kinetic.c). In
+// the air the press is a hold as well (gk_s_air_tap: B at 392, 0x153 at 397 as B was let go; gk_s_air_hold: the jump goes on with its drift, he
+// lands (LandingLight) and the strike starts on the ground at the release, 430, by the same travel); there 0x15B keeps his height (set_pos,
+// sm4sh_msc_sys.c). A walk off the floor keeps the hold in the fall, at half his air speed and with no ledge catch (gk_s_walkoff2; sm4sh_kinetic.c
+// control_update, air_rest). Which other statuses end the hold (a hit, a grab) is unrecorded: anything but these ends it (assumed). Claim
+// sm4sh.gekkouga.shadow-sneak.
+static bool gekkouga_sneak(World *w, Entity *e)
+{
+    const Sm4shChar *ch = sm4sh_char(w, e);
+    if (!ch->msc || !(ch->msc_specials & 2) || strcmp(ch->base.name, "gekkouga")) return false;
+    Sm4shExt *x = sm4sh_ext(e);
+    const s32 st = x->status;
+    // (a jump status on the tick it lands, before its landing, still holds: gk_s_air_hold 416)
+    const bool ground = x->next_status < 0 &&
+                        (st <= S4ST_TURN_RUN_BRAKE || (st >= S4ST_SQUAT && st <= S4ST_SQUAT_RV) || (st >= S4ST_GUARD_ON && st <= S4ST_GUARD_DAMAGE) ||
+                         st == S4ST_LANDING || st == S4ST_LANDING_LIGHT || st == S4ST_OTTOTTO || st == S4ST_OTTOTTO_WAIT);
+    const bool air = x->next_status < 0 && st >= S4ST_JUMP && st <= S4ST_FALL_AERIAL && st != S4ST_FLY;
+    const bool held = sm4sh_work_flag(w, e, GK_SNEAK_FLAG);
+    if (!ground && !air) {
+        if (held) sm4sh_work_flag_set(w, e, GK_SNEAK_FLAG, false);
+        return false;
+    }
+    if (!held) {
+        if (!(x->pad.cmd & S4_CMD_SPECIAL_S)) return false;
+        sm4sh_work_flag_set(w, e, GK_SNEAK_FLAG, true);
+        sm4sh_work_int_set(w, e, GK_SNEAK_TICK, (s32)w->tick);
+        const f32 back = -x->pad.stick[0] * (f32)e->posture.facing;
+        sm4sh_work_ifloat_set(w, e, GK_SNEAK_WAY, back > 0.3F ? (f32)-e->posture.facing : (f32)e->posture.facing);
+        x->pad.cmd &= ~S4_CMD_SPECIAL_S;
+        // (the motion goes on at 0.75 from the press: a status that sets its own rate each tick (Walk) takes it back the next tick, a jump
+        // keeps it to its end, gk_s_air_hold 392 .. 415; R10-S4-FIGHTLEFT)
+        x->rate = 0.75F;
+        if (st == S4ST_DASH || st == S4ST_RUN || st == S4ST_TURN_RUN) { change(e, S4ST_RUN_BRAKE, false); return true; }
+        if (st == S4ST_GUARD_ON || st == S4ST_GUARD || st == S4ST_GUARD_DAMAGE) { change(e, S4ST_GUARD_OFF, false); return true; }
+    } else {
+        const s32 n = (s32)w->tick - sm4sh_work_int(w, e, GK_SNEAK_TICK);   // (a tick's second main, after a change, counts once)
+        if ((n >= 5 && !(x->pad.button & 0x2)) || n >= 90) {
+            f32 travel = 3.2F + 1.2F * (f32)n;
+            if (travel > 70.0F) travel = 70.0F;
+            f32 way = 0.0F;
+            for (u32 i = 0; i < 8; i++)
+                if (x->mw.ifloat_id[i] == GK_SNEAK_WAY + 1) way = x->mw.ifloat[i];
+            if (way == 0.0F) way = (f32)e->posture.facing;
+            f32 to = e->posture.pos.x + way * travel, end;
+            if (e->situation == SM_GROUND && sm4sh_floor_end(w, e, way > 0.0F ? 1 : -1, &end)) {
+                end -= way * 0.09F;
+                if ((to - end) * way > 0.0F) to = end;
+            }
+            sm4sh_work_ifloat_set(w, e, 0x31u, to);
+            sm4sh_work_ifloat_set(w, e, 0x32u, 0.0F);
+            sm4sh_work_flag_set(w, e, GK_SNEAK_FLAG, false);
+            change(e, ch->msc_first + 1, true);
+            return true;
+        }
+    }
+    // (the terms its flag shuts: the attacks, the specials, the jumps, the dash; the walk, the turn and the squat stay)
+    x->pad.cmd &= ~(u32)(S4_CMD_TURN_DASH | S4_CMD_DASH | S4_CMD_JUMP_BUTTON | S4_CMD_JUMP | S4_CMD_ATTACK_N | S4_CMD_ATTACK_S4 | S4_CMD_CATCH |
+                         S4_CMD_ATTACK_S3 | S4_CMD_ATTACK_HI3 | S4_CMD_ATTACK_LW3 | S4_CMD_ATTACK_HI4 | S4_CMD_ATTACK_LW4 | S4_CMD_ATTACK_AIR |
+                         S4_CMD_SPECIAL_N | S4_CMD_SPECIAL_S | S4_CMD_SPECIAL_HI | S4_CMD_SPECIAL_LW);
+    return false;
+}
+
 void sm4sh_status_main(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
+    if (!sm4sh_msc_status(w, e, x->status) && gekkouga_sneak(w, e)) return;
     if (sm4sh_msc_status(w, e, x->status)) {   // a special: its MSC (the system control, the status's main)
+        // Yoshi's Egg Roll hop comes down into the roll (0x15C -> 0x159) on the tick it meets the floor: the game's code, no MSC call
+        // (sp_yoshi_s_roll 409 -> 410; claim sm4sh.yoshi.roll-land)
+        if (sm4sh_msc_s4y_roll_status(w, e) == 7 && e->situation == SM_GROUND && sm4sh_work_int(w, e, 0x10FF0009u) == 3) sm4sh_msc_s4y_roll_bounce_land(w, e);
+        if (sm4sh_msc_s4y_roll_status(w, e) == 10 && e->situation == SM_GROUND && x->next_status < 0) x->next_status = sm4sh_char(w, e)->msc_first + 7;
+        sm4sh_msc_s4y_roll_main(w, e);   // (and the roll's own end after its length, its turn and the turn's end: sm4sh_msc_sys_s4y.c)
+        // (and Yoshi Bomb's drop lands into its landing (0x15F) on the tick it meets the floor: sp_yoshi_lw_hit 429 -> 430)
+        if (sm4sh_msc_s4y_bomb_drop_status(w, e) && e->situation == SM_GROUND && x->next_status < 0) x->next_status = sm4sh_char(w, e)->msc_first + 13;
         sm4sh_msc_main(w, e);
+        sm4sh_artm_pump_step(w, e);   // (Mario's F.L.U.D.D. shooting: the pump's own work, after his main; sm4sh_art_more.c)
         sm4sh_msc_approx_watchdog(w, e);
         return;
     }
@@ -1072,7 +1224,11 @@ void sm4sh_status_main(World *w, Entity *e)
     case S4ST_TURN:
         if (air) { change(e, S4ST_FALL, false); break; }
         if (x->motion_ended) { change(e, S4ST_WAIT, false); break; }
-        ground_group(w, e, G_NO_TURN | G_NO_DASH | G_NO_WALK);
+        if (ground_group(w, e, G_NO_TURN | G_NO_DASH | G_NO_WALK)) break;
+        // ref: msc script_725: after the ground group, the dash made due by the exec (flags 0x0E and 0x0D, the stick still past the dash line the new
+        // way) -> Dash (script_16(3, 1))
+        if (sm4sh_sflag(x, S4_SF_0E) && sm4sh_sflag(x, S4_SF_0D) && x->pad.stick[0] * -x->sf[0] >= cp(w, e, SM4SH_CP_DASH_STICK_X))
+            change(e, S4ST_DASH, true);
         break;
     case S4ST_TURN_DASH:   // ref: msc script_727: the stick still forward past the dash threshold -> Dash
         if (air) { change(e, S4ST_FALL, false); break; }
@@ -1170,6 +1326,9 @@ void sm4sh_status_main(World *w, Entity *e)
         if (ground_jump(w, e)) break;
         if (cmd(e, S4_CMD_TURN_DASH)) { change(e, S4ST_TURN_DASH, true); break; }
         if (cmd(e, S4_CMD_DASH)) { change(e, S4ST_DASH, true); break; }
+        // ref: msc script_723 -> script_695: at the brake's end a foot past the floor's end teeters before the Wait (Ottotto's previous status is
+        // RunBrake: mech_dash_lines_captain 1952)
+        if (x->motion_ended && ground_ottotto(w, e)) break;
         if (x->motion_ended) change(e, S4ST_WAIT, false);
         break;
     case S4ST_JUMP_SQUAT:   // ref: msc script_491: term 0x99 (JumpSquat's exec) -> Jump
@@ -1186,8 +1345,10 @@ void sm4sh_status_main(World *w, Entity *e)
         }
         break;
     case S4ST_JUMP: case S4ST_JUMP_AERIAL: case S4ST_WALL_CLING_JUMP: case S4ST_FLY: case S4ST_FALL: case S4ST_FALL_AERIAL:
-        if (x->status == S4ST_FLY && x->status_age == fly_turn_age(w, e) && x->pad.stick[0] * (f32)e->posture.facing < 0.0F)
-            e->posture.facing = -e->posture.facing;   // (claim sm4sh.fly.turn: the facing follows the stick once, a few ticks in)
+        // (claim sm4sh.fly.turn: a jump taken with the stick back turns once, a few ticks in. A stick turned back only after the jump does not
+        //  turn him: Meta Knight's back air from Fly's frames 2 .. 8 stays a back air, fly_bair_metaknight_a .. d)
+        if (x->status == S4ST_FLY && x->status_age == fly_turn_age(w, e) && x->sf[7] != 0.0F && x->pad.stick[0] * (f32)e->posture.facing < 0.0F)
+            e->posture.facing = -e->posture.facing;
         air_dive(w, e);
         if (air_group(w, e)) break;
         if (x->motion_ended && x->status == S4ST_JUMP) change(e, S4ST_FALL, false);
@@ -1257,6 +1418,9 @@ void sm4sh_status_main(World *w, Entity *e)
         if (squat_group(w, e, fp(w, e, FP_CAN_CRAWL) == 1.0F ? G_NO_DASH : 0)) break;   // ref: msc script_607 -> 602
         if (crawl_start(w, e, true) || crawl_start(w, e, false)) break;   // ref: msc script_607 -> 608 / 609
         if (x->pad.stick[1] > cp(w, e, SM4SH_CP_SQUAT_STICK_Y)) change(e, S4ST_SQUAT_RV, false);
+        // SquatWait1 stands on its end frame (claim sm4sh.motion.hold-end): staying, the main plays it again from frame 0, no blend
+        // (movement_rockman 737 / 738: frame 10, its end, then 0)
+        else if (x->motion_ended) sm4sh_change_motion_ex(w, e, S4M_SQUAT_WAIT, 0.0F, 1.0F, false);
         break;
     case S4ST_SQUAT_F: case S4ST_SQUAT_B: {   // ref: msc script_612 / 614: the other way's crawl; the stick back inside the thresholds, still down -> SquatWait;
                                               // the attack button -> the down tilt; the stick up -> SquatRv

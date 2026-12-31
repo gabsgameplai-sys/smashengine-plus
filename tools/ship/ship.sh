@@ -13,15 +13,15 @@
 #            fetches its app/ (rsync from $SM_LINUX_HOST:$SM_LINUX_DIR/app). Without either, linux is skipped (said so).
 #   all      mac, windows, linux in turn (one at a time: each platform's staging folder is removed after its zip)
 #
-# Every bundle: data/ as git tracks it, less tools/package_exclude.py's list and tools/ship/leave_out.txt's; plus the player's
+# Every bundle: data/ (and data_night/, the night pack's) as git tracks it, less tools/package_exclude.py's list and tools/ship/leave_out.txt's; plus the player's
 # media (the git-ignored folders of $SM_SHIP_MEDIA_ROOT/data); plus content/ (the content folder: songs.toml, songs/,
 # playlist.toml, the themes, rhythm/ charts, less leave_out.txt's charts and scratch). Then the slim step (ship.py slim: the music as
-# Opus, WEEB TRASH's photos re-saved, then its pictures packed into data/themes/weeb_trash/media.smpack) and the check step (ship.py check): the contents by kind, the left-out paths asserted absent,
+# Opus, WEEB TRASH's photos re-saved, then its pictures packed into data_night/themes/weeb_trash/media.smpack) and the check step (ship.py check): the contents by kind, the left-out paths asserted absent,
 # every sound a list names there, the converted files decoded and timed, and on the Mac the bundled app started headless.
 #
 # Environment:
 #   SM_SHIP_OUT         where the bundles go (default $SM_CACHE_DIR/ship; never the repo)
-#   SM_SHIP_WORK        build trees and staging (default /tmp/smashengine/ship)
+#   SM_SHIP_WORK        build trees and staging (default $SM_CACHE_DIR/build/ship)
 #   SM_SHIP_MEDIA_ROOT  the checkout whose git-ignored media folders are copied (default: this one)
 #   SM_SHIP_CONTENT     the content folder (default: $SM_THEMES_DIR, else the settings' themes_dir, else $SM_CACHE_DIR/themes)
 #   SM_SHIP_WEEB        1 (default): the WEEB TRASH theme's media in (the files its tables name); 0: left out
@@ -29,9 +29,14 @@
 #                       quality 92 when smaller (ship.py slim; the player's own files never change); 0: the originals ship
 #   SM_SHIP_PACK        1 (default): WEEB TRASH's pictures in one pack file (ship.py slim; sm_filepack.h); 0: loose
 #   SM_SHIP_CACHE       the converted files, by source hash and settings, and the pack (default $SM_CACHE_DIR/ship_cache)
+#   SM_SHIP_NIGHT       split (default): the night pack (FRONTEND "The night pack": the night-only themes, night menu songs, night
+#                       victory tables and voices, night-only library songs) leaves the bundle for smashengine-night-pack-<version>.zip
+#                       (one for every platform: the files are the same), whose top folder data_night/ the player puts beside data/;
+#                       in: the bundle carries data_night/ beside its data/ (night mode on out of the box), no night zip
+#   SM_SHIP_VERSION     the night zip's version (default: CHANGELOG.md's latest "## X.Y.Z")
 #   SM_SHIP_KEEP        1: keep the staged folder (the .app, the Windows folder) next to its zip
 #   SM_SHIP_NO_LAUNCH   1: the check step doesn't start the app
-#   SM_MAC_FFMPEG       the LGPL FFmpeg tools/macos/ffmpeg.sh builds (default /tmp/smashengine/macos/ffmpeg; built when missing)
+#   SM_MAC_FFMPEG       the LGPL FFmpeg tools/macos/ffmpeg.sh builds (default $SM_CACHE_DIR/build/macos/ffmpeg; built when missing)
 #   SM_MAC_MIN          the macOS deployment target (default 15.0: Homebrew's dylibs are built for it)
 #   ULTX                a built ultx for the Mac (default: tools/import/ultimate/target/release/ultx, else cargo builds one)
 #   JOBS                parallel build jobs
@@ -39,10 +44,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${SM_SHIP_OUT:-${SM_CACHE_DIR:?set SM_SHIP_OUT or SM_CACHE_DIR}/ship}"
-WORK="${SM_SHIP_WORK:-/tmp/smashengine/ship}"
+WORK="${SM_SHIP_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/ship}"
 MEDIA_ROOT="${SM_SHIP_MEDIA_ROOT:-$ROOT}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)}"
 PY=(python3 "$ROOT/tools/ship/ship.py")
+NIGHT_DIR=data_night
+VERSION="${SM_SHIP_VERSION:-$(sed -n 's/^## \([0-9][0-9.]*\)$/\1/p' "$ROOT/CHANGELOG.md" | head -1)}"
+NIGHT_ARGS=()
 
 log() { printf '\n== %s\n' "$*"; }
 die() { echo "ship.sh: $*" >&2; exit 1; }
@@ -74,13 +82,40 @@ stage_common() {
     "${PY[@]}" slim "$1" "$2" "$WORK/slim-$3.json"
 }
 
+# night_split DATA CONTENT TAG: the night pack's share of the staged bundle into $WORK/night-TAG/data_night (ship.py nightsplit), its list
+# into $WORK/night-TAG.json; with SM_SHIP_NIGHT=in, then moved back into the bundle beside DATA. Sets NIGHT_ARGS for the check.
+NIGHT_ZIPPED=""
+night_split() {
+    local nd="$WORK/night-$3"
+    "${PY[@]}" nightsplit "$1" "$2" "$nd/$NIGHT_DIR" "$WORK/night-$3.json"
+    NIGHT_ARGS=(--night "$nd/$NIGHT_DIR" --night-list "$WORK/night-$3.json")
+    if [ "${SM_SHIP_NIGHT:-split}" = in ]; then
+        rm -f "$nd/$NIGHT_DIR/README_NIGHT.txt"
+        mv "$nd/$NIGHT_DIR" "$(dirname "$1")/$NIGHT_DIR"
+        NIGHT_ARGS=()
+        log "night pack: in the bundle ($(dirname "$1")/$NIGHT_DIR)"
+    fi
+}
+# night_zip TAG: the night pack's zip, once a run (every platform's is the same files); the staging removed
+night_zip() {
+    local nd="$WORK/night-$1"
+    if [ "${SM_SHIP_NIGHT:-split}" != in ] && [ -z "$NIGHT_ZIPPED" ]; then
+        local z="$OUT/smashengine-night-pack-$VERSION.zip"
+        rm -f "$z"
+        "${PY[@]}" nightzip "$nd/$NIGHT_DIR" "$z"
+        NIGHT_ZIPPED="$z"
+        du -sh "$z"
+    fi
+    rm -rf "$nd" "$WORK/night-$1.json"
+}
+
 check_free() {   # keep 5 GB free on the disk the bundles go to
     local free; free=$(df -k "$OUT" | awk 'NR==2 {print $4}')
     [ "$free" -gt $((5 * 1024 * 1024)) ] || die "less than 5 GB free on $(df -h "$OUT" | awk 'NR==2 {print $1}'): stopping"
 }
 
 ship_mac() {
-    local arch build="$WORK/mac-build" ff="${SM_MAC_FFMPEG:-/tmp/smashengine/macos/ffmpeg}"
+    local arch build="$WORK/mac-build" ff="${SM_MAC_FFMPEG:-${SM_CACHE_DIR:-/tmp/smashengine}/build/macos/ffmpeg}"
     arch="$(uname -m)"
     [ -f "$ff/lib/pkgconfig/libavcodec.pc" ] || SM_MAC_FFMPEG="$ff" "$ROOT/tools/macos/ffmpeg.sh"
     log "mac: Release build -> $build"
@@ -128,19 +163,21 @@ ship_mac() {
 EOF
     "${PY[@]}" data "$ROOT" "$res/data"
     stage_common "$res/data" "$res/content" mac
+    night_split "$res/data" "$res/content" mac
     "${PY[@]}" macdeps "$app"
     local exe=(--exe "$app/Contents/MacOS/smashengine")
     [ "${SM_SHIP_NO_LAUNCH:-0}" = 1 ] && exe=()
-    SM_SHIP_SCRATCH="$WORK" "${PY[@]}" check "$app" "$res/data" "$res/content" --slim "$WORK/slim-mac.json" ${exe[@]+"${exe[@]}"}
+    SM_SHIP_SCRATCH="$WORK" "${PY[@]}" check "$app" "$res/data" "$res/content" --slim "$WORK/slim-mac.json" ${exe[@]+"${exe[@]}"} ${NIGHT_ARGS[@]+"${NIGHT_ARGS[@]}"}
     local zip="$OUT/smashengine-macos-$arch.zip"
     rm -f "$zip"
     (cd "$OUT" && ditto -c -k --keepParent smashengine.app "$zip")
     [ "${SM_SHIP_KEEP:-0}" = 1 ] || rm -rf "$app"
     du -sh "$zip"
+    night_zip mac
 }
 
 ship_windows() {
-    local W="${SM_WIN_WORK:-/tmp/smashengine/windows}" pk="$WORK/windows"
+    local W="${SM_WIN_WORK:-${SM_CACHE_DIR:-/tmp/smashengine}/build/windows}" pk="$WORK/windows"
     log "windows: tools/windows/build.sh -> $pk"
     check_free
     # the package folder only (the zip is made below, with the media); everything else is build.sh's own
@@ -150,13 +187,15 @@ ship_windows() {
     # (build.sh's package copies tracked data/ less package_exclude.py; leave_out.txt's data paths go here too)
     "${PY[@]}" data "$ROOT" "$WORK/windows-data.$$" >/dev/null && rm -rf "$out/data" && mv "$WORK/windows-data.$$" "$out/data"
     stage_common "$out/data" "$out/content" windows
-    "${PY[@]}" check "$out" "$out/data" "$out/content" --slim "$WORK/slim-windows.json"
+    night_split "$out/data" "$out/content" windows
+    "${PY[@]}" check "$out" "$out/data" "$out/content" --slim "$WORK/slim-windows.json" ${NIGHT_ARGS[@]+"${NIGHT_ARGS[@]}"}
     echo "(the Windows app is not started here: run it on Windows, as tools/windows/README.md)"
     local zip="$OUT/smashengine-windows-x64.zip"
     rm -f "$zip"
     (cd "$pk" && python3 -m zipfile -c "$zip" smashengine-windows-x64/)
     [ "${SM_SHIP_KEEP:-0}" = 1 ] || rm -rf "$out"
     du -sh "$zip"
+    night_zip windows
 }
 
 ship_linux() {
@@ -179,13 +218,15 @@ ship_linux() {
     for f in "$app"/*; do [ "$(basename "$f")" = data ] || cp -R "$f" "$stage/"; done
     "${PY[@]}" data "$ROOT" "$stage/data"
     stage_common "$stage/data" "$stage/content" linux
-    "${PY[@]}" check "$stage" "$stage/data" "$stage/content" --slim "$WORK/slim-linux.json"
+    night_split "$stage/data" "$stage/content" linux
+    "${PY[@]}" check "$stage" "$stage/data" "$stage/content" --slim "$WORK/slim-linux.json" ${NIGHT_ARGS[@]+"${NIGHT_ARGS[@]}"}
     [ -x "$stage/smashengine" ] || echo "(no smashengine binary in $app: the folder holds data only)"
     local tarball="$OUT/smashengine-linux-x86_64.tar.gz"
     tar -C "$(dirname "$stage")" -czf "$tarball" "$(basename "$stage")"
     [ "${SM_SHIP_KEEP:-0}" = 1 ] || rm -rf "$stage"
     rm -rf "$WORK/linux/app-fetched"
     du -sh "$tarball"
+    night_zip linux
 }
 
 mkdir -p "$OUT" "$WORK"
@@ -205,3 +246,5 @@ for p in "${plats[@]}"; do
 done
 log "bundles"
 ls -la "$OUT" | grep -E 'smashengine[-.]' || true
+[ -n "$NIGHT_ZIPPED" ] && echo "night pack: $NIGHT_ZIPPED (top folder data_night/: beside data/; README_NIGHT.txt in it says where on each OS)"
+true

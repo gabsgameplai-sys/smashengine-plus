@@ -3,9 +3,10 @@
 // opens that page.
 //
 // Sections: VIDEO, AUDIO, NETWORK, FOLDERS, INTERFACE (the UI language), and DEBUG (the developer's layers and
-// switches: shown only when the shell's debug flag is set, $SM_SHELL_DEBUG). Most rows are cyclers (left / right
-// or A step the value); the rest (a text field, a page to open, a path to read) are drawn by the page itself from
-// their kind (OverlayKind).
+// switches: shown when INTERFACE > DEBUG MODE is on; on by default in developer builds, $SM_SHELL_DEBUG overrides
+// the default). VIDEO has SHOW HITBOXES (F4's setting) for everyone. Most rows are cyclers (left / right or A step
+// the value); the rest (a text field, a page to open, a path to read) are drawn by the page itself from their kind
+// (OverlayKind).
 //
 // Out of sim: it edits LocalSettings and never the Session.
 #pragma once

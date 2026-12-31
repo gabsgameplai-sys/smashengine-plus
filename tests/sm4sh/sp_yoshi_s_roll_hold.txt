@@ -1,0 +1,11 @@
+# R2-S4-YOSHIZELDA: Yoshi presses B forward from his spawn (Egg Roll) and keeps the stick held forward and B let go: the roll with the
+# stick held (it steers and lasts to the end of its distance).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_s_roll_hold.txt out.jsonl --ticks 700
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+384 0 - 1 0
+560 0 - 0 0

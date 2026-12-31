@@ -43,7 +43,7 @@
 //   colour, the grading LUT; research/ultimate/graphics.md).
 //   Not reproduced: cube maps (IBL, #replace cubemaps; an environment term stands in), baked light
 //   maps (Texture3/9, bake1 UVs), vertex colour sets, fog,
-//   UV animation, material animation, premultiplied alpha, CustomBoolean11 additive layers, the
+//   UV animation, material animation (but the eyes' CustomVector31: ult_fighter_model_eye_uv), premultiplied alpha, CustomBoolean11 additive layers, the
 //   stage's own light sets (LightStg*: the stage keeps the stand-in). Missing textures sample white.
 //   Shader programs: which discard (alpha test) and premultiply alpha comes from the program's id in the
 //   material's shader label ("SFX_PBS_<16 hex digits>_<pass>"): bit 18 discards, bit 16 premultiplies
@@ -114,6 +114,9 @@ typedef struct UltModelMesh {
     s16 emi_stage;                // the draw's emission stage (an animated CustomVector3 rewrites its constant), -1 none
     s16 cv8_stage;                // the stage whose constant is CustomVector8 x cv8_base (an animated CustomVector8 rewrites it), -1 none
     f32 cv8_base[4];              // linear rgb factors besides CV8's; [3]: 1 the stage encodes the gain as k^(1/2.2), 2 only above 1 (its alpha is CV8.w either way)
+    u8 uv31;                      // the draw's maps 1 and 3 take CustomVector31 as their uv transform (the eyes' iris layer; claim ult.model.eye-uv)
+    u8 uv31_anim;                 // a motion's CustomVector31 track has named this mesh's material (its matrices are set each draw since)
+    f32 cv31[4];                  // the material's own CustomVector31 (identity without one)
     u8 nscroll;                  // scrolling maps (the stages that animate them only)
     UltUvScroll scroll[4];
     Vec3 bmin, bmax;              // model-space bounds at rest
@@ -157,6 +160,7 @@ void ult_model_billboard(const UltModel *m, RmMtx34 *world, const f32 cam[3][3],
 // The visibility sets' picks for the next ult_fighter_model_parts_face* call (hash40s of mesh visibility keys to show / hide; NULL, 0 none)
 void ult_fighter_model_vis_sets(const u64 *on, u32 non, const u64 *off, u32 noff);
 void ult_fighter_model_vis_picks(const u64 *on, u32 non, const u64 *off, u32 noff);   // (the script-picked options: applied after the motion's tracks, PB-E12-SAMUS)
+void ult_fighter_model_vis_flip(const u64 *pairs, u32 npairs);   // (param_flip's node pairs, traded when drawn facing left; NULL none)
 // For each model bone, the index of the sim bone with the same name hash (sim_hash[nsim]), -1 none.
 void ult_model_map_bones(const UltModel *m, const u64 *sim_hash, u32 nsim, s16 *model_to_sim);
 // Bone b's world matrix at its rest offset from its parent's world[parent] (its bind at the root).
@@ -176,6 +180,7 @@ typedef struct UltFighterModel {
     s32 wait_motion;              // motion index of "wait" (demo pose), -1 none
     f32 load_ms;
 } UltFighterModel;
+bool ult_fighter_model_motion_hides(UltFighterModel *fm, s32 motion, const u64 *nodes, u32 n);   // (every node of a set held off by the motion's tracks throughout)
 
 bool ult_fighter_model_load(UltFighterModel *fm, const char *name, s32 costume, char *err, size_t errlen);
 void ult_fighter_model_free(UltFighterModel *fm);
@@ -185,6 +190,12 @@ void ult_fighter_model_free(UltFighterModel *fm);
 u32 ult_fighter_model_parts(UltFighterModel *fm, s32 motion, f32 frame, f32 blink, u32 *parts);
 // The same with a face motion (its kind's hash40, 0 none) laid over the body motion's visibility: FighterUtil::set_face_motion_by_priority's clip.
 u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32 blink, u64 face, u32 *parts);
+// The eyes' gaze and pupils (claim ult.model.eye-uv): each motion's material tracks of CustomVector31, the iris layer's uv transform on the
+// EyeL / EyeR materials (Mario looks up at FLUDD while it charges and around in his up taunt, Donkey Kong's pupils shrink in his down taunt),
+// at `frame` (the face motion `face`'s first frame over it, 0 none). For each mesh a motion's track has named so far: its part and the
+// texture matrix of maps 1 and 3 (RmDraw.texmtx: the motion's value, else the material's own). traded: the fighter is drawn in its mirrored
+// stance with its twins' poses traded, each eye taking its twin's value (EyeL's on EyeR). Returns the count (at most cap).
+u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 face, bool traded, u32 *part, f32 (*mtx)[6], u32 cap);
 // The index of the motion of kind `kind` (hash40) in the model's motion list, -1 none.
 s32 ult_fighter_model_motion_by_kind(const UltFighterModel *fm, u64 kind);
 // Whether a mesh (by its visibility key) is a prop or state hidden at rest that the data's draw flags show

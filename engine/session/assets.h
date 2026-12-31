@@ -94,6 +94,8 @@ typedef enum HsVerdict {
     HS_CONTENT_MISMATCH, // a friend's import differs
 } HsVerdict;
 
+// Handshake.flags: what a peer has that the room's presentation depends on (the frontend's; the session only carries them)
+#define HS_FLAG_NIGHT_PACK 0x01u   // the night pack (sm_path.h): without it on a peer the room stays at day (netplay.h "The night pack")
 #define HS_DELAY_NONE 0       // delay_pick: no choice (not the host, or a test)
 #define HS_DELAY_AUTO 0x40    // from the round trips
 #define HS_DELAY_FIXED 0x80   // | frames (1..HS_DELAY_MAX)
@@ -106,6 +108,7 @@ typedef struct Handshake {
     u8 delay_pick;  // HS_DELAY_* (set before the first hs_poll)
     u16 rtt_ms;     // our round trip to the room's relay (HS_RTT_NONE)
     u8 drop_s;      // the room's drop timeout in seconds, our choice (0 none; only stream 0's counts)
+    u8 flags;       // HS_FLAG_*: what this machine has (byte 6 of the HELLO; set before the first hs_poll)
     u8 peers_mask;  // the streams we must hear from (one per remote machine)
     u8 codecs;      // the asset codecs we decode (hs_init: asset_codecs(); a test may narrow it)
     u64 build_id;
@@ -121,6 +124,7 @@ typedef struct Handshake {
     u8 their_delay_pick[NET_MAX_STREAMS];
     u16 their_rtt[NET_MAX_STREAMS];
     u8 their_drop_s[NET_MAX_STREAMS];
+    u8 their_flags[NET_MAX_STREAMS];
     void *user;
     void (*send)(void *user, s32 dest, const u8 *buf, u32 len);
 } Handshake;

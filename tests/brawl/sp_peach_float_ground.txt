@@ -1,0 +1,50 @@
+# Peach's float from the ground (Smash 4 playtest 2026-12-28 18:44, note 2: "hold down and then hold jump to make Peach float on the
+# ground"; check the other games): (the float's terms from her moveset's group script, claim brawl.peach.group-script). Three tries: the stick down (a crouch) and
+# then the jump held with it (215); the player's own GameCube stick and buttons from that Smash 4 match (match.smrep 2700 .. 2800, the
+# raw bytes; 415); the jump pressed with the stick at rest and the stick down two ticks later, held (605).
+#   probes/dolphin/run_probe.py --iso $SM_GAMEDATA_DIR/brawl_rev2.iso --inputs tests/brawl/sp_peach_float_ground.txt --out out.jsonl --ticks 785
+fighters peach fox
+stage final
+items off
+dummy 1
+
+215 0 - 0 -127
+245 0 X 0 -127
+335 0 - 0 0
+415 0 - -1 -106
+420 0 X -1 -106
+422 0 X -2 -106
+424 0 X -21 -98
+426 0 X -47 -88
+428 0 X -69 -79
+430 0 X -75 -76
+442 0 X -73 -76
+444 0 X -59 -77
+446 0 X -33 -78
+448 0 X -22 -79
+450 0 X -21 -80
+452 0 X -19 -93
+454 0 X -19 -95
+460 0 X -17 -94
+462 0 X 8 -88
+464 0 X 23 -77
+466 0 X 40 -66
+468 0 X 59 -67
+470 0 X 62 -68
+476 0 X 58 -67
+478 0 X 59 -66
+480 0 X 60 -66
+484 0 X 59 -66
+486 0 X 58 -65
+488 0 X 60 -65
+490 0 X 60 -64
+492 0 - 43 -49
+494 0 - 0 -16
+496 0 - 2 -1
+498 0 - 2 0
+500 0 - 1 0
+510 0 - 0 0
+605 0 X 0 0
+607 0 X 0 -127
+705 0 - 0 0
+785 0 - 0 0

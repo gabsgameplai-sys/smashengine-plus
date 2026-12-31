@@ -132,6 +132,25 @@ int main(void)
         UiRect r = css_mii_rect(&m, &s_c, 0, sl);
         CHECK(r.w > 0.0F && r.h > 0.0F && (sl == 0 || r.y > css_mii_rect(&m, &s_c, 0, sl - 1).y), "slot %d's box exists and stacks below the one above", (int)sl);
     }
+    {   // the cursor slows over the four boxes (CssTune.mii_slow: CSS_MII_SLOW by default), the gaps between them too, not beside them
+        CHECK(s_c.css.tune.mii_slow == CSS_MII_SLOW, "the tune's Mii slowing is the default (%.2f)", (double)s_c.css.tune.mii_slow);
+        const UiRect b0 = css_mii_rect(&m, &s_c, 0, 0), b1 = css_mii_rect(&m, &s_c, 0, 1);
+        static const struct { f32 y; bool slow; } kAt[] = { { 0.5F, true }, { -1.0F, true }, { -30.0F, false } };   // (b0's middle, b0 and b1's gap, well above)
+        for (s32 k = 0; k < 3; k++) {
+            const f32 y = kAt[k].y >= 0.0F ? b0.y + b0.h * kAt[k].y : kAt[k].y > -2.0F ? 0.5F * (b0.y + b0.h + b1.y) : b0.y + kAt[k].y;
+            m.cursor_x[0] = b0.x + 0.2F * b0.w, m.cursor_y[0] = y;
+            static UiDrawList dl;
+            PadFrame in[UI_MAX_PLAYERS];
+            memset(in, 0, sizeof in);
+            in[0].sx = 127;   // (full right: UI_CURSOR_SPEED a tick at full speed)
+            dl.count = 0;
+            const f32 x0 = m.cursor_x[0];
+            css_step(&m, &s_c, in, &dl, s_seed);
+            ui_end_tick(&m, in, UI_MAX_PLAYERS);
+            const f32 want = UI_CURSOR_SPEED * (kAt[k].slow ? CSS_MII_SLOW : 1.0F), got = m.cursor_x[0] - x0;
+            CHECK(got > want - 1e-3F && got < want + 1e-3F, "case %d: the cursor moved %.3f (want %.3f)", (int)k, (double)got, (double)want);
+        }
+    }
     digits(&m, 0, d);
     CHECK(!strcmp(d, "1111"), "the default loadout is 1111 (%s)", d);
     clickbox(&m, 0, 0);

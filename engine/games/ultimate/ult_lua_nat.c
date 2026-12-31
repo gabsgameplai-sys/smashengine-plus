@@ -3290,6 +3290,10 @@ static int n_g_touch_pos(UltVm *vm)
         v[0] += (d.left + d.right) * 0.5F;
         if (e->situation == SM_AIR) v[1] += d.bottom;   // (the engine has put an airborne fighter's rhombus on the floor; a landed one is at it)
     }
+    // PT1230 (claim ult.vfx.bury-soil-stands): a buried fighter's ground contact is the floor it is sunk into, not its sunk place: GroundModule::set_offset_y moves the
+    // body down and leaves the ground correction (and its touch point) on the floor. sub_update_bury_effect puts SYS_MERIKOMI at this point every frame
+    // (EffectModule set_pos), so with the sunk place the mound stood 5 units under the floor, out of sight; the game's soil stays on the floor (y 0.0103).
+    else if ((u32)vm->x[1] == 8 && (ult_cext(e)->status == 200 || ult_cext(e)->status == 201) && ult_cext(e)->elec_reaction > 0.0F) v[1] += ult_cext(e)->elec_reaction;
     u64 a = a64_alloc(vm, 16);
     a64_wr(vm, a, v, sizeof v);
     vm->x[0] = a;
@@ -4057,16 +4061,15 @@ static int n_sv_ke_set_brake(UltVm *vm)
     }
     return 0;
 }
-// ref: sv_kinetic_energy::friction_off(L, id): the energy's brake off
+// ref: sv_kinetic_energy::friction_off(L, id) / friction_on(L, id): whether the energy's brake is scaled by the floor's friction. The brake itself stays: Link's,
+// Young Link's and Toon Link's down air landing turns it off for all four energies at the landing's first frame and the game's motion speed still brakes by
+// ground_brake (pt_link_dair_land 389 .. 397: 0.924, 0.811, 0.698 .. 0; claim ult.kinetic.friction-off). The floors the engine models have friction 1, so both
+// calls change nothing here (Little Mac's Max Dash and Fox's and Falco's Illusion make them too; their traces are unchanged).
 static int n_sv_ke_friction_off(UltVm *vm)
 {
-    NEED_ENT(vm);
-    UltEnergy *g = ke_arg(vm);
-    if (g) g->brake[0] = g->brake[1] = 0.0F;
+    (void)vm;
     return 0;
 }
-// ref: sv_kinetic_energy::friction_on(L, id): the energy's ground friction back on. The engine's energies keep their brake in the energy itself
-// (reset_energy refills it), so the call has nothing to restore (Little Mac's Max Dash end makes it for all four energies after the stop's reset)
 static int n_sv_ke_friction_on(UltVm *vm)
 {
     (void)vm;
@@ -4138,6 +4141,7 @@ static int n_w_clear_terms(UltVm *vm)
     memset(x->term, 0, sizeof x->term);
     memset(x->term_off, 0, sizeof x->term_off);
     memset(x->term_single, 0, sizeof x->term_single);
+    memset(x->term_masked, 0, sizeof x->term_masked);
     return 0;
 }
 // ref: KineticUtility::reset_enable_energy(energy id, boma&, reset type, Vector2f const& speed, Vector3f const& pos): reset_energy and enable_energy of the numbered energy (Ridley's
@@ -4178,7 +4182,7 @@ static int fkg_float(UltVm *vm, int field)
     f32 f = a64_f(vm, 0);
     if (field == 0) g->accel[1] = f;
     else if (field == 1) g->stable[1] = f;
-    else if (field == 2) g->limit[1] = f;
+    else if (field == 2) g->limit[1] = f, g->keep_accel |= ULT_EN_LIMIT_SET;
     else g->speed[1] = f;
     return 0;
 }

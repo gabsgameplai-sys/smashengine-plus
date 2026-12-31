@@ -1,0 +1,7 @@
+# entrances: Olimar (P1, on the right facing left: his rocket lands, he plucks his Pikmin) and Young Link (P2, on the left facing right:
+# his shield through the entrance and the wait after it). Final Destination, items off, nothing pressed. For the props' and Pikmin's look (tools/sidebyside.py).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_entry_pikmin_younglink.txt out.jsonl --ticks 200
+fighters pikmin younglink
+stage end
+items off
+dummy 1

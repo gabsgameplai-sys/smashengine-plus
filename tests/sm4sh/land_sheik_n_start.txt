@@ -1,0 +1,11 @@
+# R7-S4-LANDSPEC: Sheik short hops and presses B late (Needle Storm's start in the air), landing in the start, the charge held on the ground (the 2026-12-28 playtest: the startup sound played again on the landing)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/land_sheik_n_start.txt out.jsonl --ticks 560 --sndlog out.jsonl.snd --wav out.jsonl.wav
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+410 0 B 0 0
+470 0 - 0 0

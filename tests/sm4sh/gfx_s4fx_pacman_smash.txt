@@ -1,0 +1,16 @@
+# Rendering reference (R7-S4-PACMEGA, the 2026-12-28 evening playtest's "Pac-Man doesn't have his ghosts from his smash attacks"): Pac-Man's
+# forward, up and down smash, each tapped (no charge), facing right: the ghosts each one brings out.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them (tools/sidebyside.py does).
+#   probes/cemu/run_probe.py --hidden --fxlog out.fx tests/sm4sh/gfx_s4fx_pacman_smash.txt out.jsonl --ticks 680
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+380 0 A 1 0
+382 0 - 0 0
+460 0 A 0 1
+462 0 - 0 0
+540 0 A 0 -1
+542 0 - 0 0
+# --ticks 680

@@ -66,6 +66,8 @@ typedef struct PtSession {
     int dsu_port;             // the router's DSU port (+1 clients, +2 control); 0 = 26760
     bool arrange;             // pass `layout` to smdev (window positions)
     PtLayout layout;
+    bool mute_emu;            // the emulator starts muted (smdev --mute emu); on by default, and the launcher keeps the last
+                              // live Emulator sound toggle for the sessions after it
     bool record;              // record our side (smdev --record: SESSION/engine.smr, for --replay); off by default
     // tests and unattended runs (smdev verify's own flags)
     char fake[160];           // padrouter --fake
@@ -100,17 +102,18 @@ int pt_queue(const PtSession *base, unsigned games, unsigned has_fighter, PtSess
 // fighters after the one chosen; docs/PLAYTEST.md "Warm pool"). Returns the number written.
 int pt_fighter_queue(const PtSession *base, const char *const *ids, int nids, int start, PtSession *out, int max);
 
-// --- the warm pool (Ultimate: docs/PLAYTEST.md "Warm pool") -----------------------------------------------------------
+// --- the warm pool (Smash 4 and Ultimate: docs/PLAYTEST.md "Warm pool") -----------------------------------------------
 //
-// A queue item of a game with a pool (Ultimate) can be started ahead of time as `smdev verify ... --warm`: its Eden boots
-// in a pool slot and waits at the match's start; the launcher starts the session with SIGUSR1 (instant) when the item's turn
+// A queue item of a game with a pool (Smash 4, Ultimate) can be started ahead of time as `smdev verify ... --warm`: its
+// emulator (Cemu, Eden) boots in a pool slot and waits at the match's start; the launcher starts the session with SIGUSR1 (instant) when the item's turn
 // comes, or stops it (SIGINT) when the item leaves the window. The window is the `depth` items after the current one.
 
 enum { PT_POOL_NONE, PT_POOL_STARTING, PT_POOL_BOOTING, PT_POOL_READY, PT_POOL_IN_USE, PT_POOL_STOPPING, PT_POOL_FAILED, PT_POOL_STATES };
 extern const char *const kPtPoolNames[PT_POOL_STATES];   // "", "starting", "booting", "ready", "in use", "stopping", "failed"
-#define PT_POOL_DEPTH 2   // warm items by default: with the session's own, the pool's three slots (tools/emu_bg.py eden_pool_slots)
+#define PT_POOL_DEPTH 2   // Ultimate's warm items by default: with the session's own, the pool's three slots (tools/emu_bg.py eden_pool_slots)
+#define PT_POOL_DEPTH_SM4SH 1   // Smash 4's: one parked Cemu (about 1.6 GB; tools/emu_bg.py cemu_pool_slots has three slots)
 
-bool pt_pool_game(int game);   // a game with a warm pool (Ultimate)
+bool pt_pool_game(int game);   // a game with a warm pool (Smash 4, Ultimate)
 
 typedef struct PtPoolItem {
     int game;        // PT_*
@@ -119,25 +122,27 @@ typedef struct PtPoolItem {
 } PtPoolItem;
 
 // Which items should be warm: want[i] for the items cur+1 .. cur+depth that are waiting in a pool game (cur = -1: none
-// started yet, so items 0 .. depth). Returns how many. An item warm (starting, booting, ready) but not wanted is to be
+// started yet, so items 0 .. depth). Returns how many. (pt_pool_depth_for: the depth of the next item's game.) An item warm (starting, booting, ready) but not wanted is to be
 // stopped; one wanted with pool NONE is to be started (a FAILED one is left alone).
 int pt_pool_want(const PtPoolItem *items, int n, int cur, int depth, bool *want);
+// The depth that applies now: the game of the first waiting item after `cur` picks depth[game] (0 when none waits).
+int pt_pool_depth_for(const PtPoolItem *items, int n, int cur, const int depth[PT_GAMES]);
 
 // A line of `smdev verify --warm`'s output: "warm GAME FIGHTER: booting ..." (its SIGUSR1 handler is in: BOOTING),
 // "warm: slot N ..." (BOOTING, *slot = N), "warm: ready ..." (READY), "warm: stopped ..." (NONE), "warm: the emulator
 // side ended ..." (FAILED). Returns the new PT_POOL_* or -1 for any other line.
 int pt_parse_warm_line(const char *line, int *slot);
 
-// Boots one at a time: a new warm item is started only while no other pooled Eden boots (an item STARTING or BOOTING, the
+// Boots one at a time: a new warm item is started only while no other pooled emulator boots (an item STARTING or BOOTING, the
 // current session's emulator still booting: `cur_booting`) and none is being stopped (`stopping`: their slots not yet
 // free), so the session being waited for boots alone and the machine stays smooth for the one being played.
 bool pt_pool_may_start(const PtPoolItem *items, int n, bool cur_booting, int stopping);
 
 // What `emu_match.py --park` says of its boot (its output: emu_match.out in the warm smdev's folder
-// /tmp/smashengine/edenpool/<smdev pid>/): "park: Eden N booting in slot S" [" (its first boot: ...)"], "park: step NAME T s",
+// /tmp/smashengine/edenpool/<smdev pid>/): "park: Eden|Cemu N booting in slot S" [" (its first boot: ...)"], "park: step NAME T s",
 // "park: retry: ...", "park: ready: ...", "park: go (...)", "park: the match started ...", "... the boot failed twice ...".
 typedef struct PtParkProgress {
-    bool launched;     // an Eden was launched
+    bool launched;     // an Eden or a Cemu was launched
     bool cold;         // its boot builds the slot's Metal compiler cache (about a minute more)
     int retries;       // boots killed and launched again (a stall or a crash; at most one)
     char step[24];     // the last boot step seen ("plugin", "title", ...; "" before the first)

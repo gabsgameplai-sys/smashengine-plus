@@ -1,0 +1,15 @@
+# kamui: a run left off Final Destination's left edge, a double jump at 322, the stick right from 350, then at tick 366 the Dragon Lunge (B, the
+# stick right: toward the stage) so that the spear's tip meets the stage's left wall (vertical from y 0 to -7.5 at x -86.9, then slanted) in or
+# around its pierce window (R7-S4-CLOUDCORBAYO, playtest 2026-12-28 194550_corrin note 2: sticking on the side of the stage). No input after it.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_kamui_s_wall_b366.txt out.jsonl --ticks 600
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+322 0 X -1 0
+324 0 - 0 0
+350 0 - 1 0
+366 0 B 1 0
+368 0 - 0 0

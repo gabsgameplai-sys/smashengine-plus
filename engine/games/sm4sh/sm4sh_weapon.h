@@ -35,6 +35,7 @@ typedef struct Sm4shWeaponDef {
     f32 speed;                    // flight speed (Fox's bullet: group 12 column 4)
     s32 life;                     // life frames: instance int 3, and 4 counting down (group 19 column 0)
     f32 spawn_x, spawn_y;         // where it is generated from the owner (fitted to the probe)
+    f32 hold_x, hold_y;           // where a held shot (hold) stands while it is held, if not at the spawn point (0 = the spawn point)
     f32 reflect_life_mul;         // (unused so far)
     u8 prop;                      // 2: an entrance weapon (sm4sh_match.c kEntryArticles; sm4sh_weapon_entry); a presentation-only article of sm4sh_match.c kPropArticles: counted for is_exist, no weapon id taken (the game numbers the mantle-held laser 3, sp_mario_s_laser)
     u8 fly;                       // a simple weapon (no MSC): the motion whose scripts its motion 0 plays (the one with the hitbox; 0 none)
@@ -51,7 +52,8 @@ typedef struct Sm4shWeaponDef {
     // stands at its owner's position, its motion is set by the owner (the ACMD's Set_Anchored_Article_Action / SET_FRAME_ARTICLE, the
     // MSC's ArticleModule 0x2715 / 0x2720), its game script holds the move's hitboxes, on joints of its own skeleton hung from the
     // owner's joint `attach` (joint 2000 + k is the article's model.jtb entry k - 1; joint 0 is the article's top, the owner's facing).
-    u8 limb;                      // an anchored limb (sm4sh_match.c kLimbArticles); 2 a still one (it stands where made: S4_LIMB_STILL)
+    u8 limb;                      // an anchored limb (sm4sh_match.c kLimbArticles); 2 a still one (it stands where made: S4_LIMB_STILL); 3 a joint rider
+    s8 limb_hi, limb_lw;          // a joint rider's motion for its owner's up / down smash (-1: none)
     u8 limb_njtb;
     s16 limb_attach;              // the owner's skeleton index the article's root hangs from
     s16 limb_jtb[24];             // joint 2001 + k -> the article's skeleton index (the Phantom uses 2020)
@@ -103,6 +105,36 @@ typedef struct Sm4shWeaponDef {
     u8 nfaces;                       // an item's faces (Peach's turnip: animcmd/item/peachdaikon/param.bin, pairs of power and weight)
     f32 face_power[8];
     f32 face_weight[8];
+    // a held simple weapon whose numbers grow with the charge (Pit's and Dark Pit's arrow, vl group 19 row 0; claim sm4sh.pit.arrow-charge): the
+    // charge is 1 + the ticks its owner held charge_status; at the release its speed is speed + charge_speed x the charge, its boxes' damage
+    // charge_power0 + charge_power x the charge, its life `life` + charge_life x the charge
+    // While held its motion's frame counts on and it faces nowhere (the probe's facing 0); let go it is in status 1. Its boxes' offsets
+    // run along its flight (z_forward: the arrow's box 1.5 behind its point, Special_Hitbox's z -1.5, sp_pit_n_charge 335)
+    s32 charge_status;
+    f32 charge_speed, charge_power0, charge_power, charge_life;
+    u8 z_forward;
+    // let go aimed up (its owner's status flag hi_flag down: Pit's 0x2100000E, up from SpecialNStart while he aims ahead (FireS), put down by
+    // the aim's turn 0x158 for SpecialNHoldHi / FireHi; sp_pit_look's systrace) it flies straight up from
+    // (hi_x facing-signed, hi_y) by its owner (sp_pit_look 476: 2.538 behind him and 20.472 up)
+    u32 hi_flag;
+    f32 hi_x, hi_y;
+    // Mewtwo's Shadow Ball (the game's kind 358; claim sm4sh.mewtwo.shadowball): held in motion 0 (status 0) from SpecialNStart and motion 1
+    // (status 1) through the hold, let go in motion 2 (status 2) with the charge sball_c (0 .. 1: its ticks over sball_full); its flight weaves
+    // about its straight line (sm4sh_weapon.c sball_weave), sball_period ticks a turn
+    // Mega Man's Charge Shot (the game's kind 107; claim sm4sh.rockman.charge-shot): made by his forward smash with its smash charge c (0 .. 1, the
+    // owner's smash_charge / 60): its speed speed + charge_speed x c, its boxes' radius times 1 + shot_scale x c, its life count (instance int 3)
+    // life + charge_life x c, whole
+    u8 smash_shot;
+    f32 shot_scale;
+    u8 sball;
+    f32 sball_full, sball_period;
+    f32 sball_kick0, sball_kick1;   // the owner's push back at the release, by the charge (his vl group 12 columns 1 .. 2)
+    // Cloud's Blade Beam wave (the game's kind 375; claim sm4sh.cloud.wave): its numbers are his vl group 17, row 0 the plain beam's and row 1 the
+    // Limit's (the wave's MSC reads the row its instance int 5 names: 1 from the Limit motions SpecialN_LB / SpecialAirN_LB): column 0 the life, 1 the
+    // air speed, 2 the ground's. Its motion is 0 on the ground, 2 in the air, + 1 for the Limit's; a Limit wave's hit stops it where it is (status 1,
+    // motion 5 on the ground, 7 in the air), whose script's boxes hit on every 6 frames to its last at 28, and it goes with its boxes
+    u8 cwave;
+    f32 cwave_life[2], cwave_vair[2], cwave_vground[2];
 } Sm4shWeaponDef;
 
 // The ported articles (Sm4shWeaponDef.art).
@@ -142,7 +174,16 @@ enum { S4ART_NONE = 0, S4ART_GORDO = 1, S4ART_BINDBALL = 2, S4ART_POT = 3, S4ART
        S4ART_ASHOOTER = 64, S4ART_HKNUCKLE = 65, S4ART_GRENADE = 66, S4ART_GBOMB = 67,   // (Mega Man's Air Shooter and Hard Knuckle: sm4sh_art_more.c, R8-S4-ARTS3)
        S4ART_SBURST = 68, S4ART_SBURST_S = 69,
        S4ART_HOOP = 70,
-       S4ART_BALLOON = 71, S4ART_HELMET = 72 };   // (Wii Fit Trainer's Super Hoop: sm4sh_art_more.c, R9-S4-ARTS4)   // (the Mii Gunner's Stealth Burst and its blast: run as Din's Fire, R9-S4-ARTS4)
+       S4ART_BALLOON = 71, S4ART_HELMET = 72,
+       S4ART_PWATER = 73,
+       S4ART_STUMP = 74,
+       S4ART_GWRESCUE = 75, S4ART_GWCHUTE = 76,   // (Mr. Game & Watch's Fire: the Rescue and the Parachute, sm4sh_art_dhj.c, claim sm4sh.gamewatch.parachute-article)   // (Villager's felled tree's stump: sm4sh_art_dhj.c, claim sm4sh.murabito.tree-chop)
+       S4ART_JOLT = 77, S4ART_JOLTG = 78,   // (Pikachu's Thunder Jolt: the ball in the air (dengekidama) and on a surface (dengeki), sm4sh_art_pika.c)
+       S4ART_SGRENADE = 79,   // (Sheik's Burst Grenade: an item of the item module, sm4sh_art_sheik.c; R7-S4-PEACHZELDA)
+       S4ART_GYRO = 80,   // (R.O.B.'s Gyro fired: an item, sm4sh_art_gyro.c, claim sm4sh.robot.gyro-shot)
+       S4ART_BLAST = 81,   // (a blast an attack leaves where it is made: Charizard's Flare Blitz explosion, Lucario's Force Palm; it stands and lives its life out)
+       S4ART_GSHURIKEN = 82 };   // (Greninja's Water Shuriken: Samus's Charge Shot's hooks, sm4sh_art_samus.c, claim sm4sh.gekkouga.shuriken; R8-S4-GRENINJA)
+//   // (Mario's F.L.U.D.D. water: sm4sh_art_more.c pw_*, R2-S4-ARTICLES)   // (Wii Fit Trainer's Super Hoop: sm4sh_art_more.c, R9-S4-ARTS4)   // (the Mii Gunner's Stealth Burst and its blast: run as Din's Fire, R9-S4-ARTS4)
 
 // A weapon entity's Entity.game_ext.
 typedef struct Sm4shWeaponExt {
@@ -205,6 +246,7 @@ typedef struct Sm4shWeaponExt {
     u16 kin_age;                  // ticks its kinetic type has moved it (the Lloid Rocket's flight takes no fall on its first step)
     s8 rider;                     // the fighter riding it (an entity index, -1 none: the Lloid Rocket's rider)
     u8 held;                      // a held simple weapon (Sm4shWeaponDef.hold) not yet let go
+    u8 limb_lag;                  // a limb whose motion's game script runs a frame behind it (set from a special's script: sm4sh_limb_motion_ex)
     f32 atk_pow;                  // > 0: its boxes' damage times this before the other multipliers, the knockback's too (the ridden Lloid Rocket's 2.3)
     u8 caught;                    // caught by a fighter's Pocket or Gravitational Pull: that fighter's entity index + 1 (0 none); its own update stops, the catch moves it
     u8 caught_n;                  // ticks it has been pulled in
@@ -224,6 +266,16 @@ typedef struct Sm4shWeaponExt {
     u8 unlisted;                  // the probe does not list it (Villager's Pocket's release shot: a weapon of the stored one's fighter, owned by him)
     s8 grav;                      // caught by Rosalina's Gravitational Pull (its orbit's way: 1 counter-clockwise, -1 clockwise; 0 a Pocket's catch):
                                   // caught_from holds the orbit's angle (radians) and radius
+    u8 vis_mesh;                  // VisibilityModule 0x2711 (0, mesh): the one of its model's VIS meshes shown, + 1 (0: the model's own); presentation
+                                  // only (Duck Hunt's Wild Gunman: his kind's sprite, sm4sh_art_dhj.c)
+    f32 spin;                     // its turn in the screen's plane so far (degrees): Duck Hunt's can's spin energy (energy 1) summed a tick; presentation
+    f32 tree_base[2];             // Villager's felled tree: where it stood (its fall's place is its clip's TreeN translation added to it)
+    s8 tree_fall;                 // and the fall's motion (12 TreeCutR, 16 TreeCutL; 0 standing)
+    // Olimar's Pikmin (sm4sh_pikmin.c): its place at the end of each of the last ticks (a ring by tick: the one behind it trails it 4 ticks late),
+    // and its air follow (1 on the trail behind the one in front, 2 coming down to its place when Olimar has landed; claim sm4sh.pikmin.air-trail)
+    f32 pk_hx[S4PIK_TRAIL], pk_hy[S4PIK_TRAIL];
+    u8 pk_air;                    // (3: fell off an edge on its own)
+    u8 pk_jumped;                 // and that fall's jump back up was used
 } Sm4shWeaponExt;
 
 _Static_assert(sizeof(Sm4shWeaponExt) <= sizeof(((Entity *)0)->game_ext), "Sm4shWeaponExt too big for Entity.game_ext");
@@ -264,6 +316,9 @@ bool sm4sh_weapon_script(World *w, Entity *e, u32 op, u32 opcode, const u32 *arg
 // An anchored limb of `owner` (Sm4shWeaponDef.limb): its motion and frame as the owner sets them (ACMD Set_Anchored_Article_Action,
 // SET_FRAME_ARTICLE; MSC ArticleModule 0x2715, 0x2720). False when the article isn't a live limb.
 bool sm4sh_limb_motion(World *w, Entity *owner, s32 article, s32 motion);
+// The same with the motion's game script a frame behind it (lag: set from a special status's scripts, as a weapon's motion: Corrin's Dragon Lunge
+// spear, its stab's boxes at the record's frames 3 / 9, not the script's 2 / 8; claim sm4sh.kamui.lance-stick)
+bool sm4sh_limb_motion_ex(World *w, Entity *owner, s32 article, s32 motion, bool lag);
 bool sm4sh_limb_frame(World *w, Entity *owner, s32 article, f32 frame);
 // A weapon kind that is an anchored limb (sm4sh_match.c kLimbArticles): the sim makes it, the entrance's included.
 bool sm4sh_limb_kind(s32 kind);
@@ -294,6 +349,7 @@ bool sm4sh_art_rocket_shoot(World *w, Entity *owner, s32 article);
 // of 0x158, the weapon goes and his int 0x89 holds the stored kind).
 void sm4sh_pocket_exec(World *w, Entity *v);
 bool sm4sh_pocket_pulled(World *w, const Entity *v);
+void sm4sh_pocket_store_begin(World *w, Entity *v);
 bool sm4sh_pocket_store(World *w, Entity *v);
 bool sm4sh_pocket_release(World *w, Entity *v);   // 0x3ED (0): the stored weapon flies again as his (claim sm4sh.murabito.pocket-release)
 // ArticleModule 0x2719 on an article the game lets go on the call's tick (the Leaf Shield): its shoot at once; false for the others.
@@ -304,6 +360,7 @@ void sm4sh_blade_shoot(World *w, Entity *owner, s32 article);
 // speed; false when the owner holds none.
 bool sm4sh_weapon_release_held(World *w, Entity *owner, s32 article);
 bool sm4sh_art_alive(World *w, const Entity *owner, s32 article);
+bool sm4sh_art_held_alive(World *w, const Entity *owner, s32 article);   // one of them not yet let go (Yoshi's egg's is_exist)
 u32 sm4sh_art_count(World *w, const Entity *owner, s32 article);   // how many live ported articles of that number `owner` has (ArticleModule 0x20 1)
 bool sm4sh_art_remove(World *w, Entity *owner, s32 article);       // takes a ported article away (ArticleModule 0x2711); true when one went
 bool sm4sh_art_take(World *w, Entity *owner, s32 article);         // takes any ported article of that number away (Villager's seed: ArticleModule 0x2712)
@@ -317,6 +374,7 @@ void sm4sh_artv_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDe
 // The owner's detonate (ArticleModule 0x2719) of its PK Flash / PK Freeze, after the article's step of the tick: it stops for its burst.
 void sm4sh_artv_detonate(World *w, Entity *owner, s32 article);
 bool sm4sh_artv_move(World *w, Entity *e, const Sm4shWeaponDef *d);
+void sm4sh_artv_after_main(World *w, Entity *e, const Sm4shWeaponDef *d);
 // The kinetic type its status asks for (init_settings, change_kinetic), and the x speed the probe reads of it (Wario's bike: 0 at its idle speed).
 void sm4sh_artv_kinetic(World *w, Entity *e, const Sm4shWeaponDef *d, s32 kin);
 f32 sm4sh_artv_trace_vx(const World *w, const Entity *e);
@@ -337,12 +395,20 @@ bool sm4sh_artl_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
 bool sm4sh_arts_is(const Sm4shWeaponDef *d);
 void sm4sh_arts_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDef *d);
 void sm4sh_arts_shoot(World *w, Entity *e, const Sm4shWeaponDef *d);
+void sm4sh_arts_charge(World *w, const Entity *owner, u32 ratio_bits);   // Samus's hold's charge ratio onto her held Charge Shot (sys 0x21 0x3E8)
 bool sm4sh_arts_held(World *w, const Entity *owner, s32 article);   // a held Charge Shot of that article number (its SHOOT_EXIST_ARTICLE)
 void sm4sh_arts_kinetic(World *w, Entity *e, const Sm4shWeaponDef *d, s32 kin);
 bool sm4sh_arts_move(World *w, Entity *e, const Sm4shWeaponDef *d);
 bool sm4sh_arts_contact(World *w, Entity *e, const Sm4shWeaponDef *d);
 void sm4sh_arts_after_main(World *w, Entity *e, const Sm4shWeaponDef *d);
+void sm4sh_arts_lerp(Entity *e, f32 c);   // a two-box ATK_LERP(0, 1) blended by c into box 0 (the Charge Shot's, the Shadow Ball's)
 bool sm4sh_arts_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
+// Greninja's Water Shuriken (sm4sh_art_samus.c, R8-S4-GRENINJA): his 0x21 0x3F3 starts the held one's charge (status 1); the shoot's status by
+// the charge (2, or 4 at the full charge); the game script's ATK_LERP(a, b) blends its two boxes by the charge (true when handled)
+void sm4sh_arts_gshuriken_charge(World *w, Entity *owner);
+void sm4sh_art_status_now(World *w, Entity *e, s32 status);   // (sm4sh_weapon.c: the change and its main, at once)
+s32 sm4sh_arts_shoot_status(const Entity *e, const Sm4shWeaponDef *d);
+bool sm4sh_arts_gs_lerp(Entity *e, const Sm4shWeaponDef *d, u32 a, u32 b);
 // Duck Hunt's, Bowser Jr.'s, Pac-Man's and Villager's articles (sm4sh_art_dhj.c, PT-S4-DHJRPACVILL), through the hooks above and these: whether the def
 // is one, its set-up once made, its kinetic type and flight, its stage touches and its hits (true when handled), and the natives its MSC calls.
 bool sm4sh_artd_is(const Sm4shWeaponDef *d);
@@ -361,6 +427,14 @@ void sm4sh_ride_act(World *w, Entity *e);
 void sm4sh_ride_move(World *w, Entity *e);
 void sm4sh_ride_collide(World *w, Entity *e);
 bool sm4sh_ride_status(World *w, Entity *owner, s32 article, s32 status);   // (false: not one of them)
+bool sm4sh_ride_shoot(World *w, Entity *owner, s32 article);   // ArticleModule 0x2719 on the balloons (false: not one of them)
+// An article fighters' boxes hit (sm4sh_hit.c article_target_detect; claim sm4sh.hit.article-target): its damage shape while it takes hits (a capsule
+// a .. b of radius r), and its hit callback for box hbi of atk (false: the box passes it by)
+bool sm4sh_art_target_shape(const World *w, const Entity *e, Vec3 *a, Vec3 *b, f32 *r);
+bool sm4sh_art_target_hit(World *w, Entity *e, Entity *atk, u32 hbi);
+// Villager's felled tree once it has bounded (its bound, then lying): the fall's motion and frame it is posed at, and the trunk's turn since
+// (radians; sm4sh_art_dhj.c). The fall itself plays its own motion, mirrored, its trunk's travel in its place (claim sm4sh.murabito.tree-fall)
+bool sm4sh_art_tree_pose(const World *w, const Entity *e, s32 *clip_motion, f32 *frame, f32 *turn);
 void sm4sh_ride_owner_status(World *w, Entity *owner, s32 to);
 // The articles of task R6-S4-ARTS (sm4sh_art_more.c), reached through the sm4sh_artd_* hooks (which forward to these) and the first status of one made
 bool sm4sh_artm_is(const Sm4shWeaponDef *d);
@@ -374,9 +448,14 @@ bool sm4sh_artm_resolve(World *w, Entity *e, const Sm4shWeaponDef *d);
 bool sm4sh_artm_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret);
 bool sm4sh_artm_made_is(const Sm4shWeaponDef *d);
 void sm4sh_artm_made(World *w, Entity *e, const Sm4shWeaponDef *d);
+// Mario's F.L.U.D.D. (sm4sh_art_more.c pw_*): his SpecialLwShoot's init asks the pump into its shooting status (ArticleModule 0x2713 (2, 1)): the shots
+// begin; every tick after his main the pump's own work runs (the nozzle's aim, a shot of water every span)
+void sm4sh_artm_pump_start(World *w, Entity *owner);
+void sm4sh_artm_pump_step(World *w, Entity *owner);
 extern const struct PieceRules kSm4shPieceRules;   // (the runtime pieces' rules: Pac-Man's hydrant's floor, sm4sh_art_more.c)
 // Duck Hunt's neutral special press while his can is out shoots the can and is no special (true: the press is taken; claim sm4sh.duckhunt.can-shot)
 bool sm4sh_artd_can_press(World *w, Entity *owner);
+bool sm4sh_artd_clay_side_press(World *w, Entity *owner);   // (a side special press with his clay out shoots it and starts no special)
 // The fighter game script's unk_0A7BF1D4(article, n) (Villager's air attacks' slingshot, his forward smash's bowling ball): the article made, true when it
 // is one of sm4sh_art_dhj.c's; and the commands of such an article's own game script on its own articles (the slingshot's GENERATE_ARTICLE(0) and
 // Set_ExAnchored_Article_Action(0, 2) on its shot), true when handled.
@@ -389,6 +468,7 @@ bool sm4sh_artd_mii(const Sm4shWeaponDef *d);   // (the Mii Swordfighter's Shuri
 void sm4sh_artd_mii_made(World *w, Entity *e, const Sm4shWeaponDef *d);
 u8 sm4sh_weapon_stage_touch(World *w, const Entity *e);   // the stage lines its move crossed this tick (1 a floor, 2 / 4 a wall, 8 a ceiling)
 bool sm4sh_artd_esa_owner(World *w, Entity *owner, u32 sel, u32 *ret);
+bool sm4sh_spring_catch(World *w, Entity *f);       // a falling fighter caught by Sonic's standing spring: status 0xCA (sm4sh_weapon.c)
 bool sm4sh_artd_tramp_touch(World *w, Entity *e);   // Pac-Man's fall onto his trampoline: the bounce or the break (sm4sh_art_dhj.c)
 void sm4sh_artd_tramp_ride(World *w, Entity *e);    // his place on it while it bounces or breaks under him
 void sm4sh_artd_esa_made(World *w, Entity *e);   // its made tick's place, after his move   // Pac-Man's own calls on his Power Pellet (sys 0x21 0x3EC / 0x3EE)
@@ -399,13 +479,29 @@ void sm4sh_artk_cloud_generate(World *w, Entity *owner, s32 def);
 void sm4sh_artk_act(World *w, Entity *e);
 void sm4sh_artk_move(World *w, Entity *e);
 void sm4sh_artk_collide(World *w, Entity *e);
+void sm4sh_artk_jolt_generate(World *w, Entity *owner, s32 def, CharId chr);
+void sm4sh_artk_jolt_base(const Entity *e, Mat43 *base);   // (the ground ball's frame on its surface: sm4sh_weapon.c limb_place)
+// A ported article's own joint `joint` (2000 + k) at its motion's frame `frame`, posed as its boxes are (limb_place): false without its skeleton
+bool sm4sh_weapon_own_joint(World *w, Entity *e, s32 joint, f32 frame, Vec2 *out);
+// The first crossing of a step a -> b with the stage's lines of every kind moved `off` out along their normals (toward a): the crossing and the
+// line's unit normal there
+bool sm4sh_weapon_offset_cross(World *w, Vec2 a, Vec2 b, f32 off, Vec2 *hit, Vec2 *n);
 // Robin's spent tome or sword thrown away (sm4sh_art_robin.c; claim sm4sh.reflet.discard-item): made as his throw-away status begins (`bit`: the
 // queue's lowest, 0 .. 6 a tome, 7 the sword); its phases are called from sm4sh_weapon.c.
 bool sm4sh_artr_is(const Sm4shWeaponDef *d);
+// R.O.B.'s Gyro (sm4sh_art_gyro.c; claim sm4sh.robot.gyro-shot): made by his fire (0x15F) as its script's flag 0x2100000E goes on; one at a time
+bool sm4sh_artg_is(const Sm4shWeaponDef *d);
+bool sm4sh_artg_out(const World *w, const Entity *owner);
+void sm4sh_artg_fire_tick(World *w, Entity *owner);
+void sm4sh_artg_act(World *w, Entity *e);
+void sm4sh_artg_move(World *w, Entity *e);
+void sm4sh_artg_collide(World *w, Entity *e);
+void sm4sh_weapon_box_args(World *w, Entity *e, const f32 *args);   // a Special_Hitbox's 41 script arguments on a weapon
 void sm4sh_artr_discard(World *w, Entity *owner, s32 bit);
 void sm4sh_artr_act(World *w, Entity *e);
 void sm4sh_artr_move(World *w, Entity *e);
 void sm4sh_artr_collide(World *w, Entity *e);
+f32 sm4sh_artr_spin(const World *w, const Entity *e, f32 alpha);   // its drawn tumble once thrown (radians about the camera axis; claim sm4sh.reflet.discard-spin)
 // The captures' articles (sm4sh_art_inhale.c; claims sm4sh.inhale.star-article, sm4sh.yoshi.egg-lay-article): the spat star made as the grabber `g`
 // lets `v` go as the star (its speed along the star's direction on that tick), and Egg Lay's egg made as `v` is laid; each stands on its fighter
 // and goes when that fighter leaves the star / the egg. Their phases are called from sm4sh_weapon.c.
@@ -428,6 +524,10 @@ void sm4sh_weapon_advance(World *w, Entity *e);
 // ArticleModule 0x2728 (7)) puts it in his hand; THROW_ITEM_OFFSET in his item throw's motion throws it; its phases are called from sm4sh_weapon.c.
 void sm4sh_artl_bomb_pull(World *w, Entity *owner, s32 def);
 bool sm4sh_artl_bomb_held(const World *w, const Entity *owner);
+// The bomb as drawn (presentation: models.c and the effects' fuse joint, sm4sh_vfx.c): its size and its roll in the screen's plane (radians, + counter-
+// clockwise) at `alpha` past the tick, the fuse's tip (joint 4) SM4SH_BOMB_FUSE_Y over its place, turned with it. Claims sm4sh.toonlink.bomb-draw, sm4sh.toonlink.bomb-fx.
+void sm4sh_artl_bomb_draw(const World *w, const Entity *e, f32 alpha, f32 *scale, f32 *roll);
+#define SM4SH_BOMB_FUSE_Y 6.0F   // (the fuse's tip in the model, FireAM at rest: HaveN, AllN, StringN and FireAM's binds; the two models' differ by 0.03)
 u32 sm4sh_artl_item_cmd(const Entity *e);   // the item command word an attack with it in hand makes (the item throw's direction: its global 29)
 void sm4sh_artl_bomb_throw(World *w, Entity *owner, f32 dx, f32 dy);
 bool sm4sh_artl_bomb_throw_held(World *w, Entity *owner);   // Throw_Item2: from his hand's place
@@ -449,6 +549,15 @@ void sm4sh_artp_turnip_move(World *w, Entity *e);
 void sm4sh_artp_turnip_collide(World *w, Entity *e);
 void sm4sh_artp_turnip_resolve(World *w, Entity *e);
 f32 sm4sh_artp_turnip_damage(f32 power, f32 vx, f32 vy);   // a thrown turnip's damage by its face's power and its speed
+// Sheik's Burst Grenade (S4ART_SGRENADE, the item kind 139; claims sm4sh.sheik.grenade-*): as Peach's turnip, no MSC. Her side special's MSC makes
+// it (ArticleModule 0x2728 (5)), throws it (ItemModule 7) and pulls it (ArticleModule 0x271A (5)): sm4sh_artsg_sys answers those (true when it did);
+// its phases are called from sm4sh_weapon.c
+bool sm4sh_artsg_sys(World *w, Entity *owner, u32 id, const u32 *a, u32 n, u32 *ret);
+void sm4sh_artsg_act(World *w, Entity *e);
+void sm4sh_artsg_move(World *w, Entity *e);
+void sm4sh_artsg_collide(World *w, Entity *e);
+void sm4sh_artsg_resolve(World *w, Entity *e);
+bool sm4sh_artsg_hidden(const Entity *e);   // (presentation: the explosion shows its effect alone)
 // An item in the fighter's hand (Link's bomb or Peach's turnip): Wait plays WaitItem, an attack throws it (the common item throw 0x8C)
 bool sm4sh_item_held(const World *w, const Entity *owner);
 // The item numbering the probe gives the item module's objects (1000 + n; the Metal Blade's and the bomb's ids)
@@ -479,3 +588,4 @@ void sm4sh_duck_motion(World *w, Entity *fighter, s32 motion);   // the duck's m
 void sm4sh_duck_shot(World *w, Entity *fighter, Vec3 at, bool fire);   // its shot's box at that place for this tick's hits (fire), else hitting nothing
 u8 sm4sh_duck_box_life(const World *w, const Entity *fighter, s32 motion);   // a new box's life in ticks (0: an ordinary box)
 f32 sm4sh_duck_box_dy(s32 motion, u32 hb_id);   // how far the duck's animation lifts a smash box above the script's height (the forward smash's, measured)
+bool sm4sh_duck_box_new(const World *w, const Entity *fighter, Vec3 *out);   // a smash box made this tick, unplaced: where it will stand (presentation)

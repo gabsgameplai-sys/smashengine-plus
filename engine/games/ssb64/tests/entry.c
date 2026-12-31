@@ -8,8 +8,11 @@
 //     model until the frame their effect has brought it (Clip.game_flags: 25, 25, 60, 60, 20, 61);
 //   - with the countdown on, two fighters of every kind pair begin in the Entry status, begin their Appear statuses on the
 //     focus thread's schedule (the focus variant drawn by rng_gameplay: ticks 112 / 134, 195 / 210 or 150 / 210, whichever it
-//     drew, a step apart), are not controllable, invisible or ghosts in Entry, and stand in Wait, at their spawn point,
+//     drew, a step apart, with World.countdown_own as ssb64sim --entry sets it; else the trimmed one, 0 and 22 / 15 / 30 later,
+//     GO at 240: divergence ssb64.start.short-countdown), are not controllable, invisible or ghosts in Entry, and stand in Wait, at their spawn point,
 //     facing as they were placed, when the entrance ends (before GO);
+//   - the stock rules take no stock from a fighter during its entrance: Captain Falcon's Appear motion starts 4500 units
+//     below and left of its spawn point, outside every stage's blast lines;
 //   - the traces' own tick-by-tick comparison is tests/ssb64/entry_*.txt through tools/suite.sh.
 #include <stdio.h>
 #include <stdlib.h>
@@ -56,7 +59,7 @@ static void check_clips(const MatchAssets *a, s32 chr, s32 kind)
     CHECK(n == (kind == 11 ? 5 : kind == 7 ? 4 : 2), "kind %d: %d Appear statuses", (int)kind, (int)n);
 }
 
-static void run_pair(const char *rom_err, s32 ka, s32 kb)
+static void run_pair(const char *rom_err, s32 ka, s32 kb, bool own)
 {
     (void)rom_err;
     MatchAssets *a = malloc(sizeof *a);
@@ -87,6 +90,8 @@ static void run_pair(const char *rom_err, s32 ka, s32 kb)
         if (ent[p] < 0) return;
         spawn[p] = w->entities[ent[p]].posture.pos, face[p] = w->entities[ent[p]].posture.facing;
     }
+    sim_rules_enable(&sim, 3);   // (the stock rules' own blast lines run during the entrance too)
+    w->countdown_own = own;   // (the game's own schedule, as ssb64sim --entry runs it; else the trimmed one)
     sim_countdown_enable(&sim);
     const u32 base = w->tick;   // (the entrance's tick 0)
     s32 appear[2] = { -1, -1 }, wait[2] = { -1, -1 };
@@ -111,11 +116,17 @@ static void run_pair(const char *rom_err, s32 ka, s32 kb)
           appear[0], appear[1], wait[0], wait[1]);
     if (appear[0] >= 0 && appear[1] >= 0) {
         s32 d = appear[1] - appear[0];
-        s32 f = appear[0];   // 112 (22 apart), 195 (15 apart) or 150 (60 apart)
-        CHECK((f == 112 && d == 22) || (f == 195 && d == 15) || (f == 150 && d == 60), "Appear at %d and %d: not a focus variant's schedule",
-              appear[0], appear[1]);
+        s32 f = appear[0];   // own: 112 (22 apart), 195 (15 apart) or 150 (60 apart); trimmed: 0, then 22 / 15 / 30 apart
+        if (own)
+            CHECK((f == 112 && d == 22) || (f == 195 && d == 15) || (f == 150 && d == 60), "Appear at %d and %d: not a focus variant's schedule",
+                  appear[0], appear[1]);
+        else
+            CHECK(f == 0 && (d == 22 || d == 15 || d == 30), "Appear at %d and %d: not a trimmed focus variant's schedule", appear[0], appear[1]);
     }
-    CHECK(wait[0] < 390 && wait[1] < 390, "the entrance ends at %d / %d, after GO (390)", wait[0], wait[1]);
+    for (int p = 0; p < 2; p++) CHECK(w->rules.stocks[p] == 3 && w->rules.kos[p] == 0, "port %d: kind %d lost a stock in its entrance (stocks %d)", p, (int)(p ? kb : ka), (int)w->rules.stocks[p]);
+    const s32 go = (s32)w->go_tick;   // (own: 390; ours: 240, divergence ssb64.start.short-countdown)
+    CHECK(go == (own ? 390 : 240), "GO at %d", go);
+    CHECK(wait[0] < go && wait[1] < go, "the entrance ends at %d / %d, after GO (%d)", wait[0], wait[1], go);
 }
 
 int main(int argc, char **argv)
@@ -127,11 +138,11 @@ int main(int argc, char **argv)
         return 0;
     }
     static const s32 kPairs[6][2] = { { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 }, { 8, 9 }, { 10, 11 } };
-    for (int i = 0; i < 6; i++) run_pair(rom, kPairs[i][0], kPairs[i][1]);
+    for (int i = 0; i < 6; i++) run_pair(rom, kPairs[i][0], kPairs[i][1], true), run_pair(rom, kPairs[i][0], kPairs[i][1], false);
     if (s_fail) {
         printf("%d failures\n", s_fail);
         return 1;
     }
-    printf("ok: the Appear motions of all 12 fighters parse and 6 pairs enter and end in Wait\n");
+    printf("ok: the Appear motions of all 12 fighters parse and 6 pairs enter and end in Wait (the game's own schedule and the trimmed one)\n");
     return 0;
 }

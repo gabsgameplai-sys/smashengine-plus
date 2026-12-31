@@ -36,15 +36,17 @@ and resized to the game's frame.
 | game | frames | tick of a frame | camera |
 |---|---|---|---|
 | ultimate | Eden `run_probe.py --headless --gpu --shots DIR --shot-ticks A-B` (each tick held while the screen is saved) | trace tick T is `shot_<T+1>.png` | draw log `EDEN_DRAWLOG_CAM=1`: the camera block of the frame whose scene clock reads T |
-| sm4sh | Cemu's draw log (the probe's `shottrigger=PATH@T`): `frame_<k>.ppm` + `draws_<k>.txt` | the frame's uniforms searched for the trace's fighter and item (x, y) pairs; the longest rising run is kept | the view-projection in the vertex uniform blocks |
+| sm4sh | Cemu's draw log (the probe's `shottrigger=PATH@T`): `frame_<k>.ppm` + `draws_<k>.txt` | the newest tick the probe stamped (`PATH.ticks`, wall clock) before the frame's `draws_<k>.txt` was closed, less the GPU's lag of 3 ticks; a frame whose uniforms hold the trace's fighter and item (x, y) pairs of one tick only takes that tick (and corrects the lag) | the view-projection in the vertex uniform blocks |
 | melee | Dolphin `run_probe.py --frames` (each XFB copy paired with the tick whose logic drew it) | exact | the trace's `camera` (eye, interest, fov); aspect 1.2173333 into 640x480 |
 | brawl | Dolphin `run_probe.py --frames` | the probe's `tick_<T+3>` is state T (`BRAWL_FRAME_LAG`) | `BRAWL_PROBE_CAM=1`'s gfCamera words (eye, target, fovy, aspect: 16:9 squeezed into 640x480) |
-| ssb64 | not supported (the emulator's frames need a window) | | `tools/ssb64fx_compare.sh` draws ours alone with the trace's camera (`ssb64fxshot`) |
+| ssb64 | mupen64plus `m64probe --mute --offscreen --frames` (no window), cropped to the game's viewport (300x220 of 320x240); `SIDEBYSIDE_N64_SCALE=3` captures at 1920x1440 (`--frames-size`) | exact (the probe pairs each presented frame with its tick) | the trace's `camera` (eye, interest, fov) at its `x.ssb64.aspect` |
 
 Smash 4: `SM_SIDEBYSIDE_HIDDEN=1` launches Cemu hidden (the draw log still records). Only the ticks the draw log holds are
-matched. A scene where nothing moves (both fighters standing, an effect on the spot) places one frame only: record it in the
-air or with a moving item. Cemu drops frames when the machine is loaded: a tick with no frame of its own takes the nearest one
-and is labelled `game t=~N`.
+matched. Frames are placed by time, so a still scene (both fighters standing, an effect on the spot) places as well as a
+moving one (before R3-MISC the placing by positions alone put every frame of such a scene on one picture). Under load Cemu runs
+two game ticks in some TV frames (about 1.3 ticks a frame): a tick with no frame of its own takes the nearest one. Frames placed
+by time alone are labelled `game t=~N` (within about a tick: on sp_luigi_n_tap the Fireball's front edge in the game's frames
+scatters by +-2 ticks around ours, with no drift). A cache made before the probe stamped its ticks places by positions as before.
 
 **Cache.** Game frames and cameras go to `$SM_CACHE_DIR/sidebyside/<game>/<scenario>/` (`game_<T>.png`, `cam.txt`,
 `meta.json`); a second call for cached ticks runs no emulator. They are pictures of the user's game: never in the repo.

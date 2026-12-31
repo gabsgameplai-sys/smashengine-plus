@@ -344,6 +344,13 @@ reason = "presentation only (DESIGN §1.1)"
 scenarios = []
 
 [[divergence]]
+id = "ssb64.start.short-countdown"
+behaviour = "The match start takes 6.5 s to GO: the fighters are made in the hidden Entry status, ifCommonEntryAllThread sleeps 90 frames, the focus thread gives each its Appear status after its own sleeps (variant 0: 22 before the first when fewer than three play and 22 between; variant 1: 90 + 15 and 15; variant 2: 60 and 60), and ifCommonCountdownThread slides the traffic light in for 60 frames, waits 60, and counts \"Three\" at 210, \"Two\" 270, \"One\" 330 and GO (control) at 390 (ref: ssb64 src/if/ifcommon.c:ifCommonEntryAllThread, ifCommonEntryFocusThread, ifCommonCountdownThread)."
+ours = "In live play GO comes at 240: the light slides in from tick 0, \"Three\" at 60, \"Two\" 120, \"One\" 180 (sm_start.c), and each fighter's Appear begins with no sleep before the first (tick 0) and 22 / 15 / 30 ticks between fighters (variant 2's 60 halved; its camera still zooms on each 30 ticks after its Appear), so four fighters stand by tick 211 (ssb64_entry.c). The Appear motions play whole (they have no idle frames: research/entrances.md \"The match start's timing\"). In every match with an SSB64 stage or fighter, SSB64 alone too. In a mixed match every fighter enters at once (no focus steps), and on a stage whose GO comes sooner than the Appear's 120 ticks (Melee's 85) its first frames are pre-rolled before the match is shown (the 25-61 hidden frames while the effect brings the fighter, then a few of the visible ones). The trace harness keeps the game's own (World.countdown_own, ssb64sim --entry), so tests/ssb64/entry_*.txt still compare tick by tick."
+reason = "the player's call (2026-12-29): the other games reach GO in 1.4-3.8 s and an SSB64 fighter came in long after the others could move in a mixed match; few players will mind the shorter wait for accuracy"
+scenarios = []
+
+[[divergence]]
 id = "ssb64.entry.camera"
 behaviour = "During the entrances the camera follows each fighter (nFTCameraModeEntry), and with focus variant 2 zooms in on each fighter in turn (gmCameraSetStatusPlayerZoom at the fighter's closeup_camera_zoom) before going back to the default."
 ours = "Variant 2's zoom is reproduced in the app's generic framing camera (entrycam.c, claim ssb64.entry.camera): a box around each fighter + its cam_offset_y, its closeup_camera_zoom at 28 degrees, approached 10 % a tick, on the schedule's ticks; the camera's eye, pitch and fov curve are not the game's (the generic camera looks straight on), and the default camera between and after is ours."
@@ -476,3 +483,12 @@ behaviour = "SSB64's YoshiEgg lasts about three times the other games' eggs (its
 ours = "Kept: an SSB64 fighter laid by another game's Yoshi is free after its own game's egg (about 260 ticks unmashed), and another game's fighter laid by SSB64's Yoshi after its own (80 to 90 in Smash 4 and Ultimate). The hit check lists these rows as known."
 reason = "the victim's own game's rule (crossgame.md §2): the egg is the laid fighter's status"
 scenarios = []
+
+[[divergence]]
+id = "ssb64.fx.dead-explode-onset"
+behaviour = "The KO blast's column (efManagerDeadExplodeMakeEffect) starts with a pale, short burst for a frame, dims, then rises to its full height and colour; its stars stay faint and mostly at the column's edges."
+ours = "The column rises from its first frame and reaches each stage of it one to two frames before the game's (sidebyside --game ssb64 rebirth_4p_walkoff 548..560: the game's column patch 176/222/241 at 551, 155/195/228 at 552, ours rising steadily and matching the game's 556 at 555; specials_donkey_cargo_walkoff 829..834 the same); the stars are larger and brighter yellow than the game's after the first few frames. The colours by player, the place and the screen flash match."
+reason = "presentation; the cause (the effect's first animation frame or its particles' start) is not found. R5-SND-OLD"
+scenarios = ["rebirth_4p_walkoff", "specials_donkey_cargo_walkoff", "rebirth_metal"]
+status = "open"
+

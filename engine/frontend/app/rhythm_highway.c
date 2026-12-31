@@ -2,6 +2,8 @@
 // rhythm studio preview's highway; at the play layout (k = 1) it draws exactly what timingtest.c drew.
 #include "rhythm_highway.h"
 
+#include "uishape.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -44,68 +46,69 @@ f64 rhw_span(const RhwLayout *L, f64 *ahead)
 
 // The GameCube's own button shapes for the lanes that look alike as boxes (X / Y: white / grey; L / R: two blues): X a bean standing on the
 // right of A, curved round it (concave to the left), Y a bean lying over it (concave downward), L and R the triggers (a flat side toward the
-// middle, the round side out). Filled as triangles (UI_CMD_TRI), the outline in `edge`. (2026-12-05, the player's: "maybe they're X Y L R
-// silhouettes instead of boxes")
-static void note_fan(UiDrawList *dl, f32 x, f32 y, f32 r, f32 a0, f32 a1, s32 n, u32 fill)
+// middle, the round side out). (2026-12-05, the player's: "maybe they're X Y L R silhouettes instead of boxes")
+// Each face is ONE translucent shape (engine/render/uishape.h): watertight triangles that never overlap, its silhouette feathered, a rim a band
+// touching the fill (its colour the rim's over the fill's, ui_over) rather than lines stacked on it. Until 2026-12-28 (RH-OPACITY) the faces
+// were overlapping wedges drawn twice and rings of line segments: fine while opaque, but a fading note (a hit's flash, a miss) and the
+// half-alpha rims and stick gates showed dots at every joint, spokes and seams where the pieces blended twice.
+#define FACE_N 24   // a round face's points (each is two to six draw-list commands: UI_DL_MAX bounds a frame's)
+
+// A round face: the fill out to the rim, the rim (rgba `rim`, drawn over the fill) a band of width lw inside the radius r, feathered outside.
+static void face_disc(UiDrawList *dl, f32 cx, f32 cy, f32 r, u32 fill, u32 rim, f32 lw)
 {
-    // a filled arc from a0 to a1 (radians); each wedge overlaps its neighbours by a third of a step so no seam shows between them
-    const f32 st = (a1 - a0) / (f32)n, ov = st * 0.35F;
-    for (s32 k = 0; k < n; k++) {
-        const f32 t0 = a0 + st * (f32)k - (k ? ov : 0.0F), t1 = a0 + st * (f32)(k + 1) + (k + 1 < n ? ov : 0.0F);
-        uidl_tri(dl, x, y, x + cosf(t0) * r, y + sinf(t0) * r, x + cosf(t1) * r, y + sinf(t1) * r, fill, 0);
-    }
+    f32 in[2 * FACE_N], out[2 * FACE_N];
+    uis_circle(out, FACE_N, cx, cy, r, 0.0F);
+    if (!rim || lw <= 0.0F) { uidl_fan(dl, cx, cy, out, FACE_N, fill, UIS_FEATHER); return; }
+    uis_circle(in, FACE_N, cx, cy, r - lw, 0.0F);
+    uidl_fan(dl, cx, cy, in, FACE_N, fill, 0.0F);
+    uidl_band(dl, in, out, FACE_N, true, ui_over(rim, fill), 0.0F, UIS_FEATHER);
 }
 
 static void note_bean(UiDrawList *dl, f32 cx, f32 cy, f32 h, f32 dir, u32 fill, u32 edge, f32 lw)
 {
-    // an arc band about a centre rm behind the note (dir: the angle the band's middle faces), its ends capped by half circles; its quads
-    // overlap a little (no seams)
+    // an arc band about a centre rm behind the note (dir: the angle the band's middle faces), its ends capped by half circles: one strip from
+    // one cap's tip round to the other's (the inner side's points facing the outer side's), the outer side's rim a band inside it
     const f32 ri = 0.75F * h, ro = 2.15F * h, rm = 0.5F * (ri + ro), cap = 0.5F * (ro - ri), span = 0.6F;
     const f32 ox = cx - cosf(dir) * rm, oy = cy - sinf(dir) * rm;
-    enum { N = 8 };
-    const f32 st = 2.0F * span / (f32)N;
-    for (s32 pass = 0; pass < 2; pass++)   // (twice: the second covers the first's soft triangle edges, which showed as faint seams)
-    for (s32 k = 0; k < N; k++) {
-        const f32 t0 = dir - span + st * ((f32)k - (k ? 0.35F : 0.0F)), t1 = dir - span + st * ((f32)(k + 1) + (k + 1 < N ? 0.35F : 0.0F));
-        const f32 c0 = cosf(t0), s0 = sinf(t0), c1 = cosf(t1), s1 = sinf(t1);
-        uidl_tri(dl, ox + c0 * ri, oy + s0 * ri, ox + c0 * ro, oy + s0 * ro, ox + c1 * ro, oy + s1 * ro, fill, 0);
-        uidl_tri(dl, ox + c0 * (ri - 0.05F * h), oy + s0 * (ri - 0.05F * h), ox + c1 * (ro + 0.05F * h), oy + s1 * (ro + 0.05F * h),
-                 ox + c1 * ri, oy + s1 * ri, fill, 0);
-    }
-    for (s32 e = 0; e < 2; e++) {   // the round ends
-        const f32 t = e ? dir + span : dir - span, ex = ox + cosf(t) * rm, ey = oy + sinf(t) * rm, out = e ? t + 1.5707964F : t - 1.5707964F;
-        note_fan(dl, ex, ey, cap, out - 1.6F, out + 1.6F, 6, fill);
-        note_fan(dl, ex, ey, cap, out - 1.6F, out + 1.6F, 6, fill);
-    }
-    for (s32 k = 0; k < N; k++) {   // (the outer rim, lit)
-        const f32 t0 = dir - span + st * (f32)k, t1 = t0 + st;
-        uidl_line_w(dl, ox + cosf(t0) * ro, oy + sinf(t0) * ro, ox + cosf(t1) * ro, oy + sinf(t1) * ro, edge, lw);
-    }
+    enum { NA = 10, NC = 5, N = NA + 1 + 2 * NC };
+    f32 in[2 * N], mid[2 * N], out[2 * N];
+    s32 n = 0;
+    for (s32 e = 0; e < 2; e++)
+        for (s32 k = 0; k < (e ? NC : NC + NA + 1); k++) {
+            f32 t, phi = 0.0F;
+            if (!e && k < NC) t = dir - span, phi = 1.5707964F * (f32)(NC - k) / (f32)NC;   // (the first cap, from its tip)
+            else if (!e) t = dir - span + 2.0F * span * (f32)(k - NC) / (f32)NA;         // (the arc)
+            else t = dir + span, phi = 1.5707964F * (f32)(k + 1) / (f32)NC;              // (the second cap, to its tip)
+            const f32 ux = cosf(t), uy = sinf(t), ex = ox + ux * rm, ey = oy + uy * rm;
+            const f32 sg = (!e && k < NC) ? -1.0F : 1.0F, tx = -uy * sg, ty = ux * sg;   // (beyond the end: the tangent outward)
+            const f32 c = cosf(phi), s = sinf(phi);
+            in[2 * n] = ex + cap * (-c * ux + s * tx), in[2 * n + 1] = ey + cap * (-c * uy + s * ty);
+            out[2 * n] = ex + cap * (c * ux + s * tx), out[2 * n + 1] = ey + cap * (c * uy + s * ty);
+            const f32 dx = in[2 * n] - out[2 * n], dy = in[2 * n + 1] - out[2 * n + 1], d = sqrtf(dx * dx + dy * dy);
+            const f32 w = d > 1e-6F ? fminf(0.5F, lw / d) : 0.0F;   // (the rim: lw in from the outer side, at most half the band, to nothing at the tips)
+            mid[2 * n] = out[2 * n] + dx * w, mid[2 * n + 1] = out[2 * n + 1] + dy * w;
+            n++;
+        }
+    uidl_band(dl, in, mid, n, false, fill, UIS_FEATHER, 0.0F);
+    uidl_band(dl, mid, out, n, false, ui_over(edge, fill), 0.0F, UIS_FEATHER);
 }
 
 static void note_trigger(UiDrawList *dl, f32 cx, f32 cy, f32 h, f32 side, u32 fill, u32 edge, f32 lw)
 {
-    // side -1: L (round on the left), +1: R; a 2.6h x 1.8h tab, its inner side flat
+    // side -1: L (round on the left), +1: R; a 2.6h x 1.8h tab, its inner side flat: one polygon (the flat side's corners, the half circle)
     const f32 hh = 0.9F * h, w = 1.3F * h, rc = hh;
     const f32 fx = cx - side * w, rx = cx + side * (w - rc);   // (the flat side's x, the round side's centre)
-    const f32 x0 = side < 0.0F ? rx - 0.05F * h : fx, x1 = side < 0.0F ? fx : rx + 0.05F * h;
-    uidl_rect(dl, x0, cy - hh, x1 - x0, hh * 2.0F, fill);
-    note_fan(dl, rx, cy, rc, side < 0.0F ? 1.5707964F : -1.5707964F, side < 0.0F ? 4.712389F : 1.5707964F, 8, fill);
-    uidl_line_w(dl, x0, cy - hh, x1, cy - hh, edge, lw);
-}
-
-static void note_disc(UiDrawList *dl, f32 x, f32 y, f32 r, u32 fill)
-{
-    note_fan(dl, x, y, r, 0.0F, 6.2831855F, 16, fill);
-    note_fan(dl, x, y, r, 0.0F, 6.2831855F, 16, fill);   // (twice: no seams, as note_bean)
-}
-
-static void note_ring(UiDrawList *dl, f32 x, f32 y, f32 r, s32 n, f32 rot, u32 c, f32 t)
-{
-    for (s32 k = 0; k < n; k++) {
-        const f32 a0 = rot + 6.2831855F * (f32)k / (f32)n, a1 = rot + 6.2831855F * (f32)(k + 1) / (f32)n;
-        uidl_line_w(dl, x + cosf(a0) * r, y + sinf(a0) * r, x + cosf(a1) * r, y + sinf(a1) * r, c, t);
+    enum { NR = 16 };
+    f32 p[2 * (NR + 3)];
+    s32 n = 0;
+    p[2 * n] = fx, p[2 * n + 1] = cy + hh, n++;
+    p[2 * n] = fx, p[2 * n + 1] = cy - hh, n++;
+    for (s32 k = 0; k <= NR; k++) {   // (from the top round the outer side to the bottom)
+        const f32 t = -1.5707964F + 3.1415927F * (f32)k / (f32)NR;
+        p[2 * n] = rx + side * cosf(t) * rc, p[2 * n + 1] = cy + sinf(t) * rc, n++;
     }
+    uidl_fan(dl, 0.5F * (fx + rx), cy, p, n, fill, UIS_FEATHER);
+    uidl_line_w(dl, fminf(fx, rx), cy - hh, fmaxf(fx, rx), cy - hh, edge, lw);   // (the top edge, lit: one line)
 }
 
 // A note's face: the GameCube's own shape for its button, so lanes of like colours still tell apart (2026-12-05, the player's): A a large
@@ -121,36 +124,46 @@ static void draw_note_face(UiDrawList *dl, f32 cx, f32 cy, f32 s, f32 k, const T
     const f32 lw = 0.35F * k;
     u32 ink = dim ? ui_rgba(255, 220, 220, a) : ui_rgba(12, 14, 24, a);
     f32 ts = h * 1.15F;   // (the letter's size)
-    switch (nt->lane) {
-    case TTL_A: note_disc(dl, cx, cy, 1.2F * h, fill); note_ring(dl, cx, cy, 1.2F * h, 16, 0.0F, edge, lw); ts = h * 1.35F; break;
-    case TTL_B: note_disc(dl, cx, cy, 0.95F * h, fill); note_ring(dl, cx, cy, 0.95F * h, 16, 0.0F, edge, lw); ts = h * 1.1F; break;
+    switch (nt->lane) {   // (the rims sit where the old line rings' outer halves ended: radius r + lw / 2)
+    case TTL_A: face_disc(dl, cx, cy, 1.2F * h + 0.5F * lw, fill, edge, lw); ts = h * 1.35F; break;
+    case TTL_B: face_disc(dl, cx, cy, 0.95F * h + 0.5F * lw, fill, edge, lw); ts = h * 1.1F; break;
     case TTL_X: note_bean(dl, cx, cy, h, 0.0F, fill, edge, lw); break;
     case TTL_Y: note_bean(dl, cx, cy, h, -1.5707964F, fill, edge, lw); break;
     case TTL_L: case TTL_R: note_trigger(dl, cx, cy, h, nt->lane == TTL_L ? -1.0F : 1.0F, fill, edge, lw); break;
-    case TTL_DPAD: {   // (a plus: its arms 0.8h wide, 2.4h across; no letter)
+    case TTL_DPAD: {   // (a plus: its arms 0.8h wide, 2.4h across, one polygon; the three top edges lit; no letter)
         const f32 aw = 0.4F * h, al = 1.2F * h;
-        uidl_rect(dl, cx - al, cy - aw, al * 2.0F, aw * 2.0F, fill);
-        uidl_rect(dl, cx - aw, cy - al, aw * 2.0F, al * 2.0F, fill);
+        const f32 p[24] = { cx - aw, cy - al, cx + aw, cy - al, cx + aw, cy - aw, cx + al, cy - aw, cx + al, cy + aw, cx + aw, cy + aw,
+                            cx + aw, cy + al, cx - aw, cy + al, cx - aw, cy + aw, cx - al, cy + aw, cx - al, cy - aw, cx - aw, cy - aw };
+        uidl_fan(dl, cx, cy, p, 12, fill, UIS_FEATHER);
         uidl_line_w(dl, cx - aw, cy - al, cx + aw, cy - al, edge, lw);
         uidl_line_w(dl, cx - al, cy - aw, cx - aw, cy - aw, edge, lw);
         uidl_line_w(dl, cx + aw, cy - aw, cx + al, cy - aw, edge, lw);
         ts = 0.0F;
         break;
     }
-    case TTL_STICK: case TTL_CSTICK: {   // (the gate: an octagon, flats facing the axes; the cap: a circle in it)
-        const f32 gr = 1.25F * h, rot = 0.3926991F;
-        for (s32 pass = 0; pass < 2; pass++)
-            for (s32 q = 0; q < 8; q++) {
-                const f32 a0 = rot + 0.7853982F * (f32)q - 0.02F, a1 = rot + 0.7853982F * (f32)(q + 1) + 0.02F;
-                uidl_tri(dl, cx, cy, cx + cosf(a0) * gr, cy + sinf(a0) * gr, cx + cosf(a1) * gr, cy + sinf(a1) * gr,
-                         ui_rgba(r, g, b, cs ? (u8)(a / 4) : (u8)(a / 2)), 0);
-            }
-        note_ring(dl, cx, cy, gr, 8, rot, cs ? fill : edge, cs ? 0.6F * k : lw);
-        note_disc(dl, cx, cy, 0.8F * h, cs ? ui_rgba(r, g, b, (u8)(a * 3 / 5)) : fill);
+    case TTL_STICK: case TTL_CSTICK: {   // (the gate: an octagon, flats facing the axes, a band round the cap; its outline a ring; the cap: a circle)
+        const f32 gr = 1.25F * h, cr = 0.8F * h, ap = gr * 0.9238795F;   // (the octagon's circumradius, the cap's radius, the octagon's apothem)
+        const f32 rt = cs ? 0.6F * k : lw;   // (the outline's width)
+        const u32 gate = ui_rgba(r, g, b, cs ? (u8)(a / 4) : (u8)(a / 2)), line = cs ? fill : edge, capc = cs ? ui_rgba(r, g, b, (u8)(a * 3 / 5)) : fill;
+        f32 cap[2 * FACE_N], g0[2 * FACE_N], g1[2 * FACE_N];
+        f32 cap1[2 * FACE_N];   // (the cap's edge blends into the gate across the fringe: cap | fringe | gate)
+        uis_circle(cap, FACE_N, cx, cy, cr - 0.5F * UIS_FEATHER, 0.0F);
+        uis_circle(cap1, FACE_N, cx, cy, cr + 0.5F * UIS_FEATHER, 0.0F);
+        for (s32 q = 0; q < FACE_N; q++) {   // (the octagon at the circle's angles, and outset by the outline's width: g0 | g1)
+            const f32 t = 6.2831855F * (f32)q / (f32)FACE_N, rel = fmodf(t + 0.3926991F, 0.7853982F) - 0.3926991F;   // (its angle off the nearest flat's middle)
+            const f32 c = cosf(t), sn = sinf(t), cr0 = cosf(rel);
+            const f32 r0 = (ap - 0.5F * rt) / cr0, r1 = (ap + 0.5F * rt) / cr0;
+            g0[2 * q] = cx + c * r0, g0[2 * q + 1] = cy + sn * r0;
+            g1[2 * q] = cx + c * r1, g1[2 * q + 1] = cy + sn * r1;
+        }
+        uis_fringe2(dl, cap, cap1, FACE_N, true, capc, gate);
+        uidl_fan(dl, cx, cy, cap, FACE_N, capc, 0.0F);
+        uidl_band(dl, cap1, g0, FACE_N, true, gate, 0.0F, 0.0F);
+        uidl_band(dl, g0, g1, FACE_N, true, line, 0.0F, UIS_FEATHER);   // (the outline: beside the gate, not over it)
         if (cs) ink = ui_rgba(255, 255, 255, a);
         break;
     }
-    default:   // Z: a box
+    default:   // Z: a box (its border outside it, four rects that don't overlap)
         uidl_rect(dl, cx - h, cy - h, h * 2.0F, h * 2.0F, fill);
         uidl_border_w(dl, cx - h, cy - h, h * 2.0F, h * 2.0F, edge, 0.4F * k);
         break;
@@ -160,15 +173,21 @@ static void draw_note_face(UiDrawList *dl, f32 cx, f32 cy, f32 s, f32 k, const T
         const bool pos = hz ? (nt->dirs & TT_DIR_R) != 0 : (nt->dirs & TT_DIR_D) != 0, neg = hz ? (nt->dirs & TT_DIR_L) != 0 : (nt->dirs & TT_DIR_U) != 0;
         const f32 ax = hz ? 1.0F : 0.0F, ay = hz ? 0.0F : 1.0F, px = -ay, py = ax, L = h * 0.7F;   // (the head's tip L out; its half-width 0.72 L)
         const bool both = pos && neg;
-        const f32 vx = pos ? ax : -ax, vy = pos ? ay : -ay;
-        const f32 back = both ? 0.1F : 1.0F;   // (a single arrow's stem runs back L; a double one's heads meet the stem in the middle)
-        uidl_line_w(dl, cx - vx * L * back, cy - vy * L * back, cx + vx * L * 0.1F, cy + vy * L * 0.1F, ink, h * 0.3F);
-        for (s32 q = 0; q < (both ? 2 : 1); q++) {
-            const f32 sx = q ? -vx : vx, sy = q ? -vy : vy;
-            uidl_tri(dl, cx + sx * L, cy + sy * L, cx - sx * L * 0.1F * (both ? -1.0F : 1.0F) + px * L * 0.72F, cy - sy * L * 0.1F * (both ? -1.0F : 1.0F) + py * L * 0.72F,
-                     cx - sx * L * 0.1F * (both ? -1.0F : 1.0F) - px * L * 0.72F, cy - sy * L * 0.1F * (both ? -1.0F : 1.0F) - py * L * 0.72F, ink, ink);
+        const f32 vx = pos ? ax : -ax, vy = pos ? ay : -ay, sw = h * 0.15F;
+        // One polygon, so a faded arrow has no darker joint: a single arrow's stem runs back L from the head's base (0.1 L behind the
+        // middle); a double arrow is two heads base to base on a short stem.
+        const f32 hb = both ? 0.15F * L : -0.1F * L;   // (the head's base along the axis)
+        f32 p[2 * 10];
+        s32 n = 0;
+#define PT(u, w) (p[2 * n] = cx + vx * (u) + px * (w), p[2 * n + 1] = cy + vy * (u) + py * (w), n++)
+        if (both) {
+            PT(L, 0.0F), PT(hb, 0.72F * L), PT(hb, sw), PT(-hb, sw), PT(-hb, 0.72F * L), PT(-L, 0.0F), PT(-hb, -0.72F * L), PT(-hb, -sw), PT(hb, -sw), PT(hb, -0.72F * L);
+        } else {
+            PT(L, 0.0F), PT(hb, 0.72F * L), PT(hb, sw), PT(-L, sw), PT(-L, -sw), PT(hb, -sw), PT(hb, -0.72F * L);
         }
-        if (both) uidl_line_w(dl, cx - vx * L * 0.15F, cy - vy * L * 0.15F, cx + vx * L * 0.15F, cy + vy * L * 0.15F, ink, h * 0.3F);
+#undef PT
+        const f32 fc = both ? 0.0F : hb + 0.05F * L;   // (the fan's centre: every point of the outline in sight, none of its edges through it)
+        uidl_fan(dl, cx + vx * fc, cy + vy * fc, p, n, ink, UIS_FEATHER);
         if (cs) ftext(dl, UI_FACE_TITLE, cx - 1.25F * h + 0.3F * k, cy - 1.25F * h, 2.0F * s * k, ink, "C");
         return;
     }
@@ -245,12 +264,23 @@ void rhw_draw(UiDrawList *dl, const RhwLayout *L, const RhwView *views, s32 nvie
         u8 a = held ? 235 : bad ? 120 : 130;
         if (hd->state == TT_HOLD_DONE || hd->state == TT_HOLD_AUTO) a = (u8)(200 - (now - hd->rel_at) * 15);
         const f32 th = (held ? 2.6F : 1.9F) * k;
-        if (bad) uidl_rect(dl, x0, y - th * 0.5F, x1 - x0, th, ui_rgba(140, 80, 85, a));
-        else {
-            if (held) uidl_rect(dl, x0, y - th * 0.5F - 0.7F * k, x1 - x0, th + 1.4F * k, ui_rgba(r, g, b, 60));   // (lit: a glow round it)
-            uidl_rect(dl, x0, y - th * 0.5F, x1 - x0, th, ui_rgba(held ? (u8)((r + 255) / 2) : r, held ? (u8)((g + 255) / 2) : g, held ? (u8)((b + 255) / 2) : b, a));
+        // (the tail, its glow and its end mark side by side, none over another: a translucent tail has no darker band where they met)
+        const bool cap = x1 < X1 - 2.0F * k;
+        const f32 xe = cap ? x1 - 0.5F * k : x1;
+        const u32 tc = bad ? ui_rgba(140, 80, 85, a) : ui_rgba(r, g, b, a);
+        if (xe > x0) {
+            if (bad) uidl_rect(dl, x0, y - th * 0.5F, xe - x0, th, tc);
+            else {
+                const u32 lit = ui_rgba(held ? (u8)((r + 255) / 2) : r, held ? (u8)((g + 255) / 2) : g, held ? (u8)((b + 255) / 2) : b, a);
+                if (held) {   // (lit: a glow round it, above and below the tail; the tail as it looks over the glow)
+                    const u32 glow = ui_rgba(r, g, b, 60);
+                    uidl_rect(dl, x0, y - th * 0.5F - 0.7F * k, xe - x0, 0.7F * k, glow);
+                    uidl_rect(dl, x0, y + th * 0.5F, xe - x0, 0.7F * k, glow);
+                    uidl_rect(dl, x0, y - th * 0.5F, xe - x0, th, ui_over(lit, glow));
+                } else uidl_rect(dl, x0, y - th * 0.5F, xe - x0, th, lit);
+            }
         }
-        if (x1 < X1 - 2.0F * k) uidl_rect(dl, x1 - 0.5F * k, y - HW_BOX * k * 0.8F, 1.0F * k, HW_BOX * k * 1.6F, bad ? ui_rgba(140, 80, 85, a) : ui_rgba(r, g, b, a));   // its end
+        if (cap) uidl_rect(dl, x1 - 0.5F * k, y - HW_BOX * k * 0.8F, 1.0F * k, HW_BOX * k * 1.6F, tc);   // its end
     }
     uidl_rect(dl, HIT - 0.6F * k, Y0 - 1.0F * k, 1.2F * k, h + 2.0F * k, ui_rgba(255, 255, 255, 230));   // the hit line
     for (s32 i = 0; i < n; i++) {
@@ -280,8 +310,12 @@ void rhw_draw(UiDrawList *dl, const RhwLayout *L, const RhwView *views, s32 nvie
             const f32 grow = 1.0F + (f32)age * 0.09F;
             const u8 a = (u8)(255 - age * 13);
             draw_note_face(dl, HIT, y, grow, k, nt, kJudgeCol[vn->judgment][0], kJudgeCol[vn->judgment][1], kJudgeCol[vn->judgment][2], a, false);
-            if (nview > 1 && views[v].ring)   // (whose hit: a ring in the player's colour, wider for each port after the first)
-                note_ring(dl, HIT, y, HW_BOX * k * (1.45F + 0.3F * (f32)v) * grow, 16, 0.0F, (views[v].ring & 0x00FFFFFFu) | ((u32)a << 24), 0.5F * k);
+            if (nview > 1 && views[v].ring) {   // (whose hit: a ring in the player's colour, wider for each port after the first)
+                enum { NR = 20 };   // (a thin ring: fewer points than a face)
+                f32 rp[2 * NR];
+                uis_circle(rp, NR, HIT, y, HW_BOX * k * (1.45F + 0.3F * (f32)v) * grow, 0.0F);
+                uidl_ring(dl, HIT, y, rp, NR, 0.5F * k, (views[v].ring & 0x00FFFFFFu) | ((u32)a << 24), UIS_FEATHER);
+            }
         }
     }
     const RhwView *v0 = &views[0];

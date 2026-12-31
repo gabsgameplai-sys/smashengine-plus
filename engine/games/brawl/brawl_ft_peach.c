@@ -168,11 +168,16 @@ static void pe_energy(World *w, Entity *e, int id, int post)
     }
 }
 
-// ref: ftPeachTransactor::notifyEventChangeSituation (0x80A3BD14): LA-Bit 61 (Toad's one-time rise) goes off on any situation but the air
+// ref: ftPeachTransactor::notifyEventChangeSituation (0x80A3BD14): LA-Bit 61 (Toad's one-time rise) goes off on any situation but the air.
+// LA-Bit 62 (the float used: Fuwafuwa's first event sets it, and her group script's three float terms require it off) goes off on the
+// ground alone: ft_peach.rel's other situation handler (unnamed in the map; at 0x81093A00 in the probe's dump of a match) clears it for
+// situation 0, not the air (2) or a ledge (1). Without it she floated once a match: the second float from the ground (the stick down with the
+// jump held) and every later one were refused (Smash 4 playtest 2026-12-28 18:44 note 2's check; sp_peach_float_ground; claim brawl.peach.float-used)
 static void pe_situation(World *w, Entity *e, Situation s)
 {
     (void)w;
     if (s != SM_AIR) la_set(brawl_ext(e), 61, false);
+    if (s == SM_GROUND) la_set(brawl_ext(e), 62, false);
 }
 
 // ref: the Vegetable's group terms (SpecialLw 10100) in Peach's own group script (data header word 22): not in the air (group 11 never) and not holding

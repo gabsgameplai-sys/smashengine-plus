@@ -741,7 +741,7 @@ int theme_parse(ThemeDef *d, const char *text, char *err, size_t errlen)
                     if (!val[0] || val[0] == '/' || strstr(val, "..") || strchr(val, '\\') || !strstr(val, ".toml"))
                         return fail(&ps, "sound_pack: a .toml in the theme's folder");
                     snprintf(d->sound_pack, sizeof d->sound_pack, "%s", val);
-                } else if (!strcmp(key, "narrator")) {   // a voice folder under data/victory/voice (app/narrator.h): local presentation
+                } else if (!strcmp(key, "narrator")) {   // a voice folder under data_night/victory/voice (app/narrator.h): local presentation
                     if (!val[0] || strlen(val) >= sizeof d->narrator) return fail(&ps, "narrator: a voice's folder name");
                     for (const char *c = val; *c; c++)
                         if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-'))
@@ -1061,7 +1061,7 @@ bool theme_file_path(const Theme *t, s32 file, char *out, size_t n)
     if (!t || file < 0 || file >= t->def.nfiles || theme_game_ref(t->def.files[file], NULL, NULL, 0)) return false;   // (no file of ours)
     if (!strncmp(t->def.files[file], "song:", 5)) {
         if (!t->lpath[file][0]) return false;
-        snprintf(out, n, "%s/%s", t->libdir, t->lpath[file]);
+        theme_lib_path(t->libdir, t->lpath[file], out, n);   // (a bundle's night-only songs: the night pack's)
     } else {
         snprintf(out, n, "%s/%s", t->dir, t->def.files[file]);
     }
@@ -1112,6 +1112,52 @@ const char *theme_user_dir(const char *setting, char *out, size_t n)
 const char *theme_sample_dir(char *out, size_t n)
 {
     snprintf(out, n, "%s/themes", sm_data_dir());
+    return out;
+}
+
+const char *theme_night_dir(char *out, size_t n)
+{
+    if (sm_night_pack()) snprintf(out, n, "%s/themes", sm_night_dir());
+    else if (n) out[0] = 0;
+    return out;
+}
+
+static bool is_dir(const char *p)
+{
+#ifdef _WIN32
+    const DWORD a = GetFileAttributesA(p);
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat st;
+    return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+}
+
+bool theme_shipped_folder(const char *folder, char *out, size_t n)
+{
+    char base[1024];
+    snprintf(out, n, "%s/%s", theme_sample_dir(base, sizeof base), folder);
+    if (is_dir(out)) return true;
+    if (!theme_night_dir(base, sizeof base)[0]) return false;
+    snprintf(out, n, "%s/%s", base, folder);
+    return is_dir(out);
+}
+
+const char *theme_lib_path(const char *libdir, const char *rel, char *out, size_t n)
+{
+    snprintf(out, n, "%s/%s", libdir, rel);
+    if (!sm_night_pack()) return out;
+    FILE *f = fopen(out, "rb");
+    if (f) {
+        fclose(f);
+        return out;
+    }
+    char alt[1100];
+    snprintf(alt, sizeof alt, "%s/content/%s", sm_night_dir(), rel);
+    if ((f = fopen(alt, "rb"))) {
+        fclose(f);
+        snprintf(out, n, "%s", alt);
+    }
     return out;
 }
 
@@ -1209,8 +1255,8 @@ s32 theme_lib_scan(ThemeLib *lib, const char *const *dirs, s32 ndirs)
                 free(t);
                 continue;
             }
-            char sd[512];
-            t->sample = !strcmp(dirs[k], theme_sample_dir(sd, sizeof sd));
+            char sd[512], nd[512];
+            t->sample = !strcmp(dirs[k], theme_sample_dir(sd, sizeof sd)) || !strcmp(dirs[k], theme_night_dir(nd, sizeof nd));   // (the night pack's are shipped ones too)
             lib->t[lib->n++] = t;
         }
     }
@@ -1912,6 +1958,10 @@ bool theme_songlib_track(SongLib *lib, s32 game, const char *id, SessionSong *ou
     if (game < 0 || game >= MGAME_COUNT) return false;
     const SongLibTrack *t = lib_track(lib, game, id);
     const char *title = t && t->title[0] ? t->title : NULL;
+    // the shipped table's (data/music/track_equiv.toml, gamedata.h: a player's machine has no inventory, and the table names the
+    // tracks the inventory knows only by a code, "R03_ELECTRO"), else the inventory's
+    char eq[SONG_TEXT];
+    if (!title && gamedata_track_title(game, id, eq, sizeof eq)) title = eq;
     if (!title && lib) {
         const SongLibInv *inv = inv_load(lib, game);
         for (s32 i = 0; inv && i < inv->n && !title; i++)

@@ -1,0 +1,26 @@
+# mech_grab_down_mario: mech_downhit_mario_jab's setup (Mario footstools Fox, who lies at 0 %), then Mario walks to 15 from Fox and grabs (Z) at 580 while
+# Fox lies (DownWait) and again at 720 once Fox stood up: a lying fighter can't be grabbed (claim sm4sh.grab.down-immune)
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/mech_grab_down_mario.txt out.jsonl --ticks 900
+fighters mario fox
+stage end
+items off
+human 1
+
+300 0 - 1 0
+350 0 X 1 0
+353 0 - 1 0
+376 1 X 0 0
+378 1 - 0 0
+384 0 X 1 0
+386 0 - 1 0
+392 0 - 0 0
+460 0 - 1 0
+472 0 - 0 0
+490 0 - -0.4 0
+492 0 - 0 0
+526 0 - -0.4 0
+550 0 - 0 0
+580 0 Z 0 0
+582 0 - 0 0
+720 0 Z 0 0
+722 0 - 0 0

@@ -527,6 +527,15 @@ static void aim(const SwNode *nd, RmMtx34 *F, const f32 x[3], f32 rate, f32 q[4]
     turn_about(F, q);
 }
 
+static void swing_step(UltSwing *h, const UltSwingDesc *d, const RmMtx34 *world, u32 nbones, const SwBlend *bl);
+
+// The ticks a draw may find passed since the last one and still step through: a frame that came late (a slow frame, a busy machine, a slow
+// build) runs two or more sim ticks before it draws, and the chains take one step per tick with the pose of the tick drawn. Before PT1228 any gap
+// restarted the chains at the animated pose: on a build whose frames often took two ticks, the hair, skirts and capes snapped back and fell
+// again every few frames (the playtest of 2026-12-28: Peach's skirt "jittering around", Rosalina's and Zelda's hair and skirts "wonky").
+// A longer gap (a pause, a seek) or a tick going back (a rollback, a replay's seek) still restarts.
+#define SWING_MAX_GAP 8u
+
 void ult_swing_update(UltSwing *h, const UltSwingDesc *d, u32 tick, bool frozen, bool reset, const RmMtx34 *world, u32 nbones, u64 anim)
 {
     if (!h || !d || nbones != d->nbones || nbones > 1024) return;
@@ -537,17 +546,24 @@ void ult_swing_update(UltSwing *h, const UltSwingDesc *d, u32 tick, bool frozen,
         h->anchor = malloc(sizeof *h->anchor * (d->nchains ? d->nchains : 1));
     }
     if (h->ok && tick == h->tick && !reset) return;
-    if (!h->ok || reset || tick != h->tick + 1u) {
+    if (!h->ok || reset || tick < h->tick || tick - h->tick > (getenv("SM_ULT_SWING_GAP1") ? 1u : SWING_MAX_GAP)) {   // (SM_ULT_SWING_GAP1=1: any gap restarts, as before)
         restart(h, d, world);
         h->ok = true, h->tick = tick;
         return;
     }
+    const u32 steps = tick - h->tick;
     h->tick = tick;
     memcpy(h->q0, h->q1, sizeof *h->q0 * h->n);
     if (frozen) return;
     const SwBlend *bl = NULL;
     for (u32 i = 0; anim && !s_noblend && i < d->nblend; i++)
         if (d->blend[i].anim == anim) { bl = &d->blend[i]; break; }
+    for (u32 k = 0; k < steps; k++) swing_step(h, d, world, nbones, bl);
+}
+
+// One tick of the chains over the pose `world`
+static void swing_step(UltSwing *h, const UltSwingDesc *d, const RmMtx34 *world, u32 nbones, const SwBlend *bl)
+{
     // the anchors' moves: a turn over (a mirroring fighter's facing) or a jump carries a chain's state with its anchor
     for (u32 c = 0; c < d->nchains; c++) {
         const SwChain *ch = &d->chain[c];

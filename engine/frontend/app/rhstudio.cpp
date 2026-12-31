@@ -4028,7 +4028,7 @@ void takes_view(ImVec2 p0, ImVec2 sz)
                 const ImU32 c = kLaneCol[e.lane] & 0x00FFFFFF;
                 if (e.hold > 0.0) {
                     const float cl = std::min(x0 + W, X(ms + e.hold)), m = r.lane_h * 0.22F;
-                    if (cl > x + 4.0F) dl->AddRectFilled(ImVec2(x + 3.0F, ly + m), ImVec2(cl, ly + r.lane_h - m), c | 0x50000000, 1.0F);
+                    if (cl > x + 4.0F) dl->AddRectFilled(ImVec2(x + 4.0F, ly + m), ImVec2(cl, ly + r.lane_h - m), c | 0x50000000, 1.0F);   // (from the ghost's edge: not under it, both see-through)
                 }
                 dl->AddRectFilled(ImVec2(x - 4.0F, ly + 1.0F), ImVec2(x + 4.0F, ly + r.lane_h - 1.0F), c | 0x60000000, 1.5F);
                 dl->AddRect(ImVec2(x - 5.0F, ly), ImVec2(x + 5.0F, ly + r.lane_h), IM_COL32(255, 255, 255, 200), 1.5F, 0, 1.5F);
@@ -4371,7 +4371,15 @@ void uidl_imgui(const UiDrawList *dl, ImDrawList *out, ImVec2 p0, float s)
         case UI_CMD_TRI: {
             float x2 = 0.0F, y2 = 0.0F;
             memcpy(&x2, &c.arg[0], sizeof x2), memcpy(&y2, &c.arg[1], sizeof y2);
-            out->AddTriangleFilled(a, ImVec2(p0.x + c.w * s, p0.y + c.h * s), ImVec2(p0.x + x2 * s, p0.y + y2 * s), col);
+            // (as ui_render.c draws it: the first vertex rgba, the others arg[2] (0: rgba), and no anti-aliasing fringe of ImGui's own:
+            // the shapes of engine/render/uishape.h are watertight triangles with their own feathered edge, and a fringe on every
+            // triangle would blend twice along the edges they share, the seams they are built to avoid)
+            const ImU32 c2 = c.arg[2] ? (ImU32)c.arg[2] : col;
+            const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+            out->PrimReserve(3, 3);
+            out->PrimVtx(a, uv, col);
+            out->PrimVtx(ImVec2(p0.x + c.w * s, p0.y + c.h * s), uv, c2);
+            out->PrimVtx(ImVec2(p0.x + x2 * s, p0.y + y2 * s), uv, c2);
             break;
         }
         default: break;

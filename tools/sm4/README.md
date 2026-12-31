@@ -64,6 +64,18 @@ recorded-specification nrm_* scenarios (normally skipped) too, for `smdiff --ope
 ticks into the hold, then a forward throw), `_pumN` (A every 4 ticks for 120 ticks) and `_pumhold` (no input: the hold's
 time-out). Record them like the other nrm scripts.
 
+### smthrow
+`smthrow gen|record|check [--fighters a,b] [--only RE] [--full] [-j N] [-b BUILD] [--json OUT]`: every fighter's four throws on
+an idle Fox, one scenario each (`tests/sm4sh/throw_<fighter>_<f|b|u|d>.txt`: the dash to a stand-off of about 9, Z, the stick 14
+ticks later; 40 for the grabs that reach CatchWait late, Samus's tether and the like; the stand-offs from the FX sweep's
+calibration). `gen` writes the missing ones (`--force` rewrites); `record` runs the ones with no trace in `$SM_TRACES/sm4sh/`
+through `run_probe.py --hidden --batch` (one Cemu); `check` runs sm4shsim on each recorded one and prints the census: per throw
+the last launching hit (the throw's own or a shot it fires) against the game's: its direction, angle (2 degrees), speed (2 %),
+damage, tick (1), the throw motion's rate (the weight's or 1), the thrower's motion and peak height by the release, and the
+released fighter's place from the thrower (5: divergence sm4sh.grab.throw-release-place). The summary line counts the verdicts
+and the place's error. `SM4_OUT_TMP` sets where the sim's traces go. The suite runs the same scenarios (`throw_*`, compared up
+to 90 ticks past the throw's stick).
+
 ### smsysdiff
 `smsysdiff GAME.sys SIM.sys --sim-trace SIM.jsonl [--fighter 0] [--status 0x152,...] [--max N]`: the native-call diff. Flags:
 - `--ulp N`: float words within N ulp, or a zero against a float below 2^-20, are equal (the game's atan2 / cos).

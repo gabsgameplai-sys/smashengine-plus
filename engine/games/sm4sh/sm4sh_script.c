@@ -160,7 +160,12 @@ static void translate_one(Tx *t, u32 at)
             put(&t->out, fbits(be_f32(a)));
             break;
         case OP_LOOP_REST:
-            put(&t->out, SM_SCRIPT_HDR(SOP_WAIT_LOOP, 0));
+            // Loop_Rest waits for the motion's reported wrap (argument 2), not for a frame below one step: a script started with its
+            // motion (frame 0) took its first Loop_Rest as a wrap at once and ran its loop body twice on the motion's first tick (Toon Link's
+            // bow loop SpecialN: frame(0) PLAY_SE(Special_N02) wait(1) Loop_Rest, two N02 at 359 where the game plays one,
+            // snd_toonlink_bow_hold; claim sm4sh.acmd.loop-rest-once)
+            put(&t->out, SM_SCRIPT_HDR(SOP_WAIT_LOOP, 1));
+            put(&t->out, 2);
             break;
         case OP_SET_LOOP:
             put(&t->out, SM_SCRIPT_HDR(SOP_LOOP_BEGIN, 1));

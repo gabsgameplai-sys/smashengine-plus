@@ -27,6 +27,7 @@ void brawl_xg_let_go(World *w, Entity *g, u8 how);
 bool brawl_xg_capturable(const World *w, const Entity *v, const Entity *g);
 bool brawl_xg_test_grab(World *w, Entity *v, const XHit *box, u32 hurt);
 void brawl_xg_capture(World *w, Entity *v, const Entity *g);
+void brawl_xg_thrown(World *w, Entity *v, const Entity *g, u8 dir);
 Vec3 brawl_xg_hold_anchor(const World *w, const Entity *v);
 void brawl_xg_held_hit(World *w, Entity *v, const XHit *h);
 void brawl_xg_release(World *w, Entity *v, u8 how, const XHit *h);

@@ -14,6 +14,10 @@
 // domain its import jobs run in (the importer holds a job's domain for the whole job, so one at a time).
 #define SM_LOCK_LIBRARY 14
 #define SM_LOCK_LIBRARY_JOBS 13
+// Smash 4's .wua reader (sm4sh_wua.c: its block cache, its decompression buffer and its file position), held for one
+// block's read by whichever thread reads. Below the game's domain, not instead of it: the main thread reads the archive
+// for the HUD, the signs, the names and the effects without taking SM_GAME_SM4SH, while importer jobs read it under it.
+#define SM_LOCK_SM4SH_WUA 12
 
 typedef enum SmLockOp { SM_LOCK_OP_UNLOCK, SM_LOCK_OP_LOCK, SM_LOCK_OP_TRY } SmLockOp;
 // Returns whether the domain is held (SM_LOCK_OP_TRY; true for the others).

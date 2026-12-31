@@ -1,0 +1,26 @@
+# murabito uses Balloon Trip three times on the ground (R4-S4-VILLAGER: the voice line on each use and the flaps' sound), B pressed in the
+# flights (the flaps). Final Destination, items off.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_murabito_hi_multi.txt out.jsonl --ticks 980
+fighters murabito fox
+stage end
+items off
+dummy 1
+
+380 0 B 0 1
+382 0 - 0 0
+410 0 B 0 0
+412 0 - 0 0
+430 0 B 0 0
+432 0 - 0 0
+560 0 B 0 1
+562 0 - 0 0
+590 0 B 0 0
+592 0 - 0 0
+740 0 B 0 1
+742 0 - 0 0
+770 0 B 0 0
+772 0 - 0 0
+785 0 B 0 0
+787 0 - 0 0
+800 0 B 0 0
+802 0 - 0 0

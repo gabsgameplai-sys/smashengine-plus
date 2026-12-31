@@ -1,0 +1,13 @@
+# szerosuit dashes to Fox and down smashes him at 150%: the paralyzing hit holds him in place before the launch
+# (R7-S4-VICTIM: does the stun grow with the percent?)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/vic_szerosuit_lw4_stun150.txt out.jsonl --ticks 560
+fighters szerosuit fox
+stage end
+items off
+dummy 1
+percent 1 150
+
+300 0 - 1 0
+340 0 - 0 0
+367 0 A 0 -1
+369 0 - 0 0

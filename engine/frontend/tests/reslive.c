@@ -4,7 +4,7 @@
 //   the handoff: World.rules.results is set, the loser's body is put away (out), every article is gone, the winner stands in its Wait on the very long floor
 //                at the middle, MatchStats are what they were, the game is not decided a second time, the sounds of what was removed are cut;
 //   control: the winner's stick walks the fighter, its A attacks (sound events leave through the session's sink), a D-pad press is the game's taunt and a button
-//            cancels it (a stop event), the stick down is the real squat; a loser's pad and START do nothing to the fighter;
+//            cancels it (a stop event), the stick down is the real squat; a loser's pad does nothing to the fighter, START leaves for the character select;
 //   sync: two sessions fed alike have equal checksums through the results; a session that predicted a wrong winner pad and re-steps from a snapshot with the
 //         right one ends equal to a straight run (rollback exact: no ring); a snapshot taken in the results loads into a fresh session that then steps
 //         identically (a late spectator); a match whose handoff cannot run (SM_RES_SANDBOX / the debug switch) still ends with the old paths.
@@ -169,7 +169,7 @@ static void check_game(const Game *g)
     CHECK(sum(ref) == sum(lo) && sum(ref) == sum(st) && sum(ref) == sum(wk) && sum(ref) == sum(fs), "%s: the same World to begin with (the handoff is deterministic)", g->name);
     hold(ref, 40, none), hold(lo, 40, loser), hold(st, 3, start), hold(st, 37, none), hold(wk, 40, right);
     CHECK(sum(ref) == sum(lo), "%s: a loser's stick, buttons and D-pad do nothing to the World", g->name);
-    CHECK(sum(ref) == sum(st), "%s: START does not reach the fighter", g->name);
+    CHECK(st->st.phase == SESSION_CSS, "%s: START leaves the results for the character select (it never reaches the fighter)", g->name);
     const Entity *e0 = winner_of(ref), *e1 = winner_of(wk);
     CHECK(e0 && e1 && fabsf(e1->posture.pos.x - e0->posture.pos.x) * sc > 10.0F, "%s: the winner's stick walks the fighter (%.1f)", g->name, e0 && e1 ? (double)(e1->posture.pos.x - e0->posture.pos.x) * (double)sc : 0.0);
     // an attack: its sound events leave through the session's sink

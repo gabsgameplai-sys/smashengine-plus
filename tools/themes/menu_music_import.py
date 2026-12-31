@@ -25,12 +25,14 @@ from mlg_import import decode_pcm, frame_power, loudness_db, peak_of  # noqa: E4
 TARGET_DB = -20.0   # 2 dB under au_clip.h's AU_CLIP_TARGET_DB (the games' tracks reach that, then the music bus)
 PEAK_CEILING = 0.89  # AU_CLIP_PEAK_CEILING
 
-# output name -> (source file, what it is). The names are the ones data/menu_music.txt lists.
+# output name -> (source file, what it is[, seconds cut from its start]). The names are the ones data/menu_music.txt lists.
 SONGS = [
     ("launcher.ogg", "ufQ1t81Kdjw.mkv", "Project M 3.02 launcher music (the main song)"),
     ("steel_plant.ogg", "iHhBt5d_pzk.mkv", "Steel Plant bump"),
     ("tubes.ogg", "sK-OstmTAqs.mkv", "A Series of Tubes bump"),
     ("try_it.ogg", "Wvlm4fc8Hks.mkv", "We'd Like To See You Try bump"),
+    ("door.ogg", "N1F3VOhpJvE.mkv", "day song"),
+    ("awakening.ogg", "PWmAxDSJ3qA.webm", "day song", 2.0),   # (its first 2 s are a slow fade in)
 ]
 
 
@@ -42,7 +44,8 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     missing = []
-    for name, fn, what in SONGS:
+    for name, fn, what, *cut in SONGS:
+        start = cut[0] if cut else 0.0
         sp, op = os.path.join(a.src, fn), os.path.join(a.out, name)
         if not os.path.exists(sp):
             missing.append(fn)
@@ -58,13 +61,15 @@ def main():
             continue
         try:
             pcm = decode_pcm(sp)
+            if start:
+                pcm = pcm[int(start * 48000) * 2:]   # (measured as it will play)
             frames = len(pcm) // 2
             ld, pk = loudness_db(frame_power(pcm), frames), peak_of(pcm)
             gain = 10.0 ** ((TARGET_DB - ld) / 20.0)
             if pk * gain > PEAK_CEILING:
                 gain = PEAK_CEILING / pk
             gdb = 20.0 * math.log10(gain)
-            music_to_ogg(sp, op, "192k", gdb)
+            music_to_ogg(sp, op, "192k", gdb, start)
             print("%-16s %6.1f s  %.1f dBFS peak %.2f -> gain %+.1f dB  (%.1f MB)  %s" % (name, frames / 48000.0, ld, pk, gdb, os.path.getsize(op) / 1e6, what))
         except RuntimeError as e:
             missing.append("%s (unreadable: %s)" % (fn, str(e)[:80]))

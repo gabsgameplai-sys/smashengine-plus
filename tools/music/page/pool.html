@@ -19,7 +19,7 @@
   td.pct.zero { color: var(--muted); }
   td.kind { width: 74px; }
   .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
-  .tag.game, .tag.own { color: var(--ok); background: var(--ok-bg); }
+  .tag.game, .tag.own, .tag.pick { color: var(--ok); background: var(--ok-bg); }
   .tag.song { color: var(--new); background: var(--new-bg); }
   .tag.theme { color: var(--rep); background: var(--rep-bg); }
   td.title .ref { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
@@ -56,9 +56,10 @@
   </div>
 </header>
 <main class="pool">
-  <p class="note">A match's music, under every theme: <b>by day</b> the stage's own game music (its picked tracks by the game's odds,
-  else the game's own pick); <b>at night</b> a coin toss: half the time the game music as by day, half the time one song of the
-  <b>night playlist</b> below, each as likely. An empty playlist: the game music at night too. Only a weird theme's set stage has its
+  <p class="note">A match's music, under every theme: the stage's own game music (its picked tracks by the game's odds, else the
+  game's own pick) half the time; the other half <b>by day</b> one of the stage's game's <b>picked tracks</b> (data/picks.toml
+  <code>tracks</code>), <b>at night</b> one song of the <b>night playlist</b> below, each as likely. No picks for the game (by day) or an
+  empty playlist (at night): the game music all the time. The Subspace Army draws no picks. Only a weird theme's set stage has its
   own songs (at the bottom). Changes are saved at once; the numbers are the engine's (smsong pool).</p>
   <section class="stage" id="playlist"></section>
   <div id="list"></div>

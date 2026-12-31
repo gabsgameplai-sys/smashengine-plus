@@ -147,6 +147,7 @@ static int s_nframes;
 static long s_frames_max;
 static const char *s_frames_dir;
 static FILE *s_frames_log;
+static int s_frames_w = 640, s_frames_h = 480;   // --frames-size WxH: the video plugin's screen for --frames (a 3x 1920x1440 for small shapes)
 static long s_frames_written;
 static struct { uint32_t fb; long tick; } s_drawn[8];   // the last tasks' buffers (physical) and ticks, newest first
 static int s_ndrawn;
@@ -419,6 +420,7 @@ static void usage(void)
           "  --shot N  save a screenshot to --config/screenshot after N frames\n"
           "  --frames SPEC --frames-out DIR  DIR/tick_<T>.png: the first presented frame of every traced tick T\n"
           "            in SPEC (\"400-460,500\"), and frames.log; needs the video plugin (not --headless; use --mute)\n"
+          "  --frames-size WxH  the frames' size (default 640x480; 1920x1440 for small shapes)\n"
           "  --offscreen  the video plugin renders into a framebuffer object with no window (macOS: m64offscreen.c), so\n"
           "            --frames and --shot work headless\n", stderr);
     exit(2);
@@ -469,6 +471,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--shot")) s_shot_frame = (unsigned)atol(NEXT());
         else if (!strcmp(a, "--frames")) { if (!frames_parse(NEXT())) usage(); }
         else if (!strcmp(a, "--frames-out")) s_frames_dir = NEXT();
+        else if (!strcmp(a, "--frames-size")) { if (sscanf(NEXT(), "%dx%d", &s_frames_w, &s_frames_h) != 2 || s_frames_w < 64 || s_frames_h < 48) usage(); }
         else if (!strcmp(a, "-v")) s_verbose = 1;
         else usage();
         #undef NEXT
@@ -560,7 +563,7 @@ int main(int argc, char **argv)
         s_ConfigSetParameter(core_cfg, "ScreenshotPath", M64TYPE_STRING, p);
         m64p_handle video_cfg;
         if (s_ConfigOpenSection("Video-General", &video_cfg) == M64ERR_SUCCESS) {
-            int w = 640, h = 480;
+            int w = s_frames_w, h = s_frames_h;
             s_ConfigSetParameter(video_cfg, "Fullscreen", M64TYPE_BOOL, &off);
             s_ConfigSetParameter(video_cfg, "ScreenWidth", M64TYPE_INT, &w);
             s_ConfigSetParameter(video_cfg, "ScreenHeight", M64TYPE_INT, &h);

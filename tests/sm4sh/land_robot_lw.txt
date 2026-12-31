@@ -1,0 +1,11 @@
+# R7-S4-LANDSPEC: R.O.B. short hops and holds B down (the Gyro's charge in the air), lands charging, lets go on the ground (the 2026-12-28 playtest: 'another landing bug')
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/land_robot_lw.txt out.jsonl --ticks 600 --sndlog out.jsonl.snd --wav out.jsonl.wav
+fighters robot fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+390 0 B 0 -1
+470 0 - 0 0

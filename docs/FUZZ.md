@@ -86,7 +86,8 @@ is restored. If some branch differs from doing nothing, input still works and th
 Everything is deterministic: a finding is reproduced by (game, fighters, stage, seed), and every run that finds
 something writes its inputs as a script: the tests' scenario lines (`<tick> <port> <buttons> <sx> <sy> <cx> <cy>`,
 ticks from the match's first, every port), the same lines `$SM_DEMO_SCRIPT` reads, plus `place` and `probe` lines.
-`--replay` plays one with the same oracles; `--shrink ORACLE:STATUS` neutralises stretches of its input (halves,
+`--replay` plays one with the same oracles (a recorded probe that finds its fighter reviving or out of stocks is skipped, as a
+live run never probes one there: an engine change can move a replayed match onto an earlier KO); `--shrink ORACLE:STATUS` neutralises stretches of its input (halves,
 quarters, ... down to 32nds) as long as the finding still shows, and writes what is left.
 
 ## 3. The oracles

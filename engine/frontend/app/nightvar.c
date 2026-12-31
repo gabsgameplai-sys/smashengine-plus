@@ -50,7 +50,8 @@ s32 nightvar_forced(void) { return s_force; }
 static const char *path(void)
 {
     static char b[1100];
-    snprintf(b, sizeof b, "%s/victory/night/variations.toml", sm_data_dir());
+    char d[1024];
+    snprintf(b, sizeof b, "%s/variations.toml", sm_night_path("victory/night", d, sizeof d));   // (the night pack's: sm_path.h)
     return b;
 }
 

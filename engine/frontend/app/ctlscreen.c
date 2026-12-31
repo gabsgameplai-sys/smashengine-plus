@@ -265,8 +265,10 @@ static bool reset_x(Shell *sh, UiDrawList *dl, UiRect row, const char *what)
     shw_frame(dl, x, foc ? shw_col(SHW_BTN_FOCUS) : shw_col(SHW_BTN), foc ? shw_col(SHW_ACCENT) : shw_col(SHW_FRAME));
     const f32 m = s * 0.28F;
     const u32 c = foc ? shw_col(SHW_ACCENT) : shw_col(SHW_DIM);
+    const s32 c0 = dl->count;   // (the cross: one layer, so a see-through theme colour has no darker dot where its strokes meet)
     uidl_line(dl, x.x + m, x.y + m, x.x + s - m, x.y + s - m, c);
     uidl_line(dl, x.x + s - m, x.y + m, x.x + m, x.y + s - m, c);
+    uidl_layer(dl, c0, (u32)c0 + 1u);
     return shw_clicked(sh, x) || (foc && sh->accept);
 }
 

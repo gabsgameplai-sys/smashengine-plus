@@ -319,6 +319,7 @@ void ssb64_set_status(World *w, Entity *e, s32 status, f32 frame_begin, f32 anim
     e->kin.ch[KIN_SELF_GROUND].z = 0.0F;
     e->coll.ignore_line = -1;
     x->is_special_interrupt = false;
+    x->is_ignore_dead = 0;
     x->is_jostle_ignore = false;
     x->is_ghost = 0;
     x->is_invisible = 0;
@@ -896,6 +897,18 @@ static s32 start_lr(const World *w, Vec3 at, const Vec3 *rivals, s32 n)
     return dx >= 0.0F ? 1 : -1;
 }
 
+// Each joint's world matrix as the last Place left it (SSB64Ext.world): the hitbox display draws the joint-space hurtboxes with it
+// (debug_world.h), the phase snapshots read it (sm_harness.c). Read-only.
+static u32 bone_mats(const World *w, const Entity *e, Mat43 *m, u32 max)
+{
+    (void)w;
+    if (e->kind != SM_KIND_FIGHTER) return 0;
+    const SSB64Ext *x = (const SSB64Ext *)e->game_ext;
+    const u32 n = SSB64_JOINTS < max ? SSB64_JOINTS : max;
+    for (u32 j = 0; j < n; j++) m[j] = x->world[j];
+    return n;
+}
+
 const GameModule kSSB64Game = {
     .name = "ssb64",
     .id = SM_GAME_SSB64,
@@ -917,11 +930,13 @@ const GameModule kSSB64Game = {
     .input_from_pad = input_from_pad,
     .spawn = spawn_hook,
     .entry = ssb64_entry_begin,   // the match-start entrance (ssb64_entry.c)
+    .entering = ssb64_entering,
     .respawn = respawn_hook,
     .start_lr = start_lr,
     .reviving = reviving_hook,
     .ko = ko_hook,
     .ko_predict = ssb64_ko_predict,
+    .bone_mats = bone_mats,
     .char_save = char_save,
     .char_free = char_free,
     .results_cancel = results_cancel,
@@ -1019,6 +1034,10 @@ static bool ko_hook(const World *w, const Entity *e)
 static bool reviving_hook(const World *w, const Entity *e)
 {
     (void)w;
+    // The entrance's fighter is a ghost the game's blast check skips (ssb64_dead_check), but the stock rules' own
+    // lines don't: Captain Falcon's Appear motion starts 4500 units down and left of the spawn point, outside every
+    // stage's lines, and the rules took a stock from him on the entrance's first tick (ref: ftCommonAppearProcPhysics).
+    if (((const SSB64Ext *)e->game_ext)->entry_active) return true;
     return is_revival(e) && ((const SSB64Ext *)e->game_ext)->ko_counted;
 }
 

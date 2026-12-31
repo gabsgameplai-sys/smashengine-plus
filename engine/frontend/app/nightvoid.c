@@ -62,7 +62,8 @@ static bool s_tab_loaded;
 static const char *tab_path(void)
 {
     static char b[1100];
-    snprintf(b, sizeof b, "%s/victory/night/void_stages.toml", sm_data_dir());
+    char d[1024];
+    snprintf(b, sizeof b, "%s/void_stages.toml", sm_night_path("victory/night", d, sizeof d));   // (the night pack's: sm_path.h)
     return b;
 }
 

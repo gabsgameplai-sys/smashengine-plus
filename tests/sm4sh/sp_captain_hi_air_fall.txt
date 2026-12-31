@@ -1,0 +1,38 @@
+# Captain Falcon's Falcon Dive into its fall (playtest 2026-12-28 18:36, note 5: "his gravity after up special is a lot larger than the
+# base game"): the player's own inputs from the note's match (match.smrep ticks 7215 .. 7400, the GameCube stick / 80): a full hop,
+# the air jump, up B with the stick up, then nothing: FallSpecial to the floor and its landing. He turns left first (300), as he faced.
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/sp_captain_hi_air_fall.txt out.jsonl --ticks 620
+fighters captain fox
+stage end
+items off
+dummy 1
+
+300 0 - -0.3 0
+306 0 - 0 0
+400 0 - -0.025 0
+402 0 - -0.0125 0
+404 0 X -0.0125 0
+406 0 X 0 0
+410 0 - 0 0
+414 0 - -0.0125 0
+416 0 - 0 0
+418 0 - -0.0125 0
+422 0 - 0 0
+426 0 X 0 0
+440 0 - 0 0.0125
+442 0 - 0 0.025
+444 0 - -0.025 0.525
+446 0 - -0.05 1
+448 0 B -0.05 1
+452 0 B -0.0375 1
+454 0 B -0.075 1
+456 0 - -0.1375 1
+458 0 - 0 0.4875
+460 0 - 0 0.0375
+462 0 - -0.0125 0.0125
+466 0 - -0.0125 0
+468 0 - -0.025 0
+470 0 - -0.0125 0
+566 0 - 0 0
+570 0 - -0.0125 0
+576 0 - -0.025 0

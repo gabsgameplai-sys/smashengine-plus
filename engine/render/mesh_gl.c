@@ -565,9 +565,11 @@ static const char *kGLSL =
     // the albedo: white, but for the light colours a material sets (N64 lit draws: Yoshi's red feet, Link's green, DK's brown):
     // the same average light as the game's shade, over a white material's, so a white material stays 1
     "        if (u_cap == 1) v_shade = vec4(clamp((ac * u_ambient + dc * 0.5 * u_light_col) / max(u_ambient + 0.5 * u_light_col, vec3(1e-4)), 0.0, 1.0), a_col.a);\n"
-    "        if ((u_flags & 512) != 0) {\n" // RM_TEXGEN: spherical environment map from the eye-space normal
+    "        if ((u_flags & 512) != 0) {\n" // RM_TEXGEN: spherical environment map from the eye-space normal (t toward the
+    // camera's up, the N64's LookAt Y), placed by the draw's texmtx[0] (the tile's origin: ssb64_gbi.c)
     "            vec3 en = normalize(mat3(u_view) * wn);\n"
-    "            v_uv0 = en.xy * vec2(0.5, -0.5) + 0.5;\n"
+    "            vec3 g = vec3(u_tms[0].w > 0.5 ? acos(clamp(-en.xy, -1.0, 1.0)) * 0.31830989 : en.xy * 0.5 + 0.5, 1.0);\n"   // (u_tms[0].w: RM_TEXGEN_LINEAR)
+    "            v_uv0 = vec2(dot(u_tms[0].xyz, g), dot(u_tmt[0].xyz, g));\n"
     "            v_uv1 = v_uv0;\n"
     "        }\n"
     "    } else {\n"
@@ -2656,6 +2658,8 @@ void mesh_set_draw_skip(const MeshGpu *g, const u8 *skip, u32 ndraws)
     g_msh.skip_g = skip ? g : NULL, g_msh.skip = skip, g_msh.skip_n = skip ? ndraws : 0;
 }
 
+void mesh_set_part_layer(u32 layer, u32 nlayers) { g_msh.layer_on = nlayers > 0, g_msh.layer = layer, g_msh.nlayers = nlayers; }
+
 void mesh_draw(MeshGpu *g, const u32 *parts, u32 nparts, const Mat43 *bones, u32 nbones, const MeshView *v)
 {
     if (meshwire_recording() && !s_wire_target && g_msh.capture == MESH_CAPTURE_OFF && !g_msh.suppress) {   // (the frame's wireframe)
@@ -2762,6 +2766,7 @@ void mesh_draw(MeshGpu *g, const u32 *parts, u32 nparts, const Mat43 *bones, u32
                 int dp = d->layer == 2 ? 1 : d->layer == 3 ? 0 : ((d->flags & RM_BLEND) || d->layer == 1) ? 2 : 0;
                 if ((pass < 3 && dp != pass) || !d->count) continue;
                 if (g_msh.skip_g == g && p->first_draw + k < g_msh.skip_n && g_msh.skip[p->first_draw + k]) continue;   // (mesh_set_draw_skip)
+                if (mesh_layer_skips(g_msh.layer_on, g_msh.layer, g_msh.nlayers, k)) continue;   // (mesh_set_part_layer)
                 // a flat draw under the recolour: its colour source moved by its region's transform (a copy of the
                 // draw), its texture left as it is
                 u32 fr = rc && g->dreg ? g->dreg[p->first_draw + k] : 0;
@@ -2840,6 +2845,11 @@ void mesh_draw(MeshGpu *g, const u32 *parts, u32 nparts, const Mat43 *bones, u32
                     glUniform4iv(s_m.cur->u_cc0a, 1, c0a);
                     glUniform4iv(s_m.cur->u_cc1c, 1, c1c);
                     glUniform4iv(s_m.cur->u_cc1a, 1, c1a);
+                    if (d->flags & RM_TEXGEN) {   // (the N64 texgen's placing of the image: its tile's origin, RmDraw.texmtx[0])
+                        const f32 *mm = d->texmtx[0];
+                        glUniform4f(s_m.cur->u_tms, mm[0], mm[1], mm[2], (d->flags & RM_TEXGEN_LINEAR) ? 1.0F : 0.0F);
+                        glUniform4f(s_m.cur->u_tmt, mm[3], mm[4], mm[5], 0.0F);
+                    }
                     f32 prim[4] = { d->prim[0] / 255.0F, d->prim[1] / 255.0F, d->prim[2] / 255.0F, d->prim[3] / 255.0F };
                     f32 env[4] = { d->env[0] / 255.0F, d->env[1] / 255.0F, d->env[2] / 255.0F, d->env[3] / 255.0F };
                     glUniform4fv(s_m.cur->u_prim, 1, prim);

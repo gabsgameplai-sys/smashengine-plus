@@ -107,7 +107,10 @@ u32 ult_cmd_cat(World *w, Entity *e, int cat)
         // THROW_F / _B / _HI / _LW (0x100000 .. 0x800000): the stick of a held fighter's throw (claim ult.grab.throw)
         // PB-W-UFX-SMOKE (claim ult.grab.throw-in-pull): CATCH_PULL's own main reads them too: a stick held through the pull throws as the pull ends, a record before
         // CATCH_WAIT would (fx sweep 2026-12-08, every fighter's four throws: the game's THROW right after the pull's last frame, ours two records later)
-        if (ult_cext(e)->status == UST_CATCH_WAIT || (ult_cext(e)->status == UST_CATCH_PULL)) {
+        // Donkey Kong's cargo hold (SHOULDER_START .. SHOULDER_PASS, 490 .. 499) reads them too (fn_22520: CAT2 THROW_* or IsThrowStick, with an attack): the C-stick
+        // away throws back on the ground and in the air (sp_donkey_cargo_cbthrow 471, _air 463: THROW_F_B), which IsThrowStick's main stick alone does not give; claim ult.dk.cargo-cstick
+        const s32 cst = ult_cext(e)->status;
+        if (cst == UST_CATCH_WAIT || cst == UST_CATCH_PULL || (cst >= 490 && cst <= 499 && !strcmp(ult_char(w, e)->base.name, "donkey"))) {
             u64 t = ult_throw_motion(w, e);
             r |= t == ult_hash40("throw_f") ? 0x100000 : t == ult_hash40("throw_b") ? 0x200000 : t == ult_hash40("throw_hi") ? 0x400000 : t == ult_hash40("throw_lw") ? 0x800000 : 0;
         }

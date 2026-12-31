@@ -864,6 +864,19 @@ void xg_hold_throwing(World *w, Entity *v)
     if (hd) hd->timed = 0;
 }
 
+void xg_hold_thrown(World *w, Entity *g, Entity *v, u8 dir)
+{
+    XHold *hd = hold_of_held(w, entity_index(w, v));
+    if (!hd || hd->holder != entity_index(w, g)) return;
+    hd->timed = 0;
+    const XgRules *xv = xg_of(w, v);
+    if (!xv || !xv->thrown || v->kind != SM_KIND_FIGHTER) return;
+    GameId was = sim_view_ent(w, v);
+    xv->thrown(w, v, g, dir);
+    sim_view_as(w, was);
+    hd->held_state = v->sm.id;   // (its thrown status is the hold's now)
+}
+
 void xg_hold_hide(World *w, Entity *v, bool hide)
 {
     XHold *hd = hold_of_held(w, entity_index(w, v));

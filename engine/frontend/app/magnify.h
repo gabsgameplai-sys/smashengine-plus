@@ -25,6 +25,7 @@ typedef struct MagnifyView {
     f32 ui_x0, ui_y0, ui_x1, ui_y1;   // the visible UI rectangle
     const World *prev;           // the World one displayed tick earlier (interpolated positions), or NULL
     f32 alpha;
+    const struct DebugLayers *boxes;   // the hitbox display's layers when it is on (debug_world.h debug_draw_boxes over each picture), else NULL
 } MagnifyView;
 
 // The frame's bubbles and their pictures (none when `on` is false: the HUD is off, not a match, a look studio's framing).

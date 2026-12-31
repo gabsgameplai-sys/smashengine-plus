@@ -192,6 +192,11 @@ typedef struct XgRules {
     void (*capture)(World *w, Entity *vic, const Entity *grabber);
     // While held, in place of its Act: advance the captured animation (NULL: the pose stays).
     void (*held)(World *w, Entity *vic);
+    // The holder has begun a throw in direction `dir` (XTHROW_*): the fighter's own thrown status and animation in place of the
+    // captured pose (its game's Thrown F / B / Hi / Lw, as its own game's thrower would play them on it), still pinned to the
+    // hold point until the release (XgRules.held advances it). Its sm.id afterwards is the held state. NULL: the captured pose
+    // stays through the throw.
+    void (*thrown)(World *w, Entity *vic, const Entity *grabber, u8 dir);
     // The point of the fighter the grabber's hold point holds (its XRotN or rot joint), as an offset from its
     // position in its own units. NULL: the middle of its collision diamond.
     Vec3 (*hold_anchor)(const World *w, const Entity *vic);
@@ -424,6 +429,10 @@ void xg_hold_carry(World *w, Entity *v, bool timed);
 // The holder has started its throw: the grab timer stops (no game lets its victim mash out of a throw under way; Melee
 // Mario's back throw lets go 42 frames in, past a light victim's timer).
 void xg_hold_throwing(World *w, Entity *v);
+// The holder g has started its throw of v in direction dir (XTHROW_*): xg_hold_throwing, and v's game puts it in its own
+// thrown pose (XgRules.thrown) for the rest of the hold. Every grabber's game calls it as its throw begins.
+enum { XTHROW_F = 0, XTHROW_B, XTHROW_HI, XTHROW_LW };
+void xg_hold_thrown(World *w, Entity *g, Entity *v, u8 dir);
 // The held fighter is out of sight (an Inhale's mouthful): the hold says so (xg_hold_hidden) for the renderers, which don't draw it.
 void xg_hold_hide(World *w, Entity *v, bool hide);
 bool xg_hold_hidden(const World *w, const Entity *v);

@@ -29,8 +29,8 @@
 // The name: the game's own font isn't read (the text panes name FOT-RodinNTLGPro-B64 / -EB64, the data's ui/font/*.bfotf,
 // which aren't plain font files; claim ult.hud.font). Instead the name as the user's game draws it, when tools/ult_hudnames.py
 // has captured it into the cache (ultimate/hudnames/: one picture a fighter, placed on the text pane set_txt_00 as the game
-// drew it, claim ult.hud.names); else the HUD's own text, in hud(). Not drawn: the portrait's third map (the stripe
-// wipe Joker's jack_mask_on / off slides), the KO's effects (set_fxui_*),
+// drew it, claim ult.hud.names); else the shell's body face fitted to the pane, in hud() (claim ult.hud.name-fit). Not
+// drawn: the portrait's third map (the stripe wipe Joker's jack_mask_on / off slides), the KO's effects (set_fxui_*),
 // the stamina / coin / spirits gauges, the Final Smash meter ("charge"), the stock lost
 // animation. The fighters' meters: hudgame_ult_steve.c (Steve), hudgame_ult_meters.c (the others). An eliminated player's panel is
 // dimmed with its percent hidden (ours: claim ult.hud.out).
@@ -57,6 +57,7 @@
 #include "sm_cache.h"
 #include "stb_image.h"   // (app/css: cssview.c holds the implementation)
 #include "ui_art.h"
+#include "ui_render.h"
 #include "ult_fighter.h"
 #include "ult_fighters.h"
 #include "ult_fs.h"
@@ -298,6 +299,7 @@ static bool art_decode(void *user, const char *name, RmImage *out)
 static void names_load(HgState *g)
 {
     char path[1024];
+    if (SDL_getenv("SM_ULT_NO_HUDNAMES")) return;   // (comparison hook: every name in the fallback face, as without a capture)
     if (!sm_cache_path(path, sizeof path, "ultimate/hudnames/index.txt")) return;
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -738,6 +740,12 @@ static void ult_present(HgState *g, const World *w, const HudPlayer *p, s32 np, 
 }
 
 // The name and the stock count (the layout's text panes, in the HUD's own text), over the panels drawn by ult_present.
+// A name without a captured picture (none captured, a Mii, a costume's own name, a fighter from another game, a hybrid) is set
+// in the shell's body face like the game's: the capitals 15 of the pane's 24 layout pixels tall, #DDDDDD, centred, squeezed
+// to the pane's width (the captures: names up to the pane's width, fill 1.0, keep their height; claim ult.hud.name-fit).
+// Past kNameMinSqueeze the height gives too (ui_text_fit).
+static const f32 kNameCap = 15.0F / 24.0F, kNameMinSqueeze = 0.6F;
+static const u32 kNameGrey = 221;
 static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 t, const HudView *v, Models *m, UiDrawList *dl)
 {
     (void)w, (void)t, (void)m;
@@ -766,11 +774,16 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
             u32 j = 0;
             for (; hp->name[j] && j + 1 < sizeof name; j++) name[j] = (char)(hp->name[j] >= 'a' && hp->name[j] <= 'z' ? hp->name[j] - 32 : hp->name[j]);
             name[j] = 0;
+            // the shell's body face (UI_FACE_TEXT) at the game's cap height, centred on the pane and squeezed to its width
+            // as the game squeezes a long name (claim ult.hud.name-fit)
             const UlPane *tp = &l->pane[ti];
-            f32 th = tp->size[1] * 0.9F * ps * k, tw = uidl_text_w(name, th), room = tp->size[0] * ps * k;
-            if (tw > room) th *= room / tw, tw = room;
+            const f32 h0 = tp->size[1] * kNameCap * ps * k, room = tp->size[0] * ps * k;
+            f32 sx, th;
+            ui_text_fit(ui_text_w_face(UI_FACE_TEXT, name, h0), h0, room, kNameMinSqueeze, &sx, &th);
+            const f32 tw = ui_text_w_face(UI_FACE_TEXT, name, th) * sx;
             const f32 tx = ucx + (ox + tp->t[0] * ps) * k, ty = v->ui_y1 - (0.5F * kLh + oy + tp->t[1] * ps) * k;
-            uidl_text(dl, tx - 0.5F * tw, ty - 0.5F * th, th, ui_rgba(dim, dim, dim, 255), name);
+            const u8 grey = (u8)((u32)dim * kNameGrey / 255u);
+            uidl_text_face_sx(dl, UI_FACE_TEXT, tx - 0.5F * tw, ty - 0.5F * th, th, ui_rgba(grey, grey, grey, 255), name, sx);
         }
         s32 si = ul_find_pane(l, "set_txt_stock_00");
         if (si >= 0 && hp->stocks > 5 && !hp->out) {   // past five: one icon, "x" and the count
@@ -779,7 +792,8 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
             const UlPane *tp = &l->pane[si];
             const f32 th = 24.0F * ps * k;
             const f32 tx = ucx + (ox + tp->t[0] * ps) * k, ty = v->ui_y1 - (0.5F * kLh + oy + tp->t[1] * ps) * k;
-            uidl_text(dl, tx, ty - 0.5F * th, th, ui_rgba(255, 255, 255, 255), buf);
+            // in the shell's body face as the names without a capture (the game's Rodin isn't read: claim ult.hud.font), not the stroke font
+            uidl_text_face(dl, UI_FACE_TEXT, tx, ty - 0.5F * th, th, ui_rgba(255, 255, 255, 255), buf);
         }
         hudgame_note_dl(hp->port, dl, from);
     }
@@ -798,6 +812,11 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
 #define TAG_ARC "ui/layout/info/info_playercursor/info_playercursor/layout.arc"
 static const char *const kTagAnims[] = { "cursor" };
 #define TAG_CPU_FRAME 8.0F
+// The arrow's tip over the top of the fighter's body (its highest hurtbox): the Eden frame of appeal_s_mario (tick 300, both on
+// Dream Land's side platforms, 92 apart: 14.6 pixels a unit) puts Mario's tip 17.9 over his feet and Fox's 18.6, 2.4 and 2.6 over their
+// hurtboxes' tops (15.5, 16.0) in the trace; 3.0 matches our Mario's Wait to the game's (tip 1.21 of his height over his feet; claim
+// ult.hud.tag-height).
+#define TAG_OVER 3.0F
 static const f32 kTagCap = 0.475F, kTagEdge = 0.06F;   // (hudgame_ult_meters.c's kCap / kEdge: Rodin B64's capitals and edge)
 
 static bool tag_load(HgState *g)
@@ -871,6 +890,11 @@ static bool ult_tag(HgState *g, const FSession *s, const HudView *v, const Entit
     f32 sc, cx, cy;
     fit(vw, vh, &sc, &cx, &cy);
     (void)cx, (void)cy;
+    // the arrow's tip TAG_OVER over the head (the body's top), not hud.c's point (claim ult.hud.tag-height)
+    if (s && e) {
+        const Vec2 hp = hudgame_head_point(&s->sim.world, v, e, TAG_OVER);
+        x = hp.x, y = hp.y;
+    }
     // the head point in viewport pixels from the bottom-left: the arrow's tip there
     const LytPlace pl = { (x - v->ui_x0) / uw * (f32)vw, (v->ui_y1 - y) / uh * (f32)vh, sc };
     char str[8];

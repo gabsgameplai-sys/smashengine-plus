@@ -215,6 +215,27 @@ static void take_track(void *u, s32 i, const char *v)
     snprintf(t->st->tracks[t->st->ntracks++], PICKS_ID_MAX, "%s", v);
 }
 
+// A source's `tracks` (the game's picked tracks, a match's day music: FRONTEND §3.12 "Picked tracks by day"): a track id of the source's own game.
+static void take_pick_track(void *u, s32 i, const char *v)
+{
+    (void)i;
+    TakeCtx *t = u;
+    if (!id_ok(v) || strlen(v) >= SESSION_TRACK_ID) {
+        px_fail(t->x, "a track id is empty, too long or holds whitespace, '\"', '\\' or ':'");
+        return;
+    }
+    for (s32 k = 0; k < t->s->ntracks; k++)
+        if (!strcmp(t->s->tracks[k], v)) {
+            fprintf(stderr, "picks: line %d: %s track %s listed twice\n", (int)t->x->line, t->s->key, v);
+            return;
+        }
+    if (t->s->ntracks >= PICKS_MAX_TRACKS) {
+        fprintf(stderr, "picks: line %d: %s: more than %d tracks; %s left out\n", (int)t->x->line, t->s->key, PICKS_MAX_TRACKS, v);
+        return;
+    }
+    snprintf(t->s->tracks[t->s->ntracks++], PICKS_ID_MAX, "%s", v);
+}
+
 int picks_parse(Picks *p, const char *text, size_t len, char *err, size_t errlen)
 {
     memset(p, 0, sizeof *p);
@@ -293,7 +314,8 @@ int picks_parse(Picks *p, const char *text, size_t len, char *err, size_t errlen
             TakeCtx t = { &x, cur, NULL };
             px_array(&x, take_stage, &t);
         } else if (!strcmp(key, "tracks")) {
-            cur->ntracks = px_array(&x, NULL, NULL);
+            TakeCtx t = { &x, cur, NULL };
+            px_array(&x, take_pick_track, &t);
         } else {
             fprintf(stderr, "picks: line %d: unknown key %s.%s ignored\n", (int)kline, cur->key, key);
             if (px_peek(&x) == '[') px_array(&x, NULL, NULL);
@@ -474,6 +496,220 @@ int stagelist_load(StageList *l, const char *path, char *err, size_t errlen)
     fclose(f);
     char e[200];
     int r = stagelist_parse(l, b, got, e, sizeof e);
+    free(b);
+    if (r) snprintf(err, errlen, "%s: %s", path, e);
+    return r;
+}
+
+// --- the same song in several games (data/music/track_equiv.toml) --------------------------------------------------------
+
+static s32 game_of_key(const char *k, size_t n)
+{
+    for (s32 g = 0; g < MGAME_COUNT; g++)
+        if (strlen(kManifestGameKeys[g]) == n && !strncmp(kManifestGameKeys[g], k, n)) return g;
+    return -1;
+}
+
+const TrackEquivSong *trackequiv_find(const TrackEquiv *t, s32 game, const char *id, s32 *at)
+{
+    for (s32 i = 0; t && id && i < t->n; i++)
+        for (s32 k = 0; k < t->s[i].n; k++)
+            if (t->s[i].game[k] == (u8)game && !strcmp(t->s[i].id[k], id)) {
+                if (at) *at = k;
+                return &t->s[i];
+            }
+    return NULL;
+}
+
+bool trackequiv_title(const TrackEquiv *t, s32 game, const char *id, char *out, size_t n)
+{
+    s32 k = 0;
+    const TrackEquivSong *s = trackequiv_find(t, game, id, &k);
+    if (!s || !s->title[k][0] || !n) return false;
+    snprintf(out, n, "%s", s->title[k]);
+    return true;
+}
+
+typedef struct TeTake { Px *x; TrackEquiv *t; TrackEquivSong *s; } TeTake;
+
+static void take_equiv_track(void *u, s32 i, const char *v)
+{
+    (void)i;
+    TeTake *t = u;
+    const char *colon = strchr(v, ':');
+    const s32 g = colon ? game_of_key(v, (size_t)(colon - v)) : -1;
+    if (g < 0 || !colon[1] || strlen(colon + 1) >= SESSION_TRACK_ID) {
+        px_fail(t->x, "a song's track is \"<game>:<id>\" (melee, brawl, sm4sh, ultimate, ssb64; an id under 48 bytes)");
+        return;
+    }
+    TrackEquivSong *s = t->s;
+    bool dup = trackequiv_find(t->t, g, colon + 1, NULL) != NULL;
+    for (s32 k = 0; k < s->n; k++) dup |= s->game[k] == (u8)g;
+    if (dup || s->n >= MGAME_COUNT) {
+        fprintf(stderr, "track equiv: line %d: %s is in another song, or its game is in this one already; left out\n", (int)t->x->line, v);
+        return;   // (its title is skipped: titles pair with the tracks kept)
+    }
+    s->game[s->n] = (u8)g;
+    snprintf(s->id[s->n++], SESSION_TRACK_ID, "%s", colon + 1);
+}
+
+int trackequiv_parse(TrackEquiv *t, const char *text, size_t len, char *err, size_t errlen)
+{
+    memset(t, 0, sizeof *t);
+    char scratch[8];
+    if (!err) err = scratch, errlen = sizeof scratch;
+    err[0] = 0;
+    Px x = { text, len, 0, 1, err, errlen, false };
+    TrackEquivSong *cur = NULL;
+    TrackEquivSong sink;
+    bool have_version = false, over = false;
+    s32 version = 0;
+    // the titles as written, paired with the tracks as written once the song is read (a left-out track skips its title)
+    char titles[MGAME_COUNT * 2][SONG_TEXT];
+    s32 ntitles = 0, nwritten = 0;
+    u8 kept[MGAME_COUNT * 2];
+    for (;;) {
+        bool end = false;
+        if (!x.bad) {
+            px_space(&x);
+            end = px_peek(&x) < 0 || px_peek(&x) == '[';
+        }
+        if (cur && (end || x.bad)) {   // the song before: its titles
+            for (s32 k = 0, at = 0; k < nwritten && !x.bad; k++) {
+                if (!kept[k]) continue;
+                if (k < ntitles) snprintf(cur->title[at], SONG_TEXT, "%s", titles[k]);
+                at++;
+            }
+            if (cur != &sink && !cur->n) t->n--;   // (every track left out)
+            cur = NULL;
+        }
+        if (x.bad || px_peek(&x) < 0) break;
+        if (px_peek(&x) == '[') {   // [[song]]
+            char a[32];
+            x.at++;
+            if (px_peek(&x) != '[') px_fail(&x, "only [[song]] tables");
+            if (x.bad) break;
+            x.at++;
+            px_blank(&x);
+            px_key(&x, a, sizeof a);
+            px_blank(&x);
+            if (strcmp(a, "song") || px_peek(&x) != ']' || (x.at++, px_peek(&x) != ']')) px_fail(&x, "only [[song]] tables");
+            if (x.bad) break;
+            x.at++;
+            px_eol(&x);
+            if (t->n < TRACKEQUIV_MAX) cur = &t->s[t->n++];
+            else {
+                if (!over) fprintf(stderr, "track equiv: more than %d songs; the rest left out\n", TRACKEQUIV_MAX);
+                over = true, cur = &sink;
+            }
+            memset(cur, 0, sizeof *cur);
+            ntitles = nwritten = 0;
+            continue;
+        }
+        char key[PICKS_ID_MAX];
+        px_key(&x, key, sizeof key);
+        px_blank(&x);
+        if (px_peek(&x) != '=') px_fail(&x, "expected = after a key");
+        if (x.bad) break;
+        x.at++;
+        px_blank(&x);
+        if (!cur) {
+            if (strcmp(key, "version") || have_version || t->n) {
+                px_fail(&x, "unknown key before the first table (only version)");
+                break;
+            }
+            bool digits = false;
+            while (px_peek(&x) >= '0' && px_peek(&x) <= '9') version = version * 10 + (x.s[x.at++] - '0'), digits = true;
+            if (!digits) px_fail(&x, "version: expected an integer");
+            have_version = true;
+        } else if (!strcmp(key, "tracks") && !nwritten) {
+            // each element kept or left out (take_equiv_track: the count doesn't move)
+            TeTake tt = { &x, t, cur };
+            if (px_peek(&x) != '[') px_fail(&x, "expected an array");
+            else {
+                x.at++;
+                for (;;) {
+                    px_space(&x);
+                    if (px_peek(&x) == ']') {
+                        x.at++;
+                        break;
+                    }
+                    char v[PICKS_ID_MAX * 2];
+                    px_string(&x, v, sizeof v);
+                    if (x.bad) break;
+                    const s32 before = cur->n;
+                    take_equiv_track(&tt, nwritten, v);
+                    if (nwritten < MGAME_COUNT * 2) kept[nwritten++] = cur->n > before;
+                    px_space(&x);
+                    if (px_peek(&x) == ',') x.at++;
+                    else if (px_peek(&x) != ']') {
+                        px_fail(&x, "expected , or ] in an array");
+                        break;
+                    }
+                }
+            }
+            if (!x.bad && !nwritten) px_fail(&x, "a song with no tracks");
+        } else if (!strcmp(key, "titles") && nwritten && !ntitles) {
+            if (px_peek(&x) != '[') px_fail(&x, "expected an array");
+            else {
+                x.at++;
+                for (;;) {
+                    px_space(&x);
+                    if (px_peek(&x) == ']') {
+                        x.at++;
+                        break;
+                    }
+                    char v[PICKS_ID_MAX * 2];
+                    px_string(&x, v, sizeof v);
+                    if (x.bad) break;
+                    if (ntitles < MGAME_COUNT * 2) snprintf(titles[ntitles++], SONG_TEXT, "%s", v);
+                    px_space(&x);
+                    if (px_peek(&x) == ',') x.at++;
+                    else if (px_peek(&x) != ']') {
+                        px_fail(&x, "expected , or ] in an array");
+                        break;
+                    }
+                }
+            }
+            if (!x.bad && ntitles != nwritten) px_fail(&x, "a song's titles don't pair with its tracks");
+        } else {
+            px_fail(&x, "unknown key (a [[song]] has tracks, then titles)");
+        }
+        if (!x.bad) px_eol(&x);
+    }
+    if (!x.bad && !have_version) px_fail(&x, "no version");
+    if (!x.bad && version != 1) {
+        snprintf(err, errlen, "version %d (this build reads version 1)", (int)version);
+        x.bad = true;
+    }
+    if (x.bad) {
+        memset(t, 0, sizeof *t);
+        return -1;
+    }
+    return 0;
+}
+
+int trackequiv_load(TrackEquiv *t, const char *path, char *err, size_t errlen)
+{
+    memset(t, 0, sizeof *t);
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        snprintf(err, errlen, "%s: can't open", path);
+        return -1;
+    }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n < 0 || n > (4 << 20)) {
+        fclose(f);
+        snprintf(err, errlen, "%s: unreadable or too large", path);
+        return -1;
+    }
+    char *b = malloc((size_t)n + 1);
+    size_t got = fread(b, 1, (size_t)n, f);
+    fclose(f);
+    char e[200];
+    int r = trackequiv_parse(t, b, got, e, sizeof e);
     free(b);
     if (r) snprintf(err, errlen, "%s: %s", path, e);
     return r;
@@ -675,6 +911,58 @@ void stagelist_resolve(const StageList *l, const SessionContent *c, SessionPicks
 }
 
 // The stacks of p as c's stage indices (stages c lacks dropped, a stack with none left out).
+void picks_set_css(SessionPicks *out, const Picks *p, const TrackEquiv *te)
+{
+    out->ncss = 0;
+    memset(out->css, 0, sizeof out->css);
+    for (s32 i = 0; p && i < p->nsources; i++) {
+        const PicksSource *src = &p->src[i];
+        const s32 g = game_of_key(src->key, strlen(src->key));
+        if (g < 0) {
+            if (src->ntracks) fprintf(stderr, "picks: %s: not a game the engine plays; its %d track picks are skipped\n", src->key, (int)src->ntracks);
+            continue;
+        }
+        for (s32 k = 0; k < src->ntracks; k++) {
+            if (out->ncss >= SESSION_CSS_PICKS) {
+                fprintf(stderr, "picks: more than %d track picks; %s:%s and the rest left out\n", SESSION_CSS_PICKS, src->key, src->tracks[k]);
+                return;
+            }
+            SessionCssPick *o = &out->css[out->ncss++];
+            o->t[0].game = (u8)g;
+            snprintf(o->t[0].id, SESSION_TRACK_ID, "%s", src->tracks[k]);
+            o->n = 1;
+            const TrackEquivSong *song = trackequiv_find(te, g, src->tracks[k], NULL);
+            for (s32 og = MGAME_COUNT - 1; song && og >= 0; og--)   // the other games' copies, newest game first
+                for (s32 j = 0; j < song->n; j++)
+                    if (song->game[j] == (u8)og && og != g && o->n < MGAME_COUNT) {
+                        o->t[o->n].game = (u8)og;
+                        snprintf(o->t[o->n++].id, SESSION_TRACK_ID, "%s", song->id[j]);
+                    }
+        }
+    }
+}
+
+// The games' picked tracks for a content: per pick its first copy whose game c has, with the list it is in (its own game, the
+// pick's first entry), once each per list.
+static void apply_css(SessionContent *c, const SessionPicks *p)
+{
+    c->ncss_picks = 0;
+    for (s32 i = 0; p && i < p->ncss && i < SESSION_CSS_PICKS; i++) {
+        const SessionCssPick *k = &p->css[i];
+        const SessionCssTrack *use = NULL;
+        for (s32 j = 0; j < k->n && j < MGAME_COUNT && !use; j++)
+            if (k->t[j].game < MGAME_COUNT && (c->games >> k->t[j].game & 1u)) use = &k->t[j];
+        if (!use || !k->n) continue;   // (no game of the content has the song)
+        const u8 list = k->t[0].game;
+        bool dup = false;
+        for (s32 j = 0; j < c->ncss_picks && !dup; j++)
+            dup = c->css_picks[j].list == list && c->css_picks[j].game == use->game && !strcmp(c->css_picks[j].id, use->id);
+        if (dup) continue;
+        c->css_picks[c->ncss_picks] = *use;
+        c->css_picks[c->ncss_picks++].list = list;
+    }
+}
+
 static void apply_stacks(SessionContent *c, const SessionPicks *p)
 {
     c->nstacks = 0;
@@ -702,6 +990,7 @@ static bool stacked(const SessionPicks *p, s32 g, s32 gkind)
 
 void session_content_apply_picks(SessionContent *c, const SessionPicks *p)
 {
+    if (p && p->ncss) apply_css(c, p);
     if (!p || (!p->games && !p->nstacks)) return;
     SessionStage *out = malloc(sizeof c->stages);
     s32 n = 0, def[MGAME_COUNT];
@@ -970,7 +1259,7 @@ void picks_set_meta(SessionPicks *p, SongLib *lib)
         }
 }
 
-static size_t encode(const SessionPicks *p, u8 *out, size_t cap, bool meta)
+static size_t encode(const SessionPicks *p, u8 *out, size_t cap, bool meta, bool css)
 {
     size_t at = 0;
 #define PUT(v)                          \
@@ -983,7 +1272,8 @@ static size_t encode(const SessionPicks *p, u8 *out, size_t cap, bool meta)
     for (s32 g = 0; p && g < MGAME_COUNT; g++)
         for (s32 k = 0; (p->games >> g & 1u) && k < p->n[g]; k++)
             for (s32 t = 0; t < SESSION_STAGE_TRACKS; t++) music |= p->st[g][k].tw[t] != 0;
-    PUT((meta ? 2 : 1) | (stacks ? 0x10 : 0) | (music ? 0x40 : 0));
+    css = css && p && p->ncss > 0;
+    PUT((meta ? 2 : 1) | (stacks ? 0x10 : 0) | (music ? 0x40 : 0) | (css ? 0x08 : 0));
     PUT(p ? p->games : 0);
     for (s32 g = 0; p && g < MGAME_COUNT; g++) {
         if (!(p->games >> g & 1u)) continue;
@@ -1028,16 +1318,34 @@ static size_t encode(const SessionPicks *p, u8 *out, size_t cap, bool meta)
                 PUT(s->tw[t] >> 8);
             }
         }
+    if (css) {
+        PUT(p->ncss & 0xFF);
+        PUT(p->ncss >> 8);
+        for (s32 i = 0; i < p->ncss; i++) {
+            const SessionCssPick *k = &p->css[i];
+            PUT(k->n);
+            for (s32 j = 0; j < k->n; j++) {
+                PUT(k->t[j].game);
+                size_t l = strnlen(k->t[j].id, SESSION_TRACK_ID - 1);
+                PUT(l);
+                for (size_t c = 0; c < l; c++) PUT(k->t[j].id[c]);
+            }
+        }
+    }
 #undef PUT
     return at;
 }
 
 size_t picks_encode(const SessionPicks *p, u8 *out, size_t cap)
 {
-    size_t n = encode(p, out, cap, true);
+    size_t n = encode(p, out, cap, true, true);
     if (!n) {
-        n = encode(p, out, cap, false);
+        n = encode(p, out, cap, false, true);
         if (n) fprintf(stderr, "picks: the tracks' titles don't fit the content round; the room shows their ids\n");
+    }
+    if (!n) {
+        n = encode(p, out, cap, false, false);
+        if (n) fprintf(stderr, "picks: the select screen's %d track picks don't fit the content round; the room plays the themes' music\n", (int)p->ncss);
     }
     return n;
 }
@@ -1050,8 +1358,8 @@ bool picks_decode(const u8 *b, size_t n, SessionPicks *out)
     bool bad = false;
 #define GET() (at < n ? b[at++] : (bad = true, 0))
     u32 ver = GET();
-    const bool stacks = (ver & 0x10u) != 0, music = (ver & 0x40u) != 0;
-    ver &= ~0x50u;   // (0x20, the 2026-12-22 music pool's layout: refused below)
+    const bool stacks = (ver & 0x10u) != 0, music = (ver & 0x40u) != 0, css = (ver & 0x08u) != 0;
+    ver &= ~0x58u;   // (0x20, the 2026-12-22 music pool's layout: refused below)
     if (ver != 1 && ver != 2) bad = true;
     u32 games = GET();
     if (games >> MGAME_COUNT) bad = true;
@@ -1110,6 +1418,23 @@ bool picks_decode(const u8 *b, size_t n, SessionPicks *out)
                 if (s->tw[t] > MUSIC_W_ONE) bad = true;
             }
         }
+    if (css && !bad) {
+        u32 lo = GET(), hi = GET();
+        u32 nc = lo | hi << 8;
+        if (!nc || nc > SESSION_CSS_PICKS) bad = true;
+        for (u32 i = 0; i < nc && !bad; i++) {
+            SessionCssPick *k = &out->css[i];
+            k->n = (u8)GET();
+            if (!k->n || k->n > MGAME_COUNT) bad = true;
+            for (u32 j = 0; j < k->n && !bad; j++) {
+                k->t[j].game = (u8)GET();
+                u32 l = GET();
+                if (k->t[j].game >= MGAME_COUNT || !l || l >= SESSION_TRACK_ID) bad = true;
+                for (u32 c = 0; c < l && !bad; c++) k->t[j].id[c] = (char)GET();
+            }
+        }
+        out->ncss = bad ? 0 : (s32)nc;
+    }
 #undef GET
     if (bad || at != n) {
         memset(out, 0, sizeof *out);

@@ -15,6 +15,7 @@
 #include <SDL3/SDL.h>
 
 #include "camera.h"
+#include "ddraw.h"
 #include "debug_world.h"
 #include "mesh.h"
 #include "models.h"
@@ -291,6 +292,14 @@ void magnify_update(struct Models *m, const FSession *s, const MagnifyView *v, b
         mesh_set_suppress(true);
         bb->drew = models_draw_scene_world(m, s, w, v->prev, v->alpha, &cam, 1.0F, MAG_TEX, MAG_TEX, 2);
         mesh_set_suppress(false);
+        if (bb->drew && v->boxes) {   // the hitbox display over the picture, through the bubble's own camera (canonical units -> clip)
+            f32 view[16], proj[16], cvp[16];
+            camera_persp_matrices(&cam, 1.0F, ss, view, proj, cvp);
+            ddraw_begin();
+            ddraw_set_pixel(ddraw_vp_pixel(cvp, subj, MAG_TEX));
+            debug_draw_boxes(w, v->prev, v->alpha, v->boxes, 2.0F);
+            ddraw_flush_vp(cvp);
+        }
         mesh_target_end(bb->tex);
         mesh_viewport_reset(v->fb_w, v->fb_h);
     }

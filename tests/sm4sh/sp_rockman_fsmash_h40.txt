@@ -1,0 +1,10 @@
+# R10-S4-FIGHTLEFT recording rm_fsmash_h40 (sp_rockman_fsmash_h40)
+#   probes/cemu/run_probe.py --hidden tests/sm4sh/sp_rockman_fsmash_h40.txt out.jsonl --ticks 560
+fighters rockman fox
+stage end
+items off
+dummy 1
+
+380 0 A 1 0
+382 0 A 0 0
+420 0 - 0 0

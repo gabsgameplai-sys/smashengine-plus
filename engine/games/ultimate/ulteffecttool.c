@@ -199,6 +199,20 @@ int main(int argc, char **argv)
         fwrite(e->buf + e->g3pr_sec, 1, e->g3pr_size + (u32)(e->g3pr - e->buf) - e->g3pr_sec, f);
         fclose(f);
         printf("g3pr: %u bytes at package offset 0x%x\n", e->g3pr_size, (unsigned)(e->g3pr - e->buf));
+    } else if (!strcmp(cmd, "startrot")) {   // mesh emitters with a start angle: whether the kind / 0x754 rule turns the model, and "particle" where its particles take it on an axis the record does not let turn (claim ult.vfx.mesh-particle-start-angle)
+        for (u32 k = 0; k < e->nem; k++) {
+            const UltEffEmitter *m = &e->em[k];
+            if (ult_eff_rd32(m, 0x8C8) == 0xFFFFFFFFu) continue;
+            f32 a[3];
+            for (int c = 0; c < 3; c++) { const u32 w = ult_eff_rd32(m, 0x700 + 4u * (u32)c); memcpy(&a[c], &w, 4); }
+            if (a[0] == 0.0F && a[1] == 0.0F && a[2] == 0.0F) continue;
+            const bool old = ult_vfx_mesh_start_angles(m->d);
+            bool chg = false;
+            for (int c = 0; c < 3; c++)
+                if (a[c] != 0.0F && old && !m->d[0x8B0 + c]) chg = true;
+            printf("%-28s %-22s kind %2u 754 %08x flags %u%u%u start %.3f %.3f %.3f old %d%s\n", e->set[m->set].name, m->name, ult_eff_rd32(m, 0x8C4), ult_eff_rd32(m, 0x754),
+                   m->d[0x8B0], m->d[0x8B1], m->d[0x8B2], (double)a[0], (double)a[1], (double)a[2], (int)old, chg ? "  particle" : "");
+        }
     } else if (!strcmp(cmd, "meshes")) {   // the primitive models and the emitters that name them
         (void)ult_eff_mesh(e, 0);
         for (u32 k = 0; k < e->nmesh; k++) {
@@ -358,6 +372,14 @@ int main(int argc, char **argv)
             const UltEffEmitter *m = &e->em[s->first + k];
             if (!strcmp(m->name, a1) || (atoi(a1) == (int)k && a1[0] >= '0' && a1[0] <= '9')) {
                 printf("%s / %s\n", s->name, m->name);
+                {   // (the attribute sections it carries: emitter animations and fields)
+                    static const char kEa[ULT_EA_N][5] = { "EAC0", "EAC1", "EAA0", "EAA1", "EAET", "EAER", "EAES", "EATR", "EAPL", "EASL", "EAOV", "EADV", "EASS",
+                                                           "FSPN", "FMAG", "FCOV", "FPAD", "FRN1", "FCLN", "FRND", "FCOL" };
+                    printf("sections:");
+                    for (u32 q = 0; q < ULT_EA_N; q++)
+                        if (m->ea[q]) printf(" %s", kEa[q]);
+                    printf("\n");
+                }
                 dump_words(m);
             }
         }

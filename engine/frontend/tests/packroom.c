@@ -19,6 +19,9 @@
 //      receives it from the host and both bind it in the second match.
 //   D. the host's pack file is not what its hash says (damaged on its disk after it was listed): the round ends instead of
 //      starting a match whose peers would disagree.
+//   P. the games' picked tracks (FRONTEND §3.12 "Picked tracks by day"): the host's 128 track picks (long ids: ~6 KB, more than the
+//      4 chunks the content round had before) reach the player; both agreed contents hold the same list (each in SSB64's), and a
+//      match on the room's stage draws the same music at both by day (party_music_pick: the game's or one of the first 64 picks).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,7 +29,9 @@
 
 #include "bot.h"
 #include "netplay.h"
+#include "gamedata.h"
 #include "packlib.h"
+#include "picks.h"
 #include "sm_cache.h"
 #include "ssb64_rom.h"
 #include "sm_imagepath.h"
@@ -448,6 +453,59 @@ static void run_d(void)
     run_free();
 }
 
+static void run_p(void)
+{
+    printf("P: the host's track picks ride the content round\n");
+    snprintf(s_root, sizeof s_root, "/tmp/sm_packroom_%d", (int)getpid());
+    char *txt = malloc(16384);
+    size_t at = (size_t)snprintf(txt, 16384, "version = 1\n[ssb64]\nstages = []\ntracks = [");
+    for (s32 k = 0; k < 128; k++) at += (size_t)snprintf(txt + at, 16384 - at, "%s\"t%03d_a_long_track_id_for_the_chunks_test\"", k ? ", " : "", (int)k);
+    snprintf(txt + at, 16384 - at, "]\n");
+    Picks *pk = malloc(sizeof *pk);
+    char err[200];
+    check(picks_parse(pk, txt, strlen(txt), err, sizeof err) == 0, "the host's picks parse");
+    gamedata_set_picks(pk);
+    Outcome o = play(0);
+    check(o.played, "the room played a match");
+    FSession *hfs = netplay_fsession(s_m[0].np), *pfs = netplay_fsession(s_m[1].np);
+    const SessionContent *hc = hfs ? hfs->content : NULL, *pc = pfs ? pfs->content : NULL;
+    check(hc && pc && hc->ncss_picks == 128 && pc->ncss_picks == 128 && !memcmp(hc->css_picks, pc->css_picks, sizeof hc->css_picks),
+          "both agreed contents hold the host's 128 picks, alike");
+    bool same = hfs && pfs && hc && pc, listed = same;
+    for (s32 i = 0; listed && i < hc->ncss_picks; i++) listed = hc->css_picks[i].list == MGAME_SSB64;
+    check(listed, "each pick in SSB64's list");
+    s32 drawn = 0;
+    // (an SSB64 room has no theme here: both copies get the same plain one, as a room's agreed themes would be)
+    SessionContent *hx = malloc(sizeof *hx), *px = malloc(sizeof *px);
+    if (same) {
+        *hx = *hc, *px = *pc;
+        hx->nthemes = px->nthemes = 1;
+        memset(&hx->themes[0], 0, sizeof hx->themes[0]);
+        hx->themes[0].menu = hx->themes[0].menu_alt = -1;
+        px->themes[0] = hx->themes[0];
+    }
+    const s32 stage = same ? hfs->st.desc.stage : -1;
+    check(stage >= 0 && hx->stages[stage].game == MGAME_SSB64 && party_stage_picks(&hfs->st, hx, stage, true) == 64,
+          "the room's SSB64 stage draws among the first 64 picks");
+    for (u32 v = 0; same && v < 400; v++) {
+        FsState a = hfs->st, b = pfs->st;
+        a.match_count = b.match_count = v;
+        a.room.night = b.room.night = 0;
+        a.party.theme = b.party.theme = 0;
+        const u8 ka = party_music_pick(&a, hx, stage), kb = party_music_pick(&b, px, stage);
+        same = ka == kb;
+        drawn += PARTY_TRACK_KIND(ka) == PARTY_TRACK_PICK;
+    }
+    check(same && drawn > 150 && drawn < 250, "party_music_pick draws alike at both over 400 matches by day, about half of them a pick");
+    printf("  %d of 400 matches drew a pick; %llu ticks compared\n", (int)drawn, (unsigned long long)o.compared);
+    gamedata_set_picks(NULL);
+    free(hx);
+    free(px);
+    free(pk);
+    free(txt);
+    run_free();
+}
+
 int main(int argc, char **argv)
 {
     const char *rom = SM_IMAGE_SSB64();
@@ -472,6 +530,7 @@ int main(int argc, char **argv)
     run_d();
     run_e();
     run_f();
+    run_p();
     asset_cache_free(&s_cache);
     printf(s_fail ? "FAIL (%d)\n" : "ok\n", s_fail);
     return s_fail != 0;

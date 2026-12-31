@@ -29,6 +29,8 @@ typedef struct Sm4shVfxSetup {
     const char *fighters[8];   // the match's Smash 4 fighters' folder names ("mario"): their banks and scripts are loaded ahead
     u32 nfighters;
     const char *stage;         // the match's Smash 4 stage folder ("end/XEmblem", "Midgar_f"): its effect bank's ambient sets play (below); NULL: none
+    u32 cpu_ports;             // bit p: port p is a CPU player (its effects in the player's colour are a CPU's grey: Duck Hunt's reticle)
+    s32 port_costume[8];       // each port's select-screen costume slot: the effects drawn in the fighter's colour (R.O.B.'s Arm Rotor blur)
 } Sm4shVfxSetup;
 
 typedef struct Sm4shVfxStats {
@@ -53,6 +55,8 @@ bool sm4sh_vfx_hit_rot(const World *w, const HitEvent *he, const Entity *atk, co
 // After each step of session tick `tick` (the World right after it), before vfx_step_end; and after a snapshot load.
 void sm4sh_vfx_derive(Sm4shVfx *v, Vfx *vfx, const World *w, u64 tick);
 void sm4sh_vfx_loaded(Sm4shVfx *v, const World *w, u64 next_tick);
+// Which ports are CPU players (bit p): a shield bubble is tinted by its player's port colour, a CPU's is not (claim sm4sh.fx.shield-tint).
+void sm4sh_vfx_set_players(Sm4shVfx *v, u32 cpu_ports);
 // Logging (tests, research): every request as one line on `f` (NULL: off).
 void sm4sh_vfx_set_log(Sm4shVfx *v, void *file);
 // A census sink (tools): sm4sh_vfx_derive hands each derived request to `fn` (with the entry's emitter set and model names, empty when
@@ -107,6 +111,9 @@ typedef struct Sm4shVfxCmd {
     u32 id2, len;                   // a trail's second texture and its length in frames; an overlay change's frames
     f32 rate;                       // its playback speed (LAST_EFFECT_SET_RATE after it; 0: 1)
     u32 mirror;                     // a *_FLIP command's EF_FLIP axis (1 YZ, 2 ZX, 3 XY; 0 none): the effect's turn facing left (claim sm4sh.fx.flip-axis)
+    u32 glint;                      // a trail's glint: the effect it plays on glint_joint while it lasts (0: none; claim sm4sh.fx.trail-glint)
+    s32 glint_joint;
+    f32 glint_pos[3], glint_rot[3], glint_size;
 } Sm4shVfxCmd;
 // One SOP_GAME op (args: class, opcode, target, params) as a request; false: not an effect command this adapter plays.
 bool sm4sh_vfx_cmd_parse(const u32 *args, u32 nargs, Sm4shVfxCmd *out);

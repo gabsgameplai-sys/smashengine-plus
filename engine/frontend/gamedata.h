@@ -92,6 +92,14 @@ bool gamedata_load_picks(const char *path, const char *data_dir);
 // picks resolve: `path`, else <data_dir>/music/game_songs.toml when it exists (none: the defaults). gamedata_load_picks loads them too
 // (beside the picks). False only when an explicit path fails.
 bool gamedata_load_game_songs(const char *path, const char *data_dir);
+// The same song in several games, and the music's titles (data/music/track_equiv.toml, picks.h TrackEquiv; FRONTEND §3.12 "Picked
+// tracks by day", "Song metadata"): the picks take their copies from it as they resolve, and gamedata_track_title names a track. `path`, else <data_dir>/music/track_equiv.toml when
+// it exists (none: no copies). gamedata_load_picks loads it too. False only when an explicit path fails.
+struct TrackEquiv;
+bool gamedata_load_track_equiv(const char *path, const char *data_dir);
+const struct TrackEquiv *gamedata_track_equiv(void);
+// A game track's title from that table (the music display's fallback when songs.toml and the inventory have none). False: none.
+bool gamedata_track_title(s32 game, const char *id, char *out, size_t n);
 // The stage select's stage list (data/stage_select.toml, picks.h StageList; copied; NULL: none, no stacks), resolved with the picks
 // (gamedata_resolve_picks) so it rides the host's picks. Load: `path`, else <data_dir>/stage_select.toml when it exists. A file
 // that doesn't parse is logged and ignored. False only when an explicit path fails.

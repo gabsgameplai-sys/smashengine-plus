@@ -215,18 +215,27 @@ static ShellAction rotation(Shell *sh, const ShellSession *ss, UiDrawList *dl, b
 ShellAction daynight_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
     ShellAction act = SHELL_ACT_NONE;
-    const bool night = ss->night_mode == SHELL_NIGHT_SETTING ? sh->ls->night : ss->night;
+    // (no night pack on this machine: day only, LocalSettings.night left as it is in the file; no pair at all, the list in its place)
+    const bool night = !ss->no_night_pack && (ss->night_mode == SHELL_NIGHT_SETTING ? sh->ls->night : ss->night);
     const bool can = ss->night_mode != SHELL_NIGHT_READ;   // (a room's guests and spectators only see the shared value)
-    for (s32 k = 0; k < 2; k++) {   // DAY, then NIGHT, on the window's top right edge
-        const bool is_night = k == 1, on = is_night == night;
+    const bool blocked = ss->night_block && ss->night_block[0];   // (the host's NIGHT while someone in the room lacks the pack)
+    f32 list_y = 19.0F;
+    for (s32 k = 0; k < 2 && !ss->no_night_pack; k++) {   // DAY, then NIGHT, on the window's top right edge
+        const bool is_night = k == 1, on = is_night == night, can_k = can && !(is_night && blocked);
         const UiRect r = { 290.0F + 13.0F * (f32)k, 5.0F, 11.0F, 11.0F };
         const s32 id = shw_stop(sh, r, is_night ? "NIGHT" : "DAY");
         const bool foc = shw_focused(sh, id);
-        shw_frame(dl, r, !can ? shw_col(SHW_BTN_OFF) : foc ? shw_col(SHW_BTN_FOCUS) : shw_col(SHW_BTN),
-                  on ? shw_col(SHW_ACCENT) : foc && can ? shw_col(SHW_ACCENT) : shw_col(SHW_FRAME));
+        shw_frame(dl, r, !can_k ? shw_col(SHW_BTN_OFF) : foc ? shw_col(SHW_BTN_FOCUS) : shw_col(SHW_BTN),
+                  on ? shw_col(SHW_ACCENT) : foc && can_k ? shw_col(SHW_ACCENT) : shw_col(SHW_FRAME));
         if (on) uidl_border(dl, r.x - 0.6F, r.y - 0.6F, r.w + 1.2F, r.h + 1.2F, shw_col(SHW_ACCENT));   // (the mode now: a second ring)
-        day_night_icon(dl, r.x + r.w * 0.5F, r.y + r.h * 0.5F, is_night, on && can, 8.0F, !on || !can);
-        if (can && !on && activated(sh, id, r)) act = pick(sh, ss, is_night);
+        day_night_icon(dl, r.x + r.w * 0.5F, r.y + r.h * 0.5F, is_night, on && can_k, 8.0F, !on || !can_k);
+        if (can_k && !on && activated(sh, id, r)) act = pick(sh, ss, is_night);
+    }
+    if (ss->no_night_pack) list_y = 5.0F;
+    else if (blocked) {   // who keeps the room at day, under the pair (right-aligned to it)
+        const f32 th = 2.2F, tw = shw_text_w(ss->night_block, th);
+        shw_text(dl, 314.0F - tw, 17.2F, th, shw_col(SHW_DIM), ss->night_block);
+        list_y = 21.0F;
     }
     sh->rot_c0 = dl->count, sh->rot_s0 = sh->nstops;
     // The list rests hidden outside a session (shell.c side_fade): while it is hidden or still fading in, a click or A on it only
@@ -234,7 +243,7 @@ ShellAction daynight_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     const bool gate = !ss->running && sh->side_alpha[2] < 0.6F;
     const bool g_click = sh->clicked, g_accept = sh->accept, g_up = sh->wheel_up, g_down = sh->wheel_down;
     if (gate) sh->clicked = sh->accept = sh->wheel_up = sh->wheel_down = false;
-    const ShellAction ract = rotation(sh, ss, dl, night, 246.0F, 19.0F, 68.0F, 168.0F);   // (down to the build line)
+    const ShellAction ract = rotation(sh, ss, dl, night, 246.0F, list_y, 68.0F, 168.0F);   // (down to the build line)
     if (gate) sh->clicked = g_click, sh->accept = g_accept, sh->wheel_up = g_up, sh->wheel_down = g_down;
     return act != SHELL_ACT_NONE ? act : ract;
 }
@@ -265,8 +274,10 @@ void daynight_popup(Shell *sh, const DaynightHeld *h, UiDrawList *dl)
         const f32 *m = sh->music_rect;
         uidl_border_w(dl, m[0] - 1.0F, m[1] - 1.0F, m[2] + 2.0F, m[3] + 2.0F, shw_col(SHW_ACCENT), 0.8F);
         const f32 ax = p.x, ay = p.y + p.h - 4.0F, bx = m[0] + m[2] + 1.5F, by = m[1] + m[3] * 0.5F;
+        const s32 c0 = dl->count;   // (the line and its head: one layer, no darker overlap where they meet in a see-through accent)
         uidl_line_w(dl, ax, ay, bx + 2.0F, by, shw_col(SHW_ACCENT), 0.6F);
         uidl_tri(dl, bx, by, bx + 3.2F, by - 1.6F, bx + 3.2F, by + 1.6F, shw_col(SHW_ACCENT), 0);
+        uidl_layer(dl, c0, (u32)c0 + 1u);
     }
     const UiRect ok = { p.x + p.w * 0.5F - 16.0F, p.y + p.h - 12.0F, 32.0F, 8.0F };
     const s32 before = sh->nstops;

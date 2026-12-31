@@ -1,0 +1,10 @@
+# Greninja presses B with the stick back and holds it 60 ticks: the shadow stops 0.09 short of Final Destination's edge (0x15B at -86.9). R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto --sndlog auto tests/sm4sh/sp_gekkouga_s_back_h60.txt out.jsonl --ticks 600
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+380 0 B -1 0
+381 0 B 0 0
+440 0 - 0 0

@@ -468,7 +468,9 @@ u64 ult_throw_motion(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
     f32 sx = x->pad.stick[0], sy = x->pad.stick[1];
-    if (sm_absf(sx) >= ult_cp(w, e, "dash_stick_x")) return sx * (f32)e->posture.facing > 0.0F ? H("throw_f") : H("throw_b");
+    // (the C-stick's tick reads 0.8333 along its larger axis, short of dash_stick_x, and still throws to its side: hits_grab_cthrow_b 421, the C-stick away
+    //  throws back where the main stick at 0.8333 would not; claim ult.grab.cstick-throw)
+    if (sm_absf(sx) >= ult_cp(w, e, "dash_stick_x") || (x->pad.c_smash && sx != 0.0F)) return sx * (f32)e->posture.facing > 0.0F ? H("throw_f") : H("throw_b");
     if (sy >= ult_cp(w, e, "attack_hi4_stick_y")) return H("throw_hi");
     if (sy <= ult_cp(w, e, "attack_lw4_stick_y")) return H("throw_lw");
     return 0;
@@ -1070,8 +1072,9 @@ bool ult_attack_main(World *w, Entity *e)
             ult_change_status(w, e, UST_THROW);
             ult_change_motion(w, e, k, 0.0F, 1.0F);
             // the held fighter: Thrown, its motion matching the throw (thrown_f / _b / _hi / _lw); another
-            // game's keeps its captured pose on the throw joint until the throw's hit (sm_xhit.h), and so does ours on a split's other side
+            // game's takes its own thrown pose on the throw joint until the throw's hit (sm_xhit.h xg_hold_thrown); ours on a split's other side keeps its captured one
             Entity *v = &w->entities[x->catch_target];
+            if (v->game != e->game) xg_hold_thrown(w, e, v, k == H("throw_f") ? XTHROW_F : k == H("throw_b") ? XTHROW_B : k == H("throw_hi") ? XTHROW_HI : XTHROW_LW);
             if (!entity_peer(v, e)) return true;
             ult_change_status(w, v, UST_THROWN);
             const char *sfx = k == H("throw_f") ? "thrown_f" : k == H("throw_b") ? "thrown_b" : k == H("throw_hi") ? "thrown_hi" : "thrown_lw";

@@ -1,0 +1,15 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-ai): a dash to the left edge, a jump off it to the left, the aerial jump back
+# right and the landing on the stage (the line at the edge while he is out over the void)
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_jumpoff.txt --ticks 640
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+310 0 - 0 0
+360 0 X -1 0
+362 0 - -1 0
+385 0 X 1 0
+387 0 - 1 0
+430 0 - 0 0

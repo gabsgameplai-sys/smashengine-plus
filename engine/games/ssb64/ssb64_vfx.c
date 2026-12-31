@@ -36,6 +36,7 @@
 #include "ssb64_game.h"
 #include "ssb64_gbi.h"
 #include "ssb64_rom.h"
+#include "ssb64_states.h"
 #include "ssb64_weapon.h"
 
 #define DTOR(d) ((d) * 0.017453292F)
@@ -232,6 +233,8 @@ struct Ssb64Vfx {
     Mfx mfx[MAX_MFX];
     Spw spw[MAX_SPW];
     ColAnim col[SM_MAX_ENTITIES];
+    ColAnim flash;                  // the screen flash's colour animation (sIFScreenFlashColAnim; ifscreenflash.c)
+    u8 flash_wait;                  // 1: set after this frame's ifScreenFlashProcUpdate (a hit's), its first step is the next frame's
     AfterImg ai[SM_MAX_ENTITIES];
     Quake quake[MAX_QUAKE];         // the camera quakes running (efManagerQuakeMakeEffect)
     f32 shake[2];                   // the camera's displacement from them (x, y; SSB64 units), on the display clock
@@ -1224,6 +1227,10 @@ static void live_colour(const Mtmpl *t, const Mfx *x, u32 ni, const u8 in[4], bo
         }
     } else {
         memcpy(c, in, 4);
+        // a colour the maker gives the MObj (MOBJ_FLAG_ENVCOLOR set at run time) is emitted by the MObj's branch list, after the
+        // DObj list's own gDPSetEnvColor, so it wins over that literal: the KO blast's colours by player (efManagerDeadExplodeMakeEffect;
+        // its lists set 5136FF / FCF690 / 00FF00, which drew every player's blast green and yellow)
+        if (env && x->env_ov_set[ni]) memcpy(c, x->env_ov[ni], 3);
     }
     for (int i = 0; i < 4; i++) out[i] = (f32)c[i] / 255.0F;
 }
@@ -1856,6 +1863,7 @@ static bool src_of(Ssb64Vfx *m, const World *w, s32 ent, FtSrc *o)
     }
     const Entity *e = w && ent >= 0 && ent < w->nentities ? &w->entities[ent] : NULL;
     if (!e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SSB64) return false;
+    if (!entity_char(w, e)) return false;   // (no character data bound yet: the app's first frame of a world feed)
     o->joint = xt(e)->world, o->attr = ssb64_attr(w, e), o->kind = fighter_kind(w, e), o->port = e->fighter.port;
     o->effect_joint = &m->effect_joint[ent];
     o->on_floor = e->situation == SM_GROUND && e->coll.floor_line >= 0, o->floor_n = e->coll.floor_normal;
@@ -2024,6 +2032,10 @@ static void col_desc(const Ssb64Vfx *m, s32 id, u32 *script, u8 *priority, u8 *u
     *unlocked = (u8)(w1 >> 16);
 }
 
+// dGMColScriptsDescs' nGMColAnimScreenFlashDeadExplode (white, alpha 0 -> 0x6E over 6 frames, back to 0 over 30); the next four
+// are DamageNormal, DamageFire, DamageElectric and DamageIce (ftCommonDamageCheckMakeScreenFlash)
+#define COLANIM_SCREENFLASH_DEAD_EXPLODE 81
+static void col_start(Ssb64Vfx *m, ColAnim *c, s32 id, s32 length);
 static void col_set(Ssb64Vfx *m, const World *w, s32 ent, s32 id, s32 length)
 {
     if (ent < 0 || ent >= SM_MAX_ENTITIES || !m->ovl2) return;
@@ -2036,6 +2048,12 @@ static void col_set(Ssb64Vfx *m, const World *w, s32 ent, s32 id, s32 length)
         c->use1 = c->use2 = c->skel = 0;   // ftParamResetColAnim
         return;
     }
+    col_start(m, c, id, length);
+}
+
+// ref: ftParamCheckSetColAnimID: the new animation replaces the current one unless its priority is lower
+static void col_start(Ssb64Vfx *m, ColAnim *c, s32 id, s32 length)
+{
     u32 script;
     u8 pri, unl, cur_pri, cur_unl;
     u32 cur_script;
@@ -2052,13 +2070,20 @@ static void col_set(Ssb64Vfx *m, const World *w, s32 ent, s32 id, s32 length)
     c->use1 = c->use2 = c->skel = 0;   // ftParamCheckSetColAnimID
 }
 
-// One frame of the colour animation's scripts: only the effect events do anything here (the colours, lights
-// and sounds are the fighter's renderer's and the sound layer's).
+static void col_run(Ssb64Vfx *m, const World *w, s32 ent, const Entity *e, ColAnim *c);
+// A fighter's colour animation, one frame (while the entity is still the fighter it was set on).
 static void col_step(Ssb64Vfx *m, const World *w, s32 ent)
 {
     ColAnim *c = &m->col[ent];
     const Entity *e = w && ent < w->nentities ? &w->entities[ent] : NULL;
     if (!e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SSB64 || e->link.serial != c->serial) return;
+    col_run(m, w, ent, e, c);
+}
+
+// One frame of colour animation `c`'s scripts (ftMainUpdateColAnim): only the effect events act here (the colours are drawn by
+// the fighter's renderer and the screen flash; the lights and sounds are not run). `e` NULL: the screen flash's (no effect events).
+static void col_run(Ssb64Vfx *m, const World *w, s32 ent, const Entity *e, ColAnim *c)
+{
     if (!c->cs[0].p && !c->cs[1].p) return;
     u32 saved = m->cur_inst;
     m->cur_inst = c->inst;
@@ -2116,7 +2141,7 @@ static void col_step(Ssb64Vfx *m, const World *w, s32 ent)
             case 18: c->skel = (u8)(val & 3u); c->cs[i].p = p + 4; break;           // SetSkeletonID
             case 13: case 14: {                                                    // the effects
                 u32 wd[4] = { w0, ovl_w(m, p + 4), ovl_w(m, p + 8), ovl_w(m, p + 12) };
-                ft_effect_words(m, w, ent, wd, e->posture.facing, op == 14);
+                if (e) ft_effect_words(m, w, ent, wd, e->posture.facing, op == 14);
                 c->cs[i].p = p + 16;
                 break;
             }
@@ -2259,7 +2284,11 @@ static void on_efx(Ssb64Vfx *m, const World *w, const SimEvent *ev)
     case SSB64_EFX_SET_OFF: fx_set_off(m, pos, i1); break;
     case SSB64_EFX_IMPACT_WAVE: fx_impact_wave(m, pos, i1, f1); break;
     case SSB64_EFX_QUAKE: quake_new(m, i1); break;
-    case SSB64_EFX_DEAD_EXPLODE: fx_dead_explode(m, pos, i1 & 0xFF, (u32)(i1 >> 8) & 0xFF); break;
+    case SSB64_EFX_DEAD_EXPLODE:
+        fx_dead_explode(m, pos, i1 & 0xFF, (u32)(i1 >> 8) & 0xFF);
+        // ref: ftcommondead.c ftCommonDeadDown/Right/LeftSetStatus, ftCommonDeadUpFallProcUpdate: ifScreenFlashSetColAnimID(nGMColAnimScreenFlashDeadExplode, 0) with the blast
+        if (m->ovl2) col_start(m, &m->flash, COLANIM_SCREENFLASH_DEAD_EXPLODE, 0), m->flash_wait = 0;
+        break;
     case SSB64_EFX_SPARKLE_WHITE: fx_ready(m, SPT_GENLINK(0), 0x73, pos, 1.0F); break;
     case SSB64_EFX_SPARKLE_WHITE_MULTI_EXPLODE: fx_ready(m, SPT_GENLINK(0), 0x22, pos, f1 > 0.0F ? f1 : 1.0F); break;   // (the containers scale it)
     case SSB64_EFX_ITEM_SPAWN_SWIRL: fx_ready(m, 0, 0x69, pos, 1.0F); break;
@@ -2268,6 +2297,15 @@ static void on_efx(Ssb64Vfx *m, const World *w, const SimEvent *ev)
     case SSB64_EFX_BOX_SMASH: fx_box_smash(m, pos); break;
     case SSB64_EFX_DUST_LIGHT: fx_dust_light(m, pos, lr, f1 > 0.0F ? f1 : 1.0F); break;
     case SSB64_EFX_DUST_HEAVY_DOUBLE: fx_dust_heavy_double(m, pos, lr, f1 > 0.0F ? f1 : 1.0F); break;
+    case SSB64_EFX_SCREEN_FLASH:   // ftCommonDamageCheckMakeScreenFlash's colour animations by element
+        if (m->ovl2)
+            col_start(m, &m->flash, i1 == SSB64_ELEMENT_FIRE ? COLANIM_SCREENFLASH_DEAD_EXPLODE + 2 : i1 == SSB64_ELEMENT_ELECTRIC ?
+                      COLANIM_SCREENFLASH_DEAD_EXPLODE + 3 : i1 == SSB64_ELEMENT_FREEZING ? COLANIM_SCREENFLASH_DEAD_EXPLODE + 4 :
+                      COLANIM_SCREENFLASH_DEAD_EXPLODE + 1, 0);
+        // the hit is set in the frame's collision pass, after the interface's update (the KO blast's in the fighter's own update,
+        // before it): the game shows it from the next frame (sidebyside items_bat 1269-1270)
+        m->flash_wait = 1;
+        break;
     case SSB64_EFX_FFLOWER_FLAME:   // itFFlowerWeaponFlameMakeWeapon: lbParticleMakePosVel(item bank, 2 then 0)
         if (m->ibank) {
             Vec3 vel = { f1, 0.0F, 0.0F };
@@ -2433,8 +2471,9 @@ static void v_spawn(void *self, FxInst *fi, const World *w, u32 age)
         break;
     default: break;
     }
-    // a spawn the display already passed: its models catch up (the particles start where they are)
-    for (u32 a = 0; a < age && a < VFX_MAX_CATCHUP; a++)
+    // a spawn the display already passed: its models catch up (the particles start where they are); a mixed match's entrance
+    // pre-roll can be a few dozen frames (the pipe, the Arwing, the barrel: vfx.c q_spawn)
+    for (u32 a = 0; a < age && a < VFX_MAX_PREROLL; a++)
         for (u32 i = 0; i < MAX_MFX; i++)
             if (m->mfx[i].alive && m->mfx[i].inst == in->id && !mfx_update(m, &m->mfx[i])) mfx_free(&m->mfx[i]);
     m->cur_inst = 0;
@@ -2660,6 +2699,8 @@ static void step_frame(Ssb64Vfx *m, const World *w)
     for (u32 i = 0; i < MAX_MFX; i++)
         if (m->mfx[i].alive && !mfx_update(m, &m->mfx[i])) mfx_free(&m->mfx[i]);
     quake_step(m);
+    if (m->flash_wait) m->flash_wait = 0;
+    else col_run(m, w, -1, NULL, &m->flash);   // ifScreenFlashProcUpdate
     for (s32 e = 0; e < SM_MAX_ENTITIES && w; e++) col_step(m, w, e);
     for (s32 e = 0; e < SM_MAX_ENTITIES && w; e++) ai_record(m, w, e);
     spt_step(&m->ps);
@@ -2717,6 +2758,8 @@ void ssb64_vfx_reset(Ssb64Vfx *m)
     memset(m->pfx, 0, sizeof m->pfx);
     memset(m->spw, 0, sizeof m->spw);
     memset(m->col, 0, sizeof m->col);
+    memset(&m->flash, 0, sizeof m->flash);
+    m->flash_wait = 0;
     memset(m->ai, 0, sizeof m->ai);
     memset(m->quake, 0, sizeof m->quake);
     memset(m->pil, 0, sizeof m->pil);
@@ -2756,6 +2799,42 @@ u32 ssb64_vfx_skeleton_id(const Ssb64Vfx *m, const World *w, s32 ent)
     return e->kind == SM_KIND_FIGHTER && e->link.serial == c->serial ? c->skel : 0;
 }
 
+// The screen flash (ref: src/if/ifscreenflash.c:ifScreenFlashProcDisplay): a prim-colour fill of the screen, blended by
+// color1's alpha (x sIFScreenFlashAlpha, 0xFF in a VS match), drawn over the scene. The game fills (10,10)-(310,230) of its
+// 320x240 frame, the area inside its overscan border; here the quad covers the whole view, in front of everything (no depth test).
+static void flash_draw(Ssb64Vfx *m, const VfxView *view, VfxDrawList *dl)
+{
+    const ColAnim *c = &m->flash;
+    if (!c->use1 || c->c1.a == 0) return;
+    bool ortho = view->proj[0] != 0.0F;
+    if (view->proj[1] == 0.0F || view->proj[3] == 0.0F) return;
+    // an eye-space depth inside the clip volume: twice the near plane's distance (perspective), the middle of the range (ortho)
+    f32 a = view->proj[5], b = view->proj[6], z;
+    if (ortho) z = a != 0.0F ? -b / a : -1.0F;
+    else {
+        if (a == 1.0F) return;
+        z = -2.0F * (b / (a - 1.0F));
+        if (!(z < 0.0F)) return;
+    }
+    f32 d = ortho ? 1.0F : -z;   // x_ndc = (proj1 x + proj2 z) / d (ortho: proj1 x + proj2)
+    f32 q[4][2] = { { -1.1F, -1.1F }, { 1.1F, -1.1F }, { 1.1F, 1.1F }, { -1.1F, 1.1F } };
+    f32 p[4][3];
+    for (int i = 0; i < 4; i++) {
+        f32 xe = ortho ? (q[i][0] - view->proj[2]) / view->proj[1] : (q[i][0] * d - view->proj[2] * z) / view->proj[1];
+        f32 ye = ortho ? (q[i][1] - view->proj[4]) / view->proj[3] : (q[i][1] * d - view->proj[4] * z) / view->proj[3];
+        for (int k = 0; k < 3; k++)
+            p[i][k] = view->inv_view[k][0] * xe + view->inv_view[k][1] * ye + view->inv_view[k][2] * z + view->inv_view[k][3];
+    }
+    VfxState st = vfx_state_default();
+    st.blend = VFX_BLEND_ALPHA;
+    st.flags = 0;
+    const f32 uv[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+    u8 col[4][4];
+    for (int i = 0; i < 4; i++) col[i][0] = c->c1.r, col[i][1] = c->c1.g, col[i][2] = c->c1.b, col[i][3] = c->c1.a;
+    vfx_dl_tag(dl, "set=screen_flash");
+    vfx_dl_quad(dl, &st, p, uv, col, col);
+}
+
 static void v_draw(void *self, const World *w, const VfxView *view, VfxDrawList *dl)
 {
     Ssb64Vfx *m = self;
@@ -2765,6 +2844,7 @@ static void v_draw(void *self, const World *w, const VfxView *view, VfxDrawList 
         if (m->mfx[i].alive) mfx_draw(m, &m->mfx[i], view, dl);
     for (s32 e = 0; e < SM_MAX_ENTITIES && w; e++) ai_draw(m, w, e, dl);
     spt_draw(&m->ps, &m->gpu, view, dl);
+    flash_draw(m, view, dl);
     if (dl->quads - q0 > m->st.peak_quads) m->st.peak_quads = dl->quads - q0;
 }
 
@@ -2932,11 +3012,11 @@ Ssb64Vfx *ssb64_vfx_create(const Ssb64VfxSetup *st, const VfxGpu *gpu)
         v_destroy(m);
         return NULL;
     }
+    const char *lg = getenv("SSB64_VFX_LOG");
+    m->log = lg ? atoi(lg) : 0;   // (before the templates: level 2 dumps their draws as they are built)
     // the templates of the common effects up front (the fighters' when first used)
     for (u32 d = 0; d < SSB64_EFD_COUNT; d++)
         if (kSsb64EfxDescs[d].file != 0xFF) tmpl_build(m, (s32)d);
     m->st.load_ms = (f32)(now_ms() - t0);
-    const char *lg = getenv("SSB64_VFX_LOG");
-    m->log = lg ? atoi(lg) : 0;
     return m;
 }

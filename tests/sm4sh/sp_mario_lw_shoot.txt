@@ -1,0 +1,14 @@
+# Mario dashes to a standing Fox (as sp_mario_lw_hit), taps B down at 389 and lets F.L.U.D.D. charge to full (it stores itself at
+# the end of the charge), then taps B down again at 510: the full shot of water pushes Fox (R2-S4-ARTICLES, the 2026-12-28 playtest:
+# "there's no water for his down special"; the water article, claim sm4sh.mario.pumpwater).
+#   probes/cemu/run_probe.py --hidden --systrace auto --fxlog out.fx tests/sm4sh/sp_mario_lw_shoot.txt out.jsonl --ticks 700
+fighters mario fox
+stage end
+items off
+
+300 0 - 1 0
+349 0 - 0 0
+389 0 B 0 -1
+392 0 - 0 0
+510 0 B 0 -1
+512 0 - 0 0

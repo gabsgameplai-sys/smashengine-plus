@@ -55,6 +55,11 @@ typedef struct S4EftEmitterInfo {
     u32 tex_anim_mode[3], tex_ptn_num[3], tex_depth[3];   // per texture: its pattern mode (5 a texture array), cells, array slices
     s32 tex_ptn_period[3], tex_ptn_used[3];               // the pattern's step (frames a cell) and its table's used length
     bool tex_uv_anim[3];                            // scrolls, scales or turns its coordinates over the life
+    u32 tex_compsel[3];                             // the texture record's component selection (a byte per output: 0..3 a channel, 4 zero, 5 one)
+    u8 tex_wrap[3];                                 // the texture record's wrap byte (a nibble per axis: 0 mirror, 1 repeat, 2 clamp, 3 mirror once)
+    u8 tex_div[3][2];                               // the pattern's cells across and down
+    f32 tex_uv_scale[3][2], tex_uv_init_scale[3][2];   // the pattern's uv scale and its initial scale (TextureEmitterData)
+    f32 tex_uv_init_scroll[3][2], tex_uv_inc_scroll[3][2], tex_uv_scroll_random[3][2];   // its initial scroll, the scroll a frame, the scroll's random part
     bool prim_ok;                                   // a mesh emitter's primitive exists in the bank
     u8 frag_key[22];                               // the first bytes of its fragment program's key (eft_Shader.h FragmentShaderKey: 0 shader mode, 1 texture
                                                     // mode = the textures it samples less one, 2 colour, 3 alpha mode)
@@ -86,9 +91,11 @@ void s4ptcl_clear(S4Ptcl *p);
 u32 s4ptcl_spawn(S4Ptcl *p, const S4Eft *bank, u32 set, const Mat43 *m, u32 seed);
 bool s4ptcl_alive(const S4Ptcl *p, u32 h);
 void s4ptcl_set_matrix(S4Ptcl *p, u32 h, const Mat43 *m);       // a follow effect's joint moved
+void s4ptcl_set_particle_scale_y(S4Ptcl *p, u32 h, f32 s);      // the particles' y size alone, times the matrix's (a line's length)
 // The particles' own scale (the library's particle scale: their size alone; the matrix's axes scale the emission too). 1 at the start.
 void s4ptcl_set_particle_scale(S4Ptcl *p, u32 h, f32 s);
 void s4ptcl_set_color(S4Ptcl *p, u32 h, const f32 rgba[4]);     // the set's colour (multiplies both emitter colours)
+void s4ptcl_set_color_sub(S4Ptcl *p, u32 h, const f32 rgb[3]);  // the set's colour on its subtractive emitters alone (the shield bubble's dark interior)
 void s4ptcl_set_color0(S4Ptcl *p, u32 h, const f32 rgba[4]);    // colour 0 of its texture x colour 0 emitters alone (rgb; Bayonetta's weave circle)
 void s4ptcl_set_stop(S4Ptcl *p, u32 h, bool stop);             // hold the set: no emission, no particle step (its owner's hitlag)
 void s4ptcl_set_rate(S4Ptcl *p, u32 h, f32 rate);   // its speed: whole frames stepped at that rate on average (1: one a frame)

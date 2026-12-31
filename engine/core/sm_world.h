@@ -213,6 +213,9 @@ struct GameModule {
     // parent (-1 = root); returns the count. 0 when the game keeps no pose (SSB64 until the model
     // milestone).
     u32 (*bones)(const World *w, const Entity *e, Vec3 *pos, s16 *parent, u32 max);
+    // Whether the fighter's armour is up now (super or heavy armour: a hit it holds against does no reaction), for the hitbox
+    // display (debug_world.h: its hurtboxes in the armour colour). Read-only presentation, never the sim. NULL: the game has none.
+    bool (*armoured)(const World *w, const Entity *e);
     // Each joint's world matrix as the sim has it now (Mat43: the rows are the joint's x, y and z axes, then its
     // position), for tools/phasefind.py's bone-space offsets (sim_phase snapshots; nothing else calls it). NULL: none.
     u32 (*bone_mats)(const World *w, const Entity *e, Mat43 *m, u32 max);
@@ -259,6 +262,10 @@ struct GameModule {
     // `count` how many there are. Until then the port's fighters wait unseen at their spawn points (sm_entry_pending) and `entry`
     // is not called. NULL (or 0): entry runs at once, and a game that staggers by itself (SSB64, Melee) keeps its own schedule.
     u32 (*entry_delay)(const World *w, const Entity *e, s32 order, s32 count);
+    // The fighter body is still in its game's entrance (its entry statuses, before the Wait it ends in): not yet under its
+    // player's control whatever the countdown says. sm_entering (sm_start.h) adds the core's own wait (sm_entry_pending). The
+    // match start reads it to put GO after every entrance of a mixed match (sim_countdown_enable). NULL: never.
+    bool (*entering)(const World *w, const Entity *e);
     // Hold (true, the countdown begins) or release (false, GO) what the game starts at GO: the stage's logic
     // (Melee's stage callbacks, ftLib_EnableAllInput). Called for every game in the match. NULL: nothing waits for GO.
     void (*match_hold)(World *w, bool hold);
@@ -412,6 +419,14 @@ struct World {
     u32 spawn_serial;    // the next Link.serial (entities spawned so far)
     u32 go_tick;         // the countdown's GO: the first tick the fighters take input (sm_start.h); 0 = no countdown
     u32 entry_tick[SM_MAX_PORTS];   // the tick each port's entrance begins (GameModule.entry_delay); 0 = at the countdown's start
+    u32 countdown_at;    // the tick the stage game's countdown table counts from (sm_countdown_time): the match's first shown tick,
+                         // after a mixed match's entrance pre-roll (sim_countdown_enable)
+    u8 countdown_own;    // the game's own match start where ours differs (set before sim_countdown_enable by the trace harnesses
+                         // that replay a recorded match start: ssb64sim --entry): SSB64's full countdown and entrance schedule
+                         // (divergence ssb64.start.short-countdown); 0 in every live match
+    u8 entry_together;   // a mixed match: every fighter begins its entrance at once (no game's own one-after-another schedule:
+                         // GameModule.entry_delay unused, SSB64's focus steps and Melee's per-slot wait dropped; sim_countdown_enable)
+    u8 _pad_countdown[2];   // explicit, 0
     PlayerBodies players[SM_MAX_PORTS];   // each port's fighter bodies (sm_player.h)
     u8 game_ext[8][32];  // each game's match-wide state, indexed by GameId (POD, no pointers)
     SplitState split;    // a split match's line, swaps and other stage (sm_split.h); on 0 otherwise

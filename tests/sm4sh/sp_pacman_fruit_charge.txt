@@ -1,0 +1,8 @@
+# pacman presses B and holds the Bonus Fruit to its timeout (the charge's effects, every fruit in his hand; record with --fxlog).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_pacman_fruit_charge.txt out.jsonl --ticks 600
+fighters pacman fox
+stage end
+items off
+
+380 0 B 0 0
+382 0 - 0 0

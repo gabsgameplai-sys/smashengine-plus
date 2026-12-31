@@ -258,6 +258,45 @@ int main(void)
         CHECK(s4eft_emitter_info(mbk, (u32)fire, 5, &ci) && ci.light == -1, "PtcMarioFireball 5: unlit (%d)", ci.light);
         CHECK(dfire >= 0 && s4eft_emitter_info(cb, (u32)dfire, 1, &ci) && ci.light == 20, "PtcCommonDamageFire 1: light %d", ci.light);
     }
+    // R7-S4-FXSHAPE (claims sm4sh.fx.uv-shift, sm4sh.fx.bc4-w): FlashRing (PtcCommonFlash 2: a quarter ring centred at u 1, v 0, uv scale
+    // 2, scroll v 1, mirrored) maps each quad's centre to (1, 0), the ring's centre, so the whole ring draws; and a BC4 image's w is its
+    // red (PK Flash's burst rays, alpha source 0, were opaque squares with w read as one).
+    {
+        s32 flash = s4eft_find(cb, "PtcCommonFlash");
+        CHECK(flash >= 0, "the common flash's set");
+        if (flash >= 0) {
+            S4Ptcl *p = s4ptcl_create();
+            Mat43 m = { { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { 0, 0, 0 } } };
+            s4ptcl_spawn(p, cb, (u32)flash, &m, 2);
+            for (u32 i = 0; i < 3; i++) s4ptcl_step(p);
+            memset(&dl, 0, sizeof dl);
+            s4ptcl_draw(p, 0, &view, &dl, slot_tex, NULL);
+            u32 rings = 0, centred = 0;
+            for (u32 o = 0; o < dl.nop; o++)
+                for (u32 q = dl.op[o].first; q + 6 <= dl.op[o].first + dl.op[o].count; q += 6) {
+                    f32 cu = 0.5F * (dl.v[q].uv[0] + dl.v[q + 2].uv[0]), cv = 0.5F * (dl.v[q].uv[1] + dl.v[q + 2].uv[1]);
+                    if (fabsf(cu - 1.0F) > 0.01F) continue;   // (the flares are uv scale 1: centre 0.5)
+                    rings++;
+                    if (fabsf(cv) < 0.01F) centred++;
+                }
+            CHECK(rings > 0 && centred == rings, "FlashRing: %u of %u quads centred on the ring's centre", centred, rings);
+            vfx_dl_free(&dl);
+            s4ptcl_destroy(p);
+        }
+        Sm4shFxReplay *ness = sm4sh_fx_replay_open(fs, "fighter/ness/effect/ness/ness.010d0000.ptcl", NULL);
+        const S4Eft *nb = ness ? sm4sh_fx_replay_bank(ness) : NULL;
+        s32 bomb = nb ? s4eft_find(nb, "PtcNessPKFlashBomb") : -1;
+        CHECK(bomb >= 0, "PK Flash's burst set");
+        if (bomb >= 0) {
+            u16 w = 0, h = 0;
+            u8 *px = s4eft_tex_rgba(nb, (u32)bomb, 3, 0, 0, &w, &h, NULL);   // (emitter 3: BC4, sel x x x w, alpha source 0)
+            u32 differ = 0;
+            for (u32 i = 0; px && i < (u32)w * h; i++) differ += px[i * 4 + 3] != px[i * 4];
+            CHECK(px && w == 128 && differ == 0 && px[3] < 64, "PK Flash's rays: alpha = red (%u differ, corner alpha %u)", differ, px ? px[3] : 0);
+            free(px);
+        }
+        if (ness) sm4sh_fx_replay_close(ness);
+    }
     u32 asked_stripe = 0;
     // stripes: a simple one (Link's spin attack's trail: a ribbon of each particle's positions) and a complex one (the KO blast's
     // lightning: the emitter's particles joined) draw finite, non-degenerate triangles

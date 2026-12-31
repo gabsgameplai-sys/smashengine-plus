@@ -1,0 +1,13 @@
+# mewtwo dashes to a standing Fox (as sp_mewtwo_n_charge_hit), taps B and lets the charge fill (it is kept at its end), then taps B
+# again: the full Shadow Ball flies at Fox and hits him (R7-S4-MEWMARTH: the full ball's flight, size and hit sound).
+#   probes/cemu/run_probe.py tests/sm4sh/sp_mewtwo_n_full_hit.txt out.jsonl --ticks 700
+fighters mewtwo fox
+stage end
+items off
+
+300 0 - 1 0
+332 0 - 0 0
+372 0 B 0 0
+375 0 - 0 0
+560 0 B 0 0
+563 0 - 0 0

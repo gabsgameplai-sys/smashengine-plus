@@ -233,3 +233,26 @@ void brawl_clip_free(const Clip *c)
     free((void *)c->name);
     free((void *)c);
 }
+
+void brawl_clip_rest_translation(const Clip *clip, const BrawlSkeleton *skel)
+{
+    s32 hip = skel ? brawl_skeleton_find(skel, "HipN") : -1;
+    if (!clip || hip < 0) return;
+    Clip *c = (Clip *)clip;   // (the clip was just made by brawl_clip_load: its arrays are ours)
+    AnimTrack *t = (AnimTrack *)c->tracks;
+    u16 n = 0;
+    for (u16 i = 0; i < c->ntracks; i++) {
+        bool below = false;
+        if (t[i].channel >= SM_CH_TRA_X && t[i].channel <= SM_CH_TRA_Z && t[i].joint < skel->nbones) {
+            s32 a = skel->bone[t[i].joint].parent;
+            for (u32 guard = 0; a >= 0 && (u32)a < skel->nbones && guard < skel->nbones; guard++, a = skel->bone[a].parent)
+                if (a == hip) { below = true; break; }
+        }
+        if (below) {
+            free((void *)t[i].seg);   // (no track: the bone's rest translation)
+            continue;
+        }
+        t[n++] = t[i];
+    }
+    c->ntracks = n;
+}

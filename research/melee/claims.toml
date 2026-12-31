@@ -3145,3 +3145,39 @@ source = "the Melee decomp's ftYs_SpecialN / ftCo_YoshiEgg readers of ftYs attri
 status = "fitted"
 tests = ["xgame_hits"]
 notes = "With no Melee Yoshi in the match his file isn't loaded, so the egg reads this table (XG_EGG_MARK in MV_E_YOSHI). The egg has no model of Melee's to draw it in: divergence melee.yoshi.xg-egg-model."
+
+[[claim]]
+id = "melee.ef.table-length"
+statement = "An effect bank's table (its archive's first root, effXDataTable: the particle and texture bank offsets, then 20-byte EF_EffectDescs of lifetime, joint, animjoint, matanim_joint, shapeanim_joint) has no count: the game indexes it by gfx id % 1000 alone. Its descs are the entries before the first whose four pointer fields are not each null or a relocated pointer. A bank with particles has its particle block right after them; a bank without (Link's, Donkey Kong's, Ness's, Peach's, five of Kirby's copy banks) has its textures and vertices"
+value = "descs per bank on NTSC 1.02: EfCoData 47, EfPeData 1, EfLkData 10 (4 with joints), EfNsData 7, EfDkData 7, EfKbMs 9, EfKbZd 3, EfKbFx 2, EfKbDk 2, EfKbFe 9; 192 in the 34 banks, 138 joint trees. Every model the decomp's dispatch names (gen/melee_efx_table.h MVK_MODEL targets) lies inside its bank's count"
+source = "melee decomp src/melee/ef/eflib.c:efLib_Create (desc = &data[gfx_id % 1000], no bound), src/melee/ef/types.h EF_EffectDesc; the bank files' relocation tables (melee_dat.c melee_dat_eftable_count)"
+status = "inferred"
+tests = ["melee_vfx_joints"]
+notes = "MELEE-FXROT 2026-12-28. The old bound (the first bank block after the table, else the file's end) read 6529 entries: 234 junk joint trees, 71 with rotations, scales or translations up to 1e38 or NaN (Peach's desc 168: rotation Y -1.86e18, the UBSan stop in melee_sinf after a match with Peach) and 90 junk effects in the asset catalogue (222 listed, 132 real)."
+
+[[claim]]
+id = "melee.math.trig-fctiwz"
+statement = "MSL sinf / cosf's quadrant (int)(z ± 0.5) compiles to PowerPC fctiwz, which truncates and saturates: past the s32 range it gives 0x7FFFFFFF or 0x80000000, and a NaN 0x80000000; n * 2 wraps in 32 bits. So the console's sinf of a huge or non-finite argument is defined (a garbage value, no trap)"
+value = "melee_math.c ppc_fctiwz: saturating, NaN -> INT_MIN; (u32)n << 1"
+source = "melee decomp src/MSL/trigf.c sinf / cosf (the casts); PowerPC fctiwz semantics (IBM PowerPC Microprocessor Family: The Programming Environments, fctiwz: out-of-range and NaN results)"
+status = "unverified"
+tests = ["melee_vfx_joints"]
+notes = "Tier 4 (only arguments past +-1.37e9 radians, which no real angle reaches). Replaces C's undefined out-of-range conversion, which differed by platform (arm64 saturates with NaN 0; x86 gives INT_MIN for both signs). Bit-identical for every in-range argument; NETPLAY_BUILD_ID unchanged. Not checked on Dolphin."
+
+[[claim]]
+id = "melee.throw.kirby-hi-no-blast"
+statement = "Kirby's up throw (ThrowHi, msid 221) sets Fighter.x2219_b2 on Kirby and the thrown fighter at its start (ftCo_800DD398, after the thrown motion); the blast-zone check (ftCo_800D3158) returns at once while it is set, and the throw's pause (cmd_vars[0], ftCo_800DD724) clears it on both; every motion change clears it too (Fighter_ChangeMotionState). The jump takes both fighters to y 249 on Final Destination, past its top blast zone (188), with no KO"
+value = "hits_kirby_uthrow: Kirby ThrowHi frames 6-44 from y 0 to 249 and back, Fox ThrownHi on him, launched at frame 50 (DamageFlyTop), neither KO'd"
+source = "melee src/melee/ft/kinds/ftCommon/ftCo_Throw.c:ftCo_800DD398, ftCo_800DD724; ft/ft_0D31.c:ftCo_800D3158; ft/fighter.c:Fighter_ChangeMotionState; Dolphin trace tests/melee/hits_kirby_uthrow (EXT-THROW-OLD 2026-12-28)"
+status = "confirmed"
+tests = ["tests/melee/hits_kirby_uthrow"]
+notes = "melee_catch.c throw_enter / throw_flags, melee_damage.c dead_check (MeleeHit.no_blast). The stock rules leave the top to the game (GameModule.ko_top_own, melee_ko: a top Dead state is counted): before, they counted any fighter past the top line, so in a match Kirby's up throw KO'd Kirby and his victim at once (the EXT1228 report 'you can't do throws that move the opponent'). x2222_b3 (MeleeHit.top_ko: DamageIce, Jigglypuff's ShieldBreakFly) makes the top a KO in the air without an upward launch, so those KOs stay."
+
+[[claim]]
+id = "melee.throw.aerial-landing"
+statement = "A throw whose script lifts the thrower (Kirby's forward, back and up throws) lands through fn_800DD568 (stopped for the release, ft_80083C00) or fn_800DD5EC (before it, a solid floor: the animation runs until the script's cmd_vars[0]): both call the state's animation callback (ftCo_Throw*_Anim: the pause flag and the release taken at once), set the animation rate 1, x4 = 0, x8 = 1, resume the thrown fighter (ftCo_800DE974: rate 1 and an animation step at once) and set the thrower on the floor (ftCommon_8007D7FC)"
+value = "hits_kirby_fthrow: Kirby lands at ThrowF frame 34 (tick 286) grounded, Fox's ThrownF goes on (anim rate 1), Kirby hops again at frame 46 and Fox is launched at 298; hits_kirby_uthrow: Fox's ThrownHi steps to frame 46 on Kirby's landing tick 297"
+source = "melee src/melee/ft/kinds/ftCommon/ftCo_Throw.c:fn_800DD568, fn_800DD5EC, ftCo_ThrowF_Coll; ftCo_Thrown.c:ftCo_800DE974; Dolphin traces tests/melee/hits_kirby_{f,b,u}throw (EXT-THROW-OLD 2026-12-28)"
+status = "confirmed"
+tests = ["tests/melee/hits_kirby_fthrow", "tests/melee/hits_kirby_bthrow", "tests/melee/hits_kirby_uthrow"]
+notes = "melee_catch.c throw_landed, thrown_resume. Before: the callback wasn't run, so the pause flag the steps set was taken on the next frame: both animations stopped there and Kirby stayed airborne on the floor (his forward throw's second hop never came; the throw ended in a plain landing)."

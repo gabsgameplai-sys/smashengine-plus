@@ -1,0 +1,19 @@
+# Olimar's Pikmin line (R9-S4-PIKMIN, divergence sm4sh.pikmin.follow-ai): a short hop in place, a full hop in place, a moving short hop right,
+# a full hop with its aerial jump
+#   probes/cemu/run_probe.py --hidden --systrace auto --batch OUTDIR tests/sm4sh/pk_fol_hops.txt --ticks 720
+fighters pikmin fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+301 0 - 0 0
+370 0 X 0 0
+386 0 - 0 0
+450 0 X 1 0
+451 0 - 1 0
+490 0 - 0 0
+560 0 X 0 0
+576 0 - 0 0
+592 0 X 0 0
+594 0 - 0 0

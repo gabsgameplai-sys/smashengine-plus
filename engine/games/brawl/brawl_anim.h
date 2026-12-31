@@ -60,3 +60,11 @@ typedef struct BrawlClipInfo {
 const Clip *brawl_clip_load(const BrawlBres *bres, const u8 *chr0, u32 size, const BrawlSkeleton *skel,
                             BrawlClipInfo *info);
 void brawl_clip_free(const Clip *c);
+
+// Animation flag 0x10 (byte 1 of the subaction's anim flags; tools label it "fixed rotation"): the bones under HipN keep the
+// model's own translations, the CHR0's are ignored; HipN and its parents (XRotN, YRotN, TransN) still take the CHR0's. Drops
+// those translation tracks from a clip brawl_clip_load just made (no track: the rest value). Most of Luigi's airborne CHR0s are
+// keyed on Mario's skeleton (his nose, legs and arms at Mario's lengths) and carry the flag, and the Dolphin probe's hurtboxes
+// and frames show Luigi's own proportions in them; LightThrowAirLw, Mario-keyed without the flag, is the game's stretched nose
+// (claim brawl.anim.fixed-bone-trans). No HipN: unchanged.
+void brawl_clip_rest_translation(const Clip *clip, const BrawlSkeleton *skel);

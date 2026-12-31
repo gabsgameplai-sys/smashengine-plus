@@ -1,0 +1,17 @@
+# donkey: the cargo hold of an idle Fox, a jump (X) and in the air the back throw with the C-stick (the main stick at rest; playtest 2026-12-30 note 7).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_donkey_cargo_cbthrow_air.txt out.jsonl --ticks 680
+fighters donkey fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+360 0 Z -1 0
+362 0 - -1 0
+366 0 - 0 0
+392 0 - -1 0
+398 0 - 0 0
+440 0 X 0 0
+442 0 - 0 0
+462 0 - 0 0 1 0
+466 0 - 0 0 0 0

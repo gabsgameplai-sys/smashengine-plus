@@ -1,0 +1,15 @@
+# wario's back throw on the standing Fox (R7-S4-THROWS, every throw's launch against the game: tools/sm4/smthrow check).
+# The dash to a stand-off of 9.7 and the grab at 402; the stick at 416.
+#   probes/cemu/run_probe.py tests/sm4sh/throw_wario_b.txt out.jsonl --ticks 572
+fighters wario fox
+stage end
+items off
+dummy 1
+
+300 0 - 1 0
+366 0 - 0 0
+402 0 Z 0 0
+404 0 - 0 0
+416 0 - -1 0
+422 0 - 0 0
+# --ticks 572

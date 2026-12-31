@@ -121,6 +121,7 @@ void ult_shield_recover(World *w, Entity *e);
 // --- ledges and the revival (ult_cliff.c) ---
 // The air statuses' ledge check (sub_transition_group_check_air_cliff): true when it caught one.
 bool ult_cliff_check(World *w, Entity *e);
+void ult_cliff_pre_kind(Entity *e, s32 kind, s32 kind_was);
 bool ult_cliff_scan(World *w, Entity *e, bool hold);   // (the climbers' Belay: the ledge in the box, no catch; ult_cliff.c)
 bool ult_cliff_check_force(World *w, Entity *e);
 // The ledge point of the held ledge (GroundModule::hang_cliff_pos); GroundModule::entry_cliff; sv_fighter_util::adjust_joint_pos_change_motion

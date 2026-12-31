@@ -30,7 +30,7 @@ version = 1
 
 [melee]                          # a source: a game
 stages = ["battle", "last"]      # stage ids picked (shown in the stage select)
-tracks = ["menu3"]               # tracks picked on their own (theme music, menus, victory pools)
+tracks = ["menu3"]               # tracks picked on their own (a match's day music on the game's stages)
 
 [melee.stage_tracks]             # per stage: the tracks to offer in its stage-track popup
 battle = ["battle", "ace:smash_battlefield"]
@@ -52,3 +52,9 @@ The inventory's own records (`inventory.js`, `data/<source>.json`) give each id'
 stage, the engine's key (`"<game>:<engine stage name>"`, the one theme.toml's `featured` entries resolve), so a
 loader maps picks to content stages without the page. A pick whose stage the engine can't play yet stays in the
 file and is skipped by the loader until the engine supports it.
+
+`tracks` are each game's picked music (FRONTEND §3.12 "Picked tracks by day"): by day half the matches on that game's stages
+play one of them, each as likely. A pick's copies in the other games, and the titles of every picked track and of every song
+the picked stages play, are in the table `data/music/track_equiv.toml`, which `tools/inventory/track_equiv.py` writes from the
+inventory's records (run it again after changing the repo's picks, so their titles are in it; `--report` lists the matches it
+made, the candidates it rejected and any track left with only a code; ctest `tools_track_equiv` checks it is up to date).

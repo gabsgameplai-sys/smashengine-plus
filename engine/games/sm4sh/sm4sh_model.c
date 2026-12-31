@@ -362,6 +362,16 @@ bool sm4sh_mii_costume(const char *fighter, s32 costume, s32 *folder, const char
     return true;
 }
 
+// The data's colour (the c<NN> folders, the art's _<NN> files, the effect table's per-colour models) of select-screen costume `slot`. The
+// data numbers R.O.B.'s colours from the Famicom robot (c00 red and white, c01 the grey NES robot: the art's chr_13_Robot_01 / _02 alike),
+// and the probe's build shows the grey one in slot 0 and the Famicom one in slot 1: its body, its stock icon and its Arm Rotor blur
+// (sp_robot_s 380, 412; claim sm4sh.robot.costume-order). Every other fighter's slots are its colours.
+s32 sm4sh_costume_colour(const char *fighter, s32 slot)
+{
+    if (fighter && !strncmp(fighter, "robot", 5) && (fighter[5] == 0 || fighter[5] == '/') && (slot == 0 || slot == 1)) return 1 - slot;
+    return slot;
+}
+
 s32 sm4sh_costume_count(Sm4shFs *fs, const char *fighter)
 {
     if (sm4sh_mii_costume_count(fighter) && sm4sh_fs_exists(fs, "fighter/miifighter/model/body/c00/model.nud")) return sm4sh_mii_costume_count(fighter);
@@ -384,6 +394,18 @@ static bool has_word(const char *s, const char *w)
     for (; *s; s++)
         if (!strncasecmp(s, w, n)) return true;
     return false;
+}
+
+// The pairing of a closed-eyelid mesh with the eye it hides (claim sm4sh.model.mta-visibility): "<x>_Blink_VIS" and "<x>_Eye_VIS", <x> the
+// character's word before the first '_' (Duck Hunt's model has two: Duck_ and Duckhunt_). The key (1 .. 255, a hash of <x>) when the name is
+// <x> then `word` (a whole "<x>_Eye_VIS": the dog's Duckhunt_FaceN_Eye is his face around the eyes, which his blink keeps), else 0.
+static u8 face_key(const char *name, const char *word)
+{
+    const char *u = strchr(name, '_');
+    if (!u || strncasecmp(u, word, strlen(word))) return 0;
+    u32 h = 2166136261u;
+    for (const char *p = name; p < u; p++) h = (h ^ (u32)(*p | 0x20)) * 16777619u;
+    return (u8)(1 + h % 255);
 }
 
 // Expression and state alternatives among a fighter's "_VIS_O_OBJ" meshes (sm4sh_model.h): the
@@ -459,7 +481,7 @@ static bool is_variant(const Sm4shNud *nud, u32 i)
 typedef struct VisTrack { u16 mesh, nkeys; u32 first; } VisTrack;
 typedef struct VisUv { u32 hash, nframes, first; } VisUv;          // a material's NU_colorSamplerUV: uvv[first, + nframes)
 typedef struct VisAnim { u32 frames, first, n, ufirst, un; } VisAnim;   // tracks [first, first + n), uv [ufirst, + un)
-typedef struct VisRow { u32 crc; s32 anim[VIS_SETS]; } VisRow;     // an animation name's MTA in each set, -1
+typedef struct VisRow { u32 crc; s32 anim[VIS_SETS]; bool mirror[VIS_SETS]; } VisRow;     // an animation name's MTA in each set, -1 (mirror: the taunt's other side's, vis_load)
 struct Sm4shVis {
     u32 nsets;
     s32 def[VIS_SETS];        // each set's default.mta, -1 none
@@ -655,17 +677,26 @@ static struct Sm4shVis *vis_load(Sm4shFs *fs, const char *fighter, const char *d
             char as_omo[128];   // the same <G><nn><Anim> naming as the motions' .omo entries
             snprintf(as_omo, sizeof as_omo, "%.*s.omo", (int)(ln - 4), nm);
             if (!sm4sh_anim_name(as_omo, anim, sizeof anim)) continue;   // display.mta, default_temporarily.mta
-            u32 crc = sm4sh_crc32_lower(anim);
-            s32 r = -1;
-            for (u32 k = 0; k < v->nrow && r < 0; k++)
-                if (v->row[k].crc == crc) r = (s32)k;
-            if (r < 0) {
-                if (v->nrow == cap_r) v->row = realloc(v->row, sizeof *v->row * (cap_r = cap_r ? cap_r * 2 : 128));
-                r = (s32)v->nrow++;
-                v->row[r].crc = crc;
-                for (int k = 0; k < VIS_SETS; k++) v->row[r].anim[k] = -1;
+            // (a taunt's other side: a set without "<Appeal..>R" shows its "<Appeal..>L" there, and the other way; Donkey Kong's face set
+            // has AppealLwL and no AppealLwR, and the game's frames of his right-facing down taunt show LwL's Ouch face from its frame 15
+            // (appeal_donkey 452 .. 492; ours kept FaceN, the 2026-12-28 playtest's "down taunt wrong"); claim sm4sh.model.mta-taunt-side)
+            const size_t an = strlen(anim);
+            const bool side = !strncasecmp(anim, "Appeal", 6) && an > 6 && (anim[an - 1] == 'L' || anim[an - 1] == 'R');
+            for (int pass = 0; pass < (side ? 2 : 1); pass++) {
+                if (pass) anim[an - 1] = anim[an - 1] == 'L' ? 'R' : 'L';
+                const u32 crc = sm4sh_crc32_lower(anim);
+                s32 r = -1;
+                for (u32 k = 0; k < v->nrow && r < 0; k++)
+                    if (v->row[k].crc == crc) r = (s32)k;
+                if (r < 0) {
+                    if (v->nrow == cap_r) v->row = realloc(v->row, sizeof *v->row * (cap_r = cap_r ? cap_r * 2 : 128));
+                    r = (s32)v->nrow++;
+                    v->row[r].crc = crc;
+                    for (int k = 0; k < VIS_SETS; k++) v->row[r].anim[k] = -1, v->row[r].mirror[k] = false;
+                }
+                if (!pass) v->row[r].anim[set] = a, v->row[r].mirror[set] = false;   // (its own MTA wins over the other side's)
+                else if (v->row[r].anim[set] < 0 || v->row[r].mirror[set]) v->row[r].anim[set] = a, v->row[r].mirror[set] = true;
             }
-            v->row[r].anim[set] = a;
         }
         sm4sh_pack_free(&pk);
         free(d);
@@ -674,8 +705,16 @@ static struct Sm4shVis *vis_load(Sm4shFs *fs, const char *fighter, const char *d
     if (v->row) qsort(v->row, v->nrow, sizeof *v->row, cmp_row);
     // motion kind -> its animation's row
     u32 mn = 0, pn = 0;
-    u8 *mt = rd(fs, &mn, "fighter/%s/script/animcmd/body/motion.mtable", fighter);
-    u8 *pac = rd(fs, &pn, "fighter/%s/motion/body/main.pac", fighter);
+    // (a part with a body of its own, Rosalina's Luma "rosetta/tico": its weapon folder's motion table and its own pack)
+    const char *part = strchr(fighter, '/');
+    u8 *mt, *pac;
+    if (part) {
+        mt = rd(fs, &mn, "fighter/%.*s/script/animcmd/weapon/%s/motion.mtable", (int)(part - fighter), fighter, part + 1);
+        pac = rd(fs, &pn, "fighter/%.*s/motion/%s/main.pac", (int)(part - fighter), fighter, part + 1);
+    } else {
+        mt = rd(fs, &mn, "fighter/%s/script/animcmd/body/motion.mtable", fighter);
+        pac = rd(fs, &pn, "fighter/%s/motion/body/main.pac", fighter);
+    }
     Sm4shPack mp;
     if (mt && pac && sm4sh_pack_parse(pac, pn, &mp)) {
         Sm4shMotionSet ms;
@@ -804,10 +843,11 @@ u32 sm4sh_model_groups_force(const Sm4shFighterModel *m, s32 row, f32 frame, f32
     // the caller's own choices last (the expression script's Model_Changer props: 1 shown, 2 hidden)
     for (u32 i = 0; force && i < m->nmeshes; i++)
         if (force[i]) vis[i] = force[i] == 1;
-    bool closed = false;
-    for (u32 i = 0; i < m->nmeshes; i++) closed |= vis[i] && m->mesh[i].lid;
-    for (u32 i = 0; closed && i < m->nmeshes; i++)
-        if (m->mesh[i].eye) vis[i] = 0;
+    // (a lid hides its own character's eye only: Duck Hunt's duck and dog blink on their own cycles, and the duck's blink hid the dog's eyes)
+    for (u32 l = 0; l < m->nmeshes; l++)
+        if (vis[l] && m->mesh[l].lid)
+            for (u32 i = 0; i < m->nmeshes; i++)
+                if (m->mesh[i].eye && m->mesh[i].eye == m->mesh[l].lid) vis[i] = 0;
     u32 n = 0;
     for (u32 i = 0; i < m->nmeshes; i++)
         if (vis[i])
@@ -911,6 +951,19 @@ static s32 texture_of(RmModel *rm, const Sm4shNut *nut, u32 hash, Sm4shModelStat
     }
     st->textures++;
     return rm_add_texture_levels(rm, key, nut->tex[i].surf.width, nut->tex[i].surf.height, nl, rgba);
+}
+
+// True for a map whose every texel (level 0) has the same dark colour.
+static bool flat_dark_map(const RmTexture *t)
+{
+    const u8 *p = t->rgba;
+    if (!p || !t->w || !t->h) return false;
+    const size_t n = (size_t)t->w * t->h;
+    for (size_t k = 0; k < n; k++, p += 4) {
+        if (p[0] > 0x28 || p[1] > 0x28 || p[2] > 0x28) return false;
+        if (abs(p[0] - t->rgba[0]) > 2 || abs(p[1] - t->rgba[1]) > 2 || abs(p[2] - t->rgba[2]) > 2) return false;
+    }
+    return true;
 }
 
 static u8 wrap_of(u8 w) { return w == 2 ? RM_WRAP_MIRROR : w == 3 ? RM_WRAP_CLAMP : RM_WRAP_REPEAT; }
@@ -1060,7 +1113,10 @@ static void material_draw(RmModel *rm, RmDraw *d, const Sm4shNudPoly *p, const S
         d->alpha_ref = (f32)m->alpha_ref / 255.0F;
         st->alpha_test++;
     }
-    if ((m->flags & 1) && m->ntex) {
+    // A material of a weapon's own look (Pit's arrow, 0xB0201000: one map, blended, no map flag at all): its one texture is the colour map
+    // (claim sm4sh.model.flagless-map); without, the arrow stood as a white slab.
+    const bool flagless = !(m->flags & 0xFFu) && m->ntex == 1 && (m->flags & 0xFFFF0000u) == 0xB0200000u && d->flags & RM_BLEND;
+    if (((m->flags & 1) || flagless) && m->ntex) {
         const Sm4shNudTex *t = &m->tex[0];
         d->tex[0] = texture_of(rm, nut, t->hash, st);
         d->wrap[0][0] = wrap_of(t->wrap_s);
@@ -1146,6 +1202,10 @@ static void material_draw(RmModel *rm, RmDraw *d, const Sm4shNudPoly *p, const S
     d->pbr[0] = 0.7F, d->pbr[1] = 0.0F, d->pbr[2] = 0.35F;
     if (si) {
         material_s4(rm, d, m, nut, st, si);
+        // A colour map that is one flat very dark colour (Pac-Man's eyes: a 64x64 map of 0x13 0x14 0x13) draws black in the game: the
+        // highlight the shader's lobe gives (exponent 0.6, nearly constant over the mesh) was a flat grey sheet over it
+        // (claim sm4sh.model.flat-dark-eye).
+        if (d->tex[0] >= 0 && flat_dark_map(&rm->t[d->tex[0]])) memset(d->env, 0, sizeof d->env), d->pbr[2] = 0.0F;
         return;
     }
     for (u32 t = 1; (m->flags & 2) && t < m->ntex && d->nrm_tex < 0; t++)   // flag 2: the material has a normal map
@@ -1575,6 +1635,7 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
     s32 mii_hat_costume = costume;   // (a Mii's costume: its body folder and headgear, sm4sh_mii_costume)
     const char *mii_hat = NULL, *mii_label;
     if (!item && !strchr(fighter, '/') && sm4sh_mii_costume(fighter, costume, &mii_hat_costume, &mii_hat, &mii_label)) costume = mii_hat_costume;
+    if (!item) costume = sm4sh_costume_colour(fighter, costume);   // (the slot's colour folder: R.O.B.'s order)
     bool figure = item && fighter[0] == 'f';
     const char *slash = item ? NULL : strchr(fighter, '/');
     if (is_hat) snprintf(dir, sizeof dir, "model/miihat/%s/body/c00", item);
@@ -1664,7 +1725,9 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
         // a trophy's camera-facing sprites ("..._BILLBOARD_..."): a rest pose can't face them, they'd stand as loose cards
         if (figure && has_word(nud.mesh[i].name, "billboard")) base[i] = 0;
     }
-    if (!slash && !item) m->vis = vis_load(fs, fighter, dir, &nud, base);
+    // (Rosalina's Luma is a body of a fighter's kind with material_anime_eyelid.pac beside its model, its eyes and lids picked by those: claim sm4sh.tico.eyes)
+    const bool tico = slash && !strcmp(fighter, "rosetta/tico");
+    if ((!slash || tico) && !item) m->vis = vis_load(fs, fighter, dir, &nud, base);
     else if (slash && !item) m->vis = vis_load_article(fs, dir, &nud, base);
     // an item's texture pattern (its faces: Peach's turnip), by the item's own name ("Itm" + the name capitalized + "PtnAnm.mta")
     if (item && !figure && !is_hat) {
@@ -1686,8 +1749,8 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
     }
     for (u32 i = 0; i < nud.nmeshes; i++) {
         m->mesh[i].visible = base[i];
-        m->mesh[i].eye = m->vis && has_word(nud.mesh[i].name, "_eye_vis");
-        m->mesh[i].lid = m->vis && has_word(nud.mesh[i].name, "_blink_vis");
+        m->mesh[i].eye = m->vis ? face_key(nud.mesh[i].name, "_eye_vis") : 0;
+        m->mesh[i].lid = m->vis ? face_key(nud.mesh[i].name, "_blink_vis") : 0;
     }
     free(base);
     for (u32 i = 0; i < nud.nmeshes; i++) {
@@ -2696,6 +2759,8 @@ void sm4sh_stage_model_free(Sm4shStageModel *m)
     rm_free(&m->rm);
     free(m->part_bone);
     free(m->part_set);
+    free(m->part_org);
+    free(m->part_dummy);
     free(m->parts);
     free(m->bg);
     free(m->model_name);
@@ -3057,7 +3122,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
             fprintf(stderr, "stage %s/%s: %u bones, omo %u bytes, clip %s (%u frames, %u nodes mapped, %u unmapped)\n", folder, sub,
                     nb_, on, cl ? "ok" : "none", ci.frames, ci.mapped, ci.unmapped);
             for (u32 j = 0; j < nb_ && j < 6; j++)
-                fprintf(stderr, "  bone %u %s parent %d rest t (%.1f %.1f %.1f) s (%.2f %.2f %.2f)\n", j, sk.bone[j].name, sk.bone[j].parent,
+                fprintf(stderr, "  bone %u %s parent %d r (%.3f %.3f %.3f) rest t (%.1f %.1f %.1f) s (%.2f %.2f %.2f)\n", j, sk.bone[j].name, sk.bone[j].parent, (double)sk.bone[j].r.x, (double)sk.bone[j].r.y, (double)sk.bone[j].r.z,
                         (double)sk.bone[j].t.x, (double)sk.bone[j].t.y, (double)sk.bone[j].t.z, (double)sk.bone[j].s.x,
                         (double)sk.bone[j].s.y, (double)sk.bone[j].s.z);
         }
@@ -3110,10 +3175,31 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
     m->model_first_part[m->nmodels] = m->rm.np;
     m->model_nparts[m->nmodels] = 0;
     m->nmodels++;
+    bool skinned_model = false;   // (a model with skinned meshes: exported at its bind pose, every mesh in the model's space)
+    for (u32 i = 0; i < nud.nmeshes; i++) skinned_model |= nud.mesh[i].bone_flag == 4;
     for (u32 i = 0; i < nud.nmeshes; i++) {
         const Sm4shNudMesh *me = &nud.mesh[i];
         u32 part = rm_part_begin(&m->rm);
         stage_mta_mesh(m, &mta, me->name, part);
+        // The space a single-bound mesh's vertices are in (claim sm4sh.fx.model-bone-space). An effect model's flag-8 meshes are modelled in their
+        // bones' space and drawn by the bone's posed matrix alone, unless the model also has skinned meshes (flag 4): such a model is exported at
+        // its bind pose, every mesh in the model's space, and goes through the inverse bind. Captain Falcon's Falcon Punch (EffCaptainFalconPunch,
+        // the only effect model with a skinned mesh, its bird) proves the second: the game's draw log of sp_captain_n_ground 438 .. 441 lays its
+        // ten flares at their own vertices (their spacing is the file's, not twice it), each under its bone's billboard turn. The first is every
+        // other effect model checked against Cemu frames (the R10-S4-FXBONE sample; before it a named list: the blaster bullets, R.O.B.'s jets,
+        // the inhales' helices, Meta Knight's entrance and jab arcs, the spin winds, Cloud's Climhazzard column, Pit's shield, PSI Magnet).
+        // A stage's billboard (a sun's sprite, "BILLBOARD" in the mesh name, bone flag 8) is modelled round its bone's origin likewise.
+        // SM4SH_FX_SPACE=list (the old named list) / inv (every effect mesh through the inverse bind): research A/B.
+        bool bone_space = me->bone_flag == 8 && ((m->effect && !skinned_model) || strstr(me->name, "BILLBOARD"));
+        {
+            static const char *fs = (const char *)1;
+            if (fs == (const char *)1) fs = getenv("SM4SH_FX_SPACE");
+            if (fs && m->effect && me->bone_flag == 8 && !strcmp(fs, "inv")) bone_space = strstr(me->name, "BILLBOARD") != NULL;
+            if (fs && m->effect && me->bone_flag == 8 && !strcmp(fs, "list"))
+                bone_space = strstr(folder, "BlasterBullet") || strstr(folder, "EffRobotAttackNJet") || (strstr(folder, "Suikomi") && strstr(me->name, "Helix")) ||
+                             strstr(folder, "EffMetaknightEntry") || strstr(folder, "EffCommonSpinWind") || strstr(folder, "EffCloudClimhazzardSlash") ||
+                             strstr(folder, "EffMetaknightC00Attack100") || strstr(folder, "EffPitGuardianShield") || strstr(folder, "PsiMagnet") || strstr(me->name, "BILLBOARD");
+        }
         f32 reach = 0.0F, bmin[3] = { 1e30F, 1e30F, 1e30F }, bmax[3] = { -1e30F, -1e30F, -1e30F };
         // the bone that moves this mesh when the folder animates: its single bind, else the heaviest
         // bone of its first weighted vertex
@@ -3132,6 +3218,13 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
         m->part_set = realloc(m->part_set, sizeof *m->part_set * (part + 1));
         for (u32 q = m->npart_bone; q < part; q++) m->part_set[q] = 1;
         m->part_set[part] = (u8)(lightset + 1);
+        m->part_org = realloc(m->part_org, sizeof *m->part_org * (part + 1));
+        for (u32 q = m->npart_bone; q <= part; q++) m->part_org[q][0] = m->part_org[q][1] = m->part_org[q][2] = 0.0F;
+        if (driver >= 0 && (u32)driver < nb_)
+            for (int c = 0; c < 3; c++) m->part_org[part][c] = world[driver].m[c][3];
+        m->part_dummy = realloc(m->part_dummy, part + 1);
+        for (u32 q = m->npart_bone; q < part; q++) m->part_dummy[q] = 0;
+        m->part_dummy[part] = !strncmp(me->name, "dummy", 5);
         m->npart_bone = part + 1;
         if (anim_mdl) {
             anim_mdl->driver = realloc(anim_mdl->driver, sizeof *anim_mdl->driver * (anim_mdl->nparts + 1));
@@ -3240,16 +3333,26 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
                                 wsum += v->weight[k];
                             }
                         } else if (me->single_bind >= 0 && (u32)me->single_bind < nb_) {
-                            // A billboard (a sun's sprite, a plant that turns to the camera: "BILLBOARD" in the mesh name, bone flag 8) is
-                            // modelled around its bone's origin, which turns it; the bone's world matrix alone places it, not the bind-relative
-                            // skin matrix (the sun's sprite is 80000 units away). The game turns it to the camera; ours stands as modelled
-                            // The blaster bullets' single-bound beams (Fox's and Falco's EffXBlasterBullet) are modelled in their bone's space too:
-                            // they lie along their bones' y, which the TopN (turned 90 degrees about x) lays along the flight; through the inverse
-                            // bind they stood upright, a vertical red line where the game's laser runs level (Cemu frames of mii_sw_lw2_laser
-                            // 408 .. 416; claim sm4sh.fx.blaster-bullet-bone-space). R.O.B.'s aerial jets likewise: their flame then sits under his
-                            // base, wide, as the game's from 420 in gfx_s4fx_robot_nair, where it stood out sideways three times too long. Whether
-                            // every effect model's flag-8 meshes are (306 of 450 have posed bones) is unchecked, so the rule stays on these
-                            if (me->bone_flag == 8 && ((m->effect && (strstr(folder, "BlasterBullet") || strstr(folder, "EffRobotAttackNJet"))) || strstr(me->name, "BILLBOARD"))) sm = world[me->single_bind];
+                            // bone_space (above, claim sm4sh.fx.model-bone-space): the bone's world matrix alone; else world x inverse bind.
+                            // What the general rule settles that the named list (before R10-S4-FXBONE) fitted one model at a time: the blaster
+                            // bullets' beams lay level (a vertical red line through the inverse bind), R.O.B.'s nair jet sits under his base,
+                            // the inhales' helices turn in front of the mouth, Meta Knight's entrance column stands as tall as the game's and his
+                            // jab arcs show, the spin winds circle their point, Pit's and Dark Pit's shields stand with no fitted turn, Cloud's
+                            // Climhazzard column runs from his sword to the floor, PSI Magnet's shells make a sphere round him. And what it settles that
+                            // the list did not: Palutena's halo and wings, Shulk's Monado arc, the Gale Strike tornado, Pit's aerial discs (their fitted
+                            // turn gone: claim sm4sh.pit.aerial-disc-turn).
+                            // Samus's Screw Attack (EffSamusScrewAttack: four spheres of radius 34 single-bound to joints scaled 0.40 .. 0.42) is
+                            // modelled in its joints' space too, and the game's frames show it smaller again: a ball round her about her own height
+                            // (gfx_samus_looks 386 .. 404). Through the inverse bind it was 4.5 times the game's (the playtest's "far too large"); in
+                            // bone space twice; with the joints' scale taken a second time it matches the frames. A fit (tier 4: what the game's
+                            // effect module does with the scale is not read; claim sm4sh.samus.screw-model, divergence sm4sh.samus.screw-model)
+                            if (bone_space && m->effect && strstr(folder, "EffSamusScrewAttack")) {
+                                sm = world[me->single_bind];
+                                for (int c = 0; c < 3; c++) {
+                                    f32 k = sqrtf(sm.m[0][c] * sm.m[0][c] + sm.m[1][c] * sm.m[1][c] + sm.m[2][c] * sm.m[2][c]);
+                                    for (int r = 0; r < 3; r++) sm.m[r][c] *= k;
+                                }
+                            } else if (bone_space) sm = world[me->single_bind];
                             else mtx_mul(&world[me->single_bind], &inv[me->single_bind], &sm);
                             wsum = 1.0F;
                         }
@@ -3697,7 +3800,7 @@ static bool art_path(Sm4shFs *fs, u32 set, const char *fighter, s32 costume, cha
     if (!ui) return false;
     static const char *const kRoot[2] = { "ui/replace/chr", "ui/replace/append/chr" };
     for (int r = 0; r < 2; r++) {
-        snprintf(path, n, "%s/%s/%s_%s_%02d.nut", kRoot[r], kArtSet[set], kArtSet[set], ui, (int)costume + 1);
+        snprintf(path, n, "%s/%s/%s_%s_%02d.nut", kRoot[r], kArtSet[set], kArtSet[set], ui, (int)sm4sh_costume_colour(fighter, costume) + 1);
         if (sm4sh_fs_exists(fs, path)) return true;
     }
     return false;
@@ -4128,5 +4231,21 @@ static bool clip_pose_impl(const Sm4shFighterModel *m, const Sm4shDemoClips *d, 
     for (u32 i = 0; i < m->nbones; i++) world[i] = i < n ? sw[i] : m->bind[i];
     free(b);
     free(sw);
+    return true;
+}
+
+// Measured off the Cemu recordings pikmin_smash_f / _hi / _lw and sp_koopajr_smash_hold (S4-SPECIALS-B): the hurtboxes of a fighter holding a
+// smash move together by a fresh offset each tick, none on the hold's frames 0 and 1, then about 0.3 .. 0.39 rms an axis (Bowser Jr.'s
+// three body boxes over his whole 60-frame charge, from their mean) at every frame to the charge's end. The game's series (a native shake
+// request) is not read: the size is fitted, the direction a hash of the tick and port.
+bool sm4sh_charge_shake(u32 hold_frame, u64 tick, s32 port, f32 out[2])
+{
+    if (hold_frame < 2) return false;
+    const f32 amp = 0.33F * 1.7320508F;   // (a uniform spread of +-amp has that rms)
+    u32 h = (u32)tick * 0x9E3779B1u ^ (u32)(port + 1) * 0x85EBCA77u;
+    for (int k = 0; k < 2; k++) {
+        h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12, h *= 0x297A2D39u, h ^= h >> 15;
+        out[k] = ((f32)(h >> 8) * (1.0F / 8388608.0F) - 1.0F) * amp;
+    }
     return true;
 }

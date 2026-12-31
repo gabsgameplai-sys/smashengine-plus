@@ -10,7 +10,7 @@
 //      falls counted as self-destructs, no KOs credited;
 //   2. the results screen's draw list carries one kill-frame scene command (kf_check.h): with no KO and no hit by the
 //      winner, the decided tick's failsafe, its pose in the run's store, the same after every resim;
-//   3. START before RESULTS_GENERIC_START_TICK is ignored, after it returns to the character select;
+//   3. START 40 ticks into the screen returns to the character select on its tick (it is accepted from the first: frontend_skipresults);
 //   4. a restore of tick t-K and a resim gives identical session bytes and draw lists all through
 //      the match's end and the results screen; negative control: a flipped input bit diverges.
 #include <stdio.h>
@@ -50,7 +50,7 @@ static PadFrame script(s32 t, s32 port, s32 m)
     memset(&p, 0, sizeof p);
     if (port == 0 && m > 20) p.sx = 127;
     if (port == 0 && m > 20 && m % 40 == 0) p.buttons = PAD_B;
-    // START presses on the results screen: one too early, one once accepted
+    // START on the results screen, 40 ticks in
     if (port == 1 && (t == s_early_start || t == s_late_start)) p.buttons = PAD_START;
     return p;
 }
@@ -114,8 +114,7 @@ int main(int argc, char **argv)
         s_dl = s_run.dl;
         if (s_run.st.phase == SESSION_RESULTS && s_results_t < 0) {
             s_results_t = t;
-            s_early_start = t + 40;
-            s_late_start = t + RESULTS_GENERIC_START_TICK + 2;
+            s_late_start = t + 40;
         }
         if (s_run.st.phase == SESSION_RESULTS && s_run.st.timer > 0) {
             s32 k = 0;
@@ -124,7 +123,7 @@ int main(int argc, char **argv)
             kf_results(&s_kf, &s_run, &s_dl);
         }
         if (s_results_t >= 0 && t > s_early_start && t < s_late_start && s_run.st.phase != SESSION_RESULTS) {
-            printf("FAIL: an early START left the results screen at tick %d\n", (int)t);
+            printf("FAIL: the results screen was left before any START, at tick %d\n", (int)t);
             fails++;
             break;
         }
@@ -175,7 +174,7 @@ int main(int argc, char **argv)
         fails++;
     }
     if (!back_to_css || (int)t - 1 != s_late_start) {
-        printf("FAIL: START after tick %d did not return to the select screen on its tick\n", RESULTS_GENERIC_START_TICK);
+        printf("FAIL: START 40 ticks into the results did not return to the select screen on its tick\n");
         fails++;
     }
     printf(fails ? "FAIL\n" : "ok (resims of %d ticks through the match end and the results screen)\n", K);

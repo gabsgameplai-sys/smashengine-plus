@@ -1,0 +1,12 @@
+# shulk presses B up (SpecialHi, Air Slash) standing at his spawn, then B again during the rise: the second slash.
+# The 2026-12-28 evening playtest's "Air Slash doesn't work from the ground" (R7-S4-DUCKSHULK).
+#   probes/cemu/run_probe.py --systrace auto --fxlog auto --sndlog auto tests/sm4sh/sp_shulk_hi_ground.txt out.jsonl --ticks 520
+fighters shulk fox
+stage end
+items off
+dummy 1
+
+300 0 B 0 1
+302 0 - 0 0
+318 0 B 0 0
+320 0 - 0 0

@@ -12,17 +12,22 @@ game's own for that tick, read from the capture ($SM_MATCH_CAMERA_FILE replaces 
   ultimate  Eden --headless --gpu --shots (the plugin holds every tick of the window while the screen is saved) + its draw log's CAM
             block (the scene constants' camera) and scene clock; the camera of trace tick T is the frame whose clock reads T - 1
   sm4sh     Cemu's draw log (CEMU_DRAWLOG_*: TV frames + every draw's uniforms) from the probe's shottrigger; the camera is the
-            perspective view-projection of the vertex uniform blocks; a frame's tick is found by the fighters' and items' traced
-            (x, y) among its uniform words (Cemu drops frames under load: a tick without its own frame takes the nearest, marked "~")
+            perspective view-projection of the vertex uniform blocks; a frame's tick is the newest tick the probe stamped before the
+            frame was presented, less the GPU's lag (S4_DRAW_LAG), corrected where the fighters' and items' traced (x, y) among its
+            uniform words name one tick (Cemu under load runs two ticks in some TV frames: a tick without its own frame takes the
+            nearest; frames placed by time alone are marked "~")
   melee     Dolphin run_probe --frames (each frame paired with its tick by the probe), the trace's "camera" (eye, interest, fov)
   brawl     Dolphin run_probe --frames (the first frame presented once the tick is reached) and BRAWL_PROBE_CAM's camera rows
-  ssb64     not supported: m64probe's frames need the video plugin's window (the headless rule); ssb64fxshot draws ours only
+  ssb64     mupen64plus m64probe --offscreen --frames (no window; each frame paired with its tick by the probe), cropped to the
+            game's viewport, and the trace's "camera"; $SIDEBYSIDE_N64_SCALE=3 captures at 1920x1440 (m64probe --frames-size)
 The emulator side is cached under $SM_CACHE_DIR/sidebyside/<game>/<scenario>/ (game_<T>.png, cam.txt): a second call for the same
 ticks runs no emulator (--recapture runs it again). Game frames are the user's game's pictures: they stay in the cache, never in the
 repo. Ours and the sheets go to /tmp/smashengine/sidebyside/ unless -o says where.
 --no-fx draws ours without effects ($SM_NO_FX); --fx-only shows ours' effects alone (ours with effects where it differs from
 ours without, black elsewhere). --offset X,Y,W,H measures where that box of the game's frame (a fixed stage or fighter point) lies
 in ours (ImageMagick's subimage search, +-40 px): the framing's pixel offset. docs/porting/sidebyside.md.
+$SIDEBYSIDE_DOLPHIN_SCALE=2 (Melee, Brawl): Dolphin draws at twice its internal resolution (1280x960), for small details such as a face;
+the cached frames keep the size they were captured at (--recapture to change it).
 
 Needs build/<game>sim and build-fe/smashengine of this checkout (the same build: the feed checks the World's layout), SM_TRACES,
 the game images as the suite reads them, ImageMagick (magick). Headless: no window; emulators muted, dummy audio.
@@ -224,7 +229,7 @@ def capture_sm4sh(scn, lo, hi, cdir, work):
             continue
         pts[r["tick"]] = [(round(f["pos"][0], 2), round(f["pos"][1], 2)) for f in r.get("fighters", [])] + \
                          [(round(i["pos"][0], 2), round(i["pos"][1], 2)) for i in r.get("items", [])]
-    frames = {}
+    frames, scores = {}, {}
     for k in range(nfr):
         p = os.path.join(dl, "draws_%d.txt" % k)
         if not os.path.exists(p):
@@ -235,52 +240,29 @@ def capture_sm4sh(scn, lo, hi, cdir, work):
             if not l.startswith(("vs.ub", "ps.ub")):
                 continue
             v = []
-            for w in l.split(":", 1)[1].split():
+            body = l.split(":", 1)[1]
+            grouped = "]" in body   # (a block read as vec4 groups, "[3]x,y,z,w [2]...": a weapon's model matrix, Luigi's Fireball's translation row)
+            for w in re.sub(r"\[\d+\]", " ", body).replace(",", " ").split() if grouped else body.split():
                 try:
                     v.append(f32be(w))
                 except ValueError:
                     v.append(float("nan"))
             rv = [round(x, 2) if x == x else None for x in v]
             pairs.update((rv[i], rv[i + 1]) for i in range(len(rv) - 1) if rv[i] is not None and rv[i + 1] is not None)
-            if l.startswith("vs.ub") and len(v) >= 16:
+            if l.startswith("vs.ub") and len(v) >= 16 and not grouped:
                 c = s4_vp_camera(v[:64])
                 if c:
                     cam_votes[c] = cam_votes.get(c, 0) + 1
-        score = sorted(((sum(1 for q in ps if q in pairs), t) for t, ps in pts.items()), reverse=True)
+        scores[k] = {t: sum(1 for q in ps if q in pairs) for t, ps in pts.items()}
+        score = sorted(((n, t) for t, n in scores[k].items()), reverse=True)
         # (ties: the latest tick; a frame's uniforms also hold earlier places, a trail's or a previous position's)
         tick = max(t for n, t in score if n == score[0][0]) if score and score[0][0] else None
         frames[k] = (tick, max(cam_votes, key=cam_votes.get) if cam_votes else None)
-    # the found ticks must rise with the frame; the rest are spread between them (marked inexact)
-    known = [(k, t) for k, (t, _) in sorted(frames.items()) if t is not None]
-    # the longest run of found ticks that rises with the frame (a wrong match off the line drops out)
-    best = [1] * len(known)
-    prev = [-1] * len(known)
-    for i in range(len(known)):
-        for j in range(i):
-            if known[j][1] < known[i][1] and known[i][1] - known[j][1] >= known[i][0] - known[j][0] and best[j] + 1 > best[i]:
-                best[i], prev[i] = best[j] + 1, j
-    mono = []
-    i = max(range(len(known)), key=lambda q: best[q]) if known else -1
-    while i >= 0:
-        mono.append(known[i])
-        i = prev[i]
-    mono.reverse()
-    log("sm4sh: %d of %d frames placed by the trace's positions" % (len(mono), len(frames)))
-    exact = dict(mono)
-    tick_of = {}
-    for k in frames:
-        if k in exact:
-            tick_of[k] = (exact[k], True)
-            continue
-        before = [(kk, tt) for kk, tt in mono if kk < k]
-        after = [(kk, tt) for kk, tt in mono if kk > k]
-        if before and after:
-            (k1, t1), (k2, t2) = before[-1], after[0]
-            tick_of[k] = (round(t1 + (t2 - t1) * (k - k1) / (k2 - k1)), t2 - t1 == k2 - k1)
-        elif before:
-            tick_of[k] = (before[-1][1] + k - before[-1][0], False)
-        elif after:
-            tick_of[k] = (after[0][1] - (after[0][0] - k), False)
+    times = s4_frame_ticks(work, dl, frames, scores)
+    if times is not None:
+        tick_of = times
+    else:
+        tick_of = s4_spread(frames)
     cams = read_cams(cdir)
     meta = load_meta(cdir)
     by_tick = {}
@@ -312,6 +294,94 @@ def capture_sm4sh(scn, lo, hi, cdir, work):
     return got
 
 
+# The tick a draw-log frame shows, by time: the probe stamps every tick from the trigger on (shottrigger's PATH.ticks, wall clock) and
+# a frame's draws_<k>.txt is closed when the frame is presented, so the last tick stamped before that is the newest the game had
+# run; the frame shows the state S4_DRAW_LAG ticks older (the GPU works behind the game's CPU). Measured on sp_luigi_n_tap (R3-MISC):
+# of the 36 frames whose uniforms hold the Fireball model's traced (x, y) (its matrix row, a vec4-group block), 30 show the state 3
+# ticks behind the newest stamped tick, 5 four and 1 two, at about 1.3 ticks a frame (Cemu under load runs two game ticks in some TV
+# frames). Frames whose positions name one tick (fighters or items moving) set the capture's lag (the median) and their own tick.
+S4_DRAW_LAG = 3
+
+
+def s4_frame_ticks(work, dl, frames, scores):
+    p = os.path.join(work, "trigger.ticks")
+    if not os.path.exists(p):
+        return None
+    stamps = []
+    for l in open(p):
+        q = l.split()
+        if len(q) == 2:
+            stamps.append((float(q[1]), int(q[0])))
+    if not stamps:
+        return None
+    stamps.sort()
+    newest = {}
+    for k in frames:
+        m = os.stat(os.path.join(dl, "draws_%d.txt" % k)).st_mtime
+        n = [t for ts, t in stamps if ts <= m]
+        if n:
+            newest[k] = max(n)
+    # the lag of this capture: frames placed by one unique best position match near the default lag
+    lags = []
+    for k, sc in scores.items():
+        if k not in newest or not sc:
+            continue
+        top = max(sc.values())
+        best = [t for t, n in sc.items() if n == top]
+        if top > 0 and len(best) == 1 and 0 <= newest[k] - best[0] <= S4_DRAW_LAG + 3:
+            lags.append(newest[k] - best[0])
+    lag = sorted(lags)[len(lags) // 2] if len(lags) >= 3 else S4_DRAW_LAG
+    log("sm4sh: frames placed by the probe's tick times (lag %d ticks%s)" % (lag, ", from %d frames placed by positions" % len(lags) if len(lags) >= 3 else ""))
+    out, last = {}, None
+    for k in sorted(newest):
+        t, ex = newest[k] - lag, False
+        sc = scores.get(k) or {}
+        if sc:
+            top = max(sc.values())
+            best = [x for x, n in sc.items() if n == top]
+            if top > 0 and len(best) == 1 and abs(best[0] - t) <= 1:
+                t, ex = best[0], True
+        if last is not None and t < last:
+            t = last
+        out[k], last = (t, ex), t
+    return out
+
+
+def s4_spread(frames):
+    """Without tick times: the ticks found by positions must rise with the frame; the rest are spread between them (marked inexact)."""
+    known = [(k, t) for k, (t, _) in sorted(frames.items()) if t is not None]
+    # the longest run of found ticks that rises with the frame (a wrong match off the line drops out)
+    best = [1] * len(known)
+    prev = [-1] * len(known)
+    for i in range(len(known)):
+        for j in range(i):
+            if known[j][1] < known[i][1] and known[i][1] - known[j][1] >= known[i][0] - known[j][0] and best[j] + 1 > best[i]:
+                best[i], prev[i] = best[j] + 1, j
+    mono = []
+    i = max(range(len(known)), key=lambda q: best[q]) if known else -1
+    while i >= 0:
+        mono.append(known[i])
+        i = prev[i]
+    mono.reverse()
+    log("sm4sh: %d of %d frames placed by the trace's positions" % (len(mono), len(frames)))
+    exact = dict(mono)
+    tick_of = {}
+    for k in frames:
+        if k in exact:
+            tick_of[k] = (exact[k], True)
+            continue
+        before = [(kk, tt) for kk, tt in mono if kk < k]
+        after = [(kk, tt) for kk, tt in mono if kk > k]
+        if before and after:
+            (k1, t1), (k2, t2) = before[-1], after[0]
+            tick_of[k] = (round(t1 + (t2 - t1) * (k - k1) / (k2 - k1)), t2 - t1 == k2 - k1)
+        elif before:
+            tick_of[k] = (before[-1][1] + k - before[-1][0], False)
+        elif after:
+            tick_of[k] = (after[0][1] - (after[0][0] - k), False)
+    return tick_of
+
+
 # Brawl's probe saves the first frame presented once tick T is reached; that picture is the state of tick T - 3 (measured on hits_jab:
 # Marth's jab pose and Fox's reel in the game's tick_326 / 328 / 330 equal ours of 323 / 325 / 327). The game frame of trace tick T is
 # therefore the probe's tick_<T + 3>.
@@ -331,7 +401,8 @@ def capture_dolphin(game, scn, lo, hi, cdir, work):
     env = dict(ENV, BRAWL_PROBE_CAM="1") if game == "brawl" else ENV
     lag = BRAWL_FRAME_LAG if game == "brawl" else 0
     rc = run([sys.executable, "probes/dolphin/run_probe.py", "--iso", iso, "--inputs", scn, "--out", out, "--ticks", str(hi + lag + 10), "--frames",
-              "%d-%d" % (lo + lag, hi + lag), "--frames-out", work], os.path.join(work, "run.out"), env)
+              "%d-%d" % (lo + lag, hi + lag), "--frames-out", work] + (["--scale", "2"] if os.environ.get("SIDEBYSIDE_DOLPHIN_SCALE") == "2" else []),
+             os.path.join(work, "run.out"), env)   # ($SIDEBYSIDE_DOLPHIN_SCALE=2: Dolphin at twice the internal resolution, 1280x960, for a face's details)
     if rc:
         log("run_probe exit %d (log %s)" % (rc, os.path.join(work, "run.out")))
     cams = read_cams(cdir)
@@ -369,6 +440,69 @@ def capture_dolphin(game, scn, lo, hi, cdir, work):
     return got
 
 
+def m64probe():
+    """probes/n64's m64probe, built into the work folder as tools/ssb64fx_compare.sh builds it (once per checkout)."""
+    exe = os.path.join(TMP, "m64build_%08x" % zlib.crc32(ROOT.encode()), "m64probe")
+    srcs = [os.path.join(ROOT, p) for p in ("probes/n64/m64probe.c", "probes/n64/m64offscreen.c", "probes/n64/ssb64_probe.c",
+                                            "engine/frontend/padlock.c", "engine/frontend/padlink.c", "tools/padrouter/prcpu.c")]
+    if os.path.exists(exe) and all(os.path.getmtime(s) <= os.path.getmtime(exe) for s in srcs):
+        return exe
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    inc = os.path.join(os.path.expanduser("~"), "emulator_codebases/n64/install/include/mupen64plus")
+    cmd = ["cc", "-O2", "-I", inc] + sum((["-I", os.path.join(ROOT, d)] for d in ("probes/n64", "engine/frontend", "engine/session", "tools/padrouter")), []) + \
+          ["-o", exe] + srcs + ["-framework", "OpenGL"]
+    if subprocess.run(cmd).returncode:
+        sys.exit("sidebyside: m64probe did not build")
+    return exe
+
+
+def capture_ssb64(scn, lo, hi, cdir, work):
+    """mupen64plus (GLideN64) with no window: m64probe --mute --offscreen --frames (each frame paired with the tick whose state it
+    shows, probes/n64/m64probe.c) at $SIDEBYSIDE_N64_SCALE x 640x480 (default 1; 3 for small shapes), and the trace's "camera"
+    (eye, interest, fov). The game draws into its viewport (x.ssb64.viewport: the half size and centre in quarter pixels of the
+    320x240 screen, 10 px of border around 300x220 on every stage) at its aspect: the frames are cropped to the viewport and ours
+    is drawn at that aspect."""
+    rom = os.environ.get("SSB64_ROM", os.path.join(os.path.expandvars("$SM_GAMEDATA_DIR"), "smash_64.z64"))
+    sc = int(os.environ.get("SIDEBYSIDE_N64_SCALE", "1"))
+    out = os.path.join(work, "g.jsonl")
+    cfg = os.path.join(TMP, "m64cfg")
+    os.makedirs(cfg, exist_ok=True)
+    rc = run([m64probe(), "--rom", rom, "--inputs", scn, "--out", out, "--ticks", str(hi + 10), "--mute", "--offscreen", "--config", cfg,
+              "--frames", "%d-%d" % (lo, hi), "--frames-out", work, "--frames-size", "%dx%d" % (640 * sc, 480 * sc)], os.path.join(work, "run.out"))
+    if rc:
+        log("m64probe exit %d (log %s)" % (rc, os.path.join(work, "run.out")))
+    cams = read_cams(cdir)
+    vp = aspect = None
+    for l in open(out) if os.path.exists(out) else []:
+        r = json.loads(l)
+        c = r.get("camera")
+        if c and lo <= r["tick"] <= hi:
+            cams[r["tick"]] = camline(c["eye"], c["interest"], c["fov"])
+            x = c.get("x", {}).get("ssb64", {})
+            vp, aspect = x.get("viewport", vp), x.get("aspect", aspect)
+    write_cams(cdir, cams)
+    meta = load_meta(cdir)
+    if aspect:
+        meta["aspect"] = aspect
+    save_meta(cdir, meta)
+    got = []
+    for t in range(lo, hi + 1):
+        s = os.path.join(work, "tick_%d.png" % t)
+        if not os.path.exists(s):
+            continue
+        d = os.path.join(cdir, "game_%d.png" % t)
+        if vp:
+            w, h = png_size(s)
+            fx, fy = w / 320.0, h / 240.0
+            cw, ch = round(vp[0] / 2.0 * fx), round(vp[1] / 2.0 * fy)
+            x0, y0 = round(vp[2] / 4.0 * fx) - cw // 2, round(vp[3] / 4.0 * fy) - ch // 2
+            subprocess.run(["magick", s, "-crop", "%dx%d+%d+%d" % (cw, ch, x0, y0), "+repage", d], check=True)
+        else:
+            shutil.copy(s, d)
+        got.append(t)
+    return got
+
+
 def load_meta(cdir):
     p = os.path.join(cdir, "meta.json")
     return json.load(open(p)) if os.path.exists(p) else {}
@@ -389,6 +523,8 @@ def capture(game, scn, ticks, cdir, recapture, keep_raw=False):
             got = capture_ultimate(scn, lo, hi, cdir, work)
         elif game == "sm4sh":
             got = capture_sm4sh(scn, lo, hi, cdir, work)
+        elif game == "ssb64":
+            got = capture_ssb64(scn, lo, hi, cdir, work)
         else:
             got = capture_dolphin(game, scn, lo, hi, cdir, work)
         log("%s: %d of %d frames" % (game, len(got), hi - lo + 1))
@@ -434,6 +570,8 @@ def ours(game, name, scn, ticks, cdir, out, nofx, size, aspect=None):
     app = [os.path.join(ROOT, "build-fe", "smashengine"), "--library", os.path.join(out, "lib.txt"), "--log-dir", os.path.join(out, "logs"),
            "--games", game, "--no-pads", "--no-picks", "--quick", "--game", game, "--fighter", f[0], "--game2", game, "--fighter2", f[1] if len(f) > 1 else f[0],
            "--stage", h["stage"], "--interpolate", "0", "--window", "%dx%d" % (round(size[1] * aspect) // 2 if aspect else size[0] // 2, size[1] // 2), "--screenshot", os.path.join(out, "last.png")]
+    if len(f) > 2:   # (three or four fighters: every one of them, in port order)
+        app += ["--players", ",".join("%s:%s" % (game, x) for x in f)]
     if game == "ultimate" and os.environ.get("ULT_ARC"):
         app += ["--ult-arc", os.environ["ULT_ARC"]]
     app += os.environ.get("SIDEBYSIDE_APP_ARGS", "").split()   # (more of the app's options for ours, e.g. --debug-camera with --own-camera)
@@ -446,7 +584,8 @@ def ours(game, name, scn, ticks, cdir, out, nofx, size, aspect=None):
     shots = {}
     modes = [("fx", False), ("nofx", True)] if nofx is None else [("nofx", True)] if nofx else [("fx", False)]
     for tag, fx_off in modes:
-        env = dict(ENV, SM_NO_HUD="1", SM_WORLD_FEED=feed, SM_WORLD_FEED_SHOTS=",".join(str(t) for t in ticks),
+        env = dict(ENV, SMASHENGINE_SETTINGS=os.path.join(out, "settings.ini"), SM_NO_HUD="1", SM_WORLD_FEED=feed,   # (its own settings: never the player's)
+                   SM_WORLD_FEED_SHOTS=",".join(str(t) for t in ticks),
                    SM_WORLD_FEED_PREFIX=os.path.join(out, "ours_" + tag), SM_MATCH_CAMERA_FILE=cams)
         if OWN_CAMERA:   # (ours with our own match camera, stepped over every fed tick: the camera against the game's)
             del env["SM_MATCH_CAMERA_FILE"]
@@ -533,9 +672,6 @@ def main():
     OWN_CAMERA = a.own_camera
     if a.tick is None and not a.ticks:
         ap.error("give --tick or --ticks")
-    if a.game == "ssb64":
-        sys.exit("sidebyside: SSB64 is not supported: m64probe's frames need the video plugin's window (headless rule); "
-                 "tools/ssb64fx_compare.sh draws ours (ssb64fxshot) with the trace's camera")
     ticks = parse_ticks(a)
     scn = os.path.join(ROOT, "tests", a.game, a.scenario + ".txt")
     if not os.path.exists(scn):

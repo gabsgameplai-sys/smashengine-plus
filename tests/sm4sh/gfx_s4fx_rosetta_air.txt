@@ -1,0 +1,22 @@
+# Rendering reference (R7-S4-FXMODEL): Rosalina's forward, back and down airs, each from a full hop: the forward and back airs' galaxy
+# arcs (EffRosettaGalaxyArc2, a carrier model whose bone moves its emitter set: claim sm4sh.fx.model-carrier) and the down air's ring
+# (the 2026-12-28 playtest, 192657_rosalinaluma notes 4 and 5). For tools/sidebyside.py.
+# Not a simulation test: tools/suite.sh runs gfx_* only when SUITE_ONLY names them.
+# --ticks 660
+fighters rosetta mario
+stage end
+items off
+dummy 1
+
+400 0 X 0 0
+410 0 - 0 0
+412 0 A 1 0
+414 0 - 0 0
+480 0 X 0 0
+490 0 - 0 0
+492 0 A -1 0
+494 0 - 0 0
+560 0 X 0 0
+570 0 - 0 0
+572 0 A 0 -1
+574 0 - 0 0

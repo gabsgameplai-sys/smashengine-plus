@@ -809,6 +809,12 @@ static bool sm4sh_hud_hud(HgState *g, const World *w, const HudPlayer *p, s32 np
 // name's plate and field are left out). Drawn at the movie's scale (1920 x 1080 to the window, as the panels), over the match
 // and under the HUD's 2D parts, every frame (the game's default: tags on).
 #define TAG_DIR "ui/info/plycursor"
+// The arrow's tip stands this far over the top of the fighter's body (its highest hurtbox): the Cemu frames of gfx_cam_fd_ko (tick 300)
+// and appeal_donkey (332), unprojected through their cameras, put Mario's tip at 18.3 over the floor and Fox's at 17.7 / 18.9 in two
+// poses, about 2.8 over their hurtboxes' tops (15.4, 15.0) and 2.7 over the head they show: the tag follows the head. 3.1 matches
+// our Mario's Wait to the game's (tip 1.18 of his height over his feet; claim sm4sh.hud.tag-height). hud.c's point (the collision top
+// + 2: 14.65 for Mario) put the arrow on his cap.
+#define TAG_OVER 3.1F
 
 #ifdef SM_HAVE_SM4SH
 static bool tag_load(HgState *g)
@@ -876,12 +882,18 @@ static void tag_graphic(void *user, const LmMovie *m, const LmGraphic *gr, const
 
 static bool sm4sh_tag(HgState *g, const FSession *s, const HudView *v, const Entity *e, s32 port, bool cpu, f32 x, f32 y, UiDrawList *dl)
 {
-    (void)dl, (void)s, (void)e;
+    (void)dl;
 #ifndef SM_HAVE_SM4SH
+    (void)s, (void)e;
     (void)g, (void)v, (void)port, (void)cpu, (void)x, (void)y;
     return false;
 #else
     if (!g || !v || port < 0 || !tag_load(g) || !v->fb_w || !v->fb_h || v->ui_x1 <= v->ui_x0 || v->ui_y1 <= v->ui_y0) return false;
+    // the arrow's tip TAG_OVER over the head (the body's top), not hud.c's point (claim sm4sh.hud.tag-height)
+    if (s && e) {
+        const Vec2 hp = hudgame_head_point(&s->sim.world, v, e, TAG_OVER);
+        x = hp.x, y = hp.y;
+    }
     char lab[8];
     snprintf(lab, sizeof lab, "p_%d", cpu ? 0 : (int)(port % 8) + 1);
     const LmMovie *m = &g->tag_lm;

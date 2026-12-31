@@ -1,0 +1,25 @@
+# shield + A grabs (EXT-SHIELDGRAB, an outside tester's report): Fox (port 0) where he starts, far from an idle Fox. Windows: R held
+# (digital and full analog), A pressed in Guard (230: Catch, ftCo_Catch_CheckInput: L/R held and A pressed); R held, Z pressed in
+# Guard (330: Catch); R and A pressed in one tick from Wait (430: Catch); a light shield (analog 100, no click) and A (530: Catch,
+# the analog past the deadzone is L/R held). GO is at tick 123.
+#   probes/dolphin/run_probe.py --iso MELEE_ISO --inputs tests/melee/shield_a_grab.txt --out out.jsonl --ticks 620
+fighters fox fox
+stage last
+skip_entry
+items off
+dummy 1
+
+200 0 R 0 0 0 0 0 255
+230 0 RA 0 0 0 0 0 255
+232 0 R 0 0 0 0 0 255
+250 0 - 0 0
+300 0 R 0 0 0 0 0 255
+330 0 RZ 0 0 0 0 0 255
+332 0 R 0 0 0 0 0 255
+350 0 - 0 0
+430 0 RA 0 0 0 0 0 255
+432 0 - 0 0
+500 0 - 0 0 0 0 0 100
+530 0 A 0 0 0 0 0 100
+532 0 - 0 0 0 0 0 100
+550 0 - 0 0

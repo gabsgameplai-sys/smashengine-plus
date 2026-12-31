@@ -4,7 +4,7 @@ masks (the matte alone, an 8-bit grey PNG: about 30 times smaller), in place.
 
     python3 tools/themes/weeb_masks.py [--media DIR] [--dry-run] [--log FILE]
 
-For each cut/<path>.png under DIR (default data/themes/weeb_trash/media) whose picture is there (cut.toml's entry naming it, else
+For each cut/<path>.png under DIR (default data_night/themes/weeb_trash/media) whose picture is there (cut.toml's entry naming it, else
 <path> with the picture's extension): checks that it is that picture (the same size, and its colour where the matte is at least half
 the picture's own: tools/themes/weeb_cutout.py kept it there and changed only the colour under the clearer texels, which the engine
 recomputes, engine/frontend/weebcut.c), writes cut/<path>.mask.png, reads it back and checks it is the alpha exactly, and only then
@@ -25,7 +25,7 @@ EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--media", default=os.path.join(ROOT, "data", "themes", "weeb_trash", "media"))
+    ap.add_argument("--media", default=os.path.join(ROOT, "data_night", "themes", "weeb_trash", "media"))
     ap.add_argument("--dry-run", action="store_true", help="check and count, write and delete nothing")
     ap.add_argument("--log", default="", help="the converted files' list (default DIR/cut/masks_converted.txt)")
     a = ap.parse_args()

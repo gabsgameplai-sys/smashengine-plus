@@ -44,7 +44,15 @@ int main(void)
         { "brawl", "battlefield", 0.21F }, { "brawl", "final_destination", 0.65F }, { "brawl", "FINAL", 0.65F },
         { "ssb64", "dream_land", 0.0F }, { "ssb64", "castle", 124.0F }, { "ssb64", NULL, 0.0F },
         { "ultimate", "end", 0.01026F }, { "ultimate", "battlefield", 0.01026F }, { "ultimate", NULL, 0.01026F },
+        // Smash 4: our app's stage names (the folders) and the probe's (2026-12-28: it had no table, so F8 / the launcher's Place
+        // fighters placed nobody: "playtest: place: no marks for P1 (sm4sh on End_f)")
+        { "sm4sh", "End_f", 0.01F }, { "sm4sh", "end", 0.01F }, { "sm4sh", "BattleField_f", 0.1213F }, { "sm4sh", "bf", 0.1213F },
+        { "sm4sh", "MarioU", 0.01F },
     };
+    // every game the app runs has a table, so a place never finds no marks for a whole game (the stage falls back to the default)
+    static const char *const kGames[] = { "ssb64", "melee", "brawl", "sm4sh", "ultimate" };
+    for (size_t i = 0; i < sizeof kGames / sizeof kGames[0]; i++)
+        CHECK(ptmarks_resolve_file(path, kGames[i], "some_other_stage", m), "shipped marks: %s has a default table", kGames[i]);
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
         bool ok = ptmarks_resolve_file(path, want[i].game, want[i].stage, m);
         CHECK(ok && near(m[0].y, want[i].y) && m[0].x < 0 && m[1].x > 0 && m[0].facing == 1 && m[1].facing == -1, "shipped marks: %s %s", want[i].game,

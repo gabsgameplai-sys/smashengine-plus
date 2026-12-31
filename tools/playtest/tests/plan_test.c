@@ -104,6 +104,7 @@ static void test_session(void)
     s.game = game0;
     CHECK(!strcmp(after(&v, "--start"), "mirror") && !strcmp(after(&v, "--dsu-port"), "27760"));
     CHECK(has(&v, "--engine-window") < 0 && has(&v, "--emu-window") < 0 && has(&v, "--bots-on") < 0);
+    CHECK(!strcmp(after(&v, "--mute"), "emu"));   // (the emulator starts muted by default)
     s.start = 1;   // our app first (smdev's default is the emulator: no flag)
     s.bots_on = true;
     CHECK(pt_session_argv(&s, "python3", "smdev.py", &v));
@@ -219,11 +220,22 @@ static void test_pool(void)
     for (int i = 2; i < 6; i++) it[i].waiting = true;
     CHECK(pt_pool_want(it, 6, 1, 0, want) == 0);
     CHECK(pt_pool_want(it, 6, 5, 2, want) == 0);   // (the last item: nothing after it)
+    // Smash 4 has a pool too, with a depth of its own: the next waiting item's game picks it
+    CHECK(pt_pool_game(PT_SM4SH) && pt_pool_game(PT_ULTIMATE) && !pt_pool_game(PT_MELEE));
+    int depths[PT_GAMES] = { 0, 0, 0, PT_POOL_DEPTH_SM4SH, PT_POOL_DEPTH };
+    PtPoolItem s4[4] = { { PT_SM4SH, false, PT_POOL_IN_USE }, { PT_SM4SH, true, 0 }, { PT_SM4SH, true, 0 }, { PT_ULTIMATE, true, 0 } };
+    CHECK(pt_pool_depth_for(s4, 4, 0, depths) == PT_POOL_DEPTH_SM4SH);
+    CHECK(pt_pool_want(s4, 4, 0, pt_pool_depth_for(s4, 4, 0, depths), want) == 1 && want[1] && !want[2]);
+    s4[1].waiting = s4[2].waiting = false;
+    CHECK(pt_pool_depth_for(s4, 4, 0, depths) == PT_POOL_DEPTH);   // (the next waiting one is Ultimate's)
+    s4[3].waiting = false;
+    CHECK(pt_pool_depth_for(s4, 4, 0, depths) == 0);
 
     // smdev --warm's lines
     int slot = -1;
     CHECK(pt_parse_warm_line("warm ultimate mario: booting (emu_match pid 12); SIGUSR1 starts the session", &slot) == PT_POOL_BOOTING);
     CHECK(pt_parse_warm_line("warm: slot 4 (Eden pid 99, windowed)", &slot) == PT_POOL_BOOTING && slot == 4);
+    CHECK(pt_parse_warm_line("warm: slot 1 (Cemu pid 98, windowed)", &slot) == PT_POOL_BOOTING && slot == 1);
     CHECK(pt_parse_warm_line("warm: ready (13.9 s): the match waits at its start", &slot) == PT_POOL_READY);
     CHECK(pt_parse_warm_line("warm: stopped (2.1 s)", &slot) == PT_POOL_NONE);
     CHECK(pt_parse_warm_line("warm: the emulator side ended before the session (exit 1): x", &slot) == PT_POOL_FAILED);
@@ -267,6 +279,15 @@ static void test_pool(void)
     CHECK(!pp.cold && !strcmp(pp.step, "demo taken over") && pp.step_t > 11.1 && pp.step_t < 11.3);
     pt_park_describe(&pp, 12, d, sizeof d);
     CHECK(!strcmp(d, "booting 12 s: match loading"));
+    // Smash 4's pooled Cemu says the same lines with its own steps
+    const char *cemu =
+        "emu_match: sm4sh: Cemu pool slot 0 (/x)\n"
+        "emu_match: park: Cemu 43399 booting in slot 0; the match waits at its start until SIGUSR1\n"
+        "emu_match: park: step game loaded 3.7 s\n";
+    pt_parse_park_out(cemu, &pp);
+    CHECK(pp.launched && !pp.cold && !strcmp(pp.step, "game loaded") && pt_park_booting(&pp));
+    pt_park_describe(&pp, 5, d, sizeof d);
+    CHECK(!strcmp(d, "booting 5 s: game starting"));
     // a stall: killed and launched again (the steps start over); then ready, then the go from the match start
     const char *retry =
         "emu_match: park: Eden 1 booting in slot 4; the match waits at its start until SIGUSR1\n"

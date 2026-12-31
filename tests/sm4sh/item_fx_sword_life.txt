@@ -1,0 +1,10 @@
+# R9-S4-ITEMPICK: the Beam Sword left alone on the floor: its birth sparkle (1011), its landing (1073), its life of 1399 ticks on the floor and its
+# lost poof (2473, vanish sound 2474); the next swords born at 1714 and 2511 (claims sm4sh.fx.item-lost-poof, sm4sh.item.common-fx, sm4sh.item.life)
+#   probes/cemu/run_probe.py --hidden --fxlog X.fx --sndlog X.snd tests/sm4sh/item_fx_sword_life.txt out.jsonl --ticks 2600
+#   --ticks 2600
+fighters mario fox
+stage end
+time 10
+items only 36
+
+300 0 - 0 0

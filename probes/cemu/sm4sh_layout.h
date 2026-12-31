@@ -140,6 +140,15 @@
     X(ST_KIND,                         0x48,        0x48        ) /* status kind (same ids as Ultimate's common statuses) */ \
     X(SM4SH_STATUS_ENTRY,              0x13B,       0x14F       ) /* entrance status (v304 adds 0x14 statuses below it) */ \
     X(ST_SITUATION,                    0x84,        0x84        ) /* 0 ground, 2 air (Ultimate's SITUATION_KIND_*) */ \
+    X(ST_REQUEST,                      0,           0x54        ) /* s32 the status asked for (-1 none): MSC sys 0x18 selector 3 writes it, 0xd reads it (the playtest's place) */ \
+    X(EN_MOTION_CARRY,                 0,           0x60        ) /* motion energy (0) +: f32 x, y the speed it carries into the next status's setup */ \
+    X(GR_AIR,                          0,           0x24        ) /* ground module +: u32 0 on the ground, 4 in the air; +0x28 3 / 5 with it */ \
+    X(ST_AIR,                          0,           0x7C        ) /* status module +: u32 0 on the ground, 4 in the air (ST_SITUATION + 4 its copy) */ \
+    X(GR_SHAPE,                        0,           0x18        ) /* ground module +: -> its collision shape (the playtest's place) */ \
+    X(GR_CENTRE,                       0,           0x80        ) /* ground module +: f32 x, y the body centre (position + half the shape's height) */ \
+    X(GS_BOX,                          0,           0x1C0       ) /* shape +: f32 min x, min y, max x, max y */ \
+    X(GS_POS,                          0,           0x1D0       ) /* shape +: f32 x, y the position; +0x1D8 the sweep's start (last frame's), +0x1E0 the last good one */ \
+    X(ST_REQUEST_CLEAR,                0,           0x96        ) /* u8 that request's clear-buffer flag (status vfunc +0x12C) */ \
     /* stop module */ \
     X(SP_HITLAG,                       0x04,        0x04        ) /* u32 hitlag frames left (victim, and both sides of a shield hit) */ \
     X(SP_HITLAG_ATTACK,                0x1C,        0x1C        ) /* u32 attacker's hitlag frames left after hitting a fighter */ \
@@ -203,6 +212,7 @@
     X(HB_W70,                          0,           0x70        ) /* raw */ \
     X(AT_HIT_KINDS,                   0,           0x120       ) /* attack module +: one byte per contact kind (0 clank, 1 fighter, 2 shield: the bits of AT_HIT_ALL), 1 once this attack made it; cleared when the attack ends */ \
     /* effects (v304 only; ADDRESSES.md "Effects"): the effect module's request entries and the effect manager's slots (probe arg fxlog=) */ \
+    X(ACC_SOUND,                       0,           0xA4        ) /* sound module (the ACMD sound handlers' lwz r3, 0xA4(r3)); its play / stop by vtable offset: sm4sh_probe.c k_sndmod */ \
     X(ACC_EFFECT,                      0,           0xA0        ) /* effect module (vtable 0x10105FE8); +0x04 its accessor, +0x10 the owner word the manager keeps */ \
     X(SM4SH_FX_REQ,                    0,           0x02C29F50u ) /* vtable +0x4C req(id r4, joint r5, pos* r6, rot* r7, rnd pos* r8, rnd rot* r9, flag r10, size f1) */ \
     X(SM4SH_FX_FOLLOW,                 0,           0x02C2AF98u ) /* vtable +0x64 req_follow(id r4, joint r5, pos* r6, rot* r7, flags r9, size f1) */ \
@@ -345,6 +355,15 @@ const sm4sh_layout *sm4sh_layout_select(uint32_t crc);
 #define POS_ROT_Y (g_layout->L_POS_ROT_Y)
 #define ST_KIND (g_layout->L_ST_KIND)
 #define ST_SITUATION (g_layout->L_ST_SITUATION)
+#define ST_REQUEST (g_layout->L_ST_REQUEST)
+#define GR_SHAPE (g_layout->L_GR_SHAPE)
+#define GR_AIR (g_layout->L_GR_AIR)
+#define ST_AIR (g_layout->L_ST_AIR)
+#define EN_MOTION_CARRY (g_layout->L_EN_MOTION_CARRY)
+#define GR_CENTRE (g_layout->L_GR_CENTRE)
+#define GS_BOX (g_layout->L_GS_BOX)
+#define GS_POS (g_layout->L_GS_POS)
+#define ST_REQUEST_CLEAR (g_layout->L_ST_REQUEST_CLEAR)
 #define SM4SH_STATUS_ENTRY (g_layout->L_SM4SH_STATUS_ENTRY)
 #define SP_HITLAG (g_layout->L_SP_HITLAG)
 #define SP_HITLAG_ATTACK (g_layout->L_SP_HITLAG_ATTACK)
@@ -400,6 +419,7 @@ const sm4sh_layout *sm4sh_layout_select(uint32_t crc);
 #define HB_W6C (g_layout->L_HB_W6C)
 #define HB_W70 (g_layout->L_HB_W70)
 #define AT_HIT_KINDS (g_layout->L_AT_HIT_KINDS)
+#define ACC_SOUND (g_layout->L_ACC_SOUND)
 #define ACC_EFFECT (g_layout->L_ACC_EFFECT)
 #define SM4SH_FX_REQ (g_layout->L_SM4SH_FX_REQ)
 #define SM4SH_FX_FOLLOW (g_layout->L_SM4SH_FX_FOLLOW)

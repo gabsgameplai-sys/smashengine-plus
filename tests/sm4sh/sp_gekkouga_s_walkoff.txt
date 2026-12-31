@@ -1,0 +1,12 @@
+# Greninja walks left and holds B into the stage's edge: his walk's motion energy 0.75 under the hold, the teeter keeps the hold to its 90th tick. R10-S4-FIGHTLEFT
+#   probes/cemu/run_probe.py --hidden --systrace auto --sndlog auto tests/sm4sh/sp_gekkouga_s_walkoff.txt out.jsonl --ticks 620
+fighters gekkouga fox
+stage end
+items off
+dummy 1
+
+366 0 - -0.4 0
+368 0 - -0.6 0
+380 0 B -0.6 0
+470 0 - -0.6 0
+480 0 - 0 0

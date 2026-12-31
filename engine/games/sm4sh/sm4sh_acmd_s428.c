@@ -98,7 +98,10 @@ bool sm4sh_acmd_kinetic(World *w, Entity *e, u32 opcode, const u32 *args, u32 na
     if (sm4sh_msc_s4p_fighter(w, e) && sm4sh_msc_s4p_acmd_kinetic(w, e, opcode, args, nargs)) return true;
     // only the common attack statuses (jab .. aerial): a special's speeds belong to its MSC status script (and the approximate
     // specials' own tables), which these commands would fight
-    if (x->status < S4ST_ATTACK || x->status > S4ST_ATTACK_AIR) return false;
+    // (and Greninja's air Shadow Sneak strike, 0x15B with SpecialAirSAttackF / B: its frame-0 Add/Set_Momentum(0, 2, 1) gives the rise from where
+    // he appears, 2 then less his gravity's 0.18 a tick, gk_s_air_tap 417 .. 444 (R10-S4-FIGHTLEFT); claim sm4sh.gekkouga.shadow-sneak)
+    const bool gk_strike = opcode == 0xA4DE708Du && x->status == sm4sh_char(w, e)->msc_first + 9 && !strcmp(sm4sh_char(w, e)->base.name, "gekkouga");
+    if (!gk_strike && (x->status < S4ST_ATTACK || x->status > S4ST_ATTACK_AIR)) return false;
     switch (opcode) {
     case 0xA4DE708Du: {   // Add/Set_Momentum(horizontal, vertical, mode)
         if (nargs < 5) return false;

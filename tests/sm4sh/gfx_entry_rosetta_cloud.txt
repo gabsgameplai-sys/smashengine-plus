@@ -1,0 +1,11 @@
+# Entrance reference (R2-S4-ENTRY2, 2026-12-28): rosetta enters as port 0 (facing right, EntryR), cloud as port 1 (facing left, EntryL); both walk at GO (228) so
+# tools/sidebyside.py can place the game's frames by the fighters' positions (the entrance itself stands still). Not a simulation test.
+#   probes/cemu/run_probe.py tests/sm4sh/gfx_entry_rosetta_cloud.txt out.jsonl --ticks 300
+fighters rosetta cloud
+stage end
+items off
+
+228 0 - 1 0
+228 1 - -1 0
+262 0 - 0 0
+262 1 - 0 0

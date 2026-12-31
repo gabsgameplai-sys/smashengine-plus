@@ -1,0 +1,12 @@
+# Wario rides the Bike (B forward) and presses the jump button in the drive (S4-SPECIALS-B, the 2026-12-28 playtest: does X / Y
+# leave the bike or make it jump?).
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/sp_wario_s_jump.txt out.jsonl --ticks 600
+fighters wario fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+382 0 - 0 0
+420 0 X 0 0
+422 0 - 0 0

@@ -2,10 +2,13 @@
 #include "rm_soft.h"
 
 #include <math.h>
+
 #include <stdlib.h>
 #include <string.h>
 
 #include "sm_hit.h"
+
+static float clampf1(float x) { return x < -1.0F ? -1.0F : x > 1.0F ? 1.0F : x; }
 
 // A screen vertex: position, the two texture coordinate sets, and the shade (lit or vertex colour).
 typedef struct SV { f32 x, y, z, u0, v0, u1, v1, c[4]; } SV;
@@ -240,9 +243,12 @@ u32 rm_soft_draw(const RmModel *m, const u32 *parts, u32 nparts, const Mat43 *pa
                         if (d->flags & RM_POINT)   // a GX point's square: its half side in pixels of a 640 x 480 frame, across this image
                             s->x += x->uv2[0] * x->uv3[0] * (f32)W / 640.0F, s->y -= x->uv2[1] * x->uv3[0] * (f32)H / 480.0F;
                         s->u0 = x->uv0[0], s->v0 = x->uv0[1], s->u1 = x->uv1[0], s->v1 = x->uv1[1];
-                        if (!staged && (d->flags & RM_TEXGEN)) {   // N64 spherical environment map
-                            s->u0 = s->u1 = nx * 0.5F + 0.5F;
-                            s->v0 = s->v1 = -ny * 0.5F + 0.5F;
+                        if (!staged && (d->flags & RM_TEXGEN)) {   // N64 spherical environment map (as mesh_gl.c's)
+                            const bool lin = (d->flags & RM_TEXGEN_LINEAR) != 0;   // (G_TEXTURE_GEN_LINEAR: the arc cosine, as mesh_gl.c's)
+                            const f32 *tm = d->texmtx[0], gu = lin ? acosf(-clampf1(nx)) * 0.31830989F : nx * 0.5F + 0.5F,
+                                      gv = lin ? acosf(-clampf1(ny)) * 0.31830989F : ny * 0.5F + 0.5F;
+                            s->u0 = s->u1 = tm[0] * gu + tm[1] * gv + tm[2];
+                            s->v0 = s->v1 = tm[3] * gu + tm[4] * gv + tm[5];
                         }
                         if (staged && smap >= 0) {
                             const f32 *tm = d->texmtx[smap];

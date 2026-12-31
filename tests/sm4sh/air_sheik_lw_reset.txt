@@ -1,0 +1,19 @@
+# R7-S4-LANDSPEC: Sheik's Bouncing Fish from a short hop lands on the stage; then a jump and B down again (whether the landing gives it back); then off the edge, the Fall after it, the double jump and B down (whether the jump does)
+#   probes/cemu/run_probe.py --hidden --systrace auto tests/sm4sh/air_sheik_lw_reset.txt out.jsonl --ticks 640
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+380 0 X 0 0
+382 0 - 0 0
+388 0 B 0 -1
+390 0 - 0 0
+470 0 X 0 0
+474 0 - 0 0
+480 0 B 0 -1
+482 0 - 0 0
+540 0 X 0 0
+542 0 - 0 0
+550 0 B 0 -1
+552 0 - 0 0

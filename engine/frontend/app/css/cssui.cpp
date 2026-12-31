@@ -260,11 +260,11 @@ extern "C" void cssview_imgui_body(void)
             static CssLook l;
             cssview_get_look(&l);
             bool ch = false;
-            // every key of the [roster], [tile], [composite], [name] and [panel] tables (look.c kCssLookKeys: its range and help), by table;
+            // every key of the [roster], [tile], [composite], [name], [panel] and [cursor] tables (look.c kCssLookKeys: its range and help), by table;
             // the [game.*] tables stay in the look studio. A key's colour says what the active theme does with it (mark_push). The roster
             // region first: its on/off (the gradient behind the grid of the Brawl, Smash 4 and Ultimate themes), blend mode, and the masked
             // background's extent (window).
-            static const struct { const char *group, *title; } kGroups[] = { { "roster", "Roster region (gradient, blend, masked background)" }, { "tile", "Tile" }, { "composite", "Composite" }, { "name", "Name" }, { "panel", "Panel" } };
+            static const struct { const char *group, *title; } kGroups[] = { { "roster", "Roster region (gradient, blend, masked background)" }, { "tile", "Tile" }, { "composite", "Composite" }, { "name", "Name" }, { "panel", "Panel (players' boxes: fill, glow and emblem blends)" }, { "cursor", "Cursor" } };
             for (const auto &g : kGroups) {
                 if (!ImGui::TreeNodeEx(g.title, ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed)) continue;
                 for (s32 k = 0; k < kCssLookKeyCount; k++) {
@@ -289,7 +289,7 @@ extern "C" void cssview_imgui_body(void)
                         }
                     }
                     mark_pop(mk, df);
-                    if (c) l.set |= (CssLookBits)1 << k, ch = true;
+                    if (c) css_look_mark(&l, k), ch = true;
                     if (ImGui::IsItemHovered() && ck->help) ImGui::SetTooltip("%s", ck->help);
                 }
                 ImGui::TreePop();

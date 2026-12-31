@@ -389,6 +389,13 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
         if (nmp > SSB64_MODELPART_IDS) nmp = SSB64_MODELPART_IDS;
         GbiState after = g.s;
         bool have_after = false;
+        // The vertex cache too: the next joint's list draws with vertices this joint's list loaded (Kirby's forearms take 18 of their
+        // 48 from the upper arm), so every part of this joint starts from the cache as the joint before left it, and the next joint gets
+        // the default part's. Before, the shock's skeleton lists decoded last left their vertices for the next joint (Kirby's forearm
+        // folded into his body). Claim ssb64.model.vertex-cache.
+        GbiVtx v0[GBI_VTX_MAX], vafter[GBI_VTX_MAX];
+        memcpy(v0, g.v, sizeof v0);
+        memcpy(vafter, g.v, sizeof vafter);
         for (s32 mp = 0; mp < nmp; mp++) {
             PartSrc ps = base;
             if (mpd) {
@@ -408,9 +415,10 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                         g.s = st0;
                         g.nmobj = nmo0;
                         memcpy(g.mobj, mo0, sizeof g.mobj);
+                        memcpy(g.v, v0, sizeof g.v);
                         s32 part = decode_part(&g, &gm, &ps, j, costume, tex_mobj[j], a, tex_mobj2[j], b);
                         m->pair_part[a][b] = (s16)part;
-                        if (a == 0 && b == 0) { m->part[j][0][0] = (s16)part; after = g.s; have_after = true; }
+                        if (a == 0 && b == 0) { m->part[j][0][0] = (s16)part; after = g.s; have_after = true; memcpy(vafter, g.v, sizeof vafter); }
                     }
                 continue;
             }
@@ -419,8 +427,9 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                 g.s = st0;
                 g.nmobj = nmo0;
                 memcpy(g.mobj, mo0, sizeof g.mobj);
+                memcpy(g.v, v0, sizeof g.v);
                 m->part[j][mp][tx] = (s16)decode_part(&g, &gm, &ps, j, costume, tex_mobj[j], tx, tex_mobj2[j], 0);
-                if (mp == 0 && tx == 0) { after = g.s; have_after = true; }
+                if (mp == 0 && tx == 0) { after = g.s; have_after = true; memcpy(vafter, g.v, sizeof vafter); }
             }
         }
         if (skel_v) {
@@ -436,10 +445,12 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                 g.s = st0;
                 g.nmobj = nmo0;
                 memcpy(g.mobj, mo0, sizeof g.mobj);
+                memcpy(g.v, v0, sizeof g.v);
                 m->skel_part[id][j] = (s16)decode_part(&g, &gm, &sp, j, costume, -1, 0, -1, 0);
             }
         }
         if (have_after) g.s = after; // continue with the state the default part leaves
+        memcpy(g.v, vafter, sizeof g.v);
         if (two_sided) g.s.geom |= 0x400u;
     }
     free_mem(&gm);
@@ -716,8 +727,11 @@ static void mat_state(const StageDObj *d, const AMach *mm, GbiMObj *out)
 #define STAGE_HEADS 4
 static void dobj_part(Gbi *h, RmModel *rm, const StageDObj *d, const GbiMObj *mobjs, bool zb, bool linked, s32 *out)
 {
+    // (every head's out first: a plain dl stops at head 0, and a material variant's heads 2 and 3 left as they were (0, calloc) put
+    // layer 0's first part into the variant's layer: Meta Crystal's background crystals drawn again in layer 1, Z-tested, over its crates
+    // and girders; Dream Land's back fence in layer 2, over the fighters. Claim ssb64.stage.variant-heads)
+    for (u32 hd = 0; hd < STAGE_HEADS; hd++) out[hd] = -1;
     for (u32 hd = 0; hd < STAGE_HEADS; hd++) {
-        out[hd] = -1;
         if (!linked && hd) break;
         u32 part = rm_part_begin(rm);
         for (u32 k = 0; k < (linked ? 8u : 1u); k++) {

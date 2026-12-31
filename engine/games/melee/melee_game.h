@@ -640,6 +640,7 @@ bool melee_entry_stand(const World *w, const Entity *e, Vec3 *pos, Vec3 *scale, 
 void melee_rebirth(World *w, Entity *e);                   // ref: ftcolanim.c:ftCo_800BFD9C (a Dead state's end)
 void melee_rebirth_ko(World *w, Entity *e);                // GameModule.respawn: the stock rules counted a KO
 bool melee_reviving(const World *w, const Entity *e);      // GameModule.reviving
+bool melee_ko(const World *w, const Entity *e);            // GameModule.ko: the game's own KO off the top
 // melee_catch.c
 void melee_catch_hit_pair(World *w, Entity *e);            // ftCo_8008EC90's grab-pair branch
 bool melee_gate_catch_dash_from_attack(World *w, Entity *e);   // ref: ftCo_Catch.c:ftCo_800D8AE0

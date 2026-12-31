@@ -3466,6 +3466,14 @@ static void apply_events(Sim *s, const FzScript *sc, long t, long *ei, bool prob
         if (v->tick != (u32)t) continue;
         if (v->kind == EV_PLACE) sim_place_fighter(s, v->port, v->x, v->y, v->facing), s_place_tick = t;
         else if (probes && t < until) {
+            // a fighter reviving, or out of the match (no stocks left), takes no input by design: the live drivers never probe
+            // one (drive_*, hnh_probes), so a recorded probe that finds one there now (an engine change moved the match: an earlier
+            // KO, the last stock gone) is skipped, its softlock count started again, as hnh_probes does
+            const Entity *pe = active(&s->world, v->port);
+            if (pe && pe->kind == SM_KIND_FIGHTER && reviving(&s->world, pe)) {
+                if (v->port >= 0 && v->port < NPORTS) s_unresp[v->port] = -1;
+                continue;
+            }
             bool rep;
             bool resp = probe(s, v->port);
             probe_result(&s->world, t, v->port, resp, &rep);

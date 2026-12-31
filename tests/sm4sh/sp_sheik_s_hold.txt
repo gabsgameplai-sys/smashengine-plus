@@ -1,0 +1,11 @@
+# sheik presses B forward (SpecialS, Burst Grenade) and holds B for 40 ticks far from an idle Fox: the hold, the throw at the release,
+# the grenade's pull and its blast (R7-S4-PEACHZELDA).
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sheik_s_hold.txt out.jsonl --ticks 680 --sndlog out.jsonl.snd
+fighters sheik fox
+stage end
+items off
+dummy 1
+
+400 0 B 1 0
+402 0 B 0 0
+440 0 - 0 0

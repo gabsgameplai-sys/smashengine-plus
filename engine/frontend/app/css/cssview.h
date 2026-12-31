@@ -132,6 +132,8 @@ void cssview_get_look(struct CssLook *l);
 void cssview_resolved_look(struct CssLook *out);
 // Transitions jump to their end (the look studio); the lenses and the rest still animate.
 void cssview_set_settle(bool on);
+// The LOW quality tier's lighter select and stage screens (perfgov.h PerfKnobs.menu_lite): no pop-out shadows, a cheaper preset backdrop.
+void cssview_set_lite(bool on);
 void cssview_set_names(bool on);   // the character names on the grid's cells (default off)
 // The train layout's figures at their true relative sizes (theme.toml train_scale = "relative", --css-train-rel): the
 // relative-scale bakes (bakedart_full_rel) at one scale for the whole screen, not each fitted to its row's height.

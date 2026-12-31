@@ -1,0 +1,17 @@
+# R6-S4-YOSHI: Yoshi's Egg Roll turned round again and again (the stick back and forth every 33 ticks from 412) to keep him on the stage:
+# whether the roll's own length (135 frames from the floor) runs on through the turns. Cemu 1.1.7 trace is the reference.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_yoshi_s_turn_many.txt out.jsonl --ticks 760
+fighters yoshi fox
+stage end
+items off
+dummy 1
+
+380 0 B 1 0
+384 0 - 1 0
+412 0 - -1 0
+445 0 - 1 0
+478 0 - -1 0
+511 0 - 1 0
+544 0 - -1 0
+577 0 - 1 0
+610 0 - 0 0

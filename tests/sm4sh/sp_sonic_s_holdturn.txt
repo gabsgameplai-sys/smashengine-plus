@@ -1,0 +1,8 @@
+# Sonic holds B right (Spin Dash) and, still holding B, the stick back from the charge's 12th tick; lets go at 410.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_sonic_s_holdturn.txt out.jsonl --ticks 600
+fighters sonic fox
+stage end
+items off
+380 0 B 1 0
+392 0 B -1 0
+410 0 - 0 0

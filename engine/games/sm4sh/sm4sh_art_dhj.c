@@ -16,15 +16,17 @@
 #include "sm4sh_fighters.h"
 #include "sm4sh_game.h"
 #include "sm4sh_hit.h"
+#include "sm4sh_item.h"
 #include "sm4sh_status.h"
 #include "sm4sh_weapon.h"
+#include "sm4sh_sound.h"
 #include "sm4sh_msc_fx.h"
 #include "sm_sim.h"
 
 #define SYS(id, sel) (((u32)(id) << 16) | ((sel) & 0xFFFFu))
 
 bool sm4sh_artd_is(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_CAN || d->art == S4ART_CLAY || d->art == S4ART_RCLOWN || d->art == S4ART_SLING ||
-                                                       d->art == S4ART_BULLET || d->art == S4ART_BBALL || d->art == S4ART_WATERING || d->art == S4ART_TREE ||
+                                                       d->art == S4ART_BULLET || d->art == S4ART_BBALL || d->art == S4ART_WATERING || d->art == S4ART_TREE || d->art == S4ART_STUMP ||
                                                        d->art == S4ART_GUNMAN || d->art == S4ART_GUNBULLET || d->art == S4ART_LSHURIKEN ||
                                                        d->art == S4ART_CHAKRAM || d->art == S4ART_RAPIDSHOT ||
                                                        d->art == S4ART_ESA || d->art == S4ART_TRAMP || sm4sh_artm_is(d)); }
@@ -123,6 +125,15 @@ bool sm4sh_artd_can_press(World *w, Entity *owner)
     return true;
 }
 
+// A side special press with the clay out is a shot too, and no new special starts: the stick held forward, B again during Clay Shooting
+// (its frame 45) or after it (the clay in flight; he dashes on the stick) puts the clay in status 2 17 ticks on, as a neutral press does
+// (sp_duckhunt_s_shoot_side 345 -> 362, sp_duckhunt_s_shoot_side2 385 -> 402; claim sm4sh.duckhunt.clay-side-press)
+bool sm4sh_artd_clay_side_press(World *w, Entity *owner)
+{
+    if (strcmp(sm4sh_char(w, owner)->base.name, "duckhunt")) return false;
+    return clay_press(w, owner);
+}
+
 static void can_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
@@ -152,6 +163,11 @@ static void can_move(World *w, Entity *e)
         e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
         return;
     }
+    // its spin (energy 1, presentation): its MSC's script_49 sets float 1 (degrees a frame: column 8's 15 at the throw, float 5 at a shot, 0.1 less a
+    // frame down to 15 in flight) and the energy's speed float 8 (its way, +-1) times it; the Cemu frames of sp_duckhunt_n_shoot_a 318 .. 333 show it
+    // turning clockwise going right (claim sm4sh.duckhunt.can-spin). Drawn by models.c; the 2026-12-28 playtest's "the can doesn't rotate"
+    x->spin += x->ifloat[1] * (x->ifloat[8] != 0.0F ? x->ifloat[8] : (f32)x->lr);
+    if (x->spin >= 360.0F || x->spin <= -360.0F) x->spin -= 360.0F * (f32)(s32)(x->spin / 360.0F);
     // the flight: the speed its MSC set, its acceleration added first (408: 0.96 after 1, 3.91 -> 4.87; 418: 1.0872 after the shot's 1.15)
     x->speed[0] += x->accel[0];
     x->speed[1] += x->accel[1];
@@ -399,6 +415,16 @@ static void rclown_contact(World *w, Entity *e)
 #define ART_BULLET 40   // (the slingshot's article 0; Villager never makes it himself: the sim's number for it, sm4sh_match.c)
 // (the back air's: 11.268 behind, 7.535 over, 0.0385 behind his plane; nrm_murabito_x_bair 321)
 static const f32 kBulletShot[2][3] = { { 10.84887F, 7.89656F, 0.02545F }, { 11.26825F, 7.53463F, -0.0385F } };
+// Held, the shot sits in the slingshot's pouch, which its animation pulls back: its place from him by the attack's frame, read off the recordings
+// (forward air: sp_murabito_tools 691 .. 699 and nrm_murabito_air 536 .. 544 the same to 0.001; back air: nrm_murabito_x_bair 309 .. 320), x along
+// his facing, z toward the camera when he faces right (taken as mirrored when he faces left: no recording faces left); claim sm4sh.murabito.bullet-held
+static const f32 kBulletHeldF[9][3] = {
+    { 1.160F, 6.759F, 3.493F }, { 0.092F, 6.963F, 3.388F }, { -0.780F, 7.080F, 3.204F }, { -0.947F, 7.089F, 3.136F }, { -1.068F, 7.096F, 3.059F },
+    { -1.157F, 7.109F, 3.000F }, { -1.250F, 7.137F, 2.966F }, { -1.310F, 7.182F, 2.965F }, { 5.240F, 7.514F, 1.269F } };
+static const f32 kBulletHeldB[12][3] = {
+    { 1.040F, 4.655F, 2.994F }, { 1.652F, 5.065F, 2.926F }, { 2.311F, 5.353F, 2.744F }, { 3.016F, 5.475F, 2.459F }, { 3.634F, 5.534F, 2.096F },
+    { 3.852F, 5.589F, 1.361F }, { 3.445F, 5.676F, 0.286F }, { 2.462F, 6.050F, -1.325F }, { 1.759F, 6.462F, -2.497F }, { 1.259F, 7.600F, -3.099F },
+    { 1.175F, 7.608F, -3.007F }, { -5.639F, 7.666F, -1.436F } };
 #define BULLET_RISE 0.4816F
 enum { BULLET_SPEED = 0, BULLET_FALL = 2 };
 #define BULLET_IF_FWD 4
@@ -424,13 +450,24 @@ static void sling_place(World *w, Entity *e, Entity *o)
     x->situation = 2;
 }
 
+static void bullet_hold_place(Entity *e, const Entity *o)
+{
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    const bool fwd = (x->iflag >> BULLET_IF_FWD) & 1;
+    s32 f = (s32)sm4sh_cext(o)->frame;
+    const s32 n = fwd ? 9 : 12;
+    f = f < 0 ? 0 : f >= n ? n - 1 : f;
+    const f32 *k = fwd ? kBulletHeldF[f] : kBulletHeldB[f], sl = o->posture.facing < 0 ? -1.0F : 1.0F;
+    e->posture.pos = v3(o->posture.pos.x + k[0] * sl, o->posture.pos.y + k[1], o->posture.pos.z + k[2] * sl);
+}
+
 static void bullet_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     Entity *o = owner_fighter(w, e);
     e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
-    if (x->status == 0) {   // held on the band: at him (not the band's place)
-        if (o) e->posture.pos = o->posture.pos;
+    if (x->status == 0) {   // held in the pouch (kBulletHeld*)
+        if (o) bullet_hold_place(e, o);
         x->situation = 2;
         if (!art_find(w, o, S4ART_SLING)) x->removed = 1;   // (no slingshot, no shot: he left the attack before it went)
         return;
@@ -523,6 +560,9 @@ static void bball_contact(World *w, Entity *e)
 #define WATER_IF_COUNTED 5
 #define WATER_GROUND 0.15F
 #define TREE_ARTICLE 10
+#define TREE_CUT_FRAMES 33.0F
+#define STUMP_STAND_FRAMES 35.0F
+#define STUMP_ARTICLE 13   // (the stump: sm4sh_match.c)
 #define TREE_OVER_FLOOR 4.6F
 enum { WATER_SPEED = 0, WATER_SPREAD = 1, WATER_RISE = 2, WATER_GRAV = 3, WATER_FALL_MAX = 4 };
 
@@ -580,6 +620,150 @@ static void water_contact(World *w, Entity *e)
     // 503; the value between is taken)
     if (x->speed[1] < 0.0F && floor_between(w, p1.x, p0.y - WATER_GROUND, p1.y - WATER_GROUND, &fy, &nx, &ny)) x->removed = 1;
     else if (sm4sh_weapon_out_of_blast(w, (Vec2){ p1.x, p1.y })) x->removed = 1;
+}
+
+// The felled tree (tree.mscsb status 3; parameters vl group 25 row 0: 4 the speed its boxes go at (0.3), 8 the bound's share of the step (0.6),
+// 10 its gravity (0.05), 11 its turn a tick in degrees (1)). Its fall plays TreeCutR (motion 12, away from a chop from its left) or TreeCutL (16):
+// its place is where it stood plus its clip's TreeN translation, the clip's z along -x (sp_murabito_lw_hit 767 .. 798: 26.02 .. 31.21; _l
+// 787 .. 818 the other way). Where the trunk meets the floor (the fall's frame 33 in both recordings; the game's touch test on the trunk is not
+// made) its MSC takes the place back half the step (PostureModule 0x2716 of the step x -0.5) and it bounds: the step x 0.6, its y reversed, less 0.05
+// a tick, the trunk turning on 1 degree a tick (its MSC's StatusModule 0x15 4) from its fall's last angle, motion 20, life 120 (799: 31.44, 4.14;
+// speed 0.2816, 0.6423). In a hit's stop it holds. Once its speed is at most column 4 its boxes go (AttackModule 0x2719, 820). The second touch
+// (14 ticks of the bound in both recordings, through lw_hit's stop of 10: 823 / 833) ends it: no more speed, status 1 (motion 36), its stump
+// standing up on the same tick. Claim sm4sh.murabito.tree-fall
+#define TREE_JOINT 1                 // (TreeN: its model.vbn's second joint, model.jtb's 2001)
+#define TREE_BOUND_FRAMES 14.0F
+#define TREE_BOUND_LIFE 120
+enum { TREE_COL_CLEAR_SPEED = 4, TREE_COL_BOUND = 8, TREE_COL_GRAV = 10, TREE_COL_TURN = 11 };
+#define TREE_SF_CLEARED 2            // (its status flag 0x21000002: the boxes cleared)
+
+static bool tree_clip_t(World *w, const Sm4shWeaponDef *d, s32 motion, f32 frame, Vec3 *t)
+{
+    ClipId c = d->limb_clip && motion >= 0 && (u32)motion < d->nmotions ? d->limb_clip[motion] : 0;
+    if (!c || d->limb_sk.njoints <= TREE_JOINT || d->limb_sk.njoints > SM_MAX_BONES) return false;
+    BonePose b[SM_MAX_BONES];
+    anim_pose_rest(&d->limb_sk, b);
+    anim_pose_apply(world_clip(w, c), frame, b, d->limb_sk.njoints);
+    *t = b[TREE_JOINT].t;
+    return true;
+}
+
+// The wood its bound leaves (claim sm4sh.murabito.wood; tree.mscsb script_61 / 48): as many pieces as the game's code says (sys 0x21 0x3F0:
+// 1 in sp_murabito_lw_hit, 0 in _l; oracle point rng.wood_count, else an even draw, Tier 4), each thrown at its column 17's speed (1.7) and 50
+// degrees up its fall's way, each a draw of +-0.3 / +-20 (its MSC's sysA(6) at pc 0x12D5: 1.5399 at 38.81, 799), from the trunk's middle
+// (the game's code's two trunk points, its floats 5 .. 8, 0.75 of their mean from where the fall's frame 33 put it: 13.46 along the fall and 1.0
+// up in both, not made otherwise)
+enum { TREE_COL_WOOD_ANGLE = 14, TREE_COL_WOOD_SPREAD = 16, TREE_COL_WOOD_SPEED = 17, TREE_COL_WOOD_SPEED_SPREAD = 19 };
+#define WOOD_OUT_X 13.4625F
+#define WOOD_OUT_Y 1.0022F
+static void tree_wood(World *w, Entity *e, f32 x0, f32 y0)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const s32 ei = entity_index(w, e);
+    u32 n = (x->iflag >> 7) & 1 ? 1u : rng_gameplay(w, ei, "wood_count", 2);   // (its instance flag 7 asks for one)
+    const f32 lr = x->tree_fall == 16 ? -1.0F : 1.0F;
+    for (u32 k = 0; k < n; k++) {
+        f32 cs = sm4sh_art_param(w, e, TREE_COL_WOOD_SPEED_SPREAD), as = sm4sh_art_param(w, e, TREE_COL_WOOD_SPREAD);
+        f32 sp = sm4sh_art_param(w, e, TREE_COL_WOOD_SPEED) + (f32)rng_gameplay(w, ei, "msc_randf", 1u << 24) * (2.0F * cs / 16777216.0F) - cs;
+        f32 an = sm4sh_art_param(w, e, TREE_COL_WOOD_ANGLE) + (f32)rng_gameplay(w, ei, "msc_randf", 1u << 24) * (2.0F * as / 16777216.0F) - as;
+        if (lr < 0.0F) an = 180.0F - an;
+        f32 sn, c;
+        sm4sh_sincos(an * (3.14159265F / 180.0F), &sn, &c);
+        sm4sh_item_wood(w, (Vec2){ x0 + WOOD_OUT_X * lr, y0 + WOOD_OUT_Y }, sp * c, sp * sn);
+    }
+}
+
+static void tree_fall(World *w, Entity *e, const Sm4shWeaponDef *d)
+{
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    if (x->stop) return;
+    if (x->motion == 12 || x->motion == 16) {
+        if (!x->tree_fall) {
+            x->tree_fall = (s8)x->motion;
+            x->tree_base[0] = e->posture.pos.x, x->tree_base[1] = e->posture.pos.y;
+        }
+        if (x->frame <= 0.0F) return;   // (its first step is the tick after the chop: 766 at its place, 767 on)
+        Vec3 t;
+        bool bound = x->frame >= TREE_CUT_FRAMES;
+        if (!tree_clip_t(w, d, x->motion, bound ? TREE_CUT_FRAMES : x->frame, &t)) return;
+        f32 nx = x->tree_base[0] - t.z, ny = x->tree_base[1] + t.y;
+        f32 sx = nx - e->posture.pos.x, sy = ny - e->posture.pos.y;
+        if (!bound) {
+            e->posture.pos.x = nx, e->posture.pos.y = ny;
+            return;
+        }
+        tree_wood(w, e, nx, ny);
+        e->posture.pos.x = nx - 0.5F * sx, e->posture.pos.y = ny - 0.5F * sy;
+        f32 m = sm4sh_art_param(w, e, TREE_COL_BOUND);
+        x->speed[0] = m * sx, x->speed[1] = -m * sy;
+        x->sint[2]++;   // (its touches, status int 0x11000002: the bound's sound script plays L08 on the first, sp_murabito_lw_hit 799)
+        x->iint[3] = TREE_BOUND_LIFE, x->iint[4] = TREE_BOUND_LIFE + 1;   // (its main of this tick counts it down after: 120 in the record, 799)
+        sm4sh_art_motion(w, e, 20, 1.0F);
+        return;
+    }
+    if (x->motion != 20) return;
+    x->speed[1] -= sm4sh_art_param(w, e, TREE_COL_GRAV);
+    e->posture.pos.x += x->speed[0], e->posture.pos.y += x->speed[1];
+    e->kin.ch[KIN_SELF] = v3(x->speed[0], x->speed[1], 0.0F);
+    f32 c = sm4sh_art_param(w, e, TREE_COL_CLEAR_SPEED);
+    if (!(x->sflag & (1u << TREE_SF_CLEARED)) && x->speed[0] * x->speed[0] + x->speed[1] * x->speed[1] <= c * c) {
+        x->sflag |= 1u << TREE_SF_CLEARED;
+        hitbox_clear_all(&e->hit);
+    }
+    if (x->frame >= TREE_BOUND_FRAMES) {   // (this tick's step taken: 833 is 832 + the speed)
+        x->speed[0] = x->speed[1] = 0.0F;
+        x->iint[3] = 0, x->iint[4] = -1;
+        x->situation = 0;   // (lying on the floor: its status 1's init, StatusModule 0x18 5 (situation 0), 823)
+        x->iint[10] = 36;   // (the motion its status 1 plays, instance int 0x1000000A: its MSC's script_46(0x24) on the touch)
+        sm4sh_art_set_status(w, e, 1);
+        Entity *st = art_find(w, owner_fighter(w, e), S4ART_STUMP);   // (its stump stands on the same tick)
+        if (st && sm4sh_wext(st)->status == 0) sm4sh_art_set_status(w, st, 1);
+    }
+}
+
+// The standing tree is a target of the fighters' boxes (Timber's axe; claim sm4sh.murabito.tree-chop): a sphere TREE_HURT_UP over its place of radius
+// TREE_HURT_R, a stand-in for the game's damage shape (Tier 4: the traced hit, sp_murabito_lw_hit 765, meets it with the axe's two boxes 1.7 and
+// 2.9 from the trunk). Its hit callback raises its instance flag 0x20000005 (its MSC reads it the next tick and falls), counts the hit by side
+// (instance ints 8, the attacker left of it, and 9: its MSC falls on the second from one side, the side's way, and wobbles on the first; 765, the
+// third press's hit before it at 565) and tells Timber's axe it hit (the status flag 0x2100000D its main reads next tick for SpecialLw3Hit, 766)
+#define TREE_HURT_UP 3.0F
+#define TREE_HURT_R 5.0F
+bool sm4sh_art_target_shape(const World *w, const Entity *e, Vec3 *a, Vec3 *b, f32 *r)
+{
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    if (!d || d->art != S4ART_TREE || sm4sh_cwext(e)->status != 2) return false;
+    *a = *b = v3(e->posture.pos.x, e->posture.pos.y + TREE_HURT_UP, e->posture.pos.z);
+    *r = TREE_HURT_R;
+    return true;
+}
+
+bool sm4sh_art_target_hit(World *w, Entity *e, Entity *atk, u32 hbi)
+{
+    (void)hbi;
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    if (!d || d->art != S4ART_TREE) return false;
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    x->iflag |= 1u << 5;
+    x->iint[atk->posture.pos.x <= e->posture.pos.x ? 8 : 9]++;
+    const s32 m = sm4sh_ext(atk)->motion;
+    if (m == 0x2B1 || m == 0x2C1) sm4sh_work_flag_set(w, atk, 0x2100000Du, true);
+    return true;
+}
+
+// The trunk's turn after its bound (radians, toward the side it fell to), for its boxes (sm4sh_weapon.c limb_place)
+bool sm4sh_art_tree_pose(const World *w, const Entity *e, s32 *clip_motion, f32 *frame, f32 *turn)
+{
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    const Sm4shWeaponExt *x = sm4sh_cwext(e);
+    if (!d || d->art != S4ART_TREE || !x->tree_fall || !((x->status == 3 && x->motion == 20) || x->status == 1)) return false;
+    *clip_motion = x->tree_fall;
+    *frame = TREE_CUT_FRAMES;
+    // (lying, status 1: the bound's last turn held; the game draws it so until it goes, sp_murabito_lw_hit 813 .. 845, where the model's rest
+    // stood it upright again for those ticks: the 2026-12-28 playtest's "the upright tree reappears for a moment")
+    const f32 fr = x->status == 1 ? TREE_BOUND_FRAMES : x->frame;
+    f32 a = fr * sm4sh_art_param(w, e, TREE_COL_TURN) * (3.14159265F / 180.0F);
+    *turn = x->tree_fall == 12 ? -a : a;
+    return true;
 }
 
 // The sprout's sys 0x2A: 2 (1) answers 1, 0x2713 (1, 0x4CC) turns it into the tree (sp_murabito_lw_full 499)
@@ -761,6 +945,24 @@ static void mii_place(Entity *e, const Entity *o, const Sm4shWeaponDef *d, bool 
     e->posture.pos = e->posture.pos_prev = v3(o->posture.pos.x + dx * (f32)x->lr, o->posture.pos.y + dy, 0.0F);
 }
 
+// The back and up throws' bullet (GENERATE_ARTICLE(2) at ThrowB's frame 19, ThrowHi's 17, after the throw's hit) flies along the throw from the
+// arm cannon, not level from his hand: the up throw's from 0.33 ahead of and 18.84 over him straight up, the back throw's (he has turned) from
+// 9.43 ahead of and 11.88 over him at 35 degrees, both at the shot's 7 (throw_miigunner_u 448 .. 449, _b 450 .. 451), playing FlyThrowHi /
+// FlyThrowB (sm4sh_weapon.c). The places are the recordings' (one each; the cannon's joint is not fitted): claim sm4sh.miigunner.throw-shots
+static bool mii_throw_shot(Entity *e, const Entity *o)
+{
+    const Sm4shExt *ox = sm4sh_cext(o);
+    if (ox->status != S4ST_THROW || (ox->motion != S4M_THROW_B && ox->motion != S4M_THROW_HI)) return false;
+    Sm4shWeaponExt *x = sm4sh_wext(e);
+    const bool hi = ox->motion == S4M_THROW_HI;
+    f32 sn = 1.0F, cs = 0.0F;
+    if (!hi) sm4sh_sincos(35.0F * 0.0174532925F, &sn, &cs);
+    x->speed[0] = RAPID_SPEED * cs * (f32)x->lr;
+    x->speed[1] = RAPID_SPEED * sn;
+    e->posture.pos = e->posture.pos_prev = v3(o->posture.pos.x + (hi ? 0.33F : 9.43F) * (f32)x->lr, o->posture.pos.y + (hi ? 18.84F : 11.88F), 0.0F);
+    return true;
+}
+
 static void mii_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDef *d)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
@@ -786,6 +988,7 @@ static void mii_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDe
         x->iint[4] = airf ? AIRF_LIFE : RAPID_LIFE;
         x->speed[0] = (airf ? d->shot_speed : RAPID_SPEED) * (f32)x->lr;
         if (owner) mii_place(e, owner, d, false);   // (and again after his move, sm4sh_artd_mii_made: the air one 7.37 over where he ends that tick, mii_g_an2 406)
+        if (!airf && owner) mii_throw_shot(e, owner);
     }
 }
 
@@ -793,7 +996,7 @@ static void mii_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDe
 void sm4sh_artd_mii_made(World *w, Entity *e, const Sm4shWeaponDef *d)
 {
     Entity *o = owner_fighter(w, e);
-    if (d->art == S4ART_RAPIDSHOT && o) mii_place(e, o, d, false);
+    if (d->art == S4ART_RAPIDSHOT && o && !mii_throw_shot(e, o)) mii_place(e, o, d, false);
 }
 
 static void mii_move(World *w, Entity *e, const Sm4shWeaponDef *d)
@@ -1057,6 +1260,96 @@ static const f32 kTrampBreak[TRAMP_HOLD_FRAMES] = { 0.0000429F, 1.18421125F, 2.4
 #define TRAMP_REACH 8.0F
 // The height factor a bounce multiplies (its parameter float 3: 1.5, the variant's row; 1.4 in row 3)
 #define TRAMP_COL_MUL 3
+// Another fighter's fall onto it (claim sm4sh.pacman.trampoline-other: sp_pacman_hi_other, Fox short-hopping onto it between Pac-Man's
+// touches): the same touch takes one of its two bounces (Pac-Man's next was its third, the break, 514), puts him in common status 0xC9
+// (StepJump's motion, situation 4, his jumps reading 0) for six frames at the board's place, these many under it, its x his (493 .. 498);
+// then 0xCA: JumpFront with the jump's energies, the full jump's height (3.68031 up for Fox), from where the board left him (499), to its
+// motion's end, then Fall (539): an ordinary fall, not a special one, and he lands as from any fall (545 Landing).
+enum { TRAMP_ST_OTHER = 0xC9, TRAMP_ST_OTHER_JUMP = 0xCA, TRAMP_M_STEP_JUMP = 60, TRAMP_OTHER_FRAMES = 6 };
+#define TRAMP_OTHER_HEIGHT 0.966509F
+#define TRAMP_IN_OTHER_JUMPS 15   // (the other fighter's jumps before the touch, given back with 0xCA: 1 again after his short hop, 499)
+static const f32 kTrampOther[TRAMP_OTHER_FRAMES] = { 3.37006271F, 3.48018020F, 3.50689510F, 3.48158550F, -1.07500958F, -6.67241883F };
+// (and across: the board's joint wavers a little about its x; the last, 0.00027 short of it, is where the jump leaves him, so the pair
+// over the same x parts by that once he falls: Fox left, Pac-Man right, 540)
+static const f32 kTrampOtherX[TRAMP_OTHER_FRAMES] = { -0.0000229F, 0.0001450F, 0.0001373F, 0.0000572F, 0.0000343F, -0.0002747F };
+
+// A trampoline that can take a fall now (bouncing or waiting), whoever made it.
+static Entity *tramp_any(World *w)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *v = &w->entities[i];
+        if (!sm4sh_is_weapon(v) || sm4sh_wext(v)->removed) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, v);
+        if (d && d->art == S4ART_TRAMP) return v;
+    }
+    return NULL;
+}
+
+static bool tramp_touch_other(World *w, Entity *e)
+{
+    Sm4shExt *ox = sm4sh_ext(e);
+    if (ox->status == TRAMP_ST_OTHER || ox->captured || ox->sit_none || ox->stopped) return false;
+    Entity *t = tramp_any(w);
+    if (!t) return false;
+    Sm4shWeaponExt *x = sm4sh_wext(t);
+    if (x->status != TRAMP_ST_BOUNCE && x->status != TRAMP_ST_BOUNCE + 1) return false;
+    const f32 ty = t->posture.pos.y;
+    if (!(e->posture.pos_prev.y >= ty && e->posture.pos.y < ty) || sm_absf(e->posture.pos.x - t->posture.pos.x) > TRAMP_REACH) return false;
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, t);
+    Entity *pac = (Entity *)article_owner(w, t);
+    if (!d || !pac) return false;
+    if (x->iint[TRAMP_IN_BOUNCES] >= TRAMP_BOUNCES) {
+        // (a third touch by another fighter breaks it, as Pac-Man's does; what it does to him is unrecorded (Tier 4): he falls on through)
+        sm4sh_art_status_only(w, pac, d->article, TRAMP_ST_BREAK);
+        return false;
+    }
+    x->iint[TRAMP_IN_BOUNCES]++;
+    sm4sh_art_status_only(w, pac, d->article, TRAMP_ST_BOUNCE);
+    x->iint[TRAMP_IN_OTHER_JUMPS] = ox->jump_count;
+    sm4sh_change_status(w, e, TRAMP_ST_OTHER);
+    sm4sh_change_kinetic(w, e, S4KT_RESET);
+    for (int i = 0; i < S4_KE_COUNT; i++) ox->en[i].speed[0] = ox->en[i].speed[1] = 0.0F;
+    sm4sh_change_motion(w, e, TRAMP_M_STEP_JUMP, 0.0F, 1.0F);
+    ox->jump_count = 0;
+    e->posture.pos.x = t->posture.pos.x + kTrampOtherX[0] * (f32)t->posture.facing, e->posture.pos.y = ty - kTrampOther[0];
+    return true;
+}
+
+// The other fighter on it (0xC9, the board's place) and the jump off it (0xCA, to its motion's end)
+static void tramp_ride_other(World *w, Entity *e)
+{
+    Sm4shExt *ox = sm4sh_ext(e);
+    if (ox->status == TRAMP_ST_OTHER_JUMP) {
+        if (e->situation == SM_GROUND) sm4sh_change_status(w, e, S4ST_LANDING);   // (unrecorded: the jump off it lands as a jump would)
+        else if (ox->motion_ended) sm4sh_change_status(w, e, S4ST_FALL);
+        return;
+    }
+    if (ox->status != TRAMP_ST_OTHER) return;
+    Entity *t = tramp_any(w);
+    const s32 f = (s32)ox->status_age;
+    if (f > 0) ox->air_frames = 0;
+    if (t && f < TRAMP_OTHER_FRAMES) {
+        e->posture.pos.x = t->posture.pos.x + kTrampOtherX[f] * (f32)t->posture.facing, e->posture.pos.y = t->posture.pos.y - kTrampOther[f];
+        return;
+    }
+    if (f < TRAMP_OTHER_FRAMES && !t) {   // (the board gone under him: he falls)
+        sm4sh_change_status(w, e, S4ST_FALL);
+        return;
+    }
+    const u8 jumps = t ? (u8)sm4sh_wext(t)->iint[TRAMP_IN_OTHER_JUMPS] : ox->jump_count;
+    sm4sh_change_status(w, e, TRAMP_ST_OTHER_JUMP);
+    sm4sh_sflag_set(ox, S4_SF_JUMP_MINI, false);
+    sm4sh_change_kinetic(w, e, S4KT_JUMP);
+    ox->kinetic_type = S4KT_JUMP;   // (the probe reads 1 through it, not the Jump status's UNIQ)
+    // (its speed up is the full jump's for 0.9665 of its height: Fox's 3.68031 where his jump's 35 gives 3.74192, 499; one fighter's fit, Tier 3)
+    {
+        const f32 g = sm4sh_fp_plain(w, e, SM4SH_FP_GRAVITY);
+        ox->en[S4_KE_GRAVITY].speed[1] = sm4sh_jump_speed_y(sm4sh_fp(w, e, SM4SH_FP_JUMP_HEIGHT) * TRAMP_OTHER_HEIGHT, g);
+    }
+    sm4sh_change_motion(w, e, S4M_JUMP_F, 0.0F, 1.0F);
+    ox->jump_count = jumps;
+    ox->air_frames = 0;
+}
 
 static void tramp_generate(World *w, Entity *e, Entity *o)
 {
@@ -1079,7 +1372,8 @@ static f32 tramp_pow(f32 b, s32 n)
 // His fall reached its place this tick (after his step and the ground's correction): the bounce or the break. Returns whether it took him.
 bool sm4sh_artd_tramp_touch(World *w, Entity *e)
 {
-    if (e->kind != SM_KIND_FIGHTER || e->situation == SM_GROUND || strcmp(sm4sh_char(w, e)->base.name, "pacman")) return false;
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH || e->situation == SM_GROUND) return false;
+    if (strcmp(sm4sh_char(w, e)->base.name, "pacman")) return tramp_touch_other(w, e);
     Sm4shExt *ox = sm4sh_ext(e);
     if (ox->status == PAC_ST_HI_START || ox->status == PAC_ST_TRAMP) return false;
     Entity *t = art_find(w, e, S4ART_TRAMP);
@@ -1124,7 +1418,11 @@ bool sm4sh_artd_tramp_touch(World *w, Entity *e)
 // 0xC9 the break's hold (then FallSpecial on its place, at rest)
 void sm4sh_artd_tramp_ride(World *w, Entity *e)
 {
-    if (e->kind != SM_KIND_FIGHTER || strcmp(sm4sh_char(w, e)->base.name, "pacman")) return;
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return;
+    if (strcmp(sm4sh_char(w, e)->base.name, "pacman") || sm4sh_ext(e)->status == TRAMP_ST_OTHER_JUMP) {   // (0xCA is Sonic's spring's jump too, Pac-Man's included)
+        tramp_ride_other(w, e);
+        return;
+    }
     Sm4shExt *ox = sm4sh_ext(e);
     bool rise = ox->status == PAC_ST_HI_RISE && ox->prev_status == PAC_ST_HI_START && ox->status_age == 0;
     if (ox->status != PAC_ST_HI_START && ox->status != PAC_ST_TRAMP && !rise) return;
@@ -1170,8 +1468,22 @@ enum { BAL_LIFE = 0, BAL_VX = 1, BAL_VX_RAND = 2, BAL_BRAKE = 3, BAL_VY = 4, BAL
 #define BAL_FRAME_LAST 6.0F   // (the frame the balloons hold: their motion's last, 6, from 393 on)
 #define BAL_FIRST_INT 7        // (instance int 7: the first one made, whose let-go goes the other way across)
 #define BAL_LET_GO 3           // (their status once let go)
+#define BAL_GONE 2             // (their status once a new Balloon Trip takes their place: ArticleModule 0x2719 6)
+#define BAL_GONE_FRAMES 5.0F   // (status 2's frames before they are gone: sp_murabito_hi_multi 567 .. 571, gone 572)
 
-bool sm4sh_ride_is(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_BALLOON || d->art == S4ART_HELMET); }
+bool sm4sh_ride_is(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_BALLOON || d->art == S4ART_HELMET || d->art == S4ART_GWRESCUE || d->art == S4ART_GWCHUTE); }
+
+// Mr. Game & Watch's Fire (claim sm4sh.gamewatch.parachute-article): the start (0x154) makes the Rescue (article 1) and the Parachute (2); the
+// Rescue goes with the start's end (sp_gamewatch_r2 500), the Parachute lives through the fall (0x157) and the close (0x158) and goes after it (620)
+#define GW_ST_START 0x154
+#define GW_ST_FALL 0x157
+#define GW_ST_CLOSE 0x158
+static bool gw_keeps(const Sm4shWeaponDef *d, s32 status)
+{
+    if (d->art == S4ART_GWRESCUE) return status == GW_ST_START;
+    return status == GW_ST_START || status == GW_ST_FALL || status == GW_ST_CLOSE;
+}
+static bool gw_art(const Sm4shWeaponDef *d) { return d && (d->art == S4ART_GWRESCUE || d->art == S4ART_GWCHUTE); }
 
 // The up special's statuses (by the fighter's first own status): 0x154 the start, 0x15F the flight, 0x160 the flap, 0x161, 0x162 the landing
 static bool ride_status_in(const World *w, const Entity *o, s32 status)
@@ -1184,14 +1496,22 @@ static bool ride_status_in(const World *w, const Entity *o, s32 status)
 static bool ride_owner_in(const World *w, const Entity *o) { return o && ride_status_in(w, o, sm4sh_cext(o)->status); }
 
 // On the owner's joint as he is now; its place from him kept (Sm4shWeaponExt.stuck_off) for the let-go
+#define GW_CHUTE_BACK -0.92F   // (measured: the four poses of sp_gamewatch_r2 give 0.915 .. 0.92)
 static void ride_place(World *w, Entity *e, const Entity *o)
 {
     const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
     Vec3 p = o->posture.pos;
-    if (d && d->hold_joint >= 0) {
+    // (the Parachute stands on him but in his fall, where it hangs from TopHaveN: 0.92 behind the joint along its z, its turn with it, so it
+    // swings with his fall's four poses (frames 0, 24, 54, 85: sp_gamewatch_r2 501 -2.73, 524 +8.78, 554 +2.89, 585 -10.37 off him in x))
+    const bool chute_on = d && d->art == S4ART_GWCHUTE && o->kind == SM_KIND_FIGHTER && sm4sh_cext(o)->status == GW_ST_FALL;
+    if (d && d->hold_joint >= 0 && (!gw_art(d) || chute_on)) {
         Mat43 om[SM_MAX_BONES];
         const u32 nb = sm4sh_pose_world(w, o, om);
-        if ((u32)d->hold_joint < nb) p = v3(om[d->hold_joint].m[3][0], om[d->hold_joint].m[3][1], om[d->hold_joint].m[3][2]);
+        if ((u32)d->hold_joint < nb) {
+            const Mat43 *m = &om[d->hold_joint];
+            p = v3(m->m[3][0], m->m[3][1], m->m[3][2]);
+            if (chute_on) p.x += GW_CHUTE_BACK * m->m[2][0], p.y += GW_CHUTE_BACK * m->m[2][1], p.z += GW_CHUTE_BACK * m->m[2][2];
+        }
     }
     e->posture.pos = p;
     Sm4shWeaponExt *x = sm4sh_wext(e);
@@ -1216,7 +1536,7 @@ void sm4sh_ride_generate(World *w, Entity *owner, s32 def)
     x->magic = S4_WEAPON_MAGIC;
     x->def = (u8)def;
     x->chr = owner->fighter.chr;
-    x->lr = 0;   // (the probe's facing reads 0 throughout)
+    x->lr = d->art == S4ART_GWRESCUE ? (s8)owner->posture.facing : 0;   // (the probe's facing reads 0 throughout; the Rescue's his, 1)
     x->situation = 0;   // (0 on the tick it is made, 2 after: 387, 388)
     x->status = 0;
     x->prev_status = x->next_status = -1;
@@ -1224,11 +1544,14 @@ void sm4sh_ride_generate(World *w, Entity *owner, s32 def)
     x->motion = d->art == S4ART_BALLOON ? 0 : -1;   // (the helmet has no motion table)
     x->rate = 1.0F;
     x->iint[BAL_FIRST_INT] = first;
-    e->posture.facing = 0;
+    e->posture.facing = (s8)x->lr;
     e->posture.pos_prev = owner->posture.pos;
     ride_place(w, e, owner);
     e->situation = SM_AIR;
     x->created = 1;   // (is_exist reads it as a live article, sm4sh_art_alive: the helmet's 1 at 483, 0 from 489)
+    // His balloons, instance int 0x85, which his flight's MSC reads (0 ends the flight): his landing's MSC sets 0 (sp_murabito_hi_multi 501
+    // `16: 7 0 10000085`) and the next use reads 2 again (580): the game's code counts the balloons he holds; set here as they are made
+    if (d->art == S4ART_BALLOON) sm4sh_work_int_set(w, owner, 0x10000085u, first ? 1 : 2);
 }
 
 // Let go (status 3): its life and its speed from his group's row, drawn as its MSC draws them (the across speed's first). It stays where it
@@ -1273,10 +1596,49 @@ bool sm4sh_ride_status(World *w, Entity *owner, s32 article, s32 status)
     return true;
 }
 
+// A new Balloon Trip's start (its MSC, before it makes the new two: sp_murabito_hi_multi 567 `20: 2719 6`) sends the balloons he let go before to
+// their status 2: their motion from frame 0 again, their life held, on along their let-go's path, gone after its 5 frames (571, gone 572; the old
+// ones were still floating up from the landing at 481). Those of the flight he is in, if any, are not recorded: left as they are
+bool sm4sh_ride_shoot(World *w, Entity *owner, s32 article)
+{
+    const Sm4shChar *ch = sm4sh_char(w, owner);
+    bool ride = false;
+    for (u32 i = 0; ch && i < ch->nweapons; i++)
+        if (ch->weapons[i].article == article && ch->weapons[i].art == S4ART_BALLOON) ride = true;
+    if (!ride) return false;
+    bool sounded = false;
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *e = &w->entities[i];
+        if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || article_owner(w, e) != owner) continue;
+        const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+        Sm4shWeaponExt *x = sm4sh_wext(e);
+        if (!d || d->art != S4ART_BALLOON || x->status != BAL_LET_GO) continue;
+        // (snd_se_Murabito_Special_H01 once, from one of them: the sound log's wpn138 plays it at 567 and 747, one handle each time)
+        if (!sounded) sm4sh_sound_weapon_se(w, e, 0x024C002Cu), sounded = true;
+        x->prev_status = x->status;
+        x->status = BAL_GONE;
+        x->status_frame = 0.0F;
+        x->frame = 0.0F;
+        x->iint[4]++;   // (its life as it was before this tick's count: the sim's balloons act before his MSC, the game's main read it first: 34 held from 566)
+    }
+    return true;
+}
+
 // His status changed: out of the up special the balloons still on him are let go and the helmet goes (the landing's end, 489; a hit or the
 // flight's end out of the flight are not recorded: let go the same way)
 void sm4sh_ride_owner_status(World *w, Entity *owner, s32 to)
 {
+    if (!strcmp(sm4sh_char(w, owner)->base.name, "gamewatch")) {   // (Mr. Game & Watch's: gone out of their statuses; the Parachute's motion from
+        for (s32 i = 0; i < w->nentities; i++) {                     // its frame 0 on each of his: 500, 613)
+            Entity *e = &w->entities[i];
+            if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || article_owner(w, e) != owner) continue;
+            const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+            if (!gw_art(d)) continue;
+            if (!gw_keeps(d, to)) sm4sh_wext(e)->removed = 1;
+            else sm4sh_wext(e)->frame = -1.0F;
+        }
+        return;
+    }
     if (!ride_status_in(w, owner, to)) ride_release(w, owner, true);
 }
 
@@ -1291,7 +1653,12 @@ void sm4sh_ride_act(World *w, Entity *e)
     x->situation = 2;
     Entity *o = owner_fighter(w, e);
     if (d && d->art == S4ART_HELMET && !ride_owner_in(w, o)) x->removed = 1;   // (its owner gone or out of the special without a status change seen)
+    if (gw_art(d)) {
+        if (!o || !gw_keeps(d, sm4sh_cext(o)->status)) x->removed = 1;
+        else if (sm4sh_cext(o)->status != GW_ST_START && x->frame > 1.0F) x->frame = 1.0F;   // (the fall's and the close's motions are 2 frames: held on 1)
+    }
     if (x->status == BAL_LET_GO && --x->iint[4] <= 0) x->removed = 1;
+    if (x->status == BAL_GONE && x->status_frame >= BAL_GONE_FRAMES) x->removed = 1;
 }
 
 // The move phase: a balloon on him keeps its place by his pose as he moved (its let-go's); let go, the across speed brakes to rest and the rise
@@ -1300,7 +1667,7 @@ void sm4sh_ride_move(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
-    if (x->status != BAL_LET_GO) {
+    if (x->status != BAL_LET_GO && x->status != BAL_GONE) {
         const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
         Entity *o = owner_fighter(w, e);
         if (o && d && d->art == S4ART_BALLOON) {
@@ -1325,10 +1692,12 @@ void sm4sh_ride_collide(World *w, Entity *e)
 {
     Sm4shWeaponExt *x = sm4sh_wext(e);
     x->created = 0;
-    if (x->removed || x->status == BAL_LET_GO) return;
+    if (x->removed || x->status == BAL_LET_GO || x->status == BAL_GONE) return;
     Entity *o = owner_fighter(w, e);
+    const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
+    if (d && d->art == S4ART_GWRESCUE && o) return;   // (the Rescue stands where it was made while he rises: sp_gamewatch_r2 460 .. 499)
     if (o) ride_place(w, e, o);
-    else if (x->status != BAL_LET_GO) x->removed = 1;
+    else x->removed = 1;
 }
 
 // --- the hooks ------------------------------------------------------------------------------------------------------------------------------
@@ -1359,11 +1728,12 @@ void sm4sh_artd_generate(World *w, Entity *e, Entity *owner, const Sm4shWeaponDe
         Sm4shWeaponExt *x = sm4sh_wext(e);
         Entity *sl = art_find(w, owner, S4ART_SLING);
         x->lr = (s8)owner->posture.facing;
-        e->posture.pos = e->posture.pos_prev = owner->posture.pos;
         x->situation = 0;
         if (!sl || sm4sh_wext(sl)->motion == 0) x->iflag |= 1u << BULLET_IF_FWD;   // (the forward air's: the game's code sets it, read at the shot)
         else x->lr = (s8)-x->lr;   // (the back air's faces behind him from the start: nrm_murabito_x_bair 309)
         e->posture.facing = x->lr;
+        bullet_hold_place(e, owner);   // (in the pouch from its first tick: 691)
+        e->posture.pos_prev = e->posture.pos;
     }
 }
 
@@ -1445,9 +1815,22 @@ bool sm4sh_artd_move(World *w, Entity *e, const Sm4shWeaponDef *d)
         sm4sh_wext(e)->situation = 2;
         return true;
     }
-    if (d->art == S4ART_TREE) {   // (it stands where it was made: on the ground, its MSC's G18 0, else its status 0 takes it for gone)
+    if (d->art == S4ART_TREE || d->art == S4ART_STUMP) {   // (it stands where it was made: on the ground, its MSC's G18 0, else its status 0 takes it for gone)
         e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
         sm4sh_wext(e)->situation = 0;
+        // The felled tree's timeline, not its MSC's (which follows the fall's place, a joint's path the sim does not carry): the fall (TreeCutR, 33
+        // frames; CutL the other way), the lying trunk (TreeCutDown, 24) and gone, as the recording's motions 12 / 20 and status 1 at 766, 799 and 823
+        // (claim sm4sh.murabito.tree-chop)
+        Sm4shWeaponExt *tx = sm4sh_wext(e);
+        if (d->art == S4ART_TREE && tx->status == 3) {   // (its status 3 is in the air: its init's StatusModule 0x18 5 (situation 2), 766 .. 822)
+            tx->situation = 2;
+            tree_fall(w, e, d);
+        } else if (d->art == S4ART_TREE && tx->status == 1 && tx->frame >= 1.0F) {
+            tx->situation = 2;   // (the trunk lies where it stopped, over the floor: in the air from its second tick, 824 / 834)
+        }
+        // The trunk lying (status 1, motion 36) and its stump (status 1, Stand, motion 4: its MSC reads its global 18 set by the owner, the tree's
+        // timeline stands for it) are gone 35 frames after the trunk's second touch (823 and 858)
+        if ((d->art == S4ART_STUMP || d->art == S4ART_TREE) && tx->status == 1 && tx->frame >= STUMP_STAND_FRAMES) tx->removed = 1;
         return true;
     }
     if (d->art == S4ART_BBALL) {
@@ -1463,6 +1846,8 @@ void sm4sh_artd_after_main(World *w, Entity *e, const Sm4shWeaponDef *d)
     if (d->art == S4ART_CAN) can_after_main(w, e);
     if (d->art == S4ART_CLAY) clay_after_main(w, e);
     if (d->art == S4ART_ESA) esa_after_main(w, e);
+    if (d->art == S4ART_PWATER && sm4sh_wext(e)->status != 0) sm4sh_wext(e)->speed[0] = sm4sh_wext(e)->speed[1] = 0.0F;   // (F.L.U.D.D.'s water: the splash and the
+                                                                                                                          //  vanish stand where this tick's move left them)
 }
 
 bool sm4sh_artd_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
@@ -1497,7 +1882,7 @@ bool sm4sh_artd_contact(World *w, Entity *e, const Sm4shWeaponDef *d)
         water_contact(w, e);
         return true;
     }
-    if (d->art == S4ART_TREE || d->art == S4ART_ESA || d->art == S4ART_TRAMP) return true;
+    if (d->art == S4ART_TREE || d->art == S4ART_STUMP || d->art == S4ART_ESA || d->art == S4ART_TRAMP) return true;
     if (d->art == S4ART_BBALL) {
         bball_contact(w, e);
         return true;
@@ -1518,6 +1903,10 @@ bool sm4sh_artd_resolve(World *w, Entity *e, s32 hitlag)
     if (mii_shot(d)) return mii_resolve(e, d);
     if (d->art == S4ART_CAN) {
         if (x->status == 1) x->iflag |= 1u << CAN_IF_HIT;
+        return true;
+    }
+    if (d->art == S4ART_TREE) {   // (the falling tree goes on through its hit, held for its stop: sp_murabito_lw_hit 801 .. 811, claim sm4sh.murabito.tree-fall)
+        x->stop = (u8)(hitlag > 255 ? 255 : hitlag < 0 ? 0 : hitlag);
         return true;
     }
     if (d->art == S4ART_CLAY) {   // (a hit in flight: slowed and lifted, no stop; the shot's box hits on)
@@ -1547,6 +1936,20 @@ bool sm4sh_artd_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
         if (o) x->frame = sm4sh_cext(o)->frame;
         return true;
     }
+    if (d->art == S4ART_TREE) {   // the felled tree (tree.mscsb status 3: its stump, its chips and its sounds; claim sm4sh.murabito.tree-chop)
+        switch (SYS(id, sel)) {
+        case SYS(0x20, 0x2710): {   // (GENERATE_ARTICLE(0): the stump, at its place)
+            sm4sh_art_spawn_from(w, e, STUMP_ARTICLE);
+            Entity *st = art_find(w, owner_fighter(w, e), S4ART_STUMP);
+            if (st) sm4sh_wext(st)->created = 0;   // (made in the tree's update, before its own: its frame 1 the next tick, sp_murabito_lw_hit 766 / 767)
+            *ret = 1;
+            return true;
+        }
+        case SYS(0x12, 0x2712): if (x->status != 1) break; *ret = 0; return true;   // (the lying trunk's motion 36 at its end: its 35 frames are counted in its move, gone at 858)
+        case SYS(0x39, 0x2711): case SYS(0x21, 0x3ee): case SYS(0x21, 0x3ef): case SYS(0x21, 0x3ed): case SYS(0x21, 0x3f1): case SYS(0x15, 4): return true;   // (presentation: its parts' visibility, the wood effects, the shake's reads)
+        default: break;
+        }
+    }
     if (d->art == S4ART_BBALL && SYS(id, sel) == SYS(0x1A, 0x16)) {   // GroundModule: on a floor (its fall's end)
         *ret = (x->touch & 8) != 0;
         return true;
@@ -1567,8 +1970,12 @@ bool sm4sh_artd_sys(Sm4shMscCtx *c, u32 id, const u32 *a, u32 n, u32 *ret)
         case SYS(0x11, 0): *ret = asu_(x->speed[0]); return true;
         case SYS(0x20, 0x2710): gunman_shoot(w, e); *ret = 1; return true;   // (ArticleModule generate 1: his shot)
         case SYS(0x21, 9): x->removed = 1; return true;                         // (gone: his wait after the shot, the shot's life)
-        // (his model's parts by kind, 0x39 0x2711 (0, part); his effects and the shot's flash; his hit reactions' turns 0x14: presentation)
-        case SYS(0x39, 0x2711): case SYS(0x2D, 0x271A): case SYS(0x1C, 0x2712): case SYS(0x1C, 3): *ret = 1; return true;
+        // (his model's sprite, 0x39 0x2711 (0, mesh): the one VIS mesh of the model shown, his kind's frame A, B as he shoots, C / D as he is hit
+        // (the model's 17 meshes, five gunmen of 3, 4, 4, 3, 3 frames: gunman.mscsb script_47 shows mesh 0, 3, 7, 0xB or 0xE by his kind; drawn by
+        // the renderer, sm4sh_weapon.h vis_mesh; the 2026-12-28 playtest's "all the gunmen drawn on top of each other"; claim sm4sh.duckhunt.gunman-sprite)
+        case SYS(0x39, 0x2711): if (n >= 3 && a[1] == 0 && a[2] < 255) x->vis_mesh = (u8)(a[2] + 1); *ret = 1; return true;
+        // (his effects and the shot's flash; his hit reactions' turns 0x14: presentation)
+        case SYS(0x2D, 0x271A): case SYS(0x1C, 0x2712): case SYS(0x1C, 3): *ret = 1; return true;
         case SYS(0x14, 0x2711): case SYS(0x14, 3): case SYS(0x14, 4): case SYS(0x0D, 0x2710): return true;
         default: break;
         }

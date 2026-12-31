@@ -1,0 +1,18 @@
+# lucina dashes to a standing Fox (as sp_lucina_s_chain_n), B with the stick forward at 390, then one press of B at 404, 430 and 456 (the stick neutral):
+# the four-slash neutral dance with each press in its window, Fox hit by every slash (R7-S4-MEWMARTH: the later slashes' forward movement, the
+# 2026-12-28 playtest's "Dancing Blade has no forward momentum, the combo can't follow up").
+#   probes/cemu/run_probe.py tests/sm4sh/sp_lucina_s_chain_t26.txt out.jsonl --ticks 600
+fighters lucina fox
+stage end
+items off
+
+300 0 - 1 0
+350 0 - 0 0
+390 0 B 1 0
+391 0 - 0 0
+404 0 B 0 0
+405 0 - 0 0
+430 0 B 0 0
+431 0 - 0 0
+456 0 B 0 0
+457 0 - 0 0

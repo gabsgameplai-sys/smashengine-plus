@@ -11,15 +11,17 @@ f32 ui_axis(s8 v)
     return s < 0.0F ? -a : a;
 }
 
-void ui_move_cursor(MenuState *m, const PadFrame *in, s32 i)
+void ui_move_cursor(MenuState *m, const PadFrame *in, s32 i) { ui_move_cursor_k(m, in, i, 1.0F); }
+
+void ui_move_cursor_k(MenuState *m, const PadFrame *in, s32 i, f32 k)
 {
     f32 dx = ui_axis(in[i].sx), dy = ui_axis(in[i].sy);
     if (in[i].buttons & PAD_DLEFT) dx = -1.0F;
     if (in[i].buttons & PAD_DRIGHT) dx = 1.0F;
     if (in[i].buttons & PAD_DUP) dy = 1.0F;
     if (in[i].buttons & PAD_DDOWN) dy = -1.0F;
-    f32 x = m->cursor_x[i] + dx * UI_CURSOR_SPEED;
-    f32 y = m->cursor_y[i] - dy * UI_CURSOR_SPEED; // stick +y is up, UI +y is down
+    f32 x = m->cursor_x[i] + dx * (UI_CURSOR_SPEED * k);
+    f32 y = m->cursor_y[i] - dy * (UI_CURSOR_SPEED * k); // stick +y is up, UI +y is down
     if (x < 0.0F) x = 0.0F;
     if (x > UI_SPACE_W) x = UI_SPACE_W;
     if (y < 0.0F) y = 0.0F;

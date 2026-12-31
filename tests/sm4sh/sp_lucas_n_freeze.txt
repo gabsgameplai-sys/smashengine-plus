@@ -1,0 +1,15 @@
+# Lucas's PK Freeze meets Fox (R7-S4-NESSLUCAS, the 2026-12-28 playtest's "PK Freeze: no effect, no freeze"): Fox runs in and stops against Lucas,
+# who holds B from 600 to 640; Fox full-hops at 630 into the burst over Lucas's head (its one-tick box, the freezing element 4): what the frozen
+# victim does (its status, its fall, how long it stays frozen) and the effects.
+#   probes/cemu/run_probe.py --systrace auto tests/sm4sh/sp_lucas_n_freeze.txt out.jsonl --ticks 960
+fighters lucas fox
+stage end
+items off
+
+500 1 - -1 0
+540 1 - 0 0
+600 0 B 0 0
+630 1 X 0 0
+638 1 - 0 0
+640 0 - 0 0
+# --ticks 960

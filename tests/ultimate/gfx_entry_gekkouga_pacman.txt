@@ -1,0 +1,7 @@
+# entrances: Greninja (P1, on the right facing left: his Poke Ball falls and opens) and Pac-Man (P2, on the left facing right: his 2D arcade card rises
+# and turns 3D). Final Destination, items off, nothing pressed. For the props' size, motion and material clips (tools/sidebyside.py).
+#   probes/switch/run_probe.py --headless tests/ultimate/gfx_entry_gekkouga_pacman.txt out.jsonl --ticks 200
+fighters gekkouga pacman
+stage end
+items off
+dummy 1

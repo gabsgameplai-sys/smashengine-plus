@@ -975,7 +975,6 @@ static bool down_attack(World *w, Entity *e)
     bool cst = in->cstick[1][1] < CD(w, x7F4) && in->cstick[0][1] >= CD(w, x7F4);
     if (in->since[0] < CD(w, x24C) || in->since[1] < CD(w, x24C) || cst) {
         s32 msid = (e->sm.id == MS_DOWNBOUNDU || e->sm.id == MS_DOWNWAITU) ? MS_DOWNATTACKU : MS_DOWNATTACKD;
-        if (!melee_state_def_for(w, e, msid)) return false;   // (the get-up attack isn't simulated: not held for ever)
         change(w, e, msid, MF_NONE);
         melee_anim_step(w, e);
         return true;
@@ -1020,15 +1019,19 @@ static void downwait_interrupt(World *w, Entity *e)
     MeleeInput *in = IN(e);
     bool cst = in->cstick[1][1] < CD(w, x7F4) && in->cstick[0][1] >= CD(w, x7F4);
     if ((in->pressed & ((1u << 8) | (1u << 9))) || cst) {
-        s32 msid = e->sm.id == MS_DOWNWAITU ? MS_DOWNATTACKU : MS_DOWNATTACKD;
-        if (melee_state_def_for(w, e, msid)) {   // (the get-up attack isn't simulated)
-            change(w, e, msid, MF_NONE);
-            melee_anim_step(w, e);
-            return;
-        }
+        change(w, e, e->sm.id == MS_DOWNWAITU ? MS_DOWNATTACKU : MS_DOWNATTACKD, MF_NONE);   // ftCo_8009856C
+        melee_anim_step(w, e);
+        return;
     }
     if (down_roll(w, e)) return;
     down_stand(w, e);
+}
+
+// ref: ftCo_DownAttack.c (the get-up attack: its hitboxes are the subaction's; Wait when it ends, traction only,
+// stopping at the floor's edges, ft_80084104)
+static void downattack_anim(World *w, Entity *e)
+{
+    if (!melee_anim_remaining(e)) melee_wait_enter(w, e, 0.0F);   // ft_8008A2BC
 }
 
 // ref: ftCo_DownDamage.c
@@ -1045,6 +1048,26 @@ static void downdamage_anim(World *w, Entity *e)
         melee_anim_step(w, e);
         H(e)->capture_mask = 1;
     }
+}
+
+// ref: ftCo_DownDamage_Coll. The hit lifts the fighter (ftCo_8008DCE0 puts it in the air with its knockback; DownDamage's
+// physics is Damage's, gravity included) and it lands back in the same state (ftCommon_8007D7FC). In the air a wall it is
+// pushed into is the wall tech or a bounce (ftCo_800C1D38, ftCo_800C17CC); on the ground it falls off an edge
+// (ftCo_8008FC94). The ground's wall bounce (ftCo_800C7CA0: DownReflect) is not simulated (melee.down.reflect).
+static void downdamage_coll(World *w, Entity *e)
+{
+    if (e->situation == SM_GROUND) {
+        if (!melee_env_ground(w, e, MELEE_GROUND_RUN_OFF, 5)) melee_to_air(e);
+        return;
+    }
+    if (melee_env_air(w, e, melee_ext(e)->ledge_cooldown ? 0 : MELEE_AIR_LEDGE, true)) {   // ft_80081DD4
+        melee_land_from_air(w, e);
+        return;
+    }
+    if (!(melee_ext(e)->env_flags & (MELEE_COLLIDE_RWALL_HUG | MELEE_COLLIDE_LWALL_HUG))) return;
+    if (melee_passive_wall(w, e)) return;
+    if (reflect_wall(w, e)) return;
+    reflect_ceil(w, e);
 }
 
 // --- Rebound (ref: ftCo_Rebound.c) --------------------------------------------------------------
@@ -1216,13 +1239,14 @@ static void dead_check(World *w, Entity *e, bool force)
     if (h->dead || w->rules.lap) return;   // (the victory lap: nobody is KO'd, sm_world.h MatchRules.lap)
     const MeleeSpecials *sp = melee_specials(w, e);
     if (sp && sp->boss) return;   // ftCo_800D3158: x222A_b1
+    if (h->no_blast && !force) return;   // x2219_b2 (Kirby's up throw)
     const Stage *st = world_stage(w);
     if (!st || !melee_stage_has_blast(w)) return;
     MeleeStageInfo si = melee_stage_info(w);
     Vec3 p = e->posture.pos;
     if (p.x > si.blast_right) dead_enter(w, e, MS_DEADRIGHT);
     else if (p.x < si.blast_left) dead_enter(w, e, MS_DEADLEFT);
-    else if (p.y > si.blast_top && (e->situation == SM_GROUND || KB(e).y > CD(w, x4F0) || force)) {
+    else if (p.y > si.blast_top && (e->situation == SM_GROUND || h->top_ko || KB(e).y > CD(w, x4F0) || force)) {
         // the screen KO when HSD_Randi(100) + 1 is at most fall_common.x520 (16) and the camera isn't the free one
         // (Camera_8003010C: the match camera never is); a frozen fighter's (DamageIce) are the ice variants
         s32 r = (s32)rng_gameplay(w, entity_index(w, e), "dead_up", 100) + 1;
@@ -1397,6 +1421,12 @@ const MeleeStateDef *melee_damage_state_def(s32 msid)
         static const MeleeStateDef s = { { name, id, -1, upd, intr, phys, map }, sm, 1 };                          \
         return &s;                                                                                                 \
     }
+#define DA(id, name, sm, move)                                                                                        \
+    case id: {                                                                                                     \
+        static const MeleeStateDef s = { { name, id, -1, downattack_anim, NULL, melee_phys_ground_friction,         \
+                                           coll_stop_fall }, sm, move };                                            \
+        return &s;                                                                                                 \
+    }
     switch (msid) {
     case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: return &kDamageStates2[msid];
     D(MS_DAMAGEFALL, "DamageFall", 29, NULL, damagefall_interrupt, melee_phys_air, damagefall_coll)
@@ -1421,14 +1451,16 @@ const MeleeStateDef *melee_damage_state_def(s32 msid)
     D(MS_FLYREFLECTCEIL, "FlyReflectCeil", 214, reflect_anim, fly_interrupt, melee_phys_air, reflect_coll)   // ftCo_SM_StopCeil
     D(MS_DOWNBOUNDU, "DownBoundU", 183, downbound_anim, NULL, melee_phys_ground_friction, downbound_coll)
     D(MS_DOWNWAITU, "DownWaitU", 184, downwait_anim, downwait_interrupt, melee_phys_ground_friction, coll_run_off_fall)
-    D(MS_DOWNDAMAGEU, "DownDamageU", 185, downdamage_anim, NULL, melee_phys_ground_friction, coll_run_off_fall)
+    D(MS_DOWNDAMAGEU, "DownDamageU", 185, downdamage_anim, NULL, damage_phys, downdamage_coll)
     D(MS_DOWNSTANDU, "DownStandU", 186, anim_end_wait, NULL, melee_phys_ground_friction, coll_run_off_fall)
+    DA(MS_DOWNATTACKU, "DownAttackU", 187, MOVE_DOWNATTACKU)   // ftCo_MS_DownAttackU: FtMoveId_DownAttackU
     D(MS_DOWNFOWARDU, "DownFowardU", 188, anim_end_wait, NULL, phys_root_or_friction, coll_stop_fall)
     D(MS_DOWNBACKU, "DownBackU", 189, anim_end_wait, NULL, phys_root_or_friction, coll_stop_fall)
     D(MS_DOWNBOUNDD, "DownBoundD", 191, downbound_anim, NULL, melee_phys_ground_friction, downbound_coll)
     D(MS_DOWNWAITD, "DownWaitD", 192, downwait_anim, downwait_interrupt, melee_phys_ground_friction, coll_run_off_fall)
-    D(MS_DOWNDAMAGED, "DownDamageD", 193, downdamage_anim, NULL, melee_phys_ground_friction, coll_run_off_fall)
+    D(MS_DOWNDAMAGED, "DownDamageD", 193, downdamage_anim, NULL, damage_phys, downdamage_coll)
     D(MS_DOWNSTANDD, "DownStandD", 194, anim_end_wait, NULL, melee_phys_ground_friction, coll_run_off_fall)
+    DA(MS_DOWNATTACKD, "DownAttackD", 195, MOVE_DOWNATTACKD)
     D(MS_DOWNFOWARDD, "DownFowardD", 196, anim_end_wait, NULL, phys_root_or_friction, coll_stop_fall)
     D(MS_DOWNBACKD, "DownBackD", 197, anim_end_wait, NULL, phys_root_or_friction, coll_stop_fall)
     D(MS_PASSIVE, "Passive", 199, anim_end_wait, NULL, melee_phys_ground_friction, coll_run_off_fall)
@@ -1439,6 +1471,7 @@ const MeleeStateDef *melee_damage_state_def(s32 msid)
     default:
         return NULL;
     }
+#undef DA
 #undef D
 }
 
