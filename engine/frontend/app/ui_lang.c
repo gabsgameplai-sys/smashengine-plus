@@ -11,8 +11,8 @@ typedef struct { const char *en, *pt; } UiStr;
 
 static const UiStr kUi[] = {
     // the home / online / room screens
-    { "PLAY LOCAL", "JOGAR LOCAL" },
-    { "PLAY LAN", "JOGAR EM REDE" },
+    { "START GAME (LOCAL)", "INICIAR JOGO (LOCAL)" },
+    { "START GAME (ONLINE)", "INICIAR JOGO (ONLINE)" },
     { "HOST A ROOM", "HOSPEDAR SALA" },
     { "JOIN A ROOM", "ENTRAR NA SALA" },
     { "OPEN THE ROOM", "ABRIR A SALA" },

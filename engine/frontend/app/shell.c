@@ -1547,10 +1547,10 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         char prep[96];
         const bool preparing = SDL_GetTicks() >= 1000 && prep_note(prep, sizeof prep);
         if (ss->can_play) {
-            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", true)) act = SHELL_ACT_PLAY_LOCAL;
+            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "START GAME (LOCAL)", true)) act = SHELL_ACT_PLAY_LOCAL;
             if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
             y += bh + gap;
-            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) shell_open(sh, SHELL_ONLINE);
+            if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "START GAME (ONLINE)", true)) shell_open(sh, SHELL_ONLINE);
             if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
             y += bh + gap;
         } else {
