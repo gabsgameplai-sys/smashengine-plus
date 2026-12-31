@@ -59,7 +59,7 @@ decided, then this.
 
 ## Rules for this session
 - Temp files go under `/tmp/smashengine/cssmock/`, not the Claude scratchpad; the user purges it.
-  Nothing extracted from a game goes in the repo.
+  Extracted game assets may be committed in the repo.
 - **Don't change the Mac's audio volume or mute state.**
 - Other agents are working on master at the same time (audio, specials, the Smash Crusade port,
   the cross-game M7a work), so work on your own branch or worktree and commit there. The

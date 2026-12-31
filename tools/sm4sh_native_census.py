@@ -5,7 +5,7 @@
                                  [--order] [--fighter NAME]
 
 DIR holds the extracted .mscsb files (named after the archive path with '/' -> '__', as
-tools/sm4sh_msc_survey.py wants; the user's own already-extracted files, outside the repo).
+tools/sm4sh_msc_survey.py wants; the user's own already-extracted files, inside or outside the repo).
 
 A native is (sys id, selector): the selector is the first argument when it is a pushed constant, else
 "var". For each fighter the census takes the closure of the fighter's own scripts (the ones that are not

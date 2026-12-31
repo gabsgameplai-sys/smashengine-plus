@@ -9,7 +9,7 @@
 //   kit "nagashi": StgOpeningSunset_nagashi + gr_nagashi + nagashi_posi slots + bil_<fighter> (billboards)
 //   kit "back":    StgOpeningSunset + gake + back_posi slots + bk_<fighter>
 // Fighter i (in the order of kFighters, a guess: the real order is in sora_menu_title_sunset.rel) stands at slot
-// bone <posi>i+1. Output, DIR default /tmp/brawl_intro/render (extracted game art never enters the repo):
+// bone <posi>i+1. Output, DIR default /tmp/brawl_intro/render (extracted game art may be committed in the repo):
 //   <cam>__<kit>_f<frame>.png    that camera at that frame, that kit's scenery (animated at the frame) and fighters
 //   overview_<kit>.png           the kit from a free camera, wide
 // The frame of the scenery's CHR0/SRT0/CLR0 is the camera's frame (both are in the same scene's time).

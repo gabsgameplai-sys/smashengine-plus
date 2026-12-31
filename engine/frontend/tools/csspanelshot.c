@@ -26,7 +26,7 @@
 //   with --theme the roster under its [[costume]] rules.
 // --theme DIR: the panels drawn under a theme folder's [[costume]] rules (FRONTEND §3.18: the fighters' texture
 //   labels import with them, built into the import cache the first time).
-// DIR is outside the repo (extracted game art never enters it).
+// DIR is usually outside the repo (extracted game art may be committed in the repo).
 #include <SDL3/SDL.h>
 #include <stdarg.h>
 #include <stdio.h>

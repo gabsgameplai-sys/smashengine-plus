@@ -17,7 +17,7 @@ colour (the render's commonest hue of the strongly coloured pixels: the lightnes
 pixels of that hue), the skin (pixels in the skin hues: their lightness, chroma and hue), the shading contrast (the
 lightness spread inside the main colour, which the albedo alone doesn't give) and the silhouette's rim (the mean
 lightness in a band 1.5% of the height wide inside the edge, minus the interior's).
-Needs Pillow and numpy. Writes outside the repo only (the renders are the user's game data).
+Needs Pillow and numpy. Writes outside the repo or into it (the renders are the user's game data).
 """
 import argparse
 import math

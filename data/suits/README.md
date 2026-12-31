@@ -11,7 +11,7 @@ a skirt get a generated one, simulated around the hips.
 Presentation only: nothing here reaches the sim, the session or netplay. Code:
 `engine/frontend/app/suit.[ch]` (regions, files, shell, details, skirt), `skinsuit.inc` (the skin
 studio's **suit** tab, the batch, the contact sheets) and `suitdraw.[ch]` (the suits in a match). Game
-data comes from the user's own already-extracted files; nothing here is game data.
+data comes from the user's own already-extracted files; extracted game assets may be committed in the repo when needed.
 
 ## In a match
 

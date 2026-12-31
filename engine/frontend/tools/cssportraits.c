@@ -5,8 +5,8 @@
 //   cssportraits [--games melee,brawl,sm4sh,ultimate] [--out DIR] [--rebuild] [--no-sheets] [--css]
 //                [--effect off|hue|skins|glow|all] [--at SECONDS] [--portraits FILE] GAMEDATA_USAGE SM_CACHE_USAGE
 //
-// Writes into DIR (default /tmp/smashengine/css_portraits; outside the repo: derived game art never
-// enters it):
+// Writes into DIR (default /tmp/smashengine/css_portraits; usually outside the repo: derived game art may be
+// committed in the repo):
 //   report.txt              per layer: game, fighter, costume, method, score, coverage, mirror, crop, ms
 //   <game>_sheet.png        every fighter (rows) by costume (columns), over the cells' backdrop
 //   <game>_compare_N.png    per fighter: the game's portrait | our crop | the render with the portrait's

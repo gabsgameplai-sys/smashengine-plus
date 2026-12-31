@@ -8,7 +8,7 @@ launched with `open -g`: no activation, no Dock icon) with a private config: aud
 no rumble, the emulation speed limited to PCT percent (default 4: about 2.4 ticks a second), and saves the emulated screen into
 OUTDIR/shot_<tick before>_<tick after>.png whenever the trace's tick is in the range. One Eden at a time: the lock directory
 /tmp/smashengine/eden.lock.d is taken (waiting up to 40 minutes) and released at the end, also on failure.
-The frames are game data: OUTDIR must be outside the repo ($SM_CACHE_DIR/ultfx/...).
+The frames are game data: OUTDIR may be inside or outside the repo (default under $SM_CACHE_DIR/ultfx/...).
 """
 import argparse
 import os

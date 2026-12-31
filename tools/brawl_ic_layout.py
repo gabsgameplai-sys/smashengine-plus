@@ -17,7 +17,7 @@ This script aligns each RAM array with the file's words, in order, and writes th
   i  copied to the int array       p  a relocated pointer (an "indefinite" parameter)
   -  not copied to any array
 The result is tools/brawl_ic_layout.txt, which tools/brawl_gen.py compiles into the importer.
-Inputs are the user's own dumps (never committed): a MEM1 dump taken during a vanilla match
+Inputs are the user's own dumps (may be committed in the repo): a MEM1 dump taken during a vanilla match
 (e.g. the Dolphin probe's) and Fighter.pac extracted from the disc (`brawltool ISO extract`).
 
     tools/brawl_ic_layout.py MEM1.bin Fighter.pac > tools/brawl_ic_layout.txt

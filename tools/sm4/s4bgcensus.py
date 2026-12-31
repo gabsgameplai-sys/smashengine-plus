@@ -4,8 +4,8 @@
 Reads a listing (`sm4shtool IMG ls stage/end`) and the small files extracted next to it
 (`.mta`, `.omo`, `.xmb`, `animation/*.bin`, `effect/*`) and prints, per form, its model sets with their
 animation files (skeletal `.omo`: nodes and frames; material `.mta`: frames, animated material properties,
-visibility tracks), the stage's effect files and the animation / render / param extras. Game data stays
-outside the repo: the listing and the extracted files live in a scratch folder.
+visibility tracks), the stage's effect files and the animation / render / param extras. Game data may live
+inside or outside the repo: the listing and the extracted files usually live in a scratch folder.
 
   s4bgcensus.py LISTING DATA_DIR [--json OUT]    (DATA_DIR/<Form>/model/<set>/model.mta ... as extracted)
 

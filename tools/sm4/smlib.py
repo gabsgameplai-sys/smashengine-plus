@@ -1,7 +1,7 @@
 """Shared helpers of tools/sm4 (smdiff, smfit, sminfo): repo root, scenario and trace lookup, the suite.sh run of one
 sm4sh scenario, and the cached index of claims / divergences / doc sections / suite.sh lines / fighters.
 
-Scratch lives outside the repo: SM4_OUT (default /tmp/smashengine/smdiff/<root hash>) for the runs, and
+Scratch usually lives outside the repo (it may also be in it): SM4_OUT (default /tmp/smashengine/smdiff/<root hash>) for the runs, and
 SM4_CACHE (default /tmp/smashengine/sminfo) for the index. Expected traces: SM_TRACES (default as tools/suite.sh)."""
 import fnmatch, hashlib, json, os, re, subprocess
 

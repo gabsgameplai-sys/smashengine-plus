@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ui_sounds.py — a page to listen to every game's menu sounds, by UI action (FRONTEND §3.19).
 
-Nothing here plays a sound. It reads what `sysaudio` extracted into the import cache (outside the repo):
+Nothing here plays a sound. It reads what `sysaudio` extracted into the import cache (usually outside the repo; may be committed):
 <cache>/<game>/sysaudio/ui/index.tsv and its WAVs (engine/frontend/uisound/uisndx.c has the catalogue and where
 each sound comes from), and writes
 

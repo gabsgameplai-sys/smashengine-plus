@@ -2,7 +2,7 @@
 
 *Part of [docs/PORTING.md](../PORTING.md). Target: game version 13.0.2. Spec: **the game's code**: move scripts (ACMD)
 extracted from the `lua2cpp_<fighter>` modules by symbolic execution, and status code read from the same modules. All of
-it comes from the user's own already-extracted files and stays outside the repo (DESIGN §6). Maturity: **partial**.
+it comes from the user's own already-extracted files and may be committed in the repo (DESIGN §2). Maturity: **partial**.
 Every fighter's statuses run on the status interpreter (section I) over hand-ported pieces; the specials of fighters
 without a hand port are covered by divergence `ult.specials.approx`.*
 
@@ -286,7 +286,7 @@ Claims `ult.eff.*`, `ult.vfx.*`; divergence `ult.vfx.partial`.
 | Reader | `engine/games/ultimate/ult_eff.[ch]` (EFFN container, VFXB sections, GTNT texture names, BNTX through `ult_tex.c`); tool `ulteffecttool [--arc A] PKG list\|set\|textures\|png\|scan\|dump` (`PKG` = `common`, a fighter folder, or an archive path; run with `ULT_ARC=` and `ULTX=` as `ultmodeltool`) |
 | Runtime | `engine/games/ultimate/ult_vfx.[ch]`: a `VfxGame` adapter (slot `SM_GAME_ULTIMATE`) over `engine/fx/vfx.h`; the house's derived hit / dust events for Ultimate fighters are redirected to it (`VfxHouseSetup.redirect`, `.native`), and `ult_vfx_derive` turns each fighter's effect script into `UVFX_EV_EFFECT` events |
 | Scripts | `UltMotionDef.effect` (`ult_match.c`) keeps the motion's `effect_*` script as an asset; the sim never runs it; the presentation walks it per tick (frames passed since the last tick: `scan_script`) |
-| Frames of the game | `tools/ult_fxshot.py SCRIPT OUTDIR A-B`: the emulator with a real renderer through `run_probe.py --bg --shots`, one at a time; frames stay under `$SM_CACHE_DIR/ultfx/` (game data, never the repo) |
+| Frames of the game | `tools/ult_fxshot.py SCRIPT OUTDIR A-B`: the emulator with a real renderer through `run_probe.py --bg --shots`, one at a time; frames stay under `$SM_CACHE_DIR/ultfx/` (game data; may be committed in the repo) |
 
 What the format gives: every handle name hashes to the hash an effect script uses (`ult.eff.container`); an emitter's
 textures, colour / alpha / scale key curves, particle life, burst count, start frame, sprite-sheet divisions and blend

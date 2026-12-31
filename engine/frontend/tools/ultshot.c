@@ -14,7 +14,7 @@
 //           first time: seconds each); --tag names the images (roster_<tag>_NN.png)
 // The extraction cache and labels default to ultimatesim's (under the import cache's root).
 //
-// Writes into DIR (outside the repo: extracted game art never enters it):
+// Writes into DIR (default outside the repo; extracted game art may be committed in the repo):
 //   fighters_big.png    four fighters large in their wait motion, front (and _back)
 //   fighters_rest.png   a grid of fighters in their wait motion (frame 0), front
 //   fighters_side.png   the same from the side

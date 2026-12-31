@@ -98,7 +98,7 @@ choice between a stack's games (a second press, a flick on the chips, a per-play
 `tools/stagebake/stagebake.py` bakes a render of every listed stage from the user's own files: the app, headless (a hidden window,
 offscreen frames, no audio, its own empty library list), a match with `$SM_STAGE_ONLY` (no fighters, no HUD; the plain camera framed
 on the stage's collision extent with a margin, looking down 10 degrees, no entrance camera) at tick 240, 1920x1080. The PNG goes to
-the import cache, `<cache root>/stage_render/<game>/<id>.png` (never the repo); `--rebuild` replaces, `--sheet OUT.png` makes a
+the import cache, `<cache root>/stage_render/<game>/<id>.png` (or the repo); `--rebuild` replaces, `--sheet OUT.png` makes a
 labelled contact sheet. Its `FRAMING` table holds per-stage zooms and ticks where the collision extent frames a stage badly (Poké
 Floats: its collision is a small part of the float; 4x wider). The app reads a render off the main thread and fits it to 960x540.
 

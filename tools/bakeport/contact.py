@@ -5,7 +5,7 @@
 
 CELLS is portraitbake --sheets' DIR/cells (<game>_<id>_c<N>_baked.png, and _official.png for costume 0). Per game,
 OUT/contact_<game>.png: every fighter's baked cell in roster order (the files' order), labelled; with --official the
-game's own cell under each. Downscaled to --width. Needs Pillow. Writes outside the repo only.
+game's own cell under each. Downscaled to --width. Needs Pillow. Writes outside the repo or into it.
 """
 import argparse
 import os

@@ -764,7 +764,7 @@ def brawl_save(user, mod, script, over):
     """Brawl's save in the user dir's NAND, made once by the game itself: without one the game asks to create it at
     boot (the probe answers, but the prompt shows for seconds in the window). Made by a headless no-GUI boot (no pads,
     no sound, unthrottled) that stops once the probe has sent the boot on to the match, so the save is there before
-    any window opens. It stays in the user dir (CACHE, never the repo)."""
+    any window opens. It stays in the user dir (CACHE) by default; it may be committed in the repo."""
     data = os.path.join(user, BRAWL_SAVE)
     if os.path.isdir(data) and any(f.startswith("advsv") for f in os.listdir(data)):
         return

@@ -2,7 +2,7 @@
 
 A bonus feature: the trophies of Melee, Brawl and Smash 4 (3D models on a stand, with a name, a series and a description) in the app's
 trophy screen (FRONTEND §3.10 "The trophy screen"). Each game has a provider behind `engine/frontend/trophy.h` (list, text, model on its
-stand). All data is the user's own and is read at run time; nothing extracted is stored in the repo. Each game's section below says
+stand). All data is the user's own and is read at run time; extracted assets may also be committed in the repo. Each game's section below says
 where its trophies live and what is known to draw wrong.
 
 ## Melee

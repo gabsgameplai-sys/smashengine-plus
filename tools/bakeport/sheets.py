@@ -6,7 +6,7 @@
 DIR holds portraitbake --dump's pieces (<game>_<id>_c<N>_<what>.png). Per game and fighter, OUT/<game>_<id>.png:
 a row per costume with the official render and cell art beside the model lit as the game lights it, the baked
 composite under each light preset, the baked cell, the theme recolour when baked with --theme, and the layers.
-Needs Pillow (a venv: python3 -m venv V && V/bin/pip install pillow). Writes outside the repo only.
+Needs Pillow (a venv: python3 -m venv V && V/bin/pip install pillow). Writes outside the repo or into it.
 """
 import os
 import re

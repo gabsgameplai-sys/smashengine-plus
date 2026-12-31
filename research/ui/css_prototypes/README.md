@@ -117,7 +117,7 @@ silhouette, pads it into a square (88% of the tile) and packs 216 of them into a
 default costume first, then random alternates, shuffled over the roster. The atlas lives in
 /tmp/smashengine/cssmock/portraits; the mockup loads it at start if present (`--portraits PATH`), and
 I toggles it. Each cell draws its portrait upright and clipped to the hexagon, with the name over it on
-a paper-coloured shadow; the player hexagons show the hovered fighter's. The art is never committed.
+a paper-coloured shadow; the player hexagons show the hovered fighter's. The art may be committed in the repo.
 Cost: none measurable (5.6 ms a frame at 1080p either way).
 The cells show faces, the player hexagons the full render. A face is cropped out of the full render
 where the game's own select-screen icon (chara_0, 128x128) sits in it, so it keeps the game's framing at

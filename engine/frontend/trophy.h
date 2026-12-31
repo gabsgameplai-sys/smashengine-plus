@@ -2,7 +2,7 @@
 // stand, for a gallery in our app (a bonus feature; research/trophies.md).
 //
 // The data is the user's own: each game's provider reads its trophies from that game's image (gamedata.h) through
-// the game's own importer and model code; nothing extracted is stored in the repo, the text and models are read at
+// the game's own importer and model code; extracted assets may be committed in the repo, the text and models are read at
 // run time (cached through sm_cache like other imports). One provider per game registers itself; the gallery and the
 // `--trophy GAME:ID` viewer ask the registry and draw through the provider, so they never know a game's format.
 //

@@ -17,7 +17,7 @@ colours (0..7), the emitter clock (8), the request size (13..15) and the set mat
 gigabytes) and names the fragment shaders of effect draws that were logged without buffers (add them to the list and record again). `world` runs
 each draw's own vertex program (the SPIR-V Eden dumped, decompiled and built by tools/gfxref/vsoracle) on its logged buffers and attributes and
 inverts the camera: world-space corners of up to 32 particles, or of a model's first vertices, and the program's outputs (the vertex colour).
-The decompiled programs and binaries are game-derived: DIR stays outside the repo.
+The decompiled programs and binaries are game-derived: DIR may be inside or outside the repo.
 The game drops rendered frames when the emulator is late, so a frame is not a tick: the tick of a frame is 60 x the scene clock (`K` lines; an effect that follows a moving fighter is at its place of that trace tick).
 
 Ours. SM_DRAWLOG=<file> SM_DRAWLOG_EVERY=1 SM_DRAWLOG_FROM / _TO (ticks since GO) on a `--quick` run with SM_DEMO_SCRIPT (engine/render/drawlog.h):
@@ -26,7 +26,7 @@ Ours. SM_DRAWLOG=<file> SM_DRAWLOG_EVERY=1 SM_DRAWLOG_FROM / _TO (ticks since GO
 
 The diff pairs, per tick, game draws with ours by emitter name, then by the nearest world centre, and reports per emitter: lifetime (first / last
 tick each side), centre distance, extent ratio, particle count, blend / depth state, colour; and what either side draws alone. `roster` groups
-the discrepancies of several moves into classes. Nothing here reads game files; the inputs describe game data and stay outside the repo.
+the discrepancies of several moves into classes. Nothing here reads game files; the inputs describe game data and may live inside or outside the repo.
 """
 import argparse, collections, gzip, json, math, os, re, statistics, struct, subprocess, sys, threading
 

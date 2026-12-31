@@ -385,7 +385,7 @@ approximated or not simulated; differences are recorded in each game's `divergen
 ## 3. Data and formats (importer outputs)
 
 All formats are versioned, little-endian and native. They are built into the import cache (§3.1) from
-the user's own already-extracted game files and never enter the repo.
+the user's own already-extracted game files; extracted assets may also be committed in the repo when needed.
 
 - **Params.** Typed, named parameter sets: per-game globals, per-character attributes, per-move data.
   Names follow the game's own labels where they exist (Ultimate's hash40 labels, Melee's

@@ -31,7 +31,7 @@ Gecko codes (research; e.g. Melee with a controller-fix codeset, tests/melee/ucf
 
 writes CODES (Dolphin's [Gecko] lines: `$Name`, then the code's lines) as the game's ini in the private user dir with every
 code enabled and cheats on, and runs the nogui binary from a bundle-shaped folder so Dolphin finds Sys/codehandler.bin.
-Code lists stay outside the repo.
+Code lists may live inside or outside the repo.
 """
 import argparse
 import os
@@ -165,7 +165,7 @@ def main():
                     help="apply a Gecko code list (Dolphin's [Gecko] format: one `$Name` line per code, then its lines) "
                          "to this run: written as the game's ini in the private user dir, every code enabled, cheats on. "
                          "Research (e.g. Melee with a controller-fix codeset: research/ui/controls_plan.md 4.2.1); the "
-                         "codes stay outside the repo")
+                         "codes may live inside or outside the repo")
     ap.add_argument("--game-id", default="GALE01", help="--gecko: the game's id, the ini's name (default Melee NTSC)")
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()

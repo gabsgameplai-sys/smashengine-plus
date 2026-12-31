@@ -2,14 +2,6 @@ build/
 cache/
 cache
 .DS_Store
-# game images and emulator savestates never enter the repo
-*.z64
-*.n64
-*.v64
-*.iso
-*.rvz
-*.st[0-9]
-*.state
 # key files never enter the repo
 keys.txt
 *.keys
@@ -65,5 +57,4 @@ data/ui_sfx/media/
 data/fonts/NotoSansJP-*
 data/fonts/NotoSansCJK*
 
-# The Mii fighters' faces (tools/import/mii_faces.py output): the shipped bundles carry them (tools/ship/ship.sh), never the repo
-/data/mii_faces/
+# The Mii fighters' faces (tools/import/mii_faces.py output): the shipped bundles carry them (tools/ship/ship.sh); may be committed in the repo

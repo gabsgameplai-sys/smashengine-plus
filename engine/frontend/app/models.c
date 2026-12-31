@@ -3271,7 +3271,7 @@ static MeshImage *image(Models *m, u32 id)
 // the recolourable mask learned from them (rc2_learn; cached as "<game>/theme2d-model/<item>"), then costume 0's
 // art recoloured (rc2_apply): the render itself, and for a game's own fighter the cell (its derived portrait layer,
 // portrait.h, recoloured through the crop it was cut from). The result is cached as "<game>/theme2d/<item>/<rgb>"
-// (straight sRGB, at most THEMEART_FIT): presentation only, the import cache only, never the repo. Until it is
+// (straight sRGB, at most THEMEART_FIT): presentation only, normally the import cache; extracted assets may be committed in the repo. Until it is
 // delivered the caller shows costume 0's own art.
 #define THEMEART_FIT 512
 #define THEMEART_COSTUMES 32

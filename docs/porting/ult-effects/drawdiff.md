@@ -10,7 +10,7 @@ pixels.
 compares.
 
 ```sh
-export FXDD_DIR=<a scratch folder outside the repo>      # logs, decompiled vertex programs, the effect shader list: all game data
+export FXDD_DIR=<a scratch folder, inside or outside the repo>  # logs, decompiled vertex programs, the effect shader list: all game data
 tools/gfxref/fxdrawrec.sh tests/ultimate/sp_fox_ground.txt fox_ground 336 900                  # both sides, about 3 minutes
 tools/gfxref/fxdrawdiff.py diff --game $FXDD_DIR/g/fox_ground.rows.jsonl.gz --ours $FXDD_DIR/o/fox_ground.dl.txt --texhash $FXDD_DIR/o/fox_ground.log \
     --trace $FXDD_DIR/g/fox_ground.jsonl --moves blaster:336-420,illusion:476-560,reflector:616-700,firefox:756-900 --out fox_ground.md --json fox_ground.json

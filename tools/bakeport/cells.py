@@ -4,7 +4,7 @@
     cells.py DIR OUT.png
 
 DIR holds portraitbake --dump's pieces. A column per bake: the official cell art over the baked cell (studio light),
-the theme cell under them where there is one. Needs Pillow. Writes outside the repo only.
+the theme cell under them where there is one. Needs Pillow. Writes outside the repo or into it.
 """
 import os
 import re

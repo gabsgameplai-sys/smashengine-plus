@@ -10,8 +10,8 @@
 // per stage: shapes, parts, draws (blended), stages, triangles, textures, palette slots, the most
 // matrices one blend mixes, weighted/rigid shapes, demo motions, the approximations counted, bytes
 // and load time, then totals. With --png, writes every model texture and the art (portraits,
-// stock icons, character select icons, in-match portraits) under DIR (outside the repo, or the
-// gitignored cache/: extracted assets never enter the repo). --scene FRAME prints each stage's scene
+// stock icons, character select icons, in-match portraits) under DIR (usually outside the repo, or the
+// gitignored cache/; extracted assets may be committed in the repo). --scene FRAME prints each stage's scene
 // (SCN0 light sets and fogs) and animation state at that frame. --dump prints each draw's material
 // and stage program. Exit status 1 if any costume-0 model, stage or art piece failed.
 #include "sm_imagepath.h"

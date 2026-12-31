@@ -1341,7 +1341,7 @@ PLAY ENDING replays it fast (vs_fast_forward, unpaced and quiet, stopping one dr
 keeps so its screenshots are this build's, `matchshot.h`) to where PLAY starts (the last second, the decision or the
 victory screen), then plays the ending full window with the game's own presentation; REPLAY again, Esc or BACK to return.
 The studio sets the room's day / night and the theme background (`css_bg_try`); choices live in
-`data/victory/victory_studio.toml`. SAVE writes `<cache>/victory_matches/<time>.smvs` (a savestate, never the repo; plays
+`data/victory/victory_studio.toml`. SAVE writes `<cache>/victory_matches/<time>.smvs` (a savestate; plays
 only on the build that wrote it). The Play section forces the day transition's kind (`victoryfx_force_kind`) and the
 paper's entrance (`paper_anim_force`), as `$SM_VTRANS_KIND` / `$SM_VICTORY_ANIM` do. Dev: `SM_VS_FROM=0|1|2`,
 `SM_VS_AUTO=N` (unattended), `SM_VS_AUTOSAVE=1`, `SM_VS_NIGHT=0|1`, `SM_VS_DAYKIND`, `SM_VS_PAPER`, `$SM_VS_PLAY_FILE`.

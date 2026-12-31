@@ -10,8 +10,8 @@
 // are read as a fighter's are; the hitboxes come from the main scripts' Offensive Collision events (06 00, the layout brawl_hit.c set_hitbox
 // reads).
 //
-// Everything here is from the user's own extracted files: the importer reads them at run time into the plain struct below; nothing extracted
-// is kept in the repo.
+// Everything here is from the user's own extracted files: the importer reads them at run time into the plain struct below; extracted assets
+// may also be committed in the repo.
 #pragma once
 #include "brawl_arc.h"
 #include "brawl_disc.h"

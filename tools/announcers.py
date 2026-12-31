@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """announcers.py — a page to listen to every game's narrator.
 
-Nothing here plays a sound. Everything it writes goes to the import cache (outside the repo).
+Nothing here plays a sound. Everything it writes goes to the import cache by default (it may also be committed in the repo).
 
   announcers.py page [--cache DIR]
       <cache>/announcers/index.html: a static page of <audio controls> over the WAVs sysaudio extracted

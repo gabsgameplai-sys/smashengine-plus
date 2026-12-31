@@ -5,13 +5,13 @@
 #             effect draws extracted and put into world space by their own vertex programs  -> $FXDD_DIR/g/NAME.rows.jsonl.gz, NAME.jsonl (+ .log)
 #   ours:     the app's draw log of the same ticks under the extra environment                -> $FXDD_DIR/o/NAME.dl.txt, NAME.log
 # then:  fxdrawdiff.py diff --game g/NAME.rows.jsonl.gz --ours o/NAME.dl.txt --texhash o/NAME.log --trace g/NAME.jsonl --moves move:A-B,...
-# FXDD_DIR (required) is a scratch folder OUTSIDE the repo: the logs, the decompiled vertex programs ($FXDD_DIR/vs) and the list of effect fragment
+# FXDD_DIR (required) is a scratch folder (inside or outside the repo): the logs, the decompiled vertex programs ($FXDD_DIR/vs) and the list of effect fragment
 # shaders ($FXDD_DIR/fs_eff.txt, grown by `extract`: a boot that meets a new one is recorded again) describe game data.
 # GAME=0 / OURS=0 skip a side (ours again after a fix: GAME=0). APP: the app binary (default build-fe/smashengine). SPEED: Eden's speed limit, percent.
 # Headless: no window on either side, dummy audio. One Eden at a time (run_probe.py takes a free slot).
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-: "${FXDD_DIR:?set FXDD_DIR to a scratch folder outside the repo}"
+: "${FXDD_DIR:?set FXDD_DIR to a scratch folder (inside or outside the repo)}"
 SC=$1; NAME=$2; A=$3; B=$4; shift 4
 T=$ROOT/tools/gfxref/fxdrawdiff.py
 APP=${APP:-$ROOT/build-fe/smashengine}

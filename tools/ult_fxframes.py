@@ -8,7 +8,7 @@ GAMEDIR / GAMEBGDIR hold shot_<tick>.png of the game with and without the effect
 OURS_PREFIX / OURS_BG_PREFIX are the app's --shot-at files <prefix>_<tick>.png with the effect and with SM_ULTFX_EMIT=none; the
 i-th of OURS_TICKS (comma separated) is paired with game tick FIRST_GAME_TICK + i. Per pair tools/ult_fxdiff.py's numbers are
 printed on one line: pixels (game / ours), bounding box size, principal-axis angle, centroid offset. Frames are game data: keep
-them outside the repo.
+them inside or outside the repo.
 """
 import argparse
 import json

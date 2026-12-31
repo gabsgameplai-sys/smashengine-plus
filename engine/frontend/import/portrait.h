@@ -38,7 +38,7 @@
 // (portrait_adjust_hash: nothing for the identity, so the defaults keep the old keys, and an edit re-imports
 // only the layers it moves). What was found before the adjustment is kept beside them
 // ("<game>/portraitfit/...", or the unadjusted layer's entry), so a re-adjusted layer is only re-cropped,
-// not registered again. They are derived from the user's game data: cache only, never the repo.
+// not registered again. They are derived from the user's game data: normally cached; may be committed in the repo.
 #pragma once
 #include <stddef.h>
 

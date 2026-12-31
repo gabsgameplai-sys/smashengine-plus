@@ -8,7 +8,7 @@ position `at.0` and world position `w`); OURS.log a run with SM_ULTFX_PMVERT=N S
 position of the first N vertices of every model particle). Vertices are paired by model position. A particle's world position is an affine function of
 the model position (scale, turn, translation), so each side is fitted with one 3x3 matrix and a translation; the columns' lengths are the particle's
 scale along the model's axes, and the game / ours ratio of those is the size row's answer without the particle count or the spread of the particles
-in the way. Nothing here reads game files; the inputs describe game data and stay outside the repo.
+in the way. Nothing here reads game files; the inputs describe game data and may live inside or outside the repo.
 """
 import argparse, collections, json, math, re
 

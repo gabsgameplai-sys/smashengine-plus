@@ -13,7 +13,7 @@
 // draws (blended, alpha-tested, without a diffuse map), triangles, textures (failed decodes), palette
 // slots, forms the NUD reader guessed at, bytes and load time, then totals. With --png, writes every
 // model texture and the art (chr_00 icons, chr_11 portraits, chr_13 renders, stock_90 stock icons) under
-// DIR (outside the repo: extracted assets never enter it). --dump prints each mesh and material (SM4SH_DUMP_WEIGHTS=1: also
+// DIR (usually outside the repo; extracted assets may be committed in the repo). --dump prints each mesh and material (SM4SH_DUMP_WEIGHTS=1: also
 // each polygon's joints with their vertex counts and summed weights, and every joint with its parent). --vis lists the
 // meshes shown at rest (the material animations' defaults) and hidden, and with ANIM ("AttackS4S")
 // the meshes that animation's visibility tracks show over its frames ("-": the defaults over the blink clock).

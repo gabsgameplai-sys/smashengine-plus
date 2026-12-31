@@ -5,7 +5,7 @@
 // folder under $SM_CACHE_DIR). With neither, "" (opening it fails, and a test without its data skips).
 // There is no compiled-in location. The app resolves images through gamedata.h (--rom, --iso, ...,
 // the per-game variables, the game library) and never through this folder convention.
-// Game data is the user's own already-extracted files and never enters the repo.
+// Game data is the user's own already-extracted files; extracted assets may be committed in the repo.
 #pragma once
 #include <stdio.h>
 #include <stdlib.h>

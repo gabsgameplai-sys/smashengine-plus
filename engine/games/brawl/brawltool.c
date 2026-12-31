@@ -1,7 +1,7 @@
 // brawltool — inspect Brawl disc data through the importer.
 //   brawltool GAME info                     game id, revision
 //   brawltool GAME ls [FILTER]              list the disc's files
-//   brawltool GAME extract PATH OUT [I/J..] write one file to OUT (outside the repo!); with I/J..,
+//   brawltool GAME extract PATH OUT [I/J..] write one file to OUT (may be inside or outside the repo); with I/J..,
 //                                          that ARC child (then its nested ARC's child J ...), decompressed
 //   brawltool GAME arc PATH                 an ARC archive's children (nested ARCs indented)
 //   brawltool GAME fighter NAME             moveset header, table sizes and attributes (NAME: fox, marth...)

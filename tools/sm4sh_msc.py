@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Disassemble a Smash 4 (Wii U) MSC script file (.mscsb): the fighters' status logic.
 
-    sm4shtool IMG extract fighter/mario/script/msc/mario.mscsb /tmp/mario.mscsb   (outside the repo)
+    sm4shtool IMG extract fighter/mario/script/msc/mario.mscsb /tmp/mario.mscsb   (inside or outside the repo)
     tools/sm4sh_msc.py /tmp/mario.mscsb [--script N ...] [--grep PATTERN] [--callers N] [--refs N]
 
 A research aid (claim sm4sh.msc.format): nothing in the engine reads MSC. Every fighter's .mscsb

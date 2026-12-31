@@ -3,7 +3,7 @@
 
     tools/sm4sh_msc_survey.py DIR [--bound engine/games/sm4sh/sm4sh_msc_sys.c] [--fighter fox]
 
-DIR holds .mscsb files extracted outside the repo (sm4shtool IMG extract PATH OUT for every path
+DIR holds .mscsb files extracted (inside or outside the repo; sm4shtool IMG extract PATH OUT for every path
 `sm4shtool IMG ls .mscsb` lists; name them after the archive path with '/' -> '__'). Reports:
   - files, scripts, globals; which scripts form the common status library (the same bytecode at the
     same index in every fighter file, compared with branch targets and script references relative)

@@ -4,7 +4,7 @@
 function as compact pseudo-C so a porting agent can read a fighter's status code in about a tenth of the tokens of
 the disassembly. Usage is in docs/porting/brawl.md step 4 and the tool's docstring. The test is
 `tools/test_brawl_lift.py` (ctest `tools_brawl_lift`: hand-encoded words and fake images, no dump). Lifted listings
-of game code stay in `$SM_CACHE_DIR/brawllift/` and never enter the repo.*
+of game code stay in `$SM_CACHE_DIR/brawllift/` and may be committed in the repo.*
 
 ## What it reads
 

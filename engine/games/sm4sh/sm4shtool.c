@@ -2,7 +2,7 @@
 //   sm4shtool IMG info                      partition, title version, archive counts
 //   sm4shtool IMG disc [FILTER]             the disc's own files (code/, content/, meta/)
 //   sm4shtool IMG ls [FILTER]               the resource archive's files (paths under data/)
-//   sm4shtool IMG extract PATH OUT          write one archive file to OUT (outside the repo!)
+//   sm4shtool IMG extract PATH OUT          write one archive file to OUT (may be inside or outside the repo)
 //   sm4shtool IMG params NAME|common        a fighter's fighter_param.bin entry, or
 //                                           fighter_param_common.bin, with community labels
 //   sm4shtool IMG vl NAME                   fighter_param_vl_<NAME>.bin groups

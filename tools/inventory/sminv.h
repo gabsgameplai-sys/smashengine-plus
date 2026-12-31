@@ -1,6 +1,6 @@
 // sminv.h — the stage and music inventory's C helper (tools/inventory/inventory.py runs it; FRONTEND §3.16).
 // Headless, presentation-side only: it reads the games' data and the packs' files through the engine's own
-// readers and decoders and writes preview clips and images outside the repo. It never plays anything: clips
+// readers and decoders and writes preview clips and images (inside or outside the repo). It never plays anything: clips
 // are encoded to files (ffmpeg, libopus) and nothing opens an audio device.
 //
 // The core (sminv.c):

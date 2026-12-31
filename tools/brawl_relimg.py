@@ -12,7 +12,7 @@ research/brawl/subspace.md), lays each module's sections after the dump's MEM2 i
 against the DOL (module 0), itself and the modules already in the dump (the same step the game's OSLink runs), and
 links its header into the dump's module list (OSModuleList at 0x800030C8), so `brawl_lift.py OUT modules`,
 `funcs`, `func` and `xref` see it like a loaded module (unnamed functions print as m<id>:<offset>). The code is
-the user's game code: OUT stays on the cache drive and never enters the repo.
+the user's game code: OUT goes to the cache drive by default and may be committed in the repo.
 
 Relocation types handled: ADDR32/24/16/16_LO/16_HI/16_HA/14, REL24/REL14, NOP, SECTION, END (the ones a REL
 uses); anything else is an error. Test: tools/test_brawl_lift.py (hand-made module, no game data).

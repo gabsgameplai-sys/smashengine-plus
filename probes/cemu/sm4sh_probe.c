@@ -141,7 +141,7 @@ uint32_t sm4sh_r32(uint32_t a) { return r32(a); }
 void sm4sh_w32(uint32_t a, uint32_t v) { w32(a, v); }
 uint8_t *sm4sh_ptr(uint32_t a) { return G(a); }
 
-// research (memdump=ADDR:LEN:PATH[@TICK][;...]): guest ranges to files outside the repo, at the rules apply (no tick) or each
+// research (memdump=ADDR:LEN:PATH[@TICK][;...]): guest ranges to files (inside or outside the repo), at the rules apply (no tick) or each
 // time the trace reaches that tick (a later match in the same boot, e.g. sudden death, writes the file again)
 static char s_memdump[1024];
 static void memdump(long tick)

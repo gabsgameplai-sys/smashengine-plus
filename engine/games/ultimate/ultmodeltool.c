@@ -14,7 +14,7 @@
 //
 // --meshes lists each mesh object of costume 0: its visibility key, default draw flag, whether it shows at
 // rest (and over MOTION's frames, "special_lw"), its material and its draws' alpha test / blend.
-// --png DIR writes, outside the repo (extracted game art never enters it): each imported model's
+// --png DIR writes (usually outside the repo; extracted game art may be committed in the repo): each imported model's
 // textures (DIR/<model folder>/<k>.png) and the art (DIR/art/chara_<k>/<ui name>_<costume>.png).
 // The extraction cache and label directories default to ultimatesim's: under the import cache's root
 // (sm_cache.h; --cache-dir moves it). The models themselves are not kept in the import cache: an

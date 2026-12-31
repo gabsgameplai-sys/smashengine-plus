@@ -3,7 +3,7 @@
 // builder, menu backdrops, the PvE mode) look one up by id and draw it at a transform (asset_draw_id).
 //
 // The data is the user's own: each game's providers read their catalogue from that game's image (gamedata.h) through the
-// game's own importer; nothing extracted is stored in the repo. A provider's manifest and thumbnails go to the import
+// game's own importer; extracted assets may also be committed in the repo. A provider's manifest and thumbnails go to the import
 // cache (sm_cache). Listing is cheap; a model is loaded when it is first drawn and kept until unloaded.
 //
 // Generalises trophy.h: several providers may serve one game (Melee's catalogue and its trophies), each listing its

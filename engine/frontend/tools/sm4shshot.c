@@ -8,7 +8,7 @@
 //             visibility from the motion's material animations (the sweep for always-visible
 //             alternative meshes)
 //
-// Writes into DIR (outside the repo: extracted game art never enters it):
+// Writes into DIR (default outside the repo; extracted game art may be committed in the repo):
 //   fighters_rest.png    a grid of fighters at rest (their bind pose), front; fighters_rest2.png more
 //   fighters_side.png    the same turned to the side; fighters_back.png from behind
 //   costumes.png         every costume of a few fighters

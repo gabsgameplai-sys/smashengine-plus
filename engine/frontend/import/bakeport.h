@@ -18,7 +18,7 @@
 // Cache: "<game>/bakeport/<kind>/<costume>" keyed by the game image's fingerprint (ui_art's sources), the bake's
 // parameters for that fighter and costume (bake_spec_hash), the label taxonomy, and BAKEPORT_VERSION. A label edit
 // (data/skins overrides) is not in the key: re-bake (portraitbake --rebuild). Derived from the user's game data:
-// the import cache only, never the repo.
+// normally the import cache; extracted assets may be committed in the repo.
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>

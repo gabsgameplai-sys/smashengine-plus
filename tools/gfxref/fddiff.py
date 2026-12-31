@@ -3,7 +3,7 @@
 
 usage: fddiff.py --game EDEN_DRAWLOG --ours OUR_DRAWLOG [--matlog FILE] [--offset N] [--out REPORT.md] [--summary DIR] [--frame T]
 
-Inputs (both kept outside the repo, they describe game data):
+Inputs (inside or outside the repo, they describe game data):
   EDEN_DRAWLOG  probes/switch NOTES.md "Draw log": `run_probe.py --headless --gpu` with EDEN_DRAWLOG / _EVERY / _DETAIL / _FROM / _TO set.
                 Lines `D f= vs= vsb= fs= n= ... rt= rtaddr= dt= dw= [nrt= fmt= z= zaddr= df= cull= cm= bl= t0=/t4=... cb=]`, `K f= clk=`.
   OUR_DRAWLOG   the app's SM_DRAWLOG (engine/render/drawlog.h) with SM_DRAWLOG_EVERY / _FROM: `F t=`, `P t= s= rt= fmt= z= cl=`, `D t= s= k= n= ...`.

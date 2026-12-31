@@ -7,7 +7,7 @@ The effect region of a frame is every pixel that differs from the same scene wit
 default BG: the two sides must then share a camera, see effects-lessons round 4, SM_MATCH_CAMERA). Per side the script prints the
 pixel count, the bbox, the centroid, the principal-axis angle (degrees from the x axis) and the mean colour; then the deltas
 (ours - game). A later round can put a bound on each (bbox within 10%, centroid within 8 px, angle within 8 degrees).
-Images are scaled to the game's size first when they differ. Frames are game data: keep them outside the repo.
+Images are scaled to the game's size first when they differ. Frames are game data: they may be kept inside or outside the repo.
 """
 import argparse
 import json

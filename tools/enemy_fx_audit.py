@@ -10,7 +10,7 @@ Compares the sound (0A xx) and graphic (11 xx) events an enemy's archive holds w
 
   tools/enemy_fx_audit.py DUMPDIR AUDIT [--kind K] [--rows]
 
-DUMPDIR holds kK.txt, kK_w19.txt, kK_w20.txt, kK_w21.txt, kK_wpn.txt, kK_ai.txt (the brawltool outputs above; kept outside the repo). Prints, per kind, the events the
+DUMPDIR holds kK.txt, kK_w19.txt, kK_w20.txt, kK_w21.txt, kK_wpn.txt, kK_ai.txt (the brawltool outputs above; kept outside the repo or committed in it). Prints, per kind, the events the
 game has, the ones ours emitted, and the rows on one side only; --rows prints every (event, id, bone) row with where the game has it.
 """
 import argparse

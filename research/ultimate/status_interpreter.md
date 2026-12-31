@@ -83,7 +83,7 @@ traces stay the judge.
 ## 5a. Versions, and what ships (added 2026-10-15)
 
 - **Nothing translated ships.** A mechanical transform of the game's bytecode or machine code (Smash 4's MSC, Ultimate's
-  lua2cpp) is still the game's code, in the same class as disassembly and lift listings, which never enter the repo.
+  lua2cpp) is still the game's code, in the same class as disassembly and lift listings, which may be committed in the repo.
   Our Melee and Brawl code is different: it is our own implementation with the decomp or lift as its specification.
 - **Translate at import instead (DESIGN §2 "Importers").** The importer (our code, which ships) reads the user's own
   modules and writes an interpreter-friendly form to the local import cache: predecoded instructions, imports bound to

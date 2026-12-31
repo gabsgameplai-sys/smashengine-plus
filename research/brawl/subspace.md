@@ -1,7 +1,7 @@
 # Brawl's Subspace Emissary enemies, and a PvE mode built on them
 
 *2026-11-28 (PB-B-SSE, PB-B-SSE2, PB-B-SSE3, PB-B-SSE4), 2026-11-29 (PB-B-SSELVL: the levels' placement data, §11; PB-B-SSEFX: the sound / effect audit of every enemy and weapon, §16). Research, a design proposal, and one enemy (the plain Primid, and the Metal Primid) imported and in play as a World entity (§8), run from its own scripts with its sounds and effects (§10). Everything about game data
-is from the user's own extracted files (BRAWL_ISO); nothing extracted is in the repo. Names and behaviour of the enemies from SSBWiki are a
+is from the user's own extracted files (BRAWL_ISO); extracted assets may be committed in the repo. Names and behaviour of the enemies from SSBWiki are a
 secondary source (CC BY-SA, https://www.ssbwiki.com/Subspace_Army and each enemy's page; cited, not copied), below the game's code and data.
 Status words as in research/README.md: "read" = from the files or the lifted code, "inferred" = fitted or guessed, nothing here is traced yet.*
 

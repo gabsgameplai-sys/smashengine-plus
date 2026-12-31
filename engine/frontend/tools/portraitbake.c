@@ -52,7 +52,7 @@
 //   whatever N; a new bake's encoding and cache write run beside the next bake; Brawl's, Smash 4's and Ultimate's models
 //   import on --import-threads N (default 2; 0: on the spot), the next costume's while this one is drawn. --jobs N: the batch
 //   over N processes (every Nth fighter each; --summary joined), for the plain batch only; default 4 for a whole roster.
-// DIR is outside the repo (the bakes are derived from the user's game data).
+// DIR is usually outside the repo (the bakes are derived from the user's game data and may be committed in the repo).
 #ifdef _WIN32   // (kernel32's two calls --nice needs, without windows.h's names)
 __declspec(dllimport) int __stdcall SetPriorityClass(void *process, unsigned long cls);
 __declspec(dllimport) void *__stdcall GetCurrentProcess(void);

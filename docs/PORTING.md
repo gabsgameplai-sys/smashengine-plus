@@ -48,7 +48,7 @@ cmake --build build-fe -j8                                                 # + t
 tools/dev/smdev.py env                                                     # what's built and reachable
 ```
 
-**Game data** never enters the repo (DESIGN §2). Every tool finds an image the way
+**Game data** may also be committed in the repo (DESIGN §2). Every tool finds an image the way
 `engine/frontend/gamedata.h` does: the flag, then the environment variable, then (the app only) the game
 library. The app has no default location: with none of these a game is absent. Tests and developer tools
 (`engine/core/sm_imagepath.h`) also try the name below under `$SM_GAMEDATA_DIR` (Brawl: under
@@ -128,8 +128,9 @@ ARCHITECTURE.md has the detail; this is the map you need while porting.
 - **The manifest.** `data/fighters.toml` says per game how far each fighter runs:
   `status = verified|unverified|broken` and `specials = verified|partial|approximate`. Update it when you
   promote a special.
-- **Output stays outside the repo**: scratch folders or the cache root. Never write into
-  `$SM_GAMEDATA_DIR`, and never leave a RAM dump, an extracted module or a disassembly in the tree.
+- **Output may live outside the repo or in it**: scratch folders, the cache root, or committed
+  extracted assets. Never write into `$SM_GAMEDATA_DIR`. RAM dumps, extracted modules and
+  disassemblies may be kept in the repo when a task needs them.
 
 ## 5. The helper: `tools/dev/smdev.py`
 

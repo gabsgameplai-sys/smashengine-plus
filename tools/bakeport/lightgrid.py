@@ -7,7 +7,7 @@ From `portraitbake --dump-lean --look-crops --look A.toml --look B.toml ...` pic
     lightgrid.py --dump DIR --game ultimate --fighters chrom,marth,... --looks current,fill2,... \
                  [--labels "current,second fill,..."] [--kind big|face] [--scale 0.5] --out GRID.png
 
-Needs Pillow. The pictures are the user's game data rendered: keep the grids beside the dump, outside the repo.
+Needs Pillow. The pictures are the user's game data rendered: keep the grids beside the dump, inside or outside the repo.
 """
 import argparse
 import os

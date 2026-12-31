@@ -8,7 +8,7 @@
 // draws, triangles, textures, palette slots, the most joints one envelope blends, script events,
 // demo motions, bytes and load time, then totals. With --png, writes every model texture and the
 // portraits, stock icons and character select icons under DIR (use the gitignored cache/, e.g.
-// cache/melee/ui): extracted assets never enter the repo. --dump prints each draw's material.
+// cache/melee/ui): extracted assets may be committed in the repo. --dump prints each draw's material.
 // Exit status 1 if any default costume, stage or art piece failed to import.
 #include "sm_imagepath.h"
 #include <stdio.h>

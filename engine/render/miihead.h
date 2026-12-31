@@ -9,7 +9,7 @@
 //   MII_HEAD_BAG     a joke: a paper bag with two eye holes;
 //   MII_HEAD_SMILEY  a joke: a smiley-faced ball.
 // MII_HEAD_FACE, the default, is a fake Mii face made from images the user supplies (tools/import/mii_faces.py writes
-// <cache>/mii_faces/<game>_<class>.face, else a shipped package's data/mii_faces; the images are the user's and never enter the repo): a flat, very slightly curved
+// <cache>/mii_faces/<game>_<class>.face, else a shipped package's data/mii_faces; the images are the user's and may be committed in the repo): a flat, very slightly curved
 // textured quad of the face and the hair's front on the head bone, and a half sphere behind it in the hair colour. Without
 // the asset it is the blank head. The style is chosen by the environment variable SM_MII_HEAD ("bag", "smiley", "blank";
 // anything else is the face when its asset exists).

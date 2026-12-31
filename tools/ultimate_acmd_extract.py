@@ -9,10 +9,10 @@ which the game library runs on import. Keep the two in step.)
 
 In Ultimate the ACMD was written in Lua and compiled to C++ ("lua2cpp") into per-fighter code
 modules, prebuilt:/nro/release/lua2cpp_<fighter>.nro, with the shared scripts in
-lua2cpp_common.nro. Extract them with `ultx extract-many` (tools/import/ultimate) to a directory
-OUTSIDE the repo; neither the modules nor anything disassembled from them enters the repo. Output
-goes to the gitignored cache/ultimate/acmd/<module>.acmd. Needs capstone (pip install capstone) and
-c++filt.
+lua2cpp_common.nro. Extract them with `ultx extract-many` (tools/import/ultimate) to any directory,
+inside or outside the repo; the modules and anything disassembled from them may be committed in the
+repo. Output goes to the gitignored cache/ultimate/acmd/<module>.acmd by default. Needs capstone
+(pip install capstone) and c++filt.
 
 How it works (no decompiler, no hand decompilation):
   1. The NRO's dynamic symbols name each agent factory,

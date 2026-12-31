@@ -5,7 +5,7 @@
 
 BEFORE and AFTER are two portraitbake --dump directories of the same fighters. Per game, OUT/ba_<game>.png: a row per
 fighter (costume 0) with the official render, then before and after: the model under the game's light, the composite,
-the cell; and the official cell. Downscaled to --width. Needs Pillow. Writes outside the repo only.
+the cell; and the official cell. Downscaled to --width. Needs Pillow. Writes outside the repo or into it.
 """
 import argparse
 import os

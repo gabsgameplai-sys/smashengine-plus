@@ -8,7 +8,7 @@
 // Prints per fighter and stage: parts, draws, triangles, textures, bytes and load time.
 // With --png,
 // writes the portraits, wallpapers and every model texture as PNGs under DIR (use the gitignored
-// cache/, e.g. cache/ssb64/ui): extracted assets never enter the repo.
+// cache/, e.g. cache/ssb64/ui): extracted assets may be committed in the repo.
 #include "sm_imagepath.h"
 #include <stdio.h>
 #include <stdlib.h>

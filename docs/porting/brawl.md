@@ -56,7 +56,7 @@ fighter's own float/int parameters read from data-header words.
 **4. The status logic, lifted.** There is no decomp, so read the game's code from a RAM dump taken in a
 match with the fighter in it. Every vanilla fighter's code is in any match dump (sora_melee.rel), but the
 status-id grouping and the module method names come from the live fighter. Dumps are large (about 92 MB) and go
-in the cache directory, never the repo; delete them when done:
+in the cache directory by default (they may also be kept in the repo); delete scratch ones when done:
 ```sh
 D=$SM_CACHE_DIR/brawllift
 printf 'fighters marth fox\nstage final\nitems off\ndummy 1\n\n300 0 - 0 0\n' > $D/marth.txt

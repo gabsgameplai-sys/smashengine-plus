@@ -10,7 +10,7 @@
 //
 // A clip is named in the map (uisnd.h) as "<game>:<name>". Names: SSB64 "fgm_<id>" (the FGM id), Melee "sfx_<id>"
 // (the sound id, bank * 10000 + index), Brawl the RSAR sound's name, Smash 4 the nus3bank entry's, Ultimate the
-// nus3audio entry's. Nothing extracted enters the repo.
+// nus3audio entry's. Extracted assets may be committed in the repo.
 // Presentation and tools only: never sim code. Needs the game open (gamedata) and its lock held by the caller
 // when other threads use the game (sm_lock.h).
 #pragma once

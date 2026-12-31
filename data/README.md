@@ -1,6 +1,6 @@
 # data/
 
-Shipped data the engine reads at run time (never game assets). Most files document their own format in a header
+Shipped data the engine reads at run time (game assets may also be committed here). Most files document their own format in a header
 comment; this page covers the ones you are meant to override from your **content folder** (the UI themes' folder:
 the `themes_dir` setting, else `$SM_THEMES_DIR`, else `<import cache>/themes`), where `songs.toml` lives too.
 

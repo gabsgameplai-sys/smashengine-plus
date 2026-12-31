@@ -3,7 +3,7 @@
 //
 //   meleeshot [--iso ISO] [--items] [--stages] --out DIR
 //
-// Writes into DIR (outside the repo: extracted game art never enters it):
+// Writes into DIR (default outside the repo; extracted game art may be committed in the repo):
 //   fighters_pose.png   a grid of fighters in their first victory motion
 //   fighters_rest.png   the same fighters at rest, front and side
 //   costumes.png        every costume of a few fighters

@@ -3,7 +3,7 @@
 //
 //   brawlshot [--iso GAME] --out DIR [--fighters a,b,...]
 //
-// Writes into DIR (outside the repo: extracted game art never enters it):
+// Writes into DIR (default outside the repo; extracted game art may be committed in the repo):
 //   fighters_rest.png   a grid of fighters at rest (Wait1 frame 0), front
 //   fighters_side.png   the same from the side
 //   fighters_pose.png   their first victory motion 45 frames in

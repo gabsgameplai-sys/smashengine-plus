@@ -114,7 +114,7 @@ Still off, and why:
   per fighter or per vertex.
 - The probes' decoding is ours (tier 4), its scale calibrated: a stage whose probes differ in scale would be off.
 
-## How the comparison works (all outside the repo)
+## How the comparison works (inside or outside the repo)
 
 - References: the probes' trace mode (both fighters scripted with no input: they stand in their wait) on the demo route,
   a frame at tick 400 through Eden's `shot.req`, Battlefield and Final Destination, Mario/Kirby, Bowser/Link,
@@ -241,7 +241,7 @@ Before/after sheets (game | before | after, Pikachu/Cloud tick 400): `$SM_CACHE_
 - **Fighter gains** (claim ult.stage.fighter-gain-r4): mean dL +0.036 -> 0.000; 16-row loss 0.00604 (base run) -> 0.00565 (final run; the best intermediate run 0.00518; noise +-0.0007). Battlefield rows 0.0063 -> 0.0032, FD rows 0.0057 -> 0.0081 (Marth's bad mask row 0.032 accounts for it; without it FD is 0.0047).
 - **Not done / measured negative**: the dome's gradient (CV19 = 1, CV20 = 10 on `__Z_bg_Sky_2uv_alp_haderfxShader150`, texture `battlefield_far_sky1_col` is a dark-blue-to-white equirect; the shader that turns it into the game's near-white sky was not decoded) stays flat; a sky gain of 1.25 still doubles the loss (0.0052 -> 0.0080, even with the lower fighter gains) because the saturated blue channel feeds the bloom (bright pass is max(c) - 0.925). To brighten the sky the bloom must stop reading far sets (needs the sky in its own pass or a stencil); not built. Specular IBL cube, cube occlusion, rim luma normalisation, effect/HUD grading, grading-before-bloom order, more skin references: not attempted this round.
 - **GPU cost at 1080p** (`--bench-frames 200`, vsync off, default backend, headless window 1920x1080, this machine): Battlefield 5.96 ms/frame with bloom, 6.74 without (noise); Final Destination 4.13 with, 3.13 without, so the bloom chain costs about 1 ms. On `SM_GFX=gl` with `SM_GPU_PROF=1` Battlefield is 4.06 ms of GPU (stage bg 1.67, stage 0.66, fighters 1.72).
-- Debug knobs added: `$SM_ULT_MATLOG` prints vectors, textures and blend of a mesh's material; `$SM_ULT_TEXDUMP=<dir>` with `$SM_ULT_TEXFILTER=<substring>` writes decoded textures as PNG (to a cache folder, never the repo); `$SM_ULT_HIDE=<mesh name part>` hides a stage mesh; `$SM_ULT_SETLOG`.
+- Debug knobs added: `$SM_ULT_MATLOG` prints vectors, textures and blend of a mesh's material; `$SM_ULT_TEXDUMP=<dir>` with `$SM_ULT_TEXFILTER=<substring>` writes decoded textures as PNG (to a cache folder or the repo); `$SM_ULT_HIDE=<mesh name part>` hides a stage mesh; `$SM_ULT_SETLOG`.
 
 ## 2026-10-29 pass (round 5): the sky without the spill
 

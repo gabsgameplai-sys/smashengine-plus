@@ -2027,7 +2027,7 @@ if(TARGET sm4shrender AND NOT WIN32)   # (a Mac tool: POSIX pipes and setenv)
   target_link_libraries(sminv PRIVATE smfrontend smuiart gameaudio brawlrender meleerender ultimaterender sm4shrender)
 endif()
 
-# tools/inventory/artdec: official UI art decoded to PNGs for the inventory (the art stays outside the repo). Not part of
+# tools/inventory/artdec: official UI art decoded to PNGs for the inventory (the art may be committed in the repo). Not part of
 # the app.
 if(TARGET sm4shrender)
   add_executable(artdec tools/inventory/artdec.c)

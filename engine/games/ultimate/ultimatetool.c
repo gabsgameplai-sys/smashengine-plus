@@ -16,7 +16,7 @@
 //   ultimatetool [OPTIONS] stages                    summary of every legal stage
 //   ultimatetool [OPTIONS] lvdscan < PATHS           parse LVDs (archive paths on stdin); tabulate the
 //                                                    attribute kind bits against the normals
-//   ultimatetool [OPTIONS] extract ARCPATH OUT       one archive file to OUT (outside the repo!)
+//   ultimatetool [OPTIONS] extract ARCPATH OUT       one archive file to OUT (may be inside or outside the repo)
 //   ultimatetool acmd FILE [FUNCTION]                translate a community-dump file (ult_acmd.h, the
 //                                                    cross-check input) to core IR and print it
 //   ultimatetool [OPTIONS] acmdscan DIR [FIGHTER]    translate a whole dump directory; totals, op

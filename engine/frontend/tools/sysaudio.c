@@ -26,7 +26,7 @@
 //   ui/<action>/<name>.wav the game's own menu sounds for the UI actions (uisndx.h's catalogue; FRONTEND §3.19), with
 //                         ui/index.tsv (action, name, file, frames, rate, channels, peak, source, what, ref): what the
 //                         menus' sound map (ui_sounds.toml) names as "<game>:<name>".
-// The cache is outside the repo (sm_cache.h), and so is every file written here.
+// The cache is normally outside the repo (sm_cache.h); files written here may be committed in the repo.
 //
 //   sysaudio [GAMEDATA_USAGE] [--cache-dir DIR] [--games LIST] [--calls-only | --ui-only] [--out DIR]
 //   sysaudio [GAMEDATA_USAGE] [--cache-dir DIR] [--games LIST] --fighters DIR

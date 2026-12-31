@@ -1,7 +1,7 @@
 #!/bin/zsh
 # mkvs.sh LOG FS N OUTDIR NAME: the vertex program of the draws of fragment shader FS with index count N in an Eden draw log (EDEN_DRAWLOG_FS):
 # its dumped SPIR-V (~/.local/share/eden/dump, run_probe.py --dump-shaders) decompiled with spirv-cross, turned into C++ (glsl2c.py) and built
-# with harness.cpp into OUTDIR/NAME. The decompiled program and the binary are game-derived: keep OUTDIR outside the repo (scratch / cache drive).
+# with harness.cpp into OUTDIR/NAME. The decompiled program and the binary are game-derived: OUTDIR may be inside or outside the repo (scratch / cache drive).
 L=$1; FS=$2; N=$3; O=$4; NAME=$5
 H=${0:A:h}
 VS=$(grep -m1 -E "fs=${FS}[0-9a-f]* n=${N} " $L | grep -o 'vsb=[0-9a-f]*' | cut -d= -f2)

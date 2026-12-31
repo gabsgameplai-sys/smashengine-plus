@@ -3,7 +3,7 @@
 *A survey, not a port. Question (owner): "a lot of the Smash 4 Omega stages are missing lots of background effects; what would it
 take to port each of these?" Method: a data census of all 54 forms' folders (`tools/sm4/s4bgcensus.py`, tier 3: the user's own 1.1.7
 files), a headless screenshot of every form of ours (two ticks), and the game's side for the stages' normal forms through
-Cemu (hidden, muted, behind the lock) at match tick 420, with the draw log for a few. Nothing extracted is in the repo; the
+Cemu (hidden, muted, behind the lock) at match tick 420, with the draw log for a few. Extracted assets may be committed in the repo; the
 contact sheets and frames are under `/tmp/smashengine/pb_s4_bgsurvey/` (listed at the end).*
 
 **Read this first: what the game's side can and cannot say.** The probe cannot ask for an Omega form (claim

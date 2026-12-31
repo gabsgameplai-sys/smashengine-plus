@@ -3,7 +3,7 @@
 A bonus feature: every model and effect asset the games use (Melee onwards), grouped by what each piece **is and does in the
 game**, behind a stable id that other parts of smashengine (stage builder, UI backdrops, the PvE mode) can look up and draw. Assets are
 used inside smashengine only and nothing is exported. The data is the user's own and is read at run time. Only a catalogue and
-thumbnails go to the import cache (sm_cache); nothing extracted enters the repo. The browser is FRONTEND §3.10 "The asset browser".
+thumbnails go to the import cache (sm_cache); extracted assets may also be committed in the repo. The browser is FRONTEND §3.10 "The asset browser".
 
 ## The interface (`engine/frontend/asset.h`)
 

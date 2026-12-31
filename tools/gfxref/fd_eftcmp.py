@@ -13,7 +13,7 @@ warp strength; out 6: vertex colour) and the world position (the clip position t
 model position, per emitter over the ticks both sides have: the largest and mean difference of each quantity. Texture coordinates are compared
 modulo 1 where the sampler repeats (samplers 0 and 1); the ramp's (sampler 2) as they are. c0 / c1: the colours x the programs' gains
 (c0u8: with ours clamped at 1, what an 8-bit vertex colour carries).
-Nothing here reads game files; the inputs describe game data and stay outside the repo.
+Nothing here reads game files; the inputs describe game data and may live inside or outside the repo.
 """
 import argparse, collections, json, math, os, re, subprocess, sys
 

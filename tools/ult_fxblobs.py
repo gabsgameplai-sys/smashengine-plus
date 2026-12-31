@@ -4,7 +4,7 @@
 # that): pixels, centroid, principal-axis angle, length and width (4 sigma). Tracks one particle kind across ticks (the S set's blue streaks:
 # 214 px out at tick 390, 349 at 392; the crown's centroid and size) where ult_fxframes.py only counts the whole effect.
 # PRED: blue (b-r>70, b>140), white (all>200), yellow (r>200, g>140, b<120), crown (r>200, g>130, r-b>50), red (r>180, g<110, b<110), any
-# Frames are game data: keep them outside the repo.
+# Frames are game data: they may be kept inside or outside the repo.
 import subprocess, sys, math
 
 def load(path):

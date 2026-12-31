@@ -6,7 +6,7 @@ with preview art and clips, and a local picker page (FRONTEND §3.16, tools/inve
     python3 tools/inventory/inventory.py --only brawl,ultimate   # re-run some sources, then the page
     python3 tools/inventory/inventory.py --page           # only rebuild the page from data/*.json
 
-Output (never the repo): $SM_CACHE_DIR/inventory/
+Output (normally the cache; may be in the repo): $SM_CACHE_DIR/inventory/
     index.html, app.js, style.css, README.md   the picker (open index.html via file://)
     inventory.js                                all sources' stages and tracks (window.INVENTORY)
     data/<source>.json                          one source's records (the family modules write them)

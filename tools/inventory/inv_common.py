@@ -12,7 +12,7 @@ Inv per source:
     inv.gap('music', 'S1_music.sbk', 'sequenced (MIDI); the engine has no sequencer yet')
     inv.save()
 
-Output (never the repo), under OUT = $SM_CACHE_DIR/inventory:
+Output (normally the cache; may be in the repo), under OUT = $SM_CACHE_DIR/inventory:
     data/<source>.json         the source's stages, tracks and gaps (inventory.py merges them into inventory.js)
     img/<source>/<name>.webp   preview images, at most 480x270, re-encoded
     audio/<source>/<id>.ogg    preview clips (sminv: 30 s, loudness-normalised, Opus 40 kbps)

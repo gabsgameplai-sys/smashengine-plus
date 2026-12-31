@@ -96,9 +96,10 @@ allocation or struct layouts. We reproduce its *behaviour*, and traces judge it 
 - **Mixed matches: each fighter keeps its own game's rules.** A Melee Fox runs Melee physics
   while an Ultimate Cloud runs Ultimate physics. Hits *between* games go through an interaction
   layer (ARCHITECTURE §6).
-- **Assets never enter the repo.** Importers build the import cache from the user's own files. Its
-  root is `$SM_CACHE_DIR` by default (ARCHITECTURE §3.1). Traces are numbers, not assets, so they
-  are committed as test fixtures.
+- **Assets may enter the repo.** Extracted game assets (models, textures, sounds, music, UI art
+  and other game files) may be used, imported and committed in the repo whenever a task needs them.
+  Importers build the import cache from the user's own files; its root is `$SM_CACHE_DIR` by
+  default (ARCHITECTURE §3.1). Traces are numbers, not assets, so they are committed as test fixtures.
 
 ## 2.1 Accuracy standard
 

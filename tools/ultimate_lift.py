@@ -41,7 +41,7 @@ The summary on stderr compares the dump's bytes with the plain disassembly of th
 ("addr: mnemonic operands", callee names added); tokens ~ bytes/4.
 
 Inputs: the NRO and --main (default ~/emulator_codebases/dumps/ultimate_13.0.2, probes/switch/NOTES.md) are the
-user's dumps; labels from <cache>/ultimate/labels. Output goes to the cache drive, never the repo:
+user's dumps; labels from <cache>/ultimate/labels. Output goes to the cache drive by default (it may be committed in the repo):
 
   PY=~/emulator_codebases/probe-build/switch/venv/bin/python3          (capstone; c++filt from the system)
   $PY tools/ultimate_lift.py status $DUMP/nro/lua2cpp_pickel.nro -o <cache>/ultimate/status/pickel.lst

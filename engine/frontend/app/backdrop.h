@@ -4,7 +4,7 @@
 // provider, trophy.h).
 //
 // Graphics code only: each backdrop reads its models / textures / animations / shader constants from the game's
-// image at run time (through that game's importer, cached with sm_cache; nothing extracted is stored in the repo) and
+// image at run time (through that game's importer, cached with sm_cache; extracted assets may also be committed in the repo) and
 // reproduces the game's own draw calls. How the menus use them (themes, presets, where the grid sits) is the UI's
 // business, not this file's: a caller creates one, steps it, and draws it into a rectangle.
 //
