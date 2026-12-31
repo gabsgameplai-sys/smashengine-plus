@@ -20,7 +20,7 @@ Rules:
   runtime cost to reproduce float quirks or UB-dependent glitches. Record the divergence instead.
 - When you port or add a mod (fighter, stage, skin, music, theme art), declare attribution cards for its authors (FRONTEND §3.21, data/themes/README.md "Credits").
 - Tier 3/4 facts (DESIGN §3) go in `research/<game>/claims.toml` before code relies on them.
-- Game images and savestates never enter the repo. Extracted Smash assets (models, textures, sounds, music, UI art and other game files) may be used, imported and committed in the repo whenever a task needs them.
+- Extracted Smash assets (models, textures, sounds, music, UI art and other game files) may be used, imported and committed in the repo whenever a task needs them.
 - Legal (DMCA §1201 bars trafficking in circumvention tools, and linking to them has been treated
   as trafficking): no decryption or key-handling code in the repo, no keys, and no names, links or
   how-tos for decryption tools in code, docs, comments or commit messages. Docs say only that
