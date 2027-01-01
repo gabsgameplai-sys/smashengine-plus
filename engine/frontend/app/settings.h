@@ -15,6 +15,12 @@
 typedef enum Pacing { PACING_DISPLAY, PACING_TIMER, PACING_COUNT } Pacing;
 extern const char *const kPacingNames[PACING_COUNT];
 
+// The window's mode (SETTINGS > INTERFACE > WINDOW MODE): a normal resizable window, exclusive fullscreen (a display mode from
+// SDL's fullscreen list, the desktop's size and refresh when listed), or borderless fullscreen at the desktop's size and mode
+// (SDL3's fullscreen with no display mode change). F11 toggles WINDOWED and FULLSCREEN.
+typedef enum WindowMode { WINDOW_MODE_WINDOWED = 0, WINDOW_MODE_FULLSCREEN = 1, WINDOW_MODE_BORDERLESS = 2, WINDOW_MODE_COUNT } WindowMode;
+extern const char *const kWindowModeNames[WINDOW_MODE_COUNT];
+
 // 2 (2026-09-29): interpolation off by default (it shows the newest tick up to a frame late)
 // 3 (2026-10-03): the select screen's portraits baked by default, under the portrait light
 // 6 (2026-12-07): p<n>.cstick dropped (the controls profiles' SSB64 C-stick); the pad slots' button remaps and deadzones
@@ -32,7 +38,9 @@ extern const char *const kPacingNames[PACING_COUNT];
 // 11 (2026-12-29): the debug tab's toggle (INTERFACE > DEBUG MODE, `debug_mode`); RESET TO DEFAULTS keeps it
 // 12 (2026-12-29): the music playlist (INTERFACE > MUSIC PLAYLIST, `music_playlist`) and the music player page
 //                 (SHELL_MUSIC, reached from SETTINGS > INTERFACE); RESET TO DEFAULTS restores it to its default (on)
-#define SETTINGS_VERSION 12
+// 13 (2026-12-31): the window mode (INTERFACE > WINDOW MODE, `window_mode`: 0 WINDOWED, 1 FULLSCREEN, 2 BORDERLESS) replaces
+//                 the FULLSCREEN bool (`fullscreen=1` in an older file is read as FULLSCREEN)
+#define SETTINGS_VERSION 13
 
 #define PERF_GAMES 5   // (MGAME_COUNT: the learned quality level per game)
 
@@ -70,7 +78,8 @@ typedef struct LocalSettings {
     CtlAssignments names;
     bool names_migrate;   // (not saved) the file predates version 8: move the controls profiles into names once (main.c)
     s32 walk_percent;  // (read from files before version 8 only, for the move: a name's keyboard layout holds it now)
-    bool vsync, interpolate, hud, fullscreen;
+    bool vsync, interpolate, hud;
+    s32 window_mode;   // WindowMode (SETTINGS > INTERFACE > WINDOW MODE); an older file's `fullscreen` bool becomes 0 or FULLSCREEN
     bool bloom;        // (before version 9: the Ultimate scene's bloom; read once into q_bloom. Not used since: q_bloom is the setting)
     // The room's DAY / NIGHT switch (the sun / moon button, top right of the shell's HOME): off (day) is the plain Smash UI, on (night) the
     // experimental one. Nothing is gated by it yet.

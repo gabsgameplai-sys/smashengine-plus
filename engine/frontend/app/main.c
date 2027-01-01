@@ -308,7 +308,8 @@ typedef struct App {
     GfxDevice *gfx;
     bool imgui;
     LocalSettings settings;
-    bool applied_vsync, applied_fullscreen;
+    bool applied_vsync;
+    s32 applied_window_mode;    // WindowMode (LocalSettings.window_mode) last applied to the window
     // the shell (FRONTEND §3.10): a local surface over everything; shellin keeps its input out of the session
     Shell shell;
     u32 debug_games_on;         // the F3 "loaded games" set the room was last built with (shell.debug_games)
@@ -6817,9 +6818,50 @@ static void apply_settings(App *a)
     gfx_set_gpu_sync(a->gfx, a->settings.gpu_sync);
     input_set_gc_direct(a->settings.gc_direct && !a->no_pads && !a->shot_path);
     input_set_padrouter((a->padrouter_cli || a->settings.padrouter) && !a->shot_path, a->padrouter_port);
-    if (a->settings.fullscreen != a->applied_fullscreen && !a->headless) {
-        SDL_SetWindowFullscreen(a->win, a->settings.fullscreen);
-        a->applied_fullscreen = a->settings.fullscreen;
+    if (a->settings.window_mode != a->applied_window_mode) {
+        const s32 mode = a->settings.window_mode >= 0 && a->settings.window_mode < WINDOW_MODE_COUNT ? a->settings.window_mode : WINDOW_MODE_WINDOWED;
+        a->applied_window_mode = mode;
+        if (!a->headless && a->win) {
+            if (mode == WINDOW_MODE_WINDOWED) {   // normal window again (and no exclusive mode left for the next fullscreen)
+                SDL_SetWindowFullscreen(a->win, false);
+                SDL_SetWindowFullscreenMode(a->win, NULL);
+            } else {
+                if (mode == WINDOW_MODE_FULLSCREEN) {
+                    // exclusive: the display's fullscreen mode closest to its desktop mode (size, then refresh); SDL3's fullscreen
+                    // with no mode (NULL) is borderless desktop fullscreen
+                    const SDL_DisplayID disp = SDL_GetDisplayForWindow(a->win);
+                    const SDL_DisplayMode *desk = SDL_GetDesktopDisplayMode(disp);
+                    int n = 0;
+                    SDL_DisplayMode **modes = SDL_GetFullscreenDisplayModes(disp, &n);
+                    const SDL_DisplayMode *pick = NULL;
+                    for (int i = 0; modes && i < n; i++) {
+                        const SDL_DisplayMode *m = modes[i];
+                        if (!m) continue;
+                        if (!pick) {
+                            pick = m;
+                            continue;
+                        }
+                        const bool same = desk && m->w == desk->w && m->h == desk->h;
+                        const bool best_same = desk && pick->w == desk->w && pick->h == desk->h;
+                        if (same != best_same) {
+                            if (same) pick = m;
+                            continue;
+                        }
+                        if (desk && desk->refresh_rate > 0.0f) {
+                            const float dm = m->refresh_rate > desk->refresh_rate ? m->refresh_rate - desk->refresh_rate : desk->refresh_rate - m->refresh_rate;
+                            const float db = pick->refresh_rate > desk->refresh_rate ? pick->refresh_rate - desk->refresh_rate : desk->refresh_rate - pick->refresh_rate;
+                            if (dm < db - 0.01f) pick = m;
+                        } else if (m->refresh_rate > pick->refresh_rate) pick = m;
+                    }
+                    SDL_SetWindowFullscreenMode(a->win, pick);   // (NULL: no exclusive mode listed; borderless desktop fullscreen)
+                    if (modes) SDL_free(modes);
+                } else {   // BORDERLESS: desktop fullscreen, no display mode change
+                    SDL_SetWindowFullscreenMode(a->win, NULL);
+                }
+                if (!SDL_SetWindowFullscreen(a->win, true)) SDL_Log("window: %s: %s", kWindowModeNames[mode], SDL_GetError());
+            }
+            SDL_Log("window: mode %s", kWindowModeNames[mode]);
+        }
     }
 }
 
@@ -8818,8 +8860,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         if (SDL_getenv("SMASHENGINE_SETTINGS")) a->settings.names = names;
         snprintf(a->settings.gpu_lost, sizeof a->settings.gpu_lost, "%s", lost);   // (the machine's: a lost gpu device, below)
     }
-    if (a->fullscreen_cli) a->settings.fullscreen = true;   // (this run's: not saved unless a setting changes)
-    else if (a->win_pos) a->settings.fullscreen = false;    // (the same: a placed window is a window)
+    if (a->fullscreen_cli) a->settings.window_mode = WINDOW_MODE_FULLSCREEN;   // (this run's: not saved unless a setting changes)
+    else if (a->win_pos) a->settings.window_mode = WINDOW_MODE_WINDOWED;       // (the same: a placed window is a window)
     if (a->music_norm_cli >= 0) a->settings.normalize_music = a->music_norm_cli != 0;   // (the same)
     if (a->portrait_style_cli >= 0) a->settings.portrait_style = a->portrait_style_cli;   // (the same)
     if (a->portrait_light_cli >= 0) a->settings.portrait_light = a->portrait_light_cli;
@@ -9339,7 +9381,10 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         case SDL_SCANCODE_F7: a->settings.game_camera = !a->settings.game_camera; settings_save(&a->settings); break;
         case SDL_SCANCODE_F5: if (!a->np) a->insp.paused = !a->insp.paused; break;
         case SDL_SCANCODE_F6: if (!a->np) { a->insp.paused = true; a->insp.step++; } break;
-        case SDL_SCANCODE_F11: a->settings.fullscreen = !a->settings.fullscreen; settings_save(&a->settings); break;
+        case SDL_SCANCODE_F11:
+            a->settings.window_mode = a->settings.window_mode == WINDOW_MODE_WINDOWED ? WINDOW_MODE_FULLSCREEN : WINDOW_MODE_WINDOWED;
+            settings_save(&a->settings);
+            break;
         case SDL_SCANCODE_F8: if (a->local || a->np) prclient_place(); break;   // every fighter to its mark (docs/PLAYTEST.md): the router tells both sides
         case SDL_SCANCODE_F9: prclient_mark(); break;   // a playtest marker (docs/PLAYTEST.md): the router numbers it
         default: break;

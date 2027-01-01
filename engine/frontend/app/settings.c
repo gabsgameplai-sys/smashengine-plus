@@ -11,6 +11,7 @@
 #include <string.h>
 
 const char *const kPacingNames[PACING_COUNT] = { "DISPLAY", "TIMER" };
+const char *const kWindowModeNames[WINDOW_MODE_COUNT] = { "WINDOWED", "FULLSCREEN", "BORDERLESS" };
 const char *const kKeyActionNames[KEY_BINDS] = { "STICK LEFT", "STICK RIGHT", "STICK DOWN", "STICK UP", "WALK", "A", "B", "JUMP (X)",
                                                  "SHIELD", "GRAB", "C LEFT", "C RIGHT", "C DOWN", "C UP", "START", "MOD X", "MOD Y" };
 const char *const kPadButtonNames[PAD_MAP_BUTTONS] = { "A", "B", "X", "Y", "Z", "L", "R", "START" };
@@ -61,6 +62,7 @@ LocalSettings settings_default(void)
     }
     s.walk_percent = 45;
     s.vsync = true;
+    s.window_mode = WINDOW_MODE_WINDOWED;
     s.interpolate = false;
     s.pacing = PACING_DISPLAY;
     s.gpu_sync = true;
@@ -103,7 +105,7 @@ typedef struct Field { const char *key; int kind; size_t off; } Field; // kind 0
 #define FI(k, m) { k, 0, offsetof(LocalSettings, m) }
 #define FB(k, m) { k, 1, offsetof(LocalSettings, m) }
 static const Field kFields[] = {
-    FB("vsync", vsync), FB("interpolate", interpolate), FB("hud", hud), FB("bloom", bloom), FB("night", night), FB("night_warned", night_warned), FB("theme_repeat", theme_repeat),FB("fullscreen", fullscreen), FB("debug_shapes", debug_shapes),
+    FB("vsync", vsync), FB("interpolate", interpolate), FB("hud", hud), FB("bloom", bloom), FB("night", night), FB("night_warned", night_warned), FB("theme_repeat", theme_repeat),FI("window_mode", window_mode), FB("debug_shapes", debug_shapes),
     FB("game_camera", game_camera), FB("stage_select_classic", sss_classic),
     FI("pacing", pacing), FB("gpu_sync", gpu_sync), FB("gc_direct", gc_direct), FB("padrouter", padrouter), FI("note_key", note_key), FI("version", version),
     FB("layer.stage", layers.stage), FB("layer.ledges", layers.ledges), FB("layer.points", layers.points),
@@ -132,6 +134,10 @@ static bool load_extra(LocalSettings *s, const char *key, const char *val)
     int a, b;
     char tail[8];
     if (ctlpos_load_kv(&s->names, key, val)) return true;
+    if (!strcmp(key, "fullscreen")) {   // (before version 13: the FULLSCREEN bool; 1 is WINDOW_MODE_FULLSCREEN)
+        s->window_mode = atoi(val) ? WINDOW_MODE_FULLSCREEN : WINDOW_MODE_WINDOWED;
+        return true;
+    }
     if (!strcmp(key, "walk_percent")) {   // (before version 8: read for the move into names)
         s->walk_percent = atoi(val);
         return true;
@@ -366,6 +372,7 @@ const char *settings_load(LocalSettings *s)
     if (s->q_prefetch < 0 || s->q_prefetch > 2) s->q_prefetch = 0;
     if (s->q_fps < 0 || s->q_fps > 3) s->q_fps = 0;
     if (s->ui_lang < 0 || s->ui_lang > 1) s->ui_lang = 0;   // 0 ENGLISH, 1 PORTUGUES BRASIL
+    if (s->window_mode < 0 || s->window_mode >= WINDOW_MODE_COUNT) s->window_mode = WINDOW_MODE_WINDOWED;
     if (s->perf_tier < -1 || s->perf_tier > 2) s->perf_tier = -1;
     for (int g = 0; g < PERF_GAMES; g++)
         if (s->perf_level[g] < -1 || s->perf_level[g] > 6) s->perf_level[g] = -1;

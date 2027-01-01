@@ -282,6 +282,9 @@ static const UiStr kUi[] = {
 
     // the settings rows (the settings page translates its own; these cover any direct use)
     { "FULLSCREEN", "TELA CHEIA" },
+    { "WINDOW MODE", "MODO DA JANELA" },
+    { "WINDOWED", "JANELA" },
+    { "BORDERLESS", "SEM BORDAS" },
     { "VSYNC", "SINCRONIZACAO VERTICAL" },
     { "FRAME PACING", "TEMPO DE FRAME" },
     { "GPU SYNC", "SINCRONIZACAO DE GPU" },

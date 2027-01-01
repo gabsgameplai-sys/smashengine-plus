@@ -1732,6 +1732,10 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # (a temporary settings folder; the session part skipped without SSB64's data; about 6 s)
       add_test(NAME tools_app_roomui COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_roomui.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_roomui PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+      # SETTINGS > INTERFACE > WINDOW MODE (app/overlay.c, settings.c, main.c): the row in INTERFACE only, its cycle and save,
+      # RESET TO DEFAULTS, the Portuguese strings, --fullscreen/--window-pos, and an older file's fullscreen bool (about 10 s)
+      add_test(NAME tools_app_window_mode COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_window_mode.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_window_mode PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
       # HOME's day and night buttons, the theme rotation under them and the first night's popup (app/daynight.h): the popup once,
       # the night-only theme listed only at night, the rotation's settings kept, a local SSB64 session taking the rotation from its
       # stream's frame (a temporary settings and themes folder; the session part skipped without SSB64's data; about 10 s)

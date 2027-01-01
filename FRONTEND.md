@@ -3888,7 +3888,7 @@ so the sims, the frontend library and the app agree.
   replay's own `REPLAY N/M` line (playtest.c, `--replay`) stays. The log says which at the start (`developer keys: on|off`).
   Test `app_devkeys` (this build), `app_devkeys_player` / `app_devkeys_player_env` (devkeys.c built as a player's build,
   without and with `SM_DEV_KEYS=1`).
-- **Everyone's keys:** F1 settings, F4 the hitbox display, F11 fullscreen. The playtest notes' push-to-talk follows
+- **Everyone's keys:** F1 settings, F4 the hitbox display, F11 toggles windowed and fullscreen (SETTINGS > INTERFACE > WINDOW MODE has WINDOWED, FULLSCREEN and BORDERLESS). The playtest notes' push-to-talk follows
   `SM_PLAYTEST_NOTES` (notes.h), not this gate.
 - **The package's data:** tools/package_exclude.py lists what the packages leave out of data/: unlisted themes (`unlisted = true`),
   CSS background presets no listed theme reaches, and developer files and test fixtures the app never loads.

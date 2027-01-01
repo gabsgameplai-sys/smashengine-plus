@@ -441,7 +441,7 @@ most two thirds of the width), the launcher on the rest, at the right. smdev pas
 
 | side | how it's placed |
 |---|---|
-| our app | `--window-pos X,Y --window WxH` (this run windowed even with FULLSCREEN set) |
+| our app | `--window-pos X,Y --window WxH` (this run windowed even with WINDOW MODE set to FULLSCREEN or BORDERLESS) |
 | Dolphin (Melee, Brawl) | its render window's saved geometry (`Config/Qt.ini` `[renderwidget] geometry`), RenderToMain off; `Dolphin.ini [Display] RenderWindow*` for the no-GUI build |
 | Cemu (Smash 4) | `settings.xml` `window_position` / `window_size`, not maximized, the GamePad window shut |
 | Eden (Ultimate) | `eden/window_state.ini` `[General] geometry`, single-window mode, not full screen |
