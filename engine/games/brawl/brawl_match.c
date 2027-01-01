@@ -44,6 +44,7 @@ typedef struct CommonSet {
 } CommonSet;
 static CommonSet s_cs;
 static CommonSet *const s_cur = &s_cs;
+static BrawlInject s_inj;
 static u64 s_source;
 
 int brawl_open(const char *iso_path, char *err, size_t errlen)
@@ -174,7 +175,7 @@ f32 brawl_item_swing_rate(const World *w, s32 iclass, s32 sclass)
 
 static const Script *translate(const BrawlMoveset *ms, DataAddr at, const char *name)
 {
-    BrawlScriptCtx ctx = { &s_arena, ms, &s_cur->c.ms, NULL, name, 0 };
+    BrawlScriptCtx ctx = { &s_arena, ms, &s_cur->c.ms, NULL, name, 0, &s_inj };
     return brawl_script_translate(&ctx, at, name, NULL);
 }
 
@@ -295,9 +296,7 @@ static void kirby_copy_articles(MatchAssets *a, BrawlChar *c, const BrawlFighter
     for (u32 t = 0; t < nk; t++) {
         const BrawlKcopy *k = &tab[t];
         if (!k->ported || (k->art[0] < 0 && k->art[1] < 0 && k->art[2] < 0) || k->kind == 0x19) continue;   // (the Olimar ability's Pikmin is Kirby's own: kirby_pikmin_articles)
-        const BrawlFighterFiles *df = NULL;
-        for (int i = 0; i < BRAWL_NFIGHTERS && !df; i++)
-            if (kBrawlFighters[i].kind == k->kind) df = &kBrawlFighters[i];
+        const BrawlFighterFiles *df = brawl_fighter_by_kind(k->kind);
         if (!df) continue;
         char path[256];
         snprintf(path, sizeof path, "fighter/%s/Fit%s.pac", df->dir, df->pac);
@@ -413,6 +412,7 @@ static void kirby_pikmin_articles(MatchAssets *a, BrawlChar *c, const BrawlFight
 static void common_set_free(void)
 {
     if (s_cs.have) brawl_common_free(&s_cs.c);
+    brawl_inject_free(&s_inj);
     s_cs.have = false;
 }
 
@@ -435,6 +435,9 @@ int brawl_match_begin(MatchAssets *a, char *err, size_t errlen)
     }
     free(pac);
     s_cur->have = true;
+    if (brawl_inject_load(s_disc, &s_arena, &s_cur->c.ms, &s_inj))
+        fprintf(stderr, "brawl: mod injects: %u files, %u writes (%u common, %u injected, %u skipped)\n",
+                s_inj.nfiles, s_inj.nwrites, s_inj.ncommon, s_inj.ninj, s_inj.nskip);
 
     // IC-Basic common block
     u8 ic[IC_WORDS * 4];
@@ -1026,7 +1029,7 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
     }
     sm_param_init();   // (SM_PARAM_CENSUS: the parameter recorder, sm_param.h)
     brawl_tune_register();   // (lab-mode commits and packs: brawl_tune.c; idempotent)
-    if (c->module_kind >= 0 && c->module_kind < SM_ARRAY_COUNT(kCharConst))
+    if (!ff->mod && c->module_kind >= 0 && c->module_kind < SM_ARRAY_COUNT(kCharConst))
         for (int i = 0; i < 14; i++) c->icc[i] = kCharConst[c->module_kind][i];
 
     // Skeleton (costume 00) and motions
@@ -1225,7 +1228,9 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
     return match_assets_add_char(a, &c->base);
 }
 
-const BrawlFs *brawl_fs(void) { return s_disc ? &s_fs : NULL; }
+static const BrawlFs *s_fs_borrowed;   // a tool's own filesystem (brawltool), when no match has opened one
+const BrawlFs *brawl_fs(void) { return s_disc ? &s_fs : s_fs_borrowed; }
+void brawl_fs_borrow(const BrawlFs *fs) { s_fs_borrowed = fs; }
 
 // --- MatchAssets serialization of a character (GameModule.char_save) -----------------
 // Everything brawl_match_add_char builds, in field order; handles are checked against the assets on

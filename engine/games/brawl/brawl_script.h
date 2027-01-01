@@ -49,6 +49,7 @@
 #pragma once
 #include <stdio.h>
 
+#include "brawl_inject.h"
 #include "brawl_moveset.h"
 #include "sm_script.h"
 
@@ -165,6 +166,7 @@ typedef struct BrawlScriptCtx {
     BrawlUnknownTally *tally;     // may be NULL
     const char *where;            // label for the tally ("fox sub 0x14 main")
     u32 tally_ops;                // also tally known events translated to these ops (bit = BRAWL_SOP_*)
+    const BrawlInject *mod;       // installed mod's injected Wii memory (NULL without one)
 } BrawlScriptCtx;
 
 // Translate the script at `entry` (arena address). 0 gives NULL. Never fails on bad data: it ends

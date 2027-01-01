@@ -697,6 +697,9 @@ static void collide(World *w, Entity *e)
         brawl_pshield_fix(w, e);
         return;
     }
+    // soSituationModuleImpl::update: the changed flag lasts through the frame the kind changed (and the next
+    // frame's act, until this update clears it), then a new ground contact may set it again
+    x->sit_changed = 0;
     brawl_flower_item_update(w, e);   // (before the map correction and the status changes: the item reads the pose as the move left it)
     brawl_env_update(w, e);
     x->mc_ground = e->situation == SM_GROUND;
@@ -996,6 +999,8 @@ static void fighter_init(World *w, Entity *e, CharId chr, s32 port, Vec3 pos, s3
     x->la_float[BRAWL_LA_GUARD_SHIELD] = brawl_ic_basic_f(w, e, 3233);
     x->la_float[4] = -1.0F;
     x->atk_mul_status = 1.0F;
+    x->power_mul = 1.0F;
+    x->nattr_ov = 0;
     x->la_float[1] = 1.0F;   // Fall_X_Accel_Mul (ftStatusUniqProcessFall::exitStatus puts it back to 1)
     x->combo_kind = x->combo_timer = x->combo_status = -1;
     x->cliff_line = x->cliff_hold = -1;

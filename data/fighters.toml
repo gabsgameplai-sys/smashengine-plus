@@ -397,6 +397,7 @@ name = "Lucina"
 echo_of = "marth"
 sm4sh = { kind = "lucina", status = "unverified", specials = "partial" }   # the same four specials as Marth (the recordings show no difference in her scripts or rows): tests/sm4sh/sp_lucina_*; her sword article is not simulated
 ultimate = { kind = "lucina", status = "unverified", specials = "approximate" }
+brawl = { kind = "lucina", status = "unverified" }   # Project REX mod fighter
 
 [fighter.dark_pit]
 name = "Dark Pit"
@@ -413,6 +414,7 @@ ultimate = { kind = "rosetta", status = "unverified", specials = "approximate" }
 name = "Wii Fit Trainer"
 sm4sh = { kind = "wiifit", status = "unverified", specials = "approximate" }   # approximate specials: all four (Deep Breathing traced, PB-S4-SPECIALS)
 ultimate = { kind = "wiifit", status = "unverified", specials = "approximate" }
+brawl = { kind = "wiifit", status = "unverified" }   # Project REX mod fighter
 
 [fighter.little_mac]
 name = "Little Mac"
@@ -492,6 +494,7 @@ ultimate = { kind = "inkling", status = "unverified", specials = "approximate" }
 [fighter.ridley]
 name = "Ridley"
 ultimate = { kind = "ridley", status = "unverified", specials = "approximate" }
+brawl = { kind = "ridley", status = "unverified" }   # Project REX mod fighter
 
 [fighter.simon]
 name = "Simon"
@@ -571,16 +574,19 @@ ultimate = { kind = "demon", status = "unverified", specials = "approximate" }
 [fighter.sora]
 name = "Sora"
 ultimate = { kind = "trail", status = "unverified", specials = "approximate" }
+brawl = { kind = "sora", status = "unverified" }   # Project REX mod fighter
 
 [fighter.dark_samus]
 name = "Dark Samus"
 echo_of = "samus"
 ultimate = { kind = "samusd", status = "unverified", specials = "approximate" }
+brawl = { kind = "darksamus", status = "unverified" }   # Project REX mod fighter
 
 [fighter.daisy]
 name = "Daisy"
 echo_of = "peach"
 ultimate = { kind = "daisy", status = "unverified", specials = "approximate" }
+brawl = { kind = "daisy", status = "unverified" }   # Project REX mod fighter
 
 [fighter.chrom]
 name = "Chrom"
@@ -675,3 +681,67 @@ name = "Fighting Mii Gunner"
 playable = false
 sm4sh = { kind = "miienemyg" }
 ultimate = { kind = "miienemyg" }
+
+# ---- Project REX: Smash REX + (the Brawl mod's added fighters) ------------------------------
+# Imported from the installed mod's sd.raw (brawl_modfs.c / brawl_fighters.h kBrawlModFighters).
+# They are offered only when the mod image is present and the fighter's moveset file exists;
+# Shredder is listed by the pack's ftKind table but no files ship in the released image.
+[fighter.waluigi]
+name = "Waluigi"
+brawl = { kind = "waluigi", status = "unverified" }
+
+[fighter.geno]
+name = "Geno"
+brawl = { kind = "geno", status = "unverified" }
+
+[fighter.waddle_dee]
+name = "Bandana Waddle Dee"
+brawl = { kind = "waddle", status = "unverified" }
+
+[fighter.shovel_knight]
+name = "Shovel Knight"
+brawl = { kind = "shovel", status = "unverified" }
+
+[fighter.master_chief]
+name = "Master Chief"
+brawl = { kind = "chief", status = "unverified" }
+
+[fighter.vectorman]
+name = "Vectorman"
+brawl = { kind = "vectorman", status = "unverified" }
+
+[fighter.sukapon]
+name = "Sukapon"
+brawl = { kind = "sukapon", status = "unverified" }
+
+[fighter.zeraora]
+name = "Zeraora"
+brawl = { kind = "zeraora", status = "unverified" }
+
+[fighter.alucard]
+name = "Alucard"
+brawl = { kind = "alucard", status = "unverified" }
+
+[fighter.deathborn]
+name = "Deathborn"
+brawl = { kind = "deathborn", status = "unverified" }
+
+[fighter.dragon_king]
+name = "Dragon King"
+brawl = { kind = "dragonking", status = "unverified" }
+
+[fighter.knuckles]
+name = "Knuckles"
+brawl = { kind = "knuckles", status = "unverified" }
+
+[fighter.tails]
+name = "Tails"
+brawl = { kind = "tails", status = "unverified" }
+
+[fighter.shadow]
+name = "Shadow"
+brawl = { kind = "shadow", status = "unverified" }
+
+[fighter.shredder]
+name = "Shredder"
+brawl = { kind = "shredder", status = "unverified" }   # absent from the released mod image; skipped until its files exist

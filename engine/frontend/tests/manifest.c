@@ -42,7 +42,7 @@ static int check(const Manifest *m, bool verbose)
     } while (0)
     for (int i = 0; i < SM_ARRAY_COUNT(kSSB64Kinds); i++) EXPECT_ONCE(MGAME_SSB64, kSSB64Kinds[i]);
     for (int i = 0; i < SM_ARRAY_COUNT(kMeleeFighters); i++) EXPECT_ONCE(MGAME_MELEE, kMeleeFighters[i].name);
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++) EXPECT_ONCE(MGAME_BRAWL, kBrawlFighters[i].name);
+    for (int i = 0; i < BRAWL_NTOTALFIGHTERS; i++) EXPECT_ONCE(MGAME_BRAWL, brawl_fighter_at(i)->name);
     for (int i = 0; i < SM4SH_NKINDS_V117; i++) EXPECT_ONCE(MGAME_SM4SH, kSm4shKindNamesV117[i]);
     for (int i = 0; i < ULT_NKINDS; i++) EXPECT_ONCE(MGAME_ULTIMATE, kUltKindNames[i]);
 #undef EXPECT_ONCE

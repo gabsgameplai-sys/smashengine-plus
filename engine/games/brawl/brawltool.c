@@ -1141,6 +1141,7 @@ static int cmd_scripts(Ctx *c, const char *only)
     u32 nscripts = 0;
     char where[96];
     BrawlScriptCtx ctx = { &c->arena, &cd.ms, &cd.ms, &tally, NULL, 0 };
+    if (getenv("SM_BRAWL_TALLY_ALL")) ctx.tally_ops = 0xFFFFFFFFu;   // census every event kind too (debug aid)
     if (!only) {
         for (u32 i = 0; i < cd.nactions; i++)
             for (int ex = 0; ex < 2; ex++) {
@@ -1156,9 +1157,10 @@ static int cmd_scripts(Ctx *c, const char *only)
         }
         printf("Fighter.pac: %u scripts\n", nscripts);
     }
-    for (int k = 0; k < BRAWL_NFIGHTERS; k++) {
-        const BrawlFighterFiles *ff = &kBrawlFighters[k];
+    for (int k = 0; k < BRAWL_NTOTALFIGHTERS; k++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(k);
         if (only && strcmp(only, ff->name)) continue;
+        if (ff->mod && !brawl_fighter_available(ff)) continue;
         c->arena.used = (u32)mark;
         BrawlFighterData f;
         if (!load_fighter(c, ff, &f)) continue;
@@ -1809,6 +1811,7 @@ int main(int argc, char **argv)
     c.disc = brawl_disc_open(argv[1], err, sizeof err);
     if (!c.disc) { fprintf(stderr, "brawltool: %s\n", err); return 1; }
     c.fs.disc = c.disc;
+    brawl_fs_borrow(&c.fs);   // brawl_fighter_available (mod fighters) reads this filesystem in tools
     data_arena_init(&c.arena, 512u << 20);
     const char *cmd = argv[2];
     int rc = 0;

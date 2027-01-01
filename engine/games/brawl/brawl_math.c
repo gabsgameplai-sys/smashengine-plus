@@ -434,6 +434,44 @@ f32 brawl_acosf(f32 x)
     return BRAWL_FIDX_TO_RAD(brawl_atan2_fidx(s <= 1.17549435e-38F ? 0.0F : sm_sqrtf(s), x));
 }
 
+f32 brawl_asinf(f32 x)
+{
+    if (x >= 1.0F) return 1.57079633F;
+    if (x <= -1.0F) return -1.57079633F;
+    f32 s = 1.0F - x * x;
+    return brawl_atan2_rad(x, s <= 1.17549435e-38F ? 0.0F : sm_sqrtf(s));
+}
+
+f32 brawl_powf(f32 base, f32 exp)
+{
+    if (exp == 0.0F) return 1.0F;
+    if (base == 0.0F) return exp > 0.0F ? 0.0F : 0.0F;
+    if (base == 1.0F) return 1.0F;
+    bool neg = base < 0.0F;
+    if (neg) {
+        s64 ie = (s64)(exp < 0.0F ? exp - 0.5F : exp + 0.5F);
+        if ((f32)ie != exp) return 0.0F;
+    }
+    double ax = neg ? -(double)base : (double)base;
+    int k = 0;
+    while (ax >= 1.4142135623730951) { ax *= 0.5; k++; }
+    while (ax < 0.7071067811865476) { ax *= 2.0; k--; }
+    double z = (ax - 1.0) / (ax + 1.0), z2 = z * z, sum = 0.0, t = z;
+    for (int i = 1; i < 40; i += 2) { sum += t / (double)i; t *= z2; }
+    double lnx = 2.0 * sum + (double)k * 0.6931471805599453;
+    double p = (double)exp * lnx;
+    double q = p / 0.6931471805599453;
+    s64 n = (s64)(q < 0.0 ? q - 0.5 : q + 0.5);
+    double r = p - (double)n * 0.6931471805599453, er = 1.0, term = 1.0;
+    for (int i = 1; i < 25; i++) { term *= r / (double)i; er += term; }
+    double res = er;
+    if (n > 1000) res = 1e30;
+    else if (n < -1000) res = 0.0;
+    else while (n > 0) { res *= 2.0; n--; }
+    if (neg && (((s64)exp) & 1)) res = -res;
+    return (f32)res;
+}
+
 // The game's libm sin and cos (MSL's, double precision, rounded to single by the caller: setupDamageStatusNormal 0x8076CBC8 turns the
 // launch angle with them; the NW4R table's linear interpolation is 7.5e-5 off at 40 degrees, which the probe's launch vectors show).
 // Range reduction by quarter turns, then the Taylor series in double: only adds and multiplies, so the result is the same everywhere.

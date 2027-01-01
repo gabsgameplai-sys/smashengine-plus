@@ -313,9 +313,7 @@ static MatchAssets *build_game(MatchAssets *a, const MatchKey *k, s32 game, Side
         }
         for (s32 i = 0; i < k->nchars && ok; i++) {
             if (k->games[i] != game) continue;
-            const char *name = NULL;
-            for (s32 f = 0; f < BRAWL_NFIGHTERS; f++)
-                if (kBrawlFighters[f].kind == k->kinds[i]) name = kBrawlFighters[f].name;
+            const char *name = brawl_fighter_kind_name(k->kinds[i]);
             ok = name && brawl_match_add_char(a, name) >= 0;
         }
         if (!ok) snprintf(err, errlen, "Brawl fighter kind not supported");

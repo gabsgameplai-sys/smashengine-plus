@@ -17,5 +17,8 @@ f32 brawl_atan2_rad(f32 y, f32 x);   // the libm atan2 in single precision (radi
 f32 brawl_rsqrtf(f32 v);
 // acosf by atan2 on the table (the game's is libm's); for x within [-1, 1]
 f32 brawl_acosf(f32 x);
+// asin / pow for Project+Ex's maths work commands (12 52 / 12 56); no libm
+f32 brawl_asinf(f32 x);
+f32 brawl_powf(f32 base, f32 exp);
 // The game's libm sin and cos of an angle in radians (not the NW4R table): the knockback's launch vector
 void brawl_sincos_rad(f32 rad, f32 *s, f32 *c);

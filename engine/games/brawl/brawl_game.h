@@ -43,6 +43,7 @@ void brawl_match_end(MatchAssets *a);
 // The open disc's file system (match setup and tools only), NULL before brawl_open.
 typedef struct BrawlFs BrawlFs;
 const BrawlFs *brawl_fs(void);
+void brawl_fs_borrow(const BrawlFs *fs);
 // MatchAssets serialization of a Brawl character (GameModule.char_save / char_free).
 void brawl_char_save(const MatchAssets *a, const CharData *c, SmWriter *wr);
 void brawl_char_free(CharData *c);
@@ -423,6 +424,14 @@ typedef struct BrawlLocalTerm {     // a term the current action's scripts creat
 #define BRAWL_THREAD_OTHER 7
 
 #define BRAWL_HNU_MAX 4             // unevenly scaled hurt parts kept per fighter (BrawlExt.hnu_part)
+// Project+Ex's fighter work hook (Memory.asm, the "LA Variables Expansion" hook at 0x80585540) gives each
+// fighter a flat 0x880-byte port block: LA-Basic at +0x000 (100 nominal ints), LA-Float at +0x190 (74),
+// LA-Bit at +0x2B8 (192 bits in 32-bit words). Its work-module pointers are indexed unchecked, so a script
+// indexing past a nominal size aliases whatever sits at that byte offset in the block (mods use the spare
+// bytes, e.g. LA-Basic 150 is LA-Float 50's bytes); the nominal arrays and la_mem are the same storage.
+#define BRAWL_LA_BLOCK 0x880
+#define BRAWL_LA_FLOAT_OFF 0x190
+#define BRAWL_LA_BIT_OFF 0x2B8
 typedef struct BrawlExt {
     // status (action)
     s32 status, prev_status;
@@ -455,10 +464,17 @@ typedef struct BrawlExt {
     Vec3 transn;                    // TransN translation at `frame` (model units)
     Vec3 transn_delta;              // this frame's TransN movement (root motion)
     f32 script_rate;                // 04 07 frame speed modifier
-    // threads: e->scripts[0] subaction main, [1] action entry, [2..] concurrent loops
-    u8 loop_id[SM_SCRIPT_THREADS_MAX];   // 0D 00 argument of each concurrent loop thread
-    u32 loop_body[SM_SCRIPT_THREADS_MAX];   // its body (word index), restarted every frame
+    // threads: e->scripts[0] subaction main, [1] action entry, [2..6] dynamic Brawl threads, [7] other
+    // A dynamic slot is a concurrent infinite loop (0D 00, type bit 4, restarted every frame) or a
+    // Project+Ex independent subroutine (0D 05, type bit 0x10, run by 0D 07): persistent across
+    // status changes and ignoring frame speed modifiers.
+    u8 loop_id[SM_SCRIPT_THREADS_MAX];   // the Brawl thread id (0D 00 / 0D 05 argument 0)
+    u32 loop_body[SM_SCRIPT_THREADS_MAX];   // its body (word index)
     ScriptId loop_script[SM_SCRIPT_THREADS_MAX];
+    u8 thr_kind[SM_SCRIPT_THREADS_MAX];   // 0 free, 1 concurrent loop, 2 independent subroutine
+    u8 thr_fresh[SM_SCRIPT_THREADS_MAX];  // independent thread started and not stepped yet
+    u8 thr_init;                          // thr_type initialised (default type 4: concurrent loop)
+    u16 thr_type[16];                     // 0D 07 Set Thread Type: per Brawl thread id bitmask
     // switch state per thread (00 10 Switch value)
     s32 switch_value[SM_SCRIPT_THREADS_MAX];
     u8 switch_done[SM_SCRIPT_THREADS_MAX];   // a case of the current switch has run: the next case ends it
@@ -474,10 +490,18 @@ typedef struct BrawlExt {
     u8 _pad0[2];
     u32 waited;                     // bit i: thread i waited since its last Loop Rest
     u16 mterm_pc[8][3];             // per thread: 1 + the pc of its pending 04 02/03 runs (0 = none; up to three: Snake's AppealWait asks for A, a count and the end; brawl_psa.c)
-    // work variables (ref: soWorkManageModuleImpl): LA = long-term, RA = per action
-    s32 la_int[72];
-    f32 la_float[32];
-    u32 la_bit[4];
+    // work variables (ref: soWorkManageModuleImpl): LA = long-term, RA = per action. Project+Ex's fighter hook gives a
+    // fighter LA-Basic 100, LA-Float 74 and LA-Bit 192 (0x190 / 0x128 / 0x18 bytes) at the front of the flat
+    // 0x880-byte block (la_mem); RA stays Brawl's sizes.
+    union {
+        struct {
+            s32 la_int[100];
+            f32 la_float[74];
+            u32 la_bit[6];
+            u8 _la_tail[BRAWL_LA_BLOCK - 0x2D0];
+        };
+        u8 la_mem[BRAWL_LA_BLOCK];
+    };
     s32 ra_int[24];
     f32 ra_float[20];
     u32 ra_bit[4];
@@ -615,6 +639,7 @@ typedef struct BrawlExt {
     Vec2 wall_n;
     u8 coll_reset;                  // the collision status was on a ledge: its next sweep starts from a point
     u8 ko_counted;                  // the stock rules counted this KO (GameModule.respawn / reviving)
+    u8 sit_changed;                 // Situation.isSituationChanged: the situation kind changed since the last fix position
     u8 landed;                      // this frame's map correction landed it: the transition check sees the
                                     // landing group as the frame began (claim
                                     // brawl.psa.landing-group)
@@ -793,9 +818,20 @@ typedef struct BrawlExt {
     // and the inverse of the bone matrix's linear part (Mat43 rows 0..2), which brawl_hurt_depth measures the contact in
     u8 hnu_part[BRAWL_HNU_MAX];
     f32 hnu_inv[BRAWL_HNU_MAX][9];
+    // Project+Ex: 06 16 Hitbox Damage Multiplier (soCollisionAttackModuleImpl +0x54: scales every attack's power;
+    // 1 = none, not reset by a status change) and 12 20..24 Attribute Range (runtime edits of the attribute
+    // floats, IC-Basic 3000..3116; the overrides persist until the fighter restarts)
+    f32 power_mul;
+    s16 attr_ov_idx[20];
+    f32 attr_ov_val[20];
+    u8 nattr_ov;
 } BrawlExt;
 
 _Static_assert(sizeof(BrawlExt) <= sizeof(((Entity *)0)->game_ext), "BrawlExt too big for Entity.game_ext");
+_Static_assert(offsetof(BrawlExt, la_float) == offsetof(BrawlExt, la_int) + BRAWL_LA_FLOAT_OFF, "BrawlExt LA-Float offset");
+_Static_assert(offsetof(BrawlExt, la_bit) == offsetof(BrawlExt, la_int) + BRAWL_LA_BIT_OFF, "BrawlExt LA-Bit offset");
+_Static_assert(offsetof(BrawlExt, la_mem) == offsetof(BrawlExt, la_int), "BrawlExt LA block");
+_Static_assert(offsetof(BrawlExt, ra_int) == offsetof(BrawlExt, la_int) + BRAWL_LA_BLOCK, "BrawlExt LA block end");
 static inline BrawlExt *brawl_ext(Entity *e) { return (BrawlExt *)e->game_ext; }
 static inline const BrawlExt *brawl_cext(const Entity *e) { return (const BrawlExt *)e->game_ext; }
 

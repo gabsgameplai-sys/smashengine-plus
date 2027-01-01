@@ -366,6 +366,16 @@ void brawl_psa_collision(World *w, Entity *e, u32 ev, const u32 *pr, u32 np)
                 }
         }
         break;
+    case 0x2D:   // Collisions 2D: soCollisionAttackModuleImpl::notifyEventAnimCmd clears m_isInflictStatus (0x94) and the current hit bit
+        brawl_ext(e)->inflict = 0;
+        brawl_ext(e)->inflict_status = 0;
+        break;
+    case 0x16:   // Hitbox Damage Multiplier: 06 16 (value): the attack module's power multiplier (+0x54; floats and float variables)
+        if (np >= 1) {
+            f32 v = pr[0] == 5 ? brawl_var_get_f(w, e, pr[1]) : pr[0] == 1 ? as_scalar(pr[1]) : (f32)(s32)pr[1];
+            brawl_ext(e)->power_mul = v;
+        }
+        break;
     default:
         if (sim_warn_once(w, BRAWL_WARN_EVENT | (ev >> 8))) fprintf(stderr, "brawl: event %08X (%s) not implemented\n", ev, brawl_event_name(ev));
         break;
@@ -390,6 +400,7 @@ void brawl_hit_spawn(World *w, Entity *e)
     }
     for (u32 i = 0; i < SM_HITBOXES; i++) hitbox_clear_records(&h->hb[i]);
     brawl_ext(e)->indirect = -1;
+    brawl_ext(e)->power_mul = 1.0F;
     brawl_ext(e)->catch_victim = brawl_ext(e)->captured_by = brawl_ext(e)->held_by = -1;
 }
 
@@ -1541,6 +1552,7 @@ f32 brawl_hit_stage_damage(World *w, Entity *atk, const Hitbox *h, bool push)
         dmg = (h->damage + add) * (brawl_cext(atk)->pow_mul * aura);
         if (push) brawl_stale_push(w, atk, h->move);
     }
+    if (atk->kind == SM_KIND_FIGHTER && brawl_cext(atk)->power_mul != 1.0F) dmg *= brawl_cext(atk)->power_mul;
     return dmg;
 }
 
@@ -1576,6 +1588,8 @@ static void on_hurt(World *w, Entity *atk, u32 hb, Entity *vic, u32 hurt)
     }
     // Attack.setPowerMul (the Pokemon's stamina: brawl_ft_poke.c), the fighter's own multiplier of all its power
     if (atk->kind == SM_KIND_FIGHTER && brawl_cext(atk)->atk_mul_fighter > 0.0F && brawl_cext(atk)->atk_mul_fighter != 1.0F) ev->damage *= brawl_cext(atk)->atk_mul_fighter;
+    // 06 16 Hitbox Damage Multiplier: the attack module's own power multiplier (P+Ex mods)
+    if (atk->kind == SM_KIND_FIGHTER && brawl_cext(atk)->power_mul != 1.0F) ev->damage *= brawl_cext(atk)->power_mul;
 }
 
 // Situation (the hitbox's ground / air flags) and the indirect owner (a Bump never hits the fighter

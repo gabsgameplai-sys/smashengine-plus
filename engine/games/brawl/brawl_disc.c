@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "brawl_modfs.h"
 #include "sm_be.h"
 #include "sm_cache.h"
 #include "sm_assets.h"   // SM_GAME_*
@@ -20,6 +21,7 @@ struct BrawlDisc {
     char id[7];
     int rev;
     u64 source;        // identity for import-cache keys (0: unreadable)
+    BrawlModFs *mod;   // an installed mod's SD overlay (Project REX), NULL without one
 };
 
 static FILE *open_ci(const char *root, const char *path);
@@ -90,6 +92,8 @@ static BrawlDisc *open_dir(const char *path, char *err, size_t errlen)
     snprintf(b, sizeof b, "%s/sys/main.dol", root);
     u64 fa = sm_cache_fingerprint_file(a), fb = sm_cache_fingerprint_file(b);
     d->source = fa && fb ? fa * 0x9E3779B97F4A7C15ull ^ fb : 0;
+    // The installed Brawl mod (if any): its pf/ tree is read over the disc for files the disc lacks.
+    d->mod = brawl_modfs_open_default();
     return d;
 }
 
@@ -140,6 +144,7 @@ BrawlDisc *brawl_disc_open(const char *path, char *err, size_t errlen)
 void brawl_disc_close(BrawlDisc *d)
 {
     if (!d) return;
+    brawl_modfs_close(d->mod);
     free(d->dir);
     free(d);
 }
@@ -151,11 +156,13 @@ int brawl_disc_revision(const BrawlDisc *d) { return d->rev; }
 s64 brawl_disc_file_size(BrawlDisc *d, const char *path)
 {
     FILE *f = dir_open(d, "files", path);
-    if (!f) return -1;
-    fseek(f, 0, SEEK_END);
-    long n = ftell(f);
-    fclose(f);
-    return n;
+    if (f) {
+        fseek(f, 0, SEEK_END);
+        long n = ftell(f);
+        fclose(f);
+        return n;
+    }
+    return d->mod ? brawl_modfs_file_size(d->mod, path) : -1;
 }
 
 // A read that found nothing: the folder itself gone (its drive unplugged, moved or deleted) is a loss (sm_gamefile.h), said once;
@@ -180,6 +187,7 @@ static void note_read(const BrawlDisc *d, bool ok)
 u8 *brawl_disc_read(BrawlDisc *d, const char *path, u32 *size)
 {
     u8 *b = slurp(dir_open(d, "files", path), size);
+    if (!b && d->mod) b = brawl_modfs_read(d->mod, path, size);
     note_read(d, b != NULL);
     return b;
 }
@@ -189,6 +197,12 @@ u8 *brawl_disc_read_dol(BrawlDisc *d, u32 *size)
     u8 *b = slurp(dir_open(d, "sys", "main.dol"), size);
     note_read(d, b != NULL);
     return b;
+}
+
+u32 brawl_disc_mod_list(BrawlDisc *d, const char *dir, BrawlModEntry *out, u32 max, u32 *total)
+{
+    if (total) *total = 0;
+    return d && d->mod ? brawl_modfs_list(d->mod, dir, out, max, total) : 0;
 }
 
 void brawl_disc_walk(BrawlDisc *d, void (*fn)(const char *path, u32 size, bool is_dir, void *user), void *user)

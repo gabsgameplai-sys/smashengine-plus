@@ -145,16 +145,16 @@ static bool ici_index(const char *n, u32 *i) { return ic_index(true, n, i); }
 static bool owner_name(u32 kind, char *out, size_t cap)
 {
     if (kind == SM_PARAM_COMMON) return snprintf(out, cap, "common"), true;
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if ((u32)kBrawlFighters[i].kind == kind) return snprintf(out, cap, "%s", kBrawlFighters[i].name), true;
+    const char *n = brawl_fighter_kind_name((int)kind);
+    if (n) return snprintf(out, cap, "%s", n), true;
     return false;
 }
 
 static bool owner_index(const char *text, u32 *kind)
 {
     if (!strcmp(text, "common")) return *kind = SM_PARAM_COMMON, true;
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if (!strcmp(kBrawlFighters[i].name, text)) return *kind = (u32)kBrawlFighters[i].kind, true;
+    const BrawlFighterFiles *ff = brawl_fighter_by_name(text);
+    if (ff) return *kind = (u32)ff->kind, true;
     return false;
 }
 

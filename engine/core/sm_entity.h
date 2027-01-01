@@ -206,5 +206,5 @@ struct Entity {
     Link link;           // owner and identity (articles); zero-owner fighters
     Article art;         // SM_KIND_ARTICLE: the shared projectile/article state (sm_article.h)
     Hits hit;            // hitboxes, hurtboxes, body and shield state, staleness (sm_hit.h)
-    u8 game_ext[6720];   // per-game, per-character extension block (§2.1); POD, no pointers (Ultimate's is the largest: its work-variable banks; 6592 -> 6656 when PB-U-VIS's visibility sets and PB-U-VILLAGER's xlu_carry met; 6720 when XGAME-HITS's star carried another game's inhaled fighter)
+    u8 game_ext[8192];   // per-game, per-character extension block (§2.1); POD, no pointers (Brawl's Project REX work: the flat 0x880-byte Project+Ex LA block; 6720 -> 8192 when Brawl's BrawlExt took its LA block behind the nominal arrays; the Ultimate work-variable banks and the other games' blocks fit in the same storage)
 };

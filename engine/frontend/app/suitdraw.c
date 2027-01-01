@@ -1685,9 +1685,7 @@ static SuitDrawn *sd_get_kind(s32 game, s32 kind, const char *name, s32 slot)
     case MGAME_SSB64: be = studio_ssb64_backend(), nm = ssb64_skin_name(kind); break;
     case MGAME_MELEE: be = studio_melee_backend(), nm = melee_skin_name(kind); break;
     case MGAME_BRAWL:
-        be = studio_brawl_backend(), nm = NULL;
-        for (int i = 0; i < BRAWL_NFIGHTERS && !nm; i++)
-            if (kBrawlFighters[i].kind == kind) nm = kBrawlFighters[i].name;
+        be = studio_brawl_backend(), nm = brawl_fighter_kind_name(kind);
         break;
     case MGAME_SM4SH: be = studio_sm4sh_backend(); break;
     case MGAME_ULTIMATE: be = studio_ult_backend(); break;

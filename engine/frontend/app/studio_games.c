@@ -137,8 +137,8 @@ static bool brawl_available(void) { return brawl_fs() != NULL; }
 static s32 brawl_fighters(char (*names)[32], s32 max)
 {
     s32 n = 0;
-    for (int i = 0; i < BRAWL_NFIGHTERS && n < max; i++) {
-        const BrawlFighterFiles *ff = &kBrawlFighters[i];
+    for (int i = 0; i < BRAWL_NTOTALFIGHTERS && n < max; i++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(i);
         if (ff->kind == BRAWL_KIND_NANA || !brawl_costume_count(ff->kind)) continue;
         snprintf(names[n++], 32, "%s", ff->name);
     }

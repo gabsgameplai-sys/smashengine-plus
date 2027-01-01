@@ -59,4 +59,7 @@ bool brawl_etc_open(const BrawlFs *fs, const BrawlFighterFiles *ff, BrawlArtFile
 // The same from costume 00's file (Fit<Pac>00.pac: its model-data child of that group and its animation children by index).
 bool brawl_art_files_open_costume(const BrawlFs *fs, const BrawlFighterFiles *ff, int group, BrawlArtFiles *out);
 void brawl_art_files_close(BrawlArtFiles *f);
+// A mod fighter (Project REX) is offered only when its moveset file (Fit<Pac>.pac) is actually present
+// in the mod's image; vanilla fighters are always present when the disc is.
+bool brawl_fighter_available(const BrawlFighterFiles *ff);
 

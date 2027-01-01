@@ -7,6 +7,8 @@
 #pragma once
 #include "sm_types.h"
 
+#include "brawl_modfs.h"
+
 typedef struct BrawlDisc BrawlDisc;
 
 // Open an extracted game folder (sys/boot.bin + sys/main.dol + files/, either that folder or the one holding
@@ -26,6 +28,8 @@ u8 *brawl_disc_read_dol(BrawlDisc *d, u32 *size);
 s64 brawl_disc_file_size(BrawlDisc *d, const char *path);
 // Iterate the FST: calls fn(path, size, is_dir, user) for every entry in depth-first order.
 void brawl_disc_walk(BrawlDisc *d, void (*fn)(const char *path, u32 size, bool is_dir, void *user), void *user);
+// List a directory in the installed mod's overlay (e.g. "injects"); 0 without a mod.
+u32 brawl_disc_mod_list(BrawlDisc *d, const char *dir, BrawlModEntry *out, u32 max, u32 *total);
 
 // A file source: the disc (the user's extracted game folder or image).
 typedef struct BrawlFs {

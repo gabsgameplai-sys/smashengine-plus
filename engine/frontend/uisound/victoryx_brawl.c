@@ -91,9 +91,7 @@ static u32 bop(void *user, f32 frame, const u32 *a, u32 n)
 s32 vic_collect_brawl(s32 kind, const char *fid, VicList *out, FILE *log)
 {
     (void)fid;
-    const BrawlFighterFiles *ff = NULL;
-    for (int i = 0; i < BRAWL_NFIGHTERS && !ff; i++)
-        if (kBrawlFighters[i].kind == kind) ff = &kBrawlFighters[i];
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
     const BrawlFs *fs = brawl_fs();
     if (!ff || !fs) return -1;
     char path[160];

@@ -164,6 +164,36 @@ static void bad(BrawlScriptDiag *d, DataAddr at, u32 ev)
     if (!d->first_bad_at) { d->first_bad_at = at; d->first_bad_event = ev; }
 }
 
+static const BrawlMoveset *block_owner(const BrawlScriptCtx *ctx, const BrawlMoveset *ms,
+                                       DataAddr addr, u32 bytes)
+{
+    if (ms && brawl_moveset_contains(ms, addr, bytes)) return ms;
+    if (ctx->common && ctx->common != ms && brawl_moveset_contains(ctx->common, addr, bytes))
+        return ctx->common;
+    if (ctx->mod && ctx->mod->have && &ctx->mod->inj_ms != ms &&
+        brawl_moveset_contains(&ctx->mod->inj_ms, addr, bytes))
+        return &ctx->mod->inj_ms;
+    return NULL;
+}
+
+// Resolve a script pointer or argument-block pointer stored in `raw` (an arena address, a raw
+// offset, or a Wii address in the patched common moveset / injected block).
+static bool resolve_addr(const BrawlScriptCtx *ctx, const BrawlMoveset *ms, u32 raw, u32 bytes,
+                         DataAddr *out, const BrawlMoveset **out_ms)
+{
+    if (!raw) return false;
+    const BrawlMoveset *o = block_owner(ctx, ms, raw, bytes);
+    if (o) { *out = raw; *out_ms = o; return true; }
+    if (ctx->mod && ctx->mod->have) {
+        DataAddr mapped;
+        const int reg = brawl_inject_lookup(ctx->mod, raw, bytes, &mapped);
+        if (reg == 1 && ctx->common) { *out = mapped; *out_ms = ctx->common; return true; }
+        if (reg == 2) { *out = mapped; *out_ms = &ctx->mod->inj_ms; return true; }
+    }
+    if (raw < ms->data_size) { *out = ms->data + raw; *out_ms = ms; return true; }
+    return false;
+}
+
 // A pointer argument: the script address it designates, and the archive it lives in.
 static bool resolve_ptr(Tx *t, const BrawlMoveset *ms, DataAddr value_word, u32 v, DataAddr *out,
                         const BrawlMoveset **out_ms)
@@ -177,7 +207,16 @@ static bool resolve_ptr(Tx *t, const BrawlMoveset *ms, DataAddr value_word, u32 
         *out_ms = t->ctx->common;
         return true;
     }
-    if (brawl_moveset_contains(ms, v, 8)) { *out = v; *out_ms = ms; return true; }
+    // An arena address into any loaded moveset (the mod's injected scripts point into the common
+    // moveset's relocated tables, and common scripts point into the injected block).
+    const BrawlMoveset *owner = block_owner(t->ctx, ms, v, 8);
+    if (owner) { *out = v; *out_ms = owner; return true; }
+    if (t->ctx->mod && t->ctx->mod->have) {
+        DataAddr mapped;
+        const int reg = brawl_inject_lookup(t->ctx->mod, v, 8, &mapped);
+        if (reg == 1 && t->ctx->common) { *out = mapped; *out_ms = t->ctx->common; return true; }
+        if (reg == 2) { *out = mapped; *out_ms = &t->ctx->mod->inj_ms; return true; }
+    }
     if (v && v < ms->data_size) { *out = ms->data + v; *out_ms = ms; return true; }   // unrelocated offset
     return false;
 }
@@ -205,7 +244,8 @@ static u32 game(Tx *t, const BrawlMoveset *ms, DataAddr pc, u32 op, u32 ev, cons
     put(&t->out, ev);
     u32 a2 = t->out.n;
     u32 src = BRAWL_NO_TARGET;   // (an op that never branches carries its event's source here; BRAWL_SRC_SLOT)
-    if (brawl_sop_has_src(op) && brawl_moveset_contains(ms, pc, 8) && (pc - ms->data) >> 3 <= BRAWL_SRC_SLOT)
+    const bool synth = t->ctx->mod && t->ctx->mod->have && ms == &t->ctx->mod->inj_ms;
+    if (!synth && brawl_sop_has_src(op) && brawl_moveset_contains(ms, pc, 8) && (pc - ms->data) >> 3 <= BRAWL_SRC_SLOT)
         src = (pc - ms->data) >> 3 | (ms == t->ctx->common ? BRAWL_SRC_COMMON : 0);
     put(&t->out, src);
     for (u32 i = 0; i < argc; i++) {
@@ -226,10 +266,17 @@ static u32 game(Tx *t, const BrawlMoveset *ms, DataAddr pc, u32 op, u32 ev, cons
             }
         } else if (op == BRAWL_SOP_THREAD && i == 1 && ((ev >> 16 & 0xFF) == 0x00 || (ev >> 16 & 0xFF) == 0x05)) {
             // a thread's body given as a plain value (a console-RAM address, a script that code patches inject):
-            // nothing to run here (Brawl's own files give a pointer)
-            if (v >= 0x80000000u) t->d->ram_refs++;
-            else { t->d->bad_ptrs++; bad(t->d, pc, ev); }
-            put(&t->out, BRAWL_NO_TARGET);
+            // translate it when it maps into the mod's injected/common memory
+            DataAddr tgt;
+            const BrawlMoveset *tms;
+            if (resolve_ptr(t, ms, args_at + 8 * i + 4, v, &tgt, &tms)) {
+                put(&t->out, 0);
+                want(t, t->out.n - 1, tgt, tms);
+            } else {
+                if (v >= 0x80000000u) t->d->ram_refs++;
+                else { t->d->bad_ptrs++; bad(t->d, pc, ev); }
+                put(&t->out, BRAWL_NO_TARGET);
+            }
         } else {
             put(&t->out, v);
         }
@@ -273,6 +320,7 @@ static void run(Tx *t, DataAddr pc, const BrawlMoveset *ms)
         const u8 *e = data_ptr(a, pc);
         u32 ev = be_u32(e);
         DataAddr args_at = be_u32(e + 4);
+        const u32 argc_ev = (ev >> 8) & 0xFF;
         if (ev == FADEF00D || ev == FADE0D8A) { d->fade++; pc += 8; continue; }
         if ((ev >> 16) == 0) {   // module 0 code 0 ends the script whatever the other bytes (brawllib_rs)
             // Loops / Ifs still open at the end: the script just stops there (seen in vanilla data).
@@ -290,12 +338,15 @@ static void run(Tx *t, DataAddr pc, const BrawlMoveset *ms)
         if (!brawl_event_known(ev, &argc_ok)) { d->unknown++; tally(t->ctx, ev); }
         else if (!argc_ok) { d->argc_mismatch++; tally(t->ctx, ev); }
         const u8 *args = NULL;
+        const BrawlMoveset *args_ms = ms;
         if (argc) {
-            if (!brawl_moveset_contains(ms, args_at, 8 * argc)) {
+            DataAddr mapped_args = args_at;
+            if (!resolve_addr(t->ctx, ms, args_at, 8 * argc, &mapped_args, &args_ms)) {
                 d->bad_args++;
                 bad(d, pc, ev);
                 argc = 0;   // decode it as an argument-less event
             } else {
+                args_at = mapped_args;
                 args = data_ptr(a, args_at);
                 for (u32 i = 0; i < argc; i++)
                     if ((u32)be_s32(args + 8 * i) > 6) { d->bad_args++; bad(d, pc, ev); break; }

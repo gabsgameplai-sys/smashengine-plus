@@ -6,6 +6,7 @@
 // Popo's files; her model is the second one in his costume files, brawl_model.c).
 // Wario-Man has his own moveset but uses Wario's animations.
 #pragma once
+#include <stdbool.h>
 
 typedef struct BrawlFighterFiles {
     const char *name;     // cache/brawl/fighters/<name>.json
@@ -14,6 +15,8 @@ typedef struct BrawlFighterFiles {
     const char *pac;      // Fit<pac>.pac
     const char *motion;   // animation archive (under fighter/<motion_dir or dir>/)
     const char *motion_dir;
+    bool mod;             // supplied by an installed Brawl mod (Project REX), not the disc
+    int menu_id;          // mod fighters: the pack's cosmetic (select art) id; vanilla: from brawl_model.c kMenuId
 } BrawlFighterFiles;
 
 static const BrawlFighterFiles kBrawlFighters[] = {
@@ -67,12 +70,79 @@ static const BrawlFighterFiles kBrawlFighters[] = {
 };
 #define BRAWL_NFIGHTERS ((int)(sizeof kBrawlFighters / sizeof kBrawlFighters[0]))
 
+// Project REX's added fighters (BrawlEx's ftKind table, its FighterConfig files under
+// /REX_/PF/BrawlEx/FighterConfig). They only exist when the mod's sd.raw is installed and the
+// moveset file Fit<Pac>.pac is found (brawl_fighter_available); Shredder is listed for its slot
+// but is absent from the released pack. File names match case-insensitively.
+static const BrawlFighterFiles kBrawlModFighters[] = {
+    { "waluigi",    0x28, "waluigi",    "Waluigi",    "FitWaluigiMotionEtc.pac",    0, true, 68 },
+    { "geno",       0x55, "geno",       "Geno",       "FitGenoMotionEtc.pac",       0, true, 72 },
+    { "waddle",     0x74, "waddle",     "Waddle",     "FitWaddleMotionEtc.pac",     0, true, 119 },
+    { "shovel",     0xB7, "shovel",     "Shovel",     "FitShovelMotion.pac",        0, true, 165 },
+    { "chief",      0xBF, "chief",      "Chief",      "FitChiefMotion.pac",         0, true, 168 },
+    { "vectorman",  0x7E, "vectorman",  "Vectorman",  "FitVectormanMotionEtc.pac",  0, true, 78 },
+    { "sukapon",    0x51, "sukapon",    "Sukapon",    "FitSukaponMotion.pac",       0, true, 76 },
+    { "zeraora",    0x72, "zeraora",    "Zeraora",    "FitZeraoraMotionEtc.pac",    0, true, 125 },
+    { "alucard",    0xAC, "alucard",    "Alucard",    "FitAlucardMotionEtc.pac",    0, true, 131 },
+    { "deathborn",  0x85, "deathborn",  "Deathborn",  "FitDeathbornMotionEtc.pac",  0, true, 82 },
+    { "dragonking", 0xCC, "dragonking", "DragonKing", "FitDragonKingMotionEtc.pac", 0, true, 178 },
+    { "ridley",     0x2A, "ridley",     "Ridley",     "FitRidleyMotionEtc.pac",     0, true, 122 },
+    { "lucina",     0x4B, "lucina",     "Lucina",     "FitLucinaMotionEtc.pac",     0, true, 75 },
+    { "sora",       0xA2, "sora",       "Sora",       "FitSoraMotionEtc.pac",       0, true, 160 },
+    { "wiifit",     0x7F, "wiifit",     "WiiFit",     "FitWiiFitMotionEtc.pac",     0, true, 88 },
+    { "knuckles",   0x2D, "knuckles",   "Knuckles",   "FitKnucklesMotion.pac",      0, true, 42 },
+    { "tails",      0x73, "tails",      "Tails",      "FitTailsMotionEtc.pac",      0, true, 94 },
+    { "shadow",     0x4D, "shadow",     "Shadow",     "FitShadowMotionEtc.pac",     0, true, 146 },
+    { "darksamus",  0x40, "darksamus",  "DarkSamus",  "FitDarkSamusMotionEtc.pac",  0, true, 107 },
+    { "daisy",      0x5E, "daisy",      "Daisy",      "FitDaisyMotion.pac",         0, true, 103 },
+    { "shredder",   0x93, "shredder",   "Shredder",   "FitShredderMotionEtc.pac",   0, true, -1 },
+};
+#define BRAWL_NMODFIGHTERS ((int)(sizeof kBrawlModFighters / sizeof kBrawlModFighters[0]))
+#define BRAWL_NTOTALFIGHTERS (BRAWL_NFIGHTERS + BRAWL_NMODFIGHTERS)
+
+static inline bool brawl_name_eq_ci(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++) {
+        const char x = *a >= 'A' && *a <= 'Z' ? (char)(*a + 32) : *a;
+        const char y = *b >= 'A' && *b <= 'Z' ? (char)(*b + 32) : *b;
+        if (x != y) return false;
+    }
+    return !*a && !*b;
+}
+
 static inline const BrawlFighterFiles *brawl_fighter_by_name(const char *name)
 {
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++) {
-        const char *a = kBrawlFighters[i].name, *b = name;
-        while (*a && (*a == *b || *a - 32 == *b)) a++, b++;
-        if (!*a && !*b) return &kBrawlFighters[i];
-    }
+    if (!name) return 0;
+    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
+        if (brawl_name_eq_ci(kBrawlFighters[i].name, name)) return &kBrawlFighters[i];
+    for (int i = 0; i < BRAWL_NMODFIGHTERS; i++)
+        if (brawl_name_eq_ci(kBrawlModFighters[i].name, name)) return &kBrawlModFighters[i];
     return 0;
+}
+
+static inline const BrawlFighterFiles *brawl_fighter_by_kind(int kind)
+{
+    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
+        if (kBrawlFighters[i].kind == kind) return &kBrawlFighters[i];
+    for (int i = 0; i < BRAWL_NMODFIGHTERS; i++)
+        if (kBrawlModFighters[i].kind == kind) return &kBrawlModFighters[i];
+    return 0;
+}
+
+static inline const BrawlFighterFiles *brawl_fighter_at(int i)
+{
+    return i >= 0 && i < BRAWL_NFIGHTERS ? &kBrawlFighters[i] : i >= BRAWL_NFIGHTERS && i < BRAWL_NTOTALFIGHTERS ? &kBrawlModFighters[i - BRAWL_NFIGHTERS] : 0;
+}
+
+static inline const char *brawl_fighter_kind_name(int kind)
+{
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    return ff ? ff->name : 0;
+}
+
+static inline const char *brawl_fighter_name_of_kind(int kind, bool *mod)
+{
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    if (mod) *mod = ff && ff->mod;
+    return ff ? ff->name : 0;
 }

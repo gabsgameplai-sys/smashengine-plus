@@ -38,9 +38,7 @@ static const BrawlFighterFiles *files_of(s32 kind)
 {
     if (kind >= BRAWL_KIND_COPY) return brawl_kcopy_files(kind);   // Kirby's copy resources (hats)
     if (kind == BRAWL_KIND_NANA) kind = 0x0F;   // Nana ships in Popo's files (brawl_fighters.h)
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if (kBrawlFighters[i].kind == kind) return &kBrawlFighters[i];
-    return NULL;
+    return brawl_fighter_by_kind(kind);
 }
 
 // A costume file's bytes (.pac, else .pcs), or NULL.
@@ -135,30 +133,32 @@ static void masq_load(void)
     free(dol);
 }
 
-// The costume files in number order (the fallback without the executable).
-static s32 costume_files(const BrawlFighterFiles *ff, s32 *files, s32 max)
+// The costume files in number order (the fallback without the executable). Mod fighters may hold over a
+// hundred files (their BrawlEx costume sets: 00..05, 20..25, 30..35 ...): scanned up to 99.
+#define BRAWL_COSTUME_MAX 64
+static s32 costume_files(const BrawlFighterFiles *ff, s32 *files, s32 max, s32 limit)
 {
     s32 n = 0;
-    for (s32 f = 0; f < 16 && n < max; f++)
+    for (s32 f = 0; f < limit && n < max; f++)
         if (costume_exists(ff, f)) files[n++] = f;
     return n;
 }
 
 // Each kind's list, kept once worked out (costume_exists opens up to 32 files a kind: on Windows, against an extracted folder on another
 // drive, the select screen's count of every fighter took seconds on the main thread). Kept per open game: another disc starts over.
-static struct { const void *disc; u64 source; bool known[0x30]; u8 n[0x30]; s8 file[0x30][16]; } s_cl;
+static struct { const void *disc; u64 source; bool known[0x100]; u8 n[0x100]; s8 file[0x100][BRAWL_COSTUME_MAX]; } s_cl;
 
 static s32 costume_list_scan(s32 kind, s32 *files);
 
 static s32 costume_list(s32 kind, s32 *files)
 {
     const BrawlFs *fs = brawl_fs();
-    if (!fs || !fs->disc || kind < 0 || kind >= 0x30) return costume_list_scan(kind, files);
+    if (!fs || !fs->disc || kind < 0 || kind >= 0x100) return costume_list_scan(kind, files);
     sm_lock(SM_GAME_BRAWL);
     const u64 src = brawl_fs_source(fs);
     if (s_cl.disc != (const void *)fs->disc || s_cl.source != src) memset(&s_cl, 0, sizeof s_cl), s_cl.disc = fs->disc, s_cl.source = src;
     if (!s_cl.known[kind]) {
-        s32 f[16];
+        s32 f[BRAWL_COSTUME_MAX];
         const s32 n = costume_list_scan(kind, f);
         s_cl.n[kind] = (u8)n;
         for (s32 i = 0; i < n; i++) s_cl.file[kind][i] = (s8)f[i];
@@ -174,6 +174,7 @@ static s32 costume_list_scan(s32 kind, s32 *files)
 {
     const BrawlFighterFiles *ff = files_of(kind);
     if (!ff) return 0;
+    if (ff->mod) return costume_files(ff, files, BRAWL_COSTUME_MAX, 100);
     masq_load();
     s32 ck = kind >= 0 && kind < 0x30 ? kCharKind[kind] : -1;
     if (s_masq.ok && ck >= 0 && s_masq.n[ck]) {
@@ -182,12 +183,12 @@ static s32 costume_list_scan(s32 kind, s32 *files)
             if (costume_exists(ff, s_masq.file[ck][j])) files[n++] = s_masq.file[ck][j];
         return n;
     }
-    return costume_files(ff, files, 16);
+    return costume_files(ff, files, BRAWL_COSTUME_MAX, 16);
 }
 
 s32 brawl_costume_file(s32 kind, s32 costume)
 {
-    s32 files[16];
+    s32 files[BRAWL_COSTUME_MAX];
     s32 n = costume_list(kind, files);
     return costume >= 0 && costume < n ? files[costume] : -1;
 }
@@ -200,7 +201,7 @@ s32 brawl_gw_colour(s32 kind, s32 costume)
 
 s32 brawl_costume_count(s32 kind)
 {
-    s32 files[16];
+    s32 files[BRAWL_COSTUME_MAX];
     return costume_list(kind, files);
 }
 
@@ -2477,7 +2478,8 @@ s32 brawl_menu_id(s32 kind)
 {
     for (size_t i = 0; i < sizeof kMenuId / sizeof kMenuId[0]; i++)
         if (kMenuId[i][0] == kind) return kMenuId[i][1];
-    return -1;
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    return ff && ff->mod ? ff->menu_id : -1;
 }
 
 static bool image_from_file(const char *path, const char *tex, RmImage *out)
@@ -2614,8 +2616,23 @@ bool brawl_css_icon_load(s32 kind, RmImage *out)
     s32 id = brawl_menu_id(kind);
     char tex[48];
     if (id < 0) return false;
+    const bool mod = brawl_fighter_by_kind(kind) && brawl_fighter_by_kind(kind)->mod;
     snprintf(tex, sizeof tex, "MenSelchrChrFace.%03d", (int)id + 1);
-    return image_from_file("menu2/sc_selcharacter_en.pac", tex, out);
+    if (!mod) return image_from_file("menu2/sc_selcharacter_en.pac", tex, out);
+    // (Project REX replaces the menus' texture archive with its own menu2/sc_selcharacter.pac, which holds the
+    // added fighters' icons next to the vanilla ones)
+    static const char *const kFiles[2] = { "menu2/sc_selcharacter.pac", "menu2/sc_selcharacter_en.pac" };
+    for (int f = 0; f < 2; f++) {
+        if (image_from_file(kFiles[f], tex, out)) return true;
+        char alt[48];
+        snprintf(alt, sizeof alt, "MenSelchrChrFace.%04d", (int)id + 1);
+        if (image_from_file(kFiles[f], alt, out)) return true;
+        snprintf(alt, sizeof alt, "MenSelchrChrFace.%03d", (int)id * 10 + 1);
+        if (image_from_file(kFiles[f], alt, out)) return true;
+        rm_image_free(out);
+        memset(out, 0, sizeof *out);
+    }
+    return false;
 }
 
 // The stage select's menu id of a stage by its disc name: the number of its MenSelmapPrevbase /
@@ -2655,8 +2672,19 @@ bool brawl_stock_icon_load(s32 kind, s32 costume, RmImage *out)
     s32 id = brawl_menu_id(kind);
     char tex[48];
     if (id < 0) return false;
+    const bool mod = brawl_fighter_by_kind(kind) && brawl_fighter_by_kind(kind)->mod;
     snprintf(tex, sizeof tex, "InfStc.%03d", (int)(id * 10 + costume + 1));
-    return image_from_file("menu2/sc_selcharacter_en.pac", tex, out);
+    if (!mod) return image_from_file("menu2/sc_selcharacter_en.pac", tex, out);
+    static const char *const kFiles[2] = { "menu2/sc_selcharacter.pac", "menu2/sc_selcharacter_en.pac" };
+    for (int f = 0; f < 2; f++) {
+        if (image_from_file(kFiles[f], tex, out)) return true;
+        char alt[48];
+        snprintf(alt, sizeof alt, "InfStc.%04d", (int)(id * 10 + costume));
+        if (image_from_file(kFiles[f], alt, out)) return true;
+        rm_image_free(out);
+        memset(out, 0, sizeof *out);
+    }
+    return false;
 }
 
 bool brawl_hud_face_load(s32 kind, s32 costume, RmImage *out)
@@ -2664,6 +2692,26 @@ bool brawl_hud_face_load(s32 kind, s32 costume, RmImage *out)
     s32 id = brawl_menu_id(kind);
     char path[128], tex[48];
     if (id < 0) return false;
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    if (ff && ff->mod) {
+        // (mod packs name the portraits in more than one way: the vanilla info/portrite/InfFace<id*10+c+1>.brres,
+        // a four-digit zero-padded number, and "<id><costume+1>"; the last two may carry a donor's texture name)
+        int n = id * 10 + (int)costume + 1;
+        snprintf(path, sizeof path, "info/portrite/InfFace%03d.brres", n);
+        snprintf(tex, sizeof tex, "InfFace.%03d", n);
+        if (image_from_file(path, tex, out)) return true;
+        snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", n);
+        snprintf(tex, sizeof tex, "InfFace.%04d", n);
+        if (image_from_file(path, tex, out)) return true;
+        snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", id * 10 + (int)costume);
+        snprintf(tex, sizeof tex, "InfFace.%04d", id * 10 + (int)costume);
+        if (image_from_file(path, tex, out)) return true;
+        snprintf(path, sizeof path, "info/portrite/InfFace%d%02d.brres", (int)id, (int)costume + 1);
+        snprintf(tex, sizeof tex, "InfFace%d%02d", (int)id, (int)costume + 1);
+        if (image_from_file(path, tex, out)) return true;
+        memset(out, 0, sizeof *out);
+        return false;
+    }
     snprintf(path, sizeof path, "info/portrite/InfFace%03d.brres", (int)(id * 10 + costume + 1));
     snprintf(tex, sizeof tex, "InfFace.%03d", (int)(id * 10 + costume + 1));
     return image_from_file(path, tex, out);

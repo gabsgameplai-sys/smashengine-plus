@@ -109,7 +109,7 @@ static const AuLabelMap kBrawlLabels = { "brawl", SM_GAME_BRAWL, brawl_label_gro
 
 #define MAX_INST 96
 #define MAX_STOPS 64
-#define MAX_KIND 0x40
+#define MAX_KIND 0x100
 #define BRSAR_PATH "sound/smashbros_sound.brsar"
 #define CACHE_VERSION 2   // (2: Nana's own voice lists)
 // Our mix level: NW4R's volumes are linear amplitudes up to full scale; this keeps a smash, its voice and
@@ -167,7 +167,7 @@ struct BrawlAudio {
     Snd **snd;
     u8 *snd_state;         // 0 not tried, 1 ok, 2 absent
     Lists lists[MAX_KIND];
-    s8 ent_kind[AU_MAX_ENTITIES];      // each entity's ftKind as its events said, -1 unknown
+    s16 ent_kind[AU_MAX_ENTITIES];     // each entity's ftKind as its events said, -1 unknown
     s32 ent_status[AU_MAX_ENTITIES];   // its status as its last event said
     s32 hit_se[32][4];                 // [hitbox sound type][level] -> sound id, -1 none
     Inst inst[MAX_INST];
@@ -350,9 +350,7 @@ static bool build_lists(void *user, SmWriter *out, char *err, size_t errlen)
 
 static const BrawlFighterFiles *fighter_files(s32 kind)
 {
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if (kBrawlFighters[i].kind == kind) return &kBrawlFighters[i];
-    return NULL;
+    return brawl_fighter_by_kind(kind);
 }
 
 static Lists *lists_load(BrawlAudio *ba, s32 kind)
@@ -702,7 +700,7 @@ static Inst *inst_new(BrawlAudio *ba)
 static void learn(BrawlAudio *ba, s32 entity, s32 kind, s32 status)
 {
     if (entity < 0 || entity >= AU_MAX_ENTITIES) return;
-    if (kind >= 0 && kind < MAX_KIND) ba->ent_kind[entity] = (s8)kind;
+    if (kind >= 0 && kind < MAX_KIND) ba->ent_kind[entity] = (s16)kind;
     if (status >= 0) ba->ent_status[entity] = status;
 }
 

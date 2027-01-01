@@ -1563,12 +1563,12 @@ static const char *const kUltMenuMotions[] = { "wait", "appeal_hi_r", "appeal_s_
 
 // --- the themes' recolour of the games labelled through skinbuild.h (FRONTEND §3.18) ---------------------
 
-// A vanilla Brawl fighter's cache name ("mario"), the key of its labels; NULL for another kind.
+// A vanilla Brawl fighter's cache name ("mario"), the key of its labels; NULL for another kind (the
+// mod fighters have no label taxonomy of their own: brawl_fighter_kind_name covers them for names).
 static const char *brawl_kind_name(s32 kind)
 {
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if (kBrawlFighters[i].kind == kind) return kBrawlFighters[i].name;
-    return NULL;
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    return ff && !ff->mod ? ff->name : NULL;
 }
 
 // The skin's region maps and flat draws onto the uploaded model (the CPU copies of the maps go).

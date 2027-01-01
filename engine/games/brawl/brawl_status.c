@@ -1507,6 +1507,7 @@ void brawl_set_situation(World *w, Entity *e, Situation s)
     BrawlExt *x = brawl_ext(e);
     if (e->situation == s) return;
     e->situation = s;
+    x->sit_changed = 1;   // soSituationModuleImpl::setKind + isSituationChanged (requirement 0x1B)
     brawl_special_situation(w, e, s);
     // ref: Fighter::notifyEventChangeSituation (0x8083C6E4): any situation but the air ends a Paralyzer's paralysis (LA-Bit 17: brawl_hit.c;
     // claim brawl.zss.paralyze-again)

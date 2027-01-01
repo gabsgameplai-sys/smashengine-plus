@@ -220,9 +220,7 @@ struct BrawlVfx {
 
 static const BrawlFighterFiles *files_of_kind(s32 kind)
 {
-    for (u32 i = 0; i < sizeof kBrawlFighters / sizeof kBrawlFighters[0]; i++)
-        if (kBrawlFighters[i].kind == kind) return &kBrawlFighters[i];
-    return NULL;
+    return brawl_fighter_by_kind(kind);
 }
 
 // The three effect resources of an effect ARC (EFLS, REFF, REFT: type 1 index 0 / 1 / 2); the ARC stays for its models.

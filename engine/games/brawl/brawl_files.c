@@ -121,7 +121,28 @@ bool brawl_fighter_skeleton(const BrawlFs *fs, const BrawlFighterFiles *ff, Braw
     return false;
 }
 
-// The Etc ARC: Fit<Name>MotionEtc.pac's child named Fit<Pac>Etc (the files of every article), or Fit<Pac>Etc.pac.
+static bool name_is_etc(const char *s)
+{
+    size_t n = strlen(s);
+    return n >= 3 && (s[n - 3] == 'E' || s[n - 3] == 'e') && (s[n - 2] == 't' || s[n - 2] == 'T') && (s[n - 1] == 'c' || s[n - 1] == 'C');
+}
+
+const BrawlFs *brawl_fs(void);
+
+bool brawl_fighter_available(const BrawlFighterFiles *ff)
+{
+    if (!ff) return false;
+    if (!ff->mod) return true;
+    const BrawlFs *fs = brawl_fs();
+    if (!fs) return false;
+    char path[160];
+    snprintf(path, sizeof path, "fighter/%s/Fit%s.pac", ff->dir, ff->pac);
+    return brawl_fs_exists(fs, path);
+}
+
+// The Etc ARC: Fit<Name>MotionEtc.pac's child named Fit<Pac>Etc (the files of every article), or the
+// standalone Fit<Pac>Etc.pac / Fit<Pac>Etc00.pac (mod packs split the Etc half per costume, and the
+// file's internal ARC name may still be the base character's).
 static bool etc_open(const BrawlFs *fs, const BrawlFighterFiles *ff, BrawlArtFiles *o)
 {
     const char *dir = ff->motion_dir ? ff->motion_dir : ff->dir;
@@ -132,26 +153,38 @@ static bool etc_open(const BrawlFs *fs, const BrawlFighterFiles *ff, BrawlArtFil
     if (o->file && brawl_arc_parse(o->file, n, &o->outer)) {
         char want[64];
         snprintf(want, sizeof want, "Fit%sEtc", ff->pac);
-        for (u32 i = 0; i < o->outer.nchildren; i++) {
-            u32 sz;
-            u8 *owned;
-            const u8 *b = brawl_arc_child_bytes(&o->outer, i, &sz, &owned);
-            if (b && !memcmp(b, "ARC", 4) && brawl_arc_parse(b, sz, &o->etc)) {
-                if (!strcmp(o->etc.name, want)) {
-                    o->etc_owned = owned;
-                    return true;
+        // First the exact name (the vanilla layout), then any nested ARC whose name is an Etc archive.
+        for (int pass = 0; pass < 2; pass++) {
+            for (u32 i = 0; i < o->outer.nchildren; i++) {
+                u32 sz;
+                u8 *owned;
+                const u8 *b = brawl_arc_child_bytes(&o->outer, i, &sz, &owned);
+                if (b && !memcmp(b, "ARC", 4) && brawl_arc_parse(b, sz, &o->etc)) {
+                    bool ok = pass == 0 ? !strcmp(o->etc.name, want) : name_is_etc(o->etc.name);
+                    if (ok) {
+                        o->etc_owned = owned;
+                        return true;
+                    }
+                    brawl_arc_free(&o->etc);
                 }
-                brawl_arc_free(&o->etc);
+                free(owned);
             }
-            free(owned);
         }
     }
     brawl_arc_free(&o->outer);
     free(o->file);
     o->file = NULL;
-    snprintf(path, sizeof path, "fighter/%s/Fit%sEtc.pac", dir, ff->pac);
-    o->file = brawl_fs_read(fs, path, &n);
-    return o->file && brawl_arc_parse(o->file, n, &o->etc);
+    static const char *const kEtc[2] = { "Fit%sEtc.pac", "Fit%sEtc00.pac" };
+    for (int k = 0; k < 2; k++) {
+        snprintf(path, sizeof path, "fighter/%s/", dir);
+        size_t at = strlen(path);
+        snprintf(path + at, sizeof path - at, kEtc[k], ff->pac);
+        o->file = brawl_fs_read(fs, path, &n);
+        if (o->file && brawl_arc_parse(o->file, n, &o->etc)) return true;
+        free(o->file);
+        o->file = NULL;
+    }
+    return false;
 }
 
 bool brawl_etc_open(const BrawlFs *fs, const BrawlFighterFiles *ff, BrawlArtFiles *o)

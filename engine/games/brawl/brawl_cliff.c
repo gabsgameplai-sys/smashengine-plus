@@ -736,7 +736,9 @@ static void onstart_reset_work(BrawlExt *x)
     for (int i = 57; i < SM_ARRAY_COUNT(x->la_int); i++) x->la_int[i] = 0;
     for (int i = 5; i < SM_ARRAY_COUNT(x->la_float); i++) x->la_float[i] = 0.0F;
     x->la_bit[1] &= 0x00FFFFFFu;
-    x->la_bit[2] = x->la_bit[3] = 0;
+    for (int i = 2; i < SM_ARRAY_COUNT(x->la_bit); i++) x->la_bit[i] = 0;
+    x->nattr_ov = 0;   // P+Ex attribute range edits belong to the fighter, not the rebirth
+    x->power_mul = 1.0F;
     brawl_poke_start(x);   // (a Pokemon's stamina comes back into its LA-Floats, brawl_ft_poke.c)
 }
 

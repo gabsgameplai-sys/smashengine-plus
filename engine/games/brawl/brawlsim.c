@@ -956,9 +956,7 @@ int main(int argc, char **argv)
             SmBodySpec b[2];
             u32 nb = s_solo[port] ? 0 : brawl_bodies(brawl_kind_from_name(s_name[port]), b, 2);
             for (u32 k = 0; k < nb; k++) {
-                const char *nm = NULL;
-                for (int fi = 0; fi < BRAWL_NFIGHTERS; fi++)
-                    if (kBrawlFighters[fi].kind == b[k].kind) nm = kBrawlFighters[fi].name;
+                const char *nm = brawl_fighter_kind_name(b[k].kind);
                 s32 bid = nm ? brawl_match_add_char(assets, nm) : -1;
                 if (bid < 0) die("a fighter's other form could not be loaded");
                 s_body_chr[port][k] = bid;

@@ -33,6 +33,7 @@
 
 #include "bot.h"
 #include "brawl_damage.h"
+#include "brawl_files.h"
 #include "brawl_fighters.h"
 #include "brawl_game.h"
 #include "fsession.h"
@@ -264,8 +265,11 @@ static int roster_sweep(void)
     printf("%-15s %-10s %6s %5s %4s %4s %4s %4s %4s %4s %4s %4s %4s %5s %4s %s\n", "fighter", "status", "build", "moved", "air", "stat",
            "hit", "took", "grab", "thrw", "shld", "KO", "stuck", "resim", "fin",
            "unimplemented events/reqs/statuses/other; the statuses");
-    for (s32 i = 0; i < BRAWL_NFIGHTERS; i++) {
-        const BrawlFighterFiles *ff = &kBrawlFighters[i];
+    for (s32 i = 0; i < BRAWL_NTOTALFIGHTERS; i++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(i);
+        if (ff->mod && !brawl_fighter_available(ff)) continue;
+        const char *only = getenv("SM_BRAWL_ONLY");
+        if (only && *only && !brawl_name_eq_ci(only, ff->name)) continue;
         s32 fi = manifest_find_kind(&s_manifest, MGAME_BRAWL, ff->name);
         if (fi < 0 || !s_manifest.f[fi].playable) continue;
         n++;

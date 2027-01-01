@@ -16,6 +16,7 @@
 #include "brawl_damage.h"
 #include "brawl_env.h"
 #include "brawl_fxevent.h"
+#include "brawl_fighters.h"
 #include "brawl_hit.h"
 #include "brawl_kcopy.h"
 #include "brawl_kirby_copy.h"
@@ -44,62 +45,127 @@ static bool warn_var(World *w, u32 var)
     return false;
 }
 
+// Project+Ex's "Bit Variables Beyond 255 and Negative Offset Variables" hook decodes every work index as a
+// 23-bit sign-magnitude number: bit 23 is the sign, the low 23 bits the magnitude. Bit variables keep the
+// sign on the word index only; the bit within the word is the raw low five bits (so negative bit offsets
+// are sign | (word_magnitude << 5) | bit). The work module indexes its arrays unchecked, and our LA block
+// is flat (brawl_game.h BRAWL_LA_BLOCK), so in-block accesses alias the adjacent work types/spare bytes.
+static s32 work_index(u32 var)
+{
+    s32 mag = (s32)(var & 0x7FFFFFu);
+    return (var & 0x800000u) ? -mag : mag;
+}
+
+static s32 work_bit_word(u32 var)
+{
+    s32 w = (s32)((var & 0x7FFFFFu) >> 5);
+    return (var & 0x800000u) ? -w : w;
+}
+
+static bool la_read_u32(World *w, u32 var, const BrawlExt *x, s64 off, u32 *out)
+{
+    if (off < 0 || off > BRAWL_LA_BLOCK - 4) return warn_var(w, var);
+    memcpy(out, x->la_mem + off, 4);
+    return true;
+}
+
+static bool la_write_u32(World *w, u32 var, BrawlExt *x, s64 off, u32 v)
+{
+    if (off < 0 || off > BRAWL_LA_BLOCK - 4) { warn_var(w, var); return false; }
+    memcpy(x->la_mem + off, &v, 4);
+    return true;
+}
+
 s32 brawl_var_get_i(World *w, Entity *e, u32 var)
 {
     BrawlExt *x = brawl_ext(e);
-    u32 mem = var >> 28, type = (var >> 24) & 0xF, idx = var & 0xFFFFFF;
-    if (mem == 0) return type == 1 ? (s32)brawl_ic_basic_f(w, e, (s32)idx) : brawl_ic_basic_i(w, e, (s32)idx);
-    if (type == 2) {
-        const u32 *bits = mem == 1 ? x->la_bit : x->ra_bit;
-        u32 n = mem == 1 ? SM_ARRAY_COUNT(x->la_bit) * 32 : SM_ARRAY_COUNT(x->ra_bit) * 32;
-        if (idx >= n) return warn_var(w, var);
-        return (bits[idx / 32] >> (idx % 32)) & 1;
-    }
+    u32 mem = var >> 28, type = (var >> 24) & 0xF, raw_idx = var & 0xFFFFFF;
+    s32 idx = work_index(var);
+    if (mem == 0) return type == 1 ? (s32)brawl_ic_basic_f(w, e, (s32)raw_idx) : brawl_ic_basic_i(w, e, (s32)raw_idx);
     if (type == 1) return (s32)brawl_var_get_f(w, e, var);
-    if (mem == 1 && idx < SM_ARRAY_COUNT(x->la_int)) return x->la_int[idx];
-    if (mem == 2 && idx < SM_ARRAY_COUNT(x->ra_int)) return x->ra_int[idx];
+    if (mem == 1) {
+        u32 v = 0;
+        if (type == 2) {
+            s64 off = (s64)BRAWL_LA_BIT_OFF + (s64)work_bit_word(var) * 4;
+            if (!la_read_u32(w, var, x, off, &v)) return 0;
+            return (s32)((v >> (var & 31)) & 1);
+        }
+        if (!la_read_u32(w, var, x, (s64)idx * 4, &v)) return 0;
+        return (s32)v;
+    }
+    if (type == 2) {
+        s32 word = work_bit_word(var);
+        if (word < 0 || word >= (s32)SM_ARRAY_COUNT(x->ra_bit)) return warn_var(w, var);
+        return (x->ra_bit[word] >> (var & 31)) & 1;
+    }
+    if (mem == 2 && idx >= 0 && idx < (s32)SM_ARRAY_COUNT(x->ra_int)) return x->ra_int[idx];
     return warn_var(w, var);
 }
 
 f32 brawl_var_get_f(World *w, Entity *e, u32 var)
 {
     BrawlExt *x = brawl_ext(e);
-    u32 mem = var >> 28, type = (var >> 24) & 0xF, idx = var & 0xFFFFFF;
+    u32 mem = var >> 28, type = (var >> 24) & 0xF, raw_idx = var & 0xFFFFFF;
+    s32 idx = work_index(var);
     // IC-Basic: the index says whether it is a float or an int, whatever the type bits
-    if (mem == 0) return brawl_ic_basic_f(w, e, (s32)idx);
+    if (mem == 0) return brawl_ic_basic_f(w, e, (s32)raw_idx);
     if (type != 1) return (f32)brawl_var_get_i(w, e, var);
-    if (mem == 1 && idx < SM_ARRAY_COUNT(x->la_float)) return x->la_float[idx];
-    if (mem == 2 && idx < SM_ARRAY_COUNT(x->ra_float)) return x->ra_float[idx];
+    if (mem == 1) {
+        u32 bits;
+        f32 v;
+        if (!la_read_u32(w, var, x, (s64)BRAWL_LA_FLOAT_OFF + (s64)idx * 4, &bits)) return 0.0F;
+        memcpy(&v, &bits, 4);
+        return v;
+    }
+    if (mem == 2 && idx >= 0 && idx < (s32)SM_ARRAY_COUNT(x->ra_float)) return x->ra_float[idx];
     return (f32)warn_var(w, var);
 }
 
 void brawl_var_set_i(World *w, Entity *e, u32 var, s32 v)
 {
     BrawlExt *x = brawl_ext(e);
-    u32 mem = var >> 28, type = (var >> 24) & 0xF, idx = var & 0xFFFFFF;
+    u32 mem = var >> 28, type = (var >> 24) & 0xF;
+    s32 idx = work_index(var);
     if (mem == 0) return;   // IC-Basic is read-only
-    if (type == 2) {
-        u32 *bits = mem == 1 ? x->la_bit : x->ra_bit;
-        u32 n = mem == 1 ? SM_ARRAY_COUNT(x->la_bit) * 32 : SM_ARRAY_COUNT(x->ra_bit) * 32;
-        if (idx >= n) { warn_var(w, var); return; }
-        if (v) bits[idx / 32] |= 1u << (idx % 32);
-        else bits[idx / 32] &= ~(1u << (idx % 32));
+    if (type == 1) { brawl_var_set_f(w, e, var, (f32)v); return; }
+    if (mem == 1) {
+        if (type == 2) {
+            s64 off = (s64)BRAWL_LA_BIT_OFF + (s64)work_bit_word(var) * 4;
+            u32 bits;
+            if (!la_read_u32(w, var, x, off, &bits)) return;
+            if (v) bits |= 1u << (var & 31);
+            else bits &= ~(1u << (var & 31));
+            la_write_u32(w, var, x, off, bits);
+            return;
+        }
+        la_write_u32(w, var, x, (s64)idx * 4, (u32)v);
         return;
     }
-    if (type == 1) { brawl_var_set_f(w, e, var, (f32)v); return; }
-    if (mem == 1 && idx < SM_ARRAY_COUNT(x->la_int)) x->la_int[idx] = v;
-    else if (mem == 2 && idx < SM_ARRAY_COUNT(x->ra_int)) x->ra_int[idx] = v;
+    if (type == 2) {
+        s32 word = work_bit_word(var);
+        if (word < 0 || word >= (s32)SM_ARRAY_COUNT(x->ra_bit)) { warn_var(w, var); return; }
+        if (v) x->ra_bit[word] |= 1u << (var & 31);
+        else x->ra_bit[word] &= ~(1u << (var & 31));
+        return;
+    }
+    if (mem == 2 && idx >= 0 && idx < (s32)SM_ARRAY_COUNT(x->ra_int)) x->ra_int[idx] = v;
     else warn_var(w, var);
 }
 
 void brawl_var_set_f(World *w, Entity *e, u32 var, f32 v)
 {
     BrawlExt *x = brawl_ext(e);
-    u32 mem = var >> 28, type = (var >> 24) & 0xF, idx = var & 0xFFFFFF;
+    u32 mem = var >> 28, type = (var >> 24) & 0xF;
+    s32 idx = work_index(var);
     if (mem == 0) return;
     if (type != 1) { brawl_var_set_i(w, e, var, (s32)v); return; }
-    if (mem == 1 && idx < SM_ARRAY_COUNT(x->la_float)) x->la_float[idx] = v;
-    else if (mem == 2 && idx < SM_ARRAY_COUNT(x->ra_float)) x->ra_float[idx] = v;
+    if (mem == 1) {
+        u32 bits;
+        memcpy(&bits, &v, 4);
+        la_write_u32(w, var, x, (s64)BRAWL_LA_FLOAT_OFF + (s64)idx * 4, bits);
+        return;
+    }
+    if (mem == 2 && idx >= 0 && idx < (s32)SM_ARRAY_COUNT(x->ra_float)) x->ra_float[idx] = v;
     else warn_var(w, var);
 }
 
@@ -219,6 +285,8 @@ static f32 ic_basic_f_raw(World *w, Entity *e, s32 ic)
     if (ic >= 3000 && ic < 3117) {
         const BrawlChar *c = brawl_char(w, e);
         s32 k = ic - 3000;
+        for (s32 i = 0; i < x->nattr_ov; i++)
+            if (x->attr_ov_idx[i] == k) return x->attr_ov_val[i];   // P+Ex 12 20..24: an edited attribute float
         f32 v = k < SM_ARRAY_COUNT(c->icf) ? c->icf[k] : 0.0F;
         return brawl_tune_active(w) ? brawl_tune_f(w, (u32)c->base.kind & 0xFFFF, ic, v) : v;   // (a lab-mode commit or pack value: brawl_tune.c)
     }
@@ -387,6 +455,42 @@ static bool req_eval(World *w, Entity *e, u32 id, const Pair *a, u32 n)
     // last collision update; Luigi's Green Missile ends on it (SpecialS: Change Action Status 10147 -> SpecialSEnd)
     case 0x0B: return x->inflict != 0;
     case 0x3D: return x->inflict_status != 0;   // Attack.isInflictStatus: a hit has landed since this status began (Link's jab goes on to its second hit)
+    // Is in Hitlag (soStopModuleImpl::isStop; 0x8078333C): the stop module's hit stop is active. The probe's hitlag hides a
+    // Cape hit's and an article hit's stop (cape_hide / hl_hide: brawl_hit.c, brawl_article.c)
+    case 0x14: return e->fighter.hitlag > 0 && !x->cape_hide && !x->hl_hide;
+    // Change in Air/Ground State (soSituationModuleImpl::isSituationChanged; 0x80783B3C)
+    case 0x1B: return x->sit_changed != 0;
+    // Is in Water (soAreaModuleImpl::getEnviromentElementChecker + getWaterAreaId; 0x80784198): the engine has no water areas
+    case 0x2A: return false;
+    // Is Being Thrown by Someone (1)/(2) (soCaptureModuleImpl 0x80784860; soLinkModuleImpl::isModelConstraint 0x807848AC):
+    // held or thrown by another fighter (the capture/link between the two)
+    case 0x37: case 0x38: return x->captured_by >= 0;
+    // an area instance exists (soAreaModuleImpl::isExistAreaInstance 0x807841C4): no area instances are modelled
+    case 0x48: return false;
+    // Project+Ex Custom Requirements v1.3 (hook 0x807854B0 on soGeneralTermDisideModuleImpl::checkEstablishSub, RSBE01.TXT):
+    // SDI Input (4D), Any Shield Input (4E-4F), Any Taunt Input (50-51).
+    case 0x4D: {   // SDI Input: not both sticks flicked these last 2 frames, and |stick| past IC 3173
+        f32 k;
+        if (p->flick_nr[0] >= 2 && p->flick_nr[1] >= 2) return false;
+        k = brawl_ic_basic_f(w, e, 3173);
+        return p->stick[0] * p->stick[0] + p->stick[1] * p->stick[1] >= k * k;
+    }
+    case 0x4E:     // Any Shield Input: shield pressed this frame, or LA-Basic 77 == 1
+        return ((p->button & ~p->button_prev) & 0x8u) != 0 || x->la_int[77] == 1;
+    case 0x4F:     // Any Shield Held: shield held, or LA-Basic 77 >= 1
+        return (p->button & 0x8u) != 0 || x->la_int[77] >= 1;
+    case 0x50:     // Any Taunt Press: a D-pad button (up/side/down) pressed this frame
+        return ((p->button & ~p->button_prev) & 0x1C00u) != 0;
+    case 0x51:     // Any Taunt Held: a D-pad button held
+        return (p->button & 0x1C00u) != 0;
+    case 0x60: {   // Thread is Null (Custom): Project+Ex hook 0x8078250C (requirement 60): true when no
+                   // active Brawl thread has the id in the first argument (a non-Int argument reads true)
+        if (n < 1 || a[0].type != 0) return true;
+        u32 id = a[0].value;
+        for (int i = 2; i < BRAWL_THREAD_OTHER; i++)
+            if (x->thr_kind[i] && x->loop_id[i] == id) return false;
+        return true;
+    }
     case 0x09: return e->posture.facing > 0;
     case 0x0A: return e->posture.facing < 0;
     // Ground.isTouch(mask): the touch kinds by bit (soGroundModuleImpl::isTouch 0x80732324 -> grCollStatus::isTouch);
@@ -513,6 +617,9 @@ static bool req_eval(World *w, Entity *e, u32 id, const Pair *a, u32 n)
         if (!(sm_absf(p->stick[0]) >= pair_f(w, e, a[0]))) return false;
         return (f32)p->flick[0] < pair_f(w, e, a[1]);
     default:
+        // The Project+Ex hook returns true for its own ids 0x53..0x270F (and the wrapper routes ids <= 0x270F there;
+        // 0x2710 and up go to the ft-specific module, the cases above).
+        if (id >= 0x53 && id <= 0x270F) return true;
         break;
     }
     if (sim_warn_once(w, BRAWL_WARN_REQ | id)) fprintf(stderr, "brawl: requirement 0x%X not implemented (false)\n", id);
@@ -718,28 +825,117 @@ bool brawl_check_transition(World *w, Entity *e)
 
 static s32 thread_index(Entity *e, const ScriptThread *th) { return (s32)(th - e->scripts); }
 
+// Project+Ex Independent Subroutines (RSBE01.GCT hooks 0x8077CFB4 / 0x8077D098 / 0x8077D0CC):
+// Brawl's thread slots 2..6 (ids 4..9 in the scripts) hold concurrent infinite loops (type bit 4) and
+// independent subroutines (type bit 0x10, set by 0D 07 before 0D 05). Loops restart their body every
+// frame; an independent subroutine keeps its interpreter state across status changes and runs at
+// frame rate 1 (ignoring frame speed modifiers) until terminated (0D 06) or its script returns.
+enum { BRAWL_THR_NONE = 0, BRAWL_THR_LOOP = 1, BRAWL_THR_INDEP = 2 };
+
+static void thr_ensure(BrawlExt *x)
+{
+    if (x->thr_init) return;
+    for (int i = 0; i < (int)SM_ARRAY_COUNT(x->thr_type); i++) x->thr_type[i] = 0x04;
+    x->thr_init = 1;
+}
+
+static u16 thr_type_of(BrawlExt *x, u32 id)
+{
+    thr_ensure(x);
+    return id < SM_ARRAY_COUNT(x->thr_type) ? x->thr_type[id] : 0x04;
+}
+
+static int thr_slot(const BrawlExt *x, u32 id)
+{
+    for (int i = 2; i < BRAWL_THREAD_OTHER; i++)
+        if (x->thr_kind[i] && x->loop_id[i] == id) return i;
+    return -1;
+}
+
+static void thr_clear(BrawlExt *x, Entity *e, int i)
+{
+    x->thr_kind[i] = BRAWL_THR_NONE;
+    x->thr_fresh[i] = 0;
+    x->loop_id[i] = 0;
+    x->loop_body[i] = 0;
+    x->loop_script[i] = 0;
+    x->switch_value[i] = 0;
+    x->switch_done[i] = 0;
+    x->waited &= ~(1u << i);
+    memset(x->mterm_pc[i], 0, sizeof x->mterm_pc[i]);
+    memset(&e->scripts[i], 0, sizeof e->scripts[i]);
+}
+
+static int thr_claim(BrawlExt *x, Entity *e, u32 id)
+{
+    int i = thr_slot(x, id);
+    if (i >= 0) { thr_clear(x, e, i); return i; }
+    for (int k = 2; k < BRAWL_THREAD_OTHER; k++)
+        if (!x->thr_kind[k]) { thr_clear(x, e, k); return k; }
+    return -1;
+}
+
 // 0D 00 Concurrent Infinite Loop: a thread that runs its body from the start every frame.
 static void start_loop(World *w, Entity *e, ScriptThread *parent, u32 id, u32 body)
 {
     BrawlExt *x = brawl_ext(e);
-    for (int i = 2; i < BRAWL_THREAD_OTHER; i++) {
-        if (x->loop_body[i] && x->loop_id[i] != id) continue;
-        x->loop_id[i] = (u8)id;
-        x->loop_body[i] = body;
-        x->loop_script[i] = parent->script;
-        memset(&e->scripts[i], 0, sizeof e->scripts[i]);
+    if (!(thr_type_of(x, id) & 0x04)) return;
+    int i = thr_claim(x, e, id);
+    if (i < 0) {
+        if (sim_warn_once(w, BRAWL_WARN_EVENT | 0x0D0E)) fprintf(stderr, "brawl: no free thread slot for loop %u\n", id);
         return;
     }
+    x->thr_kind[i] = BRAWL_THR_LOOP;
+    x->loop_id[i] = (u8)id;
+    x->loop_body[i] = body;
+    x->loop_script[i] = parent->script;
 }
 
-static void stop_loop(World *w, Entity *e, u32 id)
+// 0D 05 Independent Subroutine (Custom): start the body on a thread whose type has bit 0x10.
+static void start_independent(World *w, Entity *e, ScriptThread *parent, u32 id, u32 body)
 {
     BrawlExt *x = brawl_ext(e);
-    for (int i = 2; i < BRAWL_THREAD_OTHER; i++)
-        if (x->loop_body[i] && x->loop_id[i] == id) {
-            x->loop_body[i] = 0;
-            memset(&e->scripts[i], 0, sizeof e->scripts[i]);
-        }
+    if (!(thr_type_of(x, id) & 0x10)) return;
+    int i = thr_claim(x, e, id);
+    if (i < 0) {
+        if (sim_warn_once(w, BRAWL_WARN_EVENT | 0x0D0F)) fprintf(stderr, "brawl: no free thread slot for independent subroutine %u\n", id);
+        return;
+    }
+    x->thr_kind[i] = BRAWL_THR_INDEP;
+    x->loop_id[i] = (u8)id;
+    x->loop_body[i] = body;
+    x->loop_script[i] = parent->script;
+    x->thr_fresh[i] = 1;
+    script_start_at(&e->scripts[i], parent->script, body, 1.0F, 0.0F, false);
+}
+
+// 0D 01 / 0D 06: stop the thread id when its type has the event's type bit.
+static void stop_thread(Entity *e, u32 id, u16 type_bit)
+{
+    BrawlExt *x = brawl_ext(e);
+    if (!(thr_type_of(x, id) & type_bit)) return;
+    int i = thr_slot(x, id);
+    if (i >= 0) thr_clear(x, e, i);
+}
+
+// 0D 07 Set Thread Type (Custom): thread id, type bitmask.
+static void set_thread_type(BrawlExt *x, u32 id, u32 type)
+{
+    thr_ensure(x);
+    if (id < SM_ARRAY_COUNT(x->thr_type)) x->thr_type[id] = (u16)type;
+}
+
+// One frame of an independent subroutine (rate 1: frame speed modifiers do not apply). A script that
+// reaches Return / End frees the thread slot (the requirement 0x60 "Thread is Null" then holds).
+static void step_independent(World *w, Entity *e, BrawlExt *x, int i)
+{
+    ScriptThread *th = &e->scripts[i];
+    if (!th->script) { thr_clear(x, e, i); return; }
+    if (th->timer > 0.0F) x->waited |= 1u << i;
+    script_step(w, e, th, 1.0F, 0.0F);
+    th->fast_forward = false;
+    x->thr_fresh[i] = 0;
+    if (!th->script) thr_clear(x, e, i);
 }
 
 // --- the ops -----------------------------------------------------------------------------------------
@@ -1405,8 +1601,8 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
             // steps its main thread at frame 0, before the frame is set; its waits count from there. Yoshi's SpecialAirLw
             // starts at frame 20 and never makes the frame-19 hitbox, the ground one's staying in force; claim brawl.psa.change-motion-frame0)
             if (x->main_fresh) {
+                x->main_fresh = 0;   // (cleared first: a mod script asking for this from its own frame-0 step must not step it again)
                 step_thread(w, e, 0, 1.0F, x->frame);
-                x->main_fresh = 0;
                 hb_shift(w, e, x->frame);
             }
             if (np >= 1) brawl_set_motion_frame(w, e, pair_f(w, e, (Pair){ pr[0], pr[1] }));
@@ -1465,19 +1661,129 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
         case 0x08: if (np >= 2) brawl_var_set_f(w, e, pr[3], brawl_var_get_f(w, e, pr[3]) - pair_f(w, e, (Pair){ pr[0], pr[1] })); break;
         case 0x0A: brawl_var_set_i(w, e, pr[1], 1); break;
         case 0x0B: brawl_var_set_i(w, e, pr[1], 0); break;
+        // ref: soWorkManageModuleImpl::notifyEventAnimCmd (0x807ACE74): 12 05 random int, 12 09 random float,
+        // 12 0D / 0E int multiply / divide, 12 0F / 10 float multiply / divide, 12 11 / 12 absolute value (source in arg 0, dest last)
+        case 0x05:
+            if (np >= 3) {
+                s32 a = pair_i(w, e, (Pair){ pr[0], pr[1] }), b = pair_i(w, e, (Pair){ pr[2], pr[3] });
+                if (a > b) { s32 t = a; a = b; b = t; }
+                u32 r = rng_gameplay(w, entity_index(w, e), "psa_irand", (u32)((s64)b - a + 1));
+                brawl_var_set_i(w, e, pr[5], a + (s32)r);
+            }
+            break;
+        case 0x09:
+            if (np >= 3) {
+                f32 a = pair_f(w, e, (Pair){ pr[0], pr[1] }), b = pair_f(w, e, (Pair){ pr[2], pr[3] });
+                if (a > b) { f32 t = a; a = b; b = t; }
+                f32 r = (f32)rng_gameplay(w, entity_index(w, e), "psa_frand", 65536u) / 65536.0F;
+                brawl_var_set_f(w, e, pr[5], a + (b - a) * r);
+            }
+            break;
+        case 0x0D: if (np >= 2) brawl_var_set_i(w, e, pr[3], brawl_var_get_i(w, e, pr[3]) * pair_i(w, e, (Pair){ pr[0], pr[1] })); break;
+        case 0x0E:
+            if (np >= 2) {
+                s32 d = pair_i(w, e, (Pair){ pr[0], pr[1] });
+                if (d) brawl_var_set_i(w, e, pr[3], brawl_var_get_i(w, e, pr[3]) / d);
+            }
+            break;
+        case 0x0F: if (np >= 2) brawl_var_set_f(w, e, pr[3], brawl_var_get_f(w, e, pr[3]) * pair_f(w, e, (Pair){ pr[0], pr[1] })); break;
+        case 0x10:
+            if (np >= 2) {
+                f32 d = pair_f(w, e, (Pair){ pr[0], pr[1] });
+                if (d != 0.0F) brawl_var_set_f(w, e, pr[3], brawl_var_get_f(w, e, pr[3]) / d);
+            }
+            break;
+        case 0x11: if (np >= 2) { s32 v = pair_i(w, e, (Pair){ pr[0], pr[1] }); brawl_var_set_i(w, e, pr[3], v < 0 ? -v : v); } break;
+        case 0x12: if (np >= 2) brawl_var_set_f(w, e, pr[3], sm_absf(pair_f(w, e, (Pair){ pr[0], pr[1] }))); break;
+        // P+Ex on-the-fly attribute range modification: 12 20..24 (value, BBBAAA packed): the float attributes
+        // AAA..BBB (inclusive) are set / added to / subtracted from / multiplied / divided
+        case 0x20: case 0x21: case 0x22: case 0x23: case 0x24:
+            if (np >= 2) {
+                f32 v = pair_f(w, e, (Pair){ pr[0], pr[1] });
+                u32 r = pr[3];
+                s32 a = (s32)(r & 0xFFF), b = (s32)((r >> 12) & 0xFFF);
+                if (b > 116) b = 116;
+                for (s32 i = a; i <= b && i <= 116; i++) {
+                    s32 k = i;
+                    f32 old = ic_basic_f_raw(w, e, 3000 + k);
+                    f32 nv = old;
+                    switch (code) {
+                    case 0x20: nv = v; break;
+                    case 0x21: nv = old + v; break;
+                    case 0x22: nv = old - v; break;
+                    case 0x23: nv = old * v; break;
+                    default: nv = v != 0.0F ? old / v : old; break;
+                    }
+                    s32 slot = -1;
+                    for (s32 j = 0; j < x->nattr_ov; j++) if (x->attr_ov_idx[j] == k) { slot = j; break; }
+                    if (slot >= 0) x->attr_ov_val[slot] = nv;
+                    else if (x->nattr_ov < (s32)SM_ARRAY_COUNT(x->attr_ov_idx)) {
+                        slot = x->nattr_ov++;
+                        x->attr_ov_idx[slot] = (s16)k;
+                        x->attr_ov_val[slot] = nv;
+                    }
+                    if (i >= b) break;
+                }
+            }
+            break;
+        // P+Ex maths (Source/Community/PSA/Maths.asm): 12 50..57 sin, cos, asin, acos, atan2, sqrt, pow, getPI
+        case 0x50: case 0x51:
+            if (np >= 2) {
+                f32 s, c;
+                brawl_sincos_rad(pair_f(w, e, (Pair){ pr[0], pr[1] }), &s, &c);
+                brawl_var_set_f(w, e, pr[3], code == 0x50 ? s : c);
+            }
+            break;
+        case 0x52: if (np >= 2) brawl_var_set_f(w, e, pr[3], brawl_asinf(pair_f(w, e, (Pair){ pr[0], pr[1] }))); break;
+        case 0x53: if (np >= 2) brawl_var_set_f(w, e, pr[3], brawl_acosf(pair_f(w, e, (Pair){ pr[0], pr[1] }))); break;
+        case 0x54:
+            if (np >= 3) {
+                f32 a = pair_f(w, e, (Pair){ pr[0], pr[1] }), b = pair_f(w, e, (Pair){ pr[2], pr[3] });
+                brawl_var_set_f(w, e, pr[5], brawl_atan2_rad(b, a));   // atan2(arg1, arg0) as the P+Ex command's f2/f1 order
+            }
+            break;
+        case 0x55: if (np >= 2) { f32 v = pair_f(w, e, (Pair){ pr[0], pr[1] }); brawl_var_set_f(w, e, pr[3], v > 0.0F ? sm_sqrtf(v) : 0.0F); } break;
+        case 0x56:
+            if (np >= 3) {
+                f32 a = pair_f(w, e, (Pair){ pr[0], pr[1] }), b = pair_f(w, e, (Pair){ pr[2], pr[3] });
+                brawl_var_set_f(w, e, pr[5], brawl_powf(b, a));   // pow(arg1, arg0)
+            }
+            break;
+        case 0x57: brawl_var_set_f(w, e, pr[1], 3.1415927F); break;
         default: warn_event(w, ev); break;
         }
         return SM_SOP_NEXT;
     case BRAWL_SOP_THREAD:
-        if (code == 0x00 && np >= 2 && pr[3] != BRAWL_NO_TARGET) start_loop(w, e, th, pr[1], pr[3]);
-        else if ((code == 0x01 || code == 0x06) && np >= 1) stop_loop(w, e, pr[1]);
-        else warn_event(w, ev);
+        switch (code) {
+        case 0x00:
+            if (np >= 2 && pr[3] != BRAWL_NO_TARGET) start_loop(w, e, th, pr[1], pr[3]);
+            else warn_event(w, ev);
+            break;
+        case 0x01:
+            if (np >= 1) stop_thread(e, pr[1], 0x04);
+            else warn_event(w, ev);
+            break;
+        case 0x05:
+            if (np >= 2 && pr[3] != BRAWL_NO_TARGET) start_independent(w, e, th, pr[1], pr[3]);
+            else warn_event(w, ev);
+            break;
+        case 0x06:
+            if (np >= 1) stop_thread(e, pr[1], 0x10);
+            else warn_event(w, ev);
+            break;
+        case 0x07:
+            if (np >= 2) set_thread_type(x, pr[1], pr[3]);
+            else warn_event(w, ev);
+            break;
+        default: warn_event(w, ev); break;
+        }
         return SM_SOP_NEXT;
     case BRAWL_SOP_CONTROLLER:
         switch (code) {
         case 0x00: x->pad.flick[0] = 254; x->pad.flick_dir[0] = 0; break;    // ResetFlickX
         case 0x01: x->pad.flick[1] = 254; x->pad.flick_dir[1] = 0; break;    // ResetFlickY
         case 0x02: x->pad.trigger = 0; break;                                 // ResetTrigger
+        case 0x06: break;                                                     // Controller 06 (soControllerModuleImpl::notifyEventAnimCmd 0x80763DA0: no-op)
         case 0x0C: x->log_count = -1; break;                                  // ClearLog
         default: warn_event(w, ev); break;
         }
@@ -1504,6 +1810,9 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
                 f32 d = np >= 1 ? pair_f(w, e, (Pair){ pr[0], pr[1] }) : 0.0F;
                 if (x->pad.stick[0] > d) e->posture.facing = 1;
                 else if (x->pad.stick[0] < -d) e->posture.facing = -1;
+            } else if (code == 0x06) {
+                // Rotate Character Model (soPostureModuleImpl): a model rotation (presentation only; the physics
+                // facing and lr are unchanged)
             } else if (code != 0x04 && code != 0x0C) warn_event(w, ev);
             if (x->rot_lr_on && x->rot_lr == e->posture.facing) x->rot_lr_on = 0;
             // (the uniq process's onChangeLr: Marth's Dolphin Slash drops its tilt)
@@ -1582,6 +1891,9 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
             brawl_turn_end(e);
             return SM_SOP_NEXT;
         }
+        // Physics 01 (0x8071D9D0) / Module19 01 (0x807C14C0) clear a module flag the common scripts set; no
+        // movement or attack effect we model
+        if ((module == 0x17 || module == 0x19) && code == 0x01) return SM_SOP_NEXT;
         if (module == 0x09 && code == 0x00 && np >= 1) {   // ref: soSituationModuleImpl::notifyEventAnimCmd (0x8074041C):
             u32 k = pr[1];                                  // 09 00 n = setKind(n) (Marth's Dolphin Slash takes off)
             brawl_set_situation(w, e, k == 2 ? SM_AIR : k == 1 ? SM_LEDGE : SM_GROUND);
@@ -1641,7 +1953,9 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
                 x->en_on |= 1u << pr[1];
             }
             else x->en_on &= ~(1u << pr[1]);
-        } else if (module == 0x0E && (code == 0x06 || code == 0x07) && np >= 1 && pr[1] < BRAWL_KE_COUNT && (brawl_char(w, e)->base.kind == 0x0E || brawl_char(w, e)->base.kind == 0x18 || brawl_char(w, e)->base.kind == 0x23 || x->status == 0x7E)) {   // (Sheik's, Zero Suit Samus's and R.O.B.'s bair, and the common Miss_Foot's control energy for its first 8 frames (the probe's Nana, sp_popo_nana_ledge; claim brawl.slip.miss-foot): the other fighters' are unread and unprobed)
+        } else if (module == 0x17 && code == 0x01) {
+            // Physics 01: clears the module's flag (no movement effect modelled)
+        } else if (module == 0x0E && (code == 0x06 || code == 0x07) && np >= 1 && pr[1] < BRAWL_KE_COUNT && (brawl_char(w, e)->base.kind == 0x0E || brawl_char(w, e)->base.kind == 0x18 || brawl_char(w, e)->base.kind == 0x23 || x->status == 0x7E || (brawl_fighter_by_kind(brawl_char(w, e)->base.kind) && brawl_fighter_by_kind(brawl_char(w, e)->base.kind)->mod))) {   // (Sheik's, Zero Suit Samus's and R.O.B.'s bair, and the common Miss_Foot's control energy for its first 8 frames (the probe's Nana, sp_popo_nana_ledge; claim brawl.slip.miss-foot): the other fighters' are unread and unprobed; the mods' scripts use it)
             // 0E 06 / 07 n: energy n suspended / resumed ("Disallow Certain Movements": Sheik's down air sets the control energy's speed and it holds, no
             // friction, to the frame it resumes it; the probe, claim brawl.ke.suspend): its update is skipped, its speed still counts
             if (code == 0x06) x->ke_susp |= (u8)(1u << pr[1]);
@@ -1813,14 +2127,14 @@ static void slope_end(World *w, Entity *e)
 {
     BrawlExt *x = brawl_ext(e);
     if (x->other_fresh) {
-        step_thread(w, e, BRAWL_THREAD_OTHER, x->rate, x->frame);
         x->other_fresh = 0;
+        step_thread(w, e, BRAWL_THREAD_OTHER, x->rate, x->frame);
     }
     // likewise its main thread's frame-0 events (the probe: the ledge options' Body Collision 2 is on
     // the change tick; asynchronous timers keep their frames)
     if (x->main_fresh) {
-        step_thread(w, e, 0, 1.0F, x->frame);
         x->main_fresh = 0;
+        step_thread(w, e, 0, 1.0F, x->frame);
         hb_shift(w, e, x->frame);
     }
     brawl_sound_step(w, e, true);   // a fresh sfx thread's first step (cosmetic)
@@ -1834,8 +2148,8 @@ void brawl_psa_run_fresh(World *w, Entity *e)
 {
     BrawlExt *x = brawl_ext(e);
     if (!x->main_fresh) return;
-    step_thread(w, e, 0, 1.0F, x->frame);
     x->main_fresh = 0;
+    step_thread(w, e, 0, 1.0F, x->frame);
     hb_shift(w, e, x->frame);
 }
 
@@ -1844,7 +2158,7 @@ void brawl_psa_step_loops(World *w, Entity *e)
     BrawlExt *x = brawl_ext(e);
     s32 status = x->status;
     for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
-        if (!x->loop_body[i]) continue;
+        if (x->thr_kind[i] != BRAWL_THR_LOOP || !x->loop_body[i]) continue;
         script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
         script_step(w, e, &e->scripts[i], 1.0F, 0.0F);
     }
@@ -1923,9 +2237,13 @@ void brawl_fix_position(World *w, Entity *e)
     s32 status = x->status;
     step_thread(w, e, 1, 1.0F, (f32)e->sm.frame);
     for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
-        if (!x->loop_body[i]) continue;
-        script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
-        script_step(w, e, &e->scripts[i], 1.0F, 0.0F);
+        if (x->thr_kind[i] == BRAWL_THR_LOOP) {
+            if (!x->loop_body[i]) continue;
+            script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
+            script_step(w, e, &e->scripts[i], 1.0F, 0.0F);
+        } else if (x->thr_kind[i] == BRAWL_THR_INDEP) {
+            step_independent(w, e, x, i);
+        }
     }
     // the Throw Applier's hit (06 0F) is made after the script step, so a back throw's turn that follows it in the same frame is
     // already made (claim brawl.grab.throw-lr; brawl_grab_phase makes one a thread outside this step left)
@@ -2046,15 +2364,22 @@ void brawl_change_status(World *w, Entity *e, s32 status)
     memset(x->term_off, 0, sizeof x->term_off);
     memset(x->id_off, 0, sizeof x->id_off);
     x->lid_off = 0;
-    memset(x->mterm_pc, 0, sizeof x->mterm_pc);
     x->nlterms = 0;
     x->term_group = 0;
     x->iasa = 0;
-    x->waited = 0;
-    for (int i = 1; i < BRAWL_THREAD_OTHER; i++) {
-        memset(&e->scripts[i], 0, sizeof e->scripts[i]);
-        x->loop_body[i] = 0;
-        x->switch_value[i] = 0;
+    // Threads: the new status starts its main (0), action (1) and other (7) threads afresh and
+    // replaces the old status's concurrent loops; P+Ex independent subroutines (2..6, kind 2)
+    // persist across the status / subaction change (IndependentSub.asm; claim brawl.psa.indep-sub).
+    x->waited &= ~((1u << 0) | (1u << 1) | (1u << BRAWL_THREAD_OTHER));
+    memset(x->mterm_pc[0], 0, sizeof x->mterm_pc[0]);
+    memset(x->mterm_pc[1], 0, sizeof x->mterm_pc[1]);
+    memset(x->mterm_pc[BRAWL_THREAD_OTHER], 0, sizeof x->mterm_pc[BRAWL_THREAD_OTHER]);
+    memset(&e->scripts[1], 0, sizeof e->scripts[1]);
+    x->switch_value[1] = 0;
+    x->switch_done[1] = 0;
+    for (int i = 2; i < BRAWL_THREAD_OTHER; i++) {
+        if (x->thr_kind[i] == BRAWL_THR_INDEP) continue;
+        thr_clear(x, e, i);
     }
     brawl_status_enter(w, e, status);
     // ref: soStatusModuleImpl::changeStatus: the uniq process's initStatus, then the action script (its first step
@@ -2076,12 +2401,12 @@ void brawl_change_status(World *w, Entity *e, s32 status)
         // on it in the same tick; claim brawl.psa.change-motion-frame0;
         // Ganondorf's Dark Dive raises RA-Bit 18 on frame 0 for its loop's turn-round check the same way)
         if (x->main_fresh && x->status == status) {
-            step_thread(w, e, 0, 1.0F, x->frame);
             x->main_fresh = 0;
+            step_thread(w, e, 0, 1.0F, x->frame);
             hb_shift(w, e, x->frame);
         }
         for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
-            if (!x->loop_body[i] || e->scripts[i].script) continue;
+            if (x->thr_kind[i] != BRAWL_THR_LOOP || !x->loop_body[i] || e->scripts[i].script) continue;
             script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
             script_step(w, e, &e->scripts[i], 1.0F, 0.0F);
         }

@@ -10,8 +10,10 @@
 #include <string.h>
 
 #include "brawl_disc.h"
+#include "brawl_files.h"
 #include "brawl_fighters.h"
 #include "brawl_game.h"
+#include "brawl_model.h"
 #include "brawl_ground.h"
 #include "brawl_stage.h"
 #include "melee_fighters.h"
@@ -177,9 +179,10 @@ static const char *kind_name(s32 game, s32 kind)
 {
     if (game == MGAME_SSB64 && kind >= 0 && kind < SM_ARRAY_COUNT(kSSB64Chars)) return kSSB64Chars[kind].name;
     if (game == MGAME_MELEE && kind >= 0 && kind < SM_ARRAY_COUNT(kMeleeFighters)) return kMeleeFighters[kind].name;
-    if (game == MGAME_BRAWL)
-        for (s32 i = 0; i < BRAWL_NFIGHTERS; i++)
-            if (kBrawlFighters[i].kind == kind) return kBrawlFighters[i].name;
+    if (game == MGAME_BRAWL) {
+        const char *n = brawl_fighter_kind_name(kind);
+        if (n) return n;
+    }
     if (game == MGAME_SM4SH && kind >= 0 && kind < SM4SH_NKINDS_V117) return kSm4shKindNamesV117[kind];
     if (game == MGAME_ULTIMATE && kind >= 0 && kind < ULT_NKINDS) return kUltKindNames[kind];
     return "?";
@@ -262,6 +265,14 @@ static s32 vanilla_costumes(s32 game, s32 kind, const char *name)
     s32 n = 4;
     switch (game) {
     case MGAME_MELEE: n = melee_fighter_costumes(kind); break;
+    case MGAME_BRAWL: {
+        const BrawlFighterFiles *ff = name ? brawl_fighter_by_name(name) : NULL;
+        if (ff && ff->mod) {
+            s32 c = brawl_costume_count(kind);
+            n = c > 0 ? c : 1;
+        }
+        break;
+    }
     case MGAME_ULTIMATE: n = 8; if (name && ult_mii_costume_count(name)) n = ult_mii_costume_count(name); break;
     case MGAME_SM4SH: {
         struct Sm4shFs *fs = sm4sh_loader_fs();
@@ -415,10 +426,15 @@ static void build_cells(SessionContent *c)
 static void brawl_content_load(SessionContent *c, const Manifest *m)
 {
     s32 nok = 0, first = c->nroster, s0 = c->nstages;
-    for (s32 i = 0; i < BRAWL_NFIGHTERS; i++) {
-        s32 fi = m ? manifest_find_kind(m, MGAME_BRAWL, kBrawlFighters[i].name) : -1;
+    for (s32 i = 0; i < BRAWL_NTOTALFIGHTERS; i++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(i);
+        if (ff->mod && !brawl_fighter_available(ff)) {
+            fprintf(stderr, "session: Brawl mod fighter %s left out: its moveset is not in the installed mod\n", ff->name);
+            continue;
+        }
+        s32 fi = m ? manifest_find_kind(m, MGAME_BRAWL, ff->name) : -1;
         if (fi < 0 || !m->f[fi].playable) continue;
-        add_fighter(c, m, MGAME_BRAWL, kBrawlFighters[i].kind, kBrawlFighters[i].name);
+        add_fighter(c, m, MGAME_BRAWL, ff->kind, ff->name);
         SessionFighter *f = &c->roster[c->nroster - 1];
         f->ok = f->status == MSTATUS_VERIFIED || f->status == MSTATUS_UNVERIFIED;
         nok += f->ok;

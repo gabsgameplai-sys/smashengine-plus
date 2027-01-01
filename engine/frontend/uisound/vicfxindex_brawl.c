@@ -254,9 +254,7 @@ static const struct { const char *anim, *motion; u32 sub; } kBrawlFxMotions[] = 
 s32 vicfx_collect_brawl(s32 kind, const char *fid, VicFxList *out, FILE *log)
 {
     (void)fid;
-    const BrawlFighterFiles *ff = NULL;
-    for (int i = 0; i < BRAWL_NFIGHTERS && !ff; i++)
-        if (kBrawlFighters[i].kind == kind) ff = &kBrawlFighters[i];
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
     const BrawlFs *fs = brawl_fs();
     if (!ff || !fs) return -1;
     char path[160];

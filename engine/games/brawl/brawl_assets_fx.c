@@ -26,6 +26,7 @@
 #include "brawl_fx_banks.h"
 #include "brawl_disc.h"
 #include "brawl_fighter.h"
+#include "brawl_files.h"
 #include "brawl_fighters.h"
 #include "brawl_game.h"
 #include "brawl_moveset.h"
@@ -134,8 +135,10 @@ static const KV *kv_find(const KV *t, u32 n, const char *key)
 
 static const BrawlFighterFiles *fighter_of_dir(const char *dir)
 {
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++)
-        if (!strcasecmp(kBrawlFighters[i].dir, dir) && kBrawlFighters[i].kind != 0x10) return &kBrawlFighters[i];
+    for (int i = 0; i < BRAWL_NTOTALFIGHTERS; i++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(i);
+        if (!strcasecmp(ff->dir, dir) && ff->kind != 0x10) return ff;
+    }
     return NULL;
 }
 
@@ -753,9 +756,10 @@ void brawl_assets_fx_index(BrawlAssetCat *c, char *const *files, u32 nfiles, con
     static Learn L;
     L.n = 0;
     scan_common(&sp);
-    for (int i = 0; i < BRAWL_NFIGHTERS; i++) {
-        const BrawlFighterFiles *ff = &kBrawlFighters[i];
+    for (int i = 0; i < BRAWL_NTOTALFIGHTERS; i++) {
+        const BrawlFighterFiles *ff = brawl_fighter_at(i);
         if (ff->kind == 0x10) continue;   // (Nana runs Popo's moveset)
+        if (ff->mod && !brawl_fighter_available(ff)) continue;
         const KV *fn = kv_find(r.fighter, r.nfighter, ff->dir);
         scan_fighter(ff, fn ? fn->b : ff->name, &sp, &L);
     }
