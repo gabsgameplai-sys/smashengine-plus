@@ -97,6 +97,7 @@ struct UiDrawList;
 // t in [0, 1] (the app's, each frame; < 0 off): the select screen plays its flow-in as usual, but each hexagon is stenciled in through a hole
 // that shrinks away (the screen under shows through): the characters' first, left to right, the empty ones a tenth of a second behind. SDL_GPU only.
 void cssview_appear(f32 t);
+void cssview_frame_split(char *out, size_t n);   // the last cssview_frame's CPU ms by part (parts under 0.5 ms left out), for the log
 bool cssview_prewarm(const char *theme_bg);   // the next room's background made ahead (the shell's idle frames); true when ready
 void cssview_leave(void);   // a room was closed: the next one starts from the empty grid (the app's session_stop)
 f32 cssview_in_seconds(void);   // the select screen's flow-in, seconds: cssview_appear's t runs over it

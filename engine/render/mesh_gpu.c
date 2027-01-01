@@ -555,6 +555,18 @@ static bool tex_up(SDL_GPUTexture *t, u32 x, u32 y, u32 z, u32 w, u32 h, u32 d, 
     return tex_up_level(t, 0, x, y, z, w, h, d, data, size);
 }
 
+// A per-draw table (a pool texture: the bone palette, the region transforms), written with the frame's others in one copy just before the
+// frame is submitted (gfx_gpu_defer_upload_texture). Safe for the pools' textures: a pool hands a texture out once per frame in flight, and
+// nothing else writes or releases them.
+static bool tex_up_table(SDL_GPUTexture *t, u32 x, u32 y, u32 w, u32 h, const void *data, size_t size)
+{
+    G.nside++;
+    SDL_GPUTextureRegion r;
+    SDL_zero(r);
+    r.texture = t, r.x = x, r.y = y, r.w = w, r.h = h, r.d = 1;
+    return gfx_gpu_defer_upload_texture(G.dev, &r, data, size);
+}
+
 static SDL_GPUSamplerAddressMode addr(u8 w) { return w == RM_WRAP_CLAMP ? SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE : w == RM_WRAP_MIRROR ? SDL_GPU_SAMPLERADDRESSMODE_MIRRORED_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_REPEAT; }
 
 static SDL_GPUSampler *sampler(bool linear, u8 ws, u8 wt)
@@ -1807,8 +1819,8 @@ static void mesh_gpu_draw_impl(MeshGpu *g, const u32 *parts, u32 nparts, const M
             while ((1u << c) < rows) c++;
             G.bones_tex = pool_take(&G.bones_pool[c]);
             u32 full = nbones / BONE_ROW, rest = nbones % BONE_ROW;
-            if (full) tex_up(G.bones_tex, 0, 0, 0, 3 * BONE_ROW, full, 1, G.bones, (size_t)full * BONE_ROW * 48);
-            if (rest) tex_up(G.bones_tex, 0, full, 0, 3 * rest, 1, 1, &G.bones[full * BONE_ROW * 12], (size_t)rest * 48);
+            if (full) tex_up_table(G.bones_tex, 0, 0, 3 * BONE_ROW, full, G.bones, (size_t)full * BONE_ROW * 48);
+            if (rest) tex_up_table(G.bones_tex, 0, full, 3 * rest, 1, &G.bones[full * BONE_ROW * 12], (size_t)rest * 48);
             if (slot < TCACHE_SLOTS) tcache_add(slot, &bones[0].m[0][0], nf, 0, h, G.bones_tex);
         }
     }
@@ -1829,7 +1841,7 @@ static void mesh_gpu_draw_impl(MeshGpu *g, const u32 *parts, u32 nparts, const M
             rtab = have;
         } else {
             rtab = pool_take(&G.rtab_pool);
-            tex_up(rtab, 0, 0, 0, 2 * n, 1, 1, g_msh.rc_xf, (size_t)nf * 4);
+            tex_up_table(rtab, 0, 0, 2 * n, 1, g_msh.rc_xf, (size_t)nf * 4);
             if (slot < TCACHE_SLOTS) tcache_add(slot, g_msh.rc_xf, nf, 1, h, rtab);
         }
     }

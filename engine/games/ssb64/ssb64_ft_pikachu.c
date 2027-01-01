@@ -467,6 +467,23 @@ static bool jolt_project(World *w, s32 line, s32 kind, Vec3 p, f32 *dist, Vec3 *
 static void set_pos2(Entity *wp, Vec2 p) { wp->posture.pos.x = p.x; wp->posture.pos.y = p.y; wp->posture.pos.z = 0.0F; }
 static f32 rot_of(Vec3 n) { return syUtilsArcTan2(-n.x, n.y); }
 
+// On another game's stage a floor or a wall the jolt walks can be several single segments in a row where SSB64's own stages
+// have one polyline from corner to corner (research/crossgame.md section 1.3: SSB64's view keeps another game's lines as they
+// are), so off one segment's end onto the next of the same kind it goes on along it, as along a polyline's next segment at
+// home; there the game's own rule (a wall or a floor round the corner, else the end) applies only at a real corner. On
+// SSB64's own stages nothing changes.
+static bool jolt_chain(const World *w) { return world_assets(w)->stage_game != SM_GAME_SSB64; }
+// The line linked at a line's low or high end (env_line_link), past the run of segments of its own kind on another game's stage:
+// the line round the corner, as SSB64's polyline links name it.
+static s32 jolt_link(const World *w, s32 line, bool high)
+{
+    s32 l = env_line_link(w, line, high);
+    if (!jolt_chain(w)) return l;
+    const s32 kind = env_line_kind(w, line);
+    for (s32 n = 0; n < 64 && l >= 0 && l != line && env_line_kind(w, l) == kind; n++) l = env_line_link(w, l, high);
+    return l;
+}
+
 // ref: wpPikachuThunderJoltGroundGetStatus: crossing onto a wall (from a floor) or a floor (from a wall) this frame
 // carries it onto that line; a ceiling ends a wall jolt
 static s32 jolt_ground_status(World *w, Entity *wp)
@@ -480,7 +497,7 @@ static s32 jolt_ground_status(World *w, Entity *wp)
     switch (v->line_type) {
     case SM_LINE_FLOOR:
         if (*lr == +1) {
-            if (env_line_sweep(w, SM_LINE_LWALL, a, b, &q, &line) && env_line_link(w, c->floor_line, false) != line) {
+            if (env_line_sweep(w, SM_LINE_LWALL, a, b, &q, &line) && jolt_link(w, c->floor_line, false) != line) {
                 set_pos2(wp, q);
                 if (jolt_project(w, line, SM_LINE_LWALL, wp->posture.pos, NULL, &n)) {
                     v->line_type = SM_LINE_LWALL;
@@ -493,7 +510,7 @@ static s32 jolt_ground_status(World *w, Entity *wp)
                 return JOLT_STATUS_DESTROY;
             }
             break;
-        } else if (env_line_sweep(w, SM_LINE_RWALL, a, b, &q, &line) && env_line_link(w, c->floor_line, true) != line) {
+        } else if (env_line_sweep(w, SM_LINE_RWALL, a, b, &q, &line) && jolt_link(w, c->floor_line, true) != line) {
             set_pos2(wp, q);
             if (jolt_project(w, line, SM_LINE_RWALL, wp->posture.pos, NULL, &n)) {
                 v->line_type = SM_LINE_RWALL;
@@ -512,7 +529,7 @@ static s32 jolt_ground_status(World *w, Entity *wp)
         s32 wall = lw ? c->lwall_line : c->rwall_line;
         if (*lr == 3) {
             // mpCollisionGetEdgeRightULineID (a left wall) / mpCollisionGetEdgeLeftULineID (a right wall): next
-            if (env_line_sweep(w, SM_LINE_FLOOR, a, b, &q, &line) && env_line_link(w, wall, true) != line) {
+            if (env_line_sweep(w, SM_LINE_FLOOR, a, b, &q, &line) && jolt_link(w, wall, true) != line) {
                 set_pos2(wp, q);
                 if (jolt_project(w, line, SM_LINE_FLOOR, wp->posture.pos, NULL, &n)) {
                     v->line_type = SM_LINE_FLOOR;
@@ -586,6 +603,17 @@ static bool jolt_ground_map(World *w, Entity *wp)
             return false;
         }
         kind = env_line_kind(w, line_id);
+        if (kind == SM_LINE_FLOOR && jolt_chain(w)) {   // (another game's floor run, in segments: on along it)
+            c->floor_line = line_id;
+            if (jolt_project(w, line_id, SM_LINE_FLOOR, *p, &dist, &v->rotate)) {
+                p->y += dist;
+                if (jolt_ground_status(w, wp) == JOLT_STATUS_DESTROY) {
+                    jolt_dust(w, wp);
+                    return true;
+                }
+                return false;
+            }
+        }
         if (*lr == +1) {
             if (kind == SM_LINE_LWALL) {
                 c->lwall_line = line_id;
@@ -649,6 +677,18 @@ static bool jolt_ground_map(World *w, Entity *wp)
             return false;
         }
         kind = env_line_kind(w, line_id);
+        if (kind == v->line_type && jolt_chain(w)) {   // (another game's wall, in segments: on along it)
+            if (lw) c->lwall_line = line_id;
+            else c->rwall_line = line_id;
+            if (jolt_project(w, line_id, kind, *p, &dist, &v->rotate)) {
+                p->x += dist;
+                if (jolt_ground_status(w, wp) == JOLT_STATUS_DESTROY) {
+                    jolt_dust(w, wp);
+                    return true;
+                }
+                return false;
+            }
+        }
         if (kind == SM_LINE_FLOOR) {
             // up a left wall onto a floor going right (its left end), down it going left (its right end); a right
             // wall the other way round

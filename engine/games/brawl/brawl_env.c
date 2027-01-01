@@ -65,7 +65,7 @@ static Diamond rhombus(World *w, Entity *e)
     Mat43 m[SM_MAX_BONES];
     u32 n = brawl_skel_pose_raw(w, e, m);
     f32 L = 3.40282347e38F, D = 0.0F, R = 1.17549435e-38F, U = 1.17549435e-38F;
-    for (int i = 0; i < 8 && c->ecb_bone[i] >= 0; i++) {
+    for (int i = 0; i < BRAWL_ECB_BONES && c->ecb_bone[i] >= 0; i++) {
         u32 b = (u32)c->ecb_bone[i];
         if (b >= n) continue;
         f32 dx = m[b].m[3][0] - e->posture.pos.x, dy = m[b].m[3][1] - e->posture.pos.y;

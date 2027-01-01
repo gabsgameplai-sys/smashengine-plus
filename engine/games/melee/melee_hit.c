@@ -1378,8 +1378,9 @@ static void back_apply(World *w, Entity *atk, u32 i, Entity *vic, const XHitResu
     switch (r->contact) {
     case SM_XC_TOUCH:
         // an inert hitbox only notes the fighter it touched (unk_gobj; x221C_b5 on a shield) for its
-        // owner's Resolve, whose callbacks read that fighter: not another game's (it passes through)
-        if (r->cross) break;
+        // owner's Resolve, whose callbacks read that fighter (another game's too: Raptor Boost's lunge needs only that
+        // a fighter was touched, Peach Bomber's shield check reads its game first; the playtest 2026-12-31: Falcon's
+        // side special passed through every other game's fighter)
         if (r->record == SM_REC_SHIELD) ah->x221C_b5 = 1;
         ah->unk_gobj = (u8)(vi + 1);
         break;

@@ -61,34 +61,34 @@ static void sw_fail_all(const char *id, SwPlayer *pl, s32 n, const char *why)
     sw_report(id, pl, n);
 }
 
-// One match of the plan; false when the line doesn't parse.
-static bool sw_match(char *line, long after)
+// The players of a plan line's rest (GAME:FIGHTER@PORT tokens, strtok_r's state `sv`) into pl; false when one doesn't parse.
+static bool sw_players(char **sv, SwPlayer *pl, s32 *n)
 {
-    char *sv = NULL, *id = strtok_r(line, " \t\r\n", &sv), *stg = strtok_r(NULL, " \t\r\n", &sv), *sd = strtok_r(NULL, " \t\r\n", &sv);
-    if (!id || !stg || !sd || id[0] == '#') return id == NULL || id[0] == '#';
-    s32 sgame, sidx;
-    char sname[64];
-    if (!split_spec(stg, -1, &sgame, sname, sizeof sname) || (sidx = stage_of(sgame, sname)) < 0) return false;
-    const u32 seed = (u32)strtoul(sd, NULL, 0);
-    SwPlayer pl[SM_MAX_PORTS];
-    s32 n = 0;
-    memset(pl, 0, sizeof pl);
-    for (char *tk; (tk = strtok_r(NULL, " \t\r\n", &sv)) && n < SM_MAX_PORTS;) {
+    *n = 0;
+    memset(pl, 0, sizeof *pl * SM_MAX_PORTS);
+    for (char *tk; (tk = strtok_r(NULL, " \t\r\n", sv)) && *n < SM_MAX_PORTS;) {
         char *at = strrchr(tk, '@'), nm[40];
         if (!at) return false;
         *at = 0;
-        SwPlayer *p = &pl[n];
+        SwPlayer *p = &pl[*n];
         p->port = atoi(at + 1);
         if (!split_spec(tk, -1, &p->game, nm, sizeof nm) || p->port < 0 || p->port >= SM_MAX_PORTS) return false;
         snprintf(p->name, sizeof p->name, "%s", tk);
         p->kind = kind_of(p->game, nm);
         p->ko_tick = p->entry_end = -1;
-        n++;
+        (*n)++;
     }
-    if (n < 1) return false;
+    return *n >= 1;
+}
+
+// A plan line's match, started as the session starts one (sim_start_match: the stage's game's start points and facings): its assets (as
+// fsession_match_key builds them: each player's fighter and the other bodies its game gives it) and the Sim. NULL, every player reported
+// load_fail, when it doesn't build; the caller frees both (sw_free).
+static Sim *sw_start(const char *id, s32 sgame, s32 sidx, u32 seed, SwPlayer *pl, s32 n, MatchAssets **out)
+{
+    *out = NULL;
     for (s32 i = 0; i < n; i++)
-        if (pl[i].kind < 0) return sw_fail_all(id, pl, n, "no such fighter"), true;
-    // the assets, as fsession_match_key builds them: each player's fighter and the other bodies its game gives it
+        if (pl[i].kind < 0) return sw_fail_all(id, pl, n, "no such fighter"), NULL;
     MatchKey k;
     memset(&k, 0, sizeof k);
     k.stage_game = sgame, k.stage = sidx;
@@ -110,7 +110,7 @@ static bool sw_match(char *line, long after)
     u64 hash = 0;
     double ms = 0;
     MatchAssets *a = asset_cache_build_detached(&k, &hash, &ms, err, sizeof err);
-    if (!a) return sw_fail_all(id, pl, n, err), true;
+    if (!a) return sw_fail_all(id, pl, n, err), NULL;
     Sim *s = malloc(sizeof *s);
     sim_init(s, a, seed, SM_MAX_ENTITIES);
     SimSlot slots[SM_MAX_PORTS];
@@ -127,8 +127,37 @@ static bool sw_match(char *line, long after)
         }
     if (ns != n || !sim_start_match(s, slots, ns)) {
         sw_fail_all(id, pl, n, ns != n ? "a fighter isn't in the assets" : "the match didn't start");
-        goto done;
+        free(s);
+        match_assets_free(a);
+        free(a);
+        return NULL;
     }
+    *out = a;
+    return s;
+}
+
+static void sw_free(Sim *s, MatchAssets *a)
+{
+    free(s);
+    if (a) match_assets_free(a);
+    free(a);
+}
+
+// One match of the plan; false when the line doesn't parse.
+static bool sw_match(char *line, long after)
+{
+    char *sv = NULL, *id = strtok_r(line, " \t\r\n", &sv), *stg = strtok_r(NULL, " \t\r\n", &sv), *sd = strtok_r(NULL, " \t\r\n", &sv);
+    if (!id || !stg || !sd || id[0] == '#') return id == NULL || id[0] == '#';
+    s32 sgame, sidx;
+    char sname[64];
+    if (!split_spec(stg, -1, &sgame, sname, sizeof sname) || (sidx = stage_of(sgame, sname)) < 0) return false;
+    const u32 seed = (u32)strtoul(sd, NULL, 0);
+    SwPlayer pl[SM_MAX_PORTS];
+    s32 n = 0;
+    if (!sw_players(&sv, pl, &n)) return false;
+    MatchAssets *a = NULL;
+    Sim *s = sw_start(id, sgame, sidx, seed, pl, n, &a);
+    if (!s) return true;
     World *w = &s->world;
     u16 kos0[SM_MAX_PORTS];
     for (s32 i = 0; i < n; i++) {
@@ -202,10 +231,7 @@ static bool sw_match(char *line, long after)
         if (p->ylo > p->yhi) p->ylo = p->yhi = 0.0F;
     }
     sw_report(id, pl, n);
-done:
-    free(s);
-    match_assets_free(a);
-    free(a);
+    sw_free(s, a);
     return true;
 }
 

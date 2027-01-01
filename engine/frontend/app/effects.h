@@ -23,6 +23,11 @@ void app_effects_destroy(AppEffects *fx);
 // building or dropping the match's adapters as its phase says. Called by app_effects_draw; a caller
 // that runs ticks without rendering (a screenshot's unpaced run) calls it after each tick.
 void app_effects_tick(AppEffects *fx, FSession *s, u64 final_tick);
+// Dev checks ($SM_PAUSE_PROBE, tools/test_app_pause_fx.py): the match's effects as a fixed camera would draw them now, hashed (every
+// vertex's place, texture coordinates and colours, every op's kind), with the draw list's sizes and the effects layer's counts (VfxStats:
+// steps, display ticks held). False outside a match. Builds a draw list (no GPU call); doesn't step anything.
+typedef struct AppEffectsProbe { u64 hash, steps, held; u32 nv, nop, live; } AppEffectsProbe;
+bool app_effects_probe(AppEffects *fx, FSession *s, AppEffectsProbe *out);
 // False while some of the match's adapters wait for their game's importer lock (built by a later app_effects_tick; main.c's
 // match_ready holds LOADING for them). True with no match yet.
 bool app_effects_match_ready(const AppEffects *fx);

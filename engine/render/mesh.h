@@ -116,6 +116,9 @@ void mesh_frame_end(void);
 void mesh_programs_pump(f64 budget_ms);
 u32 mesh_programs_pending(void);
 void mesh_programs_defer(bool on);
+// True when the pending programs build off the main thread and a draw meanwhile uses the shared program (GL with glcompile's thread):
+// a loading screen may go on before they are all built (the gpu backend skips a draw until its pipeline is built: false there).
+bool mesh_programs_background(void);
 // Queue a model's materials' programs (mesh_upload does; a model drawn later, e.g. an effect, ahead of its upload).
 void mesh_programs_want(const RmModel *m);
 void mesh_programs_stats(u32 *n, u32 *failed, f64 *compile_ms);
@@ -199,6 +202,8 @@ void mesh_set_part_material(MeshGpu *g, u32 part, const RmDraw *tmpl);
 void mesh_set_draw_texmtx(MeshGpu *g, u32 draw, u32 map, const f32 *mtx);
 // The same for every draw of part `part` (after mesh_set_part_material, which replaces the matrices too).
 void mesh_set_part_texmtx(MeshGpu *g, u32 part, u32 map, const f32 *mtx);
+// The subsurface and program-flag values of part `part`'s draws (RmDraw.sss, sss2; Ultimate's eyes per motion: claim ult.model.eye-shade).
+void mesh_set_part_shade(MeshGpu *g, u32 part, const f32 *sss, const f32 *sss2);
 // More per-draw state set render-side each frame (it stays until set again): the model texture map `map` of draw `draw` shows
 // (a flipbook; -1 none) and the constant RGBA of program stage `stage` (RmStage.k: a colour gain).
 void mesh_set_draw_tex(MeshGpu *g, u32 draw, u32 map, s32 tex);

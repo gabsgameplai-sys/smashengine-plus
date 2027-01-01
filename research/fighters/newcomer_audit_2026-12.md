@@ -255,7 +255,7 @@ Sorted by priority (H, M, L), then status (missing, partial, implemented, n/a), 
 | cloud | Ultimate | Limit Gauge filled by damage dealt (full at 150%, Smash 4 250%) | PARTIAL | same code path, but no recording fills it by Cloud's own hits | H |
 | cloud | Smash 4 | Limit Charge (400 frames, +42 in 1.1.5) | PARTIAL | his MSC runs on approximate natives (sm4sh_match.c kApproxSpecials 0xf); not recorded | H |
 | cloud | Smash 4 | Limit versions of the four specials | PARTIAL | approximate; reachable only through Limit Charge, unrecorded | H |
-| corrin | Smash 4 | Dragon Fang Shot shot / bite | PARTIAL | his MSC on approximate natives; sp_kamui_n_tap windowed to 406 (the freeze: divergence sm4sh.kamui.shot-freeze), sp_kamui_n_hold to 436 (dragonhand place) | H |
+| corrin | Smash 4 | Dragon Fang Shot shot / bite | PARTIAL | his MSC on approximate natives; the ball's paralysis, part charges and blended bite compared whole since S4-CORRIN3; the dragonhand's own place and its bite box's place left out (sm4sh.kamui.dragonhand-place, bite-flag) | H |
 | corrin | Smash 4 | Dragon Lunge leap and stab | OK | leap modelled (claim sm4sh.kamui.lunge-leap); the stab a tick early (divergence sm4sh.kamui.stab-tick), windowed to 392 | H |
 | dark_pit | Smash 4 | Silver Bow (stronger, faster, steers less) | PARTIAL | a straight "simple weapon" arrow (sm4sh_match.c kSimpleWeapons pitb bowarrow): no charge, no steering | H |
 | duck_hunt | Ultimate | The duck places the smash attacks' boxes | PARTIAL | the smashes compare with windows (ult.w51e.duckhunt-smash-box) | H |

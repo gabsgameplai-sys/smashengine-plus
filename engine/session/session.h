@@ -47,6 +47,10 @@ typedef struct SessionSimIface {
     // every simulation of that tick, resims included, so a rollback that restores the snapshot replays them. A sim that
     // takes none leaves it NULL and the commits are dropped.
     void (*apply_commits)(void *sim, const SessionCommit *commits, s32 n);
+    // optional. The checksum of a state save() wrote, from its bytes: it must equal checksum() of the sim it was saved
+    // from. Given it, the session hashes a tick's snapshot once, when the tick is confirmed (or its sum otherwise asked
+    // for), instead of after every simulation of it: a rollback's resimulated ticks are saved but not hashed.
+    u64 (*checksum_state)(void *sim, const void *state);
 } SessionSimIface;
 
 typedef struct SessionConfig {

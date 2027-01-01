@@ -99,6 +99,13 @@ bool xg_jostle_other(const World *w, const Entity *self, const Entity *o, XJostl
     s32 i = entity_index(w, o);
     const Sim *s = sim_ofc(w);
     if (i < 0 || i >= SM_MAX_ENTITIES || !s->xg_jbox[i].ok) return false;
+    // a grabber and the fighter it holds don't push each other (no game's catch does: the held body is pinned to the hold point,
+    // so its box would push the grabber along the floor for the whole hold, research/crossgame.md section 12.1)
+    s32 me = entity_index(w, self);
+    for (u32 k = 0; k < w->xholds.n; k++) {
+        const XHold *h = &w->xholds.h[k];
+        if ((h->holder == me && h->held == i) || (h->holder == i && h->held == me)) return false;
+    }
     f32 k = xg_unit_ratio(w, o, self);
     out->lo = s->xg_jbox[i].lo * k;
     out->hi = s->xg_jbox[i].hi * k;
@@ -476,6 +483,23 @@ static u32 reflector(World *w, Entity *atk, Entity *vic, const XgRules *xv, XHit
 // The same order as hit_detect_victim's native body (sm_hit.c), each step through the games' hooks:
 // clanks, the shield, then the hurtboxes. An article meets the reflector first and clanks with nothing
 // here; a holder's hits on the fighter it holds across games are pummels.
+// An inert hitbox (XHF_INERT: Melee's, Raptor Boost's start and Peach Bomber's) on another game's fighter: it deals nothing and the victim's
+// game takes nothing in (no damage, no hit effect, no sound); only the touch goes back to its attacker, whose callbacks read whom it touched
+// (Melee's unk_gobj, ftColl_80078C70). Within one game (the loopback) the game's own in hook handles it.
+static bool inert_touch(World *w, const Entity *atk, const Entity *vic, s32 k, u8 record)
+{
+    XHit *h = &w->xhits.h[k];
+    if (!(h->flags & XHF_INERT) || !xg_cross(atk, vic)) return false;
+    XHitResult r;
+    memset(&r, 0, sizeof r);
+    h->contact = SM_XC_TOUCH;
+    r.contact = SM_XC_TOUCH;
+    r.record = record;
+    r.hitlag = -1;
+    xg_back(w, h, &r);
+    return true;
+}
+
 void xg_detect_pair(World *w, Entity *atk, Entity *vic, const HitDetect *d, bool later)
 {
     const XgRules *xa = xg_of(w, atk), *xv = xg_of(w, vic);
@@ -537,6 +561,7 @@ void xg_detect_pair(World *w, Entity *atk, Entity *vic, const HitDetect *d, bool
             if (!xv->test_shield || !xv->test_shield(w, vic, &ah[i])) continue;
             s32 k = xg_store(w, &ah[i]);
             if (k < 0) continue;
+            if (inert_touch(w, atk, vic, k, SM_REC_SHIELD)) continue;
             w->xhits.h[k].contact = SM_XC_SHIELD;
             xv->in(w, vic, &w->xhits.h[k], SM_XC_SHIELD, 0);
         }
@@ -554,6 +579,7 @@ void xg_detect_pair(World *w, Entity *atk, Entity *vic, const HitDetect *d, bool
             if (hu->state == SM_HURT_INTANGIBLE) continue;
             if (!xv->test_hurt || !xv->test_hurt(w, vic, &ah[i], j)) continue;
             s32 k = xg_store(w, &ah[i]);
+            if (k >= 0 && inert_touch(w, atk, vic, k, SM_REC_HURT)) break;
             if (k >= 0) {
                 w->xhits.h[k].contact = SM_XC_HIT;
                 xv->in(w, vic, &w->xhits.h[k], SM_XC_HIT, j);
@@ -858,6 +884,17 @@ void xg_hold_carry(World *w, Entity *v, bool timed)
     if (!timed) hd->timed = 0;
 }
 
+void xg_hold_mash(World *w, Entity *v, f32 mashes)
+{
+    XHold *hd = hold_of_held(w, entity_index(w, v));
+    if (!hd) return;
+    hd->timed = 1;
+    hd->timer = mashes;
+    hd->dec = 0.0F;
+    hd->mash = 1.0F;
+    hd->ride = 1;
+}
+
 void xg_hold_throwing(World *w, Entity *v)
 {
     XHold *hd = hold_of_held(w, entity_index(w, v));
@@ -869,6 +906,8 @@ void xg_hold_thrown(World *w, Entity *g, Entity *v, u8 dir)
     XHold *hd = hold_of_held(w, entity_index(w, v));
     if (!hd || hd->holder != entity_index(w, g)) return;
     hd->timed = 0;
+    if (hd->carry) hd->since = w->tick;
+    hd->ride = 0;   // (a carried fighter's throw gets the carry cap from its start: the carry itself has its own end)
     const XgRules *xv = xg_of(w, v);
     if (!xv || !xv->thrown || v->kind != SM_KIND_FIGHTER) return;
     GameId was = sim_view_ent(w, v);
@@ -971,9 +1010,17 @@ void xg_holds_place(World *w)
             p = v3(p.x * r, p.y * r, p.z * r);
             Vec3 an = xv->hold_anchor ? xv->hold_anchor(w, v)
                                       : v3(0.0F, (v->coll.diamond.top + v->coll.diamond.bottom) * 0.5F, 0.0F);
+            if (hd->ride) an.y = 0.0F;
             v->posture.pos.x = p.x - an.x;
             // a fighter caught on the ground stays on its floor (the grabber stands on it too); a command grab carries it
-            if (v->situation != SM_GROUND || hd->carry) v->posture.pos.y = p.y - an.y;
+            if (v->situation != SM_GROUND || hd->carry) {
+                v->posture.pos.y = p.y - an.y;
+                // never under the floor a grounded holder stands on: a hold point that dips below the holder's feet (a down throw's
+                // slam, Brawl Marth's on Ultimate's Mythra) left the victim inside the stage, and its release launched it from
+                // there, through the floor
+                f32 floor_y = g->posture.pos.y * r;
+                if (g->situation == SM_GROUND && v->posture.pos.y < floor_y) v->posture.pos.y = floor_y;
+            }
         }
         v->posture.pos_prev = v->posture.pos;
         // the facing is the catch's (xg_capture); a carry turns with its carrier (Donkey Kong's cargo walk). A plain hold keeps it: a back throw that turns

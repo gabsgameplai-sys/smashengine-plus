@@ -935,6 +935,10 @@ const GameModule kSSB64Game = {
     .start_lr = start_lr,
     .reviving = reviving_hook,
     .ko = ko_hook,
+    // the top's KO is the game's (ftCommonDeadCheckInterruptCommon): Kirby's forward throw jumps him and the one he holds
+    // past the top line of most stages, of every game's, and is_ignore_dead keeps both in play until his fall begins.
+    // The stock rules' own top line took a stock from both at once (XG-64KIRBY).
+    .ko_top_own = true,
     .ko_predict = ssb64_ko_predict,
     .bone_mats = bone_mats,
     .char_save = char_save,

@@ -163,6 +163,11 @@ static bool attack_main(World *w, Entity *e)
 static void attack_s4_start_enter(World *w, Entity *e)
 {
     UltExt *x = ult_ext(e);
+    // ATTACK_S4_START's status data carries FIGHTER_STATUS_ATTR_START_TURN (its pre's set_status_data, as the interpreted route reads it): the stick behind in the status's first frames
+    // turns him round at frame 2's record (ult_start_turn_tick). Without it the forward smash went only the way he faced: the players' "Steve can forward smash in one direction only"
+    // after the ledge getup (sp_pickel_steve_pt1231_fsmash_back 403, 523, 643 and _ledge_fsmash 683, 803, 923: the game turns, ours did not); claim ult.status.start-turn
+    // (the turn at the start itself does not show: the stick pressed with A leaves him facing as he stood at 401, 521, 641, as on the interpreted route)
+    x->keep_atk |= 0x10 | 0x80;   // (bit 7: the hand port's frame count, ult_start_turn_tick)
     ult_change_kinetic(w, e, 16);
     x->attack_instance++;
     x->inflicted = 0;

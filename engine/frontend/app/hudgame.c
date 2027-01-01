@@ -286,6 +286,14 @@ void hudgame_present_faded(const FSession *s, s32 x, s32 y, s32 w, s32 h, f32 op
     s_opacity = 1.0F;
 }
 
+void hudgame_prepare(const FSession *s)
+{
+    if (!s) return;
+    const MatchDesc *d = &s->st.desc;
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
+        if (d->slot[p].active) (void)hud_get(hud_of((s32)fsession_sm_game(d->slot[p].game)));
+}
+
 void hudgame_present(const FSession *s, s32 x, s32 y, s32 w, s32 h)
 {
     if (!s || s->st.phase != SESSION_MATCH) return;

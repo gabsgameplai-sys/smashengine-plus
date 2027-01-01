@@ -311,7 +311,9 @@ typedef struct XHold {
     s8 side_x, side_y;           // its stick's side last frame (-1, 0, +1): a flick is a mash
     u8 carry;                    // a command grab's hold (xg_hold_carry): pinned in height too, carried off the floor
     u8 hide;                     // the held fighter isn't drawn (xg_hold_hide: inside its holder, an Inhale's mouthful)
-    u32 since;                   // the tick it was captured
+    u8 ride;                     // carried on top: its feet, not its middle, on the hold point (xg_hold_mash: Donkey Kong's cargo)
+    u8 pad_[3];
+    u32 since;                   // the tick it was captured (a carry's throw restarts it: xg_hold_thrown)
 } XHold;
 typedef struct XHoldLog {
     u32 n;                       // holds in use (a quick "none")
@@ -426,6 +428,11 @@ void xg_throw_loopback(World *w, Entity *g, Entity *v, XHit *h);
 // in the air lets it go airborne. Call after xg_capture. timed: the grab timer (the victim's mashing) still runs (a cling the
 // victim shakes off); else the move alone ends the hold.
 void xg_hold_carry(World *w, Entity *v, bool timed);
+// The hold of v becomes a mash-out of `mashes` (no timer running down on its own): SSB64 Donkey Kong's cargo, which the carried
+// fighter leaves only by mashing (ftCommonCaptureShoulderedSetStatus's breakout count). The hold stays until the carrier
+// throws, the mashing cuts it (release CUT, the carrier's let_go CUT) or either game lets go. The fighter rides on the hold
+// point (its feet there, not its middle: on his shoulders, not through him) until the throw (xg_hold_thrown).
+void xg_hold_mash(World *w, Entity *v, f32 mashes);
 // The holder has started its throw: the grab timer stops (no game lets its victim mash out of a throw under way; Melee
 // Mario's back throw lets go 42 frames in, past a light victim's timer).
 void xg_hold_throwing(World *w, Entity *v);

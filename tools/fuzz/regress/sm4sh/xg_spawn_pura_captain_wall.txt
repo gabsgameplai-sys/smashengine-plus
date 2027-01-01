@@ -1,0 +1,16 @@
+# A mixed match on Melee's Poke Floats, Smash 4 Captain Falcon at the first start point (-60, 25), over no floor, the entrances and the
+# countdown played. Airborne in his entrance, his ground shape was measured from the pose, which his Blue Falcon ride carries 115-137 units
+# to the side of the body: a side point met a float's wall far off and the wall push threw him 115 units left, past the blast zone, and he
+# was KO'd the tick the entrance ended (tools/spawn_sweep.py's open finding of 2026-12-30). The entrance keeps the fixed shape now
+# (sm4sh_env.c air_body).
+# regress: until 900, expect no idle_ko
+game sm4sh
+fighters sm4sh:captain ultimate:captain
+stage melee:pura
+seed 1
+opp dummy
+items off
+entry
+0 0 - 0 0 0 0
+0 1 - 0 0 0 0
+end 900

@@ -27,6 +27,10 @@ static void thu_make(World *w, Entity *owner, Entity *e, const UltWeaponDef *d)
     a->use = ult_cext(owner)->attack_instance * 4096u + (ult_cext(owner)->status_serial & 4095u) + 1u;
     a->pkw[0] = 0;
     a->pkw[1] = 0;
+    if (e->art.kind == ULT_WK_PICHU_CLOUD || e->art.kind == ULT_WK_PICHU_KAMINARI) {   // (Pichu's are listed among the effect-only weapons too: sp_pichu_thunder_bf 342, ids 1002, 1003 ..)
+        ult_world(w)->items_spawned--;
+        e->art.id = PRP_ID0 + ult_world(w)->cosm_spawned++;
+    }
     if (tdu_kind(e->art.kind)) {
         a->init_life = a->life = 0;
         if (e->art.kind == ULT_WK_PICHU_UPDUMMY) {   // (the probe counts Pichu's among the effect-only weapons, apart from the numbered ones: sp_pichu_up_hit 339, id 1001)
@@ -108,14 +112,34 @@ static Entity *thu_cloud_of(World *w, const Entity *e)
     return NULL;
 }
 
+// The floor a bolt comes to rest on: the first under it that isn't a platform over its caster. The bolt passes through every
+// pass-through floor higher than the caster's feet were at the cast (the cloud's height over them, thu_cloud_h) and rests on the
+// first floor at or under them: on the main floor when cast from it or in the air under the platforms, on the caster's own platform
+// when cast standing there (Battlefield, the probe's sp_pikachu_thunder_bf / _plat and sp_pichu_thunder_bf / _plat: the bolts pass
+// the top platform at 47.2 and the side one at 24.1 to rest 7.4 .. 9.4 over the floor at 0; cast from the top platform they rest
+// 7.3 over it). Claim ult.pikachu.thunder-platforms. The height plus the standing offset of env.floor_offset; -1e9: none.
+static f32 thu_floor(World *w, const Entity *e, const Entity *cl)
+{
+    const f32 base = cl ? cl->posture.pos.y - thu_cloud_h(cl) + 0.5F : -1.0e9F;
+    Stage st = world_stage_view(w);
+    Vec2 p = { e->posture.pos.x, e->posture.pos.y + 1.0F };
+    for (s32 n = 0; n < 16; n++) {
+        f32 fd = 0.0F;
+        const s32 line = env_floor_below(w, p, &fd);
+        if (line < 0) return -1.0e9F;
+        const f32 fy = p.y + fd;
+        if (fy <= base || !(world_line_flags(w, &st, line, 0) & SM_SURF_PASS)) return fy + 0.01F;
+        p.y = fy - 0.01F;   // (a platform over the caster: on under it)
+    }
+    return -1.0e9F;
+}
+
 static void thu_move(World *w, Entity *e)
 {
     UltArticle *a = ult_art(e);
     if (tcl_kind(e->art.kind) || tdu_kind(e->art.kind)) return;
-    f32 fd = 0.0F;
-    s32 line = env_floor_below(w, (Vec2){ e->posture.pos.x, e->posture.pos.y + 1.0F }, &fd);
-    f32 floor_y = line >= 0 ? e->posture.pos.y + 1.0F + fd + 0.01F : -1.0e9F;   // (the floor line under the bolt, plus the standing offset of env.floor_offset)
     Entity *cl = thu_cloud_of(w, e);
+    const f32 floor_y = thu_floor(w, e, cl);
     if (!a->pkw[0]) {
         e->posture.pos.y += a->speed[1];
         e->kin.ch[KIN_SELF] = v3(0.0F, a->speed[1], 0.0F);

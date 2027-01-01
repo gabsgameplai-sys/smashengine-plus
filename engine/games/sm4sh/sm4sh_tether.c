@@ -15,6 +15,7 @@
 #include "sm4sh_fs.h"
 #include "sm4sh_motion.h"
 #include "sm_assets.h"
+#include "sm_xhit.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -443,6 +444,9 @@ static bool air_search(World *w, Entity *e, const TethAirDef *d)
         if (!sm4sh_cliff_corner(w, i, lr, &p)) continue;
         f32 fx = (p.x - e->posture.pos.x) * (f32)lr, fy = p.y - e->posture.pos.y;
         if (fx < d->box[0] || fx > d->box[1] || fy < d->box[2] || fy > d->box[3]) continue;
+        // another game's fighter on it (research/crossgame.md §1.5): the hook doesn't take a held ledge (the plain catch's xg_ledge_catch is
+        // never asked on this path: Link's hookshot hung him on the ledge an Ultimate climber held, both on it; XG-LEDGE)
+        if (xg_ledge_taken(w, e, i, lr)) continue;
         f32 dd = fx * fx + fy * fy;
         if (best < 0 || dd < bd) best = i, bp = p, bd = dd;
     }
@@ -595,7 +599,8 @@ bool sm4sh_tether_main(World *w, Entity *e)
         return true;
     case S4ST_AIR_LASSO_REWIND:   // ref: msc script_140: the reel's end -> CliffWait at the ledge
         if (x->teth_t > 0) x->teth_t--;
-        if (!x->teth_t) x->next_status = S4ST_CLIFF_WAIT;
+        // (the reel's end takes the ledge: another game's fighter that caught it meanwhile is trumped, or keeps it under an exclusive rule)
+        if (!x->teth_t) x->next_status = xg_ledge_catch(w, e, x->cliff_line, x->cliff_lr) ? S4ST_CLIFF_WAIT : S4ST_FALL;
         return true;
     default:
         return false;

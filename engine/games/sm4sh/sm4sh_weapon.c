@@ -30,6 +30,23 @@ u32 *sm4sh_weapon_serial(World *w) { return (u32 *)(void *)&w->game_ext[SM_GAME_
 
 static Entity *limb_of(World *w, const Entity *owner, s32 article);
 static void limb_act(World *w, Entity *e);
+
+// An anchored limb's place: its owner's model origin, the owner's place less the root motion its motion has carried it (TransN's translation
+// at the owner's frame, along the facing, at the owner's size). Corrin's kick off her stuck lance (0x15F, SpecialSWallAttackF, whose TransN goes
+// 15 forward over frames 4 .. 8): the lance's row holds at the stick point (29.13, 9.66) while she springs 14.85 ahead (420 .. 429, to the
+// digit), then moves with her within 0.4 (430 ..: divergence sm4sh.kamui.lance-kick-item), sp_kamui_s_pin_kick; claim sm4sh.kamui.limb-row
+static Vec3 limb_anchor(const World *w, const Entity *o)
+{
+    Vec3 p = o->posture.pos;
+    if (o->kind != SM_KIND_FIGHTER || o->game != SM_GAME_SM4SH) return p;
+    const Sm4shExt *ox = sm4sh_cext(o);
+    const Vec3 t = sm4sh_trans_at(w, o, ox->motion, ox->frame);
+    const f32 s = sm4sh_fp((World *)w, (Entity *)o, SM4SH_FP_SIZE), lr = o->posture.facing < 0.0F ? -1.0F : 1.0F;
+    p.x -= lr * s * t.z;
+    p.y -= s * t.y;
+    p.z += lr * s * t.x;
+    return p;
+}
 static void limb_script(World *w, Entity *e, bool lag);
 static void rider_place(World *w, Entity *e, Entity *o);
 static void limb_place(World *w, Entity *e);
@@ -1208,7 +1225,7 @@ void sm4sh_weapon_move(World *w, Entity *e)
     if (d && d->limb) {   // a limb stands at its owner (the owner moved first)
         Entity *o = article_owner(w, e);
         if (o) {
-            e->posture.pos = o->posture.pos;
+            e->posture.pos = limb_anchor(w, o);
             e->posture.facing = o->posture.facing;
             x->lr = (s8)o->posture.facing;
             e->situation = o->situation;
@@ -1630,6 +1647,15 @@ bool sm4sh_weapon_script(World *w, Entity *e, u32 op, u32 opcode, const u32 *a, 
         const Sm4shWeaponDef *ld = sm4sh_weapon_def(w, e);
         if (ld && ld->bite_charge && pw(a, n, 0) == 0 && pw(a, n, 1) == 1) {
             sm4sh_arts_lerp(e, sm4sh_cwext(e)->charge);
+            return true;
+        }
+        // (Corrin's dragonhand: the bite's 10 % box and 18 % box blended into one by her float 0x1000009, which her shot's main (kamui.mscsb
+        // script_2279) sets as the bite starts; the probe lists one box: sp_kamui_n_hold 448, 10.516; claim sm4sh.kamui.bite-lerp)
+        if (ld && ld->limb && ld->kind == 384 && pw(a, n, 0) == 0 && pw(a, n, 1) == 1) {
+            Entity *o = article_owner(w, e);
+            f32 r = o && o->kind == SM_KIND_FIGHTER && o->game == SM_GAME_SM4SH ? sm4sh_work_float(w, o, 0x01000009u) : 0.0F;
+            r = !(r > 0.0F) ? 0.0F : r > 1.0F ? 1.0F : r;
+            sm4sh_arts_lerp(e, r);
             return true;
         }
         return sm4sh_arts_gs_lerp(e, ld, pw(a, n, 0), pw(a, n, 1));
@@ -2056,10 +2082,12 @@ bool sm4sh_limb_motion_ex(World *w, Entity *owner, s32 article, s32 motion, bool
 // behind its script, at the record's status frames 3 and 9 for WAIT_ABS 2 / 8: sp_kamui_s_stab 393, sp_kamui_s_wall_b368 377. The hang's, 0x15D
 // (motion 10, whose script is Remove_All at its frame 0), the same: the stab's boxes stay through the tick it sticks and hit there, gone at its
 // frame 1 (sp_kamui_s_pin 391 .. 398, the spear's stop 7 holding frame 0; sp_kamui_s_wall_b370 379 / 380); claim sm4sh.kamui.lance-stick)
+// (Dragon Fang Shot's bite, 0x159, the same: the dragonhand's bite box listed from its script's WAIT_ABS 7 a frame late, hitting Fox at the
+// game's tick: sp_kamui_n_tap 416, sp_kamui_n_hold 448; claim sm4sh.kamui.bite-lerp)
 bool sm4sh_limb_motion(World *w, Entity *owner, s32 article, s32 motion)
 {
     const s32 st = sm4sh_ext(owner)->status;
-    const bool lag = (st == 0x15B || st == 0x15D) && !strcmp(sm4sh_char(w, owner)->base.name, "kamui");
+    const bool lag = (st == 0x15B || st == 0x15D || st == 0x159) && !strcmp(sm4sh_char(w, owner)->base.name, "kamui");
     return sm4sh_limb_motion_ex(w, owner, article, motion, lag);
 }
 
@@ -2071,7 +2099,7 @@ void sm4sh_limbs_follow(World *w, Entity *owner)
         Entity *e = &w->entities[i];
         if (!sm4sh_is_weapon(e) || sm4sh_wext(e)->removed || article_owner(w, e) != owner) continue;
         const Sm4shWeaponDef *d = sm4sh_weapon_def(w, e);
-        if (d && d->limb == 1) e->posture.pos = owner->posture.pos;
+        if (d && d->limb == 1) e->posture.pos = limb_anchor(w, owner);
     }
 }
 
@@ -2958,7 +2986,15 @@ bool sm4sh_weapon_offset_cross(World *w, Vec2 a, Vec2 b, f32 off, Vec2 *hit, Vec
             f32 ex = q.x - p.x, ey = q.y - p.y, el = sm_sqrtf(ex * ex + ey * ey);
             if (!(el > 0.0F)) continue;
             f32 mx = -ey / el, my = ex / el;
-            if (mx * (a.x - p.x) + my * (a.y - p.y) < 0.0F) mx = -mx, my = -my;   // (the side the step starts on)
+            const u8 kind = st.lines[l].kind;
+            if (kind == SM_LINE_FLOOR || kind == SM_LINE_CEIL) {
+                // a floor is met from above and a ceiling from below only: past the end of a short wall (another game's stage, Brawl's
+                // Final Destination) the ball's turn round the corner misses the wall's offset and would come back up under the floor
+                if ((kind == SM_LINE_FLOOR) != (my > 0.0F)) mx = -mx, my = -my;
+                if (mx * (a.x - p.x) + my * (a.y - p.y) < 0.0F) continue;
+            } else if (mx * (a.x - p.x) + my * (a.y - p.y) < 0.0F) {
+                mx = -mx, my = -my;   // (the side the step starts on)
+            }
             p.x += mx * off, p.y += my * off, q.x += mx * off, q.y += my * off;
             f32 dd = (b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x);
             if (dd == 0.0F) continue;
@@ -2968,6 +3004,24 @@ bool sm4sh_weapon_offset_cross(World *w, Vec2 a, Vec2 b, f32 off, Vec2 *hit, Vec
             best = t;
             *hit = (Vec2){ p.x + ex * u, p.y + ey * u };
             *n = (Vec2){ mx, my };
+        }
+        // A wall's ends are rounded `off` out too: where two lines meet at a convex corner their moved copies leave a gap, and on a
+        // stage whose walls are short (Brawl's Final Destination: 6.6 down the side, then a slope in) the ball's turn round the corner
+        // would pass through it. (Smash 4's own corners are met by the moved lines first: its traces are unchanged.)
+        const u8 kind = st.lines[l].kind;
+        if (kind != SM_LINE_LWALL && kind != SM_LINE_RWALL) continue;
+        for (s32 v = 0; v <= stage_line_nsegs(&st, l); v++) {
+            const Vec2 c = stage_line_vert(&st, l, v);
+            const f32 dx = b.x - a.x, dy = b.y - a.y, fx = a.x - c.x, fy = a.y - c.y;
+            const f32 A = dx * dx + dy * dy, B = 2.0F * (fx * dx + fy * dy), C = fx * fx + fy * fy - off * off;
+            if (!(A > 0.0F) || C <= 0.0F) continue;   // (a step that starts inside the round end isn't met by it)
+            const f32 disc = B * B - 4.0F * A * C;
+            if (disc < 0.0F) continue;
+            const f32 t = (-B - sm_sqrtf(disc)) / (2.0F * A);
+            if (t < 0.0F || t > 1.0F || t >= best) continue;
+            best = t;
+            *hit = (Vec2){ a.x + dx * t, a.y + dy * t };
+            *n = (Vec2){ (hit->x - c.x) / off, (hit->y - c.y) / off };
         }
     }
     return best <= 1.0F;

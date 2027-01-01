@@ -81,6 +81,16 @@ static const f32 kPattern[10] = { 0.05F, 0.09F, 0.08545F, 0.07635F, 0.0679F, 0.0
 #define STALE_USE(u) (((u) & 0x3FFFFFFFu) << 1)
 // Meta Knight's Drill Rush end hit is outside the staling queue: it takes neither the freshness bonus nor a term and makes no entry (the
 // next rush's hits are staled by the one entry of the rush before it); claim ult.hit.stale-final-rush
+// Corrin's Dragon Lunge is one move in the queue (PT1231b ULT-CORRIN, claim ult.kamui.lunge-stale): the lance's stab (its weapon motion's key 0x76c3b29b) and the kicks off the
+// stuck lance (special_s_wall_attack_f / _b, ground and air) stale each other: the kick on the pinned Fox deals 12 x 1.2 x 0.91 = 13.104 after the stab (sp_kamui_pierce_kick 430; the
+// back kick 5 x 1.2 x 0.91 = 5.46, sp_kamui_pierce_kickb 426), where their own keys left it fresh (15.12, 6.3). The game keys the queue by the attack's log kind; only this move is read.
+static s32 stale_key(s32 move)
+{
+    const u32 m = (u32)move;
+    if (m == 0x70d5891cu || m == 0x77b84d05u || m == 0x56fa0c52u || m == 0x5197c84bu) return (s32)0x76c3b29bu;
+    return move;
+}
+
 static bool no_stale_move(const World *w, const Entity *atk, s32 move)
 {
     if (atk->kind == SM_KIND_ARTICLE && atk->art.kind == ULT_WK_PICKEL_BLAST) return true;   // (the TNT's blast has no owner: 14 x 1.2 = 16.8, 10 x 1.2 = 12.0, sp_pickel_steve_tntone_nair 472, _tnt_fire 529; claim ult.pickel.tnt-blast)
@@ -91,6 +101,7 @@ static bool no_stale_move(const World *w, const Entity *atk, s32 move)
 static f32 stale_mul(const World *w, const Entity *atk, s32 move, u32 use, bool art)
 {
     if (no_stale_move(w, atk, move)) return 1.0F;
+    move = stale_key(move);
     const StaleQueue *q = &atk->hit.stale;
     f32 mul = 1.0F;
     bool any = false;
@@ -230,6 +241,7 @@ static void stale_push(Entity *atk, s32 move, bool shield) { ult_stale_push(atk,
 
 static void stale_push_use(Entity *atk, s32 move, bool shield, u32 use)
 {
+    move = stale_key(move);
     StaleQueue *q = &atk->hit.stale;
     // a use of a move enters the queue once (claim ult.hit.stale-once: sp_inkling_ink's eight bullets of one use leave one entry, the next use takes 0.91)
     if (use != 0x3FFFFFFFu) {
@@ -326,7 +338,9 @@ f32 ult_rage_mul(World *w, Entity *atk)
     const Entity *af = stale_owner(w, atk);
     f32 ap = af->fighter.percent, lo = cp(w, atk, "damage_reaction_mul_min_damage"), hi = cp(w, atk, "damage_reaction_mul_max_damage");
     f32 u = ap <= lo ? 0.0F : ap >= hi ? 1.0F : (ap - lo) / (hi - lo);
-    return (1.0F + (cp(w, atk, "damage_reaction_mul_max") - 1.0F) * u) * (atk->kind == SM_KIND_FIGHTER ? ult_brave_attack_up(w, af, true) * ult_shulk_power(w, af, true) : 1.0F);   // (Hero's Attack Up multiplies the knockback; Shulk's art)
+    // (a weapon's AttackModule reaction multiplier, set_reaction_mul_3rd: Shadow Flare's last ball, claim ult.edge.flare2-last-power)
+    const f32 wm = atk->kind == SM_KIND_ARTICLE && atk->game == SM_GAME_ULTIMATE && ult_cart(atk)->react_mul > 0.0F ? ult_cart(atk)->react_mul : 1.0F;
+    return (1.0F + (cp(w, atk, "damage_reaction_mul_max") - 1.0F) * u) * (atk->kind == SM_KIND_FIGHTER ? ult_brave_attack_up(w, af, true) * ult_shulk_power(w, af, true) : wm);   // (Hero's Attack Up multiplies the knockback; Shulk's art)
 }
 
 // ref: battle_object.prc hitstop_frame_*: floor((dealt·0.65 + 6)·mul), at most 30.
@@ -1416,7 +1430,7 @@ static void apply_damage(World *w, Entity *e, Entity *atk, const Hitbox *hb, s8 
         in = th;
         if (atk->kind == SM_KIND_FIGHTER && !strcmp(ult_char(w, atk)->base.name, "tantan")) in.no_hitlag = false;   // (Min Min's back throw box asks for no hit lag but the game stops both fighters 19 records for its 17.64: sp_tantan_nrm_w46b_grab_b 583; claim ult.tantan.bthrow-stop)
     }
-    if ((hb->flags & ULT_HBF_LR_POS) && (atk->kind == SM_KIND_FIGHTER || (atk->kind == SM_KIND_ARTICLE && (atk->art.kind == ULT_WK_LINK_BOMB || atk->art.kind == ULT_WK_SNAKE_C4 || atk->art.kind == ULT_WK_PICKEL_BLAST || atk->art.kind == ULT_WK_NESS_YOYO_HEAD || ult_article_lr_hbpos(atk))))) in.lrp = atk->posture.pos.x >= e->posture.pos.x ? 1 : -1, in.dirl = (f32)-in.lrp;   // ATTACK_LR_CHECK_POS: away from the attacker, and the victim faces it at the stop's end (claim ult.hit.lr-pos)
+    if ((hb->flags & ULT_HBF_LR_POS) && (atk->kind == SM_KIND_FIGHTER || (atk->kind == SM_KIND_ARTICLE && (atk->art.kind == ULT_WK_LINK_BOMB || atk->art.kind == ULT_WK_SNAKE_C4 || atk->art.kind == ULT_WK_PICKEL_BLAST || atk->art.kind == ULT_WK_PICKEL_STUFF || atk->art.kind == ULT_WK_NESS_YOYO_HEAD || ult_article_lr_hbpos(atk))))) in.lrp = atk->posture.pos.x >= e->posture.pos.x ? 1 : -1, in.dirl = (f32)-in.lrp;   // ATTACK_LR_CHECK_POS: away from the attacker, and the victim faces it at the stop's end (claim ult.hit.lr-pos)
     // the Crash Bomber's explosion (its pull box and its last box, an article): the victim is launched BACKWARD from the way it faces, whichever side the bomb is on (Fox walking away, facing left, goes +0.45 with the
     // bomb to his right: sp_rockman_cb_walkb 652; facing right he goes -0.45: the crouch, dash and idle recordings); claim ult.rockman.crashbomb-lr
     if (atk->kind == SM_KIND_ARTICLE && ult_article_lr_pos(atk)) in.dir = atk->posture.pos.x < e->posture.pos.x ? 1.0F : -1.0F, in.lrp = (s8)e->posture.facing, in.lrs = 1;   // (the victim keeps its facing; claim ult.popo.iceshot-lr: a stopped Ice Shot (its second box's hit after the REMOVE zeroed its speed) launches away from where it stands)
@@ -1971,7 +1985,12 @@ static void resolve_counter(World *w, Entity *e, const HitEvent *sev)
             u32 id = ult_lua_cval(kPos[i], &ok);
             if (ok) ult_wk_set_float(x, id, kv[i]);
         }
-        if (atk->kind == SM_KIND_FIGHTER && !cross) ult_slow_set(w, atk, (s32)ult_vl(w, e, "param_special_lw", "slow_speed_mul"), (s32)ult_vl(w, e, "param_special_lw", "slow_frame"));
+        // (slow_frame counts from the hit, but the real ticks are phased from the stop's last tick: the attacker's first free tick is a real one, its damage energy's slide creeping with it;
+        // sp_gekkouga_counter_hit 361, 365 .. 377, and Fox at his full speed again when the rush's strike launches him at 393)
+        if (atk->kind == SM_KIND_FIGHTER && !cross) {
+            const s32 stop = (s32)ult_counter_param(w, e, "attack_time") - 1;
+            ult_slow_set_at(w, atk, (s32)ult_vl(w, e, "param_special_lw", "slow_speed_mul"), (s32)ult_vl(w, e, "param_special_lw", "slow_frame") - stop, (s32)w->tick + stop);
+        }
         ult_change_status(w, e, hit_st);
         return;
     }
@@ -2001,6 +2020,14 @@ static void resolve_counter(World *w, Entity *e, const HitEvent *sev)
         if (ok) ult_wk_set_int(x, id, tf && !cross ? (s32)(0x50000001u + (u32)entity_index(w, tf)) : 0x50000000);
         id = ult_lua_cval("FIGHTER_INSTANCE_WORK_ID_FLAG_TRAIL_SPECIAL_LW_REBOUND", &ok);
         if (ok && direct && atk->game == e->game) ult_wk_set_flag(ult_ext(atk), id, true);
+        // a weapon goes on: it becomes Sora's and flies on along its line, its life and speed as they were (Fox's laser at 347, owner 0, 7 a tick on past him to its end at 362:
+        // sp_trail_counter_laser). The shield contact's end of it is taken back (ult_article.c resolve)
+        if (atk->kind == SM_KIND_ARTICLE && !cross) {
+            atk->art.outcome &= ~(u32)SM_AOUT_SHIELD;
+            article_hand_over(w, atk, e);
+            for (u32 i = 0; i < SM_HITBOXES; i++)   // (its hit list starts over, as a reflected one's: the record's hit [] from 347)
+                if (atk->hit.hb[i].state != SM_HB_OFF) hitbox_clear_records(&atk->hit.hb[i]);
+        }
         return;
     }
     if (!strcmp(ult_char(w, e)->base.name, "kamui")) {   // Corrin's Counter Surge: the hit status's first main reads SHIELD_LR (0x1000008) to pick the turned motion, so the work is set before the change (ult.kamui.counter)
@@ -2966,7 +2993,7 @@ Vec3 ult_xg_hold_anchor(const World *w, const Entity *v)
 // are the spitter's (an Ultimate Yoshi's param_special_n): with no Ultimate Yoshi there is no egg article, and the reads take Ultimate Yoshi's own
 // numbers (ult_yoshi_egg_param, claim ult.yoshi.xg-egg-params). The status's init reads the percent before the lay's damage lands (claim
 // ult.yoshi.egg-lay-egg), the place is where the hold left it (the layer's tongue) and the facing the layer's (Link.parent_lr). No egg article is
-// drawn: the fighter stays shown in the pose it was held in (ult_yoshi_egg_motion, ult_body_unseen; divergence ult.yoshi.xg-egg-model)
+// made: the renderer draws Ultimate's egg model in its place and hides the body (models.c ult_draw_xg_eggs; divergence ult.yoshi.xg-egg-model)
 void ult_xg_egg(World *w, Entity *v, const XEggLay *lay)
 {
     UltExt *x = ult_ext(v);
@@ -2984,7 +3011,7 @@ void ult_xg_egg(World *w, Entity *v, const XEggLay *lay)
     x->motion = held_motion;
     x->frame = x->prev_frame = held_frame;
     x->rate = 0.0F;
-    ult_vis_set_whole(v, true);   // (its init's Visibility.set_whole(0): the egg article it would sit in is not drawn)
+    ult_vis_set_whole(v, true);   // (its init's Visibility.set_whole(0) undone: no egg article is made; the renderer draws the egg and hides the body, models.c ult_draw_xg_eggs)
     if (lay->hit) v->fighter.percent += lay->hit->damage;
 }
 
@@ -3237,6 +3264,7 @@ static void set_damage_status(World *w, Entity *e)
     const UltDamageLog *l = &x->dlog;
     s32 st;
     holder_hit_release(w, e);
+    ult_kamui_pierce_hit(w, e);   // (Corrin's lunge stab: TO_PIERCE before the damage status reads it; ult_ft_kamui.c)
     // ref: DAMAGE_STATUS_BURY: a bury hit (collision_attr_bury: Donkey Kong's Headbutt) on a grounded victim whose reaction is not a launch puts it in BURY (claim ult.dk.headbutt-bury); the status
     // keeps the reaction's frames unfloored (the record shows 20.30884)
     if (l->source == SM_HSRC_HIT && l->level < 3 && e->situation == SM_GROUND && l->attacker >= 0 && l->attacker < w->nentities && hb_attr_of(&w->entities[l->attacker], l->hitbox) == H("collision_attr_bury") &&
@@ -3979,6 +4007,7 @@ void ult_damage_stop_end(World *w, Entity *e)
     if (!x->dlog.lrp && !x->elec_stop && damage_status(x->status) && x->dlog.attacker >= 0 && (x->dlog.attacker >= (s8)w->nentities || w->entities[x->dlog.attacker].kind != SM_KIND_STAGE) &&
         !ult_fly_keeps_facing(w, e, x) && !(x->dlog.autolink && !x->dlog.air))
         e->posture.facing = x->dlog.lr < 0.0F ? -1 : 1;
+    if (!x->elec_stop && damage_status(x->status) && ult_kamui_pierce_stop_end(w, e)) return;   // (pinned by Corrin's lance: KAMUI_PIERCE; ult_ft_kamui.c)
     if (!x->elec_stop && ult_lua_common_has(w, e, x->status)) {   // (LEAVE_STOP, interpreted)
         bool airmot = x->status != UST_DAMAGE && damage_status(x->status);
         // (the pose the blend runs from is captured for a motion change only: a stop that ends without one goes on with the interpolation it has, from the pose it started from, one step a

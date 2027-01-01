@@ -113,6 +113,10 @@ u32 au_voice_start(AuMixer *m, const AuVoiceDesc *d)
         m->quiet_refused++;
         return 0;
     }
+    if (m->games_hold && !d->keep && d->bus != AU_BUS_MUSIC) {   // (the match paused: a sound the sim didn't ask for, a ticker's or a frame's)
+        m->hold_refused++;
+        return 0;
+    }
     // an absurd source (a corrupt header) or a non-finite control value never becomes a voice
     if (d->pcm->rate < AU_MIN_SOURCE_RATE || d->pcm->rate > AU_MAX_SOURCE_RATE || !isfinite(d->vol) ||
         !isfinite(d->pitch) || !isfinite(d->pan) || !isfinite(d->pos_weight)) {
@@ -148,6 +152,7 @@ u32 au_voice_start(AuMixer *m, const AuVoiceDesc *d)
     v->pitch = d->pitch > 0.0F ? sane(d->pitch, AU_MIN_PITCH, AU_MAX_PITCH, 1.0F) : 1.0F;
     v->step = (f32)d->pcm->rate / (f32)AU_RATE * v->pitch;
     v->env = v->env_to = 1.0F;
+    v->hold = 1.0F;
     v->gain = 1.0F;
     v->rate = 1.0F;
     v->owner = d->owner;
@@ -254,6 +259,21 @@ u32 au_voice_release_adapters(AuMixer *m, u32 frames)
     u32 n = 0;
     for (s32 i = 0; i < AU_MAX_VOICES; i++)
         if (m->v[i].active && !m->v[i].keep) au_voice_release(m, m->v[i].handle, frames), n++;
+    return n;
+}
+
+static bool holds(const AuVoice *v) { return v->active && !v->keep && v->bus != AU_BUS_MUSIC; }
+
+u32 au_voice_hold_games(AuMixer *m, bool on, u64 order)
+{
+    AU_OWN();
+    u32 n = 0;
+    m->games_hold = on;
+    for (s32 i = 0; i < AU_MAX_VOICES; i++) {
+        AuVoice *v = &m->v[i];
+        if (on && holds(v) && !v->held && v->order <= order) v->held = 1, n++;
+        else if (!on && v->held) v->held = 0, n++;
+    }
     return n;
 }
 
@@ -391,6 +411,7 @@ static bool voice_sends(const AuMixer *m, const AuVoice *v, f32 g_nomaster, f32 
 
 static void render_voice(AuMixer *m, AuVoice *v, f32 *out, u32 frames)
 {
+    if (v->held && v->hold <= 0.0F) return;   // (held: silent, its place kept)
     const AuPcm *p = v->pcm;
     f32 pan = v->pan;
     if (v->pos_weight != 0.0F && v->owner >= 0 && v->owner < AU_MAX_ENTITIES && m->ent_known[v->owner])
@@ -470,17 +491,24 @@ static void render_voice(AuMixer *m, AuVoice *v, f32 *out, u32 frames)
             }
             v->shape_pos++;
         }
+        f32 e = v->env;
+        if (v->held || v->hold < 1.0F) {   // (au_voice_hold_games: the fade to the hold's silence, or back from it)
+            v->hold += v->held ? -1.0F / (f32)AU_HOLD_FADE : 1.0F / (f32)AU_HOLD_FADE;
+            v->hold = v->hold < 0.0F ? 0.0F : v->hold > 1.0F ? 1.0F : v->hold;
+            e *= v->hold;
+        }
         if (dry) {
-            out[2 * i] += l * g * v->env;
-            out[2 * i + 1] += r * g * v->env;
+            out[2 * i] += l * g * e;
+            out[2 * i + 1] += r * g * e;
         }
         if (sends)
             for (u32 k = 0; k < AU_SENDS; k++)
                 if (sb[k]) {
-                    sb[k][2 * i] += l * gs[k] * v->env;
-                    sb[k][2 * i + 1] += r * gs[k] * v->env;
+                    sb[k][2 * i] += l * gs[k] * e;
+                    sb[k][2 * i + 1] += r * gs[k] * e;
                 }
         v->pos += step;
+        if (v->held && v->hold <= 0.0F) return;   // (silent now: it stands here until let go)
     }
 }
 
@@ -689,7 +717,7 @@ void au_mix_render(AuMixer *m, f32 *out, u32 frames)
             m->ticker[t].count += span;
             if (m->ticker[t].count >= m->ticker[t].period) {
                 m->ticker[t].count = 0;
-                m->ticker[t].fn(m->ticker[t].user);
+                if (!m->games_hold) m->ticker[t].fn(m->ticker[t].user);   // (the games' sound scripts wait out a pause: au_voice_hold_games)
             }
         }
     }

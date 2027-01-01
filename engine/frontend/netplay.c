@@ -14,6 +14,14 @@
 #ifdef _WIN32
 #include <windows.h>
 u64 netplay_now_ms(void) { return (u64)GetTickCount64(); }
+u64 netplay_now_ns(void)
+{
+    static LARGE_INTEGER f;
+    if (!f.QuadPart) QueryPerformanceFrequency(&f);
+    LARGE_INTEGER c;
+    QueryPerformanceCounter(&c);
+    return (u64)((double)c.QuadPart * (1e9 / (double)f.QuadPart));
+}
 void netplay_sleep_ms(u32 ms) { Sleep(ms); }
 #else
 #include <time.h>
@@ -22,6 +30,12 @@ u64 netplay_now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (u64)ts.tv_sec * 1000u + (u64)ts.tv_nsec / 1000000u;
+}
+u64 netplay_now_ns(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (u64)ts.tv_sec * 1000000000ull + (u64)ts.tv_nsec;
 }
 void netplay_sleep_ms(u32 ms)
 {
@@ -623,9 +637,10 @@ const MatchAssets *np_get_assets(void *user, const MatchKey *k)
 
 // The FSession behind SessionSimIface, with the negative control inside the step (so resims
 // repeat it, as a real nondeterminism would).
-static void np_save(void *sim, void *buf) { fsession_save(((Netplay *)sim)->fs, buf); }
-static void np_load(void *sim, const void *buf) { fsession_load(((Netplay *)sim)->fs, buf); }
+static void np_save(void *sim, void *buf) { (void)fsession_save_ring(((Netplay *)sim)->fs, buf); }   // (the ring's: FSession.snap_hw)
+static void np_load(void *sim, const void *buf) { fsession_load_ring(((Netplay *)sim)->fs, buf); }
 static u64 np_checksum(void *sim) { return fsession_checksum(((Netplay *)sim)->fs); }
+static u64 np_checksum_state(void *sim, const void *state) { (void)sim; return fsession_checksum_state(state); }
 static void np_step(void *sim, const PadFrame *in, s32 n)
 {
     Netplay *np = sim;
@@ -634,7 +649,23 @@ static void np_step(void *sim, const PadFrame *in, s32 n)
     if (n > SESSION_MAX_PLAYERS) n = SESSION_MAX_PLAYERS;
     if (n > 0) memcpy(pads, in, sizeof(PadFrame) * (size_t)n);
     if (np->cfg.mutate_from && np->fs->st.tick >= np->cfg.mutate_from) pads[0].sx = (s8)(pads[0].sx ^ 0x21);
+    const u64 t0 = netplay_now_ns();
+    const bool resim = np->s && np->pace_hi && np->s->tick <= np->pace_hi;   // (a rollback steps with the session at its newest tick; a new tick is past it)
     fsession_step(np->fs, pads);
+    const u64 dt = netplay_now_ns() - t0;
+    if (resim) np->pace.resim_ns += dt;
+    else np->pace.step_ns += dt;
+}
+
+NetplayPace netplay_pace_take(Netplay *np)
+{
+    NetplayPace p = { 0 };
+    if (!np) return p;
+    p.rollbacks = np->pace.rollbacks, p.resim_ticks = np->pace.resim_ticks, p.depth_max = np->pace.depth_max;
+    p.resim_ns = np->pace.resim_ns, p.step_ns = np->pace.step_ns;
+    p.stall_who = np->pace.stall_who, p.stall_busy = np->pace.stall_busy;
+    memset(&np->pace, 0, sizeof np->pace);
+    return p;
 }
 
 static void np_apply_commits(void *sim, const SessionCommit *c, s32 n) { fsession_apply_commits(((Netplay *)sim)->fs, c, n); }
@@ -669,7 +700,7 @@ bool netplay_commit(Netplay *np, u32 key, u32 owner, f32 value)
 Session *np_session_new(Netplay *np, const SessionConfig *c);
 Session *np_session_new(Netplay *np, const SessionConfig *c)
 {
-    np->iface = (SessionSimIface){ fsession_state_size(), np_save, np_load, np_step, np_checksum, np_apply_commits };
+    np->iface = (SessionSimIface){ fsession_state_size(), np_save, np_load, np_step, np_checksum, np_apply_commits, np_checksum_state };
     SessionHooks h = { .user = np, .send = hook_send, .confirmed = hook_confirmed, .confirmed_commits = hook_confirmed_commits };
     return session_create(c, &np->iface, np, &h);
 }
@@ -696,6 +727,7 @@ static void start_session(Netplay *np)
     c.streams = np->streams;
     c.local_stream = np->me;
     c.delay = np->delay;
+    if (np->cfg.caller_sync) c.time_sync = false;   // (the app's net_pace does it)
     // (no per-stream log records: the relay's log holds the room's FEED records, spectate.c)
     c.listener_every = 0;
     spec_session_started(np, present);
@@ -2135,6 +2167,9 @@ static void gap_post(Netplay *np, SessionStep r)
         return;
     }
     if (!np->stall_ms) np->stall_ms = np->now, np->gap_resumed = false;
+    np->pace.stall_who |= who;   // (the pacing log: whom this frame waited for, and whether they said they were busy)
+    for (s32 g = 0; g < NET_MAX_STREAMS; g++)
+        if (((who >> g) & 1u) && np->away_in[g].ms && np->now <= np->away_in[g].ms + NETPLAY_AWAY_MS + 250u) np->pace.stall_busy |= (u8)(1u << g);
     for (s32 g = 0; g < NET_MAX_STREAMS; g++)
         if (((who >> g) & 1u) && np->away_in[g].resume_until > np->now) np->gap_resumed = true;
     if (np->now >= np->stall_ms + NETPLAY_GAP_MS) {
@@ -2284,6 +2319,12 @@ static SessionStep frame(Netplay *np, const PadFrame *pad, bool want_advance, u6
     u64 before = np->s->st_resim_ticks;
     const bool hold = gap_pre(np);   // (the countdown after a gap: nothing advances)
     SessionStep r = session_frame(np->s, local, want_advance && !hold);
+    if (np->s->st_resim_ticks > before) {   // (the pacing counters: one rollback at most a session_frame)
+        const u32 d = (u32)(np->s->st_resim_ticks - before);
+        np->pace.rollbacks++, np->pace.resim_ticks += d;
+        if (d > np->pace.depth_max) np->pace.depth_max = d;
+    }
+    if (np->s->tick > np->pace_hi) np->pace_hi = np->s->tick;
     gap_post(np, r);
     if (r == SESSION_ADVANCED) asset_cache_tick(np->cfg.cache);
     spec_serve(np);   // spectators: admissions, the feed, snapshots, the log (FRONTEND §3.11)

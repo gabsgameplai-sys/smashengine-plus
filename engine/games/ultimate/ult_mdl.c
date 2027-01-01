@@ -610,10 +610,31 @@ bool ult_matanim_parse_vec(const u8 *d, u32 size, s32 only, UltMatAnim *out, cha
                 u8 comp = d[te + 9];
                 u32 frames = le32(d + te + 12), off = le32(d + te + 20);
                 u64 tsz = le64(d + te + 24);
-                if (strncmp(tn, "CustomVector", 12) || frames > 100000 || (u64)off + tsz > bsize) continue;
-                const s32 vec = atoi(tn + 12);
-                if (only >= 0 ? vec != only || !frames : frames <= 1) continue;
+                if (frames > 100000 || (u64)off + tsz > bsize) continue;
                 const u8 *td = d + buf + off;
+                // (ULT_MATANIM_SHADE: CustomBoolean1 / 3 too, as vec 1001 / 1003 with 0 / 1 in v[f][0]; the visibility tracks' encoding: comp 4 a bit
+                //  per frame after the header's data offset, else a byte per frame)
+                if (only == ULT_MATANIM_SHADE && !strncmp(tn, "CustomBoolean", 13) && (atoi(tn + 13) == 1 || atoi(tn + 13) == 3) && frames) {
+                    f32 (*v)[4] = calloc(frames, sizeof *v);
+                    if (comp == 4 && tsz >= 16) {
+                        const u32 bits = le16(td + 6), data = le32(td + 8), cnt = le32(td + 12);
+                        const u8 dflt = le16(td + 4) < tsz ? td[le16(td + 4)] : 0;
+                        if (cnt && cnt < frames) frames = cnt;
+                        for (u32 f = 0; f < frames; f++) {
+                            const u64 bit = (u64)f * bits, byte = data + bit / 8;
+                            v[f][0] = !bits ? (f32)(dflt != 0) : byte < tsz ? (f32)((td[byte] >> (bit % 8)) & 1) : 0.0F;
+                        }
+                    } else
+                        for (u32 f = 0; f < frames; f++) v[f][0] = (f32)(f < tsz ? td[f] != 0 : tsz && td[tsz - 1] != 0);
+                    if (out->n == cap) out->t = realloc(out->t, sizeof *out->t * (cap = cap ? cap * 2 : 8));
+                    UltMatTrack *mt = &out->t[out->n++];
+                    snprintf(mt->node, sizeof mt->node, "%s", node);
+                    mt->vec = 1000u + (u32)atoi(tn + 13), mt->frames = frames, mt->v = v;
+                    continue;
+                }
+                if (strncmp(tn, "CustomVector", 12)) continue;
+                const s32 vec = atoi(tn + 12);
+                if (only == ULT_MATANIM_SHADE ? (vec != 11 && vec != 30) || !frames : only >= 0 ? vec != only || !frames : frames <= 1) continue;
                 f32 (*v)[4] = calloc(frames, sizeof *v);
                 if (frames == 1 && comp == 5 && tsz >= 16) {   // (a constant: the motion's own value, kept when one vector is asked for)
                     for (u32 c = 0; c < 4; c++) v[0][c] = lef(td + 4 * c);

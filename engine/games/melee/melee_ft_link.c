@@ -9,6 +9,7 @@
 #include "melee_sound.h"
 #include "melee_kirby.h"
 #include "melee_hit.h"
+#include "melee_itco.h"
 
 // Fighter_SetDamageCallback (take_dmg_cb and death2_cb)
 static void set_dmg_cb(Entity *e) { H(e)->cb_take_dmg = MCB_LK_DMG; }
@@ -1433,29 +1434,38 @@ static bool bomb_flight_coll(World *w, Entity *it)
     return false;
 }
 
-// ref: itLinkbomb_UnkMotion4_Coll (it_8026D62C: follows the floor; off its end it falls: fn_8029E21C)
+// ref: itLinkbomb_UnkMotion4_Coll (it_8026D62C): it rides the floor it rests on (its speed is left as it landed: the ground
+// collision keeps it on the floor); off its end it falls (fn_8029E21C). (A probe of the floor under it, which left the speed it
+// landed with moving it down, sank it through a platform: it fell, landed without its speed stopped and sank again, faster each
+// time, until it blew up. The playtest 2026-12-31; specials_link_lw_zdrop_plat.)
 static bool bomb_ground_coll(World *w, Entity *it)
 {
-    Vec2 q;
-    Vec2 a = { it->posture.pos.x, it->posture.pos.y + 1.0F }, b = { it->posture.pos.x, it->posture.pos.y - 2.0F };
-    if (!melee_item_map_segment(w, a, b, &q, NULL)) {
+    if (!melee_item_collide_ground(w, it)) {
         it->situation = SM_AIR;   // it_802762BC
+        it->coll.floor_line = -1;
         melee_item_set_state(w, it, 1);
     }
     return false;
 }
 
-// ref: itLinkbomb_UnkMotion1_Coll (it_8026E15C): falling, it lands on a floor
+// ref: itLinkbomb_UnkMotion6_Coll (it_8026E8C4): back on the floor it slides (it_8029F18C), off it it falls (fn_8029E21C)
+static bool bomb_entered_air_coll(World *w, Entity *it)
+{
+    if (!melee_item_collide_ground(w, it)) {
+        it->situation = SM_AIR;
+        it->coll.floor_line = -1;
+        melee_item_set_state(w, it, 1);
+        return false;
+    }
+    bomb_to_slide(w, it);
+    return false;
+}
+
+// ref: itLinkbomb_UnkMotion1_Coll (it_8026E15C with it_8029F18C): falling, it bounces off what it meets and lands on a floor
+// once slow enough (its speed stopped), then slides
 static bool bomb_drop_coll(World *w, Entity *it)
 {
-    u32 mask = melee_item_collide_air_ex(w, it, 0);
-    if (mask & SM_COLL_FLOOR) {
-        melee_item_mirror_coll(w, it, mask & ~(u32)SM_COLL_FLOOR);   // it_80276FC4 off the walls
-        if (++melee_item(it)->lands <= 1) melee_item_restore_ecb(it);   // it_8026DDFC, it_8026DC24 (the first landing)
-        bomb_to_slide(w, it);
-    } else if (mask) {
-        melee_item_mirror_coll(w, it, mask);
-    }
+    melee_itco_air_land(w, it, bomb_to_slide);
     return false;
 }
 
@@ -1572,7 +1582,7 @@ static const MeleeItemState kBombStates[7] = {
     { bomb_anim, bomb_fall_phys, bomb_flight_coll },
     { bomb_anim, bomb_slide_phys, bomb_ground_coll },
     { bomb_explosion_anim, NULL, NULL },
-    { bomb_anim, NULL, bomb_ground_coll },
+    { bomb_anim, NULL, bomb_entered_air_coll },
 };
 static const s8 kBombDescs[7] = { 0, 0, 1, 1, 0, 2, 0 };
 #define BOMB_DEF(k, nm)                                                                                              \

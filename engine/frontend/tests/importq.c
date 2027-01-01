@@ -59,7 +59,16 @@ static void test_domains(void)
     IqJob *b = iq_next(q);
     CHECK(b && b->key == 12);   // domain 5 is busy: the lower-priority job of domain 6 runs
     CHECK(!iq_next(q));
+    // Held (importer_hold_domain: the main thread asks for the domain's lock): domain 5's next job waits after the running one ends.
+    q->held = 1u << 5;
     iq_finish(q, a);
+    CHECK(!iq_next(q));
+    q->held = 0;
+    // Waited on (a worker's cross-game build blocks on domain 5's lock, importer.c lk_lock): the same, so the lock goes to the
+    // waiter and not to the next job of that domain (the PC's Melee-stage build that waited 16 s behind Ultimate's jobs)
+    q->waited = 1u << 5;
+    CHECK(!iq_next(q));
+    q->waited = 0;
     IqJob *c = iq_next(q);
     CHECK(c && c->key == 10);
     // A request for a running job just touches it.

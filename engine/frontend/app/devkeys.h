@@ -2,7 +2,9 @@
 // 2026-12-28: players pressed these keys by accident).
 //
 // The developer keys are F2 (rewind), F3 (the inspector), F5 / F6 (the inspector's pause and step), F7 (the debug framing) and the
-// playtest router's keys (F8, Shift / Ctrl+F8, F9, Shift / Ctrl+F9, Shift+F2..F4, F10, F12 with any modifiers: docs/PLAYTEST.md).
+// playtest router's keys (F8, Shift / Ctrl+F8, F9, Shift / Ctrl+F9, Shift+F2..F4, F10, F12 with any modifiers: docs/PLAYTEST.md)
+// and the performance overlay's (Shift+F11 cycles it, Ctrl+F11 zeroes its counters: perfhud.h; they also act in a run started with
+// $SM_PERF_HUD set, a player's machine chasing a stutter).
 // They act in a developer build (SM_DEV_TOOLS) and, in any other build, only when $SM_DEV_KEYS=1 was set when the app started
 // ($SM_DEV_KEYS=0 turns them off in a developer build too: what a player's run does, for a look or a capture). The
 // same gate shows the settings' DEBUG tab and lets the settings those keys and that tab change (game_camera, the debug layers, the
@@ -20,7 +22,7 @@
 bool devkeys_resolve(bool dev_build, const char *env);
 // This run's answer: devkeys_resolve for this build and $SM_DEV_KEYS, read once at the first call (the app calls it at start).
 bool devkeys_on(void);
-// The key, with these modifiers held, is a developer key (the list above). F1, F4 alone (or with Ctrl / Alt) and F11 are not.
+// The key, with these modifiers held, is a developer key (the list above). F1, F4 alone (or with Ctrl / Alt) and F11 alone (or with Alt) are not.
 bool devkeys_is_dev(SDL_Scancode sc, SDL_Keymod mod);
 // Whether a key event may act in a run whose developer keys are `on`: every key when they are, else only the players' keys.
 static inline bool devkeys_allowed(bool on, SDL_Scancode sc, SDL_Keymod mod) { return on || !devkeys_is_dev(sc, mod); }

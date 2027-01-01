@@ -660,6 +660,7 @@ static void bomber_touch(World *w, Entity *e)
     MeleeHit *h = H(e);
     if (h->x221C_b5 && h->unk_gobj) {
         const Entity *o = &w->entities[h->unk_gobj - 1];
+        if (o->game != e->game) return;   // another game's shield: not one of the counters below
         s32 k = melee_char(w, o)->base.kind;
         if (k == MELEE_FT_MARS || k == MELEE_FT_EMBLEM) {
             if (o->sm.id != 369 && o->sm.id != 371) return;

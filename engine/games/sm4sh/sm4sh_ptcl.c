@@ -5,6 +5,7 @@
 // shapes), eft_Emitter.cpp (EmitCommon), eft_ParticleBehavior.cpp, eft_EmitterField.cpp, eft_EmitterFluctuation.cpp and
 // eft_Animation.cpp, including the order of the random draws. Render-side float math (libm): never sim code.
 #include "sm4sh_ptcl.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -19,7 +20,7 @@ enum {
     E_PRIM = 0x2DC,
     E_TRANSFORM_GRAVITY = 0x2F8, E_NO_EMIT_AT_FADE = 0x2F9, E_SAME_DISTANCE = 0x2FB, E_ROT_DIR_RANDOM = 0x2FC, E_SPHERE_LATITUDE_ON = 0x300,
     E_UPDATE_BY_EMIT = 0x301, E_ARC_START_RANDOM = 0x303, E_PRIM_SCALE_Y_TO_Z = 0x304,
-    E_BEHAVIOR = 0x308, E_ROT_MODE = 0x30C, E_FOLLOW = 0x310, E_COLOR_MODE = 0x314, E_ALPHA_MODE = 0x318, E_SIDE = 0x320, E_BLEND = 0x324, E_ZTEST = 0x328,
+    E_BEHAVIOR = 0x308, E_ROT_MODE = 0x30C, E_FOLLOW = 0x310, E_COLOR_MODE = 0x314, E_ALPHA_MODE = 0x318, E_DRAW_PATH = 0x31C, E_SIDE = 0x320, E_BLEND = 0x324, E_ZTEST = 0x328,
     E_SCALE_ANIM = 0x32C, E_COLOR_ANIM = 0x330, E_ALPHA_ANIM = 0x338, E_EMIT_FN = 0x340,
     E_VOLUME_SCALE = 0x348, E_ARC_START = 0x354, E_ARC_LENGTH = 0x358, E_ARC_RANDOM = 0x35C, E_FILL_RATIO = 0x360, E_LATITUDE = 0x364,
     E_LATITUDE_DIR = 0x368, E_LINE_CENTER = 0x374, E_SHAPE_SCALE = 0x378, E_COLOR0 = 0x384, E_COLOR1 = 0x394, E_ALPHA = 0x3A4,
@@ -369,7 +370,7 @@ u8 *s4eft_tex_rgba(const S4Eft *b, u32 set, u32 emitter, u32 slot, u32 slice, u1
     // A one-channel image (BC4, R8) has no y, z or w: the sampler reads each as the first channel (claim sm4sh.fx.bc4-w: the same
     // Cemu view swizzle; PK Flash's burst rays, sel x x x w on a BC4 quarter, were opaque squares while their program takes the w).
     static int old_sel = -1;   // ($SM_S4FX_OLDSEL=1: a one-channel image's w read as one, as before R7-S4-FXSHAPE; the A/B)
-    if (old_sel < 0) old_sel = getenv("SM_S4FX_OLDSEL") != NULL;
+    if (old_sel < 0) old_sel = SM_ENV_ONCE("SM_S4FX_OLDSEL") != NULL;
     bool two = (fmt & 0xFF) == GX2_FMT_BC5, one = !old_sel && ((fmt & 0xFF) == GX2_FMT_BC4 || (fmt & 0xFF) == GX2_FMT_R8);
     bool mask = alpha_from_red(b, e, slot);
     for (u32 i = 0; i < tw * th; i++) {
@@ -561,6 +562,7 @@ typedef struct Ptc {
     s32 a_time2[2], a_time3[2];
     f32 s_start_diff[2], s_end_diff[2];
     s32 s_time2, s_time3;
+    f32 s_key[2][3], s_sec2, s_sec3;   // the scale's three keys (x the emit scale and random) and its sections in frames of the life
     M34 rt, srt;             // its own copy of the emitter's matrices (follow types other than SRT)
     struct Stripe *stripe;   // a stripe emitter's particle: the history of its positions (the ribbon)
 } Ptc;
@@ -602,6 +604,7 @@ typedef struct Inst {
     M34 rt, srt;
     f32 mscale[3], color[4];
     f32 color0[3];               // colour 0 of the emitters drawn texture x colour 0 (colour mode 1) alone (s4ptcl_set_color0)
+    u8 color0_modes;             // the colour modes color0 reaches, bit m for mode m (2: mode 1 alone; s4ptcl_set_color0_modes)
     f32 color_sub[3];            // the set's colour on its subtractive emitters (blend 2) alone, in place of color (s4ptcl_set_color_sub)
     bool has_sub;
     s32 tint_em;                 // the emitter whose colours tint_rgb multiplies alone (-1: none; s4ptcl_set_emitter_color)
@@ -769,7 +772,7 @@ u32 s4ptcl_spawn(S4Ptcl *p, const S4Eft *bank, u32 set, const Mat43 *m, u32 seed
     in->handle = p->next_handle++, in->bank = bank, in->set = set, in->nem = ne;
     if (!p->next_handle) p->next_handle = 1;
     in->color[0] = in->color[1] = in->color[2] = in->color[3] = 1.0F;
-    in->color0[0] = in->color0[1] = in->color0[2] = 1.0F;
+    in->color0[0] = in->color0[1] = in->color0[2] = 1.0F, in->color0_modes = 2u;
     in->tint_em = -1;
     in->pscale = 1.0F, in->pscale_y = 1.0F;
     inst_matrix(in, m);
@@ -824,6 +827,11 @@ void s4ptcl_set_color0(S4Ptcl *p, u32 h, const f32 rgba[4])
 {
     Inst *in = inst_find(p, h);
     if (in) memcpy(in->color0, rgba, sizeof in->color0);
+}
+void s4ptcl_set_color0_modes(S4Ptcl *p, u32 h, u8 modes)
+{
+    Inst *in = inst_find(p, h);
+    if (in) in->color0_modes = modes;
 }
 void s4ptcl_set_stop(S4Ptcl *p, u32 h, bool stop)
 {
@@ -975,7 +983,9 @@ static void emit_common(S4Ptcl *p, const Inst *in, Em *e, const f32 pos[3], cons
             q->s_start_diff[k] = sdf * es * srn[k], q->s_end_diff[k] = edf * es * srn[k];
             q->scale[k] = (st - sdf) * es * srn[k];
         }
+        q->s_key[k][0] = st * es * srn[k], q->s_key[k][1] = (st + sd) * es * srn[k], q->s_key[k][2] = (st + sd + ed) * es * srn[k];
     }
+    q->s_sec2 = (f32)bes(d + E_SCALE_TIME2) * (f32)q->life / 100.0F, q->s_sec3 = (f32)bes(d + E_SCALE_TIME3) * (f32)q->life / 100.0F;
     for (u32 k = 0; k < 2; k++) {
         const u8 *key = d + E_ALPHA_KEYS + k * 0x14;
         u32 src = be32(d + E_ALPHA_SRC + k * 4);
@@ -1379,7 +1389,22 @@ static void ptc_step(const Inst *in, Em *e, Ptc *q)
         }
     }
     u32 st = be32(d + E_SCALE_ANIM);
-    if (st == 1) {
+    // The three-key scale (claim sm4sh.fx.scale-3key), as the game's particle vertex programs evaluate it from the age: from key 1
+    // to key 2 over [0, section 2), key 2 held, from key 2 to key 3 over [section 3, life], the sections the record's percentages of
+    // the whole life (not life - 1), in fractions of a frame. The reference's per-frame steps over life - 1 grew F.L.U.D.D.'s 4-frame
+    // nozzle burst (light1, both sections 50 %) to 1.5 x where the game's instances stay near 1.0 x. SM_S4FX_SCALE_OLD=1: those
+    // steps, for an A/B (and for an endless life, which has no age fraction).
+    static int scale_old = -1;
+    if (scale_old < 0) scale_old = getenv("SM_S4FX_SCALE_OLD") != NULL;
+    if (st == 1 && !scale_old && q->life > 0 && q->life != 0x7FFFFFFF) {
+        f32 age = q->counter, life = (f32)q->life, s2 = q->s_sec2, s3 = q->s_sec3;
+        for (u32 k = 0; k < 2; k++) {
+            const f32 *kv = q->s_key[k];
+            if (age < s2) q->scale[k] = kv[0] + (kv[1] - kv[0]) * age / s2;
+            else if (age >= s3 && life > s3) q->scale[k] = kv[1] + (kv[2] - kv[1]) * (age - s3) / (life - s3);
+            else q->scale[k] = kv[1];
+        }
+    } else if (st == 1) {
         if (q->counter <= (f32)q->s_time2) q->scale[0] += q->s_start_diff[0], q->scale[1] += q->s_start_diff[1];
         else if (q->counter > (f32)q->s_time3) q->scale[0] += q->s_end_diff[0], q->scale[1] += q->s_end_diff[1];
     } else if (st == 2 && e->ptcl_anim[46 - ANIM_PTCL0] && e->ptcl_anim[47 - ANIM_PTCL0]) {
@@ -1539,7 +1564,7 @@ static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x, bool stripe)
     // start), 3 one cell at random (the cell number itself, not the table's), 4 stepped on the period and held on the last.
     u32 num = a[A_PTN_NUM];
     static int ptn0_old = -1;
-    if (ptn0_old < 0) ptn0_old = getenv("SM_S4FX_PTN0_OLD") != NULL;
+    if (ptn0_old < 0) ptn0_old = SM_ENV_ONCE("SM_S4FX_PTN0_OLD") != NULL;
     if (mode == 3 && num > 1) {
         u32 k = (u32)(q->rand4[3] * (f32)num);
         cell = k < num ? k : num - 1;
@@ -1564,7 +1589,7 @@ static void uv_setup(const u8 *d, u32 slot, const Ptc *q, UvX *x, bool stripe)
     f32 fu = a[A_INV_U] && q->rand4[1] > 0.5F ? -1.0F : 1.0F, fv = a[A_INV_V] && q->rand4[2] > 0.5F ? -1.0F : 1.0F;
     f32 cu = (f32)(cell % divx) * us, cv = (f32)(cell / divx) * vs;
     static int old_uv = -1;   // ($SM_S4FX_OLDUV=1: the inferred mapping of before R7-S4-FXSHAPE, scroll x uv scale; the A/B)
-    if (old_uv < 0) old_uv = getenv("SM_S4FX_OLDUV") != NULL;
+    if (old_uv < 0) old_uv = SM_ENV_ONCE("SM_S4FX_OLDUV") != NULL;
     // (a stripe keeps the mapping its own program was read with: claim sm4sh.fx.stripe-draw; only the quad program's was read here)
     if (old_uv || stripe) {
         f32 scr[2], sc[2], rot;
@@ -1722,7 +1747,7 @@ static void stripes_draw(const StripeDraw *r)
                 // as the game's, sp_mario_lw_shoot 545 .. 550, where the emitter's y crossed with it laid it edge-on, a thin line; Yoshi's
                 // egg line draws the same either way, sp_yoshi_egg_air 404 .. 420). SM_S4FX_STRIPE_OLD=1: the emitter's y, for an A/B.
                 static int stripe_old = -1;
-                if (stripe_old < 0) stripe_old = getenv("SM_S4FX_STRIPE_OLD") != NULL;
+                if (stripe_old < 0) stripe_old = SM_ENV_ONCE("SM_S4FX_STRIPE_OLD") != NULL;
                 if (sd->type == 0 && !stripe_old) {
                     f32 ev[3] = { r->eye[0] - sl->pos[0], r->eye[1] - sl->pos[1], r->eye[2] - sl->pos[2] };
                     v3_cross(w->outer, sl->dir, ev);
@@ -1860,7 +1885,7 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     //  2 a distortion: texture 1's coordinates move by (2 red - 1) of texture 0 x the shader parameter x its animation, texture 0 adds
     //    nothing else; colour = mix(colour 1, colour 0, texture 1 x texture 2), alpha = alpha x their reds (VFX_PROG_EFT's warp).
     static int mode_off = -1;   // ($SM_S4FX_NOMODE=1: modes 1 and 2 drawn as plain textures, as before; the A/B of PB-W-S4FX-RENDER)
-    if (mode_off < 0) mode_off = getenv("SM_S4FX_NOMODE") != NULL;
+    if (mode_off < 0) mode_off = SM_ENV_ONCE("SM_S4FX_NOMODE") != NULL;
     u32 fmode = mode_off ? 0 : d[E_FRAG_MODE];
     f32 sparam[2] = { bef(d + E_SHADER_PARAM), bef(d + E_SHADER_PARAM + 4) };
     if (fmode == 1 && has[0] && texfn) {
@@ -1890,7 +1915,8 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     // The emitter's colours: the set's colour x the colour scale x the animated emitter colours (ref: MakeEmitterUniformBlock)
     f32 cs = bef(d + E_COLOR_SCALE), ec0[3], ec1[3];
     const f32 *sc = blend == 2 && in->has_sub ? in->color_sub : in->color;
-    for (u32 i = 0; i < 3; i++) ec0[i] = sc[i] * (cmode == 1 ? in->color0[i] : 1.0F) * cs * e->anim[11 + i], ec1[i] = sc[i] * cs * e->anim[19 + i];
+    const bool c0_on = cmode < 8 && (in->color0_modes >> cmode & 1u);
+    for (u32 i = 0; i < 3; i++) ec0[i] = sc[i] * (c0_on ? in->color0[i] : 1.0F) * cs * e->anim[11 + i], ec1[i] = sc[i] * cs * e->anim[19 + i];
     if (in->tint_em >= 0 && (u32)in->tint_em == e->index)
         for (u32 i = 0; i < 3; i++) ec0[i] *= in->tint_rgb[i];   // (colour 0 alone: the game's colour 1 of that emitter stays white, gfx_shield_ports' draw log)
     f32 ealpha = in->color[3] * e->anim[14] * e->fade_alpha;
@@ -1919,10 +1945,8 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
     st.eft_k[3] = peak;   // colours past 1 are kept as a gain (vfx_draw.h)
     if (fmode == 1) st.eft_k[3] = peak * 2.0F;   // (the refraction's scene x 2: the game's global pixel block 9, word 9 y)
     f32 basis_off[2] = { bef(d + E_ROT_BASIS), bef(d + E_ROT_BASIS + 4) }, cam_off = bef(d + E_CAMERA_OFFSET);
-    // A subtractive emitter (blend 2) is not pulled toward the camera (claim sm4sh.fx.sub-camera-offset, tier 4): the shield bubble's
-    // circle_sub1 (offset 15, as all its emitters) darkens the space behind its fighter in the game's frames and leaves the fighter lit,
-    // where pulled 15 units forward it put the fighter in shadow (gfx_shield_p2_fox, gfx_shield_ports 380 .. 420)
-    if (blend == 2) cam_off = 0.0F;
+    // (a subtractive emitter is pulled toward the camera as the others: until S4-SHIELD it was not (claim sm4sh.fx.sub-camera-offset, now
+    // refuted), which only made up for the shield's circle_sub1 drawn before its glows, straight on the scene: s4ptcl_draw's draw paths)
     f32 eye[3] = { view->eye.x, view->eye.y, view->eye.z };
     f32 vr[3] = { view->inv_view[0][0], view->inv_view[1][0], view->inv_view[2][0] };
     f32 vu[3] = { view->inv_view[0][1], view->inv_view[1][1], view->inv_view[2][1] };
@@ -1966,7 +1990,7 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
             // arc opens away from him as the game's, gfx_s4fx_mariod_fair 430 .. 434, gfx_left_mariod_fair; the other order turned the arc half
             // round about its direction). SM_S4FX_POLY_OLD=1: the other order, for an A/B.
             static int old_order = -1;
-            if (old_order < 0) old_order = getenv("SM_S4FX_POLY_OLD") != NULL;
+            if (old_order < 0) old_order = SM_ENV_ONCE("SM_S4FX_POLY_OLD") != NULL;
             if (vm == VTX_DIR_POLYGON && !old_order) v3_cross(X, ref, Y);
             else v3_cross(X, Y, ref);
             if (!v3_norm(X)) memcpy(X, vr, sizeof X);
@@ -1998,7 +2022,7 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
             // spinning about z, faces the camera as the game's only the other way, sp_gekkouga_n_tap 398 .. 404). SM_S4FX_POLY_XFIRST=1: the
             // x-first order for directional polygons too, for an A/B.
             static int poly_xfirst = -1;
-            if (poly_xfirst < 0) poly_xfirst = getenv("SM_S4FX_POLY_XFIRST") != NULL;
+            if (poly_xfirst < 0) poly_xfirst = SM_ENV_ONCE("SM_S4FX_POLY_XFIRST") != NULL;
             if (vm == VTX_DIR_POLYGON && !poly_xfirst) {
                 M34 a, b, c;
                 f32 ax[3] = { rx, 0, 0 }, ay[3] = { 0, ry, 0 }, az[3] = { 0, 0, rz };
@@ -2056,7 +2080,7 @@ static void em_draw(const S4Ptcl *p, const Inst *in, const Em *e, const VfxView 
             s32 k0 = (s32)fi, k1 = k0 + 1 < used ? k0 + 1 : k0;
             f32 fr = fi - (f32)k0;
             static int mix_off = -1;   // ($SM_S4FX_NOSLICEMIX=1: the nearer slice alone, as before; the A/B of R4-S4FX-SWEEP)
-            if (mix_off < 0) mix_off = getenv("SM_S4FX_NOSLICEMIX") != NULL;
+            if (mix_off < 0) mix_off = SM_ENV_ONCE("SM_S4FX_NOSLICEMIX") != NULL;
             u32 s0 = used > 0 ? a[A_TBL + k0] : 0, s1 = used > 0 ? a[A_TBL + k1] : 0;
             s0 = s0 < slices ? s0 : slices - 1, s1 = s1 < slices ? s1 : slices - 1;
             if (!mix_off && !has[1] && !fmode && s0 != s1 && fr > 0.0F && slice_tex[s1]) {
@@ -2148,7 +2172,7 @@ static bool emit_wanted(const Inst *in, u32 k)
 {
     static int init;
     static const char *only;
-    if (!init) init = 1, only = getenv("SM_S4FX_EMIT");
+    if (!init) init = 1, only = SM_ENV_ONCE("SM_S4FX_EMIT");
     if (!only || !*only) return true;
     S4EftEmitterInfo info;
     char nm[160];
@@ -2170,8 +2194,28 @@ void s4ptcl_draw(const S4Ptcl *p, u32 only, const VfxView *view, VfxDrawList *dl
     for (u32 i = 0; p && i < p->ninst; i++) {
         const Inst *in = &p->inst[i];
         if (only && in->handle != only) continue;
-        for (u32 k = 0; k < in->nem; k++)
-            if (in->em[k].alive && emit_wanted(in, k)) em_draw(p, in, &in->em[k], view, dl, tex, user);
+        // the game's draw paths (record word 0x31C; claim sm4sh.fx.draw-path): path 2 into a half-size signed effect buffer cleared to 0,
+        // then that buffer added to the scene, then path 5 straight onto the scene. A subtractive path-2 emitter takes from the buffer, so
+        // from the set's own glows before they reach the scene, not from the scene: drawn after the set's other path-2 emitters (the scene
+        // plus the glows minus it equals the scene plus the buffer but for clamping), and the set's path-5 emitters after both. Sets
+        // without a subtractive path-2 emitter draw in their emitters' order as before. $SM_S4FX_PATHOFF=1: the old order (A/B).
+        static int path_off = -1;
+        if (path_off < 0) path_off = getenv("SM_S4FX_PATHOFF") != NULL;
+        bool sub2 = false;
+        for (u32 k = 0; k < in->nem && !path_off; k++) {
+            const u8 *d = in->em[k].d;
+            if (d && be32(d + E_BLEND) == 2 && be32(d + E_DRAW_PATH) != 5) sub2 = true;
+        }
+        for (u32 pass = 0; pass < (sub2 ? 3u : 1u); pass++)
+            for (u32 k = 0; k < in->nem; k++) {
+                if (!in->em[k].alive || !emit_wanted(in, k)) continue;
+                if (sub2) {
+                    const u8 *d = in->em[k].d;
+                    const u32 cls = be32(d + E_DRAW_PATH) == 5 ? 2u : be32(d + E_BLEND) == 2 ? 1u : 0u;
+                    if (cls != pass) continue;
+                }
+                em_draw(p, in, &in->em[k], view, dl, tex, user);
+            }
     }
 }
 

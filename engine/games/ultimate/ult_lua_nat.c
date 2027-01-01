@@ -486,6 +486,8 @@ static int n_m_add_motion_2nd(UltVm *vm)
     NEED_ENT(vm);
     UltExt *x = ult_ext(E(vm));
     x->motion2 = vm->x[1] & 0xFFFFFFFFFFull;
+    x->m2_rate = x->rate != 0.0F ? vm->v[1].f[0] / x->rate : -1.0F;   // (as a share of the main's rate at the call: the walk's blend layer, set at the main's rate, follows the main's later set_rate; sp_simon_nrm_ftilt)
+    if (g_ult_lua_trace) fprintf(g_ult_lua_trace, "  add_motion_2nd(0x%llx, frame %g, rate %g, %d, %g)\n", (unsigned long long)x->motion2, (double)vm->v[0].f[0], (double)vm->v[1].f[0], (int)(vm->x[2] & 1), (double)vm->v[2].f[0]);
     x->sf[ULT_SF_M2_FRAME] = vm->v[0].f[0];   // (the layer plays from this frame at the main motion's rate: ult_pose_local mixes it, claim ult.anim.second-layer)
     return 0;
 }
@@ -1706,6 +1708,7 @@ static int n_link_is_link(UltVm *vm)
     { const UltExt *xv = ult_cext(E(vm)); if (vm->x[1] == 0 && xv->captured && xv->captured_by >= 0 && ((xv->status >= 0x171 && xv->status <= 0x173) || (xv->status >= 0x176 && xv->status <= 0x17C))) vm->x[0] = 1; }   // (Ridley's victims, CATCHED / DRAGGED / STABBED_RIDLEY: ult.ridley.rush)
     { Vec2 sp, sv; if (vm->x[1] == 0 && ult_cext(E(vm))->catch_clatter <= 0.0F && ult_kirby_star(W(vm), E(vm), 0, &sp, &sv)) vm->x[0] = 1; }   // (LINK_NO_CAPTURE in the thrown star's last tick and its exit, once the clatter ran out: the fighter is still linked to the star, ult.kirby.star-flight)
     if (vm->x[1] == PK_THUNDER_LINK && pk_thunder_link(vm)) vm->x[0] = 1;   // (Lucas / Ness: linked to the flying PK Thunder head, claim ult.lucas.thunder2-link)
+    if (vm->x[1] == 7 && ult_kamui_pierce_linked(W(vm), E(vm))) vm->x[0] = 1;   // (FIGHTER_LINK_NO_KAMUI_PIERCE: pinned on Corrin's lance, claim ult.kamui.pierce)
     return 0;
 }
 
@@ -2019,6 +2022,11 @@ static int n_w_get_param_int64(UltVm *vm)
     if (g_ult_lua_trace) fprintf(g_ult_lua_trace, "  get_param_int64(0x%llx, 0x%llx)\n", (unsigned long long)vm->x[1], (unsigned long long)vm->x[2]);
     // fighter_param's demon_fist_down_motion_kind is a hash40 (Fox's: damage_hi_1) and the table keeps floats only: the victim of Kazuya's Demon Flip plays damage_hi_1 (claim ult.demon.flip-hit; sp_demon_shit 356)
     if (vm->x[1] == ult_hash40("demon_fist_down_motion_kind")) { vm->x[0] = ult_hash40("damage_hi_1"); return 0; }
+    // (and trail_special_lw_rebound_ground / _air, TRAIL_REBOUND's second-layer motion: Fox's rebound, sp_trail_counter 354; claim ult.trail.counter)
+    if (!vm->x[2] && E(vm)->game == SM_GAME_ULTIMATE && (vm->x[1] == ult_hash40("trail_special_lw_rebound_ground") || vm->x[1] == ult_hash40("trail_special_lw_rebound_air"))) {
+        vm->x[0] = ult_char(W(vm), E(vm))->trail_rebound_motion[vm->x[1] == ult_hash40("trail_special_lw_rebound_air")];
+        return 0;
+    }
     vm->x[0] = (u64)(s64)ult_param_hash(W(vm), E(vm), vm->x[1], vm->x[2]);
     return 0;
 }
@@ -2952,6 +2960,42 @@ static int n_fw_calc_escape_air_slide(UltVm *vm)
 // hit modules off there): 1 equals none
 static int n_sv_stage_id(UltVm *vm) { vm->x[0] = 1; return 0; }
 
+// Whether the segment a .. b crosses one of the stage's lines (passable ones left out when asked)
+static bool stage_segment_hits(const World *w, Vec3 a, Vec3 b, bool ignore_pass)
+{
+    const Stage *st = world_stage(w);
+    if (!st) return false;
+    const f32 d1x = b.x - a.x, d1y = b.y - a.y;
+    for (s32 l = 0; l < st->nlines; l++) {
+        if (stage_line_absent(st, l)) continue;
+        for (s32 sgi = 0; sgi < stage_line_nsegs(st, l); sgi++) {
+            if (ignore_pass && (stage_line_flags(st, l, sgi) & SM_SURF_PASS)) continue;
+            Vec2 p = stage_line_vert(st, l, sgi), q = stage_line_vert(st, l, sgi + 1);
+            f32 d2x = q.x - p.x, d2y = q.y - p.y;
+            f32 den = d1x * d2y - d1y * d2x;
+            if (den == 0.0F) continue;
+            f32 t = ((p.x - a.x) * d2y - (p.y - a.y) * d2x) / den, u = ((p.x - a.x) * d1y - (p.y - a.y) * d1x) / den;
+            if (t >= 0.0F && t <= 1.0F && u >= 0.0F && u <= 1.0F) return true;
+        }
+    }
+    return false;
+}
+
+// ref: FighterPackun's msc event 0x3544447ddb (main+0xE0C0D0, the handler of the fighter's notify_event_msc_cmd; lifted): Long-Stem Strike's charge exec sends it each frame after it turns
+// the pot's "rot" joint. In the ground charge (motion special_lw_charge or special_lw_fall_f) the segment from "rot" to "collision1" is tested against the stage's lines; in the air
+// "throw" to "collision1". A hit raises FIGHTER_PACKUN_STATUS_SPECIAL_LW_FLAG_HIT_GROUND (0x21000010), which stops the tilt's turn: the pot lies on its side and the stalk runs
+// along the floor (sp_packun_lw_tilt; PT1231b "going inside the ground"; claim ult.packun.lw-hit-ground). The air branch's second test (from "neck", scaled) is not made.
+static void packun_lw_hit_ground(World *w, Entity *e)
+{
+    const UltChar *c = ult_char(w, e);
+    const UltExt *x = ult_cext(e);
+    const u64 mk = x->motion >= 0 && (u32)x->motion < c->nmotions ? c->motions[x->motion].kind & 0xFFFFFFFFFFull : 0;
+    const bool ground = mk == 0x11a514d9d2ull || mk == 0x11928d91f6ull;   // (special_lw_charge, special_lw_fall_f)
+    Vec3 a = e->posture.pos, b = e->posture.pos;
+    if (!ult_joint_world(w, e, ground ? 0x31d39a761ull : 0x54f934137ull, &a) || !ult_joint_world(w, e, 0xaaf5ebc1full, &b)) return;   // ("rot" / "throw", "collision1")
+    if (stage_segment_hits(w, a, b, ground)) (void)ult_wk_set_flag(ult_ext(e), 0x21000010u, true);
+}
+
 // ref: sv_battle_object::notify_event_msc_cmd(L, command hash, args...): the game's event hook for a command (a query for some, a log for the
 // rest); the generated code pops its answer from the stack. Answers known by the command's use in lua2cpp_common (claim ult.lua.msc-events):
 // 0x229a8a3811 (the ground special check: may the final smash start) no; 0x1daca540be (the appeal groups: may it start) yes. Every other
@@ -3020,6 +3064,7 @@ static int n_sv_notify_event(UltVm *vm)
     // goes to SPECIAL_N_CANCEL, not the hold; sp_pacman_fruit_c 568 with the Galaxian out. claim ult.pacman.fruit-target)
     if (h == 0x27becd9186ull && c->e) (void)ult_wk_set_int(ult_ext(E(vm)), 0x11000006u, ult_article_pacman_fruit_out(W(vm), E(vm)) ? 1 : 0);
     if (h == 0x29c7b4395full && c->e) ult_article_pacman_eat(W(vm), E(vm));   // (Pac-Man reaches the Power Pellet; claim ult.pacman.pellet-eat)
+    if (h == 0x3544447ddbull && c->e && c->e->kind == SM_KIND_FIGHTER && ult_char(W(vm), c->e)->own_agent == ult_hash40("packun")) packun_lw_hit_ground(W(vm), c->e);   // (Long-Stem Strike's ground touch)
     if (h == 0x2e70a9644cull && c->e) ult_article_packun_ball_event(W(vm), E(vm), (s32)as_int(sv_arg(c, 2)));   // (Piranha Plant's SPECIAL_N_WAIT sends the spike ball to its WAIT; claim ult.packun.ball-wait)   // (Pac-Man's SPECIAL_N_SHOOT throws the held fruit; claim ult.pacman.key-throw)
     // 0x332821fba4: the ground special check of a fighter with its own N check (Villager's Pocket, Little Mac's Straight Lunge, Shulk's Monado Arts): may the neutral special start;
     // the code unables CONT_SPECIAL_N when it answers false, and the traces enter the special (claim ult.lua.msc-events)
@@ -3608,6 +3653,15 @@ static int n_art_is_generatable(UltVm *vm)
     if (vm->x[1] == 0 && !strcmp(ult_char(W(vm), E(vm))->base.name, "pikmin")) {
         vm->x[0] = !ult_pikmin_party_full(W(vm), E(vm));   // (a free place in the party of three: claim ult.pikmin.party-full)
         return 0;
+    }
+    // Simon's and Richter's Axe: two may be out at once. SPECIAL_N's main asks is_generatable(AXE) and, refused, plays the motion without one (0xf99383d09 for special_n); the game makes
+    // the second axe while the first still flies (sp_simon_pt1231_axe 407, 557: two axes listed; ours refused it as for one per id). Claim ult.simon.article-caps
+    {
+        const char *fn = ult_char(W(vm), E(vm))->base.name;
+        if (vm->x[1] == ULT_SX_ARTICLE_AXE && (!strcmp(fn, "simon") || !strcmp(fn, "richter"))) {
+            vm->x[0] = ult_article_count(W(vm), E(vm), ULT_SX_ARTICLE_AXE) < 2;
+            return 0;
+        }
     }
     vm->x[0] = !ult_item_pull_blocked(W(vm), E(vm), (s32)vm->x[1]);   // (Young / Toon Link's bombs: generatable but for one in the hand, ult_item_pull_blocked)
     return 0;
@@ -4325,15 +4379,17 @@ static int n_g_get_correct(UltVm *vm)
 }
 // ref: GroundModule::get_touch_normal_consider_gravity(boma, flag) / SlopeModule::floor_diff_l / _r: flat floors
 static int n_g_flat_normal(UltVm *vm) { return n_g_touch_normal(vm); }
-// ref: ModelModule::joint_global_position_with_offset(boma, joint, Vector3f const& offset, Vector3f& out, bool): the joint's world position plus the offset
+// ref: ModelModule::joint_global_position_with_offset(boma, joint, Vector3f const& offset, Vector3f& out, bool): the offset taken in the joint's own frame, in the world. Long-Stem Strike's
+// CENTER (5 up "throw", lua2cpp_packun fn_23410) leads the tilting pot's turn: with the offset added in world space the centre never got ahead of "rot" and the turn stayed at its slow
+// start speed (sp_packun_lw_tilt 372 .. 377: 9 degrees a frame in the game, 4 here; claim ult.packun.lw-hit-ground)
 static int n_mdl_joint_pos_offset(UltVm *vm)
 {
     NEED_ENT(vm);
     Vec3 jp;
     f32 off[3] = { 0, 0, 0 };
     a64_rd(vm, vm->x[2], off, sizeof off);
-    if (!ult_joint_world(W(vm), E(vm), vm->x[1] & 0xFFFFFFFFFFull, &jp)) jp = E(vm)->posture.pos;
-    f32 o[3] = { jp.x + off[0], jp.y + off[1], jp.z + off[2] };
+    if (!ult_joint_world_offset(W(vm), E(vm), vm->x[1] & 0xFFFFFFFFFFull, v3(off[0], off[1], off[2]), &jp)) jp = v3(E(vm)->posture.pos.x + off[0], E(vm)->posture.pos.y + off[1], E(vm)->posture.pos.z + off[2]);
+    f32 o[3] = { jp.x, jp.y, jp.z };
     a64_wr(vm, vm->x[3], o, sizeof o);
     return 0;
 }
@@ -4382,15 +4438,22 @@ static int n_s_change_status_request(UltVm *vm)
     }
     return 0;
 }
-// ref: MotionModule::set_frame_sync_anim_cmd(boma, f32 frame, bool, bool, bool): the motion jumps to the frame with its scripts brought along. Only Sora's
-// counter strike out of a reflected weapon is modelled (SPECIAL_LW_ATTACK from rebound_attack_start_frame 4: sp_trail_counter_laser 352, claim ult.trail.counter);
-// the other callers stay as before (no jump) until a recording checks them
+// ref: MotionModule::set_frame_sync_anim_cmd(boma, f32 frame, bool, bool, bool): the motion jumps to the frame with its scripts brought along (the scripts restart there, the commands
+// of the frames before are not replayed). The first bool true in every recorded call. The second: true (Sora's counter strike out of a reflected weapon, SPECIAL_LW_ATTACK from
+// rebound_attack_start_frame 4) runs the scripts through the step the jump stands for at once: the strike's frame(7) boxes at the third record, sp_trail_counter_laser 354; false
+// (Greninja's Substitute rush, the ground motion taken over at frame 2 in the rush's third tick) leaves that step to the motion's next: the frame(5) boxes come with the motion's
+// frame 5, sp_gekkouga_counter_hit 379. A call for the frame the motion stands at does nothing (Lucario's Aura Sphere and Mewtwo's Shadow Ball charge, frame 0 at the charge's
+// motion change: sp_lucario_aurasphere / sp_mewtwo_shadowball pass with and without the jump). Claim ult.lua.frame-sync-anim-cmd
 static int n_m_set_frame_sync(UltVm *vm)
 {
     NEED_ENT(vm);
     UltExt *x = ult_ext(E(vm));
+    const f32 to = a64_f(vm, 0);
+    if (g_ult_lua_trace) fprintf(g_ult_lua_trace, "  set_frame_sync_anim_cmd(%g, %d %d %d) motion frame %g\n", (double)to, (int)(vm->x[1] & 1), (int)(vm->x[2] & 1), (int)(vm->x[3] & 1), (double)x->frame);
     const UltMotionDef *m = ult_motion_def(W(vm), E(vm), x->motion);
-    if (m && !strcmp(ult_char(W(vm), E(vm))->base.name, "trail")) ult_change_motion(W(vm), E(vm), m->kind, a64_f(vm, 0), x->rate);   // (the game script brought to the frame: the strike's boxes of frame(7) at the third record, 354)
+    if (!m || to == x->frame) return 0;
+    ult_change_motion(W(vm), E(vm), m->kind, to, x->rate);
+    if (!(vm->x[2] & 1)) E(vm)->scripts[0].timer += x->rate;   // (the game script's step waits for the motion's next)
     return 0;
 }
 // ref: MotionModule::set_frame(boma, f32 frame, bool): the playing motion jumps to that frame

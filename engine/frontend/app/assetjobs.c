@@ -106,7 +106,8 @@ static void submit(void *user, const MatchKey *k)
     j->aj = aj;
     j->key = *k;
     j->t.key = key;
-    j->t.domain = k->stage_game;
+    j->t.domain = asset_key_first_game(k);   // (the job's lock first in the order asset_key_lock takes the rest: assetcache.h)
+    snprintf(j->t.what, sizeof j->t.what, "match assets, game %d stage %d", (int)k->stage_game, (int)k->stage);
     j->t.run = job_run, j->t.done = job_done, j->t.drop = job_drop;
     if (!importer_submit(aj->imp, &j->t, IQ_PRIO_NOW, true)) free(j);
 }

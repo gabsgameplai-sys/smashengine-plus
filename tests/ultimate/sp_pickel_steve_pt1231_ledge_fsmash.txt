@@ -1,0 +1,17 @@
+# pickel: placed in the air at (90, 6) facing the stage, he falls onto Final Destination's right ledge, jumps off it with the stick up (470: CLIFF_JUMP in the game too), then forward smash left (560), right (680), left (800), right (920) (PT1231 note 4)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_pt1231_ledge_fsmash.txt out.jsonl --ticks 1040
+fighters pickel fox
+stage end
+items off
+dummy 1
+place 400 0 90 6 -1
+470 0 - 0 1
+472 0 - 0 0
+560 0 A -1 0
+562 0 - 0 0
+680 0 A 1 0
+682 0 - 0 0
+800 0 A -1 0
+802 0 - 0 0
+920 0 A 1 0
+922 0 - 0 0

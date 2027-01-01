@@ -17,3 +17,5 @@ int xgamesim_cam_main(int argc, char **argv, GameDataPaths *gp);
 int xgamesim_stun_main(int argc, char **argv, GameDataPaths *gp);
 // xgamesim --throw ...: grabs and throws, same-game and cross-game, the held fighter's states (xgamesim_throw.c; its exit status).
 int xgamesim_throw_main(int argc, char **argv, GameDataPaths *gp);
+// xgamesim --bounce ...: projectiles and articles meeting the ground on every game's stages (xgamesim_bounce.c; its exit status).
+int xgamesim_bounce_main(int argc, char **argv, GameDataPaths *gp);

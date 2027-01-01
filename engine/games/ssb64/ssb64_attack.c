@@ -769,10 +769,14 @@ static void throw_set(World *w, Entity *e, bool forward)
     if (ssb64_char(w, e)->base.kind == 3)   // nFTKindSamus (ref: ftCommonThrowSetStatus)
         ssb64_fx_attach(w, e, SSB64_EFX_SAMUS_GRAPPLE_BEAM_GLOW, v3(0.0F, 0.0F, 0.0F), 0, 0.0F);
     // another game's fighter: its own thrown pose on the heavy-item joint until the release (sm_xhit.h xg_hold_thrown)
-    // (Donkey Kong's forward throw is the cargo's pickup, which another game's fighter isn't carried through: it keeps its captured pose
-    // and is let go at the pickup's end, crossgame.md §12.7)
+    // (Donkey Kong's forward throw is the cargo's pickup: another game's fighter keeps its captured pose, lifted with the
+    // heavy-item joint (a carry: pinned in height), and at the pickup's end he carries it, ssb64_throw_update)
     const bool dk_pickup = ssb64_char(w, e)->base.kind == 2 && st == SSB64_ST_THROWF;   // nFTKindDonkey
     if (xv && !dk_pickup) xg_hold_thrown(w, e, xv, which == 0 ? XTHROW_F : XTHROW_B);
+    if (xv && dk_pickup) {
+        xg_hold_carry(w, xv, false);
+        xg_hold_throwing(w, xv);
+    }
     if (xv && st == SSB64_ST_KIRBY_THROWF) x->is_ignore_dead = 1;   // (ftCommonThrowSetStatus: his own, whoever he throws)
     if (!v) return;
     // The victim's thrown status comes from the thrower's table by the victim's kind
@@ -831,6 +835,13 @@ void ssb64_throw_update(World *w, Entity *e)
         Entity *v = ssb64_partner(w, x->catch_partner);
         if (v && (ssb64_char(w, e)->base.kind == 2) && e->sm.id == SSB64_ST_THROWF) {   // nFTKindDonkey
             ssb64_shouldered_set(w, v);
+            ssb64_donkey_throwf_wait_set(w, e);
+            return;
+        }
+        // another game's fighter shouldered: the carry's 8 % and its mash-out (ssb64_xg_shoulder), then he carries it
+        Entity *xv = ssb64_xg_held(w, e, x->catch_partner);
+        if (xv && (ssb64_char(w, e)->base.kind == 2) && e->sm.id == SSB64_ST_THROWF) {   // nFTKindDonkey
+            ssb64_xg_shoulder(w, e, xv);
             ssb64_donkey_throwf_wait_set(w, e);
             return;
         }
@@ -1221,11 +1232,35 @@ void ssb64_xg_lay(World *w, Entity *e, Entity *v, s32 damage)
     xg_egg(w, e, v, &h);
 }
 
+// Donkey Kong's cargo of another game's fighter, its shouldering (ref: ftCommonCaptureShoulderedSetStatus): the carry's 8 %
+// (staled; none on a body that isn't normally hittable) as a held hit, and the mashing it takes to get out, on its percent
+// (US build: percent x 0.08 + 14), as the hold's mash-out (xg_hold_mash; each game's mash counts, sm_xhit.c mashed)
+void ssb64_xg_shoulder(World *w, Entity *e, Entity *v)
+{
+    SSB64Ext *hx = ssb64_ext(e);
+    s32 damage = ssb64_staled_damage(w, e, 8, hx->motion_attack_id, hx->motion_count);
+    if (v->hit.body.timed != SM_HURT_NORMAL || v->hit.body.state != SM_HURT_NORMAL) damage = 0;
+    if (damage != 0) {
+        XHit h;
+        memset(&h, 0, sizeof h);
+        h.credit = (s8)entity_index(w, e);
+        h.damage = h.kb_damage = h.priority = (f32)damage;
+        h.kb_mul = h.hitlag_mul = h.sdi_mul = 1.0F;
+        h.dir = (f32)S64_LR(e);
+        h.angle = 361;
+        h.pos = h.pos_prev = e->posture.pos;
+        xg_held_damage(w, e, v, &h);
+        ssb64_stale_push(e, v, hx->motion_attack_id, hx->motion_count);
+    }
+    xg_hold_mash(w, v, (f32)(s32)((v->fighter.percent * 0.08F) + 14.0F));
+}
+
 bool ssb64_xg_hold_point(const World *w, const Entity *g, Vec3 *out)
 {
     World *mw = (World *)w;
     Entity *h = (Entity *)g;
     SSB64Ext *hx = ssb64_ext(h);
+    if (ssb64_kirby_xg_hold_point(mw, h, out)) return true;   // (Kirby's Inhale: ssb64_ft_kirby.c)
     s32 j = ATTR(mw, h, joint_itemheavy_id);
     if (j < 0 || j >= SM_MAX_BONES) return false;
     ssb64_place_joints(mw, h);
@@ -1241,17 +1276,21 @@ s32 ssb64_xg_holding(const World *w, const Entity *g)
     // (Kirby's forward throw is a jump that holds through ThrowF, ThrowFFall and ThrowFLanding, his own statuses: the release is the landing's,
     // ssb64_ft_kirby.c; left out, another game's victim was dropped into its fall as the jump began)
     const bool kirby_throwf = s >= SSB64_ST_KIRBY_THROWF && s <= SSB64_ST_KIRBY_THROWF + 2 && ssb64_char(w, g)->base.kind == KIND_KIRBY;
-    bool holding = s == SSB64_ST_CATCHPULL || s == SSB64_ST_CATCHWAIT || s == SSB64_ST_THROWF || s == SSB64_ST_THROWB || kirby_throwf || ssb64_yoshi_n_holding(w, g);
+    // (Donkey Kong's cargo holds through the carry and its throw, ThrowFWait .. ThrowAirFF, his own statuses: ssb64_ft_donkey.c)
+    const bool cargo = ssb64_char(w, g)->base.kind == 2 && ssb64_donkey_cargo(g);   // nFTKindDonkey
+    bool holding = s == SSB64_ST_CATCHPULL || s == SSB64_ST_CATCHWAIT || s == SSB64_ST_THROWF || s == SSB64_ST_THROWB || kirby_throwf || cargo ||
+                   ssb64_yoshi_n_holding(w, g) || ssb64_kirby_n_holding(w, g);
     return holding ? x->catch_partner : -1;
 }
 
 void ssb64_xg_let_go(World *w, Entity *g, u8 how)
 {
-    (void)how;
     SSB64Ext *x = ssb64_ext(g);
     x->catch_partner = -1;
     x->capture_immune_mask = SSB64_CATCH_MASK_NONE;
+    if (ssb64_kirby_xg_let_go(w, g, how)) return;   // (Kirby's Inhale)
     if (g->sm.id == SSB64_ST_CATCHPULL || g->sm.id == SSB64_ST_CATCHWAIT) ssb64s_wait_or_fall(w, g);
+    if (ssb64_char(w, g)->base.kind == 2 && ssb64_donkey_carrying(g)) ssb64_donkey_xg_let_go(w, g, how == XREL_CUT);   // nFTKindDonkey
 }
 
 bool ssb64_xg_capturable(const World *w, const Entity *v, const Entity *g)

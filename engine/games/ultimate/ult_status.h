@@ -55,6 +55,10 @@ bool ult_demon_shut_turn(World *w, Entity *e);   // Wait facing the opponent: no
 int ult_demon_turn_dash_term(World *w, Entity *e);
 // ult_ft_kamui.c: Corrin's air Dragon Lunge sticks into the floor (claim ult.kamui.lance-floor)
 void ult_kamui_lance_floor(World *w, Entity *e);
+void ult_kamui_pierce_hit(World *w, Entity *e);           // the lunge's stab pins its victim: TO_PIERCE on (claim ult.kamui.pierce)
+bool ult_kamui_pierce_linked(World *w, const Entity *e);   // LINK_NO_KAMUI_PIERCE: the pinned fighter is on Corrin's lance
+bool ult_kamui_pierce_stop_end(World *w, Entity *e);       // the stab's stop ran out: into KAMUI_PIERCE
+void ult_kamui_pierce_tick(World *w, Entity *e);           // KAMUI_PIERCE's first record: 1.0 nearer Corrin
 // ult_ft_demon.c: Kazuya's air special flags are given back on the floor (claim ult.demon.air-special-flags)
 void ult_demon_ground_flags(World *w, Entity *e);
 // ult_ft_demon_hold.c: Kazuya's Demon Slayer / Rage Drive hold (claim ult.demon.dive-hold)
@@ -264,6 +268,7 @@ bool ult_pickel_glide_shape(World *w, const Entity *e);                // Steve'
 bool ult_pickel_restrict(const Entity *e);                  // mining, a swing: walk, jump, fall only
 s32 ult_pickel_overlay(const Entity *e);                    // the overlay on his movement status: 0 none, 1 a swing (the game's ATTACK_* family), 2 mining / building / redstone (SPECIAL_*)
 s32 ult_pickel_landing(World *w, Entity *e, s32 dflt);   // the status Steve's swing lands in (the up air's LANDING_ATTACK_AIR)
+void ult_pickel_head_update(World *w, Entity *e);           // the mining head bow, a tick's step (from motion_update)
 bool ult_pickel_walk_back(const Entity *e);                 // the walk is a WALK_BACK (facing kept, walk_*_b)
 void ult_pickel_walk_dir(Entity *e, bool back);
 bool ult_pickel_attack_start(World *w, Entity *e, bool air);   // the jab / tilts / n-air / up air: a swing over the movement
@@ -334,6 +339,8 @@ f32 ult_brave_size_mul(const World *w, const Entity *e);   // Big / Small (ult.b
 f32 ult_brave_slow_mag(const World *w, const Entity *e);   // Slow (ult.brave.various-slow): 1/4 or 1
 bool ult_brave_slow_skip(World *w, Entity *e);
 void ult_slow_set(World *w, Entity *e, s32 mag, s32 frames);   // SlowModule::set: 1/mag for frames + 1 ticks (Witch Time, Foresight; ult_brave.c)
+void ult_slow_set_at(World *w, Entity *e, s32 mag, s32 frames, s32 tick0);   // the same counted from tick0 (Greninja's Substitute: from the end of the attacker's stop)
+bool ult_slow_is_set(const Entity *e);   // the slow on it is a SlowModule::set one (ult_slow_set), not Hero's whole-match Slow
 bool ult_bayo_batwithin_hit(World *w, Entity *e, Entity *atk, f32 taken, s8 ev_atk);   // ult_slow_dodge.c
 bool ult_bayo_witch_xlu(const World *w, const Entity *e);   // the stance's timed XLU runs
 void ult_bayo_witch_search(World *w, Entity *e);   // Bayonetta's stance search (ult.bayonetta.witch-search), ult_slow_dodge.c; called by the hit detect
@@ -445,8 +452,18 @@ void ult_leave_near_ottotto(World *w, Entity *e, f32 d, f32 inset);   // (the ga
 // --- motion (ult_game.c) ---
 // The motion's Trans translation at a frame (model units; 0 without the bone).
 Vec3 ult_trans_at(const World *w, const Entity *e, s32 motion, f32 frame);
+// Bayonetta's Bullet Arts (ult_ft_bayonetta_guns.c): the guns' arm commands of her game scripts (true: taken), the hold's stand-still for the motion's update,
+// the hold's frame after the motion's advance, and the set's reset at a status change
+bool ult_bayo_guns_notify(World *w, Entity *e, u32 cmd, u32 slot, u32 shots, u32 rounds, u32 hold, u32 tail);
+bool ult_bayo_guns_frozen(World *w, Entity *e);
+void ult_bayo_guns_tick(World *w, Entity *e);
+void ult_bayo_guns_reset(World *w, Entity *e);
+// ... and her suit given to the smashes' Wicked Weave: notify_event_msc_cmd(0x25fd66ecef, frames, _, end) of her expression scripts (true: taken)
+bool ult_bayo_summon_notify(World *w, Entity *e, u32 cmd, u32 frames, u32 end);
+void ult_bayo_summon_leave(World *w, Entity *e, s32 old, s32 status);
 f32 ult_anim_snap(f32 frame);   // the frame the game samples a clip at: a whole one when within 0.01 of it (claim ult.motion.trans-frame-snap)
 const UltMotionDef *ult_motion_def(const World *w, const Entity *e, s32 motion);
+s32 ult_trail_rebound_status(void);   // FIGHTER_STATUS_KIND_TRAIL_REBOUND (the fighter whose hit Sora's Counterattack took), -1 before the lua constants load
 
 // --- bones (ult_skel.c) ---
 // The local pose (the motion at its frame, blended from the captured pose while a blend runs).
@@ -484,6 +501,7 @@ void ult_joint_rotate_clear_all(Entity *e);
 void ult_joint_translate_set(World *w, Entity *e, u64 joint, f32 x, f32 y, f32 z);
 bool ult_joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out);
 bool ult_joint_world_raw(const World *w, const Entity *e, u64 hash, Vec3 *out);   // (the unstretched pose: the ledge catch's hip)
+bool ult_joint_world_offset(const World *w, const Entity *e, u64 hash, Vec3 off, Vec3 *out);   // (a point in the joint's own frame)
 
 // --- the legs' IK (ult_ik.c; claims ult.anim.slope, ult.anim.leg-ik) ---
 // An expression script's slope!(cmd, status, frames): taken at the frame's ult_slope_update.

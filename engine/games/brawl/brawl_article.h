@@ -261,6 +261,9 @@ bool brawl_art_unplaced(const World *w, const Entity *a);
 bool brawl_art_is_gbeam(const World *w, const Entity *a);
 // Snake's Remote Missile: its root turns with its heading, so the effects on its node 0 take that node's pose, not the article's place (claim brawl.snake.missile-draw)
 bool brawl_art_is_nikita_missile(const World *w, const Entity *a);
+// The fighter's model is constrained to its tether grab's article (the Clawshot, the Grapple Beam, the Plasma Whip, the Rope Snake), so its head
+// cursor goes over its rough position instead of its ground shape (ftExternalValueAccesser::getCursorPos; claim brawl.hud.tag-constraint). Read only.
+bool brawl_cursor_constrained(const World *w, const Entity *e);
 u32 brawl_kirby_prop(const World *w, const Entity *k, s32 *idx, s32 *group, Mat43 *out);   // Kirby's Hammer head / Stone body (its Etc group), as drawn
 f32 brawl_art_material_frame(const World *w, const Entity *a);
 s32 brawl_art_held_needles(const World *w, const Entity *a);

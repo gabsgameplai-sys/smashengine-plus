@@ -7,5 +7,6 @@ static const UltWeaponDef kWeaponsSimple[] = {
     { ULT_WK_BRAVE_TORNADO, "brave", ULT_BRAVE_ARTICLE_TORNADO, "brave_tornado", "brave_tornado", SM_ARTF_PIERCE, "param_tornado", 0.0F },
     { ULT_WK_SHIZUE_BULLET, "shizue", ULT_SHIZUE_ARTICLE_BULLET, "shizue_bullet", "shizue_bullet", SM_ARTF_PROJECTILE | SM_ARTF_SHIELDABLE, "param_bullet", 0.0F },
     { ULT_WK_BUDDY_PAD, "buddy", ULT_BUDDY_ARTICLE_PAD, "buddy_pad", "buddy_pad", SM_ARTF_PROJECTILE | SM_ARTF_SHIELDABLE | SM_ARTF_PIERCE | SM_ARTF_FIGHTER_HITLAG, "param_pad", 0.0F },
+    { ULT_WK_PACKUN_POISONBREATH, "packun", ULT_PACKUN_ARTICLE_POISONBREATH, "packun_poisonbreath", "packun_poisonbreath", SM_ARTF_PROJECTILE | SM_ARTF_SHIELDABLE | SM_ARTF_PIERCE, "param_poisonbreath", 0.0F },   // (its reflect, reflect_mul_max, not modelled)
     { ULT_WK_INKLING_SPLASH, "inkling", ULT_INKLING_ARTICLE_SPLASH, "inkling_splash", "inkling_splash", SM_ARTF_PIERCE | SM_ARTF_FIGHTER_HITLAG, "param_splash", 0.0F },
 };

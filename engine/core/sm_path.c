@@ -24,6 +24,8 @@
 #define SM_SOURCE_DIR "."
 #endif
 
+const char sm_source_dir[1024] = SM_SOURCE_DIR;
+
 bool sm_exe_dir(char *out, size_t n)
 {
     char buf[4096];
@@ -81,7 +83,8 @@ const char *sm_data_dir(void)
 {
     static char dir[4200];
     if (packaged_data(dir, sizeof dir)) return dir;
-    return SM_SOURCE_DIR "/data";
+    snprintf(dir, sizeof dir, "%s/data", sm_source_dir);
+    return dir;
 }
 
 // --- the night pack ----------------------------------------------------------------------------------

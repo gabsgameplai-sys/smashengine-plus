@@ -297,3 +297,15 @@ void ult_item_throw_lua(World *w, Entity *owner, f32 angle, f32 speed)
     a->born = w->tick;
     ult_ext(owner)->holds_item = 0;
 }
+
+// FIGHTER_SIMON_INSTANCE_WORK_ID_FLAG_CROSS (0x200000E1): on while one of his crosses is out, flying or coming back. The side special's main reads it as the status starts and plays
+// special_s1_blank / special_air_s1_blank (0x10ce850531 / 0x144f308a71) instead of the throw: the move again, no second cross (sp_simon_pt1231_cross 401, 461, 581: the blank motion
+// with a cross out; 521 the throw once it was caught at 488). The game sets it outside the lua (not found); here it follows the cross each frame. Claim ult.simon.article-caps
+void ult_simon_cross_flag(World *w, Entity *e)
+{
+    const char *n = ult_char(w, e)->base.name;
+    if (strcmp(n, "simon") && strcmp(n, "richter")) return;
+    (void)ult_wk_set_flag(ult_ext(e), 0x200000E1u, ult_article_exists(w, e, ULT_SX_ARTICLE_CROSS));
+}
+
+#include "ult_ft_simon_art_whip.inc"   // (the held jab's whip, wh_*)

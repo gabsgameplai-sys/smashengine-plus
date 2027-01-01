@@ -205,6 +205,8 @@ void ssb64_donkey_n_proc_damage(World *w, Entity *e);               // ftDonkeyS
 void ssb64_donkey_throwf_wait_set(World *w, Entity *e);             // ftDonkeyThrowFWaitSetStatus
 void ssb64_donkey_throwf_damage_set(World *w, Entity *e);           // ftDonkeyThrowFDamageSetStatus
 bool ssb64_donkey_carrying(const Entity *e);                        // status in ThrowFStart..ThrowFEnd
+bool ssb64_donkey_cargo(const Entity *e);                           // carrying, or its throw (ThrowFF, ThrowAirFF)
+void ssb64_donkey_xg_let_go(World *w, Entity *e, bool cut);         // another game's cargo gone (cut: mashed out)
 void ssb64_shouldered_set(World *w, Entity *vic);                   // ftCommonCaptureShoulderedSetStatus
 s32 ssb64_damage_level_kb(f32 knockback);                           // ftCommonDamageGetDamageLevel(ftParamGetHitStun(kb))
 void ssb64_breakout_mash(Entity *e);
@@ -262,6 +264,11 @@ void ssb64_kirby_lose_copy_check(World *w, Entity *e);              // ftKirbySp
 void ssb64_kirby_lose_copy_appeal(World *w, Entity *e);             // the taunt (ftCommonAppealSetStatus)
 void ssb64_kirby_proc_catch(World *w, Entity *e, u8 which);         // ftKirbySpecialNCatchProcCatch ...
 void ssb64_kirby_proc_capture(World *w, Entity *vic, Entity *holder);   // ftCommonCaptureKirbyProcCapture
+// Inhale holding another game's fighter (the boundary's hold, sm_xhit.h): his statuses that hold it (XgRules.holding), where it is held
+// (XgRules.hold_point: pulled into the mouth, then inside him), and his side of a let-go (true: handled)
+bool ssb64_kirby_n_holding(const World *w, const Entity *e);
+bool ssb64_kirby_xg_hold_point(World *w, const Entity *e, Vec3 *out);
+bool ssb64_kirby_xg_let_go(World *w, Entity *e, u8 how);
 const StateDef *ssb64_kirby_common_state(s32 status);               // CaptureKirby, CaptureWaitKirby, ThrownKirbyStar, ThrownCopyStar
 // Jigglypuff's Pound, Sing and Rest (ssb64_ft_purin.c)
 bool ssb64_purin_special(World *w, Entity *e, s32 which, bool enter);
@@ -300,6 +307,7 @@ void ssb64_thrown_release_nodamage(World *w, Entity *e);            // ftCommonT
 // Grabs across games (sm_xhit.h; ssb64_attack.c).
 void ssb64_xg_throw(World *w, Entity *e, Entity *v, s32 lr);
 void ssb64_xg_lay(World *w, Entity *e, Entity *v, s32 damage);   // (Egg Lay's lay of another game's fighter)
+void ssb64_xg_shoulder(World *w, Entity *e, Entity *v);          // (Donkey Kong's cargo of another game's fighter: the shouldering)
 bool ssb64_yoshi_n_holding(const World *w, const Entity *e);
 bool ssb64_xg_hold_point(const World *w, const Entity *g, Vec3 *out);
 s32 ssb64_xg_holding(const World *w, const Entity *g);

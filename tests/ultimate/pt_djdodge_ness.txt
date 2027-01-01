@@ -1,0 +1,19 @@
+# ness: a full hop, the double jump, an air dodge 7 frames into it (XG-FLOATJUMP: does the dodge keep the jump's rise as the aerial does?); then the same without it
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_djdodge_ness.txt out.jsonl --ticks 820
+fighters ness fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 80 0 -1
+340 0 X 0 0
+350 0 - 0 0
+372 0 X 0 0
+374 0 - 0 0
+379 0 R 0 0
+380 0 - 0 0
+place 600 0 -20 0 1
+640 0 X 0 0
+650 0 - 0 0
+672 0 X 0 0
+674 0 - 0 0

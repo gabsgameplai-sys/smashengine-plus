@@ -3181,3 +3181,12 @@ source = "melee src/melee/ft/kinds/ftCommon/ftCo_Throw.c:fn_800DD568, fn_800DD5E
 status = "confirmed"
 tests = ["tests/melee/hits_kirby_fthrow", "tests/melee/hits_kirby_bthrow", "tests/melee/hits_kirby_uthrow"]
 notes = "melee_catch.c throw_landed, thrown_resume. Before: the callback wasn't run, so the pause flag the steps set was taken on the next frame: both animations stopped there and Kirby stayed airborne on the floor (his forward throw's second hop never came; the throw ended in a plain landing)."
+
+[[claim]]
+id = "melee.jump.double-jump-cancel"
+statement = "An aerial or an air dodge out of Ness's, Mewtwo's, Peach's or Yoshi's double jump ends its own rise: ftCo_AttackAir_EnterFromMsid changes the motion state keeping only the fast fall (Ft_MF_KeepFastFall) and AttackAir's physics is the common air drift (ft_80084DB0), so the jump's TransN-driven self_vel stops being renewed and gravity takes the speed of that frame (the double jump cancel). Melee has no inherit-the-jump path for these fighters"
+value = "jumps_djc_ness: AttackAirN from 147 (the jump's 5th frame) tops at y 14.2 at 152 and is back to 12.4 at 160; Yoshi's and Peach's fall from the aerial's first frame"
+source = "melee src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c:ftCo_AttackAir_EnterFromMsid, ftCo_AttackAir_Phys; ftCo_JumpAerial.c (100% matched decomp); Dolphin traces jumps_djc_{ness,mewtwo,peach,yoshi} (XG-FLOATJUMP)"
+status = "confirmed"
+tests = ["melee.jumps_djc_ness", "melee.jumps_djc_mewtwo", "melee.jumps_djc_peach", "melee.jumps_djc_yoshi"]
+notes = "The sim already did this: 0 differing ticks on all four traces, aerial and air dodge. Not a bug in Melee (the playtest's 'the aerial cancels the double jump's rise' is the game's own behaviour here and in SSB64; Brawl, Smash 4 and Ultimate keep the rise for their animation-driven jumps)."

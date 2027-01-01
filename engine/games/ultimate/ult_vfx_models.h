@@ -134,8 +134,9 @@ const char *ult_wmodel_script_skip(const char *owner, const char *art);
 // joint rides (NULL: none; claim ult.model.script-held-unlinked). Ganondorf's sword in his smash attacks (HaveR), Palutena's wings (Bust).
 const char *ult_wmodel_script_hand(const char *owner, const char *art);
 // Where a script article with its own placement rule goes (Isabelle's, claim ult.shizue.script-article-draw): on a hand by its attach joint, its two roots each on
-// its hand (havel / haver, the meshes ending L / R), or on the floor dx ahead of the owner in the world's axes. False: the generic rules.
-enum { ULT_SP_HAND, ULT_SP_TWO_HANDS, ULT_SP_FLOOR };
+// its hand (havel / haver, the meshes ending L / R), or on the floor dx ahead of the owner in the world's axes (ULT_SP_FLOOR_REST: there in its rest pose, its
+// clip not played). False: the generic rules.
+enum { ULT_SP_HAND, ULT_SP_TWO_HANDS, ULT_SP_FLOOR, ULT_SP_FLOOR_REST };
 typedef struct UltWmodelScriptPlace { const char *owner, *article; int mode; const char *hand, *attach; float dx; } UltWmodelScriptPlace;
 bool ult_wmodel_script_place(const char *owner, const char *art, UltWmodelScriptPlace *out);
 // Isabelle's Lloid Trap: true for it, *top_only (READY: the head alone) and *sink (READY: burry_y down) (claim ult.shizue.lloid-draw).

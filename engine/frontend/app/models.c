@@ -1,5 +1,6 @@
 // models.c — see models.h. Render-side: libm allowed, reads sim state, never writes it.
 #include "sm_xhit.h"
+#include "sm_envonce.h"
 #include "sm_wide.h"
 #include "models.h"
 #include "sm_gamefile.h"
@@ -81,6 +82,7 @@ static bool s_ult_hdr_fighters;   // $SM_HDR_FIGHTERS=1: the fighters keep colou
 #include "ssb64_wpmodel.h"
 #include "ssb64_stage.h"
 #include "importer.h"
+#include "sm_lock.h"
 #include "picks.h"   // stage_render_path
 // The one stb_image implementation of the app and of the tools that build this file (the stage renders' PNGs, UI_IMG_STAGE_RENDER;
 // cssview.c's PNGs and JPEGs, suit.c's detail pictures, portraitbake's)
@@ -160,6 +162,7 @@ static f32 units_k(const World *w, GameId g);   // (below: a fighter game's unit
 #define MAX_ULT_STAGES 4
 #define MAX_IMAGES 1536       // UI art: every cell of the slices layout with its packs has its own (FRONTEND §3.13)
 #define MAX_PORTRAITS 256        // fighter portrait arrays (a game's roster each; Ultimate's is 89)
+#define PORTRAIT_YIELD_MS 1500ull   // the portrait worker's longest wait for the importer's jobs of the game it reads (portrait_worker)
 #define PORTRAIT_BUDGET_MS 3.0   // per frame for cached layers read back and uploaded
 #define SSB64_PALETTE 80         // SSB64 palette slots: joints and RM_PARENT_SLOT(joint)
 #define DEG (3.14159265F / 180.0F)
@@ -946,7 +949,7 @@ static FighterEntry *fighter(Models *m, s32 kind, s32 costume)
     m->stats.total_load_ms += e->m.load_ms;
     ssb64_measure(e);
     rm_free(&e->m.rm);   // the GPU has it; keep the skeleton, part table and clips
-    if (getenv("SM_CSS_LOADLOG")) SDL_Log("cssload: SSB64 fighter %d c%d loaded on the render thread: %.1f ms", (int)kind, (int)costume, (double)(SDL_GetTicksNS() - lt0) * 1e-6);
+    if (SM_ENV_ONCE("SM_CSS_LOADLOG")) SDL_Log("cssload: SSB64 fighter %d c%d loaded on the render thread: %.1f ms", (int)kind, (int)costume, (double)(SDL_GetTicksNS() - lt0) * 1e-6);
     return e;
 }
 
@@ -1062,7 +1065,7 @@ static MeleeFighterEntry *melee_fighter(Models *m, s32 kind, s32 costume)
     m->stats.total_load_ms += e->m.load_ms;
     melee_measure(e);
     rm_free(&e->m.rm);
-    if (getenv("SM_CSS_LOADLOG")) SDL_Log("cssload: Melee fighter %d c%d loaded on the render thread: %.1f ms", (int)kind, (int)costume, (double)(SDL_GetTicksNS() - lt0) * 1e-6);
+    if (SM_ENV_ONCE("SM_CSS_LOADLOG")) SDL_Log("cssload: Melee fighter %d c%d loaded on the render thread: %.1f ms", (int)kind, (int)costume, (double)(SDL_GetTicksNS() - lt0) * 1e-6);
     return e;
 }
 
@@ -1856,7 +1859,7 @@ static bool cellart_load(const CellArt *a, RmImage *out)
     snprintf(item, sizeof item, "%d/%s/%s/%d/%d/%d", (int)a->art, "", "", (int)a->kind, 0, 0);
     SmCacheKey k = { "ssb64", "cellart", item, sm_cache_mix(src, CELLART_VERSION), CELLART_VERSION };
     bool ok = rm_cache_image(&k, cellart_build, (void *)a, out, NULL);
-    const char *dump = getenv("SM_CELLART_DUMP");   // a folder to write each one into, for looking at them
+    const char *dump = SM_ENV_ONCE("SM_CELLART_DUMP");   // a folder to write each one into, for looking at them
     if (ok && dump && *dump) {
         char p[1400];
         snprintf(p, sizeof p, "%s/ssb64_%d_%d.png", dump, (int)a->art, (int)a->kind);
@@ -1872,7 +1875,7 @@ static bool cellart_load(const CellArt *a, RmImage *out)
 static s32 slow_load_ms(const char *var)
 {
     const char *e = getenv(var);
-    if (!e && strcmp(var, "SM_SLOW_LOAD_MS")) e = getenv("SM_SLOW_LOAD_MS");
+    if (!e && strcmp(var, "SM_SLOW_LOAD_MS")) e = SM_ENV_ONCE("SM_SLOW_LOAD_MS");
     return e ? atoi(e) : 0;
 }
 static void ult_slow_load(void)
@@ -2019,7 +2022,7 @@ static void job_run(ImportTask *t)
             if (!j->uskin) SDL_Log("models: Ultimate %s c%02d: no texture labels (%s)", j->name, (int)j->costume, e);
         }
         q3 = SDL_GetTicksNS();
-        if (getenv("SM_CSS_LOADLOG"))
+        if (SM_ENV_ONCE("SM_CSS_LOADLOG"))
             SDL_Log("cssload: Ultimate %s c%02d import: model %.1f ms (its meshes %.1f, their textures %.1f), motions and framing %.1f ms, texture labels %.1f ms",
                     j->name, (int)j->costume, (double)(q1 - q0) * 1e-6, (double)j->r.uf.m.st.ms, (double)j->r.uf.m.st.tex_ms, (double)(q2 - q1) * 1e-6,
                     (double)(q3 - q2) * 1e-6);
@@ -2547,7 +2550,7 @@ static bool ssbm_upload(Models *m, f64 deadline)
         rm_free(&e->m.rm);   // the GPU has it; keep the skeleton, part table and clips
         e->uploading = e->pending = false;
         m->stats.last_load_ms = e->m.load_ms, m->stats.total_load_ms += e->m.load_ms;
-        if (getenv("SM_CSS_LOADLOG"))
+        if (SM_ENV_ONCE("SM_CSS_LOADLOG"))
             SDL_Log("cssload: SSB64 fighter %d c%d imported on a worker in %.1f ms, uploaded in %.1f ms", (int)e->kind, (int)e->costume, (double)e->job_ms, (double)e->up_ms);
         if (importer_now_ms() >= deadline) return false;
     }
@@ -2558,7 +2561,7 @@ static bool ssbm_upload(Models *m, f64 deadline)
         rm_free(&e->m.rm);
         e->uploading = e->pending = false;
         m->stats.last_load_ms = e->m.load_ms, m->stats.total_load_ms += e->m.load_ms;
-        if (getenv("SM_CSS_LOADLOG"))
+        if (SM_ENV_ONCE("SM_CSS_LOADLOG"))
             SDL_Log("cssload: Melee fighter %d c%d imported on a worker in %.1f ms, uploaded in %.1f ms", (int)e->kind, (int)e->costume, (double)e->job_ms, (double)e->up_ms);
         if (importer_now_ms() >= deadline) return false;
     }
@@ -2645,7 +2648,7 @@ static void slot_finish(Models *m, AsyncSlot *a)
             const UltModel *um = &sm->set[k];
             e->parts[k] = malloc(sizeof *e->parts[k] * (um->nmesh ? um->nmesh : 1));
             e->nparts[k] = ult_model_all_parts(um, e->parts[k]);
-            if (getenv("SM_ULT_PARTLOG"))   // research: the parts' names (PARTLOG lines name the parts drawn per tick)
+            if (SM_ENV_ONCE("SM_ULT_PARTLOG"))   // research: the parts' names (PARTLOG lines name the parts drawn per tick)
                 for (u32 i = 0; i < um->nmesh; i++) fprintf(stderr, "PARTDEF set %u part %d mesh %s mat %s\n", k, um->mesh[i].part, um->mesh[i].name, um->mesh[i].mat);
             e->far[k] = sm->far[k];
             memcpy(e->amb_add[k], sm->amb_add[k], sizeof e->amb_add[k]);
@@ -2867,6 +2870,9 @@ static void slot_submit(Models *m, AsyncSlot *a, ModelJob *j)
     j->t.key = a->key;
     j->t.domain = kind_domain(a->kind);
     j->t.run = job_run, j->t.done = job_done, j->t.drop = job_drop;
+    static const char *const kKindName[SK_COUNT] = { "Brawl fighter", "Brawl stage", "Smash 4 fighter", "Smash 4 stage", "Ultimate fighter", "Ultimate stage" };
+    if (j->name[0]) snprintf(j->t.what, sizeof j->t.what, "%s %s c%02d", kKindName[a->kind], j->name, (int)j->costume);
+    else snprintf(j->t.what, sizeof j->t.what, "%s %d c%02d", kKindName[a->kind], (int)j->kind, (int)j->costume);
     slot_start(m, a, j);
 }
 
@@ -3012,7 +3018,7 @@ static bool ult_ahead_pending(const UltFighterEntry *fe) { return fe->ahead && !
 // Start the entry's fetch (once). SM_ULT_NOAHEAD=1: off, the files read where they're first drawn as before.
 static void ult_entry_ahead(UltFighterEntry *fe)
 {
-    if (fe->ahead || !ult_loader() || getenv("SM_ULT_NOAHEAD")) return;
+    if (fe->ahead || !ult_loader() || SM_ENV_ONCE("SM_ULT_NOAHEAD")) return;
     enum { CAP = 2048 };
     UltFilesAhead *f = calloc(1, sizeof *f);
     if (f) f->path = malloc(sizeof *f->path * CAP);
@@ -3122,6 +3128,11 @@ static Sm4shStageEntry *sm4sh_stage(Models *m, const char *folder)
 }
 #endif
 
+// An image's importer priority: just under a model at the same request (the select screen's grid art and the hovered fighter's
+// model were both IQ_PRIO_HOVER, first come first served, so the first Ultimate fighter hovered waited behind the grid's
+// Ultimate art on one lock: 24 s on the PC, 2026-12-31), above the prefetched costumes.
+static s32 image_prio(const Models *m) { return m->prio == IQ_PRIO_HOVER ? IQ_PRIO_HOVER - 1 : m->prio; }
+
 static MeshImage *image(Models *m, u32 id)
 {
     // every cell asks each frame: its entry by the hint first (a stale or colliding hint falls back to the scan)
@@ -3129,7 +3140,7 @@ static MeshImage *image(Models *m, u32 id)
     if (*hint) {
         ImageEntry *e = &m->img[*hint - 1];
         if (e->used && e->id == id) {
-            if (e->pending && m->imp) importer_touch(m->imp, e->key, m->prio, false);
+            if (e->pending && m->imp) importer_touch(m->imp, e->key, image_prio(m), false);
             return e->img;
         }
     }
@@ -3138,7 +3149,7 @@ static MeshImage *image(Models *m, u32 id)
         ImageEntry *e = &m->img[i];
         if (e->used && e->id == id) {
             *hint = (u16)(i + 1);
-            if (e->pending && m->imp) importer_touch(m->imp, e->key, m->prio, false);
+            if (e->pending && m->imp) importer_touch(m->imp, e->key, image_prio(m), false);
             return e->img;
         }
         if (!e->used && !free_e) free_e = e;
@@ -3167,9 +3178,9 @@ static MeshImage *image(Models *m, u32 id)
             free(j);
             return e->img;
         }
-        if (!importer_submit(m->imp, &j->t, m->prio, false)) {
+        if (!importer_submit(m->imp, &j->t, image_prio(m), false)) {
             free(j);
-            if (!importer_touch(m->imp, e->key, m->prio, false)) memset(e, 0, sizeof *e);
+            if (!importer_touch(m->imp, e->key, image_prio(m), false)) memset(e, 0, sizeof *e);
         }
         return NULL;
     }
@@ -3207,9 +3218,9 @@ static MeshImage *image(Models *m, u32 id)
             free(j);
             return e->img;
         }
-        if (!importer_submit(m->imp, &j->t, m->prio, false)) {
+        if (!importer_submit(m->imp, &j->t, image_prio(m), false)) {
             free(j);
-            if (!importer_touch(m->imp, e->key, m->prio, false)) memset(e, 0, sizeof *e);
+            if (!importer_touch(m->imp, e->key, image_prio(m), false)) memset(e, 0, sizeof *e);
         }
         return NULL;
     }
@@ -3231,9 +3242,9 @@ static MeshImage *image(Models *m, u32 id)
         j->t.key = e->key;
         j->t.domain = dom;
         j->t.run = job_run, j->t.done = job_done, j->t.drop = job_drop;
-        if (!importer_submit(m->imp, &j->t, m->prio, false)) {
+        if (!importer_submit(m->imp, &j->t, image_prio(m), false)) {
             free(j);
-            if (!importer_touch(m->imp, e->key, m->prio, false)) memset(e, 0, sizeof *e);
+            if (!importer_touch(m->imp, e->key, image_prio(m), false)) memset(e, 0, sizeof *e);
         }
         return NULL;
     }
@@ -3372,7 +3383,7 @@ static void themeart_run(ImportTask *t)
     } else {
         j->ok = rc2_apply(&mod, &plan, &im[0], &j->img);
     }
-    const char *dump = getenv("SM_THEMEART_DUMP");   // DIR: costume 0, its mask (groups tinted) and the result, side by side
+    const char *dump = SM_ENV_ONCE("SM_THEMEART_DUMP");   // DIR: costume 0, its mask (groups tinted) and the result, side by side
     if (dump && mod.group && im[0].w == mod.w && im[0].h == mod.h) {
         u32 W = mod.w, H = mod.h, OW = W * 3;
         u8 *sheet = calloc((size_t)OW * H, 4);
@@ -3397,7 +3408,7 @@ static void themeart_run(ImportTask *t)
         free(sheet);
         rm_image_free(&res);
     }
-    if (getenv("SM_THEMEART_LOG"))
+    if (SM_ENV_ONCE("SM_THEMEART_LOG"))
         SDL_Log("themeart: %s %s: %d costumes (no art:%s), %s, %d swaps, mask %.3f, groups %d%s%s", theme_game_dir(j->game), j->item, (int)j->n,
                 missing[0] ? missing : " none",
                 rc2_method_name(mod.method), (int)mod.nswaps, (double)mod.mask_share, (int)mod.ngroups, j->ok ? "" : " (not made)",
@@ -3830,7 +3841,7 @@ static void melee_draw_entity(Models *m, const World *w, const World *prev, f32 
     MeleeHair *hair = NULL;
     const s32 hs = hair_slot(i);
     static int no_hair = -1;   // SM_NO_HAIR=1: the sim's rigid pose, for comparisons
-    if (no_hair < 0) no_hair = getenv("SM_NO_HAIR") != NULL;
+    if (no_hair < 0) no_hair = SM_ENV_ONCE("SM_NO_HAIR") != NULL;
     if (fe->m.hair && !no_hair && hs < MAX_MELEE_HAIR && !melee_cext(e)->h.xrotn_cns) {
         if (!m->mhair[hs]) m->mhair[hs] = melee_hair_new();
         if (melee_hair_update(m->mhair[hs], fe->m.hair, w, e)) {
@@ -4253,7 +4264,7 @@ static void brawl_draw_entity(Models *m, const World *w, const World *prev, f32 
     }
     // Capes, hair and tails (brawl_hair.h): the chains' bones from the render's own simulation over this tick's pose
     static int no_hair = -1;   // SM_NO_HAIR=1: the animated pose, for comparisons
-    if (no_hair < 0) no_hair = getenv("SM_NO_HAIR") != NULL;
+    if (no_hair < 0) no_hair = SM_ENV_ONCE("SM_NO_HAIR") != NULL;
     const s32 hs = hair_slot(i);
     if (fe->m.hair && !no_hair && hs < MAX_BRAWL_HAIR) {
         if (!m->bhair[hs]) m->bhair[hs] = brawl_hair_new();
@@ -4617,7 +4628,7 @@ static void sm4sh_suit_after(Sm4shFighterEntry *fe, SuitDrawn *sd, const u32 *gr
 static const RmMtx34 *sm4sh_lr_unmirrored(Sm4shFighterEntry *fe, const RmMtx34 *world)
 {
     static s32 plain = -1;
-    if (plain < 0) plain = getenv("SM_ULT_LR_MIRROR") && atoi(getenv("SM_ULT_LR_MIRROR")) != 0;
+    if (plain < 0) plain = SM_ENV_ONCE("SM_ULT_LR_MIRROR") && atoi(SM_ENV_ONCE("SM_ULT_LR_MIRROR")) != 0;
     const u32 nb = fe->m.nbones;
     if (plain || fe->article || nb > 1024 || !fe->m.bind || !fe->m.bone_name) return NULL;
     if (!fe->lr_swap && fe->lr_twins == 0) {
@@ -6276,7 +6287,7 @@ static bool ult_motion_usable(Models *m, UltFighterEntry *fe, s32 mi)
 static void ult_pose_log(Models *m, UltFighterEntry *fe, s32 mi, s32 what)   // what: 0 drawn posed, 1 drawn at rest, 2 left out
 {
     static s32 on = -1;
-    if (on < 0) on = getenv("SM_ULT_POSELOG") != NULL;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_POSELOG") != NULL;
     if (!on || !fe || (what < 2 ? fe->pose_logged & 1 : fe->pose_logged & 2)) return;
     fe->pose_logged |= what < 2 ? 1 : 2;
     const u64 t = m && m->s ? m->s->st.tick : 0;
@@ -6289,7 +6300,7 @@ static void ult_pose_log(Models *m, UltFighterEntry *fe, s32 mi, s32 what)   // 
 static bool ult_draw_unposed(void)
 {
     static s32 on = -1;
-    if (on < 0) on = getenv("SM_ULT_DRAW_UNPOSED") != NULL;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_DRAW_UNPOSED") != NULL;
     return on > 0;
 }
 
@@ -6476,7 +6487,7 @@ static u32 s_ult_nvis_flip;
 static const RmMtx34 *ult_lr_unmirrored(UltFighterEntry *fe, const RmMtx34 *world, const MeshView *v, Mat43 *pal)
 {
     static s32 plain = -1;
-    if (plain < 0) plain = getenv("SM_ULT_LR_MIRROR") && atoi(getenv("SM_ULT_LR_MIRROR")) != 0;
+    if (plain < 0) plain = SM_ENV_ONCE("SM_ULT_LR_MIRROR") && atoi(SM_ENV_ONCE("SM_ULT_LR_MIRROR")) != 0;
     const u32 nb = fe->m.m.nbones;
     if (plain || fe->article || nb > 1024) return NULL;
     if (!fe->lr_swap && fe->lr_twins == 0) {   // (built once: 0 from the memset means "not yet" until lr_swap exists)
@@ -6510,7 +6521,7 @@ static const RmMtx34 *ult_lr_unmirrored(UltFighterEntry *fe, const RmMtx34 *worl
 static void ult_flip_parts(UltFighterEntry *fe, u32 *parts, u32 n)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_NOFLIPMESH") && atoi(getenv("SM_ULT_NOFLIPMESH")) != 0;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOFLIPMESH") && atoi(SM_ENV_ONCE("SM_ULT_NOFLIPMESH")) != 0;
     if (off || fe->article || fe->flip_none) return;
     const u32 nm = fe->m.m.nmesh;
     if (!fe->flip_part) {
@@ -6590,6 +6601,10 @@ static void ult_draw_posed(Models *m, UltFighterEntry *fe, const RmMtx34 *world,
         static f32 emtx[64][6];
         const u32 ne = ult_fighter_model_eye_uv(&fe->m, vm, vf, s_ult_face, traded != NULL, epart, emtx, 64);
         for (u32 i = 0; i < ne; i++) mesh_set_part_texmtx(fe->gpu, epart[i], 1, emtx[i]), mesh_set_part_texmtx(fe->gpu, epart[i], 3, emtx[i]);
+        // (PT1231, claim ult.model.eye-shade: the other eye values the motion sets, the eyes' subsurface and the program's flags)
+        static f32 ess[64][4], ess2[64][4];
+        const u32 ns = ult_fighter_model_eye_shade(&fe->m, vm, vf, s_ult_face, epart, ess, ess2, 64);
+        for (u32 i = 0; i < ns; i++) mesh_set_part_shade(fe->gpu, epart[i], ess[i], ess2[i]);
     }
     if (s_ult_vis_prefix) {   // (one figure of several: the Wild Gunman's, ult_wmodel_vis_prefix)
         const size_t kl = strlen(s_ult_vis_prefix);
@@ -6641,7 +6656,7 @@ static const s16 *ult_bone_map(UltFighterEntry *fe, const UltChar *c)
 static void ult_draw_illusion(Models *m, const World *w, s32 fi, UltFighterEntry *fe, const RmMtx34 *world, const MeshView *v)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_NOILLUSION") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOILLUSION") != NULL;
     if (off || !fe || fe->m.m.nbones > SM_MAX_BONES) return;
     const Entity *f = &w->entities[fi];
     static RmMtx34 shifted[SM_MAX_BONES];
@@ -6670,7 +6685,7 @@ static void ult_draw_illusion(Models *m, const World *w, s32 fi, UltFighterEntry
 // while the motion and the placement's handedness stay, with its motion's visibility.
 static f32 envf_fence_z(void)
 {
-    const char *s = getenv("SM_ULT_PKFENCE_Z");   // (4 in front of him: the game's fence hides his legs, sp_pickel_steve_grab_f 420; fitted by eye)
+    const char *s = SM_ENV_ONCE("SM_ULT_PKFENCE_Z");   // (4 in front of him: the game's fence hides his legs, sp_pickel_steve_grab_f 420; fitted by eye)
     return s ? (f32)atof(s) : 4.0F;
 }
 
@@ -6741,7 +6756,7 @@ static const MatchDesc *s_ult_desc;
 static bool ult_ink_cover(const World *w, s32 i, f32 out[4])
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_NOINK") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOINK") != NULL;
     const f32 ink = ult_cext(&w->entities[i])->ink_on_me;
     if (off || !(ink > 0.0F)) return false;
     s32 slot = 0;
@@ -6786,7 +6801,7 @@ static void ult_swing_standin(UltFighterEntry *fe, const UltExt *x, RmMtx34 *wor
     // Swing joints ("S_" names: Mewtwo's tail, hair, cloth) a motion does not key (the thrown motions key 26 body joints) stood at their bind pose, Mewtwo's
     // tail a straight rod. The game moves them by its swing physics (not simulated here); the stand-in is the wait motion's first frame for those joints,
     // in their parent's frame (claim ult.model.swing-unkeyed; Eden shots of Mewtwo thrown by Diddy, pb_u_models_b/mewtwo_thrown). SM_ULT_SWINGREST=1: the bind pose.
-    if (fe->m.wait_motion >= 0 && x->motion >= 0 && (u32)x->motion < fe->m.nmotions && fe->m.m.nbones <= 1024 && !getenv("SM_ULT_SWINGREST")) {
+    if (fe->m.wait_motion >= 0 && x->motion >= 0 && (u32)x->motion < fe->m.nmotions && fe->m.m.nbones <= 1024 && !SM_ENV_ONCE("SM_ULT_SWINGREST")) {
         static RmMtx34 wt[1024];
         bool have = false;
         for (u32 b = 0; b < fe->m.m.nbones; b++) {
@@ -6799,6 +6814,8 @@ static void ult_swing_standin(UltFighterEntry *fe, const UltExt *x, RmMtx34 *wor
     }
 }
 
+static UltFighterEntry *ult_xg_egg_model(Models *m, const Entity *e);
+
 static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 alpha, s32 i, s32 costume, const MeshView *v)
 {
     const Entity *e = &w->entities[i];
@@ -6810,10 +6827,11 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
     // shows it again; the egg is the tamago article (ult_draw_articles). Claim ult.yoshi.egg-model. The form that takes over at a Pyra / Mythra or Pokemon change
     // during its limbo and an Inhale's victim are not shown either (ult_players.c ult_body_unseen; drawn, they were the model's rest pose: the fuzzer's bind_pose rows).
     if (ult_body_unseen(e)) return;
+    if (ult_xg_egg_model(m, e)) return;   // (laid by another game's Yoshi: in the egg ult_draw_xg_eggs draws, out of sight as at home)
     const bool kirby = c && c->base.name && !strcmp(c->base.name, "kirby");
     const s32 stone = kirby ? ult_kirby_stone_shown(w, e) : -1;
     // (Kirby's Stone hides his whole body the same way while the stone shows: the stone is drawn in his place, below; claim ult.kirby.stone-model)
-    if (ult_cext(e)->vis_off && stone < 0 && !getenv("SM_ULT_NOVISWHOLE") && !ult_sweat_body(w, i)) return;   // (VisibilityModule::set_whole(false): Sheik's Vanish in flight, Zelda's Farore's Wind; claim ult.model.visibility-whole)
+    if (ult_cext(e)->vis_off && stone < 0 && !SM_ENV_ONCE("SM_ULT_NOVISWHOLE") && !ult_sweat_body(w, i)) return;   // (VisibilityModule::set_whole(false): Sheik's Vanish in flight, Zelda's Farore's Wind; claim ult.model.visibility-whole)
     static Mat43 cur[SM_MAX_BONES], old[SM_MAX_BONES];
     u32 n = ult_pose_world(w, e, cur);
     if (!n) return;
@@ -6847,7 +6865,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
     // sim tick from the sim's pose (not interpolated), drawn blended between the last tick's turns and this tick's. SM_ULT_NOSWING=1: the
     // animated pose, for comparisons.
     static int no_swing = -1;
-    if (no_swing < 0) no_swing = getenv("SM_ULT_NOSWING") != NULL;
+    if (no_swing < 0) no_swing = SM_ENV_ONCE("SM_ULT_NOSWING") != NULL;
     const s32 hs = hair_slot(i);
     if (!fe->article && !fe->ahead && models_in_match(m)) ult_entry_ahead(fe);
     if (!fe->swing_tried && !no_swing && !ult_ahead_pending(fe)) {   // (its file fetched ahead first: ult_entry_ahead)
@@ -6873,7 +6891,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
                          ult_fighter_model_motion_anim(&fe->m, x->motion));
         ult_swing_apply(m->uswing[hs], fe->swing, lerp ? alpha : 1.0F, world, fe->m.m.nbones);
         static int prof = -1;   // SM_ULT_SWING_PROF=N: the chains' cost a draw (the pose copy, the step, the drawing), printed every N draws (1: 600)
-        if (prof < 0) prof = getenv("SM_ULT_SWING_PROF") ? atoi(getenv("SM_ULT_SWING_PROF")) : 0, prof = prof == 1 ? 600 : prof;
+        if (prof < 0) prof = SM_ENV_ONCE("SM_ULT_SWING_PROF") ? atoi(SM_ENV_ONCE("SM_ULT_SWING_PROF")) : 0, prof = prof == 1 ? 600 : prof;
         if (prof) {
             static f64 sum, worst;
             static u32 cnt;
@@ -6921,7 +6939,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
     // Donkey Kong's cargo hold (FIGHTER_STATUS_KIND_SHOULDERED_DONKEY, 198): the carried fighter flashes pale yellow, 4 ticks on and 4 off from the status's frame 14
     // (Eden slot frames of sp_donkey_cargo_walk 428 .. 440: on 431 .. 434 and 439 .., off 435 .. 438, the status from 417; native, not read). The colour is the
     // FLASH (1, 1, 0.5) of Donkey Kong's own charge flashes; its strength is by eye. Claim ult.dk.cargo-flash; SM_ULT_NOCARGOFLASH=1 off
-    bool cargo_flash = x->status == 198 && ((x->status_frame + 2u) % 8u) < 4u && !getenv("SM_ULT_NOCARGOFLASH");
+    bool cargo_flash = x->status == 198 && ((x->status_frame + 2u) % 8u) < 4u && !SM_ENV_ONCE("SM_ULT_NOCARGOFLASH");
     MeshOverlay cargo_o;
     memset(&cargo_o, 0, sizeof cargo_o);
     cargo_o.col[0] = 1.0F, cargo_o.col[1] = 1.0F, cargo_o.col[2] = 0.5F, cargo_o.col[3] = 0.4F;
@@ -6935,7 +6953,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
         // (gfx_flip_murabito_timber 470 .. 500) show the grey can. Drawn as that pick over a set at its reset. SM_ULT_NOSPRINKLING=1: as before
         static u64 h_item, h_item_flip, h_sprinkling;
         if (!h_item) h_item = ult_hash40("item"), h_item_flip = ult_hash40("item_flip"), h_sprinkling = ult_hash40("item_sprinkling");
-        const bool sprinkling = c && c->base.name && !strcmp(c->base.name, "murabito") && x->status >= 497 && x->status <= 499 && !getenv("SM_ULT_NOSPRINKLING");
+        const bool sprinkling = c && c->base.name && !strcmp(c->base.name, "murabito") && x->status >= 497 && x->status <= 499 && !SM_ENV_ONCE("SM_ULT_NOSPRINKLING");
         u8 vis_sel_eff[ULT_VIS_SETS];
         for (u32 k = 0; c && k < c->nvis && k < ULT_VIS_SETS; k++) {
             vis_sel_eff[k] = x->vis_sel[k];
@@ -6947,7 +6965,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
         // is out show their status default again once that side has no rope: the game shows the arm and its fist back on her hand from the record the pair is gone (the arm's
         // end motion, sidebyside sp_tantan_tilt 364 .. 396), by native code the sim does not run (the fist's link event), so ours kept the arm hidden until a later status
         // change or for good (the playtest of 2026-12-30, minmin-fox 2: "snaps to another animation"). Drawn only. SM_ULT_TANTAN_ARMHIDE=1: as before
-        if (c && c->base.name && !strcmp(c->base.name, "tantan") && !getenv("SM_ULT_TANTAN_ARMHIDE")) {
+        if (c && c->base.name && !strcmp(c->base.name, "tantan") && !SM_ENV_ONCE("SM_ULT_TANTAN_ARMHIDE")) {
             static u64 hs[4], hh[4];
             if (!hs[0]) {
                 static const char *const kS[4] = { "arm_l", "punch_l", "arm_r", "punch_r" }, *const kH[4] = { "arm_l_hide", "punch_l_hide", "arm_r_hide", "punch_r_hide" };
@@ -6985,7 +7003,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
         }
         ult_fighter_model_vis_sets(on, non, off, noff);
         s_ult_nvis_flip = 0;
-        for (u32 k = 0; c && k < c->nvis && !getenv("SM_ULT_NOVISFLIP"); k++) {
+        for (u32 k = 0; c && k < c->nvis && !SM_ENV_ONCE("SM_ULT_NOVISFLIP"); k++) {
             const u32 f = c->vis_flip[k];
             if (f >= c->nvis || f < k) continue;   // (param_flip lists each pair both ways: once is the trade)
             for (u32 o = 0; o < c->vis_nopt[k]; o++)
@@ -7006,10 +7024,19 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
         // yellow dome (sp_tantan_w48c_side1 500). SM_ULT_TANTAN_ARMUNDER=1: as before.
         static int tarm = -1;
         static u64 hpr, hring;
-        if (tarm < 0) tarm = getenv("SM_ULT_TANTAN_ARMUNDER") ? 0 : 1, hpr = ult_hash40("punch_r"), hring = ult_hash40("punch3_ring");
+        if (tarm < 0) tarm = SM_ENV_ONCE("SM_ULT_TANTAN_ARMUNDER") ? 0 : 1, hpr = ult_hash40("punch_r"), hring = ult_hash40("punch3_ring");
         const bool tantan = tarm && c && c->base.name && !strcmp(c->base.name, "tantan");
+        // PT1231b ULT-CORRIN (claim ult.kamui.dragon-reset-over): Corrin's 'dragon' set picked back to its reset option by a script (the up smash's expression script at
+        // frame 38) stands over the motion's tracks as any pick does: attack_hi4's tracks key both spear hands on through its end, and the game shows plain arms
+        // from frame 38 to the end (sidebyside sp_kamui_moves_fx 490 / 498; the playtest of 2026-12-31, corrin-fox note 2). Only this set is read: the other
+        // fighters' reset picks stay under the tracks (ult.model.visibility-reset-over). SM_ULT_KAMUI_DRAGONUNDER=1: as before
+        static int kdr = -1;
+        static u64 hdragon;
+        if (kdr < 0) kdr = SM_ENV_ONCE("SM_ULT_KAMUI_DRAGONUNDER") ? 0 : 1, hdragon = ult_hash40("dragon");
+        const bool kamui_dragon = kdr && c && c->base.name && !strcmp(c->base.name, "kamui");
+        u32 kpick[ULT_VIS_SETS], nkpick = 0;
         for (u32 k = 0; c && k < c->nvis; k++) {
-            const bool arm_over = tantan && (c->vis_set[k] == hpr || c->vis_set[k] == hring);
+            const bool arm_over = (tantan && (c->vis_set[k] == hpr || c->vis_set[k] == hring)) || (kamui_dragon && c->vis_set[k] == hdragon && vis_sel_eff[k]);
             // R3-ULT-LOOKS (claim ult.model.visibility-set-blank): a set at its reset option whose every node the motion's tracks hold off from start to end keeps
             // its option shown over them: Young Link's entry_r / entry_l key his sword and shield, both options of each, off as one-frame tracks, and the game shows the
             // shield on his arm through the entrance (Eden's frames of gfx_entry_younglink_pzenigame 20 .. 60; the sword set is picked by his expression script). A set
@@ -7017,7 +7044,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
             // game hides too (Sonic's face in his spin dash, Meta Knight's cape in his final smash, King Dedede's hammer in the Jet Hammer) and only Young Link's entry
             // clips blank a set with nodes among the entrances. SM_ULT_VISBLANK_HIDE=1: as before
             static int blank_keep = -1;
-            if (blank_keep < 0) blank_keep = getenv("SM_ULT_VISBLANK_HIDE") ? 0 : 1;
+            if (blank_keep < 0) blank_keep = SM_ENV_ONCE("SM_ULT_VISBLANK_HIDE") ? 0 : 1;
             if (blank_keep && !arm_over && !vis_sel_eff[k] && c->vis_nopt[k] > 0 && (x->status == UST_ENTRY || x->status == UST_DEMO)) {
                 u64 all[64];
                 u32 na = 0;
@@ -7037,13 +7064,26 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
                 // not read, so it is not applied to them. SM_ULT_NORESETOVER=1 off
                 static int ro = -1;
                 static u64 hduck;
-                if (ro < 0) ro = getenv("SM_ULT_NORESETOVER") ? 0 : 1, hduck = ult_hash40("body");
+                if (ro < 0) ro = SM_ENV_ONCE("SM_ULT_NORESETOVER") ? 0 : 1, hduck = ult_hash40("body");
                 const u32 r = c->vis_reset[k];
+                // PT1231b ULT-FLAME (claim ult.gaogaen.emissivefur-reset): Incineroar's one set (0x0c8e6a844f) resets to an option with no node (0x11a164aef7); its
+                // other option (0x1331d072dd) shows gaogaen_emissivefur_body, the glowing ember fur. Every motion's track keys that node on (a00wait1 among them),
+                // yet the game draws his body without the embers (Eden frames of sp_gaogaen_ground 330 / 500): at its reset the set hides the other option's node
+                // over the tracks. The playtests' "embers on his body in all his animations" (2026-12-21, 2026-12-31). SM_ULT_GAOGAEN_EMBERS=1: as before
+                static int gem = -1;
+                if (gem < 0) gem = SM_ENV_ONCE("SM_ULT_GAOGAEN_EMBERS") ? 0 : 1;
+                if (gem && c->base.name && !strcmp(c->base.name, "gaogaen")) {
+                    for (u32 o = 0; o < c->vis_nopt[k]; o++)
+                        for (u32 q = 0; o != r && q < c->vis_n[k][o]; q++)
+                            if (tnoff < ULT_VIS_NODES) toff[tnoff++] = c->vis_node[c->vis_first[k][o] + q];
+                    continue;
+                }
                 if (!ro || c->vis_set[k] != hduck || !c->base.name || strcmp(c->base.name, "duckhunt")) continue;
                 for (u32 q = 0; ro && r < c->vis_nopt[k] && q < c->vis_n[k][r]; q++)
                     if (tnon < ULT_VIS_NODES) ton[tnon++] = c->vis_node[c->vis_first[k][r] + q];
                 continue;
             }
+            if (kamui_dragon) { kpick[nkpick++] = k; continue; }
             const u32 pick = vis_sel_eff[k] ? (u32)vis_sel_eff[k] - 1 : c->vis_reset[k];
             for (u32 o = 0; o < c->vis_nopt[k]; o++)
                 for (u32 q = 0; q < c->vis_n[k][o]; q++) {
@@ -7052,6 +7092,35 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
                     else if (tnoff < ULT_VIS_NODES) toff[tnoff++] = h;
                 }
         }
+        // Corrin's picks in the order the scripts made them (UltExt.vis_late): a node two picked sets hold takes the later pick's state. The up smash's expression script
+        // picks the dragon set's spear-arm option (which holds Kamui_Weapon) and then the weapon set's weapon_hide at frame 9, and the game hides the sword until frame 38
+        // puts the dragon set back (sidebyside sp_kamui_moves_fx 476: no sword; ours drew it, an 'on' over the 'off'). Claim ult.kamui.dragon-reset-over
+        if (kamui_dragon && nkpick) {
+            static u64 kn[ULT_VIS_NODES];
+            static u8 ks[ULT_VIS_NODES];
+            u32 nkn = 0;
+            for (u32 r = 0; r < 2; r++)
+                for (u32 i = 0; i < nkpick; i++) {
+                    const u32 k = kpick[i];
+                    if (((x->vis_late >> k) & 1u) != r) continue;
+                    const u32 pick = vis_sel_eff[k] ? (u32)vis_sel_eff[k] - 1 : c->vis_reset[k];
+                    for (u32 pass = 0; pass < 2; pass++)   // (the set's nodes off, then its picked option's on)
+                        for (u32 o = 0; o < c->vis_nopt[k]; o++) {
+                            if (pass == 1 && o != pick) continue;
+                            for (u32 q = 0; q < c->vis_n[k][o]; q++) {
+                                const u64 h = c->vis_node[c->vis_first[k][o] + q];
+                                u32 j = 0;
+                                while (j < nkn && kn[j] != h) j++;
+                                if (j == nkn) { if (nkn >= ULT_VIS_NODES) continue; kn[nkn++] = h; }
+                                ks[j] = (u8)pass;
+                            }
+                        }
+                }
+            for (u32 j = 0; j < nkn; j++) {
+                if (ks[j]) { if (tnon < ULT_VIS_NODES) ton[tnon++] = kn[j]; }
+                else if (tnoff < ULT_VIS_NODES) toff[tnoff++] = kn[j];
+            }
+        }
         // Yoshi's shield egg (claim ult.yoshi.guard-egg): the guard motion's track shows TamagoM, but the body stayed drawn round it. The game (Eden shots of a
         // held shield) shows the egg alone from GUARD's first frame (GUARD_ON is his crouch, no egg, no bubble): the body set's body_egg option (the egg alone,
         // param_visibility_data_body) through GUARD and GUARD_DAMAGE (whose motion has no clip). The native events of lua2cpp_yoshi's guard statuses
@@ -7059,7 +7128,7 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
         static u64 hbody, hegg;
         if (!hbody) hbody = ult_hash40("body"), hegg = ult_hash40("body_egg");
         const bool egg = c && c->base.name && !strcmp(c->base.name, "yoshi") && (x->status == UST_GUARD || x->status == UST_GUARD_DAMAGE) &&
-                         !getenv("SM_ULT_NOGUARDEGG");
+                         !SM_ENV_ONCE("SM_ULT_NOGUARDEGG");
         for (u32 k = 0; egg && k < c->nvis; k++) {
             if (c->vis_set[k] != hbody) continue;
             for (u32 o = 0; o < c->vis_nopt[k]; o++)
@@ -7068,6 +7137,26 @@ static void ult_draw_entity(Models *m, const World *w, const World *prev, f32 al
                     if (c->vis_opt[k][o] == hegg) { if (tnon < ULT_VIS_NODES) ton[tnon++] = h; }
                     else if (tnoff < ULT_VIS_NODES) toff[tnoff++] = h;
                 }
+        }
+        // PT1231b (claim ult.rockman.arm-article-draw): while Mega Man's buster arm article changes form or vents (kind 339, rockman_rightarm, drawn on his ArmR:
+        // ult_vfx_models.c kLinked), it is his right forearm: his own right arm, hand and buster are hidden (the game's sp_rockman_nrm_usmash_dsmash 530 shows
+        // one buster, the article's, with its vent open; ours drew his own buster in it). SM_ULT_ROCKMAN_ARMBOTH=1: as before
+        bool rb_arm = false;
+        if (c && c->base.name && !strcmp(c->base.name, "rockman") && !SM_ENV_ONCE("SM_ULT_ROCKMAN_ARMBOTH"))
+            for (s32 k = 0; k < w->nentities && !rb_arm; k++) {
+                const Entity *a = &w->entities[k];
+                rb_arm = a->kind == SM_KIND_ARTICLE && a->game == SM_GAME_ULTIMATE && a->art.kind == ULT_WK_ROCKMAN_ARM && world_entity((World *)w, a->art.spawner) == e &&
+                         ult_cart(a)->visible && !ult_cart(a)->ended;
+            }
+        if (rb_arm) {
+            static const char *const kArm[3] = { "rockman_arm_r", "rockman_hand_r", "rockman_buster_r" };
+            for (u32 q = 0; q < 3; q++) {
+                const u64 h = ult_hash40(kArm[q]);
+                for (u32 j = 0; j < tnon;)
+                    if (ton[j] == h) ton[j] = ton[--tnon];
+                    else j++;
+                if (tnoff < ULT_VIS_NODES) toff[tnoff++] = h;
+            }
         }
         ult_fighter_model_vis_picks(ton, tnon, toff, tnoff);
     }
@@ -7126,7 +7215,7 @@ static void ult_sh_game(const f32 raw[3][4], f32 out[3][4]);
 static f32 ult_probe_height(const World *w, const Entity *e)
 {
     static f32 k = -1.0e9F;
-    if (k < -1.0e8F) k = getenv("SM_ULT_PROBEHIP") ? (f32)atof(getenv("SM_ULT_PROBEHIP")) : 2.0F;
+    if (k < -1.0e8F) k = SM_ENV_ONCE("SM_ULT_PROBEHIP") ? (f32)atof(SM_ENV_ONCE("SM_ULT_PROBEHIP")) : 2.0F;
     const UltChar *c = ult_char(w, e);
     if (!c || !c->bone_hash) return -1.0e9F;
     static Mat43 pose[SM_MAX_BONES];
@@ -7156,7 +7245,7 @@ static bool ult_probe_view(const World *w, const Entity *e, const MeshView *v, M
 {
     static int on = -1;
     static f32 dy = -1.0e9F;
-    if (on < 0) on = getenv("SM_ULT_PROBES") ? atoi(getenv("SM_ULT_PROBES")) != 0 : ult_game_light();
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_PROBES") ? atoi(SM_ENV_ONCE("SM_ULT_PROBES")) != 0 : ult_game_light();
     if (dy < -1.0e8F) dy = 0.0F;
     const UltStageLight *L = s_ult_probe_light;
     f32 sh[3][4];
@@ -7177,7 +7266,7 @@ static bool ult_probe_view(const World *w, const Entity *e, const MeshView *v, M
         const f32 a = G->set ? G->ambient * G->ambient_color[c] : 1.0F;
         for (int j = 0; j < 4; j++) out->sh[c][j] = sh[c][j] * k * a;
     }
-    if (getenv("SM_ULT_LIGHTLOG"))   // debugging: compare the game's c11[76..87] per fighter
+    if (SM_ENV_ONCE("SM_ULT_LIGHTLOG"))   // debugging: compare the game's c11[76..87] per fighter
         fprintf(stderr, "FPROBE x %.2f y %.2f sh r %.3f %.3f %.3f %.3f g %.3f %.3f %.3f %.3f b %.3f %.3f %.3f %.3f\n", x, y, out->sh[0][0], out->sh[0][1],
                 out->sh[0][2], out->sh[0][3], out->sh[1][0], out->sh[1][1], out->sh[1][2], out->sh[1][3], out->sh[2][0], out->sh[2][1], out->sh[2][2], out->sh[2][3]);
     return true;
@@ -7198,7 +7287,7 @@ static bool ult_art_joint_hook(const World *w, const Entity *e, const char *art,
     const UltExt *x = ult_cext(e);
     const s32 ei = (s32)(e - w->entities);
     if (!strcmp(art, "gbeam") && (x->status == UST_AIR_LASSO_HANG || x->status == UST_AIR_LASSO_REWIND) && s_gbeam_hang.ent == ei && s_gbeam_hang.nb &&
-        w->tick - s_gbeam_hang.tick <= 1u && !getenv("SM_ULT_GBEAM_STRAIGHT")) {   // (the hanging beam's joints: its drawn curve, gbeam_hang_pose)
+        w->tick - s_gbeam_hang.tick <= 1u && !SM_ENV_ONCE("SM_ULT_GBEAM_STRAIGHT")) {   // (the hanging beam's joints: its drawn curve, gbeam_hang_pose)
         for (u32 b = 0; b < s_gbeam_hang.nb; b++)
             if (s_gbeam_hang.hash[b] == joint) {
                 for (int r = 0; r < 3; r++)
@@ -7207,10 +7296,49 @@ static bool ult_art_joint_hook(const World *w, const Entity *e, const char *art,
             }
         return false;
     }
+    UltWmodelScriptPlace sp;   // (PT1231b: a placed script article's joints, posed as ult_draw_script_wmodel draws it: Isabelle's popper and bucket; claim ult.shizue.script-article-effects)
+    if (ult_wmodel_script_place(c->base.name, art, &sp) && sp.mode == ULT_SP_HAND) {
+        static char spn[32];   // (the name by its letters: the caller's is a stack buffer)
+        if (c0.w != w || c0.tick != w->tick || c0.ent != ei || c0.motion != x->motion || c0.frame != x->frame || c0.art != spn || strcmp(spn, art)) {
+            snprintf(spn, sizeof spn, "%s", art);
+            c0.w = w, c0.tick = w->tick, c0.ent = ei, c0.motion = x->motion, c0.frame = x->frame, c0.art = spn, c0.nb = 0;
+            UltWmodelScript sa[4];
+            const u32 ns = ult_wmodel_script_articles(w, e, c->base.name, sa);
+            u32 q = 0;
+            while (q < ns && strcmp(sa[q].article, art)) q++;
+            char name[64];
+            snprintf(name, sizeof name, "%s/%s", c->base.name, art);
+            UltFighterEntry *ae = q < ns ? ult_entry_at(m, name, 0, true) : NULL;
+            const s16 hb = ult_bone_find(c, ult_hash40(sp.hand));
+            const s32 at = ae ? model_bone(&ae->m.m, sp.attach) : -1;
+            static Mat43 cur[SM_MAX_BONES];
+            static RmMtx34 aw[1024];
+            const u32 n = hb >= 0 && at >= 0 ? ult_pose_world_attach(w, e, cur) : 0;
+            if (!n || (u32)hb >= n || ae->m.m.nbones > 64) return false;
+            s32 mi = sa[q].motion ? article_motion(ae, sa[q].motion) : -1;
+            f32 mfr = sa[q].motion && x->frame > sa[q].motion_at ? x->frame - sa[q].motion_at : 0.0F;
+            if (mi < 0 && ae->m.nmotions) mi = 0, mfr = x->frame > sa[q].at ? x->frame - sa[q].at : 0.0F;
+            if (mi < 0 || !ult_fighter_demo_pose(&ae->m, mi, mfr, 0.0F, aw)) return false;
+            const RmMtx34 ig = mtx34_inverse(&aw[at]);
+            RmMtx34 t;
+            for (int r = 0; r < 3; r++)
+                for (int k = 0; k < 4; k++) t.m[r][k] = cur[hb].m[k][r];
+            const RmMtx34 base = mtx34_mul(&t, &ig);
+            for (u32 b = 0; b < ae->m.m.nbones; b++) c0.world[b] = mtx34_mul(&base, &aw[b]), c0.hash[b] = ae->m.m.bone[b].hash;
+            c0.nb = ae->m.m.nbones;
+        }
+        for (u32 b = 0; b < c0.nb; b++)
+            if (c0.hash[b] == joint) {
+                for (int r = 0; r < 3; r++)
+                    for (int k = 0; k < 4; k++) out->m[k][r] = c0.world[b].m[r][k];
+                return true;
+            }
+        return false;
+    }
     UltWmodelHeld hh[2], *held = NULL;   // (PB-E6-INK: a held article's joints, posed as ult_draw_held_wmodel draws it: claim ult.vfx.held-article-scripts)
     const u32 nh = ult_wmodel_held(c->base.name, x->status, hh);
     for (u32 q = 0; q < nh && !held; q++)
-        if (!strcmp(hh[q].article, art) && (!hh[q].model_space || getenv("SM_ULT_HELDHAND"))) held = &hh[q];   // (a model-space one: the follow rule below)
+        if (!strcmp(hh[q].article, art) && (!hh[q].model_space || SM_ENV_ONCE("SM_ULT_HELDHAND"))) held = &hh[q];   // (a model-space one: the follow rule below)
     if (held && (c0.w != w || c0.tick != w->tick || c0.ent != ei || c0.motion != x->motion || c0.frame != x->frame || c0.art != art)) {
         c0.w = w, c0.tick = w->tick, c0.ent = ei, c0.motion = x->motion, c0.frame = x->frame, c0.art = art, c0.nb = 0;
         if (x->motion < 0 || (u32)x->motion >= c->nmotions) return false;
@@ -7410,6 +7538,65 @@ static bool s_rope_on;
 static Vec3 s_rope_hook;
 static f32 s_rope_slack, s_rope_lead;
 
+// Simon's and Richter's held jab (claim ult.simon.whip-hold-draw): with s_whip_on, ult_draw_rest lays the whip's free joints Hookshot21 .. 27 on the sim's rope nodes
+// (ult_simon_whip_nodes; the game's physics chain, hold_active_node_num 7 of joint_length 1.8) instead of the hold clip's coil, which held the whole whip in his hand (the
+// playtest of 2026-12-31, richter-fox 1879: the game's chain hangs from the coil to the floor and swings with the stick, Eden's sp_simon_jabhold frames). The sim's
+// nodes hang from a point fixed to the fighter; here they are carried so that the chain starts at the clip's Hookshot20 (the coil's end), the offset fading to none at the
+// tip. Each joint turns by the least rotation that takes its clip link's direction to the new link's. Presentation only; SM_ULT_NOWHIPHOLD=1 turns it off.
+static bool s_whip_on;
+static f32 s_whip_nodes[8][2];
+
+static void ult_whip_hold_lay(const UltModel *um, RmMtx34 *world)
+{
+    s32 jb[8];
+    for (s32 i = 0; i < 8; i++) {
+        char nm[16];
+        snprintf(nm, sizeof nm, "hookshot%d", 20 + i);
+        jb[i] = model_bone(um, nm);
+        if (jb[i] < 0) return;
+    }
+    f32 P[8][3];
+    const f32 h0[3] = { world[jb[0]].m[0][3], world[jb[0]].m[1][3], world[jb[0]].m[2][3] };
+    const f32 ox = h0[0] - s_whip_nodes[7][0], oy = h0[1] - s_whip_nodes[7][1];
+    memcpy(P[0], h0, sizeof h0);
+    for (s32 k = 1; k < 8; k++) {
+        const f32 u = 1.0F - (f32)k / 7.0F;
+        P[k][0] = s_whip_nodes[k - 1][0] + ox * u, P[k][1] = s_whip_nodes[k - 1][1] + oy * u, P[k][2] = h0[2];
+    }
+    f32 old[8][3];
+    for (s32 k = 0; k < 8; k++)
+        for (int r = 0; r < 3; r++) old[k][r] = world[jb[k]].m[r][3];
+    for (s32 k = 1; k < 8; k++) {
+        const s32 a = k < 7 ? k : 6, b = a + 1;   // (the tip turns with the link before it)
+        f32 d0[3], d1[3];
+        for (int r = 0; r < 3; r++) d0[r] = old[b][r] - old[a][r], d1[r] = P[b][r] - P[a][r];
+        const f32 l0 = sqrtf(d0[0] * d0[0] + d0[1] * d0[1] + d0[2] * d0[2]), l1 = sqrtf(d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2]);
+        f32 R[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+        if (l0 > 1e-4F && l1 > 1e-4F) {
+            for (int r = 0; r < 3; r++) d0[r] /= l0, d1[r] /= l1;
+            const f32 v[3] = { d0[1] * d1[2] - d0[2] * d1[1], d0[2] * d1[0] - d0[0] * d1[2], d0[0] * d1[1] - d0[1] * d1[0] };
+            const f32 c = d0[0] * d1[0] + d0[1] * d1[1] + d0[2] * d1[2];
+            if (c > -0.999F) {   // R = I + [v] + [v]^2 / (1 + c)
+                const f32 K[3][3] = { { 0, -v[2], v[1] }, { v[2], 0, -v[0] }, { -v[1], v[0], 0 } };
+                for (int i = 0; i < 3; i++)
+                    for (int j = 0; j < 3; j++) {
+                        f32 kk = 0.0F;
+                        for (int q = 0; q < 3; q++) kk += K[i][q] * K[q][j];
+                        R[i][j] = (i == j ? 1.0F : 0.0F) + K[i][j] + kk / (1.0F + c);
+                    }
+            }
+        }
+        RmMtx34 *mw = &world[jb[k]];
+        f32 m3[3][3];
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++) m3[i][j] = R[i][0] * mw->m[0][j] + R[i][1] * mw->m[1][j] + R[i][2] * mw->m[2][j];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) mw->m[i][j] = m3[i][j];
+            mw->m[i][3] = P[k][i];
+        }
+    }
+}
+
 static void ult_rodline_lay(const UltModel *um, RmMtx34 *world)
 {
     s32 jb[51];
@@ -7534,7 +7721,7 @@ static void ult_draw_rest(Models *m, const char *name, s32 slot, const RmMtx34 *
     if (!fe || !fe->m.m.nbones || fe->m.m.nbones > 1024 || wait) {
         if (wait) ult_pose_log(m, fe, mi, 2);
         s_pk_attach = -1, s_pk_attach_rest = s_pk_attach_place = s_pk_attach_auto = false;
-        s_pk_grab = -1, s_rope_on = false;
+        s_pk_grab = -1, s_rope_on = false, s_whip_on = false;
         return;
     }
     bool posed = false;
@@ -7551,7 +7738,7 @@ static void ult_draw_rest(Models *m, const char *name, s32 slot, const RmMtx34 *
         // the joint's place and turn land on the root, its scale stays: Mario's cape's Have joint scales to 0.1 at frame 52 of its motion to put the
         // cape away in his hand (claim ult.mario.cape-stow); the inverse of the whole matrix undid that and threw the cape 14 units off
         RmMtx34 at = s_pk_attach_rest ? rest[s_pk_attach] : world[s_pk_attach];
-        if (!getenv("SM_ULT_ATTACH_UNSCALED"))
+        if (!SM_ENV_ONCE("SM_ULT_ATTACH_UNSCALED"))
             for (int c = 0; c < 3; c++) {
                 const f32 l = sqrtf(at.m[0][c] * at.m[0][c] + at.m[1][c] * at.m[1][c] + at.m[2][c] * at.m[2][c]);
                 if (l > 1e-6F)
@@ -7577,8 +7764,10 @@ static void ult_draw_rest(Models *m, const char *name, s32 slot, const RmMtx34 *
     if (fit & PKD_CENTER) o[0] = -0.5F * (fe->m.m.bmin.x + fe->m.m.bmax.x);
     for (int i = 0; i < 3; i++) r.m[i][3] += r.m[i][0] * o[0] + r.m[i][1] * o[1] + r.m[i][2] * o[2];
     for (u32 b = 0; b < fe->m.m.nbones; b++) world[b] = mtx34_mul(&r, &world[b]);
+    if (s_whip_on) ult_whip_hold_lay(&fe->m.m, world);
+    s_whip_on = false;
     if (s_rope_on) {
-        if (getenv("SM_ULT_ROPE_DBG"))
+        if (SM_ENV_ONCE("SM_ULT_ROPE_DBG"))
             for (u32 b = 0; b < fe->m.m.nbones; b++)
                 fprintf(stderr, "rope bone %u %s (%.2f, %.2f, %.2f) sx %.3f\n", b, (unsigned long long)fe->m.m.bone[b].hash, world[b].m[0][3], world[b].m[1][3], world[b].m[2][3], sqrtf(world[b].m[0][0] * world[b].m[0][0] + world[b].m[1][0] * world[b].m[1][0] + world[b].m[2][0] * world[b].m[2][0]));
         ult_rodline_lay(&fe->m.m, world);
@@ -7587,7 +7776,7 @@ static void ult_draw_rest(Models *m, const char *name, s32 slot, const RmMtx34 *
     if (s_pk_grab >= 0 && (u32)s_pk_grab < fe->m.m.nbones) s_pk_grabbed = world[s_pk_grab];
     s_pk_grab = -1;
     if (key) ult_draw_meshes(m, fe, world, key, prefix, v);
-    else if (posed && !getenv("SM_ULT_ARTVIS_REST")) ult_draw_posed(m, fe, world, mi, s_pk_frame, 0.0F, v);   // (the motion's visibility tracks: the whip's second chain)
+    else if (posed && !SM_ENV_ONCE("SM_ULT_ARTVIS_REST")) ult_draw_posed(m, fe, world, mi, s_pk_frame, 0.0F, v);   // (the motion's visibility tracks: the whip's second chain)
     else ult_draw_posed(m, fe, world, -1, 0.0F, 0.0F, v);
 }
 
@@ -7602,7 +7791,7 @@ static bool ult_phantom_build_vis(const Entity *e, u64 motion, f32 frame)
     static const char *const kPart[13] = { "phantom_legl", "phantom_legr", "phantom_waist", "phantom_arml", "phantom_armr", "phantom_forearml", "phantom_forearmr",
                                            "phantom_sword", "phantom_shoulderl", "phantom_shoulderr", "phantom_body", "phantom_shield", "phantom_head" };
     static u64 on[14], off[14];
-    if (e->art.kind != ULT_WK_ZELDA_PHANTOM || motion != 0x5bda0f2dbULL || getenv("SM_ULT_PHANTOMWHOLE")) return false;   // (hash40 "build")
+    if (e->art.kind != ULT_WK_ZELDA_PHANTOM || motion != 0x5bda0f2dbULL || SM_ENV_ONCE("SM_ULT_PHANTOMWHOLE")) return false;   // (hash40 "build")
     u32 non = 0, noff = 0;
     for (u32 k = 0; k < 13; k++) {
         const u64 h = ult_hash40(kPart[k]);
@@ -7623,7 +7812,7 @@ static bool ult_entry_door_vis(const Entity *e, f32 frame)
 {
     static u64 on[1], off[1];
     const char *soft = e->art.kind == ULT_WK_MURABITO_HOUSE ? "door_soft" : e->art.kind == (0x10000 | 0x1D9) ? "doorsoft" : NULL;
-    if (!soft || getenv("SM_ULT_ENTRYDOORS")) return false;
+    if (!soft || SM_ENV_ONCE("SM_ULT_ENTRYDOORS")) return false;
     const bool open = frame >= 11.0F && frame < 81.0F;
     on[0] = ult_hash40(open ? "door" : soft), off[0] = ult_hash40(open ? soft : "door");
     ult_fighter_model_vis_picks(on, 1, off, 1);
@@ -7820,7 +8009,7 @@ static void ult_draw_held_wmodel(Models *m, const World *w, const Entity *e, con
         }
         if (mi < 0 && ae->m.nmotions) mi = 0;
         f32 afr = x->frame;
-        if (!strcmp(h[i].article, "blaster") && !getenv("SM_ULT_BLASTER_BYLEN")) {   // (the blaster's open / loop / close, claim ult.blaster.motion; SM_ULT_BLASTER_BYLEN=1: as before)
+        if (!strcmp(h[i].article, "blaster") && !SM_ENV_ONCE("SM_ULT_BLASTER_BYLEN")) {   // (the blaster's open / loop / close, claim ult.blaster.motion; SM_ULT_BLASTER_BYLEN=1: as before)
             f32 bf;
             const u64 bk = ult_wmodel_blaster_motion(owner, ult_fighter_model_motion_kind(&fe->m, x->motion), x->frame, &bf);
             for (u32 k = 0; bk && k < ae->m.nmotions; k++)
@@ -7828,8 +8017,8 @@ static void ult_draw_held_wmodel(Models *m, const World *w, const Entity *e, con
         }
         bool bow = !strcmp(h[i].article, "bow");
         s_pk_attach = at;   // (the article's "have" joint, as the motion poses it, lands on the hand)
-        s_pk_attach_rest = h[i].link_rest && !getenv("SM_ULT_HELDPOSED");   // (PB-E6-INK: the link rule, UltWmodelHeld.link_rest)
-        s_pk_attach_auto = !h[i].link_rest && !getenv("SM_ULT_LINKFULL");   // (a posed link: the turn rule of ult_attach_turns; SM_ULT_LINKFULL=1: the joint's whole basis as before)
+        s_pk_attach_rest = h[i].link_rest && !SM_ENV_ONCE("SM_ULT_HELDPOSED");   // (PB-E6-INK: the link rule, UltWmodelHeld.link_rest)
+        s_pk_attach_auto = !h[i].link_rest && !SM_ENV_ONCE("SM_ULT_LINKFULL");   // (a posed link: the turn rule of ult_attach_turns; SM_ULT_LINKFULL=1: the joint's whole basis as before)
         // (K. Rool's hat: its Rot rests where his Crown1 does, so the joint's whole basis puts it on his head as the game's sp_krool_art2 360 shows it; by the turn
         // rule it stood tipped back with its crown to the camera)
         if (!strcmp(h[i].article, "piratehat")) s_pk_attach_auto = false;
@@ -7837,9 +8026,9 @@ static void ult_draw_held_wmodel(Models *m, const World *w, const Entity *e, con
         s_pk_motion = mi;
         s_pk_frame = afr;
         RmMtx34 root = world[hand];
-        const s32 trans = h[i].model_space && !getenv("SM_ULT_HELDHAND") ? model_bone(&fe->m.m, "trans") : -1;
+        const s32 trans = h[i].model_space && !SM_ENV_ONCE("SM_ULT_HELDHAND") ? model_bone(&fe->m.m, "trans") : -1;
         if (trans >= 0) root = world[trans], s_pk_attach = -1, s_pk_attach_rest = false, s_pk_grab = -1;   // (unlinked: its motion in the owner's model space)
-        if (!strcmp(h[i].article, "blaster") && strcmp(owner, "inkling") && !getenv("SM_ULT_BLASTER_HAVE")) {
+        if (!strcmp(h[i].article, "blaster") && strcmp(owner, "inkling") && !SM_ENV_ONCE("SM_ULT_BLASTER_HAVE")) {
             // Fox's, Falco's and Wolf's blaster: the model's root on the hand joint in the hand's axes, its Have joint left where the model puts it (the grip in the fist,
             // the gun above it, side on, the barrel forward: the game's sp_fox_ground 350 .. 358). Hung by its Have joint it sank through the fist, turned flat to the
             // camera (PT1228 Fox / Falco note; claim ult.blaster.root-on-hand). SM_ULT_BLASTER_HAVE=1: as before
@@ -7928,7 +8117,7 @@ static const RmMtx34 *gbeam_hang_pose(UltFighterEntry *be, s32 ent, u32 tick, co
 
 static void ult_draw_gbeam(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v)
 {
-    if ((strcmp(owner, "samus") && strcmp(owner, "samusd")) || getenv("SM_ULT_NOGBEAM")) return;
+    if ((strcmp(owner, "samus") && strcmp(owner, "samusd")) || SM_ENV_ONCE("SM_ULT_NOGBEAM")) return;
     const UltExt *x = ult_cext(e);
     const UltChar *c = ult_char(w, e);
     bool gun = false;   // her cannon hidden: the gun shows
@@ -7968,7 +8157,7 @@ static void ult_draw_gbeam(Models *m, const World *w, const Entity *e, const cha
         RmMtx34 root;
         if (!ult_cliff_point(w, e, &a)) return;
         const f32 end[3] = { a.x, a.y, muzzle[2] };   // (at the gun's depth: the game's beam passes in front of the stage's lip, sp_samus_tether 480)
-        if (getenv("SM_ULT_GBEAM_STRAIGHT")) {
+        if (SM_ENV_ONCE("SM_ULT_GBEAM_STRAIGHT")) {
             if (!ult_lay_chain(muzzle, end, 52.0F, root.m)) return;   // (the rest chain: Gbeam1 .. Gbeam27, 2 units apart from the model's origin along +z)
             ult_draw_rest(m, bn, slot, &root, 1.0F, "beam_", true, v, 0);
             return;
@@ -7990,7 +8179,7 @@ static void ult_draw_gbeam(Models *m, const World *w, const Entity *e, const cha
 // kind at her frame) over its window. True while her body is hidden. SM_ULT_NOSQUID=1 turns it off.
 static bool ult_draw_squid(Models *m, const Entity *e, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v)
 {
-    if (getenv("SM_ULT_NOSQUID")) return false;
+    if (SM_ENV_ONCE("SM_ULT_NOSQUID")) return false;
     const UltExt *x = ult_cext(e);
     bool hidden = false;
     u64 sqm = 0;
@@ -8157,6 +8346,85 @@ static void ult_draw_chain_spread(Models *m, UltFighterEntry *he, const float hp
     ult_draw_meshes(m, he, pw, "", true, v);
 }
 
+// A chain model laid along a path (`pts`, n points, from bone 0's end to the last bone's) instead of a straight line: each joint at its rest distance from bone 0
+// along the path (the path's length taken as the chain's, so the whole chain is used: a slack rope sags, a free one hangs), turned to the path's direction there.
+// The rope's meshes are skinned to its joints, so it bends with them. Presentation only (ULT-STEVE2: Luigi's plunger rope).
+static void chain_rot(const float u[3], const float dir[3], float R[3][3])
+{
+    const float hu[3] = { fabsf(u[1]) < 0.9F ? 0.0F : 1.0F, fabsf(u[1]) < 0.9F ? 1.0F : 0.0F, 0.0F };
+    float mx[3] = { hu[1] * u[2] - hu[2] * u[1], hu[2] * u[0] - hu[0] * u[2], hu[0] * u[1] - hu[1] * u[0] };
+    const float ml = sqrtf(mx[0] * mx[0] + mx[1] * mx[1] + mx[2] * mx[2]);
+    for (int r = 0; r < 3; r++) mx[r] /= ml;
+    const float my[3] = { u[1] * mx[2] - u[2] * mx[1], u[2] * mx[0] - u[0] * mx[2], u[0] * mx[1] - u[1] * mx[0] };
+    float wx[3] = { -dir[1], dir[0], 0.0F };   // (the world's depth x dir: the chain lies in the screen's plane)
+    float wl = sqrtf(wx[0] * wx[0] + wx[1] * wx[1]);
+    if (wl < 1e-4F) wx[0] = 1.0F, wx[1] = 0.0F, wl = 1.0F;
+    wx[0] /= wl, wx[1] /= wl;
+    const float wy[3] = { dir[1] * wx[2] - dir[2] * wx[1], dir[2] * wx[0] - dir[0] * wx[2], dir[0] * wx[1] - dir[1] * wx[0] };
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++) R[r][c] = wx[r] * mx[c] + wy[r] * my[c] + dir[r] * u[c];
+}
+
+static void ult_draw_chain_path(Models *m, UltFighterEntry *he, const float (*pts)[3], int n, const float *end_dir, const MeshView *v)
+{
+    if (!he->m.m.nbones || he->m.m.nbones > 1024 || n < 2) return;
+    static RmMtx34 rest[1024], pw[1024];
+    ult_model_rest_world(&he->m.m, rest);
+    const u32 nb = he->m.m.nbones;
+    const float p0[3] = { rest[0].m[0][3], rest[0].m[1][3], rest[0].m[2][3] };
+    float u[3] = { rest[nb - 1].m[0][3] - p0[0], rest[nb - 1].m[1][3] - p0[1], rest[nb - 1].m[2][3] - p0[2] };
+    const float L = sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    if (L < 1.0F) return;
+    for (int r = 0; r < 3; r++) u[r] /= L;
+    float cum[64];
+    if (n > 64) n = 64;
+    cum[0] = 0.0F;
+    for (int i = 1; i < n; i++) {
+        const float dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], dz = pts[i][2] - pts[i - 1][2];
+        cum[i] = cum[i - 1] + sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+    const float total = cum[n - 1] > 1e-3F ? cum[n - 1] : 1e-3F;
+    for (u32 b = 0; b < nb; b++) {
+        const float q[3] = { rest[b].m[0][3] - p0[0], rest[b].m[1][3] - p0[1], rest[b].m[2][3] - p0[2] };
+        float a = (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / L * total;
+        a = a < 0.0F ? 0.0F : a > total ? total : a;
+        int i = 1;
+        while (i < n - 1 && cum[i] < a) i++;
+        const float seg = cum[i] - cum[i - 1], t = seg > 1e-5F ? (a - cum[i - 1]) / seg : 0.0F;
+        float P[3], dir[3] = { pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2] };
+        for (int r = 0; r < 3; r++) P[r] = pts[i - 1][r] + (pts[i][r] - pts[i - 1][r]) * t;
+        const float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        if (dl < 1e-5F) dir[0] = 1.0F, dir[1] = dir[2] = 0.0F;
+        else for (int r = 0; r < 3; r++) dir[r] /= dl;
+        if (end_dir && b == nb - 1) for (int r = 0; r < 3; r++) dir[r] = end_dir[r];   // (the cup set into what it stuck to)
+        float R[3][3];
+        chain_rot(u, dir, R);
+        RmMtx34 lay;
+        for (int r = 0; r < 3; r++) {   // the joint's rest place goes to P, turned by R
+            for (int c = 0; c < 3; c++) lay.m[r][c] = R[r][c];
+            lay.m[r][3] = P[r] - (R[r][0] * rest[b].m[0][3] + R[r][1] * rest[b].m[1][3] + R[r][2] * rest[b].m[2][3]);
+        }
+        pw[b] = mtx34_mul(&lay, &rest[b]);
+    }
+    ult_draw_meshes(m, he, pw, "", true, v);
+}
+
+// The rope from the hand `hp` to the cup `tip` of length L: straight when taut, else sagging as a parabola under its chord whose length is about L
+// (sag h with d + 8h^2 / 3d = L), its low points kept above `floor` (the ground grabs' floor; -1e30 none). n points from the hand to the cup.
+#define ROPE_PTS 17
+#define PLUNGER_ROPE 52.0F   // (the plunger model's 26 rope joints 2 apart: the flight's reach from the hand)
+#define PLUNGER_ROPE_SEEN 25.0F   // (the rope's length as the game's frames show it, slack in flight or fallen from the stuck cup: some 23 .. 25, sp_luigi_tether_place_a 428 / 444 / 460)
+static void rope_sag(const float hp[3], const float tip[3], f32 L, f32 floor, float out[ROPE_PTS][3])
+{
+    const float dx = tip[0] - hp[0], dy = tip[1] - hp[1], d = sqrtf(dx * dx + dy * dy);
+    const f32 h = d < L ? sqrtf(3.0F * (d > 1.0F ? d : 1.0F) * (L - d) / 8.0F) : 0.0F;
+    for (int i = 0; i < ROPE_PTS; i++) {
+        const f32 t = (f32)i / (f32)(ROPE_PTS - 1);
+        out[i][0] = hp[0] + dx * t, out[i][1] = hp[1] + dy * t - 4.0F * h * t * (1.0F - t), out[i][2] = hp[2];
+        if (out[i][1] < floor) out[i][1] = floor;
+    }
+}
+
 // Luigi's plunger in his air grab (PB-U-MODELS-A, claim ult.luigi.plunger-draw): game_aircatch shoots WEAPON_LUIGI_PLUNGER at frame 14; the weapon's own lasso code
 // (unread) flies it forward on its rope and sticks it to the stage where it touches (STOP_GROUND), the rope hanging from the Poltergust's nozzle (the game's frames,
 // sp_luigi_tether_hi 466 .. 480: it sticks to the stage's side under the ledge; AIR_LASSO takes no ledge: status_AirLasso(ARTICLE_ID_NONE, ..)). The sim makes no
@@ -8164,7 +8432,7 @@ static void ult_draw_chain_spread(Models *m, UltFighterEntry *he, const float hp
 // slowing and falling as measured (below), from where the hand was then (its place now less
 // the owner's present speed times the frames since: the air grab's fall is steady), and stops at the first stage line its path crosses; past life_air (50) it is
 // not drawn. The rope (fighter/luigi/model/plunger: Rot, then 26 rope joints 2 apart) is laid straight from the plunger to the hand. Presentation only;
-static bool plunger_hit(const Stage *st, const float a[2], const float b[2], float out[2])
+static bool plunger_hit_seg(const Stage *st, const float a[2], const float b[2], float out[2], float seg[4])
 {
     f32 best = 2.0F;
     for (s32 l = 0; l < st->nlines; l++) {
@@ -8174,13 +8442,17 @@ static bool plunger_hit(const Stage *st, const float a[2], const float b[2], flo
             const f32 rx = b[0] - a[0], ry = b[1] - a[1], sx = q.x - p.x, sy = q.y - p.y, den = rx * sy - ry * sx;
             if (fabsf(den) < 1e-6F) continue;
             const f32 t = ((p.x - a[0]) * sy - (p.y - a[1]) * sx) / den, uu = ((p.x - a[0]) * ry - (p.y - a[1]) * rx) / den;
-            if (t >= 0.0F && t <= 1.0F && uu >= 0.0F && uu <= 1.0F && t < best) best = t;
+            if (t >= 0.0F && t <= 1.0F && uu >= 0.0F && uu <= 1.0F && t < best) {
+                best = t;
+                if (seg) seg[0] = p.x, seg[1] = p.y, seg[2] = q.x, seg[3] = q.y;
+            }
         }
     }
     if (best > 1.0F) return false;
     out[0] = a[0] + (b[0] - a[0]) * best, out[1] = a[1] + (b[1] - a[1]) * best;
     return true;
 }
+static bool plunger_hit(const Stage *st, const float a[2], const float b[2], float out[2]) { return plunger_hit_seg(st, a, b, out, NULL); }
 
 // The ground grabs (CATCH / CATCH_DASH / CATCH_TURN, claim ult.luigi.plunger-box): game_catch* shoots the plunger in the catch box's first frame; the cup flies straight
 // along the facing at 2.8 a frame from where the box began (the sim's box 0 rides it, 1.5 further out; pk_line_dir keeps the start), for six frames,
@@ -8229,14 +8501,17 @@ static void ult_draw_plunger(Models *m, const World *w, const Entity *e, const c
         if (!pe && slot) pe = ult_entry_at(m, "luigi/plunger", 0, true);
         if (!pe || hand < 0) return;
         const float hp[3] = { world[hand].m[0][3], world[hand].m[1][3], world[hand].m[2][3] }, tip[3] = { gt[0], gt[1], hp[2] };
-        ult_draw_chain_spread(m, pe, hp, tip, (f32)e->posture.facing, CHAIN_FROM_END, v);   // (the cup is the rope's far end, PlungerRope26: param 0x20037a8ef2's box sits on it)
+        // (the cup is the rope's far end, PlungerRope26: param 0x20037a8ef2's box sits on it; the rope slack between, kept above the floor he stands on: ULT-STEVE2)
+        float path[ROPE_PTS][3];
+        rope_sag(hp, tip, PLUNGER_ROPE_SEEN, e->situation == SM_GROUND ? e->posture.pos.y + 0.3F : -1e30F, path);
+        ult_draw_chain_path(m, pe, (const float (*)[3])path, ROPE_PTS, NULL, v);
         return;
     }
     if (x->status != UST_AIR_LASSO || x->frame < 14.0F) return;
     // (the flight as measured, sp_luigi_tether_open 420 .. 462 side by side: in open air the game's plunger slows at once and drops slowly, about 27 out
     // and 8 down 26 frames after the shot, 31 and 17 at 38; fit: its speed x 0.9 a frame from 2.95 (29.5 at most), gravity 0.024 a frame squared; the rope's
     // 26 joints 2 apart hold it within 52 of the hand in flight (stuck to the stage it stays: sp_luigi_tether_place_a 456 .. 464). Before, it flew on at 2.95 for all 50 frames, about 147 out: the player's report of 2026-12-30, ULT-STEVE)
-    const f32 f = x->frame - 14.0F, life = 50.0F, speed = 2.95F, decay = 0.9F, grav = 0.024F, rope = 52.0F, lr = (f32)e->posture.facing;
+    const f32 f = x->frame - 14.0F, life = 50.0F, speed = 2.95F, decay = 0.9F, grav = 0.024F, rope = PLUNGER_ROPE, lr = (f32)e->posture.facing;
     if (f > life) return;
     const s32 hand = model_bone(&fe->m.m, "haver"), slot = costume >= 0 && costume < ULT_COSTUMES ? costume : 0;
     UltFighterEntry *pe = ult_entry_at(m, "luigi/plunger", slot, true);
@@ -8246,21 +8521,51 @@ static void ult_draw_plunger(Models *m, const World *w, const Entity *e, const c
     const float vx = e->posture.pos.x - e->posture.pos_prev.x, vy = e->posture.pos.y - e->posture.pos_prev.y;
     const float o[2] = { hp[0] - vx * f, hp[1] - vy * f };   // where the hand was at the shot
     const Stage st = world_stage_view(w);
-    float tip[3] = { o[0], o[1], hp[2] }, prev[2] = { o[0], o[1] };
-    f32 out = 0.0F, sp = speed;
+    float tip[3] = { o[0], o[1], hp[2] }, prev[2] = { o[0], o[1] }, seg[4] = { 0 };
+    f32 out = 0.0F, sp = speed, at = 0.0F;
     bool stuck = false;
     for (f32 t = 1.0F; t <= f + 0.5F; t += 1.0F) {
         out += sp, sp *= decay;
         const float nx[2] = { o[0] + lr * out, o[1] - 0.5F * grav * t * t };
         float hit[2];
-        if (plunger_hit(&st, prev, nx, hit)) { tip[0] = hit[0], tip[1] = hit[1], stuck = true; break; }
+        if (plunger_hit_seg(&st, prev, nx, hit, seg)) { tip[0] = hit[0], tip[1] = hit[1], stuck = true, at = t; break; }
         tip[0] = nx[0], tip[1] = nx[1], prev[0] = nx[0], prev[1] = nx[1];
     }
     const float dx = tip[0] - hp[0], dy = tip[1] - hp[1], d = sqrtf(dx * dx + dy * dy);
     if (!stuck && d > rope) tip[0] = hp[0] + dx * rope / d, tip[1] = hp[1] + dy * rope / d;
-    // (the cup is the rope's far end, PlungerRope26, as in the ground grabs: laid from the root the cup folded into the hand whenever the plunger was within
-    // the rope's length, which with the measured reach is all the time)
-    ult_draw_chain_spread(m, pe, hp, tip, lr, CHAIN_FROM_END, v);
+    // (the cup is the rope's far end, PlungerRope26, as in the ground grabs. In flight the rope hangs slack from the nozzle to the cup, a sag under the chord (sp_luigi_tether_place_a
+    // 428: the game's rope curves down from the cup to the nozzle); straight before, ULT-STEVE2)
+    float path[ROPE_PTS][3];
+    if (!stuck) {
+        rope_sag(hp, tip, PLUNGER_ROPE_SEEN, -1e30F, path);
+        ult_draw_chain_path(m, pe, (const float (*)[3])path, ROPE_PTS, NULL, v);
+        return;
+    }
+    // Stuck, the rope is no longer the hand's: it falls from the cup, along the floor it stuck to toward his side and over its end, or straight down from a wall, swinging
+    // there from the line to the hand over some 8 frames (the game's frames: sp_luigi_tether_place_a 436 .. 464, the rope over the floor's edge and down while he falls on;
+    // sp_luigi_tether_hi 472 / 480, hanging under the cup on the stage's side). Before, it stayed drawn to his hand however far he fell (ULT-STEVE2)
+    const f32 side = dx < 0.0F ? 1.0F : -1.0F;   // (his side of the cup)
+    float hang[ROPE_PTS][3], line[ROPE_PTS][3];
+    const bool floorish = fabsf(seg[3] - seg[1]) < fabsf(seg[2] - seg[0]);
+    f32 run = 0.0F;   // how far along the floor to its end on his side
+    if (floorish) {
+        const f32 ex = side > 0.0F ? (seg[0] > seg[2] ? seg[0] : seg[2]) : (seg[0] < seg[2] ? seg[0] : seg[2]);
+        run = fabsf(ex - tip[0]);
+        if (run > PLUNGER_ROPE_SEEN) run = PLUNGER_ROPE_SEEN;
+    }
+    for (int i = 0; i < ROPE_PTS; i++) {   // from the free end (bone 0's) to the cup
+        const f32 a = PLUNGER_ROPE_SEEN * (1.0F - (f32)i / (f32)(ROPE_PTS - 1));   // the rope's length from the cup
+        hang[i][2] = line[i][2] = hp[2];
+        if (a <= run) hang[i][0] = tip[0] + side * a, hang[i][1] = tip[1] + 0.3F;
+        else hang[i][0] = tip[0] + side * run, hang[i][1] = tip[1] + (floorish ? 0.3F : 0.0F) - (a - run);
+        line[i][0] = tip[0] - dx / (d > 1e-3F ? d : 1.0F) * a, line[i][1] = tip[1] - dy / (d > 1e-3F ? d : 1.0F) * a;
+    }
+    const f32 k = (f - at) / 8.0F, kk = k < 0.0F ? 0.0F : k > 1.0F ? 1.0F : k;
+    for (int i = 0; i < ROPE_PTS; i++)
+        for (int r = 0; r < 2; r++) path[i][r] = line[i][r] + (hang[i][r] - line[i][r]) * kk;
+    for (int i = 0; i < ROPE_PTS; i++) path[i][2] = hp[2];
+    const float into[3] = { floorish ? 0.0F : lr, floorish ? -1.0F : 0.0F, 0.0F };   // (the cup's way into the floor or the wall)
+    ult_draw_chain_path(m, pe, (const float (*)[3])path, ROPE_PTS, into, v);
 }
 
 static bool hook_tip_now(const World *w, const Entity *e, const float hand[3], float tip[3])
@@ -8347,9 +8652,8 @@ static void ult_draw_hookshot(Models *m, const World *w, const Entity *e, const 
 static void ult_draw_follow_wmodel(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume,
                                  const MeshView *v)
 {
-    (void)w;
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_NOFOLLOWART") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOFOLLOWART") != NULL;
     const char *arts[2];
     const u32 n = off ? 0 : ult_wmodel_follow(owner, arts);
     if (!n) return;
@@ -8367,6 +8671,7 @@ static void ult_draw_follow_wmodel(Models *m, const World *w, const Entity *e, c
         s_pk_motion = mi;
         s_pk_frame = x->frame;
         RmMtx34 root = world[trans];
+        s_whip_on = !strcmp(arts[i], "whip") && !SM_ENV_ONCE("SM_ULT_NOWHIPHOLD") && ult_simon_whip_nodes(w, e, s_whip_nodes);   // (the held jab's rope: ult_whip_hold_lay)
         ult_draw_rest(m, name, slot, &root, 1.0F, NULL, false, v, 0);
     }
 }
@@ -8406,7 +8711,7 @@ static void ult_draw_script_wmodel(Models *m, const World *w, const Entity *e, c
         static u32 nseen;
         bool have = false;
         for (u32 i = 0; i < nseen && !have; i++) have = !strcmp(seen[i], owner);
-        if (!have && nseen < 48 && strlen(owner) < 24 && !getenv("SM_ULT_NOSCRIPTART")) {
+        if (!have && nseen < 48 && strlen(owner) < 24 && !SM_ENV_ONCE("SM_ULT_NOSCRIPTART")) {
             strcpy(seen[nseen++], owner);
             char an[48][32];
             for (u32 k = 0, na = ult_script_article_names(owner, an, false); k < na; k++) {
@@ -8430,22 +8735,25 @@ static void ult_draw_script_wmodel(Models *m, const World *w, const Entity *e, c
         if (!ae || !ae->m.m.nbones) continue;
         s32 mi = ok ? article_motion(ae, ok) : -1;
         f32 mfr = x->frame;
-        if (sa[i].motion && !getenv("SM_ULT_NOARTMOT")) {   // (the script's ArticleModule::change_motion names the article's motion: Palutena's wings; claim ult.model.script-article-motion)
+        if (sa[i].motion && !SM_ENV_ONCE("SM_ULT_NOARTMOT")) {   // (the script's ArticleModule::change_motion names the article's motion: Palutena's wings; claim ult.model.script-article-motion)
             const s32 cm = article_motion(ae, sa[i].motion);
             if (cm >= 0) mi = cm, mfr = x->frame > sa[i].motion_at ? x->frame - sa[i].motion_at : 0.0F;
         }
-        if (getenv("SM_ULT_ARTDRAWDBG"))
+        if (SM_ENV_ONCE("SM_ULT_ARTDRAWDBG"))
             fprintf(stderr, "script art t %u %s follow %d bones %u motions %u frame %.1f motion 0x%llx at %.1f art frame %.1f\n", (unsigned)w->tick, name, mi >= 0 && trans >= 0, ae->m.m.nbones,
                     ae->m.nmotions, (double)x->frame, (unsigned long long)sa[i].motion, (double)sa[i].motion_at, (double)mfr);
         UltWmodelScriptPlace sp;
         if (trans >= 0 && ult_wmodel_script_place(owner, sa[i].article, &sp)) {   // (its own placement: Isabelle's, claim ult.shizue.script-article-draw)
             if (mi < 0 && ae->m.nmotions) mi = 0, mfr = x->frame > sa[i].at ? x->frame - sa[i].at : 0.0F;   // (no change_motion: its one clip from the generate)
-            if (sp.mode == ULT_SP_FLOOR) {   // on the floor ahead of her, the world's axes at her scale
+            if (sp.mode == ULT_SP_FLOOR || sp.mode == ULT_SP_FLOOR_REST) {   // on the floor ahead of her, the world's axes at her scale (_REST: its rest pose)
                 const RmMtx34 *t = &world[trans];
                 const f32 sc = sqrtf(t->m[0][0] * t->m[0][0] + t->m[1][0] * t->m[1][0] + t->m[2][0] * t->m[2][0]);
-                RmMtx34 root = { { { sc, 0.0F, 0.0F, t->m[0][3] + (e->posture.facing < 0 ? -1.0F : 1.0F) * sp.dx * sc }, { 0.0F, sc, 0.0F, t->m[1][3] }, { 0.0F, 0.0F, sc, t->m[2][3] } } };
+                // (_REST: from her Hip, not her Trans: the down tilt steps her place 4.4 ahead over 583 .. 587 while her clip holds her body still, and the game's weed stays by her body)
+                const s32 hb = sp.mode == ULT_SP_FLOOR_REST ? model_bone(&fe->m.m, "hip") : -1;
+                const f32 bx = hb >= 0 ? world[hb].m[0][3] : t->m[0][3];
+                RmMtx34 root = { { { sc, 0.0F, 0.0F, bx + (e->posture.facing < 0 ? -1.0F : 1.0F) * sp.dx * sc }, { 0.0F, sc, 0.0F, t->m[1][3] }, { 0.0F, 0.0F, sc, t->m[2][3] } } };
                 s_pk_attach = -1, s_pk_attach_rest = false, s_pk_grab = -1;
-                s_pk_motion = mi, s_pk_frame = mfr;
+                s_pk_motion = sp.mode == ULT_SP_FLOOR_REST ? -1 : mi, s_pk_frame = mfr;
                 ult_draw_rest(m, name, slot, &root, 1.0F, NULL, false, v, 0);
                 continue;
             }
@@ -8476,14 +8784,14 @@ static void ult_draw_script_wmodel(Models *m, const World *w, const Entity *e, c
             // Kazooie (fighter/buddy/model/partner: no attach joint, a static Trans; her clips pose her from Banjo's right hand): her Trans on his HaveR.
             // At his Trans she lay at his feet in the held Breegull Blaster (the playtest of 2026-12-30, banjo 1); on HaveR she matches the game's
             // frames (sp_buddy_blaster 630, 680; Rot, Hip, Bust, K_All and Throw tried, all off). Claim ult.buddy.partner-haver. SM_ULT_BUDDY_PARTNER_TRANS=1: at Trans
-            if (!strcmp(owner, "buddy") && !strcmp(sa[i].article, "partner") && !getenv("SM_ULT_BUDDY_PARTNER_TRANS")) {
+            if (!strcmp(owner, "buddy") && !strcmp(sa[i].article, "partner") && !SM_ENV_ONCE("SM_ULT_BUDDY_PARTNER_TRANS")) {
                 const s32 hr = model_bone(&fe->m.m, "haver");
                 if (hr >= 0) root = world[hr];
             }
             // an entrance's article (its entry_r / entry_l: Link's glider) flies by its clip's Trans in its owner's frame, as the entrance props do (claim
             // ult.entry.prop-trans): with Trans held at the origin the glider lay on the floor at Link's feet while he came down from above holding nothing
             // (the playtest of 2026-12-28, link 1). SM_ULT_ENTRYART_NOTRANS=1: as before
-            if (s_pk_attach < 0 && !getenv("SM_ULT_ENTRYART_NOTRANS")) {
+            if (s_pk_attach < 0 && !SM_ENV_ONCE("SM_ULT_ENTRYART_NOTRANS")) {
                 const u64 mk = ult_fighter_model_motion_kind(&ae->m, mi);
                 s_pk_keep_trans = mk == ult_h40("entry_r") || mk == ult_h40("entry_l");
             }
@@ -8522,7 +8830,7 @@ static s32 worn_motion(const World *w, const Entity *e, const Entity *a, UltFigh
     s32 mi = -1;
     for (u32 j = 0; j < ae->m.nmotions && mi < 0 && ak; j++)
         if (ult_fighter_model_motion_kind(&ae->m, (s32)j) == ak) mi = (s32)j;
-    if (getenv("SM_ULT_ARTDRAWDBG")) {
+    if (SM_ENV_ONCE("SM_ULT_ARTDRAWDBG")) {
         fprintf(stderr, "worn kind %d want 0x%llx mi %d frame %.1f list", (int)a->art.kind, (unsigned long long)ak, (int)mi, (double)af);
         for (u32 j = 0; j < ae->m.nmotions; j++) fprintf(stderr, " 0x%llx", (unsigned long long)ult_fighter_model_motion_kind(&ae->m, (s32)j));
         fprintf(stderr, "\n");
@@ -8564,7 +8872,7 @@ static bool ult_tether_tip(const World *w, const Entity *e, f32 tip[2])
 static bool ult_shizue_tether_hook(const World *w, const Entity *own, Vec3 *hook, f32 *slack, f32 *lead)
 {
     f32 tip[2];
-    if (getenv("SM_ULT_NOTETHERLAY") || !ult_tether_tip(w, own, tip)) return false;
+    if (SM_ENV_ONCE("SM_ULT_NOTETHERLAY") || !ult_tether_tip(w, own, tip)) return false;
     const UltExt *x = ult_cext(own);
     Vec3 hp;   // (at her hand's depth: the game's line passes in front of the stage's lip, as Samus's beam does)
     *hook = v3(tip[0], tip[1], ult_joint_world(w, own, ult_hash40("havel"), &hp) ? hp.z : 0.0F);
@@ -8599,8 +8907,8 @@ static void ult_draw_worn_wmodel(Models *m, const World *w, const Entity *e, con
         s_pk_attach_place = wn.place_only;
         s_pk_motion = mi;
         s_pk_frame = af;
-        s_rope_on = !getenv("SM_ULT_NOROPE") && ult_rod_hook_place(w, a, &s_rope_hook, &s_rope_slack, &s_rope_lead);   // (Isabelle's line out to the float: ult_rodline_lay)
-        if (!s_rope_on && a->art.kind == ULT_WK_SHIZUE_FISHINGROD && !getenv("SM_ULT_NOROPE"))
+        s_rope_on = !SM_ENV_ONCE("SM_ULT_NOROPE") && ult_rod_hook_place(w, a, &s_rope_hook, &s_rope_slack, &s_rope_lead);   // (Isabelle's line out to the float: ult_rodline_lay)
+        if (!s_rope_on && a->art.kind == ULT_WK_SHIZUE_FISHINGROD && !SM_ENV_ONCE("SM_ULT_NOROPE"))
             s_rope_on = ult_shizue_tether_hook(w, e, &s_rope_hook, &s_rope_slack, &s_rope_lead);   // (her air tether: the same line out to the lasso's end)
         RmMtx34 root = world[joint];
         ult_draw_rest(m, name, slot, &root, ult_wmodel_model_scale(a->art.kind), NULL, false, v, 0);
@@ -8617,7 +8925,7 @@ static void ult_draw_pickel_held(Models *m, const World *w, const Entity *e, Ult
     // the tool rides his WeaponR joint, not HaveR: the two rest at one place, but the swings turn, move and scale WeaponR on its own (the smashes
     // grow the tool 1.35x, the forward air slides it along the grip) and the held pose's layer (move_have_weapon) turns it from the hand
     // (claim ult.pickel.tool-joint; SM_ULT_PKTOOL_HAVER: the old joint)
-    s32 tool = getenv("SM_ULT_PKTOOL_HAVER") ? hand : model_bone(&fe->m.m, "weaponr");
+    s32 tool = SM_ENV_ONCE("SM_ULT_PKTOOL_HAVER") ? hand : model_bone(&fe->m.m, "weaponr");
     s32 slot = costume >= 0 && costume < ULT_COSTUMES ? costume : 0;
     if (tool >= 0 && x->pk_held >= 0 && x->pk_held < 4 && x->pk_tool_dur[x->pk_held] > 0.0F) {
         s32 mat = x->pk_tool_mat[x->pk_held];
@@ -8629,7 +8937,7 @@ static void ult_draw_pickel_held(Models *m, const World *w, const Entity *e, Ult
             // quarter turn off, edge-on to the camera)
             UltFighterEntry *te = ult_entry_at(m, name, slot, true);
             if (!te && slot) te = ult_entry_at(m, name, 0, true);
-            s_pk_attach = te && !getenv("SM_ULT_PKTOOL_HAVER") ? model_bone(&te->m.m, "have") : -1;
+            s_pk_attach = te && !SM_ENV_ONCE("SM_ULT_PKTOOL_HAVER") ? model_bone(&te->m.m, "have") : -1;
             s_pk_attach_rest = true;
             ult_draw_rest(m, name, slot, &world[tool], 1.0F, key, false, v, 0);
         }
@@ -8639,7 +8947,7 @@ static void ult_draw_pickel_held(Models *m, const World *w, const Entity *e, Ult
     // PT1222 (claim ult.pickel.rod-removed): the pull's game script (game_catchpull, frame 18) removes the rod (ArticleModule::remove_exist FISHINGROD): it is gone from
     // the pull's 17th status frame, and the hold and the pummel have none (the game's frames of sp_pickel_steve_grab_f 420 .. 480; ours held it level across his
     // chest through them, the playtest's "holds the fishing rod wrong"). SM_ULT_PKROD_HOLD=1: kept through the hold as before.
-    const bool rod_hold = getenv("SM_ULT_PKROD_HOLD") != NULL;
+    const bool rod_hold = SM_ENV_ONCE("SM_ULT_PKROD_HOLD") != NULL;
     const bool pulling = (x->status == UST_CATCH_PULL || x->status == UST_CATCH_DASH_PULL) && (rod_hold || x->status_frame < 17);
     const bool catching = x->status == UST_CATCH || pulling || (rod_hold && (x->status == UST_CATCH_WAIT || x->status == 0x3D)) || (x->status == 0x39 || x->status == 0x3B);
     if (hand >= 0 && catching) {
@@ -8653,7 +8961,7 @@ static void ult_draw_pickel_held(Models *m, const World *w, const Entity *e, Ult
     // sp_pickel_steve_grab_f 405 .. 480: in front of Fox, its rails across the screen); the throw breaks it (484: its pieces fly; not drawn, divergence
     // ult.pickel.fence-break). Turned as his pieces are (pk_root: its rails along the model's z, across the screen). Presentation only. SM_ULT_PKFENCE_OFF=1: none.
     const bool fenced = (x->status == UST_CATCH_PULL && x->status_frame >= 2) || x->status == UST_CATCH_DASH_PULL || x->status == UST_CATCH_WAIT || x->status == 0x3D;
-    if (fenced && x->catch_target >= 0 && x->catch_target < w->nentities && !getenv("SM_ULT_PKFENCE_OFF")) {
+    if (fenced && x->catch_target >= 0 && x->catch_target < w->nentities && !SM_ENV_ONCE("SM_ULT_PKFENCE_OFF")) {
         const Entity *vt = &w->entities[x->catch_target];
         RmMtx34 fr = pk_root(vt->posture.pos.x, vt->posture.pos.y, e->posture.facing);   // (on its own origin, its floor on his)
         fr.m[2][3] = envf_fence_z();
@@ -8912,7 +9220,7 @@ static bool ult_rope_lay(const World *w, const Entity *e, UltFighterEntry *fe, u
     f32 d[3], tip[2];
     if (!ow || ow->kind != SM_KIND_FIGHTER || ow->game != SM_GAME_ULTIMATE) return false;
     const UltExt *xo = ult_cext(ow);
-    const bool old = getenv("SM_ULT_NOTETHERLAY") != NULL;   // (the whole model stretched straight while he hangs, as before PB-W-U-TETHERDRAW)
+    const bool old = SM_ENV_ONCE("SM_ULT_NOTETHERLAY") != NULL;   // (the whole model stretched straight while he hangs, as before PB-W-U-TETHERDRAW)
     if (old && xo->status != UST_AIR_LASSO_HANG && xo->status != UST_AIR_LASSO_REWIND) return false;
     if (!ult_tether_tip(w, ow, tip) || !ult_joint_world(w, ow, joint, &hp)) return false;
     if (old ? !ult_rope_stretch(fe, mi, frame, d) || !ult_fighter_demo_pose(&fe->m, *mi, *frame, 0.0F, world) : !ult_rope_chain(fe, mi, frame, d, world)) return false;
@@ -8956,8 +9264,8 @@ static bool ult_rope_lay(const World *w, const Entity *e, UltFighterEntry *fe, u
 // the whip: the sword's rest pose (HaveR to sword_null along +z) laid from his HaveR to the ledge, the glow laid with it.
 static void ult_draw_tether_whip(Models *m, const World *w, const Entity *e, const char *owner, UltFighterEntry *fe, const RmMtx34 *world, s32 costume, const MeshView *v)
 {
-    const bool byleth = !strcmp(owner, "master") && !getenv("SM_ULT_MASTER_NOLASSO");
-    if ((strcmp(owner, "szerosuit") && !byleth) || getenv("SM_ULT_NOTETHERLAY")) return;
+    const bool byleth = !strcmp(owner, "master") && !SM_ENV_ONCE("SM_ULT_MASTER_NOLASSO");
+    if ((strcmp(owner, "szerosuit") && !byleth) || SM_ENV_ONCE("SM_ULT_NOTETHERLAY")) return;
     const UltExt *x = ult_cext(e);
     if (x->status != UST_AIR_LASSO && x->status != UST_AIR_LASSO_HANG && x->status != UST_AIR_LASSO_REWIND) return;
     if (x->status == UST_AIR_LASSO && !byleth) {   // (from the script's generate_article of the whip)
@@ -9083,7 +9391,7 @@ static void ult_draw_ptrainer(Models *m, const World *w, const World *prev, f32 
         const f32 margin = (hi - lo) > 30.0F ? 10.0F : 0.0F;
         f32 tx = px < lo + margin ? lo + margin : px > hi - margin ? hi - margin : px;
         static int old_pt = -1;
-        if (old_pt < 0) old_pt = getenv("SM_ULT_PTOLD") != NULL;
+        if (old_pt < 0) old_pt = SM_ENV_ONCE("SM_ULT_PTOLD") != NULL;
         UltPtFollow *pf = &s_pt_follow[p];
         s32 pt_order = 0;   // (Trainers on lower ports: ult_pt_follow's point)
         for (s32 q = 0; q < p; q++) {
@@ -9091,7 +9399,7 @@ static void ult_draw_ptrainer(Models *m, const World *w, const World *prev, f32 
             const UltChar *bc = b && b->kind == SM_KIND_FIGHTER && b->game == SM_GAME_ULTIMATE ? ult_char(w, b) : NULL;
             if (bc && bc->base.name && (!strcmp(bc->base.name, "pzenigame") || !strcmp(bc->base.name, "pfushigisou") || !strcmp(bc->base.name, "plizardon"))) pt_order++;
         }
-        if (getenv("SM_ULT_PT_PORTPOINT")) pt_order = p;
+        if (SM_ENV_ONCE("SM_ULT_PT_PORTPOINT")) pt_order = p;
         if (!old_pt) tx = ult_pt_follow(pf, pt_order, a->posture.pos.x, lo + margin, hi - margin, (u32)w->tick);
         if (!floor_below(&st, tx, ly + 1.0F, 1.0F, &gy, NULL)) gy = ly;
         // what: the change, running, else waiting
@@ -9110,7 +9418,7 @@ static void ult_draw_ptrainer(Models *m, const World *w, const World *prev, f32 
         // frame, its first frame held through DEMO; drawn at wait before. Eden's frames of gfx_entry_younglink_pzenigame 62 .. 130 show the throw's follow-through
         // as the ball flies (claim ult.ptrainer.entry). SM_ULT_PT_NOENTRY=1: as before
         static const char *const kEntry[] = { "entry", NULL };
-        if (mi < 0 && (sts == UST_DEMO || sts == UST_ENTRY) && !getenv("SM_ULT_PT_NOENTRY")) {
+        if (mi < 0 && (sts == UST_DEMO || sts == UST_ENTRY) && !SM_ENV_ONCE("SM_ULT_PT_NOENTRY")) {
             mi = ult_pt_motion(fe, kEntry);
             fr = sts == UST_ENTRY ? (f32)x->status_frame + alpha : 0.0F;
             if (mi >= 0 && fr >= ult_fighter_motion_length(&fe->m, mi) - 1.0F) fr = ult_fighter_motion_length(&fe->m, mi) - 1.0F;
@@ -9149,13 +9457,24 @@ static void ult_roller_on_rider(const World *w, const World *prev, f32 alpha, co
         if (fe->m.m.bone[q].hash == hn) nb = (s32)q;
     f32 p[3];
     if (nb < 0 || !ult_article_joint_pos(w, own, ULT_INKLING_ARTICLE_ROLLER, hn, p)) return;
+    // The rider's model facing, not her posture's: in the roller turns (SPECIAL_S_WALK_TURN / RUN_TURN) the status code reverses the facing when the slide stops and
+    // turns the model only at the motion's end (ult_pose_lr, claim ult.inkling.roller-turn-lr). Turned by the posture's facing, the Roller showed mirrored behind her
+    // from the reverse to the run, then jumped round to her front when the run began ("the roller flips axes at the end of the animation", the playtest of
+    // 2026-12-31, inkling-fox 1). The sim's Neck (ult_article_joint_pos) is laid out at the posture's facing, so it is mirrored back about her place with the
+    // model. SM_ULT_ROLLER_POSTURE_LR=1: by the posture's facing, as before.
+    const s32 olr = SM_ENV_ONCE("SM_ULT_ROLLER_POSTURE_LR") ? own->posture.facing : ult_pose_lr(w, own, ult_cext(own)->motion, own->posture.facing);
+    if ((olr < 0) != (own->posture.facing < 0)) p[0] = 2.0F * own->posture.pos.x - p[0], p[2] = 2.0F * own->posture.pos.z - p[2];
     const s32 oi = (s32)(own - w->entities);
     if (prev && alpha < 1.0F && oi < prev->nentities && prev->entities[oi].kind == SM_KIND_FIGHTER && prev->entities[oi].link.serial == own->link.serial) {
+        const Entity *po = &prev->entities[oi];
         f32 q[3];
-        if (ult_article_joint_pos(prev, &prev->entities[oi], ULT_INKLING_ARTICLE_ROLLER, hn, q))
+        if (ult_article_joint_pos(prev, po, ULT_INKLING_ARTICLE_ROLLER, hn, q)) {
+            const s32 plr = SM_ENV_ONCE("SM_ULT_ROLLER_POSTURE_LR") ? po->posture.facing : ult_pose_lr(prev, po, ult_cext(po)->motion, po->posture.facing);
+            if ((plr < 0) != (po->posture.facing < 0)) q[0] = 2.0F * po->posture.pos.x - q[0], q[2] = 2.0F * po->posture.pos.z - q[2];
             for (int k = 0; k < 3; k++) p[k] = q[k] + (p[k] - q[k]) * alpha;
+        }
     }
-    if ((own->posture.facing < 0) != (e->posture.facing < 0)) {   // (the rider's facing: a half turn about the vertical through the model's root)
+    if ((olr < 0) != (e->posture.facing < 0)) {   // (the rider's model facing: a half turn about the vertical through the model's root)
         const f32 px = world[0].m[0][3], pz = world[0].m[2][3];
         for (u32 b = 0; b < fe->m.m.nbones; b++) {
             for (int k = 0; k < 3; k++) world[b].m[0][k] = -world[b].m[0][k], world[b].m[2][k] = -world[b].m[2][k];
@@ -9176,8 +9495,8 @@ static void ult_bigpac_mouth(f32 card_frame, f32 *tz)
 {
     static const f32 kClose[11] = { -0.2F, -0.1781F, -0.1534F, -0.1276F, -0.1010F, -0.0751F, -0.0513F, -0.0305F, -0.0145F, -0.0039F, 0.0F };   // (frames 30, 33 .. 60)
     static f32 close_at = -1.0F, hold = -1.0F;
-    if (close_at < 0.0F) close_at = getenv("SM_ULT_BIGPAC_CLOSE") ? (f32)atof(getenv("SM_ULT_BIGPAC_CLOSE")) : 40.0F;
-    if (hold < 0.0F) hold = getenv("SM_ULT_BIGPAC_HOLD") ? (f32)atof(getenv("SM_ULT_BIGPAC_HOLD")) : 30.0F;
+    if (close_at < 0.0F) close_at = SM_ENV_ONCE("SM_ULT_BIGPAC_CLOSE") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BIGPAC_CLOSE")) : 40.0F;
+    if (hold < 0.0F) hold = SM_ENV_ONCE("SM_ULT_BIGPAC_HOLD") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BIGPAC_HOLD")) : 30.0F;
     f32 m = card_frame < close_at ? (3.0F * card_frame < hold ? 3.0F * card_frame : hold) : 60.0F - hold + 3.0F * (card_frame - close_at);
     m = m < 0.0F ? 0.0F : m > 60.0F ? 60.0F : m;
     if (m <= 30.0F) { *tz = -0.2F * m / 30.0F; return; }
@@ -9198,7 +9517,7 @@ static void ult_bigpac_mouth(f32 card_frame, f32 *tz)
 static bool tantan_nolay(void)
 {
     static int v = -1;
-    if (v < 0) v = getenv("SM_ULT_TANTAN_NOLAY") ? 1 : 0;
+    if (v < 0) v = SM_ENV_ONCE("SM_ULT_TANTAN_NOLAY") ? 1 : 0;
     return v != 0;
 }
 
@@ -9402,6 +9721,50 @@ static void ult_draw_master_flare(Models *m, const World *w, const Entity *owner
     ult_draw_posed(m, fl, fw, -1, 0.0F, 0.0F, &fv);
 }
 
+// An Ultimate fighter another game's Yoshi laid in an egg (ult_xg_egg: its own YOSHI_EGG status, flagged xg_egg). At home the status hides the body and the
+// tamago article Ultimate Yoshi's spit made hangs on it (ult_yoshi_egg_lay); across games no article is made (the layer's game has no Ultimate Yoshi to own
+// it), and the body was drawn in its held pose, no egg (XG-SPAWN2). The egg is the victim's game's own model, fighter/yoshi/model/tamago (green, c00: there
+// is no match Yoshi of this game to take a colour from), hung and scaled as the article would be (ult_ft_yoshi_art.inc yeg_act: its node over the fighter's
+// trans by the egg-collision offsets, the fighter's egg scale over its own, z 1.35), playing the article's special_n_egg loop (13 frames). Presentation only.
+// SM_ULT_XG_EGG_BODY=1: the body in its held pose, as before.
+static UltFighterEntry *ult_xg_egg_model(Models *m, const Entity *e)
+{
+    static int off = -1;
+    if (off < 0) off = getenv("SM_ULT_XG_EGG_BODY") != NULL;
+    if (off || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || ult_cext(e)->status != 0xF4 || !ult_cext(e)->xg_egg) return NULL;
+    UltFighterEntry *fe = ult_entry_at(m, "yoshi/tamago", 0, true);
+    return fe && fe->m.m.nbones && fe->m.m.nbones <= 1024 ? fe : NULL;
+}
+
+static void ult_draw_xg_eggs(Models *m, const World *w, const World *prev, f32 alpha, const MeshView *v)
+{
+    static RmMtx34 world[1024];
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *f = &w->entities[i];
+        if (f->kind != SM_KIND_FIGHTER || f->game != SM_GAME_ULTIMATE || !split_draws(w, f)) continue;
+        UltFighterEntry *fe = ult_xg_egg_model(m, f);
+        if (!fe) continue;
+        bool lerp;
+        RmMtx34 root = article_root(w, prev, alpha, i, f->posture.facing, &lerp);
+        const f32 base = ult_fp(w, f, "scale"), full = base * ult_fp(w, f, "egg_scale");
+        const f32 mean = 0.5F * (ult_fp(w, f, "egg_collision_offset_1_y") + ult_fp(w, f, "egg_collision_offset_2_y"));
+        const f32 grow = full > 0.0F ? f->posture.scale / full : 1.0F;
+        root.m[1][3] += 6.2445F / 5.875F * mean * grow;
+        root.m[2][3] = 1.35F;
+        const f32 ms = base > 0.0F && f->posture.scale > 0.0F ? f->posture.scale / base : 1.0F;
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) root.m[r][c] *= ms;
+        s32 mi = -1;
+        for (u32 k = 0; k < fe->m.nmotions && mi < 0; k++)
+            if (ult_fighter_model_motion_kind(&fe->m, (s32)k) == ult_h40("special_n_egg")) mi = (s32)k;
+        const f32 frame = (f32)(w->tick % 13u);
+        const bool posed = mi >= 0 && ult_motion_usable(m, fe, mi) && ult_fighter_demo_pose_ex(&fe->m, mi, frame, 0.0F, world, false);
+        if (!posed) ult_model_rest_world(&fe->m.m, world);
+        for (u32 b = 0; b < fe->m.m.nbones; b++) world[b] = mtx34_mul(&root, &world[b]);
+        ult_draw_posed(m, fe, world, posed ? mi : -1, frame, 0.0F, v);
+    }
+}
+
 static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 alpha, const MatchDesc *d, const MeshView *v)
 {
     static RmMtx34 world[1024];
@@ -9418,7 +9781,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // are the recordings', the fists' only), so the rope model, laid out along its own axis, lay as a spring across her feet while the game's chain runs from her hand up to the
         // fist (sp_tantan_w50a_usp_air 456 / 470; the 2026-12-21 playtest's minmin-fox 4). SM_ULT_TANTAN_UPROPE=1: drawn as before.
         // (PT1230b: the ropes are laid from the shoulder to the fist instead, ult_tantan_rope_lay; this rule stands with SM_ULT_TANTAN_NOLAY=1)
-        if ((e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && tantan_nolay() && !getenv("SM_ULT_TANTAN_UPROPE")) {
+        if ((e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && tantan_nolay() && !SM_ENV_ONCE("SM_ULT_TANTAN_UPROPE")) {
             const Entity *own = world_entity((World *)w, e->art.spawner);
             if (own && own->kind == SM_KIND_FIGHTER && ult_cext(own)->status >= 500 && ult_cext(own)->status <= 505) continue;
         }
@@ -9452,7 +9815,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // PT1221-INKKROOL (claim ult.krool.crown-item-model): the item's own model, item/kroolcrown (Root, Trans, Rot at 1.28 up, Have: the crown upright with its
         // rim on the floor; its motions carry no animation). The Crownerang's end pose lay the crown on its side half in the floor ("wedged in the stage", the
         // playtest of 2026-12-21, kingkrool-fox 2). SM_ULT_CROWN_ENDPOSE=1: as before
-        const bool kcrown = e->art.kind == ULT_WK_KROOL_ITEMCROWN, kcrown_old = kcrown && getenv("SM_ULT_CROWN_ENDPOSE");
+        const bool kcrown = e->art.kind == ULT_WK_KROOL_ITEMCROWN, kcrown_old = kcrown && SM_ENV_ONCE("SM_ULT_CROWN_ENDPOSE");
         if (kcrown) art = kcrown_old ? "crown" : "item:kroolcrown";
         if (e->art.kind == ULT_WK_MURABITO_HELMET) continue;   // (drawn with its owner, on his Head joint: ult_draw_murabito_helmet)
         if (e->art.kind == ULT_WK_INKLING_SQUID && !a->pkw[0]) continue;   // (her up special's and her scripts' squid: drawn with her, at her Trans, by its window, ult_draw_squid; the entrance's is drawn here)
@@ -9478,7 +9841,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             // PT1230b ULT-YOSHI (claim ult.yoshi.egg-burst-hidden): the burst (WEAPON_YOSHI_TAMAGO_STATUS_KIND_BURST 1, burst_frame 20 records) is the shell breaking:
             // the game draws no egg from its first record, only YOSHI_TAMAGO_KAKERA's pieces (Eden frames of sp_yoshi_egg_throw 402 .. 412); ours drew the
             // whole egg on for the 20 records (the playtest of 2026-12-30, yoshi-fox 2). SM_ULT_EGG_BURSTDRAW=1: drawn, as before
-            if (a->status == 1 && !getenv("SM_ULT_EGG_BURSTDRAW")) continue;
+            if (a->status == 1 && !SM_ENV_ONCE("SM_ULT_EGG_BURSTDRAW")) continue;
             for (s32 k = 0; k < w->nentities; k++) {
                 const Entity *f = &w->entities[k];
                 const CharData *fc = f->kind == SM_KIND_FIGHTER && f->game == SM_GAME_ULTIMATE ? world_char(w, f->fighter.chr) : NULL;
@@ -9493,7 +9856,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         char name[64];
         ult_article_name(name, sizeof name, own, art);
         UltFighterEntry *fe = ult_entry_at(m, name, slot, true);
-        if (getenv("SM_ULT_ARTDRAWDBG"))
+        if (SM_ENV_ONCE("SM_ULT_ARTDRAWDBG"))
             fprintf(stderr, "artdraw t %u kind %d %s ready %d bones %u motions %u motion 0x%llx frame %.1f pos %.2f %.2f\n", (unsigned)w->tick, (int)e->art.kind, name, fe != NULL,
                     fe ? fe->m.m.nbones : 0u, fe ? fe->m.nmotions : 0u, (unsigned long long)a->motion, (double)a->frame, (double)e->posture.pos.x, (double)e->posture.pos.y);
         if (!fe || !fe->m.m.nbones || fe->m.m.nbones > 1024) continue;
@@ -9513,7 +9876,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // Pac-Man's trampoline (claim ult.pacman.trampoline-draw): the sim names its states' motions start / wait (ult_article_tier2.inc), the model's list has
         // appear / shake / break / color; its SHAKE status plays "shake" (lua2cpp_pacman pacman_trampoline SHAKE main, 47 frames) and WAIT keeps its last frame.
         // At rest (appear, no frames) the board is a third of its width: sp_pacman_art 790 / 792 against the game's
-        if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && (a->motion == ult_h40("start") || a->motion == ult_h40("wait")) && !getenv("SM_ULT_TRAMP_REST"))
+        if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && (a->motion == ult_h40("start") || a->motion == ult_h40("wait")) && !SM_ENV_ONCE("SM_ULT_TRAMP_REST"))
             for (u32 k = 0; k < fe->m.nmotions; k++)
                 if (ult_fighter_model_motion_kind(&fe->m, (s32)k) == ult_h40("shake")) { mi = (s32)k; break; }
         // (an entrance prop whose list has no entry_l / entry_r of its own: Steve's blocks have entry_r alone, Greninja's Poke Ball and Pac-Man's big self "entry"
@@ -9527,12 +9890,12 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             for (u32 q = 0; q < 2 && mi < 0; q++)
                 for (u32 k = 0; k < fe->m.nmotions && mi < 0; k++)
                     if (ult_fighter_model_motion_kind(&fe->m, (s32)k) == alt[q]) mi = (s32)k;
-            side_mirror = mi >= 0 && a->motion == 0x7997fc339ULL && e->posture.facing < 0 && !ult_wmodel_right_frame(e->art.kind) && !getenv("SM_ULT_ENTRY_NOMIRROR");   // (not the pill stack, fitted as it is)
+            side_mirror = mi >= 0 && a->motion == 0x7997fc339ULL && e->posture.facing < 0 && !ult_wmodel_right_frame(e->art.kind) && !SM_ENV_ONCE("SM_ULT_ENTRY_NOMIRROR");   // (not the pill stack, fitted as it is)
         }
         if (mi < 0 && fe->m.nmotions) mi = 0;
         bool lerp;
         s32 rlr = e->posture.facing;
-        if (e->art.kind == ULT_WK_ROSETTA_RING && !getenv("SM_ULT_POINTER_ROOT")) {
+        if (e->art.kind == ULT_WK_ROSETTA_RING && !SM_ENV_ONCE("SM_ULT_POINTER_ROOT")) {
             // Gravitational Pull's pointer (claim ult.rosetta.pointer-draw): made facing 0, its clip is turned by her facing, as the effects' joints are (ult_vfx.c
             // art_joint). Drawn facing right whatever her facing, it stood 12 on her other side, where the game shows nothing (sp_rosetta_grav_hit 334 .. 346)
             const Entity *oe = world_entity((World *)w, e->art.spawner);
@@ -9541,7 +9904,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // PT1221 (claim ult.eflame.esword-fly-draw; pyra 1): the thrown Aegis's model has its z along the facing, as its hitboxes and effects take it (claim
         // ult.eflame.esword-scale, ult_vfx.c art_joint); article_root turns z away from the facing, so the flight's clip (the blade carried out along z) was drawn
         // turned half round: the sword lagging behind its place toward Pyra, its spin's rings on the far side (sp_eflame_art 505 / 515). SM_ULT_ESWORD_OLDROOT=1: as before.
-        if (e->art.kind == ULT_WK_EFLAME_ESWORD && !getenv("SM_ULT_ESWORD_OLDROOT")) rlr = -rlr;
+        if (e->art.kind == ULT_WK_EFLAME_ESWORD && !SM_ENV_ONCE("SM_ULT_ESWORD_OLDROOT")) rlr = -rlr;
         RmMtx34 root = article_root(w, prev, alpha, i, rlr, &lerp);
         // PT1230b (claim ult.master.prop-follow): Byleth's Sword of the Creator, bow and baton ride him: the game's records give them his place every frame and his
         // motion's frame (sp_master_usmash 340 .. 384, sp_master_tether 453 .. 460), their clips laid out in his model space (the sword's HaveR is his HaveR over
@@ -9560,7 +9923,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             if (twin) continue;
         }
         const Entity *mown = e->art.kind == ULT_WK_MASTER_SWORD ? world_entity((World *)w, e->art.spawner) : NULL;
-        if (mown && mown->kind == SM_KIND_FIGHTER && mown->game == SM_GAME_ULTIMATE && !getenv("SM_ULT_MASTER_NOLASSO")) {
+        if (mown && mown->kind == SM_KIND_FIGHTER && mown->game == SM_GAME_ULTIMATE && !SM_ENV_ONCE("SM_ULT_MASTER_NOLASSO")) {
             // (whatever the prop's status: the sim's lasso statuses 6 / 7 leave it where it was made, the replay's stray sword far from him, 12151 .. 12279)
             const s32 ost = ult_cext(mown)->status;
             // (the whip on the ledge: ult_draw_tether_whip, claim ult.master.sword-lasso; and none once he holds the ledge: the game's sword is gone from the
@@ -9580,7 +9943,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // K. Rool's cannonball in flight wobbles (claim ult.krool.ironball-round): krool_ironball SHOOT's exec sets Model::set_render_offset_position to
         // round_radius (1) x (cos t, sin t), t = 90 - (360 / round_frame (6)) x count x lr degrees, the count rising each update from 0 at the shot; SHOOT's end
         // puts the offset back. Drawn only: the sim's place is the item's. The playtest of 2026-12-21, kingkrool-fox 3. SM_ULT_IB_NOROUND=1: off
-        if (e->art.kind == ULT_WK_KROOL_IRONBALL && a->status == ULT_WS_IB_SHOOT && !getenv("SM_ULT_IB_NOROUND")) {
+        if (e->art.kind == ULT_WK_KROOL_IRONBALL && a->status == ULT_WS_IB_SHOOT && !SM_ENV_ONCE("SM_ULT_IB_NOROUND")) {
             const s32 n = a->init_life > a->life ? a->init_life - a->life : 0;
             const f32 th = (90.0F - 60.0F * (f32)n * (e->posture.facing < 0 ? -1.0F : 1.0F)) * 0.017453292F;
             root.m[0][3] += cosf(th), root.m[1][3] += sinf(th);
@@ -9609,7 +9972,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             for (int r = 0; r < 3; r++) root.m[r][0] = -root.m[r][0], root.m[r][2] = -root.m[r][2];
         // (Isabelle's pair too: two of kind 0x1D7 made at one place, facing 0, as Villager's; the game's sp_shizue_moves_fx 2130 shows them side by side over her where
         // ours drew the two as one, upright: the playtest of 2026-12-21, isabelle-fox 3. SM_ULT_SHIZUE_BALLOON_ONE=1: as before)
-        const bool shizue_pair = e->art.kind == ULT_WK_SHIZUE_BALLOON && !getenv("SM_ULT_SHIZUE_BALLOON_ONE");
+        const bool shizue_pair = e->art.kind == ULT_WK_SHIZUE_BALLOON && !SM_ENV_ONCE("SM_ULT_SHIZUE_BALLOON_ONE");
         if (e->art.kind == ULT_WK_MURABITO_BALLOON || shizue_pair) {
             // Balloon Trip's pair (R5-U-MODELS, claim ult.murabito.balloon-pair-draw): one generate makes both at the same place (facing 0 in the records), and the game
             // shows them side by side over him, the strings leaning about 31 degrees each way off the vertical from the helmet's top (sp_murabito_balloon 350 / 352: the
@@ -9644,7 +10007,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // PT1230b (claim ult.samus.bomb-face-camera): the Morph Ball bomb's face (the white-striped disc on its model's +z) points at the camera in the game's frames,
         // whichever way she faces and while the bomb's facing turns (sidebyside pt_samus_bomb_squat 370 / 380); in the weapon's frame it faced along her facing, to
         // the side (the playtest of 2026-12-30, dark samus note 1). Turned as a kind 4 billboard (z at the eye, y up). SM_ULT_BOMB_TURNED=1: as before.
-        if ((e->art.kind == ULT_WK_SAMUS_BOMB || e->art.kind == ULT_WK_SAMUSD_BOMB) && !getenv("SM_ULT_BOMB_TURNED")) {
+        if ((e->art.kind == ULT_WK_SAMUS_BOMB || e->art.kind == ULT_WK_SAMUSD_BOMB) && !SM_ENV_ONCE("SM_ULT_BOMB_TURNED")) {
             const f32 *vw = v->view;
             f32 cam[3][3], eye[3];
             for (int r = 0; r < 3; r++)
@@ -9666,7 +10029,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 root.m[0][c] = cs * x - sn * y, root.m[1][c] = sn * x + cs * y;
             }
         }
-        if (e->art.kind == ULT_WK_DIDDY_PEANUT && !getenv("SM_ULT_PEANUT_UPRIGHT")) {
+        if (e->art.kind == ULT_WK_DIDDY_PEANUT && !SM_ENV_ONCE("SM_ULT_PEANUT_UPRIGHT")) {
             // Diddy Kong's peanut tips its top toward its flight in the screen's plane until it lies along it, as Smash 4's (claim sm4sh.diddy.peanut-lean):
             // upright a tick after it leaves the gun, about 60 degrees two ticks on, flat by the fifth (sidebyside sp_diddy_n_charge 704 / 706 / 708, made at 703).
             // Ours stood upright for its whole flight (PT1228 Diddy note 2). A quarter turn approached by 0.6 of the rest a tick from the tick after it is
@@ -9685,7 +10048,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 d -= 6.2831853F * floorf((d + 3.1415927F) / 6.2831853F);
                 rz -= d * (1.0F - alpha);
             }
-            if (rz != 0.0F && !getenv("SM_ULT_NOARTTURN")) {
+            if (rz != 0.0F && !SM_ENV_ONCE("SM_ULT_NOARTTURN")) {
                 f32 cs = cosf(rz), sn = sinf(rz);
                 for (int c = 0; c < 3; c++) {
                     f32 x = root.m[0][c], y = root.m[1][c];
@@ -9710,6 +10073,15 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         }
         f32 spin = ult_wmodel_spin(w, e, (f32)w->tick + (lerp ? alpha : 0.0F));   // (a boomerang turning in flight: about the model's x)
         if (agent && ult_wmodel_up_forward(e->art.kind)) spin = -1.5707964F;   // (the model's +y along the facing: the Crash Bomber's drill)
+        if (e->art.kind == ULT_WK_ROCKMAN_METALBLADE && a->status == ULT_WS_BLADE_FLY && !SM_ENV_ONCE("SM_ULT_BLADE_FLAT")) {
+            // PT1231b (claim ult.rockman.metalblade-turn): the flying Metal Blade faces the camera, a quarter turn about its flight's line: the game's frames of
+            // sp_rockman_blade 336 .. 344 show the saw face on, ours lay flat, edge on (the playtest of 2026-12-31 megaman-fox note at 3591). Its own motion still
+            // spins it. SM_ULT_BLADE_FLAT=1: as before
+            for (int r = 0; r < 3; r++) {
+                const f32 x = root.m[r][0], y = root.m[r][1];
+                root.m[r][0] = y, root.m[r][1] = -x;
+            }
+        }
         if (spin != 0.0F) {
             f32 cs = cosf(spin), sn = sinf(spin);
             for (int r = 0; r < 3; r++) {
@@ -9722,7 +10094,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             for (int r = 0; r < 3; r++)
                 for (int c = 0; c < 3; c++) root.m[r][c] = r == c ? wax : 0.0F;
         f32 rdeg, piv[3];
-        if (ult_sx_roll(e, &rdeg, piv) && !getenv("SM_ULT_NOSXROLL")) {   // (a thrown axe / cross turning in the screen's plane by the sim's angle, about its pivot: claim ult.simon.axe-roll)
+        if (ult_sx_roll(e, &rdeg, piv) && !SM_ENV_ONCE("SM_ULT_NOSXROLL")) {   // (a thrown axe / cross turning in the screen's plane by the sim's angle, about its pivot: claim ult.simon.axe-roll)
             // face on: the model's x-y plane (the blades, the cross's arms) in the world's, the plane the hitboxes turn in (on the facing's turn the
             // axe showed its edge where the game's sp_richter_air 372 / 374 show both blades); a mirrored throw is the half turn about y
             const f32 s = e->posture.facing < 0 ? -1.0F : 1.0F;
@@ -9750,10 +10122,10 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 root.m[0][c] = cs * x - sn * y, root.m[1][c] = sn * x + cs * y;
                 if (c == 3) root.m[0][c] += px, root.m[1][c] += py;
             }
-        } else if (ult_gordo_spin(e, &gdeg, &gcy) && !getenv("SM_ULT_NOGORDOSPIN")) {   // (the Gordo turning about its centre in the screen's plane by the sim's angle, as its hitboxes do: claim ult.gordo.spin-draw)
+        } else if (ult_gordo_spin(e, &gdeg, &gcy) && !SM_ENV_ONCE("SM_ULT_NOGORDOSPIN")) {   // (the Gordo turning about its centre in the screen's plane by the sim's angle, as its hitboxes do: claim ult.gordo.spin-draw)
             const f32 ra = gdeg * 0.017453292F, cs = cosf(ra), sn = sinf(ra);
             const f32 px = root.m[0][3], py = root.m[1][3] + gcy;
-            if (!getenv("SM_ULT_GORDONODE")) root.m[1][3] += gcy;   // (the model's origin is the ball's centre, the sim's node its bottom)
+            if (!SM_ENV_ONCE("SM_ULT_GORDONODE")) root.m[1][3] += gcy;   // (the model's origin is the ball's centre, the sim's node its bottom)
             for (int c = 0; c < 4; c++) {
                 f32 x = root.m[0][c], y = root.m[1][c];
                 if (c == 3) x -= px, y -= py;
@@ -9765,14 +10137,14 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             f32 ms = ult_wmodel_model_scale(e->art.kind);
             // R7-U-LOOKS4 (claim ult.pacman.trampoline-draw): the trampoline is drawn at param_trampoline scale (1.1): at 1 it was 0.91 of the game's width
             // (sidebyside sp_pacman_art 790: 126 px against the game's 138). SM_ULT_TRAMP_NOSCALE=1: as before.
-            if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && !getenv("SM_ULT_TRAMP_NOSCALE")) {
+            if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && !SM_ENV_ONCE("SM_ULT_TRAMP_NOSCALE")) {
                 const f32 ts = ult_vl(w, e, "param_trampoline", "scale");
                 if (ts > 0.0F) ms *= ts;
             }
             // PT1230b ULT-YOSHI (claim ult.yoshi.egg-lay-scale): Egg Lay's egg hangs on the laid fighter by the model constraint and takes the fighter's scale
             // over its own (YOSHI_EGG's reduct_scale growing to egg_scale: Fox's 1.5, Donkey Kong's 2.65). At 1 it was two thirds of the game's width and floated
             // over the floor (sidebyside sp_yoshi_egg_lay 455: 185 px against ours 125; the playtest of 2026-12-30, yoshi-fox 1). SM_ULT_EGG_NOSCALE=1: as before
-            if (e->art.kind == ULT_WK_YOSHI_TAMAGO && a->pkw[2] && !getenv("SM_ULT_EGG_NOSCALE")) {
+            if (e->art.kind == ULT_WK_YOSHI_TAMAGO && a->pkw[2] && !SM_ENV_ONCE("SM_ULT_EGG_NOSCALE")) {
                 const Entity *vf = world_entity((World *)w, e->art.spawner);
                 const f32 base = vf && vf->kind == SM_KIND_FIGHTER && vf->game == SM_GAME_ULTIMATE ? ult_fp(w, vf, "scale") : 0.0F;
                 if (base > 0.0F && vf->posture.scale > 0.0F) ms *= vf->posture.scale / base;
@@ -9784,7 +10156,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             // walk's lean) went away from the camera, the Pikmin showing their backs while waiting and walking, where Eden's frames (gfx_entry_pacman_pikmin
             // 186 .. 222) show their faces turned to the camera; mirrored they match, still looking along the facing. SM_ULT_PIK_NOMIRROR=1: as before
             static int pik_mirror = -1;
-            if (pik_mirror < 0) pik_mirror = getenv("SM_ULT_PIK_NOMIRROR") ? 0 : 1;
+            if (pik_mirror < 0) pik_mirror = SM_ENV_ONCE("SM_ULT_PIK_NOMIRROR") ? 0 : 1;
             if (pik_mirror && e->art.kind == ULT_WK_PIKMIN) side_mirror = true;
             if (side_mirror)   // (the facing-right root mirrored in world x is the facing-left root with its model x column turned over)
                 for (int r = 0; r < 3; r++) root.m[r][0] = -root.m[r][0];
@@ -9809,9 +10181,9 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             // 2026-12-28, wario 1, against Eden's frames. The Ice Climbers' condor, whose sim leaves its motion 0 (its first, entry_r), flies them in by its
             // Trans (y 33.9 at frame 0) and lay on the floor at their feet without it (iceclimbers 2). SM_ULT_ENTRY_NOTRANS=1: only the kinds below)
             const u64 mk = ult_fighter_model_motion_kind(&fe->m, mi);
-            const bool entry_clip = (mk == 0x7997fc339ULL || mk == 0x76370fe5aULL) && !getenv("SM_ULT_ENTRY_NOTRANS");
+            const bool entry_clip = (mk == 0x7997fc339ULL || mk == 0x76370fe5aULL) && !SM_ENV_ONCE("SM_ULT_ENTRY_NOTRANS");
             const bool keep_trans = entry_clip || e->art.kind >= 0x10000 || e->art.kind == ULT_WK_CAPTAIN_BLUEFALCON ||
-                                    (e->art.kind == ULT_WK_PACKUN_SPIKEBALL && !getenv("SM_ULT_PBALL_NOTRANS")) || e->art.kind == ULT_WK_PICKEL_PUSHOBJECT;
+                                    (e->art.kind == ULT_WK_PACKUN_SPIKEBALL && !SM_ENV_ONCE("SM_ULT_PBALL_NOTRANS")) || e->art.kind == ULT_WK_PICKEL_PUSHOBJECT;
             posed = ult_fighter_demo_pose_ex(&fe->m, mi, frame, 0.0F, world, keep_trans);
         }
         if (mi >= 0) ult_pose_log(m, fe, mi, posed ? 0 : 1);
@@ -9820,7 +10192,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         f32 lloid_sink = 0.0F;
         if (ult_wmodel_lloid_trap(w, e, &lloid_top, &lloid_sink))   // (Isabelle's Lloid Trap in the floor: its head alone, sunk by burry_y; claim ult.shizue.lloid-draw)
             for (int r = 0; r < 3; r++) root.m[r][3] -= root.m[r][1] * lloid_sink;
-        if (getenv("SM_ULT_ARTDRAWDBG"))
+        if (SM_ENV_ONCE("SM_ULT_ARTDRAWDBG"))
             fprintf(stderr, "artdraw   mi %d posed %d last bone %.2f %.2f %.2f\n", (int)mi, posed, (double)world[fe->m.m.nbones - 1].m[0][3], (double)world[fe->m.m.nbones - 1].m[1][3],
                     (double)world[fe->m.m.nbones - 1].m[2][3]);
         const bool tm_rope = (e->art.kind == ULT_WK_TANTAN_SPIRALLEFT || e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT) && !tantan_nolay();
@@ -9833,14 +10205,14 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         }
         if (e->art.kind >= ULT_WK_TANTAN_PUNCH1 && e->art.kind <= ULT_WK_TANTAN_PUNCH3 && !tantan_nolay()) ult_tantan_fist_turn(w, prev, alpha, e, fe, world, &root);   // (along its spring)
         u64 tj;
-        if (e->art.kind == ULT_WK_SHIZUE_FISHINGLINE && !getenv("SM_ULT_NOTETHERLAY")) continue;   // (her rod's own line is laid instead: ult_shizue_tether_hook)
+        if (e->art.kind == ULT_WK_SHIZUE_FISHINGLINE && !SM_ENV_ONCE("SM_ULT_NOTETHERLAY")) continue;   // (her rod's own line is laid instead: ult_shizue_tether_hook)
         bool laid = false;
         if (ult_prp_tether_joint(e->art.kind, &tj)) {   // (a tether rope: laid from the owner's hand to the lasso's end, else not seen: ult_rope_lay)
             if (!ult_rope_lay(w, e, fe, tj, world, &root, &mi, &frame)) continue;
             posed = laid = true;
         }
         f32 tc, ts;
-        if (tree && ult_article_tree_turn(w, e, frame, &tc, &ts) && !getenv("SM_ULT_TREECLIP")) {
+        if (tree && ult_article_tree_turn(w, e, frame, &tc, &ts) && !SM_ENV_ONCE("SM_ULT_TREECLIP")) {
             // The felled tree (PT-U-LEFTOVERS2, divergence ult.murabito.tree-fall-r): the sim's place already carries the clip's move of the Tree joint and, after the bound, the turn is
             // the sim's own (bound_rot_speed a tick), which the bound clip does not hold (its trunk stands). So the model is moved rigidly to put its Tree joint on the place, turned in
             // the screen's plane with the trunk along (-s, c): root = D * J^-1, J the joint in the model's pose, D its wanted transform (the flipped root's axes times the turn about x).
@@ -9856,7 +10228,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
             }
         }
         for (u32 b = 0; b < fe->m.m.nbones; b++) world[b] = mtx34_mul(&root, &world[b]);
-        if (e->art.kind == ULT_WK_INKLING_ROLLER && !getenv("SM_ULT_ROLLERPOS")) ult_roller_on_rider(w, prev, alpha, e, fe, world);
+        if (e->art.kind == ULT_WK_INKLING_ROLLER && !SM_ENV_ONCE("SM_ULT_ROLLERPOS")) ult_roller_on_rider(w, prev, alpha, e, fe, world);
         theme_gate(m, d, port);
         s_ult_vis_prefix = ult_wmodel_vis_prefix(e);
         bool tm_right = e->art.kind == ULT_WK_TANTAN_SPIRALRIGHT;
@@ -9874,13 +10246,13 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
         // (fighter/mariod/model/drcapsule model.nuanmb: ShaderfxShader1 CustomVector6, the colour map's uv transform) steps the v offset by 1/9 a frame
         // over 9 rows; the game shows a random pair per capsule (the playtest's drmario-fox 1: "always red" in ours, frame 0). Which code picks the
         // frame is not read: here a pick from the capsule's birth tick and slot (presentation only, not the game's random). SM_ULT_CAPSULE_RED=1: frame 0.
-        const bool capcol = e->art.kind == ULT_WK_MARIOD_DRCAPSULE && fe->gpu && !getenv("SM_ULT_CAPSULE_RED");
+        const bool capcol = e->art.kind == ULT_WK_MARIOD_DRCAPSULE && fe->gpu && !SM_ENV_ONCE("SM_ULT_CAPSULE_RED");
         if (capcol) {
             const u32 hsh = (ult_cart(e)->born * 2654435761u) ^ ((u32)i * 40503u);
             const f32 tm[6] = { 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, (f32)((hsh >> 7) % 9u) / 9.0F };
             for (u32 pp = 0; pp < mesh_part_count(fe->gpu); pp++) mesh_set_part_texmtx(fe->gpu, pp, 0, tm);
         }
-        if (e->art.kind == 0x10142 && fe->gpu && !getenv("SM_ULT_BIGPAC_SHUT")) {   // (Pac-Man's entrance card: its mouth, ult_bigpac_mouth)
+        if (e->art.kind == 0x10142 && fe->gpu && !SM_ENV_ONCE("SM_ULT_BIGPAC_SHUT")) {   // (Pac-Man's entrance card: its mouth, ult_bigpac_mouth)
             f32 tz, tm[6];
             ult_bigpac_mouth(frame, &tz);
             const f32 cv6[4] = { 1.0F, 1.0F, tz, 0.0F };
@@ -9889,7 +10261,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 if (fe->m.m.mesh[q].part >= 0 && !strcmp(fe->m.m.mesh[q].mat, "bigpacman"))
                     for (u32 mp = 0; mp < 4; mp++) mesh_set_part_texmtx(fe->gpu, (u32)fe->m.m.mesh[q].part, mp, tm);
         }
-        if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && fe->gpu && !getenv("SM_ULT_TRAMP_REST")) {
+        if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && fe->gpu && !SM_ENV_ONCE("SM_ULT_TRAMP_REST")) {
             // its colour: one frame of its "color" clip (l01color.nuanmb: material 'trampoline' CustomVector6, the colour map's u offset 0.25 a frame, applied negated here; frames
             // PACMAN_TRAMPOLINE_COLOR_GREEN 0, RED 1, YELLOW 2, BLUE 3). SHAKE out of START sets BLUE, BREAK sets RED (lua2cpp_pacman); the bounces' colour is
             // native code (not read): yellow after the first bounce, by the game's known blue, yellow, red order (claim ult.pacman.trampoline-draw)
@@ -9906,7 +10278,7 @@ static void ult_draw_articles(Models *m, const World *w, const World *prev, f32 
                 if (fe->m.m.mesh[q].part >= 0 && !strcmp(fe->m.m.mesh[q].mat, "def_reflet_002")) mesh_set_part_texmtx(fe->gpu, (u32)fe->m.m.mesh[q].part, 0, tm);
         }
         const bool phb = ult_phantom_build_vis(e, a->motion, frame) || ult_entry_door_vis(e, frame);   // (Zelda's Phantom put together piece by piece: claim ult.zelda.phantom-build-vis; the entrance doors)
-        if (e->art.kind == ULT_WK_PFUSHIGISOU_VINE && laid && !getenv("SM_ULT_NOTETHERLAY")) ult_draw_meshes(m, fe, world, "Vine", true, &gv);
+        if (e->art.kind == ULT_WK_PFUSHIGISOU_VINE && laid && !SM_ENV_ONCE("SM_ULT_NOTETHERLAY")) ult_draw_meshes(m, fe, world, "Vine", true, &gv);
         else if (lloid_top) ult_draw_meshes(m, fe, world, "clayrocket_top", false, &gv);
         else ult_draw_posed(m, fe, world, posed ? mi : -1, frame, 0.0F, &gv);
         if (e->art.kind == ULT_WK_MASTER_SWORD)   // (its glow over it: claim ult.master.sword-flare)
@@ -9974,7 +10346,7 @@ static s32 bomb_palette(s32 lifetime)
 static void ssb64_draw_weapons(Models *m, const World *w, const World *prev, f32 alpha, const MeshView *v)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_NO_WEAPON_MODELS") != NULL;   // comparisons: the weapons undrawn, as before
+    if (off < 0) off = SM_ENV_ONCE("SM_NO_WEAPON_MODELS") != NULL;   // comparisons: the weapons undrawn, as before
     if (off) return;
     MeshView wv = *v, iv = *v;   // (iv: the common items, itDisplayProcDisplay's models, depth-tested)
     wv.no_depth = true;   // wpDisplayDrawNormal: no z-buffer, translucent
@@ -10139,12 +10511,16 @@ static void ssb64_draw_entity(Models *m, const World *w, const MatchDesc *d, con
     }
     fskin_recolor(m, &fe->sk);
     fighter_overlay(m, w, i);   // its colour animation: the helpless fall's and the damage flashes (ssb64_vfx.c v_overlay)
-    if (deadup && e->sm.id == SSB64_ST_DEADUPSTAR && kph == 1) {
+    // (another game's stage: its scene's fog colour when it has fog, else no fade; m->ssb64_fog is the last SSB64 stage drawn's, or
+    // black, and the flight faded toward it: a dark figure sinking over the stage for three seconds, the player's report of 2026-12-31)
+    const MatchAssets *mas = world_assets(w);
+    const bool home64 = !mas || mas->stage_game == SM_GAME_SSB64;
+    if (deadup && e->sm.id == SSB64_ST_DEADUPSTAR && kph == 1 && (home64 || v->fog_type != MESH_FOG_NONE)) {
         // the star KO's flight fades it toward the stage's fog colour (ftCommonDeadUpStarProcUpdate: colanim.color1, alpha
         // 128 - wait * 128 / FTCOMMON_DEADUP_WAIT)
         MeshOverlay o;
         memset(&o, 0, sizeof o);
-        for (int c = 0; c < 3; c++) o.col[c] = (f32)m->ssb64_fog[c] / 255.0F;
+        for (int c = 0; c < 3; c++) o.col[c] = home64 ? (f32)m->ssb64_fog[c] / 255.0F : v->fog_col[c];
         o.col[3] = (f32)(128 - (kwait * 128) / 180) / 255.0F;
         mesh_set_overlay(&o);
     }
@@ -10188,6 +10564,7 @@ void models_frame(Models *m, const FSession *s)
     memset(m->fighter_lit, 0, sizeof m->fighter_lit);
     if (!m->fixed_clock) m->clock_ms = (f64)SDL_GetTicksNS() * 1e-6;
     m->frame++;
+    if (m->frame % 60 == 0) ult_idle(20);   // (the kept ultx, ~250 MB, goes after 20 s without an extraction: ult_fs.h)
     m->prio = IQ_PRIO_HOVER;
     m->sticky = false;
     portraits_pump(m);
@@ -11347,7 +11724,7 @@ static void brawl_draw_flowers(Models *m, const World *w, const MeshView *v)
         for (u32 b = 0; b < g->m.mdl.nbones; b++) world[b] = mtx34_mul(&P, &g->m.mdl.bone[b].bind);
         // The stalk and leaves sway behind the head (render-side ph2ndary chain of the item's Havok file, brawl_hair.h; claim brawl.flower.sway)
         static int no_hair = -1;
-        if (no_hair < 0) no_hair = getenv("SM_NO_HAIR") != NULL;
+        if (no_hair < 0) no_hair = SM_ENV_ONCE("SM_NO_HAIR") != NULL;
         if (g->m.hair && !no_hair && i < 16) {
             if (!m->fhair[i]) m->fhair[i] = brawl_hair_new();
             static RmMtx34 rest[SM_MAX_BONES];
@@ -11823,7 +12200,7 @@ static bool s_no_articles;   // models_draw_scene_world_sc which 3: the fighters
 static bool fighters_only(void)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_FIGHTERS_ONLY") != NULL;
+    if (on < 0) on = SM_ENV_ONCE("SM_FIGHTERS_ONLY") != NULL;
     return on != 0 || s_stage_hidden;
 }
 
@@ -11835,7 +12212,7 @@ static bool shadow_on(GameId g)
     static u32 mask = ~0u;
     if (!init) {
         init = 1;
-        const char *e = getenv("SM_SHADOWS");
+        const char *e = SM_ENV_ONCE("SM_SHADOWS");
         if (e) {
             static const char *const kNames[] = { "", "ssb64", "melee", "brawl", "sm4sh", "ultimate" };
             mask = 0;
@@ -12218,6 +12595,7 @@ static void draw_fighters_all(Models *m, const World *w, const World *prev, f32 
     ult_draw_fighters(m, w, prev, alpha, d, &v);
     if (!s_no_articles) ult_draw_ropes(m, w, d, &v);
     if (!s_no_articles) ult_draw_articles(m, w, prev, alpha, d, &v);
+    if (!s_no_articles) ult_draw_xg_eggs(m, w, prev, alpha, &v);
     if (!s_no_articles) ult_draw_ptrainer(m, w, prev, alpha, d, &v);
     if (w->pieces.n && (!s_split.on || (s_split.pass == 1 && s_split.side == 0))) ult_draw_pickel_pieces(m, w, d, &v);
     if (s_split.on && s_split.pass == 0) split_puppets(m, w, prev, alpha, d, fs);
@@ -12784,7 +13162,7 @@ static const StageGains *stage_gains(void)
     static bool init;
     if (!init) {
         init = true;
-        const char *e = getenv("SM_GFX_GAIN");
+        const char *e = SM_ENV_ONCE("SM_GFX_GAIN");
         if (e) sscanf(e, "%f,%f,%f/%f,%f,%f", &g.s4_key, &g.s4_amb, &g.s4_fres, &g.ult_key, &g.ult_amb, &g.ult_rim);
     }
     return &g;
@@ -12805,7 +13183,7 @@ static f32 ult_amb_gain(void)
 static bool ult_game_light(void)
 {
     static int on = -1;
-    if (on < 0) on = !(getenv("SM_ULT_FLIT") && atoi(getenv("SM_ULT_FLIT")) == 0);
+    if (on < 0) on = !(SM_ENV_ONCE("SM_ULT_FLIT") && atoi(SM_ENV_ONCE("SM_ULT_FLIT")) == 0);
     return on != 0;
 }
 
@@ -12834,22 +13212,22 @@ static void ult_stage_light_view(MeshView *v, const UltStageEntry *se, f32 tick)
     s_ult_probe_data = NULL, s_ult_probe_n = 0;
     // a stage with worlds (claim ult.stage.fd-stage-probes): the fighters' probe set and reflection cube of the world or change in force
     f32 wsh[3][4], wf;
-    const s32 wp = getenv("SM_ULT_NOWPROBES") ? -1 : ult_stage_world_preset(&se->anim, tick, &wf);
+    const s32 wp = SM_ENV_ONCE("SM_ULT_NOWPROBES") ? -1 : ult_stage_world_preset(&se->anim, tick, &wf);
     const UltWorldPresets *P = se->anim.wpre;
     const bool wsh_ok = wp >= 0 && P->chara[wp] && ult_shpc_sample(P->chara[wp], P->chara_n[wp], L->probe_x, L->probe_y, wsh);
     s_ult_sh_add = NULL;
     for (size_t i = 0; i < sizeof kFighterShAdd / sizeof kFighterShAdd[0]; i++)
         if (!strcmp(ult_stage_base(se->name), kFighterShAdd[i].stage) && kFighterShAdd[i].world == (wp >= 0 ? wp : -1)) s_ult_sh_add = kFighterShAdd[i].sh;
-    if (wsh_ok && getenv("SM_ULT_CHARA_FLIP"))   // research: the stage probes' sign convention (claim ult.stage.fd-stage-probes: + x, + y) on the fighters' probes
+    if (wsh_ok && SM_ENV_ONCE("SM_ULT_CHARA_FLIP"))   // research: the stage probes' sign convention (claim ult.stage.fd-stage-probes: + x, + y) on the fighters' probes
         for (int c = 0; c < 3; c++) wsh[c][0] = -wsh[c][0], wsh[c][1] = -wsh[c][1];
     const StageGains *k = stage_gains();
     const FighterTint *tint = NULL;
     FighterTint tt;
     for (size_t i = 0; i < sizeof kFighterTints / sizeof kFighterTints[0]; i++)
         if (!strcmp(se->name, kFighterTints[i].stage)) tint = &kFighterTints[i];
-    if (tint && getenv("SM_ULT_FLIGHT")) {
+    if (tint && SM_ENV_ONCE("SM_ULT_FLIGHT")) {
         tt = *tint, tint = &tt;
-        sscanf(getenv("SM_ULT_FLIGHT"), "%f,%f,%f,%f,%f,%f", &tt.key[0], &tt.key[1], &tt.key[2], &tt.amb[0], &tt.amb[1], &tt.amb[2]);
+        sscanf(SM_ENV_ONCE("SM_ULT_FLIGHT"), "%f,%f,%f,%f,%f,%f", &tt.key[0], &tt.key[1], &tt.key[2], &tt.amb[0], &tt.amb[1], &tt.amb[2]);
     }
     const bool flat = tint && L->light_ok && !L->sh_ok;
     if (L->light_ok && (L->sh_ok || flat)) {
@@ -12875,7 +13253,7 @@ static void ult_stage_light_view(MeshView *v, const UltStageEntry *se, f32 tick)
         s_ult_probe_data = wsh_ok ? P->chara[wp] : NULL, s_ult_probe_n = wsh_ok ? P->chara_n[wp] : 0;
         for (int c = 0; c < 3; c++) v->rim_scene[c] = L->rim[c] * k->ult_rim;
         v->rim_scene[3] = L->rim[3];
-        if (getenv("SM_ULT_LIGHTLOG"))   // debugging: the fighters' light as drawn (compare the game's scene buffer c11[52..58], [76..87])
+        if (SM_ENV_ONCE("SM_ULT_LIGHTLOG"))   // debugging: the fighters' light as drawn (compare the game's scene buffer c11[52..58], [76..87])
             fprintf(stderr, "FLIGHT %s dir %.3f %.3f %.3f col %.3f %.3f %.3f sh r %.3f %.3f %.3f %.3f g %.3f %.3f %.3f %.3f b %.3f %.3f %.3f %.3f\n", se->name,
                     l->pos.x, l->pos.y, l->pos.z, l->col[0], l->col[1], l->col[2], v->sh[0][0], v->sh[0][1], v->sh[0][2], v->sh[0][3], v->sh[1][0],
                     v->sh[1][1], v->sh[1][2], v->sh[1][3], v->sh[2][0], v->sh[2][1], v->sh[2][2], v->sh[2][3]);
@@ -12884,10 +13262,10 @@ static void ult_stage_light_view(MeshView *v, const UltStageEntry *se, f32 tick)
     v->hdr = se->lut && s_ult_hdr && s_ult_hdr_fighters;
     // the stage's reflection cube for the fighters' specular (claim ult.stage.ibl-cube); $SM_ULT_IBLG the gain (0 off)
     static f32 ibl_gain = -1.0F;
-    if (ibl_gain < 0.0F) ibl_gain = getenv("SM_ULT_IBLG") ? (f32)atof(getenv("SM_ULT_IBLG")) : 0.5F;
+    if (ibl_gain < 0.0F) ibl_gain = SM_ENV_ONCE("SM_ULT_IBLG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_IBLG")) : 0.5F;
     v->ibl = ibl_gain > 0.0F ? se->ibl : NULL;
     v->ibl_k[0] = L->ibl_range, v->ibl_k[1] = ibl_gain;
-    if (v->game_light && !getenv("SM_ULT_IBLG")) v->ibl_k[1] = 1.0F;   // the game's units: the cube as it is (c10[205] x c10[196..198] = 1 on Dream Land)
+    if (v->game_light && !SM_ENV_ONCE("SM_ULT_IBLG")) v->ibl_k[1] = 1.0F;   // the game's units: the cube as it is (c10[205] x c10[196..198] = 1 on Dream Land)
     if (ibl_gain > 0.0F && wp >= 0 && se->wibl[wp]) v->ibl = se->wibl[wp], v->ibl_k[0] = P->cube_range[wp];
 }
 
@@ -12907,10 +13285,10 @@ static void ult_stage_uv_apply(UltStageEntry *se, f32 tick)
     static bool init;
     if (!init) {
         init = true;
-        if (getenv("SM_ULT_UVT_OFF")) off = (f32)atof(getenv("SM_ULT_UVT_OFF"));
+        if (SM_ENV_ONCE("SM_ULT_UVT_OFF")) off = (f32)atof(SM_ENV_ONCE("SM_ULT_UVT_OFF"));
     }
     static int uvlog = -1;   // $SM_ULT_UVLOG=1: print every scrolled matrix (to compare with the game's vertex constants)
-    if (uvlog < 0) uvlog = getenv("SM_ULT_UVLOG") != NULL;
+    if (uvlog < 0) uvlog = SM_ENV_ONCE("SM_ULT_UVLOG") != NULL;
     for (u32 i = 0; i < a->nuv; i++) {
         const UltStageUvDraw *u = &a->uv[i];
         // the clock is the set's own (vertex c11[28] of its draws): a world's set counts from its clip's frame 0, the other sets from the match's
@@ -12926,7 +13304,7 @@ static void ult_stage_uv_apply(UltStageEntry *se, f32 tick)
                 // the clip's frame at match tick 0: 4, fitted on WarioWare's room against the game's frames 300 .. 309 (offsets 4 and 5 match all
                 // four, 0 .. 3 and 6 .. 18 at most two; claim ult.stage.warioware-boil). $SM_ULT_SPRITE_OFF another (research)
                 static f32 soff = -1.0e9F;
-                if (soff < -1.0e8F) soff = getenv("SM_ULT_SPRITE_OFF") ? (f32)atof(getenv("SM_ULT_SPRITE_OFF")) : 4.0F;
+                if (soff < -1.0e8F) soff = SM_ENV_ONCE("SM_ULT_SPRITE_OFF") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SPRITE_OFF")) : 4.0F;
                 f32 c[4];
                 ult_matanim_at(&a->track[s->track - 1], f + soff, c);
                 const s32 cols = (s32)s->sp[0] > 0 ? (s32)s->sp[0] : 1;
@@ -12967,8 +13345,8 @@ static void ult_stage_mat_apply(UltStageEntry *se, f32 tick)
     static bool init;
     if (!init) {
         init = true;
-        if (getenv("SM_ULT_STAGE_ANIM")) pin = (f32)atof(getenv("SM_ULT_STAGE_ANIM"));
-        if (getenv("SM_ULT_STAGE_ANIM_OFF")) off = (f32)atof(getenv("SM_ULT_STAGE_ANIM_OFF"));
+        if (SM_ENV_ONCE("SM_ULT_STAGE_ANIM")) pin = (f32)atof(SM_ENV_ONCE("SM_ULT_STAGE_ANIM"));
+        if (SM_ENV_ONCE("SM_ULT_STAGE_ANIM_OFF")) off = (f32)atof(SM_ENV_ONCE("SM_ULT_STAGE_ANIM_OFF"));
     }
     if (pin <= -1.5F) return;
     f32 frame = pin >= 0.0F ? pin : tick + off;
@@ -12989,7 +13367,7 @@ static void ult_stage_mat_apply(UltStageEntry *se, f32 tick)
                     g2->cscale = RM_SCALE_1;
             }
             static f32 ak = -1.0F;  // $SM_ULT_ANIMK: the importer's emission scale on the animated colour too (linear gain; 1 = none)
-            if (ak < 0.0F) ak = getenv("SM_ULT_ANIMK") ? (f32)atof(getenv("SM_ULT_ANIMK")) : 1.0F;
+            if (ak < 0.0F) ak = SM_ENV_ONCE("SM_ULT_ANIMK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_ANIMK")) : 1.0F;
             f32 ee[3];
             f32 emx = 0.0F;
             for (int k = 0; k < 3; k++) {
@@ -13006,7 +13384,7 @@ static void ult_stage_mat_apply(UltStageEntry *se, f32 tick)
         if (d->track8 != ULT_NO_TRACK && d->cv8 >= 0) {   // the multiplier (CustomVector8; claim ult.stage.fd-cv8-anim): CV8 x the stage's other factors, alpha CV8.w
             ult_matanim_at(&a->track[d->track8], f, c);
             static int cvlog = -1;   // $SM_ULT_CV8LOG=1: print the evaluated CustomVector8 (to compare with the game's vertex constants)
-            if (cvlog < 0) cvlog = getenv("SM_ULT_CV8LOG") != NULL;
+            if (cvlog < 0) cvlog = SM_ENV_ONCE("SM_ULT_CV8LOG") != NULL;
             if (cvlog) fprintf(stderr, "CV8LOG tick %.0f set %u n %u frame %.1f cv8 %.5f %.5f %.5f %.5f\n", tick, d->set, d->tmpl.count, f, c[0], c[1], c[2], c[3]);
             RmStage *s = &t.stage[d->cv8];
             f32 g[3], mx = 0.0F;
@@ -13069,13 +13447,13 @@ static bool ult_stage_draw(Models *m, const char *name, f32 tick, const MeshView
     f32 wg[3];
     const bool wgain = ult_stage_world_gain(&se->anim, tick, wg);
     static int glog = -1;   // $SM_ULT_CV8LOG=1: the colour correction too (to compare with the game's scene constants c11[20..22])
-    if (glog < 0) glog = getenv("SM_ULT_CV8LOG") != NULL;
+    if (glog < 0) glog = SM_ENV_ONCE("SM_ULT_CV8LOG") != NULL;
     if (wgain && glog) fprintf(stderr, "WGAINLOG tick %.0f gain %.5f %.5f %.5f\n", tick, wg[0], wg[1], wg[2]);
     ult_vfx_set_stage_tint(wgain ? wg : NULL);   // (the stage's effect sets are drawn after it, with the same correction as their set colour)
     if (wgain)
         for (int c = 0; c < 3; c++) wg[c] = powf(wg[c] > 0.0F ? wg[c] : 0.0F, 1.0F / 2.2F);
     static int plog = -1;   // $SM_ULT_PARTLOG=1: the parts drawn per set and tick (to compare with the draws of the game's log)
-    if (plog < 0) plog = getenv("SM_ULT_PARTLOG") != NULL;
+    if (plog < 0) plog = SM_ENV_ONCE("SM_ULT_PARTLOG") != NULL;
     for (int pass = 0; pass < 2; pass++)
         for (u32 k = 0; k < se->nsets; k++) {
             if ((se->far[k] != 0) != (pass == 0)) continue;
@@ -13118,8 +13496,8 @@ static bool ult_stage_draw(Models *m, const char *name, f32 tick, const MeshView
                 static bool sinit, soff_env;
                 if (!sinit) {
                     sinit = true;
-                    if (getenv("SM_ULT_SET_ANIM")) spin = (f32)atof(getenv("SM_ULT_SET_ANIM"));
-                    if (getenv("SM_ULT_SET_ANIM_OFF")) soff = (f32)atof(getenv("SM_ULT_SET_ANIM_OFF")), soff_env = true;
+                    if (SM_ENV_ONCE("SM_ULT_SET_ANIM")) spin = (f32)atof(SM_ENV_ONCE("SM_ULT_SET_ANIM"));
+                    if (SM_ENV_ONCE("SM_ULT_SET_ANIM_OFF")) soff = (f32)atof(SM_ENV_ONCE("SM_ULT_SET_ANIM_OFF")), soff_env = true;
                 }
                 // Final Destination's lava loop: the clip's frame at match tick 0 (claim ult.stage.fd-loop-phase: round 18 fit over 4 ticks of one boot (330); the game's own
                 // phase differs between boots; $SM_ULT_SET_ANIM_OFF overrides)
@@ -13133,7 +13511,7 @@ static bool ult_stage_draw(Models *m, const char *name, f32 tick, const MeshView
                         fr = (u32)(((u64)(u32)tick + (u64)(u32)sa->dyn_phase) % (u64)(sa->pframes[k] - 1));
                     pal = sa->pal[k] + (size_t)fr * sa->pslots[k];
                     npal = sa->pslots[k];
-                    if (plog && getenv("SM_ULT_PALLOG") && (u32)atoi(getenv("SM_ULT_PALLOG")) == k) {   // research: the set's palette (translation, axes)
+                    if (plog && SM_ENV_ONCE("SM_ULT_PALLOG") && (u32)atoi(SM_ENV_ONCE("SM_ULT_PALLOG")) == k) {   // research: the set's palette (translation, axes)
                         fprintf(stderr, "PALLOG tick %.0f set %u frame %u", tick, k, fr);
                         for (u32 i = 0; i < npal; i++)
                             fprintf(stderr, " (%.0f %.0f %.0f x %.3f %.3f %.3f y %.3f %.3f %.3f z %.3f %.3f %.3f)", pal[i].m[3][0], pal[i].m[3][1], pal[i].m[3][2], pal[i].m[0][0],
@@ -13176,7 +13554,7 @@ static bool ult_shadow_pass(Models *m, const World *w, const World *prev, f32 al
                             MeshView *far)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_SHADOW") ? atoi(getenv("SM_ULT_SHADOW")) : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_SHADOW") ? atoi(SM_ENV_ONCE("SM_ULT_SHADOW")) : 1;
     // with the game's fighter light the map is drawn along LightChr: the fighters' shadow matrix (Dream Land, vertex buffer 10 words 124..139)
     // projects depth along c11[56..58], the fighter light's direction, not the stage's sun
     const bool chr = ult_game_light() && se && se->light.light_ok;
@@ -13233,7 +13611,7 @@ static bool ult_shadow_pass(Models *m, const World *w, const World *prev, f32 al
     // the shadow's floor on the unlit stage materials (RM_SHADOW_RECV): the scene buffer's c11[68..70], 0.442 on Dream Land (0.5 on Battlefield's
     // baked materials); not read from the stage's files, so per stage here ($SM_ULT_SHFLOOR overrides)
     static f32 floor_env = -1.0F;
-    if (floor_env < 0.0F) floor_env = getenv("SM_ULT_SHFLOOR") ? (f32)atof(getenv("SM_ULT_SHFLOOR")) : 2.0F;
+    if (floor_env < 0.0F) floor_env = SM_ENV_ONCE("SM_ULT_SHFLOOR") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SHFLOOR")) : 2.0F;
     const f32 sfloor = floor_env <= 1.0F ? floor_env : !strcmp(ult_stage_base(se->name), "dreamland") ? 0.442F : 0.5F;
     for (int k = 0; k < 2; k++) {
         vs[k]->shadow = tgt;
@@ -13272,15 +13650,15 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
     UltStageEntry *se = ult_stage_name ? ult_stage(m, ult_stage_name) : NULL;
     g_stage_bloom_thresh = se ? se->light.glare[0] : 0.0F, g_stage_bloom_rate = se ? se->light.glare[1] : 0.0F, g_stage_bloom_k = -1.0F;
     // Town and City's village is a far set drawn with the far view: it takes the preset too (claim ult.stage.town-far-light; round 12: 31.4 -> 22.9)
-    if (!strcmp(key, "ult:town") && !getenv("SM_ULT_NOFARPRESET")) stage_preset("ult:town_far", &far);
-    if (!strcmp(key, "ult:norfair") && !getenv("SM_ULT_NOFARPRESET")) stage_preset(key, &far);   // (its rock backdrop is a far set)
-    if (!strcmp(key, "ult:smashville") && !getenv("SM_ULT_NOFARPRESET")) stage_preset("ult:smashville_far", &far);
+    if (!strcmp(key, "ult:town") && !SM_ENV_ONCE("SM_ULT_NOFARPRESET")) stage_preset("ult:town_far", &far);
+    if (!strcmp(key, "ult:norfair") && !SM_ENV_ONCE("SM_ULT_NOFARPRESET")) stage_preset(key, &far);   // (its rock backdrop is a far set)
+    if (!strcmp(key, "ult:smashville") && !SM_ENV_ONCE("SM_ULT_NOFARPRESET")) stage_preset("ult:smashville_far", &far);
     if (se) {   // a backdrop with worlds (claims ult.stage.fd-world-light, ult.stage.fd-stage-probes)
         f32 stg[3], chr[3], stg0[3], chr0[3];
         const f32 tk = w->tick ? (f32)(w->tick - 1) : 0.0F;
         const bool wl = ult_stage_world_light(&se->anim, tk, stg, chr) && ult_stage_world_light(&se->anim, (f32)se->anim.wgain_t0, stg0, chr0);
         static int llog = -1;   // $SM_ULT_CV8LOG=1: the worlds' lights too (to compare with the game's scene constants c11[52..54])
-        if (llog < 0) llog = getenv("SM_ULT_CV8LOG") != NULL;
+        if (llog < 0) llog = SM_ENV_ONCE("SM_ULT_CV8LOG") != NULL;
         if (wl && llog) fprintf(stderr, "WLIGHTLOG tick %.0f stg %.4f %.4f %.4f chr %.4f %.4f %.4f\n", tk, stg[0], stg[1], stg[2], chr[0], chr[1], chr[2]);
         // The stage meshes' light as the game's stage shaders take it (fragment 89633459, the ring floor): the ambient one L1 term per channel
         // from the stage probe set of the world or change in force (stage_<w>.shpcanim; c11[76..87]), dotted with the normal, plus LightStg0
@@ -13289,13 +13667,13 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
         // fitted pair over three worlds' frames (research/ultimate/stage_effects.md section 9; $SM_ULT_STAGEGAME="ka,kd").
         // $SM_ULT_NOSTAGESH: the earlier stage preset x (LightStg0 / the first world's) ^ $SM_ULT_WLIGHTE (0.5) instead.
         f32 ssh[3][4];
-        const bool sh_on = lit && wl && se->light.stg_ok && !getenv("SM_ULT_NOSTAGESH") && ult_stage_world_sh(&se->anim, tk, ssh, NULL);
+        const bool sh_on = lit && wl && se->light.stg_ok && !SM_ENV_ONCE("SM_ULT_NOSTAGESH") && ult_stage_world_sh(&se->anim, tk, ssh, NULL);
         if (sh_on) {
             static f32 gk[3] = { -1.0F, 0.0F, 0.0F };
             if (gk[0] < 0.0F) {
                 gk[0] = SM_ULT_STAGE_KA, gk[1] = SM_ULT_STAGE_KD;
-                if (getenv("SM_ULT_STAGEGAME")) sscanf(getenv("SM_ULT_STAGEGAME"), "%f,%f", &gk[0], &gk[1]);
-                gk[2] = getenv("SM_ULT_STAGEIBL") ? (f32)atof(getenv("SM_ULT_STAGEIBL")) : SM_ULT_STAGE_KIBL;
+                if (SM_ENV_ONCE("SM_ULT_STAGEGAME")) sscanf(SM_ENV_ONCE("SM_ULT_STAGEGAME"), "%f,%f", &gk[0], &gk[1]);
+                gk[2] = SM_ENV_ONCE("SM_ULT_STAGEIBL") ? (f32)atof(SM_ENV_ONCE("SM_ULT_STAGEIBL")) : SM_ULT_STAGE_KIBL;
             }
             v.amb_mode = 2, v.linear = true;
             for (int c = 0; c < 3; c++)
@@ -13313,7 +13691,7 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
             if (wp >= 0 && se->wibl[wp]) v.ibl = se->wibl[wp], v.ibl_k[0] = se->anim.wpre->cube_range[wp], v.ibl_k[1] = gk[2];
         }
         static f32 wle = -1.0F;
-        if (wle < 0.0F) wle = getenv("SM_ULT_WLIGHTE") ? (f32)atof(getenv("SM_ULT_WLIGHTE")) : 0.5F;
+        if (wle < 0.0F) wle = SM_ENV_ONCE("SM_ULT_WLIGHTE") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WLIGHTE")) : 0.5F;
         if (wl)
             for (int c = 0; c < 3; c++) {
                 const f32 r = stg0[c] > 1e-4F ? powf(stg[c] / stg0[c], wle) : 1.0F;
@@ -13327,13 +13705,13 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
     if (se && se->lut) v.lut = far.lut = se->lut, v.hdr = far.hdr = s_ult_hdr;   // the post's grading over the whole scene
     if (se && se->light.stg_ok) {   // the baked stage materials' sun (claim ult.stage.baked-light): colour / pi in the stage scale; knobs $SM_ULT_BAKEG (all), _BAKED (the sun), _BAKELM (the lightmap's 8)
         static f32 bg0 = -1.0F, bd0 = -1.0F, lm0 = -1.0F;
-        if (bg0 < 0.0F) bg0 = getenv("SM_ULT_BAKEG") ? (f32)atof(getenv("SM_ULT_BAKEG")) : 0.4F;
-        if (bd0 < 0.0F) bd0 = getenv("SM_ULT_BAKED") ? (f32)atof(getenv("SM_ULT_BAKED")) : 2.0F;
-        if (lm0 < 0.0F) lm0 = getenv("SM_ULT_BAKELM") ? (f32)atof(getenv("SM_ULT_BAKELM")) : 2.0F;
+        if (bg0 < 0.0F) bg0 = SM_ENV_ONCE("SM_ULT_BAKEG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BAKEG")) : 0.4F;
+        if (bd0 < 0.0F) bd0 = SM_ENV_ONCE("SM_ULT_BAKED") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BAKED")) : 2.0F;
+        if (lm0 < 0.0F) lm0 = SM_ENV_ONCE("SM_ULT_BAKELM") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BAKELM")) : 2.0F;
         // a stage's own fit (the environment still wins)
-        const f32 bd = se->light.bake_d > 0.0F && !getenv("SM_ULT_BAKED") ? se->light.bake_d : bd0;
-        const f32 bg = se->light.bake_g > 0.0F && !getenv("SM_ULT_BAKEG") ? se->light.bake_g : bg0;
-        const f32 lm = se->light.bake_lm > 0.0F && !getenv("SM_ULT_BAKELM") ? se->light.bake_lm : lm0;
+        const f32 bd = se->light.bake_d > 0.0F && !SM_ENV_ONCE("SM_ULT_BAKED") ? se->light.bake_d : bd0;
+        const f32 bg = se->light.bake_g > 0.0F && !SM_ENV_ONCE("SM_ULT_BAKEG") ? se->light.bake_g : bg0;
+        const f32 lm = se->light.bake_lm > 0.0F && !SM_ENV_ONCE("SM_ULT_BAKELM") ? se->light.bake_lm : lm0;
         for (int c = 0; c < 3; c++) {
             v.bake_dir[c] = far.bake_dir[c] = se->light.stg_dir[c];
             v.bake_col[c] = far.bake_col[c] = se->light.stg_col[c] / 3.14159265F * bd;
@@ -13343,7 +13721,7 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
     }
     if (se && se->light.sky_ok) {   // the sky dome's sun glow (claim ult.stage.sky-glow); $SM_ULT_SKYGLOW scales it (0 off)
         static f32 gk = -1.0F;
-        if (gk < 0.0F) gk = getenv("SM_ULT_SKYGLOW") ? (f32)atof(getenv("SM_ULT_SKYGLOW")) : 1.0F;
+        if (gk < 0.0F) gk = SM_ENV_ONCE("SM_ULT_SKYGLOW") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SKYGLOW")) : 1.0F;
         const f32 scale = gk * powf(ult_sky_gain(), 2.2F);   // (the texture's linear scale is gain^2.2: the glow adds in the same units)
         for (int c = 0; c < 3; c++) {
             v.sky_sun[c] = far.sky_sun[c] = se->light.sky_sun[c];
@@ -13352,14 +13730,14 @@ bool models_draw_world_ult(Models *m, const World *w, const World *prev, f32 alp
         v.sky_sun[3] = far.sky_sun[3] = se->light.sky_exp;
         v.sky_glow[3] = far.sky_glow[3] = gk > 0.0F ? 1.0F : 0.0F;
     }
-    if (se && se->light.fog_ok && sbase && !strncmp(sbase, "battlefield", 11) && !getenv("SM_ULT_NOFOG")) {
+    if (se && se->light.fog_ok && sbase && !strncmp(sbase, "battlefield", 11) && !SM_ENV_ONCE("SM_ULT_NOFOG")) {
         // the scene's distance fog (claim ult.shader.scene-fog): the haze colour x the scene's gain (c13[0] x c11[20] x the post's 2 = 1.0386), the vertex shader's distance term per pixel
         static f32 fk = -1.0F;
-        if (fk < 0.0F) fk = getenv("SM_ULT_FOGK") ? (f32)atof(getenv("SM_ULT_FOGK")) : 1.0386F;
+        if (fk < 0.0F) fk = SM_ENV_ONCE("SM_ULT_FOGK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_FOGK")) : 1.0386F;
         for (int c = 0; c < 3; c++) v.fog_col[c] = far.fog_col[c] = se->light.fog_col[c] * fk;
         for (int c = 0; c < 4; c++) v.ufog[c] = far.ufog[c] = se->light.fog_p[c];
-        if (getenv("SM_ULT_FOGW")) v.ufog[1] = far.ufog[1] = se->light.fog_p[1] / (f32)atof(getenv("SM_ULT_FOGW"));   // (a scale on the depth: far / s)
-        if (getenv("SM_ULT_FOGDBG")) v.ufog[3] = far.ufog[3] = -v.ufog[3];
+        if (SM_ENV_ONCE("SM_ULT_FOGW")) v.ufog[1] = far.ufog[1] = se->light.fog_p[1] / (f32)atof(SM_ENV_ONCE("SM_ULT_FOGW"));   // (a scale on the depth: far / s)
+        if (SM_ENV_ONCE("SM_ULT_FOGDBG")) v.ufog[3] = far.ufog[3] = -v.ufog[3];
         v.fog_type = far.fog_type = 8;
     }
     ult_shadow_pass(m, w, prev, alpha, d, se, &v, &far);   // (before the stage: its baked materials read the map)
@@ -13442,7 +13820,7 @@ static void miiverse_draw(Models *m, const World *w, const MatchDesc *d, const M
 static f32 sm4sh_shadow_floor(void)
 {
     static f32 g = -1.0F;
-    if (g < 0.0F) g = getenv("SM4SH_SHFLOOR") ? (f32)atof(getenv("SM4SH_SHFLOOR")) : SM4SH_SHADOW_GREY;
+    if (g < 0.0F) g = SM_ENV_ONCE("SM4SH_SHFLOOR") ? (f32)atof(SM_ENV_ONCE("SM4SH_SHFLOOR")) : SM4SH_SHADOW_GREY;
     return powf(g, 2.2F);
 }
 
@@ -13476,7 +13854,7 @@ static bool sm4sh_fighter_light(MeshView *v, const Sm4shStageLight *light, f32 t
         v->s4_refl[c] = L.refl[c];
     }
     static int nocube = -1;   // (dev A/B: $SM4SH_NO_REFL_CUBE keeps the ambient hemisphere's stand-in for the reflection map)
-    if (nocube < 0) nocube = getenv("SM4SH_NO_REFL_CUBE") != NULL;
+    if (nocube < 0) nocube = SM_ENV_ONCE("SM4SH_NO_REFL_CUBE") != NULL;
     if (nocube) memset(v->s4_cube, 0, sizeof v->s4_cube);
     else memcpy(v->s4_cube, light->refl_cube, sizeof v->s4_cube);
     v->s4_nareas = 0;
@@ -13497,7 +13875,7 @@ static bool sm4sh_stage_draw_sets(Sm4shStageEntry *se, const u32 *parts, u32 npa
                                   s32 pass, bool bg)
 {
     static s32 off = -1;
-    if (off < 0) off = getenv("SM4SH_STAGE_NOSETS") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM4SH_STAGE_NOSETS") != NULL;
     const Sm4shStageLight *L = se->sm ? se->sm->light : NULL;
     Sm4shLightSetNow now;
     if (off || !L || !se->sm->part_set || !sm4sh_stage_light_set_at(L, tick, 1, &now)) return false;
@@ -13573,7 +13951,7 @@ static void sm4sh_stage_mta_apply(Sm4shStageEntry *se, f32 tick, const u32 **par
 static bool sm4sh_stage_fog_apply(Sm4shStageEntry *se, f32 tick)
 {
     static s32 off = -1;
-    if (off < 0) off = getenv("SM4SH_STAGE_NOFOG") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM4SH_STAGE_NOFOG") != NULL;
     u32 n = 0;
     const Sm4shStageFogDraw *fd = off ? NULL : sm4sh_stage_fog_eval(se->sm, tick, &n);
     if (!fd) return false;
@@ -13586,11 +13964,11 @@ static bool sm4sh_stage_fog_apply(Sm4shStageEntry *se, f32 tick)
 static void sm4sh_stage_flare_draw(Sm4shStageEntry *se, const MeshView *scene, f32 aspect)
 {
     static s32 off = -1;
-    if (off < 0) off = getenv("SM4SH_STAGE_NOFLARE") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM4SH_STAGE_NOFLARE") != NULL;
     Mat43 pal[16];
     f32 vis = 0.0F;
     u32 n = off ? 0 : sm4sh_stage_flare_eval(se->sm, scene->view_proj, aspect, pal, &vis);
-    if (getenv("SM4SH_FLARE_LOG"))   // the elements' places this frame
+    if (SM_ENV_ONCE("SM4SH_FLARE_LOG"))   // the elements' places this frame
         SDL_Log("flare: %u elements, strength %.2f, first at (%.3f %.3f)", n, (double)vis, n ? (double)pal[0].m[3][0] : 0.0,
                 n ? (double)pal[0].m[3][1] : 0.0);
     if (!n) return;
@@ -14611,7 +14989,7 @@ static bool ult_loading_body(Models *m, UltFighterEntry *ue, const char *owner, 
     bool all = true;
     ult_entry_ahead(ue);
     if (ult_ahead_pending(ue) || !ult_entry_motions_read(m, ue, false)) all = false;
-    if (!owner || getenv("SM_ULT_NOLOADART")) return all;
+    if (!owner || SM_ENV_ONCE("SM_ULT_NOLOADART")) return all;
     char an[64][32];
     u32 na = ult_script_article_names(owner, an, true);   // (every one the scripts make: the weapons' rule draws the Arwing, the Blue Falcon)
     {
@@ -14694,6 +15072,21 @@ static bool match_requests(Models *m, const FSession *s, u32 *done, u32 *total, 
                         const ReqState ns = request_fighter(m, MGAME_ULTIMATE, kind_by_name(MGAME_ULTIMATE, "nana"), d->slot[p].costume);
                         UltFighterEntry *ne = ns == REQ_READY ? ult_fighter(m, "nana", d->slot[p].costume) : NULL;
                         if (ns == REQ_WAIT || (ne && !ult_loading_body(m, ne, NULL, d->slot[p].costume, 0))) in = false;
+                    }
+                    // the player's other forms (Pyra / Mythra, the Trainer's other two Pokemon: ult_bodies), whose body takes over at a down
+                    // special, and their articles (Mythra's sword comes in with her): asked for at the swap, they were imported, uploaded and
+                    // their programs built mid-match, and the body that swapped in was unseen meanwhile (the 2026-12-31 rollback play's
+                    // "stall right when swapping Pyra to Mythra"; research/perf/rollback_pacing.md NET-SOAK)
+                    SmBodySpec fb[4];
+                    const u32 nfb = ult_bodies(d->slot[p].kind, fb, 4);
+                    for (u32 q = 0; q < nfb; q++) {
+                        if (fb[q].role != SM_BODY_FORM || fb[q].kind < 0 || fb[q].kind >= ULT_NKINDS) continue;
+                        const ReqState fs_ = request_fighter(m, MGAME_ULTIMATE, fb[q].kind, d->slot[p].costume);
+                        CostumeRef fcr;
+                        UltFighterEntry *fe = fs_ == REQ_READY && costume_ref(m, MGAME_ULTIMATE, fb[q].kind, d->slot[p].costume, &fcr) && fcr.name
+                                                  ? ult_fighter_at(m, fcr.name, fcr.slot)
+                                                  : NULL;
+                        if (fs_ == REQ_WAIT || (fe && !ult_loading_body(m, fe, fcr.name, d->slot[p].costume, fcr.slot < ULT_COSTUMES ? fcr.slot : 0))) in = false;
                     }
                     nt++;
                     nd += req_note(rep, repn, &rl, "entrance", in || late ? REQ_READY : REQ_WAIT);
@@ -14916,7 +15309,7 @@ static void model_hook_draw(Models *m, const UiCmd *c, const f32 xform[4], u32 f
         seq_scene(m, c, xform, fb_w, fb_h);
         const u64 dt = SDL_GetTicksNS() - t0;
         static s32 slow = -1;
-        if (slow < 0) slow = getenv("SM_CSS_LOADLOG") != NULL;
+        if (slow < 0) slow = SM_ENV_ONCE("SM_CSS_LOADLOG") != NULL;
         if (slow && dt > 4000000ull)   // ($SM_CSS_LOADLOG: the live panel's slow frames, what they spent it on)
             SDL_Log("cssload: slow live panel: game %d kind %d c%d: %.1f ms on the render thread", (int)(c->arg[2] & 0xFF), (int)(c->arg[0] & 0xFF),
                     (int)((c->arg[0] >> 8) & 0xFF), (double)dt * 1e-6);
@@ -15115,7 +15508,7 @@ static void results_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_
         if (!b) b = res_pose(m, game, kind, costume, "wait", tick, true, yaw, &len);
     }
     m->prio = saved;
-    if (getenv("SM_RES_DEBUG")) {   // DEVELOPMENT ONLY: which pose a box got, once per fighter, role and taunt
+    if (SM_ENV_ONCE("SM_RES_DEBUG")) {   // DEVELOPMENT ONLY: which pose a box got, once per fighter, role and taunt
         static u32 seen[64];
         const u32 key = (u32)game << 24 | (u32)kind << 12 | (u32)role << 8 | (u32)taunt | 0x80000000u;
         bool known = false;
@@ -15133,7 +15526,7 @@ static void results_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_
                 char low[48];
                 snprintf(low, sizeof low, "%s", names[i]);
                 for (char *q = low; *q; q++) *q = (char)tolower((unsigned char)*q);
-                if ((getenv("SM_RES_DEBUG")[0] == '2' || strstr(low, "appeal") || strstr(low, "taunt") || strstr(low, "lose") || strstr(low, "win") || strstr(low, "wait")) && strlen(list) + 50 < sizeof list)
+                if ((SM_ENV_ONCE("SM_RES_DEBUG")[0] == '2' || strstr(low, "appeal") || strstr(low, "taunt") || strstr(low, "lose") || strstr(low, "win") || strstr(low, "wait")) && strlen(list) + 50 < sizeof list)
                     strcat(list, names[i]), strcat(list, " ");
             }
             SDL_Log("results box: game %d kind %d role %d taunt %d: %s len %g (%d motions) %s", (int)game, (int)kind, (int)role, (int)taunt, b ? "posed" : "NO POSE", (double)models_bake_length(b), (int)n, list);
@@ -15344,9 +15737,9 @@ static void profile_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_
     const f32 wide = fminf(0.25F * h / aspect, PROFILE_MAXHALF * h);   // (a narrow box: back off enough to see most of a profile's width, never past the knees)
     if (wide > half) half = wide;
     if (half < 1e-3F) half = 1.0F;
-    if (getenv("SM_PROFILE_ZOOM")) half *= (f32)atof(getenv("SM_PROFILE_ZOOM"));   // DEVELOPMENT ONLY
+    if (SM_ENV_ONCE("SM_PROFILE_ZOOM")) half *= (f32)atof(SM_ENV_ONCE("SM_PROFILE_ZOOM"));   // DEVELOPMENT ONLY
     const f32 dist = half / tn + 0.15F * h;
-    if (getenv("SM_PROFILE_DEBUG")) SDL_Log("profile: game %d kind %d fr ybot %g ytop %g radius %g aspect %g half %g dist %g", (int)game, (int)kind, (double)fr.ybot, (double)fr.ytop, (double)fr.radius, (double)aspect, (double)half, (double)dist);
+    if (SM_ENV_ONCE("SM_PROFILE_DEBUG")) SDL_Log("profile: game %d kind %d fr ybot %g ytop %g radius %g aspect %g half %g dist %g", (int)game, (int)kind, (double)fr.ybot, (double)fr.ytop, (double)fr.radius, (double)aspect, (double)half, (double)dist);
     MeshView v;
     memset(&v, 0, sizeof v);
     f32 proj[16], view[16];
@@ -15724,7 +16117,7 @@ static bool res_actor_scene(Models *m, s32 port, s32 px, s32 py, s32 pw, s32 ph,
         s_ra.h0 = h0 + head + foot;
         s_ra.hx = (now.hi[0] - now.lo[0]) * 0.5F, s_ra.hz = (now.hi[2] - now.lo[2]) * 0.5F;
         s_ra.cy_off = (now.lo[1] - foot + now.hi[1] + head) * 0.5F - fe->posture.pos.y * fk;
-        if (getenv("SM_RES_FRAME")) fprintf(stderr, "res actor: base body y %.2f..%.2f x %.2f..%.2f z %.2f..%.2f (game %d, scale %.4f, pos y %.2f)\n", (double)now.lo[1], (double)now.hi[1], (double)now.lo[0], (double)now.hi[0], (double)now.lo[2], (double)now.hi[2], (int)game, (double)fk, (double)fe->posture.pos.y);
+        if (SM_ENV_ONCE("SM_RES_FRAME")) fprintf(stderr, "res actor: base body y %.2f..%.2f x %.2f..%.2f z %.2f..%.2f (game %d, scale %.4f, pos y %.2f)\n", (double)now.lo[1], (double)now.hi[1], (double)now.lo[0], (double)now.hi[0], (double)now.lo[2], (double)now.hi[2], (int)game, (double)fk, (double)fe->posture.pos.y);
     }
     // the tall box is narrow: the whole standing body fits it with room to spare in height, but a run's stretch or a lunge needs width, so the distance is
     // the larger of the height's and a floor on the half width (RA_CAM_HALF_W standing heights), a little more than the standing body's own reach
@@ -15742,7 +16135,7 @@ static bool res_actor_scene(Models *m, s32 port, s32 px, s32 py, s32 pw, s32 ph,
     s_ra.fx += (bx - s_ra.fx) * 0.15F, s_ra.fz += (bz - s_ra.fz) * 0.15F;
     s_ra.fx = fminf(fmaxf(s_ra.fx, px_ - lim), px_ + lim), s_ra.fz = fminf(fmaxf(s_ra.fz, pz_ - lim), pz_ + lim);
     const Vec3 ctr = { s_ra.fx, fe->posture.pos.y * fk + s_ra.cy_off, s_ra.fz };
-    if (getenv("SM_RES_FRAME")) fprintf(stderr, "res actor: ctr %.1f %.1f %.1f dist %.1f yaw %.1f h0 %.1f tick %u state %d\n", (double)ctr.x, (double)ctr.y, (double)ctr.z, (double)dist, (double)yaw_deg, (double)s_ra.h0, (unsigned)s->st.timer, (int)fe->sm.id);
+    if (SM_ENV_ONCE("SM_RES_FRAME")) fprintf(stderr, "res actor: ctr %.1f %.1f %.1f dist %.1f yaw %.1f h0 %.1f tick %u state %d\n", (double)ctr.x, (double)ctr.y, (double)ctr.z, (double)dist, (double)yaw_deg, (double)s_ra.h0, (unsigned)s->st.timer, (int)fe->sm.id);
     const f32 yaw = yaw_deg * DEG, pitch = 5.0F * DEG;
     const Vec3 back = { sinf(yaw) * cosf(pitch), sinf(pitch), cosf(yaw) * cosf(pitch) };
     MeshView cam;
@@ -16020,7 +16413,23 @@ static int portrait_worker(void *user)
         while (w->state != 1 && !w->quit) SDL_WaitCondition(w->cv, w->mu);
         if (w->quit) break;
         SDL_UnlockMutex(w->mu);
-        portrait_job_run(&w->job);
+        // the source art read here, not on the main thread (portrait_job_read_art: a cold Ultimate or Smash 4 render is an archive
+        // read, 0.5-1 s of a select screen frame on the PC), with its game's lock held as the importer's jobs hold it
+        // The importer's jobs of that game first (the hovered fighter's model: the two share the game's lock, and a portrait's art
+        // read cold is hundreds of ms): it waits while one is queued or running, at most PORTRAIT_YIELD_MS, then reads anyway.
+        PortraitJob *j = &w->job;
+        for (u64 t0 = SDL_GetTicksNS(); importer_domain_wanted((s32)j->game + 1) && SDL_GetTicksNS() - t0 < PORTRAIT_YIELD_MS * 1000000ull;) SDL_Delay(15);
+        sm_lock((s32)j->game + 1);
+        j->no_art = !portrait_job_read_art(j);
+        sm_unlock((s32)j->game + 1);
+        if (!j->no_art) {
+            portrait_job_run(j);
+            sm_lock((s32)j->game + 1);   // (stored here too: a cache write, 10-40 ms on the PC's disk; its key reads the game's source)
+            portrait_job_store(j);
+            sm_unlock((s32)j->game + 1);
+        } else {
+            j->ok = false;
+        }
         SDL_LockMutex(w->mu);
         w->state = 2;
     }
@@ -16126,13 +16535,13 @@ static void portraits_pump(Models *m)
             PortraitEntry *e = portrait_entry(m, j->game, j->kind, false);
             PortraitAdjust now = portrait_adjust_for(j->game, j->kind, j->costume);
             if (j->ok && portrait_adjust_hash(&now) != portrait_adjust_hash(&j->adj)) {   // the parameters changed meanwhile:
-                portrait_job_store(j);                                                      // looked up again
+                                                                                            // looked up again (stored: the worker)
             } else if (j->ok) {
-                portrait_job_store(j);
                 if (e) portrait_upload(m, e, j->costume, &j->layer);
             } else if (e) {
                 e->failed |= (u16)(1u << j->costume);
             }
+            if (!j->ok && j->no_art) portrait_store_absent(j->game, j->kind, j->costume);
             if (e) e->missing &= (u16)~(1u << j->costume);
             portrait_job_free(j);
             w->state = 0;
@@ -16187,13 +16596,12 @@ static void portraits_pump(Models *m)
             return;
         }
     }
-    if (!lock_try(m, PORTRAIT_DOMAIN(e->game))) return;
-    bool ok = portrait_job_prepare(&w->job, e->game, e->kind, l);
+    // (the layer's adjustment and what the cache found here; its art is read on the worker)
+    bool ok = portrait_job_begin(&w->job, e->game, e->kind, l);
     if (!ok) {
         portrait_job_free(&w->job);
         portrait_store_absent(e->game, e->kind, l);
     }
-    lock_release(m, PORTRAIT_DOMAIN(e->game));
     if (!ok) {
         e->failed |= (u16)(1u << l);
         e->missing &= (u16)~(1u << l);
@@ -16877,7 +17285,7 @@ static bool ult_prop_ridden(const char *owner, const char *art)
 static bool ult_prop_done(const char *owner, const char *art, u64 motion_kind)
 {
     static const struct { const char *owner, *art, *motion; } k[] = { { "packun", "mario", "win_2_wait" } };
-    const char *all = getenv("SM_ULT_PROPS_ALL");
+    const char *all = SM_ENV_ONCE("SM_ULT_PROPS_ALL");
     if (all && *all) return false;
     for (u32 i = 0; i < SM_ARRAY_COUNT(k); i++)
         if (!strcmp(owner, k[i].owner) && !strcmp(art, k[i].art) && ult_hash40(k[i].motion) == motion_kind) return true;
@@ -16908,7 +17316,7 @@ static void ult_bake_props(Models *m, const ModelsBake *b, const MeshView *v, bo
         }
         s32 mi = ae->m.m.nbones ? article_motion(ae, pr[i].motion ? pr[i].motion : ok) : -1;
         if (mi < 0 && !pr[i].motion && ae->m.m.nbones) mi = article_motion(ae, ult_win_article_kind(&fe->m, b->bmotion));
-        if (v && getenv("SM_VICFX_PROPS"))
+        if (v && SM_ENV_ONCE("SM_VICFX_PROPS"))
             fprintf(stderr, "vicfx: prop %s: %u bones, %u motions, motion 0x%010llx -> %d (%s), at %.0f\n", name, ae->m.m.nbones, ae->m.nmotions,
                     (unsigned long long)(pr[i].motion ? pr[i].motion : ok), (int)mi, pr[i].linked ? "linked" : "laid out", (double)pr[i].at);
         if (!ae->m.m.nbones) continue;
@@ -16931,7 +17339,7 @@ static void ult_bake_props(Models *m, const ModelsBake *b, const MeshView *v, bo
         if (s_bake_still && !with && s_props_mode != PROPS_HELD) continue;   // (the baked still has no scene objects)
         if (mi >= 0 && !ult_motion_usable(m, ae, mi)) {
             if (ready) *ready = false;
-            if (v && getenv("SM_VICFX_PROPS")) fprintf(stderr, "vicfx: prop %s: motion %d loading\n", name, (int)mi);
+            if (v && SM_ENV_ONCE("SM_VICFX_PROPS")) fprintf(stderr, "vicfx: prop %s: motion %d loading\n", name, (int)mi);
             continue;
         }
         if (!v) continue;
@@ -18016,7 +18424,7 @@ bool models_seq_draw(Models *m, s32 game, s32 kind, s32 costume, bool themed, co
     {
         const u64 tp3 = SDL_GetTicksNS();
         static s32 lg = -1;
-        if (lg < 0) lg = getenv("SM_CSS_LOADLOG") != NULL;
+        if (lg < 0) lg = SM_ENV_ONCE("SM_CSS_LOADLOG") != NULL;
         if (lg && tp3 - tp0 > 4000000ull)   // ($SM_CSS_LOADLOG: a slow live frame's parts)
             SDL_Log("cssload: live frame game %d kind %d c%d: pose %.1f ms, props %.1f ms, body %.1f ms, effects %.1f ms (tracks %d/%d)", (int)game, (int)kind,
                     (int)costume, (double)(tp1 - tp0) * 1e-6, (double)(tp2 - tp1) * 1e-6, (double)(tpb - tp2) * 1e-6, (double)(tp3 - tpb) * 1e-6, (int)p.track[1],
@@ -18283,7 +18691,7 @@ static void seq_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u
         char note[160];
         sl->spec = sl->asked;
         sl->resolved = (s8)models_seq_resolve(m, game, kind, costume, &sl->spec, note, sizeof note);
-        const bool log = getenv("SM_CSS_SEQ") != NULL;
+        const bool log = SM_ENV_ONCE("SM_CSS_SEQ") != NULL;
         if (sl->resolved > 0) {   // then on the bake's still, if an older bake fell back to another
             const bool rebased = bake_spec_rebase_still(&sl->spec, &sl->still);
             if (log)
@@ -18297,12 +18705,12 @@ static void seq_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u
     if (sl->resolved > 0 && !sl->have_lens) {
         sl->tries++;
         sl->have_lens = models_seq_lengths(m, game, kind, costume, &sl->spec, &sl->lens);
-        if (sl->have_lens && getenv("SM_CSS_SEQ"))
+        if (sl->have_lens && SM_ENV_ONCE("SM_CSS_SEQ"))
             SDL_Log("css sequence: game %d kind %d c%d: playing (lengths still %g, idle %g, select %g, select idle %g)", (int)game, (int)kind, (int)costume,
                     (double)sl->lens.len[BSEQ_STILL], (double)sl->lens.len[BSEQ_IDLE], (double)sl->lens.len[BSEQ_SELECT], (double)sl->lens.len[BSEQ_SELECT_IDLE]);
     }
     m->prio = saved;
-    if (getenv("SM_CSS_LOADLOG") && SDL_GetTicksNS() - lt0 > 4000000ull)
+    if (SM_ENV_ONCE("SM_CSS_LOADLOG") && SDL_GetTicksNS() - lt0 > 4000000ull)
         SDL_Log("cssload: live panel game %d kind %d c%d: %.1f ms resolving its motions (resolved %d, lengths %d)", (int)game, (int)kind, (int)costume,
                 (double)(SDL_GetTicksNS() - lt0) * 1e-6, (int)sl->resolved, (int)sl->have_lens);
     const u64 key = seq_key(game, kind, costume, themed);
@@ -18324,7 +18732,7 @@ static void seq_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u
         const bool was_loading = sl->q.phase == BSEQ_LOADING;
         const f32 age = sl->q.press_age;
         bake_seq_step(&sl->q, &sl->spec, &sl->lens, key, sl->have_lens, pressed, dt);
-        if (was_loading && sl->q.phase != BSEQ_LOADING && getenv("SM_CSS_LOADLOG"))
+        if (was_loading && sl->q.phase != BSEQ_LOADING && SM_ENV_ONCE("SM_CSS_LOADLOG"))
             SDL_Log("cssload: live panel game %d kind %d c%d: the model in, %s (%s at %g)%s", (int)game, (int)kind, (int)costume, kBakeSeqPhaseNames[sl->q.phase],
                     sl->q.cur == BSEQ_SELECT ? "select" : sl->q.cur == BSEQ_SELECT_IDLE ? "select idle" : sl->q.cur == BSEQ_IDLE ? "idle" : "still",
                     (double)sl->q.cur_t, pressed && age >= 0.0F ? " (pressed while it loaded: caught up)" : "");
@@ -18335,7 +18743,7 @@ static void seq_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u
     if (sl->q.phase == BSEQ_LOADING) {   // (the still shows; after a costume change mid-select, the last costume's model plays on instead)
         if (!pv->on || !sl->carried) return;
         static u64 s_bridge_logged[MODELS_CSS_SLOTS];
-        if (getenv("SM_CSS_LOADLOG") && s_bridge_logged[port] != key)
+        if (SM_ENV_ONCE("SM_CSS_LOADLOG") && s_bridge_logged[port] != key)
             s_bridge_logged[port] = key, SDL_Log("cssload: live panel game %d kind %d c%d: loading; c%d's model plays on meanwhile (a costume change mid-select)",
                                                  (int)game, (int)kind, (int)costume, (int)pv->costume);
         f32 dt = pv->last_ms > 0.0 ? (f32)((m->clock_ms - pv->last_ms) * 0.06) : 0.0F;
@@ -18786,7 +19194,7 @@ static bool draw_split(Models *m, const FSession *s, const World *prev, f32 alph
 void models_set_hdr(bool on)
 {
     s_ult_hdr = on;
-    s_ult_hdr_fighters = getenv("SM_HDR_FIGHTERS") && atoi(getenv("SM_HDR_FIGHTERS"));
+    s_ult_hdr_fighters = SM_ENV_ONCE("SM_HDR_FIGHTERS") && atoi(SM_ENV_ONCE("SM_HDR_FIGHTERS"));
 }
 
 bool models_match_bloom(const Models *m, const FSession *s)
@@ -19029,7 +19437,7 @@ static void ult_screen_feed(Models *m, const World *w, const World *prev, f32 al
     s32 k = -1;
     for (u32 i = 0; i < se->nsets && i < 16; i++)
         if (se->anim.screen[i] && se->gpu[i]) k = (s32)i;
-    if (k < 0 || !w || getenv("SM_ULT_NOSCREEN")) return;
+    if (k < 0 || !w || SM_ENV_ONCE("SM_ULT_NOSCREEN")) return;
     s32 fi[8], nf = 0;
     for (s32 i = 0; i < w->nentities && nf < 8; i++)
         if (w->entities[i].kind == SM_KIND_FIGHTER) fi[nf++] = i;
@@ -19037,7 +19445,7 @@ static void ult_screen_feed(Models *m, const World *w, const World *prev, f32 al
     static f32 cam[4] = { -1.0F };
     if (cam[0] < 0.0F && cam[3] == 0.0F) {
         cam[0] = 12.0F, cam[1] = 3.0F, cam[2] = 58.0F, cam[3] = 30.0F;   // (framed by eye on the game frame of stage_look_ps2 300)
-        if (getenv("SM_ULT_SCREENCAM")) sscanf(getenv("SM_ULT_SCREENCAM"), "%f,%f,%f,%f", &cam[0], &cam[1], &cam[2], &cam[3]);
+        if (SM_ENV_ONCE("SM_ULT_SCREENCAM")) sscanf(SM_ENV_ONCE("SM_ULT_SCREENCAM"), "%f,%f,%f,%f", &cam[0], &cam[1], &cam[2], &cam[3]);
     }
     const Entity *e = &w->entities[fi[(w->tick / 480u + (u32)nf - 1u) % (u32)nf]];   // (the last fighter first: the game frame of stage_look_ps2 300 shows its CPU)
     const f32 uk = units_k(w, e->game);

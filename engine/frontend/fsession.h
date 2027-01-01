@@ -688,6 +688,11 @@ typedef struct FSession {
     // The kill frames' poses (killframe.h KfStore: presentation, never snapshotted or hashed; made on the first match
     // step, released by fsession_free; kept across fsession_init).
     KfStore *kf;
+    // The snapshot ring's extent (fsession_iface's save and load, netplay's): the most entity slots the World has had in use
+    // over this FSession's life (Sim.entity_hw, the loads' too). The World's slots from here up are all zeros, so a ring slot
+    // (zeroed when made, written only by these saves) holds the same bytes whether they are copied or not. Kept across
+    // fsession_init. Context: never snapshotted or hashed.
+    s32 snap_hw;
     struct ResActor *actor;   // the results screen's winner as a real fighter (resactor.h): context, never snapshotted or hashed
     // The results' LIVE winner (reslive.h): the match's own World runs on into the results (fsession.c results_handoff). rflat: the match's assets with the
     // very long flat floor in place of the stage (built when the handoff needs it, for rflat_src: the match's assets it copies); rlive: the winner box's camera.
@@ -1010,11 +1015,22 @@ size_t fsession_state_size(void);
 size_t fsession_world_bytes(void);   // the World inside a session: its entity table's used size (a copy of it for the pause-exit transition, main.c)
 void fsession_save(const FSession *s, void *buf);
 void fsession_load(FSession *s, const void *buf);
+// The snapshot ring's save and load (fsession_iface, netplay.c): the same bytes as fsession_save and fsession_load, the
+// World's never-used entity slots (all zeros: FSession.snap_hw) left as they are in `buf`. For a buffer only these saves
+// write, zeroed when made (a session's snapshot ring); fsession_save and fsession_load for any other. The save returns the bytes
+// it wrote from buf's start (the rest of fsession_state_size it left as they were).
+size_t fsession_save_ring(FSession *s, void *buf);
+void fsession_load_ring(FSession *s, const void *buf);
+// *dst = s->sim (the Sim's context and its World), the World's never-used entity slots left out: the app's copy of the Sim one tick
+// earlier (main.c App.prev), read only through the World's live entities.
+void fsession_copy_sim(Sim *dst, FSession *s);
 // A stage cycle (MatchDesc.cycle, sm_cycle.h) started on the match in play, its schedule counted from now: a replay of a match folder
 // (its snapshot holds no cycle) given one by --stage-cycle. cyc->stage[0] must be the match's stage, the assets with the cycle's stages
 // built (the descriptor the match loaded with held the cycle). Not synced: changes the state (a replay's checksums differ from then on).
 bool fsession_cycle_start(FSession *s, const MatchCycle *cyc);
 u64 fsession_checksum(const FSession *s);
+// fsession_checksum of the session a snapshot (fsession_save's bytes) was saved from, computed from the snapshot.
+u64 fsession_checksum_state(const void *buf);
 // The commits stamped on a tick (session.h SessionCommit: key, owner, an f32's bits), applied to the match's committed
 // parameters (sm_param.h World.params) in lane order before the tick's step. A commit the checks refuse is ignored; every
 // peer reaches the same verdict, so nothing diverges. Outside a match the table is cleared when the match starts.

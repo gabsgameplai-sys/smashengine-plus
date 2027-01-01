@@ -38,11 +38,11 @@ enum { ULT_WK_TMPL_SHOT = 0x7F00 };
 // Steve's (ult_pickel_obj.c): the minecart and the anvil (WEAPON_KIND_PICKEL_TROLLEY / _FORGE), and the TNT's
 // blast (an engine-own kind: the item's explosion is main's, not modelled as an item here)
 enum {
-    ULT_WK_PICKEL_TROLLEY = 0x231, ULT_WK_PICKEL_FORGE = 0x238, ULT_WK_PICKEL_MELT = 0x241, ULT_WK_PICKEL_FIRE = 0x243,
+    ULT_WK_PICKEL_TROLLEY = 0x231, ULT_WK_PICKEL_STUFF = 0x236, ULT_WK_PICKEL_FORGE = 0x238, ULT_WK_PICKEL_MELT = 0x241, ULT_WK_PICKEL_FIRE = 0x243,
     ULT_WK_PICKEL_BLAST = 0x7F01,
 };
 // FIGHTER_PICKEL_GENERATE_ARTICLE_*
-enum { ULT_PICKEL_ARTICLE_TROLLEY = 2, ULT_PICKEL_ARTICLE_FORGE = 8, ULT_PICKEL_ARTICLE_MELT = 0x11, ULT_PICKEL_ARTICLE_FIRE = 0x13 };
+enum { ULT_PICKEL_ARTICLE_TROLLEY = 2, ULT_PICKEL_ARTICLE_STUFF = 6, ULT_PICKEL_ARTICLE_FORGE = 8, ULT_PICKEL_ARTICLE_MELT = 0x11, ULT_PICKEL_ARTICLE_FIRE = 0x13 };
 // Steve's piston (WEAPON_KIND_PICKEL_PUSHOBJECT 0x23E, FIGHTER_PICKEL_GENERATE_ARTICLE_PUSHOBJECT 0xE): the forward and up throws' piston, a scripted weapon on his place whose own
 // game script (pickel_pushobject game_throwf / game_throwhi) holds the box that hits the fighter he throws (ult_article_scripted.inc; claim ult.pickel.piston)
 enum { ULT_WK_PICKEL_PUSHOBJECT = 0x23E, ULT_PICKEL_ARTICLE_PUSHOBJECT = 0xE };
@@ -223,6 +223,7 @@ typedef struct UltArticle {
     f32 speed[2];             // its energy's speed (KineticModule::get_sum_speed)
     f32 power_mul;            // AttackModule's power multiplier (a reflect's attack_mul)
     f32 speed_mul;            // the speed multiplier reflects applied
+    f32 react_mul;            // AttackModule::set_reaction_mul_3rd: the knockback its hits give x this (0 = none; Shadow Flare's last ball, claim ult.edge.flare2-last-power)
     u64 hb_attr[SM_HITBOXES]; // each hitbox's collision attr (hash40)
     u8 rec_new[SM_HITBOXES];  // victims (bit per entity < 8) each hitbox recorded this frame
     u8 visible;               // VisibilityModule (STAY hides it)
@@ -327,6 +328,9 @@ void ult_krool_crown_articles_end(World *w, const Entity *owner);
 // MotionModule, LinkModule ... on the article) and calls these for what the game's C++ does around the lua: the model (ult_ft_wario_art.inc for the bike) answers them.
 // The weapon's agent: its fighter's module and its agent name (the UltWeaponDef's fighter and agent); false for a weapon that is not on the interpreter.
 bool ult_article_agent(World *w, const Entity *art, const char **module, const char **agent);
+// The weapon agents a fighter's module has (every weapon def of that fighter with a lua agent, each once), up to max into out;
+// returns how many. For loading them ahead of the match (ult_lua_prewarm).
+u32 ult_article_fighter_agents(const char *fighter, const char **out, u32 max);
 const char *ult_article_kind_agent(s32 kind);   // a weapon kind's agent name, NULL when it has no def
 bool ult_prp_tether_joint(s32 kind, u64 *joint);   // a tether rope prop (ult_article_props.inc PRP_TETHER) and the owner's joint it leaves from
 // Work variables of a weapon agent (a flag 0 / 1, an int, a float's bits): unwritten ids read 0.

@@ -1,0 +1,11 @@
+# Corrin's Dragon Fang Shot charged part way (B 393 .. 426) from her spawn point with Fox far away (S4-CORRIN3): the part-charged ball's
+# item row (speed, life count, box radius) between the tapped one (gfx_kamui_n_far) and the full one (gfx_kamui_n_far_hold), against the
+# blend of her vl group 16's columns (claim sm4sh.kamui.shot-charge).
+#   probes/cemu/run_probe.py --fxlog auto tests/sm4sh/sp_kamui_n_far_c3.txt out.jsonl --ticks 560
+fighters kamui fox
+stage end
+items off
+dummy 1
+
+393 0 B 0 0
+426 0 - 0 0

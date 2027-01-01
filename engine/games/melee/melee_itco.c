@@ -190,6 +190,8 @@ static void air_land(World *w, Entity *it, void (*landed)(World *, Entity *))
     else if (rest) landed(w, it);
 }
 
+void melee_itco_air_land(World *w, Entity *it, void (*landed)(World *, Entity *)) { air_land(w, it, landed); }
+
 // ref: itgroundcoll.c:it_8026D62C — on the floor it rides it; off its end it is airborne and `off` runs
 static void ground_ride(World *w, Entity *it, void (*off)(World *, Entity *))
 {

@@ -203,9 +203,48 @@ static void test_melee(const char *iso)
     vfx_free(&v);
 }
 
+// The match's pause (vfx_hold): the display clock passes held ticks without stepping the adapters, a frame spanning a pause's edge
+// steps only its unheld ticks, and a late spawn's age leaves the held ticks out.
+static void test_hold(void)
+{
+    Vfx v;
+    vfx_init(&v);
+    Rec r;
+    memset(&r, 0, sizeof r);
+    VfxGame g;
+    memset(&g, 0, sizeof g);
+    g.self = &r, g.want = r_want, g.same = r_same, g.spawn = r_spawn, g.cancel = r_cancel, g.final = r_final, g.step = r_step;
+    vfx_set_game(&v, SM_GAME_MELEE, &g);
+    for (u64 t = 0; t < 30; t++) {   // ticks 10..19 paused, one frame a tick
+        SimEvent e[1];
+        u32 n = 0;
+        if (t == 5) e[n++] = ev(5, 0, 0, 100, 1);
+        tick(&v, t, e, n);
+        vfx_hold(&v, t, t >= 10 && t < 20);
+        vfx_frame(&v, t + 1, 0, NULL);
+    }
+    CHECK(r.steps == 20);
+    CHECK(v.held == 10);
+    CHECK(vfx_held(&v, 15) && !vfx_held(&v, 9) && !vfx_held(&v, 20));
+    for (u64 t = 30; t < 36; t++) tick(&v, t, NULL, 0), vfx_hold(&v, t, t >= 32 && t < 34);
+    vfx_frame(&v, 36, 0, NULL);   // one frame over ticks 30..35, two of them paused
+    CHECK(r.steps == 24);
+    vfx_loaded(&v, 31);   // a rollback finds an effect on tick 31: shown since over 32..35, two of them held
+    for (u64 t = 31; t < 36; t++) {
+        SimEvent e[1];
+        u32 n = 0;
+        if (t == 31) e[n++] = ev(31, 0, 0, 200, 1);
+        tick(&v, t, e, n);
+    }
+    CHECK(r.spawns == 2);
+    CHECK(r.last_age == 3);   // (ticks 31..35 shown, 32 and 33 held)
+    vfx_free(&v);
+}
+
 int main(int argc, char **argv)
 {
     test_queue();
+    test_hold();
     const char *iso = argc > 1 ? argv[1] : getenv("MELEE_ISO");
     if (!iso) iso = SM_IMAGE_MELEE();
     test_melee(iso);

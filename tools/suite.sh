@@ -53,6 +53,10 @@ MELEE_ISO=${MELEE_ISO:-${SM_GAMEDATA_DIR:-}/melee_usa.iso}
 BRAWL_ISO=${BRAWL_ISO:-${SM_CACHE_DIR:-}/brawl_extract}
 TRACEDIFF=${TRACEDIFF:-$ROOT/tools/tracediff.py}   # (TRACEDIFF=other.py compares with another version)
 PASS=0; FAIL=0; MISS=0; SIMFAIL=0
+# The machine's job pool (tools/jobslot/smslot.c): each sim run and each tracediff takes one of its slots, shared with every
+# other worktree's suites and ctests, so concurrent runs queue for the cores. SUITE_NOSLOTS=1 (or SM_JOBSLOTS=0) runs without it.
+SLOT=()
+[ -x "$BUILD/smslot" ] && [ -z "${SUITE_NOSLOTS:-}" ] && SLOT=("$BUILD/smslot")
 
 # Olimar's scenarios (sp_olimar_*, hits_pikmin_*, land_pikmin_*): the Pikmin's follow states (0..13: idle, run, jump, land, the queue) and the places they stand in are not
 # compared (divergence brawl.pikmin.jostle), nor their attack states' places, hit lag or hitbox depth; everything else is: the fighters, the events, the Pikmin's action
@@ -136,10 +140,10 @@ run_one() {
     local g=$1 n=$2 tr=$3 mode=$4 rf=$5; shift 5
     local tag=$n; [ -n "$mode" ] && tag=$n.$mode
     local o=$OUT/$g/$tag
-    "$@" --trace "$tr" --out "$o.jsonl" ${EXTRA[@]+"${EXTRA[@]}"} > "$o.log" 2>&1
+    ${SLOT[@]+"${SLOT[@]}"} "$@" --trace "$tr" --out "$o.jsonl" ${EXTRA[@]+"${EXTRA[@]}"} > "$o.log" 2>&1
     local rc=$?
     local res ok line sf=0
-    res=$(python3 "$TRACEDIFF" --game "${g%%-*}" --strict --max 100000 ${DIFFX[@]+"${DIFFX[@]}"} "$tr" "$o.jsonl" 2>&1)
+    res=$(${SLOT[@]+"${SLOT[@]}"} python3 "$TRACEDIFF" --game "${g%%-*}" --strict --max 100000 ${DIFFX[@]+"${DIFFX[@]}"} "$tr" "$o.jsonl" 2>&1)
     ok=$?
     [ -n "${SUITE_DIFFS:-}" ] && echo "$res" > "$o.diff"   # (SUITE_DIFFS=1: keep each run's tracediff report next to its trace)
     [ -n "${SUITE_DIFFS:-}" ] && printf '%s\n' "$tr" ${DIFFX[@]+"${DIFFX[@]}"} > "$o.diffx"   # (and the expected trace + the window options, one per line: tools/ult/ultdiff --open reruns without the windows)
@@ -148,7 +152,16 @@ run_one() {
     if [ $ok -eq 0 ]; then echo "PASS $sf $g $tag: PASS $line" > "$rf"; else echo "FAIL $sf $g $tag: FAIL $line" > "$rf"; fi
     [ -n "${SUITE_DROP_PASS:-}" ] && [ $ok -eq 0 ] && rm -f "$o.jsonl"   # (SUITE_DROP_PASS=1: a passing run's sim trace is deleted at once; the whole Ultimate suite's traces fill several GB)
 }
-run() {
+# run GAME NAME TRACE MODE SIM-ARGS...: the game's sections only list the runs (with the DIFFX of each); they are started
+# once the whole list is known, after its fingerprint was looked up in the pass cache (below).
+PLAN=()
+run() {   # (printf -v, not $(...): listing Ultimate's runs forked ~7000 times, 40 s on a loaded machine)
+    local dx="" args
+    [ ${#DIFFX[@]} -gt 0 ] && printf -v dx '%q ' "${DIFFX[@]}"
+    printf -v args '%q ' "$@"
+    PLAN+=("$args"$'\t'"$dx")
+}
+run_now() {
     local g=$1 n=$2 tr=$3 mode=$4; shift 4
     local tag=$n; [ -n "$mode" ] && tag=$n.$mode
     [ -n "${SUITE_ONLY:-}" ] && ! [[ $n =~ $SUITE_ONLY ]] && return   # (SUITE_ONLY for every game, also those whose loop reads SUITE_FILTER)
@@ -163,26 +176,61 @@ run() {
 summary() {
     wait
     local f kind sf rest
-    for f in "$RES"/*; do
+    : > "$RES/lines"
+    for f in "$RES"/[0-9]*; do
         [ -f "$f" ] || continue
         read -r kind sf rest < "$f"
-        echo "$rest"
+        echo "$rest" | tee -a "$RES/lines"
         case $kind in PASS) PASS=$((PASS + 1)) ;; FAIL) FAIL=$((FAIL + 1)) ;; MISS) MISS=$((MISS + 1)) ;; esac
         SIMFAIL=$((SIMFAIL + sf))
         rm -f "$f"
     done
-    echo "== $1: $PASS pass, $FAIL fail, $MISS missing, $SIMFAIL sim errors"; PASS=0; FAIL=0; MISS=0; SIMFAIL=0; SEQ=0
+    echo "== $1: $PASS pass, $FAIL fail, $MISS missing, $SIMFAIL sim errors" | tee -a "$RES/lines"
+    LAST_BAD=$((FAIL + SIMFAIL)); PASS=0; FAIL=0; MISS=0; SIMFAIL=0; SEQ=0
+}
+
+# The pass cache (tools/suitecache.py): a game whose fingerprint (its sim programs' code, the listed runs with their
+# options, the scenario files, the traces, tracediff, the game data and the environment the sims read) already passed
+# on this machine is reported from that pass instead of run again: its lines are printed as they were, and a "cached"
+# line says when and where it passed. Only whole-game runs use it: SUITE_ONLY, SUITE_PLAIN, SUITE_DIFFS, SM_PARAM_CENSUS or
+# harness options after `--` run everything as before, and so does SUITE_NOCACHE=1 (also what to set when the sims'
+# own traces in OUT are wanted: a cached game writes none). The cache lives under $SM_CACHE_DIR/suitecache.
+cache_on() {
+    [ -z "${SUITE_NOCACHE:-}${SUITE_ONLY:-}${SUITE_PLAIN:-}${SUITE_DIFFS:-}${SM_PARAM_CENSUS:-}" ] && [ ${#EXTRA[@]} -eq 0 ] &&
+        [ -n "${SM_CACHE_DIR:-}" ] && [ -f "$ROOT/tools/suitecache.py" ] && [ ${#PLAN[@]} -gt 0 ]
+}
+# play GAME: the listed runs of GAME, or their cached pass.
+play() {
+    local g=$1 key="" rec
+    if cache_on; then
+        printf '%s\n' ${PLAN[@]+"${PLAN[@]}"} > "$RES/plan"
+        if python3 "$ROOT/tools/suitecache.py" lookup --game "$g" --root "$ROOT" --build "$BUILD" --traces "$TR" \
+               --tracediff "$TRACEDIFF" --suite "$ROOT/tools/suite.sh" --plan "$RES/plan" --key-out "$RES/key"; then
+            PLAN=(); return
+        fi
+        key=$(cat "$RES/key" 2>/dev/null)
+    fi
+    for rec in ${PLAN[@]+"${PLAN[@]}"}; do
+        eval "DIFFX=(${rec#*$'\t'})"
+        eval "run_now ${rec%%$'\t'*}"
+    done
+    DIFFX=(); PLAN=()
+    summary "$g"
+    if [ -n "$key" ] && [ "$LAST_BAD" -eq 0 ]; then
+        python3 "$ROOT/tools/suitecache.py" record --game "$g" --key "$RES/key" --root "$ROOT" --lines "$RES/lines" || true
+    fi
 }
 
 RES=$(mktemp -d "${TMPDIR:-/tmp}/suite_res.XXXXXX")
 trap 'rm -rf "$RES"' EXIT
 for g in "${GAMES[@]}"; do
     mkdir -p "$OUT/$g"
+    PLAN=()
     case $g in
     ssb64)
         S=("$BUILD/ssb64sim" --rom "$ROM")
         for f in "$ROOT"/tests/ssb64/hits_*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             # the ceiling bounce: on the hit tick the probe prints Fox's tail hurtbox (joint 20) from the game's cached joint
             # matrix, 1.6 off ours in the Wait loop (the matrix-cache artifact of divergence ssb64.specials.ness-yoshi)
             case $n in hits_ceilbounce) DIFFX=(--ignore-ticks 'hurtboxes.*:557-557') ;; *) DIFFX=() ;; esac
@@ -190,7 +238,7 @@ for g in "${GAMES[@]}"; do
             run ssb64 "$n" "$TR/hits/$n.exp.jsonl" fed "${S[@]}" --inputs "$f" --feed hits
         done
         for f in "$ROOT"/tests/ssb64/ledge_*.txt "$ROOT"/tests/ssb64/rebirth_*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             # the screen KO: the game moves the fighter in front of its camera's eye, which the sim has no part of (the
             # renderer draws it there): the position over DeadUpFall's flight is the camera's, and so is the stop at the blast zone's
             # bottom that the moved fighter reaches at 706 (divergence ssb64.dead.screen-ko-place)
@@ -200,13 +248,13 @@ for g in "${GAMES[@]}"; do
         run ssb64 samus_roll "$TR/ssb64_extra/samus_roll.exp.jsonl" "" "${S[@]}" --inputs "$ROOT/tests/ssb64/samus_roll.txt"
         for f in "$ROOT"/tests/ssb64/proj_*.txt; do
             [ -f "$f" ] || continue
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             run ssb64 "$n" "$TR/ssb64/projectiles/$n.exp.jsonl" "" "${S[@]}" --inputs "$f"
             run ssb64 "$n" "$TR/ssb64/projectiles/$n.exp.jsonl" fed "${S[@]}" --inputs "$f" --feed hits
         done
         for f in "$ROOT"/tests/ssb64/specials_*.txt; do
             [ -f "$f" ] || continue
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             # Yoshi's egg lay: one tick of the hurtbox positions (the probe prints them from the game's cached joint matrices)
             # differs: divergence ssb64.specials.ness-yoshi
             # Yoshi's egg shield is a shield in ours, intangible / invincible hurtboxes in the game: divergence
@@ -221,7 +269,7 @@ for g in "${GAMES[@]}"; do
         # at 1282 is in ours only (the probe doesn't hook ftMainUpdateAttackStatItem; divergence ssb64.item.probe-item-clank)
         for f in "$ROOT"/tests/ssb64/items_*.txt; do
             [ -f "$f" ] || continue
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             # items_bombhei: Hyrule's tornado (not simulated: divergence ssb64.item.stage-hazards) takes Fox at 2209.
             # items_lgun_empty_drop: Mario's jab meets the dropped gun's hitbox at 1969 (ftMainUpdateAttackStatItem): the probe
             # doesn't log that clank either (ssb64.item.probe-item-clank; the rebound that follows is in both)
@@ -233,7 +281,7 @@ for g in "${GAMES[@]}"; do
         # the match start: the entrances (--entry: the sim begins in the Entry status; the trace is the game's from tick 0)
         for f in "$ROOT"/tests/ssb64/entry_*.txt; do
             [ -f "$f" ] || continue
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             DIFFX=()
             run ssb64 "$n" "$TR/ssb64/entry/$n.exp.jsonl" "" "${S[@]}" --inputs "$f" --entry
         done
@@ -252,7 +300,7 @@ for g in "${GAMES[@]}"; do
     melee)
         S=("$BUILD/meleesim" --iso "$MELEE_ISO")
         for f in "$ROOT"/tests/melee/*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             [ -n "${SUITE_ONLY:-}" ] && ! [[ $n =~ $SUITE_ONLY ]] && continue   # (SUITE_ONLY: an extended regex on the scenario name)
             case $n in
             fox_movement) tr=$TR/melee/fox.exp.jsonl ;;
@@ -359,7 +407,7 @@ for g in "${GAMES[@]}"; do
         # Slippi's UCF 0.84 codes. The SDI ones end at the KO past the top (divergence melee.rebirth.stock-rules); a tilted shield's pose
         # leaves Fox's hurtboxes a few tenths off (divergence melee.guard.tilt-pose).
         for f in "$ROOT"/tests/melee/ucf/*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             case $n in
             ucf_sdi*) DIFFX=(--to-tick 277) ;;
             ucf_shield*) DIFFX=(--ignore 'hurtboxes.*') ;;
@@ -374,7 +422,7 @@ for g in "${GAMES[@]}"; do
     brawl)
         S=("$BUILD/brawlsim" --iso "$BRAWL_ISO")
         for f in "$ROOT"/tests/brawl/*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             [ -n "${SUITE_FILTER:-}" ] && ! [[ $n =~ $SUITE_FILTER ]] && continue   # (SUITE_FILTER: an extended regex on the scenario name)
             case $n in
             fox_movement) tr=$TR/brawl/fox.exp.jsonl ;;
@@ -1028,7 +1076,7 @@ for g in "${GAMES[@]}"; do
         S=("$BUILD/${g}sim")
         [ $g = sm4sh ] && S=("$BUILD/sm4shsim")
         for f in "$ROOT"/tests/$g/*.txt; do
-            n=$(basename "$f" .txt)
+            n=${f##*/}; n=${n%.txt}
             [ $g = sm4sh ] && [ -z "${SUITE_NRM_ALL:-}" ] && case $n in nrm_ness_usmash|nrm_ness_dsmash|nrm_ness_fsmash|nrm_lucas_fsmash|nrm_ness_fsmash_laser|nrm_ness_fsmash_lasers|nrm_lucas_fsmash_laser|nrm_lucas_fsmash_lasers|nrm_murabito_air|nrm_murabito_x_bair|nrm_murabito_x_fsmash|nrm_peach_air|nrm_peach_x_fsmash3|nrm_samus_air|nrm_sheik_air|nrm_duckhunt_dash|nrm_duckhunt_smash|nrm_duckhunt_x_fsmash|nrm_pikmin_air|nrm_pikmin_air2|nrm_pikmin_grab|nrm_pikmin_grab2|nrm_pikmin_x_grab_d|nrm_lucina_dash|nrm_marth_air|nrm_marth_dash|nrm_marth_tilts|nrm_marth_x_fsmash|nrm_peach_dash|nrm_peach_smash|nrm_peach_tilts|nrm_reflet_air|nrm_reflet_dash|nrm_reflet_tilts|nrm_roy_air|nrm_roy_dash|nrm_roy_x_fsmash|nrm_samus_dash|nrm_samus_x_ftilt|nrm_marth_pum1|nrm_marth_pumN|nrm_marth_pumhold|nrm_mario_pum1|nrm_mario_pumN|nrm_mario_pumhold|nrm_fox_pum1|nrm_fox_pumN|nrm_fox_pumhold|nrm_roy_down|nrm_zelda_tilts|nrm_duckhunt_tilts|nrm_koopa_dash|nrm_sheik_dash|nrm_zelda_air|nrm_zelda_dash|nrm_zelda_smash|nrm_pit_air|nrm_pitb_air|nrm_pit_dash|nrm_pitb_dash|nrm_sheik_air2|nrm_pit_x_fair|nrm_pitb_x_fair|nrm_sheik_smash|nrm_pit_smash|nrm_pitb_smash|nrm_kd_d_ga|nrm_kd_d_gdown|nrm_kd_d_gleft|nrm_kd_d_gright|nrm_kd_d_gup|nrm_kd_d_tech1|nrm_kd_d_tech4|nrm_kd_d_tech7|nrm_kd_d_techl|nrm_kd_d_fall_airdodge|nrm_kd_u_ga|nrm_kd_u_gright|nrm_kd_u_gup|nrm_kd_u_tech4|nrm_hold_mario_fox_p50|nrm_hold_mario_fox_p100|nrm_hold_mario_purin_p100|nrm_hold_marth_fox_p100|nrm_hold_mario_fox_mashs|nrm_hold_mario_fox_mashs100|nrm_hold_mario_fox_mashb) ;; nrm_*) [ -n "${SUITE_SPECS:-}" ] || continue ;; esac   # (S4-8: the other normals recordings are specifications, see the nrm_* block below)
             [ -n "${SUITE_ONLY:-}" ] && ! [[ $n =~ $SUITE_ONLY ]] && continue   # (SUITE_ONLY: an extended regex on the scenario name, to run a part of the suite)
             case $n in gfx_*) [ -n "${SUITE_ONLY:-}" ] || continue ;; esac   # (rendering references for tools/sidebyside.py, not simulation tests: only when SUITE_ONLY names them)
@@ -1129,9 +1177,10 @@ for g in "${GAMES[@]}"; do
             case $n in sp_chrom_nrm_air|sp_daisy_nrm_smash|sp_daisy_nrm_air|sp_daisy_nrm_float|sp_daisy_nrm_grab|sp_daisy_nrm_grab2|sp_daisy_nrm_tilts|sp_roy_nrm_air) continue ;; esac   # (recorded specifications, wave 42 / 58b, research/ultimate/status_interpreter.md 58b: the up smash's finishing hits that the sim's hit group swallows, Fox's air hits after the first launch, Daisy's two-hit throws / float apex / down tilt launch sign; divergences ult.sword.usmash-group, ult.sword.air-launch, ult.daisy.throw-kb, ult.peach.float-apex, ult.daisy.dtilt-launch)
             # the ground recordings whose articles the probe did not list (sp_buddy_ground, sp_edge_ground, sp_pacman_ground) are superseded by the _art ones (research/ultimate/status_interpreter.md 18b): the models now list the articles
             case $n in sp_buddy_ground|sp_edge_ground|sp_pacman_ground|sp_elight_ground) continue ;; esac
-            # ULT-STEVE recorded specifications of Steve's block limit (claim ult.pickel.block-limit; SUITE_RECORDED_ALL=1 runs them): the air Create Block's rising speed (x 0.75 in the sim,
-            # the game's unchanged here) and the overlay statuses' ids differ from the first cast, so the records part at once; where the blocks stop is the check (the tower at the row [50, 60], the stair at the column [120, 130])
-            [ $g = ultimate ] && case $n in sp_pickel_steve_blocklimit_top|sp_pickel_steve_blocklimit_side) [ -n "${SUITE_RECORDED_ALL:-}" ] || continue ;; esac
+            # ULT-INKLING recorded specifications (the playtest of 2026-12-31): frames of the game for the Roller's run turn and floor ink and the Super Jump's effects.
+            # sp_inkling_roller_turn: the game's run turns 11 ticks before ours (373 / 384: the run's stick reverse, not found); sp_inkling_superjump_fx: 2 records differ
+            case $n in sp_inkling_roller_turn|sp_inkling_superjump_fx) [ -n "${SUITE_RECORDED_ALL:-}" ] || continue ;; esac
+            # (ULT-STEVE's sp_pickel_steve_blocklimit_top / _side run since ULT-STEVE2 to the N3 ground family, and _bottom / _edges check the box's every edge: their DIFFX below)
             # (sp_edge_owa_fx, PB-E3-SW's recorded specification of Sephiroth's One-Winged Angel, runs since PB-U-OWA: ult_edge_owa.c)
             # wave 31f (research/ultimate/status_interpreter.md 47f): recorded specifications of Mewtwo, Pichu and Falco (the audit of research/ultimate/specials_audit_mewtwo_pichu.md): Disable's bind article and BIND status, Confusion's release
             # pose (the victim's hip), the air Teleport's aim, the air Shadow Ball's charge, the shield re-entry of a laser / jolt on a fighter raising its shield (the shield family is settled: reported, not retuned)
@@ -1171,7 +1220,7 @@ for g in "${GAMES[@]}"; do
             # wave 35h (51h): Olimar's up / down smash and air attack recordings are recorded specifications (the Chain runs since 52e; sp_pikmin_colors is a specification: the Pluck after three Pikmin thrown away comes a record late, ult.pikmin.party-full)
             # the Bayonetta recordings of 48h that stay recorded specifications: Heel Slide's hit (the dash's first brake record, Fox's launch gravity), the dodge-activated Witch Time, Witch Twist's last hit damage,
             # (52f: the held and air Bullet Arts, Witch Twist's hit and the dodge recordings 3 and 4 equal the game now), the jab chain and the smashes (the dash grab / run brake entry, the first smash)
-            case $n in sp_bayonetta_jab|sp_bayonetta_smash) continue ;; esac   # (53f: the dodge-activated Witch Time, sp_bayonetta_wtdodge / _wtdodge2, equals the game now: ult.bayonetta.dodge-bat)
+            case $n in sp_bayonetta_smash) continue ;; esac   # (53f: the dodge-activated Witch Time, sp_bayonetta_wtdodge / _wtdodge2, equals the game now: ult.bayonetta.dodge-bat)
             # the Monado arts by the menu's stick (Shulk): recorded specifications (the stick held up through the menu's end makes a jump in the game; the art's speed and gravity factors)
             case $n in sp_shulk_artu|sp_shulk_artr|sp_shulk_artd|sp_shulk_artl|sp_shulk_artur) continue ;; esac   # (55f: the Jump art ones sp_shulk_artsel_jump / _hsmash / _h2left / _h2upleft run again, windowed to 750; 54f: the Buster arts (hspeed, h2upright, h2right) and the Shield arts equal the game over the 800 ticks; the Jump art ones differ only by the double jump under the art: its launch is 0.0168 above the sim, 3.6728 against 3.6560, from 655)   # (52f: the Jump and Buster arts run equal to the hit at 448 and differ after it: the landing of the blown fighter, 479 / 480)
             # wave 25c (41c): Mario's up smash connects with Donkey Kong a tick before the game's (the hurtbox of his idle pose, 401 against 402): recorded specifications (claim ult.down.donkey-contact)
@@ -1801,20 +1850,28 @@ for g in "${GAMES[@]}"; do
                 sp_duckhunt_*|sp_link_*|sp_toonlink_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230') ;;
                 # PB-S-CORRIN: Corrin's dragon parts (the limb articles, claims sm4sh.kamui.limb-*). The forward smash is whole but for the article's third box, which the
                 # probe's slot count (2) leaves out (sm4sh.kamui.limb-slot-count); the dragon hand's reported place follows its own animation (sm4sh.kamui.dragonhand-place);
-                # the shot's freeze (effect 20) is not modelled (sm4sh.kamui.shot-freeze: the shots are compared to their hit tick, its hitlag out; the ball
-                # by the charge, sm4sh.kamui.shot-charge, S4-CORRIN2); after the counter takes the attack, the attacker's own stop and the hit status's
+                # S4-CORRIN3: the shots are compared whole, the ball's paralysis (claim sm4sh.damage.paralyze) and the bite after it (one box blended by her float
+                # 0x1000009, a frame behind its script: claim sm4sh.kamui.bite-lerp) in; the bite's box stands 2.3 off the game's (the script's IS_FLAG(0x20000004)
+                # branch: divergence sm4sh.kamui.bite-flag); after the counter takes the attack, the attacker's own stop and the hit status's
                 # movement differ (sm4sh.kamui.counter-after: its hit back is checked by tests/sm4sh/smoke/kamui_lw_hit.txt); the side special: below
                 sp_kamui_fsmash) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.hitboxes.count:416-420') ;;
-                sp_kamui_n_tap) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'events.*.hitlag:407-407' --to-tick 407) ;;
-                sp_kamui_n_hold) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:402-436' --ignore-ticks 'events.*.hitlag:438-438' --to-tick 438) ;;
-                sp_kamui_n_half) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:395-416' --ignore-ticks 'events.*.hitlag:417-417' --to-tick 417) ;;
+                sp_kamui_n_tap) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
+                sp_kamui_n_hold) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:402-436' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
+                sp_kamui_n_half) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:395-416' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
+                # S4-CORRIN3: three part charges (B let go at 408, 416, 426 with Fox far): the ball's speed, life count and size between the tapped and
+                # the full ball (claim sm4sh.kamui.shot-charge), compared whole but for the dragonhand's own place (sm4sh.kamui.dragonhand-place) and
+                # box place (sm4sh.kamui.bite-flag) and c3's ball damage, a float step under
+                # the game's (divergence sm4sh.kamui.shot-charge-step)
+                sp_kamui_n_far_c1) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-if 'items.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
+                sp_kamui_n_far_c2) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-if 'items.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
+                sp_kamui_n_far_c3) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-if 'items.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.damage:kind=383' --ignore-ticks 'events.*.damage:471-471' --ignore-ticks 'percent:471-560' --ignore-if 'items.*.hitboxes.*.pos:kind=384' --ignore-if 'items.*.hitboxes.*.pos_prev:kind=384') ;;
                 sp_kamui_lw_hit) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --to-tick 416) ;;
                 sp_kamui_s_attack) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --to-tick 392) ;;
                 # S4P2-MACCORRIN: Dragon Lunge's leap (kinetic type 0x65, claim sm4sh.kamui.lunge-leap), its stab and the air stab, with their systraces. The spear's
                 # reported place follows its own animation and its serial the entrance's waterdragon (sm4sh.kamui.dragonhand-place, entry-waterdragon); the stab's
                 # first box comes a tick off the game's (the air stab's listed a tick late, the leap's stab hitting a tick early): divergence sm4sh.kamui.stab-tick
                 sp_kamui_s_leap) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore 'items.*.id' --ignore 'items.*.pos') ;;
-                sp_kamui_s_stab) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore 'items.*.id' --ignore 'items.*.pos' --to-tick 392) ;;
+                sp_kamui_s_stab) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore 'items.*.id' --to-tick 392) ;;
                 sp_kamui_s_air) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*:396-396') ;;
                 sp_kamui_s_floor) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*:406-406') ;;
                 # R7-S4-CLOUDCORBAYO (the 2026-12-28 playtest's "the side special's stick does not exist"): Dragon Lunge stuck in the floor (stick, its jump off,
@@ -1823,13 +1880,14 @@ for g in "${GAMES[@]}"; do
                 # 2026-12-30 playtest's "the pin freezes only Corrin"), the jump off it is not (divergence sm4sh.kamui.lance-jump); b366 falls a tick sooner
                 # past the blast zone's knife edge (466); the lance's box on its bones 0.03 off as the pose family. S4-CORRIN2: her stand on the lance (claim
                 # sm4sh.kamui.lance-stick-height), the pinning hit's weight-100 knockback (sm4sh.kamui.lance-pin-weight), her air frames through its stop and her
-                # kick's creep through its stop (sm4sh.kamui.lance-kick-stop) are the game's, so the pin and the kick are compared whole; only the lance's own
-                # item row through the kick is left out (it stays at the stick point in the game: divergence sm4sh.kamui.lance-kick-item). The stick / stick_jump
-                # windows below predate that (their traces are the Studio's; not rerun on the mini)
-                sp_kamui_s_stick) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore 'items.*.pos' --ignore-ticks 'items.*.hitboxes.*.pos:391-391') ;;
-                sp_kamui_s_stick_jump) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore 'items.*.pos' --ignore-ticks 'items.*.hitboxes.*.pos:391-391' --to-tick 420) ;;
+                # kick's creep through its stop (sm4sh.kamui.lance-kick-stop) are the game's, so the pin and the kick are compared whole. S4-CORRIN3: the lance's
+                # item row stands at her model's origin (claim sm4sh.kamui.limb-row): it holds at the stick point while she springs off it (420 .. 429, compared);
+                # from her kick's stop on it follows her within 0.4, not to the digit (divergence sm4sh.kamui.lance-kick-item: 430 .. 477 left out). The
+                # stick / stick_jump / stab item places are compared since S4-CORRIN3 (their old windows no longer hid anything)
+                sp_kamui_s_stick) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.hitboxes.*.pos:391-391') ;;
+                sp_kamui_s_stick_jump) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.hitboxes.*.pos:391-391' --to-tick 420) ;;
                 sp_kamui_s_pin) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230') ;;
-                sp_kamui_s_pin_kick) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:420-560') ;;
+                sp_kamui_s_pin_kick) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.pos:430-477') ;;
                 sp_kamui_s_wall_b366) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.hitboxes.*.pos:375-376' --to-tick 465) ;;
                 sp_kamui_s_wall_b368|sp_kamui_s_wall_b370|sp_kamui_s_wall_b372|sp_kamui_s_wall_b374) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230' --ignore-ticks 'items.*.hitboxes.*.pos:384-384') ;;
                 # PB-S-ART2: Dedede's Gordo on its own MSC (sm4sh_msc_sys_art.c, claims sm4sh.gordo.*), compared whole but for its place while held
@@ -2307,6 +2365,9 @@ for g in "${GAMES[@]}"; do
                 sp_mariod_*) DIFFX+=(--ignore-ticks 'items.*:0-230') ;;
                 # PB-W-S4-METERS (claims sm4sh.meter.*): the meters' recordings; hurtbox capsules are the pose family, the entrance weapons of
                 # tick 12 .. 162 sm4sh.entry.weapons-by-fighter
+                # (PT1231, claim sm4sh.air.attack-air-cancel: Cloud's air jump from the forward air's cancel frame. His standing pose's capsule 6 sits 0.015 off from
+                # the entry on (sm4sh.anim.minor-pose); the forward air's sword box 3 (joint 25) stands 5.5 low through 342 .. 349: divergence sm4sh.cloud.fair-sword-box)
+                pt1231_cloud_fair_jump|pt1231_cloud_fair_jump_37[789]) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'hitboxes.*.pos:342-349' --ignore-ticks 'hitboxes.*.pos_prev:342-350') ;;
                 meter_*|aura_lucario_*) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'items.*:0-230')
                     case $n in
                     # (the dash attack's stand-off: the jostle's push a hundredth off and the box a pose's width, as nrm_littlemac_dash; sm4sh.jostle.air-pose)
@@ -2317,10 +2378,10 @@ for g in "${GAMES[@]}"; do
                     meter_littlemac_taken) DIFFX+=(--to-tick 689) ;;
                     # (the Limit Blade Beam's wave, kind 375, since R7-S4-CLOUDCORBAYO (claim sm4sh.cloud.wave): its hold and pull matched; the last hit's
                     # launch of Fox (angle 367, 532) is not: divergence sm4sh.cloud.wave-finish. The Limit's buffs (claim sm4sh.meter.cloud-limit-buffs) in
-                    # meter_cloud_limit_s / _hi / _n_air: the Limit Cross Slash's later strikes a tick early (554, sm4sh.cloud.limit-strike-lag) and the Limit Climhazard's
-                    # air situation from its frame 7 on the floor (564, divergence sm4sh.cloud.climhazard-limit-air) are not made)
+                    # meter_cloud_limit_hi / _n_air: the Limit Climhazard's air situation from its frame 7 on the floor (564, divergence
+                    # sm4sh.cloud.climhazard-limit-air) is not made; meter_cloud_limit_s whole since S4-CLOUD3 (claims sm4sh.cloud.limit-strike-lag,
+                    # sm4sh.hit.stop-one))
                     meter_cloud_limit_n) DIFFX+=(--to-tick 531) ;;
-                    meter_cloud_limit_s) DIFFX+=(--to-tick 553) ;;   # (S4-CLOUD2: the first strike's angle 366 launch is the game's (claim sm4sh.hit.autolink-366); the second strike's box comes a tick early, its script's frame-0 Set_Frame_Duration: divergence sm4sh.cloud.limit-strike-lag)
                     meter_cloud_limit_hi) DIFFX+=(--ignore-player-ticks 0:564-564 --ignore-ticks 'x.sm4sh.air_frames:564-760' --ignore-ticks 'vel.energy0:567-590' --ignore-ticks 'hitboxes.*.pos:567-600') ;;   # (S4-CLOUD: the Limit climb's scale and its fall whole (claim sm4sh.cloud.hi-limit-climb); the take-off a tick later and the creep of its hit's stop, as sp_cloud_hi_rise)
                     # (PB-W-S4-BODYCOL, Shulk's Monado Arts: his forward smash's first box stands 0.01 off on the Monado through its frames, the pose
                     # family: sm4sh.anim.weapon-hitbox)
@@ -2888,14 +2949,29 @@ for g in "${GAMES[@]}"; do
                 escape_ledge_mariod) DIFFX+=(--ignore 'hurtboxes.*') ;;   # (Dr. Mario's rolls, dodges, air dodge and ledge getups: ult.adjust.fall-jump; the last tick of a roll shows the motion energy's 0.032 a tick early; the pose-blend family)
                 sp_pickel_ground) DIFFX+=(--to-tick 534 --ignore 'items.*' --ignore-ticks 'anim_frame:513-534') ;;
                 sp_pickel_mine) DIFFX+=(--to-tick 814) ;;
+                # ULT-STEVE2: Steve's block box (claim ult.pickel.block-limit). _bottom and _edges place him in the air by each edge with one cast inside and one outside
+                # (_bottom ends where a 1.2 of no-reaction damage from below the stage comes in (569); in _edges the blocks he stands on by the box's top and sides wear out a record
+                # early, ult.pickel.block-camera-range: he falls a record before the game's, the fall motion a frame on until the next place). _top and _side, the tower and the stair of ULT-STEVE, run to the N3 ground family
+                # (ult.pickel.n3-ground): _top to the special pressed again at N3_FALL's cancel frame (371), _side to the rising landing's N3_WAIT (360)
+                sp_pickel_steve_blocklimit_bottom) DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92 --to-tick 568) ;;
+                sp_pickel_steve_blocklimit_edges) DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92 --ignore-ticks 'anim_frame:376-380' --ignore-ticks 'ground:376-376' --ignore-ticks 'jumps_used:376-376' --ignore-ticks 'x.ultimate.*:376-376' --ignore-ticks 'vel.gravity:377-380' --ignore-ticks 'vel.sum:377-380' --ignore-ticks 'anim_frame:500-540' --ignore-ticks 'ground:500-500' --ignore-ticks 'jumps_used:500-500' --ignore-ticks 'x.ultimate.*:500-500' --ignore-ticks 'vel.gravity:501-540' --ignore-ticks 'vel.sum:501-540' --ignore-ticks 'anim_frame:660-700' --ignore-ticks 'ground:660-660' --ignore-ticks 'jumps_used:660-660' --ignore-ticks 'x.ultimate.*:660-660' --ignore-ticks 'vel.gravity:661-700' --ignore-ticks 'vel.sum:661-700') ;;
+                sp_pickel_steve_blocklimit_top|sp_pickel_steve_blocklimit_side) case $n in *_top) DIFFX+=(--to-tick 370) ;; *) DIFFX+=(--to-tick 359) ;; esac; DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;
                 sp_pickel_steve_ledge_away) DIFFX+=(--ignore-ticks 'state_frame:401-421' --ignore-ticks 'pos:422-422' --ignore-ticks 'vel.*:423-431' --to-tick 700) ;;   # (ULT-STEVE: let go with the stick away he falls and takes no ledge, the hand port's exit sets CLIFF_NO_CATCH_FRAME; the place's status frame, the catch record's place and the catch's motion speed are the place / catch family's)
                 sp_pickel_down) DIFFX+=(--to-tick 776) ;;   # (the redstone walk and the up special to the wings' last tick: position exact; the wings' velocity record and the glide are open, 48a)
                 # Steve, wave 32 (48a, research/ultimate/specials_audit_steve.md): the audit scenarios run the play route (the hand port with the interpreted mining / cart statuses, no ULT_LUA); the overlay's status ids
                 # (ATTACK_* / N1_* / LW_* are the movement statuses plus an overlay here: ult.pickel.overlay-ids) and the table the probe lists as an item are left out; each window ends before the first open difference
                 sp_pickel_steve_moves_fx) DIFFX+=(--to-tick 343 --ignore state --ignore state_frame --ignore x.ultimate.prev_state --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (PB-U-STEVE: the normals for the effect / sound inventory; the overlay's ids as in _tilts; the jab's sword box rides the partial pose from 344, ult.motion.partial-set)
                 sp_pickel_steve_tilts) DIFFX+=(--to-tick 393 --ignore state --ignore state_frame --ignore x.ultimate.prev_state --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (the jab hits at 394: the event's hitbox / hurtbox names)
+                # PT1231 (claims ult.pickel.stuff-hits, ult.status.start-turn): the up smash's magma block holding Fox for the swing, and the forward smash turned to the stick behind
+                # (the swing's START: its ground kinetic as sp_pickel_steve_smash; the block's hit shows Steve's one-tick stop a record late (hitlag 0 in the game's record of the hit);
+                # Fox turns with the final 14% a stop late (ult.pickel.stuff-hits-display); Steve's swing meets his own crafting table and the game stops him 7, ours not (ult.pickel.table-own-stop))
+                sp_pickel_steve_pt1231_usmash|sp_pickel_steve_pt1231_usmash_di) DIFFX+=(--ignore-ticks 'x.ultimate.kinetic_type:401-406' --ignore-ticks 'x.ultimate.energy_enabled:401-406')
+                    [[ $n == *_usmash ]] && DIFFX+=(--ignore-ticks 'hitlag:420-420' --ignore-ticks 'hitlag:427-427' --ignore-ticks 'hitlag:434-434' --ignore-ticks 'hitlag:447-447' --ignore-ticks 'facing:454-464') ;;
+                sp_pickel_steve_pt1231_fsmash_back) DIFFX+=(--ignore-player-ticks 0:533-640) ;;
+                sp_pickel_steve_pt1231_ledge_fsmash) DIFFX+=(--ignore-ticks 'state_frame:401-401' --ignore-player-ticks 0:422-423 --ignore-player-ticks 0:573-680 --ignore-player-ticks 0:813-920) ;;
                 sp_pickel_steve_smash) DIFFX+=(--to-tick 627 --ignore-ticks 'x.ultimate.kinetic_type:501-507' --ignore-ticks 'x.ultimate.energy_enabled:501-507' --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (the forward smash hits at 403: 12 against 15 damage, ult.pickel.smash-damage)
                 sp_pickel_steve_air) DIFFX+=(--ignore-ticks 'state:373-391' --ignore-ticks 'state:791-796' --ignore-ticks 'state_frame:373-376' --ignore-ticks 'state_frame:391-391' --ignore-ticks 'state_frame:791-792' --ignore-ticks 'anim_frame:373-376' --ignore-ticks 'x.ultimate.prev_state:373-391' --ignore-ticks 'x.ultimate.prev_state:791-812' --ignore-ticks 'x.ultimate.prev_state:926-936' --ignore-ticks 'x.ultimate.energy_enabled:373-373' --ignore-ticks 'x.ultimate.kinetic_type:373-373' --ignore-ticks 'x.ultimate.motion:373-373' --ignore-ticks 'hitboxes.*:376-378' --ignore-ticks 'hitboxes.*:794-796' --ignore-ticks 'vel.ground_movement:939-946' --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (wave 51c: the window was to 372; the swings' overlay ids (ult.pickel.overlay-ids), the neutral air's and up air's sword box a pose off for three records (ult.w51c.steve-swing-pose); wave 52d: the window to 936 is gone (the dair's anvil rises, ult.w52d.anvil-rise); the platform carry shows in the game's ground_movement at 939 .. 946 (the sim's carries by position; 8 differing ticks))
+                sp_shizue_pt1231) DIFFX+=(--ignore state_frame --ignore anim_frame --ignore-ticks 'x.ultimate.motion:290-340' --ignore-ticks 'x.ultimate.motion_end:290-340' --ignore-ticks 'x.ultimate.motion:520-582' --ignore-ticks 'x.ultimate.motion_end:520-582' --ignore-ticks 'x.ultimate.motion:1640-1661' --ignore-ticks 'x.ultimate.motion_end:1640-1661' --ignore-ticks 'pos:374-396' --ignore-ticks 'vel.stop_no_stop:374-396' --ignore-ticks 'x.ultimate.motion_end:374-410' --ignore-ticks 'items.*:576-1900' --ignore-ticks 'events.*:583-1640' --ignore-player-ticks '0:583-1640' --ignore-player-ticks '1:583-1900') ;;   # (PT1231b: the Fishing Rod cast on the ground at Fox 53.55 away, caught past the hook's path at 373 and thrown at 397 as the game (ult.shizue.rod-flight-catch; the pull's places within about 2: the game's victim steps 1.2 the record after the catch); the jump cast's catch is 3 records early (583 / 586, divergence ult.shizue.rod-float-catch-early), so from there only her Lloid Trap from a jump (1661 ..: ult.kinetic.fall-from-uniq) is compared; the places' idle motions are the harness's)
                 sp_shizue_pt1221_rod) DIFFX+=(--to-tick 372 --ignore state_frame --ignore anim_frame --ignore-ticks 'x.ultimate.motion:290-313' --ignore-ticks 'x.ultimate.motion_end:290-313') ;;   # (PT1221: the Fishing Rod cast from a jump over Fox 43 away; the game's float, held taut as she lands, catches him at 387, ours at 373 (ult.shizue.rod-float-catch, divergence ult.shizue.rod-float-catch-early); the places' frames and idle motions are the harness's)
                 sp_pickel_pt1221_grab) DIFFX+=(--ignore state_frame --ignore anim_frame --ignore-player-ticks 0:346-660 --ignore-player-ticks 1:346-660 --ignore-ticks 'events.*:346-660' --ignore-ticks 'x.ultimate.motion:661-760' --ignore-ticks 'x.ultimate.motion_end:661-760' --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (PT1221: the standing grab's box on the line's end, ult.pickel.catch-line-box: the cast to frame 14 and the whole missed cast (661 ..); the catch at 18.6 is a record late here (347 against 346: Fox's body is a little short of the frame-15 box) and the pull's CAPTURE_PULLED_PICKEL / CATCH_WAIT are not ours (ult.pickel.fishingrod); the places' state frames are the harness's; Fox's idle motion after the last place is the wait draw's, ult.rng.wait-motion)
                 sp_pickel_steve_grab_d|sp_pickel_steve_grab_f) DIFFX+=(--to-tick 402 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (the grab: Fox's place 404)
@@ -2918,7 +2994,7 @@ for g in "${GAMES[@]}"; do
                 sp_pickel_w41e_blk_a|sp_pickel_w41e_blk_b|sp_pickel_w41e_blk_c) DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (wave 44c: the far blocks, the same state-id and item windows as sp_pickel_steve_block_mined; the block is not in the sim trace: ult.pickel.overlay-ids)
                 sp_pickel_steve_blockhold|sp_pickel_steve_blockhold_760|sp_pickel_steve_blockhold_800|sp_pickel_steve_blockedge) case $n in sp_pickel_steve_blockhold) DIFFX+=(--to-tick 941) ;; sp_pickel_steve_blockedge) DIFFX+=(--to-tick 764) ;; esac; DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (53c: blockhold to the block's end in the sim (794; the game's lasts to 858 while the special is held, ult.pickel.block-hold); blockedge to 694: Steve's dash stops at the stage's edge in the game, not in the sim (ult.pickel.dash-edge-stop, open); to 764 since PB-W-U-STEVE: its off-stage block (x 105) goes a record early, ult.pickel.block-camera-range)
                 sp_pickel_w45b_blockfox_r352|sp_pickel_w45b_blockfox_r366|sp_pickel_w45b_blockfox_r374|sp_pickel_w45b_blockledge) case $n in sp_pickel_w45b_blockfox_r352) DIFFX+=(--to-tick 425) ;; sp_pickel_w45b_blockfox_r366) DIFFX+=(--to-tick 427) ;; sp_pickel_w45b_blockfox_r374) DIFFX+=(--to-tick 414) ;; sp_pickel_w45b_blockledge) DIFFX+=(--to-tick 408) ;; esac; DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (61b: Create Block next to a ledge and near Fox, recorded specifications: windows set by the first open tick of each, status_interpreter.md 61b)
-                sp_pickel_pt1221_tower) DIFFX+=(--to-tick 556 --ignore x.ultimate.energy_enabled --ignore x.ultimate.motion_end --ignore x.ultimate.situation --ignore anim_rate --ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --ignore anim_frame --ignore x.ultimate.motion --ignore jumps_used --ignore-ticks pos:312-472 --ignore-ticks 'vel.*:312-472' --ignore-ticks ground:312-472 --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (PT1221: the tower of the playtest of 2026-12-21: the game's N3 family is the hand port's SPECIAL_N and its overlay (ult.pickel.overlay-ids), the rise differs in its frames (ult.pickel.tower-rise); compared is that the tower is as high (40) and Steve walks off it where the game's does; from 557 the second tower is one block lower in ours: a B pressed in the building fall makes a block in ours, not in the game's, so the limit takes an older one, ult.pickel.tower-extra-block)
+                sp_pickel_pt1221_tower) DIFFX+=(--to-tick 351 --ignore x.ultimate.energy_enabled --ignore x.ultimate.motion_end --ignore x.ultimate.situation --ignore anim_rate --ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --ignore anim_frame --ignore x.ultimate.motion --ignore jumps_used --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (PT1221: the tower of the playtest of 2026-12-21: the game's N3 family is the hand port's SPECIAL_N and its overlay (ult.pickel.overlay-ids); since ULT-STEVE2 the places, speeds and blocks are the game's to 351 (the N3 jump's x 0.8, no x 0.75 after it, no special before the swing's cancel frame); from 347 the game's cast with no block ends in FALL as the special is let go and lands taking the buffered jump, ours stays in the cast and the tower is a block lower, ult.pickel.tower-extra-block)
                 sp_pickel_steve_block_life) DIFFX+=(--to-tick 793 --ignore state --ignore state_frame --ignore x.ultimate.prev_state --ignore x.ultimate.kinetic_type --drop-item-kind 430 --drop-item-kind 560 --drop-item-kind 573 --drop-item-kind 431 --drop-item-kind 561 --drop-item-kind 562 --drop-item-kind 559 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (wave 35g: Create Block with materials; the block is a piece here, the item 430 is dropped)
                 sp_pickel_steve_craft_mined) DIFFX+=(--to-tick 782 --ignore state --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (a 300-tick dig, then the craft 681 .. 737 equals the game; 783: a swing's hitbox bone)
                 sp_pickel_steve_tntone_*) case $n in sp_pickel_steve_tntone_ftilt) DIFFX+=(--to-tick 423 --ignore-ticks 'x.ultimate.motion:421-421' --ignore-ticks 'x.ultimate.motion_end:421-421') ;; sp_pickel_steve_tntone_utilt|sp_pickel_steve_tntone_dsmash) DIFFX+=(--to-tick 427) ;; sp_pickel_steve_tntone_usmash) DIFFX+=(--to-tick 440 --ignore-ticks 'x.ultimate.kinetic_type:421-430' --ignore-ticks 'x.ultimate.energy_enabled:421-430') ;; sp_pickel_steve_tntone_nair) DIFFX+=(--ignore-ticks 'hitboxes.*.pos:436-438' --ignore-ticks 'hitboxes.*.pos_prev:436-438' --ignore-ticks 'x.ultimate.motion:451-453' --ignore-ticks 'events.*:472-472' --drop-item-kind 32513) ;; sp_pickel_steve_tntone_fair) DIFFX+=(--ignore-ticks 'x.ultimate.motion:457-485' --ignore-ticks 'x.ultimate.motion_end:457-485' --ignore-ticks 'hitboxes.*.pos:440-444' --ignore-ticks 'hitboxes.*.pos_prev:440-444' --ignore-ticks 'anim_rate:457-485' --ignore-ticks 'anim_frame:457-485' --ignore-ticks 'events.*:472-472' --drop-item-kind 32513) ;; sp_pickel_steve_tntone_uair) DIFFX+=(--ignore-ticks 'x.ultimate.motion:447-453' --ignore-ticks 'events.*:472-472' --drop-item-kind 32513) ;; sp_pickel_steve_tntone_smash) DIFFX+=(--to-tick 430) ;; esac; DIFFX+=(--ignore state --ignore state_frame --ignore x.ultimate.prev_state --drop-item-kind 431 --drop-item-kind 563 --drop-item-kind 568 --drop-item-kind 579 --drop-item-kind 565 --drop-item-kind 572 --drop-item-kind 575 --drop-item-kind 92) ;;   # (54c: one strike at the TNT each; the TNT item itself is a piece here, so its flight shows in Steve's hit stop only)
@@ -3096,6 +3172,16 @@ for g in "${GAMES[@]}"; do
                 # PB-OPEN-F: the tilt's second / third swing (ComboModule::is_enable_combo_input, claim ult.lua.combo-input): each swing starts on the game's tick, give or take one
                 # (divergence ult.attack.combo-swing-tick: the script's FT_MOTION_RATE after a wait takes effect a tick early, Bayonetta's Bullet Arts stop at frame 27); the tick-off stretches are left out
                 sp_bayonetta_ftilt_combo) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 333) ;;
+                # ULT-BAYO (claims ult.bayonetta.bullet-arts, -hold): Bullet Arts on the jab chain, the tilts, the smashes and the forward / back airs and dash attack. Left out: the second jab's
+                # advance after the A at 360 (11.0 against 11.429 at 362, 361's boxes a tick late: divergence ult.attack.combo-swing-tick); the down tilt's first boxes one tick short (628)
+                # and the forward smash's frame after the charge (872 ..), both older than Bullet Arts; the down tilt's L_ARM shot on boxes 4 / 5 (its script's ids 8 / 9, beyond the
+                # engine's 8: 640 .. 678) and the dash attack out of the run (832 ..: 10 % where ours is 8 %, its slide 0.8 x ours, so she stands 5 units farther on after it: divergence ult.bayonetta.dash-attack-run)
+                sp_bayonetta_jab) DIFFX+=(--ignore 'hurtboxes.*' --ignore-player-ticks 0:361-363) ;;
+                sp_bayonetta_bat_ground) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'hitboxes.*:628-628' --ignore-ticks 'hitboxes.*:640-678' --ignore-player-ticks 0:872-940) ;;
+                sp_bayonetta_bat_air) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'hitboxes.*:832-849' --ignore-ticks 'hitboxes.*.pos:850-880' --ignore-ticks 'hitboxes.*.pos_prev:850-880' --ignore-ticks 'vel.*:832-903' --ignore-ticks 'pos:832-1000') ;;
+                # ULT-BAYO: the air side special backward (turned), out of Witch Twist and again; the landing out of Witch Twist -> After Burner Kick lags 22 frames in the game where ours
+                # lags 18 (450 .., 750 .., and WAIT's frame count after it: divergence ult.bayonetta.twist-abk-landing), and Witch Twist's first rise readouts (361, 661)
+                sp_bayonetta_pt_sideb) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'vel.*:361-361' --ignore-ticks 'vel.*:661-661' --ignore-player-ticks 0:450-500 --ignore-player-ticks 1:450-500 --ignore-player-ticks 0:750-840 --ignore-player-ticks 1:750-800) ;;
                 sp_brave_ftilt_combo) DIFFX+=(--ignore-player-ticks 0:677-760) ;;
                 sp_metaknight_ftilt_combo) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'hitboxes.*:506-506' --ignore-player-ticks 0:367-500 --ignore-player-ticks 0:521-760) ;;
                 sp_packun_ftilt_combo) DIFFX+=(--ignore-player-ticks 0:363-500 --ignore-player-ticks 0:521-760) ;;
@@ -3145,6 +3231,16 @@ for g in "${GAMES[@]}"; do
                 sp_simon_hit|sp_richter_hit|sp_simon_air|sp_richter_air|sp_simon_water|sp_richter_water|sp_simon_airhit_u|sp_richter_airhit_u) DIFFX+=(--drop-item-kind 92 --ignore-ticks 'hitstun:384-420' --ignore-if 'items.*.pos:state=0'); [[ $n == sp_simon_* ]] && DIFFX+=(--drop-item-kind 429)
                     # (wave 34c: the holy water is modelled (ult.simon.holywater-*); its held place, the joint's xy plus an animated offset, is left out (ult.simon.holywater-hand); the air Uppercut's first Trans step is a one-tick step, ult.simon.uppercut-trans-start)
                     case $n in *_water) DIFFX+=(--ignore-if 'items.*.pos:state=2' --ignore 'events.*.hitlag_attacker' --ignore-ticks 'items.*.hitboxes.*.pos_prev:390-390') ;; *_air) DIFFX+=(--ignore-if 'items.*.pos:state=2' --ignore 'events.*.hitlag_attacker' --ignore-ticks 'items.*.hitboxes.*.pos_prev:784-784' --ignore-ticks 'hitboxes.*:995-1007' --ignore-ticks 'vel.jostle:1122-1128' --ignore-ticks 'vel.*:994-994' --ignore-ticks 'events.*:397-397' --ignore-ticks 'events.*:595-595') ;; esac ;;   # (Simon's trace lists a stray whip item, kind 429)
+                # ULT-WHIP (claims ult.simon.whip-hold-article, ult.simon.whip-hold-box; divergence ult.simon.whip-hold-rope): the held jab's whip swung by the stick. The whip is the sim's
+                # fitted rope (its item rows left out): its first hit on Fox comes at 425 as the game's but with another box, and the later ones differ, so Fox and the events from 425 are left out; the fighters' WAIT frame count after
+                # the script's place (301 .. 344) is one ahead; Simon's body in the hold leans with the stick in the game (the second motion layer at the stick's angle, not modelled)
+                sp_simon_jabhold|sp_richter_jabhold) DIFFX+=(--drop-item-kind 429 --drop-item-kind 446 --drop-item-kind 92 --ignore-ticks 'state_frame:301-344' --ignore-ticks 'hurtboxes.*:366-760' --ignore-player-ticks 1:425-859 --ignore-ticks 'events.*:425-859') ;;
+                # PT1231 (claim ult.simon.article-caps): the Axe, the Cross and the Holy Water pressed every 30 ticks: two axes out at once, one cross (the blank side special while one is
+                # out), one bottle. The held places as sp_simon_art; the cross's hit on Fox names the other of its two capsules (571: the knife edge of ult.hit.hurtbox-pick); the bottle's
+                # first thrown box and the pillar's sink step as sp_simon_water / _art (ult.simon.holywater, ult.simon.holywater-sink-step)
+                sp_simon_pt1231_*) DIFFX+=(--drop-item-kind 429 --drop-item-kind 92 --ignore-if 'items.*.pos:state=0' --ignore-if 'items.*.pos:state=2')
+                    case $n in *_cross) DIFFX+=(--ignore-ticks 'events.*.hitbox:571-571') ;;
+                        *_water) for t0 in 358 478 598; do DIFFX+=(--ignore-ticks "items.*.hitboxes.*.pos_prev:$t0-$t0" --ignore-ticks "items.*.ground:$((t0 + 23))-$((t0 + 24))" --ignore-ticks "items.*.pos:$((t0 + 24))-$((t0 + 24))"); done ;; esac ;;
                 sp_simon_cross|sp_richter_cross) DIFFX+=(--ignore-if 'items.*.pos:state=0' --ignore-player-ticks 1:391-447 --ignore-ticks 'events.*.hurtbox:391-391' --ignore-ticks 'events.*.hitlag_attacker:391-391' --ignore-ticks 'events.*.hitlag_attacker:455-455'); [[ $n == sp_simon_* ]] && DIFFX+=(--drop-item-kind 429) ;;
                 sp_simon_uphit|sp_richter_uphit) DIFFX+=(--ignore-ticks 'vel.motion:375-375' --ignore-ticks 'vel.sum:375-375' --ignore-ticks 'hitstun:420-451'); [[ $n == sp_simon_* ]] && DIFFX+=(--drop-item-kind 429) ;;   # (the dash's motion energy shows in the first record of the Uppercut; hitstun one float step off)
                 sp_packun_ptooie) DIFFX+=(--ignore-ticks 'vel.motion:394-437' --ignore-ticks 'vel.jostle:412-9999' --ignore-ticks 'pos:412-9999') ;;   # (38d: the jostle box of the plant's end pose, ult.packun.jostle-blend)
@@ -3207,6 +3303,9 @@ for g in "${GAMES[@]}"; do
                     DIFFX+=(--ignore 'hurtboxes.*' "${PT_PLACE[@]}" --ignore-player-ticks 1:300-2000 --ignore-if 'items.*.pos:state=2' --ignore-if 'items.*.facing:state=2' --ignore-if 'items.*.anim_frame:state=2')
                     case $n in
                     # the C-stick's air throw (claim ult.item.air-throw-cstick): the thrown Vegetable leaves 0.4 lower (divergence ult.item.air-throw-place) and its hit on the dummy comes a tick early
+                    # (the air dodge out of Ness's / Lucas's air jump keeps its rise as the game's does; its intangibility ends 2 .. 3 ticks after the game's, divergence
+                    # ult.escape-air.xlu-end-ness-lucas)
+                    pt_djdodge_ness|pt_djdodge_lucas) DIFFX+=(--ignore-ticks 'body.*:405-420') ;;
                     pt_peach_item_cs) DIFFX+=(--ignore-ticks 'items.*:438-520' --ignore-ticks 'events.*:438-520' --ignore-ticks 'events.count:438-520') ;;
                     # Z's drop (claim ult.item.zdrop): it falls from the hand's place, which is the held Vegetable's (2.8 off: sp_peach_veg's hold place); its speeds are compared
                     # Thunder entered rising keeps the jump's speed (claim ult.pikachu.thunder-air-fall); the bolt's strike on the moving caster comes 1 .. 2 ticks early (divergence
@@ -3267,7 +3366,7 @@ for g in "${GAMES[@]}"; do
                 sp_robot_art) DIFFX+=(--ignore-ticks 'items.*:621-716' --ignore-ticks 'hitboxes.*.pos:365-367' --ignore-ticks 'hitboxes.*.pos_prev:365-367') ;;   # (R.O.B.'s beam equals the game (ult.robot.beam-*); his head hitbox of the shot rides the neck joint's turn, which is not simulated (0.6 off in y); the side special differs from 493)
                 sp_koopajr_art|sp_koopajr_away) DIFFX+=(--drop-item-kind 304 --to-tick 620) ;;
                 sp_krool_art|sp_krool_away|sp_krool_art2|sp_krool_away2) [[ $n != *2 ]] && DIFFX+=(--drop-item-kind 417 --drop-item-kind 416); DIFFX+=(--ignore-ticks 'items.*.hitboxes.*.pos_prev:365-365'); [[ $n = sp_krool_away || $n = sp_krool_away2 ]] && DIFFX+=(--to-tick 909); [ $n = sp_krool_art ] && DIFFX+=(--to-tick 529 --ignore-ticks 'x.ultimate.motion:411-423') ;;   # (K. Rool's cannonball is modelled: ult.krool.ironball-*; his side special differs from 586 and hits at 530; the hurtbox the game names at 411 is 2 where the lowest overlapped is 1, and the flinch motion follows it: the shared hurtbox puzzle)
-                # recordings without an equal window past their first special yet: Pikmin's Pluck (motion 32 frames in the game), Rosalina's Luma (status 476 waits for it), Piranha Plant's Poison Breath,
+                # recordings without an equal window past their first special yet: Pikmin's Pluck (motion 32 frames in the game), Rosalina's Luma (status 476 waits for it), Piranha Plant's run recorded without its articles (sp_packun_art, sp_packun_s_breath),
                 # Pichu's recoil on his own jolt, R.O.B.'s Arm Rotor start (hitbox bone 0.02 off)
                 sp_packun_ground|sp_robot_ground|hits_air_simon) continue ;;
                 sp_gamewatch_oilhit) continue ;;   # (wave 33f recorded specifications: specials_audit_inkling_wiifit_olimar_gw.md)   # (37e: recorded specifications, status_interpreter.md 37e)   # (the Pokemon Trainer's three Pokemon and Giga Bowser are selectable by their fighter kind: recorded 2026-10-30, fighter-own kinetic types and Giga Bowser's motion list are open, section 22c)
@@ -3322,6 +3421,11 @@ for g in "${GAMES[@]}"; do
                 # start are open)
                 sp_wario_turn_art) DIFFX+=(--ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev' --ignore-ticks 'anim_frame:554-700' --ignore-ticks 'items.*.anim_frame:554-700') ;;
                 sp_wario_appeal_art) DIFFX+=(--ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev' --to-tick 541 --ignore-ticks 'anim_frame:408-541' --ignore-ticks 'items.*.anim_frame:408-541') ;;
+                # ULT-STEVE2: back on the abandoned bike (claim ult.wario.bike-remount): Wario placed by the item (the place's first records show the game's idle motion: 481 .. 490), the side special
+                # at 490 is RIDE within 22.5 of it on the floor, SEARCH from 24 (from 23 in Eden; our riderless bike stops 1.1 short of the game's) and in the air. Once the remade bike rides off the stage's edge the rider's motion runs a fifth of a frame ahead
+                # (as sp_wario_art's from 587); the bike's hitboxes' place is the model's (the same set aside as sp_wario_art's); the riderless bike and its item before differ as in sp_wario_rebike_near (set aside)
+                sp_wario_remount|sp_wario_remount_far|sp_wario_remount_air|sp_wario_remount_turn|sp_wario_remount_22) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev' --ignore-ticks 'items.*:300-490' --ignore-ticks 'state_frame:481-490' --ignore-ticks 'x.ultimate.motion:481-490' --ignore-ticks 'x.ultimate.motion_end:481-490' --ignore-ticks 'anim_frame:481-490' --ignore-ticks 'anim_rate:481-490')
+                    case $n in sp_wario_remount) DIFFX+=(--ignore-ticks 'anim_frame:527-620' --ignore-ticks 'items.*.anim_frame:527-620') ;; sp_wario_remount_22) DIFFX+=(--ignore-ticks 'anim_frame:537-560' --ignore-ticks 'items.*.anim_frame:537-560') ;; sp_wario_remount_turn) DIFFX+=(--ignore-ticks 'anim_frame:552-620' --ignore-ticks 'items.*.anim_frame:552-620') ;; sp_wario_remount_far|sp_wario_remount_air) DIFFX+=(--ignore 'items.*') ;; esac ;;
                 sp_wario_rebike_near) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --to-tick 550) ;;   # (ULT-STEVE: the side special with his bike out is SEARCH, claim ult.wario.bike-one; the riderless bike's floor DOWN ends 3 records late and its item's fields differ (items left out); from 551 Fox walks into him: the jostle)
                 sp_wario_rebike_far) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --to-tick 546) ;;   # (ULT-STEVE: SEARCH with the bike a weapon (421) and an item (481 ..); the items as above; from 547 the jostle)
                 sp_wario_rebike_lost) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --ignore-ticks 'state_frame:301-340' --ignore-ticks 'x.ultimate.motion:301-340' --ignore-ticks 'x.ultimate.motion_end:301-340' --to-tick 879) ;;   # (ULT-STEVE: SEARCH to 811, START at 850 after interval_time, claim ult.wario.bike-interval; the place's wait motion at 301 .. 340; from 880 the second jump off past the floor's end)
@@ -3366,6 +3470,7 @@ for g in "${GAMES[@]}"; do
                 sp_packun_blow) DIFFX+=(--ignore-ticks 'items.*:856-1039' --ignore-ticks 'items.count:856-1039') ;;
                 sp_packun_holdmove) DIFFX+=(--ignore-ticks 'items.*:641-9999' --ignore-ticks 'items.count:641-9999') ;;
                 sp_packun_upsnd) DIFFX+=(--to-tick 797) ;;
+                sp_packun_s_breath|sp_packun_lw_tilt) ;;   # (PT1231b: Poison Breath's cloud tapped, full-charged and left alone, ult.packun.poison-breath; Long-Stem Strike tilted into the floor, ult.packun.lw-hit-ground: both whole)
                 sp_yoshi_roll_a) DIFFX+=() ;;   # (the hop with the stick held equals the game, ult.yoshi.air-control; the ground roll's stop speed follows the egg's angle, ult.yoshi.roll-energy)
                 sp_yoshi_roll_b) ;;   # (the stick at half: no Egg Roll, the walk equals)
                 sp_trail_side_a) DIFFX+=(--ignore 'items.*') ;;   # (Fox after the rush's hit: the lock-on article is open)
@@ -3379,6 +3484,9 @@ for g in "${GAMES[@]}"; do
                 sp_pikachu_air) DIFFX+=(--ignore-ticks 'events.*:722-722' --ignore-ticks 'percent:722-784') ;;   # (the game adds 1.0 x 1.2 percent to Pikachu one tick before his KO, 722: unexplained, ult.pikachu.ko-damage)
                 sp_pikachu_thunder_hit) DIFFX+=(--ignore-ticks 'hitboxes.*:362-362') ;;   # (Thunder reaching its caster is modelled since wave 20f, ult.pikachu.thunder-strike: the body box lasts a tick longer than the game's, which entered the status a tick before its record; the cloud and bolts are not articles: the suite drops them)   # (the bolt reaches Pikachu at 360: ult.pikachu.thunder-open)
                 sp_pikachu_thunder_air) DIFFX+=(--ignore-ticks 'hitboxes.*:366-366') ;;
+                sp_pikachu_thunder_bf|sp_pikachu_thunder_plat|sp_pichu_thunder_bf|sp_pichu_thunder_plat) DIFFX+=(--ignore 'state_frame' --ignore 'x.ultimate.motion' --ignore 'x.ultimate.motion_end')   # (XG-BOUNCE: Thunder's bolts on Battlefield pass the platforms over the caster and rest on the first floor at or under his feet, claim ult.pikachu.thunder-platforms; Pichu's cloud and bolts are articles now. Not compared: the fighters' frame and wait motion after a place, where the game starts a wait of its choosing over at frame 0)
+                    case $n in sp_pikachu_thunder_bf) DIFFX+=(--ignore-ticks 'hitboxes.*:376-376' --ignore-ticks 'hitboxes.*:552-552' --ignore-ticks 'hitboxes.*:756-756') ;; sp_pikachu_thunder_plat) DIFFX+=(--ignore-ticks 'hitboxes.*:376-376' --ignore-ticks 'hitboxes.*:556-556') ;;
+                        sp_pichu_thunder_bf) DIFFX+=(--ignore-ticks 'hitboxes.*:368-368' --ignore-ticks 'hitboxes.*:543-543' --ignore-ticks 'hitboxes.*:748-748') ;; *) DIFFX+=(--ignore-ticks 'hitboxes.*:368-368' --ignore-ticks 'hitboxes.*:548-548') ;; esac ;;   # (the strike's body box a tick longer, ult.pikachu.thunder-strike)
                 sp_pikachu_thunder_near) DIFFX+=(--ignore-ticks 'items.*:375-392' --ignore-ticks 'x.ultimate.kinetic_type:373-395' --ignore-ticks 'hitboxes.*:397-397') ;;   # (the struck caster's hit stop: the game runs the status' first main inside it, back to kinetic type 6 at once)   # (the bolt hits Fox at 372, and Pikachu is struck: ult.pikachu.thunder-open)
                 sp_pichu_thunder_hit) DIFFX+=(--ignore-ticks 'hitboxes.*:354-354') ;;
                 sp_pichu_thunder_air) DIFFX+=(--ignore-ticks 'hitboxes.*:356-356') ;;
@@ -3397,6 +3505,9 @@ for g in "${GAMES[@]}"; do
                 # PT1219 (ult_ft_pacman_art_fruit.inc, claims ult.pacman.fruit-*): the held fruit on his hand cycling through the eight, each thrown fruit's flight, bounces and end, a second
                 # charge cancelled while the Galaxian is out (_c). The place's wait motion (321-330, as sp_pacman_pellet_cut); a thrown fruit's first box pos_prev is the game's hand
                 # place, ours the throw place (as the key's in sp_pacman_art 492); item ordinals count the game's item per held kind
+                # PT1231b: each fruit thrown into an idle Fox (the hit's stop, rebound and end: claim ult.pacman.fruit-hit); the places at 310 as the fruit runs' at 320
+                sp_pacman_pt1231_cherry|sp_pacman_pt1231_strawberry|sp_pacman_pt1231_orange|sp_pacman_pt1231_apple|sp_pacman_pt1231_melon|sp_pacman_pt1231_galaxian|sp_pacman_pt1231_bell|sp_pacman_pt1231_key) [ "$n" = sp_pacman_pt1231_bell ] && DIFFX+=(--to-tick 475)   # (the bell's paralysis holds Fox 42 ticks, ours 20: divergence ult.pacman.bell-paralysis)
+                    DIFFX+=(--ignore 'events.*.hitlag_attacker' --drop-item-kind 322 --drop-item-kind 92 --ignore 'items.*.id' --ignore 'events.*.attacker_item' --ignore-ticks 'hurtboxes.*:0-309' --ignore-ticks 'state_frame:311-5000' --ignore-ticks 'x.ultimate.motion:311-330' --ignore-ticks 'x.ultimate.motion_end:311-330' --ignore-if 'items.*.hitboxes.*.pos_prev:anim_frame=0.0') ;;
                 sp_pacman_fruit_a|sp_pacman_fruit_b|sp_pacman_fruit_c|sp_pacman_fruit_d) DIFFX+=(--ignore 'events.*.hitlag_attacker' --drop-item-kind 322 --drop-item-kind 92 --ignore 'items.*.id' --ignore 'events.*.attacker_item' --ignore-ticks 'state_frame:321-5000' --ignore-ticks 'x.ultimate.motion:321-330' --ignore-ticks 'x.ultimate.motion_end:321-330' --ignore-if 'items.*.hitboxes.*.pos_prev:anim_frame=0.0') ;;
                 sp_pacman_hit|sp_pacman_hold|sp_pacman_pellet|sp_pacman_hydrant|sp_pacman_uphit|sp_pacman_uphit_r|sp_pacman_air|sp_pacman_airhit|sp_pacman_pellet_away|sp_pacman_pellet_hold|sp_pacman_pellet_edge|sp_pacman_pellet_cut|sp_pacman_pellet_steer|sp_pacman_pellet_back) DIFFX+=(--ignore 'events.*.hitlag_attacker' --drop-item-kind 322 --ignore 'items.*.id' --ignore 'events.*.attacker_item')
                     case $n in
@@ -3421,8 +3532,7 @@ for g in "${GAMES[@]}"; do
                 sp_edge_flare_charge) DIFFX+=(--ignore 'events.*.hitlag_attacker' --ignore-ticks 'events.*.launch:430-440' --ignore-ticks 'events.*.launch_angle:430-440' --ignore-ticks 'vel.damage:430-440') ;;   # (whole 1100: the charged Flare's bursts hit again every 3 ticks and the L flare bursts at its life 47 (ult.edge.fire-burst-end, ult.edge.fire-life); the 366 hit at 430 launches from Fox's flinch pose, a pose family)
                 sp_edge_scin_hit) DIFFX+=(--ignore 'events.*.hitlag_attacker') ;;   # (whole 700: the Flare's hit makes the flare dummy (586) and Flare 2 (585) that circles Fox and explodes at 600: ult.edge.flaredummy, ult.edge.flare2; the attacker lag is the probe's unset float)
                 sp_edge_sflare_mid) DIFFX+=(--ignore 'events.*.hitlag_attacker') ;;   # (PT1230b: a 7-frame charge, one ball: ult.edge.flaredummy-power; the attacker lag is the probe's unset float)
-                sp_edge_sflare_h16) DIFFX+=(--ignore 'events.*.hitlag_attacker' --ignore-ticks 'items.*:605-621' --ignore-player-ticks '1:621-800' --ignore-ticks 'events.*:621-800') ;;   # (16 frames, two balls; their converge is up to 0.3 apart and the last ball's hit launches harder: ult.edge.flare2-converge)
-                sp_edge_sflare_full) DIFFX+=(--ignore 'events.*.hitlag_attacker' --ignore-ticks 'items.*:639-641' --ignore-player-ticks '1:639-900' --ignore-ticks 'events.*:639-900') ;;   # (27 frames, three balls; the last ball's hit launches harder: ult.edge.flare2-converge)
+                sp_edge_sflare_h16|sp_edge_sflare_full|sp_edge_sflare_twice) DIFFX+=(--ignore 'events.*.hitlag_attacker') ;;   # (16 and 27 frames, two and three balls: the RATIO by the balls and the last ball's reaction_mul_3rd; _twice a second Flare on the balls: claims ult.edge.flaredummy-power, ult.edge.flare2-last-power, ult.edge.flare-second-hit)
                 sp_edge_octa_hit) DIFFX+=(--ignore 'events.*.hitlag_attacker' --ignore-ticks 'events.*.launch:371-379' --ignore-ticks 'vel.damage:371-379' --to-tick 375) ;;   # (to 375: the burst hits every 5 ticks, ult.edge.flash-rehit; the launches of the 366 hits come from Fox's flinch pose, a 1 % difference at 371 and the side at 376, a pose family)
                 sp_edge_ctr_d) DIFFX+=(--to-tick 390 --ignore 'pos' --ignore 'vel.damage' --ignore 'hitboxes.*.pos' --ignore 'hitboxes.*.pos_prev' --ignore 'items.*.pos' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev' --ignore 'events.*.launch' --ignore 'events.*.launch_angle') ;;   # (Scintilla takes Fox's jab: the counter, its flash and the hit stops equal the game, the flash's first hit stops Fox 25 (ult.edge.flash-stop) to 380; the flash's place and the launch it gives are Fox's x apart, the jostle family; the fix_jostle box that pushes both from 348 is the shared jostle family; from 364 Fox's second jab (one tick of stop apart) and the flash's hit (hit stop 24 against 5, ult.edge.flash-hit))
                 sp_edge_air) DIFFX+=(--ignore-ticks 'vel.motion:493-493' --ignore-ticks 'vel.sum:493-493') ;;   # (the air Flare's start overspeed is clamped at once in the game: ult.edge.air-gravity; the air Scintilla 767 .. 776 equals since 55l: ult.edge.scintilla-air-fall; the air Wing's gravity 988 .. 1009 equals since 56g: the status limit 0.184 clamps it like the Flare's, ult.edge.wing-air-limit)
@@ -4053,6 +4163,8 @@ for g in "${GAMES[@]}"; do
                 sp_ryu_w47a_c632h) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'vel.jostle:469-693' --ignore-ticks 'pos:478-693' --ignore-ticks 'hitboxes.*.pos_prev:503-693' --ignore-ticks 'hitboxes.*.pos:503-693') ;;   # (the held down smash's model shake moves the jostle box with it, ult.ryu.smash-shake)
                 sp_ken_w47a_a236|sp_ryu_w47a_a236) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'x.ultimate.prev_state:487-498') ;;   # (the crouch passes through SquatWait in the same tick in the game, as sp_ryu_cmd)
                 sp_ken_w47a_aircmd|sp_ryu_w47a_aircmd|sp_ken_w47a_aira|sp_ryu_w47a_aira) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore 'events.*.hitlag_attacker') ;;   # (the probe's unset hitlag_attacker; the air 623's jump step after landing inside SPECIAL_HI is whole since wave 49e, claim ult.ryu.air-hi-command)
+                sp_ken_w1231_uphold) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*') ;;   # (PT1231b ULT-FLAME: Shoryuken's strength by the hold, the S fire; claim ult.ken.shoryuken-fire)
+                sp_ken_w1231_dtilt_trip) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore 'vel.jostle' --to-tick 760) ;;   # (PT1231b ULT-FLAME: the heavy down tilt lifts and does not trip, claim ult.hit.slip-lift; the push between them is a few hundredths off; past 760 Fox falls off the stage)
                 sp_ken_w47a_speed632) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --to-tick 860) ;;   # (the dash attack's depth and the aerial out of the fast fall are whole since wave 49e (claims ult.ryu.dashatk-depth, ult.ken.fastfall-aerial); the first respawn from 861 is the game's random point: x 25, ours 0)
                 sp_ryu_w47a_b41236) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore 'events.*.hitlag_attacker' --ignore-ticks 'vel.damage:428-431' --ignore-ticks 'events.*.launch:428-428' --ignore-player-ticks 1:619-704) ;;   # (the Shakunetsu Hadoken, ult.ryu.shakunetsu: Fox's air damage motion in a chain of hits is a draw of the game's fighter stream, ult.ryu.shakunetsu-motion-draw; hitlag_attacker is an unset word of the probe's)
                 sp_ryu_w47a_c41236) SX=(env ULT_LUA=all ULT_LUA_SPECIALS=all "${S[@]}"); DIFFX+=(--ignore 'hurtboxes.*' --ignore 'events.*.hitlag_attacker' --ignore-ticks 'events.*.launch:478-657' --ignore-ticks 'events.*.launch_angle:478-657' --ignore-player-ticks 1:476-657) ;;   # (as above: the second hit's draw of the motion shapes the pull of the third)
@@ -4256,6 +4368,13 @@ for g in "${GAMES[@]}"; do
                 sp_kamui_lungenear|sp_kamui_lungemid) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*') ;;
                 sp_kamui_w44d_wallatk) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-ticks 'hitboxes.*.pos:419-426' --ignore-ticks 'hitboxes.*.pos_prev:420-427') ;;   # (the wall attack's lance box ends 0.29 short of the game's 0.04 a tick slide at 419 .. 427: WALL_ATTACK_F 489, ult.kamui.lance-floor; the landing step cut to -1.2 is in (wave 46d, ult_kinetic.c))
                 sp_kamui_lungeair|sp_kamui_w44d_*) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*') ;;   # (the lance sticking into the floor, SPECIAL_S_WALL 487: claim ult.kamui.lance-floor)
+                # PT1231b ULT-CORRIN: the pin (KAMUI_PIERCE, claim ult.kamui.pierce). Corrin's idle picks wait2 at 301 in the game, not here (he stands still until the jump at 340); the stab's
+                # knockback is 1.6 % over the game's (49.72 for 48.95) through its stop, then cleared by the pin (divergence ult.kamui.pierce-stab-kb)
+                sp_kamui_pierce_22|sp_kamui_pierce_23|sp_kamui_pierce_24|sp_kamui_pierce_25|sp_kamui_pierce_28|sp_kamui_pierce_32) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-player-ticks '0:301-340' --ignore-ticks 'vel.damage:382-392' --ignore-ticks 'events.*:382-382') ;;
+                sp_kamui_pierce_26) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-player-ticks '0:301-340' --ignore-ticks 'vel.damage:382-392' --ignore-ticks 'events.*:382-382' --ignore-ticks 'pos:393-699') ;;   # (pinned 1.456 nearer Corrin, not 1.0: divergence ult.kamui.pierce-place)
+                sp_kamui_pierce_kick) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-player-ticks '0:301-340' --ignore-ticks 'vel.damage:382-392' --ignore-ticks 'events.*:382-382' --ignore-ticks 'vel.*:431-443' --ignore-ticks 'hitboxes.*:438-444' --ignore-ticks 'hitstun:448-699') ;;   # (the kick's stop: divergence ult.kamui.pierce-kick)
+                sp_kamui_pierce_kickb) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-player-ticks '0:301-340' --ignore-ticks 'vel.damage:382-392' --ignore-ticks 'events.*:382-382' --ignore-ticks 'hitboxes.*:434-455') ;;   # (the back kick's box: divergence ult.kamui.pierce-kick)
+                sp_kamui_pierce_jump) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --ignore-player-ticks '0:301-340' --ignore-ticks 'vel.damage:382-392' --ignore-ticks 'events.*:382-382' --ignore-ticks 'pos:488-493') ;;   # (Fox's depth step a record late after the fall: divergence ult.kamui.pierce-kick)
                 sp_kamui_w46d_wall_*) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*') ;;   # (the lance sticking into the stage's wall, SPECIAL_S_WALL 487: claim ult.kamui.lance-wall)
                 sp_kamui_upair) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --to-tick 399) ;;   # (from 400 the air Draconic Ascent's gravity step: -0.5 in the game, -0.526 here, ult.kamui.w42f-upair-gravity)
                 sp_kamui_ctrsmash) DIFFX+=(--drop-item-kind 92 --drop-item-kind 373 --drop-item-kind 374 --drop-item-kind 375 --ignore 'hurtboxes.*' --to-tick 393) ;;   # (from 394 Fox's smash against the Counter: the hitbox z and the slide after the strike, ult.kamui.w42f-counter-smash)
@@ -4905,13 +5024,13 @@ for g in "${GAMES[@]}"; do
                 sp_trail_nrm_grab_f_grab_d) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'percent:538-928' --ignore-ticks 'events.*.damage:741-741' --ignore-ticks 'events.*.damage:796-796' --ignore-ticks 'events.*.attacker:796-796' --ignore-ticks 'events.*.hitlag:796-796' --ignore-ticks 'events.*.hitlag_attacker:796-796' --ignore-ticks 'events.*.hitstun:796-796' --ignore-ticks 'events.*.knockback:796-796' --ignore-ticks 'events.*.launch:796-796' --ignore-ticks 'events.*.launch_angle:796-796' --ignore-ticks 'events.*.source:796-796' --ignore-ticks 'events.*.type:796-796' --ignore-ticks 'events.*.victim:796-796' --ignore-ticks 'events.count:796-796' --ignore-ticks 'body.state:796-798' --ignore-ticks 'body.x.ultimate.whole:796-798' --ignore-ticks 'state_frame:796-798' --ignore-ticks 'anim_frame:797-798' --ignore-ticks 'vel.motion:851-851' --ignore-ticks 'vel.sum:851-851') ;;   # (wave 48f: the down throw's damage 1.3005 against 1.3137 (staling of the repeated throw), the percent one float step under before it, the finish-camera event (ult.w48f.trail-throw-stale; 391 differing ticks from 538) [fields])
                 sp_trail_nrm_grab_u) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'events.*.attacker:534-534' --ignore-ticks 'events.*.damage:534-534' --ignore-ticks 'events.*.hitlag:534-534' --ignore-ticks 'events.*.hitlag_attacker:534-534' --ignore-ticks 'events.*.hitstun:534-534' --ignore-ticks 'events.*.knockback:534-534' --ignore-ticks 'events.*.launch:534-534' --ignore-ticks 'events.*.launch_angle:534-534' --ignore-ticks 'events.*.source:534-534' --ignore-ticks 'events.*.type:534-534' --ignore-ticks 'events.*.victim:534-534' --ignore-ticks 'events.count:534-534' --ignore-ticks 'percent:534-534') ;;   # (wave 48f: the finish-camera dry-run event of the throw (ult.grab.finish-camera-event; 1 differing ticks from 534) [fields])
                 sp_trail_nrm_nair_fair) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'vel.jostle:548-552') ;;   # (wave 50d: the jostle's first records of the two standing fighters, 0.07 off (ult.w50d.trail-jostle) [fields])
-                sp_trail_counter) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 379 --ignore-ticks 'pos:354-379' --ignore-ticks 'vel.*:354-379' --ignore-ticks 'x.ultimate.motion:354-379' --ignore-ticks 'x.ultimate.motion_end:354-379' --ignore-ticks 'x.ultimate.energy_enabled:354-379' --ignore-ticks 'hitboxes.*:354-379' --ignore-ticks 'events.*.pos:354-379' --ignore-ticks 'events.*.hurtbox:354-379') ;;   # (PT1230b: Sora's Counterattack on a direct hit, equal to the strike's hit (status, stops, power, damage); the attacker's TRAIL_REBOUND slide (the empty main motion with the 'rebound' second layer's trans) is not modelled, so both places from Fox's rebound on: divergence ult.trail.counter-rebound-slide)
-                sp_trail_counter_late) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 387 --ignore-ticks 'pos:362-387' --ignore-ticks 'vel.*:362-387' --ignore-ticks 'x.ultimate.motion:362-387' --ignore-ticks 'x.ultimate.motion_end:362-387' --ignore-ticks 'x.ultimate.energy_enabled:362-387' --ignore-ticks 'hitboxes.*:362-387' --ignore-ticks 'events.*.pos:362-387' --ignore-ticks 'events.*.hurtbox:362-387') ;;   # (PT1230b: Sora's Counterattack on a direct hit, equal to the strike's hit (status, stops, power, damage); the attacker's TRAIL_REBOUND slide (the empty main motion with the 'rebound' second layer's trans) is not modelled, so both places from Fox's rebound on: divergence ult.trail.counter-rebound-slide)
-                sp_trail_counter_air) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 382 --ignore-ticks 'pos:357-382' --ignore-ticks 'vel.*:357-382' --ignore-ticks 'x.ultimate.motion:357-382' --ignore-ticks 'x.ultimate.motion_end:357-382' --ignore-ticks 'x.ultimate.energy_enabled:357-382' --ignore-ticks 'hitboxes.*:357-382' --ignore-ticks 'events.*.pos:357-382' --ignore-ticks 'events.*.hurtbox:357-382') ;;   # (PT1230b: Sora's Counterattack on a direct hit, equal to the strike's hit (status, stops, power, damage); the attacker's TRAIL_REBOUND slide (the empty main motion with the 'rebound' second layer's trans) is not modelled, so both places from Fox's rebound on: divergence ult.trail.counter-rebound-slide)
-                sp_trail_counter_back) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 387 --ignore-ticks 'pos:362-387' --ignore-ticks 'vel.*:362-387' --ignore-ticks 'x.ultimate.motion:362-387' --ignore-ticks 'x.ultimate.motion_end:362-387' --ignore-ticks 'x.ultimate.energy_enabled:362-387' --ignore-ticks 'hitboxes.*:362-387' --ignore-ticks 'events.*.pos:362-387' --ignore-ticks 'events.*.hurtbox:362-387') ;;   # (PT1230b: Sora's Counterattack on a direct hit, equal to the strike's hit (status, stops, power, damage); the attacker's TRAIL_REBOUND slide (the empty main motion with the 'rebound' second layer's trans) is not modelled, so both places from Fox's rebound on: divergence ult.trail.counter-rebound-slide)
-                sp_trail_ctr_fsmash) DIFFX+=(--ignore 'hurtboxes.*' --to-tick 382 --ignore-ticks 'pos:357-382' --ignore-ticks 'vel.*:357-382' --ignore-ticks 'x.ultimate.motion:357-382' --ignore-ticks 'x.ultimate.motion_end:357-382' --ignore-ticks 'x.ultimate.energy_enabled:357-382' --ignore-ticks 'hitboxes.*:357-382' --ignore-ticks 'events.*.pos:357-382' --ignore-ticks 'events.*.hurtbox:357-382') ;;   # (PT1230b: Sora's Counterattack on a direct hit, equal to the strike's hit (status, stops, power, damage); the attacker's TRAIL_REBOUND slide (the empty main motion with the 'rebound' second layer's trans) is not modelled, so both places from Fox's rebound on: divergence ult.trail.counter-rebound-slide)
-                sp_gekkouga_counter_hit) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --to-tick 375 --ignore-player-ticks 1:361-375) ;;   # (PT1230b: Greninja's Substitute absorbs Fox's forward tilt: SPECIAL_LW_HIT, Fox's 22-tick stop and the warp to his place equal; Fox's slowed creep after the stop and the rush's landing flag are not, and the left-behind log or doll (item kind 145, generated by the msc event 0x25cc93770c) is not spawned: divergence ult.gekkouga.substitute-after)
-                sp_trail_counter_laser) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --ignore-ticks 'hitboxes.*.pos_prev:358-358') ;;   # (PT1230b: Fox's laser on Sora's Counterattack: the strike from frame 4 equal; the game's reflector keeps the laser (Sora's now, on its line), the sim's counter shield takes it: divergence ult.trail.counter-weapon; the strike box's first sweep starts from the jumped-over pose)
+                sp_trail_counter) DIFFX+=(--ignore 'hurtboxes.*' --ignore-if 'x.ultimate.motion_end:state=465') ;;   # (PT1231: Sora's Counterattack on a direct hit: the strike's hit and the attacker's TRAIL_REBOUND slide equal (the holder's clip: Sora's own trail_special_lw_backward, Fox's list has no animation for it; claim ult.trail.counter); the rebound status's motion_end is the motion before's in the game's record: divergence ult.trail.counter-motion-end; hurtboxes: the slide's two-layer blend)
+                sp_trail_counter_late) DIFFX+=(--ignore 'hurtboxes.*' --ignore-if 'x.ultimate.motion_end:state=465') ;;   # (PT1231: Sora's Counterattack on a direct hit: the strike's hit and the attacker's TRAIL_REBOUND slide equal (the holder's clip: Sora's own trail_special_lw_backward, Fox's list has no animation for it; claim ult.trail.counter); the rebound status's motion_end is the motion before's in the game's record: divergence ult.trail.counter-motion-end; hurtboxes: the slide's two-layer blend)
+                sp_trail_counter_air) DIFFX+=(--ignore 'hurtboxes.*' --ignore-if 'x.ultimate.motion_end:state=465' --ignore-ticks 'pos:382-384' --ignore-ticks 'vel.*:382-384' --ignore-ticks 'hitboxes.*.pos:382-384' --ignore-ticks 'hitboxes.*.pos_prev:382-384') ;;   # (PT1231: Sora's Counterattack on a direct hit: the strike's hit and the attacker's TRAIL_REBOUND slide equal (the holder's clip: Sora's own trail_special_lw_backward, Fox's list has no animation for it; claim ult.trail.counter); the rebound status's motion_end is the motion before's in the game's record: divergence ult.trail.counter-motion-end; hurtboxes: the slide's two-layer blend; 382 .. 384: Sora's creep in his own hit stop in the air, the game's moves him by a part of his speed: divergence ult.hit.air-stop-creep)
+                sp_trail_counter_back) DIFFX+=(--ignore 'hurtboxes.*' --ignore-if 'x.ultimate.motion_end:state=465') ;;   # (PT1231: Sora's Counterattack on a direct hit: the strike's hit and the attacker's TRAIL_REBOUND slide equal (the holder's clip: Sora's own trail_special_lw_backward, Fox's list has no animation for it; claim ult.trail.counter); the rebound status's motion_end is the motion before's in the game's record: divergence ult.trail.counter-motion-end; hurtboxes: the slide's two-layer blend)
+                sp_trail_ctr_fsmash) DIFFX+=(--ignore 'hurtboxes.*' --ignore-if 'x.ultimate.motion_end:state=465') ;;   # (PT1231: Sora's Counterattack on a direct hit: the strike's hit and the attacker's TRAIL_REBOUND slide equal (the holder's clip: Sora's own trail_special_lw_backward, Fox's list has no animation for it; claim ult.trail.counter); the rebound status's motion_end is the motion before's in the game's record: divergence ult.trail.counter-motion-end; hurtboxes: the slide's two-layer blend)
+                sp_gekkouga_counter_hit) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*' --ignore-ticks 'hitboxes.*.pos:380-392' --ignore-ticks 'hitboxes.*.pos_prev:380-393' --ignore-ticks 'hitboxes.*:406-406' --ignore-ticks 'events.*:406-406' --ignore-player-ticks 1:390-700) ;;   # (PT1231: Greninja's Substitute absorbs Fox's forward tilt: the stop, the warp, Fox's slowed creep (real ticks from the stop's end, his damage slide creeping), the rush's landing and its frame-2 jump (set_frame_sync_anim_cmd), the strike at 379 and Fox's launch equal (claim ult.gekkouga.substitute); open: the rush's boxes in its own hit stop do not creep with the motion (380 .. 392), they go a tick early at the motion's end (406), the left-behind log (item kind 145), and Fox's launch out of the strike's stop 0.3 degrees off (in the tolerance at the hit, his place drifts by 0.2 and he lands a tick late at 421; Fox left out from 390): divergence ult.gekkouga.substitute-after)
+                sp_trail_counter_laser) DIFFX+=(--ignore 'hurtboxes.*' --ignore 'items.*') ;;   # (PT1231: Fox's laser on Sora's Counterattack: the strike from frame 4 equal; the laser is handed to Sora and flies on along its line, its hit list cleared, as the game's (claim ult.trail.counter))
                 sp_trail_nrm_usmash_dsmash) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'body.state:873-876' --ignore-ticks 'body.x.ultimate.whole:873-876' --ignore-ticks 'hitboxes.*.pos:890-905' --ignore-ticks 'hitboxes.*.pos_prev:890-905') ;;   # (wave 48f: the dummy's intangible body for four records at 873 and the hitbox's place 890 .. 905 (0.1 .. 0.15 off) (ult.w48f.trail-dsmash-intang; 20 differing ticks from 873) [fields])
                 sp_trail_nrm_utilt_dtilt_jab) DIFFX+=(--ignore 'hurtboxes.*' --ignore-ticks 'facing:477-487' --ignore-ticks 'vel.damage:477-479' --ignore-ticks 'events.*.launch:477-477' --ignore-ticks 'events.*.hitbox:1291-1291' --ignore-ticks 'events.*.hurtbox:1291-1291' --ignore-ticks 'events.*.angle:1291-1291') ;;   # (wave 52d: the weak boxes' script runs through the one-frame stop's creep (ult.w52d.hitlag-one-script), the window to 474 is gone; what is left is a knife edge: the victim stands 5e-6 off from 460 (a float step), the angle-366 hit at 477 reads the box and victim 0.002 apart and takes the other side (launch, facing; 12 differing ticks from 477), and the 0.0447 the pair is off by from 478 to the end moves the down tilt's box pick at 1291 (hitbox 1 against 4) [fields])
                 sp_wolf_nrm_grab_b) DIFFX+=(--ignore-ticks 'events.*.launch:572-572') ;;   # (wave 48f: the back throw event's launch x has the other sign (ult.w48f.wolf-bthrow-sign; 1 differing ticks from 572) [fields])
@@ -5282,6 +5401,7 @@ for g in "${GAMES[@]}"; do
                 sp_tantan_w50a_swapwalk) DIFFX+=(--ignore 'items.*.pos' --ignore 'items.*.vel' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev') ;;   # (w52e: the walk press with the stick 0.49 sideways is the neutral arm, not the swap (ult.w52e.special-stick), and ATTACK_WALK squats at once out of the walk (ult.w52e.attack-walk-terms): whole but the arm articles' fitted places and speeds, ult.tantan.arm-reach)
                 sp_tantan_w50a_swapwalk2) DIFFX+=(--ignore 'items.*.pos' --ignore 'items.*.vel' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev' --ignore-ticks 'events.*.hurtbox:472-472' --ignore-ticks 'items.*.anim_frame:501-501') ;;   # (w50a: the press in a walk with the stick mostly down is the swap in both; the hurtbox pick of the hit at 472 and one record of the rope's rewind restart at 501)
                 sp_tantan_w50a_*) DIFFX+=(--ignore 'items.*.pos' --ignore 'items.*.vel' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev') ;;   # (w50a: the swap from other statuses; the arm articles' fitted places, ult.tantan.arm-places-open)
+                sp_tantan_w48c_side1) DIFFX+=(--ignore-ticks 'items.1.*:582-582' --ignore-ticks 'items.*.pos:611-612') ;;   # (the Megawatt fist's hit, hold and BACK, claim ult.tantan.arm-megawatt; left: the made record's box z -2 and the pair's last two records, ult.tantan.arm-places-open)
                 sp_tantan_w48c_*) DIFFX+=(--ignore 'items.*.pos' --ignore 'items.*.vel' --ignore 'items.*.hitboxes.*.pos' --ignore 'items.*.hitboxes.*.pos_prev') ;;   # (w48c: Min Min's right arms after the swap; the arm articles' fitted places and speeds, ult.tantan.arm-reach)
                 # the Monado arts picked with B held (research/ultimate/status_interpreter.md 52f; claims ult.shulk.art-wheel, ult.shulk.art-params, ult.shulk.art-damage): the Shield art (hshield, h2down) equals to 652
                 # (the double jump of the Shield art is the game's status 184, open) and the Speed art (hbuster) to 643 (its jump's second record)
@@ -5332,5 +5452,5 @@ for g in "${GAMES[@]}"; do
         ;;
     *) echo "unknown game $g" >&2; exit 2 ;;
     esac
-    summary "$g"
+    play "$g"
 done

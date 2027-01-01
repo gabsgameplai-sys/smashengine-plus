@@ -1681,3 +1681,21 @@ source = "decomp src/if/ifscreenflash.c, src/gm/gmcolscripts.c dGMColScriptsScre
 status = "confirmed"
 tests = ["tests/ssb64/rebirth_metal.txt", "tests/ssb64/items_bat.txt", "tests/ssb64/rebirth_4p_walkoff.txt"]
 notes = "ssb64_vfx.c (Ssb64Vfx.flash, col_run, flash_draw): the blast's flash comes with SSB64_EFX_DEAD_EXPLODE, the hit's with SSB64_EFX_SCREEN_FLASH (ssb64_damage.c, a cosmetic event). Presentation only. The game's option to turn the flash off (is_allow_screenflash) has no setting here; the flash is always on, as the game's default. The game fills (10,10)-(310,230) of its 320x240 frame; ours fills the whole view. R5-SND-OLD."
+
+[[claim]]
+id = "ssb64.jump.double-jump-cancel"
+statement = "An aerial out of Ness's or Yoshi's double jump ends its own rise: the aerial's ftMainSetStatus (ftCommonAttackAirCheckInterruptCommon) keeps only the fast fall and AttackAir runs the common air physics, so the jump's TransN physics (ftNessJumpAerialProcPhysics, ftYoshiJumpAerialProcPhysics) stops and gravity takes vel_air from that frame"
+value = "specials_djc_ness: the neutral air at 434 (the jump's 4th frame) tops at y 1612 at 437 and falls; the forward air at 615, late in the jump, goes on up with the speed of that frame (2203 at 616, 2429 at 625)"
+source = "ssb64 src/ft/ftcommon/ftcommonattackair.c, ftcommonjumpaerial.c; mupen64plus traces specials_djc_ness, specials_djc_yoshi (XG-FLOATJUMP)"
+status = "confirmed"
+tests = ["ssb64.specials_djc_ness", "ssb64.specials_djc_yoshi"]
+notes = "The sim already did this: 0 differing ticks on both traces. The game's own behaviour, not a bug."
+
+[[claim]]
+id = "ssb64.pikachu.thunderjolt-foreign"
+statement = "On another game's stage a floor or wall the ground jolt walks may be several single segments in a row where SSB64's stages have one polyline (the SSB64 view keeps foreign lines as they are). Off a segment's end onto the next segment of the same kind, the jolt goes on as it does along a polyline's next segment (placed on it, no turn, no end), and the floor-to-wall exclusion tests (mpCollisionCheck*LineCollisionDiff) look past the run of same-kind segments to the line round the corner. On SSB64's own stages nothing changes"
+value = "ssb64_ft_pikachu.c jolt_chain / jolt_link (stage_game != SSB64)"
+source = "the decomp's wppikachuthunderjolt.c wpPikachuThunderJoltGroundProcMap read with the polyline model; xgamesim --bounce --cast ssb64:pikachu.jolt (Brawl, Smash 4 and Ultimate Battlefield, every Final Destination)"
+status = "fitted"
+tests = ["xgame_bounce"]
+notes = "Tier 4 (no game has SSB64's jolt on another game's stage). Before, it ended at the first joint of Brawl's Battlefield floor and every foreign Final Destination's edge. Melee Battlefield's undercut corner and Smash 4 Battlefield's short wall into the ceiling still end it: SSB64's own turn-over-100-degrees and wall-meets-ceiling rules."

@@ -467,7 +467,8 @@ s32 sm4sh_ledge_held(const World *w, const Entity *e, s32 *facing)
     (void)w;
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return -1;
     const Sm4shExt *x = sm4sh_cext(e);
-    if (x->cliff_line < 0 || !sm4sh_is_cliff_status(x->status)) return -1;
+    // (a catch asked for this frame counts already: the rest of the frame's fighters must see the ledge taken; XG-LEDGE)
+    if (x->cliff_line < 0 || !(sm4sh_is_cliff_status(x->status) || x->next_status == S4ST_CLIFF_CATCH_MOVE || x->next_status == S4ST_CLIFF_WAIT)) return -1;
     *facing = x->cliff_lr;
     return x->cliff_line;
 }

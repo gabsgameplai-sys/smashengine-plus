@@ -1,5 +1,6 @@
 // ult_eff.c — see ult_eff.h. Render-side.
 #include "ult_eff.h"
+#include "sm_envonce.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -188,7 +189,7 @@ UltEff *ult_eff_parse(u8 *buf, size_t size, char *err, size_t errlen)
         if (e->h[i].set >= (s32)e->nset) e->h[i].set = -1;
     for (u32 k = 0; k < ng; k++) e->gel_set[k] = ult_eff_group_set(grp, ng, 1, k, e->nset);
     // the handles' group elements (claim ult.eff.handle-group; 49 handles in 17 packages): more emitter sets started with the handle
-    for (u32 i = 0; i < nh && !getenv("SM_ULTFX_NOGROUP"); i++) {
+    for (u32 i = 0; i < nh && !SM_ENV_ONCE("SM_ULTFX_NOGROUP"); i++) {
         UltEffHandle *hd = &e->h[i];
         for (u32 k = 0; k < hd->grp_count; k++) {
             const s32 si = ult_eff_group_set(grp, ng, hd->grp_start, k, e->nset);
@@ -385,12 +386,12 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
             if (!in_buf(b, n, nmo, 5)) return fmdl_fail(6);
             const char *an = (const char *)b + nmo + 2;
             u32 fmt = rd16(b + r + 8), off = rd16(b + r + 12);
-            if (getenv("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr  attr %.4s fmt %04x off %u stride %u (%s)\n", an, fmt, off, stride, out->name);
+            if (SM_ENV_ONCE("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr  attr %.4s fmt %04x off %u stride %u (%s)\n", an, fmt, off, stride, out->name);
             // the position: 0x1805 three f32, or 0x1505 four halves (claim ult.eff.g3pr-half-pos: 253 emitters' models, the hit sets' impact fans and the
             // direction arrow among them, were "not found" because only f32 positions were read)
-            if (!strncmp(an, "_p0", 3) && (fmt == 0x1805 || (fmt == 0x1505 && !getenv("SM_EFF_NOHALFPOS")))) op = (int)off, fp = fmt;
+            if (!strncmp(an, "_p0", 3) && (fmt == 0x1805 || (fmt == 0x1505 && !SM_ENV_ONCE("SM_EFF_NOHALFPOS")))) op = (int)off, fp = fmt;
             else if (!strncmp(an, "_u0", 3)) ou = (int)off, fu = fmt;
-            else if (!strncmp(an, "_c0", 3) && (fmt == 0x0B01 || (fmt == 0x1505 && !getenv("SM_EFF_NOHALFCOL")))) oc = (int)off, fc = fmt;
+            else if (!strncmp(an, "_c0", 3) && (fmt == 0x0B01 || (fmt == 0x1505 && !SM_ENV_ONCE("SM_EFF_NOHALFCOL")))) oc = (int)off, fc = fmt;
         }
         if (op < 0) return fmdl_fail(7);
         const u32 icnt = rd32(b + ms + 0x2C), ifmt = rd32(b + ms + 0x28), ioff = rd32(b + ms + 0x20);
@@ -422,8 +423,8 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
                 else if (fu == 0x0901) T[0] = (f32)q[0] / 255.0F, T[1] = (f32)q[1] / 255.0F;
                 // (PT1230b, claim ult.eff.g3pr-snorm8-uv: 0x0902 is two signed bytes over 127, as 0x1202 is two signed halves over 32767; Kirby's Final Cutter
                 // wave (p_kirbyfinalcutter_body1, KIRBY_FCUT body / body_echo) carries its uv so: unread, its uv was 0 everywhere and the blue wave drew nothing)
-                else if (fu == 0x0902 && !getenv("SM_EFF_NOSNORM8UV")) T[0] = fmaxf((f32)(s8)q[0] / 127.0F, -1.0F), T[1] = fmaxf((f32)(s8)q[1] / 127.0F, -1.0F);
-                else if (fu == 0x1705 && !getenv("SM_EFF_NOF32UV")) memcpy(&T[0], q, 4), memcpy(&T[1], q + 4, 4);
+                else if (fu == 0x0902 && !SM_ENV_ONCE("SM_EFF_NOSNORM8UV")) T[0] = fmaxf((f32)(s8)q[0] / 127.0F, -1.0F), T[1] = fmaxf((f32)(s8)q[1] / 127.0F, -1.0F);
+                else if (fu == 0x1705 && !SM_ENV_ONCE("SM_EFF_NOF32UV")) memcpy(&T[0], q, 4), memcpy(&T[1], q + 4, 4);
             }
             // (claim ult.eff.g3pr-wide-formats: the uv as two f32 (0x1705) and the colour as four halves (0x1505), as Samus's entrance models carry them
             // (p_samusentry_glassflare1 / grass1 / body1): unread, the flare's uv was 0 everywhere and its side glows drew as flat slabs)
@@ -437,7 +438,7 @@ static bool load_fmdl(const u8 *b, size_t n, u64 f, u64 pool, UltEffMesh *out)
         // PB-U-STEVE3 (claim ult.eff.g3pr-black-colour): a shape whose colour channel is black at every vertex carries no colour: the crafting / Monado Arts
         // gauge (p_shulkmonadartsgauge_gauge1, Steve's and Shulk's packages, the only such model of the packages read) is drawn in its emitters' colours in the
         // game (Steve's green fill, the dark slot); multiplied by black it drew black. SM_EFF_BLACKCOL=1: kept black.
-        if (oc >= 0 && vc && !getenv("SM_EFF_BLACKCOL")) {
+        if (oc >= 0 && vc && !SM_ENV_ONCE("SM_EFF_BLACKCOL")) {
             bool black = true;
             for (u32 i = 0; i < vc && black; i++) black = !out->col[out->nv + i][0] && !out->col[out->nv + i][1] && !out->col[out->nv + i][2];
             for (u32 i = 0; i < vc && black; i++) out->col[out->nv + i][0] = out->col[out->nv + i][1] = out->col[out->nv + i][2] = 255;
@@ -495,11 +496,11 @@ static void load_meshes(UltEff *e)
         m->id = ids[i];
         if (load_fmdl(b, n, arr + 0x78ull * i, pool, m)) e->nmesh++;
         else {
-            if (getenv("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr model %u id %08x: not read (check %d)\n", i, ids[i], s_fmdl_why);
+            if (SM_ENV_ONCE("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr model %u id %08x: not read (check %d)\n", i, ids[i], s_fmdl_why);
             mesh_free_one(m), memset(m, 0, sizeof *m);
         }
     }
-    if (getenv("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr %u models, %u ids, %u read\n", nmod, ni, e->nmesh);
+    if (SM_ENV_ONCE("SM_EFF_MESHDBG")) fprintf(stderr, "g3pr %u models, %u ids, %u read\n", nmod, ni, e->nmesh);
 }
 
 const UltEffMesh *ult_eff_mesh(UltEff *e, u32 id)

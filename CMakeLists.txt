@@ -4,6 +4,11 @@ project(smashengine C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# A build dir configured without a build type gets RelWithDebInfo (optimised, with debug info), like the main checkout's: an
+# unoptimised sim runs the suites several times slower.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type (RelWithDebInfo when none is given)" FORCE)
+endif()
 # zlib: the session's asset streams and Smash 4 (below).
 find_package(ZLIB)
 
@@ -51,6 +56,66 @@ if(MINGW)
   # (uiart_bakeport overflowed 1 MB). Reserved address space only; pages are committed as they are touched.
   add_link_options(-Wl,--stack,8388608)
 endif()
+
+# --- shared build cache and test slots (docs/TESTING.md) ---
+# Every worktree compiles the same sources at another path. The prefix map keeps that path out of the objects (__FILE__ in
+# assertions, debug info), so the same sources give the same object in any worktree; ccache's base_dir (paths in the command
+# line made relative), hash_dir=false (the build dir left out of the hash) and ignore_options (the prefix map, the same in
+# effect everywhere, left out too) then let a new worktree's first build reuse the
+# objects another worktree compiled. -DSM_CCACHE=OFF builds without ccache.
+if(NOT MSVC)
+  add_compile_options(-ffile-prefix-map=${CMAKE_SOURCE_DIR}/=)
+endif()
+find_program(SM_CCACHE_PROGRAM ccache)
+option(SM_CCACHE "Compile through ccache, shared across worktrees" ON)
+if(SM_CCACHE AND SM_CCACHE_PROGRAM AND NOT CMAKE_C_COMPILER_LAUNCHER)
+  set(CMAKE_C_COMPILER_LAUNCHER ${SM_CCACHE_PROGRAM} base_dir=${CMAKE_SOURCE_DIR} hash_dir=false "ignore_options=-ffile-prefix-map=*")
+  if(CMAKE_HOST_UNIX)
+    # (make runs the compiles in the build dir with no $PWD of it: under a symlinked path such as /tmp -> /private/tmp,
+    # ccache then sees only the real path, which isn't under base_dir, and every path stays absolute. ccache uses this
+    # $PWD only where it is the same directory as the real one.)
+    list(PREPEND CMAKE_C_COMPILER_LAUNCHER /usr/bin/env PWD=${CMAKE_BINARY_DIR})
+  endif()
+  set(CMAKE_CXX_COMPILER_LAUNCHER ${CMAKE_C_COMPILER_LAUNCHER})
+endif()
+# tools/jobslot/smslot.c: one machine-wide pool of job slots ($SM_CACHE_DIR/jobslots) that the ctests of every worktree, and
+# the runs of tools/suite.sh, take a slot from, so several agents' tests queue for the cores instead of oversubscribing them.
+# Each test command runs as `smslot COMMAND...`. -DSM_TEST_SLOTS=OFF runs them directly; SM_JOBSLOTS=0 turns the pool off at run time.
+if(NOT WIN32)
+  add_executable(smslot tools/jobslot/smslot.c)
+  option(SM_TEST_SLOTS "Run each ctest command in a machine-wide job slot (smslot)" ON)
+else()
+  set(SM_TEST_SLOTS OFF)
+endif()
+function(add_test)
+  if(NOT SM_TEST_SLOTS OR NOT "${ARGV0}" STREQUAL "NAME")
+    _add_test(${ARGV})
+    return()
+  endif()
+  set(args)
+  set(next_is_cmd FALSE)
+  math(EXPR last "${ARGC} - 1")
+  foreach(i RANGE ${last})
+    set(a "${ARGV${i}}")
+    if(next_is_cmd)
+      list(APPEND args "$<TARGET_FILE:smslot>")
+      if(TARGET "${a}")
+        set(a "$<TARGET_FILE:${a}>")
+      elseif(NOT a MATCHES "[/$]")
+        # (a bare name: a program on the PATH, or a target defined further down, which the generator expression finds)
+        find_program(_sm_prog_${a} "${a}")
+        if(NOT _sm_prog_${a})
+          set(a "$<TARGET_FILE:${a}>")
+        endif()
+      endif()
+      set(next_is_cmd FALSE)
+    elseif(a STREQUAL "COMMAND")
+      set(next_is_cmd TRUE)
+    endif()
+    list(APPEND args "${a}")
+  endforeach()
+  _add_test(${args})
+endfunction()
 
 # --- N64 probe frontend (needs mupen64plus built with DEBUGGER=1) ---
 set(M64P_PREFIX "$ENV{HOME}/emulator_codebases/n64/install" CACHE PATH "mupen64plus install prefix")
@@ -107,7 +172,8 @@ add_library(smcore STATIC ${SMCORE_SOURCES})
 target_include_directories(smcore PUBLIC engine/core)
 # The import cache's fallback root is the source tree's cache/ (sm_cache.h), and data/ is read from the
 # source tree unless a packaged build has it next to the exe (sm_path.h).
-set_source_files_properties(engine/core/sm_cache.c engine/core/sm_path.c PROPERTIES COMPILE_DEFINITIONS SM_SOURCE_DIR="${SM_RUNTIME_SOURCE_DIR}")
+# Only sm_path.c holds that path (sm_source_dir, sm_path.h): a fixed-size array the suites' pass cache masks (tools/suitecache.py).
+set_source_files_properties(engine/core/sm_path.c PROPERTIES COMPILE_DEFINITIONS SM_SOURCE_DIR="${SM_RUNTIME_SOURCE_DIR}")
 # World's structs have no implicit padding (snapshot bytes and checksums, sm_sim.h). Clang only: it checks a
 # struct when its layout is computed (sizeof World, sm_layout_check.c), while GCC's -Wpadded flags every struct
 # the headers define (the rule tables, the vtables). The Mac and Windows builds are Clang; GCC's x86-64 layout
@@ -750,7 +816,7 @@ foreach(q hits_throw_back specials_fox_throw_b specials_koopa_s_throw_f specials
   add_test(NAME melee_quake_${q} COMMAND quakecheck --scenario ${q} --feed-hits)
 endforeach()
 # Mixed-game matches through the Sim API (research/crossgame.md §7): invariants, fuzz, symmetry, rollback.
-add_executable(xgamesim engine/frontend/tools/xgamesim.c engine/frontend/tools/xgamesim_hits.c engine/frontend/tools/xgamesim_stun.c engine/frontend/tools/xgamesim_throw.c engine/frontend/tools/xgamesim_cam.c tools/fuzz/fuzz_adapt.c)
+add_executable(xgamesim engine/frontend/tools/xgamesim.c engine/frontend/tools/xgamesim_hits.c engine/frontend/tools/xgamesim_stun.c engine/frontend/tools/xgamesim_throw.c engine/frontend/tools/xgamesim_bounce.c engine/frontend/tools/xgamesim_cam.c tools/fuzz/fuzz_adapt.c)
 target_link_libraries(xgamesim PRIVATE smfrontend)
 target_include_directories(xgamesim PRIVATE tools/fuzz engine/frontend/tools engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
 # The standing check (docs/PORTING.md "The standing check"): every rotation stage's floors, sampled, stood on by a fighter of each game.
@@ -774,6 +840,18 @@ set_tests_properties(xgame_stun PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 ENVIR
 # clip is missing, or the throw doesn't launch.
 add_test(NAME xgame_throw COMMAND xgamesim --throw --check)
 set_tests_properties(xgame_throw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+# the grab matrix's quick subset: grabs between games on two games' platform stages, main floor and platform (no push on the
+# grabber, the victim never under the floor, every throw incl. SSB64 Donkey Kong's cargo comes out); the whole matrix is
+# `xgamesim --throw --matrix` (research/crossgame.md section 12.1)
+add_test(NAME xgame_grab COMMAND xgamesim --throw --quick)
+set_tests_properties(xgame_grab PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+
+# The ground check (research/crossgame.md §1.3, xgamesim_bounce.c): projectiles and pulled items that fall, crawl or bounce (Thunder,
+# Thunder Jolt, Fireballs, Duck Hunt's can, Gordo, Waddle Dees, Metal Blade, bombs, turnips, grenades) cast on each game's Battlefield and
+# Final Destination; fails when one goes through a solid floor, does on another game's stage what it doesn't at home in its first
+# ticks, or a crawler never goes down Final Destination's wall. The quick list, ~60 s (--all: every cast).
+add_test(NAME xgame_bounce COMMAND xgamesim --bounce --check)
+set_tests_properties(xgame_bounce PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 
 # The hit check (docs/PORTING.md "The hit check", research/crossgame.md §24): each game's attackers (Mario, the command grabs, Marth) against a
 # Mario of every game standing in the place of its own game's; tests/xgame/hits_known.txt lists the accepted and open failures. ~25 s.
@@ -787,6 +865,10 @@ set_tests_properties(xgame_defend PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 ENV
 # and a native KO and revival; every fighter in play stays in view. Skips without the frontend's render library. ~10 s.
 add_test(NAME xgame_camera COMMAND xgamesim --camera)
 set_tests_properties(xgame_camera PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+# The ledge sweep's sample (docs/FUZZ.md "The ledge sweep", tools/ledge_sweep.py): SSB64's Mario and Fox and other games' Marth, Pichu on
+# Brawl's and Ultimate's Battlefields, each going for both ledges while another game's guard hits it there and takes the ledge from it. ~5 s.
+add_test(NAME xgame_ledge_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/ledge_sweep.py --smoke -j 4 --bin $<TARGET_FILE:xgamesim>)
+set_tests_properties(xgame_ledge_sweep PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 180 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 # The sounds on every game's stage (sndaudit --hosts): each game's Mario plays its normals, its Fireball, a launch, a far launch and a KO on
 # each game's stage, and each move's sounds (the launch's and the KO's too) must be the ones it makes on its own game's stage. Needs all five
 # games' data (skipped without). ~5 s; label xgame_audio (ctest -LE xgame_audio leaves it out).
@@ -800,6 +882,10 @@ target_include_directories(smfuzz PRIVATE tools/fuzz engine/games/ssb64 engine/g
 add_executable(simbench tools/fuzz/simbench.c tools/fuzz/fuzz_adapt.c)
 target_link_libraries(simbench PRIVATE smfrontend)
 target_include_directories(simbench PRIVATE tools/fuzz engine/games/ssb64 engine/games/melee engine/games/brawl engine/games/sm4sh engine/games/ultimate)
+# rbbench: what a rollback costs over the real session and FSession (research/perf/rollback_pacing.md). Not a test: a measuring tool.
+add_executable(rbbench tools/fuzz/rbbench.c)
+target_link_libraries(rbbench PRIVATE smfrontend)
+target_include_directories(rbbench PRIVATE engine/games/ultimate)
 # smspecials: every special of one fighter measured in our own sim against a dummy (the directors' specials table:
 # tools/specials.py, research/ui/specials.md). Headless, nothing audible.
 add_executable(smspecials tools/specials/smspecials.c tools/fuzz/fuzz_adapt.c)
@@ -887,6 +973,11 @@ if(Python3_Interpreter_FOUND)
   # fall, rise or take damage and end on the ground (tests/xgame/spawn_known.txt lists the accepted findings). The whole sweep: ~20 min.
   add_test(NAME fuzz_spawn_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/spawn_sweep.py --smoke -j 4 --bin $<TARGET_FILE:smfuzz>)
   set_tests_properties(fuzz_spawn_sweep PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
+  # The KO sweep's sample (docs/FUZZ.md "The KO sweep", tools/ko_sweep.py): a stage of each game and Smashville, eight fighters of the five
+  # games, each KO'd off the side, the bottom and the top as a star and a screen KO: one KO takes one stock and the fighter comes back
+  # (Smash 4's and Ultimate's star KOs took every stock, 2026-12-24 / 2026-12-31). ~30 s; the whole sweep: hours (--stages, --kinds cut it).
+  add_test(NAME fuzz_ko_sweep COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/ko_sweep.py --smoke -j 4 --bin $<TARGET_FILE:smfuzz>)
+  set_tests_properties(fuzz_ko_sweep PROPERTIES SKIP_RETURN_CODE 77 LABELS fuzz TIMEOUT 300 ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
   # The Half n Half driver's own placing, played live (a replay keeps the recorded places): a body put over SSB64 Peach's
   # Castle's tower stands on its top, not inside it (HNH-FIX-A; docs/FUZZ.md §11)
   add_test(NAME fuzz_hnh_place_castle COMMAND $<TARGET_FILE:smfuzz> --game ssb64 --p x --seed 3 --hnh ssb64:mario+ssb64:samus,ssb64:fox+ssb64:donkey
@@ -1052,7 +1143,7 @@ target_link_libraries(app_wiretrace PRIVATE m)
 add_test(NAME app_wiretrace COMMAND app_wiretrace)
 # The import cache tool: prewarm, stats, clear, bench (engine/frontend/tools/smcache.c).
 add_executable(smcache engine/frontend/tools/smcache.c)
-target_link_libraries(smcache PRIVATE smfrontend smuiart)
+target_link_libraries(smcache PRIVATE smfrontend smuiart ultimateaudio)
 # The game library from the command line: detect, import, list (engine/frontend/tools/smlibrary.c).
 add_executable(smlibrary engine/frontend/tools/smlibrary.c)
 target_link_libraries(smlibrary PRIVATE smfrontend)
@@ -1237,6 +1328,13 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
   target_include_directories(app_timingtest PRIVATE engine/frontend/app)
   target_link_libraries(app_timingtest PRIVATE smfrontend gameaudio m)
   add_test(NAME app_timingtest COMMAND app_timingtest)
+  # The importer's threads and domain locks (engine/frontend/app/importer.c, tests/importer.c): two cross-game match-asset builds on two
+  # games' stages one at a time (they waited on each other for good before), and the lock report naming such a cycle. No game data.
+  add_executable(app_importer engine/frontend/app/tests/importer.c engine/frontend/app/importer.c)
+  target_include_directories(app_importer PRIVATE engine/frontend/app)
+  target_link_libraries(app_importer PRIVATE smfrontend SDL3::SDL3)
+  add_test(NAME app_importer COMMAND app_importer)
+  set_tests_properties(app_importer PROPERTIES TIMEOUT 60)
   # The narrator module (engine/frontend/app/narrator.c, tests/narrator.c): a voice's clips, the lead and the name, the calls under rollback
   # through the real queue; Daniel's clips against every game's countdown when this machine has them.
   add_executable(app_narrator engine/frontend/app/tests/narrator.c engine/frontend/app/narrator.c)
@@ -1825,6 +1923,10 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # games without data skipped; about 15 s)
       add_test(NAME tools_app_quickshot COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_quickshot.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_quickshot PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+      # Steve's minecart rails over a minute of carts leave the render time and the memory where they were (SM_DEMO_STEVE=cart; headless, nothing
+      # audible; SKIPs without Ultimate's data; about 80 s; research/perf/rollback_pacing.md "ULT-STEVE3")
+      add_test(NAME tools_app_steve_rails COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_steve_rails.py $<TARGET_FILE:smashengine>)
+      set_tests_properties(tools_app_steve_rails PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600 RUN_SERIAL TRUE)
       # On a slow load ($SM_ULT_SLOW_LOAD_MS) an Ultimate entrance's props and partner are posed on their first drawn frame: the Arwing, Lucas's
       # table, the condor, Link's glider, Nana (claim ult.model.unposed-hidden; headless, nothing audible; SKIPs without Ultimate's data; about a minute)
       add_test(NAME tools_app_ult_entry_load COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_ult_entry_load.py $<TARGET_FILE:smashengine>)
@@ -1841,6 +1943,11 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
       # nothing audible; cases whose games don't open skipped; about 10 s)
       add_test(NAME tools_app_split_fx COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_split_fx.py $<TARGET_FILE:smashengine>)
       set_tests_properties(tools_app_split_fx PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+      # The match's pause stops the effects and the games' sounds (tools/test_app_pause_fx.py): every Ultimate fighter and four of each
+      # other game, four at a time, paused inside their looping moves; the effects' draw list must stand still and the games' voices fall
+      # silent, rendered offline into a WAV and measured (headless, nothing audible; about 2 minutes at -j 3)
+      add_test(NAME tools_app_pause_fx COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_app_pause_fx.py $<TARGET_FILE:smashengine> -j 3)
+      set_tests_properties(tools_app_pause_fx PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
       foreach(g melee brawl ssb64)
         add_test(NAME tools_emu_speed_${g} COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_emu_speed.py --game ${g}
                  $<TARGET_FILE:padrouter>)
@@ -1902,12 +2009,10 @@ target_link_libraries(ultimate PUBLIC smcore smshared)
 if(UNIX AND NOT APPLE)
   target_link_libraries(ultimate PUBLIC m)   # importer-side quaternion/matrix math, not sim code
 endif()
-target_compile_definitions(ultimate PRIVATE SM_SOURCE_DIR="${SM_RUNTIME_SOURCE_DIR}")
 foreach(tool ultimatetool ultimateimport ultimatesim)
   if(EXISTS "${CMAKE_SOURCE_DIR}/engine/games/ultimate/${tool}.c")
     add_executable(${tool} engine/games/ultimate/${tool}.c)
     target_link_libraries(${tool} PRIVATE ultimate)
-    target_compile_definitions(${tool} PRIVATE SM_SOURCE_DIR="${SM_RUNTIME_SOURCE_DIR}")
   endif()
 endforeach()
 # Render-side importer (FRONTEND §3.5, §3.6): SSBH models (numdlb/numshb/numatb), nutexb and bntx
@@ -2075,4 +2180,12 @@ if(NOT SM_DEV_TOOLS)
       set_tests_properties(${t} PROPERTIES DISABLED TRUE)
     endif()
   endforeach()
+endif()
+
+# When the GameCube adapter reader scans for an adapter (engine/frontend/app/gcadapter.c): never on a timer while none is plugged
+# in, since a scan can block the main thread 100+ ms on Windows. SDL's hid calls are stubbed: no device is opened.
+if(TARGET SDL3::SDL3 AND TARGET smfrontend)
+  add_executable(app_gcscan engine/frontend/app/tests/gcscan.c)
+  target_link_libraries(app_gcscan PRIVATE smfrontend SDL3::SDL3)
+  add_test(NAME app_gcscan COMMAND app_gcscan)
 endif()

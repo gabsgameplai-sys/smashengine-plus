@@ -89,6 +89,11 @@ int ult_open(const char *arc, const char *cache, const char *labels, char *err, 
     return 0;
 }
 
+void ult_idle(u32 idle_s)
+{
+    if (s_fs) ult_fs_idle(s_fs, idle_s);
+}
+
 const UltGame *ult_loader(void) { return s_have_game ? &s_game : NULL; }
 
 u64 ult_source(void)
@@ -1164,6 +1169,7 @@ void ult_char_save(const MatchAssets *a, const CharData *cd, SmWriter *w)
         sm_put_u16(w, (u16)c->map_node[i]);
         for (int k = 0; k < 3; k++) sm_put_f32(w, c->map_off[i][k]);
     }
+    put_u64(w, c->trail_rebound_motion[0]), put_u64(w, c->trail_rebound_motion[1]);
     sm_put_u32(w, c->nwait);
     sm_put_u32(w, c->nsquat_wait);
     for (int i = 0; i < ULT_MAX_WAIT_ANIMS; i++) {
@@ -1578,7 +1584,7 @@ static void load_wpaths(UltChar *c, const UltGame *g, const char *name)
         { "murabito", "tree", { "tree", NULL, NULL }, true, { NULL } },   // (wave 35e: Villager's tree, its boxes ride `top`: ult.murabito.tree-*)
         { "shizue", "fishingrod", { "top", "have", NULL }, true, { NULL } },   // (wave 36a: Isabelle's Fishing Rod, ult.shizue.rod-*)
         { "peach", "kassar", { "have", NULL, NULL }, true, { NULL } },   // (PB-U-PROPS: the Parasol's motions)
-        { "krool", "backpack", { "rot", "backpack", "wingl1" }, true, { NULL } },   // (PB-U-KROOL: the Propellerpack's motions; its box rides WingL1)
+        { "krool", "backpack", { "rot", "backpack", "wingl1", "propeller" }, true, { NULL } },   // (PB-U-KROOL: the Propellerpack's motions; its box rides WingL1; ULT-PAUSEFX: its effects ride backpack and propeller)
         { "daisy", "kassar", { "have", NULL, NULL }, true, { NULL } },
         { "diddy", "gun", { "have", NULL, NULL }, true, { NULL } },
         // (PB-U-PROPS-A: the follow props' motions)
@@ -1746,6 +1752,11 @@ static s32 add_char(MatchAssets *a, const UltGame *g, const char *name, char *er
     {   // (fire_hit_size is a plain hash, not an enum constant: param_table drops it)
         const UltParam *fs = f.fp ? ult_prc_get(f.fp, ult_hash40("fire_hit_size")) : NULL;
         c->fire_hit_l = fs && fs->type == ULT_P_HASH && (fs->h & 0xFFFFFFFFFFull) == ult_hash40("l");
+        static const char *const kReb[2] = { "trail_special_lw_rebound_ground", "trail_special_lw_rebound_air" };
+        for (int i = 0; i < 2; i++) {
+            const UltParam *rb = f.fp ? ult_prc_get(f.fp, ult_hash40(kReb[i])) : NULL;
+            c->trail_rebound_motion[i] = rb && rb->type == ULT_P_HASH ? rb->h & 0xFFFFFFFFFFull : 0;
+        }
     }
     c->common = param_table(&s_game.common.root, &c->ncommon);
     merge_common_params(c, g->fs, "fighter/common/param/effect.prc", "fighter/common/param/0x0a6bab3522");

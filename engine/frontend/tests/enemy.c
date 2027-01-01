@@ -2549,6 +2549,83 @@ static void tabuu_order(Ftr f)
     free(a);
 }
 
+// His defeat from any moment of a fight, and by a blow inside an earlier hit's hitlag (the player's report, 2026-12-31: "after beating Tabuu his health bar goes away
+// and he just freezes in place and nothing happens"). From 13 moments 997 ticks apart (his waits, teleports and attacks), a hit that leaves him 1 hit point and then
+// the blow that spends him 0, 2 or 4 ticks later (inside the first hit's 8-frame hitlag, before his damage records have run), and the lone spending blow: each time
+// he goes through 39 to his Down (40) and the fight is OVER 600..700 ticks after the blow. Before the fix the blows inside the hitlag left LA-Bit 4 (the AI's late
+// window) set into status 39, whose record 9 (priority 200) then never ran: 39 for ever, the fight never over (claim brawl.tabuu.hit-window).
+static void tabuu_defeat_any(Ftr f)
+{
+    const Stg st = { SM_GAME_BRAWL, 0, "FINAL" };
+    ENEMIES(BEN_KIND_TABUU);
+    MatchAssets *a = build(st, f);
+    ENEMIES(23);
+    if (!a) {
+        printf("  tabuu defeats  SKIP (the match did not build)\n");
+        return;
+    }
+    start(a, f);
+    if (!brawl_enemy_data_of(&s_sim.world, BEN_KIND_TABUU)) {
+        printf("  tabuu defeats  SKIP (no Tabuu data)\n");
+        match_assets_free(a), free(a);
+        return;
+    }
+    sim_rules_enable(&s_sim, 99);
+    s_sim.world.rules.pve = SM_PVE_TABUU;
+    s_sim.world.rules.pve_level = 2;   // (Normal: the recordings' level)
+    World *w = &s_sim.world;
+    idle(2);
+    size_t n = sim_state_size(&s_sim);
+    u8 *snap = malloc(n);
+    static const s32 kLead[4] = { -1, 0, 2, 4 };   // (-1: the spending blow alone; else the ticks after a first hit)
+    s32 runs = 0, ended = 0, lo = 1 << 30, hi = -1;
+    u32 seen = 0;
+    for (s32 k = 0; k < 13 && snap; k++) {
+        sim_save(&s_sim, snap);
+        for (u32 li = 0; li < SM_ARRAY_COUNT(kLead); li++) {
+            sim_load(&s_sim, snap);
+            Entity *t = tabuu();
+            if (!t) break;
+            BrawlEnemy *x = &brawl_art(t)->en;
+            if (x->status >= 0 && x->status < 32) seen |= 1u << x->status;
+            const s16 st0 = x->status;
+            BrawlEnemyHit h = { 12.0F, 100.0F, 30.0F, 0.0F, 45, 0, 1.0F, 8 };
+            x->hp = x->la_f[1] = kLead[li] < 0 ? 1.0F : 13.0F;
+            if (kLead[li] >= 0) {
+                brawl_enemy_take_hit(x, brawl_enemy_edata(w, t), &h);
+                idle(kLead[li]);
+                t = tabuu();
+                if (!t) break;
+                x = &brawl_art(t)->en;
+            }
+            brawl_enemy_take_hit(x, brawl_enemy_edata(w, t), &h);
+            s32 over = -1, down = -1;
+            for (s32 tk = 0; tk < 1200 && over < 0; tk++) {
+                idle(1);
+                const Entity *u = tabuu();
+                if (u && down < 0 && brawl_cart(u)->en.status == 40) down = tk;
+                if (brawl_boss_phase(w, NULL, NULL) == BRAWL_BOSS_OVER) over = tk;
+            }
+            runs++;
+            if (over >= 600 && over <= 700 && down >= 0) ended++;
+            else printf("  tabuu defeats  from status %d, the blow %d ticks after a hit: Down at +%d, OVER at +%d (status now %d)\n", (int)st0, (int)kLead[li], (int)down,
+                        (int)over, tabuu() ? (int)brawl_cart(tabuu())->en.status : -1);
+            if (over >= 0 && over < lo) lo = over;
+            if (over > hi) hi = over;
+        }
+        sim_load(&s_sim, snap);
+        idle(997);
+    }
+    char sts[128] = "";
+    for (u32 b = 0; b < 32; b++)
+        if (seen >> b & 1u) snprintf(sts + strlen(sts), sizeof sts - strlen(sts), " %u", b);
+    printf("  tabuu defeats  %d of %d defeats played out (OVER at +%d..+%d), from statuses%s\n", (int)ended, (int)runs, (int)lo, (int)hi, sts);
+    CHECK(runs >= 40 && ended == runs, "tabuu defeats: %d of %d defeats never ended the fight", (int)(runs - ended), (int)runs);
+    free(snap);
+    match_assets_free(a);
+    free(a);
+}
+
 static void tabuu_feel(Ftr f)
 {
     const Stg st = { SM_GAME_BRAWL, 0, "FINAL" };
@@ -2732,6 +2809,7 @@ int main(int argc, char **argv)
     }
     if (getenv("SM_ENEMY_ONLY_TABUU")) {   // (the Tabuu fight: Brawl's fighter alone)
         tabuu_fight(fs[2]);
+        tabuu_defeat_any(fs[2]);
         tabuu_arena(fs[2]);
         tabuu_hits(fs[2]);
         tabuu_orbit(fs[2]);
@@ -2785,6 +2863,7 @@ int main(int argc, char **argv)
     waves(fs[2]);
     camera(fs[2]);
     tabuu_fight(fs[2]);
+    tabuu_defeat_any(fs[2]);
     tabuu_arena(fs[2]);
     tabuu_hits(fs[2]);
     tabuu_orbit(fs[2]);

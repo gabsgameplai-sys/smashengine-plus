@@ -1,0 +1,48 @@
+# simon: the held jab (ATTACK_HOLD_START / _HOLD / _HOLD_END, 0x1E3 .. 0x1E5): A pressed and held, the dangling whip swung by the stick
+# (single directions, then a fast circle, then still) with Fox standing 16 in front; released at 760. ULT-WHIP, claims ult.simon.whip-hold-article, ult.simon.whip-hold-box.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_simon_jabhold.txt out.jsonl --ticks 860
+fighters simon fox
+stage end
+items off
+dummy 1
+place 300 0 -8 0 1
+place 300 1 8 0 -1
+
+340 0 A 0 0
+420 0 A 1 0
+450 0 A 0 0
+480 0 A 0 1
+510 0 A 0 0
+540 0 A -1 0
+570 0 A 0 0
+600 0 A 0 -1
+630 0 A 0 0
+640 0 A 1.000 0.000
+643 0 A 0.707 0.707
+646 0 A 0.000 1.000
+649 0 A -0.707 0.707
+652 0 A -1.000 0.000
+655 0 A -0.707 -0.707
+658 0 A -0.000 -1.000
+661 0 A 0.707 -0.707
+664 0 A 1.000 -0.000
+667 0 A 0.707 0.707
+670 0 A 0.000 1.000
+673 0 A -0.707 0.707
+676 0 A -1.000 0.000
+679 0 A -0.707 -0.707
+682 0 A -0.000 -1.000
+685 0 A 0.707 -0.707
+688 0 A 1.000 -0.000
+691 0 A 0.707 0.707
+694 0 A 0.000 1.000
+697 0 A -0.707 0.707
+700 0 A -1.000 0.000
+703 0 A -0.707 -0.707
+706 0 A -0.000 -1.000
+709 0 A 0.707 -0.707
+712 0 A 1.000 -0.000
+715 0 A 0.707 0.707
+718 0 A -0.000 1.000
+720 0 A 0 0
+760 0 - 0 0

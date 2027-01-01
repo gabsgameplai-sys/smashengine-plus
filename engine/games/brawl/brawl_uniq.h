@@ -168,6 +168,12 @@ s32 brawl_special_react(World *w, Entity *e, const BrawlDamage *d);   // the sta
 // The fighter Kirby's Inhale holds (brawl_swallow.c: Swallowed 0xD0 .. Swallowed_Canceled 0xD5)
 // The victim reached the mouth (the link event 20 to Kirby: SpecialNSwallow, brawl_ft_kirby.c)
 void brawl_kirby_swallow_arrived(World *w, Entity *kirby);
+// Kirby's Inhale on another game's fighter (brawl_ft_kirby.c): the hold point while he pulls it in or while it rides his star (false:
+// ThrowN, the plain rule), the fighter the star holds (-1 none), and whether his spit's or swallow's hit only deals its damage (the star
+// carries the fighter off)
+bool brawl_kirby_xg_hold_point(World *w, const Entity *e, Vec3 *out);
+s32 brawl_kirby_xg_holding(World *w, const Entity *e);
+bool brawl_kirby_xg_star_hit(World *w, const Entity *e);
 
 extern const BrawlUniq kBrawlUniqFox, kBrawlUniqFalco, kBrawlUniqWolf, kBrawlUniqMarth, kBrawlUniqPikachu, kBrawlUniqMetaknight,
     kBrawlUniqMario, kBrawlUniqLuigi, kBrawlUniqSnake, kBrawlUniqIke, kBrawlUniqZss, kBrawlUniqNess, kBrawlUniqLucas, kBrawlUniqCaptain, kBrawlUniqGanon, kBrawlUniqDonkey,

@@ -1,0 +1,13 @@
+# ken: up special (Shoryuken) with B held 4, 10 and 30 ticks, 140 ticks apart (the strength by the hold). Final Destination, items off, an idle Fox 72 units away. (PT1231b ULT-FLAME: the frame-5 fire is the strong one's)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w1231_uphold.txt out.jsonl --ticks 800
+fighters ken fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 1
+344 0 - 0 0
+480 0 B 0 1
+490 0 - 0 0
+620 0 B 0 1
+650 0 - 0 0

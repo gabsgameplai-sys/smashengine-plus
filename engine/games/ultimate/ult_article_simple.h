@@ -16,3 +16,5 @@ enum { ULT_WK_BRAVE_TORNADO = 0x1F8, ULT_BRAVE_ARTICLE_TORNADO = 3 };
 enum { ULT_WK_BUDDY_PAD = 0x1FF, ULT_BUDDY_ARTICLE_PAD = 0 };
 // Inkling's Super Jump splash (WEAPON_KIND_INKLING_SPLASH 0x18D, GENERATE_ARTICLE_SPLASH 8): made by the jump's and its landing's game scripts
 enum { ULT_WK_INKLING_SPLASH = 0x18D, ULT_INKLING_ARTICLE_SPLASH = 8 };
+// Piranha Plant's Poison Breath cloud (WEAPON_KIND_PACKUN_POISONBREATH 0x1E9, GENERATE_ARTICLE_POISONBREATH 1): made by game_specialsshoot / game_specialairsshoot
+enum { ULT_WK_PACKUN_POISONBREATH = 0x1E9, ULT_PACKUN_ARTICLE_POISONBREATH = 1 };

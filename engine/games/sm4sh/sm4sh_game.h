@@ -242,6 +242,7 @@ u32 sm4sh_vl_stride(const Sm4shChar *ch, u32 g);
 f32 sm4sh_move_arg(const World *w, const Entity *e, u32 marker, u32 slot, f32 base);
 void sm4sh_lab_status(const World *w, const Entity *e, s32 status);   // a fighter entered a status (the recorder's action list)
 const Sm4shMotionDef *sm4sh_motion_def(const World *w, const Entity *e, s32 kind);
+bool sm4sh_motion_opens_on_duration(const World *w, const Entity *e, s32 kind);   // its game script's first command is Set_Frame_Duration
 s32 sm4sh_thrown_slot(s32 kind);   // a held fighter's motion kind -> its Sm4shChar.thrown slot, -1 none
 s32 sm4sh_thrown_kind(s32 slot);
 // The specials' capture motions (sm4sh_inhale.c kCaptMotion): slot k's grabber and the animation of its body pac that poses the held
@@ -603,8 +604,10 @@ typedef struct Sm4shExt {
     u8 air_plain;             // the aerial's script loops (a multi-hit move): its hits stop the attacker plainly (claim sm4sh.hit.air-creep)
     u8 gravity_early;         // an aerial attacker's gravity stepped on the stop's first tick (the resuming tick doesn't)
     u8 stop_early;            // the same for the stop energy (Corrin's kick off her lance: claim sm4sh.kamui.lance-kick-stop)
+    u8 stop_one;              // a creeping stop of one frame: held a tick after its count runs out, its creep kept (claim sm4sh.hit.stop-one)
     u8 wset_fall;             // a weight-set hit's DamageAir: the frames left of its lighter fall (sm4sh_damage.c damage_energies)
     u8 creep;                 // the attacker's stop creeps (a hit's, not a shield's)
+    u8 stop_plain;            // the attacker's stop is a plain one (its events' hitlag_attacker 0): the game runs it on the victim's counter
     u8 resume;                // the tick after the attacker's stop: the motion steps from where it began
     u8 resumed;               // this tick's step resumed: the creep's movement comes off the position
     u8 inflicted;             // this status's attacks made a contact
@@ -736,6 +739,7 @@ typedef struct Sm4shExt {
     // the fighters' meters the game's own code keeps (sm4sh_meters.c, claims sm4sh.meter.*)
     f32 meter;                // instance float 0x2F: Little Mac's power meter, Cloud's Limit gauge (0 .. 100)
     u8 limit_used;            // Cloud: a special began with the Limit up (it is spent when he leaves the specials); 2: its aura faded
+    f32 limit_fade_frame;     // Cloud: the Limit special's motion frame his aura fades from (its game script's unk_67E8E687 + 2; 0: not asked yet)
     u8 orbitar_init;          // Pit, Dark Pit: the Guardian Orbitars' hit points are set (meter; sm4sh_meters.c)
     u8 orbitar_up;            // (and the orbitars stand in the shield's place now: the hold's shield.active is theirs)
     // the fighter's own time scale (core sm_slow.h; sm4sh_slow.c): Witch Time's slow on its attacker and on Bayonetta
@@ -808,6 +812,9 @@ enum { S4_ARMOR_NONE = 0, S4_ARMOR_SUPER = 1, S4_ARMOR_FOCUS = 2, S4_ARMOR_BAT =
 _Static_assert(sizeof(Sm4shExt) <= sizeof(((Entity *)0)->game_ext), "Sm4shExt too big for Entity.game_ext");
 static inline Sm4shExt *sm4sh_ext(Entity *e) { return (Sm4shExt *)e->game_ext; }
 static inline const Sm4shExt *sm4sh_cext(const Entity *e) { return (const Sm4shExt *)e->game_ext; }
+// A fighter's stop holds its effects: not a one-frame stop's held tick, whose count has run out (the Limit aura's slots end at 564 in
+// meter_cloud_limit_s as with no hold there; claim sm4sh.hit.stop-one)
+static inline bool sm4sh_stop_holds_fx(const Sm4shExt *x) { return x->stopped && (x->stop_attack > 0 || !x->stop_one); }
 
 // sim_warn_once keys
 #define S4_WARN_STATUS (12u << 24)     // | status
@@ -993,6 +1000,7 @@ void sm4sh_guns_tick(World *w, Entity *e);   // each tick before the mains (the 
 f32 sm4sh_weave_share(const World *w, const Entity *e);   // Bayonetta's suit's share at this tick (1 the suit, 0 bare; Sm4shExt.weave_t0)
 bool sm4sh_meter_float(const World *w, const Entity *e);   // instance float 0x2F is this fighter's meter
 s32 sm4sh_meters_tick(World *w, Entity *e);   // a status to begin now, or -1
+void sm4sh_meters_limit_end(World *w, Entity *e);   // Cloud's Limit specials' game-script command unk_67E8E687 (claim sm4sh.cloud.limit-aura-end)
 s32 sm4sh_lance_tick(World *w, Entity *e);    // Corrin's lance meeting the stage: SpecialSWall to begin now, or -1 (sm4sh_lance.c)
 bool sm4sh_orbitars_up(const World *w, const Entity *e);   // Pit's / Dark Pit's Guardian Orbitars hold: they take melee hits while they have hit points
 bool sm4sh_orbitars_spheres(const World *w, const Entity *e, Vec3 out[2], f32 *radius);   // the two orbitars (a front one and a back one)

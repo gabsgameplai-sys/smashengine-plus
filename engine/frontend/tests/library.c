@@ -22,6 +22,11 @@
 //      update without its base, a data.arc of another fingerprint) writes one report with the checks that refused
 //      it, its name but no full path, header bytes within the limit; the same failure again replaces it; a good
 //      source writes none, and neither do the real sources that detect as usable (part 2's, read-only).
+//   8. a game opened from the command line (or a variable: library_note_external, then library_mark_open, as the app's start-up
+//      path does), with the real SSB64 ROM in $SM_GAMEDATA_DIR (skipped when absent; read-only): a library source that is the same
+//      file, its path spelled another way (as a flag's is typed) or another name of it (a hard link: the same fingerprint), is the
+//      copy in use (READY, never "standby: another copy is in use", no second entry); with no library source it is listed READY
+//      "from the command line" and never saved to the list; a genuinely different copy in the library is the one on standby.
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +44,7 @@
 #include "gamedata.h"
 #include "importreport.h"
 #include "library.h"
+#include "manifest.h"
 #include "sm_cache.h"
 #include "sm_imagepath.h"
 
@@ -805,6 +811,140 @@ static void exchange(void)
     CHECK(!cx_recv(&x[0], b, sizeof b), "garbage is ignored");
 }
 
+// --- 8. games from the command line --------------------------------------------------------------------------
+
+// The SSB64 card library_list shows (the game's first entry), and how many entries are SSB64's.
+static bool ssb64_card(LibraryEntry *out, s32 *nentries)
+{
+    LibraryEntry le[LIBRARY_MAX];
+    const s32 n = library_list(le, LIBRARY_MAX);
+    bool got = false;
+    *nentries = 0;
+    for (s32 i = 0; i < n; i++)
+        if (le[i].game == MGAME_SSB64) {
+            if (!got) *out = le[i], got = true;
+            ++*nentries;
+        }
+    return got;
+}
+
+static bool list_has(const char *lp, const char *needle)
+{
+    char *t = NULL;
+    FILE *f = fopen(lp, "rb");
+    if (f) {
+        t = calloc(1, 1 << 16);
+        if (t) fread(t, 1, (1 << 16) - 1, f);
+        fclose(f);
+    }
+    const bool has = t && strstr(t, needle);
+    free(t);
+    return has;
+}
+
+// One start-up as the app's (app/main.c): the list, the game opened from `flag_path`, noted, its part, marked open.
+static void start_with_flag(const char *lp, const char *list_text, const char *flag_path, const Manifest *m)
+{
+    remove(lp);
+    FILE *f = fopen(lp, "wb");
+    if (f) fputs(list_text, f), fclose(f);
+    library_init(lp, m);
+    gamedata_close();
+    char err[256] = "";
+    CHECK(gamedata_open_game(MGAME_SSB64, flag_path, err, sizeof err) == 0, "the ROM didn't open from %s: %s", flag_path, err);
+    library_note_external(MGAME_SSB64, gamedata_open_path(MGAME_SSB64), "from the command line");
+    gamedata_build_parts(m, 1u << MGAME_SSB64);
+    library_pump();
+    library_mark_open(MGAME_SSB64);
+}
+
+static void command_line(void)
+{
+    char rom[1024], dir[1024], text[2400], flag[1200];
+    snprintf(dir, sizeof dir, "%s", SM_IMAGE_DIR());
+    snprintf(rom, sizeof rom, "%s/smash_64.z64", dir);
+    struct stat st;
+    if (!dir[0] || stat(rom, &st) != 0) {
+        printf("8: SKIP (no %s)\n", rom);
+        return;
+    }
+    static Manifest m;
+    char err[512];
+    if (manifest_load(&m, SM_SOURCE_DIR "/data/fighters.toml", err, sizeof err)) {
+        CHECK(false, "manifest: %s", err);
+        return;
+    }
+    // (fingerprints on, into the test's own cache root: never the player's)
+    sm_cache_set_root(DIR "/cache");
+    sm_cache_set_enabled(true);
+    const char *lp = DIR "/flags_library.txt";
+    LibraryEntry c;
+    s32 ne = 0;
+
+    // a. The library's source is the ROM; the flag names it as typed, another way ("DIR/./smash_64.z64").
+    snprintf(text, sizeof text, "source\t%s\n", rom);
+    snprintf(flag, sizeof flag, "%s/./smash_64.z64", dir);
+    start_with_flag(lp, text, flag, &m);
+    CHECK(ssb64_card(&c, &ne) && c.state == LIB_READY && !strstr(c.detail, "standby") && ne == 1 && library_count() == 1,
+          "8a: the same file by another path isn't the copy in use (state %d, \"%s\", %d entries, %d sources)", (int)c.state, c.detail,
+          (int)ne, (int)library_count());
+    printf("8a: %s -> state %d \"%s\", %d source(s)\n", flag, (int)c.state, c.detail, (int)library_count());
+    library_shutdown();
+
+    // b. The library's source is another name of the same file (a hard link: the same fingerprint).
+    char hard[600];
+    snprintf(hard, sizeof hard, DIR "/hard.z64");
+    remove(hard);
+#ifdef _WIN32
+    const int linked = -1;   // (no POSIX link() here: the case is skipped)
+#else
+    const int linked = link(rom, hard);
+#endif
+    if (linked != 0) {
+        printf("8b: SKIP (no hard link to %s here)\n", rom);
+    } else {
+        snprintf(text, sizeof text, "source\t%s\n", hard);
+        start_with_flag(lp, text, rom, &m);
+        CHECK(ssb64_card(&c, &ne) && c.state == LIB_READY && !strstr(c.detail, "standby") && ne == 1 && library_count() == 1,
+              "8b: another name of the same file isn't the copy in use (state %d, \"%s\", %d entries)", (int)c.state, c.detail, (int)ne);
+        printf("8b: library %s, flag %s -> state %d \"%s\"\n", hard, rom, (int)c.state, c.detail);
+        library_shutdown();
+        remove(hard);
+    }
+
+    // c. No library source: the flag's game is listed (READY, from the command line) and not saved.
+    start_with_flag(lp, "# empty\n", rom, &m);
+    LibrarySource src;
+    CHECK(ssb64_card(&c, &ne) && c.state == LIB_READY && strstr(c.detail, "command line"),
+          "8c: a game only a flag names isn't listed READY (state %d, \"%s\")", (int)c.state, c.detail);
+    CHECK(library_count() == 1 && library_source_at(0, &src) && src.external && src.active, "8c: its entry isn't the external, active one");
+    printf("8c: no library source -> state %d \"%s\"\n", (int)c.state, c.detail);
+    library_shutdown();
+    CHECK(!list_has(lp, "smash_64"), "8c: the flag's copy was saved to the list");
+
+    // d. A genuinely different copy in the library (part 1's header-only us.z64, a usable US 1.0 by its header): the flag's is in
+    //    use, that one on standby.
+    snprintf(text, sizeof text, "source\t%s\n", DIR "/us.z64");
+    start_with_flag(lp, text, rom, &m);
+    CHECK(ssb64_card(&c, &ne) && c.state == LIB_READY && !strcmp(c.source, rom), "8d: the card isn't the flag's copy (state %d, %s)",
+          (int)c.state, c.source);
+    bool standby = false;
+    for (s32 i = 0; i < library_count(); i++)
+        if (library_source_at(i, &src) && strstr(src.path, "us.z64")) standby = !src.active && src.status == LIB_OK;
+    CHECK(standby, "8d: the other copy isn't on standby");
+    LibraryEntry le[LIBRARY_MAX];
+    const s32 n = library_list(le, LIBRARY_MAX);
+    bool said = false;
+    for (s32 i = 0; i < n; i++)
+        if (strstr(le[i].source, "us.z64")) said = le[i].state == LIB_FOUND && strstr(le[i].detail, "standby") != NULL;
+    CHECK(said, "8d: the other copy doesn't say standby");
+    printf("8d: a different copy in the library -> the card %s, the other on standby: %s\n", c.source, said ? "yes" : "no");
+    library_shutdown();
+
+    gamedata_close();
+    sm_cache_set_enabled(false);
+}
+
 int main(void)
 {
     sm_cache_set_enabled(false);
@@ -817,6 +957,7 @@ int main(void)
     availability();
     change();
     exchange();
+    command_line();
     if (s_fail) {
         printf("frontend_library: %d FAILED\n", s_fail);
         return 1;

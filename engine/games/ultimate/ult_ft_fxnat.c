@@ -52,6 +52,43 @@ static void master_sword_aura(World *w, Entity *e)
     }
 }
 
+// Corrin's sword aura (PT1231b ULT-CORRIN, claim ult.kamui.sword-aura): his frame code is Byleth's pattern on his own ids. FIGHTER_KAMUI_INSTANCE_WORK_ID_FLAG_REQ_EFFECT_SWORD_AURA
+// (0x200000E5, raised by his expression scripts where the Yato comes back to his hand: the up smash's frame 38, FINAL_END) requests kamui_sword_aura following "haver"
+// (a kill_kind of the old one first, the handle in INT_BLADE_AURA_EFFECT_HANDLE 0x100000BD); FLAG_OFF_EFFECT_SWORD_AURA (0x200000E6, where the sword goes: the up smash's
+// frame 9, the transforming moves) kills it. As for Byleth, a motion started from its beginning asks it again. The game's effect log (run_probe --fxlog of
+// sp_kamui_moves_fx): req_follow on haver at the spawn, kill at the up smash's frame 9, kill_kind + req_follow + kill_kind where its second motion starts (the fresh
+// request, then the OFF its expression script raises again), kill_kind + req_follow at frame 38. Without it the blade lacked the pink glow at its tip and the gems'
+// light the game shows on every idle frame (sidebyside sp_kamui_moves_fx 330; the playtest of 2026-12-31, corrin-fox note 1).
+#define KAMUI_IW_FLAG_REQ_AURA 0x200000E5u
+#define KAMUI_IW_FLAG_OFF_AURA 0x200000E6u
+#define KAMUI_IW_INT_AURA_HANDLE 0x100000BDu
+static void kamui_sword_aura(World *w, Entity *e)
+{
+    UltExt *x = ult_ext(e);
+    const u64 aura = 0x10921fba59ULL;   // KAMUI_SWORD_AURA (kamui_sword_aura)
+    bool req = false, off = false;
+    s32 h = 0;
+    (void)ult_wk_get_int(x, KAMUI_IW_INT_AURA_HANDLE, &h);
+    if (x->status == UST_DEAD && h) h = 0, (void)ult_wk_set_int(x, KAMUI_IW_INT_AURA_HANDLE, 0);   // (a KO ends the aura with him (ult_vfx.c): the rebirth's first motion asks it again)
+    const bool fresh = x->motion_changed && x->frame < 1.0F;
+    if ((ult_wk_get_flag(x, KAMUI_IW_FLAG_REQ_AURA, &req) && req) || fresh) {
+        if (!h) {
+            ult_fxreq_emit(w, e, UFX_KILL_KIND, 0, aura, 0, NULL, NULL, 0.0F);
+            ult_fxreq_emit(w, e, UFX_REQ, UFX_F_FOLLOW, aura, ult_hash40("haver"), NULL, NULL, 1.0F);
+            h = (s32)ult_fxreq_handle(aura);
+            (void)ult_wk_set_int(x, KAMUI_IW_INT_AURA_HANDLE, h);
+        }
+        (void)ult_wk_set_flag(x, KAMUI_IW_FLAG_REQ_AURA, false);
+    }
+    if (ult_wk_get_flag(x, KAMUI_IW_FLAG_OFF_AURA, &off) && off) {
+        if (h) {
+            ult_fxreq_emit(w, e, UFX_KILL_KIND, 0, aura, 0, NULL, NULL, 0.0F);
+            (void)ult_wk_set_int(x, KAMUI_IW_INT_AURA_HANDLE, 0);
+        }
+        (void)ult_wk_set_flag(x, KAMUI_IW_FLAG_OFF_AURA, false);
+    }
+}
+
 void ult_fighter_fx_frame(World *w, Entity *e)
 {
     const UltChar *ch = ult_char(w, e);
@@ -59,5 +96,7 @@ void ult_fighter_fx_frame(World *w, Entity *e)
     if (!fn) return;
     if (!strcmp(fn, "master")) {
         master_sword_aura(w, e);
+    } else if (!strcmp(fn, "kamui")) {
+        kamui_sword_aura(w, e);
     }
 }

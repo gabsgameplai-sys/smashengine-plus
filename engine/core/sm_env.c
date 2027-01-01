@@ -974,8 +974,38 @@ static bool edge_stop(Env *v, s32 line)
 
 // --- ledges ---------------------------------------------------------------------------------
 
+// On another game's stage the ledge is that game's: Brawl, Smash 4 and Ultimate end a floor in a short line of its own that
+// carries the ledge (8 units on Brawl's Battlefield, 5 on Ultimate's), the rest of the floor being other lines, and their
+// fighters catch the corner from a box around them. A game whose catch is a probe that must cross a ledge-flagged floor
+// (SSB64: one CLIFF line from edge to edge on its own stages) then caught only where the probe crossed that short piece:
+// SSB64's Mario, whose probe is 400 ahead of him, had to fall 250 .. 400 past Ultimate Battlefield's corner, and never
+// caught it from where a player recovers to (XG-LEDGE). The floor it crossed counts as the ledge's line when the floors
+// joined to it toward the faced end, each line's end on the next one's start, run to a line carrying the ledge: the
+// catch takes that line (its end the ledge reach is measured to). Only on another game's stage: a game's own stages keep
+// its own data's lines.
+static bool foreign_ledge_line(const Env *v, Hit *h, s32 f, u32 need)
+{
+    const MatchAssets *a = world_assets(v->w);
+    if (!a->stage_game || a->stage_game == v->e->game) return false;
+    const Stage *st = v->st;
+    s32 l = h->line;
+    for (s32 k = 0; k < 64; k++) {
+        s32 n = f == 1 ? st->lines[l].prev : st->lines[l].next;
+        if (n < 0 || n >= st->nlines || n == h->line || st->lines[n].kind != SM_LINE_FLOOR || !stage_line_on(st, n)) return false;
+        Vec2 join = stage_line_end(st, l, f == -1), from = stage_line_end(st, n, f == 1);
+        if (sm_absf(join.x - from.x) > 0.01F || sm_absf(join.y - from.y) > 0.01F) return false;
+        if (stage_line_flags(st, n, f == 1 ? 0 : stage_line_nsegs(st, n) - 1) & need) {
+            h->line = n;
+            return true;
+        }
+        l = n;
+    }
+    return false;
+}
+
 // The ledge probe (cliffcatch offset, mirrored by facing) swept over the sub-step must cross a
-// ledge-flagged floor near the end the body faces. ref: mpprocess.c:mpProcessCheckTestLCliffCollision / R
+// ledge-flagged floor near the end the body faces (foreign_ledge_line on another game's stage).
+// ref: mpprocess.c:mpProcessCheckTestLCliffCollision / R
 static bool ledge_test(Env *v)
 {
     const Stage *st = v->st;
@@ -987,7 +1017,7 @@ static bool ledge_test(Env *v)
     if (!sweep(st, SM_LINE_FLOOR, v2(v->prev.x + off.x, v->prev.y + off.y), v2(v->pos.x + off.x, v->pos.y + off.y), &h, RV(v)))
         return false;
     u32 need = f == 1 ? SM_SURF_LEDGE_L : SM_SURF_LEDGE_R;
-    if (!(stage_line_flags(st, h.line, h.seg) & need)) return false;
+    if (!(stage_line_flags(st, h.line, h.seg) & need) && !foreign_ledge_line(v, &h, f, need)) return false;
     Vec2 edge = stage_line_end(st, h.line, f == -1);
     if ((f32)f * (h.p.x - edge.x) >= v->r->ledge_reach) return false;
     u32 bit = f == 1 ? SM_COLL_CLIFF_L : SM_COLL_CLIFF_R;

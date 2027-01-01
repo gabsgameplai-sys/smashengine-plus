@@ -108,6 +108,15 @@ polylines into chained segments for games that assume them (`EnvRules.polylines`
 `line_orig`), so no game hook meets a line shape it never saw. Wavedashing, L-cancels and ledge-dashes follow from the
 fighter's own physics against the shared geometry.
 
+**Articles on the ground.** A projectile or item that falls, crawls or bounces does so by its own game's rules against the
+stage seen through its game's view, as a body does. Where a game's code assumes its own stages' line shapes, the article code
+reads another game's stage the way that game's own stages would look: SSB64's Thunder Jolt walks a run of same-kind single
+segments of a foreign floor or wall as the one polyline its own stages have (`ssb64_ft_pikachu.c jolt_link`, only off SSB64's
+stages); Smash 4's jolt meets a floor from above only and a wall's end as a round cap (`sm4sh_weapon_offset_cross`); Brawl's
+jolt touches a line's end within its 0.1 shape (`brawl_article.c jolt2_corner`). `xgamesim --bounce` (ctest `xgame_bounce`)
+casts Thunder, Thunder Jolt, Fireballs, Duck Hunt's can, Gordo, Waddle Dees, Metal Blade, bombs, turnips and grenades on each
+game's Battlefield and Final Destination and compares every foreign stage with the caster's own.
+
 ### 1.4 What the stage's game owns
 
 | Aspect | Owner | Notes |
@@ -136,12 +145,25 @@ stage's own line (`xg_line_key`) and the facing.
 Ledge-grab intangibility and regrab lockouts are each game's own timers. The rule `xgame.ledge_trump` (§9) chooses between
 trumping and an exclusive ledge.
 
+Every way a game hangs a fighter on a ledge goes through the same two questions, `xg_ledge_taken` before it takes one and
+`xg_ledge_catch` where its catch commits. That includes Smash 4's and Ultimate's tethers (the hook skips a held ledge; the reel's
+end catches as a plain catch would, or falls), the Ice Climbers' Belay, and Brawl's catch from the last ground correction's
+`st_cliff`. Each game's `ledge_held` also reports a catch asked for on this frame whose status hasn't been entered yet. Before
+XG-LEDGE (2026-12-31) each of these let two games' fighters hold one ledge.
+
+A ledge is the stage's own. Brawl, Smash 4 and Ultimate end a floor in a short line that carries it (8 units on Brawl's
+Battlefield, 5 on Ultimate's), and their catches look for the corner in a box. SSB64's catch is a probe that must cross a
+ledge-flagged floor within `ledge_reach` (800) of its end. On its own stages one CLIFF line runs from edge to edge. On another
+game's stage, the floors joined to the ledge's line toward the faced end count as that line (`sm_env.c` `foreign_ledge_line`).
+Without that, SSB64's fighters caught only 250 to 400 past the corner of an Ultimate stage, which in play meant never. The sweep
+`tools/ledge_sweep.py` (docs/FUZZ.md §14) checks all of this.
+
 ### 1.6 Body push (jostle)
 
 Melee, Smash 4 and Ultimate push overlapping fighters apart, and so does SSB64 (`ftMainProcUpdateInterrupt`); Brawl pushes
 nobody in our code. `XgRules.jostle_box` gives the extent a fighter pushes with (its own box, or a stand-in from the
 collision diamond for Brawl), captured for every fighter as the tick begins (`xg_jostle_begin`), so a game's jostle meets
-other games' bodies whatever the entity order. Each game computes its own push from them by its own rule. Smash 4's exit
+other games' bodies whatever the entity order. Each game computes its own push from them by its own rule. A grabber and the fighter it holds across games are not pushed by each other (`xg_jostle_other`; no game's catch pushes its pair, §12.1). Smash 4's exit
 rule is not mirror-symmetric, so neither is a Smash 4 fighter jostling another game's.
 
 ## 2. The hit interaction layer
@@ -154,7 +176,11 @@ rule is not mirror-symmetric, so neither is a Smash 4 fighter jostling another g
    a capsule hitbox against a capsule or SSB64 box is approximated by the two ends' swept segments plus the current one.
    Everything is tested **in the victim's units** (attacker positions and radius × `scale_A / scale_V`, ratio 1 for every
    pair without SSB64). Which hurtboxes are tested, in what order, and whether the first hit ends the search is the
-   victim's game's choice, so the victim's game drives the loop and asks the core for the shape test.
+   victim's game's choice, so the victim's game drives the loop and asks the core for the shape test. SSB64's box test
+   grows the joint's box by the sphere's radius on each of the joint's axes (gmCollisionTestRectangle), so near a turned
+   box's corner a large sphere reaches an SSB64 body where it misses every other game's: Melee Jungle Japes' Klaptrap (radius
+   8, 240 in SSB64's units) swimming under the floor hits SSB64 Captain Falcon idle at a start point, 328 SSB64 units from his
+   shin box (tests/xgame/spawn_known.txt). The game's own rule, kept.
 2. **The victim's game resolves the hit.** The attacker's game still contributes everything that depends on the attacker
    (staling, rage, charge, 1v1, angle specials that read the attacker, the direction). A hit crosses the boundary as a
    finished description of the *attack* (§2.2); the victim's game turns it into a *reaction*.
@@ -597,8 +623,9 @@ The hooks of §2.2 are as built. Details worth knowing:
 
 ### 10.2 Divergences and approximations
 
-Phantom hits (Melee's hitbox tips) and inert touches (Peach's bomber, Falcon's dive) from another game's hitbox are not noted
-across games; Melee's combo counter doesn't count another game's victims; Brawl's hitlag multiplier scales a Melee victim's
+Phantom hits (Melee's hitbox tips) from another game's hitbox are not noted across games. An inert hitbox (`XHF_INERT`: Melee's
+Raptor Boost and Gerudo Dragon start, Peach Bomber) on another game's fighter or shield is a touch alone (`sm_xhit.c inert_touch`):
+the victim's game takes nothing in and the attacker's notes whom it touched; Melee's combo counter doesn't count another game's victims; Brawl's hitlag multiplier scales a Melee victim's
 hitlag.
 
 ### 10.3 Verification
@@ -674,7 +701,7 @@ The grabber's game finds and drives the grab; the victim's game only answers for
 |---|---|---|
 | search | the grabber's own search over every fighter; another game's candidate is reached through `xg_grab_reach`: the victim's consent (`capturable`: not intangible, held, dead, grabbing, capture-immune) and its geometry (`test_grab` on the grab box as an XHit in its units); the nearest rule and ties stay the grabber's | `capturable`, `test_grab` |
 | commit | `xg_capture`: `xgame.grab_priority`, then the victim's `capture` puts it in its own captured pose (hitboxes, shield and reflector off, no link to the grabber) and the pair is recorded in `World.xholds`; the grabber's game enters its own CatchPull | `capture` |
-| held | the victim skips Act, Move and Collide (`world_step`); `held` advances its captured animation; after everyone else's Place it is pinned: its anchor (`hold_anchor`) on the grabber's hold point (`hold_point`, converted to its units), facing the grabber, velocities cleared | `held`, `hold_anchor`, `hold_point`, `pinned` |
+| held | the victim skips Act, Move and Collide (`world_step`); `held` advances its captured animation; after everyone else's Place it is pinned: its anchor (`hold_anchor`) on the grabber's hold point (`hold_point`, converted to its units), facing the grabber, velocities cleared; its height is pinned only while it is airborne or carried, and never under a grounded holder's floor (a down throw's hold point dips below the feet); the pair doesn't push each other (`xg_jostle_other` skips a hold's two) | `held`, `hold_anchor`, `hold_point`, `pinned` |
 | pummels | any hitbox of the holder that reaches the held fighter is a pummel: damage only (`held_hit`), the holder told as for a hit | `held_hit` |
 | throw start | the grabber's game enters its throw and calls `xg_hold_thrown` with the direction (forward, back, up, down); the victim's `thrown` puts it in its own thrown state for it: SSB64's ThrownCommon, Melee's ThrownF / B / Hi / Lw, Brawl's Capture_Thrown with motion 119 / 118 / 120 / 121, Smash 4's Thrown with its own Thrown motions, Ultimate's THROWN with `thrown_f` / `_b` / `_hi` / `_lw`; the hold's recorded state becomes that one, so `xg_holds_step` doesn't read it as a let-go, and the victim stays pinned to the hold point | `thrown` |
 | throw | the grabber's game lets go natively and describes the throw's hit as an XHit at its throw point (`xg_throw`); the victim's `release(THROW)` launches it by its own formula, weight and hitstun | `release` |
@@ -699,6 +726,25 @@ the throw. Two fixes came out of it: SSB64 Kirby's forward throw now counts as h
 sets both fighters' `is_ignore_dead` as the game does (ref: ssb64 src/ft/ftcommon/ftcommonthrow.c:ftCommonThrowSetStatus,
 src/ft/ftchar/ftkirby/ftkirbythrowf.c:ftKirbyThrowFFallSetStatus), so the jump no longer star-KOs both on a taller stage; and a
 Melee victim released by a throw is placed as airborne (`melee_xg_release`), so it no longer lands in DownBoundU.
+
+**The grab matrix.** `xgamesim --throw --matrix` runs a light, a heavy and an odd-skeleton fighter of every game (and the
+fighters the playtests named: SSB64 Kirby, Brawl Marth, Ultimate Mythra) grabbing every one of them on every game's platform
+stage (Dream Land, Battlefield in Melee, Brawl, Smash 4 and Ultimate), on the main floor and on a platform: a pummel and every
+throw, SSB64 Donkey Kong's forward throw carried a few steps and thrown (ThrowFF). Besides the throw check's states it fails
+when the grabber drifts more than half a unit from where its catch's wait began (its pull may still slide on the grab's own
+motion), when the victim's lowest point (`coll.diamond.bottom`: Melee's airborne ECB rides above the feet) is under the pair's
+floor or the main floor inside its span from the release to 60 ticks after, or when no throw comes out. `--quick` (ctest
+`xgame_grab`, a few seconds) runs eight pairs on Brawl's Battlefield and Dream Land. It found three bugs (2026-12-31): a held
+fighter's body box pushed its grabber of another game along the floor for the whole hold (Brawl Marth slid 23 units holding
+Ultimate's Mythra; every game's push meets other games' bodies through `xg_jostle_other`, which now skips a hold's pair); a
+down throw's hold point under the holder's feet pinned the victim inside the stage, and its release launched it from there
+(through a platform, or 8 under the main floor); and SSB64 Donkey Kong's cargo let another game's fighter go at the pickup's
+end. The cargo now crosses: the pickup lifts the victim with the heavy-item joint (a carry: pinned in height, no grab timer),
+the shouldering deals its 8 % (staled) as a held hit and turns the hold into a mash-out of percent × 0.08 + 14 mashes
+(`xg_hold_mash`, which also has it ride on the joint, feet first; ref: ssb64 src/ft/ftcommon/ftcommoncapture.c:ftCommonCaptureShoulderedSetStatus), he walks, jumps, drops
+and turns with it and keeps it through a hit under the heavy level (ThrowFDamage, as at home), ThrowFF and ThrowAirFF throw it
+with their own hit, and a mash-out throws him back on his own percent and weight (ftCommonCaptureApplyCatchKnockback) while
+the victim's game lets it go as from a grab.
 
 **`xgame.grab_priority`** (`xg_capture`; `MatchRules.xg_grab_priority`): when the grab commits, the rule decides what the
 victim's hitboxes that would hit the grabber this frame do. GRABBER: the grabber's game's own (`XgRules.grab_priority`: SSB64,
@@ -749,8 +795,9 @@ or spawns an item entity in a mixed match; companions (Luma) are never caught ac
 - Players with several bodies across games, holds included (a companion held across games, Nana grabbing while Popo holds, a
   transform while held), and a trump releasing the right body.
 - A pummel across games is damage only: the victim doesn't play its own CaptureDamage.
-- SSB64 Donkey Kong's forward throw (the cargo carry) doesn't cross: another game's victim stays in its captured pose and isn't
-  launched (`xgamesim --throw` lists it as known).
+- SSB64 Donkey Kong's cargo carries another game's fighter upright in that fighter's captured pose, its feet on his
+  heavy-item joint (`XHold.ride`; no Shouldered pose: §2.10), where his own game's victims lie across his back (divergence
+  `ssb64.xg.cargo-pose`). Before the feet were put there its middle was, which sank it into his body.
 - A held victim of another game shows its game's generic thrown animation, not the thrower's own (no retargeting, §2.10).
 - A fighter's hitbox against another game's article (clank, setoff), and Melee's shield bounce across games.
 - The grab timers Brawl, Smash 4 and Ultimate really have (the generic stand-in until then), and Ultimate's hit-beats-grab rule.
@@ -1480,7 +1527,8 @@ in a mixed match; Ultimate's parry faulting on unbound natives.
 ### 22.3 Open questions (design choices the fuzz met)
 
 - **The top blast zone**: each game KOs past the top only on its own condition (Brawl: rising faster than IC 3302 in a damage
-  hitlag or RA-Bit 4, claim `brawl.ko.top`; Melee and Ultimate: a launched fighter). In a mixed match the fighter's own game
+  hitlag or RA-Bit 4, claim `brawl.ko.top`; Melee and Ultimate: a launched fighter). SSB64: past its stage's top line, unless `is_ignore_dead` (Kirby's forward throw jumps him and his victim past
+  most stages' tops, `ssb64_game.c` `ko_top_own`). In a mixed match the fighter's own game
   decides now; should the stage's game's rule apply to everyone on its stage instead?
 - **An article past the blast zone**: Melee keeps an item above the top blast zone until y 10000 (Item_802696CC); another
   game's article on a Melee stage follows its own game's rule.
@@ -1567,12 +1615,15 @@ as attacker.
 
 ### 24.2 Command grabs (attacker move × victim game)
 
-- Pass against every other game's fighter: Brawl's and Smash 4's Diddy side-B kick, Smash 4's Wario side-B, and Ultimate's Dedede
-  inhale, Ganondorf, Kirby, Bowser, Ridley and Wario side-B moves. Partly: Brawl's Ganondorf side-B, Ultimate's Captain up-B and
+- Pass against every other game's fighter: Brawl's and Smash 4's Diddy side-B kick, Smash 4's Wario side-B, Ultimate's Dedede
+  inhale, Ganondorf, Kirby, Bowser, Ridley and Wario side-B moves, Melee's Gerudo Dragon (its inert start, §10.2), and SSB64's
+  Kirby Inhale (the pull, swallow and spit are his statuses on the boundary's hold; the spit is a throw, not a star: divergence
+  `ssb64.kirby.xg-inhale-star`), and Brawl's Kirby Inhale (the pull is Swallowed's rule on the boundary's hold, the star his own
+  article carrying the rider: claims `brawl.xg.inhale-pull`, `brawl.xg.inhale-star`, divergence `brawl.kirby.xg-inhale-star`).
+  Partly: Brawl's Ganondorf side-B, Ultimate's Captain up-B and
   Diddy side-B.
-- Open (the victim passes through or is dropped): Melee's and SSB64's special catches (Koopa Klaw, Flame Choke, Inhale, Falcon
-  Dive: Melee's grab search takes a foreign fighter only for the common grab, and each command grab's callbacks read their victim
-  as Melee's; each needs its own route through `xg_capture`, the move's catch status and `xg_hold_carry`), Brawl's and Smash 4's
+- Open (the victim passes through or is dropped): Melee's special catches (Koopa Klaw, Inhale, Falcon Dive: Melee's grab search takes a foreign fighter only for the common grab, and each command grab's callbacks read their victim
+  as Melee's; each needs its own route through `xg_capture`, the move's catch status and `xg_hold_carry`), Brawl's Dedede and Smash 4's
   Inhale (the swallow waits for the fighter's own arrival event) and Koopa Klaw (the launch is the victim's capture flow), Smash
   4's Monkey Flip without the kick, and Ultimate's Alolan Whip (divergence `ult.xg.alolan-whip`).
 
@@ -1619,7 +1670,8 @@ catch (`SSB64_PROC_CATCH_YOSHI_*`) holds it through the catch and release status
 foreign fighter (RA-Bit 18 hides, 19 lays: `brawl_xg_lay`); Smash 4 (`sm4sh_egg_lay_xg`) and Ultimate (the spit throw lays
 instead of throwing) likewise. The eggs: `ssb64_xg_egg`, `melee_xg_egg` (Melee Yoshi's numbers when none is loaded: claim
 `melee.yoshi.xg-egg-attrs`), `brawl_xg_egg`, `sm4sh_xg_egg`, `ult_xg_egg` (claim `ult.yoshi.xg-egg-params`). None draws the
-layer's game's shell: each fighter is shown in the pose it was held in (divergences `*.yoshi.xg-egg-model`). SSB64's egg lasts
+layer's game's shell: an Ultimate fighter is drawn inside its own game's egg model (`ult_draw_xg_eggs`, the body hidden), the
+others are shown in the pose they were held in (divergences `*.yoshi.xg-egg-model`). SSB64's egg lasts
 about three times the others' (the victim's own rule, divergence `ssb64.yoshi.xg-egg-length`), and a few tongues miss small or
 large bodies at the baseline's distance.
 

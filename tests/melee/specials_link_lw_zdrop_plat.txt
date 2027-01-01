@@ -1,0 +1,21 @@
+# Link's Bomb dropped onto a platform (ref: itlinkbomb.c it_8029EC34, itLinkbomb_UnkMotion3_Coll -> it_8029F18C,
+# itLinkbomb_UnkMotion4_Coll / it_8026D62C, itLinkbomb_UnkMotion1_Coll / it_8026E15C). On Battlefield Link pulls a bomb, runs under
+# the left platform and full-jumps up through it, dropping the bomb with Z as his hand passes the platform: it lands slowly
+# enough not to blow up (under x24 / x28), rests on the platform, and blows up on its fuse. (The playtest 2026-12-31: a bomb
+# dropped onto a platform sank and fell through it again and again, faster each time, until it blew up.)
+fighters link fox
+stage battle
+skip_entry
+items off
+dummy 1
+
+130 0 - 0 -100
+133 0 B 0 -100
+134 0 - 0 0
+180 0 - -127 0
+196 0 - 0 0
+200 0 X 0 0
+206 0 - 0 0
+217 0 Z 0 0
+218 0 - 0 0
+700 0 - 0 0

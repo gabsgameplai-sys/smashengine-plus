@@ -145,7 +145,7 @@ typedef struct MeshProg {
 
 // What a specialised program fixes: the material's structure (MESH_SPEC_FLAGS of its flags, its maps, the
 // stage program's selectors or the N64 combiner's), not its colours, matrices or the view.
-typedef struct ProgSlot { ProgKey key; u64 hash; MeshProg *p; bool used, pending; GlcJob *job; } ProgSlot;   // job: linking on glcompile's thread
+typedef struct ProgSlot { ProgKey key; u64 hash; MeshProg *p; bool used, pending, drawn; GlcJob *job; } ProgSlot;   // job: linking on glcompile's thread
 #define PROG_SLOTS 4096        // the specialised programs' table (open addressing)
 #define MESH_COMPILE_NS 2000000ull   // compiling begun in any 16 ms window while a frame draws: one program
 #define MESH_TRICKLE_NS 250000000ull   // deferred: one drawn material's program a quarter second (prog_for)
@@ -177,6 +177,11 @@ static struct {
     f32 *arena;               // their contents (TCACHE_ARENA floats)
     GLuint img_prog, img_vao, img_vbo;
     GLint ui_tex, ui_tint;
+    // first_draw_gate: a frame's first draws of built programs, timed (fd_t0: the one handed out last, 0 none), and the budget
+    // past which the rest of the frame's new ones draw with the shared program (-1 unknown, 0 off; in ns)
+    s64 fd_budget_ns;
+    u64 fd_t0, fd_spent_ns, fd_total_ns;
+    u32 fd_deferred;
     f32 bones[RM_MAX_BONES * 12];
     MeshOverlay ovl;          // the current mesh_draw's
 } s_m;
@@ -1702,6 +1707,39 @@ static ProgSlot *prog_want(const ProgKey *k)
 }
 
 // The program for a draw: its specialised one, else the shared one until that is built.
+// The first draws of built programs, a budget a frame: Mesa's i965 (the Linux laptop) compiles a program's GPU code at its first draw,
+// on this thread, 0.3-2 s each; a 4-player cross-game match's first frame drew 84 of them, 68 s in one frame, and a room drops a peer
+// stuck 15 s (research/perf/rollback_pacing.md NET-SOAK). Past MESH_FIRST_DRAW_MS of them in a frame ($SM_MESH_FIRST_DRAW_MS; 0 off;
+// on Mesa only by default), the frame's other new ones draw with the shared program, which looks the same, and take their turn in the
+// next frames. Mesa's shader cache keeps the compiles, so a second start's first draws are quick and the gate never closes.
+#define MESH_FIRST_DRAW_MS 150
+static void first_draw_done(void)
+{
+    if (!s_m.fd_t0) return;
+    const u64 dt = SDL_GetTicksNS() - s_m.fd_t0;
+    s_m.fd_spent_ns += dt, s_m.fd_total_ns += dt;
+    s_m.fd_t0 = 0;
+}
+
+static MeshProg *first_draw_gate(ProgSlot *sl)
+{
+    first_draw_done();
+    if (!sl->p || sl->drawn) return sl->p;
+    if (s_m.fd_budget_ns < 0) {
+        const char *e = getenv("SM_MESH_FIRST_DRAW_MS");
+        s_m.fd_budget_ns = e && *e ? (s64)atol(e) * 1000000 : strstr(glc_driver_string(), "Mesa") ? (s64)MESH_FIRST_DRAW_MS * 1000000 : 0;
+        if (s_m.fd_budget_ns > 0) SDL_Log("mesh: a frame's first draws of new programs capped at %lld ms (%s)", (long long)(s_m.fd_budget_ns / 1000000),
+                                          e && *e ? "$SM_MESH_FIRST_DRAW_MS" : "Mesa compiles at a program's first draw");
+    }
+    if (s_m.fd_budget_ns > 0 && s_m.fd_spent_ns >= (u64)s_m.fd_budget_ns) {
+        s_m.fd_deferred++;
+        return &s_m.uber;
+    }
+    sl->drawn = true;
+    if (s_m.fd_budget_ns > 0) s_m.fd_t0 = SDL_GetTicksNS();   // (this draw's time: until the next prog_for or the frame's end)
+    return sl->p;
+}
+
 static MeshProg *prog_for(const RmDraw *d, int has, int rc)
 {
     if (!spec_on()) return &s_m.uber;
@@ -1718,7 +1756,8 @@ static MeshProg *prog_for(const RmDraw *d, int has, int rc)
         if (!s_m.defer) prog_build(sl);
         else if (now - s_m.trickle_ns >= MESH_TRICKLE_NS) s_m.trickle_ns = now, prog_build(sl);
     }
-    return sl->p ? sl->p : &s_m.uber;
+    MeshProg *pr = first_draw_gate(sl);
+    return pr ? pr : &s_m.uber;
 }
 
 // The maps a draw samples (prog_for's `has`): RM_STAGED's four, the N64 combiner's two.
@@ -1758,6 +1797,8 @@ u32 mesh_programs_pending(void)
     prog_poll();
     return s_m.npending;
 }
+
+bool mesh_programs_background(void) { return gfx_gl_active && spec_on() && glc_threaded(); }
 
 void mesh_programs_defer(bool on) { s_m.defer = on; }   // (the gpu backend builds off the main thread: nothing to defer)
 
@@ -2014,6 +2055,11 @@ void mesh_frame_end(void)
 {
     GPU_FWDV(mesh_gpu_frame_end());
     if (!s_m.uber.id) return;
+    first_draw_done();
+    if (s_m.fd_deferred && s_m.fd_spent_ns > 1000000000ull)
+        SDL_Log("mesh: this frame's new programs took %.0f ms at their first draws; %u draws of others waited (the shared program drew them)",
+                (double)s_m.fd_spent_ns * 1e-6, (unsigned)s_m.fd_deferred);
+    s_m.fd_spent_ns = 0, s_m.fd_deferred = 0;
     s_m.epoch++;
     tcache_clear();
     glFlush();   // (a headless frame has no swap to submit it: the frame's work reaches the GPU in its frame)
@@ -2031,6 +2077,7 @@ bool mesh_init(void)
     prog_locate(&s_m.uber, 0);
     s_m.cur = &s_m.uber;
     s_m.spec = -1;
+    s_m.fd_budget_ns = -1;
     s_m.ui_tex = glGetUniformLocation(s_m.img_prog, "u_tex");
     s_m.ui_tint = glGetUniformLocation(s_m.img_prog, "u_tint");
     for (int c = 0; c < BONE_CLASSES; c++) pool_init(&s_m.bones_pool[c], 3 * BONE_ROW, 1 << c);
@@ -2477,6 +2524,13 @@ void mesh_set_part_texmtx(MeshGpu *g, u32 part, u32 map, const f32 *mtx)
     if (!g || part >= g->np || map >= RM_MAPS || !mtx) return;
     const RmPart *p = &g->p[part];
     for (u32 k = 0; k < p->ndraws; k++) memcpy(g->d[p->first_draw + k].texmtx[map], mtx, sizeof g->d[0].texmtx[map]);
+}
+
+void mesh_set_part_shade(MeshGpu *g, u32 part, const f32 *sss, const f32 *sss2)
+{
+    if (!g || part >= g->np || !sss || !sss2) return;
+    const RmPart *p = &g->p[part];
+    for (u32 k = 0; k < p->ndraws; k++) memcpy(g->d[p->first_draw + k].sss, sss, sizeof g->d[0].sss), memcpy(g->d[p->first_draw + k].sss2, sss2, sizeof g->d[0].sss2);
 }
 
 u32 mesh_part_count(const MeshGpu *g) { return g ? g->np : 0; }

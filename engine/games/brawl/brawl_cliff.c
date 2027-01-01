@@ -189,6 +189,9 @@ bool brawl_cliff_st(World *w, Entity *e)
 {
     const BrawlExt *x = brawl_cext(e);
     if (!x->st_cliff || x->cliff_line < 0) return false;
+    // another game's fighter took it since the check found it (st_cliff is the last ground correction's): a Zero Suit Samus let go of the
+    // ledge by an Ultimate fighter's trump went on to catch it from her Fall at once, both on it (XG-LEDGE)
+    if (xg_ledge_taken(w, e, x->cliff_line, x->cliff_dir > 0 ? -1 : 1)) return false;
     s32 h = holder(w, e, x->cliff_line);
     return h < 0 || h == e->fighter.port;
 }

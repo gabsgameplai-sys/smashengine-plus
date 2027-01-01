@@ -1,0 +1,10 @@
+# Inkling's Super Jump (up special) from the ground in place: the squid's launch, its turn at the top and the fall head first, the effects on it
+# (INKLING_SUPERJUMP_JET / LINE / DROP / SPLASH). Final Destination, items off. Frames of the game for the fall's streak and ink (the playtest of 2026-12-31).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_superjump_fx.txt out.jsonl --ticks 480
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B 0 1
+326 0 - 0 0

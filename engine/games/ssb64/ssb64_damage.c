@@ -312,6 +312,11 @@ void ssb64_damage_update_main(World *w, Entity *e)
     SSB64Ext *x = ssb64_ext(e);
     Entity *xv = ssb64_xg_held(w, e, x->catch_partner);
     if (xv) {   // holding another game's fighter (sm_xhit.h): a hit on the holder drops it
+        // (but Donkey Kong's cargo survives what it survives at home: under the heavy level he flinches in ThrowFDamage, holding)
+        if (ssb64_char(w, e)->base.kind == 2 && ssb64_donkey_carrying(e) && catch_resist(w, e)) {   // nFTKindDonkey
+            update_catch_resist(w, e);
+            return;
+        }
         x->catch_partner = -1;
         xg_let_go(w, e, xv, XREL_DROP);
     }

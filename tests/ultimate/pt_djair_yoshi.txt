@@ -1,0 +1,19 @@
+# yoshi: a full hop, the double jump, a neutral air 7 frames into it (XG-FLOATJUMP: the aerial out of a common air jump); then the same without the aerial
+#   probes/switch/run_probe.py --headless tests/ultimate/pt_djair_yoshi.txt out.jsonl --ticks 820
+fighters yoshi fox
+stage end
+items off
+dummy 1
+place 300 0 -20 0 1
+place 300 1 80 0 -1
+340 0 X 0 0
+350 0 - 0 0
+372 0 X 0 0
+374 0 - 0 0
+379 0 A 0 0
+380 0 - 0 0
+place 600 0 -20 0 1
+640 0 X 0 0
+650 0 - 0 0
+672 0 X 0 0
+674 0 - 0 0

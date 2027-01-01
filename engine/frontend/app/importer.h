@@ -29,6 +29,7 @@ typedef struct ImportTask {
     u64 key;
     s32 domain;
     f64 submit_ms, start_ms, end_ms;      // SDL clock (ms), for the stats
+    char what[40];                        // what it imports, for importer_lock_report ("" : its key alone)
 } ImportTask;
 
 typedef struct ImporterStats {
@@ -65,6 +66,13 @@ f64 importer_main_waited(s32 *domain);
 // extraction (victoryx_set_yield) waits on it before each fighter, so the select screen's imports never queue behind it.
 bool importer_domain_wanted(s32 domain);
 
+// Main thread: while `on`, no importer job of `domain` starts (the one running finishes), so a main-thread sm_trylock of that
+// domain succeeds once it has, without the main thread blocking on it. The effects' and sound's adapters ask for it when a busy
+// importer kept their game's lock for DEFER_BLOCK_NS (effects.c, audio.c): they used to block there instead, 13 and 15 s on the
+// PC while a cold Ultimate stage built (42 s on a worker), and the room dropped it for "no input" (research/perf/rollback_pacing.md
+// NET-SOAK). No-op without an importer.
+void importer_hold_domain(s32 domain, bool on);
+
 // A domain's lock for the main thread: true if taken (unlock after), false if a worker holds it.
 bool importer_try_lock(Importer *im, s32 domain);
 void importer_unlock(Importer *im, s32 domain);
@@ -72,3 +80,10 @@ void importer_unlock(Importer *im, s32 domain);
 void importer_lock(Importer *im, s32 domain);
 
 f64 importer_now_ms(void);
+
+// Any thread: what holds the domain locks and what waits on them, one line into out: each held domain's thread (a worker's
+// running job named, with how long it has run), each thread blocked on a domain and for how long, and a cycle of waits marked
+// DEADLOCK. True when there is one. For the loading watchdog: a load that never finishes says which job holds it up.
+bool importer_lock_report(char *out, size_t n);
+// The calling thread's name in that report (a worker is "importer N", the main thread "main"; others "a thread" unless named).
+void importer_name_thread(const char *name);

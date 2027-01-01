@@ -1,0 +1,26 @@
+# bayonetta: Bullet Arts on her ground normals: A held through a forward tilt, an up tilt, a down tilt, a forward / up / down smash (charged to the full hold, then shooting), each let go
+# 60 ticks after the press. Final Destination, items off, an idle Fox 72 units away (out of the shots' reach). ULT-BAYO (2026-12-31): the playtest note "no Bullet Arts on her attacks".
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_bayonetta_bat_ground.txt out.jsonl --ticks 1320
+fighters bayonetta fox
+stage end
+items off
+dummy 1
+
+340 0 A -0.5 0
+342 0 A 0 0
+400 0 - 0 0
+480 0 A 0 0.5
+482 0 A 0 0
+540 0 - 0 0
+620 0 A 0 -0.5
+622 0 A 0 -0.5
+680 0 - 0 0
+760 0 A -1 0
+762 0 A 0 0
+870 0 - 0 0
+940 0 A 0 1
+942 0 A 0 0
+1050 0 - 0 0
+1120 0 A 0 -1
+1122 0 A 0 0
+1230 0 - 0 0

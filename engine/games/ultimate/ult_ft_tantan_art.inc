@@ -31,8 +31,9 @@ static void tm_up_made(World *w, Entity *owner, Entity *rope, Entity *fist);
 // The Megawatt arm's fist (the right arm after one swap, the weapon tantan_punch2; claim ult.tantan.arm-megawatt). It runs through the regime 3 plumbing (the left fist's: counted from the rope's root of the
 // made record, a hit holds it, BACK after a fixed time) with these tables. It is made 9.199 beyond the root (the Dragon's 15.3, the Ram Ram's 11.28) and flies at a constant world step per record
 // (2.1885 the short punch of the neutral special, sp_tantan_w48c_charge1 554 .. 571; 2.176 the long one in the air, _air1 1582 .. 1600), then slows by 0.67 a record over four; the fist turns BACK
-// 26 / 27 records after the make and steps home 3.581 / 4.105 a record; the pair is gone 9 records after BACK. A hit at the made record (the ground long punch, _side1 582) holds it 2.161 on
-// (11.36 beyond the made root), its motion frame creeping through the victim's stop (claim ult.tantan.fist-stop) to 2, where BACK starts; it is gone 11 records later.
+// 26 / 27 records after the make and steps home 3.581 / 4.105 a record; the pair is gone 9 records after BACK. A hit on the record after the make (the ground long punch, _side1 583)
+// holds it where that record has it (11.36 beyond the made root), its motion frame creeping through the victim's stop (claim ult.tantan.fist-stop) to 2, where BACK starts; it is gone 11
+// records later.
 static const f32 kTmMwStart = 9.199F;
 typedef struct TmMw {
     f32 step;       // the world step per record of the linear flight
@@ -585,7 +586,7 @@ static void tm_hit(World *w, Entity *e)
         if (l->attacker == (s8)entity_index(w, e) && l->hitstop > 0) lag = l->hitstop - 1;
     }
     if (TM_REGIME(a) == 3 && !TM_L_HIT(a) && a->status == ULT_WS_TM_PUNCH_SHOOT) {   // (the left fist: held where it is, its box cleared, its motion frame back to 0)
-        f32 dd = tm_dist(e) + (e->art.kind == ULT_WK_TANTAN_PUNCH2 ? 2.161F : 0.0F);   // (the Megawatt arm's fist takes one more step before it stops, sp_tantan_w48c_side1 582 .. 583)
+        f32 dd = tm_dist(e);   // (the Megawatt arm's fist too stops where the hit's record has it: -21.049 from Min Min at 583 .. 601 in sp_tantan_w48c_side1, 2.161 short of the step after)
         TM_L_HELD(a) = a->pkf[5] + (f32)e->posture.facing * dd;
         a->pkf[7] = dd;
         TM_L_HIT(a) = 1;

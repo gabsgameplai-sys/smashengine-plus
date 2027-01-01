@@ -426,3 +426,8 @@ each and judges the outcome, not the whole trace (about 4 s a Brawl cell; 431 ce
   Ground, 2 GroundCliffStop, 3 GroundOttotto, 5 Air, 6 AirPassable, 8 GroundCliffStopFront), and `Ground.isTouch(8)` reads the collision status that
   correction left, so a script's `09 00 2` lasts until the next correction (`brawl.env.correct-ground-op`). Ours still keys the correction on the
   situation except for Snake's DownBoundU.
+- **Which fighters use a common uniq process**: a fighter's builder (its `ft_<name>.rel`) swaps common statuses' processes with
+  `Status.setUniqProc(id, &instance)`, and the instances live in sora_melee's .bss, so a dump of one match only shows the loaded fighters'.
+  Add every `ft_*.rel` to the dump with `tools/brawl_relimg.py`, then scan their code for the `lis`/`addi` pair of the instance's address
+  (find it in the process's `__sinit`): that is how Ness, Lucas and Yoshi were found to share the inherit-the-air-jump processes for
+  Attack_Air and Escape_Air (`brawl.jump.aerial-inherit`). Ten minutes, against reading each fighter's module.

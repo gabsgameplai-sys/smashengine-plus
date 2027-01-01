@@ -15,6 +15,15 @@
 //                        fighter's and stage's MatchAssets and every costume and stage model (their
 //                        disc files and stage collision: the decoded models themselves decode faster
 //                        than they would read back). SSB64's and Melee's sim imports aren't cached.
+//     prewarm-stages     every stage of the open games (--games) made fast to load the first time, one at a time, each
+//                        skipped when its marker is in the cache (stageprep.h): its match assets built with the game's
+//                        first fighter and its model imported (Ultimate's files extracted, Brawl's disc files and
+//                        collision cached; the decoded model not kept), Ultimate's stage sounds fetched. SSB64, Melee
+//                        and Smash 4 have nothing to prepare (stageprep_game). --stages GKIND,... limits it to those
+//                        (the app passes its content's: its picks may offer fewer than the game has). A line a stage:
+//                        "STAGE <game> <k> <n> <gkind> <label> <ms> (made|had|FAILED ...)". The app's background
+//                        preparation runs it (app/gameprep.c GP_STAGES) with --library (a copy is read, never the
+//                        player's list) and --nice (a low priority)
 //     bench [--games G]  time each import phase in fresh processes, as an app launch sees them: no
 //                        cache, an empty cache (cold: in a scratch root under the cache root, removed
 //                        after) and that cache again (warm), after a run that warms the OS's file cache
@@ -33,10 +42,20 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef _WIN32
+__declspec(dllimport) int __stdcall SetPriorityClass(void *process, unsigned long cls);
+__declspec(dllimport) void *__stdcall GetCurrentProcess(void);
+#else
+#include <sys/resource.h>
+#endif
+#if defined(_WIN32) && !defined(setenv)   // (sm_wincompat.h has one)
 #define setenv(k, v, overwrite) ((overwrite) || !getenv(k) ? _putenv_s(k, v) : 0)
 #endif
 
 #include "assetcache.h"
+#include "au_game.h"
+#include "library.h"
+#include "stageprep.h"
+#include "ult_audio.h"
 #include "assets.h"
 #include "brawl_model.h"
 #include "sm4sh_fighters.h"
@@ -93,7 +112,8 @@ static int cmd_prune(const char *arg)
 static int usage(void)
 {
     fprintf(stderr, "usage: smcache " SM_CACHE_USAGE " " GAMEDATA_USAGE " [--games ssb64,melee,brawl]\n"
-                    "               (root | stats [GAME] | clear [GAME[/KIND]] | prune [GAME[/KIND]] | prewarm | bench)\n");
+                    "               [--library LIST] [--nice] [--stages GKIND,...]\n"
+                    "               (root | stats [GAME] | clear [GAME[/KIND]] | prune [GAME[/KIND]] | prewarm | prewarm-stages | bench)\n");
     return 1;
 }
 
@@ -207,6 +227,26 @@ static int cmd_clear(const char *sub)
 static Manifest s_manifest;
 static SessionContent s_content;
 
+static const char *s_only_stages;   // --stages GKIND,GKIND...: prewarm-stages' stages (the app's content has them; default every one)
+static const char *s_library;   // --library LIST: the app's game library (read from a copy: the library rewrites its list)
+
+// The list at `src` copied beside the cache's preparation logs (<root>/prep/smcache_library.txt): false if it can't be read.
+static bool library_copy(const char *src, char *dst, size_t n)
+{
+    const char *root = sm_cache_root();
+    if (!root) return false;
+    snprintf(dst, n, "%s/prep", root);
+    sm_cache_mkdirs(dst);
+    snprintf(dst, n, "%s/prep/smcache_library.txt", root);
+    FILE *in = fopen(src, "rb"), *out = in ? fopen(dst, "wb") : NULL;
+    bool ok = in && out;
+    char b[8192];
+    for (size_t k; ok && (k = fread(b, 1, sizeof b, in)) > 0;) ok = fwrite(b, 1, k, out) == k;
+    if (in) fclose(in);
+    if (out && fclose(out)) ok = false;
+    return ok;
+}
+
 static u32 open_games(const GameDataPaths *paths, u32 want, bool quiet)
 {
     char err[256];
@@ -214,7 +254,10 @@ static u32 open_games(const GameDataPaths *paths, u32 want, bool quiet)
     snprintf(mpath, sizeof mpath, "%s/fighters.toml", sm_data_dir());
     if (manifest_load(&s_manifest, mpath, err, sizeof err) && !quiet)
         fprintf(stderr, "smcache: manifest: %s\n", err);
+    char lib[1200];
+    if (s_library && library_copy(s_library, lib, sizeof lib)) library_init(lib, &s_manifest);
     u32 got = gamedata_open(paths, want);
+    if (s_library) gamedata_build_parts(&s_manifest, got), library_pump();
     if (got && session_content_load(&s_content, &s_manifest, got, err, sizeof err)) {
         fprintf(stderr, "smcache: content: %s\n", err);
         return 0;
@@ -421,6 +464,94 @@ static int cmd_prewarm(const GameDataPaths *paths, u32 want)
     return failures ? 1 : 0;
 }
 
+// --- prewarm-stages ---------------------------------------------------------------------------------
+
+static double s_stage_t0;
+
+static bool stage_sounds(s32 mg, s32 gkind)
+{
+    if (mg != MGAME_ULTIMATE) return true;
+    AuSetup st;
+    memset(&st, 0, sizeof st);
+    st.music = true, st.stage = gkind, st.stage_name = match_ult_stage(gkind);
+    return !st.stage_name || ult_audio_prefetch(&st);
+}
+
+static int cmd_prewarm_stages(const GameDataPaths *paths, u32 want)
+{
+    if (!sm_cache_enabled()) {
+        fprintf(stderr, "smcache: the cache is off (--no-cache, $SM_CACHE, or no usable root)\n");
+        return 1;
+    }
+    const double t0 = now_ms();
+    const u32 games = open_games(paths, want, false);
+    if (!games) return 1;
+    printf("root %s\n", sm_cache_root());
+    fflush(stdout);
+    int failures = 0;
+    AssetCache ac;
+    asset_cache_init(&ac, true);
+    for (s32 g = 0; g < MGAME_COUNT; g++) {
+        if (!(s_content.games & (1u << g)) || !(want & (1u << g))) continue;
+        if (!stageprep_game(g)) {
+            printf("STAGES %s 0: nothing to prepare (its stages read straight from the game's file)\n", kManifestGameKeys[g]);
+            continue;
+        }
+        s32 kinds[SESSION_MAX_ROSTER];
+        const s32 nk = game_kinds(g, kinds, SESSION_MAX_ROSTER);
+        s32 n = 0, k = 0, made = 0;
+        bool only[256] = { false };   // (--stages: the app's list of this game's stages: its picks may offer fewer than the game has)
+        if (s_only_stages)
+            for (const char *p = s_only_stages; *p;) {
+                char *end = NULL;
+                const long v = strtol(p, &end, 10);
+                if (end == p) break;
+                if (v >= 0 && v < 256) only[v] = true;
+                p = *end == ',' ? end + 1 : end;
+            }
+#define STAGE_WANTED(st) ((st)->game == g && (st)->ok && (!s_only_stages || ((st)->gkind >= 0 && (st)->gkind < 256 && only[(st)->gkind])))
+        for (s32 s = 0; s < s_content.nstages; s++) n += STAGE_WANTED(&s_content.stages[s]);
+        const double tg = now_ms();
+        for (s32 s = 0; s < s_content.nstages; s++) {
+            const SessionStage *st = &s_content.stages[s];
+            if (!STAGE_WANTED(st)) continue;
+            k++;
+            char item[32];
+            SmCacheKey mk;
+            if (!stageprep_key(g, st->gkind, item, sizeof item, &mk)) continue;
+            if (sm_cache_has(&mk, NULL)) {
+                printf("STAGE %s %d %d %d %s 0 had\n", kManifestGameKeys[g], (int)k, (int)n, (int)st->gkind, st->label);
+                fflush(stdout);
+                continue;
+            }
+            s_stage_t0 = now_ms();
+            bool ok = true;
+            if (nk) {   // its match assets, with the game's first fighter (the stage's collision, its parameters)
+                MatchKey key = match_key(g, st->gkind, kinds, 1);
+                if (!asset_cache_get(&ac, &key, true)) ok = false;
+                asset_cache_free(&ac);
+            }
+            ok = stage_model(g, st->gkind) && ok;
+            ok = stage_sounds(g, st->gkind) && ok;
+            const double ms = now_ms() - s_stage_t0;
+            if (ok) {
+                char note[64];
+                const int nl = snprintf(note, sizeof note, "%.0f ms", ms);
+                if (!sm_cache_put(&mk, note, (size_t)nl)) ok = false;
+            }
+            if (ok) made++;
+            else failures++;
+            printf("STAGE %s %d %d %d %s %.0f %s\n", kManifestGameKeys[g], (int)k, (int)n, (int)st->gkind, st->label, ms, ok ? "made" : "FAILED");
+            fflush(stdout);
+        }
+        printf("STAGES %s %d: %d made in %.1f s\n", kManifestGameKeys[g], (int)n, (int)made, (now_ms() - tg) / 1e3);
+        fflush(stdout);
+    }
+    printf("prewarm-stages: %.1f s in all, %d failed\n", (now_ms() - t0) / 1e3, failures);
+    gamedata_close();
+    return failures ? 1 : 0;
+}
+
 // --- bench ------------------------------------------------------------------------------------------
 // One process = one phase run, as an app launch would see it: its lines are "BENCH game phase ms n".
 
@@ -574,7 +705,17 @@ int main(int argc, char **argv)
             snprintf(game_args + n, sizeof game_args - n, " %s '%s'", argv[at], argv[i]);
             continue;
         }
-        if (!strcmp(argv[i], "--games") && i + 1 < argc) {
+        if (!strcmp(argv[i], "--library") && i + 1 < argc) {
+            s_library = argv[++i];
+        } else if (!strcmp(argv[i], "--stages") && i + 1 < argc) {
+            s_only_stages = argv[++i];
+        } else if (!strcmp(argv[i], "--nice")) {   // the whole process at a low priority (the app's background preparation)
+#ifdef _WIN32
+            SetPriorityClass(GetCurrentProcess(), 0x4000u);   // BELOW_NORMAL_PRIORITY_CLASS
+#else
+            if (setpriority(PRIO_PROCESS, 0, 10) != 0) perror("smcache: --nice");
+#endif
+        } else if (!strcmp(argv[i], "--games") && i + 1 < argc) {
             want = gamedata_parse_games(argv[++i]);
             if (!want) return usage();
             size_t n = strlen(game_args);
@@ -597,6 +738,7 @@ int main(int argc, char **argv)
     if (!strcmp(cmd, "clear")) return cmd_clear(arg);
     if (!strcmp(cmd, "prune")) return cmd_prune(arg);
     if (!strcmp(cmd, "prewarm")) return cmd_prewarm(&paths, want);
+    if (!strcmp(cmd, "prewarm-stages")) return cmd_prewarm_stages(&paths, want);
     if (!strcmp(cmd, "bench")) return cmd_bench(argv[0], game_args, want);
     if (!strcmp(cmd, "bench-run")) return cmd_bench_run(&paths, want);
     return usage();

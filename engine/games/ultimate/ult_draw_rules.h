@@ -152,6 +152,15 @@ static inline bool ult_vfx_rec_custom_uv0(const uint8_t *rec)
     return rec[0x924] == 4 && (w928 & 0x300u) != 0 && wa58 == 0;
 }
 
+// Whether sampler k's coordinates slide (claim ult.vfx.uv-translate-flag, tier 3): the byte 0xA51 + 0x10 k of the record, beside the turn's 0xA52 + 0x10 k. The game
+// compiles the slide (the scroll per frame, the offset and its random part of the block at 0x2C0 + 0x50 k) into the emitter's vertex program only where it is set.
+// BUDDY_AIR_N's arc1 / arc2 (byte 0, scroll 0.75 a frame, offset -1.75) keep ef_buddy_arc00 still at the mesh's own 0 .. 1 through the spin in the game's draws;
+// Yoshi's SYS_ATTACK_ARC_D ArcAlpha1 (byte 1, scroll -0.08) slides.
+static inline bool ult_vfx_rec_uv_slides(const uint8_t *rec, unsigned k)
+{
+    return rec[0xA51 + 0x10 * k] != 0;
+}
+
 // The sparkle sheets only (claim ult.vfx.quarter-sheet): the detector below finds a bright corner in line strips, a sword blade or a target ring as well; the quarter-sheet
 // convention is the sparkles' (ef_*_flash0n, flare0n, light0n, parts0n).
 static inline bool ult_vfx_quarter_name(const char *tex)

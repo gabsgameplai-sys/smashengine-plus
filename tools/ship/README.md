@@ -15,7 +15,7 @@ it). The script stops when less than 5 GB would be left on the disk.
 
 ## What goes in
 
-1. **data/ as git tracks it**, less `tools/package_exclude.py`'s list (unlisted themes, background presets no shipped theme
+1. **data/ as git tracks it** (with `data_night/`'s tracked files, which the night split takes out again: "The night pack" below), less `tools/package_exclude.py`'s list (unlisted themes, background presets no shipped theme
    names, developer files and test fixtures) and the `data` lines of `leave_out.txt`.
 2. **The bundled media**: the git-ignored folders of `data/` in `$SM_SHIP_MEDIA_ROOT` (default: this checkout): `tv/media`,
    `menu_music`, `ui_sfx/media`, `themes/mlg/media`, `themes/downward_spiral_dmca/media`, `victory/voice/*/` (the narrator
@@ -48,12 +48,36 @@ unless `$SM_CACHE_DIR` or `--cache-dir` says otherwise.
 - **Rhythm Game charts that are not done** (`chart` lines). Their `rhythm/<key>.toml` and the studio's `<key>.takes` stay out,
   so the song select never lists them. A chart's song is left out too only when nothing else in the bundle uses it: a stage
   pool, the night playlist, a theme (menu song, music, victory song) or a night variation's jingle list.
-- **Unused victory-screen material** (`data` lines): `data/victory/night/images`, `night/jingles`, `data/victory/stock`. The
+- **Unused victory-screen material** (`data` lines): `data_night/victory/night/images`, `night/jingles`, `data/victory/stock`. The
   night screen plays the library's songs (`song:victory_*`, `song:bump_*`).
 - **The content folder's scratch** (`content` lines): its `.git` and `.gitignore`, the studio's `*.takes`, `.studio_song`, the
   theme player's loudness cache (`gain/`), backups (`*.before_*`, `*.bak`).
 - **Never, whatever the folders hold** (the check step fails on them): game images, savestates, archives of game files, the
   import cache's blobs (`.smc`), settings and library files, logs and playtest notes.
+
+## The night pack
+
+Night mode's own files ship apart from the bundles, in `smashengine-night-pack.zip`, one name every release so its GitHub link stays the same (`releases/latest/download/smashengine-night-pack.zip`) (FRONTEND.md "The night pack";
+the inventory and sizes: research/ui/night_pack.md). Its top folder is `data_night/`, which the player puts beside the
+bundle's `data/` (macOS: inside the app, `smashengine.app/Contents/Resources/`; Windows and Linux: the program's folder); its
+`README_NIGHT.txt` says so. Without it the app has no night mode.
+
+- **What goes in it** (`ship.py nightsplit`, after the slim step, so the pack's files are the slimmed ones): the `night_only`
+  themes' folders, `victory/night/` and `victory/voice/`, the night menu songs (`menu_music.txt`'s `night` groups, with their
+  art), and the content folder's library songs (and their art) whose every use is a night one: the night playlist, a
+  night-only theme, the night victory screen's tables, a Rhythm Game chart. They keep `data/`'s sub-paths; content's go under
+  `data_night/content/`. The manifest `data_night/night.toml` comes from the repo. Steps 1-2 above read `data_night/` as well
+  as `data/` (a checkout's media in either place: `tools/ship/night_move.py` moves it from the old one).
+- **One zip for every platform** (the files are the same): written once a run, by the first platform built
+  (`ship.py nightzip`); the media stored, the tables deflated. `SM_SHIP_VERSION` names it (default: `CHANGELOG.md`'s
+  latest release heading).
+- **`SM_SHIP_NIGHT=in`** keeps the pack inside the bundle instead (beside its `data/`: night mode out of the box) and writes
+  no night zip.
+- **The check** (`--night`, `--night-list`): none of the pack's files are left in the bundle and the inventory run again on the
+  day bundle finds none; the pack holds exactly its list (and its manifest and README); the manifest's format is
+  `SM_NIGHT_PACK_FORMAT`; WEEB TRASH's pictures are whole in it; the lists' sound files and the library's songs are found in
+  either. The launch runs twice: the day bundle alone (its log says `night pack: absent`), then with the pack linked beside
+  its `data/` (`night pack: found, N files`).
 
 ## The slim step (smaller bundles)
 
@@ -71,12 +95,12 @@ ships the originals.
 - **Timing.** The app's Opus decoder (au_clip.c) drops the stream's pre-skip and trims its end by the last page's granule (RFC
   7845), as dr_mp3 drops an MP3's encoder delay and padding and stb_vorbis a Vorbis stream's: a copy starts on the same sample
   as its source (the check measures this).
-- **WEEB TRASH's photos.** `data/themes/weeb_trash/media/img/*.jpg` re-saved at quality 92 with each file's own chroma
+- **WEEB TRASH's photos.** `data_night/themes/weeb_trash/media/img/*.jpg` re-saved at quality 92 with each file's own chroma
   subsampling (djpeg | cjpeg -optimize), kept only when smaller; the same name and size, so the grey masks in `cut/` still join
   with them (weebcut.c). A `.jpg` that is a PNG inside stays as it is.
 - **WEEB TRASH's pictures in one pack.** A zip of thousands of small files extracts very slowly in Windows Explorer, so after
-  the re-save every staged file of `data/themes/weeb_trash/media/` but its tables (`bg.png`, `img/`, `cut/`) goes into
-  `data/themes/weeb_trash/media.smpack` and its loose copy leaves the staging folder; `art.toml`, `faces.toml`,
+  the re-save every staged file of `data_night/themes/weeb_trash/media/` but its tables (`bg.png`, `img/`, `cut/`) goes into
+  `data_night/themes/weeb_trash/media.smpack` and its loose copy leaves the staging folder; `art.toml`, `faces.toml`,
   `faces_fix.toml` and `cut.toml` stay loose. The pack is the files stored as they are, back to back, after a name index
   (`engine/core/sm_filepack.h`, written by `tools/ship/smpack.py`). The app opens a file missing from `media/` there
   (`smfile_read`: the loose file first, then `<folder>.smpack` beside each folder above it), so a developer checkout, which has
@@ -93,6 +117,8 @@ ships the originals.
 The step writes what it did to `$SM_SHIP_WORK/slim-<platform>.json` for the check.
 
 ## The check
+
+(The night pack's own checks: "The night pack" above.)
 
 `ship.py check` lists each bundle's contents by kind and by folder with sizes, fails on any left-out path (`leave_out.txt`,
 `package_exclude.py`, the never list), lists the charts the song select will offer, checks every library song has its file and

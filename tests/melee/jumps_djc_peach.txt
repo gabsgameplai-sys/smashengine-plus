@@ -1,0 +1,22 @@
+# Peach's neutral air early in the double jump, Final Destination: Melee's aerial (ftCo_AttackAir_EnterFromMsid) keeps
+# self_vel and runs the common air physics, so the double jump's own rise stops there (the double jump cancel). Then,
+# after landing, the same with an air dodge. Port 1 stands still.
+fighters peach peach
+stage last
+skip_entry
+items off
+dummy 1
+
+130 0 X 0 0
+131 0 - 0 0
+142 0 X 0 0
+144 0 - 0 0
+147 0 A 0 0
+149 0 - 0 0
+250 0 X 0 0
+251 0 - 0 0
+262 0 X 0 0
+264 0 - 0 0
+267 0 L 0 0
+270 0 - 0 0
+420 0 - 0 0

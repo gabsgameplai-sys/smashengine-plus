@@ -1,0 +1,14 @@
+# pacman: the apple (Bonus Fruit charged to it) thrown into an idle Fox 25 units ahead: the charge's, the throw's and the hit's sounds, and the fruit after its
+# hit (PT1231b, the playtest of 2026-12-31 pacman-fox notes 1 .. 3). Final Destination, items off.
+#   probes/switch/run_probe.py --headless --soundlog --fxlog tests/ultimate/sp_pacman_pt1231_apple.txt out.jsonl --ticks 554
+fighters pacman fox
+stage end
+items off
+dummy 1
+
+place 310 0 -40 0 1
+place 310 1 -15 0 -1
+330 0 B 0 0
+332 0 - 0 0
+384 0 B 0 0
+386 0 - 0 0

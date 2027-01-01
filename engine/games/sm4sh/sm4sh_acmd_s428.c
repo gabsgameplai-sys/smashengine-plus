@@ -49,7 +49,10 @@ void sm4sh_acmd_momentum_apply(World *w, Entity *e)
     if (x->mom_pending & 2) x->en[S4_KE_GRAVITY].speed[1] = x->mom[1];
     if (x->mom_pending & 4) sm4sh_energy_add_momentum(w, e, x->mom[0], x->mom[1]);   // (Add_Momentum's: sm4sh_acmd_kinetic)
     if (x->mom_pending & 8) sm4sh_change_kinetic(w, e, 0x6A);   // (Meta Knight's Set_Kinetic_Handler(106) and UNABLE_ENERGY(2): sm4sh_msc_s4p_acmd_kinetic)
-    if (x->mom_pending & 32) sm4sh_change_kinetic(w, e, 0);   // (Sheik's kick's Set_Kinetic_Handler(0): sm4sh_acmd_kinetic)
+    if (x->mom_pending & 32) {   // (Sheik's kick's and the air dodge's Set_Kinetic_Handler(0): sm4sh_acmd_kinetic)
+        if (x->kinetic_type == 0x50) x->motion2_kind = 0;   // (out of the air jump's rise: its speed is handed on, as at the second motion's end)
+        sm4sh_change_kinetic(w, e, 0);
+    }
     if (x->mom_pending & 16) sm4sh_energy_enable(e, S4_KE_CONTROL, false), x->en[S4_KE_CONTROL].speed[0] = 0.0F;
     x->mom_pending = 0;
 }
@@ -71,6 +74,17 @@ bool sm4sh_acmd_kinetic(World *w, Entity *e, u32 opcode, const u32 *args, u32 na
         !strcmp(sm4sh_char(w, e)->base.name, "sheik")) {
         if (x->mom_defer) x->mom_pending |= 32;
         else sm4sh_change_kinetic(w, e, 0);
+        return true;
+    }
+    // Set_Kinetic_Handler(0) / _Aerial(0) in the air dodge's game script (Ness's and Lucas's at frame 18, Mewtwo's 19, Yoshi's 17): the plain air
+    // fall from the dodge's speed, after the kinetic step (jump_aerial_ness_dodge 370: the air jump's rise the dodge went on with, energy 0
+    // (-0.027, 1.328) on that tick, is the control's and the gravity's from it; jump_aerial_yoshi_nair 549: 19 -> 0; claim sm4sh.jump.aerial-inherit)
+    if ((opcode == 0xE74D94EEu || opcode == 0xAA02262Fu) && nargs >= 3 && args[2] == 0u && x->status == S4ST_ESCAPE_AIR && e->situation != SM_GROUND) {
+        if (x->mom_defer) x->mom_pending |= 32;
+        else {
+            if (x->kinetic_type == 0x50) x->motion2_kind = 0;
+            sm4sh_change_kinetic(w, e, 0);
+        }
         return true;
     }
     if (opcode == 0xF1FBEFEEu) {

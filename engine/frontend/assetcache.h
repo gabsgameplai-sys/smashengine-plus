@@ -115,7 +115,7 @@ bool match_key_mixed_ok(const MatchKey *k);
 // submitted there and NULL returned until it has been filed: what a frame loop asks (LOADING's
 // holding, netplay's gate). Without them, asset_cache_get.
 AssetEntry *asset_cache_want(AssetCache *c, const MatchKey *k, bool build);
-// Build a key's assets without touching any cache (any thread). Takes the stage game's lock
+// Build a key's assets without touching any cache (any thread). Takes every game's lock the key names (asset_key_lock)
 // (sm_lock.h) around the game's builder, since each game's match builder keeps loader state across
 // its begin..end calls. *hash receives match_assets_hash, computed under the same lock. NULL on failure.
 MatchAssets *asset_cache_build_detached(const MatchKey *k, u64 *hash, double *ms, char *err, size_t errlen);
@@ -123,6 +123,12 @@ MatchAssets *asset_cache_build_detached(const MatchKey *k, u64 *hash, double *ms
 // whatever reads a build's names (match_assets_save) holds them.
 void asset_key_lock(const MatchKey *k);
 void asset_key_unlock(const MatchKey *k);
+// The first game (in SmGame order) whose lock asset_key_lock takes: the domain an importer job that builds the key runs in, so
+// the job's own lock (the importer holds it for the whole job) comes first in that order too. A job in the stage game's domain
+// took the stage's game first and the rest after: an Ultimate-stage build holding Ultimate waited for Melee while a Melee-stage
+// build of the same fighters held Melee and waited for Ultimate, for good (the PC's netplay load, 2026-12-31). The stage game
+// when the key names none.
+s32 asset_key_first_game(const MatchKey *k);
 // File assets built elsewhere under their key (the cache owns them from now on; freed if the key is
 // already present or the cache is full). Main thread. Returns the entry, or NULL.
 AssetEntry *asset_cache_insert_built(AssetCache *c, const MatchKey *k, MatchAssets *a, u64 hash, double build_ms);

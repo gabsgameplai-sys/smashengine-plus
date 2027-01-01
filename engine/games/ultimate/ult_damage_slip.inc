@@ -3,7 +3,7 @@
 // A hit on a standing fighter can put it in SLIP_DAMAGE (135: the common status plays slip_down, no hitstun, intangible) or, from a box of the slip
 // attribute (collision_attr_slip: Wario's Waft), in SLIP (134) with no damage, event or stop at all. The game decides in main's C++ (not read); the rule below is a fit of the traces
 // (claims ult.hit.slip-attr, ult.hit.slip-draw, ult.hit.slip-disable):
-//   - the victim stands on the floor (not in a damage or lying status) and the hit is not a tumble;
+//   - the victim stands on the floor (not in a damage or lying status), the hit is not a tumble and does not lift it (launch speed y 0 or below: ult.hit.slip-lift);
 //   - a box with a trip rate of 1 or more always trips (Wario's Waft, trip 1; Pichu's grab-release electric box, trip 1);
 //   - any other box trips by a draw against common.prc slip_damage_rate_min + (max - min) / 2 (+ the box's trip rate); the traced run feeds the draw (oracle dmg_slip);
 //   - SLIP_DAMAGE's init sets the instance int NO_DAMAGE_SLIP_FRAME to slip_damage_disable_frame (60), which counts down once a tick, and no SLIP_DAMAGE is drawn while it is above 0.
@@ -55,6 +55,10 @@ static s32 slip_hit_status(World *w, Entity *e)
         if (ok && ult_wk_get_int(x, id, &n) && n > 0) return 0;
     }
     if (trip >= 1.0F) return st;
+    // (a hit that lifts the victim does not draw: every trip of the traces launches flat (damage speed y 0: Pichu's forward tilt at 361, Toon Link's spin at 180), and Ken's heavy down
+    // tilt (angle 55, trip rate 0.3) put a standing Fox in DAMAGE three times out of three (sp_ken_w1231_dtilt_trip 442 / 572 / 702, 7 percent + 0.3 each); the 2026-12-31 playtest's
+    // Ken note tripped him in ours. Claim ult.hit.slip-lift)
+    if (l->speed[1] > 0.0F) return 0;
     f32 p = trip + cp(w, e, "slip_damage_rate_min") + 0.5F * (cp(w, e, "slip_damage_rate_max") - cp(w, e, "slip_damage_rate_min"));
     u32 fed = 0;
     // (a play run: only a box with a trip rate draws. The game asks isSlipDamage for 2 of the 925 hits on a standing fighter in the suite's traces that the sim would ask for, so the base

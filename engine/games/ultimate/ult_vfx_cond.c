@@ -1,5 +1,6 @@
 // Ultimate effects: effect-script conditions, see ult_vfx_cond.h. Presentation only: reads the fighter's state, writes nothing.
 #include "ult_vfx_cond.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -73,7 +74,7 @@ int ult_vcond_if(const unsigned int *args, unsigned int nargs)
     // is a spirit battle's Ditto copy or a World of Light / Dark fighter; no fighter of ours is, so it is false. Taken as true (an unknown condition), Yoshi's
     // Egg Roll drew YOSHI_GOROGOROTAMAGO_METAMON where the game requests _01 (fxsweep yoshi's game log; the playtest of 2026-12-30, yoshi-fox 5); Corrin's
     // and Kirby's scripts branch the same way. SM_ULTFX_CATEGORY_UNKNOWN=1: unknown, as before
-    if (name == k_cat && !getenv("SM_ULTFX_CATEGORY_UNKNOWN")) {
+    if (name == k_cat && !SM_ENV_ONCE("SM_ULTFX_CATEGORY_UNKNOWN")) {
         const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true;
         t = cmp == ULT_CMP_NONE ? 0 : cmp == ULT_CMP_EQ ? (false == rhs) : cmp == ULT_CMP_NE ? (false != rhs) : 0;
         if (flags & 1) t = !t;
@@ -108,10 +109,10 @@ int ult_vcond_if(const unsigned int *args, unsigned int nargs)
         // by the executable when the status's attack (game_speciallwhit's frame-0 ATTACK) makes a contact; no lua writes it, so the sim's work never holds it. Its effect
         // script (Pikachu's and Pichu's effect_speciallwhit) tests it at frame 1: the contact (AttackModule::is_infliction_status) answers. SM_ULTFX_NOKAMINARIHIT=1: the work.
         const UltChar *ch = s_w ? ult_char(s_w, s_e) : NULL;
-        if (id == 0x2100000Fu && x->status == 0x1E7 && ch && ch->base.name && (!strcmp(ch->base.name, "pikachu") || !strcmp(ch->base.name, "pichu")) && !getenv("SM_ULTFX_NOKAMINARIHIT")) {
+        if (id == 0x2100000Fu && x->status == 0x1E7 && ch && ch->base.name && (!strcmp(ch->base.name, "pikachu") || !strcmp(ch->base.name, "pichu")) && !SM_ENV_ONCE("SM_ULTFX_NOKAMINARIHIT")) {
             const bool rhs = has_rhs ? pair_lo(args, nargs, npairs - 1) != 0 : true, b = x->inflicted != 0;
             t = cmp == ULT_CMP_NONE ? b : cmp == ULT_CMP_EQ ? b == rhs : cmp == ULT_CMP_NE ? b != rhs : b;
-        } else if ((id == 0x200000EDu || id == 0x21000011u) && ch && ch->base.name && !strcmp(ch->base.name, "demon") && !getenv("SM_ULTFX_MCAMWORK")) {
+        } else if ((id == 0x200000EDu || id == 0x21000011u) && ch && ch->base.name && !strcmp(ch->base.name, "demon") && !SM_ENV_ONCE("SM_ULTFX_MCAMWORK")) {
             // PT1230b (claim ult.camera.motion-camera): Kazuya's FIGHTER_DEMON_INSTANCE_WORK_ID_FLAG_ENABLE_THROW_MOTION_CAMERA and
             // FIGHTER_DEMON_STATUS_SPECIAL_LW_FLAG_ENABLE_MOTION_CAMERA are raised by the executable's natives (the special's camera ray check,
             // FighterSpecializer_Demon::is_enable_motion_camera_ray_check_special_lw, a stub answering 0 in the sim): the sim's work never holds them, so the
@@ -137,7 +138,7 @@ static u8 s_memo_next[SM_MAX_ENTITIES];
 int ult_vcond_if_at(const void *script, unsigned int pc, float t, float lo, const unsigned int *args, unsigned int nargs)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_CONDNOW") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_CONDNOW") != NULL;
     if (off || !s_w || !s_e) return ult_vcond_if(args, nargs);
     const ptrdiff_t ei = s_e - s_w->entities;
     if (ei < 0 || ei >= SM_MAX_ENTITIES) return ult_vcond_if(args, nargs);

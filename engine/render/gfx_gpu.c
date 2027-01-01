@@ -113,6 +113,13 @@ typedef struct GpuDevice {
     u32 cap_w, cap_h;
     SDL_GPUTextureFormat cap_fmt;
     bool cap_on, cap_have, cap_saved_cleared, cap_saved_dcleared;
+    // gfx_gpu_defer_upload_texture: the frame's small texture writes (the mesh pass's bone palettes and region tables), staged per upload
+    // slot in one mapped transfer buffer and copied by one command buffer just before the frame's own is submitted (defer_commit), instead
+    // of a command buffer and a transfer buffer each (a submit each: about 1 ms apiece on the Windows PC's drivers)
+    struct { SDL_GPUTransferBuffer *tb; u8 *map; u32 cap, used; } dside[GFX_GPU_UPLOAD_SLOTS];
+    struct DeferTex { SDL_GPUTextureRegion r; u32 off; } *dq;
+    u32 ndq, dqcap;
+    s8 defer_on;   // 0 not read yet, 1 on, 2 off ($SM_GFX_DEFER_UPLOADS=0: each write submitted at once, as before)
 } GpuDevice;
 
 static GpuDevice *g_gpu;       // the one device (gfx_clear has no device argument)
@@ -465,6 +472,7 @@ static void slot_next(GpuDevice *d)
     }
     u->used = 0;
     u->ncmd = 0;
+    d->dside[d->slot].used = 0;
     for (int k = 0; k < STREAM_CHUNKS; k++) d->stream[d->slot].ch[k].used = d->stream[d->slot].ch[k].staged = 0;
     d->stream[d->slot].cur = 0;
     d->stream[d->slot].warned = false;
@@ -476,8 +484,11 @@ static void slot_next(GpuDevice *d)
 // before it moves on), and it remembers the fence; wait: block until the GPU is done.
 static void stream_commit(GpuDevice *d);
 
+static void defer_commit(GpuDevice *d);
+
 static void submit_cb(GpuDevice *d, bool wait)
 {
+    defer_commit(d);   // (the texture writes the draws read, on a command buffer committed before this one)
     if (!d->cb) return;
     stream_commit(d);   // (the vertex data this command buffer draws with, on a command buffer committed before it)
     SDL_GPUFence *f = SDL_SubmitGPUCommandBufferAndAcquireFence(d->cb);
@@ -677,6 +688,12 @@ static void gpu_device_destroy(GfxDevice *g)
             SDL_free(u->cmds);
         }
         if (d->dl) SDL_ReleaseGPUTransferBuffer(d->dev, d->dl);
+        for (int i = 0; i < GFX_GPU_UPLOAD_SLOTS; i++)
+            if (d->dside[i].tb) {
+                SDL_UnmapGPUTransferBuffer(d->dev, d->dside[i].tb);
+                SDL_ReleaseGPUTransferBuffer(d->dev, d->dside[i].tb);
+            }
+        SDL_free(d->dq);
         if (d->off.col) SDL_ReleaseGPUTexture(d->dev, d->off.col);
         if (d->off.dep) SDL_ReleaseGPUTexture(d->dev, d->off.dep);
         if (d->live_dep) SDL_ReleaseGPUTexture(d->dev, d->live_dep);
@@ -1408,6 +1425,73 @@ bool gfx_gpu_side_upload_texture(GfxDevice *g, const SDL_GPUTextureRegion *regio
     SDL_EndGPUCopyPass(cp);
     if (!SDL_SubmitGPUCommandBuffer(cb)) gfx_gpu_note_failure("a side upload's submit");
     SDL_ReleaseGPUTransferBuffer(d->dev, tb);
+    return true;
+}
+
+// The deferred writes so far, copied now on a command buffer of their own (the queue runs it before any command buffer submitted after it).
+static void defer_commit(GpuDevice *d)
+{
+    if (!d->ndq) return;
+    const u32 n = d->ndq;
+    d->ndq = 0;
+    if (gfx_gpu_is_lost()) return;
+    SDL_GPUCommandBuffer *cb = SDL_AcquireGPUCommandBuffer(d->dev);
+    if (!cb) {
+        gfx_gpu_note_failure("the deferred texture writes' command buffer");
+        return;
+    }
+    SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cb);
+    SDL_GPUTransferBuffer *tb = d->dside[d->slot].tb;
+    for (u32 i = 0; i < n; i++) {
+        SDL_GPUTextureTransferInfo ti = { tb, d->dq[i].off, d->dq[i].r.w, d->dq[i].r.h };
+        SDL_UploadToGPUTexture(cp, &ti, &d->dq[i].r, false);
+    }
+    SDL_EndGPUCopyPass(cp);
+    if (!SDL_SubmitGPUCommandBuffer(cb)) gfx_gpu_note_failure("the deferred texture writes' submit");
+}
+
+#define DEFER_ALIGN 512u          // (D3D12's texture placement alignment; Vulkan's is the texel size)
+#define DEFER_MIN_CAP (1u << 20)
+#define DEFER_MAX_WRITE (256u << 10)   // a larger write goes on its own, at once
+
+bool gfx_gpu_defer_upload_texture(GfxDevice *g, const SDL_GPUTextureRegion *region, const void *data, size_t size)
+{
+    GpuDevice *d = DEV(g);
+    if (!d->defer_on) {
+        const char *e = SDL_getenv("SM_GFX_DEFER_UPLOADS");
+        d->defer_on = !e || SDL_atoi(e) != 0 ? 1 : 2;
+    }
+    if (d->defer_on != 1 || !data || !size || size > DEFER_MAX_WRITE || gfx_gpu_is_lost()) return gfx_gpu_side_upload_texture(g, region, data, size);
+    typeof(d->dside[0]) *ds = &d->dside[d->slot];
+    u32 off = (ds->used + DEFER_ALIGN - 1u) & ~(DEFER_ALIGN - 1u);
+    if (!ds->tb || off + size > ds->cap) {
+        // a bigger staging buffer for this slot: what was staged in the old one is committed first (the old one goes once that copy is done)
+        defer_commit(d);
+        u32 cap = ds->cap ? ds->cap * 2u : DEFER_MIN_CAP;
+        while (cap < 2u * (u32)size) cap *= 2u;
+        SDL_GPUTransferBufferCreateInfo ci = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, cap, 0 };
+        SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(d->dev, &ci);
+        u8 *map = tb ? SDL_MapGPUTransferBuffer(d->dev, tb, false) : NULL;
+        if (!map) {
+            if (tb) SDL_ReleaseGPUTransferBuffer(d->dev, tb);
+            return gfx_gpu_side_upload_texture(g, region, data, size);
+        }
+        if (ds->tb) {
+            SDL_UnmapGPUTransferBuffer(d->dev, ds->tb);
+            SDL_ReleaseGPUTransferBuffer(d->dev, ds->tb);
+        }
+        ds->tb = tb, ds->map = map, ds->cap = cap, off = 0;
+    }
+    if (d->ndq == d->dqcap) {
+        const u32 nc = d->dqcap ? d->dqcap * 2u : 64u;
+        struct DeferTex *nq = SDL_realloc(d->dq, sizeof *nq * nc);
+        if (!nq) return gfx_gpu_side_upload_texture(g, region, data, size);
+        d->dq = nq, d->dqcap = nc;
+    }
+    memcpy(ds->map + off, data, size);
+    ds->used = off + (u32)size;
+    d->dq[d->ndq].r = *region, d->dq[d->ndq].off = off, d->ndq++;
+    d->up[d->slot].in_cb = true;   // (the slot's staging is reused only after the fence of the submit that draws with it)
     return true;
 }
 

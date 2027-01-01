@@ -1,0 +1,12 @@
+# Brawl: lucas's C-stick forward air late in his double jump (its animation nearly over), Final Destination.
+fighters lucas fox
+stage final
+items off
+dummy 1
+216 0 X 0 0
+218 0 - 0 0
+228 0 X 0 0
+230 0 - 0 0
+262 0 - 0 0 -127 0
+265 0 - 0 0 0 0
+460 0 - 0 0

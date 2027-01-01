@@ -1,0 +1,14 @@
+# kamui: placed 32 right of an idle Fox's spawn side, a short hop toward him, then the Dragon Lunge in the air: the lance comes
+# down on him (FIGHTER_STATUS_KIND_KAMUI_PIERCE, the pin). Final Destination, items off. (PT1231b ULT-CORRIN)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_kamui_pierce_32.txt out.jsonl --ticks 700
+fighters kamui fox
+stage end
+items off
+dummy 1
+place 300 0 32 0 -1
+
+340 0 X -1 0
+342 0 - -1 0
+360 0 - 0 0
+372 0 B -1 0
+374 0 - 0 0

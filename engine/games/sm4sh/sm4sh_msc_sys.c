@@ -430,6 +430,12 @@ static void msc_motion_ex(World *w, Entity *e, s32 kind, f32 frame, f32 rate, bo
     // its FRAME 14, 19 and 24 ones on 15, 20 and 25, a frame behind, sp_bayonetta_s_air_hit 446 / 450 / 455 / 460 (the second kick, missing) and
     // 419 after the first's stop; claim sm4sh.bayonetta.afterburner-takeoff)
     vlag = vlag || (!strcmp(mch->base.name, "bayonetta") && (x->status == 0x15E || x->status == 0x15F));
+    // (Cloud's Limit Cross Slash strikes (0x157 / 0x158 in SpecialS2_LB / S3_LB, whose game scripts open on Set_Frame_Duration(0.75)) the same: their
+    // WAIT_ABS 1 boxes on the motion's frame 2.67, their third strike's WAIT_ABS 10 and 24 on 11 and 26, meter_cloud_limit_s 555 / 562 / 569 / 581;
+    // the plain strikes, no speed command, on their frames. Not a rule for every script that opens so: the 50 approximate specials' recordings that
+    // do (Yoshi's Egg Throw, Greninja's Shadow Sneak, Duck Hunt's can and gunmen, Mega Man's Leaf Shield ...) hold their frames. Claim
+    // sm4sh.cloud.limit-strike-lag)
+    vlag = vlag || (!strcmp(mch->base.name, "cloud") && sm4sh_motion_opens_on_duration(w, e, kind));
     bool fill = !strcmp(mch->base.name, "fox") && x->status == mch->msc_first + 1;
     x->mw.script_lag = (x->mw.changing || own || fill || sm4sh_msc_approx(w, e)) && !sm4sh_msc_s4s_fighter(w, e) && !vlag ? 0 : 1;   // (Sonic's runs a frame behind: the Spin Dash's jump-out box waits 1 frame and shows on the next, sp_sonic_s_jump 432)
     // (Zelda's reappearance (0x15A, Set_Frame_Duration 1.2, rate 0.83): a step behind is a tick late, none a tick early: half a step, sp_zelda_hi_up 420 .. 432)

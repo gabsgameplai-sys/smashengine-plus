@@ -1397,8 +1397,8 @@ static void draw_cells(void)
 #endif
 }
 
-// A hovered cell of a game whose grid is still being made (gameprep.h: it can't be picked until it is): dimmed, and "PREPARING BRAWL 42%"
-// across it, in the hovering player's colour.
+// A hovered cell of a game whose grid is still being made (gameprep.h): "PREPARING" and "BRAWL 42%" across it, in the hovering player's
+// colour. Information only: the cell isn't dimmed, since it can be picked like any other (its picture is the official art until its bake).
 static void draw_preparing(void)
 {
     static const char *const kName[5] = { "SSB64", "MELEE", "BRAWL", "SMASH 4", "ULTIMATE" };
@@ -1409,13 +1409,13 @@ static void draw_preparing(void)
         const s32 g = S.m.game[i];
         if (g < 0 || g > 4 || gameprep_ready(g)) continue;
         const DCell *d = &s_cells[s_cell_of_slot[pl->slot]];
-        f32 in[2 * SUBDIV_MAXV];
-        inset(d->poly, d->n, 0.95F, in, NULL, NULL);
-        dr_poly(in, d->n, rgba(0, 0, 0, 150));
         char t[40];
         const f32 h = 5.0F * u * d->sc;   // (two short lines inside the hexagon)
-        dr_text_c(d->wx, d->wy - 1.3F * h, h, hexc(kPlayerRGB[i], 255), "PREPARING");
         snprintf(t, sizeof t, "%s %d%%", kName[g], (int)gameprep_grid_pct(g));
+        // (a small plate under the two lines, as the cursor's name tag has, so they read on any art: the cell itself stays as it is)
+        const f32 tw = fmaxf(dr_text_w(h, "PREPARING"), dr_text_w(h, t)), pad = 0.45F * h;
+        dr_rect(d->wx - 0.5F * tw - pad, d->wy - 1.3F * h - pad, tw + 2.0F * pad, 2.6F * h + 2.0F * pad, rgba(0, 0, 0, 170));
+        dr_text_c(d->wx, d->wy - 1.3F * h, h, hexc(kPlayerRGB[i], 255), "PREPARING");
         dr_text_c(d->wx, d->wy + 0.3F * h, h, rgba(255, 255, 255, 235), t);
     }
 }
@@ -3930,6 +3930,19 @@ static void prof(s32 k)
     s_prof_t = t;
 }
 
+// This frame's CPU split, always kept (a few clock reads): the app logs it for the select screen's first frames after a match
+// (cssview_frame_split), where a Windows PC spent 90 ms of one frame (research/perf/rollback_pacing.md "WIN-CSSBACK").
+enum { SP_BEGIN, SP_BAKED, SP_REBUILD, SP_FLOW, SP_UPDATE, SP_BG, SP_GRID, SP_PANELS, SP_CURSORS, SP_HOLES, SP_END, SP_N };
+static const char *const kSplitName[SP_N] = { "begin", "baked", "rebuild", "flow", "update", "background", "grid", "panels", "cursors", "holes", "end" };
+static f32 s_split[SP_N];
+static u64 s_split_t;
+static void split(s32 k)
+{
+    const u64 t = SDL_GetTicksNS();
+    if (k >= 0) s_split[k] += (f32)((f64)(t - s_split_t) * 1e-6);
+    s_split_t = t;
+}
+
 #ifdef SM_GPU
 // The theme's game menu backdrop (themebd.h) over a black ground; false (and not asked for again) when it can't be drawn.
 // window: the cell window's backdrop (theme.toml cell_window) is drawn first, alone, and captured whole (dr_capture_window): the cells show
@@ -4238,7 +4251,9 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
     prof(-1);
     gpuprof_section(GP_CSS_BG);
     dr_set_target(S.fbo);
+    split(-1);
     update(dt);
+    split(SP_UPDATE);
     look_resolve();
     dr_window_drop();
     // (the cells come first: the cell windows' backdrop is drawn only if there are cells, and the lenses and cells need no drawing)
@@ -4292,6 +4307,7 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
 #endif
     if (s_lk.names && s_lk.backing_mode == 1) dr_capture_bg_full(S.fbo, (s32)fb_w, (s32)fb_h);   // (the names' cut-out bands show it)
     else dr_bg_full_drop();
+    split(SP_BG);
     prof(0);
     gpuprof_section(GP_CSS_GRID);
     dr_begin(S.W, S.H);
@@ -4315,6 +4331,7 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
         draw_slice_labels();
     }
     dr_flush();
+    split(SP_GRID);
     prof(1);
     gpuprof_section(GP_CSS_PANELS);
     // behind the stage select (flow done) it is the grid alone: no players' hexagons, Random button or rules bar
@@ -4341,9 +4358,11 @@ static void draw_body(u32 fb_w, u32 fb_h, bool css, f32 dt)
         draw_bar();
         dr_flush();
     }
+    split(SP_PANELS);
     gpuprof_section(GP_CSS_CURSORS);
     if (css) draw_cursors();
     dr_flush();
+    split(SP_CURSORS);
     prof(2);
     gpuprof_section(GP_CSS_POST);
     if (gl) {
@@ -4381,6 +4400,18 @@ bool cssview_behind_stage(void) { return s_behind; }
 f32 cssview_progress(void) { return S.u; }
 
 void cssview_appear(f32 t) { s_appear = t; }
+
+void cssview_frame_split(char *out, size_t n)
+{
+    size_t k = 0;
+    if (n) out[0] = 0;
+    for (s32 i = 0; i < SP_N && k + 1 < n; i++)
+        if (s_split[i] >= 0.5F) {
+            const int w = snprintf(out + k, n - k, "%s%s %.0f", k ? ", " : "", kSplitName[i], (double)s_split[i]);
+            if (w < 0) break;
+            k += (size_t)w;
+        }
+}
 
 // The next room's background made ahead, in the shell's idle frames (the app calls this each frame until it is true). `theme_bg` is the room's
 // first theme's background name (kThemeBgNames: "default", "mlg", ...). The default theme's flames (three 1024 px fractal flames, rendered on a
@@ -4672,14 +4703,19 @@ bool cssview_frame(const FSession *s, Models *models, u32 fb_w, u32 fb_h)
         s_flagbg = s_flag_req && !gfx_backend_is_gl();
     }
     S.models = models;
+    memset(s_split, 0, sizeof s_split);
+    split(-1);
 #ifdef SM_GPU
     if (!gfx_backend_is_gl() && !cg_frame_begin(fb_w, fb_h)) return false;   // (the app's screen pass ends here: the rest of the work records copies and uploads)
 #endif
+    split(SP_BEGIN);
     baked_frame(models);
     if (S.img_want && !S.video) image_load();
+    split(SP_BAKED);
     bool size = (f32)fb_w != S.W || (f32)fb_h != S.H;
     S.W = (f32)fb_w, S.H = (f32)fb_h;
     if (size || S.content != S.mc || !S.g.lut) S.content = S.mc, rebuild();
+    split(SP_REBUILD);
     const bool appear = s_appear >= 0.0F && css && !gfx_backend_is_gl();
     if (appear && !s_appear_was) S.need_in = true;   // (the flow-in starts with the stencil, as it does on entering the select screen)
     s_appear_was = appear;
@@ -4688,6 +4724,7 @@ bool cssview_frame(const FSession *s, Models *models, u32 fb_w, u32 fb_h)
         trans_start(1);
     }
     if (S.need_out) S.need_out = false, trans_start(-1);
+    split(SP_FLOW);
     if (s_hold >= 0.0F) S.tdir = 1, S.tau = 1.0F - powf(1.0F - clampf(s_hold, 0.0F, 0.999F), 0.25F), dt = 0.0F;
     else if ((S.instant || s_settle) && S.tdir) S.tau = 1.0F;
     // The match with no reveal running (it's over, or there is none): the view is gone, an out flow still under way with it. A select screen
@@ -4739,15 +4776,18 @@ bool cssview_frame(const FSession *s, Models *models, u32 fb_w, u32 fb_h)
         t0 = SDL_GetTicksNS();
     }
     draw_body(fb_w, fb_h, css, dt);
+    split(-1);
 #ifdef SM_GPU
     if (reveal) reveal_holes(s_reveal, fb_w, fb_h);
     else if (appear) appear_holes(s_appear);
 #endif
+    split(SP_HOLES);
     S.view_ms = S.view_ms * 0.9F + (f32)(SDL_GetTicksNS() - t0) / 1e6F * 0.1F;
     S.shown = true;
 #ifdef SM_GPU
     if (!gfx_backend_is_gl()) cg_blit_alpha(reveal || appear), cg_frame_end(true), cg_blit_alpha(false);
 #endif
+    split(SP_END);
     gpuprof_section(GP_UI);
     return true;
 }

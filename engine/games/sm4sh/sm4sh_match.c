@@ -439,8 +439,8 @@ static const struct {
     { "sheik", "fusin", 2, 0.0F, 5.0F, 0.0F, 5.0F },   // (Vanish's burst: SpecialHi's article 2, standing 5 over her, its box 3 frames; R6-S4-ARTS, claim sm4sh.sheik.vanish-burst)
     // PB-X-SM4BRAWL: the straight shots the fuzzer's audit found generated with no definition (claim sm4sh.articles.numbers names them)
     { "bayonetta", "specialn_bullet", 0, 4.0F, 20.0F, 10.0F, 10.0F },
-    // (Dragon Fang Shot's tapped ball: 1.33 a tick from 10 ahead, 10 up of her, 45 ticks (gfx_kamui_n_far 407 .. 451); the charged ball's own
-    // numbers (2.8 a tick, 36 ticks, one box of 11, gfx_kamui_n_far_hold) are not read: divergence sm4sh.kamui.shot-freeze; claim sm4sh.kamui.shot-flight)
+    // (Dragon Fang Shot's tapped ball: 1.33 a tick from 10 ahead, 10 up of her, 45 ticks (gfx_kamui_n_far 407 .. 451); a charged ball's speed,
+    // life and size are blended from these by her charge at the generate: claims sm4sh.kamui.shot-flight, sm4sh.kamui.shot-charge)
     { "kamui", "ryusensya", 0, 1.33F, 46.0F, 10.0F, 10.0F },
     { "kirby", "finalcutter", 22, 2.0F, 30.0F, 8.0F, 2.0F },
     { "rockman", "chargeshot", 4, 2.0F, 60.0F, 10.0F, 9.0F },

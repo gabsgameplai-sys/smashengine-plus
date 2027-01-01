@@ -26,12 +26,14 @@ static Entity *f2_victim(World *w, const Entity *dummy)
     return &w->entities[i];
 }
 
-// ref: edge_flaredummy's RATIO is POWER over the victim's most balls (fighter_param 0x19f190006a, 5): 1 / 5 for the one ball (the TRY fit of sp_edge_scin_hit 584 .. 599)
+// edge_flaredummy's RATIO is its balls, ceil(POWER), over the victim's most balls (fighter_param 0x19f190006a, 5): 1 / 5, 2 / 5, 3 / 5 for one, two and three (the TRY fits of
+// sp_edge_scin_hit 584 .. 599, sp_edge_sflare_h16 598 .. 621 where POWER / 5 left the converge 0.3 off, _full; the native that sets it was not found; claim ult.edge.flaredummy-power)
 static f32 fd_ratio(World *w, const Entity *dm)
 {
     const Entity *v = f2_victim(w, dm);
     f32 top = v ? ult_param_hash(w, v, 0x19f190006aull, 0) : 0.0F;
-    return top > 0.0F ? ult_cart(dm)->pkf[0] / top : 0.0F;
+    const f32 pw = ult_cart(dm)->pkf[0], c = (f32)(s32)pw + (pw > (f32)(s32)pw ? 1.0F : 0.0F);
+    return top > 0.0F ? c / top : 0.0F;
 }
 
 static s32 f2_count(World *w, s32 dummy_idx)
@@ -91,6 +93,14 @@ static f32 fd_power(World *w, const Entity *own, f32 ratio)
     return p > 1.0F ? p : 1.0F;
 }
 
+// the move the Flare's hit entered in the staleness queue (its first live box's)
+static s32 f2_flare_move(const Entity *fl)
+{
+    for (u32 i = 0; i < SM_HITBOXES; i++)
+        if (fl->hit.hb[i].state != SM_HB_OFF) return fl->hit.hb[i].move;
+    return (s32)(u32)H("special_s");
+}
+
 // a Flare that hurt a fighter makes the dummy (WeaponSpecializer / the Flare's hit; the dummy's work is the Flare's RATIO and the victim)
 static void f2_flare_hit(World *w, Entity *fl)
 {
@@ -99,6 +109,28 @@ static void f2_flare_hit(World *w, Entity *fl)
     Entity *own = world_entity(w, fl->art.spawner);
     const UltWeaponDef *d = weapon_def(ULT_WK_EDGE_FLAREDUMMY);
     if (!own || !d) return;
+    // ref: main 0x9dfc70 (Sephiroth's handler of the Flare's hit event) and 0x33f08c0 (the dummy's): a victim who has this Sephiroth's dummy already gets no second one; the
+    // event goes to that dummy, which, while in FLY, takes POWER + the Flare's POWER (at most the victim's most balls, 5) and adds to its FRAME
+    // int(the Flare's RATIO x (orbit_life_ext_max - _min) + _min), taken out of FRAME_EXT (orbit_life_max, 210, at the make; claim ult.edge.flare-second-hit)
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *x = &w->entities[i];
+        if (x->kind != SM_KIND_ARTICLE || x->game != SM_GAME_ULTIMATE || x->art.kind != ULT_WK_EDGE_FLAREDUMMY || ult_cart(x)->ended) continue;
+        if (x->art.spawner != fl->art.spawner || ult_cart(x)->pkw[2] != fa->hit_victim) continue;
+        fa->pkw[7] = 1;
+        UltArticle *xa = ult_art(x);
+        if (xa->status != ULT_WS_FDUM_FLY) return;
+        const Entity *v = f2_victim(w, x);
+        const f32 top = v ? ult_param_hash(w, v, 0x19f190006aull, 0) : 5.0F, pw = xa->pkf[0] + fd_power(w, own, fa->pkf[0]);
+        xa->pkf[0] = pw > top ? top : pw;
+        const s32 lo = (s32)ult_vl(w, x, d->params, "orbit_life_ext_min"), hi = (s32)ult_vl(w, x, d->params, "orbit_life_ext_max");
+        const s32 ext = (s32)(fa->pkf[0] * (f32)(hi - lo) + (f32)lo);
+        const s32 add = xa->pkw[6] > ext ? ext : xa->pkw[6];
+        xa->pkw[6] -= add;
+        xa->pkw[0] += add;
+        xa->use = fa->use;   // (the balls made after it take this Flare's staleness: sp_edge_sflare_twice 657)
+        xa->pkw[7] = f2_flare_move(fl);
+        return;
+    }
     Entity *e = article_spawn(w, entity_game(w, own), own, d->kind, 0, d->flags);
     if (!e) return;
     fa->pkw[7] = 1;
@@ -123,6 +155,8 @@ static void f2_flare_hit(World *w, Entity *fl)
     a->pkw[1] = 0;                                            // COUNT (the Flare 2s made)
     a->pkw[2] = fa->hit_victim;                               // the victim
     a->pkw[5] = 0;                                            // gone next tick
+    a->pkw[6] = (s32)ult_vl(w, e, d->params, "orbit_life_max");   // FRAME_EXT (what a second Flare can still add to FRAME)
+    a->pkw[7] = f2_flare_move(fl);                            // the Flare's move (its balls' staleness)
     a->pkf[0] = fd_power(w, own, fa->pkf[0]);                 // POWER (the Flare's charge)
     a->pkf[1] = ult_vl(w, e, d->params, "orbit_speed_min");   // SPEED
     a->pkf[2] = 0.0F;
@@ -146,6 +180,18 @@ static void fd_generate(World *w, Entity *dm, s32 dm_idx)
     Entity *own = world_entity(w, dm->art.spawner);
     const UltWeaponDef *d = weapon_def(ULT_WK_EDGE_FLARE2);
     if (!own || !d) return;
+    // ref: edge_flaredummy FLY main loop: send_event_nodes(0x123316d5b8) before each generate; main 0x33ee0b0, a ball's handler: one in PRE or FLY eases again
+    // (FRAME orbit_frame, XLU_FRAME orbit_frame + orbit_xlu_frame) onto its new place among the balls (claim ult.edge.flare-second-hit)
+    {
+        const s32 of = (s32)ult_vl(w, dm, "param_flaredummy", "orbit_frame"), xf = (s32)ult_vl(w, dm, "param_flaredummy", "orbit_xlu_frame");
+        for (s32 i = 0; i < w->nentities; i++) {
+            Entity *x = &w->entities[i];
+            if (x->kind != SM_KIND_ARTICLE || x->art.kind != ULT_WK_EDGE_FLARE2 || ult_cart(x)->ended || ult_cart(x)->pkw[2] != dm_idx) continue;
+            if (ult_cart(x)->status != ULT_WS_FL2_PRE && ult_cart(x)->status != ULT_WS_FL2_FLY) continue;
+            ult_art(x)->pkw[0] = of;
+            if (ult_cart(x)->status == ULT_WS_FL2_FLY) ult_art(x)->pkw[3] = of + xf;
+        }
+    }
     Entity *e = article_spawn(w, entity_game(w, own), own, d->kind, 0, d->flags);
     if (!e) return;
     e->art.id = next_item_id(w);
@@ -173,14 +219,20 @@ static void fd_generate(World *w, Entity *dm, s32 dm_idx)
     // the ball's offset: none for the first, the victim's edge_flare_variable_x1 / _y1 for the second and _x2 / _y2 for the third (Fox: 0.1 / 0.1, -0.1 / -0.1;
     // sp_edge_sflare_h16 / _full 372 ..; claim ult.edge.flaredummy-power)
     a->pkf[2] = a->pkf[3] = 0.0F;
-    if (v && (a->pkw[4] == 1 || a->pkw[4] == 2)) {
-        a->pkf[2] = ult_param_hash(w, v, a->pkw[4] == 1 ? H("edge_flare_variable_x1") : H("edge_flare_variable_x2"), 0);
-        a->pkf[3] = ult_param_hash(w, v, a->pkw[4] == 1 ? H("edge_flare_variable_y1") : H("edge_flare_variable_y2"), 0);
+    // (main 0x33ee0b0 picks the pair by the ball's INDEX mod 3: a fourth ball has none, a fifth the first pair)
+    const s32 vi = a->pkw[4] % 3;
+    if (v && vi != 0) {
+        a->pkf[2] = ult_param_hash(w, v, vi == 1 ? H("edge_flare_variable_x1") : H("edge_flare_variable_x2"), 0);
+        a->pkf[3] = ult_param_hash(w, v, vi == 1 ? H("edge_flare_variable_y1") : H("edge_flare_variable_y2"), 0);
     }
     a->pkf[4] = v ? ult_param_hash(w, v, H("edge_flare_radius"), 0) : 13.0F;   // RADIUS
     e->posture.pos = e->posture.pos_prev = dm->posture.pos;
     set_status(w, e, ULT_WS_FL2_PRE);
     da->pkw[1] = f2_count(w, dm_idx);
+    // a ball's staleness is its owner's queue when it is made, by the latest Flare that hit the victim: fresh (1.05) for the balls of the first Flare though its hit
+    // is in the queue, and 1 - 0.08545 for the fourth one made after a second Flare hit (both Flares in the queue, its own the newest; sp_edge_sflare_twice 657 .. 681)
+    a->stale_fix = 0.0F;
+    a->stale_fix = ult_stale_mul(w, e, da->pkw[7], a->use) / a->power_mul;
 }
 
 static void f2_status(World *w, Entity *e, s32 status)
@@ -318,9 +370,16 @@ static void f2_collide(World *w, Entity *e)
                 set_status(w, e, ULT_WS_FDUM_TRY);   // ref: edge_flaredummy TRY main: the balls are told (their DELAY)
                 s32 k = 0;
                 s32 conve = (s32)ult_vl(w, e, "param_flaredummy", "conve_frame");
+                Entity *first = NULL;
                 for (s32 i = w->nentities - 1; i >= 0; i--) {   // (the newest ball first: sp_edge_sflare_full 609, 617, 625 for the third, second and first)
                     Entity *x = &w->entities[i];
-                    if (x->kind == SM_KIND_ARTICLE && x->art.kind == ULT_WK_EDGE_FLARE2 && !ult_cart(x)->ended && ult_cart(x)->pkw[2] == me) ult_art(x)->pkw[1] = k++ * conve;
+                    if (x->kind == SM_KIND_ARTICLE && x->art.kind == ULT_WK_EDGE_FLARE2 && !ult_cart(x)->ended && ult_cart(x)->pkw[2] == me) ult_art(x)->pkw[1] = k++ * conve, first = x;
+                }
+                // ref: main 0x33ee0b0 (the ball's handler of the dummy's TRY event): the ball of index 0, the oldest and the last to go, takes set_reaction_mul_3rd((1 - r) + conve_power_mul x r)
+                // with r = (COUNT - 1) x 0.25 (claim ult.edge.flare2-last-power: Fox launched 1.0875 / 1.175 harder by the last of two / three, sp_edge_sflare_h16 621, _full 639)
+                if (first && a->pkw[1] >= 1) {
+                    const f32 r = (f32)(a->pkw[1] - 1) * 0.25F, pm = ult_vl(w, e, "param_flaredummy", "conve_power_mul");
+                    ult_art(first)->react_mul = (1.0F - r) + pm * r;
                 }
             }
         }

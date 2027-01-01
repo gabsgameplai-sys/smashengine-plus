@@ -27,6 +27,7 @@
 #define VFX_GAME_STAGE_UNITS SM_GAME_NONE   // the adapter slot drawn in the stage's units (the house's)
 #define VFX_MAX_CATCHUP 8      // frames an effect is fast-forwarded at most (spawn age, display gaps)
 #define VFX_MAX_PREROLL 600    // ... and at most for a mixed match's entrance pre-roll (World.countdown_at; once, at the match's start)
+#define VFX_HOLD_RING 64       // session ticks vfx_hold remembers (more than VFX_MAX_CATCHUP: a frame's ticks, a rollback's reach)
 
 // A fighter's colour overlay this frame (a flash, a glow: Melee's ColAnim), for the renderer's model pass
 // (mesh.h MeshOverlay, the same terms): after the material's colour, c += c * mul * N.L + add * N.L with `dir`
@@ -91,6 +92,11 @@ typedef struct Vfx {
     bool clock_set;
     VfxDrawList dl;
     u64 steps;
+    // The session ticks on which the sim stood still for the pause (vfx_hold): the display clock passes them without stepping
+    // the adapters. Keyed by tick, so a resimulated tick writes its slot again.
+    u64 hold_tick[VFX_HOLD_RING];
+    u8 hold_on[VFX_HOLD_RING];
+    u64 held;                  // display ticks passed without a step (stats, tests)
 } Vfx;
 
 void vfx_init(Vfx *v);
@@ -108,11 +114,16 @@ void vfx_step_begin(Vfx *v, u64 tick);
 void vfx_event(Vfx *v, const SimEvent *ev);
 void vfx_step_end(Vfx *v, u64 tick);
 void vfx_loaded(Vfx *v, u64 next_tick);
+// Session tick `tick` held (the match paused: the sim didn't step) or not. The presentation's step_end says so for every tick it
+// sees; vfx_frame steps no adapter for a held tick, so an effect stands still through the pause (its emitters emit nothing, its
+// particles don't move, its loop doesn't advance) and goes on from the same frame at the resume.
+void vfx_hold(Vfx *v, u64 tick, bool held);
+bool vfx_held(const Vfx *v, u64 tick);
 
 // Once per rendered frame: `final_tick` as fx_finalize's, `display_tick` the session's tick after its
 // last step (the count of ticks on screen; an event of tick T is new while display_tick <= T). Steps
 // every adapter once per tick the display
-// advanced (at most VFX_MAX_CATCHUP; none backwards, e.g. a local rewind), with `w` on display.
+// advanced (at most VFX_MAX_CATCHUP; none backwards, e.g. a local rewind) and not held (vfx_hold), with `w` on display.
 void vfx_frame(Vfx *v, u64 display_tick, u64 final_tick, const World *w);
 // Build this frame's draw list (v->dl) with the camera, in the stage's units (each adapter's scaled in).
 const VfxDrawList *vfx_draw(Vfx *v, const World *w, const VfxView *view);

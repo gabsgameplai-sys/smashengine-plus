@@ -956,6 +956,8 @@ void bakedart_frame(void)
     B.blank = 0;
 }
 
+u64 bakedart_main_ns(void) { return B.ns_up + B.ns_gl; }
+
 void bakedart_stats(BakedArtStats *s)
 {
     memset(s, 0, sizeof *s);
@@ -1473,6 +1475,9 @@ static s32 cache_take(BaEntry *e, u8 what)
     // the screen's first frame has every cell the cache has)
     const bool shown = what == BAKECELL_CELL ? e->cell_comp != 0 : what == BAKECELL_FULL ? e->full_comp != 0 : e->pop_comp != 0;
     if (shown && B.ups && SDL_GetTicksNS() - B.up_t0 > BA_UPLOAD_NS) return CC_LATER;
+    // (a prefetch's, nothing shown waiting for it: one piece of work a frame, and only in a frame with nothing else. Six neighbours' full
+    // pictures inflated in one frame took it to 110 ms on a Windows PC, the select screen's first second after a match)
+    if (s_quiet && (B.ups || B.works)) return CC_LATER;
     const u64 t0 = SDL_GetTicksNS();
     if (!B.ups) B.up_t0 = t0;
     const u32 w = what != BAKECELL_FULL ? BAKEDART_CELL_W : BAKEDART_FULL, h = what != BAKECELL_FULL ? BAKEDART_CELL_H : BAKEDART_FULL;
@@ -1989,8 +1994,10 @@ static void job_queue(BaEntry *e, bool check)
 // result composited once a worker has it). False: there is no bake.
 static bool entry_progress(BaEntry *e, bool full)
 {
+    // (a prefetch's composite: as cache_take's, one piece of work a frame, and that in a frame with nothing else)
+    const bool room = budget_left() && !(s_quiet && (B.ups || B.works));
     if (e->bp.albedo) {
-        if (!budget_left()) return true;
+        if (!room) return true;
         B.works++;
         entry_work(e, full, NULL, NULL);
         return true;
@@ -2005,7 +2012,7 @@ static bool entry_progress(BaEntry *e, bool full)
             entry_missing(e);
             return false;
         }
-        if (!budget_left()) {
+        if (!room) {
             SDL_UnlockMutex(B.jmu);
             return true;
         }

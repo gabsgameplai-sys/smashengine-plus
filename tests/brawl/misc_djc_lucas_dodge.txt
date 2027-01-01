@@ -1,0 +1,12 @@
+# Brawl: lucas's air dodge early in his double jump's rise (EscapeAirInheritJumpAerialM keeps the jump's motion), Final Destination.
+fighters lucas fox
+stage final
+items off
+dummy 1
+216 0 X 0 0
+218 0 - 0 0
+228 0 X 0 0
+230 0 - 0 0
+234 0 L 0 0
+238 0 - 0 0
+420 0 - 0 0

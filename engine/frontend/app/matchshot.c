@@ -32,6 +32,9 @@ static struct {
     s32 nplan;
 #ifdef SM_GPU
     CgProg copy, quad;
+    GfxTarget *frz;    // matchshot_freeze: the paused match's frame, the window's size
+    u32 frz_w, frz_h;
+    bool frz_ok;
 #endif
 } M = { .last_phase = -1 };
 
@@ -310,6 +313,104 @@ void matchshot_end(const FSession *s, const s32 *rect, u32 w, u32 h)
     (void)w, (void)h;
 #else
     (void)s, (void)rect, (void)w, (void)h;
+#endif
+}
+
+// ---- the paused match under the select screen appearing (matchshot.h matchshot_freeze_*) ----
+
+bool matchshot_freeze_ready(u32 w, u32 h)
+{
+#ifdef SM_GPU
+    return M.frz_ok && M.frz && M.frz_w == w && M.frz_h == h;
+#else
+    (void)w, (void)h;
+    return false;
+#endif
+}
+
+bool matchshot_freeze_begin(void)
+{
+#ifdef SM_GPU
+    M.frz_ok = false;
+    GfxDevice *dev = cg_dev();
+    if (gfx_backend_is_gl() || !dev || !init()) return false;
+    gfx_pass_end(dev);
+    if (!gfx_gpu_screen_capture_begin(dev)) {
+        reopen_screen(dev, false);
+        return false;
+    }
+    reopen_screen(dev, true);
+    return true;
+#else
+    return false;
+#endif
+}
+
+#ifdef SM_GPU
+static void freeze_blit(GfxDevice *dev)   // (the kept frame onto the screen's open pass, whole and opaque)
+{
+    SDL_GPUTextureFormat cf, df;
+    if (!M.frz || !gfx_gpu_pass_formats(dev, &cf, &df)) return;
+    Gpu2DBlocks u;
+    gpu2d_blocks_init(&u);
+    CgTex t = { "u_src", gfx_gpu_target_texture(M.frz), false, false };
+    cg_draw(&M.copy, cg_pipeline(&M.copy, CG_OPAQUE, cf, df, false), &u, &t, 1, NULL, 3);
+}
+#endif
+
+void matchshot_freeze_end(u32 w, u32 h)
+{
+#ifdef SM_GPU
+    GfxDevice *dev = cg_dev();
+    if (!dev) return;
+    gfx_pass_end(dev);
+    gfx_gpu_screen_capture_end(dev);
+    u32 cw = 0, ch = 0;
+    SDL_GPUTexture *cap = gfx_gpu_screen_capture(dev, &cw, &ch);
+    if (cap && cw && ch) {
+        if (M.frz && (M.frz_w != cw || M.frz_h != ch)) gfx_target_destroy(dev, M.frz), M.frz = NULL;
+        if (!M.frz) M.frz = gfx_target_create(dev, cw, ch, GFX_FMT_RGBA8, false), M.frz_w = cw, M.frz_h = ch;
+        if (M.frz) {
+            SDL_GPUBlitInfo bi;
+            memset(&bi, 0, sizeof bi);
+            bi.source.texture = cap, bi.source.w = cw, bi.source.h = ch;
+            bi.destination.texture = gfx_gpu_target_texture(M.frz), bi.destination.w = cw, bi.destination.h = ch;
+            bi.load_op = SDL_GPU_LOADOP_DONT_CARE, bi.filter = SDL_GPU_FILTER_NEAREST;
+            SDL_BlitGPUTexture(gfx_gpu_cmdbuf(dev), &bi);
+            M.frz_ok = cw == w && ch == h;
+        }
+    }
+    reopen_screen(dev, false);
+    if (M.frz_ok) freeze_blit(dev);
+    else if (cap) {   // (no copy kept: this frame's capture onto the screen, the next frame draws the match again)
+        SDL_GPUTextureFormat cf, df;
+        if (gfx_gpu_pass_formats(dev, &cf, &df)) {
+            Gpu2DBlocks u;
+            gpu2d_blocks_init(&u);
+            CgTex t = { "u_src", cap, false, false };
+            cg_draw(&M.copy, cg_pipeline(&M.copy, CG_OPAQUE, cf, df, false), &u, &t, 1, NULL, 3);
+        }
+    }
+#else
+    (void)w, (void)h;
+#endif
+}
+
+void matchshot_freeze_draw(void)
+{
+#ifdef SM_GPU
+    GfxDevice *dev = cg_dev();
+    if (dev && M.frz_ok) freeze_blit(dev);
+#endif
+}
+
+void matchshot_freeze_drop(void)
+{
+#ifdef SM_GPU
+    if (!M.frz) return;
+    GfxDevice *dev = cg_dev();
+    if (dev) gfx_target_destroy(dev, M.frz);
+    M.frz = NULL, M.frz_ok = false, M.frz_w = M.frz_h = 0;
 #endif
 }
 

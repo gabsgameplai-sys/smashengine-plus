@@ -492,3 +492,18 @@ reason = "presentation; the cause (the effect's first animation frame or its par
 scenarios = ["rebirth_4p_walkoff", "specials_donkey_cargo_walkoff", "rebirth_metal"]
 status = "open"
 
+
+[[divergence]]
+id = "ssb64.xg.cargo-pose"
+behaviour = "Donkey Kong's cargo hold: the carried fighter plays Shouldered (its own motion for being carried), lying across his back on the heavy-item joint (ref: src/ft/ftcommon/ftcommoncapture.c:ftCommonCaptureShoulderedSetStatus)"
+ours = "another game's carried fighter keeps its own game's captured pose (CaptureWait, Capture_Wait, CAPTURE_WAIT ...), standing upright with its feet on the heavy-item joint (XHold.ride: about 16 units over the floor, where an SSB64 victim's TopN is), not lying across his back; the carry, the 8 %, the mash-out and the throw are SSB64's (headless captures: XG-GRAB 2026-12-31, Ultimate Mythra on Final Destination)"
+reason = "no animation retargeting across games (research/crossgame.md §2.10): Shouldered exists for SSB64's skeletons only"
+scenarios = []
+
+[[divergence]]
+id = "ssb64.kirby.xg-inhale-star"
+behaviour = "Kirby's Inhale pulls its victim into his mouth (ftCommonCaptureKirby*), and spits it as a star that flies, slows and lets it fall (ftCommonThrownKirbyStar*: the A spit forward; ftCommonThrownCopyStar*: the copy's pop behind him); the victim mashes out of his mouth (500 frames, five a press), both thrown clear."
+ours = "Another game's fighter is held by the cross-game boundary (sm_xhit.h) through the same statuses: pulled to his mouth on his numbers, hidden while swallowed, damaged as his own (10 or 6, staled) and mashed out on his timer (from the catch; he is thrown clear, it goes free by its own game's let-go). Its spit is a throw of fixed weight-based knockback the star's way, launched by its own game (A: 100 at 15 degrees forward; the copy: 60 at 75 degrees behind), not a star; it deals no star hit to others. The ability copied is the one of the SSB64 fighter of its name, none for another game's Kirby or a fighter SSB64 doesn't have."
+reason = "the star is a status of SSB64's fighters; another game's fighter has its own launch (crossgame.md §2). The playtest 2026-12-31 (the Inhale took nothing of another game). PT-OLD"
+scenarios = []
+status = "accepted"

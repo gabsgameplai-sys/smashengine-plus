@@ -3,7 +3,8 @@
 // A read looks in two places, in order:
 //   1. the extraction cache (cache/ultimate/arc/<path>);
 //   2. data.arc itself, through the Rust tool ultx (tools/import/ultimate), which writes the file
-//      into the cache first. Batches go through one `ultx extract-many` run.
+//      into the cache first. Plain paths go to one `ultx extract-many` kept running (ult_fs_idle);
+//      a batch gets a run of its own only when that one can't serve it.
 //
 // Why a separate Rust tool for step 2: data.arc's filesystem (hash-indexed tables, files shared
 // between fighter slots, regional variants, zstd) is what the community crate smash-arc exists
@@ -34,6 +35,10 @@ u32 ult_fs_fetch(UltFs *fs, const char *const *paths, u32 n);
 // what the cache lacks and to move what ultx wrote into a staging folder of its own into the cache (a rename each, so no
 // reader sees a file half written); ultx itself runs without it. Returns how many of the paths are available now.
 u32 ult_fs_fetch_aside(UltFs *fs, const char *const *paths, u32 n, s32 domain);
+// The plain paths' extractions go through one ultx kept running (extract-many on its stdin: data.arc's tables read once), started at
+// the first and stopped here once it has had no request for idle_s seconds (it holds ~250 MB while it runs). Any thread; a no-op
+// while a request is in flight. ult_fs_close stops it too.
+void ult_fs_idle(UltFs *fs, u32 idle_s);
 // Read a file (malloc'd), NULL if it can't be found. Extracts on demand.
 u8 *ult_fs_read(UltFs *fs, const char *path, u32 *size);
 // The same from the cache only: NULL when the file isn't extracted yet (no ultx run). For the main thread's reads at play time

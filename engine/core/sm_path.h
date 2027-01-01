@@ -7,9 +7,13 @@
 
 #include <stddef.h>
 
+// The source tree's path (SM_SOURCE_DIR: CMakeLists.txt's SM_RUNTIME_SOURCE_DIR), "." where none was given. A fixed-size
+// array rather than string literals, so programs built from the same sources in two worktrees differ only in these bytes
+// (tools/suitecache.py masks them: the suites' pass cache). Use it, not SM_SOURCE_DIR, in anything a sim links.
+extern const char sm_source_dir[1024];
 // The running executable's directory, '/'-separated, no trailing slash. False where unknown.
 bool sm_exe_dir(char *out, size_t n);
-// "<exe dir>/data" when it holds fighters.toml (macOS: also "<exe dir>/../Resources/data"), else SM_SOURCE_DIR "/data".
+// "<exe dir>/data" when it holds fighters.toml (macOS: also "<exe dir>/../Resources/data"), else sm_source_dir + "/data".
 // The string is static.
 const char *sm_data_dir(void);
 // The program runs from a package (its data/ found next to it, as above), not from a build tree.

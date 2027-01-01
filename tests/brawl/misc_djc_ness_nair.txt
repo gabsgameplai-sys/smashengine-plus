@@ -1,0 +1,12 @@
+# Brawl: ness's neutral air early in his double jump's rise (the double jump cancel), Final Destination.
+fighters ness fox
+stage final
+items off
+dummy 1
+216 0 X 0 0
+218 0 - 0 0
+228 0 X 0 0
+230 0 - 0 0
+234 0 A 0 0
+236 0 - 0 0
+420 0 - 0 0

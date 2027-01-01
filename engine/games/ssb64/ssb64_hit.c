@@ -1020,12 +1020,15 @@ static void rules_grab(World *w, Entity *e)
             // across games (or to our own body on a split's other side, which the boundary holds as it found it): xgame.grab_priority may
             // make it whiff; the victim takes its own captured pose
             const bool tongue = x->proc_catch == SSB64_PROC_CATCH_YOSHI_N || x->proc_catch == SSB64_PROC_CATCH_YOSHI_AIR_N;   // (Egg Lay's: ssb64_ft_yoshi.c)
-            if ((x->proc_catch != SSB64_PROC_CATCH && !tongue) || !xg_capture(w, e, v)) {
+            // (Kirby's Inhale: the pull into his mouth, the swallow and the spit are his, ssb64_ft_kirby.c; the playtest 2026-12-31)
+            const bool inhale = x->proc_catch == SSB64_PROC_CATCH_KIRBY_N || x->proc_catch == SSB64_PROC_CATCH_KIRBY_AIR_N;
+            if ((x->proc_catch != SSB64_PROC_CATCH && !tongue && !inhale) || !xg_capture(w, e, v)) {
                 x->search = -1;
                 return;
             }
             ssb64_proc_catch(w, e);
             if (tongue) xg_hold_carry(w, v, false);   // (held until the lay, the catch's own end or its let-go: no grab timer)
+            else if (inhale) xg_hold_carry(w, v, true);   // (mashed out of as from his own mouth: the grab timer runs)
             // (Yoshi's grab holds another game's fighter in his mouth, out of sight to the throw's release as his own victims: ssb64_attack.c yoshi_mouth;
             // from the catch, not the pull's end. The playtest 2026-12-30, yoshi-fox note 7)
             else if (ssb64_char(w, e)->base.kind == 6 || ssb64_char(w, e)->base.kind == 20) xg_hold_hide(w, v, true);
@@ -1598,11 +1601,17 @@ static void xg_held(World *w, Entity *e)
     ssb64_play_anim_events(w, e);
 }
 
-// SSB64's grab has no mash: its throw timer (throw_wait) throws on its own.
+// SSB64's grab has no mash: its throw timer (throw_wait) throws on its own. Kirby's Inhale has: its victim mashes out of his mouth
+// (ftCommonCaptureWaitKirbyProcInterrupt: 500 frames, each press or flick five more; here from the catch, not from the swallow)
 static bool xg_hold_timer(const World *w, const Entity *g, const Entity *v, f32 *frames, f32 *dec, f32 *mash)
 {
-    (void)w, (void)g, (void)v, (void)frames, (void)dec, (void)mash;
-    return false;
+    (void)w, (void)v;
+    const SSB64Ext *x = (const SSB64Ext *)g->game_ext;
+    if (x->proc_catch != SSB64_PROC_CATCH_KIRBY_N && x->proc_catch != SSB64_PROC_CATCH_KIRBY_AIR_N) return false;
+    *frames = 500.0F;   // FTCOMMON_CAPTUREKIRBY_BREAKOUT_WAIT
+    *dec = 1.0F;
+    *mash = 5.0F;
+    return true;
 }
 
 // --- hit sounds across games (crossgame.md §2.13; cosmetic) ---------------------------------------------------------

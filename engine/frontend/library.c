@@ -214,6 +214,35 @@ static void normalize(const char *in, char *out, size_t n)
     while (k > 1 && out[k - 1] == '/') out[--k] = 0;
 }
 
+// Whether two normalised paths are the same (Windows: case aside).
+static bool same_path(const char *a, const char *b)
+{
+    if (!a[0] || !b[0]) return false;
+#ifdef _WIN32
+    return _stricmp(a, b) == 0;
+#else
+    return strcmp(a, b) == 0;
+#endif
+}
+
+// Whether a source is the file a game is open from (gamedata_open_path, or a path named on the command line): the same path once
+// both are normalised (a flag's path is kept as typed: relative, backslashes, another case of a drive letter), else the same file
+// (another name of it: a hard link; not on Windows, whose stat has no file ids) or the same fingerprint (sm_cache_fingerprint_file:
+// a copy of the same content; a folder has none). *fp caches the open file's (pass 1 to compute it once).
+static bool is_open_file(const Entry *e, const char *norm_op, u64 *fp)
+{
+    const char *mine = e->open_path[0] ? e->open_path : e->pub.path;
+    if (same_path(e->pub.path, norm_op) || same_path(e->open_path, norm_op)) return true;
+#ifndef _WIN32
+    struct stat a, b;
+    if (stat(mine, &a) == 0 && stat(norm_op, &b) == 0 && S_ISREG(a.st_mode) && a.st_dev == b.st_dev && a.st_ino == b.st_ino) return true;
+#endif
+    if (*fp == 1) *fp = sm_cache_fingerprint_file(norm_op);
+    if (!*fp) return false;
+    const u64 f = e->fingerprint ? e->fingerprint : sm_cache_fingerprint_file(mine);
+    return f == *fp;
+}
+
 void library_init(const char *list_path, const Manifest *m)
 {
     memset(&L, 0, sizeof L);
@@ -505,15 +534,16 @@ bool library_open_later(s32 game)
     return ok;
 }
 
-void library_note_external(s32 game, const char *path_in)
+void library_note_external(s32 game, const char *path_in, const char *origin)
 {
     if (!L.init || game < 0 || game >= MGAME_COUNT || !path_in) return;
     char path[LIB_PATH_MAX];
     normalize(path_in, path, sizeof path);
+    u64 fp = 1;
     lock();
-    for (s32 i = 0; i < L.n; i++) {   // a library source that is this path (or opens it) is the entry
+    for (s32 i = 0; i < L.n; i++) {   // a library source that is this file (or opens it) is the entry
         Entry *e = &L.e[i];
-        if (e->used && (!strcmp(e->pub.path, path) || !strcmp(e->open_path, path))) {
+        if (e->used && e->pub.game == game && is_open_file(e, path, &fp)) {
             unlock();
             return;
         }
@@ -524,6 +554,7 @@ void library_note_external(s32 game, const char *path_in)
         library_detect(path, &d);
         apply_detect(e, &d);
         e->pub.external = true;
+        snprintf(e->pub.origin, sizeof e->pub.origin, "%s", origin ? origin : "");
         if (e->pub.game < 0) e->pub.game = game;
         touch(e);
     }
@@ -534,10 +565,13 @@ static void mark_open_locked(s32 game)
 {
     const char *op = gamedata_open_path(game);
     const SessionContent *p = gamedata_part(game);
+    char norm[LIB_PATH_MAX] = "";
+    if (op) normalize(op, norm, sizeof norm);
+    u64 fp = 1;
     for (s32 i = 0; i < L.n; i++) {
         Entry *e = &L.e[i];
         if (!e->used || e->pub.game != game) continue;
-        bool mine = op && (!strcmp(e->open_path, op) || !strcmp(e->pub.path, op));
+        bool mine = op && is_open_file(e, norm, &fp);
         if (mine) {
             e->pub.active = true;
             if (e->pub.status == LIB_UNSUPPORTED || e->pub.status == LIB_CHECKING) e->pub.status = LIB_OK;
@@ -596,7 +630,16 @@ static void job_run(LibraryJob *j)
     s32 g = j->game;
     // Already open (the start-up path, or another source of the same game): nothing to import.
     if (gamedata_is_open(g)) {
-        j->standby = strcmp(gamedata_open_path(g), j->det.open_path) != 0;
+        // (the same file by another spelling of its path, a flag's as typed, isn't another copy: is_open_file)
+        char norm[LIB_PATH_MAX];
+        normalize(gamedata_open_path(g), norm, sizeof norm);
+        u64 fp = 1;
+        Entry probe;
+        memset(&probe, 0, sizeof probe);
+        snprintf(probe.open_path, sizeof probe.open_path, "%s", j->det.open_path);
+        snprintf(probe.pub.path, sizeof probe.pub.path, "%s", j->path);
+        probe.fingerprint = j->det.fingerprint;
+        j->standby = !is_open_file(&probe, norm, &fp);
         j->status = LIB_OK;
         // Ultimate's copy in play replaced at its path since it opened (its preparation is another data.arc's, or none): the new one
         // is prepared now, so the next start opens it ready, and the card says what to do. (gamedata_open_game never opens it
@@ -841,6 +884,8 @@ static void to_entry(const Entry *e, LibraryEntry *o)
                      p->unverified ? " (an unverified version)" : "");
         else if (o->state == LIB_READY && p->unverified)
             snprintf(o->detail, sizeof o->detail, "an unverified version: it may play differently or fail to load");
+        else if (o->state == LIB_READY && p->external && p->origin[0])   // (not in the list: open for this run only)
+            snprintf(o->detail, sizeof o->detail, "%s", p->origin);
         else if (o->state == LIB_FOUND) snprintf(o->detail, sizeof o->detail, "%s", p->active ? "not open in this run" : "standby: another copy is in use");
         break;
     case LIB_CHECKING:
@@ -880,6 +925,9 @@ s32 library_list(LibraryEntry *out, s32 cap)
         s32 best = -1;
         for (s32 i = 0; i < L.n; i++)
             if (L.e[i].used && L.e[i].pub.game == g && (best < 0 || rank(&L.e[i]) > rank(&L.e[best]))) best = i;
+        // An open game is shown as open: by its source, else (none is the file it opened: the start-up path didn't note it, or the
+        // list was full) by the placeholder below, never by another source's standby or failure (an import running still shows).
+        if (best >= 0 && gamedata_is_open(g) && rank(&L.e[best]) < 3) best = -1;
         if (best >= 0) {
             to_entry(&L.e[best], &out[n++]);
             shown[best] = true;
@@ -893,8 +941,11 @@ s32 library_list(LibraryEntry *out, s32 cap)
         snprintf(o->title, sizeof o->title, "%s", kTitles[g]);
         const char *path = gamedata_open_path(g) ? gamedata_open_path(g) : gamedata_path(NULL, g);
         snprintf(o->source, sizeof o->source, "%s", path ? path : "");
-        if (gamedata_is_open(g) && part_has(g)) o->state = LIB_READY, snprintf(o->version, sizeof o->version, "%s", kWant[g]);
-        else if (gamedata_is_open(g)) o->state = LIB_FAILED, left_out_detail(g, o);
+        if (gamedata_is_open(g) && part_has(g)) {
+            o->state = LIB_READY;
+            snprintf(o->version, sizeof o->version, "%s", kWant[g]);
+            snprintf(o->detail, sizeof o->detail, "open for this run only (not in the library)");
+        } else if (gamedata_is_open(g)) o->state = LIB_FAILED, left_out_detail(g, o);
         else snprintf(o->detail, sizeof o->detail, "drop the %s copy here", kWant[g]);
     }
     for (s32 i = 0; i < L.n && n < cap; i++)   // the rest: not a game, standby copies, failed imports

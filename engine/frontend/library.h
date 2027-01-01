@@ -94,6 +94,7 @@ typedef struct LibrarySource {
     LibraryStatus status;
     bool active;                  // this source feeds its game's content
     bool external;                // from the command line or an environment variable (not saved)
+    char origin[40];              // an external source's: where it was named ("from the command line"), shown on its ready card
     bool accepted;                // the user accepted an unverified version (library_accept)
     bool overridable;             // library_accept would make it usable
     bool unverified;              // in play although its version isn't verified (accepted, or Ultimate's: always tried, with a warning)
@@ -154,8 +155,10 @@ const char *library_active_path(s32 game);
 // (ultprep_needed), so the shell doesn't hold its start for it. False when there's no such source (or a job is already on it).
 bool library_open_later(s32 game);
 const char *library_list_path(void);   // the list file library_init read (NULL: none)
-// A game the app opened from the command line or the environment: shown as an external entry.
-void library_note_external(s32 game, const char *path);
+// A game the app opened from the command line or the environment (origin: "from the command line", shown on its card): a
+// library source that is the same file (the same path once normalised, or the same fingerprint) is its entry and counts as the
+// copy in use; else it is listed as an external entry (never saved to the list).
+void library_note_external(s32 game, const char *path, const char *origin);
 // A source's game is open and its content part published (the app's synchronous start-up path).
 void library_mark_open(s32 game);
 

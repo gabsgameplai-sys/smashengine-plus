@@ -63,6 +63,7 @@
 #define AU_GUARD_DC 0.25F
 #define AU_SAFE_FADE_IN (AU_RATE / 50)      // 20 ms
 #define AU_SAFE_FADE_OUT (AU_RATE / 20)     // 50 ms
+#define AU_HOLD_FADE (AU_RATE / 200)        // 5 ms: a held voice's fade to silence (and back), so the pause doesn't click
 #define AU_MIN_PITCH (1.0F / 16.0F)
 #define AU_MAX_PITCH 16.0F
 #define AU_MIN_SOURCE_RATE 1000u
@@ -134,6 +135,8 @@ typedef struct AuVoice {
     u8 keep;               // AuVoiceDesc's
     u8 bed;                // a stage's background bed on AU_BUS_MUSIC (0 at start; its adapter sets it): it also takes the music's
                            // loudness normalisation (music_norm, au_musnorm.h), so it stays where the game puts it under the music
+    u8 held;               // held by au_voice_hold_games (the match paused): it fades to silence and stands where it is until let go
+    f32 hold;              // the hold's gain (1 at start; down to 0 over AU_HOLD_FADE frames when held, back up when let go): at 0 it doesn't render
     u64 order;             // start order
     u8 aux[AU_SENDS], dry_off;
     f32 send[AU_SENDS];
@@ -176,6 +179,11 @@ struct AuMixer {
     // counted in quiet_refused. Presentation only; the frontend sets it.
     bool games_quiet;
     u32 quiet_refused;
+    // The games' sounds paused (the match's pause menu: au_voice_hold_games): the game voices playing stand still, silent, and resume from
+    // the same frame at the resume; a new game voice (not `keep`, not on AU_BUS_MUSIC) is refused meanwhile, counted in hold_refused, and the
+    // tickers (the adapters' sound scripts: SSB64's FGM, Melee's AX frames) don't run.
+    bool games_hold;
+    u32 hold_refused;
     // output safety (see AU_OUT_CEILING)
     f32 lim_gain;                   // the limiter's gain now (1 = untouched)
     f32 safe_gain, safe_to;         // the output fade: in after init/reset, out when tripped
@@ -224,6 +232,11 @@ void au_voice_kill_adapters(AuMixer *m);
 // Every voice but the ones started with `keep` fades out over `frames` (the games' sounds stopped, loops included, while the frontend's
 // play on). Returns how many were playing.
 u32 au_voice_release_adapters(AuMixer *m, u32 frames);
+// The games' sounds paused (on) or going on (off): with on, every game voice playing (not started with `keep`, not on AU_BUS_MUSIC: the
+// music and a stage's bed play on through a pause) started at or before `order` (the mixer's order: its voices before it) fades out in
+// AU_HOLD_FADE and stands still, its loop where it was; new game voices are refused and the tickers wait until off, which fades the held
+// ones back in from the same frame. Returns how many voices it held or let go.
+u32 au_voice_hold_games(AuMixer *m, bool on, u64 order);
 // A voice's aux send k (< AU_SENDS) to `bus` (au_aux_acquire's, 0 none) at `level` (0..1); with dry_off it plays only
 // through send 0 (while that bus exists). Set before the voice first renders (right after au_voice_start).
 void au_voice_send(AuMixer *m, u32 handle, u32 k, u8 bus, f32 level);

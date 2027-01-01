@@ -1,0 +1,20 @@
+# Ness's air dodge out of the air jump: a full hop at 300, the air jump at 345, the dodge at 352 (XG-FLOATJUMP: whether EscapeAir keeps the jump's
+# rise as AttackAir does, sm4sh.jump.aerial-inherit); after the landing a full hop at 480, the air jump at 525, a forward air (stick forward + A) late in it at 560.
+# --ticks 700
+fighters ness fox
+stage end
+items off
+dummy 1
+
+300 0 X 0 0
+310 0 - 0 0
+345 0 X 0 0
+347 0 - 0 0
+352 0 R 0 0
+354 0 - 0 0
+480 0 X 0 0
+490 0 - 0 0
+525 0 X 0 0
+527 0 - 0 0
+560 0 A 1 0
+561 0 - 0 0

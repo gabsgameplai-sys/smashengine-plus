@@ -574,3 +574,80 @@ SPW_TRACE=2 build-fe/smfuzz --spawn-sweep PLAN            # port 3's body each t
 The fuzz scripts have the same check for any input: a script with `entry` in its header plays the entrances and the countdown, and
 the oracle `idle_ko` reports a player KO'd with no input for 240 ticks, no hit for 600 and nothing placed
 (`tools/fuzz/regress/ssb64/xg_spawn_ult_fd_fall.txt`; a Half n Half script's is `hnh_idle_ko`).
+
+## 13. The KO sweep
+
+`tools/ko_sweep.py` (with `smfuzz --ko-sweep PLAN`, `tools/fuzz/xg_ko.inc`; the match setup is the match-start sweep's) KOs one
+fighter at a time, in a match started as the session starts one with three stocks each, and checks that the KO takes one stock and
+that the fighter comes back. Smash 4's star and screen KOs took a stock every tick of their flights until 2026-12-24, and Ultimate's
+did the same on every stage until 2026-12-31. Both games' `GameModule.ko` now answers only on Dead's first frame.
+
+For each stage and fighter it asks four kinds of KO, a second after GO:
+
+- `side` and `bottom`: the fighter is put (`sim_place_fighter`) 40 canonical units past the right blast line or under the bottom
+  one, in the air;
+- `star` and `screen`: the attacker (`--attacker`, Ultimate's Mario by default) is put next to the victim, and its up smash
+  launches the victim at a percent that climbs a ladder (90 to 999%, each try from a copy of the Sim) until the KO is the kind
+  asked. The top-KO lottery of every game (its `dead_up` draws) is answered through the Sim's oracle: star or screen. `top` asks
+  for any top KO and leaves the draw to the game.
+
+Then nobody touches a pad until the fighter is back in play (its revival over), plus 120 ticks.
+
+| check | when |
+|---|---|
+| `stocks` | the player lost other than one stock (or the rules counted other than one KO) |
+| `out` | the player was put out of the match |
+| `norevive` | not back in play within 2400 ticks of the hit |
+| `star_place` | a star KO's flight didn't end in the background: its last drawn place not 100 canonical units behind the stage, or under the camera range's bottom |
+| `noko`, `kind` | coverage, not failures: the hit missed or no percent KO'd, or the KO was another kind (Smash 4 and Ultimate blast a fast launch at the top line) |
+
+Each KO's line also gives the flight's end (x, y, z canonical), so a game's KO on another game's stage can be compared with that
+stage's own fighters. `tests/xgame/ko_known.txt` lists the accepted findings (`CHECK GAME:STAGE GAME:FIGHTER KIND  why`).
+
+```sh
+python3 tools/ko_sweep.py --smoke -j 4                    # the ctest fuzz_ko_sweep (192 KOs, ~30 s)
+python3 tools/ko_sweep.py -j 4 --fighters-per-stage 12    # every stage, 12 fighters each (rotating), every kind (~6,000 KOs)
+python3 tools/ko_sweep.py --stages ultimate:fd,brawl:FINAL -v    # every fighter on two stages, every line printed
+python3 tools/ko_sweep.py --kinds star --plan-only        # the plan: ID GAME:STAGE SEED KIND VICTIM@1 ATTACKER@0
+KOS_TRACE=1 build-fe/smfuzz --ko-sweep PLAN               # the victim each tick from the hit (stderr)
+```
+
+The app shows the same KOs: `--demo-upsmash` (P1 walks up to P2 and up-smashes it), `$SM_DEMO_SCRIPT`'s `percent 1 150` line for
+P2's percent, and `$SM_DEMO_DEADUP=star` or `screen` for the lottery.
+
+## 14. The ledge sweep
+
+`tools/ledge_sweep.py` (with `xgamesim --inputs ledgefight`) puts every game's fighters at every game's ledges in a mixed match.
+It was written after an SSB64 fighter on Brawl's Battlefield was seen unable to catch one of the stage's ledges (2026-12-31). Each
+fighter goes for one of the stage's two outer ledges, each in turn for 700 ticks. It catches the ledge and leaves it every way after
+a varying wait: climb, attack, roll, jump, drop, away. A guard of another game (the next game's Mario, round the five) stands by the
+same ledge and hits whoever is on it or at it. Every third period the guard goes for the ledge too: a catch against a holder, so
+occupancy and trumps across games are tested. With three or four `--p`, the third and fourth go for the ledges as the first does,
+out of step with it. Run `xgamesim` by hand for the four-player cases and for `--tiebreak random SEED`, normal play's rule.
+
+| check | when |
+|---|---|
+| `afar` | a fighter's game reports it holding a ledge while it is more than 80 canonical units from that ledge for 40 ticks: an occupancy never let go, which would keep every other game's fighter off that ledge for good |
+| `side` | a ledge the fighter never caught though it spent 30 ticks or more falling by it, facing it, free in the air (the ledge's corner from 2 behind to 6 in front of it and up to 14 above it) |
+| `again` | a ledge the fighter caught before and never caught again though it spent 75 ticks falling by it as for `side`, counted from 45 ticks after it left (every game's regrab lockout is shorter); a catch that works once only. The finding names how it left that ledge |
+| `two` | two games' fighters hold one ledge |
+| `stuck` | one state for 20 s (xgamesim's own check) |
+| `left`, `right` | coverage, not failures: the fighter was never by that ledge (the sweep's simple pads don't bring every fighter back to every ledge) |
+
+What the sweep found the first time (XG-LEDGE): SSB64's catch needs its probe to cross a ledge-flagged floor. Another game's stage
+ends its floor in a short ledge line of its own (8 units on Brawl's Battlefield, 5 on Ultimate's), so SSB64's fighters caught only
+far past the corner, and never on Ultimate's stages. `sm_env.c`'s `foreign_ledge_line` now counts the whole floor joined to that line.
+The sweep also found a ledge held by two games at once through each path that skipped the cross-game check: Smash 4's and
+Ultimate's tethers, the Ice Climbers' Belay, a catch asked for but not yet entered, and Brawl's catch from a stale `st_cliff`.
+A player's later report (SSB64's fighters catch Brawl's Battlefield once and never again) was checked with `again` on every SSB64
+fighter after that fix: the longest stretch by a ledge without a catch is the same as on SSB64's own stages (about 40 ticks:
+the sweep's pads miss the catch box), none on any stage reaches 75.
+
+```sh
+python3 tools/ledge_sweep.py --smoke -j 4                 # the ctest xgame_ledge_sweep (14 matches, a few seconds)
+python3 tools/ledge_sweep.py -j 4                         # every fighter on eight stages (~1,800 matches, ~5 min at -j 4)
+python3 tools/ledge_sweep.py --stages brawl:BATTLEFIELD --fighters ssb64:mario,ssb64:donkey -v
+build-fe/xgamesim --stage brawl:BATTLEFIELD --p ssb64:fox --p ultimate:tantan --p brawl:szerosuit --p melee:falco \
+    --inputs ledgefight --stocks 99 --ticks 6000 --fuzz 6 --tiebreak random 7    # four players, normal play's tiebreak
+XG_VERBOSE=1 build-fe/xgamesim ...                        # a finding's fighters, states and places
+```

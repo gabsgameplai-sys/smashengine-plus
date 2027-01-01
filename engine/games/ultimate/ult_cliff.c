@@ -288,6 +288,8 @@ bool ult_cliff_scan(World *w, Entity *e, bool hold)
     s8 lr;
     s32 line = find_ledge(w, e, &lr);
     if (line < 0) return false;
+    // another game's fighter on it: the Belay's flights don't take it (they have no catch of their own to trump with; XG-LEDGE)
+    if (xg_ledge_taken(w, e, line, lr)) return false;
     x->cliff_line = (s16)line;
     x->cliff_lr = lr;
     if (hold) {
@@ -912,8 +914,13 @@ s32 ult_ledge_held(const World *w, const Entity *e, s32 *facing)
     (void)w;
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE) return -1;
     const UltExt *x = ult_cext(e);
-    // (its catch's move onto the ledge counts: another game's catch mustn't take the ledge meanwhile)
-    if ((!ult_iflag(x, ULT_IF_CATCH_CLIFF) && x->status != UST_CLIFF_CATCH_MOVE) || x->cliff_line < 0) return -1;
+    // (its catch's move onto the ledge counts: another game's catch mustn't take the ledge meanwhile; so does any status that hangs it on
+    // the ledge, the Belay's partner pulling the other climber up included: CLIFF_PULL_PARTNER 488, which has no catch flag; XG-LEDGE)
+    // (and a catch asked for this frame, its status not entered yet: the rest of the frame's fighters must see it taken, else one of
+    // another game trumped by it caught it again at once, both on it; XG-LEDGE)
+    bool hangs = e->situation == SM_LEDGE && x->cliff_held;
+    bool asked = x->cliff_held && (x->next_status == UST_CLIFF_CATCH_MOVE || x->next_status == UST_CLIFF_WAIT);
+    if ((!ult_iflag(x, ULT_IF_CATCH_CLIFF) && x->status != UST_CLIFF_CATCH_MOVE && !hangs && !asked) || x->cliff_line < 0) return -1;
     *facing = x->cliff_lr;
     return x->cliff_line;
 }
@@ -989,6 +996,10 @@ bool ult_tether_ledge(World *w, Entity *e, bool same)
     }
     s32 line = find_ledge(w, e, &lr);
     if (line < 0) return false;
+    // another game's fighter on it (research/crossgame.md §1.5): the hook doesn't take a held ledge, and loses its own when another game's
+    // fighter catches it during the hang (the plain catch's xg_ledge_catch is never asked on this path: Min Min's arm hung her on the ledge
+    // an SSB64 fighter held, both on it; XG-LEDGE)
+    if (xg_ledge_taken(w, e, line, lr)) return false;
     if (same) return line == x->cliff_line && lr == x->cliff_lr;
     x->cliff_line = (s16)line;
     x->cliff_lr = lr;
@@ -1033,7 +1044,8 @@ void ult_tether_main(World *w, Entity *e)
         ult_change_motion(w, e, H("air_catch_hit"), 0.0F, 1.0F);
         (void)ult_wk_set_flag(x, 0x21000017u, true);   // STATUS_AIR_LASSO_HANG_FLAG_EXTEND_ARM
     } else if (x->status == UST_AIR_LASSO_REWIND && (f32)x->status_frame >= ult_vl(w, e, "air_lasso_data", "rewind_frame")) {
-        ult_request_status(e, x->cliff_held && x->cliff_line >= 0 ? UST_CLIFF_WAIT : UST_FALL);
+        // (the reel's end takes the ledge: another game's fighter that caught it meanwhile is trumped, or keeps it under an exclusive rule)
+        ult_request_status(e, x->cliff_held && x->cliff_line >= 0 && xg_ledge_catch(w, e, x->cliff_line, x->cliff_lr) ? UST_CLIFF_WAIT : UST_FALL);
     }
 }
 

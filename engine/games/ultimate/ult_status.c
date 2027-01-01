@@ -570,6 +570,7 @@ static void fall_lean(World *w, Entity *e)
         if (kind != x->motion2) {
             x->motion2 = kind;
             x->sf[ULT_SF_M2_FRAME] = x->frame;
+            x->m2_rate = -1.0F;
         }
         x->sf[ULT_SF_M2_WEIGHT] = a > 1.0F ? 1.0F : a;
     } else {
@@ -1027,6 +1028,12 @@ void ult_status_enter(World *w, Entity *e, s32 status)
         bool from_run = prev == UST_RUN || prev == UST_DASH || prev == UST_TURN_DASH;
         f32 rf = prev == UST_RUN ? x->frame : 0.0F;
         bool left = in_window(ult_pm(w, e, "run_left_start_frame"), ult_pm(w, e, "run_left_end_frame"), rf);
+        // ref: lua2cpp_pickel FALL pre 0x8b160 / main 0x755c0 (fn_6f790): out of Steve's air Create Block (N3_FALL, our SPECIAL_N) the fall keeps the cast's kinetic type (11) and
+        // its fall motion's frame (sp_pickel_steve_blocklimit_bottom 481 .. 568; claim ult.pickel.block-fall-end)
+        if (prev == UST_SPECIAL_N && e->situation != SM_GROUND && ult_pickel_is(w, e)) {
+            ult_sflag_set(x, ULT_SF_FALL_FROM_GROUND, false);
+            break;
+        }
         ult_change_kinetic(w, e, 20);
         ult_sflag_set(x, ULT_SF_FALL_FROM_GROUND, x->air_frame == 0 && e->situation != SM_LEDGE && prev != UST_RUN_BRAKE);   // (a run brake that leaves the floor is no ground jump: the init's previous-status list is WALK, RUN, DASH .. only; sp_pickel_steve_blockedge 701, claim ult.run-brake.edge-stop)
         if (from_run) {
