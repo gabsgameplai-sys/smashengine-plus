@@ -1791,7 +1791,7 @@ static s32 image_domain(u32 id)
     if (id >= UI_IMG_EVENT(0, 0) && id <= UI_IMG_EVENT(0xF, 0xF)) return SM_GAME_BRAWL;   // (the special events' silhouettes: sevent.h)
     if (id >= UI_IMG_SERIES(0, 0) && id < UI_IMG_SERIES(5, 0)) return (s32)((id - UI_IMG_SERIES(0, 0)) / 0x200u) + 1;   // (ManifestGame + 1)
     if (id >= UI_IMG_COUNTDOWN(0, 0) && id < UI_IMG_COUNTDOWN(5, 0)) return (s32)((id - UI_IMG_COUNTDOWN(0, 0)) >> 8) + 1;
-    if ((id >= UI_IMG_BRAWL_PORTRAIT(0) && id < UI_IMG_BRAWL_PORTRAIT(64)) || (id >= UI_IMG_BRAWL_RENDER(0, 0) && id < UI_IMG_BRAWL_FACE(64, 0)) ||
+    if ((id >= UI_IMG_BRAWL_PORTRAIT(0) && id < UI_IMG_BRAWL_PORTRAIT(256)) || (id >= UI_IMG_BRAWL_RENDER(0, 0) && id < UI_IMG_BRAWL_FACE(256, 0)) ||
         (id >= UI_IMG_BRAWL_ZAKO_BAR && id <= UI_IMG_BRAWL_ZAKO_LIT(0xFF)) ||   // (the Subspace enemy panel's: hud_sse.c)
         (id >= UI_IMG_BRAWL_BOSS_PANEL(0, 0) && id <= UI_IMG_BRAWL_BOSS_PANEL(0x3F, 0xF)))   // (the bosses' gauge's; its bar's pieces are in the range above)
         return SM_GAME_BRAWL;

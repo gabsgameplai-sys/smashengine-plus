@@ -44,6 +44,57 @@ static void apply_bytes(ApplyCtx *ctx, u32 addr, const u8 *data, u32 len)
     inj->nskip++;
 }
 
+// The script/data writes of the [Project+] C-Stick throws 2.0 block (and the C-Stick backwards fsmash fix that follows
+// it) in the pack's main code list (REX_/RSBE01.GCT beside the PF/ tree). The injects/*.GCT files carry the moveset
+// patches but not these: they are 04/06 direct writes to the common moveset and the synthetic block, with no PPC code.
+// Only these known writes are applied; the code list's many hooks and unrelated patches stay out (the engine runs its own).
+static bool main_gct_wanted(u32 addr)
+{
+    switch (addr) {
+    case 0x80FC04B8u:   // common exit table entry for CatchWait -> 0x80548178 (C-Stick throw selector)
+    case 0x80FC04BCu:   // common exit table entry for CatchAttack -> 0x80548178
+    case 0x805480F0u:   // synthetic block: throw-selector argument tables and script at +0x88
+    case 0x80548220u:   // synthetic block: C-Stick throw term script's argument tables and script at +0x20
+    case 0x80FC1E70u:   // common CatchWait exit selector's first event -> 0x00020000
+    case 0x80FC1F60u:   // common data word -> 0x00020000
+    case 0x80FAF85Cu:   // common CatchWait term block -> Goto 0x80548220
+    case 0x80FB2A6Cu:   // C-Stick backwards fsmash fix: scalar 0 (two words)
+    case 0x80FB2A70u:
+    case 0x80FC2508u:   // C-Stick backwards fsmash fix: Else term
+        return true;
+    default:
+        return false;
+    }
+}
+
+static void apply_main_gct(ApplyCtx *ctx, const u8 *b, u32 size)
+{
+    if (size < 8 || be_u32(b) != 0x00D0C0DEu) return;
+    u32 pos = 8;
+    while (pos + 8 <= size) {
+        const u32 raw = be_u32(b + pos), v = be_u32(b + pos + 4);
+        if (raw == 0xF0000000u) break;
+        const u32 type = raw >> 24;
+        const u32 addr = 0x80000000u | (raw & 0x01FFFFFFu);
+        u32 step = 8;
+        if (type == 0xC0 || type == 0xC2 || type == 0xC4 || type == 0xF2) step = 8u + 8u * v;   // PPC ASM block: header + v instructions
+        else if (type == 0x06 || type == 0x16) step = 8u + ((v + 7u) & ~7u);                 // string write: payload padded to 8
+        else if (type == 0x08 || type == 0x18) step = 16;                                    // serial write: two lines
+        else if (type == 0x66 || type == 0x67) step = 8u + 8u * (raw & 0xFFFFu);             // conditional skip of the following lines
+        if (step < 8 || step > size - pos) break;
+        if (main_gct_wanted(addr) && type == 0x04) {
+            u8 w[4];
+            be_w32(w, v);
+            apply_bytes(ctx, addr, w, 4);
+            ctx->inj->nwrites++;
+        } else if (main_gct_wanted(addr) && type == 0x06 && v <= step - 8u && v <= size - pos - 8u) {
+            apply_bytes(ctx, addr, b + pos + 8, v);
+            ctx->inj->nwrites++;
+        }
+        pos += step;
+    }
+}
+
 static bool apply_file(ApplyCtx *ctx, const u8 *b, u32 size)
 {
     if (size < 8) return false;
@@ -153,6 +204,28 @@ bool brawl_inject_load(BrawlDisc *disc, DataArena *a, const BrawlMoveset *common
         out->nfiles++;
     }
     free(ents);
+
+    // The mod's main code list sits beside the PF/ tree (e.g. REX_/RSBE01.GCT), outside the overlay root: read it from
+    // the card root and apply only the safe script/data writes the throws need (the injects above do not carry them).
+    {
+        const char *pack = brawl_disc_mod_pack_dir(disc);
+        char path[320];
+        if (pack && *pack) snprintf(path, sizeof path, "%s/RSBE01.GCT", pack);
+        else snprintf(path, sizeof path, "RSBE01.GCT");
+        u32 sz = 0;
+        u8 *b = brawl_disc_mod_read_root(disc, path, &sz);
+        if (!b && pack && *pack) {
+            snprintf(path, sizeof path, "%s/codes/RSBE01.GCT", pack);
+            b = brawl_disc_mod_read_root(disc, path, &sz);
+        }
+        if (!b) b = brawl_disc_mod_read_root(disc, "codes/RSBE01.GCT", &sz);
+        if (b) {
+            const u32 before = out->nwrites;
+            apply_main_gct(&ctx, b, sz);
+            if (out->nwrites > before) out->nfiles++;
+            free(b);
+        }
+    }
     return out->have;
 }
 

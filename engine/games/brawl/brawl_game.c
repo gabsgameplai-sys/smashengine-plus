@@ -212,6 +212,17 @@ static void controller_update(World *w, Entity *e)
     const SmInputOpts *cio = sm_entity_input_opts(w, e);
     pad_input(&e->input.raw, x->input_enabled != 0, tap_jump, stick, &analog, &button, &x->cstick_out,
               cstick_mode(cio), sm_inopts_flag(cio, SM_INF_CSTICK_HOLD, BRAWL_CSTICK_HOLD_DEFAULT));
+    // Project+Ex's Analog C-Stick hook (ButtonPresses.asm): LA-Float[34] C-Stick X relative to facing, LA-Float[35]
+    // C-Stick Y. Mod movesets read them (C-Stick throws 2.0 selects the throw direction from them).
+    f32 cx = 0.0F, cy = 0.0F;
+    if (x->input_enabled && cstick_mode(cio) != SM_CSTICK_OFF) {
+        cx = (f32)e->input.raw.cstick_x / 80.0F;
+        cy = (f32)e->input.raw.cstick_y / 80.0F;
+        cx = cx > 1.0F ? 1.0F : cx < -1.0F ? -1.0F : cx;
+        cy = cy > 1.0F ? 1.0F : cy < -1.0F ? -1.0F : cy;
+    }
+    x->la_float[34] = cx * (f32)(e->posture.facing < 0 ? -1 : 1);
+    x->la_float[35] = cy;
     if (x->pad_cpu && x->input_enabled) {
         // a CPU's pad (Nana's acts, md_down, the whole CPU: aiIpBuf): soController::getButtonMask's masks alone (1 attack, 2 special, 4 jump, 8 guard), not
         // a pad's group bits (0x40 / 0x80: sp_popo_nana_grab's Blizzard reads 0x8002)

@@ -30,6 +30,10 @@ s64 brawl_disc_file_size(BrawlDisc *d, const char *path);
 void brawl_disc_walk(BrawlDisc *d, void (*fn)(const char *path, u32 size, bool is_dir, void *user), void *user);
 // List a directory in the installed mod's overlay (e.g. "injects"); 0 without a mod.
 u32 brawl_disc_mod_list(BrawlDisc *d, const char *dir, BrawlModEntry *out, u32 max, u32 *total);
+// Read a file by a path from the mod card's root (e.g. "REX_/RSBE01.GCT"); NULL without a mod / file.
+u8 *brawl_disc_mod_read_root(BrawlDisc *d, const char *path, u32 *size);
+// The mod card folder holding the pack's pf/ tree (e.g. "REX_"), or "" when unknown/at the card root.
+const char *brawl_disc_mod_pack_dir(BrawlDisc *d);
 
 // A file source: the disc (the user's extracted game folder or image).
 typedef struct BrawlFs {

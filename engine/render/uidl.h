@@ -40,13 +40,14 @@ typedef enum UiCmdKind {
 #define UI_IMG_MELEE_PORTRAIT(kind) (0x400u + (u32)(kind))   // character select cell icon (MnSlChr)
 #define UI_IMG_MELEE_RENDER(kind, costume) (0x1000u + (u32)(kind) * 8u + (u32)(costume)) // selected-fighter render (MnSlChr)
 #define UI_IMG_MELEE_STOCK(kind, costume) (0x1400u + (u32)(kind) * 8u + (u32)(costume))  // stock icon (IfAll)
-// Brawl art (FRONTEND §3.6), by ftKind (the sim's BrawlChar.base.kind, < 64) and costume (< 16: the
-// select screen's index, brawl_costume_file maps it to the file), resolved by the Brawl art importer
+// Brawl art (FRONTEND §3.6), by ftKind (the sim's BrawlChar.base.kind, < 256: vanilla kinds and the
+// mods' added fighters, whose kinds go past 64) and costume (< 16: the select screen's index,
+// brawl_costume_file maps it to the file), resolved by the Brawl art importer
 // (brawl_model.h; research/brawl/claims.toml brawl.art.*):
-#define UI_IMG_BRAWL_PORTRAIT(kind) (0x480u + (u32)(kind))                                  // character select cell (MenSelchrChrFace)
-#define UI_IMG_BRAWL_RENDER(kind, costume) (0x2000u + (u32)(kind) * 16u + (u32)(costume))  // selected-fighter render ("char bust")
-#define UI_IMG_BRAWL_STOCK(kind, costume) (0x2400u + (u32)(kind) * 16u + (u32)(costume))   // stock icon (InfStc)
-#define UI_IMG_BRAWL_FACE(kind, costume) (0x2800u + (u32)(kind) * 16u + (u32)(costume))    // in-match portrait (InfFace)
+#define UI_IMG_BRAWL_PORTRAIT(kind) (0x5000u + (u32)(kind))                                  // character select cell (MenSelchrChrFace)
+#define UI_IMG_BRAWL_RENDER(kind, costume) (0x6000u + (u32)(kind) * 16u + (u32)(costume))  // selected-fighter render ("char bust")
+#define UI_IMG_BRAWL_STOCK(kind, costume) (0x7000u + (u32)(kind) * 16u + (u32)(costume))   // stock icon (InfStc)
+#define UI_IMG_BRAWL_FACE(kind, costume) (0x8000u + (u32)(kind) * 16u + (u32)(costume))    // in-match portrait (InfFace)
 // Ultimate (ult_model.h ult_art_load, claims ult.art.*): by fighter_param kind index and costume 0..7.
 #define UI_IMG_ULT_ICON(kind, costume) (0x3000u + (u32)(kind) * 8u + (u32)(costume))     // chara_0: select-screen cell
 #define UI_IMG_ULT_PORTRAIT(kind, costume) (0x3800u + (u32)(kind) * 8u + (u32)(costume)) // chara_1: selected fighter

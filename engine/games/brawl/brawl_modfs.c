@@ -42,6 +42,7 @@ struct BrawlModFs {
     u64 fat_off, data_off;
     u32 *fat;
     u32 pf_cluster;
+    char pack_dir[MOD_MAX_NAME + 1];
     ModDir dirs[MOD_MAX_DIRS];
     u32 ndirs;
     char path[520];
@@ -159,6 +160,7 @@ BrawlModFs *brawl_modfs_open(const char *path, char *err, size_t errlen)
                     for (u32 k = 0; k < pd->n; k++)
                         if (pd->e[k].dir && !strcasecmp(pd->e[k].name, "fighter")) {
                             m->pf_cluster = pc;
+                            snprintf(m->pack_dir, sizeof m->pack_dir, "%s", root->e[i].name);
                             break;
                         }
                 }
@@ -174,6 +176,7 @@ BrawlModFs *brawl_modfs_open(const char *path, char *err, size_t errlen)
                     for (u32 k = 0; k < pd->n; k++)
                         if (pd->e[k].dir && !strcasecmp(pd->e[k].name, "fighter")) {
                             m->pf_cluster = pc;
+                            m->pack_dir[0] = 0;
                             break;
                         }
                 }
@@ -394,16 +397,16 @@ static bool find_child(BrawlModFs *m, u32 dcluster, const char *name, ModEnt *ou
     return false;
 }
 
-static bool resolve_locked(BrawlModFs *m, const char *path, ModEnt *out)
+static bool resolve_from_locked(BrawlModFs *m, u32 start, const char *path, ModEnt *out)
 {
     memset(out, 0, sizeof *out);
-    if (!m || !m->pf_cluster) return false;
+    if (!m || start < 2) return false;
     const char *p = path;
     while (*p == '/') p++;
     out->dir = true;
-    out->cluster = m->pf_cluster;
+    out->cluster = start;
     if (!*p) return true;
-    u32 cur = m->pf_cluster;
+    u32 cur = start;
     while (*p) {
         const char *s = strchr(p, '/');
         size_t len = s ? (size_t)(s - p) : strlen(p);
@@ -429,6 +432,11 @@ static bool resolve_locked(BrawlModFs *m, const char *path, ModEnt *out)
     }
     // path ended with '/': the last directory itself
     return false;
+}
+
+static bool resolve_locked(BrawlModFs *m, const char *path, ModEnt *out)
+{
+    return resolve_from_locked(m, m ? m->pf_cluster : 0, path, out);
 }
 
 s64 brawl_modfs_file_size(BrawlModFs *m, const char *path)
@@ -462,12 +470,12 @@ u32 brawl_modfs_list(BrawlModFs *m, const char *dir, BrawlModEntry *out, u32 max
     return k;
 }
 
-u8 *brawl_modfs_read(BrawlModFs *m, const char *path, u32 *size)
+static u8 *read_from(BrawlModFs *m, u32 start, const char *path, u32 *size)
 {
     if (!m || !path) return NULL;
     sm_lock(SM_GAME_BRAWL);
     ModEnt e;
-    if (!resolve_locked(m, path, &e) || e.dir) {
+    if (!resolve_from_locked(m, start, path, &e) || e.dir) {
         sm_unlock(SM_GAME_BRAWL);
         return NULL;
     }
@@ -503,4 +511,19 @@ u8 *brawl_modfs_read(BrawlModFs *m, const char *path, u32 *size)
     sm_unlock(SM_GAME_BRAWL);
     if (size) *size = n;
     return b;
+}
+
+u8 *brawl_modfs_read(BrawlModFs *m, const char *path, u32 *size)
+{
+    return read_from(m, m ? m->pf_cluster : 0, path, size);
+}
+
+u8 *brawl_modfs_read_root(BrawlModFs *m, const char *path, u32 *size)
+{
+    return read_from(m, m ? m->root_cluster : 0, path, size);
+}
+
+const char *brawl_modfs_pack_dir(const BrawlModFs *m)
+{
+    return m ? m->pack_dir : "";
 }

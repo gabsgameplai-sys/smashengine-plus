@@ -205,6 +205,17 @@ u32 brawl_disc_mod_list(BrawlDisc *d, const char *dir, BrawlModEntry *out, u32 m
     return d && d->mod ? brawl_modfs_list(d->mod, dir, out, max, total) : 0;
 }
 
+u8 *brawl_disc_mod_read_root(BrawlDisc *d, const char *path, u32 *size)
+{
+    if (size) *size = 0;
+    return d && d->mod ? brawl_modfs_read_root(d->mod, path, size) : NULL;
+}
+
+const char *brawl_disc_mod_pack_dir(BrawlDisc *d)
+{
+    return d && d->mod ? brawl_modfs_pack_dir(d->mod) : "";
+}
+
 void brawl_disc_walk(BrawlDisc *d, void (*fn)(const char *path, u32 size, bool is_dir, void *user), void *user)
 {
     char prefix[1024] = "";

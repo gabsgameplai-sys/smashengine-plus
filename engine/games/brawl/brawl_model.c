@@ -2569,6 +2569,34 @@ static bool image_from_file(const char *path, const char *tex, RmImage *out)
     return ok;
 }
 
+// As image_from_file, but if the texture is not named `tex` decode the BRRES's first texture
+// (Project REX's portrait files for some added fighters carry a donor's texture name).
+static bool image_from_file_loose(const char *path, const char *tex, RmImage *out)
+{
+    if (image_from_file(path, tex, out)) return true;
+    memset(out, 0, sizeof *out);
+    const BrawlFs *fs = brawl_fs();
+    if (!fs) return false;
+    u32 size;
+    u8 *f = brawl_fs_read(fs, path, &size);
+    if (!f) return false;
+    bool ok = false;
+    BrawlBres b;
+    if (brawl_bres_open(&b, f, size)) {
+        BrawlTexLib *tl = calloc(1, sizeof *tl);
+        brawl_texlib_add(tl, &b);
+        int n = brawl_bres_count(&b, "Textures(NW4R)");
+        for (int i = 0; i < n && !ok; i++) {
+            const char *nm = "";
+            if (brawl_bres_file(&b, "Textures(NW4R)", i, &nm, NULL) && nm)
+                ok = brawl_texlib_image(tl, nm, nm, out);
+        }
+        free(tl);
+    }
+    free(f);
+    return ok;
+}
+
 struct BrawlMenuFile {
     u8 *file;
     BrawlBres *b;
@@ -2731,16 +2759,32 @@ bool brawl_stock_icon_load(s32 kind, s32 costume, RmImage *out)
     const bool mod = brawl_fighter_by_kind(kind) && brawl_fighter_by_kind(kind)->mod;
     snprintf(tex, sizeof tex, "InfStc.%03d", (int)(id * 10 + costume + 1));
     if (!mod) return image_from_file("menu2/sc_selcharacter_en.pac", tex, out);
-    static const char *const kFiles[2] = { "menu2/sc_selcharacter.pac", "menu2/sc_selcharacter_en.pac" };
-    for (int f = 0; f < 2; f++) {
-        if (image_from_file(kFiles[f], tex, out)) return true;
-        char alt[48];
-        snprintf(alt, sizeof alt, "InfStc.%04d", (int)(id * 10 + costume));
-        if (image_from_file(kFiles[f], alt, out)) return true;
-        rm_image_free(out);
-        memset(out, 0, sizeof *out);
+    // (Project REX's added fighters' stock icons live in menu/common/StockFaceTex.brres with the BrawlEx
+    // select-id spacing: InfStc<id*50+costume+1>, four digits)
+    int n50 = id * 50 + (int)costume + 1;
+    snprintf(tex, sizeof tex, "InfStc.%04d", n50);
+    if (image_from_file("menu/common/StockFaceTex.brres", tex, out)) return true;
+    if (costume != 0) {
+        n50 = id * 50 + 1;
+        snprintf(tex, sizeof tex, "InfStc.%04d", n50);
+        if (image_from_file("menu/common/StockFaceTex.brres", tex, out)) return true;
     }
-    return false;
+    // (the older three-digit ids only exist up to id 99; past that id * 10 collides with four-digit names in the
+    // vanilla archive, e.g. Daisy's id 103 asked for InfStc.1031 and got a blank texture)
+    if (id < 100) {
+        snprintf(tex, sizeof tex, "InfStc.%03d", (int)(id * 10 + costume + 1));
+        static const char *const kFiles[2] = { "menu2/sc_selcharacter.pac", "menu2/sc_selcharacter_en.pac" };
+        for (int f = 0; f < 2; f++) {
+            if (image_from_file(kFiles[f], tex, out)) return true;
+            char alt[48];
+            snprintf(alt, sizeof alt, "InfStc.%04d", (int)(id * 10 + costume));
+            if (image_from_file(kFiles[f], alt, out)) return true;
+            rm_image_free(out);
+            memset(out, 0, sizeof *out);
+        }
+    }
+    // (a pack may omit some added fighters' stock icons: use their select-screen icon rather than a blank stock)
+    return brawl_css_icon_load(kind, out);
 }
 
 bool brawl_hud_face_load(s32 kind, s32 costume, RmImage *out)
@@ -2750,21 +2794,33 @@ bool brawl_hud_face_load(s32 kind, s32 costume, RmImage *out)
     if (id < 0) return false;
     const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
     if (ff && ff->mod) {
-        // (mod packs name the portraits in more than one way: the vanilla info/portrite/InfFace<id*10+c+1>.brres,
-        // a four-digit zero-padded number, and "<id><costume+1>"; the last two may carry a donor's texture name)
+        // Project REX names its added fighters' portraits with the BrawlEx select-id spacing:
+        // info/portrite/InfFace<id*50+costume+1>.brres / texture InfFace.<4 digits> (menu id 94, costume 0 -> 4701).
+        int n50 = id * 50 + (int)costume + 1;
+        snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", n50);
+        snprintf(tex, sizeof tex, "InfFace.%04d", n50);
+        if (image_from_file_loose(path, tex, out)) return true;
+        if (costume != 0) {
+            n50 = id * 50 + 1;
+            snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", n50);
+            snprintf(tex, sizeof tex, "InfFace.%04d", n50);
+            if (image_from_file_loose(path, tex, out)) return true;
+        }
+        // (other packs name the portraits the vanilla way: info/portrite/InfFace<id*10+c+1>.brres,
+        // a four-digit zero-padded number, or "<id><costume+1>"; these may carry a donor's texture name)
         int n = id * 10 + (int)costume + 1;
         snprintf(path, sizeof path, "info/portrite/InfFace%03d.brres", n);
         snprintf(tex, sizeof tex, "InfFace.%03d", n);
-        if (image_from_file(path, tex, out)) return true;
+        if (image_from_file_loose(path, tex, out)) return true;
         snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", n);
         snprintf(tex, sizeof tex, "InfFace.%04d", n);
-        if (image_from_file(path, tex, out)) return true;
+        if (image_from_file_loose(path, tex, out)) return true;
         snprintf(path, sizeof path, "info/portrite/InfFace%04d.brres", id * 10 + (int)costume);
         snprintf(tex, sizeof tex, "InfFace.%04d", id * 10 + (int)costume);
-        if (image_from_file(path, tex, out)) return true;
+        if (image_from_file_loose(path, tex, out)) return true;
         snprintf(path, sizeof path, "info/portrite/InfFace%d%02d.brres", (int)id, (int)costume + 1);
         snprintf(tex, sizeof tex, "InfFace%d%02d", (int)id, (int)costume + 1);
-        if (image_from_file(path, tex, out)) return true;
+        if (image_from_file_loose(path, tex, out)) return true;
         memset(out, 0, sizeof *out);
         return false;
     }

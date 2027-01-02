@@ -131,10 +131,10 @@ static bool art_of(u32 id, bool have_ssb64, Art *art)
     } else if (id >= UI_IMG_BRAWL_STOCK(0, 0) && id < UI_IMG_BRAWL_FACE(0, 0)) {
         u32 k = id - UI_IMG_BRAWL_STOCK(0, 0);
         *art = (Art){ ART_BRAWL_STOCK, (s32)(k / 16), (s32)(k % 16) };
-    } else if (id >= UI_IMG_BRAWL_FACE(0, 0) && id < UI_IMG_BRAWL_FACE(64, 0)) {
+    } else if (id >= UI_IMG_BRAWL_FACE(0, 0) && id < UI_IMG_BRAWL_FACE(256, 0)) {
         u32 k = id - UI_IMG_BRAWL_FACE(0, 0);
         *art = (Art){ ART_BRAWL_FACE, (s32)(k / 16), (s32)(k % 16) };
-    } else if (id >= UI_IMG_BRAWL_PORTRAIT(0) && id < UI_IMG_BRAWL_PORTRAIT(64)) {
+    } else if (id >= UI_IMG_BRAWL_PORTRAIT(0) && id < UI_IMG_BRAWL_PORTRAIT(256)) {
         *art = (Art){ ART_BRAWL_CELL, (s32)(id - UI_IMG_BRAWL_PORTRAIT(0)), 0 };
     } else if (id >= UI_IMG_MELEE_RENDER(0, 0) && id < UI_IMG_MELEE_STOCK(0, 0)) {
         u32 k = id - UI_IMG_MELEE_RENDER(0, 0);

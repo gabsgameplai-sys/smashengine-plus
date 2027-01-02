@@ -26,6 +26,10 @@ void brawl_modfs_close(BrawlModFs *m);
 s64 brawl_modfs_file_size(BrawlModFs *m, const char *path);
 // Read a whole file (caller frees). NULL if absent or unreadable.
 u8 *brawl_modfs_read(BrawlModFs *m, const char *path, u32 *size);
+// Read a whole file by a path from the card's root (e.g. "REX_/RSBE01.GCT", beside the pf/ tree). Caller frees.
+u8 *brawl_modfs_read_root(BrawlModFs *m, const char *path, u32 *size);
+// The name of the folder holding the pack's pf/ tree (e.g. "REX_"), or "" when pf/ is at the card root.
+const char *brawl_modfs_pack_dir(const BrawlModFs *m);
 // The image path opened (for diagnostics).
 const char *brawl_modfs_path(const BrawlModFs *m);
 // List a directory under pf/ ("" for the pf root): copies up to max entries to out and returns how
