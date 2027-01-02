@@ -695,7 +695,7 @@ name = "Geno"
 brawl = { kind = "geno", status = "unverified" }
 
 [fighter.waddle_dee]
-name = "Bandana Waddle Dee"
+name = "Bandana Dee"
 brawl = { kind = "waddle", status = "unverified" }
 
 [fighter.shovel_knight]
@@ -707,7 +707,7 @@ name = "Master Chief"
 brawl = { kind = "chief", status = "unverified" }
 
 [fighter.vectorman]
-name = "Vectorman"
+name = "VectorMan"
 brawl = { kind = "vectorman", status = "unverified" }
 
 [fighter.sukapon]

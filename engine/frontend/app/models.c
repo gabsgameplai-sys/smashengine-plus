@@ -18853,6 +18853,24 @@ static void seq_slot_draw(Models *m, SeqSlot *sl, s32 port, const UiCmd *c, cons
     mesh_viewport_reset(fb_w, fb_h);
 }
 
+bool models_css_auto_camera(Models *m, s32 game, s32 kind, s32 costume, f32 fov, f32 view[16], f32 proj[16])
+{
+    if (!m || game < MGAME_SSB64 || game > MGAME_ULTIMATE) return false;
+    const s32 saved = m->prio;
+    m->prio = IQ_PRIO_HOVER;
+    Framing fr;
+    const bool ok = css_lookup(m, game, kind, costume, &fr) != NULL && fr.ok && fr.ytop > fr.ybot;
+    m->prio = saved;
+    if (!ok) return false;
+    const f32 h = fr.ytop - fr.ybot, rad = fr.radius > 1e-3F ? fr.radius : 0.25F * h;
+    const f32 mn[3] = { -rad, fr.ybot, -rad }, mx[3] = { rad, fr.ytop, rad };
+    const f32 fv = fov > 1.0F ? fov : 20.0F;
+    f32 cam[6];
+    bake_camera_auto(mn, mx, fv, cam);
+    bake_camera_matrices(cam, fv, mn, mx, view, proj);
+    return true;
+}
+
 void models_css_sequence(Models *m, s32 port, s32 game, s32 kind, s32 costume, bool themed, const f32 view[16], const f32 proj[16],
                          const BakeSpec *spec, const BakeStill *still)
 {

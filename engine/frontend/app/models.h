@@ -348,6 +348,10 @@ s32 models_bake_slot(const ModelsBake *b, u32 tag, u32 slot, s32 *body, u16 *joi
 struct BakeStill;
 void models_css_sequence(Models *m, s32 port, s32 game, s32 kind, s32 costume, bool themed, const f32 view[16], const f32 proj[16],
                          const struct BakeSpec *spec, const struct BakeStill *still);
+// A fighter without a baked still (a mod fighter, or a bake that doesn't exist): its panel's fallback camera, framed on the
+// wait pose's measured extent (Framing, bake_camera_auto) for the square projection models_css_sequence later adapts to the
+// panel's rect. False while the model imports (the call asks for it: try again next frame).
+bool models_css_auto_camera(Models *m, s32 game, s32 kind, s32 costume, f32 fov, f32 view[16], f32 proj[16]);
 // The team preview (FRONTEND §3.13 "Zones"): a port whose fighter is one of a group sharing a cell (Pyra and Mythra; the Pokemon
 // Trainer's Squirtle, Ivysaur and Charizard in Brawl and Ultimate) plays its sequence in front as any fighter does (without the
 // bake's group bodies), and the group's others stand idle (their wait, looped) at the game's team places: the two Pokemon not

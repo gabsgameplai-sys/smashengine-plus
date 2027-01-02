@@ -23,6 +23,7 @@
 #include "bakedart.h"
 #include "bakeport.h"
 #include "bakeseq.h"
+#include "brawl_fighters.h"
 #include "bg.h"
 #ifdef SM_GPU
 #include "bg_gpu.h"
@@ -1762,11 +1763,34 @@ static bool panel_art(s32 ki, s32 game, s32 e, s32 ck, bool themed, DrTex *t, f3
 // $SM_CSS_SEQ="t[,press]" fixes the sequence's clock at t seconds after the hover, pressed from `press` on
 // (screenshots). Local presentation only.
 #define HO_FADE 0.3F
-// Whether the hexagon's art is a baked still the 3D panel can take over from.
+// Whether the hexagon's art can hand over to the 3D panel: a baked still, or (a fighter without a bake: a mod fighter) its
+// official render, with the fallback camera and the default sequence.
 static bool handoff_able(s32 game, const SessionFighter *f, const DrTex *t)
 {
     if (s_style != PORTRAIT_STYLE_BAKED || game < MGAME_SSB64 || game > MGAME_ULTIMATE || f->kind > 0xFFFF) return false;
-    return bakedart_is_tex(t->tex);
+    return t && t->tex != 0;
+}
+
+// The portrait_bake.toml id of a Brawl mod fighter: the pack's fighter key ("rex:<name>", the display name in snake_case)
+// when there is one, so its REX table (victory pose, camera, framing) applies. Other fighters: the manifest id.
+static const char *handoff_spec_id(s32 game, const SessionFighter *f, const char *id, char *buf, size_t n)
+{
+    const BrawlFighterFiles *bf = game == MGAME_BRAWL && f->kind <= 0xFFFF ? brawl_fighter_by_kind(f->kind) : NULL;
+    if (!bf || !bf->mod || !n) return id;
+    size_t k = 4;
+    snprintf(buf, n, "rex:");
+    bool sep = false;
+    for (const char *p = f->label; *p && k + 1 < n; p++) {
+        const char c = *p >= 'A' && *p <= 'Z' ? (char)(*p - 'A' + 'a') : *p;
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            buf[k++] = c, sep = false;
+        } else if (!sep && k > 4) {
+            buf[k++] = '_', sep = true;
+        }
+    }
+    while (k > 4 && buf[k - 1] == '_') k--;
+    buf[k] = 0;
+    return k > 4 ? buf : id;
 }
 
 static f32 handoff(s32 i, s32 game, const SessionFighter *f, s32 ck, bool themed, f32 icx, f32 icy, f32 w, f32 h, const DrTex *t)
@@ -1774,13 +1798,26 @@ static f32 handoff(s32 i, s32 game, const SessionFighter *f, s32 ck, bool themed
     if (!S.models || !handoff_able(game, f, t)) return 1.0F;
     BakedTex bt;
     BakeSpec spec;
-    const s32 cos = themed ? 0 : ck;
-    if (!bakedart_get(game, f->kind, ck, fighter_id(f), themed, &bt) || bt.tex != t->tex || !bakedart_spec(game, fighter_id(f), cos, &spec)) return 1.0F;
     BakeStill still;   // what the bake shows: the spec's still, or the pose an older bake fell back to (the sequence starts there)
     memset(&still, 0, sizeof still);
-    snprintf(still.motion, sizeof still.motion, "%s", bt.motion);
-    snprintf(still.face, sizeof still.face, "%s", bt.face);
-    still.frame = bt.frame, still.yaw = bt.yaw, still.face_frame = bt.face_frame;
+    f32 view[16], proj[16];
+    const s32 cos = themed ? 0 : ck;
+    const bool baked = bakedart_is_tex(t->tex);
+    if (baked) {
+        if (!bakedart_get(game, f->kind, ck, fighter_id(f), themed, &bt) || bt.tex != t->tex || !bakedart_spec(game, fighter_id(f), cos, &spec)) return 1.0F;
+        snprintf(still.motion, sizeof still.motion, "%s", bt.motion);
+        snprintf(still.face, sizeof still.face, "%s", bt.face);
+        still.frame = bt.frame, still.yaw = bt.yaw, still.face_frame = bt.face_frame;
+        memcpy(view, bt.view, sizeof view), memcpy(proj, bt.proj, sizeof proj);
+    } else {   // (no bake: a mod fighter's official render; the default sequence and an automatic camera on the model)
+        char idbuf[48];
+        const char *sid = handoff_spec_id(game, f, fighter_id(f), idbuf, sizeof idbuf);
+        if (!bakedart_spec(game, sid, cos, &spec)) {
+            static const BakeSpecs none;
+            spec = bake_spec_resolve(&none, game, sid, cos);
+        }
+        if (!sid || f->kind > 0xFFFF || !models_css_auto_camera(S.models, game, f->kind, cos, spec.fov, view, proj)) return 1.0F;
+    }
     {   // the team preview's places (a group's cell: models.h "The team preview"), the layout file's over the defaults
         f32 tp[MODELS_TEAM_PLACES][4];
         _Static_assert(MODELS_TEAM_PLACES == CSS_TEAM_PLACES, "the team places agree");
@@ -1788,7 +1825,7 @@ static f32 handoff(s32 i, s32 game, const SessionFighter *f, s32 ck, bool themed
         csslayout_team_get(game, tp);
         models_css_team_set(game, tp);
     }
-    models_css_sequence(S.models, i, game, f->kind, cos, themed, bt.view, bt.proj, &spec, &still);
+    models_css_sequence(S.models, i, game, f->kind, cos, themed, view, proj, &spec, &still);
     const char *env = SDL_getenv("SM_CSS_SEQ");
     if (env) {
         f32 ft = -1.0F, fp = -1.0F;
@@ -2700,7 +2737,7 @@ static void draw_panel_hex(s32 i, s32 pass)
             if (hexw) mesh_viewport_mask(NULL, 0);
             if (f == pf && ck == pck && game == pgame && themed == pthemed) lp_note(ki, game, f->kind, ck, themed, still < 1.0F ? LP_MODEL : LP_IMAGE);
             else lp_note(ki, pgame, pf->kind, pck, pthemed, LP_HELD);
-            if (still > 0.0F && still <= 1.0F && handoff_able(game, f, &t)) {
+            if (still > 0.0F && still <= 1.0F && handoff_able(game, f, &t) && bakedart_is_tex(t.tex)) {
                 // a still the 3D model may take over from: drawn as the model is, without the palette's grade
                 DrComposite keep, plain;
                 dr_flush();
