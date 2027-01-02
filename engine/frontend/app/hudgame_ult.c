@@ -808,7 +808,7 @@ static bool ult_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 
 // or "CPU". Its animation "cursor" colours both by frame (the arrow's and the text's material white): 0..7 the ports' colours,
 // 8 a CPU's grey, 9..12 the teams' red, blue, green and yellow (no team battles here), 13.. the named / amiibo variants (not
 // used). The layout has one part per player, so a player's other bodies (Nana) get none. The name pane (set_txt_name), the amiibo FP and level-up pieces are not drawn. The text is set in the app's face
-// (lyttext.h: the game's font isn't read, claim ult.hud.font) with the HUD meters' cap height and edge.
+// (lyttext.h: the game's font isn't read, claim ult.hud.font), heavier and with a thinner, tinted edge than the meters' (below).
 #define TAG_ARC "ui/layout/info/info_playercursor/info_playercursor/layout.arc"
 static const char *const kTagAnims[] = { "cursor" };
 #define TAG_CPU_FRAME 8.0F
@@ -819,7 +819,12 @@ static const char *const kTagAnims[] = { "cursor" };
 // 1.3 high; claim ult.hud.tag-height).
 #define TAG_OVER 0.0F
 #define TAG_MUL 1.176F
-static const f32 kTagCap = 0.475F, kTagEdge = 0.06F;   // (hudgame_ult_meters.c's kCap / kEdge: Rodin B64's capitals and edge)
+// The text's look (PT1231b, the playtest of 2026-12-31, bayonetta 2: "the stroke is slightly thicker than it should be; pick a bolder font"), against
+// Eden's frame of appeal_s_mario (tick 300, 1080 lines): the capitals 36 pixels tall (0.45 of the 80-pixel cell), the stems 10 (0.28 of the cap
+// height: Rodin B is heavier than any face of ours, so Exo 2 Bold grown by 0.017 of the cell), the edge 3 to 3.5 (0.045 of the cell; it was
+// 0.06, 4.8 pixels, black) and of the tag's own hue: P1's (254, 49, 49) edged (91, 0, 0), the CPU's (173, 173, 173) edged (53, 49, 49), near
+// a third of the text's colour (shade 0.32). The meters keep their face and black edge (hudgame_ult_meters.c).
+static const f32 kTagCap = 0.45F, kTagEdge = 0.045F, kTagBold = 0.017F, kTagShade = 0.32F;
 
 static bool tag_load(HgState *g)
 {
@@ -875,7 +880,9 @@ static void tag_text(void *user, const UlLayout *l, const UlState *st, s32 pi, f
     const f32 ay = y + (tpy == 1 ? y1 : tpy == 2 ? y1 - h : y1 - 0.5F * h) * sy;
     const f32 line = tx->font[1] * sy;
     const f32 tc[4] = { tag_enc(col[0] * tx->top[0] / 255.0F), tag_enc(col[1] * tx->top[1] / 255.0F), tag_enc(col[2] * tx->top[2] / 255.0F), a };
-    lyttext_draw(tt->str, ax, ay, tx->font[1] * kTagCap * sy, line, kTagEdge * line, tx->pos, tc, gw, gh);
+    const f32 bold = kTagBold * line;
+    const LytStyle ls = { LYT_FACE_BOLD, bold, kTagShade };
+    lyttext_draw_style(tt->str, ax, ay, kTagCap * line - 2.0F * bold, line, kTagEdge * line, &ls, tx->pos, tc, gw, gh);
 }
 
 // Drawn at once through the mesh pass (hud_build runs on the render thread between the 3D HUD and the 2D list's draw), like the

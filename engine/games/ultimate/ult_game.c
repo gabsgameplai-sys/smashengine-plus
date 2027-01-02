@@ -1181,6 +1181,14 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
         ult_rb_arm_notify(w, e, arg_value(args, nargs, 2), arg_value(args, nargs, 3), arg_value(args, nargs, 4));
         return SM_SOP_NEXT;
     }
+    // notify_event_msc_cmd!(self, 0x2d51fcdb09 / 0x2b7cb92b79, FIGHTER_BAYONETTA_SHOOTING_SLOT_*, b, b, b, shots[, rounds, hold, tail, b]): Bayonetta's guns armed for Bullet Arts (ult_ft_bayonetta_guns.c)
+    if (op == ULT_SOP_FIGHTER && name == crc("notify_event_msc_cmd!") && arg_tag(args, nargs, 1) == ULT_ARG_HASH40 && (v == 0x51fcdb09u || v == 0x7cb92b79u) &&
+        ult_bayo_guns_notify(w, e, v, arg_value(args, nargs, 2), arg_value(args, nargs, 6), arg_value(args, nargs, 7), arg_value(args, nargs, 8), arg_value(args, nargs, 9)))
+        return SM_SOP_NEXT;
+    // notify_event_msc_cmd!(self, 0x25fd66ecef, frames, _, end): Bayonetta's suit to the Wicked Weave and back (her smashes' expression scripts; ult_ft_bayonetta_guns.c)
+    if (op == ULT_SOP_FIGHTER && name == crc("notify_event_msc_cmd!") && arg_tag(args, nargs, 1) == ULT_ARG_HASH40 && v == 0xfd66ecefu &&
+        ult_bayo_summon_notify(w, e, v, arg_value(args, nargs, 2), arg_value(args, nargs, 4)))
+        return SM_SOP_NEXT;
     // notify_event_msc_cmd!(self, 0x2127e37c07, GROUND_CLIFF_CHECK_KIND_*): the slide's game_escapeairslide
     // turns the ledge check on (frame 24 for Mario); only the air dodge reads it (ult_attack.c EA_CLIFF)
     if (op == ULT_SOP_FIGHTER && name == crc("notify_event_msc_cmd!") && x->status == UST_ESCAPE_AIR &&
@@ -1296,11 +1304,39 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
 
 // --- motion -------------------------------------------------------------------------------------------------
 
+// The fighter whose hit Sora's Counterattack took (TRAIL_REBOUND) plays the line its list leaves without an animation, trail_special_lw_backward (_air_), from Sora's list as a held
+// fighter does its holder's (add_thrown_alts' rule): the clip's Trans is the slide back (Fox -10.9 in sp_trail_counter 355 .. 378; claim ult.trail.counter). The Sora is the one
+// INT_TRAIL_REBOUND_OBJECT_ID names (status_TrailRebound's main links to it)
+static s32 s_trail_rebound_st = -1;
+static u32 s_trail_rebound_wid;
+s32 ult_trail_rebound_status(void)
+{
+    if (s_trail_rebound_st < 0) {   // (the lua constants, once they are loaded)
+        bool ok, ok2;
+        const s32 s = (s32)ult_lua_cval("FIGHTER_STATUS_KIND_TRAIL_REBOUND", &ok);
+        s_trail_rebound_wid = ult_lua_cval("FIGHTER_INSTANCE_WORK_ID_INT_TRAIL_REBOUND_OBJECT_ID", &ok2);
+        if (ok && ok2) s_trail_rebound_st = s;
+    }
+    return s_trail_rebound_st;
+}
+static CharId trail_rebound_holder(const World *w, const UltExt *x)
+{
+    const s32 st = ult_trail_rebound_status();
+    s32 id = 0;
+    if (st < 0 || x->status != st || !ult_wk_get_int(x, s_trail_rebound_wid, &id)) return (CharId)0xFFFF;
+    const s32 i = (s32)((u32)id - 0x50000001u);
+    return i >= 0 && i < w->nentities && w->entities[i].kind == SM_KIND_FIGHTER ? w->entities[i].fighter.chr : (CharId)0xFFFF;
+}
+
 const UltMotionDef *ult_motion_def(const World *w, const Entity *e, s32 motion)
 {
     const UltChar *c = ult_char(w, e);
     if (c->nalt) {
         const UltExt *x = (const UltExt *)e->game_ext;
+        const CharId tr = trail_rebound_holder(w, x);
+        if (tr != (CharId)0xFFFF)
+            for (u32 i = 0; i < c->nalt; i++)
+                if (c->alt[i].idx == motion && c->alt[i].thrower == tr) return &c->alt[i].def;
         if ((x->status == UST_THROWN || ult_special_victim(x->status) || x->status == UST_CAPTURE_PULLED || x->status == UST_CAPTURE_WAIT || x->status == UST_CAPTURE_DAMAGE) && x->captured_by >= 0 && x->captured_by < w->nentities) {
             CharId th = w->entities[x->captured_by].fighter.chr;
             for (u32 i = 0; i < c->nalt; i++)
@@ -1408,6 +1444,19 @@ static void vis_changed(World *w, Entity *e, u32 k, u64 was)
     else if (now == ult_h40("body_monad_behind")) ult_shulk_sword(w, e, false);
 }
 
+// Set `k` was picked: it now stands over every set that shares a node with it (UltExt.vis_late)
+static void vis_late(const UltChar *c, UltExt *x, u32 k)
+{
+    x->vis_late = (u16)(x->vis_late | (1u << k));
+    for (u32 j = 0; j < c->nvis; j++) {
+        bool share = false;
+        for (u32 a = c->vis_first[k][0]; j != k && !share && a < (u32)c->vis_first[k][c->vis_nopt[k] - 1] + c->vis_n[k][c->vis_nopt[k] - 1]; a++)
+            for (u32 b = c->vis_first[j][0]; !share && b < (u32)c->vis_first[j][c->vis_nopt[j] - 1] + c->vis_n[j][c->vis_nopt[j] - 1]; b++)
+                share = c->vis_node[a] == c->vis_node[b] && c->vis_node[a] != 0x07fb997a80ULL;   // ('invalid': the hide options' placeholder)
+        if (share) x->vis_late = (u16)(x->vis_late & ~(1u << j));
+    }
+}
+
 void ult_vis_set_int64(World *w, Entity *e, u64 set, u64 option)
 {
     const UltChar *c = ult_char(w, e);
@@ -1418,6 +1467,7 @@ void ult_vis_set_int64(World *w, Entity *e, u64 set, u64 option)
         const u64 was = vis_option(c, ult_cext(e), k);
         for (u32 o = 0; o < c->vis_nopt[k]; o++)
             if (c->vis_opt[k][o] == option) ult_ext(e)->vis_sel[k] = (u8)(o + 1), found = 2;
+        if (found == 2) vis_late(c, ult_ext(e), k);
         vis_changed(w, e, k, was);
         if (ult_vis_census_fn) ult_vis_census_fn(w, e, set, option, found);
         return;
@@ -1914,6 +1964,7 @@ static void motion_update(World *w, Entity *e)
     const UltMotionDef *m = ult_motion_def(w, e, x->motion);
     x->trans_delta = v3(0.0F, 0.0F, 0.0F);
     x->motion_looped = 0;
+    ult_pickel_head_update(w, e);   // (Steve's mining head bow: ult_ft_pickel.c)
     if (x->part_motion >= 0) partial_update(w, e);
     if (!m) {
         // a motion the list does not have (hash40("invalid"): the swallowed fighter's CAPTURE and THROWN_STAR) still counts its frames (sp_kirby_copy_mario 409 .. 442: 0, 1, 2 ..); claim ult.kirby.capture-motion
@@ -1926,6 +1977,7 @@ static void motion_update(World *w, Entity *e)
         x->motion_changed = 0;
         return;
     }
+    if (ult_bayo_guns_frozen(w, e)) return;   // (Bayonetta's Bullet Arts: the motion stands through the hold, ult_ft_bayonetta_guns.c)
     Vec3 t0 = x->trans;
     x->prev_frame = x->frame;
     f32 step = x->rate * (x->rate_mul > 0.0F ? x->rate_mul : 1.0F) * ult_brave_slow_mag(w, e);
@@ -1967,7 +2019,8 @@ static void motion_update(World *w, Entity *e)
     if (x->motion2) {   // (the second layer plays beside the main motion, ult_pose_local; looping on its own length)
         const UltMotionDef *m2 = ult_motion_def(w, e, ult_motion_index(ult_char(w, e), x->motion2));
         f2_old = x->sf[ULT_SF_M2_FRAME];
-        f32 f2 = f2_old + step;
+        // (its own rate when add_motion_2nd gave one, kept as a share of the main's: TRAIL_REBOUND's rebound layer at ground_frame / rebound_start_ground, 0.56 for Fox, sp_trail_counter 354; claim ult.trail.counter)
+        f32 f2 = f2_old + (x->m2_rate >= 0.0F ? step * x->m2_rate : step);
         if (m2 && m2->end > 0.0F && f2 >= m2->end) f2 = (m2->flags & 0x2) ? f2 - m2->end : m2->end;
         x->sf[ULT_SF_M2_FRAME] = f2;
     }
@@ -2303,6 +2356,7 @@ static void act(World *w, Entity *e)
     ult_tether_frame_start(w, e);   // (a ledge box a game script selected in the last record takes effect: ult_cliff.c)
     ult_cliff_frame_start(w, e);
     ult_pickel_frame(w, e);   // Steve's materials and counters (ult_ft_pickel.c)
+    ult_simon_cross_flag(w, e);   // (Simon's and Richter's FLAG_CROSS: ult_ft_simon_art.inc)
     memset(x->rec_new, 0, sizeof x->rec_new);
     for (u32 i = 0; i < SM_HITBOXES; i++)
         if (x->clank_clear & (1u << i)) e->hit.hb[i].state = SM_HB_OFF;
@@ -2442,6 +2496,7 @@ static void act(World *w, Entity *e)
     ult_damage_frame(w, e);
     const f32 fr_was = x->frame;
     motion_update(w, e);
+    ult_bayo_guns_tick(w, e);   // (Bayonetta's Bullet Arts: the hold frame's stop and the guns' shots, after the advance and its script)
     // Villager's slingshot lets its pellet go at its motion's frame 9 (forward air) / 12 (back air): the slingshot's own game_attackairf / _b (ArticleModule::shoot), its frame the fighter's
     // (sp_murabito_smash 796; claim ult.murabito.slingshot-bullet)
     if (x->status == UST_ATTACK_AIR && x->motion >= 0 && (ult_char(w, e)->own_agent == ult_hash40("murabito") || ult_char(w, e)->own_agent == ult_hash40("shizue"))) {   // (Isabelle's slingshot: the same scripts, sp_shizue_r6_sling_bf 409 / 572)
@@ -2570,6 +2625,11 @@ static void collide(World *w, Entity *e)
         // record with one jump used (claim ult.snake.capture-clip)
         if (x->status_frame >= 1 && e->situation == SM_GROUND) { e->situation = SM_AIR; x->jump_count = 1; }
     }
+    else if ((x->status == UST_CAPTURE_PULLED || x->status == UST_CAPTURE_WAIT || x->status == UST_CAPTURE_DAMAGE) && x->captured_by >= 0 && x->captured_by < w->nentities &&
+             !strcmp(ult_char(w, &w->entities[x->captured_by])->base.name, "rockman")) {
+        // Mega Man holds the fighter up at his raised arm (the pull takes its Rot to his throw joint, y 8.2 over the floor) and it keeps the ground: no ground
+        // correction, no air (sp_rockman_nrm_grab_f 460 .. 518: ground true, situation 0, y 1.4 .. 8.9; PT1231b, claim ult.rockman.capture-lift)
+    }
     else if (ULT_DFLY(x->status) && e->situation == SM_AIR && x->stop_damage <= 0 && x->reaction_frame <= 0.0F && x->motion_ended) {
         // claim ult.captain.raptor-fall-land: the reaction's end this tick puts the fighter into DAMAGE_FALL, and the game lands it only from the next tick (the record keeps the air at the floor's height)
         s32 jc = x->jump_count, af = x->air_frame;
@@ -2659,6 +2719,50 @@ static void collide(World *w, Entity *e)
     if (!x->stopped) ult_cliff_frame_end(w, e);
 }
 
+// Bayonetta's air specials given back (claim ult.bayonetta.air-give-back). Her own lines of the landings (LANDING_FALL_SPECIAL, LANDING, LANDING_LIGHT, LANDING_ATTACK_AIR,
+// LANDING_DAMAGE_LIGHT init) and of the ledge, the down, the techs, the pull of a grab and the wall bounce (CLIFF_CATCH, DOWN, PASSIVE, PASSIVE_FB, CAPTURE_PULLED,
+// DAMAGE_FLY_REFLECT_D, ITEM_SHOOT_LANDING, LADDER_CATCH, SWIM_DIVE, GIMMICK_TORNADO main) open with fn_d730: the air side special's use count and reuse frames to 0, its lock
+// DISABLE_AIR_SPECIAL_S off, Witch Twist's use count to 0 and its DISABLE_AIR_SPECIAL_HI / SPECIAL_HI_AFTER_ACTION off, and the special landing's lag
+// IW_FLOAT_SPECIAL_LANDING_FRAME (0x50) to 0; GIMMICK_BARREL / _SPRING_JUMP main the same without the float (fn_d7f0, fn_d920). Several of these statuses run on the hand
+// port, which does not know her lines (LANDING_FALL_SPECIAL's pre is the common one: ult_lua.c own_common_override), so after her first side special or Witch Twist the lag
+// stayed: every later landing was LANDING_FALL_SPECIAL (her LANDING pre interrupts into it while the float is above 0, ult_lua_nat.c) and the air side special never came back
+// (the player's bayonetta-fox notes of 2026-12-31, tick 6543: "locked from pressing B for side B"). Death and the respawn by the same meaning.
+// ref: lua2cpp_bayonetta fn_d730 / fn_d7f0 / fn_d920 and the lines above (tools/ultimate_lift.py status)
+static void bayonetta_air_give_back(UltExt *x, s32 status)
+{
+    static s32 s_st[20];
+    static u8 s_float[20];
+    static u32 s_n;
+    if (!s_n) {
+        static const struct { const char *name; u8 flt; } kGive[] = {
+            { "LANDING_FALL_SPECIAL", 1 }, { "LANDING", 1 }, { "LANDING_LIGHT", 1 }, { "LANDING_ATTACK_AIR", 1 }, { "LANDING_DAMAGE_LIGHT", 1 }, { "CAPTURE_PULLED", 1 },
+            { "CLIFF_CATCH", 1 }, { "DAMAGE_FLY_REFLECT_D", 1 }, { "DOWN", 1 }, { "ITEM_SHOOT_LANDING", 1 }, { "LADDER_CATCH", 1 }, { "PASSIVE", 1 }, { "PASSIVE_FB", 1 },
+            { "SWIM_DIVE", 1 }, { "GIMMICK_TORNADO", 1 }, { "GIMMICK_BARREL", 0 }, { "GIMMICK_SPRING_JUMP", 0 }, { "DEAD", 1 }, { "REBIRTH", 1 },
+        };
+        for (u32 i = 0; i < sizeof kGive / sizeof kGive[0] && s_n < sizeof s_st / sizeof s_st[0]; i++) {
+            char nm[64];
+            bool ok = false;
+            snprintf(nm, sizeof nm, "FIGHTER_STATUS_KIND_%s", kGive[i].name);
+            const u32 v = ult_lua_cval(nm, &ok);
+            if (ok) s_st[s_n] = (s32)v, s_float[s_n] = kGive[i].flt, s_n++;
+        }
+        if (!s_n) s_n = 1, s_st[0] = -2;   // (no constants: nothing matches)
+    }
+    for (u32 i = 0; i < s_n; i++) {
+        if (s_st[i] != status) continue;
+        // (LANDING, LANDING_LIGHT and LANDING_ATTACK_AIR run her own pre, which hands over to LANDING_FALL_SPECIAL while the float is above 0: that one gives back)
+        if ((status == UST_LANDING || status == UST_LANDING_LIGHT || status == UST_LANDING_ATTACK_AIR) && x->wf[0x50] > 0.0F) return;
+        (void)ult_wk_set_int(x, 0x100000BDu, 0);   // (IW_INT_SPECIAL_AIR_S_USED_COUNT)
+        (void)ult_wk_set_int(x, 0x100000BEu, 0);   // (IW_INT_SPECIAL_AIR_S_REUSE_FRAME)
+        (void)ult_wk_set_flag(x, 0x200000E2u, false);   // (IW_FLAG_DISABLE_AIR_SPECIAL_S)
+        (void)ult_wk_set_int(x, 0x100000C1u, 0);   // (IW_INT_SPECIAL_HI_USED_COUNT)
+        (void)ult_wk_set_flag(x, 0x200000E4u, false);   // (IW_FLAG_DISABLE_AIR_SPECIAL_HI)
+        (void)ult_wk_set_flag(x, 0x200000E5u, false);   // (IW_FLAG_SPECIAL_HI_AFTER_ACTION)
+        if (s_float[i]) (void)ult_wk_set_float(x, 0x50u, 0.0F);   // (IW_FLOAT_SPECIAL_LANDING_FRAME)
+        return;
+    }
+}
+
 // ref: StatusModule::change_status — the old status's end/exit, then the new one's pre (situation,
 // kinetic type) and init (motion, work); the status frame restarts at 0.
 void ult_change_status(World *w, Entity *e, s32 status)
@@ -2679,7 +2783,9 @@ void ult_change_status(World *w, Entity *e, s32 status)
     ult_status_exit(w, e, old, status);
     // ModelModule::set_joint_rotate holds only for the status that set it (Bowser's breath sets the head 45 degrees down every tick of SPECIAL_N and the next Wait shows it straight again,
     // sp_koopa_ground 388); claim ult.lua.joint-rotate-status
-    if (e->kind == SM_KIND_FIGHTER && old != status) ult_joint_rotate_clear_all(e);
+    // Piranha Plant's Long-Stem Strike keeps its pot's turn ("rot", "top") from the charge into the bite and the fall end: the game's first record of each shows the tilted pot, the
+    // cleared one stood upright for that record (sp_packun_lw_tilt 407, 457, 627, 650; claim ult.packun.lw-hit-ground)
+    if (e->kind == SM_KIND_FIGHTER && old != status && !(status >= 494 && status <= 497 && ult_char(w, e)->own_agent == ult_hash40("packun"))) ult_joint_rotate_clear_all(e);
     // ref: common sub_landing_uniq_process_init_main_param: a landing out of an air dodge past its cancel frame (the motion has a cancel frame and is in it) plays at rate 1, not stretched over
     // IW_FLOAT_LANDING_FRAME; the slide motion always is (tech2_hitstun 513: 30 ticks at rate 1, the sim's 10 at 3; claim ult.escape-air.landing-after-cancel)
     if (old == UST_ESCAPE_AIR && status == UST_LANDING && x->landing_frame > 0.0F && !ult_sflag(x, 0x12) && ult_dodge_cancel_open(w, e)) x->landing_frame = 0.0F;
@@ -2739,6 +2845,11 @@ void ult_change_status(World *w, Entity *e, s32 status)
     // frame 10) and her air special check reads it; the code that lowers it on the jump is native and not read. One twist before the double jump and one after (the player's
     // bayonetta-fox note 1: the second twist after a double jump came out in the game and was a plain fall here; SSBWiki, Witch Twist; claim ult.bayonetta.twist-after-jump)
     if (status == UST_JUMP_AERIAL && ult_char(w, e)->own_agent == ult_hash40("bayonetta")) (void)ult_wk_set_flag(x, 0x200000E4u, false);
+    if (ult_char(w, e)->own_agent == ult_hash40("bayonetta")) {
+        bayonetta_air_give_back(x, status);
+        ult_bayo_guns_reset(w, e);   // (the guns' set ends with the status: sub_81b450's status-change reset)
+        ult_bayo_summon_leave(w, e, x->status, status);   // (a smash cut short gives the suit back)
+    }
     if (status == 0x1E3 && ult_char(w, e)->own_agent == ult_hash40("rosetta")) ult_tico_recall(w, e);   // (Rosalina's SPECIAL_N_RETURN: the free Luma comes back, claim ult.tico.free)
     if ((old == UST_ESCAPE || old == UST_ESCAPE_F || old == UST_ESCAPE_B || old == UST_ESCAPE_AIR) && (status != old || old != UST_ESCAPE_AIR)) ult_escape_used_add(w, e, old);   // (the dodges' staleness, ult_attack.c)
     x->prev_status = ult_pickel_prev_fix(e, old);
@@ -2990,10 +3101,13 @@ void ult_char_save(const MatchAssets *a, const CharData *cd, SmWriter *w);
 
 // The stock rules' KO (GameModule.ko): the game's own check put the fighter in Dead (hurtbox 0's end past
 // the blast zone, ult_damage.c ko_check), which holds the position where it was.
+//   The KO is Dead's first frame only, as Smash 4's (sm4sh_game.c ko): the stock rules ask every tick, and the star and screen KOs (a KO off
+// the top) hold Dead through their own flights, so Dead as a whole took a stock a tick: a 3-stock match ended on one star KO, on every
+// stage (the KO sweep, tools/ko_sweep.py; the player's report of 2026-12-31 from other games' stages).
 static bool ko(const World *w, const Entity *e)
 {
     (void)w;
-    return e->kind == SM_KIND_FIGHTER && ult_cext(e)->status == UST_DEAD;
+    return e->kind == SM_KIND_FIGHTER && ult_cext(e)->status == UST_DEAD && ult_cext(e)->status_frame == 0;
 }
 
 // GameModule.reviving: Standby and Rebirth run the game's own revival (ult_cliff.c); the stock rules

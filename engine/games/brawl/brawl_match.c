@@ -1009,7 +1009,7 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
     // point's offset; claim brawl.ecb.rhombus)
     c->ecb_min_h = c->ecb_min_w = 1.0F;
     c->ecb_side = 0.0F;
-    s32 ecb_ids[8], necb = 0;
+    s32 ecb_ids[BRAWL_ECB_BONES], necb = 0;
     DataAddr lo = misc && brawl_moveset_contains(&f.ms, misc + 0x40, 4) ? be_u32(data_ptr(&s_arena, misc + 0x40)) : 0;
     if (lo && brawl_moveset_contains(&f.ms, lo, 8) && be_u32(data_ptr(&s_arena, lo + 4)) > 0) {
         DataAddr lst = be_u32(data_ptr(&s_arena, lo));
@@ -1020,7 +1020,7 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
             c->ecb_min_h = be_f32(data_ptr(&s_arena, rec + 0x0C));
             c->ecb_min_w = be_f32(data_ptr(&s_arena, rec + 0x10));
             c->ecb_side = be_f32(data_ptr(&s_arena, rec + 0x14));
-            for (u32 i = 0; i < bn && i < 8 && brawl_moveset_contains(&f.ms, bo + 4 * i, 4); i++)
+            for (u32 i = 0; i < bn && i < BRAWL_ECB_BONES && brawl_moveset_contains(&f.ms, bo + 4 * i, 4); i++)
             {
                 s32 id = be_s32(data_ptr(&s_arena, bo + 4 * i));
                 ecb_ids[necb++] = id >= 400 && (c->base.kind == 0x15 || c->base.kind == 0x31 || c->base.kind == 0x05) ? id - 400 : id;   // (Wario's list names nodes 400+k, as his scripts and hurtboxes do)
@@ -1046,7 +1046,7 @@ static s32 add_char_spec(MatchAssets *a, const BrawlCharSpec *sp, char *err, siz
     }
     c->transn = c->topn = c->neck = -1;
     // (Kirby's and Wario's nodes are 400 + index: Kirby's ECB bones are 4xx; claim brawl.kirby.ecb)
-    for (int i = 0; i < 8; i++) c->ecb_bone[i] = (s16)(i < necb ? (ecb_ids[i] >= 400 && c->base.kind == 0x05 ? ecb_ids[i] - 400 : ecb_ids[i]) : -1);
+    for (int i = 0; i < BRAWL_ECB_BONES; i++) c->ecb_bone[i] = (s16)(i < necb ? (ecb_ids[i] >= 400 && c->base.kind == 0x05 ? ecb_ids[i] - 400 : ecb_ids[i]) : -1);
     if (have_sk) {
         c->skel = brawl_skeleton_core(&sk);
         c->transn = (s16)sk.trans_n;
@@ -1290,7 +1290,7 @@ void brawl_char_save(const MatchAssets *a, const CharData *cd, SmWriter *wr)
     }
     sm_put_u16(wr, (u16)c->transn);
     sm_put_u16(wr, (u16)c->topn);
-    for (int i = 0; i < 8; i++) sm_put_u16(wr, (u16)c->ecb_bone[i]);
+    for (int i = 0; i < BRAWL_ECB_BONES; i++) sm_put_u16(wr, (u16)c->ecb_bone[i]);
     for (int i = 0; i < 16; i++) sm_put_u32(wr, (u32)c->wait_table[i]);
     for (int i = 0; i < 16; i++) sm_put_u32(wr, (u32)c->squat_wait_table[i]);
     sm_put_u32(wr, (u32)c->lasso_time);

@@ -35,8 +35,14 @@ static void mw_start(World *w, Entity *e)
     UltArticle *a = ult_art(e);
     const UltChar *c = ult_char(w, e);
     const UltWeaponDef *d = weapon_def(e->art.kind);
-    hitbox_clear_all(&e->hit);
-    a->pkw[1] = 0;
+    // The lance's stick (Corrin's SPECIAL_S_WALL, its game script's frame 0 changes the lance's motion to special_s_wall) comes after the lance's own step of the
+    // tick, which ran the lunge script's frame 9 (game_specialairsattack: the stab's two boxes and PIERCE_GROUND). change_motion clears no box: they stay until the wall
+    // script's frame 1 clears them, on the next record, or after the hit's stop when they hit (sp_kamui_pierce_28 382 / sp_kamui_pierce_24 382 .. 392). Claim ult.kamui.lance-stab-keep
+    const bool lance_wall = e->art.kind == ULT_WK_KAMUI_SPEARHAND && (a->motion == H("special_s_wall") || a->motion == H("special_air_s_wall"));
+    if (!lance_wall) {
+        hitbox_clear_all(&e->hit);
+        a->pkw[1] = 0;
+    }
     memset(&e->scripts[0], 0, sizeof e->scripts[0]);
     u64 sh = 0;
     ScriptId sid = 0;
@@ -46,7 +52,7 @@ static void mw_start(World *w, Entity *e)
         if (own && own->kind == SM_KIND_FIGHTER) a->frame = ult_cext(own)->frame;
         a->rate = 1.0F;
         a->pkf[7] = 0.0F;
-        a->pkw[4] = 0;
+        if (!lance_wall) a->pkw[4] = 0;   // (the stab's boxes keep their bones)
         if (sid) {
             script_start(&e->scripts[0], sid, a->rate, 0.0F, false);
             script_step(w, e, &e->scripts[0], a->rate, -a->rate);
@@ -67,7 +73,8 @@ static void mw_act(World *w, Entity *e)
     a->frozen = 0;
     e->situation = SM_AIR;
     if (own && own->kind == SM_KIND_FIGHTER) {
-        if (e->art.kind != ULT_WK_NESS_YOYO_HEAD) e->posture.pos = own->posture.pos;   // (the yo-yo rides Ness's Throw joint: mw_place)
+        // (the yo-yo rides Ness's Throw joint: mw_place; Bayonetta's Wicked Weave limbs stay where they were made, ww_generate)
+        if (e->art.kind != ULT_WK_NESS_YOYO_HEAD && e->art.kind != ULT_WK_BAYO_WWARM && e->art.kind != ULT_WK_BAYO_WWLEG) e->posture.pos = own->posture.pos;
         e->posture.facing = e->art.kind == ULT_WK_NESS_YOYO_HEAD ? -own->posture.facing : own->posture.facing;   // (the yo-yo head faces away from Ness: yy_place)
         if (ult_cext(own)->stopped && ult_cext(own)->stopped_by_hit) {   // (sp_master_dhit 401 .. 413: the frame stays 62 through the fighter's 25 stopped ticks)
             a->frozen = 1;
@@ -260,6 +267,10 @@ static void ww_generate(World *w, Entity *owner, Entity *e)
     a->frame = 0.0F;
     a->rate = 1.0F;
     e->posture.facing = owner->posture.facing;
+    // (the limb stays on the place it was made at while she slides on through the smash: the forward smash's ring, fist and streaks stand 6 units behind her
+    // by its end in the game's frames of sp_bayonetta_smash 355 .. 371 (she goes from -9.06 to -15.4); following her they tracked her hips, playtest
+    // 2026-12-31 bayonetta-fox note at 11932; claim ult.bayonetta.wicked-weave-place)
+    e->posture.pos = owner->posture.pos;
     mw_start(w, e);
 }
 

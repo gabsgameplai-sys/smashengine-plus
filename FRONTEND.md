@@ -325,9 +325,10 @@ Models come from per-game importers (§3.5).
   - Ultimate: NUMDLB/NUMSHB/NUMATB and NUTEXB (`ult_mdl.c`, `ult_tex.c`, `ult_model.c`; M6d).
   The texture decoders are shared with the portrait pipeline (§3.6).
 - **Cache** (ARCHITECTURE §3.1). Imports go through the persistent import cache where that measurably pays:
-  Brawl's stage collision and every game's select-screen art. Decoded models are not cached: with their sources
+  Brawl's stage collision and every game's select-screen art. The GAMES screen's preparation makes every stage fast to load the
+  first time (§5.23). Decoded models are not cached: with their sources
   cached they decode faster than their bigger decoded form reads back. `smcache prewarm` fills the cache; `smcache
-  bench` measures it.
+  bench` measures it; `smcache prewarm-stages` prepares the stages.
 - **Async import** (`engine/frontend/app/importer.[ch]`, `importq.[ch]`, `assetjobs.[ch]`, models.c). Fighter
   imports take milliseconds to tens of milliseconds (Ultimate's most: BC7 decoded on the CPU), so they run on two
   importer threads; the main thread only uploads, a strip of texture rows at a time within ~3 ms a frame, and draws a
@@ -336,7 +337,9 @@ Models come from per-game importers (§3.5).
     jobs of one game at once, so no importer had to become reentrant, and different games import in parallel. The
     main thread never waits on a lock: its own small imports (SSB64's and Melee's outside the select screen, Melee's
     sound banks, Ultimate's lazily loaded match motions) only try their game's lock. Checked under ThreadSanitizer
-    (`csspanelshot --stress`).
+    (`csspanelshot --stress`). A job blocked on another game's lock marks that game waited (`ImportQueue.waited`): its queue starts
+    nothing new until the waiter has the lock, so a cross-game MatchAssets build gets it after the job running there, not after
+    the whole queue (the PC's 16 s Melee-stage build of 2026-12-31 waited behind Ultimate's imports).
   - *Prefetch.* A hovered fighter's costume first, then, once the cursor rests 20 frames, its other costumes; a
     costume just cycled to; once every joined player is locked in, the match's fighters, stage and MatchAssets.
     Requests nobody repeats for 10 frames are dropped before they start.
@@ -359,7 +362,12 @@ Models come from per-game importers (§3.5).
   `library_fighters`, detection, jobs).
   - *Sources.* A persistent list of paths (`library.txt` in the per-user pref directory; everything detected again
     at start). One OK source per game is active; the library is `gamedata`'s default source when no flag (`--rom`,
-    `--iso`, `--brawl-iso`, `--sm4sh-wua`, `--ult-arc`) or variable names one (`gamedata_origin`).
+    `--iso`, `--brawl-iso`, `--sm4sh-wua`, `--ult-arc`) or variable names one (`gamedata_origin`). A game opened from
+    a flag or variable is what the GAMES page shows (`library_note_external`, `library_mark_open`; LIB-FLAGS, 2027-01-01):
+    a library source that is the same file (the same path once normalised, Windows' case and slashes aside, or the
+    same file or fingerprint) is the copy in use; with none it is listed READY "from the command line" (or "from an
+    environment variable"), never saved to the list; "standby: another copy is in use" is only a genuinely different
+    copy's. An open game with no source to show (a full list) is still READY on its card.
   - *Detection by content* (`library_detect`): N64 ROMs in z64/v64/n64 order (US 1.0 only; other regions and resized
     ROMs are named); GameCube/Wii headers (Melee NTSC 1.02; 1.00/1.01 overridable, PAL/JP not; Brawl read from an
     extracted game folder, sys/ + files/, RSBE01 rev 2, rev 0/1 overridable); disc containers (RVZ/WIA/WBFS/CISO/GCZ,
@@ -1083,7 +1091,8 @@ session:  CSS ─▶ STAGE SELECT ─▶ LOADING ─▶ MATCH ─▶ RESULTS ─
   `room_input_rule` (`sm_inrule_format`), seeded by `--room-input-rule`. Test: `tools_app_roomui`.
 - **The pause menu** (`ui/pausemenu.[ch]`, synced like the select screen). START in a match pauses everyone on the same
   tick (`fsession.c pause_step`) and the pauser drives the menu: RESUME, LAB MODE (ON / OFF), QUIT TO CHARACTER SELECT
-  (D-pad and A; START or B resume, Z quits). **The pause camera** (`pausecam.[ch]`): the rest of the owner's pad moves the
+  (D-pad and A; START or B resume, Z quits; the select screen then appears through its hexes over the paused match, drawn once
+  and kept as a picture for the rest of the appearing: `matchshot_freeze_*`). **The pause camera** (`pausecam.[ch]`): the rest of the owner's pad moves the
   view: the stick turns round the pauser's fighter, X / Y (held) zoom, R / L (pressed) step through the fighters and, where
   the stage's game has it, the C-stick pans and one more stop is the match camera's own view (Brawl, Smash 4, Ultimate). One
   camera for every game, the numbers the stage game's (`PauseCamParams`, claims `<game>.pause.camera`):
@@ -1782,7 +1791,7 @@ format is no pack.
   PACK`, `NIGHT: A SPECTATOR HAS NO NIGHT PACK`); when they leave (their lane gone, the spectator dropped) night returns. Night is
   presentation and the results' flow (`session_night`); the sim never reads it. `$SM_SHELL_NIGHT_BLOCK=<line>` (dev) draws the
   blocked look in a local session for captures.
-- *Packaging*: tools/ship/README.md "The night pack": the bundles leave it out and `smashengine-night-pack-<version>.zip` (top
+- *Packaging*: tools/ship/README.md "The night pack": the bundles leave it out and `smashengine-night-pack.zip` (top
   folder `data_night/`, `README_NIGHT.txt` in it) carries it, one zip for every platform.
 - *Tests*: `frontend_nightpack` (detection: absent, bad manifest, present; the paths into the pack), `tools_app_night_pack` (HOME
   with and without it, a bad manifest, the setting kept), `frontend_spectate` E (a spectator without it joins a night room on a
@@ -3890,6 +3899,31 @@ so the sims, the frontend library and the app agree.
   without and with `SM_DEV_KEYS=1`).
 - **Everyone's keys:** F1 settings, F4 the hitbox display, F11 toggles windowed and fullscreen (SETTINGS > INTERFACE > WINDOW MODE has WINDOWED, FULLSCREEN and BORDERLESS). The playtest notes' push-to-talk follows
   `SM_PLAYTEST_NOTES` (notes.h), not this gate.
+- **The performance overlay** (`perfhud.[ch]`, drawn by main.c over every screen: the select screen, the stage select,
+  LOADING, the match, the results, the shell and the flows between them; a local surface, never the Session: the netplay id
+  doesn't move). For chasing stutter on a player's machine: `SM_PERF_HUD=1` in the environment shows it from the start (a join
+  script's `set SM_PERF_HUD=1`; `SM_PERF_HUD=text` the text lines only), Shift+F11 cycles it (full, the text lines, off) and
+  Ctrl+F11 zeroes its counters. Both keys are developer keys, and also act in a run started with `SM_PERF_HUD` set. Top right:
+  - the smoothed FPS, the last frame's interval (begin to begin: what the player saw) and the target, a tick's 16.7 ms times the
+    frame rate's divisor (perfgov.h `frame_div`: 16.7 / 33.3 / 50 ms), what the pacing and the governor aim at;
+  - the frames over the target (past it by 25%, so a vsync's jitter isn't one), over 2x, over 100 ms and over 250 ms, since it
+    came on (or Ctrl+F11) and in the last 10 s;
+  - the heatmap: the last 240 frames, a column each, a row per main-thread zone coloured by its ms in that frame (dark blue under
+    0.5 ms, blue, teal, green 2-4, yellow 4-8, orange 8-16, red 16-33, magenta over 33): events, input, sim (the ticks; netplay's
+    forward steps), rollback (netplay's re-simulated ticks), net (netplay's own work in its ticks), models (models_frame, the
+    theme's props), importer (its deliveries, the prefetch), uploads (models_pump), programs (the rest of the asset work: shader
+    programs, the effects' build at LOADING, the background jobs), bakedart (the baked portraits' main-thread uploads and
+    composites), world (the render up to the UI: the match's scene), select (the select screen's view, its stencils and appearing
+    hexes, the stage select, the results' ground), hud, shell, ui/imgui (the rest of the draw: the inspector, a capture, the
+    overlay), swap/gpu (the submit and its waits), audio, pace (before the frame's start: the app's limiters) and other (the
+    interval less all of them: the OS, another process). The rows are disjoint (main.c render's cuts subtract the asset work, the shell
+    and the portraits' work nested in their spans). The top row is the frame's interval against the target (green on time, yellow
+    over, orange over 2x, red over 100 ms, magenta over 250 ms); the bottom row is lit while the portrait-bake child runs
+    (gameprep.h);
+  - this frame's three largest zones and the last 10 s' worst frame (its ms, what it showed, its three largest zones).
+  Off, it costs one branch per zone; on, a few clock reads a frame and ~700 draw-list commands, nothing allocated. The run's
+  counts go to the log at quit (`perfhud: N frames, ...`). A scripted capture (`--screenshot` loops) counts each draw as a frame,
+  so its numbers are the capture's own. Test `frontend_perfhud` (the counters on a made-up clock, the window, the draw's size).
 - **The package's data:** tools/package_exclude.py lists what the packages leave out of data/: unlisted themes (`unlisted = true`),
   CSS background presets no listed theme reaches, and developer files and test fixtures the app never loads.
 - **Tests:** a build without the option disables the ctests that drive a developer tool ("Not Run (Disabled)", not failed).
@@ -3947,7 +3981,7 @@ costume rules, props and credits), `$SM_THEME_STATE_SHOT`, `$SM_THEME_STATE_QUIT
 select, the stage select and the results, DAY on a night-only theme, and the held ones (a pick in LOADING and in the match, day in
 an MLG match's LOADING), which must also leave the match on the theme it was set up on. `frontend_party` S is the netplay side.
 
-### 5.23 Preparing a game: the grid's bakes, the shaders, and the gate
+### 5.23 Preparing a game: the grid's bakes and the shaders
 
 After a game's import, this machine prepares it in the background (app/gameprep.h, app/shaderjob.h; numbers in
 research/perf/shader_bg.md, the renderer's side in docs/sdl_gpu_port.md "The shader job"):
@@ -3957,18 +3991,27 @@ research/perf/shader_bg.md, the renderer's side in docs/sdl_gpu_port.md "The sha
   open game's grid first (`--fighters all --costumes 0`), then the other costumes (`--all`), then the program scan
   (`--progset`). A child is stopped while a match loads or runs; a bake already cached is skipped, so work resumes. Its log is
   `<cache>/prep/portraitbake_<game>.log`. A checker thread notices arrived bakes and the cell is composited again
-  (`bakedart_forget`). Without portraitbake, or with `SM_GAMEPREP=0`, nothing runs and nothing is gated. `--headless` /
+  (`bakedart_forget`). Without portraitbake, or with `SM_GAMEPREP=0`, nothing runs. `--headless` /
   `--screenshot` runs have no runner unless `SM_GAMEPREP=1`; `SM_GAMEPREP_GAMES=ssb64,brawl` limits it.
+- **The stages** (`GP_STAGES`, between the grid and the other costumes; numbers in research/perf/stage_prewarm.md). smcache
+  runs beside the app, at the same priority and under the same rules (`smcache --nice --stages GKIND,... prewarm-stages`, the
+  app's `--cache-dir` and a copy of its library; log `<cache>/prep/stages_<game>.log`): each of the game's select-screen stages
+  made fast to load the first time, a marker (`stageprep.h`, kind `stageprep`) kept for each, so finished stages are skipped.
+  Brawl: its disc files and collision cached (0.6 s, about 1 MB). Ultimate: its stage files extracted and its stage sounds
+  fetched (about 20 s and 1 GB for all 75 stages on the Mac; the offered ones only by default). SSB64, Melee and Smash 4 have
+  nothing to prepare: their stages read fast from the game's own files. The programs are the scan's (`--progset` covers
+  stages). `SM_GAMEPREP_STAGES=0` leaves the phase out.
 - **The shaders.** The shader job builds every game's program set ahead, the most likely needed first (the fighter under a
   player's cursor), paused in matches.
 - **The GAMES screen.** Each ready game's card has two progress lines (`PREPARING GRID 40% 2 MIN`, `COSTUMES 120/350`,
-  `PORTRAITS DONE`; `SHADERS 120/253 40 S`, `SHADERS DONE`). A game whose grid is still being made is named beside PLAY LOCAL and
+  `PORTRAITS DONE`; `STAGES 7/12`, `STAGES DONE` for a game with stages to prepare; `SHADERS 120/253 40 S`, `SHADERS DONE`). A game whose grid is still being made is named beside PLAY LOCAL and
   PLAY LAN (`PREPARING BRAWL 42%`).
-- **The gate.** A game's grid is fully baked before a match can start with it here. A hovered cell of a game still preparing is
-  dimmed with `PREPARING` and `<GAME> N%`; A does nothing and START is held. Other costumes and the shaders never hold anything up.
-  A grid phase that ran to its end opens the gate even if bakes failed. With the official portrait style nothing is gated.
-- **Netplay.** Each machine gates only its own players' pads, before they reach the session (`gameprep_filter`). Nothing changes
-  on the wire or in the sim.
+- **No gate.** Nothing waits for the bakes: a cell whose bake isn't made shows the official art and picks and starts like any other
+  (a match never uses the grid's portraits). A hovered cell of a game still preparing shows `PREPARING` and `<GAME> N%` across it
+  in the player's colour, information only (not dimmed). A grid phase that ran to its end counts as done even if bakes failed.
+  With the official portrait style nothing is shown as preparing. (Until 2027-01-01 A on such a cell did nothing and START was
+  held; the player took that out: there was no technical reason for it, and the opponent's pick of the same fighter loaded fine.)
+- **Netplay.** Nothing here reaches the session: no wire or sim change.
 
 ### 5.24 The shipped bundles
 
@@ -4053,7 +4096,10 @@ obtained.
   player still locked. Netplay sends the same frame (`netplay_set_load_cant`).
 - Anything loaded keeps playing; what loads later without its files stays silent or absent until they're back.
 
-**Ultimate's extraction cache** (`ult_fs.c`): no `ultx` runs while `data.arc` is gone, and a run during which it went away records
+**Ultimate's extraction cache** (`ult_fs.c`): the files not yet extracted are asked of one kept `ultx extract-many` process
+(one request line in, one `ok`/`missing` line out; its archive tables read once), started at the first miss and stopped after
+20 s without one (`ult_idle`, from models.c). One that dies is started again; after three deaths, or with `SM_ULTX_ONESHOT=1`, each
+fetch has its own run as before. No `ultx` runs while `data.arc` is gone, and a run during which it went away records
 nothing as missing; each fetch has its own request list; each extracted file's size is kept (`.ultx_sizes_<key>`), and a cached
 copy of another size, or an empty one, is extracted again.
 
@@ -4077,8 +4123,8 @@ widgets, by mouse, keyboard or pad (`--shell-screen storage`):
 - **PORTRAIT SIZE:** LARGE 1152 (the default) or MEDIUM 768 (`bakeport.h kBakeSizes`, saved as `css.portrait_size`), each with what
   the bakes would take (a MEDIUM bake is about 0.55 of a LARGE one). The size is the bake's side before a tall fighter's raise
   (`bake_res_for(crop, size)`), and part of the bake's key, read from one place (`bakeport_res()`). A change re-bakes in the
-  background (`gameprep_resize`): while it moves, a cell without a new-size bake shows the old size's and the gate counts it, so the
-  grid never closes; `sm_cache_put_sole` removes each item's old copy as the new one lands; then the size settles
+  background (`gameprep_resize`): while it moves, a cell without a new-size bake shows the old size's and counts as made, so no
+  PREPARING shows for it; `sm_cache_put_sole` removes each item's old copy as the new one lands; then the size settles
   (`gameprep_take_settled`). `--portrait-size 1152|768` for a run. (A smaller size was visibly soft at 4K.)
 - **CACHE USE:** per game its portraits (bakeport, bakeport_rel, bakeport_rel_bounds, bakeport_v, portrait, portraitfit, cellart),
   its game data (every other kind) and Ultimate's extracted files (`ultimate/arc`); the shared entries (ui, gpu, sources, themes);

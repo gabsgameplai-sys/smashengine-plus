@@ -8,6 +8,10 @@
 #include "ssb64_states.h"
 #include "ssb64_weapon.h"
 
+#include <string.h>
+
+#include "sm_xhit.h"
+
 // ref: ftkirbystatus.h dFTKirbySpecialStatusDescs (nFTKirbyStatus*)
 enum {
     KIRBY_SPECIALHI = 256, KIRBY_SPECIALHILANDING, KIRBY_SPECIALAIRHI, KIRBY_SPECIALAIRHIFALL,
@@ -662,6 +666,68 @@ static Vec3 capture_point(const Entity *kirby)
     return v3(kirby->posture.pos.x + (CAPTURE_OFF_X * (f32)LR(kirby)), kirby->posture.pos.y + CAPTURE_OFF_Y, kirby->posture.pos.z);
 }
 
+// --- another game's fighter in the wind (sm_xhit.h): the boundary holds it (ssb64_hit.c rules_grab), Kirby's statuses pull it in,
+// swallow and spit it on his own numbers. The playtest 2026-12-31: the Inhale took no other game's fighter. ---
+
+// the other game's fighter he holds, else NULL
+static Entity *n_xg_victim(World *w, const Entity *e)
+{
+    Entity *v = ssb64_xg_held(w, e, ((const SSB64Ext *)e->game_ext)->catch_partner);
+    return v && xg_held_by(w, v) == entity_index(w, e) ? v : NULL;
+}
+
+// ftCommonCaptureKirbyUpdatePositionsAll's pull on the distance left (Kirby's status vars), at most (28, 36) a frame; the victim's
+// shrinking as it comes is its own model's, not drawn for another game's
+static void n_xg_pull(Entity *e)
+{
+    f32 dx = NV(e)->dist.x, dy = NV(e)->dist.y;
+    if (sm_absf(dx) > CAPTUREKIRBY_DIST_X_MIN) dx = ((dx < 0.0F) ? -1 : +1) * CAPTUREKIRBY_DIST_X_MIN;
+    if (sm_absf(dy) > CAPTUREKIRBY_DIST_Y_MIN) dy = ((dy < 0.0F) ? -1 : +1) * CAPTUREKIRBY_DIST_Y_MIN;
+    NV(e)->dist.x -= dx;
+    NV(e)->dist.y -= dy;
+}
+
+// The ability another game's fighter gives: the one of the SSB64 fighter of its name (each game names these twelve alike,
+// data/fighters.toml), else none (another game's Kirby's copy, and every fighter SSB64 doesn't have)
+static s16 n_xg_copy_id(const World *w, const Entity *v)
+{
+    static const char *const kName[12] = { "mario", "fox", "donkey", "samus", "luigi", "link", "yoshi", "captain", "kirby", "pikachu", "purin", "ness" };
+    const CharData *c = world_char(w, v->fighter.chr);
+    for (int k = 0; c && c->name && k < 12; k++)
+        if (k != 8 && !strcmp(c->name, kName[k])) return kCopy[k].copy_id;
+    return 8;   // nFTKindKirby: nothing copied
+}
+
+// The XHit of the inhale's damage or spit on another game's fighter (Kirby's units)
+static void n_xg_hit(World *w, const Entity *e, XHit *h, s32 damage, s16 angle, f32 dir)
+{
+    memset(h, 0, sizeof *h);
+    h->credit = (s8)entity_index(w, e);
+    h->damage = h->kb_damage = h->priority = (f32)damage;
+    h->kb_mul = h->hitlag_mul = h->sdi_mul = 1.0F;
+    h->dir = dir;
+    h->angle = angle;
+    h->pos = h->pos_prev = e->posture.pos;
+}
+
+// The spit of another game's fighter: out of the mouth and launched by its own game. SSB64's star statuses (a star that flies and
+// slows, then lets the fighter fall: ftCommonThrownKirbyStar*, ftCommonThrownCopyStar*) are its own fighters'; another game's takes a
+// throw of fixed weight-based knockback the star's way instead (its distance about the star's, its rise lower than the star's escape) (divergence ssb64.kirby.xg-inhale-star)
+#define XG_STAR_WKB 100.0F      // the spit (forward, low: XG_STAR_ANGLE)
+#define XG_STAR_ANGLE 15
+#define XG_COPYSTAR_WKB 60.0F   // the copy's pop (behind him, at the copy star's 75 degrees)
+static void n_xg_spit(World *w, Entity *e, Entity *v, bool copy)
+{
+    SSB64Ext *x = ssb64_ext(e);
+    XHit h;
+    n_xg_hit(w, e, &h, 0, copy ? 75 : XG_STAR_ANGLE, copy ? (f32)LR(e) : -(f32)LR(e));   // (XHit.dir: the side it is launched from)
+    h.wkb = copy ? XG_COPYSTAR_WKB : XG_STAR_WKB;
+    h.kbg = 100.0F;
+    x->catch_partner = -1;
+    xg_hold_hide(w, v, false);
+    xg_throw(w, e, v, &h);
+}
+
 static void n_stop_effect(World *w, Entity *e)
 {
     if (ssb64_fx_live(w)) ssb64_fx_stop(w, e, SSB64_EFX_KIRBY_INHALE_WIND);   // ftKirbySpecialNStopEffect
@@ -693,6 +759,13 @@ static void apply_capture_damage(World *w, Entity *kirby, Entity *vic, s32 damag
 {
     SSB64Ext *kx = ssb64_ext(kirby);
     s32 d = ssb64_staled_damage(w, kirby, damage, kx->motion_attack_id, kx->motion_count);
+    if (!entity_peer(vic, kirby)) {   // another game's: its game takes the damage (a pummel's: no reaction)
+        XHit h;
+        n_xg_hit(w, kirby, &h, d, 361, (f32)LR(kirby));
+        xg_held_damage(w, kirby, vic, &h);
+        if (d != 0) ssb64_stale_push(kirby, vic, kx->motion_attack_id, kx->motion_count);
+        return;
+    }
     f32 kb = ssb64_knockback(w, (s32)vic->fighter.percent, d, d, 0, 100, 0, ATTR(w, vic, weight));
     ssb64_fx_damage_colanim(w, vic, SSB64_ELEMENT_NORMAL, ssb64_damage_level_kb(kb));   // ftCommonDamageUpdateDamageColAnim
     ssb64_add_percent(vic, d);
@@ -776,11 +849,16 @@ static void catch_set(World *w, Entity *e, bool air)
     x->catch_partner = x->search;
     x->is_catch_or_capture = 0;
     ssb64_play_anim_events(w, e);
-    Entity *v = ssb64_partner(w, x->catch_partner);
+    Entity *v = ssb64_partner(w, x->catch_partner), *xv = n_xg_victim(w, e);
+    Vec3 a;
     if (v) {
         Vec3 pos = capture_point(e);
         NV(e)->dist.x = v->posture.pos.x - pos.x;
         NV(e)->dist.y = v->posture.pos.y - pos.y;
+    } else if (xv && xg_hold_anchor_at(w, xv, e, &a)) {   // another game's: from its body's middle, in our units
+        Vec3 pos = capture_point(e);
+        NV(e)->dist.x = a.x - pos.x;
+        NV(e)->dist.y = a.y - pos.y;
     }
 }
 
@@ -816,7 +894,19 @@ static void n_loop_interrupt(World *w, Entity *e)
 static void n_catch_update(World *w, Entity *e)
 {
     SSB64Ext *x = ssb64_ext(e);
-    Entity *v = ssb64_partner(w, x->catch_partner);
+    Entity *v = ssb64_partner(w, x->catch_partner), *xv = v ? NULL : n_xg_victim(w, e);
+    if (xv) {   // another game's: the pull is ours, the eat the same once it is in (hidden in him)
+        n_xg_pull(e);
+        f32 d2 = (NV(e)->dist.x * NV(e)->dist.x) + (NV(e)->dist.y * NV(e)->dist.y);
+        if (d2 < VACUUM_SPECIALNWAIT_DIST_MIN) {
+            xg_hold_hide(w, xv, true);
+            NV(e)->copy_id = n_xg_copy_id(w, xv);
+            n_eat_set(w, e, e->situation != SM_GROUND);
+        } else if (d2 < VACUUM_STOPGFX_DIST_MIN) {
+            n_stop_effect(w, e);
+        }
+        return;
+    }
     if (!v) return;
     Vec3 pos = capture_point(e);
     f32 dx = v->posture.pos.x - pos.x, dy = v->posture.pos.y - pos.y, dz = v->posture.pos.z - pos.z;
@@ -845,6 +935,11 @@ static void n_throw_update_star(World *w, Entity *e)
 {
     SSB64Ext *x = ssb64_ext(e);
     if (FLAG(e, 2) == 0) return;
+    Entity *xv = n_xg_victim(w, e);
+    if (xv) {
+        n_xg_spit(w, e, xv, false);
+        return;
+    }
     Entity *v = ssb64_partner(w, x->catch_partner);
     if (!v) return;
     ssb64_kirby_thrown_star_set(w, v, false);   // ftCommonThrownKirbyStarSetStatus (releases the hold)
@@ -883,6 +978,11 @@ static void n_copy_update_star(World *w, Entity *e)
 {
     SSB64Ext *x = ssb64_ext(e);
     if (FLAG(e, 2) == 0) return;
+    Entity *xv = n_xg_victim(w, e);
+    if (xv) {
+        n_xg_spit(w, e, xv, true);
+        return;
+    }
     Entity *v = ssb64_partner(w, x->catch_partner);
     if (!v) return;
     ssb64_kirby_thrown_star_set(w, v, true);   // ftCommonThrownCopyStarSetStatus
@@ -909,6 +1009,7 @@ static bool n_check_throw(World *w, Entity *e, bool air)
     SSB64Ext *x = ssb64_ext(e);
     if ((e->input.tap & SM_BTN_A) && x->catch_partner >= 0) {
         Entity *v = ssb64_partner(w, x->catch_partner);
+        if (!v) v = n_xg_victim(w, e);
         if (v) apply_capture_damage(w, e, v, VACUUM_THROW_DAMAGE);
         n_throw_set(w, e, air);
         return true;
@@ -920,6 +1021,7 @@ static bool n_check_copy(World *w, Entity *e, bool air)
     SSB64Ext *x = ssb64_ext(e);
     if (((e->input.tap & SM_BTN_B) || (S64_STICK_Y(e) < VACUUM_COPY_STICK_RANGE_MIN)) && x->catch_partner >= 0) {
         Entity *v = ssb64_partner(w, x->catch_partner);
+        if (!v) v = n_xg_victim(w, e);
         if (v) apply_capture_damage(w, e, v, VACUUM_COPY_DAMAGE);
         n_copy_set(w, e, air);
         return true;
@@ -1021,6 +1123,49 @@ void ssb64_kirby_proc_catch(World *w, Entity *e, u8 which)
 {
     if (which >= 2) yoshi_catch_set(w, e, which == 3);   // the copied Egg Lay's tongue
     else catch_set(w, e, which == 1);
+}
+
+// The statuses that hold the victim: the catch's pull to the copy's or the spit's star (the spit lets go itself)
+bool ssb64_kirby_n_holding(const World *w, const Entity *e)
+{
+    s32 s = e->sm.id;
+    if (!is_kirby_kind(w, e)) return false;
+    return (s >= KIRBY_NCATCH && s <= KIRBY_NCOPY) || (s >= KIRBY_NCATCH + KIRBY_AIRN && s <= KIRBY_NCOPY + KIRBY_AIRN);
+}
+
+// Where another game's fighter is held: pulled to the capture point (its body's middle, the distance left), then inside him, as
+// his own victims (ftCommonCaptureWaitKirbyProcMap: 10 units on along his facing), its feet at his
+bool ssb64_kirby_xg_hold_point(World *w, const Entity *e, Vec3 *out)
+{
+    if (!ssb64_kirby_n_holding(w, e)) return false;
+    Entity *v = n_xg_victim(w, e);
+    if (!v) return false;
+    Vec3 p = capture_point(e);
+    s32 s = e->sm.id;
+    if (s == KIRBY_NCATCH || s == KIRBY_NCATCH + KIRBY_AIRN) {
+        *out = v3(p.x + NV(e)->dist.x, p.y + NV(e)->dist.y, e->posture.pos.z);
+        return true;
+    }
+    Vec3 a;
+    f32 up = 0.0F;
+    if (xg_hold_anchor_at(w, v, e, &a)) up = a.y - (v->posture.pos.y * xg_unit_ratio(w, v, e));
+    *out = v3(e->posture.pos.x + (10.0F * (f32)LR(e)), e->posture.pos.y + up, e->posture.pos.z);
+    return true;
+}
+
+// His side of another game's fighter's leaving: mashed out (XREL_CUT), he is thrown clear as by his own victims
+// (ftCommonCaptureApplyCatchKnockback: dFTCommonCaptureKirbyKnockbackCatch { 361, 100, 90, 0 }); else (it was hit or KO'd) he waits or
+// falls
+bool ssb64_kirby_xg_let_go(World *w, Entity *e, u8 how)
+{
+    if (!ssb64_kirby_n_holding(w, e)) return false;
+    if (how == XREL_CUT) {
+        f32 kb = ssb64_knockback(w, (s32)e->fighter.percent, 0, 0, 90, 100, 0, ATTR(w, e, weight));
+        ssb64_damage_launch(w, e, -1, 0, kb, 361, LR(e), 1, SSB64_ELEMENT_NORMAL, -1, true);
+    } else {
+        ssb64s_wait_or_fall(w, e);
+    }
+    return true;
 }
 
 // --- the victim (ref: ftcommoncapturekirby.c) ---

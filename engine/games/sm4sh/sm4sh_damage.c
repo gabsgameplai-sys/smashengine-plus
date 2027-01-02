@@ -304,13 +304,13 @@ static f32 knockback_ex(World *w, Entity *vic, const Hitbox *hb, f32 p_after, f3
 // An electric hitbox (effect 3) multiplies both sides' hitlag by 1.5 (claim sm4sh.damage.elec).
 #define S4_EFFECT_ELEC 3
 #define S4_EFFECT_FIRE 5
-// A paralyzing hitbox (effect 20: Zero Suit Samus's down smash and Paralyzer shot): the victim stands in DamageElec for (d·0.3846154 + 5) x
-// common param 336 (3.8) frames, d the box's own damage (before staleness), at most the hitlag cap (30), then launches; the attacker takes no
-// stop (sp_szerosuit_lw4_stun 386: 30 frames, ZSS's hitlag 0; sp_szerosuit_n_stun 379: 24 frames from the 4 % shot whose own hitlag multiplier 2
-// does not count; claim sm4sh.damage.paralyze; Tier 4: two recordings fit it)
+// A paralyzing hitbox (effect 20: Zero Suit Samus's down smash and Paralyzer shot, Corrin's Dragon Fang Shot): the victim stands in DamageElec
+// for trunc(the box's hitlag multiplier x PARALYZE_PER_KB x the knockback + PARALYZE_PER_DAMAGE x the damage dealt + PARALYZE_ADD) frames, with
+// no cap, then launches; the attacker takes no stop (claim sm4sh.damage.paralyze; Tier 4: fitted on eight recorded stops, see the hit below)
 #define S4_EFFECT_PARALYZE 20
-#define CP_PARALYZE_MUL 336
-#define PARALYZE_PER_KB 0.433F   // (fitted: claim sm4sh.damage.paralyze)
+#define PARALYZE_PER_KB 0.433F       // (fitted: claim sm4sh.damage.paralyze)
+#define PARALYZE_PER_DAMAGE 0.65F    // (fitted)
+#define PARALYZE_ADD (-5.485F)       // (fitted)
 // A sleep box (effect 9: Jigglypuff's Sing) puts its victim to sleep: no stop on either side, no launch, no hitstun; FuraSleepStart (0x5F) on the
 // ground, its fall (0x61, DamageFall's motion) in the air (sp_purin_hi_hit 459: knockback 1.8, hitlag 0, launch (0, 0); claim sm4sh.damage.sleep)
 #define S4_EFFECT_SLEEP 9
@@ -408,6 +408,24 @@ static void autolink_366(const World *w, const Entity *e, const Entity *atk, con
     l->autolink = l->pull_arm = 1;
     l->pull_tgt[0] = a[0], l->pull_tgt[1] = a[1];
     f32 deg = sm4sh_atan2(wy, wx * dir) * (180.0F / SM4SH_PI);
+    l->angle = deg < 0.0F ? deg + 360.0F : deg;
+}
+
+// The autolink angle 367 (claim sm4sh.hit.autolink-367): the launch points from the victim's HipN in this tick's pose to the box's centre
+// (as autolink_366's) at the plain speed, standing or not: Lucas's neutral air on a standing Fox, nrm_lucas_air 423 (sphere at (50.3, 15.8),
+// hip (57.53, 5.04): 124.0 degrees, the game's 124.3, speed 0.9916 = the plain 0.9919). Ultimate's 366 (claim ult.hit.pull).
+static void autolink_367(const World *w, const Entity *e, const Hitbox *hb, f32 speed, Sm4shDamageLog *l)
+{
+    const s16 bone = sm4sh_joint_bone(sm4sh_char(w, e), 3);
+    Mat43 m[SM_MAX_BONES];
+    const u32 n = bone >= 0 ? sm4sh_pose_world(w, e, m) : 0;
+    if (bone < 0 || (u32)bone >= n) return;   // (no skeleton: the plain angle stands)
+    const Vec3 c = hb->shape == SM_SHAPE_CAPSULE ? v3(0.5F * (hb->pos.x + hb->pos_prev.x), 0.5F * (hb->pos.y + hb->pos_prev.y), 0.0F) : hb->pos;
+    const f32 dx = c.x - m[bone].m[3][0], dy = c.y - m[bone].m[3][1], len = sm_sqrtf(dx * dx + dy * dy);
+    if (len <= 0.0F) return;
+    l->speed[0] = speed * dx / len;
+    l->speed[1] = speed * dy / len;
+    f32 deg = sm4sh_atan2(dy, dx) * (180.0F / SM4SH_PI);
     l->angle = deg < 0.0F ? deg + 360.0F : deg;
 }
 
@@ -853,6 +871,10 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     // toward the box's centre: AUTOLINK_PULL_MUL x (the centre - the victim's HipN) + the attacker's speed (its y at least AUTOLINK_ATK_Y_MIN, its length
     // at most AUTOLINK_ATK_MAX), the knockback's length not read; a pull pointing down is shortened toward AUTOLINK_DOWN_MUL straight down
     if (hb->angle == 366 && !xh && source == SM_HSRC_HIT) autolink_366(w, e, atk, hb, dir, speed, l);
+    // the autolink angle 367 (claim sm4sh.hit.autolink-367): toward the box's centre from the victim's HipN at the plain speed (Ultimate's 366)
+    const Sm4shWeaponDef *awd = sm4sh_is_weapon(atk) ? sm4sh_weapon_def(w, atk) : NULL;
+    const bool cwave = awd && awd->cwave;   // (Cloud's Limit wave's hold box keeps its own draw-in, claim sm4sh.cloud.wave)
+    if (hb->angle == 367 && !xh && source == SM_HSRC_HIT && !cwave) autolink_367(w, e, hb, speed, l);
     l->hitstun_f = kb * cp(w, e, CP_HITSTUN_MUL);
     l->damage = dealt;
     l->attacker = ai;
@@ -871,18 +893,21 @@ static void apply_damage_body(World *w, Entity *e, Entity *atk, const Hitbox *hb
     if (source == SM_HSRC_HIT && dealt <= 0.0F && sm4sh_is_weapon(atk) && sm4sh_weapon_def(w, atk) && sm4sh_weapon_def(w, atk)->art == S4ART_GRENADE) l->hitlag = 0;
     if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_SLIP && dealt <= 0.0F && e->situation == SM_GROUND) l->hitlag = 0;   // (sp_diddy_lw_slip 464: hitlag 0)
     if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_STICK) l->hitlag = 5;   // (the sticking hit stops the victim 5 ticks whatever its damage: sp_rockman_s_far 449)
-    // the paralysis: the hit's stop times common 336 (capped as any stop), or longer by the knockback, kb x 0.433 (Zero Suit Samus's down smash on
-    // Fox at 0 / 50 / 100 / 150 %: 71.56 / 103.43 / 135.31 / 167.19 knockback stop 30 / 44 / 58 / 72; the Paralyzer's fixed 32 stops 24 at any
-    // percent: sp_szerosuit_lw4_stun, vic_szerosuit_lw4_stun50 / 100 / 150, sp_szerosuit_n_stun, vic_szerosuit_n_stun100; claim sm4sh.damage.paralyze)
+    // the paralysis: the box's hitlag multiplier x 0.433 x the knockback + 0.65 x the damage - 5.485, with no cap. Zero Suit Samus's down smash on
+    // Fox at 0 / 50 / 100 / 150 % (multiplier 1, 8.4 dealt, 71.56 / 103.43 / 135.31 / 167.19 knockback) stops 30 / 44 / 58 / 72; the Paralyzer
+    // (multiplier 2, 4.2, a fixed 32) 24 at any percent; Corrin's Dragon Fang Shot (multiplier 1.3) tapped 23 (4.2, 45.83), part charged 28
+    // (6.125, 54.12), full 43 (11.55, 72.92): sp_szerosuit_lw4_stun, vic_szerosuit_lw4_stun50 / 100 / 150, sp_szerosuit_n_stun,
+    // vic_szerosuit_n_stun100, sp_kamui_n_tap, sp_kamui_n_half, sp_kamui_n_hold; claim sm4sh.damage.paralyze. (Before S4-CORRIN3: the larger of
+    // the damage's stop x common 336 (capped at 30) and 0.433 x the knockback, which gave the shot 24 / 27 / 31.)
     if (source == SM_HSRC_HIT && hb->element == S4_EFFECT_PARALYZE && !(hb->flags & SM_HBF_NO_HITLAG)) {
-        const s32 by_kb = (s32)(kb * PARALYZE_PER_KB);
-        // (Pac-Man's Bell, a match item: the knockback's stop less one, without common 336's floor: 58.32 / 100.32 / 142.32 knockback stop 24 / 42 /
-        // 60 (sp_pacman_n_lv11; pac_bell_p50, pac_bell_p100, R10-S4-FIGHTLEFT), where the fighter's rule gives 30 / 43 / 61)
+        // (Pac-Man's Bell, a match item: the knockback's stop less one: 58.32 / 100.32 / 142.32 knockback stop 24 / 42 / 60 (sp_pacman_n_lv11;
+        // pac_bell_p50, pac_bell_p100, R10-S4-FIGHTLEFT))
         if (sm4sh_is_weapon(atk) && sm4sh_cwext(atk)->mitem) {
+            const s32 by_kb = (s32)(kb * PARALYZE_PER_KB);
             l->hitlag = (by_kb > l->hitlag ? by_kb : l->hitlag) - 1;
         } else {
-            l->hitlag = hitlag_frames(w, hb->damage, cp(w, e, CP_PARALYZE_MUL));
-            if (by_kb > l->hitlag) l->hitlag = by_kb;
+            const f32 t = hb->hitlag_mul * PARALYZE_PER_KB * kb + PARALYZE_PER_DAMAGE * dealt + PARALYZE_ADD;
+            l->hitlag = t > 0.0F ? (s32)t : 0;
         }
     }
     const bool sleep = !xh && source == SM_HSRC_HIT && hb->element == S4_EFFECT_SLEEP;
@@ -1294,6 +1319,7 @@ void sm4sh_attack_stop_plain(World *w, Entity *e, s32 frames)
     x->gravity_early = 0;
     x->stop_early = 0;
     x->creep = 0;
+    x->stop_one = 0;
 }
 
 static void resolve_attacker(World *w, Entity *e)
@@ -1372,11 +1398,12 @@ static void resolve_attacker(World *w, Entity *e)
     }
     if (x->status == S4ST_ATTACK_100 && x->motion == S4M_ATTACK100 && !shield) plain = true;
     // (and so does a ground move whose game script loops its boxes: Zelda's jab, whose three hits hold her frame at 10 / 12 / 14 with no
-    // attacker hitlag in the events, jab_zelda_tap1 424 .. 444; claim sm4sh.hit.loop-plain)
+    // attacker hitlag in the events, jab_zelda_tap1 424 .. 444; a special's too: Fire Fox's charge flames on Mario, his frame held at 21 through
+    // each stop, the events' hitlag_attacker 0, mech_oos_upb 422 .. 426; claim sm4sh.hit.loop-plain)
     // A throw's looped boxes on the fighter it holds are not plain: Pac-Man's, Zelda's down throws stop him 7 / 2 ticks a hit with the creep (the
     // events' hitlag_attacker, throw_pacman_d 445, his frame 16.18 in the stop; throw_zelda_d 458), Kirby's and Meta Knight's last box 5
     // (throw_kirby_d 470); their looped ones with no hitlag (argument 37) stop no one (claim sm4sh.grab.throw-hit-stop)
-    if (e->situation == SM_GROUND && !shield && !plain && x->status < sm4sh_char(w, e)->msc_first && !sm4sh_throwing(x->status)) {
+    if (e->situation == SM_GROUND && !shield && !plain && !sm4sh_throwing(x->status)) {
         const Sm4shMotionDef *md = sm4sh_motion_def(w, e, x->motion);
         plain = md && script_loops(w, md->game);
     }
@@ -1418,6 +1445,11 @@ static void resolve_attacker(World *w, Entity *e)
         // the motion creeps through a hit's stop, not a shield's (the probe: Mario's jab on a shield
         // holds frame 1)
         x->creep = !shield && !plain && !art_box && !muted;
+        x->stop_plain = plain || art_box;   // (the game counts these on its victim stop, the probe's hitlag_victim: the shield holds, sm4sh_game.c)
+        // (a creeping stop of one frame holds the motion the next tick too, crept by a quarter step, and the motion goes on from there: the
+        // Limit Cross Slash's third strike, hitlag 1 at 562 and 569, frames 2.667 -> 3 -> 4.333 and 11 -> 11.333 -> 12.667 (meter_cloud_limit_s);
+        // the only one-frame stops in the recordings; claim sm4sh.hit.stop-one)
+        x->stop_one = (u8)(x->creep && best == 1);
     }
     if (best > 0 && !shield && fighter_hit) { sm4sh_msc_s4m_roll_hit(w, e); sm4sh_msc_s4y_roll_hit(w, e); }   // (Yoshi's Egg Roll slows by it, sm4sh_msc_sys_s4y.c; Rollout's full-charge roll bounces off what it hit: sm4sh_msc_sys_s4m.c)
     // The rapid jab past fighter_param 88 ("connects before pushback": 5 for every rapid jabber) contacts in its status (Attack100Start's,
@@ -2402,6 +2434,13 @@ void sm4sh_hit_late(World *w, Entity *e)
 // that way, times the hitbox's SDI multiplier; on the ground only sideways.
 static f32 damage_rate(World *w, Entity *e, s32 motion);
 
+bool sm4sh_stop_plain(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (x->stop_victim > 0) return true;
+    return x->stop_attack > 0 && (x->stop_plain || (sm4sh_msc_approx(w, e) && sm4sh_msc_s4l_plain_stop(w, e)) || sm4sh_msc_mii_plain_stop(w, e));
+}
+
 bool sm4sh_hitstop_tick(World *w, Entity *e)
 {
     Sm4shExt *x = sm4sh_ext(e);
@@ -2449,8 +2488,9 @@ bool sm4sh_hitstop_tick(World *w, Entity *e)
     if (x->stop_attack > 0) {
         x->stop_attack--;
         if (x->stop_attack > 0) stopped = true;
+        else if (x->stop_one) stopped = true;   // (held this tick, its creep kept: no resume; claim sm4sh.hit.stop-one)
         else if (x->creep) x->resume = 1;
-    }
+    } else x->stop_one = 0;
     x->stopped = stopped;
     return stopped;
 }
@@ -2487,7 +2527,7 @@ void sm4sh_creep_move(World *w, Entity *e)
     else if (!x->creep && x->stop_attack > 0 && x->stop_victim <= 0 && e->situation == SM_AIR && sm4sh_msc_s4v_fighter(w, e) &&
              (x->status == S4ST_JUMP || x->status == sm4sh_char(w, e)->msc_first + 10))
         x->air_frames++;
-    if (!x->creep || x->stop_attack <= 0 || x->stop_victim > 0 || x->motion < 0) return;
+    if (!x->creep || (x->stop_attack <= 0 && !x->stop_one) || x->stop_victim > 0 || x->motion < 0) return;
     // (a plain-stop special's script never asks for the creep: Marth's Dolphin Slash holds its frame and place
     // through the stop; claim sm4sh.msc.plain-stop)
     if ((sm4sh_msc_approx(w, e) && sm4sh_msc_s4l_plain_stop(w, e)) || sm4sh_msc_mii_plain_stop(w, e)) return;

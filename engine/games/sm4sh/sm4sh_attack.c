@@ -821,10 +821,19 @@ static bool more_enter(World *w, Entity *e, s32 status)
         sm4sh_change_motion(w, e, x->pad.stick[0] * (f32)e->posture.facing >= 0.0F ? S4M_PASSIVE_STAND_F : S4M_PASSIVE_STAND_B, 0.0F, 1.0F);
         e->hit.body.state = SM_HURT_INTANGIBLE;
         return true;
-    case S4ST_ESCAPE_AIR:
-        sm4sh_change_kinetic(w, e, S4KT_MOTION_FALL);
+    case S4ST_ESCAPE_AIR: {
+        // the air dodge out of Mewtwo's, Ness's or Lucas's air jump keeps its rise as their aerial does: kinetic 0x50 with the jump as the second
+        // motion (jump_aerial_ness_dodge 352 ..: 0x50, energy 2 0.221 then the jump's frame 8 on energy 0, as jump_aerial_ness_nair; claim
+        // sm4sh.jump.aerial-inherit)
+        const bool inherit = sm4sh_jump_aerial_motion(w, e) && (x->motion == S4M_JUMP_AERIAL_F || x->motion == S4M_JUMP_AERIAL_B) &&
+                             !sm4sh_work_flag(w, e, 0x2000004Eu);
+        const s32 jm = x->motion;
+        const f32 jf = x->frame;
+        sm4sh_change_kinetic(w, e, inherit ? 0x50 : S4KT_MOTION_FALL);
         sm4sh_change_motion(w, e, S4M_ESCAPE_AIR, 0.0F, 1.0F);
+        if (inherit) x->motion2_kind = (s16)(jm + 1), x->motion2_frame = jf;
         return true;
+    }
     case S4ST_APPEAL: {
         // ref: msc script_688 (the common Appeal init) calls the code hook sys21(0x81): Kirby's taunt discards the copied ability (SSBWiki, Inhale): the
         // copy flag 0x2000009A goes off, which Kirby's SpecialN pre (script_2351) reads (claim sm4sh.kirby.copy-discard).
@@ -927,6 +936,10 @@ static bool more_main(World *w, Entity *e)
                 sm4sh_sflag_set(x, S4_SF_DIVE, true);
         }
         if (x->motion_ended) request(e, S4ST_FALL);
+        // ref: msc script_318's last branch, script_314 -> script_50: the air group by the transition terms, which CancelModule opens at the motion's cancel frame (vl 2): the aerial
+        // jump, another aerial, the air dodge and the specials from there on. Without it the aerial ran to its motion's end first (Cloud's forward air: cancel 54 of 80, the jump came
+        // 26 frames late or, off the stage, never: the players' PT1231 note). pt1231_cloud_fair_jump 382 / _378 378 / _377 378: the game's JumpAerial; claim sm4sh.air.attack-air-cancel
+        else if (cancel_main(w, e) && sm4sh_group_air(w, e)) return true;
         // ref: msc script_359 (Mewtwo's, Ness's, Lucas's AttackAir main): the second motion (the air jump's) at its end -> kinetic 0x13, its last
         // speed carried into gravity (jump_aerial_lucas_nair 402: -0.413, then -0.503 ..; claim sm4sh.jump.aerial-inherit)
         else if (x->kinetic_type == 0x50 && sm4sh_motion2_ended(w, e)) {
@@ -963,6 +976,12 @@ static bool more_main(World *w, Entity *e)
             return true;
         }
         if (x->motion_ended) request(e, S4ST_FALL);
+        // ref: msc script_387 (Mewtwo's, Ness's, Lucas's EscapeAir main, ness script_2273): the jump's second motion at its end -> kinetic 0x13, as
+        // their aerial's (the dodge's game script turns it to 0 first unless the dodge began late in the jump: sm4sh_acmd_kinetic)
+        else if (x->kinetic_type == 0x50 && sm4sh_motion2_ended(w, e)) {
+            x->motion2_kind = 0;
+            sm4sh_change_kinetic(w, e, S4KT_MOTION_FALL);
+        }
         return true;
     default:
         return false;

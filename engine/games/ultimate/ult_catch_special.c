@@ -767,7 +767,8 @@ void ult_special_catch_tick(World *w, Entity *e)
             e->posture.facing = dir > 0.0F ? -1 : 1;
         }
     }
-    if ((x->status == 200 || x->status == 201 || x->status == 203) && x->catch_clatter > 0.0F) x->catch_clatter -= 1.0F;
+    ult_kamui_pierce_tick(w, e);
+    if ((x->status == 200 || x->status == 201 || x->status == 203 || x->status == 342) && x->catch_clatter > 0.0F) x->catch_clatter -= 1.0F;   // (342 KAMUI_PIERCE's clatter: claim ult.kamui.pierce)
     if (x->status == 201) {   // the buried fighter's struggle: se_common_pitin_move with each SYS_MERIKOMI_SMOKE (ult_vfx.c; claim ult.vfx.bury)
         f32 sz, sz2;
         if (ult_bury_smoke_due(x->catch_clatter, &sz, &sz2) && sz > 0.0F) {

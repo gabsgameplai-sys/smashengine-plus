@@ -615,6 +615,11 @@ static u32 script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 
         else x->frame_speed_next = v;
         return SM_SOP_NEXT;
     }
+    // unk_67E8E687(): Cloud's Limit specials (only theirs) end the Limit's aura with it (sm4sh_meters.c; claim sm4sh.cloud.limit-aura-end)
+    if (op == SM4SH_SOP_OTHER && opcode == 0x67E8E687u && th == &e->scripts[0]) {
+        sm4sh_meters_limit_end(w, e);
+        return SM_SOP_NEXT;
+    }
     // Model_Changer(changer, state) / Item_Visibility(state): the prop meshes and the held item the picture shows (models.c; claim sm4sh.model.changer);
     // Article_Visibility(article, state): a prop article hidden or shown again (claim sm4sh.model.article-visibility)
     if (vis_command(x, op, opcode, args, nargs)) return SM_SOP_NEXT;
@@ -953,6 +958,15 @@ void sm4sh_smash_flag(World *w, Entity *e)
     script_step(w, e, &e->scripts[0], rate, x->frame);
 }
 
+// A motion whose game script opens on Set_Frame_Duration (its first command, at frame 0): Cloud's Limit Cross Slash strikes run such a
+// script a frame behind (sm4sh_msc_sys.c msc_motion_ex; claim sm4sh.cloud.limit-strike-lag).
+bool sm4sh_motion_opens_on_duration(const World *w, const Entity *e, s32 kind)
+{
+    const Sm4shMotionDef *m = sm4sh_motion_def(w, e, sm4sh_meter_motion(w, e, kind));   // (the motion the change will play: Cloud's Limit forms)
+    const Script *s = m && m->game ? world_script(w, m->game) : NULL;
+    return s && s->nwords >= 3 && SM_SCRIPT_OP(s->words[0]) == SOP_GAME && s->words[1] == SM4SH_SOP_MOTION && s->words[2] == 0x7172A764u;
+}
+
 // A smash's charge's motion (claim sm4sh.smash.hold-motion), -1 for another status.
 s32 sm4sh_smash_hold_motion(s32 status)
 {
@@ -1167,10 +1181,12 @@ static void act(World *w, Entity *e)
     sm4sh_tread_tick(e);   // (the wait before the next footstool, sm4sh_tread.c)
     sm4sh_wall_tick(w, e);   // (the wall jump's and the cling's waits, sm4sh_wall.c)
     sm4sh_reverse_tick(w, e);   // (a cape's turn: sm4sh_damage.c)
-    // (the shield grows back through the fighter's own hitlag too: Fox's up smash out of shield hitting Mario, mech_oos_usmash 408 .. 418,
-    // +0.08 every tick of the stop; claim sm4sh.guard.health)
+    // (the shield grows back through the fighter's own hitlag as an attacker: Fox's up smash out of shield hitting Mario, mech_oos_usmash
+    // 408 .. 418, +0.08 every tick of the stop; it holds through a victim's stop and through an attacker's plain stop, which the game counts
+    // on the same victim counter (the probe's hitlag_victim): Fire Fox's flames hitting Mario, mech_oos_upb 423 .. 426, mech_just_off_*;
+    // claim sm4sh.guard.health)
     const bool stop = sm4sh_hitstop_tick(w, e);
-    if (stop) sm4sh_shield_recover(w, e);
+    if (stop && !sm4sh_stop_plain(w, e)) sm4sh_shield_recover(w, e);
     if (stop) {
         sm4sh_attack_stop_tick(w, e);
         sm4sh_hold_cut(w, e);

@@ -106,6 +106,11 @@ static Diamond air_body(World *w, Entity *e)
     const Sm4shChar *c = sm4sh_char(w, e);
     Diamond d = kBody;
     if (!c->njostle) return d;
+    // The entrance keeps the fixed shape: its pose carries the model on the clip's root motion, not the body (Captain Falcon's Blue
+    // Falcon ride starts 115-137 units to the side), so measured from the pose an entrance over no floor (another game's start point,
+    // Melee's Poke Floats) put a side point in a wall far off, and the wall push threw the body past the blast zone (tools/spawn_sweep.py).
+    // The game's own entrances start on a floor, where the grounded shape (ground_body) is used.
+    if (sm4sh_cext(e)->status == S4ST_ENTRY) return d;
     Mat43 m[SM_MAX_BONES];
     u32 nb = sm4sh_pose_world_raw(w, e, m);   // (the jostle box is environment-side: unstretched, the wide rule leaves the ECB alone)
     f32 top = 0.0F, lo = -2.0F, hi = 2.0F;

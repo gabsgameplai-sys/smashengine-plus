@@ -23,6 +23,10 @@
 // same; only its first tick is shorter (100-600 ms of module loading and set-up). The fighter by its kind name (kUltKindNames); one
 // ULT_LUA leaves to its hand port loads nothing; its other forms (ult_bodies' FORM bodies) are loaded with it. Not thread-safe: the thread that runs the sim, between ticks.
 void ult_lua_prewarm(const char *fighter);
+// The fighter's weapons' agents (ult_article_fighter_agents) loaded now too, so a weapon's first appearance in the match (or in a
+// rollback's resimulation) doesn't load one in its tick: 10-13 ms each on a fast machine (research/perf/rollback_pacing.md); its other
+// forms' weapons too (Mythra's with Pyra's).
+void ult_lua_prewarm_weapons(const char *fighter);
 // The agent's module is loaded and set up now (tests: the cache keeps at most ULT_LUA_KEEP agents, unloading the least recently used).
 bool ult_lua_loaded(const char *agent);
 int ult_lua_agents(void);   // agents loaded now

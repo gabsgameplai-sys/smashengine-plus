@@ -1,0 +1,15 @@
+# packun: Long-Stem Strike charged on the ground with the stick held forward (the tilt), then held back (PT1231b: "going inside the
+# ground"). Down B at 340 with B held, the stick forward (left, her facing) from 343 to the release at 420; down B again at 560 with the
+# stick back (right) from 563 to 640. Final Destination, items off, an idle Fox 72 units away.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_lw_tilt.txt out.jsonl --ticks 760
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 B 0 -1
+343 0 B -1 0
+420 0 - 0 0
+560 0 B 0 -1
+563 0 B 1 0
+640 0 - 0 0

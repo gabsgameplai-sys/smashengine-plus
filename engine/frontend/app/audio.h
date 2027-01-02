@@ -168,6 +168,9 @@ void app_audio_set_event_log(AppAudio *a, AppAudioEventLog fn, void *user);
 typedef void (*AppAudioCapture)(void *user, u8 game, u32 cause, const f32 *frames, u32 n, u64 at);
 void app_audio_set_capture(AppAudio *a, AppAudioCapture fn, void *user);
 u64 app_audio_mix_frames(const AppAudio *a);
+// The games' voices now (not the frontend's own, not on the music bus): those heard (`audible`, a held one still fading out counted) and
+// those the match's pause holds (`held`). Dev checks ($SM_PAUSE_PROBE).
+void app_audio_game_voices(const AppAudio *a, u32 *audible, u32 *held);
 // The same capture with the voice's start order (AuVoice.order), which tells a voice that began before its sound event from one the event
 // started (an adapter may hand a playing voice to a reused instance), its start delay (frames: the shape's) and whether a blob's envelope
 // shapes it. Both captures may be set at once.

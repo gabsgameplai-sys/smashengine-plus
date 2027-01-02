@@ -79,6 +79,7 @@ static void emit_fx(UltVm *vm, u32 op, u32 flags, u64 eff, u64 joint, const f32 
     for (int k = 0; k < 3; k++) a[5 + k] = fbits(off ? off[k] : 0.0F), a[8 + k] = fbits(rot ? rot[k] : 0.0F);
     a[11] = fbits(scale);
     sim_emit(W(vm), e, ULT_EV_FX, a, UFX_NARGS);
+    if (op == UFX_REQ) CX(vm)->last_fxh = fx_handle_of(eff);   // (n_w_set_int: a handle kept in instance work)
 }
 
 // ref: EffectModule::req_follow(boma, Hash40 effect, Hash40 joint, const Vector3f& pos, const Vector3f& rot, f32 size, bool, u32, i32, i32, i32, i32, bool, bool) -> u32:

@@ -1,0 +1,3 @@
+# The KO sweep's accepted findings (tools/ko_sweep.py, docs/FUZZ.md "The KO sweep"): CHECK GAME:STAGE GAME:FIGHTER KIND  why
+# (* matches anything). noko and kind are coverage (a hit that missed, a top KO its game blasted) and never fail; list here only the
+# stock, revival or star-place findings understood and left.

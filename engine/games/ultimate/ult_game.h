@@ -35,6 +35,8 @@ int ult_open(const char *arc, const char *cache, const char *labels, char *err, 
 // The opened data's identity for the import cache (sm_cache.h): data.arc's fingerprint, 0 without an
 // archive (extraction cache only: nothing is keyed by it) or before ult_open.
 u64 ult_source(void);
+// The kept ultx (ult_fs_idle) stopped after idle_s seconds without a request. Any thread, cheap: the app calls it once a second.
+void ult_idle(u32 idle_s);
 // Where the extracted ACMD lives (`ultx acmd` output, which the game library runs on import, or
 // tools/ultimate_acmd_extract.py's; default <cache root>/ultimate/acmd).
 void ult_set_acmd_dir(const char *dir);
@@ -207,6 +209,9 @@ typedef struct UltChar {
     struct UltCommonFx *sfx;
     // fighter_param fire_hit_size (a hash: s or l): l picks the fire hits' _l common kinds (fire_hit_s_l ..; claim ult.vfx.elem-hit-common). Presentation only
     bool fire_hit_l;
+    // fighter_param trail_special_lw_rebound_ground / _air (hash40s: rebound; capture_jump, damage_air_1 or _2): the second-layer motion of TRAIL_REBOUND, the slide back of a fighter
+    // whose hit Sora's Counterattack took (get_param_int64; claim ult.trail.counter). param_table keeps numbers only
+    u64 trail_rebound_motion[2];
     // effect.prc's colour lists by player colour (claim ult.vfx.effect-team-colour: flyroll_smoke_effect_color, flyroll_aura_effect_color, dead_effect_color ...,
     // nine { r, g, b } each): what FighterUtil::get_effect_team_color(kind, name) answers. Presentation only (the status code hands them to set_rgb)
     u32 nteamcol;
@@ -575,8 +580,10 @@ typedef struct UltExt {
     u8 part_slot;             // Min Min (tantan): 1 + the part id (MPS_UPPER_BODY_L / _R) the partial was added on, 0 for the others (one slot: claim ult.tantan.arm-partial)
     u8 vis_off;               // VisibilityModule::set_whole(false): the whole model hidden until set_whole(true) (claim ult.model.visibility-whole); read by the presentation
     u8 mouth_held;            // caught by Yoshi's grab: in his mouth, not drawn while held and thrown (ult_body_unseen; claim ult.yoshi.grab-hidden); read by the presentation
+    u16 vis_late;             // bit k: visibility set k was picked (VisibilityModule::set_int64) after every set that shares a node with it, so its state of the shared nodes stands (Corrin's dragon / weapon sets, claim ult.kamui.dragon-reset-over); read by the presentation
     u64 motion2;             // MotionModule::add_motion_2nd's motion kind (the walk's blend with the run: motion_kind_2nd), 0 none; cleared by a motion change
     f32 rot[3];               // PostureModule::rot (degrees about the model's x, y, z; Steve's glide), 0 none
+    f32 m2_rate;              // the second layer's rate as a share of the main's (add_motion_2nd's rate / the main's at the call: TRAIL_REBOUND's rebound 0.56); < 0 the main's step (the fall's lean)
     // work variables (WorkModule): status-scoped floats/ints/flags, instance values
     f32 sf[ULT_WK_SFLT];      // status floats 0x01000000 | n (the hand ports use the first 16)
     s32 si[ULT_WK_SINT];      // status ints 0x11000000 | n
@@ -797,6 +804,7 @@ typedef struct UltExt {
     s16 pk_material[7];       // FIGHTER_PICKEL_INSTANCE_WORK_ID_INT_MATERIAL_NUM_* (0x100000BD + kind)
     u8 pk_inited;             // the match's starting materials and tools given
     u8 pk_ov;                 // the mining / building overlay on the movement statuses (PK_OV_*)
+    u8 pk_n3_jump;            // the aerial jump is the block family's (N3_JUMP_AERIAL: taken from N3_FALL's own checks or while building), not the common JUMP_AERIAL
     u8 pk_table[5];           // the mining tables' progress (0x100000D9..DD): grade_1, wood, stone, iron, common
     u8 pk_dig_table, pk_dig_tool;   // the current dig's table (PT_*) and tool (CRAFT_WEAPON_KIND)
     s8 pk_held;               // INT_HAVE_CRAFT_WEAPON_KIND (0x100000CF): the tool in hand, -1 none
@@ -829,6 +837,7 @@ typedef struct UltExt {
     u8 pk_atk;                // the attack overlay's swing (PK_ATK_*: IW_FLAG_ATTACK_HI3 / _ATTACK_AIR_HI)
     u8 pk_back;               // the overlay's walk goes backwards (the N1 / ATTACK / LW WALK_BACK statuses)
     u8 pk_follow;             // the overlay's swing follows through (the special let go: follow_through_frame)
+    s16 pk_head_angle;        // Steve's head bowed while he mines, in 1/256 degree (ult_pickel_head_update; in the padding before pk_glide_v)
     f32 pk_glide_v[2];        // the elytra's speed (along the facing, up) from HI_WAIT into GLIDING (the stop energy's)
     f32 pk_turn_time;         // STATUS_SPECIAL_HI_FLOAT_TURN_TIME: the glide's turn (0..1), < 0 none
     s16 pk_turn_frame;        // STATUS_SPECIAL_HI_INT_TURN_FRAME: frames a turn may still start in

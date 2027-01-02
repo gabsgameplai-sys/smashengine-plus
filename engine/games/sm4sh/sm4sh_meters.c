@@ -147,11 +147,11 @@ void sm4sh_meters_damage(World *w, Entity *vic, Entity *atk, f32 taken)
 // both 0 on 562, the Wait's first tick). Claim sm4sh.meter.cloud-limit.
 #define S4ST_SPECIAL_FIRST 0x152
 #define CLOUD_CHARGE_END_STATUS 0x15D
-// The aura's end (claim sm4sh.cloud.limit-aura-end): its slots end 14 ticks after the fade's start; the game's all end 33 ticks after the Limit
-// Blade Beam's start, on the ground and in the air (meter_cloud_limit_n 513, meter_cloud_limit_n_air 509), so it fades from the special's motion
-// frame 19 (a frame that holds in a hit's stop). The rule is fitted, not read: the Limit Climhazzard's end (629, its motion frame 36) comes 17 ticks
-// after this rule's; the Limit Cross Slash's own Terminate_Graphic_Effect (frame 8) and Finishing Touch's end come before it
-#define CLOUD_AURA_FADE_FRAME 19.0F
+// The aura's end (claim sm4sh.cloud.limit-aura-end): its slots end 14 ticks after the fade's start. Each Limit special ends it: the Limit Blade Beam's
+// and Climhazzard's game scripts by unk_67E8E687() (their frames 17 and 34; the game's slots end 16 ticks later: meter_cloud_limit_n 513,
+// meter_cloud_limit_n_air 509, meter_cloud_limit_hi 629), so the fade starts at the command's motion frame + 2; the Limit Cross Slash's and Finishing
+// Touch's effect scripts by Terminate_Graphic_Effect of the aura (frames 8 and 14) before theirs
+#define CLOUD_AURA_FADE_AFTER 2.0F
 #define CLOUD_GAUGE_INT 0x10000083u   // instance int: the Limit gauge effect's handle (his init names it with float 0x2F, sys 0x21 selector 0x32)
 // Limit Charge's loop: 0.25 a frame, 400 frames from an empty gauge (claim sm4sh.meter.cloud-limit's research run: 590 .. 956), so the
 // approximate watchdog's 300-frame cap is not its end
@@ -258,9 +258,9 @@ s32 sm4sh_meters_tick(World *w, Entity *e)
         if (x->meter >= METER_MAX) return CLOUD_CHARGE_END_STATUS;
     }
     else if (limit && x->status >= S4ST_SPECIAL_FIRST && x->status != CLOUD_CHARGE_END_STATUS) {
-        if (!x->limit_used) x->limit_used = 1;
-        // the aura fades from the Limit special's motion frame CLOUD_AURA_FADE_FRAME, the Limit still up (claim sm4sh.cloud.limit-aura-end)
-        if (x->limit_used == 1 && x->frame >= CLOUD_AURA_FADE_FRAME) {
+        if (!x->limit_used) x->limit_used = 1, x->limit_fade_frame = 0.0F;
+        // the aura fades CLOUD_AURA_FADE_AFTER frames after the Limit special's unk_67E8E687, the Limit still up (claim sm4sh.cloud.limit-aura-end)
+        if (x->limit_used == 1 && x->limit_fade_frame > 0.0F && x->frame >= x->limit_fade_frame) {
             x->limit_used = 2;
             cloud_limit_fx(w, e, false);
         }
@@ -322,6 +322,15 @@ f32 sm4sh_meters_fp(const World *w, const Entity *e, u32 field)
     for (u32 r = 0; r < sizeof kCloudBuffField && (s32)r < c->vl[CLOUD_BUFF_GROUP].count; r++)
         if (kCloudBuffField[r] == field) return sm4sh_vl(w, e, c, CLOUD_BUFF_GROUP, r * per + 2);
     return 1.0F;
+}
+
+// Cloud's Limit specials' unk_67E8E687() (only in their game scripts: the Limit Blade Beam's at frame 17, the Limit Climhazzard's at 34,
+// Finishing Touch's at 26, the Limit Cross Slash's third strike's): the aura fades two frames on (claim sm4sh.cloud.limit-aura-end)
+void sm4sh_meters_limit_end(World *w, Entity *e)
+{
+    Sm4shExt *x = sm4sh_ext(e);
+    if (meter_kind(w, e) != MT_CLOUD || x->limit_used != 1 || x->limit_fade_frame > 0.0F) return;
+    x->limit_fade_frame = x->frame + CLOUD_AURA_FADE_AFTER;
 }
 
 // Cloud's Limit forms: while the Limit is up, a special's motion is the one after it in his motion table (SpecialN 0x211 -> 0x212, the

@@ -76,9 +76,10 @@ static void rb_sizes(Entity *e)   // (the Charge Shot's box grows with its scale
 static void rb_status(World *w, Entity *e)
 {
     ult_article_motion(w, e, e->art.kind == ULT_WK_ROCKMAN_CHARGESHOT ? "rockman_chargeshot" : kRbAgent, 0x0cdfb37cfbULL);
-    if (e->art.kind != ULT_WK_ROCKMAN_CHARGESHOT) return;
     rb_sizes(e);
-    ult_art(e)->motion = ult_hash40("regular");   // (its motion, for its effect script effect_regular: the shot's ball on its top node; the box is the game script's, already running)
+    // its motion, for its effect script effect_regular (the shot's ball on its top node) and its sound script sound_regular (the Rock Buster's shot sound: PT1231b,
+    // claim ult.rockman.buster-sound; the game's trace has the motion "regular" for both weapons); the box is the game script's, already running
+    ult_art(e)->motion = ult_hash40("regular");
 }
 
 static void rb_act(World *w, Entity *e)
@@ -184,7 +185,14 @@ static void rba_collide(World *w, Entity *e)
 void ult_rb_arm_notify(World *w, Entity *owner, u32 arm, u32 form, u32 frames)
 {
     (void)frames;
-    if (arm != 0 || owner->kind != SM_KIND_FIGHTER || strcmp(ult_char(w, owner)->base.name, "rockman")) return;
+    if (owner->kind != SM_KIND_FIGHTER || strcmp(ult_char(w, owner)->base.name, "rockman")) return;
+    if (form == 3 && arm <= 1) {
+        // the heat vents: each arm's notify asks ROCKMAN_RADIATION (the steam) following that arm's joint, the left one turned 180 degrees about x (the fxsweep log:
+        // req_follow on arml (180, 0, 0) and armr (0, 0, 0) on the up and down smashes' WASTEHEAT frame, 1281 / 1423; PT1231b, claim ult.rockman.wasteheat-steam)
+        static const f32 z3[3] = { 0.0F, 0.0F, 0.0F }, r180[3] = { 180.0F, 0.0F, 0.0F };
+        ult_fxreq_emit(w, owner, UFX_REQ, UFX_F_FOLLOW, ult_hash40("rockman_radiation"), ult_hash40(arm == 0 ? "arml" : "armr"), z3, arm == 0 ? r180 : z3, 1.0F);
+    }
+    if (arm != 0) return;
     UltExt *ox = ult_ext(owner);
     bool buster = false;
     (void)ult_wk_get_flag(ox, RB_FORM_FLAG, &buster);

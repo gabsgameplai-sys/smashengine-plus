@@ -69,6 +69,10 @@ s32 hud_players(const FSession *s, HudPlayer *out, s32 max);
 
 // The 3D panels of the players' own games' HUDs (main.c, after the countdown sign, before the 2D HUD).
 void hudgame_present(const FSession *s, s32 x, s32 y, s32 w, s32 h);
+// The backends of the match's fighters' games built now (LOADING: main.c match_ready), not at the match's first drawn frame: Ultimate's
+// reads its layouts and textures from the game's files, 5.3 s on the Windows PC's first match, a frame that stalled every peer of a
+// room right after the barrier (research/perf/rollback_pacing.md NET-SOAK). Presentation only.
+void hudgame_prepare(const FSession *s);
 // hudgame_present faded to `opacity` (0..1: 0 draws nothing), as the HUD comes back after the pause camera (main.c). The
 // games' present() read it from hudgame_opacity() (1 outside this call) into their draws' alpha.
 void hudgame_present_faded(const FSession *s, s32 x, s32 y, s32 w, s32 h, f32 opacity);

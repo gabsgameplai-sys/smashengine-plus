@@ -35,7 +35,9 @@ static void q_spawn(void *u, FxInst *fi)
     u32 age = 0;
     if (v->clock_set && v->clock > fi->tick) {
         u64 d = v->clock - fi->tick;
-        age = d > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : (u32)d;
+        d = d > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : d;
+        for (u64 t = fi->tick, n = d; t < fi->tick + n; t++) d -= vfx_held(v, t);   // (the paused ticks shown since: no frames missed there)
+        age = (u32)d;
     }
     // An effect a mixed match's entrance pre-roll started (sm_sim.c sim_countdown_enable: World ticks run before the match's
     // first shown one, World.countdown_at) is that much along when the match is first shown: the pipe has risen as far as the
@@ -101,6 +103,14 @@ void vfx_event(Vfx *v, const SimEvent *ev) { fx_event(&v->q, ev); }
 void vfx_step_end(Vfx *v, u64 tick) { fx_step_end(&v->q, tick); }
 void vfx_loaded(Vfx *v, u64 next_tick) { fx_rollback(&v->q, next_tick); }
 
+void vfx_hold(Vfx *v, u64 tick, bool held)
+{
+    v->hold_tick[tick % VFX_HOLD_RING] = tick;
+    v->hold_on[tick % VFX_HOLD_RING] = held;
+}
+
+bool vfx_held(const Vfx *v, u64 tick) { return v->hold_tick[tick % VFX_HOLD_RING] == tick && v->hold_on[tick % VFX_HOLD_RING]; }
+
 void vfx_frame(Vfx *v, u64 display_tick, u64 final_tick, const World *w)
 {
     fx_finalize(&v->q, final_tick);
@@ -115,6 +125,10 @@ void vfx_frame(Vfx *v, u64 display_tick, u64 final_tick, const World *w)
     // A clock behind the display (a rewind, a new session) resets to it without stepping back.
     v->clock = display_tick;
     for (u32 i = 0; i < n; i++) {
+        if (display_tick >= n && vfx_held(v, display_tick - n + i)) {   // (the session's tick display_tick - n + i: the match paused there)
+            v->held++;
+            continue;
+        }
         for (s32 g = 0; g < SM_GAME_COUNT; g++)
             if (v->game[g].self && v->game[g].step) v->game[g].step(v->game[g].self, w);
         v->steps++;

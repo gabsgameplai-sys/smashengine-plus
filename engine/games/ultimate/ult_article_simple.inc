@@ -24,6 +24,15 @@
 //   in that record, in the status of the motion's number (1: FLY_S, motion special_hi1, life_s 24; 2: FLY_M, special_hi2, life_m 33, falling speed_y_m 1.2 braked to 0 over the
 //   last start_deccel_life_m 10 frames; 3: FLY_L, special_hi3, life_l 52); gone at 0. Its boxes ride a joint that turns about the tornado's axis: read off the trace as
 //   about (4, 4, 0) from its place, 4 forward and 3 across (a table by the motion's frame, which loops at 16: sp_brave_r6_woosh 397 .. 413); both script boxes stand there.
+// Piranha Plant's Poison Breath cloud (packun_poisonbreath START / SHOOT, claim ult.packun.poison-breath; PT1231b): game_specialsshoot / game_specialairsshoot make it at frame 10. Its
+//   charge ratio is the plant's INSTANCE_WORK_ID_INT_SPECIAL_S_COUNT over param_special_s charge_max_frame (75); it stands at the plant's `head` joint plus (lerp(no_charge_breath_offset_x
+//   18.5, max_charge_offset_x 23) forward, breath_offset_y -1 up) and lives lerp(no_charge_life 85, max_charge_life 125) frames (the weapon's C++: the place and life of sp_packun_s_breath
+//   400 and 778 to the thousandth). lua2cpp_packun packun_poisonbreath START (main +0x3c260: motion start, or start_max at a full charge, Attack.set_lerp_ratio(charge); the loop grows
+//   the scale from start_scale_mul (0.3) to 1 + (charge_max_scale_mul - 1) x charge over to_normal_scale_frame (25) and then changes to SHOOT: the record 24 after its birth); SHOOT (main
+//   +0x3c990: motion shoot / shoot_max; the NORMAL energy at speed_x (0.2) forward, the life counts down and the cloud goes at 0; over the last to_small_scale_start_frame (25) frames the
+//   scale shrinks to last_scale (0.35); at life 5 (param 0x20b120d4df) it ends its gas effect). game_start (frame 3) / game_shoot: boxes 0 / 2 (size 5 / 10, 1.2 / 0.6 lerped to 2.8 / 1.6,
+//   angle 361, no knockback, rehit 4); the _max scripts' boxes 0 / 1 are the far ends at rehit 7. The cloud's look is the effect packun_poison_gas on its top, sized as the cloud
+//   (ult_vfx.c kWeaponBirth); its model has no mesh.
 
 #define R6_STICK 1
 #define R6_BREATH_MOVE(a) ((a)->pkw[3])  // BREATH_STATUS_WORK_INT_MOVE_FRAME
@@ -32,15 +41,20 @@
 #define R6_LIMIT(a) ((a)->pkf[1])        // the Air Shooter's limit speed
 #define R6_BRAKE(a) ((a)->pkf[4])        // the tornado M's brake
 #define R6_MEND(a) ((a)->pkf[5])         // the pad's motion's length (bounce, bounce_air: then wait / fall)
+#define PB_OFFX(a) ((a)->pkf[3])         // the poison breath's place forward of the plant's head
+#define PB_SCALE(a) ((a)->pkf[6])        // the poison breath's model scale (its gas effect's size)
+#define PB_FULL(a) ((a)->pkf[7])         // the poison breath's scale at the end of START (WORK_FLOAT_SCALE)
 enum { R6_PAD_START = 0, R6_PAD_WAIT = 1, R6_PAD_FALL = 2, R6_PAD_BOUND = 3 };
 
 static bool r6_kind(s32 kind)
 {
-    return kind == ULT_WK_ROCKMAN_AIRSHOOTER || kind == ULT_WK_ROCKMAN_HARDKNUCKLE || kind == ULT_WK_GAMEWATCH_BREATH || kind == ULT_WK_BRAVE_TORNADO || kind == ULT_WK_BUDDY_PAD || kind == ULT_WK_INKLING_SPLASH;
+    return kind == ULT_WK_ROCKMAN_AIRSHOOTER || kind == ULT_WK_ROCKMAN_HARDKNUCKLE || kind == ULT_WK_GAMEWATCH_BREATH || kind == ULT_WK_BRAVE_TORNADO || kind == ULT_WK_BUDDY_PAD || kind == ULT_WK_INKLING_SPLASH ||
+           kind == ULT_WK_PACKUN_POISONBREATH;
 }
 // the probe lists these from 1000 (presentation ids, which tracediff drops): they take the props' counter and leave the weapons' ordinal alone (Woosh's tornado is an ordinal weapon)
 // (Inkling's splash is an ordinal weapon too: 20 after the squid's 19 at 772 and 21 at the landing, 853, of sp_inkling_ground; R7, now that the squid is made)
-static bool r6_cosmetic(s32 kind) { return r6_kind(kind) && kind != ULT_WK_BRAVE_TORNADO && kind != ULT_WK_INKLING_SPLASH; }
+// (Piranha Plant's poison breath too: ids 0 and 1, the spike ball after it 2, sp_packun_s_breath 813)
+static bool r6_cosmetic(s32 kind) { return r6_kind(kind) && kind != ULT_WK_BRAVE_TORNADO && kind != ULT_WK_INKLING_SPLASH && kind != ULT_WK_PACKUN_POISONBREATH; }
 
 static bool t3_floor(World *w, const Entity *e, f32 r, f32 *y);   // (ult_article_tier3.inc)
 static bool r6_change_motion(World *w, Entity *owner, s32 article_id, u64 motion);
@@ -52,6 +66,7 @@ static const char *r6_stale_move(s32 kind)
     case ULT_WK_ROCKMAN_AIRSHOOTER: return "attack_air_hi";
     case ULT_WK_ROCKMAN_HARDKNUCKLE: return "attack_air_lw";
     case ULT_WK_GAMEWATCH_BREATH: return "attack_air_hi";
+    case ULT_WK_PACKUN_POISONBREATH: return "special_s";
     default: return "special_hi";   // (Woosh)
     }
 }
@@ -67,6 +82,12 @@ static void r6_owner_place(World *w, Entity *e, const Entity *own)
     case ULT_WK_GAMEWATCH_BREATH: p = v3(p.x + lr * ult_vl(w, own, "param_breath", "pos_offset_x"), p.y + ult_vl(w, own, "param_breath", "pos_offset_y"), 0.0F); break;
     case ULT_WK_BRAVE_TORNADO: p = v3(p.x, p.y + (ult_art(e)->status > 0 ? 0.0F : 4.0F), 0.0F); break;   // (Swoosh's and Kaswoosh's at his place, not 4 over it: y 0.01 in the first record, sp_brave_pt_hi 549, sp_brave_pt_hi2 546)
     case ULT_WK_BUDDY_PAD: p.z = 0.0F; break;   // (START rides the fighter's place: sp_buddy_r6_pad 585 .. 598)
+    case ULT_WK_PACKUN_POISONBREATH: {   // (the plant's head, its z kept: -0.397 in sp_packun_s_breath 400)
+        Vec3 h = p;
+        if (!ult_joint_world(w, own, 0x4a7f3f69cull, &h)) h = v3(p.x, p.y + 11.133F, 0.0F);   // ("head")
+        p = v3(h.x + lr * PB_OFFX(ult_art(e)), h.y + ult_vl(w, own, "param_special_s", "breath_offset_y"), h.z);
+        break;
+    }
     default: break;
     }
     e->posture.pos = e->posture.pos_prev = p;
@@ -144,6 +165,23 @@ static void r6_make(World *w, Entity *owner, Entity *e, const UltWeaponDef *d)
     case ULT_WK_INKLING_SPLASH:
         a->init_life = a->life = (s32)ult_vl(w, owner, d->params, "life");   // (NORMAL main: param_splash life, 10; the loop's notify at 0)
         break;
+    case ULT_WK_PACKUN_POISONBREATH: {
+        bool ok = false;
+        const u32 cid = ult_lua_cval("FIGHTER_PACKUN_INSTANCE_WORK_ID_INT_SPECIAL_S_COUNT", &ok);
+        s32 n = 0;
+        if (ok) (void)ult_wk_get_int(ult_cext(owner), cid, &n);
+        const f32 mx = ult_vl(w, owner, "param_special_s", "charge_max_frame");
+        f32 t = mx > 0.0F ? (f32)n / mx : 1.0F;
+        t = t < 0.0F ? 0.0F : t > 1.0F ? 1.0F : t;
+        a->lerp = t;   // (WEAPON_PACKUN_POISONBREATH_INSTANCE_WORK_ID_FLOAT_CHARGE_RATIO: the scripts' SET_LERP)
+        const f32 l0 = ult_vl(w, owner, d->params, "no_charge_life"), l1 = ult_vl(w, owner, d->params, "max_charge_life");
+        a->init_life = a->life = (s32)(l0 + (l1 - l0) * t);   // (86 at 2 / 75, 125 at the full charge)
+        const f32 o0 = ult_vl(w, owner, "param_special_s", "no_charge_breath_offset_x"), o1 = ult_vl(w, owner, "param_special_s", "max_charge_offset_x");
+        PB_OFFX(a) = o0 + (o1 - o0) * t;
+        PB_SCALE(a) = ult_vl(w, owner, d->params, "start_scale_mul");
+        PB_FULL(a) = 1.0F + (ult_vl(w, owner, d->params, "charge_max_scale_mul") - 1.0F) * t;
+        break;
+    }
     case ULT_WK_BRAVE_TORNADO: {
         // the status of the motion that made it: special_hi1 / 2 / 3 (the air ones too) -> FLY_S / FLY_M / FLY_L
         const UltExt *ox = ult_cext(owner);
@@ -195,6 +233,17 @@ static void r6_status(World *w, Entity *e, s32 status)
         r6_motion(w, e, status == 0 ? "special_hi1" : status == 1 ? "special_hi2" : "special_hi3");
         break;
     case ULT_WK_INKLING_SPLASH: r6_motion(w, e, "normal"); break;
+    case ULT_WK_PACKUN_POISONBREATH:
+        if (status == 1) {
+            a->pkw[7] = (s32)w->tick;   // (the change's record: unmoved, the life as it was, the speed already set: sp_packun_s_breath 424)
+            a->speed[0] = (f32)e->posture.facing * ult_vl(w, e, "param_poisonbreath", "speed_x");
+            e->kin.ch[KIN_SELF] = v3(a->speed[0], 0.0F, 0.0F);
+            hitbox_clear_all(&e->hit);   // (the status change clears the attack: the full charge's cloud hits Fox at 799 and again at 802, SHOOT's first record, sp_packun_s_breath)
+            r6_motion(w, e, a->lerp >= 1.0F ? "shoot_max" : "shoot");
+        } else {
+            r6_motion(w, e, a->lerp >= 1.0F ? "start_max" : "start");
+        }
+        break;
     case ULT_WK_BUDDY_PAD:
         a->pkw[7] = (s32)w->tick;   // (the record of the change shows the new status's place and speed, unmoved)
         if (status == R6_PAD_START) {
@@ -274,6 +323,21 @@ static void r6_act(World *w, Entity *e)
         return;
     }
     if (e->art.kind == ULT_WK_GAMEWATCH_BREATH && a->status == 0) { a->frame += a->rate; return; }   // (WAIT: on the owner's mark, no clock of its own)
+    if (e->art.kind == ULT_WK_PACKUN_POISONBREATH && a->status == 0) {   // (START: the scale grows; at to_normal_scale_frame the cloud is shot)
+        const f32 was = a->frame;
+        a->frame += a->rate;
+        script_step(w, e, &e->scripts[0], a->rate, was);
+        hitbox_tick_records(&e->hit);
+        const s32 f = (s32)(w->tick - a->born), n = (s32)ult_vl(w, e, "param_poisonbreath", "to_normal_scale_frame");
+        const f32 s0 = ult_vl(w, e, "param_poisonbreath", "start_scale_mul");
+        PB_SCALE(a) = s0 + (PB_FULL(a) - s0) / (f32)(n > 0 ? n : 1) * (f32)(f + 1);
+        if (f + 1 >= n) {
+            PB_FULL(a) = PB_SCALE(a);
+            set_status(w, e, 1);
+            script_step(w, e, &e->scripts[0], 0.0F, 0.0F);   // (game_shoot's boxes stand in the change's record)
+        }
+        return;
+    }
     if (e->art.kind == ULT_WK_BUDDY_PAD) {
         if (a->pkw[7] == (s32)w->tick) return;   // (the change's own record: frame 0, life as it was)
         const f32 was = a->frame;
@@ -305,6 +369,12 @@ static void r6_act(World *w, Entity *e)
         if (a->status == 1 && a->life == (s32)ult_vl(w, e, "param_tornado", "start_deccel_life_m"))   // (FLY_M: the fall is braked to 0 over the last frames)
             R6_BRAKE(a) = ult_vl(w, e, "param_tornado", "speed_y_m") / ult_vl(w, e, "param_tornado", "start_deccel_life_m");
         break;
+    case ULT_WK_PACKUN_POISONBREATH: {   // (SHOOT: the life counts down; over its last frames the scale shrinks)
+        a->life--;
+        const s32 n = (s32)ult_vl(w, e, "param_poisonbreath", "to_small_scale_start_frame");
+        if (a->life <= n && n > 0) PB_SCALE(a) = PB_FULL(a) - (PB_FULL(a) - ult_vl(w, e, "param_poisonbreath", "last_scale")) / (f32)n * (f32)(n - a->life);
+        break;
+    }
     case ULT_WK_GAMEWATCH_BREATH:
         a->life--;
         if (--R6_BREATH_MOVE(a) <= 0) {
@@ -399,7 +469,7 @@ static void r6_collide(World *w, Entity *e)
     const Entity *own = world_entity(w, e->art.spawner);
     if (!own || own->kind != SM_KIND_FIGHTER || a->ended) return;
     const bool held = (e->art.kind == ULT_WK_GAMEWATCH_BREATH || e->art.kind == ULT_WK_BUDDY_PAD) && a->status == 0;
-    if (held || (e->art.kind == ULT_WK_BUDDY_PAD ? a->born == w->tick : r6_fresh(w, a))) r6_owner_place(w, e, own);
+    if (held || (e->art.kind == ULT_WK_BUDDY_PAD || e->art.kind == ULT_WK_PACKUN_POISONBREATH ? a->born == w->tick : r6_fresh(w, a))) r6_owner_place(w, e, own);   // (the poison breath's SHOOT starts where START stood)
     if (held && e->art.kind == ULT_WK_BUDDY_PAD) a->pkw[3] = own->situation == SM_GROUND;   // (START's ground correction: on the floor while he is)
     if (e->art.kind == ULT_WK_BUDDY_PAD) {
         if (a->status == R6_PAD_FALL && a->pkw[5] && a->pkw[6] != (s32)w->tick) set_status(w, e, R6_PAD_BOUND);   // (FALL's loop sees FALL_HIT the record after the hit: sp_buddy_r6_pad 615)

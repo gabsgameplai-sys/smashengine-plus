@@ -1,0 +1,12 @@
+# Inkling Roller (side special) toward Fox, then the stick reversed mid-run: the run's turn (SPECIAL_S_RUN_TURN 0x1E7) and the run back, the roller's ink
+# on the floor all along. Final Destination, items off. Frames of the game for the turn's model facing and the floor ink (the playtest of 2026-12-31).
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_inkling_roller_turn.txt out.jsonl --ticks 560
+fighters inkling fox
+stage end
+items off
+dummy 1
+
+320 0 B -1 0
+344 0 - -1 0
+372 0 - 1 0
+400 0 - 0 0

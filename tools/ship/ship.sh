@@ -30,7 +30,7 @@
 #   SM_SHIP_PACK        1 (default): WEEB TRASH's pictures in one pack file (ship.py slim; sm_filepack.h); 0: loose
 #   SM_SHIP_CACHE       the converted files, by source hash and settings, and the pack (default $SM_CACHE_DIR/ship_cache)
 #   SM_SHIP_NIGHT       split (default): the night pack (FRONTEND "The night pack": the night-only themes, night menu songs, night
-#                       victory tables and voices, night-only library songs) leaves the bundle for smashengine-night-pack-<version>.zip
+#                       victory tables and voices, night-only library songs) leaves the bundle for smashengine-night-pack.zip
 #                       (one for every platform: the files are the same), whose top folder data_night/ the player puts beside data/;
 #                       in: the bundle carries data_night/ beside its data/ (night mode on out of the box), no night zip
 #   SM_SHIP_VERSION     the night zip's version (default: CHANGELOG.md's latest "## X.Y.Z")
@@ -100,7 +100,7 @@ night_split() {
 night_zip() {
     local nd="$WORK/night-$1"
     if [ "${SM_SHIP_NIGHT:-split}" != in ] && [ -z "$NIGHT_ZIPPED" ]; then
-        local z="$OUT/smashengine-night-pack-$VERSION.zip"
+        local z="$OUT/smashengine-night-pack.zip"   # one name every release: releases/latest/download/smashengine-night-pack.zip stays put
         rm -f "$z"
         "${PY[@]}" nightzip "$nd/$NIGHT_DIR" "$z"
         NIGHT_ZIPPED="$z"

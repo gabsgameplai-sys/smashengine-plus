@@ -145,6 +145,9 @@ bool sm4sh_throw_script(World *w, Entity *e, u32 opcode, const u32 *p, u32 np);
 // Hitlag (StopModule) at the start of the tick, after the controller: true while the fighter is stopped
 // (its status, motion and energies hold; an attacker's motion creeps on; a victim's SDI).
 bool sm4sh_hitstop_tick(World *w, Entity *e);
+// Whether the fighter's stop runs on the game's victim counter (the probe's hitlag_victim, the MSC's sys 0x30 selector 1): a victim's stop,
+// or an attacker's plain stop (its events log no attacker hitlag: looped boxes, Dolphin Slash, ...). The shield does not grow back through it.
+bool sm4sh_stop_plain(World *w, Entity *e);
 void sm4sh_reverse_tick(World *w, Entity *e);   // (a cape's turn, sm4sh_damage.c reverse_hit)
 // The attacker's creep through a stop (after sm4sh_hitstop_tick said stopped): its motion and root motion.
 void sm4sh_creep_move(World *w, Entity *e);

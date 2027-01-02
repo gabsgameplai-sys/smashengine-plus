@@ -48,6 +48,9 @@ enum {
     // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen kinds (effect.prc common_effect_screen_data), whose scripts fill the screen's models with a colour
     UFX_REQ_SCREEN,       // req_screen: [1] [2] the screen kind's hash40 (edge_fire3_screen1, just_shield_screen ...)
     UFX_REMOVE_SCREEN,    // remove_screen: [1] [2] the kind, [5] the frames its fills fade out over
+    // ULT-SAMUS2 (claim ult.vfx.instance-work-handle): the fighter's status code put the handle its last request returned into an instance work int (WorkModule
+    // set_int on an INSTANCE_WORK_ID_INT, 0x100000xx), which outlives the status: [1] the handle. Its looping effect stands until the code ends it by that handle
+    UFX_KEEP_HANDLE,
 };
 // UFX_F_TAG (UFX_REQ only): the event carries one more argument, [12], the handle the requester keeps for it, which its set and kill ops name instead of the
 // hash's low word (the handle a request answers is its name's, so two of one name could not be told apart: Pac-Man's Power Pellet dots, ten of PACMAN_POWER_ESA

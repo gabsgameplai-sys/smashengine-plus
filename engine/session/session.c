@@ -26,6 +26,10 @@ u64 session_sim_checksum(const SessionSimIface *sim_if, void *sim, void *scratch
 static void save_tick(Session *s, u64 tick) {
     u8 *slot = snap_slot(&s->ring, tick);
     s->sim_if->save(s->sim, slot);
+    if (s->sim_if->checksum_state) { // hashed when first asked for (snap_sum): once a tick, however often it is resimulated
+        snap_commit_lazy(&s->ring, tick);
+        return;
+    }
     u64 sum = s->sim_if->checksum ? s->sim_if->checksum(s->sim) : ss_fnv1a(SS_FNV_BASIS, slot, s->ring.size);
     snap_commit(&s->ring, tick, sum);
 }
@@ -44,6 +48,8 @@ Session *session_create(const SessionConfig *cfg, const SessionSimIface *sim_if,
         session_destroy(s);
         return NULL;
     }
+    s->ring.hash = sim_if->checksum_state;
+    s->ring.hash_user = sim;
     if (cfg->local_stream < 0) {
         net_init_listener(&s->net, cfg->listener_mask, cfg->listener_tick, cfg->delay, cfg->max_predict);
         s->tick = cfg->listener_tick;

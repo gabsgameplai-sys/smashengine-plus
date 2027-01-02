@@ -25,6 +25,16 @@ bool matchshot_want(const FSession *s);
 // x, y, w, h), NULL the whole screen.
 bool matchshot_begin(void);
 void matchshot_end(const FSession *s, const s32 *rect, u32 w, u32 h);
+// The paused match under the select screen appearing (main.c's ghost match: the pause menu's quit to the select screen): its first
+// frame draws the world between begin and end, which keeps a copy of the window's size; the later frames draw that copy (draw) instead of
+// the world again, whose stage, fighters and effects cost a Windows PC's GPU a second frame's worth under the select screen's (30 fps
+// through the appearing; research/perf/rollback_pacing.md "WIN-CSSBACK"). ready: a copy of this size is kept. drop: let it go (the
+// appearing is over). The gpu backend only.
+bool matchshot_freeze_ready(u32 w, u32 h);
+bool matchshot_freeze_begin(void);
+void matchshot_freeze_end(u32 w, u32 h);
+void matchshot_freeze_draw(void);
+void matchshot_freeze_drop(void);
 // The models' hook for UI_MODEL_MATCH_SHOT.
 void matchshot_draw(const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
 // The IMPACT tick a kill frame's shot is kept under (killframe.h KfShot: KILL / LAND by its moment; DECIDED its own tick).

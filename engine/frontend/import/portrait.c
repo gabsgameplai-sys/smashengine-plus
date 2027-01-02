@@ -311,27 +311,40 @@ static void art_ids(s32 game, s32 kind, s32 costume, u32 *tmpl, u32 *render, u32
     }
 }
 
-bool portrait_job_prepare(PortraitJob *j, s32 game, s32 kind, s32 costume)
+bool portrait_job_begin(PortraitJob *j, s32 game, s32 kind, s32 costume)
 {
     memset(j, 0, sizeof *j);
     j->game = game, j->kind = kind, j->costume = costume;
     if (!portrait_game(game) || kind < 0 || costume < 0 || costume >= PORTRAIT_MAX_COSTUMES) return false;
+    j->adj = portrait_adjust_for(game, kind, costume);
+    j->have_found = portrait_found_cached(game, kind, costume, &j->found);
+    if (costume > 0) j->have_info0 = portrait_found_cached(game, kind, 0, &j->info0);
+    return true;
+}
+
+bool portrait_job_read_art(PortraitJob *j)
+{
+    const s32 game = j->game, kind = j->kind, costume = j->costume;
     u32 tmpl, render, alt;
     art_ids(game, kind, costume, &tmpl, &render, &alt);
     if (!load_art(render, &j->render) && !load_art(alt, &j->render)) return false;
     load_art(tmpl, &j->tmpl);   // without it, the head rule
     if (game == MGAME_MELEE && j->tmpl.rgba) portrait_melee_icon_inner(&j->tmpl);
-    j->adj = portrait_adjust_for(game, kind, costume);
-    j->have_found = portrait_found_cached(game, kind, costume, &j->found);
     if (costume > 0) {
-        // costume 0's render, and its found crop (from the cache; else its portrait, to find it again)
+        // costume 0's render, and its found crop (from the cache, portrait_job_begin; else its portrait, to find it again)
         art_ids(game, kind, 0, &tmpl, &render, &alt);
         if (load_art(render, &j->render0) || load_art(alt, &j->render0)) {
-            j->have_info0 = portrait_found_cached(game, kind, 0, &j->info0);
             if (!j->have_info0 && !portrait_one_cell(game)) load_art(tmpl, &j->tmpl0);
+        } else {
+            j->have_info0 = false;
         }
     }
     return true;
+}
+
+bool portrait_job_prepare(PortraitJob *j, s32 game, s32 kind, s32 costume)
+{
+    return portrait_job_begin(j, game, kind, costume) && portrait_job_read_art(j);
 }
 
 void portrait_melee_icon_inner(RmImage *icon)

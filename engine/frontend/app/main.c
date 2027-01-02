@@ -138,6 +138,8 @@
 #include "hangwatch.h"
 #include "labpanel.h"
 #include "stutter.h"
+#include "perfhud.h"
+#include "netpace.h"
 #include "au_mix.h"
 #include "au_wav.h"
 #include "audio.h"
@@ -198,6 +200,8 @@
 #include "ult_fighters.h"
 #include "ult_lua.h"
 #include "ult_article.h"
+#include "ult_fighter.h"
+#include "ult_fs.h"
 #include "gcadapter.h"
 #include "input.h"
 #include "inputlog.h"
@@ -398,6 +402,7 @@ typedef struct App {
     // F2 rewind (local play): the session's snapshots, newest at ring_head-1
     u8 *ring;
     size_t ring_state;
+    size_t ring_bytes;   // the most bytes a save has written into a slot (fsession_save_ring: the rest of every slot is zeros)
     u64 ring_count, ring_head;
     bool rewinding;
 
@@ -408,6 +413,8 @@ typedef struct App {
     // Match start (FSESSION LOADING): when it began, how long its last tick was held for the assets
     // and models, and the progress shown meanwhile.
     u64 load_start_ns, hold_ns, last_hold_ns, load_dump_ns;
+    u64 load_sig, load_sig_ns, load_dead_ns;   // the stuck-load escape (match_ready): the importer's progress, when it last moved, a deadlock seen since
+    bool load_gave_up;
     u64 frames_iterated;   // SDL_AppIterate calls so far (the load trace's first frame)
     u64 load_frame0;       // frames_iterated when LOADING began
     bool lua_warm;         // this LOADING's Ultimate status modules loaded (match_ready)
@@ -415,6 +422,12 @@ typedef struct App {
     // the match start's log line: when each part of this machine's side was first ready (ns after load_start_ns, 0 not
     // yet), and the shader programs built meanwhile
     u64 load_assets_ns, load_models_ns, load_progs_ns;
+    u64 load_present_ns;                       // the effects and sound adapters ready
+    u64 load_ok_ns;                            // this machine's whole side ready (its ready frame goes out)
+    u64 load_rest_ns;                          // (GL with the compile thread) all but the shader programs ready: the time it came (match_ready)
+    u32 load_progs_late;                       // the programs still building when LOADING went on without them (0 none)
+    u64 load_ready_ns[SESSION_MAX_PLAYERS];    // when this machine saw each stream's ready frame latch (the room's barrier)
+    u8 load_ready_seen;
     u32 load_progs0;
     f64 load_compile0_ms;
     bool loading, holding;
@@ -499,6 +512,15 @@ typedef struct App {
     u64 last_ns, acc, last_render_ns;
     u64 sec_start;
     u32 ticks_this_sec, tps;
+    s32 pace_adv, pace_held, pace_stalled;   // this frame's room ticks by how they went (netpace.h)
+    // A room's pacing (net_pace; research/perf/rollback_pacing.md): the tick accumulator, signed (the phase lock lets it stray
+    // half a tick either side of its band), the time sync's smoothed frames ahead, the ticks still to give back and when the
+    // next correction may start.
+    s64 nacc;
+    f32 sync_ahead;
+    s64 sync_debt;
+    u64 sync_next_ns;
+    u32 sync_corrections, pace_gives_seen;
 
     // --screenshot: run `shot_ticks` ticks unpaced with the demo script, draw, save, quit
     const char *shot_path;
@@ -574,6 +596,13 @@ typedef struct App {
     // a stall of MS every EVERY_S seconds, as a weak or busy machine would run. Ticks still follow wall time
     // (the accumulator's catch-up, MAX_TICKS_PER_FRAME); netplay's time sync has to absorb the rest.
     u32 fps_cap, hitch_ms, hitch_every_s;
+    // --vsync-sim HZ (dev, the rollback pacing bench: research/perf/rollback_pacing.md): a headless run's frames wait for the next
+    // boundary of a HZ grid from the first frame, as a swap under vsync waits for the next refresh (a late frame waits for the one
+    // after: no re-basing). HZ is fractional (59.94): two peers on displays that aren't quite 60 Hz.
+    // HZ:J adds a wake-up late by 0..J ms (uniform) to each frame, as a swap's return is scheduled late.
+    f64 vsync_sim_hz;
+    u64 vsync_sim_t0, vsync_sim_k;
+    u32 vsync_sim_jitter_us, vsync_sim_rng;
     u64 next_frame_ns, next_hitch_ns;
     u64 undrawn_since_ns;       // the window can't be drawn into since then (minimized, covered): render's work goes on
     bool captured;              // the last render(capture_path) wrote its file
@@ -594,6 +623,7 @@ typedef struct App {
     s32 boss_force;         // --boss-attack STATE (debug): the hand starts that attack whenever it waits
     bool demo_boss;         // --demo-boss: P1 runs to the boss of --boss and jabs, smashes and jumps at it (demo_input)
     bool demo_ko;           // --demo-ko: P1 runs right off the stage (after GO) and is KO'd at the blast line (the KO's quake)
+    bool demo_upsmash;      // --demo-upsmash: P1 walks up to P2 and up-smashes it, every 4 s (top KOs: $SM_DEMO_SCRIPT's percent lines, $SM_DEMO_DEADUP)
     bool demo_grab;         // --demo-grab: P1 walks in, grabs P2 and throws it forward (demo_input; M7c)
     bool demo_reflect;      // --demo-reflect: P1 shoots its neutral special at P2, who reflects it (demo_input; M7c)
     bool demo_steve;        // --demo-steve: P1 (Steve) mines, then builds a stair of blocks toward P2, who climbs and hits them
@@ -1029,6 +1059,19 @@ static void pcam_hud_fade(App *a, f32 tw)
     else a->pcam_hud_gone = 1.0F - k;
 }
 
+// $SM_DEMO_DEADUP's oracle: the star, the first "dead_up" draw of a tick high (no screen KO in any game) and the next 0; the screen KO, every draw 0.
+typedef struct DemoDeadUp { OracleSource src; s32 want; u32 tick; s32 ent, n; } DemoDeadUp;
+static bool demo_deadup_get(OracleSource *src, s32 entity, const char *point, u32 tick, void *out, size_t size)
+{
+    DemoDeadUp *d = (DemoDeadUp *)src->user;
+    if (strcmp(point, "rng.dead_up") || size != sizeof(u32)) return false;
+    if (d->tick != tick || d->ent != entity) d->tick = tick, d->ent = entity, d->n = 0;
+    const u32 v = d->want == 2 ? 0u : d->n == 0 ? 131071u : 0u;
+    d->n++;
+    memcpy(out, &v, sizeof v);
+    return true;
+}
+
 // $SM_DEMO_SCRIPT's `percent <port> <value>` lines (the tests' scripts have them: "percent 1 70"): the fighter of that port starts the match with that
 // damage, set once when the countdown ends. Dev screenshots only (the sim is untouched: a frontend-side write of Fighter.percent between two steps).
 static void demo_percent(App *a)
@@ -1064,6 +1107,14 @@ static void demo_percent(App *a)
         SDL_Log("demo-final-blow: step %d at World tick %u (P2 %d stocks, P1 %d)", (int)add, (unsigned)w->tick, (int)w->rules.stocks[1], (int)w->rules.stocks[0]);
         if (add == 2) a->demo_final_go = true;
         return;
+    }
+    // $SM_DEMO_DEADUP=star|screen (dev captures): every game's top-KO lottery (its "dead_up" draws) answered for that KO through the Sim's oracle, as
+    // the KO sweep does (tools/fuzz/xg_ko.inc ko_oracle_get)
+    if (a->local && SDL_getenv("SM_DEMO_DEADUP")) {
+        static DemoDeadUp dd;
+        dd.want = !strcmp(SDL_getenv("SM_DEMO_DEADUP"), "screen") ? 2 : 1;
+        dd.src = (OracleSource){ demo_deadup_get, &dd };
+        a->local->sim.oracle = &dd.src;
     }
     const char *path = SDL_getenv("SM_DEMO_SCRIPT");
     if (!a->quick || !path || !a->local) return;
@@ -1171,6 +1222,24 @@ static PadFrame demo_input(const App *a, u64 t, s32 port)
     if (port == 0 && a->local && a->local->st.phase == SESSION_RESULTS && SDL_getenv("SM_DEMO_RESULTS_START") &&
         a->local->st.timer >= (u32)atoi(SDL_getenv("SM_DEMO_RESULTS_START")) && (a->local->st.timer & 7u) < 2u)
         return (p.buttons = PAD_START, p);
+    // --demo-upsmash (the top KOs' captures, tools/ko_sweep.py's in the app): from GO P1 walks up to P2 (8 canonical units, each in its own game's units)
+    // and up-smashes it (the C-stick up; SSB64's P1 the stick up and A), again every 240 ticks; everybody else stands
+    if (a->demo_upsmash) {
+        const World *w = a->local ? &a->local->sim.world : NULL;
+        const Entity *me = w ? player_active_c(w, 0) : NULL, *you = w ? player_active_c(w, 1) : NULL;
+        if (port != 0 || !me || !you || !w->go_tick || w->tick < w->go_tick) return p;
+        const MatchAssets *as = world_assets(w);
+        const f32 dx = you->posture.pos.x * sm_game_scale(as, you->game, w->rules.xg_size) - me->posture.pos.x * sm_game_scale(as, me->game, w->rules.xg_size);
+        static u64 last;
+        if (w->tick < last) last = 0;   // (a new match)
+        if (dx > 8.0F || dx < -8.0F) return (p.sx = (s8)(dx > 0.0F ? 80 : -80), p);
+        if ((dx > 0.0F) != (me->posture.facing > 0)) return (p.sx = (s8)(dx > 0.0F ? 30 : -30), p);
+        if (w->tick < last + 240u && last) return p;
+        last = w->tick;
+        if (me->game == SM_GAME_SSB64) p.sy = 127, p.buttons = PAD_A;
+        else p.cy = 127;
+        return p;
+    }
     if (a->quick && SDL_getenv("SM_DEMO_SCRIPT")) {
         // $SM_DEMO_SCRIPT=FILE: a scenario's input lines ("<tick> <port> <buttons ABXYZLR (C-up U, C-down D) or -> <sx> <sy>", as the
         // tests' scripts), ticks counted from GO; the last line at or before the tick holds. Dev screenshots only.
@@ -1189,6 +1258,7 @@ static PadFrame demo_input(const App *a, u64 t, s32 port)
             }
             if (f) fclose(f);
         }
+        if (a->local && a->local->st.phase == SESSION_MATCH && a->local->st.menus.paused && !SDL_getenv("SM_DEMO_SESSION_TICKS")) return p;   // (paused: the World's tick stands, and a held A or B would work the pause menu)
         const World *w = a->local ? &a->local->sim.world : NULL;
         // (World.tick, not the session's: the match starts some ticks into the session, and go_tick counts World ticks)
         u64 wt = w ? w->tick : t, gt = w && w->go_tick ? (wt >= w->go_tick ? wt - w->go_tick : 0) : wt;
@@ -1468,6 +1538,22 @@ static PadFrame demo_input(const App *a, u64 t, s32 port)
                  me->posture.pos.x * sm_game_scale(as, me->game, w->rules.xg_size);
         s8 toward = dx > 0.0F ? 127 : -127;
         f32 adx = dx < 0.0F ? -dx : dx;
+        // SM_DEMO_STEVE=cart: Steve drives a minecart (side special) toward P2 every 200 ticks, laying its rails, and jumps out 110 ticks in; P2 stands
+        // (the rails' cost over a long match: research/perf/rollback_pacing.md "ULT-STEVE3", tools/test_app_steve_rails.py; SM_DEMO_STEVE_RIDE=1: no jump, he rides each cart off the stage)
+        if (SDL_getenv("SM_DEMO_STEVE") && !strcmp(SDL_getenv("SM_DEMO_STEVE"), "cart")) {
+            if (port != 0) return p;
+            u64 k = t % 200u;
+            if (k < 3) p.buttons = PAD_B, p.sx = toward;
+            else if (k >= 110 && k < 114 && !SDL_getenv("SM_DEMO_STEVE_RIDE")) p.buttons = PAD_X;
+            return p;
+        }
+        // SM_DEMO_STEVE=mine: Steve mines standing for 1 s, then mines walking toward P2 (the special held, the stick half way), then stands again
+        if (SDL_getenv("SM_DEMO_STEVE") && !strcmp(SDL_getenv("SM_DEMO_STEVE"), "mine")) {
+            if (port != 0) return p;
+            p.buttons = PAD_B;
+            if (t >= 60 && t < 240 && adx > 20.0F) p.sx = (s8)(toward / 2);
+            return p;
+        }
         if (port == 0) {   // Steve: mines for 2 s, then a block every 80 ticks, drifting toward P2 (a stair)
             if (t < 140 || t >= 140 + 80 * 4) { p.buttons = PAD_B; return p; }   // mining before and after
             u64 k = (t - 140) % 80u;
@@ -2017,7 +2103,12 @@ static const MatchAssets *local_assets(void *user, const MatchKey *k)
 static void ring_push(App *a)
 {
     if (!a->ring) return;
-    fsession_save(a->local, a->ring + (a->ring_head % REWIND_TICKS) * a->ring_state);
+    // (the ring's own save: the World's never-used slots left as they are, zeros; a slot written by an earlier session with more slots in
+    // use has the difference cleared)
+    u8 *slot = a->ring + (a->ring_head % REWIND_TICKS) * a->ring_state;
+    const size_t n = fsession_save_ring(a->local, slot);
+    if (n < a->ring_bytes) memset(slot + n, 0, a->ring_bytes - n);
+    else a->ring_bytes = n;
     a->ring_head++;
     if (a->ring_count < REWIND_TICKS) a->ring_count++;
 }
@@ -2029,7 +2120,7 @@ static void ring_rewind(App *a)
     a->ring_head--;
     a->ring_count--;
     fsession_load(a->local, a->ring + (a->ring_head % REWIND_TICKS) * a->ring_state);
-    a->prev = a->local->sim;
+    fsession_copy_sim(&a->prev, a->local);
 }
 
 // --- match start: assets and models off the main thread (FRONTEND §3.5 "Async import") -----------
@@ -2037,6 +2128,13 @@ static void ring_rewind(App *a)
 // This machine's side of the LOADING barrier (FRONTEND §3.10): the match's assets (netplay's own check
 // asks for them itself: assets_too false) and, so that the match's first frame is drawn, its models.
 // Nothing is held: the session keeps ticking while the barrier waits.
+// A load that can't finish: LOADING goes on without the models, programs and effect/sound adapters still missing (drawn, built
+// and heard once they arrive; none of them is the sim's) when the importer made no progress for LOAD_STUCK_MS, or its locks
+// have been in a deadlock (importer_lock_report) for LOAD_DEADLOCK_MS. A cold Ultimate stage takes up to 43 s on one job on the
+// PC, so the first is well past that. The match's assets (the sim's data) are never skipped. ($SM_LOAD_STUCK_MS for tests.)
+#define LOAD_STUCK_MS 120000
+#define LOAD_DEADLOCK_MS 5000
+#define LOAD_PROGRAMS_WAIT_MS 3000   // GL with the compile thread: LOADING's longest wait for programs past the rest ($SM_LOAD_PROGRAMS_WAIT_MS)
 static bool match_ready(App *a, FSession *s, bool assets_too)
 {
     u64 now = SDL_GetTicksNS();
@@ -2048,11 +2146,29 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
             u32 np_ = 0, nf = 0;
             f64 cms = 0.0;
             mesh_programs_stats(&np_, &nf, &cms);
+            // and when each stream's ready frame was seen here (the room's barrier): the last one is whom the match waited for
+            char rdy[200];
+            size_t rl = 0;
+            rdy[0] = 0;
+            u64 last = 0;
+            s32 lastp = -1;
+            for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)   // (the last ready frame latches in the step that binds the match: seen here)
+                if (((s->st.room.present & ~a->load_ready_seen) >> p) & 1u) a->load_ready_seen |= (u8)(1u << p), a->load_ready_ns[p] = now - a->load_start_ns + 1;
+            for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
+                if (((a->load_ready_seen >> p) & 1u) && a->load_ready_ns[p] >= last) last = a->load_ready_ns[p], lastp = p;
+            for (s32 p = 0; p < SESSION_MAX_PLAYERS && rl + 40 < sizeof rdy; p++) {
+                if (!((s->st.room.present >> p) & 1u)) continue;
+                if ((a->load_ready_seen >> p) & 1u)
+                    rl += (size_t)snprintf(rdy + rl, sizeof rdy - rl, "%sP%d%s %.0f ms%s", rl ? ", " : "", (int)p + 1,
+                                           a->np && p == a->np->me ? " (here)" : "", (double)a->load_ready_ns[p] * 1e-6, p == lastp ? " (the last)" : "");
+            }
             SDL_Log("match start: %.0f ms after the stage was drawn (LOADING at least %d ticks; waited %.0f ms for the room's ready frames) | "
-                    "here: assets at %.0f ms, models at %.0f ms (%u of %u%s), programs at %.0f ms (%u built, %.0f ms compiling)",
+                    "here: assets at %.0f ms, models at %.0f ms (%u of %u%s), programs at %.0f ms (%u built, %.0f ms compiling), effects and sound at %.0f ms, "
+                    "all at %.0f ms%s | ready frames seen: %s",
                     (double)(now - a->load_start_ns) * 1e-6, FSESSION_LOAD_TICKS, (double)a->hold_ns * 1e-6, (double)a->load_assets_ns * 1e-6,
                     (double)a->load_models_ns * 1e-6, a->load_done, a->load_total, "",
-                    (double)a->load_progs_ns * 1e-6, np_ - a->load_progs0, cms - a->load_compile0_ms);
+                    (double)a->load_progs_ns * 1e-6, np_ - a->load_progs0, cms - a->load_compile0_ms, (double)a->load_present_ns * 1e-6,
+                    (double)a->load_ok_ns * 1e-6, a->load_progs_late ? " (programs still building)" : "", rl ? rdy : "none (no room barrier)");
             loadtrace_summary("match start");   // (every phase since the process started, or since the last match's start)
         }
         a->loading = a->holding = false;
@@ -2061,8 +2177,12 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
     if (!a->loading) {
         a->loading = true;
         a->load_start_ns = now;
+        a->load_sig = 0, a->load_sig_ns = now, a->load_dead_ns = 0, a->load_gave_up = false;
         a->hold_ns = 0;
-        a->load_assets_ns = a->load_models_ns = a->load_progs_ns = 0;
+        a->load_assets_ns = a->load_models_ns = a->load_progs_ns = a->load_present_ns = a->load_ok_ns = a->load_rest_ns = 0;
+        a->load_progs_late = 0;
+        memset(a->load_ready_ns, 0, sizeof a->load_ready_ns);
+        a->load_ready_seen = 0;
         loadtrace_mark("LOADING");
         u32 nf = 0;
         mesh_programs_stats(&a->load_progs0, &nf, &a->load_compile0_ms);
@@ -2080,7 +2200,15 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
         for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
             if (d->slot[p].active && d->slot[p].game == MGAME_ULTIMATE && d->slot[p].kind >= 0 && d->slot[p].kind < ULT_NKINDS)
                 ult_lua_prewarm(kUltKindNames[d->slot[p].kind]);
+        // their weapons' agents next (10-13 ms each on the Studio, several times that on the laptop): a weapon's first use in the
+        // match, or in a rollback's resimulation, then loads nothing (research/perf/rollback_pacing.md)
+        for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)
+            if (d->slot[p].active && d->slot[p].game == MGAME_ULTIMATE && d->slot[p].kind >= 0 && d->slot[p].kind < ULT_NKINDS)
+                ult_lua_prewarm_weapons(kUltKindNames[d->slot[p].kind]);
         loadtrace_mark("Ultimate status modules");
+        // the match's game HUDs too, here rather than at its first frame (hudgame.h)
+        hudgame_prepare(s);
+        loadtrace_mark("game HUDs");
     }
     bool assets = true;
     MatchKey k;
@@ -2098,8 +2226,55 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
     audioown_away_end();
     // (and the match's effects and sound adapters: built at LOADING's first frame, or a few frames later when their game's
     // importer lock was busy then: effects.c, audio.c; the same adapters at the match's first tick either way)
-    const bool present = app_effects_match_ready(a->effects) && app_audio_match_ready(a->audio);
-    bool ok = assets && models && mesh_programs_pending() == 0 && present;
+    bool present = app_effects_match_ready(a->effects) && app_audio_match_ready(a->audio);
+    // The shader programs: on GL with the compile thread (the Linux laptop's Mesa links one in about 3.5 s the first time, and a
+    // 4-player cross-game match has 80-90; research/perf/rollback_pacing.md NET-SOAK) LOADING waits for them at most LOAD_PROGRAMS_WAIT_MS
+    // past the rest of this side: the rest build on that thread in the match while the shared program draws their materials (mesh.h),
+    // and their binaries are kept for the next match. The gpu backend skips a draw until its pipeline is built, so it waits for all.
+    const u32 progs_pending = mesh_programs_pending();
+    bool progs = progs_pending == 0;
+    if (!progs && mesh_programs_background() && assets && models && present) {
+        if (!a->load_rest_ns) a->load_rest_ns = now;
+        static long wait_ms = -1;
+        if (wait_ms < 0) wait_ms = SDL_getenv("SM_LOAD_PROGRAMS_WAIT_MS") ? atol(SDL_getenv("SM_LOAD_PROGRAMS_WAIT_MS")) : LOAD_PROGRAMS_WAIT_MS;
+        if (now - a->load_rest_ns >= (u64)wait_ms * 1000000ull) {
+            progs = true;
+            if (!a->load_progs_late) {
+                a->load_progs_late = progs_pending;
+                SDL_Log("loading: going on with %u shader programs still building on the compile thread (%ld ms past the rest; the shared program "
+                        "draws their materials meanwhile)", (unsigned)progs_pending, wait_ms);
+            }
+        }
+    }
+    bool ok = assets && models && progs && present;
+    if (!ok && assets && a->imp) {   // the stuck-load escape (LOAD_STUCK_MS)
+        const ImporterStats st = importer_stats(a->imp);
+        const u64 sig = (u64)st.done_total * 1000003ull + (u64)st.running * 1009ull + (u64)st.queued * 31ull + a->load_done;
+        if (sig != a->load_sig) a->load_sig = sig, a->load_sig_ns = now;
+        char locks[1200];
+        const bool dead = importer_lock_report(locks, sizeof locks);
+        if (!dead) a->load_dead_ns = 0;
+        else if (!a->load_dead_ns) a->load_dead_ns = now;
+        static long stuck_ms = -1;
+        if (stuck_ms < 0) stuck_ms = SDL_getenv("SM_LOAD_STUCK_MS") ? atol(SDL_getenv("SM_LOAD_STUCK_MS")) : LOAD_STUCK_MS;
+        const bool still = now - a->load_sig_ns >= (u64)stuck_ms * 1000000ull;
+        const bool locked = a->load_dead_ns && now - a->load_dead_ns >= (u64)LOAD_DEADLOCK_MS * 1000000ull;
+        if (!a->load_gave_up && (still || locked)) {
+            a->load_gave_up = true;
+            char rep[240];
+            if (a->models) models_loading_report(a->models, s, rep, sizeof rep);
+            else rep[0] = 0;
+            SDL_Log("loading: CAN'T FINISH after %.1f s: %s; the match starts without what is missing (models %s [%s], programs pending %u, "
+                    "effects and sound %s): drawn, built and heard when they arrive. Locks: %s",
+                    (double)(now - a->load_start_ns) * 1e-9,
+                    locked ? "the importer's locks are in a deadlock" : "the importer has made no progress",
+                    models ? "ok" : "NOT READY", rep, mesh_programs_pending(), present ? "ok" : "NOT READY", locks);
+        }
+    }
+    if (a->load_gave_up && assets) models = progs = present = ok = true;
+    if (present && !a->load_present_ns) a->load_present_ns = now - a->load_start_ns + 1;
+    for (s32 p = 0; p < SESSION_MAX_PLAYERS; p++)   // (the match start's line: when each stream's ready frame latched, as this machine saw it)
+        if (((s->st.room.ready & ~a->load_ready_seen) >> p) & 1u) a->load_ready_seen |= (u8)(1u << p), a->load_ready_ns[p] = now - a->load_start_ns + 1;
     {   // $SM_DEMO_LOAD_HOLD_MS (dev, tests: tools/test_app_room_music.py; a release build refuses SM_DEMO_*): this machine's side of
         // LOADING holds that long after it began, a slow load (the room waits for it at the barrier)
         static long hold_ms = -1;
@@ -2124,16 +2299,19 @@ static bool match_ready(App *a, FSession *s, bool assets_too)
         else rep[0] = 0;
         ModelsStats ms_ = a->models ? models_stats(a->models) : (ModelsStats){ 0 };
         ImporterStats is_ = a->imp ? importer_stats(a->imp) : (ImporterStats){ 0 };
+        char locks[1200];
+        importer_lock_report(locks, sizeof locks);
         SDL_Log("loading: STILL WAITING after %.1f s (tick %llu, %s): assets %s%s; models %s (%u of %u) [%s]; programs pending %u; "
                 "importer %u queued %u running %u done; model cache %u pending %u uploading %u evicted, %.0f/%.0f MB; "
-                "barrier kind %d waiting %d timer %d room present %02x ready %02x; main thread holds importer domains %04x%s",
+                "barrier kind %d waiting %d timer %d room present %02x ready %02x; main thread holds importer domains %04x%s; locks: %s",
                 (double)(now - a->load_start_ns) * 1e-9, (unsigned long long)s->st.tick, a->np ? "netplay" : "local",
                 assets ? "ok" : "NOT READY", assets_too ? "" : " (netplay checks its own)", models ? "ok" : "NOT READY", a->load_done, a->load_total,
                 rep, mesh_programs_pending(), is_.queued, is_.running, is_.done_total, ms_.pending, ms_.uploading, ms_.evicted,
                 (double)ms_.cache_bytes / 1048576.0, (double)ms_.cache_budget / 1048576.0, fsession_barrier_kind(s),
                 fsession_barrier_waiting(s) ? 1 : 0, (int)s->st.timer, (unsigned)s->st.room.present, (unsigned)s->st.room.ready,
-                a->imp ? (unsigned)importer_main_held(a->imp) : 0u, a->np ? "" : "");
+                a->imp ? (unsigned)importer_main_held(a->imp) : 0u, a->np ? "" : "", locks);
     }
+    if (ok && !a->load_ok_ns) a->load_ok_ns = now - a->load_start_ns + 1;
     bool waiting = fsession_barrier_waiting(s) && s->st.timer <= 1;
     if (waiting && a->holding) a->hold_ns += now - a->last_hold_ns;
     a->holding = waiting && !ok;
@@ -2155,7 +2333,7 @@ static void local_replay_tick(App *a)
         const s32 kind = fsession_barrier_kind(s);
         if (kind && (kind == 1 || match_ready(a, s, true))) in[0] = pad_sys(PAD_SYS_READY);
         ring_push(a);
-        a->prev = s->sim;
+        fsession_copy_sim(&a->prev, s);
         fsession_step(s, in);
         if (s->st.phase == SESSION_MATCH) {
             fsession_load(s, a->replay_snap);
@@ -2163,7 +2341,7 @@ static void local_replay_tick(App *a)
                 if (fsession_cycle_start(s, &a->replay_desc.cycle)) SDL_Log("playtest: the stage cycle runs from tick %u: the recorded checksums no longer apply", (unsigned)s->sim.world.tick);
                 else SDL_Log("playtest: the stage cycle couldn't start on this replay");
             }
-            a->prev = s->sim;
+            fsession_copy_sim(&a->prev, s);
             a->ring_count = a->ring_head = 0;
             a->cam.init = false;
             a->replay_match_pending = false;
@@ -2200,7 +2378,7 @@ static void local_replay_tick(App *a)
     }
     memcpy(a->last_in, in, sizeof in);
     ring_push(a);
-    a->prev = s->sim;
+    fsession_copy_sim(&a->prev, s);
     if (a->replay.ncommits) fsession_apply_commits(s, a->replay.commits, a->replay.ncommits);
     fsession_step(s, in);
     pt_replay_stepped(&a->replay, s->st.tick, fsession_checksum(s));
@@ -2635,7 +2813,7 @@ static void vs_scan_done(App *a)
     vs_scenes_plan(a);
     fsession_load(s, a->vs_snap);
     s->st.room.night = a->vs_night ? 1 : 0;
-    a->prev = s->sim;
+    fsession_copy_sim(&a->prev, s);
     a->ring_count = a->ring_head = 0;
     a->cam.init = false;
     a->vs_ff_pass = 2;
@@ -2713,6 +2891,77 @@ static void notes_scripted(App *a)
         else if (was == 1 && s->st.menus.paused && mt >= a->pause_resume_at + a->pause_resume_len) a->pause_click = PAD_START, a->pause_click_stream = 0, a->pause_resume_step = 2;
         if (a->pause_resume_step != was) SDL_Log("notes: --pause-resume-at: START (%s) at match tick %llu", was == 0 ? "pause" : "resume", (unsigned long long)mt);
     }
+}
+
+// $SM_PAUSE_AT="W:N,W:N,..." (dev, with --screenshot: tools/test_app_pause_fx.py): P1's START at World tick W counted from GO (the pause
+// opens), then START again N session ticks later (the resume), for each pair in turn. The World stands still through a pause, so W
+// counts the match's own time: the scripted moves ($SM_DEMO_SCRIPT, World ticks from GO) are at the same point whatever came before.
+// The run goes on past --ticks until the last pause has resumed and PAUSE_AT_AFTER ticks more have run (pause_at_pending): the LOADING
+// screen waits on the models and programs in wall time, so GO's session tick moves with the machine's load (161 ticks later seen at -j 3
+// beside other tests), and a fixed --ticks cut the last pause short.
+enum { PAUSE_AT_AFTER = 30 };
+static s32 s_pause_at_n = -1, s_pause_at_idx;
+static u64 s_pause_at_done;
+static bool pause_at_pending(const App *a, s64 ticks)
+{
+    const u64 t = a->local ? a->local->st.tick : 0;
+    if (s_pause_at_n <= 0 || (s64)t >= 2 * ticks) return false;   // (none asked for; a match that never reached GO: stops at twice --ticks)
+    return s_pause_at_idx < s_pause_at_n || t < s_pause_at_done + PAUSE_AT_AFTER;
+}
+static void pause_at_scripted(App *a)
+{
+    static struct { u64 w, n; } at[16];
+    static s32 step;
+    static u64 opened;
+    if (s_pause_at_n < 0) {
+        s_pause_at_n = 0;
+        const char *v = SDL_getenv("SM_PAUSE_AT");
+        for (const char *q = v; q && *q && s_pause_at_n < 16;) {
+            unsigned long long w = 0, n = 0;
+            if (sscanf(q, "%llu:%llu", &w, &n) == 2) at[s_pause_at_n].w = w, at[s_pause_at_n].n = n, s_pause_at_n++;
+            const char *c = strchr(q, ',');
+            q = c ? c + 1 : NULL;
+        }
+    }
+    const FSession *s = a->local;
+    if (s_pause_at_idx >= s_pause_at_n || !s || a->np || s->st.phase != SESSION_MATCH || a->pause_click) return;
+    const World *w = &s->sim.world;
+    const u64 gt = w->go_tick && w->tick >= w->go_tick ? w->tick - w->go_tick : 0;
+    if (step == 0 && !s->st.menus.paused && w->go_tick && gt >= at[s_pause_at_idx].w) {
+        a->pause_click = PAD_START, a->pause_click_stream = 0, step = 1, opened = s->st.tick;
+        SDL_Log("pause probe: START (pause) at World tick %llu from GO, session tick %llu", (unsigned long long)gt, (unsigned long long)s->st.tick);
+    } else if (step == 1 && s->st.menus.paused && s->st.tick >= opened + at[s_pause_at_idx].n) {
+        a->pause_click = PAD_START, a->pause_click_stream = 0, step = 0, s_pause_at_idx++, s_pause_at_done = s->st.tick;
+        SDL_Log("pause probe: START (resume) at session tick %llu", (unsigned long long)s->st.tick);
+    }
+}
+
+// $SM_PAUSE_PROBE=FILE (dev, with --screenshot and --audio-wav: tools/test_app_pause_fx.py): a line per offline tick, after its sound
+// is rendered: the session tick, the World tick, whether the match is paused, the effects as a fixed camera draws them (app_effects_probe:
+// hash, vertices, ops, live instances, the effects' steps and held ticks) and the tick's sound (the RMS of its frames: with
+// $SM_AUDIO_SOLO=sounds, the games' sounds alone).
+static void pause_probe_line(App *a, const f32 *frames, u32 n)
+{
+    static FILE *f;
+    static bool tried;
+    if (!tried) {
+        tried = true;
+        const char *p = SDL_getenv("SM_PAUSE_PROBE");
+        if (p) f = fopen(p, "w");
+        if (f) fprintf(f, "# tick world paused fxhash nv nop live steps held rms voices voices_held\n");
+    }
+    FSession *s = a->local;
+    if (!f || !s) return;
+    AppEffectsProbe pr;
+    (void)app_effects_probe(a->effects, s, &pr);   // (zeros outside a match)
+    f64 sum = 0.0;
+    for (u32 i = 0; i < 2 * n; i++) sum += (f64)frames[i] * (f64)frames[i];
+    u32 va = 0, vh = 0;
+    app_audio_game_voices(a->audio, &va, &vh);
+    fprintf(f, "%llu %llu %d %016llx %u %u %u %llu %llu %.6f %u %u\n", (unsigned long long)s->st.tick, (unsigned long long)s->sim.world.tick,
+            s->st.phase == SESSION_MATCH && s->st.menus.paused ? 1 : 0, (unsigned long long)pr.hash, (unsigned)pr.nv, (unsigned)pr.nop, (unsigned)pr.live,
+            (unsigned long long)pr.steps, (unsigned long long)pr.held, n ? sqrt(sum / (2.0 * n)) : 0.0, (unsigned)va, (unsigned)vh);
+    fflush(f);
 }
 
 // The Rhythm Game's mode (rhgmode.h): the room's theme (night, local session) asks for it.
@@ -2938,7 +3187,7 @@ static void local_tick(App *a)
     memset(in, 0, sizeof in);
     FSession *s = a->local;
     if (vs_hidden(a)) return;   // (the victory studio between endings: nothing steps)
-    bool scripted = a->shot_path || a->css_demo || (a->quick && (a->demo_fight || a->demo_hybrid || a->demo_shoot || a->demo_grab || a->demo_sd || a->demo_tabuu || SDL_getenv("SM_DEMO_SCRIPT"))) ||
+    bool scripted = a->shot_path || a->css_demo || (a->quick && (a->demo_fight || a->demo_upsmash || a->demo_hybrid || a->demo_shoot || a->demo_grab || a->demo_sd || a->demo_tabuu || a->demo_steve || SDL_getenv("SM_DEMO_SCRIPT"))) ||
                     (a->ui_demo && !a->quick);   // a live --quick --demo-fight, --demo-shoot, --demo-sd or --ui-demo plays its script too (perf runs, --shot-at series)
     if (a->vs_on) {
         vs_pads(a, s, in);   // the victory studio's: CPUs and pads, or the kept ending's
@@ -2973,12 +3222,6 @@ static void local_tick(App *a)
             else memset(&in[i], 0, sizeof in[i]);
         }
         if (a->bot_room) demo_percent(a);   // (--demo-long-match: the damage ramps, so the bot's matches end in KOs)
-    }
-    if (!a->vs_on && !a->look_match) {   // a game whose select-screen grid is still being made can't be picked or started here (gameprep.h)
-        gameprep_set_content(&a->content, a->settings.portrait_style == PORTRAIT_STYLE_BAKED);   // (a tick may come before the first frame)
-        s32 ports[SESSION_MAX_PLAYERS];
-        for (s32 i = 0; i < SESSION_MAX_PLAYERS; i++) ports[i] = i;
-        gameprep_filter(s, in, ports, SESSION_MAX_PLAYERS);
     }
     pause_click_apply(a, in, SESSION_MAX_PLAYERS, NULL);   // (a click on the pause menu's RESUME or QUIT: its owner's START or Z)
     a->lat_poll_ns = SDL_GetTicksNS();
@@ -3103,13 +3346,13 @@ static void local_tick(App *a)
         if (s->st.phase == SESSION_CSS && a->rhg.match) rhgm_drop_match(&a->rhg, a->audio);
         rhgm_watch(&a->rhg, a->audio, s, rhg_active(a, s));   // (the song select's preview: off once the select is left any way)
         if (rhgm_match_tick(&a->rhg, a->audio, s, in, rhg_active(a, s))) {   // (its 3-2-1 after a pause: the match waits, as a room's after a gap)
-            a->prev = s->sim;
+            fsession_copy_sim(&a->prev, s);
             asset_cache_tick(&a->cache);
             return;
         }
     }
     ring_push(a);
-    a->prev = s->sim;
+    fsession_copy_sim(&a->prev, s);
     u64 t_step = SDL_GetTicksNS();
     const u64 tick_before = s->st.tick;
     const u32 phase_before = s->st.phase, match_before = s->st.match_count;
@@ -3132,6 +3375,27 @@ static void local_tick(App *a)
 
 // --- netplay -----------------------------------------------------------------------------------
 
+// A bot's sequence of matches from the environment, "game:fighter,game:fighter,...": match n locks entry n (mod the count). $SM_BOTROOM_SEQ
+// (--bot-room) and $SM_BOT_SEQ (--bot in a room: tools/dev/netsoak.py's matches on every game). Dev and tests only. True when one was read.
+typedef struct BotSeqEnv { char buf[2048]; const char *f[64]; s32 g[64]; } BotSeqEnv;
+static bool bot_seq_env(Bot *b, BotSeqEnv *st, const char *var)
+{
+    const char *sq = getenv(var);
+    if (!sq || !*sq) return false;
+    snprintf(st->buf, sizeof st->buf, "%s", sq);
+    b->nseq = 0;
+    for (char *save = NULL, *tok = strtok_r(st->buf, ",", &save); tok && b->nseq < 64; tok = strtok_r(NULL, ",", &save)) {
+        char *colon = strchr(tok, ':');
+        if (!colon) continue;
+        *colon = 0;
+        const s32 g = gamedata_parse_game(tok);
+        if (g < 0) continue;
+        st->g[b->nseq] = g, st->f[b->nseq] = colon + 1, b->nseq++;
+    }
+    b->seq_fighter = st->f, b->seq_game = st->g;
+    return b->nseq > 0;
+}
+
 static void net_tick(App *a)
 {
     FSession *s = netplay_fsession(a->np);
@@ -3140,11 +3404,6 @@ static void net_tick(App *a)
     u8 games[LOCAL_PLAYERS];   // this machine plays its one stream: every local binding feeds it
     for (s32 i = 0; i < LOCAL_PLAYERS; i++) games[i] = (u8)(s ? fsession_player_game(s, a->np->me) : 0);
     input_poll(&a->settings, games, pads);
-    if (s) {   // the grid gate on this machine's own stream only: the room's rule is each machine's own (gameprep.h)
-        s32 ports[LOCAL_PLAYERS];
-        for (s32 i = 0; i < LOCAL_PLAYERS; i++) ports[i] = a->np->me;
-        gameprep_filter(s, pads, ports, LOCAL_PLAYERS);
-    }
     // the shell's claim: neutral while it's open (the room plays on), its summon combo kept out
     if (shellin_filter(&a->shellin, a->shell.open, pads, LOCAL_PLAYERS)) shell_open(&a->shell, SHELL_HOME);
     pad = pads[0];
@@ -3162,6 +3421,20 @@ static void net_tick(App *a)
             if (a->quick_game >= 0) a->bot.game = a->quick_game;
             a->bot.fighter = a->quick_fighter;
             a->bot.costume = a->quick_costume;
+            // (dev, tools/dev/netsoak.py) $SM_BOT_SEQ: the fighter of each match in turn; $SM_BOT_STAGES "n,n,...": each round's stage, the
+            // n-th of the match's strip; $SM_BOT_FIGHT=1: close in and attack (hits, effects, sounds) instead of the fixed pattern
+            static BotSeqEnv seq;
+            if (bot_seq_env(&a->bot, &seq, "SM_BOT_SEQ")) SDL_Log("bot: a sequence of %d fighters ($SM_BOT_SEQ)", (int)a->bot.nseq);
+            const char *bst = getenv("SM_BOT_STAGES");
+            if (bst && *bst) {
+                a->bot.nstages = 0;
+                for (const char *c = bst; *c && a->bot.nstages < BOT_MAX_ROUNDS;) {
+                    a->bot.stages[a->bot.nstages++] = atoi(c);
+                    while (*c && *c != ',') c++;
+                    if (*c == ',') c++;
+                }
+            }
+            if (getenv("SM_BOT_FIGHT") && getenv("SM_BOT_FIGHT")[0] == '1') a->bot.fight = a->bot.specials = true;
             a->bot_ready = true;
         }
         pad = bot_pad(&a->bot, s);
@@ -3179,12 +3452,15 @@ static void net_tick(App *a)
     }
     memset(a->last_in, 0, sizeof a->last_in);
     if (a->np->me >= 0 && a->np->me < SESSION_MAX_PLAYERS) a->last_in[a->np->me] = pad;
-    if (s) a->prev = s->sim;
+    if (s) fsession_copy_sim(&a->prev, s);
     // The match's models are this side of the LOADING barrier; netplay adds the assets and the room.
     netplay_set_ready(a->np, match_ready(a, s, false));
     netplay_set_event_cant(a->np, challenger_cant());
     netplay_set_load_cant(a->np, load_cant(a, s));
     SessionStep r = netplay_frame(a->np, &pad, true, SDL_GetTicksNS() / 1000000ull);
+    if (r == SESSION_ADVANCED) a->pace_adv++;
+    else if (r == SESSION_HELD) a->pace_held++;
+    else if (r == SESSION_STALLED) a->pace_stalled++;
     if (r == SESSION_ADVANCED) {
         a->ticks_this_sec++;
         game_camera_tick(a, netplay_fsession(a->np));
@@ -3201,6 +3477,7 @@ static void tick(App *a)
     else if (a->local && !rfp_held(a)) local_tick(a);
     u64 ns = SDL_GetTicksNS() - t0;
     FSession *fs = app_session(a);
+    perfhud_add(a->np ? PH_NET : PH_SIM, ns);   // (netplay's: its steps and rollbacks moved out of it after the frame, netplay_pace_take)
     stutter_phase(ST_TICK, ns);
     stutter_ticks(1, ns, fs ? fs->st.tick : 0);
 }
@@ -3736,28 +4013,14 @@ static void playtest_session_started(App *a)
         b->rounds = 0;           // every match the session plays
         b->match_ticks = 0;      // never pauses
         b->fight = b->specials = true;
+        b->hover_until = a->bot.hover_until;   // (--bot-hover: the cursor rests on the fighter that many bot frames first, as the netplay bot's)
         if (a->bot_room && i == 0) {   // --bot-room: the room's first player adds a CPU on P2 (the session's own), then locks and starts
             b->cpus = 0x02;
             b->cpu_fighter = a->quick_fighter2 ? a->quick_fighter2 : a->quick_fighter;
             // $SM_BOTROOM_SEQ "game:fighter,game:fighter,...": match n locks entry n (mod the count), the CPU the --fighter2 of the first
             // entry's game (dev: tools/dev/backtoback.py --seq, a playtest's matches in the order played, in one process)
-            static char seq_buf[2048];
-            static const char *seq_f[64];
-            static s32 seq_g[64];
-            const char *sq = getenv("SM_BOTROOM_SEQ");
-            if (sq && *sq && !b->nseq) {
-                snprintf(seq_buf, sizeof seq_buf, "%s", sq);
-                for (char *save = NULL, *tok = strtok_r(seq_buf, ",", &save); tok && b->nseq < 64; tok = strtok_r(NULL, ",", &save)) {
-                    char *colon = strchr(tok, ':');
-                    if (!colon) continue;
-                    *colon = 0;
-                    const s32 g = gamedata_parse_game(tok);
-                    if (g < 0) continue;
-                    seq_g[b->nseq] = g, seq_f[b->nseq] = colon + 1, b->nseq++;
-                }
-                b->seq_fighter = seq_f, b->seq_game = seq_g;
-                SDL_Log("bot room: a sequence of %d matches ($SM_BOTROOM_SEQ)", (int)b->nseq);
-            }
+            static BotSeqEnv seq;
+            if (!b->nseq && bot_seq_env(b, &seq, "SM_BOTROOM_SEQ")) SDL_Log("bot room: a sequence of %d matches ($SM_BOTROOM_SEQ)", (int)b->nseq);
             if (a->stocks_arg > 0) s->st.menus.stocks = (u8)(a->stocks_arg > 99 ? 99 : a->stocks_arg);
         }
     }
@@ -4042,7 +4305,7 @@ static void rotate_command(App *a, s32 steps, const char *by)
         return;
     }
     a->ring_count = a->ring_head = 0;   // (the rewind's states are of the match before)
-    a->prev = s->sim;
+    fsession_copy_sim(&a->prev, s);
     SDL_Log("playtest: rotate (%s): batch %d/%d (position %d) at tick %llu: P2 %s, P3 %s, P4 %s", by, batch + 1, (int)rot_batches(a->nrot),
             (int)a->rot_net, (unsigned long long)s->st.tick, a->rot[idx[0]].id, a->rot[idx[1]].id, a->rot[idx[2]].id);
     rotate_hud(a);
@@ -4229,7 +4492,7 @@ static bool session_start_local(App *a, char *err, size_t errlen)
         a->rf = rhythmfight_create(&a->rfc);
     }
     a->ring_state = fsession_state_size();
-    if (!a->ring) a->ring = malloc(a->ring_state * REWIND_TICKS);
+    if (!a->ring) a->ring = calloc(REWIND_TICKS, a->ring_state);   // (zeros: the ring's saves leave the never-used slots as they are)
     a->ring_count = a->ring_head = 0;
     if (!a->quick) {
         // a select-screen screenshot: the cursors start on --fighter in --game (P1) and --fighter2 in --game2 (P2)
@@ -4406,12 +4669,14 @@ static bool session_start_local(App *a, char *err, size_t errlen)
     return true;
 }
 
+static int net_pace_old(void);
 // Netplay, from the command line or the shell's online pages.
 static bool session_start_net(App *a, const NetplayConfig *nc_in, char *err, size_t errlen)
 {
     if (a->local || a->np) return false;
     night_flag(a);
     NetplayConfig nc = *nc_in;
+    nc.caller_sync = !net_pace_old();   // (net_pace's time sync)
     nc.no_night_pack = !sm_night_pack();   // (our HELLO says so: the room stays at day while we are in it, netplay_night_blocked)
     if (a->log_dir[0]) {   // every session recorded (unless --record names a file), a latched desync dumped, NETSTATS every 5 s
         if (!nc.record_path) nc.record_dir = a->log_dir;
@@ -5189,6 +5454,18 @@ static void frame_work(App *a, FSession *s)
                 ms[3] * 1e-6, ms[4] * 1e-6, ms[5] * 1e-6);
     }
     stutter_phase(ST_ASSETS, st_ns);
+    if (g_perfhud_on) {   // the overlay's rows (perfhud.h): the same marks
+        u64 prev = st_t0, ms[6];
+        for (int i = 0; i < 5; i++) {
+            const u64 m = st_mark[i] ? st_mark[i] : prev;
+            ms[i] = m - prev, prev = m;
+        }
+        ms[5] = st_t0 + st_ns - prev;
+        perfhud_add(PH_MODELS, ms[0] + ms[1]);
+        perfhud_add(PH_IMPORTER, ms[2] + ms[3]);
+        perfhud_add(PH_UPLOADS, ms[4]);
+        perfhud_add(PH_PROGRAMS, ms[5]);
+    }
     g_st_nested += st_ns;
     if (st_ns > 4000000ull) stutter_note("asset work (importer deliveries, model uploads, program builds)", (double)st_ns * 1e-6);
     {   // the main thread's waits for a game's lock another thread held (an import job, the victory extraction) since the last frame
@@ -5621,10 +5898,30 @@ static void rhg_art_fetch(App *a)
     s_rhg_art_path = NULL;
 }
 
+// The overlay's render rows (perfhud.h): the draw cut at its sections, less what ran nested in each span (the asset work and the
+// shell, g_st_nested; the baked portraits' work, its own row). Nothing when the overlay is off.
+static struct { u64 t, nest, bake; } g_phc;
+static void ph_cut_start(u64 t)
+{
+    if (!g_perfhud_on) return;
+    g_phc.t = t, g_phc.bake = bakedart_main_ns(), g_phc.nest = g_st_nested + g_phc.bake;
+}
+static void ph_cut(PhZone z)
+{
+    if (!g_perfhud_on) return;
+    const u64 t = SDL_GetTicksNS(), bake = bakedart_main_ns(), nest = g_st_nested + bake;
+    const u64 d = t - g_phc.t, nd = nest >= g_phc.nest ? nest - g_phc.nest : 0;
+    perfhud_add(z, d > nd ? d - nd : 0);
+    perfhud_add(PH_BAKEDART, bake - g_phc.bake);
+    g_phc.t = t, g_phc.nest = nest, g_phc.bake = bake;
+}
+
 static void render(App *a, f32 alpha, const char *capture_path)
 {
     u32 w, h;
     u64 t_render = SDL_GetTicksNS();
+    if (g_perfhud_on && a->shot_path && !a->np) perfhud_begin(t_render, 16666667ull, "capture", gameprep_baking(-1));   // (a scripted capture's
+    ph_cut_start(t_render);                                                                                              //  loops: each draw a frame)
     a->load_drawn = false;
     rhg_art_fetch(a);
     if (bumperstudio_is_open()) bumperstudio_pre_frame();
@@ -5788,7 +6085,11 @@ static void render(App *a, f32 alpha, const char *capture_path)
     bool game_cam = false;
     // (the victory studio's unseen match, vs_unseen: not drawn; PLAY's fast replay only on the frames its screenshots are taken, cleared after)
     const bool unseen_shot = a->vs_ending && a->vs_ff && s && matchshot_want(s);
-    const Stage *st = s && s->st.phase == SESSION_MATCH && (!vs_unseen(a) || unseen_shot) ? world_stage(&s->sim.world) : NULL;
+    // the paused match under the select screen appearing (the ghost match): drawn once into a kept copy, then the copy (matchshot_freeze_*)
+    const bool ghost_frozen = ghost_match && matchshot_freeze_ready(w, h);
+    if (!ghost_match) matchshot_freeze_drop();
+    const Stage *st = s && s->st.phase == SESSION_MATCH && (!vs_unseen(a) || unseen_shot) && !ghost_frozen ? world_stage(&s->sim.world) : NULL;
+    const bool ghost_cap = st && ghost_match && !look_pres(a) && matchshot_freeze_begin();
     // the match's area: the window, or the look studio's (stage 3 leaves room for its portraits and controls)
     u32 mw = w, mh = h;
     const bool sub_rect = st && look_pres(a) && a->look_rect[2] > 0 && a->look_rect[3] > 0;
@@ -6235,6 +6536,9 @@ static void render(App *a, f32 alpha, const char *capture_path)
             if (mshot) matchshot_end(s, sub_rect ? a->look_rect : NULL, w, h);
             if (unseen_shot) mesh_clear_color(0.0F, 0.0F, 0.0F);   // (taken; not shown)
         }
+        if (ghost_cap) matchshot_freeze_end(w, h);
+    } else if (ghost_frozen) {
+        matchshot_freeze_draw();
     } else {
         a->cam.init = false;
         a->view.valid = false;
@@ -6248,6 +6552,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     }
     // The character select (and its out transition) is the app's own view (app/css); the session's draw
     // list is its plain fallback.
+    ph_cut(PH_WORLD);
     gpuprof_section(GP_UI);
     {   // the reveal over the match's first moments (cssview_reveal): the view stays whole while the loading text fades, then opens its holes
         static u64 reveal_ns;
@@ -6322,6 +6627,22 @@ static void render(App *a, f32 alpha, const char *capture_path)
             a->appear_s += adt > 0.05F ? 0.05F : adt;
             if (a->appear_s >= cssview_in_seconds() + 0.1F) a->appear_kind = 0, a->menu_snap_on = false;
         }
+        {   // (the whole appearance's frames, logged once at its end: the hexes closing over a match or the results were 30 fps on a Windows PC)
+            static s32 an_n, an_over, an_kind;
+            static f32 an_worst, an_sum;
+            if (a->appear_kind) {
+                if (!an_kind) an_n = an_over = 0, an_worst = an_sum = 0.0F;
+                else {   // (the first frame's interval is the screen before it)
+                    an_n++, an_sum += adt, an_over += adt > 0.025F;
+                    if (adt > an_worst) an_worst = adt;
+                }
+                an_kind = a->appear_kind;
+            } else if (an_kind) {
+                SDL_Log("select screen appeared (over %s): %d frames in %.0f ms, %d over 25 ms, the worst %.1f ms", an_kind == 1 ? "the results" : an_kind == 2 ? "the menu" : "the match",
+                        (int)an_n, (double)an_sum * 1e3, (int)an_over, (double)an_worst * 1e3);
+                an_kind = 0;
+            }
+        }
         if (a->appear_kind == 1) {
             cssview_backdrop(w, h);   // (the victory screen's ground under its last list)
             ui_render_draw(a->results_ghost, w, h);
@@ -6385,9 +6706,14 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (flow_debug() && s)   // ($SM_FLOW_DEBUG: each frame's phase, and whether the select screen's view drew and its reveal ran: tools/mode_flow_check.py)
         SDL_Log("flow: frame tick %llu phase %d view %d reveal %.3f", (unsigned long long)s->st.tick, (int)s->st.phase, (int)css_view, (double)a->reveal_s);
     weeb_art_sync(css_view);   // (the select screen's WEEB TRASH pictures as cards, before the shell draws them)
-    if (a->appear_kind && a->appear_s < 0.5F) {
+    {   // (each appearance's first 4 frames, every time: the first after a match is where a Windows PC stalled)
         static s32 logged;
-        if (logged++ < 4) SDL_Log("select screen appearing: frame %d: view %.0f ms, whole render so far %.0f ms", (int)logged, (double)(SDL_GetTicksNS() - cv_t0) * 1e-6, (double)(SDL_GetTicksNS() - t_render) * 1e-6);
+        if (!a->appear_kind) logged = 0;
+        else if (a->appear_s < 0.5F && logged++ < 4) {
+            char sp[192];
+            cssview_frame_split(sp, sizeof sp);
+            SDL_Log("select screen appearing: frame %d: view %.0f ms (%s), whole render so far %.0f ms", (int)logged, (double)(SDL_GetTicksNS() - cv_t0) * 1e-6, sp, (double)(SDL_GetTicksNS() - t_render) * 1e-6);
+        }
     }
     if (s && !css_view && s->st.phase == SESSION_RESULTS && !vs_unseen(a) && !session_night(&s->st) && !s->st.dh.on) cssview_backdrop(w, h);   // (night: its own black)   // the victory screen's ground: the theme's background
     if (vs_unseen(a) || a->rfp) {   // (the victory studio between its endings, its fast match, PLAY's fast replay: unseen, the studio over the window)
@@ -6401,6 +6727,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (s && !vs_unseen(a)) victoryfx_results_draw(s, alpha, w, h);   // (light mode: the frozen frame's pieces over the opening results)
     f32 ux0, uy0, ux1, uy1;
     ui_render_visible(w, h, &ux0, &uy0, &ux1, &uy1);
+    ph_cut(PH_SELECT);
     gpuprof_section(GP_HUD);
     a->hud_dl.count = 0;
     HudView v = { cc, ch, game_cam ? vp : NULL, w, h, ux0, uy0, ux1, uy1, prev, alpha, a->insp.paused && !a->np, a->rewinding, a->tps, a->models,
@@ -6436,6 +6763,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     ui_render_draw(&a->hud_dl, w, h);
     // the stage game's own match end (gameend.h: Ultimate's ink and card, Smash 4's white), over the match and its HUD
     if (s && !look_pres(a) && !vs_unseen(a)) gameend_present(s, alpha, 0, 0, (s32)w, (s32)h);
+    ph_cut(PH_HUD);
     gpuprof_section(GP_SHELL);
     // the chooser's video preview by its popup
     if (s && a->audio) {
@@ -6575,6 +6903,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
         }
         u64 st_ns = SDL_GetTicksNS() - st_t0;
         stutter_phase(ST_SHELL, st_ns);
+        perfhud_add(PH_SHELL, st_ns);
         g_st_nested += st_ns;
     }
     {   // a game's files lost, a match that couldn't load (datamiss.h): its line over everything for a few seconds
@@ -6598,6 +6927,11 @@ static void render(App *a, f32 alpha, const char *capture_path)
                 }
             ui_render_draw(&a->hud_dl, w, h);
         }
+    }
+    if (g_perfhud_on) {   // the performance overlay (perfhud.h): the top-right corner, over every screen
+        a->hud_dl.count = 0;
+        perfhud_draw(&a->hud_dl, ux1 - 1.0F, uy0 + 1.0F);
+        ui_render_draw(&a->hud_dl, w, h);
     }
     if (rw_world && rw_backup) memcpy(&s->sim.world, rw_backup, fsession_world_bytes());   // (the rewind's frame is drawn: the session's World back)
     gpuprof_section(GP_IMGUI);
@@ -6626,6 +6960,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
     gpuprof_frame_end();
     if (capture_path) capture(a, w, h, capture_path, s ? s->st.tick : 0);
     a->perf_drawn_ns = SDL_GetTicksNS();
+    ph_cut(PH_UI);
     gpuprof_cpu_add(GPC_RENDER, a->perf_drawn_ns - t_render);
     perfgl_frame_end();
     rf_idle(a, true);   // (the swap's wait for the display)
@@ -6648,6 +6983,7 @@ static void render(App *a, f32 alpha, const char *capture_path)
         g_st_nested = 0;
     }
     gpuprof_cpu_add(GPC_SWAP, swap_ns + sync_ns + gfx_last_pace(a->gfx));
+    if (g_perfhud_on) perfhud_add(PH_SWAP, SDL_GetTicksNS() - a->perf_drawn_ns);   // (the submit and its waits, the governor: all after the draw)
 }
 
 // --- frame pacing and latency (FRONTEND §3.9) ----------------------------------------------------
@@ -6655,6 +6991,83 @@ static void render(App *a, f32 alpha, const char *capture_path)
 // Whether this frame is display-paced (the header above): local play, the setting on with vsync, a
 // refresh that is a multiple of 60 Hz, 100% speed, and swaps that really wait for the display (the
 // smoothed frame time at least 70% of a refresh; an occluded window's swap doesn't wait).
+// A room's frame: how many ticks to run (research/perf/rollback_pacing.md). The wall clock drives them (timer pacing: a room
+// keeps 60 ticks a second whatever the display does), with two things kept off the picture:
+//   - Phase lock. A frame that took about a whole number of ticks k (within a quarter of a tick; k 1 to 3: 60, 30 or 20 fps,
+//     perfgov's frame_div) runs exactly k, unless that would leave the accumulator more than half a tick outside its [0, 1) band. A plain accumulator whose phase sits near a tick boundary turns a display's
+//     jitter of a millisecond into a frame of two ticks and one of none, again and again (judder on an even display); the band
+//     lets the phase wander and only a real drift (a 59.94 Hz display against the 60 Hz clock: a tick every 17 s) shows, as one
+//     repeated or doubled frame. Slower frames run what the clock says, up to NET_MAX_TICKS_PER_FRAME.
+//   - Time sync. The session's own hold (net_sync_ahead_q over a threshold: a whole tick held, at most once a second) acted on
+//     a noisy estimate: LAN rooms held a tick every second for seconds on end, each a repeated frame, and a hold on one peer
+//     made the other ahead, which then held. Here the frames-ahead estimate is smoothed over about a second; once it is over
+//     0.6 of a tick, one tick is given back, spread over the next frames (the phase lock shows it as one repeated frame), the
+//     estimate is credited with it at once, and the next correction waits half a second. Each frame's sample counts at most
+//     1.5 ticks: a peer's hitch (a 150 ms frame, caught up the next) spikes the raw estimate to 4 ticks for a few frames,
+//     and the session's hold answered it with holds on the other peer, which then made the hitched one ahead (holds and
+//     give-backs on both, every hitch). The session's hold is off (NetplayConfig.caller_sync): a peer far behind still
+//     stops this one at the prediction cap. Only the peer ahead slows; nobody speeds up.
+// Pacing only: which tick is simulated, and with which inputs, is the session's; checksums don't depend on this.
+#define NET_SYNC_GIVE 0.6F          // ticks ahead (smoothed) before one is given back
+#define NET_SYNC_SPREAD 12          // frames a given-back tick is spread over
+#define NET_SYNC_COOL_NS 500000000ull
+#define NET_STALL_KEEP 4             // ticks a stall may owe the accumulator
+static bool drawlog_live_on(void);
+static int net_pace_old(void)   // ($SM_NET_PACE_OLD=1, the bench's before: a plain accumulator and the session's hold)
+{
+    static int v = -1;
+    if (v < 0) v = SDL_getenv("SM_NET_PACE_OLD") && atoi(SDL_getenv("SM_NET_PACE_OLD")) != 0;
+    return v;
+}
+static int net_pace(App *a, u64 now, u64 dt)
+{
+    const s64 T = (s64)TICK_UNITS;
+    const bool old = net_pace_old();
+    if (old || !a->np->s || a->np->phase != NP_PLAYING) a->sync_ahead = 0.0F, a->sync_debt = 0;
+    else {
+        const f32 ah = a->np->st.frames_ahead > 1.5F ? 1.5F : a->np->st.frames_ahead < -1.5F ? -1.5F : a->np->st.frames_ahead;
+        a->sync_ahead += (ah - a->sync_ahead) * ((f32)dt * 1e-9F > 0.25F ? 1.0F : (f32)dt * 1e-9F);   // (about a second's EMA)
+        if (a->sync_ahead > NET_SYNC_GIVE && !a->sync_debt && now >= a->sync_next_ns) {
+            a->sync_debt = T;
+            a->sync_ahead -= 1.0F;
+            a->sync_next_ns = now + NET_SYNC_COOL_NS;
+            a->sync_corrections++;
+        }
+    }
+    s64 add = (s64)(dt * 60ull);
+    if (a->sync_debt > 0) {
+        const s64 pay = a->sync_debt < T / NET_SYNC_SPREAD ? a->sync_debt : T / NET_SYNC_SPREAD;
+        add -= pay, a->sync_debt -= pay;
+    }
+    a->nacc += add;
+    s64 want;
+    const s64 k = (s64)((dt * 60ull + (u64)T / 2) / (u64)T);   // the frame's length in whole ticks
+    const s64 off = (s64)(dt * 60ull) - k * T;
+    if (!old && k >= 1 && k <= 3 && off > -T / 4 && off < T / 4) {   // about k ticks (60, 30, 20 fps): k, inside the band
+        want = k;
+        if (a->nacc - k * T < -T / 2) want = k - 1;
+        else if (a->nacc - k * T >= T + T / 2) want = k + 1;
+    } else want = a->nacc > 0 ? a->nacc / T : 0;
+    if (want > NET_MAX_TICKS_PER_FRAME) want = NET_MAX_TICKS_PER_FRAME, a->nacc = old ? 0 : want * T;   // (beyond the cap: dropped)
+    int n = 0;
+    for (; n < want; n++) {
+        a->nacc -= T;
+        const s32 st0 = a->pace_stalled;
+        tick(a);
+        // A tick stalled on a peer's input keeps its time (up to NET_STALL_KEEP ticks owed): once the input is in, the next
+        // frames run it as catch-up, so the room's clock holds and the peer that was late needn't give ticks back for it.
+        if (!old && a->pace_stalled > st0 && a->nacc + T <= NET_STALL_KEEP * T) a->nacc += T;
+        if (drawlog_live_on()) {   // ($SM_DRAWLOG_EVERY live: one tick a frame)
+            a->nacc = 0;
+            n++;
+            break;
+        }
+    }
+    if (n == 0) netplay_pump(a->np, now / 1000000ull);
+    a->acc = a->nacc < 0 ? 0 : a->nacc > T ? (u64)T : (u64)a->nacc;   // (interpolation's fraction)
+    return n;
+}
+
 static bool display_paced(App *a, u64 now, u64 dt)
 {
     if (!a->refresh_check_ns || now - a->refresh_check_ns > 1000000000ull) {
@@ -6816,7 +7229,7 @@ static void apply_settings(App *a)
         a->applied_vsync = a->settings.vsync;
     }
     gfx_set_gpu_sync(a->gfx, a->settings.gpu_sync);
-    input_set_gc_direct(a->settings.gc_direct && !a->no_pads && !a->shot_path);
+    input_set_gc_direct(a->settings.gc_direct && !a->no_pads && !a->shot_path && !a->headless);   // (a headless run never claims the player's adapter)
     input_set_padrouter((a->padrouter_cli || a->settings.padrouter) && !a->shot_path, a->padrouter_port);
     if (a->settings.window_mode != a->applied_window_mode) {
         const s32 mode = a->settings.window_mode >= 0 && a->settings.window_mode < WINDOW_MODE_COUNT ? a->settings.window_mode : WINDOW_MODE_WINDOWED;
@@ -6957,7 +7370,7 @@ static bool look_match_start(void *user, s32 game, const s32 *cells, s32 n)
     fsession_set_packs(a->local, a->packs);
     fsession_set_room(a->local, 1u);
     a->ring_state = fsession_state_size();
-    if (!a->ring) a->ring = malloc(a->ring_state * REWIND_TICKS);
+    if (!a->ring) a->ring = calloc(REWIND_TICKS, a->ring_state);   // (zeros: the ring's saves leave the never-used slots as they are)
     a->ring_count = a->ring_head = 0;
     MenuState *m = &a->local->st.menus;
     s32 np = 0;
@@ -7219,7 +7632,7 @@ static bool rh_fight_start(void *user, const char *f1, const char *f2, char *err
     fsession_init(a->local, c, (FSessionAssets){ local_assets, &a->cache }, seed);
     fsession_set_room(a->local, 1u);
     a->ring_state = fsession_state_size();
-    if (!a->ring) a->ring = malloc(a->ring_state * REWIND_TICKS);
+    if (!a->ring) a->ring = calloc(REWIND_TICKS, a->ring_state);   // (zeros: the ring's saves leave the never-used slots as they are)
     a->ring_count = a->ring_head = 0;
     MenuState *m = &a->local->st.menus;
     for (s32 i = 0; i < 2; i++) {
@@ -7410,7 +7823,7 @@ static bool vs_ending_play(void *user, bool play)
     if (!a->vs_on || !a->vs_clip_ok || !a->local || !a->vs_snap) return false;
     fsession_load(a->local, a->vs_snap);
     a->local->st.room.night = a->vs_night ? 1 : 0;   // (the day or night asked for now: the transition and the victory screen read it)
-    a->prev = a->local->sim;
+    fsession_copy_sim(&a->prev, a->local);
     a->ring_count = a->ring_head = 0;
     a->cam.init = false;
     a->vs_ending = true, a->vs_parked = false;
@@ -7543,7 +7956,7 @@ static bool vs_play_file(void *user, const char *path, char *err, size_t errlen)
     fsession_init(a->local, &a->content, (FSessionAssets){ local_assets, &a->cache }, (u32)SDL_GetTicks() | 1u);
     fsession_set_room(a->local, 1u);
     a->ring_state = fsession_state_size();
-    if (!a->ring) a->ring = malloc(a->ring_state * REWIND_TICKS);
+    if (!a->ring) a->ring = calloc(REWIND_TICKS, a->ring_state);   // (zeros: the ring's saves leave the never-used slots as they are)
     a->ring_count = a->ring_head = 0;
     a->look_match = true, a->vs_on = true;
     a->vs_t0 = h.t0, a->vs_decided = h.decided, a->vs_n = h.n, a->vs_desc = d;
@@ -7709,7 +8122,7 @@ static bool dev_option_refused(const char *o)
         // the asset browser, the trophy gallery, trailer shots and the stage cycle
         "--asset-view", "--assets", "--trailer", "--trailer-log",
         // the playtest router's glue, the timing test, the demo drivers
-        "--tick-lock", "--lock-log", "--place-at", "--speed-at", "--timing-test", "--css-demo", "--ui-demo", "--rhythm-fight", "--pve-enemy",
+        "--tick-lock", "--lock-log", "--place-at", "--speed-at", "--vsync-sim", "--timing-test", "--css-demo", "--ui-demo", "--rhythm-fight", "--pve-enemy",
         "--pve-count",
         // netplay's test transport: direct UDP between two peers (no room; the e2e scripts' smpeer keeps it)
         "--direct",
@@ -7751,6 +8164,24 @@ static void dev_env_refuse(void)
     }
     SDL_free(vars);
 #endif
+}
+
+// The files the select screen reads from Ultimate's archive the first time a costume is shown (its name: costname.c, the
+// costume table: ult_costume.c), extracted into the import cache on a thread of their own at start. Read cold on the main
+// thread they were ultx runs inside the select screen's tick (2 s on the PC's first hover, 2026-12-31).
+static int ult_menu_files_main(void *user)
+{
+    (void)user;
+    const UltGame *g = ult_loader();
+    static const char *const kFiles[] = { "ui/message/msg_name.msbt", "ui/param/database/ui_chara_db.prc" };
+    if (g && g->fs) ult_fs_fetch_aside(g->fs, kFiles, 2, SM_GAME_ULTIMATE);
+    return 0;
+}
+
+static void ult_menu_files_ahead(void)
+{
+    SDL_Thread *t = SDL_CreateThread(ult_menu_files_main, "ult menu files", NULL);
+    if (t) SDL_DetachThread(t);
 }
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
@@ -8050,6 +8481,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
             }
         }
         else if (!strcmp(o, "--demo-ko")) a->demo_ko = true;
+        else if (!strcmp(o, "--demo-upsmash")) a->demo_upsmash = true;
         else if (!strcmp(o, "--demo-attack")) a->demo_attack = true;
         else if (!strcmp(o, "--demo-xg")) a->demo_xg = true;
         else if (!strcmp(o, "--demo-pve")) a->demo_pve = true;
@@ -8071,6 +8503,12 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         else if (!strcmp(o, "--quit-at") && v) a->quit_at = (u64)atoll(v), i++;
         else if (!strcmp(o, "--seed") && v) a->seed_override = (u32)strtoul(v, NULL, 0), i++;   // local play's seed (wait variants, random picks): two captures show the same pose
         else if (!strcmp(o, "--fps-cap") && v) a->fps_cap = (u32)atoi(v), i++;
+        else if (!strcmp(o, "--vsync-sim") && v) {   // HZ[:JITTER_MS]
+            a->vsync_sim_hz = atof(v);
+            const char *c = strchr(v, ':');
+            a->vsync_sim_jitter_us = c ? (u32)(atof(c + 1) * 1000.0) : 0;
+            i++;
+        }
         else if (!strcmp(o, "--hitch") && v) {
             unsigned ms = 0, ev = 0;
             sscanf(v, "%u:%u", &ms, &ev);
@@ -8759,8 +9197,11 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         }
         for (s32 g = 0; g < MGAME_COUNT; g++) {
             if (!(games & (1u << g))) continue;
-            if (gamedata_origin(&paths, g) != GAMEDATA_FROM_LIBRARY) library_note_external(g, gamedata_open_path(g));
+            const GameDataOrigin go = gamedata_origin(&paths, g);
+            if (go != GAMEDATA_FROM_LIBRARY)
+                library_note_external(g, gamedata_open_path(g), go == GAMEDATA_FROM_FLAG ? "from the command line" : "from an environment variable");
         }
+        if (games & (1u << MGAME_ULTIMATE)) ult_menu_files_ahead();
         // Each game's content part (per-fighter availability), assembled; later imports add parts (libjobs).
         gamedata_build_parts(&a->manifest, games);
         {
@@ -8959,7 +9400,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     if (a->headless) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");   // (a headless run is never heard: the output exists, nothing plays; $SDL_AUDIO_DRIVER still wins)
     a->rng = 0x9E3779B97F4A7C15ull;
     // The adapter reader first: SDL's own GameCube driver must not claim the adapter at SDL_Init.
-    input_init(a->settings.gc_direct && !a->no_pads && !a->shot_path && !a->padrouter_cli && !a->settings.padrouter);
+    input_init(a->settings.gc_direct && !a->no_pads && !a->shot_path && !a->headless && !a->padrouter_cli && !a->settings.padrouter);
     input_set_layout_source(device_layout, a);   // (each device's name and its layout: ctlname.h, ctlmap.h)
     if (SDL_getenv("SM_INPUT_LOG") && SDL_atoi(SDL_getenv("SM_INPUT_LOG")) > 0) a->input_log = true;
     if (a->input_log) input_set_log(true);
@@ -9137,6 +9578,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     models_set_budget(a->models, (size_t)a->settings.model_cache_mb << 20, a->settings.prefetch && a->perf_knobs.prefetch);
     a->perf_prefetch = a->settings.prefetch && a->perf_knobs.prefetch;
     a->perf = SDL_getenv("SM_PERF") != NULL;
+    perfhud_init(SDL_getenv("SM_PERF_HUD"));   // the performance overlay (perfhud.h): on from launch with $SM_PERF_HUD=1
     loadtrace_mark("models and importer");
     a->imgui = imgui_ui_init(a->win, a->gfx);
     if (a->insp.lab.show) sm_param_enable(true);   // --lab: the Recent list records from the first tick (a --screenshot run's ticks run before any frame)
@@ -9247,7 +9689,9 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *ev)
     if (ev->type == SDL_EVENT_QUIT) return rhstudio_hold_quit() ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;   // (the studio's unsaved edits: asked first)
     u64 st_ev0 = SDL_GetTicksNS();
     SDL_AppResult st_res = app_event(a, ev);
-    stutter_phase(ST_EVENTS, SDL_GetTicksNS() - st_ev0);
+    const u64 st_ev = SDL_GetTicksNS() - st_ev0;
+    stutter_phase(ST_EVENTS, st_ev);
+    perfhud_add(PH_EVENTS, st_ev);
     return st_res;
 }
 
@@ -9333,6 +9777,13 @@ static SDL_AppResult app_event(App *a, SDL_Event *ev)
         a->shell.bind_action < 0 && !imgui_ui_wants_text()) {   // (before the shell, which takes every key while it is open; not wants_keyboard: any held or
                                                               // focused widget sets that, and the toggle must still open and close the windows then)
         a->insp.show = !a->insp.show;
+        return SDL_APP_CONTINUE;
+    }
+    if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat && ev->key.scancode == SDL_SCANCODE_F11 && (ev->key.mod & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL)) &&
+        (dev_key_ok || perfhud_env_set()) && a->shell.editing < 0 && a->shell.bind_action < 0 && !imgui_ui_wants_text()) {
+        // the performance overlay (perfhud.h): Shift+F11 full / text lines / off, Ctrl+F11 its counters zeroed (before the shell, as F3)
+        if (ev->key.mod & SDL_KMOD_CTRL) perfhud_reset();
+        else perfhud_cycle();
         return SDL_APP_CONTINUE;
     }
     if (a->imgui && a->insp.show) {   // the debug windows over the shell take their own mouse and keys
@@ -9751,6 +10202,7 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
 static SDL_AppResult app_iterate(App *a)
 {
+    const u64 it0 = g_perfhud_on ? SDL_GetTicksNS() : 0;   // (the performance overlay's "pace" row: everything before the frame's start)
     if (gpu_lost_check(a)) return SDL_APP_FAILURE;
     {   // (dev, $SM_FRAME_HZ: frames at that rate, as a display's would come, for a headless run whose hidden window never waits)
         static u64 next;
@@ -9792,11 +10244,13 @@ static SDL_AppResult app_iterate(App *a)
             }
             rfp_pump(a);
         }
-        while (!a->rfp && ((s64)a->local->st.tick < a->shot_ticks || (a->mlg_done < a->nmlg_at && a->local->st.tick < 30000u)) &&
+        while (!a->rfp && ((s64)a->local->st.tick < a->shot_ticks || (a->mlg_done < a->nmlg_at && a->local->st.tick < 30000u) ||
+                           pause_at_pending(a, a->shot_ticks)) &&
                !(tt_pb && timingtest_play_pos(a->tt) > tt_pb_n)) {
             place_scripted(a);
             rotate_scripted(a);
             notes_scripted(a);   // (the pause hooks' presses: --pause-quit-at, --pause-resume-at)
+            pause_at_scripted(a);   // ($SM_PAUSE_AT)
             trailer_between(a->local);
             local_tick(a);
             mlgdir_observe(a->local, &a->prev);
@@ -9856,6 +10310,7 @@ static SDL_AppResult app_iterate(App *a)
                     a->wav = grown, a->wav_cap = cap;
                 }
                 app_audio_render(a->audio, a->wav + 2 * a->wav_frames, nf);
+                pause_probe_line(a, a->wav + 2 * a->wav_frames, nf);   // ($SM_PAUSE_PROBE)
                 a->wav_frames += nf;
             }
         }
@@ -9999,6 +10454,26 @@ static SDL_AppResult app_iterate(App *a)
         if (a->next_frame_ns > t) SDL_DelayNS(a->next_frame_ns - t);
         a->next_frame_ns = (a->next_frame_ns > t ? a->next_frame_ns : t) + step;
     }
+    if (a->vsync_sim_hz > 1.0) {   // --vsync-sim: the next refresh boundary of a simulated display
+        const u64 t = SDL_GetTicksNS();
+        const f64 period = 1e9 / a->vsync_sim_hz;
+        if (!a->vsync_sim_t0) a->vsync_sim_t0 = t;
+        u64 k = (u64)((f64)(t - a->vsync_sim_t0) / period) + 1;
+        if (k <= a->vsync_sim_k) k = a->vsync_sim_k + 1;
+        a->vsync_sim_k = k;
+        u64 at = a->vsync_sim_t0 + (u64)((f64)k * period);
+        if (a->vsync_sim_jitter_us) {   // (xorshift: the bench's own, not the session's)
+            u32 x = a->vsync_sim_rng ? a->vsync_sim_rng : 0x9e3779b9u;
+            x ^= x << 13, x ^= x >> 17, x ^= x << 5;
+            a->vsync_sim_rng = x;
+            at += (u64)(x % (a->vsync_sim_jitter_us + 1u)) * 1000ull;
+        }
+        if (at > t) {
+            audioown_away_begin();
+            SDL_DelayPrecise(at - t);
+            audioown_away_end();
+        }
+    }
     if (a->hitch_ms) {   // --hitch: a periodic stall
         u64 t = SDL_GetTicksNS();
         if (!a->next_hitch_ns) a->next_hitch_ns = t + (u64)a->hitch_every_s * 1000000000ull;
@@ -10014,6 +10489,7 @@ static SDL_AppResult app_iterate(App *a)
         }
     }
     frame_rate_pace(a);
+    if (g_perfhud_on) perfhud_add(PH_PACE, SDL_GetTicksNS() - it0);   // (the limiters' waits and the set-up above: the frame before's, as its interval holds them)
     u64 now = SDL_GetTicksNS(), dt = now - a->last_ns;
     a->last_ns = now;
     {   // the stutter log (stutter.h): a new frame, and what it is showing
@@ -10022,6 +10498,8 @@ static SDL_AppResult app_iterate(App *a)
                           : ss_->st.phase == SESSION_LOADING ? "loading" : ss_->st.phase == SESSION_CSS ? "css"
                           : ss_->st.phase == SESSION_STAGE ? "stage" : ss_->st.phase == SESSION_EVENT ? "event" : "results";
         stutter_begin(now, where, ss_ ? ss_->st.tick : 0);
+        if (g_perfhud_on)   // (the target: a tick's 1/60 s times the frame rate's divisor, what the pacing and the governor aim at)
+            perfhud_begin(now, 16666667ull * (u64)(a->frame_div > 1 ? a->frame_div : 1), where, gameprep_baking(-1));
         hangwatch_frame(where, ss_ ? ss_->st.tick : 0);
         g_st_nested = 0;
     }
@@ -10033,6 +10511,7 @@ static SDL_AppResult app_iterate(App *a)
     u64 st_in0 = SDL_GetTicksNS();
     input_frame(now, &nav);
     stutter_phase(ST_INPUT, SDL_GetTicksNS() - st_in0);
+    perfhud_add(PH_INPUT, SDL_GetTicksNS() - st_in0);
     // playtest markers (the router's combo, `padrouter mark`, F9): logged at this tick beside the recording, shown
     u32 mk = prclient_markers();
     if (mk != a->markers_seen) {
@@ -10103,11 +10582,13 @@ static SDL_AppResult app_iterate(App *a)
                 n++;
             }
         a->acc = TICK_UNITS;
-    } else if (!hold || a->np) {
+    } else if (a->np) {
+        n = net_pace(a, now, dt);
+    } else if (!hold) {
         if (was_locked) a->acc = 0;
         // the rate in thousandths of a tick per 1/60 s: the inspector's percent, halved pt_step times (the router's speed)
-        a->acc += dt * 60ull * ((u64)(a->np ? 100 : a->insp.speed_percent) * 10ull >> a->pt_step) / 1000ull;
-        const int cap = a->np ? NET_MAX_TICKS_PER_FRAME : MAX_TICKS_PER_FRAME;
+        a->acc += dt * 60ull * ((u64)a->insp.speed_percent * 10ull >> a->pt_step) / 1000ull;
+        const int cap = MAX_TICKS_PER_FRAME;
         while (a->acc >= TICK_UNITS && n < cap) {
             a->acc -= TICK_UNITS;
             tick(a);
@@ -10118,7 +10599,6 @@ static SDL_AppResult app_iterate(App *a)
             }
         }
         if (n == cap) a->acc = 0;
-        if (a->np && n == 0) netplay_pump(a->np, now / 1000000ull);
     } else {
         a->acc = TICK_UNITS; // show the latest state while paused
         if (a->insp.step > 0) {
@@ -10222,6 +10702,29 @@ static SDL_AppResult app_iterate(App *a)
             gpuprof_report(ps && ps->st.phase == SESSION_MATCH ? "match" : "menus");
         }
     }
+    if (a->np) {   // the rollback pacing log (netpace.h): this frame's ticks, rollbacks, draw and swap
+        FSession *pfs = netplay_fsession(a->np);
+        const NetplayPace pp = netplay_pace_take(a->np);
+        perfhud_move(PH_NET, PH_SIM, pp.step_ns);        // (the overlay's rows: the forward steps and the rollbacks out of the net's)
+        perfhud_move(PH_NET, PH_ROLLBACK, pp.resim_ns);
+        u64 swap_ns = 0, sync_ns = 0;
+        gfx_last_submit(a->gfx, &swap_ns, &sync_ns);
+        const u64 end = SDL_GetTicksNS(), pace = gfx_last_pace(a->gfx), sw = swap_ns + sync_ns + pace;
+        const char *where = !pfs ? "shell" : pfs->st.phase == SESSION_MATCH ? "match" : pfs->st.phase == SESSION_LOADING ? "loading"
+                          : pfs->st.phase == SESSION_CSS ? "css" : pfs->st.phase == SESSION_STAGE ? "stage" : "results";
+        NetPaceFrame pf = { .now_ns = now, .dt_ns = dt, .where = where, .tick = a->np->s ? a->np->s->tick : 0,
+                            .confirmed = a->np->st.confirmed, .calls = n, .adv = a->pace_adv, .held = a->pace_held,
+                            .stalled = a->pace_stalled, .rollbacks = pp.rollbacks, .resim_ticks = pp.resim_ticks,
+                            .depth_max = pp.depth_max, .resim_ns = pp.resim_ns, .step_ns = pp.step_ns, .ticks_ns = t_frame - now,
+                            .render_ns = end - t_frame > sw ? end - t_frame - sw : 0, .swap_ns = sw, .ahead = a->np->st.frames_ahead,
+                            .acc = alpha, .delay = a->np->delay,
+                            .gives = (s32)(a->sync_corrections - a->pace_gives_seen), .stall_who = pp.stall_who,
+                            .stall_busy = pp.stall_busy, .me = a->np->me, .streams = a->np->streams,
+                            .ping_ms = a->np->st.ping_ms, .jitter_ms = a->np->st.jitter_ms };
+        a->pace_gives_seen = a->sync_corrections;
+        netpace_frame(&pf);
+    }
+    a->pace_adv = a->pace_held = a->pace_stalled = 0;
     ShellAction act = a->shell_action;
     a->shell_action = SHELL_ACT_NONE;
     if (act != SHELL_ACT_NONE && !shell_act(a, act)) return SDL_APP_SUCCESS;
@@ -10239,6 +10742,7 @@ static SDL_AppResult app_iterate(App *a)
     game_pitch_sync(a, fs);
     app_audio_frame(a->audio, fs, final_tick, audio_settings(a), &a->view);
     stutter_phase(ST_AUDIO, SDL_GetTicksNS() - st_au0);
+    perfhud_add(PH_AUDIO, SDL_GetTicksNS() - st_au0);
     if (a->perf) { // SM_PERF: the worst main-thread frame (its ticks and its draw, up to the swap) each second
         u64 end = SDL_GetTicksNS(), ft = a->perf_drawn_ns > now ? a->perf_drawn_ns - now : end - now;
         if (ft > a->perf_worst_ns) a->perf_worst_ns = ft;
@@ -10366,5 +10870,11 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
     if (rs == REPORT_ZIPPING) SDL_DetachThread(a->report.thread);
     else reportsend_reset(&a->report);
     stutter_summary();
+    {   // the performance overlay's counts (perfhud.h), when it was on
+        char ph[256];
+        perfhud_summary(ph, sizeof ph);
+        if (ph[0]) SDL_Log("%s", ph);
+    }
+    netpace_close();
     applog_close();
 }

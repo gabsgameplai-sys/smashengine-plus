@@ -50,7 +50,7 @@ IqJob *iq_next(ImportQueue *q)
     IqJob *best = NULL;
     for (u32 i = 0; i < IQ_MAX_JOBS; i++) {
         IqJob *j = &q->job[i];
-        if (j->state != IQ_QUEUED || (q->busy & (1u << j->domain))) continue;
+        if (j->state != IQ_QUEUED || ((q->busy | q->held | q->waited) & (1u << j->domain))) continue;
         if (!best || j->prio > best->prio || (j->prio == best->prio && j->seq < best->seq)) best = j;
     }
     if (!best) return NULL;

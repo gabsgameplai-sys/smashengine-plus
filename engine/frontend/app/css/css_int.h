@@ -69,6 +69,7 @@ typedef struct Flow {
     s32 *fighter_of;
     f32 u_ident;
     f32 build_ms;
+    u64 key;           // flow_key of the inputs it was built from: the same again reuses it (flow_build)
 } Flow;
 void flow_build(Flow *f, const Grid *g, const Params *p);
 void flow_free(Flow *f);

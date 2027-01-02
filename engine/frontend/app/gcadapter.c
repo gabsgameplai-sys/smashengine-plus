@@ -1,19 +1,27 @@
 // gcadapter.c — the Wii U GameCube adapter read directly (see gcadapter.h).
 #include "gcadapter.h"
 
+#include <stdint.h>
 #include <string.h>
 
 #include "inputlog.h"
 
 #define GC_VID 0x057e
 #define GC_PID 0x0337
-#define RESCAN_NS 2000000000ull        // look for an adapter this often, besides hotplug notices
+// A scan (SDL_hid_enumerate) runs on the main thread and can block for 100+ ms on Windows (SetupAPI), so it runs only when the
+// adapter reader starts, when SDL's device-change count moves (a hotplug notice; where SDL has no notices it moves every few
+// seconds by itself), and after a read error, each followed by FOLLOWUP_SCANS more RESCAN_NS apart (a device can be announced
+// before it opens). It used to run every 2 s while no adapter was open: a 120 ms hitch every 2 s for a player without one.
+#define RESCAN_NS 2000000000ull
+#define FOLLOWUP_SCANS 2
+#define NO_SCAN UINT64_MAX
 #define NO_REPORT_GIVEUP_NS 1500000000ull
 
 static struct {
     bool enabled, failed;
     SDL_hid_device *dev;
-    u64 opened_ns, last_scan_ns;
+    u64 opened_ns, next_scan_ns;   // (NO_SCAN: none due until a device change)
+    u8 followups;                  // scans still to come RESCAN_NS apart
     Uint32 change_count;
     bool got_report;
     s32 open_fails;
@@ -63,7 +71,8 @@ void gcadapter_enable(bool on)
     s.open_fails = 0;
     if (on) {
         SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_GAMECUBE, "0");   // SDL's driver lets go of it
-        s.last_scan_ns = 0;
+        s.next_scan_ns = 0;
+        s.followups = FOLLOWUP_SCANS;
     } else {
         close_dev();
         SDL_ResetHint(SDL_HINT_JOYSTICK_HIDAPI_GAMECUBE);    // SDL's driver takes it again
@@ -114,10 +123,15 @@ static void log_adapters(const SDL_hid_device_info *list)
 
 static void try_open(u64 now)
 {
-    Uint32 cc = SDL_hid_device_change_count();
-    if (cc == s.change_count && s.last_scan_ns && now - s.last_scan_ns < RESCAN_NS) return;
-    s.change_count = cc;
-    s.last_scan_ns = now;
+    const Uint32 cc = SDL_hid_device_change_count();
+    if (cc != s.change_count) {
+        s.change_count = cc;
+        s.next_scan_ns = now;
+        s.followups = FOLLOWUP_SCANS;
+    }
+    if (s.next_scan_ns == NO_SCAN || now < s.next_scan_ns) return;
+    if (s.followups) s.followups--, s.next_scan_ns = now + RESCAN_NS;
+    else s.next_scan_ns = NO_SCAN;
     SDL_hid_device_info *list = SDL_hid_enumerate(GC_VID, GC_PID), *d;
     bool found = list != NULL;
     if (s.log) log_adapters(list);
@@ -171,6 +185,7 @@ static bool drain(u64 now)
         if (n < 0) {
             SDL_Log("gcadapter: read failed (%s); closed", SDL_GetError());
             close_dev();
+            s.next_scan_ns = now, s.followups = FOLLOWUP_SCANS;   // (unplugged, or a glitch: look again, then on the next notice)
             return false;
         }
         GcRaw r[GC_PORTS];
@@ -266,7 +281,7 @@ void gcadapter_set_log(bool on)
     s.log = on;
     memset(s.logged_any, 0, sizeof s.logged_any);
     s.logged_scan = 0;
-    s.last_scan_ns = 0;   // (the next poll looks again, and logs what it finds)
+    s.next_scan_ns = 0;   // (the next poll looks again, and logs what it finds)
     SDL_UnlockMutex(s_mu);
     if (on)
         SDL_Log("inputlog: on. The GameCube adapter is %s", s.enabled && !s.failed ? "read directly (SDL's GameCube driver off)"

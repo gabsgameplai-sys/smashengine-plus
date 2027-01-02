@@ -1,5 +1,6 @@
 // audio.c — the frontend's sound (see audio.h).
 #include "audio.h"
+#include "importer.h"
 #include "au_own.h"
 #include "audioown.h"
 #include "challenger.h"
@@ -83,7 +84,8 @@ struct AppAudio {
     FSession *session;                // whose hooks point here
     bool have_match;
     u32 deferred;                     // the match's adapters still to build, a bit per GameId: their game's importer lock was busy
-    u64 defer_since_ns;               // when the match's build began (past DEFER_BLOCK_NS the rest wait for the lock, as before)
+    u64 defer_since_ns;               // when the match's build began (past DEFER_BLOCK_NS the rest hold their game's importer jobs back)
+    u32 held;                         // the games whose importer jobs take() holds back (importer_hold_domain)
     // Ultimate's files fetched into the import cache ahead of its adapter's build, on a thread of its own (ult_audio_prefetch:
     // a cold cache's files are an ultx run each, 43 s of them on the main thread on a PC reading its games from a USB drive)
     SDL_Thread *ult_pf;               // the prefetch running or not yet joined (NULL none)
@@ -101,6 +103,9 @@ struct AppAudio {
     // game. Presentation only: keyed off the synced winner and the results tick; never hashed.
     ResMusic resm;
     bool resm_tried, resm_ok;         // the table (data/victory/themes.toml) was read / parsed
+    SDL_Thread *resm_th;              // reading it at start (resm_start): the first results screen waited 150 ms for the file on a PC
+    bool resm_th_ok;
+    char resm_err[200];
     struct {
         bool known;                   // the cue below was worked out for results screen `match`
         u32 match;                    // FsState.match_count it is for
@@ -273,9 +278,26 @@ static void no_rescue(AppAudio *a);   // (the device's thread mixes nothing of t
 static void hk_step_begin(void *u, u64 tick) { AU_OWN(); fx_step_begin(&((AppAudio *)u)->fx, tick); }
 static void hk_event(void *u, const SimEvent *ev) { AU_OWN(); fx_event(&((AppAudio *)u)->fx, ev); }
 static void pack_emit(AppAudio *a, u64 tick);
+// The match's pause holds the games' sounds (au_voice_hold_games): a loop or a long sound playing when the pause opens stands still,
+// silent, and goes on from the same frame at the resume; nothing the sim didn't ask for starts meanwhile. The music and a stage's bed
+// play on, and so do the menus' own sounds (the pause's sound itself: its own mixer, uiplayer.h). Decided before the tick's spawns: the
+// resume tick's sounds start with the hold let go. (tools/test_app_pause_fx.py)
+static void pause_hold(AppAudio *a)
+{
+    const FSession *s = a->session;
+    const bool on = s && s->st.phase == SESSION_MATCH && s->st.menus.paused;
+    if (on == a->mix.games_hold) return;
+    if (!on && !(s && s->st.phase == SESSION_MATCH))   // (the pause menu's quit: what it held ends there, silent as it is)
+        for (s32 i = 0; i < AU_MAX_VOICES; i++)
+            if (a->mix.v[i].active && a->mix.v[i].held) a->mix.v[i].active = 0;
+    const u32 n = au_voice_hold_games(&a->mix, on, a->mix.order);
+    SDL_Log("audio: the match %s: %u game sound(s) %s", on ? "paused" : "resumed", (unsigned)n, on ? "held" : "let go");
+}
+
 static void hk_step_end(void *u, u64 tick)
 {
     AU_OWN();
+    pause_hold(u);
     pack_emit(u, tick);
     fx_step_end(&((AppAudio *)u)->fx, tick);
 }
@@ -842,6 +864,19 @@ void app_audio_set_capture_voice(AppAudio *a, AppAudioCaptureVoice fn, void *use
 
 u64 app_audio_mix_frames(const AppAudio *a) { AU_OWN(); return a ? a->mix.frames_rendered : 0; }
 
+void app_audio_game_voices(const AppAudio *a, u32 *audible, u32 *held)
+{
+    AU_OWN();
+    *audible = *held = 0;
+    if (!a) return;
+    for (s32 i = 0; i < AU_MAX_VOICES; i++) {
+        const AuVoice *v = &a->mix.v[i];
+        if (!v->active || v->keep || v->bus == AU_BUS_MUSIC) continue;
+        if (v->held) (*held)++;
+        if (!v->held || v->hold > 0.0F) (*audible)++;
+    }
+}
+
 static void fx_cancel(void *u, FxInst *fi)
 {
     AppAudio *a = u;
@@ -1335,6 +1370,9 @@ AppAudioDeviceStats app_audio_device_stats(const AppAudio *a)
     return d;
 }
 
+static void resm_start(AppAudio *a);   // (the results music's table, read on a thread: resm_ready)
+static void resm_join(AppAudio *a);
+
 AppAudio *app_audio_create(void)
 {
     AU_OWN();
@@ -1353,6 +1391,7 @@ AppAudio *app_audio_create(void)
     FxHooks h = { a, fx_want, fx_spawn, fx_cancel, fx_final, NULL };
     fx_init(&a->fx, &h);
     a->nar = narrator_create(&a->mix);
+    resm_start(a);
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         SDL_Log("audio: init failed (%s); sound off", SDL_GetError());
         return a;
@@ -1401,6 +1440,8 @@ void app_audio_render(AppAudio *a, f32 *out, u32 frames)
     if (a) render_all(a, out, frames);
 }
 
+static void au_release_held(AppAudio *a, s32 game);
+
 static void drop_match(AppAudio *a)
 {
     a->events += a->fx.spawned;
@@ -1426,6 +1467,7 @@ static void drop_match(AppAudio *a)
     a->ult = NULL;
     a->have_match = false;
     a->deferred = 0;
+    au_release_held(a, -1);
     au_label_set_world(NULL);
 }
 
@@ -1438,6 +1480,7 @@ void app_audio_destroy(AppAudio *a)
 {
     AU_OWN();
     if (!a) return;
+    resm_join(a);
     ult_pf_join(a);   // (an Ultimate prefetch still running: it reads only its own copy of the setup)
     if (a->stream) {   // (first: no device pull runs from here on)
         no_rescue(a);
@@ -1613,8 +1656,16 @@ static bool game_setup(const MatchDesc *d, const SessionContent *c, s32 mgame, b
 // until none is deferred: the same adapters at the match's first tick. A busy lock is only tried for the first DEFER_BLOCK_NS
 // (the main thread kept free: it draws the loading screen and, in a room, keeps the peers hearing from it; it was 0.4 s, and a
 // cold Ultimate's 43 s wait on the main thread had a room's host take the PC for gone: netplay.h NETPLAY_SILENCE_MS); past it
-// the build waits for the lock, as before.
+// the game's next importer jobs are held back (importer_hold_domain) until the one running lets go. It used to wait for the lock
+// there, and a cold Ultimate stage (42 s on a PC's worker) held the main thread 15 s: the room dropped it (NET-SOAK).
 #define DEFER_BLOCK_NS 30000000000ull
+
+// The games this side held back (importer_hold_domain) let go: `game`'s, or all of them (game < 0).
+static void au_release_held(AppAudio *a, s32 game)
+{
+    for (s32 g = 0; g < 32; g++)
+        if (((a->held >> g) & 1u) && (game < 0 || g == game)) a->held &= ~(1u << g), importer_hold_domain(g, false);
+}
 
 // Whether the deferred adapter of `game` is built now (its bit cleared): its game's lock taken (held for the build, so an
 // importer job waits for this short build rather than this thread for the job; the caller unlocks), or waited for once late.
@@ -1622,27 +1673,40 @@ static bool take(AppAudio *a, s32 game, bool late)
 {
     const u32 bit = 1u << game;
     if (!(a->deferred & bit)) return false;
-    if (late && !sm_trylock(game)) {   // (the wait for an importer job of its game: an away section, audioown.h; the lock is the importer's, never the audio's)
-        SDL_Log("audio: %s's adapter waits for its game's lock (%.1f s into the loading)", game == SM_GAME_ULTIMATE ? "Ultimate" : "a game",
-                (double)(SDL_GetTicksNS() - a->defer_since_ns) * 1e-9);
-        audioown_away_begin();
-        sm_lock(game);
-        audioown_away_end();
-    } else if (!late && !sm_trylock(game)) return false;
+    if (late && !(a->held & bit)) {   // (the game's next importer jobs held back until the one running lets go: importer.h)
+        SDL_Log("audio: %s's adapter holds its game's importer jobs back until their lock is free (%.1f s into the loading)",
+                game == SM_GAME_ULTIMATE ? "Ultimate" : "a game", (double)(SDL_GetTicksNS() - a->defer_since_ns) * 1e-9);
+        a->held |= bit;
+        importer_hold_domain(game, true);
+    }
+    if (!sm_trylock(game)) return false;
+    au_release_held(a, game);
     a->deferred &= ~bit;
     return true;
 }
 
 bool app_audio_match_ready(const AppAudio *a) { AU_OWN(); return !a || !a->deferred; }
 
-// The results music's table (data/victory/themes.toml), read once.
+// The results music's table (data/victory/themes.toml), read once, on a thread from the start (resm_start): read at the first results
+// screen, on the main thread, it took that frame to 168 ms on a Windows PC (the file's first read off its disk: research/perf/rollback_pacing.md
+// "WIN-CSSBACK"). The thread writes only resm, resm_th_ok and resm_err; resm_ready joins it before anything reads them.
+static int SDLCALL resm_thread(void *u)
+{
+    AppAudio *a = u;
+    a->resm_th_ok = resmusic_load(&a->resm, a->resm_err, sizeof a->resm_err) == 0;
+    return 0;
+}
+static void resm_start(AppAudio *a) { a->resm_th = SDL_CreateThread(resm_thread, "resmusic", a); }
+static void resm_join(AppAudio *a)
+{
+    if (a->resm_th) SDL_WaitThread(a->resm_th, NULL), a->resm_th = NULL, a->resm_tried = true, a->resm_ok = a->resm_th_ok;
+}
 static bool resm_ready(AppAudio *a)
 {
     if (!a->resm_tried) {
-        char err[200] = "";
-        a->resm_tried = true;
-        a->resm_ok = resmusic_load(&a->resm, err, sizeof err) == 0;
-        if (!a->resm_ok) SDL_Log("audio: results music: %s", err);
+        if (a->resm_th) resm_join(a);
+        else a->resm_tried = true, a->resm_ok = resmusic_load(&a->resm, a->resm_err, sizeof a->resm_err) == 0;   // (no thread: read here)
+        if (!a->resm_ok) SDL_Log("audio: results music: %s", a->resm_err);
     }
     return a->resm_ok;
 }
@@ -1830,6 +1894,7 @@ static void build_match(AppAudio *a, const FSession *s)
     au_label_set_world(&s->sim.world);   // (the sounds' labels read what started each one: the World right after the step that emitted it, au_label.h)
     a->results_quiet = false;
     a->deferred = 0;
+    au_release_held(a, -1);
     au_mix_safety_reset(&a->mix);   // a new match's audio: re-arm the runaway guard, fade in
     if (!a->ready || !s->content) return;
     a->deferred = 1u << SM_GAME_SSB64 | 1u << SM_GAME_MELEE | 1u << SM_GAME_BRAWL | 1u << SM_GAME_SM4SH | 1u << SM_GAME_ULTIMATE;
@@ -3321,14 +3386,18 @@ void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettin
     // (the music slider's 100 % plays at MUSIC_SCALE: with both sliders at 100 % the music stood over the games' sounds. The slider and
     //  the settings keep their numbers; the menus, the theme player and the TV channel all take this bus level)
     a->mix.bus_vol[AU_BUS_MUSIC] = (f32)set->vol_music / 100.0F * MUSIC_SCALE;
-    static int solo = -1;   // $SM_AUDIO_SOLO (dev, offline renders: tools/test_app_sfx_pitch.py): "music" the music bus alone, "sounds" the others alone
-    if (solo < 0) solo = SDL_getenv("SM_AUDIO_SOLO") ? !strcmp(SDL_getenv("SM_AUDIO_SOLO"), "music") ? 1 : !strcmp(SDL_getenv("SM_AUDIO_SOLO"), "sounds") ? 2 : 0 : 0;
+    static int solo = -1;   // $SM_AUDIO_SOLO (dev, offline renders: tools/test_app_sfx_pitch.py): "music" the music bus alone, "sounds" the others alone,
+                            // "games" the games' own sounds alone (the menus' sounds off too, the pause's among them: tools/test_app_pause_fx.py)
+    if (solo < 0) {
+        const char *e = SDL_getenv("SM_AUDIO_SOLO");
+        solo = !e ? 0 : !strcmp(e, "music") ? 1 : !strcmp(e, "sounds") ? 2 : !strcmp(e, "games") ? 3 : 0;
+    }
     if (solo == 1) a->mix.bus_vol[AU_BUS_SFX] = a->mix.bus_vol[AU_BUS_VOICE] = 0.0F;
-    if (solo == 2) a->mix.bus_vol[AU_BUS_MUSIC] = 0.0F;
+    if (solo >= 2) a->mix.bus_vol[AU_BUS_MUSIC] = 0.0F;
     themeplay_volumes(a->theme, a->mix.master, a->mix.bus_vol[AU_BUS_SFX], a->mix.bus_vol[AU_BUS_VOICE], a->mix.bus_vol[AU_BUS_MUSIC] * duck);
     a->tv_vol = a->mix.master * a->mix.bus_vol[AU_BUS_MUSIC];
     a->mix.bus_vol[AU_BUS_MUSIC] *= duck;   // (the games' / the shell's music; the TV's own sound is mixed at the unducked level)
-    uiplayer_volumes(a->ui, a->mix.master, a->mix.bus_vol[AU_BUS_SFX]);
+    uiplayer_volumes(a->ui, a->mix.master, solo == 3 ? 0.0F : a->mix.bus_vol[AU_BUS_SFX]);
     uisfx_set(a->sfx, set->ui_sfx && set->sound, a->mix.master, a->mix.bus_vol[AU_BUS_SFX]);
     packplay_volumes(a->pack, a->mix.master, a->mix.bus_vol[AU_BUS_SFX], a->mix.bus_vol[AU_BUS_MUSIC]);
     if (!a->stream) return;   // offline: the caller renders

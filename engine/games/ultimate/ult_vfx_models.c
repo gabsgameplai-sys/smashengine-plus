@@ -1,5 +1,6 @@
 // ult_vfx_models.c — see ult_vfx_models.h. Presentation only.
 #include "ult_vfx_models.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -118,7 +119,7 @@ static const s32 kUpForward[] = { ULT_WK_ROCKMAN_CRASHBOMB };
 // shield's second record (claim ult.rockman.leafshield-model). 0: the usual turn.
 f32 ult_wmodel_world_axes(const Entity *e)
 {
-    if (e->art.kind != ULT_WK_ROCKMAN_LEAFSHIELD || getenv("SM_ULT_NOWORLDAXES")) return 0.0F;
+    if (e->art.kind != ULT_WK_ROCKMAN_LEAFSHIELD || SM_ENV_ONCE("SM_ULT_NOWORLDAXES")) return 0.0F;
     return 1.1F;
 }
 
@@ -129,7 +130,7 @@ bool ult_wmodel_lay_front(s32 kind)
 {
     // (Isabelle's Lloid Trap is not laid: its READY stands in the floor and its FLY goes straight up, lua2cpp_shizue shizue_clayrocket READY main.loop / FLY: its turn is the
     // floor's normal, upright on a flat floor; ult_wmodel_lloid_trap)
-    return kind == ULT_WK_MURABITO_CLAYROCKET && !getenv("SM_ULT_LLOID_UPRIGHT");
+    return kind == ULT_WK_MURABITO_CLAYROCKET && !SM_ENV_ONCE("SM_ULT_LLOID_UPRIGHT");
 }
 
 // Isabelle's Lloid Trap as the game shows it (claim ult.shizue.lloid-draw): READY (lua2cpp_shizue shizue_clayrocket READY main: VisibilityModule body_off; fix_pos_slow:
@@ -172,6 +173,11 @@ static const struct { s32 kind; s32 status; const char *joint, *attach; } kLinke
     // only), so drawn at its place it stood in its rest pose, upright through his hand to the floor (the playtest of 2026-12-21, byleth-fox 1); its root joint
     // is HaveR, linked on his HaveR: the game's sp_master_fsmash 358 .. 400 holds it along the arm, over his head in the hold and level in the thrust
     { ULT_WK_MASTER_SPEAR, -1, "haver", "haver" },
+    // PT1231b (claim ult.rockman.arm-article-draw): Mega Man's buster arm changing form or venting (rockman_rightarm, root HaveN), its HaveN on his ArmR.
+    // Drawn at its place with no turn (its record's place, his ArmL, facing 0) it stood face on to the camera before his chest, a second buster sticking out
+    // of him (the playtest of 2026-12-31, megaman-fox 7 and 8). On ArmR it matches the game's sp_rockman_nrm_usmash_dsmash 530 (muzzle and open vent); on
+    // ArmL, HandR or HaveR, either way of turning, it did not
+    { ULT_WK_ROCKMAN_ARM, -1, "armr", "haven" },
     { ULT_WK_SHIZUE_FISHINGROD, -1, "havel", "have" },   // (PB-U-PROPS-B, claim ult.props.held-needle: the sim's article is the Have joint on her left hand's)   // (PB-U-PROPS, claim ult.props.diddy-gun: the Popgun's Have on his left hand's)
 };
 
@@ -194,7 +200,7 @@ const char *ult_wmodel_vis_prefix(const Entity *e)
 {
     static const char *const kGunman[5] = { "Hige_", "Noppo_", "Kurohuku_", "Sombrelo_", "Boss_" };
     const s32 k = ult_dhg_kind(e);
-    if (k < 0 || k > 4 || getenv("SM_ULT_GUNMANALL")) return NULL;
+    if (k < 0 || k > 4 || SM_ENV_ONCE("SM_ULT_GUNMANALL")) return NULL;
     const s32 st = ult_cart(e)->status;
     static char buf[16];
     snprintf(buf, sizeof buf, "%s%c", kGunman[k], st == ULT_WS_GUNMAN_SHOOT ? 'B' : st == ULT_WS_GUNMAN_DEAD ? 'C' : 'A');
@@ -207,7 +213,7 @@ const char *ult_wmodel_vis_prefix(const Entity *e)
 f32 ult_wmodel_ghost_alpha(const Entity *e)
 {
     if (e->art.kind != ULT_WK_ELIGHT_BUNSHIN) return 1.0F;
-    return getenv("SM_ULT_GHOSTA") ? (f32)atof(getenv("SM_ULT_GHOSTA")) : 0.4F;
+    return SM_ENV_ONCE("SM_ULT_GHOSTA") ? (f32)atof(SM_ENV_ONCE("SM_ULT_GHOSTA")) : 0.4F;
 }
 
 bool ult_wmodel_agent_drawn(s32 kind)
@@ -225,7 +231,7 @@ bool ult_wmodel_agent_drawn(s32 kind)
 
 const char *ult_wmodel_agent_model(s32 kind, char *owner, u32 nowner)
 {
-    if (getenv("SM_ULT_NOAGENTMODEL") || !ult_wmodel_agent_drawn(kind)) return NULL;
+    if (SM_ENV_ONCE("SM_ULT_NOAGENTMODEL") || !ult_wmodel_agent_drawn(kind)) return NULL;
     const char *ag = ult_article_kind_agent(kind), *us = ag ? strchr(ag, '_') : NULL;
     if (!us || !us[1] || (u32)(us - ag) + 1 > nowner) return NULL;
     memcpy(owner, ag, (size_t)(us - ag));
@@ -256,7 +262,7 @@ f32 ult_wmodel_spin(const World *w, const Entity *e, f32 t)
     if (k == ULT_WK_MARIOD_DRCAPSULE) {
         // ref: lua2cpp_mariod drcapsule REGULAR exec (+0x7df0): Posture rot x += 22.092163 degrees a frame, from 0 at the throw: the turn the sim's hitbox arm
         // takes (ult_article.c), about the model's x. The held capsule of the side taunt (HAVED) does not turn. The phase is the capsule's own frame.
-        if (a->status != ULT_WS_SHOT_REGULAR || getenv("SM_ULT_NOCAPSPIN")) return 0.0F;
+        if (a->status != ULT_WS_SHOT_REGULAR || SM_ENV_ONCE("SM_ULT_NOCAPSPIN")) return 0.0F;
         f32 r = 22.092163F * (a->frame + (t - (f32)w->tick));
         r -= 360.0F * floorf(r / 360.0F);
         return r * 0.017453292F;
@@ -275,14 +281,14 @@ f32 ult_wmodel_spin(const World *w, const Entity *e, f32 t)
 // flights the game's bomb looks smaller still (a pulse before it goes off?), not modelled (claim ult.link.bomb-size).
 f32 ult_wmodel_model_scale(s32 kind)
 {
-    if (getenv("SM_ULT_BOMB_FULLSIZE")) return 1.0F;
+    if (SM_ENV_ONCE("SM_ULT_BOMB_FULLSIZE")) return 1.0F;
     if (kind == ULT_WK_LINK_BOMB || kind == ULT_WK_TOONLINK_BOMB) return 0.8F;
     if (kind == ULT_WK_YOUNGLINK_BOMB) return 0.58F;
     // R3-ULT-LOOKS (claim ult.entry.ball-scale): the entrance Poke Balls (Pikachu's, Pichu's, Jigglypuff's, Incineroar's, Greninja's: kind | 0x10000) at half their
     // model's size: Eden's frames of gfx_entry_pikachu_gekkouga 16 .. 22 and gfx_entry_gekkouga_pacman 14 .. 20 show each about half of ours at 1 on the same path
     // (fitted 0.5 .. 0.55; no scale track or parameter found). SM_ULT_BALL_FULLSIZE=1: as before
-    if ((kind == 0x10051 || kind == 0x100E1 || kind == 0x100D6 || kind == 0x101BC || kind == 0x1013B) && !getenv("SM_ULT_BALL_FULLSIZE"))
-        return getenv("SM_ULT_BALL_SCALE") ? (f32)atof(getenv("SM_ULT_BALL_SCALE")) : 0.5F;
+    if ((kind == 0x10051 || kind == 0x100E1 || kind == 0x100D6 || kind == 0x101BC || kind == 0x1013B) && !SM_ENV_ONCE("SM_ULT_BALL_FULLSIZE"))
+        return SM_ENV_ONCE("SM_ULT_BALL_SCALE") ? (f32)atof(SM_ENV_ONCE("SM_ULT_BALL_SCALE")) : 0.5F;
     return 1.0F;
 }
 
@@ -313,13 +319,13 @@ bool ult_wmodel_owner_motion(s32 kind)
 // behind Peach with his back to the camera and Zelda's Phantom faced her instead of the way she faces (the 2026-12-19 playtest).
 bool ult_wmodel_fighter_frame(s32 kind)
 {
-    return (ult_wmodel_owner_motion(kind) || (kind == ULT_WK_ZELDA_PHANTOM && !getenv("SM_ULT_PHANTOMROOT"))) && !getenv("SM_ULT_TOADROOT");
+    return (ult_wmodel_owner_motion(kind) || (kind == ULT_WK_ZELDA_PHANTOM && !SM_ENV_ONCE("SM_ULT_PHANTOMROOT"))) && !SM_ENV_ONCE("SM_ULT_TOADROOT");
 }
 
 // Dr. Mario's entrance pill stack (WEAPON_KIND_MARIOD_CAPSULEBLOCK | 0x10000, claim ult.mariod.entry-capsuleblock): its one motion ("entry", no entry_l /
 // entry_r) is drawn in the fighters' facing-right frame (+z along +x) whichever way he faces, which puts the stack's front face between him and the camera
 // as the game's frames show it (he peeks out over the pills as they clear). In the plain article turn the stack stood behind him, edge on.
-bool ult_wmodel_right_frame(s32 kind) { return kind == 0x100DB && !getenv("SM_ULT_CAPBLOCK_TURN"); }
+bool ult_wmodel_right_frame(s32 kind) { return kind == 0x100DB && !SM_ENV_ONCE("SM_ULT_CAPBLOCK_TURN"); }
 
 // Held weapons: owner, the status they are held in, the article and the joints. Tier 4 for the folders (the archive), tier 3 for the joints (the
 // article's own "Have" joint is the one a game script links to the owner's hand; which hand is read off the game's frames).
@@ -382,6 +388,9 @@ static const struct { const char *owner; s32 status; UltWmodelHeld h; } kHeld[] 
     { "shizue",   0x3B, { "butterflynet", "haver", "have", true, false, true } },
     { "shizue",   UST_CATCH_WAIT, { "butterflynet", "haver", "have", true, false, true } },
     { "shizue",   0x3D, { "butterflynet", "haver", "have", true, false, true } },
+    // PT1231b: and through the throws (THROW 0x40: the net's throw_f / _b / _hi / _lw clips, the game's sp_shizue_pt1231 frames hold it over the thrown fighter);
+    // not listed, the net vanished as each throw began (the playtest of 2026-12-31, isabelle-fox 5)
+    { "shizue",   UST_THROW, { "butterflynet", "haver", "have", true, false, true } },
     { "kirby",    UST_SPECIAL_S, { "hammer", "haver", "have", false } },
     { "kirby",    0x1F3, { "hammer", "haver", "have", false } },
     { "kirby",    0x1F4, { "hammer", "haver", "have", false } },
@@ -634,7 +643,7 @@ u32 ult_lua_cval(const char *name, bool *ok);
 u32 ult_wmodel_held_kirby(const World *w, const Entity *e, const char **donor, UltWmodelHeld out[2])
 {
     const UltChar *d = ult_kirby_donor(w, e);
-    if (!d || !d->base.name || getenv("SM_ULT_KCOPY_NOHELD")) return 0;
+    if (!d || !d->base.name || SM_ENV_ONCE("SM_ULT_KCOPY_NOHELD")) return 0;
     char nm[96];
     u32 q = (u32)snprintf(nm, sizeof nm, "FIGHTER_KIRBY_STATUS_KIND_");
     for (const char *p = d->base.name; *p && q + 12 < sizeof nm; p++) nm[q++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
@@ -765,7 +774,7 @@ u32 ult_wmodel_preload(const char *owner, const char *out[16])
         for (u32 i = 0; i < 5; i++) out[i] = kCol[i];
         return 5;
     }
-    if (!getenv("SM_ULT_NOAGENTMODEL")) {   // (the agent rule's folders first: claim ult.model.agent-folder)
+    if (!SM_ENV_ONCE("SM_ULT_NOAGENTMODEL")) {   // (the agent rule's folders first: claim ult.model.agent-folder)
         u32 n = agent_folders(owner, out, 10);
         const char *rest[6];
         u32 nr = ult_wmodel_preload6(owner, rest);
@@ -916,19 +925,24 @@ static const struct { const char *owner, *article, *hand; } kScriptHand[] = {
 // Trans / Rot). The pompoms' model has two roots, HaveL and HaveR, the halves (meshes frontL / backL, frontR / backR): each on its hand (drawn at her Trans they
 // stood at her feet). The up smash's stop sign (Trans / Rot / Trafficsign, its clip moves only up and down) stands on the floor ahead of her, face to the camera,
 // in the world's axes: the game's sp_shizue_moves_fx frames show it about 6 ahead of her (read off the frame: 113 px at 19 px a unit), its face square on.
+// PT1231b: the jab's hammer, the side smash's popper and the down smash's bucket are in her front hand (HaveL), as the game's frames show (on HaveR they were
+// in her back hand: the playtest of 2026-12-31, isabelle-fox 2; sp_shizue_moves_fx 346, 660 .. 676, 848 .. 862); the umbrella stays on HaveR. The down tilt's
+// weed (Have / Weeds) stands upright in the floor at her front hand, still through the move: on either hand by Have it lay sideways at her hips (isabelle-fox 3);
+// its one clip (c02attacklw3) carries it about 4 forward over 583 .. 587 where the game's stays, so it is drawn in its rest pose, 5.5 ahead of her Hip (read off the frames).
 // SM_ULT_SHIZUE_ARTS_OLD=1: as before.
 static const UltWmodelScriptPlace kScriptPlace[] = {
-    { "shizue", "picopicohammer", ULT_SP_HAND, "haver", "have", 0.0F },
+    { "shizue", "picopicohammer", ULT_SP_HAND, "havel", "have", 0.0F },
     { "shizue", "umbrella", ULT_SP_HAND, "haver", "have", 0.0F },
-    { "shizue", "cracker", ULT_SP_HAND, "haver", "have", 0.0F },
-    { "shizue", "bucket", ULT_SP_HAND, "haver", "have", 0.0F },
+    { "shizue", "cracker", ULT_SP_HAND, "havel", "have", 0.0F },
+    { "shizue", "bucket", ULT_SP_HAND, "havel", "have", 0.0F },
+    { "shizue", "weeds", ULT_SP_FLOOR_REST, NULL, NULL, 5.5F },
     { "shizue", "pompon", ULT_SP_TWO_HANDS, "haver", "haver", 0.0F },
     { "shizue", "trafficsign", ULT_SP_FLOOR, NULL, NULL, 6.0F },
 };
 
 bool ult_wmodel_script_place(const char *owner, const char *art, UltWmodelScriptPlace *out)
 {
-    if (getenv("SM_ULT_SHIZUE_ARTS_OLD")) return false;
+    if (SM_ENV_ONCE("SM_ULT_SHIZUE_ARTS_OLD")) return false;
     for (u32 i = 0; i < sizeof kScriptPlace / sizeof *kScriptPlace; i++)
         if (!strcmp(kScriptPlace[i].owner, owner) && !strcmp(kScriptPlace[i].article, art)) { *out = kScriptPlace[i]; return true; }
     return false;
@@ -975,7 +989,7 @@ static u64 buddy_partner_kind(u64 k, bool partial)
 
 static u32 buddy_partner(const World *w, const Entity *e, UltWmodelScript *out, u32 n)
 {
-    if (getenv("SM_ULT_BUDDY_NOPARTNER") || n >= 4) return n;
+    if (SM_ENV_ONCE("SM_ULT_BUDDY_NOPARTNER") || n >= 4) return n;
     const UltExt *x = ult_cext(e);
     const UltMotionDef *pm = x->part_motion >= 0 && x->part_script != 3 ? ult_motion_def(w, e, x->part_motion) : NULL, *mm = ult_motion_def(w, e, x->motion);
     u64 k = pm ? buddy_partner_kind(pm->kind, true) : 0;
@@ -998,7 +1012,7 @@ u32 ult_wmodel_script_articles(const World *w, const Entity *e, const char *owne
         static const char *const nm[4] = { "ArticleModule::generate_article", "ArticleModule::generate_article_enable", "ArticleModule::remove_exist", "ArticleModule::remove" };
         for (u32 i = 0; i < 4; i++) crc[i] = ult_crc32(nm[i], strlen(nm[i]));
     }
-    if (getenv("SM_ULT_NOSCRIPTART") || ult_kirby_donor(w, e)) return 0;
+    if (SM_ENV_ONCE("SM_ULT_NOSCRIPTART") || ult_kirby_donor(w, e)) return 0;
     const Script *sc = motion_game_script(w, e);
     if (!sc && strcmp(owner, "luigi") && strcmp(owner, "buddy")) return 0;   // (Luigi's catch_pull has no script, yet his Poltergust stays: below; Kazooie's held Blaster too)
     UltScanArt s;
@@ -1089,7 +1103,7 @@ static bool esword_pose(const World *w, const Entity *owner, u64 *kind, f32 *fra
 static bool master_axe_in_hand(const Entity *e)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_AXE_AIR_FEET") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_AXE_AIR_FEET") != NULL;
     return !off && e->art.kind == ULT_WK_MASTER_AXE && ult_cart(e)->motion == ult_hash40("attack_air_lw");
 }
 
@@ -1123,9 +1137,9 @@ bool ult_wmodel_worn_now(const Entity *e, UltWmodelWorn *out)
         // Diddy's Popgun (claim ult.props.diddy-gun-turn): its Have rests a quarter turn about the hand's side axis; with that turn taken off, the barrel stood
         // upright through the charge (the playtest of 2026-12-05, match 144720 note 3), where the game holds it level along the forearm with the grip in the
         // palm (sp_diddy_n_charge 400)
-        if (k == ULT_WK_DIDDY_GUN && !getenv("SM_ULT_GUN_RESTTURN")) out->place_only = true;
+        if (k == ULT_WK_DIDDY_GUN && !SM_ENV_ONCE("SM_ULT_GUN_RESTTURN")) out->place_only = true;
         // Isabelle's rod (claim ult.shizue.rod-model) likewise: with its Have's rest turn it pointed at the camera; without it it lies along the cast as the game's
-        if (k == ULT_WK_SHIZUE_FISHINGROD && !getenv("SM_ULT_ROD_RESTTURN")) out->place_only = true;
+        if (k == ULT_WK_SHIZUE_FISHINGROD && !SM_ENV_ONCE("SM_ULT_ROD_RESTTURN")) out->place_only = true;
         return true;
     }
     // Simon's / Richter's axe in the hand (PT1221, simon 1): game_specialn makes the axe on frame 0 and shoots it on 30; until then it is HAVED, linked to the hand
@@ -1138,14 +1152,14 @@ bool ult_wmodel_worn_now(const Entity *e, UltWmodelWorn *out)
     // PB-U-GLOW (claim ult.model.held-items): the items a special puts in the hand ride the owner's HaveR (the sims' fits: the holy water's place is
     // the joint's own, the Burst Grenade's 0.25 from it), their root on it, turned with the hand
     if (((k == ULT_WK_SIMON_HOLYWATER || k == ULT_WK_RICHTER_HOLYWATER || k == ULT_WK_SHEIK_BURSTGRENADE || k == ULT_WK_SNAKE_GRENADE_ITEM) && ult_cart(e)->status == 2) &&
-        !getenv("SM_ULT_NOHELDITEM")) {   // (HAVED: 2 for all three)
+        !SM_ENV_ONCE("SM_ULT_NOHELDITEM")) {   // (HAVED: 2 for all three)
         *out = (UltWmodelWorn){ ult_wmodel_model(NULL, k), "haver", k == ULT_WK_SNAKE_GRENADE_ITEM ? "have" : "trans", true, false };
         if (k == ULT_WK_SHEIK_BURSTGRENADE) out->attach = "have";
         return true;
     }
     // Peach's / Daisy's Vegetable in the hand (claim ult.peach.veg-hand): its Have on her HaveL (the joint the sim's place is), turned with the hand. Drawn at its place alone
     // it stood upright whatever the hand did (the player's peach note 2)
-    if ((k == ULT_WK_PEACH_DAIKON || k == ULT_WK_DAISY_DAIKON) && ult_cart(e)->status == ULT_WS_BOMB_HOLD && !getenv("SM_ULT_VEG_PLACE")) {
+    if ((k == ULT_WK_PEACH_DAIKON || k == ULT_WK_DAISY_DAIKON) && ult_cart(e)->status == ULT_WS_BOMB_HOLD && !SM_ENV_ONCE("SM_ULT_VEG_PLACE")) {
         *out = (UltWmodelWorn){ ult_wmodel_model(NULL, k), "havel", "have", true, false };
         return true;
     }
@@ -1167,7 +1181,7 @@ bool ult_wmodel_worn_now(const Entity *e, UltWmodelWorn *out)
 bool ult_wmodel_master_prop_follow(const Entity *e)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_MASTER_PROPSTAY") != NULL;   // (the props drawn where the sim made them, as before)
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_MASTER_PROPSTAY") != NULL;   // (the props drawn where the sim made them, as before)
     const s32 k = e->art.kind;
     return !off && (k == ULT_WK_MASTER_SWORD || k == ULT_WK_MASTER_BOW || k == ULT_WK_MASTER_BATON) && ult_cart(e)->status == 0;
 }
@@ -1192,7 +1206,7 @@ static void master_flare_visit(void *user, const uint32_t *a, uint32_t na, float
 f32 ult_wmodel_master_flare(const World *w, const Entity *owner, u64 motion, f32 frame)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_MASTER_NOFLARE") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_MASTER_NOFLARE") != NULL;
     const UltChar *c = !off && owner && owner->kind == SM_KIND_FIGHTER && owner->game == SM_GAME_ULTIMATE ? ult_char(w, owner) : NULL;
     const ScriptId sid = c ? ult_article_effect_script(c, ult_hash40("master_swordflare"), motion) : 0;
     const Script *sc = sid ? world_script(w, sid) : NULL;

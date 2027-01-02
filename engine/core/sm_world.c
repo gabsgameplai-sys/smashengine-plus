@@ -35,6 +35,8 @@ Entity *world_spawn(World *w, EntityKind kind, const GameModule *game)
     for (s32 i = 0; i < w->nentities; i++)
         if (w->entities[i].kind == SM_KIND_NONE && w->entities[i].link.freed) return world_reset_entity(w, i, kind, game);
     if (w->nentities >= sim_ofc(w)->entity_cap) return NULL;
+    Sim *sim = (Sim *)sim_ofc(w);   // (its context: the slots ever used, sm_sim.h entity_hw)
+    if (w->nentities + 1 > sim->entity_hw) sim->entity_hw = w->nentities + 1;
     return world_reset_entity(w, w->nentities++, kind, game);
 }
 

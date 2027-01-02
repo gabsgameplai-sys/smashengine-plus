@@ -1,0 +1,21 @@
+# packun: Poison Breath three ways toward an idle Fox 36 units off (PT1231b: the cloud). A short dash left, then side B at 380 shot
+# again at 392 (a short charge); at 560 a full charge left alone (75 frames: SPECIAL_S_END); at 760 a charge shot again at 800.
+# Final Destination, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_packun_s_breath.txt out.jsonl --ticks 1000
+fighters packun fox
+stage end
+items off
+dummy 1
+
+340 0 - -1 0
+352 0 - 0 0
+380 0 B -1 0
+382 0 - 0 0
+392 0 B 0 0
+394 0 - 0 0
+560 0 B -1 0
+562 0 - 0 0
+760 0 B -1 0
+762 0 - 0 0
+800 0 B 0 0
+802 0 - 0 0

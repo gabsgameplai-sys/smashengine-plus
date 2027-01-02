@@ -1,5 +1,6 @@
 // sm4sh_vfx.c — Smash 4's effects over the shared layer (see sm4sh_vfx.h).
 #include "sm4sh_vfx.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -91,6 +92,7 @@ typedef struct FxLive {
     u32 serial;              // an article's spawn serial: a different one on the slot is another article (this one is gone)
     Mat43 local;             // offset x rotation x size, in the joint's frame
     bool follow, fading;
+    bool left;               // its fighter faced left when it started (a billboard carrier's side, carrier_matrix)
     s32 stage;               // a stage locator's index + 1 (ent -1): placed by the stage's joint, not an entity's
     u32 ev_tick, ev_seq, ev_kind;   // the event that started it (sm4sh_vfx_live)
     // the entry's model (FxModel), played beside its emitter set or alone: model index + 1 (0: none), its uploaded copy in the model's
@@ -129,6 +131,9 @@ typedef struct FxModel {
     Mat43 orient;
     u32 skip;                // (and its parts left out)
     s32 carrier;             // the "dummy" part whose bone carries the entry's emitter set (claim sm4sh.fx.model-carrier); -1 none
+    bool carrier_bb;         // the carrier hangs under a y-axis billboard bone ("..._BILLBOARDYAXIS..."): the set turns about y to face the eye
+    Mat43 carrier_turn[2];   // (and the rest turn of the bones below that billboard down to the dummy's, for an owner facing right [0] and
+                             // left [1]: the dummy under the "R_" billboard and the one under the "L_": claim sm4sh.fx.carrier-billboard)
     bool world_axes;         // (or drawn on the world's axes at the frame's place and size)
     void *gpu[MODEL_POOL];
     bool busy[MODEL_POOL];
@@ -253,6 +258,8 @@ typedef struct S4Quake {
 
 struct Sm4shVfx {
     struct Sm4shFs *fs;
+    f32 eye[3];      // the camera's eye of the last frame drawn (s4_draw), for the sets carried by a billboard bone (carrier_matrix)
+    bool has_eye;
     S4Quake quake;
     s64 tick_off;    // the derive's tick less the World's (sm4sh_vfx_derive): a slot's event tick is the former, the step reads the latter. The app's
                      // effect clock (its steps since the match's load) runs ahead of a fed or resumed World's tick: Duck Hunt's reticles, aged by
@@ -704,7 +711,7 @@ static u32 scan_script(const Script *sc, const World *w, const Entity *e, f32 lo
             if (t > lo && t <= hi && n && na > 5 && e && e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_SM4SH && !strcmp(sm4sh_char(w, e)->base.name, "cloud")
                 && (out[n - 1].verb == VERB_PLACE || out[n - 1].verb == VERB_FOLLOW) && !strcmp(sm4sh_acmd_name(a[1]), "unk_8F27D612")) {
                 for (u32 i = 0; i < 3; i++) out[n - 1].color[i] = fbits(a[3 + i]);
-                out[n - 1].flags |= FL_COLOR | S4VFX_FL_TINT;
+                out[n - 1].flags |= S4VFX_FL_COLOR0 | S4VFX_FL_TINT;
                 break;
             }
             if (t > lo && t <= hi && (a[0] == SM4SH_SOP_COSMETIC || a[0] == SM4SH_SOP_OTHER) && cmd_parse(a, na, &out[n])) n++;
@@ -757,7 +764,7 @@ static void mat_local(Mat43 *m, const f32 pos[3], const f32 rot_deg[3], f32 size
 static void flip_local(Mat43 *m, u32 mir)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_S4FX_NOFLIP") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_S4FX_NOFLIP") != NULL;
     if (off || mir < 1 || mir > 3) return;
     const u32 a = mir - 1;
     if (mir != 3)   // (S_fix = Sy on the right: the y axis' image negated)
@@ -805,7 +812,7 @@ static bool joint_frame(const World *w, s32 ent, s32 joint, bool own_axes, Mat43
         // looked three times too big in this frame: its weapon's scale never reached it (claim sm4sh.gekkouga.shuriken-fx-scale).
         // SM_S4FX_GSHURIKEN_OLD=1: the flight frame throughout, for an A/B)
         static int gs_old = -1;
-        if (gs_old < 0) gs_old = getenv("SM_S4FX_GSHURIKEN_OLD") != NULL;
+        if (gs_old < 0) gs_old = SM_ENV_ONCE("SM_S4FX_GSHURIKEN_OLD") != NULL;
         if (own_axes && wd && wd->art == S4ART_GSHURIKEN && !gs_old)
             out->m[0][0] = 0.0F, out->m[0][1] = f, out->m[0][2] = 0.0F, out->m[1][0] = 0.0F, out->m[1][1] = 0.0F, out->m[1][2] = 1.0F,
             out->m[2][0] = f, out->m[2][1] = 0.0F, out->m[2][2] = 0.0F;
@@ -826,7 +833,7 @@ static bool joint_frame(const World *w, s32 ent, s32 joint, bool own_axes, Mat43
         // once seemed to want the axes turned half round were the directional polygons' own sides (sm4sh_ptcl.c, claim sm4sh.fx.dir-polygon).
         // SM_S4FX_TOP_BACK=1: the turned frame (z back against the facing) for an A/B.
         static int back = -1;
-        if (back < 0) back = getenv("SM_S4FX_TOP_BACK") != NULL;
+        if (back < 0) back = SM_ENV_ONCE("SM_S4FX_TOP_BACK") != NULL;
         const f32 g = back ? -f : f;
         if (own_axes) out->m[0][0] = 0.0F, out->m[0][2] = -g, out->m[2][0] = g, out->m[2][2] = 0.0F;
         return true;
@@ -1108,7 +1115,7 @@ static bool fx_frame(Sm4shVfx *v, const World *w, s32 ent, s32 joint, Mat43 *out
 {
     if (!joint_at(v, w, ent, joint, true, out)) return false;
     static int keep = -1;
-    if (keep < 0) keep = getenv("SM_S4FX_MIRRORFRAME") != NULL;
+    if (keep < 0) keep = SM_ENV_ONCE("SM_S4FX_MIRRORFRAME") != NULL;
     const f32 *a = out->m[0], *b = out->m[1], *c = out->m[2];
     const f32 det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
     if (det < 0.0F && !keep)
@@ -1211,6 +1218,61 @@ static const struct { const char *model; f32 rot[3]; u32 skip; bool world; } kMo
     { "EffLucasPsiMagnet", { 0.0F, 0.0F, 0.0F }, 0, true },
 };
 
+// A carrier under a y-axis billboard bone (claim sm4sh.fx.carrier-billboard): Cloud's EffCloudKyogiriStroke hangs dummy1 under kyoR_O_OBJ
+// (rest turn 120 degrees about y) under kyoR_BILLBOARDYAXIS, and dummy2 under kyoL_O_OBJ (-120) under kyoL_BILLBOARDYAXIS. The game's
+// Cross Slash stroke is drawn on the frame that turn makes with the eye's bearing about y, whatever the request's turn (-100 / 100 about
+// y) or the facing: the draw log's emitter matrix is a pure y turn of the eye-to-stroke bearing + 120.2 degrees facing right on every
+// frame as the camera drifts (sidebyside sp_cloud_s_hold, ticks 559 .. 582), - 120.1 facing left (sp_cloud_s_chain_l 554 .. 560). On the
+// request's frame ours was the facing's 90 - 100, the stroke's quad seen nearly face-on: twice the game's width.
+static bool billboard_turn(const Sm4shSkeleton *sk, s32 bone, Mat43 *turn, char *side)
+{
+    static const f32 zero[3] = { 0.0F, 0.0F, 0.0F };
+    mat_local(turn, zero, zero, 1.0F);
+    for (s32 j = bone; j >= 0 && (u32)j < sk->nbones; j = sk->bone[j].parent) {
+        const char *bb = strstr(sk->bone[j].name, "BILLBOARDYAXIS");
+        if (bb) {
+            *side = bb - sk->bone[j].name >= 2 && bb[-1] == '_' ? bb[-2] : 0;
+            return true;
+        }
+        const f32 k = 180.0F / 3.14159265F;
+        f32 rot[3] = { sk->bone[j].r.x * k, sk->bone[j].r.y * k, sk->bone[j].r.z * k };
+        Mat43 local, out;
+        mat_local(&local, zero, rot, 1.0F);
+        mat43_mul(&out, &local, turn);
+        *turn = out;
+    }
+    return false;
+}
+
+// Sets m->carrier_bb and m->carrier_turn from the folder's skeleton (a carrier model's dummies).
+static void carrier_billboard(Sm4shVfx *v, FxModel *m)
+{
+    if (!m->sm.part_bone || getenv("SM_S4FX_NOCARRIERBB")) return;
+    char path[160];
+    u32 n = 0;
+    snprintf(path, sizeof path, "%s/model.vbn", m->dir);
+    u8 *vbn = sm4sh_fs_read(v->fs, path, &n);
+    Sm4shSkeleton sk;
+    if (vbn && sm4sh_skeleton_load(vbn, n, &sk)) {
+        bool have[2] = { false, false };
+        for (u32 i = 0; i < m->sm.nparts; i++) {
+            const u32 part = m->sm.parts[i];
+            Mat43 turn;
+            char side = 0;
+            if (part >= m->sm.npart_bone || !billboard_turn(&sk, m->sm.part_bone[part], &turn, &side)) continue;
+            const u32 k = side == 'L' ? 1u : 0u;
+            if (!have[k]) m->carrier_turn[k] = turn, have[k] = true;
+        }
+        if (have[0] || have[1]) {
+            m->carrier_bb = true;
+            if (!have[0]) m->carrier_turn[0] = m->carrier_turn[1];
+            if (!have[1]) m->carrier_turn[1] = m->carrier_turn[0];
+        }
+        sm4sh_skeleton_free(&sk);
+    }
+    free(vbn);
+}
+
 // The model folder `name` of bank `b`, imported on first use; NULL when it does not import. *idx: its index + 1.
 static FxModel *model_get(Sm4shVfx *v, const Bank *b, const char *name, u16 *idx)
 {
@@ -1248,9 +1310,10 @@ static FxModel *model_get(Sm4shVfx *v, const Bank *b, const char *name, u16 *idx
     m->carrier = -1;
     bool all_dummy = m->sm.nparts > 0 && m->sm.part_dummy;
     for (u32 i = 0; all_dummy && i < m->sm.nparts; i++) all_dummy = m->sm.parts[i] < m->sm.npart_bone && m->sm.part_dummy[m->sm.parts[i]];
-    if (all_dummy && !getenv("SM_S4FX_NOCARRIER")) {
+    if (all_dummy && !SM_ENV_ONCE("SM_S4FX_NOCARRIER")) {
         m->carrier = (s32)m->sm.parts[0];
         for (u32 i = 0; i < m->sm.nparts && m->sm.parts[i] < 32; i++) m->skip |= 1u << m->sm.parts[i];
+        carrier_billboard(v, m);
     }
     m->draw_part = malloc(sizeof *m->draw_part * (m->sm.rm.nd ? m->sm.rm.nd : 1));
     for (u32 d = 0; d < m->sm.rm.nd; d++) m->draw_part[d] = -1;
@@ -1266,7 +1329,7 @@ static void model_start(Sm4shVfx *v, FxLive *l, const Bank *b, const char *name,
 {
     l->model = 0, l->pool = -1, l->mframe = 0, l->mtx = *mtx;
     static int off = -1;   // (dev A/B: $SM_S4FX_NOMODEL plays the sets alone, as before the models)
-    if (off < 0) off = getenv("SM_S4FX_NOMODEL") ? 1 : 0;
+    if (off < 0) off = SM_ENV_ONCE("SM_S4FX_NOMODEL") ? 1 : 0;
     if (!name || !b || off) return;
     u16 idx = 0;
     FxModel *m = model_get(v, b, name, &idx);
@@ -1317,6 +1380,24 @@ static void carrier_matrix(Sm4shVfx *v, const FxLive *l, Mat43 *out)
     mat43_mul(&pm, &base, &p[fm->carrier]);
     const f32 *o = fm->sm.part_org[fm->carrier];
     for (int c = 0; c < 3; c++) out->m[3][c] = pm.m[0][c] * o[0] + pm.m[1][c] * o[1] + pm.m[2][c] * o[2] + pm.m[3][c];
+    if (!fm->carrier_bb || !v->has_eye) return;
+    // (a billboard carrier, carrier_billboard: y the frame's own, z the eye's bearing square to it, then the bones' rest turn below the
+    // billboard; the frame's size kept. The eye is the last frame's: no draw yet, the request's frame stays)
+    f32 Y[3] = { base.m[1][0], base.m[1][1], base.m[1][2] }, Z[3], X[3];
+    f32 size = sqrtf(base.m[0][0] * base.m[0][0] + base.m[0][1] * base.m[0][1] + base.m[0][2] * base.m[0][2]);
+    f32 ly = sqrtf(Y[0] * Y[0] + Y[1] * Y[1] + Y[2] * Y[2]);
+    if (ly <= 0.0F) return;
+    for (int c = 0; c < 3; c++) Y[c] /= ly, Z[c] = v->eye[c] - out->m[3][c];
+    const f32 d = Z[0] * Y[0] + Z[1] * Y[1] + Z[2] * Y[2];
+    for (int c = 0; c < 3; c++) Z[c] -= Y[c] * d;
+    const f32 lz = sqrtf(Z[0] * Z[0] + Z[1] * Z[1] + Z[2] * Z[2]);
+    if (lz <= 1e-6F) return;
+    for (int c = 0; c < 3; c++) Z[c] /= lz;
+    X[0] = Y[1] * Z[2] - Y[2] * Z[1], X[1] = Y[2] * Z[0] - Y[0] * Z[2], X[2] = Y[0] * Z[1] - Y[1] * Z[0];
+    const f32 *B[3] = { X, Y, Z };
+    const Mat43 *T = &fm->carrier_turn[l->left ? 1 : 0];
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++) out->m[r][c] = (T->m[r][0] * B[0][c] + T->m[r][1] * B[1][c] + T->m[r][2] * B[2][c]) * size;
 }
 
 static void live_matrix(Sm4shVfx *v, FxLive *l, const Mat43 *m)
@@ -1436,7 +1517,7 @@ static u32 mix_seed(const SimEvent *ev) { return (ev->tick * 2654435761u) ^ ((u3
 static void common_streak_colour(Sm4shVfx *v, const World *w, s32 ent, const Bank *b, u32 set, u32 h)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_S4FX_NOSTREAKCOL") ? 1 : 0;
+    if (off < 0) off = SM_ENV_ONCE("SM_S4FX_NOSTREAKCOL") ? 1 : 0;
     if (off || !w || ent < 0 || ent >= w->nentities || strcmp(b->name, "")) return;
     const Entity *e = &w->entities[ent];
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_SM4SH) return;
@@ -1545,6 +1626,7 @@ static u32 start_effect(Sm4shVfx *v, const World *w, s32 ent, u32 verb, u32 id, 
     const Entity *e = &w->entities[ent];
     l->motion = e->kind == SM_KIND_FIGHTER ? sm4sh_cext(e)->motion : sm4sh_is_weapon(e) ? sm4sh_cwext(e)->motion : -1;
     l->status = e->kind == SM_KIND_FIGHTER ? (s32)sm4sh_cext(e)->status : -1;
+    l->left = e->posture.facing < 0;
     l->serial = e->kind == SM_KIND_ARTICLE ? e->link.serial + 1 : 0;
     v->stats.started++;
     return (u32)(l - v->live) + 1;
@@ -1840,7 +1922,7 @@ static void record(Hist *h, const World *w, u64 tick)
         h->pos[i][0] = e->posture.pos.x, h->pos[i][1] = e->posture.pos.y, h->pos[i][2] = e->posture.pos.z;
         if (e->kind == SM_KIND_FIGHTER) {
             h->motion[i] = sm4sh_cext(e)->motion, h->frame[i] = sm4sh_cext(e)->frame, h->status[i] = sm4sh_cext(e)->status;
-            h->stopped[i] = sm4sh_cext(e)->stopped || sm4sh_cext(e)->stop_victim > 0;
+            h->stopped[i] = sm4sh_stop_holds_fx(sm4sh_cext(e)) || sm4sh_cext(e)->stop_victim > 0;
             // a smash's charge: the game plays the hold motion, whose effect script makes the charge's sparkle (Bowser Jr.'s AttackS4Hold: WAIT_ABS 4,
             // then PtcCommonSmashFlashS 0x19 and two 0x10 on his hands every 5 frames, sp_koopajr_smash_hold 389 .. 444); the motion is reported on
             // the charge's own frame, as the sound thread plays it (sm4sh_hold_sound; claim sm4sh.fx.smash-hold)
@@ -3389,7 +3471,12 @@ static void s4_spawn(void *self, FxInst *fi, const World *w, u32 age)
                             ev->args[10] & (FL_COLOR | S4VFX_FL_ALPHA) ? col : NULL);
         if (slot && slot <= MAX_INST)
             v->live[slot - 1].flags |= ((ev->args[0] & S4VFX_A0_TILL_LAND) ? FL_TILL_LAND : 0u) | ((ev->args[0] & S4VFX_A0_ART_SCALE) ? FL_ART_SCALE : 0u);
-        if (slot && (ev->args[0] & S4VFX_A0_COLOR0) && v->live[slot - 1].handle) s4ptcl_set_color0(v->ptcl, v->live[slot - 1].handle, col);
+        if (slot && (ev->args[0] & S4VFX_A0_COLOR0) && v->live[slot - 1].handle) {
+            s4ptcl_set_color0(v->ptcl, v->live[slot - 1].handle, col);
+            // (with the model tint, Cloud's stroke colour: the flat-colour emitters (mode 0) too, not the two-colour ones (mode 2):
+            // claim sm4sh.cloud.stroke-color)
+            if (ev->args[0] & S4VFX_A0_TINT) s4ptcl_set_color0_modes(v->ptcl, v->live[slot - 1].handle, 3u);
+        }
         if (slot && slot <= MAX_INST && (ev->args[0] & S4VFX_A0_TINT)) {
             v->live[slot - 1].tinted = true;
             for (u32 i = 0; i < 3; i++) v->live[slot - 1].tint[i] = col[i];
@@ -3461,7 +3548,7 @@ static void s4_spawn(void *self, FxInst *fi, const World *w, u32 age)
                     ce.args[0] = S4VFX_VERB_CHANCE, ce.args[1] = COMMON_BANK << 16 | FX_HIT_SWEAT;
                     v->observe(v->observe_user, &ce, "", "");
                 }
-                if (((seed * 2654435761u) >> 16) % S4_SWEAT_ONE_IN == 0 && !getenv("SM_S4FX_NOSWEAT")) {
+                if (((seed * 2654435761u) >> 16) % S4_SWEAT_ONE_IN == 0 && !SM_ENV_ONCE("SM_S4FX_NOSWEAT")) {
                     const f32 rs[3] = { 0.0F, ve->posture.facing < 0 ? 90.0F : -90.0F, 0.0F };
                     u32 s3 = start_at(v, w, ev->entity, FX_HIT_SWEAT, pos, rs, 1.0F, 1.0F, seed + 2, NULL);
                     if (s3 && s3 <= MAX_INST) {
@@ -3545,7 +3632,7 @@ static void s4_cancel(void *self, FxInst *fi)
 static void shield_tint(Sm4shVfx *v, const Entity *e, u32 h, const S4Eft *bank, u32 set)
 {
     static const f32 kPort[4][3] = { { 1.0F, 0.2F, 0.2F }, { 0.26F, 0.44F, 1.0F }, { 0.72F, 0.45F, 0.07F }, { 0.18F, 0.78F, 0.22F } };
-    const char *ov = getenv("SM_S4_SHIELDCOL");
+    const char *ov = SM_ENV_ONCE("SM_S4_SHIELDCOL");
     const u32 port = (u32)e->fighter.port & 3u;
     if (ov) {
         f32 c[4] = { 1.0F, 1.0F, 1.0F, 1.0F };
@@ -3585,7 +3672,7 @@ static bool no_bubble(const World *w, const Entity *e) { return e->game == SM_GA
 static void shield_step(Sm4shVfx *v, const World *w)
 {
     static f32 kr = -1.0F;   // the set's size per unit of shield radius (fitted to the game's frame; $SM_S4_SHIELDK)
-    if (kr < 0.0F) kr = getenv("SM_S4_SHIELDK") ? (f32)atof(getenv("SM_S4_SHIELDK")) : S4_SHIELD_K;
+    if (kr < 0.0F) kr = SM_ENV_ONCE("SM_S4_SHIELDK") ? (f32)atof(SM_ENV_ONCE("SM_S4_SHIELDK")) : S4_SHIELD_K;
     for (s32 i = 0; i < SM_MAX_ENTITIES; i++) {
         u32 *h = &v->shield_h[i];
         if (*h && !s4ptcl_alive(v->ptcl, *h)) *h = 0;
@@ -3656,7 +3743,7 @@ static void s4_step(void *self, const World *w)
 {
     Sm4shVfx *v = self;
     static int nohold = -1;   // (dev A/B: $SM_S4FX_NOHOLD steps the emitter sets through their fighter's hitlag, as before)
-    if (nohold < 0) nohold = getenv("SM_S4FX_NOHOLD") ? 1 : 0;
+    if (nohold < 0) nohold = SM_ENV_ONCE("SM_S4FX_NOHOLD") ? 1 : 0;
     for (u32 i = 0; i < MAX_INST; i++) {
         FxLive *l = &v->live[i];
         if (!live_used(l)) continue;
@@ -3667,7 +3754,7 @@ static void s4_step(void *self, const World *w)
         // EffCommonWhirlwindL's 29 ticks across a 7-tick hitlag, once read as a hold, is the entry's extra set: claim sm4sh.fx.efc-extra)
         const Entity *oe = w && l->ent >= 0 && l->ent < w->nentities ? &w->entities[l->ent] : NULL;
         // (the hit sets' shock models do not: EffCommonHitCutShockWave's slot lives 11 ticks through any hitlag, the FX sweep's hits)
-        bool stopped = !l->world && !l->stage && oe && oe->kind == SM_KIND_FIGHTER && oe->game == SM_GAME_SM4SH && sm4sh_cext(oe)->stopped;
+        bool stopped = !l->world && !l->stage && oe && oe->kind == SM_KIND_FIGHTER && oe->game == SM_GAME_SM4SH && sm4sh_stop_holds_fx(sm4sh_cext(oe));
         // (a placed model runs on: EffCommonCrown's slot is 19 ticks and the smash impacts' 9 whatever the hitlag, 51 + 6 sweep requests)
         bool held = l->model && stopped && (l->follow || nohold);
         // (a following emitter set holds too: a slash's slot outlives its particles by the hitlag, PtcCommonAttackLine 7 + 6 ticks over a
@@ -3875,6 +3962,7 @@ static u32 tex_get(void *user, const S4Eft *bank, u32 set, u32 emitter, u32 slot
 static void s4_draw(void *self, const World *w, const VfxView *view, VfxDrawList *dl)
 {
     Sm4shVfx *v = self;
+    v->eye[0] = view->eye.x, v->eye[1] = view->eye.y, v->eye[2] = view->eye.z, v->has_eye = true;
     trail_draw(v, dl);
     models_draw(v, w, dl);
     s4ptcl_draw(v->ptcl, 0, view, dl, tex_get, v);
@@ -4005,7 +4093,7 @@ static bool s4_camera_shake(void *self, const World *w, f32 dist_ref, f32 out[2]
     Sm4shVfx *v = self;
     S4Quake *q = &v->quake;
     static int off = -1;
-    if (off < 0) off = getenv("SM_S4_NOQUAKE") ? 1 : 0;
+    if (off < 0) off = SM_ENV_ONCE("SM_S4_NOQUAKE") ? 1 : 0;
     if (off || !q->kind || !w) return false;
     if (!q->tried) quake_load(v);
     const s64 age = (s64)w->tick + v->tick_off - q->tick;
@@ -4090,7 +4178,7 @@ void sm4sh_vfx_house_setup(VfxHouseSetup *hs)
     // fighters' own effect scripts, so the house's are left out
     hs->redirect[SM_GAME_SM4SH] |= VFXH_OWN(VFXH_EV_HIT) | VFXH_OWN(VFXH_EV_SHIELD) | VFXH_OWN(VFXH_EV_KO);
     hs->own[SM_GAME_SM4SH] |= VFXH_OWN(VFXH_EV_LAND) | VFXH_OWN(VFXH_EV_DASH);
-    if (!getenv("SM_S4_HOUSEBUBBLE")) hs->own[SM_GAME_SM4SH] |= VFXH_OWN_BUBBLE;   // the game's bubble (shield_step); $SM_S4_HOUSEBUBBLE: the stand-in
+    if (!SM_ENV_ONCE("SM_S4_HOUSEBUBBLE")) hs->own[SM_GAME_SM4SH] |= VFXH_OWN_BUBBLE;   // the game's bubble (shield_step); $SM_S4_HOUSEBUBBLE: the stand-in
     hs->no_bubble[SM_GAME_SM4SH] = no_bubble;   // (the stand-in too: a guard's bubble only, shield_bubble)
     hs->dead_state[SM_GAME_SM4SH] = S4ST_DEAD;
 }
@@ -4154,7 +4242,7 @@ static void puppet_joints(Sm4shVfx *v, const char (*names)[64], u32 nb)
         }
     } else
         for (s32 k = 0; k < SM4SH_JOINT_STD; k++) v->pup.jstd[k] = bone_named(names, nb, sm4sh_joint_name(k));
-    if (getenv("SM_VICFX_DUMP"))   // (the map, for checks: joint number -> the puppet's bone)
+    if (SM_ENV_ONCE("SM_VICFX_DUMP"))   // (the map, for checks: joint number -> the puppet's bone)
         for (u32 k = 0; k < SM4SH_JOINT_STD + v->pup.njextra; k++) {
             s16 b = k < SM4SH_JOINT_STD ? v->pup.jstd[k] : v->pup.jextra[k - SM4SH_JOINT_STD];
             if (b >= 0) fprintf(stderr, "sm4sh puppet %s: joint %u -> bone %d %s\n", v->pup.fighter, k < SM4SH_JOINT_STD ? k : 1000 + k - SM4SH_JOINT_STD, b, names[b]);

@@ -150,6 +150,16 @@ void a64_free(UltVm *vm);
 // (a data import), else a stub that faults with "missing native NAME" when it is called. NULL with err.
 A64Mod *a64_load_nro(UltVm *vm, int slot, const char *name, const u8 *bytes, u32 size, char *err, size_t errlen);
 const A64Sym *a64_find_sym(const A64Mod *m, const char *mangled);
+// The first module as a64_load_nro loaded it (slot 0) and all the load changed in the VM (the image, the defined symbols, the
+// stubs and their index, the data region's objects): taken after the load, laid into another VM in the state the first was in
+// before it (a64_new, then the same data objects allocated and filled), which then holds the same bytes as if it had loaded the
+// module itself. ult_lua.c loads lua2cpp_common so (8.5 MB of relocations, about 7 ms) once per kind of agent instead of
+// once per agent. a64_mod0_differs names the first part that differs (NULL: none), for the check mode.
+typedef struct A64Mod0Snap A64Mod0Snap;
+A64Mod0Snap *a64_mod0_take(const UltVm *vm);
+void a64_mod0_free(A64Mod0Snap *t);
+bool a64_mod0_apply(UltVm *vm, const A64Mod0Snap *t);
+const char *a64_mod0_differs(const UltVm *vm, const A64Mod0Snap *t);
 // Reverse lookup of a stub address: its import name (NULL if not a stub).
 const char *a64_stub_name(const UltVm *vm, u64 addr);
 // The address of the stub that runs the native `name` (a guest function pointer to engine code: a table's callback).

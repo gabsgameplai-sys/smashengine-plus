@@ -56,6 +56,7 @@
 #include <string.h>
 
 #include "ult_acmd.h"
+#include "ult_cmd.h"
 #include "ult_fxreq.h"
 #include "ult_sound.h"
 #include "ult_lua.h"
@@ -280,6 +281,7 @@ void ult_pickel_status_change(World *w, Entity *e, s32 next)
     if (x->pk_ov != PK_OV_NONE && !keep) ov_end(w, e);
     if (x->pk_ov == PK_OV_NONE && x->part_motion >= 0 && x->part_script != 3 && !(ult_lua_owns(w, e, x->status) && ult_lua_owns(w, e, next))) ult_partial_hold(w, e, ULT_PARTIAL_HOLD);   // (a status's own partial: the f/b airs'; the interpreted statuses keep or remove it themselves: mining -> walking -> mining)
     if (next != UST_WALK) x->pk_back = 0;
+    if (next != UST_JUMP_AERIAL && next != UST_SPECIAL_N) x->pk_n3_jump = 0;
     if (next == UST_PK_S_DRIVE && x->status == UST_PK_S_RIDE) {   // (the cart shows DRIVE in this very record: claim ult.pickel.cart-start)
         Entity *cart = pk_cart_of(w, e);
         if (cart) pk_cart_preview(w, cart, e);
@@ -427,6 +429,25 @@ static void dig_tick(World *w, Entity *e)
     }
 }
 
+// The head bows while he mines (the ground's SPECIAL_N1_WAIT / WALK / WALK_BACK): toward param_private head_angle_max (60) by head_angle_intp (0.25) of what is left,
+// at most head_angle_speed_max (3) degrees a frame, and back to 0 the same way out of it. The game's head box in sp_pickel_mine: 3 degrees at the first N1 record
+// (341), + 3 a record to 48 at 356, then 53.1, 55.9, 57.5 .. 59.6 (0.25 of the rest); out of mining (420 WAIT) 56.6, 53.6 .. down 3 a record, the last ones 6.0, 4.5,
+// 3.4. The bow is about the head's own y, forward in the swing's turned torso (the box's lean stays at 45 degrees of yaw). The native code that drives it is not
+// read (FighterSpecializer_Pickel's HEAD_ANGLE floats; the stick's head_angle_min / head_angle_stick_y_min are not used here). Claim ult.pickel.mining-head.
+void ult_pickel_head_update(World *w, Entity *e)
+{
+    if (!ult_pickel_is(w, e)) return;
+    UltExt *x = ult_ext(e);
+    const bool mining = e->situation == SM_GROUND && x->status >= 0x1EE && x->status <= 0x1F0;
+    const f32 target = mining ? pp(w, e, "head_angle_max") : 0.0F, vmax = pp(w, e, "head_angle_speed_max");
+    const f32 a = (f32)x->pk_head_angle * (1.0F / 256.0F);
+    f32 d = (target - a) * pp(w, e, "head_angle_intp");
+    if (d > vmax) d = vmax;
+    if (d < -vmax) d = -vmax;
+    f32 na = (a + d) * 256.0F;
+    x->pk_head_angle = (s16)(na > 0.0F ? na + 0.5F : 0.0F);
+}
+
 // --- blocks (Create Block) --------------------------------------------------------------------------------
 
 // The weakest material he can pay for (dirt 2, wood 2, stone 1, iron 1: param_special_n 0x2292c2e1b1, 0x1f4a111697,
@@ -516,7 +537,7 @@ static bool cell_clear(World *w, Vec2 lo, Vec2 hi)
 // Inside the stage's block grid? groundconfig.prc's cell_minilen_side / _top / _bottom for the stage's form (ULT_WORD_GRID, ult_match.c) are how far a cell
 // must keep inside the camera range: on Final Destination (camera -180 .. 180, -60 .. 130; insets 50 / 70 / 10) the stair of sp_pickel_steve_far2 rose to the
 // row [50, 60] and went along it to the column [120, 130]; the cast over [130, 140] made nothing and he fell (914), and the tower of sp_pickel_steve_tower
-// stopped at the same row. The bottom inset by analogy (not recorded). Another game's stage: Battlefield's insets (40 / 60 / 30) on its camera range.
+// stopped at the same row. The bottom inset as recorded: sp_pickel_steve_blocklimit_bottom, the row [-50, -40] made and [-60, -50] refused (-60 + 10); every edge in _edges. Another game's stage: Battlefield's insets (40 / 60 / 30) on its camera range.
 // Before, Steve could build to the blast zones (the player's report of 2026-12-30). Claim ult.pickel.block-limit
 static bool cell_in_grid(World *w, Vec2 lo, Vec2 hi)
 {
@@ -838,17 +859,26 @@ static void block_enter(World *w, Entity *e)
     x->pk_build_count = 0;
     ult_change_kinetic(w, e, 0);   // FALL: gravity and air control go on (the game's N3_FALL is type 11 with these energies, 758; kinetic_type is set aside in the window)
     if (e->situation != SM_GROUND) {   // the air cast (claim ult.pickel.block-air-speed, sp_pickel_steve_blockedge 724 .. 730): the control speed x continuous_generate_x_mul (0.77 -> 0.5852), braking 0.01 a tick
-        // (the air brake 0.0075 before), and a rising gravity speed x 0.75 (0.1998 -> 0.14987; a falling cast, sp_pickel_steve_block 366, is left alone)
+        // (the air brake 0.0075 before). ref: lua2cpp_pickel fn_55120 (N3_FALL main loop, the status change's record): a rising gravity speed x param_special_n 0x1ccfc20699 (0.75)
+        // only out of JUMP_AERIAL (or FLY): 0.1998 -> 0.14987 in blockedge; out of the ground JUMP or its squat the speed is kept (sp_pickel_steve_blocklimit_top 347, 397: 1.0546 and
+        // 1.1482 as the jump's own). Before, every rising cast was slowed and the tower of blocklimit_top fell short from its first block. A falling cast is left alone (sp_pickel_steve_block 366)
         UltEnergy *c = &x->en[ULT_KE_CONTROL], *g = &x->en[ULT_KE_GRAVITY];
         x->en[ULT_KE_STOP].speed[0] = c->speed[0];   // (the stop energy keeps the old speed, off: the trace's vel.stop 0.77)
-        c->speed[0] *= sn(w, e, "continuous_generate_x_mul");
+        // (fn_55120: the control speed x the mul only when it is past the capped stable speed, and the cap is the control's limit from then on: air_speed_x_stable 0.86
+        // x 0.76 = 0.6536, sp_pickel_steve_blocklimit_side 348, the stick held on after the cast; before, the speed went on up to 0.86)
+        const f32 xmul = sn(w, e, "continuous_generate_x_mul"), cap = c->stable[0] * xmul;
+        if (cap < sm_absf(c->speed[0])) c->speed[0] *= xmul;
+        c->limit[0] = cap;
         f32 br = ult_vl(w, e, "param_special_n", "start_brake_x_air");
         c->brake[0] = br != 0.0F ? br : c->add_x;
-        if (g->speed[1] > 0.0F) g->speed[1] *= 0.75F;
+        // (out of the family's own N3_JUMP_AERIAL, already x 0.8, no further x 0.75: sp_pickel_pt1221_tower 323)
+        if (g->speed[1] > 0.0F && ((x->prev_status == UST_JUMP_AERIAL && !x->pk_n3_jump) || x->prev_status == UST_FLY)) g->speed[1] *= ult_vl(w, e, "param_special_n", "0x1ccfc20699");
     }
     // N3_FALL plays the plain fall motion (sp_pickel_steve_block_mined 724: 0x4fb50df0c, 29 frames) and the block's swing is the upper body's partial, started at its frame 1 in the
     // record of the status change (claim ult.pickel.block-fall)
-    ult_change_motion(w, e, H("fall"), 0.0F, 1.0F);
+    // (N3_FALL main 0x14a20: status_FallSub only when the status before the special (IW_INT_S_ATTACK_PREV) is not FALL; out of a FALL its fall motion goes on at its frame:
+    // sp_pickel_steve_blocklimit_bottom 303, frame 1 the record after the FALL's 0)
+    if (!(x->prev_status == UST_FALL && x->motion >= 0 && x->motion == ult_motion_index(ult_char(w, e), H("fall")))) ult_change_motion(w, e, H("fall"), 0.0F, 1.0F);
     ov_swing(w, e, can ? "special_n3" : "special_n3_failure", 1.0F);
 }
 
@@ -905,9 +935,28 @@ static void block_main(World *w, Entity *e)
     if (x->si[SI_MADE] || x->si[SI_MODE] == MODE_FAIL) {
         const s16 lock = x->pk_no_jump;
         if (made_now) x->pk_no_jump = no_jump;
+        // ref: lua2cpp_pickel N3_FALL main loop 0x55ad0: once the special_n3 swing reaches its cancel frame (fn_4dca0: the motion list's 12; the swing starts at frame 1
+        // in the status's first record, so its frame is status_frame + 1) and the special is not being held on (no CONTINUAL_SPECIAL_N3), the common air checks
+        // (sub_air_check_fall_common) run ahead of the N3 family's own, and the block's forbid_jump_aerial_frame (IW_INT_FORBID_JUMP_AERIAL_COUNT, which only fn_54380's N3
+        // jump terms read) does not hold them: a jump pressed after the block is taken at that frame as a plain JUMP_AERIAL (sp_pickel_steve_blocklimit_top 358, and Eden's
+        // variants with the jump pressed 6 or 2 records before it, the special pressed again or not; claim ult.pickel.block-jump-cancel). Before, the lock held it for 20
+        // records and the jump was lost. (The status frame, not our partial's: the overlay's swing gives way to the hold pose once the special is let go, ov_end.)
+        const UltMotionDef *sw = ult_motion_def(w, e, ult_motion_index(ult_char(w, e), H(x->si[SI_MODE] == MODE_FAIL ? "special_n3_failure" : "special_n3")));
+        const bool at_cancel = x->pk_ov != PK_OV_BUILD && sw && sw->cancel_frame > 0 && x->status_frame + 1 >= (s32)sw->cancel_frame;
+        if (at_cancel) x->pk_no_jump = 0;
+        // (fn_54380 takes TT_CONT_SPECIAL_N away every record: before the cancel frame N3_FALL's own checks take no special; from it the common checks do, a new cast:
+        // sp_pickel_pt1221_tower 334, the game's N3_FALL again with no block, the cell under him taken; divergence ult.pickel.tower-extra-block)
+        const u32 cmds = x->pad.cmd;
+        if (!at_cancel) x->pad.cmd &= ~(u32)ULT_CMD_SPECIAL_N;
         const bool took = ult_air_checks(w, e);
+        if (!took) x->pad.cmd = cmds;
+        // (a jump before the cancel frame is fn_54380's N3_JUMP_AERIAL, its speed x jump_speed_y_mul_continual: sp_pickel_pt1221_tower 317, 1.8098 -> 1.4479; after it the common one's)
+        if (took && x->next_status == UST_JUMP_AERIAL) x->pk_n3_jump = !at_cancel;
         x->pk_no_jump = lock;
         if (took) return;
+        // (fn_4e300(S_FALL): the swing over, no CONTINUAL_SPECIAL_N3, N3_FALL gives way to FALL, which lands as a plain fall: sp_pickel_steve_blocklimit_edges 401, the refused
+        // cast's FALL 18 records on and its LANDING at 443; _bottom 481 for a made block. Before, the status stayed and landed as the cast (landing_light))
+        if (x->pk_ov != PK_OV_BUILD && sw && sw->end > 0.0F && (f32)(x->status_frame + 1) >= sw->end) { change(e, UST_FALL); return; }
     }
     if (x->motion_ended) change(e, UST_FALL);
 }
@@ -1023,7 +1072,12 @@ static void s_jump_main(World *w, Entity *e)
     UltExt *x = ult_ext(e);
     if (e->situation == SM_GROUND) { change(e, UST_LANDING_LIGHT); return; }
     if (ult_cliff_check(w, e)) return;
-    if (ult_sflag(x, 0x0F) || x->status_frame >= 5) change(e, UST_FALL);   // game_specialsjump: CHANGE_STATUS_FALL at frame 5
+    if (ult_sflag(x, 0x0F) || x->status_frame >= 5) {   // game_specialsjump: CHANGE_STATUS_FALL at frame 5
+        // (the loop @49e40 uses up the jump and side special commands first: the press that jumped out is no double jump in FALL, which had stopped
+        // him dead in the air, the cart's speed lost; claim ult.pickel.cart-jump-out)
+        ult_cmd_clear_flag(w, e, 0, 0x200000u | 0x100000u | 0x2000u);
+        change(e, UST_FALL);
+    }
 }
 
 static void s_failed_main(World *w, Entity *e)
@@ -2309,7 +2363,8 @@ void ult_pickel_entered(World *w, Entity *e, s32 status)
     if (status != UST_JUMP_SQUAT && status != UST_JUMP && (status < UST_PK_ATTACK_AIR_LW_START || status > UST_PK_ATTACK_AIR_LW_END)) x->pk_jump_backup = 0;
     if (status == UST_LANDING || status == UST_LANDING_FALL_SPECIAL)
         (void)ult_wk_set_flag(x, 0x21000013u, x->pk_high_frame >= (s32)pp(w, e, "landing_high_place_frame"));
-    if (status == UST_JUMP_AERIAL && x->pk_ov == PK_OV_BUILD && x->en[ULT_KE_GRAVITY].speed[1] > 0.0F)
+    if (status == UST_JUMP_AERIAL && x->pk_ov == PK_OV_BUILD) x->pk_n3_jump = 1;
+    if (status == UST_JUMP_AERIAL && x->pk_n3_jump && x->en[ULT_KE_GRAVITY].speed[1] > 0.0F)
         x->en[ULT_KE_GRAVITY].speed[1] *= sn(w, e, "jump_speed_y_mul_continual");
     // ATTACK_AIR main 0x77c00: the forward and back airs' upper body (attack_air_f/b_upper, or _arm with a tool in hand
     // as it starts: is_have_tool) over the aerial (no part animcmd)

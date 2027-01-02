@@ -126,11 +126,22 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
     // playtest's "square that should be a dirt patch" (2026-12-30 sephiroth-fox 3). SM_ULTFX_NOSECONDALPHA=1: the first sampler alone, as before.
     const bool maskq = !in->amb && !refr && rd32(d + 0x910) == 0 && t1r >= 0 && d[0x904] == 1 && d[0x903] == 0 && !getenv("SM_ULTFX_NOSECONDALPHA");
     const bool eftq = ((in->amb && rd32(d + 0x910) == 0) || warpq || rampq || maskq) && ult_eff_emitter_tex(p->eff, m, 1) >= 0 && !getenv("SM_ULTFX_AMBSPRITE1") && eft_state(u, p, m, &est);
+    // PT1231b ULT-RIDLEY (claim ult.vfx.eft-sprite-display): a fighter's multi-sampler sprite (the warped fire of ef_cmn_indirect00 over ef_cmn_fire00, the
+    // ramp- and mask-shaped ones) is drawn in a linear-light run, whose op decodes what the program writes. Its colours went in linear, x 0x3B0 x 0.5, and were
+    // decoded again: displayed as colour x gain x 0.5 where the game's fragment programs (ab17e800 the fire's, be255e8e the smoke's: mix(colour 1, colour 0,
+    // texel) x 0.5 into the half-scale scene) display (colour x gain)^(1/2.2), the rule of the one-sampler sprites (ult.vfx.colour-display). Ridley's forward
+    // smash blast (RIDLEY_SMASH_BOMB fire: colour 0 (1, 0.98, 0.87), gain 1.6) was a dull dark orange under its black smoke where the game's is a yellow-white
+    // fireball (sp_ridley_m_fsmash 444 .. 456; the 2026-12-31 playtest, ridley-fox 1). Now encoded as that path's, mixed in linear light. A stage's sets keep
+    // their encoded blend and measured gain. SM_ULTFX_EFTLINOLD=1: as before.
+    static int eftlinold = -1;
+    if (eftlinold < 0) eftlinold = getenv("SM_ULTFX_EFTLINOLD") != NULL;
+    const bool elin = eftq && !in->amb && !eftlinold;
     if (eftq) {
         if (u->gpu.tex_create && (!est.tex || ((est.eft & EFT_T1) && !est.tex2) || ((est.eft & EFT_T2) && !est.tex3))) return true;
         est.blend = st.blend, est.flags = st.flags, est.soft = st.soft;
         up_box(&est, m);
-        est.eft_k[2] = in->alpha, est.eft_k[3] = cgain * 0.5F;
+        est.eft_k[2] = in->alpha, est.eft_k[3] = elin ? 1.0F : cgain * 0.5F;
+        est.mixlin = elin && (ccomb_r == 2 || ccomb_r == 3);
     }
     // PB-U-ALPHA (claim ult.vfx.sprite-erode): a sprite whose two samplers' alpha source bytes (0x903 / 0x904) are both 2 is coloured by the first and shaped by
     // the second's alpha eroding at alpha 1 (the game's fragment program a679af00 of Luigi's Green Missile smoke1 / smoke2, ef_cmn_smoke03 twice, a random cell
@@ -326,7 +337,19 @@ static bool up_draw(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32
         pr[0][3] = u8c(al), en[0][3] = u8c(dth);
         if (refr && !refr2) en[0][0] = en[0][1] = en[0][2] = 0;   // (the scene x colour 0: mix(env, prim, scene) with env black)
         f32 ehk = 1.0F;
-        if (eftq) {   // (linear colours, the part above 1 in the quad's own gain: one state per particle)
+        if (elin) {   // (encoded as the one-sampler path's: (colour x tint x gain)^(1/2.2), the part above 1 in the quad's own gain; claim ult.vfx.eft-sprite-display)
+            f32 tl[3];
+            for (int c = 0; c < 3; c++) tl[c] = in->tenc ? powf(in->tint[c], 2.2F) : in->tint[c];
+            f32 lk = 1.0F;
+            for (int c = 0; c < 3; c++) lk = fmaxf(lk, fmaxf(q->c0[c] * ec0[c], ccomb == 1 ? 0.0F : q->c1[c] * ec1[c]) * tl[c] * cgain);
+            lk = fminf(lk, 16.0F);
+            for (int c = 0; c < 3; c++) {
+                pr[0][c] = u8c(powf(fmaxf(q->c0[c] * ec0[c] * tl[c] * cgain / lk, 0.0F), 1.0F / 2.2F));
+                en[0][c] = u8c(ccomb == 1 ? 0.0F : ccomb == 0 ? powf(fmaxf(q->c0[c] * ec0[c] * tl[c] * cgain / lk, 0.0F), 1.0F / 2.2F) : powf(fmaxf(q->c1[c] * ec1[c] * tl[c] * cgain / lk, 0.0F), 1.0F / 2.2F));
+            }
+            ehk = powf(lk, 1.0F / 2.2F);
+            pr[0][3] = u8c(acomb == 4 ? al : q->a0 * ec0[3]), en[0][3] = u8c(dth);
+        } else if (eftq) {   // (linear colours, the part above 1 in the quad's own gain: one state per particle)
             for (int c = 0; c < 3; c++) ehk = fmaxf(ehk, fmaxf(q->c0[c] * ec0[c], ccomb == 1 ? 0.0F : q->c1[c] * ec1[c]) * in->tint[c]);
             ehk = fminf(ehk, 16.0F);
             for (int c = 0; c < 3; c++) pr[0][c] = u8c(q->c0[c] * ec0[c] * in->tint[c] / ehk), en[0][c] = u8c(ccomb == 1 ? 0.0F : q->c1[c] * ec1[c] * in->tint[c] / ehk);

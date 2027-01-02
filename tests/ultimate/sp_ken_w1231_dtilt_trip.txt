@@ -1,0 +1,41 @@
+# ken: heavy down tilt (A and down held 10 ticks: attack_lw3_s, trip rate 0.3) on an idle Fox eight times, walking back to him between (three hits land before Fox leaves the stage). Final Destination, items off. (PT1231b ULT-FLAME: whether it trips)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_ken_w1231_dtilt_trip.txt out.jsonl --ticks 1500
+fighters ken fox
+stage end
+items off
+dummy 1
+
+380 0 - -1 0
+408 0 - 0 0
+436 0 A 0 -0.6
+446 0 - 0 0
+516 0 - -1 0
+528 0 - 0 0
+566 0 A 0 -0.6
+576 0 - 0 0
+646 0 - -1 0
+658 0 - 0 0
+696 0 A 0 -0.6
+706 0 - 0 0
+776 0 - -1 0
+788 0 - 0 0
+826 0 A 0 -0.6
+836 0 - 0 0
+906 0 - -1 0
+918 0 - 0 0
+956 0 A 0 -0.6
+966 0 - 0 0
+1036 0 - -1 0
+1048 0 - 0 0
+1086 0 A 0 -0.6
+1096 0 - 0 0
+1166 0 - -1 0
+1178 0 - 0 0
+1216 0 A 0 -0.6
+1226 0 - 0 0
+1296 0 - -1 0
+1308 0 - 0 0
+1346 0 A 0 -0.6
+1356 0 - 0 0
+1426 0 - -1 0
+1438 0 - 0 0

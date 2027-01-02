@@ -832,6 +832,19 @@ static bool bike_out(World *w, const Entity *owner)
     return false;
 }
 
+// Wario's abandoned bike (the item) lying on the floor within reach of a remount (claim ult.wario.bike-remount), NULL none
+#define BK_REMOUNT_X 22.75F   // (22.5 from the item rides, 23 searches: the bound between, not a parameter found)
+#define BK_REMOUNT_Y 10.0F
+static Entity *bike_item_near(World *w, const Entity *owner)
+{
+    for (s32 i = 0; i < w->nentities; i++) {
+        Entity *b = &w->entities[i];
+        if (b->kind != SM_KIND_ARTICLE || b->game != SM_GAME_ULTIMATE || !bikei_kind(b->art.kind) || world_entity(w, b->art.spawner) != owner || ult_cart(b)->ended) continue;
+        if (sm_absf(b->posture.pos.x - owner->posture.pos.x) <= BK_REMOUNT_X && sm_absf(b->posture.pos.y - owner->posture.pos.y) <= BK_REMOUNT_Y) return b;
+    }
+    return NULL;
+}
+
 #define BK_INTERVAL_ID 0x100000F6u   // the frames left before the next bike (param_special_s interval_time from the last one's end): a work int of the sim's own
 #define BK_SEEN_ID 0x100000F7u       // a bike was out in the frame before (none of Wario's own ids is 0x100000F6 / F7)
 
@@ -865,6 +878,16 @@ void ult_bike_fighter_status(World *w, Entity *owner, s32 status)
         // Before, every press made another bike: a dozen of them each running its interpreted statuses every frame (the player's report of 2026-12-30: heavy lag)
         s32 left = 0;
         (void)ult_wk_get_int(ult_ext(owner), BK_INTERVAL_ID, &left);
+        // his abandoned bike lying near him on the floor: he gets back on it, RIDE (its main makes the bike anew where he stands; the item is gone in that record). Eden, Final
+        // Destination, the item at x -74.2: RIDE with Wario 0 .. 22.5 from it (ahead or behind, facing either way), SEARCH from 23 and in the air (over it too). Tier 3 (claim
+        // ult.wario.bike-remount; sp_wario_remount / _far / _air). Before, he only searched for it and the bike could not be ridden again until it was gone
+        Entity *item = owner->situation == SM_GROUND ? bike_item_near(w, owner) : NULL;
+        if (item) {
+            remove_weapon(w, item);
+            ult_change_status(w, owner, ULT_WARIO_S_RIDE);
+            ult_ext(owner)->status_frame = 1;
+            return;
+        }
         ult_change_status(w, owner, bike_out(w, owner) || left > 0 ? ULT_WARIO_S_SEARCH : ULT_WARIO_S_START);
         ult_ext(owner)->status_frame = 1;   // (the game's START shows state_frame 1 on its first record: the change is made inside the tick's status update, before its count; claim ult.wario.special-s-start)
         return;

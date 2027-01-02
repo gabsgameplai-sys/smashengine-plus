@@ -150,6 +150,7 @@ typedef struct PortraitJob {
     RmImage layer;                  // the result
     PortraitInfo info;
     bool ok;
+    bool no_art;                    // _read_art found no art (the app's worker: remembered as absent)
 } PortraitJob;
 // The layer from the cache, if it's there (layer may be NULL: the info only). Main thread.
 typedef enum PortraitCached { PORTRAIT_MISS, PORTRAIT_HIT, PORTRAIT_ABSENT } PortraitCached;
@@ -160,9 +161,14 @@ PortraitCached portrait_cached(s32 game, s32 kind, s32 costume, RmImage *layer, 
 void portrait_store_absent(s32 game, s32 kind, s32 costume);
 // Read the job's source art (ui_art.h, through the import cache). Main thread; false if the art is missing.
 bool portrait_job_prepare(PortraitJob *j, s32 game, s32 kind, s32 costume);
+// The same in two steps: _begin (main thread: the layer's adjustment and what the cache found before; false for a layer that
+// can't be), then _read_art (any thread, with the game's lock held: its reads go through the game's loader; an Ultimate or Smash
+// 4 render read cold from the archive took 0.5-1 s of the select screen's frame on the PC); false if the art is missing.
+bool portrait_job_begin(PortraitJob *j, s32 game, s32 kind, s32 costume);
+bool portrait_job_read_art(PortraitJob *j);
 // Registration and crop: CPU only, touches nothing but the job. Any thread.
 void portrait_job_run(PortraitJob *j);
-// Store a finished layer in the cache. Main thread.
+// Store a finished layer in the cache. Any thread (the import cache has its own lock).
 void portrait_job_store(const PortraitJob *j);
 void portrait_job_free(PortraitJob *j);
 // All of it: the cached layer, else built and stored. *hit (may be NULL) says which.

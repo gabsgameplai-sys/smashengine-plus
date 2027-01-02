@@ -1095,11 +1095,19 @@ reason = "The dragonhand's motion-name hashes are unknown. The bite's recorded h
 scenarios = ["sp_kamui_n_hold", "sp_kamui_n_tap"]
 
 [[divergence]]
-id = "sm4sh.kamui.shot-freeze"
-behaviour = "Dragon Fang Shot's ball (ryusensya, kind 383, its boxes' effect 20) freezes the victim: hitlag 23 and no hitstun on a 4.2 hit (sp_kamui_n_tap 407), hitlag 43 on the full ball's 11.55 (sp_kamui_n_hold 438), the ball gone on its hit"
-ours = "a plain hit's hitlag (31 on the full ball) and hitstun; the ball itself (speed, life, motion, boxes by the charge) is the game's (claim sm4sh.kamui.shot-charge)"
-reason = "the freeze effect is a damage mechanic of its own, not in this task; sp_kamui_n_tap and sp_kamui_n_hold are compared to the shot's hit tick, its hitlag left out"
-scenarios = ["sm4sh.sp_kamui_n_tap", "sm4sh.sp_kamui_n_hold"]
+id = "sm4sh.kamui.bite-flag"
+behaviour = "The dragonhand's bite after Dragon Fang Shot (its scripts 4A43B62A / 7895201F) takes its IS_FLAG(0x20000004) branch in the game: its box sits 9 up and 15 forward on its joint (sp_kamui_n_hold 448 .. 449, sp_kamui_n_tap 416)"
+ours = "the sim reads that flag clear and takes the other branch's place (2.3 forward, 8.1 up); its tick, damage (one blended box, claim sm4sh.kamui.bite-lerp), size and knockback are the game's and the tapped bite lands on Fox at the game's tick"
+reason = "what sets flag 0x20000004 on the limb (its owner's status, the ball's hit) is not found in kamui.mscsb or the dragonhand's scripts. The suite leaves the dragonhand's box places out of sp_kamui_n_tap / n_half / n_hold / n_far_c1 .. c3. S4-CORRIN3 (the old shot-freeze entry: the ball's paralysis is now made, claim sm4sh.damage.paralyze)"
+scenarios = ["sm4sh.sp_kamui_n_tap", "sm4sh.sp_kamui_n_half", "sm4sh.sp_kamui_n_hold", "sm4sh.sp_kamui_n_far_c1", "sm4sh.sp_kamui_n_far_c2", "sm4sh.sp_kamui_n_far_c3"]
+
+[[divergence]]
+id = "sm4sh.kamui.shot-charge-step"
+behaviour = "Dragon Fang Shot charged to 25/30 (sp_kamui_n_far_c3): the ball's box deals 8.16666698 (the game's charge float 0.833333373); Fox takes 8.575 at 471"
+ours = "8.16666603 (the sim's charge 25/30 one float step under), Fox's percent a step under from 471; speed, life, size and the hit's tick, knockback and stop are the game's"
+reason = "a float rounding difference in how the charge's fraction is formed (DESIGN 2.1: not reproduced). The suite leaves the ball's damage and Fox's percent 471 .. out of sp_kamui_n_far_c3"
+scenarios = ["sm4sh.sp_kamui_n_far_c3"]
+
 [[divergence]]
 id = "sm4sh.kamui.counter-after"
 behaviour = "After Counter Surge takes the attack the game logs no event for it, the attacker's motion creeps on (1/6 a tick) after its stop, and Corrin's hit status moves her 4.7 forward before the waterdragon hits."
@@ -1931,7 +1939,7 @@ scenarios = []
 id = "sm4sh.peach.swing-dynamics"
 behaviour = "The game runs its swing bones (model.sb: Peach's hair, skirt and the rest, 35 chains) as springs at runtime over the baked sw1 / sw2 animations"
 ours = "the baked sw1 / sw2 animations only (her hair and skirt move with each motion; no spring follows a fast turn or a fall)"
-reason = "model.sb's fields are undocumented (tier 4); a render-side spring is a follow-up. R7-S4-MEWMARTH: Dr. Mario's coat is the same case (the 2026-12-28 playtest's \"the coat should follow the legs, it clips\"): its tails are swing chains (SWG_*Coat__swing) whose colliders in model.sb are his thighs, shins and feet (SWG_MarioD*momo / sune / foot__shit), so the game pushes the coat off the legs at runtime; ours plays the baked animation only and the legs pass through it in wide stances. Left for the swing spring. (His part pack is named mariopt1.pac, not mariodpt1.pac: sm4sh_fighter.c kParts never loads it; it animates his HatN only.)"
+reason = "model.sb's fields are undocumented (tier 4); a render-side spring is a follow-up. R7-S4-MEWMARTH: Dr. Mario's coat is the same case (the 2026-12-28 playtest's \"the coat should follow the legs, it clips\"): its tails are swing chains (SWG_*Coat__swing) whose colliders in model.sb are his thighs, shins and feet (SWG_MarioD*momo / sune / foot__shit), so the game pushes the coat off the legs at runtime; ours plays the baked animation only and the legs pass through it in wide stances. Left for the swing spring. (His part pack is named mariopt1.pac, not mariodpt1.pac: sm4sh_fighter.c kParts never loads it; it animates his HatN only.) S4-TURN2: Meta Knight's cape is the same case after a turn: from Turn -> Wait (movement_turnwait_metaknight 611) the game's cape settles over about 24 ticks (still hanging to his side at 620, wrapped like ours by 635), while his body and hurtboxes are on the Wait pose from 611 as ours are (Cemu frames, sidebyside 590 .. 650); Yoshi's and the Mii Swordfighter's turns match their frames throughout."
 scenarios = []
 
 [[divergence]]
@@ -3950,24 +3958,10 @@ scenarios = []
 
 [[divergence]]
 id = "sm4sh.cloud.stroke-shape"
-behaviour = "Cross Slash's strokes (EffCloudKyogiriStroke with PtcCloudKyogiriStroke1 .. 4) show as thin bright slashes with a white core, yellow plain and blue with the Limit"
-ours = "the colours are the game's since the request colour tints the model (claim sm4sh.cloud.stroke-color), but the stroke is drawn as the bank's whole brush texture (PtcCloudKyogiriStroke1 line1_back, line1, line1_bk: 192x512 BC3 brush, plate-xy quads), a fan about twice the game's width, translucent tan where the game's is a saturated orange crescent with a white core, and sitting further back along the swing"
-reason = "not found in the bank records: drawn one emitter at a time (SM_S4FX_EMIT, sp_cloud_s_hold 565) line1_back is an opaque orange fan and line1 a translucent tan one (colour mode 2, lit: light entry 26), with nothing in their fragment options (mode 0, no soft edge, fresnel, near/far alpha or dissolve flag, both faces, alpha mode 0) that would cut the texture down to the game's thin crescent; the model EffCloudKyogiriStroke itself is two quads with a plain white 32x32 texture (shader b0201000, blend 0/0, NU_effColorGain 1) whose model.mta only toggles dummy1's visibility. The narrowing is likely in the bank's compiled fragment program or its colour/alpha keys, not read; graphics are tier 2 (sidebyside sp_cloud_s_hold 565 .. 597, meter_cloud_limit_s 553 .. 574, S4-CLOUD and S4-CLOUD2 2026-12-30)"
-scenarios = ["sp_cloud_s_hold", "meter_cloud_limit_s"]
-
-[[divergence]]
-id = "sm4sh.cloud.limit-aura-climhazzard"
-behaviour = "The Limit's body aura (PtcCloudLimitBreakAura 0x337000F on six joints) after the Limit Climhazzard: its slots end at 629 (meter_cloud_limit_hi, the special from 540, its motion frame 36, after two long hit stops)"
-ours = "the aura fades from the Limit special's motion frame 19 (claim sm4sh.cloud.limit-aura-end): its slots end at 612, 17 ticks early (29 late before S4-CLOUD2, at the Limit's end)"
-reason = "the game's rule behind the aura's end is not read (no request, kill or off of its id in the effect log before its slots end); the one frame that fits the Blade Beam on the ground and in the air does not fit the Climhazzard (S4-CLOUD2 2026-12-30)"
-scenarios = ["meter_cloud_limit_hi"]
-
-[[divergence]]
-id = "sm4sh.cloud.limit-strike-lag"
-behaviour = "The Limit Cross Slash's second and third strikes (SpecialS2_LB / S3_LB, 0x218 / 0x21A), whose game scripts open on Set_Frame_Duration(0.75), make their boxes one frame later than their WAIT_ABS says: the second strike's box at its frame 2 (motion frame 2.67, meter_cloud_limit_s 555), the third's at 562 and 569; the plain strikes' at their frame 1 (sp_cloud_s_hold 567)"
-ours = "the boxes come at the waits' frames on the motion's clock (1.33 at frame 1): each Limit strike after the first hits a tick early (554, 561, 568; the last 578 against 581), Fox a little lower between them; every launch is the game's"
-reason = "the rule that delays a script opening on a speed command by a frame is not found (the ACMD clock against the motion's, sm4sh_game.c motion_update); one-tick timing, the strikes' look and the final launch equal (S4-CLOUD2 2026-12-30)"
-scenarios = ["meter_cloud_limit_s"]
+behaviour = "Cross Slash's strokes (PtcCloudKyogiriStroke1 .. 4 on EffCloudKyogiriStroke) show as thin bright crescents: line1_back an opaque orange, line1 over it a cream core drawn x 2, both unlit (their vertex programs read no light block)"
+ours = "since S4-CLOUD3 the strokes' turn (claim sm4sh.fx.carrier-billboard) and colours (claim sm4sh.cloud.stroke-color) are the game's, the crescent as thin and placed as the game's facing either way; but line1_back, line1 and line2 are lit by our light rule (record byte 0x831 bit 4, entries 26 / 32 .. 34 of Cloud's table: (0 or -1, 1, 0.8, 0.05), light (0.35, 0, 0) or (0.35, -0.65, 0), colour 1.3, ambient 0.25), so the face turned from that light falls to the ambient: a grey-brown stroke with an orange rim where the game's is orange and yellow-white"
+reason = "the game draws these emitters with unlit programs (90e09f2b7559fdaa / 90e09f2b955a3daa, no vertex block 4; sidebyside sp_cloud_s_hold 559 .. 582) although their user-shader byte has the light bit, while Mario's fireball smoke and the common smokes, with the same bit, are lit (claim sm4sh.fx.light). What switches the light off is not found: not byte 0x830 / 0x832 .., the shader key words 0x838 .. 0x86C, nor the entry's first words (Mario's lit entry (1, 1, 0.8, 0.05), the common bank's lit ones (0, 0, 1, 0.5), Cloud's unlit (0, 1, 0.8, 0.05) / (-1, 1, 0.8, 0.05)). Unlit (a dev test), ours is the game's orange with a cream core, a little less bright. A rule fitted to Cloud alone was not added: it would reach every bank's flagged emitters"
+scenarios = ["sp_cloud_s_hold", "sp_cloud_s_chain_l", "meter_cloud_limit_s"]
 
 [[divergence]]
 id = "sm4sh.cloud.climhazard-limit-air"
@@ -4080,17 +4074,17 @@ scenarios = ["sm4sh.sp_gekkouga_s_hold_turn"]
 
 [[divergence]]
 id = "sm4sh.mario.pump-nozzle-glow"
-behaviour = "F.L.U.D.D.'s shot (0x03030006, PtcMarioPumpShoot on the pump's joint 2004, size 1.25): its light1 burst at the nozzle is about as long as Mario's arm span and soft in the game's frames (sp_mario_lw_shoot 532 .. 540)"
-ours = "light1's directional quads (life 4, emit scale 10 x 21.25, growing 0.5 -> 1.5 by its three-key scale) reach about twice the game's length and are brighter (colour scale 1.5, additive); the set's other two emitters draw: PtcMarioPumpShoot's mist as the game's, PumpShootTsubu (the droplets, distortion mode 2) as a few faint blobs where the game shows a white droplet cloud"
-reason = "Not found in S4-WATER: the particles' sizes follow the reference's scale animation and the request's 1.25; whether the game's directional program shortens the quad, or the texture's 2 x 1 cells (uv scale 1, mode 3) mean a half-width cell, needs the Cemu draw log of the burst's draw (its attributes), not read. S4-WATER, 2026-12-30"
+behaviour = "F.L.U.D.D.'s shot (0x03030006, PtcMarioPumpShoot on the pump's joint 2004, size 1.25): its light1 burst at the nozzle is a short fan of rays, bright only near the nozzle, in the game's frames (sp_mario_lw_shoot 532 .. 540); its draw holds 4 particles a frame (one frame in 27 holds 5), and PumpShootTsubu, the droplets (distortion mode 2), shows a white speckled cloud in front of the nozzle"
+ours = "light1's heights per age now follow the game's (claim sm4sh.fx.scale-3key: means 9.9, 14.0, 19.9 against the game's 9.8, 14.9, 22.4 at ages 1 .. 3), its alphas, colours, directions and quad geometry equal the game's draw log, but ours keeps about 5 particles alive a frame (rate 1.33 x life 4) and the burst still looks longer and brighter than the game's: its faint outer rays (ages 3 and 4) show where the game's do not. PumpShootTsubu's 4 particles are 2 to 3 times smaller than the game's and draw almost nothing: the game's carry the emitter's frame taken at their birth, scaled (1.0 .. 1.9 along the shot, 0.9 .. 1.2 across, varying with the nozzle's animation) and their random scale sits near 1 (0.92 .. 1.0 in 3 of 4); ours have the request's 1.25 alone. The stream (PtcMarioPump) still begins a little ahead of the nozzle"
+reason = "S4-FLUDD read the Cemu draw logs of the burst (sp_mario_lw_shoot 529 .. 545, kept on the cache drive): the light1 instances (stride 192: place, age, final size, colours, velocity) and the droplets' (stride 128: local place and velocity, the scale key's value x the random, the birth frame's matrix). Why the game keeps 4 light1 particles where its rate gives 5.3 (an emission ratio from the request, or a life counted one shorter) and where the droplets' frame scale comes from (the nozzle joint's own scale, which ours may not carry into the effect's frame) are not found. S4-WATER 2026-12-30, S4-FLUDD 2026-12-31"
 scenarios = ["sm4sh.sp_mario_lw_shoot"]
 
 [[divergence]]
 id = "sm4sh.mario.pump-dash-smoke"
-behaviour = "The white smoke under F.L.U.D.D.'s nozzle as the full shot starts is the common dash smoke (0x01000009: PtcCommonDashSmoke and its model EffCommonDashSmoke), asked by Mario at 529 on joint 0, 8 ahead, turned 180, size 0.8 (sp_mario_lw_shoot's effect log); the game's is a small puff and a few streaks by his feet (531 .. 538)"
-ours = "The same request; its puffs rise about twice as tall and stay more opaque than the game's (the same in R.O.B.'s Robo Burner start, sp_robot_hi 395: the common smokes' size or alpha, not F.L.U.D.D.'s)"
-reason = "Identified in S4-WATER (the playtest's unidentified white smoke); the common smoke's look is shared with every dash and is left for a pass on the common smokes against their own captures. S4-WATER, 2026-12-30"
-scenarios = ["sm4sh.sp_mario_lw_shoot", "sm4sh.sp_robot_hi"]
+behaviour = "The white smoke under F.L.U.D.D.'s nozzle as the full shot starts is the common dash smoke (0x01000009: PtcCommonDashSmoke and its model EffCommonDashSmoke), asked by Mario at 529 on joint 0, 8 ahead, turned 180, size 0.8 (sp_mario_lw_shoot's effect log); the game's is a small puff and a few streaks by his feet (531 .. 538), grey and broken, the background showing through (mech_squat_mario_dash 416 .. 428)"
+ours = "The same request. Its puffs' heights now follow the game's (claim sm4sh.fx.scale-3key: they rose about twice as tall before S4-FLUDD); they stay whiter and more opaque than the game's, the game's puffs greyer and more broken (mech_squat_mario_dash 420 .. 428; the same in R.O.B.'s Robo Burner start, sp_robot_hi 395)"
+reason = "Identified in S4-WATER. The size was the scale rule's (S4-FLUDD); the opacity is not found: the smoke's alpha keys (1, 1 to 50 %, then to 0) are read the same as the game's uniform block, which leaves the lit colour (the smoke is a lit emitter, claim sm4sh.fx.light; the game's block has an ambient of about 0.36) or its texture array's slices (Smoke1: 3 slices, pattern mode 5) to compare against the draw log of mech_squat_mario_dash 410 .. 432 on the cache drive. S4-WATER 2026-12-30, S4-FLUDD 2026-12-31"
+scenarios = ["sm4sh.sp_mario_lw_shoot", "sm4sh.sp_robot_hi", "sm4sh.mech_squat_mario_dash"]
 
 [[divergence]]
 id = "sm4sh.gekkouga.shuriken-flight-star"
@@ -4110,9 +4104,9 @@ scenarios = ["sm4sh.sp_gekkouga_hi"]
 
 [[divergence]]
 id = "sm4sh.kamui.lance-kick-item"
-behaviour = "Through Corrin's kick off her stuck lance (0x15F, sp_kamui_s_pin_kick 420 .. 560) the lance's item row stays at the stick point (29.13, 9.66) while its boxes are out, then trails her by about 15"
-ours = "the lance's row follows her (the anchored limb's place, sm4sh_weapon.c limb_act); its boxes (out 391 .. 397 only) are the game's"
-reason = "the row is the lance's own bookkeeping place and carries no box after 397; what the game updates it from is native. The suite leaves items.*.pos 420 .. 560 out of sp_kamui_s_pin_kick"
+behaviour = "Through Corrin's kick off her stuck lance (0x15F, sp_kamui_s_pin_kick) the lance's item row holds at the stick point (29.13, 9.66) while she springs off (420 .. 429), then trails her by her kick's root motion (about 14.85), with a small sway (up to 0.4 x, 0.34 y, a z of 0.02)"
+ours = "the row is her model's origin (her place less her motion's TransN, claim sm4sh.kamui.limb-row): the hold at the stick point is the game's to the digit; after it the row trails her within 0.4 but not to the tolerance"
+reason = "the sway is the lance's own animation root, which the limb's unmatched motion names leave unread (sm4sh.kamui.dragonhand-place). The suite leaves items.*.pos 430 .. 477 out of sp_kamui_s_pin_kick (420 .. 560 before S4-CORRIN3)"
 scenarios = ["sm4sh.sp_kamui_s_pin_kick"]
 
 [[divergence]]
@@ -4121,3 +4115,41 @@ behaviour = "Bayonetta hit out of her up smash (sp_bayonetta_smash_hit 607 .. 61
 ours = "No rose (the suit, the hit's flash and her Wicked Weave arm's end are drawn as the game's)."
 reason = "presentation only; not among the effect requests read for her (no fx log of this scenario was taken), so its source (her damage effect, the suit's model) is not found. S4-BAYO2."
 scenarios = ["sm4sh.sp_bayonetta_smash_hit"]
+
+# --- S4-SHIELD (2026-12-31) ---
+
+[[divergence]]
+id = "sm4sh.fox.firefox-charge-hits"
+behaviour = "Fire Fox out of shield on a standing Mario (mech_oos_upb): the charge's flames hit at 422 and 436 (2.1 each, hitlag 5, Fox's frame held), the launch at 451 (14.7, hitlag 10); Fox's shield grows back through none of the flames' stops but its first tick (claim sm4sh.guard.health)"
+ours = "the first flame lands two ticks early (420), and the flames hit every 6 ticks (420, 430, 436, 442, 448) where the game's rehit is 14 ticks apart, so the launch is the 9.29 one at 463; each flame's stop and the shield's hold through it are the game's, two ticks early (mech_oos_upb_direct the same a tick earlier)"
+reason = "the flames' rehit spacing and the charge's first contact (Mario's hurtboxes against the charge's box, a knife-edge graze) are not looked into here; the suite compares mech_oos_upb to 419 and mech_oos_upb_direct to 418"
+scenarios = ["sm4sh.mech_oos_upb", "sm4sh.mech_oos_upb_direct"]
+
+[[divergence]]
+id = "sm4sh.fx.shield-inside"
+behaviour = "The shield bubble's inside is dark and saturated in the port's colour, softly blurred (its path-2 emitters drawn at half size), the fighter inside vivid; aura1's ripple texture barely shows; the rim's coloured glow is wide and strong (gfx_shield_ports 400 / 420, gfx_shield_kamui 400)"
+ours = "Since S4-SHIELD the inside is dark and the fighter lit (claim sm4sh.fx.draw-path): Mario's bubble at a point left of him (85, 200 of the 340 crop at 540, 390) reads (109, 21, 86) against the game's (145, 15, 51), before (198, 81, 146); aura1's purple rings still show more than the game's, the inside is somewhat darker near the floor, the rim glow thinner and our path-2 emitters sharp"
+reason = "the effect buffer itself (half size, signed, clamped, composited) is not built: one pass per set approximates it; aura1's warped ripple (frag mode 2) was not taken further. Presentation only (PORTING section 9.1)"
+scenarios = ["sm4sh.gfx_shield_ports", "sm4sh.gfx_shield_kamui"]
+
+[[divergence]]
+id = "sm4sh.hud.tag-show"
+behaviour = "The game shows the players' tags from the start, then fades all of them out together (gfx_tag_match3: full to 510, fading 512 .. 520, gone from 522, about 284 ticks after its timer starts at 227), and shows one again for a moment when its fighter is crowded (Mario's P1 between Pikachu and Bowser, 716 .. 722, faded by 728; not his alone beside Bowser 520 .. 700)"
+ours = "every tag shows through the whole match (the game's default display, hudgame_sm4sh.c sm4sh_tag); its place is the game's (claim sm4sh.hud.tag-height)"
+reason = "one recording: the fade's start (a count from the timer's start, the countdown's or the entrance's) and the crowd rule (distance, overlap, how many fighters, for players and CPUs) are not pinned down, and no code is read for them. Presentation only. S4-CORRIN3, Cemu frames in the sidebyside cache (sidebyside/sm4sh/gfx_tag_match3)"
+scenarios = ["sm4sh.gfx_tag_match3"]
+
+[[divergence]]
+id = "sm4sh.lucas.nair-contact"
+behaviour = "Lucas's neutral air on a standing Fox (nrm_lucas_air) connects at 423 and 435 (angle 367) and 447 (60 degrees)"
+ours = "the same three hits with the game's 367 launch (claim sm4sh.hit.autolink-367), the first two a tick early (422, 434); 20 ticks differ with the hurtboxes and the items ignored (the scenario is a specification, not in the default suite)"
+reason = "the contact tick is not found (S4-CLOUD3 recorded the scenario for the 367 angle alone)"
+scenarios = ["sm4sh.nrm_lucas_air"]
+
+
+[[divergence]]
+id = "sm4sh.cloud.fair-sword-box"
+behaviour = "Cloud's forward air: the sword's box 3 (joint 25, offsets (0, 12, -2) to (0, 4, -2)) at its place along the blade through frames 17 .. 24 (pt1231_cloud_fair_jump 342 .. 349)"
+ours = "the box stands 5.5 lower in y (x and z within 0.03): the meteor box reaches lower than the game's"
+reason = "not looked into in PT-NEW (out of the note's scope): the joint's pose or the capsule end read for the trace; the suite windows it"
+scenarios = ["sm4sh.pt1231_cloud_fair_jump", "sm4sh.pt1231_cloud_fair_jump_377", "sm4sh.pt1231_cloud_fair_jump_378", "sm4sh.pt1231_cloud_fair_jump_379"]

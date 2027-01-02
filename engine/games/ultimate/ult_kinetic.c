@@ -3112,7 +3112,11 @@ void ult_change_kinetic(World *w, Entity *e, s32 type)
         gravity_setup(w, e, GRAV_GRAVITY, c[1]);
         // A special's main that asks KT_FALL out of the UNIQ its pre started with (Villager's Timber failure in the air, Olimar's Pikmin Order in the air) drops at the stable speed from its first
         // record, not by the fall's accelerating (sp_murabito_air 767: -1.32, sp_pikmin_air 767: -1.35 = air_speed_y_stable, against -0.2685 / -0.1141; claim ult.kinetic.fall-from-uniq)
-        if (x->prev_kinetic == 53 && x->prev_sit == SM_AIR && ((x->status == 497 && fighter_is(w, e, "murabito", "shizue")) || (x->status == 479 && fighter_is(w, e, "pikmin", NULL)) || (x->status == 502 && fighter_is(w, e, "snake", NULL)) || (x->status == 526 && fighter_is(w, e, "shizue", NULL))))   // (Isabelle's Lloid Rocket failure in the air, SPECIAL_LW_FAILURE 526: sp_shizue_down_air 351, -1.3)
+        // Only a fighter that is no longer rising does (the carried speed less this record's gravity at or under 0): Isabelle's air Lloid Trap pressed at the jump's top (sp_shizue_down_air 351,
+        // 0.047 -> -1.3) drops at once, pressed early in the jump (sp_shizue_pt1231 1673, 0.887) rises on and falls by the plain gravity to the stable speed (the playtest of 2026-12-31: "down B in
+        // the air makes her fall faster than it should"). The rule's line is between the two recordings (claim ult.kinetic.fall-from-uniq)
+        if (x->prev_kinetic == 53 && x->prev_sit == SM_AIR && ((x->status == 497 && fighter_is(w, e, "murabito", "shizue")) || (x->status == 479 && fighter_is(w, e, "pikmin", NULL)) || (x->status == 502 && fighter_is(w, e, "snake", NULL)) || (x->status == 526 && fighter_is(w, e, "shizue", NULL)))   // (Isabelle's air Lloid Trap, SPECIAL_LW_FAILURE 526)
+            && c[1] - ult_fp(w, e, "air_accel_y") <= 0.0F)
             x->en[ULT_KE_GRAVITY].speed[1] = -ult_fp(w, e, "air_speed_y_stable");
         control_setup(w, e, CTRL_FALL_ADJUST, c[0], 0.0F);
         ult_energy_enable(e, ULT_KE_GRAVITY, true);
@@ -3665,6 +3669,11 @@ static void jostle_energy_update_d(World *w, Entity *e, bool depth)
         e->posture.pos.z = 0.0F;
         return;
     }
+    // so does the fighter Sora's Counterattack sends into TRAIL_REBOUND out of its stop (sp_trail_counter 355: -0.3 -> 0, sp_trail_ctr_fsmash 358: -0.5 -> 0; claim ult.trail.counter)
+    if (x->status_frame == 1 && x->status >= 0 && x->status == ult_trail_rebound_status()) {
+        e->posture.pos.z = 0.0F;
+        return;
+    }
     if (x->j_zv) e->posture.pos.z = x->j_zm, x->j_zv = 0;   // (the depth the module reached while the energy was off)
     if (x->stop_hit_total > 0 && x->inflicted && (x->j_z == 0.0F || (e->situation == SM_AIR && g_first_free)) && ult_ryu_keeps_depth(w, e)) { e->posture.pos.z = 0.0F; return; }   // (Terry's aerials drop it at once too: sp_dolly_vs_ganon_nrm_bair 488)   // (Ryu's / Ken's normals hold the depth through the stop and drop it at once on the first free tick, jab sp_ryu_jab 356; an aerial holds the depth it had, sp_ken_nrm_nair_fair 588 .. 608: 0.5 and the drop comes at 609, 6 ticks after ours; claim ult.ryu.stop-depth; only for a status whose own attack made the contact: the stop's total outlives the stop, and the dash attack of sp_ken_w47a_speed632 574 stepped its depth back by 0.1 a tick in the game, not to 0 at once, claim ult.ryu.dashatk-depth)
     f32 dz = x->j_z - e->posture.pos.z;
@@ -3858,7 +3867,9 @@ void ult_kinetics_slow_creep(World *w, Entity *e, f32 mag)
     f32 s[2];
     ult_sum_speed(e, s);
     UltExt *x = ult_ext(e);
-    if (mag != 0.25F) {   // (Corrin's Counter Surge on the attacker, ult.kamui.counter: the damage energies' slide and the jostle creep too, and the record shows the energies as they stand)
+    // (Corrin's Counter Surge on the attacker, ult.kamui.counter: the damage energies' slide and the jostle creep too, and the record shows the energies as they stand; Greninja's
+    // Substitute's quarter as well, sp_gekkouga_counter_hit 361 .. 368: Fox's damage slide -0.15 a real frame moves him 0.0376 a tick, claim ult.gekkouga.substitute)
+    if (mag != 0.25F || (ult_slow_is_set(e) && on(x, ULT_KE_DAMAGE))) {
         if (on(x, ULT_KE_DAMAGE)) s[0] += ult_energy_shown(&x->en[ULT_KE_DAMAGE])[0], s[1] += ult_energy_shown(&x->en[ULT_KE_DAMAGE])[1];
         if (on(x, ULT_KE_DAMAGE_NO_STOP)) s[0] += x->en[ULT_KE_DAMAGE_NO_STOP].speed[0], s[1] += x->en[ULT_KE_DAMAGE_NO_STOP].speed[1];
         f32 jx = 0.0F;
@@ -4115,9 +4126,11 @@ void ult_start_turn_tick(World *w, Entity *e)
     if (e->kind != SM_KIND_FIGHTER || !(x->keep_atk & 0x10)) return;
     const f32 lim = ult_cp(w, e, "status_start_turn_stick_x");
     // (status_frame runs a step ahead of the record's here: 1 .. 3 are the record's frames 0 .. 2, and the turn shows in the record of frame 3)
-    if (x->status_frame <= 3 && x->pad.stick[0] * (f32)e->posture.facing <= -lim) x->keep_atk |= 0x20;
-    if (x->status_frame < 3) return;
-    if (x->status_frame != 3 || !(x->keep_atk & 0x20)) return;
+    // (a hand-ported status (keep_atk bit 7: the forward smash's start, ult_attack.c) counts its frames as the record shows them, a step behind the interpreted statuses' count here)
+    const u32 sf = x->status_frame + ((x->keep_atk & 0x80) ? 1u : 0u);
+    if (sf <= 3 && x->pad.stick[0] * (f32)e->posture.facing <= -lim) x->keep_atk |= 0x20;
+    if (sf < 3) return;
+    if (sf != 3 || !(x->keep_atk & 0x20)) return;
     x->keep_atk &= (u8)~0x20u;
     e->posture.facing = -e->posture.facing;
     static const int kTurned[2] = { ULT_KE_STOP, ULT_KE_CONTROL };

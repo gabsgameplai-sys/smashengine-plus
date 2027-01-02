@@ -4113,6 +4113,7 @@ static int hnh_refused(const char *list)
 
 #include "hnh_spawn.inc"
 #include "xg_spawn.inc"
+#include "xg_ko.inc"
 
 static int usage(void)
 {
@@ -4127,6 +4128,7 @@ static int usage(void)
                     "       smfuzz " GAMEDATA_USAGE " --hnh-spawn GAME[,GAME|all] [--ref GAME:STAGE] [--self] [--only GAME:STAGE,..] [--ticks T] [--resp T]\n"
                     "              [--shard I/N] [--expect-clean] [--quiet]   (the Half n Half spawn sweep: docs/FUZZ.md §11)\n"
                     "       smfuzz " GAMEDATA_USAGE " --spawn-sweep PLAN|- [--after T]   (the match-start sweep: docs/FUZZ.md, tools/spawn_sweep.py)\n"
+                    "       smfuzz " GAMEDATA_USAGE " --ko-sweep PLAN|-   (the KO sweep: one KO = one stock, docs/FUZZ.md, tools/ko_sweep.py)\n"
                     "       smfuzz " GAMEDATA_USAGE " --replay SCRIPT [--until T] [--shrink ORACLE:STATUS --write OUT]\n");
     return 2;
 }
@@ -4150,6 +4152,8 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--hnh-spawn")) return hnh_spawn_main(argc, argv, &gp);
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--spawn-sweep")) return spawn_sweep_main(argc, argv, &gp);
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--ko-sweep")) return ko_sweep_main(argc, argv, &gp);
     const char *game = NULL;
     for (int i = 1; i < argc; i++) {
         if (gamedata_arg(&gp, argc, argv, &i)) continue;

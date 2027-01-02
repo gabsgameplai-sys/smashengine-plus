@@ -1,5 +1,6 @@
 // brawl_ptcl.c — Brawl's particle system, presentation side (see brawl_ptcl.h).
 #include "brawl_ptcl.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -175,6 +176,8 @@ typedef struct Pt {
     s8 flick;
     f32 vel[3], pos[3], ppos[3], mom;
     f32 prev_axis[3];
+    f32 next_axis[3];   // the width axis the last draw found (drawn from prev_axis), taken as prev_axis by the particle's next step: a draw changes nothing
+    bool has_next;
     u16 tick, life, seed, calc_remain;
     u8 eval;
 } Pt;
@@ -673,7 +676,7 @@ static void em_init_datas(BpSys *s, Em *e, const BrfFile *f, s32 res, u32 seed_m
     e->vel_diff_normal = DF(r, 0x48), e->vel_spec = DF(r, 0x4c), e->vel_diff_spec = DF(r, 0x50);
     e->vel_dir = v3_(DF(r, 0x54), DF(r, 0x58), DF(r, 0x5c));
     for (int i = 0; i < 6; i++) e->params[i] = DF(r, 0x1c + 4 * i);
-    if (getenv("SM_PTCL_EMLOG"))   // dev: an emitter's shape, emission and velocity settings as it starts
+    if (SM_ENV_ONCE("SM_PTCL_EMLOG"))   // dev: an emitter's shape, emission and velocity settings as it starts
         fprintf(stderr, "ptclem: %s flags %08x/%08x span %u ratio %.2f interval %u div %u params %.2f %.2f %.2f %.2f %.2f %.2f vel radial %.3f y %.3f rand %.3f normal %.3f "
                 "diffn %.3f spec %.3f diffs %.3f dir %.2f %.2f %.2f rnd %d/%d scale %.2f %.2f %.2f rot %.2f %.2f %.2f trans %.2f %.2f %.2f seed %04x\n", r->name, (unsigned)e->com_flags,
                 (unsigned)e->emit_flags, e->emit_span, (double)e->ratio, e->emit_interval, e->emit_div, (double)e->params[0], (double)e->params[1], (double)e->params[2],
@@ -681,7 +684,7 @@ static void em_init_datas(BpSys *s, Em *e, const BrfFile *f, s32 res, u32 seed_m
                 (double)e->vel_diff_normal, (double)e->vel_spec, (double)e->vel_diff_spec, (double)e->vel_dir.x, (double)e->vel_dir.y, (double)e->vel_dir.z, (int)e->vel_init_rnd,
                 (int)e->vel_mom_rnd, (double)e->scale.x, (double)e->scale.y, (double)e->scale.z, (double)e->rotate.x, (double)e->rotate.y, (double)e->rotate.z,
                 (double)e->translate.x, (double)e->translate.y, (double)e->translate.z, brf_u16(r->desc + 0x88));
-    for (int i = 0; getenv("SM_PTCL_EMLOG") && i < r->nptcl; i++) {   // (and its particles' curves: type, kind, keys, the field info's first words)
+    for (int i = 0; SM_ENV_ONCE("SM_PTCL_EMLOG") && i < r->nptcl; i++) {   // (and its particles' curves: type, kind, keys, the field info's first words)
         const BrfCurve *c = &r->ptcl[i];
         fprintf(stderr, "ptclem:   curve %d%s type %u kind %u proc %x enable %x keys %u frames %u info %u:", i, i < r->nptcl_init ? " (init)" : "", c->type, c->kind, c->proc, c->enable, c->nkeys, c->frames, c->info_size);
         for (u32 k = 0; c->info && k + 4 <= c->info_size && k < 0x18; k += 4) fprintf(stderr, " %08x", brf_u32(c->info + k));
@@ -854,7 +857,7 @@ static s32 pt_create(BpSys *s, s32 pi, u16 life, V3 pos, V3 vel, const Mt *space
     p->pos[0] = pos.x, p->pos[1] = pos.y, p->pos[2] = pos.z;
     p->ppos[0] = pos.x, p->ppos[1] = pos.y, p->ppos[2] = pos.z;
     p->vel[0] = vel.x, p->vel[1] = vel.y, p->vel[2] = vel.z;
-    p->prev_axis[0] = 2.0F, p->prev_axis[1] = p->prev_axis[2] = 0.0F;
+    p->prev_axis[0] = 2.0F, p->prev_axis[1] = p->prev_axis[2] = 0.0F, p->has_next = false;
     // inherit settings from the particle that made this one
     if (st && ref >= 0 && s->pt[ref].used && s->pt[ref].serial == ref_serial) {
         const Pt *rp = &s->pt[ref];
@@ -1616,6 +1619,7 @@ static void pm_calc(BpSys *s, s32 pi)
             ptcl_curve(s, p, ti, c, tick, life, seed, &e2l_nt, &g2l_nt, &add_vel, &add_pos, &l2e, pm);
         }
         p->tick++;
+        if (p->has_next) memcpy(p->prev_axis, p->next_axis, sizeof p->prev_axis), p->has_next = false;   // (the axis the frame drew with: DrawDirectional's +0xcc)
         p->vel[0] += add_vel.x, p->vel[1] += add_vel.y, p->vel[2] += add_vel.z;
         p->pos[0] += add_pos.x * p->mom + p->vel[0] * p->mom;
         p->pos[1] += add_pos.y * p->mom + p->vel[1] * p->mom;
@@ -1806,7 +1810,7 @@ static void exec_queue(BpSys *s)
         const Queue *q = &local[i];
         if (q->ptcl < 0 || !s->pt[q->ptcl].used || s->pt[q->ptcl].serial != q->serial) continue;
         s32 parent = s->pm[s->pt[q->ptcl].pm].em;
-        if (getenv("SM_PTCL_LOG")) fprintf(stderr, "ptclq: %s from %s t %u inh sp %d sc %u a %u c %u w %u ty %u fl %x\n", q->file->em[q->res].name, s->em[parent].r->name, s->pt[q->ptcl].tick, q->st.speed, q->st.scale, q->st.alpha, q->st.color, q->st.weight, q->st.type, q->st.flag);   // (SM_PTCL_LOG: each child burst as it runs)
+        if (SM_ENV_ONCE("SM_PTCL_LOG")) fprintf(stderr, "ptclq: %s from %s t %u inh sp %d sc %u a %u c %u w %u ty %u fl %x\n", q->file->em[q->res].name, s->em[parent].r->name, s->pt[q->ptcl].tick, q->st.speed, q->st.scale, q->st.alpha, q->st.color, q->st.weight, q->st.type, q->st.flag);   // (SM_PTCL_LOG: each child burst as it runs)
         if (q->emitter) create_emitter_child(s, parent, q);
         else create_emitter_tmp(s, parent, q);
     }
@@ -2289,7 +2293,7 @@ static VfxState state_for(const BrfFile *file, const u8 *ds, const Pt *p, BpTexF
             u32 t3 = (fl & 0x40) && p->tex[2] >= 0 && tex_gpu ? tex_gpu(user, p->texf[2] ? p->texf[2] : file, (u32)p->tex[2]) : 0;
             // (a stripe (type 4) of this kind, Squirtle's Waterfall column TakinoboriMain, came out as a flat tinted rectangle with hard edges over the backdrop; the game's
             // frames show no such block, only the streaks of its other emitters: not drawn until the stripe's refraction is read; divergence brawl.squirtle.waterfall-fb)
-            if (!t2 || !t3 || ds[0xa0] == 4 || getenv("SM_PTCL_NOFB")) *has_tex = false, st.tex = 0;
+            if (!t2 || !t3 || ds[0xa0] == 4 || SM_ENV_ONCE("SM_PTCL_NOFB")) *has_tex = false, st.tex = 0;
             else {
                 st.tex = 0, st.tex2 = t2, st.tex3 = t3, st.flags |= VFX_FB;
                 st.fb_k = brf_f32(ds + 0x84) * ldexpf(1.0F, (s8)ds[0x9c]) * kFbWarp;
@@ -2394,7 +2398,7 @@ static bool dbg_skip(const char *name)
 {
     static int init;
     static const char *skip, *only;
-    if (!init) init = 1, skip = getenv("SM_PTCL_SKIP"), only = getenv("SM_PTCL_ONLY");
+    if (!init) init = 1, skip = SM_ENV_ONCE("SM_PTCL_SKIP"), only = SM_ENV_ONCE("SM_PTCL_ONLY");
     if (skip && dbg_match(skip, name)) return true;
     if (only && !dbg_match(only, name)) return true;
     return false;
@@ -2423,7 +2427,7 @@ static void draw_particle(DrawCtx *c, s32 pi, const Pt *p, const Mt *pmg, const 
             }
         if (!c->tevcol[0][3] && !c->tevcol[1][3] && !c->tevcol[2][3] && !c->tevcol[3][3]) return;
     } else if (prim[3] == 0 && env[3] == 0) return;
-    if (getenv("SM_PTCL_TEVLOG") && p->tick <= 1) {   // dev: the draw setting's whole TEV program (stages, ops, colour inputs), once per particle
+    if (SM_ENV_ONCE("SM_PTCL_TEVLOG") && p->tick <= 1) {   // dev: the draw setting's whole TEV program (stages, ops, colour inputs), once per particle
         fprintf(stderr, "ptcltev: %s ntev %u flags %04x blend %02x%02x%02x%02x cin %02x %02x %02x %02x %02x %02x %02x %02x ksel %u %u %u %u/%u %u %u %u", r->name, ds[5], dflags, ds[0x58], ds[0x59], ds[0x5a], ds[0x5b], ds[0x5c], ds[0x5d], ds[0x5e],
                 ds[0x5f], ds[0x60], ds[0x61], ds[0x62], ds[0x63], ds[0x50], ds[0x51], ds[0x52], ds[0x53], ds[0x54], ds[0x55], ds[0x56], ds[0x57]);
         for (int q = 0; q < 4; q++)
@@ -2433,12 +2437,12 @@ static void draw_particle(DrawCtx *c, s32 pi, const Pt *p, const Mt *pmg, const 
         fprintf(stderr, " | col %u,%u,%u,%u %u,%u,%u,%u %u,%u,%u,%u %u,%u,%u,%u\n", p->col[0][0][0], p->col[0][0][1], p->col[0][0][2], p->col[0][0][3], p->col[0][1][0], p->col[0][1][1], p->col[0][1][2],
                 p->col[0][1][3], p->col[1][0][0], p->col[1][0][1], p->col[1][0][2], p->col[1][0][3], p->col[1][1][0], p->col[1][1][1], p->col[1][1][2], p->col[1][1][3]);
     }
-    if (getenv("SM_PTCL_LOG"))
+    if (SM_ENV_ONCE("SM_PTCL_LOG"))
         fprintf(stderr, "ptcl: %s t %u/%u seed %04x type %u/%u tex %s size %.2f,%.2f blend %u/%u cmp %u %u op %u ref %u %u prim %u,%u,%u,%u env %u,%u,%u,%u wrap %x rev %x ts %.2f,%.2f tt %.2f,%.2f rot %.2f\n", r->name, p->tick, p->life, p->seed, ptype, assist, p->tex[0] >= 0 ? (p->texf[0] ? p->texf[0] : pm->file)->tex[p->tex[0]].name : "-", sx, sy, ds[0x59],
                 ds[0x5a], st.cmp0, st.cmp1, st.op, st.ref0, st.ref1, prim[0], prim[1], prim[2], prim[3], env[0], env[1], env[2], env[3], p->twrap & 15, p->trev, p->tscale[0][0], p->tscale[0][1], p->ttrans[0][0], p->ttrans[0][1], p->trot[0]);
     f32 rot[3];
     pt_rotation(p, rot);
-    if (getenv("SM_PTCL_LOG"))
+    if (SM_ENV_ONCE("SM_PTCL_LOG"))
         fprintf(stderr, "ptclrot: %s rot %.3f %.3f %.3f manager x %.2f %.2f %.2f y %.2f %.2f %.2f z %.2f %.2f %.2f\n", r->name, (double)rot[0], (double)rot[1], (double)rot[2],
                 (double)pmg->m[0][0], (double)pmg->m[1][0], (double)pmg->m[2][0], (double)pmg->m[0][1], (double)pmg->m[1][1], (double)pmg->m[2][1], (double)pmg->m[0][2],
                 (double)pmg->m[1][2], (double)pmg->m[2][2]);
@@ -2565,8 +2569,10 @@ static void draw_particle(DrawCtx *c, s32 pi, const Pt *p, const Mt *pmg, const 
         V3 zax = v_cross(prev, ahead);
         if (!v_norm(&zax)) zax = c->emitter_z;
         V3 xax = v_cross(ahead, zax);
-        Pt *wp = (Pt *)p;   // remember the width axis for the next frame
-        wp->prev_axis[0] = xax.x, wp->prev_axis[1] = xax.y, wp->prev_axis[2] = xax.z;
+        // remember the width axis for the next frame: the game's draw writes it once a frame; ours draws as often as the screen asks (a
+        // paused match's frames, a faster display), so the particle's next step takes it (next_axis) and every draw between draws the same
+        Pt *wp = (Pt *)p;
+        wp->next_axis[0] = xax.x, wp->next_axis[1] = xax.y, wp->next_axis[2] = xax.z, wp->has_next = true;
         bool xz = ds[0xa5] != 0;
         V3 lx = mt_dir(&rm, v3_(sx, 0, 0)), ly = mt_dir(&rm, v3_(0, sy * f21, 0));
         f32 sgn[4][2] = { { -1, -1 }, { -1, 1 }, { 1, 1 }, { 1, -1 } };
@@ -2612,7 +2618,7 @@ static void draw_particle(DrawCtx *c, s32 pi, const Pt *p, const Mt *pmg, const 
 void bp_draw(BpSys *s, const VfxView *view, VfxDrawList *dl, BpTexFn tex_gpu, void *user)
 {
     DrawCtx c = { s, view, dl, tex_gpu, user };
-    if (getenv("SM_PTCL_LOG")) fprintf(stderr, "ptcl: --- frame\n");
+    if (SM_ENV_ONCE("SM_PTCL_LOG")) fprintf(stderr, "ptcl: --- frame\n");
     Mt cam = cam_mtx(view), vm;
     memcpy(vm.m, view->view, sizeof vm.m);
     for (s32 f = 0; f < BP_FX; f++) {

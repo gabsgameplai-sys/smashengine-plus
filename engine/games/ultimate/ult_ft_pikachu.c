@@ -1,8 +1,7 @@
 // ult_ft_pikachu.c — Pikachu's and Pichu's Thunder (SPECIAL_LW), the part that acts on the caster (research/ultimate/status_interpreter.md section 36f).
 //
-// The cloud (WEAPON_KIND_PIKACHU_CLOUD 0x4F / PICHU_CLOUD 0xDF) and its bolts (KAMINARI 0x4E / 0xDE) are not modelled as articles: the probe lists Pikachu's as items the suite drops and Pichu's
-// as cosmetic, nothing else in the trace depends on them but the one contact that matters, the first bolt reaching the caster, which turns the caster into SPECIAL_LW_HIT (0x1E7) in that tick
-// (claim ult.pikachu.thunder-strike). The cloud's place, the bolts' spawn ticks and their fall are the traced ones (sp_pikachu_thunder_hit / _near / _air, sp_pichu_thunder_*): the cloud is
+// The cloud (WEAPON_KIND_PIKACHU_CLOUD 0x4F / PICHU_CLOUD 0xDF) and its bolts (KAMINARI 0x4E / 0xDE) are articles (ult_ft_pikachu_art.inc), but the strike is timed here, not by a bolt's
+// contact: the first bolt reaching the caster turns the caster into SPECIAL_LW_HIT (0x1E7) in that tick (claim ult.pikachu.thunder-strike). The cloud's place, the bolts' spawn ticks and their fall are the traced ones (sp_pikachu_thunder_hit / _near / _air, sp_pichu_thunder_*): the cloud is
 // made at the caster's x and param_cloud height above (105 for Pikachu, 100 for Pichu, over the caster's y at the status' first main), bolt k appears first_age + k * interval ticks into it
 // at the cloud less speed (param_kaminari speed, -4 / -4.9) and falls that much a tick.
 #include <stdio.h>

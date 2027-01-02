@@ -2562,6 +2562,26 @@ bool brawl_art_is_nikita_missile(const World *w, const Entity *a)
     return brawl_art_def(w, a) && brawl_cart(a)->code == BRAWL_ARTC_MISSILE;
 }
 
+// ref: ftExternalValueAccesser::getCursorPos (0x80857c2c): a fighter whose model is constrained to another (soLinkModuleImpl::isModelConstraint)
+// has its head cursor at its rough position (Fighter::updateRoughPos: node 301's global position, kept as Posture's prevRoughPos) plus twice
+// IC 3080 x the scale, instead of over its ground shape. The tether grabs constrain it to their article while it is out: Toon Link's code
+// (m121, the Clawshot's generator) links it with setModelConstraintPosOrt(3, node 300, 23, 17, 0) when the chain is made and onUnlink removes it
+// with the article; Link's, Samus's, Zero Suit Samus's and Lucas's grabs do the same (the probe: tether_link_far_stand 226 .. 297,
+// tether_samus_far_stand 220 .. 297, tether_zss_far_stand 220 .. 294, tether_lucas_far from 325; Ivysaur's vine grab does not). Claim brawl.hud.tag-constraint.
+bool brawl_cursor_constrained(const World *w, const Entity *e)
+{
+    if (!e || e->kind != SM_KIND_FIGHTER) return false;
+    const u32 st = brawl_cext(e)->status;
+    if (st < BST_CATCH || st > BST_CATCH + 4) return false;   // (Catch, CatchPull, CatchDash, CatchDashPull, CatchTurn)
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *a = &w->entities[i];
+        if (!brawl_is_article(a) || article_owner((World *)w, a) != e || brawl_cart(a)->remove) continue;
+        const u8 code = brawl_cart(a)->code;
+        if (code == BRAWL_ARTC_HOOKSHOT || code == BRAWL_ARTC_ZWHIP || code == BRAWL_ARTC_HIMOHEBI) return true;
+    }
+    return false;
+}
+
 bool brawl_art_unplaced(const World *w, const Entity *a)
 {
     Mat43 tmp[ART_MAX_BONES];
@@ -5700,6 +5720,36 @@ void brawl_art_stage_ball(World *w, Entity *a, f32 depth) { ball_stage(w, a, dep
 // model turned to the line's normal (Posture rot x = lr x atan2(nx, ny), its lr kept). So the run goes down a
 // wall, along the underside and up the other wall (the probe: Final Destination's edges, hops of 13 frames on a
 // floor, 15-16 down a wall). Claims brawl.pikachu.jolt, brawl.pikachu.jolt-corners.
+// The shape is round, so it also meets a line's end: where two lines meet at an outside corner their moved copies (the sweeps
+// above, 0.1 along each kind's axis) leave a gap, and a node path through it (Final Destination's corner under its right edge,
+// (85.2, -10.0), from a cast at the stage's middle) met nothing and the run stopped there, invisible, for the rest of its life.
+// A path that comes within 0.1 of a line's end point touches it: of the lines meeting there, the one whose outward axis faces
+// the node most. (The probe's runs, tests/brawl/sp_pikachu_jolt_*, meet the moved lines first.)
+static void jolt2_corner(World *w, Vec2 p0, Vec2 p1, const Vec2 *out, s32 *line, s32 *kind, Vec2 *at)
+{
+    const Stage st = world_stage_view(w);
+    const f32 dx = p1.x - p0.x, dy = p1.y - p0.y, dd = dx * dx + dy * dy;
+    if (!(dd > 0.0F)) return;
+    f32 best_t = 2.0F, best_face = -2.0F;
+    for (s32 l = 0; l < st.nlines; l++) {
+        if (!stage_line_on(&st, l)) continue;
+        const s32 k = st.lines[l].kind;
+        if (k < 0 || k >= SM_LINE_KIND_COUNT) continue;
+        for (s32 e = 0; e < 2; e++) {
+            const Vec2 v = e ? stage_line_p1(&st, l) : stage_line_p0(&st, l);
+            if ((p0.x - v.x) * (p0.x - v.x) + (p0.y - v.y) * (p0.y - v.y) < 0.01F) continue;   // (it started touching it)
+            f32 t = ((v.x - p0.x) * dx + (v.y - p0.y) * dy) / dd;
+            t = t < 0.0F ? 0.0F : t > 1.0F ? 1.0F : t;
+            const Vec2 c = { p0.x + dx * t, p0.y + dy * t };
+            const f32 ox = c.x - v.x, oy = c.y - v.y;
+            if (ox * ox + oy * oy > 0.01F) continue;
+            const f32 face = ox * out[k].x + oy * out[k].y;
+            if (t > best_t + 1e-6F || (t >= best_t - 1e-6F && face <= best_face)) continue;
+            best_t = t, best_face = face, *line = l, *kind = k, *at = c;
+        }
+    }
+}
+
 static void jolt2_stage(World *w, Entity *a)
 {
     BrawlArtExt *x = brawl_art(a);
@@ -5725,6 +5775,7 @@ static void jolt2_stage(World *w, Entity *a)
         if (d >= best) continue;
         best = d, line = l, kind = k, at = h;
     }
+    if (line < 0) jolt2_corner(w, p0, p1, kOut, &line, &kind, &at);
     if (line < 0) return;
     Vec2 n = { 0.0F, 1.0F }, q = p1;
     f32 dist = 0.0F;

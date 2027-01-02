@@ -358,7 +358,9 @@ static void grab(World *w, Entity *g)
         const s32 gs = brawl_special_catch_status(w, g, action);
         if (gs >= 0 && gs != BRAWL_CATCH_STAY) {
             x->xg_special = 1;
-            xg_hold_carry(w, best, false);
+            // (Kirby's Inhale: the mouthful is struggled out of on the boundary's grab timer, as Ultimate's: brawl_ft_kirby.c; the other moves
+            // hold until their throw)
+            xg_hold_carry(w, best, brawl_uniq_for(w, g) == &kBrawlUniqKirby && gs == 0x119);
             brawl_change_status(w, g, gs);
             brawl_psa_run_fresh(w, g);
             return;
@@ -1156,6 +1158,10 @@ void brawl_throw_apply(World *w, Entity *e)
             xg_throw_loopback(w, e, v, &h);   // (the pair's links part in their statuses' exits, as at home)
             return;
         }
+        if (brawl_kirby_xg_star_hit(w, e)) {
+            xg_held_damage(w, e, v, &h);   // (Kirby's spit and swallow: the star carries the fighter off, brawl_ft_kirby.c)
+            return;
+        }
         x->catch_victim = -1;
         xg_throw(w, e, v, &h);
         return;
@@ -1245,6 +1251,9 @@ bool brawl_xg_hold_point(const World *w, const Entity *g, Vec3 *out)
     // a cling (the Dives, Monkey Flip) carries the grabber onto its victim, which stays where it was caught: Clung_Captain has no position of
     // its own (soCatchModuleImpl::updatePosCling moves the grabber; brawl_cling_target)
     if (x->cling && x->pin_on) return false;
+    // Kirby's star carrying another game's fighter (gone: it stays where the star left it), or his Inhale pulling it in
+    if (x->xg_star) return brawl_kirby_xg_hold_point((World *)w, g, out);
+    if (brawl_kirby_xg_hold_point((World *)w, g, out)) return true;
     *out = x->node_throw;
     return true;
 }
@@ -1253,6 +1262,7 @@ s32 brawl_xg_holding(const World *w, const Entity *g)
 {
     (void)w;
     const BrawlExt *x = brawl_cext(g);
+    if (x->xg_star) return brawl_kirby_xg_holding((World *)w, g);   // (Kirby's star carries the fighter he spat or swallowed, whatever his status)
     if (x->xg_special && x->status >= BRAWL_FIRST_OWN_STATUS) return x->catch_victim;   // (a special catch: its own statuses hold it)
     // Donkey Kong's cargo (ShoulderStart 0x120 .. its four throws 0x12D, brawl_ft_donkey.c) holds on from his forward throw: the throws' 06 0F launch
     // the fighter (brawl_throw_apply) and leaving the cargo cuts it. Without it the boundary let another game's fighter go at the pickup and DK
@@ -1269,6 +1279,7 @@ void brawl_xg_let_go(World *w, Entity *g, u8 how)
     const bool special = x->xg_special && x->status >= BRAWL_FIRST_OWN_STATUS;
     x->catch_victim = -1;
     x->xg_special = 0;
+    x->xg_star = 0;
     // a special catch's own statuses wait on the victim's link events, which another game's fighter never sends: its game letting go (an
     // escape, a hit, the carry cap) stands for them. Without it Wario chewed on in SpecialNBite (0x11A) with nothing in his mouth (fuzz
     // softlock 282, an SSB64 Mario) and Dedede stood in SpecialNSwallow (0x119) for ever (softlock 281, an SSB64 Pikachu)

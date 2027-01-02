@@ -82,10 +82,6 @@ static FILE *open_entry(const char *path)
 int sm_cache_rename(const char *from, const char *to) { return sm_replace(from, to); }
 
 
-#ifndef SM_SOURCE_DIR
-#define SM_SOURCE_DIR "."
-#endif
-
 #define SMC_MAGIC 0x31434D53u   // "SMC1"
 #define SMC_FORMAT 1u
 #define SMC_HEADER 48u
@@ -205,7 +201,8 @@ static void resolve_locked(void)
     }
 #else
     // A build tree: the source tree's cache/ (gitignored). Developers point $SM_CACHE_DIR at a shared cache instead.
-    const char *fallback = SM_SOURCE_DIR "/cache";
+    char fallback[1100];
+    snprintf(fallback, sizeof fallback, "%s/cache", sm_source_dir);
     s_have_root = try_root(fallback);
     if (s_have_root) fprintf(stderr, "sm_cache: $SM_CACHE_DIR not set; using %s\n", s_root);
     else fprintf(stderr, "sm_cache: %s is not usable; cache off for this run\n", fallback);

@@ -26,15 +26,20 @@
     // and SYS_BOUND_SMOKE (0.6) at its place, with se_link_special_l04 (the sim's, ult_article.c)
     { .kind = ULT_WK_LINK_BOMB, .made = { { "link_bomb_summon", UB_TOP, 0, 0.5F, 0, 1.0F, 1 } }, .late = { { "link_bomb_aura", UB_TOP, 0, 0.5F, 0, 1.0F, 1 } }, .late_by = 1,
       .go = { { "link_bomb", UB_TOP, 0, 0, 0, 0.85F, 0 } }, .bounce = { { "link_bomb_bound", UB_TOP, 0, 0, 0, 1.0F, 0 }, { "sys_bound_smoke", UB_TOP, 0, 0, 0, 0.6F, 0 } },
-      .kill = { "link_bomb_summon", "link_bomb_aura" }, .start_status = ULT_WS_BOMB_EXPLODE, .bounce_touch = true, .made_held = true },
+      .kill = { "link_bomb_summon", "link_bomb_aura" }, .start_status = ULT_WS_BOMB_EXPLODE, .bounce_touch = true, .made_held = true,
+      .scale_group = "param_linkbomb", .scale_name = "linkbomb_scale_mul" },
     // PB-U-MODELS-A: Toon Link's and Young Link's bombs (claim ult.toonlink.bomb-fx), from the items' own effect scripts (item/<kind>/script/animcmd/body/effect.lc):
     // effect_Appear (the pull-out) asks the fuse's spark at its frame 10 (Toon Link: TOONLINK_BOMB_SPARK) / 12 (Young Link: YOUNGLINK_BOMB_SPARK, 0.5 down and 1
     // forward), following the fuse's FireA joint; effect_Born (the explosion) TOONLINK_BOMB (0.7) / SYS_BOMB_A (0.8; SYS_BOMB_B in the air, not told apart here)
-    // at the item. The spark had never been drawn (the playtest of 2026-12-05: "not animated at all"; sp_toonlink_bomb 350 .. 380 of the game).
+    // at the item. The spark had never been drawn (the playtest of 2026-12-05: "not animated at all"; sp_toonlink_bomb 350 .. 380 of the game). ULT-LINKBOMB (claim
+    // ult.link.bomb-fx-scale): the game's set blocks carry the sparks at size 0.6 (sp_toonlink_bomb 348 .. 372, sp_younglink_bomb 369 .. 386), the items' scale; ours at 1
+    // stood 1.4 .. 2 x the game's extent. Which param holds the 0.6 is not found.
     { .kind = ULT_WK_TOONLINK_BOMB, .late = { { "toonlink_bomb_spark", 0x05e334bf6bull, 0, 0, 0, 1.0F, 1 } }, .late_by = 10,
-      .go = { { "toonlink_bomb", UB_TOP, 0, 0, 0, 0.7F, 0 } }, .kill = { "toonlink_bomb_spark" }, .start_status = ULT_WS_BOMB_EXPLODE, .made_held = true },
+      .go = { { "toonlink_bomb", UB_TOP, 0, 0, 0, 0.7F, 0 } }, .kill = { "toonlink_bomb_spark" }, .start_status = ULT_WS_BOMB_EXPLODE, .made_held = true,
+      .scale_k = 0.6F },
     { .kind = ULT_WK_YOUNGLINK_BOMB, .late = { { "younglink_bomb_spark", 0x05e334bf6bull, 0, -0.5F, 1.0F, 1.0F, 1 } }, .late_by = 12,
-      .go = { { "sys_bomb_a", UB_TOP, 0, 0, 0, 0.8F, 0 } }, .kill = { "younglink_bomb_spark" }, .start_status = ULT_WS_BOMB_EXPLODE, .made_held = true },
+      .go = { { "sys_bomb_a", UB_TOP, 0, 0, 0, 0.8F, 0 } }, .kill = { "younglink_bomb_spark" }, .start_status = ULT_WS_BOMB_EXPLODE, .made_held = true,
+      .scale_k = 0.6F },
     { .kind = ULT_WK_LINK_BOOMERANG, .go = { { "link_boomerang", 0x033b1871ddull, 0, 0, 0, 1.0F, 1 }, { "link_boomerang_t", 0x033b1871ddull, 0, 0, 0, 1.0F, 1 } },
       .kill = { "link_boomerang", "link_boomerang_t" }, .start_status = ULT_WS_BOOM_FLY, .start_after = true },
 // ult_vfx_weapon_rows.inc — rows of kWeapons (ult_vfx.c, effects round 33d); included inside its initializer.

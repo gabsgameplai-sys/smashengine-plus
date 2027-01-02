@@ -15,13 +15,12 @@ fell    melee:kongo *
 # Brawl's Delfino Plaza: the flying platform the players start on begins its tour down into the town within the window when the
 # entrances are long (the riders go down with it, ~65 units).
 fell    brawl:DOLPIC *
-# OPEN (not the stage's own motion; left for a follow-up, 2026-12-30):
-# Smash 4 Captain Falcon at Poke Floats' first start point (no floor under it at the start) is put 115 units left (his car entrance's
-# start) during the pre-roll, past the stage's left blast zone (-163 in Smash 4's units), and is KO'd the tick his entrance ends.
-ko      melee:pura sm4sh:captain
-nofloor melee:pura sm4sh:captain
 # SSB64 Captain Falcon standing idle at Jungle Japes' start point 3 (-30, 0), one seed of the 4-player configuration: Japes' Klaptrap (the
-# stage's Yaku item, Melee's) hits him for 30% at tick 266 and he is KO'd in the river; no other game's fighter there is hit.
+# stage's Yaku item, Melee's: an 8-unit sphere swimming under the floor, its top 2.8 below it at tick 266) hits him for 30% and he is KO'd in
+# the river. SSB64's own hurtbox test, as the victim's game decides (research/crossgame.md §2.1): gmCollisionTestRectangle grows each joint
+# box by the hitbox's radius on every axis of the joint, so near a turned box's corner it reaches past the sphere (his tilted shin box: 229.5
+# and 225.5 out on two axes, each under the 240 radius, 328 away). No other game's fighter there, and no other SSB64 fighter's idle pose, is
+# reached (XG-SPAWN2, 2026-12-31).
 ko      melee:garden ssb64:captain
 damage  melee:garden ssb64:captain
 fell    melee:garden ssb64:captain

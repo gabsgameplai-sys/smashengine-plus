@@ -744,6 +744,30 @@ static void change_kinetic(World *w, Entity *e, s32 type, bool status_change);
 
 void brawl_change_kinetic(World *w, Entity *e, s32 type) { change_kinetic(w, e, type, false); }
 
+void brawl_inherit_jump_aerial_init(World *w, Entity *e, s32 status)
+{
+    BrawlExt *x = brawl_ext(e);
+    x->flut_kin = 0;
+    if (status != 0x21 && status != 0x33) return;
+    s32 old = x->motion;
+    bool jump = old == 25 || old == 26;   // (Motion.getKind() - 25 <= 1: JumpAerialF / JumpAerialB)
+    x->force2nd = jump;                   // (Motion.add2ndAnimChr(frame, 1.0, old kind) + setWeight(1.0), at the next motion change)
+    // Escape_Air's init asks motion 70 itself; Attack_Air's choice of 98..102 by the stick is the common script's too, which makes it
+    if (status == 0x21) brawl_change_motion(w, e, 70, 0.0F, 1.0F);
+    if (jump) brawl_change_kinetic(w, e, 79);
+    x->flut_kin = jump;
+}
+
+void brawl_inherit_jump_aerial_fixpos(World *w, Entity *e, s32 status)
+{
+    BrawlExt *x = brawl_ext(e);
+    if ((status == 0x21 || status == 0x33) && x->flut_kin && (x->motion2 < 0 || x->frame2 >= x->end2)) {   // (Motion.is2ndEnd())
+        x->flut_kin = 0;
+        x->motion2 = -1;   // (Motion.remove2ndAnimChr())
+        brawl_change_kinetic(w, e, 19);
+    }
+}
+
 // status_change: the change of a status change (the status data's type), made before the new status's work is set up, so the RA
 // variables are still the old status's
 // ref: the fighter's kinetic mediator's changeKinetic (soKineticMediatorImpl, its copy in each ft_<name>.rel: m97:d8ac in Fox's):

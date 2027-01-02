@@ -38,9 +38,11 @@
 #include <SDL3/SDL_log.h>
 
 #include "brawl_cliff.h"
+#include "brawl_article.h"
 #include "brawl_damage.h"
 #include "brawl_infotag.h"
 #include "brawl_model.h"
+#include "brawl_skel.h"
 #include "gamedata.h"
 #include "hud.h"
 #include "hudgame.h"
@@ -753,8 +755,26 @@ static bool brawl_tag(HgState *g, const FSession *s, const HudView *v, const Ent
         const f32 sc = entity_game(w, e)->unit_scale > 0.0F ? entity_game(w, e)->unit_scale : 1.0F, fs = e->posture.scale > 0.0F ? e->posture.scale : 1.0F;
         const Vec2 p = debug_entity_pos(w, v->prev, v->alpha, (s32)(e - w->entities));
         const f32 over = brawl_char(w, e)->icf[TAG_CURSOR_IC - 3000];   // (a fighter attribute: ftParamCustomize, IC 3000..3115)
-        const Vec2 q = { p.x, p.y + (e->coll.diamond.top + over * fs + brawl_cext(e)->la_float[18]) * sc };
-        const Vec2 u = v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
+        Vec2 q = { p.x, p.y + (e->coll.diamond.top + over * fs + brawl_cext(e)->la_float[18]) * sc };
+        // a model constrained to its tether grab's article: its rough position (node 301 as last placed) plus twice IC 3080 x the scale
+        // (claim brawl.hud.tag-constraint: Toon Link's Catch, whose tag stood 2 high over his shape)
+        const s16 rn = brawl_node(brawl_char(w, e), 301);
+        Mat43 m[SM_MAX_BONES];
+        f32 qz = 0.0F;
+        if (rn >= 0 && brawl_cursor_constrained(w, e) && (u32)rn < brawl_skel_pose(w, e, m)) {
+            const f32 dx = p.x - e->posture.pos.x * sc, dy = p.y - e->posture.pos.y * sc;   // (the drawn position's interpolation)
+            q = (Vec2){ m[rn].m[3][0] * sc + dx, (m[rn].m[3][1] + 2.0F * over * fs + brawl_cext(e)->la_float[18]) * sc + dy };
+            qz = m[rn].m[3][2] * sc;   // (the point is projected with its depth: the node stands off the stage's plane)
+        }
+        Vec2 u = v->view_proj ? camera_world_to_ui_vp(v->view_proj, v->fb_w, v->fb_h, q) : camera_world_to_ui(v->cam_center, v->cam_half, v->fb_w, v->fb_h, q);
+        if (v->view_proj && qz != 0.0F) {
+            const f32 *M = v->view_proj;
+            f32 x0, y0, x1, y1;
+            ui_render_visible(v->fb_w, v->fb_h, &x0, &y0, &x1, &y1);
+            const f32 cx = M[0] * q.x + M[4] * q.y + M[8] * qz + M[12], cy = M[1] * q.x + M[5] * q.y + M[9] * qz + M[13];
+            const f32 cw = fmaxf(M[3] * q.x + M[7] * q.y + M[11] * qz + M[15], 1e-6F);
+            u = (Vec2){ (x0 + x1) * 0.5F + cx / cw * (x1 - x0) * 0.5F, (y0 + y1) * 0.5F - cy / cw * (y1 - y0) * 0.5F };
+        }
         x = u.x, y = u.y;
     }
     // the head point in viewport pixels from the bottom-left, the image's pixel in screen pixels

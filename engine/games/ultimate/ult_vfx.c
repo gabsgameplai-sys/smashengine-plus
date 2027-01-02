@@ -13,6 +13,7 @@
 // alpha: VfxVert's mix(env, prim, tex) with env = color1 and prim = color0.
 // What is not read yet (guessed or left out): emission shape and velocity, rotation, sprite-sheet animation order,
 // the emitter's own animations (EA* blocks), fields (F* blocks), primitives and meshes, ribbons.
+#include "sm_envonce.h"
 #include "ult_bodyfx.h"
 #include "ult_vfx.h"
 #include "ult_vfx_models.h"
@@ -177,6 +178,8 @@ typedef struct UvInst {
     f32 rot[3];               // its rotation, degrees
     f32 koz;                  // SYS_DEAD: the blast's turn about z (radians, ult_vfx_ko_streaks.inc)
     f32 rate, facc;           // LAST_EFFECT_SET_RATE: frames of effect time per display frame
+    f32 crawl;                // the clock crept through its fighter's hit stop so far (claim ult.vfx.hitstop-creep): drawn on top of age, given back when the stop ends
+    s32 pstop;                // its fighter's hit stop left at the last step (a tick that starts in the stop creeps)
     u8 nocull;                // PB-U-STEVE3: its model's faces all drawn (Steve's rails: culled by the record, either their ties' tops or their sides were lost; the game's frames show both)
     u8 loopk;                 // PB-U-STEVE3: a looping handle's one-shot emitters start over though no fighter keeps it (Steve's rails, ult_vfx_pkrail.inc)
     f32 cuv[2];               // set_custom_uv_offset (UFX_SET_UV): added to sampler 0's coordinates of its custom-uv emitters (ult_vfx_rec_custom_uv; claim ult.vfx.custom-uv)
@@ -224,9 +227,12 @@ typedef struct UvInst {
     s32 rst;                  // the requester's status when a status-code request started (-1 none): its loop handle loops while the status stands
     u8 keep;                  // PB-E2-LU: stands until killed (UF_KEEP), its looping emitters (handle flag 0x100) start over
     u8 endless;               // PB-U-PTCLALL: a script effect with an emitter that is not one-shot: it emits until its fighter's status changes (ult.vfx.endless-emitter)
+    u8 sstop;                 // PT1231b: a script effect of one-shot emitters: its fighter's status change stops their emission too (ult.vfx.status-stop-oneshot)
     u8 immortal;              // PT1230: a status-code request of a set with particles that never die: stands until killed, or its fighter is KO'd (ult.vfx.bury-soil-stands)
     s16 sent;                 // the fighter that asked for it (endless), -1 none
     s32 sst;                  // that fighter's status then
+    u8 astop;                 // ULT-INKLING: a squid's standing follower, its emission ends when the squid's status changes (claim ult.vfx.squid-follow-status-end)
+    s32 ast;                  // the squid's status then
     u32 stopa;                // the age its emission stopped at + 1, 0 while it emits
     u16 tail;                 // the set's longest particle life: frames it still shows after the stop
     u8 hold1;                 // R5-ULT-FX: asked before GO, first drawn a tick after the request (claim ult.vfx.entry-request-late)
@@ -234,6 +240,8 @@ typedef struct UvInst {
     u8 setrot;                // PB-E2-GR: a world-placed request turned by set_rot: sax holds its axes
     u8 sync, noroff;          // PB-U-FXNAT: enable_sync_init_pos_last / set_disable_render_offset_last were asked (sync: the sprites stay on the emitter, claim ult.vfx.sync-init-pos)
     f32 zoff;                 // PB-U-FXNAT: a followed effect's offset toward the camera (LAST_EFFECT_SET_OFFSET_TO_CAMERA_FLAT), world z
+    u8 gbg;                   // PT1231: a global background effect (EFFECT_GLOBAL_BACK_GROUND_CUT_IN_CENTER_POS): placed from the camera each frame (gbg_place)
+    f32 gbg_size;             //   its request size
     f32 lrate;                // PB-U-FXNAT: the particle lifetime rate preset for it (preset_lifetime_rate_partial), 0 none
     // PB-U-DRAWDIFF (claim ult.vfx.particle-follow): where the instance was drawn on its last UV_HN ages: a particle that does not follow its emitter (record
     // 0x753 = 1) keeps the frame of the tick it was made on. Filled as the instance is drawn; an age that was never drawn (a resimulation) reads as the current frame.
@@ -332,7 +340,7 @@ struct UltVfx {
     // prio: an element hit's kind (claim ult.vfx.elem-hit-common: effect.prc's priority, 85 .. 100), 0 for the others
     // scr: a screen kind (EffectModule::req_screen, effect.prc common_effect_screen_data; claim ult.vfx.screen-fill), its script ends with its last command; fin: walk
     // the rest of its script on the next tick and end (the critical hit's cut-in has ended: derive_events)
-    struct UvCom { u8 on, status_bound, prio; s32 ent, status; u64 id, t0; ScriptId sc; f32 clk, end; u8 scr, fin; } com[8];   // end: an element kind's last command's frame (it ends there)
+    struct UvCom { u8 on, status_bound, prio; s32 ent, status; u64 id, t0; ScriptId sc; f32 clk, end; u8 scr, fin; u64 asked; } com[8];   // end: an element kind's last command's frame (it ends there); asked: the tick of its last request (t0 moves by loop turns)
     // PT1230b ULT-SEPH (claim ult.vfx.screen-fill): the screen fills the screen kinds' scripts asked (FILL_SCREEN_MODEL_COLOR, CANCEL_FILL_SCREEN, remove_screen)
     // and the stage background's hiding (BACK_GROUND_EFFECT_STAGE_SET_HIDING_FOR_DIRECTION), each with its tick and order: ult_vfx_screen reads them at a tick
     struct UvScr { u8 used, op, slot, layer; u32 tick, seq; u16 fade; u64 id; f32 v[8]; } scr[UV_SCR];
@@ -375,7 +383,7 @@ static void vnode_compose(const UltChar *c, s32 k, Vec3 *off, f32 rot[3])
         //  (sp_dedede_inhale_miss 364, virtualmouth (-90, -90, 0) on the head): its x points to the camera, y up, z along his facing, which is this order on
         //  the head's axes (x up, y facing, z to the camera). Rx Ry Rz, fitted before on frames, laid z down and y into the screen. SM_ULTFX_VNODE_XYZ=1: as before.)
         static int xyz = -1;
-        if (xyz < 0) xyz = getenv("SM_ULTFX_VNODE_XYZ") != NULL;
+        if (xyz < 0) xyz = SM_ENV_ONCE("SM_ULTFX_VNODE_XYZ") != NULL;
         const f32 cx = cosf(c->vnode_rot[k][0] * d), sx = sinf(c->vnode_rot[k][0] * d), cy = cosf(c->vnode_rot[k][1] * d), sy = sinf(c->vnode_rot[k][1] * d);
         const f32 cz = cosf(c->vnode_rot[k][2] * d), sz = sinf(c->vnode_rot[k][2] * d);
         const f32 Rxyz[3][3] = { { cy * cz, -cy * sz, sy },
@@ -458,7 +466,7 @@ static bool load_pkg(UltVfx *u, UvPkg *p, const char *name)
     p->raw_state = calloc(e->ntex ? e->ntex : 1, 1);
     p->rec = calloc(e->ntex ? e->ntex : 1, sizeof *p->rec), p->rec_state = calloc(e->ntex ? e->ntex : 1, sizeof *p->rec_state);
     p->pic = calloc(e->ntex ? e->ntex : 1, 1);
-    if (getenv("SM_ULT_TEXHASH")) {   // debugging: the package's handles with their emitters (tools/gfxref/fxdrawdiff.py names the game's effect draws by them)
+    if (SM_ENV_ONCE("SM_ULT_TEXHASH")) {   // debugging: the package's handles with their emitters (tools/gfxref/fxdrawdiff.py names the game's effect draws by them)
         for (u32 h = 0; h < e->nh; h++) {
             const UltEffHandle *hd = &e->h[h];
             for (u32 x = 0; x <= hd->nextra; x++) {
@@ -477,7 +485,7 @@ static bool load_pkg(UltVfx *u, UvPkg *p, const char *name)
             }
         }
     }
-    if (getenv("SM_ULT_TEXHASH")) {   // debugging: every texture of the package hashed (ult_tex.c TEXHASH), drawn or not
+    if (SM_ENV_ONCE("SM_ULT_TEXHASH")) {   // debugging: every texture of the package hashed (ult_tex.c TEXHASH), drawn or not
         fprintf(stderr, "TEXPKG %s %u\n", path, e->ntex);
         for (u32 t = 0; t < e->ntex; t++) {
             RmImage im;
@@ -540,7 +548,7 @@ static u32 tex_of(UltVfx *u, UvPkg *p, s32 t)
             im.rgba[i * 4 + 3] = u8c((f32)im.rgba[i * 4 + 3] / 255.0F * ga);
         }
     }
-    if (!getenv("SM_ULTFX_NOQUARTER") && ult_vfx_quarter_name(p->eff->tex[t].name)) p->quad[t] = (u8)ult_vfx_quarter_corner(im.rgba, im.w, im.h);
+    if (!SM_ENV_ONCE("SM_ULTFX_NOQUARTER") && ult_vfx_quarter_name(p->eff->tex[t].name)) p->quad[t] = (u8)ult_vfx_quarter_corner(im.rgba, im.w, im.h);
     p->tex[t] = u->gpu.tex_create(u->gpu.user, im.rgba, im.w, im.h, true);
     p->tex_state[t] = 1;
     free(im.rgba);
@@ -611,7 +619,7 @@ static void eval_keys(const u8 *base, u32 n, f32 t, f32 out[3])
 static void eval_ckeys(const u8 *base, u32 n, f32 t, f32 out[3])
 {
     static int old = -1;
-    if (old < 0) old = getenv("SM_ULTFX_KEY1") != NULL;
+    if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_KEY1") != NULL;
     if (n >= 2 || old) eval_keys(base, n, t, out);
 }
 
@@ -631,7 +639,7 @@ static u32 emitter_end(const UltEffEmitter *m, bool own)
     if (life > 600) life = 600;
     f32 r = (f32)rd32(m->d + 0x8BC) / 100.0F;
     const u32 dur = rd32(m->d + 0x7FC);   // (claim ult.vfx.emit-duration: a fighter's own emitter keeps emitting for 0x7FC frames)
-    if (own && dur > life && dur <= 300 && life > 0 && !getenv("SM_ULTFX_NOEMITDUR")) life = dur;
+    if (own && dur > life && dur <= 300 && life > 0 && !SM_ENV_ONCE("SM_ULTFX_NOEMITDUR")) life = dur;
     return start + (u32)ceilf((f32)life * (r > 0.0F ? 1.0F : 1.0F)) + 1;
 }
 
@@ -693,7 +701,7 @@ static UvInst *inst_start(UltVfx *u, s32 pkg, s32 handle)
 static void start_extras(UltVfx *u, const UvInst *in)
 {
     const UltEff *e = in->pkg >= 0 && in->pkg < UV_PKGS ? u->pkg[in->pkg].eff : NULL;
-    if (!e || in->handle < 0 || getenv("SM_ULTFX_NOGROUP")) return;
+    if (!e || in->handle < 0 || SM_ENV_ONCE("SM_ULTFX_NOGROUP")) return;
     const UltEffHandle *hd = &e->h[in->handle];
     if (emodel_rig_start(u, (UvInst *)in)) return;   // (PB-W-UFX-MODELS2: the elements ride the model's joints, ult_vfx_emodel.inc)
     for (u32 k = 0; k < hd->nextra; k++) {
@@ -737,7 +745,7 @@ bool ult_vfx_hit_ghost(const HitEvent *he, Vec3 *centre, f32 *radius, u32 native
 // game's contact lies along the sweep (fx sweep bayonetta/nb 2279: the game's spark at x -3.1, the bullet's end centre -16.0; claim ult.vfx.hit-contact)
 bool ult_vfx_hit_ghost_prev(const HitEvent *he, Vec3 *prev)
 {
-    if (!he || he->game[ULT_EV_ITEM] <= 0 || getenv("SM_ULTFX_GHOSTUNSWEPT")) return false;
+    if (!he || he->game[ULT_EV_ITEM] <= 0 || SM_ENV_ONCE("SM_ULTFX_GHOSTUNSWEPT")) return false;
     u32 xy = (u32)he->game[ULT_EV_GHOST_PREV], c = (u32)he->game[ULT_EV_GHOST_XY], z = (u32)he->game[ULT_EV_GHOST_Z];
     if (xy == c) return false;
     *prev = (Vec3){ (f32)(s16)(u16)xy / 32.0F, (f32)(s16)(u16)(xy >> 16) / 32.0F, (f32)(s16)(u16)z / 32.0F };
@@ -748,7 +756,7 @@ bool ult_vfx_hit_ghost_prev(const HitEvent *he, Vec3 *prev)
 static bool ult_vfx_no_bubble(const World *w, const Entity *e)
 {
     const UltChar *c = ult_char(w, e);
-    return c && c->base.name && !strcmp(c->base.name, "yoshi") && !getenv("SM_ULT_NOGUARDEGG");
+    return c && c->base.name && !strcmp(c->base.name, "yoshi") && !SM_ENV_ONCE("SM_ULT_NOGUARDEGG");
 }
 
 // The hit's contact point, the game's pair rule (claim ult.vfx.hit-contact, ult_vfx_rules.h ult_vfx_hit_contact): the hitbox as the hit test sweeps it (a sphere from its
@@ -756,10 +764,10 @@ static bool ult_vfx_no_bubble(const World *w, const Entity *e)
 static bool ult_vfx_hit_contact_pt(const World *w, const Entity *atk, const Hitbox *hb, const Entity *vic, const Hurtbox *hu, Vec3 *out)
 {
     (void)w, (void)vic;
-    if (getenv("SM_ULTFX_OLDCONTACT")) return false;
+    if (SM_ENV_ONCE("SM_ULTFX_OLDCONTACT")) return false;
     const bool cap = hb->shape == SM_SHAPE_CAPSULE;
     // (ult_hit.h ult_hb_contact_from: the last centre, or a weapon's first-record safe-position point; OFF: a spent weapon's centre from the log, unswept)
-    const bool first_unswept = hb->state == SM_HB_FIRST && atk->kind == SM_KIND_ARTICLE && getenv("SM_ULTFX_FIRSTUNSWEPT");
+    const bool first_unswept = hb->state == SM_HB_FIRST && atk->kind == SM_KIND_ARTICLE && SM_ENV_ONCE("SM_ULTFX_FIRSTUNSWEPT");
     const Vec3 s0 = cap ? hb->pos_prev : hb->state == SM_HB_OFF || first_unswept ? hb->pos : ult_hb_contact_from(atk, hb);
     const float a0[3] = { s0.x, s0.y, s0.z }, a1[3] = { hb->pos.x, hb->pos.y, hb->pos.z };
     const float wa[3] = { hu->wa.x, hu->wa.y, hu->wa.z }, wb[3] = { hu->wb.x, hu->wb.y, hu->wb.z };
@@ -877,7 +885,7 @@ static void hit_rand_ofs(const World *w, const SimEvent *ev, f32 out[3])
     static const f32 kDef[2][3] = { { 2.0F, 2.0F, 0.0F }, { 7.0F, 7.0F, 0.0F } };
     out[0] = out[1] = out[2] = 0.0F;
     const int kind = ult_vfx_hit_rand_kind(ev->args[7]);
-    if (!kind || getenv("SM_ULTFX_NOHITRAND")) return;
+    if (!kind || SM_ENV_ONCE("SM_ULTFX_NOHITRAND")) return;
     const Entity *v = w && ev->entity >= 0 && ev->entity < w->nentities ? &w->entities[ev->entity] : NULL;
     const bool ult = v && v->kind == SM_KIND_FIGHTER && v->game == SM_GAME_ULTIMATE;
     for (u32 k = 0; k < 3; k++) {
@@ -894,14 +902,14 @@ static const char *house_name(const SimEvent *ev, const World *w)
     case VFXH_EV_HIT: {
         // the set's size class follows the request size (hit_req_size), not the hitbox's sound level
         u32 lv = ev->args[8] & 0xFFu;   // (bit 8: ULT_HIT_NO_SET)
-        if (ev->nargs >= 10 && !getenv("SM_ULT_OLDHITSIZE")) (void)hit_req_size(w, ev, &lv);
+        if (ev->nargs >= 10 && !SM_ENV_ONCE("SM_ULT_OLDHITSIZE")) (void)hit_req_size(w, ev, &lv);
         else if (ev->nargs >= 10) {
             f32 d = fbits(ev->args[9]);
             lv = d < 6.6F ? 0 : d < 13.0F ? 1 : 2;
         }
         const char *by_attr = ev->nargs >= 9 ? attr_effect(ev->args[7], lv) : NULL;
         // (the old fit, claim ult.vfx.fire-elec-level: fire and electric small up to 7.6 %, medium from 12.6 %, the boundary 10 % a guess)
-        if (by_attr && ev->nargs >= 10 && getenv("SM_ULT_OLDHITSIZE") && (!strncmp(by_attr, "sys_hit_fire", 12) || !strncmp(by_attr, "sys_hit_elec", 12))) by_attr = attr_effect(ev->args[7], fbits(ev->args[9]) < 10.0F ? 0U : 1U);
+        if (by_attr && ev->nargs >= 10 && SM_ENV_ONCE("SM_ULT_OLDHITSIZE") && (!strncmp(by_attr, "sys_hit_fire", 12) || !strncmp(by_attr, "sys_hit_elec", 12))) by_attr = attr_effect(ev->args[7], fbits(ev->args[9]) < 10.0F ? 0U : 1U);
         if (by_attr) return by_attr;
         u32 el = ev->args[0] & 0xFF, st = (ev->args[0] >> 8) & 3;
         bool big = st >= 1;
@@ -1036,6 +1044,10 @@ static const UvCmdDef kCmds[] = {
     // the Final Smashes' bg_*_final): flags 0 req_screen(kind, ...), 1 remove_screen(kind, frames)
     { "EffectModule::req_screen", UC_SCREEN, 0 },
     { "EffectModule::remove_screen", UC_SCREEN, 1 },
+    // PT1231 ULT-FXMISC (claim ult.vfx.global-back-ground): a background effect locked to the camera behind the stage (EFFECT_GLOBAL_BACK_GROUND_CUT_IN_CENTER_POS(effect,
+    // x, y, z, rx, ry, rz, size, ...): the critical hit's SYS_BG_CRITICALHIT in common effect_BGCriticalHit / 2). No joint: the event's joint is UB_GBG and the instance
+    // is placed each frame from the camera (gbg_place). The plain EFFECT_GLOBAL_BACK_GROUND (the Final Smashes, 191 calls) and _CENTER_TOP_NODE are not compared: unread.
+    { "macros::EFFECT_GLOBAL_BACK_GROUND_CUT_IN_CENTER_POS", UC_EFFECT, 0 },
     { "macros::LAST_EFFECT_SET_OFFSET_TO_CAMERA_FLAT", UC_LASTOP, LO_ZOFF },
     { "EffectModule::set_disable_render_offset_last", UC_LASTOP, LO_NOROFF },
     { "EffectModule::request_post_effect_line_circle", UC_LASTOP, LO_POSTLINE },
@@ -1046,7 +1058,7 @@ static const UvCmdDef kCmds[] = {
 static const UvCmdDef *cmd_of(u32 crc)
 {
     static int nofr = -1;
-    if (nofr < 0) nofr = getenv("SM_ULTFX_NOFLIPRND") != NULL;
+    if (nofr < 0) nofr = SM_ENV_ONCE("SM_ULTFX_NOFLIPRND") != NULL;
     if (nofr && crc == ult_crc32("macros::EFFECT_FOLLOW_FLIP_RND", 30)) return NULL;
     static u32 key[UV_NCMDS];
     static bool init;
@@ -1076,7 +1088,7 @@ static const UvCmdDef *raw_cmd_of(const u32 *a, u32 n)
     static u32 crc;
     if (!crc) crc = ult_crc32("effect!", 7);
     if (n < 7 || a[0] != crc || a_tag(a, n, 1) != ULT_ARG_CONST) return NULL;
-    return a[3 + 2 + 1] == 0x2720u && !getenv("SM_ULTFX_NORAWCMD") ? &kTrail3 : NULL;
+    return a[3 + 2 + 1] == 0x2720u && !SM_ENV_ONCE("SM_ULTFX_NORAWCMD") ? &kTrail3 : NULL;
 }
 
 // The k-th argument of a command (the op's args: name, target, flags, then (tag << 24 | high byte, low word) pairs; k = 0 is `self`).
@@ -1153,7 +1165,7 @@ static u32 scan_script(const Script *sc, f32 lo, f32 hi, UvCmd *out, u32 max)
     s32 lcount[SM_SCRIPT_STACK];
     u8 lsync[SM_SCRIPT_STACK];   // the loop waits for the motion's wrap (wait_loop_sync_mot inside it)
     static int sync_old = -1;
-    if (sync_old < 0) sync_old = getenv("SM_ULTFX_SYNCLOOP_OLD") != NULL;
+    if (sync_old < 0) sync_old = SM_ENV_ONCE("SM_ULTFX_SYNCLOOP_OLD") != NULL;
     static u32 get_int64_crc, get_float_crc;
     if (!get_int64_crc) get_int64_crc = ult_crc32("WorkModule::get_int64", strlen("WorkModule::get_int64"));
     if (!get_float_crc) get_float_crc = ult_crc32("WorkModule::get_float", strlen("WorkModule::get_float"));
@@ -1185,7 +1197,7 @@ static u32 scan_script(const Script *sc, f32 lo, f32 hi, UvCmd *out, u32 max)
             // (claim ult.vfx.wait-abs-back, Mewtwo's Disable). SM_ULTFX_ABSBACK_OLD=1: every backward frame(N) sets the time back, as before.
             {
                 static int old = -1;
-                if (old < 0) old = getenv("SM_ULTFX_ABSBACK_OLD") != NULL;
+                if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_ABSBACK_OLD") != NULL;
                 if (!old && t < t_rel - 1.0F) t = t_rel;
             }
             if (t > hi) return n;
@@ -1237,12 +1249,12 @@ static u32 scan_script(const Script *sc, f32 lo, f32 hi, UvCmd *out, u32 max)
                 pend = -1;
             }
             if (na >= 3 && a[1] == on_flag_crc && a_tag(a + 1, na - 1, 1) == ULT_ARG_CONST && (u32)a_hash(a + 1, na - 1, 1) == 0x21000011u && t + 1.0F > lo && t + 1.0F <= hi && n < max &&
-                !getenv("SM_ULTFX_NOPALSIGHT"))
+                !SM_ENV_ONCE("SM_ULTFX_NOPALSIGHT"))
                 out[n++] = (UvCmd){ t + 1.0F, &kPalSight, a + 1, na - 1, 0, 0, { 0, 0, 0 } };   // (asked a frame after the flag: kPalSight)
             if (na >= 3 && a[1] == on_flag_crc && a_tag(a + 1, na - 1, 1) == ULT_ARG_CONST && t > lo && t <= hi && n < max) {
                 const u32 v = (u32)a_hash(a + 1, na - 1, 1);
                 if (v == 0x200000E4u || v == 0x200000E5u) out[n++] = (UvCmd){ t, &kMasterAura[v - 0x200000E4u], a + 1, na - 1, 0, 0, { 0, 0, 0 } };
-                else if ((v == 0x200000E7u || v == 0x200000E8u) && !getenv("SM_ULTFX_NOKAMUITF")) out[n++] = (UvCmd){ t, &kKamuiTf[v - 0x200000E7u], a + 1, na - 1, 0, 0, { 0, 0, 0 } };
+                else if ((v == 0x200000E7u || v == 0x200000E8u) && !SM_ENV_ONCE("SM_ULTFX_NOKAMUITF")) out[n++] = (UvCmd){ t, &kKamuiTf[v - 0x200000E7u], a + 1, na - 1, 0, 0, { 0, 0, 0 } };
             }
             if (na >= 3 && (a[0] == ULT_SOP_COSMETIC || a[0] == ULT_SOP_OTHER || (a[0] == ULT_SOP_FIGHTER && cmd_of(a[1])))) {   // (FIGHTER: a specializer's effect request, PB-E2-LU)
                 u32 k0 = 0;
@@ -1290,7 +1302,7 @@ static bool script_waits_for_wrap(const Script *sc)
 static bool script_loops_forever(const Script *sc)
 {
     static int old = -1;
-    if (old < 0) old = getenv("SM_ULTFX_SYNCLOOP_OLD") != NULL;
+    if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_SYNCLOOP_OLD") != NULL;
     bool forever = false;
     for (u32 pc = 0; pc < sc->nwords;) {
         const u32 w0 = sc->words[pc], op = SM_SCRIPT_OP(w0), na = SM_SCRIPT_NARGS(w0);
@@ -1317,7 +1329,7 @@ f32 ult_lucario_aurapower(const World *w, const Entity *owner);
 static s32 aura_state(const World *w, const Entity *e, f32 *size)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOAURA") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOAURA") != NULL;
     const UltChar *c = e && e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_ULTIMATE ? ult_char(w, e) : NULL;
     if (off || !c || c->own_agent != 0x07e9dae87full) return -1;   // (hash40 "lucario")
     const UltExt *x = ult_cext(e);
@@ -1349,12 +1361,12 @@ static u8 tico_twinkle_state(const Entity *e)
 static u64 art_motion(const Entity *e)
 {
     const UltArticle *a = ult_cart(e);
-    if (!a->motion && e->art.kind == ULT_WK_ROSETTA_RING && !getenv("SM_ULTFX_NOPOINTER")) return 0x093198d9d4ull;
+    if (!a->motion && e->art.kind == ULT_WK_ROSETTA_RING && !SM_ENV_ONCE("SM_ULTFX_NOPOINTER")) return 0x093198d9d4ull;
     // MU-FXB (claim ult.pacman.trampoline-effects): Pac-Man's trampoline. The sim names its bounce "start" (ult_article_tier2.inc), the game's status SHAKE plays the
     // motion "shake", whose effect_shake asks PACMAN_PACNJUMP_IMPACT on the board's top joint at its frame 2 (sp_pacman_art 762 / 842 / 920, sp_pacman_uphit_r 338 /
     // 396 / 474: two records after each bounce's start); "break" is already the game's (effect_break: PACMAN_PACNJUMP_END, sp_pacman_uphit_r 580). SM_ULTFX_NOTRAMPFX=1: off.
     static int notr = -1;
-    if (notr < 0) notr = getenv("SM_ULTFX_NOTRAMPFX") != NULL;
+    if (notr < 0) notr = SM_ENV_ONCE("SM_ULTFX_NOTRAMPFX") != NULL;
     if (e->art.kind == ULT_WK_PACMAN_TRAMPOLINE && a->motion == 0x059f79558full && !notr) return 0x0574063442ull;   // ("start" -> "shake")
     return a->motion;
 }
@@ -1477,7 +1489,8 @@ static void emit_fx(const UvEmitter *c, u32 kind, u32 flags, u64 eff, u64 bone, 
 }
 
 enum { UB_TOP = 0x031ed91fcaull, UB_HIP = 0x0de223373bull, UB_SHIELD = 0x054f934137ull, UB_HEAD_FX = 0x035dbfe258ull, UB_DAMAGE = 0x048ee4e595ull,
-       UB_HAND = 0x05e008fd84ull, UB_STEEL_HAND = 0x031d39a761ull };
+       UB_HAND = 0x05e008fd84ull, UB_STEEL_HAND = 0x031d39a761ull,
+       UB_GBG = 0x120c361ec0ull };   // (GBG: hash40("global_back_ground"), no joint of any model: an EFFECT_GLOBAL_BACK_GROUND* request's marker, gbg_place)
 
 static bool guard_family(s32 st) { return st == UST_GUARD_ON || st == UST_GUARD || st == UST_GUARD_OFF || st == UST_GUARD_DAMAGE; }
 
@@ -1515,7 +1528,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // db_air 4395; the playtest's robin-fox 3: no heal effect). Presentation only. SM_ULTFX_NOHEALFX=1: off.
     UvHist *rh = &u->hist[c->tick % UV_HIST];
     if (rh->tick == c->tick) rh->rheal[i] = st == 490 ? pv->rheal[i] : 0;
-    if (pv->rgath[i] > 0.0F && st == 490 && !getenv("SM_ULTFX_NOHEALFX")) {
+    if (pv->rgath[i] > 0.0F && st == 490 && !SM_ENV_ONCE("SM_ULTFX_NOHEALFX")) {
         f32 g = 0.0F;
         (void)ult_wk_get_float(x, 0x01000008u, &g);
         if (g <= 0.0F && !pv->rheal[i] && rh->tick == c->tick) emit_fx(c, UC_EFFECT, UF_FOLLOW, ult_hash40("sys_recovery"), 0, 0, 0, 0, 1.05F), rh->rheal[i] = 1;   // (once a capture: the game's log has one request though the heal lands every drain hit)
@@ -1537,9 +1550,9 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
         const char *fn = ult_char(w, e)->base.name;
         static const char *const kEl[] = { "elight_sword_beam_s", "elight_sword_beam_m", "elight_sword_beam_l" };
         static const char *const kEf[] = { "eflame_sword_beam_s", "eflame_sword_beam_m", "eflame_sword_beam_m2", "eflame_sword_beam_l" };
-        if (fn && !strcmp(fn, "elight") && !getenv("SM_ULTFX_NOBEAMKILL"))
+        if (fn && !strcmp(fn, "elight") && !SM_ENV_ONCE("SM_ULTFX_NOBEAMKILL"))
             for (u32 k = 0; k < 3; k++) emit_fx(c, UC_OFF_KIND, 0, ult_hash40(kEl[k]), 0, 0, 0, 0, 0);
-        if (fn && !strcmp(fn, "eflame") && !getenv("SM_ULTFX_NOBEAMKILL"))
+        if (fn && !strcmp(fn, "eflame") && !SM_ENV_ONCE("SM_ULTFX_NOBEAMKILL"))
             for (u32 k = 0; k < 4; k++) emit_fx(c, UC_OFF_KIND, 0, ult_hash40(kEf[k]), 0, 0, 0, 0, 0);
     }
     // the fast fall's start (the dive flag rises): a flash at the head
@@ -1564,7 +1577,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // the shield: smoke and the bubble's glow from the guard's second tick, gone with the guard
     if (st == UST_GUARD_ON && started) {
         // (Yoshi's guard is his egg, no bubble: Eden shots of a held shield, pb_u_models_b/yoshi_shield 341 .. 354; claim ult.yoshi.guard-egg)
-        const bool yegg = ult_char(w, e)->base.name && !strcmp(ult_char(w, e)->base.name, "yoshi") && !getenv("SM_ULT_NOGUARDEGG");
+        const bool yegg = ult_char(w, e)->base.name && !strcmp(ult_char(w, e)->base.name, "yoshi") && !SM_ENV_ONCE("SM_ULT_NOGUARDEGG");
         if (!yegg) emit_fx(c, UC_EFFECT, UF_FOLLOW, ult_hash40("sys_shield"), UB_SHIELD, 0, 0, 0, 0.1F);
         emit_fx(c, UC_EFFECT, UF_FOLLOW, ult_hash40("sys_shield_smoke"), UB_TOP, 0, 0, 0, 1.0F);
     }
@@ -1578,7 +1591,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // reflector's sphere (size 1.0), world space, on the contact's tick (log: pos 32.2 9.2 with Fox at 36)
     for (u32 k = 0; k < w->hitlog.n; k++) {
         const HitEvent *he = &w->hitlog.ev[k];
-        if (he->kind != SM_HEV_REFLECT || he->victim != i || !(e->hit.reflect.mode & SM_RFL_REFLECT) || getenv("SM_ULTFX_NOREFL")) continue;
+        if (he->kind != SM_HEV_REFLECT || he->victim != i || !(e->hit.reflect.mode & SM_RFL_REFLECT) || SM_ENV_ONCE("SM_ULTFX_NOREFL")) continue;
         emit_fx(c, UC_EFFECT, UF_WORLD, ult_hash40("sys_reflection"), 0, e->hit.reflect.pos.x, e->hit.reflect.pos.y, e->hit.reflect.pos.z, 1.0F);
     }
     // the KO: the blast on the blast zone's line where the fighter went out, and the aura on the one who scores it (the other fighter in play). Where the interpreter
@@ -1630,7 +1643,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // (log: 1.5 to 1.9 units behind the victim's facing, 7.9 up)
     // PB-E3-SW (claim ult.vfx.pummel-one-set): a pummel's hit now comes as a hit event with its own set (the attribute's: Zelda's magic, Lucario's aura, Sephiroth's
     // none), so this stand-in doubled every pummel's spark (sp_zelda_nrm_grab_f 492, sp_cloud_m_grab_f 457, sp_lucario_nrm_grab_f 478); kept behind SM_ULTFX_PUMMELSPARK
-    if ((st == UST_CAPTURE_WAIT || st == UST_CAPTURE_DAMAGE) && e->fighter.percent > pv->pct[i] + 0.001F && getenv("SM_ULTFX_PUMMELSPARK")) {
+    if ((st == UST_CAPTURE_WAIT || st == UST_CAPTURE_DAMAGE) && e->fighter.percent > pv->pct[i] + 0.001F && SM_ENV_ONCE("SM_ULTFX_PUMMELSPARK")) {
         f32 d = e->fighter.percent - pv->pct[i], sz = 0.52F + 0.0308F * d;
         f32 px = e->posture.pos.x - 1.7F * (f32)e->posture.facing, py = e->posture.pos.y + 7.9F;
         emit_fx(c, UC_EFFECT, UF_WORLD, ult_hash40(d < 6.6F ? "sys_hit_normal_s" : "sys_hit_normal"), 0, px, py, 0, sz);
@@ -1638,7 +1651,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     }
     // a grab that connects (the pull starts); the dash grab's pull too (PB-E11-DK: sp_donkey_cargo_*: the game asks sys_catch at CATCH_DASH_PULL's first tick as at CATCH_PULL's;
     // found again by PB-E12-SAMUS: sp_samus_grapple CATCH_DASH 376, sp_samus_grapple_dnear / _dfar)
-    if ((st == UST_CATCH_PULL || (st == UST_CATCH_DASH_PULL && !getenv("SM_ULTFX_NODASHCATCH"))) && entered) emit_fx(c, UC_EFFECT, 0, ult_hash40("sys_catch"), UB_SHIELD, 0, 0, 0, 1.0F);
+    if ((st == UST_CATCH_PULL || (st == UST_CATCH_DASH_PULL && !SM_ENV_ONCE("SM_ULTFX_NODASHCATCH"))) && entered) emit_fx(c, UC_EFFECT, 0, ult_hash40("sys_catch"), UB_SHIELD, 0, 0, 0, 1.0F);
     // a launch that tumbles: smoke at the hip when the hit's hitlag ends, the aura three ticks later and gone five ticks after that
     // (a multi-hit's re-entries of the fly status are not new launches)
     // PB-U-LAUNCHFX (claim ult.vfx.flyroll-aura-turn): where the interpreter runs the tumble, its status code asks both itself (sub_update_damage_fly_effect:
@@ -1649,7 +1662,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // the rule below (the end of a hit stop, which an electric stop never shows) asked its smoke: the game asks it on the electric stop's last frame
     // (exec_damage_elec_hit_stop: get_damage_stop_frame() == 1 -> FighterStatusDamage__req_fly_roll_smoke_first: the damage energy's speed at least
     // fly_effect_smoke_speed and no NO_SMOKE flag; Pikachu's Thunder, Robin's Thoron / Arcthunder, Lucas's PK smashes). SM_ULTFX_NOELECSMOKE=1: none, as before.
-    if (!fly_lua && ULT_DFLY(st) && x->elec_stop && x->stopped && x->stop_damage == 0 && !getenv("SM_ULTFX_NOELECSMOKE")) {
+    if (!fly_lua && ULT_DFLY(st) && x->elec_stop && x->stopped && x->stop_damage == 0 && !SM_ENV_ONCE("SM_ULTFX_NOELECSMOKE")) {
         const f32 *ds = x->en[ULT_KE_DAMAGE].speed;
         bool nosm = ult_dlog_attr(w, e) == ult_hash40("collision_attr_rush");
         if (x->dlog.attacker >= 0 && x->dlog.attacker < w->nentities && x->dlog.hitbox >= 0 && x->dlog.hitbox < SM_HITBOXES) {
@@ -1665,7 +1678,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // PT1221 (claim ult.master.axe-impact): Aymr's landing (Byleth's SPECIAL_LW_HIT, 497) asks MASTER_AXE_GROUND and MASTER_AXE_IMPACT, placed once in the world at the
     // axe's head on the floor, 11.217 ahead of him and 0.04 up, turned (0, -90 degrees, 0) facing left, on the status' second record (the game's fx log: sp_master_dhit 415,
     // sp_master_ground 685, port 0; no script holds them). Ours drew no dust where the axe lands (the 2026-12-21 playtest's byleth-fox 3). SM_ULTFX_NOAXEIMPACT=1: off.
-    if (st == 497 && started && !getenv("SM_ULTFX_NOAXEIMPACT")) {
+    if (st == 497 && started && !SM_ENV_ONCE("SM_ULTFX_NOAXEIMPACT")) {
         const UltChar *mc = ult_char(w, e);
         if (mc && mc->base.name && !strcmp(mc->base.name, "master")) {
             const f32 lr = e->posture.facing < 0 ? -1.0F : 1.0F;
@@ -1681,7 +1694,7 @@ static void status_fx(UltVfx *u, const UvEmitter *c, const World *w, const Entit
     // (0x2100000F, 120 frames) rises: the flame round the head the playtest missed (2026-12-30 kirby-fox 4). Both held ones end as the hold leaves for its swing
     // (kill_kind on the ATTACK status' first tick, 436 / 520). Here from the hold-family statuses (0x1F3 .. 0x1FA) on Kirby himself, on the held hammer's joint (UF_ARTJ,
     // as its BODY / SMOKE script requests: Kirby's own skeleton has no "have", and on "top" the flame burned at his hand). SM_ULTFX_NOHAMMERHOLD=1: none.
-    if (!getenv("SM_ULTFX_NOHAMMERHOLD")) {
+    if (!SM_ENV_ONCE("SM_ULTFX_NOHAMMERHOLD")) {
         u8 kn = 0;
         const UltChar *hc = ult_char(w, e);
         if (hc && hc->base.name && !strcmp(hc->base.name, "kirby") && st >= 0x1F3 && st <= 0x1FA) {
@@ -1715,7 +1728,7 @@ static void derive_burns(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64
     for (u32 k = 0; k < 8; k++) {
         struct UvBurn *b = &u->burn[k];
         if (!b->used) continue;
-        if (!b->elec && b->stun >= VBURN_LAUNCH_STUN && !getenv("SM_ULTFX_NOBURNL") && tick >= b->start + 1) {   // claim ult.vfx.burn-launched (round 32c): a launched fire victim's slowing schedule
+        if (!b->elec && b->stun >= VBURN_LAUNCH_STUN && !SM_ENV_ONCE("SM_ULTFX_NOBURNL") && tick >= b->start + 1) {   // claim ult.vfx.burn-launched (round 32c): a launched fire victim's slowing schedule
             f32 bsz;
             bool blast;
             const int due = vburn_burn_due((u32)(tick - b->start - 1), &bsz, &blast);
@@ -1803,6 +1816,12 @@ typedef struct UvWeapon {
     // PB-U-BUG-LOOK (claim ult.vfx.para-bullet): a weapon made at full charge (its charge ratio, UltArticle.lerp, 1) starts `made_full` instead of `made`
     // (Zero Suit Samus's Paralyzer: SZERO_BULLET_L for the charged shot, SZERO_BULLET_S for the tap)
     UvWFx made_full[2];
+    // ULT-LINKBOMB (claim ult.link.bomb-fx-scale): the weapon's model scale param (group, name): its followers (made, late) are asked at their size x it, as the game's
+    // follower takes the scale of the joint it follows (Link's bomb, linkbomb_scale_mul 1.35: LINK_BOMB_AURA's request size 1.35 in the game's set block, ticks
+    // 356 .. 368 of pt_link_bomb_look, where ours asked 1.0 and its glow sat inside the bomb). The placed-once rows (go, bounce, end) keep their own size.
+    // scale_k: a measured factor where the param is not known (Toon Link's and Young Link's sparks: 0.6 in the game's set blocks).
+    const char *scale_group, *scale_name;
+    f32 scale_k;
 } UvWeapon;
 // The weapon is in its start status (or one after it, start_after)
 static bool wp_going(const UvWeapon *wp, s32 st) { return wp->start_status >= 0 && (st == wp->start_status || (wp->start_after && st > wp->start_status)); }
@@ -1889,7 +1908,7 @@ static void emit_wfx(const UvEmitter *c, const UvWFx *f, f32 sx, f32 sy, f32 siz
 static void emit_wfx_here(const UvEmitter *c, const UvWFx *f, const UvHist *r, s32 i, f32 sizemul)
 {
     if (!f->name) return;
-    if (f->follow || getenv("SM_ULTFX_ARTPLACED")) {
+    if (f->follow || SM_ENV_ONCE("SM_ULTFX_ARTPLACED")) {
         emit_wfx(c, f, -1e9F, 0, sizemul);
         return;
     }
@@ -1914,12 +1933,12 @@ static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 t
         // PB-U-PTCL2 (claim ult.vfx.thunder-detach): when the first bolt reaches the caster (SPECIAL_LW_HIT, status 487) every bolt of the cast detaches its
         // effects (the game's request log: detach_all 10 on each bolt, sp_pikachu_ground 653): they stop following and are told to end, so lightning1
         // (0x755, fade 3) is drawn two more ticks where it hung on the lingering bolts for 17. SM_ULTFX_NOTHUNDERDETACH=1: off.
-        if (same && (r->akind[i] == ULT_WK_PIKACHU_KAMINARI || r->akind[i] == ULT_WK_PICHU_KAMINARI) && i < w->nentities && !getenv("SM_ULTFX_NOTHUNDERDETACH")) {
+        if (same && (r->akind[i] == ULT_WK_PIKACHU_KAMINARI || r->akind[i] == ULT_WK_PICHU_KAMINARI) && i < w->nentities && !SM_ENV_ONCE("SM_ULTFX_NOTHUNDERDETACH")) {
             const Entity *oe = world_entity((World *)w, w->entities[i].art.spawner);
             const s32 oi = oe ? (s32)(oe - w->entities) : -1;
             if (oi >= 0 && oi < SM_MAX_ENTITIES && r->status[oi] == 487 && pv->status[oi] != 487) emit_fx(&em, UC_DETACH, 0, 0, 0, 10.0F, 0, 0, 0);
         }
-        if (getenv("SM_ULTFX_ARTDBG") && (now || was)) fprintf(stderr, "art tick %llu ent %d kind %d now %d was %d same %d st %d stf %u fr %.1f vy %.3f hit %d end %d\n", (unsigned long long)tick, i, r->akind[i], now, was, same, r->astatus[i], r->astf[i], r->afr[i], r->avy[i], r->ahit[i], r->aend[i]);
+        if (SM_ENV_ONCE("SM_ULTFX_ARTDBG") && (now || was)) fprintf(stderr, "art tick %llu ent %d kind %d now %d was %d same %d st %d stf %u fr %.1f vy %.3f hit %d end %d\n", (unsigned long long)tick, i, r->akind[i], now, was, same, r->astatus[i], r->astf[i], r->afr[i], r->avy[i], r->ahit[i], r->aend[i]);
         if (derive_demon_blaster(&em, r, pv, i, now, was, same, tick)) continue;
         if (was) {
             const UvWeapon *wp = NULL;
@@ -1934,7 +1953,7 @@ static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 t
                     f32 dx = w->entities[j].posture.pos.x - pv->apos[i][0];
                     if ((r->pct[j] > pv->pct[j] + 0.001F || r->lag[j] > pv->lag[j]) && dx < 20.0F && dx > -20.0F) hit = true;
                 }
-                if (getenv("SM_ULTFX_ARTDBG")) fprintf(stderr, "art end tick %llu ent %d hit %d\n", (unsigned long long)tick, i, hit);
+                if (SM_ENV_ONCE("SM_ULTFX_ARTDBG")) fprintf(stderr, "art end tick %llu ent %d hit %d\n", (unsigned long long)tick, i, hit);
                 for (u32 q = 0; q < WFX_N; q++)
                     if (wp->kill[q]) emit_fx(&em, wp->end_detach ? UC_DETACH : UC_OFF_KIND, wp->kill_placed ? UF_PLACED : 0, ult_hash40(wp->kill[q]), 0, 0, 0, 0, 0);
                 if ((!wp->end_hit_only || hit) && wp->end_work && pv->atype[i])
@@ -1954,14 +1973,17 @@ static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 t
                 if (wp->bounce_touch) bounce = same && r->atouch[i] && !pv->atouch[i];
                 // (PB-E10-LINK: only a touch that bounces asks the burst; the one that comes to rest, from a fall under 0.6, leaves with the sound alone: sp_link_bomb 487
                 // against the game's 408 / 447 / 471, sp_link_bomb_hit 487 .. 518; SM_ULTFX_BOUNDREST=1 asks it too, as before)
-                if (bounce && wp->bounce_touch && fminf(pv->avy[i], r->avy[i]) > -0.6F && !getenv("SM_ULTFX_BOUNDREST")) bounce = false;
+                if (bounce && wp->bounce_touch && fminf(pv->avy[i], r->avy[i]) > -0.6F && !SM_ENV_ONCE("SM_ULTFX_BOUNDREST")) bounce = false;
                 const bool air = wp->made_air[0].name && r->aair[i];
+                const bool wsc = !SM_ENV_ONCE("SM_ULTFX_NOWEAPONSCALE");
+                const f32 fsc = wsc && wp->scale_group && i < w->nentities ? ult_vl(w, &w->entities[i], wp->scale_group, wp->scale_name) : wsc && wp->scale_k > 0.0F ? wp->scale_k : 1.0F;
+                const f32 fs = fsc > 0.0F ? fsc : 1.0F;
                 if (made && air)
                     for (u32 q = 0; q < 2; q++) emit_wfx(&em, &wp->made_air[q], -1e9F, 0, 1.0F);
                 else if (made && wp->made_full[0].name && r->alerp[i] >= 0.999F)
                     for (u32 q = 0; q < 2; q++) emit_wfx(&em, &wp->made_full[q], -1e9F, 0, 1.0F);
                 else if (made)
-                    for (u32 q = 0; q < WFX_N; q++) emit_wfx(&em, &wp->made[q], -1e9F, 0, 1.0F);
+                    for (u32 q = 0; q < WFX_N; q++) emit_wfx(&em, &wp->made[q], -1e9F, 0, fs);
                 if (wp->land[0].name && same && !r->aair[i] && pv->aair[i])   // (came down onto a floor: the floor's followers start)
                     for (u32 q = 0; q < 2; q++) emit_wfx(&em, &wp->land[q], -1e9F, 0, 1.0F);
                 if (air && same && !pv->aair[i]) {   // (turned air while it stands: the ground followers die, the air ones start)
@@ -1971,19 +1993,19 @@ static void derive_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 t
                 }
                 if (go) {
                     for (u32 q = 0; q < 2; q++)
-                        if (wp->kill_go[q] && getenv("SM_ULTFX_KILLBALL")) emit_fx(&em, UC_OFF_KIND, 0, ult_hash40(wp->kill_go[q]), 0, 0, 0, 0, 0);
-                    const bool full = wp->go_full[0].name && r->alerp[i] >= 0.999F && !getenv("SM_ULTFX_NOCSHOTFULL");
+                        if (wp->kill_go[q] && SM_ENV_ONCE("SM_ULTFX_KILLBALL")) emit_fx(&em, UC_OFF_KIND, 0, ult_hash40(wp->kill_go[q]), 0, 0, 0, 0, 0);
+                    const bool full = wp->go_full[0].name && r->alerp[i] >= 0.999F && !SM_ENV_ONCE("SM_ULTFX_NOCSHOTFULL");
                     for (u32 q = 0; q < WFX_N; q++) emit_wfx_here(&em, full ? &wp->go_full[q] : &wp->go[q], r, i, wp->go_lerp && wp->go_lerp_min > 0.0F ? wp->go_lerp_min + (1.0F - wp->go_lerp_min) * r->alerp[i] : wp->go_lerp && r->alerp[i] > 0.0F ? r->alerp[i] : 1.0F);
                 }
                 // the full charge's ground flame, on the floor under the shot (claim ult.samus.cshot-full-fx)
-                if (wp->ground.name && wp_going(wp, r->astatus[i]) && r->alerp[i] >= 0.999F && !getenv("SM_ULTFX_NOCSHOTFULL") &&
+                if (wp->ground.name && wp_going(wp, r->astatus[i]) && r->alerp[i] >= 0.999F && !SM_ENV_ONCE("SM_ULTFX_NOCSHOTFULL") &&
                     (!same || !wp_going(wp, pv->astatus[i]) || (r->astf[i] >= 7 && (r->astf[i] - 7) % 8 == 0 && r->astf[i] != pv->astf[i]))) {
                     f32 fd = 0.0F;
                     const s32 fl = env_floor_below(w, (Vec2){ r->apos[i][0], r->apos[i][1] + 1.0F }, &fd);
                     if (fl >= 0) emit_wfx(&em, &wp->ground, r->apos[i][0], r->apos[i][1] + 1.0F + fd, 1.0F);   // (floor_dist: the floor's y less the probe's, negative below)
                 }
-                if (wp->late[0].name && same && !air && (!wp->made_held || r->astatus[i] == ULT_WS_BOMB_HOLD) && wp->late_by && tick == (u64)r->aborn[i] + 2 + wp->late_by && !getenv("SM_ULTFX_NOLATE"))   // (born is two ticks before the first one it is seen on)
-                    for (u32 q = 0; q < 2; q++) emit_wfx(&em, &wp->late[q], -1e9F, 0, 1.0F);
+                if (wp->late[0].name && same && !air && (!wp->made_held || r->astatus[i] == ULT_WS_BOMB_HOLD) && wp->late_by && tick == (u64)r->aborn[i] + 2 + wp->late_by && !SM_ENV_ONCE("SM_ULTFX_NOLATE"))   // (born is two ticks before the first one it is seen on)
+                    for (u32 q = 0; q < 2; q++) emit_wfx(&em, &wp->late[q], -1e9F, 0, fs);
                 if (!made && !air && wp->period && same && tick > r->aborn[i] + 2 && (tick - r->aborn[i] - 2) % wp->period == 0)   // (born is two ticks before the first one it is seen on)
                     emit_wfx(&em, &wp->every[0], -1e9F, 0, 1.0F);
                 if (bounce) {
@@ -2050,7 +2072,7 @@ static u64 variation_effect(const UltVfx *u, const World *w, const Entity *e, u6
 {
     static u64 k_kakera;
     if (!k_kakera) k_kakera = ult_hash40("tamago_kakera");
-    if (base != k_kakera || getenv("SM_ULTFX_NOVARIATION")) return base;
+    if (base != k_kakera || SM_ENV_ONCE("SM_ULTFX_NOVARIATION")) return base;
     const Entity *f = e;
     if (w && e->kind == SM_KIND_ARTICLE) f = world_entity((World *)w, e->art.spawner);
     const s32 port = f && f->kind == SM_KIND_FIGHTER ? f->fighter.port : 0;
@@ -2122,8 +2144,9 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             // claim ult.vfx.branch-situation-order)
             if (br && e->situation == SM_GROUND) eff = a_hash(cm->args, cm->nargs, ai + 1);
             if (strstr(cm->def->name, "_VARIATION")) eff = variation_effect(u, w, e, eff);
-            u64 bone = a_hash(cm->args, cm->nargs, ai + (flip || br ? 2 : 1));
-            u32 b = ai + (flip || br ? 3 : 2);
+            const bool gbg = !strncmp(cm->def->name, "macros::EFFECT_GLOBAL_BACK_GROUND", 33);   // (no joint argument: the camera places it)
+            u64 bone = gbg ? UB_GBG : a_hash(cm->args, cm->nargs, ai + (flip || br ? 2 : 1));
+            u32 b = ai + (gbg ? 1 : flip || br ? 3 : 2);
             a[1] = (u32)eff, a[2] = (u32)(eff >> 32);
             a[3] = (u32)bone, a[4] = (u32)(bone >> 32);
             for (u32 q = 0; q < 6; q++) a[5 + q] = bitsf(a_num(cm->args, cm->nargs, b + q, 0.0F));
@@ -2131,7 +2154,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
             // claim ult.vfx.follow-rnd-range: EFFECT_FOLLOW_RND (_WORK) ends in six random ranges after the size (offset x y z, angle x y z) and the game's request carries the
             // drawn values (Bowser Jr.'s air down special's SYS_SPIN_WIND_S, ranges 3 2 2 / 10 360 10: x 4.5 +- 1.5, the angles 90 +- 5 ...); they ride with the placed
             // EFFECT's in 13 .. 18. SM_ULTFX_NORANGE=1: not read, as before.
-            if ((!strncmp(cm->def->name, "macros::EFFECT_FOLLOW_RND", 25) || !strcmp(cm->def->name, "macros::EFFECT_FOLLOW_FLIP_RND")) && !getenv("SM_ULTFX_NORANGE"))
+            if ((!strncmp(cm->def->name, "macros::EFFECT_FOLLOW_RND", 25) || !strcmp(cm->def->name, "macros::EFFECT_FOLLOW_FLIP_RND")) && !SM_ENV_ONCE("SM_ULTFX_NORANGE"))
                 for (u32 q = 0; q < 6; q++) a[13 + q] = bitsf(a_num(cm->args, cm->nargs, b + 7 + q, 0.0F));
             // PT1219 (claim ult.rockman.chargeshot-look): an effect following a scaled weapon's joint takes the weapon's model scale: the Charge Shot's ROCKMAN_CHARGESHOT_BULLET
             // (effect_regular's EFFECT_FOLLOW on top, size 0.52) on a shot of scale 1.0 .. 2.7 by the charge. At 0.52 alone the ball was a speck under the forward smash's rings.
@@ -2140,7 +2163,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
                 a[11] = bitsf(fbits(a[11]) * e->posture.scale);
             // PB-U-FXFIX (claim ult.vfx.effect-frame-flag): a placed-once EFFECT / EFFECT_FLIP ends in six random ranges (offset, rotation) and a flag: set, the offset is in the
             // joint's own frame; clear, it is (x along the facing, y, z toward the camera). Traced on the game's set matrices (research/ultimate/fighter_effects.md 6).
-            if (!(cm->def->flags & (UF_FOLLOW | UF_FOOT | UF_WORLD | UF_BRANCH | UF_WORK)) && !weff && !getenv("SM_ULTFX_NOFRAMEFLAG")) {
+            if (!(cm->def->flags & (UF_FOLLOW | UF_FOOT | UF_WORLD | UF_BRANCH | UF_WORK)) && !weff && !SM_ENV_ONCE("SM_ULTFX_NOFRAMEFLAG")) {
                 const f32 fl = a_tag(cm->args, cm->nargs, b + 13) == ULT_ARG_BOOL ? (f32)(a_hash(cm->args, cm->nargs, b + 13) & 1u) : -1.0F;
                 if (fl >= 0.0F) {
                     a[0] |= (u32)(fl > 0.5F ? UF_JFR : UF_XFR) << 8;
@@ -2148,6 +2171,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
                 }
             }
             if (flip && e->posture.facing < 0) a[0] |= pbnd_flip_axis(cm->args, cm->nargs, b + 7) << 24;   // (PB-NOTES-D: the EF_FLIP_* mirror of a request made facing left)
+            if (strstr(cm->def->name, "_NO_STOP")) a[19] |= 1u;   // (a request the status change spares: claim ult.vfx.status-stop-oneshot)
             break;
         }
         case UC_OFF_KIND:
@@ -2226,7 +2250,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
         ev.kind = UVFX_EV_EFFECT;
         // (a placed-once EFFECT's six random ranges ride in 13 .. 18 (claim ult.vfx.effect-frame-flag): the event carried 13 words, so inst_place never saw them and every
         // such request stood at its base offset and angle. SM_ULTFX_NORANGE=1: 13, as before)
-        ev.nargs = cm->def->kind == UC_FILL || cm->def->kind == UC_FILL_OFF ? 15 : cm->def->kind == UC_TRAIL_ON ? 18 : cm->def->kind == UC_EFFECT && (a[13] | a[14] | a[15] | a[16] | a[17] | a[18]) && !getenv("SM_ULTFX_NORANGE") ? 19 : 13;   // (a trail: pbnd_trail_event's 18 words)
+        ev.nargs = cm->def->kind == UC_FILL || cm->def->kind == UC_FILL_OFF ? 15 : cm->def->kind == UC_TRAIL_ON ? 18 : cm->def->kind == UC_EFFECT && (a[13] | a[14] | a[15] | a[16] | a[17] | a[18]) && !SM_ENV_ONCE("SM_ULTFX_NORANGE") ? 19 : 13;   // (a trail: pbnd_trail_event's 18 words)
         memcpy(ev.args, a, sizeof(u32) * ev.nargs);
         emit(ectx, &ev);
     }
@@ -2241,7 +2265,7 @@ static void emit_script_cmds(const UltVfx *u, const World *w, UvEmit emit, void 
 static u64 follow_art_agent(const UltChar *c, u32 k)
 {
     const char *arts[2];
-    if (!c || !c->base.name || getenv("SM_ULTFX_NOFOLLOWART")) return 0;
+    if (!c || !c->base.name || SM_ENV_ONCE("SM_ULTFX_NOFOLLOWART")) return 0;
     const u32 n = ult_wmodel_follow(c->base.name, arts);
     if (k >= n) return 0;
     char ag[96];
@@ -2267,10 +2291,26 @@ static bool follow_art_listed(const UltChar *c, u64 kind) { return follow_art_sc
 // her motion has already gone on to air_catch_pose; walked by her motion (air_catch, one record) they were never asked. SM_ULTFX_LASSO_OWNERFX=1: as before.
 static bool gbeam_lasso(const World *w, const Entity *owner)
 {
-    if (!owner || owner->kind != SM_KIND_FIGHTER || owner->game != SM_GAME_ULTIMATE || getenv("SM_ULTFX_LASSO_OWNERFX")) return false;
+    if (!owner || owner->kind != SM_KIND_FIGHTER || owner->game != SM_GAME_ULTIMATE || SM_ENV_ONCE("SM_ULTFX_LASSO_OWNERFX")) return false;
     const s32 st = ult_cext(owner)->status;
     (void)w;
     return st >= UST_AIR_LASSO && st <= UST_AIR_LASSO_LANDING;
+}
+
+// ULT-SAMUS2 (claim ult.samus.gbeam-reach-clock; fitted): the frame the grapple beam's effect_wait is walked at while it reaches out in the air lasso. The beam
+// sits in its wait motion (the weapon's REACH / WAIT mains: Motion.change("wait")), whose script asks SAMUS_GBEAM on the tip at frame 0 and SAMUS_GBEAM_LIGHTNING
+// on gbeam25, 23, .. 1 at frames 2, 4, .. 26 (the scripts' frame(3), frame(5) ..); the motion's frame is driven by the beam's native code (its MOTION_WHOLE_RATE
+// work), which is not read. The game's fx log of sp_samus_zair_apex holds it at 0 from the tip's request (425) to the shot, then three frames a tick to frame
+// 17: gbeam25 at the shot (433), 23 434, 21 / 19 435, 17 436, 15 / 13 437, 11 438, nothing after. Here 0 in the weapon's first status, 3 x its status frame - 1
+// in its second (its first record has status frame 1), at most 17. False outside those two statuses (the walk is the weapon's frame then). SM_ULTFX_GBEAMCLOCK0=1: off.
+static bool gbeam_reach_clock(const UvHist *r, s32 i, f32 *clock)
+{
+    static int off = -1;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_GBEAMCLOCK0") != NULL;
+    if (off || (r->astatus[i] != 0 && r->astatus[i] != 1)) return false;
+    const f32 c = r->astatus[i] == 0 ? 0.0F : 3.0F * (f32)r->astf[i] - 1.0F;
+    *clock = c > 17.0F ? 17.0F : c < 0.0F ? 0.0F : c;
+    return true;
 }
 
 static void derive_follow_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, const Entity *e, s32 i, u32 *seq, u64 tick, u64 kind, f32 pf, f32 cf)
@@ -2328,6 +2368,38 @@ static void derive_held_art(UltVfx *u, UvEmit emit, void *ectx, const World *w, 
         s_held_agent = NULL;
         s_cmd_flags = 0;
     }
+    // PT1231b (claim ult.shizue.script-article-effects): Isabelle's script articles with their own placement (ult_wmodel_script_place: the side smash's party popper, the down
+    // smash's bucket) are given a motion by the owner's script (ArticleModule::change_motion "fire" / "attack") and run that motion's effect script on their own joints: the
+    // popper's effect_fire puts SHIZUE_CRACKER on its Have at its frame 13, the bucket's effect_attack the water on its Bucket joint. Not run, the side smash had no streamers
+    // and the down smash no water (the playtest of 2026-12-31, isabelle-fox 2 and 6). The article's frame is the owner's less the change_motion's frame (the draw's).
+    // SM_ULTFX_NOSCRIPTARTFX=1: none.
+    static int nosa = -1;
+    if (nosa < 0) nosa = SM_ENV_ONCE("SM_ULTFX_NOSCRIPTARTFX") != NULL;
+    if (nosa) return;
+    UltWmodelScript sa[4];
+    const u32 ns = ult_wmodel_script_articles(w, e, c->base.name, sa);
+    for (u32 q = 0; q < ns; q++) {
+        UltWmodelScriptPlace sp;
+        if (!sa[q].motion || !ult_wmodel_script_place(c->base.name, sa[q].article, &sp)) continue;
+        char ag[96];
+        snprintf(ag, sizeof ag, "%s_%s", c->base.name, sa[q].article);
+        const ScriptId sid = ult_article_effect_script(c, ult_hash40(ag), sa[q].motion);
+        const Script *sc = sid ? world_script(w, sid) : NULL;
+        if (!sc) continue;
+        const f32 acf = cf - sa[q].motion_at, apf = pf < sa[q].motion_at ? -1.0F : pf - sa[q].motion_at;
+        if (acf < 0.0F) continue;
+        UvCmd cmds[24], keep[24];
+        const u32 n = scan_script(sc, apf + 0.0001F, acf + 0.0001F, cmds, 24);
+        u32 nk = 0;
+        for (u32 k = 0; k < n; k++)
+            if (cmds[k].def->kind != UC_TRAIL_ON && cmds[k].def->kind != UC_TRAIL_OFF) keep[nk++] = cmds[k];
+        if (!nk) continue;
+        s_cmd_flags = UF_ARTJ;
+        s_held_agent = ag;
+        emit_script_cmds(u, w, emit, ectx, e, i, seq, tick, keep, nk, c->base.kind >= 0 && c->base.kind < ULT_NKINDS ? pkg_find(u, kUltKindNames[c->base.kind]) : -1);
+        s_held_agent = NULL;
+        s_cmd_flags = 0;
+    }
 }
 
 // A weapon's own effect script (claim ult.vfx.weapon-scripts): the effect_* script its motion list names for its motion (ult_match.c load_art_effects), walked over the
@@ -2349,7 +2421,7 @@ static bool art_agent_fx(const World *w, const Entity *e, const char **module, c
 {
     if (ult_article_agent((World *)w, e, module, agent)) return true;
     static int old = -1;
-    if (old < 0) old = getenv("SM_ULTFX_PKFIRE_OLD") != NULL;
+    if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_PKFIRE_OLD") != NULL;
     if (old || e->kind != SM_KIND_ARTICLE) return false;
     if (e->art.kind == ULT_WK_PICKEL_FIRE) { *module = "pickel", *agent = "pickel_fire"; return true; }
     if (e->art.kind == ULT_WK_PICKEL_MELT) { *module = "pickel", *agent = "pickel_melt"; return true; }
@@ -2359,7 +2431,7 @@ static bool art_agent_fx(const World *w, const Entity *e, const char **module, c
 static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 tick, u32 *seq, UvHist *r, const UvHist *pv)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOARTSCRIPT") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOARTSCRIPT") != NULL;
     if (off) return;
     for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++) {
         const Entity *e = &w->entities[i];
@@ -2367,7 +2439,7 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || r->akind[i] < 0 || ult_cart(e)->pending) continue;
         // (PB-W-UFX-SPARK: the grapple beam's scripts are walked by its owner's motion window, derive_follow_art (claim ult.vfx.follow-fx-only); since the sim makes
         // the beam (claim ult.props.grab-articles) its own walk asked every throw's GBEAM / _FLASH / _LIGHTNING a second time on the same tick. SM_ULTFX_GBEAMART=1: both.)
-        if ((e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) && !getenv("SM_ULTFX_GBEAMART") && !gbeam_lasso(w, world_entity((World *)w, e->art.spawner))) continue;
+        if ((e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) && !SM_ENV_ONCE("SM_ULTFX_GBEAMART") && !gbeam_lasso(w, world_entity((World *)w, e->art.spawner))) continue;
         bool row = false;
         for (u32 k = 0; k < sizeof kWeapons / sizeof *kWeapons && !row; k++) row = kWeapons[k].kind == r->akind[i] && !kWeapons[k].keep_scripts;
         if (row) continue;
@@ -2378,14 +2450,14 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         // claim ult.vfx.weapon-regular-fallback: a hand-ported weapon that never changes motion (Thunder's cloud: the sim has no motion for it) is in the game's REGULAR status, whose
         // main changes to the motion "regular": its effect_regular is the one to run (the cloud's PIKACHU_KAMINARI_CLOUD puff). SM_ULTFX_NOREGFALL=1: off.
         static int noreg = -1;
-        if (noreg < 0) noreg = getenv("SM_ULTFX_NOREGFALL") != NULL;
+        if (noreg < 0) noreg = SM_ENV_ONCE("SM_ULTFX_NOREGFALL") != NULL;
         if (!sid && c && !r->amotion[i] && !noreg) sid = ult_article_effect_script(c, ult_hash40(agent), ult_hash40("regular"));
         // PT1221 (claim ult.tantan.punch-effect-scripts): Min Min's fists play motions their list does not name (ult_ft_tantan_art.inc tm_play: the shoot, short and long, and the
         // way back) and whose names are not known, so no script was found and her ARMS ran none of their trails (TANTAN_WEPON2_WIND_S and _RINGWIND at sp_tantan_w48c_charge1 553,
         // the 2026-12-21 playtest's minmin-fox 5). Each motion's effect script is the one of its game script's name (game_X -> effect_X: the hash lengths pair 16 / 18, 15 / 17,
         // 14 / 16, and each of the three exists in every fist's agent). SM_ULTFX_NOTANTANPUNCH=1: off.
         static int notp = -1;
-        if (notp < 0) notp = getenv("SM_ULTFX_NOTANTANPUNCH") != NULL;
+        if (notp < 0) notp = SM_ENV_ONCE("SM_ULTFX_NOTANTANPUNCH") != NULL;
         if (!sid && c && !notp && (e->art.kind == ULT_WK_TANTAN_PUNCH1 || e->art.kind == ULT_WK_TANTAN_PUNCH2 || e->art.kind == ULT_WK_TANTAN_PUNCH3)) {
             static const u64 kTp[3][2] = { { 0xc516415a6ULL, 0x12211d70d2ULL }, { 0xbcc8c6885ULL, 0x11df1d9380ULL }, { 0xa2a1c3327ULL, 0x10de27c5cdULL } };
             const u64 ag = ult_hash40(agent);
@@ -2394,13 +2466,13 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
                     for (u32 q = 0; q < c->nascripts && !sid; q++)
                         if (c->ascripts[q].agent == ag && c->ascripts[q].category == ULT_CAT_EFFECT && c->ascripts[q].name == kTp[k][1]) sid = c->ascripts[q].script;
         }
-        if (getenv("SM_ULTFX_ARTDBG")) fprintf(stderr, "artscript tick %llu ent %d agent %s motion 0x%llx script %u\n", (unsigned long long)tick, i, agent, (unsigned long long)r->amotion[i], (unsigned)sid);
+        if (SM_ENV_ONCE("SM_ULTFX_ARTDBG")) fprintf(stderr, "artscript tick %llu ent %d agent %s motion 0x%llx script %u\n", (unsigned long long)tick, i, agent, (unsigned long long)r->amotion[i], (unsigned)sid);
         const Script *sc = sid ? world_script(w, sid) : NULL;
         if (!sc) continue;
         // PB-W-UFX-WEAPONS (claim ult.pikmin.colour-effect-scripts): a Pikmin's effect scripts exist per colour as its game scripts do (ult_ft_pikmin_art.inc olm_csc): the motion
         // list names the red one's (effect_spsgrabattack, PIKMIN_HIT_RED), the yellow, blue, white and purple ones are the name + _y, _b, _w, _v (PIKMIN_HIT_BLUE); a colour
         // without its own plays the base one. SM_ULTFX_NOPIKMINCOLOUR=1: the base one always.
-        if (e->art.kind == ULT_WK_PIKMIN && ult_cart(e)->pkw[0] % 5 != 0 && sc->name && !getenv("SM_ULTFX_NOPIKMINCOLOUR")) {
+        if (e->art.kind == ULT_WK_PIKMIN && ult_cart(e)->pkw[0] % 5 != 0 && sc->name && !SM_ENV_ONCE("SM_ULTFX_NOPIKMINCOLOUR")) {
             static const char *const kSfx[5] = { "", "_y", "_b", "_w", "_v" };
             const u64 base = !strncmp(sc->name, "0x", 2) ? strtoull(sc->name, NULL, 16) : ult_hash40(sc->name);
             const ScriptId cs = ult_article_script_h(c, agent, ult_hash40_append(base, kSfx[ult_cart(e)->pkw[0] % 5]));
@@ -2411,7 +2483,7 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         // its second shows the same frame 0, which the hit stop rule below took for no time passed: a frame-0 request (Bullet Seed's `frame(1)` = wait to 0, then
         // PFUSHIGISOU_TANEMG_TAMA on each seed, sp_pfushigisou_seed) never ran. SM_ULTFX_ARTFIRSTSKIP=1: the old way.
         static int firstskip = -1;
-        if (firstskip < 0) firstskip = getenv("SM_ULTFX_ARTFIRSTSKIP") != NULL;
+        if (firstskip < 0) firstskip = SM_ENV_ONCE("SM_ULTFX_ARTFIRSTSKIP") != NULL;
         bool same = pv && (pv->ascan[i] || firstskip) && pv->akind[i] == r->akind[i] && pv->aborn[i] == r->aborn[i] && pv->amotion[i] == r->amotion[i];
         r->ascan[i] = 1;
         f32 cf = r->afr[i], pf = same ? pv->afr[i] : -1.0F;
@@ -2419,24 +2491,37 @@ static void derive_art_scripts(UltVfx *u, UvEmit emit, void *ectx, const World *
         // PIKMIN_HIT_* every 30 frames) is one thread the motion's wraps do not restart: its clock (sclk) runs on through them, a wrap counting one frame.
         // SM_ULTFX_ARTWRAPRESTART=1: restarted at every wrap, as before.
         static int wrap_old = -1;
-        if (wrap_old < 0) wrap_old = getenv("SM_ULTFX_ARTWRAPRESTART") != NULL;
+        if (wrap_old < 0) wrap_old = SM_ENV_ONCE("SM_ULTFX_ARTWRAPRESTART") != NULL;
         // MU-FXB (claim ult.vfx.missile-no-wrap-restart): the missiles' flight effect is asked once for the flight: the game's log of sp_samus_missile has
         // SAMUS_MISSILE_STRAIGHT at 366 and 466 and nothing more before the hits at 392 / 495, where ours asked it again when the flight's motion wrapped (495,
         // 28 frames on), and the Mii Gunner's MIIGUNNER_MISSILE_HOMING likewise. Samus's, Dark Samus's and the Gunner's missiles (WEAPON_KIND 0x27, 0x2B, 0x30,
         // 0x34, 0xA, 0xB) run their script's clock on through the wraps, as a script that loops for ever does. SM_ULTFX_MISSILEWRAP=1: restarted as before.
         static int mwrap = -1;
-        if (mwrap < 0) mwrap = getenv("SM_ULTFX_MISSILEWRAP") != NULL;
+        if (mwrap < 0) mwrap = SM_ENV_ONCE("SM_ULTFX_MISSILEWRAP") != NULL;
         const s32 ak = e->art.kind;
         const bool missile = !mwrap && (ak == 0x27 || ak == 0x2B || ak == 0x30 || ak == 0x34 || ak == 0xA || ak == 0xB);
         const bool forever = !wrap_old && (missile || script_loops_forever(sc));
         r->sclk[i] = forever && same ? pv->sclk[i] + (pf > cf ? 1.0F : cf - pf) : cf;
         if (forever && same) pf = pv->sclk[i], cf = r->sclk[i];
+        const Entity *lo = (e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) ? world_entity((World *)w, e->art.spawner) : NULL;
+        // (ULT-SAMUS2, claim ult.samus.gbeam-reach-clock: the air lasso's rewind (the weapon's third status) ends the reach's lightning and the tip's glow. The game's
+        //  effect_rewind kills them joint by joint as the rope reels in (sp_samus_zair_apex 450 .. 453); our rope is not drawn once she lands from the lasso, and its
+        //  effects, left on joints folded back into the gun, stood there as a blue knot (448). SM_ULTFX_GBEAMCLOCK0=1: off)
+        if (lo && gbeam_lasso(w, lo) && r->astatus[i] == 2 && pv && pv->aborn[i] == r->aborn[i] && pv->astatus[i] != 2 && !SM_ENV_ONCE("SM_ULTFX_GBEAMCLOCK0")) {
+            const bool dark = e->art.kind == ULT_WK_SAMUSD_GBEAM;
+            const UvEmitter em = { emit, ectx, tick, (s32)(lo - w->entities), seq, pkg_find(u, module) };
+            emit_fx(&em, UC_OFF_KIND, 0, ult_hash40(dark ? "samusd_gbeam_lightning" : "samus_gbeam_lightning"), 0, 0, 0, 0, 0);
+            emit_fx(&em, UC_OFF_KIND, 0, ult_hash40(dark ? "samusd_gbeam" : "samus_gbeam"), 0, 0, 0, 0, 0);
+        }
+        if (lo && gbeam_lasso(w, lo) && gbeam_reach_clock(r, i, &cf)) {   // (the air lasso's reach: the per-joint lightning, gbeam_reach_clock)
+            if (!pv || !pv->ascan[i] || pv->aborn[i] != r->aborn[i] || !gbeam_reach_clock(pv, i, &pf)) pf = -1.0F;
+            if (pf >= cf) continue;
+        }
         if (pf > cf) pf = -1.0F;   // (a loop wrapped)
         if (same && pf == cf) continue;   // (its hit stop: no time passed)
         UvCmd cmds[24];
         ult_vcond_begin(w, e);   // (the script's conditions read the weapon's work: claim ult.vfx.weapon-hand-work)
         u32 n = scan_script(sc, pf + 0.0001F, cf + 0.0001F, cmds, 24);
-        const Entity *lo = (e->art.kind == ULT_WK_SAMUS_GBEAM || e->art.kind == ULT_WK_SAMUSD_GBEAM) ? world_entity((World *)w, e->art.spawner) : NULL;
         if (lo && gbeam_lasso(w, lo)) {   // (the lasso's: on the beam's joints as drawn, through its owner's follow-article hook: inst_bone UV_BONE_ARTJ)
             s_cmd_flags = UF_ARTJ;
             emit_script_cmds(u, w, emit, ectx, lo, (s32)(lo - w->entities), seq, tick, cmds, n, pkg_find(u, module));
@@ -2510,7 +2595,7 @@ static bool com_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 i
         if (c->cfx[i].id != id) continue;
         for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++) {
             if (u->com[k].on) continue;
-            u->com[k] = (struct UvCom){ 1, c->cfx[i].status == 1, prio, ent, ult_cext(e)->status, id, t0, c->cfx[i].script, -1.0F, -1.0F };
+            u->com[k] = (struct UvCom){ 1, c->cfx[i].status == 1, prio, ent, ult_cext(e)->status, id, t0, c->cfx[i].script, -1.0F, -1.0F, 0, 0, t0 };
             const Script *sc = prio ? world_script(w, c->cfx[i].script) : NULL;
             if (sc) {   // (a run of one-shots: it ends with its last command, so a later hit's lower kind is not refused for ever)
                 UvCmd *all = malloc(sizeof *all * 512);
@@ -2531,7 +2616,7 @@ static bool com_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 i
 static bool scr_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 id, u64 t0)
 {
     const UltChar *c = ult_char(w, e);
-    if (getenv("SM_ULTFX_SCRDBG")) fprintf(stderr, "scr_start %010llx ent %d tick %llu (%u kinds)\n", (unsigned long long)id, (int)ent, (unsigned long long)t0, c ? c->nsfx : 0u);
+    if (SM_ENV_ONCE("SM_ULTFX_SCRDBG")) fprintf(stderr, "scr_start %010llx ent %d tick %llu (%u kinds)\n", (unsigned long long)id, (int)ent, (unsigned long long)t0, c ? c->nsfx : 0u);
     for (u32 i = 0; c && i < c->nsfx; i++) {
         if (c->sfx[i].id != id) continue;
         const Script *sc = world_script(w, c->sfx[i].script);
@@ -2540,7 +2625,7 @@ static bool scr_start(UltVfx *u, const World *w, const Entity *e, s32 ent, u64 i
             if (u->com[k].on && u->com[k].scr && u->com[k].id == id) u->com[k].on = 0;
         for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++) {
             if (u->com[k].on) continue;
-            u->com[k] = (struct UvCom){ 1, 0, 0, ent, ult_cext(e)->status, id, t0, c->sfx[i].script, -1.0F, 0.0F, 1, 0 };
+            u->com[k] = (struct UvCom){ 1, 0, 0, ent, ult_cext(e)->status, id, t0, c->sfx[i].script, -1.0F, 0.0F, 1, 0, t0 };
             UvCmd *all = malloc(sizeof *all * 128);
             const u32 n = all ? scan_script(sc, -1.0F, 1.0e6F, all, 128) : 0;
             for (u32 q = 0; q < n; q++) u->com[k].end = all[q].time > u->com[k].end ? all[q].time : u->com[k].end;
@@ -2581,7 +2666,7 @@ static void hit_elem_common(UltVfx *u, const SimEvent *ev, const World *w)
     static const u32 kNone[6] = { 0x85267897u, 0xf2214801u, 0x10166637u, 0x4c223f47u, 0x9cdc52bbu, 0xfa8a1d82u };   // fist_down3 / 2, sleep_ex, fist_down, sleep, deep_sleep
     static const u32 kRush[3] = { 0x135c5462u, 0xb3061dd0u, 0x9c885634u };   // rush, (unlabelled), mario_local_coin
     static int nodmg = -1;
-    if (nodmg < 0) nodmg = getenv("SM_ULTFX_NODAMAGEKIND") != NULL;
+    if (nodmg < 0) nodmg = SM_ENV_ONCE("SM_ULTFX_NODAMAGEKIND") != NULL;
     const char *other = NULL;
     if (el == 4) {
         if (nodmg || ev->args[7] == ULT_ATTR_NO_HIT_SET) return;
@@ -2599,7 +2684,7 @@ static void hit_elem_common(UltVfx *u, const SimEvent *ev, const World *w)
     const bool held = st == UST_CAPTURE_DAMAGE || st == UST_CAPTURE_WAIT || st == UST_CAPTURE_PULLED;
     // the victim of a special catch asks none: Robin's Nosferatu's drain hits on its captured fighter (status 254; reflet db / db_air: no request in the
     // game's log, 26 purple repeats each in ours). Tier 4, one move pair; SM_ULTFX_SPVICTIMDMG=1: asked as any hit
-    if (ult_special_victim(st) && !getenv("SM_ULTFX_SPVICTIMDMG")) return;
+    if (ult_special_victim(st) && !SM_ENV_ONCE("SM_ULTFX_SPVICTIMDMG")) return;
     // and a hit on the thrown fighter (the throw's own boxes before its launch: no damage log in ours) the S kind: edge / eflame fthrow (purple 2, fire 3),
     // Pikachu's forward throw's zaps (1 each, restarted every 4) (fitted, tier 4)
     const UltDamageLog *dl = &ult_cext(v)->dlog;
@@ -2614,7 +2699,7 @@ static void hit_elem_common(UltVfx *u, const SimEvent *ev, const World *w)
     // do not hold off the next element's request (snake sb 2602 / 2603: the fire's L run starts the record after a normal hit): kept at prio 1 here, which no
     // element kind waits on (fitted on those two, tier 4)
     const u8 prio = other ? 1 : (u8)(85 + 5 * lv);
-    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d elem hit %s (status %d, log level %d source %d)\n", ev->tick, ev->entity, nm, (int)st, (int)dl->level, (int)dl->source);
+    if (SM_ENV_ONCE("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d elem hit %s (status %d, log level %d source %d)\n", ev->tick, ev->entity, nm, (int)st, (int)dl->level, (int)dl->source);
     for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
         if (!other && u->com[k].on && u->com[k].ent == ev->entity && u->com[k].prio > prio) return;   // (a higher kind runs on)
     bool had = false;
@@ -2629,7 +2714,7 @@ static void hit_elem_common(UltVfx *u, const SimEvent *ev, const World *w)
     // electric hits stood in (claim ult.vfx.body-burn, ult_bodyfx.c); with the scripts drawn it doubled them (Fox dark purple on the hit's own frame, where
     // the game's has no colour yet). SM_ULTFX_BODYFIT=1: the fitted tint as well.
     static int bodyfit = -1;
-    if (bodyfit < 0) bodyfit = getenv("SM_ULTFX_BODYFIT") != NULL;
+    if (bodyfit < 0) bodyfit = SM_ENV_ONCE("SM_ULTFX_BODYFIT") != NULL;
     if (started && bodyfit && (el == 0 || el == 1))
         for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
             if (u->com[k].on && u->com[k].ent == ev->entity && u->com[k].id == id) ult_bodyfx_hit_len(ev->entity, ev->tick, el == 1, (u32)u->com[k].end + 1u);
@@ -2645,11 +2730,18 @@ static void derive_common(UltVfx *u, UvEmit emit, void *ectx, const World *w, u3
         // Jigglypuff's full Rollout charge (the common kind "rolling", asked by SPECIAL_N_HOLD_MAX; no status of hers removes it, the game's C++ does: its follow effects stop with the
         // roll's hit, pt_purin_rollout_flash 482) ends when she is back in a common status; kept, its FLASH loop stood on her for the rest of the match (the playtest 2026-12-19's
         // "Jigglypuff's body is stuck flashing after Rollout"; claim ult.vfx.purin-rolling-end, Tier 4: the end's status is not read)
-        const bool roll_out = !cm->scr && e && cm->id == 0x075da53379ull && e->kind == SM_KIND_FIGHTER && ult_cext(e)->status < UST_SPECIAL_N && !getenv("SM_ULTFX_OLDROLLING");
-        if (!e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || ult_cext(e)->status == UST_DEAD || (cm->status_bound && ult_cext(e)->status != cm->status) || tick < cm->t0 || roll_out) {
+        const bool roll_out = !cm->scr && e && cm->id == 0x075da53379ull && e->kind == SM_KIND_FIGHTER && ult_cext(e)->status < UST_SPECIAL_N && !SM_ENV_ONCE("SM_ULTFX_OLDROLLING");
+        // PT1231b ULT-FLAME (claim ult.vfx.invalid-capture-end): the grab immunity's red flash (the common kind invalid_capture, effect_InvalidCapture's FLASH loop every 6
+        // frames) asked by FighterStatusCapture_set_invalid_capture (lua2cpp_common: a thrown or released fighter, Alolan Whip's victim among them) with the instance
+        // work int INVALID_CAPTURE_FRAME set to common.prc's invalid_capture_frame (60). The game's C++ counts the int down and removes the kind at 0; no script of ours
+        // does, so the flash stood on the fighter for the rest of the match (the playtest of 2026-12-31, incineroar-fox 2). Ends that many records after its last
+        // request. SM_ULTFX_OLDCAPTURE=1: as before
+        const bool cap_out = !cm->scr && e && cm->id == 0x0fe1186be0ull && e->kind == SM_KIND_FIGHTER && e->game == SM_GAME_ULTIMATE && !SM_ENV_ONCE("SM_ULTFX_OLDCAPTURE") &&
+                             ult_cp(w, e, "invalid_capture_frame") > 0.0F && tick >= cm->asked + (u64)ult_cp(w, e, "invalid_capture_frame");
+        if (!e || e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || ult_cext(e)->status == UST_DEAD || (cm->status_bound && ult_cext(e)->status != cm->status) || tick < cm->t0 || roll_out || cap_out) {
             // (both colours end with the kind: the electric hit's BURN_COLOR, set across statuses, stood as a glow on a fighter KO'd inside its run; the playtest 2026-12-19,
             // pichu-fox 1 / 2, mewtwo-fox 4. SM_ULTFX_OLDCOMEND=1: the flash alone, as before)
-            if (e && e->kind == SM_KIND_FIGHTER && cm->ent < 32) { u->col[cm->ent][0].on = 0; if (!getenv("SM_ULTFX_OLDCOMEND")) u->col[cm->ent][1].on = 0; }
+            if (e && e->kind == SM_KIND_FIGHTER && cm->ent < 32) { u->col[cm->ent][0].on = 0; if (!SM_ENV_ONCE("SM_ULTFX_OLDCOMEND")) u->col[cm->ent][1].on = 0; }
             cm->on = 0;
             continue;
         }
@@ -2683,6 +2775,9 @@ static const struct { s32 kind; u64 eff; } kWeaponBirth[] = {
     // Bowser's Fire Breath (claim ult.koopa.breath-fx): the flame is the effect KOOPA_BREATH on each breath's top, asked by the weapon's C++ (main 0x3421360, slot 5 of its
     // vtable: EffectModule::req_follow(koopa_breath, top, 0, 0, 1.0)); its effect agent has no script, so nothing else ever drew the fire. PB-U-FIREBREATH.
     { ULT_WK_KOOPA_BREATH, 0x0c73532784ull },   // KOOPA_BREATH
+    // Piranha Plant's Poison Breath (claim ult.packun.poison-breath): the cloud is the effect packun_poison_gas on its top, sized as the cloud (0.3 growing to 1 .. 1.6, shrinking at the
+    // end); the weapon's C++ asks it (its model has only a skeleton, its effect agent no script) and the SHOOT loop ends it at life 5. PT1231b: nothing came out before.
+    { ULT_WK_PACKUN_POISONBREATH, 0x11f42197bcull },   // packun_poison_gas
 };
 // A weapon agent's effect script that no motion names, run by the weapon's C++ at its birth (claim ult.vfx.weapon-birth-script): Arsene's effect_aura (jack_doyle,
 // five JACK_DOYLE_AURA flames on his joints, EFFECT_FOLLOW with the status-kill flag off) is asked on the record he is made (sp_jack_arsene_appear 217, port -1) and
@@ -2724,7 +2819,7 @@ static void derive_thunder_bolt_birth(UltVfx *u, UvEmit emit, void *ectx, const 
     if (kind != ULT_WK_PIKACHU_KAMINARI && kind != ULT_WK_PICHU_KAMINARI) return;
     if (pv && pv->akind[i] == r->akind[i] && pv->aborn[i] == r->aborn[i]) return;
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOTHUNDERFX") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOTHUNDERFX") != NULL;
     if (off) return;
     const Entity *e = &w->entities[i];
     const Entity *oe = world_entity((World *)w, e->art.spawner);
@@ -2747,7 +2842,7 @@ static void derive_arrow2_birth(UltVfx *u, UvEmit emit, void *ectx, const World 
 {
     if (r->akind[i] != ULT_WK_MASTER_ARROW2 || (pv && pv->akind[i] == r->akind[i] && pv->aborn[i] == r->aborn[i])) return;
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOARROW2FX") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOARROW2FX") != NULL;
     const Entity *e = &w->entities[i];
     if (off || ult_cart(e)->status != 3) return;
     const Entity *oe = world_entity((World *)w, e->art.spawner);
@@ -2762,10 +2857,43 @@ static void derive_arrow2_birth(UltVfx *u, UvEmit emit, void *ectx, const World 
 }
 
 f32 ult_article_ball_scale(World *w, const Entity *e);
+// PT1231b ULT-FLAME (claim ult.gaogaen.belt-fire): a fighter's body effect from no script or status code: the fighter's own C++ asks it as the fighter is set up
+// (the game's fx log, record -1: kill_kind then req_follow) and it stands, looping, through every status. Incineroar's GAOGAEN_BELT_FIRE (flags 0x80100) on joint
+// 0x06d5090f5e at (0, 3, 0), size 1 (sp_gaogaen_ground and sp_gaogaen_side_hit, both at -1): the flames licking out of both sides of his belt in every Eden frame
+// (sp_gaogaen_ground 330 / 500), which ours never drew (the playtest of 2026-12-31, incineroar-fox 1: "missing some flame effects on his belt"). Asked again while
+// the fighter is not KO'd (the rebirth's set-up is taken as the start's: not logged). SM_ULTFX_NOFIGHTERBIRTH=1: none.
+static const struct { const char *fighter; u64 eff, joint; f32 off[3], size; } kFighterBirth[] = {
+    { "gaogaen", 0x112edcfd33ull, 0x06d5090f5eull, { 0.0F, 3.0F, 0.0F }, 1.0F },   // GAOGAEN_BELT_FIRE
+};
+static void derive_fighter_birth(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 tick, u32 *seq)
+{
+    static int off = -1;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOFIGHTERBIRTH") != NULL;
+    if (off) return;
+    for (s32 i = 0; i < w->nentities && i < 32; i++) {
+        const Entity *e = &w->entities[i];
+        if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE) continue;
+        const UltChar *c = ult_char(w, e);
+        if (!c || !c->base.name || c->base.kind < 0 || c->base.kind >= ULT_NKINDS) continue;
+        for (u32 k = 0; k < sizeof kFighterBirth / sizeof *kFighterBirth; k++) {
+            if (strcmp(c->base.name, kFighterBirth[k].fighter)) continue;
+            const s32 st = ult_cext(e)->status;
+            const bool out = st == UST_DEAD || st == UST_STANDBY;
+            bool have = false;
+            for (u32 q = 0; q < UV_INST && !have; q++) have = u->inst[q].used && u->inst[q].keep && !u->inst[q].art && u->inst[q].ent == i && u->inst[q].key == (u32)kFighterBirth[k].eff;
+            UvEmitter em = { emit, ectx, tick, i, seq, pkg_find(u, kUltKindNames[c->base.kind]) };
+            if (out && have) emit_fx(&em, UC_OFF_KIND, 0, kFighterBirth[k].eff, 0, 0, 0, 0, 0.0F);
+            else if (!out && !have)
+                emit_fx(&em, UC_EFFECT, UF_FOLLOW | UF_KEEP, kFighterBirth[k].eff, kFighterBirth[k].joint, kFighterBirth[k].off[0], kFighterBirth[k].off[1], kFighterBirth[k].off[2],
+                        kFighterBirth[k].size);
+        }
+    }
+}
+
 static void derive_art_birth(UltVfx *u, UvEmit emit, void *ectx, const World *w, u64 tick, u32 *seq, const UvHist *r, const UvHist *pv)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOBIRTH") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOBIRTH") != NULL;
     if (off) return;
     for (s32 i = 0; i < w->nentities && i < SM_MAX_ENTITIES; i++) {
         if (r->akind[i] < 0 || r->aend[i]) continue;
@@ -2782,7 +2910,7 @@ static void derive_art_birth(UltVfx *u, UvEmit emit, void *ectx, const World *w,
         // MU-FXA (claim ult.vfx.ball-follower-scale): and the ball's own script requests on its joint grow with it, their size times the ball's. The game's set matrix of
         // MEWTWO_SHADOWBALL_HOLD (asked at size 1) has the scale of the ball's (2.29 at sp_mewtwo_shadowball_far 440, the ball's sphere1 the same); at 1 its flame aura
         // and lightning were 0.41 .. 0.48 of the game's extent. SM_ULTFX_NOBALLFSCALE=1: the request's size alone, as before.
-        for (u32 q = 0; q < UV_INST && size > 0.0F && !getenv("SM_ULTFX_NOBALLFSCALE"); q++) {
+        for (u32 q = 0; q < UV_INST && size > 0.0F && !SM_ENV_ONCE("SM_ULTFX_NOBALLFSCALE"); q++) {
             UvInst *fq = &u->inst[q];
             if (!fq->used || fq->keep || !fq->art || !fq->follow || fq->ent != i) continue;
             fq->scale *= size / (fq->wsc > 0.0F ? fq->wsc : 1.0F), fq->wsc = size;
@@ -2793,18 +2921,22 @@ static void derive_art_birth(UltVfx *u, UvEmit emit, void *ectx, const World *w,
         // R5-U-LOOKS2 (claim ult.mewtwo.shadowball-shot-fx): the shot ends the ball's charge effects and keeps the ball. The game's fx log of
         // sp_mewtwo_shadowball_far: kill_all port -1 0x4000 at the shot (473) takes MEWTWO_SHADOWBALL_MAX_SIGN off the ball, MEWTWO_SHADOWBALL (its C++ body) stands.
         // Ours kept the full-charge sign on the ball through its flight, a dark crescent over it (480 .. 520). SM_ULTFX_NOSHOTKILL=1: as before.
-        if (same && pv && pv->aborn[i] != r->aborn[i] && r->akind[i] == ULT_WK_MEWTWO_SHADOWBALL && !getenv("SM_ULTFX_NOSHOTKILL")) {
+        if (same && pv && pv->aborn[i] != r->aborn[i] && r->akind[i] == ULT_WK_MEWTWO_SHADOWBALL && !SM_ENV_ONCE("SM_ULTFX_NOSHOTKILL")) {
             UvEmitter km = { emit, ectx, tick, i, seq, -1 };
             emit_fx(&km, UC_OFF_KIND, 0, 0x1a7ec895a9ull, 0, 0, 0, 0, 0.0F);   // (MEWTWO_SHADOWBALL_MAX_SIGN)
             // R7-U-LOOKS4 (claim ult.mewtwo.shadowball-tail): and the flying ball asks its tail, the same record: req_follow port -1 MEWTWO_SHADOWBALL_TAIL
             // (0x16af63606b) on its top, size 1 (the game's dark purple flame behind the ball with its lightning, frames 480 .. 520). Ours never asked it.
             // SM_ULTFX_NOSBTAIL=1: none.
-            if (!getenv("SM_ULTFX_NOSBTAIL")) {
+            if (!SM_ENV_ONCE("SM_ULTFX_NOSBTAIL")) {
                 const Entity *oe0 = world_entity((World *)w, e->art.spawner);
                 const UltChar *oc0 = oe0 && oe0->kind == SM_KIND_FIGHTER && oe0->game == SM_GAME_ULTIMATE ? ult_char(w, oe0) : NULL;
                 if (oc0 && oc0->base.kind >= 0 && oc0->base.kind < ULT_NKINDS) km.pk = pkg_find(u, kUltKindNames[oc0->base.kind]);
                 emit_fx(&km, UC_EFFECT, UF_FOLLOW | UF_KEEP | UF_ART, 0x16af63606bull, UB_TOP, 0, 0, 0, 1.0F);
             }
+        }
+        if (same && r->akind[i] == ULT_WK_PACKUN_POISONBREATH && ult_cart(e)->status == 1 && e->art.life <= ult_vl((World *)w, e, "param_poisonbreath", "0x20b120d4df")) {
+            UvEmitter km = { emit, ectx, tick, i, seq, -1 };   // (SHOOT's loop: EFFECT_OFF_KIND packun_poison_gas at life 5; the gas fades out as the cloud goes)
+            emit_fx(&km, UC_OFF_KIND, 0, 0x11f42197bcull, 0, 0, 0, 0, 0.0F);
         }
         if (same) continue;
         UvEmitter em = { emit, ectx, tick, i, seq, -1 };
@@ -2824,9 +2956,9 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
     pkrail_step(u, w, tick);
     UvHist *r = &u->hist[tick % UV_HIST];
     UvHist *pv = tick ? &u->hist[(tick - 1) % UV_HIST] : NULL;
-    if (getenv("SM_ULTFX_FORCE")) {   // calibration: SM_ULTFX_FORCE=name:tick[:ent[:size]];name2:... starts those effects (followed on the hip) on a fighter at a world tick, whatever the sim does
+    if (SM_ENV_ONCE("SM_ULTFX_FORCE")) {   // calibration: SM_ULTFX_FORCE=name:tick[:ent[:size]];name2:... starts those effects (followed on the hip) on a fighter at a world tick, whatever the sim does
         char all[512];
-        snprintf(all, sizeof all, "%s", getenv("SM_ULTFX_FORCE"));
+        snprintf(all, sizeof all, "%s", SM_ENV_ONCE("SM_ULTFX_FORCE"));
         for (char *sv = NULL, *it = strtok_r(all, ";", &sv); it; it = strtok_r(NULL, ";", &sv)) {
             char fn[64] = "";
             u32 ft = 0;
@@ -2836,7 +2968,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
             memset(fseq, 0, sizeof fseq);
             f32 fo = 0.0F, fry = 0.0F;
             char fj[8] = "hip";
-            if (sscanf(it, "%63[^:]:%u:%d:%f:%f:%7[^:]:%f", fn, &ft, &fe, &fs, &fo, fj, &fry) >= 2 && tick == ft + (getenv("SM_ULTFX_FORCE_REL") ? w->go_tick : 0u) && fe < w->nentities) {   // (name:tick:ent:size:offset y:joint hip|top:rotation y; SM_ULTFX_FORCE_REL: the tick counts from GO)
+            if (sscanf(it, "%63[^:]:%u:%d:%f:%f:%7[^:]:%f", fn, &ft, &fe, &fs, &fo, fj, &fry) >= 2 && tick == ft + (SM_ENV_ONCE("SM_ULTFX_FORCE_REL") ? w->go_tick : 0u) && fe < w->nentities) {   // (name:tick:ent:size:offset y:joint hip|top:rotation y; SM_ULTFX_FORCE_REL: the tick counts from GO)
                 UvEmitter fem = { emit, ectx, tick, fe, fseq, pkg_find(u, "common") };
                 s_force_rot[1] = fry;
                 emit_fx(&fem, UC_EFFECT, UF_FOLLOW, ult_hash40(fn), !strcmp(fj, "top") ? UB_TOP : UB_HIP, 0, fo, 0, fs);
@@ -2859,7 +2991,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
             UvEmitter em = { emit, ectx, tick, i, seq, pkg_find(u, "common") };
             status_fx(u, &em, w, e, pv, ppv);
         }
-        if (pv && pv->status[i] != -2 && ult_is_tico(w, e) && !getenv("SM_ULTFX_NOTWINKLE")) {
+        if (pv && pv->status[i] != -2 && ult_is_tico(w, e) && !SM_ENV_ONCE("SM_ULTFX_NOTWINKLE")) {
             // PB-W-UFX-MISSING (claim ult.rosetta.tico-twinkle): Luma's eye twinkle. ref: main+0x34e6f20 (WeaponSpecializer_RosettaTico's frame code): a state kept in
             // the Luma's work (0 none, 1 attack, 2 normal; 3 under a flag, not modelled) picks rosetta_tico_twinkle_attack / rosetta_tico_twinkle from a table
             // (main+0x446fae0); when it changes the old one is killed and the new one follows "hip" at (2, 0, 0). The state comes from a per-status value the
@@ -2886,7 +3018,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // spot ...) plays the screen kind bg_criticalhit (common effect_BGCriticalHit: the stage and the fighters filled, the background hidden behind SYS_BG_CRITICALHIT)
         // from the victim's first cut-in record; its script's end (the background back, the fills' 14-frame fade) runs when the cut-in ends, as the game's log of
         // sp_kirby_w39b_hammer_max kills SYS_BG_CRITICALHIT at the cut-in's end (545), not at the script's frame 40. SM_ULTFX_NOCRITSCREEN=1: none
-        if (pv && r->kocut[i] != pv->kocut[i] && !getenv("SM_ULTFX_NOCRITSCREEN")) {
+        if (pv && r->kocut[i] != pv->kocut[i] && !SM_ENV_ONCE("SM_ULTFX_NOCRITSCREEN")) {
             static u64 kCrit;
             if (!kCrit) kCrit = ult_hash40("bg_criticalhit");
             if (r->kocut[i]) (void)scr_start(u, w, e, i, kCrit, tick);
@@ -2899,12 +3031,12 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // Mewtwo's full charge (claim ult.mewtwo.shadowball-max-hand): MEWTWO_SHADOWBALL_MAX_HAND on each hand (HandL 0x05eb263e0d, HandR 0x051129036e, req_follow,
         // offset (1, 0.5, 0), size 1) a record after the full-charge status (482) starts, from no script or lifted status code (the game's fx log of
         // sp_mewtwo_shadowball_far 453; ours never asked it, the hands stayed bare). Asked on the status's first record here. SM_ULTFX_NOMAXFLASH=1: none.
-        if (pv && r->status[i] == 482 && pv->status[i] != 482 && c && c->own_agent == 0x064c198e4bull && !getenv("SM_ULTFX_NOMAXFLASH")) {
+        if (pv && r->status[i] == 482 && pv->status[i] != 482 && c && c->own_agent == 0x064c198e4bull && !SM_ENV_ONCE("SM_ULTFX_NOMAXFLASH")) {
             UvEmitter em = { emit, ectx, tick, i, seq, c->base.kind >= 0 && c->base.kind < ULT_NKINDS ? pkg_find(u, kUltKindNames[c->base.kind]) : -1 };
             emit_fx(&em, UC_EFFECT, UF_FOLLOW, 0x1ac6d446d8ull, 0x05eb263e0dull, 1.0F, 0.5F, 0, 1.0F);   // (MEWTWO_SHADOWBALL_MAX_HAND, HandL)
             emit_fx(&em, UC_EFFECT, UF_FOLLOW, 0x1ac6d446d8ull, 0x051129036eull, 1.0F, 0.5F, 0, 1.0F);   // (HandR)
         }
-        if (pv && r->status[i] == 0x1E2 && pv->status[i] != 0x1E2 && c && c->own_agent == 0x07e9dae87full && !getenv("SM_ULTFX_NOMAXFLASH")) {
+        if (pv && r->status[i] == 0x1E2 && pv->status[i] != 0x1E2 && c && c->own_agent == 0x07e9dae87full && !SM_ENV_ONCE("SM_ULTFX_NOMAXFLASH")) {
             UvEmitter em = { emit, ectx, tick, i, seq, c->base.kind >= 0 && c->base.kind < ULT_NKINDS ? pkg_find(u, kUltKindNames[c->base.kind]) : -1 };
             emit_fx(&em, UC_EFFECT, UF_FOLLOW, 0x164bf96ca1ull, 0x05eb263e0dull, 0, 0, 0, 1.0F);   // (LUCARIO_HADOUDAN_MAX_L, HandL)
             emit_fx(&em, UC_EFFECT, UF_FOLLOW, 0x16b1f651c2ull, 0x051129036eull, 0, 0, 0, 1.0F);   // (LUCARIO_HADOUDAN_MAX_R, HandR)
@@ -2915,7 +3047,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
             UvEmitter em = { emit, ectx, tick, i, seq, pkg_find(u, "donkey") };
             // (PT1230: kept, UF_KEEP: its one emitter is endless (0x7F0 clear, a puff every 5 frames) and the game's steam rises from his head for as long as the punch is
             // stored; as a plain request it ended with its particles' life, one puff 30 frames long. SM_ULTFX_DKSTEAMONCE=1: as before)
-            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW | (getenv("SM_ULTFX_DKSTEAMONCE") ? 0u : (u32)UF_KEEP), ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
+            if (r->face[i]) emit_fx(&em, UC_EFFECT, UF_FOLLOW | (SM_ENV_ONCE("SM_ULTFX_DKSTEAMONCE") ? 0u : (u32)UF_KEEP), ult_hash40("donkey_giantpunch_smoke"), 0x04a7f3f69cull, 0, 0, 0, 1.0F);   // (the "head" joint)
             else emit_fx(&em, UC_OFF_KIND, 0, ult_hash40("donkey_giantpunch_smoke"), 0, 0, 0, 0, 0);
         }
         // an effect script the status code called by name (MotionAnimcmd::call_script_single(ANIMCMD_EFFECT): Mario's F.L.U.D.D. at full charge, effect_speciallwchargemax): its first
@@ -2944,7 +3076,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // Steve's overlay statuses (claim ult.vfx.partial-script): his jab, tilts, smashes' swings and his mining are partial motions over the movement status
         // (the game's own ATTACK_* / N1_* statuses play them as their motion); the partial's effect script runs over the frames it advanced, as a motion's
         if (c && x->in_play && c->base.name && !strcmp(c->base.name, "pickel") && r->pmotion[i] >= 0 && r->pmotion[i] != x->motion && (u32)r->pmotion[i] < c->nmotions &&
-            !getenv("SM_ULTFX_NOPARTIAL")) {
+            !SM_ENV_ONCE("SM_ULTFX_NOPARTIAL")) {
             const UltMotionDef *pmd = &c->motions[r->pmotion[i]];
             const Script *ps = pmd->effect ? world_script(w, pmd->effect) : NULL;
             const f32 pcf = x->part_frame, ppf = pv && pv->pmotion[i] == r->pmotion[i] && pv->pframe[i] <= pcf ? pv->pframe[i] : -1.0F;
@@ -2958,7 +3090,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         if (!c || x->motion < 0 || (u32)x->motion >= c->nmotions || (!x->in_play && x->status != UST_ENTRY)) continue;   // (the entrance has effects of its own: its landing smoke)
         const UltMotionDef *md = &c->motions[x->motion];
         if (!md->effect && !follow_art_listed(c, md->kind)) continue;
-        if (x->status == UST_LANDING && pv && pv->status[i] == UST_DAMAGE_FALL && !getenv("SM_ULTFX_NOTUMBLEDOWN")) continue;   // (claim ult.vfx.tumble-down: a tumble that lands is the game's knockdown, whose dust status_fx makes: not the landing's smoke)
+        if (x->status == UST_LANDING && pv && pv->status[i] == UST_DAMAGE_FALL && !SM_ENV_ONCE("SM_ULTFX_NOTUMBLEDOWN")) continue;   // (claim ult.vfx.tumble-down: a tumble that lands is the game's knockdown, whose dust status_fx makes: not the landing's smoke)
         // (Link's special_n / special_air_n scripts, LINK_ARROW_MAX every 11 frames, used to be skipped: the motion is the full charge's, which the status code
         // changes to (the sim does too: tick 631 of pbnd link.txt, game and sim alike), so its script runs like any other; a shorter charge never enters it.
         // PB-NOTES-D, claim ult.vfx.link-arrow-max)
@@ -2980,7 +3112,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // inherited) runs its script from there, not from its start: the game does not request the cast's effects a second time
         // (also before frame 3 when the status is the same one: Lucas's air PK Freeze landing at SPECIAL_N_FIRE's frame 2, special_air_n_fire -> special_n_fire, asks LUCAS_PKFR_HOLD
         //  and SYS_FLASH once, the sweep's lucas nb_air 3505; PB-W-U-LUCAS)
-        if (pf < 0.0F && pv && pv->motion[i] != x->motion && pv->motion[i] >= 0 && (cf >= 3.0F || pv->status[i] == x->status) && pv->frame[i] >= 1.0F && pv->frame[i] <= cf + 0.001F && cf - pv->frame[i] <= 2.5F && !getenv("SM_ULTFX_NOINHERIT")) pf = pv->frame[i];
+        if (pf < 0.0F && pv && pv->motion[i] != x->motion && pv->motion[i] >= 0 && (cf >= 3.0F || pv->status[i] == x->status) && pv->frame[i] >= 1.0F && pv->frame[i] <= cf + 0.001F && cf - pv->frame[i] <= 2.5F && !SM_ENV_ONCE("SM_ULTFX_NOINHERIT")) pf = pv->frame[i];
         // (the entrance's scripts run a frame later than the other motions' against the game's log: tools/ult_fxcmp.py, round 3)
         if (x->status == UST_ENTRY) cf -= 1.0F, pf = pf >= 0.0F ? pf - 1.0F : pf;
         if (pf == cf && pv && pv->motion[i] == x->motion) continue;   // (hitlag: no time passed)
@@ -2989,7 +3121,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         // PT1221 (claim ult.vfx.script-quake): the motion's expression script asks the camera's quakes (Aymr's landing: expression_speciallwhit's QUAKE L at frame 0); the sim
         // runs that script for its IK switches and leaves the cosmetic commands, so its QUAKE commands are read here over the same frames. SM_ULTFX_NOSCRIPTQUAKE=1: none.
         static int noqk = -1;
-        if (noqk < 0) noqk = getenv("SM_ULTFX_NOSCRIPTQUAKE") != NULL;
+        if (noqk < 0) noqk = SM_ENV_ONCE("SM_ULTFX_NOSCRIPTQUAKE") != NULL;
         const Script *xs = md->expr && !noqk ? world_script(w, md->expr) : NULL;
         if (xs) {
             UvCmd qc[24];
@@ -3017,7 +3149,7 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         UvCmd cmds[24];
         ult_vcond_begin(w, e);
         s_aud_f = g_ult_audit ? c->base.name : NULL, s_aud_ctx = md->kind;
-        const bool own_loop = sk0 >= 0.0F && x->status != UST_ENTRY && (script_loops_forever(sc) || (!script_waits_for_wrap(sc) && !getenv("SM_ULTFX_WRAPRESTART"))) && !getenv("SM_ULTFX_LOOPRESTART");   // (the game's thread is not restarted by the motion's wrap)
+        const bool own_loop = sk0 >= 0.0F && x->status != UST_ENTRY && (script_loops_forever(sc) || (!script_waits_for_wrap(sc) && !SM_ENV_ONCE("SM_ULTFX_WRAPRESTART"))) && !SM_ENV_ONCE("SM_ULTFX_LOOPRESTART");   // (the game's thread is not restarted by the motion's wrap)
         u32 n = own_loop ? scan_script(sc, sk0 + 0.0001F, r->sclk[i] + 0.0001F, cmds, 24) : scan_script(sc, pf + 0.0001F, cf + 0.0001F, cmds, 24);
         s_aud_f = NULL;
         s32 pk = -1;
@@ -3026,11 +3158,12 @@ static void derive_events(UltVfx *u, UvEmit emit, void *ectx, const World *w, u6
         emit_script_cmds(u, w, emit, ectx, e, i, seq, tick, cmds, n, pk);
     }
     derive_burns(u, emit, ectx, w, tick, seq);
-    if (!getenv("SM_ULTFX_NOCOMMON")) derive_common(u, emit, ectx, w, seq, tick);   // (PB-E2-LU)
+    if (!SM_ENV_ONCE("SM_ULTFX_NOCOMMON")) derive_common(u, emit, ectx, w, seq, tick);   // (PB-E2-LU)
     derive_art_status(u, emit, ectx, w, tick, seq, r, pv);   // (PB-U-WFX: before derive_art, so a status end's detach_all comes before a kWeapons row's kill of the same followers)
     derive_art(u, emit, ectx, w, tick, seq, r, pv);
     derive_art_scripts(u, emit, ectx, w, tick, seq, r, pv);
     derive_art_birth(u, emit, ectx, w, tick, seq, r, pv);   // (PB-E2-LU)
+    derive_fighter_birth(u, emit, ectx, w, tick, seq);   // (PT1231b ULT-FLAME)
     vstun_derive(u, emit, ectx, tick, seq);   // (round 33d)
 }
 
@@ -3056,7 +3189,7 @@ void ult_vfx_derive(UltVfx *u, Vfx *v, const World *w, u64 tick)
 static void feathers_update(UltVfx *u, const World *w)
 {
     static int s_all = -1;
-    if (s_all < 0) s_all = getenv("SM_ULTFX_ALLFEATHERS") != NULL;
+    if (s_all < 0) s_all = SM_ENV_ONCE("SM_ULTFX_ALLFEATHERS") != NULL;
     for (s32 i = 0; i < SM_MAX_ENTITIES; i++) {
         const Entity *e = i < w->nentities ? &w->entities[i] : NULL;
         u->feathers[i] = 0;
@@ -3114,7 +3247,7 @@ static bool uv_same(void *self, const SimEvent *a, const SimEvent *b)
 static bool art_joint(const World *w, const Entity *e, u64 joint, Vec3 *p)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOARTJOINT") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOARTJOINT") != NULL;
     const char *module, *agent;
     if (off || !ult_article_agent((World *)w, e, &module, &agent)) return false;
     const size_t ml = strlen(module);
@@ -3129,6 +3262,50 @@ static bool art_joint(const World *w, const Entity *e, u64 joint, Vec3 *p)
         if (oe && oe->posture.facing < 0) fx = -1.0F;
     }
     p->x += fx * t[2], p->y += t[1], p->z -= fx * t[0];
+    return true;
+}
+
+// The frame of that joint in the world (claim ult.vfx.squid-joint-axes): its clip's axes (t[3 + 3i + c], column c the joint's axis c in the model) laid out as
+// art_joint lays out its place, the model's z along the facing, y up, x toward -facing z. False (ax unchanged) when the joint is not sampled.
+static bool art_joint_axes(const World *w, const Entity *e, u64 joint, f32 fx, f32 ax[3][3])
+{
+    const char *module, *agent;
+    if (!ult_article_agent((World *)w, e, &module, &agent)) return false;
+    const size_t ml = strlen(module);
+    if (strncmp(agent, module, ml) || agent[ml] != '_') return false;
+    const UltChar *c = ult_char(w, e);
+    f32 t[12];
+    if (!c || !ult_wpath_get(c, ult_hash40(agent + ml + 1), joint, art_motion(e), ult_cart(e)->frame, t)) return false;
+    f32 v[3][3];
+    for (int k = 0; k < 3; k++) {
+        v[k][0] = fx * t[9 + k], v[k][1] = t[6 + k], v[k][2] = -fx * t[3 + k];
+        const f32 l = sqrtf(v[k][0] * v[k][0] + v[k][1] * v[k][1] + v[k][2] * v[k][2]);
+        if (l < 1e-6F) return false;
+        for (int a = 0; a < 3; a++) v[k][a] /= l;
+    }
+    memcpy(ax, v, sizeof v);
+    return true;
+}
+
+// art_joint with the request's offset `o` in the joint's frame: the joint's place as art_joint puts it (the model turned to the weapon's facing, as
+// it is drawn), the offset turned by the joint's rotation in the clip (the rows t[3 + 3 r + c]) and then by a quarter turn more about the up axis
+// (model x to world -facing x, model z to world -facing z). Claim ult.krool.pack-smoke: the game's set matrices of KROOL_BUCKPACK in
+// sp_krool_hi_hit (facing left, 396 .. 430) have the joint's axes a quarter turn about y from the clip's under the facing turn (its z (0.72, 0, 0.69)
+// where ours was (-0.72, 0, 0.69)); with that turn the exhaust's centres are 6 .. 9 off the game's there and 7 .. 14 in sp_krool_hi_ledge_away
+// (facing right), against 15 / 5 .. 13 with the facing turn alone and 20 .. 27 with the offset in the world's axes (the old placement).
+static bool art_joint_off(const World *w, const Entity *e, u64 joint, const f32 o[3], Vec3 *p)
+{
+    const char *module, *agent;
+    if (!ult_article_agent((World *)w, e, &module, &agent)) return false;
+    const size_t ml = strlen(module);
+    if (strncmp(agent, module, ml) || agent[ml] != '_') return false;
+    const UltChar *c = ult_char(w, e);
+    f32 t[12];
+    if (!c || !ult_wpath_get(c, ult_hash40(agent + ml + 1), joint, art_motion(e), ult_cart(e)->frame, t)) return false;
+    f32 r[3];
+    for (int k = 0; k < 3; k++) r[k] = t[3 + 3 * k] * o[0] + t[3 + 3 * k + 1] * o[1] + t[3 + 3 * k + 2] * o[2];
+    const f32 fx = e->posture.facing < 0 ? -1.0F : 1.0F;
+    p->x += fx * t[2] - fx * r[0], p->y += t[1] + r[1], p->z += -fx * t[0] - fx * r[2];
     return true;
 }
 
@@ -3161,7 +3338,7 @@ static bool bone_matrix(const World *w, s32 ent, s16 bone, Mat43 *out)
     // asked on `rot` keep (0, 0, 1) (0, 1, 0) (-1, 0, 0) facing left and stand at the joint's place (sp_pikachu_ground 776 .. 782). The joint's place is the turned one's
     // (its own rotation does not move it). SM_ULTFX_ROTTURNED=1: the turned joint's frame, as before.
     static int old = -1;
-    if (old < 0) old = getenv("SM_ULTFX_ROTTURNED") != NULL;
+    if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_ROTTURNED") != NULL;
     if (!old && (e->pose.target[bone].flags & SM_BONE_GAME0) && bone == ult_bone_find(ult_char(w, e), ult_h40("rot"))) {
         Mat43 r;
         ult_pose_root_posture(w, e, &r);
@@ -3185,7 +3362,7 @@ static bool cape_top(const UvInst *in)
 {
     static u32 kf, kl, kr;
     if (!kf) kf = (u32)ult_hash40("mario_supermant_flash"), kl = (u32)ult_hash40("mario_supermant_wind_l"), kr = (u32)ult_hash40("mario_supermant_wind_r");
-    return !in->art && (in->key == kf || in->key == kl || in->key == kr) && !getenv("SM_ULTFX_OLDCAPE");
+    return !in->art && (in->key == kf || in->key == kl || in->key == kr) && !SM_ENV_ONCE("SM_ULTFX_OLDCAPE");
 }
 
 // PB-NOTES-D (claim ult.vfx.top-frame): which frame a "top" request's offset and axes are in. A script's EFFECT_FOLLOW* (req_follow) is in the joint's own axes like
@@ -3200,16 +3377,16 @@ static bool cape_top(const UvInst *in)
 static bool ult_vfx_swap_axes(void)
 {
     static int v = -1;
-    if (v < 0) v = getenv("SM_ULTFX_SWAPAXES") != NULL;
+    if (v < 0) v = SM_ENV_ONCE("SM_ULTFX_SWAPAXES") != NULL;
     return v != 0;
 }
 static bool top_swap(const UvInst *in)
 {
-    if (getenv("SM_ULTFX_NOTOPSWAP")) return false;
+    if (SM_ENV_ONCE("SM_ULTFX_NOTOPSWAP")) return false;
     if (in->tfr) return in->tfr == 1;
     if (cape_top(in)) return false;
-    if (getenv("SM_PBND_OLDTOP")) return true;
-    if (in->scr && in->own && !in->foot && !getenv("SM_PBND_PLACEDSWAP")) return false;
+    if (SM_ENV_ONCE("SM_PBND_OLDTOP")) return true;
+    if (in->scr && in->own && !in->foot && !SM_ENV_ONCE("SM_PBND_PLACEDSWAP")) return false;
     return !in->scr || !in->follow || in->foot;
 }
 
@@ -3225,7 +3402,7 @@ static void uv_proper_frame(Mat43 *m, bool top)
     const f32 *a = m->m[0], *b = m->m[1], *c = m->m[2];
     const f32 det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
     static int keep = -1;
-    if (keep < 0) keep = getenv("SM_ULTFX_MIRRORFRAME") != NULL;
+    if (keep < 0) keep = SM_ENV_ONCE("SM_ULTFX_MIRRORFRAME") != NULL;
     if (!(det < 0.0F) || keep) return;
     f32 *n = m->m[top ? 0 : 2];
     n[0] = -n[0], n[1] = -n[1], n[2] = -n[2];
@@ -3239,11 +3416,11 @@ static bool inst_bone(const UvInst *in, const World *w, Mat43 *out)
     // DENKO_ELEC / DENKO_LINE on `rot` facing left, (0, 0, 1) (0, 1, 0) (-1, 0, 0) in the game's set matrices, were z-negated like a hand's and stood on the other side.)
     bool top = in->bone == ULT_BONE_TOP;
     if (!top && w && in->bone >= 0 && in->ent >= 0 && in->ent < w->nentities && w->entities[in->ent].kind == SM_KIND_FIGHTER && w->entities[in->ent].game == SM_GAME_ULTIMATE &&
-        !getenv("SM_ULTFX_ROTTURNED"))
+        !SM_ENV_ONCE("SM_ULTFX_ROTTURNED"))
         top = in->bone == ult_bone_find(ult_char(w, &w->entities[in->ent]), ult_h40("rot")) ||
               // (PB-W-U-LUCAS, claim ult.vfx.trans-effect-frame: `trans`, the joint above `rot`, too: Lucas's PSI Magnet, req_follow on trans at (0, 6.5, 12), stands 12 in front of him
               //  facing left in the game, behind him with the z row undone; sidebyside sp_lucas_magnet 320)
-              (in->bone == ult_bone_find(ult_char(w, &w->entities[in->ent]), ult_h40("trans")) && !getenv("SM_ULTFX_TRANSTURNED"));
+              (in->bone == ult_bone_find(ult_char(w, &w->entities[in->ent]), ult_h40("trans")) && !SM_ENV_ONCE("SM_ULTFX_TRANSTURNED"));
     uv_proper_frame(out, top);
     return true;
 }
@@ -3262,6 +3439,11 @@ static bool inst_bone0(const UvInst *in, const World *w, Mat43 *out)
         const u32 nh = ult_wmodel_held(c->base.name, ult_cext(e)->status, h);
         for (u32 q = 0; q < nh; q++)
             if (s_artj_fn(w, e, h[q].article, in->artj, out)) return true;
+        UltWmodelScript sa[4];   // (a placed script article's joint: Isabelle's popper and bucket, derive_held_art)
+        UltWmodelScriptPlace sp;
+        const u32 ns = ult_wmodel_script_articles(w, e, c->base.name, sa);
+        for (u32 q = 0; q < ns; q++)
+            if (ult_wmodel_script_place(c->base.name, sa[q].article, &sp) && s_artj_fn(w, e, sa[q].article, in->artj, out)) return true;
     }
     const s16 hv = c ? ult_bone_find(c, 0x051a07c0e7ull) : -1;   // (haver)
     return bone_matrix(w, in->ent, hv >= 0 ? hv : (s16)ULT_BONE_TOP, out);
@@ -3274,7 +3456,7 @@ static bool inst_bone0(const UvInst *in, const World *w, Mat43 *out)
 // 151953_ultimate_zerosuitsamus-fox note 2). SM_ULTFX_ARTJKEEP=1: kept.
 static bool artj_gone(const UvInst *in, const World *w)
 {
-    if (!w || in->ent < 0 || in->ent >= w->nentities || getenv("SM_ULTFX_ARTJKEEP")) return false;
+    if (!w || in->ent < 0 || in->ent >= w->nentities || SM_ENV_ONCE("SM_ULTFX_ARTJKEEP")) return false;
     const Entity *e = &w->entities[in->ent];
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE) return false;
     const UltChar *c = ult_char(w, e);
@@ -3295,19 +3477,19 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p);
 static f32 art_stretch(const UvInst *in, const World *w, int *axis)
 {
     *axis = -1;
-    if (!in->art || in->ent < 0 || in->ent >= w->nentities || getenv("SM_ULTFX_NOSTRETCH")) return 1.0F;
+    if (!in->art || in->ent < 0 || in->ent >= w->nentities || SM_ENV_ONCE("SM_ULTFX_NOSTRETCH")) return 1.0F;
     const Entity *e = &w->entities[in->ent];
     if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE) return 1.0F;
     if (e->art.kind == ULT_WK_FOX_BLASTER_BULLET && in->follow) {
         *axis = 2;
         return ult_vfx_bolt_stretch(in->age);   // (the instance is one tick old on the bolt's first tick in play)
     }
-    if (e->art.kind == ULT_WK_FALCO_BLASTER_BULLET && in->follow && !getenv("SM_ULTFX_NOFALCOSTRETCH")) {   // (PB-U-PTCL3: Falco's, traced the same way)
+    if (e->art.kind == ULT_WK_FALCO_BLASTER_BULLET && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOFALCOSTRETCH")) {   // (PB-U-PTCL3: Falco's, traced the same way)
         f32 back;
         *axis = 2;
         return ult_vfx_bolt_stretch_falco(in->age, &back);
     }
-    if (e->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET && in->follow && !getenv("SM_ULTFX_NOMIISTRETCH")) {
+    if (e->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOMIISTRETCH")) {
         // R7-U-MIIARTS2 (claim ult.vfx.mii-laser-stretch): Laser Blaze's bolt by the blasters' rule (the rate is the bolt's speed / param scale_mul, 11.25 for Fox, Falco and the
         // Gunner alike: Fox 7 -> 0.6225, Falco 4.6 -> 0.4089), up to scale_max: n2_rapidshot_shoot_speed 6 -> 0.533 a tick, 3 from its 6th. No Mii recording: the rate is the rule's
         const f32 sm = ult_vl(w, e, "param_rapidshot_bullet", "scale_mul"), mx = ult_vl(w, e, "param_rapidshot_bullet", "scale_max");
@@ -3321,6 +3503,31 @@ static f32 art_stretch(const UvInst *in, const World *w, int *axis)
         return ult_vfx_thunder_stretch(in->orgy, e->posture.pos.y);
     }
     return 1.0F;
+}
+
+// ULT-LINKBOMB (claim ult.link.bomb-hold-fx): the game draws the held bomb linked to Link's HaveL, so the effects that follow its top joint (LINK_BOMB_SUMMON,
+// LINK_BOMB_AURA) ride the hand, not the item's own place (the trace's item place runs its pull-out animation away from the hand: (0.96, 0, 1.18) in HaveL's frame
+// at its first records, (2.2, 0.35, 0.56) by record 35). The game's set matrices of pt_link_bomb_look 356 .. 368 (fxdrawdiff --detail): the origin, the
+// request's 0.5 up included, is HaveL x (2.41, 0.404, 0) to 0.008 units on all 13 ticks, and the axes are HaveL's turned half about y, (-x, y, -z). Ours stood
+// on the sim's place, 1.6 .. 1.8 units nearer the camera and up to 0.9 off in x / y, its axes the weapon frame. Link's alone (Toon Link's and Young Link's
+// sparks follow their fuse joint; no draw log of theirs). SM_ULTFX_BOMBPLACE=1: the sim's place, as before.
+static bool held_bomb_frame(const World *w, const Entity *e, f32 ax[3][3], f32 org[3])
+{
+    static int off = -1;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_BOMBPLACE") != NULL;
+    if (off || e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || e->art.kind != ULT_WK_LINK_BOMB || ult_cart(e)->status != ULT_WS_BOMB_HOLD) return false;
+    const Entity *oe = world_entity((World *)w, e->art.spawner);
+    if (!oe || oe->kind != SM_KIND_FIGHTER || oe->game != SM_GAME_ULTIMATE) return false;
+    const UltChar *oc = ult_char(w, oe);
+    const s16 b = oc ? (s16)ult_bone_find(oc, ult_h40("havel")) : (s16)-1;
+    Mat43 hm;
+    if (b < 0 || !bone_matrix(w, (s32)(oe - w->entities), b, &hm)) return false;
+    static const f32 top[3] = { 2.41F, -0.096F, 0.0F };   // (the top joint's place in HaveL's frame: the fit's origin less the request's 0.5 along y)
+    for (int c = 0; c < 3; c++) {
+        org[c] = hm.m[3][c] + top[0] * hm.m[0][c] + top[1] * hm.m[1][c] + top[2] * hm.m[2][c];
+        ax[0][c] = -hm.m[0][c], ax[1][c] = hm.m[1][c], ax[2][c] = -hm.m[2][c];
+    }
+    return true;
 }
 
 static bool inst_place(const UvInst *in, const World *w, Vec3 *p)
@@ -3337,7 +3544,7 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
     }
     // (once the shot is let go (status 1) the ball is the article's own place: the flight; it flies out of the hand)
     const bool flying = in->art && in->hold >= 0 && in->ent >= 0 && in->ent < w->nentities && w->entities[in->ent].kind == SM_KIND_ARTICLE &&
-                        w->entities[in->ent].game == SM_GAME_ULTIMATE && ult_cart(&w->entities[in->ent])->status != 0 && w->entities[in->ent].art.kind != ULT_WK_MARIO_PUMP && !getenv("SM_ULTFX_NOFLY");
+                        w->entities[in->ent].game == SM_GAME_ULTIMATE && ult_cart(&w->entities[in->ent])->status != 0 && w->entities[in->ent].art.kind != ULT_WK_MARIO_PUMP && !SM_ENV_ONCE("SM_ULTFX_NOFLY");
     if (flying) {
         const Entity *e = &w->entities[in->ent];
         if (ult_cart(e)->ended) return false;
@@ -3360,11 +3567,18 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
         if (in->ent >= w->nentities) return false;
         const Entity *e = &w->entities[in->ent];
         if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || ult_cart(e)->ended) return false;
+        f32 hb[3][3], ho[3];
+        if (held_bomb_frame(w, e, hb, ho)) {   // (Link's bomb in the hand: the hand's top place and the set frame, the request's offset in it)
+            f32 q[3];
+            for (int c = 0; c < 3; c++) q[c] = ho[c] + in->off.x * hb[0][c] + in->off.y * hb[1][c] + in->off.z * hb[2][c];
+            *p = (Vec3){ q[0], q[1], q[2] };
+            return true;
+        }
         *p = (Vec3){ e->posture.pos.x + in->off.x * (f32)in->fx, e->posture.pos.y + in->off.y, e->posture.pos.z + in->off.z };
         // R10-U-INKLING2 (claim ult.r10.roller-fx-place): the Roller's own place is its stale spawn place in START and wanders in the walk (ult.inkling.roller-pose), and
         // its model is drawn on her (models.c ult_roller_on_rider); its effects (INKLING_ROLLER_SPLASH_*, on its Neck joint) take the joint where the sim poses it on
         // her, as its hitboxes. Before this the run's ink splash stood in the air where the move began. SM_ULTFX_ROLLERPOS=1: the weapon's place.
-        if (e->art.kind == ULT_WK_INKLING_ROLLER && !getenv("SM_ULTFX_ROLLERPOS")) {
+        if (e->art.kind == ULT_WK_INKLING_ROLLER && !SM_ENV_ONCE("SM_ULTFX_ROLLERPOS")) {
             const Entity *oe = world_entity((World *)w, e->art.spawner);
             const f32 o[3] = { in->off.x, in->off.y, in->off.z };   // (the request's offset, in the joint's frame as the boxes' offsets: the splash's 5 along the Neck's y)
             f32 jp[3];
@@ -3373,8 +3587,21 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
                 return true;
             }
         }
+        if (in->ajoint && e->art.kind == ULT_WK_KROOL_BACKPACK && !SM_ENV_ONCE("SM_ULTFX_PACKOFS")) {
+            // PT1231b ULT-PAUSEFX (the playtest of 2026-12-31, kingkrool 2: "some smoke in up special that's misplaced"; claim ult.krool.pack-smoke): the
+            // Propellerpack's effects (KROOL_BUCKPACK's exhaust on its "backpack" joint at (-12, -1.5, -6), KROOL_PROPELLER's blur on "propeller") take their
+            // offset in the joint's frame (art_joint_off), as the game's requests do. Before, the offset was in the world's axes (the -12 along his facing)
+            // and the propeller had no sampled joint (its blur stood at his feet, 26 under the game's): the exhaust puffed out a pack's width behind him at
+            // arm height. SM_ULTFX_PACKOFS=1: as before.
+            const f32 o[3] = { in->off.x, in->off.y, in->off.z };
+            Vec3 q = e->posture.pos;
+            if (art_joint_off(w, e, in->ajoint, o, &q)) {
+                *p = q;
+                return true;
+            }
+        }
         if (in->ajoint) art_joint(w, e, in->ajoint, p);
-        if ((e->art.kind == ULT_WK_PIKACHU_KAMINARI || e->art.kind == ULT_WK_PICHU_KAMINARI) && in->ajoint == 0x0300fc33b1ull && !getenv("SM_ULTFX_NOTHUNDEREND")) {
+        if ((e->art.kind == ULT_WK_PIKACHU_KAMINARI || e->art.kind == ULT_WK_PICHU_KAMINARI) && in->ajoint == 0x0300fc33b1ull && !SM_ENV_ONCE("SM_ULTFX_NOTHUNDEREND")) {
             // PB-U-PTCL2 (claim ult.vfx.thunder-end-joint): Thunder's bolt asks its effect on its model's "end" joint (the game's request log), which stays at
             // the cloud while the bolt leaves it: the game's set matrix is 8 over the place the bolt was made at for the bolt's first 8 ticks (109.01, the bolt
             // made at 101.01 and falling 4 a tick), then 40 over the bolt. The joint's clip is not read (the bolt's motion has no animation file here): the
@@ -3386,12 +3613,12 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
             int sa;
             p->x -= (e->posture.facing < 0 ? -1.0F : 1.0F) * 2.0F * art_stretch(in, w, &sa);
         }
-        if (e->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET && in->follow && !getenv("SM_ULTFX_NOMIISTRETCH")) {   // (the Gunner's: as Fox's, twice its z scale back along its flight)
+        if (e->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOMIISTRETCH")) {   // (the Gunner's: as Fox's, twice its z scale back along its flight)
             int sa;
             const f32 k = art_stretch(in, w, &sa), vx = ult_cart(e)->speed[0], vy = ult_cart(e)->speed[1], l = sqrtf(vx * vx + vy * vy);
             if (l > 1e-4F) p->x -= 2.0F * k * vx / l, p->y -= 2.0F * k * vy / l;
         }
-        if (e->art.kind == ULT_WK_FALCO_BLASTER_BULLET && in->follow && !getenv("SM_ULTFX_NOFALCOSTRETCH")) {   // (Falco's: 3.5 x its z scale)
+        if (e->art.kind == ULT_WK_FALCO_BLASTER_BULLET && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOFALCOSTRETCH")) {   // (Falco's: 3.5 x its z scale)
             f32 back;
             const f32 sk = ult_vfx_bolt_stretch_falco(in->age, &back);
             p->x -= (e->posture.facing < 0 ? -1.0F : 1.0F) * back * sk;
@@ -3416,7 +3643,7 @@ static bool inst_place0(const UvInst *in, const World *w, Vec3 *p)
     // SYS_RUN_SMOKE asked at (3, 0, -3) in Mario's down tilt, facing left, is at z -3)
     // (the fighter's facing now: the instance's own copy is set after a placed-once request has been placed)
     const bool fleft = w && in->ent >= 0 && in->ent < w->nentities && w->entities[in->ent].posture.facing < 0;   // (the puppet faces right)
-    if (swp) o = (Vec3){ (!getenv("SM_ULTFX_MIRRORFRAME") && fleft ? 1.0F : -1.0F) * o.z, o.y, o.x };
+    if (swp) o = (Vec3){ (!SM_ENV_ONCE("SM_ULTFX_MIRRORFRAME") && fleft ? 1.0F : -1.0F) * o.z, o.y, o.x };
     *p = mat43_apply(&m, o);
     return true;
 }
@@ -3439,16 +3666,53 @@ static bool inst_axes0(const UvInst *in, const World *w, f32 ax[3][3])
     if (in->art) {
         const f32 fx = in->fx < 0 ? -1.0F : 1.0F;
         ax[0][0] = fx, ax[2][2] = fx;
+        {   // (Link's bomb in the hand: the hand's turned frame, claim ult.link.bomb-hold-fx)
+            f32 hx[3][3], ho[3];
+            const Entity *he = in->ent < w->nentities ? &w->entities[in->ent] : NULL;
+            if (he && held_bomb_frame(w, he, hx, ho)) {
+                memcpy(ax, hx, sizeof hx);
+                ult_vfx_axes_turn(in->rot, ax);
+                return true;
+            }
+        }
         // PB-U-PTCL2 (claim ult.vfx.weapon-frame): a weapon's request has the frame a fighter's "top" request has, the facing's turn: z along the facing, x
         // across. The game's set matrices: SYS_DOWN_SMOKE asked by Thunder Jolt flying left (0, 0, 1) (0, 1, 0) (-1, 0, 0), its smoke leaving along the
         // flight's line; FOX_BLASTER_BULLET's z along the flight. SM_ULTFX_ARTAX=0: x along the facing, as before.
         const Entity *ae = in->ent < w->nentities ? &w->entities[in->ent] : NULL;
         // (Palutena's Autoreticle keeps the world's axes: its PALUTENA_TARGET ring faces the camera on the target in the game's frames, sp_palutena_ground 348 .. 352;
         //  in the weapon's frame it stood edge on, a thin upright line, and its arrows ran up and down the screen: PT1228 Palutena note; claim ult.vfx.reticle-axes)
-        const bool world_ax = ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_PAL_RETICLE && !getenv("SM_ULTFX_RETICLE_TURNED");
+        const bool world_ax = ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_PAL_RETICLE && !SM_ENV_ONCE("SM_ULTFX_RETICLE_TURNED");
         if (envf("SM_ULTFX_ARTAX", 1.0F) != 0.0F && !world_ax) ult_vfx_weapon_frame(fx, ax);
-        if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && !getenv("SM_ULTFX_NOMIIPITCH") &&
-            (ae->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET || (ae->art.kind == ULT_WK_MIIGUNNER_FLAMEPILLAR && ult_cart(ae)->status == 1))) {
+        // ULT-INKLING (claim ult.vfx.squid-joint-axes): an effect the squid asks on a joint of its own model takes that joint's frame, as a fighter's joint request does.
+        // The Super Jump's INKLING_SUPERJUMP_JET / LINE (EFFECT_FOLLOW on "head", rot z -90) stand along the squid's body in the game's frames, a column of white
+        // streaks up from her as she launches (sp_inkling_superjump_fx 336 .. 344); in the weapon's facing frame they lay across the screen, white lines to one side
+        // of her all the way up and down (the playtest of 2026-12-31, inkling-fox 2). SM_ULTFX_SQUIDAX_FACING=1: the facing's frame, as before.
+        if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_INKLING_SQUID && in->ajoint && !SM_ENV_ONCE("SM_ULTFX_SQUIDAX_FACING"))
+            (void)art_joint_axes(w, ae, in->ajoint, fx, ax);
+        // ULT-BAYO (claim ult.bayonetta.wickedweave-rot-turn): the Wicked Weave limbs' followers turn with the joint they follow (Rot, Arm2), its rotation rows in the limb's
+        // clip, mapped to the world as its place is (art_joint: model z along the facing, y up, x to -z). Bayonetta's forward smash ring (BAYONETTA_WICKEDWEAVE_CIRCLE on
+        // Rot, turned (0, 0, -90)) faces the camera as the fist starts and turns edge on, its normal along the punch, as the fist goes through it, and the streaks
+        // (_LINE) run along the punch: the game's frames of sp_bayonetta_smash 339 .. 371. In the weapon's frame alone the ring stayed face on and the streaks stood
+        // upright (playtest 2026-12-31 bayonetta-fox notes at 8492 and 11932). SM_ULTFX_NOWWROT=1: as before.
+        if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && (ae->art.kind == ULT_WK_BAYO_WWARM || ae->art.kind == ULT_WK_BAYO_WWLEG) && in->follow &&
+            in->ajoint && !SM_ENV_ONCE("SM_ULTFX_NOWWROT")) {
+            const char *module, *agent;
+            f32 t[12];
+            const UltChar *ac = ult_char(w, ae);
+            if (ult_article_agent((World *)w, ae, &module, &agent) && ac) {
+                const size_t ml = strlen(module);
+                if (!strncmp(agent, module, ml) && agent[ml] == '_' && ult_wpath_get(ac, ult_hash40(agent + ml + 1), in->ajoint, art_motion(ae), ult_cart(ae)->frame, t))
+                    for (int r = 0; r < 3; r++) {
+                        const f32 v[3] = { t[3 + r], t[6 + r], t[9 + r] };   // (the joint's axis r: column r of the rows)
+                        ax[r][0] = fx * v[2], ax[r][1] = v[1], ax[r][2] = -fx * v[0];
+                    }
+            }
+        }
+        if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && !SM_ENV_ONCE("SM_ULTFX_NOMIIPITCH") &&
+            (ae->art.kind == ULT_WK_MIIGUNNER_RAPIDSHOT_BULLET || (ae->art.kind == ULT_WK_MIIGUNNER_FLAMEPILLAR && ult_cart(ae)->status == 1) ||
+             ae->art.kind == ULT_WK_ROCKMAN_HARDKNUCKLE)) {
+            // (PT1231b, claim ult.rockman.hardknuckle-turn: the Hard Knuckle's ROCKMAN_HARDKNUCKLE streaks run up along its fall, as the game's sp_rockman_r6_dair 410;
+            //  they lay across it, the playtest of 2026-12-31 megaman-fox note 2)
             // R7-U-MIIARTS2 (claim ult.vfx.mii-weapon-pitch): the Gunner's bolt (Laser Blaze and the back / up throws' shots) and Flame Pillar's shot turn their effects with
             // their flight: the weapon's frame turned about the camera axis from the facing to the speed (the throws' bolt along its 34 / 90 degrees, the fireball 15 / 43
             // down). Unturned they lay along the facing. No Mii recording: the turn is the flight's, as the bolts of Fox and Falco lie along theirs
@@ -3482,7 +3746,7 @@ static bool inst_axes0(const UvInst *in, const World *w, f32 ax[3][3])
             // PB-U-PTCL3 (claim ult.vfx.wolf-bolt): Wolf's bolt has the same half turn and no stretch (its set matrix flying left: (0, 0, 1) (0, -1, 0) (1, 0, 0),
             // scale 1): its lightning model trails back along the flight and its emitters' own offsets (0x770) lead the bolt by 4 units (the set matrix of impact1_1 at
             // 10.0 / 7.4 / 4.8 where the bolt's traced place is 14.0 / 11.4 / 8.8); unturned the model ran ahead and the offsets behind. SM_ULTFX_NOWOLFBOLT=1: as before.
-            if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_WOLF_BLASTER_BULLET && in->follow && !getenv("SM_ULTFX_NOWOLFBOLT"))
+            if (ae && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_WOLF_BLASTER_BULLET && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOWOLFBOLT"))
                 for (int a = 0; a < 3; a++) ax[1][a] = -ax[1][a], ax[2][a] = -ax[2][a];
         }
         return true;
@@ -3521,12 +3785,12 @@ static bool inst_axes0(const UvInst *in, const World *w, f32 ax[3][3])
     ult_vfx_axes_turn(in->rot, ax);   // (round 31b: the request's own rotation, claim ult.vfx.request-rotation)
     // PB-U-FXFIX (claim ult.vfx.flip-proper): the game's EF_FLIP_YZ frame is a rotation, not a mirror: the x-mirrored frame with its y turned over as well
     // (Mario's up smash arc, asked facing left at (-30, -100, -80), and his forward smash's attack line: the set matrices of the game's draws).
-    if (mirr && in->mir == 1 && !getenv("SM_ULTFX_OLDFLIP"))
+    if (mirr && in->mir == 1 && !SM_ENV_ONCE("SM_ULTFX_OLDFLIP"))
         for (int a = 0; a < 3; a++) ax[1][a] = -ax[1][a];
     // PT-U-MISC1 (claim ult.vfx.flip-zx): EF_FLIP_ZX by the same rule, the y-mirrored frame with its y turned over: the joint's own frame. Peach's up smash
     // ribbon (PEACH_SMASH_RIBBON_L, EFFECT_FOLLOW_FLIP ... EF_FLIP_ZX) spirals up round her facing left in the game's frames; mirrored, it was drawn under the
     // floor (fxs_peach_usmash_flip 356 .. 364). SM_ULTFX_OLDFLIP=1: the mirror.
-    if (mirr && in->mir == 2 && !getenv("SM_ULTFX_OLDFLIP"))
+    if (mirr && in->mir == 2 && !SM_ENV_ONCE("SM_ULTFX_OLDFLIP"))
         for (int a = 0; a < 3; a++) ax[1][a] = -ax[1][a];
     return true;
 }
@@ -3699,7 +3963,7 @@ static void col_now(const struct UvCol *cl, u32 t, f32 out[4])
 static bool uv_overlay(void *self, const World *w, s32 ent, VfxOverlay *out)
 {
     UltVfx *u = self;
-    if (!w || ent < 0 || ent >= 32 || ent >= w->nentities || getenv("SM_ULTFX_NOFLASH")) return false;
+    if (!w || ent < 0 || ent >= 32 || ent >= w->nentities || SM_ENV_ONCE("SM_ULTFX_NOFLASH")) return false;
     const Entity *e = &w->entities[ent];
     if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE) return false;
     bool any = false;
@@ -3710,7 +3974,7 @@ static bool uv_overlay(void *self, const World *w, s32 ent, VfxOverlay *out)
     // SM_ULTFX_FLASHENC=1: the old encoded mix and lit add (x 0.5). SM_ULTFX_BURNK: the burn add's scale (fitted on sp_pikachu_ground 401 .. 419).
     static int linear = -1;
     static f32 burn_k = -1.0F;
-    if (linear < 0) linear = getenv("SM_ULTFX_FLASHENC") == NULL;
+    if (linear < 0) linear = SM_ENV_ONCE("SM_ULTFX_FLASHENC") == NULL;
     static f32 burn_p = -1.0F;
     static f32 flash_s = -1.0F;
     if (burn_k < 0.0F) burn_k = linear ? envf("SM_ULTFX_BURNK", 0.75F) : 0.5F, burn_p = envf("SM_ULTFX_BURNP", 3.0F), flash_s = envf("SM_ULTFX_FLASHS", 0.6F);
@@ -3729,7 +3993,7 @@ static bool uv_overlay(void *self, const World *w, s32 ent, VfxOverlay *out)
             // (2026-12-28 playtest, palutena 1, ken 1). SM_ULTFX_NOCOLDEPTH=1: flash_s always, as before.
             struct UvColDepth *cd = &u->coldepth[ent];
             if (cd->off && ult_cext(e)->status != cd->status) cd->off = 0;
-            const bool full = cd->off && !getenv("SM_ULTFX_NOCOLDEPTH");
+            const bool full = cd->off && !SM_ENV_ONCE("SM_ULTFX_NOCOLDEPTH");
             out->col[3] = (c[3] > 1.0F ? 1.0F : c[3]) * (linear && !full ? flash_s : 1.0F);
         } else {
             for (int q = 0; q < 3; q++) out->add[q] = (c[q] > 0.0F ? c[q] : 0.0F) * (c[3] > 1.0F ? 1.0F : c[3]) * burn_k;
@@ -3843,7 +4107,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         return;
     }
     // (PB-W-UFX-ENDS, claim ult.vfx.no-landing-effect: a LANDING_EFFECT of a status whose code disabled them, LANDING_DAMAGE_LIGHT's. SM_ULTFX_LANDALWAYS=1: kept)
-    if ((flags & UF_LAND) && !art && w && ent < w->nentities && u->noland[ent].on && ult_cext(&w->entities[ent])->status == u->noland[ent].status && !getenv("SM_ULTFX_LANDALWAYS")) return;
+    if ((flags & UF_LAND) && !art && w && ent < w->nentities && u->noland[ent].on && ult_cext(&w->entities[ent])->status == u->noland[ent].status && !SM_ENV_ONCE("SM_ULTFX_LANDALWAYS")) return;
     if (kind == UC_LASTOP) {   // PB-U-FXNAT (claim ult.lua.fx-last-ops): the natives and macros that adjust the request just made, and the post-effect lines
         const u32 sub = ev->args[4];
         const s32 li = ent < 32 ? u->last[ent] : -1;
@@ -3898,7 +4162,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         // of a held smash released on that tick came after the remove and, kept across statuses, the tint stood until the fighter died (Luigi's, Donkey
         // Kong's, Diddy Kong's, Marth's smashes, playtest 2026-12-05). SM_ULTFX_OLDCOMFLASH=1: the old rule.
         const u64 com = (u64)ev->args[7] << 32 | ev->args[6];
-        if (com && !getenv("SM_ULTFX_OLDCOMFLASH")) {
+        if (com && !SM_ENV_ONCE("SM_ULTFX_OLDCOMFLASH")) {
             bool run = false;
             for (u32 k = 0; k < sizeof u->com / sizeof u->com[0] && !run; k++) run = u->com[k].on && u->com[k].ent == ent && u->com[k].id == com;
             if (!run) return;
@@ -3920,16 +4184,19 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         // goes through every effect the module holds, placed or following). Meta Knight's entrance tornado (METAKNIGHT_ENTRY1, an EFFECT at frame 0 killed at frame
         // 33) stood about 45 frames past the kill, over him as he posed; the game's frames have it gone by frame 37 (2026-12-28 playtest, metaknight 1).
         // SM_ULTFX_KILLFOLLOWONLY=1: only the following ones, as before.
-        const bool script_kill = kind == UC_OFF_KIND && (flags & UF_SCRIPT) && !art && !getenv("SM_ULTFX_KILLFOLLOWONLY");
+        const bool script_kill = kind == UC_OFF_KIND && (flags & UF_SCRIPT) && !art && !SM_ENV_ONCE("SM_ULTFX_KILLFOLLOWONLY");
         { const f32 z[3] = { 0, 0, 0 }; life_line(u, ev, kind == UC_OFF_KIND ? "kill_kind" : all ? "detach_all" : "detach", "script", "", eff, 0, z, z, 0.0F); }
         for (u32 i = 0; i < UV_INST; i++) {
             UvInst *in = &u->inst[i];
             if (!in->used || (in->ent != ent && !((in->fxreq || (kind == UC_OFF_KIND && ((flags & UF_PLACED) || script_kill))) && in->req_ent == ent)) || (!all && !fxreq_key_is(in->key, eff))) continue;   // (a status-code request placed once is still its requester's, ult_fxreq.h)
-            if (kind == UC_OFF_KIND && (flags & UF_SOFT) && fbits(ev->args[5]) >= 1.0F && !getenv("SM_ULTFX_NOSOFT")) {   // (a remove with frames: the emitters stop, the particles run out)
+            if (kind == UC_OFF_KIND && (flags & UF_SOFT) && fbits(ev->args[5]) >= 1.0F && !SM_ENV_ONCE("SM_ULTFX_NOSOFT")) {   // (a remove with frames: the emitters stop, the particles run out)
                 const f32 fr = fbits(ev->args[5]);
                 if (!in->stopa) in->stopa = in->age + 1;
                 if (!in->dying) in->dying = (u8)(fr > 200.0F ? 200.0F : fr);
-            } else if (kind == UC_OFF_KIND && (flags & UF_SOFT) && !getenv("SM_ULTFX_NOSOFT")) in->dying = in->dying ? in->dying : (u8)envf("SM_ULTFX_SOFTN", 4.0F);
+            } else if (kind == UC_OFF_KIND && (flags & UF_SOFT) && !SM_ENV_ONCE("SM_ULTFX_NOSOFT")) in->dying = in->dying ? in->dying : (u8)envf("SM_ULTFX_SOFTN", 4.0F);
+            // (PT1231, claim ult.vfx.global-back-ground: the critical hit's background is still drawn at its full colour 6 ticks after its kill at the cut-in's end in the
+            //  game's draws of sp_kirby_w39b_hammer_max (545 .. 551) and gone in its frame of 552: it stands 6 more)
+            else if (kind == UC_OFF_KIND && in->gbg) in->dying = in->dying ? in->dying : 7;
             else if (kind == UC_OFF_KIND) in->used = false;
             else if (in->follow) {
                 Vec3 p;
@@ -3943,7 +4210,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
                 if (all && in->art && !in->stopa) in->stopa = in->age + 1;   // (a weapon's detach_all: its emitters are told to end, claim ult.vfx.fade-out)
                 // (a weapon's detach_kind with frames, EffectModule::detach_kind(kind, 5) in its status end, is the same: Zero Suit Samus's Paralyzer shot stood on
                 //  Fox through his whole paralysis after its hit, Dark Pit's arrow where it stuck; playtest 2026-12-19, 151953_ultimate_zerosuitsamus-fox note 1)
-                const bool kind_frames = !all && in->art && fbits(ev->args[5]) >= 1.0F && !getenv("SM_ULTFX_NOKINDEND");
+                const bool kind_frames = !all && in->art && fbits(ev->args[5]) >= 1.0F && !SM_ENV_ONCE("SM_ULTFX_NOKINDEND");
                 if (kind_frames && !in->stopa) in->stopa = in->age + 1;
                 // (PT-U-UI, claim ult.cloud.limit-gauge-fx: a status code's EffectModule::detach of its looping request ends it as well. Cloud's Limit gauge, detached when the
                 //  gauge fills, is gone in the game's frames after its MAX bar's kill (sp_cloud_limit_gaugefx 1115, 1200); kept, it stood over his head for the rest of the match.)
@@ -3960,7 +4227,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         return;
     }
     if (kind != UC_EFFECT) {
-        if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script cmd kind %u args %.3f %.3f %.3f\n", ev->tick, ent, kind, (double)fbits(ev->args[1]), (double)fbits(ev->args[2]), (double)fbits(ev->args[3]));
+        if (SM_ENV_ONCE("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script cmd kind %u args %.3f %.3f %.3f\n", ev->tick, ent, kind, (double)fbits(ev->args[1]), (double)fbits(ev->args[2]), (double)fbits(ev->args[3]));
         s32 li = u->last[ent];   // (a weapon's own script's too, PB-E6-INK: its spawns set last[] like a fighter's)
         if (li < 0 || !u->inst[li].used) return;
         UvInst *in = &u->inst[li];
@@ -3994,10 +4261,10 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
             ult_audit_note(UA_EFFECT, UA_UNRESOLVED, af, actx, "", eff, aud_site(flags));
         }
         { const f32 z[3] = { 0, 0, 0 }; life_line(u, ev, "start", "script", "", eff, (u64)(ev->args[4] & 0xFF) << 32 | ev->args[3], z, z, 0.0F); }
-        if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d effect 0x%llx not found (package %d)\n", ev->tick, ent, (unsigned long long)eff, own);
+        if (SM_ENV_ONCE("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d effect 0x%llx not found (package %d)\n", ev->tick, ent, (unsigned long long)eff, own);
         return;
     }
-    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s 0x%llx (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, (unsigned long long)eff, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
+    if (SM_ENV_ONCE("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u ent %d script effect %s 0x%llx (pkg %d) flags %u off %.2f %.2f %.2f rot %.3f %.3f %.3f size %.2f\n", ev->tick, ent, u->pkg[pk].eff->h[h].name, (unsigned long long)eff, pk, flags, (double)fbits(ev->args[5]), (double)fbits(ev->args[6]), (double)fbits(ev->args[7]), (double)fbits(ev->args[8]), (double)fbits(ev->args[9]), (double)fbits(ev->args[10]), (double)fbits(ev->args[11]));
     u64 bh = (u64)(ev->args[4] & 0xFF) << 32 | ev->args[3];
     {
         const f32 po[3] = { fbits(ev->args[5]), fbits(ev->args[6]), fbits(ev->args[7]) }, ro[3] = { fbits(ev->args[8]), fbits(ev->args[9]), fbits(ev->args[10]) };
@@ -4008,10 +4275,10 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     }
     if ((flags & UF_FXREQ) && fxreq_dup(u, ent, (u32)eff, ~0u)) return;   // (the adapter already plays it for this entity: status_fx's hand-made copy of the same status code)
     const bool hand = ev->seq >= UVFX_SEQ0 && !(flags & (UF_SCRIPT | UF_FXREQ)), script = (flags & UF_SCRIPT) != 0;
-    if (!getenv("SM_ULTFX_HANDDUP") && script_hand_dup(u, ent, (u32)eff, hand, script)) return;
+    if (!SM_ENV_ONCE("SM_ULTFX_HANDDUP") && script_hand_dup(u, ent, (u32)eff, hand, script)) return;
     // Banjo's Golden Feathers (claim ult.buddy.feather-mask): the request at each Wonderwing replaces the one of GO or of the last Wonderwing; both kept, the
     // old row stood between the new one's feathers at another size (sp_buddy_feathers 342: six feathers where the game shows four). SM_ULTFX_FEATHERS_KEEP=1: both
-    if (!strcmp(u->pkg[pk].eff->h[h].name, "BUDDY_SPECIAL_S_COUNT") && !getenv("SM_ULTFX_FEATHERS_KEEP"))
+    if (!strcmp(u->pkg[pk].eff->h[h].name, "BUDDY_SPECIAL_S_COUNT") && !SM_ENV_ONCE("SM_ULTFX_FEATHERS_KEEP"))
         for (u32 i = 0; i < UV_INST; i++)
             if (u->inst[i].used && u->inst[i].ent == ent && u->inst[i].pkg == pk && u->inst[i].handle == h) u->inst[i].used = false;
     UvInst *in = inst_start(u, pk, h);
@@ -4030,7 +4297,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     if (in->bone < 0 && bh == UB_HIP) in->bone = owner_bone(w, ent, c, 0x035dbfe258ull);   // claim ult.vfx.hip-joint: the badge's joint (13 characters, 0x0de223373b) is not in our skeletons: the "hip" bone stands in (the badge was at the feet)
     if (in->bone < 0 && bh == 0x048ee4e595ull) in->bone = owner_bone(w, ent, c, (u64)envf("SM_ULTFX_EMITJ", 0) ? 0x0de223373bull : 0x035dbfe258ull);   // the fighters carry no "emit" joint: the body centre stands in (claim ult.vfx.emit-joint)
     s32 vnode = -1;
-    for (u32 k = 0; in->bone < 0 && bh != 0 && c && k < c->nvnode && !getenv("SM_ULTFX_NOVNODE"); k++)
+    for (u32 k = 0; in->bone < 0 && bh != 0 && c && k < c->nvnode && !SM_ENV_ONCE("SM_ULTFX_NOVNODE"); k++)
         if (c->vnode_h[k] == bh && (in->bone = owner_bone(w, ent, c, c->vnode_par[k])) >= 0) vnode = (s32)k;
     if (in->bone < 0 && bh != 0) in->bone = ULT_BONE_TOP;
     in->artj = 0;
@@ -4040,30 +4307,31 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     in->vnode = vnode >= 0;
     if (vnode >= 0) vnode_compose(c, vnode, &in->off, in->rot);   // (a virtual node: the request in its parent joint's frame)
     f32 sz = fbits(ev->args[11]);
-    in->neg = sz < 0.0F && !getenv("SM_ULTFX_NONEGSIZE");
+    in->neg = sz < 0.0F && !SM_ENV_ONCE("SM_ULTFX_NONEGSIZE");
     if (in->neg) sz = -sz;
     in->scale = u->unit * (sz > 0.0F ? sz : 1.0F);
     // PB-U-PTCLALL (claim ult.vfx.fighter-scale): a fighter's request is scaled by its fighter_param `scale`: the size words of the game's set matrix are 0.96 for Pikachu's
     // PIKACHU_ROCKET_HOLD2 and 1.08 for FOX_ILLUSION_START, both asked at size 1 (Mario's scale is 1: PB-U-FXFIX's traces show the script's size alone)
     // (the puppet: its body is drawn at the model's own size, so its effects are too)
-    if (!art && !pup && w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE && !getenv("SM_ULTFX_NOFSCALE")) {
+    if (!art && !pup && w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE && !SM_ENV_ONCE("SM_ULTFX_NOFSCALE")) {
         const f32 fsc = ult_fp(w, &w->entities[ent], "scale");
         if (fsc > 0.0F) in->scale *= fsc;
     }
-    in->koz = !art && !pup && !strcmp(u->pkg[pk].eff->h[h].name, "SYS_DEAD") && !getenv("SM_ULTFX_NOKO") ? ko_rot_z(w, ent) : 0.0F;   // (claim ult.vfx.ko-streaks, round 32c)
+    in->koz = !art && !pup && !strcmp(u->pkg[pk].eff->h[h].name, "SYS_DEAD") && !SM_ENV_ONCE("SM_ULTFX_NOKO") ? ko_rot_z(w, ent) : 0.0F;   // (claim ult.vfx.ko-streaks, round 32c)
+    if (bh == UB_GBG && !SM_ENV_ONCE("SM_ULTFX_NOGBG")) in->gbg = 1, in->gbg_size = sz > 0.0F ? sz : 1.0F, in->bone = ULT_BONE_TOP;   // (PT1231: placed by the camera, gbg_place)
     in->follow = (flags & UF_FOLLOW) != 0;
     in->posonly = (flags & UF_POSONLY) != 0;
     // PB-U-LAUNCHFX (claim ult.vfx.flyroll-aura-turn): a status-code request with joint 0 (the tumble's SYS_FLYROLL_SMOKE / _AURA) has the world's axes: the code turns the
     // aura by (0, 90, atan2(speed y, speed x)) every frame, which lays its z along the flight in the screen's plane only in the world's frame (in "top"'s, x being the
     // depth, it turned the streaks toward the camera and the rings face on). SM_ULTFX_NOWAX=1: "top"'s axes, as before.
-    in->wax = (flags & UF_FXREQ) && (flags & UF_FOLLOW) && !(flags & UF_WORLD) && bh == 0 && !art && !pup && !getenv("SM_ULTFX_NOWAX");
+    in->wax = (flags & UF_FXREQ) && (flags & UF_FOLLOW) && !(flags & UF_WORLD) && bh == 0 && !art && !pup && !SM_ENV_ONCE("SM_ULTFX_NOWAX");
     // R4-U-FXB (claim ult.vfx.screen-axes-handle): a handle with flag 0x20 is drawn in the world's axes wherever it is placed: the 21 such handles of the fighters read
     // are over-the-head signs and screen-plane rings (Banjo's BUDDY_SPECIAL_S_COUNT, five feathers in its mesh's x-y plane, face the camera in sp_buddy_feathers 322;
     // Pac-Man's PACMAN_FRUIT_CHANGE ring of eight dots round the fruit in sp_pacman_fruit_a 345; Shulk's MONADARTS_CENTER), where "top"'s frame (x the depth) stood
     // them edge-on. SM_ULTFX_NOSCREENAX=1: the joint's axes as before.
     {
         static int s_nosax = -1;
-        if (s_nosax < 0) s_nosax = getenv("SM_ULTFX_NOSCREENAX") != NULL;
+        if (s_nosax < 0) s_nosax = SM_ENV_ONCE("SM_ULTFX_NOSCREENAX") != NULL;
         if (!s_nosax && !art && !pup && !(flags & UF_WORLD) && (u->pkg[pk].eff->h[h].flags & 0x20u)) in->wax = 2;
     }
     in->foot = (flags & UF_FOOT) != 0;
@@ -4073,7 +4341,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     // (start 3) at 26 and light1 (start 4) at 27, each a tick after ours; Greninja's own SYS_MBALL (req_on_joint) bursts a tick after ours in the frames of
     // gfx_entry_gekkouga_pacman the same way. Only before GO for now: some in-play script requests lag the same way (Falco's muzzle, held by hand in
     // ult_vfx_blaster.inc), but widening it moves every fighter's script effects a tick (see the claim's notes). SM_ULTFX_ENTRYNOW=1: drawn on the request's tick.
-    in->hold1 = w && w->go_tick && w->tick < w->go_tick && age == 0 && !getenv("SM_ULTFX_ENTRYNOW");
+    in->hold1 = w && w->go_tick && w->tick < w->go_tick && age == 0 && !SM_ENV_ONCE("SM_ULTFX_ENTRYNOW");
     in->tfr = (flags & UF_JFR) ? 2 : (flags & UF_XFR) ? 1 : 0;
     // the request's random ranges (a placed EFFECT's, an EFFECT_FOLLOW_RND's): each offset and angle within +- half its range, drawn from the instance's seed (claims
     // ult.vfx.effect-frame-flag, ult.vfx.follow-rnd-range: the half width read off the game's FOLLOW_RND requests, which carry the drawn values)
@@ -4088,7 +4356,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     // PB-U-FXFIX (claim ult.vfx.common-effect-colour): the common attack streaks take the fighter's own colour, fighter_param common_effect_0_r / _g / _b
     // (Mario 3, 0.7, 0.2: the game's set colour of SYS_ATTACK_LINE and SYS_ATTACK_ARC in every traced draw of his jab, forward tilt and forward smash). Linear.
     in->cec = 0;
-    if (!art && !pup && w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE && !getenv("SM_ULTFX_NOCEC")) {
+    if (!art && !pup && w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE && !SM_ENV_ONCE("SM_ULTFX_NOCEC")) {
         const char *hn = u->pkg[pk].eff->h[h].name;
         if (!strncmp(hn, "SYS_ATTACK_LINE", 15) || !strncmp(hn, "SYS_ATTACK_ARC", 14)) {
             const f32 cr = ult_fp(w, &w->entities[ent], "common_effect_0_r"), cg = ult_fp(w, &w->entities[ent], "common_effect_0_g"), cb = ult_fp(w, &w->entities[ent], "common_effect_0_b");
@@ -4104,6 +4372,15 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     if (!art && in->scr && !in->keep && (pup || (w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE)) && in->set >= 0 && up_scope(&u->pkg[in->pkg], in) && up_set_endless(u->pkg[in->pkg].eff, in->set)) {
         in->endless = 1, in->sent = (s16)ent, in->sst = pup ? s_pup->status : ult_cext(&w->entities[ent])->status;
         in->tail = (u16)up_set_tail(u->pkg[in->pkg].eff, in->set), in->end = 1u << 30;
+    } else if (!art && in->scr && !in->keep && !(ev->args[19] & 1u) && (pup || (w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE)) && in->set >= 0 && up_scope(&u->pkg[in->pkg], in) &&
+               !SM_ENV_ONCE("SM_ULTFX_ONESHOTRUN")) {
+        // PT1231b ULT-RIDLEY (claim ult.vfx.status-stop-oneshot): the kill_all 0x4000 at each status change stops a one-shot emitter that is still emitting as it
+        // stops an endless one; its live particles run out. The *_NO_STOP macros' requests are spared (Ridley's RIDLEY_CHARGE, EFFECT_FOLLOW_NO_STOP in
+        // SPECIAL_HI_CHARGE_START, a tick before CHARGE_HI: its lines are drawn on through sp_ridley_uptoward 404 .. 408 in the game's frames). Ridley's down air (RIDLEY_AIR_LW line2_f / _Copy1: 60 frames of emission, life 7; line1_b_Copy1: 20,
+        // life 13) is last drawn 2 ticks after the landing in the game's draws (sp_ridley_m_air_d 469, the landing at 467; ours now 470); ours emitted on for its 60 frames,
+        // a curtain of purple lines standing over the landing for half a second (the 2026-12-31 playtest, ridley-fox 4). SM_ULTFX_ONESHOTRUN=1: as before.
+        in->sstop = 1, in->sent = (s16)ent, in->sst = pup ? s_pup->status : ult_cext(&w->entities[ent])->status;
+        in->tail = (u16)up_set_tail(u->pkg[in->pkg].eff, in->set);
     }
     // PT1230 (claim ult.vfx.bury-soil-stands): a status-code request (not a script's) whose set has an emitter of particles that never die (0x8A8) stands until it is
     // killed: the bury's SYS_MERIKOMI is soil1 (the mound's model, 12 frames) and soil1_long (the same mound, from frame 12, never dying), and the game keeps that mound
@@ -4112,8 +4389,14 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
     // own kill the engine doesn't run yet, and stood for good (fuzz master_clank_air).
     // SM_ULTFX_NOIMMORTALREQ=1: ended by the lives, as before.
     if (!art && !pup && in->fxreq && !in->scr && !in->endless && in->set >= 0 && set_immortal(u->pkg[in->pkg].eff, in->set) && w->entities[ent].kind == SM_KIND_FIGHTER &&
-        w->entities[ent].game == SM_GAME_ULTIMATE && (ult_cext(&w->entities[ent])->status == 200 || ult_cext(&w->entities[ent])->status == 201) && !getenv("SM_ULTFX_NOIMMORTALREQ"))
+        w->entities[ent].game == SM_GAME_ULTIMATE && (ult_cext(&w->entities[ent])->status == 200 || ult_cext(&w->entities[ent])->status == 201) && !SM_ENV_ONCE("SM_ULTFX_NOIMMORTALREQ"))
         in->end = 1u << 30, in->immortal = 1;
+    // PT1231b ULT-CORRIN (claim ult.kamui.sword-aura): Corrin's sword aura, asked by his frame code (ult_ft_fxnat.c), stands until that code kills it by kind (its emitters
+    // are endless): the game's effect log has one request at the spawn and no other until the up smash's OFF 448 ticks later, the aura on the blade's tip on every
+    // frame between. Ended by the lives here it went within 15 frames. Bound to its fighter: gone with a KO. SM_ULTFX_KAMUI_AURALIFE=1: as before
+    if (!art && !pup && in->fxreq && in->set >= 0 && w->entities[ent].kind == SM_KIND_FIGHTER && w->entities[ent].game == SM_GAME_ULTIMATE &&
+        !strcmp(u->pkg[pk].eff->h[h].name, "KAMUI_SWORD_AURA") && !SM_ENV_ONCE("SM_ULTFX_KAMUI_AURALIFE"))
+        in->end = 1u << 30, in->immortal = 1, in->endless = 0, in->sent = -1;
     in->mir = art ? 0 : (u8)((ev->args[0] >> 24) & 3u);
     in->age = age > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : age;
     if (flags & UF_WORLD) {
@@ -4137,7 +4420,7 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         const Entity *ae = &w->entities[ent];
         if (ae->kind == SM_KIND_ARTICLE) in->fx = ae->posture.facing < 0 ? -1 : 1, in->orgx = ae->posture.pos.x, in->orgy = ae->posture.pos.y;
         in->hold = -1;
-        if (ae->kind == SM_KIND_ARTICLE && (ae->art.kind == ULT_WK_SAMUS_CSHOT || ae->art.kind == ULT_WK_SAMUSD_CSHOT || ae->art.kind == ULT_WK_MIIGUNNER_GUNNERCHARGE) && bh == UB_SAMUS_GUN && in->follow && !getenv("SM_ULTFX_NOHOLD")) {
+        if (ae->kind == SM_KIND_ARTICLE && (ae->art.kind == ULT_WK_SAMUS_CSHOT || ae->art.kind == ULT_WK_SAMUSD_CSHOT || ae->art.kind == ULT_WK_MIIGUNNER_GUNNERCHARGE) && bh == UB_SAMUS_GUN && in->follow && !SM_ENV_ONCE("SM_ULTFX_NOHOLD")) {
             const Entity *oe = world_entity((World *)w, ae->art.spawner);
             if (oe && oe->kind == SM_KIND_FIGHTER) {
                 // claim ult.vfx.held-joint: the game puts the ball on the held weapon's own "top" joint, which the gun's animation carries to the cannon's mouth; the weapon here
@@ -4160,15 +4443,21 @@ static void spawn_script(UltVfx *u, FxInst *fi, const SimEvent *ev, const World 
         // on its open frame) bursts once in the game's frames of gfx_entry_pikachu_gekkouga (23 .. 46, nothing from 47 to 60 though the ball stands to 124); kept
         // looping, its one-shot emitters started over and ours burst again over 47 .. 60. 40 of ef_common's handles carry the flag (SYS_DEAD_FLASH, SYS_EXPLOSION_FLASH among
         // them). SM_ULTFX_COMMONARTLOOP=1: as before.
-        const bool cmn_pkg = !strcmp(u->pkg[pk].name, "common") && !getenv("SM_ULTFX_COMMONARTLOOP");
-        if (in->follow && (u->pkg[pk].eff->h[h].flags & 0x100) && !cmn_pkg && !getenv("SM_ULTFX_NOARTLOOP")) in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[pk].eff, in->set);
+        const bool cmn_pkg = !strcmp(u->pkg[pk].name, "common") && !SM_ENV_ONCE("SM_ULTFX_COMMONARTLOOP");
+        if (in->follow && (u->pkg[pk].eff->h[h].flags & 0x100) && !cmn_pkg && !SM_ENV_ONCE("SM_ULTFX_NOARTLOOP")) in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[pk].eff, in->set);
         // MU-FXA (claim ult.vfx.weapon-endless-set): a weapon's own script request of an endless set (every emitter's 0x7F0 clear) stands the same way, emitting until
         // its kill or the weapon's end. Mewtwo's charging Shadow Ball: MEWTWO_SHADOWBALL_HOLD (handle flags 0) is asked at 332 and killed at 455 in the game's fx log
         // of sp_mewtwo_shadowball_far, its five emitters (the purple flame aura ring1, flere1, line1 / line2, lightning1) drawn throughout; ours ended it at its
         // set's end, 26 frames in, and the charge showed no aura. SM_ULTFX_NOARTENDLESS=1: as before.
-        if (in->follow && in->scr && in->loopk != 2 && in->set >= 0 && up_scope(&u->pkg[pk], in) && up_set_endless(u->pkg[pk].eff, in->set) && !getenv("SM_ULTFX_NOARTENDLESS"))
+        if (in->follow && in->scr && in->loopk != 2 && in->set >= 0 && up_scope(&u->pkg[pk], in) && up_set_endless(u->pkg[pk].eff, in->set) && !SM_ENV_ONCE("SM_ULTFX_NOARTENDLESS"))
             in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[pk].eff, in->set);
-        if (getenv("SM_ULTFX_ARTDBG")) fprintf(stderr, "uvspawn art kind %d bh %llx follow %d hold %d bone %d\n", (int)ae->art.kind, (unsigned long long)bh, (int)in->follow, (int)in->hold, (int)in->bone);
+        // ULT-INKLING (claim ult.vfx.squid-follow-status-end): the squid's standing followers stop emitting when the squid's status changes, their live particles
+        // running out. INKLING_SUPERJUMP_LINE (one emitter, 0x7F0 clear: the endless rule above) is asked in the squid's JUMP; the game's white streaks are gone two
+        // ticks after the squid's ROT (sp_inkling_superjump_fx 346 .. 350, the emitter's particles living 5), while ours stood on her all the way up and down
+        // ("this white streak effect might not be there", the playtest of 2026-12-31, inkling-fox 2). SM_ULTFX_SQUIDLINE_STANDS=1: as before.
+        if (in->loopk == 2 && ae->kind == SM_KIND_ARTICLE && ae->game == SM_GAME_ULTIMATE && ae->art.kind == ULT_WK_INKLING_SQUID && !SM_ENV_ONCE("SM_ULTFX_SQUIDLINE_STANDS"))
+            in->astop = 1, in->ast = ult_cart(ae)->status;
+        if (SM_ENV_ONCE("SM_ULTFX_ARTDBG")) fprintf(stderr, "uvspawn art kind %d bh %llx follow %d hold %d bone %d\n", (int)ae->art.kind, (unsigned long long)bh, (int)in->follow, (int)in->hold, (int)in->bone);
         if (ae->kind == SM_KIND_ARTICLE && ae->posture.facing == 0) {
             // claim ult.vfx.held-facing: a held weapon (Samus's charge ball) has facing 0; its effect's offset runs the way its owner (the nearest fighter) faces
             f32 best = 1e9F;
@@ -4241,13 +4530,13 @@ static UvInst *start_on_bone(UltVfx *u, const World *w, const SimEvent *ev, cons
 // in its joint's frame. SM_ULTFX_NOSETPOS=1: ignored, as before.
 static void fxreq_set_pos(UvInst *in, Vec3 v)
 {
-    if (getenv("SM_ULTFX_NOSETPOS")) return;
+    if (SM_ENV_ONCE("SM_ULTFX_NOSETPOS")) return;
     if (in->ent < 0) in->pos = v;
     else in->off = v;
 }
 static void fxreq_set_rot(UvInst *in, const f32 r[3])
 {
-    if (getenv("SM_ULTFX_NOSETPOS")) return;
+    if (SM_ENV_ONCE("SM_ULTFX_NOSETPOS")) return;
     for (int k = 0; k < 3; k++) in->rot[k] = r[k];
     if (in->ent >= 0) return;
     memset(in->sax, 0, sizeof in->sax);
@@ -4279,7 +4568,7 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
             // every emitter of the gauge (the frame, the fill and the pump), not only those with 0x99e = 2: the game's frames of sp_inkling_ink_empty 905 / 1000 show
             // the frame dark in the ink's colour and the fill in it, where the partial rule left both white.
             bool inkall = false;
-            if (op == UFX_SET_RGB && (fl & UFX_F_LAST) && !art && v0 == 0.0F && v1 == 0.0F && v2 == 0.0F && u->ink_n && !getenv("SM_ULTFX_NOGAUGEINK")) {
+            if (op == UFX_SET_RGB && (fl & UFX_F_LAST) && !art && v0 == 0.0F && v1 == 0.0F && v2 == 0.0F && u->ink_n && !SM_ENV_ONCE("SM_ULTFX_NOGAUGEINK")) {
                 const UltChar *c = ult_char(w, e);
                 const char *fname = c && c->base.kind >= 0 && c->base.kind < ULT_NKINDS ? kUltKindNames[c->base.kind] : NULL;
                 const s32 port = e->fighter.port, cs = port >= 0 && port < UV_PORTS ? u->costume[port] : 0;
@@ -4287,12 +4576,12 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
             }
             if (op == UFX_SET_RGB) in->tint[0] = v0, in->tint[1] = v1, in->tint[2] = v2, in->tpart = (fl & UFX_F_LAST) != 0 && !inkall;
             else if (op == UFX_SET_ALPHA) in->alpha = v0;
-            else if (op == UFX_SET_RATE) in->rate = v0 > 0.0F || (v0 == 0.0F && !getenv("SM_ULTFX_RATE0OLD")) ? v0 : 1.0F;   // (PB-U-STEVE3: 0 pauses the set, as set_rate(handle, 0) does in the game: Steve's PICKEL_CRAFT_GAUGE_MAX held until the craft's success)
+            else if (op == UFX_SET_RATE) in->rate = v0 > 0.0F || (v0 == 0.0F && !SM_ENV_ONCE("SM_ULTFX_RATE0OLD")) ? v0 : 1.0F;   // (PB-U-STEVE3: 0 pauses the set, as set_rate(handle, 0) does in the game: Steve's PICKEL_CRAFT_GAUGE_MAX held until the craft's success)
             else if (op == UFX_SET_UV) in->cuv[0] = v0, in->cuv[1] = v1;
             else if (op == UFX_SET_FRAME) in->mframe = v0 - (f32)in->age;   // (the model shows frame v0 now and runs on from it at the instance's rate)
             else if (op == UFX_SET_POS) fxreq_set_pos(in, (Vec3){ v0, v1, v2 });
             else if (op == UFX_SET_ROT) fxreq_set_rot(in, (const f32[3]){ v0, v1, v2 });
-            else if (op == UFX_SET_VIS_KIND) in->hide = v0 == 0.0F && !getenv("SM_ULTFX_NOSETPOS");
+            else if (op == UFX_SET_VIS_KIND) in->hide = v0 == 0.0F && !SM_ENV_ONCE("SM_ULTFX_NOSETPOS");
             if (op == UFX_SET_RGB) {   // (--fx-out: the colour the status code gives a handle, in "pos")
                 const char *nm = u->pkg[in->pkg].eff->h[in->handle].name;
                 const f32 v[3] = { v0, v1, v2 }, z[3] = { 0, 0, 0 };
@@ -4307,8 +4596,24 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
         }
         return;
     }
+    // ULT-SAMUS2 (claim ult.vfx.instance-work-handle): a request whose handle the fighter's status code kept in instance work stands through the status changes
+    // until the code removes it by that handle: a looping handle (flag 0x100) loops on (loopk 2) instead of looping only while the status it was asked in stands
+    // (in->rst, draw's fxloop). Samus's SAMUS_CSHOT_MAX: its sparkle came back every 24 / 39 frames in the game's frames of pt_samus_cshot_full to the shot (466 ..
+    // 592), where ours stopped after the stored charge's WAIT began (490; the last at 514). SM_ULTFX_NOIWKEEP=1: as before.
+    if (op == UFX_KEEP_HANDLE) {
+        static int off = -1;
+        if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOIWKEEP") != NULL;
+        if (art || off) return;
+        for (u32 i = 0; i < UV_INST; i++) {
+            UvInst *in = &u->inst[i];
+            if (!in->used || !in->fxreq || in->req_ent != ent || !fxreq_key_is(in->key, ev->args[1])) continue;
+            if (!(u->pkg[in->pkg].eff->h[in->handle].flags & 0x100) || in->loopk == 2) continue;
+            in->end = 0x7FFFFFFFu, in->loopk = 2, in->tail = (u16)up_set_tail(u->pkg[in->pkg].eff, in->set);
+        }
+        return;
+    }
     if (op == UFX_QUAKE) {   // (PT1230b, claim ult.vfx.status-quake: the status code's camera shake, drawn as the scripts' QUAKE)
-        if (!art && !getenv("SM_ULTFX_NOSTATUSQUAKE")) {
+        if (!art && !SM_ENV_ONCE("SM_ULTFX_NOSTATUSQUAKE")) {
             // (through the script quakes' request since ULT-LCK's curves, claim ult.vfx.quake-curves: every kind plays its own curve)
             if (ev->tick > 0) quake_request(u, ev->args[1], false, ev->tick, ent, w);
             const f32 z[3] = { 0, 0, 0 };
@@ -4346,10 +4651,14 @@ static void fxreq_spawn(UltVfx *u, FxInst *fi, const World *w, u32 age)
                 if (op == UFX_REMOVE_COMMON) u->com[k].on = 0;
             }
         if (op == UFX_REMOVE_COMMON) {
-            if (had) { u->col[ent][0].on = 0; if (!getenv("SM_ULTFX_OLDCOMEND")) u->col[ent][1].on = 0; }   // (its flash and its burn colour end with it)
+            if (had) { u->col[ent][0].on = 0; if (!SM_ENV_ONCE("SM_ULTFX_OLDCOMEND")) u->col[ent][1].on = 0; }   // (its flash and its burn colour end with it)
             return;
         }
-        if (had) return;   // (asked again while it runs: it runs on)
+        if (had) {   // (asked again while it runs: it runs on; the grab immunity's count starts over: ult.vfx.invalid-capture-end)
+            for (u32 k = 0; k < sizeof u->com / sizeof u->com[0]; k++)
+                if (u->com[k].on && u->com[k].ent == ent && u->com[k].id == id) u->com[k].asked = ev->tick;
+            return;
+        }
         const UltChar *c = ult_char(w, e);
         const bool found = com_start(u, w, e, ent, id, ev->tick, 0);
         if (g_ult_audit) ult_audit_note(UA_EFFECT, found ? UA_REALISED : UA_UNRESOLVED, c ? c->base.name : "", 0, "req_common", id, "lua");
@@ -4433,7 +4742,7 @@ static void hit_optional(UltVfx *u, const SimEvent *ev, const World *w, Vec3 pos
         // about y (ref: main+0x6c18b8, the victim's hit callback's switch on the attr: y = pi / 2 x an lr argument; -pi / 2 with the attacker facing left, taken as the
         // attacker's facing), beside the hit set. SM_ULTFX_NOINKHIT=1: none.
         f32 rot[3] = { 0, 0, 0 };
-        if (!eff && ev->nargs >= 9 && ev->args[7] == 0x9c2f9aa4u && !getenv("SM_ULTFX_NOINKHIT")) {
+        if (!eff && ev->nargs >= 9 && ev->args[7] == 0x9c2f9aa4u && !SM_ENV_ONCE("SM_ULTFX_NOINKHIT")) {
             eff = 0x17f8dcd76cull;   // inkling_splashooter_hit
             rot[1] = atk->posture.facing < 0 ? -90.0F : 90.0F;
         }
@@ -4464,7 +4773,7 @@ static void hit_optional(UltVfx *u, const SimEvent *ev, const World *w, Vec3 pos
 // set and shock beside them). True with the attacker's package and both names when the hit is one of these.
 static bool own_hit_set(UltVfx *u, const SimEvent *ev, const World *w, const char *name, s32 *pk, char main_nm[32], char shock_nm[32])
 {
-    if (!w || ev->kind != VFXH_EV_HIT || !name || getenv("SM_ULTFX_NOOWNHITSET")) return false;
+    if (!w || ev->kind != VFXH_EV_HIT || !name || SM_ENV_ONCE("SM_ULTFX_NOOWNHITSET")) return false;
     const bool normal = !strncmp(name, "sys_hit_normal", 14) && !strstr(name, "shock"), cut = !strcmp(name, "sys_hit_cut");
     if (!normal && !cut) return false;
     for (u32 k = 0; k < w->hitlog.n; k++) {
@@ -4491,7 +4800,7 @@ static bool own_hit_set(UltVfx *u, const SimEvent *ev, const World *w, const cha
 static bool burn_fit(void)
 {
     static int fit = -1;
-    if (fit < 0) fit = getenv("SM_ULTFX_BURNFIT") != NULL;
+    if (fit < 0) fit = SM_ENV_ONCE("SM_ULTFX_BURNFIT") != NULL;
     return fit != 0;
 }
 
@@ -4505,7 +4814,7 @@ static void hit_burn(UltVfx *u, const SimEvent *ev, const char *name, const Worl
         bool dup = false;
         for (u32 k = 0; k < 8; k++) dup |= u->burn[k].used && u->burn[k].ent == ev->entity && u->burn[k].start == ev->tick;
         for (u32 k = 0; k < 8 && !dup; k++)   // (claim ult.vfx.burn-launched: a new hit restarts the victim's burn: the older schedule ends)
-            if (u->burn[k].used && u->burn[k].ent == ev->entity && u->burn[k].elec == bkind && u->burn[k].start != ev->tick && !getenv("SM_ULTFX_NOBURNL")) u->burn[k].used = false;
+            if (u->burn[k].used && u->burn[k].ent == ev->entity && u->burn[k].elec == bkind && u->burn[k].start != ev->tick && !SM_ENV_ONCE("SM_ULTFX_NOBURNL")) u->burn[k].used = false;
         for (u32 k = 0; k < 8 && !dup; k++)
             if (!u->burn[k].used) {
                 // (the repeat count is NOT the victim's hitstun: tried 2 + stun / 4, which fits ike and not Sora's fire at stun 19; round 30b, claim ult.vfx.burn-length)
@@ -4526,17 +4835,17 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
     // their first frame, so no fighter ever took the fire / electric / darkness / aura colour in the app (ultimatesim, whose two clocks agree, showed them).
     // `w` is the World right after the step that emitted the event: its step is the event's tick on the World's clock. SM_ULTFX_HOSTTICK=1: the old stamp.
     SimEvent wev;
-    if (w && w->tick && ev->kind >= VFXH_EV_HIT && ev->kind <= VFXH_EV_KO && !getenv("SM_ULTFX_HOSTTICK")) {
+    if (w && w->tick && ev->kind >= VFXH_EV_HIT && ev->kind <= VFXH_EV_KO && !SM_ENV_ONCE("SM_ULTFX_HOSTTICK")) {
         wev = *ev;
         wev.tick = w->tick - 1;
         ev = &wev;
     }
     if (ev->kind == UVFX_EV_EFFECT) {
-        if (w && !getenv("SM_ULTFX_ONLY_HIT")) spawn_script(u, fi, &fi->ev, w, age);
+        if (w && !SM_ENV_ONCE("SM_ULTFX_ONLY_HIT")) spawn_script(u, fi, &fi->ev, w, age);
         return;
     }
     if (ev->kind == ULT_EV_FX) {
-        if (w && !getenv("SM_ULTFX_ONLY_HIT")) fxreq_spawn(u, fi, w, age);
+        if (w && !SM_ENV_ONCE("SM_ULTFX_ONLY_HIT")) fxreq_spawn(u, fi, w, age);
         return;
     }
     if (ev->kind == VFXH_EV_KO) return;   // (status_fx plays the KO: the blast line and the scorer's aura)
@@ -4582,7 +4891,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         return;
     }
     const char *name = house_name(ev, w);
-    if (ev->kind == VFXH_EV_HIT && ev->nargs >= 9 && vstun_attr_none(ev->args[7]) && !getenv("SM_W33D_NOHITNONE")) {   // (round 33d, claims ult.vfx.hit-none, ult.vfx.bind-star: Disable's hit has no spark set, the ball's star plays at the contact)
+    if (ev->kind == VFXH_EV_HIT && ev->nargs >= 9 && vstun_attr_none(ev->args[7]) && !SM_ENV_ONCE("SM_W33D_NOHITNONE")) {   // (round 33d, claims ult.vfx.hit-none, ult.vfx.bind-star: Disable's hit has no spark set, the ball's star plays at the contact)
         u->vstun_bind = (VstunBind){ true, ev->tick, { fbits(ev->args[1]), fbits(ev->args[2]), fbits(ev->args[3]) }, ev->entity };
         return;
     }
@@ -4595,7 +4904,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         // MU-FXB (claim ult.vfx.no-set-zero-damage): a no-set box that deals nothing (Pac-Man's hydrant water, damage 0) asks no damage blink either: in the game's
         // frames Pac-Man riding the jet keeps his colours (sp_pacman_art 756 / 760) where ours washed him white every record. SM_ULTFX_ZERODMGBLINK=1: asked as before.
         static int zblink = -1;
-        if (zblink < 0) zblink = getenv("SM_ULTFX_ZERODMGBLINK") != NULL;
+        if (zblink < 0) zblink = SM_ENV_ONCE("SM_ULTFX_ZERODMGBLINK") != NULL;
         if (!zblink && ev->nargs >= 10 && fbits(ev->args[9]) == 0.0F) return;
         if (!burn_fit()) hit_elem_common(u, ev, w);
         hit_burn(u, ev, name, w);
@@ -4603,7 +4912,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
     }
     if (ev->kind == VFXH_EV_HIT && ult_vfx_invincible_mark(u, w, ev, age)) return;
     if (!burn_fit()) hit_elem_common(u, ev, w);   // (the victim's damage-effect callback, whatever the set: claim ult.vfx.elem-hit-common)   // (claim ult.vfx.invincible-hit-mark; a box that asks no set asks no mark either: Dark Pit's Orbitars' push on a getup-invincible Mario, fx sweep pitb/db 3168)
-    if (ev->kind == VFXH_EV_HIT && getenv("SM_ULTFX_HITNAME")) name = getenv("SM_ULTFX_HITNAME");   // (calibration)
+    if (ev->kind == VFXH_EV_HIT && SM_ENV_ONCE("SM_ULTFX_HITNAME")) name = SM_ENV_ONCE("SM_ULTFX_HITNAME");   // (calibration)
     if (ev->kind == VFXH_EV_HIT && name && !strcmp(name, "sys_damage_paralysis")) {
         // claim ult.vfx.paralyze-hit: the game's request sits at the victim's body centre (-33.9, 9.5 for Fox standing at x -34), not at the hit's contact point
         // (size 1.0 as the game asks; the old 2.5 was a by-eye draw fit like the shield break's SYS_HIT_ELEC, dropped by PB-X-HITFX: SM_W30B_PARA=2.5 for the old)
@@ -4611,14 +4920,14 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         if (pi) fi->user = (u32)(pi - u->inst) + 1, pi->cause = fi->user;
         return;
     }
-    if (getenv("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u kind 0x%x %s age %u size %.2f pos %.2f %.2f %.2f\n", ev->tick, ev->kind, name ? name : "-", age, (double)fbits(ev->args[4]), (double)fbits(ev->args[1]), (double)fbits(ev->args[2]), (double)fbits(ev->args[3]));
+    if (SM_ENV_ONCE("SM_ULTFX_LOG")) fprintf(stderr, "ultfx: tick %u kind 0x%x %s age %u size %.2f pos %.2f %.2f %.2f\n", ev->tick, ev->kind, name ? name : "-", age, (double)fbits(ev->args[4]), (double)fbits(ev->args[1]), (double)fbits(ev->args[2]), (double)fbits(ev->args[3]));
     // PB-X-HITFX (claim ult.vfx.hit-dir): the game's frame for the cut / sting sets and the cut and normal shocks, worked out at the hit (ult_hitdir.c): args 10 .. 12
     const bool hrot = ev->kind == VFXH_EV_HIT && ev->nargs >= 13;
     const f32 hq[3] = { hrot ? fbits(ev->args[10]) : 0.0F, hrot ? fbits(ev->args[11]) : 0.0F, hrot ? fbits(ev->args[12]) : 0.0F };
     const f32 hdeg[3] = { hq[0] * 57.29578F, hq[1] * 57.29578F, hq[2] * 57.29578F };
     const bool hrot_main = hrot && name && (!strcmp(name, "sys_hit_cut") || !strncmp(name, "sys_hit_sting", 13));
     u32 hlv;
-    const f32 hsz = ev->kind == VFXH_EV_HIT && ev->nargs >= 10 && !getenv("SM_ULT_OLDHITSIZE") ? hit_req_size(w, ev, &hlv) : fbits(ev->args[4]);   // (--fx-out: the request's size for a hit)
+    const f32 hsz = ev->kind == VFXH_EV_HIT && ev->nargs >= 10 && !SM_ENV_ONCE("SM_ULT_OLDHITSIZE") ? hit_req_size(w, ev, &hlv) : fbits(ev->args[4]);   // (--fx-out: the request's size for a hit)
     f32 hofs[3] = { 0.0F, 0.0F, 0.0F };
     if (ev->kind == VFXH_EV_HIT && ev->nargs >= 9) hit_rand_ofs(w, ev, hofs);   // (PB-U-WFX, claim ult.vfx.hit-rand-ofs)
     const bool was_cut = ev->kind == VFXH_EV_HIT && name && !strcmp(name, "sys_hit_cut"), was_normal = ev->kind == VFXH_EV_HIT && name && !strncmp(name, "sys_hit_normal", 14);
@@ -4633,7 +4942,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
     }
     // claim ult.vfx.hit-rotz-roll: the set's request rotation (0, 0, 2 pi r), r a draw of the hit (ours: a hash of it; the game's: its effect RNG) for the sets not framed
     // by the hit's direction; the hand-made hit drawer turns the set's star / wedge / flash lines by it (ult.vfx.hit-rotz). SM_ULTFX_NOHITROLL=1: the instance's own pick.
-    const bool hroll = ev->kind == VFXH_EV_HIT && !hrot_main && !wave_noset && ult_vfx_hit_set_rolls(name) && !getenv("SM_ULTFX_NOHITROLL");
+    const bool hroll = ev->kind == VFXH_EV_HIT && !hrot_main && !wave_noset && ult_vfx_hit_set_rolls(name) && !SM_ENV_ONCE("SM_ULTFX_NOHITROLL");
     const f32 hrz = hroll ? ult_vfx_hit_rotz(ev->tick, (u32)ev->entity, ev->seq) : 0.0F;
     if (!wave_noset) {
         const f32 po[3] = { fbits(ev->args[1]) + hofs[0], fbits(ev->args[2]) + hofs[1], fbits(ev->args[3]) + hofs[2] }, z0[3] = { 0, 0, 0 }, zr[3] = { 0, 0, hrz * 57.29578F };
@@ -4647,7 +4956,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
     // FIGHTER_SKIN_KIND_BIO victim asks SYS_HIT_SWEAT on the victim at the spark's place (the contact plus the same random offset), rotation (0, f2 (-pi/2), 0) with
     // f2 the hit's side, size 1, when a draw of the game's effect RNG is 0 modulo bio_disp_prob (4). Our draw is a hash of the hit (the game's RNG is not kept);
     // every chance is logged ("chance" in --fx-out) so the fx sweep compares the game's sweats against the hits that could ask one. SM_ULTFX_NOSWEAT=1: none.
-    if (ev->kind == VFXH_EV_HIT && ev->nargs >= 9 && ult_vfx_sweat_attr(ev->args[7]) && !getenv("SM_ULTFX_NOSWEAT") && pkg_find(u, "common") >= 0) {
+    if (ev->kind == VFXH_EV_HIT && ev->nargs >= 9 && ult_vfx_sweat_attr(ev->args[7]) && !SM_ENV_ONCE("SM_ULTFX_NOSWEAT") && pkg_find(u, "common") >= 0) {
         const s32 pks = pkg_find(u, "common");
         const Entity *sv = w && ev->entity >= 0 && ev->entity < (s32)w->nentities ? &w->entities[ev->entity] : NULL;
         const bool ultv = sv && sv->kind == SM_KIND_FIGHTER && sv->game == SM_GAME_ULTIMATE;
@@ -4664,7 +4973,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
             break;
         }
         const f32 sr[3] = { 0.0F, f2 * -90.0F, 0.0F }, sp[3] = { fbits(ev->args[1]) + hofs[0], fbits(ev->args[2]) + hofs[1], fbits(ev->args[3]) + hofs[2] };
-        const u32 draw = getenv("SM_ULTFX_SWEATALL") ? 0u : ult_vfx_hit_hash(ev->tick, (u32)ev->entity, ev->seq, 3u);   // (SWEATALL: every chance, for a look)
+        const u32 draw = SM_ENV_ONCE("SM_ULTFX_SWEATALL") ? 0u : ult_vfx_hit_hash(ev->tick, (u32)ev->entity, ev->seq, 3u);   // (SWEATALL: every chance, for a look)
         const u64 hsw = ult_hash40("sys_hit_sweat");
         if (skin == 0) sweat_line(u, ev, "chance", sp, sr, hofs);
         s32 hs = ult_vfx_sweat_roll(skin, prob, draw) ? ult_eff_find(u->pkg[pks].eff, hsw) : -1;
@@ -4695,9 +5004,9 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         Vec2 d = { fbits(ev->args[5]), fbits(ev->args[6]) };
         f32 l = sqrtf(d.x * d.x + d.y * d.y);
         if (l > 1e-4F) in->dir = (Vec2){ d.x / l, d.y / l };
-        if (getenv("SM_ULTFX_HITDIR")) {   // calibration: the launch direction of the game's hit (x, y)
+        if (SM_ENV_ONCE("SM_ULTFX_HITDIR")) {   // calibration: the launch direction of the game's hit (x, y)
             f32 hx = 1.0F, hy = 0.0F;
-            sscanf(getenv("SM_ULTFX_HITDIR"), "%f,%f", &hx, &hy);
+            sscanf(SM_ENV_ONCE("SM_ULTFX_HITDIR"), "%f,%f", &hx, &hy);
             f32 hl = sqrtf(hx * hx + hy * hy);
             in->dir = (Vec2){ hx / hl, hy / hl };
         }
@@ -4716,7 +5025,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         // (round 30b: the ice sets take the fire / electric formula too, sp_popo_ice_hit 357: 0.597 at 4.41 %; the paralysis set is a plain 1.0)
         bool fe = !strncmp(name, "sys_hit_fire", 12) || !strncmp(name, "sys_hit_elec", 12) || !strncmp(name, "sys_hit_ice", 11);
         u32 lv_unused;
-        in->scale = u->unit * (getenv("SM_ULT_OLDHITSIZE") ? (fe ? 0.45F + 0.0333F * d : 0.52F + 0.0308F * d) : hit_req_size(w, ev, &lv_unused));   // (PB-X-HITFX: the game's tables)
+        in->scale = u->unit * (SM_ENV_ONCE("SM_ULT_OLDHITSIZE") ? (fe ? 0.45F + 0.0333F * d : 0.52F + 0.0308F * d) : hit_req_size(w, ev, &lv_unused));   // (PB-X-HITFX: the game's tables)
         if (!strcmp(name, "sys_damage_paralysis")) in->scale = u->unit * 1.0F;
         if (!strcmp(name, "sys_s_jump")) in->scale = u->unit * 1.0F;   // (PB-NOTES: Mario's up special's coin is asked at 1.0 on every hit, the last included: the game's log of sp_mario_up 382 .. 429; claim ult.vfx.coin)
         // claim ult.vfx.ice-hit-size (PB-W-UFX-SOFT2): the ice sets at the request size as the others. Round 30b's by-eye x 2.2 (from one frame, when the
@@ -4726,7 +5035,7 @@ static void uv_spawn(void *self, FxInst *fi, const World *w, u32 age)
         // claim ult.vfx.hit-size-cap (round 30b): the request size stops growing: a 45 % critical cut asked 1.1 (the formula gives 1.9), a 37.8 % purple hit 1.3 (1.7); one hit each
         if (!strcmp(name, "sys_hit_cut") && in->scale > u->unit * 1.1F) in->scale = u->unit * 1.1F;   // (both caps are the tables' max now; kept for SM_ULT_OLDHITSIZE)
         if (!strcmp(name, "sys_hit_purple") && in->scale > u->unit * 1.3F) in->scale = u->unit * 1.3F;
-        if (getenv("SM_ULTFX_HITSIZE")) in->scale = u->unit * (f32)atof(getenv("SM_ULTFX_HITSIZE"));   // (calibration: the request's size)
+        if (SM_ENV_ONCE("SM_ULTFX_HITSIZE")) in->scale = u->unit * (f32)atof(SM_ENV_ONCE("SM_ULTFX_HITSIZE"));   // (calibration: the request's size)
     }
     in->age = age > VFX_MAX_CATCHUP ? VFX_MAX_CATCHUP : age;
     fi->user = (u32)(in - u->inst) + 1;
@@ -4825,7 +5134,7 @@ static void uv_step(void *self, const World *w)
             }
             // (PB-MARIO-B: not on the request's own step: a weapon made this tick still stands on its owner's place there (Mario's fireball at his feet,
             // 9 units behind the hand it leaves from: the game's first record already has it at the hand), and every slot of the trail took that place)
-            if (!in->fresh || (!in->trn && getenv("SM_ULTFX_TRSEED0"))) {
+            if (!in->fresh || (!in->trn && SM_ENV_ONCE("SM_ULTFX_TRSEED0"))) {
                 if (!in->trn) for (u32 j = 0; j < 24; j++) memcpy(in->trail[j], &pp, sizeof(f32) * 3);
                 else memmove(in->trail[1], in->trail[0], sizeof in->trail - sizeof in->trail[0]);
                 in->trail[0][0] = pp.x, in->trail[0][1] = pp.y, in->trail[0][2] = pp.z, in->trn = 1;
@@ -4835,37 +5144,60 @@ static void uv_step(void *self, const World *w)
             in->used = false;
             continue;
         }
-        if (in->fresh && !getenv("SM_ULTFX_STALE")) { in->fresh = false; continue; }
+        if (in->fresh && !SM_ENV_ONCE("SM_ULTFX_STALE")) { in->fresh = false; continue; }
         if (in->hold1) { in->hold1 = 0; continue; }   // (claim ult.vfx.entry-request-late: its age 0 drawn a tick later)
         // PB-U-PTCL2 (claim ult.vfx.hitstop-rate): a fighter's own requests crawl through its hit stop. FOX_REF_START's emitters step their clock by 0.02273
         // (1 / 44) a frame on the ten frames Fox's reflector start holds him against the fighter it hit (set block words 10 / 11, clock 1 .. 1.205), then by 1
         // again; the hit's own set (asked in the world by the other port) runs at 1 throughout. SM_ULTFX_NOSTOPRATE=1: the full rate as before.
+        // PT1231 ULT-WRAP (claim ult.vfx.hitstop-creep): through a stop the fighter's motion creeps through (stop_hit_total above 0) the clock creeps as his motion
+        // does, by rate / (4 (total + 1)) a frame, and the frame after the stop steps it to one step past where the stop began: Banjo's neutral-air arcs 15 -> 15.083,
+        // 15.167 -> 16 over a stop of 2 and 21 -> 21.017 .. over one of 14 (sp_buddy_nrm_nair 466 .. 490), Yoshi's jab arc (rate 1.5) 1.5 -> 1.531 .. 1.844 -> 3.0 over
+        // 11 (sp_yoshi_nrm_jab 456 .. 468), Fox's reflector start's 1 / 44 over 10. The creep is drawn on top of the whole frames (the arc's streak crawls on through
+        // the hit's freeze where ours stood still); the clock's whole frames do not move. SM_ULTFX_STOPCREEP=0: the constant 1 / 44 into the clock, as before.
         f32 stopk = 1.0F;
+        bool creeps = false;
         if ((in->scr || in->fxreq) && !in->art && !in->amb && w) {
-            static int nostop = -1;
-            if (nostop < 0) nostop = getenv("SM_ULTFX_NOSTOPRATE") != NULL;
+            static int nostop = -1, oldk = -1;
+            if (nostop < 0) nostop = SM_ENV_ONCE("SM_ULTFX_NOSTOPRATE") != NULL;
+            if (oldk < 0) oldk = envf("SM_ULTFX_STOPCREEP", 1.0F) == 0.0F;
             const s32 oe = in->sent >= 0 ? in->sent : in->ent;
             const Entity *fe = oe >= 0 && oe < w->nentities ? &w->entities[oe] : NULL;
-            if (!nostop && fe && fe->kind == SM_KIND_FIGHTER && fe->game == SM_GAME_ULTIMATE && ult_cext(fe)->stop_hit > 0) stopk = ult_vfx_hitstop_rate();
+            const UltExt *fx = !nostop && fe && fe->kind == SM_KIND_FIGHTER && fe->game == SM_GAME_ULTIMATE ? ult_cext(fe) : NULL;
+            // (the ticks that start in the stop creep, as the motion does: the hit's own record steps whole, and so does the record whose stop ran out on it; the
+            // stop's first record steps the arc's clock 0 -> 1.5 in the game, sp_yoshi_nrm_jab 456)
+            const s32 prev = in->pstop;
+            in->pstop = fx ? fx->stop_hit : 0;
+            if (fx && !oldk && fx->stop_hit_total > 0) {
+                if (prev > 0) creeps = true, in->crawl += in->rate / (4.0F * ((f32)fx->stop_hit_total + 1.0F));
+            } else if (fx && fx->stop_hit > 0) stopk = ult_vfx_hitstop_rate();
         }
-        in->facc += in->rate * stopk;
+        if (!creeps) in->crawl = 0.0F, in->facc += in->rate * stopk;
         while (in->facc >= 1.0F) in->age++, in->facc -= 1.0F;
         if (in->gpend) emodel_rig_due(u, in);   // (PB-W-UFX-MODELS2: a group element whose frame has come)
         // (PT1219: the weapon's looping handle loses its weapon (detached, or the weapon gone): its emission stops and it ends after its tail, as an endless one's;
         //  kept looping it stood where the weapon left it, Byleth's Shadow Flare beam for 1833 frames, fuzz xg_ult_flare_foreign_victim)
         if (in->loopk == 2 && !in->follow) in->loopk = 0, in->stopa = in->stopa ? in->stopa : in->age + 1, in->end = in->age + in->tail;
-        if (in->endless && !in->stopa) {   // (the game's kill_all at each status change: the emission stops, the live particles run out)
+        if (in->astop && !in->stopa && w) {   // (the squid's status changed: claim ult.vfx.squid-follow-status-end)
+            const Entity *ae = in->ent >= 0 && in->ent < w->nentities ? &w->entities[in->ent] : NULL;
+            if (!ae || ae->kind != SM_KIND_ARTICLE || ae->art.kind != ULT_WK_INKLING_SQUID || ult_cart(ae)->status != in->ast) in->loopk = 0, in->stopa = in->age + 1, in->end = in->age + in->tail;
+        }
+        if ((in->endless || in->sstop) && !in->stopa) {   // (the game's kill_all at each status change: the emission stops, the live particles run out)
             const Entity *fe = w && in->sent >= 0 && in->sent < w->nentities ? &w->entities[in->sent] : NULL;
-            if (pup_ent(w, in->sent)) {   // (the puppet's: its status count)
-                if (s_pup->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
-            } else if (!fe || fe->kind != SM_KIND_FIGHTER || fe->game != SM_GAME_ULTIMATE || ult_cext(fe)->status != in->sst) in->stopa = in->age + 1, in->end = in->age + in->tail;
+            bool chg;
+            if (pup_ent(w, in->sent)) chg = s_pup->status != in->sst;   // (the puppet's: its status count)
+            else chg = !fe || fe->kind != SM_KIND_FIGHTER || fe->game != SM_GAME_ULTIMATE || ult_cext(fe)->status != in->sst;
+            if (chg) {
+                in->stopa = in->age + 1;
+                const u32 e2 = in->age + in->tail;
+                if (in->endless || e2 < in->end) in->end = e2;   // (a one-shot set's own end stands when it comes sooner)
+            }
         }
         if (in->immortal && w) {   // (PT1230: its fighter KO'd or gone: nothing kills it any more)
             const Entity *re = in->req_ent >= 0 && in->req_ent < w->nentities ? &w->entities[in->req_ent] : NULL;
             if (!re || re->kind != SM_KIND_FIGHTER || re->game != SM_GAME_ULTIMATE || ult_cext(re)->status == UST_DEAD) in->used = false;
         }
         if (in->age > in->end + 2 && !in->keep) in->used = false;
-        if (in->keep && !in->art && w && (in->ent < 0 || in->ent >= w->nentities || w->entities[in->ent].kind != SM_KIND_FIGHTER)) in->used = false;   // (its fighter is gone)
+        if (in->keep && !in->art && !in->gbg && w && (in->ent < 0 || in->ent >= w->nentities || w->entities[in->ent].kind != SM_KIND_FIGHTER)) in->used = false;   // (its fighter is gone; a global background is nobody's: its kill or the cut-in's end ends it)
         if (in->dying && !--in->dying) in->used = false;
         if (!in->used && g_ult_audit) aud_end(u, in);
     }
@@ -4906,11 +5238,11 @@ static void req_rot(const UvInst *in, const f32 v[3], f32 out[3])
 static bool hit_frame(const UvPkg *p, const UvInst *in, f32 ax[3][3])
 {
     static int off = -1, noroll = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOHITFRAME") != NULL, noroll = getenv("SM_ULTFX_NOHITROLLFRAME") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOHITFRAME") != NULL, noroll = SM_ENV_ONCE("SM_ULTFX_NOHITROLLFRAME") != NULL;
     if (off || in->ent >= 0 || in->art || !ult_vfx_hit_set_frame(p->eff->h[in->handle].name)) return false;
     f32 qd[3];
     if (in->hasq) qd[0] = in->q[0] * 57.29578F, qd[1] = in->q[1] * 57.29578F, qd[2] = in->q[2] * 57.29578F;
-    else if (in->hzk && !noroll) qd[0] = qd[1] = 0.0F, qd[2] = (getenv("SM_ULTFX_HITZ") ? (f32)atof(getenv("SM_ULTFX_HITZ")) : in->hitz) * 57.29578F;
+    else if (in->hzk && !noroll) qd[0] = qd[1] = 0.0F, qd[2] = (SM_ENV_ONCE("SM_ULTFX_HITZ") ? (f32)atof(SM_ENV_ONCE("SM_ULTFX_HITZ")) : in->hitz) * 57.29578F;
     else return false;
     memset(ax, 0, sizeof(f32) * 9);
     ax[0][0] = ax[1][1] = ax[2][2] = 1.0F;
@@ -4959,7 +5291,7 @@ static void uv_quadk(VfxDrawList *dl, const VfxState *st, const f32 *pos, f32 P[
 static bool grey_alpha(const UvPkg *p, s32 t)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_GREYRED") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_GREYRED") != NULL;
     return !off && t >= 0 && ult_eff_tex_grey_alpha(p->eff, (u32)t);
 }
 
@@ -4976,7 +5308,7 @@ static u32 tex_raw(UltVfx *u, UvPkg *p, s32 t)
     // red, as tex_of reads it: Mega Man's jab (ROCKMAN_ROCKBUSTER_FIRE imacpt1, ef_rockman_shot00 white sparks on opaque black) drew the env colour over
     // the black as an opaque cyan square where the game shows the spark alone (sp_rockman_nrm_jab 457). SM_ULTFX_RAWOPAQUE=1: alpha kept.
     // R7-U-LOOKS4 (claim ult.vfx.grey-alpha-map): not a grey map whose alpha is a channel of its own (R R R G), opaque or not: the program reads that alpha.
-    if (ult_vfx_tex_alpha_from_red(im.rgba, (size_t)im.w * im.h) && !getenv("SM_ULTFX_RAWOPAQUE") && !grey_alpha(p, t))
+    if (ult_vfx_tex_alpha_from_red(im.rgba, (size_t)im.w * im.h) && !SM_ENV_ONCE("SM_ULTFX_RAWOPAQUE") && !grey_alpha(p, t))
         for (size_t i = 0; i < (size_t)im.w * im.h; i++) im.rgba[i * 4 + 3] = im.rgba[i * 4];
     p->raw[t] = u->gpu.tex_create(u->gpu.user, im.rgba, im.w, im.h, true);
     p->raw_state[t] = p->raw[t] ? 1 : 2;
@@ -5056,7 +5388,7 @@ static bool up_refract(UltVfx *u, UvPkg *p, const UltEffEmitter *m, f32 t, f32 d
         static f32 kk = -1.0F;   // (calibration: $SM_ULTFX_REFRACTK scales the warp)
         if (kk < 0.0F) kk = envf("SM_ULTFX_REFRACTK", 1.0F);
         s[0] *= kk, s[1] *= kk;
-        if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "refract %s k %.3f %.3f depth %.1f curve %.2f form %d%d uv %.4f %.4f warp %u white %u\n", m->name, (double)r.k[0], (double)r.k[1], (double)depth, (double)curve[0], r.alpha, r.depth, (double)s[0], (double)s[1], warp, u->white);
+        if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "refract %s k %.3f %.3f depth %.1f curve %.2f form %d%d uv %.4f %.4f warp %u white %u\n", m->name, (double)r.k[0], (double)r.k[1], (double)depth, (double)curve[0], r.alpha, r.depth, (double)s[0], (double)s[1], warp, u->white);
     }
     st->prog = VFX_PROG_PLAIN, st->eft = 0, st->eft2 = 0;
     st->tex = 0, st->tex2 = mask, st->tex3 = warp;
@@ -5097,7 +5429,7 @@ static bool rec_picture(UltVfx *u, UvPkg *p, s32 t, const u8 *d)
 static int rec_src_kind(const u8 *d, u32 k)
 {
     static int old = -1;
-    if (old < 0) old = getenv("SM_ULTFX_EFTSRCOLD") != NULL;
+    if (old < 0) old = SM_ENV_ONCE("SM_ULTFX_EFTSRCOLD") != NULL;
     const u8 c = d[0x900 + k], a = d[0x903 + k];
     if (old || c > 3 || a > 3 || c == 2 || (c == 0 && a != 3)) return -1;
     return 5 + 4 * c + (k > 0 && a == 2 ? 0 : a);
@@ -5132,18 +5464,18 @@ static bool eft_state(UltVfx *u, UvPkg *p, const UltEffEmitter *m, VfxState *st)
     // does not colour it nor carry its alpha; and an added third sampler (0x8FB = 1) leaves the alpha alone (below). Inkling's entrance dome
     // (INKLING_ENTRY_DOME sphere1: splash00 x splash00_nor + sphere03, threshold 0 -> 0.71 over the first third of its life) is a solid orange shell of ink
     // that tears apart in the game's frames; with the map's and the ramp's alpha in the product it was gone by its ninth frame, under the flash. SM_ULTFX_DISSOLVENOR=1: as before.
-    const bool dnor = d[0x8F9] == 4 && !getenv("SM_ULTFX_DISSOLVENOR");
+    const bool dnor = d[0x8F9] == 4 && !SM_ENV_ONCE("SM_ULTFX_DISSOLVENOR");
     if (t1 >= 0 && !(dnor && strstr(p->eff->tex[t1].name, "_nor"))) st->tex2 = tex_raw(u, p, t1), st->eft |= EFT_T1;
     // (PB-U-FD8, claim ult.vfx.eft-ramp-second: a colour ramp as the second sampler gives its red as its alpha too: ELEC's rings, lightning05 x
     // grade02, fragment program d00c6955: alpha = ramp.r x texture.a; with the ramp's own alpha, 1, the bolts were as thick as the texture)
-    if (t1 >= 0 && rd32(m->d + 0x910) != 2 && strstr(p->eff->tex[t1].name, "grade") && !getenv("SM_ULTFX_EFTNOT1RED") && !grey_alpha(p, t1)) st->eft |= EFT_T1_RED;
-    if (t2 >= 0 && !getenv("SM_ULTFX_EFTNOT2")) st->tex3 = tex_raw(u, p, t2), st->eft |= EFT_T2 | (grey_alpha(p, t2) ? 0 : EFT_T2_RED);   // (calibration: SM_ULTFX_EFTNOT2 leaves the ramp out)
+    if (t1 >= 0 && rd32(m->d + 0x910) != 2 && strstr(p->eff->tex[t1].name, "grade") && !SM_ENV_ONCE("SM_ULTFX_EFTNOT1RED") && !grey_alpha(p, t1)) st->eft |= EFT_T1_RED;
+    if (t2 >= 0 && !SM_ENV_ONCE("SM_ULTFX_EFTNOT2")) st->tex3 = tex_raw(u, p, t2), st->eft |= EFT_T2 | (grey_alpha(p, t2) ? 0 : EFT_T2_RED);   // (calibration: SM_ULTFX_EFTNOT2 leaves the ramp out)
     // PT1219 (claim ult.vfx.sampler-wrap): the second and third samplers wrap by their own bytes (0x9F8 / 0x9F9 + 0x20 k: 0 mirror, 1 repeat, 2 clamp, 3 mirror once),
     // not by the draw's one repeat flag (any repeating sampler made all three repeat). Pikachu's Thunder Jolt arc (PIKACHU_DENGEKI_BOUND ringlightning1) is a
     // half ring whose mask (ef_pikachu_uv00, v clamped, offset -1.11 scrolling 0.047 a frame) reveals it behind the ball; repeated, the whole ring showed from
     // its first frame, so every bounce's arc stood at once beside the ball's own bolt: the playtest's "two arcs". SM_ULTFX_NOSAMPLERWRAP=1: as before.
     st->wrap23[0] = st->wrap23[1] = 0;
-    if (!getenv("SM_ULTFX_NOSAMPLERWRAP"))
+    if (!SM_ENV_ONCE("SM_ULTFX_NOSAMPLERWRAP"))
         for (u32 k = 1; k < 3; k++) {
             const s32 tk = k == 1 ? t1 : t2;
             if (tk < 0) continue;
@@ -5157,7 +5489,7 @@ static bool eft_state(UltVfx *u, UvPkg *p, const UltEffEmitter *m, VfxState *st)
     // fighter's bright crystal in the game; multiplied, the three thin maps all but vanished (the playtest's PK Freeze block "faint"). 97 emitters of the
     // 20 packages read. SM_ULTFX_EFTMULONLY=1: as before.
     st->eft2 &= (u8)~(EFT2_T1_ADD | EFT2_T2_ADD | EFT2_T1_SUB | EFT2_T2_SUB | EFT2_T1_A1 | EFT2_T2_A1);
-    if (rd32(d + 0x910) != 2 && !getenv("SM_ULTFX_EFTMULONLY")) {   // (not under the warp: there sampler 0 only moves sampler 1)
+    if (rd32(d + 0x910) != 2 && !SM_ENV_ONCE("SM_ULTFX_EFTMULONLY")) {   // (not under the warp: there sampler 0 only moves sampler 1)
         if ((st->eft & EFT_T1) && d[0x8FA] == 1) st->eft2 |= EFT2_T1_ADD;
         else if ((st->eft & EFT_T1) && d[0x8FA] == 2) st->eft2 |= EFT2_T1_SUB;
         if ((st->eft & EFT_T2) && d[0x8FB] == 1) st->eft2 |= EFT2_T2_ADD;
@@ -5165,7 +5497,7 @@ static bool eft_state(UltVfx *u, UvPkg *p, const UltEffEmitter *m, VfxState *st)
         // (the alpha source bytes 0x904 / 0x905 = 2: that sampler leaves the alpha alone, fitted on the same crystal: with the flare's and the cloud's
         // alpha multiplied in, the additive block stayed invisible whatever its colour; claim ult.vfx.eft-texture-blend. SM_ULTFX_EFTALPHA2=1: multiplied)
         static int a2 = -1;
-        if (a2 < 0) a2 = getenv("SM_ULTFX_EFTALPHA2") != NULL;
+        if (a2 < 0) a2 = SM_ENV_ONCE("SM_ULTFX_EFTALPHA2") != NULL;
         if (!a2 && (st->eft & EFT_T1) && d[0x904] == 2) st->eft2 |= EFT2_T1_A1;
         if (!a2 && (st->eft & EFT_T2) && (d[0x905] == 2 || (dnor && d[0x8FB] == 1))) st->eft2 |= EFT2_T2_A1;
     }
@@ -5203,20 +5535,20 @@ static void eft_uv(const u8 *d, u32 k, f32 u0, f32 v0, f32 t, const f32 r[3], f3
     // the runtime's numerator is 2 on each repeated axis. Read as v's numerator, Wolf's Reflector rings (2 x 1, mirrored u) put ef_cmn_ring08's bright
     // arc once at the top of the bubble where the game shows it on both sides; 3 (358 emitters) tripled v. SM_ULTFX_EFTREPV=1: as before.
     static int repv = -1;
-    if (repv < 0) repv = getenv("SM_ULTFX_EFTREPV") != NULL;
+    if (repv < 0) repv = SM_ENV_ONCE("SM_ULTFX_EFTREPV") != NULL;
     // MU-FXA (claim ult.vfx.eft-uv-repeat-byte): u's repetition is the byte 0xA54 + 0x10 k alone, as the sprite path reads it; the bytes above it are other
     // sampler flags. Thunder Jolt's arc (PIKACHU_DENGEKI_BOUND ringlightning1: word 0x01000101), read as a word, was not repeated: its u ran over 0.25 x the
     // mesh's u where the game's vertex program gives 0.5 x (one strand of ef_pikachu_lightning00's two, the 96 logged vertices of sp_pikachu_ground 365),
     // the bolt drawn twice as wide and blurred. v keeps the word (the arc's v is single in the game). SM_ULTFX_EFTREPWORD=1: as before.
     static int repw = -1;
-    if (repw < 0) repw = getenv("SM_ULTFX_EFTREPWORD") != NULL;
+    if (repw < 0) repw = SM_ENV_ONCE("SM_ULTFX_EFTREPWORD") != NULL;
     const u32 repu = repw ? rep : d[0xA54 + 0x10 * k];
     const f32 nu = rdf(b + 0x40) != 0.0F ? rdf(b + 0x40) : !repv && (repu == 1 || repu == 3) ? 2.0F : 1.0F;
     // R5-U-LOOKS2 (claim ult.vfx.eft-mesh-rep1): on a model, repetition 1 doubles v as well. Wolf's Reflector rings (ring1_b / _f / _f_2: rep 1, v scale
     // 0.5, offset 0.27, ef_cmn_ring08's sharp line at v 0.27) put the line at the game's rim only so (sidebyside sp_wolf_reflector 340: the rim 189 px
     // from the centre in the game, 191 in ours, with the camera offset as a depth offset; 142 with v single). SM_ULTFX_EFTREP1U=1: u alone, as before.
     static int rep1u = -1;
-    if (rep1u < 0) rep1u = getenv("SM_ULTFX_EFTREP1U") != NULL;
+    if (rep1u < 0) rep1u = SM_ENV_ONCE("SM_ULTFX_EFTREP1U") != NULL;
     const f32 nv = rdf(b + 0x44) != 0.0F ? rdf(b + 0x44) : repv ? (rep >= 1 && rep <= 8 ? (f32)rep : 1.0F) : (rep == 2 || rep == 3 || (rep == 1 && !rep1u)) ? 2.0F : 1.0F;
     const f32 du = rdf(b + 0x48) != 0.0F ? rdf(b + 0x48) : 1.0F, dv = rdf(b + 0x4C) != 0.0F ? rdf(b + 0x4C) : 1.0F;
     const f32 uu = u0 * nu / du - 0.5F, vv = v0 * nv / dv - 0.5F;
@@ -5224,18 +5556,26 @@ static void eft_uv(const u8 *d, u32 k, f32 u0, f32 v0, f32 t, const f32 r[3], f3
     // is set: the swirl's ring1 turns both samplers (1 / 1), particleUV2 and the tori's ring1 only the second (0 / 1), particleUV1 neither (0 / 0),
     // all with 90 degrees in 0x34. Turned regardless, their first sampler scrolled across the band instead of along it. $SM_ULTFX_EFTTURNALL: as before.
     static int turn_all = -1;
-    if (turn_all < 0) turn_all = getenv("SM_ULTFX_EFTTURNALL") != NULL;
+    if (turn_all < 0) turn_all = SM_ENV_ONCE("SM_ULTFX_EFTTURNALL") != NULL;
     const f32 a = !d[0xA52 + 0x10 * k] && !turn_all ? 0.0F : -(t * rdf(b + 0x30) + rdf(b + 0x34) + rdf(b + 0x38) * (1.0F + r[2]));
     const f32 c = cosf(a), s = sinf(a);
     f32 su = t * rdf(b + 0x18) + rdf(b + 0x28) * (1.0F + r[0]) + rdf(b + 0x20), sv = t * rdf(b + 0x1C) + rdf(b + 0x2C) * (1.0F + r[1]) + rdf(b + 0x24);
     // PB-U-LAUNCHFX2 (claim ult.vfx.eft-uv-zero-scale): a sampler whose scale words are all 0 is unscaled, as the one-texture draw reads 0x2E0 / 0x2E4. Read as 0, every vertex
     // sampled the sheet's middle: SYS_FLYROLL_AURA's ring (ef_cmn_ring03, 1 x 5 cells, scale words 0) drew as a filled disc where the game shows its thin outline.
     static int zs = -1;
-    if (zs < 0) zs = getenv("SM_ULTFX_EFTZEROSCALE") != NULL;
+    if (zs < 0) zs = SM_ENV_ONCE("SM_ULTFX_EFTZEROSCALE") != NULL;
     if (!zs && rdf(b + 0x18) == 0.0F && rdf(b + 0x28) == 0.0F && rdf(b + 0x20) == 0.0F) su = 1.0F;
     if (!zs && rdf(b + 0x1C) == 0.0F && rdf(b + 0x2C) == 0.0F && rdf(b + 0x24) == 0.0F) sv = 1.0F;
-    out[0] = (c * uu - s * vv) * su - t * rdf(b + 0x00) - (rdf(b + 0x08) + rdf(b + 0x10) * (1.0F - 2.0F * r[0])) + 0.5F;
-    out[1] = (s * uu + c * vv) * sv - t * rdf(b + 0x04) - (rdf(b + 0x0C) + rdf(b + 0x14) * (1.0F - 2.0F * r[1])) + 0.5F;
+    // PT1231 ULT-WRAP (claim ult.vfx.uv-translate-flag): the slide (scroll, offset, random offset) only where the sampler's byte 0xA51 + 0x10 k compiles it in, as the turn
+    // above. Banjo's neutral-air arcs (BUDDY_AIR_N arc1 / arc2: byte 0, v scrolling 0.75 a frame from -1.75 on a sampler clamped both ways) slid arc00's band off the arc
+    // in three frames, where the game's draws keep the texture still on the mesh's 0 .. 1 through the spin (Eden draw log of sp_buddy_nrm_nair 451 .. 490, the vertex
+    // program's first texture coordinate; its second, byte 1, scrolls 0.05 / 0.08 a frame). 337 samplers of the packages read have a slide with the byte clear.
+    // SM_ULTFX_SLIDEALL=1: every sampler slides, as before.
+    static int slide_all = -1;
+    if (slide_all < 0) slide_all = SM_ENV_ONCE("SM_ULTFX_SLIDEALL") != NULL;
+    const f32 sl = slide_all || ult_vfx_rec_uv_slides(d, k) ? 1.0F : 0.0F;
+    out[0] = (c * uu - s * vv) * su - sl * (t * rdf(b + 0x00) + rdf(b + 0x08) + rdf(b + 0x10) * (1.0F - 2.0F * r[0])) + 0.5F;
+    out[1] = (s * uu + c * vv) * sv - sl * (t * rdf(b + 0x04) + rdf(b + 0x0C) + rdf(b + 0x14) * (1.0F - 2.0F * r[1])) + 0.5F;
 }
 
 // A stage's mesh emitter drawn with the game's shader: placed by the set's matrix (the instance's place, turn and scale), one particle that lives for the whole match
@@ -5257,7 +5597,7 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
     // A one-shot stage emitter (a finite life: Final Destination's ELEC, 5-12 frames) runs its key curves over that life, as the generic path's
     // meshes do (claim ult.vfx.eft-life-keys): colour0 / colour1 / alpha0 / scale at age / life, and nothing after it. The looping sets (the
     // swirl, the rings) stay at their constants.
-    const bool once = !uq && life > 0 && life <= 600 && !(p->eff->h[in->handle].flags & 0x100) && !getenv("SM_ULTFX_EFTNOKEYS");   // (0x100: a looping set, claim ult.vfx.loop-handle)
+    const bool once = !uq && life > 0 && life <= 600 && !(p->eff->h[in->handle].flags & 0x100) && !SM_ENV_ONCE("SM_ULTFX_EFTNOKEYS");   // (0x100: a looping set, claim ult.vfx.loop-handle)
     if (once && (in->age < start || in->age >= start + life)) return true;
     const f32 kt = once ? (f32)(in->age - start) / (f32)life : 0.0F;
     const u32 mid = rd32(d + 0x8C8);
@@ -5329,7 +5669,7 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
     // 944a46c8: its dark texels showed colour 1, white x the set colour, a pink wash over the sky), 2 the mix of the two. And a colour above 1
     // (ELEC's rings: colour 0 = 2.2 / 1.6 / 1.6) rides in the draw's gain, the vertex colours being 8-bit. $SM_ULTFX_EFTOLDCOL: as before.
     f32 hk = 1.0F;
-    if (!getenv("SM_ULTFX_EFTOLDCOL")) {
+    if (!SM_ENV_ONCE("SM_ULTFX_EFTOLDCOL")) {
         if (d[0x8F8] == 1) c1[0] = c1[1] = c1[2] = 0.0F;
         for (int a = 0; a < 3; a++) hk = fmaxf(hk, fmaxf(c0[a], c1[a]) * in->tint[a]);
         hk = fminf(hk, 16.0F);
@@ -5374,16 +5714,16 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
             }
         }
     }
-    if (getenv("SM_ULTFX_DBG") && me->nv) {   // (the first vertex's coordinates: to read against the game's vertex program outputs)
+    if (SM_ENV_ONCE("SM_ULTFX_DBG") && me->nv) {   // (the first vertex's coordinates: to read against the game's vertex program outputs)
         f32 q0[2], q1[2];
         eft_uv(d, 0, me->uv[0][0], me->uv[0][1], t, r[0], q0);
         eft_uv(d, 1, me->uv[0][0], me->uv[0][1], t, r[1], q1);
         fprintf(stderr, "uvmesheft0 %s/%s age %u start %u life %u kt %.3f uv0 %.4f %.4f uv1 %.4f %.4f c0 %.3f %.3f %.3f c1 %.3f %.3f %.3f a0 %.3f scale %.3f\n", p->eff->h[in->handle].name, m->name, in->age, start, life,
                 (double)kt, (double)q0[0], (double)q0[1], (double)q1[0], (double)q1[1], (double)c0[0], (double)c0[1], (double)c0[2], (double)c1[0], (double)c1[1], (double)c1[2], (double)a0, (double)ksc[0]);
     }
-    if (getenv("SM_ULTFX_EFTVERT")) {   // (tools/gfxref/fd_eftcmp.py: the first N vertices as our program gets them, against the game's vertex program outputs)
+    if (SM_ENV_ONCE("SM_ULTFX_EFTVERT")) {   // (tools/gfxref/fd_eftcmp.py: the first N vertices as our program gets them, against the game's vertex program outputs)
         u32 nvp = 0, a_from = 0, a_to = 0xFFFFFFFFu;   // N[,first age,last age]
-        sscanf(getenv("SM_ULTFX_EFTVERT"), "%u,%u,%u", &nvp, &a_from, &a_to);
+        sscanf(SM_ENV_ONCE("SM_ULTFX_EFTVERT"), "%u,%u,%u", &nvp, &a_from, &a_to);
         for (u32 i = 0; i < me->nv && i < nvp && in->age >= a_from && in->age <= a_to; i++) {
             f32 q[3][2];
             for (u32 a = 0; a < 3; a++) eft_uv(d, a, me->uv[i][0], me->uv[i][1], t, r[a], q[a]);
@@ -5394,7 +5734,7 @@ static bool draw_mesh_eft_one(UltVfx *u, UvPkg *p, const UvInst *in, const f32 p
                     me->col[i][0] / 255.0, me->col[i][1] / 255.0, me->col[i][2] / 255.0, me->col[i][3] / 255.0, (double)st.eft_k[0], (double)st.eft_k[1], (double)st.eft_k[2], (double)st.eft_k[3]);
         }
     }
-    if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "uvmesheft %s/%s tris %u/%u eft %x k %.2f %.2f %.2f %.2f t %.0f\n", p->eff->h[in->handle].name, m->name, keep, me->ni / 3, st.eft, (double)st.eft_k[0], (double)st.eft_k[1], (double)st.eft_k[2], (double)st.eft_k[3], (double)t);
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "uvmesheft %s/%s tris %u/%u eft %x k %.2f %.2f %.2f %.2f t %.0f\n", p->eff->h[in->handle].name, m->name, keep, me->ni / 3, st.eft, (double)st.eft_k[0], (double)st.eft_k[1], (double)st.eft_k[2], (double)st.eft_k[3], (double)t);
     free(N);
     free(W);
     return true;
@@ -5404,7 +5744,7 @@ static bool draw_mesh_eft(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3
                           VfxDrawList *dl);   // (below the evaluator)
 static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, u32 start, u32 life, const VfxView *view, VfxDrawList *dl, bool plane, bool bb)
 {
-    if (in->amb && !plane && !getenv("SM_ULTFX_NOEFT") && draw_mesh_eft(u, p, in, pos, m, start, life, view, dl)) return true;
+    if (in->amb && !plane && !SM_ENV_ONCE("SM_ULTFX_NOEFT") && draw_mesh_eft(u, p, in, pos, m, start, life, view, dl)) return true;
     const u8 *d = m->d;
     const u32 mid = rd32(d + 0x8C8);
     if (mid == 0xFFFFFFFFu) return false;
@@ -5416,7 +5756,7 @@ static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     // ENTRY-FX (claim ult.vfx.mesh-alpha-red): the record's alpha source 1 (the texture's red) here too, as the particle and pbnd draws read it. The Hero's
     // entrance glow (BRAVE_FLYING flare1 / flare2: a dome, ef_cmn_grade00, whose red fades along v and whose alpha is 1) stood as a solid blue dome over
     // him where the game's frames show a soft light rising from the floor (2026-12-28 playtest, hero 1). SM_ULTFX_MESHRAWALPHA=1: the texture's alpha, as before.
-    if (t0 >= 0 && d[0x903] == 1 && !getenv("SM_ULTFX_MESHRAWALPHA")) {
+    if (t0 >= 0 && d[0x903] == 1 && !SM_ENV_ONCE("SM_ULTFX_MESHRAWALPHA")) {
         const u32 tr = tex_rec_k(u, p, t0, 1);
         if (tr) st.tex = tr;
     }
@@ -5447,7 +5787,8 @@ static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
     f32 us = rdf(d + 0x2E0), vs = rdf(d + 0x2E4);
     if (us == 0.0F) us = 1.0F;
     if (vs == 0.0F) vs = 1.0F;
-    const f32 su = rdf(d + 0x2C0) * age * envf("SM_ULTFX_MSCROLL", 1.0F), sv = rdf(d + 0x2C4) * age * envf("SM_ULTFX_MSCROLL", 1.0F);
+    const f32 slk = ult_vfx_rec_uv_slides(d, 0) || SM_ENV_ONCE("SM_ULTFX_SLIDEALL") ? envf("SM_ULTFX_MSCROLL", 1.0F) : 0.0F;   // (claim ult.vfx.uv-translate-flag)
+    const f32 su = rdf(d + 0x2C0) * age * slk, sv = rdf(d + 0x2C4) * age * slk;
     us *= envf("SM_ULTFX_MUS", in->amb ? 0.12F : 1.0F), vs *= envf("SM_ULTFX_MVS", in->amb ? 0.3F : 1.0F);   // (the swirl: the texture is stretched along the ring, fitted)
     const bool band03 = plane && t0 >= 0 && strstr(p->eff->tex[t0].name, "ring03"), band07 = plane && t0 >= 0 && strstr(p->eff->tex[t0].name, "ring07");
     const f32 facek = envf("SM_ULTFX_MFACE", in->amb ? 0.7F : 0.0F);
@@ -5505,20 +5846,20 @@ static bool draw_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], c
         const f32 nl = sqrtf(nrm[0] * nrm[0] + nrm[1] * nrm[1] + nrm[2] * nrm[2]) * sqrtf((eye[0] - A[0]) * (eye[0] - A[0]) + (eye[1] - A[1]) * (eye[1] - A[1]) + (eye[2] - A[2]) * (eye[2] - A[2]));
         fac[q] = nl > 0.0F ? fabsf(dt) / nl : 0.0F;   // (how squarely the face looks at the camera: the tube's body is lit, its rim fades)
     }
-    if (getenv("SM_ULTFX_DBG")) {
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) {
         f32 lo[3] = { 1e9F, 1e9F, 1e9F }, hi[3] = { -1e9F, -1e9F, -1e9F };
         for (u32 i = 0; i < me->nv; i++)
             for (int a = 0; a < 3; a++) lo[a] = fminf(lo[a], me->pos[i][a]), hi[a] = fmaxf(hi[a], me->pos[i][a]);
         fprintf(stderr, "uvmeshbb %s %.2f %.2f %.2f .. %.2f %.2f %.2f\n", m->name, (double)lo[0], (double)lo[1], (double)lo[2], (double)hi[0], (double)hi[1], (double)hi[2]);
     }
-    if (getenv("SM_ULTFX_DBG")) {
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) {
         f32 ul[2] = { 1e9F, 1e9F }, uh[2] = { -1e9F, -1e9F };
         for (u32 i = 0; i < me->nv; i++)
             for (int a = 0; a < 2; a++) ul[a] = fminf(ul[a], me->uv[i][a]), uh[a] = fmaxf(uh[a], me->uv[i][a]);
         for (u32 i = 0; i < me->nv && i < 40; i += 3) fprintf(stderr, "uvmeshv %s r %.2f th %.0f uv %.3f %.3f\n", m->name, (double)hypotf(me->pos[i][0], me->pos[i][1]), (double)(atan2f(me->pos[i][1], me->pos[i][0]) * 57.29578F), (double)me->uv[i][0], (double)me->uv[i][1]);
         fprintf(stderr, "uvmeshuv %s uv %.3f %.3f .. %.3f %.3f us %.2f vs %.2f scroll %.3f %.3f\n", m->name, (double)ul[0], (double)ul[1], (double)uh[0], (double)uh[1], (double)us, (double)vs, (double)su, (double)sv);
     }
-    if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "uvmesh %s/%s model %s tris %u/%u tex %u age %.1f alpha %.2f col %.2f %.2f %.2f S %.1f %.1f %.1f\n", p->eff->h[in->handle].name, m->name, me->name, keep, me->ni / 3, st.tex, (double)age, (double)av[0], (double)c0[0], (double)c0[1], (double)c0[2], (double)S[0], (double)S[1], (double)S[2]);
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "uvmesh %s/%s model %s tris %u/%u tex %u age %.1f alpha %.2f col %.2f %.2f %.2f S %.1f %.1f %.1f\n", p->eff->h[in->handle].name, m->name, me->name, keep, me->ni / 3, st.tex, (double)age, (double)av[0], (double)c0[0], (double)c0[1], (double)c0[2], (double)S[0], (double)S[1], (double)S[2]);
     if (keep) {
         VfxVert *v = vfx_dl_tris(dl, &st, keep * 3);
         u32 o = 0;
@@ -5642,7 +5983,7 @@ static bool draw_jump_aerial(UltVfx *u, UvPkg *p, const UvInst *in, const f32 po
 // flare1_add stay on the generic path. Divergence ult.vfx.partial.
 static bool draw_supermant_flash(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
-    if (in->art || in->amb || strcmp(p->eff->h[in->handle].name, "MARIO_SUPERMANT_FLASH") || getenv("SM_ULTFX_OLDCAPE")) return false;
+    if (in->art || in->amb || strcmp(p->eff->h[in->handle].name, "MARIO_SUPERMANT_FLASH") || SM_ENV_ONCE("SM_ULTFX_OLDCAPE")) return false;
     const char *n = m->name;
     const bool ray = !strcmp(n, "flash1"), ring = !strcmp(n, "ring1");
     if (!ray && !ring) return !strcmp(n, "flash1_add");   // (flash1_add: the additive copy of the rays, drawn with them)
@@ -5703,7 +6044,7 @@ static bool draw_smash_flash(UltVfx *u, UvPkg *p, const UvInst *in, const f32 po
     if (in->art || in->amb || strcmp(p->eff->h[in->handle].name, "SYS_SMASH_FLASH")) return false;
     // (PB-NOTES-D: only a dodge's: a smash attack's charge glint is the same set at its weapon / hand, a small sparkle in the game (pbnd l_fs 312), which this
     // disc 2.2 fighters wide was drawn for too: Link's "way overscaled glint")
-    if (!in->dodge && !getenv("SM_PBND_SFALL")) return false;
+    if (!in->dodge && !SM_ENV_ONCE("SM_PBND_SFALL")) return false;
     const char *n = m->name;
     const bool disc = !strcmp(n, "rainbow1_b"), glow = !strcmp(n, "flare1_add"), core = !strcmp(n, "flare2_add"), ring = !strcmp(n, "ring1"), arcs = !strcmp(n, "rainbow1"),
                s1a = !strcmp(n, "flashline1a"), s1b = !strcmp(n, "flashline1b"), s2 = !strcmp(n, "flashline2");
@@ -5732,7 +6073,7 @@ static bool draw_smash_flash(UltVfx *u, UvPkg *p, const UvInst *in, const f32 po
         const f32 Rr = (disc ? envf("SM_ULTFX_SFDR", 14.0F) * (1.0F + 0.04F * a) : glow ? envf("SM_ULTFX_SFGR", 8.5F) : envf("SM_ULTFX_SFCR", 2.6F)) * k;
         const f32 fa[10] = { 1, 1, 0.55F, 0.35F, 0.22F, 0.12F, 0.06F, 0.03F, 0.01F, 0 };
         const f32 amp = fa[(u32)a] * (disc ? envf("SM_ULTFX_SFDA", 2.5F) : glow ? (a < 1.0F ? 0.8F : 2.0F) * (1.0F - a * 0.1F) : (a < 1.0F ? 0.0F : 1.0F));
-        if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "sfdisc %s a %.0f amp %.2f tex %u R %.2f k %.2f\n", n, (double)a, (double)amp, st.tex, (double)Rr, (double)k);
+        if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "sfdisc %s a %.0f amp %.2f tex %u R %.2f k %.2f\n", n, (double)a, (double)amp, st.tex, (double)Rr, (double)k);
         if (amp <= 0.0F) return true;
         if (!disc) st.blend = VFX_BLEND_ADD;
         const f32 col[3] = { disc ? 0.10F : glow ? 0.45F : 1.0F, disc ? 0.16F : glow ? 0.6F : 1.0F, disc ? 0.62F : 1.0F };
@@ -5829,7 +6170,7 @@ static bool draw_smash_flash(UltVfx *u, UvPkg *p, const UvInst *in, const f32 po
 // centred a little off the hand toward the stage, thickening and turning for ~6 frames. The generic path drew the spiral as a standing blue column and line1 as one sliver.
 static bool draw_cliff_catch(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
-    if (in->art || in->amb || strcmp(p->eff->h[in->handle].name, "SYS_CLIFF_CATCH") || getenv("SM_ULTFX_NOCC")) return false;
+    if (in->art || in->amb || strcmp(p->eff->h[in->handle].name, "SYS_CLIFF_CATCH") || SM_ENV_ONCE("SM_ULTFX_NOCC")) return false;
     const bool sp1 = !strcmp(m->name, "spiral1"), sp2 = !strcmp(m->name, "spiral2"), ln = !strcmp(m->name, "line1");
     if (!sp1 && !sp2 && !ln) return false;
     const f32 a = (f32)in->age, k = in->scale / u->unit;
@@ -5926,7 +6267,7 @@ static const World *s_dw;
 // marker still on the gauge's left pointing right: the place is mirrored, the drawing is not. SM_ULTFX_NOWAXFACE=1: as before.
 static f32 wax_face(const UvInst *in)
 {
-    if (in->wax != 2 || !s_dw || in->ent < 0 || in->ent >= s_dw->nentities || getenv("SM_ULTFX_NOWAXFACE")) return 1.0F;
+    if (in->wax != 2 || !s_dw || in->ent < 0 || in->ent >= s_dw->nentities || SM_ENV_ONCE("SM_ULTFX_NOWAXFACE")) return 1.0F;
     return s_dw->entities[in->ent].posture.facing < 0 ? -1.0F : 1.0F;
 }
 static f32 s_dwk;
@@ -6020,7 +6361,7 @@ static bool draw_shield_bubble(UltVfx *u, UvPkg *p, const UvInst *in, const f32 
 
 static bool draw_shield_damage(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
-    if (in->art || in->amb || getenv("SM_ULTFX_NOSHD")) return false;
+    if (in->art || in->amb || SM_ENV_ONCE("SM_ULTFX_NOSHD")) return false;
     const char *hn = p->eff->h[in->handle].name;
     if (strncmp(hn, "SYS_SHIELD_DAMAGE", 17)) return false;
     if (!strcmp(m->name, "ringflare1") || !strncmp(m->name, "ring1", 5)) return true;   // (a boxed ring strip in the generic path; the ring is baked into the disc)
@@ -6055,13 +6396,13 @@ static bool draw_shield_damage(UltVfx *u, UvPkg *p, const UvInst *in, const f32 
 
 static bool draw_reflector_fx(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
-    if (in->art || in->amb || getenv("SM_ULTFX_NOREFLFX")) return false;
+    if (in->art || in->amb || SM_ENV_ONCE("SM_ULTFX_NOREFLFX")) return false;
     const char *hn = p->eff->h[in->handle].name;
     // PB-U-PTCL2: Fox's own sets (FOX_REF_FLASH / _START / _LOOP) are the record's now: the game draws their hexagon models (ref3 alpha, ref3_add and ref1_1
     // additive, ref1_2 subtractive, ref_flare1; 14 x 16 units, pulsing by the record's size wave: claims ult.vfx.scale-wave, ult.vfx.blend-kinds) and the
     // evaluator does the same. SM_ULTFX_REFHEX=1: the hand-made hexagons as before. SYS_REFLECTION keeps its own below.
     static int refhex = -1;
-    if (refhex < 0) refhex = getenv("SM_ULTFX_REFHEX") != NULL;
+    if (refhex < 0) refhex = SM_ENV_ONCE("SM_ULTFX_REFHEX") != NULL;
     if (refhex && !strcmp(hn, "FOX_REF_START") && !strcmp(m->name, "ref1_2_sub")) return true;   // (a gradient rectangle: the game has none)
     const bool flash = refhex && ((!strcmp(hn, "FOX_REF_FLASH") && !strcmp(m->name, "Flash")) || (!strcmp(hn, "FOX_REF_START") && !strcmp(m->name, "ref1_1"))), loop = refhex && !strcmp(hn, "FOX_REF_LOOP") && !strcmp(m->name, "ref1_1");
     const bool hexr = !strcmp(hn, "SYS_REFLECTION") && !strncmp(m->name, "hex", 3);
@@ -6110,7 +6451,7 @@ f32 ult_breath_hit_scale(const Entity *e);   // (ult_article_breath.inc)
 static f32 art_model_scale(const UvInst *in)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOBREATHSCALE") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOBREATHSCALE") != NULL;
     if (off || !in->art || !in->follow || !s_dw || in->ent < 0 || in->ent >= s_dw->nentities) return 1.0F;
     const Entity *e = &s_dw->entities[in->ent];
     if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE) return 1.0F;
@@ -6125,7 +6466,7 @@ static f32 art_model_scale(const UvInst *in)
 static f32 art_grow_scale(const UvInst *in)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULTFX_NOCSHOTGROW") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULTFX_NOCSHOTGROW") != NULL;
     if (off || !in->art || !in->follow || !s_dw || in->ent < 0 || in->ent >= s_dw->nentities) return 1.0F;
     const Entity *e = &s_dw->entities[in->ent];
     // R7-U-MIIARTS2 (claim ult.mii.weapon-fx): the Charge Blast's ball, MIIGUNNER_CSHOT_BULLET (kept while it flies), is set each frame to param_gunnercharge min_scale ..
@@ -6142,7 +6483,7 @@ static f32 art_grow_scale(const UvInst *in)
     // param_cshot min_scale + (max_scale - min_scale) t (0.3 .. 1): t is the hold's WORK_INT_COUNT / param_special_n cshot_charge_frame (112) while it is held, the
     // ratio the shot left with (the article's lerp) once it flies. At a constant 1 the ball of a short charge stood 1.7 times the game's (sidebyside sp_samus_cshot
     // 340 .. 398, t 0.05 .. 0.42). The flying shot's _SUB / _SUB_A take t at their request (kWeapons go_lerp). SM_ULTFX_NOCSHOTSCALE=1: whole at once.
-    if (e->kind == SM_KIND_ARTICLE && e->game == SM_GAME_ULTIMATE && (e->art.kind == ULT_WK_SAMUS_CSHOT || e->art.kind == ULT_WK_SAMUSD_CSHOT) && !getenv("SM_ULTFX_NOCSHOTSCALE")) {
+    if (e->kind == SM_KIND_ARTICLE && e->game == SM_GAME_ULTIMATE && (e->art.kind == ULT_WK_SAMUS_CSHOT || e->art.kind == ULT_WK_SAMUSD_CSHOT) && !SM_ENV_ONCE("SM_ULTFX_NOCSHOTSCALE")) {
         static u32 ball, balld;
         if (!ball) ball = (u32)ult_hash40("samus_cshot_bullet"), balld = (u32)ult_hash40("samusd_cshot_bullet");
         if (in->key != ball && in->key != balld) return 1.0F;
@@ -6188,7 +6529,7 @@ static bool draw_mesh_eft(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3
                           VfxDrawList *dl)
 {
     const u8 *d = m->d;
-    if (d[0x8A8] || !in->amb || in->amb_k <= 0.0F || !up_want(p, in, m) || getenv("SM_ULTFX_EFTNOPTCL")) return draw_mesh_eft_one(u, p, in, pos, m, start, life, view, dl, NULL);
+    if (d[0x8A8] || !in->amb || in->amb_k <= 0.0F || !up_want(p, in, m) || SM_ENV_ONCE("SM_ULTFX_EFTNOPTCL")) return draw_mesh_eft_one(u, p, in, pos, m, start, life, view, dl, NULL);
     static UpP pt[UP_MAX];
     const u32 ei = (u32)(m - p->eff->em);
     const u32 n = up_eval(d, m->ea, in->seed ^ (ei * 0x9E3779B1u), (f32)in->age, in->stopa ? (f32)(in->stopa - 1) : -1.0F, pt, UP_MAX);
@@ -6219,7 +6560,7 @@ static bool draw_mesh_eft(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3
 // afterimage turned as the boomerang was then; the main set's follow the boomerang.
 static bool boom_mesh(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], const UltEffEmitter *m, u32 start, u32 life, const VfxView *view, VfxDrawList *dl, bool bb)
 {
-    if (!s_dw || in->ent < 0 || in->ent >= s_dw->nentities || getenv("SM_ULTFX_OLDBOOM")) return false;
+    if (!s_dw || in->ent < 0 || in->ent >= s_dw->nentities || SM_ENV_ONCE("SM_ULTFX_OLDBOOM")) return false;
     const Entity *ae = &s_dw->entities[in->ent];
     if (ae->kind != SM_KIND_ARTICLE || ae->game != SM_GAME_ULTIMATE) return false;
     const u8 *d = m->d;
@@ -6247,7 +6588,7 @@ static void up_children(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3],
 static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3], u32 ei, const UltEffEmitter *m, const VfxView *view, VfxDrawList *dl)
 {
     if (m->parent >= 0 && !s_up_kid) {   // (a child emitter: drawn once for each of its parent's particles. SM_ULTFX_NOKIDS=1: not drawn, as before PB-U-PTCL3)
-        if (up_want(p, in, m) && !getenv("SM_ULTFX_NOKIDS")) up_children(u, p, in, pos, ei, m, view, dl);
+        if (up_want(p, in, m) && !SM_ENV_ONCE("SM_ULTFX_NOKIDS")) up_children(u, p, in, pos, ei, m, view, dl);
         return;
     }
     if (blaster_muzzle(u, p, in, pos, ei, view, dl) || blaster_hadoken_ball(u, p, in, pos, m, view, dl)) return;   // (round 33a)
@@ -6262,23 +6603,23 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     u32 start = rd32(d + 0x808), life = rd32(d + 0x8B8), count = rd32(d + 0x7FC);
     // A stage's one-shot set (Final Destination's ELEC; claim ult.vfx.stage-oneshot-start): every emitter draws from the tick of the request, its
     // clock at 0 (the game's draws, every tick: flare1, lightning1 and the three rings first appear on one frame; 0x808 is 7 / 4 / 8 / 8 / 8)
-    if (in->amb && !(p->eff->h[in->handle].flags & 0x100) && life > 0 && life <= 600 && !getenv("SM_ULTFX_AMBSTART")) start = 0;
+    if (in->amb && !(p->eff->h[in->handle].flags & 0x100) && life > 0 && life <= 600 && !SM_ENV_ONCE("SM_ULTFX_AMBSTART")) start = 0;
     if (!in->art && !in->amb && !strcmp(p->eff->h[in->handle].name, "SYS_JUMP_AERIAL")) start = 0;   // (claim ult.vfx.jump-aerial: all three emitters show from the first frame)
     if (!in->art && !in->amb && !strcmp(p->eff->h[in->handle].name, "SYS_SMASH_FLASH")) start = 0;
     if (!in->art && !in->amb && wdir_muzzle(p->eff->h[in->handle].name)) start = 0;   // (round 31d: a muzzle's emitters (0x808 = 9 / 10 / 1) all show from the first frame: the game's burst is there at 1-3 ticks)
-    if (!in->art && !in->amb && !strcmp(p->eff->h[in->handle].name, "SYS_ATK_SMOKE") && !getenv("SM_ULTFX_NOATKS")) start = 0;   // (claim ult.vfx.attack-smoke-streak: the smash's streak shows from the first frames, the game 316-318 against the request at 315)   // (claim ult.vfx.smash-flash: the parts are timed by draw_smash_flash)
+    if (!in->art && !in->amb && !strcmp(p->eff->h[in->handle].name, "SYS_ATK_SMOKE") && !SM_ENV_ONCE("SM_ULTFX_NOATKS")) start = 0;   // (claim ult.vfx.attack-smoke-streak: the smash's streak shows from the first frames, the game 316-318 against the request at 315)   // (claim ult.vfx.smash-flash: the parts are timed by draw_smash_flash)
     if (!in->art && !in->amb) vcommon_start(p->eff->h[in->handle].name, m->name, &start);   // (round 31c)
     static int ex_start0 = -1, ex_base = -1, ex_dbg = -1;   // experiments (hypotheses not frame-verified for every emitter, off by default; research/ultimate/graphics.md round 4)
-    if (ex_start0 < 0) ex_start0 = getenv("SM_ULTFX_START0") != NULL, ex_base = getenv("SM_ULTFX_BASE") ? atoi(getenv("SM_ULTFX_BASE")) : 0, ex_dbg = getenv("SM_ULTFX_DBG") != NULL;
-    if (getenv("SM_ULTFX_START")) {   // calibration: SM_ULTFX_START=name:frame,... overrides one emitter's start frame
-        for (const char *q = getenv("SM_ULTFX_START"); q && *q;) {
+    if (ex_start0 < 0) ex_start0 = SM_ENV_ONCE("SM_ULTFX_START0") != NULL, ex_base = SM_ENV_ONCE("SM_ULTFX_BASE") ? atoi(SM_ENV_ONCE("SM_ULTFX_BASE")) : 0, ex_dbg = SM_ENV_ONCE("SM_ULTFX_DBG") != NULL;
+    if (SM_ENV_ONCE("SM_ULTFX_START")) {   // calibration: SM_ULTFX_START=name:frame,... overrides one emitter's start frame
+        for (const char *q = SM_ENV_ONCE("SM_ULTFX_START"); q && *q;) {
             size_t n = strcspn(q, ":");
             if (strlen(m->name) == n && !strncmp(q, m->name, n)) start = (u32)atoi(q + n + 1);
             q = strchr(q, ',');
             if (q) q++;
         }
     }
-    if (in->age == 0 && getenv("SM_ULTFX_DUMP") && env_has(getenv("SM_ULTFX_DUMP"), m->name)) {   // calibration: the record's words 0x700..0xA00 (float / hex), for the emission fields
+    if (in->age == 0 && SM_ENV_ONCE("SM_ULTFX_DUMP") && env_has(SM_ENV_ONCE("SM_ULTFX_DUMP"), m->name)) {   // calibration: the record's words 0x700..0xA00 (float / hex), for the emission fields
         fprintf(stderr, "uvdump %s/%s", p->eff->h[in->handle].name, m->name);
         for (u32 o = 0x700; o < 0xA00; o += 4) {
             u32 w = rd32(d + o);
@@ -6286,17 +6627,17 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         }
         fprintf(stderr, "\n");
     }
-    if (in->age == 0 && getenv("SM_ULTFX_LIST")) {
+    if (in->age == 0 && SM_ENV_ONCE("SM_ULTFX_LIST")) {
         s32 lt = ult_eff_emitter_tex(p->eff, m, 0);
         fprintf(stderr, "uvlist %s/%s start %u life %u count %u blend %u tex %s cells %ux%u off %.2f %.2f %.2f 7F0 %u %u %u\n", p->eff->h[in->handle].name, m->name, start, life, count, d[0x89E], lt >= 0 ? p->eff->tex[lt].name : "-",
                 rd32(d + 0x308), rd32(d + 0x30C), (double)rdf(d + 0xD0), (double)rdf(d + 0xD4), (double)rdf(d + 0xD8), rd32(d + 0x7F0), rd32(d + 0x7F4), rd32(d + 0x7F8));
     }
     // The hit sets' flash lines (the spiky star / wedge): frame-fitted against the game's five jab hits (claim ult.vfx.flashline, effects-lessons round 5)
-    const bool hitfl = !strncmp(m->name, "flashline", 9) && !strncmp(p->eff->h[in->handle].name, "SYS_HIT_", 8) && !getenv("SM_ULTFX_NOFL");
+    const bool hitfl = !strncmp(m->name, "flashline", 9) && !strncmp(p->eff->h[in->handle].name, "SYS_HIT_", 8) && !SM_ENV_ONCE("SM_ULTFX_NOFL");
     const bool fl0 = !strcmp(m->name, "flashline0");
     // The normal hit sets (SYS_HIT_NORMAL_S / _SHOCK ...) against the game's frames, set by set with the other set suppressed (claims ult.vfx.hit-glow,
     // ult.vfx.hit-crown, ult.vfx.shock-offset, ult.eff.sprite-sheet): SM_ULTFX_OLD=1 draws them as before
-    const bool hitn = !strncmp(p->eff->h[in->handle].name, "SYS_HIT_NORMAL", 14) && !getenv("SM_ULTFX_OLD");
+    const bool hitn = !strncmp(p->eff->h[in->handle].name, "SYS_HIT_NORMAL", 14) && !SM_ENV_ONCE("SM_ULTFX_OLD");
     const bool shock = hitn && strstr(p->eff->h[in->handle].name, "SHOCK");
     const bool crownm0 = hitn && !shock && !strcmp(m->name, "impact4") && strcmp(p->eff->h[in->handle].name, "SYS_HIT_NORMAL_S");
     const bool crownl = crownm0 && !strcmp(p->eff->h[in->handle].name, "SYS_HIT_NORMAL_L");   // (claim ult.vfx.crown-l: the large hit's crowns are 1.2 x the medium's and fan over +-100 degrees)
@@ -6311,16 +6652,16 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     if (!strncmp(p->eff->h[in->handle].name, "SYS_HIT_ICE", 11) && (!strncmp(m->name, "fragment", 8) || !strncmp(m->name, "impactflash1_", 13))) return;
     if (hitfl && start == 10) start = fl0 ? 0 : 1;
     if (!hitn && !in->art && !strncmp(p->eff->h[in->handle].name, "SYS_HIT_ELEC", 12) && ((!strncmp(m->name, "impactflash", 11) && strcmp(m->name, "impactflash2")) || !strncmp(m->name, "flare1", 6))) start = 0;   // claim ult.vfx.elec-hit-start: the game's first frame of an electric hit (tick 381 of sp_pikachu_jolt) already has the star and its glow
-    if (in->art && !getenv("SM_ULTFX_ARTSTART")) start = 0;   // (a weapon's followers show from their first frame: the blaster's bolt, 0x808 = 9 in all four emitters, is there at the 4th: claim ult.vfx.weapon-glow)
+    if (in->art && !SM_ENV_ONCE("SM_ULTFX_ARTSTART")) start = 0;   // (a weapon's followers show from their first frame: the blaster's bolt, 0x808 = 9 in all four emitters, is there at the 4th: claim ult.vfx.weapon-glow)
     const bool fl12 = hitn && !shock && (!strcmp(m->name, "flashline1") || !strcmp(m->name, "flashline2") || !strcmp(m->name, "flashline2_add"));
-    if (start == 10 && !fl12 && !getenv("SM_ULTFX_START10")) start = 0;   // (claim ult.vfx.ring-wedge: flashline1 / 2 keep their 10: the game draws no spike beside the ring wedge at ticks 384-385)
+    if (start == 10 && !fl12 && !SM_ENV_ONCE("SM_ULTFX_START10")) start = 0;   // (claim ult.vfx.ring-wedge: flashline1 / 2 keep their 10: the game draws no spike beside the ring wedge at ticks 384-385)
     // PB-U-ARTDRAW (claim ult.vfx.start9): 9 is no delay either. Pyra's EFLAME_SWORD_OPEN (requested at 407 of sp_eflame_moves_fx) shows its cross
     // (ef_item_flash04, 0x808 = 9, life 5) at 408 .. 411 and not at 412, and its beam glow with it: as a delay none of its eleven start-9 emitters
     // (beam, flare, fire lines, cross) showed before the blade had shut. The muzzles' 9 and the blaster bolt's 9 were found the same (rounds 31d, 30a).
-    if (start == 9 && !in->amb && !getenv("SM_ULTFX_START9")) start = 0;
-    if (fan2 && !getenv("SM_ULTFX_START10")) start = 7;   // claim ult.eff.shock-fan: the shock wave's big translucent burst is there from the 8th frame of the hit (jab: ticks 390-393 of a request at 381, 470-473 of 461)
+    if (start == 9 && !in->amb && !SM_ENV_ONCE("SM_ULTFX_START9")) start = 0;
+    if (fan2 && !SM_ENV_ONCE("SM_ULTFX_START10")) start = 7;   // claim ult.eff.shock-fan: the shock wave's big translucent burst is there from the 8th frame of the hit (jab: ticks 390-393 of a request at 381, 470-473 of 461)
     if (hitn && shock && (!strcmp(m->name, "particle1") || !strcmp(m->name, "particle2"))) start = 4;   // (the thin streaks leave from the 5th frame: ticks 387-388 of the jab)
-    const bool wind = hitn && !shock && !strcmp(m->name, "wind1") && !getenv("SM_ULTFX_NOWIND");
+    const bool wind = hitn && !shock && !strcmp(m->name, "wind1") && !SM_ENV_ONCE("SM_ULTFX_NOWIND");
     if (wind) start = (u32)envf("SM_ULTFX_WINDSTART", 7.0F);   // claim ult.vfx.hit-wind: the S set's tilted ring of wind streaks shows from the 8th frame (ticks 390-392 of the jab)
     // claim ult.vfx.loop-handle: a handle with the flag 0x100 (SAMUS_CSHOT_BULLET 0x110, the stage's rings) loops: each emitter starts over after its life for as long as the
     // instance stands (the charge ball's emitters live 3-30 ticks and the ball is there for the whole charge)
@@ -6332,12 +6673,12 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     const bool upw = up_want(p, in, m);   // PB-U-FXFIX (claim ult.vfx.ptcl): the record's own emission and particle motion
     {
         const u32 edur = rd32(d + 0x7FC);
-        if (!upw && ult_vfx_emit_duration(edur, life, in->age, start, in->art, in->amb, hitn, strcmp(p->name, "common") != 0 && strncmp(p->eff->h[in->handle].name, "FOX_REF_", 8) != 0) && !getenv("SM_ULTFX_NOEMITDUR")) {
+        if (!upw && ult_vfx_emit_duration(edur, life, in->age, start, in->art, in->amb, hitn, strcmp(p->name, "common") != 0 && strncmp(p->eff->h[in->handle].name, "FOX_REF_", 8) != 0) && !SM_ENV_ONCE("SM_ULTFX_NOEMITDUR")) {
             UvInst lp = *in;
             lp.age = start + (in->age - start) % life;
             draw_emitter(u, p, &lp, pos, ei, m, view, dl);
             // (more copies, a share of the life apart: the emission is continuous, the cycles overlap; with one the particles all start over together and the flame pulses)
-            const u32 nc = getenv("SM_ULTFX_EMITONE") ? 1u : life >= 8 ? 4u : life >= 2 ? 2u : 1u;
+            const u32 nc = SM_ENV_ONCE("SM_ULTFX_EMITONE") ? 1u : life >= 8 ? 4u : life >= 2 ? 2u : 1u;
             for (u32 c = 1; c < nc; c++) {
                 lp.age = start + (in->age - start + c * life / nc) % life;
                 draw_emitter(u, p, &lp, pos, ei ^ (0x40 * c), m, view, dl);
@@ -6345,9 +6686,9 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             return;
         }
     }
-    const bool fxloop = in->rst >= 0 && in->ent >= 0 && in->ent < s_dw->nentities && ult_cext(&s_dw->entities[in->ent])->status == in->rst && !getenv("SM_ULTFX_NOFXLOOP");
+    const bool fxloop = in->rst >= 0 && in->ent >= 0 && in->ent < s_dw->nentities && ult_cext(&s_dw->entities[in->ent])->status == in->rst && !SM_ENV_ONCE("SM_ULTFX_NOFXLOOP");
     // (PB-U-PTCL2: not a particle that never dies, 0x8A8: the game makes it once and it stands, life 2^28 in its instance record: FOX_REF_LOOP's hexagons)
-    if (upw && (p->eff->h[in->handle].flags & 0x100) && d[0x7F0] && !d[0x8A8] && (in->keep || fxloop || in->loopk) && !getenv("SM_ULTFX_NOLOOP")) {   // (a looping handle: the one-shot emitters start over)
+    if (upw && (p->eff->h[in->handle].flags & 0x100) && d[0x7F0] && !d[0x8A8] && (in->keep || fxloop || in->loopk) && !SM_ENV_ONCE("SM_ULTFX_NOLOOP")) {   // (a looping handle: the one-shot emitters start over)
         const u32 per = rd32(d + 0x7F4) + rd32(d + 0x7FC) + life;
         if (per && in->age >= per) {
             UvInst lp = *in;
@@ -6356,7 +6697,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             return;
         }
     }
-    if (!upw && !in->amb && life > 0 && life <= 600 && in->age >= start + life && (p->eff->h[in->handle].flags & 0x100) && (in->keep || fxloop || in->loopk || (in->art && (!strncmp(p->eff->h[in->handle].name, "SAMUS_CSHOT", 11) || !strncmp(p->eff->h[in->handle].name, "SAMUSD_CSHOT", 12) || getenv("SM_ULTFX_LOOPALL")))) && !getenv("SM_ULTFX_NOLOOP")) {
+    if (!upw && !in->amb && life > 0 && life <= 600 && in->age >= start + life && (p->eff->h[in->handle].flags & 0x100) && (in->keep || fxloop || in->loopk || (in->art && (!strncmp(p->eff->h[in->handle].name, "SAMUS_CSHOT", 11) || !strncmp(p->eff->h[in->handle].name, "SAMUSD_CSHOT", 12) || SM_ENV_ONCE("SM_ULTFX_LOOPALL")))) && !SM_ENV_ONCE("SM_ULTFX_NOLOOP")) {
         UvInst lp = *in;
         lp.age = start + (in->age - start) % life;
         draw_emitter(u, p, &lp, pos, ei, m, view, dl);
@@ -6365,15 +6706,15 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     if (draw_ko33(u, p, in, pos, ei, m, start, view, dl)) return;   // claim ult.vfx.ko-star (round 33c)
     if (!upw && (life == 0 || life > 600 || in->age < start)) return;
     if (draw_ko_streaks(u, p, in, pos, ei, m, start, view, dl)) return;   // claim ult.vfx.ko-streaks (round 32c)
-    if (getenv("SM_ULTFX_SETONLY") && !(strstr(p->eff->h[in->handle].name, getenv("SM_ULTFX_SETONLY")) && (!strstr(getenv("SM_ULTFX_SETONLY"), "NORMAL_S") || !strcmp(getenv("SM_ULTFX_SETONLY"), "NORMAL_SHOCK") || !strstr(p->eff->h[in->handle].name, "SHOCK")))) return;
+    if (SM_ENV_ONCE("SM_ULTFX_SETONLY") && !(strstr(p->eff->h[in->handle].name, SM_ENV_ONCE("SM_ULTFX_SETONLY")) && (!strstr(SM_ENV_ONCE("SM_ULTFX_SETONLY"), "NORMAL_S") || !strcmp(SM_ENV_ONCE("SM_ULTFX_SETONLY"), "NORMAL_SHOCK") || !strstr(p->eff->h[in->handle].name, "SHOCK")))) return;
     {   // calibration: SM_ULTFX_EMIT=name,name draws only emitters of those names; SM_ULTFX_ROT=name:rad,... overrides a record's z angle
         static const char *only = (const char *)1;
-        if (only == (const char *)1) only = getenv("SM_ULTFX_EMIT");
+        if (only == (const char *)1) only = SM_ENV_ONCE("SM_ULTFX_EMIT");
         if (only && !env_has(only, m->name)) return;
     }
     // (claim ult.vfx.refraction-emitter; $SM_ULTFX_REFRACT=1: drawn as a textured layer as before. PB-W-UFX-RENDER, claim ult.vfx.refraction-draw: the evaluator's
     // sprite, ribbon and model paths draw it as a ripple of the scene (up_refract); the others do not draw it; $SM_ULTFX_NOREFRACT=1: none does, as before)
-    const bool refr = ult_vfx_rec_refraction(d) && !getenv("SM_ULTFX_REFRACT");
+    const bool refr = ult_vfx_rec_refraction(d) && !SM_ENV_ONCE("SM_ULTFX_REFRACT");
     if (refr && (!upw || up_norefract())) return;
     if (draw_jump_aerial(u, p, in, pos, m, start, life, view, dl)) return;
     if (draw_smash_flash(u, p, in, pos, m, view, dl)) return;
@@ -6385,21 +6726,21 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     // claim ult.vfx.plane-emitters: a ring / disc / flash model on a buff, status or badge effect (not the hit sets, weapons or the stage) is drawn as a mesh in the effect's frame
     // (kind 6: its x-y plane, kind 4: the ground), or facing the camera (kind 0)
     // PB-U-PTCL3 (claim ult.vfx.stripe-kinds): a ribbon emitter, with a model in its record or not. SM_ULTFX_STRIPEQUAD=1: as before (no ribbon; quads without a model).
-    if (upw && m->stripe && !getenv("SM_ULTFX_STRIPEQUAD") && up_stripe(u, p, in, pos, ei, m, view, dl)) return;
+    if (upw && m->stripe && !SM_ENV_ONCE("SM_ULTFX_STRIPEQUAD") && up_stripe(u, p, in, pos, ei, m, view, dl)) return;
     s_up_ei = ei;
     if (pbnd_mesh_want(u, p, in, m) && pbnd_mesh(u, p, in, pos, m, start, life, view, dl)) return;   // (PB-NOTES-D: a script effect's model, oriented in its frame)
     if (refr && rd32(d + 0x8C8) != 0xFFFFFFFFu) return;   // (a refraction model no evaluator path took)
     const char *hn = p->eff->h[in->handle].name;
-    const bool bufffx = !strncmp(hn, "BRAVE_", 6) || !strncmp(hn, "SYS_SPECIAL_", 12) || !strncmp(hn, "SYS_STATUS_", 11) || (!strncmp(hn, "MARIO_SUPERMANT_WIND", 20) && !getenv("SM_ULTFX_OLDCAPE"));   // (PB-MARIO-B: the cape's wind is a mesh swirl, claim ult.vfx.cape-flash)
+    const bool bufffx = !strncmp(hn, "BRAVE_", 6) || !strncmp(hn, "SYS_SPECIAL_", 12) || !strncmp(hn, "SYS_STATUS_", 11) || (!strncmp(hn, "MARIO_SUPERMANT_WIND", 20) && !SM_ENV_ONCE("SM_ULTFX_OLDCAPE"));   // (PB-MARIO-B: the cape's wind is a mesh swirl, claim ult.vfx.cape-flash)
     const u8 ptk = d[0x8AA];
     // PB-NOTES-E (claim ult.link.bomb-boomerang-fx): the boomerang's sets on their weapon: their rings and afterimage are meshes too
     const bool linkart = in->art && !strncmp(hn, "LINK_BOOMERANG", 14);   // (the bomb's summon ring drew as filled blue discs this way: left out)
-    const bool meshplane = !in->amb && s_ax_ok && (!in->art || linkart) && strncmp(hn, "SYS_HIT_", 8) != 0 && (ptk == 4 || ptk == 6 || ((ptk == 0 || ptk == 3 || ptk == 7) && (bufffx || linkart))) && !getenv("SM_ULTFX_NOPLANE");
+    const bool meshplane = !in->amb && s_ax_ok && (!in->art || linkart) && strncmp(hn, "SYS_HIT_", 8) != 0 && (ptk == 4 || ptk == 6 || ((ptk == 0 || ptk == 3 || ptk == 7) && (bufffx || linkart))) && !SM_ENV_ONCE("SM_ULTFX_NOPLANE");
     if (linkart && meshplane && boom_mesh(u, p, in, pos, m, start, life, view, dl, ptk == 0)) return;
     // PB-E2-LU (claim ult.vfx.weapon-birth-fx): a weapon's kept body effect draws its mesh emitters as meshes (Lucario's Aura Sphere: sphere1 / sphere1_add on the model
     // p_lucariohadoudan_sphere1, ring1 on cmn_ring1; as sprites the grade glow filled the screen and the ring was a white box)
-    const bool artbody = in->art && in->keep && !getenv("SM_ULTFX_NOARTMESH");
-    if ((in->amb || meshplane || artbody || getenv("SM_ULTFX_MESH")) && draw_mesh(u, p, in, pos, m, start, life, view, dl, meshplane, meshplane && ptk == 0)) return;
+    const bool artbody = in->art && in->keep && !SM_ENV_ONCE("SM_ULTFX_NOARTMESH");
+    if ((in->amb || meshplane || artbody || SM_ENV_ONCE("SM_ULTFX_MESH")) && draw_mesh(u, p, in, pos, m, start, life, view, dl, meshplane, meshplane && ptk == 0)) return;
     if (artbody && ult_eff_mesh(p->eff, rd32(m->d + 0x8C8))) return;   // (a mesh emitter it could not draw: not as a sprite either)
     if (upw) {   // (a model emitter no mesh path took is not drawn as a sprite of its texture)
         if (rd32(d + 0x8C8) == 0xFFFFFFFFu) up_draw(u, p, in, pos, ei, m, view, dl);
@@ -6417,9 +6758,9 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     if (t0 < 0) t0 = ult_eff_emitter_tex(p->eff, m, 2);
     if (t0 >= 0 && strstr(p->eff->tex[t0].name, "indirect")) {   // an indirect (refraction) map in the first sampler: the sprite is the second (SYS_DAMAGE_FIRE's fire1 / fire2; claim ult.vfx.indirect-sprite)
         s32 t1 = ult_eff_emitter_tex(p->eff, m, 1);
-        if (t1 >= 0 && !getenv("SM_ULTFX_NOINDIRECT")) t0 = t1, sheet_s1 = true;
+        if (t1 >= 0 && !SM_ENV_ONCE("SM_ULTFX_NOINDIRECT")) t0 = t1, sheet_s1 = true;
     }
-    if (t0 < 0 && !getenv("SM_ULTFX_NOTEX")) return;   // (no texture of its own: a primitive or a mesh, not drawn)
+    if (t0 < 0 && !SM_ENV_ONCE("SM_ULTFX_NOTEX")) return;   // (no texture of its own: a primitive or a mesh, not drawn)
     VfxState st = vfx_state_default();
     st.tex = tex_of(u, p, t0);
     if (t0 >= 0) (void)tex_of(u, p, t0);   // (decoded now: grad[] is set by the first decode)
@@ -6427,14 +6768,14 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     const u32 ptype = d[0x8AA];   // (the particle's facing kind, claim ult.vfx.plane-emitters)
     // PB-X-DRAW (claim ult.vfx.flat-flare): a gradient sprite laid flat and not additive is drawn (a decal: Greninja's shadow), the camera-facing glows are not;
     // with no axes of its own (a request placed in the world) it lies in the world's frame. SM_ULTFX_NOFLATFLARE=1: skipped as before.
-    const bool flatflare = t0 >= 0 && p->grad[t0] && !hitn && !in->art && !in->amb && ult_vfx_flat_flare(d) && !getenv("SM_ULTFX_NOFLATFLARE");
+    const bool flatflare = t0 >= 0 && p->grad[t0] && !hitn && !in->art && !in->amb && ult_vfx_flat_flare(d) && !SM_ENV_ONCE("SM_ULTFX_NOFLATFLARE");
     if (flatflare && !s_ax_ok) {
         static const f32 kWorldAx[3][3] = { { 1.0F, 0.0F, 0.0F }, { 0.0F, 1.0F, 0.0F }, { 0.0F, 0.0F, 1.0F } };
         memcpy(s_ax, kWorldAx, sizeof s_ax), s_ax_ok = true;   // (s_ax / s_ax_ok are per instance: draw_frame sets them again for the next one)
     }
-    const bool planar = (ptype == 4 || ptype == 6) && s_ax_ok && !hitn && !in->art && !in->amb && !getenv("SM_ULTFX_NOPLANE");
-    const bool glowall = t0 >= 0 && p->grad[t0] == 2 && !getenv("SM_ULTFX_NOGLOWALL");
-    const bool dissolve = t0 >= 0 && !blaster_sphere_is_flare(p->eff->tex[t0].name) && (!strncmp(m->name, "sphere", 6) || !strncmp(m->name, "ciecle", 6)) && !getenv("SM_ULTFX_NODISSOLVE");   // claim ult.vfx.noise-dissolve
+    const bool planar = (ptype == 4 || ptype == 6) && s_ax_ok && !hitn && !in->art && !in->amb && !SM_ENV_ONCE("SM_ULTFX_NOPLANE");
+    const bool glowall = t0 >= 0 && p->grad[t0] == 2 && !SM_ENV_ONCE("SM_ULTFX_NOGLOWALL");
+    const bool dissolve = t0 >= 0 && !blaster_sphere_is_flare(p->eff->tex[t0].name) && (!strncmp(m->name, "sphere", 6) || !strncmp(m->name, "ciecle", 6)) && !SM_ENV_ONCE("SM_ULTFX_NODISSOLVE");   // claim ult.vfx.noise-dissolve
     if (dissolve) {
         f32 tq = (f32)(in->age - start) / (f32)life;
         u32 kq = (u32)((tq > 1.0F ? 1.0F : tq) * 4.99F);
@@ -6442,16 +6783,16 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         if (!st.tex) return;
     }
     const bool quadflare = !hitn && t0 >= 0 && p->grad[t0] && ult_vfx_quad_flare_tex(p->eff->tex[t0].name);   // claim ult.vfx.quadrant-flare-all: every effect's quarter-disc flare is drawn as the four mirrored quarters
-    if (t0 >= 0 && p->grad[t0] && !getenv("SM_ULTFX_GRAD") && !hitn && !glowall && !dissolve && !flatflare && !quadflare) return;   // (gradient-textured emitters: flare glows; not drawn)
-    st.blend = add || (!in->art && in->key == (u32)ult_hash40("sys_damage_elec") && !getenv("SM_ULTFX_NOELECADD")) ? VFX_BLEND_ADD : VFX_BLEND_ALPHA;   // (the electric damage effect is all light: its flash is additive, not an opaque pale star)
+    if (t0 >= 0 && p->grad[t0] && !SM_ENV_ONCE("SM_ULTFX_GRAD") && !hitn && !glowall && !dissolve && !flatflare && !quadflare) return;   // (gradient-textured emitters: flare glows; not drawn)
+    st.blend = add || (!in->art && in->key == (u32)ult_hash40("sys_damage_elec") && !SM_ENV_ONCE("SM_ULTFX_NOELECADD")) ? VFX_BLEND_ADD : VFX_BLEND_ALPHA;   // (the electric damage effect is all light: its flash is additive, not an opaque pale star)
     st.flags = in->amb ? VFX_ZTEST : 0;
     // the camera's axes
     f32 R[3] = { view->inv_view[0][0], view->inv_view[1][0], view->inv_view[2][0] };
     f32 U[3] = { view->inv_view[0][1], view->inv_view[1][1], view->inv_view[2][1] };
-    if (!hitn && t0 >= 0 && in->fx && (!strcmp(m->name, "windzanzo1") || !strcmp(m->name, "wind_rif")) && strstr(p->eff->tex[t0].name, "wind0") && !getenv("SM_ULTFX_NOCRESC")) return;   // (the crescent's afterimage and refraction layers: unread, a box when drawn flat)
+    if (!hitn && t0 >= 0 && in->fx && (!strcmp(m->name, "windzanzo1") || !strcmp(m->name, "wind_rif")) && strstr(p->eff->tex[t0].name, "wind0") && !SM_ENV_ONCE("SM_ULTFX_NOCRESC")) return;   // (the crescent's afterimage and refraction layers: unread, a box when drawn flat)
     // claim ult.vfx.fighter-wind: a fighter's wind emitter outside the hit sets (Cloud's Blade Beam wave: wind1 / windline1 / windflare1 on ef_cloud_wind0n) is a standing crescent,
     // the leading arc of a ring in the camera's plane running along the facing, drawn on the wind texture (the game: a green blade 10 units tall leaving along the ground)
-    if (!hitn && t0 >= 0 && in->fx && (!strcmp(m->name, "wind1") || !strcmp(m->name, "windline1") || !strcmp(m->name, "windflare1")) && strstr(p->eff->tex[t0].name, "_wind0") && !getenv("SM_ULTFX_NOCRESC")) {
+    if (!hitn && t0 >= 0 && in->fx && (!strcmp(m->name, "wind1") || !strcmp(m->name, "windline1") || !strcmp(m->name, "windflare1")) && strstr(p->eff->tex[t0].name, "_wind0") && !SM_ENV_ONCE("SM_ULTFX_NOCRESC")) {
         const f32 t = (f32)(in->age - start) / (f32)life;
         f32 c0[3] = { rdf(d + 0x9A0), rdf(d + 0x9A4), rdf(d + 0x9A8) }, av[3] = { rdf(d + 0x9AC), 0, 0 }, sc[3] = { 1, 1, 1 };
         if (n0) eval_ckeys(d + 0x3C0, n0, t, c0);
@@ -6513,7 +6854,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     }
     // claim ult.vfx.weapon-strip: a "strip" emitter of a weapon follower (the jolt's lightning1_straip) is a ribbon through the weapon's last places, the bolt texture
     // running along it (the game, Pikachu's jolt ticks 347-355: a jagged arc from the ground to the ball)
-    if (in->art && in->trn && !hitn && t0 >= 0 && (strstr(m->name, "straip") || strstr(m->name, "strip")) && !getenv("SM_ULTFX_NOSTRIP")) {
+    if (in->art && in->trn && !hitn && t0 >= 0 && (strstr(m->name, "straip") || strstr(m->name, "strip")) && !SM_ENV_ONCE("SM_ULTFX_NOSTRIP")) {
         const f32 t = (f32)(in->age - start) / (f32)life;
         f32 c0[3] = { rdf(d + 0x9A0), rdf(d + 0x9A4), rdf(d + 0x9A8) }, av[3] = { rdf(d + 0x9AC), 0, 0 };
         if (n0) eval_ckeys(d + 0x3C0, n0, t, c0);
@@ -6563,7 +6904,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     }
     // sprite sheet divisions (columns, rows) of sampler 0
     f32 fc = rdf(d + (sheet_s1 ? 0x358 : 0x308)), fr = rdf(d + (sheet_s1 ? 0x35C : 0x30C));   // (floats in the record: impact1 / 4 are 5 x 1, ring02 1 x 3: claim ult.eff.sprite-sheet)
-    u32 cols = fc >= 1.0F && fc <= 32.0F && !getenv("SM_ULTFX_NOSHEET") ? (u32)(fc + 0.5F) : rd32(d + 0x308), rows = fr >= 1.0F && fr <= 32.0F && !getenv("SM_ULTFX_NOSHEET") ? (u32)(fr + 0.5F) : rd32(d + 0x30C);
+    u32 cols = fc >= 1.0F && fc <= 32.0F && !SM_ENV_ONCE("SM_ULTFX_NOSHEET") ? (u32)(fc + 0.5F) : rd32(d + 0x308), rows = fr >= 1.0F && fr <= 32.0F && !SM_ENV_ONCE("SM_ULTFX_NOSHEET") ? (u32)(fr + 0.5F) : rd32(d + 0x30C);
     if (cols < 1 || cols > 32) cols = 1;
     if (rows < 1 || rows > 32) rows = 1;
     f32 cwid = 0.0F, coff = 0.0F;
@@ -6572,18 +6913,18 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     if (ringstar) cols = 3, rows = 3, cwid = 0.25F, coff = 0.125F;
     // a strip of cells the record has no division for: the whole strip
     s32 cellmode = 0;
-    if (hitfl && !fl0 && t0 >= 0 && p->cells[t0] > 1) cols = p->cells[t0], cellmode = getenv("SM_ULTFX_CELL1") ? 1 : 0;   // (the strip's cells play over the particle's life: fat spike, split, droplets; held on the first cell the wedge never left)
+    if (hitfl && !fl0 && t0 >= 0 && p->cells[t0] > 1) cols = p->cells[t0], cellmode = SM_ENV_ONCE("SM_ULTFX_CELL1") ? 1 : 0;   // (the strip's cells play over the particle's life: fat spike, split, droplets; held on the first cell the wedge never left)
     u32 npat = cols * rows;
     const bool texline = t0 >= 0 && (!strncmp(p->eff->tex[t0].name, "ef_cmn_line", 11) || !strncmp(p->eff->tex[t0].name, "ef_cmn_spark", 12));
-    const bool moving = hitn && (rd32(d + 0x8A8) & 0x40000) && texline && !getenv("SM_ULTFX_NOMOVE");   // (the record's bit 0x40000 at 0x8A8: the particles have a velocity)
+    const bool moving = hitn && (rd32(d + 0x8A8) & 0x40000) && texline && !SM_ENV_ONCE("SM_ULTFX_NOMOVE");   // (the record's bit 0x40000 at 0x8A8: the particles have a velocity)
     f32 age = (f32)(in->age - start);
     // claim ult.eff.hitlag-crawl: the particles of an emitter with the record's flag 0x100 at 0x838 (the S set's crown) age at 1/8 from the frame after they start
     // for as long as the hit's hitlag lasts, at the full rate after it (the game, ticks 389-392 of the jab: the crown's colour moves 0.021 of its life a tick)
-    if (fan2 && !getenv("SM_ULTFX_START10")) age += 1.0F - fan_big(in, u);   // (the burst is at 0.6 of a frame old when it first shows)
+    if (fan2 && !SM_ENV_ONCE("SM_ULTFX_START10")) age += 1.0F - fan_big(in, u);   // (the burst is at 0.6 of a frame old when it first shows)
     // the medium and large sets' crown (impact4): from its start frame a fan of six crowns standing on the contact and opening along the launch
     // (the game, forward tilt ticks 390-392: one yellow mass 435 px long, its centre 8 units from the contact along the launch; no hitlag crawl: it is there at its start frame)
     if (crownm0) age += envf("SM_ULTFX_CMA0", 0.5F);
-    const bool crawl = hitn && in->lag && (rd32(d + 0x838) & 0x100) && !getenv("SM_ULTFX_NOCRAWL") && (!crownm0 || crownl);   // (claim ult.vfx.crown-l: the large hit's crowns crawl through its hitlag like the S set's particles)
+    const bool crawl = hitn && in->lag && (rd32(d + 0x838) & 0x100) && !SM_ENV_ONCE("SM_ULTFX_NOCRAWL") && (!crownm0 || crownl);   // (claim ult.vfx.crown-l: the large hit's crowns crawl through its hitlag like the S set's particles)
     if (crawl) {
         f32 rho = 0.125F, a = (f32)in->age, sp = (f32)start + 1.0F, lg = (f32)in->lag;
         if (a < sp + 1.0F) return;   // (the frame after the spawn is the first it shows, at 1/8 of a frame old)
@@ -6662,12 +7003,12 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
     }
     // claim ult.vfx.weapon-trail: an emitter with the record's flag 0x100 at 0x7F0 on a weapon's follower leaves its particles where it was, a stream of flames
     // behind a Mario fireball: one particle per tick of its life, made at the weapon's place of that tick (the game: a 200 px trail of fire sprites)
-    const bool trailm = in->art && in->trn && (rd32(d + 0x7F0) & 0x100) && count >= 1 && !hitn && !getenv("SM_ULTFX_NOTRAIL") && rd32(d + 0x7F0) != 0x100;
+    const bool trailm = in->art && in->trn && (rd32(d + 0x7F0) & 0x100) && count >= 1 && !hitn && !SM_ENV_ONCE("SM_ULTFX_NOTRAIL") && rd32(d + 0x7F0) != 0x100;
     const u32 trper = (u32)envf("SM_ULTFX_TRPER", 1.0F);
     if (trailm) count = life < 24 ? life * trper : 23 * trper;
     if (trailm && count > UV_MAXP) count = UV_MAXP;
     const f32 age0 = age;
-    const bool spike0 = !hitn && in->art && t0 >= 0 && strstr(p->eff->tex[t0].name, "_impactring0") && !getenv("SM_ULTFX_NOSPIKE");
+    const bool spike0 = !hitn && in->art && t0 >= 0 && strstr(p->eff->tex[t0].name, "_impactring0") && !SM_ENV_ONCE("SM_ULTFX_NOSPIKE");
     if (spike0 && count < 16) count = 16;
     // claim ult.vfx.stage-particles: a stage's ambient sprite emitter makes a particle every 0x800 ticks for as long as the stage stands (life / interval alive at once, each at
     // its own phase), scattered about the handle's place (on the ring a mesh emitter of the same set draws, when there is one)
@@ -6714,7 +7055,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         if (n1) eval_ckeys(d + 0x440, n1, tcol, av);
         if (n4) eval_keys(d + 0x600, n4, t, sc);
         f32 w = sc[0] * in->scale, h = sc[1] * in->scale;
-        const bool w31 = !hitn && !in->art && !in->amb && !getenv("SM_ULTFX_OLDSIZE") && (!strncmp(p->eff->h[in->handle].name, "SYS_HIT_", 8) || !strncmp(p->eff->h[in->handle].name, "SYS_DAMAGE_", 11)) && ult_vfx_emitter_wh(d, sc[0], sc[1], in->scale / u->unit, &w, &h);   // (round 31b: the record's size words, claim ult.eff.emitter-size)
+        const bool w31 = !hitn && !in->art && !in->amb && !SM_ENV_ONCE("SM_ULTFX_OLDSIZE") && (!strncmp(p->eff->h[in->handle].name, "SYS_HIT_", 8) || !strncmp(p->eff->h[in->handle].name, "SYS_DAMAGE_", 11)) && ult_vfx_emitter_wh(d, sc[0], sc[1], in->scale / u->unit, &w, &h);   // (round 31b: the record's size words, claim ult.eff.emitter-size)
         // claim ult.vfx.elec-arcs: the electric damage effect's lightning rings (ring1 / ring1b on ef_cmn_lightning03) are about 3 x the record's size: the game's bolts run a body's height and more
         if (!hitn && !in->art && in->key == (u32)ult_hash40("sys_damage_elec") && !strncmp(m->name, "ring1", 5)) w *= envf("SM_ULTFX_ELECSZ", w31 ? 1.0F : 3.0F), h *= envf("SM_ULTFX_ELECSZ", w31 ? 1.0F : 3.0F);
         // claim ult.vfx.elec-hit-star: the electric hit's star (impactflash1 / 2 and their flare) is about 1.5 x the record's size beside the game's (star 0.55 of Fox's height, ours 0.25)
@@ -6727,14 +7068,14 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         const bool b5 = crown4 || ringstar || (shock && !strcmp(m->name, "impact1"));
         if (wcrown) w *= envf("SM_ULTFX_WCK", 2.0F), h *= envf("SM_ULTFX_WCK", 2.0F);
         // claim ult.vfx.fire-size: the fire sprites (ef_*_fire0n sheets) outside the hit sets are the key x the record's base size 0x9C0 x the request size (SYS_DAMAGE_FIRE: 7 x .6-1.0 = Fox-sized flames), not the generic 5 x key
-        const bool qsprite = !hitn && t0 >= 0 && p->quad[t0] && !in->amb && rd32(d + 0x8C4) == 0 && !getenv("SM_ULTFX_NOQUARTER");   // PB-E8-FOX: a quarter-sheet star is a plain sprite: key x 0x9C0 x the request size (claim ult.eff.emitter-size-rule), Fox Illusion's flash 45 units at its start
-        const bool basew = qsprite || (!hitn && t0 >= 0 && (in->amb || strstr(p->eff->tex[t0].name, "_fire0")) && !getenv("SM_ULTFX_NOBASEFIRE"));
+        const bool qsprite = !hitn && t0 >= 0 && p->quad[t0] && !in->amb && rd32(d + 0x8C4) == 0 && !SM_ENV_ONCE("SM_ULTFX_NOQUARTER");   // PB-E8-FOX: a quarter-sheet star is a plain sprite: key x 0x9C0 x the request size (claim ult.eff.emitter-size-rule), Fox Illusion's flash 45 units at its start
+        const bool basew = qsprite || (!hitn && t0 >= 0 && (in->amb || strstr(p->eff->tex[t0].name, "_fire0")) && !SM_ENV_ONCE("SM_ULTFX_NOBASEFIRE"));
         if (ex_base || hitfl || b5 || basew || flatflare) {   // (a flat flare too: Greninja's shadow, 0x9C0 = 14)   // experiment: size = key x record 0x9C0 x request size (no 5-unit factor)
             f32 bw = rdf(d + 0x9C0), bh = rdf(d + 0x9C4), k = in->scale / u->unit;
             if (bw <= 0.0F) bw = 1.0F;
             if (bh <= 0.0F) bh = 1.0F;
             if (ex_base == 2 && rdf(d + 0x9CC) > 0.0F) bw *= rdf(d + 0x9CC), bh *= rdf(d + 0x9CC);
-            if (b5) k *= u->unit * (crown4 ? (getenv("SM_ULTFX_OLDCROWN") ? 5.0F : crownm0 ? rdf(d + 0x9CC) * envf("SM_ULTFX_CMK", crownl ? 0.36F : 0.3F) : 8.5F) : ringstar ? 5.0F : fan2 ? 4.0F * envf("SM_ULTFX_FANK", 1.0F + 0.3F * fan_big(in, u)) : 1.7F);   // (fitted: shock impact1 1.7, the S set crown 8.5 as six fanned sprites)
+            if (b5) k *= u->unit * (crown4 ? (SM_ENV_ONCE("SM_ULTFX_OLDCROWN") ? 5.0F : crownm0 ? rdf(d + 0x9CC) * envf("SM_ULTFX_CMK", crownl ? 0.36F : 0.3F) : 8.5F) : ringstar ? 5.0F : fan2 ? 4.0F * envf("SM_ULTFX_FANK", 1.0F + 0.3F * fan_big(in, u)) : 1.7F);   // (fitted: shock impact1 1.7, the S set crown 8.5 as six fanned sprites)
             w = sc[0] * bw * k, h = sc[1] * bh * k;
             if (ambp) w *= envf("SM_ULTFX_AMBSZ", 3.0F), h *= envf("SM_ULTFX_AMBSZ", 3.0F);   // (a stage's sparkles read at 3 x the record's size)
         }
@@ -6760,10 +7101,10 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         }
         const s32 w31dk = in->art && !hitn && t0 >= 0 ? wdir_flight_sprite(p->eff->tex[t0].name) : 0;   // (round 31d, claim ult.vfx.w31d-flight-sprite)
         if (w31dk) wdir_flight_size(w31dk, &w, &h);
-        if (getenv("SM_ULTFX_SZ")) {   // calibration: SM_ULTFX_SZ=name:wf:hf,... scales one emitter's quad ("shock." before the name for the shock set's emitters)
+        if (SM_ENV_ONCE("SM_ULTFX_SZ")) {   // calibration: SM_ULTFX_SZ=name:wf:hf,... scales one emitter's quad ("shock." before the name for the shock set's emitters)
             char key[48];
             snprintf(key, sizeof key, "%s%s", shock ? "shock." : "", m->name);
-            for (const char *q = getenv("SM_ULTFX_SZ"); q && *q;) {
+            for (const char *q = SM_ENV_ONCE("SM_ULTFX_SZ"); q && *q;) {
                 size_t n = strcspn(q, ":");
                 if (strlen(key) == n && !strncmp(q, key, n)) {
                     char *e1 = NULL;
@@ -6777,7 +7118,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         }
         // claim ult.vfx.movement-spikes: the movement smokes' ef_cmn_impact05_ani emitters (dash, run, turn, landing, attack smoke) are a long low streak of spikes
         // (the sheet's top row), 8 x as wide and 2.7 x as tall as the generic key x base size: the dash's one lies behind the runner (the game, ticks 362-372)
-        const bool mspike = !hitn && !in->art && !shock && t0 >= 0 && !strcmp(p->eff->tex[t0].name, "ef_cmn_impact05_ani") && !getenv("SM_ULTFX_NOMSPIKE");
+        const bool mspike = !hitn && !in->art && !shock && t0 >= 0 && !strcmp(p->eff->tex[t0].name, "ef_cmn_impact05_ani") && !SM_ENV_ONCE("SM_ULTFX_NOMSPIKE");
         f32 mshift = 0.0F;
         if (mspike) {
             // claim ult.vfx.movement-spikes-base (round 27): the streak's size takes the record's base size 0x9C0 (dash .8, run .45, turn .4, attack 1.0) as well as the key:
@@ -6791,18 +7132,18 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             const char *hn = p->eff->h[in->handle].name;
             if (!strncmp(hn, "SYS_LANDING_SMOKE", 17)) w *= envf("SM_ULTFX_MSLW", 0.62F), h *= envf("SM_ULTFX_MSLH", 0.6F);   // (a landing's burst is 2 x Mario long, the dash's 2.7 x)
             if (!strcmp(hn, "SYS_DASH_SMOKE") || !strcmp(hn, "SYS_DASH_SMOKE2") || !strcmp(hn, "SYS_RUN_SMOKE")) mshift = -(f32)in->ffx * envf("SM_ULTFX_MSX", 0.45F) * w;
-            if (!strcmp(hn, "SYS_TURN_SMOKE") && !getenv("SM_ULTFX_NOTURNBACK")) mshift = -(f32)in->ffx * envf("SM_ULTFX_TSX", 0.45F) * w;   // claim ult.vfx.turn-smoke-back (round 30c): the brake's spikes trail behind (ult25/turn 484-490, ult25/run 401-406)
+            if (!strcmp(hn, "SYS_TURN_SMOKE") && !SM_ENV_ONCE("SM_ULTFX_NOTURNBACK")) mshift = -(f32)in->ffx * envf("SM_ULTFX_TSX", 0.45F) * w;   // claim ult.vfx.turn-smoke-back (round 30c): the brake's spikes trail behind (ult25/turn 484-490, ult25/run 401-406)
             if (!strcmp(hn, "SYS_ATK_SMOKE")) {   // claim ult.vfx.attack-smoke-streak (round 27, ult27/smash 316-327): a smash's streak lies behind the back foot, half the dash's size
                 w *= envf("SM_ULTFX_MSAW", 0.8F), h *= envf("SM_ULTFX_MSAH", 0.6F);
                 mshift = -(f32)in->ffx * envf("SM_ULTFX_MSAX", 0.5F) * w;
             }
         }
-        if (ringstar && !getenv("SM_ULTFX_NORS")) w *= 0.7F, h *= 0.7F;   // claim ult.vfx.hit-star-size: the age-0 star / the ring wedge were 1.4 x the game's (jab 1.43, large hit 1.78 at the first frame)
-        if (hitfl && !fl0 && !getenv("SM_ULTFX_NORS")) w *= 0.4F;   // (claim ult.vfx.hit-star-size: the wedge that follows the star is a third as wide as drawn; large hit at 407-408 1.42 -> 1.03)
+        if (ringstar && !SM_ENV_ONCE("SM_ULTFX_NORS")) w *= 0.7F, h *= 0.7F;   // claim ult.vfx.hit-star-size: the age-0 star / the ring wedge were 1.4 x the game's (jab 1.43, large hit 1.78 at the first frame)
+        if (hitfl && !fl0 && !SM_ENV_ONCE("SM_ULTFX_NORS")) w *= 0.4F;   // (claim ult.vfx.hit-star-size: the wedge that follows the star is a third as wide as drawn; large hit at 407-408 1.42 -> 1.03)
         if (hitfl) h *= fl0 ? 0.5F : 0.6F;   // the spike is drawn from its base: half the quad's height shows (flashline0: 14.7 against 13.8 units measured)
         // claim ult.vfx.spike-fan: a weapon's impactring strips (ef_samus_impactring04 / 05: a white body with a spiky upper edge) are a star: copies of the strip turned about the middle
-        const bool spike = !hitn && in->art && t0 >= 0 && strstr(p->eff->tex[t0].name, "_impactring0") && !getenv("SM_ULTFX_NOSPIKE");
-        const bool pivot_base = mspike || spike || wcrown || hitfl || fan2 || (moving && in->hasq && texline) || (crown4 && !getenv("SM_ULTFX_OLDCROWN"));
+        const bool spike = !hitn && in->art && t0 >= 0 && strstr(p->eff->tex[t0].name, "_impactring0") && !SM_ENV_ONCE("SM_ULTFX_NOSPIKE");
+        const bool pivot_base = mspike || spike || wcrown || hitfl || fan2 || (moving && in->hasq && texline) || (crown4 && !SM_ENV_ONCE("SM_ULTFX_OLDCROWN"));
         u8 prim[4], env[4];
         for (int c = 0; c < 3; c++) prim[c] = u8c(c0[c] * in->tint[c]), env[c] = u8c(c1[c] * in->tint[c]);
         prim[3] = u8c(av[0] * (glow && (hitn || glowall) && !(in->art && !strcmp(m->name, "bullet1")) ? 0.38F : 1.0F));
@@ -6811,7 +7152,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         if (spike) prim[3] = u8c((f32)prim[3] / 255.0F * fminf(1.0F, envf("SM_ULTFX_SPIKEA", 5.0F) / (f32)count));   // (the copies pile up at the middle: the star's body is white, its tips thin)
         // the particle's frame of the sprite sheet: over its life
         u32 pat = npat > 1 ? (u32)(t * (f32)npat) : 0;
-        if (crown4 && npat > 1 && !getenv("SM_ULTFX_OLDCROWN")) {   // the crowns hold the first cell (the game's mass grows from the first frame it shows)
+        if (crown4 && npat > 1 && !SM_ENV_ONCE("SM_ULTFX_OLDCROWN")) {   // the crowns hold the first cell (the game's mass grows from the first frame it shows)
             s32 cc = 0;
             u32 cs2 = s ^ 0x7F4A7C15u;
             pat = cc >= 0 ? (u32)cc : (u32)(rnd01(&cs2) * 2.0F);
@@ -6825,7 +7166,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         f32 xshift = mshift;
         if (ringstar && (s32)in->age - (s32)start >= 1) {   // claim ult.vfx.ring-wedge: from the second frame ring1 draws the sheet's long streak (row 3, x 175..484 of 512), not a cell
             f32 rw[7] = { 175.0F / 512.0F, 484.0F / 512.0F, 254.0F / 380.0F, 1.0F, 0.59F, 0.7F, 0.073F };
-            if (getenv("SM_ULTFX_RW")) sscanf(getenv("SM_ULTFX_RW"), "%f,%f,%f,%f,%f,%f,%f", &rw[0], &rw[1], &rw[2], &rw[3], &rw[4], &rw[5], &rw[6]);
+            if (SM_ENV_ONCE("SM_ULTFX_RW")) sscanf(SM_ENV_ONCE("SM_ULTFX_RW"), "%f,%f,%f,%f,%f,%f,%f", &rw[0], &rw[1], &rw[2], &rw[3], &rw[4], &rw[5], &rw[6]);
             u0 = rw[0], u1 = rw[1], v0 = rw[2], v1 = rw[3];
             w *= (rw[1] - rw[0]) / 0.25F * rw[4], h *= rw[5];
             xshift = rw[6] * w;
@@ -6842,7 +7183,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             }
             ct[0] += O[0], ct[1] += O[1], ct[2] += O[2];
             if (glow && L[2] < 0.0F) st.flags |= VFX_ZTEST;
-            if (crown4 && getenv("SM_ULTFX_OLDCROWN")) {   // the crown rises 4 units a frame from the 4th frame on, tilted away from the launch (game: +0.26 across, ticks 390-391; behind the fighters)
+            if (crown4 && SM_ENV_ONCE("SM_ULTFX_OLDCROWN")) {   // the crown rises 4 units a frame from the 4th frame on, tilted away from the launch (game: +0.26 across, ticks 390-391; behind the fighters)
                 f32 mv = 4.0F * (f32)(in->age - start) * in->scale / (u->unit * 0.605F), tx = in->dir.x > 0.0F ? -0.25F : 0.25F;
                 ct[0] += tx * mv, ct[1] += mv, st.flags |= VFX_ZTEST;
             } else if (crownm0) {   // the medium / large crowns leave the contact along the launch
@@ -6906,8 +7247,8 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         static const f32 kx[4] = { -1, 1, 1, -1 }, ky[4] = { 1, 1, -1, -1 };
         // the particle's rotation about the view axis: the emitter's initial z angle (record 0x708, radians)
         f32 rz = rdf(d + 0x708);
-        if (getenv("SM_ULTFX_ROT")) {   // calibration, see above
-            for (const char *q = getenv("SM_ULTFX_ROT"); q && *q;) {
+        if (SM_ENV_ONCE("SM_ULTFX_ROT")) {   // calibration, see above
+            for (const char *q = SM_ENV_ONCE("SM_ULTFX_ROT"); q && *q;) {
                 size_t n = strcspn(q, ":");
                 if (strlen(m->name) == n && !strncmp(q, m->name, n)) rz = (f32)atof(q + n + 1);
                 q = strchr(q, ',');
@@ -6946,11 +7287,11 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         if (wcrown) rz = -(f32)(in->fx ? in->fx : 1) * 1.5707963F + (count > 1 ? ((f32)k + 0.5F) / (f32)count - 0.5F : 0.0F) * envf("SM_ULTFX_WCSPREAD", 0.8F);
         if (hitn && !shock && !crown4 && !moving && !hitfl && rdf(d + 0x718) > 6.0F) {   // the hit request's rotation z (random per hit in the game; claim ult.vfx.hit-rotz): the S set's emitters with a 2 pi range turn by it
             u32 hz = in->seed * 2246822519u ^ 0x1B873593u;   // (the request's roll when it carries one, claim ult.vfx.hit-rotz-roll; else the instance's pick)
-            rz += getenv("SM_ULTFX_HITZ") ? (f32)atof(getenv("SM_ULTFX_HITZ")) : in->hzk ? in->hitz : rnd01(&hz) * 6.2831853F;
-        } else if (getenv("SM_ULTFX_HITZ") && rdf(d + 0x718) > 6.0F && !hitfl && !crownm0) rz += (f32)atof(getenv("SM_ULTFX_HITZ"));   // calibration: the request's rotation z
+            rz += SM_ENV_ONCE("SM_ULTFX_HITZ") ? (f32)atof(SM_ENV_ONCE("SM_ULTFX_HITZ")) : in->hzk ? in->hitz : rnd01(&hz) * 6.2831853F;
+        } else if (SM_ENV_ONCE("SM_ULTFX_HITZ") && rdf(d + 0x718) > 6.0F && !hitfl && !crownm0) rz += (f32)atof(SM_ENV_ONCE("SM_ULTFX_HITZ"));   // calibration: the request's rotation z
         if (hitfl) {   // the request's rotation z (random in 0..2 pi per hit in the game's log; ours is a presentation pick from the instance) and the quarter turn of the strip
             u32 hs = in->seed * 2246822519u ^ 0x1B873593u;
-            rz += (getenv("SM_ULTFX_HITZ") ? (f32)atof(getenv("SM_ULTFX_HITZ")) : in->hzk ? in->hitz : rnd01(&hs) * 6.2831853F) - 1.5707963F;
+            rz += (SM_ENV_ONCE("SM_ULTFX_HITZ") ? (f32)atof(SM_ENV_ONCE("SM_ULTFX_HITZ")) : in->hzk ? in->hitz : rnd01(&hs) * 6.2831853F) - 1.5707963F;
         }
         f32 cr = cosf(rz), sr = sinf(rz);
         // claim ult.vfx.plane-emitters: the record's byte 0x8AA is the particle's facing kind: 0 / 5 camera-facing, 4 lies in the effect's ground plane, 6 stands in its
@@ -7000,7 +7341,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             fprintf(stderr, "\n");
         }
         // claim ult.vfx.quadrant-flare: ef_cmn_flare03 is one quarter of a disc (the bright corner at the lower left): four mirrored copies make the glow
-        if (!hitn && t0 >= 0 && ult_vfx_quad_flare_tex(p->eff->tex[t0].name) && (in->art || !getenv("SM_ULTFX_NOQUADALL")) && !getenv("SM_ULTFX_NOQUAD")) {
+        if (!hitn && t0 >= 0 && ult_vfx_quad_flare_tex(p->eff->tex[t0].name) && (in->art || !SM_ENV_ONCE("SM_ULTFX_NOQUADALL")) && !SM_ENV_ONCE("SM_ULTFX_NOQUAD")) {
             for (int qs = 0; qs < 4; qs++) {
                 const f32 sx = (qs & 1) ? -1.0F : 1.0F, sy = (qs & 2) ? -1.0F : 1.0F;
                 static const f32 ab[4][2] = { { 0, 1 }, { 1, 1 }, { 1, 0 }, { 0, 0 } };
@@ -7016,7 +7357,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
         }
         // claim ult.vfx.quarter-sheet (PB-E8-FOX): a texture that is one quarter of a symmetric sprite (ult_vfx_quarter_corner: ef_cmn_flash03 / 04 / 06, ef_fox_flash00, ...)
         // is drawn as four mirrored copies, the star or disc the game shows; its bright corner is the sprite's centre
-        if (!hitn && t0 >= 0 && p->quad[t0] && !getenv("SM_ULTFX_NOQUARTER")) {
+        if (!hitn && t0 >= 0 && p->quad[t0] && !SM_ENV_ONCE("SM_ULTFX_NOQUARTER")) {
             const bool rgt = p->quad[t0] == 1 || p->quad[t0] == 3, bot = p->quad[t0] <= 2;
             const f32 cu = rgt ? u1 : u0, du = rgt ? -1.0F : 1.0F, cv = bot ? v1 : v0, dv = bot ? -1.0F : 1.0F;
             for (int qs = 0; qs < 4; qs++) {
@@ -7049,7 +7390,7 @@ static void draw_emitter(UltVfx *u, UvPkg *p, const UvInst *in, const f32 pos[3]
             continue;
         }
         if (ex_dbg) fprintf(stderr, "uvdraw %s/%s k%u age %u/%u pl %.1f w %.2f h %.2f prim %d %d %d %d env %d %d %d pat %u rz %.2f at %.2f %.2f %.2f inst %d\n", p->eff->h[in->handle].name, m->name, k, in->age, life, (double)pl, (double)w, (double)h, prim[0], prim[1], prim[2], prim[3], env[0], env[1], env[2], pat, (double)rz, (double)pos[0], (double)pos[1], (double)pos[2], (int)(in - u->inst));
-        if (mspike && !strcmp(p->eff->h[in->handle].name, "SYS_ATK_SMOKE") && !getenv("SM_ULTFX_NOATKFAN")) {   // claim ult.vfx.attack-smoke-fan (round 30c): a fan rising from the foot
+        if (mspike && !strcmp(p->eff->h[in->handle].name, "SYS_ATK_SMOKE") && !SM_ENV_ONCE("SM_ULTFX_NOATKFAN")) {   // claim ult.vfx.attack-smoke-fan (round 30c): a fan rising from the foot
             for (int j = 0; j < atk_smoke_fan_count(); j++) {
                 float fa, fl, fh;
                 if (!atk_smoke_fan_copy(j, (float)in->age, &fa, &fl, &fh)) break;
@@ -7118,14 +7459,14 @@ static void load_locators(UltVfx *u, const char *folder)
     u8 *d = ult_fs_read(g->fs, path, &n);
     UltXmb x;
     if (!d || !ult_xmb_parse(d, n, &x)) {
-        if (getenv("SM_ULTFX_LOCLOG")) fprintf(stderr, "LOC none: %s\n", path);
+        if (SM_ENV_ONCE("SM_ULTFX_LOCLOG")) fprintf(stderr, "LOC none: %s\n", path);
         free(d);
         return;
     }
     const UltEff *e = u->pkg[u->stg_pkg].eff;
-    if (getenv("SM_ULTFX_LOCLOG"))
+    if (SM_ENV_ONCE("SM_ULTFX_LOCLOG"))
         for (u32 k = 0; k < e->nh; k++) fprintf(stderr, "LOCH %u %s\n", k, e->h[k].name);
-    if (getenv("SM_ULTFX_LOCLOG"))
+    if (SM_ENV_ONCE("SM_ULTFX_LOCLOG"))
         for (u32 i = 0; i < x.nentry; i++) fprintf(stderr, "LOCRAW %s %s type %s pos %s\n", ult_xmb_get(&x, i, "id") ? ult_xmb_get(&x, i, "id") : "-", ult_xmb_get(&x, i, "effect_name") ? ult_xmb_get(&x, i, "effect_name") : "-", ult_xmb_get(&x, i, "type") ? ult_xmb_get(&x, i, "type") : "-", ult_xmb_get(&x, i, "pos") ? ult_xmb_get(&x, i, "pos") : "-");
     for (u32 i = 0; i < x.nentry && u->nloc < UV_LOCS; i++) {
         const char *en = ult_xmb_get(&x, i, "effect_name"), *id = ult_xmb_get(&x, i, "id"), *ty = ult_xmb_get(&x, i, "type");
@@ -7141,7 +7482,7 @@ static void load_locators(UltVfx *u, const char *folder)
         l->scale = sc[0];   // (uniform on every locator seen)
         l->type = ty ? (u8)atoi(ty) : 0;
         snprintf(l->id, sizeof l->id, "%s", id);
-        if (getenv("SM_ULTFX_LOCLOG"))   // debugging: the stage's locators
+        if (SM_ENV_ONCE("SM_ULTFX_LOCLOG"))   // debugging: the stage's locators
             fprintf(stderr, "LOC %s %s type %u pos %.1f %.1f %.1f rot %.2f %.2f %.2f scale %.2f\n", l->id, en, l->type, l->pos[0], l->pos[1], l->pos[2], l->rot[0], l->rot[1], l->rot[2], l->scale);
         u->nloc++;
     }
@@ -7214,14 +7555,14 @@ static void uv_tag(VfxDrawList *dl, UvPkg *p, const UvInst *in, const f32 pos[3]
 #define UV_STAGE_BACK_Z (-50.0F)
 static void stage_ambient(UltVfx *u, const World *w, const VfxView *view, VfxDrawList *dl, int pass)
 {
-    if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "uvstage pkg %d locators %u\n", (int)u->stg_pkg, u->nloc);
-    if (u->stg_pkg < 0 || getenv("SM_ULTFX_NOSTAGE")) return;
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "uvstage pkg %d locators %u\n", (int)u->stg_pkg, u->nloc);
+    if (u->stg_pkg < 0 || SM_ENV_ONCE("SM_ULTFX_NOSTAGE")) return;
     UvPkg *p = &u->pkg[u->stg_pkg];
     // The sets' colour (claim ult.vfx.fd-set-colour): the stage's colour correction, the same numbers as the stage shaders' scene constant
     // c11[20..22] on every frame of a whole match (vertex constant buffer 10 words 0-2 of the swirl's draws against a backdrop draw's buffer
     // 11: 689 frames, largest difference 0.0000). The stage's draw hands it over (ult_vfx_set_stage_tint). $SM_ULTFX_NOFDTINT: white.
     f32 tint[3] = { 1.0F, 1.0F, 1.0F };
-    if (!getenv("SM_ULTFX_NOFDTINT")) (void)ult_vfx_stage_tint(tint);
+    if (!SM_ENV_ONCE("SM_ULTFX_NOFDTINT")) (void)ult_vfx_stage_tint(tint);
     for (u32 q = 0; q < u->nloc; q++) {
         const struct UvLoc *l = &u->loc[q];
         const UltEffHandle *eh = &p->eff->h[l->handle];
@@ -7236,7 +7577,7 @@ static void stage_ambient(UltVfx *u, const World *w, const VfxView *view, VfxDra
         }
         s32 since_stop;
         const s32 age = loc_age(u, l, (s32)w->tick, life, &since_stop);
-        if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "uvloc %s %s type %u age %d life %u pos %.1f %.1f %.1f\n", l->id, eh->name, l->type, age, life, (double)l->pos[0], (double)l->pos[1], (double)l->pos[2]);
+        if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "uvloc %s %s type %u age %d life %u pos %.1f %.1f %.1f\n", l->id, eh->name, l->type, age, life, (double)l->pos[0], (double)l->pos[1], (double)l->pos[2]);
         if (age < 0) continue;
         f32 RL[3][3];
         euler_m3(l->rot, RL);
@@ -7436,7 +7777,7 @@ static void uv_tag(VfxDrawList *dl, UvPkg *p, const UvInst *in, const f32 pos[3]
 static bool ult_vfx_old_bubble(void)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULTFX_OLDBUBBLE") != NULL;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULTFX_OLDBUBBLE") != NULL;
     return on;
 }
 
@@ -7459,22 +7800,103 @@ static void shield_bubble_prep(UvInst *in, const UvPkg *p, const World *w, f32 u
         }
 }
 
+// PT1231 ULT-FXMISC (claim ult.vfx.global-back-ground): a global background effect (EFFECT_GLOBAL_BACK_GROUND_CUT_IN_CENTER_POS: the critical hit's SYS_BG_CRITICALHIT)
+// is drawn from the camera, not from its requester. The game's draws of sp_kirby_w39b_hammer_max 531 .. 551 (tools/gfxref/fxdrawdiff.py world rows): its models lie
+// on the world plane z = -500 straight ahead of the camera (the set matrix's rotation is the camera's: identity under the cut-in's level camera, its 5 degree tilt
+// after), at a constant size on screen: the disc's world radius over the plane's distance is 2.42 at distances 544, 583 and 639 (the disc's world width is 4.8 x the
+// plane's distance). Depth tested like the other effects, so the stage and the fighters stand in front of it. Its place, axes (rows: x, y, z in the world) and scale.
+static void gbg_place(UvInst *in, f32 unit, const VfxView *view, f32 pos[3], f32 ax[3][3])
+{
+    const f32 eye[3] = { view->inv_view[0][3], view->inv_view[1][3], view->inv_view[2][3] };
+    for (int c = 0; c < 3; c++)
+        for (int a = 0; a < 3; a++) ax[c][a] = view->inv_view[a][c];   // (the camera's axes: x right, y up, z toward the camera)
+    const f32 fz = -ax[2][2];   // (the view direction's z)
+    static f32 zp = 1.0F, kref = 0.0F, off = 0.0F;
+    if (kref == 0.0F) zp = envf("SM_ULTFX_GBGZ", -500.0F), kref = envf("SM_ULTFX_GBGK", 101.0F), off = envf("SM_ULTFX_GBGOFF", 100.0F);
+    f32 d = fz < -0.05F ? (zp - eye[2]) / fz : 0.0F;
+    if (d < 50.0F) d = 50.0F + (eye[2] > zp ? eye[2] - zp : 0.0F);   // (a camera that does not look toward the plane: as far as the plane is behind it)
+    in->scale = unit * in->gbg_size * d / kref;
+    // (the set's models stand `off` effect units behind its origin (SYS_BG_CRITICALHIT's meshes: 100, x the set's scale; the game's -500 at scale 1 x 5): the origin
+    //  is put that far in front of the plane, so the models land on it)
+    const f32 d0 = d - off * in->scale;
+    for (int a = 0; a < 3; a++) pos[a] = eye[a] - ax[2][a] * d0;
+    if (getenv("SM_ULTFX_GBGDBG")) fprintf(stderr, "gbg eye %.1f %.1f %.1f fz %.3f d %.1f scale %.2f\n", (double)eye[0], (double)eye[1], (double)eye[2], (double)fz, (double)d, (double)in->scale);
+}
+
+// ULT-INKLING (claim ult.inkling.roller-floor-ink): the Splat Roller's ink on the floor. The game paints the floor it rolls over (the rollerink weapons of
+// ult_article_rollerink, one each 7.5 of travel, life 300, and the paint system's stage layer, which is not read): in its frames of sp_inkling_roller_turn
+// (350 .. 470) a glossy band of her ink colour lies along the Roller's path, about as deep as the Roller is long, and stays after she has gone. Drawn here
+// as one flat splat per ink on the floor line under it (ef_inkling_splash06's shape in alpha, the costume's ink_effect_color), over the stage and under the
+// fighters, fading out over its last 30 frames. Before, no floor ink at all ("the roller makes ink on the ground in the game", the playtest of 2026-12-31,
+// inkling-fox 1). Sizes, the fade and the texture are by eye; the paint's own shading, gloss and its spread onto the floor's edges are not.
+// SM_ULTFX_NOFLOORINK=1: off.
+static void floor_ink_draw(UltVfx *u, const World *w, VfxDrawList *dl)
+{
+    if (!w || SM_ENV_ONCE("SM_ULTFX_NOFLOORINK")) return;
+    UvPkg *p = NULL;
+    s32 t = -1;
+    for (s32 i = 0; i < UV_PKGS && !p; i++)
+        if (u->pkg[i].eff && !strcmp(u->pkg[i].name, "inkling")) p = &u->pkg[i];
+    if (!p) return;
+    for (u32 k = 0; k < p->eff->ntex && t < 0; k++)
+        if (!strcmp(p->eff->tex[k].name, "ef_inkling_splash06")) t = (s32)k;
+    const u32 tex = tex_of(u, p, t);
+    if (!tex) return;
+    VfxState st = vfx_state_default();
+    st.tex = tex;
+    st.blend = VFX_BLEND_ALPHA;
+    st.flags = VFX_ZTEST;
+    const f32 hx = envf("SM_ULTFX_FLOORINK_X", 8.0F), hz = envf("SM_ULTFX_FLOORINK_Z", 14.0F), lift = envf("SM_ULTFX_FLOORINK_LIFT", 0.08F);
+    for (s32 i = 0; i < w->nentities; i++) {
+        const Entity *e = &w->entities[i];
+        if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || e->art.kind != ULT_WK_INKLING_ROLLERINK) continue;
+        const UltArticle *a = ult_cart(e);
+        if (a->ended || a->life <= 0) continue;
+        const s32 o = e->link.owner >= 0 ? (s32)(e->link.owner & 0xFF) : -1;
+        const Entity *f = o >= 0 && o < w->nentities ? &w->entities[o] : NULL;
+        const s32 port = f && f->kind == SM_KIND_FIGHTER ? f->fighter.port : -1;
+        const s32 cs = port >= 0 && port < UV_PORTS ? u->costume[port] : 0;
+        f32 c[3] = { 0.758F, 0.116F, 0.04F };   // (costume 0's, when the table was not read)
+        if (u->ink_n)
+            for (int k = 0; k < 3; k++) c[k] = u->ink[(u32)cs % u->ink_n][k];
+        const f32 al = a->life >= 30 ? 1.0F : (f32)a->life / 30.0F;
+        u8 pr[4][4], en[4][4];
+        for (int q = 0; q < 4; q++) {
+            for (int k = 0; k < 3; k++) pr[q][k] = en[q][k] = u8c(powf(c[k] > 0.0F ? c[k] : 0.0F, 1.0F / 2.2F));   // (the table is linear, the draw list's colours encoded)
+            pr[q][3] = en[q][3] = u8c(al * envf("SM_ULTFX_FLOORINK_A", 0.95F));
+        }
+        // (each splat turned by its own serial, so the band's splats don't repeat one picture)
+        const f32 th = (f32)((e->link.serial * 2654435761u) >> 24) * (6.2831853F / 256.0F), cth = cosf(th), sth = sinf(th);
+        const f32 y = e->posture.pos.y - 1.01F + lift, cx = e->posture.pos.x, cz = e->posture.pos.z;
+        const f32 cr[4][2] = { { -1.0F, -1.0F }, { 1.0F, -1.0F }, { 1.0F, 1.0F }, { -1.0F, 1.0F } };
+        f32 P[4][3], UV[4][2];
+        for (int q = 0; q < 4; q++) {
+            const f32 lx = cr[q][0] * cth - cr[q][1] * sth, lz = cr[q][0] * sth + cr[q][1] * cth;
+            P[q][0] = cx + lx * hx, P[q][1] = y, P[q][2] = cz + lz * hz;
+            UV[q][0] = cr[q][0] * 0.5F + 0.5F, UV[q][1] = cr[q][1] * 0.5F + 0.5F;
+        }
+        vfx_dl_quad(dl, &st, P, UV, pr, en);
+    }
+}
+
 static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList *dl)
 {
     UltVfx *u = self;
     s_dw = w;
     if (!w) s_pup = u->pup;   // (no World: the puppet's, if any)
     static int nolin = -1;
-    if (nolin < 0) nolin = getenv("SM_ULTFX_NOLIN") != NULL;
+    if (nolin < 0) nolin = SM_ENV_ONCE("SM_ULTFX_NOLIN") != NULL;
     s_dwk = w ? sm_units_to_stage(world_assets(w), SM_GAME_ULTIMATE, w->rules.xg_size) : 1.0F;
-    if (getenv("SM_ULTFX_DBG") && w) fprintf(stderr, "uvframe tick %llu\n", (unsigned long long)w->tick);
+    if (SM_ENV_ONCE("SM_ULTFX_DBG") && w) fprintf(stderr, "uvframe tick %llu\n", (unsigned long long)w->tick);
     emodel_frame_begin(u);
     static int stage_last = -1;
-    if (stage_last < 0) stage_last = getenv("SM_ULTFX_STAGELAST") != NULL;
+    if (stage_last < 0) stage_last = SM_ENV_ONCE("SM_ULTFX_STAGELAST") != NULL;
     if (!stage_last) {
         vfx_dl_tag(dl, "set=_stage em=_stage");
         stage_ambient(u, w, view, dl, 0);   // (the stage's sets far behind the play plane first: claim ult.vfx.stage-back-first)
     }
+    vfx_dl_tag(dl, "set=_floorink em=_floorink");
+    floor_ink_draw(u, w, dl);   // (the Roller's ink on the floor, claim ult.inkling.roller-floor-ink)
     // PT1221-INKKROOL (claim ult.inkling.gauge-marker-top): Inkling's Splat Bomb marker on her CHARGE_INK gauge is drawn over the gauge's other sets. The game's status
     // code (fn_14910) kills and asks the marker again when it asks INKLING_GAUGE_MAX at a full tank, so the marker is the newest; here is_exist of a kept handle answers
     // false, every set of the gauge is asked again each frame, and the slots' order put the opaque MAX over the marker (the playtest of 2026-12-21, inkling-fox 1-2:
@@ -7482,7 +7904,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
     static u16 ord[UV_INST];
     u32 nord = 0, nmk = 0;
     static int mslot = -1;
-    if (mslot < 0) mslot = getenv("SM_ULTFX_MARKERSLOT") != NULL;
+    if (mslot < 0) mslot = SM_ENV_ONCE("SM_ULTFX_MARKERSLOT") != NULL;
     for (u32 i = 0; i < UV_INST; i++) {
         const UvInst *in = &u->inst[i];
         if (!mslot && in->used && in->handle >= 0 && !strcmp(u->pkg[in->pkg].eff->h[in->handle].name, "INKLING_GAUGE_MARKER")) continue;
@@ -7502,10 +7924,19 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         // (claim ult.vfx.blend-linear: a request's draws blend in linear light as the game's do; the stage's own sets keep the encoded blend they were measured with)
         s_uv_lin = !in->amb && !nolin;
         Vec3 pp;
+        if (in->gbg) {   // (PT1231: a global background effect, placed from the camera: gbg_place)
+            f32 gp[3];
+            gbg_place(in, u->unit, view, gp, s_ax);
+            pp = (Vec3){ gp[0], gp[1], gp[2] };
+        } else
         if (!inst_place(in, w, &pp)) continue;
         // (PB-U-PTCL2: a weapon made this tick is not in play yet and stands on its owner's place: the game's first draw of FOX_BLASTER_BULLET is a tick later, at the bolt)
         if (in->art && in->follow && in->ent >= 0 && in->ent < w->nentities && w->entities[in->ent].kind == SM_KIND_ARTICLE && w->entities[in->ent].game == SM_GAME_ULTIMATE && ult_cart(&w->entities[in->ent])->pending) continue;
         f32 pos[3] = { pp.x, pp.y, pp.z };
+        if (in->gbg) {
+            f32 gp[3];
+            s_ax_ok = true, gbg_place(in, u->unit, view, gp, s_ax);
+        } else
         s_ax_ok = inst_axes(in, w, s_ax);
         if (in->hide || in->hold1) continue;   // (PB-E2-GR: set_visible_kind; hold1: claim ult.vfx.entry-request-late)
         // (PB-U-DRAWDIFF, claim ult.vfx.joint-axes: the status code's too. SYS_DAMAGE_ELEC asked on a hit fighter's hip joint keeps that joint's turned frame in the game's set matrix)
@@ -7515,13 +7946,13 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         if (in->mdl) emodel_draw(u, in, pos, view, dl);   // (PB-W-UFX-MODELS: the handle's effect model)
         if (in->rig && !emodel_rig_place(u, in, pos)) continue;   // (PB-W-UFX-MODELS2: a group element on its model joint)
         if (si < 0) continue;
-        if (getenv("SM_ULTFX_AXDBG")) fprintf(stderr, "uvaxes %s ent %d bone %d ok %d ex %.2f %.2f %.2f ey %.2f %.2f %.2f ez %.2f %.2f %.2f\n", p->eff->h[in->handle].name, in->ent, in->bone, s_ax_ok, (double)s_ax[0][0], (double)s_ax[0][1], (double)s_ax[0][2], (double)s_ax[1][0], (double)s_ax[1][1], (double)s_ax[1][2], (double)s_ax[2][0], (double)s_ax[2][1], (double)s_ax[2][2]);
+        if (SM_ENV_ONCE("SM_ULTFX_AXDBG")) fprintf(stderr, "uvaxes %s ent %d bone %d ok %d ex %.2f %.2f %.2f ey %.2f %.2f %.2f ez %.2f %.2f %.2f\n", p->eff->h[in->handle].name, in->ent, in->bone, s_ax_ok, (double)s_ax[0][0], (double)s_ax[0][1], (double)s_ax[0][2], (double)s_ax[1][0], (double)s_ax[1][1], (double)s_ax[1][2], (double)s_ax[2][0], (double)s_ax[2][1], (double)s_ax[2][2]);
         // PT1230 (claim ult.vfx.emit-distance-units): an emission by distance counts the instance's travel in world units over its request's size, not
         // in the effect's draw units (x 5): Mario's fireball trail (MARIO_FB_BULLET_L fire1: unit 2, 1.5 world units a frame, life 17) holds 13 particles
         // in the game's draws (sp_mario_neutral 339 .. 366, the draw log's instance counts), 53 counted x 5 (the playtest of 2026-12-30, mario 3).
         // The launch trail's emitters are mostly at their per-frame clamp (0x82C) either way. SM_PTCL_DISTX5=1: as before.
         static int distx5 = -1;
-        if (distx5 < 0) distx5 = getenv("SM_PTCL_DISTX5") != NULL;
+        if (distx5 < 0) distx5 = SM_ENV_ONCE("SM_PTCL_DISTX5") != NULL;
         s_up_wu = distx5 ? u->unit : in->scale > 0.0F ? u->unit / in->scale : 1.0F;
         {   // (claim ult.vfx.particle-follow: this age's frame, for the particles made now)
             const u32 hs = in->age % UV_HN;
@@ -7550,7 +7981,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
         for (u32 k = 0; k < p->eff->set[si].count; k++) {
             s_up_k = k;
             // (claim ult.vfx.life-rate: preset_lifetime_rate_partial scales the particle lives of the emitters a partial colour reaches, 0x99e = 2)
-            s_up_lrate = in->lrate > 0.0F && p->eff->em[p->eff->set[si].first + k].d[0x99e] == 2 && !getenv("SM_ULTFX_NOLRATE") ? in->lrate : 1.0F;
+            s_up_lrate = in->lrate > 0.0F && p->eff->em[p->eff->set[si].first + k].d[0x99e] == 2 && !SM_ENV_ONCE("SM_ULTFX_NOLRATE") ? in->lrate : 1.0F;
             const u32 nv0 = dl->nv;
             const bool axok0 = s_ax_ok;   // (an emitter may lend itself the world's axes: ult.vfx.flat-flare; not the next one)
             if (dl->tagging) uv_tag(dl, p, in, pos, k, &p->eff->em[p->eff->set[si].first + k]);
@@ -7558,7 +7989,7 @@ static void uv_draw(void *self, const World *w, const VfxView *view, VfxDrawList
                 // flight aura's ring stays white and its sparks blue in the game's frames while its trails and the smoke take the player's colour. SM_ULTFX_TPARTALL=1: all
                 const UltEffEmitter *em = &p->eff->em[p->eff->set[si].first + k];
                 const f32 t0[3] = { in->tint[0], in->tint[1], in->tint[2] };
-                const bool own = in->tpart && em->d[0x99e] != 2 && !getenv("SM_ULTFX_TPARTALL");
+                const bool own = in->tpart && em->d[0x99e] != 2 && !SM_ENV_ONCE("SM_ULTFX_TPARTALL");
                 if (own) in->tint[0] = in->tint[1] = in->tint[2] = 1.0F;
                 draw_emitter(u, p, in, pos, k, em, view, dl);
                 if (own) memcpy(in->tint, t0, sizeof t0);
@@ -7664,7 +8095,7 @@ static void load_effect_box(const char *stage)
     char sbase[40];
     const UltForm form = ult_stage_form(stage, sbase, sizeof sbase);
     const UltStageDef *def = ult_stage_def(sbase);
-    if (!g || !g->fs || !def || getenv("SM_ULTFX_NOBOX")) return;
+    if (!g || !g->fs || !def || SM_ENV_ONCE("SM_ULTFX_NOBOX")) return;
     const char *sub[2] = { form == ULT_FORM_BATTLE ? "battle" : form == ULT_FORM_END ? "end" : NULL, "normal" };
     for (int k = 0; k < 2; k++) {
         if (!sub[k]) continue;
@@ -7702,10 +8133,10 @@ UltVfx *ult_vfx_create(const UltVfxSetup *st, const VfxGpu *gpu)
     UltVfx *u = calloc(1, sizeof *u);
     u->gpu = *gpu;
     for (u32 i = 0; i < 32; i++) u->last[i] = -1, u->kept[i][0].inst = u->kept[i][1].inst = -1;
-    const char *e = getenv("SM_ULTFX_UNIT");
+    const char *e = SM_ENV_ONCE("SM_ULTFX_UNIT");
     u->unit = e && atof(e) > 0.0 ? (f32)atof(e) : 5.0F;   // effect units -> world units (claim ult.vfx.unit, measured against the game's frames)
     // (PB-W-UFX-NOISE: the curl field's table; SM_ULTFX_NONOISE=1 leaves both noise fields out, for a before / after)
-    s_up_nonoise = getenv("SM_ULTFX_NONOISE") != NULL;
+    s_up_nonoise = SM_ENV_ONCE("SM_ULTFX_NONOISE") != NULL;
     if (!s_up_nonoise) s_up_curl = ult_exefs_curl_table(&s_up_curl_n);
     if (!load_pkg(u, &u->pkg[0], "common")) {
         free(u);
@@ -7714,7 +8145,7 @@ UltVfx *ult_vfx_create(const UltVfxSetup *st, const VfxGpu *gpu)
     u->stg_pkg = -1;
     for (u32 p = 0; p < UV_PORTS; p++) u->costume[p] = st->port_costume[p] >= 0 ? st->port_costume[p] : 0;
     load_ink_colours(u);
-    if (st->stage && st->stage[0] && !getenv("SM_ULTFX_NOSTAGE")) {
+    if (st->stage && st->stage[0] && !SM_ENV_ONCE("SM_ULTFX_NOSTAGE")) {
         char sn[40];
         char sbase[40];
         ult_stage_form(st->stage, sbase, sizeof sbase);   // (a form shows its stage's ambient effects: claim ult.stage.form-audio-fx)
@@ -7724,7 +8155,7 @@ UltVfx *ult_vfx_create(const UltVfxSetup *st, const VfxGpu *gpu)
         // (a folder name, the asset browser's, loads as it is)
         static const char *const kStageFxOn[] = { "battlefield", "fd", "fountain" };
         const UltStageDef *sdef = ult_stage_def(sbase);
-        bool on = getenv("SM_ULTFX_ALLSTAGES") != NULL || !sdef || strcmp(sdef->id, sbase);
+        bool on = SM_ENV_ONCE("SM_ULTFX_ALLSTAGES") != NULL || !sdef || strcmp(sdef->id, sbase);
         for (u32 q = 0; q < sizeof kStageFxOn / sizeof kStageFxOn[0]; q++) on |= sdef && !strcmp(sdef->id, kStageFxOn[q]);
         const char *fo = sdef ? sdef->folder : sbase;
         snprintf(sn, sizeof sn, "stage/%s", fo);
@@ -7749,7 +8180,7 @@ UltVfx *ult_vfx_create(const UltVfxSetup *st, const VfxGpu *gpu)
     // SM_ULTFX_NOSWAPPKG=1: the fighters' own only, as before.
     static const char *const kSwap[][4] = { { "eflame", "elight" }, { "elight", "eflame" }, { "pzenigame", "pfushigisou", "plizardon", "ptrainer" },
                                             { "pfushigisou", "pzenigame", "plizardon", "ptrainer" }, { "plizardon", "pzenigame", "pfushigisou", "ptrainer" } };
-    for (u32 i = 0; i < st->nfighters && !getenv("SM_ULTFX_NOSWAPPKG"); i++)
+    for (u32 i = 0; i < st->nfighters && !SM_ENV_ONCE("SM_ULTFX_NOSWAPPKG"); i++)
         for (u32 k = 0; k < sizeof kSwap / sizeof *kSwap; k++) {
             if (!st->fighters[i] || strcmp(st->fighters[i], kSwap[k][0])) continue;
             for (u32 j = 1; j < 4 && kSwap[k][j]; j++) {
@@ -7785,7 +8216,7 @@ bool ult_vfx_screen(const World *w, UltVfxScreen *out)
     memset(out, 0, sizeof *out);
     for (int l = 0; l < 2; l++) out->mul[l][0] = out->mul[l][1] = out->mul[l][2] = 1.0F;
     const UltVfx *u = s_scr_vfx;
-    if (!u || !w || getenv("SM_ULTFX_NOSCREEN")) return false;
+    if (!u || !w || SM_ENV_ONCE("SM_ULTFX_NOSCREEN")) return false;
     const u64 now = w->tick ? w->tick - 1 : 0;
     // the entries up to now in the order asked (by tick, then by arrival)
     u32 ord[UV_SCR], n = 0;
@@ -7833,7 +8264,7 @@ bool ult_vfx_screen(const World *w, UltVfxScreen *out)
         }
     }
     out->on = any || out->bg_hide;
-    if (getenv("SM_ULTFX_SCRDBG")) fprintf(stderr, "screen tick %llu: %u entries, ground %.3f %.3f %.3f char %.3f %.3f %.3f hide %d\n", (unsigned long long)now, n, out->mul[0][0], out->mul[0][1], out->mul[0][2],
+    if (SM_ENV_ONCE("SM_ULTFX_SCRDBG")) fprintf(stderr, "screen tick %llu: %u entries, ground %.3f %.3f %.3f char %.3f %.3f %.3f hide %d\n", (unsigned long long)now, n, out->mul[0][0], out->mul[0][1], out->mul[0][2],
                                            out->mul[1][0], out->mul[1][1], out->mul[1][2], (int)out->bg_hide);
     return out->on;
 }

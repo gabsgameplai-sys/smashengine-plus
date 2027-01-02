@@ -1,0 +1,15 @@
+# pichu: Thunder (down B) standing on Battlefield's top platform, then on the right one (does the bolt stop on the caster's platform
+# or pass it; XG-BOUNCE). An idle Fox far left. Battlefield, items off.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pichu_thunder_plat.txt out.jsonl --ticks 700
+fighters pichu fox
+stage battlefield
+items off
+dummy 1
+
+place 300 0 0 48 1
+place 300 1 -66 0 1
+340 0 B 0 -1
+342 0 - 0 0
+place 480 0 42 25 1
+520 0 B 0 -1
+522 0 - 0 0

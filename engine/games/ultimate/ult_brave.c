@@ -612,6 +612,13 @@ static s32 slow_mul(const World *w, const Entity *e)
     return age >= 0 && age <= 450 ? 4 : 1;
 }
 
+// A slow of the shared model (ult_slow_set: put on the object by another's move), not Hero's whole-match one
+bool ult_slow_is_set(const Entity *e)
+{
+    s32 t0 = 0;
+    return e->kind == SM_KIND_FIGHTER && ult_wk_get_int(ult_cext(e), SLOW_T0_ID, &t0) && t0 <= -SLOW_SET_BASE && t0 > -(SLOW_SET_BASE + SLOW_RANGE);
+}
+
 f32 ult_brave_slow_mag(const World *w, const Entity *e)
 {
     s32 m = slow_mul(w, e);
@@ -674,12 +681,16 @@ void ult_slow_clear(UltExt *x)
 // object creeps at 1/mag for frame + 1 ticks from this one (the stance's 90 frames: 91 ticks, sp_bayonetta_wt40_smash 364 .. 454; its self slow of 22: 23 ticks; Bat Within's 25: 26),
 // its status counting a real frame every mag-th tick from this one (the stop's ticks count). A later set replaces it (claims ult.bayonetta.witch-search,
 // ult.bayonetta.witch-time-duration, ult.elight.foresight)
-void ult_slow_set(World *w, Entity *e, s32 mag, s32 frames)
+void ult_slow_set(World *w, Entity *e, s32 mag, s32 frames) { ult_slow_set_at(w, e, mag, frames, (s32)w->tick); }
+// The same counted from another tick: Greninja's Substitute slows its attacker from the last tick of the attacker's stop (attack_time 22), its first free tick a real one
+// (sp_gekkouga_counter_hit 361, 365, 369 ..: the energies and the status frame step there; claim ult.gekkouga.substitute)
+void ult_slow_set_at(World *w, Entity *e, s32 mag, s32 frames, s32 tick0)
 {
-    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || mag <= 1 || frames < 0) return;
+    (void)w;
+    if (e->kind != SM_KIND_FIGHTER || e->game != SM_GAME_ULTIMATE || mag <= 1 || frames < 0 || tick0 < 0) return;
     UltExt *x = ult_ext(e);
     if (frames > 0xFFFF) frames = 0xFFFF;
-    (void)ult_wk_set_int(x, SLOW_T0_ID, -((s32)w->tick + 1 + SLOW_SET_BASE));
+    (void)ult_wk_set_int(x, SLOW_T0_ID, -(tick0 + 1 + SLOW_SET_BASE));
     (void)ult_wk_set_int(x, SLOW_SET_ID, (mag << 16) | frames);
     (void)ult_wk_set_int(x, SLOW_N_ID, 0);
 }

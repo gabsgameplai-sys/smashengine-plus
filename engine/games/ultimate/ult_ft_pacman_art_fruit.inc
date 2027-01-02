@@ -24,6 +24,22 @@ static const FruitDef kFruits[8] = {
 #define FR_BOUNCES(a) ((a)->pkw[0])   // the floor touches it bounced off
 #define FR_BOUNCE(a) ((a)->pkw[1])    // a touch in the update before: this update turns the speed
 #define FR_FALL(a) ((a)->pkw[2])      // the bell: 1 dropping straight down from fall_frame, 2 after its first bounce
+#define FR_HITREB(a) ((a)->pkw[3])    // a hit on a fighter: 1 its stop and the step after, 2 the rise and fall that follow (fruit_hit)
+#define FR_HITSTEP(a) ((a)->pkw[4])   // the steps of that rise and fall
+
+// The sounds (claim ult.pacman.fruit-sound; the game's log of sp_pacman_pt1231, PT1231b). Pac-Man plays se_pacman_special_n01 .. n08 as the held fruit
+// becomes each kind in turn (the hold's first record the cherry, then each change); the thrown fruit plays se_item_item_throw as it leaves his hand (the
+// Galaxian instead its flight loop, 0xe563a63f2, stopped with it) and se_item_item_vanish at its end; a fruit's hit on a fighter is a KICK hit at level S
+// (se_common_kick_hit_s through play_hit_se), the bell's a PACMAN_BELL one. Presentation only: cosmetic events.
+static const char *const kFruitRankSe[8] = { "se_pacman_special_n01", "se_pacman_special_n02", "se_pacman_special_n03", "se_pacman_special_n04",
+                                             "se_pacman_special_n05", "se_pacman_special_n06", "se_pacman_special_n07", "se_pacman_special_n08" };
+#define FR_BOSS_LOOP_SE 0xe563a63f2ULL   // (the Galaxian's flight; its name is not known)
+
+static void fruit_se(World *w, Entity *on, u64 h)
+{
+    u32 ev[USE_NARGS] = { (u32)h, (u32)(h >> 32), 0, 0, 0 };
+    sim_emit(w, on, ULT_EV_SE, ev, USE_NARGS);
+}
 
 static const FruitDef *fruit_def(s32 kind)
 {
@@ -66,7 +82,10 @@ void ult_article_pacman_hold(World *w, Entity *owner)
         if (o->kind == SM_KIND_ARTICLE && key_kind(o->art.kind) && world_entity(w, o->art.spawner) == owner && ult_cart(o)->status == ULT_WS_FRUIT_HAVE && !ult_cart(o)->ended) return;
     }
     Entity *e = ult_article_generate(w, owner, ULT_PACMAN_ARTICLE_CHERRY);
-    if (e) e->art.kind = kFruits[fruit_rank(owner)].kind;
+    if (!e) return;
+    const s32 k = fruit_rank(owner);
+    e->art.kind = kFruits[k].kind;
+    if (x->status == 481) fruit_se(w, owner, ult_h40(kFruitRankSe[k]));   // (the game's se_pacman_special_n01 on the hold's first record: sp_pacman_pt1231 337, 467, ..)
 }
 
 static void fruit_generate(World *w, Entity *owner, Entity *e)
@@ -105,10 +124,13 @@ static void fruit_status(World *w, Entity *e, s32 status)
         hb->shape = SM_SHAPE_SPHERE;
         hb->hitlag_mul = f->hitlag, hb->sdi_mul = 1.0F;
         hb->flags = SM_HBF_GROUND | SM_HBF_AIR;
+        hb->rehit = f->mode == FR_BOSS ? 30u : 0u;   // (the Galaxian's records lapse: fruit_move)
+        hb->sound = f->mode == FR_BELL ? 0x2Bu : 2u;   // (COLLISION_SOUND_ATTR_KICK at ATTACK_SOUND_LEVEL_S, the bell's PACMAN_BELL: the game's play_hit_se plays se_common_kick_hit_s for the others, the bell's 0x155ac8748c; sp_pacman_pt1231_*)
         hb->move = (s32)(u32)H("special_n");
         hb->instance = a->use;
         a->hb_attr[0] = H(f->attr);
     } else {   // END: gone the record after, hidden, no hitbox
+        if (status == ULT_WS_KEY_END) fruit_se(w, e, ult_h40("se_item_item_vanish"));   // (sp_pacman_pt1231 392, 534, .., 1729)
         hitbox_clear_all(&e->hit);
         a->speed[0] = a->speed[1] = 0.0F;
         a->visible = 0;
@@ -137,11 +159,12 @@ static void fruit_throw(World *w, Entity *owner)
     e->posture.pos = e->posture.pos_prev = v3(owner->posture.pos.x + lr * 16.6367F, owner->posture.pos.y + 6.00415F, 0.0F);
     a->init_life = a->life = (s32)fruit_p(w, e, "life");
     e->art.life = (f32)a->life;
-    FR_BOUNCES(a) = FR_BOUNCE(a) = FR_FALL(a) = 0;
+    FR_BOUNCES(a) = FR_BOUNCE(a) = FR_FALL(a) = FR_HITREB(a) = FR_HITSTEP(a) = 0;
     if (!f || f->mode == FR_STRAIGHT || f->mode == FR_BOSS) a->speed[0] = lr * fruit_p(w, e, f && e->art.kind == ULT_WK_PACMAN_ORANGE ? "start_speed" : "speed"), a->speed[1] = 0.0F;
     else a->speed[0] = lr * fruit_p(w, e, "start_x_speed"), a->speed[1] = fruit_p(w, e, "start_y_speed");
     set_status(w, e, ULT_WS_KEY_FLY);
     e->kin.ch[KIN_SELF] = v3(a->speed[0], a->speed[1], 0.0F);
+    fruit_se(w, e, f && f->mode == FR_BOSS ? FR_BOSS_LOOP_SE : ult_h40("se_item_item_throw"));   // (the fruit's own, as it leaves: sp_pacman_pt1231 351, 1224)
 }
 
 // the flight of an update (after the act's frame count): the speed of a bounce, the gravity, the step, the floor
@@ -150,6 +173,14 @@ static void fruit_move(World *w, Entity *e)
     UltArticle *a = ult_art(e);
     const FruitDef *f = fruit_def(e->art.kind);
     if (a->status != ULT_WS_KEY_FLY || !f) return;
+    if (FR_HITREB(a) == 2) {   // (after a hit: straight up from 2.0, 0.1 less each frame, no floor; it ends with its 32nd such step: sp_pacman_pt1231 362 .. 393, every kind)
+        a->speed[0] = 0.0F;
+        a->speed[1] -= 0.1F;
+        e->posture.pos.y += a->speed[1];
+        e->kin.ch[KIN_SELF] = v3(0.0F, a->speed[1], 0.0F);
+        if (++FR_HITSTEP(a) >= 32) set_status(w, e, ULT_WS_KEY_END);
+        return;
+    }
     f32 lr = (f32)e->posture.facing;
     if (FR_BOUNCE(a) == 2) { set_status(w, e, ULT_WS_KEY_END); FR_BOUNCE(a) = 0; e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F); return; }   // (the last touch's record still flies; END the update after, where it lies: sp_pacman_fruit_b 454/455)
     if (FR_BOUNCE(a)) {   // the touch of the update before turns the speed (reflection_x / _y_speed_mul), then the update goes on as any
@@ -161,6 +192,7 @@ static void fruit_move(World *w, Entity *e)
         // the Galaxian flies straight at its speed, then from rot_start_frame turns rot_angle_speed degrees a frame through one whole turn (rot_min_time 36 frames;
         // the game may draw the length between rot_min_time and rot_max_time: one sample, 36) gaining after_rot_accel a frame to after_rot_max_speed; the step
         // of the record is the speed the update before left (sp_pacman_fruit_c 467 .. 502)
+        hitbox_tick_records(&e->hit);   // (its box's records lapse 30 updates after a hit, so it hits the fighter it passed again: sp_pacman_pt1231_galaxian 436 / 466 / 491; fruit_hit)
         e->posture.pos.x += a->speed[0];
         e->posture.pos.y += a->speed[1];
         s32 k = (s32)a->frame - (s32)fruit_p(w, e, "rot_start_frame") + 1;
@@ -211,6 +243,34 @@ static void fruit_move(World *w, Entity *e)
         }
     }
     e->kin.ch[KIN_SELF] = v3(a->speed[0], a->speed[1], 0.0F);
+    if (FR_HITREB(a) == 1) {   // (the step after its stop took the hit's speed; from here it rises at 2.0: the record after shows (0, 2.0), sp_pacman_pt1231 361)
+        a->speed[0] = 0.0F, a->speed[1] = 2.0F;
+        e->kin.ch[KIN_SELF] = v3(0.0F, 2.0F, 0.0F);
+        FR_HITREB(a) = 2;
+        FR_HITSTEP(a) = 0;
+    }
+}
+
+// A hit on a fighter (claim ult.pacman.fruit-hit; the game's sp_pacman_pt1231, each kind into an idle Fox). The cherry, strawberry, orange, apple and melon stop for
+// the victim's hit stop less one (as a needle), turn back to (-0.12 vx, 1.5 + 0.12 vy) for the one step after it (the apple's (1.8, -2.2) gave (-0.216, 1.236)),
+// then rise at 2.0 losing 0.1 a frame and end with the 32nd such step, whatever their life (cherry .. melon alike). The Galaxian, the bell and the key fly on through,
+// unchanged; the Galaxian's box forgets a fighter 30 updates after hitting him, so its turn brings it back into him for a second hit (sp_pacman_pt1231_galaxian 436 / 491)
+static void fruit_hit(World *w, Entity *e)
+{
+    UltArticle *a = ult_art(e);
+    const FruitDef *f = fruit_def(e->art.kind);
+    if (!f || a->status != ULT_WS_KEY_FLY || !(e->art.outcome & SM_AOUT_HIT)) return;
+    if (f->mode == FR_BOSS || f->mode == FR_BELL || e->art.kind == ULT_WK_PACMAN_KEY) return;
+    if (FR_HITREB(a)) return;
+    s32 lag = 0;
+    if (a->hit_victim >= 0 && a->hit_victim < w->nentities && w->entities[a->hit_victim].kind == SM_KIND_FIGHTER && w->entities[a->hit_victim].game == SM_GAME_ULTIMATE) {
+        const UltDamageLog *l = &ult_cext(&w->entities[a->hit_victim])->dlog;
+        if (l->attacker == (s8)entity_index(w, e) && l->hitstop > 0) lag = l->hitstop - 1;
+    }
+    a->hitlag = lag;
+    a->speed[0] = -0.12F * a->speed[0];
+    a->speed[1] = 1.5F + 0.12F * a->speed[1];
+    FR_HITREB(a) = 1;
 }
 
 // the late phase: a held fruit rides the hand as this tick's pose stands and turns into the kind the hold has reached; it goes with the hold
@@ -225,6 +285,7 @@ static void fruit_late(World *w, Entity *e)
         if (e->art.kind != kFruits[k].kind) {
             e->art.kind = kFruits[k].kind;
             a->frame = 0.0F;
+            fruit_se(w, (Entity *)own, ult_h40(kFruitRankSe[k]));   // (Pac-Man's: sp_pacman_pt1231 1547 .. 1671, n01 .. n08)
         }
     }
     fruit_have_place(w, e, own);

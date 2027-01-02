@@ -32,7 +32,8 @@
 # packages beyond the X11/GL development files every desktop install has. Environment overrides:
 #   SM_LINUX_HOST (user@host of the Linux machine; required), SM_LINUX_DIR (default smashengine-perf, relative to its home),
 #   SM_LINUX_WORK (the Mac's scratch, default $SM_CACHE_DIR/build/linux), SM_SDL3_SRC, SM_IMGUI_DIR,
-#   SM_LINUX_BUILD_TYPE (default Release), SM_LINUX_TARGETS (default smashengine), JOBS (default: its cores).
+#   SM_LINUX_BUILD_TYPE (default Release), SM_LINUX_TARGETS (default smashengine), JOBS (default: its cores),
+#   SM_LINUX_NOPERMS=1 (sync into a folder on a FAT/exFAT card: no permissions, no links; SM_LINUX_DIR a link to it in the home).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -58,6 +59,14 @@ RUST_TARGET=x86_64-unknown-linux-musl
 
 log() { printf '\n== %s\n' "$*"; }
 r() { ssh "$HOST" "cd ~ && mkdir -p '$D' && cd '$D' && $*"; }   # run in $SM_LINUX_DIR on the Linux machine
+# SM_LINUX_NOPERMS=1: the commands that write the build tree run with nochmod.so preloaded (a chmod refused there reports success)
+PRE=""
+if [[ -n "${SM_LINUX_NOPERMS:-}" ]]; then PRE="LD_PRELOAD=\$HOME/$D/nochmod.so"; fi
+noperms_shim() {
+    [[ -n "${SM_LINUX_NOPERMS:-}" ]] || return 0
+    rsync --no-perms --inplace --no-times --checksum "$ROOT/tools/linux/nochmod.c" "$HOST:$D/nochmod.c"
+    r "gcc -O2 -shared -fPIC -o nochmod.so nochmod.c -ldl"
+}
 
 stage_cmake() {
     if r "test -x tools/cmake/bin/cmake"; then return; fi
@@ -84,6 +93,9 @@ stage_sync() {
     # unchanged): a machine whose clock is behind (a laptop without its RTC battery) would otherwise see every
     # source in the future and make would rebuild everything on every run.
     local RS=(rsync -rlp --no-times --checksum --delete)
+    # A folder on a card without Unix permissions or links (the laptop's exFAT SD card under FUSE: rsync's temporary files
+    # fail at their chmod there): SM_LINUX_NOPERMS=1 copies links as their files, in place, with no permissions set
+    [[ -z "${SM_LINUX_NOPERMS:-}" ]] || RS=(rsync -rL --no-perms --omit-dir-times --inplace --no-times --checksum --delete)
     # The build's inputs only. tools/ holds the import scripts and the Rust ultx sources (not built here).
     # What git ignores stays behind (a checkout's own media under data/themes/*/media, data/tv/media, ...: about
     # 0.5 GB in the main checkout, more than the laptop's free space); SM_LINUX_SYNC_IGNORED=1 sends it too.
@@ -162,6 +174,7 @@ stage_spv() {
 
 stage_engine() {
     log "engine: cmake ($BUILD_TYPE) -> $HOST:$D/build, targets: $TARGETS"
+    noperms_shim
     local jobs="${JOBS:-\$(nproc)}" t tl=""
     for t in $TARGETS; do tl+=" --target $t"; done
     # -DSM_RUNTIME_SOURCE_DIR: the fallback data/ and cache/ paths (the package has data/ next to the exe).
@@ -170,7 +183,7 @@ stage_engine() {
     # (11 minutes there) on each run. Such files are touched to now first. The system headers can be newer than that
     # clock too (a distribution's packages): CMake's own dependency scanner (CMAKE_DEPENDS_USE_COMPILER=OFF) leaves
     # them out, where the compiler's -MD lists name every /usr/include header an object read.
-    r "find tools/cmake deps imgui -newermt now -exec touch -h {} + 2>/dev/null; PATH=\$HOME/$D/tools/cmake/bin:\$PATH; \
+    r "find tools/cmake deps imgui -newermt now -exec touch -h {} + 2>/dev/null; PATH=\$HOME/$D/tools/cmake/bin:\$PATH; ${PRE:+export $PRE; }\
        cmake -S src -B build -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DSM_FRONTEND=ON -DSM_VIDEO=OFF -DCMAKE_DEPENDS_USE_COMPILER=OFF -DSM_DEV_TOOLS=$DEV_TOOLS \
          -DSM_SDL3_DIR=\$HOME/$D/deps -DSM_GPU_PREFIX=\$HOME/$D/deps -DSM_GPU=ON -DSM_IMGUI_DIR=\$HOME/$D/imgui -DSM_RUNTIME_SOURCE_DIR=\$HOME/$D/src \
          >cmake-configure.log && \
@@ -217,7 +230,7 @@ stage_package() {
     # developer files and test fixtures (tools/package_exclude.py, run here on the synced tree's source; they stay in src/)
     local rmlist
     rmlist="$(python3 "$ROOT/tools/package_exclude.py" --root "$ROOT" | sed 's|^|app/|' | tr '\n' ' ')"
-    r "rm -rf app && mkdir -p app && cp build/smashengine app/ && strip app/smashengine && { [ ! -f ultx ] || cp ultx app/; } && cp -R src/data app/ && \
+    r "${PRE:+export $PRE; }rm -rf app && mkdir -p app && cp build/smashengine app/ && strip app/smashengine && { [ ! -f ultx ] || cp ultx app/; } && cp -R src/data app/ && \
        rm -rf $rmlist && \
        du -sh app && ldd app/smashengine | awk '{print \$1}' | tr '\n' ' '; echo"
 }

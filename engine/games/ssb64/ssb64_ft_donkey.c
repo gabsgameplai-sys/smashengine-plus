@@ -377,6 +377,7 @@ typedef struct DonkeyThrowFFVars { s32 is_turn, turn_tics; } DonkeyThrowFFVars;
 #define FV(e) S64_VARS(e, DonkeyThrowFFVars)
 
 bool ssb64_donkey_carrying(const Entity *e) { return e->sm.id >= DK_THROWFWAIT && e->sm.id <= DK_THROWFDAMAGE; }
+bool ssb64_donkey_cargo(const Entity *e) { return e->sm.id >= DK_THROWFWAIT && e->sm.id <= DK_THROWAIRFF; }
 
 static void throwf_fall_set(World *w, Entity *e);
 static void throwf_wait_set(World *w, Entity *e);
@@ -403,6 +404,9 @@ static void throwf_f_set(World *w, Entity *e, bool is_turn)
         LR(e) = -LR(e);
         FV(e)->turn_tics = THROWFF_TURN_FRAMES;
     }
+    // another game's cargo: its own thrown pose (forward: the turn has faced him the way he throws) until the release
+    Entity *xv = ssb64_xg_held(w, e, ssb64_ext(e)->catch_partner);
+    if (xv) xg_hold_thrown(w, e, xv, XTHROW_F);
 }
 
 // ref: ftDonkeyThrowFFCheckInterruptThrowFCommon
@@ -598,6 +602,19 @@ void ssb64_donkey_throwf_damage_set(World *w, Entity *e)
     if (v) ssb64_thrown_physics(w, v);   // ftCommonThrownProcPhysics + the parts transform
 }
 
+// Another game's cargo is gone (sm_xhit.h let_go). Mashed out (cut), he is thrown back as at home (ref: ftcommoncapture.c:
+// ftCommonCaptureShoulderedProcInterrupt, ftCommonCaptureApplyCatchKnockback: on his own percent and weight); let go by its
+// own game (a third party's hit, a KO), he stops carrying (in his flinch, once it ends: throwf_damage_update's carry is empty)
+void ssb64_donkey_xg_let_go(World *w, Entity *e, bool cut)
+{
+    if (cut) {
+        f32 kb = ssb64_knockback(w, (s32)e->fighter.percent, 0, 0, 30, 100, 0, ATTR(w, e, weight));
+        ssb64_damage_launch(w, e, -1, 0, kb, 361, LR(e), 1, SSB64_ELEMENT_NORMAL, -1, true);
+    } else if (e->sm.id != DK_THROWFDAMAGE) {
+        ssb64s_wait_or_fall(w, e);
+    }
+}
+
 // ref: ftDonkeyThrowFDamageProcUpdate: out of hitstun he is carrying again (falling, if airborne)
 static void throwf_damage_update(World *w, Entity *e)
 {
@@ -624,6 +641,8 @@ static void throwf_f_update(World *w, Entity *e)
     if (FLAG(e, 2) != 0) {
         SSB64Ext *x = ssb64_ext(e);
         Entity *vic = ssb64_partner(w, x->catch_partner);
+        Entity *xv = ssb64_xg_held(w, e, x->catch_partner);
+        if (xv) ssb64_xg_throw(w, e, xv, -LR(e));   // (another game's cargo: the throw's hit, launched by its own game)
         if (vic) {
             ssb64_thrown_physics(w, vic);
             ssb64_thrown_release_update(w, vic, -LR(e), 0, true);

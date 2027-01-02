@@ -1,5 +1,6 @@
 // brawl_model.c — see brawl_model.h. Render-side: libm allowed, never linked into the sim.
 #include "brawl_model.h"
+#include "sm_envonce.h"
 #include "brawl_kcopy.h"
 
 #include <math.h>
@@ -1342,7 +1343,7 @@ static const u8 *model_anim(const BrawlBres *b, const char *folder, const char *
         if (a && an && prefix_nocase(an, base, bl) && an[bl] == '_' && an[bl + 1] == '_') found = a, fsize = as, nfound++;
     }
     if (nfound != 1) return NULL;
-    if (getenv("SM_STAGE_MODEL_LOG")) fprintf(stderr, "    %s: %s bound by its one phase\n", name, folder);   // (dev)
+    if (SM_ENV_ONCE("SM_STAGE_MODEL_LOG")) fprintf(stderr, "    %s: %s bound by its one phase\n", name, folder);   // (dev)
     *size = fsize;
     return found;
 }
@@ -1559,7 +1560,7 @@ static void stage_add_model(BrawlStageModel *m, struct BrawlStageAnim *an, BresL
             brawl_skeleton_free(&s->bsk);
         }
     }
-    if (getenv("SM_STAGE_MODEL_LOG") && atoi(getenv("SM_STAGE_MODEL_LOG")) > 1)   // dev: =2 also each draw's material
+    if (SM_ENV_ONCE("SM_STAGE_MODEL_LOG") && atoi(SM_ENV_ONCE("SM_STAGE_MODEL_LOG")) > 1)   // dev: =2 also each draw's material
         for (u32 d = 0; d < md->ndraws; d++)
             fprintf(stderr, "    model %s draw %u: material %s%s, z mode %06x, visibility bone %s (%s)\n", mname, d, brawl_mdl_material_name(md, md->draw[d].mat),
                     md->draw[d].xlu ? " (xlu)" : "", md->draw[d].pe_z & 0xFFFFFFu, md->draw[d].vis < md->nbones ? md->bone[md->draw[d].vis].name : "-",
@@ -1603,7 +1604,7 @@ static void stage_add_model(BrawlStageModel *m, struct BrawlStageAnim *an, BresL
             }
         }
         s->far[d] = far > BRAWL_STAGE_FAR;
-        if (getenv("SM_STAGE_MODEL_LOG") && atoi(getenv("SM_STAGE_MODEL_LOG")) > 1)
+        if (SM_ENV_ONCE("SM_STAGE_MODEL_LOG") && atoi(SM_ENV_ONCE("SM_STAGE_MODEL_LOG")) > 1)
             fprintf(stderr, "    model %s draw %u: at rest (%.1f %.1f %.1f)..(%.1f %.1f %.1f)\n", mname, d, (double)dlo.x, (double)dlo.y, (double)dlo.z,
                     (double)dhi.x, (double)dhi.y, (double)dhi.z);
         if (dc->vis < md->nbones && !vis[dc->vis]) continue;
@@ -1749,7 +1750,7 @@ bool brawl_stage_model_load(BrawlStageModel *m, const char *name, char *err, siz
         const u8 *s = brawl_bres_file(&bl->b[i], "AnmScn(NW4R)", 0, NULL, &ss);
         if (s && ss >= 0x44 && !memcmp(s, "SCN0", 4)) an->scn = s, an->scn_file = &bl->b[i];
     }
-    if (getenv("SM_STAGE_MODEL_LOG")) {   // dev: every BRRES of the stage's ARC (type, index, skipped) with its models and animations
+    if (SM_ENV_ONCE("SM_STAGE_MODEL_LOG")) {   // dev: every BRRES of the stage's ARC (type, index, skipped) with its models and animations
         static const char *const kFolders[] = { "3DModels(NW4R)", "AnmChr(NW4R)", "AnmClr(NW4R)", "AnmTexSrt(NW4R)", "AnmTexPat(NW4R)",
                                                 "AnmVis(NW4R)", "AnmScn(NW4R)" };
         for (u32 i = 0; i < bl->n; i++) {
@@ -2004,7 +2005,7 @@ const BrawlStageFrame *brawl_stage_eval_pose(BrawlStageModel *m, f32 frame, cons
             if (sc && ss >= 0x44 && !memcmp(sc, "SCN0", 4)) an->scn_ov = sc, an->scn_ov_file = sf, an->scn_ov_frame = pose->scene_frame;
         }
     }
-    const char *hide = getenv("SM_BRAWL_HIDE");   // debugging: leave out the materials whose name has this (several: comma-separated)
+    const char *hide = SM_ENV_ONCE("SM_BRAWL_HIDE");   // debugging: leave out the materials whose name has this (several: comma-separated)
     static RmMtx34 world[4096];
     u8 vis[4096];
     for (u32 kk = 0; kk < 3 * an->nmdl; kk++) {   // (three times over: the models by their rank, stage_draw_rank)
@@ -2911,7 +2912,7 @@ static bool brawl_entry_model_load(BrawlArticleModel *m, s32 kind)
         for (u32 i = 0; i < nb; i++) m->vis_rest[i] = (m->mdl.bone[i].flags & 0x100) != 0;
         m->mdl.m = NULL;   // (the MDL0's bytes go with the files)
         memset(&m->mdl.file, 0, sizeof m->mdl.file);
-        if (getenv("SM_ARTMODEL_LOG")) {
+        if (SM_ENV_ONCE("SM_ARTMODEL_LOG")) {
             fprintf(stderr, "entrymodel: kind %d %s: %u draws, %u bones, clips %d/%d, frames %.0f/%.0f\n", (int)kind, mname ? mname : "?", nd, nb, m->chr != NULL,
                     m->chr_r != NULL, m->chr ? (double)m->chr->length : 0.0, m->chr_r ? (double)m->chr_r->length : 0.0);
             for (u32 i = 0; i < nb; i++) fprintf(stderr, "entrymodel: bone %u %s parent %d\n", i, m->mdl.bone[i].name, (int)m->mdl.bone[i].parent);
@@ -3057,7 +3058,7 @@ static bool brawl_result_model_load(BrawlArticleModel *m, s32 kind, u32 i)
             }
             m->mdl.m = NULL;   // (the MDL0's bytes go with the files)
             memset(&m->mdl.file, 0, sizeof m->mdl.file);
-            if (getenv("SM_ARTMODEL_LOG")) {
+            if (SM_ENV_ONCE("SM_ARTMODEL_LOG")) {
                 fprintf(stderr, "resultmodel: kind %d prop %u %s: %u draws, %u bones, clips", (int)kind, i, mname ? mname : "?", nd, nb);
                 for (u32 k = 0; k < BRAWL_ART_MOTIONS; k++)
                     if (m->chrs[k]) fprintf(stderr, " %u:%.0f", k, (double)m->chrs[k]->length);
@@ -3165,7 +3166,7 @@ bool brawl_article_model_load(BrawlArticleModel *m, s32 kind, s32 group, bool co
     u32 msize;
     const u8 *mdl = brawl_bres_file(&af.model, "3DModels(NW4R)", 0, &mname, &msize);
     char err[96] = "";
-    if (getenv("SM_ARTMODEL_LOG")) {
+    if (SM_ENV_ONCE("SM_ARTMODEL_LOG")) {
         static const char *fold[] = { "AnmChr(NW4R)", "AnmClr(NW4R)", "AnmTexSrt(NW4R)", "AnmTexPat(NW4R)", "AnmVis(NW4R)", "AnmShp(NW4R)" };
         fprintf(stderr, "artmodel: kind %d group %d model %s\n", (int)kind, (int)group, mname ? mname : "?");
         for (u32 i = 0; i < af.etc.nchildren; i++) {
@@ -3222,7 +3223,7 @@ bool brawl_article_model_load(BrawlArticleModel *m, s32 kind, s32 group, bool co
         m->mdl.clr_frame = (f32)colour;
     }
     ok = ok && brawl_mdl_import(&m->mdl, &m->rm, tl);
-    if (ok && getenv("SM_ARTMODEL_LOG"))   // each draw's GX blend / z mode words (brawl_mdl0.h BrawlMdlDraw.pe_blend) and stage program
+    if (ok && SM_ENV_ONCE("SM_ARTMODEL_LOG"))   // each draw's GX blend / z mode words (brawl_mdl0.h BrawlMdlDraw.pe_blend) and stage program
         for (u32 d = 0; d < m->mdl.ndraws; d++) {
             if (m->mdl.draw[d].part >= 0 && (u32)m->mdl.draw[d].part < m->rm.np) {
                 const RmDraw *rd = &m->rm.d[m->rm.p[m->mdl.draw[d].part].first_draw];
@@ -3324,7 +3325,7 @@ bool brawl_article_model_load(BrawlArticleModel *m, s32 kind, s32 group, bool co
             for (u32 i = 0; i < nd; i++)
                 if (brawl_mdl_material_animated(&m->mdl, i)) m->anim_draw[m->nanim++] = i;
         }
-        if (getenv("SM_ARTMODEL_LOG")) {
+        if (SM_ENV_ONCE("SM_ARTMODEL_LOG")) {
             fprintf(stderr, "artmodel: %u draws, animated %d, %u with a material animation\n", nd, (int)animated, m->nanim);
             for (u32 i = 0; i < m->mdl.nbones; i++) fprintf(stderr, "artmodel: bone %u %s bb %u parent %d bind at (%.2f %.2f %.2f) x (%.2f %.2f %.2f) y (%.2f %.2f %.2f)\n", i,
                                                            m->mdl.bone[i].name, (unsigned)m->mdl.bone[i].bbmode, (int)m->mdl.bone[i].parent, (double)m->mdl.bone[i].bind.m[0][3],

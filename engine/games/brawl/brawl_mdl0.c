@@ -1,5 +1,6 @@
 // brawl_mdl0.c — see brawl_mdl0.h. Render-side: libm allowed, never read by the sim.
 #include "brawl_mdl0.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -146,7 +147,7 @@ bool brawl_tex0_decode_chain(const u8 *t, u32 size, const u8 *p, u32 psize, u32 
 static bool no_mips(void)
 {
     static int v = -1;
-    if (v < 0) v = getenv("SM_NO_MIPS") ? 1 : 0;
+    if (v < 0) v = SM_ENV_ONCE("SM_NO_MIPS") ? 1 : 0;
     return v != 0;
 }
 
@@ -675,7 +676,7 @@ static u32 clr0_apply_one(const BrawlMdl *md, const u8 *c, f32 frame, const char
     for (u32 i = 1; i <= n; i++) {
         const char *nm;
         const u8 *p;
-        if (getenv("SM_CLR0_DBG") && dict_entry(f, dict, i, &nm, &p) && p && in(f, p, 8)) fprintf(stderr, "clr0: entry %s flags %08x (asked %s)\n", nm, be_u32(p + 4), mat);
+        if (SM_ENV_ONCE("SM_CLR0_DBG") && dict_entry(f, dict, i, &nm, &p) && p && in(f, p, 8)) fprintf(stderr, "clr0: entry %s flags %08x (asked %s)\n", nm, be_u32(p + 4), mat);
         if (!dict_entry(f, dict, i, &nm, &p) || !p || strcmp(nm, mat) || !in(f, p, 8)) continue;
         u32 flags = be_u32(p + 4), done = 0;
         const u8 *a = p + 8;
@@ -693,7 +694,7 @@ static u32 clr0_apply_one(const BrawlMdl *md, const u8 *c, f32 frame, const char
             u8 *dst = t == 0 ? matc : t >= 4 && t <= 6 ? col[t - 3] : t >= 7 ? kon[t - 7] : NULL;
             if (!dst) continue;
             u32 o = (u32)dst[0] << 24 | (u32)dst[1] << 16 | (u32)dst[2] << 8 | dst[3];
-            if (getenv("SM_CLR0_DBG") && !strcmp(mat, "genzan")) fprintf(stderr, "clr0: genzan target %d mask %08x v %08x old %08x frame %d\n", t, mask, v, o, fr);
+            if (SM_ENV_ONCE("SM_CLR0_DBG") && !strcmp(mat, "genzan")) fprintf(stderr, "clr0: genzan target %d mask %08x v %08x old %08x frame %d\n", t, mask, v, o, fr);
             o = (o & mask) | (v & ~mask);
             dst[0] = (u8)(o >> 24), dst[1] = (u8)(o >> 16), dst[2] = (u8)(o >> 8), dst[3] = (u8)o;
             done++;
@@ -985,7 +986,7 @@ static bool build_material(BrawlMdl *md, RmModel *rm, const BrawlTexLib *tex, u3
             // ref: GX BP 0x41 bit 11 = GX_BM_SUBTRACT: dst - src, the factors unused (Dolphin: reverse subtract with one / one); the "genzan" materials of 14 effect models
             // (the shield bubble's dark disc, Firefox / Firebird, the Psi Magnets, ...). claim brawl.fx.model-subtract
             if (b & 0x800) d->flags |= RM_BLEND_SUB;
-            if ((b & 0x800) && getenv("SM_MDL_NOSUB")) d->flags &= ~(u32)RM_BLEND_SUB, d->blend_src = RM_BF_ZERO, d->blend_dst = RM_BF_ONE;   // dev: hide subtract draws
+            if ((b & 0x800) && SM_ENV_ONCE("SM_MDL_NOSUB")) d->flags &= ~(u32)RM_BLEND_SUB, d->blend_src = RM_BF_ZERO, d->blend_dst = RM_BF_ONE;   // dev: hide subtract draws
         } else if (b & 2) {
             md->st.pe_approx++;                  // logic op
         }
@@ -1071,7 +1072,7 @@ static bool build_material(BrawlMdl *md, RmModel *rm, const BrawlTexLib *tex, u3
         u32 mapid = be_u32(e + 0x10);
         if (mapid >= 8) continue;
         map_tex[mapid] = texture(md, rm, tex, tn, pn);
-        if (getenv("SM_MAPDBG")) fprintf(stderr, "mat %s mapid %u tex %s plt %s wrap %u %u\n", mi->name, mapid, tn, pn, be_u32(e + 0x18), be_u32(e + 0x1C));
+        if (SM_ENV_ONCE("SM_MAPDBG")) fprintf(stderr, "mat %s mapid %u tex %s plt %s wrap %u %u\n", mi->name, mapid, tn, pn, be_u32(e + 0x18), be_u32(e + 0x1C));
         map_wrap[mapid][0] = gx_wrap(be_u32(e + 0x18));
         map_wrap[mapid][1] = gx_wrap(be_u32(e + 0x1C));
         map_point[mapid] = be_u32(e + 0x24) == 0;   // mag filter GX_NEAR
@@ -1103,7 +1104,7 @@ static bool build_material(BrawlMdl *md, RmModel *rm, const BrawlTexLib *tex, u3
     // alpha over vertex colours (ref: GX XF 0x100E/0x1010; claim brawl.model.alpha-chan-source).
     bool mat_reg = !vtx || vtx_alpha_only;   // GX: MATSRC register (a vertex source is the vertex colour, RM_CHAN_*_VTX)
     bool alpha_reg = !(ctrla & 1);
-    if (getenv("SM_MDL_TEVDBG"))
+    if (SM_ENV_ONCE("SM_MDL_TEVDBG"))
         fprintf(stderr, "chandbg %s nchan %u ctrlc %x ctrla %x mat %u,%u,%u,%u amb %u,%u,%u,%u c0 %u,%u,%u,%u c1 %u,%u,%u,%u c2 %u,%u,%u,%u k0 %u,%u,%u,%u lset %d frame %.1f\n", mi->name, (unsigned)mi->nchan,
                 (unsigned)ctrlc, (unsigned)ctrla, matc[0], matc[1], matc[2], matc[3], ambc[0], ambc[1], ambc[2], ambc[3], col[1][0], col[1][1], col[1][2], col[1][3], col[2][0], col[2][1], col[2][2],
                 col[2][3], col[3][0], col[3][1], col[3][2], col[3][3], kon[0][0], kon[0][1], kon[0][2], kon[0][3], (int)mi->lset, (double)frame);
@@ -1155,11 +1156,11 @@ static bool build_material(BrawlMdl *md, RmModel *rm, const BrawlTexLib *tex, u3
             if (one && sa < 3) ras_a = (s32)sa;
             if ((!(sr == 0 && sg == 1 && sbl == 2) && ras_c < 0) || (sa != 3 && ras_a < 0)) md->st.tev_swap++;        }
         if ((g->bp[0x10 + s] & 0x1FFFFF) != 0) md->st.tev_ind++;
-        if (getenv("SM_MDL_TEVDBG")) fprintf(stderr, "tevdbg %s stage %u ce %06x ae %06x ksel %06x tref %06x ind %06x | indmtx0 %06x %06x %06x indimask %06x indcmd %06x\n", mi->name, s, ce, ae, ksel, tref, g->bp[0x10 + s], g->bp[0x06], g->bp[0x07], g->bp[0x08], g->bp[0x0F], g->bp[0x27]);
+        if (SM_ENV_ONCE("SM_MDL_TEVDBG")) fprintf(stderr, "tevdbg %s stage %u ce %06x ae %06x ksel %06x tref %06x ind %06x | indmtx0 %06x %06x %06x indimask %06x indcmd %06x\n", mi->name, s, ce, ae, ksel, tref, g->bp[0x10 + s], g->bp[0x06], g->bp[0x07], g->bp[0x08], g->bp[0x0F], g->bp[0x27]);
         s32 slot = -1;
         if (tex_on && texmap < 8) {
             slot = map_slot(&ms, (int)texmap, (int)texcoord);
-            if (getenv("SM_MAPDBG")) fprintf(stderr, "mat %s stage %u texmap %u coord %u tex %d wrap %d,%d slot %d\n", mi->name, s, texmap, texcoord, (int)map_tex[texmap], map_wrap[texmap][0], map_wrap[texmap][1], (int)slot);
+            if (SM_ENV_ONCE("SM_MAPDBG")) fprintf(stderr, "mat %s stage %u texmap %u coord %u tex %d wrap %d,%d slot %d\n", mi->name, s, texmap, texcoord, (int)map_tex[texmap], map_wrap[texmap][0], map_wrap[texmap][1], (int)slot);
             if (slot < 0) md->st.map_overflow++;
         }
         // RAS0 with the material colour folded in, made once before the first use
@@ -1367,7 +1368,7 @@ static bool build_material(BrawlMdl *md, RmModel *rm, const BrawlTexLib *tex, u3
         u32 tg = g->xf[0x40 + tc];
         u32 type = (tg >> 4) & 7, row = (tg >> 7) & 31;
         u8 mode = in(f, srt + 0xA8 + 0x34 * (u32)tc, 4) ? srt[0xA8 + 0x34 * tc + 2] : 0;
-        if (getenv("SM_MDL_TEVDBG")) fprintf(stderr, "tgdbg %s map %d tm %d tc %d tg %06x type %u row %u mode %u tex %d uvset %d %d %d %d\n", mi->name, i, tm, tc, tg, type, row, mode, map_tex[tm], mi->uvset[0], mi->uvset[1], mi->uvset[2], mi->uvset[3]);
+        if (SM_ENV_ONCE("SM_MDL_TEVDBG")) fprintf(stderr, "tgdbg %s map %d tm %d tc %d tg %06x type %u row %u mode %u tex %d uvset %d %d %d %d\n", mi->name, i, tm, tc, tg, type, row, mode, map_tex[tm], mi->uvset[0], mi->uvset[1], mi->uvset[2], mi->uvset[3]);
         if (mode == 1 || mode == 3 || mode == 4 || row == 1) {
             d->texgen[i] = RM_TG_SPHERE;   // environment maps (camera, light, specular)
         } else if (row >= 5 && row <= 12) {

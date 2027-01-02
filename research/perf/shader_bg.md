@@ -7,7 +7,7 @@ preview can be in the background."
 
 What was built: a per-game program set made from the game files, a shader job that builds every set ahead on each machine, a
 GL compile thread with a program binary cache, a D3D12 DXBC cache, a background portrait bake runner, the GAMES screen's
-progress lines, and the grid gate. The design is in docs/sdl_gpu_port.md "The shader job" and FRONTEND.md "Preparing a game".
+progress lines, and the grid gate (taken out 2027-01-01, see §3). The design is in docs/sdl_gpu_port.md "The shader job" and FRONTEND.md "Preparing a game".
 
 ## 1. How many programs each game needs
 
@@ -73,7 +73,7 @@ optimised variant), so 3-20 MB a game; a GL binary is 30-320 KB (the uber progra
 all five; the done set 12 KB. (The player's Mac cache had 861 MB of SPIR-V, mostly older shader versions: the first start of
 this build trims it to under 350 MB.)
 
-## 3. The GAMES screen and the gate
+## 3. The GAMES screen and the gate (taken out 2027-01-01)
 
 - Each ready game's card has two lines with a thin bar under each, in the shell's theme colours (accent while it runs, dim when
   done): `PREPARING GRID 40% 2 MIN` (the gate) then `COSTUMES 120/350` then `PORTRAITS DONE`; and `SHADERS 120/253 40 S` then
@@ -83,7 +83,11 @@ this build trims it to under 350 MB.)
   A on it does nothing (`gameprep: P1's pick held back: ssb64's grid is still being made (0%)` in the log), and START is held for
   a player whose game isn't ready. Joining is never held. Mixed rosters: the other games' cells pick as usual; a not-ready game's
   cells show their pictures as they arrive (the official art or the placeholder until then) and can't be picked.
-- Netplay rule: each machine gates only its own players' pads, before they reach the session. No sim, menu or wire change
+- **2027-01-01: the gate is out** (the player's call: no technical reason for it; a match never uses the grid's portraits, and the
+  opponent's pick of a fighter this machine was still baking loaded fine). The hovered cell still shows `PREPARING` / `<GAME> N%`
+  (not dimmed) and the line beside PLAY LOCAL/LAN stays; A and START work as on any cell. The two bullets above and the netplay rule
+  below are the history.
+- Netplay rule (until 2027-01-01): each machine gates only its own players' pads, before they reach the session. No sim, menu or wire change
   (NETPLAY_BUILD_ID unchanged). A player whose machine is still baking a game can't pick that game's fighters until it is done;
   the others pick and play as they like. That is the simplest fair rule: nobody waits on another machine's bakes, and no machine
   shows an unfinished grid to its own player as a pick.
@@ -158,7 +162,7 @@ shell showing) recorded 71786 frames with 0 hitches.
   context's uploads as macOS's does (if it does, `SM_GL_COMPILE_THREAD=0` there too).
 - A real disk pipeline cache for Vulkan / D3D12 needs SDL patches (research/perf/ult_lock_css.md "A Vulkan pipeline cache"); the
   job relies on the drivers' own caches.
-- The Linux and macOS packages don't ship portraitbake (the Windows one does), so the bake runner and the gate are off there
+- The Linux and macOS packages don't ship portraitbake (the Windows one does), so the bake runner (and, until 2027-01-01, the gate) is off there
   (the grid shows what the cache holds).
 - Competitive stage lists (progset.c kStage1) are a short hand-written table by stage label; no such list existed in data/.
 

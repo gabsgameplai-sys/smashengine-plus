@@ -67,10 +67,11 @@ int main(void)
     snprintf(ultx, sizeof ultx, "%s/ultx", s_dir);
     snprintf(s_count, sizeof s_count, "%s/runs", s_dir);
     write_file(arc, "");
-    // extract-many ARC CACHE < list: one line per run; the archive "has" present/one.bin only
+    // extract-many ARC CACHE < list: one line per run; the archive "has" present/one.bin only; every request answered, as ultx does
+    // (the UltFs keeps one running: ult_fs.c srv_fetch)
     snprintf(script, sizeof script,
              "#!/bin/sh\necho run >> '%s'\nwhile read p; do if [ \"$p\" = present/one.bin ]; then mkdir -p \"$3/present\"; "
-             "echo x > \"$3/present/one.bin\"; echo \"ok $p\"; fi; done\n",
+             "echo x > \"$3/present/one.bin\"; echo \"ok $p 2\"; else echo \"missing $p\"; fi; done\n",
              s_count);
     write_file(ultx, script);
     chmod(ultx, 0755);
@@ -111,6 +112,45 @@ int main(void)
     CHECK(runs() == 4);
     CHECK(!read_once(arc, cache, "stage/x/missing.nuanmb"));
     CHECK(runs() == 4);
+    // the kept ultx: one run serves every read of an UltFs (the archive's tables read once), misses and files alike
+    {
+        char err[256];
+        const int r0 = runs();
+        UltFs *fs = ult_fs_open(arc, cache, err, sizeof err);
+        CHECK(fs != NULL);
+        if (fs) {
+            u32 n = 0;
+            const char *many[3] = { "stage/k/a.bin", "stage/k/b.bin", "stage/k/c.bin" };
+            CHECK(ult_fs_fetch(fs, many, 3) == 0);
+            u8 *b = ult_fs_read(fs, "stage/k/d.bin", &n);
+            CHECK(!b);
+            free(b);
+            ult_fs_idle(fs, 0);   // (stopped: the next read starts it again)
+            b = ult_fs_read(fs, "stage/k/e.bin", &n);
+            CHECK(!b);
+            free(b);
+            ult_fs_close(fs);
+        }
+        CHECK(runs() == r0 + 2);
+    }
+    // a scheme path through the kept ultx: its cache name after a tab, written there, no run of its own
+    {
+        char sch[1400];
+        snprintf(sch, sizeof sch,
+                 "#!/bin/sh\necho run >> '%s'\nT=$(printf '\\t')\nwhile IFS= read -r p; do case \"$p\" in *\"$T\"*) "
+                 "rel=${p#*$T}; req=${p%%%%$T*}; mkdir -p \"$3/$(dirname \"$rel\")\"; echo z > \"$3/$rel\"; echo \"ok $req 2\";; "
+                 "*) echo \"missing $p\";; esac; done\n",
+                 s_count);
+        write_file(ultx, sch);
+        chmod(ultx, 0755);
+        const int r0 = runs();
+        CHECK(read_once(arc, cache, "prebuilt:/nro/release/k.nro"));
+        CHECK(runs() == r0 + 1);
+        char got[400];
+        snprintf(got, sizeof got, "%s/prebuilt/nro/release/k.nro", cache);
+        struct stat st;
+        CHECK(stat(got, &st) == 0);
+    }
     // a failed ultx run is no miss: asked again next time
     write_file(ultx, "#!/bin/sh\necho run >> \"$0.runs\"\nexit 3\n");
     chmod(ultx, 0755);

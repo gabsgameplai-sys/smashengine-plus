@@ -1,0 +1,11 @@
+# pickel: a dash at Fox, then up smash (400) on him standing about 10 units in front; Final Destination, items off, Fox idle (PT1231 note 3: the up smash lets go of a victim)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_pt1231_usmash.txt out.jsonl --ticks 600
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+300 0 - -1 0
+337 0 - 0 0
+400 0 A 0 1
+402 0 - 0 0

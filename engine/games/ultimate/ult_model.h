@@ -117,6 +117,8 @@ typedef struct UltModelMesh {
     u8 uv31;                      // the draw's maps 1 and 3 take CustomVector31 as their uv transform (the eyes' iris layer; claim ult.model.eye-uv)
     u8 uv31_anim;                 // a motion's CustomVector31 track has named this mesh's material (its matrices are set each draw since)
     f32 cv31[4];                  // the material's own CustomVector31 (identity without one)
+    u8 shade_anim;                // a motion's CustomVector11 / 30 or CustomBoolean1 / 3 track has named this mesh's material (ult_fighter_model_eye_shade)
+    f32 sss0[4], sss20[4];        // the draw's own subsurface colour / strength and wrap / mode / program flags (RmDraw.sss, sss2 as imported)
     u8 nscroll;                  // scrolling maps (the stages that animate them only)
     UltUvScroll scroll[4];
     Vec3 bmin, bmax;              // model-space bounds at rest
@@ -196,6 +198,11 @@ u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32
 // texture matrix of maps 1 and 3 (RmDraw.texmtx: the motion's value, else the material's own). traded: the fighter is drawn in its mirrored
 // stance with its twins' poses traded, each eye taking its twin's value (EyeL's on EyeR). Returns the count (at most cap).
 u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 face, bool traded, u32 *part, f32 (*mtx)[6], u32 cap);
+// The other eye values motions set (claim ult.model.eye-shade): CustomVector30 (subsurface strength, wrap), CustomVector11 (its colour) and
+// CustomBoolean1 / 3 (the fighter program's specular / reflection flags), Donkey Kong's two sets and Luigi's CustomBoolean1 among them. For each mesh a
+// motion's track has named so far: its part and the draw's RmDraw.sss / sss2 at `frame` (the motion's values over the material's own; the face
+// motion's first frame over them). Returns the count (at most cap).
+u32 ult_fighter_model_eye_shade(UltFighterModel *fm, s32 motion, f32 frame, u64 face, u32 *part, f32 (*sss)[4], f32 (*sss2)[4], u32 cap);
 // The index of the motion of kind `kind` (hash40) in the model's motion list, -1 none.
 s32 ult_fighter_model_motion_by_kind(const UltFighterModel *fm, u64 kind);
 // Whether a mesh (by its visibility key) is a prop or state hidden at rest that the data's draw flags show

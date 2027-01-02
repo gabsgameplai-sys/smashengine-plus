@@ -18,6 +18,12 @@ int main(void)
         printf("SKIP: Mario's module does not load (no game modules here)\n");
         return 77;
     }
+    // Pyra's match warms Mythra's weapons too: her sword is made as she swaps in, and its agent loaded inside that tick (and its
+    // resimulations) when only Pyra's were (research/perf/rollback_pacing.md NET-SOAK)
+    ult_lua_prewarm("eflame");
+    ult_lua_prewarm_weapons("eflame");
+    CHECK(ult_lua_loaded("eflame_esword") && ult_lua_loaded("elight_esword"), "Pyra's match: her sword's agent %d, Mythra's %d",
+          (int)ult_lua_loaded("eflame_esword"), (int)ult_lua_loaded("elight_esword"));
     // 40 fighters in kind order (more than the old 16 and the budget of 32), then the Pokemon Trainer's three: each loaded and set up as it comes
     int n = 0, peak = 0;
     for (int k = 0; k < ULT_NKINDS && n < 40; k++) {

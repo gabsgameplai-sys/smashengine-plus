@@ -349,9 +349,20 @@ void ult_hit_add_power(Entity *e, u32 id, f32 v)
     x->pow_add[id] = v;
 }
 
+// Attack ids 8 and 9 (the engine keeps 8 boxes; the game's AttackModule more) put on 4 and 5 while this is set: Bayonetta's shot scripts that make
+// SHOOTING_ATTACK_ID_02 / _03 (ult_ft_bayonetta_guns.c sets it around them; set and cleared within the one call, never across ticks)
+bool ult_hit_id_shift;
+
 bool ult_hit_script(World *w, Entity *e, u32 op, const u32 *a, u32 n)
 {
     u32 name = n > 0 ? a[0] : 0;
+    u32 shifted[96];
+    if (ult_hit_id_shift && n > 6 && n <= 96 && (a[6] == 8u || a[6] == 9u) &&
+        (name == crc("macros::ATTACK") || name == crc("AttackModule::clear") || name == crc("macros::ATTACK_IGNORE_THROW"))) {
+        memcpy(shifted, a, n * sizeof *a);
+        shifted[6] -= 4u;
+        a = shifted;
+    }
     // ATTACK_IGNORE_THROW: ATTACK with the same arguments, a hitbox the thrown fighter doesn't meet (a held fighter is out of every other hitbox's reach already, hit_may_meet);
     // Mario's back throw swings one over the whole spin (hits_pummel_throw_b 483 .. 509; claim ult.grab.ignore-throw)
     if (op == ULT_SOP_HITBOX && (name == crc("macros::ATTACK") || name == crc("macros::ATTACK_IGNORE_THROW"))) {
@@ -975,6 +986,10 @@ static f32 hb_radius_base(World *w, const Entity *e, const Hitbox *hb)
 {
     if (e->kind == SM_KIND_FIGHTER && ult_cext(e)->status == 492) return hb->radius * pacman_hi_scale(w, e);
     if (e->kind == SM_KIND_ARTICLE && e->art.kind == ULT_WK_LINK_BOMB) return hb->radius * 1.3F;
+    // Piranha Plant's poison cloud: its scale (ult_hit_radius.c) less 0.22, the reach the ink, Elthunder and the breaths lose (claim ult.tome.reach). The game's own loop finds the tapped
+    // cloud on Fox from sp_packun_s_breath 425 and its filter refuses the contact until 429 (pair log `cp` / `f` lines; depths 0.03 .. 0.08 refused, 0.14 taken); here any cut from 0.20 to
+    // 0.22 gives that record and the full charge's 785 (claim ult.packun.poison-breath)
+    if (e->kind == SM_KIND_ARTICLE && e->art.kind == ULT_WK_PACKUN_POISONBREATH) return hb->radius * ult_article_radius_scale(w, e, hb) - 0.22F;
     { f32 rs = ult_article_radius_scale(w, e, hb); if (rs != 1.0F) return hb->radius * rs; }   // (the loop's scale of a weapon's box, ult_hit_radius.c)
     // Ness's PK Fire pillar: the loop's sphere is the traced size times the pillar's scale (1 .. pillar_scale_min as its life runs out; claim ult.hit.weapon-scale)
     if (pkfire_pillar(e)) return hb->radius * ult_cart(e)->pkf[0];

@@ -50,6 +50,9 @@ typedef struct IqJob {
 typedef struct ImportQueue {
     IqJob job[IQ_MAX_JOBS];
     u32 busy;                // domains with a running job (bit per domain)
+    u32 held;                // domains whose queued jobs wait for the main thread (importer_hold_domain): iq_next skips them
+    u32 waited;              // domains another thread blocks on (a cross-game build taking its second game's lock, an ahead fetch):
+                             // iq_next skips them too, so the job running there ends and the waiter gets the lock next
     u64 seq, frame;
     u32 nqueued, nrunning;
     u64 st_requests, st_dropped;
@@ -61,7 +64,7 @@ IqJob *iq_find(ImportQueue *q, u64 key);
 // Request key: its existing job (priority updated if queued, touched) or a new queued one (*created
 // set; the caller fills payload). NULL when the table is full.
 IqJob *iq_request(ImportQueue *q, u64 key, s32 domain, s32 prio, bool sticky, bool *created);
-// The next job to run: the highest-priority queued job whose domain is idle (RUNNING from now on,
+// The next job to run: the highest-priority queued job whose domain is idle, not held and not waited on (RUNNING from now on,
 // its domain busy). NULL if none can run.
 IqJob *iq_next(ImportQueue *q);
 // A running job finished: DONE, its domain idle again. The caller collects DONE jobs and frees them.

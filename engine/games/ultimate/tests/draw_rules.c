@@ -110,6 +110,16 @@ int main(void)
         st[3] = 100;                                                                               // an alpha of its own: not opaque, not this rule
         CHECK(!ult_vfx_tex_picture(st, 4));
     }
+    {   // a sampler's slide is compiled in only where its byte says so (claim ult.vfx.uv-translate-flag)
+        static uint8_t rec[0xB00];
+        memset(rec, 0, sizeof rec);
+        CHECK(!ult_vfx_rec_uv_slides(rec, 0));                     // BUDDY_AIR_N arc1's first sampler: 0xA50 word 0
+        rec[0xA50] = 2, rec[0xA51] = 1, rec[0xA53] = 1;            // SYS_ATTACK_ARC_D ArcAlpha1's: 02 01 00 01
+        CHECK(ult_vfx_rec_uv_slides(rec, 0));
+        CHECK(!ult_vfx_rec_uv_slides(rec, 1));
+        rec[0xA61] = 1;                                            // arc1's second sampler (00 01 00 01) slides
+        CHECK(ult_vfx_rec_uv_slides(rec, 1));
+    }
     if (!fails) printf("draw_rules: ok\n");
     return fails ? 1 : 0;
 }

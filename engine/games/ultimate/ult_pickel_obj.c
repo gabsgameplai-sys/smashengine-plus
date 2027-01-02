@@ -684,7 +684,7 @@ bool ult_pk_blast_spares(const World *w, const Entity *atk, const Entity *vic)
 bool ult_pkobj_kind(s32 kind)
 {
     return kind == ULT_WK_PICKEL_TROLLEY || kind == ULT_WK_PICKEL_FORGE || kind == ULT_WK_PICKEL_BLAST || kind == ULT_WK_PICKEL_FIRE ||
-           kind == ULT_WK_PICKEL_MELT;
+           kind == ULT_WK_PICKEL_MELT || kind == ULT_WK_PICKEL_STUFF;
 }
 
 bool ult_pkobj_new_events(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (e->art.kind == ULT_WK_PICKEL_TROLLEY || e->art.kind == ULT_WK_PICKEL_FIRE); }   // (the flame's hit on Fox logs a hit and a damage event naming the item, sp_pickel_steve_tnt_fire 482)
@@ -712,7 +712,7 @@ static Entity *handle_entity(World *w, s32 h) { return h == SM_NO_ENTITY ? NULL 
 
 // --- the minecart --------------------------------------------------------------------------------------------
 // pkw: 0 rider (Steve's handle, or none), 1 the fighter held, 2 lifetime left, 3 no-gravity frames, 4 PICKEL_JUMP_
-// DISABLE_FRAME, 5 its body piece + 1, 6 that piece's serial, 7 flags; pkf: 0 speed x, 1 speed y, 3 powered rail frames.
+// DISABLE_FRAME, 5 its body piece + 1, 6 that piece's serial, 7 flags; pkf: 0 speed x, 1 speed y, 2 the rider's set motion's frames left, 3 powered rail frames.
 enum { CW_RIDER, CW_HELD, CW_LIFE, CW_NOGRAV, CW_JUMPOFF, CW_BODY, CW_BODY_SERIAL, CW_FLAGS };
 enum { CF_GROUND = 1, CF_ATTACK = 2, CF_RIDDEN_SCRIPT = 4, CF_SET_MOTION = 8, CF_PREVIEW = 16, CF_HIT_ANIM = 32 };
 enum { CS_START, CS_DRIVE };
@@ -857,7 +857,10 @@ static void cart_act(World *w, Entity *e)
         a->pkw[CW_RIDER] = entity_handle(w, o);
         a->pkf[0] = tp(w, o, "speed") * (f32)o->posture.facing;
         e->posture.facing = o->posture.facing;
-        a->pkw[CW_JUMPOFF] = (s32)tp(w, o, "0x19d783988a");   // (90: the jump is off for the first 90 ticks; claim ult.pickel.cart-jump-disable)
+        // the jump is off for param_trolley 0x26203b0ad3 = 9 ticks (DRIVE main @a6240 sets PICKEL_JUMP_DISABLE_FRAME to it, DRIVE exec @a38b0 counts it down, the rider's
+        // DRIVE loop @4a150 jumps once it is 0; claim ult.pickel.cart-jump-disable). The 90 of 0x19d783988a is the set motion's hold alone (pkf[2]), native code's.
+        a->pkw[CW_JUMPOFF] = (s32)tp(w, o, "0x26203b0ad3");
+        a->pkf[2] = tp(w, o, "0x19d783988a");
         // the rider sits in the cart in special_s_set while the jump is off, special_s_drive after (sp_pickel_ground 499, 589; the game's cart sets it: the rider's own
         // main only keeps special_s_drive; claim ult.pickel.cart-set-motion; the set motion's restarts at 513, 529, 570 are not found)
         // (a cart driven off a ledge, no floor under it, gives the rider special_s_drive at once: sp_pickel_steve_cart_edge 419; claim ult.pickel.cart-edge)
@@ -877,7 +880,7 @@ static void cart_act(World *w, Entity *e)
     // DRIVE exec 0xa38b0: the counters; empty and holding no one, its lifetime runs out
     if (a->pkw[CW_NOGRAV] > 0) a->pkw[CW_NOGRAV]--;
     if (rider && (a->pkw[CW_FLAGS] & CF_SET_MOTION)) {
-        if (a->pkw[CW_JUMPOFF] <= 0) {
+        if (a->pkf[2] <= 0.0F) {
             a->pkw[CW_FLAGS] &= ~CF_SET_MOTION;
             ult_change_motion(w, rider, H("special_s_drive"), 0.0F, 1.0F);
         } else if (ult_cext(rider)->motion_ended) {
@@ -885,6 +888,7 @@ static void cart_act(World *w, Entity *e)
         }
     }
     if (a->pkw[CW_JUMPOFF] > 0) a->pkw[CW_JUMPOFF]--;
+    if (a->pkf[2] > 0.0F) a->pkf[2] -= 1.0F;
     if (rider || handle_entity(w, a->pkw[CW_HELD])) a->pkw[CW_LIFE] = (s32)tp(w, o, "lifetime");
     else if (--a->pkw[CW_LIFE] <= 0) { cart_end(w, e); return; }
     // the powered rail (DRIVE loop: the special pressed again, on the ground, the rail not powered, slow enough)
@@ -1314,6 +1318,41 @@ static Entity *melt_spawn(World *w, Entity *o)
     return drop_spawn(w, o, ULT_WK_PICKEL_MELT, "pickel_melt", SCR_MELT, 15, lr);
 }
 
+// --- the up smash's magma block (STUFF) ---------------------------------------------------------------------------
+// game_attackhi4 generates FIGHTER_PICKEL_GENERATE_ARTICLE_STUFF at frame 8 (with the fighter's own 1% launcher) and removes it at 22 (ArticleModule::remove_exist). Its agent
+// (hash40 0x11b8e44647, pickel_meltobject) has its own game_attackhi4: two rapid fire boxes on its top, 0.4% at 366 (9.75 up) and 113 (3.25 up), rehit 6, that hold the
+// launched fighter for the swing at 22 (sp_pickel_steve_pt1231_usmash: Fox, hit at 408, takes 0.504 at 414, 420, 427, 434, 441, 447 and the 14% at 454; without the block he drifts
+// out before it, the players' "the up smash misses half the time"). It stands 20 above Steve (param_stuff meltobject_offset_y: its boxes' hits fit Fox's hurtboxes at 414 and 420 only there) and
+// is not listed in the game's items. Claim ult.pickel.stuff-hits
+#define SCR_STUFF_HI4 0x0e6dd834baull   // pickel_meltobject game_attackhi4
+
+static Entity *stuff_spawn(World *w, Entity *o)
+{
+    if (ult_ext(o)->status != UST_ATTACK_HI4) return NULL;   // (its other users, the appeals and the final, are left: only the up smash's block hits)
+    Entity *e = spawn_weapon(w, o, ULT_WK_PICKEL_STUFF, SM_ARTF_PIERCE);
+    if (!e) return NULL;
+    UltArticle *a = ult_art(e);
+    // (the block is up at param_stuff meltobject_offset_x / _y (0, 20) from his feet: Fox's hurtboxes meet its boxes there at 414 and 420 and not at 413, where a block at his feet would
+    // miss both; the offset is read as the article's place, not only the mesh's)
+    e->posture.pos = e->posture.pos_prev = v3(o->posture.pos.x + ult_vl(w, o, "param_stuff", "meltobject_offset_x") * (f32)o->posture.facing,
+                                              o->posture.pos.y + ult_vl(w, o, "param_stuff", "meltobject_offset_y"), 0.0F);
+    e->posture.facing = o->posture.facing;
+    a->stale_fix = 1.05F;   // (always fresh, as the flame: 0.504 = 0.4 x 1.05 x 1.2)
+    ult_article_motion(w, e, "pickel_meltobject", SCR_STUFF_HI4);
+    return e;
+}
+
+static void stuff_act(World *w, Entity *e)
+{
+    UltArticle *a = ult_art(e);
+    Entity *o = article_owner(w, e);
+    if (!o || ult_ext(o)->status != UST_ATTACK_HI4) { a->ended = 1; return; }   // (the status's end takes it with the move: a hit or a cancel before frame 22)
+    if (a->hitlag > 0) { a->hitlag--; return; }
+    hitbox_tick_records(&e->hit);
+    a->frame += a->rate;
+    script_step(w, e, &e->scripts[0], a->rate, a->frame);
+}
+
 static const char *drop_param(const Entity *e) { return e->art.kind == ULT_WK_PICKEL_FIRE ? "param_fire" : "param_melt"; }
 
 static void drop_act(World *w, Entity *e)
@@ -1379,6 +1418,7 @@ Entity *ult_pkobj_generate(World *w, Entity *owner, s32 article_id)
     if (article_id == ULT_PICKEL_ARTICLE_FORGE) return forge_spawn(w, owner);
     if (article_id == ULT_PICKEL_ARTICLE_FIRE) return fire_spawn(w, owner);
     if (article_id == ULT_PICKEL_ARTICLE_MELT) return melt_spawn(w, owner);
+    if (article_id == ULT_PICKEL_ARTICLE_STUFF) return stuff_spawn(w, owner);
     return NULL;
 }
 
@@ -1396,6 +1436,7 @@ void ult_pkobj_act(World *w, Entity *e)
     if (e->art.kind == ULT_WK_PICKEL_TROLLEY) cart_act(w, e);
     else if (e->art.kind == ULT_WK_PICKEL_FORGE) forge_act(w, e);
     else if (e->art.kind == ULT_WK_PICKEL_FIRE || e->art.kind == ULT_WK_PICKEL_MELT) drop_act(w, e);
+    else if (e->art.kind == ULT_WK_PICKEL_STUFF) stuff_act(w, e);
     else if (e->art.kind == ULT_WK_PICKEL_BLAST) {
         if (a->life > 0 && --a->life <= 0) {   // its boxes' 3 records over
             hitbox_clear_all(&e->hit);
@@ -1455,6 +1496,11 @@ void ult_pkobj_late(World *w, Entity *e)
             a->frame = 0.0F;   // (its motion starts over at the hit and plays from the record after the stop: anim_frame 0 until then, 1, 2 .. after; sp_pickel_steve_cart 395 .. 408)
             a->pkw[CW_FLAGS] |= CF_HIT_ANIM;
         }
+    }
+    // the block's hit stops it with its victim and its owner: its rehit count waits the tick (the game's 420, 427, 434: seven apart after a stop, six after the reactionless first contact)
+    if (e->art.kind == ULT_WK_PICKEL_STUFF && (out & SM_AOUT_HIT) && a->hit_victim >= 0 && a->hit_victim < w->nentities && w->entities[a->hit_victim].kind == SM_KIND_FIGHTER) {
+        const UltDamageLog *l = &ult_cext(&w->entities[a->hit_victim])->dlog;
+        if (l->attacker == (s8)entity_index(w, e) && l->hitstop > 0) a->hitlag = l->hitstop - 1;
     }
     if (a->ended && e->art.kind == ULT_WK_PICKEL_TROLLEY) cart_end(w, e);
     if (a->ended && e->art.kind == ULT_WK_PICKEL_FORGE) forge_end(w, e);

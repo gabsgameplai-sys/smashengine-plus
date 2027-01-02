@@ -1,0 +1,12 @@
+# Brawl: Peach's neutral air early in her double jump (a common air jump: Peach's builder sets no inherit process), Final Destination.
+fighters peach fox
+stage final
+items off
+dummy 1
+216 0 X 0 0
+218 0 - 0 0
+228 0 X 0 0
+230 0 - 0 0
+234 0 A 0 0
+236 0 - 0 0
+420 0 - 0 0

@@ -191,8 +191,8 @@ The shape is the same in every game. The per-game pages give the files and a wor
    with `smdev sim GAME NAME --trace <that trace>`, then copy the trace where `tools/suite.sh` looks (the
    path `smdev sim GAME --list` prints).
 7. **Prove it holds.** `smdev sim GAME NAME --feed hits` (where supported), `--rollback-fuzz 50`,
-   `--snapshot-test`, and `tools/suite.sh -b build GAME` before and after; `cmp` the two OUT folders:
-   every other scenario must be byte-identical.
+   `--snapshot-test`, and `SUITE_NOCACHE=1 tools/suite.sh -b build GAME` before and after (a cached game writes no
+   traces: docs/TESTING.md); `cmp` the two OUT folders: every other scenario must be byte-identical.
 8. **Record what you learned**: claims (with `tests`), divergences, the `fighters.toml` line,
    `NETPLAY_BUILD_ID`, and the frontend test that drives the special (`frontend_<game>_specials`,
    `frontend_<game>_items`).
@@ -319,7 +319,7 @@ an oracle script's base trace calibrates its stick.
    float quirk (fused multiply-add, `frsqrte`) or undefined behaviour, write a divergence; don't add code.
    If a frame count, state or hit outcome differs, fix it.
 6. **Fix, then run the regression bar.** Run the scenario, then the whole game's suite before and after
-   (`tools/suite.sh -b build -o OUT_before GAME`, then `_after`, then `cmp` the files) and ctest. Update
+   (`SUITE_NOCACHE=1 tools/suite.sh -b build -o OUT_before GAME`, then `_after`, then `cmp` the files) and ctest. Update
    claims (`tests`), divergences and `NETPLAY_BUILD_ID` if synced state or behaviour changed.
 
 ## 9. Tests: what to run, what not to
@@ -329,7 +329,8 @@ an oracle script's base trace calibrates its stick.
   pass without it.
 - **Trace suites**: `tools/suite.sh -j 8 -b build -o OUT GAME...` (`all` runs everything; a few minutes).
   Not ctests, because the traces live outside the repo. Judge a change by `cmp` of OUT folders before and
-  after, not by the absolute count.
+  after (with `SUITE_NOCACHE=1`), not by the absolute count. A game whose sims and inputs already passed on this
+  machine is reported from that pass in a second ("not rerun ... (cached)"): the pass cache, docs/TESTING.md.
 - **The shared code's oracle**: ctest `sm4sh_shf_oracle` runs Fox's traced scenarios and the oracle
   scripts through the shared code and through Smash 4's bytecode (`SM4SH_MSC_BYTECODE=1`) and wants the
   same bytes (§6.1).

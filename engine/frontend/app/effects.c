@@ -42,7 +42,8 @@ struct AppEffects {
     u32 match_key;              // whether the adapters were built for the day scene's World (1) or the match's (0): the scene starts them over, their effects are the old World's
     MatchDesc match;            // the descriptor the adapters were built for
     u32 deferred;               // the match's adapters still to build (DEFER_*): their game's importer lock was busy
-    u64 defer_since_ns;         // when the match's build began (past DEFER_BLOCK_NS the rest are built, waiting for the lock)
+    u64 defer_since_ns;         // when the match's build began (past DEFER_BLOCK_NS the rest hold their game's importer jobs back)
+    u32 held;                   // the games whose importer jobs take() holds back (importer_hold_domain)
     bool gl_ok;
     MeleeVfx *melee;            // the match's Melee adapter (owned by vfx)
     Ssb64Vfx *ssb64;            // the match's SSB64 adapter (owned by vfx)
@@ -72,9 +73,24 @@ struct AppEffects {
 static void hk_step_begin(void *u, u64 tick) { vfx_step_begin(&((AppEffects *)u)->vfx, tick); }
 static void hk_event(void *u, const SimEvent *ev) { vfx_event(&((AppEffects *)u)->vfx, ev); }
 // The house effects are derived from the World right after its step, before the queue settles the step.
+// A tick the match stood paused (fsession.c match_step: the pause menu open, the sim not stepped) is held: no adapter steps on
+// it (vfx_hold) and nothing is derived from the World, which hasn't moved: the effects stand still through the pause, their
+// emitters and loops included, and go on from the same frame at the resume (tools/test_app_pause_fx.py).
+static bool tick_held(const AppEffects *fx)
+{
+    const FSession *s = fx->session;
+    return s && s->st.phase == SESSION_MATCH && s->st.menus.paused;
+}
+
 static void hk_step_end(void *u, u64 tick)
 {
     AppEffects *fx = u;
+    const bool held = tick_held(fx);
+    vfx_hold(&fx->vfx, tick, held);
+    if (held) {
+        vfx_step_end(&fx->vfx, tick);
+        return;
+    }
     if (fx->house) vfx_house_derive(fx->house, &fx->vfx, fx->vfx.world, tick);
     if (fx->chaos && fx->have_match) {   // (the blasts go to the adapters built for this match)
         u32 have = 0;
@@ -256,6 +272,8 @@ static void ult_models_start(AppEffects *fx)
 }
 
 
+static void release_held(u32 *held, s32 game);
+
 static void drop_match(AppEffects *fx)
 {
     VfxStats st = vfx_stats(&fx->vfx);
@@ -310,6 +328,7 @@ static void drop_match(AppEffects *fx)
     if (fx->chaos) mlgchaos_reset(fx->chaos);   // (its ring is keyed by the World's tick: a new match starts it empty)
     fx->have_match = false;
     fx->deferred = 0;
+    release_held(&fx->held, -1);
 }
 
 void app_effects_destroy(AppEffects *fx)
@@ -571,7 +590,7 @@ static void build_sm4sh(AppEffects *fx, const MatchDesc *d, const SessionContent
 // A game's adapter is built once its game's importer lock is free (sm_lock.h): an importer job (the match's assets, its
 // stage's model) may hold it for a few hundred ms at LOADING's start, and the main thread used to wait for it there
 // (docs/PLAYTEST.md "Our app's load": SSB64's effects waited 150 ms for the MatchAssets job). Past DEFER_BLOCK_NS the rest are
-// built waiting for the lock, as before, so a busy importer can't keep a match's effects out (it was 0.4 s: a PC importing
+// built once the game's importer jobs are held back (importer_hold_domain) and the one running lets go, so a busy importer can't keep a match's effects out (it was 0.4 s: a PC importing
 // Ultimate's fighters from a USB drive then held its main thread 18 s here, each of the lock's jobs ~5 s; while LOADING
 // waits the frames go on, so the room keeps hearing it; audio.c has the same bound). The house effects come once
 // the game adapters are there (they ask which exist). main.c's match_ready waits until none is deferred, so the same
@@ -588,13 +607,22 @@ enum {
 
 static void build_melee(AppEffects *fx, const MatchDesc *d, const SessionContent *c);
 
+// The games this side held back (importer_hold_domain) let go: `game`'s, or all of them (game < 0).
+static void release_held(u32 *held, s32 game)
+{
+    for (s32 g = 0; g < 32; g++)
+        if (((*held >> g) & 1u) && (game < 0 || g == game)) *held &= ~(1u << g), importer_hold_domain(g, false);
+}
+
 // Whether the deferred adapter `bit` is built now: its game's lock taken (held for the build, so an importer job waits for this
-// short build rather than this thread for the job; the caller unlocks), or waited for once late.
+// short build rather than this thread for the job; the caller unlocks). Once late, the game's next importer jobs are held back
+// (importer_hold_domain) until the lock is free for it; the main thread never blocks on it.
 static bool take(AppEffects *fx, u32 bit, s32 game, bool late)
 {
     if (!(fx->deferred & bit)) return false;
-    if (late) sm_lock(game);
-    else if (!sm_trylock(game)) return false;
+    if (late && !(fx->held & (1u << game))) fx->held |= 1u << game, importer_hold_domain(game, true);
+    if (!sm_trylock(game)) return false;
+    release_held(&fx->held, game);
     fx->deferred &= ~bit;
     return true;
 }
@@ -638,6 +666,7 @@ static void build_match(AppEffects *fx, const FSession *s)
     fx->match = s->st.desc;
     fx->have_match = true;
     fx->deferred = 0;
+    release_held(&fx->held, -1);
     if (!fx->gl_ok) return;   // (no effects pass on this backend: the gpu backend's VFX port is phase 3; its init sets gl_ok)
     // (only the games the match has: another game's busy lock is nothing to wait for)
     const MatchDesc *d = &fx->match;
@@ -732,6 +761,23 @@ static void view_for(VfxView *out, const CameraPersp *persp, Vec2 cc, Vec2 ch, f
         mesh_mat_lookat(view, (Vec3){ cg.x, cg.y, dist }, (Vec3){ cg.x, cg.y, 0.0F }, (Vec3){ 0, 1, 0 });
     }
     vfx_view_from_gl(out, view, proj, w, h);
+}
+
+bool app_effects_probe(AppEffects *fx, FSession *s, AppEffectsProbe *out)
+{
+    memset(out, 0, sizeof *out);
+    if (!fx || !s || s->st.phase != SESSION_MATCH || !fx->have_match) return false;
+    VfxView v;
+    view_for(&v, NULL, (Vec2){ 0.0F, 40.0F }, (Vec2){ 160.0F, 90.0F }, 1.0F, 1280, 720);
+    const VfxDrawList *dl = vfx_draw(&fx->vfx, &s->sim.world, &v);
+    u64 h = 1469598103934665603ull;
+    const u8 *b = (const u8 *)dl->v;
+    for (size_t i = 0; i < (size_t)dl->nv * sizeof *dl->v; i++) h = (h ^ b[i]) * 1099511628211ull;
+    for (u32 i = 0; i < dl->nop; i++) h = (h ^ (u64)dl->op[i].kind) * 1099511628211ull;
+    for (size_t i = 0; i < (size_t)dl->npal * sizeof *dl->pal; i++) h = (h ^ ((const u8 *)dl->pal)[i]) * 1099511628211ull;
+    const VfxStats st = vfx_stats(&fx->vfx);
+    out->hash = h, out->nv = dl->nv, out->nop = dl->nop, out->live = st.live, out->steps = st.steps, out->held = fx->vfx.held;
+    return true;
 }
 
 void app_effects_draw(AppEffects *fx, FSession *s, u64 final_tick, const f32 *scene_view, const f32 *scene_proj,

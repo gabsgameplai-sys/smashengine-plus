@@ -4460,6 +4460,13 @@ reason = "a scene-wide slow-down is a match-wide time change; not built for one 
 scenarios = []
 
 [[divergence]]
+id = "brawl.enemy.hitstop-ai"
+behaviour = "During an enemy's hitstop the game's status module still runs: the [-100, -100] window, the transition terms and, while LA-Bit 4 or RA-Bit 0 is set, the late [-250, -150] window; only the normal [-50, 250] window waits for the stop to end (emStatusModuleImpl m41:2b1b0 checks Stop.isStop before it alone)."
+ours = "Everything holds during the enemy's hitlag (brawl_enemy_psa_update): the records a hit calls for run on the first update after it. Tabuu's defeat by a blow inside an earlier hit's hitlag used to hang on this (fixed through RA-Bit 0, claim brawl.tabuu.hit-window); his death's record 3 and the damage records now start a few frames later than the game's."
+reason = "found while fixing the hang; running part of the AI inside the hitlag changes every enemy kind's timing, which needs their traces again"
+scenarios = []
+
+[[divergence]]
 id = "brawl.tabuu.stand-by"
 behaviour = "The game starts Tabuu in status 11 at his generator for 141 frames, then 5 for 4 frames, then 15 (his teleport)."
 ours = "Since R11 the same: he starts in 11, his Wait, whose drawn length (65 07 IC 44006, 133..188 at Normal) ends it, then his AI's cycle from its first entry (5). The 4 frames of 5 (a target search) are not seen: ours finds the target at once."
@@ -4590,8 +4597,9 @@ reason = "no Brawl Yoshi to own the shell article; cosmetic only"
 scenarios = []
 
 [[divergence]]
-id = "brawl.ecb.appeal-hold"
-behaviour = "Meta Knight's up taunt (Appeal 268, motion 445 AppealHi) holds the ground shape it had at the status's start through the whole motion: its top 9.644 from 220 to 300 of misc_mk_taunt_u while the cape wraps him. R.O.B.'s three taunts and Mr. Game & Watch's hold it too; every other recorded taunt (Captain Falcon, Dedede, Ganondorf, Kirby, Bowser, Lucas, Peach, Samus, Snake, Meta Knight's down taunt) follows the pose."
-ours = "The shape follows MK's scaled AppealHi pose (YRotN / HipN scale tracks): its top 11.9 .. 12.0 at 230 .. 240, 48 at 260, 7.4 at 290. The scenario passes (the shape is not compared there); the overhead tag, placed on the shape's top (claim brawl.hud.tag), stands 2.6 high in that motion."
-reason = "What holds the shape is not read: the motion's script sets no flag (AppealHi: a wait and the interrupt only) and the Fix flag comes only from ftUtil::adjustWall / adjustCeil (claim brawl.wall.adjust-shape). A scan of every recorded trace (game ecb_rhombus per tick in a grounded status, the motion frame moving) found the holds above; the rule behind them (a skeleton or scale condition, a per-motion attribute) is open. S4-ATTACH, 2026-12-30."
-scenarios = ["brawl.misc_mk_taunt_u"]
+id = "brawl.kirby.xg-inhale-star"
+behaviour = "A fighter Kirby spits or swallows leaves the star in Swallowed_Thrown with the star's speed (IC 3394 x IC 3395 hop), mashes the swallowed clatter down (IC 3386 an input), is hit by the star for the damage its own row gives (9 .. 18), and a swallowed fighter gives Kirby its copy ability."
+ours = "Another game's fighter (brawl.xg.inhale-star) is let go at the star's end by its own game's release and falls from rest (it lands about 20 ticks sooner than a Brawl victim); its mash isn't read (the clatter runs the full IC 3392 / 3391 frames); the star hits others for the table's default 12; no copy ability comes from it, not even from a fighter Brawl also has."
+reason = "the star statuses are Brawl's fighters' own; another game's fighter has its own launch and input (crossgame.md §2). A copy by fighter name, as SSB64's Kirby does (ssb64.kirby.xg-inhale-star), is left for later. XG-64KIRBY"
+scenarios = []
+status = "accepted"

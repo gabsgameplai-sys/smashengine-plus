@@ -54,7 +54,6 @@ KNOWN = {
     ("gekkouga", "air_b_r"): _OPEN, ("gekkouga", "air_b_l"): _OPEN,
     ("pickel", "ground_b_l"): _OPEN, ("pickel", "air_b_l"): _OPEN,
     ("pacman", "air_b_r"): _CARRY, ("pacman", "air_b_l"): _CARRY,
-    **{("bayonetta", c): _CARRY for c in ("air_b_r", "ground_f_l", "ground_b_l", "air_f_l", "air_b_l")},
 }
 
 

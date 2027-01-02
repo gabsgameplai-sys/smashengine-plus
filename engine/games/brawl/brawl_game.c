@@ -406,6 +406,11 @@ void brawl_change_motion(World *w, Entity *e, s32 sub, f32 frame, f32 rate)
     }
     x->force2nd = 0;
     x->inert_on = 0;
+    // ref: Meta Knight's soMotionEventObserver::notifyEventChangeMotion (his module m111: 0x810957f0, through his Fighter's motion observer
+    // vtable): AppealHi (motions 444 / 445, his up taunt) sets the ground shape's Fix flag, so the shape made on the frame before holds
+    // for the rest of the status (status changes clear it: brawl_cliff_status). Claim brawl.metaknight.appeal-shape; the other fighters
+    // whose code was read (16 of them) leave the hook empty
+    if (c->base.kind == 0x16 && (sub == 444 || sub == 445)) x->shape_fix = 1;
     x->motion = sub;
     x->frame = frame;
     x->frame_prev = frame;

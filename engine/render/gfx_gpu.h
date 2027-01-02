@@ -129,6 +129,11 @@ bool gfx_gpu_pass_pop(GfxDevice *dev);
 // is on the GPU before the frame's own command buffer runs (it is committed later). One transfer buffer per call.
 bool gfx_gpu_side_upload_texture(GfxDevice *dev, const SDL_GPUTextureRegion *region, const void *data, size_t size);
 bool gfx_gpu_side_upload_buffer(GfxDevice *dev, SDL_GPUBuffer *buf, u32 dst_offset, const void *data, u32 size);
+// A small texture write for this frame's draws (up to 256 KB: the mesh pass's per-draw tables), legal inside a render pass: staged in the
+// upload slot's buffer and copied, with the frame's other such writes, by one command buffer submitted just before the frame's own. The
+// texture must not be written again in the same frame by any other path, nor released before the frame is submitted. Falls back to
+// gfx_gpu_side_upload_texture ($SM_GFX_DEFER_UPLOADS=0 always does).
+bool gfx_gpu_defer_upload_texture(GfxDevice *dev, const SDL_GPUTextureRegion *region, const void *data, size_t size);
 
 // ---- the screen's frame into a texture (the match-end freeze, app/victoryfx.c) ---------------------------------------------
 // Between begin and end every pass on the screen (gfx_pass_begin with no target, the canvas's blit back, a bloom's composite) draws

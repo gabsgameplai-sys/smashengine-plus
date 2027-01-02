@@ -19,6 +19,7 @@
 #include "brawl_math.h"
 #include "brawl_skel.h"
 #include "brawl_status.h"
+#include "sm_xhit.h"
 
 enum {
     KB_N = 0x112, KB_S = 0x113, KB_HI = 0x114, KB_LW = 0x115, KB_FINAL = 0x116, KB_N_LOOP = 0x117, KB_N_END = 0x118,
@@ -86,6 +87,108 @@ void brawl_kirby_swallow_arrived(World *w, Entity *kirby)
     if (brawl_ext(kirby)->status == KB_N_SWALLOW_PULL) brawl_change_status(w, kirby, KB_N_SWALLOW);
 }
 
+// --- the Inhale on another game's fighter (crossgame.md §24.2) ------------------------------------------------------
+// The boundary holds it (xg_capture, xg_hold_carry); it has none of the Swallowed statuses (brawl_swallow_kirby.c) that send Kirby the
+// arrival in the mouth, go into the star and fall out of it. Kirby's side stands in for them, by the same rules where they are his game's:
+// the pull to the mouth is Swallowed's (IC 3381..3385), then the hold point is ThrowN as for the mouthful's Swallowed_Capture (out of sight
+// from the swallow's RA-Bit 25, xg_hold_hide); the spit or the swallow puts it on the star (the hold point follows the star article,
+// brawl_xg_hold_point) and the star's end lets it fall. The mouthful's struggle is the boundary's grab timer (crossgame.md §12, as
+// Ultimate's inhale: claim ult.xg.inhale-arrival). Claims brawl.xg.inhale-pull, brawl.xg.inhale-star.
+static Entity *xg_victim(World *w, const Entity *e)
+{
+    s8 v = brawl_cext(e)->catch_victim;
+    if (v < 0 || v >= w->nentities || w->entities[v].kind != SM_KIND_FIGHTER || entity_peer(&w->entities[v], e)) return NULL;
+    return xg_held_by(w, &w->entities[v]) == entity_index(w, e) ? &w->entities[v] : NULL;
+}
+
+// Swallowed's mouth (its initStatus): IC 3381 ahead of Kirby's place, IC 3382 up, scaled by his size
+static Vec2 mouth(World *w, const Entity *e)
+{
+    const BrawlExt *x = brawl_cext(e);
+    const f32 ps = x->post_scale != 0.0F ? x->post_scale : 1.0F;
+    return (Vec2){ e->posture.pos.x + icf(w, (Entity *)e, 3381) * ps * (f32)e->posture.facing, e->posture.pos.y + icf(w, (Entity *)e, 3382) * ps };
+}
+
+// The pull's start: the fighter's middle (its hold anchor, where the boundary puts the hold point) from the mouth
+static void xg_pull_begin(World *w, Entity *e)
+{
+    BrawlExt *x = brawl_ext(e);
+    Entity *v = xg_victim(w, e);
+    Vec3 p;
+    x->xg_pull[0] = x->xg_pull[1] = 0.0F;
+    if (!v || !xg_hold_anchor_at(w, v, e, &p)) return;
+    const Vec2 m = mouth(w, e);
+    x->xg_pull[0] = p.x - m.x;
+    x->xg_pull[1] = p.y - m.y;
+}
+
+// ref: ftStatusUniqProcessSwallowed::execStatus (0x8088E708, swallowed_exec): the offset shrinks by at most IC 3383 across and IC 3384 up a frame;
+// inside IC 3385 or fully gone it has arrived, and Kirby goes on to SpecialNSwallow (Swallowed::execFixPos's link event 20)
+static void xg_pull_step(World *w, Entity *e)
+{
+    BrawlExt *x = brawl_ext(e);
+    const f32 t4 = x->xg_pull[0], t5 = x->xg_pull[1];
+    const f32 vx = icf(w, e, 3383), vy = icf(w, e, 3384), thr = icf(w, e, 3385);
+    bool done = sm_sqrtf(t4 * t4 + t5 * t5) <= thr;
+    if (!done) {
+        f32 sx = t4, sy = t5;
+        bool fx = true, fy = true;
+        if (sm_absf(t4) > vx) sx = (t4 < 0.0F ? -1.0F : 1.0F) * vx, fx = false;
+        if (sm_absf(t5) > vy) sy = (t5 < 0.0F ? -1.0F : 1.0F) * vy, fy = false;
+        x->xg_pull[0] = t4 - sx;
+        x->xg_pull[1] = t5 - sy;
+        done = fx && fy;
+    }
+    if (done) brawl_kirby_swallow_arrived(w, e);
+}
+
+// The star the spat or swallowed fighter rides, NULL once it is gone
+static Entity *xg_star(World *w, const Entity *e)
+{
+    const s32 i = (s32)brawl_cext(e)->xg_star - 1;
+    if (i < 0 || i >= w->nentities) return NULL;
+    Entity *a = &w->entities[i];
+    return brawl_is_article(a) && article_owner(w, a) == e && !brawl_cart(a)->remove ? a : NULL;
+}
+
+bool brawl_kirby_xg_hold_point(World *w, const Entity *e, Vec3 *out)
+{
+    if (brawl_uniq_for(w, e) != &kBrawlUniqKirby) return false;
+    const BrawlExt *x = brawl_cext(e);
+    if (x->xg_star) {
+        const Entity *a = xg_star(w, e);
+        if (!a) return false;
+        // (our own fighter's place is the star's, Swallowed_Thrown_Star's execStatus: the hold point is its middle, so the star is put under it
+        // by the fighter's middle's height)
+        Entity *v = xg_victim(w, e);
+        const s32 vi = xg_holding(w, e);
+        if (!v && vi >= 0 && vi < w->nentities) v = &w->entities[vi];
+        Vec3 an;
+        f32 up = 0.0F;
+        if (v && xg_hold_anchor_at(w, v, e, &an)) up = an.y - v->posture.pos.y * xg_unit_ratio(w, v, e);
+        *out = v3(a->posture.pos.x, a->posture.pos.y + up, 0.0F);
+        return true;
+    }
+    if (x->status != KB_N_SWALLOW_PULL) return false;
+    const Vec2 m = mouth(w, e);
+    *out = v3(m.x + x->xg_pull[0], m.y + x->xg_pull[1], 0.0F);
+    return true;
+}
+
+s32 brawl_kirby_xg_holding(World *w, const Entity *e)
+{
+    if (brawl_uniq_for(w, e) != &kBrawlUniqKirby || !brawl_cext(e)->xg_star) return -1;
+    return xg_star(w, e) ? xg_holding(w, e) : -1;   // (the boundary's: his own catch bookkeeping lets go of the victim as the swallow ends)
+}
+
+// The spit's and the swallow's hit (hitAbsolute 459, brawl_throw_apply) on another game's fighter: its damage only; the star carries it off
+bool brawl_kirby_xg_star_hit(World *w, const Entity *e)
+{
+    if (brawl_uniq_for(w, e) != &kBrawlUniqKirby) return false;
+    const s32 st = brawl_cext(e)->status;
+    return st == KB_N_DRINK || st == KB_N_SPIT || brawl_cext(e)->xg_star;
+}
+
 // ref: Fighter::notifyEventLink case 8 (m96:c184): a catch box that caught while Kirby is in SpecialN's start or loop (the victim not bigger than him)
 // takes him to SpecialNSwallow's first status; the box's target status 208 is the victim's Swallowed
 static s32 kb_catch_status(World *w, Entity *g, s32 action)
@@ -142,6 +245,10 @@ static bool kb_init(World *w, Entity *e, s32 status)
         // ref: ftKirbyStatusUniqProcessFinalCutterLanding::initStatus (0x81074F08): every speed cleared, the main energies off
         clear_speed_all(x);
         main_energies_off(x);
+        return true;
+    case KB_N_SWALLOW_PULL:
+        x->xg_star = 0;
+        xg_pull_begin(w, e);   // (another game's fighter: its pull to the mouth is his, xg_pull_step)
         return true;
     case KB_N_SWALLOW:
         // ref: ftKirbyStatusUniqProcessSpecialNSwallow::initStatus (0x81078B04): all of his body intangible (Hit.setXluGlobal)
@@ -238,11 +345,15 @@ static bool kb_exec(World *w, Entity *e, s32 status)
         brawl_walk_util_exec(w, e, kWalk, icf(w, e, 4002) * (x->post_scale != 0.0F ? x->post_scale : 1.0F));   // (m96:17638)
         return true;
     }
+    case KB_N_SWALLOW_PULL:
+        if (xg_victim(w, e)) xg_pull_step(w, e);
+        return true;
     case KB_N_SWALLOW:
         // ref: ftKirbyStatusUniqProcessSpecialNSwallow::execStatus (0x81078B98): the script's RA-Bit 25 (frame 10) hides the victim (link event 54)
         if (x->ra_bit[0] >> 25 & 1) {
-            Entity *v = victim_of(w, e);
+            Entity *v = victim_of(w, e), *xv = xg_victim(w, e);
             if (v) brawl_ext(v)->hidden = 1;
+            if (xv) xg_hold_hide(w, xv, true);
             x->ra_bit[0] &= ~(1u << 25);
         }
         return true;
@@ -272,9 +383,24 @@ static bool kb_fixpos(World *w, Entity *e, s32 status)
                 brawl_art_make(w, e, 2, NULL);
                 x->throw_pend = 1;
             }
-            Entity *v = victim_of(w, e);
+            Entity *v = victim_of(w, e), *xv = xg_victim(w, e);
             Entity *star = brawl_owner_article(w, e, 2);
             if (v && star) brawl_swallow_star(w, v, star, status == KB_N_DRINK);
+            if (xv && star) {
+                // another game's fighter rides the star, out of sight (brawl_kirby_xg_hold_point); the hold's timer stops as for a throw (no
+                // copy ability from it: divergence brawl.kirby.xg-inhale-star)
+                x->xg_star = (s16)(entity_index(w, star) + 1);
+                // (our own fighter leaves the star when Swallowed_Thrown_Star's clatter runs out, IC 3391 (spit) / 3392 (swallow) less IC 3390 a
+                // frame, and its exit ends the star: the star's life is that long here. The mash that shortens it is not read)
+                const f32 clat = icf(w, e, status == KB_N_DRINK ? 3392 : 3391), dec = icf(w, e, 3390);
+                if (dec > 0.0F) {
+                    s32 n = (s32)(clat / dec);
+                    if ((f32)n * dec < clat) n++;
+                    brawl_art(star)->la_int[0] = n;
+                }
+                xg_hold_thrown(w, e, xv, XTHROW_F);
+                xg_hold_hide(w, xv, true);
+            }
             // ref: SpecialNDrink::execFixPosCounter, its end: m96:d3e8 setCopyAbility(the victim's kind, ...) with the sound
             if (v && status == KB_N_DRINK) brawl_kirby_copy_gain(w, e, v);
         }

@@ -2373,9 +2373,11 @@ static void content_step(FSession *s)
 void fsession_init(FSession *s, const SessionContent *c, FSessionAssets assets, u32 seed)
 {
     KfStore *kf = s->kf;   // (the poses' store outlives a re-init: emptied, not leaked)
+    const s32 hw = s->snap_hw;   // (a ring saved before the re-init still loads whole)
     reslive_free(s);
     memset(s, 0, sizeof *s);
     s->kf = kf;
+    s->snap_hw = hw;
     kf_store_clear(kf);
     s->content = c;
     s->epochs[0].c = c;
@@ -3813,10 +3815,76 @@ void fsession_save(const FSession *s, void *buf)
     memcpy((u8 *)buf + sizeof s->st, &s->sim.world, world_bytes());
 }
 
+// The World's bytes the ring copies: its header and the entity slots ever used (FSession.snap_hw, raised to the Sim's).
+static size_t snap_bytes(FSession *s)
+{
+    s32 hw = s->snap_hw;
+    if (s->sim.entity_hw > hw) hw = s->sim.entity_hw;
+    if (s->sim.world.nentities > hw) hw = s->sim.world.nentities;
+    if (hw > FSESSION_ENTITY_CAP) hw = FSESSION_ENTITY_CAP;
+    s->snap_hw = hw;
+    return offsetof(World, entities) + (size_t)hw * sizeof(Entity);
+}
+
+// After a whole load from elsewhere (a peer's snapshot, a replay's): the slots it has in use or not all zeros.
+static void snap_rescan(FSession *s)
+{
+    static const Entity zero;
+    s32 hw = FSESSION_ENTITY_CAP;
+    while (hw > s->snap_hw && hw > s->sim.world.nentities && !memcmp(&s->sim.world.entities[hw - 1], &zero, sizeof zero)) hw--;
+    s->snap_hw = hw;
+}
+
+static void loaded(FSession *s);
+
+// SM_SNAP_CHECK=1: every ring save checks that the slots it leaves out are zeros (the invariant snap_bytes relies on), and
+// aborts with the first that isn't.
+static void snap_check(const FSession *s, size_t n)
+{
+    static s32 on = -1;
+    if (on < 0) on = getenv("SM_SNAP_CHECK") && atoi(getenv("SM_SNAP_CHECK")) > 0;
+    if (!on) return;
+    const u8 *w = (const u8 *)&s->sim.world;
+    for (size_t i = n; i < world_bytes(); i++)
+        if (w[i]) {
+            fprintf(stderr, "fsession: SM_SNAP_CHECK: World byte %zu (entity slot %zu) is %u past the ring's extent (%d slots)\n", i,
+                    (i - offsetof(World, entities)) / sizeof(Entity), w[i], s->snap_hw);
+            abort();
+        }
+}
+
+size_t fsession_save_ring(FSession *s, void *buf)
+{
+    const size_t n = snap_bytes(s);
+    snap_check(s, n);
+    memcpy(buf, &s->st, sizeof s->st);
+    memcpy((u8 *)buf + sizeof s->st, &s->sim.world, n);
+    return sizeof s->st + n;
+}
+
+void fsession_copy_sim(Sim *dst, FSession *s)
+{
+    memcpy(dst, &s->sim, offsetof(Sim, world) + snap_bytes(s));
+}
+
+void fsession_load_ring(FSession *s, const void *buf)
+{
+    memcpy(&s->st, buf, sizeof s->st);
+    memcpy(&s->sim.world, (const u8 *)buf + sizeof s->st, snap_bytes(s));
+    loaded(s);
+}
+
 void fsession_load(FSession *s, const void *buf)
 {
     memcpy(&s->st, buf, sizeof s->st);
     memcpy(&s->sim.world, (const u8 *)buf + sizeof s->st, world_bytes());
+    snap_rescan(s);
+    loaded(s);
+}
+
+// What every load does after the bytes: the context the state names, bound again.
+static void loaded(FSession *s)
+{
     const SessionContent *c = epoch_content(s, s->st.content_epoch);
     if (c) s->content = c;
     bind(s);
@@ -3860,9 +3928,17 @@ u64 fsession_checksum(const FSession *s)
     return sm_hash64(&s->sim.world, world_bytes(), h);
 }
 
-static void iface_save(void *sim, void *buf) { fsession_save((const FSession *)sim, buf); }
-static void iface_load(void *sim, const void *buf) { fsession_load((FSession *)sim, buf); }
+// The same sum from a snapshot fsession_save wrote (its two parts, copied as they are).
+u64 fsession_checksum_state(const void *buf)
+{
+    u64 h = sm_hash64(buf, sizeof(FsState), 0x46534553ull);
+    return sm_hash64((const u8 *)buf + sizeof(FsState), world_bytes(), h);
+}
+
+static void iface_save(void *sim, void *buf) { (void)fsession_save_ring((FSession *)sim, buf); }
+static void iface_load(void *sim, const void *buf) { fsession_load_ring((FSession *)sim, buf); }
 static u64 iface_checksum(void *sim) { return fsession_checksum((const FSession *)sim); }
+static u64 iface_checksum_state(void *sim, const void *state) { (void)sim; return fsession_checksum_state(state); }
 static void iface_step(void *sim, const PadFrame *in, s32 n)
 {
     PadFrame pads[SESSION_MAX_PLAYERS];
@@ -3885,6 +3961,6 @@ static void iface_apply_commits(void *sim, const SessionCommit *c, s32 n) { fses
 
 SessionSimIface fsession_iface(void)
 {
-    SessionSimIface f = { fsession_state_size(), iface_save, iface_load, iface_step, iface_checksum, iface_apply_commits };
+    SessionSimIface f = { fsession_state_size(), iface_save, iface_load, iface_step, iface_checksum, iface_apply_commits, iface_checksum_state };
     return f;
 }

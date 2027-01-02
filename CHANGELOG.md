@@ -3,6 +3,91 @@
 What changed in each release, for players. The netplay version says which releases play online together: two builds
 with different netplay versions refuse each other's rooms.
 
+## 0.6.0
+
+Netplay version 0x3CF: it doesn't play online with 0.5.0 or earlier.
+
+Loading and netplay
+
+- A room no longer waits forever on a load. Two background builds could each hold one game's files and wait for the other's
+  (a match of one game's fighters on another game's stage, with the select screen still preparing them); they now take the
+  games in one order. A load that still can't finish says so after a while and the match starts anyway: the models, effects
+  or sounds that are missing show up when they arrive (the match itself is never short of anything).
+- First loads of an Ultimate stage are much faster: Ultimate's files are read by one program kept open instead of one
+  started per file (on a PC with the games on a USB hard disk, Battlefield's first load went from about 25 s to under 7 s).
+  A match of two games waits less behind the other game's loading.
+- The GAMES screen prepares each game's stages in the background after its portraits (Brawl's and Ultimate's: "STAGES n/N"),
+  so a stage's first match loads like a later one. It never holds anything up and pauses during matches.
+- Netplay pacing: a steadier tick rate with a smoothed time sync; a room's pause for a late player no longer counts as judder.
+  On Linux with Mesa, a match's first frame no longer takes long enough for the room to drop that player.
+- Windows: the game no longer stutters every 2 seconds when no GameCube adapter is plugged in (it looked for one every 2 s;
+  now only at start, when a device is plugged in or out, and after a read error).
+
+Select screen
+
+- No more waiting for a game to finish "PREPARING": its fighters can be picked and played while their portraits are still
+  being made (the official art shows until then). The cell still says PREPARING and how far it is.
+- Much less stutter: portraits are read off the main thread, Ultimate's costume names are read at start, the fighter you hover
+  loads before the grid's art, and going back to the select screen after a match no longer redraws the match under the hexes
+  every frame.
+- Smash 4 and Ultimate portraits are made for games given on the command line too (they were never made then), including
+  Ultimate's Miis, which need Smash 4.
+- The GAMES screen lists every open game as ready: a game given on the command line is shown "from the command line", and a
+  library entry that is the same file (spelled another way) is no longer called "standby: another copy is in use".
+
+The match
+
+- Pausing a match freezes its effects and its sounds too.
+- Ultimate: a KO takes exactly one stock.
+- A performance overlay for chasing stutter: SM_PERF_HUD=1, or Shift+F11 to cycle it (Ctrl+F11 resets it). It shows the
+  frame rate, frames over the target, and a heatmap of what each of the last 240 frames spent its time on.
+
+Across games
+
+- Grabs: Donkey Kong's cargo carry works on another game's fighter (SSB64's too); the grabber and the held fighter don't push
+  each other, and a held fighter can't end up under the floor.
+- Ledges: SSB64 fighters catch another game's ledges from the whole floor edge; tethers and pending catches respect a taken
+  ledge.
+- Kirby: SSB64 Kirby's Inhale takes another game's fighter, and his forward throw no longer KOs both fighters off the top of
+  other games' stages; Brawl Kirby's Inhale pulls in, holds and spits out another game's fighter.
+- Moves that touch without hitting (Melee's Raptor Boost and Gerudo Dragon, Peach Bomber) work on other games' fighters.
+- Ground projectiles (Pikachu's and Pichu's jolts, Thunder) travel on other games' stages; Pichu's bolts exist.
+- Floaty double jumps keep their rise into an air dodge or aerial (Smash 4; Brawl's Ness and Lucas).
+- Yoshi's egg holds an Ultimate fighter laid by another game's Yoshi.
+- SSB64's star KO on another game's stage fades into that stage's fog.
+
+Ultimate
+
+- Steve: his up smash's block, and his forward smash turns both ways; he can jump out of the minecart 9 frames into the ride,
+  as in the game; he bows his head and walks while mining.
+- Simon and Richter: projectiles are capped as in the game (no more endless axes and crosses); the held jab's whip.
+- Bayonetta: Bullet Arts, the air side special's limits, Wicked Weave's place and turn, the summon suit.
+- Isabelle: the fishing rod's catch, the air Lloid Trap (she no longer falls too fast), held items.
+- Piranha Plant: Poison Breath's cloud, Long-Stem Strike's tilt stops at the floor.
+- Corrin: Dragon Lunge's pin, the Yato's glow, the up smash's arms.
+- Inkling: the Super Jump, the Splat Roller's facing and its ink on the floor.
+- Mega Man: the Metal Blade, Hard Knuckle, Rock Buster shot and sound, the smashes' steam, the air Rush Coil, the back air.
+- Pac-Man: the Bonus Fruit's sounds and hit, the Galaxian's turn.
+- Sora's counter and Greninja's Substitute, Sephiroth's Shadow Flare, Min Min's Megawatt, Samus's charge and grapple beam,
+  Wario gets back on his bike, Luigi's plunger rope, Young and Toon Link's bomb fuses, Ridley's and K. Rool's effects,
+  Incineroar's and Ken's fire, the critical hit's backdrop, eyes and skin shading per motion.
+- Fighters' weapons are loaded before the match, not when first used.
+
+Smash 4
+
+- Cloud: the Limit's aura and Limit Cross Slash timing, Cross Slash's look and launch angle.
+- Corrin's charges, bite and lance; paralysis from a hit; the shield bubble's look; looped specials on a shield.
+- F.L.U.D.D.'s and other particles' sizes; the entrance keeps its shape in the air.
+
+Brawl
+
+- Tabuu: a defeat during a hit's freeze ends the fight (he no longer stands frozen).
+- Meta Knight's up taunt, King Dedede's shape, the name tag over a tether grab.
+
+Melee
+
+- Link's bomb rests on a platform it lands on.
+
 ## 0.5.0
 
 Netplay version 0x3B5: it doesn't play online with 0.4.0 or earlier.

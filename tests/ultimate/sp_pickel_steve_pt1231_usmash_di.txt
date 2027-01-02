@@ -1,0 +1,12 @@
+# pickel: as sp_pickel_steve_pt1231_usmash, Fox holding the stick away from Steve (left) through the whole up smash: the DI out of it (PT1231 note 3)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_pt1231_usmash_di.txt out.jsonl --ticks 600
+fighters pickel fox
+stage end
+items off
+
+300 0 - -1 0
+337 0 - 0 0
+396 1 - -1 0
+400 0 A 0 1
+402 0 - 0 0
+480 1 - 0 0

@@ -1,0 +1,49 @@
+# shizue: the playtest of 2026-12-31 (isabelle-fox): the Fishing Rod cast on the ground at Fox 53.55 away (session tick 1186) and from a
+# jump at 57.4 (1040), then the four throws (each from a fresh grab, both placed 12 apart), then the Lloid Trap from a jump (the player's
+# "down B in the air falls faster than it should"). Final Destination, items off, an idle Fox.
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_shizue_pt1231.txt out.jsonl --ticks 1900
+fighters shizue fox
+stage end
+items off
+dummy 1
+
+place 290 0 -23.55 0 1
+place 290 1 30 0 -1
+340 0 B 1 0
+342 0 - 0 0
+place 520 0 -27.5 0 1
+place 520 1 30 0 -1
+530 0 X 0 0
+532 0 - 0 0
+541 0 B 1 0
+543 0 - 0 0
+place 760 0 18 0 1
+place 760 1 30 0 -1
+780 0 Z 0 0
+782 0 - 0 0
+800 0 - 1 0
+806 0 - 0 0
+place 980 0 18 0 1
+place 980 1 30 0 -1
+1000 0 Z 0 0
+1002 0 - 0 0
+1020 0 - -1 0
+1026 0 - 0 0
+place 1200 0 18 0 1
+place 1200 1 30 0 -1
+1220 0 Z 0 0
+1222 0 - 0 0
+1240 0 - 0 1
+1246 0 - 0 0
+place 1420 0 18 0 1
+place 1420 1 30 0 -1
+1440 0 Z 0 0
+1442 0 - 0 0
+1460 0 - 0 -1
+1466 0 - 0 0
+place 1640 0 -23.55 0 1
+place 1640 1 30 0 -1
+1660 0 X 0 0
+1662 0 - 0 0
+1672 0 B 0 -1
+1674 0 - 0 0

@@ -1221,11 +1221,80 @@
 //        took no block on SSB64's Dream Land) (2026-12-30).
 // 0x3B5: S4-FALCO: Smash 4: a change to kinetic type 0xD (the stop energy alone) lifts the stop energy's air limit, so Falco's Fire Bird rushes at
 //        its full speed again (2026-12-30; the lead renumbers at the merge).
-// 0x3B8: BRAWL-REX: Project REX / Smash REX + movesets imported from the mod's sd.raw overlay (20 fighters registered beside the vanilla 46;
+// 0x3B6: ULT-SIMFIX: Ultimate: Shadow Flare's last ball launches harder (AttackModule reaction_mul_3rd, a new UltArticle field), its TRY's RATIO by
+//        the balls, a second Flare grows the first one's balls and life; Min Min's Megawatt fist stops where its hit finds it (2026-12-31; the lead
+//        renumbers at the merge).
+// 0x3B7: XG-STARKO: an Ultimate KO takes one stock (GameModule.ko on Dead's first frame, as Smash 4's 0x340: a star or screen KO held Dead
+//        and took a stock a tick, on every stage) (2026-12-31; the lead renumbers at the merge).
+// 0x3B8: ULT-SORA2: Ultimate: TRAIL_REBOUND plays Sora's clip of the rebound motion (the attacker's slide) with the rebound layer at its own rate, the laser Sora's
+//        counter takes handed over to him, Greninja's Substitute slow phased from the stop's end with the damage slide creeping, an interpreted status's
+//        correct(GROUND) lands it, set_frame_sync_anim_cmd for every fighter (UltChar.trail_rebound_motion, UltExt.m2_rate) (2026-12-31; the lead renumbers at the merge).
+// 0x3B9: XG-SPAWN2: Smash 4: a fighter in its entrance keeps the fixed ground shape in the air (Captain Falcon's car-ride pose put a side point
+//        in a far wall over no floor, on Melee's Poke Floats: pushed past the blast zone) (2026-12-31; the lead renumbers at the merge).
+// 0x3BA: XG-GRAB: grabs across games: a grabber and the fighter it holds don't push each other; a held victim is kept at or over its
+//        grounded holder's floor; SSB64 Donkey Kong carries and throws another game's fighter (XHold's mash-out, xg_hold_mash) (2026-12-31;
+//        the lead renumbers at the merge).
+// 0x3BB: S4-SHIELD: Smash 4: the shield holds through a stop on the victim counter (a victim's, an attacker's plain stop: Sm4shExt.stop_plain),
+//        and a ground special whose script loops its boxes stops its attacker plainly (Fire Fox's charge) (2026-12-31; the lead renumbers at the merge).
+// 0x3BC: S4-CORRIN3: Smash 4: a paralyzing box's stop is fitted from its hitlag multiplier, knockback and damage (Corrin's Dragon Fang Shot,
+//        Zero Suit Samus's down smash and Paralyzer); Corrin's bite after the shot is one blended box a frame behind its script; her anchored
+//        limbs' item rows stand at her model's origin (2026-12-31; the lead renumbers at the merge).
+// 0x3BD: S4-TURN2: Brawl: Meta Knight's up taunt holds his ground shape (his module's motion observer sets the Fix flag for AppealHi), the ECB bone
+//        list holds 12 (King Dedede's ninth bone, his hat's top: his shape stood 0.9 low; the assets digest changes) (2026-12-31; the lead renumbers at the merge).
+// 0x3BE: S4-CLOUD3: Smash 4: Cloud's Limit aura ends at his Limit specials' unk_67E8E687 (Sm4shExt.limit_fade_frame), his Limit Cross Slash runs
+//        with script lag (its strikes on the game's ticks), a one-tick attacker stop with creep holds the attacker (Sm4shExt.stop_one), and the
+//        autolink angle 367 launches toward the box's centre from the victim's hip (2026-12-31; the lead renumbers at the merge).
+// 0x3BF: ULT-STEVE2: Ultimate Steve's air Create Block (the rising speed's 0.75 only out of an aerial jump, the control cap, the N3 jump's 0.8, the common checks
+//        from the swing's cancel frame, FALL at the swing's end) and Wario back on his abandoned bike (UltExt.pk_n3_jump) (2026-12-31; the lead renumbers at the merge).
+// 0x3C0: XG-FLOATJUMP: Brawl: Ness's and Lucas's aerial and air dodge out of the air jump keep its rise (the inherit-jump processes, as Yoshi's);
+//        Smash 4: Mewtwo's, Ness's and Lucas's air dodge out of it the same (kinetic 0x50), and every air dodge's game-script Set_Kinetic_Handler(0)
+//        (2026-12-31; the lead renumbers at the merge).
+// 0x3C1: XG-LEDGE: mixed matches' ledges: an SSB64 fighter on another game's stage catches its ledge from the whole floor joined to the ledge's
+//        short line (it caught only past Brawl's, Smash 4's and Ultimate's 5 .. 8 unit ledge lines: never on Ultimate's Battlefield); Ultimate's and
+//        Smash 4's tethers, the Belay and a catch asked but not entered yet are held / taken across games as the plain catch is (2026-12-31; the
+//        lead renumbers at the merge).
+// 0x3C2: XG-BOUNCE: SSB64's Thunder Jolt walks a foreign floor's or wall's run of segments, Smash 4's meets floors from above and wall ends round,
+//        Brawl's touches a line's end; Ultimate Thunder's bolts pass the platforms over the caster and Pichu's cloud and bolts are articles
+//        (2026-12-31; the lead renumbers at the merge).
+// 0x3C3: PT-OLD: an inert hitbox on another game's fighter is a touch alone (Melee's Raptor Boost and Gerudo Dragon lunge, Peach Bomber stops);
+//        SSB64 Kirby's Inhale takes another game's fighter (pull, swallow, spit as a throw, his mash-out timer); Melee Link's bomb rides the floor
+//        it rests on and lands through it_8026E15C (2026-12-31; the lead renumbers at the merge).
+// 0x3C4: PT-NEW: Ultimate Simon's and Richter's article caps (two axes, one cross: FLAG_CROSS follows it), Steve's up smash magma block (STUFF: its rapid
+//        hits, capsules, side check and owner stop) and his forward smash start's turn to the stick; Smash 4 aerials leave through the air group from the
+//        motion's cancel frame (2026-12-31; the lead renumbers at the merge).
+// 0x3C5: ULT-BAYO: Ultimate Bayonetta's Bullet Arts (A held at an attack's end fires her guns), her air side special limits given back on the
+//        floor and its backward turn, the suit's visibility through her smashes (2026-12-31; the lead renumbers at the merge).
+// 0x3C6: ULT-ISABELLE: Ultimate Isabelle's Fishing Rod catches past the hook's path (the float's flight and its floor in the air, the line held at 48),
+//        the 11-step pull; her air Lloid Trap (and Timber's and Olimar's air failures) drops at the stable speed only once she no longer rises
+//        (2026-12-31; the lead renumbers at the merge).
+// 0x3C7: SSE-TABOO: Brawl Tabuu's hit opens his AI's late window through RA-Bit 0 (cleared with the status), no longer LA-Bit 4, so a blow that spends him
+//        inside an earlier hit's hitlag reaches his Down and ends the fight (2026-12-31; the lead renumbers at the merge).
+// 0x3C8: ULT-PIRANHA: Ultimate Piranha Plant's Poison Breath cloud (packun_poisonbreath: place, growth, drift, life, blended multi-hit boxes with a scaled reach)
+//        and Long-Stem Strike's ground tilt stopping at the floor (the 0x3544447ddb ground test; joint_global_position_with_offset in the joint's frame;
+//        the pot's turn kept into the bite and the fall end) (2026-12-31; the lead renumbers at the merge).
+// 0x3C9: ULT-FLAME: Ultimate Ryu's and Ken's special strength is S while the button is down and Shoryuken's jump keeps it (the strong Shoryuken's
+//        fire); a hit that lifts a standing victim draws no trip (2026-12-31; the lead renumbers at the merge).
+// 0x3CA: ULT-CORRIN: Ultimate Corrin's Dragon Lunge pins the fighter its stab hits (KAMUI_PIERCE, the lance's stab boxes kept, the stab and the wall
+//        kicks one move in the stale queue), his sword aura's handle in his work, UltExt.vis_late (the visibility sets' pick order)
+//        (2026-12-31; the lead renumbers at the merge).
+// 0x3CB: ULT-WHIP: Ultimate Simon's and Richter's held jab makes its whip (a fitted rope swung by the stick, four boxes woken by their joints' speed) (2026-12-31;
+//        the lead renumbers at the merge).
+// 0x3CC: XG-64KIRBY: SSB64 owns its top blast line (is_ignore_dead keeps Kirby's forward throw in play on every game's stage); Brawl Kirby's
+//        Inhale on another game's fighter (the pull to his mouth, the mouthful, the star ride; BrawlExt.xg_star, xg_pull) (2026-12-31; the lead
+//        renumbers at the merge).
+// 0x3CD: ULT-MEGAMAN: Ultimate Mega Man's Rock Buster runs its motion regular (its shot sound and bullet effect), an air Rush Coil falls to the floor,
+//        and his grab holds the fighter up at his arm, the Hard Knuckle turned along its flight (2026-12-31; the lead renumbers at the merge).
+// 0x3CE: ULT-PACMAN: Ultimate Pac-Man's Bonus Fruit after a hit on a fighter (the cherry .. melon stop, rebound and end 32 steps on; the Galaxian,
+//        the bell and the key fly on, the Galaxian's box forgets its victim 30 updates on), the fruits' hit sounds (2026-12-31; the lead renumbers at the merge).
+// 0x3CF: ULT-STEVE3: Ultimate Steve jumps out of his minecart 9 ticks into the ride (param_trolley 0x26203b0ad3, not 90), the jump out's press no double jump; his
+//        head bows while he mines (UltExt.pk_head_angle) and his own walks stride (the pose, so his hurtboxes) (2026-12-31; the lead renumbers at the merge).
+// 0x3D0: BRAWL-REX: Project REX / Smash REX + movesets imported from the mod's sd.raw overlay (20 fighters registered beside the vanilla 46;
 //        P+Ex flat 0x880-byte LA block in BrawlExt, flat LA / signed work indices, Independent Subroutine threads
 //        (thr_kind / thr_fresh / thr_init / thr_type in BrawlExt), Entity.game_ext 8192, mod inject GCT writes;
 //        BrawlExt.sit_changed for requirement 0x1B, requirements 0x14/0x1B/0x2A/0x37/0x38/0x48; layout change) (2027-01-01).
-#define NETPLAY_BUILD_ID 0x534D464E454403BAull
+// 0x3D1: BRAWL-MODFX: Brawl: Project REX movesets' gfx/sfx gameplay threads (script threads 8 and 9, BrawlExt flags, 10-thread script limit);
+//        Tails's jump ball shows the eyes while the head is still whole (neck scale track, visibility), visibility reference list count fix (2027-01-02).
+#define NETPLAY_BUILD_ID 0x534D464E454403D1ull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.
@@ -1276,6 +1345,10 @@ typedef struct NetplayConfig {
     // The room's drop timeout when this peer is its host (stream 0): seconds without a player's input before it is dropped
     // (NETPLAY_DROP_S_MIN..MAX; 0: NETPLAY_DROP_S). Every peer uses the host's (the HELLO carries it; Netplay.drop_ms).
     u32 drop_s;
+    // The caller paces the time sync itself (the app's net_pace, research/perf/rollback_pacing.md: a smoothed estimate, a tick
+    // given back spread over frames), so the session's own hold is off. A peer far behind still stops this one at the
+    // prediction cap (a stall). Pacing only; a peer either way plays the same room.
+    bool caller_sync;
     u32 latency_ms, jitter_ms, loss_pct;   // artificial, on every outgoing datagram
     u32 bandwidth_kbs;        // artificial: this peer's uplink in KB/s (0: none); datagrams queue behind each other,
                               // and one that would wait more than NETPLAY_BW_QUEUE_MS is dropped (a router's queue)
@@ -1499,6 +1572,11 @@ typedef struct Netplay {
     u64 stamped_thru;
     u64 acked_seen[NET_MAX_STREAMS];
     u64 win_start, win_resim, win_rb;
+    // The pacing bench's per-frame counters (netplay_pace_take; research/perf/rollback_pacing.md): since the last take, the
+    // session_frame calls that rolled back, the ticks they resimulated, the deepest, and the time in the sim's steps (resims and
+    // new ticks apart). pace_hi: the newest session tick simulated, so a step at or below it is a resim.
+    struct { u32 rollbacks, resim_ticks, depth_max; u64 resim_ns, step_ns; u8 stall_who, stall_busy; } pace;
+    u64 pace_hi;
 
     // the barrier: whether the caller's side of the open barrier is ready (netplay_set_ready; default true)
     bool app_ready, assets_ready;
@@ -1633,7 +1711,13 @@ const char *netplay_phase_name(NetplayPhase p);
 void netplay_build_mismatch(u64 theirs, bool host, char *out, size_t n);
 // A monotonic millisecond clock for callers without SDL.
 u64 netplay_now_ms(void);
+u64 netplay_now_ns(void);
 void netplay_sleep_ms(u32 ms);
+// The pacing counters since the last take (Netplay.pace), cleared.
+// stall_who: the streams a stalled step this frame waited for (gap_blocking); stall_busy: those of them that had said they were in a long
+// frame of their own (a "still here" datagram in the last NETPLAY_AWAY_MS + 250 ms: their hitch, not the network)
+typedef struct NetplayPace { u32 rollbacks, resim_ticks, depth_max; u64 resim_ns, step_ns; u8 stall_who, stall_busy; } NetplayPace;
+NetplayPace netplay_pace_take(Netplay *np);
 
 // A gap (FRONTEND §3.10 "Gaps"): the session waits for peers' input. `waiting` once it has waited NETPLAY_GAP_MS (the pause
 // screen), `resuming` during the countdown after it (or a peer's), and the streams it waits for with why. Presentation and the

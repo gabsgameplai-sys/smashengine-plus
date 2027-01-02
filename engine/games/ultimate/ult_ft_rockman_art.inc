@@ -43,18 +43,28 @@ static Entity *spring_scan(World *w, const Entity *art)
 #include "ult_ft_rockman_art_crashbomb.inc"   // (the Crash Bomber, cb_*, wave 16c)
 #include "ult_ft_sheik_art.inc"   // (Sheik's Burst Grenade, bg_*, wave 17c)
 #include "ult_ft_simon_art.inc"   // (Simon's and Richter's Holy Water, hw_*, wave 34c)
-static bool rc_kind(s32 kind) { return kind == ULT_WK_ROCKMAN_RUSHCOIL || cb_kind(kind) || lf_kind(kind) || bg_kind(kind) || zp_kind(kind) || hw_kind(kind); }
+static bool rc_kind(s32 kind) { return kind == ULT_WK_ROCKMAN_RUSHCOIL || cb_kind(kind) || lf_kind(kind) || bg_kind(kind) || zp_kind(kind) || hw_kind(kind) || shw_kind(kind); }
+
+// The coil's motion for a status: coil_squat / coil / wait / remove on the floor; made in the air (the up special out of a jump) its squat and coil are their air
+// forms (0xeb9781e34, 0x8e5cefefe: the fxsweep recording's ub_air window, 4071 .. 4087) until it lands (claim ult.rockman.rush-coil-fall); an air wait was not seen
+static u64 rc_motion(const Entity *e, s32 status)
+{
+    const bool air = e->situation != SM_GROUND;
+    return status == ULT_WS_RC_SQUAT ? (air ? 0xeb9781e34ULL : 0xa30afa6cdULL) : status == ULT_WS_RC_COIL ? (air ? 0x8e5cefefeULL : 0x4bb67f671ULL) :
+           status == ULT_WS_RC_REMOVE ? 0x49409840eULL : 0x47dee83e5ULL;
+}
 
 static void rc_status(World *w, Entity *e, s32 status)
 {
     if (cb_kind(e->art.kind)) { cb_status(w, e, status); return; }
     if (bg_kind(e->art.kind)) { bg_status(w, e, status); return; }
     if (hw_kind(e->art.kind)) { hw_status(w, e, status); return; }
+    if (shw_kind(e->art.kind)) { shw_status(w, e, status); return; }
     if (zp_kind(e->art.kind)) { zp_status(w, e, status); return; }
     if (lf_kind(e->art.kind)) { lf_status(w, e, status); return; }
     UltArticle *a = ult_art(e);
     a->frame = 0.0F;
-    a->motion = status == ULT_WS_RC_SQUAT ? 0xa30afa6cdULL : status == ULT_WS_RC_COIL ? 0x4bb67f671ULL : status == ULT_WS_RC_REMOVE ? 0x49409840eULL : 0x47dee83e5ULL;
+    a->motion = rc_motion(e, status);
 }
 
 static void rc_generate(World *w, Entity *owner, Entity *e, const UltWeaponDef *d)
@@ -62,21 +72,20 @@ static void rc_generate(World *w, Entity *owner, Entity *e, const UltWeaponDef *
     if (cb_kind(d->kind)) { cb_generate(w, owner, e, d); return; }
     if (bg_kind(d->kind)) { bg_generate(w, owner, e, d); return; }
     if (hw_kind(d->kind)) { hw_generate(w, owner, e, d); return; }
+    if (shw_kind(d->kind)) { shw_generate(w, owner, e, d); return; }
     if (zp_kind(d->kind)) { zp_generate(w, owner, e, d); return; }
     if (lf_kind(d->kind)) { lf_generate(w, owner, e, d); return; }
     UltArticle *a = ult_art(e);
-    e->posture.pos = e->posture.pos_prev = owner->posture.pos;   // (under him on the floor: the squat starts on the ground)
-    if (owner->situation != SM_GROUND) {
-        f32 y;
-        if (t3_floor(w, e, 0.0F, &y)) e->posture.pos.y = e->posture.pos_prev.y = y;
-    }
+    // under him: on the floor when he stands, in the air at his place when he is in the air (it falls from there: rc_move; PT1231b, the player's "floats in
+    // the air instead of falling", claim ult.rockman.rush-coil-fall)
+    e->posture.pos = e->posture.pos_prev = owner->posture.pos;
     e->posture.facing = owner->posture.facing;
     a->speed[0] = a->speed[1] = 0.0F;
     a->pending = 0;
     a->fresh = 1;
     a->init_life = a->life = (s32)ult_vl(w, e, "param_rushcoil", "life");
     e->art.life = (f32)a->life;
-    e->situation = SM_GROUND;
+    e->situation = owner->situation == SM_GROUND ? SM_GROUND : SM_AIR;
     set_status(w, e, ULT_WS_RC_SQUAT);
 }
 
@@ -85,6 +94,7 @@ static void rc_act(World *w, Entity *e)
     if (cb_kind(e->art.kind)) { cb_act(w, e); return; }
     if (bg_kind(e->art.kind)) { bg_act(w, e); return; }
     if (hw_kind(e->art.kind)) { hw_act(w, e); return; }
+    if (shw_kind(e->art.kind)) { shw_act(w, e); return; }
     if (zp_kind(e->art.kind)) { zp_act(w, e); return; }
     if (lf_kind(e->art.kind)) { lf_act(w, e); return; }
     UltArticle *a = ult_art(e);
@@ -104,13 +114,32 @@ static void rc_act(World *w, Entity *e)
     else if (a->status == ULT_WS_RC_COIL && a->status_frame >= 22) set_status(w, e, ULT_WS_RC_WAIT);
 }
 
-static void rc_move(World *w, Entity *e) { if (cb_kind(e->art.kind)) { cb_move(w, e); return; } if (bg_kind(e->art.kind)) { bg_move(w, e); return; } if (hw_kind(e->art.kind)) { hw_move(w, e); return; } if (zp_kind(e->art.kind)) { zp_move(w, e); return; } if (lf_kind(e->art.kind)) { lf_move(w, e); return; } e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F); }
+// A coil made in the air falls: from the record after it is made its speed gains param_rushcoil fall_accel (0.05) a record, down to 0.8 in the recording with no
+// cap seen (fall_speed_max 0.7 is not reached by the rule the game uses: unread, Tier 4); on the floor it stands (speed 0, the ground flag, the floor forms of its
+// motions, the frame kept). (claim ult.rockman.rush-coil-fall: the fxsweep recording's ub_air window, 4071 .. 4088)
+static void rc_fall(World *w, Entity *e)
+{
+    UltArticle *a = ult_art(e);
+    if (e->situation == SM_GROUND || a->status == ULT_WS_RC_REMOVE || a->born == w->tick) { e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F); return; }
+    a->speed[1] -= ult_vl(w, e, "param_rushcoil", "fall_accel");
+    e->posture.pos.y += a->speed[1];
+    e->kin.ch[KIN_SELF] = v3(0.0F, a->speed[1], 0.0F);
+    f32 fy;
+    if (!t3_floor(w, e, 0.0F, &fy)) return;
+    e->posture.pos.y = fy;
+    a->speed[1] = 0.0F;
+    e->kin.ch[KIN_SELF] = v3(0.0F, 0.0F, 0.0F);
+    e->situation = SM_GROUND;
+    a->motion = rc_motion(e, a->status);
+}
+
+static void rc_move(World *w, Entity *e) { if (cb_kind(e->art.kind)) { cb_move(w, e); return; } if (bg_kind(e->art.kind)) { bg_move(w, e); return; } if (hw_kind(e->art.kind)) { hw_move(w, e); return; } if (shw_kind(e->art.kind)) { shw_move(w, e); return; } if (zp_kind(e->art.kind)) { zp_move(w, e); return; } if (lf_kind(e->art.kind)) { lf_move(w, e); return; } rc_fall(w, e); }
 
 // The fighters have moved: one falling into the area is bounced (the coil springs again for its 22 records)
 static void rc_collide(World *w, Entity *e)
 {
     if (bg_kind(e->art.kind)) { bg_collide(w, e); return; }
-    if (zp_kind(e->art.kind) || hw_kind(e->art.kind)) return;
+    if (zp_kind(e->art.kind) || hw_kind(e->art.kind) || shw_kind(e->art.kind)) return;
     if (cb_kind(e->art.kind) || lf_kind(e->art.kind)) return;
     UltArticle *a = ult_art(e);
     if (a->status != ULT_WS_RC_COIL && a->status != ULT_WS_RC_WAIT) return;
@@ -119,7 +148,7 @@ static void rc_collide(World *w, Entity *e)
     ult_spring_bounce(w, f, e->posture.pos, ult_vl(w, e, "param_rushcoil", "shoot_offset_y"));
     set_status(w, e, ULT_WS_RC_COIL);
 }
-static void rc_hit(World *w, Entity *e) { if (cb_kind(e->art.kind)) cb_hit(w, e); else if (bg_kind(e->art.kind)) bg_hit(w, e); else if (zp_kind(e->art.kind)) zp_hit(w, e); else if (hw_kind(e->art.kind)) hw_hit(w, e); }
+static void rc_hit(World *w, Entity *e) { if (cb_kind(e->art.kind)) cb_hit(w, e); else if (bg_kind(e->art.kind)) bg_hit(w, e); else if (zp_kind(e->art.kind)) zp_hit(w, e); else if (hw_kind(e->art.kind)) hw_hit(w, e); else if (shw_kind(e->art.kind)) shw_hit(w, e); }
 
 // Sonic's spring (claim ult.sonic.spring-cycle): waiting or springing, it bounces a falling fighter (the spring's motion starts again, state SPRING 3)
 static void sspring_collide(World *w, Entity *e)

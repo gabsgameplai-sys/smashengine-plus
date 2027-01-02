@@ -582,3 +582,23 @@ Captures: game | ours at 4:3 and 16:9 (the start, a hit, mid-fight, low health, 
 SM_TABUU_HP_AT=... SM_TABUU_DEFEAT_AT=... smashengine --headless --event-match tabuu --shot-at ...`; the game's from the probe's
 `BRAWL_PROBE_EMHP` recordings (field = trace frame + ~3414; his appearance is trace frame 92, ours world tick 211). Claims
 brawl.adv.boss-gauge, brawl.adv.boss-layout, brawl.adv.boss-anim.
+
+## 19. The defeat that never ended (SSE-TABOO, 2026-12-31)
+
+The player's report: "After beating Tabuu his health bar goes away and he just freezes in place and nothing happens." Reproduced in the
+sim (`frontend_enemy` row `tabuu defeats`) and in the app headless (`--event-match tabuu`, a local build that dealt the blows at fixed
+ticks): a blow that spends his hit points 0..4 ticks after an earlier hit, inside that hit's hitlag, left him in status 39 for ever
+(39 of 52 such defeats from 13 moments of a fight); a lone blow always ended it. The forced defeats of the earlier rows were lone blows.
+
+Why: our boss hit opened the AI's late window with LA-Bit 4, which only his damage records' execs close. Those records wait for the
+hitlag; the spending blow's record 3 (priority -100, run first) took him to 39 with LA-Bit 4 still set, 39 clears the RA bits (his
+RA-Bit 2, the records' check), and its record 9 (priority 200, the normal window) never ran under the late window. The game
+(m41:108f8, the launch's bits) clears LA-Bit 4 on a hit and opens the window with RA-Bit 0, which goes with the status; LA-Bit 4 is set
+only by the damage statuses' scripts, which he has none of. Ours now does the same (claim brawl.tabuu.hit-window): 52 of 52 end,
+OVER 624 ticks after the blow; his level-up and the play rows are unchanged. Found on the way: the game runs part of the status module
+during an enemy's hitstop (divergence brawl.enemy.hitstop-ai, not changed).
+
+The other bosses the brief named: Petey Piranha, Rayquaza, Porky, Duon, Galleom, Meta Ridley and Ridley are not in the engine (Tabuu is
+the only Brawl boss, `brawl_enemy_is_boss`). Master Hand and Crazy Hand are Melee's (the debug `--boss` fight): their defeat is a
+per-frame check of the stamina (`boss_frame`) and a timed sequence (`melee_boss_phase`), not an AI record, so this hang can't reach
+them; `melee_boss` and `frontend_boss` pass.

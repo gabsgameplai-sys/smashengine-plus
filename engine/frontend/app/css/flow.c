@@ -155,11 +155,39 @@ void flow_free(Flow *f)
     memset(f, 0, sizeof *f);
 }
 
+static u64 fnv(u64 h, const void *p, size_t len)
+{
+    const unsigned char *b = (const unsigned char *)p;
+    for (size_t i = 0; i < len; i++) h = (h ^ b[i]) * 0x100000001b3ull;
+    return h;
+}
+
+// Everything flow_build reads: the points' homes, the torus, the characters' slots and the transition's parameters.
+static u64 flow_key(const Grid *g, const Params *p)
+{
+    const f32 dims[9] = { g->W, g->H, g->R, g->X0, g->Y0, g->Lx, g->Ly, p->flow, p->dur };
+    const s32 ints[4] = { g->n, g->ncell, p->trans, p->mix };
+    u64 h = fnv(0xcbf29ce484222325ull, dims, sizeof dims);
+    h = fnv(h, ints, sizeof ints);
+    for (s32 q = 0; q < g->n; q++) h = fnv(h, &g->s[q].x, sizeof g->s[q].x), h = fnv(h, &g->s[q].y, sizeof g->s[q].y);
+    if (g->ncell > 0) h = fnv(h, g->slot_of, (size_t)g->ncell * sizeof g->slot_of[0]);
+    return h ? h : 1;
+}
+
 void flow_build(Flow *f, const Grid *g, const Params *p)
 {
+    // The same inputs again (the select screen back after a match with the same players, the same window): the timeline is a pure
+    // function of them, so the one built last time is kept. Building it is 20 ms on an M5 and 50-90 ms on a Windows PC, all in one frame:
+    // the select screen's first after a match (research/perf/rollback_pacing.md "WIN-CSSBACK").
+    const u64 key = flow_key(g, p);
+    if (f->P && f->key == key) {
+        f->build_ms = 0.0F;
+        return;
+    }
     clock_t c0 = clock();
     if (!s_modes_ready) seed_modes();
     flow_free(f);
+    f->key = key;
     const s32 n = g->n;
     s32 K = (s32)(p->dur * STEPS_PER_S + 0.5F);
     if (K < 8) K = 8;

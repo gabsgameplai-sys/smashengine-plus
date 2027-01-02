@@ -1,5 +1,6 @@
 // brawl_vfx.c — Brawl's special-move effects over the shared effects layer (see brawl_vfx.h).
 #include "brawl_vfx.h"
+#include "sm_envonce.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -434,7 +435,7 @@ static BvModel *model_get(BrawlVfx *b, s32 file, s32 idx)
     // ref: the CHR0 header's loop word (+0x20): a looping bone animation gives the effect model no life of its own (ecNew's model life -1: it
     // runs until the action ends or it is killed): Falco's and Fox's reflector shine, the revival platform. claim brawl.fx.model-loop
     m->loops = chr && chsz >= 0x24 && (chr[0x20] | chr[0x21] | chr[0x22] | chr[0x23]) != 0;
-    if (getenv("SM_FXMODEL_LOG")) {
+    if (SM_ENV_ONCE("SM_FXMODEL_LOG")) {
         static const char *fold[] = { "AnmChr(NW4R)", "AnmClr(NW4R)", "AnmTexSrt(NW4R)", "AnmTexPat(NW4R)", "AnmVis(NW4R)", "AnmShp(NW4R)" };
         fprintf(stderr, "fxmodel: file %d idx %d draws %u bones %u frames %u loops %d (tev_ind %u uv_over %u map_over %u)\n", file, idx, nd, nb, fr, (int)m->loops, m->md.st.tev_ind, m->md.st.uv_overflow, m->md.st.map_overflow);
         for (u32 q = 0; q < nd; q++) fprintf(stderr, "    draw %u: %s prio %u xlu %u\n", q, m->md.draw[q].mat_name, m->md.draw[q].prio, m->md.draw[q].xlu);
@@ -480,7 +481,7 @@ static BvModel *model_get(BrawlVfx *b, s32 file, s32 idx)
                         for (int c = 0; c < 3; c++) lo[c] = fminf(lo[c], vv->pos[c]), hi[c] = fmaxf(hi[c], vv->pos[c]);
                         for (int c = 0; c < 2; c++) ulo[c] = fminf(ulo[c], vv->uv0[c]), uhi[c] = fmaxf(uhi[c], vv->uv0[c]);
                     }
-                    if (rd->count <= 12 || getenv("SM_FXMODEL_VERTS"))   // (SM_FXMODEL_VERTS=1: every vertex)
+                    if (rd->count <= 12 || SM_ENV_ONCE("SM_FXMODEL_VERTS"))   // (SM_FXMODEL_VERTS=1: every vertex)
                         for (u32 k = rd->first; k < rd->first + rd->count; k++) {
                             const RmVertex *vv = &m->rm.v[k];
                             fprintf(stderr, "        v %.1f %.1f %.1f uv %.2f %.2f col %u %u %u %u bone %u\n", (double)vv->pos[0], (double)vv->pos[1], (double)vv->pos[2], (double)vv->uv0[0], (double)vv->uv0[1],
@@ -493,9 +494,9 @@ static BvModel *model_get(BrawlVfx *b, s32 file, s32 idx)
                     const RmTexture *tx = &m->rm.t[rd->tex[tq]];
                     u64 sa = 0, sr = 0;
                     for (u32 k = 0; k < (u32)tx->w * tx->h; k++) sa += tx->rgba[k * 4 + 3], sr += tx->rgba[k * 4];
-                    if (getenv("SM_FXTEX_DIR")) {
+                    if (SM_ENV_ONCE("SM_FXTEX_DIR")) {
                         char pth[512];
-                        snprintf(pth, sizeof pth, "%s/m%d_%u_d%u_t%d.ppm", getenv("SM_FXTEX_DIR"), file, (unsigned)idx, i, tq);
+                        snprintf(pth, sizeof pth, "%s/m%d_%u_d%u_t%d.ppm", SM_ENV_ONCE("SM_FXTEX_DIR"), file, (unsigned)idx, i, tq);
                         FILE *pf = fopen(pth, "wb");
                         if (pf) {
                             fprintf(pf, "P6\n%u %u\n255\n", tx->w, tx->h);
@@ -506,8 +507,8 @@ static BvModel *model_get(BrawlVfx *b, s32 file, s32 idx)
                     fprintf(stderr, "      tex%d %ux%u mean r %u a %u\n", tq, tx->w, tx->h, (unsigned)(sr / ((u64)tx->w * tx->h)), (unsigned)(sa / ((u64)tx->w * tx->h)));
                 }
             }
-            if (getenv("SM_FXMODEL_CLR"))
-                for (u32 fr2 = 0; fr2 < 241; fr2 += atoi(getenv("SM_FXMODEL_CLR")) > 1 ? (u32)atoi(getenv("SM_FXMODEL_CLR")) : 120)   // (SM_FXMODEL_CLR=N: every N frames)
+            if (SM_ENV_ONCE("SM_FXMODEL_CLR"))
+                for (u32 fr2 = 0; fr2 < 241; fr2 += atoi(SM_ENV_ONCE("SM_FXMODEL_CLR")) > 1 ? (u32)atoi(SM_ENV_ONCE("SM_FXMODEL_CLR")) : 120)   // (SM_FXMODEL_CLR=N: every N frames)
                     for (u32 vv = 0; vv < (m->nclr_v ? m->nclr_v : 1); vv++) {
                     if (m->nclr_v) m->md.clr0 = m->clr_v[vv], m->md.clr_size = m->clr_vsz[vv];
                     fprintf(stderr, "    var %u", vv);
@@ -1113,7 +1114,7 @@ static void hit_fx_spawn(BrawlVfx *b, FxInst *fi, const World *w)
     BrawlHitPlan pl;
     brawl_hitfx_plan(a, event_hash(ev), &pl);
     static int dbg = -1;   // SM_HITFX_LOG=1: one line per hit (to find the tick to screenshot)
-    if (dbg < 0) dbg = getenv("SM_HITFX_LOG") != NULL;
+    if (dbg < 0) dbg = SM_ENV_ONCE("SM_HITFX_LOG") != NULL;
     if (dbg)
         fprintf(stderr, "hitfx: tick %u victim %d element %u spawns %u body %u shake %u quake %u\n", ev->tick, ev->entity, a[BHF_ELEM], pl.nspawn,
                 pl.body_count, pl.shake, pl.quake);
@@ -2352,7 +2353,7 @@ static void fb_pass(BrawlVfx *b, BvModel *m, u32 i, f32 frame, const Mat43 *pal,
         if (coef[c] < 0.0F) coef[c] = 0.0F;
         if (coef[c] > gain) gain = coef[c];
     }
-    if (getenv("SM_FBPASS_LOG")) fprintf(stderr, "fbpass: %s draw %u frame %.0f coef %.3f %.3f %.3f alpha %.3f..%.3f\n", m->md.draw[i].mat_name, i, (double)frame, (double)coef[0], (double)coef[1], (double)coef[2], (double)a0[3], (double)w1[3]);
+    if (SM_ENV_ONCE("SM_FBPASS_LOG")) fprintf(stderr, "fbpass: %s draw %u frame %.0f coef %.3f %.3f %.3f alpha %.3f..%.3f\n", m->md.draw[i].mat_name, i, (double)frame, (double)coef[0], (double)coef[1], (double)coef[2], (double)a0[3], (double)w1[3]);
     if (coef[0] + coef[1] + coef[2] < 1.0F / 255.0F) return;
     VfxState st = vfx_state_default();
     st.blend = VFX_BLEND_ALPHA, st.flags = VFX_FB | VFX_ZTEST, st.tex = 0, st.tex2 = st.tex3 = b->white_tex, st.fb_k = 0.0F;
@@ -2507,7 +2508,7 @@ static void draw_model(BrawlVfx *b, BvInst *in, VfxDrawList *dl)
         for (u32 i = 0; i < nb; i++) mt_mul(world[i].m, root, m->md.bone[i].bind.m);
     }
     brawl_mdl_billboard(&m->md, world, nb, b->view, b->cam);   // (its billboard nodes face the camera)
-    if (getenv("SM_FXPOSE") && (m->frames <= 24))
+    if (SM_ENV_ONCE("SM_FXPOSE") && (m->frames <= 24))
         for (u32 i = 0; i < nb; i++) {
             const f32(*w)[4] = world[i].m;
             fprintf(stderr, "fxpose: %s frame %.1f bone %u bb %u x %.2f %.2f %.2f y %.2f %.2f %.2f scale %.2f %.2f %.2f pos %.2f %.2f %.2f\n", m->md.draw[0].mat_name, (double)frame, i, m->md.bone[i].bbmode,
@@ -2534,7 +2535,7 @@ static void draw_model(BrawlVfx *b, BvInst *in, VfxDrawList *dl)
     // ref: ogws g3d_resanmvis: the VIS0 sets each animated node's visibility per frame (HitCut shows one star/line part group at a time)
     static u8 vis[SM_MAX_BONES];
     memcpy(vis, m->vis_rest, nb);
-    if (m->vis0 && !getenv("SM_NO_VIS0")) brawl_mdl_vis0_apply(&m->bres, m->vis0, m->vis0_size, &m->md, frame, vis);
+    if (m->vis0 && !SM_ENV_ONCE("SM_NO_VIS0")) brawl_mdl_vis0_apply(&m->bres, m->vis0, m->vis0_size, &m->md, frame, vis);
     for (u32 i = 0; i < nd; i++) {
         if ((s32)m->part[i] < 0) continue;
         if (m->vis[i] < nb && !vis[m->vis[i]]) continue;
@@ -2543,8 +2544,8 @@ static void draw_model(BrawlVfx *b, BvInst *in, VfxDrawList *dl)
         // red-white Highlight). Not drawn until indirect stages exist. claim brawl.fx.shield-layers
         if (m->shield && !strcmp(m->md.draw[i].mat_name, "main")) continue;
         if (m->psim && !strcmp(m->md.draw[i].mat_name, "ind")) continue;   // (the indirect texture's source: drawn, it is a grey burst the game does not show)
-        if (getenv("SM_FXDRAW_SKIP") && ((u32)atoi(getenv("SM_FXDRAW_SKIP")) >> i & 1)) continue;   // dev: hide draw i of every effect model
-        if (m->fbmap && m->fbmap[i] && !getenv("SM_NO_FBPASS")) {
+        if (SM_ENV_ONCE("SM_FXDRAW_SKIP") && ((u32)atoi(SM_ENV_ONCE("SM_FXDRAW_SKIP")) >> i & 1)) continue;   // dev: hide draw i of every effect model
+        if (m->fbmap && m->fbmap[i] && !SM_ENV_ONCE("SM_NO_FBPASS")) {
             // in the draw order: the parts before it first, so a draw listed later covers it (the Aura Sphere's glow, draw 0, lies under its dark
             // core, draw 2; drawn before every part, the core showed through dark. The game draws a model's xlu draws in its list's order)
             if (np) bv_dl_model(dl, in->mgpu, parts, np, pal, m->md.skin.nslots), np = 0;
@@ -2618,7 +2619,7 @@ BrawlVfx *brawl_vfx_create(const BrawlVfxSetup *st, const VfxGpu *gpu)
     b->bp = bp_create();
     if (gpu) b->gpu = *gpu;
     for (int i = 0; i < 3; i++) b->cam[i][i] = 1.0F;
-    if (getenv("SM_FXLIFE_LOG")) b->trace = trace_stderr, b->trace_user = b;
+    if (SM_ENV_ONCE("SM_FXLIFE_LOG")) b->trace = trace_stderr, b->trace_user = b;
     BrfFile *common = file_get(b, 0);
     for (s32 i = 0; st && i < st->nfighters; i++) brf_link(file_get(b, st->fighter_kinds[i] + 1), common);
     return b;

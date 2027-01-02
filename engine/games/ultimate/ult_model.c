@@ -1,5 +1,6 @@
 // ult_model.c — see ult_model.h. Render-side: libm allowed, reads the importer's files, never sim state.
 #include "ult_model.h"
+#include "sm_envonce.h"
 #include "rm_png.h"
 
 
@@ -255,8 +256,8 @@ static s32 texture(UltFs *fs, const char *dir, const char *name, UltModel *um)
     char err[128];
     UltTexInfo tinfo;
     bool ok = ult_nutexb_decode(d, size, &im, &tinfo, err, sizeof err);
-    if (ok && getenv("SM_ULT_TEXFMT")) fprintf(stderr, "TEXFMT %s fmt=0x%04x %ux%u mips=%u\n", path, tinfo.fmt, tinfo.w, tinfo.h, tinfo.mips);   // debugging: the nutexb's format (low nibble 5 = sRGB)
-    if (ok && getenv("SM_ULT_TEXHASH") && size >= 256) {   // debugging: FNV-1a of the first 256 bytes (the swizzled image as the GPU holds it), the key of
+    if (ok && SM_ENV_ONCE("SM_ULT_TEXFMT")) fprintf(stderr, "TEXFMT %s fmt=0x%04x %ux%u mips=%u\n", path, tinfo.fmt, tinfo.w, tinfo.h, tinfo.mips);   // debugging: the nutexb's format (low nibble 5 = sRGB)
+    if (ok && SM_ENV_ONCE("SM_ULT_TEXHASH") && size >= 256) {   // debugging: FNV-1a of the first 256 bytes (the swizzled image as the GPU holds it), the key of
         u64 h = 1469598103934665603ULL;                    // Eden's draw log textures (tools/gfxref/fddiff.py --texmap)
         for (u32 k = 0; k < 256; k++) h = (h ^ d[k]) * 1099511628211ULL;
         fprintf(stderr, "TEXHASH %016llx %s %ux%u\n", (unsigned long long)h, path, tinfo.w, tinfo.h);
@@ -267,10 +268,10 @@ static s32 texture(UltFs *fs, const char *dir, const char *name, UltModel *um)
         st->tex_failed++;
         return -1;
     }
-    if (getenv("SM_ULT_TEXDUMP") && strstr(path, getenv("SM_ULT_TEXFILTER") ? getenv("SM_ULT_TEXFILTER") : "")) {   // debugging: the decoded texture as a PNG into $SM_ULT_TEXDUMP (a folder; never in the repo)
+    if (SM_ENV_ONCE("SM_ULT_TEXDUMP") && strstr(path, SM_ENV_ONCE("SM_ULT_TEXFILTER") ? SM_ENV_ONCE("SM_ULT_TEXFILTER") : "")) {   // debugging: the decoded texture as a PNG into $SM_ULT_TEXDUMP (a folder; never in the repo)
         char o[320];
         const char *b = strrchr(path, '/');
-        snprintf(o, sizeof o, "%s/%s.png", getenv("SM_ULT_TEXDUMP"), b ? b + 1 : path);
+        snprintf(o, sizeof o, "%s/%s.png", SM_ENV_ONCE("SM_ULT_TEXDUMP"), b ? b + 1 : path);
         rm_write_png(o, im.rgba, im.w, im.h);
     }
     st->textures++;
@@ -317,7 +318,7 @@ static void set_smp(RmDraw *d, int k, const UltSampler *s)
 {
     d->wrap[k][0] = rm_wrap(s->wrap_s), d->wrap[k][1] = rm_wrap(s->wrap_t);
     static int off = -1;
-    if (off < 0) off = getenv("SM_NO_MIPS") ? 1 : 0;   // comparisons: level 0 alone, as before the chains were read
+    if (off < 0) off = SM_ENV_ONCE("SM_NO_MIPS") ? 1 : 0;   // comparisons: level 0 alone, as before the chains were read
     d->mip[k] = off ? RM_MIP_NONE : s->min ? RM_MIP_LINEAR : RM_MIP_NEAREST;
     if (!off && s->filtering == 2 && s->aniso > 1)   // anisotropic filtering, up to its samples
         d->mip[k] |= (u8)((s->aniso >= 16 ? 4 : s->aniso >= 8 ? 3 : s->aniso >= 4 ? 2 : 1) << 4);
@@ -374,7 +375,7 @@ static _Thread_local f32 tl_emi_scale;       // the stage being imported's emiss
 f32 ult_stage_scale(void)
 {
     static f32 g = -1.0F;
-    if (g < 0.0F) g = getenv("SM_ULT_EMIG") ? (f32)atof(getenv("SM_ULT_EMIG")) : 2.1F;
+    if (g < 0.0F) g = SM_ENV_ONCE("SM_ULT_EMIG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_EMIG")) : 2.1F;
     return g;
 }
 
@@ -386,8 +387,8 @@ static const f32 *kalos_win(const char *label)
     static f32 w[2][2] = { { -1.0F, 0.0F } };
     if (w[0][0] < 0.0F) {
         w[0][0] = 0.4F, w[0][1] = 1.6F, w[1][0] = 0.3F, w[1][1] = 1.0F;
-        if (getenv("SM_ULT_KWIN")) sscanf(getenv("SM_ULT_KWIN"), "%f,%f", &w[0][0], &w[0][1]);
-        if (getenv("SM_ULT_KROSE")) sscanf(getenv("SM_ULT_KROSE"), "%f,%f", &w[1][0], &w[1][1]);
+        if (SM_ENV_ONCE("SM_ULT_KWIN")) sscanf(SM_ENV_ONCE("SM_ULT_KWIN"), "%f,%f", &w[0][0], &w[0][1]);
+        if (SM_ENV_ONCE("SM_ULT_KROSE")) sscanf(SM_ENV_ONCE("SM_ULT_KROSE"), "%f,%f", &w[1][0], &w[1][1]);
     }
     return w[strstr(label, "glass2") ? 1 : 0];
 }
@@ -395,7 +396,7 @@ static const f32 *kalos_win(const char *label)
 f32 ult_sky_gain(void)
 {
     static f32 sg = -1.0F;
-    if (sg < 0.0F) sg = getenv("SM_ULT_SKYG") ? (f32)atof(getenv("SM_ULT_SKYG")) : 1.04F;
+    if (sg < 0.0F) sg = SM_ENV_ONCE("SM_ULT_SKYG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SKYG")) : 1.04F;
     return sg;
 }
 
@@ -409,14 +410,14 @@ f32 ult_sky_gain(void)
 static bool is_cube3(const UltMatl1 *mt)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_NOCUBE3") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_NOCUBE3") ? 0 : 1;
     return on && tl_stage_import && mt && mt->shader && strstr(mt->shader, "SFX_PBS_000000384") && mt->tex[0] && mt->tex[1] && mt->tex[10] && !mt->tex[5];
 }
 
 static bool is_dome3(const UltMatl1 *mt)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_NODOME3") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_NODOME3") ? 0 : 1;
     // (the "3a900" variant, fragment ee27e608: the same mix with Texture5's uv pushed by a normal map, Texture4 x CustomFloat; the light world's
     // ground layer under the horizon clouds. The push is left out.)
     return (on && tl_stage_import && mt && mt->shader && (strstr(mt->shader, "SFX_PBS_00000038900") || strstr(mt->shader, "SFX_PBS_0000003a900")) && !mt->tex[0] &&
@@ -428,7 +429,7 @@ static bool is_dome3(const UltMatl1 *mt)
 // fit the sheet's columns x rows (claim ult.shader.sprite-anim)
 static bool sprite_anim(const UltMatl1 *mt)
 {
-    if (!tl_stage_import || !mt || !((mt->has_vec >> 18) & 1) || (((mt->has_bool >> 9) & 1) && mt->bools[9]) || getenv("SM_ULT_NOSPRITE")) return false;
+    if (!tl_stage_import || !mt || !((mt->has_vec >> 18) & 1) || (((mt->has_bool >> 9) & 1) && mt->bools[9]) || SM_ENV_ONCE("SM_ULT_NOSPRITE")) return false;
     const f32 *c = mt->vec[18];
     return c[0] >= 1.0F && c[1] >= 1.0F && c[2] >= 1.0F && c[3] > 1.0F && c[0] * c[1] >= c[3];
 }
@@ -445,7 +446,7 @@ static bool is_water3(const UltMatl1 *mt)
 static bool water_swap(void)   // $SM_ULT_WATERSWAP=1: the water's base from colorSet5 and the weights from colorSet1 (the vertex shader's attribute slots 8 / 9 are not known)
 {
     static int v = -1;
-    if (v < 0) v = getenv("SM_ULT_WATERSWAP") ? atoi(getenv("SM_ULT_WATERSWAP")) : 0;
+    if (v < 0) v = SM_ENV_ONCE("SM_ULT_WATERSWAP") ? atoi(SM_ENV_ONCE("SM_ULT_WATERSWAP")) : 0;
     return v != 0;
 }
 
@@ -465,7 +466,7 @@ static bool is_card2(const UltMatl1 *mt)
 static bool is_skyball(const UltMatl1 *mt)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_NOSKYBALL") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_NOSKYBALL") ? 0 : 1;
     return on && tl_stage_import && mt && mt->shader && strstr(mt->shader, "SFX_PBS_0800000800008000") && !mt->tex[0] && mt->tex[10] && mt->tex[11];
 }
 
@@ -474,7 +475,7 @@ static bool is_skyball(const UltMatl1 *mt)
 static bool is_sea(const UltMatl1 *mt)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_NOSEA") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_NOSEA") ? 0 : 1;
     return on && tl_stage_import && mt && mt->shader && strstr(mt->shader, "SFX_PBS_0000001a0019c084") && mt->tex[0] && mt->tex[1];
 }
 
@@ -483,7 +484,7 @@ static bool is_sea(const UltMatl1 *mt)
 static bool is_wnear(const UltMatl1 *mt)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_NOWNEAR") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_NOWNEAR") ? 0 : 1;
     return on && tl_stage_import && mt && mt->shader && strstr(mt->shader, "SFX_PBS_00082498018182") && mt->tex[4] && mt->tex[6];
 }
 
@@ -492,7 +493,7 @@ static bool is_wnear(const UltMatl1 *mt)
 static bool dome3_vweights(void)
 {
     static int on = -1;
-    if (on < 0) on = getenv("SM_ULT_DOMEMEANW") ? 0 : 1;
+    if (on < 0) on = SM_ENV_ONCE("SM_ULT_DOMEMEANW") ? 0 : 1;
     return on != 0 && tl_fd;
 }
 
@@ -502,11 +503,11 @@ static bool dome3_vweights(void)
 // keep the mix. The cards' add is off unless $SM_ULT_CARDADD=1: with it the shooting-star ring (Shader_f_ring01) draws as a whole bright ellipse
 // where the game shows a faint partial arc (its constants agree with ours; the cause is open, divergence ult.stage.fd-card-add). The ring itself
 // is hidden unless $SM_ULT_FDRING=1 (divergence ult.stage.fd-light-sky-dots).
-static bool layer_add(const UltMatl1 *mt) { return tl_fd && ((mt->has_bool >> 11) & 1) && mt->bools[11] && !getenv("SM_ULT_NOLAYERADD"); }
-static u8 layer_add_op(void) { return getenv("SM_ULT_LAYERADD_ENC") ? RM_OP_ADD : RM_OP_ADD_LIN; }   // (research: the sum of the encoded colours)
-static bool alpha_zero(const UltMatl1 *mt) { return tl_fd && ((mt->has_bool >> 2) & 1) && mt->bools[2] && !getenv("SM_ULT_NOALPHAZERO"); }
+static bool layer_add(const UltMatl1 *mt) { return tl_fd && ((mt->has_bool >> 11) & 1) && mt->bools[11] && !SM_ENV_ONCE("SM_ULT_NOLAYERADD"); }
+static u8 layer_add_op(void) { return SM_ENV_ONCE("SM_ULT_LAYERADD_ENC") ? RM_OP_ADD : RM_OP_ADD_LIN; }   // (research: the sum of the encoded colours)
+static bool alpha_zero(const UltMatl1 *mt) { return tl_fd && ((mt->has_bool >> 2) & 1) && mt->bools[2] && !SM_ENV_ONCE("SM_ULT_NOALPHAZERO"); }
 // the cards' second layer weighs per vertex (the vertex program's attribute 8 w x3 = colorSet5's alpha x3), as the domes' (claim ult.shader.dome3-vweights)
-static bool card2_vweights(void) { return tl_fd && !getenv("SM_ULT_CARDMEANW"); }
+static bool card2_vweights(void) { return tl_fd && !SM_ENV_ONCE("SM_ULT_CARDMEANW"); }
 
 static bool dome3_blended(const UltMatl1 *mt)
 {
@@ -521,8 +522,21 @@ static bool dome3_blended(const UltMatl1 *mt)
 static bool fighter_vcol_alpha(const UltMatl1 *mt, const UltMeshObj *o)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_ULT_NOVCOLA") != NULL;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOVCOLA") != NULL;
     return !off && !tl_stage_import && mt && mt->has_blend && !(mt->blend[0] == 1 && mt->blend[2] == 0) && ult_mesh_find_attr(o, ULT_ATTR_COLOR, "colorSet1");
+}
+
+// A fighter's additive glow (PT1231b ULT-CORRIN, claim ult.shader.fighter-glow-vcol): a blended One / One material with no albedo, only an emission map (Texture5),
+// over a mesh with a colour set. The colour is the map x colorSet1 x2 (the vertex shader's doubling, as the stages' emission cards: claim ult.shader.emission-card),
+// unlit. Corrin's Yato (def_sword_003: a plain white 64 x 64 map over the blade's gems and teeth, colorSet1 pink (0.5, 0.38, 0.47) on the gems, orange (0.25, 0.09, 0)
+// on the teeth, black between) drew as a white glow round the whole blade where the game shows pink gems and orange teeth on the gold (sidebyside
+// sp_kamui_moves_fx 330; the playtest of 2026-12-31, corrin-fox note 1). SM_ULT_NOGLOWVCOL=1: as before
+static bool fighter_vcol_glow(const UltMatl1 *mt, const UltMeshObj *o)
+{
+    static int off = -1;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOGLOWVCOL") != NULL;
+    return !off && !tl_stage_import && mt && mt->has_blend && mt->blend[0] == 1 && mt->blend[2] == 1 && !mt->tex[0] && mt->tex[5] &&
+           ult_mesh_find_attr(o, ULT_ATTR_COLOR, "colorSet1");
 }
 
 // A fighter model whose sprite-sheet materials (CustomBoolean9 + CustomVector18) show one cell, as the stages' do: Steve's (fighter/pickel/...) and Terry's
@@ -532,7 +546,7 @@ static bool fighter_vcol_alpha(const UltMatl1 *mt, const UltMeshObj *o)
 static bool fighter_sprite(const char *dir)
 {
     if (tl_stage_import || !dir) return false;
-    const char *v = getenv("SM_ULT_SPRITE_FIGHTERS");
+    const char *v = SM_ENV_ONCE("SM_ULT_SPRITE_FIGHTERS");
     if (v && *v) return atoi(v) != 0 && strstr(dir, "fighter/") != NULL;
     return strstr(dir, "fighter/pickel/") != NULL || strstr(dir, "fighter/dolly/") != NULL;
 }
@@ -557,7 +571,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         d->flags |= RM_CULL_BACK;
         return;
     }
-    if (tl_stage_import && getenv("SM_ULT_PAINT") && mt->label && strstr(mt->label, getenv("SM_ULT_PAINT"))) {   // research: a material as flat magenta (where is it?)
+    if (tl_stage_import && SM_ENV_ONCE("SM_ULT_PAINT") && mt->label && strstr(mt->label, SM_ENV_ONCE("SM_ULT_PAINT"))) {   // research: a material as flat magenta (where is it?)
         RmStage *ps = stage_push(d);
         ps->k[0] = 255, ps->k[1] = 0, ps->k[2] = 255, ps->k[3] = 255;
         stage_set(ps, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_KC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
@@ -565,7 +579,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     }
     // Town and City's platform top (claim ult.stage.town-top): `pasted__sfx_INK_shader_UV` has only a cube and a white texture (the carpet's pattern is not in
     // the model files: the game paints it at run time), so it drew as the cube's pale lavender; a flat colour at the game's mean (measured) instead
-    if (tl_stage_import && mt->label && strstr(mt->label, "INK_shader") && !getenv("SM_ULT_NOTOP")) {
+    if (tl_stage_import && mt->label && strstr(mt->label, "INK_shader") && !SM_ENV_ONCE("SM_ULT_NOTOP")) {
         RmStage *ps = stage_push(d);
         ps->k[0] = 140, ps->k[1] = 96, ps->k[2] = 106, ps->k[3] = 255;
         stage_set(ps, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_KC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
@@ -573,9 +587,9 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     }
     // Town and City's river at night (claim ult.stage.town-river; sfx_river_midnight / river_morning: a mirror of the night cube with the ripple normal map): ours was
     // near black (the cube read dark); a flat colour at the game's mean over the river (measured) until the water shader's reflection is read
-    if (tl_stage_import && mt->label && strstr(mt->label, "river_") && (strstr(mt->label, "midnight") || strstr(mt->label, "morning")) && !getenv("SM_ULT_NORIVER")) {
+    if (tl_stage_import && mt->label && strstr(mt->label, "river_") && (strstr(mt->label, "midnight") || strstr(mt->label, "morning")) && !SM_ENV_ONCE("SM_ULT_NORIVER")) {
         static int rc[3] = { 52, 64, 92 };
-        if (getenv("SM_ULT_RIVER")) sscanf(getenv("SM_ULT_RIVER"), "%d,%d,%d", &rc[0], &rc[1], &rc[2]);
+        if (SM_ENV_ONCE("SM_ULT_RIVER")) sscanf(SM_ENV_ONCE("SM_ULT_RIVER"), "%d,%d,%d", &rc[0], &rc[1], &rc[2]);
         RmStage *ps = stage_push(d);
         ps->k[0] = (u8)rc[0], ps->k[1] = (u8)rc[1], ps->k[2] = (u8)rc[2], ps->k[3] = 255;
         stage_set(ps, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_KC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
@@ -590,8 +604,8 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     if (base >= 0) map[0].tex = texture(fs, dir, mt->tex[base], um);
     // a baked-lightmap stage material (Texture0 albedo, Texture9 the lightmap on the mesh's bake1 UVs; no normal / PRM maps): claim ult.stage.baked-light
     static int bnm = -1;   // $SM_ULT_BAKEDNM: lightmapped materials with normal / PRM maps take the baked path too (their bump is dropped)
-    if (bnm < 0) bnm = getenv("SM_ULT_BAKEDNM") ? atoi(getenv("SM_ULT_BAKEDNM")) : 0;
-    const bool baked = mt->tex[9] && base >= 0 && !(tl_stage_import && tl_rock_k > 0.0F && mt->label && !strcmp(mt->label, "ShaderfxShader100") && !getenv("SM_ULT_ROCKBAKED")) && !mt->tex[1] && (bnm || (tl_stage_import && tl_bake_nm) || (!mt->tex[4] && !mt->tex[6])) && !mt->tex[5] && !mt->tex[14] && !getenv("SM_ULT_NOBAKED");
+    if (bnm < 0) bnm = SM_ENV_ONCE("SM_ULT_BAKEDNM") ? atoi(SM_ENV_ONCE("SM_ULT_BAKEDNM")) : 0;
+    const bool baked = mt->tex[9] && base >= 0 && !(tl_stage_import && tl_rock_k > 0.0F && mt->label && !strcmp(mt->label, "ShaderfxShader100") && !SM_ENV_ONCE("SM_ULT_ROCKBAKED")) && !mt->tex[1] && (bnm || (tl_stage_import && tl_bake_nm) || (!mt->tex[4] && !mt->tex[6])) && !mt->tex[5] && !mt->tex[14] && !SM_ENV_ONCE("SM_ULT_NOBAKED");
     const bool leafbake = baked && mt->shader && strstr(mt->shader, "200c4080");
     if (mt->tex[1]) map[1].tex = texture(fs, dir, mt->tex[1], um);
     if (baked) map[1].tex = texture(fs, dir, mt->tex[9], um);
@@ -612,7 +626,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         // (Steve's own models too: the down smash's lava, anm_def_melt_001 (8, 4, 1, 32) / _002 (4, 5, 7, 20), drew its whole 32-cell sheet on every
         // face, the blocks' texels an eighth of the game's (sp_pickel_steve_moves_fx 845; the playtest of 2026-12-21, steve-fox 5). Other fighters'
         // models are left as they were until checked: $SM_ULT_SPRITE_FIGHTERS=1 applies it to every fighter model, =0 to none. Claim ult.pickel.melt-sprite)
-        if ((tl_stage_import || fighter_sprite(dir)) && !map[k].set && ((mt->has_bool >> 9) & 1) && mt->bools[9] && ((mt->has_vec >> 18) & 1) && !getenv("SM_ULT_NOSPRITE")) {
+        if ((tl_stage_import || fighter_sprite(dir)) && !map[k].set && ((mt->has_bool >> 9) & 1) && mt->bools[9] && ((mt->has_vec >> 18) & 1) && !SM_ENV_ONCE("SM_ULT_NOSPRITE")) {
             const f32 cols = mt->vec[18][0] >= 1.0F ? mt->vec[18][0] : 1.0F, rows = mt->vec[18][1] >= 1.0F ? mt->vec[18][1] : 1.0F;
             const s32 nc = (s32)cols, cell = (s32)mt->vec[18][2] - (tl_sprite1 && mt->vec[18][2] >= 1.0F ? 1 : 0);
             const f32 cx = (f32)(cell % (nc > 0 ? nc : 1)), cy = (f32)(cell / (nc > 0 ? nc : 1));
@@ -641,7 +655,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         }
     }
     const bool skyb = is_skyball(mt), sea = is_sea(mt), water3 = is_water3(mt), card2 = is_card2(mt) || sea, wnear = is_wnear(mt);
-    const bool hamon = tl_stage_import && mt->label && strstr(mt->label, "_hamon") && mt->tex[9] && base >= 0 && !getenv("SM_ULT_NOHAMON");
+    const bool hamon = tl_stage_import && mt->label && strstr(mt->label, "_hamon") && mt->tex[9] && base >= 0 && !SM_ENV_ONCE("SM_ULT_NOHAMON");
     if (water3) {   // maps: 0 Texture0 (CV6, uv set 0), 1 Texture1 (CV31, set 1), 2 Texture10 (CV32, set 2), 3 Texture9 the lightmap (bake1, set 3)
         d->tex[2] = texture(fs, dir, mt->tex[10], um);
         d->texgen[2] = RM_TG_UV2;
@@ -667,16 +681,16 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     if (((mt->has_vec >> 30) & 1) && mt->vec[30][0] > 0.0F) {
         const f32 *c = (mt->has_vec >> 11) & 1 ? mt->vec[11] : (const f32[4]){ 0.3F, 0.05F, 0.0F, 0.0F };
         static f32 k = -1.0F;   // $SM_ULT_SSS: a tuning scale on the strength (presentation only)
-        if (k < 0.0F) k = getenv("SM_ULT_SSS") ? (f32)atof(getenv("SM_ULT_SSS")) : 1.0F;
+        if (k < 0.0F) k = SM_ENV_ONCE("SM_ULT_SSS") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SSS")) : 1.0F;
         d->sss[0] = c[0], d->sss[1] = c[1], d->sss[2] = c[2], d->sss[3] = mt->vec[30][0] * k;
         // the game's structure of the skin (research/ultimate/graphics.md "The fighter shader"); $SM_ULT_SSSMODE=0 the old albedo mix
         static int mode = -1;
-        if (mode < 0) mode = getenv("SM_ULT_SSSMODE") ? atoi(getenv("SM_ULT_SSSMODE")) : 1;
+        if (mode < 0) mode = SM_ENV_ONCE("SM_ULT_SSSMODE") ? atoi(SM_ENV_ONCE("SM_ULT_SSSMODE")) : 1;
         d->sss2[0] = mt->vec[30][1], d->sss2[1] = (f32)mode;
     }
     // the fighter program's flags (claim ult.shader.fighter-flags; c9 words 19 / 18 / 17 of the dumped program, CustomBoolean 1 / 3 / 4): 1 = PRM.a is not
     // the specular (F0 from the constant 0.1699), 2 = no reflection cube, 4 = no direct specular. A boolean the material lacks is on (the skin and eye programs).
-    if (!tl_stage_import && !getenv("SM_ULT_NOFLAGS")) {
+    if (!tl_stage_import && !SM_ENV_ONCE("SM_ULT_NOFLAGS")) {
         const int off1 = ((mt->has_bool >> 1) & 1) && !mt->bools[1], off3 = ((mt->has_bool >> 3) & 1) && !mt->bools[3], off4 = ((mt->has_bool >> 4) & 1) && !mt->bools[4];
         d->sss2[2] = (f32)((off1 ? 1 : 0) | (off3 ? 2 : 0) | (off4 ? 4 : 0));
     }
@@ -685,24 +699,24 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         d->rim[0] = r[0], d->rim[1] = r[1], d->rim[2] = r[2], d->rim[3] = r[3] * 0.6F;
     }
     // Kalos's stained glass (claim ult.stage.kalos-models): two 8 x 8 grey sparkle layers and CustomVector8 5; the colour is the vertex's
-    const bool glass = tl_stage_import && !getenv("SM_ULT_NOGLASS") && mt->label && strstr(mt->label, "Glass") && ((mt->has_vec >> 8) & 1) && mt->vec[8][0] > 1.0F && mt->tex[4];
+    const bool glass = tl_stage_import && !SM_ENV_ONCE("SM_ULT_NOGLASS") && mt->label && strstr(mt->label, "Glass") && ((mt->has_vec >> 8) & 1) && mt->vec[8][0] > 1.0F && mt->tex[4];
     bool has_base = base >= 0 && !glass, has_emi = mt->tex[5] || mt->tex[14];
-    const bool krim = tl_stage_import && tl_kalos && mt->label && strstr(mt->label, "Magic_Light") && !getenv("SM_ULT_NOKRIM");
-    const bool kframe = tl_stage_import && tl_kalos && mt->label && !strcmp(mt->label, "sfx_29_Stage_FrameTEST_hosoi") && !getenv("SM_ULT_NOKFRAME");
-    const bool kwin = tl_stage_import && tl_kalos && has_base && has_emi && mt->label && strstr(mt->label, "window_glass") && !getenv("SM_ULT_NOKWIN");
+    const bool krim = tl_stage_import && tl_kalos && mt->label && strstr(mt->label, "Magic_Light") && !SM_ENV_ONCE("SM_ULT_NOKRIM");
+    const bool kframe = tl_stage_import && tl_kalos && mt->label && !strcmp(mt->label, "sfx_29_Stage_FrameTEST_hosoi") && !SM_ENV_ONCE("SM_ULT_NOKFRAME");
+    const bool kwin = tl_stage_import && tl_kalos && has_base && has_emi && mt->label && strstr(mt->label, "window_glass") && !SM_ENV_ONCE("SM_ULT_NOKWIN");
     // a fighter's material with no albedo map whose colour is its emission alone is drawn unlit: no light, highlight or reflection cube (claim
     // ult.shader.fighter-emission-only). Mr. Game & Watch is four such layers per mesh (grey, dark grey, black with a normal map and the cube,
     // an empty one): the game's frame is flat black with a grey rim, ours was lit to a shiny white-grey. Pac-Man's ghosts, Toon Link's blush,
     // Fox's visor, Corrin's sword glow and Inkling's empty-ink mark are the others.
-    if (!tl_stage_import && !has_base && has_emi && dir && strstr(dir, "fighter/") && !getenv("SM_ULT_EMILIT")) d->flags &= ~(u32)RM_PIXEL;
-    if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG")))   // debugging: a material's inputs
+    if (!tl_stage_import && !has_base && has_emi && dir && strstr(dir, "fighter/") && !SM_ENV_ONCE("SM_ULT_EMILIT")) d->flags &= ~(u32)RM_PIXEL;
+    if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG")))   // debugging: a material's inputs
         fprintf(stderr, "MAT %s %s nidx=%u nverts=%u shader=%s base=%d emi=%d/%d cv3=%d(%.2f %.2f %.2f) cv8=%d(%.2f %.2f %.2f %.2f) cv13=%d(%.2f %.2f %.2f) cv0=%d(%.2f)\n", o->name, mt->label, o->nidx, o->nverts, mt->shader, base, mt->tex[5] != 0, mt->tex[14] != 0,
                 (int)((mt->has_vec >> 3) & 1), mt->vec[3][0], mt->vec[3][1], mt->vec[3][2], (int)((mt->has_vec >> 8) & 1), mt->vec[8][0], mt->vec[8][1], mt->vec[8][2], mt->vec[8][3],
                 (int)((mt->has_vec >> 13) & 1), mt->vec[13][0], mt->vec[13][1], mt->vec[13][2], (int)(mt->has_vec & 1), mt->vec[0][0]);
-    if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG")))
+    if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG")))
         fprintf(stderr, "MATBLEND %s blend=%d src=%u op=%u dst=%u a2c=%u cull=%u\n", mt->label, (int)mt->has_blend, mt->blend[0], mt->blend[1], mt->blend[2], mt->blend[6], mt->cull),
         fprintf(stderr, "MATTEX %s tex0=%s tex1=%s tex5=%s tex14=%s\n", mt->label, mt->tex[0] ? mt->tex[0] : "-", mt->tex[1] ? mt->tex[1] : "-", mt->tex[5] ? mt->tex[5] : "-", mt->tex[14] ? mt->tex[14] : "-");
-    if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG"))) {
+    if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG"))) {
         for (u32 i = 0; i < o->nattr; i++) fprintf(stderr, "MATATTR %s usage %u type %u name %s\n", mt->label, o->attr[i].usage, o->attr[i].type, o->attr[i].name ? o->attr[i].name : "-");
         for (int i = 0; i < ULT_MAT_TEX; i++)
             if (mt->tex[i]) fprintf(stderr, "MATTEXN %s Texture%d %s smp wrap %u %u\n", mt->label, i, mt->tex[i], mt->smp[i].wrap_s, mt->smp[i].wrap_t);
@@ -756,7 +770,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         prev = (u8)(d->nstages - 1);
         // the constant gain: CV3 x CV8 x 2 (colorSet1's x2); $SM_ULT_DOMEK scales it (linear light, encoded as k^(1/2.2)); alpha x CV8.w
         static f32 dk = -1.0F;
-        if (dk < 0.0F) dk = getenv("SM_ULT_DOMEK") ? (f32)atof(getenv("SM_ULT_DOMEK")) : 1.0F;
+        if (dk < 0.0F) dk = SM_ENV_ONCE("SM_ULT_DOMEK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_DOMEK")) : 1.0F;
         f32 g[3] = { 1, 1, 1 };
         const u32 gv = is_cube3(mt) ? 13 : 3;   // (the cubes' gain is CustomVector13)
         if ((mt->has_vec >> gv) & 1) g[0] = mt->vec[gv][0], g[1] = mt->vec[gv][1], g[2] = mt->vec[gv][2];
@@ -782,7 +796,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         // of units from the domes): nothing is added. (Dropping the constant bluish add fitted before, ult.shader.dome-fogadd: dark-world
         // ticks 300 / 1000 / 2000, rows 60-460, 18.6 / 16.9 / 17.4 -> 16.5 / 13.3 / 15.1.)
     }
-    if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG"))) {   // debugging: the uv transforms (CustomVector6 / 31 / 32) and the booleans
+    if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG"))) {   // debugging: the uv transforms (CustomVector6 / 31 / 32) and the booleans
         fprintf(stderr, "MATUV %s %s", o->name, mt->label);
         for (int vi = 0; vi < ULT_MAT_VEC; vi++)
             if ((vi == 6 || vi == 18 || vi == 31 || vi == 32 || vi == 33) && ((mt->has_vec >> vi) & 1)) fprintf(stderr, " cv%d(%.4f %.4f %.4f %.4f)", vi, mt->vec[vi][0], mt->vec[vi][1], mt->vec[vi][2], mt->vec[vi][3]);
@@ -797,7 +811,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         d->nstages = 0;
         d->nrm_uv = 1;   // the water's Texture4 is read at Texture1's (scrolling) coordinates
         static f32 wk = -1.0F;   // $SM_ULT_WATERK: the scene's gain (the vertex shader's 0.52 x the post's 2 = 1.04, less the far sea's fog: a fit)
-        if (wk < 0.0F) wk = getenv("SM_ULT_WATERK") ? (f32)atof(getenv("SM_ULT_WATERK")) : 0.95F;
+        if (wk < 0.0F) wk = SM_ENV_ONCE("SM_ULT_WATERK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WATERK")) : 0.95F;
         d->pbr[0] = mt->tex[4] && ((mt->has_float >> 4) & 1) ? mt->floats[4] : 0.0F;   // CustomFloat 4: the flow distortion of Texture0's lookup (water04: 0.15)
         d->pbr[1] = 1.0F;                                                               // the mask's gain (the draw log: 1)
         d->pbr[2] = wk * ((mt->has_vec >> 8) & 1 ? mt->vec[8][0] : 1.0F);               // the scene's gain x CustomVector8 (the vertex shader's multiplier)
@@ -818,7 +832,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         const u8 cw = (u8)(d->nstages - 1);
         s = stage_push(d);
         s->map = sea ? 1 : 3;
-        if (!sea && layer_add(mt) && getenv("SM_ULT_CARDADD")) stage_set(s, RM_IN_ZERO, RM_IN_TEXC, (u8)(RM_IN_STAGEA + cw), (u8)(RM_IN_STAGEC + c0), RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE), s->cclamp = 0, s->cop = layer_add_op();
+        if (!sea && layer_add(mt) && SM_ENV_ONCE("SM_ULT_CARDADD")) stage_set(s, RM_IN_ZERO, RM_IN_TEXC, (u8)(RM_IN_STAGEA + cw), (u8)(RM_IN_STAGEC + c0), RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE), s->cclamp = 0, s->cop = layer_add_op();
         else stage_set(s, (u8)(RM_IN_STAGEC + c0), RM_IN_TEXC, (u8)(RM_IN_STAGEA + cw), RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
         const u8 c1 = (u8)(d->nstages - 1);
         s = stage_push(d);   // the alpha: Texture5's alpha x the vertex's colorSet1 alpha x2 (stored x1: the stage doubles it)
@@ -829,13 +843,13 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + c1), RM_IN_RAS0C, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + ca));
         const u8 c2 = (u8)(d->nstages - 1);
         static f32 ck = -1.0F;   // $SM_ULT_CARDK: a scale on the card's gain (CustomVector3 x CustomVector8; linear light)
-        if (ck < 0.0F) ck = getenv("SM_ULT_CARDK") ? (f32)atof(getenv("SM_ULT_CARDK")) : 1.0F;
+        if (ck < 0.0F) ck = SM_ENV_ONCE("SM_ULT_CARDK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_CARDK")) : 1.0F;
         f32 g[3] = { 1, 1, 1 };
         f32 ckl = ck;
         {   // the hot cards (CustomVector3 x 8 above 4: Final Destination's fire, x15): the game's frames show amber where the full gain gives yellow-white;
             // a fitted 0.3 (claim ult.stage.fire-card-gain; sweep 0.1 / 0.2 / 0.3 / 0.4 / 1: sky 24.4 / 25.0 / 24.4 / 24.1 / 26.5 at tick 300)
             static f32 hk = -1.0F;
-            if (hk < 0.0F) hk = getenv("SM_ULT_FIREK") ? (f32)atof(getenv("SM_ULT_FIREK")) : 0.3F;
+            if (hk < 0.0F) hk = SM_ENV_ONCE("SM_ULT_FIREK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_FIREK")) : 0.3F;
             const f32 e0 = (mt->has_vec >> 3) & 1 ? mt->vec[3][0] : 1.0F, f0 = (mt->has_vec >> 8) & 1 ? mt->vec[8][0] : 1.0F;
             if (tl_fd && e0 * f0 > 4.0F) ckl *= hk;
         }
@@ -867,8 +881,8 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         // the sky colour: the vertex shader's fog add is not read; a gradient from a top colour to a horizon colour by the vertex's elevation (its alpha), fitted to the
         // game's frame ($SM_ULT_SKYTOP / $SM_ULT_SKYHOR "r,g,b" 0-255); Texture10 is a flat white under the CustomVector19 tint
         static int top[3] = { 60, 146, 252 }, hor[3] = { 210, 230, 255 };
-        if (getenv("SM_ULT_SKYTOP")) sscanf(getenv("SM_ULT_SKYTOP"), "%d,%d,%d", &top[0], &top[1], &top[2]);
-        if (getenv("SM_ULT_SKYHOR")) sscanf(getenv("SM_ULT_SKYHOR"), "%d,%d,%d", &hor[0], &hor[1], &hor[2]);
+        if (SM_ENV_ONCE("SM_ULT_SKYTOP")) sscanf(SM_ENV_ONCE("SM_ULT_SKYTOP"), "%d,%d,%d", &top[0], &top[1], &top[2]);
+        if (SM_ENV_ONCE("SM_ULT_SKYHOR")) sscanf(SM_ENV_ONCE("SM_ULT_SKYHOR"), "%d,%d,%d", &hor[0], &hor[1], &hor[2]);
         s = stage_push(d);
         s->map = -1;
         s->k[0] = (u8)top[0], s->k[1] = (u8)top[1], s->k[2] = (u8)top[2], s->k[3] = 255;
@@ -909,7 +923,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + h0), RM_IN_TEXC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + h0));
         const u8 h1 = (u8)(d->nstages - 1);
         static f32 hk = -1.0F;   // $SM_ULT_HAMONK: the foam's gain (linear; the lightmap's 8 x the scene's)
-        if (hk < 0.0F) hk = getenv("SM_ULT_HAMONK") ? (f32)atof(getenv("SM_ULT_HAMONK")) : 2.0F;
+        if (hk < 0.0F) hk = SM_ENV_ONCE("SM_ULT_HAMONK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_HAMONK")) : 2.0F;
         const f32 g = powf(hk, 1.0F / 2.2F), dv = g > 2.0F ? 4.0F : g > 1.0F ? 2.0F : 1.0F;
         s = stage_push(d);
         s->k[0] = s->k[1] = s->k[2] = k8(g / dv), s->k[3] = 255;
@@ -925,12 +939,12 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         d->flags &= ~(u32)RM_PIXEL;
         d->tex[0] = texture(fs, dir, mt->tex[4], um);
         static int pool_new = -1;   // $SM_ULT_POOLOLD=1: the palette program below instead of the reflection (mesh_gl.c pool_frag)
-        if (pool_new < 0) pool_new = getenv("SM_ULT_POOLOLD") ? 0 : 1;
+        if (pool_new < 0) pool_new = SM_ENV_ONCE("SM_ULT_POOLOLD") ? 0 : 1;
         if (pool_new) {
             static f32 ps = -1.0F, pg = 0.0F, pf = 0.0F, pb = 0.0F, pa = 0.0F;
             if (ps < 0.0F) {
                 ps = 0.5F;
-                pg = getenv("SM_ULT_POOLG") ? (f32)atof(getenv("SM_ULT_POOLG")) : 2.4F;
+                pg = SM_ENV_ONCE("SM_ULT_POOLG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_POOLG")) : 2.4F;
                 pf = 0.1F;
                 pb = 0.1F;
                 pa = 0.0F;
@@ -944,7 +958,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             d->sss[0] = 0.64F, d->sss[1] = 0.76F, d->sss[2] = 0.94F, d->sss[3] = pb;   // the reflection's tint (linear)
             d->sss2[0] = 0.1F;   // the reflection's roughness (the game's PRM 0.04: a mirror; 0.1 fits the ripples' contrast)
             d->rim[0] = 0.27F, d->rim[1] = 0.33F, d->rim[2] = 0.38F;   // the base under the reflection (linear; pool_frag)
-            d->rim[3] = strstr(mt->shader, "825d") ? (getenv("SM_ULT_SPILLA") ? (f32)atof(getenv("SM_ULT_SPILLA")) : 0.5F) : 1.0F;
+            d->rim[3] = strstr(mt->shader, "825d") ? (SM_ENV_ONCE("SM_ULT_SPILLA") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SPILLA")) : 0.5F) : 1.0F;
             (void)pa;
             prev = 0;
         } else {
@@ -958,7 +972,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + r0), RM_IN_ONE, RM_IN_HALF, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
         const u8 r1 = (u8)(d->nstages - 1);
         static f32 wnk = -1.0F;   // $SM_ULT_WNEARK: the pool's brightness (0.88 = the fit)
-        if (wnk < 0.0F) wnk = getenv("SM_ULT_WNEARK") ? (f32)atof(getenv("SM_ULT_WNEARK")) : 0.88F;
+        if (wnk < 0.0F) wnk = SM_ENV_ONCE("SM_ULT_WNEARK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WNEARK")) : 0.88F;
         s = stage_push(d);   // t x the palette's span
         s->k[0] = k8(0.64F * wnk), s->k[1] = k8(0.76F * wnk), s->k[2] = k8(0.94F * wnk), s->k[3] = 255;
         stage_set(s, RM_IN_ZERO, RM_IN_KC, (u8)(RM_IN_STAGEC + r1), RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ONE);
@@ -987,7 +1001,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + prev), RM_IN_TEXC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + prev));
             if (leafbake) {   // claim ult.stage.greens-leaf-lightmap: albedo x lightmap x 4, then a fitted gain (the game's x 8 x c10): no sun term (the dumped fragment shader has no normal)
                 static f32 lk = -1.0F;
-                if (lk < 0.0F) lk = getenv("SM_ULT_LEAFK") ? (f32)atof(getenv("SM_ULT_LEAFK")) : 0.9F;
+                if (lk < 0.0F) lk = SM_ENV_ONCE("SM_ULT_LEAFK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_LEAFK")) : 0.9F;
                 s->cscale = RM_SCALE_4;
                 prev = (u8)(d->nstages - 1);
                 s = stage_push(d);
@@ -999,7 +1013,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             d->flags |= RM_BAKED;
             // the dumped vertex shader multiplies the whole sum by colorSet1 x2 (claim ult.shader.baked-vcol): the shader reads v_vcol (RM_CHAN_LIT_VTX)
             static int bvc = -1;
-            if (bvc < 0) bvc = getenv("SM_ULT_BAKEVC") ? atoi(getenv("SM_ULT_BAKEVC")) : 1;
+            if (bvc < 0) bvc = SM_ENV_ONCE("SM_ULT_BAKEVC") ? atoi(SM_ENV_ONCE("SM_ULT_BAKEVC")) : 1;
             if (bvc) d->chan = RM_CHAN_LIT_VTX;
             } else d->chan = RM_CHAN_VTX, d->flags &= ~(u32)RM_PIXEL;
         }
@@ -1017,7 +1031,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
                 static f32 ft[3] = { -1.0F, 0.0F, 0.0F };
                 if (ft[0] < 0.0F) {
                     ft[0] = 0.85F, ft[1] = 0.95F, ft[2] = 1.13F;
-                    if (getenv("SM_ULT_KFRAME")) sscanf(getenv("SM_ULT_KFRAME"), "%f,%f,%f", &ft[0], &ft[1], &ft[2]);
+                    if (SM_ENV_ONCE("SM_ULT_KFRAME")) sscanf(SM_ENV_ONCE("SM_ULT_KFRAME"), "%f,%f,%f", &ft[0], &ft[1], &ft[2]);
                 }
                 s = stage_push(d);
                 for (int i = 0; i < 3; i++) s->k[i] = k8(c[i] * ft[i] * 0.5F);
@@ -1035,9 +1049,9 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         }
         // lit; the sky dome's shader (bg_Sky_*) is unlit: its texture straight, scaled up ($SM_ULT_SKY: 0 lit as before, 1/2/4 the scale)
         static int sky = -1;
-        if (sky < 0) sky = getenv("SM_ULT_SKY") ? atoi(getenv("SM_ULT_SKY")) : 1;
+        if (sky < 0) sky = SM_ENV_ONCE("SM_ULT_SKY") ? atoi(SM_ENV_ONCE("SM_ULT_SKY")) : 1;
         static int sky_flag = -1;
-        if (sky_flag < 0) sky_flag = getenv("SM_ULT_SKYFLAG") ? atoi(getenv("SM_ULT_SKYFLAG")) : 1;
+        if (sky_flag < 0) sky_flag = SM_ENV_ONCE("SM_ULT_SKYFLAG") ? atoi(SM_ENV_ONCE("SM_ULT_SKYFLAG")) : 1;
         // Kalos's stained glass (claim ult.stage.kalos-models): the colour is the vertex's (the textures are 8 x 8 grey sparkle), x CustomVector8 (5); unlit
         if (glass) d->chan = RM_CHAN_VTX, d->flags &= ~(u32)RM_PIXEL;
         // Kalos's ring rim (sfx_32_Magic_Light: a grey noise map on a band r 64 .. 68.6 round the glass, blue in colorSet1 0 .. 0.4 toward its
@@ -1050,9 +1064,9 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             if (strstr(mt->label, "bg_Sky")) d->flags |= RM_SKYGLOW;
             s = stage_push(d);
             static f32 sb = -1.0F;   // the share of the sky's brightness the bloom may see (alpha 0.125 = all of it; postfx.c)
-            if (sb < 0.0F) sb = getenv("SM_ULT_SKYBLOOM") ? (f32)atof(getenv("SM_ULT_SKYBLOOM")) : 1.0F;   // (all of it since the game's glare: claim ult.post.sky-no-bloom)
+            if (sb < 0.0F) sb = SM_ENV_ONCE("SM_ULT_SKYBLOOM") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SKYBLOOM")) : 1.0F;   // (all of it since the game's glare: claim ult.post.sky-no-bloom)
             static f32 bt[3] = { 0.93F, 0.95F, 1.0F };   // Battlefield's dome: 15 / 10 % less red / green than the texture x gain (claim ult.stage.bf-dome-tint; encoded, a fit: the dome's own fog is not read)
-            if (getenv("SM_ULT_BFDOMET")) sscanf(getenv("SM_ULT_BFDOMET"), "%f,%f,%f", &bt[0], &bt[1], &bt[2]);
+            if (SM_ENV_ONCE("SM_ULT_BFDOMET")) sscanf(SM_ENV_ONCE("SM_ULT_BFDOMET"), "%f,%f,%f", &bt[0], &bt[1], &bt[2]);
             const bool bft = tl_stage_import && tl_ufog;
             s->k[0] = k8(sg * 0.5F * (bft ? bt[0] : 1.0F)), s->k[1] = k8(sg * 0.5F * (bft ? bt[1] : 1.0F)), s->k[2] = k8(sg * 0.5F * (bft ? bt[2] : 1.0F)), s->k[3] = sky_flag ? k8(sb * 0.125F) : 255;
             // alpha 0 marks the sky for the bloom's bright pass (postfx.c: the sky is shown at the game's brightness but doesn't glow onto the
@@ -1062,7 +1076,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             s->cscale = RM_SCALE_2;
             prev = (u8)(d->nstages - 1);
         } else if (fighter_vcol_alpha(mt, o)) {   // lit, alpha x the vertex's (colorSet1.a x2; rgb stored white)
-        if (getenv("SM_ULT_VCOLALOG")) fprintf(stderr, "VCOLA %s %s %s\n", dir, o->name, mt->label ? mt->label : "?");   // debugging: which meshes take it
+        if (SM_ENV_ONCE("SM_ULT_VCOLALOG")) fprintf(stderr, "VCOLA %s %s %s\n", dir, o->name, mt->label ? mt->label : "?");   // debugging: which meshes take it
         d->chan = RM_CHAN_LIT_VTX;
         s = stage_push(d);
         stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + prev), RM_IN_RAS0C, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + prev), RM_IN_RAS0A, RM_IN_ZERO);
@@ -1075,7 +1089,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         prev = (u8)(d->nstages - 1);
         if (krim && (s = stage_push(d))) {   // the rim's grey sparkle under its blue: + the map x a constant level ($SM_ULT_KRIMK)
             static f32 rk = -1.0F;
-            if (rk < 0.0F) rk = getenv("SM_ULT_KRIMK") ? (f32)atof(getenv("SM_ULT_KRIMK")) : 0.5F;
+            if (rk < 0.0F) rk = SM_ENV_ONCE("SM_ULT_KRIMK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_KRIMK")) : 0.5F;
             s->k[0] = k8(rk * 0.85F), s->k[1] = k8(rk * 0.92F), s->k[2] = k8(rk), s->k[3] = 255;
             stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + alb), RM_IN_KC, (u8)(RM_IN_STAGEC + prev), RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + prev));
             prev = (u8)(d->nstages - 1);
@@ -1089,27 +1103,27 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         {   // the stage scene's scale over the emission materials ($SM_ULT_EMIG, linear; claim ult.stage.emission-scale; a stage's own fit when it has one)
             // a fighter's emission layer is added at the scene buffer's own scale c11[90] = 1 (Fox on Final Destination and Battlefield: the draw log of fragment
             // program f718e96a, 69822323; claim ult.shader.fighter-emission), not the stages' 2.1
-            const bool fighter_emi = !tl_stage_import && dir && strstr(dir, "fighter/") && !getenv("SM_ULT_NOFEMI");
-            const f32 eg = fighter_emi ? 1.0F : kwin ? kalos_win(mt->label)[1] : tl_emi_scale > 0.0F && !getenv("SM_ULT_EMIG") ? tl_emi_scale : ult_stage_scale();
+            const bool fighter_emi = !tl_stage_import && dir && strstr(dir, "fighter/") && !SM_ENV_ONCE("SM_ULT_NOFEMI");
+            const f32 eg = fighter_emi ? 1.0F : kwin ? kalos_win(mt->label)[1] : tl_emi_scale > 0.0F && !SM_ENV_ONCE("SM_ULT_EMIG") ? tl_emi_scale : ult_stage_scale();
             f32 k = powf(eg, 1.0F / 2.2F);
-            if (tl_stage_import && mt->label && strstr(mt->label, "A_Punch_All")) k *= getenv("SM_ULT_PUNCHK") ? (f32)atof(getenv("SM_ULT_PUNCHK")) : tl_punch_k > 0.0F ? tl_punch_k : 1.0F;
-            if (tl_stage_import && tl_norfair && mt->label && !strcmp(mt->label, "ShaderfxShader82") && !getenv("SM_ULT_NOWFALL")) {   // the lava columns: orange, not the texture's yellow
+            if (tl_stage_import && mt->label && strstr(mt->label, "A_Punch_All")) k *= SM_ENV_ONCE("SM_ULT_PUNCHK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_PUNCHK")) : tl_punch_k > 0.0F ? tl_punch_k : 1.0F;
+            if (tl_stage_import && tl_norfair && mt->label && !strcmp(mt->label, "ShaderfxShader82") && !SM_ENV_ONCE("SM_ULT_NOWFALL")) {   // the lava columns: orange, not the texture's yellow
                 static f32 wk[4] = { -1.0F };
                 if (wk[0] < 0.0F) {
                     wk[0] = 0.12F, wk[1] = 1.24F, wk[2] = 0.91F, wk[3] = 1.07F;
-                    if (getenv("SM_ULT_WFALL")) sscanf(getenv("SM_ULT_WFALL"), "%f,%f,%f,%f", &wk[0], &wk[1], &wk[2], &wk[3]);
+                    if (SM_ENV_ONCE("SM_ULT_WFALL")) sscanf(SM_ENV_ONCE("SM_ULT_WFALL"), "%f,%f,%f,%f", &wk[0], &wk[1], &wk[2], &wk[3]);
                 }
                 k = powf(wk[0], 1.0F / 2.2F);
                 for (int i = 0; i < 3; i++) ek[i] *= wk[1 + i];
             }
-            if (tl_stage_import && tl_ufog && !getenv("SM_ULT_NOCRYSTAL") && !strncmp(o->name, "crystal_emi", 11)) {   // Battlefield's crystals: darker and bluer than the emission scale gives (claim ult.stage.bf-crystal; a fit, linear per channel)
+            if (tl_stage_import && tl_ufog && !SM_ENV_ONCE("SM_ULT_NOCRYSTAL") && !strncmp(o->name, "crystal_emi", 11)) {   // Battlefield's crystals: darker and bluer than the emission scale gives (claim ult.stage.bf-crystal; a fit, linear per channel)
                 static f32 ck[3] = { 0.55F, 0.70F, 0.80F };
-                if (getenv("SM_ULT_CRYSTALK")) sscanf(getenv("SM_ULT_CRYSTALK"), "%f,%f,%f", &ck[0], &ck[1], &ck[2]);
+                if (SM_ENV_ONCE("SM_ULT_CRYSTALK")) sscanf(SM_ENV_ONCE("SM_ULT_CRYSTALK"), "%f,%f,%f", &ck[0], &ck[1], &ck[2]);
                 for (int i = 0; i < 3; i++) ek[i] *= powf(ck[i], 1.0F / 2.2F);
             }
-            if (tl_stage_import && tl_ps2 && mt->label && !strcmp(mt->label, "sfx_light_S01Box") && !getenv("SM_ULT_NOPS2L")) {   // the flood lights' faces (Light01_D1M)
+            if (tl_stage_import && tl_ps2 && mt->label && !strcmp(mt->label, "sfx_light_S01Box") && !SM_ENV_ONCE("SM_ULT_NOPS2L")) {   // the flood lights' faces (Light01_D1M)
                 static f32 lk = -1.0F;
-                if (lk < 0.0F) lk = getenv("SM_ULT_PS2LK") ? (f32)atof(getenv("SM_ULT_PS2LK")) : 4.0F;
+                if (lk < 0.0F) lk = SM_ENV_ONCE("SM_ULT_PS2LK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_PS2LK")) : 4.0F;
                 k *= powf(lk, 1.0F / 2.2F);
             }
             for (int i = 0; i < 3; i++) ek[i] *= k;
@@ -1121,7 +1135,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         // with one doubled stage green and blue both stopped at 2 and the lines came out cyan and a third as bright (claim
         // ult.stage.emission-const-range). $SM_ULT_EMIRANGE=0: the single doubled stage.
         static int erange = -1;
-        if (erange < 0) erange = getenv("SM_ULT_EMIRANGE") ? atoi(getenv("SM_ULT_EMIRANGE")) : 1;
+        if (erange < 0) erange = SM_ENV_ONCE("SM_ULT_EMIRANGE") ? atoi(SM_ENV_ONCE("SM_ULT_EMIRANGE")) : 1;
         u8 sc = mx > 1.0F ? RM_SCALE_2 : RM_SCALE_1;
         f32 div = mx > 1.0F ? 2.0F : 1.0F;
         u8 sc2 = RM_SCALE_1;
@@ -1159,17 +1173,17 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         prev = (u8)(d->nstages - 1);
         // a stage's effect card (emission only): tinted and faded by its vertex colour (the fire's orange, the cards' soft edges)
         static int vc = -1;
-        if (vc < 0) vc = getenv("SM_ULT_VCOL") ? atoi(getenv("SM_ULT_VCOL")) : 1;
-        if (vc && tl_stage_import && !has_base && (s = stage_push(d))) {
+        if (vc < 0) vc = SM_ENV_ONCE("SM_ULT_VCOL") ? atoi(SM_ENV_ONCE("SM_ULT_VCOL")) : 1;
+        if (vc && ((tl_stage_import && !has_base) || fighter_vcol_glow(mt, o)) && (s = stage_push(d))) {
             d->chan = RM_CHAN_VTX;
             d->flags &= ~(u32)RM_PIXEL;   // the staged path, unlit: the pixel path's RAS0 is the lit diffuse
             stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + prev), RM_IN_RAS0C, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + prev), RM_IN_RAS0A, RM_IN_ZERO);
             static f32 hot = -1.0F;   // $SM_ULT_HOTK: the vertex stage's scale on cards whose CustomVector8 gain is above 4 (the fire's 15); tuning
-            if (hot < 0.0F) hot = getenv("SM_ULT_HOTK") ? (f32)atof(getenv("SM_ULT_HOTK")) : 2.0F;
+            if (hot < 0.0F) hot = SM_ENV_ONCE("SM_ULT_HOTK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_HOTK")) : 2.0F;
             if (hot > 1.5F && (mt->has_vec >> 8 & 1) && mt->vec[8][0] > 4.0F) s->cscale = hot > 3.0F ? RM_SCALE_4 : RM_SCALE_2;
             // the vertex shader doubles colorSet1's alpha as well as its colour (claim ult.shader.emission-card): alpha x 2
             static int vca = -1;
-            if (vca < 0) vca = getenv("SM_ULT_VCA") ? atoi(getenv("SM_ULT_VCA")) : 0;
+            if (vca < 0) vca = SM_ENV_ONCE("SM_ULT_VCA") ? atoi(SM_ENV_ONCE("SM_ULT_VCA")) : 0;
             if (vca == 1 || (vca == 2 && mt->has_blend && mt->blend[0] == 1 && mt->blend[2] == 1)) s->ascale = RM_SCALE_2;
             prev = (u8)(d->nstages - 1);
         }
@@ -1183,7 +1197,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     }
     // minimum alpha
     // Pokemon Stadium 2's lit metal (the phong / NORMEXP custom shaders): CustomVector8 is not a colour gain there (20 on the framework; claim ult.stage.ps2-models)
-    const bool phong = tl_stage_import && mt->label && (strstr(mt->label, "NORMEXP") || strstr(mt->label, "_ADD_")) && !getenv("SM_ULT_NOPHONG");
+    const bool phong = tl_stage_import && mt->label && (strstr(mt->label, "NORMEXP") || strstr(mt->label, "_ADD_")) && !SM_ENV_ONCE("SM_ULT_NOPHONG");
     // (a stage's material keeps the stage even at CV8 = 1: its set's clip may animate CV8, ult_stage_anim_apply)
     bool v8 = !dome3 && !water3 && !card2 && !wnear && !skyb && !hamon && !phong && ((mt->has_vec >> 8) & 1) &&
               (tl_stage_import || mt->vec[8][0] != 1.0F || mt->vec[8][1] != 1.0F || mt->vec[8][2] != 1.0F || mt->vec[8][3] != 1.0F);
@@ -1193,11 +1207,11 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
         if (s) {
             f32 cg[4];   // the stages scale encoded colour: a linear gain k above 1 is k^(1/2.2) there (HDR: x15 stays x15 in linear light)
             for (int i = 0; i < 4; i++) cg[i] = v8 ? mt->vec[8][i] : 1.0F;
-            if (mt->label && strstr(mt->label, "Glass") && tl_stage_import && !getenv("SM_ULT_NOGLASS")) {   // Kalos's glass: the game adds the room's cube and a glow ($SM_ULT_GLASSK scales the gain)
+            if (mt->label && strstr(mt->label, "Glass") && tl_stage_import && !SM_ENV_ONCE("SM_ULT_NOGLASS")) {   // Kalos's glass: the game adds the room's cube and a glow ($SM_ULT_GLASSK scales the gain)
                 // (0.25 under the cube's reflection below, which carries the panes' light: fitted with it on the game's frame of stage_look_kalos 300;
                 // 0.6 without it; Kalos 2.0 with its panes' linear colour set and the reflection at 0.15: the panes' mean colour (126, 155, 198) ->
                 // (96, 131, 202) against the game's (92, 138, 196))
-                const f32 gk = getenv("SM_ULT_GLASSK") ? (f32)atof(getenv("SM_ULT_GLASSK")) : getenv("SM_ULT_NOGLASSREFL") ? 0.6F : tl_kalos ? 2.0F : 0.25F;
+                const f32 gk = SM_ENV_ONCE("SM_ULT_GLASSK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_GLASSK")) : SM_ENV_ONCE("SM_ULT_NOGLASSREFL") ? 0.6F : tl_kalos ? 2.0F : 0.25F;
                 for (int i = 0; i < 3; i++) cg[i] *= gk;
             }
             for (int i = 0; i < 3; i++) cg[i] = cg[i] > 1.0F ? powf(cg[i], 1.0F / 2.2F) : cg[i];
@@ -1231,7 +1245,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
             // An additive layer's alpha is a factor on its light: applied in linear light (RM_OP_ADD_LIN: the encoded colour x alpha^(1 / 2.2)).
             // On the encoded colour a card of alpha 0.12 and gain 20 (the light -> dark lightning: CustomVector3 4 x CustomVector8 5.1, alpha
             // keyed to 0.118) could add at most 0.12 and did not show; the game's adds 2.4 x its texture (claim ult.shader.additive-premul).
-            if (!getenv("SM_ULT_NOPREMULLIN") && (card2 || getenv("SM_ULT_PREMULLIN_DOME"))) s->cop = RM_OP_ADD_LIN;
+            if (!SM_ENV_ONCE("SM_ULT_NOPREMULLIN") && (card2 || SM_ENV_ONCE("SM_ULT_PREMULLIN_DOME"))) s->cop = RM_OP_ADD_LIN;
         }
     }
     // blending, alpha test, culling, pass
@@ -1246,7 +1260,7 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     // ripples (claim ult.stage.fountain-reflection; the game's Fresnel and ripple distortion of the reflection are not modelled)
     if (tl_stage_import && mt->tex[10] && !mt->tex[10][0] && (s = stage_push(d))) {
         static f32 ra = -1.0F;   // $SM_ULT_REFLA: the sheen's opacity
-        if (ra < 0.0F) ra = getenv("SM_ULT_REFLA") ? (f32)atof(getenv("SM_ULT_REFLA")) : 0.45F;
+        if (ra < 0.0F) ra = SM_ENV_ONCE("SM_ULT_REFLA") ? (f32)atof(SM_ENV_ONCE("SM_ULT_REFLA")) : 0.45F;
         s->k[0] = k8(0.75F), s->k[1] = k8(0.85F), s->k[2] = k8(1.0F), s->k[3] = k8(ra);
         stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + prev), RM_IN_KC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_KA);
         prev = (u8)(d->nstages - 1);
@@ -1259,10 +1273,10 @@ static void material_draw(UltFs *fs, const char *dir, const UltMatl1 *mt, const 
     // the Able Sisters' among them): the game shows the house's own window there, so a card adds its light rather than covering the window (the
     // dark ones drew as brown panes, one as a grey triangle by the shop's door; claim ult.stage.sv-window-add)
     // (x a fitted share, $SM_ULT_SVADDK: added whole the lit windows burned white over their frames)
-    if (tl_decal_import && mt->label && !strcmp(mt->label, "sfx_17_window_light") && !getenv("SM_ULT_NOSVADD")) {
+    if (tl_decal_import && mt->label && !strcmp(mt->label, "sfx_17_window_light") && !SM_ENV_ONCE("SM_ULT_NOSVADD")) {
         d->flags |= RM_BLEND, d->blend_src = RM_BF_ONE, d->blend_dst = RM_BF_ONE;
         static f32 ak = -1.0F;
-        if (ak < 0.0F) ak = getenv("SM_ULT_SVADDK") ? (f32)atof(getenv("SM_ULT_SVADDK")) : 0.35F;   // (MAE: 0.25 best, 0.35 keeps the lit panes nearer the game's yellow)
+        if (ak < 0.0F) ak = SM_ENV_ONCE("SM_ULT_SVADDK") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SVADDK")) : 0.35F;   // (MAE: 0.25 best, 0.35 keeps the lit panes nearer the game's yellow)
         if ((s = stage_push(d))) {
             s->k[0] = s->k[1] = s->k[2] = k8(ak), s->k[3] = 255;
             stage_set(s, RM_IN_ZERO, (u8)(RM_IN_STAGEC + prev), RM_IN_KC, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, RM_IN_ZERO, (u8)(RM_IN_STAGEA + prev));
@@ -1399,7 +1413,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         if (v || oo) *(v && (!oo || v < oo) ? v : oo) = 0;
         else if (strlen(mm->vis) > 5 && !strcmp(mm->vis + strlen(mm->vis) - 5, "Shape")) mm->vis[strlen(mm->vis) - 5] = 0;
         mm->draw = draw ? draw[oi] : 1;
-        if (tl_stage_import && getenv("SM_ULT_HIDE") && strstr(o->name, getenv("SM_ULT_HIDE"))) mm->draw = 0;   // debugging: hide a stage mesh by name
+        if (tl_stage_import && SM_ENV_ONCE("SM_ULT_HIDE") && strstr(o->name, SM_ENV_ONCE("SM_ULT_HIDE"))) mm->draw = 0;   // debugging: hide a stage mesh by name
         mm->sub = o->sub;
         mm->part = -1;
         mm->emi_stage = -1;
@@ -1420,20 +1434,20 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
             mt = &mclip;
         }
         if (!mt) m->st.no_mat++;
-        if (!mt && tl_stage_import && getenv("SM_ULT_MATLOG")) fprintf(stderr, "NOMAT %s mat=%s\n", o->name, en ? en->mat : "(no entry)");
+        if (!mt && tl_stage_import && SM_ENV_ONCE("SM_ULT_MATLOG")) fprintf(stderr, "NOMAT %s mat=%s\n", o->name, en ? en->mat : "(no entry)");
         if (mt && tl_stage_import && tl_ink_hide && mt->label && strstr(mt->label, "INK_shader")) mm->draw = 0;
         // Final Destination's light-world shooting-star ring (starsingShape, Shader_f_ring01) is left out for now: ours draws its bands as rows of
         // round dots, white and large over the light domes, where the game shows a faint partial arc (divergence ult.stage.fd-light-sky-dots).
         // $SM_ULT_FDRING=1 draws it again.
-        if (mt && tl_stage_import && tl_fd && mt->label && !strcmp(mt->label, "Shader_f_ring01") && !getenv("SM_ULT_FDRING")) mm->draw = 0;
+        if (mt && tl_stage_import && tl_fd && mt->label && !strcmp(mt->label, "Shader_f_ring01") && !SM_ENV_ONCE("SM_ULT_FDRING")) mm->draw = 0;
         // A stage mesh of material "castshadow" only casts the stage's shadow (Final Destination's shadow_end_ring_set: castshadow_end_ringShape, a
         // 15-vertex outline of the platform's underside with an emissive white map): the game never shows it in the picture. Drawn, its edge showed as a
         // white streak along the platform's lower rim wherever the rim's seams let it through (claim ult.stage.castshadow-hidden; sp_cloud_moves_fx,
         // sp_fox_moves_fx, pt_kirby_dair 400). $SM_ULT_CASTSHADOWDRAW=1 draws it again.
-        if (mt && tl_stage_import && mt->label && !strcmp(mt->label, "castshadow") && !getenv("SM_ULT_CASTSHADOWDRAW")) mm->draw = 0;
-        if (mt && tl_stage_import && getenv("SM_ULT_HIDEMAT") && mt->label && list_has(getenv("SM_ULT_HIDEMAT"), mt->label)) mm->draw = 0;   // debugging: hide stage meshes by their material's label (a comma list of exact labels)
-        if (tl_stage_import && getenv("SM_ULT_HIDEMESH") && strstr(mm->name, getenv("SM_ULT_HIDEMESH"))) mm->draw = 0;   // debugging: or by its own name
-        if (mt && tl_stage_import && getenv("SM_ULT_ONLYMAT") && !(mt->label && strstr(mt->label, getenv("SM_ULT_ONLYMAT")))) mm->draw = 0;   // debugging: draw only the stage meshes whose material label contains this
+        if (mt && tl_stage_import && mt->label && !strcmp(mt->label, "castshadow") && !SM_ENV_ONCE("SM_ULT_CASTSHADOWDRAW")) mm->draw = 0;
+        if (mt && tl_stage_import && SM_ENV_ONCE("SM_ULT_HIDEMAT") && mt->label && list_has(SM_ENV_ONCE("SM_ULT_HIDEMAT"), mt->label)) mm->draw = 0;   // debugging: hide stage meshes by their material's label (a comma list of exact labels)
+        if (tl_stage_import && SM_ENV_ONCE("SM_ULT_HIDEMESH") && strstr(mm->name, SM_ENV_ONCE("SM_ULT_HIDEMESH"))) mm->draw = 0;   // debugging: or by its own name
+        if (mt && tl_stage_import && SM_ENV_ONCE("SM_ULT_ONLYMAT") && !(mt->label && strstr(mt->label, SM_ENV_ONCE("SM_ULT_ONLYMAT")))) mm->draw = 0;   // debugging: draw only the stage meshes whose material label contains this
         snprintf(mm->mat, sizeof mm->mat, "%s", en ? en->mat : "");
         const UltMeshAttr *ap = ult_mesh_find_attr(o, ULT_ATTR_POS, NULL);
         const UltMeshAttr *an = ult_mesh_find_attr(o, ULT_ATTR_NRM, NULL);
@@ -1492,7 +1506,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
                 for (int k = 0; k < 4; k++) sum[k] += c5[k];
             }
             for (int k = 0; k < 4; k++) tl_water_w[k] = o->nverts ? (f32)(sum[k] / o->nverts * 3.0) : 0.0F;
-            if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG")) && getenv("SM_ULT_WSTAT")) {   // per-channel min / mean / max of colorSet1 (x2) and colorSet5 (x3)
+            if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG")) && SM_ENV_ONCE("SM_ULT_WSTAT")) {   // per-channel min / mean / max of colorSet1 (x2) and colorSet5 (x3)
                 for (int cs = 0; cs < 2; cs++) {
                     const UltMeshAttr *ax = ult_mesh_find_attr(o, ULT_ATTR_COLOR, cs ? "colorSet5" : "colorSet1");
                     f32 lo[4] = { 9, 9, 9, 9 }, hi[4] = { -9, -9, -9, -9 };
@@ -1507,7 +1521,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
                     fprintf(stderr, "\n");
                 }
             }
-            if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG")))
+            if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG")))
                 fprintf(stderr, "WATERW %s %s x %.3f y %.3f z %.3f w %.3f\n", o->name, mt->label, tl_water_w[0], tl_water_w[1], tl_water_w[2], tl_water_w[3]);
         }
         RmDraw tmpl;
@@ -1519,6 +1533,8 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
             mm->uv31 = mt && !tl_stage_import && !is_dome3(mt) && !is_water3(mt);
             mm->uv31_anim = 0;
             memcpy(mm->cv31, mt && ((mt->has_vec >> 31) & 1) ? mt->vec[31] : kId, sizeof mm->cv31);
+            mm->shade_anim = 0;   // (the draw's own shading values: ult_fighter_model_eye_shade starts from them)
+            memcpy(mm->sss0, tmpl.sss, sizeof mm->sss0), memcpy(mm->sss20, tmpl.sss2, sizeof mm->sss20);
         }
         mm->emi_stage = m->last_emi;
         mm->cv8_stage = m->last_cv8;
@@ -1541,7 +1557,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
             }
         }
         // a fixed sheet's cell (the static path above) that the set's clip may animate: stage_matanim_load binds its track
-        if (tl_stage_import && ((mt->has_bool >> 9) & 1) && mt->bools[9] && ((mt->has_vec >> 18) & 1) && !getenv("SM_ULT_NOSPRITE") && !getenv("SM_ULT_NOSPRITECLIP"))
+        if (tl_stage_import && ((mt->has_bool >> 9) & 1) && mt->bools[9] && ((mt->has_vec >> 18) & 1) && !SM_ENV_ONCE("SM_ULT_NOSPRITE") && !SM_ENV_ONCE("SM_ULT_NOSPRITECLIP"))
             for (int k = 0; k < 4 && mm->nscroll < 4; k++)
                 if (tmpl.tex[k] >= 0 && tmpl.texgen[k] == RM_TG_UV0) {
                     UltUvScroll *us = &mm->scroll[mm->nscroll++];
@@ -1568,8 +1584,8 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         u32 bad = 0;
         // (the debugging switches read once a mesh, not once a vertex: getenv scans the whole environment, and on Windows that
         // was 500 ms of a fighter's 650 ms import; research/perf/ult_lock_css.md)
-        const char *e_vc = getenv("SM_ULT_VCLOG"), *e_uv = getenv("SM_ULT_UVLOG"), *e_mat = getenv("SM_ULT_MATLOG");
-        const bool vclog = e_vc && strstr(o->name, e_vc), uvlog = e_uv && strstr(o->name, e_uv), uvall = uvlog && getenv("SM_ULT_UVALL"),
+        const char *e_vc = SM_ENV_ONCE("SM_ULT_VCLOG"), *e_uv = SM_ENV_ONCE("SM_ULT_UVLOG"), *e_mat = SM_ENV_ONCE("SM_ULT_MATLOG");
+        const bool vclog = e_vc && strstr(o->name, e_vc), uvlog = e_uv && strstr(o->name, e_uv), uvall = uvlog && SM_ENV_ONCE("SM_ULT_UVALL"),
                    matlog = e_mat && strstr(o->name, e_mat);
         for (u32 i = 0; i < ntri * 3; i++) {
             u64 at = (u64)o->idx_off + (u64)i * (o->idx32 ? 4 : 2);
@@ -1600,7 +1616,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
             rv->color[0] = rv->color[1] = rv->color[2] = rv->color[3] = 255;
             if (is_skyball(mt)) {   // the elevation of the vertex seen from the sphere's centre: 1 at the horizon, 0 at $SM_ULT_SKYE and above
                 static f32 ek = -1.0F;
-                if (ek < 0.0F) ek = getenv("SM_ULT_SKYE") ? (f32)atof(getenv("SM_ULT_SKYE")) : 0.22F;
+                if (ek < 0.0F) ek = SM_ENV_ONCE("SM_ULT_SKYE") ? (f32)atof(SM_ENV_ONCE("SM_ULT_SKYE")) : 0.22F;
                 const f32 len = sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
                 f32 e = len > 1e-6F ? p[1] / len : 0.0F, f = 1.0F - e / ek;
                 f = f < 0.0F ? 0.0F : f > 1.0F ? 1.0F : f;
@@ -1669,7 +1685,15 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
                     const f32 vp = 1.0F;
                     for (int k = 0; k < 3; k++) rv->color[k] = k8(c4[k] > 0.0F ? powf(c4[k], vp) : 0.0F);
                 }
-                if (fighter_vcol_alpha(mt, o)) {   // (material_draw: colorSet1's alpha x2, the colour white)
+                if (fighter_vcol_glow(mt, o)) {   // (material_draw: the glow's colour, colorSet1 x2 (linear, then encoded as the stage programs work))
+                    const UltMeshAttr *a1 = ult_mesh_find_attr(o, ULT_ATTR_COLOR, "colorSet1");
+                    if (a1 != ac) ult_mesh_attr(me, o, a1, vi, c4);
+                    for (int k = 0; k < 3; k++) {
+                        const f32 c2 = c4[k] * 2.0F;
+                        rv->color[k] = k8(c2 <= 0.0F ? 0.0F : c2 >= 1.0F ? 1.0F : powf(c2, 1.0F / 2.2F));
+                    }
+                    rv->color[3] = k8(c4[3] * 2.0F);
+                } else if (fighter_vcol_alpha(mt, o)) {   // (material_draw: colorSet1's alpha x2, the colour white)
                     const UltMeshAttr *a1 = ult_mesh_find_attr(o, ULT_ATTR_COLOR, "colorSet1");
                     if (a1 != ac) ult_mesh_attr(me, o, a1, vi, c4);
                     rv->color[0] = rv->color[1] = rv->color[2] = 255, rv->color[3] = k8(c4[3] * 2.0F);
@@ -1742,7 +1766,7 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         // a mirrored set's dome (Fountain of Dreams' reflection set has its own starry sphere, 1150 units across): drawn without the depth buffer
         // it would cover the reflection, and the stage's own sky is already behind it
         if (tl_mirror_import && mm->bmax.x - mm->bmin.x > 600.0F) mm->draw = 0;
-        if (getenv("SM_ULT_MATLOG") && strstr(o->name, getenv("SM_ULT_MATLOG")))
+        if (SM_ENV_ONCE("SM_ULT_MATLOG") && strstr(o->name, SM_ENV_ONCE("SM_ULT_MATLOG")))
             fprintf(stderr, "MATBOUNDS %s[%s] min %.1f %.1f %.1f max %.1f %.1f %.1f\n", o->name, mm->mat, mm->bmin.x, mm->bmin.y, mm->bmin.z, mm->bmax.x, mm->bmax.y, mm->bmax.z),
         fprintf(stderr, "MATRAW %s min %.1f %.1f %.1f max %.1f %.1f %.1f parent %s\n", o->name, rmin[0], rmin[1], rmin[2], rmax[0], rmax[1], rmax[2], o->parent ? o->parent : "-");
         d = &m->rm.d[m->rm.nd - 1];
@@ -1751,12 +1775,12 @@ static bool import_mesh(UltFs *fs, UltModel *m, const UltModl *md, const UltMesh
         // cube; claim ult.stage.kalos-glass): the game's panes show the hall's cube through the crackle on top of their colour. A second draw of the
         // same triangles adds it: pool_frag's normal-mapped reflection of the stage's cube (mesh_gl.c), additive. $SM_ULT_NOGLASSREFL off,
         // $SM_ULT_GLASSRG / _GLASSRS / _GLASSRR its gain, normal scale and roughness (research)
-        if (tl_stage_import && mt && mt->label && strstr(mt->label, "Glass") && mt->tex[4] && mt->tex[7] && !mt->tex[5] && !getenv("SM_ULT_NOGLASSREFL")) {
+        if (tl_stage_import && mt && mt->label && strstr(mt->label, "Glass") && mt->tex[4] && mt->tex[7] && !mt->tex[5] && !SM_ENV_ONCE("SM_ULT_NOGLASSREFL")) {
             static f32 rg = -1.0F, rs = 0.0F, rr = 0.0F;
             if (rg < 0.0F) {
                 // (fitted on stage_look_kalos 300: gain 0.5, the normal map x 4 (the crackle's contrast), roughness 0.04; the floor's MAE stays 39.3,
                 // the panes take the game's frosted crackle)
-                rg = getenv("SM_ULT_GLASSRG") ? (f32)atof(getenv("SM_ULT_GLASSRG")) : 0.15F;   // (0.5 before the panes' linear colour set: ULT-STAGE2)
+                rg = SM_ENV_ONCE("SM_ULT_GLASSRG") ? (f32)atof(SM_ENV_ONCE("SM_ULT_GLASSRG")) : 0.15F;   // (0.5 before the panes' linear colour set: ULT-STAGE2)
                 rs = 4.0F;
                 rr = 0.04F;
             }
@@ -2078,6 +2102,9 @@ typedef struct MotionVis {
     UltMatAnim eye;       // the motion's CustomVector31 tracks (the eyes' iris uv transform; claim ult.model.eye-uv)
     u32 neref;
     VisRef *eref;         // (track, mesh) pairs: the track sets the mesh's maps 1 and 3
+    UltMatAnim shade;     // the motion's CustomVector11 / 30 and CustomBoolean1 / 3 tracks (claim ult.model.eye-shade)
+    u32 nsref;
+    VisRef *sref;         // (track, mesh) pairs: the track sets the mesh's subsurface or program flags
     const Clip *clip;     // demo poses (built on first use)
     bool clip_tried;
 } MotionVis;
@@ -2112,6 +2139,18 @@ static void vis_bind(UltFighterModel *fm, MotionVis *mv, const char *path)
                 if (mv->neref == ecap) mv->eref = realloc(mv->eref, sizeof *mv->eref * (ecap = ecap ? ecap * 2 : 8));
                 mv->eref[mv->neref++] = (VisRef){ t, i };
                 mm->uv31_anim = 1;
+            }
+    }
+    // PT1231 ULT-FXMISC (claim ult.model.eye-shade): the eye shading values a motion sets, bound to the meshes of the material they name (fighters only)
+    if (ult_matanim_parse_vec(d, n, ULT_MATANIM_SHADE, &mv->shade, err, sizeof err)) {
+        u32 scap = 0;
+        for (u32 t = 0; t < mv->shade.n; t++)
+            for (u32 i = 0; i < fm->m.nmesh; i++) {
+                UltModelMesh *mm = &fm->m.mesh[i];
+                if (!mm->uv31 || mm->part < 0 || strcmp(mm->mat, mv->shade.t[t].node)) continue;
+                if (mv->nsref == scap) mv->sref = realloc(mv->sref, sizeof *mv->sref * (scap = scap ? scap * 2 : 8));
+                mv->sref[mv->nsref++] = (VisRef){ t, i };
+                mm->shade_anim = 1;
             }
     }
     free(d);
@@ -2267,7 +2306,7 @@ static void mii_head(UltModel *m, const char *fighter, s32 costume)
     // DLC outfits the class's guest, the odd costumes (the woman's outfits) the other: claim ult.mii.lent-head), else ours; SM_MII_HEAD
     // (bag, smiley, blank, face) asks for ours
     const s32 cls = !strcmp(fighter, "miifighter") ? SM_MII_BRAWLER : !strcmp(fighter, "miiswordsman") ? SM_MII_SWORDFIGHTER : SM_MII_GUNNER;
-    const char *env = getenv("SM_MII_HEAD");
+    const char *env = SM_ENV_ONCE("SM_MII_HEAD");
     RmModel lent;
     const Vec3 at = v3(b->m[0][3], b->m[1][3], b->m[2][3]);
     if (!(env && *env && strcmp(env, "trophy")) && mii_head_provided(cls, costume < 8 && (costume & 1), !has_hat, &lent)) {
@@ -2441,6 +2480,8 @@ void ult_fighter_model_free(UltFighterModel *fm)
             free(fx->mv[i].ref);
             ult_matanim_free(&fx->mv[i].eye);
             free(fx->mv[i].eref);
+            ult_matanim_free(&fx->mv[i].shade);
+            free(fx->mv[i].sref);
             if (fx->mv[i].clip) ult_clip_free(fx->mv[i].clip);
         }
         free(fx->mv);
@@ -2448,6 +2489,8 @@ void ult_fighter_model_free(UltFighterModel *fm)
         free(fx->eyelid.ref);
         ult_matanim_free(&fx->eyelid.eye);
         free(fx->eyelid.eref);
+        ult_matanim_free(&fx->eyelid.shade);
+        free(fx->eyelid.sref);
         free(fx->model_to_c00);
         free(fx->head);
         if (fx->have_f || fx->f.have_motions || fx->f.have_skel || fx->f.have_vl) ult_fighter_free(&fx->f);
@@ -2507,7 +2550,7 @@ u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32
     FighterMotions *fx = fm->motions;
     // the sets' picks are the layer under the motion's tracks: a mesh a track keys is that track's (Mr. Game & Watch's reset 'body' set lists the props the moves' tracks show,
     // the chef's food among them), a mesh no track names keeps the set's state (Samus's Morph Ball); claim ult.model.visibility-sets
-    if ((s_nvis_on || s_nvis_off) && !getenv("SM_ULT_NOVISSETS"))
+    if ((s_nvis_on || s_nvis_off) && !SM_ENV_ONCE("SM_ULT_NOVISSETS"))
         for (u32 i = 0; i < nm; i++) {
             if (!fm->m.mesh[i].vis[0]) continue;
             const u64 h = vis_key_hash(fm->m.mesh[i].vis);
@@ -2537,7 +2580,7 @@ u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32
     }
     // PB-E12-SAMUS (claim ult.model.visibility-picks-over): an option a script PICKED (VisibilityModule::set_int64, not the set's default) is the last word over the motion's
     // tracks: Samus's down special keys the suit on and the ball off in every frame of its animation, yet the game shows the ball (PB-U-VIS had put every pick under the tracks).
-    if ((s_nvis_top_on || s_nvis_top_off) && !getenv("SM_ULT_NOVISTOP"))
+    if ((s_nvis_top_on || s_nvis_top_off) && !SM_ENV_ONCE("SM_ULT_NOVISTOP"))
         for (u32 i = 0; i < nm; i++) {
             if (!fm->m.mesh[i].vis[0]) continue;
             const u64 h = vis_key_hash(fm->m.mesh[i].vis);
@@ -2563,7 +2606,7 @@ u32 ult_fighter_model_parts_face(UltFighterModel *fm, s32 motion, f32 frame, f32
             }
     }
     static const char *voff = (const char *)1;   // debugging: $SM_ULT_VISOFF hides the meshes whose name contains it
-    if (voff == (const char *)1) voff = getenv("SM_ULT_VISOFF");
+    if (voff == (const char *)1) voff = SM_ENV_ONCE("SM_ULT_VISOFF");
     u32 n = 0;
     for (u32 i = 0; i < nm; i++)
         if (v[i] && fm->m.mesh[i].part >= 0 && !(voff && (strstr(fm->m.mesh[i].name, voff) || !strcmp(fm->m.mesh[i].mat, voff)))) parts[n++] = (u32)fm->m.mesh[i].part;
@@ -2612,7 +2655,7 @@ u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 fac
 {
     FighterMotions *fx = fm->motions;
     static int off = -1;   // SM_ULT_NOEYEUV=1: the materials' own values (the eyes fixed, as before 2026-12-30)
-    if (off < 0) off = getenv("SM_ULT_NOEYEUV") && atoi(getenv("SM_ULT_NOEYEUV")) != 0;
+    if (off < 0) off = SM_ENV_ONCE("SM_ULT_NOEYEUV") && atoi(SM_ENV_ONCE("SM_ULT_NOEYEUV")) != 0;
     if (!fx || off || fm->m.nmesh > 1024) return 0;
     if (motion >= 0 && (u32)motion < fm->nmotions) motion_vis_load(fm, motion);
     const s32 fi = face ? ult_fighter_model_motion_by_kind(fm, face) : -1;
@@ -2627,7 +2670,7 @@ u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 fac
     if (motion >= 0 && (u32)motion < fm->nmotions) eye_apply(&fx->mv[motion], frame, cv, set);
     if (fi >= 0) eye_apply(&fx->mv[fi], 0.0F, cv, set);
     static int keep = -1;   // SM_ULT_EYEUV_KEEP=1: a mirrored stance's eyes keep their own values (not their twins')
-    if (keep < 0) keep = getenv("SM_ULT_EYEUV_KEEP") && atoi(getenv("SM_ULT_EYEUV_KEEP")) != 0;
+    if (keep < 0) keep = SM_ENV_ONCE("SM_ULT_EYEUV_KEEP") && atoi(SM_ENV_ONCE("SM_ULT_EYEUV_KEEP")) != 0;
     for (u32 i = 0; i < fm->m.nmesh && n < cap; i++) {
         const UltModelMesh *mm = &fm->m.mesh[i];
         if (!mm->uv31_anim || mm->part < 0) continue;
@@ -2638,6 +2681,70 @@ u32 ult_fighter_model_eye_uv(UltFighterModel *fm, s32 motion, f32 frame, u64 fac
             for (u32 k = 0; k < fm->m.nmesh; k++)
                 if (k != i && fm->m.mesh[k].uv31_anim && lr_twin_label(mm->mat, fm->m.mesh[k].mat)) { src = k; break; }
         uv_matrix(set[src] ? cv[src] : fm->m.mesh[src].cv31, mtx[n]);
+        part[n++] = (u32)mm->part;
+    }
+    return n;
+}
+
+// PT1231 ULT-FXMISC (claim ult.model.eye-shade): one motion's shading tracks at `frame` over the values in cv (per mesh: [0] CV30, [1] CV11, [2] x: CB1, y: CB3,
+// each with set bits: 1 CV30, 2 CV11, 4 CB1, 8 CB3)
+static void shade_apply(const MotionVis *mv, f32 frame, f32 (*cv)[3][4], u8 *set)
+{
+    for (u32 r = 0; r < mv->nsref; r++) {
+        const UltMatTrack *t = &mv->shade.t[mv->sref[r].track];
+        f32 v[4];
+        eye_track_at(t, frame, v);
+        const u32 m = mv->sref[r].mesh;
+        if (t->vec == 30) memcpy(cv[m][0], v, sizeof v), set[m] |= 1;
+        else if (t->vec == 11) memcpy(cv[m][1], v, sizeof v), set[m] |= 2;
+        else if (t->vec == 1001) cv[m][2][0] = v[0], set[m] |= 4;
+        else if (t->vec == 1003) cv[m][2][1] = v[0], set[m] |= 8;
+    }
+}
+
+u32 ult_fighter_model_eye_shade(UltFighterModel *fm, s32 motion, f32 frame, u64 face, u32 *part, f32 (*sss)[4], f32 (*sss2)[4], u32 cap)
+{
+    FighterMotions *fx = fm->motions;
+    static int off = -1;   // SM_ULT_NOEYESHADE=1: the materials' own values (as before PT1231)
+    if (off < 0) off = getenv("SM_ULT_NOEYESHADE") && atoi(getenv("SM_ULT_NOEYESHADE")) != 0;
+    if (!fx || off || fm->m.nmesh > 1024) return 0;
+    bool any = false;
+    for (u32 i = 0; i < fm->m.nmesh && !any; i++) any = fm->m.mesh[i].shade_anim;
+    if (!any) return 0;
+    if (motion >= 0 && (u32)motion < fm->nmotions) motion_vis_load(fm, motion);
+    const s32 fi = face ? ult_fighter_model_motion_by_kind(fm, face) : -1;
+    if (fi >= 0) motion_vis_load(fm, fi);
+    static f32 cv[1024][3][4];
+    static u8 set[1024];
+    memset(set, 0, fm->m.nmesh);
+    if (motion >= 0 && (u32)motion < fm->nmotions) shade_apply(&fx->mv[motion], frame, cv, set);
+    if (fi >= 0) shade_apply(&fx->mv[fi], 0.0F, cv, set);
+    static f32 k = -1.0F;   // (material_draw's: $SM_ULT_SSS scales the strength, $SM_ULT_SSSMODE the skin's structure)
+    static int mode = -1;
+    if (k < 0.0F) k = getenv("SM_ULT_SSS") ? (f32)atof(getenv("SM_ULT_SSS")) : 1.0F;
+    if (mode < 0) mode = getenv("SM_ULT_SSSMODE") ? atoi(getenv("SM_ULT_SSSMODE")) : 1;
+    const bool flags = !getenv("SM_ULT_NOFLAGS");
+    u32 n = 0;
+    for (u32 i = 0; i < fm->m.nmesh && n < cap; i++) {
+        const UltModelMesh *mm = &fm->m.mesh[i];
+        if (!mm->shade_anim || mm->part < 0) continue;
+        f32 *s = sss[n], *s2 = sss2[n];
+        memcpy(s, mm->sss0, 4 * sizeof(f32)), memcpy(s2, mm->sss20, 4 * sizeof(f32));
+        // (material_draw's rule: a strength above 0 turns the scattering on with CustomVector11's colour, else (0.3, 0.05, 0))
+        if (set[i] & 2) s[0] = cv[i][1][0], s[1] = cv[i][1][1], s[2] = cv[i][1][2];
+        if (set[i] & 1) {
+            if (cv[i][0][0] > 0.0F) {
+                if (!(set[i] & 2) && mm->sss0[3] <= 0.0F) s[0] = 0.3F, s[1] = 0.05F, s[2] = 0.0F;
+                s[3] = cv[i][0][0] * k, s2[0] = cv[i][0][1], s2[1] = (f32)mode;
+            } else s[3] = 0.0F;
+        }
+        if (flags && (set[i] & 12)) {   // (sss2.z bits: 1 CustomBoolean1 off, 2 CustomBoolean3 off, 4 CustomBoolean4 off: claim ult.shader.fighter-flags)
+            u32 b = (u32)s2[2];
+            if (set[i] & 4) b = cv[i][2][0] > 0.5F ? b & ~1u : b | 1u;
+            if (set[i] & 8) b = cv[i][2][1] > 0.5F ? b & ~2u : b | 2u;
+            s2[2] = (f32)b;
+        }
+        if (getenv("SM_ULT_EYESHADE_LOG")) fprintf(stderr, "eyeshade motion %d %s set %u sss %.3f %.3f %.3f %.3f wrap %.2f flags %.0f (own %.3f %.0f)\n", (int)motion, mm->mat, set[i], (double)s[0], (double)s[1], (double)s[2], (double)s[3], (double)s2[0], (double)s2[2], (double)mm->sss0[3], (double)mm->sss20[2]);
         part[n++] = (u32)mm->part;
     }
     return n;
@@ -3193,7 +3300,7 @@ static u32 stage_worlds(const UltGame *g, const StageSets *ss, StageWorldSet *ou
     u32 nw = 0;
     while (nw < 4 && wd->world[nw]) nw++;
     // $SM_ULT_WORLD_START: the first world's clip frame at tick 0 (research: the game's phase differs by ~20 frames between boots)
-    f32 a = -(getenv("SM_ULT_WORLD_START") ? (f32)atof(getenv("SM_ULT_WORLD_START")) : wd->start);
+    f32 a = -(SM_ENV_ONCE("SM_ULT_WORLD_START") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WORLD_START")) : wd->start);
     u32 ns = 0;
     char key[96];
     for (u32 w = 0; w < nw; w++) {
@@ -3235,8 +3342,8 @@ static u32 stage_worlds(const UltGame *g, const StageSets *ss, StageWorldSet *ou
     }
     col->nw = ns ? nw : 0;
     ult_prc_free(&prc);
-    if (ns) *period = (u32)lroundf(a + (getenv("SM_ULT_WORLD_START") ? (f32)atof(getenv("SM_ULT_WORLD_START")) : wd->start));
-    if (getenv("SM_ULT_SETLOG"))
+    if (ns) *period = (u32)lroundf(a + (SM_ENV_ONCE("SM_ULT_WORLD_START") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WORLD_START")) : wd->start));
+    if (SM_ENV_ONCE("SM_ULT_SETLOG"))
         for (u32 i = 0; i < ns; i++) fprintf(stderr, "WORLD %s t0 %d len %u period %u\n", out[i].name, out[i].t0, out[i].len, *period);
     return ns;
 }
@@ -3269,7 +3376,7 @@ bool ult_stage_world_sched(const char *stage_id, UltWorldSched *out)
     if (!ok) return false;
     u32 nw = 0;
     while (nw < 4 && wd->world[nw]) nw++;
-    const f32 start = getenv("SM_ULT_WORLD_START") ? (f32)atof(getenv("SM_ULT_WORLD_START")) : wd->start;
+    const f32 start = SM_ENV_ONCE("SM_ULT_WORLD_START") ? (f32)atof(SM_ENV_ONCE("SM_ULT_WORLD_START")) : wd->start;
     f32 a = -start;
     char key[96];
     bool good = nw > 0;
@@ -3417,7 +3524,7 @@ bool ult_stage_world_sh(const UltStageAnim *a, f32 tick, f32 out[3][4], f32 ref[
 static UltWorldPresets *world_presets_load(const UltGame *g, const StageSets *ss, const StageWorldColour *wc, u32 period)
 {
     const StageWorldDef *wd = wc->def;
-    if (!wd || !wc->nw || !period || getenv("SM_ULT_NOWPRESETS")) return NULL;
+    if (!wd || !wc->nw || !period || SM_ENV_ONCE("SM_ULT_NOWPRESETS")) return NULL;
     UltWorldPresets *p = calloc(1, sizeof *p);
     if (!p) return NULL;
     p->nw = wc->nw, p->period = period;
@@ -3451,7 +3558,7 @@ static UltWorldPresets *world_presets_load(const UltGame *g, const StageSets *ss
             else free(at);
             free(d);
         }
-        if (getenv("SM_ULT_SETLOG"))
+        if (SM_ENV_ONCE("SM_ULT_SETLOG"))
             fprintf(stderr, "WPRESET %u %s stage keys %u (%.3f %.3f %.3f) chara %u cube %d\n", i, nm, p->stage[i].n, p->stage[i].c[0][3], p->stage[i].c[0][7],
                     p->stage[i].c[0][11], p->chara_n[i], p->cube[i] != NULL);
     }
@@ -3487,9 +3594,9 @@ static f32 *world_light_table(const UltGame *g, const StageSets *ss, const Stage
     const StageWorldDef *wd = wc->def;
     if (!wd || !wc->nw || !period) return NULL;
     static int lag = -99, fade = -1;   // ($SM_ULT_WLIGHTLAG / $SM_ULT_WLIGHTFADE: research)
-    if (lag == -99) lag = getenv("SM_ULT_WLIGHTLAG") ? atoi(getenv("SM_ULT_WLIGHTLAG")) : WLIGHT_LAG;
-    if (fade < 0) fade = getenv("SM_ULT_NOLIGHTFADE") ? 0 : getenv("SM_ULT_WLIGHTFADE") ? atoi(getenv("SM_ULT_WLIGHTFADE")) : WLIGHT_FADE;
-    const bool split = !getenv("SM_ULT_WLIGHTPRODUCT");   // ($SM_ULT_WLIGHTPRODUCT: fade the products, the earlier reading)
+    if (lag == -99) lag = SM_ENV_ONCE("SM_ULT_WLIGHTLAG") ? atoi(SM_ENV_ONCE("SM_ULT_WLIGHTLAG")) : WLIGHT_LAG;
+    if (fade < 0) fade = SM_ENV_ONCE("SM_ULT_NOLIGHTFADE") ? 0 : SM_ENV_ONCE("SM_ULT_WLIGHTFADE") ? atoi(SM_ENV_ONCE("SM_ULT_WLIGHTFADE")) : WLIGHT_FADE;
+    const bool split = !SM_ENV_ONCE("SM_ULT_WLIGHTPRODUCT");   // ($SM_ULT_WLIGHTPRODUCT: fade the products, the earlier reading)
     WLVal world[4];
     char path[224], base[160];
     snprintf(base, sizeof base, "%s", ss->dir);
@@ -3518,7 +3625,7 @@ static f32 *world_light_table(const UltGame *g, const StageSets *ss, const Stage
             for (u32 f = 0; f < cfr[w]; f++) {
                 ult_lightset_parse_at(d, n, f, &ls);
                 wl_of(&ls, &cv[w][f]);
-                if (getenv("SM_ULT_SETLOG") && (getenv("SM_ULT_SETLOG")[0] == '2' || f % (cfr[w] / 8 + 1) == 0))   // (=2: every frame)
+                if (SM_ENV_ONCE("SM_ULT_SETLOG") && (SM_ENV_ONCE("SM_ULT_SETLOG")[0] == '2' || f % (cfr[w] / 8 + 1) == 0))   // (=2: every frame)
                     fprintf(stderr, "WLIGHT %s frame %u/%u stg %.2f %.2f %.2f chr %.2f %.2f %.2f (strength %.2f %.2f)\n", path, f, cfr[w], ls.stg_col[0], ls.stg_col[1], ls.stg_col[2],
                             ls.chr_col[0], ls.chr_col[1], ls.chr_col[2], ls.stg_str, ls.chr_str);
             }
@@ -3635,7 +3742,7 @@ struct Mat43 *ult_model_clip_palettes(const UltModel *um, const u8 *skel, u32 ns
     const Clip *clip = NULL;
     if (ult_anim_parse(ad, an, &sk, &an_, err, sizeof err)) clip = ult_clip_build(&an_, name, true, NULL);
     u32 frames = clip ? (u32)(an_.final_frame + 1.5F) : 0;
-    if (getenv("SM_ULT_SETLOG")) fprintf(stderr, "SETANIM %s clip=%d frames=%u skbones=%u modelbones=%u slots=%u\n", name, clip != NULL, frames, sk.nbones, um->nbones, um->skin.nslots);
+    if (SM_ENV_ONCE("SM_ULT_SETLOG")) fprintf(stderr, "SETANIM %s clip=%d frames=%u skbones=%u modelbones=%u slots=%u\n", name, clip != NULL, frames, sk.nbones, um->nbones, um->skin.nslots);
     struct Mat43 *pal = NULL;
     if (clip && frames > 1 && frames <= tl_clip_max && sk.nbones == um->nbones) {
         u32 nsl = um->skin.nslots;
@@ -3679,7 +3786,7 @@ RmMtx34 *ult_model_clip_joints(const u8 *skel, u32 nskel, const u8 *ad, u32 an, 
     if (ad && ult_anim_parse(ad, an, &sk, &an_, err, sizeof err)) clip = ult_clip_build(&an_, "effmodel", false, NULL);
     u32 frames = clip ? (u32)(an_.final_frame + 1.5F) : 1;
     if (frames < 1 || frames > 6000) frames = 1;
-    if (getenv("SM_ULTFX_DBG")) fprintf(stderr, "clip_joints: %u bones, anim %u bytes, clip %d, frames %u (%s)\n", sk.nbones, an, clip != NULL, frames, clip ? "" : err);
+    if (SM_ENV_ONCE("SM_ULTFX_DBG")) fprintf(stderr, "clip_joints: %u bones, anim %u bytes, clip %d, frames %u (%s)\n", sk.nbones, an, clip != NULL, frames, clip ? "" : err);
     RmMtx34 *out = malloc(sizeof *out * nn * frames);
     BonePose *bp = calloc(sk.nbones ? sk.nbones : 1, sizeof *bp);
     RmMtx34 *cw = malloc(sizeof *cw * (sk.nbones ? sk.nbones : 1));
@@ -3749,7 +3856,7 @@ static void stage_set_anim(const UltGame *g, UltStageModel *sm, const char *mode
                     }
                     for (u32 f = 0; f < frames; f++) vis[(size_t)f * np + (u32)um->mesh[i].part] = ult_vis_at(&va.t[t], (f32)f) && um->mesh[i].draw;
                     bound++;
-                    if (getenv("SM_ULT_SETLOG")) {   // the frame runs it is hidden in
+                    if (SM_ENV_ONCE("SM_ULT_SETLOG")) {   // the frame runs it is hidden in
                         fprintf(stderr, "SETVIS  %s part %d draw %d hidden:", um->mesh[i].vis, um->mesh[i].part, um->mesh[i].draw);
                         for (u32 f = 0; f < frames; f++)
                             if (!ult_vis_at(&va.t[t], (f32)f) && (f == 0 || ult_vis_at(&va.t[t], (f32)f - 1))) {
@@ -3760,7 +3867,7 @@ static void stage_set_anim(const UltGame *g, UltStageModel *sm, const char *mode
                         fprintf(stderr, "\n");
                     }
                 }
-            if (getenv("SM_ULT_SETLOG")) fprintf(stderr, "SETVIS %s tracks=%u meshes=%u\n", set, va.n, bound);
+            if (SM_ENV_ONCE("SM_ULT_SETLOG")) fprintf(stderr, "SETVIS %s tracks=%u meshes=%u\n", set, va.n, bound);
             sm->anim.vis[si] = vis, sm->anim.vparts[si] = np;
             ult_vis_free(&va);
         }
@@ -3806,10 +3913,10 @@ static void stage_matanim_load(const UltGame *g, UltStageModel *sm, const char *
     const u32 track0 = a->ntrack, draw0 = a->ndraw;   // (this set's own tracks and draws: another set's material may have the same name)
     // CustomVector8 tracks (claim ult.stage.fd-cv8-anim): the vertex shaders' multiplier, rgb and alpha; the worlds' clips animate the domes'
     // brightness and fade cards in and out with them. $SM_ULT_NOCV8ANIM leaves them out (research).
-    const bool cv8 = !getenv("SM_ULT_NOCV8ANIM");
+    const bool cv8 = !SM_ENV_ONCE("SM_ULT_NOCV8ANIM");
     for (u32 t = 0; t < ma.n; t++) {
         const u32 vec = ma.t[t].vec;
-        if (getenv("SM_ULT_ANIMLOG") && vec != 3) {   // debugging: the other animated vectors
+        if (SM_ENV_ONCE("SM_ULT_ANIMLOG") && vec != 3) {   // debugging: the other animated vectors
             fprintf(stderr, "ANIMV %s set %s CV%u frames %u", ma.t[t].node, set, vec, ma.t[t].frames);
             for (u32 fr = 0; fr < ma.t[t].frames; fr += ma.t[t].frames / 6 + 1) { f32 c[4]; ult_matanim_at(&ma.t[t], (f32)fr, c); fprintf(stderr, " f%u(%.2f %.2f %.2f %.2f)", fr, c[0], c[1], c[2], c[3]); }
             fprintf(stderr, "\n");
@@ -3834,7 +3941,7 @@ static void stage_matanim_load(const UltGame *g, UltStageModel *sm, const char *
             continue;
         }
         if (vec != 3 && !(vec == 8 && cv8)) continue;
-        if (getenv("SM_ULT_ANIMLOG") && vec == 3) {   // debugging: the animated emission tracks and the meshes they bind to
+        if (SM_ENV_ONCE("SM_ULT_ANIMLOG") && vec == 3) {   // debugging: the animated emission tracks and the meshes they bind to
             u32 nb = 0;
             for (u32 mi = 0; mi < um->nmesh; mi++) nb += um->mesh[mi].part >= 0 && um->mesh[mi].emi_stage >= 0 && !strcmp(um->mesh[mi].mat, ma.t[t].node);
             fprintf(stderr, "ANIM %s set %s bound %u", ma.t[t].node, set, nb);
@@ -3876,7 +3983,7 @@ static void stage_matanim_load(const UltGame *g, UltStageModel *sm, const char *
 // The parts of set `si` whose maps scroll with the clock (claim ult.shader.uv-scroll): the renderer rewrites their texture matrices.
 // Every Final Destination backdrop material with the booleans scrolls (the game's vertex constants over a whole match: claim ult.stage.fd-uv-scroll);
 // $SM_ULT_NOFDSCROLL=1 the static maps of before (research).
-static bool tl_fd_scroll(const StageSets *ss) { return !strcmp(ss->id, "fd") && !getenv("SM_ULT_NOFDSCROLL"); }
+static bool tl_fd_scroll(const StageSets *ss) { return !strcmp(ss->id, "fd") && !SM_ENV_ONCE("SM_ULT_NOFDSCROLL"); }
 
 static void stage_uvscroll_load(UltStageModel *sm, u32 si)
 {
@@ -3949,7 +4056,7 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
     {
         u32 ns = 0;
         for (; ns < STAGE_SETS && ss->sets[ns]; ns++) sets[ns] = ss->sets[ns];
-        const char *ex = getenv("SM_ULT_EXTRASETS");
+        const char *ex = SM_ENV_ONCE("SM_ULT_EXTRASETS");
         if (ex) {
             snprintf(extra, sizeof extra, "%s", ex);
             const char *sep = strchr(extra, ';') ? ";" : ",";   // (';' when the names carry a place: "a@1,2,3;b")
@@ -3989,16 +4096,16 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
             set = sbase;
         }
         char dir[192];
-        if (getenv("SM_ULT_SKIPSETS") && strstr(getenv("SM_ULT_SKIPSETS"), set)) continue;   // research: leave sets out (to find what draws a region)
+        if (SM_ENV_ONCE("SM_ULT_SKIPSETS") && strstr(SM_ENV_ONCE("SM_ULT_SKIPSETS"), set)) continue;   // research: leave sets out (to find what draws a region)
         snprintf(dir, sizeof dir, "%s/%s", ss->dir, set);
         UltModel *m = &sm->set[sm->nsets];
-        if (getenv("SM_ULT_MATLOG")) fprintf(stderr, "MATSET %s\n", dir);
+        if (SM_ENV_ONCE("SM_ULT_MATLOG")) fprintf(stderr, "MATSET %s\n", dir);
         tl_stage_import = true;
         tl_emi_scale = ss->emi;
         tl_bake_nm = ss->bake_nm;
         tl_sky_k = ss->sky_k;
         tl_punch_k = !strncmp(ss->id, "battlefield", 11) ? 0.7F : 0.0F;
-        tl_uvscroll = (!strncmp(ss->id, "battlefield", 11) || tl_fd_scroll(ss)) && !getenv("SM_ULT_NOSCROLL");
+        tl_uvscroll = (!strncmp(ss->id, "battlefield", 11) || tl_fd_scroll(ss)) && !SM_ENV_ONCE("SM_ULT_NOSCROLL");
         tl_ufog = !strncmp(ss->id, "battlefield", 11);
         tl_fd = !strcmp(ss->id, "fd");
         tl_rock_k = !strcmp(ss->id, "unova") ? 0.5F : 0.0F;
@@ -4053,10 +4160,10 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
             ult_stage_model_free(sm);
             return false;
         }
-        const u16 dmask = getenv("SM_ULT_DEPTHMASK") ? (u16)strtoul(getenv("SM_ULT_DEPTHMASK"), NULL, 0) : ss->depth_mask;   // research override
+        const u16 dmask = SM_ENV_ONCE("SM_ULT_DEPTHMASK") ? (u16)strtoul(SM_ENV_ONCE("SM_ULT_DEPTHMASK"), NULL, 0) : ss->depth_mask;   // research override
         if (!world && ss->lamp_mask >> k & 1) {
             memcpy(sm->amb_add[sm->nsets], ss->lamp, sizeof ss->lamp);
-            if (getenv("SM_ULT_LAMP")) sscanf(getenv("SM_ULT_LAMP"), "%f,%f,%f", &sm->amb_add[sm->nsets][0], &sm->amb_add[sm->nsets][1], &sm->amb_add[sm->nsets][2]);   // tuning
+            if (SM_ENV_ONCE("SM_ULT_LAMP")) sscanf(SM_ENV_ONCE("SM_ULT_LAMP"), "%f,%f,%f", &sm->amb_add[sm->nsets][0], &sm->amb_add[sm->nsets][1], &sm->amb_add[sm->nsets][2]);   // tuning
         }
         if (!world && ss->hold_mask >> k & 1) sm->anim.held[sm->nsets] = 1, sm->anim.hold[sm->nsets] = ss->hold_frame;
         for (u32 d = 0; !world && d < ndynset; d++)
@@ -4092,7 +4199,7 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
         sm->nsets++;
     }
     sm->anim.wperiod = wperiod;
-    if (wperiod && nws && !getenv("SM_ULT_NOWCOL")) {   // ($SM_ULT_NOWCOL: no colour correction, research)
+    if (wperiod && nws && !SM_ENV_ONCE("SM_ULT_NOWCOL")) {   // ($SM_ULT_NOWCOL: no colour correction, research)
         sm->anim.wgain_t0 = ws[0].t0;
         if (world_gain_tables(&wcol, sm, (const char (*)[64])setname, wperiod, &sm->anim.wgain_head, &sm->anim.wgain)) sm->anim.wgain_c0 = wcol.change_t0[0];
     }
@@ -4102,7 +4209,7 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
             if (!strcmp(setname[s], wcol.change_set[w])) clip = sm->anim.pframes[s];
         wcol.end_t0[w] = wcol.change_t0[w] + (s32)(clip ? clip - 1 : 1000);   // (the clip's final frame)
     }
-    if (wperiod && nws && !getenv("SM_ULT_NOWLIGHT")) {   // ($SM_ULT_NOWLIGHT: the first world's light throughout, research)
+    if (wperiod && nws && !SM_ENV_ONCE("SM_ULT_NOWLIGHT")) {   // ($SM_ULT_NOWLIGHT: the first world's light throughout, research)
         sm->anim.wgain_t0 = ws[0].t0;
         sm->anim.wlight = world_light_table(g, ss, &wcol, wperiod), sm->anim.wlight_c0 = wcol.change_t0[0];
     }
@@ -4116,12 +4223,12 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
     u32 n = 0;
     u8 *d;
     if (ss->light) {
-        snprintf(path, sizeof path, "%s/render/%s", base, getenv("SM_ULT_LIGHTFILE") ? getenv("SM_ULT_LIGHTFILE") : ss->light);   // ($SM_ULT_LIGHTFILE: a light set to try, e.g. light/light02.nuanmb)
+        snprintf(path, sizeof path, "%s/render/%s", base, SM_ENV_ONCE("SM_ULT_LIGHTFILE") ? SM_ENV_ONCE("SM_ULT_LIGHTFILE") : ss->light);   // ($SM_ULT_LIGHTFILE: a light set to try, e.g. light/light02.nuanmb)
         if ((d = ult_fs_read(g->fs, path, &n))) {
             UltLightSet ls;
             if (ult_lightset_parse(d, n, &ls)) {
                 L->light_ok = true;
-                if (getenv("SM_ULT_LIGHTLOG"))   // debugging: the stage's light set
+                if (SM_ENV_ONCE("SM_ULT_LIGHTLOG"))   // debugging: the stage's light set
                     fprintf(stderr, "LIGHT %s chr_dir %.3f %.3f %.3f col %.3f %.3f %.3f rim %.3f %.3f %.3f %.3f stg %d col %.3f %.3f %.3f\n", path, ls.chr_dir[0], ls.chr_dir[1], ls.chr_dir[2],
                             ls.chr_col[0], ls.chr_col[1], ls.chr_col[2], ls.rim[0], ls.rim[1], ls.rim[2], ls.rim[3], ls.stg, ls.stg_col[0], ls.stg_col[1], ls.stg_col[2]);
                 memcpy(L->chr_dir, ls.chr_dir, sizeof L->chr_dir), memcpy(L->chr_col, ls.chr_col, sizeof L->chr_col);
@@ -4138,7 +4245,7 @@ bool ult_stage_model_load(UltStageModel *sm, const char *name, char *err, size_t
     }
     L->bake_g = ss->bake_g, L->bake_lm = ss->bake_lm, L->bake_d = ss->bake_d;
     if (ss->probes) {
-        snprintf(path, sizeof path, "%s/render/%s", base, getenv("SM_ULT_PROBEFILE") ? getenv("SM_ULT_PROBEFILE") : ss->probes);   // ($SM_ULT_PROBEFILE: a probe set to try)
+        snprintf(path, sizeof path, "%s/render/%s", base, SM_ENV_ONCE("SM_ULT_PROBEFILE") ? SM_ENV_ONCE("SM_ULT_PROBEFILE") : ss->probes);   // ($SM_ULT_PROBEFILE: a probe set to try)
         if ((d = ult_fs_read(g->fs, path, &n))) {
             L->sh_ok = ult_shpc_sample(d, n, ss->probe_x, ss->probe_y, L->sh);
             L->probe_x = ss->probe_x, L->probe_y = ss->probe_y, L->probe_dy = ss->probe_dy;

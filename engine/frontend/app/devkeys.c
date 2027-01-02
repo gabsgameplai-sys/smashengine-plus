@@ -38,6 +38,7 @@ bool devkeys_is_dev(SDL_Scancode sc, SDL_Keymod mod)
     case SDL_SCANCODE_F12:   // the playtest's speed
         return true;
     case SDL_SCANCODE_F4: return (mod & SDL_KMOD_SHIFT) != 0;   // (Shift+F4: P4's CPU; F4 alone is the hitbox display, everyone's)
+    case SDL_SCANCODE_F11: return (mod & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL)) != 0;   // (Shift / Ctrl+F11: the performance overlay, perfhud.h; F11 alone fullscreen)
     default: return false;
     }
 }

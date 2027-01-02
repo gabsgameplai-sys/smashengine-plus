@@ -123,6 +123,22 @@ void ult_art_turn_step(World *w, Entity *e, f32 dx)
         if (a->status == ULT_WS_BBOMB_FLY) e->posture.rot.z = wrap_pi(BBOMB_SPIN_SIGN * (f32)e->posture.facing * a->pkf[0] * (ULT_PI / 180.0F));
         return;
     }
+    // PT1231b (claim ult.rockman.hardknuckle-turn): Mega Man's Hard Knuckle (the down air) flies fist first down, and stays so stuck in the floor: its model's front
+    // laid along its heading (the game's frame of sp_rockman_r6_dair 409 holds it upright under him; ours lay along the facing, the playtest of 2026-12-31 megaman-fox
+    // note 2). Its heading, by its speed; kept when it stops
+    if (k == ULT_WK_ROCKMAN_HARDKNUCKLE) {
+        const f32 vx = a->speed[0], vy = a->speed[1];
+        if (vx * vx + vy * vy > 0.0001F) e->posture.rot.z = heading_turn(e, ult_atan2(vy, vx));
+        return;
+    }
+    // Pac-Man's thrown Galaxian points its nose along its flight: nose up as he holds it, forward as it leaves, round with its turn (the game's frames of
+    // sp_pacman_pt1231_galaxian after the turn, nose forward again; ours stood nose up through the flight, the playtest of 2026-12-31 pacman-fox 2). The model's nose is
+    // its up, so the turn is the heading less a quarter (claim ult.pacman.galaxian-turn)
+    if (k == ULT_WK_PACMAN_BOSS) {
+        const f32 vx = a->speed[0], vy = a->speed[1];
+        if (a->status == ULT_WS_KEY_FLY && vx * vx + vy * vy > 0.0001F) e->posture.rot.z = wrap_pi(ult_atan2(vy, vx) - 0.5F * ULT_PI);
+        return;
+    }
     // Snake's up smash shell: no status code turns it (lua2cpp_snake snake_trenchmortarbullet has none), yet the game's frames show it nose up as it climbs and nose down as
     // it falls (sp_snake_w51b_usmash_c30 446 and 500; ours lay along the facing, the playtest of 2026-12-19 snake-fox 2): its heading, by its speed (claim ult.snake.mortar-turn).
     if (k == ULT_WK_SNAKE_TRENCHMORTAR_BULLET) {

@@ -524,6 +524,19 @@ static void env_update(World *w, Entity *e)
             if (slide > len) e->posture.pos.x = cx + len;
             else if (slide < -len) e->posture.pos.x = cx - len;
         }
+        // an interpreted status that asked for the ground's correction (GROUND_CORRECT_KIND_GROUND, 1) in the air with the feet at the standing height on a floor, going nowhere down, is on it
+        // in the next tick: Greninja's Substitute rush warps to its attacker's place in the air and its main asks correct(GROUND) in its second tick: ground from the third, its motion
+        // the ground one (sp_gekkouga_counter_hit 376; claim ult.gekkouga.substitute)
+        if (!(ev & SM_ENV_LANDED) && x->correct_air == 2 && ult_lua_has(w, e, x->status) && e->posture.pos.y <= e->posture.pos_prev.y + 0.0001F) {
+            f32 d, py = e->posture.pos.y, sp[2];
+            ult_sum_speed(e, sp);
+            s32 line = env_floor_below(w, (Vec2){ e->posture.pos.x, py + 1.0F }, &d);
+            const f32 depth = 1.0F + d + 0.01F;   // (how far under the standing height the feet are)
+            if (sp[1] <= 0.0F && line >= 0 && depth > -0.005F && depth < 0.02F) {
+                e->coll.floor_line = line;
+                ev |= SM_ENV_LANDED;
+            }
+        }
         if ((ev & SM_ENV_LANDED) && x->flash_land != w->tick + 1u && !pacman_move(w, e) && !(pacman_hi_start(w, e) && x->status_frame >= 1)) {   // (the Power Pellet chase hovers on the floor: ult.pacman.pellet-air)
             ult_set_situation(w, e, SM_GROUND);
             // an aerial that reaches the floor in its hit stop (the creeping fall) lands on that tick, the status changing at once (sp_pitb_m_air_d 464; claim ult.attack.air-land-in-stop)

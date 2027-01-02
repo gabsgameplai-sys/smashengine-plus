@@ -747,14 +747,7 @@ static bool yoshi_init(World *w, Entity *e, s32 status)
 static bool yoshi_init_common(World *w, Entity *e, s32 status)
 {
     brawl_ext(e)->vis_sw1 = 0;
-    // ref: ftStatusUniqProcessAttackAirInheritJumpAerialM / EscapeAir...::initStatus (0x8089D138 / 0x8089D50C): out of the flutter (motion 25 / 26) the
-    // kinetic is 79 until the blended-in animation ends (execFixPos: then 19); Escape_Air's own motion is 70 (its override has no Change Subaction)
-    s32 old = brawl_ext(e)->motion;
-    bool flut = (status == 0x21 || status == 0x33) && (old == 25 || old == 26);
-    brawl_ext(e)->force2nd = flut;
-    if (status == 0x21) brawl_change_motion(w, e, 70, 0.0F, 1.0F);
-    if (flut) brawl_change_kinetic(w, e, 79);
-    brawl_ext(e)->flut_kin = flut;
+    brawl_inherit_jump_aerial_init(w, e, status);   // (Attack_Air / Escape_Air out of the flutter; Escape_Air's own motion is 70, its override has no Change Subaction)
     if (status == 0x35 || status == 0x37) catch_pull_init(w, e);
     return true;
 }
@@ -781,12 +774,7 @@ static void yoshi_exit_common(World *w, Entity *e, s32 status, s32 next)
 // ref: ...InheritJumpAerialM::execFixPos (0x8089D418): the second animation over, the kinetic goes to 19
 static bool yoshi_fixpos_common(World *w, Entity *e, s32 status)
 {
-    BrawlExt *x = brawl_ext(e);
-    if ((status == 0x21 || status == 0x33) && x->flut_kin && (x->motion2 < 0 || x->frame2 >= x->end2)) {
-        x->flut_kin = 0;
-        x->motion2 = -1;
-        brawl_change_kinetic(w, e, 19);
-    }
+    brawl_inherit_jump_aerial_fixpos(w, e, status);
     return false;
 }
 

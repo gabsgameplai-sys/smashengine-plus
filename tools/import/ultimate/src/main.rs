@@ -29,8 +29,11 @@
 //! extract-many request lines are either an arc path ("fighter/fox/param/vl.prc") or a directory
 //! plus the hash40 of a file name ("fighter/fox/motion/body/c00/#0x0fa699dbf2"): the second form
 //! finds the file whose parent directory and file-name hashes match, for names the label lists
-//! don't have, and writes it to <outdir>/<dir>/0x<hash>. Status lines: "ok <request> <bytes>" or
-//! "missing <request>". The archive is opened once, which is why the importer batches.
+//! don't have, and writes it to <outdir>/<dir>/0x<hash>. Either may be followed by a tab and the
+//! path under <outdir> to write it to instead ("prebuilt:/nro/release/x.nro\tprebuilt/nro/release/x.nro":
+//! a scheme path is no file name on Windows). Status lines: "ok <request> <bytes>" or
+//! "missing <request>", the request without its tab part. The archive is opened once, which is why the
+//! importer batches, and the app keeps one running.
 //!
 //! Only the archive lives here: data.arc's hashed filesystem, file sharing, regional files and
 //! zstd are the community crate smash-arc's job. Every game format inside (prc, motion_list,
@@ -80,11 +83,15 @@ fn extract_many(arc: &ArcFile, outdir: &str) {
     let stdout = io::stdout();
     let mut out = stdout.lock();
     for line in stdin.lock().lines() {
-        let req = line.expect("read stdin");
-        let req = req.trim();
-        if req.is_empty() {
+        let line = line.expect("read stdin");
+        let line = line.trim();
+        if line.is_empty() {
             continue;
         }
+        let (req, out_rel) = match line.split_once('\t') {
+            Some((r, o)) => (r, Some(o)),
+            None => (line, None),
+        };
         let (hash, rel) = match req.split_once("/#") {
             Some((dir, h)) => match parse_hash(h).and_then(|h| find_in_dir(arc, dir, h).map(|p| (p, h))) {
                 Some((p, h)) => (Some(p), format!("{dir}/0x{h:010x}")),
@@ -95,7 +102,7 @@ fn extract_many(arc: &ArcFile, outdir: &str) {
         let data = hash.and_then(|h| arc.get_file_contents(h, Region::UsEnglish).ok());
         match data {
             Some(data) => {
-                let dst = Path::new(outdir).join(&rel);
+                let dst = Path::new(outdir).join(out_rel.unwrap_or(&rel));
                 if let Some(parent) = dst.parent() {
                     fs::create_dir_all(parent).expect("create output directory");
                 }

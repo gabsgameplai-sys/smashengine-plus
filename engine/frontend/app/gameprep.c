@@ -1,4 +1,4 @@
-// gameprep.c — the games made ready in the background: the bake runner, its progress, the grid gate (gameprep.h).
+// gameprep.c — the games made ready in the background: the bake runner and its progress (gameprep.h).
 #include "gameprep.h"
 
 #include <stdio.h>
@@ -9,22 +9,25 @@
 
 #include "bakedart.h"
 #include "bakeport.h"
+#include "gamedata.h"
 #include "library.h"
 #include "manifest.h"
 #include "progset.h"
 #include "shaderjob.h"
 #include "sm_cache.h"
+#include "stageprep.h"
 
 static const char *const kGameArg[5] = { "ssb64", "melee", "brawl", "sm4sh", "ultimate" };
 
 typedef struct PrepEnt {
     s16 game, kind, costume;
-    bool grid;          // the cell's picture's bake (costume 0); else a costume's still
+    bool grid;          // the cell's picture's bake (costume 0); else a costume's still (or, with stage, a stage)
+    bool stage;         // a stage's preparation marker (stageprep.h): GP_STAGES
     bool have;          // (the checker's)
     bool checked;       // looked at once (a bake there from the start isn't news)
     bool flipped;       // turned present since the main thread last looked
     u8 nalt;            // while the portrait size moves (bakeport_res_moving): the other sizes' sources of the same item, whose bake
-    u64 alt[BAKE_SIZES - 1];   // stands in for the gate (the grid shows it until the new size's is made)
+    u64 alt[BAKE_SIZES - 1];   // stands in (the grid shows it until the new size's is made)
     char item[96];
     SmCacheKey k;
 } PrepEnt;
@@ -32,6 +35,7 @@ typedef struct PrepEnt {
 static struct {
     bool inited, baked, passive;
     char exe[1100];
+    char smcache[1100];   // smcache beside the app (GP_STAGES' child), "" without one
     bool runner;
     u32 games;            // the games the runner may bake ($SM_GAMEPREP_GAMES=ssb64,brawl: development; default all)
     const SessionContent *c;
@@ -48,17 +52,19 @@ static struct {
     bool was_ready[5];
     // counts (the checker's last pass)
     s32 grid_have[5], grid_total[5], all_have[5], all_total[5];
+    s32 stage_have[5], stage_total[5];
     bool open[5];
+    bool open_st[5];      // the game has stages to prepare (stageprep_game)
     // the runner
     SDL_Process *proc;
     s32 pgame, pphase;
     u64 pstart;
     s32 pgrid0;           // the game's grid count when it started (the ETA)
-    u8 tried[5][4];       // attempts this run, by phase
+    u8 tried[5][5];       // attempts this run, by phase
     bool stopped;         // taken down for a match: started again after it
     bool hold;            // gameprep_hold: no child (the storage page deletes entries)
     bool settled;         // the moving portrait size's bakes are all made (gameprep_take_settled)
-    s32 grid_ok[5];       // grid cells with a bake at the current size or a stand-in at another (the gate)
+    s32 grid_ok[5];       // grid cells with a bake at the current size or a stand-in at another (GamePrep.ready)
     f64 grid_rate[5];     // cells a second while its grid phase ran
 } P;
 
@@ -70,7 +76,7 @@ static int checker(void *u)
     SDL_LockMutex(P.mu);
     while (!SDL_GetAtomicInt(&P.quit)) {
         const u32 gen = P.gen;
-        s32 gh[5] = { 0 }, gt[5] = { 0 }, ah[5] = { 0 }, at[5] = { 0 }, go[5] = { 0 };
+        s32 gh[5] = { 0 }, gt[5] = { 0 }, ah[5] = { 0 }, at[5] = { 0 }, go[5] = { 0 }, sh[5] = { 0 }, stt[5] = { 0 };
         bool aborted = false;
         for (u32 i = 0; i < P.n; i++) {
             SmCacheKey k = P.e[i].k;
@@ -78,7 +84,7 @@ static int checker(void *u)
             memcpy(item, P.e[i].item, sizeof item);
             k.item = item;
             const s32 g = P.e[i].game;
-            const bool grid = P.e[i].grid;
+            const bool grid = P.e[i].grid, stage = P.e[i].stage;
             u64 alt[BAKE_SIZES - 1];
             const u8 nalt = P.e[i].nalt;
             memcpy(alt, P.e[i].alt, sizeof alt);
@@ -97,13 +103,15 @@ static int checker(void *u)
             }
             if (has && !P.e[i].have && P.e[i].checked) P.e[i].flipped = true;
             P.e[i].have = has, P.e[i].checked = true;
-            if (grid) gt[g]++, gh[g] += has, go[g] += stand;
+            if (stage) stt[g]++, sh[g] += has;
+            else if (grid) gt[g]++, gh[g] += has, go[g] += stand;
             else at[g]++, ah[g] += has;
         }
         if (!aborted) {
             memcpy(P.grid_have, gh, sizeof gh), memcpy(P.grid_total, gt, sizeof gt);
             memcpy(P.all_have, ah, sizeof ah), memcpy(P.all_total, at, sizeof at);
             memcpy(P.grid_ok, go, sizeof go);
+            memcpy(P.stage_have, sh, sizeof sh), memcpy(P.stage_total, stt, sizeof stt);
         }
         if (aborted) continue;
         P.poke = false;
@@ -153,15 +161,32 @@ static void rebuild_entries(void)
             }
         }
     }
+    // every stage of the games that have something to prepare (stageprep.h), whatever the portrait style: a stage's first load
+    bool open_st[5] = { false };
+    for (s32 i = 0; c && (P.runner || P.passive) && P.smcache[0] && i < c->nstages; i++) {
+        const SessionStage *st = &c->stages[i];
+        if (st->game < 0 || st->game > 4 || !st->ok || session_stage_event_only(st)) continue;
+        if (n == cap) cap = cap ? cap * 2 : 512, e = realloc(e, sizeof *e * cap);
+        PrepEnt *x = &e[n];
+        memset(x, 0, sizeof *x);
+        x->game = (s16)st->game, x->kind = (s16)st->gkind, x->stage = true;
+        if (!stageprep_key(st->game, st->gkind, x->item, sizeof x->item, &x->k)) continue;
+        x->k.item = NULL;   // (the checker points it at its copy of item)
+        open_st[st->game] = true;
+        n++;
+    }
     SDL_LockMutex(P.mu);
     free(P.e);
     P.e = e, P.n = n, P.gen++;
     memcpy(P.open, open, sizeof open);
+    memcpy(P.open_st, open_st, sizeof open_st);
+    memset(P.stage_have, 0, sizeof P.stage_have), memset(P.stage_total, 0, sizeof P.stage_total);
     memset(P.grid_have, 0, sizeof P.grid_have), memset(P.grid_total, 0, sizeof P.grid_total);
     memset(P.all_have, 0, sizeof P.all_have), memset(P.all_total, 0, sizeof P.all_total);
     memset(P.grid_ok, 0, sizeof P.grid_ok);
     for (u32 i = 0; i < n; i++) {   // (until the first pass: every one missing)
-        if (e[i].grid) P.grid_total[e[i].game]++;
+        if (e[i].stage) P.stage_total[e[i].game]++;
+        else if (e[i].grid) P.grid_total[e[i].game]++;
         else P.all_total[e[i].game]++;
     }
     P.poke = true;
@@ -177,11 +202,24 @@ static bool find_exe(const char *dir)
     if (!base) return false;
 #ifdef _WIN32
     snprintf(P.exe, sizeof P.exe, "%sportraitbake.exe", base);
+    snprintf(P.smcache, sizeof P.smcache, "%ssmcache.exe", base);
 #else
     snprintf(P.exe, sizeof P.exe, "%sportraitbake", base);
+    snprintf(P.smcache, sizeof P.smcache, "%ssmcache", base);
 #endif
     SDL_PathInfo pi;
+    if (!SDL_GetPathInfo(P.smcache, &pi) || pi.type != SDL_PATHTYPE_FILE) P.smcache[0] = 0;   // (GP_STAGES: none without it)
     return SDL_GetPathInfo(P.exe, &pi) && pi.type == SDL_PATHTYPE_FILE;
+}
+
+static const char *phase_name(s32 phase)
+{
+    switch (phase) {
+    case GP_GRID: return "grid";
+    case GP_SCAN: return "program scan";
+    case GP_STAGES: return "stages";
+    default: return "costumes";
+    }
 }
 
 static void start(s32 g, s32 phase)
@@ -191,17 +229,40 @@ static void start(s32 g, s32 phase)
     char out[1100], logp[1100];
     snprintf(out, sizeof out, "%s/prep", root);
     SDL_CreateDirectory(out);
-    snprintf(logp, sizeof logp, "%s/prep/portraitbake_%s.log", root, kGameArg[g]);
-    const char *av[36];
+    const bool stages = phase == GP_STAGES;   // (smcache prewarm-stages: stageprep.h; the rest are portraitbake's)
+    snprintf(logp, sizeof logp, "%s/prep/%s_%s.log", root, stages ? "stages" : "portraitbake", kGameArg[g]);
+    const char *av[40];
     s32 n = 0;
     char res[16];
     snprintf(res, sizeof res, "%u", (unsigned)bakeport_res());   // (the player's PORTRAIT SIZE: the keys this module and bakedart look up)
-    av[n++] = P.exe, av[n++] = "--out", av[n++] = out, av[n++] = "--cache-dir", av[n++] = root, av[n++] = "--res", av[n++] = res;
+    if (stages) av[n++] = P.smcache, av[n++] = "--cache-dir", av[n++] = root;
+    else av[n++] = P.exe, av[n++] = "--out", av[n++] = out, av[n++] = "--cache-dir", av[n++] = root, av[n++] = "--res", av[n++] = res;
     av[n++] = "--games", av[n++] = kGameArg[g];
     if (lib) av[n++] = "--library", av[n++] = lib;
-    av[n++] = "--nice", av[n++] = "--jobs", av[n++] = "1", av[n++] = "--threads", av[n++] = "2", av[n++] = "--import-threads", av[n++] = "1";
+    // the game as this program opened it: a copy given by a flag (--ult-arc ...) is in no library entry and maybe in no variable,
+    // and the child found no game data without it (the PC's netplay test, 2026-12-31: Brawl's, Smash 4's and Ultimate's grids
+    // never baked, exit 1 "not found")
+    static const char *const kFlag[MGAME_COUNT] = { "--rom", "--iso", "--brawl-iso", "--sm4sh-wua", "--ult-arc" };
+    const char *gp = gamedata_open_path(g);
+    if (gp && *gp) av[n++] = kFlag[g], av[n++] = gp;
+    // (Ultimate's Miis wear Smash 4's guest heads and their keys fold in its source: the child opens Smash 4 beside it, so it needs
+    // that copy too when it came by a flag, or its Mii bakes are keyed for no Smash 4 and the select screen never finds them)
+    const char *sp = g == MGAME_ULTIMATE && !stages ? gamedata_open_path(MGAME_SM4SH) : NULL;
+    if (sp && *sp) av[n++] = kFlag[MGAME_SM4SH], av[n++] = sp;
+    av[n++] = "--nice";
+    static char only[1200];   // (the content's stages of the game: its picks may offer fewer than the game has)
+    if (stages) {
+        size_t o = 0;
+        only[0] = 0;
+        SDL_LockMutex(P.mu);
+        for (u32 i = 0; i < P.n && o + 8 < sizeof only; i++)
+            if (P.e[i].stage && P.e[i].game == g) o += (size_t)snprintf(only + o, sizeof only - o, "%s%d", o ? "," : "", (int)P.e[i].kind);
+        SDL_UnlockMutex(P.mu);
+        av[n++] = "--stages", av[n++] = only, av[n++] = "prewarm-stages";
+    }
+    else av[n++] = "--jobs", av[n++] = "1", av[n++] = "--threads", av[n++] = "2", av[n++] = "--import-threads", av[n++] = "1";
     if (phase == GP_GRID) av[n++] = "--fighters", av[n++] = "all", av[n++] = "--costumes", av[n++] = "0";
-    else av[n++] = "--all";
+    else if (!stages) av[n++] = "--all";
     if (phase == GP_SCAN) av[n++] = "--progset";
     av[n] = NULL;
     SDL_PropertiesID pr = SDL_CreateProperties();
@@ -221,8 +282,7 @@ static void start(s32 g, s32 phase)
     if (lf) SDL_CloseIO(lf);   // (the child holds its own handle)
     P.tried[g][phase]++;
     if (!P.proc) {
-        SDL_Log("gameprep: portraitbake didn't start (%s): %s's %s waits", SDL_GetError(), kGameArg[g],
-                phase == GP_GRID ? "grid" : phase == GP_SCAN ? "program scan" : "costumes");
+        SDL_Log("gameprep: %s didn't start (%s): %s's %s waits", stages ? "smcache" : "portraitbake", SDL_GetError(), kGameArg[g], phase_name(phase));
         return;
     }
     P.pgame = g, P.pphase = phase, P.pstart = SDL_GetTicksNS();
@@ -230,8 +290,9 @@ static void start(s32 g, s32 phase)
     P.pgrid0 = P.grid_have[g];
     SDL_SignalCondition(P.cv);
     SDL_UnlockMutex(P.mu);
-    SDL_Log("gameprep: %s: %s (portraitbake in the background; its log %s)", kGameArg[g],
-            phase == GP_GRID ? "the select screen's grid bakes" : phase == GP_SCAN ? "the program set's scan" : "the other costumes' bakes", logp);
+    SDL_Log("gameprep: %s: %s (%s in the background; its log %s)", kGameArg[g],
+            phase == GP_GRID ? "the select screen's grid bakes" : phase == GP_SCAN ? "the program set's scan" : stages ? "its stages made fast to load the first time" : "the other costumes' bakes",
+            stages ? "smcache" : "portraitbake", logp);
 }
 
 static void reap(bool stop)
@@ -249,7 +310,8 @@ static void reap(bool stop)
         return;
     }
     const f64 s = (f64)(SDL_GetTicksNS() - P.pstart) * 1e-9;
-    SDL_Log("gameprep: %s: portraitbake %s after %.0f s (exit %d)", kGameArg[P.pgame], stop ? "stopped (a match, a size change or the storage page)" : "done", s, code);
+    SDL_Log("gameprep: %s: %s %s after %.0f s (exit %d)", kGameArg[P.pgame], P.pphase == GP_STAGES ? "smcache prewarm-stages" : "portraitbake",
+            stop ? "stopped (a match, a size change or the storage page)" : "done", s, code);
     SDL_DestroyProcess(P.proc);
     P.proc = NULL;
     if (!stop && P.pphase == GP_SCAN) shaderjob_reload(P.pgame);
@@ -262,6 +324,7 @@ static void reap(bool stop)
 
 static bool want(s32 g, s32 phase)
 {
+    if (phase == GP_STAGES) return P.open_st[g] && (P.games >> g & 1u) && P.tried[g][phase] < 1 && P.stage_have[g] < P.stage_total[g];
     if (!P.open[g] || !(P.games >> g & 1u) || P.tried[g][phase] >= (phase == GP_GRID ? 2 : 1)) return false;
     switch (phase) {
     case GP_GRID: return P.grid_have[g] < P.grid_total[g];
@@ -278,7 +341,10 @@ void gameprep_init(const char *exe_dir, bool passive)
     memset(&P, 0, sizeof P);
     P.inited = true;
     const char *e = SDL_getenv("SM_GAMEPREP");
-    P.runner = !(e && e[0] == '0') && !passive && find_exe(exe_dir);
+    const bool found = !(e && e[0] == '0') && find_exe(exe_dir);   // (a passive run finds smcache too: the stages' count is shown)
+    P.runner = found && !passive;
+    const char *es = SDL_getenv("SM_GAMEPREP_STAGES");
+    if (es && es[0] == '0') P.smcache[0] = 0;   // ($SM_GAMEPREP_STAGES=0: no stage preparation)
     P.passive = passive;
     P.games = 31;
     const char *gl = SDL_getenv("SM_GAMEPREP_GAMES");
@@ -292,7 +358,7 @@ void gameprep_init(const char *exe_dir, bool passive)
     P.pgame = -1;
     P.th = SDL_CreateThread(checker, "gameprep", NULL);
     if (!passive) SDL_Log("gameprep: %s", P.runner ? "portraitbake beside the app: missing bakes are made in the background" :
-                                       "no portraitbake beside the app (or $SM_GAMEPREP=0): the bakes the cache has are shown, nothing is gated");
+                                       "no portraitbake beside the app (or $SM_GAMEPREP=0): the bakes the cache has are shown, the official art for the rest");
 }
 
 void gameprep_shutdown(void)
@@ -355,11 +421,12 @@ void gameprep_frame(bool busy)
         SDL_Log("gameprep: the portraits at %u are %s: the old size's stand-ins are no longer looked for", (unsigned)bakeport_res(),
                 all ? "all made" : "made as far as they can be");
     }
-    // every game's grid first, then each one's costumes, then its program scan
-    for (s32 phase = GP_GRID; phase <= GP_SCAN; phase++)
+    // every game's grid first, then each one's stages (a stage's first load: stageprep.h), then its costumes, then its program scan
+    static const s32 kOrder[4] = { GP_GRID, GP_STAGES, GP_COSTUMES, GP_SCAN };
+    for (s32 o = 0; o < 4; o++)
         for (s32 g = 0; g < 5; g++)
-            if (want(g, phase)) {
-                start(g, phase);
+            if (want(g, kOrder[o])) {
+                start(g, kOrder[o]);
                 return;
             }
 }
@@ -373,6 +440,7 @@ void gameprep_get(s32 game, GamePrep *out)
     out->open = P.open[game];
     out->grid_have = P.grid_have[game], out->grid_total = P.grid_total[game];
     out->all_have = P.all_have[game], out->all_total = P.all_total[game];
+    out->stage_have = P.stage_have[game], out->stage_total = P.stage_total[game];
     const s32 g0 = P.pgrid0;
     SDL_UnlockMutex(P.mu);
     out->runner = P.runner;
@@ -391,7 +459,7 @@ bool gameprep_ready(s32 game)
     SDL_LockMutex(P.mu);
     const bool complete = !P.open[game] || P.grid_ok[game] >= P.grid_total[game];   // (a stand-in at the old size counts: gameprep_resize)
     SDL_UnlockMutex(P.mu);
-    // (a grid phase that ran to its end opens the gate whatever it couldn't make: a failing bake never locks a game out)
+    // (a grid phase that ran to its end counts as done whatever it couldn't make: a failing bake never leaves PREPARING up)
     const bool ran = P.tried[game][GP_GRID] > 0 && !(P.proc && P.pgame == game && P.pphase == GP_GRID);
     return complete || ran;
 }
@@ -403,27 +471,6 @@ s32 gameprep_grid_pct(s32 game)
     const s32 h = P.grid_have[game], t = P.grid_total[game];
     SDL_UnlockMutex(P.mu);
     return t ? (s32)((s64)h * 100 / t) : 100;
-}
-
-void gameprep_filter(const FSession *s, PadFrame *pads, const s32 *ports, s32 n)
-{
-    if (!P.inited || !s || !s->content || s->st.phase != SESSION_CSS) return;
-    const MenuState *ms = &s->st.menus;
-    for (s32 i = 0; i < n; i++) {
-        const s32 p = ports[i];
-        if (p < 0 || p >= SESSION_MAX_PLAYERS || !ms->active[p] || pad_sys_code(&pads[i])) continue;   // (joining is never held back)
-        const s32 g = fsession_player_game(s, p);
-        if (gameprep_ready(g)) continue;
-        const u16 b = pads[i].buttons;
-        if (css_hover_cell(ms, s->content, p) >= 0) pads[i].buttons &= (u16)~PAD_A;   // (no pick of a game still preparing)
-        pads[i].buttons &= (u16)~PAD_START;
-        static u64 logged;
-        if (b != pads[i].buttons && (!logged || SDL_GetTicksNS() - logged > 2000000000ull)) {
-            logged = SDL_GetTicksNS();
-            SDL_Log("gameprep: P%d's %s held back: %s's grid is still being made (%d%%)", (int)p + 1, b & PAD_A ? "pick" : "START", kGameArg[g],
-                    (int)gameprep_grid_pct(g));
-        }
-    }
 }
 
 // ---- the portrait size and the storage page (gameprep.h) ----

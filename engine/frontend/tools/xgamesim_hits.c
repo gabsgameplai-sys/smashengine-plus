@@ -59,6 +59,8 @@ static const HitMove kMoves[] = {
     { "side_b_kick", "special", 0, { 12, 18, 26, 36, 50, 8 }, { { 0, 3, 127, 0, 0, 0, B_ }, { 34, 36, 0, 0, 0, 0, A_ } } },
     // Inhale and its spit (B again once the victim is in)
     { "inhale_spit", "special", 0, { 14, 22, 10, 30, 40, 0 }, { { 0, 2, 0, 0, 0, 0, B_ }, { 60, 62, 0, 0, 0, 0, B_ } } },
+    // ... and spat with A (Brawl's Kirby: B or down swallows, A spits the fighter out ahead in a star)
+    { "inhale_a", "special", 0, { 14, 22, 10, 30, 40, 0 }, { { 0, 2, 0, 0, 0, 0, B_ }, { 60, 62, 0, 0, 0, 0, A_ } } },
     { "neutral_b", "special", 0, { 40, 28, 60, 18, 12, 80 }, { { 0, 2, 0, 0, 0, 0, B_ } } },
     { "up_b", "special", 0, { 10, 16, 6, 24, 0 }, { { 0, 3, 0, 127, 0, 0, B_ } } },
     { "down_b", "special", 0, { 12, 20, 30, 45, 8, 0 }, { { 0, 3, 0, -127, 0, 0, B_ } } },
@@ -94,7 +96,7 @@ static const HitsAtk kAllAtk[] = {
     { "ultimate:diddy", "side_b,side_b_kick" }, { "brawl:diddy", "side_b,side_b_kick" }, { "sm4sh:diddy", "side_b,side_b_kick" },
     { "ultimate:koopa", "side_b" }, { "brawl:koopa", "side_b" }, { "sm4sh:koopa", "side_b" }, { "melee:koopa", "side_b" },
     { "ultimate:ganon", "side_b" }, { "brawl:ganon", "side_b,up_b" }, { "sm4sh:ganon", "side_b" }, { "melee:ganon", "side_b" },
-    { "ultimate:kirby", "inhale_spit" }, { "brawl:kirby", "inhale_spit" }, { "sm4sh:kirby", "inhale_spit" }, { "melee:kirby", "inhale_spit" },
+    { "ultimate:kirby", "inhale_spit" }, { "brawl:kirby", "inhale_spit,inhale_a" }, { "sm4sh:kirby", "inhale_spit" }, { "melee:kirby", "inhale_spit" },
     { "ssb64:kirby", "inhale_spit" },
     { "ultimate:dedede", "inhale_spit" }, { "brawl:dedede", "inhale_spit" }, { "sm4sh:dedede", "inhale_spit" },
     { "ultimate:yoshi", "neutral_b" }, { "brawl:yoshi", "neutral_b" }, { "sm4sh:yoshi", "neutral_b" }, { "melee:yoshi", "neutral_b" },
@@ -559,7 +561,8 @@ static int hits_attacker(const char *atk_name, const char *vic_name, const char 
     int bad = 0;
     for (u32 mi = 0; mi < SM_ARRAY_COUNT(kMoves); mi++) {
         const HitMove *m = &kMoves[mi];
-        if (!name_in(moves, m->name) || (!moves && !strcmp(m->cat, "item"))) continue;   // (items only when named: their fighters')
+        // (items only when named: their fighters'; so is the A spit, Brawl Kirby's)
+        if (!name_in(moves, m->name) || (!moves && (!strcmp(m->cat, "item") || !strcmp(m->name, "inhale_a")))) continue;
         // the baseline: the first distance the attacker's own game's victim is hit at
         HitRun base;
         f32 dist = 0.0F;

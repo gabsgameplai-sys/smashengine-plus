@@ -30,6 +30,12 @@ void brawl_combo_status(Entity *e, s32 status);
 
 // ref: ftKineticTransactor::changeKinetic: the energies of a kinetic type (brawl_status.c).
 void brawl_change_kinetic(World *w, Entity *e, s32 type);
+// ref: ftStatusUniqProcessAttackAirInheritJumpAerialM / ftStatusUniqProcessEscapeAirInheritJumpAerialM (initStatus 0x8089D138 / 0x8089D50C,
+// execFixPos 0x8089D418 / 0x8089D670): the uniq processes the builders of Ness, Lucas and Yoshi set for Attack_Air (0x33) and Escape_Air (0x21)
+// (Status.setUniqProc 51 / 33). Out of an air jump's motion (25 / 26) the jump's animation stays as the 2nd one at full weight and kinetic 79
+// carries its rise until that animation ends (then 19); claim brawl.jump.aerial-inherit. Called from those fighters' init_common / fixpos_common.
+void brawl_inherit_jump_aerial_init(World *w, Entity *e, s32 status);
+void brawl_inherit_jump_aerial_fixpos(World *w, Entity *e, s32 status);
 void brawl_walk_util_init(World *w, Entity *e, const s32 tab[3], f32 mul);
 void brawl_walk_util_exec(World *w, Entity *e, const s32 tab[3], f32 mul);
 // A stop / damage energy reset to a speed that brakes by `brake` per frame (mode 2: the airborne

@@ -24,7 +24,7 @@ Click "More info", then "Run anyway". Nothing is installed; delete the folder to
 Night pack
 ----------
 Night mode (the NIGHT button on HOME, the night-only themes, the night menu songs and victory
-screen) is a separate download, smashengine-night-pack-<version>.zip. Unzip it and put its
+screen) is a separate download, smashengine-night-pack.zip. Unzip it and put its
 data_night folder in this folder, beside data\ (next to smashengine.exe); the game finds it
 the next time it starts. Use the pack released with your version. On macOS the folder goes
 inside the app (smashengine.app/Contents/Resources, beside data); on Linux beside data.

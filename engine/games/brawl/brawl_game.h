@@ -170,6 +170,10 @@ typedef struct BrawlReflectorDef {
     u8 _pad3[3];
 } BrawlReflectorDef;
 
+// The most ground-shape (ECB) bones a fighter's misc data lists: King Dedede has 9 (his hat's top, node 41, is the ninth: with a cap of 8 his
+// shape stood 0.9 low; claim brawl.ecb.rhombus), every other fighter 5 .. 8
+#define BRAWL_ECB_BONES 12
+
 typedef struct BrawlChar {
     CharData base;                  // base.kind = ftKind
     DataAddr attr;                  // attribute block (BRAWL_ATTR_SIZE bytes, big-endian)
@@ -187,7 +191,7 @@ typedef struct BrawlChar {
     Skeleton skel;                  // costume 00's model
     s16 transn, topn;               // bone indices (-1 = none)
     s16 neck;                       // the wide rule's neck bone (sm_wide.h; NeckN, else the skeleton's shape), -1 none
-    s16 ecb_bone[8];                // ECB bones (-1 terminated)
+    s16 ecb_bone[BRAWL_ECB_BONES];  // ECB bones (-1 terminated)
     s32 wait_table[16];             // idle motions {subaction, weight} ... -1 (misc[0]; IC-Basic 43009)
     s32 squat_wait_table[16];       // (IC-Basic 43017)
     // Status data per action (data header words 5/6, 16 bytes each; ref:
@@ -461,7 +465,7 @@ typedef struct BrawlExt {
     u8 ppart, ploop;
     f32 weight, weight_rate;        // the main motion's weight (+0x5C) and its step (+0x68)
     u8 loop2;
-    u8 force2nd;                    // the next motion change keeps the old animation as the 2nd one at full weight (Yoshi out of the flutter)
+    u8 force2nd;                    // the next motion change keeps the old animation as the 2nd one at full weight (an aerial / air dodge out of an air jump: brawl_inherit_jump_aerial_init)
     u8 _pad6[2];
     Vec3 transn2, transn2_delta;    // the 2nd animation's TransN and its step (the motion energy's mode 8)
     Vec3 transn;                    // TransN translation at `frame` (model units)
@@ -747,7 +751,9 @@ typedef struct BrawlExt {
     // update, which halves on the one after (brawl_status.c update_damage)
     u8 dmg_half;
     u8 xg_special;   // holding another game's fighter in a special catch (the catch box's own status: Koopa Klaw, Flame Choke, Inhale ..; brawl_grab.c grab)
+    s16 xg_star;     // Kirby's star (its entity index + 1) another game's fighter he spat or swallowed rides (brawl_ft_kirby.c, brawl_xg_hold_point)
     f32 j_disp, j_z;
+    f32 xg_pull[2];  // Kirby's Inhale pulling another game's fighter in: its hold point's offset from the mouth still to go (brawl_ft_kirby.c)
     // where the map correction left the fighter this frame (its ground shape, which the jostle area follows, is placed
     // there; a held fighter's fixpos moves it on after: Capture_Thrown's area lags its position by that)
     Vec2 shape_pos;
@@ -795,7 +801,7 @@ typedef struct BrawlExt {
     u8 ys_sit;
     u8 ys_entry;                    // the status was entered and its first act hasn't run yet
     s8 egg_by;                      // Yoshi_Egg: the Yoshi who laid it (Link parent), -1 none
-    u8 flut_kin;                    // Yoshi: kinetic 79 is in force (out of the flutter) until the second animation ends
+    u8 flut_kin;                    // Ness, Lucas, Yoshi: kinetic 79 is in force (out of the air jump) until the second animation ends
     u8 vis_sw1;                     // Yoshi: Visibility.set(1, g) as the roll's code made it (the egg shell), g + 1; 0 none (presentation reads it)
     u8 vis_ev[8];                   // soVisibilityModule.set(switch, group) as the scripts' Model Changer events (0B 00) made it, group + 1 by switch; 0 none (Link's bow draw hides the sword and shield until SpecialNEnd; presentation reads it; back to vis_def at a status change)
     u8 vis_def[8];                  // soVisibilityModule.setStatusDefault(switch, group, 1) (0B 01): the group a status change restores, group + 1; 0 the data's default (Meta Knight's cape / wings / neither, Pit's weapons)

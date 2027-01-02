@@ -921,7 +921,7 @@ static void eta_text(f64 s, char *out, size_t n)
     else snprintf(out, n, " %d MIN", (int)(s / 60.0 + 0.5));
 }
 
-// "PREPARING BRAWL 42%  ULTIMATE 10%": the games whose grid isn't ready (they can't be picked until it is). False: none.
+// "PREPARING BRAWL 42%  ULTIMATE 10%": the games whose grid is still being made (they can be picked meanwhile). False: none.
 static bool prep_note(char *out, size_t n)
 {
     static const char *const kName[5] = { "SSB64", "MELEE", "BRAWL", "SMASH 4", "ULTIMATE" };
@@ -938,9 +938,9 @@ static bool prep_note(char *out, size_t n)
     return o > 0;
 }
 
-// A ready game's preparing lines (gameprep.h, shaderjob.h; FRONTEND "Preparing a game"): the portraits (the grid's cells first: the one
-// thing a match waits for), then the shaders. Each its text, its share done, whether it runs now. Returns how many.
-static s32 prep_lines(s32 g, char text[2][40], f32 k[2], bool on[2])
+// A ready game's preparing lines (gameprep.h, shaderjob.h; FRONTEND "Preparing a game"): the portraits (the grid's cells first: what the select
+// screen shows), the stages, then the shaders. Each its text, its share done, whether it runs now. Returns how many.
+static s32 prep_lines(s32 g, char text[3][40], f32 k[3], bool on[3])
 {
     GamePrep gp;
     gameprep_get(g, &gp);
@@ -949,7 +949,7 @@ static s32 prep_lines(s32 g, char text[2][40], f32 k[2], bool on[2])
     s32 n = 0;
     char eta[16];
     if (gp.open && gp.grid_total) {
-        if (gp.grid_have < gp.grid_total) {   // (the gate, while it runs: the grid's cells; "GRID": what isn't made won't be here)
+        if (gp.grid_have < gp.grid_total) {   // (while it runs: the grid's cells; "GRID": what isn't made won't be here)
             eta_text(gp.grid_eta_s, eta, sizeof eta);
             if (gp.runner && !gp.ready) snprintf(text[n], 40, "PREPARING GRID %d%%%s", (int)((s64)gp.grid_have * 100 / gp.grid_total), eta);
             else snprintf(text[n], 40, "GRID %d/%d", (int)gp.grid_have, (int)gp.grid_total);
@@ -961,6 +961,12 @@ static s32 prep_lines(s32 g, char text[2][40], f32 k[2], bool on[2])
             snprintf(text[n], 40, "PORTRAITS DONE");
             k[n] = 1.0F, on[n] = false;
         }
+        n++;
+    }
+    if (gp.stage_total) {   // (a stage's first load made fast: stageprep.h)
+        if (gp.stage_have < gp.stage_total) snprintf(text[n], 40, "STAGES %d/%d", (int)gp.stage_have, (int)gp.stage_total);
+        else snprintf(text[n], 40, "STAGES DONE");
+        k[n] = (f32)gp.stage_have / (f32)gp.stage_total, on[n] = gp.phase == GP_STAGES;
         n++;
     }
     if (sp.total && !sp.off) {
@@ -1029,9 +1035,9 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
         const bool busy = e[i].state == LIB_BUSY && e[i].progress >= 0.0F, show_detail = e[i].detail[0] && !absent, show_hint = e[i].hint[0] && !ready;
         const f32 foot = y + ch - 12.5F;   // (above the file and format lines)
         // a ready game's preparation on this machine (gameprep.h): its select-screen grid's bakes, the other costumes', its shaders
-        char prep[2][40];
-        f32 prep_k[2];
-        bool prep_on[2] = { false, false };
+        char prep[3][40];
+        f32 prep_k[3];
+        bool prep_on[3] = { false, false, false };
         s32 nprep = 0;
         if (ready) nprep = prep_lines(g, prep, prep_k, prep_on);
         const f32 stack_h = 5.5F + (busy ? 3.0F : 0.0F) + (show_detail ? 10.6F : 0.0F) + (show_hint ? 10.6F : 0.0F) + 4.6F * (f32)nprep;
@@ -1582,7 +1588,7 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         }
         // (ROOM INPUT RULES was a button here until 2026-12-20: it is a row of SETTINGS > NETWORK now, ctlroom.h)
     } else {
-        // (beside PLAY LOCAL and PLAY LAN: the games whose select-screen grid is still being made, which can't be picked yet: gameprep.h)
+        // (beside PLAY LOCAL and PLAY LAN: the games whose select-screen grid is still being made, which can be picked meanwhile: gameprep.h)
         // (not in the app's first second: a game whose grid is ready reads as unready for a frame or two while the library
         // checks it at launch, and the note would flicker)
         char prep[96];

@@ -15,7 +15,7 @@ the split: what is night-only, what stays in the day bundle though night mode us
 | the content folder's songs only night mode plays | none | (the content folder, not the checkout) | `content/songs/` 74 files 120.2 MB |
 | the manifest | `night.toml` (`format = 1`) | | `night.toml`, `README_NIGHT.txt` |
 
-The pack zip, `smashengine-night-pack-<version>.zip`: 348 files, 261.6 MB of files, 261.2 MB zipped (its media is already
+The pack zip, `smashengine-night-pack.zip`: 348 files, 261.6 MB of files, 261.2 MB zipped (its media is already
 compressed: stored, not deflated).
 
 **Which library songs are night-only.** By day a match plays the stage's game music or the stage's game's picked tracks

@@ -32,6 +32,7 @@
 // --dump-stage: print the stage as every game of the match sees it (lines with each polyline's vertices, surface,
 // material and game flags; points; blast, camera and bounds) and exit (tools/dev/smdev.py stage, docs/PORTING.md).
 // --stun (xgamesim_stun.c): when a hit fighter can act again, and with what, same-game and cross-game; --stun --check is ctest xgame_stun.
+// --bounce (xgamesim_bounce.c): projectiles that meet the ground, on each game's stages against their own; --bounce --check is ctest xgame_bounce.
 // --throw (xgamesim_throw.c): a grab, a pummel and each throw, every game grabbing every game, and the held fighter's states and
 // motions; --throw --check is ctest xgame_throw.
 // --kb-check: every cross-game hit's knockback against the victim game's own formula applied to the
@@ -73,6 +74,10 @@
 #include "xgamesim_hits.h"
 
 #define MAXP 4
+// ticks by a ledge caught before, since its last catch, that it should have been caught again in: twice the near window's missed passes
+// seen on SSB64's own stages (37 ticks, Samus on Dream Land: the window is wider than some fighters' catch boxes)
+#define REGRAB_MIN 75
+#define REGRAB_LOCK 45   // ticks after leaving a ledge not counted: every game's regrab wait is shorter (SSB64's 30, FTCOMMON_CLIFF_CATCH_WAIT)
 #define MAXP_ARGS 5   // --p given: a match takes MAXP, the standing check one per game
 
 typedef struct Opts {
@@ -87,6 +92,7 @@ typedef struct Opts {
     u32 seed;
     bool random;
     bool ledge;           // --inputs ledge: every fighter goes for the stage's right ledge
+    bool ledgefight;      // --inputs ledgefight: one goes for a ledge (each side in turn) and leaves it every way, the other guards it
     bool grab;            // --inputs grab: grabs, pummels, throws and mashing (M7c)
     bool proj;            // --inputs proj: neutral specials from a distance, reflectors and shields (M7c)
     bool trade;           // --inputs trade: one grabs while the other attacks up close (grab against hit, M7c)
@@ -96,6 +102,8 @@ typedef struct Opts {
     bool kb_check;
     const char *trace_out;
     s32 stocks;           // --stocks N (4)
+    u8 tiebreak;          // --tiebreak random SEED (the harness option): the checked passes' rule too, as normal play's (css.c)
+    u32 tiebreak_seed;
 } Opts;
 
 typedef struct Run {
@@ -115,6 +123,17 @@ typedef struct Run {
     u8 was_ground[SM_MAX_ENTITIES], was_ledge[SM_MAX_ENTITIES];
     s32 prev_hl[SM_MAX_ENTITIES], prev_hf[SM_MAX_ENTITIES];   // last tick's ledge (key, facing), -1 none
     long trumps;          // a ledge that changed hands between two games' fighters on one tick
+    // the ledges held, per port and side (0 left end, 1 right end), and a hold reported away from its ledge (ticks in a row)
+    long catch_side[MAXP][2];
+    long near[MAXP][2];   // ticks falling by that side's outer ledge, facing it, free in the air (could have caught it)
+    // the regrab (XG-64KIRBY): the same ticks since that side was last caught, once it has been, not counting the REGRAB_LOCK ticks after
+    // the fighter left a ledge (each game's own regrab wait: SSB64's 30); the state it left the last ledge in and when
+    long near_since[MAXP][2];
+    long left_t[MAXP];
+    s32 left_state[MAXP];
+    u8 left_air[MAXP], regrab_bad[MAXP][2];
+    s32 afar[SM_MAX_ENTITIES];
+    long stale;           // holds reported away from their ledge (an occupancy never let go: XG-LEDGE)
     // grabs and projectiles across games (M7c): grabs made, throws, pummels, the longest hold; articles'
     // hits, shield contacts, reflects and clanks on (or with) another game's
     long grabs, throws, pummels, hold_max, cur_hold[SM_MAX_ENTITIES];
@@ -297,6 +316,150 @@ static SmPad ledge_pad(const World *w, const Entity *e, long t)
         // rising: drift out past it; then back into it, facing the stage
         if (y > L.y + 8.0F * u && x < L.x + 5.0F * u) p.sx = 100;
         else if (x > L.x + 2.0F * u) p.sx = -100;
+    }
+    return p;
+}
+
+// The stage's outermost grabbable ledge on one side (side +1 right, -1 left) in e's view (its units).
+static bool side_ledge(const World *w, const Entity *e, s32 side, Vec2 *out)
+{
+    if (!world_stage_for(w, e->game)) return false;
+    Stage st = world_stage_view_for(w, e->game);
+    u32 need = side > 0 ? SM_SURF_LEDGE_R : SM_SURF_LEDGE_L;
+    bool any = false;
+    for (s32 l = 0; l < st.nlines; l++) {
+        if (st.lines[l].kind != SM_LINE_FLOOR || !stage_line_on(&st, l)) continue;
+        s32 seg = side > 0 ? stage_line_nsegs(&st, l) - 1 : 0;
+        if (!(stage_line_surf(&st, l, seg)->flags & need)) continue;
+        Vec2 p = stage_line_end(&st, l, side > 0);
+        if (!any || (f32)side * (p.x - out->x) > 0.0F) *out = p, any = true;
+    }
+    return any;
+}
+
+static bool holds_ledge(const World *w, const Entity *e)
+{
+    const GameModule *g = entity_game(w, e);
+    s32 f = 0;
+    return g->xg && g->xg->ledge_held && g->xg->ledge_held(w, e, &f) >= 0;
+}
+
+// --inputs ledgefight (XG-LEDGE): slot 0 goes for one ledge (the side changes every 700 ticks), catches it and leaves it
+// each way in turn after a varying wait (climb, attack, roll, jump, drop, away); slot 1 stands near the same ledge
+// and hits whoever is on or at it (down smash, down tilt, forward smash toward the ledge, jab, a grab, a hop off with
+// an aerial), and every third period goes for the ledge itself (a catch against a holder: the trump / occupancy); slots 2
+// and 3 go for the ledges as slot 0 does, out of step with it.
+// Back to the stage from beside or below the ledge L on `side`: out from under the stage first, then up and in, a jump and
+// the up special when low. In e's units.
+static SmPad recover_pad(const Entity *e, s32 side, Vec2 L, f32 u, long t)
+{
+    SmPad p = { 0 };
+    f32 x = e->posture.pos.x, y = e->posture.pos.y, s = (f32)side;
+    f32 out = s * (x - L.x);   // how far out past the ledge
+    if (y < L.y - 4.0F * u && out < 6.0F * u) p.sx = (s8)(side * 100);   // under the stage: out
+    else if (y > L.y - 4.0F * u && out < 0.5F * u) p.sx = (s8)(side * 45);   // above it: just past it, then down by it facing the stage
+    else if (out > 3.0F * u) p.sx = (s8)(-side * (out > 8.0F * u ? 100 : 60));
+    if (y < L.y - 20.0F * u && (t % 20) == 0) p.buttons = SM_PAD_X;
+    if (y < L.y - 45.0F * u && (t % 30) == 15) { p.sx = (s8)(out < 6.0F * u ? side * 60 : -side * 60); p.sy = 110; p.buttons = SM_PAD_B; }
+    return p;
+}
+
+// Off the stage (beside a ledge, or below the main floor): the side of the nearer ledge, else 0.
+static s32 offstage(const World *w, const Entity *e, Vec2 *at)
+{
+    Vec2 l, r;
+    if (e->situation == SM_GROUND || !side_ledge(w, e, -1, &l) || !side_ledge(w, e, 1, &r)) return 0;
+    f32 x = e->posture.pos.x, y = e->posture.pos.y;
+    s32 near = x - l.x < r.x - x ? -1 : 1;
+    if (x < l.x || x > r.x || y < (near < 0 ? l.y : r.y)) {
+        *at = near < 0 ? l : r;
+        return near;
+    }
+    return 0;
+}
+
+// Grounded on a platform above the main floor's ledges: through it (a flick down).
+static bool on_platform(const Entity *e, Vec2 L, f32 u) { return e->situation == SM_GROUND && e->posture.pos.y > L.y + 5.0F * u; }
+
+static SmPad ledge_go(const World *w, const Entity *e, s32 side, long t)
+{
+    SmPad p = { 0 };
+    Vec2 L;
+    if (!side_ledge(w, e, side, &L)) return p;
+    f32 u = 1.0F / scale_of(w, e);
+    f32 x = e->posture.pos.x;
+    Vec2 O;
+    s32 os = offstage(w, e, &O);
+    if (os) return recover_pad(e, os, O, u, t);
+    if (on_platform(e, L, u)) {
+        p.sy = (t % 6) == 0 ? 0 : -127;
+        return p;
+    }
+    if (e->situation == SM_GROUND) {
+        f32 in = (f32)side * (L.x - x);   // how far inside the ledge
+        if (e->posture.facing == side && in > 12.0F * u) p.sx = (s8)(side * (in > 30.0F * u ? 100 : 55));
+        else if (e->posture.facing == side) p.sx = (s8)(-side * 60);       // turn round
+        else if (in < 16.0F * u) p.buttons = (t & 1) ? SM_PAD_X : 0;        // jump up
+        else p.sx = (s8)(side * 100);                                        // step back toward it
+        return p;
+    }
+    return recover_pad(e, side, L, u, t);
+}
+
+static SmPad ledgefight_pad(const World *w, const Entity *me, long t, s32 slot, u32 seed)
+{
+    SmPad p = { 0 };
+    if (!me) return p;
+    long tt = t + (slot >= 2 ? 350 * (slot - 1) : 0);   // (more than two: the third and fourth go for the ledges too, half a period behind)
+    s32 side = ((tt / 700) & 1) ? -1 : 1;
+    bool both = (tt / 700) % 3 == 2 || slot >= 2;
+    if (holds_ledge(w, me)) {
+        // a wait of 0 .. 60 ticks, then one of the six ways off
+        u32 h = hash3(seed, (u32)slot, (u32)(t / 64));
+        long c = t % 64;
+        if (c < (long)(h % 40u)) return p;
+        switch ((h >> 8) % 6u) {
+        case 0: p.sy = 127; break;                                   // climb
+        case 1: if (c & 1) p.buttons = SM_PAD_A; break;              // attack
+        case 2: p.buttons = me->game == SM_GAME_SSB64 ? (SM_PAD_Z | SM_PAD_R) : SM_PAD_R; p.r = 255; break;   // roll (SSB64's: Z)
+        case 3: if (c & 1) p.buttons = SM_PAD_X; break;              // jump
+        case 4: p.sy = -127; break;                                  // drop
+        default: p.sx = (s8)(me->posture.facing * -127); break;      // away
+        }
+        return p;
+    }
+    if (slot == 0 || both) return ledge_go(w, me, side, t + slot);
+    // the guard: on the stage, a few units in from the ledge, facing it
+    Vec2 L;
+    if (!side_ledge(w, me, side, &L)) return p;
+    f32 u = 1.0F / scale_of(w, me), x = me->posture.pos.x, s = (f32)side;
+    u32 h = hash3(seed, 7u, (u32)(t / 25));
+    f32 want = (6.0F + (f32)(h % 20u)) * u;
+    f32 in = s * (L.x - x);
+    Vec2 O;
+    s32 os = offstage(w, me, &O);
+    if (os) return recover_pad(me, os, O, u, t);
+    if (on_platform(me, L, u)) {
+        p.sy = (t % 6) == 0 ? 0 : -127;
+        return p;
+    }
+    if (me->situation != SM_GROUND) {
+        if (((h >> 12) & 3) == 0 && (t % 25) == 4) p.buttons = SM_PAD_A;    // an aerial
+        return p;
+    }
+    if (in > want + 6.0F * u) { p.sx = (s8)(side * (in > want + 30.0F * u ? 100 : 45)); return p; }
+    if (in < want - 6.0F * u) { p.sx = (s8)(-side * 45); return p; }
+    if (me->posture.facing != side) { p.sx = (s8)(side * 50); return p; }
+    long c = t % 25;
+    if (c != 2) return p;
+    switch ((h >> 8) % 7u) {
+    case 0: p.cy = -127; break;                                      // down smash
+    case 1: p.sy = -100; p.buttons = SM_PAD_A; break;                // down tilt
+    case 2: p.cx = (s8)(side * 127); break;                          // forward smash
+    case 3: p.buttons = SM_PAD_A; break;                             // jab
+    case 4: p.buttons = SM_PAD_Z; break;                             // grab
+    case 5: p.sx = (s8)(side * 100); p.buttons = SM_PAD_X; break;    // hop off (the aerial above)
+    default: p.sy = -100; p.buttons = SM_PAD_B; break;               // down special
     }
     return p;
 }
@@ -492,7 +655,7 @@ static void compute_pads(Run *r, long t)
             else if (!other) other = e;
         }
         s32 dir = (me && other && other->posture.pos.x * scale_of(w, other) < me->posture.pos.x * scale_of(w, me)) ? -1 : 1;   // (canonical units)
-        SmPad p = r->o->ride ? ride_pad(w, me, t, slot) : r->o->ledge ? ledge_pad(w, me, t) : r->o->grab ? grab_pad(w, me, other, t, slot, r->o->trade) : r->o->proj ? proj_pad(w, me, other, t, slot)
+        SmPad p = r->o->ride ? ride_pad(w, me, t, slot) : r->o->ledgefight ? ledgefight_pad(w, me, t, slot, r->seed) : r->o->ledge ? ledge_pad(w, me, t) : r->o->grab ? grab_pad(w, me, other, t, slot, r->o->trade) : r->o->proj ? proj_pad(w, me, other, t, slot)
                   : r->o->random ? random_pad(r->seed, t, slot) : script_pad(t, slot, dir);
         if (r->mirror && r->o->random) {   // the script reads the other side itself
             p.sx = (s8)(p.sx == -128 ? 127 : -p.sx);
@@ -578,6 +741,25 @@ static void check(Run *r, long t)
             } else {
                 r->takeoff[i] = NAN;
             }
+            // falling by a ledge, facing it, in the air and not holding one: a tick the fighter could have caught it (near[side]); a side
+            // with many such ticks and no catch is a ledge the fighter can't take (XG-LEDGE)
+            for (s32 sd = -1; sd <= 1 && r->seen[i] && !held && e->situation == SM_AIR && y < r->was_y[i]; sd += 2) {
+                Vec2 L;
+                if (e->posture.facing != -sd || e->fighter.role != SM_BODY_LEADER || !side_ledge(w, e, sd, &L)) continue;
+                f32 k = scale_of(w, e), dx = (f32)sd * (e->posture.pos.x - L.x) * k, dy = (e->posture.pos.y - L.y) * k;
+                if (dx > -2.0F && dx < 6.0F && dy > -14.0F && dy < 2.0F) {
+                    const s32 k = sd > 0;
+                    r->near[port][k]++;
+                    if (r->catch_side[port][k] && t - r->left_t[port] > REGRAB_LOCK && ++r->near_since[port][k] == REGRAB_MIN && !r->regrab_bad[port][k]) {
+                        // a ledge the fighter caught before and now doesn't: something of the last catch or of the way it left is kept
+                        r->regrab_bad[port][k] = 1;
+                        fail(r, "a ledge caught before not caught again (%g ticks by it since)", t, i, (double)REGRAB_MIN);
+                        if (r->fails <= 20)
+                            fprintf(stderr, "  the %s ledge, caught %ld times; it left the last one at tick %ld into state %d (%s)\n", k ? "right" : "left",
+                                    r->catch_side[port][k], r->left_t[port], r->left_state[port], r->left_air[port] ? "air" : "ground");
+                    }
+                }
+            }
             r->seen[i] = 1;
             r->was_ground[i] = ground;
             r->was_ledge[i] = held;
@@ -603,9 +785,47 @@ static void check(Run *r, long t)
         const Entity *e = &w->entities[i];
         const GameModule *g = e->kind == SM_KIND_FIGHTER ? entity_game(w, e) : NULL;
         hl[i] = g && g->xg && g->xg->ledge_held ? g->xg->ledge_held(w, e, &hf[i]) : -1;
+        // a hold reported far from the ledge it names, for long: an occupancy never let go, which keeps every other game's
+        // fighter off that ledge for good (XG-LEDGE: an SSB64 fighter on Brawl's Battlefield that could no longer catch one ledge)
+        if (hl[i] >= 0 && e->kind == SM_KIND_FIGHTER) {
+            Stage st = world_stage_view_for(w, e->game);
+            f32 d = 0.0F;
+            if (hl[i] < st.nlines) {
+                Vec2 end = stage_line_end(&st, hl[i], hf[i] < 0);
+                f32 dx = (e->posture.pos.x - end.x) * scale_of(w, e), dy = (e->posture.pos.y - end.y) * scale_of(w, e);
+                d = sqrtf(dx * dx + dy * dy);
+            }
+            if (hl[i] >= st.nlines || d > 80.0F) {   // (a tether's hang holds the ledge from up to some 60 away: Brawl's vine)
+                if (++r->afar[i] == 40) {
+                    r->stale++;
+                    fail(r, "holds a ledge from afar (state %g)", t, i, e->sm.id);
+                    if (getenv("XG_VERBOSE")) fprintf(stderr, "  game %u line %d facing %d at (%g, %g), %g away\n", e->game, hl[i], hf[i], (double)e->posture.pos.x, (double)e->posture.pos.y, (double)d);
+                }
+            } else {
+                r->afar[i] = 0;
+            }
+            s32 port = e->fighter.port;
+            if (port >= 0 && port < MAXP && r->prev_hl[i] < 0) {
+                r->catch_side[port][hf[i] < 0 ? 1 : 0]++;
+                r->near_since[port][hf[i] < 0 ? 1 : 0] = 0;
+            }
+        } else {
+            r->afar[i] = 0;
+            // left a ledge: when, and into what (the regrab check's report)
+            s32 port = e->kind == SM_KIND_FIGHTER ? e->fighter.port : -1;
+            if (port >= 0 && port < MAXP && r->prev_hl[i] >= 0 && t > 0) {
+                r->left_t[port] = t;
+                r->left_state[port] = e->sm.id;
+                r->left_air[port] = e->situation != SM_GROUND;
+            }
+        }
         if (hl[i] >= 0) hl[i] = xg_line_key(w, e->game, hl[i]);   // the stage's own line (views differ)
         for (s32 j = 0; j < i && hl[i] >= 0; j++)
-            if (hl[j] == hl[i] && hf[j] == hf[i] && w->entities[j].game != e->game) fail(r, "two games' fighters on ledge %g", t, i, hl[i]);
+            if (hl[j] == hl[i] && hf[j] == hf[i] && w->entities[j].game != e->game) {
+                fail(r, "two games' fighters on ledge %g", t, i, hl[i]);
+                if (getenv("XG_VERBOSE"))
+                    fprintf(stderr, "  with entity %d: game %u state %d / game %u state %d\n", j, w->entities[j].game, w->entities[j].sm.id, e->game, e->sm.id);
+            }
     }
     // trumps across games: one lets go of a ledge on the tick another game's fighter takes it
     for (s32 i = 0; i < w->nentities && t > 0; i++) {
@@ -675,8 +895,8 @@ static void check(Run *r, long t)
         if (v->game == g->game) fail(r, "a hold of one game's pair (%g)", t, hd->held, 0);
         f32 dx = v->posture.pos.x * scale_of(w, v) - g->posture.pos.x * scale_of(w, g);
         f32 dy = v->posture.pos.y * scale_of(w, v) - g->posture.pos.y * scale_of(w, g);
-        // (a tether's pull, SSB64 Samus's grapple, takes a few ticks to bring it in)
-        if ((sm_absf(dx) > 40.0F || sm_absf(dy) > 40.0F) && w->tick - hd->since > 15)
+        // (a tether's pull, SSB64 Samus's grapple, takes a few ticks to bring it in; a hidden one may ride the star an Inhale spat, far off)
+        if ((sm_absf(dx) > 40.0F || sm_absf(dy) > 40.0F) && w->tick - hd->since > 15 && !hd->hide)
             fail(r, "held fighter %g units from its holder", t, hd->held, sm_absf(dx) + sm_absf(dy));
         held_now[hd->held] = r->cur_hold[hd->held] + 1;
     }
@@ -1036,6 +1256,7 @@ static int run_match(const Opts *o, const HarnessOpts *ho, u32 seed, bool mirror
         return 2;
     }
     sim_rules_enable(&sim, o->stocks);
+    if (o->tiebreak) sim_set_tiebreak(&sim, o->tiebreak, o->tiebreak_seed ^ seed);
     sim.world.rules.xg_hitlag = o->hitlag_rule;
     sim.world.rules.xg_ledge_trump = o->trump_rule;
     sim.world.rules.xg_size = o->size_rule;
@@ -1071,6 +1292,7 @@ static void checked_pass(const Opts *o, u32 seed, bool mirror, bool swap, Run *r
     sim_start_match(&sim, slots, o->np);
     memset(&sim.xg_diag, 0, sizeof sim.xg_diag);
     sim_rules_enable(&sim, o->stocks);
+    if (o->tiebreak) sim_set_tiebreak(&sim, o->tiebreak, o->tiebreak_seed ^ seed);
     sim.world.rules.xg_hitlag = o->hitlag_rule;
     sim.world.rules.xg_ledge_trump = o->trump_rule;
     sim.world.rules.xg_size = o->size_rule;
@@ -1659,7 +1881,7 @@ int main(int argc, char **argv)
     const char *stand_list = NULL;
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--hits") || !strcmp(argv[i], "--defend") || !strcmp(argv[i], "--defend-all") || !strcmp(argv[i], "--camera") ||
-            !strcmp(argv[i], "--stun") || !strcmp(argv[i], "--throw")) {
+            !strcmp(argv[i], "--stun") || !strcmp(argv[i], "--throw") || !strcmp(argv[i], "--bounce")) {
             // (the hit check parses its own options; the game data's are taken out first)
             char **rest = calloc((size_t)argc + 1, sizeof *rest);
             int nr = 0;
@@ -1670,6 +1892,7 @@ int main(int argc, char **argv)
             int rc = !strcmp(argv[i], "--camera") ? xgamesim_cam_main(nr, rest, &gp)
                      : !strcmp(argv[i], "--stun") ? xgamesim_stun_main(nr, rest, &gp)
                      : !strcmp(argv[i], "--throw") ? xgamesim_throw_main(nr, rest, &gp)
+                     : !strcmp(argv[i], "--bounce") ? xgamesim_bounce_main(nr, rest, &gp)
                                                   : xgamesim_hits_main(nr, rest, &gp);
             free(rest);
             return rc;
@@ -1699,6 +1922,7 @@ int main(int argc, char **argv)
             o.proj = !strcmp(argv[i], "proj");
             o.trade = !strcmp(argv[i], "trade");
             o.ride = !strcmp(argv[i], "ride");
+            o.ledgefight = !strcmp(argv[i], "ledgefight");
             o.grab |= o.trade;
         }
         else if (!strcmp(argv[i], "--grab-priority") && i + 1 < argc) {
@@ -1797,6 +2021,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "xgamesim: SKIP (the match's games' data is needed)\n");
         return 0;
     }
+    o.tiebreak = ho.tiebreak, o.tiebreak_seed = ho.tiebreak_seed;
     if (!build_assets(&o)) return 1;
     if (dump_stage) {
         // --dump-stage: the stage's lines as each game of the match sees them (its view, its units)
@@ -1840,6 +2065,7 @@ int main(int argc, char **argv)
         long whiffs = 0, deferred = 0, trades = 0;
         long ph = 0, ps = 0, pr = 0, pc = 0;
         long plat[MAXP] = { 0 }, jumps[MAXP] = { 0 }, drops[MAXP] = { 0 }, lands[MAXP] = { 0 }, catches[MAXP] = { 0 }, ledge[MAXP] = { 0 };
+        long side[MAXP][2] = { { 0 } }, near[MAXP][2] = { { 0 } };
         for (u32 k = 0; k < fuzz; k++) {
             checked_pass(&o, o.seed + k, false, false, &r, NULL);
             hits += r.hits, xhits += r.xhits, kos += r.kos, fails += r.fails, trumps += r.trumps;
@@ -1850,6 +2076,8 @@ int main(int argc, char **argv)
             for (s32 p = 0; p < o.np; p++) {
                 plat[p] += r.plat[p], jumps[p] += r.jumps[p], drops[p] += r.drops[p], lands[p] += r.lands[p];
                 catches[p] += r.catches[p], ledge[p] += r.ledge[p];
+                side[p][0] += r.catch_side[p][0], side[p][1] += r.catch_side[p][1];
+                near[p][0] += r.near[p][0], near[p][1] += r.near[p][1];
             }
             if (r.fails) fprintf(stderr, "xgamesim: seed %u: %d failures\n", o.seed + k, r.fails);
         }
@@ -1860,8 +2088,9 @@ int main(int argc, char **argv)
         printf("  grab priority: %ld grabs whiffed for a same-frame hit, %ld hits kept for the grabber, %ld ticks with both\n", whiffs,
                deferred, trades);
         for (s32 p = 0; p < o.np; p++)
-            printf("  %s: %ld jumps, %ld landings, %ld ticks on a platform, %ld drops off one, %ld ledge catches (%ld ticks held)\n",
-                   o.name[p], jumps[p], lands[p], plat[p], drops[p], catches[p], ledge[p]);
+            printf("  %s: %ld jumps, %ld landings, %ld ticks on a platform, %ld drops off one, %ld ledge catches (%ld ticks held; %ld left, %ld right; "
+                   "%ld, %ld ticks by them)\n", o.name[p], jumps[p], lands[p], plat[p], drops[p], catches[p], ledge[p], side[p][0], side[p][1], near[p][0],
+                   near[p][1]);
         return fails ? 1 : 0;
     }
     FILE *out = o.trace_out ? fopen(o.trace_out, "w") : NULL;
@@ -1877,8 +2106,9 @@ int main(int argc, char **argv)
     // 2. the checked pass
     checked_pass(&o, o.seed, false, false, &r, out);
     for (s32 p = 0; p < o.np; p++)
-        printf("  %s: %ld jumps, %ld landings, %ld ticks on a platform, %ld drops off one, %ld ledge catches (%ld ticks held)\n",
-               o.name[p], r.jumps[p], r.lands[p], r.plat[p], r.drops[p], r.catches[p], r.ledge[p]);
+        printf("  %s: %ld jumps, %ld landings, %ld ticks on a platform, %ld drops off one, %ld ledge catches (%ld ticks held; %ld left, %ld right; "
+               "%ld, %ld ticks by them)\n", o.name[p], r.jumps[p], r.lands[p], r.plat[p], r.drops[p], r.catches[p], r.ledge[p], r.catch_side[p][0],
+               r.catch_side[p][1], r.near[p][0], r.near[p][1]);
     for (s32 p = 0; p < o.np; p++) {
         printf("  ride %s: %ld ticks grounded, %ld on a line not there, %ld off its floor (worst %.3g), %ld idle ticks carried "
                "(%ld off by > 0.05, worst %.3g); %ld KOs", o.name[p], r.g_ticks[p], r.g_absent[p], r.g_off[p], (double)r.g_off_max[p],

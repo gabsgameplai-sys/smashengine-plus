@@ -128,6 +128,9 @@ void bakedart_forget(s32 game, s32 kind);
 void bakedart_forget_game(s32 game);
 // Every portrait forgotten and the parameters file read again (the bakes changed: read again when next asked).
 void bakedart_stats(BakedArtStats *s);
+// The main thread's time in the portraits' work since start (ns: the cell cache's uploads and the composites' GPU submits), for the
+// performance overlay (perfhud.h), which charges each frame its growth.
+u64 bakedart_main_ns(void);
 // The look's composite-time keys (css/look.h: [bake], [grade], the cell's backdrop): a change composites every portrait
 // again from the cache (no re-bake). NULL: the default look.
 struct CssLook;

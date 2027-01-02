@@ -345,6 +345,118 @@ A64Mod *a64_load_nro(UltVm *vm, int slot, const char *name, const u8 *b, u32 siz
     return m;
 }
 
+// --- a loaded first module, kept and laid into another VM ----------------------------------------------------------------
+
+struct A64Mod0Snap {
+    A64Mod mod;          // mod[0] as loaded: its own copies of the image and the symbols
+    A64Stub *stub;       // the stubs the load made (their own names)
+    int nstub, stub_cap;
+    int *stub_hash;      // 2 x stub_cap slots
+    u8 *data;            // the data region's bytes [0, data_top)
+    u32 data_top;
+};
+
+static A64Sym *syms_dup(const A64Sym *s, int n)
+{
+    A64Sym *d = calloc(n ? (size_t)n : 1, sizeof *d);
+    for (int k = 0; d && k < n; k++) d[k] = s[k], d[k].name = strdup(s[k].name);
+    return d;
+}
+
+static A64Stub *stubs_dup(const A64Stub *s, int n, int cap)
+{
+    A64Stub *d = calloc(cap ? (size_t)cap : 1, sizeof *d);
+    for (int k = 0; d && k < n; k++) d[k] = s[k], d[k].name = strdup(s[k].name);
+    return d;
+}
+
+A64Mod0Snap *a64_mod0_take(const UltVm *vm)
+{
+    if (vm->nmod != 1 || vm->nstub_hit) return NULL;
+    A64Mod0Snap *t = calloc(1, sizeof *t);
+    if (!t) return NULL;
+    t->mod = vm->mod[0];
+    t->mod.img = malloc(vm->mod[0].img_size);
+    t->mod.defined = syms_dup(vm->mod[0].defined, vm->mod[0].ndefined);
+    t->stub = stubs_dup(vm->stub, vm->nstub, vm->stub_cap);
+    t->nstub = vm->nstub, t->stub_cap = vm->stub_cap;
+    t->stub_hash = calloc((size_t)vm->stub_cap * 2 + 1, sizeof *t->stub_hash);
+    t->data_top = vm->data_top;
+    t->data = malloc(vm->data_top);
+    if (!t->mod.img || !t->mod.defined || !t->stub || !t->stub_hash || !t->data) {
+        a64_mod0_free(t);
+        return NULL;
+    }
+    memcpy(t->mod.img, vm->mod[0].img, vm->mod[0].img_size);
+    if (vm->stub_hash) memcpy(t->stub_hash, vm->stub_hash, (size_t)vm->stub_cap * 2 * sizeof *t->stub_hash);
+    memcpy(t->data, vm->reg[A64_R_DATA].mem, vm->data_top);
+    return t;
+}
+
+void a64_mod0_free(A64Mod0Snap *t)
+{
+    if (!t) return;
+    free(t->mod.img);
+    for (int k = 0; t->mod.defined && k < t->mod.ndefined; k++) free(t->mod.defined[k].name);
+    free(t->mod.defined);
+    for (int k = 0; t->stub && k < t->nstub; k++) free(t->stub[k].name);
+    free(t->stub);
+    free(t->stub_hash);
+    free(t->data);
+    free(t);
+}
+
+bool a64_mod0_apply(UltVm *vm, const A64Mod0Snap *t)
+{
+    if (vm->nmod != 0 || vm->nstub || t->data_top > vm->reg[A64_R_DATA].size) return false;
+    A64Mod *m = &vm->mod[0];
+    *m = t->mod;
+    m->img = malloc(t->mod.img_size);
+    m->defined = syms_dup(t->mod.defined, t->mod.ndefined);
+    A64Stub *st = stubs_dup(t->stub, t->nstub, t->stub_cap);
+    int *sh = calloc((size_t)t->stub_cap * 2 + 1, sizeof *sh), *hit = calloc(t->stub_cap ? (size_t)t->stub_cap : 1, sizeof *hit);
+    if (!m->img || !m->defined || !st || !sh || !hit) {
+        free(m->img), free(st), free(sh), free(hit);
+        if (m->defined)
+            for (int k = 0; k < m->ndefined; k++) free(m->defined[k].name);
+        free(m->defined);
+        memset(m, 0, sizeof *m);
+        return false;
+    }
+    memcpy(m->img, t->mod.img, t->mod.img_size);
+    memcpy(sh, t->stub_hash, (size_t)t->stub_cap * 2 * sizeof *sh);
+    vm->reg[m->region].mem = m->img;
+    vm->reg[m->region].size = m->img_size;
+    vm->reg[m->region].writable = false;
+    free(vm->stub), free(vm->stub_hash), free(vm->stub_hit);
+    vm->stub = st, vm->nstub = t->nstub, vm->stub_cap = t->stub_cap, vm->stub_hash = sh, vm->stub_hit = hit, vm->nstub_hit = 0;
+    memcpy(vm->reg[A64_R_DATA].mem, t->data, t->data_top);
+    vm->data_top = t->data_top;
+    vm->nmod = 1;
+    return true;
+}
+
+const char *a64_mod0_differs(const UltVm *vm, const A64Mod0Snap *t)
+{
+    const A64Mod *m = &vm->mod[0];
+    if (vm->nmod != 1 || strcmp(m->name, t->mod.name) || m->region != t->mod.region || m->img_size != t->mod.img_size ||
+        m->text_off != t->mod.text_off || m->text_size != t->mod.text_size || m->ndefined != t->mod.ndefined ||
+        m->nimports != t->mod.nimports || m->nrelocs != t->mod.nrelocs)
+        return "the module's header";
+    if (memcmp(m->img, t->mod.img, m->img_size)) return "the image";
+    for (int k = 0; k < m->ndefined; k++)
+        if (strcmp(m->defined[k].name, t->mod.defined[k].name) || m->defined[k].addr != t->mod.defined[k].addr || m->defined[k].size != t->mod.defined[k].size)
+            return "a defined symbol";
+    if (vm->nstub != t->nstub || vm->stub_cap != t->stub_cap) return "the stub count";
+    for (int k = 0; k < vm->nstub; k++)
+        if (strcmp(vm->stub[k].name, t->stub[k].name) || vm->stub[k].fn != t->stub[k].fn || vm->stub[k].calls != t->stub[k].calls || vm->stub[k].aud != t->stub[k].aud)
+            return "a stub";
+    if (!vm->stub_hash || memcmp(vm->stub_hash, t->stub_hash, (size_t)t->stub_cap * 2 * sizeof *t->stub_hash)) return "the stub index";
+    if (vm->data_top != t->data_top || memcmp(vm->reg[A64_R_DATA].mem, t->data, t->data_top)) return "the data region";
+    if (vm->reg[m->region].mem != m->img || vm->reg[m->region].size != m->img_size || vm->reg[m->region].writable) return "the module's region";
+    return NULL;
+}
+
 // --- registers ---------------------------------------------------------------------------------------------
 
 static const char *sym_at(UltVm *vm, u64 addr);

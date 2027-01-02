@@ -370,6 +370,7 @@ void brawl_ness_absorbed(World *w, Entity *vic, f32 damage, Vec3 at)
 // AttackHi4 / AttackLw4 (0x81081970) take it up
 static bool pk_init_common(World *w, Entity *e, s32 status)
 {
+    brawl_inherit_jump_aerial_init(w, e, status);   // (Attack_Air / Escape_Air out of the air jump: both builders set the inherit processes, m101 Status.setUniqProc 51 / 33)
     if ((status == 0x35 || status == 0x37) && brawl_char(w, e)->base.kind == 0x1A) {   // Lucas's Catch_Pull: the snake pulls
         Entity *s = brawl_owner_article(w, e, 4);
         if (s) brawl_art_change_status(w, s, 4);
@@ -403,6 +404,13 @@ static void pk_exec_common(World *w, Entity *e, s32 status)
     }
 }
 
+// ref: ...InheritJumpAerialM::execFixPos (0x8089D418 / 0x8089D670): the jump's animation over, the kinetic goes to 19
+static bool pk_fixpos_common(World *w, Entity *e, s32 status)
+{
+    brawl_inherit_jump_aerial_fixpos(w, e, status);
+    return false;
+}
+
 // ref: ftLucasStatusUniqProcessCatch::exitStatus (the Catch statuses 0x34 / 0x36 / 0x38 and the aerial's): Rope Snake (article 4) is removed
 static void pk_exit_common(World *w, Entity *e, s32 status, s32 next)
 {
@@ -413,6 +421,6 @@ static void pk_exit_common(World *w, Entity *e, s32 status, s32 next)
     if (status == 0x35 || status == 0x37) brawl_art_remove_index(w, e, 4);
 }
 
-const BrawlUniq kBrawlUniqNess = { .kind = 0x0A, .init = pk_init, .exit = pk_exit, .fixpos = pk_fixpos, .kinetic = pk_kinetic, .attack = pk_attack, .init_common = pk_init_common, .exec_common = pk_exec_common };
+const BrawlUniq kBrawlUniqNess = { .kind = 0x0A, .init = pk_init, .exit = pk_exit, .fixpos = pk_fixpos, .kinetic = pk_kinetic, .attack = pk_attack, .init_common = pk_init_common, .fixpos_common = pk_fixpos_common, .exec_common = pk_exec_common };
 const BrawlUniq kBrawlUniqLucas = { .kind = 0x1A, .init = pk_init, .exit = pk_exit, .fixpos = pk_fixpos, .kinetic = pk_kinetic, .attack = pk_attack,
-                                    .init_common = pk_init_common, .exec_common = pk_exec_common, .exit_common = pk_exit_common };
+                                    .init_common = pk_init_common, .fixpos_common = pk_fixpos_common, .exec_common = pk_exec_common, .exit_common = pk_exit_common };

@@ -100,6 +100,15 @@ reason = "Luma held, thrown or let go plays the common capture kinds (125, 126, 
 
 [[known]]
 game = "sm4sh"
+oracle = "bind_pose"
+fighter = "rosetta/tico"
+what = "rest pose"
+motion = "15"
+open = true
+reason = "Luma's copy of Rosalina's forward air (its motion 15, AttackAirF) runs at 1 a frame where hers runs at 0.5 and 0.67 (claim sm4sh.tico.attack-rate), so a long fall in her forward air outlasts it: Luma holds the clip's last frame (71), whose pose is near its rest pose (1 of 14 joints off rest). tests/fuzz/sm4sh/throw_interrupted_rosetta.txt reaches it at 22086 once her back air cancels into forward airs (claim sm4sh.air.attack-air-cancel). What the game's Luma does once its copy ends before hers is not measured (open, PT-NEW)"
+
+[[known]]
+game = "sm4sh"
 oracle = "long_status"
 fighter = "rosetta/tico"
 status = "ReboundStop"

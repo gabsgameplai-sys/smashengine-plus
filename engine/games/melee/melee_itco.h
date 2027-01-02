@@ -36,6 +36,9 @@ const u8 *melee_itco_data(const World *w);
 
 // The kind's definition (NULL: not simulated) and whether it is simulated.
 const MeleeItemDef *melee_itco_def(s32 kind);
+// ref: itgroundcoll.c:it_8026E15C, for the fighters' items too: falling, its air collision; a contact bounces it (it_80276FC4), and on a
+// floor it lands when slow enough (it_8026DDFC, it_8026DC24: its speed stopped, it_802725D4, it_8026DD5C), then `landed` runs
+void melee_itco_air_land(World *w, Entity *it, void (*landed)(World *, Entity *));
 // The item switch of a local match: every simulated kind (bit k = ItemKind k)
 u64 melee_itco_mask_default(void);
 

@@ -15,6 +15,7 @@
 // L(6) < 33.5 <= L(7), L(8) < 39.9 <= L(9)): this slowing table is one such curve, not the rope's physics (claim ult.shizue.rod-hook). Past it the hook creeps 2.4 a tick to the limit.
 static const f32 kHookL[10] = { 11.5F, 16.4F, 20.5F, 24.1F, 27.3F, 30.2F, 33.2F, 35.6F, 38.0F, 40.4F };
 #define WH_LIMIT 42.0F   // (the line limit 38 plus the rod)
+#define WH_TAUT 48.0F    // (the float held within this of the rod once her hand comes down: a fit, wh_search)
 
 static f32 wh_len(s32 n)
 {
@@ -27,13 +28,14 @@ static f32 wh_len(s32 n)
 // 3.51; the first three differ by 0.2 .. 1.0 with the distance and the last is cut short), and the last one ends at a distance that falls with N (9.7, 7.15, 5.27, 3.95 in front of her); from the
 // third step the fighter rises along the rope's arc. Her SPECIAL_S_HIT loop leaves for the throw when the rod's line length is 3 or less: the length is held at the limit and falls to 0 with the
 // last step (tick 12 + N + 1 after the catch, 12 for N = 0). The rope's own physics (physics_data_fishingrod) is not modelled: the places inside the pull are within about 3 units.
-static const f32 kPullStep[9] = { 5.30F, 5.85F, 6.60F, 4.58F, 4.50F, 4.31F, 4.04F, 3.77F, 3.51F };
-static const f32 kPullEndX[4] = { 9.70F, 7.15F, 5.27F, 3.95F };   // (N = 3, 5, 7, 9)
-static const f32 kPullEndY[4] = { 0.91F, 2.30F, 2.79F, 3.17F };
+// The catch flown past the path's end (sp_shizue_pt1231 373, Fox 53.55 away) is reeled in 11 steps, the same series with 3.33 and 3.20 more, ending 3.37 in front, 3.48 up.
+static const f32 kPullStep[11] = { 5.30F, 5.85F, 6.60F, 4.58F, 4.50F, 4.31F, 4.04F, 3.77F, 3.51F, 3.33F, 3.20F };
+static const f32 kPullEndX[5] = { 9.70F, 7.15F, 5.27F, 3.95F, 3.37F };   // (N = 3, 5, 7, 9, 11)
+static const f32 kPullEndY[5] = { 0.91F, 2.30F, 2.79F, 3.17F, 3.48F };
 
 static s32 wh_pull_n(f32 front)
 {
-    return front < 22.5F ? 0 : front < 30.0F ? 3 : front < 39.0F ? 5 : front < 45.0F ? 7 : 9;
+    return front < 22.5F ? 0 : front < 30.0F ? 3 : front < 39.0F ? 5 : front < 45.0F ? 7 : front < 51.0F ? 9 : 11;
 }
 
 // The tick (after the catch) of the throw
@@ -46,7 +48,7 @@ static void wh_pull_at(const UltArticle *a, s32 t, f32 *front, f32 *up)
     *front = a->pkf[5];
     *up = a->pkf[6];
     if (n == 0 || t <= 12) return;
-    const s32 idx = n / 2 - 1;   // (3, 5, 7, 9 -> 0 .. 3)
+    const s32 idx = n / 2 - 1;   // (3, 5, 7, 9, 11 -> 0 .. 4)
     f32 sum = 0.0F, cum = 0.0F;
     for (s32 j = 0; j < n; j++) sum += kPullStep[j];
     const s32 k = t - 12 > n ? n : t - 12;
@@ -114,7 +116,7 @@ bool ult_rod_throw_add(const World *w, const Entity *owner, f32 *add)
     if (r < 0) return false;
     // the nine ground samples by the distance at the catch (linear between, flat past the ends): damage 1.26 x (14 + a)
     static const f32 kAddAt[10][2] = { { 17.30383F, 0.52346825F }, { 18.28146F, 0.00095F }, { 21.24147F, 0.03183F }, { 24.20152F, 1.79388970F }, { 27.16178F, 1.79388651F }, { 33.08147F, 1.35013889F },
-                                       { 36.04144F, 2.34156300F }, { 41.96154F, 1.79869603F }, { 47.88146F, 1.37544603F }, { 60.0F, 1.37544603F } };
+                                       { 36.04144F, 2.34156300F }, { 41.96154F, 1.79869603F }, { 47.88146F, 1.37544603F }, { 53.55F, 1.110365F } };   // (53.55: sp_shizue_pt1231's catch past the path, 19.03906 = 1.26 x (14 + 1.110365))
     const f32 d = ult_cart(&w->entities[r])->pkf[5];
     *add = kAddAt[0][1];
     if (d >= kAddAt[9][0]) *add = kAddAt[9][1];
@@ -129,7 +131,7 @@ bool ult_rod_throw_add(const World *w, const Entity *owner, f32 *add)
 // The hook ball (the search ball of param_fishingrod hook_search_size) touches the fighter v at tick n: the catch, true when taken
 // The float's place n records after the Shoot event, from the cast point: on the search's path to its end (wh_len), then on (3.4 a tick, slowing by 0.75 a tick, falling 0.35 a tick
 // more each tick) to the floor (1.5 over her feet on the ground, 30 under the cast point in the air) where it lies (Eden frames of sp_shizue_rod_far, claim ult.shizue.rod-line)
-static void wh_float(const Entity *own, const UltArticle *a, s32 n, f32 cs, f32 sn, f32 *fxo, f32 *fyo, bool *down)
+static void wh_float(const World *w, const Entity *own, const UltArticle *a, s32 n, f32 cs, f32 sn, f32 *fxo, f32 *fyo, bool *down)
 {
     s32 nlim = 0;   // (the tick the search's path stops: 10)
     while (nlim < 64 && wh_len(nlim) < WH_LIMIT) nlim++;
@@ -138,10 +140,15 @@ static void wh_float(const Entity *own, const UltArticle *a, s32 n, f32 cs, f32 
     f32 fx = wh_len(nf) * cs, fy = wh_len(nf) * sn;
     f32 vx = 3.4F, vy = 0.0F;
     *down = false;
+    const f32 lr = (f32)own->posture.facing;
     for (s32 k = nlim; k < n && k < nlim + 64 && !*down; k++) {
+        f32 fl = floor_y, fd = 0.0F;
+        // cast from the air, the float lies on the stage's floor where there is one under it (1.5 over it, as on the ground): the cast from a jump at Fox 52.8 from the cast point lands on
+        // him and catches him (sp_shizue_pt1231 586); 30 under the cast point only off the stage
+        if (own->situation != SM_GROUND && env_floor_below(w, (Vec2){ a->pkf[2] + lr * fx, a->pkf[3] + fy }, &fd) >= 0 && a->pkf[3] + fy + fd + 1.5F > fl) fl = a->pkf[3] + fy + fd + 1.5F;
         fx += vx, fy += vy;
         vx *= 0.75F, vy -= 0.35F;
-        if (a->pkf[3] + fy <= floor_y) fy = floor_y - a->pkf[3], *down = true;
+        if (a->pkf[3] + fy <= fl) fy = fl - a->pkf[3], *down = true;
     }
     *fxo = fx, *fyo = fy;
 }
@@ -154,21 +161,25 @@ static bool wh_search(World *w, Entity *rod, Entity *own, s32 n)
     f32 sn, cs;
     ult_sincos(ang, &sn, &cs);
     Vec3 hook = v3(a->pkf[2] + lr * l * cs, a->pkf[3] + l * sn, 0.0F);
-    // past the path's end the float flies on and falls (wh_float, the drawn float's rule): it searches as it falls. A cast from high in the air goes over a standing fighter and the
-    // falling float catches him: sp_shizue_pt1221_rod (Isabelle's hand 30 up, Fox 43 ahead) catches at 387, 37 records after the event, the float coming down on him (the playtest
-    // of 2026-12-21, isabelle-fox 2: ours searched only the path, held at its end in the air, and never caught). Claim ult.shizue.rod-float-catch; SM_ULT_ROD_PATH_ONLY=1: as before.
+    // past the path's end the float flies on and falls (wh_float, the drawn float's rule) and searches as it flies, falls and lies (claim ult.shizue.rod-flight-catch):
+    //  - on the ground the game's cast catches Fox 53.55 from her (49 from her hand) 12 records after the event (sp_shizue_pt1231 373, the playtest of 2026-12-31 note 1: ours held the
+    //    hook at the path's end, 42, and never caught past about 48); the float lies about 55 out, and sp_shizue_rod_far's Fox at 72 is not caught;
+    //  - a cast from a jump lands the float on the stage's floor: at Fox 52.8 from the cast point it catches him as she lands (sp_shizue_pt1231 586, ours 583);
+    //  - once her hand is more than 5 under the cast point the line holds the float within WH_TAUT of the rod (a fit): a cast from high over Fox 43 away lands past him and is dragged back
+    //    onto him (sp_shizue_pt1221_rod: the game's catch at 387, ours 374; at 51 or more ours never catches, at 46 or less the jump cast of sp_shizue_pt1231 does not). The rope's
+    //    physics are native and not read (claim ult.shizue.rod-line).
+    // SM_ULT_ROD_PATH_ONLY=1: only the path, as before the playtest of 2026-12-21.
     if (!getenv("SM_ULT_ROD_PATH_ONLY")) {
         f32 fx, fy;
         bool down;
-        wh_float(own, a, n, cs, sn, &fx, &fy, &down);
-        // the line holds it within its length of the rod (the rod's place now): a cast in the air that comes down drags the float back to the limit. Only that taut float searches
-        // past the path, and only once her hand is more than 5 under the cast point: the free fall and a grounded cast's taut float caught Fox on the ledge where the game's does not (sp_shizue_rod_ledge484)
+        wh_float(w, own, a, n, cs, sn, &fx, &fy, &down);
         const f32 fxw = a->pkf[2] + lr * fx, fyw = a->pkf[3] + fy;
         const f32 dx = fxw - rod->posture.pos.x, dy = fyw - rod->posture.pos.y, d2 = dx * dx + dy * dy;
-        if (d2 > WH_LIMIT * WH_LIMIT && a->pkf[3] - rod->posture.pos.y > 5.0F) {   // (her hand has come down from the cast point)
-            const f32 k = WH_LIMIT / sm_sqrtf(d2);
+        if (d2 > WH_TAUT * WH_TAUT && a->pkf[3] - rod->posture.pos.y > 5.0F) {   // (her hand has come down from the cast point)
+            const f32 k = WH_TAUT / sm_sqrtf(d2);
             hook = v3(rod->posture.pos.x + dx * k, rod->posture.pos.y + dy * k, 0.0F);
-        }
+        } else
+            hook = v3(fxw, fyw, 0.0F);
     }
     a->pkf[4] = hook.y;   // (the hook's height at the catch: the catch node of the victim's motion pick)
     const f32 size = ult_vl(w, rod, "param_fishingrod", "hook_search_size");
@@ -283,7 +294,7 @@ bool ult_rod_hook_place(const World *w, const Entity *rod, Vec3 *hook, f32 *slac
     // at 378, (55.1, -2.0) on the floor from 386 (the search's path: (29.0, 8.3), (40.4, 11.6))
     f32 fx, fy;
     bool down;
-    wh_float(own, a, n, cs, sn, &fx, &fy, &down);
+    wh_float(w, own, a, n, cs, sn, &fx, &fy, &down);
     Vec3 h = v3(a->pkf[2] + lr * fx, a->pkf[3] + fy, 0.0F);
     *slack = 0.10F;
     *lead = down ? 0.0F : 1.0F;

@@ -33,6 +33,10 @@ f32 ult_article_radius_scale(World *w, const Entity *e, const Hitbox *hb)
         f32 fr = ult_cart(e)->frame;
         return fr < 0.5F ? 0.0F : 1.0F;
     }
+    case ULT_WK_PACKUN_POISONBREATH:
+        // Piranha Plant's poison cloud: its model scale (START grows it from 0.3, SHOOT shrinks it over its last 25 frames: ult_article_simple.inc PB_SCALE); the loop's radii 2.54, 2.8, 3.06 ..
+        // for the full charge's size 5 (sp_packun_s_breath 781 ..), 5.08 / 10.16 for the tap's in SHOOT, 4.5472 .. 1.8832 as it ends (489 .. 509). Claim ult.packun.poison-breath
+        return ult_cart(e)->pkf[6] > 0.0F ? ult_cart(e)->pkf[6] : 1.0F;
     default: return 1.0F;
     }
 }

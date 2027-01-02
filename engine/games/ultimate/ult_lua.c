@@ -31,6 +31,7 @@
 #include "ult_status.h"
 #include "ult_lua_int.h"
 #include "ult_fighters.h"
+#include "ult_fxreq.h"
 #include "ult_fighter.h"   // (ult_loader: the archive and label lists the match loader opened)
 #include "sm_devenv.h"
 
@@ -1025,6 +1026,14 @@ static int n_w_set_int(UltVm *vm)   // set_int(boma, value, id)
 {
     NEED_ENT(vm);
     if (!ult_wk_set_int(ult_ext(E(vm)), (u32)vm->x[2], (s32)vm->x[1])) return a64_fault(vm, "WorkModule::set_int id 0x%x", (u32)vm->x[2]);
+    // ULT-SAMUS2 (claim ult.vfx.instance-work-handle): the handle of the request just made, kept in an instance work int (0x100000xx), which no status change
+    // clears: the effect is the fighter's until the code removes it by that handle. Samus's stored full charge, lua2cpp_samus fn_3cb0: SAMUS_CSHOT_MAX on armr,
+    // its handle into INSTANCE_WORK_ID_INT_EFH_CHARGE_MAX, removed at the shot (the game's log of pt_samus_cshot_full: asked 464, removed 613 through four status
+    // changes). A cosmetic event only (ult_fxreq.h)
+    LuaCtx *c = CX(vm);
+    if (c->last_fxh && ((u32)vm->x[2] >> 24) == 0x10u && (u32)vm->x[1] == c->last_fxh)
+        ult_fxreq_emit(W(vm), E(vm), UFX_KEEP_HANDLE, 0, c->last_fxh, 0, NULL, NULL, 0.0F);
+    c->last_fxh = 0;
     return 0;
 }
 static int add_int(UltVm *vm, s32 d)
@@ -1435,6 +1444,7 @@ static int n_m_change_motion(UltVm *vm)   // (boma, hash, start_frame, rate, ...
     // (claim ult.pikmin.change-motion-missing); every fighter's: Mario's down smash chained into itself asks attack_lw42, which his model has no clip of, and plays on in attack_lw4 from the
     // frame the start reached (mv_crouch_mario 1313; claim ult.motion.change-missing)
     if (E(vm)->kind == SM_KIND_FIGHTER && ult_cext(E(vm))->status >= UST_ATTACK_S4_START && ult_cext(E(vm))->status <= 0x35 && ult_motion_index(ult_char(W(vm), E(vm)), vm->x[1] & 0xFFFFFFFFFFull) < 0) return 0;   // (the smashes' statuses, 0x2D .. 0x35; the entries and the capture's `invalid` motion are motions of the game's)
+    if (g_trace) fprintf(g_trace, "  change_motion(0x%llx, %g, %g)\n", (unsigned long long)(vm->x[1] & 0xFFFFFFFFFFull), (double)vm->v[0].f[0], (double)vm->v[1].f[0]);
     ult_change_motion(W(vm), E(vm), vm->x[1] & 0xFFFFFFFFFFull, vm->v[0].f[0], vm->v[1].f[0]);
     ult_cliff_adjust_apply(W(vm), E(vm));   // (a pending adjust_joint_pos_change_motion)
     return 0;
@@ -1680,6 +1690,13 @@ static int n_fs_set_status_data(UltVm *vm)
     if (CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER && ult_cext(CX(vm)->e)->status == 477) {
         const char *fn = ult_char(W(vm), CX(vm)->e)->base.name;
         kturn = strcmp(fn, "dolly") && strcmp(fn, "tantan");
+    }
+    // Bayonetta's air side special: SPECIAL_S's pre hands the air over to After Burner Kick (SPECIAL_AIR_S_U 488, or _D 489) before it records anything, and the game turns her to
+    // the stick there as on the ground (side_specials.toml air_b_r / air_b_l: 488 entered, facing flipped at 5 and 30 ticks, travelling back; the player's bayonetta-fox note of
+    // 2026-12-31, tick 6543: "we can't do it backwards"). The kick's own change from up to down (489 out of 488) keeps her facing. Claim ult.status.side-special-turn
+    if (CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER && ult_char(W(vm), CX(vm)->e)->own_agent == ult_hash40("bayonetta")) {
+        const UltExt *bx = ult_cext(CX(vm)->e);
+        if (bx->status == 488 || (bx->status == 489 && bx->prev_status != 488)) kturn = true;
     }
     if ((vm->x[7] & 0x1000u) && CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER) ult_ext(CX(vm)->e)->keep_atk |= 0x10;   // (and its window for the B-reversal: ult_start_turn_tick)
     if (((vm->x[7] & 0x1000u) || kturn) && CX(vm)->e && CX(vm)->e->kind == SM_KIND_FIGHTER) {
@@ -2555,7 +2572,29 @@ static LuaFighter *agent_load(const char *name, const char *aname)
     f->data_consts = a64_data_alloc(vm, (u32)g_c.nidx * 4u);
     memcpy(vm->reg[A64_R_DATA].mem + (f->data_consts & (A64_REGION_SIZE - 1)), g_c.table, (u32)g_c.nidx * 4u);   // (the data region is read-only to the guest)
     char err[200], file[80];
-    if (!load_nro(vm, 0, "lua2cpp_common.nro", err, sizeof err)) goto fail;
+    // lua2cpp_common: loaded once per kind of agent (a weapon's VM binds some natives of its own, find_native) and laid into the
+    // others (a64_mod0_apply): the same bytes, without its relocations each time. ULT_LUA_CLONE_CHECK=1 loads it every time
+    // and compares (aborts on a difference).
+    static A64Mod0Snap *common_snap[2];
+    static int clone_check = -1;
+    if (clone_check < 0) clone_check = getenv("ULT_LUA_CLONE_CHECK") && atoi(getenv("ULT_LUA_CLONE_CHECK")) > 0;
+    A64Mod0Snap **cs0 = &common_snap[f->weapon ? 1 : 0];
+    if (*cs0 && !clone_check) {
+        if (!a64_mod0_apply(vm, *cs0)) {
+            snprintf(err, sizeof err, "lua2cpp_common.nro: the loaded copy didn't apply");
+            goto fail;
+        }
+    } else {
+        if (!load_nro(vm, 0, "lua2cpp_common.nro", err, sizeof err)) goto fail;
+        if (!*cs0) *cs0 = a64_mod0_take(vm);
+        else {
+            const char *d = a64_mod0_differs(vm, *cs0);
+            if (d) {
+                fprintf(stderr, "ult_lua: ULT_LUA_CLONE_CHECK: %s's lua2cpp_common differs from the kept copy in %s\n", aname, d);
+                abort();
+            }
+        }
+    }
     snprintf(file, sizeof file, "lua2cpp_%s.nro", name);
     if (!load_nro(vm, 1, file, err, sizeof err)) goto fail;
     // lua2cpp_common defines const_value_table__ (its set-up fills it from the game's lua constants through main): fill it here
@@ -2910,6 +2949,7 @@ static const char *const kVerifiedCommon[] = {
     "ITEM_THROW",   // the air throw only (hand_keeps: the ground one is the hand port's, ult_status.c)
     "ITEM_THROW_DASH",   // a held item thrown out of a dash (Link's, Toon Link's bomb, Peach's, Daisy's turnip): requested by the interpreted DASH's item group; with no code the fighter froze in it (PB-W-I1)
     "WALL_JUMP", "ATTACH_WALL", "ATTACH_WALL_WAIT", "DETACH_WALL", "DETACH_WALL_FALL", "DETACH_WALL_JUMP",   // PB-U-WALLCLING: the wall jump and the cling (the C++ halves in ult_wall.c; claims ult.wall.*)
+    "KAMUI_PIERCE",   // PT1231b ULT-CORRIN: pinned by Corrin's lance (status_KamuiPierce of lua2cpp_common; the entry is native: ult_ft_kamui.c, claim ult.kamui.pierce)
     "0x6D",   // STOP_CEIL (no lua_const name): the common JUMP / JUMP_AERIAL rising into a ceiling; with no code the fighter hung in it (PB-FZ-C; no trace: unverified)
     NULL };
 static void common_init(void)
@@ -3042,6 +3082,35 @@ void ult_lua_prewarm(const char *fighter)
             const char *nm = b[i].role == SM_BODY_FORM && b[i].kind >= 0 && b[i].kind < ULT_NKINDS ? kUltKindNames[b[i].kind] : NULL;
             if (nm && (env_selected(nm) || pickel_default(nm))) (void)find_fighter(nm);
         }
+        break;
+    }
+}
+
+static void prewarm_weapons_of(const char *fighter)
+{
+    if (!fighter || !(env_selected(fighter) || pickel_default(fighter))) return;   // (wpn_of's choice)
+    const char *ag[48];
+    const u32 n = ult_article_fighter_agents(fighter, ag, 48);
+    for (u32 i = 0; i < n; i++) {
+        bool have = false;
+        for (int k = 0; k < g_nfighters && !have; k++) have = !strcmp(g_fighters[k]->name, ag[i]);
+        if (!have && g_nfighters >= ULT_LUA_KEEP) break;   // (never evicting for a weapon not yet used: a full cache loads the rest on use, as before)
+        (void)find_agent(fighter, ag[i]);
+    }
+}
+
+void ult_lua_prewarm_weapons(const char *fighter)
+{
+    if (!fighter) return;
+    prewarm_weapons_of(fighter);
+    // and the other forms' (ult_bodies' FORM bodies): Mythra's sword is made as she swaps in, so its agent loaded inside the swap's tick
+    // (and inside every resimulation of it) when only Pyra's were warmed (research/perf/rollback_pacing.md NET-SOAK)
+    for (s32 k = 0; k < ULT_NKINDS; k++) {
+        if (strcmp(kUltKindNames[k], fighter)) continue;
+        SmBodySpec b[4];
+        const u32 n = ult_bodies(k, b, 4);
+        for (u32 i = 0; i < n; i++)
+            if (b[i].role == SM_BODY_FORM && b[i].kind >= 0 && b[i].kind < ULT_NKINDS) prewarm_weapons_of(kUltKindNames[b[i].kind]);
         break;
     }
 }
@@ -3413,7 +3482,10 @@ bool ult_lua_enter(World *w, Entity *e, s32 status)
     // Ryu's strength (FIGHTER_RYU_STATUS_WORK_ID_SPECIAL_COMMON_INT_STRENGTH, W 2 / M 1 / S 0) is set by native code that was not found, after the status's init has cleared the status ints; every special
     // of the recordings is a tap, which is W (sp_ryu_art: the Hadoken's speed_w / life_w, Tatsumaki's W boxes; claim ult.ryu.strength)
     // (not in the Focus Attack's statuses, SPECIAL_LW 0x1DF and 0x1F5 on, where the same int is the saving level SAVING_LV: LV_1 0, LV_2 1, LV_3 2, set by the lua)
-    if (status >= UST_SPECIAL_N && status != UST_SPECIAL_LW && status < 0x1F5 && (!strcmp(ult_char(w, e)->base.name, "ryu") || !strcmp(ult_char(w, e)->base.name, "ken"))) (void)ult_wk_set_int(ult_ext(e), 0x11000005u, 2);
+    // (a status whose pre keeps the int, Shoryuken's jump out of the up special, carries the strength on: the 4-tick hold's M jump, sp_ken_w1231_uphold 350; claim ult.ken.shoryuken-fire)
+    if (status >= UST_SPECIAL_N && status != UST_SPECIAL_LW && status < 0x1F5 && (!strcmp(ult_char(w, e)->base.name, "ryu") || !strcmp(ult_char(w, e)->base.name, "ken")) &&
+        !(((UltLuaPod *)&ult_ext(e)->lua)->keep_ints & 1u << 5))
+        (void)ult_wk_set_int(ult_ext(e), 0x11000005u, (ult_cext(e)->pad.button & 0x2u) ? 0 : 2);
     // R.O.B.'s beam energy (FIGHTER_ROBOT_INSTANCE_WORK_ID_FLOAT_BEAM_ENERGY_VALUE 0x4C): the neutral special's shot asks for more than miss_shoot_energy; the game's native code charges it from
     // start_energy while the button is down (not found; a tap shoots at the start energy: sp_robot_art 365; claim ult.robot.beam-energy)
     if (status == UST_SPECIAL_N && !strcmp(ult_char(w, e)->base.name, "robot")) (void)ult_wk_set_float(ult_ext(e), 0x4Cu, ult_vl(w, e, "param_special_n", "start_energy"));
@@ -3500,9 +3572,10 @@ static void uniq_counters(World *w, Entity *e, LuaFighter *f, s32 st)
     g_call_arg = -1;
 }
 
-// Ryu's and Ken's strength follows the special button's hold (FIGHTER_RYU_STATUS_WORK_ID_SPECIAL_COMMON_INT_STRENGTH 0x11000005; W 2, M 1, S 0): the status starts at W and a button still down
-// after pad_release_w frames makes it M, after the M limit S (the recordings: Hadoken tapped 2 ticks W, held 10 M, held 20 and 40 S, sp_ryu_strength; the native that writes it was not found, the
-// M limit of the neutral special, 10, is read off that recording; claim ult.ryu.strength-hold)
+// Ryu's and Ken's strength follows the special button's hold (FIGHTER_RYU_STATUS_WORK_ID_SPECIAL_COMMON_INT_STRENGTH 0x11000005; W 2, M 1, S 0): the strength is S for as long as the button
+// stays down; a release within pad_release_w frames of the press makes it W, within the M limit M (the recordings: Hadoken tapped 2 ticks W, held 10 M, held 20 and 40 S, sp_ryu_strength; the
+// native that writes it was not found, the M limit of the neutral special, 10, is read off that recording; claim ult.ryu.strength-hold). A script that reads the strength while the button is
+// still down sees S: Shoryuken's frame-5 fire (KEN_SYORYUKEN_FIRE, S only) shows for an up special held 10 ticks and not for one held 4 (sp_ken_w1231_uphold; claim ult.ken.shoryuken-fire)
 static void ryu_strength_hold(World *w, Entity *e, s32 st)
 {
     if (st < UST_SPECIAL_N || st == UST_SPECIAL_LW || st >= 0x1F5) return;   // (the Focus Attack's int 5 is its saving level)
@@ -3514,15 +3587,21 @@ static void ryu_strength_hold(World *w, Entity *e, s32 st)
     // a press held 10 ticks past the neutral special's pad_release_w is S (sp_ryu_w47a_c41236 / _b41236 / _c41236h; claim ult.ryu.shakunetsu)
     bool ok2 = false;
     bool n2 = st == (s32)ult_lua_cval("FIGHTER_RYU_STATUS_KIND_SPECIAL_N2_COMMAND", &ok2) && ok2;
-    if (n2 && ult_cext(e)->status_frame <= 1) (void)ult_wk_set_int(x, 0x11000005u, 2);
-    if (!(ult_cext(e)->pad.button & (n2 ? 0x3u : 0x2u))) return;   // (released: the strength stays)
-    s32 cur = 2;
-    if (!ult_wk_get_int(x, 0x11000005u, &cur)) return;
-    s32 age = ult_cext(e)->pad.trig_age[n2 && (ult_cext(e)->pad.button & 0x1u) ? 0 : 1];
+    const u32 bm = n2 ? 0x3u : 0x2u;
+    const UltPad *pd = &ult_cext(e)->pad;
+    if (n2 && ult_cext(e)->status_frame <= 1 && !(pd->button & bm)) (void)ult_wk_set_int(x, 0x11000005u, 2);
+    if (pd->button & bm) {   // (down: S until it is let go)
+        (void)ult_wk_set_int(x, 0x11000005u, 0);
+        return;
+    }
+    if (!(pd->release & bm)) return;   // (let go before: the strength stays)
+    s32 age = pd->trig_age[n2 && (pd->release & 0x1u) ? 0 : 1] - 1;   // (the press's age on the last frame it was down)
     const char *pm = st == UST_SPECIAL_N || n2 ? "param_special_n" : st == UST_SPECIAL_S ? "param_special_s" : "param_special_hi";
-    f32 lw = ult_vl(w, e, pm, "pad_release_w"), lm = st == UST_SPECIAL_HI ? ult_vl(w, e, pm, "pad_release_m") : lw + 5.0F;
-    s32 lvl = (f32)age > lm ? 0 : (f32)age > lw ? 1 : 2;
-    if (lvl < cur) (void)ult_wk_set_int(x, 0x11000005u, lvl);
+    // (the jump and fall statuses of Shoryuken, 0x1F0 .. 0x1F3, are the up special's: its limits)
+    if (st >= 0x1F0 && st <= 0x1F4) pm = "param_special_hi";
+    if (st == 0x1ED || st == 0x1EE || st == 0x1EF) pm = "param_special_s";
+    f32 lw = ult_vl(w, e, pm, "pad_release_w"), lm = !strcmp(pm, "param_special_hi") ? ult_vl(w, e, pm, "pad_release_m") : lw + 5.0F;
+    (void)ult_wk_set_int(x, 0x11000005u, (f32)age > lm ? 0 : (f32)age > lw ? 1 : 2);
 }
 
 bool ult_lua_exec(World *w, Entity *e)

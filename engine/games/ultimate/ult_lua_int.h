@@ -38,6 +38,7 @@ typedef struct LuaCtx {
     bool setup;                       // inside the set-up call (registering)
     int tick;
     int line;                         // LuaModule::get_execute_line
+    u32 last_fxh;                     // the handle the call's last effect request returned (ult_lua_fx.c emit_fx), 0 none: ult_lua.c n_w_set_int's UFX_KEEP_HANDLE
     u64 asked_playing;                // the label the call last asked SoundModule::is_playing(_status) about (answered no: ult_lua_fx.c); its play is marked USE_F_UNLESS_PLAYING
 } LuaCtx;
 

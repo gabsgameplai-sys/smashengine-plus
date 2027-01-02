@@ -1185,10 +1185,14 @@ bool brawl_enemy_take_hit(BrawlEnemy *e, const BrawlEnemyData *d, const BrawlEne
     // a boss: the damage and its hitlag only. Tabuu's scripts never enter a damage status (his damage records 4..7 run execs with no status) and his defeat is his own
     // record 3 on LA-Bit 0 (statusAnimCmd_AICheckDeathFlag -> 39 -> 40 Down -> 0); no knockback, no turn (claim brawl.tabuu.no-reaction, inferred from the scripts)
     if (brawl_enemy_is_boss(d->kind)) {
-        // RA-Bit 2 (and 1 in the air) for his damage records 4..7: their execs raise his level once under 55% (65 23; claim brawl.tabuu.level-up), no status
-        // (LA-Bit 4 opens the AI's late window, priority -200, where they are; their execs close it again)
-        // (not the blow that spends him: his defeat is record 3's, which the window would hold off; inferred)
-        if (!e->spent) e->ra_b |= (1u << 2) | (!e->ground ? 1u << 1 : 0u), e->la_b |= 1u << 4;
+        // RA-Bit 2 (and 1 in the air) for his damage records 4..7: their execs raise his level once under 55% (65 23; claim brawl.tabuu.level-up), no status.
+        // ref: m41:108f8 (the launch's bits): RA-Bit 0 opens the AI's late window (priority -200, where those records are) when the reaction has no frames, as
+        // his has none, and LA-Bit 4 is cleared: only the damage statuses' scripts (CommonDamageProcInit / Proc) set LA-Bit 4, and he has none. An RA bit goes
+        // with the status, so a blow that spends him inside an earlier hit's hitlag (the records not yet run) no longer leaves the window open into his
+        // defeat's status 39, whose record 9 (priority 200) then never ran: he stood frozen with his gauge gone (the player's report; claim
+        // brawl.tabuu.hit-window). Not the blow that spends him: his defeat is record 3's, which the window would hold off (inferred)
+        if (!e->spent) e->ra_b |= 1u | (1u << 2) | (!e->ground ? 1u << 1 : 0u);
+        e->la_b &= ~(1u << 4);
         e->hitlag = (s16)(h->hitlag > 0 ? h->hitlag : 0);
         e->kb = 0.0F;
         return true;

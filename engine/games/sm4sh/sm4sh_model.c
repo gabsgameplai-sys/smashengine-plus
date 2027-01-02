@@ -1,5 +1,6 @@
 // sm4sh_model.c — see sm4sh_model.h. Render-side: libm allowed, never linked into the sim.
 #include "sm4sh_model.h"
+#include "sm_envonce.h"
 #include "miihead.h"
 #include "sm_mii.h"
 
@@ -965,7 +966,7 @@ static s32 texture_of(RmModel *rm, const Sm4shNut *nut, u32 hash, Sm4shModelStat
     s32 i = sm4sh_nut_find(nut, hash);
     if (i < 0) return -1;
     u32 nl = 1;
-    u8 *rgba = sm4sh_nut_decode_chain(nut, (u32)i, getenv("SM_NO_MIPS") ? 1 : 16, &nl);
+    u8 *rgba = sm4sh_nut_decode_chain(nut, (u32)i, SM_ENV_ONCE("SM_NO_MIPS") ? 1 : 16, &nl);
     if (!rgba) {
         st->tex_fail++;
         return -1;
@@ -995,8 +996,8 @@ static u8 wrap_of(u8 w) { return w == 2 ? RM_WRAP_MIRROR : w == 3 ? RM_WRAP_CLAM
 static void nud_mip(RmDraw *d, int k, const Sm4shNudTex *t)
 {
     static int off = -1;
-    if (off < 0) off = getenv("SM_NO_MIPS") ? 1 : 0;
-    if (getenv("SM4SH_MIPLOG")) fprintf(stderr, "NUDMIP min %u mag %u detail %u\n", t->min_filter, t->mag_filter, t->mip_detail);
+    if (off < 0) off = SM_ENV_ONCE("SM_NO_MIPS") ? 1 : 0;
+    if (SM_ENV_ONCE("SM4SH_MIPLOG")) fprintf(stderr, "NUDMIP min %u mag %u detail %u\n", t->min_filter, t->mag_filter, t->mip_detail);
     d->mip[k] = RM_MIP_NONE;
     if (off || t->min_filter == 1 || t->min_filter == 2 || t->mip_detail <= 2) return;
     d->mip[k] = t->mip_detail >= 5 ? RM_MIP_LINEAR : RM_MIP_NEAREST;
@@ -1031,7 +1032,7 @@ static s32 normal_map_of(RmModel *rm, const Sm4shNut *nut, u32 hash, Sm4shModelS
     s32 i = sm4sh_nut_find(nut, hash);
     if (i < 0) return -1;
     u32 nl = 1;
-    u8 *rgba = sm4sh_nut_decode_chain(nut, (u32)i, getenv("SM_NO_MIPS") ? 1 : 16, &nl);
+    u8 *rgba = sm4sh_nut_decode_chain(nut, (u32)i, SM_ENV_ONCE("SM_NO_MIPS") ? 1 : 16, &nl);
     if (!rgba) return -1;
     u32 w = nut->tex[i].surf.width, h = nut->tex[i].surf.height;
     if (!looks_normal(rgba, w, h)) {
@@ -1540,7 +1541,7 @@ static bool mii_trophy_head(Sm4shFs *fs, RmModel *dst, u8 **dflags, const char *
     snprintf(fn, sizeof fn, "figure:%s", figure);
     Sm4shFighterModel t;
     if (!sm4sh_fighter_model_import(fs, fn, 0, &t, err, sizeof err)) return false;
-    bool ok = false, dbg = getenv("SM_MII_HEAD_DEBUG") != NULL;
+    bool ok = false, dbg = SM_ENV_ONCE("SM_MII_HEAD_DEBUG") != NULL;
     u32 mask[16], nline[16], *sel = malloc(sizeof *sel * (t.rm.nd ? t.rm.nd : 1));
     u32 nm = mesh_draws(&t, "Mask00_O_OBJ_NSC", mask, 16), nn = mesh_draws(&t, "Nline01_O_OBJ_NSC", nline, 16), ns = 0;
     MiiFrame f;
@@ -1642,7 +1643,7 @@ static void mii_head(Sm4shFs *fs, Sm4shFighterModel *m, GroupBuild *gb, const ch
     // the other: the Gunner's woman for the Brawler and the Swordfighter, the Brawler's man for the Gunner
     const MiiHeadStyle style = mii_head_style();
     const char *figure = mii_figure(sm_mii_class(fighter), slot1);
-    const char *env = getenv("SM_MII_HEAD");
+    const char *env = SM_ENV_ONCE("SM_MII_HEAD");
     // (a closed helmet hides the head: the Black Knight's has no face plate of its own, its visor bar alone; claim sm4sh.mii.trophy-head)
     const bool hidden = hat && !strcmp(hat, "blackknight");
     bool trophy = hidden || (!(env && *env && strcmp(env, "trophy")) && mii_trophy_head(fs, &m->rm, &m->draw_flags, figure, hat == NULL, local, at));
@@ -1755,7 +1756,7 @@ bool sm4sh_fighter_model_import(Sm4shFs *fs, const char *fighter, s32 costume, S
     if (!sm4sh_nud_parse(nb, nn, &nud, err, errlen)) goto done;
     if (tb && !sm4sh_nut_parse(tb, tn, &nut, err, errlen)) goto done;
     count_nud(&nud, &m->st);
-    const Sm4shShaderDb *sdb = getenv("SM4SH_GENERIC_SHADING") ? NULL : shader_db(fs);   // ($: the earlier approximation)
+    const Sm4shShaderDb *sdb = SM_ENV_ONCE("SM4SH_GENERIC_SHADING") ? NULL : shader_db(fs);   // ($: the earlier approximation)
     m->nbones = sk.nbones;
     m->bone_name = calloc(sk.nbones ? sk.nbones : 1, sizeof *m->bone_name);
     m->parent = calloc(sk.nbones ? sk.nbones : 1, sizeof *m->parent);
@@ -2048,7 +2049,7 @@ typedef struct StageMtaCtx {
 static void stage_mta_open(Sm4shFs *fs, const char *mdir, Sm4shStageModel *m, StageMtaCtx *c)
 {
     memset(c, 0, sizeof *c);
-    if (getenv("SM4SH_STAGE_NOMTA")) return;   // (comparing: the stage as it was without its material animations)
+    if (SM_ENV_ONCE("SM4SH_STAGE_NOMTA")) return;   // (comparing: the stage as it was without its material animations)
     u32 n = 0;
     u8 *b = rd(fs, &n, "%s/model.mta", mdir);
     if (!b || !sm4sh_mta_parse(b, n, &c->mta)) {
@@ -2634,7 +2635,7 @@ static void stage_flare_import(Sm4shFs *fs, const char *dir, Sm4shStageModel *m)
     sm4sh_nud_free(&nud);
     sm4sh_nut_free(&nut);
     free(nb), free(tb);
-    if (getenv("SM4SH_STAGE_DEBUG"))
+    if (SM_ENV_ONCE("SM4SH_STAGE_DEBUG"))
         fprintf(stderr, "stage %s: lens flare %u elements, %u draws, %u textures, sun (%.0f %.0f %.0f), draw 0 flags %x stages %u tex %d\n",
                 dir, f->n, f->rm.nd, f->rm.nt, (double)f->sun[0], (double)f->sun[1], (double)f->sun[2], f->rm.nd ? f->rm.d[0].flags : 0,
                 f->rm.nd ? f->rm.d[0].nstages : 0, f->rm.nd ? f->rm.d[0].tex[0] : -1);
@@ -2950,7 +2951,7 @@ static s32 cube_sphere_of(RmModel *rm, const Sm4shNut *nut, u32 hash, Sm4shModel
             }
         st->textures++;
         out = rm_add_texture(rm, key, W, W, rgba);
-        const char *dump = getenv("SM4SH_CUBE_DUMP");
+        const char *dump = SM_ENV_ONCE("SM4SH_CUBE_DUMP");
         char pth[256];
         snprintf(pth, sizeof pth, "%s/cube_%08x.ppm", dump ? dump : ".", hash);
         FILE *fp = dump ? fopen(pth, "wb") : NULL;
@@ -3152,7 +3153,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
     u32 nn = 0, tn = 0, vn = 0, on = 0;
     // (SM4SH_STAGE_NOSETS=1: the stage as it was drawn before its light sets: every material lit by the stand-in light, with the generic
     // highlight and without NU_diffuseColor; models.c sm4sh_stage_draw_sets reads the same switch)
-    const Sm4shShaderDb *sdb = getenv("SM4SH_STAGE_NOSETS") ? NULL : shader_db(fs);
+    const Sm4shShaderDb *sdb = SM_ENV_ONCE("SM4SH_STAGE_NOSETS") ? NULL : shader_db(fs);
     u8 *nb = rd(fs, &nn, "%s/model.nud", mdir);
     u8 *tb = rd(fs, &tn, "%s/model.nut", mdir);
     u8 *vb = rd(fs, &vn, "%s/model.vbn", mdir);
@@ -3177,7 +3178,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
     StageMtaCtx mta;
     memset(&mta, 0, sizeof mta);
     if (!nb || !sm4sh_nud_parse(nb, nn, &nud, err, sizeof err)) goto done;
-    if (tb && !sm4sh_nut_parse(tb, tn, &nut, err, sizeof err) && getenv("SM4SH_STAGE_DEBUG"))
+    if (tb && !sm4sh_nut_parse(tb, tn, &nut, err, sizeof err) && SM_ENV_ONCE("SM4SH_STAGE_DEBUG"))
         fprintf(stderr, "stage %s/%s: model.nut: %s\n", folder, sub, err);
     count_nud(&nud, &m->st);
     stage_mta_open(fs, mdir, m, &mta);
@@ -3192,7 +3193,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
         Sm4shClipInfo ci;
         memset(&ci, 0, sizeof ci);
         const Clip *cl = ob ? sm4sh_clip_load(ob, on, &sk, sub, false, &ci) : NULL;
-        if (getenv("SM4SH_STAGE_DEBUG")) {
+        if (SM_ENV_ONCE("SM4SH_STAGE_DEBUG")) {
             fprintf(stderr, "stage %s/%s: %u bones, omo %u bytes, clip %s (%u frames, %u nodes mapped, %u unmapped)\n", folder, sub,
                     nb_, on, cl ? "ok" : "none", ci.frames, ci.mapped, ci.unmapped);
             for (u32 j = 0; j < nb_ && j < 6; j++)
@@ -3216,7 +3217,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
                     break;
                 }
             }
-            if (getenv("SM4SH_STAGE_CLIPS")) fprintf(stderr, "clip %s/%s: %.0f frames%s\n", folder, sub, (double)cl->length, cl->loops ? " loops" : "");
+            if (SM_ENV_ONCE("SM4SH_STAGE_CLIPS")) fprintf(stderr, "clip %s/%s: %.0f frames%s\n", folder, sub, (double)cl->length, cl->loops ? " loops" : "");
             // an animated folder (a clip longer than a frame) plays on the stage clock (sm4sh_stage_eval)
             if (cl->length > 1.0F) {
                 if (!m->anim) m->anim = calloc(1, sizeof *m->anim);
@@ -3267,7 +3268,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
         bool bone_space = me->bone_flag == 8 && ((m->effect && !skinned_model) || strstr(me->name, "BILLBOARD"));
         {
             static const char *fs = (const char *)1;
-            if (fs == (const char *)1) fs = getenv("SM4SH_FX_SPACE");
+            if (fs == (const char *)1) fs = SM_ENV_ONCE("SM4SH_FX_SPACE");
             if (fs && m->effect && me->bone_flag == 8 && !strcmp(fs, "inv")) bone_space = strstr(me->name, "BILLBOARD") != NULL;
             if (fs && m->effect && me->bone_flag == 8 && !strcmp(fs, "list"))
                 bone_space = strstr(folder, "BlasterBullet") || strstr(folder, "EffRobotAttackNJet") || (strstr(folder, "Suikomi") && strstr(me->name, "Helix")) ||
@@ -3317,7 +3318,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
                 if (si && !si->spec) d->pbr[2] = 0.0F;
                 // a program that reads no light colour is unlit: texture x vertex colour (the skies, the moon, the neon lines)
                 if (si && !si->lights) d->chan = RM_CHAN_VTX, d->flags &= ~(u32)RM_PIXEL;
-                if (getenv("SM4SH_STAGE_MATS")) fprintf(stderr, "shader %08x %s mult %d\n", p->mat[0].flags, !si ? "unknown" : si->lights ? "lit" : "unlit", si ? si->mult : -1);
+                if (SM_ENV_ONCE("SM4SH_STAGE_MATS")) fprintf(stderr, "shader %08x %s mult %d\n", p->mat[0].flags, !si ? "unknown" : si->lights ? "lit" : "unlit", si ? si->mult : -1);
                 // multiplicationSampler (claim sm4sh.stage.mult-sampler): the colour map x a second map, colour and alpha, on the second UV set
                 // through NU_normalSamplerBUV (map 3, where the model.mta's normal-sampler scroll lands). Battlefield's cloud bank (e4605509)
                 // takes its shape (alpha) from it; drawn without it the bank was an opaque grey slab.
@@ -3344,7 +3345,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
                 }
                 // NU_diffuseColor: the pixel programs multiply the colour map by its rgb (claim sm4sh.stage.diffuse-color; 2 on Final
                 // Destination's veins, 4 on many glows): a stage after the program, colour x k x scale (SM4SH_STAGE_NODIFFUSE=1: off)
-                const Sm4shNudProp *dc = si && si->diffuse && !getenv("SM4SH_STAGE_NODIFFUSE") ? sm4sh_nud_prop(&p->mat[0], "NU_diffuseColor") : NULL;
+                const Sm4shNudProp *dc = si && si->diffuse && !SM_ENV_ONCE("SM4SH_STAGE_NODIFFUSE") ? sm4sh_nud_prop(&p->mat[0], "NU_diffuseColor") : NULL;
                 if (dc && dc->n >= 3 && d->nstages > 0 && d->nstages < RM_STAGES &&
                     (fabsf(dc->v[0] - 1.0F) > 0.004F || fabsf(dc->v[1] - 1.0F) > 0.004F || fabsf(dc->v[2] - 1.0F) > 0.004F)) {
                     f32 mx = fmaxf(dc->v[0], fmaxf(dc->v[1], dc->v[2]));
@@ -3364,13 +3365,13 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
             // Destination's planet, sun corona and cores) is drawn as an effect model's: its first texture x vertex colour x the gain;
             // drawn as a plain stage material it had no texture (a white planet, grey disks on the sun)
             // the reflection programs (SM4SH_STAGE_NOREFL=1: drawn as before, without their cube)
-            if (p->nmat && sdb && !getenv("SM4SH_STAGE_NOREFL") && !((p->mat[0].flags == 0xA7809945u || p->mat[0].flags == 0xA3809941u) && fd_floor(&m->rm, d, p, &nut, &m->st)) &&
+            if (p->nmat && sdb && !SM_ENV_ONCE("SM4SH_STAGE_NOREFL") && !((p->mat[0].flags == 0xA7809945u || p->mat[0].flags == 0xA3809941u) && fd_floor(&m->rm, d, p, &nut, &m->st)) &&
                 !stage_water(&m->rm, d, &p->mat[0], &nut, &m->st))
                 stage_reflection(&m->rm, d, &p->mat[0], &nut, &m->st);
             const bool eff_mat = !m->effect && p->nmat && !(p->mat[0].flags & 1) && sm4sh_nud_prop(&p->mat[0], "NU_effColorGain") != NULL;
             mta.eff_gstage = m->effect || eff_mat ? effect_material(&m->rm, d, p, &nut, &m->st) : 0;
             stage_mta_draw(m, &mta, &nut, p, d);
-            if (p->nmat && getenv("SM4SH_STAGE_MATS")) {   // research: every polygon's material (flags = its shader id, properties)
+            if (p->nmat && SM_ENV_ONCE("SM4SH_STAGE_MATS")) {   // research: every polygon's material (flags = its shader id, properties)
                 const Sm4shNudMat *mt = &p->mat[0];
                 fprintf(stderr, "mat %s/%s/%s set %d fl %08x tris %u blend %u/%u ntex %u", folder, sub, me->name, lightset, mt->flags, p->ntri,
                         mt->src_factor, mt->dst_factor, mt->ntex);
@@ -3454,7 +3455,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
         }
         rm_part_end(&m->rm, part);
         m->model_nparts[m->nmodels - 1] = m->rm.np - m->model_first_part[m->nmodels - 1];
-        if (getenv("SM4SH_STAGE_MESHES") && m->rm.p[part].ndraws) {
+        if (SM_ENV_ONCE("SM4SH_STAGE_MESHES") && m->rm.p[part].ndraws) {
             const Sm4shNudPoly *p0 = &me->poly[0];
             const Sm4shNudMat *m0 = p0->nmat ? &p0->mat[0] : NULL;
             fprintf(stderr, "mesh %s/%s/%s reach %.0f %s polys %u cull %x blend %u/%u at %u/%u fl %x box (%.0f %.0f %.0f)-(%.0f %.0f %.0f) bf %u sb %d sph (%.0f %.0f %.0f %.0f) vt %x bone (%.0f %.0f %.0f)\n", folder, sub, me->name, (double)reach,
@@ -3477,7 +3478,7 @@ static void stage_part_dir(Sm4shFs *fs, const char *mdir, const char *omo, const
         }
     }
 done:
-    if (mta.ok && getenv("SM4SH_STAGE_DEBUG"))
+    if (mta.ok && SM_ENV_ONCE("SM4SH_STAGE_DEBUG"))
         fprintf(stderr, "stage %s/%s: mta %u tracks, %u patterns, %u visibility (bound so far: %u vis, %u draws)\n", folder, sub, mta.tn, mta.mta.npat,
                 mta.mta.nvis, m->mta->nvis, m->mta->ndraw);
     sm4sh_mta_free(&mta.mta);
@@ -3651,7 +3652,7 @@ bool sm4sh_stage_model_import(Sm4shFs *fs, const char *folder, Sm4shStageModel *
         return false;
     }
     u32 *near_parts = NULL, nnear = 0, capnear = 0;
-    const char *only = getenv("SM4SH_STAGE_ONLY");   // (looking at one: the folders whose name holds it)
+    const char *only = SM_ENV_ONCE("SM4SH_STAGE_ONLY");   // (looking at one: the folders whose name holds it)
     for (u32 i = 0; i < sd.n; i++)
         if (only ? strstr(sd.dir[i], only) != NULL : sm4sh_stage_model_shown(folder, sd.dir[i]))
             stage_part(fs, folder, sd.dir[i], m, &near_parts, &nnear, &capnear);
@@ -3714,7 +3715,7 @@ bool sm4sh_stage_model_import(Sm4shFs *fs, const char *folder, Sm4shStageModel *
     // past 1 by day: Battlefield's main set has a 1.3 key at noon): the lit draws' channel carries light / 4 and the stage that reads it
     // scales by 4 (models.c sm4sh_stage_draw_sets multiplies the lights by set_light_k)
     m->set_light_k = 1.0F;
-    if (m->light && !m->light->fixed && m->light->sets && !getenv("SM4SH_STAGE_NOSETS")) {
+    if (m->light && !m->light->fixed && m->light->sets && !SM_ENV_ONCE("SM4SH_STAGE_NOSETS")) {
         m->set_light_k = 0.25F;
         for (u32 i = 0; i < m->rm.nd; i++) {
             RmDraw *d = &m->rm.d[i];
@@ -4253,7 +4254,7 @@ static bool clip_pose_impl(const Sm4shFighterModel *m, const Sm4shDemoClips *d, 
             { "szerosuit", "SWG_shipo" },
         };
         static int keyed = -1;
-        if (keyed < 0) keyed = getenv("SM_S4_SWINGKEYED") != NULL;
+        if (keyed < 0) keyed = SM_ENV_ONCE("SM_S4_SWINGKEYED") != NULL;
         const char *pre = NULL;
         for (u32 k = 0; !keyed && k < sizeof kSwingRest / sizeof kSwingRest[0]; k++)
             if (!strcmp(m->name, kSwingRest[k].fighter)) pre = kSwingRest[k].prefix;

@@ -1,0 +1,13 @@
+# pickel: standing facing left, forward smash with the stick right (400), left (520), right (640): the smash turns to the stick (PT1231 note 4)
+#   probes/switch/run_probe.py --headless tests/ultimate/sp_pickel_steve_pt1231_fsmash_back.txt out.jsonl --ticks 760
+fighters pickel fox
+stage end
+items off
+dummy 1
+
+400 0 A 1 0
+402 0 - 0 0
+520 0 A -1 0
+522 0 - 0 0
+640 0 A 1 0
+642 0 - 0 0

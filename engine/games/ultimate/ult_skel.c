@@ -72,6 +72,11 @@ static void pose_local_m(const World *w, const Entity *e, BonePose *b, const u8 
         return;
     }
     anim_pose_rest(&c->skel, b);
+    // the joints the main motion's clip leaves alone take the second layer's pose: TRAIL_REBOUND's trail_special_lw_backward (Sora's clip, the Trans joint only) over Fox's rebound layer,
+    // added with no weight (sp_trail_counter 354 .. 377: Sora's strike meets the rebound pose's upper body, hurtbox 3, and launches into damage_hi_3; claim ult.trail.counter)
+    const s32 i2u = x->motion2 && m && m->clip ? ult_motion_index(c, x->motion2) : -1;
+    const UltMotionDef *m2u = i2u >= 0 ? ult_motion_def(w, e, i2u) : NULL;
+    if (m2u && m2u->clip && world_clip(w, m->clip)->ntracks < world_clip(w, m2u->clip)->ntracks) anim_pose_apply_mask(world_clip(w, m2u->clip), ult_anim_snap(x->sf[ULT_SF_M2_FRAME]), b, n, mask);
     if (m && m->clip) {
         f32 pf = x->frame;
         // MotionModule::set_reverse: the motion played backwards, its pose at the clip's length less the frame (DamageFall after a DamageFly in damage_fly_lw / wall_damage / a meteor smash turns
@@ -102,7 +107,11 @@ static void pose_local_m(const World *w, const Entity *e, BonePose *b, const u8 
     // frame of status frame x his speed x 4.8 (to 2 a frame), fitted to the game's frames of sp_pickel_steve_platewalk_a 482 .. 502 (walk 0.27 a frame:
     // a stride of about 24 frames, the legs about 30 degrees apart). The playtest of 2026-12-21, steve-fox 1: the walk did not animate. Claim
     // ult.pickel.move-layer.
-    if (x->status <= UST_RUN_BRAKE && x->status != UST_WAIT && e->situation == SM_GROUND && !g_part_jostle && !strcmp(c->base.name, "pickel")) {
+    // (his own walks too, the swings', the mining's, the redstone's and the blocks' WALK / WALK_BACK: mining while walking slid him along with his legs still, the
+    // playtest report of 2026-12-31; the game's legs stride in sp_pickel_mine 661 .. 680, SPECIAL_N1_WALK_BACK)
+    const bool pk_walk = x->status == 0x1E2 || x->status == 0x1E3 || x->status == 0x1EF || x->status == 0x1F0 || x->status == 0x1FD || x->status == 0x1FE ||
+                         x->status == 0x215 || x->status == 0x216;
+    if (((x->status <= UST_RUN_BRAKE && x->status != UST_WAIT) || pk_walk) && e->situation == SM_GROUND && !g_part_jostle && !strcmp(c->base.name, "pickel")) {
         s32 im = ult_motion_index(c, ult_h40("move"));
         const UltMotionDef *mm = im >= 0 ? ult_motion_def(w, e, im) : NULL;
         f32 sp[2];
@@ -172,6 +181,21 @@ static void pose_local_m(const World *w, const Entity *e, BonePose *b, const u8 
             s16 pj = c->skel.parent[j];
             upper[j] = waist < 0 ? (u8)((s16)j != c->trans && pj >= 0) : (u8)((s16)j == waist || (pj >= 0 && upper[pj] && (s16)j != legs));
             if (upper[j] && tracked[j]) b[j] = p[j];
+        }
+    }
+    // Steve's head bowed while he mines (ult_pickel_head_update; claim ult.pickel.mining-head): a turn about the head's y in its parent's frame, after the swing's own
+    // turn of the head.
+    if (x->pk_head_angle > 0 && !strcmp(c->base.name, "pickel")) {
+        s16 hj = ult_bone_find(c, ult_h40("head"));
+        if (hj >= 0 && hj < n && (!mask || mask[hj])) {
+            f32 q[4], s0, c0;
+            if (b[hj].flags & SM_BONE_QUAT) memcpy(q, b[hj].r, sizeof q);
+            else anim_euler_to_quat(b[hj].r, q);
+            ult_sincos(0.5F * ((f32)x->pk_head_angle * (1.0F / 256.0F)) * (ULT_PI / 180.0F), &s0, &c0);
+            // (0, 0, s0, c0) x q
+            const f32 r[4] = { c0 * q[0] - s0 * q[1], c0 * q[1] + s0 * q[0], c0 * q[2] + s0 * q[3], c0 * q[3] - s0 * q[2] };
+            memcpy(b[hj].r, r, sizeof r);
+            b[hj].flags |= SM_BONE_QUAT;
         }
     }
 }
@@ -707,10 +731,13 @@ s16 ult_bone_find(const UltChar *c, u64 hash)
 }
 
 // A joint's world position by name hash (false when the skeleton has none).
-static bool joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out, bool wide);
+static bool joint_world_at(const World *w, const Entity *e, u64 hash, Vec3 off, Vec3 *out, bool wide);
+static bool joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out, bool wide) { return joint_world_at(w, e, hash, v3(0.0F, 0.0F, 0.0F), out, wide); }
 bool ult_joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out) { return joint_world(w, e, hash, out, true); }
 bool ult_joint_world_raw(const World *w, const Entity *e, u64 hash, Vec3 *out) { return joint_world(w, e, hash, out, false); }
-static bool joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out, bool wide)
+// A point given in the joint's own frame, in the world (ModelModule::joint_global_position_with_offset: Long-Stem Strike's CENTER, 5 up the "throw" joint)
+bool ult_joint_world_offset(const World *w, const Entity *e, u64 hash, Vec3 off, Vec3 *out) { return joint_world_at(w, e, hash, off, out, true); }
+static bool joint_world_at(const World *w, const Entity *e, u64 hash, Vec3 off, Vec3 *out, bool wide)
 {
     const UltChar *c = ult_char(w, e);
     Mat43 m[SM_MAX_BONES];
@@ -725,11 +752,11 @@ static bool joint_world(const World *w, const Entity *e, u64 hash, Vec3 *out, bo
         ult_joint_chain_mark(c, b, mask);
         const u32 nb = pose_world_m(w, e, m, mask);
         if ((u32)b >= nb) return false;
-        *out = v3(m[b].m[3][0], m[b].m[3][1], m[b].m[3][2]);
+        *out = mat43_apply(&m[b], off);
         return true;
     }
     u32 nb = wide ? ult_pose_world(w, e, m) : pose_world_raw(w, e, m);
     if (b < 0 || (u32)b >= nb) return false;
-    *out = v3(m[b].m[3][0], m[b].m[3][1], m[b].m[3][2]);
+    *out = mat43_apply(&m[b], off);
     return true;
 }

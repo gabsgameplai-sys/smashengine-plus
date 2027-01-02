@@ -278,6 +278,7 @@ static const char *hm_pg(const Entity *e) { return e->art.kind == ULT_WK_MIIGUNN
 static bool larrow_kind(s32 kind) { return kind == ULT_WK_LINK_BOWARROW || kind == ULT_WK_TOONLINK_BOWARROW || kind == ULT_WK_YOUNGLINK_BOWARROW; }
 static bool cshot_kind(s32 kind) { return kind == ULT_WK_SAMUS_CSHOT || kind == ULT_WK_SAMUSD_CSHOT || kind == ULT_WK_MIIGUNNER_GUNNERCHARGE; }   // (the Mii Gunner's Charge Blast: R6-U-MIIARTS, claim ult.mii.weapon-charge-blast)
 static bool blade_kind(s32 kind) { return kind == ULT_WK_ROCKMAN_METALBLADE; }
+static void blade_fly_fx(World *w, Entity *e);
 static bool rate_scaled_kind(s32 kind) { return kind == ULT_WK_YOUNGLINK_BOWARROW || kind == ULT_WK_WARIO_BIKE || kind == ULT_WK_KAMUI_SPEARHAND || kind == ULT_WK_NESS_YOYO_HEAD; }   // (the weapons whose game script's FT_MOTION_RATE is honoured; the others' scripts leave the rate as the status set it)
 static bool bomb_kind(s32 kind) { return kind == ULT_WK_LINK_BOMB || kind == ULT_WK_TOONLINK_BOMB || kind == ULT_WK_YOUNGLINK_BOMB; }
 static bool ylb_kind(s32 kind) { return kind == ULT_WK_YOUNGLINK_BOMB; }   // (wave 7, ult_article_tier4.inc)
@@ -305,6 +306,7 @@ static bool boom_kind(s32 kind) { return kind == ULT_WK_LINK_BOOMERANG || kind =
 static bool key_kind(s32 kind) { return kind == ULT_WK_PACMAN_KEY || (kind >= ULT_WK_PACMAN_CHERRY && kind <= ULT_WK_PACMAN_BELL); }   // (Pac-Man's Bonus Fruit, all eight: ult_ft_pacman_art_fruit.inc)
 static void fruit_generate(World *w, Entity *owner, Entity *e);
 static void fruit_status(World *w, Entity *e, s32 status);
+static void fruit_hit(World *w, Entity *e);
 static void fruit_move(World *w, Entity *e);
 static void fruit_late(World *w, Entity *e);
 static void fruit_throw(World *w, Entity *owner);
@@ -325,6 +327,10 @@ static void dh_late(World *w, Entity *e);   // (their held place, wave 54b)
 static void vfw_place(World *w, Entity *e);
 static void vfw_seed_place(World *w, Entity *e);
 static void wt_place(World *w, Entity *e);
+static bool shw_kind(s32 kind);   // (the held jab's whip, ult_ft_simon_art_whip.inc)
+static bool shw_allow;   // (the generate is the hold's own: no other request of article 0 makes it)
+static bool shw_change_status(World *w, Entity *owner, s32 article_id, s32 status);
+static void shw_place(World *w, Entity *e);
 static bool hw_kind(s32 kind);   // (wave 34c: Simon's and Richter's Holy Water, ult_ft_simon_art.inc)
 static bool mk_kind(s32 kind);   // (R7-U-MECHAKOOPA: Bowser Jr.'s Mechakoopa, ult_ft_koopajr_art_mechakoopa.inc)
 static bool si_kind(s32 kind);   // (R4-U-ITEMS: Robin's spent book and sword, Villager's wood, ult_article_throwaway.inc)
@@ -736,6 +742,67 @@ static const UltWeaponDef *weapon_def(s32 kind)
     return NULL;
 }
 
+// Every weapon table weapon_def searches (the props' too), for ult_article_fighter_agents.
+static const struct { const UltWeaponDef *t; u32 n; } kWeaponTables[] = {
+    { kWeaponsPopo, SM_ARRAY_COUNT(kWeaponsPopo) },
+    { kWeaponsBrave, SM_ARRAY_COUNT(kWeaponsBrave) },
+    { kWeaponsExplosion, SM_ARRAY_COUNT(kWeaponsExplosion) },
+    { kWeaponsRockman, SM_ARRAY_COUNT(kWeaponsRockman) },
+    { kWeaponsSzerosuit, SM_ARRAY_COUNT(kWeaponsSzerosuit) },
+    { kWeaponsJackFire, SM_ARRAY_COUNT(kWeaponsJackFire) },
+    { kWeaponsKirby, SM_ARRAY_COUNT(kWeaponsKirby) },
+    { kWeaponsPikachu, SM_ARRAY_COUNT(kWeaponsPikachu) },
+    { kWeaponsKoopajr, SM_ARRAY_COUNT(kWeaponsKoopajr) },
+    { kWeaponsRosetta, SM_ARRAY_COUNT(kWeaponsRosetta) },
+    { kWeaponsMewtwo, SM_ARRAY_COUNT(kWeaponsMewtwo) },
+    { kWeaponsRockmanBuster, SM_ARRAY_COUNT(kWeaponsRockmanBuster) },
+    { kWeaponsEdge, SM_ARRAY_COUNT(kWeaponsEdge) },
+    { kWeaponsReflet, SM_ARRAY_COUNT(kWeaponsReflet) },
+    { kWeaponsTrail, SM_ARRAY_COUNT(kWeaponsTrail) },
+    { kWeaponsPacman, SM_ARRAY_COUNT(kWeaponsPacman) },
+    { kWeaponsJack, SM_ARRAY_COUNT(kWeaponsJack) },
+    { kWeaponsGamewatch, SM_ARRAY_COUNT(kWeaponsGamewatch) },
+    { kWeaponsDuckhuntGunman, SM_ARRAY_COUNT(kWeaponsDuckhuntGunman) },
+    { kWeaponsRobot, SM_ARRAY_COUNT(kWeaponsRobot) },
+    { kWeaponsDolly, SM_ARRAY_COUNT(kWeaponsDolly) },
+    { kWeaponsLink, SM_ARRAY_COUNT(kWeaponsLink) },
+    { kWeaponsMii, SM_ARRAY_COUNT(kWeaponsMii) },
+    { kWeaponsMiiC, SM_ARRAY_COUNT(kWeaponsMiiC) },
+    { kWeaponsMiiH, SM_ARRAY_COUNT(kWeaponsMiiH) },
+    { kWeaponsSimple, SM_ARRAY_COUNT(kWeaponsSimple) },
+    { kWeaponsEntry, SM_ARRAY_COUNT(kWeaponsEntry) },
+    { kWeaponsSimon, SM_ARRAY_COUNT(kWeaponsSimon) },
+    { kWeaponsPikmin, SM_ARRAY_COUNT(kWeaponsPikmin) },
+    { kWeaponsKrool, SM_ARRAY_COUNT(kWeaponsKrool) },
+    { kWeaponsThrowaway, SM_ARRAY_COUNT(kWeaponsThrowaway) },
+    { kWeaponsMechakoopa, SM_ARRAY_COUNT(kWeaponsMechakoopa) },
+    { kWeaponsTantan, SM_ARRAY_COUNT(kWeaponsTantan) },
+    { kWeaponsPtrainer, SM_ARRAY_COUNT(kWeaponsPtrainer) },
+    { kWeaponsSnake, SM_ARRAY_COUNT(kWeaponsSnake) },
+    { kWeaponsWario, SM_ARRAY_COUNT(kWeaponsWario) },
+    { kWeaponsEflame, SM_ARRAY_COUNT(kWeaponsEflame) },
+    { kWeaponsWiifit, SM_ARRAY_COUNT(kWeaponsWiifit) },
+    { kWeaponsBreath, SM_ARRAY_COUNT(kWeaponsBreath) },
+    { kWeaponsTier4, SM_ARRAY_COUNT(kWeaponsTier4) },
+    { kWeaponsTier2, SM_ARRAY_COUNT(kWeaponsTier2) },
+    { kWeaponsTier3, SM_ARRAY_COUNT(kWeaponsTier3) },
+    { kWeaponsPRP, SM_ARRAY_COUNT(kWeaponsPRP) },
+};
+
+u32 ult_article_fighter_agents(const char *fighter, const char **out, u32 max)
+{
+    u32 n = 0;
+    for (u32 k = 0; k < SM_ARRAY_COUNT(kWeaponTables); k++)
+        for (u32 i = 0; i < kWeaponTables[k].n; i++) {
+            const UltWeaponDef *d = &kWeaponTables[k].t[i];
+            if (!d->agent || !d->fighter || strcmp(d->fighter, fighter)) continue;
+            bool have = false;
+            for (u32 j = 0; j < n && !have; j++) have = !strcmp(out[j], d->agent);
+            if (!have && n < max) out[n++] = d->agent;
+        }
+    return n;
+}
+
 // The next item id (the probe's spawn ordinal of a modelled weapon), counted per match in UltWorld.
 static u32 next_item_id(World *w) { return ult_world(w)->items_spawned++; }
 
@@ -878,7 +945,9 @@ static bool t1_shoot(World *w, Entity *owner, Entity *e);
 static bool t1_change_status(World *w, Entity *owner, s32 article_id, s32 status);
 static void t1_hit(World *w, Entity *e);
 
-bool ult_article_prompt_rate(const Entity *made) { return made && made->kind == SM_KIND_ARTICLE && (trl_kind(made->art.kind) || t1_kind(made->art.kind) || wave_kind(made->art.kind) || hado_kind(made->art.kind) || bbul_kind(made->art.kind) || pal_kind(made->art.kind) || gshu_kind(made->art.kind)); }
+// (Steve's up smash block too: the swing's FT_MOTION_RATE 10 of frame(13) slows the step after the one reaching 12.0, sp_pickel_steve_pt1231_usmash_di 414)
+// (Piranha Plant's poison breath: its shoot's motion rates fall on their frames, 20 and 30 of special_s_shoot, sp_packun_s_breath 409 .. 430)
+bool ult_article_prompt_rate(const Entity *made) { return made && made->kind == SM_KIND_ARTICLE && (made->art.kind == ULT_WK_PICKEL_STUFF || trl_kind(made->art.kind) || t1_kind(made->art.kind) || wave_kind(made->art.kind) || hado_kind(made->art.kind) || bbul_kind(made->art.kind) || pal_kind(made->art.kind) || gshu_kind(made->art.kind) || made->art.kind == ULT_WK_PACKUN_POISONBREATH); }
 bool ult_article_no_attacker_lag(const Entity *e) { return e->kind == SM_KIND_ARTICLE && ((r6_kind(e->art.kind) && e->art.kind != ULT_WK_ROCKMAN_HARDKNUCKLE) || trl_kind(e->art.kind) || tm_kind(e->art.kind) || cr_kind(e->art.kind) || gfd_kind(e->art.kind) || dhg_kind(e->art.kind) || e->art.kind == ULT_WK_SHEIK_FUSIN || rg_kind(e->art.kind) || t1_no_attacker_lag(e->art.kind) || illusion_kind(e->art.kind) || egg_kind(e->art.kind) || fire_kind(e->art.kind) || key_kind(e->art.kind) || hyd_kind(e->art.kind) || water_kind(e->art.kind) || bunshin_kind(e->art.kind) || flare1_kind(e->art.kind) || flash_burst_kind(e->art.kind) || bbomb_kind(e->art.kind) || wave_kind(e->art.kind) || hado_kind(e->art.kind) || bbul_kind(e->art.kind) || pfla_kind(e->art.kind) || tome_kind(e->art.kind) || smissile_kind(e->art.kind) || hmissile_kind(e->art.kind) || larrow_kind(e->art.kind) || dly_kind(e->art.kind)); }
 // ref: main+0x6D8560 (claim ult.hit.knock-back-weapon): only the Illusion afterimages of Fox / Falco are traced to take the owner's box (sp_fox_ground 509); a bomb's explosion does not (sp_younglink_ground 856)
 bool ult_article_knocks_back_as_owner(const Entity *e) { return e->kind == SM_KIND_ARTICLE && (illusion_kind(e->art.kind) || e->art.kind == ULT_WK_LUCARIO_AURABALL || e->art.kind == ULT_WK_LINK_SWORDBEAM); }   // (the Aura Sphere thrown point blank: sp_lucario_aura100 429, claim ult.hit.knock-back-weapon)
@@ -892,7 +961,7 @@ bool ult_article_fixed_lag(const World *w, const Entity *e, s32 *lag)
 }
 bool ult_article_hits_owner(const Entity *art) { return water_kind(art->art.kind) || (art->art.kind == ULT_WK_KOOPAJR_MECHAKOOPA && ult_cart(art)->status == ULT_MK_BORN && ult_cart(art)->pkw[3]) /* (the Mechakoopa's blast in its holder's hand takes him: sp_koopajr_mk_hold 684) */ || (art->art.kind == ULT_WK_DUCKHUNT_CAN && ult_cart(art)->status == ULT_WS_DH_EXPLODE) || (art->art.kind == ULT_WK_SNAKE_C4 && ult_cart(art)->status == ULT_WS_C4_EXPLOSION) || (art->art.kind == ULT_WK_LINK_BOMB && ult_cart(art)->pkw[4] && ult_cart(art)->status == ULT_WS_BOMB_EXPLODE) || (ylb_kind(art->art.kind) && ult_cart(art)->status == ULT_WS_BOMB_EXPLODE) || (art->art.kind == ULT_WK_TOONLINK_BOMB && ult_cart(art)->status == ULT_WS_BOMB_EXPLODE && ult_cart(art)->prev_status == ULT_WS_BOMB_HOLD); }   // (Young Link's bomb goes off on its owner: sp_younglink_art 856)
 static bool t3_cross(s32 kind);
-bool ult_article_lr_speed(const Entity *art) { return t3_cross(art->art.kind) || (bn_kind(art->art.kind) && ult_cart(art)->status == 5); }   // (the thrown banana's game_Throw boxes: ATTACK_LR_CHECK_SPEED, sp_diddy_banana_trip 450)
+bool ult_article_lr_speed(const Entity *art) { return t3_cross(art->art.kind) || shw_kind(art->art.kind) || (bn_kind(art->art.kind) && ult_cart(art)->status == 5); }   // (the thrown banana's game_Throw boxes: ATTACK_LR_CHECK_SPEED, sp_diddy_banana_trip 450)
 bool ult_article_lr_pos(const Entity *art) { return (art->art.kind == ULT_WK_POPO_ICESHOT || art->art.kind == ULT_WK_ROCKMAN_AIRSHOOTER) && ult_cart(art)->speed[0] == 0.0F; }   // (47g: the Ice Shot's launch runs along its speed, away from its place when it has none: Nana's shot in START_FALL and a shot already removed, sp_popo_ice_hit 359 / 365; claim ult.popo.iceshot-lr)
 bool ult_article_fist_stops_victim(const Entity *art) { return art->kind == SM_KIND_ARTICLE && (tmp_kind(art->art.kind) || dly_kind(art->art.kind) || art->art.kind == ULT_WK_INKLING_SPLASH); }   // (Terry's Burst asks for no hit lag and the victim still stops: sp_dolly_w47f_geyser 381, ult.dolly.burst; Inkling's Super Jump splash too, 4 for its 8.4: sp_inkling_ground 772, claim ult.r6.inkling-splash)
 bool ult_article_hit_bare(const Entity *art) { return rgy_kind(art->art.kind) || bbul_kind(art->art.kind) || art->art.kind == ULT_WK_DH_GUNMAN_BULLET || art->art.kind == ULT_WK_MEWTWO_BINDBALL || art->art.kind == ULT_WK_ROCKMAN_ROCKBUSTER || art->art.kind == ULT_WK_ROCKMAN_CHARGESHOT || art->art.kind == ULT_WK_YOUNGLINK_BOWARROW || (art->art.kind == ULT_WK_REFLET_GIGAFIRE && ult_cart(art)->status == ULT_WS_GF_VANISH) || art->art.kind == ULT_WK_BRAVE_DEATHBALL || art->art.kind == ULT_WK_WIIFIT_SUN || art->art.kind == ULT_WK_TRAIL_ICE; }   // (Wii Fit's Sun Salutation shot is gone in its hit's record too: sp_wiifit_sun_hold 662, claim ult.wiifit.sun-shot)   // (the Deathball is gone in the record of its hit: sp_brave_m17 501 logs the damage alone, claim ult.brave.deathball-hit)
@@ -900,7 +969,8 @@ bool ult_article_shield_logged(const Entity *art) { return ew_kind(art->art.kind
 bool ult_article_silent_zero(const Entity *art) { return art->art.kind == ULT_WK_SNAKE_TRENCHMORTAR_BULLET || art->art.kind == ULT_WK_MURABITO_WATER || art->art.kind == ULT_WK_PIKMIN || art->art.kind == ULT_WK_WIIFIT_SUN || art->art.kind == ULT_WK_REFLET_ELWIND || art->art.kind == ULT_WK_ROCKMAN_CRASHBOMB || art->art.kind == ULT_WK_SNAKE_NIKITA_MISSILE || art->art.kind == ULT_WK_EFLAME_ESWORD || art->art.kind == ULT_WK_BRAVE_SLEEP || art->art.kind == ULT_WK_BRAVE_EXPLOSION || art->art.kind == ULT_WK_ZELDA_PHANTOM || art->art.kind == ULT_WK_MARIO_PUMP_WATER || art->art.kind == ULT_WK_PZ_WATER; }   // (F.L.U.D.D.'s water pushes without a log, sp_mario_fludd_hitw 501; its flight's damage-0 hit is not logged: sp_snake_art 556; the flying sword's: sp_eflame_art; Snooze's: sp_brave_art 804; the Phantom's first frames: sp_zelda_ph_a26 372)
 bool ult_article_lag_short(const Entity *art) { return ex_boom(art->art.kind) || art->art.kind == ULT_WK_PICKEL_BLAST; }   // (the TNT's blast too: the victim creeps through its stop, sp_pickel_steve_tntone_nair 472)
 // (the riderless ride, ESCAPE, stops nobody but itself: Wario, off the bike since 390, has no hitlag at its hit of 419 in sp_wario_pt_bike_fwd, and 12 at its hit of 400 still in ESCAPE_START; claim ult.wario.bike-rehit-power)
-bool ult_article_owner_lag(const Entity *art) { return ult_pikmin_chain_owner_lag(art) || (mw_kind(art->art.kind) && art->art.kind != ULT_WK_PICKEL_PUSHOBJECT) || bunshin_kind(art->art.kind) || (bike_kind(art->art.kind) && !(art->art.kind == ULT_WK_WARIO_BIKE && ult_cart(art)->status == ULT_WS_BIKE_ESCAPE)) || (ex_boom(art->art.kind) && art->art.kind != ULT_WK_SHEIK_FUSIN); }
+// (Steve's up smash block: its rapid hits stop him a tick each, his swing waits with them; sp_pickel_steve_pt1231_usmash 421, 428, 435, 448)
+bool ult_article_owner_lag(const Entity *art) { return art->art.kind == ULT_WK_PICKEL_STUFF || ult_pikmin_chain_owner_lag(art) || (mw_kind(art->art.kind) && art->art.kind != ULT_WK_PICKEL_PUSHOBJECT) || bunshin_kind(art->art.kind) || (bike_kind(art->art.kind) && !(art->art.kind == ULT_WK_WARIO_BIKE && ult_cart(art)->status == ULT_WS_BIKE_ESCAPE)) || (ex_boom(art->art.kind) && art->art.kind != ULT_WK_SHEIK_FUSIN); }
 
 // --- spawning ----------------------------------------------------------------------------------------------
 
@@ -1183,6 +1253,7 @@ static Entity *article_generate(World *w, Entity *owner, s32 article_id)
         ult_audit_note(UA_ARTICLE, d ? UA_REALISED : UA_UNBOUND, af, actx, an, 0, "article");
     }
     if (!d) return NULL;
+    if (shw_kind(d->kind) && !shw_allow) return NULL;   // (the held jab's whip is made by its change_status_exist only)
     if (bike_kind(d->kind) && !ult_lua_has(w, owner, ULT_WARIO_S_START)) return NULL;   // (the bike is the interpreter's: without it Wario has no START and no bike; wave 10)
     if (d->kind == ULT_WK_EFLAME_FIREPILLAR && !ult_article_exists(w, owner, ULT_EFLAME_ARTICLE_ESWORD)) return NULL;   // (no pillar from a Pyra that holds no sword: the body a swap brings in lists none, sp_elight_art 805, sp_elight_air; claim ult.eflame.firepillar)
     if (d->kind == ULT_WK_LINK_SWORDBEAM && ult_article_exists(w, owner, ULT_LINK_ARTICLE_LINKBOMB)) return NULL;   // (no beam from the smash while a Remote Bomb is in his hands: sp_link_bomb_hold 657, claim ult.w48f.link-swordbeam)
@@ -1196,7 +1267,10 @@ static Entity *article_generate(World *w, Entity *owner, s32 article_id)
     if (d->kind == ULT_WK_DH_GUNMAN && ult_article_exists(w, owner, article_id)) return NULL;   // (one Gunman at a time: the air script asks again 12 records after the first, sp_duckhunt_gunair2 344; wave 35e)
     if (tdu_kind(d->kind) && ult_article_exists(w, owner, article_id)) return NULL;   // (one dummy: the script asks again a few records on)
     if (hyd_kind(d->kind) && ult_article_exists(w, owner, article_id)) return NULL;   // (one hydrant at a time: the landing's motion restarts the script, which asks again; claim ult.pacman.hydrant-one)
-    if (squid_kind(d->kind) && ult_article_exists(w, owner, article_id)) return NULL;   // (one squid: her scripts' generate asks only while FLAG_EXIST_SQUID is off, and the up special's lua makes it at the start; claim ult.r7.inkling-squid)
+    if (squid_kind(d->kind) && ult_article_exists(w, owner, article_id)) return NULL;
+    // Simon's and Richter's Cross: one at a time. The side special pressed again while a cross flies (or comes back) plays its motion and makes none: game_specials1's generate_article
+    // is refused (sp_simon_pt1231_cross 401 and 581: the status runs, no second cross; ours had three out; claim ult.simon.article-caps)
+    if ((d->kind == ULT_WK_SIMON_CROSS || d->kind == ULT_WK_RICHTER_CROSS) && ult_article_exists(w, owner, article_id)) return NULL;   // (one squid: her scripts' generate asks only while FLAG_EXIST_SQUID is off, and the up special's lua makes it at the start; claim ult.r7.inkling-squid)
     Entity *e = article_spawn(w, entity_game(w, owner), owner, d->kind, 0, d->flags);
     if (!e) return NULL;
     e->art.id = next_item_id(w);
@@ -1987,6 +2061,7 @@ void ult_article_squid_status(World *w, Entity *owner, s32 status)
 
 void ult_article_change_status(World *w, Entity *owner, s32 article_id, s32 status)
 {
+    if (shw_change_status(w, owner, article_id, status)) return;   // (Simon's and Richter's held jab, ult_ft_simon_art_whip.inc)
     if (yy_change_status(w, owner, article_id, status)) return;
     if (r6_change_status(w, owner, article_id, status)) return;   // (Banjo's pad, ult_article_simple.inc)
     if (mpw_change_status(w, owner, article_id, status)) return;
@@ -2264,6 +2339,16 @@ static void do_shoot(World *w, Entity *owner, Entity *e)
     a->fresh = 1;
     a->born = w->tick;
     set_status(w, e, blade_kind(e->art.kind) ? ULT_WS_BLADE_FLY : ULT_WS_ARROW_FLY);
+    if (blade_kind(e->art.kind)) blade_fly_fx(w, e);
+}
+
+// PT1231b (claim ult.rockman.metalblade-fx): the Metal Blade's spinning rings, ROCKMAN_METALBLADE following its top at size 0.9, asked by its item code as it starts to
+// fly, thrown by the special or as a held item (the fxsweep game log of rockman: req_follow port -1 at 2277 and 3485; ours made none, the playtest of 2026-12-31
+// megaman-fox note at 3591)
+static void blade_fly_fx(World *w, Entity *e)
+{
+    static const f32 z3[3] = { 0.0F, 0.0F, 0.0F };
+    ult_fxreq_emit(w, e, UFX_REQ, UFX_F_FOLLOW, ult_hash40("rockman_metalblade"), ult_hash40("top"), z3, z3, 0.9F);
 }
 
 // --- the held item (ItemModule slot 0) -------------------------------------------------------------------------
@@ -2352,6 +2437,7 @@ static void blade_item_throw(World *w, Entity *owner, Entity *e, f32 ox, f32 oy)
     a->motion = 0x54f934137ULL;   // throw
     a->frame = 0.0F;
     a->pkw[6] = 2;
+    blade_fly_fx(w, e);
     hitbox_activate(&e->hit, 0, 0);
     Hitbox *hb = &e->hit.hb[0];
     hb->bone = ULT_BONE_TOP;
@@ -2569,6 +2655,7 @@ static bool article_is(const World *w, const Entity *owner, const Entity *e, s32
     if (e->art.kind == ULT_WK_PICKEL_FORGE) return article_id == ULT_PICKEL_ARTICLE_FORGE;
     if (e->art.kind == ULT_WK_PICKEL_MELT) return article_id == ULT_PICKEL_ARTICLE_MELT;
     if (e->art.kind == ULT_WK_PICKEL_FIRE) return article_id == ULT_PICKEL_ARTICLE_FIRE;
+    if (e->art.kind == ULT_WK_PICKEL_STUFF) return article_id == ULT_PICKEL_ARTICLE_STUFF;
     const UltWeaponDef *d = weapon_def(e->art.kind);
     return d && d->article_id == article_id;
 }
@@ -3357,6 +3444,7 @@ static void ball_fresh(World *w, Entity *e)
 // The drawn scale of a charged ball (ult_vfx.c derive_art_birth: Lucario's ball is its effect): held, lerp(charge_min_scale, charge_max_scale) by the charge; shot, its reach
 f32 ult_article_ball_scale(World *w, const Entity *e)
 {
+    if (e->art.kind == ULT_WK_PACKUN_POISONBREATH) return ult_cart(e)->pkf[6] > 0.0F ? ult_cart(e)->pkf[6] : 1.0F;   // (Piranha Plant's poison cloud: its model scale, ult_article_simple.inc PB_SCALE)
     if (!ball_kind(e->art.kind)) return 1.0F;
     const UltArticle *a = ult_cart(e);
     if (a->status == ULT_WS_BALL_SHOOT) return ult_article_ball_reach(w, e);
@@ -5072,6 +5160,7 @@ void ult_article_place(World *w, Entity *e)
     if (rgy_kind(e->art.kind)) { rgy_place(w, e); return; }   // (R.O.B.'s Gyro: wave 35d)
     if (e->art.kind == ULT_WK_ZELDA_PHANTOM) { zp_place(w, e); return; }   // (Zelda's Phantom: wave 17c)
     if (hw_kind(e->art.kind)) { hw_place(w, e); return; }   // (Holy Water: wave 34c)
+    if (shw_kind(e->art.kind)) { shw_place(w, e); return; }   // (the held jab's whip)
     if (wt_kind(e->art.kind) && wt_tree(e->art.kind)) { wt_place(w, e); return; }   // (Timber's tree: its boxes ride the model's root, wave 35e)
     if (vfw_kind(e->art.kind)) { vfw_place(w, e); return; }
     if (hs_kind(e->art.kind) && hs_place(w, e)) return;   // (the Frizzle's boxes on its orbiting joints)
@@ -5174,7 +5263,7 @@ void ult_article_place(World *w, Entity *e)
             if (e->art.kind == ULT_WK_PICKEL_BLAST) hb->pos_prev = v3(at.x + hb->offset2.x, at.y + hb->offset2.y, e->posture.pos.z);
             if (e->art.kind == ULT_WK_LINK_SWORDBEAM) hb->pos_prev = v3(at.x + lr * a->pkf[2] * hb->offset2.z, at.y + a->pkf[2] * hb->offset2.y, p.z);
             if (gshu_kind(e->art.kind)) hb->pos_prev = v3(at.x + lr * gsc * hb->offset2.x, at.y + gsc * hb->offset2.y, e->posture.pos.z + lr * gsc * hb->offset2.z);
-            if (ic_kind(e->art.kind) || tome_kind(e->art.kind) || hado_kind(e->art.kind) || wave_kind(e->art.kind) || bunshin_kind(e->art.kind) || flare1_kind(e->art.kind) || trl_kind(e->art.kind) || hf_kind(e->art.kind)) hb->pos_prev = v3(at.x - zs * lr * hb->offset2.z, at.y + hb->offset2.y, e->posture.pos.z + lr * hb->offset2.x);   // (the capsule's other end)
+            if (ic_kind(e->art.kind) || tome_kind(e->art.kind) || hado_kind(e->art.kind) || wave_kind(e->art.kind) || bunshin_kind(e->art.kind) || flare1_kind(e->art.kind) || trl_kind(e->art.kind) || hf_kind(e->art.kind) || e->art.kind == ULT_WK_PICKEL_STUFF) hb->pos_prev = v3(at.x - zs * lr * hb->offset2.z, at.y + hb->offset2.y, e->posture.pos.z + lr * hb->offset2.x);   // (the capsule's other end)
             if (ic_kind(e->art.kind)) ic_tilt(e, &hb->pos), ic_tilt(e, &hb->pos_prev);   // (the Ice Shot leans forward in the air, claim ult.popo.iceshot-tilt)
             if (e->art.kind == ULT_WK_MASTER_ARROW2 && a->status == 3) {   // (Failnaught's full charge: the ray's capsules run from the node to the length the search found, claim ult.master.arrow2-search)
                 hb->offset2.z = a->lerp;
@@ -6537,10 +6626,9 @@ static void xart_hit(World *w, Entity *e)
     if (dbl_kind(e->art.kind)) return;   // (the Devil Blaster goes on through its hits)
     if (dly_kind(e->art.kind)) { dly_hit(w, e); return; }   // (Terry's Burst stays where it is, and slows on its hit: wave 48a)
     if (flare1_kind(e->art.kind)) { a->touched_hit = 1; f2_flare_hit(w, e); return; }   // (a Flare that hurt a fighter makes Flare 2's dummy: ult_ft_edge_art.inc)
-    if (key_kind(e->art.kind)) {   // (the key goes through what it hits; a shield or a clank stops it. The other fruits are gone at a hit: "most of the items disappear almost
-        // immediately after hitting an opponent" (SSBWiki, Pac-Man (SSBU)); not recorded, claim ult.pacman.fruit-flight)
+    if (key_kind(e->art.kind)) {   // (a shield or a clank stops a fruit; a hit on a fighter: fruit_hit, claim ult.pacman.fruit-hit)
         if (e->art.outcome & SM_AOUT_SHIELD) a->ended = 1;
-        else if (e->art.kind != ULT_WK_PACMAN_KEY && (e->art.outcome & SM_AOUT_HIT) && a->status == ULT_WS_KEY_FLY) set_status(w, e, ULT_WS_KEY_END);
+        else fruit_hit(w, e);
         return;
     }
     if (egg_kind(e->art.kind)) {
@@ -6612,7 +6700,9 @@ u32 ult_article_script_op(World *w, Entity *e, u32 op, const u32 *args, u32 narg
         if (ia < SM_HITBOXES && ib < SM_HITBOXES && e->hit.hb[ia].state != SM_HB_OFF && e->hit.hb[ib].state != SM_HB_OFF) {
             Hitbox *x = &e->hit.hb[ia], *y = &e->hit.hb[ib];
             f32 t = a->lerp;
-            x->damage = x->damage + (y->damage - x->damage) * t;
+            if (e->art.kind == ULT_WK_PACKUN_POISONBREATH && a->status == 1 && ia == 0) t = 0.0F;   // (the poison breath's SHOOT shows box 0 at its own 1.2 and box 2 lerped (0.6267 at 2 / 75):
+            // sp_packun_s_breath 424 .. 509, Fox's 1.512 = 1.2 x 1.26 at 461; why the first pair is not blended there is not read)
+            x->damage = (1.0F - t) * x->damage + t * y->damage;   // (the game's form: 0.6266667 for 0.6 .. 1.6 at 2 / 75, sp_packun_s_breath 403; as Edge's flare, claim ult.edge.flare1-ratio)
             x->radius = x->radius + (y->radius - x->radius) * t;
             x->kbg = (f32)(s32)(x->kbg + (y->kbg - x->kbg) * t);   // (whole numbers: 42 .. 50 at 0.4196 gives 45; the knockback of sp_samus_cshot)
             x->bkb = (f32)(s32)(x->bkb + (y->bkb - x->bkb) * t);
@@ -6742,6 +6832,7 @@ void ult_trace_items(const World *w, FILE *o)
     for (s32 i = 0; i < w->nentities; i++) {
         const Entity *e = &w->entities[i];
         if (e->kind != SM_KIND_ARTICLE || e->game != SM_GAME_ULTIMATE || ult_cart(e)->pending || (e->art.kind == ULT_WK_MEWTWO_BINDBALL && ult_cart(e)->pkw[0])) continue;
+        if (e->art.kind == ULT_WK_PICKEL_STUFF) continue;   // (the up smash's magma block is not in the game's item list: sp_pickel_steve_pt1231_usmash 408 .. 430)
         if (e->art.kind == ULT_WK_PICKEL_BLAST && ult_cart(e)->life <= 0) continue;   // (the TNT's blast after its boxes: only its smoke, ult_pickel_obj.c)   // (Disable's ball made on the floor is never listed: claim ult.mewtwo.disable-ball)
         s32 k = n++;
         while (k > 0 && w->entities[order[k - 1]].art.id > e->art.id) {

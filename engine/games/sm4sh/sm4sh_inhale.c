@@ -884,12 +884,30 @@ bool sm4sh_inhale_main(World *w, Entity *e)
     return true;
 }
 
+// In Smash 4 Yoshi's mouth: his grab's fighter from the hold to the throw's release, the pull on the tongue shown. Cemu's frames of
+// throw_yoshi_f: Fox drawn through the pull (405 .. 407), gone once Yoshi holds (CatchWait from 407: 408 .. 432) and through the throw's
+// swallowed part (Thrown, 433 .. 445), back at its launch (448); claim sm4sh.yoshi.grab-hidden. Told by Yoshi's status, as our victim's
+// CapturePulled runs on to 426 where the game's own Yoshi capture (0xEE) gives way to its hold (0xEF) at 407. Another game's fighter in his
+// mouth is hidden by the boundary (xg_hold_hide, sm4sh_damage.c), as Ultimate's own victims are (ult_body_unseen).
+static bool in_yoshi_mouth(const World *w, const Entity *e)
+{
+    const Sm4shExt *x = sm4sh_cext(e);
+    if (x->status != S4ST_CAPTURE_PULLED && x->status != S4ST_CAPTURE_WAIT && x->status != S4ST_CAPTURE_DAMAGE && x->status != S4ST_THROWN) return false;
+    if (x->captured_by < 0 || x->captured_by >= w->nentities) return false;
+    const Entity *g = &w->entities[x->captured_by];
+    if (!is_sm4sh_fighter(g)) return false;
+    const Sm4shChar *c = sm4sh_char(w, g);
+    if (!c || !c->base.name || strcmp(c->base.name, "yoshi")) return false;
+    const s32 gs = sm4sh_cext(g)->status;
+    return x->status == S4ST_THROWN || gs == S4ST_CATCH_WAIT || gs == S4ST_CATCH_ATTACK || gs == S4ST_THROW;
+}
+
 bool sm4sh_inhale_hidden(const World *w, const Entity *e)
 {
-    (void)w;
     // (swallowed; in Egg Lay's egg or the spat star (0xE5), whose articles are drawn in its place: sm4sh_art_inhale.c. The game hides the
     // fighter in the star: playtest 2026-12-20, a fighter Dedede spat drawn in its bind pose, the status having no motion)
-    return is_sm4sh_fighter(e) && (sm4sh_cext(e)->status == S4ST_INHALED || (sm4sh_cext(e)->status == 0xED && sm4sh_cext(e)->sf[2] == 0.0F) || sm4sh_cext(e)->status == 0xE5);
+    return is_sm4sh_fighter(e) && (sm4sh_cext(e)->status == S4ST_INHALED || (sm4sh_cext(e)->status == 0xED && sm4sh_cext(e)->sf[2] == 0.0F) || sm4sh_cext(e)->status == 0xE5 ||
+                                   in_yoshi_mouth(w, e));
 }
 
 bool sm4sh_egg_lay_inside(const Entity *e) { return is_sm4sh_fighter(e) && sm4sh_cext(e)->status == 0xED; }

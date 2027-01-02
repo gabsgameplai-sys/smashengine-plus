@@ -406,6 +406,15 @@ void asset_key_lock(const MatchKey *k)
         if (used[g]) sm_lock(g);
 }
 
+s32 asset_key_first_game(const MatchKey *k)
+{
+    bool used[SM_GAME_COUNT];
+    key_games(k, used);
+    for (s32 g = 1; g < SM_GAME_COUNT; g++)
+        if (used[g]) return g;
+    return k->stage_game;
+}
+
 void asset_key_unlock(const MatchKey *k)
 {
     bool used[SM_GAME_COUNT];

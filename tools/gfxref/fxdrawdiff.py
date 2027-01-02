@@ -269,8 +269,11 @@ def world_of(r, pts, ni, nv):
         for k in range(8):
             for j in range(4):
                 outs[k][j] += o[k][j] / len(pts)
+    # (each output's range over the evaluated vertices: a model's texture coordinates as its sampler sees them, to tell whether they leave 0 .. 1)
+    olo = [[min(o[k][j] for _, o in pts) for j in range(4)] for k in range(8)]
+    ohi = [[max(o[k][j] for _, o in pts) for j in range(4)] for k in range(8)]
     return {'n': len(per), 'c': [round(x, 4) for x in c], 'lo': [round(x, 4) for x in lo], 'hi': [round(x, 4) for x in hi], 'pi': per[:32], 'pe': edges[:32],
-            'o': [[round(x, 4) for x in o] for o in outs]}
+            'o': [[round(x, 4) for x in o] for o in outs], 'olo': [[round(x, 4) for x in o] for o in olo], 'ohi': [[round(x, 4) for x in o] for o in ohi]}
 
 
 def world(a):
@@ -382,6 +385,8 @@ def read_sets(path):
         for l in open(p, errors='replace'):
             if l.startswith('EFFSET '):
                 q = l.split()
+                if len(q) < 4 or not all(c in '0123456789abcdefABCDEF' for c in q[3]):
+                    continue   # (a handle with no name, Ridley's 53rd: its fields shift left and it names no effect)
                 sets[int(q[3], 16)].append((q[1], q[2], {x.split(':')[0]: set(t for t in x.split(':')[1].split('|') if t) for x in q[4:] if ':' in x}))
     return sets
 

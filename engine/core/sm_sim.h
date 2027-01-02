@@ -62,6 +62,10 @@ typedef struct Sim {
     OracleSource *oracle;
     SimEventSink events;
     s32 entity_cap;                     // entity slots this match may use (snapshot extent)
+    // The most entity slots the World has had in use (world_spawn raises it; nothing lowers it, sim_init included): slots
+    // from here up have never been written since the Sim's memory was zeroed, apart from world_init clearing them again.
+    // A snapshot ring may copy only the slots below it (fsession.c snap_bytes). Context: never snapshotted, never hashed.
+    s32 entity_hw;
     u32 event_seq[SM_MAX_ENTITIES];     // cosmetic-event counters, reset every step
     u32 game_event_seq;                 // ... and the game's own (sim_emit_game: a stage's sounds), keyed apart from the entities'
     u32 warned[SIM_WARN_SLOTS];         // diagnostics already printed (sim_warn_once)

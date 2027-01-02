@@ -43,6 +43,7 @@ void ult_trace_events(const World *w, FILE *o);
 // true when handled. Arguments as SOP_GAME carries them (ult_acmd.h), k = 0 is `self`.
 f32 ult_hit_react_add(const Entity *e, u32 hitbox);   // a fighter hitbox's added reaction frames (ult.hit.add-reaction-fighter)
 bool ult_hit_script(World *w, Entity *e, u32 op, const u32 *args, u32 nargs);
+extern bool ult_hit_id_shift;   // (ult_hit.c: attack ids 8 / 9 put on 4 / 5 while set; Bayonetta's shot scripts)
 void ult_hit_add_power(Entity *e, u32 id, f32 v);   // AttackModule::add_power: the damage the status's boxes of that id get on top (claim ult.attack.add-power)
 // A hurtbox's second end point (b) in world space on the pose as it is now (not the last placed one): what a homing weapon steers at.
 bool ult_hurt_end_point(World *w, Entity *vic, u32 idx, Vec3 *out);
