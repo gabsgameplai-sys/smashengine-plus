@@ -7,6 +7,7 @@
 // Wario-Man has his own moveset but uses Wario's animations.
 #pragma once
 #include <stdbool.h>
+#include <stddef.h>
 
 typedef struct BrawlFighterFiles {
     const char *name;     // cache/brawl/fighters/<name>.json
@@ -145,4 +146,26 @@ static inline const char *brawl_fighter_name_of_kind(int kind, bool *mod)
     const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
     if (mod) *mod = ff && ff->mod;
     return ff ? ff->name : 0;
+}
+
+// A Brawl mod fighter's portrait_bake.toml key: "rex:<display name in snake_case>" (the pack's table keys, e.g.
+// "Bandana Dee" -> "rex:bandana_dee"). False (buf untouched) for vanilla fighters and kinds the mod does not add.
+static inline bool brawl_mod_spec_id(int kind, const char *display, char *buf, size_t n)
+{
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(kind);
+    if (!ff || !ff->mod || !buf || n <= 4 || !display) return false;
+    size_t k = 4;
+    bool sep = false;
+    buf[0] = 'r', buf[1] = 'e', buf[2] = 'x', buf[3] = ':';
+    for (const char *p = display; *p && k + 1 < n; p++) {
+        const char c = *p >= 'A' && *p <= 'Z' ? (char)(*p - 'A' + 'a') : *p;
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            buf[k++] = c, sep = false;
+        } else if (!sep && k > 4) {
+            buf[k++] = '_', sep = true;
+        }
+    }
+    while (k > 4 && buf[k - 1] == '_') k--;
+    buf[k] = 0;
+    return k > 4;
 }

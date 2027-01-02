@@ -1062,6 +1062,14 @@ static const char *fighter_id(const SessionFighter *f)
     return NULL;
 }
 
+// The portrait_bake.toml id of a Brawl mod fighter: the pack's fighter key ("rex:<name>", the display name in snake_case)
+// when there is one, so its REX table (victory pose, camera, framing) applies. Other fighters: the manifest id.
+static const char *fighter_spec_id(s32 game, const SessionFighter *f, const char *id, char *buf, size_t n)
+{
+    if (game == MGAME_BRAWL && f && id && brawl_mod_spec_id(f->kind, f->label, buf, n)) return buf;
+    return id;
+}
+
 // The fighters whose motion's objects and effects are cut to the player's box (Steve's house, Sephiroth's flames): their scene fills the
 // frame, so it is bounded; the others' (Wario's bike, Inkling's weapon, Ike's blade trails) draw past its edges.
 static bool box_cuts_props(const char *id)
@@ -1097,7 +1105,9 @@ static bool cell_art(s32 cell, DrTex *t, f32 *aspect, bool *dim, bool *wait)
     ModelsTex mt;
     const s32 costume = 0;
     BakedTex bt;   // the baked portrait (the theme costume's recoloured exactly, per region), else the official art
-    const s32 bs = s_style == PORTRAIT_STYLE_BAKED ? bakedart_cell(game, f->kind, costume, fighter_id(f), S.m.theme_costume != 0, &bt) : BAKEDART_NONE;
+    char sidbuf[48];
+    const char *sid = fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf);
+    const s32 bs = s_style == PORTRAIT_STYLE_BAKED ? bakedart_cell(game, f->kind, costume, sid, S.m.theme_costume != 0, &bt) : BAKEDART_NONE;
     if (bs == BAKEDART_READY) {
         *t = (DrTex){ bt.tex, false, bt.premul, 0.0F, { bt.cell[0], bt.cell[1], bt.cell[2], bt.cell[3] } };
         *aspect = (bt.cell[2] - bt.cell[0]) * (f32)bt.w / fmaxf((bt.cell[3] - bt.cell[1]) * (f32)bt.h, 1e-3F);
@@ -1130,7 +1140,8 @@ static bool cell_expand(s32 cell, BakedTex *bt, f32 amt[6], bool ready)
     const s32 e = session_cell_entry(S.mc, cell, game);
     if (e < 0) return false;
     const SessionFighter *f = &S.mc->roster[e];
-    const char *id = fighter_id(f);
+    char sidbuf[48];
+    const char *id = fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf);
     const BakeSpec *sp = id ? bakedart_spec_ref(game, id, 0) : NULL;
     if (!sp || !bake_spec_expands(sp)) return false;
     memcpy(amt, sp->expand, sizeof sp->expand);
@@ -1148,7 +1159,8 @@ static bool cell_pop(s32 cell, BakedTex *bt)
     const s32 e = session_cell_entry(S.mc, cell, game);
     if (e < 0 || !S.mc->roster[e].ok) return false;
     const SessionFighter *f = &S.mc->roster[e];
-    const char *id = fighter_id(f);
+    char sidbuf[48];
+    const char *id = fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf);
     return id && bakedart_cell(game, f->kind, 0, id, S.m.theme_costume != 0, bt) == BAKEDART_READY && bt->pop;
 }
 
@@ -1657,7 +1669,9 @@ static void draw_cursors(void)
 static bool body_art_w(s32 game, s32 kind, s32 costume, bool themed, const SessionFighter *f, DrTex *t, f32 *aspect, bool *wait)
 {
     BakedTex bt;
-    const s32 bs = s_style == PORTRAIT_STYLE_BAKED && f && costume < 256 ? bakedart_full(game, kind, costume, fighter_id(f), themed, &bt) : BAKEDART_NONE;
+    char sidbuf[48];
+    const char *sid = f ? fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf) : NULL;
+    const s32 bs = s_style == PORTRAIT_STYLE_BAKED && f && costume < 256 ? bakedart_full(game, kind, costume, sid, themed, &bt) : BAKEDART_NONE;
     if (wait) *wait = bs == BAKEDART_WAIT;
     if (bs == BAKEDART_READY) {
         // the whole bake: it is the hexagon's frame (bakeport.h bake_frame_projection), drawn on the frame's square
@@ -1725,10 +1739,12 @@ static bool panel_art(s32 ki, s32 game, s32 e, s32 ck, bool themed, DrTex *t, f3
         if (s_fb[ki].own_key != key) s_fb[ki].own_key = key, s_fb[ki].own_ns = now;
         // resting on it: the costumes X and Y go to next, made ahead (the cell cache's, else composited in the frames' spare budget)
         const s32 nc = f->ncostumes;
+        char sidbuf[48];
+        const char *sid = fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf);
         if (s_style == PORTRAIT_STYLE_BAKED && (f32)(now - s_fb[ki].own_ns) * 1e-9F >= FB_DWELL_S && nc > 1 && f->kind <= 0xFFFF)
             for (s32 d = 1; d >= -1; d = d == 1 ? 2 : d == 2 ? -1 : -2) {   // (X's next two, then Y's one back)
                 const s32 oc = ((themed ? 0 : ck) + d + 2 * nc) % nc;
-                if (oc != ck || themed) bakedart_prefetch_full(game, f->kind, oc, fighter_id(f), false);
+                if (oc != ck || themed) bakedart_prefetch_full(game, f->kind, oc, sid, false);
             }
         return true;
     }
@@ -1745,8 +1761,10 @@ static bool panel_art(s32 ki, s32 game, s32 e, s32 ck, bool themed, DrTex *t, f3
             return true;
         }
     }
+    char sidbuf2[48];
+    const char *sid2 = fighter_spec_id(game, f, fighter_id(f), sidbuf2, sizeof sidbuf2);
     if (waited < FB_SAME_S && (ck != 0 || themed) &&   // the fighter in the cells' own costume (0), when its picture is up
-        bakedart_full(game, f->kind, 0, fighter_id(f), false, NULL) == BAKEDART_READY && body_art(game, f->kind, 0, false, f, t, asp)) {
+        bakedart_full(game, f->kind, 0, sid2, false, NULL) == BAKEDART_READY && body_art(game, f->kind, 0, false, f, t, asp)) {
         *sck = 0, *sthemed = false;
         return true;
     }
@@ -1771,28 +1789,6 @@ static bool handoff_able(s32 game, const SessionFighter *f, const DrTex *t)
     return t && t->tex != 0;
 }
 
-// The portrait_bake.toml id of a Brawl mod fighter: the pack's fighter key ("rex:<name>", the display name in snake_case)
-// when there is one, so its REX table (victory pose, camera, framing) applies. Other fighters: the manifest id.
-static const char *handoff_spec_id(s32 game, const SessionFighter *f, const char *id, char *buf, size_t n)
-{
-    const BrawlFighterFiles *bf = game == MGAME_BRAWL && f->kind <= 0xFFFF ? brawl_fighter_by_kind(f->kind) : NULL;
-    if (!bf || !bf->mod || !n) return id;
-    size_t k = 4;
-    snprintf(buf, n, "rex:");
-    bool sep = false;
-    for (const char *p = f->label; *p && k + 1 < n; p++) {
-        const char c = *p >= 'A' && *p <= 'Z' ? (char)(*p - 'A' + 'a') : *p;
-        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
-            buf[k++] = c, sep = false;
-        } else if (!sep && k > 4) {
-            buf[k++] = '_', sep = true;
-        }
-    }
-    while (k > 4 && buf[k - 1] == '_') k--;
-    buf[k] = 0;
-    return k > 4 ? buf : id;
-}
-
 static f32 handoff(s32 i, s32 game, const SessionFighter *f, s32 ck, bool themed, f32 icx, f32 icy, f32 w, f32 h, const DrTex *t)
 {
     if (!S.models || !handoff_able(game, f, t)) return 1.0F;
@@ -1802,16 +1798,16 @@ static f32 handoff(s32 i, s32 game, const SessionFighter *f, s32 ck, bool themed
     memset(&still, 0, sizeof still);
     f32 view[16], proj[16];
     const s32 cos = themed ? 0 : ck;
+    char idbuf[48];
+    const char *sid = fighter_spec_id(game, f, fighter_id(f), idbuf, sizeof idbuf);
     const bool baked = bakedart_is_tex(t->tex);
     if (baked) {
-        if (!bakedart_get(game, f->kind, ck, fighter_id(f), themed, &bt) || bt.tex != t->tex || !bakedart_spec(game, fighter_id(f), cos, &spec)) return 1.0F;
+        if (!bakedart_get(game, f->kind, ck, sid, themed, &bt) || bt.tex != t->tex || !bakedart_spec(game, sid, cos, &spec)) return 1.0F;
         snprintf(still.motion, sizeof still.motion, "%s", bt.motion);
         snprintf(still.face, sizeof still.face, "%s", bt.face);
         still.frame = bt.frame, still.yaw = bt.yaw, still.face_frame = bt.face_frame;
         memcpy(view, bt.view, sizeof view), memcpy(proj, bt.proj, sizeof proj);
     } else {   // (no bake: a mod fighter's official render; the default sequence and an automatic camera on the model)
-        char idbuf[48];
-        const char *sid = handoff_spec_id(game, f, fighter_id(f), idbuf, sizeof idbuf);
         if (!bakedart_spec(game, sid, cos, &spec)) {
             static const BakeSpecs none;
             spec = bake_spec_resolve(&none, game, sid, cos);
@@ -1924,7 +1920,8 @@ static bool train_art(s32 cell, DrTex *t, f32 *aspect, f32 box[4], bool *dim, bo
         const SessionFighter *f = &S.mc->roster[e];
         *dim = !f->ok;
         BakedTex bt;
-        const s32 bs = bakedart_full_rel(game, f->kind, 0, fighter_id(f), S.m.theme_costume != 0, &bt);
+        char sidbuf[48];
+        const s32 bs = bakedart_full_rel(game, f->kind, 0, fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf), S.m.theme_costume != 0, &bt);
         if (bs == BAKEDART_READY && bt.bake_body[2] > bt.bake_body[0] + 1e-3F && bt.bake_body[3] > bt.bake_body[1] + 1e-3F) {
             *t = (DrTex){ bt.tex, false, bt.premul, 0.0F, { 0.0F, 0.0F, 1.0F, 1.0F } };
             *aspect = 1.0F;
@@ -1941,7 +1938,8 @@ static bool train_art(s32 cell, DrTex *t, f32 *aspect, f32 box[4], bool *dim, bo
     *dim = !f->ok;
     const bool themed = S.m.theme_costume != 0;
     BakedTex bt;
-    const s32 bs = s_style == PORTRAIT_STYLE_BAKED ? bakedart_full(game, f->kind, 0, fighter_id(f), themed, &bt) : BAKEDART_NONE;
+    char sidbuf[48];
+    const s32 bs = s_style == PORTRAIT_STYLE_BAKED ? bakedart_full(game, f->kind, 0, fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf), themed, &bt) : BAKEDART_NONE;
     if (bs == BAKEDART_READY && bt.bake_body[2] > bt.bake_body[0] + 1e-3F && bt.bake_body[3] > bt.bake_body[1] + 1e-3F) {
         *t = (DrTex){ bt.tex, false, bt.premul, 0.0F, { 0.0F, 0.0F, 1.0F, 1.0F } };
         *aspect = 1.0F;
@@ -2290,7 +2288,8 @@ static void hex_window_place(s32 game, const SessionFighter *f, s32 ck, bool the
     f32 crop[4] = { 0.0F, 0.0F, 0.0F, 0.0F }, body[4] = { 0.0F, 0.0F, 1.0F, 1.0F }, src[4];
     f32 ia = asp > 0.0F ? asp : 1.0F;
     BakedTex bt;
-    if (bakedart_is_tex(t->tex) && ck < 256 && bakedart_full(game, f->kind, ck, fighter_id(f), themed, &bt) == BAKEDART_READY && bt.tex == t->tex) {
+    char sidbuf[48];
+    if (bakedart_is_tex(t->tex) && ck < 256 && bakedart_full(game, f->kind, ck, fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf), themed, &bt) == BAKEDART_READY && bt.tex == t->tex) {
         ia = 1.0F;   // (the full bake: the frame's square)
         if (bt.cell[3] - bt.cell[1] > 1e-3F && bt.cell[2] - bt.cell[0] > 1e-3F) {
             memcpy(crop, bt.cell, sizeof crop);
@@ -2516,7 +2515,9 @@ static void prefetch_neighbours(void)
             const s32 game = css_cell_top_game(&S.m, S.mc, best[k], &who, &flags);
             const s32 e = game >= 0 ? session_cell_entry(S.mc, best[k], game) : -1;
             if (e < 0 || !S.mc->roster[e].ok || S.mc->roster[e].kind > 0xFFFF) continue;
-            bakedart_prefetch_full(game, S.mc->roster[e].kind, 0, fighter_id(&S.mc->roster[e]), S.m.theme_costume != 0);
+            char sidbuf[48];
+            const SessionFighter *nf = &S.mc->roster[e];
+            bakedart_prefetch_full(game, nf->kind, 0, fighter_spec_id(game, nf, fighter_id(nf), sidbuf, sizeof sidbuf), S.m.theme_costume != 0);
         }
     }
 }
@@ -2670,7 +2671,9 @@ static void draw_panel_hex(s32 i, s32 pass)
                 // (portrait_bake.toml draw_top, draw_left, draw_right: past the frame, in frames) cut the still and the live model alike.
                 f32 lo = -1.0F, hi = (f32)S.W + 1.0F, top = -1.0F;
                 BakeSpec sp;
-                const bool has_sp = f->kind <= 0xFFFF && bakedart_spec(game, fighter_id(f), themed ? 0 : ck, &sp);
+                char sidbuf[48];
+                const char *sid = fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf);
+                const bool has_sp = f->kind <= 0xFFFF && bakedart_spec(game, sid, themed ? 0 : ck, &sp);
                 if (has_sp) {
                     if (sp.has_limit[BAKE_LIMIT_TOP]) top = fmaxf(top, fcy - fr - sp.limit[BAKE_LIMIT_TOP] * 2.0F * fr);
                     if (sp.has_limit[BAKE_LIMIT_LEFT]) lo = fmaxf(lo, cx - fr - sp.limit[BAKE_LIMIT_LEFT] * 2.0F * fr);
@@ -2683,7 +2686,7 @@ static void draw_panel_hex(s32 i, s32 pass)
                 // pose fills: an arm or a weapon held out) is on the frame's middle and the feet-to-head height sets the size, then the
                 // fighter's player_zoom / player_offset; an affine of the square, so the still and the live model move together
                 BakedTex bt;
-                if (bakedart_is_tex(t.tex) && ck < 256 && bakedart_full(game, f->kind, ck, fighter_id(f), themed, &bt) == BAKEDART_READY && bt.tex == t.tex) {
+                if (bakedart_is_tex(t.tex) && ck < 256 && bakedart_full(game, f->kind, ck, sid, themed, &bt) == BAKEDART_READY && bt.tex == t.tex) {
                     const bool hd = has_sp && sp.has_head;
                     const f32 *head = hd ? sp.head : bt.head_method != BAKE_HEAD_NONE ? bt.bake_head : NULL;
                     f32 pf[3];
@@ -4962,7 +4965,8 @@ bool cssview_lineup_frame(const CssLineup *l, Models *models, u32 fb_w, u32 fb_h
             f32 asp;
             BakedTex bt;
             bool got = false;
-            if (f && s_style == PORTRAIT_STYLE_BAKED && bakedart_get(game, f->kind, 0, fighter_id(f), false, &bt)) {   // framed to its silhouette
+            char sidbuf[48];
+            if (f && s_style == PORTRAIT_STYLE_BAKED && bakedart_get(game, f->kind, 0, fighter_spec_id(game, f, fighter_id(f), sidbuf, sizeof sidbuf), false, &bt)) {   // framed to its silhouette
                 t = (DrTex){ bt.tex, false, bt.premul, 0.0F, { bt.body[0], bt.body[1], bt.body[2], bt.body[3] } };
                 asp = (bt.body[2] - bt.body[0]) / fmaxf(bt.body[3] - bt.body[1], 1e-3F);
                 got = true;

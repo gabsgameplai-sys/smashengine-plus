@@ -17,6 +17,7 @@
 
 #include "bakedart.h"
 #include "bakeseq.h"
+#include "brawl_fighters.h"
 #include "camera.h"
 #include "css/look.h"
 #include "css/cssview.h"
@@ -61,6 +62,7 @@ typedef struct Win {
     s32 port, game, kind, costume;
     bool themed;
     char id[48];
+    char spec_id[48];        // the portrait_bake.toml key ("rex:<name>" for a Brawl mod)
     char label[48];
     BakeSpec spec;           // asked for (bakedart_spec), then resolved
     BakeSeqLens lens;
@@ -270,7 +272,7 @@ static void fit_of(const Win *w, const Meas *m, u32 tick, struct Fit *f)
 static bool spec_of(const Win *w, BakeSpec *out)
 {
     const s32 cos = w->themed ? 0 : w->costume;
-    if (bakedart_spec(w->game, w->id, cos, out)) return true;
+    if (bakedart_spec(w->game, w->spec_id, cos, out)) return true;
     static BakeSpecs specs;
     static bool tried, ok;
     if (!tried) {
@@ -281,7 +283,7 @@ static bool spec_of(const Win *w, BakeSpec *out)
         if (!ok) SDL_Log("mlg victor: %s: %s", path, err);
     }
     if (!ok) return false;
-    *out = bake_spec_resolve(&specs, w->game, w->id, cos);
+    *out = bake_spec_resolve(&specs, w->game, w->spec_id, cos);
     return true;
 }
 
@@ -294,6 +296,9 @@ static void add_winner(const FSession *s, s32 p)
     w->port = p, w->game = sl->game, w->kind = sl->kind, w->costume = sl->costume < 0 ? 0 : sl->costume, w->themed = (sl->flags & MSLOT_THEME) != 0;
     const Manifest *mf = s->content ? s->content->manifest : NULL;
     snprintf(w->id, sizeof w->id, "%s", mf && sl->fighter >= 0 && sl->fighter < mf->count ? mf->f[sl->fighter].id : "");
+    const s32 fr = session_roster_find(s->content, w->game, w->kind);
+    if (!(fr >= 0 && brawl_mod_spec_id(w->kind, s->content->roster[fr].label, w->spec_id, sizeof w->spec_id)))
+        snprintf(w->spec_id, sizeof w->spec_id, "%s", w->id);
     snprintf(w->label, sizeof w->label, "%s", session_slot_label(s->content, sl));
 }
 

@@ -1008,7 +1008,11 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
     const s32 first_card = sh->nstops;   // (the five cards are stops first_card + 0..4, in game order)
     for (s32 i = 0; i < n; i++) {
         const s32 g = e[i].game;
-        if (g < 0 || g >= 5) { loose++, loose_report |= e[i].report[0] != 0; continue; }
+        if (g < 0 || g >= 5) {
+            if (g < 0 && e[i].state == LIB_ABSENT) continue;   // (a missing source whose game was never known: not an unrecognized file)
+            loose++, loose_report |= e[i].report[0] != 0;
+            continue;
+        }
         if (drawn[g]) continue;
         drawn[g] = true;
         const f32 x = x0 + (f32)g * (cw + gap), pd = 3.0F, iw = cw - 2.0F * pd;

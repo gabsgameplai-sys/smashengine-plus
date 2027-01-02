@@ -276,6 +276,7 @@
 #include "brawl_article.h"
 #include "brawl_enemy.h"
 #include "brawl_game.h"
+#include "brawl_fighters.h"
 #include "melee_game.h"
 #include "sm4sh_game.h"
 #include "sm4sh_weapon.h"
@@ -5292,11 +5293,22 @@ static bool css_select_motion(void *u, s32 port, s32 game, const char *fighter, 
 {
     App *a = u;
     const char *m = models_css_sequence_select(a->models, port, game);
+    char sidbuf[48];
+    const char *sid = fighter;
+    if (fighter && game == MGAME_BRAWL) {   // (a Brawl mod fighter's REX table key: "rex:<name>")
+        const Manifest *mf = a->content.manifest;
+        for (s32 i = 0; i < a->content.nroster; i++) {
+            const SessionFighter *f = &a->content.roster[i];
+            if (f->game != game || !mf || f->fighter < 0 || f->fighter >= mf->count || strcmp(mf->f[f->fighter].id, fighter)) continue;
+            if (brawl_mod_spec_id(f->kind, f->label, sidbuf, sizeof sidbuf)) sid = sidbuf;
+            break;
+        }
+    }
     BakeSpec sp;
-    if (!m && fighter && bakedart_spec(game, fighter, 0, &sp)) m = bake_seq_motion(&sp, game, BSEQ_SELECT);
-    if (!m && fighter) {   // (no bakes: the specs' defaults, the fighter's own victory pose)
+    if (!m && sid && bakedart_spec(game, sid, 0, &sp)) m = bake_seq_motion(&sp, game, BSEQ_SELECT);
+    if (!m && sid) {   // (no bakes: the specs' defaults, the fighter's own victory pose)
         static BakeSpecs none;
-        sp = bake_spec_resolve(&none, game, fighter, 0);
+        sp = bake_spec_resolve(&none, game, sid, 0);
         m = bake_seq_motion(&sp, game, BSEQ_SELECT);
     }
     if (!m || !m[0]) return false;

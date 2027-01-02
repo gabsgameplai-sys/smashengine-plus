@@ -1690,6 +1690,15 @@ static const char *entry_id(s32 r)
     return NULL;
 }
 
+// The portrait_bake.toml key: the manifest id, or a Brawl mod fighter's "rex:<name>" table key.
+static const char *entry_spec_id(s32 r, char *buf, size_t n)
+{
+    const char *id = entry_id(r);
+    const SessionFighter *f = &s_content.roster[r];
+    if (f->game == MGAME_BRAWL && id && brawl_mod_spec_id(f->kind, f->label, buf, n)) return buf;
+    return id;
+}
+
 // The user's library list copied (the library rewrites its list as jobs finish: never the user's own).
 static s32 s_shard_k, s_shard_n = 1;   // --shard K/N: this process bakes every Nth fighter from the Kth (--jobs' children)
 static bool library_copy(const char *src, char *dst, size_t n)
@@ -1871,7 +1880,8 @@ static s32 relative_main(Models *m, const Job *jobs, s32 njobs)
         r->game = jobs[j].game, r->entry = jobs[j].entry;
         const SessionFighter *f = &s_content.roster[r->entry];
         const char *id = entry_id(r->entry);
-        BakeSpec spec = bake_spec_resolve(&s_specs, r->game, id, 0);
+        char sidbuf[48];
+        BakeSpec spec = bake_spec_resolve(&s_specs, r->game, entry_spec_id(r->entry, sidbuf, sizeof sidbuf), 0);
         if (s_yaw_set) spec.yaw = s_yaw;
         char item[96];
         SmCacheKey key = { 0 };
@@ -1966,7 +1976,8 @@ static s32 relative_main(Models *m, const Job *jobs, s32 njobs)
         if (fi >= nf || !rf[fi].ok) continue;
         const SessionFighter *f = &s_content.roster[jb->entry];
         const char *id = entry_id(jb->entry);
-        BakeSpec spec = bake_spec_resolve(&s_specs, jb->game, id, jb->costume);
+        char sidbuf[48];
+        BakeSpec spec = bake_spec_resolve(&s_specs, jb->game, entry_spec_id(jb->entry, sidbuf, sizeof sidbuf), jb->costume);
         if (s_yaw_set) spec.yaw = s_yaw;
         char item[96];
         SmCacheKey key = { 0 };
@@ -2434,9 +2445,11 @@ int main(int argc, char **argv)
         for (s32 r = 0; r < s_content.nroster; r++) {
             const SessionFighter *f = &s_content.roster[r];
             const char *id = entry_id(r);
+            char sidbuf[48];
+            const char *sid = entry_spec_id(r, sidbuf, sizeof sidbuf);
             if (f->game != g || !f->avail || !id || !listed(fighters_arg, id)) continue;
             if (s_shard_n > 1 && (shard_seq++ % s_shard_n) != s_shard_k) continue;   // (another process's fighter)
-            BakeSpec fs = bake_spec_resolve(&s_specs, g, id, -1);
+            BakeSpec fs = bake_spec_resolve(&s_specs, g, sid, -1);
             s32 cl[256], ncl = 0;
             if (costumes_arg) {
                 char cb[256];
@@ -2455,7 +2468,7 @@ int main(int argc, char **argv)
                 if (cl[ci] < 0 || cl[ci] >= f->ncostumes) continue;
                 if (njobs == cap) jobs = realloc(jobs, sizeof *jobs * (size_t)(cap *= 2));
                 jobs[njobs++] = (Job){ g, r, cl[ci], false };
-                const BakeSpec cs = bake_spec_resolve(&s_specs, g, id, cl[ci]);
+                const BakeSpec cs = bake_spec_resolve(&s_specs, g, sid, cl[ci]);
                 if (!s_rel_main && bake_spec_has_cell(&cs)) {   // (its cell's own render beside the still's)
                     if (njobs == cap) jobs = realloc(jobs, sizeof *jobs * (size_t)(cap *= 2));
                     jobs[njobs++] = (Job){ g, r, cl[ci], true };
@@ -2530,7 +2543,8 @@ int main(int argc, char **argv)
         s32 g = jb->game, cos = jb->costume;
         const SessionFighter *f = &s_content.roster[jb->entry];
         const char *id = entry_id(jb->entry);
-        BakeSpec spec = bake_spec_resolve(&s_specs, g, id, cos);
+        char sidbuf[48];
+        BakeSpec spec = bake_spec_resolve(&s_specs, g, entry_spec_id(jb->entry, sidbuf, sizeof sidbuf), cos);
         if (jb->cell) spec = bake_spec_cell(&spec);
         s_png_tag = jb->cell ? "cell" : "";
         // the next costume that will be baked (not this one's, not up to date): its model imported while this one is drawn
@@ -2539,7 +2553,8 @@ int main(int argc, char **argv)
             const Job *nb = &jobs[j2];
             if (nb->game == jb->game && nb->entry == jb->entry && nb->costume == jb->costume) continue;
             const SessionFighter *nf = &s_content.roster[nb->entry];
-            BakeSpec ns = bake_spec_resolve(&s_specs, nb->game, entry_id(nb->entry), nb->costume);
+            char nsidbuf[48];
+            BakeSpec ns = bake_spec_resolve(&s_specs, nb->game, entry_spec_id(nb->entry, nsidbuf, sizeof nsidbuf), nb->costume);
             if (nb->cell) ns = bake_spec_cell(&ns);
             if (ns.skip) continue;
             char nitem[96];

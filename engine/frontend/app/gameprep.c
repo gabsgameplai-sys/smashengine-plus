@@ -9,6 +9,7 @@
 
 #include "bakedart.h"
 #include "bakeport.h"
+#include "brawl_fighters.h"
 #include "gamedata.h"
 #include "library.h"
 #include "manifest.h"
@@ -138,9 +139,11 @@ static void rebuild_entries(void)
         if (f->game < 0 || f->game > 4 || !f->avail || !f->ok) continue;
         const char *id = c->manifest && f->fighter >= 0 && f->fighter < c->manifest->count ? c->manifest->f[f->fighter].id : NULL;
         if (!id) continue;
+        char sidbuf[48];
+        const char *sid = f->game == MGAME_BRAWL && brawl_mod_spec_id(f->kind, f->label, sidbuf, sizeof sidbuf) ? sidbuf : id;
         for (s32 cos = 0; cos < f->ncostumes; cos++) {
             BakeSpec sp;
-            if (!bakedart_spec(f->game, id, cos, &sp) || sp.skip) continue;
+            if (!bakedart_spec(f->game, sid, cos, &sp) || sp.skip) continue;
             for (s32 pass = 0; pass < (cos == 0 ? 2 : 1); pass++) {
                 const bool grid = cos == 0 && pass == 0;
                 BakeSpec ks = grid && bake_spec_has_cell(&sp) ? bake_spec_cell(&sp) : sp;
