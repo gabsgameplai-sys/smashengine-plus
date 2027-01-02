@@ -1428,8 +1428,11 @@ u32 brawl_script_flow(World *w, Entity *e, ScriptThread *th, u32 op, const u32 *
         if (--x->hb_ahead_n == 0) x->hb_ahead_pc = 0;
         return SM_SOP_NEXT;
     }
-    // the "other" thread: flow and slope contour; its rumble and the like aren't simulated (its 0C 25 Tag Display is: the entrances' tag)
-    if (ti == BRAWL_THREAD_OTHER && (op == BRAWL_SOP_HITBOX || op == BRAWL_SOP_HITBOX_MOD || op == BRAWL_SOP_HURTBOX ||
+    // the "other" thread: flow and slope contour; its rumble and the like aren't simulated (its 0C 25 Tag Display is: the entrances' tag).
+    // Mod movesets put gameplay logic there (Shovel Knight's Down Special menu, etc.): run every op for them.
+    const BrawlFighterFiles *offf = brawl_fighter_by_kind(brawl_char(w, e)->base.kind);
+    bool other_full = offf && offf->mod;
+    if (!other_full && ti == BRAWL_THREAD_OTHER && (op == BRAWL_SOP_HITBOX || op == BRAWL_SOP_HITBOX_MOD || op == BRAWL_SOP_HURTBOX ||
                                      op == BRAWL_SOP_COLLISION || op == BRAWL_SOP_GRAB || op == BRAWL_SOP_MOTION ||
                                      op == BRAWL_SOP_INTERRUPT || op == BRAWL_SOP_KINETIC || op == BRAWL_SOP_VARIABLE ||
                                      op == BRAWL_SOP_IASA || op == BRAWL_SOP_OTHER || (op == BRAWL_SOP_FIGHTER && !(module == 0x0C && code == 0x25))))
@@ -2157,7 +2160,7 @@ void brawl_psa_step_loops(World *w, Entity *e)
 {
     BrawlExt *x = brawl_ext(e);
     s32 status = x->status;
-    for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
+    for (int i = 2; i < BRAWL_THREAD_OTHER && x->status == status; i++) {
         if (x->thr_kind[i] != BRAWL_THR_LOOP || !x->loop_body[i]) continue;
         script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
         script_step(w, e, &e->scripts[i], 1.0F, 0.0F);
@@ -2236,7 +2239,7 @@ void brawl_fix_position(World *w, Entity *e)
     x->other_fresh = 0;
     s32 status = x->status;
     step_thread(w, e, 1, 1.0F, (f32)e->sm.frame);
-    for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
+    for (int i = 2; i < BRAWL_THREAD_OTHER && x->status == status; i++) {
         if (x->thr_kind[i] == BRAWL_THR_LOOP) {
             if (!x->loop_body[i]) continue;
             script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
@@ -2405,7 +2408,7 @@ void brawl_change_status(World *w, Entity *e, s32 status)
             step_thread(w, e, 0, 1.0F, x->frame);
             hb_shift(w, e, x->frame);
         }
-        for (int i = 2; i < SM_SCRIPT_THREADS_MAX && x->status == status; i++) {
+        for (int i = 2; i < BRAWL_THREAD_OTHER && x->status == status; i++) {
             if (x->thr_kind[i] != BRAWL_THR_LOOP || !x->loop_body[i] || e->scripts[i].script) continue;
             script_start_at(&e->scripts[i], x->loop_script[i], x->loop_body[i], 1.0F, 0.0F, false);
             script_step(w, e, &e->scripts[i], 1.0F, 0.0F);

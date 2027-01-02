@@ -6,6 +6,7 @@
 
 #include <string.h>
 
+#include "brawl_fighters.h"
 #include "brawl_fxevent.h"
 #include "brawl_game.h"
 #include "brawl_kirby_copy.h"
@@ -168,6 +169,12 @@ static const Script *sfx_script(const World *w, const Entity *e)
     return world_script(w, c->subs[x->motion].sfx);
 }
 
+static bool mod_full_threads(const World *w, const Entity *e)
+{
+    const BrawlFighterFiles *ff = brawl_fighter_by_kind(brawl_char(w, e)->base.kind);
+    return ff && ff->mod;
+}
+
 void brawl_sound_motion(World *w, Entity *e, s32 old_motion, s32 sub, f32 frame)
 {
     if (e->kind != SM_KIND_FIGHTER) return;
@@ -178,6 +185,32 @@ void brawl_sound_motion(World *w, Entity *e, s32 old_motion, s32 sub, f32 frame)
     // status: brawl_sound_status_changed); the presentation ends the owner's looping sounds started in another status here as a safety
     // net for a stop our scripts miss (divergence brawl.sound.loop-status-net)
     if (old_motion >= 0) emit_stop(w, e, BSTOP_MOTION, (u32)x->status);
+    if (mod_full_threads(w, e)) {
+        // Mod movesets put gameplay logic in the gfx/sfx threads (hitbox termination, Change Action,
+        // variables, momentum: e.g. Shovel Knight's SpecialSLoop drains its charge in the gfx thread).
+        // Run them as real script threads through the gameplay VM instead of the cosmetic interpreter.
+        memset(t, 0, sizeof *t);
+        memset(&x->gfx, 0, sizeof x->gfx);
+        const BrawlChar *mc = brawl_char(w, e);
+        const BrawlSub *ms = sub >= 0 && (u32)sub < mc->nsubs ? &mc->subs[sub] : NULL;
+        memset(&e->scripts[BRAWL_THREAD_GFX], 0, sizeof e->scripts[BRAWL_THREAD_GFX]);
+        memset(&e->scripts[BRAWL_THREAD_SFX], 0, sizeof e->scripts[BRAWL_THREAD_SFX]);
+        x->mod_gfx_fresh = x->mod_sfx_fresh = 0;
+        x->switch_value[BRAWL_THREAD_GFX] = x->switch_value[BRAWL_THREAD_SFX] = 0;
+        x->switch_done[BRAWL_THREAD_GFX] = x->switch_done[BRAWL_THREAD_SFX] = 0;
+        x->waited &= ~((1u << BRAWL_THREAD_GFX) | (1u << BRAWL_THREAD_SFX));
+        memset(x->mterm_pc[BRAWL_THREAD_GFX], 0, sizeof x->mterm_pc[BRAWL_THREAD_GFX]);
+        memset(x->mterm_pc[BRAWL_THREAD_SFX], 0, sizeof x->mterm_pc[BRAWL_THREAD_SFX]);
+        if (ms && ms->gfx) {
+            script_start(&e->scripts[BRAWL_THREAD_GFX], ms->gfx, 1.0F, frame, frame > 0.0F);
+            x->mod_gfx_fresh = 1;
+        }
+        if (ms && ms->sfx) {
+            script_start(&e->scripts[BRAWL_THREAD_SFX], ms->sfx, 1.0F, frame, frame > 0.0F);
+            x->mod_sfx_fresh = 1;
+        }
+        return;
+    }
     memset(t, 0, sizeof *t);
     const BrawlChar *c = brawl_char(w, e);
     // the gfx thread (the graphic-effect events) starts the same way
@@ -408,6 +441,11 @@ void brawl_gfx_step(World *w, Entity *e)
 {
     if (e->kind != SM_KIND_FIGHTER) return;
     BrawlExt *x = brawl_ext(e);
+    if (mod_full_threads(w, e)) {
+        if (!x->mod_gfx_fresh && e->scripts[BRAWL_THREAD_GFX].script)
+            script_step(w, e, &e->scripts[BRAWL_THREAD_GFX], brawl_motion_step(w, e, x->frame_prev), x->frame);
+        return;
+    }
     BrawlSfxThread *g = &x->gfx;
     if (g->on && g->fresh == 0) run(w, e, g, gfx_script(w, e), brawl_motion_step(w, e, x->frame_prev), x->frame, x->motion_looped, true);
 }
@@ -417,6 +455,21 @@ void brawl_sound_step(World *w, Entity *e, bool fresh)
     if (e->kind != SM_KIND_FIGHTER) return;
     BrawlExt *x = brawl_ext(e);
     art_steps(w, e, fresh);
+    if (mod_full_threads(w, e)) {
+        if (fresh) {
+            if (x->mod_gfx_fresh) {
+                x->mod_gfx_fresh = 0;
+                if (e->scripts[BRAWL_THREAD_GFX].script) script_step(w, e, &e->scripts[BRAWL_THREAD_GFX], 1.0F, x->frame);
+            }
+            if (x->mod_sfx_fresh) {
+                x->mod_sfx_fresh = 0;
+                if (e->scripts[BRAWL_THREAD_SFX].script) script_step(w, e, &e->scripts[BRAWL_THREAD_SFX], 1.0F, x->frame);
+            }
+        } else if (!x->mod_sfx_fresh && e->scripts[BRAWL_THREAD_SFX].script) {
+            script_step(w, e, &e->scripts[BRAWL_THREAD_SFX], brawl_motion_step(w, e, x->frame_prev), x->frame);
+        }
+        return;
+    }
     BrawlSfxThread *g = &x->gfx;
     if (g->on && fresh && g->fresh != 0) {   // (a running effect thread steps in brawl_gfx_step, after the transition check)
         g->fresh = 0;

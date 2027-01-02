@@ -1225,7 +1225,7 @@
 //        P+Ex flat 0x880-byte LA block in BrawlExt, flat LA / signed work indices, Independent Subroutine threads
 //        (thr_kind / thr_fresh / thr_init / thr_type in BrawlExt), Entity.game_ext 8192, mod inject GCT writes;
 //        BrawlExt.sit_changed for requirement 0x1B, requirements 0x14/0x1B/0x2A/0x37/0x38/0x48; layout change) (2027-01-01).
-#define NETPLAY_BUILD_ID 0x534D464E454403B9ull
+#define NETPLAY_BUILD_ID 0x534D464E454403BAull
 // 0xB8 (0xB4 on its branch): Brawl: Sheik's Chain (seven-node rope kept in the article, the loop's two-animation aim blend, the line's end with the air tether, parts a tick late); BrawlExt and BrawlArtExt layouts changed.
 // 0xB2: Brawl: King Dedede's minions and their beam run their subactions' sound threads (script thread 7), an article's hitbox keeps its hit sound bits (Hitbox.game), a minion hit by two hitboxes in one frame plays 189 and a SlipSpark for the others.
 // 0xB7: Brawl: the frozen fighter (Ice status) turns with its block (ftUtil::setXAngle on XRotN each frame, held through hitlag, reset at the exit); sim pose and hurtboxes change, no state layout change.

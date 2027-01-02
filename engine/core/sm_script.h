@@ -11,7 +11,7 @@
 // SM_SCRIPT_THREADS: [0] game (affects the sim), [1] cosmetic (effects/sound)). Brawl runs four
 // subaction threads, its action script and the concurrent loops those start.
 #define SM_SCRIPT_THREADS 2
-#define SM_SCRIPT_THREADS_MAX 8
+#define SM_SCRIPT_THREADS_MAX 10
 #define SM_SCRIPT_STACK 4
 
 typedef enum ScriptOp {

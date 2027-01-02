@@ -243,6 +243,10 @@ void brawl_enemy_model_free(BrawlEnemyModel *m);
 u32 brawl_model_parts(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 *parts);
 // The same with the code-set visibility of switch 1 (soVisibilityModule.set(1, group): Yoshi's egg shell): `sw1` = group + 1, 0 none; applied before the motion's events
 u32 brawl_model_parts_vis(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 sw1, const u8 *vis_ev, u32 *parts);
+// The same with the pose (world[mdl.nbones]): eye meshes the visibility hid stay drawn while the
+// motion still has the head at full size (shrinking neck, Tails's jump ball; see brawl_model.c)
+u32 brawl_model_parts_vis_world(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 sw1, const u8 *vis_ev,
+                                const RmMtx34 *world, u32 *parts);
 u32 brawl_model_parts_sw1(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 sw1, u32 *parts);
 // The materials of motion `anim` (the CHR0 name) at animation frame `frame`: its texture animations
 // (PAT0, SRT0, CLR0 of that name in the motion file; the eyes and their blinks) as templates for

@@ -4011,7 +4011,7 @@ static void brawl_draw_posed(Models *m, BrawlFighterEntry *fe, const RmMtx34 *wo
     if (ns > RM_MAX_BONES || fe->m.mdl.ndraws > 1024) return;
     brawl_model_palette(&fe->m, world, pal);
     jcap_rm(world, fe->m.mdl.nbones, jpar_brawl, &fe->m.mdl);
-    u32 n = brawl_model_parts_vis(&fe->m, sub, anim, frame, sw1, vis_ev, parts);
+    u32 n = brawl_model_parts_vis_world(&fe->m, sub, anim, frame, sw1, vis_ev, world, parts);
     // the motion's texture animations (the eyes): set before every draw, since players share the model
     const BrawlFighterMats *mats = brawl_model_materials(&fe->m, anim, frame);
     for (u32 i = 0; mats && i < mats->n; i++) mesh_set_part_material(gpu, mats->part[i], &mats->mat[i]);

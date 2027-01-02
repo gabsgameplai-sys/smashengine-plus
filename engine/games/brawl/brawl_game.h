@@ -420,8 +420,11 @@ typedef struct BrawlLocalTerm {     // a term the current action's scripts creat
 } BrawlLocalTerm;                   // (its group is BrawlExt.lterm_group[k])
 
 // e->scripts: [0] the subaction's main thread, [1] the action's, [2..6] concurrent loops, [7] the
-// subaction's "other" thread
+// subaction's "other" thread, [8] its gfx thread and [9] its sfx thread (mod fighters run the
+// latter two as gameplay scripts like the main thread: their scripts carry gameplay logic)
 #define BRAWL_THREAD_OTHER 7
+#define BRAWL_THREAD_GFX 8
+#define BRAWL_THREAD_SFX 9
 
 #define BRAWL_HNU_MAX 4             // unevenly scaled hurt parts kept per fighter (BrawlExt.hnu_part)
 // Project+Ex's fighter work hook (Memory.asm, the "LA Variables Expansion" hook at 0x80585540) gives each
@@ -489,7 +492,7 @@ typedef struct BrawlExt {
     u8 term_group;                  // the group new terms go to (02 0C)
     u8 _pad0[2];
     u32 waited;                     // bit i: thread i waited since its last Loop Rest
-    u16 mterm_pc[8][3];             // per thread: 1 + the pc of its pending 04 02/03 runs (0 = none; up to three: Snake's AppealWait asks for A, a count and the end; brawl_psa.c)
+    u16 mterm_pc[SM_SCRIPT_THREADS_MAX][3];   // per thread: 1 + the pc of its pending 04 02/03 runs (0 = none; up to three: Snake's AppealWait asks for A, a count and the end; brawl_psa.c)
     // work variables (ref: soWorkManageModuleImpl): LA = long-term, RA = per action. Project+Ex's fighter hook gives a
     // fighter LA-Basic 100, LA-Float 74 and LA-Bit 192 (0x190 / 0x128 / 0x18 bytes) at the front of the flat
     // 0x880-byte block (la_mem); RA stays Brawl's sizes.
@@ -717,6 +720,7 @@ typedef struct BrawlExt {
     f32 xg_push_x;                  // the push off that shield, a signed x speed
     BrawlSfxThread sfx;             // the subaction's sfx thread (brawl_sound.c; cosmetic, read by nothing else)
     BrawlSfxThread gfx;             // its gfx thread (the graphic-effect events; cosmetic, read by nothing else)
+    u8 mod_gfx_fresh, mod_sfx_fresh; // mod fighters: their gfx/sfx gameplay threads (e->scripts[8]/[9]) started this frame and not stepped yet
     // The approximate specials' template (brawl_special.c; divergence brawl.specials.approx): the
     // special the chain of fighter statuses began with (1 N, 2 S, 3 Hi, 4 Lw; 0 none), whether the
     // kinetic is the generic stand-in for a fighter's own type (1 ground, 2 air), the frames the

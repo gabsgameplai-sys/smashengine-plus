@@ -272,8 +272,15 @@ static void load_model_visibility(BrawlFighterModel *m, const DataArena *a, cons
     DataAddr refs = mv_u32(a, f, mv), defs = mv_u32(a, f, mv + 8);
     u32 nsw = mv_u32(a, f, mv + 4), ndef = mv_u32(a, f, mv + 12);
     if (!refs || nsw > 64 || ndef > 64) return;
-    u32 nref = ((defs ? defs : mv) - refs) / 4;
-    if (nref > 8) nref = 8;
+    // The references are the valid pointers of the reference list, ending at a 0xFADEF00D sentinel or the
+    // defaults next to it (Tails: two references then 0xFADEF00D; `defs` lies elsewhere in the data, so
+    // the old refs..defs pointer difference read garbage references).
+    u32 nref = 0;
+    while (nref < 8) {
+        DataAddr rp = mv_u32(a, f, refs + 4 * nref);
+        if (!rp || !mv_in(f, rp, 8)) break;
+        nref++;
+    }
     m->vis_nref = nref;
     m->vis_nswitch = nsw;
     m->sw_first = calloc(nref * nsw + 1, sizeof *m->sw_first);
@@ -879,9 +886,37 @@ u32 brawl_model_parts_sw1(const BrawlFighterModel *m, s32 sub, const char *anim,
     return brawl_model_parts_vis(m, sub, anim, frame, sw1, NULL, parts);
 }
 
+// Whether the motion `anim`'s CHR0 carries a scale track on the bone named `bone` (F_HAS_SCALE, a
+// CHR0 node flag; the node records of brawl_anim.c's reader).
+static bool chr0_scales_bone(const BrawlMotionFile *mf, const char *anim, const char *bone)
+{
+    u32 size = 0;
+    const u8 *p = mf && anim && anim[0] ? brawl_motion_chr0(mf, anim, &size) : NULL;
+    if (!p || size < 0x28 || memcmp(p, "CHR0", 4)) return false;
+    const u8 *end = p + size, *dict = p + be_s32(p + 0x10);
+    if (dict < p || dict + 8 > end) return false;
+    const u8 *slo = mf->bres.p, *shi = mf->bres.p + mf->bres.size;
+    u32 n = be_u32(dict + 4);
+    for (u32 i = 1; i <= n; i++) {
+        const u8 *e = dict + 8 + 16 * i;
+        if (e + 16 > end) break;
+        const u8 *name = dict + be_s32(e + 8), *node = dict + be_s32(e + 12);
+        if (name < slo || name >= shi || node < p || node + 8 > end) continue;
+        if (!strcmp((const char *)name, bone)) return (be_u32(node + 4) & (1u << 22)) != 0;
+    }
+    return false;
+}
+
 u32 brawl_model_parts_vis(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 sw1, const u8 *vis_ev, u32 *parts)
 {
+    return brawl_model_parts_vis_world(m, sub, anim, frame, sw1, vis_ev, NULL, parts);
+}
+
+u32 brawl_model_parts_vis_world(const BrawlFighterModel *m, s32 sub, const char *anim, f32 frame, u32 sw1, const u8 *vis_ev,
+                                const RmMtx34 *world, u32 *parts)
+{
     u32 nb = m->mdl.nbones;
+    const BrawlMotionFile *mf = m->motion;
     u8 visbuf[1024], *vis = nb <= sizeof visbuf ? visbuf : malloc(nb);
     memcpy(vis, m->vis_rest, nb);
     for (u32 s = 0; vis_ev && s < 8; s++)
@@ -907,17 +942,37 @@ u32 brawl_model_parts_vis(const BrawlFighterModel *m, s32 sub, const char *anim,
                 }
         }
     }
-    const BrawlMotionFile *mf = m->motion;
     if (mf && anim && anim[0]) {
         u32 vs;
         const u8 *v = brawl_bres_find(&mf->bres, "AnmVis(NW4R)", anim, &vs);
         if (v) brawl_mdl_vis0_apply(&mf->bres, v, vs, &m->mdl, frame, vis);
     }
+    // A ball model changer (switch 1) hides the eye nodes while the head is still drawn whole and the
+    // motion then collapses the head with a scale on the neck: Tails's JumpF sets switch 1 group 1
+    // (SphereM) at frame 0, its CHR0 scales NeckN to 0 from frame 3, and the eye meshes that the
+    // switch hides ride the head bones (drawn at rest with it). The reference REX (0 and the 0½ revamp)
+    // shows Tails's face, eyes included, in the ball's first frames and the plain ball once the head is
+    // gone; hiding the eyes at frame 0 left black sockets in the face for those frames. Keep the eye
+    // draws of such a model while the neck is still full size (the collapsed head takes them with it).
+    // Sonic's ball shares the switch but not the neck scale (his head stays put inside the sphere): no
+    // CHR0 scale track, no change.
+    bool eye_follows_head = false;
+    if (world && anim && anim[0]) {
+        s32 neck = brawl_mdl_find_bone(&m->mdl, "NeckN");
+        if (neck < 0) neck = brawl_mdl_find_bone(&m->mdl, "HeadN");
+        if (neck >= 0 && (u32)neck < nb && chr0_scales_bone(mf, anim, m->mdl.bone[neck].name)) {
+            const RmMtx34 *wm = &world[neck];
+            f32 sx = wm->m[0][0], sy = wm->m[1][0], sz = wm->m[2][0];
+            eye_follows_head = sqrtf(sx * sx + sy * sy + sz * sz) > 0.5F;
+        }
+    }
     u32 n = 0;
     for (u32 i = 0; i < m->mdl.ndraws; i++) {
         if ((s32)m->vis_part[i] < 0) continue;
         u32 node = m->vis_node[i];
-        if (node < nb && !vis[node]) continue;
+        if (node < nb && !vis[node]) {
+            if (!(eye_follows_head && !strncmp(m->mdl.draw[i].mat_name, "Eye", 3))) continue;
+        }
         parts[n++] = m->vis_part[i];
     }
     if (vis != visbuf) free(vis);
